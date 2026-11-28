@@ -79,6 +79,23 @@ public static class CBuildCosts
 		};
 	}
 
+	/// <summary>
+	/// What the country's technology does to one unit type's build cost, men or time, in thousandths: each of the type's
+	/// terms times the country's level of its technology, summed (<see cref="CSubUnitType.BuildTerms"/>).
+	/// </summary>
+	public static long TypeTerm(CCountry country, CSubUnitType type, Func<CBuildTerm, long> which)
+	{
+		long term = 0;
+		foreach (CBuildTerm each in type.BuildTerms)
+		{
+			if (country.TechnologyLevels.TryGetValue(each.Technology, out int level))
+			{
+				term += which(each) * level;
+			}
+		}
+		return term;
+	}
+
 	/// <summary>A hundredth dearer and slower for each level the build queue counts.</summary>
 	private const long PerLevel = 10;
 
@@ -93,8 +110,8 @@ public static class CBuildCosts
 	public static long BuildTime(CCountry country, CSubUnit subUnit, long levels = 0)
 	{
 		CSubUnitType type = subUnit.Type;
-		long factor = CFixedPoint.Scale + levels * PerLevel + country.Modifier[RecruitmentTime].Raw
-			- CategoryDiscount(country, type.OnCompletion);
+		long factor = CFixedPoint.Scale + TypeTerm(country, type, term => term.Time) + levels * PerLevel
+			+ country.Modifier[RecruitmentTime].Raw - CategoryDiscount(country, type.OnCompletion);
 		long speed = CFixedPoint.Scale + country.Modifier[SpeedModifier(type)].Raw;
 		long scaled = Math.Max(speed * factor / CFixedPoint.Scale, LeastTime);
 		return scaled * subUnit.Stats[CSubUnitStats.BuildTime].Raw / CFixedPoint.Scale / CFixedPoint.Scale;
@@ -107,7 +124,8 @@ public static class CBuildCosts
 	/// <param name="levels">As for <see cref="BuildTime"/>: each makes it a hundredth dearer.</param>
 	public static long BuildCost(CCountry country, CSubUnit subUnit, long levels = 0)
 	{
-		long multiplier = CFixedPoint.Scale + levels * PerLevel - CategoryDiscount(country, subUnit.Type.OnCompletion);
+		long multiplier = CFixedPoint.Scale + TypeTerm(country, subUnit.Type, term => term.Cost) + levels * PerLevel
+			- CategoryDiscount(country, subUnit.Type.OnCompletion);
 		long cost = multiplier * subUnit.Stats[CSubUnitStats.BuildCostIc].Raw / CFixedPoint.Scale;
 		if (subUnit.IsReserve)
 		{

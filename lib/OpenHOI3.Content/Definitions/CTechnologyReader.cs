@@ -36,8 +36,13 @@ public static class CTechnologyReader
 	/// <summary>A technology's own blocks: what it is researched from, its decay and its precondition.</summary>
 	private static readonly HashSet<string> OwnBlocks = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"research_bonus_from", "decay", "allow",
+		"research_bonus_from", "decay", "allow", BuildCostKey, BuildManpowerKey, BuildTimeKey,
 	};
+
+	/// <summary>A technology's blocks of what a level does to each unit type's build cost, men and time, by the type's place.</summary>
+	private const string BuildCostKey = "build_cost_ic_modifier";
+	private const string BuildManpowerKey = "build_cost_mp_modifier";
+	private const string BuildTimeKey = "build_time_modifier";
 
 	/// <summary>A technology's own keys that are numbers; one that is not is reported and read as nought.</summary>
 	private static readonly HashSet<string> OwnNumbers = new(StringComparer.OrdinalIgnoreCase)
@@ -255,6 +260,9 @@ public static class CTechnologyReader
 				CanUpgrade = !block.GetString("can_upgrade").Equals("no", StringComparison.OrdinalIgnoreCase),
 				Stealable = !block.GetString("stealable").Equals("no", StringComparison.OrdinalIgnoreCase),
 				IsShadowed = shadowed.Contains(block),
+				BuildCostByType = ByPlace(block, BuildCostKey),
+				BuildManpowerByType = ByPlace(block, BuildManpowerKey),
+				BuildTimeByType = ByPlace(block, BuildTimeKey),
 			};
 			technologies.Add(technology);
 
@@ -349,6 +357,56 @@ public static class CTechnologyReader
 			warn($"no technologies were found under '{TechnologyDirectory}'");
 		}
 		return technologies;
+	}
+
+	/// <summary>
+	/// A block of bare numbers, each in thousandths, by its place: the original's way, the first for the database's empty
+	/// type and each after it for the type at that place. A word that is no number counts as nought.
+	/// </summary>
+	private static IReadOnlyList<long> ByPlace(ClausewitzNode block, string key)
+	{
+		if (block.Get(key) is not { IsBlock: true } figures)
+		{
+			return Array.Empty<long>();
+		}
+		var values = new List<long>();
+		foreach (ClausewitzNode figure in figures.Children)
+		{
+			values.Add(CFixedPoint.TryParse(figure.Value ?? figure.Key, out CFixedPoint value) ? value.Raw : 0);
+		}
+		return values;
+	}
+
+	/// <summary>
+	/// Hangs on each unit type what the technologies a name finds do to its build cost, men and time, by the type's place
+	/// in the original's database (<see cref="CSubUnitType.DatabaseIndex"/>); a place past the types is dropped, as the
+	/// original's fixed-length reading drops it, and a type no technology changes keeps none.
+	/// </summary>
+	public static void SetBuildTerms(IEnumerable<CTechnology> technologies, IEnumerable<CSubUnitType> types)
+	{
+		var byPlace = new Dictionary<int, CSubUnitType>();
+		foreach (CSubUnitType type in types)
+		{
+			type.BuildTerms.Clear();
+			byPlace[type.DatabaseIndex] = type;
+		}
+		foreach (CTechnology technology in technologies)
+		{
+			int places = Math.Max(technology.BuildCostByType.Count,
+				Math.Max(technology.BuildManpowerByType.Count, technology.BuildTimeByType.Count));
+			for (int place = 0; place < places; place++)
+			{
+				long cost = At(technology.BuildCostByType, place);
+				long manpower = At(technology.BuildManpowerByType, place);
+				long time = At(technology.BuildTimeByType, place);
+				if ((cost != 0 || manpower != 0 || time != 0) && byPlace.TryGetValue(place, out CSubUnitType? type))
+				{
+					type.BuildTerms.Add(new CBuildTerm(technology.Name, cost, manpower, time));
+				}
+			}
+		}
+
+		static long At(IReadOnlyList<long> values, int place) => place < values.Count ? values[place] : 0;
 	}
 
 	private static int WholeNumber(string text)

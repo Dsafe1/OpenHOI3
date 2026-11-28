@@ -109,6 +109,18 @@ public sealed class CTechnology
 	/// </summary>
 	public string ActivatesBuilding { get; init; } = "";
 
+	/// <summary>
+	/// What a level of it does to each unit type's build cost, men and time, in thousandths, by the type's place in the
+	/// original's database of types (<see cref="Units.CSubUnitType.DatabaseIndex"/>): its <c>build_cost_ic_modifier</c>,
+	/// <c>build_cost_mp_modifier</c> and <c>build_time_modifier</c> blocks of bare numbers. No file of the base game, Their
+	/// Finest Hour or BlackICE has one (<c>docs/mechanics/upkeep.md</c>, section 6).
+	/// </summary>
+	public IReadOnlyList<long> BuildCostByType { get; init; } = Array.Empty<long>();
+
+	public IReadOnlyList<long> BuildManpowerByType { get; init; } = Array.Empty<long>();
+
+	public IReadOnlyList<long> BuildTimeByType { get; init; } = Array.Empty<long>();
+
 	/// <summary>What a level of it adds to each unit type, by the type's key.</summary>
 	public Dictionary<string, CSubUnitStats> UnitEffects { get; } = new(StringComparer.OrdinalIgnoreCase);
 

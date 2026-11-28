@@ -374,9 +374,21 @@ not have (`buildqueue.md`, section 2).
   by its branch. `confirmed`
 - `build_cost_ic` and `build_time` are the brigade's own, with its technology in them.
 
-The original has two more terms, one in each: what technology has done to the cost and to
-the time of that one unit type. No technology file of Their Finest Hour sets either, and
-which keys would is not read. *Ours:* both are nothing.
+**What technology does to one unit type** [exe]: a technology may hold three blocks of bare numbers,
+`build_cost_ic_modifier`, `build_cost_mp_modifier` and `build_time_modifier`, each **by the place of every type in the
+original's database of types** - the first for the database's empty type, then each type in the order its `units` file
+is read (`CSubUnitType.DatabaseIndex`), a number past the last type dropped. A country's term for a type is each
+technology's figure at the type's place times its level of the technology, summed; it goes into the cost's multiplier
+and the time's first bracket beside `levels` - before the time's floor - and into the men's factor (`buildqueue.md`,
+section 3) before its twentieth:
+
+    cost = build_cost_ic * (1 + the type's cost term + 0.01 * levels - discount)
+    days = build_time * (1 + the type's time term + 0.01 * levels + unit_recruitment_time - discount) * (1 + speed)
+    men  = build_cost_manpower * (1 + the type's men term [+ reserves_penalty_size])
+
+**No technology file of the base game, Their Finest Hour or BlackICE has one**; read since 2026-11-28
+(`reversing/findings/FINDINGS-fieldmap.md`). That the first number is the empty type's rests on the database's
+order as the save gives it (*inferred*).
 
 ## 7. What a new game starts a country with
 

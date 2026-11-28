@@ -181,6 +181,29 @@ public class GameDataLoadingTests : IDisposable
 	}
 
 	[Fact]
+	public void ATechnologysBuildTermsAreReadByTheTypesPlaceTheFirstForTheEmptyType()
+	{
+		// The original's build_cost_ic_modifier, build_cost_mp_modifier and build_time_modifier: bare numbers by the place
+		// of each type in its database, the first the empty type's, a place past the types dropped (upkeep.md, section 6).
+		Write("technologies/land.txt", """
+			mass_production = {
+				build_cost_ic_modifier = { 0.5 -0.1 0 0.2 }
+				build_time_modifier = { 0 0 -0.05 }
+				max_level = 3
+			}
+			""");
+		var first = new OpenHOI3.Sim.Units.CSubUnitType("infantry_brigade", OpenHOI3.Sim.Units.EUnitBranch.Land) { DatabaseIndex = 1 };
+		var second = new OpenHOI3.Sim.Units.CSubUnitType("armor_brigade", OpenHOI3.Sim.Units.EUnitBranch.Land) { DatabaseIndex = 2 };
+
+		List<OpenHOI3.Sim.Research.CTechnology> technologies = CTechnologyReader.Read(Directories, _warnings.Add);
+		CTechnologyReader.SetBuildTerms(technologies, new[] { first, second });
+
+		Assert.Equal(new OpenHOI3.Sim.Units.CBuildTerm("mass_production", -100, 0, 0), Assert.Single(first.BuildTerms));
+		Assert.Equal(new OpenHOI3.Sim.Units.CBuildTerm("mass_production", 0, 0, -50), Assert.Single(second.BuildTerms));
+		Assert.Empty(_warnings);
+	}
+
+	[Fact]
 	public void A_technology_declared_twice_is_found_by_name_as_the_later_and_the_earlier_stays_its_unit_types()
 	{
 		// BlackICE's cag_design_hidden, in 00_unique_unit_techs.txt and again in unique_ships_techs.txt.

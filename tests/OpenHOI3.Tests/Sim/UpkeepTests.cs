@@ -648,6 +648,25 @@ public class UpkeepTests
 		Assert.Equal(136, CBuildCosts.BuildTime(country, armour));
 	}
 
+	[Fact]
+	public void ATechnologysOwnTermForATypeTimesTheCountrysLevelMovesItsCostItsMenAndItsTime()
+	{
+		// The original's per-type terms (upkeep.md, section 6): each a level's figure times the country's level, in the
+		// cost's multiplier, the men's factor and the time's first bracket.
+		CCountry country = Country();
+		CSubUnitType type = LightArmour();
+		CSubUnit armour = Brigade(type, Unit(country));
+		long discount = CBuildCosts.CategoryDiscount(country, "armour_practical");
+		type.BuildTerms.Add(new CBuildTerm("tank_production", Cost: -100, Manpower: 200, Time: 50));
+		Assert.Equal((1000 - discount) * 8200 / 1000, CBuildCosts.BuildCost(country, armour));     // no level, no term
+
+		country.TechnologyLevels["tank_production"] = 2;
+		Assert.Equal((1000 - 200 - discount) * 8200 / 1000, CBuildCosts.BuildCost(country, armour));
+		Assert.Equal(System.Math.Max(1000 + 100 - discount, 50) * 160 / 1000, CBuildCosts.BuildTime(country, armour));
+		Assert.Equal(CFixedPoint.Parse("2.8"),
+			OpenHOI3.Sim.Construction.CBuildQueue.ManpowerOf(country, armour, isReserve: false));
+	}
+
 	// ---- upgrades
 
 	[Fact]

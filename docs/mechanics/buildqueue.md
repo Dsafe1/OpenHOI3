@@ -94,8 +94,8 @@ technologies: `6 * (1 + 0.12 + 0.05)` is its 7.020 IC and `280 * (1 + 0.12 + 0.0
 its 383 days, Germany being on a policy that takes 15% off industrial efficiency with four
 levels of the technology that gives 2.5% back, and on specialist training.
 
-*Ours:* the original has one more term in each, what technology has done to that one unit
-type's cost and time, which no file of Their Finest Hour sets (`upkeep.md`, section 6).
+The original has one more term in each, what technology has done to that one unit type's cost and time, which no
+file of the base game, Their Finest Hour or BlackICE sets - built since 2026-11-28 (`upkeep.md`, section 6).
 And it has a second way to price a line, for a brigade in the field being turned into
 another type: built since 2026-11-08 (`upgrades.md`, section 3).
 

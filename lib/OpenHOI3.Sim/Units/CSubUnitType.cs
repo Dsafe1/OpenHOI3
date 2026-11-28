@@ -81,6 +81,12 @@ public sealed class CSubUnitType
 	/// </summary>
 	public List<CTechnology> Technologies { get; } = new();
 
+	/// <summary>
+	/// The technologies whose levels make it dearer or cheaper, slower or quicker to build, or change the men it takes,
+	/// with what a level does to each (<see cref="CBuildTerm"/>); none in any file of the base game or BlackICE.
+	/// </summary>
+	public List<CBuildTerm> BuildTerms { get; } = new();
+
 	public bool Flag(string key)
 	{
 		return Flags.TryGetValue(key, out bool value) && value;

@@ -292,7 +292,7 @@ public static class CBuildQueue
 	/// </summary>
 	public static CFixedPoint ManpowerOf(CCountry country, CSubUnit subUnit, bool isReserve)
 	{
-		long factor = CFixedPoint.Scale;
+		long factor = CFixedPoint.Scale + CBuildCosts.TypeTerm(country, subUnit.Type, term => term.Manpower);
 		if (isReserve)
 		{
 			factor += country.Modifier[CUnits.ReservesPenaltySize].Raw;
