@@ -79,6 +79,15 @@ public static class CBuildQueueText
 		return Text.CTextTemplate.Fill(localise("UNIT_UPG_PROGRESS"), ("PROG", CNumberText.Format(new CFixedPoint(ratio * 100), 1)));
 	}
 
+	/// <summary>
+	/// Whose shield the line's <c>original_country</c> shows: its builder, where it has one other than the country it is
+	/// for - a licence's seller, or a file's - else none, and the shield hidden (<c>productionscreen.md</c>, section 6).
+	/// </summary>
+	public static Sim.Countries.CCountryTag? Licensor(CConstruction construction)
+	{
+		return construction.Builder is { } builder && builder.Value != "---" && builder != construction.Country ? builder : null;
+	}
+
 	/// <summary>What the line is called: the unit's name, or its first brigade's where it has none.</summary>
 	public static string Name(CConstruction construction)
 	{

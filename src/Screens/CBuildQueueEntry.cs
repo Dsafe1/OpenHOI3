@@ -4,6 +4,7 @@ using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
+using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Screens;
 
@@ -39,7 +40,7 @@ public sealed class CBuildQueueEntry
 	/// <summary>Raised when the line is to change its place.</summary>
 	public event Action<EQueueMove>? Moved;
 
-	private CBuildQueueEntry(CGuiWindow window, CConstruction construction, string targetName)
+	private CBuildQueueEntry(CGuiWindow window, CConstruction construction, string targetName, CCountry? licensor)
 	{
 		Window = window;
 		Construction = construction;
@@ -72,9 +73,14 @@ public sealed class CBuildQueueEntry
 		{
 			target.Text = targetName.Length == 0 ? "" : "=> " + targetName;
 		}
+		// The licence's seller's shield, where a line is built at another country's levels (productionscreen.md, section 6).
 		if (window.FindIcon("original_country") is { } builder)
 		{
-			builder.Visible = false;                             // nothing is built for another country
+			builder.Visible = licensor is not null;
+			if (licensor is not null)
+			{
+				builder.SetCountry(licensor);
+			}
 		}
 
 		Bind(window, "cancel", () => Cancelled?.Invoke());
@@ -88,7 +94,7 @@ public sealed class CBuildQueueEntry
 
 	public CConstruction Construction { get; }
 
-	public static CBuildQueueEntry? Create(CGuiContext context, CConstruction construction, string targetName = "")
+	public static CBuildQueueEntry? Create(CGuiContext context, CGameState state, CConstruction construction, string targetName = "")
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "queue_entry");
 		if (window is null)
@@ -96,8 +102,10 @@ public sealed class CBuildQueueEntry
 			return null;
 		}
 		// The line answers by which of its elements is under the mouse.
-		window.SetTooltips(element => CProductionTooltips.QueueLine(context.Localisation.Localise, construction, element));
-		return new CBuildQueueEntry(window, construction, targetName);
+		window.SetTooltips(element => CProductionTooltips.QueueLine(context.Localisation.Localise, construction, element,
+			tag => state.Country(tag)?.Name ?? tag.Value));
+		CCountry? licensor = CBuildQueueText.Licensor(construction) is { } tag ? state.Country(tag) : null;
+		return new CBuildQueueEntry(window, construction, targetName, licensor);
 	}
 
 	public void Update(CGameState state, Func<string, string> localise)

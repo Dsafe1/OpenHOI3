@@ -549,7 +549,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			foreach (CConstruction construction in country.Constructions)
 			{
 				string targetName = construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
-				if (CBuildQueueEntry.Create(Context, construction, targetName) is not { } line)
+				if (CBuildQueueEntry.Create(Context, Simulation.State, construction, targetName) is not { } line)
 				{
 					break;
 				}

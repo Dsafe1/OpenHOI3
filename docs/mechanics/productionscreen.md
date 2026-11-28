@@ -156,8 +156,11 @@ table gives the key a space of its own, ` IK`; the English has none. `confirmed`
 - **The date** is written as the research queue's is, year first
   (`technologyscreen.md`, section 6).
 - `unit_target` names the headquarters a line is aimed at, where it is aimed at one - the theatres screen's Build
-  aims its lines so (`theatresscreen.md`) - and is empty otherwise. `original_country` is hidden: nothing is built for
-  another country.
+  aims its lines so (`theatresscreen.md`) - and is empty otherwise. `original_country` is **the builder's shield** [exe],
+  where the line has a builder that is not the country it is for - a licence's seller, or a file's `builder` - and is
+  hidden otherwise; its tooltip is `PW_ORIGINAL` "Production licence from $COUNTRY$" with the builder's name. A line
+  for another country with no builder, as Britain's for Poland, shows none (read 2026-11-28, `CBuildQueueEntry`'s
+  constructor). Shown since 2026-11-28; it was hidden until then.
 
 ### The other three
 

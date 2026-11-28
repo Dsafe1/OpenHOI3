@@ -217,10 +217,19 @@ public static class CProductionTooltips
 	/// A line of the build queue, by which of its elements is under the mouse: what its buttons
 	/// do, the brigades it builds with their experience, or how fast it goes.
 	/// </summary>
-	public static CTooltip QueueLine(Func<string, string> localise, CConstruction construction, string element)
+	public static CTooltip QueueLine(Func<string, string> localise, CConstruction construction, string element,
+		Func<Sim.Countries.CCountryTag, string>? countryName = null)
 	{
 		switch (element.ToLowerInvariant())
 		{
+			// The licence's seller: PW_ORIGINAL with its name (productionscreen.md, section 6).
+			case "original_country":
+				return Screens.CBuildQueueText.Licensor(construction) is { } licensor
+					? new CTooltip
+					{
+						Text = Text.CTextTemplate.Fill(localise("PW_ORIGINAL"), ("COUNTRY", countryName?.Invoke(licensor) ?? licensor.Value)),
+					}
+					: new CTooltip();
 			case "cancel":
 				return new CTooltip
 				{

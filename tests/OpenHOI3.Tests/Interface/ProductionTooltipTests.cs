@@ -28,6 +28,7 @@ public class ProductionTooltipTests
 		"STRAT_DET_RES_TT" => "$NAME$\n$EFFECT$\n$FROM$",
 		"rubber" => "Rubber",
 		"PEN_CANCEL_PRODU" => "Cancel Production",
+		"PW_ORIGINAL" => "Production licence from §Y$COUNTRY$§W",
 		"PEN_CANCEL_PRODU_DRO" => "Any effort currently invested in this project is lost permanently if you cancel it.",
 		"CANCEL_MULTI_CONSTRUCTIONS_DESC" => "§GCTRL + LMB§! to cancel all constructions of the same type with progress equal to or less than the selected one.",
 		"PEN_FULL_SPEED" => "This production is going ahead at full speed.",
@@ -118,6 +119,25 @@ public class ProductionTooltipTests
 		Assert.StartsWith("Rubber\n", text);
 		// Half of Bremen's stands: yellow, between a third and ninety-nine hundredths.
 		Assert.EndsWith("\n\n@GER  Berlin - §G100.00%§W\n@GER  Bremen - §Y50.00%§W", text);
+	}
+
+	[Fact]
+	public void A_line_built_at_another_countrys_levels_shows_its_shield_and_names_its_licence()
+	{
+		// The original's original_country: the builder's flag where it is set and not the line's own country; PW_ORIGINAL
+		// with its name (productionscreen.md, section 6).
+		var licensed = new CConstruction(Ger) { Builder = new CCountryTag("ITA") };
+		Assert.Equal(new CCountryTag("ITA"), OpenHOI3.Interface.Screens.CBuildQueueText.Licensor(licensed));
+		Assert.Equal("Production licence from §YItaly§W",
+			CProductionTooltips.QueueLine(Localise, licensed, "original_country", tag => tag.Value == "ITA" ? "Italy" : tag.Value).Text);
+
+		// None for a line of its own, one whose builder is the country it is for, or one for another country with no builder.
+		Assert.Null(OpenHOI3.Interface.Screens.CBuildQueueText.Licensor(new CConstruction(Ger)));
+		Assert.Null(OpenHOI3.Interface.Screens.CBuildQueueText.Licensor(new CConstruction(Ger) { Builder = Ger }));
+		Assert.Null(OpenHOI3.Interface.Screens.CBuildQueueText.Licensor(new CConstruction(Ger) { Country = new CCountryTag("POL") }));
+		Assert.Equal(new CCountryTag("USA"), OpenHOI3.Interface.Screens.CBuildQueueText.Licensor(
+			new CConstruction(Ger) { Country = new CCountryTag("SOV"), Builder = new CCountryTag("USA") }));
+		Assert.Equal("", CProductionTooltips.QueueLine(Localise, new CConstruction(Ger), "original_country").Text);
 	}
 
 	[Fact]
