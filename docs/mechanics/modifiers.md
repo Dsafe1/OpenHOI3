@@ -474,8 +474,11 @@ the first day is run, which is why a new game's starting manpower leaves black s
   gold, Canada's uranium and tungsten, the United States' among them (`OpenHOI3.SaveCheck
   load`, which lists them). No save shows a country's levels, so this is set against the
   reading alone.
-- **Nothing damages infrastructure yet**, so every province with any gives its resource
-  whole, and the one unidentified modifier value is taken as nothing.
+- **What the infrastructure was built to is the built level times the building's figure**, damaged or not - the
+  figure the supply network's road weighs by (`supply.md`) - and what stands is the province's modifier, made from the
+  working level. So a bombing, a fallen-back defender's damage or anything else below the built level takes the
+  resource down by the working share, and the day's repair brings it back; its effect waits for the day's rebuild, as
+  every other figure here does. The one unidentified modifier value is taken as nothing.
 - **A country's faction is what its history file says**, and what play makes of it since
   (`factions.md`).
 - **It is rebuilt once a day and on entering a game** - not at each change. Rebuilding is

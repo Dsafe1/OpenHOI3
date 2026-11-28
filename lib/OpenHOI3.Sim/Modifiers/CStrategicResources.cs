@@ -35,14 +35,15 @@ public static class CStrategicResources
 
 	/// <summary>
 	/// How much of its resource a province gives: what is left of its infrastructure, as
-	/// a share of what it was built to. A province with none gives nothing.
+	/// a share of what it was built to. A province with none built gives nothing. See
+	/// <c>docs/mechanics/modifiers.md</c>, section 6.
 	/// </summary>
-	public static CFixedPoint Efficiency(CProvince province)
+	public static CFixedPoint Efficiency(CGameState state, CProvince province)
 	{
-		// Nothing damages infrastructure yet, so what it has and what it was built to are
-		// the same figure, and only the two percentages can part them.
-		long built = province.Modifier[Infrastructure].Raw;
-		long standing = built * (CFixedPoint.Scale + province.Modifier[LocalInfrastructure].Raw
+		// What stands is the province's modifier, made from what works of its infrastructure - a bombing takes it down -
+		// and what it was built to is the built level's, as the original keeps it (Supply.CSupplyFigures.MostInfrastructure).
+		long built = Supply.CSupplyFigures.MostInfrastructure(state, province);
+		long standing = province.Modifier[Infrastructure].Raw * (CFixedPoint.Scale + province.Modifier[LocalInfrastructure].Raw
 			+ province.Modifier[GlobalInfrastructure].Raw) / CFixedPoint.Scale;
 		standing = Math.Clamp(standing, LeastInfrastructure.Raw, CFixedPoint.Scale);
 
@@ -127,7 +128,7 @@ public static class CStrategicResources
 				continue;
 			}
 
-			CFixedPoint efficiency = Efficiency(province);
+			CFixedPoint efficiency = Efficiency(state, province);
 			foreach (CCountry country in state.Countries)
 			{
 				if (!landowners.Contains(country.Tag.Value) || !GetsFrom(state, country, holder, coastlines))

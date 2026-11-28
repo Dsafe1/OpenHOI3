@@ -158,6 +158,20 @@ public class CountryModifierTests
 	}
 
 	[Fact]
+	public void InfrastructureBombedBelowWhatWasBuiltGivesTheWorkingShare()
+	{
+		// Built to 5, three of it working: 0.3 standing over the 0.5 built.
+		CCountry holland = Country("HOL", 1);
+		CProvince goldfield = Land(1, "HOL", "gold");
+		goldfield.SetBuildingCurrentLevel(Infra, CFixedPoint.FromInt(3));
+		CGameState state = State(new[] { holland }, new[] { goldfield });
+		RunADay(state);
+
+		Assert.Equal(CFixedPoint.Parse("0.6"), holland.StrategicResources["gold"]);
+		Assert.Equal(CFixedPoint.Parse("0.198"), holland.Modifier["global_money"]);
+	}
+
+	[Fact]
 	public void AProvinceWithNoInfrastructureGivesNothing()
 	{
 		CCountry holland = Country("HOL", 1);
