@@ -257,8 +257,33 @@ public class TransportTests
 		Assert.Equal(Bight, division.Location);
 		Assert.Equal(Kiel, division.Previous);
 		Assert.False(division.IsMoving);
-		// Aboard, it may not be sent on to another sea (ours).
+		// Aboard, it may be sent on to another sea only where a fleet of its own there may take it.
 		Assert.False(CMovementRules.MayStandIn(state, germany, division, state.Province(Deep)));
+	}
+
+	[Fact]
+	public void APassengerMarchingIntoAnotherSeaLeavesItsFleetForTheOneThere()
+	{
+		// The original's: a passenger may step into a sea where a fleet of its own can take it, getting off its own first,
+		// its days of supplies brought out of the stockpile, and boarding that one (transport.md, section 3).
+		CGameState state = State(out CCountry germany, out _);
+		CUnit first = Fleet(state, germany, Bight, TransportShip);
+		CUnit second = Fleet(state, germany, Deep, TransportShip);
+		CUnit division = Division(state, germany, Bight);
+		CTransport.Board(first, division);
+
+		Assert.True(CMovementRules.MayStandIn(state, germany, division, state.Province(Deep)));
+		CMovement.SetPath(division, new[] { Deep }, clear: true);
+		for (int hour = 0; hour < 10 && division.Location == Bight; hour++)
+		{
+			CMovement.RunHour(state, germany, division);
+		}
+
+		Assert.Same(second, division.Transport);
+		Assert.Empty(first.Passengers);
+		Assert.Equal(new[] { division }, second.Passengers);
+		Assert.Equal((Deep, Bight), (division.Location, division.Previous));
+		Assert.False(division.IsMoving);
 	}
 
 	[Fact]

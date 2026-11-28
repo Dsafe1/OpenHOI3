@@ -65,7 +65,11 @@ supplies. **Its path is kept**; only its order goes.
 aboard - so a route may end in a sea province with a fleet of the unit's own country in it. On arriving, the unit
 boards **the first fleet in the sea province, in the order the province lists its units, that may take it aboard**: it
 is on the fleet's list, the province it left becomes its previous one, it is in the sea province, and its path is
-gone. With no such fleet by then, its move is cancelled.
+gone. With no such fleet by then, its move is cancelled. **A passenger may march so too** [exe], from its fleet's sea
+into another where a fleet of its own may take it (`reversing/findings/FINDINGS-transport.md`, A.1): it gets off its
+fleet first, as one stepping ashore does - its days of supplies brought out of the stockpile, its previous province
+cleared (section 4) - and then boards the first fleet there. Built since 2026-11-28; until then a passenger might not be
+sent to another sea.
 
 ## 4. Getting off
 
@@ -719,8 +723,8 @@ each row's strength 1.
 
 ## Ours
 
-- **A carried land unit may not be sent to another sea province.** The original lets it board another of its country's
-  fleets standing there; the reading did not follow the fleet's list in that case, so here the route refuses it.
+- ~~**A carried land unit may not be sent to another sea province.**~~ Built 2026-11-28 (section 3): the original's
+  march takes it off its fleet before it boards the other, which the reading of 2026-11-28 followed.
 - **The invasion mission's three tests not read through are left out**: a landing sea's "on the map" flag, a flank's
   owner area's say, and the empty fleet's wait for a unit falling back towards its sea - which the reading takes never to
   hold.

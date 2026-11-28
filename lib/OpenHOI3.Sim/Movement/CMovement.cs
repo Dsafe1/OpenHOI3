@@ -532,6 +532,14 @@ public static class CMovement
 			}
 			return false;
 		}
+		// A passenger stepping off - ashore from the sea, out of its port, or into another sea with a fleet of its own to
+		// take it - gets off first, its days of supplies going into the province it leaves: out of the stockpile, its
+		// previous province being cleared (transport.md, sections 3, 4 and 8).
+		if (isLand && unit.Transport is not null)
+		{
+			unit.Previous = 0;
+			Transport.CTransport.GetOff(state, unit, bringSupplies: true, from: 0);
+		}
 		// A land unit marching into the sea boards the first fleet there that may take it,
 		// and its way ends (transport.md, section 3).
 		if (isLand && next.IsSea)
@@ -553,14 +561,6 @@ public static class CMovement
 			AnnounceIfDone(state, unit);
 			Agents.CSealiftSailing.OnBoarded(state, unit);
 			return false;
-		}
-		// A passenger stepping off - ashore from the sea, or out of its port - gets off first,
-		// its days of supplies going into the province it leaves: out of the stockpile, its
-		// previous province being cleared (transport.md, sections 4 and 8).
-		if (isLand && unit.Transport is not null)
-		{
-			unit.Previous = 0;
-			Transport.CTransport.GetOff(state, unit, bringSupplies: true, from: 0);
 		}
 		unit.Previous = unit.Location;
 		// An army takes its days of supplies along, out of the province it leaves.

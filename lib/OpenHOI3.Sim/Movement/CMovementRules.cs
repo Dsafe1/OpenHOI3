@@ -179,9 +179,11 @@ public static class CMovementRules
 				return false;
 			}
 		}
+		// A land unit stands at sea only where a fleet of its own there may take it aboard - one already aboard another fleet
+		// too, which it leaves for that one as it steps in (transport.md, section 3).
 		if (IsLandUnit(unit) && province.IsSea)
 		{
-			return unit.Transport is null && Transport.CTransport.FleetToBoard(state, unit, province) is not null;
+			return Transport.CTransport.FleetToBoard(state, unit, province) is not null;
 		}
 		// A land unit stands only in land that is in an area: held by somebody and with more than one level of
 		// infrastructure built (supply.md, section 2). The original asks the province's owner area, and the null one says no.
