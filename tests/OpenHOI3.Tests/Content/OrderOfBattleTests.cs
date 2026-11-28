@@ -641,6 +641,27 @@ public class OrderOfBattleTests : IDisposable
 	}
 
 	[Fact]
+	public void ABuilderInAFileIsKeptOnAUnitsBrigadeAndOnALine()
+	{
+		// The original reads a file through its save keys, so a brigade's builder - whose models it is named by - and a
+		// line's - which its brigades take where it is not the line's country - are kept (units.md, section 3).
+		(CCountry a, _, _) = Read("""
+			division = { name = "A" location = 1 regiment = { type = foot_brigade builder = BBB } }
+			military_construction = {
+				foot_brigade = { name = "lent" historical_model = 0 }
+				country = BBB
+				builder = AAA
+				cost = 1 progress = 0 duration = 10
+			}
+			""");
+
+		Assert.Equal("BBB", a.Units[0].SubUnits[0].Builder?.Value);
+		CConstruction line = Assert.Single(a.Constructions);
+		Assert.Equal(("BBB", "AAA"), (line.Country.Value, line.Builder?.Value));
+		Assert.Empty(_warnings);
+	}
+
+	[Fact]
 	public void AConstructionOfSeveralBrigadesTakesANumberForEach()
 	{
 		(CCountry country, _, int last) = Read("""

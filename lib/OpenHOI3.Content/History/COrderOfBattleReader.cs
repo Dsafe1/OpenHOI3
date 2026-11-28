@@ -64,7 +64,7 @@ public static class COrderOfBattleReader
 	/// <summary>The same for a brigade's line.</summary>
 	private static readonly HashSet<string> SubUnitKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"id", "home", "builder", "current_distance", "sunk_by",
+		"id", "home", "current_distance", "sunk_by",
 	};
 
 	/// <summary>Keys of the country's own that an order of battle may carry, and that are not applied from one.</summary>
@@ -82,13 +82,13 @@ public static class COrderOfBattleReader
 	/// <summary>What a building's or a convoy's line may also carry, and that is not kept from a file.</summary>
 	private static readonly HashSet<string> OtherLineKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"id", "builder",
+		"id",
 	};
 
 	/// <summary>What a unit under construction may also carry in the original, and that is not kept here.</summary>
 	private static readonly HashSet<string> ConstructionKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"id", "unit", "country", "builder", "location", "target",
+		"id", "unit", "country", "location", "target",
 	};
 
 	/// <summary>The same for one of its brigades.</summary>
@@ -616,6 +616,15 @@ public static class COrderOfBattleReader
 					order.ModelsOf = construction.Country == owner.Tag ? null : construction.Country;
 					construction.Brigades.Add(order);
 				}
+				else if (key.Equals("builder", StringComparison.OrdinalIgnoreCase))
+				{
+					// Who builds it, which its brigades take where it is not the line's country, and are named by
+					// (units.md, "A file of units as a game runs").
+					if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag builder))
+					{
+						construction.Builder = builder;
+					}
+				}
 				else if (key.Equals("country", StringComparison.OrdinalIgnoreCase))
 				{
 					// Who the line is for, the original's line's own country: priced and delivered for it, the queue's
@@ -825,6 +834,13 @@ public static class COrderOfBattleReader
 					case "location":
 						line.Location = Whole(entry.Value);
 						break;
+					// Who builds it, as a save's line keeps it.
+					case "builder":
+						if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag lineBuilder))
+						{
+							line.Builder = lineBuilder;
+						}
+						break;
 					// Who it is for, as a unit's line (units.md, "A file of units as a game runs").
 					case "country":
 						if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag named) && IsCountry(named))
@@ -997,6 +1013,14 @@ public static class COrderOfBattleReader
 				else if (key.Equals("pride", StringComparison.OrdinalIgnoreCase))
 				{
 					subUnit.IsPride = IsYes(entry.Value);
+				}
+				else if (key.Equals("builder", StringComparison.OrdinalIgnoreCase))
+				{
+					// Who built it, whose models it is named by (units.md, section 3), as a save's brigade keeps it.
+					if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag builder))
+					{
+						subUnit.Builder = builder;
+					}
 				}
 				else if (entry.IsBlock && key.Equals("air", StringComparison.OrdinalIgnoreCase))
 				{

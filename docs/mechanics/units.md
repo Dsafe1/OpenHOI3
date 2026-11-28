@@ -139,7 +139,10 @@ Seven keywords declare a unit, and a unit may hold units: `theatre`, `armygroup`
   `leader` and `is_reserve`. Some thirty more keys are legal - they are what a savegame
   keeps for a unit in the field - and are read without comment and not kept.
 - A sub unit takes `type`, `name`, `historical_model`, `experience`, `strength`,
-  `organisation`, `highest`, `is_reserve` and `pride`; and a block named after a technology
+  `organisation`, `highest`, `is_reserve`, `pride` and `builder` - who built it, whose model files it is named by,
+  its levels being its owner's model's all the same [exe] (read since 2026-11-28; the base game's
+  `destroyers_for_bases.txt`, the Undeclared War's, gives Britain five destroyers `builder = USA`, and 2,025 of
+  BlackICE's brigades carry one); and a block named after a technology
   of its type, `{ level progress }`, which is how a savegame writes a brigade's levels.
 - A `ship` may hold `air` blocks: the air groups aboard a carrier. They are units of the
   country like any other, commanded by no unit.
@@ -620,7 +623,9 @@ country's whose queue it goes on, and the key names another - so **its brigades 
 models**, a brigade before it the queue's (`FINDINGS-buildqueue.md`, section 10), and the line is **priced at that
 country's levels and delivered to it** - the unit among its units to place, the practical its - while the queue's
 country pays for it, as the original's slot 14 and delivery read the line's own country (`buildqueue.md`, section 1).
-A tag no country of the game has is reported and the line stays the queue's. Every line of the base game's, Their
+A tag no country of the game has is reported and the line stays the queue's. **A line's `builder`** [exe] is kept too
+(since 2026-11-28): where it is not the line's country, each brigade the line delivers takes it, and is named from that
+country's model files until its owner first pays for a whole level of its equipment - a licence's way. Every line of the base game's, Their
 Finest Hour's and BlackICE's files has the key; Their Finest Hour's `USA_TheTideHasTurned.txt` names Britain on five,
 the carriers' air groups of "1. Intrepid" and the rest, which America then builds for Britain. Built since 2026-11-28;
 until then the line was the queue's in everything.
