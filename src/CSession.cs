@@ -965,11 +965,12 @@ public partial class CSession : Node
 			outliner.ProvinceChosen += province => _mapView.CentreOn(province);
 		}
 
+		CDiploOffers? offers = null;
 		if (Player is not null)
 		{
 			// The offers other countries make the player, as icons hanging from the top bar - over it,
 			// since the icons reach up into its window.
-			var offers = new CDiploOffers();
+			offers = new CDiploOffers();
 			offers.Setup(gui, _simulation, Player.Tag);
 			layer.AddChild(offers);
 
@@ -1048,6 +1049,12 @@ public partial class CSession : Node
 				_nativePages = new CNativePages();
 				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, Player.Tag);
 				layer.AddChild(_nativePages);
+				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
+				// which a page's opener on the production screen had covered.
+				if (offers is not null)
+				{
+					layer.MoveChild(_nativePages, offers.GetIndex());
+				}
 			}
 			// A playback's bar: that it is one, the country looked through, and the choice of another (docs/replay.md,
 			// section 16).
