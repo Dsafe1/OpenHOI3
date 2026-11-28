@@ -804,8 +804,24 @@ one. A province nobody owns draws on none, so the sea counts every day from the 
   so that none is waiting between hours, where the original counts at the change (*ours*);
 - **once for every province as a game is entered**, before a new game's days and after a load's reading - after a load
   every province, none of the save's depots being kept, so a loaded count is one more than the save's;
-- **once a day on the one province farthest from its depot, where that is over 500** - not built: one province, and
-  the distance it hangs on is the original's own.
+- **once a day on the one province farthest from its depot, where that is over 500** - in the day's supply pass,
+  after the sort farthest first (section 11) and before the provinces' own days - and **not built, by decision**
+  (2026-11-28: "Don't build it, document it"). Read on the bytes that day: the farthest province's distance, held to
+  500 as the pass's greatest, and over 500 the province given its depot again [exe].
+
+  What it can do hangs on the original's piece-by-piece labels. A province's distance starts at 100,000 where it
+  carries a depot's label and at nought where it carries none, so the province sorted first always carries one; given
+  its depot again it draws on one and its count stays nought, which its own day gives it anyway. **The one case it
+  shows is a label gone stale**: a group whose depot is nought leaves its provinces' labels as they were (the end of
+  `PickDepot`, section 4), so on a pocket's first day one of its provinces can sort first, be given no depot and be
+  counted, and then be counted again in its own day - two that day where its neighbours have one, and one ahead of
+  them while it is cut off. Its `on_encirclement`, which wants exactly 1, is then not fired.
+
+  *Ours*: the network here is made whole each time (section 2), so no label goes stale - a province with no depot is
+  at nought and the first one sorted has a depot - and the call would do nothing at all. Building it would take the
+  original's labels as state of their own. Nothing reads what it moves: no script of Their Finest Hour's or BlackICE's
+  asks `out_of_supply_days`, Their Finest Hour's `on_encirclement` names no event and BlackICE's is empty, so the one
+  difference is one province's count in a save.
 
 **A new game's history counts one day for every change of controller it makes**, as the controller setter gives the
 province a depot and none is there yet - the first controller it is given included, a line naming the controller it
@@ -834,8 +850,11 @@ weather and the last convoy attack (`savegame.md`).
 
 ## Not built
 
-- **The message a province's first day out of supply raises**, if any is more than `on_encirclement`'s event; and
-  the day's count on the farthest province (section 18).
+- ~~**The message a province's first day out of supply raises**, if any is more than `on_encirclement`'s event~~ -
+  there is none: read 2026-11-28, the original's day gives the depot and fires `on_encirclement` and raises no
+  message, and no message type is about supply (`reversing/findings/FINDINGS-supplynetwork.md`, section 5); a unit
+  out of supply is an alert's (`alerts.md`). ~~And the day's count on the farthest province~~ - left out by decision,
+  2026-11-28 (section 18).
 - **Arcade mode** (section 13). ~~A unit on loan~~ is billed to its lender since the expeditions were built
   (section 13; `expeditions.md`), ~~units carried by aircraft~~ bring their days since 2026-10-16 (section 14;
   `transport.md`, section 13.4), and units carried by ships since 2026-10-15 (`transport.md`).
