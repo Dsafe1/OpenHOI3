@@ -21,25 +21,70 @@ public static class CPlanObjectives
 	private const int Asked = 100;
 
 	/// <summary>
-	/// At war only: the provinces the country's faction members, themselves at war, have asked it to take. Ours: the
-	/// original's second list of askers, its <c>non_hostile_countries</c>, is not read.
+	/// At war only: the provinces asked of the country by those it hears - every other member of its faction that is itself
+	/// at war, in the faction's order, then every country not hostile to it, in the countries' order - each asker's in the
+	/// order asked and a province twice where two asked it. The original's <c>CEU3AI::RebuildPriorityProvinces</c>
+	/// (FINDINGS-aifields.md, the record's account of it).
 	/// </summary>
 	public static void RebuildPriorityProvinces(CGameState state, CCountry country)
 	{
 		List<int> provinces = country.UnitAi.PriorityProvinces;
 		provinces.Clear();
-		if (!state.IsAtWar(country.Tag) || country.Faction.Length == 0)
+		if (!state.IsAtWar(country.Tag))
 		{
 			return;
 		}
-		foreach ((int province, CCountryTag requester) in state.AlliedObjectives.AskedOf(country.Tag))
+		var askers = new List<CCountryTag>();
+		foreach (CCountry member in CCountryLists.FactionMembers(state, country.Faction))
 		{
-			if (requester != country.Tag && state.Country(requester) is { } asker && asker.Faction == country.Faction
-				&& state.IsAtWar(requester) && !provinces.Contains(province))
+			if (member.Tag != country.Tag && state.IsAtWar(member.Tag))
 			{
-				provinces.Add(province);
+				askers.Add(member.Tag);
 			}
 		}
+		foreach (CCountryTag other in NonHostile(state, country))
+		{
+			if (!askers.Contains(other))
+			{
+				askers.Add(other);
+			}
+		}
+		foreach (CCountryTag asker in askers)
+		{
+			foreach ((int province, CCountryTag asked) in state.AlliedObjectives.Asking(asker))
+			{
+				if (asked == country.Tag)
+				{
+					provinces.Add(province);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// The countries not hostile to the country, as the original's day makes them: every other owning provinces, fighting
+	/// beside it and not at war with it, neither the rebels, in the countries' order. Ours: made when asked, where the
+	/// original's list is the day's (<c>CCountry::RebuildNeighbours</c>'s <c>non_hostile_countries</c>, which also holds
+	/// the country itself, passed over here as there).
+	/// </summary>
+	private static List<CCountryTag> NonHostile(CGameState state, CCountry country)
+	{
+		var countries = new List<CCountryTag>();
+		if (country.Tag.Value == Revolts.CRebelFactions.Rebels)
+		{
+			return countries;
+		}
+		CCountryFacts facts = CCountryFacts.Of(state);
+		foreach (CCountry other in state.Countries)
+		{
+			if (other.Tag == country.Tag || other.Tag.Value == Revolts.CRebelFactions.Rebels || facts.OwnedCount(other.Tag) <= 0
+				|| !CCountryLists.FightingTogether(state, country.Tag, other.Tag) || CCountryLists.AtWar(state, country.Tag, other.Tag))
+			{
+				continue;
+			}
+			countries.Add(other.Tag);
+		}
+		return countries;
 	}
 
 	public static void Generate(CGameState state, CCountry country, CAgent agent)

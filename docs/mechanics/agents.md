@@ -382,8 +382,13 @@ attack + (defensiveness + toughness)/10 + armour) x (2000 - softness) / 1000`, a
 
 ### 7.4 Objectives
 
-**Priority provinces** (at war only): the allied objectives (`CAlliedObjectives`) that the country's faction members at war,
-and the countries it is at peace with, set for it. **Objectives**, for every agent, only on a **hot** theatre: the areas
+**Priority provinces** (at war only): the allied objectives (`CAlliedObjectives`) set for the country by those it hears -
+every other member of its faction that is itself at war, in the faction's order, then every **country not hostile** to it:
+one owning provinces, fighting beside it in a war and not at war with it, neither the rebels, in the countries' order -
+each asker's in the order asked, a province twice where two asked it (`CEU3AI::RebuildPriorityProvinces`; the second list
+built 2026-11-28 - until then a country in no faction heard nobody, and those fighting beside it outside its faction were
+not heard). *Ours*: the not-hostile countries are worked out when asked, where the original's list is the day's; that a
+requester's provinces come in the order asked is *inferred* from how the original keeps its records. **Objectives**, for every agent, only on a **hot** theatre: the areas
 beyond its fronts (a front hot or facing a front-worthy enemy) whose first province's controller is front-worthy, once each
 in the order met; each of their provinces at priority `victory points x 20 + conquer_prov + 100 for a priority province`,
 kept at 1 or more, `hold` and `invasion` no. Posted where they differ; a theatre not hot clears them.
@@ -481,10 +486,18 @@ Nothing unless the agent has a theatre's headquarters.
 4. **Provinces** of a taken front, in its order: infrastructure at least 200, in a real area, the country's own or a front
    province or its subject's, and with an edge, not impassable, to a land province with a hostile controller (nobody,
    `REB`, or not of the same side and either not a co-belligerent or an enemy) **that is itself in a real area**.
-5. **Second chance**, where nothing was taken: each of the theatre's own fronts whose enemy's threat towards the country
+5. **The prune**, only where step 2 met a focus area the search widened into **for a priority province** (its own focus):
+   for each priority province in order - where it lies in an area beside one of those and is held by an enemy (at war,
+   the rebels either way, or a war nobody declared that covers it), the **three provinces of the area nearest it** are
+   kept (distinct, the first of equals by the area's order); otherwise, where it lies in one of them, **every province
+   of the area within 100** (the map distance, a pixel being four). A priority province beside one and not an enemy's
+   keeps nothing. Then every province of the area in one of those areas and not kept is dropped. Built 2026-11-28, read
+   whole on the listing (`reversing/findings/FINDINGS-agents.md`, E.2a): the write-ups had the enemy's three nearest for
+   any priority province in or beside, and 100 otherwise.
+6. **Second chance**, where the area is empty after the prune: each of the theatre's own fronts whose enemy's threat towards the country
    plus the country's antagonism of it is above 100 gives **every** province with infrastructure at least 200 in a real
    area.
-6. The area is set - empty too, which clears it - and the plan's min padded to the types. **The frontier is at war**
+7. The area is set - empty too, which clears it - and the plan's min padded to the types. **The frontier is at war**
    where a province of the area has a neighbour, by an edge not impassable, on land, whose controller is another and
    **the country's enemy: at war with it, the rebels, or in a war nobody declared that covers the neighbour**
    (`CAIUnit::ClassifyOpsAreaFrontier`, one of the replan calls; `FINDINGS-opsarea.md`, `FINDINGS-setarea.md`). It
@@ -741,8 +754,9 @@ country's units (`expeditions.md`, section 6), are not touched.
   `moving.md`, section 3.1).
 - ~~**The friends' and enemies' combat value in the war stance** (`g`, the country's `army_combat_value`): taken as 10, so a
   war stance is never lowered for it.~~ Built 2026-11-21 (section 7.2, step 2).
-- **The prune of an area by the priority provinces** (`SetArea`, step 6), which needs a war and a friend's request, and
-  the second list of countries whose requests count (`non_hostile_countries`).
+- ~~**The prune of an area by the priority provinces** (`SetArea`, step 6), which needs a war and a friend's request, and
+  the second list of countries whose requests count (`non_hostile_countries`).~~ Built 2026-11-28 (section 8.2, step 5;
+  section 7.4).
 - ~~**The air groups' rebasing** (`ManageAirUnits`' second phase) and the busy groups the first phase sends to rest.~~
   Built with the third piece, 2026-10-19 (`moving.md`, section 17).
 - **Of the movers between theatres** (section 10): a transport fleet

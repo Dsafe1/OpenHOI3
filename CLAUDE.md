@@ -926,7 +926,7 @@ beside the repository.
   14). On 2026-10-15, Germany and Poland for thirty days: the Polish partisans hand Zarasai straight back and march into
   the land Germany holds, the rabble take Cranz, and the roll makes nothing - on 2026-11-26 the rabble's army is gone by
   the second day and Germany has Cranz back by 16 January, the unit AI's frontier counting the rebels' land as a war
-  since (`agents.md`, section 8.2, step 6); `peace` is the rising alone with no war, the same there, each day saying how
+  since (`agents.md`, section 8.2, step 7); `peace` is the rising alone with no war, the same there, each day saying how
   many of the country's land units stand beside the rebels' land and are bound for it. **Every rebel brigade is at nought
   organisation after its first hour**, the rebels having no officers (`rebels.md`, section 13) - the original's, by the
   account of 2026-10-15: they "dont" have organisation. Run it after touching

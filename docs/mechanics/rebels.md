@@ -336,7 +336,7 @@ first target does not begin.
 **With `peace` there is no war and no occupied land**, only the rising in the country's own land, and each day told
 says, for each province the rebels hold, how many of its owner's land units stand beside it and how many are bound
 for it: the trial of a country at peace putting a rising down. On 2026-11-26, Germany for thirty days: before the unit AI's
-frontier counted the rebels' land as a war (`agents.md`, section 8.2, step 6) four German divisions stood beside
+frontier counted the rebels' land as a war (`agents.md`, section 8.2, step 7) four German divisions stood beside
 Cranz to the end and none was ever bound for it, the rabble holding it with an army at nought organisation; since,
 the rabble's army is gone by the second day and Cranz is Germany's again between 11 and 16 January. The trial with
 its war gives the same at Cranz. On BlackICE (`mod="BlackICE GitHub"`, 45 days, the same day), where the mod's events

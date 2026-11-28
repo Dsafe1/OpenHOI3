@@ -648,6 +648,62 @@ public class AgentTests
 	}
 
 	[Fact]
+	public void A_country_at_war_hears_the_requests_of_those_fighting_beside_it_outside_its_faction()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		// Holland, in no faction, fights Poland beside Germany; Poland's own request is an enemy's and goes unheard.
+		var war = new CWar("war");
+		war.Attackers.Add(Ger);
+		war.Attackers.Add(Hol);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		state.AlliedObjectives.Set(Ger, Hol, 25, true);
+		state.AlliedObjectives.Set(Ger, Pol, 26, true);
+		state.AlliedObjectives.Set(Ger, Hol, 27, true);
+
+		CPlanObjectives.RebuildPriorityProvinces(state, germany);
+		Assert.Equal(new[] { 25, 27 }, germany.UnitAi.PriorityProvinces);
+
+		// At peace nothing is heard.
+		state.Wars.Clear();
+		CPlanObjectives.RebuildPriorityProvinces(state, germany);
+		Assert.Empty(germany.UnitAi.PriorityProvinces);
+	}
+
+	[Fact]
+	public void An_area_opened_by_a_priority_province_is_cut_to_the_ground_near_it()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		var war = new CWar("war");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		(CAgent agent, _) = Bound(state);
+		var network = OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state);
+		var german = network.AreaOf(10)!;
+		Assert.All(new[] { 8, 9, 11, 12 }, id => Assert.Same(german, network.AreaOf(id)));
+		Assert.Contains(network.AreaOf(25)!, german.Neighbours);
+		var recorded = new List<OpenHOI3.Sim.Supply.CSupplyArea> { german };
+
+		// Beside the recorded area and the enemy's: the three nearest of the area kept, the rest of it in the area dropped.
+		germany.UnitAi.PriorityProvinces.Add(25);
+		agent.Area.Clear();
+		agent.Area.AddRange(new[] { 8, 9, 10, 11, 12 });
+		CAgentArea.PruneByPriority(state, network, germany, agent, recorded);
+		Assert.Equal(new[] { 10, 11, 12 }, agent.Area);
+
+		// In the recorded area: everything within 100 of it - a pixel being four - whoever holds it.
+		germany.UnitAi.PriorityProvinces.Clear();
+		germany.UnitAi.PriorityProvinces.Add(9);
+		agent.Area.Clear();
+		agent.Area.AddRange(new[] { 8, 9, 10, 11, 12 });
+		CAgentArea.PruneByPriority(state, network, germany, agent, recorded);
+		Assert.Equal(new[] { 8, 9, 10, 11 }, agent.Area);
+	}
+
+	[Fact]
 	public void A_hot_theatre_aims_at_every_province_with_points_beyond_its_front_at_twenty_a_point()
 	{
 		CGameState state = World();

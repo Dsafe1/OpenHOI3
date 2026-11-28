@@ -2262,7 +2262,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   declared 1920 wide) stops short of the right edge; **a mod lists such elements under `openhoi_unscaled`** and
   they keep their size (`interface.md`, section 9), as BlackICE's `interface/openhoi/unscaled.gui` does - the base
   game has no list and shows both. Of the country screens only diplomacy was looked at off 100%, at 70%.
-- **A country at peace puts a rising down** (2026-11-26, `agents.md`, section 8.2, step 6): found in play - "they
+- **A country at peace puts a rising down** (2026-11-26, `agents.md`, section 8.2, step 7): found in play - "they
   just surround them and wait" - the unit AI's frontier was at war beside a declared war's land alone, where the
   original's asks its whole enemy test, the rebels and a war nobody declared with it. Tried with
   `OpenHOI3.SaveCheck rebels ... peace`; not looked at in play since.

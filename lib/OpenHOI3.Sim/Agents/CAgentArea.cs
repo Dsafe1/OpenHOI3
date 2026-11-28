@@ -27,6 +27,15 @@ public static class CAgentArea
 	/// <summary>Threat and antagonism together above which a front is taken whole, where nothing else was.</summary>
 	private const int WholeFront = 100;
 
+	/// <summary>The provinces kept nearest a priority province an enemy holds beside a recorded area.</summary>
+	private const int NearestKept = 3;
+
+	/// <summary>How near a priority province in a recorded area a province of the area is kept.</summary>
+	private const long KeptWithin = 100;
+
+	/// <summary>The first least distance of the nearest search, beyond any.</summary>
+	private const long FarAway = 10_000_000;
+
 	public static void Set(CGameState state, CCountry country, CAgent agent)
 	{
 		agent.AreaDirty = false;
@@ -38,7 +47,8 @@ public static class CAgentArea
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CFocusAreas.Rebuild(state, country, agent, theatre);
 		agent.Area.Clear();
-		List<CFront> candidates = Candidates(state, country, agent, theatre);
+		var recorded = new List<CSupplyArea>();
+		List<CFront> candidates = Candidates(state, country, agent, theatre, recorded);
 		// A player's automated headquarters: the fronts facing its objectives' areas, whoever holds them, and those alone.
 		HashSet<CSupplyArea> objectiveAreas = ObjectiveAreas(state, network, country, unit);
 		HashSet<CFront> facing = FacingObjectives(state, network, country, candidates, objectiveAreas);
@@ -56,6 +66,10 @@ public static class CAgentArea
 					agent.Area.Add(id);
 				}
 			}
+		}
+		if (recorded.Count > 0)
+		{
+			PruneByPriority(state, network, country, agent, recorded);
 		}
 		if (agent.Area.Count == 0)
 		{
@@ -84,14 +98,25 @@ public static class CAgentArea
 		agent.AirBasesMade = false;
 	}
 
-	/// <summary>The theatre's own fronts, then those of its subject's theatres in its focus areas.</summary>
-	private static List<CFront> Candidates(CGameState state, CCountry country, CAgent agent, CTheatre theatre)
+	/// <summary>
+	/// The theatre's own fronts, then those of its subject's theatres in its focus areas; and the focus areas opened by one
+	/// of the country's priority provinces, in their order, recorded for the prune.
+	/// </summary>
+	private static List<CFront> Candidates(CGameState state, CCountry country, CAgent agent, CTheatre theatre, List<CSupplyArea> recorded)
 	{
 		var fronts = new List<CFront>(theatre.Fronts);
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		foreach (CSupplyArea area in agent.FocusAreas)
 		{
-			if (!CFrontSearch.Allows(state, country, area, anyUnplayed: false, out _) || state.Country(area.Controller) is not { } other)
+			if (!CFrontSearch.Allows(state, country, area, anyUnplayed: false, out bool ownFocus))
+			{
+				continue;
+			}
+			if (ownFocus)
+			{
+				recorded.Add(area);
+			}
+			if (state.Country(area.Controller) is not { } other)
 			{
 				continue;
 			}
@@ -113,6 +138,89 @@ public static class CAgentArea
 			}
 		}
 		return fronts;
+	}
+
+	/// <summary>
+	/// The area cut to the country's priority provinces in the recorded areas: for each priority province in order, beside a
+	/// recorded area and held by an enemy - at war, the rebels either way, or an undeclared war covering it - the three
+	/// provinces of the area nearest it are kept; otherwise, in a recorded area, every province of the area within 100 of it.
+	/// Then every province of the area in a recorded area and not kept goes. The original's <c>CAIUnit::SetArea</c>,
+	/// between the fronts and the second chance (FINDINGS-agents.md, section E.2a).
+	/// </summary>
+	public static void PruneByPriority(CGameState state, CSupplyNetwork network, CCountry country, CAgent agent,
+		List<CSupplyArea> recorded)
+	{
+		var kept = new HashSet<int>();
+		foreach (int id in country.UnitAi.PriorityProvinces)
+		{
+			CProvince priority = state.Province(id);
+			CSupplyArea? at = network.AreaOf(id);
+			bool inside = false;
+			bool enemy = false;
+			foreach (CSupplyArea area in recorded)
+			{
+				if (at is null)
+				{
+					break;
+				}
+				if (ReferenceEquals(area, at))
+				{
+					// Set and the walk goes on: a later area beside it against an enemy still wins.
+					inside = true;
+					continue;
+				}
+				if (area.Neighbours.Contains(at) && HeldByEnemy(state, country, priority))
+				{
+					enemy = true;
+					break;
+				}
+			}
+			if (enemy)
+			{
+				var nearest = new List<int>();
+				while (nearest.Count < NearestKept)
+				{
+					int best = 0;
+					long least = FarAway;
+					foreach (int candidate in agent.Area)
+					{
+						long distance = CMapDistance.Between(state.Province(candidate), priority, state.MapWidth);
+						if (distance < least && !nearest.Contains(candidate))
+						{
+							best = candidate;
+							least = distance;
+						}
+					}
+					if (best == 0)
+					{
+						break;
+					}
+					nearest.Add(best);
+					kept.Add(best);
+				}
+			}
+			else if (inside)
+			{
+				foreach (int candidate in agent.Area)
+				{
+					if (CMapDistance.Between(priority, state.Province(candidate), state.MapWidth) <= KeptWithin)
+					{
+						kept.Add(candidate);
+					}
+				}
+			}
+		}
+		agent.Area.RemoveAll(id => network.AreaOf(id) is { } area && recorded.Contains(area) && !kept.Contains(id));
+	}
+
+	/// <summary>Another country's, at war with the country, the rebels either way, or covered by an undeclared war.</summary>
+	private static bool HeldByEnemy(CGameState state, CCountry country, CProvince province)
+	{
+		if (province.Controller is not { } holder || holder == country.Tag)
+		{
+			return false;
+		}
+		return CCountryLists.IsEnemy(state, country, holder) || Wars.CUndeclaredWars.Covers(state, country.Tag, holder, province.Id);
 	}
 
 	/// <summary>Hot, a war candidate, or - with the fronts open - a front-worthy enemy.</summary>
