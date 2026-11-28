@@ -648,6 +648,19 @@ been left out since 2026-11-15 and listed in `enhanced.md` as a fault, with no e
 | why | a save and a load should leave the game as it would have gone on without them, and a free level at each load is a fault - listed in `enhanced.md` |
 | to undo | give `CUpgrades.Run` `apply: true` in `RunNeedsAtLoad`, once a game has been loaded, and set the save checks beside it |
 
+## 35. Making an ally a puppet keeps one alliance
+
+**Decided** 2026-11-28: "Document only." Asked after the bytes showed the case reachable; it had been listed under *Not
+built* as not traced.
+
+| | |
+| --- | --- |
+| the original | the puppet row's command, where overlord and puppet are already allied, makes a second alliance between them that takes the pair; the first stays on the list of pacts and on no pair - doing nothing in play, written into every save beside the second and an alliance again after a load (`reversing/findings/FINDINGS-puppetrows.md`, step 9; `mechanics/politics.md`, section 11.1) |
+| here | the alliance standing is the only one, before and after |
+| a mod loses | nothing a file can say: only an ally left with no land, whose capital the overlord owns, reaches it - by a script's or a run of peaces' doing - and nothing in Their Finest Hour or BlackICE does |
+| why | it is a fault of the original's (listed in `enhanced.md`), and building it faithfully means keeping an alliance that counts only in the save and after a load, for a case no file reaches |
+| to undo | in `CCreateVassalCommand`, where the two are allied, add a second `CAlliance` that takes the pair, and keep the first as a pact that the save writes and a load brings back as an alliance |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they
