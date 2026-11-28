@@ -366,7 +366,15 @@ defender with no blocking order is sent, **the last of the side first**, one to 
 inside it**, and that ends the sending: the list is gone round again only when the walk reached its end
 (`FINDINGS-liveread.md`, section 118). So with two neighbours outside and any inside, two defenders go and the rest stay
 for the next pass: the July 1941 save's 1809 sends the 119. to 1810 and the 125. to 1929 at 15:00 on 17 July and the 64.
-an hour later, where ours had sent the 64. back round to 1810 with them. The original sends an ally's defender too; here only the country's own. A sent unit
+an hour later, where ours had sent the 64. back round to 1810 with them. **An ally's defender is sent too** - the
+battle is one the country defends where it is among the side's countries still in the fight (`CCombatSide.Standing`),
+and the loop over the side's units asks only that a unit is a land unit with no blocking order, never whose it is: read
+again on the bytes 2026-11-28 (the side's units at `+0x40`, slot 15 and `UnitHasBlockingOrder`, then `CEU3AI::MoveUnit`
+with nothing between). So an AI moves another country's defenders, **a player's among them** - kept as the original's
+and listed in `docs/enhanced.md`. Since 2026-11-28 (`CLandBlock.FallBackDefenders`); until then only the country's own
+went. *Ours*: such a move is posted as its own country's command, which finds the unit and routes it by its own country's
+rules as the original's command does, and the unit is not marked bound in the pass - another country's pass reads it as
+the hour began (`agents.md`, section 12), so a mark made at once would be read differently side by side. A sent unit
 sets full pass pending, after the dispatcher has cleared it, so **the next hour's pass is full**, whatever the hour
 (`agents.md`, section 3; `FINDINGS-liveread.md`, section 134).
 

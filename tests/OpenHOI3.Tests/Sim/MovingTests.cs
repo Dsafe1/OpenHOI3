@@ -484,6 +484,35 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void A_losing_defence_sends_every_land_defender_free_to_go_whatever_its_country_the_last_of_the_side_first()
+	{
+		CGameState state = World();
+		CUnit first = Division(state, Ger, 12, "infantry_brigade");
+		CUnit ally = Division(state, Pol, 12, "infantry_brigade");
+		CUnit busy = Division(state, Ger, 12, "infantry_brigade");
+		busy.Order = EUnitOrder.StrategicRedeployment;
+		var air = new CUnit(EUnitKind.Air, Ger) { Id = ++_nextId, Location = 12, Name = "wing" };
+		var combat = new CCombat(12);
+		combat.Defender.Units.AddRange(new[] { first, ally, busy, air });
+
+		// The original's loop asks no owner: the other country's division goes, after the one behind it in the list.
+		Assert.Equal(new[] { ally, first }, CLandBlock.FallBackDefenders(combat));
+	}
+
+	[Fact]
+	public void Another_countrys_unit_sent_by_the_AI_is_moved_by_a_command_of_its_own_country_and_not_bound_at_once()
+	{
+		CGameState state = World();
+		CUnit polish = Division(state, Pol, 21, "infantry_brigade");
+		CCountry poland = state.Country(Pol)!;
+
+		Assert.True(CAiMoves.Move(state, poland, polish, 22, safe: false, bind: false));
+		Assert.Equal(-1, polish.AiBound);                                       // the passes read it as the hour began
+		CCommand command = Assert.Single(state.Outbox);
+		Assert.True(command.MayExecute(state));                                 // Poland's own command finds its unit
+	}
+
+	[Fact]
 	public void The_odds_are_nought_with_no_attacker_and_a_hundred_with_no_defender()
 	{
 		CGameState state = World();

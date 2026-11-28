@@ -26,7 +26,12 @@ public static class CAiMoves
 	/// Sends the unit; whether a command was posted. Ours: nothing is posted, and the answer is no, where the unit has no
 	/// way there (<c>docs/mechanics/moving.md</c>, section 19).
 	/// </summary>
-	public static bool Move(CGameState state, CCountry country, CUnit unit, int province, bool safe)
+	/// <param name="bind">
+	/// Whether the pass marks the unit bound at once, as the original's MoveUnit does. Not for another country's unit:
+	/// passes run side by side, and another's is read as the hour began (<c>docs/mechanics/agents.md</c>, section 12), so
+	/// the command alone moves it once every pass is done.
+	/// </param>
+	public static bool Move(CGameState state, CCountry country, CUnit unit, int province, bool safe, bool bind = true)
 	{
 		if (province <= 0 || unit.Location <= 0 || unit.IsRetreating)
 		{
@@ -56,7 +61,10 @@ public static class CAiMoves
 		{
 			return false;
 		}
-		unit.AiBound = province;
+		if (bind)
+		{
+			unit.AiBound = province;
+		}
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
 			trace.Write($"    move {unit.Name}#{unit.Id} {unit.Location} -> {province} (way to {(unit.IsMoving ? unit.Path[^1] : 0)}, ai {unit.AiBound}, order {unit.Order}){(unit.IsFighting ? " (fighting)" : "")}{(System.Linq.Enumerable.Any(unit.Combats, combat => combat.Defender.Units.Contains(unit)) ? " (defending)" : "")} by {new System.Diagnostics.StackFrame(1).GetMethod()?.Name}");

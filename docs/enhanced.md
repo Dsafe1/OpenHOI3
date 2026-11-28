@@ -787,6 +787,10 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## AI
 
+- ❌ **An AI's fall-back from a losing defence moves its allies' units, a player's too.** Its loop over the defending side
+  asks no owner, so a country's AI pulls every free land defender of the battle out - another AI's, and a human
+  player's who stands beside it, with no word to him. `mechanics/moving.md`, section 8. *Oversight.* Risk: small; a fix
+  would ask the owner, as every other step of the AI's land block does.
 - ✅ **The AI's air merge joins what its split takes apart.** **Mended by the fix `air_regroup_agrees`, 2026-11-26.** The
   merge's caps know the original's eight air types alone and the split's last rule every other, so a mod's own type -
   BlackICE's `light_bomber`, its `Flying_boat` - is joined to a group of strategic bombers, interceptors or CAS and

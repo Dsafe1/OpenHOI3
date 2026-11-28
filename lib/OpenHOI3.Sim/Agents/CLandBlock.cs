@@ -114,8 +114,9 @@ public static class CLandBlock
 			}
 			foreach (CCombat combat in state.Combats.ToArray())
 			{
+				// The country among the side's countries still in the fight, as the original asks it.
 				if (combat.Province != id || combat.Kind != ECombatKind.Land || combat.Hour < hours
-					|| !combat.Defender.Units.Exists(unit => unit.Owner == country.Tag)
+					|| !combat.Defender.Standing.Contains(country.Tag)
 					|| CCombatShares.AttackerShare(combat) <= Losing)
 				{
 					continue;
@@ -129,19 +130,17 @@ public static class CLandBlock
 				// in turn and round the ways again - unless the walk came to a way in the area of operations with one outside
 				// it, which ends it (section 118).
 				int next = 0;
-				CUnit[] defenders = combat.Defender.Units.ToArray();
-				System.Array.Reverse(defenders);
-				foreach (CUnit unit in defenders)
+				foreach (CUnit unit in FallBackDefenders(combat))
 				{
-					if (unit.Owner != country.Tag || !CTheatres.IsLand(unit) || CCommandLadder.IsBlocked(unit))
-					{
-						continue;
-					}
 					if (ending && next >= ways.Count)
 					{
 						break;
 					}
-					if (CAiMoves.Move(state, country, unit, ways[next % ways.Count], safe: false))
+					// An ally's defender is sent too, as the original's: its move is posted for its own country, whose rules
+					// it marches by, and left unbound, another country's pass reading it as the hour began.
+					bool own = unit.Owner == country.Tag;
+					if ((own ? country : state.Country(unit.Owner)) is { } mover
+						&& CAiMoves.Move(state, mover, unit, ways[next % ways.Count], safe: false, bind: own))
 					{
 						agent.FullPassPending = true;
 					}
@@ -149,6 +148,25 @@ public static class CLandBlock
 				}
 			}
 		}
+	}
+
+	/// <summary>
+	/// The defenders a losing battle's fall-back sends, the last of the side first: every land unit of the defending side
+	/// with no blocking order, whatever its country - the original's loop asks no owner, so an ally's defenders go, a
+	/// player's among them (<c>docs/mechanics/moving.md</c>, section 8; <c>docs/enhanced.md</c>).
+	/// </summary>
+	public static List<CUnit> FallBackDefenders(CCombat combat)
+	{
+		var defenders = new List<CUnit>();
+		for (int index = combat.Defender.Units.Count - 1; index >= 0; index--)
+		{
+			CUnit unit = combat.Defender.Units[index];
+			if (CTheatres.IsLand(unit) && !CCommandLadder.IsBlocked(unit))
+			{
+				defenders.Add(unit);
+			}
+		}
+		return defenders;
 	}
 
 	/// <summary>
