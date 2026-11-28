@@ -130,6 +130,38 @@ public class IntelligenceTests
 	}
 
 	[Fact]
+	public void An_underground_gives_its_owner_and_its_list_9_by_the_day_and_by_the_hour_where_one_is_built()
+	{
+		// Section 3, steps 2 and 4, and section 5: Poland's underground in Warsaw, which Germany holds; Slovakia its ally.
+		CGameState state = RebelWorld.State();
+		const int warsaw = 4;
+		state.Alliances.Add(new CAlliance(RebelWorld.Pol, RebelWorld.Slo));
+		CProvince province = state.Province(warsaw);
+		province.UndergroundOwner = RebelWorld.Pol;
+		province.SetBuildingLevel(RebelWorld.Underground, CFixedPoint.One);
+
+		CProvinceIntel.Rebuild(state);
+		Assert.Equal(9, Known(state, warsaw, RebelWorld.Pol));
+		Assert.Equal(9, Known(state, warsaw, RebelWorld.Slo));
+
+		// The hour raises an asked province's underground where one is built.
+		System.Array.Clear(province.Intel);
+		CProvinceIntel.Ask(state, warsaw);
+		CProvinceIntel.RaiseHourly(state);
+		Assert.Equal(9, Known(state, warsaw, RebelWorld.Pol));
+		Assert.Equal(9, Known(state, warsaw, RebelWorld.Slo));
+
+		// With nothing built the hour asks no further, where the day asks only for an owner.
+		province.SetBuildingLevel(RebelWorld.Underground, CFixedPoint.Zero);
+		System.Array.Clear(province.Intel);
+		CProvinceIntel.Ask(state, warsaw);
+		CProvinceIntel.RaiseHourly(state);
+		Assert.Equal(0, Known(state, warsaw, RebelWorld.Pol));
+		CProvinceIntel.Rebuild(state);
+		Assert.Equal(9, Known(state, warsaw, RebelWorld.Pol));
+	}
+
+	[Fact]
 	public void An_hour_that_changes_an_alliance_rebuilds_the_whole()
 	{
 		CGameState state = ScriptWorld.State();

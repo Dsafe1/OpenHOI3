@@ -199,12 +199,21 @@ public static class CProvinceIntel
 		return lists;
 	}
 
-	/// <summary>Section 3, step 4: its controller and the list 9, each unit's grants, and a foreign unit's owner.</summary>
+	/// <summary>
+	/// Section 3, steps 2 and 4: its controller and the list 9, its underground's owner and its list 9, each unit's grants,
+	/// and a foreign unit's owner. The day's underground step gives the provinces on each country's list of undergrounds -
+	/// those with one built and it the owner - which this step's owner alone already gives, an owner being set exactly
+	/// while an underground stands.
+	/// </summary>
 	private static void RaiseItself(CGameState state, CProvince province, List<int>[] lists)
 	{
 		if (state.Country(province.Controller) is { } controller)
 		{
 			RaiseWithList(province, controller.Index, Most, lists);
+		}
+		if (state.Country(province.UndergroundOwner) is { } underground)
+		{
+			RaiseWithList(province, underground.Index, Most, lists);
 		}
 		bool naval = province.IsSea && IsNavalBattle(state, province);
 		foreach (CUnit unit in state.UnitsIn(province.Id))
@@ -217,9 +226,16 @@ public static class CProvinceIntel
 		}
 	}
 
-	/// <summary>Section 5: a province asked for, raised as the day does it but for the radar, and with the hour's unscaled step on the land beside it.</summary>
+	/// <summary>
+	/// Section 5: a province asked for, raised as the day does it but for the radar, and with the hour's unscaled step on the
+	/// land beside it; its underground's owner and its list 9 where one is built.
+	/// </summary>
 	private static void RaiseAsked(CGameState state, CProvince province, List<int>[] lists)
 	{
+		if (state.Country(province.UndergroundOwner) is { } underground && Revolts.CUndergrounds.Has(state, province))
+		{
+			RaiseWithList(province, underground.Index, Most, lists);
+		}
 		CCountry? controller = state.Country(province.Controller);
 		if (controller is not null)
 		{

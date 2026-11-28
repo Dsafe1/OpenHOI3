@@ -82,8 +82,9 @@ always holds.
    (`CGameState.FogOfWar`, `CFogOfWarCommand`), a switch of the debug menu (Shift and 4) that posts the command. *Ours*
    besides: what everyone knows is made again the moment it is turned, where the original's flag waits for the day's
    rebuild; and it is not saved, as the original's is not.
-2. **Undergrounds**: a country's underground provinces give it and its list 9. *Not built*: the undergrounds are
-   built since 2026-10-15 (`undergrounds.md`), and give nobody knowledge yet.
+2. **Undergrounds**: a country's underground provinces give it and its list 9 (`undergrounds.md`). Built since
+   2026-11-28, with step 4's: a province has an underground owner exactly while one stands there - both its removals
+   clear it - so this step's provinces are among the next's, which asks for the owner alone.
 3. **Neighbours.** For every land province P with a controller, over its edges, each land neighbour N:
    - N is known **at least 3** by P's controller and each country on its list;
    - for each unit in P whose owner is not P's controller - and is not the owner of the unit before it in P's list of
@@ -93,7 +94,7 @@ always holds.
      gives 4 and each 0.1 more one more.
 4. **The province itself**, for every province P:
    - **9** for its controller and each country on the controller's list;
-   - 9 for its underground's owner and its list (*not built*, as step 2);
+   - 9 for its underground's owner, where it has one, and its list;
    - each unit's **intelligence grants** (`espionage.md`, section 7) with days left give their country at least the
      grant's level, held to 9;
    - each unit whose owner is not P's controller gives its owner **9 on land**, and at sea 9 where a battle at sea is
@@ -155,7 +156,7 @@ lowered - as the day does it, without the radar:
 - then for each such unit **every land neighbour** - here with no test that it takes part - at least 2, 3 or 4 as
   the owner's decryption is below, equal to or above the neighbour's controller's encryption, **with none of the
   day's scaling**;
-- its underground's owner and its list 9 (*not built*).
+- its underground's owner and its list 9, where one is built - a level above nought.
 
 **What asks for a province**: a unit leaving it or entering it, and `local_intel_boost` (section 6). **What asks for
 the whole rebuild instead**, that hour: a province changing owner or controller, an alliance made or ended, a faction
