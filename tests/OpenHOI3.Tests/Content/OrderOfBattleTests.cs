@@ -618,6 +618,29 @@ public class OrderOfBattleTests : IDisposable
 	}
 
 	[Fact]
+	public void AConstructionsCountryIsWhoTheLineIsForAndWhoseModelsTheBrigadesAfterItTake()
+	{
+		// The original's line keeps the country it names, and a brigade read after the key takes that country's models
+		// (units.md, "A file of units as a game runs"); one read before takes the queue's. A tag nobody has is reported.
+		(CCountry a, _, _) = Read("""
+			military_construction = {
+				foot_brigade = { name = "before" historical_model = 1 }
+				country = BBB
+				foot_brigade = { name = "after" historical_model = 1 }
+				cost = 1 progress = 0 duration = 10
+			}
+			military_construction = { country = ZZZ foot_brigade = { name = "nobody" } cost = 1 progress = 0 duration = 10 }
+			""");
+
+		CConstruction named = a.Constructions[0];
+		Assert.Equal("BBB", named.Country.Value);
+		Assert.Null(named.Brigades[0].ModelsOf);
+		Assert.Equal("BBB", named.Brigades[1].ModelsOf?.Value);
+		Assert.Equal(a.Tag, a.Constructions[1].Country);
+		Assert.Contains(_warnings, warning => warning.Contains("'ZZZ' in a military_construction names no country"));
+	}
+
+	[Fact]
 	public void AConstructionOfSeveralBrigadesTakesANumberForEach()
 	{
 		(CCountry country, _, int last) = Read("""

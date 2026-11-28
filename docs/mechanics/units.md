@@ -613,12 +613,17 @@ factor of 1 unless the file gives one, as a new game's does; it builds one unit 
 in the file's order among the units - one for the line, one for its unit, two passed over, one a brigade; and **a
 brigade's `historical_model` is turned into its model as it is read**, the same list a new game makes of it, a technology
 the model leaves out taking no place. Neither of the base game's two files has one; **834 of BlackICE's 4,396 order of
-battle files** do, the Soviet tank brigades of `Tank_Corps_1_1943_Feb_build.txt` among them. *Ours*: a `country` key in
-the line is read as a new game reads it, the line staying the running country's, and its brigades' models are the
-running country's - the original gives the brigades after the key that country's models (`FINDINGS-buildqueue.md`,
-section 10). A handful of BlackICE's files name a country other than their folder's - `history/units/ENG` files naming
-GER, POL or SOV among them - whose brigades would here take the loading country's models where the original takes the
-named country's. A new game's reading has the same gap.
+battle files** do, the Soviet tank brigades of `Tank_Corps_1_1943_Feb_build.txt` among them.
+
+**A line's `country` is who it is for** [exe], in a new game's reading and a game's alike: the line starts as the
+country's whose queue it goes on, and the key names another - so **its brigades read after the key take that country's
+models**, a brigade before it the queue's (`FINDINGS-buildqueue.md`, section 10), and the line is **priced at that
+country's levels and delivered to it** - the unit among its units to place, the practical its - while the queue's
+country pays for it, as the original's slot 14 and delivery read the line's own country (`buildqueue.md`, section 1).
+A tag no country of the game has is reported and the line stays the queue's. Every line of the base game's, Their
+Finest Hour's and BlackICE's files has the key; Their Finest Hour's `USA_TheTideHasTurned.txt` names Britain on five,
+the carriers' air groups of "1. Intrepid" and the rest, which America then builds for Britain. Built since 2026-11-28;
+until then the line was the queue's in everything.
 
 **A `building_construction` and a `convoy_construction` in such a file** - built 2026-11-19 - go on the end of the queue
 the same way [exe]: the original reads the file through its country's own save keys (`CCountry::LoadKey`,

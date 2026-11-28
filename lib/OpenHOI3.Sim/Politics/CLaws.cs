@@ -56,7 +56,7 @@ public static class CLaws
 			});
 		}
 		Modifiers.CCountryModifiers.RebuildOne(state, country);
-		Construction.CBuildQueue.RecalculateAll(country);
+		Construction.CBuildQueue.RecalculateAll(state, country);
 		Units.COrganisation.HoldToCeilings(state, country);
 	}
 

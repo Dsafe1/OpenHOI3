@@ -73,7 +73,9 @@ public class BuildQueueTests
 		return country;
 	}
 
-	private static CGameState State(CCountry country, params CSubUnitType[] types)
+	private static CGameState State(CCountry country, params CSubUnitType[] types) => State(new[] { country }, types);
+
+	private static CGameState State(CCountry[] countries, params CSubUnitType[] types)
 	{
 		var defines = new CDefines();
 		defines.Set(CResearch.CountrySection, CResearch.AbilityGainDivisor, CFixedPoint.FromInt(10));
@@ -96,7 +98,7 @@ public class BuildQueueTests
 		TestRoads.Pave(new[] { berlin, kiel, baltic, posen, lodz });
 		return new CGameState(new CDate(1936, 1, 1),
 			new[] { new CProvince(0, "", isSea: false), berlin, kiel, baltic, posen, lodz },
-			new[] { country }, buildings: new[] { NavalBase, AirBase, TestRoads.Infra }, defines: defines)
+			countries, buildings: new[] { NavalBase, AirBase, TestRoads.Infra }, defines: defines)
 		{
 			SubUnitTypes = byKey,
 		};
@@ -439,6 +441,29 @@ public class BuildQueueTests
 		Assert.Single(country.Constructions);
 		Assert.True(second.Cost < CFixedPoint.FromInt(6));
 		Assert.Equal(CFixedPoint.One, second.Progress);                     // the work done on it stays
+	}
+
+	[Fact]
+	public void ALineForAnotherCountryIsPaidForByTheQueuesAndDeliveredToTheOneItNames()
+	{
+		// The original's line keeps the country its file names: priced at its levels and finished for it - the unit among
+		// its units to place - while the queue it is on pays (units.md, "A file of units as a game runs").
+		CCountry germany = Germany();
+		var poland = new CCountry { Tag = new CCountryTag("POL"), Name = "Poland", DefinitionFile = "" };
+		CGameState state = State(new[] { germany, poland }, Infantry());
+		var construction = new CConstruction(germany.Tag) { Id = 10, UnitId = 11, Name = "1. Dywizja", Country = poland.Tag };
+		construction.Brigades.Add(new CBrigadeOrder(Infantry()) { Id = 12, Name = "1. Pulk" });
+		CBuildQueue.Recalculate(poland, construction);
+		construction.Progress = construction.Duration - CFixedPoint.Parse("0.5");
+		germany.Constructions.Add(construction);
+
+		CFixedPoint spent = CBuildQueue.RunDaily(state, germany, CFixed15.FromInt(31));
+
+		Assert.True(spent > CFixedPoint.Zero);
+		Assert.Empty(germany.Deployments);
+		CUnit division = Assert.Single(poland.Deployments);
+		Assert.Equal((poland.Tag, "1. Dywizja"), (division.Owner, division.Name));
+		Assert.Empty(germany.Constructions);
 	}
 
 	[Fact]
@@ -942,7 +967,7 @@ public class BuildQueueTests
 		CBuildQueue.UpdateCost(country);
 
 		country.Modifier.Set(CBuildCosts.RecruitmentTime, CFixedPoint.Parse("0.2"));
-		CBuildQueue.RecalculateAll(country);
+		CBuildQueue.RecalculateAll(null, country);
 
 		Assert.Equal(CFixedPoint.FromInt(369), construction.Duration);      // 280 x 1.32
 		Assert.Equal(CFixedPoint.FromInt(307), construction.Progress);
@@ -962,7 +987,7 @@ public class BuildQueueTests
 		CFixedPoint before = country.ProductionCost;
 
 		country.Modifier.Set(CBuildCosts.IndustrialEfficiency, CFixedPoint.Parse("-0.5"));
-		CBuildQueue.RecalculateAll(country);
+		CBuildQueue.RecalculateAll(null, country);
 
 		Assert.NotEqual(before, CFixed15.FromThousandths(construction.Cost).ToThousandths());
 		Assert.Equal(before, country.ProductionCost);

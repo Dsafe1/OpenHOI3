@@ -82,7 +82,7 @@ public static class COrderOfBattleReader
 	/// <summary>What a building's or a convoy's line may also carry, and that is not kept from a file.</summary>
 	private static readonly HashSet<string> OtherLineKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"id", "country", "builder",
+		"id", "builder",
 	};
 
 	/// <summary>What a unit under construction may also carry in the original, and that is not kept here.</summary>
@@ -128,6 +128,7 @@ public static class COrderOfBattleReader
 		{
 			Leaders = state.Leaders, Buildings = state.Buildings,
 			NameSubUnit = (owner, type) => CUnitNames.ForSubUnit(state, owner, type),
+			IsCountry = tag => state.Country(tag) is not null,
 		};
 		reading.StartAfter(state.LastUnitId);
 		reading.File = path;
@@ -168,10 +169,7 @@ public static class COrderOfBattleReader
 				CConstruction line = reading.ReadConstruction(entry, country);
 				foreach (CBrigadeOrder order in line.Brigades)
 				{
-					if (order.HistoricalModel != CSubUnit.NoModel)
-					{
-						CBuildQueue.SetModelToHistorical(state, country, order, order.HistoricalModel);
-					}
+					CBuildQueue.SetModelToHistorical(state, country, order);
 				}
 			}
 			else if (entry.IsBlock && reading.ReadOtherLine(entry, country))
@@ -356,9 +354,11 @@ public static class COrderOfBattleReader
 		CGameState? state = null)
 	{
 		warn ??= CDiagnostics.Problem;
+		var tags = new HashSet<CCountryTag>(countries.Select(country => country.Tag));
 		var reading = new CReading(unitTypes, technologies, provinceCount)
 		{
 			NameSubUnit = nameSubUnit, Unnamed = unnamed, Leaders = leaders, Buildings = state?.Buildings,
+			IsCountry = tags.Contains,
 		};
 
 		bool wordAfterKey = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.KeyWithoutEquals);
@@ -567,6 +567,9 @@ public static class COrderOfBattleReader
 		/// <summary>The <c>leader</c> lines taken so far, which places each in the order of the reading (CUnit.LeaderLine).</summary>
 		private int _leaderLines;
 
+		/// <summary>Whether a tag is a country of the game, which a line's <c>country</c> key must name.</summary>
+		public Func<CCountryTag, bool> IsCountry { get; init; } = _ => true;
+
 		/// <summary>What an unnamed ship or wing is called, for a new game; with it, every name read is registered as read.</summary>
 		public Func<CCountry, CSubUnitType, string>? NameSubUnit { get; init; }
 
@@ -608,7 +611,23 @@ public static class COrderOfBattleReader
 				string key = entry.Key;
 				if (entry.IsBlock && _unitTypes.TryGetValue(key, out CSubUnitType? type))
 				{
-					construction.Brigades.Add(ReadBrigadeOrder(entry, type));
+					// Its models are the country the line names by now: the queue's, until a country key names another.
+					CBrigadeOrder order = ReadBrigadeOrder(entry, type);
+					order.ModelsOf = construction.Country == owner.Tag ? null : construction.Country;
+					construction.Brigades.Add(order);
+				}
+				else if (key.Equals("country", StringComparison.OrdinalIgnoreCase))
+				{
+					// Who the line is for, the original's line's own country: priced and delivered for it, the queue's
+					// paying (units.md, "A file of units as a game runs").
+					if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag named) && IsCountry(named))
+					{
+						construction.Country = named;
+					}
+					else
+					{
+						Add(entry.Line, $"'{entry.Value}' in a {block.Key} names no country of the game; the line stays {owner.Tag}'s");
+					}
 				}
 				else if (key.Equals("name", StringComparison.OrdinalIgnoreCase))
 				{
@@ -805,6 +824,17 @@ public static class COrderOfBattleReader
 						break;
 					case "location":
 						line.Location = Whole(entry.Value);
+						break;
+					// Who it is for, as a unit's line (units.md, "A file of units as a game runs").
+					case "country":
+						if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag named) && IsCountry(named))
+						{
+							line.Country = named;
+						}
+						else
+						{
+							Add(entry.Line, $"'{entry.Value}' in a {block.Key} names no country of the game; the line stays {owner.Tag}'s");
+						}
 						break;
 					default:
 						if (!OtherLineKeysNotKept.Contains(entry.Key!))

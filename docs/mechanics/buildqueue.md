@@ -24,6 +24,12 @@ shares' kind of number (`numbers.md`, section 2).
 A country's queue is a list of lines, and **its order is all the priority there is**: the
 first line is paid first. `confirmed`
 
+**A line is for a country** [exe]: the one whose queue it is on, unless its order of battle file or its save names
+another as its `country`. That country's levels price it and its models make its brigades, and the unit it finishes,
+with its practical, is that country's; the queue's country pays for it out of its share. Nothing in play makes such a
+line; only a file or a save does (`units.md`, "A file of units as a game runs"). A building's and a convoy's line are delivered
+for it too, as read; that they are priced at its levels as well is *inferred* - their pricing was not read.
+
 A line builds one unit, or several of the same unit one after another. It holds:
 
 | | |

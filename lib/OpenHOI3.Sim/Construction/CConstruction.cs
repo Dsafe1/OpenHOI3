@@ -20,8 +20,11 @@ public sealed class CConstruction
 	/// <summary>The number the unit it delivers next will take.</summary>
 	public int UnitId { get; set; }
 
-	/// <summary>Who it is for.</summary>
-	public CCountryTag Country { get; }
+	/// <summary>
+	/// Who it is for: the country whose queue it is on, unless its file or its save says another, which then prices it
+	/// at its levels, takes the unit and the practical - the queue's country paying (<c>buildqueue.md</c>, section 1).
+	/// </summary>
+	public CCountryTag Country { get; set; }
 
 	/// <summary>
 	/// The country whose levels it is built at: a licence's seller, else the country itself on every line ordered in play

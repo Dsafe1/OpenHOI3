@@ -73,7 +73,7 @@ public class ConvoyLineTests
 		CCountry germany = state.Country(RebelWorld.Ger)!;
 		new CConstructConvoyCommand(germany.Tag, escorts: false, amount: 2).Execute(state);
 		germany.Technology.Set(CConvoyLines.ConvoyCostEffect, CFixedPoint.Parse("-0.5"));
-		CBuildQueue.RecalculateAll(germany);
+		CBuildQueue.RecalculateAll(state, germany);
 		Assert.Equal(CFixedPoint.FromInt(2), germany.Constructions[0].Cost);
 		Assert.Equal(CFixedPoint.FromInt(100), germany.Constructions[0].Duration);
 	}

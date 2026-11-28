@@ -371,7 +371,12 @@ public static class CSaveLines
 			case "location":
 				line.Location = (int)CSaveValues.Whole(entry.Value);
 				break;
+			// Who the line is for, which may be another than the queue's (buildqueue.md, section 1).
 			case "country":
+				if (CCountryTag.TryParse(entry.Value?.Trim('"'), out CCountryTag named))
+				{
+					line.Country = named;
+				}
 				break;
 			case "builder":
 				line.Builder = new CCountryTag(entry.Value?.Trim('"') ?? "");

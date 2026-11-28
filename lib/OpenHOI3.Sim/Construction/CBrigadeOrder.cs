@@ -32,6 +32,13 @@ public sealed class CBrigadeOrder
 	public int HistoricalModel { get; set; } = CSubUnit.NoModel;
 
 	/// <summary>
+	/// Whose models <see cref="HistoricalModel"/> is taken from: the line's country as its block was read - a line's
+	/// <c>country</c> key changes it for the brigades after it - or none for the queue's own (<c>units.md</c>, "A file
+	/// of units as a game runs").
+	/// </summary>
+	public Countries.CCountryTag? ModelsOf { get; set; }
+
+	/// <summary>
 	/// The level it will hold of each technology of its type, in the order the type
 	/// lists them. The list may be shorter than the type's: the levels are then given to
 	/// the first technologies of the type and the rest are left at nothing, which is the

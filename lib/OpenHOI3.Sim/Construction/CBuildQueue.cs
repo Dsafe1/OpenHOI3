@@ -231,11 +231,31 @@ public static class CBuildQueue
 	/// prices until the day's share, or a line ordered or cancelled, counts it
 	/// (<c>docs/mechanics/buildqueue.md</c>, section 4; <see cref="UpdateCost"/>).
 	/// </summary>
-	public static void RecalculateAll(CCountry country)
+	/// <param name="state">The game, for a line for another country than the queue's; none prices every line for the queue's.</param>
+	public static void RecalculateAll(CGameState? state, CCountry country)
 	{
 		foreach (CConstruction construction in country.Constructions)
 		{
-			Recalculate(country, construction);
+			Recalculate(state is null ? country : For(state, country, construction), construction);
+		}
+	}
+
+	/// <summary>
+	/// The country a line is for: its own <see cref="CConstruction.Country"/>, which a file or a save may name other than
+	/// the queue's - the original prices and delivers a line for the country it names, the queue's paying for it - or the
+	/// queue's where that names nobody in the game.
+	/// </summary>
+	public static CCountry For(CGameState state, CCountry queue, CConstruction construction)
+	{
+		return construction.Country == queue.Tag ? queue : state.Country(construction.Country) ?? queue;
+	}
+
+	/// <summary>A brigade's historical model made its levels, from the models of the country its line named as it was read.</summary>
+	public static void SetModelToHistorical(CGameState state, CCountry queue, CBrigadeOrder order)
+	{
+		if (order.HistoricalModel != CSubUnit.NoModel)
+		{
+			SetModelToHistorical(state, state.Country(order.ModelsOf) ?? queue, order, order.HistoricalModel);
 		}
 	}
 
@@ -294,14 +314,11 @@ public static class CBuildQueue
 			{
 				foreach (CBrigadeOrder order in construction.Brigades)
 				{
-					if (order.HistoricalModel != CSubUnit.NoModel)
-					{
-						SetModelToHistorical(state, country, order, order.HistoricalModel);
-					}
+					SetModelToHistorical(state, country, order);
 				}
 
 				long left = construction.Duration.Raw;
-				Recalculate(country, construction);
+				Recalculate(For(state, country, construction), construction);
 				construction.Progress = new CFixedPoint(Math.Max(0, construction.Duration.Raw - left));
 			}
 			UpdateCost(country);
@@ -405,7 +422,8 @@ public static class CBuildQueue
 				AddProgress(country, construction, amount);
 			}
 
-			if ((construction.Progress >= construction.Duration || state.InstantConstruction) && Deliver(state, country, construction))
+			if ((construction.Progress >= construction.Duration || state.InstantConstruction)
+				&& Deliver(state, For(state, country, construction), construction))
 			{
 				country.Constructions.Remove(construction);
 				CBrigadeUpgrades.LineEnded(state, construction);
@@ -420,7 +438,7 @@ public static class CBuildQueue
 			Modifiers.CCountryModifiers.RebuildOne(state, country);
 			foreach (CConstruction construction in country.Constructions)
 			{
-				Recalculate(country, construction);
+				Recalculate(For(state, country, construction), construction);
 			}
 		}
 		UpdateCost(country);
