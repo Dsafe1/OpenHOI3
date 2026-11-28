@@ -124,7 +124,8 @@ It is given the **very safe** way there at once (`movement.md`, section 3). Then
   stopped by an enemy or a battle ahead - keeps the held one, as the original's keeps its last hour's. Without the
   hold a redeployment at its twenty times the roads' speed, halted a province short, would have left a unit free to
   attack at once (the user's question the day it was built);
-- where the next province of its way is held by an enemy **or has a battle in it**: if that is the target, the order
+- where the next province of its way is held by an enemy - of the country that lent the unit, where it is on loan
+  (`expeditions.md`), and of its owner otherwise - **or has a battle in it**: if that is the target, the order
   ends with the way taken away; otherwise the way is taken away and the very safe way found again, the order ending if
   there is none - **given as any way is, so a unit in a battle leaves it**, falling back where it was holding ground
   (`reversing/findings/FINDINGS-liveread.md`, section 87: Poland's 55th reserve division, attacked at 2447 on 6 September
@@ -171,9 +172,6 @@ Each looks wrong and is built so - do not tidy them:
   reads one figure off the unit's definition, not read further.
 - **The march's look at the province ahead**, which starts or joins a battle, is held back before the start hour as
   well as the step: the original's not-before test stops the march, and where its battles start from was read apart.
-- **An expeditionary unit's** redeployment would judge the next province against the country that lent it. Units are
-  lent since 2026-11-09 (`expeditions.md`), and here it is judged against the country that holds it on loan, its owner
-  (`CUnitOrders.RunRedeployment` asks the unit's owner, not its lender).
 - **Which units the window asks** for its greying and gives the order to are the selected land units, the window's unit
   first, as the naval and air windows do (`selection.md`, section 6); the original asks every selected unit and gives the
   order to its land units.

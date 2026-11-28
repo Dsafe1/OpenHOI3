@@ -384,7 +384,8 @@ public static class CUnitOrders
 		if (unit.IsMoving)
 		{
 			CProvince next = state.Province(unit.Path[0]);
-			if (CMovementRules.IsEnemy(state, next.Controller, unit.Owner) || Combat.CCombats.In(state, next.Id) is not null)
+			// An enemy's is judged against the country that lent the unit where it is on loan (landorders.md, section 8).
+			if (CMovementRules.IsEnemy(state, next.Controller, unit.Lender ?? unit.Owner) || Combat.CCombats.In(state, next.Id) is not null)
 			{
 				CMovement.Halt(state, unit);
 				// The new way is given as any way is, so a unit in a battle leaves it, falling back where it was holding

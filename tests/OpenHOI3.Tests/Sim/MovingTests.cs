@@ -757,6 +757,23 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void A_lent_units_redeployment_judges_the_province_ahead_against_its_lender()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		CWarDeclarations(state);
+		CUnit division = Division(state, Ger, 1, "infantry_brigade");
+		CUnitOrders.Give(state, germany, division, EUnitOrder.StrategicRedeployment, 2);
+
+		// Germany's own province ahead is Poland's enemy's, and Poland lent the unit: the destination is ahead, so the
+		// order ends there and then (landorders.md, section 8).
+		division.Lender = Pol;
+		CUnitOrders.RunHour(state, germany, division);
+		Assert.Equal(EUnitOrder.None, division.Order);
+		Assert.False(division.IsMoving);
+	}
+
+	[Fact]
 	public void An_enhanced_games_redeployment_starts_its_attack_delay_once_as_it_arrives()
 	{
 		CGameState state = World();
