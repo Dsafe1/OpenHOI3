@@ -437,6 +437,21 @@ public class ConvoyTests
 	}
 
 	[Fact]
+	public void A_resource_convoy_is_weighed_against_the_whole_of_what_its_country_takes_in_tribute_with_it()
+	{
+		// The original's GetDailyIncome, which tribute and the rest are part of (convoys.md, section 9): 15 metal a day is
+		// over a tenth of 100 made at home and counts double, and under a tenth of that and 100 of tribute counts once.
+		var country = new CCountry { Tag = new CCountryTag("GER"), Name = "Germany", DefinitionFile = "" };
+		var convoy = new CConvoy { Id = 1, Owner = country.Tag, Start = 1, End = 2 };
+		convoy.LoadingProduction[EGoods.Metal] = CFixedPoint.FromInt(15);
+		country.HomeProduced[EGoods.Metal] = CFixedPoint.FromInt(100);
+		Assert.Equal(30_000, CConvoyShips.Worth(country, convoy));
+
+		country.TributeReceived[EGoods.Metal] = CFixedPoint.FromInt(100);
+		Assert.Equal(15_000, CConvoyShips.Worth(country, convoy));
+	}
+
+	[Fact]
 	public void A_convoy_with_nothing_to_load_gives_its_ships_back_and_a_country_at_peace_keeps_no_escorts_out()
 	{
 		var world = TwoShores();

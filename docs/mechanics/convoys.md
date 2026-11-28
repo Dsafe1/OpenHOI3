@@ -271,9 +271,10 @@ free, and a convoy never attacked gets none.
 **Measured**: the transports and the escorts on each of the save's 261 convoys, and the free
 ones of all 20 countries that have convoys.
 
-*Ours:* what a country takes in of a good is what it produces at home, what convoys land and
-what it is paid - its `traded_for`, which holds what its trade routes bring it since trade was
-built (`trade.md`, section 6); the original counts tribute as well, which is left out here.
+What a country **takes in** of a good is the original's whole daily income [exe] (`ic.md`, section 4;
+`CDailyLedger.Income`): what it produces at home, what convoys land (not supplies or fuel), what it was paid and traded
+for, tribute from its puppets, what conversion made, a debt's repayment (money), what came back and what governments in
+exile handed it. Since 2026-11-28; until then only the first three were counted, tribute and conversion left out.
 
 ## 10. A day
 

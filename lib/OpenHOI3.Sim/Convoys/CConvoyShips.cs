@@ -230,7 +230,7 @@ public static class CConvoyShips
 	/// double where that is a large part of what the country takes in and half where it
 	/// is next to nothing.
 	/// </summary>
-	private static long Worth(CCountry country, CConvoy convoy)
+	public static long Worth(CCountry country, CConvoy convoy)
 	{
 		if (convoy.IsLendLease)
 		{
@@ -257,11 +257,9 @@ public static class CConvoyShips
 	}
 
 	/// <summary>
-	/// What a country takes in of a good in a day: what it produces at home and what
-	/// its convoys land. The original counts trade and what puppets send as well.
+	/// What a country takes in of a good in a day: the original's <c>GetDailyIncome</c> whole (<see cref="Economy.CDailyLedger.Income"/>) -
+	/// home production, landed by convoys (not supplies or fuel), traded for, tribute, conversion, a debt's repayment, what
+	/// came back and what governments in exile handed over (<c>convoys.md</c>, section 9).
 	/// </summary>
-	private static long DailyIncome(CCountry country, EGoods goods)
-	{
-		return country.HomeProduced[goods].Raw + country.ConvoyedIn[goods].Raw + country.TradedFor[goods].Raw;
-	}
+	private static long DailyIncome(CCountry country, EGoods goods) => Economy.CDailyLedger.Income(country, goods);
 }
