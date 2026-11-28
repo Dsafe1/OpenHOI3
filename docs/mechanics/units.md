@@ -169,7 +169,9 @@ Their Finest Hour's German files of 1941 and after (`GER_1941.txt`, `GER_DayOfIn
 bookmarks on, which both 1941 start saves hold and no diplomacy history gives (**measured**, `Ireland1941_06_22_00.hoi3`
 and `Ireland1941_12_11_00.hoi3`; `COrderOfBattleReader.ReadPairBlock`, `CSaveStatus.Apply`). A key the pair block does not
 know is reported. *Mod-able*: the files; *exe-hardcoded*: that a tag reads so. The other keys of a country's own the
-loader would take from such a file - a technology's level, a law - are not built, and are reported.
+loader would take from such a file - a technology's level, a law, anything a saved country holds - are reported and
+left, **by decision of 2026-11-28 ("Document only")**: none of the base game's, Their Finest Hour's or BlackICE's 1,173
+files has one (`docs/compatibility.md`, entry 36).
 
 **A unit's `expeditionary_owner` line makes it lent by that country**, the unit loader (`CUnit::LoadKey`) taking the
 line from a history file as from a save: its figures and what it draws are its lender's, and it is on the lender's

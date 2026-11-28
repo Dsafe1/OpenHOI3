@@ -661,6 +661,18 @@ built* as not traced.
 | why | it is a fault of the original's (listed in `enhanced.md`), and building it faithfully means keeping an alliance that counts only in the save and after a load, for a case no file reaches |
 | to undo | in `CCreateVassalCommand`, where the two are allied, add a second `CAlliance` that takes the pair, and keep the first as a pact that the save writes and a load brings back as an alliance |
 
+## 36. An order of battle file's other country keys are reported, not applied
+
+**Decided** 2026-11-28: "Document only." Asked after the pass over the specs listed it as a missing feature.
+
+| | |
+| --- | --- |
+| the original | an order of battle file is read through the country's own save loader (`CCountry::LoadKey`), one key at a time onto the country as it stands, so any key a saved country holds - a law, a technology's levels, a capital, ministers, flags - is applied from it (`mechanics/units.md`, section 3) |
+| here | the units, the three kinds of construction line, `last_election` and a block under another country's tag are read as the original's; any other key is reported - "a key that is not understood" - and left |
+| a mod loses | a law, a technology or any other country key set from an order of battle file. None of the base game's, Their Finest Hour's or BlackICE's 1,173 files has one (surveyed 2026-11-28): their top-level keys are the units, the construction lines, `last_election` and the `SWE` pair block |
+| why | the save loader here reads a country's block whole, filling in what is missing, which would undo the history's set-up if handed a file's few lines; applying a key at a time means splitting it into a step per key, for a case no file uses |
+| to undo | split `CSaveLoader.ReadCountry` into one step per key that changes its own field alone, and hand `COrderOfBattleReader`'s other keys to those steps |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they
