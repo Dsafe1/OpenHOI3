@@ -932,7 +932,13 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
 
 **When**: every hour, every invasion of every country has its hour and finished ones are dropped; on the 1st of each
 month at hour 1 the failed areas are forgotten; at a country's hour, for a country the AI runs, the areas are ranked and
-the invasions planned. **For the played country**, on every even hour, each of its agents in turn - each headquarters it
+the invasions planned. **A prepared war holds the planning back** (`reversing/findings/FINDINGS-moving.md`, E.4, step 1; checked on the
+listing 2026-11-28, `0x892284`-`0x8923F3`): while the country prepares any war, each neighbour it prepares
+war on stops it - unless the country is a great power (a major, or more than 100 IC) and that neighbour is not, and then
+only until a month after the war was first prepared. A war prepared on a country not beside it stops nothing. So
+Hungary preparing war on Romania plans no invasion anywhere until it declares, and Germany preparing war on the Soviet
+Union beside it none either; Germany preparing war on Poland plans again a month after it began to. **For the played
+country**, on every even hour, each of its agents in turn - each headquarters it
 has handed to the AI - ranks and plans with itself given (built 2026-11-28, `reversing/findings/FINDINGS-invasion.md`; the
 listing of `ProcessAI`'s played branch and the planner's agent tests, 2026-11-28): the candidates are the areas of its
 plan's objectives, in their order and each once, that are not the country's own, are held by a friend or an enemy, are
@@ -1271,8 +1277,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   type as well; the embark port's way to debark is any distance by sea; a tie in the embark area, which the
   original breaks by a hash map's order of areas by their address, goes to the first found; and a unit trespassing in another country's land - a
   flag nothing here holds - is not looked for.
-- **Invasions** (section 16): a country preparing any war plans none, where the original lets a great power invade a
-  lesser one it prepares war on a month after the plan; an invasion is over where the objective is held by someone the
+- **Invasions** (section 16): ~~a country preparing any war plans none, where the original lets a great power invade a
+  lesser one it prepares war on a month after the plan~~ - the original's since 2026-11-28 (section 16, *When*); an invasion is over where the objective is held by someone the
   country is neither at war with nor fighting beside, the original asking whether it may enter it; the empty fleets
   merge by the join command; and the ranges and the port radius are in the map's own units throughout.
 - ~~**The raided waters** (section 12, step 5) are the sea provinces on the side's convoys' ways whose last raid was within

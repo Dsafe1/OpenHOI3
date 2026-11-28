@@ -659,9 +659,10 @@ public static class CInvasionPlanner
 		{
 			return;
 		}
-		if ((agent is null && (ai.Invasions.Count >= cap || ai.RankedAreas.Count == 0)) || Ai.CWarTargets.IsPreparingWar(state, country))
+		bool heldBack = HeldBackByPreparedWar(state, country);
+		if ((agent is null && (ai.Invasions.Count >= cap || ai.RankedAreas.Count == 0)) || heldBack)
 		{
-			Trace(state, country, $"invasions planned none: {ai.Invasions.Count} of {cap}, {ai.RankedAreas.Count} ranked, preparing war {Ai.CWarTargets.IsPreparingWar(state, country)}");
+			Trace(state, country, $"invasions planned none: {ai.Invasions.Count} of {cap}, {ai.RankedAreas.Count} ranked, held back by a prepared war {heldBack}");
 			return;
 		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
@@ -804,6 +805,37 @@ public static class CInvasionPlanner
 			}
 			ai.Invasions.Add(invasion);
 		}
+	}
+
+	/// <summary>
+	/// Whether a war the country prepares holds its invasions back: while it prepares any, each neighbour it prepares war on
+	/// stops the planning unless the country is a great power and the neighbour is not - a major or more than 100 IC, as
+	/// the pruning asks - and until a month after the war was first prepared. A war prepared on a country not beside it
+	/// stops nothing (moving.md, section 16; read on the listing 2026-11-28).
+	/// </summary>
+	public static bool HeldBackByPreparedWar(CGameState state, CCountry country)
+	{
+		if (!Ai.CWarTargets.IsPreparingWar(state, country))
+		{
+			return false;
+		}
+		foreach (CCountry neighbour in CCountryLists.Neighbours(state, country))
+		{
+			if (!Ai.CWarTargets.IsPreparingWarWith(state, country, neighbour.Tag))
+			{
+				continue;
+			}
+			if (!Ai.CWarTargets.Prunes(country) || Ai.CWarTargets.Prunes(neighbour))
+			{
+				return true;
+			}
+			if (Ai.CWarTargets.Find(country, neighbour.Tag) is { } entry
+				&& Agreements.COfferRules.AddMonths(entry.Hour, 1) > state.TotalHours)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>What one transport ship carries, whole, or nought where the type is not there.</summary>

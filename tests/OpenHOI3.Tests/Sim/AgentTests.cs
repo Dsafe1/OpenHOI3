@@ -799,4 +799,30 @@ public class AgentTests
 		CSealiftArrival.OnUnloaded(state, fleet, division, 11);
 		Assert.NotNull(Posted(state));
 	}
+
+	// ---- a prepared war holding invasions back (moving.md, section 16)
+
+	[Fact]
+	public void A_prepared_war_on_a_neighbour_holds_invasions_back_but_a_great_powers_on_a_lesser_one_only_for_a_month()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		Assert.False(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+
+		// Poland borders Germany. Germany no great power: held back.
+		OpenHOI3.Sim.Ai.CWarTargets.Prepare(state, germany, Pol, 0, null, false);
+		Assert.True(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+
+		// A great power preparing war on a lesser one: held back until a month after it was prepared, on 1 February.
+		germany.BaseIc = 101;
+		Assert.True(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+		state.SetClock(new CDate(1936, 2, 1).DayNumber * (long)CGameState.HoursPerDay - 1);
+		Assert.True(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+		state.SetClock(new CDate(1936, 2, 1).DayNumber * (long)CGameState.HoursPerDay);
+		Assert.False(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+
+		// Against another great power, held back however long.
+		state.Country(Pol)!.BaseIc = 101;
+		Assert.True(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
+	}
 }
