@@ -327,8 +327,8 @@ how this runtime does it (`messages.md`, section 3); the original's order of fil
 
 (`confirmed`, `FINDINGS-agreements.md` A4 and `FINDINGS-tradeui.md` section B.) **Each hour every
 offer on a played country's list is put to its player once, and the list emptied**: a proposal that
-makes something, of a kind with a dialog - alliance, NAP, asked and offered transit rights, trade -
-becomes an icon; under automate-trade a trade is kept back instead (`trade.md`, section 12); everything
+makes something, of a kind with a dialog - alliance, NAP, asked and offered transit rights, trade, and peace,
+which only another player offers (`war.md`, section 11) - becomes an icon; under automate-trade a trade is kept back instead (`trade.md`, section 12); everything
 else is dropped. A guarantee, an embargo, an influence and an alignment took effect when proposed and
 ask nothing.
 
@@ -354,7 +354,7 @@ proposer's tag, his flag.
 **The dialog** is `eu3dialog.gui`'s `DefaultDialog`, centred where its file puts it, for every kind:
 the proposer's flag on the left, the player's on the right, the title the kind's row title - the
 proposer's words, "Offer Alliance" - and the text the kind's key with the proposer's name:
-`ALLIANCEREQDESC`, `NAPREQDESC`, `MILACCREQDESC`, `MILACCOFFDESC`, a trade's `trade.md`, section 14;
+`ALLIANCEREQDESC`, `NAPREQDESC`, `MILACCREQDESC`, `MILACCOFFDESC`, peace's `war.md`, section 11, a trade's `trade.md`, section 14;
 every `§W` in it the dialog's black. **Accept** ("Accept", its Enter taken away) and **Decline**
 ("Decline", Escape) post the answer, nothing tested. **Any number may be open, one over another.** Each
 frame a dialog declines and closes once its time is up: two months from the offer and while it is

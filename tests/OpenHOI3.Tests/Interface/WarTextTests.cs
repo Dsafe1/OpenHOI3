@@ -42,6 +42,7 @@ public class WarTextTests
 		["PEACENEWPROVUS"] = "§Y$NATION$§W will cede §R",
 		["PEACENEWPROVTHEM"] = "§Y$NATION$§W will cede §G",
 		["PEACETO"] = "to §Y$REC$§W",
+		["PEACEREQDESC"] = "$COUNTRY$ is requesting an end to hostilities. If we accept, the war will end.\n$RESULT$\nDo you wish to accept their offer?",
 		["AND"] = "and ",
 	};
 
@@ -116,6 +117,17 @@ public class WarTextTests
 			state.Province(id).Cores.Add(Ger);
 		}
 		Assert.Equal("§YPOL§W will cede §Gp2 and p3§W to §YGER§W\n", CPeaceText.Result(Localise, state, germany, poland));
+
+		// Put to Poland's player, the original's CAskPeace: the same result from the proposer's side - his own losses green -
+		// every §W the dialog's black; an icon of kind 1, and a proposal the player is asked.
+		COffer offered = rows[peace] with { Stage = EOfferStage.Proposed };
+		Assert.Equal("GER is requesting an end to hostilities. If we accept, the war will end.\n"
+			+ "§YPOL§b will cede §Gp2 and p3§b to §YGER§b\n\nDo you wish to accept their offer?",
+			COfferAskText.Description(Localise, state, offered));
+		Assert.Equal(1, COfferAskText.Kind(offered));
+		Assert.True(COfferRules.AsksPlayer(offered));
+		Assert.False(COfferRules.AsksPlayer(offered with { Stage = EOfferStage.Accepted }));
+		Assert.True(COfferAskText.StaysOpen(state, offered));
 	}
 
 	[Fact]

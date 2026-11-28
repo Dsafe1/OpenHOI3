@@ -280,4 +280,33 @@ public class WarTests
 		state.CasusBelliTypes = new[] { CCasusBelliType.Null, new CCasusBelliType("conquer", 1) };
 		Assert.False(CConditions.Holds(state, ScriptWorld.Condition("casus_belli = POL"), CEventScope.Start(Ger)));
 	}
+
+	[Fact]
+	public void A_peace_offered_to_a_played_country_is_put_to_its_player_and_the_AI_answers_nothing()
+	{
+		// Only another player offers peace; the original puts it to the player with CAskPeace (war.md, section 11).
+		CGameState state = World();
+		new COfferCommand(new COffer(EOfferKind.DeclareWar, Ger, Pol, EOfferStage.Accepted, true, state.TotalHours)
+		{
+			WarGoal = new CWarGoal(state.CasusBelliTypes[1], Ger, Pol),
+		}).Execute(state);
+		state.Played.Add(Ger);
+		state.Played.Add(Pol);
+		var asked = new List<COffer>();
+		state.OfferAsked += asked.Add;
+		state.Outbox.Clear();
+		new COfferCommand(new COffer(EOfferKind.Peace, Ger, Pol, EOfferStage.Proposed, true, state.TotalHours)).Execute(state);
+		Assert.Contains(state.Country(Pol)!.PendingOffers, offer => offer.Kind == EOfferKind.Peace);
+
+		CPactPasses.AnswerOffers(state);
+		Assert.DoesNotContain(state.Outbox, command => command is COfferCommand { Offer.Kind: EOfferKind.Peace });
+		CPactPasses.AskPlayers(state);
+		COffer peace = Assert.Single(asked, offer => offer.Kind == EOfferKind.Peace);
+		Assert.Equal(Ger, peace.Actor);
+		Assert.Empty(state.Country(Pol)!.PendingOffers);
+
+		// His Accept ends the war.
+		new COfferCommand(peace with { Stage = EOfferStage.Accepted }).Execute(state);
+		Assert.False(CCountryLists.AtWar(state, Ger, Pol));
+	}
 }

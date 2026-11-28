@@ -30,6 +30,7 @@ public static class COfferAskText
 	/// <summary>The kind's number, which is the icon's frame and picks its tooltip: 0 for a kind that asks nothing.</summary>
 	public static int Kind(COffer offer) => offer.Kind switch
 	{
+		EOfferKind.Peace => 1,
 		EOfferKind.Alliance => 2,
 		EOfferKind.Trade => 3,
 		EOfferKind.AskMilitaryAccess => 4,
@@ -127,6 +128,13 @@ public static class COfferAskText
 		else if (offer.Kind == EOfferKind.CallAlly)
 		{
 			text = CallToArms(localise, state, offer);
+		}
+		else if (offer.Kind == EOfferKind.Peace && state.Country(offer.Actor) is { } offering && state.Country(offer.Recipient) is { } offered)
+		{
+			// The original's CAskPeace: what changes hands said from the proposer's side, so the player reads his own losses
+			// in green; FACTION is filled with the player's faction and the text has none (war.md, section 11).
+			text = CTextTemplate.Fill(localise("PEACEREQDESC"), ("COUNTRY", proposer),
+				("RESULT", CPeaceText.Result(localise, state, offering, offered)));
 		}
 		else if (offer.Licence is { } licence)
 		{

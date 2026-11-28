@@ -422,9 +422,15 @@ from the Peace row: it costs no influence, sends the diplomat for seven days as 
 a draw of the game's generator, it is accepted. **The dialog's word for that answer rolls the game's
 generator too**, as the original's does - here on a copy, put back after, so that what a screen shows
 never moves a game's rolls (*Ours*). **Only a person offers peace**: no script of the original's makes one, so a war between two
-countries nobody plays ends only by a capitulation (section 13) or by script. An offer to a player is put
-to him by the original's own dialog - which only another player's offer could bring, and there is only one
-player here.
+countries nobody plays ends only by a capitulation (section 13) or by script. **An offer to a player is put to him** -
+which only another player's offer brings, in a game of several (`docs/multiplayer.md`) - as the original's
+`CAskPeace` does, an icon of kind 1 in the offers' bar and the standard dialog (`agreements.md`, section 10):
+the proposer's flag left and the player's right, `PEACETITLE`, and `PEACEREQDESC` "$COUNTRY$ is requesting an
+end to hostilities. If we accept, the war will end.\n$RESULT$\nDo you wish to accept their offer?", COUNTRY the
+proposer and RESULT what changes hands below **said from the proposer's side**, so the player reads his own
+losses in green - and its FACTION, filled with the player's faction, appears nowhere in the text. Accept and
+Decline answer it; it declines itself a week unopened, and opened, two months from the offer or once the two
+are no longer at war. Its AI is not asked.
 
 **Valid** - its command does anything - where the two are at war. **Its row may be pressed** where it is
 not to itself, no diplomat is on his way, they are not both in real factions, they are at war, and each of
@@ -927,8 +933,8 @@ within the hour a unit's own hour would have remade it in.
   country's effective neutrality is above its ceiling on 1 January 1936.
 - ~~**Countries that warned another** (`CW_WARNWARN2`): nothing warns.~~ Nothing warns in the original either, and its
   line never shows: a save's warning is kept and does nothing (`agreements.md`, section 12).
-- **A peace offer put to the player** (`CAskPeace`, `FINDINGS-war.md` C.7): only another player's offer
-  brings it, and there is one player.
+- ~~**A peace offer put to the player** (`CAskPeace`, `FINDINGS-war.md` C.7): only another player's offer
+  brings it, and there is one player.~~ Built 2026-11-28 (section 11), for a game of several players.
 - **What else a change of hands does** (`FINDINGS-surrender.md` D.2, D.3): ~~the trespassers' marks~~ (section 16, asked as a unit stands). ~~Air and naval
   units based in the province sent to the old side's nearest base or deleted, radar and the province's history~~ - built
   (section 11; `intelligence.md`, section 4; `CProvinceHistory`). A battle's capture goes through the same setter with consequences

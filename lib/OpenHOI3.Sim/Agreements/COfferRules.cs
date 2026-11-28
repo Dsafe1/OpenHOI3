@@ -303,11 +303,12 @@ public static class COfferRules
 	/// </summary>
 	public static bool AsksPlayer(COffer offer)
 	{
-		// A licence is put whatever its value; a call to arms only where it asks (war.md, section 6).
+		// A licence is put whatever its value; a call to arms only where it asks (war.md, section 6); peace, which only another
+		// player offers him, where it is offered (war.md, section 11).
 		return offer.Stage == EOfferStage.Proposed && (offer.Kind == EOfferKind.Licence || (offer.Value && offer.Kind is EOfferKind.Alliance
 			or EOfferKind.NonAggressionPact or EOfferKind.AskMilitaryAccess or EOfferKind.OfferMilitaryAccess
 			or EOfferKind.Trade or EOfferKind.Debt or EOfferKind.RequestLendLease or EOfferKind.OfferLendLease
-			or EOfferKind.CallAlly)) || (offer.Stage == EOfferStage.Proposed && offer.Kind == EOfferKind.Faction);
+			or EOfferKind.CallAlly or EOfferKind.Peace)) || (offer.Stage == EOfferStage.Proposed && offer.Kind == EOfferKind.Faction);
 	}
 
 	/// <summary>The install's Lua function the AI's answer is scored by; none where the AI does not answer.</summary>
