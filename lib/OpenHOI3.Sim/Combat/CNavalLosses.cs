@@ -36,15 +36,7 @@ public static class CNavalLosses
 		}
 		foreach (CUnit fleet in side.Units)
 		{
-			long transportDamage = 0;
-			foreach (CSubUnit ship in fleet.SubUnits)
-			{
-				if (CShipCensus.IsTransport(ship))
-				{
-					transportDamage += ship.PendingStrengthDamage;
-				}
-			}
-			Transport.CTransport.LayDamage(fleet, transportDamage, state, side);
+			Transport.CTransport.LayCarriedDamage(state, fleet, side);
 			foreach (CSubUnit ship in fleet.SubUnits)
 			{
 				long strength = Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw);
@@ -59,12 +51,13 @@ public static class CNavalLosses
 	}
 
 	/// <summary>
-	/// A fleet's notes taken off it outside a battle, a nuclear bomb's: as <see cref="Settle"/> takes them, nothing laid on
-	/// what it carries and nothing told to a side; and each ship with next to no strength left sunk, the fleet going with the
-	/// last.
+	/// A fleet's notes taken off it outside a battle, a nuclear bomb's: as <see cref="Settle"/> takes them, its transports'
+	/// laid on what it carries as a battle's are and nothing told to a side; and each ship with next to no strength left
+	/// sunk, the fleet going with the last.
 	/// </summary>
 	public static void SettleOutOfBattle(CGameState state, CUnit fleet)
 	{
+		Transport.CTransport.LayCarriedDamage(state, fleet);
 		for (int i = fleet.SubUnits.Count - 1; i >= 0; i--)
 		{
 			CSubUnit ship = fleet.SubUnits[i];

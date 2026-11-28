@@ -124,13 +124,21 @@ fleet's base is (`supply.md`). It burns no fuel, going nowhere.
 Nothing is said to the player. It is asked of every fleet **every hour**, every day, **after every round of a sea
 battle**, and of the fleet a ship has been split or moved out of.
 
-**A sea battle.** The passengers take no part in it and are no ship's target. But each round, the damage the fleet's
-**transports** (`is_transport`) took is laid on every brigade aboard, with `n` the number of brigades aboard:
+**A sea battle.** The passengers take no part in it and are no ship's target. But each round, what the fleet's
+**transports** (a ship type with `transport = yes`) have noted against them is laid on every brigade aboard, with `n`
+the number of brigades aboard:
 
-    organisation lost by each brigade  = damage * 1000 / (n * 2000)
-    strength lost by each brigade      = damage * 1000 / (n * 1000)
+    organisation noted against each brigade  = the transports' organisation notes * 1000 / (n * 2000)
+    strength noted against each brigade      = the transports' strength notes * 1000 / (n * 1000)
 
-settled at once, with no test of whether a passenger breaks. The sunk ships then go, the capacity falls, and the test
+and each brigade settled at once as any brigade's notes are - **a hundredth of each**, neither more than it has
+(`landcombat.md`, section 6) - with no test of whether a passenger breaks. So a transport's 30 points of damage over a
+three-brigade division cost each brigade a tenth of a point: what loses passengers is the overload test below. **The same is laid wherever the carrier's damage is
+settled**, by the original's one routine for it (`CUnit::SettleCombatDamage`): a fleet bombed by a port or naval strike,
+an air unit whose wings are of a `transport` type - neither Their Finest Hour nor BlackICE has one; `transport_plane`
+carries without it - in an air battle or a bombing, and **a fleet or an air unit under a nuclear bomb** (`nukes.md`,
+section 4), which has no side and tells no strategic warfare record. *Corrected 2026-11-28*: it was built taking the
+share whole and the organisation by the strength notes (`reversing/findings/FINDINGS-transport.md`, A.5). The sunk ships then go, the capacity falls, and the test
 above takes the brigades that no longer fit **at sea** - so **a fleet sunk whole takes every passenger with it**, a
 brigade at a time.
 

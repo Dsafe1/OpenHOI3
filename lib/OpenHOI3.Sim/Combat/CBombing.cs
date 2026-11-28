@@ -408,6 +408,7 @@ public static class CBombing
 			switch (unit.Kind)
 			{
 				case EUnitKind.Air:
+					Transport.CTransport.LayCarriedDamage(state, unit, side);
 					foreach (CSubUnit wing in unit.SubUnits)
 					{
 						long before = wing.Strength.Raw;
@@ -430,6 +431,7 @@ public static class CBombing
 
 	private static void SettleFleet(CGameState state, CCombatSide side, CUnit fleet)
 	{
+		Transport.CTransport.LayCarriedDamage(state, fleet, side);
 		for (int i = fleet.SubUnits.Count - 1; i >= 0; i--)
 		{
 			CSubUnit ship = fleet.SubUnits[i];

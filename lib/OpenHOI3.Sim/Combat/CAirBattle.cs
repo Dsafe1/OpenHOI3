@@ -152,8 +152,8 @@ public static class CAirBattle
 		CAirFire.Attack(state, combat, combat.Defender);
 		combat.Attacker.NoteLosses();
 		combat.Defender.NoteLosses();
-		Settle(combat.Attacker);
-		Settle(combat.Defender);
+		Settle(state, combat.Attacker);
+		Settle(state, combat.Defender);
 
 		if (combat.Duration >= Hours)
 		{
@@ -197,13 +197,15 @@ public static class CAirBattle
 
 	/// <summary>
 	/// Takes every wing's notes off it: a hundredth of each, and neither more than it has. The strength taken goes on the
-	/// side's losses as it is, a wing's men per point of strength being one (<c>triggers.md</c>, section 5.2).
+	/// side's losses as it is, a wing's men per point of strength being one (<c>triggers.md</c>, section 5.2). What a
+	/// unit's transport wings took is laid on what it carries first (<c>transport.md</c>, section 6).
 	/// </summary>
-	private static void Settle(CCombatSide side)
+	private static void Settle(CGameState state, CCombatSide side)
 	{
 		long taken = 0;
 		foreach (CUnit unit in side.Units)
 		{
+			Transport.CTransport.LayCarriedDamage(state, unit, side);
 			foreach (CSubUnit wing in unit.SubUnits)
 			{
 				long before = wing.Strength.Raw;

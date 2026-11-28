@@ -70,13 +70,19 @@ public static class CCombatDamage
 		return true;
 	}
 
+	/// <summary>The strength <see cref="Settle"/> would take off a brigade on its notes: a hundredth of them, and no more than it has.</summary>
+	public static long StrengthToBeTaken(CSubUnit subUnit)
+	{
+		return Math.Min(subUnit.PendingStrengthDamage * BrigadeShare / CFixedPoint.Scale, subUnit.Strength.Raw);
+	}
+
 	/// <summary>
 	/// Takes a brigade's notes off it and clears them: a hundredth of each, and neither
 	/// more than it has. Answers the men lost, in thousandths.
 	/// </summary>
 	public static long Settle(CSubUnit subUnit)
 	{
-		long strength = Math.Min(subUnit.PendingStrengthDamage * BrigadeShare / CFixedPoint.Scale, subUnit.Strength.Raw);
+		long strength = StrengthToBeTaken(subUnit);
 		long organisation = Math.Min(subUnit.PendingOrganisationDamage * BrigadeShare / CFixedPoint.Scale,
 			subUnit.Organisation.Raw);
 		subUnit.Strength = new CFixedPoint(subUnit.Strength.Raw - strength);

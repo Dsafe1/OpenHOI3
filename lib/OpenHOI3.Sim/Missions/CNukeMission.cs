@@ -205,6 +205,7 @@ public static class CNukeMission
 		}
 		if (unit.Kind == EUnitKind.Air)
 		{
+			Transport.CTransport.LayCarriedDamage(state, unit);
 			CCombatDamage.SettleUnit(state, unit);
 			return;
 		}

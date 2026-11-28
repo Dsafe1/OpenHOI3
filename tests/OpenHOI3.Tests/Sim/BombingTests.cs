@@ -10,6 +10,7 @@ using OpenHOI3.Sim.Missions;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Transport;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
@@ -301,6 +302,34 @@ public class BombingTests
 		long lost = before - division.SubUnits[0].Strength.Raw;
 		Assert.InRange(lost, before * 6 / 1000, before * 11 / 1000);
 		Assert.Equal(CFixedPoint.Zero, division.SubUnits[0].Organisation);
+	}
+
+	[Fact]
+	public void A_unit_aboard_a_transport_in_port_also_takes_its_share_of_what_the_transport_took()
+	{
+		// The same bomb on the same seed twice, the division aboard the transport and not: its own hit is the same, and
+		// aboard it takes besides a third of the transport's 67 to 100 points, settled as a brigade's are - a hundredth.
+		long Lost(bool aboard)
+		{
+			CGameState state = NukeWorld(out CCountry germany, out CCountry poland);
+			germany.Nukes = CFixedPoint.One;
+			CSubUnitType transport = Ship("transport_ship", airAttack: "0", hull: "1");
+			transport.Flags[CShipCensus.TransportFlag] = true;
+			CUnit fleet = Unit(state, poland, EUnitKind.Navy, Warsaw, transport);
+			CUnit division = Unit(state, poland, EUnitKind.Division, Warsaw, Infantry, Infantry, Infantry);
+			if (aboard)
+			{
+				CTransport.Board(fleet, division);
+			}
+			CUnit bomber = Air(state, germany, Warsaw, Heavy);
+			CUnitOrders.Give(state, germany, bomber, EUnitOrder.Nuke, Warsaw);
+			bomber.Path.Clear();
+			CNukeMission.RunHour(state, germany, bomber);
+			Assert.All(division.SubUnits, brigade => Assert.Equal(CFixedPoint.Zero, brigade.Organisation));
+			return division.SubUnits.Sum(brigade => CFixedPoint.FromInt(30).Raw - brigade.Strength.Raw);
+		}
+		long share = Lost(aboard: true) - Lost(aboard: false);
+		Assert.InRange(share, 3 * (67_000 / 3 / 100), 3 * (100_300 / 3 / 100));
 	}
 
 	[Fact]

@@ -330,13 +330,27 @@ public class TransportTests
 		CUnit division = Division(state, germany, Bight);
 		CTransport.Board(fleet, division);
 
-		// 3 points of damage over 3 brigades: a point of strength and half a point of organisation each.
-		CTransport.LayDamage(fleet, CFixedPoint.FromInt(3).Raw);
+		// The transport's notes, 300 of strength and 600 of organisation, over 3 brigades: a share of 100 of each and of
+		// 600 / (3 * 2) of organisation, settled as a brigade's are - a hundredth, a point of each.
+		CSubUnit ship = fleet.SubUnits[0];
+		ship.PendingStrengthDamage = CFixedPoint.FromInt(300).Raw;
+		ship.PendingOrganisationDamage = CFixedPoint.FromInt(600).Raw;
+		CTransport.LayCarriedDamage(state, fleet);
 		Assert.All(division.SubUnits, brigade =>
 		{
 			Assert.Equal(CFixedPoint.FromInt(2), brigade.Strength);
-			Assert.Equal(CFixedPoint.Parse("29.5"), brigade.Organisation);
+			Assert.Equal(CFixedPoint.FromInt(29), brigade.Organisation);
+			Assert.Equal(0, brigade.PendingStrengthDamage);
+			Assert.Equal(0, brigade.PendingOrganisationDamage);
 		});
+		// The transport's own notes are left for its fleet's settling; a fleet's other ships lay nothing.
+		Assert.Equal(CFixedPoint.FromInt(300).Raw, ship.PendingStrengthDamage);
+		CUnit warships = Fleet(state, germany, Bight, Destroyer);
+		CUnit other = Division(state, germany, Bight);
+		CTransport.Board(warships, other);
+		warships.SubUnits[0].PendingStrengthDamage = CFixedPoint.FromInt(300).Raw;
+		CTransport.LayCarriedDamage(state, warships);
+		Assert.All(other.SubUnits, brigade => Assert.Equal(CFixedPoint.FromInt(3), brigade.Strength));
 	}
 
 	[Fact]

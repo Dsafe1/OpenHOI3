@@ -195,18 +195,36 @@ public static class CTransport
 	}
 
 	/// <summary>
-	/// A round of a sea battle: the damage the fleet's transports took is laid on every brigade aboard, a share each -
-	/// organisation by <c>damage * 1000 / (n * 2000)</c> and strength by <c>damage * 1000 / (n * 1000)</c>, n the
-	/// brigades aboard - at once, and with no test of whether a passenger breaks.
+	/// What a carrier's transports have noted against them laid on every brigade aboard, before the carrier's own notes
+	/// are taken off it: the notes of its sub units of a <c>transport</c> type summed, each brigade given a share - of
+	/// the organisation notes <c>* 1000 / (n * 2000)</c>, of the strength notes <c>* 1000 / (n * 1000)</c>, n the
+	/// brigades aboard - and settled at once as any brigade's notes are, a hundredth of each and neither more than it
+	/// has, with no test of whether a passenger breaks. A fleet's transport ships and an air unit's transport wings alike,
+	/// in every kind of battle and under a nuclear bomb, which has no side: a side is told what the player's lose.
+	/// See <c>docs/mechanics/transport.md</c>, section 6.
 	/// </summary>
-	public static void LayDamage(CUnit fleet, long transportDamage, CGameState? state = null, Combat.CCombatSide? side = null)
+	public static void LayCarriedDamage(CGameState state, CUnit carrier, CCombatSide? side = null)
 	{
-		if (transportDamage <= 0 || fleet.Passengers.Count == 0)
+		if (carrier.Passengers.Count == 0)
+		{
+			return;
+		}
+		long strengthNotes = 0;
+		long organisationNotes = 0;
+		foreach (CSubUnit part in carrier.SubUnits)
+		{
+			if (CShipCensus.IsTransport(part))
+			{
+				strengthNotes += part.PendingStrengthDamage;
+				organisationNotes += part.PendingOrganisationDamage;
+			}
+		}
+		if (strengthNotes <= 0 && organisationNotes <= 0)
 		{
 			return;
 		}
 		long brigades = 0;
-		foreach (CUnit passenger in fleet.Passengers)
+		foreach (CUnit passenger in carrier.Passengers)
 		{
 			brigades += passenger.SubUnits.Count;
 		}
@@ -214,18 +232,19 @@ public static class CTransport
 		{
 			return;
 		}
-		long organisation = transportDamage * Scale / (brigades * 2 * Scale);
-		long strength = transportDamage * Scale / (brigades * Scale);
-		foreach (CUnit passenger in fleet.Passengers)
+		long organisation = organisationNotes * Scale / (brigades * 2 * Scale);
+		long strength = strengthNotes * Scale / (brigades * Scale);
+		foreach (CUnit passenger in carrier.Passengers)
 		{
 			foreach (CSubUnit brigade in passenger.SubUnits)
 			{
-				brigade.Organisation = new CFixedPoint(Math.Max(brigade.Organisation.Raw - organisation, 0));
-				if (state is not null && side is not null)
+				brigade.PendingOrganisationDamage += organisation;
+				brigade.PendingStrengthDamage += strength;
+				if (side is not null)
 				{
-					StrategicWarfare.CWarfareTally.Passenger(state, side, brigade, Math.Min(strength, brigade.Strength.Raw));
+					StrategicWarfare.CWarfareTally.Passenger(state, side, brigade, CCombatDamage.StrengthToBeTaken(brigade));
 				}
-				brigade.Strength = new CFixedPoint(Math.Max(brigade.Strength.Raw - strength, 0));
+				CCombatDamage.Settle(brigade);
 			}
 		}
 	}

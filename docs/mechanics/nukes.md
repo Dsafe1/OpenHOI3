@@ -31,7 +31,7 @@ In this order [exe]:
 1. **The controller's national unity**, through the usual change, so scaled by its `national_unity_effect` and held to 1 to 100. The amount is `NUKE_UNITY_IMPACT` [defines] times a factor in thousandths: 1000; where the province is one of the controller's cores 1000 and the province's IC modifier; twice that at its acting capital.
 2. **Every building** of every kind goes to nothing working, what is built left, so the day's repair brings it back. The province's modifier is not made again here.
 3. **The province's goods and what it produces** are emptied. In a capital that is the country's stockpile.
-4. **Every unit in the province**, of every country the bomber's own included, but the bomber and an air unit that is not at its own base. A land unit takes `(670 + roll / 3) / 1000` of its full strength, shared over its brigades, and ten million organisation shared evenly; each ship or wing takes that share of its own full strength, its own roll, and ten million organisation. The roll is 0 to 999 from the game's generator. It is settled as a battle's is, so **a brigade or a wing takes a hundredth of it, 0.67% to 1% of its strength, where a ship takes the whole**, and a brigade loses a share of 100 organisation by the number in its unit.
+4. **Every unit in the province**, of every country the bomber's own included, but the bomber and an air unit that is not at its own base. A land unit takes `(670 + roll / 3) / 1000` of its full strength, shared over its brigades, and ten million organisation shared evenly; each ship or wing takes that share of its own full strength, its own roll, and ten million organisation. The roll is 0 to 999 from the game's generator. It is settled as a battle's is, so **a brigade or a wing takes a hundredth of it, 0.67% to 1% of its strength, where a ship takes the whole**, and a brigade loses a share of 100 organisation by the number in its unit. **And what a fleet's transports took is laid on the land units aboard** as a battle's is (`transport.md`, section 6): each of the n brigades aboard is given an nth of the transports' damage - 67% to 100% of their strength - and takes a hundredth of it, and loses all its organisation. A unit aboard in port stands in the province too, so it takes its own hit as well.
 5. **Messages** to the players: `WE_NUKE` for the bomber's country, `NUKE_ON_US` for the controller, `NUKE_ON_OTHER` for anyone else. The first flag is the province's owner, the second the bomber for `NUKE_ON_US` and the controller otherwise.
 6. **`on_nuke_dropped`**: its first event whose trigger holds, in a scope of the bomber's country, the province and FROM the controller, seed nought (`events.md`, section 8).
 
@@ -42,10 +42,6 @@ A bomb has been seen landing in the original, and on 2026-11-09 the scale of ite
 ## 5. A province event
 
 `province_event` is the effect `country_event` is, fired in a scope with the province and no country, so the province's owner answers. FROM and the draws are the same. Which window it takes comes from the scope having a province, not from the event's kind. **A province event cannot fire by mean time** (*inferred* in the fact base with a positive control); only an effect or an on_action fires one.
-
-## Ours
-
-- A fleet's transports taking damage lay none on what they carry, there being no side for it.
 
 ## What looks wrong and is kept
 
