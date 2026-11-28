@@ -4,6 +4,7 @@ using Godot;
 using OpenHOI3.Content.Settings;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Screens;
@@ -88,6 +89,38 @@ public sealed partial class CGameOptionsWindow : Control
 					DisplayServer.WindowSetMode(DisplayServer.WindowMode.Maximized);
 				}
 				break;
+		}
+	}
+
+	/// <summary>The interface's scale stored by Apply in a game whose own rows did not carry it, as <see cref="WindowModeStored"/>.</summary>
+	public event Action<float>? UiScaleStored;
+
+	/// <summary>The scale the file holds, as read at the last opening; null where the player has chosen none.</summary>
+	private float? _storedScale;
+
+	/// <summary>
+	/// The scale in force when the window opened, or as Apply last left it: what leaving the window puts back, the
+	/// slider putting its own in force as it is let go. Null before the first opening.
+	/// </summary>
+	private float? _scaleBefore;
+
+	private CGuiScrollbar? _uiScaleSlider;
+	private CGuiTextBox? _uiScaleValue;
+
+	/// <summary>The scale the interface is drawn at (<see cref="CUiScale"/>).</summary>
+	public static float CurrentUiScale(Window root) => root.ContentScaleFactor;
+
+	/// <summary>
+	/// The interface drawn at a scale, at once: the canvas everything of the interface files is laid out on made that
+	/// much smaller or larger against the window, so that what is anchored to an edge stays there and there is more
+	/// room, or less, between. The map keeps the ground it shows (<c>CMapView</c>).
+	/// </summary>
+	public static void ApplyUiScale(Window root, float scale)
+	{
+		float held = CUiScale.Held(scale);
+		if (!Mathf.IsEqualApprox(root.ContentScaleFactor, held))
+		{
+			root.ContentScaleFactor = held;
 		}
 	}
 
@@ -205,6 +238,7 @@ public sealed partial class CGameOptionsWindow : Control
 			{
 				modeLabel.Text = CGameOptions.WindowModeLabel(_context.Localisation.Localise);
 			}
+			AddUiScaleRow(_video);
 			Bind(_video.FindButton("trees_checkbox"), () => _options.Trees = !_options.Trees);
 			Bind(_video.FindButton("water_checkbox"), () => _options.AdvancedWater = !_options.AdvancedWater);
 			Bind(_video.FindButton("hierarchy_checkbox"), () => _options.Hierarchy = !_options.Hierarchy);
@@ -236,6 +270,60 @@ public sealed partial class CGameOptionsWindow : Control
 		_window.Visible = false;
 	}
 
+	/// <summary>
+	/// The interface's scale where the original has its counters box (gameoptions.md, section 3). A mod's interface
+	/// files declare the row as the window <c>openhoi_video_options</c> (<see cref="CUiScaleRow"/>): it is made as a
+	/// part of the Video tab, its slider found by its name and given the scale's own range, and the box and its label
+	/// are put away. With no file declaring it the box stays - ticked, the map always showing counters, greyed, and
+	/// saying why.
+	/// </summary>
+	private void AddUiScaleRow(CGuiWindow video)
+	{
+		CGuiButton? box = video.TryFindButton(CUiScaleRow.CountersBox);
+		if (_context.Types.FindWindow(CUiScaleRow.WindowName) is null)
+		{
+			if (box is not null)
+			{
+				// Ticked whatever the file says, and the tick kept under the grey: the map always shows counters.
+				box.KeepsTickWhileOff = true;
+				box.Checked = true;
+				box.Disabled = true;
+				box.Tooltip = () => new CTooltip { Text = CUiScaleRow.CountersNotSupported };
+			}
+			return;
+		}
+		if (CGuiWindow.Create(_context, CUiScaleRow.WindowName) is not { } row)
+		{
+			return;
+		}
+		video.AddChild(row);
+		_uiScaleSlider = row.FindScrollbar(CUiScaleRow.SliderName);
+		_uiScaleValue = row.TryFindElement(CUiScaleRow.ValueName) as CGuiTextBox;
+		if (_uiScaleSlider is null)
+		{
+			// A window with no slider is no row: the box stays as the file has it, and the missing slider has been reported.
+			row.Visible = false;
+			return;
+		}
+		if (box is not null)
+		{
+			box.Visible = false;
+		}
+		if (video.TryFindElement(CUiScaleRow.CountersLabel) is { } boxLabel)
+		{
+			boxLabel.Visible = false;
+		}
+		_uiScaleSlider.SetRange(CUiScale.Fixed(CUiScale.Least), CUiScale.Fixed(CUiScale.Most));
+		_uiScaleSlider.Moved += value =>
+		{
+			_options.UiScaleMoved(Float(value));
+			ShowValues();
+		};
+		// In force as the slider or an end button is let go, and not while it is held: the window moves with the scale,
+		// and would move under the pointer that holds its slider. Leaving without Apply puts the old one back.
+		_uiScaleSlider.Released += _ => ApplyUiScale(GetTree().Root, _options.UiScale);
+	}
+
 	/// <summary>The window up on the tab last chosen, every control but the autosave frequency's made again from the settings.</summary>
 	public void Open()
 	{
@@ -259,6 +347,11 @@ public sealed partial class CGameOptionsWindow : Control
 			_window.Visible = false;
 		}
 		HideTabs();
+		// A scale tried and not applied goes with the window, by whatever way it is left - Back, Escape, the menu shut.
+		if (_scaleBefore is { } before && IsInsideTree())
+		{
+			ApplyUiScale(GetTree().Root, before);
+		}
 	}
 
 	private void HideTabs()
@@ -296,17 +389,23 @@ public sealed partial class CGameOptionsWindow : Control
 	{
 		CUserSettings settings = _settings();
 		_options.Refresh(settings, _running.Width, _running.Height);
-		// The window's mode: the one the player chose, else the one the window is in.
-		_storedMode = OwnSettingsPath.Length > 0 ? CEnhancedSettingsFile.Read(OwnSettingsPath).WindowMode : null;
+		// The window's mode: the one the player chose, else the one the window is in. The interface's scale likewise.
+		CEnhancedSettings? own = OwnSettingsPath.Length > 0 ? CEnhancedSettingsFile.Read(OwnSettingsPath) : null;
+		_storedMode = own?.WindowMode;
 		_options.WindowMode = _storedMode ?? CurrentWindowMode();
+		_storedScale = own?.UiScale;
+		_scaleBefore = CurrentUiScale(GetTree().Root);
+		_options.UiScale = CUiScale.Held(_storedScale ?? _scaleBefore.Value);
+		if (_uiScaleSlider is not null)
+		{
+			_uiScaleSlider.Value = CUiScale.Fixed(_options.UiScale);
+		}
 		if (_video is not null)
 		{
 			SetChecked(_video, "trees_checkbox", _options.Trees);
 			SetChecked(_video, "water_checkbox", _options.AdvancedWater);
 			SetChecked(_video, "hierarchy_checkbox", _options.Hierarchy);
 			SetChecked(_video, "unit_name_checkbox", _options.UnitNames);
-			// Read as it stands at Apply; set from the settings here.
-			SetChecked(_video, "counters_checkbox", settings.AlwaysCounters);
 			// The slider set and its report heard, as the original's observer is: the gamma shown, the distance's position kept.
 			if (_video.FindScrollbar("gamma_slider") is { } gamma)
 			{
@@ -425,6 +524,10 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			windowMode.Text = _options.WindowModeText(_context.Localisation.Localise);
 		}
+		if (_uiScaleValue is not null)
+		{
+			_uiScaleValue.Text = CUiScale.Value(_options.UiScale);
+		}
 	}
 
 	/// <summary>
@@ -442,7 +545,6 @@ public sealed partial class CGameOptionsWindow : Control
 			Slider(_audio, "musicvolume_slider", settings.MusicVolume),
 			Slider(_controls, "scrollspeed_slider", settings.ScrollSpeed),
 			Slider(_controls, "zoomspeed_slider", settings.ZoomSpeed),
-			_video?.TryFindButton("counters_checkbox") is { Checked: true },
 			_controls?.TryFindButton("legacy_camera_checkbox") is { Checked: true });
 		(CUserSettings stored, bool restart) = _options.Apply(settings, sliders, _running.Width, _running.Height, _running.Rate);
 		_setSettings(stored);
@@ -454,6 +556,15 @@ public sealed partial class CGameOptionsWindow : Control
 		EWindowMode mode = _options.WindowMode;
 		bool keepMode = OwnSettingsPath.Length > 0 && (_storedMode is { } was ? was != mode : mode != CurrentWindowMode());
 		ApplyWindowMode(mode);
+		// The interface's scale, on the same terms: kept only where it is a choice - another than the one stored, or,
+		// with none stored, another than the one in force when the window opened. The slider has put it in force
+		// already; from here on it is what leaving the window leaves.
+		float scale = _options.UiScale;
+		Window root = GetTree().Root;
+		bool keepScale = OwnSettingsPath.Length > 0
+			&& !Mathf.IsEqualApprox(scale, CUiScale.Held(_storedScale ?? _scaleBefore ?? CurrentUiScale(root)));
+		ApplyUiScale(root, scale);
+		_scaleBefore = scale;
 		if (!CUserSettingsWriter.WriteFile(stored, stored.Path ?? SettingsPath))
 		{
 			Inform("SM_ALERT", "SM_WP");
@@ -468,6 +579,11 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { WindowMode = mode };
 				_storedMode = mode;
 			}
+			if (keepScale)
+			{
+				enhanced = enhanced with { UiScale = scale };
+				_storedScale = scale;
+			}
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
 			{
@@ -475,12 +591,23 @@ public sealed partial class CGameOptionsWindow : Control
 				return;
 			}
 		}
-		else if (keepMode)
+		else if (keepMode || keepScale)
 		{
-			// Any other game: the one key into the file, whatever else it holds left as it is.
-			_storedMode = mode;
-			WindowModeStored?.Invoke(mode);
-			if (!CEnhancedSettingsFile.WriteFile(CEnhancedSettingsFile.Read(OwnSettingsPath) with { WindowMode = mode }, OwnSettingsPath))
+			// Any other game: the two keys into the file, whatever else it holds left as it is.
+			CEnhancedSettings kept = CEnhancedSettingsFile.Read(OwnSettingsPath);
+			if (keepMode)
+			{
+				_storedMode = mode;
+				kept = kept with { WindowMode = mode };
+				WindowModeStored?.Invoke(mode);
+			}
+			if (keepScale)
+			{
+				_storedScale = scale;
+				kept = kept with { UiScale = scale };
+				UiScaleStored?.Invoke(scale);
+			}
+			if (!CEnhancedSettingsFile.WriteFile(kept, OwnSettingsPath))
 			{
 				Inform("SM_ALERT", "SM_WP");
 				return;

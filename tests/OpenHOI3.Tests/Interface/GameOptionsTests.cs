@@ -12,7 +12,7 @@ public class GameOptionsTests
 		new(1920, 1080, new[] { 144, 60, 120 }),
 	};
 
-	private static readonly CGameOptionsSliders Sliders = new(50f, 100f, 100f, 100f, 50f, 50f, true, false);
+	private static readonly CGameOptionsSliders Sliders = new(50f, 100f, 100f, 100f, 50f, 50f, false);
 
 	private static CUserSettings Settings => CUserSettings.Default with { Width = 1920, Height = 1080, RefreshRate = 60 };
 
@@ -102,5 +102,29 @@ public class GameOptionsTests
 		Assert.Equal(144, stored.RefreshRate);
 		Assert.Equal(1.9f, CGameOptions.Brightness(stored.Gamma));
 		Assert.Equal(0.1f, CGameOptions.Brightness(4f));
+	}
+
+	[Fact]
+	public void The_interface_scale_is_held_to_its_range_and_steps_and_written_in_hundredths()
+	{
+		var options = new CGameOptions(Modes, Settings);
+		options.Refresh(Settings, 1920, 1080);
+
+		Assert.Equal(1f, options.UiScale);                            // with nothing chosen: the canvas as it is
+		options.UiScaleMoved(0.83f);
+		Assert.Equal(0.85f, options.UiScale, 4);                       // to the nearest twentieth
+		Assert.Equal("85%", CUiScale.Value(options.UiScale));
+		Assert.Equal(850L, CUiScale.Fixed(options.UiScale).Raw);       // a slider's thousandths
+		options.UiScaleMoved(0.1f);
+		Assert.Equal(0.5f, options.UiScale);
+		options.UiScaleMoved(7f);
+		Assert.Equal(1.5f, options.UiScale);
+		Assert.Equal("150%", CUiScale.Value(options.UiScale));
+		Assert.Equal(1f, CUiScale.Held(float.NaN));
+
+		// It is not the settings' to store, and the counters' setting, whose box is greyed or put away, is left as the file has it.
+		(CUserSettings stored, bool restart) = options.Apply(Settings with { AlwaysCounters = false }, Sliders, 1920, 1080, 144);
+		Assert.False(restart);
+		Assert.False(stored.AlwaysCounters);
 	}
 }

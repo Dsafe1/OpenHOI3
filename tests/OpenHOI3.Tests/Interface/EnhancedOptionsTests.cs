@@ -44,6 +44,26 @@ public class EnhancedOptionsTests
 	}
 
 	[Fact]
+	public void The_interface_scale_is_written_only_once_chosen_held_and_read_back()
+	{
+		var warnings = new List<string>();
+		Assert.DoesNotContain("ui_scale", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
+		Assert.Null(CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(CEnhancedSettings.Default), "test", warnings.Add).UiScale);
+
+		CEnhancedSettings chosen = CEnhancedSettings.Default with { UiScale = 0.75f, WindowMode = EWindowMode.Borderless };
+		Assert.Contains("ui_scale = 0.75\n", CEnhancedSettingsFile.Write(chosen));
+		Assert.Equal(chosen, CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(chosen), "test", warnings.Add));
+		// A figure beyond the range is held to it.
+		Assert.Equal(1.5f, CEnhancedSettingsFile.Parse("ui_scale = 4", "test", warnings.Add).UiScale);
+		Assert.Equal(0.5f, CEnhancedSettingsFile.Parse("ui_scale = 0.01", "test", warnings.Add).UiScale);
+		Assert.Empty(warnings);
+
+		// A word that is no figure is told and leaves none chosen.
+		Assert.Null(CEnhancedSettingsFile.Parse("ui_scale = large", "test", warnings.Add).UiScale);
+		Assert.Single(warnings);
+	}
+
+	[Fact]
 	public void TheFileIsReadBackAsWrittenAndNoFileIsTheOriginalsBehaviour()
 	{
 		var settings = new CEnhancedSettings(2, 15, false, EEventWindowPlace.Centre);

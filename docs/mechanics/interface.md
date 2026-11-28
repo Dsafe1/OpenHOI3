@@ -1100,6 +1100,38 @@ Not established: how a button matches its shortcut, so whether the original lets
 its character before `cancel` takes it, and whether a box with the keyboard keeps Enter from a button whose shortcut it
 is; where the caret goes across a space a line was cut at.
 
+## 9. Elements that keep their size
+
+**Ours, built 2026-11-28**, with the interface's scale (`gameoptions.md`, section 3) - the user's word that day: "it
+would be good to have a way to make some elements dont scale. The background image in the main menu and the
+background image in the production window (and the other windows)". A backdrop is made to fill a screen; with the
+interface drawn smaller the canvas is larger than it was made for, and it stops short of the edges.
+
+- **A mod lists them by name** under a top-level key of an interface file, beside `guiTypes`:
+  `openhoi_unscaled = { frontend_backdrop bg_main_menus topcolor_production }` (`CGuiTypes.UnscaledKey`). The
+  original reads `guiTypes` alone of a file's top level (section 1), so the list is nothing to it wherever it
+  stands; a mod for an enhanced game keeps it in `interface/openhoi/`. BlackICE's is
+  `interface/openhoi/unscaled.gui`: the front end's backdrop, the picture behind the country screens and their
+  seven hazes. **With no list nothing keeps its size**, the base game's elements among them.
+- **A name is an element's**, matched without regard to case, at the top level or inside a window at any depth, in
+  any file, whether read before the list or after; every element of that name is marked
+  (`CGuiType.KeepsSize`). A name no element has is reported. A window listed takes what is in it along; what is in
+  it is not itself marked.
+- **What it does** (`CGuiObject.ShowUiScale`): the element stands where, and as large as, it stands with the scale
+  at 1. The canvas is one over the scale as large, so its place from the point its orientation names and its size
+  are multiplied by the same: its offsets from its anchor are moved, and the node is scaled about its corner. It
+  follows the scale as it changes, a slider let go in the game options among it. A window that is the screen
+  (`fullScreen`) is made the screen as it is at a scale of 1.
+- **A screen's own scale goes on top** (`CGuiObject.OwnScale`): `bg_main_menus` is made to cover the screen by the
+  original's rule (`countryviews.md`, section 6), which is then asked of the screen as it is at a scale of 1.
+- Not for an element a screen moves by its own offsets - a window dragged, an entry of a list: `CGuiWindow.MoveTo`
+  writes offsets this would overwrite at the next change of scale. None such is a backdrop.
+
+Tried with `--click` on 2026-11-28 in BlackICE's working copy, played from a linked stand-in install: the main
+menu at 70% with its backdrop over the whole screen as at 100%; the diplomacy screen at 70% beside one at 100%, the
+haze the same band on both; and the scale taken to 70% by the slider with the backdrop on screen, which stayed.
+The other six country screens were not looked at.
+
 ## What is not established, in one place
 
 1. ~~**The table of colours a font with no `colorcodes` falls back to**: who fills it, and

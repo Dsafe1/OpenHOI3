@@ -109,8 +109,9 @@ public partial class Main : Control
 		{
 			Text = text,
 			HorizontalAlignment = HorizontalAlignment.Center,
-			Position = new Vector2(0, 140),
-			Size = new Vector2(1920, 120),
+			AnchorRight = 1f,                                      // across the canvas, whatever its width
+			OffsetTop = 140f,
+			OffsetBottom = 260f,
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 		label.AddThemeFontSizeOverride("font_size", 36);
@@ -226,10 +227,23 @@ public partial class Main : Control
 		// The window as the player last chose it on the game options' Video tab - where one was chosen: with none the
 		// window stays as the system opened it. Not under the editor, whose runs are a developer's and stay windows
 		// (docs/mechanics/gameoptions.md, section 3).
-		if (!OS.HasFeature("editor")
-			&& Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories)).WindowMode is { } windowMode)
+		Content.Settings.CEnhancedSettings ownSettings =
+			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories));
+		if (!OS.HasFeature("editor") && ownSettings.WindowMode is { } windowMode)
 		{
 			Screens.CGameOptionsWindow.ApplyWindowMode(windowMode);
+		}
+		// The interface's scale as the player chose it there, in any run - but not one a script drives, whose clicks
+		// are points of the canvas as it is with no scale: such a run takes the scale --uiscale= gives it, or none.
+		string? scaleSwitch = CSession.UserArguments().LastOrDefault(argument => argument.StartsWith(UiScaleSwitch));
+		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
+		float? uiScale = scaleSwitch is null ? (scripted ? null : ownSettings.UiScale)
+			: float.TryParse(scaleSwitch[UiScaleSwitch.Length..], System.Globalization.NumberStyles.AllowDecimalPoint,
+				System.Globalization.CultureInfo.InvariantCulture, out float asked) ? asked : null;
+		if (uiScale is { } scale)
+		{
+			Screens.CGameOptionsWindow.ApplyUiScale(GetTree().Root, scale);
+			GD.Print($"Interface scale: {Interface.Screens.CUiScale.Percent(scale)}%.");
 		}
 		_music = new Audio.CMusic { Name = "Music" };
 		_music.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
@@ -362,7 +376,13 @@ public partial class Main : Control
 	}
 
 	/// <summary>The switches the front end plays itself, and the empty <c>--country=</c> that brought it up.</summary>
-	private static readonly string[] FrontEndSwitches = { "--click=", "--screenshot=", "--country=", "--loadingshot=" };
+	private static readonly string[] FrontEndSwitches = { "--click=", "--screenshot=", "--country=", "--loadingshot=", UiScaleSwitch };
+
+	/// <summary>
+	/// <c>--uiscale=0.75</c>: the interface drawn at that scale for this run, whatever the player's file says - and the
+	/// one way a run a script drives gets a scale at all (docs/mechanics/gameoptions.md, section 3).
+	/// </summary>
+	private const string UiScaleSwitch = "--uiscale=";
 
 	/// <summary>
 	/// Whether an argument says what game to play: one of <see cref="GameSwitches"/> with something after it. An empty
@@ -1031,8 +1051,9 @@ public partial class Main : Control
 				Name = "Syncing",
 				Text = over,
 				HorizontalAlignment = HorizontalAlignment.Center,
-				Position = new Vector2(0, 140),
-				Size = new Vector2(1920, 60),
+				AnchorRight = 1f,
+				OffsetTop = 140f,
+				OffsetBottom = 200f,
 				MouseFilter = MouseFilterEnum.Ignore,
 				ZIndex = 100,
 			};

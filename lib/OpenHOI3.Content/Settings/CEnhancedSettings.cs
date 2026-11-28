@@ -16,11 +16,22 @@ namespace OpenHOI3.Content.Settings;
 /// How the game's window stands on the screen, in any game, a faithful one too; null until the player has chosen,
 /// and the window is then left as the system opened it.
 /// </param>
+/// <param name="UiScale">
+/// How large the interface is drawn, in any game, a faithful one too: 1 is an interface file's pixel as one unit of
+/// the canvas 1080 high, as with no setting; <see cref="LeastUiScale"/> to <see cref="MostUiScale"/>. Null until the
+/// player has chosen (gameoptions.md, section 3).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
-	EWindowMode? WindowMode = null)
+	EWindowMode? WindowMode = null, float? UiScale = null)
 {
+	/// <summary>The smallest the interface is drawn: half its size.</summary>
+	public const float LeastUiScale = 0.5f;
+
+	/// <summary>The largest: half as large again, which leaves a 16:9 screen a canvas of 1280 by 720.</summary>
+	public const float MostUiScale = 1.5f;
+
 	/// <summary>The most days before the month's end: the 27 that keep the day inside February.</summary>
 	public const int MostDays = 27;
 
@@ -57,6 +68,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			TimedMinutes = Math.Clamp(TimedMinutes, 0, MostMinutes),
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
+			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
 		};
 	}
 }

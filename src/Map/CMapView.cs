@@ -673,6 +673,39 @@ public partial class CMapView : Node2D
 		_box = new CSelectionBox { Name = "SelectionBox", Visible = false };
 		AddChild(_box);
 		SetZoom(MinZoom());
+		_viewHeight = GetViewportRect().Size.Y;
+		GetViewport().SizeChanged += ViewResized;
+	}
+
+	public override void _ExitTree()
+	{
+		if (GetViewport() is { } viewport)
+		{
+			viewport.SizeChanged -= ViewResized;
+		}
+	}
+
+	/// <summary>How high the canvas was, in its units, when the camera last went by it.</summary>
+	private float _viewHeight;
+
+	/// <summary>
+	/// The canvas changed its size - the interface's scale chosen anew (gameoptions.md, section 3), or the window's
+	/// shape. The camera keeps its height, which is the ground it shows from north to south: the map is no part of
+	/// the interface, and a larger interface is not a nearer map. The zoom is canvas units to a map pixel, so it
+	/// changes as the canvas's height does.
+	/// </summary>
+	private void ViewResized()
+	{
+		float height = GetViewportRect().Size.Y;
+		if (_viewHeight > 0f && height > 0f && !Mathf.IsEqualApprox(height, _viewHeight))
+		{
+			SetZoom(_camera.Zoom.X * height / _viewHeight);
+		}
+		else
+		{
+			ClampCamera();
+		}
+		_viewHeight = height;
 	}
 
 	public override void _Draw()

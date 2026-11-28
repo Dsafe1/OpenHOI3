@@ -265,6 +265,35 @@ public class GuiTypesTests
 	}
 
 	[Fact]
+	public void TheElementsAModListsAsUnscaledKeepTheirSizeAtAnyDepthAndAStrayNameIsSaid()
+	{
+		// The list may stand before what it names; a name is matched without regard to case, wherever the element is.
+		var warnings = new List<string>();
+		CGuiTypes types = Read("""
+			openhoi_unscaled = { BACKDROP topcolor "nobody" }
+			guiTypes = {
+				iconType = { name = "plain" spriteType = "GFX_a" }
+				windowType = {
+					name = "panel"
+					iconType = { name = "backdrop" spriteType = "GFX_b" }
+					iconType = { name = "logo" spriteType = "GFX_c" }
+				}
+				windowType = { name = "topcolor" iconType = { name = "topcolor_icon" spriteType = "GFX_d" } }
+			}
+			""", warnings);
+
+		CGuiWindowType panel = types.FindWindow("panel")!;
+		Assert.True(panel.Find<CGuiIconType>("backdrop")!.KeepsSize);
+		Assert.False(panel.Find<CGuiIconType>("logo")!.KeepsSize);
+		Assert.False(panel.KeepsSize);
+		Assert.True(types.FindWindow("topcolor")!.KeepsSize);              // the window, and what is in it goes with it
+		Assert.False(types.FindWindow("topcolor")!.Find<CGuiIconType>("topcolor_icon")!.KeepsSize);
+		Assert.False(types.Find("plain")!.KeepsSize);
+		string stray = Assert.Single(warnings);
+		Assert.Contains("openhoi_unscaled names 'nobody'", stray);
+	}
+
+	[Fact]
 	public void AnElementKeywordNothingKnowsIsReported()
 	{
 		var warnings = new List<string>();

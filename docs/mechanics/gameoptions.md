@@ -30,7 +30,8 @@ confirmed in the original the same day. `confirmed` unless marked.
 
 1. **every tab's choices into the settings** - the Video tab's boxes and sliders, the autosave frequency, the gamma, the
    volumes (and they become what Back puts back), scroll speed and zoom speed, `counters_checkbox` and
-   `legacy_camera_checkbox` as they stand;
+   `legacy_camera_checkbox` as they stand - here the legacy camera's box alone: the counters' box is put away and
+   `alwaysCounters` left as the file has it (section 3);
 2. **whether a restart is asked**: where the mode or the refresh rate chosen is not the one the game runs at - and, in
    the original, where the multisampling chosen is not the settings', which no row chooses here (section 3). The running rate is looked for **among the first mode's rates**, as far as the
    chosen mode has rates - the original's slip, which can ask a restart with nothing changed where the first mode's
@@ -66,7 +67,7 @@ the frequency the autosave goes by from the next day on (`savegame.md`, section 
 | `gamma_slider` | `graphics.gamma` | 0 to 100, step 1 [mod: settings.gui]; the screen scaled by **value / 50, held to 0.1 and 1.9**, every channel and cut at full - a brightness scale, not a power curve; 50 is the screen as it is | **at once, as it moves**; stored at Apply. **Back does not undo it** - the next opening puts the stored one back |
 | `counter_slider` ("Counter Dist.") | `counter_distance` | 0 to 100 [mod: settings.gui]; **the distance is five times it**, 0 to 500 | at Apply |
 | `counter_scale_slider` | `counter_scale` | 0 to 2, step 0.1 [mod: settings.gui] | at Apply |
-| `counters_checkbox` | `alwaysCounters` | ticked is yes; set from the settings at each opening, read as it stands at Apply | at Apply |
+| `counters_checkbox` with `counters_label` | **ours: greyed, or put away for a slider a mod declares for the interface's scale**, `ui_scale` in `openhoi_settings.txt` | below. In the original the box is `alwaysCounters`: ticked is yes; set from the settings at each opening, read as it stands at Apply, in force at Apply | the scale: **as its slider is let go**, kept at Apply, and at every start after |
 | `hierarchy_checkbox` | `render_hierarchy` | ticked is yes | at Apply |
 | `unit_name_checkbox` | `show_unit_names` | ticked is yes | at Apply |
 | `trees_checkbox` | `renderTrees` | ticked is yes | at Apply |
@@ -110,6 +111,74 @@ Tried with `--click` on 2026-11-26: the row under its heading, the arrows steppi
 Window covering the whole screen and storing the key with the file's other keys kept. "Borderless Window" just
 fits between the row's arrows in the original's layout. Not tried: Fullscreen, and the start reading the key,
 which only an exported game does.
+
+**The counters box is greyed, and a mod may put the interface's scale in its place** - decided 2026-11-28: "I want
+do add a UI scale slider to openhoi3. The 'use counters' setting could be replaces by it since we dont support the
+3d sprites anyways", and of how the slider comes to be there: "please make a mod declare it. If it doesnt get
+declared simply show the old counter setting. Also please grey that setting and add a tooltip saying that it is not
+supported" (`docs/compatibility.md`, entry 37; the counters' setting is entry 12). Ours throughout:
+
+- **With no file declaring the row, the box stays**: `counters_checkbox` ticked whatever the file says, greyed and
+  not to be pressed - its tick kept under the grey, where a switched-off checkbox otherwise shows its sheet's
+  fourth frame (`interface.md`, section 7; `CGuiButton.KeepsTickWhileOff`) - its label beside it as the file has it, and over the box a tooltip of ours, the window's one - "Unit sprites are not
+  supported: OpenHOI3 always shows units as counters." (`CUiScaleRow.CountersNotSupported`). That is the base game
+  and any mod that declares nothing. `alwaysCounters` is left in `settings.txt` as it was read either way.
+- **A mod's interface files declare the row**, as they declare every element: one window, `openhoi_video_options`,
+  which the engine makes as a part of `menu_settings_VIDEO`, so that its positions are measured from that tab's
+  corner (`CUiScaleRow`). In it: `openhoi_ui_scale_slider`, a `scrollbarType`; `openhoi_ui_scale_label`, whose text
+  is the file's own; and `openhoi_ui_scale_value`, which the screen writes - `85%` - and a file may leave out.
+  Whatever else the window declares, a picture behind the slider say, is drawn with it. With the window declared
+  and its slider found, `counters_checkbox` and `counters_label` are put away. **The engine words nothing**: the
+  heading is the mod's key, the value a figure. The slider's range is set to the scale's whatever the file gives
+  it; its step is the file's, and a value between two steps of the scale goes to the nearer. The window is looked
+  for among all that is loaded, so a mod for the faithful game may declare it in any `.gui` file - the original
+  makes no window it does not ask for by name - and one for an enhanced game keeps it in `interface/openhoi/`
+  (section 5). BlackICE's is `interface/openhoi/videooptions.gui`, its counter scale's row over again 29 further
+  down, which is the box's own place, the heading `OPENHOI_OPT_UI_SCALE` in `localisation/openhoi/options.csv`.
+  The first shape of it, the engine copying the tab's counter scale row, lasted a few hours.
+
+- **What it scales.** An interface file's pixel is one unit of a canvas, and with no setting the canvas is 1080
+  units high whatever the screen (`docs/compatibility.md`, entry 2; `interface.md`). The scale multiplies that: at
+  0.5 the canvas is 2160 high and everything of the interface files half as large, at 1.5 it is 720 high. What is
+  anchored to an edge or a corner stays there, so a smaller interface leaves more of the screen free and a
+  larger one less; a window is never laid out again for it. **On a screen 2160 high 0.5 is the original's pixel
+  for pixel**, on one 1440 high 0.75.
+- **The map is not scaled** (`CMapView.ViewResized`): the camera keeps its height, so the same ground is shown
+  before and after, and the counters, the province names and the rest of what is drawn on the map, which go by
+  that height, stay as large as they were. The tooltips, the minimap and the bars over the map are interface.
+  The same holds when the canvas changes its height for another reason - a window made taller than 16:9.
+- **The range is 50% to 150% in steps of 5** (`CUiScale`). At 150% a 16:9 screen is left a canvas of 1280 by 720,
+  which the original's own smallest modes are near; below 50% nothing would be read.
+- **At each opening** the slider shows the scale stored, or - none stored - the one in force.
+- **It is in force as the slider is let go** - after a drag, a click on its track, or a press or a hold of one of
+  its end buttons (`CGuiScrollbar.Released`) - and not while it is held, as the gamma is: the window moves with
+  the scale, and would move under the pointer that holds its slider. The figure follows the slider as it moves.
+- **Leaving the window without Apply puts the scale back at once** - Back, Escape, the menu shut by anything
+  else - to the one in force when the window opened (`CGameOptionsWindow.HideWindow`). The gamma, the original's
+  own, is not put back so (section 4).
+- **Apply stores it** where it is a choice, on the window mode's terms: another than the one stored, or, with
+  none stored, another than the one in force when the window opened. No restart is asked.
+- **It is kept in `openhoi_settings.txt`** as `ui_scale = 0.75`, in a faithful game too, written only once chosen;
+  a figure outside the range is held to it. **The key is taken whether or not a row shows it**, so a player of a
+  game with no slider may write it into the file by hand. `alwaysCounters`' `no` is still reported at the start
+  and still read as yes (`settings.md`, section 1).
+- **At the start** the program reads the key and scales the interface before the first screen (`Main._Ready`),
+  in every run, the editor's too - **but not in a run a script drives**, one with `--click=` or `--screenshot=`,
+  whose points are the canvas's as it is with no scale. `--uiscale=0.75` gives any run a scale, whatever the
+  file says, and is the one way such a run gets one.
+
+Tried with `--click` on 2026-11-28. In the base game: the box greyed with its tooltip under the pointer; and,
+while the row was still the engine's own copy, a click on the slider's track taking it to 70%, Apply in the front
+end scaling the main menu at once and writing the key with the file's other keys, Apply in a running game scaling
+the bars and the minimap and leaving the map on the same ground, a game started at 70% and at 130% with a top
+bar's tooltip at the second, the diplomacy screen at 70%, and a start with no script reading the stored key, by
+its line in the log. In BlackICE's working copy, played from a linked stand-in install: the declared row in the
+box's place with its heading and figure, a click on its track taking it to 70% and scaling the window at once, its plus button then 75%, Back putting 100% back with nothing stored, and Apply storing it; and the main menu at
+75%. BlackICE as the install has it, with no such file, shows the greyed box. **Seen there**, both a
+file's own size on a canvas larger than it was made for: below 100% the front end's backdrop no longer covers the
+screen and the rest is black, and a country screen's haze, declared 1920 wide, stops short of the right edge. **A
+mod mends both by listing them as elements that keep their size** (`interface.md`, section 9), as BlackICE does;
+the base game, with no list, shows them so. Not tried: the other country screens and the larger windows off 100%.
 
 ### Audio
 

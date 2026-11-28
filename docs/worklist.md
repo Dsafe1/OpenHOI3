@@ -2252,6 +2252,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   far as Borderless Window; **Fullscreen and the start's reading are not tried**. The resolution and refresh rate
   rows are still stored and not applied - a window of the size chosen, or the screen's mode changed for full
   screen, is not built.
+- **The interface's scale is built and not reviewed in play** (2026-11-28, `gameoptions.md`, section 3;
+  `compatibility.md`, entry 37): a slider a mod declares for the Video tab (`openhoi_video_options`), 50% to 150%, in place
+  of the original's counters box, which is greyed with a tooltip where none is declared; in force as the slider is let go, put back by Back, kept by Apply as `ui_scale` in `openhoi_settings.txt` and read at every start but a scripted run's
+  (`--uiscale=` gives one a scale). The map keeps its ground; only what the interface files declare changes size.
+  Tried with `--click` in the base game and BlackICE's working copy at 70%, 75% and 130%; BlackICE's row is
+  `interface/openhoi/videooptions.gui`, not yet in a release. Below 100% the front end's
+  backdrop, a picture of its own size, no longer covers the screen, and a country screen's haze (`topcolor_*`,
+  declared 1920 wide) stops short of the right edge; **a mod lists such elements under `openhoi_unscaled`** and
+  they keep their size (`interface.md`, section 9), as BlackICE's `interface/openhoi/unscaled.gui` does - the base
+  game has no list and shows both. Of the country screens only diplomacy was looked at off 100%, at 70%.
 - **A country at peace puts a rising down** (2026-11-26, `agents.md`, section 8.2, step 6): found in play - "they
   just surround them and wait" - the unit AI's frontier was at war beside a declared war's land alone, where the
   original's asks its whole enemy test, the rebels and a war nobody declared with it. Tried with

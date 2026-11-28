@@ -141,6 +141,7 @@ public sealed class CGuiTypes
 			}
 			types.AddFile(root, file);
 		}
+		types.MarkUnscaled();
 		types.Report(warn);
 		return types;
 	}
@@ -151,8 +152,58 @@ public sealed class CGuiTypes
 	{
 		var types = new CGuiTypes();
 		types.AddFile(ClausewitzParser.Parse(text), file);
+		types.MarkUnscaled();
 		types.Report(warn ?? CDiagnostics.Problem);
 		return types;
+	}
+
+	/// <summary>
+	/// Ours: the top-level key under which a mod lists the names of elements that keep their size whatever the
+	/// interface's scale (<see cref="CGuiType.KeepsSize"/>) - <c>openhoi_unscaled = { frontend_backdrop bg_main_menus }</c>.
+	/// The original reads <c>guiTypes</c> alone of a file's top level, so the list is nothing to it wherever it stands.
+	/// </summary>
+	public const string UnscaledKey = "openhoi_unscaled";
+
+	/// <summary>The names listed, each with where it was listed, in the order read.</summary>
+	private readonly List<(string Name, string File, int Line)> _unscaled = new();
+
+	/// <summary>
+	/// Every element of a listed name marked, at the top level and inside any window, once all the files are read - a
+	/// list may stand in a file read before the one that declares what it names. A name no element has is reported.
+	/// </summary>
+	private void MarkUnscaled()
+	{
+		foreach ((string name, string file, int line) in _unscaled)
+		{
+			int marked = 0;
+			foreach (CGuiType type in _types.Values)
+			{
+				marked += Mark(type, name);
+			}
+			if (marked == 0)
+			{
+				_file = file;
+				Complain(line, $"{UnscaledKey} names '{name}', which no element is called");
+			}
+		}
+	}
+
+	private static int Mark(CGuiType type, string name)
+	{
+		int marked = 0;
+		if (type.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+		{
+			type.KeepsSize = true;
+			marked++;
+		}
+		if (type is CGuiWindowType window)
+		{
+			foreach (CGuiType child in window.Children)
+			{
+				marked += Mark(child, name);
+			}
+		}
+		return marked;
 	}
 
 	/// <summary>The top-level element of that name, whatever its kind, or null.</summary>
@@ -189,6 +240,17 @@ public sealed class CGuiTypes
 		{
 			if (top.Key is null)
 			{
+				continue;
+			}
+			if (top.Key.Equals(UnscaledKey, StringComparison.OrdinalIgnoreCase) && top.IsBlock)
+			{
+				foreach (ClausewitzNode listed in top.Children)
+				{
+					if ((listed.Key ?? listed.Value) is { Length: > 0 } name && !listed.IsBlock)
+					{
+						_unscaled.Add((name, file, listed.Line));
+					}
+				}
 				continue;
 			}
 			if (!top.Key.Equals("guiTypes", StringComparison.OrdinalIgnoreCase) || !top.IsBlock)

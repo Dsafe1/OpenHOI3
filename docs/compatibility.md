@@ -58,7 +58,8 @@ bookmarks `docs/mechanics/bookmarks.md`.
 | here | an interface file's pixel is one unit of a canvas 1920 by 1080, and the canvas is scaled to the screen |
 | a mod loses | nothing of its layout: positions, sizes and anchors mean what they did. What differs is that on a screen larger than the canvas there is no more room than before, only larger things |
 | why | a dozen pixels of text on a 4K screen is unreadable, and that is what the files would give |
-| to undo | a setting for the canvas's scale, down to one unit a pixel. None exists yet |
+| to undo | a setting for the canvas's scale, down to one unit a pixel. ~~None exists yet~~ |
+| the player's own | **since 2026-11-28** the game options' Video tab has that setting where a mod declares its slider, the interface's scale (entry 37; `mechanics/gameoptions.md`, section 3): 50% to 150% of the canvas above, so on a screen 2160 high 50% is the original's one pixel a pixel, on one 1440 high 75%. With nothing chosen the canvas is as this entry has it; with no slider declared the key `ui_scale` of `openhoi_settings.txt` may be written by hand |
 
 ## 3. A ~~font's~~ small font's glyph texture is not drawn
 
@@ -285,7 +286,8 @@ sprites, but no one uses them and they are also not easily moddable. So they are
 | why | nobody plays with them, and the figures are not easily modded: a dead feature |
 | to undo | read `alwaysCounters` and draw the figures and the full weather pictures - the layer that drew the clouds, the falling rain and snow and the lightning was built on 2026-10-15 and taken out the same day (`docs/mechanics/weather.md`, section 6) |
 
-`docs/mechanics/weather.md`, section 6; `docs/mechanics/settings.md`.
+`docs/mechanics/weather.md`, section 6; `docs/mechanics/settings.md`. The game options' box for the setting is put
+greyed since 2026-11-28, with a tooltip saying so, or put away where a mod declares the interface's scale in its place (entry 37).
 
 ## 13. The player's settings are the original's `settings.txt`
 
@@ -673,6 +675,20 @@ built* as not traced.
 | a mod loses | a law, a technology or any other country key set from an order of battle file. None of the base game's, Their Finest Hour's or BlackICE's 1,173 files has one (surveyed 2026-11-28): their top-level keys are the units, the construction lines, `last_election` and the `SWE` pair block |
 | why | the save loader here reads a country's block whole, filling in what is missing, which would undo the history's set-up if handed a file's few lines; applying a key at a time means splitting it into a step per key, for a case no file uses |
 | to undo | split `CSaveLoader.ReadCountry` into one step per key that changes its own field alone, and hand `COrderOfBattleReader`'s other keys to those steps |
+
+## 37. The Video tab's counters box is greyed, or the interface's scale
+
+**Decided** 2026-11-28: "I want do add a UI scale slider to openhoi3. The 'use counters' setting could be replaces by
+it since we dont support the 3d sprites anyways." And of how: "please make a mod declare it. If it doesnt get declared
+simply show the old counter setting. Also please grey that setting and add a tooltip saying that it is not supported."
+
+| | |
+| --- | --- |
+| the original | the Video tab's `counters_checkbox`, with `counters_label` and its text `SM_COUNTERS`, sets `mapRenderingOptions`' `alwaysCounters` at Apply (`reversing/findings/FINDINGS-settingswindow.md`); nothing scales the interface, which is one pixel of the screen to a pixel of its files |
+| here | the box is greyed and cannot be pressed, with a tooltip of ours: "Unit sprites are not supported: OpenHOI3 always shows units as counters." Where a mod's interface files declare the window `openhoi_video_options` with a slider `openhoi_ui_scale_slider`, the box and its label are put away and that row stands for them: the interface's scale, 50% to 150%, in force as the slider is let go, put back by leaving without Apply and kept by Apply as `ui_scale` in `openhoi_settings.txt` (`mechanics/gameoptions.md`, section 3). `alwaysCounters` is read from `settings.txt` and written back as it was |
+| a mod loses | nothing of its files: its box and label are drawn as it lays them out, greyed. The player can no longer set `alwaysCounters` in the game - which did nothing here (entry 12) |
+| why | a scale for the interface was asked for, and the counters box was the row given up for it: its setting is the one this engine does not take. The slider is a mod's to declare because every element is an interface file's |
+| to undo | take the greying and the tooltip off `counters_checkbox` and bind the box to `AlwaysCounters` again in `CGameOptionsWindow` and `CGameOptionsSliders`; a declared row would then need a place of its own |
 
 ## Stricter, with the same meaning
 

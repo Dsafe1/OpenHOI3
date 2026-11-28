@@ -24,6 +24,13 @@ public abstract class CGuiType
 
 	public EGuiOrientation Orientation { get; init; }
 
+	/// <summary>
+	/// Ours: the element is drawn as large as with the interface's scale at 1, whatever that scale is - a backdrop made
+	/// to fill a screen, which a smaller interface would otherwise leave short of its edges. Set by the reader for the
+	/// names a mod lists under <c>openhoi_unscaled</c> (<c>docs/mechanics/interface.md</c>, section 9).
+	/// </summary>
+	public bool KeepsSize { get; internal set; }
+
 	public override string ToString()
 	{
 		return $"{Keyword} {Name}";

@@ -122,6 +122,75 @@ public partial class CGuiObject : Control
 		OffsetTop = type.Position.Y;
 		OffsetRight = type.Position.X + size.X;
 		OffsetBottom = type.Position.Y + size.Y;
+
+		if (type.KeepsSize && !_followsScale)
+		{
+			// By the tree's own signals, which no subclass's _EnterTree stands in the way of.
+			_followsScale = true;
+			TreeEntered += FollowUiScale;
+			TreeExiting += UnfollowUiScale;
+		}
+	}
+
+	private bool _followsScale;
+	private Vector2 _ownScale = Vector2.One;
+
+	/// <summary>
+	/// What an element that keeps its size (<see cref="CGuiType.KeepsSize"/>) is multiplied by to undo the interface's
+	/// scale: one over it. One for every other element, and outside the tree.
+	/// </summary>
+	public float ScaleUndone => GuiType is { KeepsSize: true } && IsInsideTree() ? 1f / Mathf.Max(GetTree().Root.ContentScaleFactor, 0.01f) : 1f;
+
+	/// <summary>
+	/// The scale a screen gives the element itself, as the menu's picture is made to cover the screen. Set through
+	/// here and not <c>Scale</c>, so that an element that keeps its size keeps it under the screen's own scale too.
+	/// </summary>
+	public Vector2 OwnScale
+	{
+		get => _ownScale;
+		set
+		{
+			_ownScale = value;
+			ShowUiScale();
+		}
+	}
+
+	private void FollowUiScale()
+	{
+		GetTree().Root.SizeChanged += ShowUiScale;
+		ShowUiScale();
+	}
+
+	private void UnfollowUiScale()
+	{
+		GetTree().Root.SizeChanged -= ShowUiScale;
+	}
+
+	/// <summary>
+	/// An element that keeps its size, put where and as large as it stands with the interface's scale at 1: the canvas
+	/// is one over the scale as large, so its place from its anchor and its size are multiplied by the same - its
+	/// offsets moved, and the node itself scaled about its corner, so that what is in it goes with it.
+	/// </summary>
+	private void ShowUiScale()
+	{
+		float undone = ScaleUndone;
+		Scale = _ownScale * undone;
+		if (GuiType is not { KeepsSize: true } type)
+		{
+			return;
+		}
+		if (!Mathf.IsEqualApprox(AnchorLeft, AnchorRight) || !Mathf.IsEqualApprox(AnchorTop, AnchorBottom))
+		{
+			// A window that is the screen, whatever size its file gave it: the screen as it is at a scale of 1.
+			AnchorRight = 1f / undone;
+			AnchorBottom = 1f / undone;
+			return;
+		}
+		Vector2 size = Size;
+		OffsetLeft = type.Position.X * undone;
+		OffsetTop = type.Position.Y * undone;
+		OffsetRight = OffsetLeft + size.X;
+		OffsetBottom = OffsetTop + size.Y;
 	}
 
 	/// <summary>The size of one frame of a sprite's texture.</summary>

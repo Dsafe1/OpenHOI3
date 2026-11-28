@@ -348,11 +348,29 @@ public partial class CGuiButton : CGuiObject
 	/// The frame drawn: the one chosen, but for a checkbox switched off its fourth, ticked or not, where its sheet has
 	/// four - the grey box of a row that cannot be given (<c>docs/mechanics/interface.md</c>, section 7).
 	/// </summary>
-	private int ShownFrame => IsCheckbox && Off && (_sprite?.FrameCount ?? 1) >= DisabledCheckboxFrame
+	private int ShownFrame => IsCheckbox && Off && !_keepsTickWhileOff && (_sprite?.FrameCount ?? 1) >= DisabledCheckboxFrame
 		? DisabledCheckboxFrame
 		: _frame;
 
 	private const int DisabledCheckboxFrame = 4;
+
+	/// <summary>
+	/// Ours: a checkbox that goes on showing its tick, or its empty box, while switched off, drawn in the grey of a
+	/// button that cannot be pressed - where the original's shows its fourth frame, which says nothing of the two.
+	/// For a box that tells what the engine does and cannot be changed: the game options' counters box
+	/// (docs/mechanics/gameoptions.md, section 3).
+	/// </summary>
+	public bool KeepsTickWhileOff
+	{
+		get => _keepsTickWhileOff;
+		set
+		{
+			_keepsTickWhileOff = value;
+			ShowFrame();
+		}
+	}
+
+	private bool _keepsTickWhileOff;
 
 	/// <summary>
 	/// Whether the mouse is over the button. The button knows when nothing lies on it;

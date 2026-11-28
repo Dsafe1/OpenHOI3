@@ -49,6 +49,12 @@ public partial class CGuiScrollbar : CGuiObject
 	/// <summary>Raised when the player moves the slider, with where it now is. Not raised by <see cref="Value"/>.</summary>
 	public event Action<CFixedPoint>? Moved;
 
+	/// <summary>
+	/// Raised when the player lets go of the bar - the slider after a drag, or an end button after a press or a hold -
+	/// with where it now is. For what should follow a choice once made and not every step on the way to it.
+	/// </summary>
+	public event Action<CFixedPoint>? Released;
+
 	/// <summary>Raised when the player right-clicks it: the original locks a slider that way.</summary>
 	public event Action? LockPressed;
 
@@ -320,10 +326,15 @@ public partial class CGuiScrollbar : CGuiObject
 			AcceptEvent();
 			if (!button.Pressed)
 			{
+				bool had = _dragging || _heldEnd != 0;
 				_dragging = false;
 				_heldEnd = 0;
 				_heldFor.Reset();
 				ShowLook();
+				if (had)
+				{
+					Released?.Invoke(new CFixedPoint(_value));
+				}
 				return;
 			}
 			if (_locked || IsGreyed)

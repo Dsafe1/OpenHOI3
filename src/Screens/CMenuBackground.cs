@@ -44,9 +44,11 @@ public partial class CMenuBackground : Control
 	{
 		if (shown && _icon is not null)
 		{
-			Vector2 screen = GetViewportRect().Size;
+			// The screen as it is with the interface's scale at 1 where the picture keeps its size (interface.md, section 9):
+			// the rule then gives what it gives at that scale, and the picture undoes the rest itself.
+			Vector2 screen = GetViewportRect().Size / _icon.ScaleUndone;
 			float scale = CMenuBackgroundLayout.Scale(screen.X, screen.Y, _icon.Size.X, _icon.Size.Y);
-			_icon.Scale = new Vector2(scale, scale);
+			_icon.OwnScale = new Vector2(scale, scale);
 		}
 		Visible = shown;
 	}

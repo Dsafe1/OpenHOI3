@@ -11,7 +11,9 @@ namespace OpenHOI3.Interface.Screens;
 /// boxes and sliders, and what Apply stores into the settings and whether it asks for a restart - the original's two slips
 /// with them, the refresh rate looked for among the first mode's rates. <b>The row that was the original's
 /// multisampling is the window's mode here</b> - full screen, windowed, borderless - by the decision of 2026-11-26
-/// (<c>docs/compatibility.md</c>, entry 33); the samples stay what the settings file says.
+/// (<c>docs/compatibility.md</c>, entry 33); the samples stay what the settings file says. <b>And the counters'
+/// box is greyed, or put away for the interface's scale</b> where a mod declares that slider, by the decision of
+/// 2026-11-28 (entry 37).
 /// See <c>docs/mechanics/gameoptions.md</c>.
 /// </summary>
 public sealed class CGameOptions
@@ -53,6 +55,15 @@ public sealed class CGameOptions
 	/// and put in force and stored at Apply.
 	/// </summary>
 	public EWindowMode WindowMode { get; set; } = EWindowMode.Windowed;
+
+	/// <summary>
+	/// The interface's scale chosen (<see cref="CUiScale"/>); set by the window at each opening - the one stored, else
+	/// the one in force - moved by its slider, and put in force and stored at Apply.
+	/// </summary>
+	public float UiScale { get; set; } = 1f;
+
+	/// <summary>The scale's slider moved: held to its range and its steps.</summary>
+	public void UiScaleMoved(float value) => UiScale = CUiScale.Held(value);
 
 	/// <summary>The last mode and rate Apply asked a restart for, shown in brackets; null before one.</summary>
 	public (int Mode, int Rate)? Pending { get; private set; }
@@ -172,7 +183,8 @@ public sealed class CGameOptions
 	/// <summary>
 	/// Apply's store: every choice into the settings - the slider values given as they stand - and whether a restart is
 	/// asked, which only a changed mode or rate asks. The samples are left as the settings have them, no row choosing
-	/// them; the window's mode is not the settings' and is the window's to store.
+	/// them, and so is <c>alwaysCounters</c>, whose box is greyed or put away; the window's mode and that scale
+	/// are not the settings' and are the window's to store.
 	/// </summary>
 	public (CUserSettings Settings, bool Restart) Apply(CUserSettings settings, CGameOptionsSliders sliders,
 		int runningWidth, int runningHeight, int runningRate)
@@ -196,7 +208,6 @@ public sealed class CGameOptions
 			SimpleWater = !AdvancedWater,
 			RenderHierarchy = Hierarchy,
 			ShowUnitNames = UnitNames,
-			AlwaysCounters = sliders.CountersTicked,
 			CounterDistance = CounterDistance / 100f * 500f,
 			CounterScale = CounterScale,
 			Autosave = AutosaveKey,

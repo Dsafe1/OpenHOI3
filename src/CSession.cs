@@ -554,8 +554,9 @@ public partial class CSession : Node
 			_netStatus = new Label
 			{
 				Name = "NetStatus",
-				Position = new Vector2(0, 130),
-				Size = new Vector2(1920, 30),
+				AnchorRight = 1f,
+				OffsetTop = 130f,
+				OffsetBottom = 160f,
 				HorizontalAlignment = HorizontalAlignment.Center,
 				MouseFilter = Control.MouseFilterEnum.Ignore,
 			};
@@ -1322,6 +1323,7 @@ public partial class CSession : Node
 		// later write of that file - a mod's window key, a palette - does not put the old mode back.
 		options.OwnSettingsPath = Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories);
 		options.WindowModeStored += mode => EnhancedSettings = EnhancedSettings with { WindowMode = mode };
+		options.UiScaleStored += stored => EnhancedSettings = EnhancedSettings with { UiScale = stored };
 		options.GammaPreviewed += scale => _brightness?.SetBrightness(scale);
 		options.Applied += ApplySettings;
 		// An enhanced game's own options, on the Game tab below the autosave frequency (gameoptions.md, section 5).
@@ -3157,7 +3159,10 @@ public partial class CSession : Node
 	/// day to the log and <c>--netpart=1936.3.10</c> on a client putting its game out of step from that day (docs/multiplayer.md, section 6),
 	/// <c>--say=text|text</c> typing those lines into the chat in play once, three days in (docs/mechanics/chat.md),
 	/// <c>--perf=60</c> writes once a second where a frame's time goes - the game's hours,
-	/// the session's own work, the drawing - and quits after sixty seconds with the sums, and
+	/// the session's own work, the drawing - and quits after sixty seconds with the sums,
+	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
+	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
+	/// docs/mechanics/gameoptions.md, section 3), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits.
 	/// </summary>
 	/// <summary>The developer switches a game between several machines takes: those that only look at it.</summary>

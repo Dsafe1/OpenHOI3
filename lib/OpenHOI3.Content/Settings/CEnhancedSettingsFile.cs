@@ -12,13 +12,15 @@ namespace OpenHOI3.Content.Settings;
 /// the prefix everything of this engine's carries where it lies among the original's files. Read where a game is an
 /// enhanced one, written by the game options' Apply. <c>docs/mechanics/gameoptions.md</c>, section 5. <b>One key is
 /// every game's</b>, a faithful one's too: <c>window_mode</c>, the window as the player chose it - <c>fullscreen</c>,
-/// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3).
+/// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
+/// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms.
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
 /// edge_scrolling = yes
 /// event_window = centre
 /// window_mode = borderless
+/// ui_scale = 0.75
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -33,6 +35,7 @@ public static class CEnhancedSettingsFile
 	private const string WindowThemeKey = "window_theme";
 	private const string MapPaletteKey = "mapmode_palette";
 	private const string WindowModeKey = "window_mode";
+	private const string UiScaleKey = "ui_scale";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -78,6 +81,9 @@ public static class CEnhancedSettingsFile
 				case WindowModeKey when Mode(value) is { } mode:
 					settings = settings with { WindowMode = mode };
 					break;
+				case UiScaleKey when Figure(value) is { } scale:
+					settings = settings with { UiScale = scale };
+					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
@@ -105,6 +111,11 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{WindowModeKey} = {ModeName(mode)}\n");
 		}
+		// And the interface's scale, on the same terms.
+		if (held.UiScale is { } scale)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{UiScaleKey} = {scale:0.###}\n");
+		}
 		return text.ToString();
 	}
 
@@ -130,6 +141,11 @@ public static class CEnhancedSettingsFile
 	private static int? Whole(string value)
 	{
 		return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
+	}
+
+	private static float? Figure(string value)
+	{
+		return float.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float number) ? number : null;
 	}
 
 	private static EEventWindowPlace? Place(string value) => value switch
