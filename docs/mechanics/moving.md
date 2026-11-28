@@ -1375,8 +1375,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - ~~The human's delegated AI: the objectives' areas (11.1), the agentless divisions of the played country (7.4).~~ Built
   2026-11-28: the agentless divisions among the garrisons' candidates (7.4), the attack leaving them alone (11.2), the
   sealift's objectives per area (15, step 1) and the need's objective areas (`agents.md`, 7.5, step 3). The attack's
-  targets (11.1) have no such branch, which the listing shows; its own force planner's land and ship wants, which the
-  transports short would go into, are not built (`agents.md`, 13).
+  targets (11.1) have no such branch, which the listing shows; its own force planner, which the transports short go
+  into, is built since the same day (`agents.md`, 9.1).
 - ~~**A province lost**~~: built since 2026-11-18 (section 7.7).
 
 ## 21. Checked against the saves

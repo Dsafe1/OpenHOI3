@@ -865,4 +865,23 @@ public class AgentTests
 		// The AI passes 31 over; the human's delegated AI counts it, Holland's area holding the plan's objective.
 		Assert.True(human > ai, $"human {human}, ai {ai}");
 	}
+
+	[Fact]
+	public void A_played_countrys_plan_wants_the_brigades_its_need_calls_for_and_takes_its_powers()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		state.Played.Add(Ger);
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		agent.InvasionBrigadeNeed = 2;
+		long need = CPlanPowers.Need(state, germany, agent, out long theirs);
+
+		CPlayedForceWants.Update(state, germany, agent);
+		Drain(state);
+
+		// No naval share: a shortage of 1.5. No mountain or plains, and no garrison type: every brigade is infantry.
+		int infantry = CAircraftWants.IndexOf(state, "infantry_brigade");
+		Assert.Equal(2 + (int)System.Math.Round(need * 1.5 * 3.0, System.MidpointRounding.ToEven), headquarters.Plan.Min[infantry]);
+		Assert.Equal(theirs, headquarters.Plan.TheirPower);
+	}
 }

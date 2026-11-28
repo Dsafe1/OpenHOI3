@@ -91,7 +91,11 @@ public static class CPlanPowers
 	}
 
 	/// <summary>The divisions the theatre's areas call for, one list of areas visited for them all; and the enemy's power.</summary>
-	private static long Need(CGameState state, CCountry country, CAgent agent, out long power)
+	/// <summary>
+	/// The divisions the agent's theatre needs, its areas' needs summed, and the enemy's power they face: the original's
+	/// <c>CAIUnit::EstimateTheatreNeed</c> (agents.md, section 7.5).
+	/// </summary>
+	public static long Need(CGameState state, CCountry country, CAgent agent, out long power)
 	{
 		power = 0;
 		if (CAgents.TheatreOf(state, country, agent) is not { } theatre)

@@ -516,6 +516,36 @@ the demand the divisions an invasion was short, a tally on the agent that only t
 **nought for every AI country** - and so does this since 2026-11-28 (`moving.md`, section 16), a count of divisions added
 to one of brigades as the original's.
 
+### 9.1 The played country's plans (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3)
+
+Built 2026-11-28 (`CPlayedForceWants`). For a country a person plays, the full pass takes the other arm, for each
+theatre it has handed to the AI. Over the operations area and the front provinces - else the theatre's fronts - it counts
+the provinces whose terrain is named `mountain` and `plains`; with none at all it does nothing. The **demand** is the
+divisions its invasions were short plus round(need x shortage x 3), the need the theatre's (7.5) and the shortage 1, or
+1 + (0.2 - naval share) x 2.5 under a naval share of 0.2. Of it: **mountain troops** round(demand x mountain share x 0.5)
+(`bergsjaeger_brigade`, else infantry); **armour** and **mechanised** each round(demand x plains share x armour bias),
+halved at war with fuel running down (`armor_brigade` else `light_armor_brigade` else the mechanised choice;
+`mechanized_brigade` else `motorized_brigade` else infantry); **garrisons** round(areas x shortage x 3), at most the
+demand (`garrison_brigade` else infantry); the rest **infantry**. In the theatre of the acting capital of a country of 50
+IC or more, **paratroops and marines** by w, its objectives in enemy areas not beside the capital's - one, one more over 5
+provinces and another over 10 - at least a fortieth of its IC: paratroops half of w rounded up where they and transport
+planes may be built, marines half of w, or the theatre's areas where that is more than half less one - set, not added.
+**Transport planes**: the airborne armies' transport weight, or what the paratroops wanted weigh, over a plane's
+capacity, rounded up. **Strategic bombers**: a three-hundredth of the target provinces' local IC and crude oil made,
+halved with an operations area of its own. **Tactical bombers** (else CAS) and **interceptors**: a fortieth of the
+demand and the brigades it has. **Submarines** (nuclear first): the agent's submarine want. **Transport ships**: its
+invasions' transports short plus the more of the sealift's tonnage - four infantry brigades' weight for each enemy unit in
+an objective's area it has no front in, one for an objective to invade, at least the sealift's weight - over a ship's
+capacity rounded up, and its port areas less one. **The surface fleet**: each enemy ship sighted wants a cruiser for a heavy
+cruiser, a capital ship for a capital ship, a destroyer for any other but a transport, and adds 0.07, 0.15 or 0.02 to the
+naval score (none for a submarine of the kind built); each of its side's takes the same away; the destroyers are then
+halved and held to a third of the transport ships and the capital ships; the **naval bomber** is the score rounded.
+In the capital's theatre the convoys' wanted transports give floors: a destroyer for each 20, a light cruiser for 35, a
+cruiser for 50, a capital ship for 100, a carrier for 200. **Multi-role**: half the tactical bombers, half the score and
+half the transport planes, rounded. Posted where it differs; and **the plan's two powers posted every time** - ours, the
+plain power of its land units with no fort counted, and theirs the need's. Roundings to even throughout. *Ours*: the
+figures in double precision, where the original mixes single; nothing of it compared with a running game.
+
 ## 10. Between theatres (section F)
 
 Units move from one of a country's agents to another by being **put under the receiving theatre's headquarters - nothing
@@ -710,9 +740,9 @@ country's units (`expeditions.md`, section 6), are not touched.
   mountain division standing in the mountains, and the target areas.
 - ~~**The objectives of other areas' borders** in the need (7.5, step 2): only the human's delegated AI has them.~~ Built
   2026-11-28 (7.5, step 3).
-- **The played country's own force planner** (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3): its
+- ~~**The played country's own force planner** (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3): its
   land, naval and air wants; the human's delegated AI uses the AI's arm (section 9) in its place, so the transports its
-  invasions were short go nowhere.
+  invasions were short go nowhere.~~ Built 2026-11-28 (section 9.1).
 - **What holds the balancing back** (10.2): with the need as read, ours moves far more than the original - section 14.
 
 ## 14. Checked against the saves

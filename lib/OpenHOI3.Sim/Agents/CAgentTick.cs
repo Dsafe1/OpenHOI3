@@ -64,7 +64,15 @@ public static class CAgentTick
 		{
 			if (unit.Kind == EUnitKind.Theatre)
 			{
-				CAgentProfile.Time(state, "the aircraft", () => CAircraftWants.Update(state, country, agent));
+				// Slot 73's two arms, split on whether a person plays the country (FINDINGS-forceneeds.md, section 5).
+				if (state.Played.Contains(country.Tag))
+				{
+					CAgentProfile.Time(state, "the forces", () => CPlayedForceWants.Update(state, country, agent));
+				}
+				else
+				{
+					CAgentProfile.Time(state, "the aircraft", () => CAircraftWants.Update(state, country, agent));
+				}
 			}
 		}
 		// At war, in a war nobody declared, or with provinces in revolt (FINDINGS-liveread.md, section 25).
