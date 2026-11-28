@@ -496,6 +496,9 @@ public sealed class CGameState
 	/// <summary>The embargoes standing now.</summary>
 	public List<Agreements.CEmbargo> Embargoes { get; } = new();
 
+	/// <summary>The warnings a loaded save held, which nothing makes, reads or ends: <c>docs/mechanics/agreements.md</c>, section 12.</summary>
+	public List<Agreements.CWarning> Warnings { get; } = new();
+
 	/// <summary>The trade routes running now, in the order they were made: <c>docs/mechanics/trade.md</c>.</summary>
 	public List<Trade.CTradeRoute> TradeRoutes { get; } = new();
 

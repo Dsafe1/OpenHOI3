@@ -86,6 +86,7 @@ public class SaveDiplomacyTests
 			"\tembargo=\r\n\t{\r\n\t\tfirst=\"ENG\"\r\n\t\tsecond=\"ITA\"\r\n\t\tstart_date=\"1936.1.6.0\"\r\n\t}\r\n" +
 			"\tinfluence=\r\n\t{\r\n\t\tfirst=\"ENG\"\r\n\t\tsecond=\"SAF\"\r\n\t\tstart_date=\"1936.1.1.16\"\r\n\t}\r\n" +
 			"\talign=\r\n\t{\r\n\t\tfirst=\"ETH\"\r\n\t\tsecond=\"GER\"\r\n\t\tstart_date=\"1936.1.6.5\"\r\n\t}\r\n" +
+			"\twarning=\r\n\t{\r\n\t\tfirst=\"ENG\"\r\n\t\tsecond=\"GER\"\r\n\t\tend_date=\"1956.1.1.0\"\r\n\t\tstart_date=\"1936.1.6.6\"\r\n\t}\r\n" +
 			"}\r\n";
 		CGameState state = State();
 		foreach ((CTradeRoute route, int convoy) in CSaveDiplomacy.Read(state, ClausewitzParser.Parse(Saved).Get("diplomacy")!, new CSaveReport()))
@@ -93,6 +94,8 @@ public class SaveDiplomacyTests
 			route.Convoy = new CConvoy { Id = convoy, Owner = T("ITA"), Start = 1, End = 1 };
 			state.TradeRoutes.Add(route);
 		}
+		// A warning, which nothing in play makes, is kept as it was read (agreements.md, section 12).
+		Assert.Equal((T("ENG"), T("GER")), (state.Warnings.Single().First, state.Warnings.Single().Second));
 
 		var writer = new CSaveTextWriter();
 		writer.OpenRoot();

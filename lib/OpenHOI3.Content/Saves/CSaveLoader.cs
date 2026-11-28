@@ -308,6 +308,7 @@ public static class CSaveLoader
 		state.Guarantees.Clear();
 		state.Naps.Clear();
 		state.Embargoes.Clear();
+		state.Warnings.Clear();
 		state.Influences.Clear();
 		state.Aligns.Clear();
 		state.TradeRoutes.Clear();

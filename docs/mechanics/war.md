@@ -925,7 +925,8 @@ within the hour a unit's own hour would have remade it in.
   before); `--declare=TUR:IRQ` declares as the dialog would with the first goal it offers, whatever the
   neutrality; and `--neutrality=GER:0` lets a country declare on a new game, where **nobody may** - every
   country's effective neutrality is above its ceiling on 1 January 1936.
-- **Countries that warned another** (`CW_WARNWARN2`): nothing warns.
+- ~~**Countries that warned another** (`CW_WARNWARN2`): nothing warns.~~ Nothing warns in the original either, and its
+  line never shows: a save's warning is kept and does nothing (`agreements.md`, section 12).
 - **A peace offer put to the player** (`CAskPeace`, `FINDINGS-war.md` C.7): only another player's offer
   brings it, and there is one player.
 - **What else a change of hands does** (`FINDINGS-surrender.md` D.2, D.3): ~~the trespassers' marks~~ (section 16, asked as a unit stands). ~~Air and naval

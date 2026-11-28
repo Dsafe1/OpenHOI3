@@ -380,6 +380,25 @@ the diplomacy screen's arrow, or the lobby's options (`frontend.md`, section 4) 
 What his country offers is the foreign minister's and is answered by its recipient as usual. Event popups are not
 changed.
 
+## 12. A warning
+
+(`confirmed`, `reversing/findings/FINDINGS-diploaction.md`, the tenth subclass.) **The original has no way for one
+country to warn another.** It has a kind of pact for it, saved as `warning` beside the others in `diplomacy`, and that
+is the whole of it [exe]:
+
+- **nothing makes one** - no action, effect, history key or command; only a save's `warning` block does;
+- **one loaded does nothing** - it hangs on no pair of countries, so it changes no relation, test or screen;
+- **it never ends** - the daily end of agreements walks what hangs on each pair, which a warning does not, and an
+  annexation or a capitulation takes off only what it finds there; so it is kept and written back for ever, its
+  twenty years never asked;
+- **the call to arms' warning line, `CW_WARNWARN2`** - "$FRIEND$ has been warned by $COUNTRY$, so they may
+  intervene." - is shown where the caller's list of countries that warned it holds any, and **nothing ever fills that
+  list**, a loaded warning included. So the line never shows, and the dialog here does not have it.
+
+So a save's warning is read, kept and written back with its `first`, `second`, its end where it has one and its
+`start_date`, in its place among the pacts (`savegame.md`, section 10), and nothing else. No history file of Their
+Finest Hour or BlackICE and none of the reference saves holds one. `enhanced.md` lists the dead rule.
+
 ## Kept as read, though they look odd
 
 1. Guarantee, embargo, influence and alignment take effect when offered and are never answered.

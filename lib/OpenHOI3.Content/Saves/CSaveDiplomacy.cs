@@ -71,6 +71,11 @@ public static class CSaveDiplomacy
 					break;
 				// The faction an influence works for is its influencer's, and an alignment's its leader's, as each is
 				// made (agreements.md, sections 9 and 10).
+				// Kept as read and written back, and nothing else (agreements.md, section 12).
+				case "warning":
+					state.Warnings.Add(new CWarning(first.Tag, second.Tag) { Made = state.NextPact(), Start = start, End = end });
+					Unread(pact, report, "first", "second", "start_date", "end_date");
+					break;
 				case "influence":
 					state.Influences.Add(new CInfluence(first.Tag, second.Tag, first.Faction, start) { Made = state.NextPact() });
 					Unread(pact, report, "first", "second", "start_date");
@@ -190,6 +195,10 @@ public static class CSaveDiplomacy
 		foreach (CEmbargo embargo in state.Embargoes)
 		{
 			pacts.Add((embargo.Made, () => Pact(writer, "embargo", embargo.First, embargo.Second, embargo.Start, null)));
+		}
+		foreach (CWarning warning in state.Warnings)
+		{
+			pacts.Add((warning.Made, () => Pact(writer, "warning", warning.First, warning.Second, warning.Start, warning.End)));
 		}
 		foreach (CInfluence influence in state.Influences)
 		{
