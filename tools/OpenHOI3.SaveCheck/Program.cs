@@ -390,6 +390,12 @@ if (args.Length > 0 && args[0] == "reload")
 	return CReloadCheck.Run(args);
 }
 
+// Whether the unit AI's passes side by side play the game in turn plays, and where the two first part (agents.md, section 12).
+if (args.Length > 0 && args[0] == "pairdiff")
+{
+	return CPairDiff.Run(args);
+}
+
 // Where the time of an hour goes.
 if (args.Length > 0 && args[0] == "profile")
 {

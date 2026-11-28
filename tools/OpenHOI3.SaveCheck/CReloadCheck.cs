@@ -118,7 +118,7 @@ internal static class CReloadCheck
 	/// with the counts of changes that say when to work it out again, a country's facts' count of buildings set, and
 	/// which class answers a condition, found the first time it is asked, and its keyword, which is its key lowered.
 	/// </summary>
-	private static readonly string[] Skipped =
+	internal static readonly string[] Skipped =
 	{
 		"CUnit.LeaderId", "CUnit.LeaderLine", "CUnit.IsReserve", "CGameState.LoadedFromSave",
 		"CGameState.SupplyNetworksMade", "CGameState.PositionsMade",
