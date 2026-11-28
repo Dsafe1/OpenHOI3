@@ -434,7 +434,7 @@ public static class CLandAttack
 			foreach (CUnit unit in attackers)
 			{
 				int bound = CAgentUnits.Destination(unit);
-				if ((bound > 0 && IsEnemyHeld(state, country, bound)) || unit.IsRetreating)
+				if ((bound > 0 && IsEnemyHeld(state, country, bound)) || unit.IsRetreating || IsHumansOwn(country, unit))
 				{
 					continue;
 				}
@@ -457,12 +457,32 @@ public static class CLandAttack
 		{
 			foreach (CUnit unit in attackers)
 			{
-				if (CAgentUnits.Destination(unit) == p.Id && !unit.IsRetreating)
+				if (!IsHumansOwn(country, unit) && CAgentUnits.Destination(unit) == p.Id && !unit.IsRetreating)
 				{
 					CAiMoves.StandDown(state, country, unit, $"attack on {p.Id} called off at odds {odds}");
 				}
 			}
 		}
+	}
+
+	/// <summary>
+	/// For the human's delegated AI, a unit with no agent anywhere above it - the player's own: the attack neither sends it
+	/// nor calls it back (0x8D7A4A, 0x8D7B32, read on the listing 2026-11-28).
+	/// </summary>
+	private static bool IsHumansOwn(CCountry country, CUnit unit)
+	{
+		if (country.UnitAi.RunsUnits)
+		{
+			return false;
+		}
+		for (CUnit? at = unit; at is not null; at = at.Parent)
+		{
+			if (at.Agent is not null || at.Invasion is not null)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static bool MayCommit(CGameState state, CCountry country, CAgent agent, CUnit unit, int bound, bool mayAttack,

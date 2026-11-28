@@ -135,6 +135,7 @@ public static class CPlanPowers
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CTheatre? theatre = CAgents.TheatreOf(state, country, agent);
 		long need = Objectives(state, agent, area, theatre);
+		List<CSupplyArea> objectiveAreas = ObjectiveNeighbours(state, country, agent, network, area);
 		long weightSum = 0;
 		bool anyFront = false;
 		var faced = new List<CSupplyArea>();
@@ -152,12 +153,15 @@ public static class CPlanPowers
 			{
 				continue;
 			}
-			if (!CFrontWorthy.Is(state, country, holder))
+			// A controller that is no front-worthy enemy counts only where its area holds one of the plan's objectives beside
+			// this area - the human's delegated AI's alone - and is then never halved (0x8B8A48-0x8B8B19).
+			bool worthy = CFrontWorthy.Is(state, country, holder);
+			if (!worthy && !objectiveAreas.Contains(beside))
 			{
 				continue;
 			}
 			bool candidate = CFrontWorthy.IsWarCandidate(state, country, holder);
-			bool halved = !candidate && state.Country(holder) is { } enemy && CSurrender.Progress(state, enemy) > Beaten;
+			bool halved = worthy && !candidate && state.Country(holder) is { } enemy && CSurrender.Progress(state, enemy) > Beaten;
 			if (!halved)
 			{
 				anyFront = true;
@@ -270,6 +274,34 @@ public static class CPlanPowers
 	}
 
 	/// <summary>The plan's objectives lying in the area and in the agent's theatre.</summary>
+	/// <summary>
+	/// For a country the AI does not run - the human's delegated AI - the areas of the plan's objectives that lie outside
+	/// the area and beside it, each once in the objectives' order; nothing for a country the AI runs (FINDINGS-moving.md,
+	/// C.2, step 2; read on the listing 2026-11-28, 0x8B8620-0x8B86B4).
+	/// </summary>
+	private static List<CSupplyArea> ObjectiveNeighbours(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
+		CSupplyArea area)
+	{
+		var list = new List<CSupplyArea>();
+		if (country.UnitAi.RunsUnits || agent.Unit is not { } unit)
+		{
+			return list;
+		}
+		foreach (CObjective objective in unit.Plan.Objectives)
+		{
+			if (objective.Province <= 0 || objective.Province >= state.Provinces.Count
+				|| network.AreaOf(objective.Province) is not { } theirs || ReferenceEquals(theirs, area))
+			{
+				continue;
+			}
+			if (theirs.Neighbours.Contains(area) && !list.Contains(theirs))
+			{
+				list.Add(theirs);
+			}
+		}
+		return list;
+	}
+
 	private static long Objectives(CGameState state, CAgent agent, CSupplyArea area, CTheatre? theatre)
 	{
 		if (agent.Unit is not { } unit)

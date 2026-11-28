@@ -40,9 +40,22 @@ public static class CGarrisonFill
 			score.TryAdd(hold.Province, hold.Score);
 		}
 		var garrison = new List<CUnit>(ordered);
+		// The played country's delegated AI takes its divisions with no agent anywhere above them too, after the garrisons in
+		// its units' order - candidates and counted where they stand, but not in the share (FINDINGS-moving.md, A;
+		// CAIUnit_FillGarrisons, 0x8CAE71-0x8CAF2C).
+		if (!country.UnitAi.RunsUnits)
+		{
+			foreach (CUnit unit in country.UnitsInOrder())
+			{
+				if (unit.Kind == EUnitKind.Division && !unit.IsRemoved && !HasAgentAbove(unit))
+				{
+					garrison.Add(unit);
+				}
+			}
+		}
 		CPositionCount.CountAt(state, country, garrison, targets, index => have[index]++, index => standing[index]++, divisionsOnly: false);
-		int each = garrison.Count / count;
-		int extra = garrison.Count % count;
+		int each = ordered.Count / count;
+		int extra = ordered.Count % count;
 		for (int index = 0; index < count; index++)
 		{
 			int id = targets[index];
@@ -128,6 +141,19 @@ public static class CGarrisonFill
 			}
 		}
 		return moved;
+	}
+
+	/// <summary>Whether a unit or any unit above it has an agent of its own: a unit agent or an invasion.</summary>
+	private static bool HasAgentAbove(CUnit unit)
+	{
+		for (CUnit? at = unit; at is not null; at = at.Parent)
+		{
+			if (at.Agent is not null || at.Invasion is not null)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>The brigades of hostile land units bound for the province.</summary>

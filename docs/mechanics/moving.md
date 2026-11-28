@@ -291,7 +291,10 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
 
 **Each target is a record**, a province listed twice being two, each counted apart, a province looked up as its last
 record. Each target wants the garrisons / the targets, the first remainder ones one more; a threatened one adds the brigades of
-hostile land units bound for it; at most the stack cap. Candidates: the garrisons, not holding ground nor falling back,
+hostile land units bound for it; at most the stack cap. Candidates: the garrisons - and, **for the human's delegated
+AI**, after them in the country's units' order, every division of its with no agent anywhere above it, counted where
+it stands as the garrisons are but not in the share (built 2026-11-28, `CAIUnit_FillGarrisons` on the listing,
+`0x8CAE71`-`0x8CAF2C`) - not holding ground nor falling back,
 that the may-leave test lets go strictly (7.6), in the
 target's area (anywhere for a focus area), not in a threatened province, and not taken from a fuller hold position unless
 the target is threatened. The nearest **from where it is bound** by squared distance goes (x2 for a role-5 division leaving a
@@ -576,7 +579,8 @@ attacker draws on no depot while p has a working port. Where it may attack, the 
 joined unit need not stay: each not bound for enemy land - **p included, so a unit already on its way in is not ordered
 again** - and not retreating attacks - **a move into p**, or a **support
 attack** for one that must stay. Otherwise, where the odds are under the cancel bar before and after: each joined unit
-bound for p, not retreating, **stands down**.
+bound for p, not retreating, **stands down**. **The human's delegated AI** neither sends nor stands down a unit with no
+agent anywhere above it - the player's own (built 2026-11-28, `0x8D7A4A` and `0x8D7B32` on the listing).
 
 ### 11.3 A unit's figures
 
@@ -857,7 +861,10 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
 
 1. **The areas** are its theatre's, each with a **need** (`agents.md`, 7.5) relaxed where the country is at war and the area
    borders no land held against it - halved then in its capital's area - and a **have**: its divisions whose sealift
-   target, else where they are bound, else where they stand, lies there.
+   target, else where they are bound, else where they stand, lies there. **For the human's delegated AI** the plan's
+   objectives stamped with the theatre are counted by their areas, and while those outside the theatre's largest area
+   outnumber the ones in it by more than its surplus (have less need), its need is lowered one at a time, not under one
+   (built 2026-11-28; `0x8C46FD`-`0x8C473B`, `0x8C4ABC`-`0x8C4B88` on the listing).
 2. **Released**: a target in a real area out of the theatre, but a headquarters' in land the country may use; while an
    area has more than its need, the division bound there from farthest (outside the embark area first); a target that
    may no longer be shipped (below). The rest with a target are **listed for the sea**, their weight summed - each unit's
@@ -1365,7 +1372,11 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - ~~A strategic redeployment's cost in supplies (`STRAT_REDEP_SUPPLY_MOD`)~~: built since 2026-11-18, twice the
   supplies and no fuel (`upkeep.md`, section 1). Its cost in organisation, `STRAT_REDEP_ORG_LOSS`, is built since
   2026-11-18 too (`organisation.md`, section 3).
-- The human's delegated AI: the objectives' areas (11.1), the agentless divisions of the played country (7.4).
+- ~~The human's delegated AI: the objectives' areas (11.1), the agentless divisions of the played country (7.4).~~ Built
+  2026-11-28: the agentless divisions among the garrisons' candidates (7.4), the attack leaving them alone (11.2), the
+  sealift's objectives per area (15, step 1) and the need's objective areas (`agents.md`, 7.5, step 3). The attack's
+  targets (11.1) have no such branch, which the listing shows; its own force planner's land and ship wants, which the
+  transports short would go into, are not built (`agents.md`, 13).
 - ~~**A province lost**~~: built since 2026-11-18 (section 7.7).
 
 ## 21. Checked against the saves

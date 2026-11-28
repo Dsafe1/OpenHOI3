@@ -401,7 +401,9 @@ all division toward nought:
    theatre, in the plan's area).
 3. **The fronts**: each of the agent's front provinces (8.2) beside the area by an edge not impassable, the province there
    with 200 infrastructure or more - a pact with its controller younger than two thirds of `NAP_UNBREAKABLE_MONTHS`, in
-   whole months, undoes it - is **counted** where its controller is front-worthy to C; **halved** where it is also no war
+   whole months, undoes it - is **counted** where its controller is front-worthy to C - **or, for the human's delegated AI,
+   where its area holds one of the plan's objectives that lies outside this area and beside it**, and then never halved
+   (built 2026-11-28, `0x8B8620`-`0x8B86B4` and `0x8B8A48`-`0x8B8B19` on the listing); **halved** where it is also no war
    candidate and its surrender progress is past a tenth, and a halved one is no **live front**. Its weight: relaxed and no
    pact, 1000 for a war candidate, else 500; otherwise 2000 and 1000; halved, half. Its floor: 500 where halved or with
    infrastructure 300 or less, else 1000. Its hostile land units (7.2's hostility, headquarters too): n of them and P their
@@ -706,7 +708,11 @@ country's units (`expeditions.md`, section 6), are not touched.
   taken from an agent with troops of its own for the sea, which the original allows by weights not read; and in the
   donor's pick, a division's own supply depot keeping a garrison, the idle divisions beside a war candidate's border, a
   mountain division standing in the mountains, and the target areas.
-- **The objectives of other areas' borders** in the need (7.5, step 2): only the human's delegated AI has them.
+- ~~**The objectives of other areas' borders** in the need (7.5, step 2): only the human's delegated AI has them.~~ Built
+  2026-11-28 (7.5, step 3).
+- **The played country's own force planner** (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3): its
+  land, naval and air wants; the human's delegated AI uses the AI's arm (section 9) in its place, so the transports its
+  invasions were short go nowhere.
 - **What holds the balancing back** (10.2): with the need as read, ours moves far more than the original - section 14.
 
 ## 14. Checked against the saves

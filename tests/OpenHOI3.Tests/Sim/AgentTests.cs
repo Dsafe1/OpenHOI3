@@ -843,4 +843,26 @@ public class AgentTests
 		CUnit other = Unit(state, EUnitKind.Navy, 3, "destroyer");
 		Assert.Equal(5.5f, CUnitRatings.Fitness(state, other));
 	}
+
+	[Fact]
+	public void The_humans_delegated_ai_counts_a_front_on_land_beside_an_objective_where_the_ai_counts_none()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		// Holland, Germany's puppet and so no front-worthy enemy of it, holds 31 beside Germany's 1.
+		state.Country(Hol)!.Overlord = Ger;
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		var network = OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state);
+		OpenHOI3.Sim.Supply.CSupplyArea own = network.AreaOf(1)!;
+		Assert.False(OpenHOI3.Sim.Theatres.CFrontWorthy.Is(state, germany, Hol));
+		agent.FrontProvinces.Clear();
+		agent.FrontProvinces.Add(31);
+		headquarters.Plan.Objectives.Add(new CObjective(32, 1));
+
+		long ai = CPlanPowers.NeedOf(state, germany, agent, own);
+		germany.UnitAi.RunsUnits = false;
+		long human = CPlanPowers.NeedOf(state, germany, agent, own);
+		// The AI passes 31 over; the human's delegated AI counts it, Holland's area holding the plan's objective.
+		Assert.True(human > ai, $"human {human}, ai {ai}");
+	}
 }

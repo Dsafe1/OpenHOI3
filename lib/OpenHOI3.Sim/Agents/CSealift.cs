@@ -61,6 +61,7 @@ public static class CSealift
 				have[area] = have.GetValueOrDefault(area) + 1;
 			}
 		}
+		LowerLargestForObjectives(state, country, headquarters, theatre, network, need, have);
 		ReleaseOutside(state, country, agent, network, need, have);
 		ReleaseSurplus(state, country, agent, network, areas, need, have, headquarters);
 		var listed = new List<CUnit>();
@@ -69,6 +70,44 @@ public static class CSealift
 		Fill(state, country, agent, network, areas, need, have, listed, ref weight, stranded, theatre);
 		Headquarters(state, country, agent, network);
 		Pair(state, country, agent, network, headquarters, listed, weight, need);
+	}
+
+	/// <summary>
+	/// For the human's delegated AI: the plan's objectives stamped with the theatre counted by their areas, and while those
+	/// outside the theatre's largest area outnumber the ones in it by more than its surplus, its need is lowered a division
+	/// at a time, not under one - so troops are let go for the objectives elsewhere. A country the AI runs has neither
+	/// (FINDINGS-moving.md, F, step 4; read on the listing 2026-11-28, 0x8C46FD-0x8C473B and 0x8C4ABC-0x8C4B88).
+	/// </summary>
+	private static void LowerLargestForObjectives(CGameState state, CCountry country, CUnit headquarters, CTheatre theatre,
+		CSupplyNetwork network, Dictionary<CSupplyArea, long> need, Dictionary<CSupplyArea, long> have)
+	{
+		if (country.UnitAi.RunsUnits || CTheatreProvinces.LargestArea(theatre) is not { } largest || !need.ContainsKey(largest))
+		{
+			return;
+		}
+		long inLargest = 0;
+		long elsewhere = 0;
+		foreach (CObjective objective in headquarters.Plan.Objectives)
+		{
+			if (objective.Province <= 0 || objective.Province >= state.Provinces.Count
+				|| state.Province(objective.Province).TheatreId != theatre.Id || network.AreaOf(objective.Province) is not { } area)
+			{
+				continue;
+			}
+			if (ReferenceEquals(area, largest))
+			{
+				inLargest++;
+			}
+			else
+			{
+				elsewhere++;
+			}
+		}
+		long outnumber = elsewhere - inLargest;
+		while (outnumber > have.GetValueOrDefault(largest) - need[largest] && need[largest] > 1)
+		{
+			need[largest]--;
+		}
 	}
 
 	/// <summary>Where a unit counts for: its sealift target, else where it is bound, else where it is.</summary>
