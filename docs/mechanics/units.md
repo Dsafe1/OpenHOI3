@@ -622,7 +622,7 @@ battle files** do, the Soviet tank brigades of `Tank_Corps_1_1943_Feb_build.txt`
 country's whose queue it goes on, and the key names another - so **its brigades read after the key take that country's
 models**, a brigade before it the queue's (`FINDINGS-buildqueue.md`, section 10), and the line is **priced at that
 country's levels and delivered to it** - the unit among its units to place, the practical its - while the queue's
-country pays for it, as the original's slot 14 and delivery read the line's own country (`buildqueue.md`, section 1).
+country pays for it, as the original's test of a line and its delivery read the line's own country (`buildqueue.md`, section 1).
 A tag no country of the game has is reported and the line stays the queue's. **A line's `builder`** [exe] is kept too
 (since 2026-11-28): where it is not the line's country, each brigade the line delivers takes it, and is named from that
 country's model files until its owner first pays for a whole level of its equipment - a licence's way. Every line of the base game's, Their

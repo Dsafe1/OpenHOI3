@@ -200,7 +200,7 @@ A province's score, with infrastructure counted as 1000 for ten levels and a nav
 **The faction leader's ten million changes no depot**: a group holds one capital of a country that is nobody's
 puppet at most - all the joining rule of section 3 allows - and that capital wins by its million already. It is built
 all the same, since 2026-11-28 (`CSupplyNetworks.CapitalTerm`), read again on the bytes that day: the faction's
-`+0xD8` with members and its first the controller. Until then it was left out for that reason; the supply check of the
+list of members with members and its first the controller. Until then it was left out for that reason; the supply check of the
 Ireland game's save of 23 May 1940 says the same with it and without it.
 
 ## 5. A province's depot

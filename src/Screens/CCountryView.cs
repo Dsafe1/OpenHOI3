@@ -150,7 +150,7 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>
 	/// The automation line, every frame: the area's setting written, the screen greyed as it says (<see
-	/// cref="ApplyAutomation"/>), and the arrows and the close button enabled whatever it says - the original's slot 11.
+	/// cref="ApplyAutomation"/>), and the arrows and the close button enabled whatever it says - the original's UpdateAutomationLine.
 	/// </summary>
 	private void UpdateAutomationLine()
 	{

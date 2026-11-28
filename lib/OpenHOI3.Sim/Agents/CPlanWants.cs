@@ -262,7 +262,7 @@ public static class CPlanWants
 		foreach (CSubUnit brigade in Collect(state, unit, useArea ? area : null))
 		{
 			Tally(brigade, own);
-			// Over the brigade's own maxima, as the original's slot 12 and organisation ceiling give them: the reserve penalty and
+			// Over the brigade's own maxima, as the original's maximum strength and organisation ceiling give them: the reserve penalty and
 			// the commander's bonus counted - a reserve brigade at its reduced strength is whole (FINDINGS-liveread.md, section 76).
 			our += CUnitPower.Value(brigade) * Ratio(brigade.Strength.Raw, CUnits.MaxStrength(state, country, brigade).Raw) / Whole
 				* Ratio(brigade.Organisation.Raw, COrganisation.Ceiling(state, country, brigade).Raw) / Whole;

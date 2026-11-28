@@ -412,7 +412,7 @@ heading no theatre keeps the box greyed - the original's would read a null theat
 ### 9.1 A headquarters below a theatre handed to the AI
 
 (`confirmed` but where marked, `reversing/findings/FINDINGS-hqrows.md`, 7a; `reversing/findings/FINDINGS-aiplans.md`,
-slot 76; `CPlanBuilder`, `CAgents.Adopt`.) Ticking the box on a corps, an army or an army group switches its plan on, and
+`BuildPlan`; `CPlanBuilder`, `CAgents.Adopt`.) Ticking the box on a corps, an army or an army group switches its plan on, and
 **every stance begins defensive** - ground, air and naval - as for a theatre (*ours*, `compatibility.md`, entry 32: the
 original's keeps what its plan held); after that they are what the player picks on the rows of the headquarters holding
 it. In the AI's next pass the unit is given an agent of **no theatre**, appended last, and its area is made at once by

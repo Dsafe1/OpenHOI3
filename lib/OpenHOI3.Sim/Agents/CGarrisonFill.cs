@@ -42,7 +42,7 @@ public static class CGarrisonFill
 		var garrison = new List<CUnit>(ordered);
 		// The played country's delegated AI takes its divisions with no agent anywhere above them too, after the garrisons in
 		// its units' order - candidates and counted where they stand, but not in the share (FINDINGS-moving.md, A;
-		// CAIUnit_FillGarrisons, 0x8CAE71-0x8CAF2C).
+		// CAIUnit_FillGarrisons).
 		if (!country.UnitAi.RunsUnits)
 		{
 			foreach (CUnit unit in country.UnitsInOrder())

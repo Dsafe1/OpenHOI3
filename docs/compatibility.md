@@ -619,7 +619,7 @@ kinds."
 
 | | |
 | --- | --- |
-| the original | a theatre's headquarters handed over is adopted by its agent at stance 1, Prepare, its air and naval stances 0; a corps, an army or an army group keeps the stances its plan held (`reversing/findings/FINDINGS-aiplans.md`, slot 76, step 1; `FINDINGS-hqrows.md`, 7a) |
+| the original | a theatre's headquarters handed over is adopted by its agent at stance 1, Prepare, its air and naval stances 0; a corps, an army or an army group keeps the stances its plan held (`reversing/findings/FINDINGS-aiplans.md`, `BuildPlan`, step 1; `FINDINGS-hqrows.md`, 7a) |
 | here | every headquarters handed over - a theatre's, a corps, an army, an army group - starts **defensive** on the ground (2) and in the air and at sea (1), posted with the box (`CAutomateUnitCommand`; `mechanics/unitpanel.md`, section 9.1; `mapunits.md`, section 12) |
 | a mod loses | nothing: no file sets these stances |
 | why | a handed-over headquarters should neither sit at Prepare nor keep whatever its plan last held |

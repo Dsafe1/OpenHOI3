@@ -106,7 +106,7 @@ since 2026-11-13, what exiles hand over since 2026-11-14 - and the same sum is t
   the fraction dropped.
 - **used** is the IC the country has to spend today (`ic.md`).
 - **base** is its provinces' IC summed, whole and unscaled - the original's maximum IC
-  (`CCountry +0x60C` in the fact base), which its tooltip calls "Base IC" too.
+  (`max_ic` in the fact base), which its tooltip calls "Base IC" too.
 
 So the first number is red whenever anything is going to waste, and the second whenever the
 country spends less than its provinces' bare IC. The original's: `§R10/§G21/21`. **This said

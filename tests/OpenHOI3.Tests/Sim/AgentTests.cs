@@ -884,4 +884,47 @@ public class AgentTests
 		Assert.Equal(2 + (int)System.Math.Round(need * 1.5 * 3.0, System.MidpointRounding.ToEven), headquarters.Plan.Min[infantry]);
 		Assert.Equal(theirs, headquarters.Plan.TheirPower);
 	}
+
+	[Fact]
+	public void An_AI_plan_wants_transport_planes_for_its_airborne_and_strategic_bombers_for_its_targets()
+	{
+		CGameState state = World(false, "strategic_bomber", "multi_role");
+		var types = (Dictionary<string, CSubUnitType>)state.SubUnitTypes;
+		types["paratrooper_brigade"] = Type("paratrooper_brigade", EUnitBranch.Land, ("transport_weight", 5));
+		types["transport_plane"] = Type("transport_plane", EUnitBranch.Air, ("transport_capability", 10));
+		CCountry germany = state.Country(Ger)!;
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		// Two airborne divisions, 15 and 10 of weight: 25 over a capacity of 10 is 2.5, rounded to even.
+		foreach (int brigades in new[] { 3, 2 })
+		{
+			CUnit airborne = Unit(state, EUnitKind.Division, 3, "paratrooper_brigade", brigades);
+			agent.Land.Add(airborne);
+			agent.Airborne.Add(airborne);
+		}
+		// Local IC 300 and crude oil 150 is 1.5 over 300, rounded to even; halved with an operations area, 0.75.
+		CProvince target = state.Province(25);
+		target.Modifier.Set(OpenHOI3.Sim.Economy.CIndustrialCapacity.ProvinceLocalIc, CFixedPoint.FromInt(300));
+		target.CurrentProducing[OpenHOI3.Sim.Economy.EGoods.CrudeOil] = CFixedPoint.FromInt(150);
+		agent.StrategicTargets.Add(25);
+		agent.Area.Clear();
+
+		CAircraftWants.Update(state, germany, agent);
+		Drain(state);
+
+		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "transport_plane")]);
+		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "strategic_bomber")]);
+		// No tactical want and no fleets: half the two transport planes.
+		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "multi_role")]);
+
+		agent.Area.Add(3);
+		CAircraftWants.Update(state, germany, agent);
+		Drain(state);
+		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "strategic_bomber")]);
+
+		// No airborne unit: no transport plane, whatever may carry.
+		agent.Airborne.Clear();
+		CAircraftWants.Update(state, germany, agent);
+		Drain(state);
+		Assert.Equal(0, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "transport_plane")]);
+	}
 }

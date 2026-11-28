@@ -266,7 +266,7 @@ joined at its third).
   the country assigns its own and the unit has none; an emptied unit loses its leader; a carrier brings the air groups
   based on it.
 - **Join** (`join_fleet`, `join_air`): the unit sails or flies to the other's province - **a fleet's way aimed again only
-  in its day**, at midnight, where it no longer ends where the other stands (`CJoinFleetOrder::RunDaily`, slot 23, asked by
+  in its day**, at midnight, where it no longer ends where the other stands (`CJoinFleetOrder::RunDaily`, asked by
   `CUnit::UpdateDaily`), so a fleet chasing another keeps its way for a day and two that sail past each other need not
   meet: Britain's 47th Navy, joining the 1st Transport Ship Squadron, is aimed at 11323 at 2 January 00:00 and at Madras at
   3 January 00:00, and merges there (`confirmed` on the running game, `reversing/findings/FINDINGS-liveread.md`, section
@@ -403,7 +403,7 @@ all division toward nought:
    with 200 infrastructure or more - a pact with its controller younger than two thirds of `NAP_UNBREAKABLE_MONTHS`, in
    whole months, undoes it - is **counted** where its controller is front-worthy to C - **or, for the human's delegated AI,
    where its area holds one of the plan's objectives that lies outside this area and beside it**, and then never halved
-   (built 2026-11-28, `0x8B8620`-`0x8B86B4` and `0x8B8A48`-`0x8B8B19` on the listing); **halved** where it is also no war
+   (built 2026-11-28, `CAIUnit::EstimateAreaNeed` on the listing); **halved** where it is also no war
    candidate and its surrender progress is past a tenth, and a halved one is no **live front**. Its weight: relaxed and no
    pact, 1000 for a war candidate, else 500; otherwise 2000 and 1000; halved, half. Its floor: 500 where halved or with
    infrastructure 300 or less, else 1000. Its hostile land units (7.2's hostility, headquarters too): n of them and P their
@@ -509,14 +509,20 @@ covered / min(exposed, committed divisions); 1 with nothing exposed, 0 with no u
 
 On the full pass, the plan's min is zeroed and, each where its type is available and usable: **interceptor** and
 **tactical bomber** = (the agent's brigades + 3 x its division need) / 40, the need being `EstimateAreaNeed`'s count over the
-theatre's areas (CAS for the tactical bomber where that is not available); **multi-role** = round(tactical / 2 + naval / 2 +
-transport / 2), each a half rounded to even; **naval bomber** = the naval score rounded to even (`moving.md`, section 12).
-The transport plane and strategic bomber wants are not built (section 13). Posted where it differs. The original adds to
+theatre's areas (CAS for the tactical bomber where that is not available); **transport planes** = the agent's airborne
+land units' transport weight - each unit's, whole and cut - over a transport plane's capacity, rounded to even, nought with
+no airborne unit; **strategic bombers** = the local IC and crude oil made in its strategic targets (the provinces the day's
+look at the enemies' capitals hands it, `moving.md`, section 12) over 300, halved where it has an operations area of its own,
+rounded to even where above nought; **multi-role** = round(tactical / 2 + naval / 2 + transport / 2), one rounding to even,
+the tactical count being the CAS one where CAS stands in; **naval bomber** = the naval score rounded to even (`moving.md`,
+section 12). The sums in single precision as the original's (`CAIUnit_ComputePlanForces` on the listing;
+`reversing/findings/FINDINGS-forceneeds.md`, section 4). *Ours*: a transport plane of no capacity wants none, where the
+original's division gives the integer indefinite. Posted where it differs. The original adds to
 the demand the divisions an invasion was short, a tally on the agent that only the played country's invasions write - so
 **nought for every AI country** - and so does this since 2026-11-28 (`moving.md`, section 16), a count of divisions added
 to one of brigades as the original's.
 
-### 9.1 The played country's plans (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3)
+### 9.1 The played country's plans (`CAIUnit_ComputePlanForcesAndPower`, `reversing/findings/FINDINGS-forceneeds.md`, section 3)
 
 Built 2026-11-28 (`CPlayedForceWants`). For a country a person plays, the full pass takes the other arm, for each
 theatre it has handed to the AI. Over the operations area and the front provinces - else the theatre's fronts - it counts
@@ -725,7 +731,7 @@ country's units (`expeditions.md`, section 6), are not touched.
   movers between theatres, invasions, the leaders promoted and the units sent abroad by a landless country.~~ Built with
   the third piece, 2026-10-19 (`moving.md`: the axis section 11.6, the promotions section 13, the invasions section 16),
   and the units sent abroad since (`expeditions.md`, section 6). **The AI's choice of a pride of the fleet** is not built.
-- **The transport plane and strategic bomber wants**, and a term of the
+- ~~**The transport plane and strategic bomber wants**~~ - built 2026-11-28 (section 9) - and a term of the
   division demand whose source was not read, taken as nought.
 - **The front coverage's hold positions at stance 0**, a stance the AI never chooses.
 - ~~**The friends' and enemies' combat value in the war stance** (`g`, the country's `army_combat_value`): taken as 10, so a
@@ -740,7 +746,7 @@ country's units (`expeditions.md`, section 6), are not touched.
   mountain division standing in the mountains, and the target areas.
 - ~~**The objectives of other areas' borders** in the need (7.5, step 2): only the human's delegated AI has them.~~ Built
   2026-11-28 (7.5, step 3).
-- ~~**The played country's own force planner** (`0x8B60F0`, `reversing/findings/FINDINGS-forceneeds.md`, section 3): its
+- ~~**The played country's own force planner** (`CAIUnit_ComputePlanForcesAndPower`, `reversing/findings/FINDINGS-forceneeds.md`, section 3): its
   land, naval and air wants; the human's delegated AI uses the AI's arm (section 9) in its place, so the transports its
   invasions were short go nowhere.~~ Built 2026-11-28 (section 9.1).
 - **What holds the balancing back** (10.2): with the need as read, ours moves far more than the original - section 14.

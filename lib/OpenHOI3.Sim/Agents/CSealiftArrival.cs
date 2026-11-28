@@ -10,7 +10,7 @@ namespace OpenHOI3.Sim.Agents;
 /// What the sealift makes of a land unit stepping into a province, in the hour it steps: its own agent, told at once, has
 /// its areas looked at again in the next hour where the unit now stands in its target's area; and a unit with its way
 /// done, not aboard, standing in the plan's embark port boards the first transport of the agent's lying there that can
-/// take it - not at the sealift's next daily pass. The original's <c>CAIUnit</c> slot 71, called from
+/// take it - not at the sealift's next daily pass. The original's <c>CAIUnit::OnUnitEnteredProvince</c>, called from
 /// <c>CUnit::AdvanceMovement</c>, and the boarding it calls. See <c>docs/mechanics/moving.md</c>, section 15.
 /// </summary>
 public static class CSealiftArrival
@@ -51,7 +51,7 @@ public static class CSealiftArrival
 	/// A land unit taken off a fleet, told to the first agent up the fleet's chain before the unit is off it - a unit agent
 	/// or an invasion. A unit agent takes the fleet's order away at its base where this is its last passenger, clears the
 	/// unit's held-back and garrison marks, hangs it under a theatre's headquarters (<see cref="CLandedUnits"/>) and looks
-	/// at its areas again the next hour: the original's <c>CAIUnit</c> slot 70 (reversing/findings/FINDINGS-moving.md,
+	/// at its areas again the next hour: the original's <c>CAIUnit::OnUnitUnloaded</c> (reversing/findings/FINDINGS-moving.md,
 	/// F.7a). An invasion hangs it under one unless it came ashore in its embarkation port's area: <c>CAIInvasion</c>'s slot
 	/// 70. See <c>docs/mechanics/moving.md</c>, section 15.
 	/// </summary>
@@ -92,7 +92,7 @@ public static class CSealiftArrival
 			if (at.Agent is { } agent)
 			{
 				// The last passenger off a fleet with a base: its order taken away there, the base its destination at once
-				// (CEU3AI::IssueUnitOrder(none, fleet, base); the fleet's +0x98 is its home base, its +0x2EC what it carries).
+				// (CEU3AI::IssueUnitOrder(none, fleet, base); where the fleet has a home base and carries this unit alone).
 				if (fleet.Base > 0 && fleet.Passengers.Count == 1 && fleet.Passengers[0] == unit)
 				{
 					state.Outbox.Add(new CDropOrderCommand(agent.Country, fleet.Id));

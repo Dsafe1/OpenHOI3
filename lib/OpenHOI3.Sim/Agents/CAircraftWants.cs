@@ -3,14 +3,18 @@ using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Transport;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Sim.Agents;
 
 /// <summary>
 /// The aircraft a plan wants, one count a unit type - the null type first, then the unit files' types in the order the
-/// folder lists them: interceptors and tactical bombers for every forty brigades the theatre has and calls for, and
-/// multi-role fighters for half of those. The AI's arm of the original's force planner, <c>CAIUnit_ComputePlanForces</c>.
+/// folder lists them: interceptors and tactical bombers for every forty brigades the theatre has and calls for, transport
+/// planes for its airborne units, strategic bombers for its strategic targets, naval bombers by the fleets it faces, and
+/// multi-role fighters for half of the tactical, naval and transport wants. The AI's arm of the original's force planner, <c>CAIUnit_ComputePlanForces</c>.
 /// See <c>docs/mechanics/agents.md</c>, section 9.
 /// </summary>
 public static class CAircraftWants
@@ -20,6 +24,8 @@ public static class CAircraftWants
 	private const string Cas = "cas";
 	private const string MultiRole = "multi_role";
 	private const string NavalBomber = "naval_bomber";
+	private const string TransportPlane = "transport_plane";
+	private const string StrategicBomber = "strategic_bomber";
 	private const string HeavyCruiser = "heavy_cruiser";
 	private const long HeavyCruiserWeight = 70;
 	private const long CapitalWeight = 150;
@@ -96,6 +102,12 @@ public static class CAircraftWants
 		// The demand: three brigades a division the theatre calls for, and the divisions its invasions were short - a count of
 		// units added to one of brigades, as the original adds them (FINDINGS-forceneeds.md, section 4).
 		int want = (int)((brigades + agent.DivisionNeed * PerDivision + agent.InvasionBrigadeNeed) / PerAircraft);
+		int planes = TransportPlanes(state, country, agent);
+		if (planes != 0)
+		{
+			min[IndexOf(state, TransportPlane)] = planes;
+		}
+		// The tactical bombers' count, or the CAS that stands in for them: multi-role asks for half of either.
 		int tactical = 0;
 		if (Available(state, country, Interceptor))
 		{
@@ -109,6 +121,11 @@ public static class CAircraftWants
 		else if (Available(state, country, Cas))
 		{
 			min[IndexOf(state, Cas)] = want;
+			tactical = want;
+		}
+		if (Available(state, country, StrategicBomber))
+		{
+			min[IndexOf(state, StrategicBomber)] = StrategicBombers(state, agent);
 		}
 		long naval = NavalScore(agent);
 		agent.EnemySightings.Clear();
@@ -122,13 +139,62 @@ public static class CAircraftWants
 		}
 		if (Available(state, country, MultiRole))
 		{
-			// Half the tactical bombers and half the naval score, rounded to even.
-			min[IndexOf(state, MultiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m, System.MidpointRounding.ToEven);
+			// Half the tactical bombers, half the naval score and half the transport planes, rounded to even once.
+			min[IndexOf(state, MultiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m + planes / 2m,
+				System.MidpointRounding.ToEven);
 		}
 		if (!Same(unit.Plan.Min, min))
 		{
 			state.Outbox.Add(new CSetPlanForcesCommand(country.Tag, unit.Id, min));
 		}
+	}
+
+	/// <summary>
+	/// The transport planes the agent's airborne land units want: each unit's transport weight, whole and cut, summed in
+	/// single precision over a plane's capacity and rounded to even - nought with no airborne unit or no transport plane
+	/// the country may build (FINDINGS-forceneeds.md, section 4). With a capacity of nought the original's division would
+	/// give the integer indefinite; ours gives nought.
+	/// </summary>
+	private static int TransportPlanes(CGameState state, CCountry country, CAgent agent)
+	{
+		if (agent.Airborne.Count == 0 || !Available(state, country, TransportPlane))
+		{
+			return 0;
+		}
+		float tonnage = 0f;
+		foreach (CUnit army in agent.Airborne)
+		{
+			tonnage = (float)((double)tonnage + (float)(CUnitTotals.Sum(army, CSubUnitType.TransportWeight).Raw / 1000));
+		}
+		float capacity = (float)(state.SubUnitTypes[TransportPlane].Stats[CTransport.TransportCapability].Raw / 1000.0);
+		if (capacity <= 0f)
+		{
+			return 0;
+		}
+		return (int)System.Math.Round((float)(tonnage / (double)capacity), System.MidpointRounding.ToEven);
+	}
+
+	/// <summary>
+	/// The strategic bombers the agent's strategic targets want: each province's local IC and crude oil made, in single
+	/// precision, summed and a three-hundredth taken, halved where the agent has an operations area of its own, rounded to
+	/// even where above nought (FINDINGS-forceneeds.md, section 4).
+	/// </summary>
+	private static int StrategicBombers(CGameState state, CAgent agent)
+	{
+		float sum = 0f;
+		foreach (int id in agent.StrategicTargets)
+		{
+			CProvince target = state.Province(id);
+			float ic = (float)(target.Modifier[CIndustrialCapacity.ProvinceLocalIc].Raw / 1000.0);
+			float oil = (float)(target.CurrentProducing[EGoods.CrudeOil].Raw / 1000.0);
+			sum = (float)((double)sum + (float)((double)ic + oil));
+		}
+		sum = (float)(sum / 300.0);
+		if (agent.Area.Count > 0)
+		{
+			sum = (float)(sum * 0.5);
+		}
+		return sum > 0f ? (int)System.Math.Round(sum, System.MidpointRounding.ToEven) : 0;
 	}
 
 	/// <summary>
@@ -157,8 +223,8 @@ public static class CAircraftWants
 
 	/// <summary>
 	/// One ship's weight, one of three and never more: a heavy cruiser 70, else a capital ship 150, else any ship but the
-	/// one left out 20 - a heavy cruiser, itself a capital ship in the unit files, counted once (0x4B5BF2 and 0x4B5E38 on
-	/// the listing; reversing/findings/FINDINGS-liveread.md, section 78).
+	/// one left out 20 - a heavy cruiser, itself a capital ship in the unit files, counted once (both sighting loops of
+	/// CAIUnit_ComputePlanForces; reversing/findings/FINDINGS-liveread.md, section 78).
 	/// </summary>
 	private static long Weight(CSubUnit ship, bool leftOut)
 	{

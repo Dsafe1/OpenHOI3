@@ -484,8 +484,8 @@ public static class CLineFill
 					}
 					byProvince.TryGetValue(bound, out CPosition? from);
 					// Taken without the test where it is bound for no position, or for one that wants nobody, or - standing
-					// elsewhere than it is bound - it stands here and nobody stood here as the pull began (0x4CA515-0x4CA543 on
-					// the listing).
+					// elsewhere than it is bound - it stands here and nobody stood here as the pull began (CAIUnit_FillLinePositions
+					// on the listing).
 					bool bypass = from is null || from.Want <= 0
 						|| (unit.Location != bound && standingAtStart < 1 && unit.Location == position.Province);
 					if (!bypass)

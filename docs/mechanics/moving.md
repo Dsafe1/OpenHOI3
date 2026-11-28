@@ -294,7 +294,7 @@ record. Each target wants the garrisons / the targets, the first remainder ones 
 hostile land units bound for it; at most the stack cap. Candidates: the garrisons - and, **for the human's delegated
 AI**, after them in the country's units' order, every division of its with no agent anywhere above it, counted where
 it stands as the garrisons are but not in the share (built 2026-11-28, `CAIUnit_FillGarrisons` on the listing,
-`0x8CAE71`-`0x8CAF2C`) - not holding ground nor falling back,
+`CAIUnit_FillGarrisons`) - not holding ground nor falling back,
 that the may-leave test lets go strictly (7.6), in the
 target's area (anywhere for a focus area), not in a threatened province, and not taken from a fuller hold position unless
 the target is threatened. The nearest **from where it is bound** by squared distance goes (x2 for a role-5 division leaving a
@@ -372,7 +372,7 @@ for the next pass: the July 1941 save's 1809 sends the 119. to 1810 and the 125.
 an hour later, where ours had sent the 64. back round to 1810 with them. **An ally's defender is sent too** - the
 battle is one the country defends where it is among the side's countries still in the fight (`CCombatSide.Standing`),
 and the loop over the side's units asks only that a unit is a land unit with no blocking order, never whose it is: read
-again on the bytes 2026-11-28 (the side's units at `+0x40`, slot 15 and `UnitHasBlockingOrder`, then `CEU3AI::MoveUnit`
+again on the bytes 2026-11-28 (the side's list of units, a land-unit test and `UnitHasBlockingOrder`, then `CEU3AI::MoveUnit`
 with nothing between). So an AI moves another country's defenders, **a player's among them** - kept as the original's
 and listed in `docs/enhanced.md`. Since 2026-11-28 (`CLandBlock.FallBackDefenders`); until then only the country's own
 went. *Ours*: such a move is posted as its own country's command, which finds the unit and routes it by its own country's
@@ -580,7 +580,7 @@ joined unit need not stay: each not bound for enemy land - **p included, so a un
 again** - and not retreating attacks - **a move into p**, or a **support
 attack** for one that must stay. Otherwise, where the odds are under the cancel bar before and after: each joined unit
 bound for p, not retreating, **stands down**. **The human's delegated AI** neither sends nor stands down a unit with no
-agent anywhere above it - the player's own (built 2026-11-28, `0x8D7A4A` and `0x8D7B32` on the listing).
+agent anywhere above it - the player's own (built 2026-11-28, the launch and the cancel of `CAIUnit_ManageLandUnits` on the listing).
 
 ### 11.3 A unit's figures
 
@@ -838,7 +838,7 @@ troops**, else nothing at all:
 **A land unit taken off a fleet** is told to the first agent up the fleet's chain, a unit agent or an invasion, before it
 is off, with the province it comes ashore in - the one it steps into, or the fleet's. A unit agent first takes the
 fleet's order away where it is the fleet's last passenger and the fleet has a base, the base its destination at once
-(built 2026-11-28; the original's `+0x98` is the fleet's home base, which the record had read as a second list of
+(built 2026-11-28; what the original asks there is the fleet's home base, which the record had read as a second list of
 objectives). An invasion lets it be where that
 province is in its embarkation port's area; otherwise, and for a unit agent always, the unit is **hung under a theatre's
 headquarters** (built 2026-11-28, `CLandedUnits`; `reversing/findings/FINDINGS-landed.md`), where the AI runs the
@@ -864,7 +864,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    target, else where they are bound, else where they stand, lies there. **For the human's delegated AI** the plan's
    objectives stamped with the theatre are counted by their areas, and while those outside the theatre's largest area
    outnumber the ones in it by more than its surplus (have less need), its need is lowered one at a time, not under one
-   (built 2026-11-28; `0x8C46FD`-`0x8C473B`, `0x8C4ABC`-`0x8C4B88` on the listing).
+   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing).
 2. **Released**: a target in a real area out of the theatre, but a headquarters' in land the country may use; while an
    area has more than its need, the division bound there from farthest (outside the embark area first); a target that
    may no longer be shipped (below). The rest with a target are **listed for the sea**, their weight summed - each unit's
@@ -893,7 +893,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    area's port nearest the objectives by sea. While its want is at least the next area's shortage - or any, for an enemy's
    - the best candidate goes: a division with no target, in a real area, that may be shipped, not airborne with air
    transports, **no enemy area beside its own touching the target area too**, from an area with more than its need, scored
-   by that surplus, +10000 stranded, + its fitness for an enemy's area (`CAIUnit` slot 87, read whole on the listing
+   by that surplus, +10000 stranded, + its fitness for an enemy's area (`CAIUnit::RateUnitForInvasion`, read whole on the listing
    2026-11-28: its brigades' mean strength share, times their mean weight by type - marine 100, infantry 50, police,
    garrison, militia and headquarters 1, any other (22 less its transport weight) times (its amphibious attack and 1),
    the type's file's figures - times a quarter of its brigades, held to 100), + its garrison rating (or 101 less it) by which of
@@ -926,7 +926,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    the pass finds the fleet under way and does not split it (`reversing/findings/FINDINGS-liveread.md`, section 57: New
    Zealand's five transports sent to 7990 in a new game's second hour, kept whole).
    **Then, once**: the first of the agent's transports, in its list's order, idle at embark **puts off and merges**
-   (built 2026-11-28, read whole on the listing, `0x4D4D40` and its caller `0x8C7417`-`0x8C7484`): every transport of the
+   (built 2026-11-28, read whole on the listing, `CAIUnit_UnloadAndMergeAtEmbark` and its caller, `CAIUnit::AssignAreaTargetsAndSealift`'s tail): every transport of the
    agent's lying at embark, in the province's order, has its land units bound elsewhere than debark put off, and two or
    more such transports are merged where they may be (`selection.md`, section 5.4). Where none is merged, that first
    transport asks the sailing for itself; no later one is tried in this pass, a fleet taking troops aboard asking it as
@@ -935,7 +935,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    same pass, counted aboard - sails them to debark when everyone bound for debark in embark's area is aboard; with one
    still to come that the transports have room for, only where the fleet may stand in debark and the nearest such is more
    than 50 hours off; with none that fits, where it may stand in debark. **Where it sails** (read whole on the listing
-   2026-11-28, `0x8D46E8`-`0x8D4D2F`): where it **may stand in debark**, under a transport order - unless debark's area
+   2026-11-28, `CAIUnit_SailTransportOrWait`): where it **may stand in debark**, under a transport order - unless debark's area
    touches hostile land, nobody still to come has units under it, and the agent's land units of every level bound for or
    standing in that area, or in another's area of its group it may operate in, are more than the area's provinces times
    the stack (`CPositionCap.Stack`, 5 at the base game's `BASE_STACKING_PENALTY`); then, given the nearest coastal
@@ -951,11 +951,11 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    to come needs is its distance over its top speed - redeploying, that and the strategic redeployment's base speed by
    the share of the road where it stands, between a hundredth and whole. *Ours, before 2026-11-28: an invasion where
    debark was enemy-held, a transport otherwise, and no escorts, no re-aim and no road in the redeployment's speed.* *Ours
-   still*: "an order that keeps it busy" for the original's order slot 24, as the naval body reads it. *Ours*: the original asks it as each unit boards (`CAIUnit` slot 69, from
+   still*: "an order that keeps it busy" for the original's order's own test of that, as the naval body reads it. *Ours*: the original asks it as each unit boards (`CAIUnit::OnUnitBoarded`, from
    `CNavy::AddCarried`, which also clears the unit's held-back and garrison marks) and its order runs in the boarding's
    hour; here it is asked as the AI posts the load, so the order goes out right behind it, the drain here running a command
    posted by another command only at the next.
-   **On arrival** (`CAIUnit` slot 71, from `CUnit::AdvanceMovement`): as a land unit with a sealift target steps into a
+   **On arrival** (`CAIUnit::OnUnitEnteredProvince`, from `CUnit::AdvanceMovement`): as a land unit with a sealift target steps into a
    province, its agent is told at once - where it now stands in its target's area, the areas are looked at again the next
    hour; where its way is done, not aboard, at the plan's embark port, it boards the first transport of the agent's lying
    there that can take it, and the sailing is asked. Britain's 1st 'London' Division reaches Newcastle at 06:00 on 7
@@ -967,7 +967,7 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
 **When**: every hour, every invasion of every country has its hour and finished ones are dropped; on the 1st of each
 month at hour 1 the failed areas are forgotten; at a country's hour, for a country the AI runs, the areas are ranked and
 the invasions planned. **A prepared war holds the planning back** (`reversing/findings/FINDINGS-moving.md`, E.4, step 1; checked on the
-listing 2026-11-28, `0x892284`-`0x8923F3`): while the country prepares any war, each neighbour it prepares
+listing 2026-11-28, `CEU3AI::PlanAmphibiousInvasion`): while the country prepares any war, each neighbour it prepares
 war on stops it - unless the country is a great power (a major, or more than 100 IC) and that neighbour is not, and then
 only until a month after the war was first prepared. A war prepared on a country not beside it stops nothing. So
 Hungary preparing war on Romania plans no invasion anywhere until it declares, and Germany preparing war on the Soviet
@@ -1040,7 +1040,7 @@ fewer divisions are free; the **landing** (below); the divisions nearest by sea 
 troops at twice, no armour or garrisons, none bound there already, none past what is left of the lift - while fewer than
 N, **tripled for the picking alone** at a great power's capital, and their supplies under what the landing's ports land
 a day and 2; with fewer picked than N - **the untripled figure** - or with twice the lift's weight, nothing, and the area
-is only passed over that hour, not failed. *Corrected 2026-11-28 on the listing* (`0x89360F` reads the untripled figure, and
+is only passed over that hour, not failed. *Corrected 2026-11-28 on the listing* (`CEU3AI::PlanAmphibiousInvasion` reads the untripled figure, and
 the planner writes no failed list): ours had asked the tripled figure and failed the area for the month on weight, so
 it gave up an invasion of a great power's capital area the original goes on with. **A friend's area** - or, for Britain and its dominions up to 1941, one holding Paris, Brugge or
 Amsterdam, whoever holds it - is **reinforced**: N is one and the enemy strength of each enemy area beside it, not held to 10,

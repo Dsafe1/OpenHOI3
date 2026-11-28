@@ -12,7 +12,7 @@ namespace OpenHOI3.Sim.Agents;
 /// A land unit come off a fleet hung under one of its country's theatres' headquarters - the theatre of where it came
 /// ashore, else of an agent whose focus takes that ground in, else of the port nearest it by sea, else of the acting
 /// capital - where an AI runs the country's units and its chain is headed by another theatre's. The original's helper
-/// both agents' unloading hooks call (<c>0x497B40</c> in the fact base, unnamed there). See
+/// both agents' unloading hooks call (<c>CEU3AI_AttachLandedUnit</c> in the fact base). See
 /// <c>docs/mechanics/moving.md</c>, section 15.
 /// </summary>
 public static class CLandedUnits

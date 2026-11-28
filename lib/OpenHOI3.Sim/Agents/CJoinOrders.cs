@@ -94,7 +94,7 @@ public static class CJoinOrders
 
 	/// <summary>
 	/// A fleet's join in its day: where its way does not end where the fleet it joins stands, a new way there - the original's
-	/// <c>CJoinFleetOrder::RunDaily</c>, slot 23, which <c>CUnit::UpdateDaily</c> asks at midnight. So a fleet chasing another
+	/// <c>CJoinFleetOrder::RunDaily</c>, which <c>CUnit::UpdateDaily</c> asks at midnight. So a fleet chasing another
 	/// keeps the way it was given for a day, and two that sail past each other need not meet (Britain's 47th Navy and 1st
 	/// Transport Ship Squadron; reversing/findings/FINDINGS-liveread.md, section 77).
 	/// </summary>

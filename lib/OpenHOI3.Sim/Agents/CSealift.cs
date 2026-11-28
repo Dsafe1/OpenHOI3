@@ -76,7 +76,7 @@ public static class CSealift
 	/// For the human's delegated AI: the plan's objectives stamped with the theatre counted by their areas, and while those
 	/// outside the theatre's largest area outnumber the ones in it by more than its surplus, its need is lowered a division
 	/// at a time, not under one - so troops are let go for the objectives elsewhere. A country the AI runs has neither
-	/// (FINDINGS-moving.md, F, step 4; read on the listing 2026-11-28, 0x8C46FD-0x8C473B and 0x8C4ABC-0x8C4B88).
+	/// (FINDINGS-moving.md, F, step 4; read on the listing 2026-11-28, CAIUnit::AssignAreaTargetsAndSealift).
 	/// </summary>
 	private static void LowerLargestForObjectives(CGameState state, CCountry country, CUnit headquarters, CTheatre theatre,
 		CSupplyNetwork network, Dictionary<CSupplyArea, long> need, Dictionary<CSupplyArea, long> have)
@@ -735,7 +735,8 @@ public static class CSealift
 		}
 		// The pass's tail: the first of the agent's transports idle at embark unloads those aboard bound elsewhere and merges
 		// the agent's transports there, or, where it merges nothing, asks the sailing step for itself; no later one is tried
-		// (0x8C7417-0x8C7484). A fleet taking troops aboard now asks the sailing as they board, as the original's slot 69 does.
+		// (CAIUnit::AssignAreaTargetsAndSealift's tail). A fleet taking troops aboard now asks the sailing as they board, as the
+		// original's agent hook for a boarding does.
 		CUnit? first = agent.TransportFleets.Find(fleet => fleet.Location == embark && fleet.Order == EUnitOrder.None);
 		if (first is not null && !UnloadAndMerge(state, country, agent, embark, debark) && !boarding.ContainsKey(first))
 		{
@@ -750,7 +751,7 @@ public static class CSealift
 	/// <summary>
 	/// The agent's transports lying at embark, in the province's order: each one's land units bound elsewhere than debark
 	/// put off, and the transports merged where there are two or more and they may be; whether they were merged. The
-	/// original's <c>0x4D4D40</c> (reversing/findings/FINDINGS-moving.md, F.7).
+	/// original's <c>CAIUnit_UnloadAndMergeAtEmbark</c> (reversing/findings/FINDINGS-moving.md, F.7).
 	/// </summary>
 	public static bool UnloadAndMerge(CGameState state, CCountry country, CAgent agent, int embark, int debark)
 	{

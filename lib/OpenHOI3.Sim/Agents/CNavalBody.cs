@@ -76,7 +76,7 @@ public static class CNavalBody
 			CStdVector.SwapRemove(ready, fleet);
 		}
 		long enemyPower = Survey(state, country, agent, out List<CUnit> enemies);
-		// Kept on the agent, as the original's +0x27C is, for the sealift's sailing to weigh an escort against.
+		// Kept on the agent, as the original keeps it, for the sealift's sailing to weigh an escort against.
 		agent.EnemyNavalPowerNear = enemyPower;
 		long ownPower = 0;
 		var free = new List<CUnit>();

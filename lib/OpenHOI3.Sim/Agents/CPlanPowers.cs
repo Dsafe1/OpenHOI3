@@ -158,7 +158,7 @@ public static class CPlanPowers
 				continue;
 			}
 			// A controller that is no front-worthy enemy counts only where its area holds one of the plan's objectives beside
-			// this area - the human's delegated AI's alone - and is then never halved (0x8B8A48-0x8B8B19).
+			// this area - the human's delegated AI's alone - and is then never halved (CAIUnit::EstimateAreaNeed's front loop).
 			bool worthy = CFrontWorthy.Is(state, country, holder);
 			if (!worthy && !objectiveAreas.Contains(beside))
 			{
@@ -281,7 +281,7 @@ public static class CPlanPowers
 	/// <summary>
 	/// For a country the AI does not run - the human's delegated AI - the areas of the plan's objectives that lie outside
 	/// the area and beside it, each once in the objectives' order; nothing for a country the AI runs (FINDINGS-moving.md,
-	/// C.2, step 2; read on the listing 2026-11-28, 0x8B8620-0x8B86B4).
+	/// C.2, step 2; read on the listing 2026-11-28, CAIUnit::EstimateAreaNeed).
 	/// </summary>
 	private static List<CSupplyArea> ObjectiveNeighbours(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
 		CSupplyArea area)

@@ -18,7 +18,7 @@ namespace OpenHOI3.Sim.Agents;
 /// agent's land units bound for debark and standing in embark's area: all aboard, it sails; one not aboard that the
 /// transports have room for, it sails only where it may stand in debark and the nearest such one is more than 50 hours off;
 /// none that fits, it sails where it may stand in debark. It sails under a transport order, or an invasion where debark is
-/// enemy-held. The original asks it as a unit boards - <c>CAIUnit</c> slot 69, which also clears the unit's held-back and
+/// enemy-held. The original asks it as a unit boards - <c>CAIUnit::OnUnitBoarded</c>, which also clears the unit's held-back and
 /// garrison marks - and in the sealift's pass, and the order it gives runs in the boarding's hour; here the AI asks it as it
 /// posts the load, counting the units boarding as aboard, so that the order goes out right behind the load and runs in the
 /// same drain (ours: a command posted by another command waits a drain here; <c>reversing/findings/FINDINGS-liveread.md</c>,
@@ -131,7 +131,7 @@ public static class CSealiftSailing
 			}
 			order = EUnitOrder.Invasion;
 			// The original adds debark to the invasion targets only where it is among them already, as a second entry
-			// (0x8D4C60-0x8D4C7F); where it is not, nothing (enhanced.md).
+			// (CAIUnit_SailTransportOrWait); where it is not, nothing (enhanced.md).
 			if (agent.InvasionTargets.Contains(debark))
 			{
 				agent.InvasionTargets.Add(debark);
@@ -151,7 +151,7 @@ public static class CSealiftSailing
 	/// warship of the agent's - its order none, a plain move, a convoy escort or a patrol; at half strength and organisation
 	/// or better; no transport or submarine in it - is sent to join it, by its distance by sea over its carriers' air groups
 	/// and one, and over its carriers, battlecruisers and battleships and one. Whether one was sent, which keeps the transport
-	/// in port this pass. The original's sailing step, <c>0x4D470F</c>-<c>0x4D4C36</c>.
+	/// in port this pass. The original's sailing step, in <c>CAIUnit_SailTransportOrWait</c>.
 	/// </summary>
 	private static bool GatherEscorts(CGameState state, CCountry country, CAgent agent, CUnit fleet)
 	{
@@ -289,7 +289,7 @@ public static class CSealiftSailing
 	/// The hours a unit needs to reach embark: the map's distance over its own top speed - and, where it is redeploying, that
 	/// speed and the strategic redeployment's base speed scaled by the working share of the road where it stands, the
 	/// province's infrastructure by its local and global terms held between a hundredth and whole (read on the listing
-	/// 2026-11-28, 0x8D4503-0x8D45F6). In single precision as the original's.
+	/// 2026-11-28, CAIUnit_SailTransportOrWait). In single precision as the original's.
 	/// </summary>
 	private static float Hours(CGameState state, CUnit unit, int embark)
 	{

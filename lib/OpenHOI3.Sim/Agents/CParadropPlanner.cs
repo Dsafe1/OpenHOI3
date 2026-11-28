@@ -330,7 +330,7 @@ public static class CParadropPlanner
 
 	/// <summary>
 	/// An area's provinces with an air base built to a whole level, the largest first and of two alike the one first in the
-	/// area: the original's <c>COwnerArea +0x58</c>.
+	/// area: the list the original keeps on each owner's area.
 	/// </summary>
 	internal static List<int> AirBases(CGameState state, CSupplyArea area)
 	{

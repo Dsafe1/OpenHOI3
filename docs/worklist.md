@@ -457,7 +457,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    do - `CanDeclareWar(GER, BEL)` is true in ours, every condition of `CDeclareWarAction::IsSelectable` on the listing passes
    on the save's figures (threat 96.714, alignment distance about 302, Germany's effective neutrality 0, no German unit on
    Belgian ground), and Germany's strategy has no `befriend` for Belgium (only `protect` 50); not found where the original
-   stops, and in four days of a live run nobody's `CanDeclareWar` (VA `0x89B239`) or `CAIIntel` (VA `0x89F240`) was logged at
+   stops, and in four days of a live run nobody's `CanDeclareWar` or `CAIIntel` was logged at
    all; its fleets and air from hour 15 (the RAF's Strategic Bomber Command); **hours 19 and 26 agree since 2026-11-20**
    (section 152: the 5.1.4 Lua's arithmetic at 24 bits, a convoy's harbour connected for its country, a trade convoy's
    partner by its far end, a country's trade convoys looked at and its convoys manned in its own economy, and a Baltic

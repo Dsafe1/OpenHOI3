@@ -19,7 +19,7 @@ namespace OpenHOI3.Sim.Agents;
 /// and the invasions short call for, split by the ground into mountain troops, armour and mechanised, garrisons and
 /// infantry; paratroops, marines and the transport planes to carry them; strategic and tactical bombers, interceptors and
 /// multi-role fighters; submarines, transport ships and a surface fleet answering the enemy's fleets sighted, with the
-/// escorts its convoys call for - and the plan's two powers. The original's <c>0x8B60F0</c>, the arm slot 73 takes for a
+/// escorts its convoys call for - and the plan's two powers. The original's <c>CAIUnit_ComputePlanForcesAndPower</c>, the arm the full pass takes for a
 /// country a person plays (reversing/findings/FINDINGS-forceneeds.md, section 3). See <c>docs/mechanics/agents.md</c>,
 /// section 9.1.
 /// </summary>

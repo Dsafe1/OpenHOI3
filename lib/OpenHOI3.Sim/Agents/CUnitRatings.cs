@@ -90,7 +90,7 @@ public static class CUnitRatings
 	/// How fit a unit is to land on an enemy's coast, 0 to 100: its brigades' mean strength share, times their mean weight
 	/// by type - a marine 100, infantry 50, police, garrisons, militia and a headquarters 1, any other (22 less its
 	/// type's transport weight) times (its amphibious attack and 1) - times a quarter of its brigades; held to 100. In
-	/// single precision as the original's <c>CAIUnit</c> slot 87, read whole on the listing 2026-11-28 (<c>moving.md</c>,
+	/// single precision as the original's <c>CAIUnit::RateUnitForInvasion</c>, read whole on the listing 2026-11-28 (<c>moving.md</c>,
 	/// section 15). The type's figures are its file's, not the brigade's after technology, as the original reads them off
 	/// the unit database.
 	/// </summary>
