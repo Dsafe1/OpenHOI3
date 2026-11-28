@@ -272,6 +272,7 @@ public static class CNavalBattle
 	/// </summary>
 	public static bool RunHour(CGameState state, CCombat combat)
 	{
+		CCombatWarStamp.Stamp(state, combat);
 		combat.Duration++;
 		if (combat.Hour == CCombat.NotStarted)
 		{

@@ -344,6 +344,7 @@ public static class CBombing
 	/// </summary>
 	public static bool RunHour(CGameState state, CCombat bombing)
 	{
+		CCombatWarStamp.Stamp(state, bombing);
 		if (!bombing.HasBegun)
 		{
 			state.RaiseCombatBegan(bombing);

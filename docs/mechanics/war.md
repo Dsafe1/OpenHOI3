@@ -14,7 +14,9 @@ side**. Besides them it holds (`FINDINGS-war.md` A.8):
 
 - its **name**, made when it is declared (section 7) or given by the history;
 - whether it is **limited** (section 5);
-- the hour it was last declared into, **`action`**;
+- its date of last action, **`action`**: the hour it was last declared into, and set to the hour again by every
+  hour of every battle its two sides fight (`landcombat.md`, section 4) - so a war fought anywhere saves the
+  save's own hour, and one nobody fights the hour its last battle ended or it was declared;
 - **the war goals**, filed by the country that holds them, each list in the order goals were added
   (section 3);
 - **the call map**: for each country, whether a call to arms to it is waiting (section 6). It is not

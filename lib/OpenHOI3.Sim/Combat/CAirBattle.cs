@@ -129,6 +129,7 @@ public static class CAirBattle
 	/// </summary>
 	public static bool RunHour(CGameState state, CCombat combat)
 	{
+		CCombatWarStamp.Stamp(state, combat);
 		if (!combat.HasBegun)
 		{
 			state.RaiseCombatBegan(combat);

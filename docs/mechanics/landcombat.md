@@ -192,7 +192,10 @@ rolls both let them; those rest on the reading alone.
 `confirmed` (`FINDINGS-landbattle.md`, section 3). The battles are fought **last in the
 hour**, after every unit has moved and every unit's organisation has been seen to, each battle
 in the order they began. A battle seen for the first time has its fronts set up, and then, in
-this order, attacker before defender at every step:
+this order, attacker before defender at every step. **First of all, the war between each country standing on the
+attacking side and each standing on the defending has its date of last action set to the hour** (`CCombatWarStamp`):
+the first thing the hour of every kind of battle does - at sea, in the air, in a bombing and in a raid's five rounds
+too (`CCombat::StampWars`, `confirmed`). Nothing but the save reads it (`war.md`, section 1). Then:
 
 0. **the tactics are picked** where they are due (section 11): four rolls;
 1. the count of rounds goes up;
@@ -211,7 +214,8 @@ this order, attacker before defender at every step:
 has failed. A battle is never decided before its fourth round, whatever the sides.
 
 Each country on a side gains `LAND_DOCTRINE_INCREASE` of a practical each round, built since 2026-11-18
-(`CCombatPractical`; `research.md`, section 10). *Not built:* the war's date of last action is set.
+(`CCombatPractical`; `research.md`, section 10). The war's date of last action is set first in the hour, above, built
+since 2026-11-28.
 
 ### What the hour makes of a unit
 

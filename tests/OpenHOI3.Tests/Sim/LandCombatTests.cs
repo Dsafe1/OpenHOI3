@@ -888,6 +888,30 @@ public class LandCombatTests
 	}
 
 	[Fact]
+	public void EveryHourOfABattleSetsTheDateOfLastActionOfTheWarItsSidesFight()
+	{
+		// The first thing a battle's hour does (section 3): the war between the sides standing in it is stamped with the hour.
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CWar fought = state.Wars[0];
+		CWar elsewhere = War(Sov, Pol);
+		state.Wars.Add(elsewhere);
+		fought.Action = 1;
+		elsewhere.Action = 2;
+		CUnit attacker = Division(state, germany, Berlin);
+		Division(state, poland, Posen);
+
+		Fight(state, attacker, Posen);
+		Hour(state);
+		Assert.Single(state.Combats);
+		Assert.Equal(state.TotalHours, fought.Action);
+		Hour(state);
+		Assert.Equal(state.TotalHours, fought.Action);
+
+		// A war of the same defender that nobody fights here keeps its hour.
+		Assert.Equal(2, elsewhere.Action);
+	}
+
+	[Fact]
 	public void APuppetsConquestGoesToItsMasterWhileTheMasterIsAtWarWithTheHolder()
 	{
 		CGameState state = State(out _, out _);
