@@ -245,6 +245,56 @@ public class AgentTests
 		AssertOffEveryList(agent, abroad);
 	}
 
+	[Fact]
+	public void A_unit_gone_home_from_an_expedition_is_forgotten_by_every_agent_of_every_country()
+	{
+		// The original tells every agent (expeditions.md, section 6): the host's, the lender's and anybody else's.
+		CGameState state = World();
+		CCountry poland = state.Country(Pol)!;
+		(CAgent hosts, _) = Bound(state);
+		var lenders = new CAgent(Pol, 0);
+		var others = new CAgent(Hol, 0);
+		poland.UnitAi.Agents.Add(lenders);
+		state.Country(Hol)!.UnitAi.Agents.Add(others);
+		CUnit onLoan = Unit(state, EUnitKind.Division, 5, "infantry_brigade", 2);
+		onLoan.Lender = Pol;
+		poland.LentUnits.Add(onLoan);
+		foreach (CAgent agent in new[] { hosts, lenders, others })
+		{
+			if (!agent.Land.Contains(onLoan))
+			{
+				agent.Land.Add(onLoan);
+			}
+			agent.Committed.Add(onLoan);
+			agent.CommittedAtFirst.Add(onLoan);
+			agent.HeldBack.Add(onLoan);
+		}
+
+		OpenHOI3.Sim.Agreements.CExpeditions.Return(state, onLoan);
+
+		Assert.Equal(Pol, onLoan.Owner);
+		foreach (CAgent agent in new[] { hosts, lenders, others })
+		{
+			AssertOffEveryList(agent, onLoan);
+		}
+
+		// An air unit off its two lists and a fleet off its two; a list of another kind's untouched.
+		var wing = new CUnit(EUnitKind.Air, Ger);
+		var fleet = new CUnit(EUnitKind.Navy, Ger);
+		others.Air.Add(wing);
+		others.AirTransports.Add(wing);
+		others.Fleets.Add(fleet);
+		others.TransportFleets.Add(fleet);
+		others.Land.Add(fleet);
+		CAgents.Forget(others, wing);
+		CAgents.Forget(others, fleet);
+		Assert.Empty(others.Air);
+		Assert.Empty(others.AirTransports);
+		Assert.Empty(others.Fleets);
+		Assert.Empty(others.TransportFleets);
+		Assert.Single(others.Land);
+	}
+
 	/// <summary>
 	/// A unit given back or lent is off all six of the agent's land lists, as the original erases it: left on the committed
 	/// ones, the pass would mark another country's unit while that country's own pass ran beside it.

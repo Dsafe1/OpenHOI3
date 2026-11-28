@@ -156,7 +156,8 @@ public static class CExpeditions
 
 	/// <summary>
 	/// <see cref="Return"/>'s hand-over, with nobody told: the unit leaves its commander and its lender's list, its agent
-	/// lets it go, and it is its lender's, its children detached where they stand, each keeping its lender.
+	/// lets it go and every agent forgets it, and it is its lender's, its children detached where they stand, each keeping
+	/// its lender.
 	/// </summary>
 	public static void TakeHome(CGameState state, CUnit unit)
 	{
@@ -175,6 +176,7 @@ public static class CExpeditions
 		unit.Lender = null;
 		unit.RecallHour = null;
 		Agents.CAgents.LetGo(state, unit);
+		Agents.CAgents.ForgetEverywhere(state, unit);
 		unit.Owner = lender.Tag;
 		lender.Units.Add(unit);
 		state.ForgetPositions();

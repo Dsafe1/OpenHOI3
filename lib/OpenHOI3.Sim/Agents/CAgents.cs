@@ -129,6 +129,46 @@ public static class CAgents
 		}
 	}
 
+	/// <summary>
+	/// A unit gone home from an expedition, as the original's notice to every agent tells it: each agent of every country
+	/// lets it go from the lists its pass fills - a land unit's six, an air unit's two, a fleet's two - and one that
+	/// does not hold it changes nothing. Nothing is posted (<c>docs/mechanics/expeditions.md</c>, section 6).
+	/// </summary>
+	public static void ForgetEverywhere(CGameState state, CUnit unit)
+	{
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CAgent agent in country.UnitAi.Agents)
+			{
+				Forget(agent, unit);
+			}
+		}
+	}
+
+	/// <summary>The original's <c>CAIUnit_ForgetUnit</c>: the unit off the lists of its kind.</summary>
+	public static void Forget(CAgent agent, CUnit unit)
+	{
+		switch (unit.Kind)
+		{
+			case EUnitKind.Air:
+				agent.Air.Remove(unit);
+				agent.AirTransports.Remove(unit);
+				break;
+			case EUnitKind.Navy:
+				agent.Fleets.Remove(unit);
+				agent.TransportFleets.Remove(unit);
+				break;
+			default:
+				agent.CommittedAtFirst.Remove(unit);
+				agent.Committed.Remove(unit);
+				agent.NonDivisions.Remove(unit);
+				agent.HeldBack.Remove(unit);
+				agent.Airborne.Remove(unit);
+				agent.Land.Remove(unit);
+				break;
+		}
+	}
+
 	/// <summary>An agent and its unit parted, nothing posted.</summary>
 	private static void Detach(CAgent agent)
 	{
