@@ -178,34 +178,48 @@ public static class CThreat
 		bool[] owns = CRelations.Owning(state);
 		foreach (CCountry country in state.Countries)
 		{
-			// REB fears nobody: the start save has "---" for it where every other country has one
-			// (measured; what keeps it so was not read).
-			if (country.Tag.Value == CRelationConditions.Rebels)
+			UpdateMostThreatening(state, country, owns);
+		}
+	}
+
+	/// <summary>
+	/// One country's most-threatening country, chosen again: what a battle's capture does for each of the two countries,
+	/// as the original's change of hands makes their neighbours again (<c>docs/mechanics/landcombat.md</c>, section 7).
+	/// </summary>
+	public static void UpdateMostThreateningOf(CGameState state, CCountry country)
+	{
+		UpdateMostThreatening(state, country, CRelations.Owning(state));
+	}
+
+	private static void UpdateMostThreatening(CGameState state, CCountry country, bool[] owns)
+	{
+		// REB fears nobody: the start save has "---" for it where every other country has one
+		// (measured; what keeps it so was not read).
+		if (country.Tag.Value == CRelationConditions.Rebels)
+		{
+			country.MostThreatening = null;
+			return;
+		}
+		CCountry? most = null;
+		long threat = -1000000;
+		bool inFaction = CAlignment.FactionGroup(state, country) is not null;
+		foreach (CCountry other in state.Countries)
+		{
+			if (other == country || other.Tag.Value == CRelationConditions.Rebels || !owns[other.Index]
+				|| CCountryLists.HasAlliance(state, country.Tag, other.Tag)
+				|| country.Overlord == other.Tag || other.Overlord == country.Tag
+				|| (inFaction && other.Faction.Equals(country.Faction, StringComparison.Ordinal)))
 			{
-				country.MostThreatening = null;
 				continue;
 			}
-			CCountry? most = null;
-			long threat = -1000000;
-			bool inFaction = CAlignment.FactionGroup(state, country) is not null;
-			foreach (CCountry other in state.Countries)
+			long felt = CGameState.Status(country, other).Threat.Raw;
+			if (felt > threat)
 			{
-				if (other == country || other.Tag.Value == CRelationConditions.Rebels || !owns[other.Index]
-					|| CCountryLists.HasAlliance(state, country.Tag, other.Tag)
-					|| country.Overlord == other.Tag || other.Overlord == country.Tag
-					|| (inFaction && other.Faction.Equals(country.Faction, StringComparison.Ordinal)))
-				{
-					continue;
-				}
-				long felt = CGameState.Status(country, other).Threat.Raw;
-				if (felt > threat)
-				{
-					threat = felt;
-					most = other;
-				}
+				threat = felt;
+				most = other;
 			}
-			country.MostThreatening = most?.Tag;
 		}
+		country.MostThreatening = most?.Tag;
 	}
 
 	/// <summary>The amount weighed by the feared country's threat impact, and halved for one in no faction.</summary>

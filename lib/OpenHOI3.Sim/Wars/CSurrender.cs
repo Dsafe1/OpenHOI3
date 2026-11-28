@@ -61,6 +61,55 @@ public static class CSurrender
 	}
 
 	/// <summary>
+	/// One country's part of the day's count, made again: its cores' victory points owned and held, all it owns, what
+	/// <c>lost_national</c> asks and its cores' building levels - what a battle's capture does for each of the two
+	/// countries, as the original's change of hands makes their neighbours again (<c>docs/mechanics/landcombat.md</c>,
+	/// section 7). The same figures <see cref="CountVictoryPoints"/> gives the country.
+	/// </summary>
+	public static void CountVictoryPointsOf(CGameState state, CCountry country)
+	{
+		long owned = 0;
+		long lost = 0;
+		country.OwnedCoreVictoryPoints = 0;
+		country.HeldCoreVictoryPoints = 0;
+		country.OwnedVictoryPoints = 0;
+		country.CoreBuildingLevels.Clear();
+		for (int index = 0; index < state.Buildings.Count; index++)
+		{
+			country.CoreBuildingLevels.Add(CFixedPoint.Zero);
+		}
+		foreach (CProvince province in state.Provinces)
+		{
+			if (province.Owner != country.Tag)
+			{
+				continue;
+			}
+			country.OwnedVictoryPoints += province.Points * 1000L;
+			if (!province.Cores.Contains(country.Tag))
+			{
+				continue;
+			}
+			long points = province.Points * 1000L;
+			country.OwnedCoreVictoryPoints += points;
+			owned += 1000;
+			if (province.Controller == country.Tag)
+			{
+				country.HeldCoreVictoryPoints += points;
+			}
+			else
+			{
+				lost += 1000;
+			}
+			for (int index = 0; index < state.Buildings.Count; index++)
+			{
+				country.CoreBuildingLevels[index] += province.BuildingMaxLevel(state.Buildings[index]);
+			}
+		}
+		country.LostNationalProvinces = new CFixedPoint(owned > 0 ? lost * 1000 / owned : 0);
+		AddQueuedCoreBuildings(state, country);
+	}
+
+	/// <summary>
 	/// Made in the same pass in the original: each building's levels built in the provinces a country owns and holds a
 	/// core in, and a whole level for every line of it in the queue - a line with no province always, a placed one only
 	/// on a core - whatever the line's size (<c>ministers.md</c>, section 7).
@@ -88,18 +137,24 @@ public static class CSurrender
 		}
 		foreach (CCountry country in state.Countries)
 		{
-			foreach (Construction.CConstruction line in country.Constructions)
+			AddQueuedCoreBuildings(state, country);
+		}
+	}
+
+	/// <summary>A whole level for every line of a building in the country's queue: one with no province always, a placed one only on a core.</summary>
+	private static void AddQueuedCoreBuildings(CGameState state, CCountry country)
+	{
+		foreach (Construction.CConstruction line in country.Constructions)
+		{
+			if (line.Building is not { } building
+				|| line.Location > 0 && !state.Province(line.Location).Cores.Contains(country.Tag))
 			{
-				if (line.Building is not { } building
-					|| line.Location > 0 && !state.Province(line.Location).Cores.Contains(country.Tag))
-				{
-					continue;
-				}
-				int index = IndexOf(state, building);
-				if (index >= 0)
-				{
-					country.CoreBuildingLevels[index] += CFixedPoint.One;
-				}
+				continue;
+			}
+			int index = IndexOf(state, building);
+			if (index >= 0)
+			{
+				country.CoreBuildingLevels[index] += CFixedPoint.One;
 			}
 		}
 	}

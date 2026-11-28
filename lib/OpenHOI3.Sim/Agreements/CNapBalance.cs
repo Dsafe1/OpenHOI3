@@ -52,16 +52,50 @@ public static class CNapBalance
 		{
 			return;
 		}
-		CDate today = state.Date;
-		bool everyPact = state.IsBeingMade || (today.DayNumber - new CDate(today.Year, 1, 1).DayNumber) % DaysBetween == 0;
+		bool everyPact = EveryPact(state);
 		CCountryFacts facts = CCountryFacts.Of(state);
 		foreach (CNap nap in state.Naps)
 		{
-			if ((everyPact || nap.Balance < 0) && nap.First.Value != "REB" && nap.Second.Value != "REB" && facts.OwnedCount(nap.Second) > 0)
+			if (Due(nap, everyPact, facts))
 			{
 				Measure(state, nap);
 			}
 		}
+	}
+
+	/// <summary>
+	/// One country's pacts as first party, on the day's terms: what a battle's capture asks for each of the two countries
+	/// as their neighbours are made again (<c>docs/mechanics/landcombat.md</c>, section 7) - the original's
+	/// <c>CCountry_AfterDiplomacyChange</c>, which the head of the day calls too.
+	/// </summary>
+	public static void UpdateFor(CGameState state, CCountry country)
+	{
+		if (state.Naps.Count == 0)
+		{
+			return;
+		}
+		bool everyPact = EveryPact(state);
+		CCountryFacts facts = CCountryFacts.Of(state);
+		foreach (CNap nap in state.Naps)
+		{
+			if (nap.First == country.Tag && Due(nap, everyPact, facts))
+			{
+				Measure(state, nap);
+			}
+		}
+	}
+
+	/// <summary>Every pact measured today: while a game is being made, or on a day of the year divisible by seven.</summary>
+	private static bool EveryPact(CGameState state)
+	{
+		CDate today = state.Date;
+		return state.IsBeingMade || (today.DayNumber - new CDate(today.Year, 1, 1).DayNumber) % DaysBetween == 0;
+	}
+
+	/// <summary>A pact to measure: every one today, or one never measured; neither party REB, the second owning land.</summary>
+	private static bool Due(CNap nap, bool everyPact, CCountryFacts facts)
+	{
+		return (everyPact || nap.Balance < 0) && nap.First.Value != "REB" && nap.Second.Value != "REB" && facts.OwnedCount(nap.Second) > 0;
 	}
 
 	/// <summary>

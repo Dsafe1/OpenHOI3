@@ -232,7 +232,9 @@ war on another while its effective neutrality is at most
 
 ## Ours
 
-- **The most-threatening country is worked out for every country each day and at no other time.** The daily part is
+- **The most-threatening country is worked out for every country each day**, and for both countries at a battle's
+  capture since 2026-11-28 (`landcombat.md`, section 7) - **at no other time**, where the original also chooses it again
+  with every other change that rebuilds a country's neighbours. The daily part is
   the original's, read on 2026-11-21 (`reversing/findings/FINDINGS-diplostate.md`, B.5a): the flag its daily update
   tests is only "takes part in the game", which every country of a campaign holds, and the election comes before any
   country's day, as here. **REB fears nobody** because the election refuses the rebels itself - read the same day.

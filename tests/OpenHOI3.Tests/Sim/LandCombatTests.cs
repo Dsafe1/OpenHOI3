@@ -861,6 +861,33 @@ public class LandCombatTests
 	}
 
 	[Fact]
+	public void ACaptureMakesBothCountriesCountsAgainAtOnceAsTheDayWouldMakeThem()
+	{
+		// The original's capture makes both countries' neighbours again on the spot (section 7): here what of them is a count.
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		foreach (int id in new[] { Posen, Warsaw, Lodz })
+		{
+			state.Province(id).Cores.Add(Pol);
+			state.Province(id).Points = 10;
+		}
+		OpenHOI3.Sim.Wars.CSurrender.CountVictoryPoints(state);
+		Assert.Equal(CFixedPoint.Zero, poland.LostNationalProvinces);
+		Assert.Equal(30_000, poland.HeldCoreVictoryPoints);
+
+		Assert.True(CProvinceControl.Take(state, state.Province(Posen), Ger));
+
+		// No day has passed: a third of Poland's owned cores lost, and Posen's points no longer held.
+		Assert.Equal(new CFixedPoint(333), poland.LostNationalProvinces);
+		Assert.Equal(20_000, poland.HeldCoreVictoryPoints);
+		Assert.Equal(30_000, poland.OwnedCoreVictoryPoints);
+
+		// And what the capture made is what the day's count makes of the same map.
+		(CFixedPoint lost, long held, long owned) = (poland.LostNationalProvinces, poland.HeldCoreVictoryPoints, poland.OwnedVictoryPoints);
+		OpenHOI3.Sim.Wars.CSurrender.CountVictoryPoints(state);
+		Assert.Equal((lost, held, owned), (poland.LostNationalProvinces, poland.HeldCoreVictoryPoints, poland.OwnedVictoryPoints));
+	}
+
+	[Fact]
 	public void APuppetsConquestGoesToItsMasterWhileTheMasterIsAtWarWithTheHolder()
 	{
 		CGameState state = State(out _, out _);

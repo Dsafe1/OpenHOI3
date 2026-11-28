@@ -59,7 +59,18 @@ public static class CProvinceControl
 		{
 			return false;
 		}
+		CCountryTag? old = province.Controller;
 		CProvinceHands.SetController(state, province, to, consequences: true);
+		// Both countries' neighbours made again on the spot, the old holder's first, as the original's capture does
+		// (landcombat.md, section 7) - what of them is held here as a count.
+		if (state.Country(old) is { } was)
+		{
+			CNeighbourRebuild.Rebuild(state, was);
+		}
+		if (state.Country(to) is { } now)
+		{
+			CNeighbourRebuild.Rebuild(state, now);
+		}
 		// A battle's capture makes the province's modifier again at once, where a plain change of hands does not
 		// (modifiers.md, section 3).
 		Modifiers.CProvinceModifiers.RebuildOne(state, province);

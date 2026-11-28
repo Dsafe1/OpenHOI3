@@ -888,8 +888,9 @@ within the hour a unit's own hour would have remade it in.
 - **A country's adjective** is read from the localisation as the game is made, as its name is.
 - **The peace dialog's word for the AI's answer rolls a copy of the game's generator** and puts it back; the
   original's rolls the game's own, so that a dialog looked at changes the rolls that follow.
-- **The victory points of a country's cores are counted once a day**; the original counts them also with
-  every diplomatic change that rebuilds a country's neighbours.
+- **The victory points of a country's cores are counted once a day**, and for both countries at a battle's capture
+  since 2026-11-28 (`landcombat.md`, section 7); the original counts them also with every other diplomatic change that
+  rebuilds a country's neighbours.
 - **A country's owned provinces are walked in the provinces' order**, at the peace and in the surrender
   sums; the original walks the order the country came to own them in, which was not read.
 - **The diplomacy screen's action list is made again each hour** and just after a request is closed; the

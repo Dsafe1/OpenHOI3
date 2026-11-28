@@ -529,8 +529,15 @@ ground taken alone in the middle of a friend's goes to the friend.** Every way o
 last walk, the sea's included, whose holder is nobody. Then, where `to` is not the holder already,
 the province changes hands **with consequences** (`war.md`, section 11): its buildings may be
 damaged, its day's money and resources are lost, and a capital taken is looted of a quarter and its
-government moves at once. *Not built:* the original then rebuilds both countries' neighbours on the
-spot; here the day's passes find it. **Where the province was the player's**, he is told `PROVINCELOST`
+government moves at once. **Then both countries' neighbours are made again on the spot**, the old holder's
+first - the original's `CCountry::RebuildNeighbours` and `CCountry_AfterDiplomacyChange` for each, read on the bytes
+2026-11-28 - and the province's modifier. Of what they make, what is held here as a count is made again for the two at
+once (`CNeighbourRebuild`): the war record and `lost_IC`, the cores' victory points the surrender goes by,
+`lost_national` and the cores' building levels, the most-threatening country, and the balance of each country's pacts
+as first party on the day's terms (`agreements.md`, section 6); the neighbours themselves, allies, puppets and provinces
+in revolt are worked out when asked. Built 2026-11-28; until then the day's passes found it. The AI strategy's rebuild
+that `AfterDiplomacyChange` also brings forward can only come within a day's first hour, so a capture never moves it.
+**Where the province was the player's**, he is told `PROVINCELOST`
 "Province Lost!" - "We lost $PROV$ to $COUNTRY$.", COUNTRY the new holder, or the rebel faction holding it.
 
 **Leaving by order.** A unit in a battle that is given somewhere to go leaves every battle it
