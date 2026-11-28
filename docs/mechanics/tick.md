@@ -240,8 +240,14 @@ something different on each. A command names its own targets. `confirmed` by a
 multiplayer test.
 
 *Ours:* the same shape. Nothing changes a game except a command's execution, the hour is a
-command, and commands run in the order they were posted. The duplicate history is not
-reproduced until there is a network for a duplicate to arrive over.
+command, and commands run in the order they were posted. **The duplicate history is not
+reproduced, by decision of 2026-11-28 ("Document only")**: it guards the original's own network
+protocol against a command sent twice, and nothing here can deliver one twice - a serial is
+minted once, as a command is posted (`CSimulation.Post`); in a game of several players every
+command is posted once, on the host, and reaches the clients in its recording over TCP, which
+delivers each line once and in order; and a machine that joins or falls out of step is sent the
+whole game, never commands again (`docs/multiplayer.md`; `docs/compatibility.md`, entry 31). A
+filter would never fire.
 
 ## 5. The random generator
 

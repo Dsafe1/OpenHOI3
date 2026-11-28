@@ -581,6 +581,7 @@ in the gui files and is moddable we need to use that."
 | the original | its multiplayer menu scans the local network for games and lists them, joins one of them or an address on port 1638, and opens the metaserver; machines speak its own protocol |
 | here | the same menu from the same `.gui` elements (`mechanics/frontend.md`, section 8), over our own connection (`docs/multiplayer.md`): **nothing is ever found by a scan**, so the list holds its None row and Join Lan Game stays greyed; **the metaserver's button is greyed**; **the port is 19390**, and an address may end in a colon and another, an IPv6 address standing bare or in square brackets; a host's game name is asked for and used for nothing; the connect log's lines are the original's keys said for our own outcomes |
 | a mod loses | nothing of its interface: every element is found by the original's names. A game cannot be joined with the original's executable, nor one of the original's from here |
+| and with it | the command queue's history of the last hundred serials, which skips a command come twice over the original's protocol, is not kept: nothing here delivers a command twice (2026-11-28, "Document only"; `mechanics/tick.md`, section 4) |
 | why | a drop-in engine cannot share a game with the original in any case, its simulation not being bit for bit the original's; and the original's transport is not worth making again |
 | to undo | a scan of the local network and a list of what it finds would fill `games` and enable `join` (`CMultiplayerMenu`); the port is `CLineLink.DefaultPort` |
 
