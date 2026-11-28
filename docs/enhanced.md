@@ -643,6 +643,10 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **Carried supplies lost in landing.** A unit's days of supplies go into the sea it leaves; a paratrooper's seven days come from the province it last walked out of. `transport.md`, "What looks wrong", 4 and 14. *Bug.* Risk: small.
 - ❌ **The invasion mission mixes units and brigades,** and sends every passenger to the flanks while under them. `transport.md`, "What looks wrong", 8. *Bug.* Risk: landings.
 - ❌ **One passenger ends the invasion,** by being refused or having nowhere left. `transport.md`, "What looks wrong", 9. *Oversight.* Risk: small.
+- ❌ **A sealift sailing for an enemy's coast adds debark to its invasion targets only where it is there already**, as a
+  second entry, and not where it is missing - the test the wrong way round. The air body's support over the beach and
+  the air bases' choice weigh that list. `moving.md`, 15, *The sailing*. *Bug.* Risk: small; air cover for sealift
+  landings.
 - ❌ **Boarding is not checked.** The command puts a unit aboard wherever the two are; only the panel limits it. `transport.md`, "What looks wrong", 1 and 13. *Oversight.* Risk: none in normal play.
 - ❌ **Loading several units tests the last alone,** and unloading asks nothing of where the fleets are. `transport.md`, "What looks wrong", 11. *Oversight.* Risk: none.
 

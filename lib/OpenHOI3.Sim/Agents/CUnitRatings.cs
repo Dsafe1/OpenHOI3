@@ -87,13 +87,48 @@ public static class CUnitRatings
 	}
 
 	/// <summary>
-	/// How fit a division is to land on an enemy's coast, 0 to 100 in thousandths: ours, its mean strength share by a
-	/// hundred - the original's rating weighs it by type as well, which was not read (<c>moving.md</c>, section 18).
+	/// How fit a unit is to land on an enemy's coast, 0 to 100: its brigades' mean strength share, times their mean weight
+	/// by type - a marine 100, infantry 50, police, garrisons, militia and a headquarters 1, any other (22 less its
+	/// type's transport weight) times (its amphibious attack and 1) - times a quarter of its brigades; held to 100. In
+	/// single precision as the original's <c>CAIUnit</c> slot 87, read whole on the listing 2026-11-28 (<c>moving.md</c>,
+	/// section 15). The type's figures are its file's, not the brigade's after technology, as the original reads them off
+	/// the unit database.
 	/// </summary>
-	public static long Fitness(CGameState state, CUnit unit)
+	public static float Fitness(CGameState state, CUnit unit)
 	{
-		CUnitShares.Of(state, unit, out long strength, out _);
-		return System.Math.Min(strength * 100, 100 * Whole);
+		int count = unit.SubUnits.Count;
+		if (count < 1)
+		{
+			return 0f;
+		}
+		float shares = 0f;
+		float weights = 0f;
+		foreach (CSubUnit brigade in unit.SubUnits)
+		{
+			float strength = (float)(brigade.Strength.Raw / 1000.0);
+			float most = state.Country(unit.Owner) is { } owner
+				? (float)(CUnits.MaxStrength(state, owner, brigade).Raw / 1000.0)
+				: (float)(brigade.Stats[CSubUnitType.MaxStrength].Raw / 1000.0);
+			shares = strength / most + shares;
+			weights = (float)(brigade.Type.Key.ToLowerInvariant() switch
+			{
+				"marine_brigade" => weights + 100.0,
+				"infantry_brigade" => weights + 50.0,
+				"police_brigade" or "garrison_brigade" or "militia_brigade" or "hq_brigade" => weights + 1.0,
+				_ => (double)(float)(22.0 - (float)(brigade.Type.Stats[CSubUnitType.TransportWeight].Raw / 1000.0))
+					* ((double)(float)(AmphibiousAttack(brigade.Type) / 1000.0) + 1.0) + weights,
+			});
+		}
+		float fitness = shares / count * (weights / count) * (float)(count * 0.25);
+		return fitness > 100.0 ? 100f : fitness;
+	}
+
+	/// <summary>A type's attack in its <c>amphibious</c> block, in thousandths; nought with none.</summary>
+	private static long AmphibiousAttack(CSubUnitType type)
+	{
+		return type.Stats.Adjusters.TryGetValue(Combat.CCombatModifiers.AmphibiousAdjuster, out CModifier? figures)
+			? figures["attack"].Raw
+			: 0;
 	}
 
 	/// <summary>

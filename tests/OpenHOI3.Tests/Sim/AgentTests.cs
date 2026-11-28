@@ -825,4 +825,22 @@ public class AgentTests
 		state.Country(Pol)!.BaseIc = 101;
 		Assert.True(CInvasionPlanner.HeldBackByPreparedWar(state, germany));
 	}
+
+	[Fact]
+	public void A_units_fitness_for_an_enemys_coast_is_its_strength_share_by_its_types_weight_and_a_quarter_of_its_brigades()
+	{
+		CGameState state = World();
+		// Two infantry brigades whole: 1 x 50 x 0.5.
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2);
+		Assert.Equal(25f, CUnitRatings.Fitness(state, division));
+		// At half strength, half that.
+		foreach (CSubUnit brigade in division.SubUnits)
+		{
+			brigade.Strength = CFixedPoint.FromInt(5);
+		}
+		Assert.Equal(12.5f, CUnitRatings.Fitness(state, division));
+		// Any other type: 22 less its transport weight, by its amphibious attack and one - here 22 x 0.25.
+		CUnit other = Unit(state, EUnitKind.Navy, 3, "destroyer");
+		Assert.Equal(5.5f, CUnitRatings.Fitness(state, other));
+	}
 }

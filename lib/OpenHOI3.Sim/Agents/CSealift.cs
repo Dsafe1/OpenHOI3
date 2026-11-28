@@ -354,7 +354,7 @@ public static class CSealift
 			float score = (float)(ownHave - ownNeed) + (unit.IsStranded ? Stranded : 0);
 			if (enemyTarget)
 			{
-				score = (float)((double)score + CUnitRatings.Fitness(state, unit) / (double)Whole);
+				score = (float)((double)score + CUnitRatings.Fitness(state, unit));
 			}
 			else if (!targetTouches && bordersEnemy)
 			{
@@ -694,13 +694,48 @@ public static class CSealift
 			// pass sees the fleet under way (FINDINGS-liveread.md, section 57).
 			CAiMoves.Move(state, country, best, embark, safe: false);
 		}
-		// A fleet at embark carrying troops, or taking them aboard now, asks the sailing step.
-		foreach (CUnit fleet in present)
+		// The pass's tail: the first of the agent's transports idle at embark unloads those aboard bound elsewhere and merges
+		// the agent's transports there, or, where it merges nothing, asks the sailing step for itself; no later one is tried
+		// (0x8C7417-0x8C7484). A fleet taking troops aboard now asks the sailing as they board, as the original's slot 69 does.
+		CUnit? first = agent.TransportFleets.Find(fleet => fleet.Location == embark && fleet.Order == EUnitOrder.None);
+		if (first is not null && !UnloadAndMerge(state, country, agent, embark, debark) && !boarding.ContainsKey(first))
 		{
-			if (fleet.Location == embark && fleet.Order == EUnitOrder.None)
+			CSealiftSailing.Run(state, country, agent, first, null);
+		}
+		foreach ((CUnit fleet, List<CUnit> aboard) in boarding)
+		{
+			CSealiftSailing.Run(state, country, agent, fleet, aboard);
+		}
+	}
+
+	/// <summary>
+	/// The agent's transports lying at embark, in the province's order: each one's land units bound elsewhere than debark
+	/// put off, and the transports merged where there are two or more and they may be; whether they were merged. The
+	/// original's <c>0x4D4D40</c> (reversing/findings/FINDINGS-moving.md, F.7).
+	/// </summary>
+	public static bool UnloadAndMerge(CGameState state, CCountry country, CAgent agent, int embark, int debark)
+	{
+		var fleets = new List<CUnit>();
+		foreach (CUnit fleet in state.UnitsIn(embark))
+		{
+			if (fleet.Kind != EUnitKind.Navy || !agent.TransportFleets.Contains(fleet))
 			{
-				CSealiftSailing.Run(state, country, agent, fleet, boarding.GetValueOrDefault(fleet));
+				continue;
+			}
+			fleets.Add(fleet);
+			foreach (CUnit passenger in fleet.Passengers)
+			{
+				if (CMovementRules.IsLandUnit(passenger) && passenger.SealiftTarget != debark)
+				{
+					state.Outbox.Add(new CUnloadUnitCommand(country.Tag, passenger.Id));
+				}
 			}
 		}
+		if (fleets.Count > 1 && CUnitMerge.MayMerge(state, country, fleets))
+		{
+			state.Outbox.Add(new CMergeCommand(country.Tag, fleets.ConvertAll(fleet => fleet.Id)));
+			return true;
+		}
+		return false;
 	}
 }

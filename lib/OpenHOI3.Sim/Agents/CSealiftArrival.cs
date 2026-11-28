@@ -49,57 +49,64 @@ public static class CSealiftArrival
 
 	/// <summary>
 	/// A land unit taken off a fleet, told to the first agent up the fleet's chain before the unit is off it - a unit agent
-	/// or an invasion. A unit agent clears the unit's held-back and garrison marks, hangs it under a theatre's headquarters
-	/// (<see cref="CLandedUnits"/>) and looks at its areas again the next hour: the original's <c>CAIUnit</c> slot 70
-	/// (reversing/findings/FINDINGS-moving.md, F.7a), but for the fleet's order taken away where its carrier holds a second
-	/// list of objectives, not built. An invasion hangs it under one unless it came ashore in its embarkation port's area:
-	/// <c>CAIInvasion</c>'s slot 70. See <c>docs/mechanics/moving.md</c>, section 15.
+	/// or an invasion. A unit agent takes the fleet's order away at its base where this is its last passenger, clears the
+	/// unit's held-back and garrison marks, hangs it under a theatre's headquarters (<see cref="CLandedUnits"/>) and looks
+	/// at its areas again the next hour: the original's <c>CAIUnit</c> slot 70 (reversing/findings/FINDINGS-moving.md,
+	/// F.7a). An invasion hangs it under one unless it came ashore in its embarkation port's area: <c>CAIInvasion</c>'s slot
+	/// 70. See <c>docs/mechanics/moving.md</c>, section 15.
 	/// </summary>
 	/// <param name="ashore">Where the unit comes ashore.</param>
 	public static void OnUnloaded(CGameState state, CUnit fleet, CUnit unit, int ashore)
+	{
+		// The AI's decision, made in the game's own pass as a unit gets off: recorded and played back as a step whole, the walk
+		// to the agent with it, since it reads what only the AI's own steps make - its agents, their invasions and focus
+		// areas, none of which a replay has (docs/replay.md, section 3). Inside an AI step being recorded - an unload the step
+		// ran at once - it is that step's, kept with it; a second entry recorded in the middle of it would come out of step.
+		Replay.CAiEntry.Prepare(state);
+		if (state.Replay is { } replay && !(state.DoneInStep is not null && !replay.IsReplaying))
+		{
+			replay.RunCalledStep(state, "CSealiftArrival.OnUnloaded #" + unit.Id, s => Decide(s, fleet, unit, ashore));
+		}
+		else
+		{
+			Decide(state, fleet, unit, ashore);
+		}
+	}
+
+	private static void Decide(CGameState state, CUnit fleet, CUnit unit, int ashore)
 	{
 		for (CUnit? at = fleet; at is not null; at = at.Parent)
 		{
 			if (at.Invasion is { } invasion)
 			{
 				CSupplyNetwork network = CSupplyNetworks.Refresh(state);
-				if (invasion.EmbarkationPort > 0 && ashore > 0
+				if ((invasion.EmbarkationPort > 0 && ashore > 0
 					&& ReferenceEquals(network.AreaOf(ashore), network.AreaOf(invasion.EmbarkationPort)))
+					|| state.Country(invasion.Country) is not { } owner)
 				{
 					return;
 				}
-				HangUnder(state, invasion.Country, unit, ashore);
+				CLandedUnits.HangUnder(state, owner, unit, ashore);
 				return;
 			}
 			if (at.Agent is { } agent)
 			{
+				// The last passenger off a fleet with a base: its order taken away there, the base its destination at once
+				// (CEU3AI::IssueUnitOrder(none, fleet, base); the fleet's +0x98 is its home base, its +0x2EC what it carries).
+				if (fleet.Base > 0 && fleet.Passengers.Count == 1 && fleet.Passengers[0] == unit)
+				{
+					state.Outbox.Add(new CDropOrderCommand(agent.Country, fleet.Id));
+					fleet.AiBound = fleet.Base;
+				}
 				unit.IsHeldBack = false;
 				unit.IsGarrison = false;
-				HangUnder(state, agent.Country, unit, ashore);
+				if (state.Country(agent.Country) is { } country)
+				{
+					CLandedUnits.HangUnder(state, country, unit, ashore);
+				}
 				agent.ReassignAreasNow = true;
 				return;
 			}
-		}
-	}
-
-	/// <summary>
-	/// The AI's decision, made in the game's own pass as a unit gets off: recorded and played back as a step, since it
-	/// reads what only the AI's own steps make - its agents and their focus areas (docs/replay.md, section 3).
-	/// </summary>
-	private static void HangUnder(CGameState state, CCountryTag tag, CUnit unit, int ashore)
-	{
-		if (state.Country(tag) is not { } country)
-		{
-			return;
-		}
-		Replay.CAiEntry.Prepare(state);
-		if (state.Replay is { } replay)
-		{
-			replay.RunCalledStep(state, "CLandedUnits.HangUnder #" + unit.Id, s => CLandedUnits.HangUnder(s, country, unit, ashore));
-		}
-		else
-		{
-			CLandedUnits.HangUnder(state, country, unit, ashore);
 		}
 	}
 

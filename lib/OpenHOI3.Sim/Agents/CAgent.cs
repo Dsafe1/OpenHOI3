@@ -183,6 +183,12 @@ public sealed class CAgent
 	public List<CUnit> EnemyFleets { get; } = new();
 
 	/// <summary>
+	/// The power of the enemy's fleets within reach of its theatre's ports, in thousandths, as the naval body's survey last
+	/// summed it: what a transport bound for an enemy's coast weighs its escort against (<c>moving.md</c>, section 15).
+	/// </summary>
+	public long EnemyNavalPowerNear { get; set; }
+
+	/// <summary>
 	/// The provinces of the enemy's war industry handed to it, nearest by its air bases, in the order they were handed: what
 	/// its strategic bombers fly at (<c>docs/mechanics/moving.md</c>, section 12).
 	/// </summary>

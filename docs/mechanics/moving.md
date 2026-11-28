@@ -827,13 +827,15 @@ At the agent's hour A6 - and at its next hour while its **reassign** flag is set
 agents run it in its second entering pass (`reversing/findings/FINDINGS-liveread.md`, section 43) - **and which is set again
 when a land unit is taken off one of the agent's fleets** (its held-back and garrison marks cleared with it), **when a land
 unit of the agent comes ashore from the sea, and when one reaches its sealift target's area**, and not when a unit is made
-for the agent (built 2026-11-21; `reversing/findings/FINDINGS-moving.md`, F.7a; not built of the unloading, the fleet's
-order taken away where its carrier holds a second list of objectives) -
+for the agent (built 2026-11-21; `reversing/findings/FINDINGS-moving.md`, F.7a) -
 for a country the AI runs - **and only where its units can carry at least one whole unit of
 troops**, else nothing at all:
 
 **A land unit taken off a fleet** is told to the first agent up the fleet's chain, a unit agent or an invasion, before it
-is off, with the province it comes ashore in - the one it steps into, or the fleet's. An invasion lets it be where that
+is off, with the province it comes ashore in - the one it steps into, or the fleet's. A unit agent first takes the
+fleet's order away where it is the fleet's last passenger and the fleet has a base, the base its destination at once
+(built 2026-11-28; the original's `+0x98` is the fleet's home base, which the record had read as a second list of
+objectives). An invasion lets it be where that
 province is in its embarkation port's area; otherwise, and for a unit agent always, the unit is **hung under a theatre's
 headquarters** (built 2026-11-28, `CLandedUnits`; `reversing/findings/FINDINGS-landed.md`), where the AI runs the
 country's units, the province has an area and the top of the unit's chain is a theatre's headquarters - a unit standing
@@ -884,7 +886,10 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    area's port nearest the objectives by sea. While its want is at least the next area's shortage - or any, for an enemy's
    - the best candidate goes: a division with no target, in a real area, that may be shipped, not airborne with air
    transports, **no enemy area beside its own touching the target area too**, from an area with more than its need, scored
-   by that surplus, +10000 stranded, + its fitness for an enemy's area, + its garrison rating (or 101 less it) by which of
+   by that surplus, +10000 stranded, + its fitness for an enemy's area (`CAIUnit` slot 87, read whole on the listing
+   2026-11-28: its brigades' mean strength share, times their mean weight by type - marine 100, infantry 50, police,
+   garrison, militia and headquarters 1, any other (22 less its transport weight) times (its amphibious attack and 1),
+   the type's file's figures - times a quarter of its brigades, held to 100), + its garrison rating (or 101 less it) by which of
    the two areas border hostile land, + twice its rating for an area with no neighbour, +100 where its commander is bound
    there, **+50 for each other land unit under that commander anchored there**, x2 a garrison or x0.25 where it is
    anchored - bound, or standing - in the area of operations, where its own area borders an enemy; **all in single
@@ -913,11 +918,33 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    troops, each by the AI's own move (section 10), so its destination is written at once and the naval body after it in
    the pass finds the fleet under way and does not split it (`reversing/findings/FINDINGS-liveread.md`, section 57: New
    Zealand's five transports sent to 7990 in a new game's second hour, kept whole).
+   **Then, once**: the first of the agent's transports, in its list's order, idle at embark **puts off and merges**
+   (built 2026-11-28, read whole on the listing, `0x4D4D40` and its caller `0x8C7417`-`0x8C7484`): every transport of the
+   agent's lying at embark, in the province's order, has its land units bound elsewhere than debark put off, and two or
+   more such transports are merged where they may be (`selection.md`, section 5.4). Where none is merged, that first
+   transport asks the sailing for itself; no later one is tried in this pass, a fleet taking troops aboard asking it as
+   they board. *Ours had asked the sailing of every idle transport at embark and put off and merged nothing.*
    **The sailing** (`CAIUnit_SailTransportOrWait`): a transport at embark carrying troops - or taking them aboard in the
    same pass, counted aboard - sails them to debark when everyone bound for debark in embark's area is aboard; with one
    still to come that the transports have room for, only where the fleet may stand in debark and the nearest such is more
-   than 50 hours off; with none that fits, where it may stand in debark. It sails under a transport order, an invasion
-   where debark is enemy-held. *Ours*: the original asks it as each unit boards (`CAIUnit` slot 69, from
+   than 50 hours off; with none that fits, where it may stand in debark. **Where it sails** (read whole on the listing
+   2026-11-28, `0x8D46E8`-`0x8D4D2F`): where it **may stand in debark**, under a transport order - unless debark's area
+   touches hostile land, nobody still to come has units under it, and the agent's land units of every level bound for or
+   standing in that area, or in another's area of its group it may operate in, are more than the area's provinces times
+   the stack (`CPositionCap.Stack`, 5 at the base game's `BASE_STACKING_PENALTY`); then, given the nearest coastal
+   province of an enemy's area beside debark (34 an enemy land unit on it over the distance by sea, `CInvasionNeighbours`),
+   under an invasion of that province, which the agent takes among its invasion targets. Where it **may not**, nothing at
+   the plan's naval stance 0; where the enemy's fleets near the theatre's ports (the naval body's survey, kept on the
+   agent) are stronger than twice it, it adds those joining it already and then sends the nearest fit warship of the
+   agent's - order none, a plain move, a convoy escort or a patrol; half strength and organisation; no transport or
+   submarine; its distance by sea over its carriers' air groups and one and over its carriers, battlecruisers and
+   battleships and one - to join it, one after another while they are still weaker, and does not sail in a pass it sent
+   one; else under an invasion of debark. **It adds debark to the invasion targets only where debark is among them
+   already**, a second entry, and otherwise nothing - the original's, kept (`docs/enhanced.md`). The time a unit still
+   to come needs is its distance over its top speed - redeploying, that and the strategic redeployment's base speed by
+   the share of the road where it stands, between a hundredth and whole. *Ours, before 2026-11-28: an invasion where
+   debark was enemy-held, a transport otherwise, and no escorts, no re-aim and no road in the redeployment's speed.* *Ours
+   still*: "an order that keeps it busy" for the original's order slot 24, as the naval body reads it. *Ours*: the original asks it as each unit boards (`CAIUnit` slot 69, from
    `CNavy::AddCarried`, which also clears the unit's held-back and garrison marks) and its order runs in the boarding's
    hour; here it is asked as the AI posts the load, so the order goes out right behind it, the drain here running a command
    posted by another command only at the next.
@@ -1267,14 +1294,14 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   makes no patrol draw (`FINDINGS-liveread.md`, section 112); a fleet leaving a losing
   sea battle is sent home, the reading saying only that it disengages; an empty transport's order is always cancelled,
   the flag that spares one not being read.
-- **The sealift** (section 15): the original's steps after boarding - unloading, merging and sailing a transport - are named
-  by their calls only, so here a fleet at embark carrying troops, or taking them aboard in the same pass, with nobody
+- **The sealift** (section 15): ~~the original's steps after boarding - unloading, merging and sailing a transport - are named
+  by their calls only~~ - the putting off and merging built 2026-11-28, the sailing on 2026-11-14 (section 15); so here a fleet at embark carrying troops, or taking them aboard in the same pass, with nobody
   left waiting there unboarded, is given the transport mission to debark - boarded and sent in one pass, as the running
   game's Ceylon Command was on 3 January at 09:00, where ours waited a pass for the troops to be aboard and sailed a day
   late (`reversing/findings/FINDINGS-liveread.md`, section 63) - the mission held to no range, as the AI's orders are
   not (section 84, where the original's step is read in part: it sails at once with everyone bound for debark aboard,
-  and waits while another could still fit and is near); a division's fitness for an enemy's area is its strength share, the original weighing it by its
-  type as well; the embark port's way to debark is any distance by sea; a tie in the embark area, which the
+  and waits while another could still fit and is near); ~~a division's fitness for an enemy's area is its strength share, the original weighing it by its
+  type as well~~ - the original's since 2026-11-28 (section 15, step 4); the embark port's way to debark is any distance by sea; a tie in the embark area, which the
   original breaks by a hash map's order of areas by their address, goes to the first found; and a unit trespassing in another country's land - a
   flag nothing here holds - is not looked for.
 - **Invasions** (section 16): ~~a country preparing any war plans none, where the original lets a great power invade a

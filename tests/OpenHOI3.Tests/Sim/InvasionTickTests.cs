@@ -562,4 +562,105 @@ public class InvasionTickTests
 		CInvasionPlanner.Prune(state, germany);
 		Assert.Empty(germany.UnitAi.Invasions);
 	}
+
+	// --- the sealift after boarding (moving.md, section 15) ---
+
+	[Fact]
+	public void The_last_passenger_off_a_fleet_with_a_base_takes_the_fleets_order_away_there()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit headquarters) = Delegated();
+		CUnit fleet = Under(germany, agent, headquarters, Fleet(state, germany, Insel));
+		CUnit first = Under(germany, agent, headquarters, DivisionOf(state, germany, Insel, Foot, 1));
+		CUnit second = Under(germany, agent, headquarters, DivisionOf(state, germany, Insel, Foot, 1));
+		CTransport.Board(fleet, first);
+		CTransport.Board(fleet, second);
+
+		// One of two off: the fleet keeps its order.
+		CSealiftArrival.OnUnloaded(state, fleet, first, Insel);
+		Assert.Empty(state.Outbox.OfType<CDropOrderCommand>());
+		fleet.Passengers.Remove(first);
+
+		// The last off: its order taken away, its base its destination at once.
+		CSealiftArrival.OnUnloaded(state, fleet, second, Insel);
+		Assert.Single(state.Outbox.OfType<CDropOrderCommand>());
+		Assert.Equal(Kiel, fleet.AiBound);
+	}
+
+	[Fact]
+	public void At_embark_the_agents_transports_put_off_who_is_bound_elsewhere_and_are_merged()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit headquarters) = Delegated();
+		CUnit one = Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		CUnit two = Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		agent.TransportFleets.Add(one);
+		agent.TransportFleets.Add(two);
+		CUnit bound = Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Foot, 1));
+		CUnit elsewhere = Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Foot, 1));
+		bound.SealiftTarget = Hel;
+		elsewhere.SealiftTarget = Insel;
+		CTransport.Board(one, bound);
+		CTransport.Board(two, elsewhere);
+
+		Assert.True(CSealift.UnloadAndMerge(state, germany, agent, Kiel, Hel));
+		Assert.Single(state.Outbox.OfType<CUnloadUnitCommand>());
+		Assert.Single(state.Outbox.OfType<CMergeCommand>());
+
+		// One transport alone at embark: nothing merged, so the sailing is asked instead.
+		state.Outbox.Clear();
+		agent.TransportFleets.Remove(two);
+		Assert.False(CSealift.UnloadAndMerge(state, germany, agent, Kiel, Hel));
+		Assert.Empty(state.Outbox.OfType<CMergeCommand>());
+	}
+
+	private static readonly CSubUnitType Destroyer = Type("destroyer", EUnitBranch.Naval);
+
+	/// <summary>A loaded transport at Kiel whose plan sails from Kiel for Poland's Hel, and a destroyer of the agent's at Insel.</summary>
+	private static (CGameState, CCountry, CAgent, CUnit, CUnit) BoundForHel()
+	{
+		CGameState state = State(out CCountry germany, out _, false, true, Foot, Tanks, Transport, Destroyer);
+		germany.UnitAi.RunsUnits = false;
+		CUnit headquarters = Unit(state, germany, EUnitKind.Theatre, Kiel, Foot);
+		var agent = new CAgent(Ger, 0) { Unit = headquarters };
+		headquarters.Agent = agent;
+		germany.UnitAi.Agents.Add(agent);
+		headquarters.Plan.Embark = Kiel;
+		headquarters.Plan.Debark = Hel;
+		CUnit transport = Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		CUnit division = Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Foot, 1));
+		division.SealiftTarget = Hel;
+		CTransport.Board(transport, division);
+		CUnit destroyer = Under(germany, agent, headquarters, Unit(state, germany, EUnitKind.Navy, Insel, Destroyer, based: Insel));
+		foreach (CSubUnit ship in destroyer.SubUnits)
+		{
+			ship.Organisation = COrganisation.Ceiling(state, germany, ship);
+		}
+		agent.Fleets.Add(transport);
+		agent.Fleets.Add(destroyer);
+		return (state, germany, agent, transport, destroyer);
+	}
+
+	[Fact]
+	public void A_transport_bound_for_an_enemys_coast_waits_while_the_nearest_warship_is_sent_to_join_it()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit transport, CUnit destroyer) = BoundForHel();
+		// The enemy's fleets near the theatre's ports are stronger than twice the transport.
+		agent.EnemyNavalPowerNear = CUnitPower.Of(transport) * 2 + CUnitPower.Of(destroyer) + 1000;
+
+		Assert.False(CSealiftSailing.Run(state, germany, agent, transport));
+		Assert.Equal(new[] { $"join unit {destroyer.Id} to unit {transport.Id}" }, Posted(state));
+		Assert.Equal(Kiel, destroyer.AiBound);
+	}
+
+	[Fact]
+	public void A_transport_bound_for_an_enemys_coast_sails_under_an_invasion_with_no_enemy_near_and_not_at_naval_stance_0()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit transport, _) = BoundForHel();
+		Assert.True(CSealiftSailing.Run(state, germany, agent, transport));
+		Assert.Equal(new[] { $"order Invasion to unit {transport.Id} at {Hel}" }, Posted(state));
+
+		state.Outbox.Clear();
+		agent.Unit!.Plan.NavalStance = 0;
+		Assert.False(CSealiftSailing.Run(state, germany, agent, transport));
+		Assert.Empty(state.Outbox);
+	}
 }

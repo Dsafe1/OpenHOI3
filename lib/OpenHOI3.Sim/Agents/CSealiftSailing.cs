@@ -1,6 +1,11 @@
+using System.Collections.Generic;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Missions;
+using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Movement;
+using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Transport;
@@ -68,7 +73,8 @@ public static class CSealiftSailing
 		}
 		bool waiting = false;
 		bool fits = false;
-		double least = double.MaxValue;
+		bool headquartersWaiting = false;
+		float least = float.MaxValue;
 		foreach (CUnit unit in agent.Land)
 		{
 			if (unit.IsRemoved || unit.SealiftTarget != debark || unit.Transport is not null || boarding?.Contains(unit) == true
@@ -77,6 +83,11 @@ public static class CSealiftSailing
 				continue;
 			}
 			waiting = true;
+			// One still to come with units under it keeps the transport from being sent on past debark (below).
+			if (unit.Children.Count > 0)
+			{
+				headquartersWaiting = true;
+			}
 			long weight = CTransport.Weight(unit);
 			if (weight > room)
 			{
@@ -94,27 +105,212 @@ public static class CSealiftSailing
 		{
 			return false;
 		}
-		EUnitOrder order = CCountryLists.IsEnemy(state, country, network.AreaOf(debark)?.Controller ?? default)
-			? EUnitOrder.Invasion
-			: EUnitOrder.Transport;
+		int target = debark;
+		EUnitOrder order;
+		if (mayStand)
+		{
+			// A port it may put in at: a transport there - or, debark's area touching hostile land and already holding more of
+			// the agent's units than its provinces stack, with no headquarters still to come, an invasion of the nearest
+			// coastal province of an enemy's area beside it, which the agent takes among its invasion targets.
+			order = EUnitOrder.Transport;
+			if (network.AreaOf(debark) is { } area && CAreaHostility.TouchesHostileArea(state, area) && !headquartersWaiting
+				&& UnitsIn(state, country, agent, network, area) > area.Provinces.Count * CPositionCap.Stack(state)
+				&& CInvasionNeighbours.Nearest(state, country, state.Province(debark)) is { } beside)
+			{
+				agent.InvasionTargets.Add(beside);
+				target = beside;
+				order = EUnitOrder.Invasion;
+			}
+		}
+		else
+		{
+			// An enemy's coast: nothing at the plan's naval stance 0, and nothing while escorts are being gathered.
+			if (headquarters.Plan.NavalStance == 0 || GatherEscorts(state, country, agent, fleet))
+			{
+				return false;
+			}
+			order = EUnitOrder.Invasion;
+			// The original adds debark to the invasion targets only where it is among them already, as a second entry
+			// (0x8D4C60-0x8D4C7F); where it is not, nothing (enhanced.md).
+			if (agent.InvasionTargets.Contains(debark))
+			{
+				agent.InvasionTargets.Add(debark);
+			}
+		}
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
-			trace.Write($"    sail {fleet.Name}#{fleet.Id} from {fleet.Location} to {debark} ({order}), {aboard} aboard");
+			trace.Write($"    sail {fleet.Name}#{fleet.Id} from {fleet.Location} to {target} ({order}), {aboard} aboard");
 		}
-		state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, fleet.Id, order, debark, ai: true));
+		state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, fleet.Id, order, target, ai: true));
 		return true;
 	}
 
 	/// <summary>
-	/// The hours a unit needs to reach embark: the map's distance over its own top speed, or over the strategic
-	/// redeployment's speed where it is redeploying (ours: what the original scales that speed by is not read).
+	/// Escorts for a transport bound for an enemy's coast: where the enemy's fleets near the theatre's ports are stronger than
+	/// twice it, those already joining it are counted, and then, while they are still weaker than the enemy, the nearest fit
+	/// warship of the agent's - its order none, a plain move, a convoy escort or a patrol; at half strength and organisation
+	/// or better; no transport or submarine in it - is sent to join it, by its distance by sea over its carriers' air groups
+	/// and one, and over its carriers, battlecruisers and battleships and one. Whether one was sent, which keeps the transport
+	/// in port this pass. The original's sailing step, <c>0x4D470F</c>-<c>0x4D4C36</c>.
 	/// </summary>
-	private static double Hours(CGameState state, CUnit unit, int embark)
+	private static bool GatherEscorts(CGameState state, CCountry country, CAgent agent, CUnit fleet)
 	{
-		double distance = CMapDistance.Between(state.Province(unit.Location), state.Province(embark), state.MapWidth);
-		double speed = unit.Order == EUnitOrder.StrategicRedeployment
-			? state.Defines[Economy.CManpower.MilitarySection, CMovementSpeed.StratRedeployBaseSpeed].Raw / 1000.0
-			: CMovementSpeed.SlowestBrigade(unit).Raw / 1000.0;
-		return speed > 0 ? distance / speed : double.MaxValue;
+		long near = agent.EnemyNavalPowerNear;
+		long power = CUnitPower.Of(fleet);
+		if (near <= 0 || near <= power * 2)
+		{
+			return false;
+		}
+		foreach (CUnit other in agent.Fleets)
+		{
+			if (other.Order == EUnitOrder.JoinFleet && ReferenceEquals(CJoinOrders.SeenPartner(other), fleet))
+			{
+				power += CUnitPower.Of(other);
+			}
+		}
+		if (power >= near)
+		{
+			return false;
+		}
+		var sent = new List<CUnit>();
+		while (true)
+		{
+			CUnit? best = null;
+			float least = Far;
+			foreach (CUnit other in agent.Fleets)
+			{
+				if (ReferenceEquals(other, fleet) || other.IsRemoved || sent.Contains(other)
+					|| (other.Order is not (EUnitOrder.None or EUnitOrder.Move or EUnitOrder.ConvoyEscort or EUnitOrder.Patrol)))
+				{
+					continue;
+				}
+				CUnitShares.OfSingle(state, other, out float strength, out float organisation);
+				if (strength < Fit || organisation < Fit || Count(other, TransportShip) > 0 || Count(other, Submarine) > 0)
+				{
+					continue;
+				}
+				// The original's NavalDistanceTo in thousandths, over 1000: the table's own figure.
+				float distance = state.NavalDistances.Between(state.Province(other.Location), state.Province(fleet.Location));
+				int carried = 0;
+				foreach (CSubUnit ship in other.SubUnits)
+				{
+					if (ship.Stats[CShipCensus.CarrierSize].Raw > 0)
+					{
+						carried += ship.Carried.Count;
+					}
+				}
+				if (carried > 0)
+				{
+					distance /= carried + 1;
+				}
+				distance = (float)(distance / ((double)(Count(other, Carrier) + Count(other, Battlecruiser) + Count(other, Battleship)) + 1.0));
+				if (distance < least)
+				{
+					least = distance;
+					best = other;
+				}
+			}
+			if (best is null)
+			{
+				return sent.Count > 0;
+			}
+			state.Outbox.Add(new CJoinUnitCommand(country.Tag, best.Id, fleet.Id));
+			best.AiBound = fleet.Location;
+			power += CUnitPower.Of(best);
+			sent.Add(best);
+			if (near <= power)
+			{
+				return true;
+			}
+		}
 	}
+
+	private const float Far = 1_000_000f;
+
+	/// <summary>Half strength and half organisation: what an escort sent must have at least.</summary>
+	private const float Fit = 0.5f;
+
+	private const string TransportShip = "transport_ship";
+	private const string Submarine = "submarine";
+	private const string Carrier = "carrier";
+	private const string Battlecruiser = "battlecruiser";
+	private const string Battleship = "battleship";
+
+	/// <summary>How many of a unit's brigades are of a type, by its key.</summary>
+	private static int Count(CUnit unit, string key)
+	{
+		int count = 0;
+		foreach (CSubUnit brigade in unit.SubUnits)
+		{
+			if (brigade.Type.Key.Equals(key, System.StringComparison.OrdinalIgnoreCase))
+			{
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/// <summary>
+	/// The original's <c>CountDivisionsInArea</c> over land units of every level: the agent's land units - and, for a
+	/// country the AI does not run, its land units with no agent over them - whose destination or place is in the area, or
+	/// in another country's area of its group the country may operate in.
+	/// </summary>
+	private static int UnitsIn(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network, CSupplyArea area)
+	{
+		var units = new List<CUnit>(agent.Land);
+		if (!country.UnitAi.RunsUnits)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				if (CTheatres.IsLand(unit) && !unit.IsRemoved && CAgentUnits.NearestAgent(unit) is null && !units.Contains(unit))
+				{
+					units.Add(unit);
+				}
+			}
+		}
+		int count = 0;
+		foreach (CUnit unit in units)
+		{
+			if (unit.IsRemoved || CAgentUnits.DestinationOrPlace(unit) is not (> 0 and var anchor) || network.AreaOf(anchor) is not { } theirs)
+			{
+				continue;
+			}
+			if (ReferenceEquals(theirs, area)
+				|| (theirs.RegionGroup is { } group && ReferenceEquals(group, area.RegionGroup) && theirs.Controller != country.Tag
+					&& state.Country(theirs.Controller) is { } holder && CSupplyRelations.CanOperateIn(state, country, holder)))
+			{
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/// <summary>
+	/// The hours a unit needs to reach embark: the map's distance over its own top speed - and, where it is redeploying, that
+	/// speed and the strategic redeployment's base speed scaled by the working share of the road where it stands, the
+	/// province's infrastructure by its local and global terms held between a hundredth and whole (read on the listing
+	/// 2026-11-28, 0x8D4503-0x8D45F6). In single precision as the original's.
+	/// </summary>
+	private static float Hours(CGameState state, CUnit unit, int embark)
+	{
+		float distance = CMapDistance.Between(state.Province(unit.Location), state.Province(embark), state.MapWidth);
+		float speed = (float)(CMovementSpeed.SlowestBrigade(unit).Raw / 1000.0);
+		if (unit.Order == EUnitOrder.StrategicRedeployment)
+		{
+			float redeploy = (float)(state.Defines[Economy.CManpower.MilitarySection, CMovementSpeed.StratRedeployBaseSpeed].Raw / 1000.0);
+			CModifier here = state.Province(unit.Location).Modifier;
+			long road = (here[Infrastructure].Raw * (CFixedPoint.Scale + here[LocalInfrastructure].Raw + here[GlobalInfrastructure].Raw))
+				/ CFixedPoint.Scale;
+			road = System.Math.Clamp(road, LeastRoad, CFixedPoint.Scale);
+			speed = (float)(road / 1000.0) * redeploy + speed;
+		}
+		return speed > 0 ? distance / speed : float.MaxValue;
+	}
+
+	private const string Infrastructure = "infrastructure";
+	private const string LocalInfrastructure = "local_infrastructure";
+	private const string GlobalInfrastructure = "global_infrastructure";
+
+	/// <summary>The road is never counted as less than a hundredth: the original's floor of 10.5, cut.</summary>
+	private const long LeastRoad = 10;
 }
