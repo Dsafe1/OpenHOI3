@@ -93,7 +93,9 @@ public static class CAircraftWants
 		{
 			brigades += land.SubUnits.Count;
 		}
-		int want = (int)((brigades + agent.DivisionNeed * PerDivision) / PerAircraft);
+		// The demand: three brigades a division the theatre calls for, and the divisions its invasions were short - a count of
+		// units added to one of brigades, as the original adds them (FINDINGS-forceneeds.md, section 4).
+		int want = (int)((brigades + agent.DivisionNeed * PerDivision + agent.InvasionBrigadeNeed) / PerAircraft);
 		int tactical = 0;
 		if (Available(state, country, Interceptor))
 		{

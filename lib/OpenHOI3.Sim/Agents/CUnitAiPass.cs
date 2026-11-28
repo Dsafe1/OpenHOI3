@@ -236,6 +236,21 @@ public static class CUnitAiPass
 		}
 		if (!ai.RunsUnits)
 		{
+			// On even hours every agent of the played country ranks the areas of its own objectives and plans invasions with
+			// its own units, one agent after another over the areas standing invasions took before any of them
+			// (moving.md, section 16).
+			if (hour % 2 == 0)
+			{
+				HashSet<Supply.CSupplyArea> invaded = CInvasionPlanner.BeingInvaded(state, country);
+				foreach (CAgent agent in ai.Agents.ToArray())
+				{
+					CAgentProfile.Time(state, "the invasion plans", () =>
+					{
+						CInvasionPlanner.Rank(state, country, agent);
+						CInvasionPlanner.Plan(state, country, agent, invaded);
+					});
+				}
+			}
 			// A headquarters its player has handed to the AI since the last pass is taken up (agents.md, section 1).
 			CAgents.Adopt(state, country);
 			return;

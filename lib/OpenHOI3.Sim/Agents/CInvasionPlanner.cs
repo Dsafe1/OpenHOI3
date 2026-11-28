@@ -39,13 +39,21 @@ public static class CInvasionPlanner
 
 	// ---- the ranking
 
-	public static void Rank(CGameState state, CCountry country)
+	/// <summary>
+	/// The areas to invade ranked afresh. With an agent - the played country's, one at a time - the candidates are the
+	/// areas of its plan's objectives and one touching the country's land is not failed for it (moving.md, section 16).
+	/// </summary>
+	public static void Rank(CGameState state, CCountry country, CAgent? agent = null)
 	{
 		CUnitAi ai = country.UnitAi;
 		ai.RankedAreas.Clear();
 		if (CSealift.SumCapacity(country) < 4 * InfantryWeight(state))
 		{
 			Trace(state, country, $"invasions: lift {CSealift.SumCapacity(country)} under four infantry brigades' {4 * InfantryWeight(state)}");
+			return;
+		}
+		if (agent is not null && agent.Unit is null)
+		{
 			return;
 		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
@@ -64,6 +72,53 @@ public static class CInvasionPlanner
 		var scored = new List<(CSupplyArea Area, long Score)>();
 		var staging = new List<CSupplyArea>();
 		Trace(state, country, $"invasions: capital's area {capitalArea?.Provinces[0]} touching a hostile area {capitalThreatened}, range {range}, {reach.Count} areas to reach from");
+		List<(CCountry Holder, CSupplyArea Area)> candidates = agent is null
+			? EnemyAreas(state, country, network, capitalThreatened)
+			: ObjectiveAreas(state, country, network, agent);
+		foreach ((CCountry holder, CSupplyArea area) in candidates)
+		{
+			// Its neighbours first, which gather the staging areas whether or not it is failed already.
+			bool touches = Touches(state, country, network, holder, area, capitalArea, staging);
+			if (ai.FailedAreas.Contains(area))
+			{
+				continue;
+			}
+			// An area touching the country's land is failed for the AI's own planning, not for an agent's.
+			if ((touches && agent is null) || !MayInvade(state, country, area) || !Reachable(state, country, area, reach, range))
+			{
+				ai.FailedAreas.Add(area);
+				continue;
+			}
+			long score = Score(state, country, network, holder, area, capitalArea);
+			Trace(state, country, $"  invasion candidate {area.Provinces[0]} of {holder.Tag} ({area.Provinces.Count} provinces): {score}");
+			Insert(scored, area, score);
+		}
+		foreach ((CSupplyArea area, long score) in scored.Take(Kept))
+		{
+			ai.RankedAreas.Add((area, score));
+		}
+		AddStaging(state, country, network, capitalArea, staging);
+		// The final cut: from the tail, while more than one is left, those under a tenth of the head's score.
+		if (ai.RankedAreas.Count > 1)
+		{
+			long floor = ai.RankedAreas[0].Score / 10;
+			while (ai.RankedAreas.Count > 1 && ai.RankedAreas[^1].Score < floor)
+			{
+				ai.RankedAreas.RemoveAt(ai.RankedAreas.Count - 1);
+			}
+		}
+		Trace(state, country, $"invasions ranked: {string.Join(", ", ai.RankedAreas.Select(entry => $"{entry.Area.Provinces[0]}={entry.Score}"))}; failed {ai.FailedAreas.Count}");
+	}
+
+	/// <summary>
+	/// The AI's own candidates: every coastal area of each of its enemies, by the enemies' order and the network's - but
+	/// Germany with its capital's area threatened looks only at Norway, Sweden, Finland and Denmark, and a member of a faction
+	/// at war with one never at Finland nor at Romania's, Bulgaria's or Yugoslavia's capital area.
+	/// </summary>
+	private static List<(CCountry, CSupplyArea)> EnemyAreas(CGameState state, CCountry country, CSupplyNetwork network,
+		bool capitalThreatened)
+	{
+		var list = new List<(CCountry, CSupplyArea)>();
 		foreach (CCountry enemy in CCountryLists.Enemies(state, country))
 		{
 			if (country.Tag.Value == "GER" && capitalThreatened && enemy.Tag.Value is not ("NOR" or "SWE" or "FIN" or "DEN"))
@@ -85,37 +140,49 @@ public static class CInvasionPlanner
 				{
 					continue;
 				}
-				// Its neighbours first, which gather the staging areas whether or not it is failed already.
-				bool touches = Touches(state, country, network, enemy, area, capitalArea, staging);
-				if (ai.FailedAreas.Contains(area))
-				{
-					continue;
-				}
-				if (touches || !MayInvade(state, country, area) || !Reachable(state, country, area, reach, range))
-				{
-					ai.FailedAreas.Add(area);
-					continue;
-				}
-				long score = Score(state, country, network, enemy, area, capitalArea);
-				Trace(state, country, $"  invasion candidate {area.Provinces[0]} of {enemy.Tag} ({area.Provinces.Count} provinces): {score}");
-				Insert(scored, area, score);
+				list.Add((enemy, area));
 			}
 		}
-		foreach ((CSupplyArea area, long score) in scored.Take(Kept))
+		return list;
+	}
+
+	/// <summary>
+	/// An agent's candidates: the areas of its plan's objectives, in their order and each once - not the country's own, held
+	/// by a friend or an enemy, not landlocked and holding none of the agent's front provinces.
+	/// </summary>
+	private static List<(CCountry, CSupplyArea)> ObjectiveAreas(CGameState state, CCountry country, CSupplyNetwork network,
+		CAgent agent)
+	{
+		var list = new List<(CCountry, CSupplyArea)>();
+		if (agent.Unit is not { } unit)
 		{
-			ai.RankedAreas.Add((area, score));
+			return list;
 		}
-		AddStaging(state, country, network, capitalArea, staging);
-		// The final cut: from the tail, while more than one is left, those under a tenth of the head's score.
-		if (ai.RankedAreas.Count > 1)
+		foreach (CObjective objective in unit.Plan.Objectives)
 		{
-			long floor = ai.RankedAreas[0].Score / 10;
-			while (ai.RankedAreas.Count > 1 && ai.RankedAreas[^1].Score < floor)
+			if (objective.Province <= 0 || objective.Province >= state.Provinces.Count)
 			{
-				ai.RankedAreas.RemoveAt(ai.RankedAreas.Count - 1);
+				continue;
 			}
+			CProvince province = state.Province(objective.Province);
+			if (network.AreaOf(province.Id) is not { } area || province.Controller is not { } holderTag || holderTag == country.Tag)
+			{
+				continue;
+			}
+			if (!CCountryLists.IsFriend(state, country, holderTag, withAccess: false)
+				&& !Movement.CMovementRules.IsEnemyIn(state, country.Tag, holderTag, province.Id))
+			{
+				continue;
+			}
+			if (list.Exists(entry => ReferenceEquals(entry.Item2, area)) || area.IsLandlocked
+				|| agent.FrontProvinces.Exists(front => ReferenceEquals(network.AreaOf(front), area))
+				|| state.Country(area.Controller) is not { } holder)
+			{
+				continue;
+			}
+			list.Add((holder, area));
 		}
-		Trace(state, country, $"invasions ranked: {string.Join(", ", ai.RankedAreas.Select(entry => $"{entry.Area.Provinces[0]}={entry.Score}"))}; failed {ai.FailedAreas.Count}");
+		return list;
 	}
 
 	private static void Trace(CGameState state, CCountry country, string line)
@@ -561,29 +628,55 @@ public static class CInvasionPlanner
 
 	// ---- the planning
 
-	public static void Plan(CGameState state, CCountry country)
+	/// <summary>
+	/// The areas the country's standing invasions are bound for, as the pruning leaves them: worked out once in an hour's
+	/// pass and handed to every planning that follows it, which only reads it (moving.md, section 16).
+	/// </summary>
+	public static HashSet<CSupplyArea> BeingInvaded(CGameState state, CCountry country)
 	{
-		CUnitAi ai = country.UnitAi;
-		int cap = country.Tag.Value switch { "JAP" => 8, "USA" => 4, _ => 2 };
-		if (ai.Invasions.Count >= cap || ai.RankedAreas.Count == 0 || Ai.CWarTargets.IsPreparingWar(state, country))
-		{
-			Trace(state, country, $"invasions planned none: {ai.Invasions.Count} of {cap}, {ai.RankedAreas.Count} ranked, preparing war {Ai.CWarTargets.IsPreparingWar(state, country)}");
-			return;
-		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		var invaded = new HashSet<CSupplyArea>();
-		foreach (CInvasion invasion in ai.Invasions)
+		foreach (CInvasion invasion in country.UnitAi.Invasions)
 		{
 			if (network.AreaOf(invasion.Objective) is { } area)
 			{
 				invaded.Add(area);
 			}
 		}
-		if (ai.RankedAreas.TrueForAll(entry => invaded.Contains(entry.Area)))
+		return invaded;
+	}
+
+	/// <summary>
+	/// Invasions made of the ranked areas. With an agent - the played country's - only units under it are taken, there is
+	/// no cap, a division that would take the troops past the lift is given twice its distance where the AI's own planning
+	/// passes it over, and the agent keeps the transports and brigades its invasions were short (moving.md, section 16).
+	/// </summary>
+	public static void Plan(CGameState state, CCountry country, CAgent? agent = null, IReadOnlySet<CSupplyArea>? beingInvaded = null)
+	{
+		CUnitAi ai = country.UnitAi;
+		int cap = country.Tag.Value switch { "JAP" => 8, "USA" => 4, _ => 2 };
+		if (agent is null ? !ai.RunsUnits : agent.Unit is null)
 		{
 			return;
 		}
-		List<CUnit> divisions = Divisions(state, country, network);
+		if ((agent is null && (ai.Invasions.Count >= cap || ai.RankedAreas.Count == 0)) || Ai.CWarTargets.IsPreparingWar(state, country))
+		{
+			Trace(state, country, $"invasions planned none: {ai.Invasions.Count} of {cap}, {ai.RankedAreas.Count} ranked, preparing war {Ai.CWarTargets.IsPreparingWar(state, country)}");
+			return;
+		}
+		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+		// Read only: what the planning makes here is not added to it (FINDINGS-invasion.md; the planner never writes the list).
+		var invaded = new HashSet<CSupplyArea>(beingInvaded ?? BeingInvaded(state, country));
+		if (agent is null && ai.RankedAreas.TrueForAll(entry => invaded.Contains(entry.Area)))
+		{
+			return;
+		}
+		if (agent is not null)
+		{
+			agent.InvasionBrigadeNeed = 0;
+			agent.InvasionTransportNeed = 0;
+		}
+		List<CUnit> divisions = Divisions(state, country, network, agent);
 		if (divisions.Count == 0)
 		{
 			Trace(state, country, "invasions planned none: no division free");
@@ -593,7 +686,8 @@ public static class CInvasionPlanner
 		long lift = 0;
 		foreach (CUnit fleet in country.UnitsInOrder())
 		{
-			if (fleet.Kind == EUnitKind.Navy && !fleet.IsRemoved && fleet.Invasion is null && fleet.Passengers.Count == 0)
+			if (fleet.Kind == EUnitKind.Navy && !fleet.IsRemoved && fleet.Invasion is null && fleet.Passengers.Count == 0
+				&& (agent is null || ReferenceEquals(CAgentUnits.NearestAgent(fleet), agent)))
 			{
 				fleets.Add(fleet);
 				lift += CTransport.Capacity(fleet);
@@ -602,19 +696,22 @@ public static class CInvasionPlanner
 		long reference = 4 * InfantryWeight(state);
 		foreach ((CSupplyArea area, long _) in ai.RankedAreas)
 		{
-			if (ai.Invasions.Count >= cap || lift < reference)
+			if ((agent is null && ai.Invasions.Count >= cap) || lift < reference)
 			{
 				break;
 			}
-			if (invaded.Contains(area) || Skipped(state, country, area))
+			if (invaded.Contains(area) || Skipped(state, country, area, agent))
 			{
 				continue;
 			}
 			bool enemyHeld = CCountryLists.IsEnemy(state, country, area.Controller);
 			bool special = IsSpecial(state, country, area);
+			// The original's enemy area: an enemy's and not one of the three special areas, which are a friend's in every
+			// step below whoever holds them.
+			bool hostile = enemyHeld && !special;
 			int n;
 			long supply = 0;
-			if (enemyHeld && !special)
+			if (hostile)
 			{
 				n = System.Math.Max(CAreaEnemies.Count(state, country, area), 1);
 				Trace(state, country, $"invasion of {area.Provinces[0]}: enemies {n}, lift {lift}, divisions free {divisions.Count}");
@@ -632,24 +729,27 @@ public static class CInvasionPlanner
 					continue;
 				}
 			}
-			int landing = enemyHeld || area.Ports.Count == 0 ? CLandingPicker.Pick(state, country, area, null) : NearestPort(state, country, area);
+			int landing = hostile || area.Ports.Count == 0 ? CLandingPicker.Pick(state, country, area, null) : NearestPort(state, country, area);
 			if (landing <= 0)
 			{
 				Trace(state, country, "  no landing");
 				continue;
 			}
-			long capacity = enemyHeld || area.Ports.Count == 0 ? Capacity(state, area, landing) : PortsCapacity(state, area);
-			if (enemyHeld && !special && state.Country(area.Controller) is { } holder && Ai.CWarTargets.Prunes(holder)
+			long capacity = hostile || area.Ports.Count == 0 ? Capacity(state, area, landing) : PortsCapacity(state, area);
+			// Tripled at an enemy great power's capital for the picking; the tests after it ask the untripled figure.
+			int wanted = n;
+			if (hostile && state.Country(area.Controller) is { } holder && Ai.CWarTargets.Prunes(holder)
 				&& ReferenceEquals(network.AreaOf(holder.ActingCapital), area))
 			{
-				n *= 3;
+				wanted *= 3;
 			}
 			var picked = new List<CUnit>();
 			long weight = 0;
 			long smallest = long.MaxValue;
-			while (picked.Count < n && supply <= capacity + SupplyMargin * Whole)
+			while (picked.Count < wanted && supply <= capacity + SupplyMargin * Whole)
 			{
-				CUnit? best = NearestDivision(state, country, network, divisions, picked, area, landing, lift - weight, enemyHeld);
+				CUnit? best = NearestDivision(state, country, network, divisions, picked, area, landing, lift - weight, hostile,
+					agent is not null);
 				if (best is null)
 				{
 					break;
@@ -660,13 +760,27 @@ public static class CInvasionPlanner
 				weight += mine;
 				smallest = System.Math.Min(smallest, mine);
 			}
-			if (enemyHeld && weight > 2 * lift)
+			Trace(state, country, $"  landing {landing}, capacity {capacity}, picked {picked.Count} of {wanted} [{string.Join("; ", picked.Select(unit => unit.Name))}], weight {weight}");
+			// More troops than the lift: the agent keeps the transports short; twice the lift, the area is passed over.
+			bool tooHeavy = false;
+			if (hostile && weight > lift)
 			{
-				ai.FailedAreas.Add(area);
+				if (agent is not null && TransportCapacity(state) is > 0 and var perShip)
+				{
+					agent.InvasionTransportNeed += (int)((weight - lift) / perShip + 1);
+				}
+				tooHeavy = weight > 2 * lift;
+			}
+			// Too few picked: the agent keeps the brigades short, and the area is passed over.
+			if (picked.Count < 1 || (hostile && picked.Count < n))
+			{
+				if (agent is not null)
+				{
+					agent.InvasionBrigadeNeed += n - picked.Count;
+				}
 				continue;
 			}
-			Trace(state, country, $"  landing {landing}, capacity {capacity}, picked {picked.Count} of {n} [{string.Join("; ", picked.Select(unit => unit.Name))}], weight {weight}");
-			if (picked.Count == 0 || (enemyHeld && picked.Count < n))
+			if (tooHeavy)
 			{
 				continue;
 			}
@@ -689,8 +803,15 @@ public static class CInvasionPlanner
 				fleets.Remove(fleet);
 			}
 			ai.Invasions.Add(invasion);
-			invaded.Add(area);
 		}
+	}
+
+	/// <summary>What one transport ship carries, whole, or nought where the type is not there.</summary>
+	private static long TransportCapacity(CGameState state)
+	{
+		return state.SubUnitTypes.TryGetValue("transport_ship", out CSubUnitType? transport)
+			? transport.Stats[CTransport.TransportCapability].Raw / Whole
+			: 0;
 	}
 
 	/// <summary>
@@ -810,15 +931,15 @@ public static class CInvasionPlanner
 		return capacity;
 	}
 
-	/// <summary>The year rules: Britain's dominions before 1942, Germany's London before 1943.</summary>
-	private static bool Skipped(CGameState state, CCountry country, CSupplyArea area)
+	/// <summary>The year rules: Britain's dominions before 1942, Germany's London before 1943 - that one not for an agent.</summary>
+	private static bool Skipped(CGameState state, CCountry country, CSupplyArea area, CAgent? agent)
 	{
 		int year = state.Date.Year;
 		if (country.Tag.Value is "NZL" or "CAN" or "SAF" or "AST" && year < 1942)
 		{
 			return true;
 		}
-		return country.Tag.Value == "GER" && year <= 1942 && area.Provinces.Contains(1964);
+		return agent is null && country.Tag.Value == "GER" && year <= 1942 && area.Provinces.Contains(1964);
 	}
 
 	/// <summary>What the landing and the area's ports within reach of it can land in a day.</summary>
@@ -839,8 +960,11 @@ public static class CInvasionPlanner
 		return capacity;
 	}
 
-	/// <summary>The divisions fit and spare enough to be taken: two brigades, ashore, ready, from land with more than it needs.</summary>
-	private static List<CUnit> Divisions(CGameState state, CCountry country, CSupplyNetwork network)
+	/// <summary>
+	/// The divisions fit and spare enough to be taken: two brigades, ashore, ready, from land with more than it needs - and,
+	/// with an agent given, only its own.
+	/// </summary>
+	private static List<CUnit> Divisions(CGameState state, CCountry country, CSupplyNetwork network, CAgent? given)
 	{
 		var list = new List<CUnit>();
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
@@ -854,6 +978,7 @@ public static class CInvasionPlanner
 		{
 			if (unit.Kind != EUnitKind.Division || unit.IsRemoved || unit.SubUnits.Count < 2 || unit.Transport is not null
 				|| unit.Invasion is not null || CAgentUnits.NearestAgent(unit) is not { } agent
+				|| (given is not null && !ReferenceEquals(agent, given))
 				|| network.AreaOf(unit.Location) is not { } area || area.IsLandlocked)
 			{
 				continue;
@@ -905,7 +1030,7 @@ public static class CInvasionPlanner
 	}
 
 	private static CUnit? NearestDivision(CGameState state, CCountry country, CSupplyNetwork network, List<CUnit> divisions,
-		List<CUnit> picked, CSupplyArea target, int landing, long liftLeft, bool enemyHeld)
+		List<CUnit> picked, CSupplyArea target, int landing, long liftLeft, bool hostile, bool withAgent)
 	{
 		CUnit? best = null;
 		long least = long.MaxValue;
@@ -917,14 +1042,20 @@ public static class CInvasionPlanner
 			}
 			int role = CArmyRole.Of(unit);
 			// Armour and garrisons stay out of a landing on enemy ground, and go to a friend's.
-			if ((enemyHeld && role is CArmyRole.Armour or CArmyRole.Garrison)
+			if ((hostile && role is CArmyRole.Armour or CArmyRole.Garrison)
 				|| ReferenceEquals(network.AreaOf(CAgentUnits.DestinationOrPlace(unit))?.RegionGroup, target.RegionGroup))
 			{
 				continue;
 			}
+			// Past the lift: the AI's own planning passes the division over, an agent's counts it at twice its distance.
+			long factor = 1;
 			if (CTransport.Weight(unit) > liftLeft)
 			{
-				continue;
+				if (!withAgent)
+				{
+					continue;
+				}
+				factor = 2;
 			}
 			long distance = CSeaTargets.Sea(state, own.Ports[0], landing);
 			if (distance < 0)
@@ -933,6 +1064,7 @@ public static class CInvasionPlanner
 			}
 			long key = distance * Whole;
 			key = role == CArmyRole.Marine ? key / 2 : role == CArmyRole.Fast ? key * 2 : key;
+			key *= factor;
 			if (key < least)
 			{
 				least = key;
@@ -1039,7 +1171,10 @@ public static class CInvasionPlanner
 
 	// ---- the pruning
 
-	/// <summary>Finished invasions dropped; for a country the AI runs, those whose area is neither ranked nor beside a ranked one.</summary>
+	/// <summary>
+	/// Finished invasions dropped; for a country the AI runs, those whose area is neither ranked nor beside a ranked one; for
+	/// the played country, those whose area holds none of its agents' plan objectives.
+	/// </summary>
 	public static void Prune(CGameState state, CCountry country)
 	{
 		CUnitAi ai = country.UnitAi;
@@ -1047,11 +1182,16 @@ public static class CInvasionPlanner
 		foreach (CInvasion invasion in ai.Invasions.ToArray())
 		{
 			bool drop = invasion.IsFinished;
-			if (!drop && ai.RunsUnits)
+			if (!drop)
 			{
 				CSupplyArea? area = network.AreaOf(invasion.Objective);
-				drop = area is null || !ai.RankedAreas.Exists(entry => ReferenceEquals(entry.Area, area)
-					|| entry.Area.Neighbours.Contains(area));
+				// The AI's own: while its area or one beside it is ranked. The played country's: while one of its agents has
+				// a plan objective in that area (FINDINGS-invasion.md; CEU3AI_PruneInvasions).
+				drop = area is null || (ai.RunsUnits
+					? !ai.RankedAreas.Exists(entry => ReferenceEquals(entry.Area, area) || entry.Area.Neighbours.Contains(area))
+					: !ai.Agents.Exists(agent => agent.Unit is { } unit
+						&& unit.Plan.Objectives.Exists(objective => objective.Province > 0 && objective.Province < state.Provinces.Count
+							&& ReferenceEquals(network.AreaOf(objective.Province), area))));
 			}
 			if (!drop)
 			{

@@ -932,7 +932,20 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
 
 **When**: every hour, every invasion of every country has its hour and finished ones are dropped; on the 1st of each
 month at hour 1 the failed areas are forgotten; at a country's hour, for a country the AI runs, the areas are ranked and
-the invasions planned.
+the invasions planned. **For the played country**, on every even hour, each of its agents in turn - each headquarters it
+has handed to the AI - ranks and plans with itself given (built 2026-11-28, `reversing/findings/FINDINGS-invasion.md`; the
+listing of `ProcessAI`'s played branch and the planner's agent tests, 2026-11-28): the candidates are the areas of its
+plan's objectives, in their order and each once, that are not the country's own, are held by a friend or an enemy, are
+not landlocked and hold none of the agent's front provinces; one touching the country's coast is not failed for it; only
+units under that agent are taken, fleets as well as divisions; there is no cap; Germany's year rule on London's area is
+not asked; a division that would take the troops past the lift counts at twice its distance by sea, where the AI's own
+planning passes it over; and the agent keeps **two tallies**, cleared as its planning starts: the transports short -
+`(weight - lift) / one transport ship's transport_capability + 1`, where an enemy's area's troops outweigh the lift - and
+the divisions short, N less those picked where none was or fewer than N for an enemy's area. The divisions short go into
+its plan's brigade demand (`agents.md`, section 9); the transports short are its force planner's, the land and ship half
+not built (`agents.md`, section 13). The areas the standing invasions take are worked out once for the hour, before the
+first agent, and only read: a second agent may plan an area the first has just taken up. **Ours**: the original asks this
+of the played country alone, the game's one player; here of every country the AI does not run - every played one.
 
 **The ranking** - only where the country's units can carry four infantry brigades: the coastal areas of the countries at
 war with it (Germany, with its capital's area bordering land held against it, only Norway's, Sweden's, Finland's and
@@ -982,17 +995,22 @@ another is worked out again, by the agent its next division answers to (`reversi
 section 100);
 the **fleets** those carrying nothing; the **lift** their carrying. For each ranked area, best first, while the lift
 holds four infantry brigades: dominions skip every area before 1942 and Germany London's before 1943; N = its **enemy
-strength** (below), at least 1, tripled at a great power's capital - passed over where N brigades' weight is over twice the lift or
+strength** (below), at least 1 - passed over where N brigades' weight is over twice the lift or
 fewer divisions are free; the **landing** (below); the divisions nearest by sea - marines at half the distance, fast
 troops at twice, no armour or garrisons, none bound there already, none past what is left of the lift - while fewer than
-N and their supplies under what the landing's ports land a day and 2; with twice the lift's weight the area fails; with
-fewer than N, nothing. **A friend's area** - or, for Britain and its dominions up to 1941, one holding Paris, Brugge or
+N, **tripled for the picking alone** at a great power's capital, and their supplies under what the landing's ports land
+a day and 2; with fewer picked than N - **the untripled figure** - or with twice the lift's weight, nothing, and the area
+is only passed over that hour, not failed. *Corrected 2026-11-28 on the listing* (`0x89360F` reads the untripled figure, and
+the planner writes no failed list): ours had asked the tripled figure and failed the area for the month on weight, so
+it gave up an invasion of a great power's capital area the original goes on with. **A friend's area** - or, for Britain and its dominions up to 1941, one holding Paris, Brugge or
 Amsterdam, whoever holds it - is **reinforced**: N is one and the enemy strength of each enemy area beside it, not held to 10,
 less one for each of the country's land units not a headquarters already in its group of areas, each it lent the holder
 there and each of its invasions' bound there, at most 5 for those three areas and 20 otherwise, their supplies what the
 force's start from; it lands at its port nearest the country's true capital, the distance times 3000 over the working
-naval base level, its capacity the area's ports'; armour and garrisons may go; nothing is tripled, no area failed for
-weight, one division enough. Britain at the war's start sends the 1st Royal Marines alone from Pembroke to Newcastle for
+naval base level, its capacity the area's ports'; armour and garrisons may go; nothing is tripled, nothing passed over
+for weight, one division enough - **an enemy holding one of the three special areas changes none of this**, its landing,
+capacity and troops being a friend's area's in every step (corrected 2026-11-28: ours had taken an enemy-held special area
+as an enemy's in all but N). Britain at the war's start sends the 1st Royal Marines alone from Pembroke to Newcastle for
 Cherbourg, as the original does (`reversing/findings/FINDINGS-liveread.md`, section 89). Then transports until they carry them and escorts until their power is half their weight - each
 fit, the nearest of each a round, an escort with a submarine a hundred times as far, a carrier a third, a capital ship a
 half. With a transport and room for the smallest division, the **invasion** is made with them all.
@@ -1062,8 +1080,9 @@ is taken away; at the port, the **invasion** on the landing picked again where a
 left, and the area fails for the month - and a `transport` to an objective no enemy holds. **Nothing asks whether
 anything is aboard.**
 
-**Given up** when its area is neither ranked nor beside a ranked one: its fleets sent home, troops aboard a fleet in port
-put off.
+**Given up** when its area is neither ranked nor beside a ranked one - for the played country, when none of its agents
+has a plan objective in that area (`CEU3AI_PruneInvasions`, read on the listing 2026-11-28) - its fleets sent home, troops
+aboard a fleet in port put off.
 
 ## 17. The air (`CAIUnit_ManageAirUnits`, `FINDINGS-reorganise.md`, `FINDINGS-airnaval4.md`, `FINDINGS-airstance.md`)
 
@@ -1296,15 +1315,13 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - ~~The Allies' Baltic ban on patrols and intercepts (`CAIUnit_IsBalticBarredToAllies`), and the four provinces the raid
   passes over.~~ Built 2026-11-21 (section 14, *The Allies' Baltic ban*).
 - Of invasions: ~~the reinforcement of a friend's area by sea (the ranking's second list and the planner's friendly branch)~~ - built (section 9, `CInvasionPlanner`);
-  the tallies of transports and brigades short, which go to the theatre's agent the planner is handed - the played
-  country's alone, so they are **nought for every AI country in the original too** (both adds test for an agent,
-  `reversing/findings/FINDINGS-forceneeds.md`, section 7) - and are read by the force planner's brigade demand and, the
-  played country's arm alone, its want of transport ships: built with the played country's invasions and its delegated
-  planner, below and `agents.md`, section 13 (decided 2026-11-28); ~~the carrier aircraft sent over the
+  ~~the tallies of transports and brigades short~~ - built 2026-11-28 with the played country's invasions (section 16),
+  the brigades in the aircraft wants' demand; the transports wait for the played country's force planner, whose want of
+  transport ships they go into (`agents.md`, section 13) - nought for every AI country in the original too (both adds test
+  for an agent, `reversing/findings/FINDINGS-forceneeds.md`, section 7); ~~the carrier aircraft sent over the
   beach~~ - built 2026-11-27 (section 16, stage 2), on `CDaylight.HoursToAiSunset`, so an enhanced game's fix
   `ai_air_local_sunset` holds for it too; ~~a landed division put under a theatre's headquarters~~ - built 2026-11-28
-  (section 15); the played country's
-  invasions over its own units; and, of stage 3, **the landing beside an objective no enemy holds any more** - where
+  (section 15); ~~the played country's invasions over its own units~~ - built 2026-11-28 (section 16); and, of stage 3, **the landing beside an objective no enemy holds any more** - where
   its area has under four provinces and more than ten friendly land units a province the original gives the `invasion`
   on the nearest neighbour province it may invade (`PickNearestInvadableNeighbourProvince`), and here the fleet is given
   the `transport` to the objective as in every other such case.

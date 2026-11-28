@@ -84,7 +84,8 @@ public class InvasionTickTests
 	}
 
 	/// <param name="secondPort">Hinterland a port too, on the Gulf - further from Kiel by sea than Insel's.</param>
-	private static CGameState State(out CCountry germany, out CCountry poland, bool secondPort = false, bool atWar = true)
+	private static CGameState State(out CCountry germany, out CCountry poland, bool secondPort = false, bool atWar = true,
+		params CSubUnitType[] types)
 	{
 		germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Capital = Berlin };
 		poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Capital = Strand };
@@ -122,6 +123,7 @@ public class InvasionTickTests
 		{
 			MapWidth = 1000,
 			MapHeight = 1000,
+			SubUnitTypes = types.ToDictionary(type => type.Key, type => type, System.StringComparer.OrdinalIgnoreCase),
 		};
 		return state.Paved();
 	}
@@ -420,5 +422,144 @@ public class InvasionTickTests
 
 		Assert.Empty(fleet.Passengers);
 		Assert.Equal(new[] { $"order Transport to unit {fleet.Id} at {Hel}" }, Posted(state));
+	}
+
+	// --- the played country's planning, with an agent (moving.md, section 16) ---
+
+	/// <summary>Infantry the role rule takes for infantry: soft and a whole width.</summary>
+	private static readonly CSubUnitType Foot = Type("infantry_brigade", EUnitBranch.Land, (CSubUnitType.TransportWeight, "5"),
+		("softness", "1"), ("combat_width", "1"));
+
+	private static readonly CSubUnitType Tanks = Type("armor_brigade", EUnitBranch.Land, (CSubUnitType.TransportWeight, "5"),
+		("softness", "0"), ("combat_width", "1"));
+
+	/// <summary>Germany played, a theatre's headquarters at Kiel handed to the AI with its agent, and the unit types known.</summary>
+	private static (CGameState, CCountry, CAgent, CUnit) Delegated()
+	{
+		CGameState state = State(out CCountry germany, out _, false, true, Foot, Tanks, Transport);
+		germany.UnitAi.RunsUnits = false;
+		CUnit headquarters = Unit(state, germany, EUnitKind.Theatre, Kiel, Foot);
+		var agent = new CAgent(Ger, 0) { Unit = headquarters };
+		headquarters.Agent = agent;
+		germany.UnitAi.Agents.Add(agent);
+		return (state, germany, agent, headquarters);
+	}
+
+	/// <summary>A unit put under the headquarters, the agent's land among its land.</summary>
+	private static CUnit Under(CCountry country, CAgent agent, CUnit headquarters, CUnit unit)
+	{
+		country.Units.Remove(unit);
+		unit.Parent = headquarters;
+		headquarters.Children.Add(unit);
+		if (unit.Kind == EUnitKind.Division)
+		{
+			agent.Land.Add(unit);
+		}
+		return unit;
+	}
+
+	private static CUnit DivisionOf(CGameState state, CCountry country, int province, CSubUnitType type, int brigades)
+	{
+		CUnit division = Unit(state, country, EUnitKind.Division, province, type);
+		for (int index = 1; index < brigades; index++)
+		{
+			var sub = new CSubUnit(type)
+			{
+				Id = ++state.LastUnitId, Unit = division, Strength = type.Stats.Values[CSubUnitType.MaxStrength],
+				Organisation = CFixedPoint.FromInt(30), Name = type.Key,
+			};
+			sub.Stats.CopyFrom(type.Stats);
+			division.SubUnits.Add(sub);
+		}
+		// Fit to sail: every brigade at its ceiling.
+		foreach (CSubUnit brigade in division.SubUnits)
+		{
+			brigade.Organisation = COrganisation.Ceiling(state, country, brigade);
+		}
+		return division;
+	}
+
+	/// <summary>
+	/// A division of one brigade at Kiel, which no invasion takes: the area needs one division, so it is what leaves the
+	/// others there spare.
+	/// </summary>
+	private static void Garrisoned(CGameState state, CCountry country, CAgent agent, CUnit headquarters)
+	{
+		Under(country, agent, headquarters, DivisionOf(state, country, Kiel, Foot, 1));
+	}
+
+	private static OpenHOI3.Sim.Supply.CSupplyArea AreaOf(CGameState state, int province) =>
+		OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state).AreaOf(province)!;
+
+	[Fact]
+	public void An_agent_takes_a_division_past_the_lift_and_keeps_the_transports_it_was_short()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit headquarters) = Delegated();
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		// Five brigades of 5 against a lift of 20: 5 over, a transport of 10 short and one more.
+		Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Foot, 5));
+		germany.UnitAi.RankedAreas.Add((AreaOf(state, Hel), 1));
+
+		Garrisoned(state, germany, agent, headquarters);
+
+		CInvasionPlanner.Plan(state, germany, agent, new HashSet<OpenHOI3.Sim.Supply.CSupplyArea>());
+		Assert.Equal(1, agent.InvasionTransportNeed);
+		Assert.Equal(0, agent.InvasionBrigadeNeed);
+		// The two transports cannot carry it, so no invasion is made of it.
+		Assert.Empty(germany.UnitAi.Invasions);
+	}
+
+	[Fact]
+	public void An_agent_keeps_the_divisions_its_invasion_was_short_and_armour_stays_off_an_enemys_beach()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit headquarters) = Delegated();
+		// Two brigades of Poland's in a small area of one port: twice a third of them at the least, two.
+		CCountry poland = state.Country(Pol)!;
+		DivisionOf(state, poland, Hel, Foot, 1);
+		DivisionOf(state, poland, Hel, Foot, 1);
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Foot, 2));
+		Under(germany, agent, headquarters, DivisionOf(state, germany, Kiel, Tanks, 2));
+		Garrisoned(state, germany, agent, headquarters);
+		germany.UnitAi.RankedAreas.Add((AreaOf(state, Hel), 1));
+		agent.InvasionTransportNeed = 7;
+
+		CInvasionPlanner.Plan(state, germany, agent, new HashSet<OpenHOI3.Sim.Supply.CSupplyArea>());
+		// Two wanted against the one division that may land: one short. The planning cleared the old tallies first.
+		Assert.Equal(1, agent.InvasionBrigadeNeed);
+		Assert.Equal(0, agent.InvasionTransportNeed);
+		Assert.Empty(germany.UnitAi.Invasions);
+	}
+
+	[Fact]
+	public void An_agents_ranking_is_of_its_objectives_areas_alone()
+	{
+		(CGameState state, CCountry germany, CAgent agent, CUnit headquarters) = Delegated();
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+		Under(germany, agent, headquarters, Fleet(state, germany, Kiel));
+
+		// At war with Poland, but with no objective the agent ranks nothing.
+		CInvasionPlanner.Rank(state, germany, agent);
+		Assert.Empty(germany.UnitAi.RankedAreas);
+
+		headquarters.Plan.Objectives.Add(new CObjective(Hel, 1));
+		CInvasionPlanner.Rank(state, germany, agent);
+		Assert.Same(AreaOf(state, Hel), Assert.Single(germany.UnitAi.RankedAreas).Area);
+	}
+
+	[Fact]
+	public void The_played_countrys_invasion_is_kept_while_an_agent_has_an_objective_in_its_area()
+	{
+		(CGameState state, CCountry germany, CAgent _, CUnit headquarters) = Delegated();
+		germany.UnitAi.Invasions.Add(new CInvasion(Ger, Hel));
+		headquarters.Plan.Objectives.Add(new CObjective(Strand, 1));
+		CInvasionPlanner.Prune(state, germany);
+		Assert.Single(germany.UnitAi.Invasions);
+
+		headquarters.Plan.Objectives.Clear();
+		CInvasionPlanner.Prune(state, germany);
+		Assert.Empty(germany.UnitAi.Invasions);
 	}
 }

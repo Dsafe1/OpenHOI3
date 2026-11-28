@@ -510,8 +510,9 @@ On the full pass, the plan's min is zeroed and, each where its type is available
 theatre's areas (CAS for the tactical bomber where that is not available); **multi-role** = round(tactical / 2 + naval / 2 +
 transport / 2), each a half rounded to even; **naval bomber** = the naval score rounded to even (`moving.md`, section 12).
 The transport plane and strategic bomber wants are not built (section 13). Posted where it differs. The original adds to
-the demand the brigades an invasion was short, a tally on the agent that only the played country's invasions write - so
-**nought for every AI country** (`moving.md`, section 20) and left out here.
+the demand the divisions an invasion was short, a tally on the agent that only the played country's invasions write - so
+**nought for every AI country** - and so does this since 2026-11-28 (`moving.md`, section 16), a count of divisions added
+to one of brigades as the original's.
 
 ## 10. Between theatres (section F)
 

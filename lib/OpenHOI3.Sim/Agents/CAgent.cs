@@ -90,6 +90,15 @@ public sealed class CAgent
 	/// <summary>The other countries' areas its theatre borders most.</summary>
 	public List<CSupplyArea> FocusAreas { get; } = new();
 
+	/// <summary>
+	/// The transports its invasions were short in its last planning: only the played country's agents are planned with, so
+	/// nought on every AI country's (<c>docs/mechanics/moving.md</c>, section 16).
+	/// </summary>
+	public int InvasionTransportNeed { get; set; }
+
+	/// <summary>The divisions its invasions were short in its last planning, added to the brigades its plan calls for.</summary>
+	public int InvasionBrigadeNeed { get; set; }
+
 	/// <summary>Where its headquarters is wanted, or 0.</summary>
 	public int CommandProvince { get; set; }
 
