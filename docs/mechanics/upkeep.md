@@ -313,8 +313,9 @@ the end.
   country two days in, which the start saves of all three later bookmarks have (**measured**: without it 48, 775 and 856
   doctrine levels were a level short of the save's, and at a gap of four a level short of the country, as the save is),
   and its organisation's first hour runs off the higher figure - Germany's 44 reserves and headquarters of 1939 that
-  were a few hundredths low now agree, 35.077 where they were 35.053 (`CUpgrades.RunAtEntry`). *Ours, not built*: the original's entry
-  does the same for a **loaded** game, a doctrine a level on at every load.
+  were a few hundredths low now agree, 35.077 where they were 35.053 (`CUpgrades.RunAtEntry`). *Ours*, by decision: the original's entry
+  does the same for a **loaded** game, a doctrine a level on at every load, and here a load leaves the levels as saved
+  (`docs/compatibility.md`, entry 34).
 - **Being further behind costs no more a day.** The cost of a technology is divided by the
   levels it is behind, so a brigade pays half its build cost a day over its whole list at
   most, for as long as it takes.

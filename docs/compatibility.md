@@ -635,6 +635,19 @@ the video category by replacing the 'multisample level' setting."
 | why | the three window modes were asked for, and the samples' row was the one given up for them: "I dont even know what that does" |
 | to undo | bind the row's buttons to a sample count again in `CGameOptionsWindow` and `CGameOptions`, leave the heading's text alone, and give the window's mode a row of its own - an enhanced game's `openhoi_game_options` window has room |
 
+## 34. A loaded game gains no doctrine level on entering
+
+**Decided** 2026-11-28: "Keep it as it is." Asked after the pass over the specs listed it as a missing feature; it had
+been left out since 2026-11-15 and listed in `enhanced.md` as a fault, with no entry here.
+
+| | |
+| --- | --- |
+| the original | entering any game - a new one, and a loaded one at every load - runs every country's six shares of IC with nothing to spend; equipment does not move, but a doctrine (a technology with `change = no`) costs nothing, so every brigade behind its country in a doctrine gains a level (`reversing/findings/FINDINGS-unitdaily.md`, section 5; `mechanics/upkeep.md`, section 5). So each save and reload hands out a free doctrine level |
+| here | a new game's entry does it (`CUpgrades.RunAtEntry`); a loaded game's runs the upgrade share for its need alone (`CProduction.RunNeedsAtLoad`), and its brigades come out of the load at the levels the save gave them |
+| a mod loses | nothing a file can say: which technologies are doctrines stays the files' `change` key; the extra level on a load is the exe's |
+| why | a save and a load should leave the game as it would have gone on without them, and a free level at each load is a fault - listed in `enhanced.md` |
+| to undo | give `CUpgrades.Run` `apply: true` in `RunNeedsAtLoad`, once a game has been loaded, and set the save checks beside it |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

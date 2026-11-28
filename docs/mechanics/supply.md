@@ -137,8 +137,11 @@ So:
 **Who is whose puppet** is read from `history/diplomacy`: a `vassal` entry makes its `second`
 the puppet of its `first` from `start_date` up to, and not on, `end_date`. An `alliance`
 entry is kept the same way, for section 5. Guarantees, pacts and relations are read past.
-*Ours:* nothing reads the dates again after the start - Mengjiang becomes Japan's on 12 May 1936
-in the files and stays nobody's here. A puppet made or freed during a game - by a capitulation, a
+**The dates are read only up to the start**, as the original reads them: nothing in a game already running applies a
+history entry, so Mengjiang, Japan's from 12 May 1936 in the files, is so at a later bookmark's start and never in a
+game begun before it. `confirmed` 2026-11-28 on the call graph, and *measured* on the reference games
+(`reversing/findings/FINDINGS-bookmarks.md`, section 2.6); until then this said it as ours. A puppet made or freed
+during a game - by a capitulation, a
 release or a liberation (`war.md`, section 13; `rebels.md`, section 12; `politics.md`, section 11.1) -
 is grouped by the rules above at once, the network being made whole each time it is asked for.
 
@@ -836,7 +839,8 @@ weather and the last convoy attack (`savegame.md`).
 - ~~**Leaders**, which change what a unit uses.~~ Built 2026-10-11 (section 17; `leaders.md`, section 8).
 - ~~**Suppression**~~ (built 2026-11-15, section 8) and **the faction leader's capital** (section 4).
 - ~~**A puppet made or freed during a game**, and an alliance likewise.~~ Both are seen at once, the network being
-  made whole each time it is asked for (section 3); the history's dated entries are still read at the start alone.
+  made whole each time it is asked for (section 3); the history's dated entries are read at the start alone, as the
+  original's (section 3).
 
 ## Not established
 
