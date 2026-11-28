@@ -130,10 +130,14 @@ another type: built since 2026-11-08 (`upgrades.md`, section 3).
   it, if the brigades are not all of one branch or are more land brigades than a division
   may have, or if equipment is asked for that is better than the country's. The original's
   command refuses none of this; its windows do (`builders.md`, section 9).
-- The original also takes a province and a unit to join, and can build a unit at once for
-  nothing, which is how its history files make a unit. A unit to join is built since 2026-11-08, for a line a
-  brigade's change of type or the theatres screen's Build makes (section 6); the province and the build at once are
-  not.
+- The original's command also takes a province and a unit to join, and has a byte that builds the unit at once for
+  nothing. A unit to join is built since 2026-11-08, for a line a brigade's change of type or the theatres screen's
+  Build makes (section 6). **The other two do nothing in the original** [exe], so there is nothing to build
+  (`reversing/findings/FINDINGS-production.md`, corrected 2026-11-28): every one of its callers - the builder
+  windows, the theatres screen, the AI, a licence's purchase and the Lua - passes the build-at-once byte as nought, so
+  every order is queued; and putting a line on the queue clears its province, so the province the theatres screen and
+  the AI pass is kept by no line. ~~It is how the history files make a unit~~: an order of battle's line goes on the
+  queue through the country's save keys, not this command (section 1; `units.md`, section 3).
 
 ## 4. A day
 
