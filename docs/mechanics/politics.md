@@ -390,9 +390,10 @@ so a reserve filled up while mobilised is cut back to its peacetime share, and h
 Finest Hour) come home: a full reserve brigade of the base game's infantry under a -0.5 penalty goes from 30 to 15 and
 gives back 0.5 x 3.33 x 0.5 = 0.832 manpower. The figures are the brigade's own, with its technologies in. Built 2026-11-18 (`CDemobilisation`). **`revolt`**, "Organized
 Revolt!", raises the exile's ready undergrounds in its own land at once, may be pressed where one is ready, and says how
-many are - built since 2026-10-15 (`undergrounds.md`, section 6). *Not built*: making a puppet and liberating a
-country - both buttons are greyed, `create_puppet` saying
-`POL_PUPPET_NO` and `liberate_country` `POL_LIB_C_NO_FACTION`, `POL_LIB_C_WE_EXILE` or `POL_LIB_C_NO_EXILES`. The list
+many are - built since 2026-10-15 (`undergrounds.md`, section 6). ~~*Not built*: making a puppet and liberating a
+country - both buttons are greyed~~ - built since 2026-11-09 (section 11.1), each greyed where its list is empty:
+`create_puppet` saying `POL_PUPPET_YES` or `POL_PUPPET_NO`, and `liberate_country` `POL_LIB_C_NO_FACTION`,
+`POL_LIB_C_WE_EXILE` or `POL_LIB_C_NO_EXILES`, or `POL_LIB_C_POSSIBLE` with the exiles to be had (`CPuppetRowsText`). The list
 of occupied countries and the choice of an occupation policy are built since 2026-10-14: `occupation.md`, section 4.
 
 **Strategic warfare.** `convoys_val`, `allies_val` and `bombs_val` are the three impacts of section 6, two places:
@@ -503,16 +504,17 @@ foreign 13, politics 17 - are distinct in a day**, so no two of a country's work
 government in exile runs none of them, its pass ending at its landless units; each works before the country's units
 move.
 
-**The hour before the first (not built).** The original's first AI pass runs at the new game's hour 0, the frame after
+**The hour before the first (built 2026-11-21).** The original's first AI pass runs at the new game's hour 0, the frame after
 its entry, before the first hour is played (`reversing/findings/FINDINGS-government.md`, E.1; `FINDINGS-aisched.md`), so
 a minister whose first countdown is one and whose hour is 0 - Italy's, Portugal's, Guangxi's and New Zealand's by the
 numbering - works then. Both 1941 start saves hold New Zealand's foreign minister, minister of security, chiefs of staff,
 army and navy other than its history's - 55004, 55062, 55007, 55082, 55085, where the history names 55040, 55061, 55059,
 55007 and 55009 - and each is exactly the pick of the script's `OfficeManagement` at war (*measured*: all eight posts it
 manages, scored on the ministers' personalities): the script's one-in-eleven branch, drawn on the AI's own generator.
-Here the ministers first work in the first hour, so the six posts are the history's, 1004 of 1010; building the pass would
-run every minister at hour 0 - next to the units' entry pass of `agents.md`, section 2.1 - and what it posts would hang on
-draws whose seeding is ours. In that hour, on the 1st, 8th, 15th, 22nd and 29th of the month, it first fills the
+Until 2026-11-21 the ministers here first worked in the first hour, so the six posts were the history's, 1004 of 1010.
+Since then a game's first frame is that pass (`ministers.md`, section 1; `CTick.RunFirstFrame`), every minister counting
+down once at hour 0 - next to the units' entry pass of `agents.md`, section 2.1 - and what it posts hangs on draws whose
+seeding is ours (`docs/compatibility.md`, entry 11). In that hour, on the 1st, 8th, 15th, 22nd and 29th of the month, it first fills the
 empty posts; and then it runs the Lua's `PoliticsMinister_Tick(minister)`. Nothing while a game is being made. A failure
 of the Lua is reported, and ends that day's work.
 

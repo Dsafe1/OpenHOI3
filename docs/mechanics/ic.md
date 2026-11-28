@@ -40,8 +40,9 @@ files: 907 province files state a building's level more than once with the same 
 adding those up would put many of them past the building's maximum of 10. Another 69 repeat
 it with different numbers, where the last one stated is taken to stand. (measured)
 
-*Ours:* one level per building for now. Nothing damages a building yet, so the maximum and
-the current level cannot differ.
+Both levels are held since 2026-10-10 (`bombing.md`): `BuildingMaxLevel` is what was built and `BuildingLevel`
+what works of it. Bombing, a defender falling back and a capture damage what works (`bombing.md`; `landcombat.md`,
+section 7; `war.md`, section 11), and the day's repair fills it again (`CProvinceRepair`).
 
 ## 2. What a building does to its province
 
@@ -227,7 +228,8 @@ other - energy into crude oil, the cap, crude oil into fuel - before the shares 
 - The original rounds the energy through single-precision floats. Whole thousandths go
   through that unchanged up to about 16,000 units, which the smallest of the three limits
   always is; this project uses integers.
-- Industry's need is not kept as a figure of its own, and there is no lend-lease.
+- Industry's need is kept as a figure of its own since 2026-11-15 (above), and lend-lease since 2026-10-13
+  (`aid.md`, section 3): the whole IC received is added to the total after the cap (`CLendLeaseIc`).
 
 A country's total before the cap is its base
 times `1 + GLOBAL_IC + the technology bonus`. `GLOBAL_IC` is what its laws and ministers

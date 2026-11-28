@@ -58,7 +58,8 @@ Every click closes the orders window and any other side menu, and lets go of the
 
 ## Ours
 
-- **No sound**: there is no audio in this engine yet, so an icon coming up plays no `message`.
+- ~~**No sound**: there is no audio in this engine yet, so an icon coming up plays no `message`.~~ Built since
+  2026-11-12: each icon that comes up plays `message`, unless it is already playing (`sound.md`, section 7).
 - A building waiting is listed after the units; the original's one list has them as they came.
 
 ## What looks wrong and is kept

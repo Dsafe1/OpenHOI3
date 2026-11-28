@@ -638,7 +638,7 @@ and 8 January ("Schlachtflotte found 46th Navy fleet in Channel Approach."), and
 **In the client** `--mission=ENG:patrol:10531` gives the strongest fleet of a country that may
 have it a mission for a province - reserve, patrol, intercept, sortie or convoyraid, with
 `:passive` or `:defensive` after the province. With `--war=GER:ENG` that gives the player's own
-missions something to meet, there being no AI to send anything. `--mission=ITA:airconvoyraid:10568`
+missions something to meet by hand. `--mission=ITA:airconvoyraid:10568`
 gives the air unit with the most sea attack that reaches the province the raid from the air.
 
 ### Not built
@@ -647,18 +647,21 @@ gives the air unit with the most sea attack that reaches the province the raid f
   (`confirmed`, `reversing/findings/FINDINGS-navalmissions.md`, 9.1a): the AI makes an order in one way only, and none
   of the tokens it passes is the raid's; no script gives an order. So the AI here gives it to nobody, as the original's. A carrier's aircraft in a battle are built since 2026-10-16
   (`transport.md`, section 13.2), and the air missions are `aircombat.md`'s and `bombing.md`'s.
-- **Weather** and the **AI** - no fleet of a country nobody plays is ever given a mission but
-  by `--mission`. The leaders a raid's battle asks are built since 2026-10-11
-  (`leaders.md`, section 10).
-- **Intelligence** beyond a unit's own part (section 9).
+- ~~**Weather** and the **AI** - no fleet of a country nobody plays is ever given a mission but
+  by `--mission`.~~ The weather is made since 2026-10-15 (`weather.md`) and a raid's battle rounds
+  count it as any sea battle does (`navalcombat.md`, section 3); the AI gives its fleets their
+  patrols, raids and intercepts since 2026-10-19 (`moving.md`, section 14). The leaders a
+  raid's battle asks are built since 2026-10-11 (`leaders.md`, section 10).
+- ~~**Intelligence** beyond a unit's own part (section 9).~~ Read whole and built 2026-10-14 (`intelligence.md`).
 - **Several waypoints for a sortie.**
 - ~~The **message of a patrol's new shadow**, `PATROLTRACK`.~~ Built 2026-11-14 (section 3.1), with a convoy too
   strong and ships lost (section 8.2).
 
 ### Not established
 
-- Whether the intelligence levels are in practice worked out daily or hourly (section 9).
-  It is thought to be daily, which is what is built.
+- ~~Whether the intelligence levels are in practice worked out daily or hourly (section 9).
+  It is thought to be daily, which is what is built.~~ Settled 2026-10-14: made again daily and raised
+  at the end of every hour, both built (section 9; `intelligence.md`).
 - What the original's list of a country's naval bases holds, and in what order (section 1).
 - ~~What an order's two dates are set to by anything but the orders window~~: the AI's patrol is given the hour and a
   week on, its raid three weeks (`moving.md`, section D), and the order ends when the hour reaches the second. An order

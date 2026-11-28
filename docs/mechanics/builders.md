@@ -341,9 +341,10 @@ otherwise `likely`, read in decompiled C.
   registers them was not read.
 - **A pattern with no number in it is given as it is**, where the original's routine for a
   division would count for ever. It can only happen with no text for `DIVISION_NAME`.
-- **The label is the type's name**, and the picture is whatever the interface file gives.
-  The original shows the name and the picture of a historical model.
-- **The description of a wing or a brigade is left empty.**
+- ~~**The label is the type's name**, and the picture is whatever the interface file gives.
+  The original shows the name and the picture of a historical model.~~
+- ~~**The description of a wing or a brigade is left empty.**~~ Both built 2026-11-08, as the original's: the
+  historical model's label and picture, and the brigade's and the wing's descriptions (sections 7 and 12).
 - **A list does not cut its lines off at the side.** The files give lists 533 wide lines
   whose columns run past 850, so the original cannot either; it was not read.
 - **A ticked box is the second frame of its sprite.** Not read.

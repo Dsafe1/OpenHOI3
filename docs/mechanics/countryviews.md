@@ -67,7 +67,8 @@ screen: the text of `OPT_NORMAL` or of `OPT_AICONTROL`, and on the technology sc
 `TECH_AUTOMATED` and `LEADERSHIP_AUTOMATED` for the two halves of it. The buttons
 `mode_arrow_left` and `mode_arrow_right` change it. A screen the AI runs is greyed.
 
-**Ours:** there is no AI, so the line always reads `OPT_NORMAL` and the arrows do nothing.
+Built since 2026-11-06: the line reads the player's record, the arrows hand the screen's area to the AI or take it
+back (`CSetAutomationCommand`), and what the AI then takes from the player is greyed (`frontend.md`, section 4.4).
 
 ## 4. Up and down
 
@@ -121,10 +122,13 @@ left edge.
 
 ## What is not established, in one place
 
-1. **What the top bar's buttons do**, and whether opening one screen closes another.
+1. ~~**What the top bar's buttons do**, and whether opening one screen closes another.~~ Read 2026-11-14: one
+   toggle, which shuts every other screen (section 4).
 2. ~~**How `topcolor_icon` is spread.**~~ Settled 2026-11-18: above, and `interface.md` section 5.
-3. **What the mode arrows do**, there being no AI to hand a screen to.
-4. **The theatres screen.** Theatres shares the base and was not read; diplomacy was, on 2026-10-12, and is
-   `diplomacyscreen.md`, politics on 2026-10-14 (`politics.md`, section 11), intelligence the same day (`espionagescreen.md`).
+3. ~~**What the mode arrows do**, there being no AI to hand a screen to.~~ Read and built 2026-11-06
+   (`frontend.md`, section 4.4).
+4. ~~**The theatres screen.** Theatres shares the base and was not read.~~ Read and built since
+   (`theatresscreen.md`). Diplomacy was read on 2026-10-12, and is `diplomacyscreen.md`, politics on 2026-10-14
+   (`politics.md`, section 11), intelligence the same day (`espionagescreen.md`).
 5. **Whether a screen stops the game or the map.** Here the clock runs on and the map
    under the screen takes no clicks.

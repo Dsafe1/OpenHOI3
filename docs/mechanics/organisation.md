@@ -220,10 +220,10 @@ So going down a conscription law sends the reserves' extra men home and gives th
 the pool, and any law that moves an organisation modifier takes effect at once and not an
 hour later.
 
-*Ours:* nothing changes a law yet - there is no politics screen and no AI - so nothing
-calls this in a game. `COrganisation.HoldToCeilings` is the routine, built because the
-savegames cannot be read without it (section 7) and so that whatever first changes a law
-has it to call; `CBuildQueue.RecalculateAll` is the queue's half, and waits the same way.
+~~*Ours:* nothing changes a law yet - there is no politics screen and no AI - so nothing
+calls this in a game.~~ A change of law calls it since 2026-10-14, by the politics screen, the AI and the script
+(`CLaws`; `politics.md`, section 9). `COrganisation.HoldToCeilings` is the routine, built first because the
+savegames cannot be read without it (section 7); `CBuildQueue.RecalculateAll` is the queue's half.
 
 ## 6. What officers are for, in one place
 
@@ -290,16 +290,21 @@ stops, and ships and wings take the country's ratio like the rest.
 
 ## What is not built
 
+Everything this listed is built, each item below saying where.
+
 - ~~**A commander's reach**, and so his part of the ceiling (section 2).~~ Built:
   `leaders.md`, section 8.
-- **Being carried**, which stops the hourly return (section 3), and the paratroop and
-  redeployment rules beside it.
+- ~~**Being carried**, which stops the hourly return (section 3), and the paratroop and
+  redeployment rules beside it.~~ Built: an army aboard a fleet at sea gets nothing back (`transport.md`, section 5),
+  a dropped unit's organisation is multiplied once after the drop (`transport.md`, section 13.4), and a strategic
+  redeployment's loss since 2026-11-18 (section 3).
 - ~~**Anything that changes a law**, so section 5 is never called in a game.~~ A change of law
   holds a country's brigades (`politics.md`, section 9), and a new game's Lua changes are run
   after its two days, as section 7 has it: every brigade of the start save the first screen's
   since 2026-11-14 (`OpenHOI3.SaveCheck firstdays`, 3,792 of 3,792).
-- **Units lent to another country**, which count for and take the ratio of the country
-  that lent them.
+- ~~**Units lent to another country**, which count for and take the ratio of the country
+  that lent them.~~ Built with lending, 2026-11-09 (`expeditions.md`): a lent unit takes its lender's figures, and is
+  counted by its lender within a faction and by nobody outside one (section 1).
 - ~~**The supply network.**~~ Built: a unit is given its share of what lies in the province
   it draws on (`supply.md`, section 13), so one beyond its supply lines loses organisation
   for want of supply as in the original.

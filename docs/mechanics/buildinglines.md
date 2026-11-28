@@ -208,11 +208,11 @@ moved. That is the original pricing again only on a day a line finishes, which t
 
 ## Not built
 
-- **The AI**, whose production minister orders every building with a province. The province view's building buttons,
-  the player's way to forts and infrastructure, are built (`provinceview.md`, section 4).
-- **BlackICE's history lines of buildings** (`history/units`, `building_construction`), which the order of battle's
-  reader reports and passes over; Their Finest Hour has none.
-- ~~Convoys, the queue's third kind of line.~~ Built 2026-10-15: `convoylines.md`.
+What this listed is built: the AI's production minister orders buildings through `CConstructBuildingCommand`
+(`ministers.md`, sections 4 and 7), as the province view's building buttons do for the player (`provinceview.md`,
+section 4); BlackICE's lines of buildings in an order of battle (`building_construction`) are put on the queue since
+2026-11-19 (`units.md`, *A file of units as a game runs*); and convoys, the queue's third kind of line, since
+2026-10-15 (`convoylines.md`).
 
 ## Not established
 

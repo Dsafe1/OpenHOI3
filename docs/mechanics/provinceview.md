@@ -193,8 +193,10 @@ opens.
 **The `allied_cooperation` box** shows the flags of the allies P has asked to take this province, in the order asked.
 
 **An allied objective** is kept by both: the asked country holds the province and who asked, the asker the province and
-whom. Leaving a faction clears every objective either way. **Nothing reads it here**: the original's AI takes it as a
-nudge (`reversing/findings/FINDINGS-aifields.md`, section 1), and the AI is not built.
+whom. Leaving a faction clears every objective either way. The original's AI takes it as a nudge
+(`reversing/findings/FINDINGS-aifields.md`, section 1), and so does the unit AI here since 2026-10-17: at war, the
+provinces its faction's members ask of a country are its priority provinces, a hundred more on an objective's priority
+(`agents.md`, section 7.4).
 
 ## 7. The other tooltips
 
@@ -270,8 +272,9 @@ and then of `local_resources` in the province; "\n"; the sources of the good's `
 
 ## Not built
 
-- What an asked ally is shown of an allied objective - the outliner's row, alert 15, the map's marker - and what its AI
-  makes of it.
+- What an asked ally is shown of an allied objective on the map, its marker. ~~The outliner's row, alert 15 and what its
+  AI makes of it~~ are built: the row since 2026-11-03 (`outliner.md`, section 7), the alert since 2026-11-09
+  (`alerts.md`, section 4), the AI's priority provinces since 2026-10-17 (`agents.md`, section 7.4).
 - The province pictures, `provimg_<id>.dds`: neither install has one; the path is asked and passed over.
 
 ## Not established

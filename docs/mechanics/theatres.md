@@ -5,8 +5,8 @@ land has its **fronts**, the runs of its provinces that touch another holder's l
 makes its **theatres**, regions of its land each with a front to watch, merged and kept from one making to the next;
 each theatre has a **headquarters**, a theatre-level unit it adopts or makes. The fronts are also what the foreign
 minister's readiness for a prepared war counts (`foreignminister.md`, section 7), which until now waited for them: Danzig
-and the Marco Polo Bridge among them. Nothing moves a unit yet: the next piece, the AI's unit agents, works inside the
-theatres.
+and the Marco Polo Bridge among them. Nothing here moves a unit: the next pieces, the AI's unit agents (`agents.md`) and
+their moving and attacking (`moving.md`), work inside the theatres.
 
 Read out of the original in `reversing/findings/FINDINGS-theatres.md`; the owner areas the fronts belong to are the supply
 network's (`supply.md`, section 2, `reversing/findings/FINDINGS-supplynetwork.md`), and the strategy the theatres hang off
@@ -264,8 +264,10 @@ theatre-level unit that was removed - is put under it.
   United States' theatres are made with it, which the start save of that bookmark has - the island in a theatre of 31
   provinces of Alaska and the Pacific, numbered 76 - where it was made after the island had gone and the rest went into the
   mainland's (**measured**, `Ireland1941_12_11_00.hoi3`).
-- **Not built**: the fronts by the sea (section 2), which nothing reads; the AI's unit agents, which the original tells of every theatre made,
-  kept or dropped and which put the history's other top-level units under a theatre - the next piece; ~~and what the
+- **Not built**: the fronts by the sea (section 2), which nothing reads; ~~the AI's unit agents, which the original tells of every theatre made,
+  kept or dropped and which put the history's other top-level units under a theatre - the next piece~~ - built 2026-10-17,
+  an agent made with each theatre and removed with it, and the units with no parent put under a theatre's headquarters
+  (`agents.md`, section 1); ~~and what the
   original does for a played country at war in section 6~~ - nothing, read 2026-11-21 (section 6).
 
 ## 13. Checked against the start save

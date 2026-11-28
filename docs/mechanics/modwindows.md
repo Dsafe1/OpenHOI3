@@ -445,13 +445,16 @@ the run's files itself, by `io.open` and `OpenHOI3.Files` under the working fold
 **The mod's collection itself does not work on this engine** - the user's, the same day, having tried it; it
 makes its folders with the shell's `mkdir` through `os.execute`, from the ministers' ticks, and why it fails was
 not looked into: "lets ignore that for now". So no real series has been read here, and none will be this way: the
-collection is to become a record of the engine's own (`docs/enhanced.md`, *Interface*).
+collection is a record of the engine's own since 2026-11-24, which the Statistics page reads and which leaves the
+Setup page out (`statisticsrecord.md`, section 9).
 
 ## Not built
 
-- Orders beyond the conversion's (section 6.1), and a command a mod defines itself.
+- A command a mod defines itself. Orders beyond the conversion's are built: the original's own commands, posted from
+  `Collect` since 2026-11-22 (section 6.1), and a fix switched by `OpenHOI3.SetFix` since 2026-11-27 (section 6.6).
 - A button for the window on a screen of the game.
 - Looks a mod declares itself, the overlay's Grey, and a text size that is kept.
-- Sorting a table by a column's header, and the rest of the library's widgets.
+- The rest of the library's widgets. Sorting a table by a column's header is built since 2026-11-26
+  (`BeginSortedTable`, section 4).
 - A scrollbar across a picture wider than its pane, which the overlay's sprite has: a child takes no flags here.
 - The pages in the front end: they are a game's.

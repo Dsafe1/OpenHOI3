@@ -72,7 +72,8 @@ the top bar's three.
 `confirmed` **`transports_value`** and **`escorts_value`** are how many the country has,
 followed by ` (+N)` when `N` are being built and by nothing when none are.
 
-*Ours:* nothing makes a bomb yet, so the first reads `0.00`. The other two are the
+The first is the stock the month's `nuclear_production` builds since 2026-11-09 (`nukes.md`, section 1). *Ours:* the
+other two are the
 transports and escorts the country has on no convoy (`convoys.md`, section 3), and `N` the
 ships the queue's convoy lines still have to give, ten an item (`convoylines.md`, section 4).
 That "how many the country has" means the free ones and not those on convoys as well is
@@ -107,9 +108,10 @@ the top piece, the close button, the headline and the automation line with its a
 and the window comes up over that. `builders.md` has the four. Built 2026-10-08.
 
 The building buttons open the confirm-build dialog (`buildinglines.md`, section 2), and so
-do `convoy` and `escort`, for transports and escorts (`convoylines.md`, section 1). *Not
-read:* what the theatre buttons and the checkbox do. *Ours:* `theatres_calc_button` is hidden
-and `escort` disabled as above; the rest are drawn as their files have them and do nothing.
+do `convoy` and `escort`, for transports and escorts (`convoylines.md`, section 1). `convoy_button` shows the convoy
+settings since 2026-11-08 (`convoywindows.md`, section 3), and `auto_deployment_checkbox` is the automatic deployment,
+since 2026-11-06 (`frontend.md`, section 4.4). *Not read:* what the theatre buttons do. *Ours:* `theatres_calc_button`
+is hidden and `escort` disabled as above; `theatres_assign_button` is drawn as its file has it and does nothing.
 
 ## 6. The four lists
 
@@ -153,13 +155,15 @@ table gives the key a space of its own, ` IK`; the English has none. `confirmed`
   called: top, up, down, bottom.
 - **The date** is written as the research queue's is, year first
   (`technologyscreen.md`, section 6).
-- `unit_target` is empty and `original_country` hidden: nothing is built for a unit in
-  the field or for another country.
+- `unit_target` names the headquarters a line is aimed at, where it is aimed at one - the theatres screen's Build
+  aims its lines so (`theatresscreen.md`) - and is empty otherwise. `original_country` is hidden: nothing is built for
+  another country.
 
 ### The other three
 
-*Not read:* the lines. *Ours:* all three are empty: no AI asks for anything, and there is
-no trade and no convoy.
+~~*Not read:* the lines. *Ours:* all three are empty: no AI asks for anything, and there is
+no trade and no convoy.~~ Built since: the trade list (`trade.md`), the convoy list (`convoywindows.md`, section 2)
+and the AI's needs (`theatresscreen.md`; `messages.md`, section 4.1).
 
 ## 7. Ours
 
@@ -173,8 +177,9 @@ no trade and no convoy.
   **`--builder=division:type,type`** - or `ship:`, `air:`, `brigade:` and one type - opens
   the window that orders one with that in it; an exclamation mark at the end gives the
   order as well.
-- **`slider_automation_setting`** and the two arrows beside it are drawn as their file has
-  them; what the original writes there was not read.
+- ~~**`slider_automation_setting`** and the two arrows beside it are drawn as their file has
+  them; what the original writes there was not read.~~ Read and built 2026-11-06: the slider automation
+  (`frontend.md`, section 4.4).
 
 ## 8. Tooltips
 
@@ -222,7 +227,8 @@ leaves out the flat term its yield has, and one with nothing built reads `-0.10%
 | anything else | `PEN_FULL_SPEED` for a line paid a full day, `PEN_PARTIAL_PROGRESS` with the part as a whole percentage, cut, or `PEN_NO_PROGRESS` | |
 
 `£` and a name draw a unit's counter (`tooltips.md`, section 7). A line that upgrades a brigade
-says `BRIGADE_UPGRADE_MIL_CON_INFO` instead; nothing upgrades through the queue here.
+says `BRIGADE_UPGRADE_MIL_CON_INFO` instead - a brigade's change of type, built since 2026-11-08 (`upgrades.md`,
+section 3).
 
 *Ours:*
 
@@ -239,11 +245,12 @@ says `BRIGADE_UPGRADE_MIL_CON_INFO` instead; nothing upgrades through the queue 
 
 1. **Little was seen running.** One thing was confirmed on 2026-10-08: a
    falling resource is a red number with no minus sign. The rest is from the bytes.
-2. **What the buttons do**: the theatre buttons and the checkbox - and the five on a line
+2. **What the buttons do**: the theatre buttons - and the five on a line
    of the build queue. The building, convoy and escort buttons are read (`buildinglines.md`,
-   `convoylines.md`). The four that order units are
+   `convoylines.md`), and the checkbox (`frontend.md`, section 4.4). The four that order units are
    read (`builders.md`).
-3. **The lines of three of the four lists.** The build queue's are read (section 6), all
+3. ~~**The lines of three of the four lists.**~~ Read since: the trade list's, the convoy list's and the AI's needs
+   (section 6). The build queue's are read (section 6), all
    but how its date is written; **none of it has been looked at beside the running game**.
 4. ~~**`slider_automation_setting`** and its arrows.~~ Read and built (`frontend.md`, section 4.4).
 5. ~~**The trade list and the convoy list**, whose builders were found and not read.~~ Read and built (`trade.md`,

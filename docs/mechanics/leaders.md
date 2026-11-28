@@ -79,8 +79,8 @@ up for as long as his experience is **strictly above** the next floor. Neither i
 lowered, so the file's skill is the least he has. `confirmed`
 
 `max_skill` is not a cap: it sets how fast he learns (`reversing/findings/FINDINGS-leaders.md`,
-section 1). Nothing during play changes it. **How a leader learns is not built** - he learns
-only in battle, which is the third piece.
+section 1). Nothing during play changes it. He learns only in battle, built on 2026-10-11 with the third piece
+(section 11).
 
 ## 3. Traits
 
@@ -597,7 +597,9 @@ trait alone.
   is no loss of skill (`reversing/findings/FINDINGS-leaders.md`) - and **a general who commands a
   unit is taken off it**, whichever way; an admiral or an air marshal keeps his;
 - **removing all** leaves every unit of the country with nobody, at no cost of organisation; the
-  original passes over a unit lent to another country, and none is lent here;
+  original passes over a unit lent to another country. Units are lent here since 2026-11-09 (`expeditions.md`): a
+  unit on loan stands in its receiver's list, and the receiver's command passes it over (`CRemoveAllLeadersCommand`
+  takes only units with no lender), so neither country's command reaches it;
 - **the checkbox** turns the country's `auto_assign_leaders` the other way (section 5).
 
 In a battle's window each side shows its highest ranked leader's portrait and name, and the
@@ -733,12 +735,18 @@ in the box over a row's trait icon.
 
 ## Not built
 
-- `winter_attrition` waits for attrition. The practical knowledge a battle gives.
-- **The aggressiveness a side's leader picks a tactic with**: it comes from plans and a unit's
-  own setting, neither of which exists here, so it is 0.
-- **A unit aboard a ship or an aircraft**, which the leader button refuses: nothing carries yet.
-- **The AI's own reshuffle of its leaders**, and the headquarters it makes; leaders made,
-  killed or changed by events.
+- ~~`winter_attrition` waits for attrition. The practical knowledge a battle gives.~~ Built: attrition with the
+  trait on 2026-11-14 (`upkeep.md`, section 3a), the practical a battle gives on 2026-11-18 (`research.md`,
+  section 10).
+- ~~**The aggressiveness a side's leader picks a tactic with**: it comes from plans and a unit's
+  own setting, neither of which exists here, so it is 0.~~ Built 2026-11-09 (`landcombat.md`, section 11;
+  `unitpanel.md`, section 9).
+- **A unit aboard a ship or an aircraft**, which the original's leader button refuses. Carrying is built since
+  2026-10-15 (`transport.md`), and the button here does not ask it (`CUnitPanelText.MayChangeLeader`).
+- ~~**The AI's own reshuffle of its leaders**, and the headquarters it makes; leaders made,
+  killed or changed by events.~~ Built: the AI's promotions (`moving.md`, section 13), the headquarters it makes
+  (`agents.md`, section 4; `theatres.md`), and `kill_leader`, the one effect on a leader the script has, since
+  2026-10-12 (`effects.md`).
 
 ## Not established
 

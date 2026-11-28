@@ -292,14 +292,17 @@ never is**, the drift line or `DIP_ALIGNED_DRIFT` being written first. Last, the
 
 ## Ours
 
-- **What does not exist yet answers nothing**: there are no truces, debts, lend-lease or spy missions,
-  so their status lines are never written; **the drift list is not built**, though influence and
-  alignment are (`agreements.md`); there are no war goals, so the goal list is empty; the ceiling's
-  claims hold for nobody, casus belli not being built. Influence, alignment, pacts, embargoes and
-  access have their status lines and the breakdown its access line since 2026-10-13.
-- **There is no AI**: `automation_setting` reads `OPT_NORMAL` and the arrows do nothing
-  (`countryviews.md`) and `trade_automate_checkbox` does nothing. The action list holds the
-  agreements' first half (`agreements.md`, section 7).
+- **Five status lines are not written**: truces (`war.md`), debts and lend-lease (`aid.md`) and spy
+  missions (`espionage.md`) are built, but `TRUCEWITH`, `CD_DEBT`, `LEND_LEASE_TO_LIST`,
+  `LEND_LEASE_FROM_LIST` and `ON_MISSION` are not yet asked of them. Influence, alignment, pacts,
+  embargoes and access have their status lines and the breakdown its access line since 2026-10-13. The
+  goal list and the drift list are built (*War goals and influence*, below). The ceiling counts its
+  claims since casus belli were built (`war.md`, section 5), but its tooltip does not yet write the
+  `WARNE_CLAIMS` line (6.2).
+- ~~**There is no AI**: the arrows do nothing and `trade_automate_checkbox` does nothing.~~ The automation
+  arrows hand the screen to the AI and `trade_automate_checkbox` turns Automate Trade (`frontend.md`,
+  section 4.4; `trade.md`). The action list holds every kind the original lists - the agreements, aid,
+  war, factions, expeditions and trade (`agreements.md`, section 7).
 - **The panel is filled every frame**, where the original fills it on every frame on which a figure it
   watches has moved, which is nearly every frame; the status list is made again only where its lines
   have changed, which keeps its scroll as the original's putting it back does.

@@ -82,7 +82,8 @@ always holds.
    (`CGameState.FogOfWar`, `CFogOfWarCommand`), a switch of the debug menu (Shift and 4) that posts the command. *Ours*
    besides: what everyone knows is made again the moment it is turned, where the original's flag waits for the day's
    rebuild; and it is not saved, as the original's is not.
-2. **Undergrounds**: a country's underground provinces give it and its list 9. *Not built*: there are no undergrounds.
+2. **Undergrounds**: a country's underground provinces give it and its list 9. *Not built*: the undergrounds are
+   built since 2026-10-15 (`undergrounds.md`), and give nobody knowledge yet.
 3. **Neighbours.** For every land province P with a controller, over its edges, each land neighbour N:
    - N is known **at least 3** by P's controller and each country on its list;
    - for each unit in P whose owner is not P's controller - and is not the owner of the unit before it in P's list of
@@ -92,7 +93,7 @@ always holds.
      gives 4 and each 0.1 more one more.
 4. **The province itself**, for every province P:
    - **9** for its controller and each country on the controller's list;
-   - 9 for its underground's owner and its list (*not built*);
+   - 9 for its underground's owner and its list (*not built*, as step 2);
    - each unit's **intelligence grants** (`espionage.md`, section 7) with days left give their country at least the
      grant's level, held to 9;
    - each unit whose owner is not P's controller gives its owner **9 on land**, and at sea 9 where a battle at sea is

@@ -90,7 +90,7 @@ first, green [mod: the .gfx, the .dds]:
 | `messageicon_pause` | `pausepopup` | a popup, and the clock stopped |
 | `messageicon_log` | `log` | a line in the log |
 | `messageicon_dialog` | `popup` | a popup |
-| `messageicon_map` | `onmap` | the map's text - not built here (`messages.md`, *Ours*) |
+| `messageicon_map` | `onmap` | the map's text, built 2026-11-21 (`messages.md`, section 6) |
 
 A click on any of a row's boxes writes **all four** of that row's boxes into the type, at once, for every later message
 of it [exe]. Nothing is written to the disk until Close.

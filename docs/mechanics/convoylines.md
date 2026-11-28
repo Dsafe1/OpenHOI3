@@ -43,7 +43,7 @@ The dialog, for transports and for escorts:
 - nothing is paid and nobody is told.
 
 **The AI's production minister** posts the same order from the install's Lua, `CConstructConvoyCommand(tag, escort,
-amount)` - not built here (*Not built*).
+amount)` - built with the minister (`ministers.md`, sections 4 and 7).
 
 ## 2. The price
 
@@ -160,9 +160,9 @@ after it went to the next.
 
 ## Not built
 
-- **The AI**, whose production minister orders transports and escorts in the install's Lua, `ConstructConvoys`.
-- ~~**BlackICE's history lines of convoys** (`history/units`, `convoy_construction`)~~ - built (section 5), as its
-  building lines are.
+What this listed is built: the AI's production minister orders transports and escorts in the install's Lua,
+`ConstructConvoys`, through the order of section 1 (`ministers.md`, section 4), and BlackICE's history lines of convoys
+(`history/units`, `convoy_construction`) are put on the queue (section 5), as its building lines are.
 
 ## Not established
 
@@ -170,4 +170,5 @@ after it went to the next.
   escorts dialogs: nothing sets them. A screenshot of the dialog after pressing `convoy` would settle it.
 - **Which category picture a convoy line shows**: the buildings', last in the file, is inferred.
 - **That a transport line loaded from a save shows a share of nought until its next day** - the original reads the
-  second `status = no` as a number over the share. No save is loaded here, so it does not arise.
+  second `status = no` as a number over the share. Saves are loaded here since 2026-11-04 (`savegame.md`, section 5),
+  and the loader passes over a `status` of yes or no, so a loaded line keeps its share.

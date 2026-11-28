@@ -721,8 +721,10 @@ adoption gives Prepare and the air and naval stances lowest.
 
 ## What is not built
 
-- **A leader's name on a counter**, and the orange corner of a unit with a brigade being
-  changed into another type, which nothing here makes.
+- ~~**A leader's name on a counter**, and the orange corner of a unit with a brigade being
+  changed into another type.~~ Built: the orange corner on 2026-11-08 with the brigade upgrades (section 2,
+  `CCounterShading`; `upgrades.md`), and the leader's name, by `show_unit_names`, on 2026-11-14 (section 2,
+  `CCounterText.Name`).
 - **The red frame of a moving unit's pointer.** Its picture has a green one and a red
   one; when the original shows the red was not read.
 - ~~**Dragging a unit's line onto the map.**~~ The original has no such drag; the line goes into the order of battle

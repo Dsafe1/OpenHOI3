@@ -737,14 +737,19 @@ each row's strength 1.
 
 ## Not built
 
-- **The panel for several units selected** - its load, load on aeroplanes and unmount - waits for selecting several.
+- ~~**The panel for several units selected** - its load, load on aeroplanes and unmount~~ - built with selecting several,
+  2026-10-16 (section 12; `selection.md`, section 5).
 - A paratrooper's and a transport plane's technology efficiencies: no reader of `paradrop_mission` or
   `transport_supplies_mission` of their own was found. Since 2026-11-21 both count as their orders' mission efficiency
   in a battle, as every mission's does (`landcombat.md`, section 4; `CMissionEfficiency`).
-- The AI: nobody but the player boards, lands or orders a transport or an invasion, the original's AI posters of the two
-  commands and its use of the progress among them (`reversing/findings/FINDINGS-invasion.md`).
-- A fleet merged, split or with ships moved out: there are no such orders yet.
-- The province the warning's message goes to on a click (its GOTO).
+- ~~The AI: nobody but the player boards, lands or orders a transport or an invasion~~ - built: the AI's sealift boards
+  and lands its divisions and its invasions are planned, loaded and landed (`moving.md`, sections 15 and 16).
+- ~~A fleet merged, split or with ships moved out: there are no such orders yet~~ - built: the merge button and the AI's
+  join orders (`selection.md`, section 5.4), the new-unit button's split with Ctrl (`unitpanel.md`, section 7.1) and the
+  reorganise window, which moves ships between two fleets (`reorganise.md`); section 6 says what each does to the
+  passengers.
+- ~~The province the warning's message goes to on a click (its GOTO)~~ - built: the first landing unit's province,
+  *inferred* (`messages.md`, section 4.1; `CMessageGotos`).
 
 ## Not established
 

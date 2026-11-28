@@ -130,7 +130,7 @@ forbids it**; being late gives no bonus.
   true root is 2.236; 10 gives 3.179. Section 7 has the steps.
 
 Where another country shares a category with this one, the higher of the two abilities is
-used. *Ours:* nothing is shared yet.
+used - built since 2026-10-13 (`aid.md`, section 2; `CCountry.Ability`).
 
 The steps, in order, each product divided by 1000 and truncated before the next:
 
@@ -253,11 +253,11 @@ progress needs.
 ## 8. Ours, and what the savegames confirm
 
 - **The queue is set by a command**, whole: a list of technologies, each of which must
-  exist, appear once and be allowed. There is no AI, so nothing queues anything unless a
-  command does.
+  exist, appear once and be allowed. A country nobody plays has its queue filled by its tech minister since
+  2026-10-16, through `CStartResearchCommand` and `CStopResearchCommand` (`ministers.md`, sections 2 and 3).
 - **A level's effect applies at once**, by rebuilding the country's technology totals.
-- **Nothing is shared between countries**, and the custom-game ceiling on a technology's
-  level is not there.
+- **A theory shared between countries** is read at the higher of the two levels since 2026-10-13 (section 3;
+  `aid.md`, section 2). The custom-game ceiling on a technology's level is not there.
 - **A history file's abilities and levels are taken as written.** (measured: the savegame
   of 1 January has every country's abilities exactly as its history file gives them, 1316
   of 1316.)

@@ -82,7 +82,7 @@ This file is the order of work across the two repositories and what was decided 
    built**: script that leans on a condition the original does not know needs one the original answers false and
    the enhanced mode true, and this engine gives none yet, so the mod's document forbids such conditions until it
    does. It is wanted before step 7's first rule that script can ask.
-6. **The first features.** The first is built, the second not.
+6. **The first features.** Both are built, the first on 2026-11-21 and the second from 2026-11-22.
    - *More game options*. **Built 2026-11-21** (`mechanics/gameoptions.md`, section 5): two more rotating autosaves,
      scrolling at the screen's edge and where an event's window comes up, as four rows on the game options' **Game
      tab** - not a tab of their own, by the user's choice: the window's four tabs fill its width, and a fifth in
@@ -114,8 +114,10 @@ This file is the order of work across the two repositories and what was decided 
      countries, and Statistics, which reads the run's files and draws a line a series (`PlotLines`). Not carried
      over: all series in one plot, the dates under the mouse, the mod's external plotting tool. **The collection
      itself, the mod's Lua from the ministers' ticks, does not work on this engine** (the user's, having tried
-     it) and is set aside: after the port it is to read a record of the engine's own, and the sliders' and trade
-     AI's pages to move into the game's own screens (`enhanced.md`, *Interface*).
+     it) and is set aside: **since 2026-11-24 the page reads a record of the engine's own** - every country's
+     figures a day, kept in the game and its save, the collection a rule of the lobby, and the Setup page gone
+     (`mechanics/statisticsrecord.md`, section 9) - and the sliders' and trade AI's pages are in the game's own
+     screens since the same day (`mechanics/nativepages.md`).
      **And Options and Help**, the same day. Help's three pages - Misc, Ministers + Buildings, National Focus -
      are the mod's text and data drawn. Options is one page, Utility Options, on the window's own settings, which
      the engine holds and a page reaches through `OpenHOI3.Window` (`mechanics/modwindows.md`, section 6.4): the
@@ -134,7 +136,10 @@ This file is the order of work across the two repositories and what was decided 
      and in an enhanced save (`mechanics/combatreports.md`), and BlackICE's page counts a country's over a period
      and lists its last sixteen - with none of the DLL's files, campaign numbers and sessions, a save loaded having
      its own record with it.
-     **Not built**: the other two, which are the engine's own interface. **The two reads Country Modifiers asked of BiceLib are built** the
+     **The other two are built since**, in the engine's own interface: the unit inspector on 2026-11-22, as the card of
+     a whole unit opened from the ribbon over its brigades in an enhanced game (`mechanics/brigadecard.md`, section 7),
+     and the custom map mode on 2026-11-24, a list a right click on the Infrastructure, Resources or Supply button
+     opens (`mechanics/custommapmodes.md`) - both tried with `--click` and not reviewed in play. **The two reads Country Modifiers asked of BiceLib are built** the
      same day, `OpenHOI3.OffmapIc` and `OpenHOI3.Trickleback`, the first with the fix `offmap_ic` it reads. The setting's effect for script is not wanted for now (`enhanced.md`, *Rules*). Agreed, 2026-11-22: **no single file that registers the pages** - one a submod would have to
      overwrite - but a file a page, found by listing a folder over every layer; and the widgets a page may ask for
      grow as pages need them ("lets not limit ourselves"). What a mod declares in `.gui` files stays for what stands

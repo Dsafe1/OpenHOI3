@@ -133,7 +133,7 @@ member already.
 ## 5. What the rules do
 
 - **`limited_war`**: the player's action list offers Declare Limited War (`war.md`, section 10). The AI's
-  limited wars wait for the AI.
+  foreign minister declares a prepared war limited where its faction has the rule (`foreignminister.md`, section 6).
 - **`allience_wide_guarantee`**: a guarantee given by a member is **also given by every other member of its
   faction**, each a guarantee of its own "by the faction", from the same hour; the guarantee's dialog adds
   `ALLIES_GUARANT`. A guarantee by the faction is called to arms like any other when the guaranteed country is
@@ -235,10 +235,14 @@ the current game?", Resign and Continue (C.8). **Built since 2026-11-08: `endgam
 ## Not built
 
 - **The custom game's leave and join** (B.1): there is no custom game.
-- **The AI inviting, and limited wars by the AI**: the foreign minister is not built.
+- ~~**The AI inviting, and limited wars by the AI**~~ - built with the foreign minister, 2026-10-16: the install's Lua
+  posts its invitations through `CFactionAction`, and a prepared war is declared limited by `PrepareLimitedWar` or the
+  faction's rule (`foreignminister.md`, sections 4 to 6).
 - ~~**The victory conditions' random fill**~~ - built 2026-11-21 (section 8); Their Finest Hour never needs it, and a
   mod that does is told so.
-- **`release_vassal`** and the liberation and puppet commands that also join a faction.
+- ~~**`release_vassal`** and the liberation and puppet commands that also join a faction~~ - built 2026-11-09
+  (`effects.md`, section 8; `politics.md`, section 11.1: `CCreateVassalCommand` and `CLiberateCountryCommand` put the
+  puppet in its overlord's faction with its wars).
 
 ## Not established
 

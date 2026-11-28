@@ -91,7 +91,7 @@ levels of the technology that gives 2.5% back, and on specialist training.
 *Ours:* the original has one more term in each, what technology has done to that one unit
 type's cost and time, which no file of Their Finest Hour sets (`upkeep.md`, section 6).
 And it has a second way to price a line, for a brigade in the field being turned into
-another type: not built.
+another type: built since 2026-11-08 (`upgrades.md`, section 3).
 
 ## 3. Ordering
 
@@ -125,7 +125,9 @@ another type: not built.
   may have, or if equipment is asked for that is better than the country's. The original's
   command refuses none of this; its windows do (`builders.md`, section 9).
 - The original also takes a province and a unit to join, and can build a unit at once for
-  nothing, which is how its history files make a unit. None of the three is built.
+  nothing, which is how its history files make a unit. A unit to join is built since 2026-11-08, for a line a
+  brigade's change of type or the theatres screen's Build makes (section 6); the province and the build at once are
+  not.
 
 ## 4. A day
 
@@ -324,7 +326,9 @@ save writes the deployment's number, and the original finds a deployment by noth
 *Ours:* the original gives the next unit of a series the number two after the last, which
 collides with the first brigade's. Here the next of a series takes fresh numbers for its
 unit, passing over two after it, and for its brigades. And a line may be
-aimed at a unit in the field, which the finished brigade then joins: not built.
+aimed at a unit in the field, which the finished brigade then joins: built since 2026-11-08 -
+a change of a brigade's type makes one, and the theatres screen's Build one aimed at a
+headquarters (`upgrades.md`, section 4; `theatresscreen.md`).
 
 ## 7. Cancelling, moving and placing
 
@@ -391,8 +395,11 @@ nearest province of the capital's area where the target's will not do - and asks
 - **The queue is `OpenHOI3.Sim.Construction`**: `CBuildQueue` has the rules, a line is a
   `CConstruction` of `CBrigadeOrder`s, and four commands change it - order, cancel, move,
   place. `CDeployment` has where a finished unit may go and whom it may join.
-- **Only the player's queue moves by anything but the day.** There is no AI, so no other
-  country orders, cancels or places anything; a unit one of them finishes waits for ever.
+- ~~**Only the player's queue moves by anything but the day.** There is no AI, so no other
+  country orders, cancels or places anything; a unit one of them finishes waits for ever.~~
+  Since 2026-10-16 the production minister in the install's Lua orders units, buildings and
+  convoys for every country nobody plays, and the engine places what they finish
+  (`ministers.md`, sections 4 and 6).
 - ~~**Nothing calls the pricing on a change of law**~~ - a change of law prices the queue again
   (`politics.md`, section 9), a new game's Lua changes among them, after its two days.
 - ~~**Convoys are not built.**~~ The original's queue holds three kinds of line, and since 2026-10-15 this one holds all
@@ -445,12 +452,15 @@ convoy prices every line again too, and the check does not work those lines forw
 - ~~**The windows a unit is ordered from.**~~ Built 2026-10-08: `builders.md`.
 - ~~**Anywhere to place a unit from.**~~ Built 2026-10-09: the deploy menu, `mapunits.md`,
   sections 5 and 6.
-- **An AI**, to order, to place, and to change the laws that price a queue.
+- ~~**An AI**, to order, to place, and to change the laws that price a queue.~~ Built: the
+  production minister and the placing of a finished unit since 2026-10-16 (`ministers.md`), the
+  politics minister's laws since 2026-10-14 (`politics.md`, section 12).
 - ~~**Convoys**, the queue's third kind of line.~~ Built 2026-10-15: `convoylines.md`; buildings are
   `buildinglines.md`.
-- **Turning a brigade in the field into another type**, and building a brigade for a
-  division that exists.
-- **Lend-lease**, and so the IC a queue may spend without resources.
+- ~~**Turning a brigade in the field into another type**, and building a brigade for a
+  division that exists.~~ Built 2026-11-08: `upgrades.md`, a line aimed at the unit it joins.
+- ~~**Lend-lease**, and so the IC a queue may spend without resources.~~ Built: `aid.md`, the
+  lend-lease IC that production spends first, line by line.
 - ~~**Unlocking unit types by technology.**~~ Built 2026-10-08: `builders.md`, section 2.
 
 ## What is not established, in one place
@@ -461,4 +471,5 @@ convoy prices every line again too, and the check does not work those lines forw
 - **The second rule for placing** that one kind of session uses in place of the area.
 - ~~**Why six countries' lines start where they do**~~ - priced under the laws the new
   game brought forward (section 5).
-- **What a line aimed at a unit does**, past that it joins it.
+- ~~**What a line aimed at a unit does**, past that it joins it.~~ Read 2026-11-08: `upgrades.md`,
+  section 4 - where it joins, and when it waits to be placed instead.

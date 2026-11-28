@@ -403,7 +403,7 @@ the move:
   the way found here beside each division's path, for information: 436 of 475 are the
   same. The rest are the AI's own orders, which may ask for one of the original's two
   careful finders or be given in stages, and a few are through a puppet's ground, which
-  nothing here allows yet.
+  nothing here allowed when the check was made - allowed since 2026-11-11 (section 3).
 
 ## 6. The hour
 
@@ -623,8 +623,9 @@ with what is left over carried into the next leg as the march itself carries it.
   next province of its way - shows its speed, marks it as on the march, and has the
   button that halts it.
 - The readout beside the panel names where the selected unit's way ends and when it will
-  be there. The original says that in a tooltip; the readout is scaffolding and goes when
-  there are tooltips. It is the readout of a selected province, and is not there without
+  be there. The original says that in a tooltip, built since 2026-10-12 (`unitpanel.md`,
+  section 10); the readout is scaffolding, put away behind a switch of the debug menu (Shift
+  and 4) since 2026-10-15. It is the readout of a selected province, and is not there without
   one: select the province, then the unit.
 
 ## What is not built
@@ -642,9 +643,9 @@ with what is left over carried into the next leg as the march itself carries it.
   2026-11-04 with the land orders window (`landorders.md`, section 5).
 - ~~**Strategic redeployment**, which is an order of its own with a speed of its own.~~ Built,
   and given by hand since 2026-11-04 (`landorders.md`, section 8).
-- **The weather itself**: what it does to a march is in (section 5), what makes it is not.
-  A leader's part in the speed is built (2026-10-11), and the march check against the saves
-  hours apart still gives 301 of 301.
+- ~~**The weather itself**: what it does to a march is in (section 5), what makes it is not.~~
+  Built 2026-10-15 (`weather.md`; section 5). A leader's part in the speed is built (2026-10-11),
+  and the march check against the saves hours apart still gives 301 of 301.
 - ~~**Walking on a puppet's, an overlord's or an ally's ground, or with military access.**~~
   Built 2026-11-11, with every other friend test the original's (section 3).
 - ~~**The message** that a unit has arrived~~ - built 2026-11-14 (section 6) - ~~and the sounds
@@ -653,7 +654,8 @@ with what is left over carried into the next leg as the march itself carries it.
   project opens the orders window for every air unit (`sound.md`, section 7).~~ Built 2026-11-14 (section 1;
   `fleetsandair.md`, section 4). ~~And `selection_projection`~~ -
   read 2026-11-14 and the original's only without counters, so not drawn here (section 7).
-- **The tooltip** that says when a unit will arrive.
+- ~~**The tooltip** that says when a unit will arrive.~~ Built 2026-10-12: the unit panel's
+  `ESTIMATE_ARIVAL`, the province it reaches next and when (`unitpanel.md`, section 10).
 
 ## What is not established, in one place
 

@@ -331,9 +331,10 @@ brightness where the player knows the province below 2, land nobody owns is grey
 country is chosen, is the other way round** - the owner's colour the ground and the controller's the stripes, undimmed -
 as the original's front end draws it. The other map modes are `mapmodes.md`.
 
-*Ours:* the original lays its colours over the grey of the terrain's own picture and
+~~*Ours:* the original lays its colours over the grey of the terrain's own picture and
 lightens them; here a province is a flat colour. And with the picture missing nothing is
-striped.
+striped.~~ Since 2026-11-06 the map is drawn as the original draws it, through its `terrain_2_0.fx` as translated: the
+colours over the terrain's picture, and the stripes with them (`mapdraw.md`, section 6).
 
 ## What is not established, in one place
 

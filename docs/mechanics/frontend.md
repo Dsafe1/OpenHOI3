@@ -299,8 +299,9 @@ space off both ends, does nothing with an empty line, sends the line and empties
 name in yellow, the colour put back, a colon, a space and the text**, and comes to every machine - the typist's own
 when it comes back. The lobby's own lines, on every machine: PLR_CONNECT as a player joins, PLR_DISC as one goes,
 PLAYER_KICKED, PLAYER_BANNED. **Not said here**: LOST_PLR for a dropped connection, which the original says beside
-PLR_DISC; LOADING_LOCAL_SAVE and SAVE_LOADED of the save's lines - TRANSERING_SAVE and SAVE_TRANSFER_DONE are said
-since 2026-11-20, with SAVE_PROG between them; OPTION_CHANGED on any machine but the one that pressed, as the
+PLR_DISC; SAVE_LOADED of the save's lines - TRANSERING_SAVE and SAVE_TRANSFER_DONE are said since 2026-11-20, with
+SAVE_PROG between them, and LOADING_LOCAL_SAVE where a client loads its own copy (`docs/multiplayer.md`, section 14);
+OPTION_CHANGED on any machine but the one that pressed, as the
 original's. **A host's chat also names its port**, a line of ours.
 
 **Leaving** [exe]: Back, on the host and on a client, goes to the main menu and not to the multiplayer menu. **The
@@ -311,8 +312,9 @@ Back. Thrown out, it says YOUKICKED, and banned, BANNED - the original also rais
 **A save chosen by the host** [exe] is sent to every machine the moment its row is ticked, a client with a file of
 the same name and checksum loading its own, and the host loads it only when every client has it. **Built
 2026-11-20 as far as the sending** (`docs/multiplayer.md`, section 11): the save goes to every machine in the lobby
-as it is chosen and is shown there; the host does not wait for them, a client keeps no copy of its own, and
-how far the save has come is said in the chat and not on the rows' `save_progress` (section 13 there).
+as it is chosen and is shown there; the host does not wait for them, and how far the save has come is said in
+the chat and not on the rows' `save_progress` (section 13 there). Since the same day a client that holds the save
+among its own loads that and is sent nothing, and one that was sent it keeps it (section 14 there).
 
 ## 10. The credits
 
@@ -361,7 +363,8 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   the game with that seed instead, the same game again. A replay takes its recording's seed, and a save, which carries it,
   its own - so a game is still replayable from its seed and its commands (entry 11's reasoning) and a client is given the
   host's with the game. The savegame tool's games keep seed 1, which its checks' figures are pinned to.
-- **The chat log has no lines of a save's transfer**, the original's "Savegame transfer started..." and the rest.
+- ~~**The chat log has no lines of a save's transfer**, the original's "Savegame transfer started..." and the rest.~~
+  Said since 2026-11-20 but for SAVE_LOADED (section 9).
 - **Choosing a save holds the frame while it loads** - two or three seconds - where the original's transfer runs over a
   few frames with a line in the chat.
 - **The options are the front end's until Play**, which gives them to the game, where the original's press writes the game's
@@ -385,5 +388,5 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
 
 ## Not built
 
-The tutorial list, the victory conditions window, the end-of-game screen, the title
-theme. F11's screenshot is built since 2026-11-25 (`screenshots.md`).
+The tutorial list and the title theme. The victory conditions window and the end-of-game screen are built since
+2026-11-08 (`endgame.md`), and F11's screenshot since 2026-11-25 (`screenshots.md`).

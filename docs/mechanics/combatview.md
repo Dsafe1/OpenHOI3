@@ -398,7 +398,8 @@ theirs, and a division under bombs is worth what it is in a battle.
 *Ours:* a building is asked nothing but whether the mission bombs it and the province has any;
 the original asks the building one thing more, which was not identified. *Ours:* a unit's panel
 says a bombing mission is "attacking" the province while the unit is in a bombing there, and
-"resting" otherwise (`bombing.md`, section 13). *Not built:* a bombed row's tooltip.
+"resting" otherwise (`bombing.md`, section 13). ~~*Not built:* a bombed row's tooltip.~~ Built
+2026-11-14 (section 12, `CBattleUnitTooltips.BombedRow`).
 Each side's leader is shown since 2026-10-11 (`leaders.md`, section 12) and the sound since 2026-11-12 (`sound.md`, section 8). A wing's row's tooltip is built since 2026-10-12 (section 12).
 
 **On the map** the original shows a battle in the air and a bombing only once they are over,

@@ -14,7 +14,8 @@ made of).
 
 This is the first of the specs on units and covers the first hour only: what there is, and
 what it holds before anything has happened. What units draw each day is `upkeep.md`; how
-they are built, moved and fought with is not written yet.
+they are built, moved and fought with is `buildqueue.md`, `movement.md` and `landcombat.md`
+with the specs beside them.
 
 All arithmetic is in thousandths and every division truncates; see `numbers.md`.
 
@@ -298,7 +299,8 @@ model. Its line sets what it sets. Then: `confirmed`
   running yet. Once one is, the ceiling has four more parts: what the army headquarters
   above adds for its leader's skill, the same reserve share, the country's officer ratio,
   and its land, naval or air organisation modifier. `confirmed` They are
-  `organisation.md`, section 2, and all but the leader's are built.
+  `organisation.md`, section 2, and all are built - the leader's since 2026-10-11
+  (`leaders.md`, section 8).
 - **A brigade whose line names no historical model gets none of this**: every level stays
   at nothing and it keeps its 100 and 100. `confirmed` Every line in the base game names one.
 
@@ -475,7 +477,9 @@ What the save has and the files do not:
 
 - **86 theatres, each with one headquarters brigade** at a fifth of its strength, numbered
   after everything the files made. The original's AI makes them as a game starts, and
-  moves every unit the files leave at the top under one. That is stage 5.
+  moves every unit the files leave at the top under one. That is stage 5, built since
+  2026-10-17: the start save's 108 theatres all agree, and its 86 new headquarters brigades
+  (`theatres.md`, section 13; `agents.md`, section 2).
 
 Three things the comparison had to allow for, each of which says something:
 
@@ -498,9 +502,13 @@ Three things the comparison had to allow for, each of which says something:
   twice to conscription and twice to the economy; it is not Germany's history file,
   though that file does hold the same law in a block dated 1944. How the script comes to
   run before the first hour, and why training did not move with conscription, is not
-  established. **Ours, decided the same day: the player's country keeps
+  established. ~~**Ours, decided the same day: the player's country keeps
   its history's laws**, and its units are made under them - `docs/compatibility.md`, entry
-  6. So Germany's reserves starting at a quarter here is meant.
+  6. So Germany's reserves starting at a quarter here is meant.~~ Reversed 2026-11-02, and
+  both answered: the engine's own new-game pass moves every country's laws, the player's
+  too, before its order of battle is read, and leaves a group whose last law gives starting
+  experience alone - which is why training does not move (`politics.md`, section 13;
+  `docs/compatibility.md`, entry 6, struck through).
 - **Organisation is not where section 4 put it two days in**: 958 brigades are, 2745 are
   below and 3 above. All three groups are accounted for in `organisation.md`, section 7 -
   a change of law held the 2745 to the running game's ceiling, and the 3 had an hour to
@@ -555,16 +563,21 @@ left standing there. Built 2026-11-21.
 
 ## What is not built
 
-- **Most of what a unit does**: it does not move and is not on the map. What it draws
-  each day - supplies and fuel, rotation, reinforcement and upgrades - is built, and is
-  `upkeep.md`.
-- ~~**Leaders.**~~ Built 2026-10-11: `leaders.md`. What a leader does to a unit is not.
+- ~~**Most of what a unit does**: it does not move and is not on the map.~~ Built: the
+  counters on the map (`mapunits.md`), the march (`movement.md`), the battles
+  (`landcombat.md`, `navalcombat.md`, `aircombat.md`). What it draws each day - supplies and
+  fuel, rotation, reinforcement and upgrades - is built, and is `upkeep.md`.
+- ~~**Leaders.**~~ Built 2026-10-11: `leaders.md`. ~~What a leader does to a unit is not.~~
+  Built the same day: how far a command reaches and what a leader does in a battle
+  (`leaders.md`, sections 8 to 11).
 - ~~**Units under construction.**~~ Built 2026-10-08: `buildqueue.md`.
-- **The AI's theatres**, and its choice of laws before the units are made - for the
-  countries it runs. For the player's country the history's laws are the decision
-  (section 8), so Germany's reserves start at a quarter where the original's start at a
-  half, and that stays.
-- **Names for wings and air groups.**
+- ~~**The AI's theatres**, and its choice of laws before the units are made - for the
+  countries it runs.~~ Built: the theatres since 2026-10-17 (`theatres.md`), the laws
+  brought forward before the order of battle is read since 2026-11-02, for every country,
+  the player's too (`politics.md`, section 13; section 8 above).
+- ~~**Names for wings and air groups.**~~ Built: a ship or a wing with no name takes its
+  type's list or `SUBUNIT_NAME`, a unit with none its level's pattern, the carriers' air
+  groups since 2026-11-13 (section 3, *Names*).
 
 The ceiling on organisation once a game is running, the officer ratio it needs and the
 hourly return of organisation were on this list until 2026-10-08. They are built, and are
@@ -575,7 +588,7 @@ hourly return of organisation were on this list until 2026-10-08. They are built
 - where the history's `officers_ratio` is read. (Where the ratio the game shows is capped
   was on this line and is answered: the define `MAX_OFFICERS`, 1.4, which is why Germany's
   reserves behave as though its history's 1.5 were that. `organisation.md`, section 1.)
-- what gives a wing, a ship or an air group its name;
+- ~~what gives a wing, a ship or an air group its name;~~ read: section 3, *Names*;
 - ~~what the three numbers a construction takes and no savegame shows are spent on, and what
   a construction of several brigades takes;~~ read 2026-10-08, section 3;
 - whether a ship takes its fleet's `is_reserve`: the regiment's rule was read and the
@@ -583,7 +596,8 @@ hourly return of organisation were on this list until 2026-10-08. They are built
 - the least strength a brigade may be held to: the original floors the most it may have
   at a figure that is not in the file;
 - what a type with no `type` line becomes;
-- what changes conscription laws before the units are made.
+- ~~what changes conscription laws before the units are made.~~ The engine's new-game pass, read
+  2026-11-02 (`politics.md`, section 13).
 
 ## A file of units as a game runs
 

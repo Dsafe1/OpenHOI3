@@ -94,7 +94,8 @@ focus areas).
 1. **Area dirty**, or hour 1 on a day of the year divisible by 7 (from 0, 1 January; 365 days): the area is set
    (section 8).
 2. Hour A0, or **plan posted** clear: the plan is posted - for a bound agent of a country the AI runs, **plan posted** is
-   set. (The original's axis, a path to the objectives at stance 3 or 4, is not built: section 12.)
+   set. The original's axis, a path to the objectives at stance 3 or 4, is posted with it since 2026-10-19
+   (`moving.md`, section 11.6).
 3. Every hour: the command province (6.3); at hour A3, the commands (section 4).
 4. **No unit: nothing more.**
 5. Hour A9: the focus areas (8.3).
@@ -672,10 +673,11 @@ country's units (`expeditions.md`, section 6), are not touched.
 
 ## 13. Not built
 
-- **Moving and attacking** - the land block, `ManageLandUnits`, `IsUnitReservedForTransport`, the reserve and what is committed,
+- ~~**Moving and attacking** - the land block, `ManageLandUnits`, `IsUnitReservedForTransport`, the reserve and what is committed,
   and `RebuildHoldProvinces` - the third piece; and with it the axis (the path to the objectives at stance 3 and 4), embark and debark, the
-  movers between theatres, invasions, the pride, the leaders promoted and the units sent abroad by a landless country
-  (built since, `expeditions.md`, section 6).
+  movers between theatres, invasions, the leaders promoted and the units sent abroad by a landless country.~~ Built with
+  the third piece, 2026-10-19 (`moving.md`: the axis section 11.6, the promotions section 13, the invasions section 16),
+  and the units sent abroad since (`expeditions.md`, section 6). **The AI's choice of a pride of the fleet** is not built.
 - **The transport plane and strategic bomber wants**, and a term of the
   division demand whose source was not read, taken as nought.
 - **The front coverage's hold positions at stance 0**, a stance the AI never chooses.

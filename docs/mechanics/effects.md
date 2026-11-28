@@ -149,11 +149,11 @@ province 0, the map's empty entry, as the original does - which has no owner, so
 controller there does nothing.
 
 **When a province changes owner** the new owner controls it too; **every modifier an event gave it
-is taken away**; and the old owner, owning nothing now, leaves its faction. **When it changes
-controller** that is all that happens here: what the original's controller setter does besides -
-damage to buildings, plunder of a capital, aircraft and ships sent elsewhere, the occupation policy
-- waits as it does when a battle takes a province (`landcombat.md`, section 7). *Ours*, of the owner:
-the years of nationalism the original sets wait for nationalism.
+is taken away**; the old owner, owning nothing now, leaves its faction; and its nationalism is set
+(`occupation.md`, section 5). **When it changes controller** it does what the original's controller setter does
+besides, as a battle's capture does (`war.md`, section 11; `CProvinceHands.SetController` with its consequences) -
+damage to buildings an enemy takes, plunder of a capital, the province's radar, aircraft and ships an enemy based there
+sent elsewhere, and the occupation policy.
 
 ## 6. Modifiers an event gives
 
@@ -259,13 +259,14 @@ A unit of its own is a division, a fleet or an air unit by the arm, named as a n
 it is a fleet or an air unit. Then a battle is looked for where it stands. That the brigade has **no technology** is
 an account of the original, 2026-10-16: "The original spawns it with 0 techs."
 
-**The Spanish Civil War, and why it waits for the AI.** Event 2001 declares the war before it splits the troops, so
+**The Spanish Civil War, and what the AI does for it.** Event 2001 declares the war before it splits the troops, so
 the giver's units standing in the land just given take it at the declaration (`war.md`, section 5, step 13). In the
 original that does not end the war, by an account of it from play (2026-10-16): **its AI has moved the Republic's
 units to the border with Portugal by then, so the Nationalists' victory points stand empty**, and the Nationalists get
-units of their own in their capital. With no AI here the divisions stand where the history put them, the Nationalists
-hold none of their victory points, and they capitulate the next midnight (`headless.md`, section 4). Nothing to mend
-in the effects: it waits for the AI.
+units of their own in their capital. With no AI the divisions stood where the history put them, the Nationalists
+held none of their victory points, and they capitulated the next midnight (`headless.md`, section 4). Nothing to mend
+in the effects: since the military AI's third piece, 2026-10-19, the war goes on here too once it fires (`headless.md`,
+sections 4 and 6).
 
 **`remove_brigade = "name"`** - built 2026-11-16 (`reversing/findings/FINDINGS-effectrun.md`, sections 3.6 and 3.11;
 `FINDINGS-effects.md`, section 5; `FINDINGS-negatives.md`, section 8) - takes a brigade, ship or wing out of the scope's

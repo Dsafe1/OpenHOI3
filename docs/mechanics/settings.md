@@ -25,7 +25,7 @@ defaults are the original's constructors' [exe]. A number is a figure, not thous
 | `graphics = { shadowSize }` | 2048 | **held to 256 under 1 and to 4096 above it** [exe]; not applied |
 | `graphics = { multi_sampling }` | 0 | **applied as a session starts**: 2, 4 or 8 samples, the engine's - a count between taken down. No row of the game options chooses it since 2026-11-26, the window's mode standing where it was (`docs/compatibility.md`, entry 33); the file's figure is kept |
 | `graphics = { gamma }` | 50 | **applied**: the screen scaled by a fiftieth of it, held to 0.1 and 1.9 (`gameoptions.md`, section 3) |
-| `sound_fx_volume`, `music_volume`, `master_volume` | 100 | read and written; there is no sound |
+| `sound_fx_volume`, `music_volume`, `master_volume` | 100 | read and written; **applied**: the sounds by `master_volume` and `sound_fx_volume` (`sound.md`), the music by `master_volume` and `music_volume` (`music.md`) |
 | `scroll_speed`, `zoom_speed`, `mouse_speed` | 50 | read and written; `zoom_speed` sizes a wheel notch and its pull towards the pointer as the original's (`mapunits.md`, section 7), the other two not used |
 | `camera_rotation_speed`, `ambient_volume` | 50 | read and written; read by nothing else in the original either |
 | `pause_on_event` | yes | read and written |
@@ -73,4 +73,5 @@ disk by the check.
 ## Not established
 
 - What `simple` and `categories` mean.
-- Which file a mod reads; the original keeps one in a mod's user folder too, and no mod is played here yet.
+- ~~Which file a mod reads; the original keeps one in a mod's user folder too, and no mod is played here yet.~~ A mod is
+  played since 2026-11-16, and its player folder's file is read and written (the head of this page; `mods.md`, section 2).

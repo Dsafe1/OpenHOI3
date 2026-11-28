@@ -14,7 +14,7 @@ A click on a brigade's row in the unit panel opens a card of everything it is; a
 
 ## 3. The card
 
-Filled once as it opens, so it is a picture of that moment except for its two buttons. *Ours:* the country whose models the card asks after is the owner's, since we do not hold a ship's builder.
+Filled once as it opens, so it is a picture of that moment except for its two buttons. The country whose models the card asks after is the brigade's builder, its owner where nobody else built it - a brigade's `builder` is held since 2026-11-14 (`units.md`, section 5).
 
 `photo`: `gfx/models/<TAG>_<type>_<model>.tga`, else `gfx/models/<type>_<model>.tga`, else `gfx/models/<type>_0.tga`, the file's `GFX_no_ship_selected` if none exists. With no model the original tries a path it has put together with no folder, which is never found. `label`: `(§Y<model>§W)\n`. Stars: the frame of a unit panel's brigade, from its experience with `PRIDE_BONUS_EXP` (a define) on a pride; the land, air or naval icon by its type. `subunit_name` is typed into and refuses `"`; **a name typed goes out when the card shuts, trimmed, if it differs and is not empty, and never while it is up** (`CRenameSubUnitCommand`, the old name given up from the country's names in use, the new one taken).
 
@@ -56,7 +56,7 @@ From `sunk` alone, another on each press. `label` is `SUNK_SHIP_LABEL`. `list` h
 
 ~~Attrition's row is not times 100~~ - no fault: the figure is a percentage as it stands (`builders.md`, section 11; corrected 2026-11-27, the enhanced fix that wrote it times 100 taken back); a pride's 2 dissent on the dialog is a literal in the table and `PRIDE_SUNK_DISSENT_IMPACT` is read by nothing; `KM` has no text in the tables and reads as its key; a wing has no range row, where a brigade's summary gives one; the command tests nothing.
 
-*Unbuilt:* the `+*` that marks a model not the one the country builds today, as in a brigade's summary (`unitpanel.md`).
+The `+*` that marks a model whose levels the brigade's match none exactly is built since 2026-11-14: `label` is the model nearest the brigade's levels, as in a brigade's summary (`units.md`, section 5; `CBrigadeTooltips.ModelLabel`).
 
 ## 7. The card of a whole unit - an enhanced game's
 

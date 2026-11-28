@@ -165,7 +165,7 @@ names do not say it: a declined NAP tells the proposer `THEYREJECTNAP`.
 **Embargo** - no stage is asked.
 - *yes*: an embargo, the actor's; relation `+ EMBARGO_RELATION_CHANGE`; influence
   `- EMBARGO_INFLUENCE_COST`; `EMBARGO_THREAT_COST` of threat spread from the recipient's capital;
-  `WEEMBARGO` / `THEYEMBARGO` / `OTHEREMBARGO`; and the pair's trade routes end (none yet).
+  `WEEMBARGO` / `THEYEMBARGO` / `OTHEREMBARGO`; and the pair's trade routes end (`trade.md`).
 - *no*: the same threat **taken back**; the embargo ends where there is one; `WECANCELEMBARGO` /
   `THEYCANCELEMBARGO` / `OTHERCANCELEMBARGO`; no relation change, no influence.
 
@@ -231,8 +231,8 @@ two-way 0.024.
 ## 7. The screen's actions
 
 The chosen country's panel lists **a row for each action the player may make towards it**
-(`diploaction_list`, rows `diploactionentry` with the button `button_diploaction`), in this order, of
-the kinds built (`confirmed`):
+(`diploaction_list`, rows `diploactionentry` with the button `button_diploaction`) - this spec's kinds
+in this order, the others among them as the paragraph after the list says (`confirmed`):
 
 1. **Alliance**: "Dissolve this Alliance" (no) where they are allied; else "Offer Alliance" (yes),
    unless both are in real factions, the player is a puppet or in exile, or the recipient is a
@@ -249,8 +249,12 @@ the kinds built (`confirmed`):
    where the recipient is in no real faction and not a puppet, starting needing the player a major or
    over 100 base IC - **listed only where valid**.
 
-The original lists more - war, a call to arms, expeditions, technology, peace, war goals, factions,
-licences, debt, trade and lend-lease - which are not built (*Ours*).
+The original lists more, and every one of them is built and listed here, in its place among the seven
+above: first a declaration of war at peace or the call to arms at war (`war.md`, section 10), an
+expeditionary force (`expeditions.md`), sharing technology (`aid.md`, section 2), and at war peace and a
+war goal (`war.md`); then rows 1 to 4; a faction's invitation or joining (`factions.md`, section 3);
+rows 5 and 6; and at peace a production licence (`aid.md`, section 4), debt (`aid.md`, section 1), row 7,
+a trade agreement (`trade.md`, section 7) and lend-lease asked for and offered (`aid.md`, section 3).
 
 A row's **text** is `<prefix>TITLE`, the prefix the kind's and value's own: `ALLIANCE` /
 `CANCELALIANCE`, `NAP` / `CANCELNAP`, `GUARANT`, `MILACC` / `CANCELMILACC`, `OFFERMILACC` /
@@ -397,7 +401,6 @@ changed.
 
 - **The countries answer in their order**, where the original's parallel workers draw in no fixed
   order (section 3).
-- **Only the kinds built are listed** on the screen (section 7).
 - A pact is kept on its two countries' statuses as the original keeps it, and in one list; the
   history's alliances and guarantees are pacts like any other.
 

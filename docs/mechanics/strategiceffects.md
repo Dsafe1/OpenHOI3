@@ -14,7 +14,8 @@ has one is `modifiers.md`, section 5. `confirmed` unless marked.
 - **`menubar_modifiers_button`**, by the minimap in `menubar`, opens it where it is shut and shuts it where it is
   open. Its tooltip is `STRATEGIC_EFFECT_BUTTON_TOOLTIP`, one line.
 - Opening it fills it at once (section 2). It also shuts the window `menubar_goals_button` opens, and that button
-  shuts this one: the two never stand together. *The goals window is not built.*
+  shuts this one: the two never stand together. The goals window is the victory conditions' window, built since
+  2026-11-08 (`endgame.md`, section 5).
 - `close_button` shuts it.
 - **Nothing is shown where nobody is played.**
 
@@ -91,7 +92,6 @@ over ten `controls`, says `n / 11`.
 
 ## Ours
 
-- The goals window is not built, so opening this one shuts nothing.
 - `--screen=strategiceffects` opens it at the start, for a look.
 
 ## Not established

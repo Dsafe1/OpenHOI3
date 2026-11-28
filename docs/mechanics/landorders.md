@@ -171,8 +171,9 @@ Each looks wrong and is built so - do not tidy them:
   reads one figure off the unit's definition, not read further.
 - **The march's look at the province ahead**, which starts or joins a battle, is held back before the start hour as
   well as the step: the original's not-before test stops the march, and where its battles start from was read apart.
-- **An expeditionary unit's** redeployment would judge the next province against the country that lent it; nothing here
-  is lent, so it is judged against the unit's own.
+- **An expeditionary unit's** redeployment would judge the next province against the country that lent it. Units are
+  lent since 2026-11-09 (`expeditions.md`), and here it is judged against the country that holds it on loan, its owner
+  (`CUnitOrders.RunRedeployment` asks the unit's owner, not its lender).
 - **Which units the window asks** for its greying and gives the order to are the selected land units, the window's unit
   first, as the naval and air windows do (`selection.md`, section 6); the original asks every selected unit and gives the
   order to its land units.

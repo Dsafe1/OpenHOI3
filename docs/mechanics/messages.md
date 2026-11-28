@@ -115,7 +115,7 @@ The fourth-from-last row's "then by type": `DIPLOEXPIRE` selects the capital of 
 
 Which province a message is about is `CPactMessage.Province`, set where it names one. `INVADEDUS` takes the first landing unit's province: *inferred*, the raise was not read for it.
 
-**A message carries a unit by its number** (`CMessage.Unit`, `CPactMessage.Unit`), as the original's carries a persistent id, which its unit Goto looks up in the whole game: an expeditionary force returned is the lender's by then, and the host's player told `EXPRETURNEDWE` has it selected all the same (`reversing/findings/FINDINGS-expedition.md`, the addition of 2026-11-14). `PATROLTRACK` carries its patrol too, and its Goto is the province's (`navalmissions.md`, section 3.1). The three `UNITARRIVED` are raised since 2026-11-14, and `EXPRETURNED` and `EXPRETURNEDWE` carry their unit since the same day. `TECH_ONCE` and `TECH_REPEAT` are in the table and nothing raises them yet. `LEADERDIED`, `SHIPSUNK`, `MINISTER_DEATH`, `REINFORCE` and `RETURN_EXILE_US` are declared and raised by no code in the original either.
+**A message carries a unit by its number** (`CMessage.Unit`, `CPactMessage.Unit`), as the original's carries a persistent id, which its unit Goto looks up in the whole game: an expeditionary force returned is the lender's by then, and the host's player told `EXPRETURNEDWE` has it selected all the same (`reversing/findings/FINDINGS-expedition.md`, the addition of 2026-11-14). `PATROLTRACK` carries its patrol too, and its Goto is the province's (`navalmissions.md`, section 3.1). The three `UNITARRIVED` are raised since 2026-11-14, and `EXPRETURNED` and `EXPRETURNEDWE` carry their unit since the same day. `TECH_ONCE` and `TECH_REPEAT` are raised since 2026-11-28, as a level of the day's research is finished (`research.md`, section 11; `CResearchMessages`). `LEADERDIED`, `SHIPSUNK`, `MINISTER_DEATH`, `REINFORCE` and `RETURN_EXILE_US` are declared and raised by no code in the original either.
 
 ### 4.2 The settings of a type
 
@@ -189,12 +189,13 @@ test for it.
 
 ## Ours
 
-- **A type's own settings window is not built**, the one a right click on a popup or a log row opens.
-  The in-game menu's panel and the player's file `messagetypes_custom.txt` are, since 2026-11-04,
-  read at every start over `messagetypes.txt` and written by the panel's Close (`ingamemenu.md`,
-  sections 4 and 5).
+- ~~**A type's own settings window is not built**, the one a right click on a popup or a log row opens.~~
+  Built since 2026-11-09 (section 4.2; `CMessageSettingWindow`). The in-game menu's panel and the player's file
+  `messagetypes_custom.txt` are, since 2026-11-04, read at every start over `messagetypes.txt` and written by the
+  panel's Close (`ingamemenu.md`, sections 4 and 5).
 - ~~**No text on the map** (`onmap`)~~ - built 2026-11-21, section 6.
-- A right click on a popup or a row - the original's way to its type's settings - does nothing.
+- ~~A right click on a popup or a row - the original's way to its type's settings - does nothing.~~ It opens the
+  type's settings window since 2026-11-09 (section 4.2).
 
 ## Not established
 
@@ -213,7 +214,7 @@ As a battle first runs, a player on either side is told: `ATTACKTHEM` or `ATTACK
 
 The six battle types use `CombatStartPopup`. Under the six lines the divider and the two lists of names stand at the same height, a side's first six units, each to twenty letters and then `AND_MORE`; the two totals stand under them by the height of the right-hand names; and everything below goes under the totals by the right-hand total's height. **Goto** shows the province's battle - for an air type its air battle - and the popup stays; with no such battle it closes.
 
-*Ours:* a bombing's `DEFUNIT` is the defenders' summary, without the list of what the mission bombs, which nothing writes yet. A click on a battle's line in the log does not go to it.
+*Ours:* a bombing's `DEFUNIT` is the defenders' summary, without the list of what the mission bombs, which a bombing's row writes since 2026-11-14 (`combatview.md`, section 12) and the message does not. ~~A click on a battle's line in the log does not go to it.~~ It goes where the message's Goto goes since 2026-11-08 (section 4.1).
 
 `ElectionResultPopup` carries `_HEADER` and `_1` with no colour changed; a pie of every party but the null one at no less than one percent, so that a party with nothing shows one and the slices can come to more than a hundred, its tooltip the party and its percent; and the new cabinet in two lists split as the politics screen's. OK stands 53 above the picture's foot.
 

@@ -9,9 +9,10 @@ of the original in one wave, `reversing/findings/FINDINGS-ministers.md` sections
 hours are `reversing/findings/FINDINGS-ai.md`. The politics and intelligence ministers, which this follows, are
 `politics.md` section 12 and `espionage.md` section 15; the bridge and the classes are `lua.md`.
 
-**Only for the countries nobody plays.** The player's country has no minister here (`docs/compatibility.md`, entry 6):
-the original makes the player's tech and production ministers only where he has handed the ministry over, and there is
-no handing over here.
+**For the countries nobody plays, and for a played country only where he has handed the ministry over**, as the
+original makes the player's tech and production ministers. The handing over is built since 2026-11-06, in the lobby's
+options and by the screens' arrows (`frontend.md`, sections 4.3 and 4.4); until then the player's country had no
+minister here.
 
 Figures are thousandths unless said otherwise. A **share** is the 15-bit kind (`CFixed15`, `numbers.md`).
 
@@ -48,8 +49,8 @@ being made. The hourly step runs after the intelligence minister's.
 ## 2. The tech minister's day
 
 In its hour, **`TechMinister_Tick(minister, true, true)`** - the minister handed over as `CAITechMinister`, and the two
-arguments, "set the sliders" and "research", always true for a country nobody plays (the original's are the player's
-`automate_tech_sliders` for his own). A Lua error is reported and ends the day's work. Their Finest Hour's script, every
+arguments, "set the sliders" and "research", always true for a country nobody plays, and for a played country the
+halves of his Technology setting, `automate_tech_sliders` (`CAutomation.TechHalves`; `frontend.md`, section 4.3). A Lua error is reported and ends the day's work. Their Finest Hour's script, every
 day: works out the four leadership shares and posts them (section 3), and where the research slots that gives - the
 research share of the total leadership, rounded up - exceed what is queued, picks technologies to fill them, a random
 pick from what each of nine areas wants, and posts each.

@@ -137,8 +137,10 @@ So:
 **Who is whose puppet** is read from `history/diplomacy`: a `vassal` entry makes its `second`
 the puppet of its `first` from `start_date` up to, and not on, `end_date`. An `alliance`
 entry is kept the same way, for section 5. Guarantees, pacts and relations are read past.
-*Ours:* nothing makes or frees a puppet during a game yet, and nothing reads the dates again
-after the start - Mengjiang becomes Japan's on 12 May 1936 in the files and stays nobody's here.
+*Ours:* nothing reads the dates again after the start - Mengjiang becomes Japan's on 12 May 1936
+in the files and stays nobody's here. A puppet made or freed during a game - by a capitulation, a
+release or a liberation (`war.md`, section 13; `rebels.md`, section 12; `politics.md`, section 11.1) -
+is grouped by the rules above at once, the network being made whole each time it is asked for.
 
 ### 3.1 The AI's grouping
 
@@ -671,7 +673,8 @@ eats what it carried, for a fortnight, and then it starves.
 
 **A unit put ashore off a fleet brings its days twice** - into the province it is leaving, which
 is the sea, and again into the land it enters - since 2026-10-15 (`transport.md`, section 4).
-Nothing is carried by air yet: a dropped unit brings `PARASUPPLYPOOL_DAYS` in the original.
+**A unit dropped from the air brings `PARASUPPLYPOOL_DAYS`** (7) days of what it uses into the province it is dropped
+in, since 2026-10-16 (`transport.md`, section 13.4).
 
 ## 15. Where supplies are made, and the sea
 
@@ -827,11 +830,13 @@ weather and the last convoy attack (`savegame.md`).
 
 - **The message a province's first day out of supply raises**, if any is more than `on_encirclement`'s event; and
   the day's count on the farthest province (section 18).
-- **A unit on loan**, **arcade mode**, and **units carried by aircraft** (sections 13 and 14).
-  Units carried by ships are built since 2026-10-15 (`transport.md`).
-- **Leaders**, which change what a unit uses.
+- **Arcade mode** (section 13). ~~A unit on loan~~ is billed to its lender since the expeditions were built
+  (section 13; `expeditions.md`), ~~units carried by aircraft~~ bring their days since 2026-10-16 (section 14;
+  `transport.md`, section 13.4), and units carried by ships since 2026-10-15 (`transport.md`).
+- ~~**Leaders**, which change what a unit uses.~~ Built 2026-10-11 (section 17; `leaders.md`, section 8).
 - ~~**Suppression**~~ (built 2026-11-15, section 8) and **the faction leader's capital** (section 4).
-- **A puppet made or freed during a game**, and an alliance likewise.
+- ~~**A puppet made or freed during a game**, and an alliance likewise.~~ Both are seen at once, the network being
+  made whole each time it is asked for (section 3); the history's dated entries are still read at the start alone.
 
 ## Not established
 

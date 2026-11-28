@@ -3,7 +3,8 @@
 What brings two fleets to battle, where their ships stand in it, what an hour of it does, and
 how it ends. This is the first piece of what stage 3 has left: **fleet against fleet**. A
 fleet's missions - patrol, intercept, the hunt for convoys - are `navalmissions.md`; the
-landing, the battle in the air and bombing are pieces of their own (the worklist's *Next up*).
+landing, the battle in the air and bombing are pieces of their own, built since (`transport.md`, `aircombat.md`,
+`bombing.md`).
 
 Everything is from `reversing/findings/FINDINGS-seabattle.md`, which joins
 `reversing/findings/FINDINGS-navaldetection.md` (the sighting, positioning, breaking off) and
@@ -83,8 +84,8 @@ section 125]. Ours had asked its battles alone, so a carrier's air group looking
 strike in July 1941 rolled once a ship where the original's rolled nothing.
 
 - **An idle fleet of a country nobody plays never starts a battle.** It waits to be found; an
-  idle fleet of a player's looks every hour. That is the original's, and with no AI to give
-  fleets missions it means the enemy's fleets fight only when found.
+  idle fleet of a player's looks every hour. That is the original's, and it means an AI's fleet
+  starts a fight only under the mission its AI gives it (`moving.md`, section 14).
 - **A ship is one of**: a capital ship (`capital = yes`), a transport (`transport = yes`), a
   submarine (`is_sub = yes`), a carrier (a `carrier_size` above nothing) - asked in that order,
   so a carrier that is a capital ship counts as one - or else a screen.
@@ -108,7 +109,8 @@ strike in July 1941 rolled once a ship where the original's rolled nothing.
 **The looking fleet's leaders' `spotting_chance`** multiplies each pair's figure, as one and
 the trait, down the fleet's chain of command (`leaders.md`, section 10).
 
-*Not built:* a fleet carrying units that are fighting or under way, which is seen at once.
+**A fleet carrying units that are fighting or under way is seen at once**, without a roll - built since 2026-10-15
+with carrying (`transport.md`, section 5; `CNavalSpotting`).
 
 ## 2. Where the ships stand
 
@@ -314,11 +316,12 @@ transport runs in at its whole speed** until it is at 1; that is the original's.
 *Ours:* a fleet whose last ship is sunk is removed from the game at once; what the original
 does with the empty fleet was not followed.
 
-*Not built:* a pride of the fleet that is sunk gives the ship that sank it 5 experience and
-fires `on_enemy_pride_sunk` and `on_our_pride_sunk`; a round gives each country
-`NAVAL_DOCTRINE_INCREASE` of a practical; a transport's damage is shared out over the land
-units it carries, and what a fleet can no longer carry goes overboard; and a carrier's
-aircraft, which the original sends into the battle from here.
+Built since, each in its own place: a pride of the fleet that is sunk gives the ship that sank it 5 experience, to
+at most 100, and fires `on_enemy_pride_sunk` and `on_our_pride_sunk` (2026-10-12; `events.md`, section 8;
+`COnActions.PrideSunk`); a round gives each country `NAVAL_DOCTRINE_INCREASE` of a practical (2026-11-18;
+`research.md`, section 10; `CCombatPractical`); a transport's damage is shared out over the land units it carries,
+and what a fleet can no longer carry goes overboard (2026-10-15; `transport.md`, section 6); and a carrier's
+aircraft, which the original sends into the battle from here (2026-10-16; `transport.md`, section 13.2).
 
 ## 6. The end
 
@@ -368,8 +371,9 @@ it. A fleet that fell back out of a lost battle has none: it is falling back ins
 at 4, since 4.5 is cut. The same count is what ends the battle above and what lets a fleet leave
 by order.
 
-*Not built:* the battle's "decided"
-message, its history entry and the on-actions (`landcombat.md`, section 7).
+A battle decided raises its "decided" message (2026-11-22; `messages.md`, section 9.1) and fires the on_actions
+(`events.md`, section 8), and every battle that ends goes on the list of finished battles (`airmap.md`, section 2;
+`CCombatHistory`) - all through `CCombats`, as on land (`landcombat.md`, section 7).
 
 ## 7. Trying it, and what is not here
 
@@ -405,8 +409,8 @@ the first goes from 8000 to 11993 in those fourteen hours, a hair short of skill
 worth a second look when somebody can watch the original: a side at a low positioning finds few
 targets, and what it does shoot at is often its own last ship (section 4).
 
-**In the client** there is no AI, so no enemy fleet is ever at sea: `--sail=ENG:10531` sends
-the strongest fleet of a country that can reach that sea province there, and with
+**In the client** the AI's fleets sail under their own missions since 2026-10-19 (`moving.md`, section 14);
+`--sail=ENG:10531` still sends the strongest fleet of a country that can reach that sea province there, and with
 `--war=GER:ENG` the player's own fleet has something to find.
 
 **On screen** a battle at sea has the land battle's row in a fleet's panel and the same window
@@ -419,17 +423,14 @@ many each has had sunk.
 
 ### Not built
 
-- **Missions** are built since 2026-10-10 and are `navalmissions.md`: reserve, patrol,
-  intercept, sortie, the raid on convoys and their escort - and with them the battle a raid
-  fights, in which the attacker shoots with `convoy_attack` and nobody is asked whether they
-  have lost. **Transport and invasion** are not: they wait for carrying.
-- **Aircraft**, and every kind of bombing: built since - `aircombat.md`, `bombing.md`, and a carrier's own,
-  sent into its fleet's battle, in `transport.md`, section 13.2 (2026-10-16).
-- **Intelligence** beyond a unit's own part in it (section 1).
-- ~~**What a battle gives a leader** - experience, and new traits.~~ Built on 2026-10-11, with
-  the experience of every ship (`leaders.md`, section 11).
-- **The weather itself.**
-- **The AI**: no fleet of a country nobody plays moves or looks for a fight.
+Everything this listed is built: the missions on 2026-10-10 (`navalmissions.md`) - reserve, patrol, intercept,
+sortie, the raid on convoys and their escort, with the battle a raid fights, in which the attacker shoots with
+`convoy_attack` and nobody is asked whether they have lost - and transport and invasion with carrying on 2026-10-15
+(`transport.md`, sections 7 and 10); aircraft and every kind of bombing (`aircombat.md`, `bombing.md`), and a
+carrier's own, sent into its fleet's battle, on 2026-10-16 (`transport.md`, section 13.2); what a country knows of a
+province, read whole on 2026-10-14 (`intelligence.md`); what a battle gives a leader on 2026-10-11, with the
+experience of every ship (`leaders.md`, section 11); the weather on 2026-10-15 (`weather.md`); and the AI's fleets on
+2026-10-19 (`moving.md`, section 14).
 
 ### Not established
 

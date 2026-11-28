@@ -156,7 +156,8 @@ with no sprite draws nothing and still moves the pen. `confirmed`
 it (`productionscreen.md`, section 8).
 
 *Ours:* the original's tooltip also says the player's and its allies' objectives on the province, but
-in the air and naval modes, which are not built here. A tooltip for every province is built,
+in the air and naval modes. The two modes are built (`airmap.md`; `mapmodes.md`, section 11), and
+those lines are not. A tooltip for every province is built,
 where the original empties it for one the session does not simulate - none, in a campaign.
 
 ### 7.2 Over a port or an airfield
@@ -246,8 +247,9 @@ that is read.
 
 ## Not built
 
-- **The console's `tooltips`**, which turns every tooltip off and on, and its tooltip debug,
-  which adds a province's tag and number: there is no console.
+- ~~**The console's `tooltips`**, which turns every tooltip off and on, and its tooltip debug,
+  which adds a province's tag and number: there is no console.~~ Built 2026-11-09 with the
+  console: `debug tooltips` and `tooltipdebug` (`console.md`).
 - **What each screen's tooltips say.** The map's is built (section 7), the top bar's
   (`topbar.md`, section 14), the production screen's (`productionscreen.md`, section 8), the
   technology screen's (`technologyscreen.md`, section 9), the sliders' (`sliders.md`, section 6),

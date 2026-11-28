@@ -17,8 +17,9 @@ Everything is from `reversing/findings/FINDINGS-landbattle.md`, which joins thre
 readings: `reversing/findings/FINDINGS-combat.md` for a shot and its damage,
 `reversing/findings/FINDINGS-shatter.md` for shattering and falling back, and
 `reversing/findings/FINDINGS-unitdef.md` for what a unit's brigades add up to. **It was read
-out of the original and nothing of it was watched**: no savegame at hand has a battle in it,
-and the original's rolls cannot be reproduced yet (section 8). Each rule says how sure it is.
+out of the original and nothing of it was watched**: no savegame at hand had a battle in it - several have since
+2026-11-05 (`savegame.md`, section 7) - and a save does not hold the generator's state, so the original's rolls cannot
+be made again from one (section 8). Each rule says how sure it is.
 
 In the code: `lib/OpenHOI3.Sim/Combat`, with the unit's summed figures in
 `lib/OpenHOI3.Sim/Units/CUnitTotals.cs` and the generator in `lib/OpenHOI3.Sim/CRandom.cs`.
@@ -82,8 +83,9 @@ neither, and one unit of a country on a side is enough for its countrymen to fol
 
 A unit that joins a side whose front has been set up waits in **reserve**.
 
-*Not built:* a unit loaded on a transport is left alone by all of this; rebels have a side of
-their own; and an undeclared war counts where it covers the province.
+Built since: a unit loaded on a transport and going nowhere, or aboard an aircraft, is left alone by all of this
+(`transport.md`, sections 5 and 13.3); the rebels are the enemy of everybody, with no war between them (`rebels.md`,
+section 13); and an undeclared war counts where it covers the province (since 2026-11-09, `war.md`, section 15).
 
 ## 2. What a unit fights with
 
@@ -208,8 +210,8 @@ this order, attacker before defender at every step:
 **The attacker is asked first**, so where both fronts give way in the same hour the attack
 has failed. A battle is never decided before its fourth round, whatever the sides.
 
-*Not built:* each country on a side gains `LAND_DOCTRINE_INCREASE` of a practical each
-round; the war's date of last action is set.
+Each country on a side gains `LAND_DOCTRINE_INCREASE` of a practical each round, built since 2026-11-18
+(`CCombatPractical`; `research.md`, section 10). *Not built:* the war's date of last action is set.
 
 ### What the hour makes of a unit
 
@@ -289,8 +291,8 @@ which is what the last thousandth depends on:
              LANDHIGHTEMPERATUREIMPACT, x (1 - the country's jungle_effects) on ground
              with any humidity
 
-  The cold's arithmetic is the original's own and jumps at the threshold. **Nothing makes
-  weather yet**, so every province has none and this comes to nothing until it does.
+  The cold's arithmetic is the original's own and jumps at the threshold. Every province has
+  its weather since 2026-10-15 (`weather.md`).
 - **Night** is by the province's own clock (`reversing/findings/FINDINGS-weather.md`;
   `reversing/findings/FINDINGS-temperature.md`):
 
@@ -642,9 +644,9 @@ added beside `combat_movement_speed` here and in an attacker's walk in a battle 
 
 ## 10. Trying it, and what is not here
 
-**A war.** There is no diplomacy yet, so `CStartWarCommand` puts two countries at war and does
-nothing else - it is not a declaration: nothing is asked and nobody is called in. The client
-takes it as `--war=GER:POL`. On the start date Italy and Ethiopia are at war, and nobody else.
+**A war.** A war is declared through diplomacy since 2026-10-13 (`war.md`). For a trial
+`CStartWarCommand` still puts two countries at war and does nothing else - it is not a declaration: nothing is asked
+and nobody is called in. The client takes it as `--war=GER:POL`. On the start date Italy and Ethiopia are at war, and nobody else.
 
 **A trial.** `OpenHOI3.SaveCheck battle <install> [attacker] [defender] [seed] [name]` finds the
 first division of the one country that stands next to a division of the other, sends it, and
@@ -683,19 +685,13 @@ whom, for how long, and how many stand on each front; it is scaffolding.
 
 ### Not built
 
-- **Of what the hour makes of a unit**, the seven things section 4 lists under its table.
-- **The weather itself**: its part in a battle is built and there is none to play it.
-- ~~**Leaders**, wherever one is named above.~~ Built on 2026-10-11, but for the
-  aggressiveness a side's leader picks a tactic with (section 11).
-- ~~**Experience** from a battle, a leader's included, and the traits he earns there.~~
-  Built on 2026-10-11 (`leaders.md`, section 11). ~~**The practical knowledge** a round gives is
-  not.~~ Built on 2026-11-18 (`research.md`, section 10).
-- **Air units**: a battle in the air and bombing are their own pieces. Fleets fight one
-  another at sea since 2026-10-10 (`navalcombat.md`), and bombard a land battle's sides from
-  the sea beside it since 2026-11-18 (section 4).
-- **Supply**: a unit fights and walks by the supplies `upkeep.md` hands it, which do not
-  depend on where it is.
-- **The AI**: nothing moves unless the player moves it.
+What this listed is built: what the hour makes of a unit, the whole of section 4's table; the weather itself, since
+2026-10-15 (`weather.md`); leaders on 2026-10-11, and the aggressiveness a side's leader picks a tactic with since
+2026-11-09 (section 11); experience and traits from a battle on 2026-10-11 (`leaders.md`, section 11), and its
+practical knowledge on 2026-11-18 (`research.md`, section 10); fleets at sea and the battle in the air and bombing on
+2026-10-10 (`navalcombat.md`, `aircombat.md`, `bombing.md`), and fleets bombarding a land battle since 2026-11-18
+(section 4); supply, a unit drawing on the province it stands in, on 2026-10-10 (`supply.md`, section 13); and the AI's
+moves and attacks on 2026-10-19 (`moving.md`).
 
 ### Not established
 

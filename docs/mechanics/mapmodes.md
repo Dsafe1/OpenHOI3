@@ -146,8 +146,9 @@ province's name - "$NAME$ Region" in Their Finest Hour [mod].
 sets: the region mode then colours each province by its continent × b, grey where it has none, and the tooltip leaves the
 regions out. A continent's colour comes from `colors.txt` from its first colour again, in `map/continent.txt`'s order, with
 no test for an empty one [exe] - Their Finest Hour's europe 4 144 178, asia 181 72 106, africa 63 125 214. Built since
-2026-11-07; *ours*, it is a switch of the debug menu (Shift and 4), as the province readout is, there being no console. A
-continent past the colour list's end keeps white, which the reading leaves open.
+2026-11-07; *ours*, it is a switch of the debug menu (Shift and 4), as the province readout is, there being no console
+then - and since 2026-11-09 the console's `cpaint` too (`console.md`). A continent past the colour list's end keeps white,
+which the reading leaves open.
 
 ## 8. Diplomatic
 

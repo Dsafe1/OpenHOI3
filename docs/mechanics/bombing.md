@@ -483,24 +483,17 @@ of a selected province says there is a bombing.
 
 ### Not built
 
-- ~~**A carrier's aircraft**: the order that keeps them over their fleet, their bombing of the
-  enemy's ships beside a sea battle, and a carrier as a base at all.~~ Built on 2026-10-16
-  (`transport.md`, sections 13.1 and 13.2): carrier protection goes for ships in its carrier's
-  province alone, and a fleet in a battle sends it in.
-- **The reserve.** The supply flight and the paradrop are built since 2026-10-16 (`transport.md`,
-  section 13), the atom bomb since then (`nukes.md`), and the raid on convoys from the air - a strike
-  whose battle is a bombing of a convoy's ships, its wings taking every ship with no roll - since
-  2026-11-14 (`navalmissions.md`, section 8.1).
-- **What a strategic bombing does beyond the province**: the threat it adds to its country,
-  and what it takes off the bombed country's unity.
-- ~~**The practical** a bombing earns~~ - built 2026-11-18 (`research.md`, section 10; `CCombatPractical`); the difficulty is built since 2026-11-06 (`frontend.md`, section 4.3). The
-  leaders are built since 2026-10-11 (`leaders.md`, section 10).
-- **The part of intelligence that lets a country see into ground beside its units**
-  (`aircombat.md`, section 6): without it interdiction has nowhere to fly, and ground attack
-  bombs only where it was sent.
-- **The damage a land battle does to a province's buildings** when a defender falls back
-  (`landcombat.md`), which the two levels of a building now allow.
-- The AI's own giving of missions.
+Everything this listed is built: a carrier's aircraft on 2026-10-16 (`transport.md`, sections 13.1 and 13.2) - carrier
+protection goes for ships in its carrier's province alone, and a fleet in a battle sends it in; the supply flight and
+the paradrop the same day (`transport.md`, section 13), the atom bomb since (`nukes.md`), the raid on convoys from the
+air on 2026-11-14 (`navalmissions.md`, section 8.1) and the reserve on 2026-11-21 (`fleetsandair.md`, section 5.1); a
+strategic bombing's threat, spread for its country as it starts, on 2026-10-12 (`diplomacy.md`, section 5.3), and what
+it takes off the bombed country's unity on 2026-10-14 (`politics.md`, section 6); the practical a bombing earns on
+2026-11-18 (`research.md`, section 10; `CCombatPractical`), the difficulty on 2026-11-06 (`frontend.md`, section 4.3)
+and the leaders on 2026-10-11 (`leaders.md`, section 10); the land beside a country's own and its units', which
+interdiction flies at, on 2026-10-14 (`intelligence.md`); the damage to a province's buildings when a defender falls
+back on 2026-10-13 (`landcombat.md`, section 7; `CProvinceHands.DamageBuildings`); and the AI's own giving of missions
+on 2026-10-19 (`moving.md`, section 17.4), strategic bombing among them on 2026-11-21.
 
 ### Not established
 

@@ -13,7 +13,8 @@ buttons, its brigades, the units under it - and every one of them is written aga
 frame from the unit as it then is.
 
 **For one unit, and best for a land unit.** Several selected have the multi-unit panel and a row each instead
-(`selection.md`, section 5); a fleet's and an air unit's own lines wait for those to move.
+(`selection.md`, section 5); a fleet's and an air unit's own lines are built since those move (`fleetsandair.md`), their
+strength, base and what they carry among them (sections 3, 4 and 7).
 
 ---
 
@@ -38,11 +39,11 @@ frame from the unit as it then is.
   | 3 | the status | `sup_unit_status` | always |
   | 4 | the order | `sup_current_orders` | always |
   | 5 | a headquarters' row for an AI | `sup_objectives` | every unit above a division |
-  | | three stances, power and assets | `sup_unit_stance` and four more | a headquarters an AI commands - **not built** |
+  | | three stances, power and assets | `sup_unit_stance` and four more | a headquarters an AI commands - built since 2026-11-09 (section 9) |
   | 6 | the buttons | `sup_buttons_window` | always |
   | 7 | the brigades | `sup_subunits` | always |
   | 8 | the units under it | `sup_children` | when there are any |
-  | 9 | what it carries | `sup_loaded` | a fleet's or an air unit's - **not built** |
+  | 9 | what it carries | `sup_loaded` | a fleet's or an air unit's - built (`transport.md`, sections 12 and 13.6) |
   | 10 | each battle it is in | `combat_entry` | one for each: `combatview.md`, section 7 |
 
 - An entry finds its elements by their names once, when it is made, and writes them every
@@ -54,7 +55,7 @@ frame from the unit as it then is.
   original's screenshots show them (given 2026-11-13; `mapunits.md`, section 6);
   until then it gave way to the menu.
 - The window's own `oob_button`, the tab down the screen's left edge, opens the order of
-  battle browser. Not built: it is shown and cannot be pressed.
+  battle browser - built since 2026-11-08 (`oobbrowser.md`).
 
 ## 2. The units above
 
@@ -70,7 +71,8 @@ aboard USS Ranger shows "CONUS East Theater" and "USS Ranger Taskforce" on a scr
 and HMS Furious's 1st Air wing "Home Command Theatre" and "Home Fleet" here. A click on the fleet's row selects the fleet
 and takes the map to it, as for any row. A group whose fleet was merged into another has nobody above it and no rows.
 
-The original writes the name in green for a unit an AI commands. Not built: there is no AI.
+The original writes the name in green for a unit an AI commands, and so does this since 2026-11-21 (section 1;
+`mapunits.md`, section 8).
 
 ## 3. The header
 
@@ -89,7 +91,7 @@ of the list of several selected units. `confirmed`
 | `leader_types` | his kind and one more: a general 1, an admiral 2, an air marshal 3 - a general's with none | built |
 | `leader_button` | opens the window a leader is chosen in (`leaders.md`, section 12); the portrait opens it too, below | built |
 | `org_bar`, `str_bar` | two bars, below | built |
-| `exp_force` | the flag of whose expeditionary force it is | hidden |
+| `exp_force` | the flag of whose expeditionary force it is | built since 2026-11-09: shown with the lender's flag for a unit on loan, hidden otherwise (`expeditions.md`) |
 | `remove_unit_from_selection_button` | takes the unit out of the selection | built |
 | `only_unit_from_selection_button` | disabled and hidden when one unit is selected | hidden |
 
@@ -109,7 +111,8 @@ Built, all of it but the land unit aboard aeroplanes (2026-10-09, with the battl
 **The leader button** may be pressed but for a unit falling back, one in a battle, a fleet in a
 sea province, one standing where an enemy of the player holds the province, and a land unit
 aboard a ship or an aircraft (`reversing/findings/FINDINGS-leaderwindow.md`, section 9):
-`confirmed`. Built, but for what is aboard something, which nothing is yet. **Nothing asks
+`confirmed`. Built, but for what is aboard something: a land unit aboard a ship or a plane is not refused here, though
+units are carried since 2026-10-15 (`transport.md`). **Nothing asks
 whose unit it is**, and the original's refusal of an expeditionary force is undone by its own
 last test. **The portrait is registered with the same handler and never disabled**, so a click on
 it opens the window where the button cannot be pressed (`inferred`; `leaders.md`, oddity 20).
@@ -120,7 +123,7 @@ it opens the window where the button cannot be pressed (`inferred`; `leaders.md`
 
 written whole under 1000 and with a comma before the last three digits above: `8,997`. The
 original writes it in red where the unit's strength is under the share at which it
-shatters; shattering is not built.
+shatters. Not built: shattering is since 2026-11-21 (`units.md`, section 9), the red here is not.
 
 **A fleet's and an air unit's is its count of ships or wings** (read 2026-11-14,
 `reversing/findings/FINDINGS-unitpanel.md`, section 4): `confirmed`. Fleets and air units share
@@ -162,11 +165,11 @@ The window `sup_unit_status`. `confirmed` for what each element is given:
 | `speed` | below | built |
 | `unit_cw_strip` | a land unit's width: frame 1 under 2, then 2, 3, 4 for under 4, 6, 8, and 5 beyond | built |
 | `unit_weight` | a land unit's weight aboard ship, whole | built |
-| `supply_status`, `fuel_status` | two bars, below | full |
+| `supply_status`, `fuel_status` | two bars, below | built |
 | `unitstatus_moving` | shown on the march | built |
 | `unitstatus_distance` | a land unit's reach of its headquarters: frame 1 in reach, 2 out of it (`leaders.md`, section 8) | built |
 | `unitstatus_combinedarms`, `_dugin`, `_delay` | shown for a mix of brigades that counts as combined arms before any technology, a unit dug in, an attack delay running | built (`landcombat.md`) |
-| `unitstatus_nuke` | shown for a nuclear order | hidden |
+| `unitstatus_nuke` | shown for a nuclear order | built since 2026-11-09: a nuke order with a bomb aboard (`nukes.md`) |
 
 - A unit's width and its weight are its brigades' `combat_width` and `transport_weight`
   added up.
@@ -219,9 +222,7 @@ a battle, which are `inferred`
   march does - what the original's empty order says of it was not read.
 - **Where the way ends and when the unit will be there is a tooltip** in the original, over
   the header's activity strip: "Will arrive in $PROV$ on $DATE$" - again the next province.
-  The panel's tooltips are not built yet (`tooltips.md`), so the readout beside the panel
-  says both for now, for the whole way. The readout is of a selected province, so it is there only when one was selected
-  before the unit was.
+  Built with the panel's tooltips since 2026-10-12 (`ESTIMATE_ARIVAL`, section 10.1).
 
 **The button**: a land unit on the march that is not retreating is halted, by the same
 command a click on its own province gives (`movement.md`, section 1). **Any other unit has
@@ -279,17 +280,19 @@ A row is the window `subunit_entry`:
 | `str_bar` | 100 x its strength / its type's `max_strength` | built |
 | `unitstatus_reserve` | shown for a reserve | built |
 | `unit_pride_star` | a star for a pride | built |
-| `upgrade_button` | shown where the brigade may be changed where it stands (`upgrades.md`, section 5) | hidden |
+| `upgrade_button` | shown where the brigade may be changed where it stands (`upgrades.md`, section 5) | built: for the player's own unit, where it may be changed there and has a type to change to |
 
 - **The stars**: none under an experience of 1; otherwise the frame is two more than the
   experience over ten, rounded to the nearest whole and to the even one from a half, and
   no higher than the eleventh. The strip goes up half a star a frame, so an experience of
   1 shows half a star, 45 two and a half, and 90 or more all five.
   The original adds a define to a pride's experience first; not built.
-- **The model** is the one the brigade was made as. *Ours:* the original works out each
-  time which model the brigade's technology levels fit best.
+- **The model** is worked out each time, as the original does: the model of its owner's nearest the levels the
+  brigade carries (since 2026-11-14; section 10.4; `units.md`, section 5). Until then it was the one the brigade was made
+  as.
 - A row for an upgrade in progress stands above the brigades (`upgrades.md`, section 5).
-- A click on a row selects the brigade in the original. Not built.
+- A click on a row's `select` opens the brigade's card (since 2026-11-08, `brigadecard.md`), and a press held drags it
+  to the order of battle browser (`oobbrowser.md`).
 
 ## 7. The buttons
 
@@ -306,12 +309,12 @@ The window `sup_buttons_window`.
   `edit_theatre`. `confirmed`. The first four make a headquarters (`attaching.md`, section 4); `edit_theatre` opens the
   theatre editor (`attaching.md`, section 7).
 - **`attach_button` for a unit with none above it, `detach_button` for one with.**
-  `confirmed`. Shown, and cannot be pressed.
+  `confirmed`. Both work since 2026-11-08 (`attaching.md`).
 - `load_button` for a land unit that is aboard nothing, `unload_button` for one aboard a
   fleet; **both work** since 2026-10-15 (`transport.md`, section 12): load where a fleet is
-  found for it in its port, unload where the fleet is in port. The aeroplane buttons are shown
-  as the original shows them and cannot be pressed - nothing carries by air yet - and
-  `disbandbutton` as the file has it, not pressable. **`newunitbutton` works** since 2026-11-04 (section 7.1).
+  found for it in its port, unload where the fleet is in port. The aeroplane buttons work since 2026-10-16
+  (`transport.md`, section 13.6), and `disbandbutton` since 2026-11-08 (`attaching.md`, section 6). **`newunitbutton`
+  works** since 2026-11-04 (section 7.1).
 - **A fleet's and an air unit's panel ends in what it carries** (`sup_loaded`, after the units
   under it): `transport.md`, section 12.
 
@@ -325,7 +328,7 @@ empty unit to hand brigades to, Ctrl and a press split the unit.
 1. a land unit with one brigade or fewer - **two or fewer where it has a leader**;
 2. in a battle;
 3. an AI agent runs it or a unit above it;
-4. on loan (nothing is lent here);
+4. on loan (`expeditions.md`);
 5. a fleet or an air unit carrying anything;
 6. a land unit aboard a fleet or a plane;
 7. an attack delay;
@@ -352,7 +355,7 @@ own base if it is a fleet or an air unit, and holds no headquarters brigade if i
 4. the selection becomes the old unit and the new ones, in that order.
 
 **Ours**: a new unit a refused brigade left empty is taken out at once, where the original leaves it for its hourly pass,
-which nothing here has yet; the new units take their numbers as the command runs, where the original reserves them as
+which is built here too since 2026-11-08 (`reorganise.md`, section 5; `CEmptyUnits`); the new units take their numbers as the command runs, where the original reserves them as
 it is posted; and the selection, the reorganise window and the attaching are the panel's, done when it sees the units
 the command made - the original's command changes the player's selection itself.
 
@@ -473,7 +476,7 @@ The header, by element - a pair is the text and what comes after a moment:
 | `leader_button` | `UW_LEADER_BUTTON_IRO`, `UW_LEADER_BUTTON_DRO` |
 | `leader_types` | **the key `xxx`**, both halves - the original's |
 | `unitname` | `UW_UNITNAMES_IRO`, `UW_UNITNAMES_DRO` |
-| `exp_force` | `UW_XP_FORCE_IRO` and `_DRO`: not built, nothing is an expeditionary force |
+| `exp_force` | `UW_XP_FORCE_IRO` with the lender's name, and `_DRO` (since 2026-11-09, `expeditions.md`) |
 | `counter_type` | a line for each brigade: `£` and its type's key - which draws its counter - a space and its name |
 | `counter_size` | a unit whose counter is a brigade's (a lone brigade, an air unit) `UNIT_BRIGADE_NAME` and `UNIT_BRIGADE_DESC`; any other its level's `_NAME` and `_DESC` of `UNIT_THEATHRE`, `UNIT_ARMYGROUP`, `UNIT_ARMY`, `UNIT_CORP`, `UNIT_DIVISION`, `UNIT_NAVY`, `UNIT_AIR` |
 | `unitstrength` | a land unit: `UW_TOTAL_STR_IRO` with the men of its most, then each brigade's line, `- `, its men in red under half its most, yellow under its most and white at it, `/` and its most; a fleet or an air unit: a line for each ship or wing short of its most, green from 90%, yellow from 66%, red below, after `UW_FOLLOWING_HURT` - or `UW_ALL_FIT` where none is |
@@ -563,8 +566,11 @@ description: `MOVE_ORDER_DESC`, `ORDER_REBASE_DESC`, `ORDER_AIR_REBASE_DESC`,
 `ORDER_RESERVE_DESC`, `ORDER_PATROL_DESC`, `ORDER_INTERCEPT_DESC`, `ORDER_SORTIE_DESC`,
 `ORDER_CONVOY_ESCORT_DESC`, `ORDER_CONVOY_RAID_DESC`, `AIRSUP_DESC`, `INTERCEPT_DESC`,
 `GROUNDATTACK_BOMB_DESC`, `INTERDICT_BOMB_DESC`, `NAVALSTRIKE_BOMB_DESC`, `STRAT_BOMB_DESC`,
-`LOG_BOMB_DESC`, `AIRFIELD_BOMB_DESC`, `INSTALLATION_BOMB_DESC`, `PORTSTRIKE_BOMB_DESC` -
-the original's table, which has fourteen more for orders not built. **A unit with no order
+`LOG_BOMB_DESC`, `AIRFIELD_BOMB_DESC`, `INSTALLATION_BOMB_DESC`, `PORTSTRIKE_BOMB_DESC`, and since their orders
+were built `ORDER_TRANSPORT_DESC`, `ORDER_INVADE_DESC`, `CAG_DUTY_DESC`, `PARADROP_MISSION_DESC`, `NUKE_MISSION_DESC`,
+`REBASE_TO_CAG_MISSION_DESC`, `TRANS_SUP_MISSION_DESC`, `ORDER_AIR_RESERVE_DESC` and `AIR_CONVOY_DESC`
+(`CUnitOrderTooltips`) - the original's table, which was read with fourteen more than the first nineteen; which of
+those are still unbuilt was not counted again. **A unit with no order
 says nothing**: the original's idle order describes itself as empty. A unit sent straight
 somewhere is on a move here (*ours*, as section 5).
 
@@ -605,16 +611,16 @@ The strip of buttons: each checkbox says what a click would do - `UW_TURN_ON_PRI
 three fellows `UW_CREATE_CORPS` and the others with `UW_CREATE_ABOVE_DRO`; `edit_theatre`,
 `disbandbutton`, `newunitbutton` (with `SPLIT_UNITS_DESC` and the brigades) and `oob_button`
 their keys. A button that cannot be pressed says why as the original does: `attach_button`
-`UW_NOT_POSSIBLE_TO_ATTACH`; the load and unload buttons `UW_LOAD_IS_VALID` or
+`UW_NOT_POSSIBLE_TO_ATTACH`, else `UW_ATTACH`; the load and unload buttons `UW_LOAD_IS_VALID` or
 `UW_LOAD_NO_FLEET_FOUND`, `UW_UNLOAD_VALID` or `UW_UNLOAD_NOT_VALID` (`transport.md`, section 12);
-and since nothing carries a unit by air here, `UW_LOAD_PLANE_FAIL` - or `UW_LOAD_PLANE_FAIL_LOW_ORG`
-where a brigade has under `PARATROOP_MISSION_ORG_REQ` of its organisation - and
-`UW_UNLOAD_PLANE_BASE_ONLY`.
+and the planes' `UW_LOAD_PLANE`, or `UW_LOAD_PLANE_FAIL` - `UW_LOAD_PLANE_FAIL_LOW_ORG` where a brigade has under
+`PARATROOP_MISSION_ORG_REQ` of its organisation - and `UW_UNLOAD_PLANE_BASE_OK` or `UW_UNLOAD_PLANE_BASE_ONLY`
+(`transport.md`, section 13.6).
 
 A headquarters' row: `aggression_checkbox` `AGGRESSION_OFF`; the slider's four pieces
 `AGGRESSION_LEVEL` with `AGGRESSION_NEUTRAL` - the original's from -0.3 to 0.3, where it stands;
 `automate_checkbox` why the unit is not handed to an AI - a division `CANT_AUTO_DIVISIONS`, a
-theatre `CANT_AUTO_NO_AREA` (none has an area here), a fleet or an air unit `ONLY_AUTO_ARMIES`,
+theatre heading no theatre `CANT_AUTO_NO_AREA`, a fleet or an air unit `ONLY_AUTO_ARMIES`,
 anything else `PLAYER_CONTROLLED` - with `AUTOMATED_DESC` after a moment; `reorg_hq_checkbox`
 `ALLOW_HQ_REORG`.
 
@@ -645,26 +651,27 @@ order the traits lie in its memory; here in the order of the traits file** (*our
 
 ## What is not built
 
-- **Tooltips** the original has and section 10 lists as not built; the battle row's, which are
-  a battle's.
-- **Typing a name** into `unitname`.
-- **Several units selected**: the list of their rows and the window over it
-  (`multi_unitpanel`).
-- **A headquarters' rows for an AI in command**: its objectives, the three stances, the
-  power ratio, the assets it wants; and everything the row of section 9 would do.
-- **What a unit carries.**
-- **The windows that come up from it**: reorganising, attaching, what a brigade is upgraded
-  to, the order of battle browser. The leader window is built (2026-10-11, `leaders.md`,
-  section 12).
+What this listed besides is built: the tooltips (section 10, since 2026-10-12; a battle row's are `combatview.md`'s,
+section 12), typing a name (section 3, since 2026-11-12), several units selected (`selection.md`, section 5), a
+headquarters' rows for an AI in command (section 9, since 2026-11-09), what a unit carries (`transport.md`, section 12),
+and the windows that come up from it - the reorganise window (`reorganise.md`), attaching (`attaching.md`), what a
+brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.md`) and the leader window
+(`leaders.md`, section 12).
+
 - **Scrolling the panel** when it is longer than the screen.
+- **A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section 4).
+- Smaller gaps named above: the activity strip's cross for a land unit aboard aeroplanes (section 3), the leader
+  button's refusal of a passenger (section 3), the strength in red under the share at which a unit shatters (section 3),
+  a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
+  left empty (section 8).
 
 ## What is not established
 
 - **what the panel looks like beside the original's for anything but an idle infantry
   division**: a headquarters with units under it, a unit on the march, a unit of another
-  country. The one screenshot also shows what is known to be missing - the leader and
-  his picture, a brigade's upgrade button, the buttons this one greys because they
-  cannot be pressed - and that **the original's letters are heavier**: `0%` and `4KPH`
+  country. The one screenshot also shows what was missing here then - the leader and
+  his picture, a brigade's upgrade button, the buttons this one greyed because they
+  could not be pressed, all built since - and that **the original's letters are heavier**: `0%` and `4KPH`
   are in a bold face there and a regular one here, which is the fonts' and not the
   panel's (`fonts/readme.md`);
 - **the rules behind two things measured on it**: how a turned icon is placed and where

@@ -217,7 +217,7 @@ effect does not ask (section 9).
    faction of its own, where the recipient's faction is not real or is that one - and the war between
    them is kept. Where the recipient is in no real faction, **it is put into that country's faction**.
 2. The alliance and the NAP between the two end - no message, no relation of their own.
-3. *(An undeclared war between them would end; not built.)*
+3. A war nobody declared between them ends, this one taking its place (section 15).
 4. **The war**: the kept war, the recipient joining **the side opposite the actor**; otherwise **a new
    war**, the actor its first attacker and the recipient its first defender, put on the game's list.
 5. **The goal** is added (section 3).
@@ -318,8 +318,8 @@ the call is no longer valid.
 `AGRESSION_WAR_NAME` "$ORDER$War of $FIRST$ Aggression", FIRST the first attacker's adjective. ORDER is
 empty for the first such war, and for the nth "n" + the suffix + " ", the suffix `TH`, `ST`, `ND` or `RD`
 by n's last digit, 11 to 13 taking `TH`: n is the least for which no war on the list - fought or
-finished - has the same name. **No casus belli's `war_name` is read.** `NORMAL_WAR_NAME` is the revolt
-war's, not built.
+finished - has the same name. **No casus belli's `war_name` is read.** `NORMAL_WAR_NAME` "$ORDER$$FIRST$-$SECOND$
+War" is the revolt war's, built with it (`rebels.md`, section 12; `CDeclarations.Revolution`).
 
 The original compares the names as text. Here a made name is held as its parts (`CWarName`) and two are compared part
 for part, which comes to the same; a save holds the text, and the loader reads a name a declaration made back into its
@@ -914,7 +914,7 @@ within the hour a unit's own hour would have remade it in.
 - ~~**The NAP's border balance**~~: built (`agreements.md`, section 6).
 - ~~**Units on ground they may no longer stand on**~~ - built 2026-11-21 (section 16).
 - ~~**Undeclared wars** and the revolt war.~~ Built: a war nobody declared (section 15), and the revolt war - the war a
-  rebel faction's new country declares on each former owner as it is freed (`rebels.md`, section 10).
+  rebel faction's new country declares on each former owner as it is freed (`rebels.md`, section 12).
 - ~~**The AI declaring war or calling its allies** of its own accord~~: built with the foreign minister
   (`foreignminister.md`). **The AI offering peace** is not: no script of the original's makes one (section 11). A war starts by the player or by script. For trials: `--war=GER:POL` stays a bare war -
   the two put at war and nobody else, as the savegame tool's trials want them, though they join it as any

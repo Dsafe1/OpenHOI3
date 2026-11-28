@@ -272,7 +272,8 @@ free, and a convoy never attacked gets none.
 ones of all 20 countries that have convoys.
 
 *Ours:* what a country takes in of a good is what it produces at home, what convoys land and
-what it is paid; the original counts trade and tribute as well.
+what it is paid - its `traded_for`, which holds what its trade routes bring it since trade was
+built (`trade.md`, section 6); the original counts tribute as well, which is left out here.
 
 ## 10. A day
 
@@ -340,22 +341,25 @@ strength in play, escorts under attack, a puppet's resources.
 
 ## Not built
 
-- **Attacks on convoys** are built since 2026-10-10 and are `navalmissions.md`, section 8: the
-  raid, the escorts' defence, ships lost, and what follows here - the dearer water, the way
-  looked for afresh, the escorts an attacked convoy wants and is given. Of them only a raid
-  from the air is not built.
-- **Trade and lend-lease convoys.** No trade is made, so no convoy serves one.
-- **Building transports and escorts**: the production screen's two buttons, and the queue's
-  third kind of line (`buildqueue.md`).
+What this listed is built:
+
+- **Attacks on convoys** since 2026-10-10 (`navalmissions.md`, section 8): the raid, the
+  escorts' defence, ships lost, and what follows here - the dearer water, the way looked for
+  afresh, the escorts an attacked convoy wants and is given; the raid from the air since
+  2026-11-14 (section 8.1).
+- **Trade and lend-lease convoys**: a route's convoy (`trade.md`, section 5) and a lend-lease
+  convoy (`aid.md`).
+- **Building transports and escorts** since 2026-10-15: the queue's third kind of line,
+  ordered from the confirm-build dialog (`convoylines.md`; `buildqueue.md`).
 - **The convoy list of the production screen** and making, changing or cancelling a convoy by
-  hand; the three switches are always on.
-- **A harbour counted as nothing while its sea is shut to its owner**, which the original's
-  ordering of a block's harbours allows for.
+  hand since 2026-11-08, the three switches turned from it (`convoywindows.md`).
+- **A harbour counted as nothing while its sea is shut to its owner** since 2026-11-20 - a port
+  on the Baltic while the Danish straits are held by its enemy (section 7).
 
 ## Not established
 
-- Which sea the original means by the one whose harbours count as nothing when its strait is
-  shut.
+- ~~Which sea the original means by the one whose harbours count as nothing when its strait is
+  shut.~~ The Baltic, closed by the Danish straits, since 2026-11-20 (section 7).
 - What the last call of the original's gathering of a day's production does for a subject, and
   the loop after it that moves money between countries.
 - Whether the three switches are the three save keys in that order.

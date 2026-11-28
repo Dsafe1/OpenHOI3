@@ -26,8 +26,8 @@ and a colour carrying the province id) and triangles, and the surf's records (`C
 its stated size is reported and left out. `OpenHOI3.SaveCheck quads` reads it whole: on 2026-11-06 TFH's 1,774 tiles, 565,507
 land vertices, 443,825 land triangles over 10,621 provinces, 572,496 beach triangles in 941 tiles, tile-local coordinates
 −106 to 108, no triangle mixing provinces - the fact base's figures, every one. **A map changed without its cache** - a mod
-shipping a new provinces.bmp and no cache - the original makes the cache again (`CProvinceManager_BuildQuads`, not read);
-*not built*: such a map has no surface drawn and says so.
+shipping a new provinces.bmp and no cache - the original makes the cache again (`CProvinceManager_BuildQuads`), and so
+does this since 2026-11-08, read whole and built into the player's folder (`mapcache.md`; section 2.1).
 
 ### 2.1 Where the cache is found, and when it is the map's (`Content/Map/CMapCache`)
 
@@ -51,8 +51,9 @@ flat only where it has no terrain to build from; the savegame tool's `quads` sti
 GitHub's make `383756A4`, as its user folder's does. Working the stamp out takes about 140 ms, as the session's map is set
 up.
 
-*Not built*: a mod's `user_dir`, since no mod is played yet - the base game's user folder is the one asked. With a mod
-layered, its user folder is the one to pass.
+**A mod's `user_dir` is asked since mods are layered** (2026-11-16; `mods.md`, section 2): with a mod the folder is the
+mod's player folder, `...\Hearts of Iron III\<user_dir>\map\cache`, where the original writes it then
+(`CDirectorySettings.UserFolder`; `mapcache.md`, section 11).
 
 ## 3. Space and the camera
 
@@ -280,8 +281,8 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   them across a zoom past 100. No depth: a later name over an earlier one. *Ours*: drawn on a 2D layer over the surface
   as the country names are, each letter the typeface standing for the font at its glyph's box; the tiles in view the
   ground the 2D view covers, where the original's list of visible tiles was not read; the names fade by the wall clock
-  from the frame, as the original's clock is the renderer's seconds; a rename (`change_province_name`) not built, the
-  province's name its history's.
+  from the frame, as the original's clock is the renderer's seconds; a name is the province's own, so one renamed by
+  `change_province_name` (`effects.md`, section 5; built 2026-10-12) is written so the next time its slot is taken.
 - **The device states** around each draw, `FINDINGS-mapdraw.md` C.1 and C.2: the land unblended (ONE / ZERO); the beaches
   SRCALPHA / ZERO, which their Graphical and General passes override; the sea SRCALPHA / INVSRCALPHA; the baseline alpha
   test at 8 / GREATEREQUAL where a pass turns the test on - each handed to the translator as the states the pass is laid over.

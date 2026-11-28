@@ -72,8 +72,11 @@ So a province under both is striped green and red whichever came first, and a pr
 bombing mission, or under a mission of anybody else's, is grey. Each colour is the original's
 packed byte over 255: 0x80, 0x58 and 0xFF. They carry an alpha of a half; what the original's
 shaders make of that was not followed through. The ground under them is the original's
-terrain map mode turned grey - the textured one, which is not built here; decided on
-2026-10-11, to leave that for later. *Ours:* on land a colour is laid at its alpha over the
+terrain map mode turned grey - the textured one, built since 2026-11-06: the map's surface is
+drawn through the install's `terrain_2_0.fx` and `water.fx` as translated, which grey the ground
+and lay the colour over the land and the sea themselves, the colour handed to them with its alpha
+since 2026-11-14 (`mapdraw.md`, sections 4 to 6). *Ours*, where the map is drawn flat for want of
+a quad cache: on land a colour is laid at its alpha over the
 flat colour of the province's terrain turned grey, and on the sea at 0.8 over the sea's colour -
 the share the original's water shader gives a province colour
 (`reversing/findings/FINDINGS-mapmode.md`, *The sea*). Painted
@@ -223,10 +226,8 @@ drawn at every height of the camera, where the buildings are not drawn from far 
 
 ## Not built
 
-- **Intelligence** past what `CIntelligence` has (`aircombat.md`, section 6), and so what the
-  player knows of anybody else's ground beside his units.
-- ~~**The map mode buttons.**~~ Built 2026-11-07 (`minimap.md`).
-- ~~**The naval mode**, whose icons are of its own~~ - read and built (`mapmodes.md`, section 11).
+Everything this listed is built: what a country knows, read whole on 2026-10-14 (`intelligence.md`), the map mode
+buttons on 2026-11-07 (`minimap.md`) and the naval mode, whose icons are of its own (`mapmodes.md`, section 11).
 
 ## Not established
 

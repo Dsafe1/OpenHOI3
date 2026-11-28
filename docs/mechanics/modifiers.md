@@ -454,8 +454,9 @@ the first day is run, which is why a new game's starting manpower leaves black s
   walked in the order they were given. The modifier nothing fills, between steps 12 and 13, is
   not built: it would add nothing.
 - **A triggered modifier's conditions answer as every condition does** (`triggers.md`): one
-  about what the simulation does not hold answers false. In Their Finest Hour's file that is
-  `lost_national` alone, so `desperate_defence` stays off until it is built.
+  about what the simulation does not hold answers false. In Their Finest Hour's file that was
+  `lost_national` alone, which answers since 2026-10-16 (`triggers.md`, section 5), so `desperate_defence` comes on
+  as the original's does.
 - **Strategic resources are shared within a faction as the original shares them**, to a
   major or a country with more than 100 base IC whose capital is on the holder's
   continent or whose naval bases share a coast region with the holder's, and to a faction's

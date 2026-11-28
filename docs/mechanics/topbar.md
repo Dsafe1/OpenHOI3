@@ -115,7 +115,8 @@ which agrees with the base only where nothing scales a country's IC - a 1936 min
 example; in July 1941 Germany's base is 197 and its total 334
 (`reversing/findings/FINDINGS-liveread.md`, section 108).
 
-*Ours:* lend-lease spends nothing, and production, reinforcement and upgrades spend only
+*Ours:* lend-lease spends only what it hands its receivers (since 2026-10-13, `aid.md`, section 3), and production,
+reinforcement and upgrades spend only
 what their queue and their units take (`production.md`, `buildqueue.md`, `upkeep.md`), so
 much of a country's IC shows as wasted, in red, until its sliders are set to what is
 needed. That is true, and it is the bar saying so.
@@ -146,17 +147,18 @@ sign of what is pushing it:
 
 green above nothing, yellow at nothing, red below. The original's: `§Y80%`.
 
-*Ours:* national unity is what the country's history gives it, 1 where it gives none
-(**measured:** 101 of 101 against the savegame, to the nearest whole number), and nothing
-moves it. The three impacts are strategic warfare and do not exist; the modifier is
-whatever the country's laws and ministers give under `national_unity`, which is the key
-that fits the original's name for it - `inferred`.
+National unity starts at what the country's history gives it, 1 where it gives none
+(**measured:** 101 of 101 against the savegame, to the nearest whole number), and since 2026-10-14 moves each day by
+the three impacts of strategic warfare and the modifier (`politics.md`, section 6). **The colour here is still the
+modifier's alone**: the three impacts are not added to it (`CTopBarText.NationalUnity`). The modifier is whatever the
+country's modifier holds under `national_unity`, which is the key that fits the original's name for it - `inferred`.
 
-**Measured, and not built:** in the savegames unity is already a thousandth or two below
+**Measured:** in the savegames unity is already a thousandth or two below
 the history's figure after two days, and goes on moving by about that much a day -
 Germany 90 to 89.998, Denmark 65 up to 65.106 by 20 April. `spy_lower_national_unity` is
 -0.1 and `spy_raise_national_unity` 0.15 in the static modifiers, so this is spies at
-work, and a day's change looks like a hundredth of the modifier. Nothing here has spies.
+work, and a day's change looks like a hundredth of the modifier. Spies and their two unity modifiers are built
+since 2026-10-14 (`espionage.md`; `modifiers.md`, section 7).
 
 ## 7. Diplomatic influence, and its lost colour
 
@@ -230,9 +232,11 @@ statistics, strategic warfare, the menu and the outliner each have a handler; th
 five are not attached while a tutorial runs, and seven are disabled in a scenario.
 
 *Ours:* `topbarbutton_prod` and `topbarbutton_tech` bring the production and technology
-screens up and take them down (`countryviews.md`, section 4). The other screens do not
-exist, so their buttons can be pressed and do nothing. There are no tutorials and no
-scenarios.
+screens up and take them down (`countryviews.md`, section 4). ~~The other screens do not
+exist, so their buttons can be pressed and do nothing.~~ Every button is wired since: the diplomacy, politics,
+intelligence and theatres screens (`countryviews.md`, section 4), the Statistics (`statistics.md`), the Strategic
+Warfare Manager's `swm_open` (`strategicwarfare.md`), the outliner (`outliner.md`) and the menu (`ingamemenu.md`). There
+are no tutorials and no scenarios.
 
 ## 14. Tooltips
 
@@ -282,7 +286,8 @@ each line loads). Until 2026-11-15 this project kept the capital's takes in a po
 **IC.** `IC_NUMBER_IRO` with `WASTED`, `BASE` and `AVAILABLE` - section 3's three figures, whole;
 where technology adds to IC, `FROM_TECHNOLOGY` + `": §G+"` + it x 100 to two places + `"%§W\n"`;
 the sources of `global_ic`; and where the country is lent IC, a line of what it gets and one per
-lender. *Ours:* there is no lend-lease.
+lender. *Not built:* those two lines - lend-lease itself is built since 2026-10-13 (`aid.md`, section 3), and the
+tooltip does not write what a country is lent (`CTopBarTooltips.Ic`).
 
 **Dissent.** `DISSENTV_IRO` with `CHANGE` - `§R` rising, `§Y` still, `§G` falling, and the day's
 change **rounded** to two places, where every other figure here is cut; then, where they say
@@ -297,7 +302,8 @@ under the kind's own name (`modifiers.md`, section 8).
     UPKEEP   = what influencing others costs a day                    to two places
     DAILY    = (PRODUCED - UPKEEP < 0 ? §R : = 0 ? §Y : §G+) + it     to two places
 
-*Ours:* there is no diplomacy, so the upkeep is nothing.
+The upkeep is what the country's influence on others costs it a day (`CPactPasses.InfluenceUpkeep`;
+`agreements.md`, section 6).
 
 **National unity.** `§Y` + unity to three places + `"%§W\n"`; then a list - for each of the
 three strategic warfare impacts, convoys, allies and bombing, that is not nothing, `STW_CONV`,
@@ -305,7 +311,8 @@ three strategic warfare impacts, convoys, allies and bombing, that is not nothin
 then the sources of `national_unity` - and where the list is under three characters
 `NO_CURR_EFFECTS_ON_NU`, else `STRMONTHLY_CHANGE` + `"\n"` + the list; last, where they say
 more than two characters, `"\n"` + `EFFECT_SIZE_MOD_NU` + `"\n"` + the sources of
-`national_unity_effect`. *Ours:* none of the three impacts exists.
+`national_unity_effect`. *Not built:* the three impacts' lines - the impacts themselves are built since 2026-10-14
+(`politics.md`, section 6), and the tooltip lists only the sources (`CTopBarTooltips.NationalUnityText`).
 
 **Officers**, `leadership_number`. `OFFICER_NUMBER2_IRO` with `OFFICERS`, `DIVISIONS` (brigades,
 ships and wings) and `NEED`, whole, and
@@ -373,8 +380,9 @@ IC with a minister's and a law's lines, and manpower's delayed half.
 
 ## 15. Ours
 
-- **The country played is Germany** unless the game is started with `--country=TAG`.
-  There is no screen to choose one on.
+- ~~**The country played is Germany** unless the game is started with `--country=TAG`.
+  There is no screen to choose one on.~~ The country is chosen in the lobby since 2026-11-06 (`frontend.md`), or given
+  with `--country=TAG`.
 - **What each element says is worked out in `OpenHOI3.Interface`**, with no engine in it,
   and tested against the original's own strings. The client finds the elements and sets
   them.
@@ -387,8 +395,8 @@ IC with a minister's and a law's lines, and manpower's delayed half.
 2. **The date formatter**, and so whether the pattern can produce anything this reading
    of it does not.
 3. **How spare IC is rounded** share by share.
-4. **What moves national unity each day.** The savegames show it moving and fit spies; the
-   routine has not been read.
+4. ~~**What moves national unity each day.** The savegames show it moving and fit spies; the
+   routine has not been read.~~ Read and built 2026-10-14 (`politics.md`, section 6).
 5. ~~**The skin.**~~ Read 2026-11-14: it follows the country's tag (section 1).
 6. **`pause_bg`'s own tooltip.** The bar gives the button `PAUSE_RESUME` or `FE_PAUSED_TEXT`
    (section 12), and nothing read asks a button for it, so whether it is ever shown is not

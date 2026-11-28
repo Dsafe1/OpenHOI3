@@ -454,7 +454,7 @@ radio is in them, and a unit that flies on from a battle may fight again where i
 
 In the client `--mission=GER:airsuperiority:<province>` and `--mission=GER:airintercept:<province>`
 give that mission to the country's air unit with the most air attack that has the province in
-its range, there being no AI to; a number after the province makes the mission's area a circle
+its range, for a trial by hand; a number after the province makes the mission's area a circle
 of that range about it. **The orders window gives both too**, with its shapes, sliders, hours
 and dates (`fleetsandair.md`, section 4); `--select=Luftflotte II` selects an air unit that no
 click can reach at its base, and `--click=` with `r` and `s` drives the window.
@@ -469,21 +469,25 @@ selected province says there is a battle.
 - ~~A **carrier's aircraft**, with the order that keeps them over their fleet.~~ Built on
   2026-10-16: carrier protection fights in the air while a battle goes on in its carrier's
   province (`transport.md`, section 13.2). Bombing and anti-aircraft fire are `bombing.md`'s.
-- **Every other air order** - the reserve. The supply flight and the paradrop are built since
-  2026-10-16 (`transport.md`, section 13), the raid on convoys since 2026-11-14 (`navalmissions.md`,
-  section 8.1).
+- ~~**Every other air order** - the reserve.~~ Built 2026-11-21 (`fleetsandair.md`, section 5.1). The supply flight and
+  the paradrop are built since 2026-10-16 (`transport.md`, section 13), the raid on convoys since 2026-11-14
+  (`navalmissions.md`, section 8.1).
 - The orders window is whole since 2026-10-11, and the air map mode is built: `airmap.md`.
-- **Radar** in what a country knows; the difficulty is built since 2026-11-06 (`frontend.md`, section 4.3). The
-  leaders are built since 2026-10-11 (`leaders.md`, section 10). The weather's part is built, and since 2026-10-15 so is the weather (`weather.md`).
+- ~~**Radar** in what a country knows~~ - built 2026-10-14 (`intelligence.md`, section 4); the difficulty is built since
+  2026-11-06 (`frontend.md`, section 4.3). The leaders are built since 2026-10-11 (`leaders.md`, section 10). The
+  weather's part is built, and since 2026-10-15 so is the weather (`weather.md`).
 - ~~**The practical** an air battle earns~~ - built 2026-11-18 (`research.md`, section 10; `CCombatPractical`). Its experience, the leader's and the wings', is built
   since 2026-10-11 (`leaders.md`, section 11).
-- The AI's own giving of missions, and its 120-hour end.
+- ~~The AI's own giving of missions, and its 120-hour end.~~ Built since 2026-10-20: the AI's air rests, rebases and
+  sends its groups on close support, intercepts of 120 hours and strikes (`moving.md`, section 17).
 
 ### Not established
 
 - Whether flying costs a wing organisation: nothing read takes any.
-- What fills the list of who sees a unit, by which a country sees into ground beside its
-  own units (section 6): nothing here does, and interdiction needs it (`bombing.md`).
+- ~~What fills the list of who sees a unit, by which a country sees into ground beside its
+  own units (section 6): nothing here does, and interdiction needs it (`bombing.md`).~~ Read and
+  built 2026-10-14: a unit on foreign ground shows its owner the land beside it by decryption
+  (`intelligence.md`, section 3), and interdiction flies at it (`bombing.md`).
 
 **Set beside the running game, 2026-11-10** (`reversing/findings/FINDINGS-liveread.md`, section 10): a battle in the air over one province, an hour of it, from
 the original's generator at its start and the targets its wings were holding to. Every wing's attack and defence products, every draw of both sides and every

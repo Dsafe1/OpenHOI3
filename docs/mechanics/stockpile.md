@@ -233,7 +233,8 @@ Three things about it that matter now:
 - A province has a pool. A country's stockpile is its capital's.
 - A new game fills the stockpiles as section 2 says. Wars are read from `history/wars`,
   for who is in each and when it began: a war began on the earliest date its file has an
-  entry for. **Puppets are not read**, so Manchukuo starts with the full 1890 metal.
+  entry for. Puppets are read, and since 2026-11-14 a subject starts with no more than 1000 IC-days, so Manchukuo
+  starts with 1000 metal (section 2).
 - **Supplies and fuel start as section 2 says**, once the units have been made: so many
   days of what they use (`upkeep.md`, sections 1 and 7). War exhaustion is set as the
   original sets it since 2026-11-07 (`warexhaustion.md`).
@@ -248,9 +249,11 @@ Three things about it that matter now:
   leave it for the provinces through the supply network, and a unit draws on the province it
   stands in; what is made away from the capital comes into it a province a day
   (`supply.md`, sections 12 to 15).
-- **The build queue takes nothing yet**, nor does trade. **Convoys do**, since 2026-10-10:
-  supplies and fuel leave the stockpile for harbours across the sea, and the resources of
-  cut-off land come into it (`convoys.md`, section 6).
+- **The build queue takes from it**, its production share's IC charged as it is spent (`production.md`, section 2;
+  `buildqueue.md`), and so does trade, since 2026-10-13, each route's goods out of one stockpile and into the other
+  (`trade.md`). **Convoys do too**, since 2026-10-10: supplies and fuel leave the stockpile for harbours across the
+  sea, and the resources of cut-off land come into it (`convoys.md`, section 6). And a puppet pays its overlord
+  tribute each day, since 2026-11-09 (section 7; `CTribute`).
 - **A country that does not exist has an economy all the same**, as in the original: East
   Germany, which does not exist in 1936, earns money, makes supplies and uses IC every
   day, all of it in Berlin's pool. (measured, and `confirmed` since: the daily loop over

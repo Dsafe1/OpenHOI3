@@ -411,8 +411,9 @@ section 4; on a new game's first screen it is the second day's too, and on a loa
 
 `confirmed`. "The units" are the ones drawing on the country's ground, whoever they belong
 to (`supply.md`, section 13). The original adds the supplies traded away and takes off those
-traded for and tribute; here the only trade is what a country pays a friend for its units on
-the friend's depots, and that is added and taken off the same way. There is no tribute.
+traded for and tribute; here both the supplies a trade route carries (`trade.md`, since 2026-10-13) and what a
+country pays a friend for its units on the friend's depots are added and taken off so. Tribute is built since
+2026-11-09 (`stockpile.md`, section 7) and pays no supplies, so it never comes into the need.
 What the units asked for also carries **the carriage out to the country's provinces** -
 each it holds with a unit in it adds its hops to its depot times a load's loss there
 (`supply.md`, section 11). **The need is a number of 15 binary places**: the three goods are each turned
@@ -475,12 +476,11 @@ two days are run with every unit supplied; the supply network has a check of its
 
 ## What is not built
 
-- ~~**Leaders.** The three terms they add to what a unit uses (section 1).~~ Built on
-  2026-10-11: `leaders.md`, section 8.
-- **An air unit in the air.** A land unit on the march burns fuel, and so does a fleet away
-  from its port; nothing flies yet.
-- **An AI to move the shares.** Only the player's reinforcement and upgrade shares are
-  anything but what they started as.
+Everything this listed is built: the leaders' three terms in what a unit uses (section 1) on 2026-10-11
+(`leaders.md`, section 8); an air unit in the air, which flies since 2026-10-09 (`fleetsandair.md`) and burns fuel
+on the move as a land unit on the march does, and a fleet away from its port (`CUnitSupply.BurnsFuel`); and an AI to
+move the shares, the production minister setting the sliders of every country nobody plays each day since
+2026-10-16 (`ministers.md`, section 5).
 
 The build queue, which section 6 is for besides, is built: `buildqueue.md`.
 

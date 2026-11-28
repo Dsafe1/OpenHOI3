@@ -67,7 +67,8 @@ province, and to enemies only.
 **An air unit** has no rule of its own for where it may be: it flies over the sea, over its
 own country's ground and a friend's, and over ground at war with it - and **not over a
 neutral's**. It is not sent to a province whose sky is as much cloud as
-`ALLOWEDTOFLYTHRESHOLD`; nothing here makes weather yet, so no sky is.
+`ALLOWEDTOFLYTHRESHOLD`, the province's weather's cloud since the weather was built on 2026-10-15
+(`weather.md`; `CMovementRules`).
 
 *Ours:* a friend is the country itself and the members of its faction (`movement.md`,
 section 3). The original also asks a province's owner area one thing that was not read, and
@@ -506,10 +507,10 @@ The air window:
 
 **The two windows' priority buttons say nothing**: the original asks twice for a name that is
 not in the file, `priority_stance_button`, where the buttons are `decrease_priority_button` and
-`increase_priority_button`. Kept as read. A row of an order that is listed and not built -
-transport, invasion, the supply flight, the air's raid on convoys, the air reserve - says the
-original's description of it; **whether it is out of reach is not asked** (*ours*: there is no
-order to ask), where the original makes the order and asks it. `pdx` keys of the `.gui` files
+`increase_priority_button`. Kept as read. The rows of the orders built later - transport and
+invasion (2026-10-15), the supply flight (2026-10-16), the air's raid on convoys (2026-11-14) and
+the air reserve (2026-11-21) - say their order's description as every row does, and in the fleet's
+window whether the province is out of reach is asked of each. `pdx` keys of the `.gui` files
 play no part (`tooltips.md`, section 9).
 
 ## What is not built
@@ -534,7 +535,9 @@ play no part (`tooltips.md`, section 9).
   faction member's is tried, no base it has is ever questioned, and with none it stays as it is, never removed
   [exe; `reversing/findings/FINDINGS-fleetbasehour.md`, section 5]. A fleet's own check is built since 2026-11-20
   (section 2.1), and a base that changes hands rebases what is based there since 2026-11-21 (`war.md`, section 11).
-- **An air unit sent home**: away from its base and worn down, the original orders it back.
+- ~~**An air unit sent home**: away from its base and worn down, the original orders it back.~~ Built 2026-10-10: one
+  with no organisation left loses its order and is given the way home, and one with no order is given it each hour
+  (`aircombat.md`, section 1; `CAirMissions.SendHomeEmpty`).
 - ~~**Several units selected** given one order together.~~ Built: each is given the click in turn, as the original gives
   it, and the window's order goes to every one (`selection.md`, sections 3 and 6).
 - ~~**The sounds of the click**, and the mark it leaves on the province.~~ Built (`sound.md`, section 7; `movement.md`,

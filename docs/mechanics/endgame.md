@@ -45,7 +45,7 @@ The first tier of 0, 1, 2, 3 reached wins; its faction's `<f>_won` picture shows
 
 So the dialog's "Victory!" and the screen's result can disagree, and a condition lost before the end stops counting: as read.
 
-Exit puts the front end back. *Not built*: the music - `victorymarchverdi.mp3` for the player's own winner and `diesiraeintro.mp3` otherwise - there being no sound here.
+Exit puts the front end back. The music - `victorymarchverdi.mp3` for the player's own winner and `diesiraeintro.mp3` otherwise - is built since 2026-11-12 (`music.md`, section 4).
 
 ## 4. Resign
 

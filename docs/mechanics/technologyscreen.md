@@ -137,7 +137,8 @@ each theory and practical, put at the `positionType` named after it - its key +
 from nought to twenty: so the icon's frames are counted from nought, where a button's are
 counted from one (`interface.md`, section 5). *Ours:* drawn that way.
 
-*Ours:* nothing shares a category between countries yet, so no figure is green.
+A theory another country shares is built since 2026-10-13 (`aid.md`, section 2): its figure is the sharer's where
+that is above the country's own, and shows green then (`CTechSkillEntry`).
 
 ## 6. The queue
 
@@ -269,7 +270,8 @@ reviewed in play on 2026-10-11: "Looks good". How a tooltip is shown is `tooltip
 `BASE`, ` §Y`, the base to two places, cut, `§W` and a line; the sources of `global_leadership` and
 then of `global_leadership_modifier`, straight on; and where technology adds leadership, a line,
 `FROM_TECHNOLOGY`, `: §G+`, it times a hundred to two places, `%§W` and a line. The original adds a
-line for each technology the country shares with another, `SHARE_TECH_TOOLTIP`; nothing shares here.
+line for each technology the country shares with another, `SHARE_TECH_TOOLTIP` with what it costs, and so does this
+since sharing was built on 2026-10-13 (`aid.md`, section 2; `CTechnologyTooltips`).
 
 **An entry of the tree** says the same over any of its elements:
 
@@ -283,7 +285,7 @@ line for each technology the country shares with another, `SHARE_TECH_TOOLTIP`; 
   else `TECH_DC_TO_START`.
 
 **A theory or practical** says its name. Where another country shares it, the second half is
-`TW_SKILL_SHARE` with the sharer and both levels; nothing shares here.
+`TW_SKILL_SHARE` with the sharer and both levels, built since 2026-10-13 (`CTechnologyTooltips.SkillShared`).
 
 **A line of the queue** answers by its element: `tech_prio_maxup` `PEN_MAX_PRIO`, `tech_prio_up`
 `PEN_PRIO`, `tech_prio_down` `PEN_NON_PRIO`, `tech_prio_maxdown` `PEN_MAX_NON_PRIO`, `cancel`
@@ -387,7 +389,8 @@ efficiency has no `%` and radio strength one; a building under `any_owned_provin
 4. **Whether an icon's frames count from nought.**
 5. **The separator in a level's name key.**
 6. **Sharing.** A category another country shares shows green, and an entry's input icons
-   may show the sharer's figure; nothing shares yet.
+   may show the sharer's figure. Sharing is built since 2026-10-13 (`aid.md`, section 2) and a shared theory's
+   figure shows green (section 5); what the input icons show of a sharer's figure is still open.
 7. ~~**The words of every other condition** a mod's `allow` block may hold, and which condition a
    category's name makes~~ - settled 2026-11-14: the block is the script's, its words
    `scripttext.md`'s, and a category's name makes none (`research.md`, section 5); still open,

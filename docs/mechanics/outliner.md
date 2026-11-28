@@ -13,8 +13,9 @@ tooltip, the land units' tree and an army's tooltip, the naval units' counts. Ev
   ledger, the outliner is shut and the button hidden; when the screen goes, the button comes back, and the outliner
   opens again if it was shut that way.
 - **Open or shut from one game to the next**: the player's `settings.txt` key `outliner = { ... }` holds 10 when it is
-  open (section 3). *Ours*: the settings file is read and never written (`docs/compatibility.md`, entry 13), so it opens
-  as the file says and what the player changes lasts for the session.
+  open (section 3). *Ours*: the settings file is written since 2026-11-04 (`settings.md`; `docs/compatibility.md`, entry
+  13), but the outliner's switches and whether it is open are not carried back into its `outliner` key, so it opens as
+  the file says and what the player changes lasts for the session.
 - The window stands at the top right where its file puts it; the list's height is at most
   `((screen height - 358) / 16) x 16 - 48` - 672 at 1080 - and the window's foot (`outliner_bottom`) is put under the list.
   *Hardcoded*: the height; *mod-able*: everything in the file.
@@ -134,5 +135,8 @@ the original makes and never frees on every opening; the configuration window.
 
 ## 9. Not built
 
-A unit's aggression star (no unit here has an aggression of its own); the press-and-drag of a unit's row onto another;
-a row standing for a naval or an air base, which nothing here makes; the custom game's bar.
+A unit's aggression star (no unit here had an aggression of its own when this was read; a headquarters has one since,
+`unitpanel.md`, section 9, and the star is still not drawn); a row standing for a naval or an air base, which nothing
+here makes; the custom game's bar. ~~The press-and-drag of a unit's row onto another~~ is built since 2026-11-13: a
+unit's row picks its unit up as the unit panel's child rows do, to be dropped on the order of battle browser's rows
+(`oobbrowser.md`).

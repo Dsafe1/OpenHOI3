@@ -165,7 +165,8 @@ a game keeping that game's - so a front over its home holds no zone back in that
 Built before the weather itself, each in its own spec: a land unit's speed (`movement.md`, section 5) and the supply
 lost in mud (`supply.md`); the weather term of a land battle, of a sea battle and its breaking off, of the battle in the air
 and of bombing (`landcombat.md`, `navalcombat.md`, `aircombat.md`, `bombing.md`); a ship's firing range and the sighting
-at sea; and the cloud an air unit may not fly into (`fleetsandair.md`). **Attrition is not built.**
+at sea; and the cloud an air unit may not fly into (`fleetsandair.md`). **Attrition**, which reads the temperature and
+the wind, is built since 2026-11-14 (`upkeep.md`, section 3a; `CAttrition`).
 
 ## 6. On screen
 
@@ -263,13 +264,13 @@ spread over the provinces beside the start save's - 20 fronts to its 21, and eve
 - **Only the `_simple` pictures** - a decision, not a guess: `docs/compatibility.md`, entry 12.
 - **Up off the map is drawn as north** (`mapunits.md`); measured against the original for the simple cloud (section 6).
 - **The tooltip's labels are plain**; the original writes them in the settings' text colours, not read.
-- **The terrain mode is not dimmed** where the player knows little, though the original's is, as the weather mode is.
 - The province of id 0 has no weather.
 
 ## Not built
 
-- **Attrition**, which reads the temperature and the wind.
-- ~~**Loading a save**, and with it what a load does to the weather.~~ Built (section 4).
+What this listed is built: attrition since 2026-11-14 (section 5; `upkeep.md`, section 3a), loading a save and what a
+load does to the weather (section 4), and the terrain mode dimmed where the player knows little, as the weather mode is,
+since the fog of war of 2026-11-07 (`mapdraw.md`, section 5: style 0's lookup holds what the player knows).
 
 ## Not established
 

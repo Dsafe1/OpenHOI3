@@ -146,7 +146,7 @@ first row's unit: "3 Land Units".
 | `upgrade_all` | always | - | the window of what the selection may become (`upgrades.md`, section 6) | `MULTI_SEL_UPGRADE_DESC`: its count is of the brigades that may be upgraded where they stand |
 | `reorganizebutton` | always | exactly two units that may be reorganised (`reorganise.md`, section 1) | the reorganise window for the first and the second | `REORGANISE_UNITS` or `NO_REORGANISE_UNITS` with `REORGANISE_UNITS_DRO` |
 | `mergebutton` | always | by the merge rule (section 5.4); where it holds but an AI agent runs one of the units, left as it was | one merge of every selected unit, unless an AI agent runs one | `MERGE_UNITS` with `MERGE_UNITS_DRO` |
-| `detach_multiunit`, `highercomm_multiunit`, `disband_multiunit` | always | - | **not built** | `DETACH_ALL`, `HIGHER_COMMAND_MULTI_UNITS`, `DISBAND_ALL_TITLE` |
+| `detach_multiunit`, `highercomm_multiunit`, `disband_multiunit` | always | detach and higher command where some selected unit may take them, disband always | a detach for every selected unit, one new headquarters over them, or the disband dialog (`attaching.md`, sections 3, 4 and 6), built 2026-11-08 | `DETACH_ALL`, `HIGHER_COMMAND_MULTI_UNITS`, `DISBAND_ALL_TITLE` |
 
 The carrying three (`FINDINGS-transport.md` C.3): **two or more selected**; walking the selection in order, the
 whole weight adds up and the search fails at the first unit that is not a land unit, stands in another province than
@@ -182,7 +182,7 @@ button). `confirmed`
 at the first unit that fails, each against the **first**:
 
 - two or more units;
-- each in no battle, not falling back, going nowhere, in the first's province, not on loan (nothing is lent here), with
+- each in no battle, not falling back, going nowhere, in the first's province, not on loan (`expeditions.md`), with
   no attack delay;
 - **each of the first's level, and that a division, a fleet or an air unit** - no command above a division merges;
 - each a group of carrier aircraft where the first is, and not where it is not; where the first is an air unit on a
@@ -265,9 +265,9 @@ same on every machine. `confirmed`
 
 ## 10. Not built
 
-- Upgrade-all, detach, higher command and disband: shown, never enabled - none of their systems is
-  built for one unit either. A disband command exists since 2026-10-17 (`CDisbandCommand`, `theatres.md`, section 9),
-  posted only by the AI for a theatre-level unit no theatre owns; the buttons are not wired to it.
+- ~~Upgrade-all, detach, higher command and disband: shown, never enabled - none of their systems is
+  built for one unit either.~~ Built 2026-11-08: upgrade-all opens the upgrades window (`upgrades.md`, section 6), and
+  detach, higher command and disband post their commands for the selection (`attaching.md`, sections 3, 4 and 6).
 - **Ctrl and a click on the single panel's battle row**: the original selects the battle - which opens its window -
   and with it the panel unit's land units, but not the unit (`FINDINGS-selection.md` A.12). Here a selection holds no
   battle, so the row opens the battle's window and Ctrl does nothing more.

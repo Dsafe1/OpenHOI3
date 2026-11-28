@@ -93,7 +93,7 @@ of the list is emptied.
 The messages, told to the actor, the recipient and anybody else in that order: accepted
 `ACTRAWITHUS` / `WETRADEAG` / `OTHERTRADEAG`; declined `DETRAWITHUS` / `WEDETRA` / `DETRAWITHOTHER`;
 cancelled `WEBRKTRADE` / `BRKTRADEUS` / `BRKTRADEOTH`. **A played country is not told an accepted trade
-while its player has set automate-trade** (or handed his foreign policy to the AI, not built), nor a
+while its player has set automate-trade** (or handed his foreign policy to the AI, `agreements.md`, section 11), nor a
 declined one while automate-trade is set.
 
 ## 4. How a route ends
@@ -354,7 +354,8 @@ months from the offer while the two are not at war**, and declines when it close
 
 ## 16. Not built
 
-- **Debt** - `aid.md` - so nobody allows debt and the debt arm never runs.
+- ~~**Debt** - `aid.md` - so nobody allows debt and the debt arm never runs.~~ Built (`aid.md`): debt allowed and
+  revoked, and the debt arm of the day's exchange runs.
 - ~~**What becomes of a route when either country ends** was not read.~~ Read 2026-11-21, and it is what was built
   [exe; `reversing/findings/FINDINGS-tradeaid.md`, A.9a]: **an annexation ends every route of the annexed country**,
   where it sells and where it buys, the annexer's own with it among them, and **a government going into exile** in
@@ -367,8 +368,9 @@ months from the offer while the two are not at war**, and declines when it close
   of goods. The install's `ai_trade.lua` cancels a route of its own that has been inactive a fortnight; a player's
   stays.
 - A trade's line in the top bar's tooltips beyond the figures.
-- **Handing foreign policy to the AI**, which ticks the Automate Trade box whatever it holds and answers
-  everything for the player.
+- ~~**Handing foreign policy to the AI**, which ticks the Automate Trade box whatever it holds and answers
+  everything for the player.~~ Built: the diplomacy screen's arrow or the lobby's options hand it over, and the AI
+  answers every offer made to the player (`agreements.md`, section 11; section 12 above).
 
 ## Ours
 

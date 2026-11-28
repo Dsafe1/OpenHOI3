@@ -74,7 +74,8 @@ and then, the brigade being in a unit:
 
 6. it is the **first brigade of a theatre, an army group, an army or a corps** - its headquarters;
 7. the receiving unit has any brigades and one unit is all carrier aircraft and the other not;
-8. either unit is on loan (nothing is lent here, so never);
+8. either unit is on loan (units are lent since 2026-11-09, `expeditions.md`; `CSubUnitTransfer.MayTake` asks it
+   first, which comes to the same, every test refusing alike);
 9. the unit it is in is in a battle;
 10. the two units stand in different provinces;
 

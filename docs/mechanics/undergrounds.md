@@ -224,7 +224,8 @@ once, and never presses Organized Revolt.
   in the order they are allied; the original keeps a list of each in the order they came.
 - **The AI takes a country's areas in the order their first underground comes in**; the original's map is keyed by the
   area's address in memory. Only the order the commands are posted in hangs on it.
-- **The console's `alwayspartisants`**, which lets an underground raise partisans whatever its strength, is not built.
+- ~~**The console's `alwayspartisants`**, which lets an underground raise partisans whatever its strength, is not built.~~
+  Built 2026-11-09 with the console (`console.md`), a replayable command.
 
 ## Not established
 

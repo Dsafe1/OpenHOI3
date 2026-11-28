@@ -153,8 +153,8 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | | `HasAlliance()`, `HasWar()`, `IsGuaranteed()`, `IsGuaranting()`, `IsFightingWarTogether()` | an alliance between the pair; the pair at war; **the other guarantees the holder**; the holder guarantees the other; both on one side of a war |
 | | `HasFriendlyAgreement()` | an alliance, military access, either the other's overlord, or a guarantee either way |
 | | `HasMilitaryAccess()` | the holder may pass through the other's land (`agreements.md`, section 5) |
-| | `AllowDebts()` | whether the holder may run a debt with the other (`aid.md`); nothing sets it yet |
-| | `HasTruce()` | **false - not built**, reported |
+| | `AllowDebts()` | whether the holder may run a debt with the other: set by a debt allowed, cleared by one revoked, by a war between them, a puppet made or an annexation, and read from a save (`aid.md`, section 1) |
+| | `HasTruce()` | not at war, and the holder's `last_war` towards the other within the last 2400 hours (`war.md`, section 4; `CTruces`) |
 | | `HasAnyAgreement()` | `HasFriendlyAgreement()`'s five tests **or a war between the two** - a pair at war has an agreement |
 | `CFaction` | `==`, `IsValid()` | the same faction; not the null faction |
 | | `GetTag()`, `GetFactionLeader()`, `GetNumberOfMembers()` | its name as a `CString` - `axis`; its first member's tag, the null tag for none; how many it has |
@@ -196,9 +196,8 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | | `CDistributionSetting` | `_PRODUCTION_LENDLEASE_` 0 to `_PRODUCTION_UPGRADE_` 5, `_PRODUCTION_numof_` 6; `_LEADERSHIP_NCO_` 0 to `_LEADERSHIP_RESEARCH_` 3, `_LEADERSHIP_numof_` 4 |
 | | `CModifier` | the 82 kinds' numbers, 4.7 |
 
-**`CAIIntel(us, them)` is not built**: what it knows comes out of espionage, which is unbuilt here,
-and its perceived strength rolls the AI's own generator once for every unit. Making one is the Lua
-error `CAIIntel is not built`.
+**`CAIIntel(us, them)` is built since 2026-10-13** and reads the spies since 2026-10-14: what it knows comes out of
+espionage, and its perceived strength rolls the game's generator once for every unit (section 7).
 
 ### 4.1 Iterators
 
@@ -332,9 +331,10 @@ reported - the original sets 25 before the call and keeps it on a Lua error (a n
 uncaught C++ exception there; here it is the same 25, reported).
 
 **`Laws(country)`**, which the original calls next for every country, the player's included, is
-called for every country **nobody plays** - not the player's, by a decision made here
-(`docs/compatibility.md`, entry 6) - handed the country itself, and again until it posts nothing
-(`politics.md`, section 12; since 2026-10-14). **`PoliticsMinister_Tick(minister)`**, handed a
+called so here too, handed the country itself (`politics.md`, section 12; since 2026-10-14) - the player's country
+since 2026-11-02, when the decision to leave it out was reversed (`docs/compatibility.md`, entry 6, struck through;
+`CPoliticsAi`). What it posts is held until the two first days are run and is run then, and since 2026-11-15 the look is
+made once, where it was repeated until it posted nothing (`CPoliticsAi.RunNewGameLaws`, `MostLawPasses`). **`PoliticsMinister_Tick(minister)`**, handed a
 `CAIPoliticsMinister`, is each such country's politics minister's day, in its own hour. What both post
 comes back through `CCurrentGameState.Post` and `CAI:Post`; a failure is reported and ends that call.
 The classes they reach - `CLaw`, `CLawGroup`, `CLawDataBase`, `CMinister`, `CMinisterType`,
@@ -380,8 +380,9 @@ A failure in either is reported and leaves that country's trading for the hour.
 eleven functions that take nothing but tags, for every pair of countries. On 2026-10-13 a new game of
 the base game had 78 countries owning land, and every one of the eleven answered all 6,006 pairs
 without an error **but `DiploScore_PeaceAction`, which failed at `CAIIntel` every time**; with `CAIIntel`
-built the same day (section 7) all eleven answer every pair. What the scripts meet that is not built: the
-AI's strategy, governments in exile, espionage - the strategy built since 2026-10-16 (`aistrategy.md`).
+built the same day (section 7) all eleven answer every pair. What the scripts met then that was not built is built
+since: espionage on 2026-10-14 (`espionage.md`), the AI's strategy on 2026-10-16 (`aistrategy.md`) and governments in
+exile (`war.md`, section 14).
 
 ## 7. `CAIIntel`
 
