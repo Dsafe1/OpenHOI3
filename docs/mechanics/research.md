@@ -405,6 +405,46 @@ Sources: `reversing/findings/FINDINGS-landbattle.md`, `FINDINGS-seabattle.md`, `
 and 3. Built 2026-11-18 (`CCombatPractical`).
 Nothing new is kept: the practicals are a country's abilities, saved and loaded already.
 
+## 11. What the player is told of a level finished
+
+As a level of the day's research is finished (section 4) the country's player hears `tech_discovered` (`sound.md`,
+section 7) and is told by a message, the countries nobody plays neither: `confirmed`
+
+- **`TECH_ONCE` for a technology of one level** (`additional_offset` 0), **`TECH_REPEAT` for one of several** - the
+  message settings' "When a major technology has been researched." and "When you have increased your technological
+  ability.". Their Finest Hour logs both and pops both up (`interface/messagetypes.txt`, mod-able); its Goto opens the
+  technology screen (`messages.md`, section 4.1). Tagged with the country and the null country `---`.
+- **Its values**: `LEVEL` the new level, `TYPE` the technology's name, `TITLE` the ruler's title, with the country's
+  standard ones, and `EFFECT`:
+
+      EFFECT  = what the technology's levels do at the new level (technologyscreen.md, section 9)
+      for each technology the level allowed, in the database's order:
+          + "\n" + ENABLE_TECH + ": §Y" + its name + "§W (" + its folder + ")"
+      + "\n" + the on_completion category's name + ": §Y+1§W"
+      the first §W of the whole made §b; the localised "none" if it came out empty
+
+  - **What the level allowed** is every technology whose next level the country could not research before the level was
+    gained and can after it, a technology of one level it already has left out. The list is made just before the
+    level's progress is added, so a technology another project allowed earlier the same day is no longer on it.
+  - **"Allow research of : "** - Their Finest Hour's `ENABLE_TECH` is "Allow research of " and the code puts a colon
+    after it. Kept as the original's, and listed in `docs/enhanced.md`.
+  - **The category's line is written for every level**, the null category `nocategory` too: the original asks whether
+    the category is valid, and its null category answers that it is. Every Their Finest Hour technology has an
+    `on_completion`, so only a mod's text shows it.
+  - With the new level above 1 the effects are "more than one level": each figure times the level, and no line for the
+    unit types and the building a first level allows.
+
+Hardcoded: the order of the lines, the colon, `§Y`, `+1` and the turning of the first `§W`. Mod-able: the texts by their
+keys (`TECH_ONCE_*`, `TECH_REPEAT_*`, `ENABLE_TECH`, `none`) and the two types' settings.
+
+**Ours**: the original lists what the country may not research before every project of the player's country each day;
+here the list is made only for a project the day's leadership is about to finish a level of, which is the only one
+whose message names it, so what is said is the same. The message reads the effects and names as the message is shown,
+from the technologies the level allowed, which the simulation works out when the level is gained.
+
+Sources: `reversing/findings/FINDINGS-researchshare.md`, section 1.1. Built 2026-11-28 (`CResearchMessages`,
+`CMessages.ResearchValue`). Nothing new is kept: a message is told and not saved.
+
 ## What is not established, in one place
 
 - how abilities are **recomputed when a game starts**;

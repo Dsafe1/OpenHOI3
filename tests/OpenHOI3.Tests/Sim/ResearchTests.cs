@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Script;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Agreements;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -325,6 +326,72 @@ public class ResearchTests
 		country.ResearchProgress["plain"] = new CFixed15(32768 - 100);
 		Research(state, country, "2");
 		Assert.Equal(new[] { (CResearch.LevelSound, country.Tag) }, heard);
+	}
+
+	[Fact]
+	public void TheCountrysPlayerIsToldOfALevelAndWhatItAllowedAndADayThatFinishesNoneTellsNothing()
+	{
+		CCountry country = Country();
+		CTechnology plain = Technology("plain", difficulty: 0);
+		string[] names = { "plain", "after", "later", "other" };
+		CTechnology after = Technology("after", allow: Allow("plain = 1", names));
+		CTechnology later = Technology("later", allow: Allow("plain = 2", names));
+		CGameState state = State(country, plain, after, later, Technology("other"));
+		state.Played.Add(country.Tag);
+		country.ResearchQueue.AddRange(new[] { "plain", "other" });
+		var told = new List<CPactMessage>();
+		state.PactMessaged += told.Add;
+
+		Research(state, country, "0.001");
+		Assert.Empty(told);
+
+		country.ResearchProgress["plain"] = new CFixed15(32768 - 100);
+		Research(state, country, "2");
+
+		CPactMessage message = Assert.Single(told);
+		Assert.Equal(CResearchMessages.Once, message.We);
+		Assert.Equal(country.Tag, message.Told);
+		Assert.Equal((country.Tag, "---"), (message.Actor, message.Recipient.Value));
+		// Only what the level allowed: "later" wants a second level, which a technology of one never has.
+		Assert.Equal(new[] { ("LEVEL", "1"), ("TYPE", "plain"), ("EFFECT", "plain"), (CResearchMessages.Unlocked, "after") },
+			message.Values);
+	}
+
+	[Fact]
+	public void ATechnologyOfSeveralLevelsIsTheRepeatMessageAtItsNewLevel()
+	{
+		CCountry country = Country();
+		CTechnology levels = Technology("levels", difficulty: 0, levels: 3);
+		CGameState state = State(country, levels);
+		state.Played.Add(country.Tag);
+		country.TechnologyLevels["levels"] = 1;
+		country.ResearchProgress["levels"] = new CFixed15(32768 - 100);
+		country.ResearchQueue.Add("levels");
+		var told = new List<CPactMessage>();
+		state.PactMessaged += told.Add;
+
+		Research(state, country, "1");
+
+		CPactMessage message = Assert.Single(told);
+		Assert.Equal(CResearchMessages.Repeat, message.We);
+		Assert.Contains(("LEVEL", "2"), message.Values);
+		Assert.Contains((CResearchMessages.Unlocked, ""), message.Values);
+	}
+
+	[Fact]
+	public void ACountryNobodyPlaysHearsItsLevelButIsToldNothing()
+	{
+		CCountry country = Country();
+		CGameState state = State(country, Technology("plain", difficulty: 0));
+		country.ResearchProgress["plain"] = new CFixed15(32768 - 100);
+		country.ResearchQueue.Add("plain");
+		var told = new List<CPactMessage>();
+		state.PactMessaged += told.Add;
+
+		Research(state, country, "1");
+
+		Assert.Equal(1, country.TechnologyLevels["plain"]);
+		Assert.Empty(told);
 	}
 
 	[Fact]

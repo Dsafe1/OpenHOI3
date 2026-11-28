@@ -369,6 +369,16 @@ public static class CMessages
 				message.Variables.Add((key, Triggered(localise, state, key, value)));
 				continue;
 			}
+			// A level of research finished names its technology and writes what the level does (research.md, section 11);
+			// the technologies it allowed come as a value of their own, which is no variable.
+			if (pact.We is Sim.Research.CResearchMessages.Once or Sim.Research.CResearchMessages.Repeat)
+			{
+				if (key != Sim.Research.CResearchMessages.Unlocked)
+				{
+					message.Variables.Add((key, ResearchValue(localise, state, pact, key, value)));
+				}
+				continue;
+			}
 			// Spies' messages name countries and a technology by tag and name (espionage.md, section 12).
 			if (pact.We.StartsWith("SPIESFOUND", StringComparison.Ordinal) || pact.We.Contains("TECH_STOLEN", StringComparison.Ordinal)
 				|| pact.We.StartsWith("WE_STEAL_TECH", StringComparison.Ordinal))
@@ -413,6 +423,60 @@ public static class CMessages
 			}
 		}
 		return text.ToString();
+	}
+
+	/// <summary>
+	/// One variable of <c>TECH_ONCE</c> or <c>TECH_REPEAT</c>: TYPE the technology's name, and EFFECT what its levels do
+	/// at the level gained, then a line for each technology the level allowed - "Allow research of : " and its name and
+	/// folder, the colon the original's - and the category it taught a point of, the null category's too, with the first
+	/// §W of the whole made §b; "none" for an empty text (<c>docs/mechanics/research.md</c>, section 11).
+	/// </summary>
+	public static string ResearchValue(Func<string, string> localise, CGameState state, CPactMessage pact, string key, string value)
+	{
+		switch (key)
+		{
+			case "TYPE":
+				return localise(value);
+			case "EFFECT":
+				if (!state.Technologies.TryGetValue(value, out Sim.Research.CTechnology? technology)
+					|| state.Country(pact.Actor) is not { } country)
+				{
+					return localise("none");
+				}
+				int level = 0;
+				string unlocked = "";
+				foreach ((string name, string given) in pact.Values)
+				{
+					if (name == "LEVEL")
+					{
+						int.TryParse(given, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out level);
+					}
+					else if (name == Sim.Research.CResearchMessages.Unlocked)
+					{
+						unlocked = given;
+					}
+				}
+				var text = new System.Text.StringBuilder(CTechnologyEffectsText.For(localise, state, country, technology, level));
+				foreach (string name in unlocked.Split(',', StringSplitOptions.RemoveEmptyEntries))
+				{
+					if (state.Technologies.TryGetValue(name, out Sim.Research.CTechnology? allowed))
+					{
+						text.Append('\n').Append(localise("ENABLE_TECH")).Append(": §Y").Append(localise(allowed.Name))
+							.Append("§W (").Append(localise(allowed.Folder)).Append(')');
+					}
+				}
+				string category = technology.OnCompletion.Length > 0 ? technology.OnCompletion : Sim.Research.CResearch.NullCategory;
+				text.Append('\n').Append(localise(category)).Append(": §Y+1§W");
+				string effect = text.ToString();
+				int at = effect.IndexOf("§W", StringComparison.Ordinal);
+				if (at >= 0)
+				{
+					effect = effect[..at] + "§b" + effect[(at + 2)..];
+				}
+				return effect.Length == 0 ? localise("none") : effect;
+			default:
+				return value;
+		}
 	}
 
 	/// <summary>

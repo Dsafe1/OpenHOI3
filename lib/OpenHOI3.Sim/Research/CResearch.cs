@@ -263,14 +263,24 @@ public static class CResearch
 
 			long given = Math.Min(CFixed15.Scale, remaining);
 			remaining -= given;
-			if (!Advance(state, country, technology, new CFixed15(given).ToThousandths()))
+			CFixedPoint leadership = new CFixed15(given).ToThousandths();
+			// The player's country lists what it may not research yet before the level is gained, so that the message
+			// can name what the level allowed (research.md, section 11). The original lists it for every project of
+			// the day; only the one about to finish a level is told, so only that one needs it.
+			List<CTechnology>? locked = state.Played.Contains(country.Tag) && Finishes(state, country, technology, leadership, out _)
+				? CResearchMessages.Locked(state, country) : null;
+			if (!Advance(state, country, technology, leadership))
 			{
 				continue;
 			}
 
 			GainAbility(state, country, technology.OnCompletion.Length > 0 ? technology.OnCompletion : NullCategory, CFixedPoint.One);
-			// The country's player hears a level finished (sound.md, section 7).
+			// The country's player hears a level finished (sound.md, section 7), and is told of it.
 			state.RaiseSound(LevelSound, country.Tag);
+			if (locked is not null)
+			{
+				CResearchMessages.Raise(state, country, technology, locked);
+			}
 			country.ResearchQueue.Remove(name);
 			if (!technology.IsSingleLevel)
 			{
@@ -300,9 +310,7 @@ public static class CResearch
 		int level = country.TechnologyLevels.GetValueOrDefault(name);
 		country.ResearchLeadership[name] = leadership;
 
-		CFixed15 progress = country.ResearchProgress.GetValueOrDefault(name)
-			+ Gain(state, country, technology, level + 1, leadership);
-		if (progress < CFixed15.One && !state.InstantResearch)
+		if (!Finishes(state, country, technology, leadership, out CFixed15 progress))
 		{
 			country.ResearchProgress[name] = progress;
 			return false;
@@ -314,6 +322,17 @@ public static class CResearch
 		country.TechnologyLevels[name] = level + 1;
 		CCountryModifiers.RebuildTechnology(state, country);
 		return true;
+	}
+
+	/// <summary>
+	/// Whether that much leadership finishes the level a technology is on: its progress with the day's gain, which
+	/// <paramref name="progress"/> answers, reaching a whole level, or instant research. Changes nothing.
+	/// </summary>
+	private static bool Finishes(CGameState state, CCountry country, CTechnology technology, CFixedPoint leadership, out CFixed15 progress)
+	{
+		progress = country.ResearchProgress.GetValueOrDefault(technology.Name)
+			+ Gain(state, country, technology, country.TechnologyLevels.GetValueOrDefault(technology.Name) + 1, leadership);
+		return progress >= CFixed15.One || state.InstantResearch;
 	}
 
 	/// <summary>
