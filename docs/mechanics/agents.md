@@ -501,9 +501,13 @@ country's land along the area's fronts (the first of equals by theatre number), 
 
 ### 8.4 The front coverage
 
-Every hour: of the hold positions - the area's provinces at stance 1 to 4 - those **exposed** (an enemy-held land neighbour
-in an area of more than 5 provinces) and **covered** (one of the country's childless land units stands there):
-covered / min(exposed, committed divisions); 1 with nothing exposed, 0 with no unit or no division.
+Every hour, of the positions - the scored ones (`moving.md`, section 3), or at the Withdraw stance the hold positions
+(section 3.1 there; built 2026-11-28) - those **exposed** (an enemy-held land neighbour across an edge not impassable, in
+an area of more than 5 provinces) and **covered** (a childless land unit of its own side stands there - its own, or one
+on its side or fighting beside it and no enemy): covered / min(exposed, committed divisions). 0 with no unit or no
+positions; **1 with nothing exposed**, whether any division is committed or not; 0 with something exposed and none
+committed. Read whole on the listing 2026-11-28; until then ours walked the area at every stance, took only the country's
+own units and counted every division.
 
 ## 9. The aircraft wanted (`min`, section E.7)
 
@@ -733,7 +737,8 @@ country's units (`expeditions.md`, section 6), are not touched.
   and the units sent abroad since (`expeditions.md`, section 6). **The AI's choice of a pride of the fleet** is not built.
 - ~~**The transport plane and strategic bomber wants**~~ - built 2026-11-28 (section 9) - and a term of the
   division demand whose source was not read, taken as nought.
-- **The front coverage's hold positions at stance 0**, a stance the AI never chooses.
+- ~~**The front coverage's hold positions at stance 0**, a stance the AI never chooses.~~ Built 2026-11-28 (section 8.4;
+  `moving.md`, section 3.1).
 - ~~**The friends' and enemies' combat value in the war stance** (`g`, the country's `army_combat_value`): taken as 10, so a
   war stance is never lowered for it.~~ Built 2026-11-21 (section 7.2, step 2).
 - **The prune of an area by the priority provinces** (`SetArea`, step 6), which needs a war and a friend's request, and

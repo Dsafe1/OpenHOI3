@@ -867,6 +867,38 @@ public class AgentTests
 	}
 
 	[Fact]
+	public void A_withdrawing_plan_holds_a_province_or_the_friendly_neighbour_it_falls_back_on()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		var network = OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state);
+		Assert.All(new[] { 10, 11, 12 }, id => Assert.NotEqual(id, network.DepotOf(id)));
+		agent.Area.Clear();
+		agent.Area.AddRange(new[] { 10, 11, 12 });
+
+		// 10 has one friendly neighbour outside, 9, no stronger than itself: it holds itself. 11 falls back on the first
+		// inside, 10, a position already; 12, beside Poland, on 11.
+		CHoldPositions.Rebuild(state, germany, agent);
+		Assert.Equal(new[] { 10, 11 }, agent.HoldPositions.ConvertAll(p => p.Province));
+		Assert.All(agent.HoldPositions, p => Assert.Equal(50_000, p.Score));
+
+		// Forts behind it: 10 falls back on 9.
+		state.Province(9).Modifier.Set(OpenHOI3.Sim.Combat.CCombatModifiers.FortLevel, CFixedPoint.FromInt(2));
+		CHoldPositions.Rebuild(state, germany, agent);
+		Assert.Equal(new[] { 9, 10, 11 }, agent.HoldPositions.ConvertAll(p => p.Province));
+
+		// At Withdraw the line and the coverage take them: none is exposed, so the front is held whole with no division.
+		headquarters.Plan.Stance = CUnitPlan.Withdraw;
+		Assert.Same(agent.HoldPositions, agent.LinePositions);
+		agent.Committed.Clear();
+		CFrontCoverage.Update(state, germany, agent);
+		Assert.Equal(1000, agent.Coverage);
+		headquarters.Plan.Stance = CUnitPlan.Defensive;
+		Assert.Same(agent.Positions, agent.LinePositions);
+	}
+
+	[Fact]
 	public void A_played_countrys_plan_wants_the_brigades_its_need_calls_for_and_takes_its_powers()
 	{
 		CGameState state = World();

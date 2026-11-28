@@ -84,7 +84,7 @@ public static class CLandSplit
 			}
 		}
 		int n = agent.CommittedAtFirst.Count;
-		int positions = agent.Positions.Count;
+		int positions = agent.LinePositions.Count;
 		int garrisons;
 		int line;
 		if (positions == 0)

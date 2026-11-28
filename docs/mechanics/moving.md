@@ -102,6 +102,27 @@ Each province p of the area of operations, n of them, m committed divisions, in 
 
 The records go in descending order of score, and the scores' sum is kept: the line is shared out by them (section 7.3).
 
+### 3.1 The hold positions at Withdraw (`RebuildOpsAreaProvinceRecords`, `FINDINGS-agents.md` E.4)
+
+Built 2026-11-28 (`CHoldPositions`), read whole on the listing. Where the plan's stance is 0, Withdraw - which the AI never
+picks, and a player may give a headquarters he hands to the AI - a second list is made beside the scores, each time they
+are made: wherever a new area is set, and when the stance is set, there where the stance asked is Withdraw (the scores
+ask the plan's as it stands). Over the area's provinces in its order, each province at most once a position:
+
+- a province that is **its own depot** and not a position yet is one, **weighted 100**;
+- any other - and a depot already a position - names a position **weighted 50**. Over its edges not impassable, to land:
+  an enemy holding it across a crossing or a river counts a **crossing**; a friendly holder (on its side, or fighting
+  beside it and no enemy) counts, and is **kept** where it is outside the area (the last of them) or, while nothing is
+  kept, inside it (the first); a sticky mark is set whenever a neighbour is kept across a crossing or a river. With more
+  than one friendly neighbour outside, or none kept, the position is the province itself; with none outside, the kept
+  one inside; with exactly one outside, that one where 10 x its forts, + 10 with the mark, exceed 10 x (the province's
+  forts + its crossings), else the province itself.
+
+The list stays as it was at any other stance. At Withdraw **the split and the line take it in place of the scores**
+(section 7), and the front's coverage (`agents.md`, section 8.4) - each position's share of the line being its weight over
+**the scores' sum**, which the hold positions do not make: the original's, kept (`enhanced.md`). *Mod-able*: forts, depots
+by the map and the buildings; the weights and the test exe-hardcoded.
+
 ## 4. The approaches (`RebuildFrontAndApproaches`, `FINDINGS-opsarea.md` section 3)
 
 After the front list (`agents.md`, 8.2):
@@ -150,7 +171,8 @@ into enemy land adds it at once.
 
 ### 7.1 The dispatcher
 
-The **positions** are the area's scored records (section 3). n = the committed divisions. The **allied-soil budget** - n
+The **positions** are the area's scored records (section 3), or at the Withdraw stance the hold positions (section 3.1).
+n = the committed divisions. The **allied-soil budget** - n
 / 2 where the country leads a faction, else n / 5 where its capital's area borders land at war with it, else n / 3 - less
 those on a friend's soil already. Then: **the split** (7.2); **the line** (7.3) where there is a line and positions;
 **only where that moved nothing**, the garrisons (7.4); **only where neither did**, the reserve (7.5). Full pass pending

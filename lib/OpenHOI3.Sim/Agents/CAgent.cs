@@ -140,6 +140,18 @@ public sealed class CAgent
 	/// <summary>The scores' sum, in thousandths.</summary>
 	public long PositionSum { get; set; }
 
+	/// <summary>
+	/// The hold positions of a plan at the Withdraw stance, in the order made: a depot weighted 100, any other 50, each
+	/// province once (<see cref="CHoldPositions"/>). Made only while the plan withdraws, and kept as it was otherwise.
+	/// </summary>
+	public List<CPosition> HoldPositions { get; } = new();
+
+	/// <summary>
+	/// The positions the line is shared over and the front's coverage counted on: the hold positions at the Withdraw stance,
+	/// the scored ones at any other or with no unit.
+	/// </summary>
+	public List<CPosition> LinePositions => Unit?.Plan.Stance == CUnitPlan.Withdraw ? HoldPositions : Positions;
+
 	/// <summary>Friendly land two steps out from its area.</summary>
 	public List<int> SecondRing { get; } = new();
 

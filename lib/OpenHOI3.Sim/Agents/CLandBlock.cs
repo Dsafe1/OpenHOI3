@@ -73,15 +73,15 @@ public static class CLandBlock
 		bool moved = false;
 		var trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
 		trace?.Invoke($"{state.Date}.{state.Hour} {agent.Unit.Name}: committed {n}, held back {agent.HeldBack.Count}, " +
-			$"budget {budget}, line {line}, garrisons {garrisons}, targets {targets.Count} [{string.Join(",", targets)}], positions {agent.Positions.Count}");
+			$"budget {budget}, line {line}, garrisons {garrisons}, targets {targets.Count} [{string.Join(",", targets)}], positions {agent.LinePositions.Count}");
 		trace?.Invoke("  committed: " + string.Join(" ", agent.Committed.ConvertAll(u =>
 			$"{u.Name}@{u.Location}{(u.IsGarrison ? "g" : "")}{(u.IsRetreating ? $"r({u.Order},{u.AttackDelay.Raw},{u.Combats.Count})" : "")}{(u.IsFighting ? "f" : "")}{(u.IsMoving ? ">" + u.Path[^1] : "")}{(CAgentUnits.Destination(u) is var d && d > 0 && d != u.Location ? "~" + d : "")}")));
-		if (line > 0 && agent.Positions.Count > 0)
+		if (line > 0 && agent.LinePositions.Count > 0)
 		{
 			moved = CLineFill.Fill(state, country, agent, line, budget);
-			trace?.Invoke($"  line moved {moved}: " + string.Join(" ", agent.Positions.FindAll(p => p.Want > 0 || p.Standing > 0
+			trace?.Invoke($"  line moved {moved}: " + string.Join(" ", agent.LinePositions.FindAll(p => p.Want > 0 || p.Standing > 0
 				|| p.Have > 0).ConvertAll(p => $"{p.Province}:{p.Want}/{p.Have}/{p.Standing}/{p.Cap}")));
-			trace?.Invoke("  scores: " + string.Join(" ", agent.Positions.ConvertAll(p => $"{p.Province}={p.Score}")));
+			trace?.Invoke("  scores: " + string.Join(" ", agent.LinePositions.ConvertAll(p => $"{p.Province}={p.Score}")));
 		}
 		if (!moved && garrisons > 0)
 		{

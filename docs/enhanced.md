@@ -794,6 +794,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## AI
 
+- ❌ **A withdrawing plan shares its line by weights on another scale.** At the Withdraw stance the line is shared over the
+  hold positions, each 100 or 50, but divided by the sum of the area's scores, which the hold positions do not make - so
+  the shares add to some other figure than the line, and the carry or the cut makes up the difference. A plan the AI
+  runs never withdraws; a headquarters a player hands to the AI at Withdraw does. `mechanics/moving.md`, section 3.1.
+  *Oversight.* Risk: small; a fix would divide by the hold positions' own sum.
 - ❌ **An AI's fall-back from a losing defence moves its allies' units, a player's too.** Its loop over the defending side
   asks no owner, so a country's AI pulls every free land defender of the battle out - another AI's, and a human
   player's who stands beside it, with no word to him. `mechanics/moving.md`, section 8. *Oversight.* Risk: small; a fix

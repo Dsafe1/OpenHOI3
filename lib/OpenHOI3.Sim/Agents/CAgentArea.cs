@@ -254,6 +254,10 @@ public static class CAgentArea
 		RebuildFrontProvinces(state, country, agent);
 		Classify(state, country, agent);
 		CApproaches.Rebuild(state, country, agent);
+		if (unit.Plan.Stance == Units.CUnitPlan.Withdraw)
+		{
+			CHoldPositions.Rebuild(state, country, agent);
+		}
 		CAreaScores.Score(state, country, agent, unit.Plan.Stance);
 	}
 

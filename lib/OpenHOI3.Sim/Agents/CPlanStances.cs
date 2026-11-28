@@ -157,7 +157,7 @@ public static class CPlanStances
 		return enemySum <= 0f ? NoEnemyStrength : friendSum / enemySum;
 	}
 
-	/// <summary>Slot 77: the ground stance posted, the plan marked posted, and the subordinates sorted again.</summary>
+	/// <summary>The original's SetPlanStance: the ground stance posted, the plan marked posted, and the subordinates sorted again.</summary>
 	public static void SetStance(CGameState state, CCountry country, CAgent agent, int stance)
 	{
 		if (agent.Unit is not { } unit)
@@ -171,6 +171,11 @@ public static class CPlanStances
 		// The scores and the axis read the plan's stance as it stands, the new one only posted: so they are made at the old
 		// stance, and a load's entering - 2 posted at no coverage, then the old stance back - leaves the area scored at 2
 		// under a plan at 4 until the area is next set (FINDINGS-liveread.md, section 86).
+		// The hold positions are made where the new stance is Withdraw - the stance asked, where the scores ask the plan's.
+		if (stance == Units.CUnitPlan.Withdraw)
+		{
+			CHoldPositions.Rebuild(state, country, agent);
+		}
 		CAreaScores.Score(state, country, agent, unit.Plan.Stance);
 		CPlanAxis.Update(state, country, agent, unit.Plan.Stance);
 		// A change of stance releases the reserve: every held-back division's mark cleared and the list emptied, so the

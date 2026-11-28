@@ -53,7 +53,7 @@ public static class CLineFill
 		long carry = 0;
 		bool any = false;
 		int stack = CPositionCap.Stack(state);
-		foreach (CPosition position in agent.Positions)
+		foreach (CPosition position in agent.LinePositions)
 		{
 			byProvince[position.Province] = position;
 			CProvince province = state.Province(position.Province);
@@ -85,11 +85,11 @@ public static class CLineFill
 			position.Want = (int)want;
 			any |= want > 0;
 		}
-		CPositionCount.Count(state, country, agent.Committed, agent.Positions.ConvertAll(position => position.Province),
+		CPositionCount.Count(state, country, agent.Committed, agent.LinePositions.ConvertAll(position => position.Province),
 			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent);
 		if (!any)
 		{
-			foreach (CPosition position in agent.Positions)
+			foreach (CPosition position in agent.LinePositions)
 			{
 				// 1 each: the original's 2 is for a position where a unit standing there has an entry on a list of its own,
 				// which no unit in the running game was seen to hold and which nothing here keeps - not where it is dug in
@@ -168,7 +168,7 @@ public static class CLineFill
 	{
 		CPosition? least = null;
 		long key = long.MaxValue;
-		foreach (CPosition position in agent.Positions)
+		foreach (CPosition position in agent.LinePositions)
 		{
 			// A position scoring under 1, where the scores come to 1 or more, is given none of the rest either (FINDINGS-liveread.md, section 16).
 			if (position.Want == ShutOut || (position.Score < Whole && agent.PositionSum >= Whole))
@@ -189,7 +189,7 @@ public static class CLineFill
 	private static void SupplyCutBack(CGameState state, CAgent agent)
 	{
 		int spare = 0;
-		foreach (CPosition position in agent.Positions)
+		foreach (CPosition position in agent.LinePositions)
 		{
 			int most = (int)(position.Cap * SupplyCut / Whole);
 			if (position.Want <= most)
@@ -211,7 +211,7 @@ public static class CLineFill
 			while (spare > 0 && gave)
 			{
 				gave = false;
-				foreach (CPosition position in agent.Positions)
+				foreach (CPosition position in agent.LinePositions)
 				{
 					bool first = position.Score >= Whole;
 					if (spare <= 0 || (round == 0) != first || position.Want == ShutOut
@@ -272,7 +272,7 @@ public static class CLineFill
 			bool besideRouteOnly = agent.TargetProvinces.Contains(bound) && !BesideRoute(state, agent, bound);
 			CPosition? best = null;
 			float least = StartKey;
-			foreach (CPosition position in agent.Positions)
+			foreach (CPosition position in agent.LinePositions)
 			{
 				if (position.Want == 0 || position.Have >= position.Cap)
 				{
@@ -440,7 +440,7 @@ public static class CLineFill
 		bool airTransports = agent.AirTransports.Count > 0;
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
-		foreach (CPosition position in agent.Positions)
+		foreach (CPosition position in agent.LinePositions)
 		{
 			if (position.Want <= 0)
 			{
