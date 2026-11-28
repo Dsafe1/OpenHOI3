@@ -220,6 +220,10 @@ public class AgentTests
 			{
 				agent.Land.Add(unit);
 			}
+			// On the committed lists and held back too, as the commitment of the agent's sort leaves them.
+			agent.Committed.Add(unit);
+			agent.CommittedAtFirst.Add(unit);
+			agent.HeldBack.Add(unit);
 		}
 		state.Outbox.Clear();
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
@@ -229,15 +233,30 @@ public class AgentTests
 
 		// The unit on loan is sent home all the same; the one abroad stays Germany's.
 		Assert.Single(state.Outbox.OfType<CSendExpeditionCommand>());
-		Assert.DoesNotContain(onLoan, agent.Land);
+		AssertOffEveryList(agent, onLoan);
 		Assert.Contains(abroad, agent.Land);
+		Assert.Contains(abroad, agent.CommittedAtFirst);
 
 		// Without the define - the original's - it is lent to Holland.
 		state.Outbox.Clear();
 		state.Defines.Set(CAiExpeditions.MilitarySection, CAiExpeditions.LendsDefine, CFixedPoint.One);
 		CAiExpeditions.Run(state, germany, agent);
 		Assert.Single(state.Outbox.OfType<CSendExpeditionCommand>());
-		Assert.DoesNotContain(abroad, agent.Land);
+		AssertOffEveryList(agent, abroad);
+	}
+
+	/// <summary>
+	/// A unit given back or lent is off all six of the agent's land lists, as the original erases it: left on the committed
+	/// ones, the pass would mark another country's unit while that country's own pass ran beside it.
+	/// </summary>
+	private static void AssertOffEveryList(CAgent agent, CUnit unit)
+	{
+		Assert.DoesNotContain(unit, agent.Land);
+		Assert.DoesNotContain(unit, agent.Committed);
+		Assert.DoesNotContain(unit, agent.CommittedAtFirst);
+		Assert.DoesNotContain(unit, agent.NonDivisions);
+		Assert.DoesNotContain(unit, agent.HeldBack);
+		Assert.DoesNotContain(unit, agent.Airborne);
 	}
 
 	[Fact]

@@ -614,7 +614,13 @@ its place nor where it is bound is the country's, the holder is no enemy either 
 have none**, the unit has nothing under it and is no theatre, the country may operate in the area, the area's holder is
 not played or holds one of the country's priority provinces, and the area is outside the country's theatre. It is
 `CSendExpeditionCommand`, with nothing asked of the other country and no influence spent, and the lent unit's date is the
-game's end. It is how the USA's Phillippine Force is the Philippines' by the first balancing. An area "may be operated in"
+game's end. It is how the USA's Phillippine Force is the Philippines' by the first balancing. **Either way the unit is
+taken off all six of the agent's land lists at once** - the land units, the committed divisions and their copy, those
+above a division, the held back and the airborne - as the original erases it. Until 2026-11-28 it came off the first
+alone, so for the hours until the agent's next sort the lender's land block went on marking the unit garrison or line
+while it was the host's: side by side with the host's own pass, the two read and wrote one unit at once, and New
+Zealand's Force 'B', lent to Britain as the 1941.12.11 bookmark is loaded, left the two ways of running the passes a
+different game by its seventh hour (section 12). An area "may be operated in"
 by `AreaMayWidenFrontSearch` as these ask it: the holder on the country's side or fighting beside it, and then in exile, a
 priority province in the area or beside it against an enemy, or the holder unplayed.
 
@@ -657,7 +663,13 @@ country's units (`expeditions.md`, section 6), are not touched.
   1936, 71 from the 1941 bookmark and 153 from the 1944 one, three runs side by side of each, and the countries in turn
   backwards came out the same as forwards. Germany played from the 1944 bookmark, the pass took 28.0 ms an hour in turn
   and 13.5 side by side, a day 1,181 ms and 813; from 1941, 794 and 595. The Soviet Union's pass and Germany's, on the
-  main thread, set the floor.
+  main thread, set the floor. **A pass writes the AI's marks of its own units alone** - garrison, held back, promised,
+  bound - so **an agent's lists may hold no other country's unit**: one that did was written by two passes at once, a
+  race and not a rule. Found 2026-11-28 on a loaded save of the 1941.12.11 bookmark: the two ways parted by the seventh
+  hour, a lent unit left on the lender's committed lists (section 10.5), and agree for all fifteen days played since it
+  is taken off them; a new game of that date had agreed for sixteen days before. `OpenHOI3.SaveCheck pairdiff <install>
+  <save> [hours]` loads a save twice, plays one side by side and one in turn hour by hour, and at the first hour they part
+  tells the first command that differs, the hash's figures and the two states field by field - how this was found.
 - **The first of equals by the order things were made**, as in `theatres.md`.
 - **A fleet's way to port at war** is any port, the original's route test at war not read.
 - **A group of one wing is passed over for the split only**, and may still look for another to join: the reading has it

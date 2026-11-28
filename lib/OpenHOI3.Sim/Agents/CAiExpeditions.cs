@@ -65,8 +65,24 @@ public static class CAiExpeditions
 		{
 			state.Outbox.Add(new CDetachUnitCommand(country.Tag, child.Id));
 		}
-		agent.Land.Remove(unit);
+		TakeOff(agent, unit);
 		state.Outbox.Add(new CSendExpeditionCommand(country.Tag, unit.Id, owner.Tag));
+	}
+
+	/// <summary>
+	/// A unit given back or lent taken off the agent's six land lists, as the original erases it from all six - the land
+	/// units, the committed divisions and their copy, the land units above a division, the held back and the airborne
+	/// (<c>reversing/findings/FINDINGS-agents.md</c>, C.7). Left on the others, the pass would go on marking a unit that is
+	/// another country's until its next sort, while that country's own pass runs beside it.
+	/// </summary>
+	private static void TakeOff(CAgent agent, CUnit unit)
+	{
+		agent.Land.Remove(unit);
+		agent.Committed.Remove(unit);
+		agent.CommittedAtFirst.Remove(unit);
+		agent.NonDivisions.Remove(unit);
+		agent.HeldBack.Remove(unit);
+		agent.Airborne.Remove(unit);
 	}
 
 	private static void Lend(CGameState state, CCountry country, CAgent agent, CUnit unit, CSupplyArea area)
@@ -91,7 +107,7 @@ public static class CAiExpeditions
 		{
 			return;
 		}
-		agent.Land.Remove(unit);
+		TakeOff(agent, unit);
 		state.Outbox.Add(new CSendExpeditionCommand(country.Tag, unit.Id, holder.Tag));
 	}
 
