@@ -1275,7 +1275,11 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - ~~The Allies' Baltic ban on patrols and intercepts (`CAIUnit_IsBalticBarredToAllies`), and the four provinces the raid
   passes over.~~ Built 2026-11-21 (section 14, *The Allies' Baltic ban*).
 - Of invasions: ~~the reinforcement of a friend's area by sea (the ranking's second list and the planner's friendly branch)~~ - built (section 9, `CInvasionPlanner`);
-  the tallies of transports and brigades short it leaves for the production minister; ~~the carrier aircraft sent over the
+  the tallies of transports and brigades short, which go to the theatre's agent the planner is handed - the played
+  country's alone, so they are **nought for every AI country in the original too** (both adds test for an agent,
+  `reversing/findings/FINDINGS-forceneeds.md`, section 7) - and are read by the force planner's brigade demand and, the
+  played country's arm alone, its want of transport ships: built with the played country's invasions and its delegated
+  planner, below and `agents.md`, section 13 (decided 2026-11-28); ~~the carrier aircraft sent over the
   beach~~ - built 2026-11-27 (section 16, stage 2), on `CDaylight.HoursToAiSunset`, so an enhanced game's fix
   `ai_air_local_sunset` holds for it too; a landed division put under a theatre's headquarters; the played country's
   invasions over its own units; and, of stage 3, **the landing beside an objective no enemy holds any more** - where
