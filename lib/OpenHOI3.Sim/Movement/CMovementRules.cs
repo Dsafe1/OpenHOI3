@@ -436,7 +436,7 @@ public static class CMovementRules
 
 	/// <summary>
 	/// Whether a unit may take one step of a route. In the original's order: not over
-	/// an impassable edge; not over a crossing through a province an enemy holds; a fleet
+	/// an impassable edge; not over a crossing an enemy closes (<see cref="IsCrossingBlocked"/>); a fleet
 	/// between land and sea only through a port and the one sea province it opens onto,
 	/// and never from land to land; only into a province it may stand in; and a land unit,
 	/// into ground its own country does not hold, past <see cref="MayLandUnitStep"/>.
@@ -533,9 +533,9 @@ public static class CMovementRules
 	}
 
 	/// <summary>
-	/// Whether a crossing is closed to a unit: it goes through a land province an enemy
-	/// holds. Through a sea province it is an enemy fleet standing there that closes it,
-	/// which waits for fleets that fight. Nothing closes a crossing to an air unit.
+	/// Whether a crossing is closed to a unit, a fleet as much as a land unit: through a land province, an enemy holds
+	/// it; through a sea province, a fleet of an enemy stands there that is not falling back and has a ship. Nothing
+	/// closes a crossing to an air unit. See <c>docs/mechanics/movement.md</c>, section 3.
 	/// </summary>
 	public static bool IsCrossingBlocked(CGameState state, CCountry country, CUnit unit, CProvinceEdge edge)
 	{
@@ -544,6 +544,18 @@ public static class CMovementRules
 			return false;
 		}
 		CProvince crossed = state.Province(edge.Through);
-		return !crossed.IsSea && IsEnemy(state, country.Tag, crossed.Controller);
+		if (!crossed.IsSea)
+		{
+			return IsEnemy(state, country.Tag, crossed.Controller);
+		}
+		foreach (CUnit other in state.UnitsIn(crossed.Id))
+		{
+			if (other.Kind == EUnitKind.Navy && IsEnemy(state, other.Owner, country.Tag) && !other.IsRetreating
+				&& other.SubUnits.Count > 0)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 }

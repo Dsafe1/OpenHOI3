@@ -187,8 +187,12 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
 
 - **not over an impassable edge**;
 - **not over a crossing that is closed**: one through a land province an enemy holds, or
-  through a sea province an enemy fleet stands in. An air unit is never stopped. *Ours:*
-  the first; the second waits for fleets that fight;
+  through a sea province where a fleet stands whose owner is at war with the unit's - the rebels with everybody -
+  that is not falling back from a battle and has a ship left. A fleet is stopped as a land unit is, so the Kiel Canal,
+  Their Finest Hour's one crossing through land between two seas, is shut to whoever is at war with Kiel's
+  controller. An air unit is never stopped. The test is asked of every step of a route and again every hour of the
+  march, which halts a unit on its way when the crossing ahead is closed. Both halves built; the sea's since
+  2026-11-28, read again on the bytes that day (`reversing/findings/FINDINGS-movement.md`, sections 3 and 14.3);
 - a fleet between land and sea only by its port (`fleetsandair.md`, section 1);
 - **only into a province the unit may stand in**: one held by whoever holds the ground
   under it now, or one its country may walk on - and **for a land unit, only land that is in an area**: held by somebody

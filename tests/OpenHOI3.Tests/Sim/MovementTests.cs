@@ -36,6 +36,9 @@ public class MovementTests
 	private const int Leipzig = 4;
 	private const int Posen = 5;
 
+	/// <summary>A sea that only the crossing from Potsdam to Dessau goes through, where one is asked for.</summary>
+	private const int Baltic = 6;
+
 	private static readonly CTerrain Plains = new("plains", isWater: false, default);
 	private static readonly CTerrain Forest = new("forest", isWater: false, default);
 
@@ -61,23 +64,38 @@ public class MovementTests
 	}
 
 	private static CGameState State(CCountry germany, IEnumerable<CWar>? wars = null, string potsdamToDessau = "1",
-		EProvinceEdgeKind potsdamToDessauKind = EProvinceEdgeKind.Plain, int through = 0)
+		EProvinceEdgeKind potsdamToDessauKind = EProvinceEdgeKind.Plain, int through = 0, bool baltic = false)
 	{
 		var defines = new CDefines();
 		defines.Set(CManpower.MilitarySection, CMovementSpeed.LandSpeedModifier, CFixedPoint.Parse("0.05"));
 		var poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" };
-		return new CGameState(new CDate(1936, 1, 1),
-			new[]
-			{
-				new CProvince(0, "", isSea: false),
-				Land(Berlin, "Berlin", Ger, Plains, Edge(Potsdam, "1")),
-				Land(Potsdam, "Potsdam", Ger, Plains, Edge(Berlin, "2"),
-					Edge(Dessau, potsdamToDessau, potsdamToDessauKind, through), Edge(Posen, "1")),
-				Land(Dessau, "Dessau", Ger, Forest, Edge(Potsdam, "1"), Edge(Leipzig, "1")),
-				Land(Leipzig, "Leipzig", Ger, Plains, Edge(Dessau, "1")),
-				Land(Posen, "Posen", Pol, Plains, Edge(Potsdam, "1")),
-			},
-			new[] { germany, poland }, CTestRoads.With(), defines: defines, wars: wars).Paved();
+		var provinces = new List<CProvince>
+		{
+			new CProvince(0, "", isSea: false),
+			Land(Berlin, "Berlin", Ger, Plains, Edge(Potsdam, "1")),
+			Land(Potsdam, "Potsdam", Ger, Plains, Edge(Berlin, "2"),
+				Edge(Dessau, potsdamToDessau, potsdamToDessauKind, through), Edge(Posen, "1")),
+			Land(Dessau, "Dessau", Ger, Forest, Edge(Potsdam, "1"), Edge(Leipzig, "1")),
+			Land(Leipzig, "Leipzig", Ger, Plains, Edge(Dessau, "1")),
+			Land(Posen, "Posen", Pol, Plains, Edge(Potsdam, "1")),
+		};
+		if (baltic)
+		{
+			provinces.Add(new CProvince(Baltic, "Baltic", isSea: true));
+		}
+		return new CGameState(new CDate(1936, 1, 1), provinces, new[] { germany, poland }, CTestRoads.With(),
+			defines: defines, wars: wars).Paved();
+	}
+
+	/// <summary>A fleet of one destroyer of Poland's in a province.</summary>
+	private static CUnit PolishFleet(CGameState state, int province)
+	{
+		CCountry poland = state.Country(Pol)!;
+		var fleet = new CUnit(EUnitKind.Navy, Pol) { Id = ++state.LastUnitId, Location = province, Name = "Fleet" };
+		fleet.SubUnits.Add(new CSubUnit(Type("destroyer", "30")) { Id = ++state.LastUnitId, Unit = fleet });
+		poland.Units.Add(fleet);
+		state.ForgetPositions();
+		return fleet;
 	}
 
 	private static CCountry Germany() => new() { Tag = Ger, Name = "Germany", DefinitionFile = "" };
@@ -501,6 +519,51 @@ public class MovementTests
 
 		CGameState open = State(country, potsdamToDessauKind: EProvinceEdgeKind.Crossing, through: Posen);
 		Assert.NotNull(Route(open, country, unit, Leipzig));                   // and at peace it is open
+	}
+
+	[Fact]
+	public void ACrossingThroughASeaIsClosedByAnEnemyFleetThatIsNotFallingBackAndHasAShip()
+	{
+		CCountry country = Germany();
+		CGameState state = State(country, new[] { GermanyAgainstPoland() }, potsdamToDessauKind: EProvinceEdgeKind.Crossing,
+			through: Baltic, baltic: true);
+		CUnit unit = Division(state, country, Berlin, Infantry());
+		Assert.NotNull(Route(state, country, unit, Leipzig));                  // an empty sea closes nothing
+
+		CUnit fleet = PolishFleet(state, Baltic);
+		Assert.Null(Route(state, country, unit, Leipzig));                     // an enemy's fleet stands in it
+
+		fleet.IsRetreating = true;
+		Assert.NotNull(Route(state, country, unit, Leipzig));                  // one falling back closes nothing
+		fleet.IsRetreating = false;
+
+		CSubUnit ship = fleet.SubUnits[0];
+		fleet.SubUnits.Clear();
+		Assert.NotNull(Route(state, country, unit, Leipzig));                  // nor one with no ship
+		fleet.SubUnits.Add(ship);
+
+		// A fleet of Germany's own, or Poland's at peace, closes nothing either.
+		CGameState peace = State(country, potsdamToDessauKind: EProvinceEdgeKind.Crossing, through: Baltic, baltic: true);
+		PolishFleet(peace, Baltic);
+		Assert.NotNull(Route(peace, country, Division(peace, country, Berlin, Infantry()), Leipzig));
+	}
+
+	[Fact]
+	public void AnEnemyFleetComingIntoTheSeaHaltsAUnitAlreadyOnTheCrossing()
+	{
+		// The way is asked again every hour, not only when it is chosen (section 3).
+		CCountry country = Germany();
+		CGameState state = State(country, new[] { GermanyAgainstPoland() }, potsdamToDessauKind: EProvinceEdgeKind.Crossing,
+			through: Baltic, baltic: true);
+		CUnit unit = Division(state, country, Potsdam, Infantry());
+		unit.Path.AddRange(new[] { Dessau, Leipzig });
+		CMovement.RunHourly(state);
+		Assert.True(unit.MovementProgress > CFixedPoint.Zero);
+
+		PolishFleet(state, Baltic);
+		CMovement.RunHourly(state);
+		Assert.Equal(Potsdam, unit.Location);
+		Assert.Empty(unit.Path);
 	}
 
 	[Fact]
