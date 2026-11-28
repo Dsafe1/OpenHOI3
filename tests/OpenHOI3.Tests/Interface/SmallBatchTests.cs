@@ -149,7 +149,7 @@ public class SmallBatchTests
 	}
 
 	[Fact]
-	public void DisbandAllLeavesWhatIsAboardOrRunByAnAgent()
+	public void DisbandAllLeavesWhatIsAboardOrRunByAnAgentOrOnLoan()
 	{
 		CGameState state = World();
 		CUnit free = Unit(state, Eng, "a");
@@ -157,7 +157,10 @@ public class SmallBatchTests
 		aboard.Transport = new CUnit(EUnitKind.Navy, Eng);
 		CUnit flying = Unit(state, Eng, "c");
 		flying.Plane = new CUnit(EUnitKind.Air, Eng);
-		Assert.Equal(free, Assert.Single(CAttachText.Disbandable(state, new[] { free, aboard, flying })));
+		CUnit lent = Unit(state, Eng, "d");
+		lent.Lender = Fra;
+		Assert.Equal(free, Assert.Single(CAttachText.Disbandable(state, new[] { free, aboard, flying, lent })));
+		Assert.False(CAttachText.MayDisband(state, lent));
 	}
 
 	[Fact]

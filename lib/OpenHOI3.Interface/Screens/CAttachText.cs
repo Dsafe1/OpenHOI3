@@ -101,13 +101,16 @@ public static class CAttachText
 	/// <summary>Whether <c>disbandbutton</c> may be pressed: as Disband All's test, and not in a battle.</summary>
 	public static bool MayDisband(CGameState state, CUnit unit)
 	{
-		return unit.Lender is null && !unit.IsFighting && Disbandable(state, new[] { unit }).Count == 1;
+		return !unit.IsFighting && Disbandable(state, new[] { unit }).Count == 1;
 	}
 
-	/// <summary>Which of several selected units Disband All takes: not a land unit aboard anything, a theatre holding land, or a unit an AI agent runs.</summary>
+	/// <summary>
+	/// Which of several selected units Disband All takes: not a land unit aboard anything, a theatre holding land, a unit
+	/// an AI agent runs, or a unit on loan. See <c>docs/mechanics/attaching.md</c>, section 6.
+	/// </summary>
 	public static List<CUnit> Disbandable(CGameState state, IEnumerable<CUnit> units)
 	{
-		return units.Where(unit => unit.Transport is null && unit.Plane is null && !unit.Plan.Active
+		return units.Where(unit => unit.Transport is null && unit.Plane is null && !unit.Plan.Active && unit.Lender is null
 			&& !(unit.Kind == EUnitKind.Theatre && CTheatres.FindFor(state, unit) is { AllProvinces.Count: > 0 })).ToList();
 	}
 

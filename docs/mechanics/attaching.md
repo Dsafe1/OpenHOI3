@@ -44,9 +44,8 @@ The command makes one headquarters one level above the highest ranked; `hq_briga
 
 `disbandbutton` may be pressed unless the unit is a land unit aboard a fleet or a plane, a theatre headquarters whose theatre holds provinces, run by an AI agent of its own, or in a battle. It raises `DefaultConfirm` with `CONFIRM_DISBAND_TITLE` and `CONFIRM_DISBAND_DESC`, which goes by itself when the unit does and not when the selection changes. Ok posts `CDisbandCommand`.
 
-`disband_multiunit` raises `DISBAND_ALL_TITLE` and `DISBAND_ALL_DESC` with the number selected, and goes by itself if that number changes. Ok disbands every unit but those aboard, a theatre holding land or one with an agent - a unit in a battle is taken here - and clears the selection first. A unit on loan is left too in the original. Units are lent here since 2026-11-09 (`expeditions.md`), and **Disband
-All here asks nothing of a loan** (`CAttachText.Disbandable`), so it takes a unit on loan with the rest; the single
-panel's `disbandbutton` cannot be pressed for one (`CAttachText.MayDisband`).
+`disband_multiunit` raises `DISBAND_ALL_TITLE` and `DISBAND_ALL_DESC` with the number selected, and goes by itself if that number changes. Ok disbands every unit but those aboard, a theatre holding land, one with an agent or one on loan - a unit in a battle is taken here - and clears the selection first (`CAttachText.Disbandable`; the original's tests its expeditionary owner as the last of the four, `reversing/findings/FINDINGS-selection.md`, section B.4). The single
+panel's `disbandbutton` cannot be pressed for a unit on loan either (`CAttachText.MayDisband`, which asks the same test).
 
 ## 5. What is the original's and looks wrong
 
