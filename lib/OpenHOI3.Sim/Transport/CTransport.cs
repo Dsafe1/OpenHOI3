@@ -111,14 +111,18 @@ public static class CTransport
 	/// stockpile; it leaves the fleet's list, and looks for a battle where it stands.
 	/// </summary>
 	/// <param name="from">Where the days come from: the unit's previous province, or the sea on a landing.</param>
-	public static void GetOff(CGameState state, CUnit unit, bool bringSupplies, int from)
+	/// <param name="ashore">
+	/// Where it comes ashore, for the fleet's agent: the province it is about to step into, where it has not moved yet;
+	/// with none given, where it stands.
+	/// </param>
+	public static void GetOff(CGameState state, CUnit unit, bool bringSupplies, int from, int ashore = 0)
 	{
 		if (unit.Transport is not { } fleet)
 		{
 			return;
 		}
 		// The fleet's agent is told before the unit is off it (moving.md, section 15).
-		Agents.CSealiftArrival.OnUnloaded(fleet, unit);
+		Agents.CSealiftArrival.OnUnloaded(state, fleet, unit, ashore > 0 ? ashore : unit.Location);
 		unit.Transport = null;
 		unit.DigIn = CFixedPoint.Zero;
 		if (bringSupplies && state.Country(unit.Owner) is { } owner)

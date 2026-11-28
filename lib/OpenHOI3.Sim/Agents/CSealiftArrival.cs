@@ -48,20 +48,59 @@ public static class CSealiftArrival
 	}
 
 	/// <summary>
-	/// A land unit taken off a fleet, told to the first agent up the fleet's chain before the unit is off it: the unit's
-	/// held-back and garrison marks cleared, and the agent's areas looked at again the next hour. The original's
-	/// <c>CAIUnit</c> slot 70 (reversing/findings/FINDINGS-moving.md, F.7a); not built of it, the fleet's order taken away
-	/// where its carrier holds a second list of objectives, and the unit hung under a headquarters, which is not read.
+	/// A land unit taken off a fleet, told to the first agent up the fleet's chain before the unit is off it - a unit agent
+	/// or an invasion. A unit agent clears the unit's held-back and garrison marks, hangs it under a theatre's headquarters
+	/// (<see cref="CLandedUnits"/>) and looks at its areas again the next hour: the original's <c>CAIUnit</c> slot 70
+	/// (reversing/findings/FINDINGS-moving.md, F.7a), but for the fleet's order taken away where its carrier holds a second
+	/// list of objectives, not built. An invasion hangs it under one unless it came ashore in its embarkation port's area:
+	/// <c>CAIInvasion</c>'s slot 70. See <c>docs/mechanics/moving.md</c>, section 15.
 	/// </summary>
-	public static void OnUnloaded(CUnit fleet, CUnit unit)
+	/// <param name="ashore">Where the unit comes ashore.</param>
+	public static void OnUnloaded(CGameState state, CUnit fleet, CUnit unit, int ashore)
 	{
-		if (CAgentUnits.NearestAgent(fleet) is not { } agent)
+		for (CUnit? at = fleet; at is not null; at = at.Parent)
+		{
+			if (at.Invasion is { } invasion)
+			{
+				CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+				if (invasion.EmbarkationPort > 0 && ashore > 0
+					&& ReferenceEquals(network.AreaOf(ashore), network.AreaOf(invasion.EmbarkationPort)))
+				{
+					return;
+				}
+				HangUnder(state, invasion.Country, unit, ashore);
+				return;
+			}
+			if (at.Agent is { } agent)
+			{
+				unit.IsHeldBack = false;
+				unit.IsGarrison = false;
+				HangUnder(state, agent.Country, unit, ashore);
+				agent.ReassignAreasNow = true;
+				return;
+			}
+		}
+	}
+
+	/// <summary>
+	/// The AI's decision, made in the game's own pass as a unit gets off: recorded and played back as a step, since it
+	/// reads what only the AI's own steps make - its agents and their focus areas (docs/replay.md, section 3).
+	/// </summary>
+	private static void HangUnder(CGameState state, CCountryTag tag, CUnit unit, int ashore)
+	{
+		if (state.Country(tag) is not { } country)
 		{
 			return;
 		}
-		unit.IsHeldBack = false;
-		unit.IsGarrison = false;
-		agent.ReassignAreasNow = true;
+		Replay.CAiEntry.Prepare(state);
+		if (state.Replay is { } replay)
+		{
+			replay.RunCalledStep(state, "CLandedUnits.HangUnder #" + unit.Id, s => CLandedUnits.HangUnder(s, country, unit, ashore));
+		}
+		else
+		{
+			CLandedUnits.HangUnder(state, country, unit, ashore);
+		}
 	}
 
 	/// <summary>

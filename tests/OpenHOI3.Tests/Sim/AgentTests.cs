@@ -705,4 +705,98 @@ public class AgentTests
 		CAircraftWants.Pad(state, plan);
 		Assert.Equal(7, plan.Min.Count);
 	}
+
+	// ---- a landed unit hung under a theatre's headquarters (moving.md, section 15)
+
+	/// <summary>Germany's bound theatre and a second one of its own over 10 to 12, headed at 11.</summary>
+	private static (CUnit First, CUnit Second) TwoTheatres(CGameState state)
+	{
+		(_, CUnit first) = Bound(state);
+		CUnit second = Unit(state, EUnitKind.Theatre, 11, CTheatreHeadquarters.HqBrigade);
+		CTheatre made = CTheatreProvinces.New(state, Ger);
+		made.Headquarters = second.Id;
+		state.Country(Ger)!.Strategy.Theatres.Add(made);
+		foreach (int province in new[] { 10, 11, 12 })
+		{
+			CTheatreProvinces.Add(state, made, province);
+		}
+		return (first, second);
+	}
+
+	private static CAttachUnitCommand? Posted(CGameState state)
+	{
+		return state.Outbox.OfType<CAttachUnitCommand>().SingleOrDefault();
+	}
+
+	[Fact]
+	public void A_unit_come_ashore_in_another_of_its_countrys_theatres_is_hung_under_that_ones_headquarters()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		(CUnit first, CUnit second) = TwoTheatres(state);
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2, parent: first);
+
+		CLandedUnits.HangUnder(state, germany, division, 11);
+		Assert.IsType<CAttachUnitCommand>(Posted(state));
+		Drain(state);
+		Assert.Same(second, division.Parent);
+
+		// Ashore in the theatre it is in already, nothing is posted.
+		CLandedUnits.HangUnder(state, germany, division, 12);
+		Assert.Null(Posted(state));
+	}
+
+	[Fact]
+	public void A_unit_with_no_theatre_over_it_or_of_a_country_the_ai_does_not_run_is_left_where_it_is()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		(CUnit first, _) = TwoTheatres(state);
+		CUnit alone = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2);
+		CLandedUnits.HangUnder(state, germany, alone, 11);
+		Assert.Null(Posted(state));
+
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2, parent: first);
+		germany.UnitAi.RunsUnits = false;
+		CLandedUnits.HangUnder(state, germany, division, 11);
+		Assert.Null(Posted(state));
+	}
+
+	[Fact]
+	public void On_an_enemys_beach_the_theatre_of_the_first_own_land_beside_it_takes_the_unit()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		var war = new CWar("war");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		(CUnit first, CUnit second) = TwoTheatres(state);
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2, parent: first);
+
+		// Poland's 21 is beside Germany's 12, of the second theatre.
+		CLandedUnits.HangUnder(state, germany, division, 21);
+		Drain(state);
+		Assert.Same(second, division.Parent);
+	}
+
+	[Fact]
+	public void An_invasions_unit_come_ashore_in_its_embarkation_ports_area_is_left_alone()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		(CUnit first, _) = TwoTheatres(state);
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2, parent: first);
+		CUnit fleet = Unit(state, EUnitKind.Navy, 11, "destroyer");
+		var invasion = new CInvasion(Ger, 21) { EmbarkationPort = 5 };
+		invasion.Add(fleet);
+
+		// Germany's 1 to 12 are one area: off at 11, as the port's, nothing is posted.
+		CSealiftArrival.OnUnloaded(state, fleet, division, 11);
+		Assert.Null(Posted(state));
+		// With no embarkation port, the unit is hung under the second theatre.
+		invasion.EmbarkationPort = 0;
+		CSealiftArrival.OnUnloaded(state, fleet, division, 11);
+		Assert.NotNull(Posted(state));
+	}
 }

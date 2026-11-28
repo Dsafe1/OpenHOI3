@@ -538,7 +538,7 @@ public static class CMovement
 		if (isLand && unit.Transport is not null)
 		{
 			unit.Previous = 0;
-			Transport.CTransport.GetOff(state, unit, bringSupplies: true, from: 0);
+			Transport.CTransport.GetOff(state, unit, bringSupplies: true, from: 0, ashore: next.Id);
 		}
 		// A land unit marching into the sea boards the first fleet there that may take it,
 		// and its way ends (transport.md, section 3).

@@ -828,9 +828,30 @@ agents run it in its second entering pass (`reversing/findings/FINDINGS-liveread
 when a land unit is taken off one of the agent's fleets** (its held-back and garrison marks cleared with it), **when a land
 unit of the agent comes ashore from the sea, and when one reaches its sealift target's area**, and not when a unit is made
 for the agent (built 2026-11-21; `reversing/findings/FINDINGS-moving.md`, F.7a; not built of the unloading, the fleet's
-order taken away where its carrier holds a second list of objectives, and the unit hung under a headquarters, unread) -
+order taken away where its carrier holds a second list of objectives) -
 for a country the AI runs - **and only where its units can carry at least one whole unit of
 troops**, else nothing at all:
+
+**A land unit taken off a fleet** is told to the first agent up the fleet's chain, a unit agent or an invasion, before it
+is off, with the province it comes ashore in - the one it steps into, or the fleet's. An invasion lets it be where that
+province is in its embarkation port's area; otherwise, and for a unit agent always, the unit is **hung under a theatre's
+headquarters** (built 2026-11-28, `CLandedUnits`; `reversing/findings/FINDINGS-landed.md`), where the AI runs the
+country's units, the province has an area and the top of the unit's chain is a theatre's headquarters - a unit standing
+alone is left so. The theatre is:
+
+1. on the country's own ground, the province's theatre where it is the country's;
+2. on ground it may operate in, the theatre of the first of its agents whose focus areas take the province's area in;
+3. on an enemy's, the theatre of the first land province beside it - an impassable edge passed over - that the country
+   holds and whose theatre is its own; else as in 2, with the area of the last one beside it the country may operate in;
+4. failing those - and at once in 2 and 3 where the first agent taking the area in has no theatre - the theatre of the
+   country's port nearest the province by sea, over its areas in the network's order and each area's ports in theirs, the
+   first of equals, a port with no way by sea counting as nought as the original's table has it, only a port whose
+   theatre is the country's counting;
+5. failing that, the acting capital's theatre, whoever's it is.
+
+Where that theatre is the one the unit's chain is under already, or has no headquarters, nothing is done; otherwise the
+unit is attached under its headquarters by an order, as a player would. It is the AI's decision made in the march, so a
+replay records and plays it back as a step (`docs/replay.md`, section 3).
 
 1. **The areas** are its theatre's, each with a **need** (`agents.md`, 7.5) relaxed where the country is at war and the area
    borders no land held against it - halved then in its capital's area - and a **have**: its divisions whose sealift
@@ -1281,7 +1302,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   played country's arm alone, its want of transport ships: built with the played country's invasions and its delegated
   planner, below and `agents.md`, section 13 (decided 2026-11-28); ~~the carrier aircraft sent over the
   beach~~ - built 2026-11-27 (section 16, stage 2), on `CDaylight.HoursToAiSunset`, so an enhanced game's fix
-  `ai_air_local_sunset` holds for it too; a landed division put under a theatre's headquarters; the played country's
+  `ai_air_local_sunset` holds for it too; ~~a landed division put under a theatre's headquarters~~ - built 2026-11-28
+  (section 15); the played country's
   invasions over its own units; and, of stage 3, **the landing beside an objective no enemy holds any more** - where
   its area has under four provinces and more than ten friendly land units a province the original gives the `invasion`
   on the nearest neighbour province it may invade (`PickNearestInvadableNeighbourProvince`), and here the fleet is given
