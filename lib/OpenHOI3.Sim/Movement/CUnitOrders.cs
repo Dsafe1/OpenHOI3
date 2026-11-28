@@ -307,6 +307,7 @@ public static class CUnitOrders
 			if (order == EUnitOrder.Sortie)
 			{
 				unit.Mission.Waypoints.Add(province);
+				unit.Mission.SortieStart = unit.Base != 0 ? unit.Base : unit.Location;
 			}
 			CMissions.Start(state, country, unit);
 			return;

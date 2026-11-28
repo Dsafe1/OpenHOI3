@@ -243,7 +243,17 @@ one whose target went into port or out of range, and one that was beaten. It is 
 ## 6. Sortie
 
 `confirmed` (`FINDINGS-navalmissions.md`, section 7). A sortie has a list of waypoints, which is
-the order's province alone - the original can load more from a save and nothing read adds any.
+the order's province alone - the original can load more from a save and nothing read adds any. **A save
+keeps it as the original writes it** [exe]: `start`, the province of the fleet's base as the order was given
+(the one it was in, with no base), which nothing reads; a `provinces` line for each waypoint; and `current`,
+the one it is making for, nought before it has one. *Corrected 2026-11-28*: `start` was read as the
+waypoints and the `provinces` lines into nothing a sortie asks, so a save's sortie of several waypoints came
+in as one, at its base.
+
+**A sortie of several waypoints stops at its first** [exe]: arriving there, the next becomes the one it makes
+for, and nothing plots a way to it - the plotting is the order's start alone - so it lies there under its order,
+not at its last waypoint, never told to return. One loaded on its way out follows the way the save gives it,
+which is the last leg plotted.
 
 **Giving it** plots the way: to the waypoint by safe water; and then, where the waypoint has no
 naval base and the fleet is **not** in its base's province, the plain way from the waypoint
@@ -580,7 +590,9 @@ line that was shown.)
 2. **A patrol sinks convoys**, every twelve hours, like a raider (section 3). Not a bug, by the user's word of
    2026-11-27.
 3. **A sortie ordered from anywhere but the fleet's base** is given a path that does not begin
-   where it is, and stops (section 6); and one that turns aside for an enemy does not go on.
+   where it is, and stops (section 6); and one that turns aside for an enemy does not go on. One of
+   several waypoints, which only a save gives, stops at the first (section 6) - not among the six of the
+   decision, built as read.
 4. **A reserve never sees to a fleet of priority 4**, and treats an aggressive fleet as a
    defensive one (section 2).
 5. **A raider's ships shoot at their own last ship** in a raid, with their convoy attack, by

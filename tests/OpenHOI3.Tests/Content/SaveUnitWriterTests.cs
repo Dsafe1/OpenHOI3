@@ -177,6 +177,41 @@ public class SaveUnitWriterTests
 	}
 
 	[Fact]
+	public void A_sorties_waypoints_are_its_provinces_lines_and_its_start_the_province_of_its_base()
+	{
+		// The original's sortie writes the province of the fleet's base as start, a provinces line for each waypoint and the
+		// one it is making for as current; a save may hold several waypoints (navalmissions.md, section 6).
+		CGameState state = State(out CCountry germany);
+		var ids = new CSaveIds();
+		ids.SetHistoryNext(100);
+		const string Fleet =
+			"navy=\r\n{\r\n\tid=\r\n\t{\r\n\t\tid=41\r\n\t\ttype=41\r\n\t}\r\n\tname=\"Raider\"\r\n\tbase=1\r\n" +
+			"\tmovement_progress=0.000\r\n\tlocation=1\r\n\tis_prioritized=no\r\n\tcan_reinforce=yes\r\n\tcan_upgrade=yes\r\n" +
+			"\tfuel=1.000\r\n\tsupplies=1.000\r\n" +
+			"\tsortie=\r\n\t{\r\n\t\tprovince=3\r\n\t\tstance=1\r\n" +
+			"\t\tstart_date=\"1937.7.5.2\"\r\n\t\tdeath_date=\"1937.7.5.2\"\r\n\t\treturn_to_base=no\r\n\t\ttime=2\r\n\t\tpriority=0\r\n" +
+			"\t\tstop=0.300\r\n\t\treturn_to_base=no\r\n\t\tpriority=0\r\n\t\tcapital=0\r\n\t\tsub_unit=0\r\n\t\tother=0\r\n" +
+			"\t\tstart=1\r\n\t\tprovinces=3\r\n\t\tprovinces=5\r\n\t\tcurrent=3\r\n\t}\r\n" +
+			"\tat_sea=0\r\n}\r\n";
+		var report = new CSaveReport();
+		var reader = new CSaveUnitReader(state, ids, report);
+		CUnit fleet = reader.Read(ClausewitzParser.Parse(Fleet).Children.Single(), EUnitKind.Navy, germany, parent: null, carriedBy: null)!;
+		germany.Units.Add(fleet);
+		reader.Finish();
+
+		Assert.Equal(EUnitOrder.Sortie, fleet.Order);
+		Assert.Equal(new[] { 3, 5 }, fleet.Mission.Waypoints);
+		Assert.Equal((1, 3), (fleet.Mission.SortieStart, fleet.Mission.Current));
+		Assert.Empty(fleet.Mission.Provinces);
+		Assert.Empty(report.UnreadKeys);
+
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		CSaveUnitWriter.Write(writer, state, fleet);
+		Assert.Equal(Fleet, writer.Text);
+	}
+
+	[Fact]
 	public void An_intercept_keeps_the_fleet_its_order_names_apart_from_the_one_it_has_found()
 	{
 		CGameState state = State(out CCountry germany);

@@ -133,11 +133,15 @@ public static class CSaveOrders
 				case "join_fleet" when entry.IsBlock:
 					target = ids.Of(entry) is > 0 and int other ? other : target;
 					break;
+				// A sortie's waypoints, a line each, and the province of its base as it was given (navalmissions.md, section 6).
+				case "provinces" when order == EUnitOrder.Sortie:
+					mission.Waypoints.Add((int)CSaveValues.Whole(entry.Value));
+					break;
 				case "provinces":
 					mission.Provinces.Add((int)CSaveValues.Whole(entry.Value));
 					break;
 				case "start":
-					mission.Waypoints.Add((int)CSaveValues.Whole(entry.Value));
+					mission.SortieStart = (int)CSaveValues.Whole(entry.Value);
 					break;
 				case "current":
 					mission.Current = (int)CSaveValues.Whole(entry.Value);
@@ -185,11 +189,6 @@ public static class CSaveOrders
 		if (navalOwnReturn)
 		{
 			report.Unread("order", "a naval order's own return to base");
-		}
-		// A sortie's own province is the first of its way.
-		if (order == EUnitOrder.Sortie && mission.Waypoints.Count == 0 && unit.OrderProvince > 0)
-		{
-			mission.Waypoints.Add(unit.OrderProvince);
 		}
 		return (target, orderTarget);
 	}
@@ -292,13 +291,10 @@ public static class CSaveOrders
 				writer.Int("nukes", mission.Nukes);
 				break;
 			case EUnitOrder.Sortie:
+				writer.Int("start", mission.SortieStart);
 				foreach (int waypoint in mission.Waypoints)
 				{
-					writer.Int("start", waypoint);
-				}
-				foreach (int province in mission.Provinces)
-				{
-					writer.Int("provinces", province);
+					writer.Int("provinces", waypoint);
 				}
 				writer.Int("current", mission.Current);
 				break;

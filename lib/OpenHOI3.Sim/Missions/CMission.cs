@@ -66,8 +66,14 @@ public sealed class CMission
 	/// <summary>A patrol and a raider: the hours until the next try at a convoy.</summary>
 	public int RaidCountdown { get; set; }
 
-	/// <summary>A sortie: the provinces it sails to, in order.</summary>
+	/// <summary>A sortie: the provinces it sails to, in order - the order's province alone where it is given; a save may hold more.</summary>
 	public List<int> Waypoints { get; } = new();
+
+	/// <summary>
+	/// A sortie: the province of the fleet's base as it was given, or the one the fleet was in with no base. A save keeps it
+	/// as <c>start</c>; nothing reads it (<c>docs/mechanics/navalmissions.md</c>, section 6).
+	/// </summary>
+	public int SortieStart { get; set; }
 
 	/// <summary>A sortie: the waypoint it is making for, or 0 before it has one.</summary>
 	public int Current { get; set; }

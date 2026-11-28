@@ -1019,6 +1019,23 @@ public class NavalMissionTests
 	}
 
 	[Fact]
+	public void ASortieOfTwoWaypointsStopsAtTheFirstForNothingPlotsTheWayOn()
+	{
+		// A save may hold more waypoints than the order's one. At the first, the next becomes the one it makes for, and
+		// nothing plots a way there - so it lies at the first under its order, as the original's (navalmissions.md, section 6).
+		CGameState state = State(out CCountry germany, out _);
+		CUnit fleet = Fleet(state, germany, Kiel, Destroyer);
+		CUnitOrders.Give(state, germany, fleet, EUnitOrder.Sortie, Deep);
+		fleet.Mission.Waypoints.Add(Far);
+
+		Assert.Equal(new[] { Kiel, Bight, Deep }, Track(state, fleet, 8));
+		Assert.Equal(Far, fleet.Mission.Current);
+		Assert.False(fleet.IsMoving);
+		Assert.False(fleet.Mission.ReturnToBase);
+		Assert.Equal(EUnitOrder.Sortie, fleet.Order);
+	}
+
+	[Fact]
 	public void ASortieOrderedAwayFromItsBaseIsLeftWithTheLegHome()
 	{
 		CGameState state = State(out CCountry germany, out _);
