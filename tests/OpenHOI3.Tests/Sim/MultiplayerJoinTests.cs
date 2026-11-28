@@ -23,7 +23,7 @@ public class MultiplayerJoinTests
 	public void ALinkSendsWithoutWaitingInTheOrderGivenAndEverythingBeforeItCloses()
 	{
 		// docs/multiplayer.md, section 14: on this machine's loopback, a port the system picks.
-		using var listener = new CLineListener(port: 0);
+		using var listener = new CLineListener(port: 0, loopbackOnly: true);
 		CLineLink client = CLineLink.Connect("127.0.0.1", listener.Port);
 		CLineLink? host = null;
 		var patience = System.Diagnostics.Stopwatch.StartNew();

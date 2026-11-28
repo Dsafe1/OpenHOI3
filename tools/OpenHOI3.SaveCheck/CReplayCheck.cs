@@ -46,7 +46,7 @@ internal static class CReplayCheck
 		// With `tcp` the lines go over a real connection on this machine's loopback, compressed, where otherwise they are
 		// handed across in lists.
 		bool tcp = args.Contains("tcp");
-		OpenHOI3.Sim.Multiplayer.CLineListener? listener = tcp ? new OpenHOI3.Sim.Multiplayer.CLineListener(port: 0) : null;
+		OpenHOI3.Sim.Multiplayer.CLineListener? listener = tcp ? new OpenHOI3.Sim.Multiplayer.CLineListener(port: 0, loopbackOnly: true) : null;
 		OpenHOI3.Sim.Multiplayer.CLineLink? clientLink = listener is null ? null
 			: OpenHOI3.Sim.Multiplayer.CLineLink.Connect("127.0.0.1", listener.Port);
 		OpenHOI3.Sim.Multiplayer.CLineLink? hostLink = null;

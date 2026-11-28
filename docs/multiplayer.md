@@ -281,6 +281,12 @@ loopback. And `twomachines ... tcp` puts the same real game through it: to 1 Mar
 midnight's hash the same**, the host waiting on 7 of 1,423 frames for the client to catch up - which the run that
 hands the lines across in lists never has it do.
 
+**The tests and the tool listen on the loopback alone** (`CLineListener`'s `loopbackOnly`, 2026-11-28): 127.0.0.1
+and ::1 on one port, two sockets, since a dual-mode socket on ::1 takes no IPv4 connection. Windows Firewall asks
+whether to let a program listen on the network - once for each path, so once more for every worktree's `testhost.exe`
+- and asks nothing of one listening on its loopback. A game's host still listens on every address, which is what
+other machines reach it by.
+
 **Before and around play** (built the same day):
 
 - **A machine is let in by its play checksum.** Its first line is its checksum and its player's name (`j`); the

@@ -15,7 +15,7 @@ public class LineLinkTests
 {
 	private static (CLineListener Listener, CLineLink Host, CLineLink Client) Connected()
 	{
-		var listener = new CLineListener(port: 0);
+		var listener = new CLineListener(port: 0, loopbackOnly: true);
 		CLineLink client = CLineLink.Connect("127.0.0.1", listener.Port);
 		CLineLink? host = null;
 		Wait(() => listener.TryAccept(out host!));
@@ -29,7 +29,7 @@ public class LineLinkTests
 		{
 			return;
 		}
-		using var listener = new CLineListener(port: 0);
+		using var listener = new CLineListener(port: 0, loopbackOnly: true);
 		foreach (string address in new[] { "::1", "127.0.0.1" })
 		{
 			using CLineLink client = CLineLink.Connect(address, listener.Port);
