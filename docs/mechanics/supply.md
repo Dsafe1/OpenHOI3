@@ -182,6 +182,8 @@ A province's score, with infrastructure counted as 1000 for ten levels and a nav
 
     + 2000         where the province is its controller's capital
     + 1000000      more, where that country is nobody's puppet
+    + 10000000     more again, where that country is the first member of its faction - asked
+                   beside the puppet's test, not inside it
 
 - **The capital of a country that is nobody's puppet wins outright.** Nothing else comes near
   a million.
@@ -195,10 +197,11 @@ A province's score, with infrastructure counted as 1000 for ten levels and a nav
 - A province's own infrastructure counts twice, once for itself and once as one of the
   provinces near it. It is how the original's list is made, and it is kept.
 
-*Ours:* the original adds ten million more for the capital of **the first member of its
-faction**. It is not built: it cannot change which province wins while a group holds only
-one capital of a country that is nobody's puppet - which is all the joining rule of section 3
-allows.
+**The faction leader's ten million changes no depot**: a group holds one capital of a country that is nobody's
+puppet at most - all the joining rule of section 3 allows - and that capital wins by its million already. It is built
+all the same, since 2026-11-28 (`CSupplyNetworks.CapitalTerm`), read again on the bytes that day: the faction's
+`+0xD8` with members and its first the controller. Until then it was left out for that reason; the supply check of the
+Ireland game's save of 23 May 1940 says the same with it and without it.
 
 ## 5. A province's depot
 
@@ -837,7 +840,8 @@ weather and the last convoy attack (`savegame.md`).
   (section 13; `expeditions.md`), ~~units carried by aircraft~~ bring their days since 2026-10-16 (section 14;
   `transport.md`, section 13.4), and units carried by ships since 2026-10-15 (`transport.md`).
 - ~~**Leaders**, which change what a unit uses.~~ Built 2026-10-11 (section 17; `leaders.md`, section 8).
-- ~~**Suppression**~~ (built 2026-11-15, section 8) and **the faction leader's capital** (section 4).
+- ~~**Suppression**~~ (built 2026-11-15, section 8) ~~and **the faction leader's capital**~~ (built 2026-11-28,
+  section 4).
 - ~~**A puppet made or freed during a game**, and an alliance likewise.~~ Both are seen at once, the network being
   made whole each time it is asked for (section 3); the history's dated entries are read at the start alone, as the
   original's (section 3).
@@ -847,7 +851,7 @@ weather and the last convoy attack (`savegame.md`).
 - ~~**Which province a group's depot is**, beyond where the supplies lie.~~ Three cases
   were watched in the original and the score gives all three (section 9). What that
   leaves unseen: the million for a free country's capital against a very large port, and the
-  faction leader's ten million.
+  faction leader's ten million, which no group can show (section 4).
 - **When the original groups its areas again.** After a release it does so before the new
   country is a puppet, and then not for some days; what calls for it then was not read.
 - **The order of an area's provinces after the original has merged or split it**, which could

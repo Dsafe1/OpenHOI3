@@ -330,6 +330,22 @@ public class SupplyNetworkTests
 	}
 
 	[Fact]
+	public void A_capital_is_worth_two_thousand_a_free_ones_a_million_more_and_a_faction_leaders_ten_million_more_again()
+	{
+		CCountry germany = Country(Ger, Land(Ger), faction: "axis");
+		CCountry italy = Country(Ita, Land(Ita), faction: "axis");
+		CCountry manchukuo = Country(Man, Land(Man), overlord: Ger);
+		CCountry poland = Country(Pol, Land(Pol), overlord: Ger, faction: "comintern");
+		CGameState state = State();
+
+		Assert.Equal(11002000, CSupplyNetworks.CapitalTerm(state, germany));   // the axis's first member
+		Assert.Equal(1002000, CSupplyNetworks.CapitalTerm(state, italy));      // a member, not the first
+		Assert.Equal(2000, CSupplyNetworks.CapitalTerm(state, manchukuo));      // a puppet
+		// The faction's test is asked beside the puppet's, not inside it: a puppet first in a faction has the ten million.
+		Assert.Equal(10002000, CSupplyNetworks.CapitalTerm(state, poland));
+	}
+
+	[Fact]
 	public void A_puppet_its_master_does_not_touch_draws_on_its_own_capital()
 	{
 		int tokyo = Land(new CCountryTag("JAP"), industry: 5);
