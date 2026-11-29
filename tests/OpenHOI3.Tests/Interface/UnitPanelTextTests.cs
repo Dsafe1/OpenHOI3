@@ -104,6 +104,11 @@ public class UnitPanelTextTests
 		division.Path.Add(Potsdam);
 		Assert.Equal(5, CUnitPanelText.ActivityFrame(division));
 		Assert.Equal(6, CUnitPanelText.ActivityFrame(empty));            // the cross: nothing in it to act
+
+		// The cross too for a land unit aboard aeroplanes, at rest.
+		division.Path.Clear();
+		division.Plane = new CUnit(EUnitKind.Air, Ger) { Id = 99, Location = Berlin, Base = Berlin, Name = "Transports" };
+		Assert.Equal(6, CUnitPanelText.ActivityFrame(division));
 	}
 
 	[Fact]

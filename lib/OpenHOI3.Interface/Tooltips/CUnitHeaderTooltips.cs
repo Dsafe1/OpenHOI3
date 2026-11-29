@@ -148,11 +148,9 @@ public static class CUnitHeaderTooltips
 				return CTextTemplate.Fill(localise("UV_NO_MORALE"),
 					("ORG", CNumberText.Format(worst, 1)), ("NEED", CNumberText.Format(LeastOrganisation, 1)));
 			}
-			return "";
 		}
-		// Ours: what the original asks of a unit before it calls it unable to act was not read,
-		// and a unit with nothing in it is the one the strip marks with its cross.
-		return localise("UV_NOT_MOBILE");
+		// Not free to act - no brigades, or a land unit aboard aeroplanes - as the strip's cross.
+		return Screens.CUnitPanelText.IsFreeToAct(unit) ? "" : localise("UV_NOT_MOBILE");
 	}
 
 	private static CFixedPoint Weakest(CUnit unit, Func<CSubUnit, CFixedPoint> figure)

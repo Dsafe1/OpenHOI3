@@ -64,8 +64,8 @@ public static class CUnitPanelText
 	/// <summary>
 	/// The frame of the activity strip, the first of these that holds: in a battle, the
 	/// red arrow for an attacker and the star for a defender; falling back, the white
-	/// arrow; held by an attack delay, the cross; on the march, the green arrow; with
-	/// nothing to act with, the cross; and otherwise nothing.
+	/// arrow; held by an attack delay, the cross; on the march, the green arrow; not free
+	/// to act, the cross; and otherwise nothing.
 	/// </summary>
 	public static int ActivityFrame(CUnit unit)
 	{
@@ -85,7 +85,17 @@ public static class CUnitPanelText
 		{
 			return ActivityMoving;
 		}
-		return unit.SubUnits.Count == 0 ? ActivityUnfit : ActivityNone;
+		return IsFreeToAct(unit) ? ActivityNone : ActivityUnfit;
+	}
+
+	/// <summary>
+	/// Whether a unit not fighting and not falling back may act: not where it has no brigades, nor where it is a land
+	/// unit aboard aeroplanes. The original's <c>CUnit::IsFreeToAct</c>, whose arms for a battle and a retreat the panel
+	/// asks before it.
+	/// </summary>
+	public static bool IsFreeToAct(CUnit unit)
+	{
+		return unit.SubUnits.Count > 0 && !(CMovementSpeed.IsLand(unit) && unit.Plane is not null);
 	}
 
 	/// <summary>

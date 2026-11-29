@@ -45,6 +45,7 @@ public class UnitPanelTooltipTests
 		["ESTIMATE_ARIVAL"] = "Will arrive in $PROV$ on$DATE$",
 		["UV_NO_STRENGHT"] = "Strenght $STR$ of $NEED$.",
 		["UV_ATTACKING"] = "This unit is attacking",
+		["UV_NOT_MOBILE"] = "Not mobile",
 		["UNIT_DIVISION_NAME"] = "Division",
 		["UNIT_DIVISION_DESC"] = "The prime land combat unit.",
 		["UNIT_BRIGADE_NAME"] = "Brigade",
@@ -228,6 +229,12 @@ public class UnitPanelTooltipTests
 		CUnit division = Unit(country, EUnitKind.Division, Berlin, "1. Inf", Type("infantry_brigade"));
 
 		Assert.Equal("", CUnitHeaderTooltips.Activity(Localise, state, country, division));
+
+		// Aboard aeroplanes it is not free to act.
+		var plane = new CUnit(EUnitKind.Air, Ger) { Id = 99, Location = Berlin, Base = Berlin, Name = "Transports" };
+		division.Plane = plane;
+		Assert.Equal("Not mobile", CUnitHeaderTooltips.Activity(Localise, state, country, division));
+		division.Plane = null;
 
 		division.SubUnits[0].Strength = CFixedPoint.Parse("0.05");
 		Assert.Equal("Strenght 0.0 of 0.1.", CUnitHeaderTooltips.Activity(Localise, state, country, division));

@@ -105,8 +105,8 @@ green arrow, a red cross - and the first of these that holds decides: `confirmed
     nothing to act with          the red cross     (no brigades; or a land unit aboard aeroplanes)
     otherwise                    nothing
 
-Built, all of it but the land unit aboard aeroplanes (2026-10-09, with the battle:
-`landcombat.md`).
+Built (2026-10-09, with the battle: `landcombat.md`); the land unit aboard aeroplanes since 2026-11-29, read on the
+listing (`CUnit::IsFreeToAct`), with the tooltip's `UV_NOT_MOBILE`, which until then asked for no brigades alone.
 
 **The leader button** may be pressed but for a unit falling back, one in a battle, a fleet in a
 sea province, one standing where an enemy of the player holds the province, and a land unit
@@ -471,7 +471,7 @@ The header, by element - a pair is the text and what comes after a moment:
 
 | element | what it says |
 | --- | --- |
-| `unit_activity` | the first that holds: in a battle `UV_ATTACKING` or `UV_UNDER_ATTACK`; falling back `UV_RETREAT`; held by an attack delay `UW_ATTACK_DELAY`; on the march `ESTIMATE_ARIVAL`; its weakest brigade's strength under 0.1 `UV_NO_STRENGHT`; its weakest organisation under 1 `UV_NO_MORALE`; unable to act `UV_NOT_MOBILE`; otherwise nothing |
+| `unit_activity` | the first that holds: in a battle `UV_ATTACKING` or `UV_UNDER_ATTACK`; falling back `UV_RETREAT`; held by an attack delay `UW_ATTACK_DELAY`; on the march `ESTIMATE_ARIVAL`; its weakest brigade's strength under 0.1 `UV_NO_STRENGHT`; its weakest organisation under 1 `UV_NO_MORALE`; unable to act - no brigades, or a land unit aboard aeroplanes - `UV_NOT_MOBILE`; otherwise nothing |
 | `remove_unit_from_selection_button`, `only_unit_from_selection_button` | `DESELECT_UNIT`, `OSELECT_UNIT`, each with its `_DRO` |
 | `leader_button` | `UW_LEADER_BUTTON_IRO`, `UW_LEADER_BUTTON_DRO` |
 | `leader_types` | **the key `xxx`**, both halves - the original's |
@@ -664,7 +664,8 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
   (`docs/enhanced.md`).
 - ~~**A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section
   4).~~ Built 2026-11-29: the depot its province draws on.
-- Smaller gaps named above: the activity strip's cross for a land unit aboard aeroplanes (section 3), the leader
+- Smaller gaps named above: ~~the activity strip's cross for a land unit aboard aeroplanes (section 3)~~ (built
+  2026-11-29), the leader
   button's refusal of a passenger (section 3), the strength in red under the share at which a unit shatters (section 3),
   a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
   left empty (section 8).
