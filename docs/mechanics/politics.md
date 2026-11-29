@@ -345,7 +345,10 @@ names of the country played when the screen was made.
 
 **The cabinet.** The posts in their file's order, the first half - `count / 2` of them - in `minister_list1` and the
 rest in `minister_list2`. A row shows the post's name, the holder's name, his personality in that post and what it
-does, his party's colour and his portrait, `gfx/pictures/portraits/<picture>.tga` (`empty_position` where he has
+does - its modifier's values, then **a line for each technology category whose decay it changes**, in the
+categories' order: "Mobile Unit Practical Decay: §G-7.5%", red with a plus for a rise, each line ending in a line
+break, after one break where there are values [exe] (`CMinisterTypeText`; `reversing/findings/FINDINGS-topbartooltip.md`,
+section 10; until 2026-11-29 the decay was not written, as of BlackICE's Ludwig Beck) - his party's colour and his portrait, `gfx/pictures/portraits/<picture>.tga` (`empty_position` where he has
 none); with no holder, "???" twice, nothing for what it does, the colour hidden and **the last portrait left**. **A
 row is drawn again only when the post's holder changes**, and its Replace button is worked out then: pressable where
 the post is changeable and some minister of the pool other than the holder is of an ideology the government accepts

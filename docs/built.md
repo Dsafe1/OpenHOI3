@@ -83,6 +83,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - a raided lend-lease convoy's row saying the days its own efficiency needs to come back, `LL_CONVOY_EFF_LOW_DESC` (`convoywindows.md`, section 2)
 - a build queue line's cancel asking first, and with Ctrl taking every line of its kind with no more progress, asked once for two or more (`productionscreen.md`, section 6)
 - the lend-lease slider's `limit` marker, shown at the most the country may give, placed as the original's (`sliders.md`, section 2)
+- a minister personality's decay written after its values, on the politics screen's rows and the intelligence screen's minister tooltip (`politics.md`, section 11)
 
 ## The diary
 

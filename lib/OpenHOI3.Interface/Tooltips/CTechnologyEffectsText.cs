@@ -364,8 +364,7 @@ public static class CTechnologyEffectsText
 				text.Append('\n');
 			}
 			decayStarted = true;
-			text.Append(localise(category.Name)).Append(' ').Append(localise("DECAY")).Append(": ")
-				.Append(value < 0 ? "§G" : "§R+").Append(CNumberText.Format(new CFixedPoint(value * 100), 1)).Append(PercentLine);
+			text.Append(Modifiers.CDecayText.Line(localise, category.Name, value));
 		}
 		return text.ToString();
 	}

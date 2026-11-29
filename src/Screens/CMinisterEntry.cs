@@ -132,7 +132,7 @@ public sealed class CMinisterEntry
 		{
 			SetText("name", minister.Name);
 			SetText("personality", CPoliticsScreenText.Personality(localise, minister, _post.Name));
-			SetText("ability", CPoliticsScreenText.Ability(localise, minister, _post.Name));
+			SetText("ability", CPoliticsScreenText.Ability(localise, _state, minister, _post.Name));
 			if (legend is not null)
 			{
 				legend.Visible = true;

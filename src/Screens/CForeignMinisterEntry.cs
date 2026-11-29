@@ -41,7 +41,7 @@ public sealed class CForeignMinisterEntry
 		}
 		window.SetTooltips(element => element == "legend_color"
 			? CEspionageTooltips.MinisterParty(localise, country, minister)
-			: CEspionageTooltips.MinisterPersonality(localise, minister, post.Name));
+			: CEspionageTooltips.MinisterPersonality(localise, state, minister, post.Name));
 	}
 
 	public CGuiWindow Window { get; }

@@ -160,7 +160,7 @@ So with nothing known - F at or below nought and no industry intelligence - both
 | the seven goods, `ic_number`, `diplomacy_number`, `espionage_number`, `manpower_number`, `dissent_number`, `national_unity_number`, `leadership_number` | `ESP_ESTIMATE_RES`, NUM **the box's text as it stands**, colours and `?` included; ITEM the good's name, or `MODIFIER_IC`, `DISTRIBUTE_DIPLOMACY`, `DISTRIBUTE_ESPIONAGE`, `MANPOWER_IRO`, `DISSENT_IRO`, `ESP_NATIONAL_UNITY`, `PV_LEADERSHIP` | `ESP_ESTIMATE_RES_DELAY` |
 | `attempt_coup_button` | two lines: `COUP_DESC_DISABLED` where the two ruling parties are of one group or the target's government is not fractured, else `COUP_DESC` where the player's group holds a seat there and `COUP_NOT_ENOUGH_SUPPORT` where it holds none, both with the target's name; then `COV_OPS_COST` and the cost, or `COV_OPS_COST_LACKING` with the cost and the points (`reversing/findings/FINDINGS-espionage.md` D.9, read after a screenshot of the original) | |
 | a mission row, its title included | the mission's `SPYMISSION_*_DESC` | |
-| a minister row | its colour: the party's name; anything else: what his personality does | |
+| a minister row | its colour: the party's name; anything else: what his personality does, its decay lines with it, as the politics screen's row (`politics.md`, section 11) | |
 
 Nothing else answers: not the country rows, the research rows, the production rows, the priority buttons,
 `counter_intel`, `covert_ops_value`, `spy_bar` nor the icons.

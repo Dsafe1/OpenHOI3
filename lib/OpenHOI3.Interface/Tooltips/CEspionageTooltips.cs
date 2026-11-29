@@ -128,7 +128,12 @@ public static class CEspionageTooltips
 	public static CTooltip MinisterParty(Func<string, string> localise, CCountry country, CMinister? minister) =>
 		minister is null ? new CTooltip() : new CTooltip { Text = CPartyText.Name(localise, minister.Ideology, country.Tag.Value) };
 
-	/// <summary>The rest of a minister row: what his personality in the post does.</summary>
-	public static CTooltip MinisterPersonality(Func<string, string> localise, CMinister? minister, string post) =>
-		minister?.TypeIn(post) is { } type ? new CTooltip { Text = CModifierText.AllValues(localise, type.Modifier) } : new CTooltip();
+	/// <summary>
+	/// The rest of a minister row: what his personality in the post does, its decay among it - the original's
+	/// personality's every value (<see cref="CMinisterTypeText"/>).
+	/// </summary>
+	public static CTooltip MinisterPersonality(Func<string, string> localise, CGameState state, CMinister? minister, string post) =>
+		minister?.TypeIn(post) is { } type
+			? new CTooltip { Text = CMinisterTypeText.AllValues(localise, state.TechnologyCategories, type) }
+			: new CTooltip();
 }

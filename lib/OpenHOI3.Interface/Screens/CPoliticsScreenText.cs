@@ -97,10 +97,13 @@ public static class CPoliticsScreenText
 		return minister?.TypeIn(post) is { } type ? localise(type.Name) : "???";
 	}
 
-	/// <summary>What his type in that post does, a line a value; nothing where he has none.</summary>
-	public static string Ability(Func<string, string> localise, CMinister? minister, string post)
+	/// <summary>
+	/// What his type in that post does, a line a value and then a line for each category whose decay it changes
+	/// (<see cref="CMinisterTypeText"/>); nothing where he has none.
+	/// </summary>
+	public static string Ability(Func<string, string> localise, CGameState state, CMinister? minister, string post)
 	{
-		return minister?.TypeIn(post) is { } type ? CModifierText.AllValues(localise, type.Modifier) : "";
+		return minister?.TypeIn(post) is { } type ? CMinisterTypeText.AllValues(localise, state.TechnologyCategories, type) : "";
 	}
 
 	/// <summary>
