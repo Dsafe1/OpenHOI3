@@ -103,7 +103,19 @@ nought, "nothing influencing anybody", long after influence was built, and so wa
 diplomacy slider's tooltip and the top bar's write.
 
 `confirmed` **`limit`** is hidden unless the share gives a figure above nought to put it at
-(`ja`; "nought or more" here until 2026-11-12), and only lend-lease does. *Ours:* it stays hidden.
+(`ja`; "nought or more" here until 2026-11-12), and only lend-lease does - its limit, below. **Where it goes**, in the
+slider window's coordinates:
+
+    x = the bar's x + its least end's button's width + 5 + (the room the knob moves in x the limit's share of the
+        range, cut to a whole) - the marker's width / 2, cut
+    y = the bar's y
+
+The 5 is the original's own figure, not half the knob, so the marker's middle stands a little left of where the knob's
+would be at the limit. Its picture is a faint box with a line down its middle, the bar's height, and the knob is drawn
+over it: with a cap near the knob - America's of March 1936, 29 of 281 IC - it is never seen, with a cap well clear -
+Britain's, 71 IC - it stands right of the knob. `confirmed` (`reversing/findings/FINDINGS-lendleaseslider.md`, section 5;
+`reversing/findings/FINDINGS-scrollbar.md`, section 4). Built 2026-11-29 (`CEconomySlider`); until then it was kept
+hidden.
 
 `confirmed` **The production screen holds lend-lease to that limit**
 (`reversing/findings/FINDINGS-lendleaseslider.md`): each frame it is open, a slider over its limit is put down to it and
@@ -250,4 +262,4 @@ nothing.
    routine was not found.
 4. **The supplies slider's need.**
 5. **The commands the original sends**, past the once-a-second gate.
-6. **`limit`**: where lend-lease's marker goes.
+6. ~~**`limit`**: where lend-lease's marker goes.~~ Read 2026-11-29 (section 2).

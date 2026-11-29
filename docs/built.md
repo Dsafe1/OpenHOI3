@@ -82,6 +82,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the production screen's Theatre Forces, `theatres_assign_button`, the order of battle browser's command (`productionscreen.md`, section 5)
 - a raided lend-lease convoy's row saying the days its own efficiency needs to come back, `LL_CONVOY_EFF_LOW_DESC` (`convoywindows.md`, section 2)
 - a build queue line's cancel asking first, and with Ctrl taking every line of its kind with no more progress, asked once for two or more (`productionscreen.md`, section 6)
+- the lend-lease slider's `limit` marker, shown at the most the country may give, placed as the original's (`sliders.md`, section 2)
 
 ## The diary
 

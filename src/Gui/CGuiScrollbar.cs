@@ -228,6 +228,20 @@ public partial class CGuiScrollbar : CGuiObject
 	/// <summary>The room the slider has to move in.</summary>
 	private float Room => Length - SizeAlong(_less) - SizeAlong(_more) - _sliderLength;
 
+	/// <summary>The length along the bar of its least value's end button.</summary>
+	public float LessButtonLength => SizeAlong(_less);
+
+	/// <summary>
+	/// How far into the room the slider moves in a value stands, as the original works a marker's place out: the room times
+	/// the value's share of the range, in floating point and not rounded; nought where there is no range or no room.
+	/// </summary>
+	public float RoomOffset(CFixedPoint value)
+	{
+		long range = _maximum - _minimum;
+		float room = Room;
+		return range <= 0 || room <= 0f ? 0f : (float)(room * (double)(value.Raw - _minimum) / range);
+	}
+
 	/// <summary>How far the slider's near edge is from the least value's end, for the value it has.</summary>
 	private float SliderStart()
 	{

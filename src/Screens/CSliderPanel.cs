@@ -170,10 +170,10 @@ public sealed class CSliderPanel
 		}
 	}
 
-	/// <summary>Draws one slider: its place, its lock and the two lines of text.</summary>
+	/// <summary>Draws one slider: its place, its lock, the two lines of text and its limit's marker.</summary>
 	public void Show(int share, string value, string need)
 	{
-		_sliders[share]?.Show(_group.Total, _group[share], _group.IsHeld(share), value, need);
+		_sliders[share]?.Show(_group.Total, _group[share], _group.IsHeld(share), value, need, _group.LimitOf(share));
 	}
 
 	/// <summary>

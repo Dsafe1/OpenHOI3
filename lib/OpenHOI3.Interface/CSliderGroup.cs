@@ -43,6 +43,9 @@ public sealed class CSliderGroup
 		_limits[index] = limit is { } most ? Math.Max(most.Raw, 0) : -1;
 	}
 
+	/// <summary>A slider's limit, or none where it has none.</summary>
+	public CFixedPoint? LimitOf(int index) => _limits[index] >= 0 ? new CFixedPoint(_limits[index]) : null;
+
 	/// <summary>
 	/// Puts every slider over its limit down to it, the others that are free taking up what it held in equal parts, as the
 	/// original's production screen does each frame it is open. A locked slider is left where it is, as the original's

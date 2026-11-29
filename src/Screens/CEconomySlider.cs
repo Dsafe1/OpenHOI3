@@ -64,8 +64,8 @@ public sealed class CEconomySlider
 		return window is null ? null : new CEconomySlider(window, title);
 	}
 
-	/// <summary>Puts the slider where the group says, with the two lines of text beside it.</summary>
-	public void Show(CFixedPoint total, CFixedPoint amount, bool locked, string value, string need)
+	/// <summary>Puts the slider where the group says, with the two lines of text beside it and its limit's marker.</summary>
+	public void Show(CFixedPoint total, CFixedPoint amount, bool locked, string value, string need, CFixedPoint? limit = null)
 	{
 		if (Scrollbar is not null)
 		{
@@ -85,5 +85,27 @@ public sealed class CEconomySlider
 		{
 			_need.Text = need;
 		}
+		ShowLimit(limit);
+	}
+
+	/// <summary>
+	/// The marker, shown only for a limit above nought, as the original's: its left edge where the slider's room begins -
+	/// past the least end's button - and 5 more, the limit's offset into the room cut to a whole, less half its own width
+	/// cut to a whole; at the bar's own height (<c>docs/mechanics/sliders.md</c>, section 2).
+	/// </summary>
+	private void ShowLimit(CFixedPoint? limit)
+	{
+		if (_limit is null)
+		{
+			return;
+		}
+		if (limit is not { Raw: > 0 } at || Scrollbar is null)
+		{
+			_limit.Visible = false;
+			return;
+		}
+		_limit.Visible = true;
+		int x = (int)Scrollbar.Position.X + (int)Scrollbar.LessButtonLength + 5 + (int)Scrollbar.RoomOffset(at) - (int)_limit.Size.X / 2;
+		_limit.Position = new Godot.Vector2(x, Scrollbar.Position.Y);
 	}
 }
