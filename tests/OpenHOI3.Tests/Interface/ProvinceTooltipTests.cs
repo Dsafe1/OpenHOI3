@@ -136,4 +136,28 @@ public class ProvinceTooltipTests
 		Assert.Equal("", CProvinceTooltip.Objectives(Localise, state, state.Province(Warsaw), EMapTooltipMode.Naval, Ger));
 		Assert.Equal("", CProvinceTooltip.Objectives(Localise, state, state.Province(Warsaw), EMapTooltipMode.Strength, null));
 	}
+
+	[Fact]
+	public void The_game_s_own_modes_of_placing_and_air_orders_add_nothing_of_their_own_but_the_objectives()
+	{
+		CGameState state = State();
+		state.AlliedObjectives.Set(Ger, Pol, Warsaw, active: true);
+
+		// Mode 14 or 15: no part - not even the terrain's name on land - and the objectives, neither being air nor naval.
+		Assert.Equal("Warsaw (Poland)\n§YPoland§W[OL_AO_THEY_REQUEST][OL_AO_DEFEND]§YWarsaw§W.",
+			Text(state, Warsaw, EMapTooltipMode.OwnMode));
+		Assert.Equal("Berlin (Germany)", Text(state, Berlin, EMapTooltipMode.OwnMode));
+	}
+
+	[Fact]
+	public void A_unit_being_placed_paints_green_where_it_may_go_and_grey_elsewhere()
+	{
+		CGameState state = State();
+		var places = new System.Collections.Generic.HashSet<int> { Warsaw };
+
+		Assert.Equal(OpenHOI3.Interface.Map.CDeploymentColours.Green,
+			OpenHOI3.Interface.Map.CDeploymentColours.OfPlaces(places, state.Province(Warsaw)));
+		Assert.Equal(OpenHOI3.Interface.Map.CDeploymentColours.Grey,
+			OpenHOI3.Interface.Map.CDeploymentColours.OfPlaces(places, state.Province(Berlin)));
+	}
 }

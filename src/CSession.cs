@@ -787,8 +787,13 @@ public partial class CSession : Node
 			_deployMenu = new CDeployMenu();
 			_deployMenu.Setup(gui, _simulation, Player);
 			layer.AddChild(_deployMenu);
-			_deployMenu.PlacingChanged += unit => _mapView.ShowPlaces(
-				unit is null ? null : CDeployment.Places(State, Player, unit));
+			// A unit's places painted as a building's are, in the deploy menu's own mode 14 (buildinglines.md, section 6).
+			_deployMenu.PlacingChanged += unit =>
+			{
+				HashSet<int>? places = unit is null ? null : CDeployment.Places(State, Player, unit);
+				_mapView.ShowPlaces(places);
+				_mapView.ShowDeployment(places is null ? null : province => Interface.Map.CDeploymentColours.OfPlaces(places, province));
+			};
 			_deployMenu.Toggled += () => ShowProvince(_shownProvince);
 			_mapView.PlaceUnit = province => _deployMenu.PlaceIn(province);
 			// A building waiting is placed by a click where the map shows green (buildinglines.md, section 6).
@@ -835,6 +840,8 @@ public partial class CSession : Node
 		_unitPanel.TheatreEditing = () => _mapView.TheatreEditing;
 		_unitPanel.TheatreEditingWanted += headquarters => _mapView.SetTheatreEditing(headquarters);
 		_mapView.TheatreEdited += (theatre, provinces) => _simulation.Post(new Sim.Commands.CUpdateTheatreCommand(theatre, provinces));
+		// Leaving one of the game's own modes sets the mode back by its button's setter, which clicks (minimap.md, section 4).
+		_mapView.OwnModeLeft += () => Sounds?.PlayUnlessPlaying("click");
 		if (_deployMenu is not null)
 		{
 			_deployMenu.Toggled += ShowSelectedUnit;
@@ -1435,8 +1442,10 @@ public partial class CSession : Node
 			CMapView.MapMode.Region => EMapTooltipMode.Region,
 			CMapView.MapMode.Diplomatic => EMapTooltipMode.Diplomatic,
 			CMapView.MapMode.Intel => EMapTooltipMode.Intel,
-			CMapView.MapMode.Theatre => EMapTooltipMode.Theatre,
+			// The theatre editor's mode shares the theatre mode's part in the original's switch; the other two have none.
+			CMapView.MapMode.Theatre or CMapView.MapMode.TheatreEditor => EMapTooltipMode.Theatre,
 			CMapView.MapMode.Naval => EMapTooltipMode.Naval,
+			CMapView.MapMode.Deployment or CMapView.MapMode.AirOrders => EMapTooltipMode.OwnMode,
 			_ => EMapTooltipMode.Political,
 		};
 		return CProvinceTooltip.Build(_localisation.Localise, State, State.Province(provinceId), mode, Player?.Tag,
@@ -2193,9 +2202,10 @@ public partial class CSession : Node
 			_minimap.Visible = !covered;
 			_minimap.SetHour(State.Hour);
 		}
-		// The button of the map's mode down, whoever set it (minimap.md, section 4).
+		// The button of the map's mode down, whoever set it (minimap.md, section 4) - but in one of the game's own modes,
+		// which no button has, the last pressed stays down, as the original presses none entering them.
 		int button = MapModeButton(_mapView.Mode);
-		if (button != _shownModeButton)
+		if (button != _shownModeButton && !_mapView.InOwnMode)
 		{
 			_shownModeButton = button;
 			_modeButtons?.ShowModeButton(button);

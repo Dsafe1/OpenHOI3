@@ -64,7 +64,9 @@ paints provinces into its theatre on the map; it opens no window.
   colours - every land province grey, 0.5, or 0.25 where the player knows it below 2; each of the player's theatres, the
   k-th of its list, in the map's k-th region's colour at full or half brightness by the same test, or the plain grey where
   there is no k-th region. The minimap's buttons are left as they were. The colours are made as the editor opens, and the
-  box paints over them.
+  box paints over them. It is a mode of the game's own: opening enters it, closing sets again the mode it was opened in,
+  the province tooltip gives the theatre mode's part meanwhile, and a minimap button pressed while it is open sets its
+  mode and stops the drag painting until it is closed (`minimap.md`, section 4; since 2026-11-29).
 - **Painting is a left drag, and only a drag** - a press and a move of 2 map units or more. While the drag lasts, the box is
   gathered again whenever the pointer has moved **more than 2 whole map units** either way: every province the player
   controls, not already in the theatre and in an area, whose label point - its bounding box's centre - lies in the box grown by

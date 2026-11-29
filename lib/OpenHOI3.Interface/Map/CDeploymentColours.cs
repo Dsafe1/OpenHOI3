@@ -16,6 +16,15 @@ public static class CDeploymentColours
 	public static readonly CColor Grey = new(0.5f, 0.5f, 0.5f);
 	public static readonly CColor Green = new(0.5f, 0.9f, 0.5f);
 
+	/// <summary>
+	/// The same for a unit being placed: green where it may go, grey everywhere else - the original paints a unit's
+	/// deployment by the one routine (<c>reversing/findings/FINDINGS-buildingqueue.md</c>, B).
+	/// </summary>
+	public static CColor OfPlaces(System.Collections.Generic.IReadOnlySet<int> places, CProvince province)
+	{
+		return province.Id != 0 && places.Contains(province.Id) ? Green : Grey;
+	}
+
 	public static CColor Of(CGameState state, CCountry country, CBuilding building, CProvince province)
 	{
 		if (province.Id == 0 || !CBuildingLines.CanDeployIn(state, country, building, province))

@@ -27,4 +27,10 @@ public enum EMapTooltipMode
 	Intel,
 	Theatre,
 	Naval,
+	/// <summary>
+	/// The deploy menu's or the air orders window's own mode, the original's 14 and 15, which add nothing of their own - the
+	/// allied objectives are written, these being neither the air nor the naval mode. The theatre editor's 17 gives the
+	/// theatre mode's part, <see cref="Theatre"/>.
+	/// </summary>
+	OwnMode,
 }

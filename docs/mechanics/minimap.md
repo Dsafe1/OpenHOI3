@@ -103,9 +103,22 @@ From left to right on screen they run 1, 14, 2 to 11, 15, 16, 12, 13 - the file'
 - **Its tooltip is one line**, the localised `MAPMODE_` and its number - "Terrain Mapmode" - but the seventh's is
   `MAPMODE_7G`, "Region Mapmode"; no shortcut line, the buttons having none. `confirmed`
 - The original plays its `click` where the mode changes. **Ours:** there is no sound.
-- The original enters three modes by itself and leaves them by setting again the mode it was in: the placing of a
-  deployment, the air orders window and the theatre editor; none presses a button, so the last pressed stays down.
-  **Ours:** none of the three changes the mode here.
+- **The game enters three modes of its own by itself**, which no button gives: **14** as a unit or a building from the
+  deploy menu is chosen to be placed, **15** as the air orders window opens, **17** as the theatre editor opens. Each
+  puts the mode it was in at the front of a list and leaves by taking the front off and setting that mode as its button
+  would - the button pressed again and the `click` played - but a 14 or a 15 taken off sets the **terrain** and a 17 the
+  **theatre** mode. None presses a button, so the last pressed stays down. Entering any of them takes the air mode's
+  icons and rings or the naval mode's icons down and hides the resource icons; leaving puts back what the mode's own
+  setter puts up. Their styles are 11, 16 and 2; **14 and 15 give the province tooltip no part** and 17 the theatre
+  mode's (`tooltips.md`, section 7), and the allied objectives are written in all three. A line chosen while another
+  is being placed enters 14 again, so placing it takes 14 off and sets the terrain, the first mode left on the list.
+  A button pressed during one sets its mode as ever, and its colours; leaving sets the mode the list had.
+  `confirmed` (`reversing/findings/FINDINGS-minimap.md`, section 6; `FINDINGS-buildingqueue.md`, B; `FINDINGS-mapmode.md`).
+  Built 2026-11-29; until then the three were drawn over whatever mode was up. *Ours:* the original's layer masks of
+  the three - the same as the simplified terrain's for the first two - are not drawn, as no mode's is here; choosing the same deploy line again enters 14 again in
+  the original and not here; switching from a unit's line to a building's lets the unit's 14 go before entering the
+  building's, where the original enters a second; the theatre editor opened for another headquarters while open keeps
+  its one entry - what the original does then was not read.
 
 Since 2026-11-07 every button's mode is built; until then a button whose mode was not did nothing.
 

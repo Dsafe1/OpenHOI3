@@ -63,6 +63,15 @@ public partial class CMapView : Node2D
 		Theatre,
 		/// <summary>The player's fleets' missions, with the week's naval battles: <c>mapmodes.md</c>, section 11.</summary>
 		Naval,
+		/// <summary>
+		/// A unit or a building from the deploy menu being placed - the original's mode 14, which no button gives: the game
+		/// enters it by itself and leaves it for the mode it was in (<c>minimap.md</c>, section 4).
+		/// </summary>
+		Deployment,
+		/// <summary>The air orders window up - the original's mode 15, entered and left likewise.</summary>
+		AirOrders,
+		/// <summary>The theatre editor open - the original's mode 17, entered and left likewise.</summary>
+		TheatreEditor,
 	}
 
 	/// <summary>Whether this is the front end's lobby map, whose political colours are the owners' with the controllers' as stripes.</summary>
@@ -136,9 +145,6 @@ public partial class CMapView : Node2D
 	/// </summary>
 	private static readonly Color NothingColour = SeaColour;
 
-	/// <summary>What a province a unit may be placed in is tinted with, and how strongly.</summary>
-	private static readonly Color PlaceColour = new(0.2f, 0.9f, 0.25f);
-	private const float PlaceStrength = 0.55f;
 
 	private CMap _map = null!;
 	private CGameState _state = null!;
@@ -435,48 +441,104 @@ public partial class CMapView : Node2D
 	public event Action? SelectionCleared;
 
 	/// <summary>
-	/// Marks the provinces a unit being placed may go in, or with null marks none.
-	/// How the original shows them was not read; here they are tinted green.
+	/// Notes the provinces a unit being placed may go in, or with null none: what a click on the map places it by. Its
+	/// colours are the deploy menu's mode, <see cref="ShowDeployment"/>.
 	/// </summary>
 	public void ShowPlaces(IReadOnlyCollection<int>? places)
 	{
 		_places = places is null || places.Count == 0 ? null : new HashSet<int>(places);
-		RefreshColours();
 	}
 
 	/// <summary>
-	/// Colours the map for the air orders window while it is up, whatever the mode, in the original's map style 16 - or
-	/// with null gives the mode and its style back (<c>docs/mechanics/fleetsandair.md</c>, section 4). A province the unit
-	/// cannot reach is given nothing, every part of its colour nought, and the surface's shaders draw that as the original's
-	/// do: the ground turned grey and darkened, the sea near black.
+	/// Colours the map for the air orders window while it is up - the original's mode 15, in its map style 16, entered as
+	/// the window opens and left as it closes; with null the window has closed (<c>docs/mechanics/fleetsandair.md</c>,
+	/// section 4). A province the unit cannot reach is given nothing, every part of its colour nought, and the surface's
+	/// shaders draw that as the original's do: the ground turned grey and darkened, the sea near black. Colours given while
+	/// the window is up only paint again.
 	/// </summary>
 	public void ShowAirArea(Func<CProvince, CColor>? colours)
 	{
+		bool opening = _airArea is null && colours is not null;
+		bool closing = _airArea is not null && colours is null;
 		_airArea = colours;
-		if (_surface is not null)
+		if (opening)
 		{
-			_surface.Style = SurfaceStyle;
+			EnterOwnMode(MapMode.AirOrders);
 		}
-		RefreshColours();
+		else if (closing)
+		{
+			LeaveOwnMode();
+		}
+		else
+		{
+			RefreshColours();
+		}
 	}
 
 	private Func<CProvince, CColor>? _airArea;
 
-	/// <summary>The original's map style while the air orders window is up, its mode 15 (<c>FINDINGS-minimap.md</c>, section 6).</summary>
-	private const int AirOrdersStyle = 16;
-
-	/// <summary>The style the surface draws in: the air orders window's, the theatre editor's or the mode's own.</summary>
-	private int SurfaceStyle => _airArea is not null ? AirOrdersStyle : _theatreEditor is not null ? EditorStyle : Style(_mode);
+	/// <summary>The style the surface draws in: the mode's own.</summary>
+	private int SurfaceStyle => Style(_mode);
 
 	/// <summary>
-	/// Colours every province by the building being placed from the deploy menu - the original's map mode 14 - or with
-	/// null gives the mode back. Painted once, as the line is chosen (<c>docs/mechanics/buildinglines.md</c>, section 6).
+	/// Colours every province by the unit or the building being placed from the deploy menu - the original's mode 14 -
+	/// or with null, it placed or let go, leaves that mode. Each line chosen enters it again, a second while the first
+	/// is being placed too (<c>docs/mechanics/minimap.md</c>, section 4). Painted once, as the line is chosen
+	/// (<c>docs/mechanics/buildinglines.md</c>, section 6).
 	/// </summary>
 	public void ShowDeployment(Func<CProvince, CColor>? colours)
 	{
+		bool placing = _deployment is not null;
 		_deployment = colours;
-		RefreshColours();
+		if (colours is not null)
+		{
+			EnterOwnMode(MapMode.Deployment);
+		}
+		else if (placing)
+		{
+			LeaveOwnMode();
+		}
 	}
+
+	/// <summary>
+	/// The modes the game's own three were entered from, the latest first: the original's push and pop. Leaving one sets
+	/// the mode taken off the front as a button would - but a deploy menu's or air orders' mode taken off is the terrain,
+	/// and the theatre editor's the theatre mode, as the original's table has it.
+	/// </summary>
+	private readonly List<MapMode> _entered = new();
+
+	/// <summary>One of the game's own modes entered by itself, the mode it was in put first on the list.</summary>
+	private void EnterOwnMode(MapMode own)
+	{
+		_entered.Insert(0, _mode);
+		Mode = own;
+	}
+
+	/// <summary>The front of the list taken off and set, by the original's table.</summary>
+	private void LeaveOwnMode()
+	{
+		if (_entered.Count == 0)
+		{
+			RefreshColours();
+			return;
+		}
+		MapMode back = _entered[0];
+		_entered.RemoveAt(0);
+		Mode = back switch
+		{
+			MapMode.Deployment or MapMode.AirOrders => MapMode.Terrain,
+			MapMode.TheatreEditor => MapMode.Theatre,
+			_ => back,
+		};
+		// Set as a button sets it, the mode changing: its click (sound.md, section 7).
+		OwnModeLeft?.Invoke();
+	}
+
+	/// <summary>Raised when one of the game's own modes is left for the mode taken off the list.</summary>
+	public event Action? OwnModeLeft;
+
+	/// <summary>Whether the map is in one of the game's own modes, which no button gives.</summary>
+	public bool InOwnMode => _mode is MapMode.Deployment or MapMode.AirOrders or MapMode.TheatreEditor;
 
 	private Func<CProvince, CColor>? _deployment;
 
@@ -498,18 +560,27 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public void SetTheatreEditing(CUnit? headquarters)
 	{
+		bool wasOpen = _theatreEditor is not null;
 		if (_theatreEditor is { } open)
 		{
 			Give(open, open.Headquarters);
 		}
 		_theatreEditor = headquarters is null ? null : new CTheatreEditor(headquarters);
-		// Mode 17 draws in the political mode's style, 2, whatever mode was up; closing gives the mode's own back.
-		if (_surface is not null)
-		{
-			_surface.Style = SurfaceStyle;
-		}
 		_box?.HideBox();
-		RefreshColours();
+		// Mode 17, in the political mode's style, 2, entered as it opens and left as it closes; opened for another
+		// headquarters while open, the mode stays.
+		if (!wasOpen && headquarters is not null)
+		{
+			EnterOwnMode(MapMode.TheatreEditor);
+		}
+		else if (wasOpen && headquarters is null)
+		{
+			LeaveOwnMode();
+		}
+		else
+		{
+			RefreshColours();
+		}
 	}
 
 	/// <summary>What the editor has gathered, given to the theatre heading the unit's chain, where there is one.</summary>
@@ -604,6 +675,11 @@ public partial class CMapView : Node2D
 		MapMode.Theatre => 14,
 		MapMode.Strength => 15,
 		MapMode.Resources => 20,
+		// The game's own three (FINDINGS-minimap.md, section 6): the deploy menu's 11, the air orders window's 16, and the
+		// theatre editor's the political mode's 2.
+		MapMode.Deployment => 11,
+		MapMode.AirOrders => 16,
+		MapMode.TheatreEditor => EditorStyle,
 		_ => 2,
 	};
 
@@ -840,15 +916,16 @@ public partial class CMapView : Node2D
 			{
 				colour = NothingColour;
 			}
-			else if (_deployment is not null)
+			// The game's own three colour only while their mode is up: a button pressed over one gives its mode's colours.
+			else if (_mode == MapMode.Deployment && _deployment is not null)
 			{
 				colour = _deployment(province).ToGodot();
 			}
-			else if (_theatreEditor is not null && Player is { } editing && !province.IsSea)
+			else if (_mode == MapMode.TheatreEditor && _theatreEditor is not null && Player is { } editing && !province.IsSea)
 			{
 				colour = _theatreEditor.Colour(_state, editing, province, RegionColours).ToGodot();
 			}
-			else if (_airArea is not null)
+			else if (_mode == MapMode.AirOrders && _airArea is not null)
 			{
 				colour = AirAreaOver(province, _airArea(province));
 			}
@@ -955,11 +1032,6 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, Player, IsLobby);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
-			}
-			if (_places is not null && _places.Contains(id))
-			{
-				colour = colour.Lerp(PlaceColour, PlaceStrength);
-				stripe = stripe?.Lerp(PlaceColour, PlaceStrength);
 			}
 			_paletteImage.SetPixel(id % PaletteWidth, id / PaletteWidth, colour);
 			_stripeImage.SetPixel(id % PaletteWidth, id / PaletteWidth, stripe ?? colour);
@@ -1642,7 +1714,7 @@ public partial class CMapView : Node2D
 				// The press only marks where the gesture began; its release is the click or the end of a drag
 				// (selection.md, section 2).
 				_press = ScreenToMap(press.Position);
-				if (_theatreEditor is { } starting)
+				if (_mode == MapMode.TheatreEditor && _theatreEditor is { } starting)
 				{
 					Vector2 point = PositionsFrame(_press.Value);
 					starting.Begin(point.X, point.Y);
@@ -1652,7 +1724,7 @@ public partial class CMapView : Node2D
 				_press = null;
 				_box?.HideBox();
 				Vector2 to = ScreenToMap(release.Position);
-				if (_theatreEditor is { } painting && CBoxSelection.IsDrag(from.X, from.Y, to.X, to.Y))
+				if (_mode == MapMode.TheatreEditor && _theatreEditor is { } painting && CBoxSelection.IsDrag(from.X, from.Y, to.X, to.Y))
 				{
 					// The editor's drag paints and selects nothing: what is under the box goes to the selected unit's theatre.
 					if (_units.Units.FirstOrDefault() is { } selected)
@@ -1678,7 +1750,7 @@ public partial class CMapView : Node2D
 				{
 					_box?.ShowBox(start, here, _camera.Zoom.X);
 					// The editor gathers the box again each time the pointer has moved more than two map units.
-					if (!GameBusy && _theatreEditor is { } gathering && Player is { } painter
+					if (!GameBusy && _mode == MapMode.TheatreEditor && _theatreEditor is { } gathering && Player is { } painter
 						&& CTheatreEditor.TheatreOf(_state, gathering.Headquarters) is { } theatre)
 					{
 						Vector2 a = PositionsFrame(start);

@@ -410,10 +410,11 @@ being placed.
 click on a province the unit may be placed in** puts it there by itself. Either way the
 list goes back to the units waiting.
 
-*Ours:* the provinces the unit may be placed in are tinted green on the map while one is
-being placed - reviewed in play on 2026-10-09: "Looks good". That the original marks them is
-how the game is remembered; how was not
-read, nor was the click on the map that places a unit - only the menu's side of it. While
+**While a unit is being placed the map is in the deploy menu's own mode, 14**, painted as for a building: every province
+grey, 0.5, and those the unit may be placed in green, (0.5, 0.9, 0.5), in style 11 (`minimap.md`, section 4;
+`buildinglines.md`, section 6). `confirmed` (`reversing/findings/FINDINGS-buildingqueue.md`, B: the one routine paints a
+unit's deployment through its own test). Built 2026-11-29; until then ours tinted the places green over whatever mode was
+up. While
 a unit is being placed a click on the map is for the province and not for a counter on it.
 **A unit's line may be dragged into the order of battle browser** - never onto the map, which this said until
 2026-11-13 (`reversing/findings/FINDINGS-deploymenu.md`, section 6, `confirmed`). The left button going down on a unit's

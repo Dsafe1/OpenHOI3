@@ -309,9 +309,9 @@ order with the list, the stance, the hours, the start and the end - **and not th
 which the air window shows, steps and remembers and never sends** - unless the unit's own
 order is a change of base still under way, which is left to finish. The window then closes.
 
-**The map while it is up** is the window's, whatever the mode, drawn in the original's map
-style 16, and comes back as the mode draws it when the window closes - each province's ground
-and stripes alike:
+**The map while it is up** is the window's, in a mode of the game's own, the original's 15, drawn in its map
+style 16; closing sets again the mode the window opened in - or the terrain where that was another of the game's own
+(`minimap.md`, section 4) - each province's ground and stripes alike:
 
     out of the unit's range of its base        nothing: (0, 0, 0) and alpha nought
     sea, or land the unit's country holds      (0.6, 0.9, 0.6)

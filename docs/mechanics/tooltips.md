@@ -135,7 +135,9 @@ and is built (`CProvinceTooltip`), all of it in `text`, in this order:
    - *air*: `airmap.md`, section 7;
    - *simplified terrain*: the terrain mode's;
    - *infrastructure, victory points, resources, region, diplomatic, intel, theatre, naval*: `mapmodes.md`, the mode's
-     section; *strength* and *revolt risk* add nothing.
+     section; *strength* and *revolt risk* add nothing;
+   - the game's own modes (`minimap.md`, section 4): *placing from the deploy menu* and *the air orders window* add
+     nothing, *the theatre editor* the theatre mode's part. `confirmed` (`reversing/findings/FINDINGS-mapmode.md`).
 4. **What is selected**: an air unit's or a fleet's distance from its base and its range,
    `"\n" + distance + "km (" + range + "km)"`, by sea for a fleet; or a selected province's,
    `PROV_DISTANCE_FROM` - after the objectives below.
