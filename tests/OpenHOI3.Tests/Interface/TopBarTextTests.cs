@@ -281,6 +281,14 @@ public class TopBarTextTests
 
 		_country.Modifier.Set("national_unity", CFixedPoint.Parse("-0.100"));
 		Assert.Equal(Red + "80%", CTopBarText.NationalUnity(_country));
+
+		// Strategic warfare's three impacts count with it: the allies' help outweighs the modifier, and the bombing
+		// brings it back to nothing.
+		_country.StrategicWarfare.AlliesImpact = 150;
+		Assert.Equal(Green + "80%", CTopBarText.NationalUnity(_country));
+		_country.StrategicWarfare.BombingImpact = -30;
+		_country.StrategicWarfare.ConvoyImpact = -20;
+		Assert.Equal(Yellow + "80%", CTopBarText.NationalUnity(_country));
 	}
 
 	[Fact]

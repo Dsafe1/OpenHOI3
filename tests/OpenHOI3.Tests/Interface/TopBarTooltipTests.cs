@@ -225,6 +225,26 @@ public class TopBarTooltipTests
 	}
 
 	[Fact]
+	public void National_unity_lists_strategic_warfares_impacts_convoys_allies_and_bombing_each_that_is_not_nothing()
+	{
+		(CGameState state, CCountry germany) = State();
+		germany.NationalUnity = CFixedPoint.FromInt(80);
+		germany.StrategicWarfare.ConvoyImpact = -93;
+		germany.StrategicWarfare.BombingImpact = 24;
+		static string Words(string key) => key switch
+		{
+			"STW_CONV" => "Convoy/ASW Warfare: ",
+			"STW_ALLIES" => "Allied Help: ",
+			"STW_BOMB" => "Strategic Bombing: ",
+			_ => Localise(key),
+		};
+
+		// The allies' impact is nothing and has no line; the others are green above nothing, red below.
+		Assert.Equal("§Y80.000%§W\nMonthly Change:\nConvoy/ASW Warfare: §R-0.093§W\nStrategic Bombing: §G+0.024§W\n",
+			CTopBarTooltips.NationalUnityText(Words, germany));
+	}
+
+	[Fact]
 	public void Officers_are_counted_and_a_day_trains_its_share_of_leadership_worth()
 	{
 		(CGameState state, CCountry germany) = State();

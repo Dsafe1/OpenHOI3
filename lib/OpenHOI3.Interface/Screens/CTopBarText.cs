@@ -137,12 +137,13 @@ public static class CTopBarText
 
 	/// <summary>
 	/// National unity as a whole percentage, green, yellow or red by which way it is
-	/// being pushed. The original adds what strategic bombing, the allies' and the
-	/// convoy war are doing to it; there is none of that yet.
+	/// being pushed: the three impacts of strategic warfare - bombing, the allies' and
+	/// the convoy war - and the country's national unity modifier, summed.
 	/// </summary>
 	public static string NationalUnity(CCountry country)
 	{
-		long push = country.Modifier[NationalUnityChange].Raw;
+		Sim.Politics.CStrategicWarfare warfare = country.StrategicWarfare;
+		long push = warfare.BombingImpact + warfare.AlliesImpact + warfare.ConvoyImpact + country.Modifier[NationalUnityChange].Raw;
 		char colour = push > 0 ? CColouredText.Green : push < 0 ? CColouredText.Red : CColouredText.Yellow;
 		return CColouredText.In(colour) + CNumberText.Format(country.NationalUnity, 0) + "%";
 	}

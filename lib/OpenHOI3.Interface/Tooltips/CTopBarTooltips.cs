@@ -330,14 +330,28 @@ public static class CTopBarTooltips
 			("DAILY", colour + CNumberText.Format(daily, 2)));
 	}
 
+	/// <summary>A strategic warfare impact's line, its key and the figure to three places, or nothing where it is nothing.</summary>
+	private static string Impact(Func<string, string> localise, string key, long impact)
+	{
+		if (impact == 0)
+		{
+			return "";
+		}
+		return localise(key) + (impact > 0 ? GreenPlus : Red) + CNumberText.Format(new CFixedPoint(impact), 3) + White + "\n";
+	}
+
 	/// <summary>National unity, what moves it each month, and what changes how much it moves.</summary>
 	public static string NationalUnityText(Func<string, string> localise, CCountry country)
 	{
 		var text = new StringBuilder();
 		text.Append(CColouredText.In(CColouredText.Yellow)).Append(CNumberText.Format(country.NationalUnity, 3)).Append('%').Append(White).Append('\n');
 
-		// The original puts what strategic warfare does to unity first; there is none here.
-		string list = CModifierText.Sources(localise, country.ModifierSources, NationalUnity);
+		// What strategic warfare does to it first, each impact that is not nothing - convoys, the allies, bombing - then
+		// the modifier's sources.
+		string list = Impact(localise, "STW_CONV", country.StrategicWarfare.ConvoyImpact)
+			+ Impact(localise, "STW_ALLIES", country.StrategicWarfare.AlliesImpact)
+			+ Impact(localise, "STW_BOMB", country.StrategicWarfare.BombingImpact)
+			+ CModifierText.Sources(localise, country.ModifierSources, NationalUnity);
 		if (list.Length < 3)
 		{
 			text.Append(localise("NO_CURR_EFFECTS_ON_NU"));

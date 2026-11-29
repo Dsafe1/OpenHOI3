@@ -151,9 +151,9 @@ green above nothing, yellow at nothing, red below. The original's: `§Y80%`.
 
 National unity starts at what the country's history gives it, 1 where it gives none
 (**measured:** 101 of 101 against the savegame, to the nearest whole number), and since 2026-10-14 moves each day by
-the three impacts of strategic warfare and the modifier (`politics.md`, section 6). **The colour here is still the
-modifier's alone**: the three impacts are not added to it (`CTopBarText.NationalUnity`). The modifier is whatever the
-country's modifier holds under `national_unity`, which is the key that fits the original's name for it - `inferred`.
+the three impacts of strategic warfare and the modifier (`politics.md`, section 6). The colour takes all four in, as
+above, since 2026-11-29; until then it was the modifier's alone (`CTopBarText.NationalUnity`). The modifier is whatever
+the country's modifier holds under `national_unity`, which is the key that fits the original's name for it - `inferred`.
 
 **Measured:** in the savegames unity is already a thousandth or two below
 the history's figure after two days, and goes on moving by about that much a day -
@@ -319,8 +319,9 @@ three strategic warfare impacts, convoys, allies and bombing, that is not nothin
 then the sources of `national_unity` - and where the list is under three characters
 `NO_CURR_EFFECTS_ON_NU`, else `STRMONTHLY_CHANGE` + `"\n"` + the list; last, where they say
 more than two characters, `"\n"` + `EFFECT_SIZE_MOD_NU` + `"\n"` + the sources of
-`national_unity_effect`. *Not built:* the three impacts' lines - the impacts themselves are built since 2026-10-14
-(`politics.md`, section 6), and the tooltip lists only the sources (`CTopBarTooltips.NationalUnityText`).
+`national_unity_effect`. The three impacts' lines are written since 2026-11-29, the impacts themselves being built since
+2026-10-14 (`politics.md`, section 6); until then the tooltip listed only the sources
+(`CTopBarTooltips.NationalUnityText`).
 
 **Officers**, `leadership_number`. `OFFICER_NUMBER2_IRO` with `OFFICERS`, `DIVISIONS` (brigades,
 ships and wings) and `NEED`, whole, and

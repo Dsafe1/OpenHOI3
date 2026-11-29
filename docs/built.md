@@ -77,6 +77,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - a button's own tooltip box, the `textBoxType` its `tooltip` names, with `tooltipText` from half a second over it and `delayedTooltipText` from two, both texts passed down its `parent` chain (`tooltips.md`, section 9)
 - the map scrolled by `scroll_speed`, as the original's camera scrolls: a step of the height and the frame, six of it for a held arrow on a frame a key went down and twelve for the pointer at an edge, eased to with the zoom (`map.md`, section 8)
 - the top bar's IC tooltip's lend-lease lines, from the receiver's copy of its receipts as its day last made IC of them, held and saved (`topbar.md`, section 14; `aid.md`, section 3)
+- national unity's three strategic-warfare impact lines in its tooltip, and the bar's colour taking the impacts in (`topbar.md`, sections 6 and 14)
 
 ## The diary
 
