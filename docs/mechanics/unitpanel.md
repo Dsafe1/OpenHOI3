@@ -379,7 +379,9 @@ a list of one row each. `confirmed`
 
 A row is the window `childunit_entry`: `name`, the unit's name - and ` (`, its leader's,
 `)` where it has one; `str`, its own brigades' men; `order`, the line of section
-5; `objective`, an AI's, empty; `counter_type`, `counter_size`, `org_bar` and `str_bar` as
+5; `objective`, its plan's objectives in brief - up to three by name, else the best and `OBJ_AND_MORE`, empty where
+its plan is off or has none, as the theatres screen writes them (`theatresscreen.md`; built 2026-11-29, read on the
+listing); `counter_type`, `counter_size`, `org_bar` and `str_bar` as
 the header's. **A click selects that unit and takes the map to it.**
 
 **The original leaves an air unit based on a carrier out of the list**, and out of the count that decides whether the
@@ -489,8 +491,9 @@ The header, by element - a pair is the text and what comes after a moment:
 | `org_bar` | `CURR_COMB_ORG` and the average organisation to one place, a line break, then `+§Y` and what a brigade of the unit's mean morale regains an hour to three places, nothing closing it; no second line for a unit fighting or aboard a fleet at sea (since 2026-11-14) |
 | `str_bar` | `CURR_COMB_STR` and the strength over the most, as a percentage to one place |
 
-A unit under it says the same of its counters, its level and its two bars, and of `order`
-its order's description, 10.3.
+A unit under it says the same of its counters, its level and its two bars, of `order`
+its order's description, 10.3, and of `objective` every one of its plan's objectives by name, `, ` between, where the
+plan is on, with no delayed half (built 2026-11-29).
 
 **The hours of an attack delay** are the delay whole, times the hours the unit has attacked
 over `UNIT_ATTACK_DELAY_PERIOD` where those are fewer, and never under one; the date is that
@@ -673,8 +676,8 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
   2026-11-29), ~~the leader
   button's refusal of a passenger (section 3)~~ (built 2026-11-29), ~~the strength in red under the share at which a unit
   shatters (section 3)~~ (built 2026-11-29),
-  ~~a pride's bonus in a brigade row's stars (section 6)~~ (built 2026-11-29), and an AI's objective in a row of the units under it, which is
-  left empty (section 8).
+  ~~a pride's bonus in a brigade row's stars (section 6)~~ (built 2026-11-29), and ~~an AI's objective in a row of the units under it, which is
+  left empty (section 8)~~ (built 2026-11-29).
 
 ## What is not established
 

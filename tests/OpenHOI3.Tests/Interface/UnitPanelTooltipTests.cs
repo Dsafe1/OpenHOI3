@@ -223,6 +223,21 @@ public class UnitPanelTooltipTests
 	}
 
 	[Fact]
+	public void A_unit_under_its_objective_tooltip_is_every_objective_where_its_plan_is_on()
+	{
+		CGameState state = State(out CCountry country);
+		CUnit corps = Unit(country, EUnitKind.Corps, Berlin, "VII. Armeekorps", Type("hq_brigade"));
+		corps.Plan.Objectives.Add(new CObjective(Berlin, 1));
+		corps.Plan.Objectives.Add(new CObjective(Potsdam, 1));
+
+		Assert.Equal("", CUnitHeaderTooltips.ChildRow(Localise, state, country, corps, "objective").Text);
+		corps.Plan.Active = true;
+		CTooltip tooltip = CUnitHeaderTooltips.ChildRow(Localise, state, country, corps, "objective");
+		Assert.Equal("Berlin, Potsdam", tooltip.Text);
+		Assert.True(string.IsNullOrEmpty(tooltip.Delayed));
+	}
+
+	[Fact]
 	public void TheActivityStripSaysWhatHoldsFirst()
 	{
 		CGameState state = State(out CCountry country);

@@ -153,6 +153,15 @@ public static class CUnitOrderTooltips
 	}
 
 	/// <summary>
+	/// A unit's plan's objectives by name, every one, <c>, </c> between, where the plan is on; empty otherwise. The original's
+	/// <c>CUnit_ObjectivesText</c>, which a headquarters' row and a row of the units under one both write.
+	/// </summary>
+	public static string ObjectivesText(CGameState state, CUnit unit)
+	{
+		return unit.Plan.Active ? string.Join(", ", unit.Plan.Objectives.Select(objective => state.Province(objective.Province).Name)) : "";
+	}
+
+	/// <summary>
 	/// A headquarters' row for the AI.
 	/// </summary>
 	public static CTooltip Objectives(Func<string, string> localise, CGameState state, CUnit unit, string element)
@@ -162,7 +171,7 @@ public static class CUnitOrderTooltips
 			case "objectives":
 				return new CTooltip
 				{
-					Text = unit.Plan.Active ? string.Join(", ", unit.Plan.Objectives.Select(objective => state.Province(objective.Province).Name)) : "",
+					Text = ObjectivesText(state, unit),
 					Delayed = localise("OBJECTIVES_DESC"),
 				};
 			case "aggression_checkbox":

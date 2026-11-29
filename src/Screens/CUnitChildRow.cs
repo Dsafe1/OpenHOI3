@@ -23,6 +23,7 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 	private readonly CGuiTextBox? _name;
 	private readonly CGuiTextBox? _men;
 	private readonly CGuiTextBox? _order;
+	private readonly CGuiTextBox? _objective;
 	private readonly CGuiIcon? _size;
 	private readonly CGuiIcon? _organisationBar;
 	private readonly CGuiIcon? _strengthBar;
@@ -44,6 +45,7 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 		_name = window.FindTextBox("name");
 		_men = window.FindTextBox("str");
 		_order = window.FindTextBox("order");
+		_objective = window.FindTextBox("objective");
 		_size = window.FindIcon("counter_size");
 		_organisationBar = window.FindIcon("org_bar");
 		_strengthBar = window.FindIcon("str_bar");
@@ -57,8 +59,6 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 		{
 			window.FindIcon("unit_pride_star")?.SetFrame(3);
 		}
-		// An objective is an AI's to have, and there is none.
-		Set(window.FindTextBox("objective"), "");
 		if (window.FindButton("select") is { } select)
 		{
 			select.Pressed += () => Selected?.Invoke();
@@ -83,6 +83,8 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 		Set(_name, CUnitPanelText.ChildName(Unit));
 		Set(_men, CUnitPanelText.ChildMen(Unit));
 		Set(_order, CUnitPanelText.Order(_context.Localisation.Localise, _state, Unit));
+		// Its plan's objectives in brief - up to three by name, or the best and more - empty where it has none.
+		Set(_objective, CTheatreScreenText.Objectives(_context.Localisation.Localise, _state, Unit));
 		_size?.SetFrame(CDeployMenuText.SizeFrame(Unit));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, Unit));
 		_strengthBar?.SetProgress(CUnitPanelText.StrengthBar(Unit));

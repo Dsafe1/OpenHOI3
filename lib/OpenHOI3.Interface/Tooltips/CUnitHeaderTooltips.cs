@@ -68,8 +68,8 @@ public static class CUnitHeaderTooltips
 		return element switch
 		{
 			"order" => new CTooltip { Text = CUnitOrderTooltips.Description(localise, unit) },
-			// An objective is an AI's to set, and there is none.
-			"objective" => CTooltip.Empty,
+			// Its plan's objectives, every one, and no delayed half.
+			"objective" => new CTooltip { Text = CUnitOrderTooltips.ObjectivesText(state, unit) },
 			_ => Shared(localise, state, owner, unit, element),
 		};
 	}
