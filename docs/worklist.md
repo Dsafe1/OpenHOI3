@@ -2214,6 +2214,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The player's theatre sort spares nothing** (2026-11-29, `productionscreen.md`, section 5; `oobbrowser.md`, section 3):
+  both Theatre Forces buttons, and the player's own gate, call the original's sort with a flag that, under a theatre
+  whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose
+  unit is not a theatre's. What that question asks was never read, so `CTheatreSort` has no such test
+  (`reversing/findings/FINDINGS-agents.md`, section G).
 - **France's transport fleet under Beirut by April** (2026-11-29, `agents.md`, section 10.4): with the transports'
   gathering as the original's, the agents check to `Germany1936_04_20_03` puts the *Flotte générale de transport* under
   Beirut HQ, which then keeps a sealift (embark 9826, debark 5299), where the save and the build before have it under

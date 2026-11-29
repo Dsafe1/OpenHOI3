@@ -110,8 +110,16 @@ and the window comes up over that. `builders.md` has the four. Built 2026-10-08.
 The building buttons open the confirm-build dialog (`buildinglines.md`, section 2), and so
 do `convoy` and `escort`, for transports and escorts (`convoylines.md`, section 1). `convoy_button` shows the convoy
 settings since 2026-11-08 (`convoywindows.md`, section 3), and `auto_deployment_checkbox` is the automatic deployment,
-since 2026-11-06 (`frontend.md`, section 4.4). *Not read:* what the theatre buttons do. *Ours:* `theatres_calc_button`
-is hidden and `escort` disabled as above; `theatres_assign_button` is drawn as its file has it and does nothing.
+since 2026-11-06 (`frontend.md`, section 4.4). **`theatres_assign_button`, "Theatre Forces", is the order of battle
+browser's button over again**: one handler for the two, which sorts the player's whole order of battle into the
+theatres its units stand in (`oobbrowser.md`, section 3; `agents.md`, section 2.1) - and it takes the mouse with
+production delegated (`frontend.md`, section 4.4). `confirmed` (`reversing/findings/FINDINGS-oobbrowser.md`, section 3).
+`theatres_calc_button` the original hides whenever the screen is drawn; what it would have done is rebuild the
+player's theatres and repaint the theatre mode, which nothing reaches. *Ours:* both Theatre Forces buttons post
+`CTheatreForcesCommand`, where the original calls the sort straight from the button; and the original calls it with
+the flag that spares, under a theatre whose headquarters has an agent, a unit whose nearest agent answers a question
+nobody has read - which this sort does not have, for either button. Built 2026-11-29; until then the button did
+nothing. `escort` is disabled as above.
 
 ## 6. The four lists
 

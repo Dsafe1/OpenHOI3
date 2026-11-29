@@ -23,7 +23,7 @@ At (0, 109), its height the screen's less 260 and its list that less 90. `oob_la
 | `split_button` | shows or hides the second window, copying the first list into it as it opens |
 | `match_views_button` (split only) | the first list copied into the second |
 
-The two collapse buttons share a place: `uncollapse_button` where no row is indented and `collapse_button` where any is. Only `theatre_forces_button` has a tooltip. *Ours:* the original greys it in a custom game, which we do not have, and calls the sort straight from the button where we post a command.
+The two collapse buttons share a place: `uncollapse_button` where no row is indented and `collapse_button` where any is. Only `theatre_forces_button` has a tooltip. *Ours:* the original greys it in a custom game, which we do not have, and calls the sort straight from the button where we post a command. The production screen's `theatres_assign_button` is the same button, one handler for both (`productionscreen.md`, section 5). And the original's sort, called from either, spares under a theatre whose headquarters has an agent a unit whose nearest agent answers a question of its own nobody has read; ours spares nothing.
 
 ## 4. The tree
 

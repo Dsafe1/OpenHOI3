@@ -138,7 +138,13 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			_autoDeployment.Pressed += () => Simulation.Post(new CSetAutomationCommand(Sim.Settings.EAutomation.Deployment,
 				Simulation.State.Automation.Has(Sim.Settings.EAutomation.Deployment) ? 0 : 1));
 		}
+		// Theatre Forces, the order of battle browser's button over again: the player's whole order of battle sorted into the
+		// theatres its units stand in (productionscreen.md, section 5).
 		_assignTheatres = window.TryFindButton("theatres_assign_button");
+		if (_assignTheatres is not null)
+		{
+			_assignTheatres.Pressed += () => Simulation.Post(new CTheatreForcesCommand(Player.Tag));
+		}
 	}
 
 	private void ShowAutomation()
