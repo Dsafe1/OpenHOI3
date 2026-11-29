@@ -105,6 +105,13 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			Clip();
 		}
+
+		// Every edit box takes typing, as the original's does, whether or not a screen asks anything of it
+		// (interface.md, section 8).
+		if (type.IsEdit)
+		{
+			MakeEditable();
+		}
 	}
 
 	/// <summary>
@@ -124,10 +131,26 @@ public partial class CGuiTextBox : CGuiObject
 	}
 
 	/// <summary>
-	/// What an edit box made to take typing holds and does with keys; none for a box that only shows text - an edit box
-	/// whose screen has not asked for typing among them.
+	/// What an edit box holds and does with keys - every edit box has one, but where its font could not be loaded; none
+	/// for a box that only shows text.
 	/// </summary>
 	public CEditText? Editor { get; private set; }
+
+	/// <summary>
+	/// The original's <c>read_only</c>: the box still takes the keyboard on a click, but types nothing, shows no caret and
+	/// lets every key go on - as a row of several selected units' name is marked (<c>interface.md</c>, section 8).
+	/// </summary>
+	public bool ReadOnly
+	{
+		get => _readOnly;
+		set
+		{
+			_readOnly = value;
+			QueueRedraw();
+		}
+	}
+
+	private bool _readOnly;
 
 	/// <summary>Raised when what the box holds is changed by typing.</summary>
 	public event System.Action? Typed;
@@ -137,12 +160,13 @@ public partial class CGuiTextBox : CGuiObject
 
 	/// <summary>
 	/// An edit box made to take typing: a click on it, or <see cref="TakeKeyboard"/>, gives it the keyboard, and it then
-	/// takes characters and its six keys before anything else, as the original's (<c>interface.md</c>, section 8).
+	/// takes characters and its six keys before anything else, as the original's (<c>interface.md</c>, section 8). Every
+	/// edit box is made so as it is made; a second call does nothing.
 	/// </summary>
 	public void MakeEditable()
 	{
 		var type = (CGuiTextBoxType)GuiType;
-		if (!type.IsEdit || _font is null)
+		if (!type.IsEdit || _font is null || Editor is not null)
 		{
 			return;
 		}
@@ -170,7 +194,8 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
-	public bool HasKeyboard => Editor is not null && _context?.KeyboardFocus == this && IsVisibleInTree();
+	/// <summary>Whether the box is typing: it has the keyboard, is shown and is not read-only.</summary>
+	public bool HasKeyboard => Editor is not null && !_readOnly && _context?.KeyboardFocus == this && IsVisibleInTree();
 
 	/// <summary>A press of the left button over the box gives it the keyboard; the caret stays where it was.</summary>
 	public override void _GuiInput(InputEvent @event)

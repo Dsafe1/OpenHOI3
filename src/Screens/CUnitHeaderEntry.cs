@@ -70,19 +70,20 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		_player = player;
 
 		_name = window.FindTextBox("unitname");
-		// The single panel's name may be typed into, the player's own unit's; filled once, here, with the caret at its start,
-		// held to one line, and never filled again while the header is up - what is typed goes out as the header goes
-		// (TakeRename; FINDINGS-unitrename.md, section 3). A row of several selected units shows the name and takes nothing.
-		if (_name is not null && !row && player is { } playing && unit.Owner == playing)
+		// The name is filled once, here, with the caret at its start, held to one line, and never filled again while the
+		// header is up. In the single panel, the player's own unit's, it may be typed into, and what is typed goes out as the
+		// header goes (TakeRename); a row of several selected units is marked read-only, and shows it and takes nothing
+		// (FINDINGS-unitrename.md, section 3).
+		if (_name is not null)
 		{
 			_name.Text = unit.Name;
-			_name.MakeEditable();
 			if (_name.Editor is { } editor)
 			{
 				editor.AlsoRefused = "\"";
 				editor.MaxLines = 1;
 				editor.CaretToStart();
-				_editable = true;
+				_name.ReadOnly = row;
+				_editable = !row && player is { } playing && unit.Owner == playing;
 			}
 		}
 		_strength = window.FindTextBox("unitstrength");
@@ -187,10 +188,6 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 
 	public override void Update()
 	{
-		if (!_editable)
-		{
-			Set(_name, _unit.Name);
-		}
 		_size?.SetFrame(CDeployMenuText.SizeFrame(_unit));
 		_activity?.SetFrame(CUnitPanelText.ActivityFrame(_unit));
 		Set(_strength, CUnitPanelText.Strength(_state, _unit));

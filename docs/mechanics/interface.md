@@ -1116,9 +1116,16 @@ that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys 
 
 *Ours*:
 
-- **Only a box a screen makes editable takes typing** - the save dialog's, the brigade card's, the console's, the go-to
-  box's, the battle plans' and, since 2026-11-12, the unit panel's name (`unitpanel.md`, section 3). The original's every
-  edit box does. The original's layout also backspaces after every insert while the text wraps past what the box holds -
+- ~~**Only a box a screen makes editable takes typing**~~ - since 2026-11-29 **every edit box does**, as the original's,
+  made so as it is made (`CGuiTextBox.Initialise`), whether or not a screen asks anything of it: a click gives it the
+  keyboard and it takes typing, what it holds going nowhere unless a screen reads it. **A box marked read-only**
+  (`CGuiTextBox.ReadOnly`, the original's `read_only`, [exe]) still takes the keyboard on a click, but types nothing,
+  shows no caret and lets every key go on; the one box the original marks is a row's name in the list of several
+  selected units (`unitpanel.md`, section 3), and that row's name is now set as the single panel's is - filled once
+  with the caret at its start, one line - and not filled again while it is up, where until that day it was filled
+  every frame. Every edit box of the windows built here was already made editable by its screen; what changes is a
+  box no screen knows, such as one a mod adds to a window. Looked at with `--click` on 2026-11-29: typed into the
+  single panel's name, "Qq" went in before "3. Panzer-Division"; typed into a row's, nothing. The original's layout also backspaces after every insert while the text wraps past what the box holds -
   its height, or its most lines where they are set (`reversing/findings/FINDINGS-unitrename.md`, section 5); here only a
   box given a most (`CEditText.MaxLines`) is held so, the unit panel's name to one line.
 - **A character Windows-1252 has no byte for is not taken** and goes on; the original's window would be handed the

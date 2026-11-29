@@ -29,7 +29,7 @@ public sealed class CGuiTextBoxType : CGuiType
 	/// <summary>Declared with <c>instantTextBoxType</c>.</summary>
 	public bool IsInstant { get; init; }
 
-	/// <summary>Declared with <c>editBoxType</c>: text the player may change. Typing is not built.</summary>
+	/// <summary>Declared with <c>editBoxType</c>: text the player may change, every one of them taking typing.</summary>
 	public bool IsEdit { get; init; }
 
 	/// <summary>

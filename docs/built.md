@@ -94,6 +94,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the diplomacy screen's status lines of a truce, a debt allowed and lend-lease both ways (`diplomacyscreen.md`, *Ours*)
 - the war ceiling tooltip's territorial claims line, by the ceiling's own test (`diplomacyscreen.md`, section 6.2)
 - the Statistics screen's page 8 rows of tribute from puppets and to the overlord (`statistics.md`, section 2)
+- typing into every edit box, as the original's, and its read-only mark on a row's unit name (`interface.md`, section 8)
 
 ## The diary
 
