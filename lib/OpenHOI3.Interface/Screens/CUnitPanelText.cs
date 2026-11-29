@@ -158,21 +158,27 @@ public static class CUnitPanelText
 
 	/// <summary>
 	/// The header's strength: a land unit's men, whole under a thousand and with a comma
-	/// before the last three digits above; a fleet's or an air unit's count of its own ships
-	/// or wings, plain - "3" - with no colour and no separator (<c>unitpanel.md</c>, section 3).
+	/// before the last three digits above, in red where its strength is under the share it
+	/// shatters at; a fleet's or an air unit's count of its own ships or wings, plain - "3" -
+	/// with no colour and no separator (<c>unitpanel.md</c>, section 3).
 	/// </summary>
-	public static string Strength(CUnit unit)
+	public static string Strength(CGameState state, CUnit unit)
 	{
 		if (!CMovementSpeed.IsLand(unit))
 		{
 			return unit.SubUnits.Count.ToString(CultureInfo.InvariantCulture);
 		}
+		// The original's CArmy::StrengthText: the colour in front, and nothing to close it.
+		string red = state.Country(unit.FiguresOwner) is { } owner
+			&& CCombatDamage.StrengthShare(unit) < CCombatDamage.ShatterThreshold(state, owner, unit)
+			? "§R"
+			: "";
 		long men = Men(unit);
 		if (men < 1000)
 		{
-			return men.ToString(CultureInfo.InvariantCulture);
+			return red + men.ToString(CultureInfo.InvariantCulture);
 		}
-		return (men / 1000).ToString(CultureInfo.InvariantCulture) + ","
+		return red + (men / 1000).ToString(CultureInfo.InvariantCulture) + ","
 			+ (men % 1000).ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
 	}
 

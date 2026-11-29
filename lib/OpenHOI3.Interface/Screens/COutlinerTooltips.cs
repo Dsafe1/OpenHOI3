@@ -32,7 +32,8 @@ public static class COutlinerTooltips
 			return new CTooltip { Text = CTextTemplate.Fill(localise("OL_UNIT_MOVING"),
 				("TARGET", state.Province(unit.Path[0]).Name)) };
 		}
-		if (land && element == FigureElement && state.Country(unit.Owner) is { } owner)
+		// The lender's officers for a lent unit, as the original's tooltip takes them.
+		if (land && element == FigureElement && state.Country(unit.FiguresOwner) is { } owner)
 		{
 			return new CTooltip { Text = Shatter(localise, state, owner, unit) };
 		}

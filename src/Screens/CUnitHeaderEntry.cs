@@ -193,7 +193,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		}
 		_size?.SetFrame(CDeployMenuText.SizeFrame(_unit));
 		_activity?.SetFrame(CUnitPanelText.ActivityFrame(_unit));
-		Set(_strength, CUnitPanelText.Strength(_unit));
+		Set(_strength, CUnitPanelText.Strength(_state, _unit));
 		Set(_leader, CUnitPanelText.Leader(_state, _unit, _context.Localisation.Localise));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, _unit));
 		_strengthBar?.SetProgress(CUnitPanelText.StrengthBar(_unit));

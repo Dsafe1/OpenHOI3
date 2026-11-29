@@ -82,7 +82,10 @@ public class UnitPanelTextTests
 		var unit = new CUnit(kind, country.Tag) { Id = country.Units.Count + 1, Location = location, Name = "Unit" };
 		foreach (CSubUnitType type in types)
 		{
-			var subUnit = new CSubUnit(type) { Unit = unit, Strength = type.Stats[CSubUnitType.MaxStrength] };
+			var subUnit = new CSubUnit(type)
+			{
+				Unit = unit, Strength = type.Stats[CSubUnitType.MaxStrength], Highest = type.Stats[CSubUnitType.MaxStrength],
+			};
 			subUnit.Stats.CopyFrom(type.Stats);
 			subUnit.Organisation = type.Stats[CSubUnitType.DefaultOrganisation];
 			unit.SubUnits.Add(subUnit);
@@ -162,38 +165,44 @@ public class UnitPanelTextTests
 	[Fact]
 	public void TheStrengthIsMenAHundredToThePointEachBrigadeCutToAWholeMan()
 	{
-		State(out CCountry country);
+		CGameState state = State(out CCountry country);
 		CUnit division = Unit(country, EUnitKind.Division, Berlin, Infantry(), Infantry(), Infantry());
 
-		Assert.Equal("9,000", CUnitPanelText.Strength(division));
+		Assert.Equal("9,000", CUnitPanelText.Strength(state, division));
 		foreach (CSubUnit subUnit in division.SubUnits)
 		{
 			subUnit.Strength = CFixedPoint.Parse("29.995");              // 2999.5 men: 2999
 		}
 		Assert.Equal(8997, CUnitPanelText.Men(division));
-		Assert.Equal("8,997", CUnitPanelText.Strength(division));
+		Assert.Equal("8,997", CUnitPanelText.Strength(state, division));
 
 		CUnit weak = Unit(country, EUnitKind.Division, Berlin, Infantry());
+		weak.SubUnits[0].Highest = CFixedPoint.FromInt(10);                 // the most it has had: 1,000 men
 		weak.SubUnits[0].Strength = CFixedPoint.Parse("9.07");
-		Assert.Equal("907", CUnitPanelText.Strength(weak));              // whole under a thousand
+		Assert.Equal("907", CUnitPanelText.Strength(state, weak));              // whole under a thousand
 		weak.SubUnits[0].Strength = CFixedPoint.Parse("10.05");
-		Assert.Equal("1,005", CUnitPanelText.Strength(weak));            // the last three digits padded
+		Assert.Equal("1,005", CUnitPanelText.Strength(state, weak));            // the last three digits padded
 
+		// Under the share it shatters at - a half, with no officers, leader or experience to lower it - in red.
+		weak.SubUnits[0].Strength = CFixedPoint.Parse("4.99");
+		Assert.Equal("§R499", CUnitPanelText.Strength(state, weak));
+		weak.SubUnits[0].Strength = CFixedPoint.FromInt(5);
+		Assert.Equal("500", CUnitPanelText.Strength(state, weak));
 	}
 
 	[Fact]
 	public void AFleetsAndAnAirUnitsStrengthIsItsCountOfShipsOrWingsWhateverTheirStrength()
 	{
-		State(out CCountry country);
+		CGameState state = State(out CCountry country);
 		CUnit fleet = Unit(country, EUnitKind.Navy, Berlin, Type("destroyer", EUnitBranch.Naval));
-		Assert.Equal("1", CUnitPanelText.Strength(fleet));
+		Assert.Equal("1", CUnitPanelText.Strength(state, fleet));
 		fleet = Unit(country, EUnitKind.Navy, Berlin, Type("destroyer", EUnitBranch.Naval),
 			Type("destroyer", EUnitBranch.Naval), Type("light_cruiser", EUnitBranch.Naval));
 		fleet.SubUnits[0].Strength = CFixedPoint.Parse("0.5");           // a ship nearly sunk still counts
-		Assert.Equal("3", CUnitPanelText.Strength(fleet));
+		Assert.Equal("3", CUnitPanelText.Strength(state, fleet));
 
 		CUnit air = Unit(country, EUnitKind.Air, Berlin, Type("interceptor", EUnitBranch.Air), Type("interceptor", EUnitBranch.Air));
-		Assert.Equal("2", CUnitPanelText.Strength(air));
+		Assert.Equal("2", CUnitPanelText.Strength(state, air));
 	}
 
 	[Fact]

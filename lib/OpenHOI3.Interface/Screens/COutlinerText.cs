@@ -82,7 +82,8 @@ public static class COutlinerText
 			return unit.SubUnits.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 		}
 		string figure = CNumberText.Format(new CFixedPoint(StrengthShare(unit) * 100), 1) + "%";
-		if (made && state.Country(unit.Owner) is { } owner
+		// The lender's officers for a lent unit, as the original's threshold takes them.
+		if (made && state.Country(unit.FiguresOwner) is { } owner
 			&& CCombatDamage.StrengthShare(unit) < CCombatDamage.ShatterThreshold(state, owner, unit))
 		{
 			return "§R" + figure + "§W";

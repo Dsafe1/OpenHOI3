@@ -123,7 +123,11 @@ it opens the window where the button cannot be pressed (`inferred`; `leaders.md`
 
 written whole under 1000 and with a comma before the last three digits above: `8,997`. The
 original writes it in red where the unit's strength is under the share at which it
-shatters. Not built: shattering is since 2026-11-21 (`units.md`, section 9), the red here is not.
+shatters (`landcombat.md`; `CCombatDamage.ShatterThreshold`, the lender's officers for a lent unit): its brigades'
+strength in thousandths of the most they have had, or -1 where that is nothing, which is always red. The colour goes
+in front and nothing closes it. Built 2026-11-29, read on the listing (`CArmy::StrengthText`); the outliner's figure
+and its `SHATTER_TOOLTIP` took the unit's own country's officers for a lent unit until that day, and take the lender's
+now, as the original's (`CUnit::ShatterThreshold`, `CUnit_BuildShatterTooltip`).
 
 **A fleet's and an air unit's is its count of ships or wings** (read 2026-11-14,
 `reversing/findings/FINDINGS-unitpanel.md`, section 4): `confirmed`. Fleets and air units share
@@ -666,7 +670,8 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
   4).~~ Built 2026-11-29: the depot its province draws on.
 - Smaller gaps named above: ~~the activity strip's cross for a land unit aboard aeroplanes (section 3)~~ (built
   2026-11-29), ~~the leader
-  button's refusal of a passenger (section 3)~~ (built 2026-11-29), the strength in red under the share at which a unit shatters (section 3),
+  button's refusal of a passenger (section 3)~~ (built 2026-11-29), ~~the strength in red under the share at which a unit
+  shatters (section 3)~~ (built 2026-11-29),
   a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
   left empty (section 8).
 
