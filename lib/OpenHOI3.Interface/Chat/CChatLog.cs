@@ -47,6 +47,34 @@ public sealed class CChatLog
 	/// <summary>Whether a channel the player is in holds a line not read: the inbox button's second frame.</summary>
 	public bool AnyUnread => Joined.Any(channel => _unread[channel]);
 
+	/// <summary>A whisper came to the player while the window was closed; opening it clears it.</summary>
+	public bool Alert { get; private set; }
+
+	/// <summary>The inbox button's blink, in seconds: a frame's time added, held from 0 to 10 and then under 1 by whole seconds.</summary>
+	public float BlinkTimer { get; private set; }
+
+	/// <summary>A frame's time added to the blink, as the original adds it.</summary>
+	public void Tick(double seconds)
+	{
+		float timer = (float)(seconds + BlinkTimer);
+		if (timer < 0f || timer > 10f)
+		{
+			timer = timer < 0f ? 0f : 10f;
+		}
+		while (timer > 1f)
+		{
+			timer = (float)(timer - 1.0);
+		}
+		BlinkTimer = timer;
+	}
+
+	/// <summary>
+	/// The inbox button's frame, from 1: with the alert up its first under half a second of the blink and its second from
+	/// there to the second's end; else its second where a channel the player is in holds a line not read, its first where
+	/// none does.
+	/// </summary>
+	public int InboxFrame => Alert ? (BlinkTimer < 0.5f ? 1 : 2) : AnyUnread ? 2 : 1;
+
 	/// <summary>
 	/// The player's faction channel as its country now stands. One left is left at once and its lines put away from
 	/// the player - ours: the original was not seen taking a player out of the channel of a faction he left.
@@ -65,32 +93,53 @@ public sealed class CChatLog
 		Version++;
 	}
 
-	/// <summary>A line that came. A whisper is shown in the current channel, having none of its own.</summary>
+	/// <summary>
+	/// A line that came. A whisper, having no channel of its own, goes into every channel the player is in, the one sent
+	/// and the one that came alike; one that came while the window is closed puts the alert up.
+	/// </summary>
 	public void Add(CChatLine line)
 	{
-		int channel = line.Kind is EChatLineKind.WhisperIn or EChatLineKind.WhisperOut || !CChatChannels.Is(line.Channel)
-			? Current : line.Channel;
+		if (line.Kind is EChatLineKind.WhisperIn or EChatLineKind.WhisperOut)
+		{
+			if (line.Kind == EChatLineKind.WhisperIn)
+			{
+				LastWhisperer = line.Name;
+				if (!IsOpen)
+				{
+					Alert = true;
+				}
+			}
+			foreach (int joined in Joined)
+			{
+				Keep(line, joined);
+			}
+		}
+		else
+		{
+			Keep(line, CChatChannels.Is(line.Channel) ? line.Channel : Current);
+		}
+		Version++;
+	}
+
+	private void Keep(CChatLine line, int channel)
+	{
 		List<CChatLine> lines = _lines[channel];
 		lines.Add(line with { Channel = channel });
 		if (lines.Count > MostLines)
 		{
 			lines.RemoveAt(0);
 		}
-		if (line.Kind == EChatLineKind.WhisperIn)
-		{
-			LastWhisperer = line.Name;
-		}
 		if (!IsOpen || channel != Current)
 		{
 			_unread[channel] = true;
 		}
-		Version++;
 	}
 
-	/// <summary>The window opened: the current channel's lines are read.</summary>
+	/// <summary>The window opened: the current channel's lines are read, and the alert is down.</summary>
 	public void Open()
 	{
 		IsOpen = true;
+		Alert = false;
 		_unread[Current] = false;
 		Version++;
 	}

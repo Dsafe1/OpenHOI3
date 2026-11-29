@@ -212,8 +212,10 @@ public sealed partial class CChatView : Control
 		{
 			return;
 		}
-		// The inbox button: its second frame while a channel the player is in holds a line not read.
-		_open.SetFrame(_log.AnyUnread ? 2 : 1);
+		// The inbox button: blinking for a whisper that came while the window was closed, else its second frame while a
+		// channel the player is in holds a line not read.
+		_log.Tick(delta);
+		_open.SetFrame(_log.InboxFrame);
 		if (!IsOpen)
 		{
 			return;

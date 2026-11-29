@@ -26,6 +26,39 @@ public class ChatTests
 	}
 
 	[Fact]
+	public void AWhisperThatComesWhileTheWindowIsClosedBlinksTheInboxButtonUntilItIsOpened()
+	{
+		var log = new CChatLog();
+		Assert.Equal(1, log.InboxFrame);
+		// A line in a channel: the second frame, steady.
+		log.Add(Line(CChatChannels.General));
+		Assert.Equal(2, log.InboxFrame);
+		// One's own whisper sent puts up no alert; one that came does.
+		log.Add(Line(0, "Anna", "to you", EChatLineKind.WhisperOut));
+		Assert.False(log.Alert);
+		log.Add(Line(0, "Anna", "psst", EChatLineKind.WhisperIn));
+		Assert.True(log.Alert);
+		// The first frame for the first half of each second, the second for the rest.
+		log.Tick(0.25);
+		Assert.Equal(1, log.InboxFrame);
+		log.Tick(0.25);
+		Assert.Equal(2, log.InboxFrame);
+		log.Tick(0.5);
+		Assert.Equal(1f, log.BlinkTimer);
+		Assert.Equal(2, log.InboxFrame);
+		log.Tick(0.25);
+		Assert.Equal(1, log.InboxFrame);
+		// A long frame is held at ten seconds, then brought under one.
+		log.Tick(60);
+		Assert.Equal(1f, log.BlinkTimer);
+		// Opened, the alert is down.
+		log.Open();
+		Assert.False(log.Alert);
+		log.Close();
+		Assert.Equal(1, log.InboxFrame);
+	}
+
+	[Fact]
 	public void ALineIsUnreadUntilItsChannelIsTheOneShownInAnOpenWindow()
 	{
 		var log = new CChatLog();
@@ -61,9 +94,10 @@ public class ChatTests
 	}
 
 	[Fact]
-	public void AWhisperIsShownInTheCurrentChannelAndRemembersWhoToReplyTo()
+	public void AWhisperGoesIntoEveryChannelThePlayerIsInAndRemembersWhoToReplyTo()
 	{
 		var log = new CChatLog();
+		log.SetFactionChannel(CChatChannels.Allies);
 		log.Open();
 		Assert.Null(log.LastWhisperer);
 		Assert.Equal((EChatTyped.Error, "", "CHAT_ERROR_REPLY_MISSINGUSER"), log.Read("/reply hi", Users));
@@ -71,6 +105,12 @@ public class ChatTests
 		log.Add(Line(0, "Anna", "psst", EChatLineKind.WhisperIn));
 		Assert.Equal("Anna", log.LastWhisperer);
 		Assert.Single(log.Lines(CChatChannels.General));
+		Assert.Single(log.Lines(CChatChannels.Allies));
+		// Read where it is shown, unread in the other channel.
+		Assert.False(log.Unread(CChatChannels.General));
+		Assert.True(log.Unread(CChatChannels.Allies));
+		// With the window open, no alert.
+		Assert.False(log.Alert);
 		Assert.Equal((EChatTyped.Whisper, "Anna", "hi"), log.Read("/reply hi", Users));
 		Assert.Equal((EChatTyped.Error, "", "CHAT_ERROR_REPLY_MISSINGARG"), log.Read("/reply", Users));
 		// Gone from the game, there is nobody to reply to.

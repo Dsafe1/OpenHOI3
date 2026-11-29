@@ -28,7 +28,10 @@ two never meet [mod: both files].
 
 - **Closed**, as it is made: `chat_inbox_window` shown, a window at the upper left with one button, `open`
   [mod: chat.gui]. The button shows its first frame, **and its second while a channel the player is in holds a line
-  not read** [exe]. The original also blinks it between the two for an alert whose cause is not read; not built.
+  not read** [exe]. **It blinks between the two for a whisper that came while the chat was closed**, until the chat
+  is opened [exe; since 2026-11-29, `reversing/findings/FINDINGS-ingamechat.md`, section 8.1]: a timer gains each
+  frame's seconds, held from 0 to 10 and then brought under 1 by whole seconds, and the button shows its first frame
+  while it is under half a second and its second from there. One's own whisper and a channel's line put up no blink.
   **The alerts' row begins `alerticon_mp_offset` further on in a game between machines**, clear of the button
   [exe; mod: alerts.gui].
 - **Opened** by a click on `open` or by **Tab** [exe] - here where no other box is being typed in, *ours*. Opening
@@ -86,8 +89,9 @@ Not built: Tab completing a word, and `/reply ` put in an empty box by a key.
 **A row** is the receiving machine's own clock, who, and the text. The original's pieces are `[HH:MM]`, CHAT_SYSTEM
 "System" for the chat's own lines and CHAT_WHISPER_TO "To $NAME$" for a whisper sent; **their order and colours are
 ours** (`CChatText`): `[12:34] ` then the name in yellow, a colon and the text. A whisper that came has a star after
-its sender's name - *ours*, after the mark the original's dead window gives a private line. A whisper is shown in
-whichever channel is the current one, having none of its own. A channel keeps its last 200 lines (*ours*).
+its sender's name - *ours*, after the mark the original's dead window gives a private line. **A whisper goes into
+every channel the player is in**, the one sent and the one that came, having none of its own [exe; read 2026-11-29,
+`FINDINGS-ingamechat.md`, section 8.1] - until that day it went into the current one alone. A channel keeps its last 200 lines (*ours*).
 
 **A line that comes into a channel that is not on screen, or while the window is closed, is not read** [exe], and
 the inbox button and the channel's tab say so.
@@ -124,7 +128,8 @@ the inbox button and the channel's tab say so.
   LAG_DECREASE_SPEED for a client days behind, and the lost-player dialog's text. Here nothing lags by days - the
   host waits within three hours (`docs/multiplayer.md`, section 5) - and who is waited for is the line under the
   top bar.
-- The nine other slash commands, the channels players make, completion, the alert's blink (sections 2 to 4).
+- The nine other slash commands, the channels players make, completion (sections 2 to 4). ~~The alert's blink~~ is
+  built since 2026-11-29 (section 2).
 - The lobby's chat is another thing: `mechanics/frontend.md`, section 9.
 
 ## 7. Checked
