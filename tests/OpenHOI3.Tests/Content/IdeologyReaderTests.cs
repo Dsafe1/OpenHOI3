@@ -46,6 +46,8 @@ public class IdeologyReaderTests
 		Assert.Equal(2, fascism.FactionIcon);
 		Assert.Equal(new[] { "limited_war" }, fascism.FactionRules);
 		Assert.Equal(CFixedPoint.Parse("0.1"), fascism.FactionModifier["territorial_pride"]);
+		// Named for its faction's tag, which a tooltip's list of sources shows as the faction's name, "Axis".
+		Assert.Equal(fascism.Faction, fascism.FactionModifier.Name);
 		Assert.Equal(CFixedPoint.FromInt(25), fascism.FactionNeutrality);
 		Assert.Contains("national_socialist", fascism.Ideologies);
 		Assert.DoesNotContain("faction", fascism.Ideologies);

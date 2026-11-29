@@ -243,7 +243,10 @@ order**; `confirmed` throughout.
 1. **`base_values`**, whole. That is how every country comes to have 3.5 leadership, 4
    manpower and its two demands for consumer goods before anything of its own is counted.
 2. **Its faction's own modifier**, when it is in one: the `modifier` of its faction's block
-   in `common/ideologies.txt` (`factions.md`, section 1).
+   in `common/ideologies.txt` (`factions.md`, section 1). **In a tooltip's list of sources it is named for its
+   faction**, the tag's text - "Axis: +20.0%" for BlackICE's Axis money [exe: `CFactionModifier`'s name is its
+   faction's, `reversing/findings/FINDINGS-topbartooltip.md`, section 10]; until 2026-11-29 it read "modifier", the
+   block's key, which a player found.
 3. **Each minister in its government, as the minister type he has for the seat he holds.**
    The same man is a different modifier in a different seat; one seated where he was
    declared no type for adds nothing. **The posts are walked in their order**, the original's

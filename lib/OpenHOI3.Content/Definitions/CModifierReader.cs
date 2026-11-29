@@ -29,12 +29,13 @@ public static class CModifierReader
 	/// <summary>
 	/// A block's modifier: every key that is not one of its own, nor <c>icon</c>, which every modifier takes, with its
 	/// number. A key that is no kind the original knows is told to <paramref name="unknown"/>, its entry with its line,
-	/// and dropped; a kind with something other than a number is told to <paramref name="notNumber"/>, where given.
+	/// and dropped; a kind with something other than a number is told to <paramref name="notNumber"/>, where given. It is
+	/// named for the block's key, or for <paramref name="name"/> where given.
 	/// </summary>
 	public static CModifier ReadBlock(ClausewitzNode block, HashSet<string> ownKeys, CModifierKeys kinds,
-		Action<ClausewitzNode> unknown, Action<ClausewitzNode>? notNumber = null)
+		Action<ClausewitzNode> unknown, Action<ClausewitzNode>? notNumber = null, string? name = null)
 	{
-		var modifier = new CModifier(block.Key ?? "");
+		var modifier = new CModifier(name ?? block.Key ?? "");
 		foreach (ClausewitzNode entry in block.Children)
 		{
 			if (entry.Key is null || ownKeys.Contains(entry.Key)

@@ -85,7 +85,9 @@ public static class CIdeologyReader
 				FactionNeutrality = Number(faction?.GetString("neutrality")),
 				Influence = faction?.GetString("influence") ?? "",
 				FactionIcon = int.TryParse(faction?.GetString("icon"), out int icon) ? icon : 0,
-				FactionModifier = modifier is { IsBlock: true } ? ReadModifier(modifier, block.Key, kinds, warn, file) : new(),
+				FactionModifier = modifier is { IsBlock: true }
+					? ReadModifier(modifier, block.Key, faction?.GetString("tag") ?? "", kinds, warn, file)
+					: new(),
 			};
 			ReadRules(faction?.Get("rule"), group, warn, file);
 			foreach (ClausewitzNode ideology in block.Children)
@@ -147,13 +149,18 @@ public static class CIdeologyReader
 		"tag", "neutrality", "influence", "icon", "modifier", "rule",
 	};
 
-	private static Sim.Modifiers.CModifier ReadModifier(ClausewitzNode block, string group,
+	/// <summary>
+	/// A faction's modifier, **named for the faction's tag**: the original's faction modifier shows in a tooltip's list of
+	/// sources as its faction's name, the tag's text - <c>axis</c> as "Axis" (<c>docs/mechanics/modifiers.md</c>;
+	/// <c>reversing/findings/FINDINGS-topbartooltip.md</c>, section 10). Named for its block, it read "modifier".
+	/// </summary>
+	private static Sim.Modifiers.CModifier ReadModifier(ClausewitzNode block, string group, string tag,
 		Sim.Modifiers.CModifierKeys kinds, Action<string> warn, string file)
 	{
 		return CModifierReader.ReadBlock(block, new HashSet<string>(), kinds,
 			entry => warn(CModifierReader.Unknown(file, "ideologies and faction modifiers", block, entry)),
 			entry => warn(CDiagnostics.Located(file, entry.Line,
-				$"{entry.Key} = {entry.Value} in the group '{group}''s faction modifier is no number")));
+				$"{entry.Key} = {entry.Value} in the group '{group}''s faction modifier is no number")), tag);
 	}
 
 	private static long Thousandths(ClausewitzNode? point, string key) => Number(point?.GetString(key)).Raw;
