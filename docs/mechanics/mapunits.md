@@ -234,9 +234,17 @@ small green pointer at all times." It is the `counter_arrow` `billboardType` of
 `interface/mapitems.gfx`, which every counter has one of:
 `reversing/findings/FINDINGS-counters.md`, section 9.
 
-- **Every unit with a path shows it**, selected or not. `confirmed`
+- **Every unit with a path shows it**, selected or not - as the path is given. `confirmed`
 - Its picture is a strip of `noOfFrames` frames; the first, green, is the one a marching
-  unit shows. `confirmed`. The second is red and its use was not read.
+  unit shows. `confirmed`.
+- **What the pointer shows is the last of these to have happened to the unit** (read 2026-11-29,
+  `reversing/findings/FINDINGS-counters.md`, section 9): a path given - shown, green; **joining a battle**, on either
+  side, as it is made or later - **hidden**, but for a unit on a **support attack** in a battle a unit of the player's
+  is in, on either side, which shows it in the **second frame, red**; arriving - hidden. So a unit that fought on its
+  way marches on with no pointer until it is given a way again, and a support attacker by the player's battle shows a
+  red one beside its battle's counters. A game entered gives each unit in a battle the battle's rule and each unit on
+  the move the green. `confirmed`. *Ours:* worked out each time the counters are, from what changed - a new destination
+  counting as a new path; that the battle's countries are its units' owners is inferred.
 - It is drawn in a square `2 * scale` across - 2 map units in the base game - **whatever
   the counter's own scale**: the original hands the pointer that scale through a setter
   its draw never reads, so the pointer is always drawn at one. `confirmed`, corrected on

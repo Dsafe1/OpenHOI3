@@ -41,8 +41,8 @@ public partial class CUnitCounters : Node2D
 	private const float LeastCounterOnScreen = 6f;
 	private const float LeastTextOnScreen = 5f;
 
-	/// <summary>The frame of the pointer's picture for a unit that is marching: the green one.</summary>
-	private const int MarchingFrame = 0;
+	/// <summary>Whether each counter's pointer is shown, and in its green or its red frame.</summary>
+	private readonly Interface.Map.CMovePointers _pointers = new();
 
 
 	private CMap _map = null!;
@@ -365,6 +365,8 @@ public partial class CUnitCounters : Node2D
 		// In the original's order of a province's stacks - standing, moving, a battle's two sides, air - so that one drawn
 		// over another is drawn later and is the one a click there finds.
 		_stacks = CMapCounters.Build(_state, Player, _showUnitNames).OrderBy(stack => stack.Kind).ToList();
+		// Each counter's pointer, shown and in which frame, by what changed since the last time (mapunits.md, section 2).
+		_pointers.Update(_stacks.SelectMany(stack => stack.Counters).Select(counter => counter.Unit), Player);
 		_listPlaces.Clear();
 		foreach (CMapStack stack in _stacks)
 		{
@@ -489,12 +491,14 @@ public partial class CUnitCounters : Node2D
 	/// <summary>
 	/// The pointer beside the counter of a unit on the move: the original's own picture,
 	/// its <c>offset</c> away from the counter's middle in the direction the unit is
-	/// going, and turned to point that way. Every moving unit has one, selected or not.
+	/// going, and turned to point that way - green as a way is given, red for a support attack in a battle of the
+	/// player's, none after a battle joined otherwise or on arriving (<see cref="Interface.Map.CMovePointers"/>).
 	/// </summary>
 	private void DrawPointer(Rid item, CCounterKind kind, CMapCounter counter, Rect2 rect)
 	{
 		CUnit unit = counter.Unit;
-		if (_pointer is null || _pointerTexture is null || !unit.IsMoving || unit.Location <= 0)
+		if (_pointer is null || _pointerTexture is null || !unit.IsMoving || unit.Location <= 0
+			|| _pointers.FrameOf(unit) is not { } shown)
 		{
 			return;
 		}
@@ -509,7 +513,7 @@ public partial class CUnitCounters : Node2D
 		float frame = _pointerTexture.GetWidth() / (float)_pointer.Frames;
 		RenderingServer.CanvasItemAddSetTransform(item, new Transform2D(-heading, middle));
 		_pointerTexture.DrawRectRegion(item, new Rect2(-half, -half, 2f * half, 2f * half),
-			new Rect2(MarchingFrame * frame, 0f, frame, _pointerTexture.GetHeight()));
+			new Rect2(System.Math.Min(shown, _pointer.Frames - 1) * frame, 0f, frame, _pointerTexture.GetHeight()));
 		RenderingServer.CanvasItemAddSetTransform(item, Transform2D.Identity);
 	}
 
@@ -703,9 +707,10 @@ public partial class CUnitCounters : Node2D
 			RenderingServer.CanvasItemSetMaterial(plate, kind.Material(_gui, counter, mark, worn).GetRid());
 			kind.Plate.DrawRect(plate, rect, false);
 
-			// What goes over it, under the next counter: the pointer of a unit on the move, a plain billboard drawn through
-			// billboard.fx, and then the flag and the figures.
-			if (stack.Kind == EMapStack.Moving)
+			// What goes over it, under the next counter: the pointer where the unit's counter shows one - in whichever stack,
+			// a support attack's red one standing with its battle - a plain billboard drawn through billboard.fx, and then the
+			// flag and the figures.
+			if (counter.Unit.IsMoving && _pointers.FrameOf(counter.Unit) is not null)
 			{
 				Rid pointer = NextItem();
 				RenderingServer.CanvasItemSetMaterial(pointer, _pointerMaterial?.GetRid() ?? new Rid());
