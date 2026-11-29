@@ -15,7 +15,7 @@ public sealed class CGamePlaySettings
 	/// <summary>0 very easy, 1 easy, 2 normal, 3 hard, 4 very hard.</summary>
 	public int Difficulty { get; set; } = NormalDifficulty;
 
-	/// <summary>0 Normal, 1 Arcade - which only supply reads, and Arcade's supply is not built.</summary>
+	/// <summary>0 Normal, 1 Arcade - which supply reads, and the unit panel's supplied-from line; Arcade's supply is not built.</summary>
 	public int GameMode { get; set; }
 
 	/// <summary>

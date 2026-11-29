@@ -25,6 +25,9 @@ public static class CUnitPanelText
 {
 	public const string NoLeaderKey = "NO_LEADER";
 	public const string SuppliedFromKey = "SUPPLIED_FROM";
+
+	/// <summary>The game mode that is arcade, as the lobby and the save give it.</summary>
+	private const int ArcadeMode = 1;
 	public const string SpeedUnitKey = "KPH";
 	public const string MoveOrderKey = "MOVE_ORDER_D";
 	public const string NoOrderKey = "NO_ORDERS";
@@ -339,9 +342,11 @@ public static class CUnitPanelText
 	}
 
 	/// <summary>
-	/// Where a land unit's supplies come from: its country's capital, which is where
-	/// every province is supplied from until there is a supply network - or question
-	/// marks where somebody who is no friend holds it.
+	/// Where a unit's supplies come from. A land unit: the depot the province it stands in draws on - in arcade mode its
+	/// country's acting capital - or, aboard a fleet or an air unit, that one's base; question marks where whoever holds
+	/// that province does not count the unit's country a friend, military access with it, or where it draws on nothing.
+	/// A fleet and an air unit: its base and its range. The original's <c>CUnitStatusEntry::Update</c>. See
+	/// <c>docs/mechanics/unitpanel.md</c>, section 4.
 	/// </summary>
 	public static string SuppliedFrom(Func<string, string> localise, CGameState state, CCountry owner, CUnit unit)
 	{
@@ -356,12 +361,28 @@ public static class CUnitPanelText
 			}
 			return localise(SuppliedFromKey) + where;
 		}
-		if (owner.Capital > 0 && owner.Capital < state.Provinces.Count)
+		int from = unit.Location > 0 && unit.Location < state.Provinces.Count
+			? CSupplyNetworks.Refresh(state).DepotOf(unit.Location)
+			: 0;
+		if (state.GamePlay.GameMode == ArcadeMode)
 		{
-			CProvince capital = state.Province(owner.Capital);
-			if (state.Country(capital.Controller) is { } holder && CCountryLists.IsFriend(state, holder, owner.Tag, withAccess: true))
+			from = owner.ActingCapital;
+		}
+		// A land unit aboard: its carrier's base, the plane's over the fleet's.
+		if (unit.Transport is { Base: > 0 } fleet)
+		{
+			from = fleet.Base;
+		}
+		if (unit.Plane is { Base: > 0 } plane)
+		{
+			from = plane.Base;
+		}
+		if (from > 0 && from < state.Provinces.Count)
+		{
+			CProvince supplying = state.Province(from);
+			if (state.Country(supplying.Controller) is { } holder && CCountryLists.IsFriend(state, holder, owner.Tag, withAccess: true))
 			{
-				where = " " + capital.Name;
+				where = " " + supplying.Name;
 			}
 		}
 		return localise(SuppliedFromKey) + where;

@@ -247,16 +247,42 @@ public class UnitPanelTextTests
 	}
 
 	[Fact]
-	public void AUnitIsSuppliedFromItsCapitalUnlessSomebodyElseHoldsIt()
+	public void A_land_unit_is_supplied_from_its_provinces_depot_unless_its_holder_is_no_friend()
 	{
-		CGameState state = State(out CCountry country);
-		CUnit division = Unit(country, EUnitKind.Division, Potsdam, Infantry());
+		var germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Capital = Berlin };
+		var poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" };
+		var provinces = new[]
+		{
+			new CProvince(0, "", isSea: false),
+			new CProvince(Berlin, "Berlin", isSea: false) { Owner = Ger, Controller = Ger, Neighbours = new[] { Potsdam } },
+			new CProvince(Potsdam, "Potsdam", isSea: false) { Owner = Ger, Controller = Ger, Neighbours = new[] { Berlin } },
+			new CProvince(Dessau, "Dessau", isSea: false) { Owner = Ger, Controller = Ger },
+		};
+		OpenHOI3.Tests.Sim.TestRoads.Pave(provinces);
+		foreach (CProvince province in provinces)
+		{
+			province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.One);
+		}
+		var state = new CGameState(new CDate(1936, 1, 1), provinces, new[] { germany, poland },
+			buildings: new[] { OpenHOI3.Tests.Sim.TestRoads.Infra });
+		Assert.Equal(Berlin, OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state).DepotOf(Potsdam));
+		CUnit division = Unit(germany, EUnitKind.Division, Potsdam, Infantry());
 
 		Assert.Equal("Potsdam", CUnitPanelText.Location(state, division));
-		Assert.Equal("Supplied from: Berlin", CUnitPanelText.SuppliedFrom(Localise, state, country, division));
+		Assert.Equal("Supplied from: Berlin", CUnitPanelText.SuppliedFrom(Localise, state, germany, division));
 
+		// Dessau, joined to nothing, draws on no depot.
+		CUnit alone = Unit(germany, EUnitKind.Division, Dessau, Infantry());
+		Assert.Equal("Supplied from: ???", CUnitPanelText.SuppliedFrom(Localise, state, germany, alone));
+
+		// Aboard a fleet: its base, held by a friend.
+		var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = 90, Location = Potsdam, Base = Dessau, Name = "Fleet" };
+		alone.Transport = fleet;
+		Assert.Equal("Supplied from: Dessau", CUnitPanelText.SuppliedFrom(Localise, state, germany, alone));
+
+		// The depot held by somebody who is no friend, the network as it was made.
 		state.Province(Berlin).Controller = Pol;
-		Assert.Equal("Supplied from: ???", CUnitPanelText.SuppliedFrom(Localise, state, country, division));
+		Assert.Equal("Supplied from: ???", CUnitPanelText.SuppliedFrom(Localise, state, germany, division));
 	}
 
 	[Fact]

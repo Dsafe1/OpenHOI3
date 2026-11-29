@@ -161,7 +161,7 @@ The window `sup_unit_status`. `confirmed` for what each element is given:
 | `unitlocation` | the name of the province it is in | built |
 | `unit_location_button` | takes the map there | built |
 | `unitattrition` | what the province wears it down by, whole percent; `?%` with no brigades | its first brigade's figure, whole, since 2026-11-14 (`upkeep.md`, section 3a) |
-| `unitbase` | `SUPPLIED_FROM`, a space, and the capital its province is supplied from; ` ???` where no friend holds that. A fleet or an air unit: its base, then `(`, its range and `km)` - or ` ???` with no base | a land unit: its country's capital. A fleet and an air unit: built; the range is written whole, *ours* |
+| `unitbase` | `SUPPLIED_FROM`, a space, and the depot the province it stands in draws on - in arcade mode its country's acting capital, and aboard a fleet or an air unit that one's base, the plane's over the fleet's; ` ???` where that province's holder does not count the unit's country a friend, military access with it, or it draws on nothing. A fleet or an air unit: its base, then `(`, its range and `km)` - or ` ???` with no base | built 2026-11-29, read on the listing (`CUnitStatusEntry::Update`); until then a land unit showed its country's capital. The range is written whole, *ours* |
 | `speed` | below | built |
 | `unit_cw_strip` | a land unit's width: frame 1 under 2, then 2, 3, 4 for under 4, 6, 8, and 5 beyond | built |
 | `unit_weight` | a land unit's weight aboard ship, whole | built |
@@ -662,7 +662,8 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
   scrollbar in Their Finest Hour or BlackICE, so it never scrolls, and an entry beginning past the box's 1200 is hidden
   whole - built so on 2026-11-29 (`interface.md`, section 2, by decision); what runs below the screen is drawn off it
   (`docs/enhanced.md`).
-- **A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section 4).
+- ~~**A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section
+  4).~~ Built 2026-11-29: the depot its province draws on.
 - Smaller gaps named above: the activity strip's cross for a land unit aboard aeroplanes (section 3), the leader
   button's refusal of a passenger (section 3), the strength in red under the share at which a unit shatters (section 3),
   a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
