@@ -45,6 +45,8 @@ public static class CEventText
 			values["COUNTRYNAME"] = country.Name;
 			values["COUNTRY_ADJ"] = Adjective(localise, country);
 			values["CAPITAL"] = state.Province(country.Capital).Name;
+			// Its government's ruler's title, as a message's, and looked up a second time as the original does.
+			values["MONARCHTITLE"] = localise(localise(Messages.CMessages.RulerTitle(country)));
 		}
 		// The world's last-battle losses, always, as whole numbers (triggers.md, section 5.2).
 		Sim.Combat.CLastBattleLosses last = state.LastBattleLosses;

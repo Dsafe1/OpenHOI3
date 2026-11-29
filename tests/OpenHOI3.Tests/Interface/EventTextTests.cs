@@ -17,6 +17,9 @@ public class EventTextTests
 		"EVT_TEXT" => "$COUNTRY$ ($COUNTRY_ADJ$) and $FROMCOUNTRY$ in $PROVINCENAME$, $YEAR$; $NOTHING$",
 		"POL_ADJ" => "Polish",
 		"GER_ADJ" => "German",
+		"EVT_RULER" => "The $MONARCHTITLE$ of $COUNTRY$",
+		"national_socialism_ruler" => "Führer",
+		"nogovernment_ruler" => "Leader",
 		_ => key,
 	};
 
@@ -27,6 +30,17 @@ public class EventTextTests
 		CEventScope scope = CEventScope.Start(ScriptWorld.Pol, 4, fromCountry: ScriptWorld.Ger);
 
 		Assert.Equal("POL (Polish) and GER in p4, 1936; $NOTHING$", CEventText.Localise(Localise, state, "EVT_TEXT", scope));
+	}
+
+	[Fact]
+	public void The_monarch_title_is_the_countrys_government_ruler()
+	{
+		CGameState state = ScriptWorld.State();
+		state.Country(ScriptWorld.Ger)!.GovernmentType = "national_socialism";
+
+		Assert.Equal("The Führer of GER", CEventText.Localise(Localise, state, "EVT_RULER", CEventScope.Start(ScriptWorld.Ger)));
+		// With no government, the original's null government's.
+		Assert.Equal("The Leader of POL", CEventText.Localise(Localise, state, "EVT_RULER", CEventScope.Start(ScriptWorld.Pol)));
 	}
 
 	[Fact]

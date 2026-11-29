@@ -259,7 +259,7 @@ controller of its province where it has none.
 | `COUNTRY`, `COUNTRYNAME` | C's name | C exists |
 | `COUNTRY_ADJ` | C's adjective | C exists |
 | `CAPITAL` | the name of C's capital | C exists |
-| `MONARCHTITLE` | C's government's title | not built: left as written |
+| `MONARCHTITLE` | C's government's ruler's title - the localised `<government>_ruler`, a message's title (`agreements.md`), looked up a second time; `nogovernment_ruler` with none | C exists - built 2026-11-29, read on the listing |
 | `YEAR` | the year | always |
 | `PROVINCENAME` | the province's name | a province |
 | `REGIONNAME` | its first region's name, localised; empty for none | a province |
