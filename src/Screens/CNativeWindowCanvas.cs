@@ -73,19 +73,17 @@ public sealed class CNativeWindowCanvas : INativeWindowCanvas
 		return found;
 	}
 
-	/// <summary>An edit box takes typing from the first time the page touches it.</summary>
+	/// <summary>
+	/// A page's edit box, which takes typing as every edit box does from the moment it is made, and gives the keyboard
+	/// up to a press anywhere else, the caret going with it - asked of it here whatever it already has.
+	/// </summary>
 	private CGuiTextBox? Box(string name)
 	{
 		if (Find(name) is not CGuiTextBox box)
 		{
 			return null;
 		}
-		if (box.Editor is null)
-		{
-			box.MakeEditable();
-			// A page's box gives the keyboard up to a press anywhere else, and the caret goes with it.
-			box.GivesUpKeyboard = true;
-		}
+		box.GivesUpKeyboard = true;
 		if (box.Editor is not null && (!_watchedBoxes.TryGetValue(name, out CGuiTextBox? watched) || watched != box))
 		{
 			_watchedBoxes[name] = box;

@@ -77,8 +77,12 @@ answers false or an empty text, and is reported once.** Outside a `Fill` every f
 **A page's edit box gives the keyboard up to a press of the mouse anywhere else**, and its caret goes with it - the
 original's boxes keep the keyboard until another takes it, and those are left so. A box's caret is drawn only while
 it has the keyboard, and taken away as another box takes it (until 2026-11-24 the old box kept its last drawing).
+For some hours of 2026-11-29, after every edit box began to take typing as it is made and before this was mended,
+a page's box kept the keyboard: the giving up was asked only of a box that had no typing yet, and none was left.
+While it kept the keyboard the page could not set its text.
 
-**An edit box takes typing from the first time the page names it** (`interface.md`, section 8), and a button's press
+**An edit box takes typing from the moment it is made**, as every edit box does (`interface.md`, section 8), and is
+told to give the keyboard up from the first time the page names it; a button's press
 and a box's typing are remembered from the first time they are asked for - so a page asks every frame, as it would of
 the drawing library.
 
