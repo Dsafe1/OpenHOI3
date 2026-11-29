@@ -119,8 +119,35 @@ public static class CProvinceTooltip
 				break;
 		}
 
-		text.Append(Tail(localise, state, province, selectedUnit, selectedProvince));
+		text.Append(Tail(localise, state, province, mode, player, selectedUnit, selectedProvince));
 		return new CTooltip { Text = text.ToString() };
+	}
+
+	/// <summary>
+	/// The allied objectives on the province, each on a line of its own: what the player was asked to take there and by
+	/// whom, then whom the player asked - the outliner's two texts. Nothing in the air and naval modes.
+	/// </summary>
+	public static string Objectives(Func<string, string> localise, CGameState state, CProvince province, EMapTooltipMode mode,
+		CCountryTag? player)
+	{
+		if (mode is EMapTooltipMode.Air or EMapTooltipMode.Naval || player is not { } us)
+		{
+			return "";
+		}
+		var text = new StringBuilder();
+		foreach ((int at, _) in state.AlliedObjectives.AskedOf(us))
+		{
+			if (at == province.Id)
+			{
+				text.Append('\n').Append(COutlinerTooltips.Objective(localise, state, us, province.Id, askedOfPlayer: true).Text);
+				break;
+			}
+		}
+		if (state.AlliedObjectives.AskedBy(us, province.Id).Count > 0)
+		{
+			text.Append('\n').Append(COutlinerTooltips.Objective(localise, state, us, province.Id, askedOfPlayer: false).Text);
+		}
+		return text.ToString();
 	}
 
 	/// <summary>
@@ -201,10 +228,10 @@ public static class CProvinceTooltip
 
 	/// <summary>
 	/// How far the province is from what is selected: an air unit's or a fleet's base, with
-	/// its range, or another province.
+	/// its range; the allied objectives on it; or how far another province is.
 	/// </summary>
-	private static string Tail(Func<string, string> localise, CGameState state, CProvince province, CUnit? unit,
-		int selectedProvince)
+	private static string Tail(Func<string, string> localise, CGameState state, CProvince province, EMapTooltipMode mode,
+		CCountryTag? player, CUnit? unit, int selectedProvince)
 	{
 		var text = new StringBuilder();
 		if (unit is { Kind: EUnitKind.Air or EUnitKind.Navy, Base: > 0 })
@@ -213,6 +240,7 @@ public static class CProvinceTooltip
 			text.Append('\n').Append(CNumberText.Format(distance, 0)).Append("km (")
 				.Append(CNumberText.Format(CUnitOrders.RangeOf(unit), 0)).Append("km)");
 		}
+		text.Append(Objectives(localise, state, province, mode, player));
 		if (unit is null && selectedProvince > 0 && selectedProvince != province.Id
 			&& selectedProvince < state.Provinces.Count)
 		{

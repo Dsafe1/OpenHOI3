@@ -138,7 +138,16 @@ and is built (`CProvinceTooltip`), all of it in `text`, in this order:
      section; *strength* and *revolt risk* add nothing.
 4. **What is selected**: an air unit's or a fleet's distance from its base and its range,
    `"\n" + distance + "km (" + range + "km)"`, by sea for a fleet; or a selected province's,
-   `PROV_DISTANCE_FROM`.
+   `PROV_DISTANCE_FROM` - after the objectives below.
+5. **The allied objectives on the province**, between the two - in **every mode but the air and
+   the naval**, which skip them. First, where the player was asked to take it, `"\n"` + who asked
+   + `OL_AO_THEY_REQUEST`; then, where the player asked others, `"\n"` + `OL_AO_WE_REQUEST` + whom.
+   Each names the countries `§Y` name `§W`, joined by `", "` and the last by `" " AND " "`, and
+   goes on `OL_AO_DEFEND` where the province's controller is in the player's faction - two in
+   none counting as one - else `OL_AO_ATTACK`, then `§Y` + the province's name + `§W.`: the
+   outliner's own two texts (`outliner.md`). `confirmed`
+   (`reversing/findings/FINDINGS-provincetooltip.md`, section 7). This said until 2026-11-29 that
+   the original writes them only *in* the air and naval modes; the test goes the other way.
 
 `@` and a country's three letters in a text **draw its flag**, 23 by 11, from 3 below the top of
 the line, and the pen moves on 24. `confirmed`. *Ours:* the original draws the flag out of an atlas
@@ -155,9 +164,7 @@ with no sprite draws nothing and still moves the pen. `confirmed`
 (`reversing/findings/FINDINGS-productiontooltip.md`, section 7). A build queue line's tooltip uses
 it (`productionscreen.md`, section 8).
 
-*Ours:* the original's tooltip also says the player's and its allies' objectives on the province, but
-in the air and naval modes. The two modes are built (`airmap.md`; `mapmodes.md`, section 11), and
-those lines are not. A tooltip for every province is built,
+*Ours:* a tooltip for every province is built,
 where the original empties it for one the session does not simulate - none, in a campaign.
 
 ### 7.2 Over a port or an airfield

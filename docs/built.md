@@ -73,6 +73,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - `$MONARCHTITLE$` in an event's text, its country's government's ruler's title as a message's (`events.md`, section 11)
 - the outliner's star after a land unit with an aggression of its own (`outliner.md`, section 5)
 - the outliner's green name for a land unit under an AI agent, the player's own headquarters handed to the AI too (`outliner.md`, section 5)
+- the allied objectives on a province in its map tooltip, in every mode but the air and the naval (`tooltips.md`, section 7)
 
 ## The diary
 

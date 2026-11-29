@@ -119,4 +119,21 @@ public class ProvinceTooltipTests
 		army.SubUnits.Add(new CSubUnit(new CSubUnitType(CProvinceTooltip.HeadquartersBrigade, EUnitBranch.Land)));
 		Assert.True(CProvinceTooltip.IsHeadquarters(army));
 	}
+
+	[Fact]
+	public void The_allied_objectives_on_the_province_follow_outside_the_air_and_naval_modes()
+	{
+		CGameState state = State();
+		// Poland asks Germany to take Warsaw, and Germany asks Poland; two countries in no faction are one to the original.
+		state.AlliedObjectives.Set(Ger, Pol, Warsaw, active: true);
+		state.AlliedObjectives.Set(Pol, Ger, Warsaw, active: true);
+
+		Assert.Equal("Warsaw (Poland)"
+			+ "\n§YPoland§W[OL_AO_THEY_REQUEST][OL_AO_DEFEND]§YWarsaw§W."
+			+ "\n[OL_AO_WE_REQUEST]§YPoland§W[OL_AO_DEFEND]§YWarsaw§W.", Text(state, Warsaw, EMapTooltipMode.Strength));
+		Assert.Equal("Berlin (Germany)", Text(state, Berlin, EMapTooltipMode.Strength));
+		Assert.Equal("", CProvinceTooltip.Objectives(Localise, state, state.Province(Warsaw), EMapTooltipMode.Air, Ger));
+		Assert.Equal("", CProvinceTooltip.Objectives(Localise, state, state.Province(Warsaw), EMapTooltipMode.Naval, Ger));
+		Assert.Equal("", CProvinceTooltip.Objectives(Localise, state, state.Province(Warsaw), EMapTooltipMode.Strength, null));
+	}
 }
