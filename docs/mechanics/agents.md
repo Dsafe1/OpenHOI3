@@ -753,7 +753,7 @@ country's units (`expeditions.md`, section 6), are not touched.
   and `RebuildHoldProvinces` - the third piece; and with it the axis (the path to the objectives at stance 3 and 4), embark and debark, the
   movers between theatres, invasions, the leaders promoted and the units sent abroad by a landless country.~~ Built with
   the third piece, 2026-10-19 (`moving.md`: the axis section 11.6, the promotions section 13, the invasions section 16),
-  and the units sent abroad since (`expeditions.md`, section 6). **The AI's choice of a pride of the fleet** is not built.
+  and the units sent abroad since (`expeditions.md`, section 6). ~~**The AI's choice of a pride of the fleet** is not built.~~ Built 2026-11-29 (`brigadecard.md`, section 4.1).
 - ~~**The transport plane and strategic bomber wants**~~ - built 2026-11-28 (section 9) - and a term of the
   division demand whose source was not read, taken as nought.
 - ~~**The front coverage's hold positions at stance 0**, a stance the AI never chooses.~~ Built 2026-11-28 (section 8.4;

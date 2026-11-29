@@ -469,4 +469,45 @@ public class FleetsAndAirTests
 			command => Assert.IsType<CDetachUnitCommand>(command),
 			command => Assert.IsType<CAttachUnitCommand>(command));
 	}
+
+	// --- the pride of the fleet ---
+
+	[Fact]
+	public void An_AI_country_with_no_pride_names_its_ship_of_the_greatest_hull_the_first_of_equals()
+	{
+		CGameState state = State(out CCountry germany);
+		CSubUnitType Ship(string key, int hull, bool mayBePride)
+		{
+			var type = new CSubUnitType(key, EUnitBranch.Naval);
+			type.Stats.Values.Set(OpenHOI3.Sim.Combat.CNavalBattle.Hull, CFixedPoint.FromInt(hull));
+			type.Flags[CPride.CanBePride] = mayBePride;
+			return type;
+		}
+		CSubUnit Add(CUnit fleet, CSubUnitType type)
+		{
+			var ship = new CSubUnit(type) { Id = ++state.LastUnitId, Unit = fleet };
+			ship.Stats.CopyFrom(type.Stats);
+			fleet.SubUnits.Add(ship);
+			return ship;
+		}
+		CUnit escorts = Fleet(state, germany, Kiel);
+		escorts.SubUnits.Clear();
+		Add(escorts, Ship("destroyer", 5, false));
+		CUnit line = Fleet(state, germany, Kiel);
+		line.SubUnits.Clear();
+		Add(line, Ship("heavy_cruiser", 2, true));
+		CSubUnit first = Add(line, Ship("battleship", 3, true));
+		Add(line, Ship("battleship", 3, true));
+
+		// The destroyer's hull is the greatest but its type may not be one; of the two battleships, the first.
+		OpenHOI3.Sim.Agents.CPrideChoice.Choose(state, germany);
+		CCommand command = Assert.Single(state.Outbox);
+		state.Outbox.Clear();
+		command.Execute(state);
+		Assert.True(first.IsPride);
+
+		// With a pride it names none.
+		OpenHOI3.Sim.Agents.CPrideChoice.Choose(state, germany);
+		Assert.Empty(state.Outbox);
+	}
 }

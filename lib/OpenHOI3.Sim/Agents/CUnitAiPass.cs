@@ -259,6 +259,8 @@ public static class CUnitAiPass
 		CAgents.BindAndAttachOrphans(state, country);
 		if (hour == number % CGameState.HoursPerDay)
 		{
+			// A pride of the fleet where it has none, before the balancing (brigadecard.md, section 4.1).
+			CPrideChoice.Choose(state, country);
 			// The day's powers are worked out in the balancing, which waits for the pass to have run once.
 			if (ai.UnitPassDone)
 			{

@@ -2214,6 +2214,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **France's transport fleet under Beirut by April** (2026-11-29, `agents.md`, section 10.4): with the transports'
+  gathering as the original's, the agents check to `Germany1936_04_20_03` puts the *Flotte générale de transport* under
+  Beirut HQ, which then keeps a sealift (embark 9826, debark 5299), where the save and the build before have it under
+  Strasbourg HQ and Beirut with none - fleets under their theatre 101 of 106 against 103, and Italy's Africa area halved
+  in the same run, not shown to be linked. Which of the three rules the listing widened lets it through - the whole
+  capability, any order, a fleet with no way not passed over - is not found, nor whether the original's Beirut ever
+  lists troops for the sea.
 - **The host's rule on other files is not reviewed in play** (2026-11-25, `multiplayer.md`, section 15): built and
   tried by two processes and by `--click` in the lobby; a lobby between two machines with the rule turned there,
   its tooltip, and a game of differing files run to a midnight wait. In a game that runs, nothing in the chat says

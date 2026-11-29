@@ -48,6 +48,18 @@ The file's `model_overlay` and `background` are not touched.
 
 The dissent is `PRIDE_BASE_REDESIGNATION_DISSENT` (a define, 1), divided by the difference in technology levels plus one where the new ship holds more, and halved where its hull is the greater. Truncated each time; nothing with no old pride.
 
+### 4.1 The AI's pride (`CEU3AI_ChoosePride`)
+
+Built 2026-11-29, read whole on the listing. At its hour, after its agents are made and bound and before the balancing
+(`agents.md`, section 10), a country the AI runs walks its fleets in their order and each fleet's ships: **any ship
+already a pride stops it**, and nothing is named; otherwise, of the ships whose type has `can_be_pride`, the one with the
+greatest hull - its own figure, taken through single precision as a whole number and back - plus the technology levels
+it holds, above nought and the first of equals, is made the pride by the same command the card's button posts, the
+redesignation's dissent with it where an old pride was. A played country's AI names none. **Against the saves**: the
+start save holds 15 prides, from the orders of battle; by 4 January Italy has named *RM Caio Duilio*, and a new game here
+holds the same 16 by then, ship for ship. *Mod-able*: `can_be_pride`, `hull` and the technologies; the rule
+exe-hardcoded.
+
 ## 5. `sunk_ships_view`
 
 From `sunk` alone, another on each press. `label` is `SUNK_SHIP_LABEL`. `list` has a row for every ship on the list of those that have left the game whose sinker is this one, in the order they left, as the list stood when the window opened. A row's `name`, its counter, `country` the sunk ship's owner's flag, `model` its model. No row does anything and nothing has a tooltip.
