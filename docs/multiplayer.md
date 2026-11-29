@@ -393,7 +393,9 @@ the clock running as before, 88 midnights the same after it**, to 7 June.
 **What a load between machines loses**, the save being in the original's keys: the production screen's slider
 locks and the automation of every player but the host, which a save keeps for one player; and a headquarters a
 player other than the host had handed to the AI, whose plan `Take` switches off. To be said in `enhanced.md` with
-the snapshot.
+the snapshot. **The allied objectives** were lost at every such load until 2026-11-29, when the save began keeping
+them (`savegame.md`, section 25); since, a load gives each asker's list back in the save's order and drops a record
+the original's slip left empty - alike on every machine, all loading the same save.
 
 **Built since**: the lobby with a name and an address entered on screen (section 7), a country chosen by a player
 joining a game that runs (section 10), the reason a game ended said on screen, a client's own Lua for an offer's

@@ -190,3 +190,5 @@ pointer, the battle markers, the buildings and the air map's pictures - through 
 pipeline, `maptext.fx` is named nowhere in the executable (`reversing/findings/FINDINGS-farmap.md`), and
 `barchart.fx`, `linechart.fx`, the `scrollingSprite`'s `ScrollTech` (the top bar's day and night strip),
 `masked3dflag.fx`, `terraincognita.fx` and `avatar.fx` belong to things not built - each to be read when its thing is.
+Since 2026-11-29 the allied objectives' markers draw through `masked3dflag.fx` on the canvas, its frame the drawn
+texture (`provinceview.md`, section 6).

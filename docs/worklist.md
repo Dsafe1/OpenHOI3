@@ -2604,7 +2604,7 @@ None of these blocks the list above.
 
 - **The province view leaves out** (2026-10-15, `docs/mechanics/provinceview.md`, *Ours* and *Not established*):
   which provinces the original does not simulate and opens no view on - none is known but the sea's;
-  ~~the weather, which is nought until it is built~~ (built: `weather.md`); and the map's marker for an allied objective - the outliner's row, the alert and the AI's use of one are built (`outliner.md`, section 7; `alerts.md`, section 4). **The
+  ~~the weather, which is nought until it is built~~ (built: `weather.md`); ~~and the map's marker for an allied objective~~ (built 2026-11-29: `provinceview.md`, section 6) - the outliner's row, the alert and the AI's use of one are built (`outliner.md`, section 7; `alerts.md`, section 4). **The
   scaffolding readout under the top bar is put away behind the debug menu's switch, Shift and 4** (`src/Debug`), by
   decision: it alone shows the supply and the country's figures.
 - **Convoy lines leave out** (2026-10-15, `docs/mechanics/convoylines.md`, *Ours*, *Not built* and *Not established*):

@@ -96,6 +96,9 @@ public static class CSaveTop
 			case "theatre" when !node.IsBlock:
 				state.NextTheatreId = (int)CSaveValues.Whole(node.Value);
 				return true;
+			case CSaveAlliedObjectives.Key when node.IsBlock:
+				CSaveAlliedObjectives.Read(state, node, report);
+				return true;
 			case "strategic_warfare" when node.IsBlock:
 				CSaveWarfare.Read(state, node);
 				return true;

@@ -39,7 +39,7 @@ For each pact listed, under `alert_nap_expiry_delayed`, ` - ` and: before it may
 
 ## 4. Allied objectives
 
-`AO_ALERT`, and a line for each province asked about: each country asking in yellow, `, ` and ` AND `, then `OL_AO_THEY_REQUEST`, `OL_AO_DEFEND` where the province's controller is in the player's faction and otherwise `OL_AO_ATTACK`, and the province in yellow.
+`AO_ALERT`, and a line for each record of the player's as the asked country, in their order: each country asking in yellow, `, ` and ` AND `, then `OL_AO_THEY_REQUEST`, `OL_AO_DEFEND` where the province's controller is in the player's faction and otherwise `OL_AO_ATTACK`, and the province in yellow. Up while the player has such a record - **an emptied one among them**, whose line names no one: the original keeps the asked country's record once its last asking is taken back (`provinceview.md`, section 6).
 
 ## 5. Spare IC
 

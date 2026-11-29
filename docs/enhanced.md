@@ -372,6 +372,11 @@ Begun 2026-11-21; as of 2026-11-27.
     section 11.4). A unit in a battle keeps the battle's. The battle's own pass was made to work out a unit's terms
     without touching it for this, a faithful game playing the same hash for hash before and after.
 
+- ✅ **`allied_objective_withdraw`, 2026-11-29**, by the user's word: taking back an allied objective strikes the asked
+  country's record once no one is left in it, as the asker's own side does, where the original strikes it while
+  others are still in it and keeps it, empty, once none are (`mechanics/provinceview.md`, section 6;
+  `CAlliedObjectives.Set`). A name a mod may go without; both arms tested.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -536,6 +541,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 **The game's own state that the save leaves out**
 - ✅ **The event candidates**: a load leaves every country with none until its month turns, as the original's does (`events.md`, section 1; below, *Script, events and weather*), so no event with a mean time to happen fires where the saved game's would have. **Kept in an enhanced save since 2026-11-26** (the fix `saved_event_candidates`; `savegame.md`, section 21); a faithful game's are still lost.
 - ❌ **A relation's fraction**: `value` is written as a whole number.
+- ❌ **The allied objectives' askers' lists**: the save keeps the asked countries' records alone, so a load makes each
+  asker's list again in the asked countries' order and not the order it asked in - the order the AI's priority
+  provinces take - and drops a record the original's slip in taking back left empty, with its outliner row, alert
+  line and map marker (`provinceview.md`, section 6; `savegame.md`, section 25). The empty record does not arise
+  under the fix `allied_objective_withdraw`; the order does in every game.
 - ❌ **A lend-lease convoy's own efficiency**: the original neither writes nor reads it, and a convoy read from a save is
   made whole again, so a route a raid has cut delivers in full from the load where the saved game's would have
   regained a hundredth a day (`aid.md`, section 3; `reversing/findings/FINDINGS-definesuse.md`, section 10).
@@ -733,6 +743,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **An empty expedition offer.** Clearing a fleet's box leaves Accept up, posting nothing useful. `expeditions.md`, 1. *Bug.* Risk: none.
 - ❌ **A new game's history threat is resisted only by the countries set up before the one spreading it** (or mobilised by the history's wars): a later country's ministers' `threat_resistance` is not in its modifier yet. `diplomacy.md`, 5.3. *Ordering artefact.* Risk: small - every later start's threat and effective neutrality.
 - ❌ **A later bookmark's history wars are stamped at the defines' start date**, `last_war` and mobilisation alike, as the lobby replays them with its clock there; so no country at war at a later start has its mobilisation bonus. `war.md`, 4. *Oversight.* Risk: small.
+- ✅ **Taking back an allied objective strikes the asked country's record the wrong way round.** **Mended by the fix `allied_objective_withdraw`, 2026-11-29.** While others are still in it, losing their askings on that side, and not once it is empty, which then lingers in the asked player's outliner, alert 15 and map marker until a load - the save keeps no empty record, so a loaded game parts from one played on there. `provinceview.md`, 6. *Bug.* Risk: small - the AI's priority provinces.
 
 ## Politics and espionage
 

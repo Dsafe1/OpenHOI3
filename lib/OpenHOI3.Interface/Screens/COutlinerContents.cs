@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Transport;
@@ -138,24 +139,19 @@ public static class COutlinerContents
 		}
 	}
 
-	/// <summary>One row a province: first what the player was asked, then what it asked.</summary>
+	/// <summary>
+	/// One row a record: first what the player was asked, then what it asked - an emptied record of the first kind among
+	/// them, as the original keeps one (provinceview.md, section 6).
+	/// </summary>
 	private static void GatherObjectives(CGameState state, CCountryTag player, List<COutlinerRow> rows)
 	{
-		var asked = new HashSet<int>();
-		foreach ((int province, CCountryTag _) in state.AlliedObjectives.AskedOf(player))
+		foreach (CAlliedObjective record in state.AlliedObjectives.RecordsAskedOf(player))
 		{
-			if (asked.Add(province))
-			{
-				rows.Add(new COutlinerRow(EOutlinerSection.AlliedObjectives, Province: province, AskedOfPlayer: true));
-			}
+			rows.Add(new COutlinerRow(EOutlinerSection.AlliedObjectives, Province: record.Province, AskedOfPlayer: true));
 		}
-		var asking = new HashSet<int>();
-		foreach ((int province, CCountryTag _) in state.AlliedObjectives.Asking(player))
+		foreach (CAlliedObjective record in state.AlliedObjectives.RecordsAsking(player))
 		{
-			if (asking.Add(province))
-			{
-				rows.Add(new COutlinerRow(EOutlinerSection.AlliedObjectives, Province: province));
-			}
+			rows.Add(new COutlinerRow(EOutlinerSection.AlliedObjectives, Province: record.Province));
 		}
 	}
 }

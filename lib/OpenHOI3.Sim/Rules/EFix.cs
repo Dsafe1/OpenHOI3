@@ -333,4 +333,12 @@ public enum EFix
 	/// unit in a battle keeps the battle's (docs/mechanics/moving.md, section 11.4).
 	/// </summary>
 	AiOddsFreshDefence,
+
+	/// <summary>
+	/// Taking back an allied objective strikes the asked country's record once no one is left in it, as the asker's own
+	/// side does; the original strikes it while others are still in it - their askings lost on that side - and keeps it,
+	/// empty, once none are, so the asked player's outliner, alert and map marker go on showing it
+	/// (docs/mechanics/provinceview.md, section 6).
+	/// </summary>
+	AlliedObjectiveWithdraw,
 }

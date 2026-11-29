@@ -32,6 +32,7 @@ public sealed class CSetAlliedObjectiveCommand : CCommand
 
 	public override void Execute(CGameState state)
 	{
-		state.AlliedObjectives.Set(Country, Requester, Province, Active);
+		state.AlliedObjectives.Set(Country, Requester, Province, Active,
+			mended: state.Rules.Has(Rules.EFix.AlliedObjectiveWithdraw));
 	}
 }

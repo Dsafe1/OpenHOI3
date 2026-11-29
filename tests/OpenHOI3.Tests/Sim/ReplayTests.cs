@@ -49,6 +49,19 @@ public class ReplayTests
 	}
 
 	/// <summary>
+	/// An allied objective asked or taken back travels whole, so that it runs alike on every machine - the fix
+	/// <c>allied_objective_withdraw</c> asked of the game's own rules there, which every machine shares.
+	/// </summary>
+	[Fact]
+	public void AnAlliedObjectiveTravelsWhole()
+	{
+		CGameState state = State();
+		var sent = new OpenHOI3.Sim.Commands.CSetAlliedObjectiveCommand(new CCountryTag("POL"), new CCountryTag("GER"), 1, active: false);
+		var back = Assert.IsType<OpenHOI3.Sim.Commands.CSetAlliedObjectiveCommand>(ThereAndBack(sent, state));
+		Assert.Equal((sent.Country, sent.Requester, sent.Province, sent.Active), (back.Country, back.Requester, back.Province, back.Active));
+	}
+
+	/// <summary>
 	/// An answer to an event names the event by its id and is read back holding the game's own event, so that it runs:
 	/// read back as a copy it was dropped, and a player's answer never ran on the machine that followed.
 	/// </summary>

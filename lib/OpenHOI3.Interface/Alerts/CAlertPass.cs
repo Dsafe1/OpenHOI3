@@ -463,19 +463,23 @@ public static class CAlertPass
 		return list.Length == 0 ? null : Listing(localise, EAlert.BadSupply, "alert_bad_supply", list.ToString());
 	}
 
-	/// <summary>Alert 15: what the country's friends have asked of it, a line to each province.</summary>
+	/// <summary>
+	/// Alert 15: what the country's friends have asked of it, a line to each record - up while it has one, an emptied
+	/// record among them, whose line names no one (provinceview.md, section 6).
+	/// </summary>
 	private static CAlertShown? AlliedObjectives(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		IReadOnlyList<(int Province, CCountryTag Requester)> asked = state.AlliedObjectives.AskedOf(player.Tag);
+		IReadOnlyList<Sim.Ai.CAlliedObjective> asked = state.AlliedObjectives.RecordsAskedOf(player.Tag);
 		if (asked.Count == 0)
 		{
 			return null;
 		}
 		var lines = new List<string>();
-		foreach (int province in asked.Select(entry => entry.Province).Distinct())
+		foreach (Sim.Ai.CAlliedObjective record in asked)
 		{
-			List<string> names = asked.Where(entry => entry.Province == province)
-				.Select(entry => "§Y" + (state.Country(entry.Requester)?.Name ?? entry.Requester.Value) + "§W").ToList();
+			int province = record.Province;
+			List<string> names = record.Countries
+				.Select(requester => "§Y" + (state.Country(requester)?.Name ?? requester.Value) + "§W").ToList();
 			var line = new StringBuilder();
 			for (int index = 0; index < names.Count; index++)
 			{

@@ -26,6 +26,9 @@ public static class CBillboardMaterial
 		["ALPHABLENDENABLE"] = "1", ["SRCBLEND"] = "SRCALPHA", ["DESTBLEND"] = "INVSRCALPHA",
 	};
 
+	/// <summary>The device's states around the map's objects, for another of them drawn through an effect of its own.</summary>
+	public static IReadOnlyDictionary<string, string> MapObjectStates => States;
+
 	/// <summary>A new material for the plain billboards, or null - with a line in the log - where the effect has no <c>standard</c>.</summary>
 	public static ShaderMaterial? Make(CGuiContext gui, CBillboardTypes billboards)
 	{

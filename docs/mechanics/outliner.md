@@ -50,7 +50,9 @@ tooltip, no collapse.
   a carrier. **Each root is followed by its subordinates, depth first in their order, where the unit is expanded** - a
   collapsed unit hides all below it. A fleet or air unit under a land headquarters is listed twice: in the land tree and
   as a root of its own section.
-- **Allied objectives** (7): first those asked of the player, then those it asked; one row a province.
+- **Allied objectives** (7): first those asked of the player, then those it asked; one row a record - a province -
+  an emptied record of the first kind among them, which the original keeps once its last asking is taken back
+  (`provinceview.md`, section 6).
 - **Bombings** (8, 9): every bombing a unit of the player's is in - in 8 where that unit is an air unit of the
   player's, else in 9. One with no unit of the player's in it is not listed.
 

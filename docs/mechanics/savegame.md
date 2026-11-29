@@ -1081,3 +1081,22 @@ the names of the decisions the country has taken out of its "decisions available
 save's list replaces whatever the country held; a name the game has no decision for - a mod's newer version
 having dropped it - is left out and said in the log. Nothing of the simulation hangs on it, so a game saved and
 loaded plays on as it would have; what the key keeps is the player's own arrangement of an alert.
+
+## 25. The allied objectives
+
+Built 2026-11-29 (`CSaveAlliedObjectives`; `provinceview.md`, section 6). At the top, after `inflation_statistics`
+and before `selectionGroups` and `strategic_warfare`, the original's place
+(`reversing/findings/FINDINGS-savegame.md`, section B):
+
+    allied_objectives=
+    {
+    2 3 1 1 3 2 }
+
+three whole numbers to an asking - the province, who asked and the asked country, a country by its number among
+the countries plus one - out of the asked countries' records alone: country by country in the countries' order,
+record by record, asker by asker. No asking, no key. Read back by asking each in turn, as the original's load
+does, so each asker's own list is made again in the save's order and not the order it asked in, and a record
+emptied by the original's slip in taking back is gone - which `docs/enhanced.md`, *A whole game's replay*, lists.
+A triple naming no country or province known is left out and reported. Checked 2026-11-29 by tests and by `write`
+on `Germany1936_01_07_22`, whose top level came back 29 of 29 blocks the same; none of the reference saves holds
+an asking.

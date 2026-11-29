@@ -200,6 +200,57 @@ whom. Leaving a faction clears every objective either way. The original's AI tak
 provinces its faction's members ask of a country are its priority provinces, a hundred more on an objective's priority
 (`agents.md`, section 7.4).
 
+**How they are kept**, read 2026-11-29 (`reversing/findings/FINDINGS-provinceview.md`, section D). Each country has two
+lists of **records**, a province and the countries of it: as the asked one, who asked; as the asker, whom. Asking finds
+the province's record, or makes one at the end of the list, and adds the country at the end of it unless it is there
+already - each list on its own. **Taking back slips on the asked country's side**: the asker is taken out of the record,
+and then the record is struck **if others are still in it** and kept, empty, if none are. The asker's own list does it
+the right way round - struck once empty. So:
+
+- the last asking taken back leaves the asked country an empty record of the province - which gives no name to any
+  tooltip, but is a row in its outliner, keeps alert 15 up with a line naming no one, and keeps its marker on the map;
+- one asking of two taken back strikes the asked country's whole record, so the other asker's asking is gone from that
+  side - its AI no longer sees it - while the other asker still holds it in its own list, with its marker and its tick.
+
+**An enhanced game mends the slip** with the fix `allied_objective_withdraw` (2026-11-29, by the user's word): the asked
+country's record is struck once no one is left in it, as the asker's is, so neither case above happens. A mod may go
+without it, and a faithful game keeps the original's.
+
+Leaving a faction does it the right way: the country's two lists emptied, and it taken out of every other record of
+either kind, a record it leaves empty struck.
+
+**The save** keeps them as the original's does, since 2026-11-29 (`savegame.md`, section 25): `allied_objectives`,
+three numbers to an asking out of the asked countries' records, read back by asking each in turn. So an empty record
+is never written and after a load it is gone, and each asker's own list comes back in the save's order - the asked
+countries' order - not the order it asked in; the AI's priority provinces follow that list (`agents.md`, section 7.4).
+Both are the original's too, and in `docs/enhanced.md`, *A whole game's replay*.
+
+**The marker on the map** (`allied_objective`, a `Masked3dFlag` of `interface/mapitems.gfx`). At a province the played
+country has a record of as **the asked one** - empty or not - its own flag, in frame 3 where it has also asked others
+to take the province, else frame 2. Otherwise, at a province it has a record of as **the asker** with someone in it,
+the flag of the first of them in the countries' order - not the first asked - in frame 1 where it asked more than one,
+else frame 0. Otherwise none. It is looked at again for the province each time an objective there is asked or taken
+back, and for every province when a game starts, when the session is reset and when a faction is left. *Ours:* worked
+out again every frame the game is not running an hour, which comes to the same.
+
+It is **a square of the type's `size`** (4 by 4) **lying flat on the map**, laid about the province's label point moved
+two west and two south - so its north-east corner is on the point - one above the ground, drawn in the building
+pictures' group and so shown where they are, without the depth test. Its picture is the install's
+`gfx/FX/masked3dflag.fx`, a path no declaration names - a mod replaces the file - technique `Masked3dFlag`:
+
+- the frame is one of `textureFile1`'s `noOfFrames` side by side (`FrameOffset` = 1/frames, then that times the frame);
+- the flag is a cell of the flag atlas (`FlagOffset` = columns, rows, then the cell's corner), read from 0.05 to 0.95
+  across and from −0.1 to 1.2 down - the file's own "totally ad-hoc and magic numbers", which put the flag in the
+  mask's oval;
+- the flag shows where `textureFile2`'s green is and the frame is not; frame and flag are added premultiplied, and
+  blended over the map by the device's states, which the effect leaves.
+
+*Ours:* the flag is the country's own picture, the whole of it a cell, as a shield's is (`interface.md`, section 5) -
+`FlagOffset` (1, 1, 0, 0); a marker is a canvas item of its own, since each one's flag and frame are; and the states
+it blends by are taken to be the map's objects' (`billboard.fx`'s, SRCALPHA and INVSRCALPHA), which the original's
+draw does not set (*inferred*). Checked with `--click` on 2026-11-29: Britain asking France and Iraq to take Calais
+put France's flag in frame 1 at Calais; the run before the ticking, the control, had none there.
+
 ## 7. The other tooltips
 
 | element | main | under it |
@@ -254,6 +305,12 @@ and then of `local_resources` in the province; "\n"; the sources of the good's `
 - The covert operations are listed as the panel opens; pressing one checks nothing and leaves it up; a disabled row
   shows `is_selectable` whatever disabled it, run on after the lacking line.
 - The allied-objectives panel leaves out allies in another faction, and its ticks are read as it opens.
+- Taking an asking back strikes the asked country's record while others are still in it and keeps it, empty, once none
+  are (section 6): an emptied objective stays in the asked player's outliner, alert and map until a load, and one of two
+  askers taking back drops the other's asking from the asked side. Mended in an enhanced game by the fix
+  `allied_objective_withdraw`.
+- The marker reads the flag of the first asked in the countries' order, not the first asked; the asked side's marker
+  shows the player's own flag, not who asked.
 
 ## Ours
 
@@ -276,9 +333,12 @@ and then of `local_resources` in the province; "\n"; the sources of the good's `
 
 ## Not built
 
-- What an asked ally is shown of an allied objective on the map, its marker. ~~The outliner's row, alert 15 and what its
-  AI makes of it~~ are built: the row since 2026-11-03 (`outliner.md`, section 7), the alert since 2026-11-09
-  (`alerts.md`, section 4), the AI's priority provinces since 2026-10-17 (`agents.md`, section 7.4).
+- ~~What an asked ally is shown of an allied objective on the map, its marker.~~ Built 2026-11-29 (section 6), with
+  the records kept as the original keeps them. ~~The outliner's row, alert 15 and what its AI makes of it~~ are built:
+  the row since 2026-11-03 (`outliner.md`, section 7), the alert since 2026-11-09 (`alerts.md`, section 4), the AI's
+  priority provinces since 2026-10-17 (`agents.md`, section 7.4).
+- ~~**The allied objectives are not in the save**, written or read~~ - built 2026-11-29 (section 6; `savegame.md`,
+  section 25).
 - The province pictures, `provimg_<id>.dds`: neither install has one; the path is asked and passed over.
 
 ## Not established

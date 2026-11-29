@@ -58,6 +58,7 @@ public partial class CUnitCounters : Node2D
 	private ShaderMaterial? _pointerMaterial;
 	private CHierarchyLayer _hierarchy = null!;
 	private CBuildingIcons _buildings = null!;
+	private CObjectiveFlags _objectives = null!;
 	private CAirMapLayer _airMap = null!;
 	private CBattleMarkers _markers = null!;
 
@@ -106,6 +107,11 @@ public partial class CUnitCounters : Node2D
 		_buildings = new CBuildingIcons { Name = "Buildings" };
 		_buildings.Setup(map, state, gui, billboards);
 		AddChild(_buildings);
+
+		// In the buildings' group and after them, the markers of allied objectives (provinceview.md, section 6).
+		_objectives = new CObjectiveFlags { Name = "AlliedObjectives", ShowBehindParent = true };
+		_objectives.Setup(map, state, gui, billboards);
+		AddChild(_objectives);
 
 		// Over the buildings, in the air map mode: its rings, large pictures and icons.
 		_airMap = new CAirMapLayer { Name = "AirMap", ShowBehindParent = true };
@@ -199,6 +205,9 @@ public partial class CUnitCounters : Node2D
 
 	/// <summary>The buildings on the map, the ports and the airfields among them.</summary>
 	public CBuildingIcons Buildings => _buildings;
+
+	/// <summary>The markers of the player's allied objectives.</summary>
+	public CObjectiveFlags AlliedObjectives => _objectives;
 
 	/// <summary>The markers of the battles being fought.</summary>
 	public CBattleMarkers Markers => _markers;
@@ -395,6 +404,8 @@ public partial class CUnitCounters : Node2D
 		// In the far view the map is bare: no counter, no building, no line of a hierarchy.
 		bool close = !CMapCamera.IsFarView(CameraHeight());
 		_buildings.Visible = close;
+		_objectives.Visible = close;
+		_objectives.ViewChanged(view);
 		_hierarchy.Visible = close;
 		_markers.Visible = close;
 		_buildings.ViewChanged(view);

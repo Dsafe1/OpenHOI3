@@ -28,6 +28,30 @@ public sealed class CBillboardTypes
 
 	private readonly Dictionary<string, CBillboardType> _types = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>The marker of an allied objective on the map.</summary>
+	public const string AlliedObjective = "allied_objective";
+
+	/// <summary>
+	/// The effect every <c>Masked3dFlag</c> draws through, a fixed path the declaration cannot change - a mod replaces the
+	/// file - and the technique it is drawn with.
+	/// </summary>
+	public const string Masked3dFlagEffectFile = "masked3dflag.fx";
+	public const string Masked3dFlagTechnique = "Masked3dFlag";
+
+	/// <summary>A <c>Masked3dFlag</c>'s keys: the four its loader names, and its name.</summary>
+	private static readonly HashSet<string> FlagKeys = new(StringComparer.OrdinalIgnoreCase)
+	{
+		"name", "textureFile1", "textureFile2", "noOfFrames", "size",
+	};
+
+	private readonly Dictionary<string, CMasked3dFlagType> _flags = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The <c>Masked3dFlag</c> of that name, or null.</summary>
+	public CMasked3dFlagType? FindFlag(string name)
+	{
+		return _flags.TryGetValue(name, out CMasked3dFlagType? type) ? type : null;
+	}
+
 	/// <summary>The key every plain billboard's effect is kept under unless its declaration names another.</summary>
 	public const string PlainEffect = "Billboard";
 
@@ -73,6 +97,14 @@ public sealed class CBillboardTypes
 			foreach (ClausewitzNode container in root.All("objectTypes"))
 			{
 				foreach (ClausewitzNode node in container.Children.Where(child => child.IsBlock
+					&& string.Equals(child.Key, "Masked3dFlag", StringComparison.OrdinalIgnoreCase)))
+				{
+					if (ReadFlag(node, file, warn) is { } flag)
+					{
+						types._flags[flag.Name] = flag;
+					}
+				}
+				foreach (ClausewitzNode node in container.Children.Where(child => child.IsBlock
 					&& (string.Equals(child.Key, "billboardType", StringComparison.OrdinalIgnoreCase)
 						|| string.Equals(child.Key, "weatherBillboardType", StringComparison.OrdinalIgnoreCase))))
 				{
@@ -94,6 +126,35 @@ public sealed class CBillboardTypes
 			}
 		}
 		return types;
+	}
+
+	private static CMasked3dFlagType? ReadFlag(ClausewitzNode node, string file, Action<string> warn)
+	{
+		string name = node.GetString("name");
+		if (name.Length == 0)
+		{
+			warn(CDiagnostics.Located(file, node.Line, "a Masked3dFlag has no name and is left out"));
+			return null;
+		}
+		foreach (ClausewitzNode child in node.Children)
+		{
+			if (child.Key is not null && !FlagKeys.Contains(child.Key))
+			{
+				warn(CDiagnostics.Located(file, child.Line, $"Masked3dFlag '{name}' has a key nothing reads: {child.Key}"));
+			}
+		}
+		ClausewitzNode? size = node.Get("size");
+		return new CMasked3dFlagType
+		{
+			Name = name,
+			File = file,
+			Line = node.Line,
+			FrameFile = node.GetString("textureFile1"),
+			MaskFile = node.GetString("textureFile2"),
+			Frames = Math.Max(1, node.GetInt("noOfFrames", 1)),
+			Width = size?.GetFloat("x") ?? 0f,
+			Depth = size?.GetFloat("y") ?? 0f,
+		};
 	}
 
 	private static CBillboardType? Read(ClausewitzNode node, string file, Action<string> warn)

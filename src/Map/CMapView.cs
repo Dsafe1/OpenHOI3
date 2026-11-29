@@ -2113,6 +2113,12 @@ public partial class CMapView : Node2D
 			_planMarkers.SetObjectives(markers.Objectives);
 			_counters.PlanArrows = markers.Arrows;
 		}
+		if (_counters is not null)
+		{
+			_counters.AlliedObjectives.SetMarkers(_player is { } played
+				? CObjectiveMarkers.Build(_state, played)
+				: new List<CObjectiveMarker>());
+		}
 		if (_names is not null)
 		{
 			_names.Visible = NamesShown() && TextShown;

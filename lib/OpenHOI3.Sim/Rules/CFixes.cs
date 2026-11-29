@@ -61,6 +61,7 @@ public static class CFixes
 		(EFix.GarrisonRating, "garrison_rating"),
 		(EFix.PlanePassengerMarch, "plane_passenger_march"),
 		(EFix.AiOddsFreshDefence, "ai_odds_fresh_defence"),
+		(EFix.AlliedObjectiveWithdraw, "allied_objective_withdraw"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>
