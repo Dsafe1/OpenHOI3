@@ -29,6 +29,7 @@ public class DiplomacyTooltipTests
 		["DIPRELCH_GUARANTEE"] = "Guarantees",
 		["DIPRELCH_DEPENDENCY"] = "Puppet-Master Relationship",
 		["WARNE_THREAT"] = "Mutual Threat is §Y$VAL$§W.\n",
+		["WARNE_CLAIMS"] = "Territorial Claims: §G+$VAL$§W.\n",
 		["WARNE_CONTINENT"] = "Different Continent: §R-$VAL$§W.\n",
 		["WARNE_FACTION"] = "Member of $NAME$ : $VAL$§W.\n",
 		["FACTION_MEMBER_OF"] = "$NAME$ is a $FACTION$ member.",
@@ -124,6 +125,26 @@ public class DiplomacyTooltipTests
 			CDiplomacyTooltips.CeilingLines(Localise, state, germany, italy));
 		Assert.Equal(CFixedPoint.Parse("22.9"), CNeutrality.WarCeiling(state, germany, italy));
 		Assert.Equal("Mutual Threat is §Y0§W.\n", CDiplomacyTooltips.CeilingLines(Localise, state, C(state, ScriptWorld.Pol), germany));
+	}
+
+	[Fact]
+	public void The_claims_line_stands_where_the_ceiling_counts_them()
+	{
+		CGameState state = ScriptWorld.State();
+		state.Defines.Set(CNeutrality.Section, CNeutrality.AtClaims, CFixedPoint.FromInt(20));
+		CCountry germany = C(state, ScriptWorld.Ger);
+		CCountry poland = C(state, ScriptWorld.Pol);
+		Assert.Equal("Mutual Threat is §Y0§W.\n", CDiplomacyTooltips.CeilingLines(Localise, state, germany, poland));
+
+		// The casus belli for the cores, usable on anybody and its goal to be had: twenty more, and the line.
+		state.CasusBelliTypes = new[]
+		{
+			OpenHOI3.Sim.Wars.CCasusBelliType.Null,
+			new OpenHOI3.Sim.Wars.CCasusBelliType(CNeutrality.ClaimsType, 1) { Always = true },
+		};
+		Assert.Equal("Mutual Threat is §Y0§W.\nTerritorial Claims: §G+20§W.\n",
+			CDiplomacyTooltips.CeilingLines(Localise, state, germany, poland));
+		Assert.Equal(CFixedPoint.FromInt(20), CNeutrality.WarCeiling(state, germany, poland));
 	}
 
 	[Fact]

@@ -45,9 +45,7 @@ public static class CNeutrality
 	{
 		CFixedPoint ceiling = CFixedPoint.Max(CFixedPoint.Max(CGameState.Status(country, other).Threat,
 			CGameState.Status(other, country).Threat), CFixedPoint.Zero);
-		Wars.CCasusBelliType claims = Wars.CCasusBellis.Find(state, ClaimsType);
-		if (claims.IsReal && Wars.CCasusBellis.CanUse(state, country, other, claims)
-			&& Wars.CWarGoals.IsAvailable(state, new Wars.CWarGoal(claims, country.Tag, other.Tag), null))
+		if (ClaimsHold(state, country, other))
 		{
 			ceiling += state.Defines[Section, AtClaims];
 		}
@@ -57,6 +55,17 @@ public static class CNeutrality
 		}
 		ceiling += CAlignment.FactionGroup(state, country)?.FactionNeutrality ?? CFixedPoint.Zero;
 		return CFixedPoint.Max(ceiling, CFixedPoint.Zero);
+	}
+
+	/// <summary>
+	/// Whether the ceiling has its claims: the country may use the casus belli for its cores, <c>aquire_all_cores</c>,
+	/// on the other and that goal is to be had - the one test of the ceiling and of its tooltip's line.
+	/// </summary>
+	public static bool ClaimsHold(CGameState state, CCountry country, CCountry other)
+	{
+		Wars.CCasusBelliType claims = Wars.CCasusBellis.Find(state, ClaimsType);
+		return claims.IsReal && Wars.CCasusBellis.CanUse(state, country, other, claims)
+			&& Wars.CWarGoals.IsAvailable(state, new Wars.CWarGoal(claims, country.Tag, other.Tag), null);
 	}
 
 	public const string Section = "diplomacy";

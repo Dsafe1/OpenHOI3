@@ -304,8 +304,9 @@ never is**, the drift line or `DIP_ALIGNED_DRIFT` being written first. Last, the
   line could not show in either. Influence, alignment, pacts,
   embargoes and access have their status lines and the breakdown its access line since 2026-10-13. The
   goal list and the drift list are built (*War goals and influence*, below). The ceiling counts its
-  claims since casus belli were built (`war.md`, section 5), but its tooltip does not yet write the
-  `WARNE_CLAIMS` line (6.2).
+  claims since casus belli were built (`war.md`, section 5), and its tooltip writes the `WARNE_CLAIMS`
+  line since 2026-11-29 (6.2), by the ceiling's own test - read that day, the original's tooltip asking
+  exactly what its ceiling asks (`reversing/findings/FINDINGS-diplomacyview.md`, F.8).
 - ~~**There is no AI**: the arrows do nothing and `trade_automate_checkbox` does nothing.~~ The automation
   arrows hand the screen to the AI and `trade_automate_checkbox` turns Automate Trade (`frontend.md`,
   section 4.4; `trade.md`). The action list holds every kind the original lists - the agreements, aid,

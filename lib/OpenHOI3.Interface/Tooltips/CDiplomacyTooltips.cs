@@ -85,14 +85,19 @@ public static class CDiplomacyTooltips
 	}
 
 	/// <summary>
-	/// What the ceiling for war is made of (section 6.2): the larger threat, the claims where they hold -
-	/// for nobody yet - another continent, and the faction's neutrality where it has any.
+	/// What the ceiling for war is made of (section 6.2): the larger threat, the claims where they hold - by the
+	/// ceiling's own test - another continent, and the faction's neutrality where it has any.
 	/// </summary>
 	public static string CeilingLines(Func<string, string> localise, CGameState state, CCountry player, CCountry chosen)
 	{
 		var text = new StringBuilder();
 		CFixedPoint mutual = CFixedPoint.Max(CGameState.Status(player, chosen).Threat, CGameState.Status(chosen, player).Threat);
 		text.Append(CTextTemplate.Fill(localise("WARNE_THREAT"), ("VAL", CNumberText.Format(mutual, 0))));
+		if (CNeutrality.ClaimsHold(state, player, chosen))
+		{
+			CFixedPoint claims = state.Defines[CNeutrality.Section, CNeutrality.AtClaims];
+			text.Append(CTextTemplate.Fill(localise("WARNE_CLAIMS"), ("VAL", CNumberText.Format(claims, 0))));
+		}
 		if (CNeutrality.OnOtherContinents(state, player, chosen) && !CCountryLists.Neighbours(state, player).Contains(chosen))
 		{
 			CFixedPoint penalty = state.Defines[CNeutrality.Section, CNeutrality.DifferentContinent];
