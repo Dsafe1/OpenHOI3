@@ -176,7 +176,7 @@ public class TopBarTextTests
 	}
 
 	[Fact]
-	public void IcIsWastedThenUsedThenWhatThereWouldBe()
+	public void IcIsWastedThenBaseThenAvailable()
 	{
 		// The original's string for a country wasting 10 of 21: half its IC on a queue
 		// with nothing in it, the rest on supplies, which are never spare, and on consumer goods no more than they need.
@@ -199,7 +199,16 @@ public class TopBarTextTests
 		_country.ProductionShares[(int)EProductionCategory.ConsumerGoods] = new CFixed15(CFixed15.Scale / 2);
 		_country.ProductionShares[(int)EProductionCategory.Supplies] = new CFixed15(CFixed15.Scale / 2);
 
-		Assert.Equal(Green + "0/" + Red + "15/21", CTopBarText.Ic(_state, _country));
+		Assert.Equal(Green + "0/" + Red + "21/15", CTopBarText.Ic(_state, _country));
+	}
+
+	[Fact]
+	public void TheBaseStandsBeforeTheTotalAsTheOriginalsGermanyIn1936()
+	{
+		// The original's bar for Germany on 1 January 1936: base 144, available 201, the tooltip agreeing.
+		_country.TotalIc = 201;
+		_country.BaseIc = 144;
+		Assert.EndsWith("/" + Green + "144/201", CTopBarText.Ic(_state, _country));
 	}
 
 	[Fact]

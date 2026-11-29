@@ -99,19 +99,24 @@ since 2026-11-13, what exiles hand over since 2026-11-14 - and the same sum is t
 
 `confirmed` Three whole numbers and two colours:
 
-    {§R if wasted > 0, else §G} wasted / {§R if base > used, else §G} used / base
+    {§R if wasted > 0, else §G} wasted / {§R if base > used, else §G} base / used
 
 - **wasted** is the IC the country has given a share that the share does not need - the
   original's "available IC" [exe]: the spare IC of each of the five shares but lend-lease
   (`alerts.md`, section 5), added in thousandths and the fraction dropped. It is worked out
   as the bar is drawn from the shares, the queue and the costs as they stand, so **a line
   ordered or cancelled, or a slider moved, shows in it at once**, the clock running or not.
-- **used** is the IC the country has to spend today (`ic.md`).
 - **base** is its provinces' IC summed, whole and unscaled - the original's maximum IC
   (`max_ic` in the fact base), which its tooltip calls "Base IC" too.
+- **used** is the IC the country has to spend today (`ic.md`), the tooltip's "Available IC".
 
-So the first number is red whenever anything is going to waste, and the second whenever the
-country spends less than its provinces' bare IC. The original's: `§R10/§G21/21`. **This said
+So the first number is red whenever anything is going to waste, and the second - the base -
+whenever the country spends less than its provinces' bare IC. The original's: `§R10/§G21/21`,
+and Germany's on 1 January 1936 `77/144/201`, its tooltip "Base IC: 144. Available IC: 201".
+**Until 2026-11-29 the last two stood the other way round**, `used / base`, as the fact base had
+read them - off the order the original converts them, not the order it joins them
+(`reversing/findings/FINDINGS-topbar.md`, `ic_number`); a player found it, and the maintainer's
+screenshot of the original settled it. **This said
 "before the cap" until 2026-11-16** and showed the scaled total before the resource cap,
 which agrees with the base only where nothing scales a country's IC - a 1936 minor, as in that
 example; in July 1941 Germany's base is 197 and its total 334

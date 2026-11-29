@@ -107,8 +107,9 @@ public static class CTopBarText
 	}
 
 	/// <summary>
-	/// IC as three whole numbers: what is going to waste - the spare IC of its shares as they stand now
-	/// (<see cref="CProduction.AvailableIc"/>) - what there is to spend, and what there would be with resources enough.
+	/// IC as three whole numbers, as the original's bar: what is going to waste - the spare IC of its shares as they stand
+	/// now (<see cref="CProduction.AvailableIc"/>) - then the base, its provinces' IC, red where it is more than the
+	/// total, then the total there is to spend: "77/144/201" (<c>docs/mechanics/topbar.md</c>, section 3).
 	/// </summary>
 	public static string Ic(CGameState state, CCountry country)
 	{
@@ -116,8 +117,8 @@ public static class CTopBarText
 		string first = CColouredText.In(wasted > 0 ? CColouredText.Red : CColouredText.Green)
 			+ wasted.ToString(CultureInfo.InvariantCulture);
 		string second = CColouredText.In(country.BaseIc > country.TotalIc ? CColouredText.Red : CColouredText.Green)
-			+ country.TotalIc.ToString(CultureInfo.InvariantCulture);
-		return first + "/" + second + "/" + country.BaseIc.ToString(CultureInfo.InvariantCulture);
+			+ country.BaseIc.ToString(CultureInfo.InvariantCulture);
+		return first + "/" + second + "/" + country.TotalIc.ToString(CultureInfo.InvariantCulture);
 	}
 
 	/// <summary>The hour and the date: <c>0:00 1, January 1936</c>.</summary>
