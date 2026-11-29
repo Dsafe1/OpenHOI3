@@ -287,9 +287,15 @@ each line loads). Until 2026-11-15 this project kept the capital's takes in a po
 
 **IC.** `IC_NUMBER_IRO` with `WASTED`, `BASE` and `AVAILABLE` - section 3's three figures, whole;
 where technology adds to IC, `FROM_TECHNOLOGY` + `": §G+"` + it x 100 to two places + `"%§W\n"`;
-the sources of `global_ic`; and where the country is lent IC, a line of what it gets and one per
-lender. *Not built:* those two lines - lend-lease itself is built since 2026-10-13 (`aid.md`, section 3), and the
-tooltip does not write what a country is lent (`CTopBarTooltips.Ic`).
+the sources of `global_ic`; and **while anyone gives the country lend-lease** - its list of givers not empty -
+`"\n"` + `LEND_LEASE_RECEIVED_VALUE` with `VAL` the lend-lease IC its last day made, whole; then for each giver of
+that day's copy of the list (`aid.md`, section 3), `"\n- @"` + the giver's tag + `" "` + its name + `" "` + what it
+had sent and was not yet IC, **held to the most the giver may give** + `" "` + `LEND_LEASE_MAX_VALUE` with `MAX` that
+most - the giver's IC times its share (`aid.md`, section 3) - both to three places. So a giver that began today is
+named only from the receiver's next day, and one that stopped since is still named while another gives, the list
+being yesterday's.
+`confirmed` (`reversing/findings/FINDINGS-topbartooltip.md`, section 4). Built 2026-11-29; until then the tooltip
+wrote nothing of lend-lease.
 
 **Dissent.** `DISSENTV_IRO` with `CHANGE` - `§R` rising, `§Y` still, `§G` falling, and the day's
 change **rounded** to two places, where every other figure here is cut; then, where they say

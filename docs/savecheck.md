@@ -192,7 +192,10 @@ then the save's list, as the original appends it - 22 figures for 11 (section 12
 (section 13), and the top level's counters, flags, victory conditions, fired events and fronts (section 14), and a
 country's exile, goods pools, battles fought, strategic warfare, alignment and lend-lease (section 15), and its AI's
 strategies and theatres but for the figures nothing holds (section 16); `write <install> new <start save>` writes a new game
-beside the start save, its history counter the save's 5,608 and its pacts the save's in its order. Run it after
+beside the start save, its history counter the save's 5,608 and its pacts the save's in its order. On 2026-11-29
+`keys=lend_lease,lendlease` gave no lend-lease key missing, added or differing in `Germany1936_03_31_19`,
+`Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave`, the three `*_yesterday` keys held since; main's
+build beside it listed those three as in the save and not written. Run it after
 touching `CSaveWriter`, `CSaveUnitWriter`, a reader's `Write`, how a pact is numbered or anything they write.
 
 ## `checksum`

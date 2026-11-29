@@ -75,6 +75,45 @@ public class SaveCountryFiguresTests
 	}
 
 	[Fact]
+	public void Yesterdays_lend_lease_is_written_after_todays_and_an_income_only_where_it_is_not_nought()
+	{
+		CGameState state = World();
+		CCountry britain = state.Country(new CCountryTag("ENG"))!;
+		CCountry america = state.Country(new CCountryTag("USA"))!;
+		britain.LendLeaseReceived.Add(new CLendLeaseReceipt(america.Tag) { Amount = 5407 });
+		britain.LendLeaseReceivedYesterday.Add(new CLendLeaseReceipt(america.Tag) { Amount = 4481 });
+		britain.LendLeaseIncome = 5407;
+		britain.LendLeaseIncomeYesterday = 4000;
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+
+		CSaveLendLease.Write(writer, state, britain);
+
+		// The order of a save of March 1936's, Britain's block there.
+		const string text =
+			"lend_lease_from=\r\n{\r\n3 }\r\nlend_lease_from_values=\r\n{\r\n5.407 }\r\n" +
+			"lend_lease_from_yesterday=\r\n{\r\n3 }\r\nlend_lease_from_yesterday_values=\r\n{\r\n4.481 }\r\n" +
+			"lend_lease_income=5.407\r\nlend_lease_income_yesterday=4.000\r\n";
+		Assert.Equal(text, writer.Text);
+
+		britain.LendLeaseReceivedYesterday.Clear();
+		britain.LendLeaseIncomeYesterday = 0;
+		var report = new CSaveReport();
+		CSaveLendLease.Read(state, britain, ClausewitzParser.Parse("ENG=\r\n{\r\n" + text + "}\r\n").Get("ENG")!, report);
+		CLendLeaseReceipt yesterday = Assert.Single(britain.LendLeaseReceivedYesterday);
+		Assert.Equal((america.Tag, 4481L, 4000L), (yesterday.Giver, yesterday.Amount, britain.LendLeaseIncomeYesterday));
+
+		// A receiver whose income is nought writes none, as the original's Chinese block of an autosave.
+		britain.LendLeaseIncome = 0;
+		britain.LendLeaseIncomeYesterday = 0;
+		britain.LendLeaseReceivedYesterday.Clear();
+		var plain = new CSaveTextWriter();
+		plain.OpenRoot();
+		CSaveLendLease.Write(plain, state, britain);
+		Assert.Equal("lend_lease_from=\r\n{\r\n3 }\r\nlend_lease_from_values=\r\n{\r\n5.407 }\r\n", plain.Text);
+	}
+
+	[Fact]
 	public void Strategic_warfare_is_read_whole_and_written_with_its_entries_at_column_0()
 	{
 		CGameState state = World();

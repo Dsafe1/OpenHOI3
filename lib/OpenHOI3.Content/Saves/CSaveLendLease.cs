@@ -15,11 +15,11 @@ namespace OpenHOI3.Content.Saves;
 /// </summary>
 public static class CSaveLendLease
 {
-	/// <summary>The keys of a country block this reads; the receiver's three of yesterday are not held.</summary>
+	/// <summary>The keys of a country block this reads.</summary>
 	public static readonly string[] Keys =
 	{
 		"lendlease_targets", "lendlease_distributions", "lendlease_effectiveness", "lend_lease_from", "lend_lease_from_values",
-		"lend_lease_income",
+		"lend_lease_from_yesterday", "lend_lease_from_yesterday_values", "lend_lease_income", "lend_lease_income_yesterday",
 	};
 
 	public static void Read(CGameState state, CCountry country, ClausewitzNode node, CSaveReport report)
@@ -39,17 +39,26 @@ public static class CSaveLendLease
 				});
 			}
 		}
-		country.LendLeaseReceived.Clear();
-		List<CCountry?> givers = Countries(state, node.Get("lend_lease_from"), report);
-		List<long> amounts = Figures(node.Get("lend_lease_from_values"));
+		ReadReceipts(state, country.LendLeaseReceived, node, "lend_lease_from", report);
+		ReadReceipts(state, country.LendLeaseReceivedYesterday, node, "lend_lease_from_yesterday", report);
+		country.LendLeaseIncome = CSaveValues.Fixed(node, "lend_lease_income").Raw;
+		country.LendLeaseIncomeYesterday = CSaveValues.Fixed(node, "lend_lease_income_yesterday").Raw;
+	}
+
+	/// <summary>A list of receipts: its givers under the key, what each has sent under the key and <c>_values</c>.</summary>
+	private static void ReadReceipts(CGameState state, List<CLendLeaseReceipt> receipts, ClausewitzNode node, string key,
+		CSaveReport report)
+	{
+		receipts.Clear();
+		List<CCountry?> givers = Countries(state, node.Get(key), report);
+		List<long> amounts = Figures(node.Get(key + "_values"));
 		for (int i = 0; i < givers.Count; i++)
 		{
 			if (givers[i] is { } giver)
 			{
-				country.LendLeaseReceived.Add(new CLendLeaseReceipt(giver.Tag) { Amount = i < amounts.Count ? amounts[i] : 0 });
+				receipts.Add(new CLendLeaseReceipt(giver.Tag) { Amount = i < amounts.Count ? amounts[i] : 0 });
 			}
 		}
-		country.LendLeaseIncome = CSaveValues.Fixed(node, "lend_lease_income").Raw;
 	}
 
 	/// <summary>Each country by its number plus one; a number of no country is reported and stands as none.</summary>
@@ -76,7 +85,11 @@ public static class CSaveLendLease
 
 	private static long Number(CGameState state, CCountryTag tag) => (state.Country(tag)?.Index ?? -1) + 1;
 
-	/// <summary>The giver's three lists while it gives, then the receiver's while it receives, and its income.</summary>
+	/// <summary>
+	/// The giver's three lists while it gives; then the receiver's two lists of receipts, today's and yesterday's, each
+	/// while it holds any; then its income and yesterday's IC, each where it is not nought - the original's order and its
+	/// tests, in every reference save that has them.
+	/// </summary>
 	public static void Write(CSaveTextWriter writer, CGameState state, CCountry country)
 	{
 		if (country.LendLeaseGiving.Count > 0)
@@ -85,11 +98,24 @@ public static class CSaveLendLease
 			writer.Figures("lendlease_distributions", country.LendLeaseGiving.Select(gift => new CFixedPoint(gift.Weight)));
 			writer.Figures("lendlease_effectiveness", country.LendLeaseGiving.Select(gift => new CFixedPoint(gift.Effectiveness)));
 		}
-		if (country.LendLeaseReceived.Count > 0)
+		WriteReceipts(writer, state, country.LendLeaseReceived, "lend_lease_from");
+		WriteReceipts(writer, state, country.LendLeaseReceivedYesterday, "lend_lease_from_yesterday");
+		if (country.LendLeaseIncome != 0)
 		{
-			writer.Numbers("lend_lease_from", country.LendLeaseReceived.Select(receipt => (long)Number(state, receipt.Giver)));
-			writer.Figures("lend_lease_from_values", country.LendLeaseReceived.Select(receipt => new CFixedPoint(receipt.Amount)));
 			writer.Fixed("lend_lease_income", new CFixedPoint(country.LendLeaseIncome));
+		}
+		if (country.LendLeaseIncomeYesterday != 0)
+		{
+			writer.Fixed("lend_lease_income_yesterday", new CFixedPoint(country.LendLeaseIncomeYesterday));
+		}
+	}
+
+	private static void WriteReceipts(CSaveTextWriter writer, CGameState state, List<CLendLeaseReceipt> receipts, string key)
+	{
+		if (receipts.Count > 0)
+		{
+			writer.Numbers(key, receipts.Select(receipt => (long)Number(state, receipt.Giver)));
+			writer.Figures(key + "_values", receipts.Select(receipt => new CFixedPoint(receipt.Amount)));
 		}
 	}
 }

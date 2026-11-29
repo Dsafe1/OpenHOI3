@@ -136,7 +136,10 @@ them, not made to sum to anything; the AI sets each to its receiver's IC.
 whole IC is added to its total IC and kept as its **lend-lease IC**, needing no resources - so it lands
 whatever the stockpile holds. It is taken out of the givers' receipts in order, the fraction below 1.000
 staying with the latest. A country owning no province makes none of it. Ending a giving takes that giver's
-part off the income, never below nought.
+part off the income, never below nought. **Before that drain** the givers' receipts are copied as **yesterday's**,
+and `ll` x 1000 kept as yesterday's lend-lease IC; with no giver the copy is empty and both incomes nought. Nothing
+in the game reads the two but the top bar's IC tooltip (`topbar.md`, section 14), and the save keeps them
+(`lend_lease_from_yesterday`, `_values` and `lend_lease_income_yesterday`; `savegame.md`, section 15).
 
 **The lend-lease IC is free to the other five shares** (`confirmed`, E.3): each share's part of it is its
 fraction of `ll`, `floor(share * ll * 1000 / 32768)` thousandths, and is not charged against resources -

@@ -665,7 +665,9 @@ Both ways, each where the original writes it in a country block [exe] (`FINDINGS
 | `historical_friends` | `{ TAG TAG }`, on one line, a tag given twice held twice | its historical friends (`aistrategy.md`, section 9.2) | straight before `mobilize`, only where it has any - since 2026-11-21; no reference save holds one |
 | `alignment` | `position = { x y }`, an empty line after it | where it stands on the triangle | after `mobilize` |
 | `lendlease_targets`, `lendlease_distributions`, `lendlease_effectiveness` | whom it gives to, each one's weight and effectiveness | the giving, in order | after `cabinet`, only while it gives (`CSaveLendLease`) |
-| `lend_lease_from`, `lend_lease_from_values`, `lend_lease_income` | whom it receives from, what each has sent not yet made IC, and the whole of that | the receipts, in order, and the income | then, only while it receives |
+| `lend_lease_from`, `lend_lease_from_values` | whom it receives from and what each has sent not yet made IC | the receipts, in order | then, only while it has any |
+| `lend_lease_from_yesterday`, `lend_lease_from_yesterday_values` | the same as its last day copied them, before making IC of them | yesterday's receipts | then, only while it has any (since 2026-11-29) |
+| `lend_lease_income`, `lend_lease_income_yesterday` | the whole of what it has been sent and not made IC; the lend-lease IC its last day made | the income and yesterday's | then, each only where not nought (the second since 2026-11-29; the first was written at nought while it received until then) |
 
 **A country in the lend-lease lists is its number among the countries plus one** - the null country `---` being
 0, as in the spies' lists (section 13): Britain is 3 and the United States 5 in every save.
@@ -675,8 +677,10 @@ host's stockpile where its own is the save's.
 
 **`prov_vp`**, the victory points of the provinces the country controls, is written since 2026-11-19 by that sum, after
 `cabinet` - 107 of 107 in a BlackICE start save and in one of March 1936 - and **`offmap_vp`** after it as nought, its
-figure in every reference save. **Not held, so not written**: lend-lease's `lend_lease_from_yesterday`,
-`lend_lease_from_yesterday_values` and `lend_lease_income_yesterday`.
+figure in every reference save. Lend-lease's `lend_lease_from_yesterday`, `lend_lease_from_yesterday_values` and
+`lend_lease_income_yesterday`, not held until 2026-11-29, are held, read and written since (`aid.md`, section 3): the
+lend-lease keys of `Germany1936_03_31_19`, `Ireland1941_03_30_05`, `Ireland1941_07_16_07` and `oldautosave` written
+back with none missing, none added and none differing.
 
 **Checked** on 2026-11-06 with each key's text set beside the save's, in `Germany1936_01_01_00`, `_03_31_19` (the
 lend-lease of March 1936), `_04_20_03` and `_09_02_21`, `Ireland1936_03_11_04`, `1937_07_05_02`, `1937_10_03_21`,
@@ -871,8 +875,9 @@ Each of these was dropped here, most with no report, and is read and written bot
 
 **Still read by nothing here, each reported**: a country's `human`, `prov_vp`, `offmap_vp` (worked out again as a game is
 entered - the writer makes the first two again, section 15), `last_mission_cancel` (the null date in every save, written
-so) and the three `lend_lease_*_yesterday`. The original reads all of them. A province's `capital` and `history`,
-`nocategory` and a brigade's, ship's and wing's `home` were on this list until 2026-11-19 (sections 4, 5 and 12).
+so). The original reads all of them. A province's `capital` and `history`,
+`nocategory` and a brigade's, ship's and wing's `home` were on this list until 2026-11-19 (sections 4, 5 and 12), and
+the three `lend_lease_*_yesterday` until 2026-11-29 (section 15).
 `out_of_supply_days` and the top level's three graph statistics were on this list until later the same day
 (`supply.md`, section 18; `statistics.md`, section 5), and a unit's `country_intel` until the next section.
 

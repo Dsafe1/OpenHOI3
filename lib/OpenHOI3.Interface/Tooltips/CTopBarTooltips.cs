@@ -230,6 +230,32 @@ public static class CTopBarTooltips
 			("BASE", country.BaseIc.ToString(CultureInfo.InvariantCulture))));
 		text.Append(FromTechnology(localise, country.Technology[TechnologyIc]));
 		text.Append(CModifierText.Sources(localise, country.ModifierSources, GlobalIc));
+		text.Append(LendLease(localise, state, country));
+		return text.ToString();
+	}
+
+	/// <summary>
+	/// The lend-lease it is lent, while anyone gives it any: the IC its day last made of it, whole; then each giver of
+	/// that day, <c>"\n- @"</c>, its tag and its name, what it had sent - held to the most it may give - and that most,
+	/// both to three places (<c>docs/mechanics/topbar.md</c>, section 14).
+	/// </summary>
+	public static string LendLease(Func<string, string> localise, CGameState state, CCountry country)
+	{
+		if (country.LendLeaseReceived.Count == 0)
+		{
+			return "";
+		}
+		var text = new StringBuilder("\n").Append(CTextTemplate.Fill(localise("LEND_LEASE_RECEIVED_VALUE"),
+			("VAL", CNumberText.Format(new CFixedPoint(country.LendLeaseIncomeYesterday), 0))));
+		foreach (Sim.Aid.CLendLeaseReceipt receipt in country.LendLeaseReceivedYesterday)
+		{
+			CCountry? giver = state.Country(receipt.Giver);
+			long most = giver is null ? 0 : Sim.Aid.CLendLease.SliderLimit(state, giver).Raw;
+			long sent = Math.Min(receipt.Amount, most);
+			text.Append("\n- @").Append(receipt.Giver.Value).Append(' ').Append(giver?.Name ?? receipt.Giver.Value).Append(' ')
+				.Append(CNumberText.Format(new CFixedPoint(sent), 3)).Append(' ')
+				.Append(CTextTemplate.Fill(localise("LEND_LEASE_MAX_VALUE"), ("MAX", CNumberText.Format(new CFixedPoint(most), 3))));
+		}
 		return text.ToString();
 	}
 

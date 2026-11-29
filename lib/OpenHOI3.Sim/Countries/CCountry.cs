@@ -759,6 +759,15 @@ public sealed class CCountry
 	/// <summary>Lend-lease received and not yet made IC, in thousandths of IC.</summary>
 	public long LendLeaseIncome { get; set; }
 
+	/// <summary>
+	/// <see cref="LendLeaseReceived"/> as it stood when its day last made it IC, before that drained it - what the top
+	/// bar's IC tooltip names each giver with. Emptied and copied in that day only, kept in the save.
+	/// </summary>
+	public List<Aid.CLendLeaseReceipt> LendLeaseReceivedYesterday { get; } = new();
+
+	/// <summary>The lend-lease IC its day last made, in thousandths - a whole IC's - or nought with no giver then.</summary>
+	public long LendLeaseIncomeYesterday { get; set; }
+
 	/// <summary>The whole IC its lend-lease made today, part of <see cref="TotalIc"/>, needing no resources.</summary>
 	public int LendLeaseIc { get; set; }
 

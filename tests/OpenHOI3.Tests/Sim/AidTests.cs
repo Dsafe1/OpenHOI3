@@ -386,6 +386,16 @@ public class AidTests
 		Assert.Equal(9, poland.LendLeaseIc);
 		Assert.Equal(997, poland.LendLeaseIncome);
 		Assert.Equal(997, poland.LendLeaseReceived[0].Amount);
+		// Yesterday's is the copy before the drain, and the IC made a whole number's thousandths.
+		CLendLeaseReceipt yesterday = Assert.Single(poland.LendLeaseReceivedYesterday);
+		Assert.Equal((germany.Tag, 9997L), (yesterday.Giver, yesterday.Amount));
+		Assert.Equal(9000, poland.LendLeaseIncomeYesterday);
+
+		// With no giver left, both are nought again on its next day.
+		poland.LendLeaseReceived.Clear();
+		CLendLeaseIc.Receive(poland);
+		Assert.Empty(poland.LendLeaseReceivedYesterday);
+		Assert.Equal(0, poland.LendLeaseIncomeYesterday);
 	}
 
 	[Fact]

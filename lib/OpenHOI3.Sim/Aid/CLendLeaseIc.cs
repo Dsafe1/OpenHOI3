@@ -57,16 +57,27 @@ public static class CLendLeaseIc
 
 	/// <summary>
 	/// The receiver's day, after its resource cap: the whole IC of its income added to its total and kept as
-	/// its lend-lease IC, taken out of its givers' receipts in order, the fraction left with the latest.
+	/// its lend-lease IC, taken out of its givers' receipts in order, the fraction left with the latest. Before that
+	/// drain the receipts are copied as yesterday's, with the IC made, for the top bar; with no giver both are nought.
 	/// </summary>
 	public static void Receive(CCountry receiver)
 	{
 		long whole = receiver.LendLeaseIncome / CFixedPoint.Scale;
 		receiver.TotalIc += (int)whole;
 		receiver.LendLeaseIc = (int)whole;
-		if (receiver.LendLeaseReceived.Count == 0)
+		receiver.LendLeaseReceivedYesterday.Clear();
+		if (receiver.LendLeaseReceived.Count > 0)
+		{
+			foreach (CLendLeaseReceipt receipt in receiver.LendLeaseReceived)
+			{
+				receiver.LendLeaseReceivedYesterday.Add(new CLendLeaseReceipt(receipt.Giver) { Amount = receipt.Amount });
+			}
+			receiver.LendLeaseIncomeYesterday = whole * CFixedPoint.Scale;
+		}
+		else
 		{
 			receiver.LendLeaseIncome = 0;
+			receiver.LendLeaseIncomeYesterday = 0;
 		}
 		long left = whole * CFixedPoint.Scale;
 		foreach (CLendLeaseReceipt receipt in receiver.LendLeaseReceived)

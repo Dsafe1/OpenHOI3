@@ -303,4 +303,35 @@ public class TopBarTooltipTests
 		Assert.Same(CTooltip.Empty, For(state, germany, "DateText"));
 		Assert.Same(CTooltip.Empty, For(state, germany, "topbarbutton_diplo"));
 	}
+
+	[Fact]
+	public void The_ic_tooltip_names_yesterdays_lend_lease_and_each_giver_held_to_the_most_it_may_give()
+	{
+		var usa = new CCountry { Tag = new CCountryTag("USA"), Name = "United States", DefinitionFile = "", TotalIc = 100 };
+		var britain = new CCountry { Tag = new CCountryTag("ENG"), Name = "United Kingdom", DefinitionFile = "" };
+		var defines = new CDefines();
+		defines.Set("diplomacy", "LEND_LEASE_MAX_IC_LOW", CFixedPoint.Parse("0.05"));
+		defines.Set("diplomacy", "LEND_LEASE_MAX_IC_HIGH", CFixedPoint.Parse("0.9"));
+		defines.Set("diplomacy", "LEND_LEASE_NEUTRALITY_LIMIT", CFixedPoint.FromInt(60));
+		var state = new CGameState(new CDate(1941, 3, 1), new[] { new CProvince(0, "", isSea: false) }, new[] { usa, britain },
+			defines: defines);
+		static string Words(string key) => key switch
+		{
+			"LEND_LEASE_RECEIVED_VALUE" => "Received by Lend-Lease: §G$VAL$§!",
+			"LEND_LEASE_MAX_VALUE" => "(Max: §G$MAX$§!)",
+			_ => key,
+		};
+
+		// Nobody gives: nothing is said.
+		Assert.Equal("", CTopBarTooltips.LendLease(Words, state, britain));
+
+		usa.LendLeaseGiving.Add(new OpenHOI3.Sim.Aid.CLendLeaseGift(britain.Tag) { Weight = 500, Effectiveness = 1000 });
+		britain.LendLeaseReceived.Add(new OpenHOI3.Sim.Aid.CLendLeaseReceipt(usa.Tag) { Amount = 12345 });
+		britain.LendLeaseReceivedYesterday.Add(new OpenHOI3.Sim.Aid.CLendLeaseReceipt(usa.Tag) { Amount = 95500 });
+		britain.LendLeaseIncomeYesterday = 95000;
+
+		// At neutrality nought America may give nine tenths of its 100 IC, so the 95.5 sent is held to 90.
+		Assert.Equal("\nReceived by Lend-Lease: §G95§!\n- @USA United States 90.000 (Max: §G90.000§!)",
+			CTopBarTooltips.LendLease(Words, state, britain));
+	}
 }
