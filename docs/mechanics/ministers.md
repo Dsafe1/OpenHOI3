@@ -169,8 +169,8 @@ dissent and the IC.
 his slider automation is above nought, the same call is made for it at the end of its day with **his level, 1 to 3, and
 his lend-lease share as it stands** - its fifteen binary places as a number, never below nought - and no
 `BalanceLendLeaseSliders` after it [exe]. At level 0 nothing is called for it; with production handed over, the AI's call
-at level 0. The production screen's arrow that raises the level sets the sliders by it at once in the original - here at
-the next hour (`frontend.md`, *Ours*).
+at level 0. The production screen's arrow that sets a level above nought sets the sliders by it at once, the
+clock running or not - here too since 2026-11-29 (`CSetSliderAutomationCommand`; `frontend.md`, section 4.4).
 
 Their Finest Hour's script raises consumer goods for dissent, scales supplies by the stockpile, sets lend-lease to a
 "preferred" share where the country gives any, and hands the six to **`CAI.FastNormalizeByPriority(level, ...)`**:

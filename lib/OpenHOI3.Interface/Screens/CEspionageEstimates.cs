@@ -74,7 +74,7 @@ public sealed class CEspionageEstimates
 		{
 			made.Boxes[element] = noIntel ? Unknown : Stock(random, state, chosen, goods, goodsSpread);
 		}
-		made.Boxes["ic_number"] = noIntel ? "?/?/?" : Ic(chosen);
+		made.Boxes["ic_number"] = noIntel ? "?/?/?" : Ic(state, chosen);
 		long dissent = Clamped(random, chosen.Dissent.Raw, 0, 100000, uncertainty * (1f - bonus));
 		made.Boxes["dissent_number"] = noIntel ? Unknown : CNumberText.Format(new CFixedPoint(dissent), 2);
 		long unity = Clamped(random, chosen.NationalUnity.Raw, 0, 100000, uncertainty);
@@ -96,9 +96,9 @@ public sealed class CEspionageEstimates
 	/// The IC, exact: what goes to waste, the provinces' IC before any bonus, and the IC it has - the first two red or
 	/// green.
 	/// </summary>
-	public static string Ic(CCountry country)
+	public static string Ic(CGameState state, CCountry country)
 	{
-		int wasted = CProduction.Wasted(country);
+		int wasted = CProduction.AvailableIc(state, country);
 		return CColouredText.In(wasted > 0 ? CColouredText.Red : CColouredText.Green) + wasted.ToString(CultureInfo.InvariantCulture)
 			+ "/" + CColouredText.In(country.BaseIc > country.TotalIc ? CColouredText.Red : CColouredText.Green)
 			+ country.BaseIc.ToString(CultureInfo.InvariantCulture) + "/" + country.TotalIc.ToString(CultureInfo.InvariantCulture);

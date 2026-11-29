@@ -2269,6 +2269,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   declared 1920 wide) stops short of the right edge; **a mod lists such elements under `openhoi_unscaled`** and
   they keep their size (`interface.md`, section 9), as BlackICE's `interface/openhoi/unscaled.gui` does - the base
   game has no list and shows both. Of the country screens only diplomacy was looked at off 100%, at 70%.
+- **The production figures follow an order at once** (2026-11-29, found in play): the top bar's wasted IC, its
+  tooltip, the intelligence screen's IC estimate and the wasted IC alert are the original's one sum, the spare IC of
+  the shares as they stand, where the bar had a sum of ours over the last day's spending that moved only at midnight
+  (`topbar.md`, section 3; `alerts.md`, section 5); and the slider automation's arrow sets the sliders at once, the
+  clock stopped or not (`frontend.md`, section 4.4). Tried with `--click` as Germany on a paused new game: a division
+  ordered took the bar from 97 to 88 and the production need from 13.98 to 25.57, and Prioritize Production moved all
+  five sliders.
 - **A country at peace puts a rising down** (2026-11-26, `agents.md`, section 8.2, step 7): found in play - "they
   just surround them and wait" - the unit AI's frontier was at war beside a declared war's land alone, where the
   original's asks its whole enemy test, the rebels and a war nobody declared with it. Tried with

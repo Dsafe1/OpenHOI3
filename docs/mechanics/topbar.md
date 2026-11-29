@@ -101,9 +101,11 @@ since 2026-11-13, what exiles hand over since 2026-11-14 - and the same sum is t
 
     {§R if wasted > 0, else §G} wasted / {§R if base > used, else §G} used / base
 
-- **wasted** is the IC the country has given a share that the share does not need: what
-  each of the five shares but lend-lease was given beyond what it spent, added up, and
-  the fraction dropped.
+- **wasted** is the IC the country has given a share that the share does not need - the
+  original's "available IC" [exe]: the spare IC of each of the five shares but lend-lease
+  (`alerts.md`, section 5), added in thousandths and the fraction dropped. It is worked out
+  as the bar is drawn from the shares, the queue and the costs as they stand, so **a line
+  ordered or cancelled, or a slider moved, shows in it at once**, the clock running or not.
 - **used** is the IC the country has to spend today (`ic.md`).
 - **base** is its provinces' IC summed, whole and unscaled - the original's maximum IC
   (`max_ic` in the fact base), which its tooltip calls "Base IC" too.
@@ -115,13 +117,13 @@ which agrees with the base only where nothing scales a country's IC - a 1936 min
 example; in July 1941 Germany's base is 197 and its total 334
 (`reversing/findings/FINDINGS-liveread.md`, section 108).
 
-*Ours:* lend-lease spends only what it hands its receivers (since 2026-10-13, `aid.md`, section 3), and production,
-reinforcement and upgrades spend only
-what their queue and their units take (`production.md`, `buildqueue.md`, `upkeep.md`), so
-much of a country's IC shows as wasted, in red, until its sliders are set to what is
-needed. That is true, and it is the bar saying so.
-How the original rounds each share's spare IC before adding them is not read; here the
-five are added in thousandths and cut once.
+**Until 2026-11-29 this was another sum**, of what each share was given over what the last
+day's pass had *spent* - ours, built before the original's was read. It moved only at
+midnight, so a division just ordered left the figure where it was, which is how it was
+found in play; and it never counted consumer goods as spare. The original's is one sum for
+the bar, its tooltip, the intelligence screen's estimate and the wasted IC alert
+(`reversing/findings/FINDINGS-topbar.md`, `FINDINGS-alerts.md`), and so it is here
+(`CProduction.AvailableIc`).
 
 ## 4. The date
 

@@ -29,12 +29,6 @@ public sealed class CPlayerAutomation
 	/// </summary>
 	public int Sliders { get; set; }
 
-	/// <summary>
-	/// The slider automation set above nought and its sliders not yet set by it - which the original does at once and this
-	/// at the next hour (<c>docs/mechanics/frontend.md</c>, *Ours*). Not saved.
-	/// </summary>
-	public bool SlidersDue { get; set; }
-
 	public bool Has(EAutomation area) => Flags[(int)area] == 1;
 
 	/// <summary>The levels of the slider automation.</summary>

@@ -76,12 +76,7 @@ public static class CCountryEconomyMethods
 			})
 			.Method("GetUsedIC", call =>
 			{
-				long used = 0;
-				foreach (CConstruction line in Of(call).Constructions)
-				{
-					used += line.Cost.Raw;
-				}
-				return call.Return(api.Fixed(new CFixedPoint(used)));
+				return call.Return(api.Fixed(CBuildQueue.UsedIc(Of(call))));
 			})
 			.Method("GetConstructions", call =>
 			{

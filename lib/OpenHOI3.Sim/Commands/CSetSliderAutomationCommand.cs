@@ -1,11 +1,13 @@
+using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Settings;
 
 namespace OpenHOI3.Sim.Commands;
 
 /// <summary>
 /// The production screen's slider automation set, 0 Manual Control to 3 Prioritize Reinforcement; a level above nought
-/// sets the sliders by it at the next hour, where the original's arrow sets them at once. See
-/// <c>docs/mechanics/frontend.md</c>, section 4.4; <c>docs/mechanics/ministers.md</c>, section 5.
+/// sets the sliders by it at once, as the original's arrow does - the clock running or not - and each day after. Until
+/// 2026-11-29 the first setting waited for the next hour. See <c>docs/mechanics/frontend.md</c>, section 4.4;
+/// <c>docs/mechanics/ministers.md</c>, section 5.
 /// </summary>
 public sealed class CSetSliderAutomationCommand : CCommand
 {
@@ -24,6 +26,9 @@ public sealed class CSetSliderAutomationCommand : CCommand
 	public override void Execute(CGameState state)
 	{
 		state.Automation.Sliders = _level;
-		state.Automation.SlidersDue = _level > 0;
+		if (_level > 0)
+		{
+			CProductionAi.BalancePlayers(state);
+		}
 	}
 }

@@ -179,14 +179,15 @@ public class TopBarTextTests
 	public void IcIsWastedThenUsedThenWhatThereWouldBe()
 	{
 		// The original's string for a country wasting 10 of 21: half its IC on a queue
-		// with nothing in it, the rest on consumer goods and supplies, which use all of it.
+		// with nothing in it, the rest on supplies, which are never spare, and on consumer goods no more than they need.
 		_country.TotalIc = 21;
 		_country.BaseIc = 21;
+		_country.Modifier.Add("peace_consumer_goods_demand", CFixedPoint.Parse("0.250"));
 		_country.ProductionShares[(int)EProductionCategory.ConsumerGoods] = new CFixed15(CFixed15.Scale / 4);
 		_country.ProductionShares[(int)EProductionCategory.Supplies] = new CFixed15(CFixed15.Scale / 4);
 		_country.ProductionShares[(int)EProductionCategory.Production] = new CFixed15(CFixed15.Scale / 2);
 
-		Assert.Equal(Red + "10/" + Green + "21/21", CTopBarText.Ic(_country));
+		Assert.Equal(Red + "10/" + Green + "21/21", CTopBarText.Ic(_state, _country));
 	}
 
 	[Fact]
@@ -194,10 +195,11 @@ public class TopBarTextTests
 	{
 		_country.TotalIc = 15;
 		_country.BaseIc = 21;
+		_country.Modifier.Add("peace_consumer_goods_demand", CFixedPoint.Parse("0.500"));
 		_country.ProductionShares[(int)EProductionCategory.ConsumerGoods] = new CFixed15(CFixed15.Scale / 2);
 		_country.ProductionShares[(int)EProductionCategory.Supplies] = new CFixed15(CFixed15.Scale / 2);
 
-		Assert.Equal(Green + "0/" + Red + "15/21", CTopBarText.Ic(_country));
+		Assert.Equal(Green + "0/" + Red + "15/21", CTopBarText.Ic(_state, _country));
 	}
 
 	[Fact]
@@ -207,7 +209,26 @@ public class TopBarTextTests
 		_country.BaseIc = 20;
 		_country.ProductionShares[(int)EProductionCategory.LendLease] = new CFixed15(CFixed15.Scale);
 
-		Assert.Equal(0, CProduction.Wasted(_country));
+		Assert.Equal(0, CProduction.AvailableIc(_state, _country));
+	}
+
+	[Fact]
+	public void WhatTheQueueAsksComesOffTheWasteTheMomentALineIsOnIt()
+	{
+		// The whole of 20 IC on production and nothing queued: all of it wasted. A line asking 7.5 a day takes that
+		// off at once, paid or not and whatever the last day's share spent - the original adds up the lines' costs.
+		_country.TotalIc = 20;
+		_country.BaseIc = 20;
+		_country.ProductionShares[(int)EProductionCategory.Production] = new CFixed15(CFixed15.Scale);
+		_country.ProductionSpent = CFixedPoint.FromInt(3);
+		Assert.Equal(Red + "20/" + Green + "20/20", CTopBarText.Ic(_state, _country));
+
+		_country.Constructions.Add(new OpenHOI3.Sim.Construction.CConstruction(_country.Tag) { Cost = CFixedPoint.Parse("7.500") });
+		Assert.Equal(Red + "12/" + Green + "20/20", CTopBarText.Ic(_state, _country));
+
+		// A queue asking more than the share has leaves nothing spare, and never less than nothing.
+		_country.Constructions.Add(new OpenHOI3.Sim.Construction.CConstruction(_country.Tag) { Cost = CFixedPoint.FromInt(40) });
+		Assert.Equal(Green + "0/" + Green + "20/20", CTopBarText.Ic(_state, _country));
 	}
 
 	[Fact]

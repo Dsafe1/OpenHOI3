@@ -442,7 +442,10 @@ public static class CProduction
 
 	/// <summary>
 	/// What a share was given beyond what it needs, in thousandths of IC and never below nought: consumer goods, a
-	/// twentieth over what they need, count only with no dissent, and supplies and lend-lease never have any [exe].
+	/// twentieth over what they need, count only with no dissent; production, over what its whole queue asks a day as
+	/// the queue stands (<see cref="Construction.CBuildQueue.UsedIc"/>) - so a line ordered takes its cost off the spare
+	/// at once, where this took off what the last day's share had spent until 2026-11-29; reinforcement and upgrades,
+	/// over a day's cost of their work; and supplies and lend-lease never have any [exe].
 	/// </summary>
 	public static CFixedPoint SpareIn(CGameState state, CCountry country, EProductionCategory category)
 	{
@@ -458,7 +461,7 @@ public static class CProduction
 				wanted = (Needed(state, country, category).Raw * ConsumerGoodsMargin + 50) / 100;
 				break;
 			case EProductionCategory.Production:
-				wanted = country.ProductionSpent.Raw;
+				wanted = Construction.CBuildQueue.UsedIc(country).Raw;
 				break;
 			case EProductionCategory.Reinforcement:
 				wanted = country.ReinforcementCost.Raw;
@@ -472,33 +475,17 @@ public static class CProduction
 		return new CFixedPoint(Math.Max(0, given - wanted));
 	}
 
-	/// <summary>The spare IC of the five shares but lend-lease, whole [exe].</summary>
+	/// <summary>
+	/// The original's "available IC", which its screens call wasted: the spare IC of the five shares but lend-lease,
+	/// added in thousandths and cut to whole IC [exe]. The top bar, its tooltip, the intelligence screen's estimate and
+	/// the wasted IC alert all show this one sum.
+	/// </summary>
 	public static int AvailableIc(CGameState state, CCountry country)
 	{
 		long spare = 0;
 		for (int index = (int)EProductionCategory.ConsumerGoods; index < CategoryCount; index++)
 		{
 			spare += SpareIn(state, country, (EProductionCategory)index).Raw;
-		}
-		return (int)(spare / CFixedPoint.Scale);
-	}
-
-	/// <summary>
-	/// The IC the country has put where nothing uses it, in whole IC: what each share
-	/// but lend-lease was given beyond what it spent, added up and the fraction dropped.
-	/// </summary>
-	public static int Wasted(CCountry country)
-	{
-		long spare = 0;
-		for (int index = (int)EProductionCategory.ConsumerGoods; index < CategoryCount; index++)
-		{
-			var category = (EProductionCategory)index;
-			long given = (country.ProductionShares[index] * CFixed15.FromInt(country.TotalIc)).ToThousandths().Raw;
-			long over = given - Spent(country, category).Raw;
-			if (over > 0)
-			{
-				spare += over;
-			}
 		}
 		return (int)(spare / CFixedPoint.Scale);
 	}

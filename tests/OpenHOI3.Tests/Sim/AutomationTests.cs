@@ -98,9 +98,16 @@ public class AutomationTests
 
 		public int DiploScore(CGameState state, string function, CCountry actor, CCountry recipient, CCountry observer) => 0;
 
+		/// <summary>The shares it posts for the country it is asked of, as the install's script posts them; none, and it posts nothing.</summary>
+		public CFixed15[]? Posts { get; set; }
+
 		public bool BalanceProductionSliders(CGameState state, CCountry country, int level = 0, double lendLease = 0)
 		{
 			Calls.Add((country.Tag.Value, level, lendLease));
+			if (Posts is not null)
+			{
+				state.Outbox.Add(new CSetProductionSharesCommand(country.Tag, Posts));
+			}
 			return true;
 		}
 	}
@@ -153,22 +160,50 @@ public class AutomationTests
 
 		new CSetAutomationCommand(EAutomation.Production, 1).Execute(state);
 		Assert.Equal(0, state.Automation.Sliders);
-		Assert.False(state.Automation.SlidersDue);
 	}
 
 	[Fact]
-	public void A_slider_automation_raised_sets_the_sliders_at_the_next_hour_and_once()
+	public void A_slider_automation_set_above_nought_sets_the_sliders_at_once_and_the_hours_after_leave_them()
 	{
 		CGameState state = Owning(out CCountry _, out SliderScripts scripts);
 
+		// In the command itself, for the played country alone, at the level set - each press at a level above nought.
 		new CSetSliderAutomationCommand(1).Execute(state);
-		CProductionAi.RunHourly(state);
-		CProductionAi.RunHourly(state);
-
 		Assert.Equal(new[] { ("GER", 1, 0.0) }, scripts.Calls);
+		new CSetSliderAutomationCommand(2).Execute(state);
+		Assert.Equal(new[] { ("GER", 1, 0.0), ("GER", 2, 0.0) }, scripts.Calls);
+
+		// The hours do nothing more; the day's weighing is the next.
+		CProductionAi.RunHourly(state);
+		CProductionAi.RunHourly(state);
+		Assert.Equal(2, scripts.Calls.Count);
+
+		// Manual Control sets nothing.
 		new CSetSliderAutomationCommand(0).Execute(state);
-		Assert.False(state.Automation.SlidersDue);
+		Assert.Equal(2, scripts.Calls.Count);
 		Assert.False(new CSetSliderAutomationCommand(4).MayExecute(state));
+	}
+
+	[Fact]
+	public void The_shares_the_script_posts_are_in_force_at_the_next_drain_with_the_clock_stopped()
+	{
+		CGameState state = Owning(out CCountry played, out SliderScripts scripts);
+		var shares = new CFixed15[CProduction.CategoryCount];
+		shares[(int)EProductionCategory.Production] = new CFixed15(CFixed15.Scale);
+		scripts.Posts = shares;
+		var simulation = new CSimulation(state);
+		long hours = state.TotalHours;
+		Assert.Equal(0, played.ProductionShares[(int)EProductionCategory.Production].Raw);
+
+		// No hour is run: the command is posted and drained, as a click's is, and what the script posted while it ran is
+		// drained next - the frame after, in play.
+		simulation.Post(new CSetSliderAutomationCommand(1));
+		simulation.Pump();
+		Assert.Equal(new[] { ("GER", 1, 0.0) }, scripts.Calls);
+		simulation.Pump();
+
+		Assert.Equal(CFixed15.Scale, played.ProductionShares[(int)EProductionCategory.Production].Raw);
+		Assert.Equal(hours, state.TotalHours);
 	}
 
 	[Fact]

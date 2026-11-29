@@ -44,7 +44,6 @@ public sealed class CSetAutomationCommand : CCommand
 		if (_area == EAutomation.Production && _value == 1)
 		{
 			automation.Sliders = 0;
-			automation.SlidersDue = false;
 		}
 		CAutomation.SetMinisters(state);
 	}

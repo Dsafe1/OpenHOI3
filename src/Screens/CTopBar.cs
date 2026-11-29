@@ -208,7 +208,7 @@ public partial class CTopBar : Control
 		Set(_fuel, CTopBarText.Goods(state, country, EGoods.Fuel));
 		Set(_supplies, CTopBarText.Goods(state, country, EGoods.Supplies));
 		Set(_money, CTopBarText.Goods(state, country, EGoods.Money));
-		Set(_ic, CTopBarText.Ic(country));
+		Set(_ic, CTopBarText.Ic(state, country));
 		Set(_dissent, CTopBarText.Dissent(state, country));
 		Set(_nationalUnity, CTopBarText.NationalUnity(country));
 		Set(_diplomacy, CTopBarText.Diplomacy(country));

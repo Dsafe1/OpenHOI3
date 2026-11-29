@@ -378,9 +378,13 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   each country's work, and its modifiers made again, at Play.
 - **The screens' arrows and the deployment box post a command**, where the original writes the player's record directly -
   every change to the game here is a command (`CLAUDE.md`). It runs as soon as it is drained, which a paused game does too.
-- **A slider automation raised above nought sets the sliders at the next hour**, where the original's arrow sets them at
+- ~~**A slider automation raised above nought sets the sliders at the next hour**, where the original's arrow sets them at
   once: the script is the AI's to call, and it is called in the hour's production step so that a replay plays it back in
-  its place (`docs/replay.md`).
+  its place (`docs/replay.md`).~~ **At once since 2026-11-29**, found in play: the arrow's command calls the script
+  itself, as a decision of the AI's the game's own pass calls, which a replay keeps and plays back in its place
+  (`CProductionAi.BalancePlayers`; `docs/replay.md`, section 3). The shares the script posts run at the next drain of
+  the queue - the frame after - so the sliders move with the clock stopped too. Every press that leaves the level
+  above nought sets them by that level; Manual Control sets nothing.
 - **What the AI holds is greyed** (`docs/compatibility.md`, entry 19), where the original's controls only stop taking the
   mouse. Greying is the element's own setting or, failing one, the nearest above it (`interface.md`, section 7), where the
   original hands its flag down to every element at the moment it is set - so a row made later in a greyed list is greyed

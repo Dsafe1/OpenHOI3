@@ -107,12 +107,12 @@ public static class CTopBarText
 	}
 
 	/// <summary>
-	/// IC as three whole numbers: what is going to waste, what there is to spend, and
-	/// what there would be with resources enough.
+	/// IC as three whole numbers: what is going to waste - the spare IC of its shares as they stand now
+	/// (<see cref="CProduction.AvailableIc"/>) - what there is to spend, and what there would be with resources enough.
 	/// </summary>
-	public static string Ic(CCountry country)
+	public static string Ic(CGameState state, CCountry country)
 	{
-		int wasted = CProduction.Wasted(country);
+		int wasted = CProduction.AvailableIc(state, country);
 		string first = CColouredText.In(wasted > 0 ? CColouredText.Red : CColouredText.Green)
 			+ wasted.ToString(CultureInfo.InvariantCulture);
 		string second = CColouredText.In(country.BaseIc > country.TotalIc ? CColouredText.Red : CColouredText.Green)

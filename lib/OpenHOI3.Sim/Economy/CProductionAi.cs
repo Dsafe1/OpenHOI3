@@ -39,7 +39,6 @@ public static class CProductionAi
 		{
 			return;
 		}
-		BalanceDue(state);
 		int hour = (int)(state.TotalHours % CGameState.HoursPerDay);
 		var due = new List<CCountry>();
 		foreach (CCountry country in state.Countries)
@@ -135,16 +134,27 @@ public static class CProductionAi
 	}
 
 	/// <summary>
-	/// The sliders of each played country set at once by a slider automation just raised above nought, as the production
-	/// screen's arrow sets them - here at the next hour, its command having run between hours.
+	/// The sliders of each played country set by the player's slider automation now, between hours: what the production
+	/// screen's arrow does the moment it sets a level above nought (<see cref="CSetSliderAutomationCommand"/>). The
+	/// script posts the shares, which run at the next drain of the queue - the frame after, in play - so they are set
+	/// with the clock stopped too. It is a decision of the AI's called from the game's own pass, so it is kept
+	/// as one for a replay and for a machine that follows another's game (<c>docs/replay.md</c>, section 3).
 	/// </summary>
-	private static void BalanceDue(CGameState state)
+	public static void BalancePlayers(CGameState state)
 	{
-		if (!state.Automation.SlidersDue)
+		Replay.CAiEntry.Prepare(state);
+		if (state.Replay is { } replay)
 		{
-			return;
+			replay.RunCalledStep(state, "CProductionAi.BalancePlayers", BalancePlayersNow);
 		}
-		state.Automation.SlidersDue = false;
+		else
+		{
+			BalancePlayersNow(state);
+		}
+	}
+
+	private static void BalancePlayersNow(CGameState state)
+	{
 		foreach (CCountry country in state.Countries)
 		{
 			if (state.Played.Contains(country.Tag))

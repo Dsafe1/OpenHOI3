@@ -343,6 +343,22 @@ public static class CBuildQueue
 	}
 
 	/// <summary>
+	/// The original's "used IC": the cost of every line of the queue added up as the queue stands now - military,
+	/// building and convoy alike, paid or not. What the whole queue asks a day, in thousandths, and not what was spent
+	/// on it; counted at each asking, so a line just ordered or cancelled is in it at once. The top bar's wasted IC, the
+	/// wasted IC alert and the Lua's <c>GetUsedIC</c> read it (<c>docs/mechanics/alerts.md</c>, section 5).
+	/// </summary>
+	public static CFixedPoint UsedIc(CCountry country)
+	{
+		long used = 0;
+		foreach (CConstruction construction in country.Constructions)
+		{
+			used += construction.Cost.Raw;
+		}
+		return new CFixedPoint(used);
+	}
+
+	/// <summary>
 	/// One day of the share. Each line in turn is given a day of its cost, or as much of
 	/// one as is left, and a line that is finished delivers its unit. Answers the IC
 	/// spent.

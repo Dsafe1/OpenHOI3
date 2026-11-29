@@ -104,7 +104,7 @@ public static class CTopBarTooltips
 		}
 		return element.ToLowerInvariant() switch
 		{
-			"ic_number" => new CTooltip { Text = Ic(localise, country) },
+			"ic_number" => new CTooltip { Text = Ic(localise, state, country) },
 			"dissent_number" => new CTooltip { Text = Dissent(localise, state, country) },
 			"diplomacy_number" => new CTooltip { Text = Diplomacy(localise, state, country) },
 			"national_unity_number" => new CTooltip { Text = NationalUnityText(localise, country) },
@@ -222,10 +222,10 @@ public static class CTopBarTooltips
 	}
 
 	/// <summary>The three IC figures the bar shows, what technology adds, and the sources of global IC.</summary>
-	public static string Ic(Func<string, string> localise, CCountry country)
+	public static string Ic(Func<string, string> localise, CGameState state, CCountry country)
 	{
 		var text = new StringBuilder(CTextTemplate.Fill(localise("IC_NUMBER_IRO"),
-			("WASTED", CProduction.Wasted(country).ToString(CultureInfo.InvariantCulture)),
+			("WASTED", CProduction.AvailableIc(state, country).ToString(CultureInfo.InvariantCulture)),
 			("AVAILABLE", country.TotalIc.ToString(CultureInfo.InvariantCulture)),
 			("BASE", country.BaseIc.ToString(CultureInfo.InvariantCulture))));
 		text.Append(FromTechnology(localise, country.Technology[TechnologyIc]));

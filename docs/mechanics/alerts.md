@@ -46,7 +46,7 @@ For each pact listed, under `alert_nap_expiry_delayed`, ` - ` and: before it may
 What a share was given, in thousandths, less what it needs, never below nought [exe]:
 
 - consumer goods: only with no dissent, a twentieth over their need, the need being rounded to a thousandth;
-- production: what its queue used;
+- production: what its whole queue asks a day - every line's cost added up as the queue stands, military, building and convoy alike, paid or not (the original's "used IC", which is not what was spent). A line ordered or cancelled is in it at once. Until 2026-11-29 this took off what the last day's share had spent;
 - reinforcement and upgrades: a day's cost of their work;
 - supplies and lend-lease: never.
 
@@ -69,7 +69,7 @@ Every click closes the orders window and any other side menu, and lets go of the
 1. Alert 3 is complete in the original, list and all, and nothing shows it. It is not built.
 2. A law "more efficient" is only one earlier in the file whose `allow` holds; nothing asks whether it is better.
 3. A pact is listed three months before it may be broken at all, as "may be broken on".
-4. The wasted IC figure on the top bar is another sum, of what shares were given over what they spent.
+4. ~~The wasted IC figure on the top bar is another sum, of what shares were given over what they spent.~~ That was ours and not the original's: the bar shows this same sum (`topbar.md`, section 3), since 2026-11-29 here too.
 
 **Alert 12 in an enhanced game** (2026-11-28): a decision the country has unticked in the decision list is
 passed over - it neither lights the alert nor is named in its list (`events.md`, section 12;

@@ -149,12 +149,15 @@ public class AlertPassTests
 	}
 
 	[Fact]
-	public void Production_spare_is_what_it_was_given_less_what_it_used()
+	public void Production_spare_is_what_it_was_given_less_what_its_queue_asks()
 	{
 		(CGameState state, CCountry england, _) = World();
 		england.TotalIc = 100;
 		england.ProductionShares[(int)EProductionCategory.Production] = CFixed15.FromInt(1);
-		england.ProductionSpent = CFixedPoint.FromInt(40);
+		// The lines' costs added up as the queue stands, whatever the last day's share spent.
+		england.ProductionSpent = CFixedPoint.FromInt(5);
+		england.Constructions.Add(new OpenHOI3.Sim.Construction.CConstruction(england.Tag) { Cost = CFixedPoint.FromInt(25) });
+		england.Constructions.Add(new OpenHOI3.Sim.Construction.CConstruction(england.Tag) { Cost = CFixedPoint.FromInt(15) });
 		Assert.Equal(CFixedPoint.FromInt(60), CProduction.SpareIn(state, england, EProductionCategory.Production));
 		Assert.Equal(60, CProduction.AvailableIc(state, england));
 		Assert.Contains(EAlert.WastedIc, Up(state, england));
