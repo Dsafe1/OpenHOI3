@@ -99,7 +99,9 @@ public static class CDiplomacyScreenText
 
 	/// <summary>
 	/// The chosen country's status lines (section 5.2), each with its colour before it - §W, §Y, §W, ...
-	/// - and no line break. Only countries owning a province are named.
+	/// - and no line break. Only countries owning a province are named, but in the two lend-lease lines.
+	/// The original's last line, the country's running mission, is not written: no mission is held here, and no file
+	/// of the base game or BlackICE declares one.
 	/// </summary>
 	public static List<string> StatusLines(Func<string, string> localise, CGameState state, CCountry chosen)
 	{
@@ -144,7 +146,8 @@ public static class CDiplomacyScreenText
 			Add(lines, localise, "ATWARWITH", names);
 		}
 
-		// Truce: none are made yet.
+		// Not at war, and last at war with it less than a hundred days ago, by the chosen country's own record.
+		Add(lines, localise, "TRUCEWITH", Named(state, owns, chosen, other => CTruces.Has(state, chosen, other)));
 		if (CAlignment.FactionGroup(state, chosen) is { } faction)
 		{
 			lines.Add(CTextTemplate.Fill(localise("FACTION_MEMBER_OF"),
@@ -171,7 +174,12 @@ public static class CDiplomacyScreenText
 			other => COfferRules.Embargo(state, chosen.Tag, other.Tag) is { } embargo && embargo.First == chosen.Tag));
 		Add(lines, localise, "CD_GIVESACCESS", Named(state, owns, chosen, other => COfferRules.HasAccess(other, chosen)));
 		Add(lines, localise, "CD_HASACCESS", Named(state, owns, chosen, other => COfferRules.HasAccess(chosen, other)));
-		// Debts, lend-lease and missions: none are made yet.
+		// Those the chosen country lets run a debt with it - each one's own leave towards it.
+		Add(lines, localise, "CD_DEBT", Named(state, owns, chosen, other => CGameState.Status(other, chosen).AllowDebts));
+		// Whom it gives lend-lease to and whom it has it from today, in its lists' order, owning a province or not -
+		// $COUNTRIES$ where the other lines have $LIST$.
+		Add(lines, localise, "LEND_LEASE_TO_LIST", Listed(state, chosen.LendLeaseGiving.Select(gift => gift.Receiver)), "COUNTRIES");
+		Add(lines, localise, "LEND_LEASE_FROM_LIST", Listed(state, chosen.LendLeaseReceived.Select(receipt => receipt.Giver)), "COUNTRIES");
 
 		for (int i = 0; i < lines.Count; i++)
 		{
@@ -200,12 +208,19 @@ public static class CDiplomacyScreenText
 		return names;
 	}
 
+	/// <summary>Each country's name, in the order given.</summary>
+	private static List<string> Listed(CGameState state, IEnumerable<CCountryTag> tags)
+	{
+		return tags.Select(tag => state.Country(tag)?.Name ?? tag.Value).ToList();
+	}
+
 	/// <summary>A line naming a list, where it has anybody; the list is looked up as a key first, as the original's is.</summary>
-	private static void Add(List<string> lines, Func<string, string> localise, string key, List<string> names)
+	private static void Add(List<string> lines, Func<string, string> localise, string key, List<string> names,
+		string token = "LIST")
 	{
 		if (names.Count > 0)
 		{
-			lines.Add(CTextTemplate.Fill(localise(key), ("LIST", localise(CNameList.Join(localise, names)))));
+			lines.Add(CTextTemplate.Fill(localise(key), (token, localise(CNameList.Join(localise, names)))));
 		}
 	}
 

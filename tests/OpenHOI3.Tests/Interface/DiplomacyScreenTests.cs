@@ -22,6 +22,10 @@ public class DiplomacyScreenTests
 		["ATWARWITH"] = "At war with $LIST$.",
 		["FACTION_MEMBER_OF"] = "$NAME$ is a $FACTION$ member.",
 		["ALLIEDWITH"] = "Allied with $LIST$.",
+		["TRUCEWITH"] = "Truce with $LIST$.",
+		["CD_DEBT"] = "Allows debts from $LIST$",
+		["LEND_LEASE_TO_LIST"] = "Giving Lend-lease to $COUNTRIES$",
+		["LEND_LEASE_FROM_LIST"] = "Receiving Lend-lease from $COUNTRIES$",
 		["LEADVASSAL"] = "Has the following puppets: $LIST$.",
 		["AMVASSAL"] = "Is a puppet of $LIST$.",
 		["GUARANTEED"] = "Independence guaranteed by $LIST$.",
@@ -192,6 +196,33 @@ public class DiplomacyScreenTests
 			"§WIs a puppet of GER.",
 			"§YIndependence guaranteed by GER.",
 		}, CDiplomacyScreenText.StatusLines(Localise, state, C(state, ScriptWorld.Ita)));
+	}
+
+	[Fact]
+	public void The_truce_debt_and_lend_lease_lines_name_the_owners_but_lend_lease_whoever_it_is()
+	{
+		CGameState state = State();
+		CCountry germany = C(state, ScriptWorld.Ger);
+		CGameState.Status(germany, C(state, ScriptWorld.Pol)).LastWar = state.TotalHours - 24;
+		CGameState.Status(C(state, ScriptWorld.Ita), germany).AllowDebts = true;
+		// Slovakia owns nothing: not named for its leave to run a debt, named for lend-lease.
+		CGameState.Status(C(state, ScriptWorld.Slo), germany).AllowDebts = true;
+		germany.LendLeaseGiving.Add(new OpenHOI3.Sim.Aid.CLendLeaseGift(ScriptWorld.Slo));
+		germany.LendLeaseGiving.Add(new OpenHOI3.Sim.Aid.CLendLeaseGift(ScriptWorld.Ita));
+		germany.LendLeaseReceived.Add(new OpenHOI3.Sim.Aid.CLendLeaseReceipt(ScriptWorld.Pol));
+
+		Assert.Equal(new[]
+		{
+			"§WTruce with POL.",
+			"§YGER is a Axis member.",
+			"§WAllows debts from ITA",
+			"§YGiving Lend-lease to SLO and ITA",
+			"§WReceiving Lend-lease from POL",
+		}, CDiplomacyScreenText.StatusLines(Localise, state, germany));
+
+		// A truce runs a hundred days from the last war.
+		CGameState.Status(germany, C(state, ScriptWorld.Pol)).LastWar = state.TotalHours - 2400;
+		Assert.DoesNotContain("§WTruce with POL.", CDiplomacyScreenText.StatusLines(Localise, state, germany));
 	}
 
 	[Fact]

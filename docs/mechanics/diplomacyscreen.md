@@ -292,9 +292,16 @@ never is**, the drift line or `DIP_ALIGNED_DRIFT` being written first. Last, the
 
 ## Ours
 
-- **Five status lines are not written**: truces (`war.md`), debts and lend-lease (`aid.md`) and spy
-  missions (`espionage.md`) are built, but `TRUCEWITH`, `CD_DEBT`, `LEND_LEASE_TO_LIST`,
-  `LEND_LEASE_FROM_LIST` and `ON_MISSION` are not yet asked of them. Influence, alignment, pacts,
+- ~~**Five status lines are not written**~~: since 2026-11-29 `TRUCEWITH` (the chosen country's truce
+  with an owner of a province, `war.md`, section 4), `CD_DEBT` (an owner whose own leave to run a debt
+  with the chosen country is set - "allows debts from" it, `aid.md`, section 1), and `LEND_LEASE_TO_LIST`
+  and `LEND_LEASE_FROM_LIST` (whom it gives lend-lease to and whom it has it from today, in its lists'
+  order, owning a province or not, under `$COUNTRIES$`; `aid.md`, section 3) are written
+  (`reversing/findings/FINDINGS-diplomacyview.md`, E.3). **`ON_MISSION` is not**: it is the country's
+  running *mission* - a decision-like definition the original reads from a mission file, its line
+  `ON_MISSION`'s text, a quote, the mission's title and a quote - not a spy's, as this said until that
+  day. No mission is held here, and neither Their Finest Hour nor BlackICE ships a mission file, so the
+  line could not show in either. Influence, alignment, pacts,
   embargoes and access have their status lines and the breakdown its access line since 2026-10-13. The
   goal list and the drift list are built (*War goals and influence*, below). The ceiling counts its
   claims since casus belli were built (`war.md`, section 5), but its tooltip does not yet write the
