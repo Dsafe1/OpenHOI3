@@ -86,6 +86,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - a minister personality's decay written after its values, on the politics screen's rows and the intelligence screen's minister tooltip (`politics.md`, section 11)
 - the game's own map modes - placing from the deploy menu, the air orders window, the theatre editor - entered by themselves and left for the mode they were entered in, a unit's places painted as a building's (`minimap.md`, section 4)
 - a moving unit's pointer hidden on joining a battle and on arriving, and red for a support attack in a battle of the player's (`mapunits.md`, section 2)
+- the naval and air modes' battle icons around the province's label point; the map's heights left out by decision (`mapmodes.md`, section 11; `airmap.md`, section 4; `docs/compatibility.md`, entry 38)
 
 ## The diary
 

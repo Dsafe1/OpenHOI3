@@ -134,7 +134,7 @@ The orange one is a unit's line of brigade upgrades (`upgrades.md`), which shows
 0.75 of its texture and `SizeOffset` an eighth; a texture here is the picture alone and
 `SizeOffset` a sixth - the same frame either way. The effect's vertex shader and the lift a
 tilted camera gives a counter are not used: the canvas places the counter where the 2D view
-has it.
+has it - the map drawn flat, every picture's raise too (`docs/compatibility.md`, entry 38).
 
 - **The unit type's picture** is the sprite `GFX_small_counter_<key>` on the far counter
   and `GFX_map_counter_<key>` on the near one, `<key>` being **the type of the unit's first

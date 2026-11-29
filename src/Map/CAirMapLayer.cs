@@ -177,10 +177,11 @@ public partial class CAirMapLayer : Node2D
 		{
 			DrawPicture(large.Picture, PlaceOf(large.X, large.Y), large.Size, large.Frame);
 		}
-		for (int id = 1; id < _counts.Length && id < _map.Positions.Count; id++)
+		for (int id = 1; id < _counts.Length && id < _map.LabelPositions.Count; id++)
 		{
 			CAirMapCount count = _counts[id];
-			Vector2 point = PlaceOf(_map.Positions[id].X, _map.Positions[id].Y);
+			// Around the province's label point, as the naval mode's icons (airmap.md, section 4).
+			Vector2 point = PlaceOf(_map.LabelPositions[id].X, _map.LabelPositions[id].Y);
 			float step = CAirMapIcons.IconOffset;
 			if (count.BombedUs > 0)
 			{

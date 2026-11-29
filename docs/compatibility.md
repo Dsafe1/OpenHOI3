@@ -690,6 +690,19 @@ simply show the old counter setting. Also please grey that setting and add a too
 | why | a scale for the interface was asked for, and the counters box was the row given up for it: its setting is the one this engine does not take. The slider is a mod's to declare because every element is an interface file's |
 | to undo | take the greying and the tooltip off `counters_checkbox` and bind the box to `AlwaysCounters` again in `CGameOptionsWindow` and `CGameOptionsSliders`; a declared row would then need a place of its own |
 
+## 38. The map is drawn flat: no picture is raised off the ground
+
+**Decided** 2026-11-29, offered the choice for item 61 of the missing-feature worklist: "Leave heights out" - the map
+flat everywhere, counters included, rather than lifting the raised pictures or everything.
+
+| | |
+| --- | --- |
+| the original | its camera hangs straight over the map with a perspective of 0.785 radians (`mechanics/mapunits.md`, section 7), and a picture hung above the ground is drawn further from the screen's middle and larger by `height / (height - lift)`: the resource icons and the buildings' pictures raised by the building's `building_nudge` of `positions.txt` and 1 more, the air and naval modes' icons by 3, the counters lifted too (`reversing/findings/FINDINGS-resourceicons.md`, section 2; `FINDINGS-airmap.md`, section 4; `FINDINGS-mapmodesrest.md`) - at the closest zoom an icon raised 3 and 20 map units from the middle about 52 pixels further out and 8% larger, at the starting zoom about 3 pixels |
+| here | every picture and counter is drawn where its point is on the flat map, at its own size, whatever the camera's height |
+| a mod loses | `building_nudge` moves nothing on screen, as a raise nobody sees: a mod that lifts a building to stand clear of another gets them overlapping as on a flat map |
+| why | the map is a 2D view; the counters were already drawn flat (`mechanics/mapunits.md`, section 2), and lifting only some pictures would part a picture from a counter on its point |
+| to undo | scale each picture's and counter's offset from the camera's look point, and its size, by `height / (height - lift)` in `CUnitCounters`, `CMapBuildings`' drawing and the air and naval layers, the lift as listed above |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

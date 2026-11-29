@@ -111,7 +111,8 @@ in play changes no icon until the next game - and drawn **only in this mode and 
 
 Each is drawn at its type's scale, through `billboard.fx` as the air mode's pictures are.
 
-*Ours:* the icons' heights are left out.
+*Ours:* the icons are drawn flat, their raise - the building's nudge and 1 more - left out, as every picture's and
+counter's is here (`docs/compatibility.md`, entry 38; decided 2026-11-29).
 
 **Tooltip**, where the player knows the province at 1 or more: each of metal, energy, rare materials and crude oil -
 **crude oil last** - that it can yield, `Metal: 4.0/4.0`, now and at most to one place, rounded (`METAL_IRO`,
@@ -223,8 +224,9 @@ level built where the player knows the province at 2 or more, else 1 where there
 The icons and the pictures are made again **when the mode is chosen and each day**, so they follow the week's battles a
 day at a time while the colours do not.
 
-*Ours:* the point is the province's own, the original's its label's, and the heights are left out, as in the air mode
-(`airmap.md`, section 4).
+**The icons stand around the province's label point**, the middle of its box, against which the original places them -
+`inferred`, as for the air mode's (`airmap.md`, section 4); here since 2026-11-29, around the province's own point until
+then. *Ours:* they are drawn flat, their raise of 3 left out (`docs/compatibility.md`, entry 38).
 
 **Tooltip**, with the same list: each of four counts, where above nought, in this order, its line with `NUM` the count
 [mod] - `NAVAL_TOOLTIP_RAIDS` and `NAVAL_TOOLTIP_CONVOYS_SUNK` of the convoy raids, `NAVAL_TOOLTIP_RAIDER_ATTACKED` and

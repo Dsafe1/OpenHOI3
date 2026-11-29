@@ -122,10 +122,11 @@ likely to reach it.
 | air battles | `air_battle_icon` | 3 east |
 
 **Each shows where its count is above 0.** The original raises all three by 3 off the ground and
-draws them at the type's `scale`, 3.5. *Ours:* the point is the province's own point
-(`mapunits.md`, section 1), where the original's is its label's, which is not read; the height
-is left out; and a picture is a square of twice its scale a side, as the buildings' are
-(`mapunits.md`, section 9).
+draws them at the type's `scale`, 3.5, around the province's **label point**, the middle of its box - the call that
+places them is the one that places the large pictures against the label point (`inferred`,
+`reversing/findings/FINDINGS-airmap.md`, section 4); here since 2026-11-29, around the province's own point until then.
+*Ours:* the height is left out, as every picture's is (`docs/compatibility.md`, entry 38); and a picture is a square of
+twice its scale a side, as the buildings' are (`mapunits.md`, section 9).
 
 ## 5. The large air base and anti-aircraft pictures
 

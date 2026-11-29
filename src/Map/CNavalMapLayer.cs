@@ -91,10 +91,12 @@ public partial class CNavalMapLayer : Node2D
 				_map.Width);
 		}
 		float step = CAirMapIcons.IconOffset;
-		for (int id = 1; id < _flags.Length && id < _map.Positions.Count; id++)
+		for (int id = 1; id < _flags.Length && id < _map.LabelPositions.Count; id++)
 		{
 			CNavalMapFlags flags = _flags[id];
-			Vector2 point = PlaceOf(_map.Positions[id].X, _map.Positions[id].Y);
+			// Around the province's label point, the middle of its box, against which the original places them
+			// (mapmodes.md, section 11).
+			Vector2 point = PlaceOf(_map.LabelPositions[id].X, _map.LabelPositions[id].Y);
 			// East, west, north and south of the point, as the original's vectors are read.
 			if (flags.ConvoysRaided)
 			{
