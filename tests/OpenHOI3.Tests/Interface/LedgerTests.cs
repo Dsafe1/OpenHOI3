@@ -168,6 +168,23 @@ public class LedgerTests
 	}
 
 	[Fact]
+	public void TheTributeRowsAreWhatCameFromPuppetsAndWentToTheOverlordToday()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(new CCountryTag("GER"))!;
+		germany.TributeReceived[EGoods.Money] = CFixedPoint.Parse("1.5");
+		germany.TributeSent[EGoods.Supplies] = CFixedPoint.Parse("-2.25");
+
+		CLedgerPage page = new CLedgerPages(state, germany, key => key).Build(CLedgerPages.Economy + 2);
+
+		string Cell(string key, EGoods goods) => page.Rows.Single(row => row.Cells[0].Text == key).Cells[1 + (int)goods].Text;
+		Assert.Equal("1.5", Cell("LEDGER_PUPPET_FROM", EGoods.Money));
+		Assert.Equal("0.0", Cell("LEDGER_PUPPET_FROM", EGoods.Supplies));
+		// Sent is held below nought, and shown so.
+		Assert.Equal("-2.3", Cell("LEDGER_PUPPET_TO", EGoods.Supplies));
+	}
+
+	[Fact]
 	public void APieWithNothingInItHasNoSlices()
 	{
 		CGameState state = World();

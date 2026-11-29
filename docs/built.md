@@ -93,6 +93,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the allied objectives kept as the original's records, its slip in taking one back with them - mended in an enhanced game by the fix `allied_objective_withdraw` - their markers on the map through the install's `masked3dflag.fx`, and their key in the save (`provinceview.md`, section 6; `savegame.md`, section 25)
 - the diplomacy screen's status lines of a truce, a debt allowed and lend-lease both ways (`diplomacyscreen.md`, *Ours*)
 - the war ceiling tooltip's territorial claims line, by the ceiling's own test (`diplomacyscreen.md`, section 6.2)
+- the Statistics screen's page 8 rows of tribute from puppets and to the overlord (`statistics.md`, section 2)
 
 ## The diary
 
