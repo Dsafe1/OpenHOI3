@@ -88,6 +88,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - a moving unit's pointer hidden on joining a battle and on arriving, and red for a support attack in a battle of the player's (`mapunits.md`, section 2)
 - the naval and air modes' battle icons around the province's label point; the map's heights left out by decision (`mapmodes.md`, section 11; `airmap.md`, section 4; `docs/compatibility.md`, entry 38)
 - a bombing's message's `DEFUNIT` with what the mission bombs after the defenders' summary (`messages.md`, section 9)
+- a message's text on the map coloured by its escapes, and standing where it was put as it rises towards a straight-down camera (`messages.md`, section 6; `docs/compatibility.md`, entry 38)
 
 ## The diary
 

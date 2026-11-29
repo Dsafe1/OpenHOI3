@@ -11,9 +11,11 @@ namespace OpenHOI3.Map;
 
 /// <summary>
 /// The messages written on the map (<c>docs/mechanics/messages.md</c>, section 6): each a text over its province's
-/// middle, in the bitmapfont named <c>AnimatedMapText</c> and its type's colour, that rises, fades over the last
-/// quarter of its rise while it grows to twice its size, and is gone - its life counted in frames, the game's speed and
-/// one a frame, the clock running or not. Several over one province overlap. Seen only below the far view. A child of
+/// middle, in the bitmapfont named <c>AnimatedMapText</c> and its type's colour - a colour escape in it colouring what
+/// follows, as the font does - that rises towards the camera, fades over the last quarter of its rise while it grows to
+/// twice its size, and is gone - its life counted in frames, the game's speed and one a frame, the clock running or not.
+/// The camera looking straight down on a map of counters, and this map drawn flat (<c>docs/compatibility.md</c>, entry
+/// 38), the rise moves nothing on screen. Several over one province overlap. Seen only below the far view. A child of
 /// the map, so its coordinates are map pixels.
 /// </summary>
 public partial class CMapTexts : Node2D
@@ -24,7 +26,7 @@ public partial class CMapTexts : Node2D
 	/// <summary>The camera height the texts are seen under [exe].</summary>
 	public const float SeenBelow = 500f;
 
-	private sealed record Shown(Vector2 Place, string Row, float Start, CMapTextRise Rise, Color Ink);
+	private sealed record Shown(Vector2 Place, List<CTextRun> Runs, float Start, CMapTextRise Rise, Color Ink);
 
 	private readonly List<Shown> _texts = new();
 	private CMap _map = null!;
@@ -58,10 +60,15 @@ public partial class CMapTexts : Node2D
 			return;
 		}
 		string cut = CMapTextLayout.Cut(text);
-		float widest = CMapTextLayout.WidestLine(cut, run => CTextIcons.Measure(run, font.Font.Width));
-		// Ours: a colour escape is taken out, where the original's draw colours by it.
-		string row = CWindows1252.ToDisplay(CColouredText.Strip(CMapTextLayout.Row(cut)));
-		_texts.Add(new Shown(middle, row, CMapTextLayout.Start(widest), new CMapTextRise(type.Speed), type.Color.ToGodot()));
+		// Measured without its colour escapes, which the font swallows (interface.md, section 6).
+		float widest = CMapTextLayout.WidestLine(cut, run => CTextIcons.Measure(CColouredText.Strip(run), font.Font.Width));
+		// Its runs of one colour: an escape colours what follows by the font's tables, as the original's draw does.
+		var runs = new List<CTextRun>();
+		foreach (CTextRun run in CColouredText.Parse(CMapTextLayout.Row(cut)))
+		{
+			runs.Add(run with { Text = CWindows1252.ToDisplay(run.Text) });
+		}
+		_texts.Add(new Shown(middle, runs, CMapTextLayout.Start(widest), new CMapTextRise(type.Speed), type.Color.ToGodot()));
 		QueueRedraw();
 	}
 
@@ -108,14 +115,21 @@ public partial class CMapTexts : Node2D
 		{
 			// The copy of the map nearest the view.
 			float copy = MathF.Round((view.X - text.Place.X) / _map.Width) * _map.Width;
-			// Ours: straight up the screen by its rise, the camera's tilt not asked.
-			var origin = new Vector2(text.Place.X + copy, text.Place.Y - text.Rise.Rise * WorldUnit);
+			// The rise is towards a camera looking straight down: on the flat map it moves nothing (compatibility entry 38).
+			var origin = new Vector2(text.Place.X + copy, text.Place.Y);
 			float k = CMapTextLayout.FontPixel * text.Rise.Scale * WorldUnit;
 			DrawSetTransform(origin, 0f, new Vector2(k * font.Font.Narrowing, k));
 			// A line's top stands fifteen font pixels above the point; the letters hang from it by the font's base.
 			var pen = new Vector2(text.Start / font.Font.Narrowing, font.Descriptor.Base - CMapTextLayout.LineTop);
-			DrawString(font.Font.Font!, pen, text.Row, HorizontalAlignment.Left, -1f, font.Font.Size,
-				text.Ink with { A = text.Ink.A * text.Rise.Alpha });
+			// The type's colour until an escape names another of the font's, and again after §!.
+			Color ink = text.Ink;
+			foreach (CTextRun run in text.Runs)
+			{
+				ink = font.Font.RunColour(run.Colour, ink, text.Ink);
+				DrawString(font.Font.Font!, pen, run.Text, HorizontalAlignment.Left, -1f, font.Font.Size,
+					ink with { A = ink.A * text.Rise.Alpha });
+				pen.X += font.Font.Font!.GetStringSize(run.Text, HorizontalAlignment.Left, -1f, font.Font.Size).X;
+			}
 		}
 		DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 	}

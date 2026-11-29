@@ -171,7 +171,15 @@ struck through was written off the wrong file). The player's "Show on map" in a 
 - **Drawn** [exe]: 3 world units up for each unit of height, so six in all; whole for three quarters of the rise,
   then fading evenly to nothing while it grows from its size to twice it; a font pixel is 0.05 world units, half a
   map pixel to the world unit, so it is sized in the world and grows with the zoom; it faces the screen and nothing
-  hides it. Seen only with the camera under 500, and it ages unseen above that.
+  hides it. Seen only with the camera under 500, and it ages unseen above that. **Up is towards the camera**, which
+  looks straight down on a map of counters (`reversing/findings/FINDINGS-camera.md`; `mapunits.md`, section 7), so the
+  original's text drifts a little out from the screen's middle and grows as it rises - about 2% of its distance at
+  the starting height - rather than climbing the screen. **Here it stands where it was put**, the map being drawn flat
+  (`docs/compatibility.md`, entry 38); until 2026-11-29 it climbed straight up the screen.
+- **A colour escape in the text colours what follows** [exe, the font's draw]: the type's colour at first and after
+  `§!`, a letter the font's `color_override` or the shared `colorcodes` has its colour, any other letter swallowed with
+  the colour left as it was (`interface.md`, section 6); measured without the escapes. No `_MAP` text of Their Finest
+  Hour's has one. Since 2026-11-29; until then they were taken out.
 - **Laid out** [exe] by the font's draw in the world: cut to 99 characters; measured as lines broken at 320 font
   pixels - at each space, where the line with that word and its space is strictly wider - and then **drawn in one
   row**, starting half the widest line left of its point, a line's top 15 font pixels above it.
@@ -183,9 +191,7 @@ struck through was written off the wrong file). The player's "Show on map" in a 
 higher game speed, running while paused; a long text measured as several lines and drawn as one, off to the right;
 the text growing as it fades.
 
-*Ours*: it rises straight up the screen, the camera's tilt not asked; a colour escape in the text is taken out, where
-the original colours by it; and with no `MessageMapText` declared nothing is written, where the original does not
-test for it.
+*Ours*: with no `MessageMapText` declared nothing is written, where the original does not test for it.
 
 ## Ours
 
