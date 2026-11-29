@@ -68,4 +68,24 @@ The arrows go a colour at a time, the stencil cleared between colours (`reversin
 
 ## 13. What is left out
 
-Sharing goes nowhere without a second player: the flag is kept and saved. *Ours:* icons are hit-tested before signs, where the original keeps them in one list.
+*Ours:* icons are hit-tested before signs, where the original keeps them in one list.
+
+## 14. Sharing between machines
+
+`confirmed` (`reversing/findings/FINDINGS-battleplans.md`, section 9). Built 2026-11-29 (`CBattlePlanWire`).
+
+- **Only between machines.** In a game of one player nothing is sent; the shared flag is still kept and saved.
+- **Sending.** Every 2.0 seconds, each plan in the player's own country's list that has changed is sent with its place in that list, and marked unchanged. That is every plan changed, **shared or not**: the flag goes with the drawing, so unsharing sends the plan too and it drops out of the allies' lists.
+- **Receiving.** On every other machine the plan goes into the author's country's list at that place:
+  - at the place of a plan already there, that plan's drawing, title and shared flag are replaced, and whether it is shown is left as the receiver had it;
+  - at or past the end of the list, it is added at the end, shown.
+
+  The Current tab is filled again if it is open. Nothing else happens: no message, alert or sound.
+- **Who sees it.** A received plan appears in Current, and on the map, only if it is shared and the author's allies include the receiver (section 3).
+- **Deleting.** Removing a current plan removes the plan at that place in that country's list on every machine.
+- **Nothing reaches the AI.**
+
+*Ours:*
+- The original sends these as game commands. Here they are lines beside the game (`CWire.BattlePlan`, `B`), as the chat is: the host passes each one on to every other machine playing. A plan is none of the simulation's state, so a replay plays back no other machine's plans.
+- Each line is applied when it arrives, where the original's command runs at its place in the game's order. Each machine's lines still arrive in the order it sent them.
+- The original pads a list with empty places when a plan arrives past its end (a gap its own rebuild would crash on). Here the plan is added at the end.

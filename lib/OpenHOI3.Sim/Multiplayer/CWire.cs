@@ -103,6 +103,13 @@ public static class CWire
 	public const char Chat = 'C';
 
 	/// <summary>
+	/// A battle plan, in play, either way: <c>s</c>, a country, the plan's place in its list and the plan; <c>d</c>, a
+	/// country and the place of the plan deleted. The host hands a client's to every other machine in play. No part of
+	/// the game: not recorded, saved by every machine as its plans stand (<c>docs/mechanics/battleplans.md</c>, section 9).
+	/// </summary>
+	public const char BattlePlan = 'B';
+
+	/// <summary>
 	/// A line of the chat in play (<c>docs/mechanics/chat.md</c>, section 5), the kind <see cref="Chat"/> too, told
 	/// from the lobby's by its first letter. Client to host: <c>c</c>, a channel's number and what its player typed,
 	/// or <c>w</c>, a player's name and what was typed to him alone. Host to client: <c>p</c>, a channel, a name and

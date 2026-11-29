@@ -96,6 +96,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the Statistics screen's page 8 rows of tribute from puppets and to the overlord (`statistics.md`, section 2)
 - typing into every edit box, as the original's, and its read-only mark on a row's unit name (`interface.md`, section 8)
 - the chat's inbox button blinking for a whisper that came while the chat was closed, and a whisper in every channel (`chat.md`, section 2)
+- battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
 
 ## The diary
 

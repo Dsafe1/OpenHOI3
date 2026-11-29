@@ -59,6 +59,11 @@ public sealed class CNetClient : CNetGame
 		_link.Send(CWire.Line(CWire.Chat, $"w {System.Uri.EscapeDataString(to)} {text}"));
 	}
 
+	public override void SendPlan(string line)
+	{
+		_link.Send(CWire.Line(CWire.BattlePlan, line));
+	}
+
 	/// <summary>A line of the chat in play from the host (CWire.PlayChatKinds): taken into this machine's chat.</summary>
 	private void TakePlayChat(string rest)
 	{
@@ -323,6 +328,10 @@ public sealed class CNetClient : CNetGame
 				{
 					TakePlayChat(rest);
 				}
+				return;
+			case CWire.BattlePlan:
+				// Another machine's plan, which the host passed on: applied by the session (CBattlePlanWire).
+				ReceivedPlans.Enqueue(rest);
 				return;
 			case CWire.Users:
 				PlayUsers = ReadUsers(rest);

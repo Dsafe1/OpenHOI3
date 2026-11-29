@@ -66,6 +66,15 @@ public abstract class CNetGame : System.IDisposable
 	/// <summary>A line this machine's player typed to one other player, by name.</summary>
 	public abstract void Whisper(string to, string text);
 
+	/// <summary>
+	/// A line of this machine's battle plans (<see cref="Interface.BattlePlans.CBattlePlanWire"/>) sent to every other
+	/// machine in play (<c>CWire.BattlePlan</c>).
+	/// </summary>
+	public abstract void SendPlan(string line);
+
+	/// <summary>The battle plan lines other machines sent, in the order they came, for the session to apply.</summary>
+	public System.Collections.Generic.Queue<string> ReceivedPlans { get; } = new();
+
 	/// <summary>Whether each line of the chat that comes is also said in the log: the developer's <c>--netlog</c>.</summary>
 	public bool LogChat { get; set; }
 

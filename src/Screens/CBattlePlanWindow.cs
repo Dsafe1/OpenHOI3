@@ -289,6 +289,21 @@ public partial class CBattlePlanWindow : Control
 		_ => Book.Shown(_state, _player),
 	};
 
+	/// <summary>A plan of the player's own deleted here: its country and its place in that country's list, before it went.</summary>
+	public event Action<string, int>? PlanDeleted;
+
+	/// <summary>
+	/// Another machine's plans changed this machine's book: the Current tab's list made again where it is the tab shown,
+	/// as the original's command refills it. The map draws from the book each frame and needs nothing.
+	/// </summary>
+	public void PlansReceived()
+	{
+		if (_tab == CurrentTab)
+		{
+			Refill();
+		}
+	}
+
 	private void Refill()
 	{
 		if (_list is null)
@@ -346,6 +361,8 @@ public partial class CBattlePlanWindow : Control
 		}
 		Confirm("DefaultConfirm", L("BP_DELETE_CURRENT_PLAN_PROMPT"), () =>
 		{
+			// Every other machine deletes it too, by its place in its country's list (docs/mechanics/battleplans.md, section 9).
+			PlanDeleted?.Invoke(plan.Country, Book.Of(plan.Country).IndexOf(plan));
 			Book.Remove(plan);
 			_selected = null;
 			Refill();

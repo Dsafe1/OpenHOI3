@@ -7,6 +7,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Gui;
+using OpenHOI3.Interface.BattlePlans;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Messages;
 using OpenHOI3.Interface.Screens;
@@ -1116,6 +1117,9 @@ public partial class CSession : Node
 			}
 			_simulation.State.LoadedBattlePlans.Clear();
 			_simulation.State.BattlePlansToSave = () => plans.Book.All(_simulation.State);
+			// Between machines a plan deleted is deleted everywhere, and the changed ones are sent (PlanTraffic).
+			_battlePlans = plans;
+			plans.PlanDeleted += (country, index) => Net?.SendPlan(CBattlePlanWire.Delete(country, index));
 			messageLog.PlansTogglePressed += () => plans.ShowOnMap = !plans.ShowOnMap;
 			messageLog.PlansOpenPressed += plans.Toggle;
 			plans.ButtonsShown += messageLog.ShowPlans;
@@ -1869,6 +1873,43 @@ public partial class CSession : Node
 	/// Feeds the frame's length to the game. Whether any hours come of it is the
 	/// clock's decision - none while paused, as a new game is.
 	/// </summary>
+	/// <summary>The battle plan window, whose book the plans between machines go into.</summary>
+	private CBattlePlanWindow? _battlePlans;
+
+	/// <summary>Seconds since this machine's changed plans were last sent.</summary>
+	private double _sincePlansSent;
+
+	/// <summary>
+	/// The battle plans between machines, in a frame no hours run beside (docs/mechanics/battleplans.md, section 9): every
+	/// two seconds each changed plan of the player's country is sent, and what other machines sent is applied - the
+	/// Current tab made again where anything changed. Only between machines, as the original's.
+	/// </summary>
+	private void PlanTraffic(Multiplayer.CNetGame net, double delta)
+	{
+		if (_battlePlans is not { } plans || Player is null)
+		{
+			return;
+		}
+		_sincePlansSent += delta;
+		if (_sincePlansSent >= CBattlePlanWire.SendSeconds)
+		{
+			_sincePlansSent = 0;
+			foreach (string line in CBattlePlanWire.DueSends(plans.Book, Player.Tag.Value))
+			{
+				net.SendPlan(line);
+			}
+		}
+		bool changed = false;
+		while (net.ReceivedPlans.TryDequeue(out string? line))
+		{
+			changed |= CBattlePlanWire.Apply(plans.Book, line);
+		}
+		if (changed)
+		{
+			plans.PlansReceived();
+		}
+	}
+
 	public override void _Process(double delta)
 	{
 		long frameStart = Stopwatch.GetTimestamp();
@@ -1894,6 +1935,7 @@ public partial class CSession : Node
 				return;
 			}
 			hours += came;
+			PlanTraffic(net, delta);
 		}
 		ReplayHeldInput();
 		DisbandEmptyUnits();

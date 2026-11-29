@@ -457,6 +457,17 @@ public sealed class CNetHost : CNetGame
 					TakePlayChat(peer, line[2..]);
 					continue;
 				}
+				if (line.Length > 2 && line[0] == CWire.BattlePlan)
+				{
+					// A client's plan: applied here and passed on to every other machine in play, as the original's command
+					// runs on every machine but its author's.
+					ReceivedPlans.Enqueue(line[2..]);
+					foreach (CNetPeer other in InPlay.Where(other => other != peer))
+					{
+						other.Link.Send(line);
+					}
+					continue;
+				}
 				session.Receive(peer.HostPeer!, line);
 			}
 		}
@@ -715,6 +726,15 @@ public sealed class CNetHost : CNetGame
 	public override void Whisper(string to, string text)
 	{
 		RouteWhisper(HostName, null, to, text);
+	}
+
+	public override void SendPlan(string line)
+	{
+		string sent = CWire.Line(CWire.BattlePlan, line);
+		foreach (CNetPeer peer in InPlay)
+		{
+			peer.Link.Send(sent);
+		}
 	}
 
 	private void Remove(CNetPeer peer)

@@ -318,7 +318,9 @@ plays - any that owns land (`Unplayed`), so one who comes back chooses among the
 the country he held going to the AI, and the client told which is his (`a`).
 
 The chat in play is no part of the simulation's side: it is the client's, as the lobby's is (section 7;
-`mechanics/chat.md`). What the client does with the rest is section 6.
+`mechanics/chat.md`). Nor are **battle plans** (`B`, either way): `s TAG place plan` for a plan changed, its file's
+text in base64, or `d TAG place` for one deleted, which the host applies and passes on to every other machine playing
+(`mechanics/battleplans.md`, section 14). What the client does with the rest is section 6.
 
 ## 6. The client - begun 2026-11-20
 
