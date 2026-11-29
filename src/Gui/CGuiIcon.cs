@@ -176,6 +176,12 @@ public partial class CGuiIcon : CGuiObject
 	/// Gives the icon another sprite, keeping its place and its scale. Answers whether
 	/// there is a sprite of that name; when there is not the icon is left as it was,
 	/// which is what the original does with a name it cannot find.
+	///
+	/// **And it is drawn over its siblings from then on**: the original destroys the icon's picture and makes a new one,
+	/// attached last under the parent, so it draws after everything beside it - the same sprite again too
+	/// (<c>reversing/findings/FINDINGS-guistatic.md</c>, section 6.1; <c>docs/mechanics/interface.md</c>, section 4) [exe].
+	/// BlackICE's division designer shows it: a brigade type's counter, given its sprite after its size mark was made,
+	/// covers the mark's "III".
 	/// </summary>
 	public bool SetSprite(string name)
 	{
@@ -187,6 +193,10 @@ public partial class CGuiIcon : CGuiObject
 		if (!ReferenceEquals(sprite, _sprite))
 		{
 			Use(sprite, name);
+		}
+		if (GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
+		{
+			parent.MoveChild(this, -1);
 		}
 		return true;
 	}

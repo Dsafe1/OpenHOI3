@@ -293,7 +293,11 @@ does neither.
   boxes) goes after all of them. The original's two lists of children - declared elements and attached ones - are what
   it finds and shows children by, not the draw order. A list box's rows and then its scrollbar are drawn under the
   box's own node, so where the box was declared, the scrollbar over the rows; bringing a child to the front, as the
-  diplomacy triangle does with the chosen country's marker, attaches it again. A window code makes by name with no
+  diplomacy triangle does with the chosen country's marker, attaches it again. **So does giving an icon a sprite**
+  (`CIcon::SetSpriteType`: the old picture destroyed, a new one made and attached last - `0xA6FE30`'s slot 29), the
+  same sprite again too, so an icon whose sprite code sets draws over its siblings from then on (`CGuiIcon.SetSprite`,
+  since 2026-11-29). BlackICE's division designer shows it: each brigade type's counter is given its sprite after its
+  size mark is made and covers the mark's "III", which a player found drawn here. A window code makes by name with no
   parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
   Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window
