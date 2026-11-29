@@ -163,15 +163,16 @@ public static class CSaveLines
 	}
 
 	/// <summary>
-	/// The saved templates, in place of the country file's: each a name and its brigades' types. The original pads the
-	/// list to twelve with empty <c>PW_TEMPLATE_</c> entries, which are left out here as a new game here has none.
+	/// The saved templates, in place of the country file's and as the save has them: each a name and its brigades'
+	/// types, the empty <c>PW_TEMPLATE_</c> ones among them - the places the player may still fill. Nothing is added:
+	/// the original's loader does not pad a save's list.
 	/// </summary>
 	public static void ReadTemplates(CCountry country, ClausewitzNode block)
 	{
 		country.Templates.Clear();
 		foreach (ClausewitzNode entry in block.Children)
 		{
-			if (entry.Key is null || !entry.IsBlock || entry.Children.Count == 0)
+			if (entry.Key is null || !entry.IsBlock)
 			{
 				continue;
 			}
@@ -186,9 +187,6 @@ public static class CSaveLines
 			country.Templates.Add(template);
 		}
 	}
-
-	/// <summary>The original pads a country's templates to this many with empty ones.</summary>
-	private const int TemplateSlots = 12;
 
 	/// <summary>
 	/// The queue, each line under its kind's key in queue order: the keys every line has, then a unit's name, number,
@@ -302,8 +300,9 @@ public static class CSaveLines
 	}
 
 	/// <summary>
-	/// The templates, each its brigades' types at column 0, padded to twelve with empty <c>PW_TEMPLATE_</c> entries
-	/// named by their place, as the original's list always is.
+	/// The templates as the country holds them, each its brigades' types at column 0 and an empty one an empty block:
+	/// twelve of them, a country being given its empty <c>PW_TEMPLATE_</c> ones as it is read
+	/// (<see cref="CDivisionTemplate.Pad"/>).
 	/// </summary>
 	public static void WriteTemplates(CSaveTextWriter writer, CCountry country)
 	{
@@ -319,11 +318,6 @@ public static class CSaveLines
 				writer.Begin(template.Name);
 				writer.End();
 			}
-		}
-		for (int slot = country.Templates.Count; slot < TemplateSlots; slot++)
-		{
-			writer.Begin("PW_TEMPLATE_" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
-			writer.End();
 		}
 		writer.End();
 	}

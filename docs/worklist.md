@@ -1056,8 +1056,8 @@ In order:
    on 2026-10-08 and the day after; what was wrong is mended and the second time they
    were found right (`builders.md`, section 10). Nothing in them has been measured
    against a screenshot, and `builders.md` ends with what that would settle: where each
-   figure sits, the checkbox's and the combined arms strip's frames, the spare template
-   buttons, the panel with nothing picked. **The near counter is measured against a
+   figure sits, the checkbox's and the combined arms strip's frames, the panel with nothing picked
+   (the template buttons are settled: every country has twelve templates, 2026-11-29). **The near counter is measured against a
    screenshot of the original's** (2026-10-09), which put its figures on their line and
    its name down its right edge; `mapunits.md` ends with what a further look would
    settle - a counter's size at a given zoom, the far counter's texts, which way a stack
@@ -2886,7 +2886,8 @@ None of these blocks the list above.
   rules checked in the listing. The first try, on 2026-10-08, found four
   things wrong; they are mended and on the second the windows were found right
   (`builders.md`, section 10). Parts of them are ours for want of a reading - what saving a
-  template does, and how a country with no `default_templates` comes by any.
+  template does. Every country has twelve templates since 2026-11-29, the empty ones a design may be saved in
+  (`builders.md`, section 5), found in play: an empty template's button did nothing.
   `docs/mechanics/builders.md`, *What is not established*.
 - **Which element takes a click is ours, but for two things seen in play.** Nothing
   of how the original hands the mouse to an element was read. A button, a scrollbar and

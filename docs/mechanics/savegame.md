@@ -189,7 +189,7 @@ with everything under it:
 | `military_construction`, `building_construction`, `convoy_construction` | in queue order, interleaved as written, each with `id`, `size`, `cost`, `duration`, `progress`, `status`, `location` - **never priced again**; a unit's line its `name`, `unit`, `manpower`, `is_reserve` and `factor`, `accumulated_experiance` and `accumulated_progress`, and each brigade's `id`, `name`, `experience` and `model`; a building line its `building`, counted from one in the file's order; a convoy line escorts where its second `status` is `yes` |
 | `unit_deployment`, `building_deployment` | a finished unit with no location, with the deployment's own `id` (`CUnit.DeploymentId`), and a finished building, waiting to be placed |
 | `auto_maintain_convoy`, `auto_supply_convoy`, `auto_resource_convoy` | the three switches |
-| `saved_templates` | in place of the country file's; the original's empty `PW_TEMPLATE_` padding left out (*Ours*) |
+| `saved_templates` | in place of the country file's and as the save has them, the empty `PW_TEMPLATE_` ones kept - they are the places a design may still be saved in (`builders.md`, section 5); nothing is added to a save's list [exe] |
 
 **Checked** with `OpenHOI3.SaveCheck load <install> <save> [hours] [later save]`, which finds every unit, brigade,
 leader in service and line of the save by its number and sets it beside the save - and, given a later save of the same
@@ -363,7 +363,7 @@ blocks, and `saved_templates` after them.
 | brigade | `id`, `name`, `type`, `organisation`, `strength`, `highest`, `experience`, `is_reserve`, `pride`, `current_distance` while its unit is in a battle - not a bombing - `sunk_by`, a `<technology>={level progress}` line for each of its type's technologies, and a carrier's `air` groups |
 | order | `province`, `target` for an intercept (the fleet its order names) or a join, `stance`, `start_date` and `death_date` (`1.1.1.0` none), `return_to_base`, `time`, `priority`, `stop`; an air order's `return_to_base` and `priority` again, a naval order's own - its `return_to_base` always `no` - and its `capital`, `sub_unit` and `other`, always nought; an air order's `provinces`, a line each, and a nought for each air type in the database's order; a patrol's fleet (the null pair for none) and an intercept's once its search has found one, each followed by an empty line; a join's `join_fleet`, or its second `target` and an empty line; a raid's `attack`, a sortie's `start`, `provinces` and `current`, an escort's `province` and `convoy`, an invasion's `transport`, an air supply's `supplies` and `fuel`, a support attack's `combat` once it has joined |
 | plan | `active`, `allow_hq_reorg`, the three stances, `path` and `path2` where any, `our_power`, `their_power`, `embark`, `debark`, `ops_area` (a list at column 0), each `objective`, `min` |
-| templates | each template its types at column 0, then empty `PW_TEMPLATE_<n>` up to twelve, as the original's list always is |
+| templates | each template its types at column 0, an empty one an empty block - the country's twelve as it holds them, the empty `PW_TEMPLATE_<n>` among them (`builders.md`, section 5) |
 
 A unit's `disengage` comes between its two dates in every save - the fact base had the dates together, and is corrected.
 
@@ -751,7 +751,8 @@ Play (`frontend.md`, section 4).
   the writer turns it back (sections 5 and 9). Another peer's minting is not told apart and is written as the player's.
 - The top level's `id` is the game's own count of what it minted, where the original gathers the highest of what it
   holds (section 9).
-- The save's empty `PW_TEMPLATE_` templates are left out, as a new game here has none.
+- ~~The save's empty `PW_TEMPLATE_` templates are left out, as a new game here has none.~~ Kept since 2026-11-29: a
+  new game has its twelve as the original's (`builders.md`, section 5), and a save's are read as written.
 - **What a province held when the supply pass last came to it is not saved, and a loaded game starts with nothing
   there, as the original's does**: the first midnight after a load hands nothing on from one province to the next, so a
   network's far end gets its first delivery a night late. Seen 2026-11-16 on a recording of the original loading the July

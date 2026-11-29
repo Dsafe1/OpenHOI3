@@ -30,8 +30,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	private const string ListButtonSprite = "GFX_divdesigner_listbutton";
 	private const string CounterPrefix = "GFX_counter_";
 
-	/// <summary>The files have room for this many templates.</summary>
-	private const int MostTemplates = 12;
+	/// <summary>The files have a button for each of a country's twelve templates.</summary>
+	private const int MostTemplates = CDivisionTemplate.Slots;
 
 	private readonly List<CSubUnitType> _design = new();
 	private readonly Dictionary<string, bool> _smallestFirst = new(StringComparer.OrdinalIgnoreCase);
@@ -91,7 +91,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			_indicators.Add(window.TryFindIcon(Indicator + group.ToString(CultureInfo.InvariantCulture)));
 		}
 
-		// A button for each template the country has; the files' spare ones do nothing.
+		// A button for each template the country has, which is twelve: its file's, and after them the empty ones a
+		// design may be kept in. An empty one's button empties the design as any other puts its own in.
 		for (int index = 0; index < MostTemplates; index++)
 		{
 			CGuiButton? button = window.TryFindButton(TemplateButton + (index + 1).ToString(CultureInfo.InvariantCulture));

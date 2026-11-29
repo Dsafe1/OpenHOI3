@@ -206,15 +206,39 @@ brigade cannot be ordered here.** `confirmed`
 ## 5. Templates
 
 A country's file gives it divisions ready to order under `default_templates`: a block a
-template, holding its brigades' types. The designer has twelve buttons,
-`divdesign_button1` to `12`; each template takes one, in order, with the text of the
-template's name (a localisation key). A button puts its template's brigades in the design,
-in the order the file has them, and shows frame 2 while it is the one on show.
-`save_template` is shown only then, and keeps the design as that template. `confirmed`,
-except what saving does, which is `inferred` from the command it posts.
+template, holding its brigades' types [mod: common/countries]. **Every country has twelve
+templates** [exe]: as a country is read its file's are made up to twelve with empty ones,
+each named `PW_TEMPLATE_` and its place in the list counted from nought
+(`CDivisionTemplate.Pad`; `reversing/findings/FINDINGS-savegame.md`, on `saved_templates`).
+A country whose file has no `default_templates` has the twelve empty ones all the same -
+*measured*: the start save's `saved_templates` hold twelve for each of its 101 countries,
+the rebels' `PW_TEMPLATE_0` to `_11`, Germany's ten and then `PW_TEMPLATE_10` and `_11`,
+and a new game here writes all 101 blocks as that save has them.
 
-**The spare buttons are not hidden**: Germany has ten templates, and its last two buttons
-keep the text the interface file gives them and do nothing.
+The designer has twelve buttons, `divdesign_button1` to `12`; each template takes one, in
+order, with the text of the template's name (a localisation key). A button empties the
+design and puts its template's brigades in it, in the order the file has them, and shows
+frame 2 while it is the one on show - **an empty template's button empties the design and
+no more**, which is how a place is chosen for a design of the player's own.
+`save_template` is shown only while a template is on show, and keeps the design as that
+template, under the name the template had. `confirmed`, except what saving does, which is
+`inferred` from the command it posts.
+
+**An empty template's text is its place's, one out** [exe; mod: localisation]: the names
+count from nought and the tables' keys from one, `PW_TEMPLATE_1` "Template I" to
+`PW_TEMPLATE_12` "Template XII". So Germany's eleventh button, `PW_TEMPLATE_10`, reads
+"Template X" and its twelfth "Template XI", and a country with no template of its own has
+a first button reading `PW_TEMPLATE_0`, which no table has. Kept.
+
+Until 2026-11-29 a country here had only its file's templates and the buttons after them
+did nothing - built from a first reading that took the list for the file's own, before
+the padding was read. Found in play: a full template chosen and then an empty one left
+the design as it was.
+
+Tried with `--click` on 2026-11-29 as Germany: twelve buttons, the last two "Template X"
+and "Template XI"; Infantry 1936 putting its three brigades in the design and Template X
+after it emptying the design, lit, with Save Template shown; and three brigades put in,
+saved, another template chosen and Template X again, which brought them back.
 
 ## 6. The order panel
 
@@ -496,15 +520,17 @@ original's tooltips:
 ## What is not established, in one place
 
 1. **Anything a closer look at the running game would show**: where each figure sits
-   against its icon, the frames of the checkbox and of the combined arms strip, whether
-   the spare template buttons really stay, what the panel shows with nothing picked.
+   against its icon, the frames of the checkbox and of the combined arms strip, ~~whether
+   the spare template buttons really stay,~~ what the panel shows with nothing picked.
+   (There are no spare buttons: every country has twelve templates, section 5.)
 2. **Which key makes a step ten**, in the code: the buttons' tooltip says Ctrl, and Ctrl is what
    is built.
 3. ~~**The label and the picture**: how a historical model is chosen for them.~~ Read 2026-11-08 (section 7).
 4. **The name of a level of a technology**, and the text of its effects.
 5. ~~**The description** the air and brigade builders show.~~ Read 2026-11-08 (sections 7 and 12).
-6. **What saving a template does**, beyond the command it posts, and how a country with no
-   `default_templates` comes by any.
+6. **What saving a template does**, beyond the command it posts. ~~And how a country with no
+   `default_templates` comes by any.~~ It has twelve empty ones (section 5, measured on the
+   start save); which routine gives them to a country whose file has no such block was not read.
 7. ~~**What "of the type's branch" counts** for a ration.~~ Read 2026-10-16: the type's group (section 2).
 8. **Whether a series is named unit by unit.** A line carries one name for its unit and one
    for each brigade; what its second unit is called was not read.

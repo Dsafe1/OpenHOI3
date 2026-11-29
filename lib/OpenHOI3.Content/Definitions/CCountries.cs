@@ -188,15 +188,14 @@ public sealed class CCountries
 
 	/// <summary>
 	/// <c>default_templates</c>: a block for each division the country keeps ready to
-	/// order, holding its brigades' unit types one after another.
+	/// order, holding its brigades' unit types one after another - and after them empty
+	/// templates up to twelve, which a country with no such block has too
+	/// (<c>docs/mechanics/builders.md</c>, section 5).
 	/// </summary>
 	private static void ReadTemplates(ClausewitzNode definition, CCountry country)
 	{
-		if (definition.Get("default_templates") is not { IsBlock: true } templates)
-		{
-			return;
-		}
-		foreach (ClausewitzNode entry in templates.Children)
+		var templates = definition.Get("default_templates") is { IsBlock: true } block ? block.Children : new List<ClausewitzNode>();
+		foreach (ClausewitzNode entry in templates)
 		{
 			if (entry.Key is null || !entry.IsBlock)
 			{
@@ -212,6 +211,7 @@ public sealed class CCountries
 			}
 			country.Templates.Add(template);
 		}
+		CDivisionTemplate.Pad(country.Templates);
 	}
 
 	/// <summary>

@@ -121,12 +121,20 @@ public class GameDataLoadingTests : IDisposable
 
 		CCountry germany = CCountries.Load(Directories, Localisation, _warnings.Add).Find("GER")!;
 
-		Assert.Equal(new[] { "GER_panzer_1936", "GER_motorised" }, germany.Templates.Select(template => template.Name));
+		// The file's two, and after them empty ones up to twelve, each named by its place counted from nought.
+		Assert.Equal(12, germany.Templates.Count);
+		Assert.Equal(new[] { "GER_panzer_1936", "GER_motorised", "PW_TEMPLATE_2", "PW_TEMPLATE_3" },
+			germany.Templates.Take(4).Select(template => template.Name));
+		Assert.Equal("PW_TEMPLATE_11", germany.Templates[11].Name);
+		Assert.All(germany.Templates.Skip(2), template => Assert.Empty(template.Brigades));
 		Assert.Equal(new[] { "light_armor_brigade", "light_armor_brigade", "motorized_brigade" }, germany.Templates[0].Brigades);
 		Assert.Equal(new[] { "1. Infanterie-Division", "5. Infanterie-Division", "6. Infanterie-Division" },
 			germany.UnitNames["infantry_brigade"]);
 		Assert.Equal(new[] { "1. Zerstörergeschwader" }, germany.UnitNames["destroyer"]);
-		Assert.Empty(CCountries.Load(Directories, Localisation, _warnings.Add).Find("ENG")!.Templates);
+		// A country whose file has no templates has the twelve empty ones all the same, as the start save's rebels have.
+		List<CDivisionTemplate> english = CCountries.Load(Directories, Localisation, _warnings.Add).Find("ENG")!.Templates;
+		Assert.Equal(Enumerable.Range(0, 12).Select(place => "PW_TEMPLATE_" + place), english.Select(template => template.Name));
+		Assert.All(english, template => Assert.Empty(template.Brigades));
 	}
 
 	[Fact]

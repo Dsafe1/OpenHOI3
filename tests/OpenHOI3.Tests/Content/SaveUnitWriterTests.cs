@@ -313,6 +313,7 @@ public class SaveUnitWriterTests
 		var template = new CDivisionTemplate("GER_Infantry_1936");
 		template.Brigades.AddRange(new[] { "infantry_brigade", "infantry_brigade" });
 		germany.Templates.Add(template);
+		CDivisionTemplate.Pad(germany.Templates);                       // as a country read from its file has them
 
 		var writer = new CSaveTextWriter();
 		writer.OpenRoot();
@@ -321,7 +322,7 @@ public class SaveUnitWriterTests
 		CSaveLines.WriteTemplates(writer, germany);
 
 		// A leader's number stands at column 0 and his traits too; his skill is written for not being his file's; a
-		// line's model is indented; the templates are padded to twelve, each empty one named by its place.
+		// line's model is indented; the templates are the country's twelve, each empty one named by its place.
 		Assert.Equal(
 			"active_leaders=\r\n{\r\n8=\r\n\t{\r\n\t\trank=1\r\n\t\tskill=3\r\n\t\tcurrent_experience=2000.00000\r\n" +
 			"\t\tgainable_trait=\r\n\t\t{\r\n\t\t\told_guard=16.400\r\n\t\t\tduration=0\r\n\t\t\tcurrent=-1\r\n\t\t}\r\n" +
@@ -335,5 +336,29 @@ public class SaveUnitWriterTests
 			"\tPW_TEMPLATE_1=\r\n\t{\r\n\t}\r\n",
 			writer.Text[..writer.Text.IndexOf("\tPW_TEMPLATE_2", System.StringComparison.Ordinal)]);
 		Assert.EndsWith("\tPW_TEMPLATE_11=\r\n\t{\r\n\t}\r\n}\r\n", writer.Text);
+	}
+
+	[Fact]
+	public void ASavesTemplatesAreReadAsWrittenTheEmptyOnesKeptAndNothingAdded()
+	{
+		State(out CCountry germany);
+		CDivisionTemplate.Pad(germany.Templates);                       // the file's, which the save's take the place of
+		ClausewitzNode block = ClausewitzParser.Parse(
+			"saved_templates = { GER_Infantry_1936 = { infantry_brigade infantry_brigade } PW_TEMPLATE_1 = { } " +
+			"mine = { artillery_brigade } }").Children[0];
+
+		CSaveLines.ReadTemplates(germany, block);
+
+		// An empty one is a place the player may still fill, so it is a template like any other; a short list stays short.
+		Assert.Equal(new[] { "GER_Infantry_1936", "PW_TEMPLATE_1", "mine" }, germany.Templates.Select(template => template.Name));
+		Assert.Empty(germany.Templates[1].Brigades);
+		Assert.Equal(new[] { "artillery_brigade" }, germany.Templates[2].Brigades);
+
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		CSaveLines.WriteTemplates(writer, germany);
+		Assert.Equal(
+			"saved_templates=\r\n{\r\n\tGER_Infantry_1936=\r\n\t{\r\ninfantry_brigade infantry_brigade \t}\r\n" +
+			"\tPW_TEMPLATE_1=\r\n\t{\r\n\t}\r\n\tmine=\r\n\t{\r\nartillery_brigade \t}\r\n}\r\n", writer.Text);
 	}
 }
