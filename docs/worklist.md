@@ -197,7 +197,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    the static one battles draw on, and every draw the record puts on it goes there (section 59; `landcombat.md`, section 8):
    the invasion planner and the convoy raid as the original's; the patrol's centre, which the original draws on the C
    runtime's per-thread `rand`, there too. The savegame tool's trials that roll (the raid, the trade, the foreign minister,
-   the events) moved with it, and their figures in `CLAUDE.md` predate it; every recording made before no longer replays.
+   the events) moved with it, and their figures in `docs/savecheck.md` predate it; every recording made before no longer replays.
 2. ~~**The land battle**~~: *done 2026-11-10* (`reversing/findings/FINDINGS-liveread.md`, sections 7 and 28 to 31). Over four series of
    hourly saves of the original's, about 250 hours, with the generator restored before each battle, a battle's every hour after its first
    is the original's shot for shot, its tactic picks, new fronts and reserves coming up among them - once the tactic's aggressiveness was
@@ -358,7 +358,7 @@ base's `CANDIDATES.md`, *Live probes queued*. In order:
    its list of countries by the hour of the day, so each trades at one hour, where ours rolled for every country every hour
    - about 180 draws an hour where the original makes 4 to 8, and the scripts' trading some 25 times an hour. Built: the
    draws line up with the recording's, the units' orders unmoved, and the trading's share of an ordinary hour 11.3 ms to
-   2.5 (`CLAUDE.md`, the profile).
+   2.5 (`docs/savecheck.md`, `profile`).
    **Where ours drew beyond the original** (section 105), the playback naming each extra draw's caller: a patrol's centre,
    drawn on the AI's generator where the original draws on a thread's C runtime `rand()` - now a `rand()` of its own,
    its lists swap-removed as the original's - and Italy's invasion ranking, 24 areas scored where the original scores 5,
@@ -2554,7 +2554,7 @@ None of these blocks the list above.
   the rivers' sources alone** (`CMapBin`, `docs/compatibility.md` entry 20): the land borders' junctions read its raster
   whenever the `time` stamp is current, where the original would build the file again first. Of the raster's two high bits
   the land mesh reads 0x20, and nothing found reads 0x10 (`mapcache.md`, section 4).
-- **`CLAUDE.md`'s `airbattle` figures predate the generator's seeding of 2026-11-07**: it still says ten battles over
+- **`docs/savecheck.md`'s `airbattle` figures predate the generator's seeding of 2026-11-07**: it still says ten battles over
   Warszawa in two days and eight more over Tomaszów, where the trial gave four battles in all that day. To be run
   again and the paragraph corrected.
 - Nothing marks the hovered province, as in the original; revolt risk's map style is ours.
@@ -3070,8 +3070,8 @@ It also means nothing here reads `scenarios/`, nor a bookmark of `common/bookmar
 ## Where things stand
 
 As of 2026-11-21 the base game plays from the main menu to the end date, alone or with several players, every
-country nobody plays run by the install's Lua and the engine's AI, and BlackICE loads over it (`CLAUDE.md` has the
-whole list; *Loose ends* above what is left). This section was written when the tree was early and its table below
+country nobody plays run by the install's Lua and the engine's AI, and BlackICE loads over it (`docs/built.md` has the
+whole list, moved out of `CLAUDE.md` on 2026-11-29; *Loose ends* above what is left). This section was written when the tree was early and its table below
 describes each area as it began, not all it holds now:
 
 | Area | What it does |

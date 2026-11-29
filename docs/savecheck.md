@@ -1,0 +1,738 @@
+# The savegame tool: what each check does, and what it gave
+
+`tools/OpenHOI3.SaveCheck`, command by command. Moved here from `CLAUDE.md` on 2026-11-29, word for word: it had
+grown to a third of that file. **The rule is in `CLAUDE.md`**: after touching a loader or a formula, run the check
+that covers it - each section here ends by saying what it covers - and a figure measured from a save goes in the
+spec marked *measured*. The dated results are what each check gave on that day, kept so that a later run has
+something to be set beside; they are not what it gives today.
+
+| command | section |
+| --- | --- |
+| `adjacency` | its own |
+| `weather` | under `adjacency` |
+| `research` | under `adjacency` |
+| `march` | its own |
+| `landing` | its own |
+| `automate` | its own |
+| `airborne` | its own |
+| `revolt` | its own |
+| `rebels` | its own |
+| `underground` | its own |
+| `load` | its own |
+| `write` | its own |
+| `checksum` | its own |
+| `modsurvey` | its own |
+| `settings` | its own |
+| `shaders` | its own |
+| `quads` | its own |
+| `mapcache` | its own |
+| `battleplans` | its own |
+| `navaldist` | its own |
+| `battle` | its own |
+| `seabattle` | its own |
+| `raid` | its own |
+| `firstdays` | its own |
+| `airbattle` | its own |
+| `nuke` | its own |
+| `bombing` | its own |
+| `script` | its own |
+| `conditions` | its own |
+| `effects` | its own |
+| `events` | its own |
+| `scripttext` | its own |
+| `techgap` | its own |
+| `diplomacy` | its own |
+| `aiscore` | its own |
+| `trade` | its own |
+| `declare` | its own |
+| `commandlimits` | its own |
+| `pages` | its own |
+| `enhancedstart` | its own |
+| `faction` | its own |
+| `politics` | its own |
+| `foreignai` | its own |
+| `aistrategy` | its own |
+| `theatres` | its own |
+| `agents` | its own |
+| `politicsai` | its own |
+| `espionage` | its own |
+| `espionageai` | its own |
+| `profile` | its own |
+| `headless` | its own |
+| `replaycheck` | its own |
+| `replayload` | its own |
+| `replaysave` | under `replayload` |
+| `reload` | its own |
+| `supply` | its own |
+| `supplypass` | its own |
+| `supplyledger` | its own |
+
+## The start-date check, and the reference saves
+
+**Check against the savegame.** `tools/OpenHOI3.SaveCheck` loads an install and reports,
+field by field, where the result differs from a savegame the original wrote on the start
+date. Run it after touching a loader or a formula; a rule that reproduces the save to the
+thousandth is worth more than one that reads well. The reference save is normally at
+`Documents\Paradox Interactive\Hearts of Iron III\save games\Germany1936_01_01_00.hoi3`.
+That run also sets every country's leaders in service and every unit's leader beside the
+save's - 101 of 101 and 1555 of 1555 - and should after any change to `Sim/Leaders`, the
+order of battle's reading or what a unit's figures are made of, which the choice weighs;
+and the organisation of every brigade under an army with a commander, 764 of 764, which
+his reach decides. It ends by saying how many land units start out of radio range - 95,
+none of them Germany's - which is a look, since a save keeps nothing of it.
+**Anything that moves from day to day is checked against two saves of one game**:
+
+## `adjacency`
+
+`OpenHOI3.SaveCheck adjacency <install>` checks the edges between provinces - which
+there are, their order, kinds, distances and bearings - against the cache the original keeps of
+them in `map/cache/adjacencies.bin`, and each province's climate index against `map/cache/climate.bin`; all 83,596
+and all 14,168 agree and should after any change to the
+map loader. `OpenHOI3.SaveCheck weather <install> <earlier save> <later save>` gives every province a save's weather
+and the game its fronts, runs an hour and sets it beside a save an hour later: on 2026-10-15 `Germany1936_01_08_02`
+and `_03` give every front's provinces in order and every province's eight figures but 48 land provinces', each of
+which agrees given another terrain - the map's terrain rule, which the check lists (`weather.md`, section 7); since
+2026-11-13, the terrain counted round the default text point two pixels south of the centre, all of them; with only
+a start save it is a look at a new game's weather beside it. Run it after touching `Sim/Weather` or the map's
+terrain. `OpenHOI3.SaveCheck research <install> <earlier save> <later save> [loaded]` does it for research - `loaded`, as
+`march`'s, taking the earlier save as loaded, which a mod's play needs (`mods.md`, section 7) -
+the monthly decay and the build queue - a building line's price among it, 21 of 21 in January (`buildinglines.md`, section 8), and every convoy line's, 107 of 107 on 1 April, with the lines paid in full worked forward where the two saves are of one session - 69 of 70 to 20 April (`convoylines.md`, section 6) -
+and the same folder has four later saves of that game - the three
+autosaves and `Germany1936_04_20_03.hoi3`. An autosave is overwritten as the game goes
+on, so a comparison that matters should say which dates it was run against.
+
+## `march`
+
+`OpenHOI3.SaveCheck march <install> <earlier save> <later save>` does it for what an
+hour adds to a marching division, and wants saves **hours** apart, since the weather
+turns: `Germany1936_01_07_22.hoi3` and `Germany1936_01_08_02.hoi3` give 301 of 301, with
+`_01_07_14` and `_01_04_12` of the same game before them. The same command moves every
+fleet and air unit of the earlier save forward and sets it against the later:
+`_01_08_03`, `_01_08_06` and `_01_08_07` have a submarine flotilla and an air fleet of
+the reference game's player under way, and give 17 of 17 and 1 of 1. **A fleet's passengers go with it** (`transport.md`, section 14): the French fleet carrying the Division de Tonkin gives 1 of 1 from `_01_07_22` to `_01_08_02` and on to `_07` - where it stands, and where the hours took it.
+
+## `landing`
+
+`OpenHOI3.SaveCheck landing <install> [country] [enemy] [hand|mission][-defended] [days] [seed]` is a trial - no save has a landing: a division put aboard the country's carrying fleet nearest the enemy's coast and landed, by hand or by the invasion mission, each hour told. France against Siam with nothing said: ashore in Trat 48 hours after its order. Run it after touching `Sim/Transport` or the land march.
+
+## `automate`
+
+`OpenHOI3.SaveCheck automate <install> [country] [objective's country] [days] [seed] [corps|army|armygroup]` is a trial too - no save has an automated headquarters: the country's theatre with the most divisions handed to the AI, the other country's capital made its objective, and each day how many divisions march and have left where they stood, and its area (`mapunits.md`, section 12). On 2026-11-09, Germany's OB West with Amsterdam: the area 22 provinces down to the 9 facing the Netherlands, 17 of 24 divisions moved in six days. With a level, that headquarters under the theatre instead (`unitpanel.md`, section 9.1): on 2026-11-21 VII. Armeekorps given Warszawa, twelve provinces and all five divisions marching. Run it after touching `CAgentTick`, `CAgentArea` or the commands of a plan.
+
+## `airborne`
+
+`OpenHOI3.SaveCheck airborne <install> [paradrop|carrier|supply][-defended] [country] [enemy] [days] [seed]` is a trial too - no save has a drop, a carrier group rebased or an air supply, and no 1936 order of battle a transport plane or a paratrooper, so it makes them from the install's own types (`transport.md`, section 14). On 2026-10-16: Germany drops three paratroop brigades from Breslau on Ostrów Wielkopolski, empty and taken at once, Poland told nothing - and on Danzig with `paradrop-defended`, a battle and Poland told; the United Kingdom's group of HMS Furious goes to Glasgow and back, is given carrier protection, follows the Home Fleet to the Moray Firth and goes to Scapa Flow's air base when the fleet is taken away; Germany's air supply carries 13.6 supplies to Garmisch Partenkirchen in five days (12.5 on 2026-11-21). Run it after touching `Sim/Transport`, the air missions or `CMovement.RunHourly`'s choice of who has an hour.
+
+## `revolt`
+
+`OpenHOI3.SaveCheck revolt <install> <earlier save> <later save>` does it for revolt risk, and wants
+saves with **one midnight** between them: the world as the earlier save has it - owners, holders, revolt
+risk, the policies and every division of the start where it stands with its brigades' strength - and every
+province's suppression and one day's step set beside the later save. `Germany1936_01_07_22.hoi3` and
+`_01_08_02` give 1 of 1: Italy's 9987, suppression 0.692, 0.031 (`docs/mechanics/revolt.md`, section 6).
+Run it after touching `Sim/Revolts` or what a unit's suppression is made of.
+
+## `rebels`
+
+`OpenHOI3.SaveCheck rebels <install> [occupier] [occupied] [days] [seed] [peace]` is a trial and not a check - no reference
+save has a rising: the occupier at war with the occupied and holding ten of its provinces away from its capital,
+a rising of the roll's three brigades in the first of them and another in the occupier's own land where no unit stands,
+and the days run, telling each faction's armies and land and what the roll makes (`docs/mechanics/rebels.md`, section
+14). On 2026-10-15, Germany and Poland for thirty days: the Polish partisans hand Zarasai straight back and march into
+the land Germany holds, the rabble take Cranz, and the roll makes nothing - on 2026-11-26 the rabble's army is gone by
+the second day and Germany has Cranz back by 16 January, the unit AI's frontier counting the rebels' land as a war
+since (`agents.md`, section 8.2, step 7); `peace` is the rising alone with no war, the same there, each day saying how
+many of the country's land units stand beside the rebels' land and are bound for it. **Every rebel brigade is at nought
+organisation after its first hour**, the rebels having no officers (`rebels.md`, section 13) - the original's, by the
+account of 2026-10-15: they "dont" have organisation. Run it after touching
+`Sim/Revolts`, `CRelease`, the capture in `CCombats` or what makes an agent's frontier at war.
+
+## `underground`
+
+`OpenHOI3.SaveCheck underground <install> [occupier] [occupied] [days] [seed] [ai]` is a trial too - no save holds an
+underground: the same war and ten provinces held, an underground of the occupied finished in each of the first three,
+to spread, to raise partisans and to build up, as a line of the queue would finish it - the queue holds no buildings -
+and the days run, telling each one's strength and action (`docs/mechanics/undergrounds.md`, section 9). On 2026-10-15,
+ninety days: they start at about 0.33 from Poland's nearest air base and grow 0.01 a day, and Braslaw's partisans
+rise in Zarasai, hand it back to Poland and dissolve Zarasai's own underground with it. The occupied is played, so the
+three keep their actions; with `ai` the AI sets them (section 10) - on 2026-11-21 all three built up, then raised
+together. Run again later that day, neither run keeps an underground to the end - none is left by 20 February, by 31 January with `ai` - the trial's war having run to surrenders and an annexation by then (by its messages; not followed). Run it after touching `CUndergrounds`, `CUndergroundAi` or what a province's suppression is made of.
+
+## `load`
+
+`OpenHOI3.SaveCheck load <install> <savegame> [hours] [later savegame]` loads a save of the original's as a game here: it
+lists every key not loaded yet by its block, sets the owners, laws and technology levels beside the save's, then every
+unit, brigade, leader in service and line of the queue, found by its number, and runs the hours given - or, given a later
+save of the same game, the hours to it, and sets the units beside that, counting what differs by country. On
+2026-11-04, `Germany1936_01_07_22.hoi3`: 14,168 of 14,168, 707 of 707, 28,987 of 28,987, and 2,001 of 2,001 units,
+4,072 of 4,072 brigades, 3,303 of 3,303 leaders and 179 of 179 lines; four hours on to `_01_08_02`, Germany's every
+brigade's organisation the save's (`docs/mechanics/savegame.md`, sections 4 and 5). It also sets the wars, the goals,
+every kind of pact, the trade routes, the convoys and each country's pool beside the save: on 2026-11-05 all of both
+the 7 January save's and the Ireland game's of August 1938 (section 6). And every battle - kind, province, hours, units,
+each side's figures, lists and a bomber's tallies - the list's order, every finished battle and every sunk ship: on
+2026-11-05 all of five saves' with every kind of battle but a naval bombing in them, `Ireland1938_08_03_14.hoi3` the
+fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. Run it
+after touching `Content/Saves`,
+`CGameStateLoader.BuildWorld` or the Clausewitz reader.
+
+## `write`
+
+`OpenHOI3.SaveCheck write <install> <savegame> [written file]` loads a save, writes it straight back and sets the two
+beside each other: every province block byte for byte, and every block key by key - what the save has and was not
+written, what was written and it has not, values that differ, keys out of order. On 2026-11-05 `Germany1936_01_07_22`
+gave 9,372 of 14,167 provinces byte for byte, the rest differing only by what the game does not hold (`savegame.md`,
+section 8). `keys=text,text` lists every key whose path holds one of the texts, where otherwise only the commonest
+are - `keys=theatre,navy,air,construction,active_leaders,deployment,templates` the military part, whose every
+country is the save's in six saves of 1936 to 1941 once the keys nothing holds are left out (section 9); the pacts,
+the wars, each country's convoys, the battles and the finished battles - `keys=diplomacy,active_war,previous_war,combat,
+sunk_ships,convoy` - are the save's byte for byte in fourteen saves but for a NAP's three figures, a sunk ship's `home`
+and `builder`, and the bombings a load turns round (section 10); each country's politics and research queue are the
+save's byte for byte in eleven saves of 1936 to 1941, but a load's `cabinet`, which is the seats allotted again and
+then the save's list, as the original appends it - 22 figures for 11 (section 12) - and each country's spies too
+(section 13), and the top level's counters, flags, victory conditions, fired events and fronts (section 14), and a
+country's exile, goods pools, battles fought, strategic warfare, alignment and lend-lease (section 15), and its AI's
+strategies and theatres but for the figures nothing holds (section 16); `write <install> new <start save>` writes a new game
+beside the start save, its history counter the save's 5,608 and its pacts the save's in its order. Run it after
+touching `CSaveWriter`, `CSaveUnitWriter`, a reader's `Write`, how a pact is numbered or anything they write.
+
+## `checksum`
+
+`OpenHOI3.SaveCheck checksum <install> [mod name]` works out the original's file checksum and sets it beside the last
+`Checksum is` line of the player's `logs/setup.log`, the mod's user folder's with a mod: on 2026-11-13 Their Finest Hour
+`1499173604 (GSKH)` and BlackICE 15.1 `-410340735 (ZAUD)`, the original's both (`docs/mechanics/checksum.md`). A log older
+than a summed file says nothing. Run it after touching `Content/Checksum` or how the map cache is found. On 2026-11-16,
+with the mod layer's search path, BlackICE GitHub `1599539514 (OXLS)` and BlackICE 16.0rc1 `-1864650988 (SDXE)` too.
+
+## `modsurvey`
+
+`OpenHOI3.SaveCheck modsurvey <install> [mod name]` is a look: it lays the mod over the install as the original does
+(`docs/mechanics/mods.md`) and reads everything a new game reads - localisation, countries, map, the `.gui` and `.gfx`
+with each texture and sprite they name, `autoexec.lua` and, where it stops, each later require on a state of its own, the
+world, the script - then makes a new game as far as it goes, and lists every problem by section, kind and file, the
+largest first, as **ours** (unbuilt keywords, Lua errors, native modules, the original's Lua classes, statics and methods
+nobody provides) or **files** (what the original passes over too). With no mod it is the control: on 2026-11-16 ours 0,
+and the script's thirteen problems among the files' 59. BlackICE GitHub the same day: the new game made in 9 s, ours
+about 27,000 from a handful of causes - `lfs`, which stopped `autoexec.lua` at its second require so that none of
+BlackICE's AI loaded (13,594 since its `file-io.lua` asks the global `OpenHOI3` instead, `mods.md` section 6);
+`remove_brigade` 6,919 times; wxLua; BiceLib's 42 functions, read from the mod's Lua and never from BiceLib; the
+original's country variables in Lua. It runs in the install as its working folder, where the mod's Lua writes
+`lua_output.txt` as the original's does - set `OPENHOI3_WORKDIR` to a scratch folder whose `tfh` links to the install's
+for a run that is not to write there - and after touching `CDirectorySettings`, `Content/Mods` or a reader a mod's files reach. **Every
+command takes `mod=<name>`** anywhere among its arguments since 2026-11-16 (`CToolDirectories`): the mod laid over the
+install, the working folder moved to the install - or to `OPENHOI3_WORKDIR` - and a relative file argument made whole
+first. A BlackICE new game runs under `events` and the start-save checks so: `events <linked install> GER 30
+mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16.
+
+## `settings`
+
+`OpenHOI3.SaveCheck settings [settings.txt]` reads the player's settings - the Documents folder's with none given - and
+writes them again in memory beside the file: on 2026-11-04 the reference base game file and BlackICE's came out byte
+for byte (`docs/mechanics/settings.md`, section 2). Run it after touching `Content/Settings`.
+
+## `shaders`
+
+`OpenHOI3.SaveCheck shaders <install> [mod folder] [out=folder] [file.fx] [pre=file]` reads every effect file of
+`gfx/FX`, a mod's laid over the install's, and translates each pass of each technique to a Godot shader, listing every
+problem; `out=` writes the shaders, `pre=` one file preprocessed. The client's `--shadercheck=folder` then has Godot
+compile what `out=` wrote, printing each name before its errors. On 2026-11-06, the install with BlackICE: 87 of 88 passes
+without a problem - `shadowmap.fx`'s own - and all 88 compiling (`docs/mechanics/shaders.md`, section 4). Run both after
+touching `Content/Shaders`.
+
+## `quads`
+
+`OpenHOI3.SaveCheck quads <install>` says first whether the map cache is current - its `time` stamp against the map
+files', `93E125C4` for TFH (`mapdraw.md`, section 2.1) - and where it was found, then reads the quad cache whole -
+`map/cache/quad_index.bin` and `all_quads.bin` - and counts what it holds: on 2026-11-06 1,774 tiles, 565,507 land vertices, 443,825 land triangles over 10,621
+provinces and 572,496 beach triangles, the fact base's figures every one, and every tile's land rectangle the size of
+its terrain-index picture (`docs/mechanics/mapdraw.md`, section 2) - and the border vertices against the map, the lookup texel's province within a pixel of its quad and the slot's neighbour, by the map's order of edges, within three on all but 456 of 2,790,564 (section 4) - and the surf's quads, 141,831 wave pixels and 567,324 vertices, x −173 to 219 and z −193 to 207 half pixels, and the rivers, 721 traced from 722 sources - `map.bin`'s list where it is current, set beside the bitmap's index-0 pixels - and 282 junctions, 61,532 nodes and 364,866 vertices, the fact base's figures every one - and the trees, 1,136,896 pixels drawing and every pixel of forest, forest2, jungle and jungle2 a tree, 1,002,520 in all. Run it after touching `CQuadCache`, the map's edges, `CSurfQuads`, the rivers' trace and strips or `CTreeField`. **The surface
+itself is checked by eye**: `--screenshot` in the political and terrain modes, far and near, against the 2D layers
+over it - its first screenshot was upside down.
+
+## `mapcache`
+
+`OpenHOI3.SaveCheck mapcache <install or mod folder> [cache folder] [calls of rand before the first beach] [out=folder]` builds the whole map cache
+from the map files and sets every file beside a cache the original wrote, the player's Documents folder's with none given: on 2026-11-08, every file byte for byte on `Hearts of Iron 3` and on
+`GitHub/BlackICE` against `Documents\Paradox Interactive\Hearts of Iron III\BlackICE GitHub\map\cache` with `1140`, in 2.3 s each (`docs/mechanics/mapcache.md`). A cache's own count of `rand` calls is the last figure; `1140` for that one, and it varies from one of the original's runs to the next. Run it after touching
+`Content/Map/Cache`, the province raster, the map's edges, the distances by sea or terrain.txt's reading.
+
+## `battleplans`
+
+`OpenHOI3.SaveCheck battleplans <install>` reads every shipped battle plan and writes it back: on 2026-11-08, 36 of 36 the same, 17 with no header, the `#empty` ones.
+
+## `navaldist`
+
+`OpenHOI3.SaveCheck navaldist <install>` checks the distances by sea against the
+original's `map/cache/navaldist.bin`: all 17,621,016 agree, and it takes twenty seconds.
+**A battle has no save to be played forward against**: several reference saves hold one since 2026-11-05, but a save does not hold the generator's state, and the
+original's rolls cannot be made again (`docs/mechanics/landcombat.md`, section 8).
+
+## `battle`
+
+`OpenHOI3.SaveCheck battle <install> [attacker] [defender] [seed]` is a trial instead: it
+fights one with the install's own units and says how it went - Italy against Ethiopia with
+no tags given, who are at war on the start date. Run it after touching `lib/OpenHOI3.Sim/Combat`.
+
+## `seabattle`
+
+`OpenHOI3.SaveCheck seabattle <install> [attacker] [defender] [seed]` is the same at sea:
+the strongest fleet of each of two countries is put in one sea province, the first country
+played by a person, and the fight is told hour by hour - Germany against the United Kingdom
+with no tags given. Run it after touching the `CNaval` classes there.
+
+## `raid`
+
+`OpenHOI3.SaveCheck raid <install> [raider] [victim] [days] [seed] [air | patrol]` is the trial of a
+fleet's missions: two countries are put at war, the first one's fleet with the most
+`convoy_attack` is sent to raid the water the most of the other's convoys go through, and
+each sinking is told - Germany against the United Kingdom for thirty days with no tags
+given, which sinks 51 transports and 6 escorts on 2026-11-11, with ports, the patrol's shadow and walking on a friend's ground asking the original's friend tests - 44 and 7 after the generator's seeding was corrected on 2026-11-07, 38 and 3
+before it, and 37 and none until 2026-10-13, when a war began to mobilise both sides (`docs/mechanics/war.md`, section 4) - and 37 and 5 on 2026-11-14 in the tree the raid from the air was built on, the same before and after it - and 25 and 4 later that day, once the AI's moves asked the click's test and the invasions and sealift were the original's: the dice fall on other convoys, and on 15 January a raid on an escorted one leaves the raider worn enough to go home - and on 2026-11-18 5 and none, a raider found being fought since (`navalmissions.md`, section 4): the British 49th Navy finds the Schlachtflotte in the Channel Approach on 4 January, and Germany's AI gives it a patrol once it is home, 41 and 7 before - and later that day 13 and none, once the AI's fleet orders were refused for no range and a fleet rebased by the naval body was free for nothing else that pass (`moving.md`, section 14): no British fleet meets the raider on 4 January, it sinks 11 in four raids by the 5th, and comes home four ships down to patrol the Southern Baltic. On 2026-11-21, 6 transports and no escort in five raids, and Germany's AI merges the raider into another fleet on 22 January, which ends the trial - it says what took its raider out of the game since; `air` 11 transports in 11 raids, `patrol` 14 transports and 1 escort in nine. And later that day, the unit AI's countries run side by side with a generator each (`agents.md`, section 12): 4 transports in three raids, the raider home six ships strong and patrolling the Kattegat at the end, merged into nothing; `air` 10 in ten, `patrol` the same 14 and 1. It ends by counting the raid's messages by type. With `air` the raider's air unit with the most `sea_attack` that reaches such water is given the raid on convoys from the air and its country is played: `ITA ENG 30 0 air` sinks a transport a raid, 5 raids by 6 January, its organisation worn to nought by then (`docs/mechanics/navalmissions.md`, sections 8.1 to 8.3). With `patrol` the fleet patrols that water instead, its country played, and each fleet it takes up is told with its `PATROLTRACK`: on 2026-11-14 `GER ENG 30 0 patrol` told seven between 5 and 8 January, the plain run 46 transports and 12 escorts before and after (`navalmissions.md`, section 3.1). Run it after touching
+`lib/OpenHOI3.Sim/Missions`, `CConvoyRaid` or what a convoy does about an attack.
+
+## `firstdays`
+
+`OpenHOI3.SaveCheck firstdays <install> <start-date savegame>` sets a new game as a player
+gets it, its two days run, beside the save country by country. On 2026-11-14, with the Lua's changes of law run after
+the days, a new game's shares, manpower and history decisions as the original's (`politics.md`, section 12;
+`production.md`, section 1; `events.md`, section 13): every brigade's strength and organisation, technology, ability,
+officers, influence, manpower and line of the queue, and every stockpile's metal, rare materials and money, the save's;
+Germany's every figure but 0.030 of supplies. What differs is the AI's - shares it has moved, headquarters it has made. On 2026-11-21 the others' supplies are 62 of 77 and their fuel 76 of 77, every other figure the save's, the player's Germany whole (`stockpile.md`, section 2); `points=TAG,TAG` after the save prints those countries' goods at the four points of the two days.
+It also sets every province's nationalism and every pair's occupation policy beside the
+save's: on 2026-10-14 nationalism 5 of 5 and no policy on either side (`occupation.md`, section 6).
+The like-for-like is `supplypass <install> <start-date savegame> countries`, below: with
+`history=GER:training_laws+industrial_policy_laws history=DDR:industrial_policy_laws
+history=DFR:industrial_policy_laws` after it - the laws the AI changed only after the days
+were run - Germany agrees in everything but 0.030 of supplies, and the others'
+organisation is 2770 of 2770 where no commander is over them and 764 of 764 where one is.
+Run it after touching `CTick.RunFirstDays`, the
+daily pass's order, or anything that asks `IsBeingMade`.
+
+## `airbattle`
+
+`OpenHOI3.SaveCheck airbattle <install> [attacker] [defender] [seed]` is the trial of the
+battle in the air: the two countries' nearest pair of air units with an air attack, the
+second given an intercept over its own base and the first air superiority over it, and a
+week told - Germany against Poland with no tags given, ten battles over Warszawa in
+two days and eight more over Tomaszów. On 2026-11-21 it tells one day: two battles over Warszawa and a third over Trebnitz, the German unit home with no order after it. Run it after touching the `CAir` classes of `Sim/Missions` or
+`Sim/Combat`, or `CIntelligence`.
+
+## `nuke`
+
+`OpenHOI3.SaveCheck nuke <install> [attacker] [defender] [seed]` is a trial too, no save having a bomb: the first country is given one and its air unit with the most strategic attack sent at the second's province with the most industry in its range, what stood there told before and after. On 2026-11-09, Germany on Poznan: 2.0 off Poland's unity scaled to 1.9, every building at nought, the goods gone, brigades down under 3% and their organisation to about 2 (about 4% and 1.8 on 2026-11-21) (`docs/mechanics/nukes.md`). Run it after touching `CNukeMission`.
+
+## `bombing`
+
+`OpenHOI3.SaveCheck bombing <install> [mission] [attacker] [defender] [days] [seed]` is
+the trial of bombing: the first country's air unit with the most of what the mission
+fires, sent at the province of the second's worth most to it, each sortie told and at the
+end what the province has lost - Germany's strategic bombing of Poland for three days
+with nothing said, which leaves a tenth of Poznan's factory. The missions are
+`strategicbombing`, `logisticalstrike`, `runwaycratering`, `installationstrike`,
+`groundattack`, `interdiction`, `portstrike` and `navalstrike`. Run it after touching the
+`CBomb` classes of `Sim/Missions` or `Sim/Combat`, `CAntiAircraft`, `CProvinceBombing` or
+`CProvinceRepair`.
+
+## `script`
+
+`OpenHOI3.SaveCheck script <install> [kind]` needs no save: it reads every event and
+decision and lists each problem in them, of one kind if a kind is given - `UnknownKey`,
+`UnknownName`, `OtherCase`, `WrongShape`, `Structure`, `Quirk` - and counts what it read by
+kind. **The base game should give fifteen problems, all its own** - four in its events, seven in its on_actions, whose battle events Their Finest Hour empties, two unknown keys, `unit_transfer` in two rebel types, which the original drops, and since 2026-11-19 two names in `cb_types.txt`'s `peace_order` that are no casus belli type
+(`docs/mechanics/script.md`, section 10). Run it after touching `Content/Script` or a list a
+key may name.
+
+## `conditions`
+
+`OpenHOI3.SaveCheck conditions <install> [tag]` is a look and not a check: it asks every
+event's trigger and every decision's `potential` and `allow` of every country on the start
+date, and lists what held and every condition that answered false unasked, with why
+(`docs/mechanics/triggers.md`, section 8). On 2026-10-12 the base game gave 16 events
+holding for somebody, 5 of them only through an unbuilt condition inside a `not`, and two
+decisions allowed. On 2026-11-21: 25 events holding and no decision allowed. Run it after touching `Sim/Script` or anything a condition reads.
+
+## `effects`
+
+`OpenHOI3.SaveCheck effects <install> [tag]` is a look too: it runs every event's and
+decision's effects once, one after another on one new game in the country's scope (Germany
+by default), and lists what did nothing for want of what is not built. On 2026-10-12 the base
+game ran 2,882 effects in 615 blocks in about a second, `country_event` the most often unbuilt
+(`relation` was, until diplomacy's first piece on the same day).
+**Nothing in the files should trip it**; run it after touching `Sim/Script` or anything an
+effect changes.
+
+## `events`
+
+`OpenHOI3.SaveCheck events <install> [tag] [days]` plays a new game with only that country
+played (Germany for 180 days by default) and lists every event that fired, when and for whom,
+what is left open for the player, and the decisions offered him. A look: no save keeps what
+fired. On 2026-10-12 the first 120 days fired 46 events of 10 kinds, the death of George V for
+Britain on 14 January among them; on 2026-11-07, with the seeding corrected, the 180 days fired 129 times, 25 events
+(110 times, 26 events, under the old seeding the same day); on 2026-11-20, the event files read in the original's
+order (`mods.md`, section 2), 99 times, 24 events, where the build before gave 118 and 29 - the events are asked in
+the order they were read, and the draws fall to others. On 2026-11-21, 107 times, 23 events: the entry's two days ask events, and a new game's ministers are drawn as a load's with one AI pass before the first hour (`ministers.md`, section 1). And later that day, the unit AI's countries run side by side with a generator each (`agents.md`, section 12): 100 times, 27 events. Run it after touching `Sim/Events` or the tick's order.
+
+## `scripttext`
+
+`OpenHOI3.SaveCheck scripttext <install> [tag] [event id or decision name]` writes every event
+option's tooltip, every `immediate` block and every decision's two tooltips as the country sees
+them (Germany by default), counts them and lists the key-shaped keys no table has - or, given
+an event or a decision, writes that one out whole. A look: nothing keeps what the original
+wrote. On 2026-10-12 the base game gave 689 texts, 2203 lines, none failing, in 150 ms (2282 lines on 2026-11-21), and
+event 2602's option "Edward VIII will become Head of State." Run it after touching
+`Interface/Script` or a condition or effect it asks.
+
+## `techgap`
+
+`OpenHOI3.SaveCheck techgap <install> <start-date savegame> [examples] [tag]` sets a new game's technology levels
+beside the start save's and sorts what differs. The save holds 476 levels above the history's, which **a new game
+gives since 2026-11-02** - the original's head start, bought with each country's core leadership
+(`docs/mechanics/research.md`, section 9): **28,987 of 28,987 the same**, where they were 28,511. Run it after
+touching `CStartTechnology`, research's cost, the technology files' reading or a province's leadership or cores.
+
+## `diplomacy`
+
+`OpenHOI3.SaveCheck diplomacy <install> <start-date savegame> [examples]` makes a new game
+with the install's Lua and sets what its countries hold of each other beside the save: every
+pair block's relation and threat, each country's neutrality and effective neutrality, its
+most-threatening country and where it stands on the alignment triangle. On 2026-10-12 it gave
+**7,878 of 7,878 pairs** for relation and threat, 101 of 101 for both neutralities and for the
+most-threatening country, and **50 of 101 for alignment** - all 11 of the factions'. On
+2026-10-13, with `SpyMission` built and the base game's whole `autoexec.lua` loading, it gave
+the same with no Lua error (`docs/mechanics/lua.md`). The alignment misses were the AI's opening laws and the cabinets the
+original fills as a game is entered: with both built it gives **79 of 101** (2026-10-14, `politics.md`, section 12), and 80 with the engine's own new-game pass
+(2026-11-02, section 13), and **100 of 101** once the Lua's changes of law came after the two days, with the shares,
+the manpower and a minister's first type of the same day (2026-11-14, section 12) - the rebels the one left; 101 of 101 on 2026-11-21;
+`laws=save` after the save gives every country the save's
+laws before the two days (`docs/mechanics/alignment.md`, *Ours*), and
+`explain=<tag>` prints a country's drift term by term as its first step weighs it, and
+`screen=<tag>` (or `<tag>:<player>`) is a look at what the diplomacy screen says of a country as
+Germany sees it - the panel, the status lines, the relation list's first rows with their
+tooltips, the marker's drift tooltip and each faction's (`docs/mechanics/diplomacyscreen.md`).
+Run it after touching `Sim/Diplomacy`, `lib/OpenHOI3.Lua`, the history's diplomacy or anything
+an alignment term reads, and the look after touching the screen's text.
+
+## `aiscore`
+
+`OpenHOI3.SaveCheck aiscore <install> [function] [tag]` is a look: it makes a new game with the
+install's Lua and asks the eleven `DiploScore_*` functions that take nothing but tags for every
+pair of countries owning land, the recipient's AI answering, and says what they answered, what
+failed and what they read that is not built; given a tag, that country's answers to each
+(`docs/mechanics/lua.md`, section 6). On 2026-10-13 it asked 6,006 pairs of each in about eleven
+seconds and **only `DiploScore_PeaceAction` failed, every time, at `CAIIntel`** - none fails on 2026-11-21, `CAIIntel` built since. No save keeps what
+the original's AI answered. Run it after touching `lib/OpenHOI3.Lua/Api` or anything a method
+there reads.
+
+## `trade`
+
+`OpenHOI3.SaveCheck trade <install> [days] [tag] [quiet|timed]` is a look too: it plays a new
+game with nobody playing and the install's Lua trading for every country, and tells the offers,
+the answers, the routes made and ended and every Lua error - `quiet` the hour with the scripts' trading left out, for timing - so no trade is offered at all - `timed` the
+time each Lua method took. On 2026-11-16, each country trading once a day at its hour (`trade.md`, section 9), ten days
+made 48 offers, 45 accepted and 45 routes standing. On 2026-11-21, 58 offers, 56 accepted and 55 routes standing. On 2026-10-13 ten days made 285 offers, 264 accepted and 194 routes
+standing, with no Lua error, under half a second a day; on 2026-11-07 142, 138 and 71 - 145, 142 and 76 under the
+generator's old seeding, so the fall came before it - and the trial asks each command `MayExecute` before it runs it,
+as the simulation does, where it had crashed on a unit gone (`docs/mechanics/trade.md`). **The trading runs
+side by side on eight Lua states of its own** (`CAiWorkers`; `trade.md`, *Ours*), and comes out the same
+as one state running the countries in turn: compare this trial's output before and after touching
+anything the scripts read, since a script may only read the state and post - something it reads that is
+made on first use has to be made before they run (`CTradeAi`), and nothing it calls may change the
+state. `timed` runs the countries in turn on the game's own state, which is the one it times. Run it after
+touching `Sim/Trade`, `Sim/Agreements` or the Lua classes trade reaches.
+
+## `declare`
+
+`OpenHOI3.SaveCheck declare <install> [actor] [recipient] [limited] [hours] [peace] [occupy]` is a look too: it says
+what a new game holds of war - the casus belli types, the history's wars with their goals, who is
+mobilised - then has the actor declare on the recipient with the first goal the declare-war dialog
+offers, whether or not its row may be pressed, and runs some hours with the AI answering the calls
+to arms, telling who is on which side (`docs/mechanics/war.md`). Germany on Poland for 48 hours with
+nothing given; `who` instead lists every pair whose row may be pressed - none on a new game.
+On 2026-10-13 Italy against France brought the Allies in whole, the Soviet Union against Manchukuo
+had Japan called and accept. With `peace` after the rest the actor then offers the recipient peace as the
+row would and the hours run to the answer: Turkey's to Iraq scores 66 (70 on 2026-11-21) (79 later that day) and is accepted at the next hour.
+With `occupy` the recipient's units are taken away, the actor given all it owns to hold, and a day run:
+on 2026-10-13 Ethiopia became Italy's puppet, Austria was annexed by Germany and France went into exile in
+London. The land is given as a capture gives it, so it also says the occupation policy the capture set: on
+2026-10-14 `collaboration_government` for Italy towards Ethiopia and `civil_war` for China towards Guangxi, as
+the original's saves of February and April hold (`occupation.md`, section 6). With `lend=TAG` after `occupy`, that
+country first lends the recipient two divisions, one on a neutral's ground and one in its own seat, and says what
+became of each: on 2026-11-14 `GER FRA occupy lend=ENG` sent the first home to London, both sides told, and left the
+second France's on loan (`expeditions.md`, section 5). Run it after touching `Sim/Wars`,
+`Sim/Occupation`, what a declaration reads or `CExpeditions`.
+
+## `commandlimits`
+
+`OpenHOI3.SaveCheck commandlimits <install> [tag] [tech=NAME:LEVEL ...]` is a look too: whether a new game is an
+enhanced one, the four defines, how many triggered modifiers give a limit, and for a country - Germany with none given -
+each level's limit with its modifier's and its technology's part, the triggered modifiers that give it and how many of
+its commands hold more than they may; `tech=` gives it a technology's level first (`docs/mechanics/attaching.md`,
+section 8). On 2026-11-26, BlackICE: four at each level and none over; with the technologies of the mod's table, a
+corps 8, an army 7, an army group 6. The base game: five. Run it after touching `CCommandLimit` or the kinds of modifier.
+
+## `pages`
+
+`OpenHOI3.SaveCheck pages <install> [page] [hours] [tag] [sort=COLUMN] [mod=NAME]` looks at the windows a mod defines with no screen:
+the pages by tab, every Lua error told, and - given a page's name, `engine/profiler` - what that page draws on a new
+game, gathered, the hours run with the install's Lua at work, gathered again and drawn into a canvas that keeps what
+it was asked (`docs/mechanics/modwindows.md`). Nothing is pressed, but `sort=-4` has a sorted table answer its fourth
+heading as clicked, the largest first. On 2026-11-26 BlackICE has 34 pages and none fails
+to load. Run it after touching `CLuaWindows`, `CLuaImGui` or a page.
+
+## `enhancedstart`
+
+`OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and defines taken after
+BiceLib's: the rules and the two defines' answers, the land units whose own country's leader has another rank than
+their level, the leaders still to come by the rank each comes at, the queued brigades with a historical model, and
+every country's candidate events and manpower record written to a save and read back. On 2026-11-26, BlackICE: none at another rank, 377
+to come at rank 2, 125 at 3 and 25 at 4, and 914 candidates in 80 countries the same after the load, 107 of 107; the
+base game, faithful: four at another rank, all to come at rank 1, and no candidate after the load. Run it after
+touching `CLeaders`, `CSaveEventCandidates` or the two defines.
+
+## `faction`
+
+`OpenHOI3.SaveCheck faction <install> [actor] [recipient] [neutral]` is a look too: each faction of a new game with its
+members, rules, progress - the start save's 115, 263 and 173 of 1172 - and victory conditions met, how many countries
+each leader's join and invite rows are open to - none on 1 January 1936, every neutrality being too high - and then the
+actor sending the recipient the faction row that applies, `neutral` setting the joiner's neutrality to nought, with the
+install's Lua answering: on 2026-10-13 Hungary asked Germany and was taken in, Britain's invitation to Sweden scored 0
+(`docs/mechanics/factions.md`). Run it after touching `CFactions`, `CFactionOffers` or `CFactionProgress`.
+
+## `politics`
+
+`OpenHOI3.SaveCheck politics <install> <start-date savegame> [examples] [laws=save]` sets a new game's government
+and laws, the install's Lua having looked at every country's laws and its two days run, beside the start save country
+by country: the ruling party, the government, who holds each post, the last election, national unity, dissent, the
+laws, each party's organisation and popularity and the cabinet. On 2026-10-14 the ruling party, the government and
+the last election 101 of 101, organisation 1010 of 1010, the posts 1009 of 1010, the laws 703 of 707 and national
+unity 98 of 101; `laws=save` (the save's laws in place of the AI's) gives 707 and 99 - and since 2026-11-02, with the
+engine's own new-game pass before the Lua's (`politics.md`, section 13), **the laws 707 of 707 and national unity 99
+of 101** without it. Popularity and the cabinet
+carry the drift's draw on a generator whose seeding is ours, so popularity is set beside the save to within five
+points (`docs/mechanics/politics.md`, section 10). **Dissent and national unity are 101 of 101 since 2026-11-14**, a
+new game's shares being set once its units are read, with the standing army's term, and the Lua's changes of law
+run after the days (`production.md`, section 1; `politics.md`, section 12); dissent was 85 of 101 from 2026-11-02. On 2026-11-21 the posts are 1010 of 1010 too, the cabinet 863 of 1010 and popularity within five 903 of 1010. `seed=N` after the save plays the save's player on that seed and runs the first frame's AI pass, telling whose leadership shares it moved - Vichy's alone at the 1941 and 1943 starts with the original's 5 (`ministers.md`, section 1).
+Run it after touching `Sim/Politics`, the history's government or
+the Lua classes the politics script reaches.
+
+## `foreignai`
+
+`OpenHOI3.SaveCheck foreignai <install> [days]` is a look: a new game with nobody playing and every minister at work
+(180 days with none given), telling every offer the foreign ministers make but trade, by kind and value, how each was
+answered, the first sixty with the decisions taken, the pacts standing at the end and what of the Lua failed. On
+2026-10-16, 180 days: nine influences, three alignments and ten licences, no NAP, guarantee or alliance, no Lua error
+(2026-11-07, the seeding corrected: twelve influences, three alignments and fourteen licences - 26 under the old seeding) (2026-11-21: 25 influences offered and 15 taken, three alignments and five licences),
+the countries aligning and influenced within days of the original's in the Ireland game's saves
+(`docs/mechanics/foreignminister.md`, section 9). Run it after touching `Sim/Ai`, `Sim/Agreements` or the Lua classes the
+foreign minister reaches.
+
+## `aistrategy`
+
+`OpenHOI3.SaveCheck aistrategy <install> <start-date savegame> [tag | explain=<tag>:<tag>] [examples]` makes a new game
+as a player gets it and sets every country's AI strategy beside the save's `ai` block: the personality and each list -
+`conquer_prov`, `defend_prov`, `threat`, `antagonize`, `befriend`, `protect`, `rival`, `vassal` - entry for entry, in
+order and weight; given a tag, that country's lists both ways, and `explain=` the figures one country's terms of
+another are made of. On 2026-10-16, against `Germany1936_01_01_00.hoi3`, **all eight lists and the personality agree
+for all 78 countries with a strategy**, the save's other 23 blocks being empty (`docs/mechanics/aistrategy.md`,
+section 13). Run it after touching `Sim/Ai`'s strategy classes, anything a term reads - casus belli, factions,
+neighbours, the supply network's areas, a country's brigades - or the victory conditions.
+
+## `theatres`
+
+`OpenHOI3.SaveCheck theatres <install> <start-date savegame> [tag] [examples] [trace=TAG]` makes a new game as a player
+gets it and sets every country's theatres beside the save's `area_theatre` blocks: each theatre's number, its fronts -
+provinces in order, enemy, heat - its own provinces in order, its key province and headquarters; each headquarters
+made, by name, place and brigade; and the next theatre number. Given a tag, that country's both ways; `trace=` tells
+one country's making step by step. On 2026-10-17 **all 108 theatres of all 78 countries agree, and the next number,
+312**; the new brigades 86 of 86 in name and strength, and since 2026-11-14, the Lua's changes of law run after the
+two days, in experience and organisation too (`docs/mechanics/theatres.md`, section 13; `politics.md`, section 12). Run it after touching `Sim/Theatres`, the supply
+network's areas, the front-worthy table or the unit names.
+
+## `agents`
+
+`OpenHOI3.SaveCheck agents <install> <start-date savegame> <later savegame> [tag] [examples]` makes a new game as a player
+gets it, runs it to the later save's hour, and sets beside the save every theatre's order of battle (army groups,
+armies, corps, divisions, fleets and air units under its headquarters) and plan - active, the three stances, the two
+powers, the area of operations in order, the objectives and the aircraft wanted - and each country's fleets and air units;
+given a tag, that country's fleets and air units both ways. With the start save given twice it is the first screen: on
+2026-10-17 every theatre's army groups, armies, corps, divisions and fleets 106 of 106. `_01_01_00` to `_01_04_12`: **active, the
+stances, the area and the objectives 106 of 106**, the ladder 87 to 99 of 106 by level, air units 99 of 101 countries,
+fleets 95 of 101 - on 2026-11-02 the ladder 91 to 99, air units 96 and fleets 97, on 2026-11-09 the ladder 104 to 106 with the pick of divisions as the running game showed it and the AI's lending of units; what differs is the powers
+(`docs/mechanics/agents.md`, section 14). **Since the third piece, 2026-10-19**, it also sets the plan's axis and embark
+and debark beside the save, and every division and air unit of a country nobody plays: where it stands, whether a
+division moved or is on its way and where it is bound, and an air unit's mission whole, and the land each country holds
+of another; and it counts, each day, the land units left marked falling back with no way, which nothing would clear -
+0 to 2 February - the axis 106 of 106, **777 of 908 divisions moving or staying as the save's and 298 of 542 bound for its
+province** (2026-11-03, with the may-leave test, `moving.md` section 7.6; 774 and 275 before; 779 and 298 on 2026-11-07
+with the seeding corrected), embark and debark 93 of 106, fleets 221 to the save's 222, **air units where the save has them 53 of 59 and
+their missions 59 of 59**, Italy's three intercepts an hour before the save's - on 2026-11-21 884 of 908 divisions where the save has them, 905 moving or staying as its and 532 of 542 bound for its province, embark and debark 101 of 106, air units 58 of 59, fleets 221 to 222 (`docs/mechanics/moving.md`, section 21).
+`player=TAG` plays another country than the later save's player - the Ireland game's saves have Germany run by the AI -
+and `trace=TAG` writes each pass of that country's land block and attack: the split, every position's want, have,
+standing and cap, each move and each halt with the step that posted it, and each attack's candidates, odds, bar and
+why a candidate was refused - and each day where each of its fleets and air groups is, with its base, way, order, an
+air group's wings and its lowest organisation, and its wars as they change, a war with an empty side among them; and
+why each air group is or is not merged when the regrouping runs; with `tracedays=N`, the trace for the last N days only,
+which a run of a year or more needs. `ready=TAG:TARGET,TARGET` says what the readiness for a prepared war counts on the
+country's fronts facing each target at the save's hour - each front province, ours and the save's divisions in it - and
+the front day by day for the last 45 days, the country's corps and its brigades' organisation against their ceiling
+and the save's; `unit=NAME` writes that land unit hour by hour for the last eight days, with its ceiling, its
+commander's bonus and the chain above it. On 2026-11-02, to the Ireland game's autosave of 1 July 1937, Japan holds all
+six China front provinces and is ready, as the original's is (`docs/mechanics/moving.md`, section 21). Run it
+after touching `Sim/Agents`, `Sim/Theatres` or anything a plan reads.
+
+## `politicsai`
+
+`OpenHOI3.SaveCheck politicsai <install> [days] [tag]` is a look: a new game with that country played (Germany for
+sixty days by default) and every other country's politics minister at work, the hourly trading left out, telling each
+law, minister and mobilisation they post and what of the Lua failed or read what is not built. On 2026-10-14 a hundred
+and ten days changed 198 posts in 64 countries, where the original's changed 194 in 63 between the start save and one
+of 20 April 1936, with no Lua error (2026-11-07, the seeding corrected: 204 ministers appointed and 39 laws changed) (2026-11-21: 220 appointed and 48 laws changed, 201 posts differing in 65 countries) (220 and 50 with the unit AI side by side) (`docs/mechanics/politics.md`, section 12). Run it after touching `CPoliticsAi` or
+the Lua classes the politics script reaches.
+
+## `espionage`
+
+`OpenHOI3.SaveCheck espionage <install> <start-date savegame> [later savegame] [examples]` sets a new game's spies,
+the install's Lua having given the relations and its two days run, beside the start save: the free spies, and in
+every presence the level, the priority, the nine mission weights and the covert-ops points; given a later save, it
+plays on to that save's hour and sets the player's country beside it. On 2026-10-14 every home level 101 of 101,
+every priority, weight and point 10201 of 10201, **the levels abroad 10045 of 10100** (10052 on 2026-11-02, 10055 on 2026-11-07 with the seeding corrected) - each that differs a spy caught
+on the two days by another roll, the original catching more: 33 to our 22 with the triggered modifier `neutrality`
+built, 18 before it - and the free spies 100 of 101, Germany's for its history's laws - 101 of 101 since 2026-11-02, when the player's laws
+came to be brought forward too - the levels abroad 10053 of 10100 on 2026-11-21 (`docs/mechanics/espionage.md`, section 14). Run it
+after touching `Sim/Espionage`, the relations a new game gives or the espionage share.
+
+## `espionageai`
+
+`OpenHOI3.SaveCheck espionageai <install> [days] [tag] [save]` plays a new game with that country played (Germany for
+110 days by default) and every other country's intelligence and politics ministers at work, the trading left out, and
+tells how many ministers acted and what they posted, and what of the Lua failed or read what is not built; given a save
+of the day it ends on, it sets every AI country's priority towards every country owning land beside it. On 2026-10-14,
+to 21 April 1936 beside `Germany1936_04_20_03.hoi3`: all 77 AI countries owning land had acted, no Lua error, **5921 of
+5929 priorities the save's** (5925 on 2026-11-07, the seeding corrected) - on 2026-11-21 all 78 had acted and 6067 of 6084 priorities are the save's, 16 of ours higher, SPA's among them (6065, 17 higher and 2 lower, with the unit AI side by side) (`docs/mechanics/espionage.md`, section 15). Run it after touching `CEspionageAi` or the Lua
+classes the intelligence script reaches.
+
+## `profile`
+
+`OpenHOI3.SaveCheck profile <install> [days] [tag] [save=FILE] [orders] [hash] [without=FIX]` is a look at speed: a new game as the client makes it,
+the install's Lua loaded and one country played (Germany for 30 days by default), run hour by hour with
+`CGameState.Profile` set, so the tick times each of its steps; it tells an ordinary hour, an hour that turns a
+day, the slowest hours and every step by its time. Build it in Release for figures worth comparing. On
+2026-10-13 a day took 0.43 s, an ordinary hour 15 ms - 11 of them the AI's trading in the install's Lua, run
+side by side - and an hour that turns a day 90 ms. On 2026-11-16, 760 ms a day before each country traded once a day
+at its hour and 530 to 570 after: an ordinary hour's median 22.6 ms to 14 ms, the trading 11.3 ms an hour to 2.5, an
+hour that turns a day about 120 ms either way. On 2026-11-21, 547 ms a day, an ordinary hour's median 12.9 ms and an hour that turns a day 109 ms. `warm=DAYS` plays that many days before anything is measured, `inturn` runs the unit AI's countries in turn where they run side by side, to time the one beside the other, and the run tells the world it measured; `save=FILE` loads a saved game in the new one's place, `orders` counts every order by kind and country and a transfer by what was moved, `hash` writes the state's hash as the run ends - two builds that play the same end on one line - and `without=FIX` plays an enhanced game without that fix; `enhanced` plays a game of folders with no rules file as an enhanced one, and `headless` takes both too, which is how a fix of the AI's is set beside the game without it (`headless.md`). On 2026-11-26, a BlackICE save of July 1939: 2.3 s a day, 180 transfers of wings a day until the fix `air_regroup_agrees` (`docs/performance.md`, section 2). The original, at its fastest on the July 1941 save, plays an hour a frame,
+35 ms, 0.84 s a day with no step at midnight; ours on that save, headless, 62 ms an hour (74 before). Run it after
+anything that may have made the hour slower.
+
+## `headless`
+
+`OpenHOI3.SaveCheck headless <install> [until year or date] [savegame ...] [inspect=TAG]` is stage 2's run: a new game
+with the install's Lua and nobody playing, run hour by hour to the year given (1948 by default) with nothing given by
+hand. Twice a year it writes the great powers' figures and the world's, each day it looks for goods or manpower below
+nought, as they happen it tells wars, surrenders, annexations and changes of faction, and at the end the time of
+each year, the events and decisions, the Lua's errors and every key of script met that is not built (through
+`CGameState.ScriptReport`, which only a tool sets); given saves of the same start it sets every country's goods,
+manpower, officers, influence and technology beside each at its hour; `inspect=TAG` writes that country's hold on
+its land each day, its land army on the first of each month, what its units and its enemies' on its land are doing
+on the 1st, 11th and 21st - delayed, falling back, moving, fighting, the figures a save can be set beside - each
+retreat as it begins with its whole way, and each land unit it loses, as it stood and with the calls that took it out
+of the game (through `CGameState.UnitRemovedTrace`, which only a tool sets), and each move the AI posts for one of its
+units in a battle, marked where it defends, with the step that posted it (`CGameState.AiTrace`, filtered). A run that throws stops and says on which hour. On 2026-10-16 it ran 1936 to 1948 in 44 minutes
+in Release and found four things to mend (`docs/mechanics/headless.md`, section 4). **Since the same day the tech and
+production ministers act in it** (`ministers.md`): each snapshot also writes every great power's research queue, its
+two sets of shares and its units waiting, and its summed research progress, which is what to set beside a save's -
+on 11 March 1936 the eight majors' are the Ireland game's to within a few levels. A run to 1937 takes about three
+minutes. **No unit moves yet**: what it tests beyond the economy is everything else running unattended. Run it, in
+Release, after a change that a long game could break - and, by the decision of 2026-10-16, a few years at a
+time for now. **Since 2026-11-03 it records and replays** (`docs/replay.md`): `record=FILE` writes the AI's commands,
+draws and unit numbers as the game runs, and `replay=FILE` plays a recording back in the AI's place, the rest of the
+game running again at about a third of the time - **a recording holds only while the rules do not change**, so replay
+one to trace a run further or to see a bug again, never to try a fix; `hash` writes the state's hash part by part each
+midnight, which two runs of one game, or a recording and its replay, should agree on line for line. `inturn` runs the unit AI's countries in turn on the game's thread where they run side by side, which should come out the same hash for hash (`agents.md`, section 12). The client does the
+same with `--record=FILE`, `--replay=FILE` and `--hash`, a played game's player's orders recorded as they come through
+`CSimulation.Post` - the one way into the game from outside, which a replay shuts - and played back by whoever played
+it (`replay.md`, section 8).
+
+## `replaycheck`
+
+`OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
+1936 by default), the first recording its AI and the second playing it back with each step taken through the file's form
+and back, sets them beside each other every midnight and names every country's, province's and unit's figure they part
+on the first day they do, and how long each took. On 2026-11-03, 608 of 608 days to 1 September 1937, the replay's
+hours 224 s to the recording's 584 s. From 2026-11-14 to 2026-11-15 it parted on 5 January 1936, 3 of 31 days the same,
+because the sealift's decision as a land unit enters a province ran in the march outside any AI step; kept as one since
+(`CReplay.RunCalledStep`; `docs/replay.md`, section 3), 365 of 365 days to 1 January 1937 on 2026-11-15, the replay
+153 s to the recording's 354 s. On 2026-11-21, 365 of 365 again, 88 s to 165 s. With the unit AI's countries side by side, later that day: 365 of 365, 82 s to 112 s. Run it after touching what an AI step does to the game, `Sim/Replay` or a
+command's fields: an AI step that changes the game other than by a command shows here the day it does - and so does a
+call from the game's own passes into the AI, which has to go through `RunCalledStep` or be worked out from the game alone.
+
+## `replayload`
+
+`OpenHOI3.SaveCheck replayload <install> [save date ...] [player=TAG] [folder=FOLDER]` records a game beside its saves,
+saves and loads it at each date with each loaded game recorded on, then plays the chain to the last save back from a
+new game, writing and loading a save of its own at each crossing, and sets every midnight's hash beside the played
+game's (`docs/replay.md`, section 10). On 2026-11-25: the base game, saves on 10 and 20 January and 1 February 1936,
+31 of 31 days across 2 loads; BlackICE as Germany, 6, 12 and 18 January, 17 of 17. `takeover=DATE` also saves from the
+playback at that date, plays on from that save recorded and plays the new line back from the start: 24 of 24 on the
+base game. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` plays the game that led to a player's own
+save back with no screen and says where each recording ended or stopped fitting - the look to take when a replay
+made in play stops. Run it after touching `Sim/Replay`,
+`Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
+
+## `reload`
+
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N]` is the
+check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
+by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
+every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once
+with its count and examples - as loaded and again as entered, then hour by hour for the hours given (48 by default),
+the hash's parts and the first figures they part on. On 2026-11-14, saved on 1 March 1936 with `groups=5000`: 154
+paths as loaded and 297 as entered, every one under an entry of `docs/enhanced.md`, *A whole game's replay*, or one
+of the two of ours `savegame.md`, section 20, names, the
+check leaving out its own noise (`CReloadCheck.Skipped`; `savegame.md`, section 20), the two games parting in the
+first hour. On 2026-11-21, 229 paths as loaded and 391 as entered - 263 and 451 before that day's first-frame AI pass; sorted again that day, 218 and 380 with a modifier set beside its like by key, three paths under no entry listed since (`savegame.md`, section 20). Run it after adding anything the game keeps, and list what it shows lost.
+
+## `supply`
+
+`OpenHOI3.SaveCheck supply <install> <savegame>` checks the supply network against what a
+save says of it, with the save's own owners, controllers and capitals, so a save of any
+day will do: the provinces marked `out_of_supply_days` are ours that draw on no depot -
+the same 4,400 in the saves of 1 and 8 January and 20 April 1936 - and the provinces
+marked `capital` are ours that are a capital or beside one, 402 and 400. It also says
+where the supplies lie in each network, which is all a save has on which province a
+depot is (`docs/mechanics/supply.md`, section 9). With `release=PRK:JAP` after the save it
+is a trial instead: the country is given its cores out of its master's land as a puppet
+and the check says who then draws on what - the three states watched in
+the original are `release=PRK:JAP`, the same with `release=KOR:JAP` after it, and neither.
+Run it after touching
+`lib/OpenHOI3.Sim/Supply` - and the start-date check too, since home production, the
+`overseas` modifier and where a unit may be placed all ask the same areas.
+
+## `supplypass`
+
+`OpenHOI3.SaveCheck supplypass <install> <start-date savegame>` checks the carrying of
+supplies: it makes the units as the save has them, with the save's laws, ministers,
+technology and mud, runs what the original runs before a game's first hour - a day, the
+filling of the provinces, a day - and sets every province's supplies and fuel beside the
+save's: what lies there, what was asked of it and what passed through it, today and
+yesterday. 184 of 234 networks agree in every province and every figure (204 of 234 on 2026-11-21); the rest differ
+where the original's AI has a unit on the move or has moved a share, and in Moscow's, whose
+garrison is the save's since factions' modifiers apply, and whose network differs for a reason not found (`docs/mechanics/supply.md`, section 17). **The same run sets the convoys it made beside
+the save's** and should say 261 of 261 on every line and 20 of 20 countries, **and the
+money and resources lying in every province**: 88 of 88 harbours to the thousandth, and
+49 of 49 capitals that somebody else holds within a fiftieth
+(`docs/mechanics/convoys.md`, section 12). `network=<depot's number>` after the save prints
+one network province by province, `country=<tag>` one country's day and `convoys=<tag>`
+one country's convoys that are not the save's. Run it after touching the pass, the draw,
+where supplies are made, the filling or anything under `lib/OpenHOI3.Sim/Convoys` - and
+after touching the order of an area's provinces or harbours, which the convoys hang on.
+
+## `supplyledger`
+
+`OpenHOI3.SaveCheck supplyledger <install> <savegame | from=DATE> [days] [TAG,TAG] [dump=FOLDER]` is a look at where a
+country's supplies go over a stretch of days: each midnight its stockpile, what lies in the provinces it holds, the
+day's ledgers, what its provinces were asked for and passed and how many were asked for more than they can pass, and at
+the end where the goods lie. On 2026-11-15, from the 1941.12.11 bookmark, Germany's stockpile 29,674 to 1,996 by 31
+December and its provinces 29,571 to 66,676 (2026-11-21, twenty days: 29,604 to 16,492 and 28,194 to 65,669) (to 15,504 and 66,444 with the unit AI side by side), nothing lost - the original's throwing back of demand behind a narrow road
+(`supply.md`, section 12.1). Run it when a stockpile empties in a long run.
+Never copy a savegame, or anything from one, into the repository; a formula measured from
+it goes in the spec marked *measured*, with the figure it reproduced.

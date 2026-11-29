@@ -882,7 +882,7 @@ the writing, and the only figure written otherwise is `last_war` for the pairs a
 
 ## 20. What a load gives back: the reload check, path by path
 
-`OpenHOI3.SaveCheck reload <install> <date> 24` (`CLAUDE.md`, *Always*) runs a new game to the date, saves it, loads the
+`OpenHOI3.SaveCheck reload <install> <date> 24` (`docs/savecheck.md`; the rule it checks is `CLAUDE.md`, *Always*) runs a new game to the date, saves it, loads the
 save as a second game and sets the two beside each other field by field. On 2026-11-14 every path it told at 5 January
 and 1 March 1936, as loaded and as entered, was put in one of four classes: under an entry of `docs/enhanced.md`'s *A
 whole game's replay*; noise in the check itself; the loader's own gap, where the original's save keeps a thing or its

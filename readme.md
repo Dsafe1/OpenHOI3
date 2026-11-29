@@ -136,7 +136,7 @@ dotnet run --project tools/OpenHOI3.SaveCheck -- "<install folder>" "<start-date
 ```
 
 It has many more commands - the load and write of a save, the supply network, the AI's strategy, a
-whole game run headless, replays and their checks. [`CLAUDE.md`](CLAUDE.md) lists each of them and
+whole game run headless, replays and their checks. [`docs/savecheck.md`](docs/savecheck.md) lists each of them and
 what it should report.
 
 ## How it is made
@@ -202,6 +202,8 @@ The documents a contributor needs:
 | [`docs/performance.md`](docs/performance.md) | where the time goes, and what would make it faster |
 | [`docs/layout.md`](docs/layout.md) | every folder and what it is for |
 | [`docs/worklist.md`](docs/worklist.md) | the working notes: the staged plan, what is next, and what was left |
+| [`docs/built.md`](docs/built.md) | what is built, in the order it was built, and how each piece was checked |
+| [`docs/savecheck.md`](docs/savecheck.md) | every command of the savegame tool and what it gave |
 | [`CLAUDE.md`](CLAUDE.md) | the project's conventions in full, written for the AI agents that do much of the work and as true for anyone else |
 
 The conventions in brief: every type in its own file, named after it; every file in the folder of its
