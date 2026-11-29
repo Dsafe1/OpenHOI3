@@ -192,7 +192,13 @@ The original's, none raised for a decision but the first:
   lookup of a good's name was not read.
 - **The top and weak technology lists** take the chosen country's own ability, where the original takes the higher
   of it and that of the country sharing a theory with it.
-- **The automation arrows** are the other country screens', and greying under AI control is not built.
+- **The automation arrows** are the other country screens'. **Under the AI** the player's own priority, the two
+  country panels and every row's priority are greyed and take no click, the production queue and the Production and
+  Ministers buttons left usable - the controls the original stops taking the mouse, greyed here by decision
+  (`docs/compatibility.md`, entry 19; `reversing/findings/FINDINGS-frontend.md`, C.4). Built with the front end
+  (`CEspionageView.ApplyAutomation`); tried with `--click` on 2026-11-29: a row's priority taken under Normal and
+  refused under AI Control. The near-black art of the priority and mission buttons shows the grey faintly; Send Spy
+  Priority plainly.
 
 ## Not established
 
