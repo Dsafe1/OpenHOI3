@@ -363,4 +363,20 @@ public class AirCombatTextTests
 		bombers.Order = EUnitOrder.GroundAttack;
 		Assert.Equal("", OpenHOI3.Interface.Tooltips.CBattleRowTooltip.Bombed(Localise, state, bombing));
 	}
+
+	[Fact]
+	public void A_bombings_message_has_what_it_bombs_after_the_defenders_summary()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CUnit bombers = Wings(state, germany, "strategic_bomber");
+		CCombat bombing = Bombing(state, bombers, EUnitOrder.StrategicBombing);
+		var types = OpenHOI3.Content.Messages.CMessageTypes.Read(OpenHOI3.Content.Clausewitz.ClausewitzParser.Parse(""));
+
+		OpenHOI3.Interface.Messages.CMessage message = OpenHOI3.Interface.Messages.CMessages.CombatBegan(
+			Localise, types, state, germany.Tag, bombing)!;
+
+		string defenders = OpenHOI3.Interface.Tooltips.CBattleRowTooltip.Summary(Localise, bombing.Defender);
+		Assert.Contains(("DEFUNIT", defenders + " Anti-Aircraft Guns AND Industrial Capacity. BOMB_POOL_OFF Metal AND Rare Materials."),
+			message.Variables);
+	}
 }

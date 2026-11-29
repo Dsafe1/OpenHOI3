@@ -107,7 +107,9 @@ public static class CMessages
 		message.Variables.Add(("PROV", state.Province(combat.Province).Name));
 		message.Variables.Add(("DEFENDER", combat.Defender.Units.Count == 0 ? "" : CBattleRowTooltip.CountryNames(localise, state, combat.Defender)));
 		message.Variables.Add(("ATTUNIT", CBattleRowTooltip.Summary(localise, combat.Attacker)));
-		message.Variables.Add(("DEFUNIT", CBattleRowTooltip.Summary(localise, combat.Defender)));
+		// A bombing's defenders' summary has what the mission bombs straight after it, as the bombing's row writes it.
+		message.Variables.Add(("DEFUNIT", CBattleRowTooltip.Summary(localise, combat.Defender)
+			+ (bombing ? CBattleRowTooltip.Bombed(localise, state, combat) : "")));
 		if (bombing)
 		{
 			message.Variables.Add(("ORDER", combat.Attacker.Units.Count == 0 ? "" : COrdersText.NameKey(combat.Attacker.Units[0].Order)));
