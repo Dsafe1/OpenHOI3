@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenHOI3.Content.Gui;
 
 namespace OpenHOI3.Interface;
@@ -82,6 +83,55 @@ public static class CGuiLayout
 	public static int ListRows(int boxHeight, float lineHeight)
 	{
 		return lineHeight > 0f && boxHeight > 0 ? (int)(boxHeight / lineHeight) : 0;
+	}
+
+	/// <summary>
+	/// Where a list of entries' own heights puts each entry, as the original lays it out: none hidden, from the border
+	/// down and touching, where they all fit the box's height less the border; otherwise from <paramref name="share"/> of
+	/// what does not fit - nought with no bar - each entry beginning at or past it and before it and the box's height less
+	/// both borders shown, the rest hidden whole, and one whose foot runs past that height hidden too. A hidden entry's
+	/// place is nought. Single precision where the original's is. See <c>docs/mechanics/interface.md</c>, section 2.
+	/// </summary>
+	/// <returns>Whether the entries overflow the box, and each one's top, where it is shown.</returns>
+	public static (bool Overflows, int?[] Tops) ByHeights(IReadOnlyList<int> heights, int boxHeight, int border, float share)
+	{
+		var tops = new int?[heights.Count];
+		int total = 0;
+		foreach (int height in heights)
+		{
+			total += height;
+		}
+		if (total <= boxHeight - border)
+		{
+			int down = border;
+			for (int index = 0; index < heights.Count; index++)
+			{
+				tops[index] = down;
+				down += heights[index];
+			}
+			return (false, tops);
+		}
+		float from = (float)((double)(float)(total + 2 * border - boxHeight) * share);
+		int view = boxHeight - 2 * border;
+		int above = 0;
+		int shown = 0;
+		int y = border;
+		for (int index = 0; index < heights.Count; index++)
+		{
+			int tall = heights[index];
+			if (!(from > (float)above) && (double)from + boxHeight - (float)(2 * border) > (double)(float)above)
+			{
+				int top = y;
+				y += tall;
+				shown += tall;
+				if (shown <= view)
+				{
+					tops[index] = top;
+				}
+			}
+			above += tall;
+		}
+		return (true, tops);
 	}
 
 	/// <summary>

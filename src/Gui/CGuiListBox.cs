@@ -98,7 +98,14 @@ public partial class CGuiListBox : CGuiObject
 		// A bar that runs up and down has its greatest value at the top, so the top
 		// of the list is the bar's whole and the bottom its nothing.
 		_scrollbar.Moved += value =>
+		{
+			if (_byHeights)
+			{
+				LayOutByHeights();
+				return;
+			}
 			ShowFrom(Mathf.RoundToInt((1f - value.Raw / (float)CFixedPoint.Scale) * Unseen));
+		};
 		AddChild(_scrollbar);
 	}
 
@@ -209,19 +216,65 @@ public partial class CGuiListBox : CGuiObject
 	}
 
 	/// <summary>
-	/// Switches the list from rows to its entries' own heights: each entry goes straight
-	/// under the one before it, touching it, and all of them are shown. The original has
-	/// this for two lists, the panel of a selected unit one of them. It scrolls when they
-	/// do not all fit; that part is not built.
+	/// Switches the list from rows to its entries' own heights, its bar back at the top: each entry goes straight under
+	/// the one before it, touching it. The original has this for two lists, the panel of a selected unit one of them.
+	/// Where they do not all fit the bar the file names - none in the base game's panel or BlackICE's - is a share of what
+	/// does not fit, a hundredth a press (<see cref="LayOutByHeights"/>).
 	///
-	/// That the entries touch is measured on a screenshot of the original's unit panel,
-	/// whose list declares a <c>spacing</c> of 2 and shows none: the routine was read as
-	/// putting the spacing between them, and only as "likely".
+	/// That the entries touch is measured on a screenshot of the original's unit panel, whose list declares a
+	/// <c>spacing</c> of 2 and shows none; the routine puts a gap before each entry that is taken to be the spacing, and so
+	/// is not one here.
 	/// </summary>
 	public void UseEntryHeights()
 	{
 		_byHeights = true;
+		if (_scrollbar is not null)
+		{
+			// The original gives the bar a range of a whole share in hundredths, at nought - which is its top.
+			_scrollbar.PressStep = new CFixedPoint(CFixedPoint.Scale / HeightSteps);
+			_scrollbar.Value = new CFixedPoint(CFixedPoint.Scale);
+		}
 		Settle();
+	}
+
+	/// <summary>The steps of a list of entries' own heights' bar.</summary>
+	private const int HeightSteps = 100;
+
+	/// <summary>
+	/// The entries by their own heights, as the original lays them out: all of them, from the border down, where they
+	/// fit the box; otherwise the bar shown, and from a share of what does not fit - the bar's - each entry that begins at
+	/// or past it and before it and the box's height less both borders is shown, the rest hidden whole, and one whose foot
+	/// runs past that height hidden too. With no bar the share is nought: the entries from the top that begin in the box.
+	/// In single precision as the original's. See <c>docs/mechanics/interface.md</c>, section 2.
+	/// </summary>
+	private void LayOutByHeights()
+	{
+		float share = 0f;
+		var heights = new List<int>(_entries.Count);
+		foreach (Control entry in _entries)
+		{
+			heights.Add(Mathf.RoundToInt(entry.Size.Y));
+		}
+		if (_scrollbar is not null)
+		{
+			// A bar that runs up and down has its greatest value at the top, the original's nought; to its hundredths.
+			share = Mathf.Round((1f - _scrollbar.Value.Raw / (float)CFixedPoint.Scale) * HeightSteps) / HeightSteps;
+		}
+		int border = (int)_type.BorderSize.X;
+		(bool overflows, int?[] tops) = CGuiLayout.ByHeights(heights, Mathf.RoundToInt(Size.Y), border, share);
+		if (_scrollbar is not null)
+		{
+			_scrollbar.Visible = overflows;
+		}
+		for (int index = 0; index < _entries.Count; index++)
+		{
+			Control entry = _entries[index];
+			entry.Visible = tops[index] is not null;
+			if (tops[index] is { } top)
+			{
+				entry.Position = new Vector2(border, top);
+			}
+		}
 	}
 
 	/// <summary>Shows the last entries - a log's newest, at its bottom.</summary>
@@ -242,7 +295,7 @@ public partial class CGuiListBox : CGuiObject
 
 	private void Settle()
 	{
-		if (_scrollbar is not null)
+		if (_scrollbar is not null && !_byHeights)
 		{
 			_scrollbar.Visible = Unseen > 0;
 			// An end button moves a line, as the original's does: its bar counts in lines.
@@ -253,13 +306,7 @@ public partial class CGuiListBox : CGuiObject
 		}
 		if (_byHeights)
 		{
-			float down = _type.BorderSize.X;
-			foreach (Control entry in _entries)
-			{
-				entry.Visible = true;
-				entry.Position = new Vector2(_type.BorderSize.X, down);
-				down += entry.Size.Y;
-			}
+			LayOutByHeights();
 			return;
 		}
 		// A list being made again goes as near to where it was as it has entries for yet.
@@ -299,7 +346,8 @@ public partial class CGuiListBox : CGuiObject
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
-		if (@event is not InputEventMouseButton { Pressed: true } wheel || Unseen <= 0
+		if (@event is not InputEventMouseButton { Pressed: true } wheel
+			|| (_byHeights ? _scrollbar is not { Visible: true } : Unseen <= 0)
 			|| wheel.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)
 			|| !IsVisibleInTree() || !new Rect2(Vector2.Zero, Size).HasPoint(GetLocalMousePosition())
 			|| CGuiModalBlocker.IsUnderPointer(GetViewport()))
@@ -307,6 +355,14 @@ public partial class CGuiListBox : CGuiObject
 			return;
 		}
 		GetViewport().SetInputAsHandled();
+		if (_byHeights)
+		{
+			// Ours: a notch is a press of the bar's end button, a hundredth of what does not fit.
+			long step = CFixedPoint.Scale / HeightSteps * (wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
+			_scrollbar!.Value = new CFixedPoint(Math.Clamp(_scrollbar.Value.Raw + step, 0, CFixedPoint.Scale));
+			LayOutByHeights();
+			return;
+		}
 		ShowFrom(_first + (wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1));
 	}
 }

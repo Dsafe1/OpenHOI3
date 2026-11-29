@@ -230,7 +230,19 @@ does neither.
   on a screenshot of the original's unit panel, 2026-10-09, whose every
   entry begins on the row after the one before ends - though its list declares a
   `spacing` of 2, and the routine was read, as `likely`, as putting the spacing between
-  them. The original scrolls such a list when its lines do not all fit; not built.
+  them. **Where they do not all fit** - the total of their heights above the box's height less its border - the
+  original shows the list's scrollbar, if the file names one, and lays the entries out from a share of what does not
+  fit: from = (total + 2 x border - the box's height) x the bar's value, in single precision. An entry beginning above
+  `from` is hidden whole, even where it runs on below it; one beginning at or past `from` + the box's height less both
+  borders is hidden; the rest go from the border down, touching, and one whose foot runs past that height is hidden too.
+  Switching a list to its entries' heights gives its bar a range of nought to one in hundredths, at nought, its top -
+  so an end button moves a hundredth of what does not fit. **With no bar the share is nought**: the entries from the top
+  that begin in the box, the rest hidden, and nothing scrolls - **which is the unit panel's case in the base game and in
+  BlackICE**, whose list, 1200 high, has its `scrollbartype` line commented out. Built 2026-11-29 (`CGuiLayout.ByHeights`),
+  read on the listing (`reversing/findings/FINDINGS-listbox.md`, section 3), by the decision of that day to keep the
+  original's rule over scrolling the panel to the screen. The routine puts its gap before every entry - and in the
+  total, a gap less one for each entry - where the panel was measured touching, so the gap is taken as nought here, as
+  before. *Ours*: a notch of the wheel is one hundredth, as a press of the bar's end button.
 
   *Ours:* the scrollbar stands along the box's right edge, as long as the box is high,
   and a notch of the wheel is a line.

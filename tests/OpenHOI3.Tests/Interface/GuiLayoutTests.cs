@@ -110,4 +110,23 @@ public class GuiLayoutTests
 		Assert.Equal(CGuiLayout.FrameRegion(6, 6), CGuiLayout.FrameRegion(9, 6));
 		Assert.Equal((0f, 1f), CGuiLayout.FrameRegion(3, 0));
 	}
+
+	[Fact]
+	public void A_list_of_entries_own_heights_touches_where_it_fits_and_hides_whole_what_lies_past_its_box()
+	{
+		// All fit: from the border down, touching.
+		(bool spills, int?[] placed) = CGuiLayout.ByHeights(new[] { 40, 44, 28 }, 1200, 0, 0f);
+		Assert.False(spills);
+		Assert.Equal(new int?[] { 0, 40, 84 }, placed);
+
+		// The base game's panel, 1200 high with no bar: the entries from the top that begin in the box; one beginning
+		// at its foot is hidden, and so is one that begins inside and runs past it.
+		(bool overflows, int?[] tops) = CGuiLayout.ByHeights(new[] { 150, 150, 150, 150, 150, 150, 150, 150, 150 }, 1200, 0, 0f);
+		Assert.True(overflows);
+		Assert.Equal(new int?[] { 0, 150, 300, 450, 600, 750, 900, 1050, null }, tops);
+		Assert.Equal(new int?[] { 0, null }, CGuiLayout.ByHeights(new[] { 1000, 300 }, 1200, 0, 0f).Tops);
+
+		// A bar at half of what does not fit, 600: an entry beginning above 300 is hidden whole, the rest start at the top.
+		Assert.Equal(new int?[] { null, 0, 600 }, CGuiLayout.ByHeights(new[] { 600, 600, 600 }, 1200, 0, 0.5f).Tops);
+	}
 }

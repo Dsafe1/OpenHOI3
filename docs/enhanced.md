@@ -865,6 +865,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
+- ❌ **The unit panel cannot be scrolled.** Its list is 1200 high and declares no scrollbar, in the base game and in
+  BlackICE alike, so a panel longer than the screen - a headquarters with many units under it, battles, what a fleet
+  carries - runs off the screen's foot with nothing to bring it up, and an entry that begins past 1200 is not shown at
+  all. `mechanics/interface.md`, section 2; `mechanics/unitpanel.md`. *Oversight* of the files. Risk: none; a fix
+  would give the list a scrollbar, or let the wheel scroll it to the screen's height.
 All of these are risk-free but for what the entry says.
 
 - ❌ **F12's picture of the map shows every province's true controller**, whatever the player knows and with the fog of war on, in a game between machines too - and with Shift every player's land. `screenshots.md`, 3. *Oversight.* Not risk-free between machines: a switch would be the host's.

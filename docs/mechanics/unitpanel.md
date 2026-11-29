@@ -658,7 +658,10 @@ and the windows that come up from it - the reorganise window (`reorganise.md`), 
 brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.md`) and the leader window
 (`leaders.md`, section 12).
 
-- **Scrolling the panel** when it is longer than the screen.
+- ~~**Scrolling the panel** when it is longer than the screen.~~ Not the original's: its panel's list declares no
+  scrollbar in Their Finest Hour or BlackICE, so it never scrolls, and an entry beginning past the box's 1200 is hidden
+  whole - built so on 2026-11-29 (`interface.md`, section 2, by decision); what runs below the screen is drawn off it
+  (`docs/enhanced.md`).
 - **A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section 4).
 - Smaller gaps named above: the activity strip's cross for a land unit aboard aeroplanes (section 3), the leader
   button's refusal of a passenger (section 3), the strength in red under the share at which a unit shatters (section 3),
