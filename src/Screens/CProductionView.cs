@@ -537,6 +537,26 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	}
 
 	/// <summary>
+	/// A build queue line's cancel: the confirmation for it, another each press - or with Ctrl held, for every line of
+	/// its kind with no more progress, asked once where that is more than the one (<see cref="CBuildQueueCancel"/>).
+	/// </summary>
+	private void OpenConstructionCancel(CConstruction pressed)
+	{
+		var lines = new List<int>();
+		if (Godot.Input.IsKeyPressed(Godot.Key.Ctrl) && Simulation.State.Country(Player.Tag) is { } country)
+		{
+			lines.AddRange(CBuildQueueCancel.Matching(country.Constructions, pressed).Select(line => line.Id));
+		}
+		if (lines.Count == 0)
+		{
+			lines.Add(pressed.Id);
+		}
+		var prompt = new CCancelConstructionPrompt();
+		prompt.Setup(Context, Simulation, Player.Tag, lines);
+		AddChild(prompt);
+	}
+
+	/// <summary>
 	/// The build queue: made again when the lines are not the ones shown, or not in the
 	/// order shown, and otherwise each line filled. Made again, it stays scrolled where it was - a line moved, ordered or
 	/// cancelled does not send the list back to its top.
@@ -560,7 +580,8 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 					break;
 				}
 				int id = construction.Id;
-				line.Cancelled += () => Simulation.Post(new CCancelConstructionCommand(Player.Tag, id));
+				CConstruction pressed = construction;
+				line.Cancelled += () => OpenConstructionCancel(pressed);
 				line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
 				_queueList.Add(line.Window);
 				_queue.Add(line);

@@ -156,9 +156,26 @@ and five buttons: `cancel`, `max_prio`, `prio`, `non_prio`, `max_non_prio`.
 **The text of `IC` is put straight after the number, with nothing between.** The German
 table gives the key a space of its own, ` IK`; the English has none. `confirmed`
 
-*Not read:* what the five buttons post, and how the date is written. *Ours:*
+**`cancel` asks first, and with Ctrl asks for every line like it** - read 2026-11-29, built the same day
+(`CBuildQueueCancel`, `CCancelConstructionPrompt`; `reversing/findings/FINDINGS-buildingqueue.md`, section A.5.1)
+[exe; mod: the texts]:
 
-- **The buttons** cancel the line and move it to the front, one place towards it, one
+- **A press** opens `DefaultConfirm`, another at each press: `CONFIRM_CANCEL_CONSTRUCTION_TITLE` "Cancel
+  Construction?" and `_DESC` "Are you sure you wish to cancel this construction?". Ok cancels the line
+  (`buildqueue.md`, section 7); Cancel closes.
+- **With Ctrl held** it takes **every line of the queue of the same kind with no more progress than this one** - the
+  days of work done, so a line further on is spared - in any province: for a building line the same building, for a
+  convoy line the same of transports or escorts, for a unit line the same brigade types in the same order. The pressed
+  line is among them.
+- **Two or more** ask once, `DefaultConfirm` with **no title** and `CANCEL_MULTI_CONSTRUCTIONS_PROMPT` "Are you sure
+  that you want to cancel 4 constructions?", the count in yellow. Ok cancels each of them that is still in the queue,
+  in the queue's order; Cancel closes. **One** - the pressed line alone - asks as a press does.
+- The tooltip's second half has said so all along: `CANCEL_MULTI_CONSTRUCTIONS_DESC`.
+- Until 2026-11-29 a press cancelled the line at once, asking nothing, and Ctrl did nothing more.
+
+*Not read:* what the other four buttons post, and how the date is written. *Ours:*
+
+- **The four other buttons** move the line to the front, one place towards it, one
   place back and to the back (`buildqueue.md`, section 7), which is what their sprites are
   called: top, up, down, bottom.
 - **The date** is written as the research queue's is, year first
