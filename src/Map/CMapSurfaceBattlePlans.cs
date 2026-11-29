@@ -68,11 +68,15 @@ public partial class CMapSurface
 	public void DrawBattlePlans(IReadOnlyList<CPlanStroke> strokes, IReadOnlyList<CPlanIcon> icons, CPlanObjectTypes types, Func<int, (float R, float G, float B)> palette, double time)
 	{
 		var seen = new HashSet<object>();
+		// Within each pass a colour's arrows go in the original's sorted order, the first taking a crossing.
+		Dictionary<CPlanStroke, int> ranks = Interface.BattlePlans.CPlanArrowOrder.Ranks(strokes,
+			stroke => types.Arrow(stroke.Type)?.Start, stroke => PlanLayer(stroke.Colour));
 		foreach (CPlanStroke stroke in strokes)
 		{
 			if (types.Arrow(stroke.Type) is { } type && DrawStroke(stroke, type, palette, time))
 			{
 				seen.Add(stroke);
+				SetOrder(_planDrawn[stroke], ranks.GetValueOrDefault(stroke));
 			}
 		}
 		foreach (CPlanIcon icon in icons)
@@ -92,6 +96,21 @@ public partial class CMapSurface
 			ApplyPlanView(camera);
 		}
 	}
+
+	/// <summary>
+	/// An arrow's place among its colour's, given to Godot as a sorting offset: the arrows lie at one depth, so the offset
+	/// alone orders them within a render priority, a greater one drawn later.
+	/// </summary>
+	private static void SetOrder(CPlanDrawn drawn, int rank)
+	{
+		foreach (MeshInstance3D instance in drawn.Instances)
+		{
+			instance.SortingOffset = rank * ArrowOrderStep;
+		}
+	}
+
+	/// <summary>The sorting offset between two arrows of one colour, small beside anything else on the map.</summary>
+	private const float ArrowOrderStep = 0.001f;
 
 	private void Discard(CPlanDrawn drawn)
 	{
