@@ -1934,11 +1934,14 @@ public partial class CSession : Node
 	/// </summary>
 	/// <summary>
 	/// What the program says of itself to a mod's page that asks for the engine's timing (modwindows.md, section 6.5):
-	/// Godot's own monitors, each under a key the page words.
+	/// Godot's own monitors, each under a key the page words, and the process's memory. <c>memory_mb</c> is the whole
+	/// process's working set, as the system counts it: Godot's static memory monitor counts only in a debug build -
+	/// it was always nought in an export - and even there only Godot's own allocations, not the C# heap.
 	/// </summary>
 	private static IReadOnlyList<(string Key, double Value)> EngineFigures()
 	{
 		const double megabyte = 1048576.0;
+		_process.Refresh();
 		return new (string, double)[]
 		{
 			("fps", Performance.GetMonitor(Performance.Monitor.TimeFps)),
@@ -1946,10 +1949,13 @@ public partial class CSession : Node
 			("draw_calls", Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)),
 			("primitives", Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)),
 			("nodes", Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)),
-			("memory_mb", Performance.GetMonitor(Performance.Monitor.MemoryStatic) / megabyte),
+			("memory_mb", _process.WorkingSet64 / megabyte),
 			("video_memory_mb", Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / megabyte),
 		};
 	}
+
+	/// <summary>The program's own process, kept and refreshed for its memory rather than looked up each time.</summary>
+	private static readonly System.Diagnostics.Process _process = System.Diagnostics.Process.GetCurrentProcess();
 
 	private Content.Windows.IModPages? ModWindows()
 	{

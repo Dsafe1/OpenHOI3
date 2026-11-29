@@ -312,9 +312,11 @@ every order an hour runs but its tick - the players' and the AI's - each kind of
 name. What the steps do not come to is not timed: the events the clock raises for the screens, mostly.
 
 **The program's figures**, each under a key the page words: from Godot's own monitors `fps`, `frame_ms` (a
-frame's process time), `draw_calls`, `primitives`, `nodes`, `memory_mb`, `video_memory_mb` - given by the client
-(`CLuaWindows.EngineFigures`), so absent where there is no screen - and from the runtime `managed_mb`,
-`collections`, `collections_full` and `threads`, the processor's.
+frame's process time), `draw_calls`, `primitives`, `nodes` and `video_memory_mb`, and `memory_mb`, the whole
+process's working set as the system counts it - given by the client (`CLuaWindows.EngineFigures`), so absent where
+there is no screen - and from the runtime `managed_mb`, `collections`, `collections_full` and `threads`, the
+processor's. **`memory_mb` was Godot's static memory monitor until 2026-11-29**, which counts only in a debug build:
+it read nought in every export, which was noticed, and even in a debug build left out the C# heap.
 
 **A profile is no part of a game**: it is not saved, not in the hash, and a game plays the same with one. It costs
 two readings of a clock a step and an order, so it is left running once asked for.
