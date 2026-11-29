@@ -77,12 +77,14 @@ expanded or collapsed changes what the land section holds, so it is made again. 
 Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the whole row, and in it
 `outliner_top_unit_entry` with `expand_button`, `entry_text`, `info_text` and `movment`.
 
-- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; a land unit under an AI agent first
-  `§G` (never for the player's own here); on a land row, where no unit from it upward has an AI agent and the unit has
-  an aggression of its own, a star after the name - `§R*§!` above a tenth, `§B*§!` below minus a tenth, `§g*§!` between
+- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; on a land row where the unit or any
+  unit above it has an AI agent, first `§G`, never closed - **the player's own too**, a headquarters he has handed to the
+  AI and all under it, for nothing asks whose unit it is (built 2026-11-29, read on the listing; ours greens it once the
+  AI's pass has taken the headquarters up, and when the original's agent comes was not read); otherwise, where the unit
+  has an aggression of its own, a star after the name - `§R*§!` above a tenth, `§B*§!` below minus a tenth, `§g*§!` between
   (built 2026-11-29, read on the listing; `reversing/findings/FINDINGS-outliner.md`, B.2); a unit in one of the player's
   selection groups `(§Yn§W) ` after that - the first group of ten holding it, no space before, one after. A fleet's or an
-  air unit's row has no star.
+  air unit's row has neither the green nor the star.
 - **`info_text`**: a land unit's strength as a share of the most its brigades may have, in percent to one decimal, cut:
   `100.0%`, `99.9%` - **red when the row is made** where its strength, against the most its brigades have had, is under
   its shatter threshold (`landcombat.md`), and written plainly once the strength changes; a fleet's ships and an air

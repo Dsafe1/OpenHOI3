@@ -168,10 +168,29 @@ public class OutlinerTests
 		italy.SelectionGroups[2].Add(7);
 		Assert.Equal("I Corpo§g*§!(§Y2§W) ", COutlinerText.UnitName(italy, corps, landRow: true));
 		italy.SelectionGroups[2].Clear();
-		// A fleet's or an air unit's row has none; nor has a unit under an AI agent.
+		// A fleet's or an air unit's row has none.
 		Assert.Equal("I Corpo", COutlinerText.UnitName(italy, corps, landRow: false));
-		corps.Agent = new OpenHOI3.Sim.Agents.CAgent(Ita, 1);
-		Assert.Equal("I Corpo", COutlinerText.UnitName(italy, corps, landRow: true));
+	}
+
+	[Fact]
+	public void A_land_row_under_an_AI_agent_is_green_the_players_own_too_and_has_no_star()
+	{
+		CGameState state = State(out CCountry italy);
+		CUnit army = Unit(italy, EUnitKind.Army, "1a Armata", 6);
+		CUnit corps = Unit(italy, EUnitKind.Corps, "I Corpo", 7);
+		corps.Parent = army;
+		corps.HasOwnAggression = true;
+		corps.Aggression = CFixedPoint.Parse("0.5");
+
+		// The agent above it is enough; the colour is never closed, and the star gives way to it.
+		army.Agent = new OpenHOI3.Sim.Agents.CAgent(Ita, 1);
+		Assert.Equal("§GI Corpo", COutlinerText.UnitName(italy, corps, landRow: true));
+		Assert.Equal("§G1a Armata", COutlinerText.UnitName(italy, army, landRow: true));
+		// Before a selection group's number, which keeps its own colours.
+		italy.SelectionGroups[1].Add(7);
+		Assert.Equal("§GI Corpo(§Y1§W) ", COutlinerText.UnitName(italy, corps, landRow: true));
+		// A fleet's or an air unit's row is never green.
+		Assert.Equal("I Corpo(§Y1§W) ", COutlinerText.UnitName(italy, corps, landRow: false));
 	}
 
 	[Fact]

@@ -70,15 +70,20 @@ public static class COutlinerText
 	}
 
 	/// <summary>
-	/// A unit's row name: cut; on a land row, where no unit from it upward has an AI agent and it has an aggression of
-	/// its own, a star after it - red above a tenth, blue below minus a tenth, grey between, each closed with <c>§!</c>;
-	/// and where the unit is in one of the player's selection groups, the first such after it as <c>(§Yn§W) </c> - no space
-	/// before it, one after. A fleet's or an air unit's row has no star (<c>docs/mechanics/outliner.md</c>, section 4).
+	/// A unit's row name: cut; on a land row, <c>§G</c> in front where it or any unit above it has an AI agent - a command
+	/// handed to the AI, the player's own as anyone's, never closed - or else, where it has an aggression of its own, a star
+	/// after it - red above a tenth, blue below minus a tenth, grey between, each closed with <c>§!</c>; and where the unit
+	/// is in one of the player's selection groups, the first such after it as <c>(§Yn§W) </c> - no space before it, one
+	/// after. A fleet's or an air unit's row has neither (<c>docs/mechanics/outliner.md</c>, section 5).
 	/// </summary>
 	public static string UnitName(CCountry player, CUnit unit, bool landRow)
 	{
 		string name = ShortName(unit.Name);
-		if (landRow && unit.HasOwnAggression && !HasAgentInChain(unit))
+		if (landRow && HasAgentInChain(unit))
+		{
+			name = "§G" + name;
+		}
+		else if (landRow && unit.HasOwnAggression)
 		{
 			name += unit.Aggression.Raw > StarBand ? "§R*§!" : unit.Aggression.Raw < -StarBand ? "§B*§!" : "§g*§!";
 		}

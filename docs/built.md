@@ -72,6 +72,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the interface's scale, a slider a mod declares for the game options' Video tab in place of the original's counters box, which is greyed with a tooltip otherwise, kept in `openhoi_settings.txt`, the map keeping its ground (`gameoptions.md`, section 3; `docs/compatibility.md`, entry 37; a scripted run takes none but `--uiscale=`'s), with the elements a mod lists under `openhoi_unscaled` keeping their size (`interface.md`, section 9)
 - `$MONARCHTITLE$` in an event's text, its country's government's ruler's title as a message's (`events.md`, section 11)
 - the outliner's star after a land unit with an aggression of its own (`outliner.md`, section 5)
+- the outliner's green name for a land unit under an AI agent, the player's own headquarters handed to the AI too (`outliner.md`, section 5)
 
 ## The diary
 
