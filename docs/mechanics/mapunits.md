@@ -676,10 +676,16 @@ point (`mapmodes.md`, section 5); until then it stood at the province's unit poi
   two bases' art;
 - a selected fleet in port, or air unit at its base, has no counter and so no ring.
 
-Not read: what makes a coastal fort's picture turn (`orientation`), a flag the original
-sets on a port building's picture that stands well east of the naval base, and the order
-two pictures that overlap are asked in - `buildings.txt` says in a comment that it is the
-order of that file, "so leave bases on top".
+**A coastal fort's picture is never turned, nor any other's** (read 2026-11-29): `orientation = yes` in
+`buildings.txt` [mod], which only the coastal fort declares, sets a flip on the building's picture where it stands
+past the naval base on the positions' third co-ordinate - and the flip never reaches the screen, the billboard effect
+neither turning the quad by it nor reading it (`reversing/findings/FINDINGS-seaair.md`, section 6;
+`FINDINGS-billboardfx.md`, section 2). That is the "flag on a port building's picture" this listed as not read: the
+fort's `orientation`, not its `port`. So every building's picture here stands as drawn, as the original's do; a mod
+that declares `orientation` gets nothing from it in either. `confirmed`.
+
+Not read: the order two pictures that overlap are asked in - `buildings.txt` says in a comment that it is the order of
+that file, "so leave bases on top".
 
 ## 10. The deploy menu's tooltips
 
