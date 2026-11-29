@@ -3004,12 +3004,11 @@ None of these blocks the list above.
   2026-11-18 do not reach them. A large font is drawn from its own glyphs, so Breitkopf Fraktur and Liberation Mono's
   place as Another Typewriter's draw nothing in the base game or BlackICE today: `old_english` and `kart_font` are
   large. `docs/mechanics/interface.md`, section 6.
-- **How scrollbars and boxes of overlapping elements lay themselves out is ours.**
-  Neither was read out of the original; each is the plain reading of what the files
-  declare. Of a scrollbar, its end buttons' steps and where a list box's bar stands are read since
-  (`interface.md`, section 2). **The list box was the third, and when it
-  was read on 2026-10-09 the plain reading turned out wrong** - the original spaces
-  nothing and cuts nothing off - so the other two are worth less than they look.
+- **How a scrollbar lays itself out is ours**: the plain reading of what the files declare. Of a scrollbar, its end
+  buttons' steps and where a list box's bar stands are read since (`interface.md`, section 2). **The list box was
+  read on 2026-10-09 and the box of overlapping elements on 2026-11-29, and both times the plain reading turned out
+  wrong** - the list box spaces nothing and cuts nothing off; the overlapping box shares its width by the count, not
+  one fewer, and closes up sooner - so the scrollbar's is worth less than it looks.
   `docs/mechanics/interface.md`, sections 2 and 6.
 - **The base game's ship list is 620 high in a frame of 300.** That is what its file
   says, and by the routine a list is as many lines as its height holds: a thirteenth

@@ -6,11 +6,10 @@ using OpenHOI3.Sim;
 namespace OpenHOI3.Gui;
 
 /// <summary>
-/// An <c>OverlappingElementsBoxType</c>: elements in a row with the box's spacing
-/// between them, pushed together so that they overlap when there are more than fit.
-///
-/// The original's layout was not read; this is the plain reading of the declaration.
-/// See <c>docs/mechanics/interface.md</c>, section 2.
+/// An <c>OverlappingElementsBoxType</c>: elements in a row, stepped by the first's width and the box's spacing and
+/// closed up so that they overlap where that would not fit, as the original lays it out
+/// (<see cref="Interface.COverlappingLayout"/>; <c>docs/mechanics/interface.md</c>, section 2). Read 2026-11-29; until
+/// then this was the plain reading of the declaration, which let BlackICE's seven practicals run out of their frame.
 /// </summary>
 public partial class CGuiOverlappingBox : CGuiObject
 {
@@ -45,27 +44,16 @@ public partial class CGuiOverlappingBox : CGuiObject
 
 	private void Arrange()
 	{
-		float spacing = _type.Spacing.Raw / (float)CFixedPoint.Scale;
-		float wanted = 0f;
-		foreach (Control element in _elements)
+		if (_elements.Count == 0)
 		{
-			wanted += element.Size.X + spacing;
+			return;
 		}
-		wanted -= spacing;
-
-		// Too many to fit: each starts that much sooner, so the last still ends inside.
-		float squeeze = wanted > Size.X && _elements.Count > 1 ? (wanted - Size.X) / (_elements.Count - 1) : 0f;
-		float width = Mathf.Min(wanted, Size.X);
-		float x = _type.Format switch
+		// The original's figures are whole: the box's width, the first element's and the spacing.
+		List<int> places = Interface.COverlappingLayout.Places(_type.Size.X, (int)_elements[0].Size.X,
+			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, _type.Format);
+		for (int index = 0; index < _elements.Count; index++)
 		{
-			EGuiTextFormat.Right => Size.X - width,
-			EGuiTextFormat.Centre => (Size.X - width) / 2f,
-			_ => 0f,
-		};
-		foreach (Control element in _elements)
-		{
-			element.Position = new Vector2(Mathf.Round(x), 0f);
-			x += element.Size.X + spacing - squeeze;
+			_elements[index].Position = new Vector2(places[index], 0f);
 		}
 	}
 }

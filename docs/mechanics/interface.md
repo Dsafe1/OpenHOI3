@@ -253,10 +253,14 @@ does neither.
   the box had taken every click in its rectangle, and until 2026-10-09 none of those
   buttons could be pressed. *Ours:* the wheel scrolls the list the mouse is over,
   whatever of it the mouse is on, a line's own button included.
-- **A box of overlapping elements** has a `size`, a `spacing` and a `format`. *Ours:* the
-  windows put in it stand in a row from the end the format names, the spacing between
-  them; when they are wider than the box each starts sooner by an equal amount, so
-  that they overlap and the last still ends inside.
+- **A box of overlapping elements** has a `size`, a `spacing` and a `format`, and **lays its row out as the
+  original's** - read 2026-11-29 (`COverlappingLayout`; `reversing/findings/FINDINGS-guicontainers.md`, section 5)
+  [exe]: the step is the smaller of the first element's width with the spacing and the box's width less that width,
+  **shared by the count, not one fewer**, so a row closes up before it would overrun; centred, it starts half the box
+  less half of count steps; left, at nought; right, it runs back from the last element, from the box's width less the
+  element's and plus the spacing; each place is the step times its number, rounded. BlackICE's seven practicals in
+  the division designer's 255-wide box step 31.9 where they stepped 35 and ran out of their frame, which a player
+  found. Until then this was *ours*: the spacing between them, closed up only once wider than the box.
 
 ## 3. Where an element goes
 
@@ -1186,8 +1190,8 @@ The other six country screens were not looked at.
     them is open. `pdx_tooltip`, which the original reads back nowhere, is read past; a button's
     three tooltip keys make its own tooltip box (2026-11-29) - no file of the original's or of
     BlackICE's gives any of them a value.
-11. **How a scrollbar and a box of overlapping elements lay themselves out.** Both are
-    drawn by the plain reading of their declarations (section 2). The list box was too,
+11. **How a scrollbar lays itself out** - and a box of overlapping elements, until it was read on 2026-11-29
+    (section 2). The scrollbar is drawn by the plain reading of its declaration. The list box was too,
     until it was read. Of the list box there is left (where its scrollbar stands is read since 2026-11-19, section 2): how far
     a notch of the wheel moves it, and how a list that goes by its lines' heights scrolls.
 12. ~~**Which frame a ticked checkbox shows.** The second here (section 7), unread.~~ Read
