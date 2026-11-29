@@ -108,7 +108,9 @@ naval base, disabled.
 - `building_icon`'s sprite is `GFX_provinceview_` + the building's key;
 - **its keyboard shortcut**: the first character of the building's name, as it is written, that no row before it - the
   left column first - has taken; the label is the name with that character in yellow, "§Y" ... "§W". Their Finest
-  Hour's: A, N, C, L, n, R, u, o, I, f. Where every character is taken, none.
+  Hour's: A, N, C, L, n, R, u, o, I, f. Where every character is taken, none. **The key is the typed character, case
+  and all** [exe; `interface.md`, section 7]: N is Shift and N, n is n alone - so the naval base and the
+  anti-aircraft guns are two keys - and since 2026-11-29 here too; before, both answered to either.
 - **enabled** where P holds the province and may build one more there (`buildinglines.md`, section 6); with several
   provinces selected, where any selected province P holds passes that;
 - **pressed** - or its key - orders one level in every selected province P holds where it may go
@@ -257,7 +259,9 @@ and then of `local_resources` in the province; "\n"; the sources of the good's `
 
 - ~~**Weather is not built**: every province's weather is nought, so the strip shows a clear sky.~~ Built 2026-10-15
   (`weather.md`): the strip shows the province's weather, and its picture is chosen as the map's is.
-- **A lowercase shortcut letter is the key of its capital** (*not established*: section 4's 'n', 'u', 'o', 'f').
+- ~~**A lowercase shortcut letter is the key of its capital** (*not established*: section 4's 'n', 'u', 'o', 'f').~~
+  Read 2026-11-29 (`reversing/findings/FINDINGS-editbox.md`, section 7.1): a letter is the typed character, its case
+  counting, and is built so.
 - **The custom game's parts are not built** - `cgm_underground_build`, the right click and Ctrl on a building - there
   being one start (`CLAUDE.md`, *Settled decisions*).
 - **The diplomacy screen a flag opens** chooses the province's owner as it opens for any selected province

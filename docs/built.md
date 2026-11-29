@@ -78,6 +78,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the map scrolled by `scroll_speed`, as the original's camera scrolls: a step of the height and the frame, six of it for a held arrow on a frame a key went down and twelve for the pointer at an edge, eased to with the zoom (`map.md`, section 8)
 - the top bar's IC tooltip's lend-lease lines, from the receiver's copy of its receipts as its day last made IC of them, held and saved (`topbar.md`, section 14; `aid.md`, section 3)
 - national unity's three strategic-warfare impact lines in its tooltip, and the bar's colour taking the impacts in (`topbar.md`, sections 6 and 14)
+- a button's shortcut read as the original reads it: a single character the typed one, its case counting - the province view's N and n two keys - and nineteen names matched with case (`interface.md`, section 7)
 
 ## The diary
 

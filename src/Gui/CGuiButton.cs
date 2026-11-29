@@ -25,7 +25,7 @@ public partial class CGuiButton : CGuiObject
 	private TextureRect? _rect;
 	private CGuiCaption? _caption;
 	private CGuiFont? _font;
-	private Key _shortcut = Key.None;
+	private Interface.Input.CShortcut _shortcut = Interface.Input.CShortcut.None;
 	private int _frame = 1;
 	private bool _hovered;
 	private bool _held;
@@ -64,7 +64,7 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void ClearShortcut()
 	{
-		_shortcut = Key.None;
+		_shortcut = Interface.Input.CShortcut.None;
 		ShortcutText = "";
 	}
 
@@ -77,7 +77,7 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void SetShortcut(string text)
 	{
-		_shortcut = ParseShortcut(text);
+		_shortcut = Interface.Input.CShortcut.Parse(text);
 		ShortcutText = text;
 	}
 
@@ -171,8 +171,14 @@ public partial class CGuiButton : CGuiObject
 		Vector2 size = _texture is not null ? FrameSize(_texture, _sprite!.FrameCount) : new Vector2(type.Size.X, type.Size.Y);
 		Place(type, size);
 		MouseFilter = MouseFilterEnum.Stop;
-		_shortcut = ParseShortcut(type.Shortcut);
+		_shortcut = Interface.Input.CShortcut.Parse(type.Shortcut);
 		ShortcutText = type.Shortcut;
+		if (_shortcut.IsNone && type.Shortcut.Length > 0)
+		{
+			// The original passes over a shortcut that names no key and leaves the button without one; here it is said.
+			CDiagnostics.Problem(type.File, type.Line,
+				$"interface: '{type.Name}' has the shortcut '{type.Shortcut}', which names no key, so it has none");
+		}
 		// Its sounds, chosen once as it is made, as the original resolves them (docs/mechanics/sound.md, section 3).
 		_clickSound = Interface.Sound.CClickSound.Choose(type.ClickSound, _sprite?.ClickSound ?? "");
 		_untickSound = Interface.Sound.CClickSound.Choose(type.UpSound, _sprite?.ClickSound ?? "");
@@ -581,9 +587,9 @@ public partial class CGuiButton : CGuiObject
 
 	public override void _UnhandledKeyInput(InputEvent @event)
 	{
-		if (_shortcut == Key.None || Off || !IsVisibleInTree()
-			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key.Keycode, _shortcut)
-			|| (key.Echo && !Repeats(_shortcut)))
+		if (_shortcut.IsNone || Off || !IsVisibleInTree()
+			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
+			|| (key.Echo && !_shortcut.Repeats))
 		{
 			return;
 		}
@@ -591,57 +597,42 @@ public partial class CGuiButton : CGuiObject
 		Pressed?.Invoke();
 	}
 
-	/// <summary>Whether a key is a shortcut's: the number pad's Enter is Enter.</summary>
-	internal static bool IsShortcut(Key pressed, Key shortcut)
+	/// <summary>
+	/// Whether a key event is a shortcut's (<see cref="Interface.Input.CShortcut"/>): a named key by the key that went down;
+	/// a character by the character it typed, its case counting; Enter by either Enter key, the number pad's too.
+	/// </summary>
+	internal static bool IsShortcut(InputEventKey key, Interface.Input.CShortcut shortcut)
 	{
-		return pressed == shortcut || (shortcut == Key.Enter && pressed == Key.KpEnter);
+		if (shortcut.Character == Interface.Input.CShortcut.Enter)
+		{
+			return key.Keycode is Key.Enter or Key.KpEnter;
+		}
+		if (shortcut.IsCharacter)
+		{
+			return shortcut.IsTyped(key.Unicode);
+		}
+		return key.Keycode == KeyOf(shortcut.Key);
 	}
 
-	/// <summary>
-	/// Whether a shortcut presses again and again while its key is held, as a held key repeats: every one but Escape,
-	/// which closes a window and would then open the in-game menu and close it again.
-	/// </summary>
-	internal static bool Repeats(Key shortcut)
+	/// <summary>The engine's key for a named shortcut.</summary>
+	private static Key KeyOf(Interface.Input.EShortcutKey key) => key switch
 	{
-		return shortcut != Key.Escape;
-	}
-
-	/// <summary>
-	/// A shortcut as an interface file names one: a function key, <c>ESCAPE</c>,
-	/// <c>ENTER</c>, or a single letter or digit. Anything else has no key here yet.
-	/// </summary>
-	private static Key ParseShortcut(string name)
-	{
-		if (name.Length == 0)
-		{
-			return Key.None;
-		}
-		if (name.Length == 1)
-		{
-			char letter = char.ToUpperInvariant(name[0]);
-			return letter is >= 'A' and <= 'Z' or >= '0' and <= '9' ? (Key)letter : Key.None;
-		}
-		return name.ToUpperInvariant() switch
-		{
-			"ESCAPE" => Key.Escape,
-			"ENTER" or "RETURN" => Key.Enter,
-			"SPACE" => Key.Space,
-			"TAB" => Key.Tab,
-			"PAGE_UP" => Key.Pageup,
-			"PAGE_DOWN" => Key.Pagedown,
-			"F1" => Key.F1,
-			"F2" => Key.F2,
-			"F3" => Key.F3,
-			"F4" => Key.F4,
-			"F5" => Key.F5,
-			"F6" => Key.F6,
-			"F7" => Key.F7,
-			"F8" => Key.F8,
-			"F9" => Key.F9,
-			"F10" => Key.F10,
-			"F11" => Key.F11,
-			"F12" => Key.F12,
-			_ => Key.None,
-		};
-	}
+		Interface.Input.EShortcutKey.Right => Key.Right,
+		Interface.Input.EShortcutKey.Left => Key.Left,
+		Interface.Input.EShortcutKey.Up => Key.Up,
+		Interface.Input.EShortcutKey.Down => Key.Down,
+		Interface.Input.EShortcutKey.Escape => Key.Escape,
+		Interface.Input.EShortcutKey.PageUp => Key.Pageup,
+		Interface.Input.EShortcutKey.PageDown => Key.Pagedown,
+		Interface.Input.EShortcutKey.F1 => Key.F1,
+		Interface.Input.EShortcutKey.F2 => Key.F2,
+		Interface.Input.EShortcutKey.F3 => Key.F3,
+		Interface.Input.EShortcutKey.F4 => Key.F4,
+		Interface.Input.EShortcutKey.F5 => Key.F5,
+		Interface.Input.EShortcutKey.F6 => Key.F6,
+		Interface.Input.EShortcutKey.F7 => Key.F7,
+		Interface.Input.EShortcutKey.F8 => Key.F8,
+		Interface.Input.EShortcutKey.Delete => Key.Delete,
+		_ => Key.None,
+	};
 }

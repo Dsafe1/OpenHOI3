@@ -123,7 +123,8 @@ public sealed class CClickScript
 				continue;
 			}
 			// kH is not a click either: it presses and lets go of the key of that letter or digit, and K4 the same with
-			// Shift held - K4 opens the debug menu.
+			// Shift held - K4 opens the debug menu. The press types its character as a keyboard's does - kn an n, Kn an N,
+			// a digit only unshifted, nothing with Ctrl - which a button's shortcut of one character answers to.
 			// ck1 the same with Ctrl held: Ctrl and a digit keeps a selection group.
 			// esc the same with Escape, which opens the in-game menu.
 			bool withCtrl = entry.Length == 3 && entry[0] == 'c';
@@ -135,10 +136,14 @@ public sealed class CClickScript
 				Key key = entry == "esc" ? Key.Escape : entry == "f11" ? Key.F11 : pictureKey ? Key.F12
 					: (Key)char.ToUpperInvariant(keyEntry[1]);
 				bool shifted = keyEntry[0] == 'K' || entry == "F12";
+				char typed = entry == "esc" || pictureKey || withCtrl ? '\0' : keyEntry[1];
+				long unicode = char.IsLetter(typed) ? (shifted ? char.ToUpperInvariant(typed) : char.ToLowerInvariant(typed))
+					: char.IsDigit(typed) && !shifted ? typed : 0;
 				await Frames(2);
 				_host.GetViewport().PushInput(new InputEventKey
 				{
 					Keycode = key, PhysicalKeycode = key, ShiftPressed = shifted, CtrlPressed = withCtrl, Pressed = true,
+					Unicode = unicode,
 				}, true);
 				await Frames(1);
 				_host.GetViewport().PushInput(new InputEventKey

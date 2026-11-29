@@ -965,8 +965,15 @@ never the font's own letters. So:
   typeface of other widths is narrowed as it is drawn.
 - **The typefaces are in `fonts/`, with their licences**, and `fonts/readme.md` says where
   each came from. Which stands for which is one table in the client.
-- **A button's shortcut is read** for function keys, `ESCAPE`, `ENTER` and single letters
-  and digits. The other words the files use are not yet keys. *Ours*, by the decision of 2026-11-12: **a
+- **A button's shortcut is read as the original reads it** since 2026-11-29 (`Interface/Input/CShortcut`;
+  `reversing/findings/FINDINGS-editbox.md`, section 7.1) [exe]: **a single character is the typed character, so its
+  case counts** - the province view's `N` takes Shift or Caps Lock, its `n` takes neither, the menu bar's `F` and the
+  combat window's `R` their capitals, and `<`, `+`, `-`, `,` and `.` are keys - and a letter with Ctrl held types no
+  letter and presses nothing. Nineteen names, matched with case, are the rest: `RIGHT`, `LEFT`, `UP`, `DOWN`,
+  `ESCAPE`, `PAGE_UP`, `PAGE_DOWN`, `F1` to `F8` and `DEL` as the key going down, `SPACE` and `ENTER` as the characters
+  they type. Any other text is no key - `TAB`, `F9`, `escape` - which the original passes over and is reported here.
+  Until 2026-11-29 a letter was its key whatever the case, punctuation was no key, and `TAB`, `RETURN` and `F9` to
+  `F12` were keys beyond the original's. *Ours*, by the decision of 2026-11-12: **a
   held key presses its button again and again**, at the keyboard's own repeat, all but Escape - which would close a
   window and then open the in-game menu and close it again - and **the number pad's Enter is Enter**. The clock's speed
   keys repeat too; Space, Escape, H, the console's key and the debug menu's do not. **The arrow keys go no further
@@ -1109,9 +1116,9 @@ that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys 
   measured. The caret's bar on that screenshot stands a unit right of ours, the line before it being a unit wider in
   the original's font than in the typeface here.
 
-Not established: how a button matches its shortcut, so whether the original lets an Escape typed into the box insert
-its character before `cancel` takes it, and whether a box with the keyboard keeps Enter from a button whose shortcut it
-is; where the caret goes across a space a line was cut at.
+Not established: whether the original lets an Escape typed into the box insert its character before `cancel` takes
+it; where the caret goes across a space a line was cut at. How a button matches its shortcut is read since 2026-11-29
+(section 7): `ENTER` is the character, which the box with the keyboard takes first, so there Enter presses no button.
 
 ## 9. Elements that keep their size
 

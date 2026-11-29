@@ -161,6 +161,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
 lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and placement at its root
     BattlePlans/        the plans kept, the tools and the mouse, an arrow's mesh, what the window says
     Text/               colour escapes, number formats, templates, breaking and placing lines
+    Input/              a button's shortcut: the key or the typed character an interface file's text names
     Screens/            the text of each screen's figures
     Alerts/             the sixteen alerts: which are up and what each says
     Chat/               the chat in play: its channels, lines, unread marks and what a typed line comes to
