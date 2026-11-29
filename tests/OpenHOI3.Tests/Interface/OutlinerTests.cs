@@ -144,10 +144,34 @@ public class OutlinerTests
 		CGameState state = State(out CCountry italy);
 		CUnit corps = Unit(italy, EUnitKind.Corps, "I Corpo d'Armata d'Eritrea", 7);
 
-		Assert.Equal("I Corpo d'Armata d...", COutlinerText.UnitName(italy, corps));
+		Assert.Equal("I Corpo d'Armata d...", COutlinerText.UnitName(italy, corps, landRow: true));
 		italy.SelectionGroups[3].Add(7);
-		Assert.Equal("I Corpo d'Armata d...(§Y3§W) ", COutlinerText.UnitName(italy, corps));
+		Assert.Equal("I Corpo d'Armata d...(§Y3§W) ", COutlinerText.UnitName(italy, corps, landRow: true));
 		Assert.Equal("Roma", COutlinerText.ShortName("Roma"));
+	}
+
+	[Fact]
+	public void A_land_row_carries_a_star_for_an_aggression_of_its_own_unless_an_AI_commands_it()
+	{
+		CGameState state = State(out CCountry italy);
+		CUnit corps = Unit(italy, EUnitKind.Corps, "I Corpo", 7);
+
+		Assert.Equal("I Corpo", COutlinerText.UnitName(italy, corps, landRow: true));
+		corps.HasOwnAggression = true;
+		corps.Aggression = CFixedPoint.Parse("0.5");
+		Assert.Equal("I Corpo§R*§!", COutlinerText.UnitName(italy, corps, landRow: true));
+		corps.Aggression = CFixedPoint.Parse("-0.101");
+		Assert.Equal("I Corpo§B*§!", COutlinerText.UnitName(italy, corps, landRow: true));
+		corps.Aggression = CFixedPoint.Parse("0.1");                      // a tenth is not above a tenth: grey
+		Assert.Equal("I Corpo§g*§!", COutlinerText.UnitName(italy, corps, landRow: true));
+		// The star stands before a selection group's number.
+		italy.SelectionGroups[2].Add(7);
+		Assert.Equal("I Corpo§g*§!(§Y2§W) ", COutlinerText.UnitName(italy, corps, landRow: true));
+		italy.SelectionGroups[2].Clear();
+		// A fleet's or an air unit's row has none; nor has a unit under an AI agent.
+		Assert.Equal("I Corpo", COutlinerText.UnitName(italy, corps, landRow: false));
+		corps.Agent = new OpenHOI3.Sim.Agents.CAgent(Ita, 1);
+		Assert.Equal("I Corpo", COutlinerText.UnitName(italy, corps, landRow: true));
 	}
 
 	[Fact]

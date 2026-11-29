@@ -47,6 +47,22 @@ public static class COutlinerText
 		_ => "",
 	};
 
+	/// <summary>The aggression past which a unit's star is red, or under minus which blue: a tenth.</summary>
+	private const long StarBand = 100;
+
+	/// <summary>Whether the unit or any unit above it has an AI agent: a command handed to the AI.</summary>
+	public static bool HasAgentInChain(CUnit unit)
+	{
+		for (CUnit? at = unit; at is not null; at = at.Parent)
+		{
+			if (at.Agent is not null)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>A name cut to fit: past 21 characters, its first 18 and <c>...</c>.</summary>
 	public static string ShortName(string name)
 	{
@@ -54,12 +70,18 @@ public static class COutlinerText
 	}
 
 	/// <summary>
-	/// A unit's row name: cut, and where the unit is in one of the player's selection groups, the first such after it as
-	/// <c>(§Yn§W) </c> - no space before it, one after.
+	/// A unit's row name: cut; on a land row, where no unit from it upward has an AI agent and it has an aggression of
+	/// its own, a star after it - red above a tenth, blue below minus a tenth, grey between, each closed with <c>§!</c>;
+	/// and where the unit is in one of the player's selection groups, the first such after it as <c>(§Yn§W) </c> - no space
+	/// before it, one after. A fleet's or an air unit's row has no star (<c>docs/mechanics/outliner.md</c>, section 4).
 	/// </summary>
-	public static string UnitName(CCountry player, CUnit unit)
+	public static string UnitName(CCountry player, CUnit unit, bool landRow)
 	{
 		string name = ShortName(unit.Name);
+		if (landRow && unit.HasOwnAggression && !HasAgentInChain(unit))
+		{
+			name += unit.Aggression.Raw > StarBand ? "§R*§!" : unit.Aggression.Raw < -StarBand ? "§B*§!" : "§g*§!";
+		}
 		for (int group = 0; group < player.SelectionGroups.Length; group++)
 		{
 			if (player.SelectionGroups[group].Contains(unit.Id))

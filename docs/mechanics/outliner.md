@@ -78,8 +78,11 @@ Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the w
 `outliner_top_unit_entry` with `expand_button`, `entry_text`, `info_text` and `movment`.
 
 - **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; a land unit under an AI agent first
-  `§G` (never for the player's own here); a unit in one of the player's selection groups `(§Yn§W) ` after it - the first
-  group of ten holding it, no space before, one after.
+  `§G` (never for the player's own here); on a land row, where no unit from it upward has an AI agent and the unit has
+  an aggression of its own, a star after the name - `§R*§!` above a tenth, `§B*§!` below minus a tenth, `§g*§!` between
+  (built 2026-11-29, read on the listing; `reversing/findings/FINDINGS-outliner.md`, B.2); a unit in one of the player's
+  selection groups `(§Yn§W) ` after that - the first group of ten holding it, no space before, one after. A fleet's or an
+  air unit's row has no star.
 - **`info_text`**: a land unit's strength as a share of the most its brigades may have, in percent to one decimal, cut:
   `100.0%`, `99.9%` - **red when the row is made** where its strength, against the most its brigades have had, is under
   its shatter threshold (`landcombat.md`), and written plainly once the strength changes; a fleet's ships and an air
@@ -135,8 +138,13 @@ the original makes and never frees on every opening; the configuration window.
 
 ## 9. Not built
 
-A unit's aggression star (no unit here had an aggression of its own when this was read; a headquarters has one since,
-`unitpanel.md`, section 9, and the star is still not drawn); a row standing for a naval or an air base, which nothing
-here makes; the custom game's bar. ~~The press-and-drag of a unit's row onto another~~ is built since 2026-11-13: a
+~~A unit's aggression star~~ (built 2026-11-29, section 5). The custom game's bar.
+
+**A row standing for a naval or an air base is not made on purpose by the original either**: its rebuild makes a fleet
+or air row for a unit and nothing else - each row's constructor has one caller, handed the unit it walks (read on the
+listing 2026-11-29). The base row is what a fleet's or air unit's row becomes **when its unit has gone**: its name the
+province's, its figure `0`, its tooltip `OL_NAVAL_BASE` or `OL_AIR_BASE` with the base's count of units, a click
+selecting the province - and it stays, because such a row's test of whether it is still wanted answers yes outright for
+a province with the base built. Not built, by decision (2026-11-29): a leftover row (`docs/enhanced.md`). ~~The press-and-drag of a unit's row onto another~~ is built since 2026-11-13: a
 unit's row picks its unit up as the unit panel's child rows do, to be dropped on the order of battle browser's rows
 (`oobbrowser.md`).

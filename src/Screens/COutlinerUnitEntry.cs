@@ -109,7 +109,7 @@ public sealed class COutlinerUnitEntry
 	{
 		if (_name is not null)
 		{
-			_name.Text = COutlinerText.UnitName(_player, _unit);
+			_name.Text = COutlinerText.UnitName(_player, _unit, _land);
 		}
 		string figure = Figure();
 		if (_figure is not null && figure != _figureFor)

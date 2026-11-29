@@ -865,6 +865,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
+- ❌ **A gone fleet's or air unit's outliner row stays as a base row.** The row of a unit taken out of the game is not
+  dropped where its province has a naval or an air base: its test of whether it is still wanted answers yes for any such
+  province, so it stays, named for the province, with a figure of 0 and the base's tooltip. `mechanics/outliner.md`,
+  section 9. *Oversight* - or a base row nothing was ever built to make. Not built here, by decision (2026-11-29). Risk:
+  none; a fix would drop the row with its unit.
 - ❌ **The unit panel cannot be scrolled.** Its list is 1200 high and declares no scrollbar, in the base game and in
   BlackICE alike, so a panel longer than the screen - a headquarters with many units under it, battles, what a fleet
   carries - runs off the screen's foot with nothing to bring it up, and an entry that begins past 1200 is not shown at
