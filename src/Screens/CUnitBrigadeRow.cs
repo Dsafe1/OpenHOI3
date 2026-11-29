@@ -153,7 +153,8 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 		Set(_name, SubUnit.Name);
 		Set(_level, CUnitPanelText.BrigadeLevel(_state, _owner, SubUnit));
 		Set(_amount, CUnitPanelText.BrigadeMen(SubUnit));
-		_experience?.SetFrame(CUnitPanelText.ExperienceFrame(SubUnit.Experience));
+		// With a pride's bonus, as the card's and the summary's: the original's CSubUnit::ExperienceWithPride.
+		_experience?.SetFrame(CUnitPanelText.ExperienceFrame(CBrigadeCardText.Experience(_state, SubUnit)));
 		_organisationBar?.SetProgress(CUnitPanelText.BrigadeOrganisationBar(_state, _owner, SubUnit));
 		_strengthBar?.SetProgress(CUnitPanelText.BrigadeStrengthBar(SubUnit));
 		Show(_reserve, SubUnit.IsReserve);

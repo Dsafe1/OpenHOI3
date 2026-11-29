@@ -290,7 +290,8 @@ A row is the window `subunit_entry`:
   experience over ten, rounded to the nearest whole and to the even one from a half, and
   no higher than the eleventh. The strip goes up half a star a frame, so an experience of
   1 shows half a star, 45 two and a half, and 90 or more all five.
-  The original adds a define to a pride's experience first; not built.
+  The experience is a pride's with `PRIDE_BONUS_EXP` added, as the card's and the summary's (the original's
+  `CSubUnit::ExperienceWithPride`, both of the row's reads on the listing); built 2026-11-29.
 - **The model** is worked out each time, as the original does: the model of its owner's nearest the levels the
   brigade carries (since 2026-11-14; section 10.4; `units.md`, section 5). Until then it was the one the brigade was made
   as.
@@ -672,7 +673,7 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
   2026-11-29), ~~the leader
   button's refusal of a passenger (section 3)~~ (built 2026-11-29), ~~the strength in red under the share at which a unit
   shatters (section 3)~~ (built 2026-11-29),
-  a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
+  ~~a pride's bonus in a brigade row's stars (section 6)~~ (built 2026-11-29), and an AI's objective in a row of the units under it, which is
   left empty (section 8).
 
 ## What is not established

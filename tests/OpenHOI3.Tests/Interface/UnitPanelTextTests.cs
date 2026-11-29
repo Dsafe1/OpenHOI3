@@ -390,6 +390,23 @@ public class UnitPanelTextTests
 	}
 
 	[Fact]
+	public void A_prides_stars_count_the_defines_bonus_and_nobody_elses_do()
+	{
+		CGameState state = State(out _);
+		state.Defines.Set(CManpower.MilitarySection, CReinforcement.PrideBonus, CFixedPoint.FromInt(10));
+		var ship = new CSubUnit(new CSubUnitType("battleship", EUnitBranch.Naval)) { Experience = CFixedPoint.FromInt(20) };
+
+		// 20 over ten is two, four with the frame's two.
+		Assert.Equal(4, CUnitPanelText.ExperienceFrame(CBrigadeCardText.Experience(state, ship)));
+		// A pride's 30 is three, five with the frame's two.
+		ship.IsPride = true;
+		Assert.Equal(5, CUnitPanelText.ExperienceFrame(CBrigadeCardText.Experience(state, ship)));
+		// Under one without the bonus shows none; the bonus lifts it.
+		ship.Experience = CFixedPoint.Zero;
+		Assert.Equal(3, CUnitPanelText.ExperienceFrame(CBrigadeCardText.Experience(state, ship)));
+	}
+
+	[Fact]
 	public void AWindowOfRowsIsAsHighAsItsLabelAndItsRowsUpToItsOwnHeight()
 	{
 		Assert.Equal(16, CUnitPanelText.RowsHeight(label: 16, rows: 0, rowHeight: 32, windowHeight: 176));
