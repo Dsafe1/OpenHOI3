@@ -111,6 +111,12 @@ public static class CConvoyWindowText
 			string receiver = state.Country(convoy.Owner)?.Name ?? convoy.Owner.Value;
 			var lines = new StringBuilder(CTextTemplate.Fill(localise("LEND_LEASE_CONVOY_DESC"), ("FROM", name), ("TO", receiver)));
 			lines.Append('\n').Append(CTextTemplate.Fill(localise("LL_CONVOY_EFF_DESC"), ("PERC", CNumberText.Format(new CFixedPoint(efficiency * 100), 2))));
+			// Its own efficiency under a whole, a raid having cut it: the days it needs to come back, a whole number.
+			if (convoy.LendLeaseEfficiency < CFixedPoint.Scale)
+			{
+				lines.Append('\n').Append(CTextTemplate.Fill(localise("LL_CONVOY_EFF_LOW_DESC"),
+					("DAYS", CConvoyDay.DaysToRecover(state, convoy).ToString(System.Globalization.CultureInfo.InvariantCulture))));
+			}
 			return new CTooltip
 			{
 				Text = lines.ToString(),

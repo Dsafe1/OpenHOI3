@@ -15,6 +15,19 @@ public static class CConvoyDay
 	/// <summary>What a lend-lease convoy regains of its own efficiency a day, in the <c>economy</c> defines.</summary>
 	public const string LendLeaseRegain = "LL_CONVOY_EFF_REGAIN";
 
+	/// <summary>
+	/// The days a lend-lease convoy needs to regain its whole efficiency, as the original's convoy row says it: what it
+	/// lacks of a whole, times a thousand, over the day's regain, and that over a thousand - each cut towards nought; with
+	/// no regain the first is -1, so nought. The regain's rounding up of a last part day is not counted. See
+	/// <c>docs/mechanics/convoywindows.md</c>, section 2.
+	/// </summary>
+	public static long DaysToRecover(CGameState state, CConvoy convoy)
+	{
+		long regain = state.Defines[Economy.CResources.EconomySection, LendLeaseRegain].Raw;
+		long scaled = regain == 0 ? -1 : (CFixedPoint.Scale - convoy.LendLeaseEfficiency) * CFixedPoint.Scale / regain;
+		return scaled / CFixedPoint.Scale;
+	}
+
 	/// <summary>Before the units draw: every convoy sails.</summary>
 	public static void Sail(CGameState state)
 	{

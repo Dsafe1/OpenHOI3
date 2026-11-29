@@ -92,4 +92,30 @@ public class LendLeaseConvoyTests
 		Assert.Equal(1000, convoy.LendLeaseEfficiency);
 		Assert.Contains(convoy, soviets.Convoys);
 	}
+
+	[Fact]
+	public void The_row_says_the_days_its_own_efficiency_needs_to_come_back_while_under_a_whole()
+	{
+		(CGameState state, CCountry soviets) = World();
+		CConvoy convoy = LendLease(soviets, 8);
+		static string Words(string key) => key switch
+		{
+			"LEND_LEASE_CONVOY_DESC" => "From $FROM$ to $TO$.",
+			"LL_CONVOY_EFF_DESC" => "Efficiency $PERC$%.",
+			"LL_CONVOY_EFF_LOW_DESC" => "About $DAYS$ days.",
+			_ => key,
+		};
+
+		// Whole: no line.
+		Assert.DoesNotContain("days", OpenHOI3.Interface.Screens.CConvoyWindowText.Tooltip(Words, state, convoy, Sov).Text);
+
+		// 0.805 of a whole at 0.01 a day: 195 x 1000 / 10 = 19,500, a thousandth of that 19 - cut, where the regain takes 20.
+		convoy.LendLeaseEfficiency = 805;
+		Assert.Equal(19, CConvoyDay.DaysToRecover(state, convoy));
+		Assert.EndsWith("\nAbout 19 days.", OpenHOI3.Interface.Screens.CConvoyWindowText.Tooltip(Words, state, convoy, Sov).Text);
+
+		// No regain: nought days, the original's -1 cut to nothing.
+		state.Defines.Set(CResources.EconomySection, CConvoyDay.LendLeaseRegain, CFixedPoint.Zero);
+		Assert.Equal(0, CConvoyDay.DaysToRecover(state, convoy));
+	}
 }
