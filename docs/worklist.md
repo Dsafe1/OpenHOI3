@@ -2675,10 +2675,10 @@ None of these blocks the list above.
   - **`debug_saves` other than nought autosaves nothing** (`savegame.md`, section 11): the
     original's saves under it are named by a routine not read;
   - **of the player's settings, the gamma, the multisampling, the hierarchy's lines, the simple
-    water, the trees and the surf, the counter scale and distance, names on counters, the zoom speed, the legacy camera and the
+    water, the trees and the surf, the counter scale and distance, names on counters, the scroll and zoom speeds, the legacy camera and the
     outliner's sections are applied** (`settings.md`, section 1; `gameoptions.md`, *Ours*): the screen's size, rate and
-    full screen are not taken at a start, and the scroll and mouse speeds are not
-    the camera's. The game options window lists the settings' mode and the screen's, not the card's.
+    full screen are not taken at a start, and the mouse speed is not
+    the pointer's. The game options window lists the settings' mode and the screen's, not the card's.
     What the outliner changes is not carried back into the file;
   - **the decision list's button's `SELECT` is wider than its 32-pixel picture**, as the files
     have it - not set beside the original;

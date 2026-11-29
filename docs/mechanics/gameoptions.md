@@ -270,9 +270,9 @@ timer goes by steps. Its event window choice rewrites the mod's own interface fi
 - **What waits on a start is not applied at one**: OpenHOI3 does not take its size, rate or full screen from the
   settings. Multisampling it does take, at the session's start. **The window's mode is the player's own choice on
   the Video tab** (section 3), kept in a file of ours; with none chosen the game opens in the window it is given.
-- **The settings nothing here drives yet** are kept, shown and written all the same: the scroll and mouse
-  speeds. `settings.md`, section 1, says of each setting whether it is applied and from when; this list named the
-  volumes, the zoom speed, the legacy camera, the trees, the water, the unit names and the counter distance and scale
+- **The settings nothing here drives yet** are kept, shown and written all the same: the mouse speed,
+  which no window sets. `settings.md`, section 1, says of each setting whether it is applied and from when; this list named the
+  volumes, the scroll speed, the zoom speed, the legacy camera, the trees, the water, the unit names and the counter distance and scale
   until each was.
 - The gamma is a layer over everything drawn, where the original's is the screen's own ramp - which Direct3D applies
   only in full screen, by its documentation; here it applies in a window too.

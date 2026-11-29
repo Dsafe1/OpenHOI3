@@ -241,16 +241,39 @@ depends on.
 - The original scrolls on the arrow keys, on a middle-button drag - which goes through the
   map projection rather than the screen - and when the mouse is within **six pixels** of a
   screen edge. The result is clamped to the camera's limits. `confirmed`
-- There is one scroll speed for all three; the original has no setting for the edge alone.
+- **`scroll_speed` sizes the keys and the edge, built since 2026-11-29** (`CMapScroll`, `CMapView.Scroll`;
+  `reversing/findings/FINDINGS-camerazoom.md`, section 7.1) [exe the figures; mod: settings.txt `scroll_speed`, the
+  game options' slider]. A frame's **step** is `scroll_speed / 100 × seconds × 12 × height / 40` map units, the
+  seconds held at or under 0.2 and the height the camera's now - 0.15 of the height a second at 50, so the map moves
+  the same share of the screen at any height. What moves is the **look target**, which the camera eases to by 0.197 a
+  frame as it does to a notch's (`mapunits.md`, section 7), or with `use_legacy_camera` is put at once. The drag is
+  not sized by it: it keeps the ground under the pointer. A setting under 5 is raised to 5 by the game options' Apply
+  (`gameoptions.md`, section 3); one written lower by hand is taken as it is, as the original's reader takes it.
+- **The arrow keys move the target six steps, on a frame a key went down** - the press, then the system's repeats of
+  it, and another key's press that frame too, of those the original's window procedure queues: the navigation keys
+  (`KeyEvent_IsNavigationKey`'s list, its Shift and Ctrl conditions on Insert and Delete left out), a key that types a
+  character, and any key with Ctrl held. Each arrow held moves it once a frame at most, Up and Down each by
+  itself and **Left and Right by one flag, so with both held Left moves**; not while the middle button drags. So a
+  held arrow moves once, waits for the keyboard's repeat to begin - about half a second - and then moves on the
+  frames a repeat lands, some 0.45 of the height a second at 50 at the usual thirty repeats a second and sixty frames
+  [exe the rule; the repeat is the system's]. That is the original's and looks like a fault, so it is built so and
+  listed in `docs/enhanced.md`.
+- **The pointer at an edge moves it twelve steps every frame**, each edge by itself - so at a corner both ways their
+  whole step and no diagonal is shortened - whatever the keys and the drag did, about two screens a second at 50.
+  The original's tests are `x < left + 6` and `x > right − 6`; whether its right is the view's last pixel was not read,
+  and here each edge is six pixels wide. A frame whose wheel notch pulled the target scrolls by neither, as the
+  original's skips them.
+- Until 2026-11-29 the keys and the edge went at one speed of ours, 900 screen pixels a second, `scroll_speed`
+  unread, every frame a key was held, and a corner's two ways shortened to one diagonal.
 - **The edge is built since 2026-11-21** (`CMapEdgeScroll`, `CMapView`): after the keys, four tests of the pointer
-  against the view's edges with the six pixels, at the keys' speed; only in the window that has the keyboard, and not
+  against the view's edges with the six pixels; only in the window that has the keyboard, and not
   where the wheel is held either - the lobby, a main window, the menu - which is *ours*, what the original does under
   a window not being read. **A pointer past an edge scrolls on** (the user's, 2026-11-22: moved onto a second
   screen "it keeps scrolling"): the pointer is asked of the screen and measured from the window's corner in the
   screen's pixels, the window hearing nothing of a pointer that has left it. *Ours* - what the original does with a
   pointer off its window was not read. Clicking into another program takes the keyboard and stops it. A run driven by `--click` or `--screenshot` has it
   off, the pointer lying wherever it was left. An enhanced game's option turns it off (`gameoptions.md`, section 5).
-- The zoom arithmetic has not been read.
+- The zoom arithmetic is read since 2026-11-12 and is `mapunits.md`, section 7.
 
 ## 9. Terrain
 

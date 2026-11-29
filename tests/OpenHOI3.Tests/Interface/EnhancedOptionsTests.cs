@@ -355,8 +355,9 @@ public class EnhancedOptionsTests
 	{
 		var view = new Vector2(1920, 1080);
 		Assert.Equal(Vector2.Zero, CMapEdgeScroll.Direction(new Vector2(960, 540), view));
-		Assert.Equal(new Vector2(-1, 0), CMapEdgeScroll.Direction(new Vector2(6, 540), view));
-		Assert.Equal(Vector2.Zero, CMapEdgeScroll.Direction(new Vector2(7, 540), view));
+		Assert.Equal(new Vector2(-1, 0), CMapEdgeScroll.Direction(new Vector2(5, 540), view));
+		Assert.Equal(Vector2.Zero, CMapEdgeScroll.Direction(new Vector2(6, 540), view));
+		Assert.Equal(Vector2.Zero, CMapEdgeScroll.Direction(new Vector2(1913, 540), view));
 		Assert.Equal(new Vector2(1, 0), CMapEdgeScroll.Direction(new Vector2(1914, 540), view));
 		Assert.Equal(new Vector2(0, -1), CMapEdgeScroll.Direction(new Vector2(960, 0), view));
 		Assert.Equal(new Vector2(1, 1), CMapEdgeScroll.Direction(new Vector2(1919, 1079), view));

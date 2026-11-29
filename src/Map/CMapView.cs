@@ -127,9 +127,6 @@ public partial class CMapView : Node2D
 	/// <summary>The original's picture of the stripes that mark ground held by another than its owner.</summary>
 	private const string StripesPath = "map/terrain/stripes.dds";
 
-	/// <summary>Map pixels a second at zoom 1, for the keyboard.</summary>
-	private const float KeyScrollSpeed = 900f;
-
 	private static readonly Color SeaColour = new(0.24f, 0.36f, 0.50f);
 	private static readonly Color UnownedColour = new(0.55f, 0.55f, 0.52f);
 	/// <summary>
@@ -1215,8 +1212,11 @@ public partial class CMapView : Node2D
 		return _camera.Position + (screen - GetViewportRect().Size / 2f) / _camera.Zoom;
 	}
 
-	/// <summary>The settings the zoom goes by: <c>zoom_speed</c> and <c>use_legacy_camera</c> [mod: settings.txt].</summary>
-	public Func<(float ZoomSpeed, bool Legacy)>? CameraSettings { get; set; }
+	/// <summary>
+	/// The settings the zoom and the scrolling go by: <c>zoom_speed</c>, <c>scroll_speed</c> and <c>use_legacy_camera</c>
+	/// [mod: settings.txt].
+	/// </summary>
+	public Func<(float ZoomSpeed, float ScrollSpeed, bool Legacy)>? CameraSettings { get; set; }
 
 	/// <summary>The height the camera is easing to, or null where it stands at the one it wants.</summary>
 	private float? _heightWanted;
@@ -1226,6 +1226,18 @@ public partial class CMapView : Node2D
 
 	/// <summary>Whether this frame has had its wheel notch: the original takes one a frame, however far the wheel turned.</summary>
 	private bool _notched;
+
+	/// <summary>
+	/// Whether this frame's notch pulled the look target: the original's camera then skips the drag, the keys and the
+	/// edges for the frame (<c>reversing/findings/FINDINGS-camerazoom.md</c>, section 3).
+	/// </summary>
+	private bool _pulled;
+
+	/// <summary>
+	/// Whether a key went down this frame, a held key's repeats too: the original moves the map by a held arrow only on
+	/// a frame its list of input has a key event in (<see cref="CMapScroll"/>).
+	/// </summary>
+	private bool _keyDown;
 
 	/// <summary>
 	/// A wheel notch, as the original's camera takes it (<c>reversing/findings/FINDINGS-camerazoom.md</c>): the target
@@ -1241,7 +1253,7 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_notched = true;
-		(float speed, bool legacy) = CameraSettings?.Invoke() ?? (CMapZoom.DefaultSpeed, false);
+		(float speed, _, bool legacy) = CameraSettings?.Invoke() ?? (CMapZoom.DefaultSpeed, CMapScroll.DefaultSpeed, false);
 		Vector2 size = GetViewportRect().Size;
 		float height = CameraHeight;
 		float lowest = _leastHeight;
@@ -1262,6 +1274,7 @@ public partial class CMapView : Node2D
 			Vector2 aim = _aimWanted ?? _camera.Position;
 			float left = CMapZoom.PullLeft(height, speed);
 			_aimWanted = new Vector2(CMapZoom.Pull(aim.X, under.X, left), CMapZoom.Pull(aim.Y, under.Y, left));
+			_pulled = true;
 		}
 	}
 
@@ -1310,15 +1323,24 @@ public partial class CMapView : Node2D
 			_camera.Position = next;
 		}
 		ClampCamera();
-		if (_aimWanted is { } kept)
+		HoldAim();
+	}
+
+	/// <summary>
+	/// The point the camera eases to, held to what it may show from north to south at its height now - as the original
+	/// holds its target after the scrolling and the frame after a notch, so that the ease ends - and taken the short way
+	/// round the map.
+	/// </summary>
+	private void HoldAim()
+	{
+		if (_aimWanted is not { } kept)
 		{
-			// Held to what the camera may show from north to south at its height now, as the original holds its target the
-			// next frame, so that the ease ends.
-			float half = size.Y / _camera.Zoom.Y / 2f;
-			float y = half * 2f >= _map.Height ? _map.Height / 2f : Mathf.Clamp(kept.Y, half, _map.Height - half);
-			Vector2 from = _camera.Position;
-			_aimWanted = new Vector2(from.X + Mathf.Wrap(kept.X - from.X, -_map.Width / 2f, _map.Width / 2f), y);
+			return;
 		}
+		float half = GetViewportRect().Size.Y / _camera.Zoom.Y / 2f;
+		float y = half * 2f >= _map.Height ? _map.Height / 2f : Mathf.Clamp(kept.Y, half, _map.Height - half);
+		Vector2 from = _camera.Position;
+		_aimWanted = new Vector2(from.X + Mathf.Wrap(kept.X - from.X, -_map.Width / 2f, _map.Width / 2f), y);
 	}
 
 	/// <summary>A drag or the keys move the camera, and the point it is easing to with it, as the original's move its target.</summary>
@@ -1925,35 +1947,82 @@ public partial class CMapView : Node2D
 
 	private bool _gameBusy;
 
-	public override void _Process(double delta)
+	/// <summary>
+	/// The frame's scrolling, as the original's camera does it after the drag (<c>docs/mechanics/map.md</c>, section 8;
+	/// <see cref="CMapScroll"/>): one step from <c>scroll_speed</c>, the frame's time and the height; the arrows held
+	/// move the look target six steps, but only on a frame a key went down and not while the middle button drags; the
+	/// pointer at an edge moves it twelve, each edge by itself, whatever the keys did. The camera then eases to the
+	/// target as it does to a notch's, or with <c>use_legacy_camera</c> is put there at once.
+	/// </summary>
+	private void Scroll(double delta)
 	{
-		Vector2 direction = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
-		if (ScrollKeysHeld?.Invoke() is var (across, down))
+		(_, float speed, bool legacy) = CameraSettings?.Invoke() ?? (CMapZoom.DefaultSpeed, CMapScroll.DefaultSpeed, false);
+		System.Numerics.Vector2 steps = System.Numerics.Vector2.Zero;
+		if (_keyDown && !_dragging)
 		{
-			direction = new Vector2(across ? 0f : direction.X, down ? 0f : direction.Y);
+			(bool heldAcross, bool heldDown) = ScrollKeysHeld?.Invoke() ?? (false, false);
+			steps = CMapScroll.Keys(!heldDown && Input.IsKeyPressed(Key.Up), !heldDown && Input.IsKeyPressed(Key.Down),
+				!heldAcross && Input.IsKeyPressed(Key.Left), !heldAcross && Input.IsKeyPressed(Key.Right));
 		}
-		// The pointer at the screen's edge, after the keys as the original's camera takes it (map.md, section 8): only
-		// in the window that has the keyboard, and not where the wheel is held either - the lobby, a main window, the menu.
-		// Asked of the screen and not of the window, which hears nothing of a pointer that has left it: past an edge,
-		// on a second screen, it scrolls on.
-		if (direction == Vector2.Zero && EdgeScrolling && !WheelStill && GetWindow().HasFocus())
+		// The pointer at the screen's edge: only in the window that has the keyboard, and not where the wheel is held
+		// either - the lobby, a main window, the menu. Asked of the screen and not of the window, which hears nothing of
+		// a pointer that has left it: past an edge, on a second screen, it scrolls on.
+		if (EdgeScrolling && !WheelStill && GetWindow().HasFocus())
 		{
 			Vector2I pointer = DisplayServer.MouseGetPosition() - GetWindow().Position;
 			Vector2I view = GetWindow().Size;
-			System.Numerics.Vector2 edge = CMapEdgeScroll.Direction(new System.Numerics.Vector2(pointer.X, pointer.Y),
-				new System.Numerics.Vector2(view.X, view.Y));
-			direction = new Vector2(edge.X, edge.Y).Normalized();
+			steps += CMapScroll.Edges(CMapEdgeScroll.Direction(new System.Numerics.Vector2(pointer.X, pointer.Y),
+				new System.Numerics.Vector2(view.X, view.Y)));
 		}
-		if (direction != Vector2.Zero)
+		if (steps == System.Numerics.Vector2.Zero)
 		{
-			Vector2 scrolled = direction * (KeyScrollSpeed * (float)delta / _camera.Zoom.X);
-			_camera.Position += scrolled;
-			ShiftAim(scrolled);
+			return;
+		}
+		System.Numerics.Vector2 moved = CMapScroll.Move(steps, CMapScroll.Step(delta, speed, CameraHeight));
+		Vector2 by = new(moved.X, moved.Y);		if (legacy)
+		{
+			_camera.Position += by;
+			ShiftAim(by);
 			ClampCamera();
-			UpdateHover(GetViewport().GetMousePosition());
+			return;
+		}
+		_aimWanted = (_aimWanted ?? _camera.Position) + by;
+		HoldAim();
+	}
+
+	/// <summary>
+	/// A key that goes down is noted for the frame, a held key's repeats among them, and left for whatever takes it: the
+	/// original's arrows move the map only on a frame that had a key event (<see cref="CMapScroll"/>). The keys its window
+	/// procedure puts on that list: the navigation keys, a key that types a character, and any key with Ctrl held.
+	/// </summary>
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventKey { Pressed: true } key && (key.Unicode != 0 || key.CtrlPressed || IsNavigationKey(key.Keycode)))
+		{
+			_keyDown = true;
+		}
+	}
+
+	/// <summary>The keys the original queues as key downs without Ctrl: the arrows, Home, End, the pages, Escape, Tab and the rest.</summary>
+	private static bool IsNavigationKey(Key key) => key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Home or Key.End
+		or Key.Pageup or Key.Pagedown or Key.Delete or Key.Escape or Key.Tab or Key.Pause or Key.Shift or Key.Ctrl
+		or (>= Key.F1 and <= Key.F24);
+
+	public override void _Process(double delta)
+	{
+		Vector2 before = _camera.Position;
+		if (!_pulled)
+		{
+			Scroll(delta);
 		}
 		EaseCamera();
 		_notched = false;
+		_pulled = false;
+		_keyDown = false;
+		if (_camera.Position != before)
+		{
+			UpdateHover(GetViewport().GetMousePosition());
+		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
 		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size);
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
