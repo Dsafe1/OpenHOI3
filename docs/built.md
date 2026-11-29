@@ -74,6 +74,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the outliner's star after a land unit with an aggression of its own (`outliner.md`, section 5)
 - the outliner's green name for a land unit under an AI agent, the player's own headquarters handed to the AI too (`outliner.md`, section 5)
 - the allied objectives on a province in its map tooltip, in every mode but the air and the naval (`tooltips.md`, section 7)
+- a button's own tooltip box, the `textBoxType` its `tooltip` names, with `tooltipText` from half a second over it and `delayedTooltipText` from two, both texts passed down its `parent` chain (`tooltips.md`, section 9)
 
 ## The diary
 

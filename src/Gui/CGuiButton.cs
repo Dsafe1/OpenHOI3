@@ -33,6 +33,14 @@ public partial class CGuiButton : CGuiObject
 	private bool _checked;
 	private CGuiContext? _context;
 
+	/// <summary>The text box the type's <c>tooltip</c> names, and the two texts it shows: <see cref="ShowTooltipBox"/>.</summary>
+	private CGuiTextBox? _tooltipBox;
+	private string _tooltipText = "";
+	private string _delayedTooltipText = "";
+
+	/// <summary>How long the button has been over, in seconds; below nought while it is not.</summary>
+	private double _overSeconds = -1;
+
 	/// <summary>Raised when the button is clicked, or its shortcut key is pressed.</summary>
 	public event Action? Pressed;
 
@@ -188,6 +196,79 @@ public partial class CGuiButton : CGuiObject
 
 		MouseEntered += () => SetHovered(true);
 		MouseExited += () => SetHovered(false);
+		MakeTooltipBox(type, context);
+	}
+
+	/// <summary>
+	/// The button's own tooltip box, where its <c>tooltip</c> names a top-level <c>textBoxType</c>: made with the button,
+	/// hidden, its two texts localised once (<c>docs/mechanics/tooltips.md</c>, section 9). It is drawn above the
+	/// interface, apart from the window the button is in, as the original's belongs to the interface and not the window.
+	/// </summary>
+	private void MakeTooltipBox(CGuiButtonType type, CGuiContext context)
+	{
+		SetProcess(false);
+		if (!type.HasTooltipBox)
+		{
+			return;
+		}
+		if (context.Types.Find(type.Tooltip) is not CGuiTextBoxType boxType)
+		{
+			// The original makes it from a defaultTextBox no file of its declares, saying the box did not exist.
+			CDiagnostics.Problem(type.File, type.Line, $"interface: '{type.Name}' names the tooltip box '{type.Tooltip}', " +
+				"which is no top-level textBoxType; it shows none");
+			return;
+		}
+		_tooltipText = type.TooltipText.Length > 0 ? context.Localisation.Localise(type.TooltipText) : "";
+		_delayedTooltipText = type.DelayedTooltipText.Length > 0 ? context.Localisation.Localise(type.DelayedTooltipText) : "";
+		_tooltipBox = new CGuiTextBox { Name = "TooltipBox" };
+		_tooltipBox.Initialise(boxType, context);
+		_tooltipBox.TopLevel = true;
+		_tooltipBox.Visible = false;
+		AddChild(_tooltipBox);
+		SetProcess(true);
+	}
+
+	public override void _Process(double delta)
+	{
+		ShowTooltipBox(delta);
+	}
+
+	/// <summary>
+	/// The box over the button: from half a second its tooltip text, from two its delayed text, at the button's corner
+	/// and 30 across and 10 down; hidden and the count begun again once the button is up, held down or switched off.
+	/// </summary>
+	private void ShowTooltipBox(double delta)
+	{
+		if (_tooltipBox is null)
+		{
+			return;
+		}
+		if (!_hovered || _held || Off || !IsVisibleInTree())
+		{
+			_tooltipBox.Visible = false;
+			_overSeconds = -1;
+			return;
+		}
+		_overSeconds = _overSeconds < 0 ? 0 : _overSeconds + delta;
+		switch (Interface.Tooltips.CButtonTooltipTiming.StepAt(_overSeconds))
+		{
+			case Interface.Tooltips.EButtonTooltipStep.ShowText:
+				_tooltipBox.Text = _tooltipText;
+				PlaceTooltipBox();
+				_tooltipBox.Visible = true;
+				break;
+			case Interface.Tooltips.EButtonTooltipStep.DelayedText:
+				_tooltipBox.Text = _delayedTooltipText;
+				PlaceTooltipBox();
+				break;
+		}
+	}
+
+	private void PlaceTooltipBox()
+	{
+		Transform2D at = GetGlobalTransform();
+		_tooltipBox!.Scale = at.Scale;
+		_tooltipBox.GlobalPosition = at * new Vector2(30, 10);
 	}
 
 	/// <summary>

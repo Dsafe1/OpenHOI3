@@ -327,6 +327,9 @@ public sealed class CGuiTypes
 					Sprite = BuiltIn(node) ?? Later(node, "quadTextureSprite", "spriteType"),
 					Parent = node.GetString("parent"),
 					Text = node.GetString("buttonText"),
+					Tooltip = node.GetString("tooltip"),
+					TooltipText = node.GetString("tooltipText"),
+					DelayedTooltipText = node.GetString("delayedTooltipText"),
 					Font = node.GetString("buttonFont"),
 					Shortcut = node.GetString("shortcut"),
 					ClickSound = node.GetString("clicksound"),
@@ -511,42 +514,65 @@ public sealed class CGuiTypes
 
 	/// <summary>
 	/// A button's <c>parent</c>, settled once its container's elements are all read, as the original resolves it: a
-	/// button with no sprite takes its parent's - the sibling of that name, without case - and where that has none, its
-	/// parent's, until one has a sprite or the chain ends or comes straight back. Field by field: nothing else is
-	/// inherited here, the tooltips the original also passes down being no part of how this draws a button. A parent the
-	/// container does not hold is reported; the original reads through nothing and falls
-	/// (<c>reversing/findings/FINDINGS-guikeys.md</c>, section 1).
+	/// button with a <c>parent</c> takes, field by field, what it lacks of its sprite, its <c>tooltipText</c> and its
+	/// <c>delayedTooltipText</c> from the sibling of that name - without case - then from that one's parent, until it lacks
+	/// none or the chain ends or comes straight back; a tooltip text still empty at the end is the original's placeholder.
+	/// Nothing else is inherited. A parent the container does not hold is reported; the original reads through nothing
+	/// and falls (<c>reversing/findings/FINDINGS-guikeys.md</c>, section 1).
 	/// </summary>
 	private void InheritSprites(List<CGuiType> children, string container)
 	{
 		foreach (CGuiButtonType button in children.OfType<CGuiButtonType>())
 		{
 			string at = button.Parent;
-			if (button.Sprite.Length > 0 || at.Length == 0)
+			if (at.Length == 0 || !Lacks(button))
 			{
 				continue;
 			}
-			while (at.Length > 0)
+			bool ended = true;
+			while (at.Length > 0 && Lacks(button))
 			{
 				CGuiType? parent = children.Find(child => child.Name.Equals(at, StringComparison.OrdinalIgnoreCase));
 				if (parent is null)
 				{
 					Complain(_parentLine.GetValueOrDefault(button), $"'{button.Name}' in '{container}' names a parent '{at}' " +
 						"it does not hold; the original reads through nothing there");
+					ended = false;
 					break;
 				}
 				if (parent is not CGuiButtonType from)
 				{
 					break;
 				}
-				if (from.Sprite.Length > 0)
+				if (button.Sprite.Length == 0)
 				{
 					button.Sprite = from.Sprite;
-					break;
+				}
+				if (button.TooltipText.Length == 0)
+				{
+					button.TooltipText = from.TooltipText;
+				}
+				if (button.DelayedTooltipText.Length == 0)
+				{
+					button.DelayedTooltipText = from.DelayedTooltipText;
 				}
 				at = from.Parent.Equals(button.Name, StringComparison.OrdinalIgnoreCase) ? "" : from.Parent;
 			}
+			if (ended && button.TooltipText.Length == 0)
+			{
+				button.TooltipText = CGuiButtonType.NoTextPlaceholder;
+			}
+			if (ended && button.DelayedTooltipText.Length == 0)
+			{
+				button.DelayedTooltipText = CGuiButtonType.NoDelayedTextPlaceholder;
+			}
 		}
+	}
+
+	/// <summary>Whether a button lacks any of the three things a parent passes down.</summary>
+	private static bool Lacks(CGuiButtonType button)
+	{
+		return button.Sprite.Length == 0 || button.TooltipText.Length == 0 || button.DelayedTooltipText.Length == 0;
 	}
 
 	/// <summary>A button, its <c>parent</c>'s line - its own where it gives none - kept for a report.</summary>

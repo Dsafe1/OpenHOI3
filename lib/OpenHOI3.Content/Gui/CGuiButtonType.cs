@@ -15,13 +15,41 @@ public sealed class CGuiButtonType : CGuiType
 	public string Sprite { get; set; } = "";
 
 	/// <summary>
-	/// <c>parent</c>: a sibling in the same window or scrollbar whose sprite this one takes where it has none, and that
-	/// one's parent after it (<c>reversing/findings/FINDINGS-guikeys.md</c>, section 1).
+	/// <c>parent</c>: a sibling in the same window or scrollbar whose sprite and tooltip texts this one takes where it
+	/// has none, and that one's parent after it (<c>reversing/findings/FINDINGS-guikeys.md</c>, section 1).
 	/// </summary>
 	public string Parent { get; init; } = "";
 
 	/// <summary>A localisation key, or text to show as it is when no table has it.</summary>
 	public string Text { get; init; } = "";
+
+	/// <summary>
+	/// <c>tooltip</c>: the name of a top-level <c>textBoxType</c> the button shows its own words in while the mouse is
+	/// over it - none where empty or <see cref="NoTooltip"/> (<c>docs/mechanics/tooltips.md</c>, section 9). As written,
+	/// not localised.
+	/// </summary>
+	public string Tooltip { get; init; } = "";
+
+	/// <summary>
+	/// <c>tooltipText</c>: the localisation key that box shows from half a second over the button; where empty, its
+	/// <see cref="Parent"/>'s, as the sprite is, or <see cref="NoTextPlaceholder"/> at the chain's end.
+	/// </summary>
+	public string TooltipText { get; set; } = "";
+
+	/// <summary><c>delayedTooltipText</c>: what the box shows from two seconds, inherited as <see cref="TooltipText"/>.</summary>
+	public string DelayedTooltipText { get; set; } = "";
+
+	/// <summary>The <c>tooltip</c> that asks for no box, as the original compares it: with case.</summary>
+	public const string NoTooltip = "NOTOOLTIP";
+
+	/// <summary>The <c>tooltipText</c> a button with a parent is given where its whole chain has none.</summary>
+	public const string NoTextPlaceholder = "Please add Text";
+
+	/// <summary>The <c>delayedTooltipText</c> likewise.</summary>
+	public const string NoDelayedTextPlaceholder = "Please add Text To the delayTooltip";
+
+	/// <summary>Whether the button has a box of its own for its words: a <see cref="Tooltip"/> that is neither empty nor <see cref="NoTooltip"/>.</summary>
+	public bool HasTooltipBox => Tooltip.Length > 0 && Tooltip != NoTooltip;
 
 	public string Font { get; init; } = "";
 

@@ -536,6 +536,45 @@ public class GuiTypesTests
 	}
 
 	[Fact]
+	public void AButtonsTooltipTextsComeDownItsParentsFieldByFieldAndEndInThePlaceholders()
+	{
+		CGuiTypes types = Read("""
+			guiTypes = {
+				windowType = {
+					name = "screen"
+					guiButtonType = { name = "base" spriteType = "GFX_base" tooltip = "tip_box" tooltipText = "BASE_TIP" }
+					guiButtonType = { name = "child" parent = "base" delayedTooltipText = "CHILD_LATE" }
+					guiButtonType = { name = "plain" spriteType = "GFX_plain" tooltip = "NOTOOLTIP" }
+				}
+			}
+			""");
+
+		CGuiWindowType screen = types.FindWindow("screen")!;
+		CGuiButtonType child = screen.Find<CGuiButtonType>("child")!;
+		// The sprite and the tooltip text come down; the tooltip, the box's name, is not passed on.
+		Assert.Equal(("GFX_base", "BASE_TIP", "CHILD_LATE", ""), (child.Sprite, child.TooltipText, child.DelayedTooltipText, child.Tooltip));
+		// A button with no parent keeps what it has; with one, what the chain never gives is the placeholder.
+		CGuiButtonType top = screen.Find<CGuiButtonType>("base")!;
+		Assert.Equal(("BASE_TIP", ""), (top.TooltipText, top.DelayedTooltipText));
+		Assert.True(top.HasTooltipBox);
+		Assert.False(child.HasTooltipBox);
+		Assert.False(screen.Find<CGuiButtonType>("plain")!.HasTooltipBox);
+
+		CGuiTypes ended = Read("""
+			guiTypes = {
+				windowType = {
+					name = "screen"
+					guiButtonType = { name = "slider" spriteType = "GFX_slider" }
+					guiButtonType = { name = "up" parent = "slider" spriteType = "GFX_up" }
+				}
+			}
+			""");
+		CGuiButtonType up = ended.FindWindow("screen")!.Find<CGuiButtonType>("up")!;
+		Assert.Equal(("GFX_up", CGuiButtonType.NoTextPlaceholder, CGuiButtonType.NoDelayedTextPlaceholder),
+			(up.Sprite, up.TooltipText, up.DelayedTooltipText));
+	}
+
+	[Fact]
 	public void AnIconsButtonMeshIsItsSpriteTypeTheLaterStanding()
 	{
 		CGuiTypes types = Read("""

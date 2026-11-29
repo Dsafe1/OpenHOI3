@@ -196,10 +196,11 @@ does neither.
     the key - *Ours* for a box without it. Read 2026-11-19 (`reversing/findings/FINDINGS-guikeys.md`, section 5).
   - **A button's sprite** is `quadTextureSprite` or `spriteType` - one field, the later standing - and **`parent`**
     fills one left empty from the sibling of that name in the same window or scrollbar, found without case, and that
-    one's parent after it, until one has a sprite or the chain comes straight back; a parent the container does not
-    hold is reported, where the original reads through nothing. The original also passes down an empty tooltip text in
-    the same way and ends a chain still empty with "Please add Text" - the scrollbars' end buttons, every one of the 22
-    `parent`s in the base game, come by it - which is no part of how this shows a tooltip. A button's **`scale`** is
+    one's parent after it, until it lacks nothing or the chain comes straight back; a parent the container does not
+    hold is reported, where the original reads through nothing. `tooltipText` and `delayedTooltipText` come down the
+    same chain, field by field, and a chain ending with one still empty gives the original's "Please add Text" - the
+    scrollbars' end buttons, every one of the 22 `parent`s in the base game, come by it, and show it nowhere: what
+    the two texts are for is a button's own tooltip box (`tooltips.md`, section 9). A button's **`scale`** is
     applied only to a picture code hands it later, so its own sprite is drawn at full size; it is read and not used
     here. An icon's **`buttonMesh`** is its `spriteType` under another name, and a scrollbar's **`priority`** is read by
     nothing. `confirmed` (`reversing/findings/FINDINGS-guikeys.md`, sections 1 to 4).
@@ -1175,8 +1176,9 @@ The other six country screens were not looked at.
    button's own, as any button's, and an icon's where its screen sets one.
 9. **What `transparencecheck` tests**, and against which texture.
 10. **Tooltips** are read and built (2026-10-11): `tooltips.md` is the spec, and says what of
-    them is open. `pdx_tooltip` and the three tooltip keys of a button are still read past -
-    no file of the original's or of BlackICE's gives any of them a value.
+    them is open. `pdx_tooltip`, which the original reads back nowhere, is read past; a button's
+    three tooltip keys make its own tooltip box (2026-11-29) - no file of the original's or of
+    BlackICE's gives any of them a value.
 11. **How a scrollbar and a box of overlapping elements lay themselves out.** Both are
     drawn by the plain reading of their declarations (section 2). The list box was too,
     until it was read. Of the list box there is left (where its scrollbar stands is read since 2026-11-19, section 2): how far

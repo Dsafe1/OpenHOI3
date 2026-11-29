@@ -234,14 +234,38 @@ with more lines than the screen has room for shows as many as fit and is moved t
 ## 9. The interface files' own keys
 
 Every element of a `.gui` file accepts `pdx_tooltip` and `pdx_tooltip_delayed`, and a button
-`tooltip`, `tooltipText` and `delayedTooltipText`. The original looks a `pdx_tooltip` up in the
-localisation as it reads the file, and a key it lacks is passed over **silently** - it builds the
-complaint and throws it away. **Not one of these keys has a value in any file of Their Finest
-Hour's or of BlackICE's**, so every tooltip a player sees is made by code. What the original does
-with one when the mouse is over its element was not read.
+`tooltip`, `tooltipText` and `delayedTooltipText`. **Not one of these keys has a value in any file
+of Their Finest Hour's or of BlackICE's**, so every tooltip a player sees is made by code. What
+the original does with them, read 2026-11-29 (`reversing/findings/FINDINGS-tooltips.md`,
+section 8):
 
-*Ours:* read past, as before. A mod that sets one gets nothing here, which is what it gets until
-that is read.
+- **`pdx_tooltip` and `pdx_tooltip_delayed` do nothing.** The original looks each up in the
+  localisation as it reads the file - a key it lacks passed over **silently**, the complaint built
+  and thrown away - and keeps the entry on the declaration, and nothing reads it back: every use of
+  the two fields in the interface's code is a store. `confirmed` for that code; the game's own
+  code outside it was not searched. Read past here, as there.
+- **A button's `tooltip` names a text box of its own.** Where it is neither empty nor `NOTOOLTIP`
+  (compared with case), the button is made with a text box built from the **top-level
+  `textBoxType`** of that name (looked up without case), hidden. `tooltipText` and
+  `delayedTooltipText` are localised once, as the button is made; `tooltip` is kept as written.
+- **Over the button**, counted from the moment it went over: **past half a second and short of
+  two**, the box is given `tooltipText`, placed at the button's corner **30 across and 10 down**,
+  and shown; **past two seconds** it is given `delayedTooltipText` in its place, staying shown. Up,
+  held down or switched off, the box is hidden and the count begins again. It is the interface's
+  element and not the window's: drawn above it, apart from the screen's own tooltip, which a
+  screen's code may give the same button besides. `confirmed`; that the corner is the button's
+  place on the screen is `inferred`, as for the ordinary tooltip (section 5).
+- **A button's `parent` passes both texts down** as it passes the sprite (`interface.md`,
+  section 2): field by field, from the sibling of that name and then its parent's; where the chain
+  ends with one still empty, `tooltipText` is `Please add Text` and `delayedTooltipText`
+  `Please add Text To the delayTooltip`. Every `parent` of the two games' is a scrollbar's end
+  button naming its slider, so those buttons carry the placeholders - shown nowhere, their
+  `tooltip` being empty. `tooltip` itself is not passed down.
+
+*Ours:* all of it, by the `textBoxType`'s own drawing. A `tooltip` naming no top-level
+`textBoxType` is reported and shows nothing; the original makes the box from a `defaultTextBox`
+none of its files declare, saying `ERROR: The textbox didn't exist` and the name - what then
+happens without one was not read.
 
 ## Kept as read, though they look odd
 
