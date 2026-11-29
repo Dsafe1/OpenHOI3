@@ -253,7 +253,7 @@ public class LeaderWindowTextTests
 	}
 
 	[Fact]
-	public void TheButtonIsRefusedFallingBackInABattleAtSeaAndOnEnemyGroundWhoeverOwnsTheUnit()
+	public void TheButtonIsRefusedFallingBackInABattleAtSeaOnEnemyGroundAndAboardWhoeverOwnsTheUnit()
 	{
 		CGameState state = State(out CCountry germany);
 		CCountry poland = state.Country(Pol)!;
@@ -265,6 +265,14 @@ public class LeaderWindowTextTests
 		Assert.True(CUnitPanelText.MayChangeLeader(state, unit, Ger));
 		Assert.True(CUnitPanelText.MayChangeLeader(state, fleet, Ger));             // in port
 		Assert.True(CUnitPanelText.MayChangeLeader(state, polish, Ger));            // nobody asks whose
+
+		// A land unit aboard a fleet or aeroplanes.
+		unit.Transport = fleet;
+		Assert.False(CUnitPanelText.MayChangeLeader(state, unit, Ger));
+		unit.Transport = null;
+		unit.Plane = Unit(state, germany, EUnitKind.Air);
+		Assert.False(CUnitPanelText.MayChangeLeader(state, unit, Ger));
+		unit.Plane = null;
 
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);

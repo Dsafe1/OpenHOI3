@@ -741,8 +741,9 @@ in the box over a row's trait icon.
 - ~~**The aggressiveness a side's leader picks a tactic with**: it comes from plans and a unit's
   own setting, neither of which exists here, so it is 0.~~ Built 2026-11-09 (`landcombat.md`, section 11;
   `unitpanel.md`, section 9).
-- **A unit aboard a ship or an aircraft**, which the original's leader button refuses. Carrying is built since
-  2026-10-15 (`transport.md`), and the button here does not ask it (`CUnitPanelText.MayChangeLeader`).
+- ~~**A unit aboard a ship or an aircraft**, which the original's leader button refuses. Carrying is built since
+  2026-10-15 (`transport.md`), and the button here does not ask it (`CUnitPanelText.MayChangeLeader`).~~ Built
+  2026-11-29: the button refuses a land unit aboard a fleet or aeroplanes, read on the listing.
 - ~~**The AI's own reshuffle of its leaders**, and the headquarters it makes; leaders made,
   killed or changed by events.~~ Built: the AI's promotions (`moving.md`, section 13), the headquarters it makes
   (`agents.md`, section 4; `theatres.md`), and `kill_leader`, the one effect on a leader the script has, since

@@ -111,8 +111,8 @@ listing (`CUnit::IsFreeToAct`), with the tooltip's `UV_NOT_MOBILE`, which until 
 **The leader button** may be pressed but for a unit falling back, one in a battle, a fleet in a
 sea province, one standing where an enemy of the player holds the province, and a land unit
 aboard a ship or an aircraft (`reversing/findings/FINDINGS-leaderwindow.md`, section 9):
-`confirmed`. Built, but for what is aboard something: a land unit aboard a ship or a plane is not refused here, though
-units are carried since 2026-10-15 (`transport.md`). **Nothing asks
+`confirmed`, the order read on the listing 2026-11-29. Built, a land unit aboard a fleet or aeroplanes refused since
+2026-11-29. **Nothing asks
 whose unit it is**, and the original's refusal of an expeditionary force is undone by its own
 last test. **The portrait is registered with the same handler and never disabled**, so a click on
 it opens the window where the button cannot be pressed (`inferred`; `leaders.md`, oddity 20).
@@ -665,8 +665,8 @@ brigade is changed to (`upgrades.md`), the order of battle browser (`oobbrowser.
 - ~~**A land unit's `unitbase`** shows its country's capital, not the capital its province is supplied from (section
   4).~~ Built 2026-11-29: the depot its province draws on.
 - Smaller gaps named above: ~~the activity strip's cross for a land unit aboard aeroplanes (section 3)~~ (built
-  2026-11-29), the leader
-  button's refusal of a passenger (section 3), the strength in red under the share at which a unit shatters (section 3),
+  2026-11-29), ~~the leader
+  button's refusal of a passenger (section 3)~~ (built 2026-11-29), the strength in red under the share at which a unit shatters (section 3),
   a pride's bonus in a brigade row's stars (section 6), and an AI's objective in a row of the units under it, which is
   left empty (section 8).
 

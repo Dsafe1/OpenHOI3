@@ -239,13 +239,15 @@ public static class CUnitPanelText
 	/// <summary>
 	/// Whether the button that opens the window a leader is chosen in may be pressed. Not
 	/// for a unit falling back, one in a battle, a fleet at sea, or one standing where an
-	/// enemy of the player holds the province; the original also refuses a land unit
-	/// aboard a ship or an aircraft, which nothing carries here. **Nothing asks whose unit
-	/// it is**, and the original's refusal of an expeditionary force is undone by its own
-	/// last test. See <c>docs/mechanics/unitpanel.md</c>, section 3.
+	/// enemy of the player holds the province, or a land unit aboard a ship or an aircraft.
+	/// **Nothing asks whose unit it is**. A lent unit is refused too, by decision, where the
+	/// original's refusal of it is undone by its own last test (<c>docs/compatibility.md</c>,
+	/// entry 23). See <c>docs/mechanics/unitpanel.md</c>, section 3.
 	/// </summary>
 	public static bool MayChangeLeader(CGameState state, CUnit unit, CCountryTag? player)
 	{
+		// A lent unit's leader is the lender's to choose, by decision (compatibility.md, entry 23); the original's refusal of
+		// one is undone by its own last test.
 		if (unit.Lender is not null || unit.IsRetreating || unit.Combats.Count >= 1)
 		{
 			return false;
@@ -255,7 +257,12 @@ public static class CUnitPanelText
 		{
 			return false;
 		}
-		return !CMovementRules.IsEnemy(state, province.Controller, player);
+		if (CMovementRules.IsEnemy(state, province.Controller, player))
+		{
+			return false;
+		}
+		// A land unit aboard a fleet or aeroplanes.
+		return !(CMovementSpeed.IsLand(unit) && (unit.Transport is not null || unit.Plane is not null));
 	}
 
 	/// <summary>
