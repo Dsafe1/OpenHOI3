@@ -253,7 +253,8 @@ public partial class CDeployMenu : Control
 	{
 		_listStale = false;
 		Set(_title, CDeployMenuText.Title(_context.Localisation.Localise, choosingTarget: false));
-		_list!.Clear();
+		// The original puts the menu's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_list!.ClearKeepingPlace();
 		_listed.Clear();
 		foreach (CUnit unit in _player.Deployments)
 		{
@@ -310,7 +311,7 @@ public partial class CDeployMenu : Control
 			return false;
 		}
 		Set(_title, CDeployMenuText.Title(_context.Localisation.Localise, choosingTarget: true));
-		_list!.Clear();
+		_list!.ClearKeepingPlace();
 		_listed.Clear();
 		foreach (CUnit target in targets)
 		{

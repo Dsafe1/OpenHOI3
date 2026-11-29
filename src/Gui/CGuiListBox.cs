@@ -143,9 +143,9 @@ public partial class CGuiListBox : CGuiObject
 	}
 
 	/// <summary>
-	/// The row that was first in view when the list was emptied, until the frame is over: a list made again - emptied and
-	/// filled anew, as most screens do when what they list changes - comes back where it was scrolled to and not at its
-	/// top. -1 for none. See <c>docs/mechanics/interface.md</c>, section 2.
+	/// The row that was first in view when the list was emptied by <see cref="ClearKeepingPlace"/> or
+	/// <see cref="Detach"/>, until the frame is over: such a list, filled anew, comes back where it was scrolled to and
+	/// not at its top. -1 for none. See <c>docs/mechanics/interface.md</c>, section 2.
 	/// </summary>
 	private int _kept = -1;
 
@@ -187,7 +187,8 @@ public partial class CGuiListBox : CGuiObject
 
 	/// <summary>
 	/// Takes every entry out and hands them back, not freed, for a list that keeps some of its rows when it is made again
-	/// - the reorganise window's (<c>docs/mechanics/reorganise.md</c>, section 3).
+	/// - the reorganise window's (<c>docs/mechanics/reorganise.md</c>, section 3) - and keeps its place, as the original's
+	/// reorganise window puts its scrollbar back.
 	/// </summary>
 	public List<Control> Detach()
 	{
@@ -202,10 +203,30 @@ public partial class CGuiListBox : CGuiObject
 		return entries;
 	}
 
-	/// <summary>Empties the list.</summary>
+	/// <summary>
+	/// Empties the list, **and filled anew it starts at its top**, as the original's: emptying a list sets its scrollbar's
+	/// greatest value to nought, which pulls the value down to it, and filling it again leaves it there
+	/// (<c>docs/mechanics/interface.md</c>, section 2). A screen whose list the original puts back where it was uses
+	/// <see cref="ClearKeepingPlace"/>.
+	/// </summary>
 	public void Clear()
 	{
+		Empty();
+	}
+
+	/// <summary>
+	/// Empties the list and, filled anew within the frame, brings it back where it was scrolled to: what the original does
+	/// for the lists whose screens keep their scrollbar's value before emptying them and put it back after - the build
+	/// queue, the research queue, the message log and the rest listed in <c>docs/mechanics/interface.md</c>, section 2.
+	/// </summary>
+	public void ClearKeepingPlace()
+	{
 		Keep();
+		Empty();
+	}
+
+	private void Empty()
+	{
 		foreach (Control entry in _entries)
 		{
 			_content.RemoveChild(entry);

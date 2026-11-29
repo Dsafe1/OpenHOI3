@@ -120,7 +120,8 @@ public sealed partial class CExpeditionDialog : Control
 	private void Rebuild()
 	{
 		_rows.Clear();
-		_list?.Clear();
+		// The original puts the unit list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_list?.ClearKeepingPlace();
 		foreach ((CUnit unit, int depth) in Wanted())
 		{
 			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)

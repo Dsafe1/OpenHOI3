@@ -519,7 +519,8 @@ public sealed partial class CDiplomacyView : CCountryView
 			return;
 		}
 		_actions.Clear();
-		_actionList.Clear();
+		// The original puts the action list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_actionList.ClearKeepingPlace();
 		foreach (Sim.Agreements.COffer offer in rows)
 		{
 			if (CDiplomacyActionEntry.Create(Context, () => State, offer) is { } row)
@@ -762,7 +763,8 @@ public sealed partial class CDiplomacyView : CCountryView
 			return;
 		}
 		_statusShown = lines;
-		_statusList.Clear();
+		// The original puts diplostatus_list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_statusList.ClearKeepingPlace();
 		CGuiTextBox? measure = null;
 		foreach (string line in lines)
 		{

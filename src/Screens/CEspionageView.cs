@@ -608,7 +608,8 @@ public sealed partial class CEspionageView : CCountryView
 		_ministers = true;
 		SetTabFrames();
 		_production.Clear();
-		_info?.FindListBox("unit_queue")?.Clear();
+		// The original puts this list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_info?.FindListBox("unit_queue")?.ClearKeepingPlace();
 		CGuiListBox? left = _info?.FindListBox("minister_list1");
 		CGuiListBox? right = _info?.FindListBox("minister_list2");
 		left?.Clear();

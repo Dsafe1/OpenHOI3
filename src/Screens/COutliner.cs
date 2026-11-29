@@ -196,7 +196,8 @@ public partial class COutliner : Control
 	{
 		_shown = rows;
 		_updates.Clear();
-		_list!.Clear();
+		// The original puts the outliner's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_list!.ClearKeepingPlace();
 		CGameState state = _simulation.State;
 		float height = 0f;
 		foreach (COutlinerRow row in rows)

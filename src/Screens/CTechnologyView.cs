@@ -316,7 +316,8 @@ public partial class CTechnologyView : CCountryView
 		}
 		if (!_queue.Select(line => line.Technology.Name).SequenceEqual(country.ResearchQueue, StringComparer.OrdinalIgnoreCase))
 		{
-			_queueList.Clear();
+			// The original puts the research queue's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+			_queueList.ClearKeepingPlace();
 			_queue.Clear();
 			foreach (string name in country.ResearchQueue)
 			{

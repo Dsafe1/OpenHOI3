@@ -376,7 +376,7 @@ public partial class COobBrowser : Control
 	{
 		view.ShownVersion = view.Tree.Version;
 		int first = view.List.First;
-		view.List.Clear();
+		view.List.ClearKeepingPlace();
 		view.Entries.Clear();
 		for (int index = 0; index < view.Tree.Rows.Count; index++)
 		{

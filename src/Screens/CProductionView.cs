@@ -451,7 +451,8 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			_tradesOf = country.Tag;
 			_tradeRoutes = routes;
-			_tradeList.Clear();
+			// Each of the screen's four lists the original puts back where it was (docs/mechanics/interface.md, section 2).
+			_tradeList.ClearKeepingPlace();
 			_trades.Clear();
 			foreach (Sim.Trade.CTradeRoute route in routes)
 			{
@@ -481,7 +482,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		List<Sim.Theatres.CTheatre> theatres = country.Strategy.Theatres.Where(theatre => Sim.Theatres.CTheatres.Headquarters(state, theatre) is not null).ToList();
 		if (theatres.Count != _needRows.Count)
 		{
-			_needList.Clear();
+			_needList.ClearKeepingPlace();
 			_needRows.Clear();
 			foreach (Sim.Theatres.CTheatre theatre in theatres)
 			{
@@ -509,7 +510,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		List<Sim.Convoys.CConvoy> convoys = CConvoyWindowText.Rows(state, country);
 		if (convoys.Count != _convoyRows.Count)
 		{
-			_convoyList.Clear();
+			_convoyList.ClearKeepingPlace();
 			_convoyRows.Clear();
 			foreach (Sim.Convoys.CConvoy convoy in convoys)
 			{
@@ -570,7 +571,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		if (!_queue.Select(line => line.Construction).SequenceEqual(country.Constructions))
 		{
 			int first = _queueList.First;
-			_queueList.Clear();
+			_queueList.ClearKeepingPlace();
 			_queue.Clear();
 			foreach (CConstruction construction in country.Constructions)
 			{

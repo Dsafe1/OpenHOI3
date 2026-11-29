@@ -285,7 +285,8 @@ public sealed partial class CMessageLogView : Control
 		{
 			return;
 		}
-		_list.Clear();
+		// The original puts the log's scrollbar back where it was (docs/mechanics/interface.md, section 2).
+		_list.ClearKeepingPlace();
 		foreach ((CMessage message, string text) in Log.Rows)
 		{
 			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
