@@ -367,7 +367,11 @@ months from the offer while the two are not at war**, and declines when it close
   the pool of the province its acting capital names until that cannot pay, and the route is then inactive for want
   of goods. The install's `ai_trade.lua` cancels a route of its own that has been inactive a fortnight; a player's
   stays.
-- A trade's line in the top bar's tooltips beyond the figures.
+- ~~A trade's line in the top bar's tooltips beyond the figures.~~ There is none to build (checked 2026-11-29): the
+  original's ledger of a good, the tooltip of each resource and of money, read whole and `confirmed`, says trade
+  only in its two figures, `RES_TRADED_FOR` and `RES_TRADED_AWAY` (`topbar.md`, section 14;
+  `reversing/findings/FINDINGS-topbartooltip.md`, section 3), and those are built; no other tooltip of the bar names
+  a trade. This line was written with the first of the trade, before that tooltip was read.
 - ~~**Handing foreign policy to the AI**, which ticks the Automate Trade box whatever it holds and answers
   everything for the player.~~ Built: the diplomacy screen's arrow or the lobby's options hand it over, and the AI
   answers every offer made to the player (`agreements.md`, section 11; section 12 above).
