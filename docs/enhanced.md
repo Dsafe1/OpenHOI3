@@ -794,6 +794,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## AI
 
+- ❌ **The AI gathers a transport fleet that cannot reach the port before one that can.** Its gathering of transports
+  for a theatre's sealift scores a fleet by its distance by sea to the port, and the distance between places with no
+  way between them is nought, so a squadron in a closed sea scores as though it lay in the port and is taken first, to
+  sit where it cannot sail. `mechanics/agents.md`, section 10.4. *Oversight.* Risk: small; a fix would pass over a fleet
+  with no way, as ours did before 2026-11-28.
 - ❌ **A withdrawing plan shares its line by weights on another scale.** At the Withdraw stance the line is shared over the
   hold positions, each 100 or 50, but divided by the sum of the area's scores, which the hold positions do not make - so
   the shares add to some other figure than the line, and the carry or the cut makes up the difference. A plan the AI

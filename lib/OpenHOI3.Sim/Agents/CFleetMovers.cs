@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Movement;
+using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Transport;
 using OpenHOI3.Sim.Units;
@@ -143,7 +145,14 @@ public static class CFleetMovers
 		}
 	}
 
-	/// <summary>Transport fleets taken by each agent with troops for the sea until its transports can carry them, nearest its port first.</summary>
+	/// <summary>
+	/// Transport fleets taken by each agent with troops for the sea until its transports can carry them: of the country's
+	/// fleets with no agent of their own, no order, a whole unit of capability and another agent above them, the best by
+	/// 10 - min(distance by sea to the agent's port / 400, 10) + capability, in single precision, the first of equals. A
+	/// fleet whose agent lists troops for the sea itself is taken only by an agent whose troops bound for an enemy's
+	/// debark weigh a whole unit or more, and more than it can carry. The original's
+	/// <c>CEU3AI_GatherTransportsForTheatres</c>, read whole on the listing.
+	/// </summary>
 	public static void Gather(CGameState state, CCountry country)
 	{
 		foreach (CAgent agent in country.UnitAi.Agents)
@@ -152,6 +161,7 @@ public static class CFleetMovers
 			{
 				continue;
 			}
+			float bound = WeightToEnemyDebark(state, country, agent, headquarters);
 			// What this agent has taken, made again for each agent: a fleet another took this pass is still its old agent's
 			// until the command runs, so a later agent may take it too and its attach, coming last, holds - Britain's 3rd
 			// Transport Ship Squadron taken by Far East Command and then East Africa Command (FINDINGS-liveread.md, section 73).
@@ -161,41 +171,89 @@ public static class CFleetMovers
 			{
 				have += CTransport.Capacity(fleet);
 			}
+			CProvince port = state.Province(agent.SealiftPort);
 			while (agent.SealiftWeight > have)
 			{
 				CUnit? best = null;
-				long bestScore = long.MinValue;
+				CAgent? bestFrom = null;
+				float bestScore = 0f;
 				foreach (CUnit fleet in country.UnitsInOrder())
 				{
-					long room = CTransport.Capacity(fleet) - CTransport.Load(fleet);
-					if (fleet.Kind != EUnitKind.Navy || fleet.IsRemoved || fleet.Agent is not null || taken.Contains(fleet)
-						|| room < 1 || CCommandLadder.IsBlocked(fleet) || ReferenceEquals(Topmost(fleet), agent)
-						|| Topmost(fleet) is { SealiftWeight: > 0 })
+					if (fleet.Kind != EUnitKind.Navy || fleet.IsRemoved || fleet.Agent is not null || IsBusy(fleet))
 					{
 						continue;
 					}
-					long distance = CSeaTargets.Sea(state, fleet.Location, agent.SealiftPort);
-					if (distance < 0)
+					long capability = CTransport.Capacity(fleet);
+					CAgent? from = Topmost(fleet);
+					if (capability < 1 || ReferenceEquals(from, agent) || taken.Contains(fleet))
 					{
 						continue;
 					}
-					long score = 10 * Whole - System.Math.Min(distance * Whole / 400, 10 * Whole) + room * Whole;
+					// A fleet of an agent with its own troops for the sea goes only where the taker's bound for an enemy's
+					// coast weigh a whole unit and more than it carries.
+					if (from is { SealiftWeight: > 0 } && (bound < 1f || (double)(float)have >= bound))
+					{
+						continue;
+					}
+					// Nought where there is no way, as where it lies in the port: the original's, kept (enhanced.md).
+					long distance = state.NavalDistances.Between(state.Province(fleet.Location), port);
+					float far = (float)(distance / 400.0);
+					if (far > MostFar)
+					{
+						far = MostFar;
+					}
+					float score = (float)((double)(float)(10.0 - far) + (float)capability);
 					if (score > bestScore)
 					{
 						bestScore = score;
 						best = fleet;
+						bestFrom = from;
 					}
 				}
 				if (best is null)
 				{
 					break;
 				}
+				if (best.Parent is not null)
+				{
+					state.Outbox.Add(new CDetachUnitCommand(country.Tag, best.Id));
+				}
 				taken.Add(best);
 				have += CTransport.Capacity(best);
-				Move(state, country, best, agent, Topmost(best), headquarters);
+				Move(state, country, best, agent, bestFrom, headquarters);
 			}
 		}
 	}
+
+	/// <summary>The most ten of the distance's term.</summary>
+	private const float MostFar = 10f;
+
+	/// <summary>
+	/// The weight of the agent's land units bound by sea for its plan's debark, where an enemy holds it: each unit's
+	/// transport weight, uncut, summed in single precision; nought otherwise. The original's
+	/// <c>CAIUnit_SealiftWeightToEnemyDebark</c>.
+	/// </summary>
+	private static float WeightToEnemyDebark(CGameState state, CCountry country, CAgent agent, CUnit headquarters)
+	{
+		int debark = headquarters.Plan.Debark;
+		if (debark <= 0 || state.Province(debark).Controller is not { } holder
+			|| !CMovementRules.IsEnemyIn(state, country.Tag, holder, debark))
+		{
+			return 0f;
+		}
+		float weight = 0f;
+		foreach (CUnit unit in agent.Land)
+		{
+			if (unit.SealiftTarget == debark)
+			{
+				weight = (float)((double)weight + (float)(CUnitTotals.Sum(unit, CSubUnitType.TransportWeight).Raw / 1000.0));
+			}
+		}
+		return weight;
+	}
+
+	/// <summary>Any order but none: the original asks each order's own test, true for all but the null order.</summary>
+	private static bool IsBusy(CUnit fleet) => fleet.Order is not (EUnitOrder.None or EUnitOrder.Move);
 
 	private static void Move(CGameState state, CCountry country, CUnit fleet, CAgent to, CAgent? from, CUnit headquarters)
 	{

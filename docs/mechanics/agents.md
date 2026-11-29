@@ -653,8 +653,14 @@ moves**: no enemy ship is handed to anyone.
 
 **Transports**, at (number + 8) % 24, for each agent with troops listed for the sea (`moving.md`, section 15) and a sealift
 port - its theatre's largest area's largest naval base: while their weight is above what its transport fleets can carry,
-the fleet with no agent of its own, no order, room for a whole unit, not its own and not the sealift's of another agent,
-with the most 10 - min(distance by sea to the port / 400, 10) + its room, is taken. **What is taken is kept from the same
+the fleet with no agent of its own, no order, a whole unit of transport capability and another agent above it, with the
+most 10 - min(distance by sea to the port / 400, 10) + its capability, in single precision and the first of equals, is
+taken - detached first where it is under a unit. **A fleet whose agent lists troops for the sea itself** is taken only
+where the taker's land units bound for its plan's debark, an enemy holding it, weigh a whole unit or more (each unit's
+transport weight uncut, summed in single precision) and more than the taker's fleets carry as it stands. *Built
+2026-11-28, read whole on the listing*: until then such a fleet was never taken, and a fleet was counted and scored by
+its room left where the original takes its whole capability. **A fleet with no way to the port scores as though it lay
+in it**, the original's distance being nought there - the original's, kept (`docs/enhanced.md`). **What is taken is kept from the same
 agent alone**, the list made again for each: a fleet one agent took is still its old agent's until the command runs, so a
 later agent may take it too, and its attach, coming last, holds - Britain's 3rd Transport Ship Squadron goes to Far East
 Command and then to East Africa Command at 11:00 on 1 January, East Africa keeping it (`confirmed` on the running game,
@@ -759,9 +765,9 @@ country's units (`expeditions.md`, section 6), are not touched.
   section 7.4).
 - ~~**The air groups' rebasing** (`ManageAirUnits`' second phase) and the busy groups the first phase sends to rest.~~
   Built with the third piece, 2026-10-19 (`moving.md`, section 17).
-- **Of the movers between theatres** (section 10): a transport fleet
-  taken from an agent with troops of its own for the sea, which the original allows by weights not read; and in the
-  donor's pick, a division's own supply depot keeping a garrison, the idle divisions beside a war candidate's border, a
+- **Of the movers between theatres** (section 10): ~~a transport fleet
+  taken from an agent with troops of its own for the sea, which the original allows by weights not read~~ (built
+  2026-11-28, section 10.4); and in the donor's pick, a division's own supply depot keeping a garrison, the idle divisions beside a war candidate's border, a
   mountain division standing in the mountains, and the target areas.
 - ~~**The objectives of other areas' borders** in the need (7.5, step 2): only the human's delegated AI has them.~~ Built
   2026-11-28 (7.5, step 3).

@@ -416,4 +416,57 @@ public class FleetsAndAirTests
 		Assert.True(CMovementRules.MayStandIn(state, country, wing, state.Province(Hamburg)));
 		Assert.False(CMovementRules.MayStandIn(state, country, wing, state.Province(Gdynia)));
 	}
+
+	// --- transports gathered for the sea ---
+
+	[Fact]
+	public void A_transport_fleet_of_an_agent_with_troops_for_the_sea_goes_only_to_one_bound_for_an_enemys_coast()
+	{
+		var war = new CWar("war");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		CGameState state = State(out CCountry germany, new[] { war });
+		OpenHOI3.Sim.Agents.CAgent Agent(int theatre)
+		{
+			var headquarters = new CUnit(EUnitKind.Theatre, Ger) { Id = ++state.LastUnitId, Location = Kiel, Name = "HQ" };
+			germany.Units.Add(headquarters);
+			var agent = new OpenHOI3.Sim.Agents.CAgent(Ger, theatre) { Unit = headquarters };
+			headquarters.Agent = agent;
+			germany.UnitAi.Agents.Add(agent);
+			return agent;
+		}
+		OpenHOI3.Sim.Agents.CAgent taker = Agent(1);
+		OpenHOI3.Sim.Agents.CAgent holder = Agent(2);
+		taker.SealiftPort = Kiel;
+		taker.SealiftWeight = 50;
+		holder.SealiftWeight = 10;
+		taker.Unit!.Plan.Debark = Gdynia;
+
+		// A squadron of 40 under the holder, at Danzig.
+		var transportType = new CSubUnitType("transport_ship", EUnitBranch.Naval);
+		transportType.Stats.Values.Set(OpenHOI3.Sim.Transport.CTransport.TransportCapability, CFixedPoint.FromInt(40));
+		var squadron = new CUnit(EUnitKind.Navy, Ger) { Id = ++state.LastUnitId, Location = Danzig, Base = Danzig, Name = "Squadron" };
+		var ship = new CSubUnit(transportType) { Id = ++state.LastUnitId, Unit = squadron };
+		ship.Stats.CopyFrom(transportType.Stats);
+		squadron.SubUnits.Add(ship);
+		squadron.Parent = holder.Unit;
+		holder.Unit!.Children.Add(squadron);
+
+		// No troops of the taker's bound for Gdynia: the holder keeps it.
+		OpenHOI3.Sim.Agents.CFleetMovers.Gather(state, germany);
+		Assert.Empty(state.Outbox);
+
+		// A division of weight 5 bound for Poland's Gdynia: the squadron is taken out and put under the taker.
+		var infantryType = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		infantryType.Stats.Values.Set(CSubUnitType.TransportWeight, CFixedPoint.FromInt(5));
+		var division = new CUnit(EUnitKind.Division, Ger) { Id = ++state.LastUnitId, Location = Kiel, SealiftTarget = Gdynia };
+		var brigade = new CSubUnit(infantryType) { Id = ++state.LastUnitId, Unit = division };
+		brigade.Stats.CopyFrom(infantryType.Stats);
+		division.SubUnits.Add(brigade);
+		taker.Land.Add(division);
+		OpenHOI3.Sim.Agents.CFleetMovers.Gather(state, germany);
+		Assert.Collection(state.Outbox,
+			command => Assert.IsType<CDetachUnitCommand>(command),
+			command => Assert.IsType<CAttachUnitCommand>(command));
+	}
 }
