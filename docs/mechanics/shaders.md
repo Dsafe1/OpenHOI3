@@ -191,4 +191,8 @@ pipeline, `maptext.fx` is named nowhere in the executable (`reversing/findings/F
 `barchart.fx`, `linechart.fx`, the `scrollingSprite`'s `ScrollTech` (the top bar's day and night strip),
 `masked3dflag.fx`, `terraincognita.fx` and `avatar.fx` belong to things not built - each to be read when its thing is.
 Since 2026-11-29 the allied objectives' markers draw through `masked3dflag.fx` on the canvas, its frame the drawn
-texture (`provinceview.md`, section 6).
+texture (`provinceview.md`, section 6). **Of the rest, two are nothing to build** (looked at 2026-11-30): `avatar.fx` is
+the 3D unit figures - bones, a diffuse and a specular map - which the counters' decision leaves out
+(`docs/compatibility.md`, entry 12); and `barchart.fx` is the effect of a `BarChartType` element the executable knows
+(`gfx\FX\barchart.fx`, its key `barchart`), but no layer of the base game, Their Finest Hour or BlackICE ships the file and
+no `.gui` declares the element - dead in the original too. A mod's `BarChartType` is reported here as a kind not read.
