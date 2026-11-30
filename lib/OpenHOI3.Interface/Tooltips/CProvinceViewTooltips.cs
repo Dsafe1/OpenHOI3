@@ -118,7 +118,8 @@ public static class CProvinceViewTooltips
 	/// <summary>
 	/// A resource's figure's tooltip, at any intelligence: the base, the holder's technology for metal, energy and rare
 	/// materials, the province's sources of the good's own and the general local modifier, a blank line, and the holder's
-	/// of the global ones.
+	/// of the global ones. With the enhanced fix <c>building_contributions</c>, the province's buildings beside its own
+	/// sources, and what the four modifiers come to at the end (<see cref="CBuildingContributions"/>).
 	/// </summary>
 	public static string Resource(Func<string, string> localise, CGameState state, CProvince province, EGoods goods)
 	{
@@ -132,16 +133,38 @@ public static class CProvinceViewTooltips
 				.Append(CNumberText.Format(new CFixedPoint(holder.Technology[technology].Raw * 100), 2)).Append("%§W\n");
 		}
 		string good = GoodName(goods);
-		Lines(text, CModifierText.Sources(localise, province.ModifierSources, "local_" + good));
-		Lines(text, CModifierText.Sources(localise, province.ModifierSources, "local_resources"));
+		string local = "local_" + good;
+		string global = "global_" + good;
+		Lines(text, CModifierText.Sources(localise, province.ModifierSources, local));
+		Lines(text, CBuildingContributions.Lines(localise, state, province, local));
+		Lines(text, CModifierText.Sources(localise, province.ModifierSources, LocalResources));
+		Lines(text, CBuildingContributions.Lines(localise, state, province, LocalResources));
 		text.Append('\n');
 		if (holder is not null)
 		{
-			Lines(text, CModifierText.Sources(localise, holder.ModifierSources, "global_" + good));
-			Lines(text, CModifierText.Sources(localise, holder.ModifierSources, "global_resources"));
+			Lines(text, CModifierText.Sources(localise, holder.ModifierSources, global));
+			Lines(text, CModifierText.Sources(localise, holder.ModifierSources, GlobalResources));
+		}
+		// What the yield is multiplied by, less one: the four added (resources.md, section 3).
+		var sum = new CFixedPoint(province.Modifier[local].Raw + province.Modifier[LocalResources].Raw
+			+ (holder is null ? 0 : holder.Modifier[global].Raw + holder.Modifier[GlobalResources].Raw));
+		string total = CBuildingContributions.Total(localise, state, LocalResources, sum);
+		if (total.Length > 0)
+		{
+			// One blank line before it, whatever the lines above ended with: a source list leaves a break of its own where
+			// the holder has sources after its last of the kind.
+			while (text.Length > 0 && text[^1] == '\n')
+			{
+				text.Length--;
+			}
+			text.Append("\n\n").Append(total).Append('\n');
 		}
 		return text.ToString();
 	}
+
+	private const string LocalResources = "local_resources";
+
+	private const string GlobalResources = "global_resources";
 
 	/// <summary>An <c>adj</c> row's tooltip, by the way's kind; an impassable way says nothing.</summary>
 	public static CTooltip Way(Func<string, string> localise, CGameState state, CProvinceEdge edge)

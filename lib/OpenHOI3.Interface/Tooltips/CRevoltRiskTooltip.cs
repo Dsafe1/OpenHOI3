@@ -38,6 +38,8 @@ public static class CRevoltRiskTooltip
 	/// accumulator is above nought, the holder's sources of <c>global_revolt_risk</c> (the owner's where the rebels hold
 	/// it), the province's of <c>local_revolt_risk</c>, the suppression where there is any, and the minimum, always.
 	/// Before them all, the rebel type the province would choose, where it would choose one (<c>rebels.md</c>, section 13).
+	/// With the enhanced fix <c>building_contributions</c>, the province's buildings of <c>local_revolt_risk</c> under its
+	/// own sources - a police station's (<see cref="CBuildingContributions"/>).
 	/// </summary>
 	public static string Text(Func<string, string> localise, CGameState state, CProvince province, CCountryTag player)
 	{
@@ -65,6 +67,7 @@ public static class CRevoltRiskTooltip
 			}
 		}
 		Lines(text, CModifierText.Sources(localise, province.ModifierSources, CRevoltRisk.LocalRevoltRisk));
+		Lines(text, CBuildingContributions.Lines(localise, state, province, CRevoltRisk.LocalRevoltRisk));
 		if (province.Suppression.Raw != 0)
 		{
 			text.Append(localise("SUPPRESSION")).Append(": §G-").Append(CNumberText.Format(province.Suppression, 2)).Append("§W\n");

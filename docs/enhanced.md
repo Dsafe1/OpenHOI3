@@ -391,6 +391,12 @@ Begun 2026-11-21; as of 2026-11-27.
   that does nothing in the original. Asked of the folders as the script is read, so a save's rules do not move it. A
   name a mod may go without; both arms tested.
 
+- ✅ **`building_contributions`, 2026-11-30**, by the user's word, on a crude oil figure of 2.5 whose tooltip's lines came
+  to -36.8% from a base of 2: the province view's resource and revolt risk tooltips list the province's buildings beside
+  its other contributors - "Oil Well (2): +60.0%" - and the resource figure's ends with what its four modifiers come to,
+  under the mod's `OPENHOI_MODIFIERS_TOTAL` (`mechanics/provinceview.md`, section 7; `CBuildingContributions`). Display
+  only. A name a mod may go without; both arms tested.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -891,6 +897,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
+- ✅ **A province's tooltips leave its buildings out.** **Mended by the fix `building_contributions`, 2026-11-30.** A building's modifier is added to its province's and kept as no source, so the resource figures' tooltips and the revolt risk's list every contributor but the buildings - two oil wells' +60% in no line under a crude oil figure, a police station's revolt risk in none. `provinceview.md`, 7. *Oversight.* Risk: none.
 - ❌ **A button's up and down sounds play every frame.** A button sets its look again every frame and plays as it does, so an `upsound` sounds every frame the button is up and a `downsound` every frame it is held, a voice more each time; only the over sound waits for the look to change. No file of the base game, Their Finest Hour or BlackICE sets either, which is likely why. `sound.md`, 5. *Oversight.* Risk: none.
 - ❌ **A gone fleet's or air unit's outliner row stays as a base row.** The row of a unit taken out of the game is not
   dropped where its province has a naval or an air base: its test of whether it is still wanted answers yes for any such

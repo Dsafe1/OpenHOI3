@@ -283,6 +283,20 @@ places + "§W\n"; for metal, energy and rare materials where the holder's techno
 and then of `local_resources` in the province; "\n"; the sources of the good's `global_` modifier and then of
 `global_resources` in the holder.
 
+**The buildings are not among the sources**, in this tooltip or the revolt risk's: a building's modifier is added to
+the province's and kept as no source (`modifiers.md`, section 3, step 1), so its share of the figure is in no line. A
+crude oil figure of 2.5 from a base of 2 under lines that come to -36.8% - seen in a BlackICE game on 2026-11-30 - is
+two oil wells' unnamed +60%: 2 x (1 + 0.6 - 0.498 + 0.33 - 0.2) = 2.464. *Kept so in the faithful game.*
+
+**An enhanced game's fix `building_contributions`** (2026-11-30, the user's word; `docs/enhanced.md`, *Interface*) lists
+them: each building of the modifier the group is of, under the sources of the province's own, by its name - the
+original's localisation of its key - with the level that works in brackets, whole where it is whole, and what that level
+gives, `effect x level` as the rebuild works it (`CBuildingContributions`): "Oil Well (2): +60.0%", in the resource
+figure's tooltip under the good's `local_` and under `local_resources`, and in the revolt risk's under
+`local_revolt_risk` - a BlackICE police station's. And the resource figure's tooltip ends, after a blank line, with
+`OPENHOI_MODIFIERS_TOTAL` and what the four modifiers come to - "Total: +23.2%", the figure the yield is multiplied by,
+less one - where the mod gives that key; without it the line is left out. Display only.
+
 **No tooltip**: `text_title`, `close_button`, `day_night`, the backgrounds and overlays, `covert_ops_icon`,
 `open_cov_ops`, `cov_ops_points`, `set_cooperation`, `coop_label`, `cov_ops_label`.
 

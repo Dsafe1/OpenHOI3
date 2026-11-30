@@ -63,6 +63,7 @@ public static class CFixes
 		(EFix.AiOddsFreshDefence, "ai_odds_fresh_defence"),
 		(EFix.AlliedObjectiveWithdraw, "allied_objective_withdraw"),
 		(EFix.TagsSpelledLikeWords, "tags_spelled_like_words"),
+		(EFix.BuildingContributions, "building_contributions"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

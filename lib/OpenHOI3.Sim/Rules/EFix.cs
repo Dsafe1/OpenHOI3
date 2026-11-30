@@ -349,4 +349,11 @@ public enum EFix
 	/// script is read.
 	/// </summary>
 	TagsSpelledLikeWords,
+
+	/// <summary>
+	/// A tooltip that lists what makes up a province's figure lists its buildings too - each at what works of it, which
+	/// the original adds to the province's modifier and never names - and the resource figure's ends with what its
+	/// modifiers come to (docs/mechanics/provinceview.md, section 7). Display only.
+	/// </summary>
+	BuildingContributions,
 }
