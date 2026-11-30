@@ -239,6 +239,7 @@ public partial class Main : Control
 		// (docs/mechanics/gameoptions.md, section 3).
 		Content.Settings.CEnhancedSettings ownSettings =
 			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories));
+		ApplyGraphicsSettings(_startSettings);
 		if (!OS.HasFeature("editor") && ownSettings.WindowMode is { } windowMode)
 		{
 			Screens.CGameOptionsWindow.ApplyWindowMode(windowMode);
@@ -397,6 +398,35 @@ public partial class Main : Control
 	/// one way a run a script drives gets a scale at all (docs/mechanics/gameoptions.md, section 3).
 	/// </summary>
 	private const string UiScaleSwitch = "--uiscale=";
+
+	/// <summary>
+	/// The settings' <c>graphics</c> keys the original makes its device by, as the run begins (docs/mechanics/settings.md,
+	/// section 1): <c>vsync</c> - on, a frame waits for the screen's refresh, off it does not - and <c>adapter</c>, the
+	/// display the game is on, where the file names one; the first, which the file never writes, is where the system
+	/// opens the window, its primary screen. Neither is changed by any window, as in the original.
+	/// </summary>
+	private static void ApplyGraphicsSettings(Content.Settings.CUserSettings settings)
+	{
+		if (DisplayServer.GetName() == "headless")
+		{
+			return;
+		}
+		DisplayServer.WindowSetVsyncMode(settings.Vsync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+		if (settings.Adapter == 0 || OS.HasFeature("editor"))
+		{
+			return;
+		}
+		int screen = Interface.Screens.CAdapterScreen.Screen(settings.Adapter, DisplayServer.GetScreenCount(),
+			DisplayServer.GetPrimaryScreen(), out bool invalid);
+		if (invalid)
+		{
+			GD.PushWarning(Interface.Screens.CAdapterScreen.Invalid);
+		}
+		if (screen != DisplayServer.WindowGetCurrentScreen())
+		{
+			DisplayServer.WindowSetCurrentScreen(screen);
+		}
+	}
 
 	/// <summary>
 	/// Whether an argument says what game to play: one of <see cref="GameSwitches"/> with something after it. An empty

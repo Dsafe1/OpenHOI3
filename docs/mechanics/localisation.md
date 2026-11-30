@@ -46,7 +46,8 @@ tables in `localisation/openhoi/` after them. Then the text is cut as the origin
 which the original logs as a duplicate and this engine reports with both places. A line that gives its key no text
 leaves it to a later one, which the original logs as an empty key; in English each is reported, in another language
 one line says how many - a table filled in English alone is the ordinary case there. **Keys are matched case and
-all.** A key no table gives text shows as itself (*Not established*, below).
+all.** **A key no table gives text shows as itself** - its name, as the original shows it (the user's word,
+2026-11-30); so BlackICE in another language shows its keys.
 
 ## What looks wrong and is built so
 
@@ -60,9 +61,8 @@ all.** A key no table gives text shows as itself (*Not established*, below).
 
 ## Not established
 
-- **What a key with no text shows.** Here, the key. In the original the entry made for such a key holds no text and
-  its rendering joins the parts it has, which would be nothing; how the lookup itself treats a key no table gives was
-  not read, and nothing was run. It decides whether BlackICE in German shows its keys or empty boxes.
+- ~~**What a key with no text shows.**~~ Its name, in the original as here - the user's word, 2026-11-30, from the
+  running original. The reading had pointed to nothing; where the name comes from was not read.
 - **How the original draws a language not written in Windows-1252** - Polish, Czech, Hungarian and Russian are read
   as bytes like the others, and drawn here as Windows-1252.
 
