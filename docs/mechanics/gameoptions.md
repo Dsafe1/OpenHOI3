@@ -91,7 +91,7 @@ field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplaye
 | `counters_checkbox` with `counters_label` | **ours: greyed, or put away for a slider a mod declares for the interface's scale**, `ui_scale` in `openhoi_settings.txt` | below. In the original the box is `alwaysCounters`: ticked is yes; set from the settings at each opening, read as it stands at Apply, in force at Apply | the scale: **as its slider is let go**, kept at Apply, and at every start after |
 | `hierarchy_checkbox` | `render_hierarchy` | ticked is yes | at Apply |
 | `unit_name_checkbox` | `show_unit_names` | ticked is yes | at Apply |
-| `trees_checkbox` | `renderTrees` | ticked is yes | at Apply |
+| `trees_checkbox` | `renderTrees` | ticked is yes | at Apply, at once: off hides the trees; on shows those the map was made with, none where it was made without them [exe] |
 | `water_checkbox` ("Advanced Water") | `simpleWater` | **ticked is no** | at Apply |
 
 Looks wrong and is the original's: the slider's position comes of the distance through the slider's own report, so a

@@ -1418,6 +1418,10 @@ public partial class CSession : Node
 	{
 		_brightness?.SetBrightness(CGameOptions.Brightness(settings.Gamma));
 		_mapView.SimpleWater = settings.SimpleWater;
+		// The trees' box sets or clears the layers' first bit, which the trees are drawn by each frame, as the original's
+		// does (gameoptions.md, section 3): off at once; on, the trees the map was made with - none where it was made
+		// without them, for the rest of the game (mapdraw.md).
+		_mapView.RenderLayers = settings.RenderTrees ? _mapView.RenderLayers | TreesLayer : _mapView.RenderLayers & ~TreesLayer;
 		if (_mapView.Counters is { } counters)
 		{
 			counters.HierarchyShown = settings.RenderHierarchy;
@@ -1425,6 +1429,9 @@ public partial class CSession : Node
 			counters.ShowUnitNames = UnitNamesShown(settings);
 		}
 	}
+
+	/// <summary>The map's layer of the trees, the first bit of <see cref="CMapView.RenderLayers"/>.</summary>
+	private const int TreesLayer = 0x1;
 
 	/// <summary>The settings' <c>show_unit_names</c>, unless <c>--unitnames=</c> says otherwise for the run.</summary>
 	private static bool UnitNamesShown(Content.Settings.CUserSettings settings)
