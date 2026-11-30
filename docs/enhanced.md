@@ -123,6 +123,9 @@ Begun 2026-11-21; as of 2026-11-27.
 - ✅ **A mod's Lua is told**: `OpenHOI3.Enhanced` is true or false, and `OpenHOI3.Fixes` holds `true` under the name of
   each fix that is on (`CLuaRules`) - so a script made for both engines asks `OpenHOI3 ~= nil and OpenHOI3.Enhanced`.
   They are the folders' rules, set as the scripts load.
+- ✅ **A mod's script is given a gate**: `has_global_flag = openhoi_enhanced` holds in an enhanced game without the
+  flag being set, and the original answers it false, so a condition the original does not know may stand beside it
+  (2026-11-30, `mechanics/effects.md`, section 3.1).
 - ✅ **The first fix, as proof: `minister_tech_decay`** (*Economy and production*, below).
 - ✅ **The second, to be seen: `simplified_terrain_sea`** (2026-11-21, the user's choice for trying the mode: "much more
   visible than the minister one"). The Simplified Terrain map mode sets the air mode's map style in place of its own, so

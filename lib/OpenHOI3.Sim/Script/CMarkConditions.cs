@@ -21,7 +21,8 @@ public static class CMarkConditions
 				answer = country?.Flags.IsSet(name) ?? false;
 				return true;
 			case "has_global_flag":
-				answer = state.Flags.IsSet(name);
+				// Ours: the enhanced mode's gate holds without being set (CEnhancedGate).
+				answer = state.Flags.IsSet(name) || CEnhancedGate.Holds(state, name);
 				return true;
 			case "has_province_flag":
 				answer = here.Flags.IsSet(name);

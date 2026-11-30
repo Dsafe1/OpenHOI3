@@ -94,6 +94,25 @@ nought where missing - and **neither does anything in a scope with no country**.
 is not there **makes it, at nought**, and answers whether nought is at least N. A mod's Lua reads the same variables with
 `country:GetVariables():GetVariable(name)` and sets them with the command `CSetVariableCommand` (`lua.md`, section 4.4).
 
+### 3.1 Ours: the enhanced mode's gate
+
+**`has_global_flag = openhoi_enhanced` holds in an enhanced game** whatever the game's flags are (`CEnhancedGate`,
+2026-11-30, the user's choice of a global flag). It is the gate a mod's script puts beside a condition the original
+does not know: the original drops such a condition, a dropped condition is an absent one and an `AND` of it alone
+holds, so
+
+    AND = { has_global_flag = openhoi_enhanced  new_condition = yes }
+
+is false on the original - its `has_global_flag` holds only for a flag there and set
+(`reversing/findings/FINDINGS-triggerleaves.md`), and nothing there sets this one - and asks the new condition here.
+
+- **Nothing is stored.** The flag is not among the game's, so a save, the hash and the Global Flags page are as
+  before, and a `clr_global_flag` of it does not shut the gate.
+- **A faithful game answers by its flags**, as the original does: a mod that sets the flag itself makes it hold there,
+  and on the original - which is why a mod must never set it.
+- **The name is matched without case**, as every flag's.
+- A decision's or an event's requirement lists it as any global flag, "Have the global flag 'openhoi_enhanced'".
+
 ## 4. A country's figures and goods
 
 | effect | changes | how |

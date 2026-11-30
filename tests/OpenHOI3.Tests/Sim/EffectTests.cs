@@ -70,6 +70,26 @@ public class EffectTests
 	}
 
 	[Fact]
+	public void The_enhanced_modes_gate_holds_there_alone_and_is_not_stored()
+	{
+		CGameState faithful = State();
+		CGameState enhanced = State();
+		enhanced.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+
+		Assert.False(Holds(faithful, "has_global_flag = openhoi_enhanced"));
+		Assert.True(Holds(enhanced, "has_global_flag = OpenHOI_Enhanced"));
+		Assert.False(Holds(enhanced, "NOT = { has_global_flag = openhoi_enhanced }"));
+		Assert.False(Holds(enhanced, "has_global_flag = openhoi_other"));
+		Assert.Empty(enhanced.Flags.All);
+
+		// Cleared by script, it still holds; set by script in a faithful game, it holds there as the original's would.
+		Run(enhanced, "clr_global_flag = openhoi_enhanced");
+		Assert.True(Holds(enhanced, "has_global_flag = openhoi_enhanced"));
+		Run(faithful, "set_global_flag = openhoi_enhanced");
+		Assert.True(Holds(faithful, "has_global_flag = openhoi_enhanced"));
+	}
+
+	[Fact]
 	public void A_variable_is_set_added_to_and_made_by_asking_for_it()
 	{
 		CGameState state = State();

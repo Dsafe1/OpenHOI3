@@ -78,10 +78,11 @@ This file is the order of work across the two repositories and what was decided 
 5. **What a file for both engines may hold. Written 2026-11-21**, as `docs/openhoi/README.md` in the mod's
    repository - scalar keys only, new files under `common/`, nothing new in history (`enhanced.md`, *The shape*), the
    naming above, and how to try a change on both - with the third switch in the mod's Lua: `script/autoexec.lua` sets
-   `G_OPENHOI` and `G_OPENHOI_ENHANCED` from the global this engine gives. **A gate for a new condition is not
-   built**: script that leans on a condition the original does not know needs one the original answers false and
-   the enhanced mode true, and this engine gives none yet, so the mod's document forbids such conditions until it
-   does. It is wanted before step 7's first rule that script can ask.
+   `G_OPENHOI` and `G_OPENHOI_ENHANCED` from the global this engine gives. **The gate for a new condition is built
+   since 2026-11-30**: script that leans on a condition the original does not know stands it beside
+   `has_global_flag = openhoi_enhanced`, which the original answers false and the enhanced mode true without the flag
+   being set (`mechanics/effects.md`, section 3.1); the mod's document says so in its rule 6, where it forbade such
+   conditions until then.
 6. **The first features.** Both are built, the first on 2026-11-21 and the second from 2026-11-22.
    - *More game options*. **Built 2026-11-21** (`mechanics/gameoptions.md`, section 5): two more rotating autosaves,
      scrolling at the screen's edge and where an event's window comes up, as four rows on the game options' **Game
