@@ -238,7 +238,11 @@ read as the words `phi` and `pan`, and the original asks for a tag only of a wor
 So `PHI = { ... }` as a trigger is unknown and as an effect never runs, and either is a problem;
 `create_vassal = PHI` is the Philippines. Of the base game's and BlackICE's tags only these two
 collide; the original's own words are otherwise not in this project, so a mod's new tag spelled
-like another of them would not be caught.
+like another of them would not be caught. **An enhanced game mends it** with the fix
+`tags_spelled_like_words` (2026-11-30, by the user's word): there a word of the two that is a
+country's tag is that country as a scope, as an effect and as a trigger, and nothing is reported -
+BlackICE's `PHI = { ... }` blocks run. Asked of the folders as the script is read
+(`docs/enhanced.md`).
 
 ## 8. Decisions
 

@@ -98,6 +98,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the chat's inbox button blinking for a whisper that came while the chat was closed, and a whisper in every channel (`chat.md`, section 2)
 - the original's thirteen mouse cursors, read from its `.cur` and `.ani` files, busy while loading, normal in the front end and the map's choice each frame of a game, with `game_cursors` to turn them off (`cursors.md`)
 - a sound's `pan`, DirectSound's gain on each side applied to its samples (`sound.md`, section 2)
+- the enhanced fix `tags_spelled_like_words`: `PHI` and `PAN` as scopes in an enhanced game (`script.md`, section 7)
 - battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
 
 ## The diary

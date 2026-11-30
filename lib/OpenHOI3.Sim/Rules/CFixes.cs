@@ -62,6 +62,7 @@ public static class CFixes
 		(EFix.PlanePassengerMarch, "plane_passenger_march"),
 		(EFix.AiOddsFreshDefence, "ai_odds_fresh_defence"),
 		(EFix.AlliedObjectiveWithdraw, "allied_objective_withdraw"),
+		(EFix.TagsSpelledLikeWords, "tags_spelled_like_words"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>
@@ -71,12 +72,12 @@ public static class CFixes
 	/// <summary>
 	/// Whether a fix acts only as the files are read, before there is a game - by the folders' rules
 	/// (<c>CRulesReader.Has</c>) and not a game's own: a unit figure cut to three decimals and a technology's repair
-	/// cost are in the types and technologies a game is made from. A running game cannot switch such a fix, and a
-	/// save's rules do not move it either.
+	/// cost are in the types and technologies a game is made from, and a tag spelled like a word is a scope or not as the
+	/// script is read. A running game cannot switch such a fix, and a save's rules do not move it either.
 	/// </summary>
 	public static bool IsReadWithTheFiles(EFix fix)
 	{
-		return fix is EFix.UnitFigureDecimals or EFix.TechRepairCost;
+		return fix is EFix.UnitFigureDecimals or EFix.TechRepairCost or EFix.TagsSpelledLikeWords;
 	}
 
 	public static string Name(EFix fix)

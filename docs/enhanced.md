@@ -377,6 +377,13 @@ Begun 2026-11-21; as of 2026-11-27.
   others are still in it and keeps it, empty, once none are (`mechanics/provinceview.md`, section 6;
   `CAlliedObjectives.Set`). A name a mod may go without; both arms tested.
 
+- ✅ **`tags_spelled_like_words`, 2026-11-30**, by the user's word: a country's tag spelled like one of the original's own
+  words - `PHI` and `PAN`, which it reads as `phi` and `pan` - is the country where a script names a scope, so
+  `PHI = { ... }` runs as an effect and holds as a trigger (`mechanics/script.md`, section 7; `CTriggerReader`). BlackICE
+  writes it in four files - its Philippines invasion and the USA's events, OOBs and a liberation decision - each a block
+  that does nothing in the original. Asked of the folders as the script is read, so a save's rules do not move it. A
+  name a mod may go without; both arms tested.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -588,6 +595,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Script
 
+- ✅ **`PHI` and `PAN` are never scopes.** **Mended by the fix `tags_spelled_like_words`, 2026-11-30.** The two tags are spelled like the original's own words `phi` and `pan`, which it takes no tag from, so `PHI = { ... }` as an effect never runs and as a trigger is dropped. `script.md`, 7. *Bug.* Risk: small - BlackICE's Philippines events then do what they say.
 - ❌ **`create_alliance` checks nothing.** A second one makes a second alliance on the list. `agreements.md`. *Oversight.* Risk: small.
 - ❌ **Tribute landing in a harbour is counted nowhere.** The overlord's ledgers leave it out. `stockpile.md`, 7. *Display.* Risk: none.
 - ❌ **A unit loaded by `load_oob` keeps experience the file does not give at "none",** and gets no leader. `units.md`. *Oversight.* Risk: small.

@@ -22,7 +22,11 @@ public static class CScriptNamesReader
 {
 	public static CScriptNames Read(CDirectorySettings directories, CGameState state, Action<string> warn)
 	{
-		var names = new CScriptNames { ProvinceCount = state.Provinces.Count };
+		var names = new CScriptNames
+		{
+			ProvinceCount = state.Provinces.Count,
+			TagsOverWords = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.TagsSpelledLikeWords),
+		};
 		foreach (CCountry country in state.Countries)
 		{
 			names.AddCountry(country.Tag);

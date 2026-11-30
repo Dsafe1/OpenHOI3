@@ -224,7 +224,9 @@ public static class CTriggerReader
 					return new CScriptArgument(key, false);
 				}
 			}
-			if (CScriptNames.IsOriginalWord(key) || CTriggerKeywords.Find(key) is not null || CEffectKeywords.Find(key) is not null)
+			// The original's own words are never a tag - but under the fix tags_spelled_like_words, where one is a country's.
+			bool wordAsTag = context.Names.TagsOverWords && CScriptNames.IsOriginalWord(key) && context.Names.TryTag(key, out _);
+			if (!wordAsTag && (CScriptNames.IsOriginalWord(key) || CTriggerKeywords.Find(key) is not null || CEffectKeywords.Find(key) is not null))
 			{
 				if (context.Names.TryTag(key, out _))
 				{

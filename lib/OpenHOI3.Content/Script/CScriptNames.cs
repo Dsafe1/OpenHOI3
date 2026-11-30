@@ -27,6 +27,12 @@ public sealed class CScriptNames
 	/// <summary>How many provinces the map has, the nought that is none of them counted.</summary>
 	public int ProvinceCount { get; set; }
 
+	/// <summary>
+	/// An enhanced game's fix <c>tags_spelled_like_words</c>: a country's tag spelled like one of the original's own
+	/// words is the country where a scope is asked for, where the original never takes it for one.
+	/// </summary>
+	public bool TagsOverWords { get; set; }
+
 	public void Add(EScriptName kind, string name)
 	{
 		if (!_exact.TryGetValue(kind, out HashSet<string>? exact))

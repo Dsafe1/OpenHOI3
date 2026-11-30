@@ -341,4 +341,12 @@ public enum EFix
 	/// (docs/mechanics/provinceview.md, section 6).
 	/// </summary>
 	AlliedObjectiveWithdraw,
+
+	/// <summary>
+	/// A country's tag spelled like one of the original's own words - <c>PHI</c> and <c>PAN</c>, read as <c>phi</c> and
+	/// <c>pan</c> - is the country where a script names a scope, so <c>PHI = { ... }</c> runs; the original never takes such
+	/// a word for a tag there, and the block does nothing (docs/mechanics/script.md, section 7). Asked of the folders as the
+	/// script is read.
+	/// </summary>
+	TagsSpelledLikeWords,
 }

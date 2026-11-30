@@ -131,6 +131,18 @@ public class TriggerReaderTests
 	}
 
 	[Fact]
+	public void Under_the_fix_tags_spelled_like_words_PHI_is_a_scope_as_a_trigger_too()
+	{
+		CScriptContext context = ScriptFixture.Context();
+		context.Names.TagsOverWords = true;
+		CTrigger read = Read("PHI = { ai = yes }", context);
+
+		CTrigger scope = Assert.Single(read.Children);
+		Assert.Equal("PHI", scope.Argument.Tag.Value);
+		Assert.Empty(ScriptFixture.Of(context, EScriptProblem.Quirk));
+	}
+
+	[Fact]
 	public void A_value_of_the_wrong_shape_is_reported_and_left_out()
 	{
 		CScriptContext context = ScriptFixture.Context();

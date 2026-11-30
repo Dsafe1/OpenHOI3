@@ -70,6 +70,19 @@ public class EffectReaderTests
 	}
 
 	[Fact]
+	public void Under_the_fix_tags_spelled_like_words_PHI_is_a_scope_that_runs()
+	{
+		CScriptContext context = ScriptFixture.Context();
+		context.Names.TagsOverWords = true;
+		List<CEffect> read = Read("PHI = { money = 5 }", context);
+
+		CEffect scope = Assert.Single(read);
+		Assert.Equal(EEffectKind.Scope, scope.Kind);
+		Assert.Equal("PHI", scope.Argument.Tag.Value);
+		Assert.Empty(ScriptFixture.Of(context, EScriptProblem.Quirk));
+	}
+
+	[Fact]
 	public void A_limit_inside_a_scope_does_nothing_and_the_effects_beside_it_are_still_done()
 	{
 		CScriptContext context = ScriptFixture.Context();
