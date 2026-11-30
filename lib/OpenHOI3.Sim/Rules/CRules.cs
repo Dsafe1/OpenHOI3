@@ -36,6 +36,12 @@ public sealed class CRules
 	/// <summary>Whether this is an enhanced game. Where not, every rule is the original's.</summary>
 	public bool Enhanced { get; private set; }
 
+	/// <summary>
+	/// How many times these rules have changed - a save's loaded over them, a fix switched - so that what was told of
+	/// them, a mod's Lua, can tell it is behind. Not part of a game: never saved or hashed.
+	/// </summary>
+	public int Changes { get; private set; }
+
 	/// <summary>The fixes an enhanced game goes without, in the order of their names.</summary>
 	public IEnumerable<EFix> Without => CFixes.All.Where(_without.Contains);
 
@@ -107,7 +113,12 @@ public sealed class CRules
 		{
 			return false;
 		}
-		return on ? _without.Remove(fix) : _without.Add(fix);
+		bool changed = on ? _without.Remove(fix) : _without.Add(fix);
+		if (changed)
+		{
+			Changes++;
+		}
+		return changed;
 	}
 
 	public void CopyFrom(CRules other)
@@ -115,5 +126,6 @@ public sealed class CRules
 		Enhanced = other.Enhanced;
 		_without.Clear();
 		_without.UnionWith(other._without);
+		Changes++;
 	}
 }

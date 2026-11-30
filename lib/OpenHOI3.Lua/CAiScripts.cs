@@ -44,6 +44,10 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	private int _failures;
 	private CAiWorkers? _workers;
 
+	/// <summary>The rules <c>OpenHOI3.Enhanced</c> and <c>OpenHOI3.Fixes</c> were last told from, and how often they had changed then: none until a game is first handed in.</summary>
+	private OpenHOI3.Sim.Rules.CRules? _toldRules;
+	private int _toldChanges;
+
 	/// <summary>Whether this is one of the workers' states, which runs what it is given in turn and hands nothing on.</summary>
 	private readonly bool _worker;
 
@@ -61,7 +65,8 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		_lua.OpenLibraries("base", "package", "table", "io", "os", "string", "math", "debug");
 		// The engine's mark and the folder structure, for a mod's script that would list a folder (mods.md, section 6).
 		CLuaFiles.Install(_lua, Directory.GetCurrentDirectory);
-		// Whether the folders make an enhanced game, and with which fixes, for a mod's script made for both engines.
+		// Whether the folders make an enhanced game, and with which fixes, for a mod's script made for both engines - what
+		// the scripts are told as they load, before there is a game; the game's own once one is handed in (Bind).
 		CLuaRules.Install(_lua, OpenHOI3.Content.Rules.CRulesReader.Read(directories, _ => { }));
 		// Every state draws math.random on a generator of its own, seeded 1 as a new thread's is - the tech and
 		// production scripts' picks among them (ministers.md, Ours).
@@ -81,6 +86,24 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 
 	/// <summary>The state, for a check or a test that asks it something directly.</summary>
 	public CLuaState Lua => _lua;
+
+	/// <summary>
+	/// Hands the scripts the game a call is about, and tells them its rules where they are not what they were last told:
+	/// a save loaded keeps the rules it was saved with, whatever the folders say, and a fix may be switched in a running
+	/// game, so <c>OpenHOI3.Enhanced</c> and <c>OpenHOI3.Fixes</c> are the game's from its first call on, never the
+	/// folders' it was loaded under (<c>docs/enhanced.md</c>, <i>What is built</i>). Every machine's game has the same
+	/// rules at the same call, the rules being in the play checksum, so every machine tells its scripts the same.
+	/// </summary>
+	private void Bind(CGameState state)
+	{
+		_state = state;
+		if (!ReferenceEquals(state.Rules, _toldRules) || state.Rules.Changes != _toldChanges)
+		{
+			CLuaRules.Install(_lua, state.Rules);
+			_toldRules = state.Rules;
+			_toldChanges = state.Rules.Changes;
+		}
+	}
 
 	/// <summary>
 	/// Where this state's <c>math.random</c> is answered from instead, for the country whose AI the running script works
@@ -116,7 +139,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 
 	public int? NonHistoricalRelation(CGameState state, CCountry country, CCountry other)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -145,7 +168,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		{
 			return YesScore;
 		}
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, recipient.Tag);
 		try
 		{
@@ -177,7 +200,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 			return YesScore;
 		}
 		CGameState? asked = _state;
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, recipient.Tag);
 		try
 		{
@@ -223,7 +246,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 			return YesScore;
 		}
 		CGameState? asked = _state;
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, recipient.Tag);
 		try
 		{
@@ -249,7 +272,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 
 	public void RunTrade(CGameState state, CCountry country, bool propose)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		string function = propose ? "ProposeTrades" : "EvalutateExistingTrades";
 		try
@@ -268,7 +291,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public void RunLaws(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -283,7 +306,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// <summary><c>PoliticsMinister_Tick(minister)</c>, the country's politics minister handed over. A failure is reported.</summary>
 	public void RunPolitics(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -298,7 +321,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// <summary><c>IntelligenceMinister_Tick(minister)</c>, the country's intelligence minister handed over. A failure is reported.</summary>
 	public void RunIntelligence(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -313,7 +336,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// <summary><c>ForeignMinister_Tick(minister)</c>, the country's foreign minister handed over. A failure is reported.</summary>
 	public void RunForeign(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -333,7 +356,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	public int? EvaluateDecision(CGameState state, CCountry country, Sim.Script.CDecision decision,
 		Sim.Script.CEventScope scope, out string? error)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		error = null;
 		try
@@ -361,7 +384,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	public void ForeignOnWar(CGameState state, CCountry country, CCountryTag joiner, CCountryTag enemy, Sim.Wars.CWar war)
 	{
 		CGameState? asked = _state;
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -384,7 +407,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public void RunTech(CGameState state, CCountry country, bool sliders = true, bool research = true)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -399,7 +422,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// <summary><c>ProductionMinister_Tick(minister)</c>, the country's production minister handed over. A failure is reported.</summary>
 	public void RunProduction(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		try
 		{
@@ -419,7 +442,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public bool BalanceProductionSliders(CGameState state, CCountry country, int level = 0, double lendLease = 0)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		float ic = country.TotalIc;
 		object Need(EProductionCategory category)
@@ -452,7 +475,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public void BalanceLendLeaseSliders(CGameState state, CCountry country)
 	{
-		_state = state;
+		Bind(state);
 		using DrawerScope drawing = new(_api, country.Tag);
 		var tags = new List<object?>();
 		var values = new List<object?>();
@@ -562,7 +585,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public object? Ask(CGameState state, string expression)
 	{
-		_state = state;
+		Bind(state);
 		_lua.Run(Encoding.Latin1.GetBytes("function __ohoi_ask() return " + expression + " end"), "=ask");
 		return _lua.Call("__ohoi_ask", 1)[0];
 	}
@@ -584,7 +607,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	public object?[]? CallInGame(CGameState state, List<Sim.Commands.CCommand>? posted, string function, int results,
 		params object?[] arguments)
 	{
-		_state = state;
+		Bind(state);
 		List<Sim.Commands.CCommand>? before = _api.Posted;
 		_api.Posted = posted ?? before;
 		try

@@ -108,8 +108,8 @@ Begun 2026-11-21; as of 2026-11-27.
   that acts only as the files are read - `unit_figure_decimals` and `tech_repair_cost`
   (`CFixes.IsReadWithTheFiles`), which are in the unit types and technologies a game is made from. A rule asked
   from then on answers by the new state, also while the game is paused; a figure made once a day or once a month
-  follows at its next making, and **`OpenHOI3.Fixes` in the mod's scripts stays what the folders said when the
-  scripts were loaded** - no script of BlackICE's asks it yet. A page reads the rules with `OpenHOI3.Rules()` and
+  follows at its next making, and **`OpenHOI3.Fixes` in the mod's scripts is told the change at their next call**
+  (since 2026-11-30; until then it stayed what the folders said). A page reads the rules with `OpenHOI3.Rules()` and
   gives the order with `OpenHOI3.SetFix` (`mechanics/modwindows.md`, section 6.6); BlackICE's is Engine Fixes,
   under its Debug tab. It is for trying a fix against the game without it: `common/openhoi_enhanced.txt` stays
   what a new game starts with.
@@ -122,7 +122,11 @@ Begun 2026-11-21; as of 2026-11-27.
   there (`CSaveFiles.FolderFor`): kept apart from the original's, nobody loads one in the original. Decided 2026-11-21.
 - ✅ **A mod's Lua is told**: `OpenHOI3.Enhanced` is true or false, and `OpenHOI3.Fixes` holds `true` under the name of
   each fix that is on (`CLuaRules`) - so a script made for both engines asks `OpenHOI3 ~= nil and OpenHOI3.Enhanced`.
-  They are the folders' rules, set as the scripts load.
+  **They are the game's rules** (2026-11-30): the folders' as the scripts load, before there is a game, and from the
+  first call that hands the scripts a game on, that game's - a loaded save's, whatever the folders now say, and a fix
+  switched in the running game at the next call (`CAiScripts.Bind`). Until that day they stayed the folders', so a
+  save whose rules differed had the engine and the mod's script each leave a fix to the other, or both make it. A
+  script asks them where it decides, not once as it loads: a value kept from the loading is the folders'.
 - ✅ **A mod's script is given a gate**: `has_global_flag = openhoi_enhanced` holds in an enhanced game without the
   flag being set, and the original answers it false, so a condition the original does not know may stand beside it
   (2026-11-30, `mechanics/effects.md`, section 3.1).

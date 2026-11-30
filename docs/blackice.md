@@ -158,17 +158,25 @@ This file is the order of work across the two repositories and what was decided 
 
 ## Open
 
-- **A save of the original's, loaded in an enhanced game.** An enhanced game lists only its own folder, so a campaign
+- ~~**A save of the original's, loaded in an enhanced game.** An enhanced game lists only its own folder, so a campaign
   begun on the original cannot be carried on here. Listing the original's folder too would allow it; a save made with
-  the DLL holds what this engine does not.
-- **A save whose rules are not the folders'.** A loaded save's rules stand (step 1), but the mod's Lua is told the
-  folders' - `OpenHOI3.Enhanced` is set as the scripts are loaded, before any save is.
+  the DLL holds what this engine does not.~~ **Out of scope**, the user's word of 2026-11-30: "Players need to choose
+  between using the new engine or not, from the beginning."
+- ~~**A save whose rules are not the folders'.** A loaded save's rules stand (step 1), but the mod's Lua is told the
+  folders' - `OpenHOI3.Enhanced` is set as the scripts are loaded, before any save is.~~ **Built 2026-11-30**: the
+  scripts are told the game's rules from the first call that hands them a game, and again after a fix is switched
+  (`enhanced.md`, *What is built*).
 - ~~**Whether new defines carry the prefix.** Proposed: yes, `openhoi_` in front, though a define is a key.~~ Built
   so with the first of them, 2026-11-26: `OPENHOI_CORPS_UNIT_LIMIT` and its like, in the section of their subject.
   A kind of modifier carries none - `corps_unit_limit` - being a key among the original's own.
-- **An OpenHOI3 switch for the mod's validator** - for later, 2026-11-26. BiceValidator checks a file against what the
+- ~~**An OpenHOI3 switch for the mod's validator** - for later, 2026-11-26. BiceValidator checks a file against what the
   original reads, so a key of this engine's in a file both read is a warning there: the twelve `unit_limit_...`
   entries of `common/triggered_modifiers.txt` give twelve BV308, "`corps_unit_limit` is not a key of ...", true of
   the original and meant. Wanted: a switch that makes the validator check for OpenHOI3 as well - this engine's kinds
   of modifier, defines and files known, and told apart from a typo. Until then the twelve stand as warnings; they
-  are not put in its baseline.
+  are not put in its baseline.~~ **Built 2026-11-30, in the mod's repository**: `"openhoi": true` in the validator's
+  `validator.json`, on in BlackICE's checkout, makes the three modifier kinds, `built_in` and `openhoi_unscaled` under
+  `interface/openhoi/`, and `common/openhoi_enhanced.txt` known; switched off, each is reported as the original sees
+  it with a hint that it is this engine's. The 158 findings they gave - the twelve, and 146 of `interface/openhoi/`'s
+  files - are gone. The defines needed nothing, the validator not checking `defines.lua`'s entries
+  (`tools/BiceValidator/README.md`, *OpenHOI3*, there).

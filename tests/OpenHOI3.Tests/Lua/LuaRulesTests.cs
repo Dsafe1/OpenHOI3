@@ -47,4 +47,42 @@ public sealed class LuaRulesTests
 		Assert.Equal(true, Ask(without, "OpenHOI3.Enhanced"));
 		Assert.Equal(true, Ask(without, "OpenHOI3.Fixes.minister_tech_decay == nil"));
 	}
+
+	[Fact]
+	public void TheScriptsAreToldTheGamesRulesNotTheFolders()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-luarules-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(Path.Combine(root, "script"));
+		Directory.CreateDirectory(Path.Combine(root, "common"));
+		File.WriteAllText(Path.Combine(root, "common", "openhoi_enhanced.txt"), "");
+		File.WriteAllText(Path.Combine(root, "script", "autoexec.lua"), "AtLoad = OpenHOI3.Fixes.minister_tech_decay");
+		try
+		{
+			var scripts = new OpenHOI3.Lua.CAiScripts(OpenHOI3.Content.CDirectorySettings.At(root), _ => { });
+			// The folders turn every fix on; a save of a game that went without one keeps going without it.
+			OpenHOI3.Sim.CGameState saved = Game(new CRules(new[] { EFix.MinisterTechDecay }));
+			Assert.Equal(true, scripts.Ask(saved, "AtLoad"));
+			Assert.Equal(true, scripts.Ask(saved, "OpenHOI3.Enhanced and OpenHOI3.Fixes.minister_tech_decay == nil"));
+
+			// A fix switched in the running game is told at the next call.
+			saved.Rules.Set(EFix.MinisterTechDecay, true);
+			Assert.Equal(true, scripts.Ask(saved, "OpenHOI3.Fixes.minister_tech_decay"));
+
+			// Another game handed in is told its own.
+			Assert.Equal(false, scripts.Ask(Game(new CRules()), "OpenHOI3.Enhanced"));
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	private static OpenHOI3.Sim.CGameState Game(CRules rules)
+	{
+		var state = new OpenHOI3.Sim.CGameState(new OpenHOI3.Sim.CDate(1936, 1, 1),
+			new[] { new OpenHOI3.Sim.Provinces.CProvince(0, "", isSea: false) },
+			Array.Empty<OpenHOI3.Sim.Countries.CCountry>());
+		state.Rules.CopyFrom(rules);
+		return state;
+	}
 }
