@@ -338,6 +338,73 @@ public class SaveUnitWriterTests
 		Assert.EndsWith("\tPW_TEMPLATE_11=\r\n\t{\r\n\t}\r\n}\r\n", writer.Text);
 	}
 
+	/// <summary>An air group's block with a wing and the order given, in the original's layout.</summary>
+	private static string AirGroup(int id, string name, string order) =>
+		"air=\r\n{\r\n" +
+		$"\tid=\r\n\t{{\r\n\t\tid={id}\r\n\t\ttype=41\r\n\t}}\r\n\tname=\"{name}\"\r\n\tbase=1\r\n\tmovement_progress=0.000\r\n" +
+		"\tlocation=1\r\n\tis_prioritized=no\r\n\tcan_reinforce=yes\r\n\tcan_upgrade=yes\r\n\tfuel=1.000\r\n\tsupplies=1.000\r\n" +
+		$"\twing=\r\n\t{{\r\n\t\tid=\r\n\t\t{{\r\n\t\t\tid={id + 1}\r\n\t\t\ttype=41\r\n\t\t}}\r\n\t\tname=\"{name} 1\"\r\n" +
+		"\t\ttype=\"cag\"\r\n\t\torganisation=60.000\r\n\t\tstrength=100.000\r\n\t\thighest=100.000\r\n\t\texperience=0.000\r\n\t}\r\n" +
+		order +
+		"}\r\n";
+
+	/// <summary>An air order's keys, the same for both: its province, dates, and the air order's two again and its figure.</summary>
+	private const string AirOrderKeys =
+		"\t\tprovince=2\r\n\t\tstance=1\r\n\t\tstart_date=\"1936.1.7.0\"\r\n\t\tdeath_date=\"1.1.1.0\"\r\n" +
+		"\t\treturn_to_base=yes\r\n\t\ttime=2\r\n\t\tpriority=0\r\n\t\tstop=-1.000\r\n\t\treturn_to_base=yes\r\n\t\tpriority=0\r\n" +
+		"\t\tcag=0.000\r\n";
+
+	[Fact]
+	public void A_paradrops_mark_and_a_rebases_carrier_are_read_and_written_as_the_original_writes_them()
+	{
+		// A paradrop's `message` comes before every other key of its, yes once it has dropped; a rebase to a carrier
+		// names the fleet after its air order's keys, an empty line after it (savegame.md, section 9).
+		CGameState state = State(out CCountry germany);
+		var ids = new CSaveIds();
+		ids.SetHistoryNext(100);
+		string paradrop = AirGroup(50, "Transportgruppe",
+			"\tparadrop_mission=\r\n\t{\r\n\t\tmessage=yes\r\n" + AirOrderKeys + "\t}\r\n");
+		string rebase = AirGroup(60, "Traegergruppe",
+			"\trebase_to_carrier=\r\n\t{\r\n" + AirOrderKeys +
+			"\t\tcarrier_target=\r\n\t\t{\r\n\t\t\tid=20\r\n\t\t\ttype=41\r\n\t\t}\r\n\r\n\t}\r\n");
+		string text = Tree + paradrop + rebase;
+		var report = new CSaveReport();
+		var reader = new CSaveUnitReader(state, ids, report);
+		foreach (ClausewitzNode block in ClausewitzParser.Parse(text).Children)
+		{
+			if (reader.Read(block, CSaveUnitReader.UnitKinds[block.Key!], germany, parent: null, carriedBy: null) is { } unit)
+			{
+				germany.Units.Add(unit);
+			}
+		}
+		reader.Finish();
+
+		CUnit dropping = germany.Units.Single(unit => unit.Order == EUnitOrder.Paradrop);
+		Assert.True(dropping.Mission.Told);
+		CUnit rebasing = germany.Units.Single(unit => unit.Order == EUnitOrder.RebaseCarrier);
+		Assert.Same(germany.Units.Single(unit => unit.Kind == EUnitKind.Navy), rebasing.Mission.Carrier);
+		Assert.DoesNotContain(report.Lines(), line => line.Contains("message", System.StringComparison.Ordinal)
+			|| line.Contains("carrier_target", System.StringComparison.Ordinal));
+
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		foreach (CUnit unit in germany.Units)
+		{
+			if (CSaveUnitWriter.IsWrittenInPlace(unit))
+			{
+				CSaveUnitWriter.Write(writer, state, unit);
+			}
+		}
+		Assert.Equal(text, writer.Text);
+
+		// Not yet dropped: no.
+		dropping.Mission.Told = false;
+		writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		CSaveUnitWriter.Write(writer, state, dropping);
+		Assert.Equal(paradrop.Replace("message=yes", "message=no"), writer.Text);
+	}
+
 	[Fact]
 	public void ASavesTemplatesAreReadAsWrittenTheEmptyOnesKeptAndNothingAdded()
 	{

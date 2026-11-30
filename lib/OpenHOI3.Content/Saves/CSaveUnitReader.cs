@@ -466,7 +466,13 @@ public sealed class CSaveUnitReader
 	{
 		foreach ((CUnit unit, int target, int orderTarget) in _targets)
 		{
-			if (ById.TryGetValue(target, out CUnit? aimed))
+			// A rebase to a carrier keeps its fleet as the carrier; one gone from the game is found by nothing, and the order
+			// ends at its next hour, as the original's finds its fleet again each hour.
+			if (unit.Order == EUnitOrder.RebaseCarrier)
+			{
+				unit.Mission.Carrier = ById.TryGetValue(target, out CUnit? carrier) ? carrier : null;
+			}
+			else if (ById.TryGetValue(target, out CUnit? aimed))
 			{
 				unit.Mission.Target = aimed;
 				if (unit.Order == EUnitOrder.Patrol)

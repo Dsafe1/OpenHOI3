@@ -167,6 +167,15 @@ public static class CSaveOrders
 					mission.Nukes = (int)CSaveValues.Whole(entry.Value);
 					mission.BombsFrom = state.Country(unit.Owner);
 					break;
+				// A paradrop's mark that it has dropped once - its message raised, or passed over - so that a load does not
+				// raise it again (transport.md, section 13.4).
+				case "message":
+					mission.Told = entry.Value == "yes";
+					break;
+				// A rebase to a carrier's fleet, by its id; found once every unit is read (transport.md, section 13.1).
+				case "carrier_target" when entry.IsBlock:
+					target = ids.Of(entry) is > 0 and int carrier ? carrier : target;
+					break;
 				case "fuel":
 					mission.Fuel = CSaveValues.Fixed(entry.Value);
 					break;
@@ -222,6 +231,11 @@ public static class CSaveOrders
 			: order is EUnitOrder.JoinFleet or EUnitOrder.JoinAir ? mission.Target : null;
 
 		writer.Begin(key);
+		// A paradrop writes its mark before every other key of its, always (savegame.md, section 9).
+		if (order == EUnitOrder.Paradrop)
+		{
+			writer.Bool("message", mission.Told);
+		}
 		if (unit.OrderProvince > 0)
 		{
 			writer.Int("province", unit.OrderProvince);
@@ -282,6 +296,11 @@ public static class CSaveOrders
 				break;
 			case EUnitOrder.JoinAir:
 				writer.IdPair("target", CSaveUnitWriter.Pair(state, aimed?.Id ?? 0));
+				writer.BlankLine();
+				break;
+			// The carrier's fleet, always - the null pair for none, the fleet's own where it has gone - and an empty line.
+			case EUnitOrder.RebaseCarrier:
+				writer.IdPair("carrier_target", CSaveUnitWriter.Pair(state, mission.Carrier?.Id ?? 0));
 				writer.BlankLine();
 				break;
 			case EUnitOrder.ConvoyRaid:

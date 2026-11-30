@@ -406,8 +406,12 @@ carry `home=0`, kept as read. *Not established*: whether a unit built and placed
 play (three militia brigades of REB in that save have one), `add_brigade` or a release gives one - here none does.
 
 **Not held, so not written**: a unit's `country_intel` and a lent unit's
-`expeditionary_owner` and `expeditionary_date`; a paradrop's `message` and a rebase to a carrier's `carrier_target`, in
-no save.
+`expeditionary_owner` and `expeditionary_date`. **A paradrop's `message` and a rebase to a carrier's `carrier_target`**
+are held, read and written since 2026-11-30 [exe; `reversing/findings/FINDINGS-savegame.md`]: the paradrop's mark that it
+has dropped once (`CMission.Told`), `yes` or `no`, **before every other key of its block**, always; the rebase's fleet
+(`CMission.Carrier`) as `{ id type }` after the air order's keys, always - the null pair for none, the fleet's own number
+where it has left the game - with an empty line after it, the fleet found again once every unit is read. In no save;
+checked by a group of each read and written to the byte (`SaveUnitWriterTests`).
 
 **Checked** with `OpenHOI3.SaveCheck write`, its `keys=` listing every key of the military part, and each country's
 military part set beside the save's line for line with the keys above taken out. On 2026-11-05, every country's in
@@ -468,8 +472,9 @@ and `SovietJapaneseWar.txt`, all commented out - are **the two nameless `previou
 holds**, and a new game here holds them too since 2026-11-05 (`CWarReader.Read`); they had been missing.
 
 **Not held, so not written**: a `casus_belli` pact (`type`,
-`first`, `second`, `start_date`; two in the 16 July 1941 saves); an `undeclared_war`; a sunk ship's `home`, as in the
-unit tree (its `builder` is held since 2026-11-14, the ship keeping it as it sinks).
+`first`, `second`, `start_date`; two in the 16 July 1941 saves). ~~An `undeclared_war`; a sunk ship's `home`~~ - both
+held, read and written: the undeclared war with the war's script (`war.md`, section 15), a sunk ship's `home` and
+`builder` as a living one's, the ship keeping them as it sinks (section 9).
 
 **Checked** with `OpenHOI3.SaveCheck write` and each block set beside the save's as text. On 2026-11-05, in
 `Germany1936_01_07_22`, `_03_31_19` (lend-lease convoys) and `_09_02_21`, `Ireland1936_02_02_04`, `1937_07_05_02`,
@@ -642,8 +647,8 @@ marks every front's provinces again before anything asks (`weather.md`, section 
 not saved either, and start again at nought, as in the original.
 
 **Not held, so not written**: the player's `ai` list and `automate_sliders` and `automate_tech_sliders`;
-`gameplaysettings`; `count`, the draws made on the generator; `undeclared_war`; the three statistics and
-`strategic_warfare`. And a faction's members are written in `common/countries.txt`'s order (*Not established*).
+`gameplaysettings`; `count`, the draws made on the generator. (The three statistics and `strategic_warfare` are held
+and written since section 15.) And a faction's members are written in `common/countries.txt`'s order (*Not established*).
 
 **Checked** on 2026-11-06 with each top-level block's text set beside the save's: in the eleven saves of section 12 and
 `olderautosave.hoi3` of July 1941, **every one of these the save's byte for byte**, and each faction's `progress`
