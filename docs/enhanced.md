@@ -999,6 +999,9 @@ All of these are risk-free but for what the entry says.
 - ✅ **A loaded game fires no event until its month turns.** Each country's candidate events are made only by the month's pass, the save keeps none and a load does not make them, so after a load nothing with a mean time to happen fires until the 2nd of the next month, when every candidate has its first roll at once. BlackICE's DLL has the month's making run once after a load with `rebuildCandidates`. `events.md`, 1; `reversing/findings/FINDINGS-events.md`. *Oversight.* Risk: events fire sooner after a load, and the generator moves a draw. **Mended 2026-11-26**, `saved_event_candidates`: the enhanced save keeps the lists.
 - ✅ **Decision rows are never re-enabled** **Mended by the fix `fresh_screens`, 2026-11-27.** until the screen is reopened. `events.md`, 12. *Oversight.* Risk: none.
 
+- ❌ **A localisation field not closed on its line runs on into the next**, its line break and the next key with it - Their Finest Hour's own tables have 128 such lines in Spanish and more in later languages. `localisation.md`, *What looks wrong*. *Oversight.* Risk: none in English; mods' texts in other languages change.
+- ❌ **A localisation line with no semicolon, or short of its language's field, gives every later key the text of the line before**, to the end of all the tables; a blank line is one. `localisation.md`, *What looks wrong*. *Oversight.* Risk: a mod relying on the shift - none known.
+
 ## Music and the loading screen
 
 - ✅ **The next song is the heaviest, not one drawn by weight.** **Mended by the fix `weighted_songs`, 2026-11-27.** A song's chance times a roll of 5 to 9, the most winning, so a factor of 2 beats every song of factor 1 outright and equal weights always go to the song read first. A weighted draw is what `chance` reads as. `music.md`, 2.2. *Bug.* Risk: none.

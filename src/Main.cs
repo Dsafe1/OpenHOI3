@@ -43,6 +43,12 @@ public partial class Main : Control
 	/// </summary>
 	private Content.Settings.CUserSettings _startSettings = Content.Settings.CUserSettings.Default;
 
+	/// <summary>
+	/// The language every localisation of the run is read in: the settings' <c>gui</c> <c>language</c> as the run began,
+	/// as the original reads its tables once, at its start (<c>docs/mechanics/localisation.md</c>, section 1).
+	/// </summary>
+	private CLocalisation.Language _language = CLocalisation.Language.English;
+
 	/// <summary>The switches that say what game to play, which start it without the front end.</summary>
 	private static readonly string[] GameSwitches = { "--country=", "--load=", "--replay=", "--join=" };
 
@@ -227,6 +233,7 @@ public partial class Main : Control
 		// The title theme from the load's first moment, as the original starts it before its first loading frame
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		_startSettings = Content.Settings.CUserSettingsReader.Read(Content.Settings.CUserSettingsReader.DefaultPath(directories));
+		_language = CLocalisation.LanguageOf(_startSettings.Language);
 		// The window as the player last chose it on the game options' Video tab - where one was chosen: with none the
 		// window stays as the system opened it. Not under the editor, whose runs are a developer's and stay windows
 		// (docs/mechanics/gameoptions.md, section 3).
@@ -429,7 +436,7 @@ public partial class Main : Control
 			_session = null;
 		}
 		CLoadingScreen screen = OpenLoadingScreen(known);
-		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces);
+		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language);
 		content.Gui.Sounds = _sounds;
 		content.Gui.Cursors = _cursors;
 		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces };
@@ -896,7 +903,7 @@ public partial class Main : Control
 	private async Task StartSwitched()
 	{
 		CLoadingScreen screen = OpenLoadingScreen();
-		CLocalisation localisation = await screen.Work("", () => CLocalisation.Load(_directories));
+		CLocalisation localisation = await screen.Work("", () => CLocalisation.Load(_directories, _language));
 		screen.Localisation = localisation;
 		if (CSession.Argument("--join=") is { } address)
 		{
@@ -1101,7 +1108,7 @@ public partial class Main : Control
 			_session = null;
 		}
 		CLocalisation localisation = left?.Read.Localisation ?? screen.Localisation
-			?? await screen.Work("", () => CLocalisation.Load(_directories));
+			?? await screen.Work("", () => CLocalisation.Load(_directories, _language));
 		screen.Localisation = localisation;
 		(Sim.CGameState State, Content.Map.CMap Map, OpenHOI3.Lua.CAiScripts Scripts) made = await screen.Work(CLoadingSteps.History, () =>
 		{

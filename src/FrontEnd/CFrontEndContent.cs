@@ -39,7 +39,9 @@ public sealed class CFrontEndContent
 
 	/// <summary>Everything read, each step's line on the loading screen as it runs.</summary>
 	/// <param name="surfaces">The keeper of the map's surface, whose borders' corners are read here, off the main thread.</param>
-	public static async Task<CFrontEndContent> Load(CLoadingScreen screen, CDirectorySettings directories, CMapSurfaceKeeper surfaces)
+	/// <param name="language">The language the tables are read in: the settings' as the run began (<c>localisation.md</c>, section 1).</param>
+	public static async Task<CFrontEndContent> Load(CLoadingScreen screen, CDirectorySettings directories, CMapSurfaceKeeper surfaces,
+		CLocalisation.Language language)
 	{
 		var clock = Stopwatch.StartNew();
 		CUserSettings settings = CUserSettingsReader.Read(CUserSettingsReader.DefaultPath(directories));
@@ -48,7 +50,7 @@ public sealed class CFrontEndContent
 		// countries, the AI's Lua and the world - is read anew every time.
 		CKeptFiles? kept = _kept is { } held && held.Root == directories.GameRoot ? held : null;
 		// The localisation before any line, which is written from it: the picture alone until then.
-		CLocalisation localisation = kept?.Localisation ?? await screen.Work("", () => CLocalisation.Load(directories));
+		CLocalisation localisation = kept?.Localisation ?? await screen.Work("", () => CLocalisation.Load(directories, language));
 		screen.Localisation = localisation;
 		// The original's order where the work is the same, each line stepping the pictures as the original's does with it.
 		CGuiContext gui = kept?.Gui!;

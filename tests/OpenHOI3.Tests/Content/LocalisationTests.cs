@@ -79,14 +79,76 @@ public class LocalisationTests : IDisposable
 	}
 
 	[Fact]
-	public void SkipsCommentsAndBlankLines()
+	public void ACommentLineGivesNoKey()
 	{
-		Write("localisation/frontend.csv",
-			"#comment;should not become a key\n\nFE_EXIT;Exit;;;;;;;;;;;;;x\n");
+		Write("localisation/frontend.csv", "#CODE;ENGLISH;FRENCH;;;;;;;;;;;;x\nFE_EXIT;Exit;;;;;;;;;;;;;x\n");
 
 		CLocalisation localisation = Load();
 		Assert.Equal("Exit", localisation.Localise("FE_EXIT"));
 		Assert.Equal(1, localisation.Count);
+	}
+
+	[Fact]
+	public void ABlankLineGivesNoTextAndEveryKeyAfterItTakesTheTextBefore()
+	{
+		// The original pairs its keys and texts by their places: a line with no semicolon makes a key - running on to the
+		// next semicolon, on the next line - and no text (reversing/findings/FINDINGS-localisation.md, section 2).
+		Write("localisation/frontend.csv", "FE_ONE;One;;;;;;;;;;;;;x\n\nFE_TWO;Two;;;;;;;;;;;;;x\nFE_THREE;Three;;;;;;;;;;;;;x\n");
+		var problems = new System.Collections.Generic.List<string>();
+
+		CLocalisation localisation = CLocalisation.Load(CDirectorySettings.At(_root), warn: problems.Add);
+
+		Assert.Equal("One", localisation.Localise("FE_ONE"));
+		Assert.Equal("Two", localisation.Localise("\nFE_TWO"));
+		Assert.Equal("Three", localisation.Localise("FE_TWO"));
+		// The last key has no text left to take.
+		Assert.Equal("FE_THREE", localisation.Localise("FE_THREE"));
+		Assert.Equal(1, localisation.Shifts);
+		Assert.Contains(problems, problem => problem.Contains("frontend.csv:2:") && problem.Contains("has no semicolon"));
+	}
+
+	[Fact]
+	public void TheSettingsLanguageChoosesTheField()
+	{
+		Write("localisation/frontend.csv", "FE_SINGLE_PLAYER;Single Player;Un joueur;Einzelspieler;;;;;;;;;;;x\n");
+
+		Assert.Equal("Einzelspieler",
+			CLocalisation.Load(CDirectorySettings.At(_root), CLocalisation.Language.German).Localise("FE_SINGLE_PLAYER"));
+		Assert.Equal("Un joueur",
+			CLocalisation.Load(CDirectorySettings.At(_root), CLocalisation.LanguageOf("l_french")).Localise("FE_SINGLE_PLAYER"));
+		// The thirteen words of the settings, l_portugese spelled as the original spells it; any other is English.
+		Assert.Equal(CLocalisation.Language.Finnish, CLocalisation.LanguageOf("l_finnish"));
+		Assert.Equal(CLocalisation.Language.Portugese, CLocalisation.LanguageOf("l_portugese"));
+		Assert.Equal(CLocalisation.Language.English, CLocalisation.LanguageOf("l_portuguese"));
+		Assert.Equal(CLocalisation.Language.English, CLocalisation.LanguageOf("L_GERMAN"));
+	}
+
+	[Fact]
+	public void ALanguagesFieldWithNoSemicolonAfterItOnItsLineRunsIntoTheNext()
+	{
+		// Their Finest Hour's tables have such lines from Spanish on: the original's Spanish text runs to the next
+		// semicolon, the line break and the next key with it.
+		Write("localisation/units.csv", "FIN_gun;Gun;Canon;Kanone;Dzialo;Kanuuna\nFIN_howitzer;Howitzer;;;;Haupitsi;;;;;;;;;x\n");
+
+		CLocalisation localisation = CLocalisation.Load(CDirectorySettings.At(_root), CLocalisation.Language.Spanish);
+
+		Assert.Equal("Kanuuna\nFIN_howitzer", localisation.Localise("FIN_gun"));
+		Assert.Equal("Haupitsi", localisation.Localise("FIN_howitzer"));
+		Assert.Equal(0, localisation.Shifts);
+	}
+
+	[Fact]
+	public void ALineEndingBeforeItsLanguagesFieldShiftsTheTextsAfterIt()
+	{
+		Write("localisation/units.csv", "A;a;;x\nB;b;;;;bb;;x\nC;c;;;;cc;;x\n");
+
+		CLocalisation localisation = CLocalisation.Load(CDirectorySettings.At(_root), CLocalisation.Language.Spanish);
+
+		// A ends before its Spanish field and gives no text: A takes B's and B takes C's, and C has none.
+		Assert.Equal("bb", localisation.Localise("A"));
+		Assert.Equal("cc", localisation.Localise("B"));
+		Assert.Equal("C", localisation.Localise("C"));
+		Assert.Equal(1, localisation.Shifts);
 	}
 
 	[Fact]

@@ -18,7 +18,7 @@ defaults are the original's constructors' [exe]. A number is a figure, not thous
 
 | key | default | what it does here |
 | --- | --- | --- |
-| `gui = { language }` | `l_english` | read; nothing uses it yet |
+| `gui = { language }` | `l_english` | **applied** since 2026-11-30: the language the localisation is read in, once a run; any word but the thirteen `l_` words is English (`localisation.md`, section 1) |
 | `gui = { has_set_language }` | no | read and written |
 | `graphics = { size = { x y } }` | 1024 x 768 | **a width under 1024 is made 1024 and a height under 768 is made 768** [exe]; the original's constructor takes the desktop's size, which nothing here asks. Not applied: the game options window's resolution (`gameoptions.md`, *Ours*) |
 | `graphics = { refreshRate fullScreen shadows anisotropic_filtering adapter vsync debugmonitor }` | 60, yes, no, 0, 0, yes, no | read and written; not applied. **`fullScreen` is not what the window goes by**: the window's mode is a choice of three kept in `openhoi_settings.txt` (`gameoptions.md`, section 3) |
