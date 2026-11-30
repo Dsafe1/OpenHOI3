@@ -69,10 +69,7 @@ public sealed class CBuildQueueEntry
 		{
 			name.Text = CBuildQueueText.Name(construction);
 		}
-		if (window.FindTextBox("unit_target") is { } target)
-		{
-			target.Text = targetName.Length == 0 ? "" : "=> " + targetName;
-		}
+		ShowTarget(targetName);
 		// The licence's seller's shield, where a line is built at another country's levels (productionscreen.md, section 6).
 		if (window.FindIcon("original_country") is { } builder)
 		{
@@ -106,6 +103,15 @@ public sealed class CBuildQueueEntry
 			tag => state.Country(tag)?.Name ?? tag.Value));
 		CCountry? licensor = CBuildQueueText.Licensor(construction) is { } tag ? state.Country(tag) : null;
 		return new CBuildQueueEntry(window, construction, targetName, licensor);
+	}
+
+	/// <summary>The unit a line is made for, by its name as it is now: set as the line is made, and again each time the queue's order changes.</summary>
+	public void ShowTarget(string targetName)
+	{
+		if (Window.FindTextBox("unit_target") is { } target)
+		{
+			target.Text = targetName.Length == 0 ? "" : "=> " + targetName;
+		}
 	}
 
 	public void Update(CGameState state, Func<string, string> localise)

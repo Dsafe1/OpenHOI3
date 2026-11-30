@@ -560,7 +560,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	/// <summary>
 	/// The build queue: made again when the lines are not the ones shown, or not in the
 	/// order shown, and otherwise each line filled. Made again, it stays scrolled where it was - a line moved, ordered or
-	/// cancelled does not send the list back to its top.
+	/// cancelled does not send the list back to its top - and a line still in it keeps its row (<see cref="CGuiListBox.Arrange"/>).
 	/// </summary>
 	private void ShowQueue(CGameState state, CCountry country)
 	{
@@ -570,12 +570,23 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		if (!_queue.Select(line => line.Construction).SequenceEqual(country.Constructions))
 		{
-			int first = _queueList.First;
-			_queueList.ClearKeepingPlace();
+			// A line still in the queue keeps its row, and only a new line is made: what shows is what making them all
+			// again shows, the list where it was scrolled to, but a move in a queue of hundreds is not hundreds of rows made.
+			var shown = new Dictionary<CConstruction, CBuildQueueEntry>(ReferenceEqualityComparer.Instance);
+			foreach (CBuildQueueEntry line in _queue)
+			{
+				shown[line.Construction] = line;
+			}
 			_queue.Clear();
 			foreach (CConstruction construction in country.Constructions)
 			{
 				string targetName = construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
+				if (shown.TryGetValue(construction, out CBuildQueueEntry? kept))
+				{
+					kept.ShowTarget(targetName);
+					_queue.Add(kept);
+					continue;
+				}
 				if (CBuildQueueEntry.Create(Context, Simulation.State, construction, targetName) is not { } line)
 				{
 					break;
@@ -584,10 +595,9 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 				CConstruction pressed = construction;
 				line.Cancelled += () => OpenConstructionCancel(pressed);
 				line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
-				_queueList.Add(line.Window);
 				_queue.Add(line);
 			}
-			_queueList.ScrollTo(first);
+			_queueList.Arrange(_queue.Select(line => (Godot.Control)line.Window).ToList());
 		}
 		foreach (CBuildQueueEntry line in _queue)
 		{

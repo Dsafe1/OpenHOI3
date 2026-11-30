@@ -126,6 +126,12 @@ nothing. `escort` is disabled as above.
 `confirmed` `build_queue`, `ai_need_queue`, `trade_list` and `convoy_queue` are each made
 again when their length is not the model's, and otherwise have each line filled.
 
+*Ours:* `build_queue` is made again also when its lines are in another order, and **a line still in the
+queue keeps its row** - only a new line's row is made, one gone is freed, and the rows are put in the new order
+(`CGuiListBox.Arrange`). What shows is what making every row again shows, the list where it was scrolled to; the target
+unit's name is set again on each. Since 2026-11-30: made whole again, a move of one line in a queue of 268 took three
+quarters of a second, and a player's queue of over 400 made every move a wait.
+
 ### A line of the build queue
 
 `confirmed` Each line of `build_queue` is a window of the type `queue_entry`, for one line

@@ -186,6 +186,41 @@ public partial class CGuiListBox : CGuiObject
 	}
 
 	/// <summary>
+	/// Makes the list these entries, in this order, laid out once: an entry it already holds is kept and only given its new
+	/// row, one it does not is added, and one it holds that is not among them is taken out and freed. It stays scrolled
+	/// where it was, as near as the new length lets it - what <see cref="ClearKeepingPlace"/> and filling it again shows,
+	/// without making a row that is still there anew. Ours, for a list that can run to hundreds of lines - the build
+	/// queue's: made again whole, a move of one line in a queue of 268 took three quarters of a second.
+	/// </summary>
+	public void Arrange(IReadOnlyList<Control> entries)
+	{
+		var wanted = new HashSet<Control>(entries);
+		foreach (Control entry in _entries)
+		{
+			if (!wanted.Contains(entry))
+			{
+				_content.RemoveChild(entry);
+				entry.QueueFree();
+			}
+		}
+		var held = new HashSet<Control>(_entries);
+		_entries.Clear();
+		foreach (Control entry in entries)
+		{
+			if (!held.Contains(entry))
+			{
+				_content.AddChild(entry);
+			}
+			_entries.Add(entry);
+		}
+		if (_entries.Count > 0)
+		{
+			_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), _entries[^1].Size.Y);
+		}
+		Settle();
+	}
+
+	/// <summary>
 	/// Takes every entry out and hands them back, not freed, for a list that keeps some of its rows when it is made again
 	/// - the reorganise window's (<c>docs/mechanics/reorganise.md</c>, section 3) - and keeps its place, as the original's
 	/// reorganise window puts its scrollbar back.

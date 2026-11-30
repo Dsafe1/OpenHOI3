@@ -180,7 +180,9 @@ does neither.
     log, the order of battle browser, the expeditionary force dialog's unit list, the reorganise window, the deploy menu
     and the outliner** - every other list starts at its top when it is made again, the politics screen's choice of a
     minister among them, and the diplomacy country list when a tab makes it again. A list that is not emptied keeps its
-    place, the screen shown again or not. An explicit scroll (`ScrollTo`, `ShowLast`) still wins. **Until 2026-11-29
+    place, the screen shown again or not. An explicit scroll (`ScrollTo`, `ShowLast`) still wins. *Ours:* a list that
+    can run to hundreds of lines is put in its new order with `Arrange`, which keeps the rows still in it and keeps its
+    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6). **Until 2026-11-29
     every list kept its place** (*ours*, since 2026-11-21, asked for on seeing the research queue jump to its top at
     every change - which the original does not do, the queue being one it puts back); a player saw the minister
     choice remember where the base game's starts at its top.
