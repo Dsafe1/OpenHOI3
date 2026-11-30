@@ -203,6 +203,48 @@ public partial class CGuiButton : CGuiObject
 		MouseEntered += () => SetHovered(true);
 		MouseExited += () => SetHovered(false);
 		MakeTooltipBox(type, context);
+		// A button's own over, down and up sounds, played by the look it shows each frame (sound.md, section 5); a
+		// checkbox's upsound is its untick sound instead, and it plays neither of the other two.
+		if (!IsCheckbox && (type.OverSound.Length > 0 || type.DownSound.Length > 0 || type.UpSound.Length > 0))
+		{
+			_overSound = type.OverSound;
+			_downSound = type.DownSound;
+			_upSound = type.UpSound;
+			SetProcess(true);
+		}
+	}
+
+	private string _overSound = "";
+	private string _downSound = "";
+	private string _upSound = "";
+
+	/// <summary>The look the state sounds last went by; null while the button is hidden or switched off.</summary>
+	private EButtonLook? _soundedLook;
+
+	/// <summary>
+	/// The original's button sets its look again every frame it is shown and on, and plays as it does: the down sound
+	/// every frame it is held, the up sound every frame it is up - each with no check that it is already playing, and
+	/// so again and again - and the over sound only as the look turns to over (sound.md, section 5).
+	/// </summary>
+	private void PlayStateSounds()
+	{
+		if (_overSound.Length == 0 && _downSound.Length == 0 && _upSound.Length == 0)
+		{
+			return;
+		}
+		if (Off || !IsVisibleInTree())
+		{
+			_soundedLook = null;
+			return;
+		}
+		EButtonLook look = _held ? EButtonLook.Down : _hovered ? EButtonLook.Over : EButtonLook.Up;
+		string sound = Interface.Sound.CButtonStateSound.Choose(_held, _hovered, _soundedLook == EButtonLook.Over,
+			_overSound, _downSound, _upSound);
+		_soundedLook = look;
+		if (sound.Length > 0)
+		{
+			_context?.Sounds?.Play(sound);
+		}
 	}
 
 	/// <summary>
@@ -236,6 +278,7 @@ public partial class CGuiButton : CGuiObject
 
 	public override void _Process(double delta)
 	{
+		PlayStateSounds();
 		ShowTooltipBox(delta);
 	}
 

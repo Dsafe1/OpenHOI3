@@ -22,6 +22,13 @@ public sealed class CGuiWindowType : CGuiType
 	/// <summary>Declared with <c>eu3dialogtype</c>.</summary>
 	public bool IsDialog { get; init; }
 
+	/// <summary>
+	/// <c>upsound</c> and <c>downsound</c>: the sounds played as the window is shown and as it is hidden. Every window of the
+	/// base game, Their Finest Hour and BlackICE that writes them leaves them empty (<c>docs/mechanics/sound.md</c>, section 5).
+	/// </summary>
+	public string UpSound { get; init; } = "";
+	public string DownSound { get; init; } = "";
+
 	/// <summary>What it holds, in the order the file declares them - which is the order they are drawn in.</summary>
 	public List<CGuiType> Children { get; } = new();
 

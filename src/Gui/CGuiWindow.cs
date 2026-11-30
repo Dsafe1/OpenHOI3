@@ -89,6 +89,20 @@ public partial class CGuiWindow : CGuiObject
 		// A window is a place for things and takes no clicks itself; what is in it does.
 		MouseFilter = MouseFilterEnum.Ignore;
 
+		// Its up sound as it is shown and its down sound as it is hidden, its parent's showing and hiding it with it, as the
+		// original's Show and Hide reach every child; no check that one is playing (sound.md, section 5).
+		if (type.UpSound.Length > 0 || type.DownSound.Length > 0)
+		{
+			VisibilityChanged += () =>
+			{
+				string sound = IsVisibleInTree() ? type.UpSound : type.DownSound;
+				if (sound.Length > 0)
+				{
+					context.Sounds?.Play(sound);
+				}
+			};
+		}
+
 		foreach (CGuiType child in type.Children)
 		{
 			bool isBackground = type.Background.Length > 0

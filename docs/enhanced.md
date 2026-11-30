@@ -884,6 +884,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
+- ❌ **A button's up and down sounds play every frame.** A button sets its look again every frame and plays as it does, so an `upsound` sounds every frame the button is up and a `downsound` every frame it is held, a voice more each time; only the over sound waits for the look to change. No file of the base game, Their Finest Hour or BlackICE sets either, which is likely why. `sound.md`, 5. *Oversight.* Risk: none.
 - ❌ **A gone fleet's or air unit's outliner row stays as a base row.** The row of a unit taken out of the game is not
   dropped where its province has a naval or an air base: its test of whether it is still wanted answers yes for any such
   province, so it stays, named for the province, with a figure of 0 and the base's tooltip. `mechanics/outliner.md`,

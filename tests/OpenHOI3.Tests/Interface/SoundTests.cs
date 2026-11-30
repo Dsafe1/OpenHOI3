@@ -13,6 +13,21 @@ public class SoundTests
 	private static readonly CCountryTag Ger = new("GER"), Pol = new("POL"), Ita = new("ITA");
 
 	[Fact]
+	public void AButtonsLookPlaysItsDownAndUpSoundsEveryFrameAndItsOverSoundAsItTurnsToOver()
+	{
+		string Frame(bool held, bool hovered, bool wasOver) => CButtonStateSound.Choose(held, hovered, wasOver, "over", "down", "up");
+		Assert.Equal("up", Frame(held: false, hovered: false, wasOver: false));
+		Assert.Equal("over", Frame(held: false, hovered: true, wasOver: false));
+		// Over a second frame: nothing, the look already over.
+		Assert.Equal("", Frame(held: false, hovered: true, wasOver: true));
+		// Held: the down sound, every frame.
+		Assert.Equal("down", Frame(held: true, hovered: true, wasOver: true));
+		Assert.Equal("down", Frame(held: true, hovered: true, wasOver: false));
+		// Left again, the up sound every frame.
+		Assert.Equal("up", Frame(held: false, hovered: false, wasOver: true));
+	}
+
+	[Fact]
 	public void APanTurnsTheFarSideDownByAHundredthOfADecibelAStepAndLeavesTheNearWhole()
 	{
 		Assert.Equal((1d, 1d), CSoundPan.Gains(0));

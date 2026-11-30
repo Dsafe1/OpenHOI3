@@ -75,9 +75,19 @@ playing [exe]. The right button, a disabled button and a **keyboard shortcut** m
 **A checkbox** sounds its `clicksound` (else the sprite's, else `click`) when it is ticked, and **its `upsound`** (else the
 sprite's `clicksound`, else `click`) when it is unticked [exe]. Its `oversound` is read and never played [exe].
 
-**A button's over, down and up sounds** and **a window's up and down sounds**, played as it is shown and hidden, are read by
-the original; **no button or window of the base game or Their Finest Hour sets any of them** [gui]. They are read here and not
-played.
+**A button's over, down and up sounds** [exe; read 2026-11-30, `reversing/findings/FINDINGS-soundeffects.md`, section 5]:
+the original's button sets its look again every frame it is shown and on, and plays as it does - **the down sound every frame
+it is held and the up sound every frame it is up**, each with no check that it is already playing, so a voice more each
+frame; **the over sound once**, as the look turns to over. A disabled button plays none; a checkbox's `upsound` is its untick
+sound and it plays neither of the other two. Built so (`CButtonStateSound`).
+
+**A window's up and down sounds** [exe]: `upsound` as it is shown and `downsound` as it is hidden, no check that one is
+playing; a window shown or hidden with its parent sounds too, the original's Show and Hide reaching every child. The original
+asks a switch of the window's first, on as it is made and turned off only by a routine whose callers were not read; here it is
+always on.
+
+**No button or window of the base game, Their Finest Hour or BlackICE sets any of them** [gui] - the 61 windows that write
+the two keys leave them empty - so nothing is heard of them in either; tried by their tests.
 
 ## 6. While a game is entered
 

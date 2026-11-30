@@ -487,6 +487,8 @@ public sealed class CGuiTypes
 			Moveable = node.GetInt("moveable") != 0,
 			Background = node.GetString("backGround"),
 			IsDialog = isDialog,
+			UpSound = node.GetString("upsound"),
+			DownSound = node.GetString("downsound"),
 		};
 
 		foreach (ClausewitzNode child in node.Children)
