@@ -71,36 +71,78 @@ internal sealed class CAiWorkers : IDisposable
 	/// order. A run's draws on the game's generator are on one of its own, seeded from the game's seed, the hour, the
 	/// country and <paramref name="salt"/> - which minister, so that two ministers' runs of a country in one hour do not
 	/// draw alike; the trading's is nought.
+	///
+	/// The runs only read the game. A country variable a run's conditions ask for and do not find - which
+	/// <c>check_variable</c> makes at nought - is kept aside meanwhile and made once every run is over, in the runs'
+	/// order (<see cref="CGameState.VariablesAsked"/>): made as asked, two runs at once broke a country's table.
 	/// </summary>
 	public (List<CCommand> Posted, List<string> Reports)[] Run(CGameState state, IReadOnlyList<CCountry> countries,
 		uint salt, Func<CCountry, int> stateOf, Action<CAiScripts, int> run)
 	{
 		var results = new (List<CCommand> Posted, List<string> Reports)[countries.Count];
+		var asked = new List<(CCountry Country, string Name)>[countries.Count];
 		var queues = new List<int>[Count];
 		for (int i = 0; i < countries.Count; i++)
 		{
 			int k = stateOf(countries[i]);
 			(queues[k] ??= new List<int>()).Add(i);
 		}
-		Parallel.For(0, Count, k =>
+		using var aside = new System.Threading.ThreadLocal<List<(CCountry Country, string Name)>?>();
+		state.VariablesAsked = aside;
+		try
 		{
-			if (queues[k] is not { } queue)
+			Parallel.For(0, Count, k =>
 			{
-				return;
-			}
-			Worker worker = _workers[k];
-			foreach (int i in queue)
-			{
-				var posted = new List<CCommand>();
-				var reports = new List<string>();
-				worker.Reports = reports;
-				worker.Scripts.Api.Posted = posted;
-				worker.Scripts.Api.WorkerRandom = new CRandom(unchecked(Seed(state, countries[i]) + salt * 0x9E3779B9u));
-				run(worker.Scripts, i);
-				results[i] = (posted, reports);
-			}
-		});
+				if (queues[k] is not { } queue)
+				{
+					return;
+				}
+				Worker worker = _workers[k];
+				foreach (int i in queue)
+				{
+					var posted = new List<CCommand>();
+					var reports = new List<string>();
+					worker.Reports = reports;
+					worker.Scripts.Api.Posted = posted;
+					worker.Scripts.Api.WorkerRandom = new CRandom(unchecked(Seed(state, countries[i]) + salt * 0x9E3779B9u));
+					aside.Value = asked[i] = new List<(CCountry Country, string Name)>();
+					try
+					{
+						run(worker.Scripts, i);
+					}
+					finally
+					{
+						aside.Value = null;
+					}
+					results[i] = (posted, reports);
+				}
+			});
+		}
+		finally
+		{
+			state.VariablesAsked = null;
+		}
+		MakeAsked(state, asked);
 		return results;
+	}
+
+	/// <summary>
+	/// What the runs' asking would have made, made now, run by run in their order: each variable not there yet, at nought.
+	/// A screen's look makes nothing, as its own asking would not.
+	/// </summary>
+	private static void MakeAsked(CGameState state, List<(CCountry Country, string Name)>?[] asked)
+	{
+		if (state.LooksOnly)
+		{
+			return;
+		}
+		foreach (List<(CCountry Country, string Name)>? run in asked)
+		{
+			foreach ((CCountry country, string name) in run ?? new List<(CCountry, string)>())
+			{
+				country.Variables.TryAdd(name, CFixedPoint.Zero);
+			}
+		}
 	}
 
 	public void Dispose()

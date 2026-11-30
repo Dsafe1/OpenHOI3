@@ -63,9 +63,15 @@ public static class CMarkConditions
 		if (!country.Variables.TryGetValue(which, out CFixedPoint held))
 		{
 			held = CFixedPoint.Zero;
+			// The AI's scripts running side by side only read: what their asking would make is kept aside and made once
+			// the runs are over, in their order (CGameState.VariablesAsked).
+			if (state.VariablesAsked?.Value is { } aside)
+			{
+				aside.Add((country, which));
+			}
 			// Made by a command's asking alone: a screen's - a decision's tooltip, the music's pick - keeps nothing
 			// (CGameState.LooksOnly).
-			if (!state.LooksOnly)
+			else if (!state.LooksOnly)
 			{
 				country.Variables[which] = held;
 			}

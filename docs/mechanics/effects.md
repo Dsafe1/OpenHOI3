@@ -94,6 +94,15 @@ nought where missing - and **neither does anything in a scope with no country**.
 is not there **makes it, at nought**, and answers whether nought is at least N. A mod's Lua reads the same variables with
 `country:GetVariables():GetVariable(name)` and sets them with the command `CSetVariableCommand` (`lua.md`, section 4.4).
 
+*Ours*: **asked by the AI's scripts running side by side** - the foreign minister's decisions, `IsPotential` and
+`IsAllowed` (`foreignminister.md`), on the eight workers (`CAiWorkers`) - a missing variable reads nought as ever but is
+made only once every run is over, run by run in the runs' order (`CGameState.VariablesAsked`): the runs may only read
+the game. So what is made is the same, and in the same order on every machine. Until 2026-11-30 the workers made it as
+they asked, and two of them making one country's variables at once - a decision of one country asking another's, as
+BlackICE's do - broke that country's table: a BlackICE game loaded and run on threw on its next reading of it. Found
+from revolt risk that stopped moving after a load, BlackICE's being its countries' triggered modifiers, which ask those
+variables every day. `SideBySideVariablesTests`, its control the old making, which throws as the game did.
+
 ### 3.1 Ours: the enhanced mode's gate
 
 **`has_global_flag = openhoi_enhanced` holds in an enhanced game** whatever the game's flags are (`CEnhancedGate`,
