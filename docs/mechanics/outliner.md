@@ -13,9 +13,10 @@ tooltip, the land units' tree and an army's tooltip, the naval units' counts. Ev
   ledger, the outliner is shut and the button hidden; when the screen goes, the button comes back, and the outliner
   opens again if it was shut that way.
 - **Open or shut from one game to the next**: the player's `settings.txt` key `outliner = { ... }` holds 10 when it is
-  open (section 3). *Ours*: the settings file is written since 2026-11-04 (`settings.md`; `docs/compatibility.md`, entry
-  13), but the outliner's switches and whether it is open are not carried back into its `outliner` key, so it opens as
-  the file says and what the player changes lasts for the session.
+  open (section 3). **Shutting it takes 10 out and opening it puts 10 back**, at once, and the file is written with them
+  as the game is left (since 2026-11-30; section 3) - so the outliner opens in the next game as it stood when the last
+  one was left. Shut by a country screen counts as shut: a game left while one is up starts the next with the outliner
+  shut [exe], kept (section 8).
 - The window stands at the top right where its file puts it; the list's height is at most
   `((screen height - 358) / 16) x 16 - 48` - 672 at 1080 - and the window's foot (`outliner_bottom`) is put under the list.
   *Hardcoded*: the height; *mod-able*: everything in the file.
@@ -63,6 +64,13 @@ never used: no code names them.
 
 `outliner = { 1 2 3 ... 10 }` in the player's `settings.txt`: 1 to 9 a section switched on, 10 the outliner open, in no
 order. With no such key: open, with land units, fleets and air units (`{ 10 4 5 6 }`). *Hardcoded*: that default.
+
+**The list follows the outliner as it changes** [exe]: a switch turned on puts its number on the end of the list where
+it is not there, one turned off takes it out, and opening and shutting do the same with 10 - so the file's numbers stand
+in the order they were last turned on, as the original writes them (`COutlinerSettings`). The list is the player's
+settings', written whole with the rest **as a game is left**, as the original's in-game screen writes them on its way out
+(`settings.md`) - not as each switch changes. Checked 2026-11-30 on the player's own `{ 2 3 7 8 9 1 10 }`:
+shut and left, `{ 2 3 7 8 9 1 }`; shut, opened, Land Units turned on and left, `{ 2 3 7 8 9 1 10 4 }`.
 
 A switch is a checkbox at the top of the window, read each frame; a change shows within a frame. The file's
 configuration window (`outliner_configuration`) is made and never shown in the original, and is not built here.
@@ -137,7 +145,8 @@ map on it.
 The bombing switches' names; the land row's minus where the player defends and the tooltip's figure without it; the
 shatter red only until the strength changes; a fleet's arrow only when its row is made; the expand frame only when the
 row is made; the doubled space in " and "; the name cut at 21 with no regard to the box's width; a fleet or air unit
-listed twice when a land headquarters commands it; `NONE` for an enemy with nobody left. *Not kept*: the ten title rows
+listed twice when a land headquarters commands it; `NONE` for an enemy with nobody left; **an outliner shut by a country screen written as shut** when the game is left
+with the screen up. *Not kept*: the ten title rows
 the original makes and never frees on every opening; the configuration window.
 
 ## 9. Not built

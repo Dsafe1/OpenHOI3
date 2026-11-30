@@ -54,6 +54,13 @@ public partial class COutliner : Control
 	/// <summary>Raised when it opens or shuts, for the top bar's button.</summary>
 	public event Action? Toggled;
 
+	/// <summary>
+	/// The settings' <c>outliner</c> list as it now stands, raised whenever a switch or opening and shutting changes it,
+	/// as the original changes its settings' at once; the file is written with it as the game is left
+	/// (outliner.md, section 3).
+	/// </summary>
+	public event Action<IReadOnlyList<int>>? SettingsChanged;
+
 	/// <summary>Has to be called before the node enters the tree: the player's settings say what is switched on, and whether it is open.</summary>
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry player, IReadOnlyList<int> settings)
 	{
@@ -112,7 +119,19 @@ public partial class COutliner : Control
 		{
 			_shown = null;
 		}
+		Remember(COutlinerSettings.Open, Visible);
 		Toggled?.Invoke();
+	}
+
+	/// <summary>A number of the settings' list on or off, and the list told where that changes it.</summary>
+	private void Remember(int number, bool on)
+	{
+		IReadOnlyList<int> changed = COutlinerSettings.With(_settings, number, on);
+		if (!ReferenceEquals(changed, _settings))
+		{
+			_settings = changed;
+			SettingsChanged?.Invoke(changed);
+		}
 	}
 
 	/// <summary>
@@ -126,15 +145,22 @@ public partial class COutliner : Control
 			return;
 		}
 		_covered = covered;
+		// Shut and opened as the button shuts and opens it, the settings' list with it: a game left while a screen covers
+		// the outliner is written with it shut, as the original's is (outliner.md, section 1).
 		if (covered)
 		{
 			_openWhenUncovered = Visible;
-			Visible = false;
+			if (Visible)
+			{
+				Visible = false;
+				Remember(COutlinerSettings.Open, false);
+			}
 		}
 		else if (_openWhenUncovered)
 		{
 			Visible = true;
 			_shown = null;
+			Remember(COutlinerSettings.Open, true);
 		}
 		Toggled?.Invoke();
 	}
@@ -155,6 +181,8 @@ public partial class COutliner : Control
 			{
 				wanted.Add(section);
 			}
+			// The settings' list follows the switch the frame it changes (outliner.md, section 3).
+			Remember((int)section, checkbox.Checked);
 		}
 		List<COutlinerRow> rows = COutlinerContents.Gather(_simulation.State, _player.Tag, wanted, _expanded.Contains);
 		if (_shown is null || !SameRows(rows, _shown))

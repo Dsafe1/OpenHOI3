@@ -962,6 +962,9 @@ public partial class CSession : Node
 			CTopBar topBar = _topBar;
 			_topBar.OutlinerPressed += outliner.Toggle;
 			outliner.Toggled += () => topBar.ShowOutliner(outliner.IsOpen, !outliner.IsCovered);
+			// Its switches and whether it is open, kept in the player's settings as they change and written with them as
+			// the game is left (docs/mechanics/outliner.md, section 3).
+			outliner.SettingsChanged += list => Settings = Settings with { Outliner = list };
 			topBar.ShowOutliner(outliner.IsOpen, !outliner.IsCovered);
 			outliner.UnitChosen += ChooseUnit;
 			if (_browser is { } dropTarget)

@@ -47,7 +47,7 @@ defaults are the original's constructors' [exe]. A number is a figure, not thous
 | `autosave` | `YEARLY` | read and written, and the autosave's frequency (`savegame.md`, section 11). A name that is none of the six is reported and read as `YEARLY` |
 | `simple`, `categories` | yes, six noughts | read and written; what they mean is not read |
 | `use_legacy_camera` | no | **applied**: the zoom goes by it (`CMapView.CameraSettings`) |
-| `outliner` | 10 4 5 6 | **applied**: the outliner's sections (`outliner.md`, section 3). What the outliner changes is not carried back into it yet |
+| `outliner` | 10 4 5 6 | **applied**: the outliner's sections (`outliner.md`, section 3); **its switches and whether it is open carried back** as they change, since 2026-11-30, and written with the rest as the game is left |
 
 ## 2. How it is written
 
