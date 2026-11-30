@@ -8,6 +8,7 @@ using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Revolts;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 using OpenHOI3.Sim.Weather;
@@ -64,7 +65,7 @@ public class MovementTests
 	}
 
 	private static CGameState State(CCountry germany, IEnumerable<CWar>? wars = null, string potsdamToDessau = "1",
-		EProvinceEdgeKind potsdamToDessauKind = EProvinceEdgeKind.Plain, int through = 0, bool baltic = false)
+		EProvinceEdgeKind potsdamToDessauKind = EProvinceEdgeKind.Plain, int through = 0, bool baltic = false, CCountry? third = null)
 	{
 		var defines = new CDefines();
 		defines.Set(CManpower.MilitarySection, CMovementSpeed.LandSpeedModifier, CFixedPoint.Parse("0.05"));
@@ -83,7 +84,7 @@ public class MovementTests
 		{
 			provinces.Add(new CProvince(Baltic, "Baltic", isSea: true));
 		}
-		return new CGameState(new CDate(1936, 1, 1), provinces, new[] { germany, poland }, CTestRoads.With(),
+		return new CGameState(new CDate(1936, 1, 1), provinces, third is null ? new[] { germany, poland } : new[] { germany, poland, third }, CTestRoads.With(),
 			defines: defines, wars: wars).Paved();
 	}
 
@@ -469,6 +470,31 @@ public class MovementTests
 		war.Defenders.Add(Pol);
 		CGameState atWar = State(country, new[] { war });
 		Assert.True(CMovementRules.MayEnter(atWar, country, atWar.Province(Posen)));
+	}
+
+	[Fact]
+	public void ANeutralsGroundTheRebelsHoldIsClosedToItsNeighbours()
+	{
+		// The original asks a declared war here, which nobody has with the rebels: a revolt over the border does not
+		// let a neighbour in to fight it (FINDINGS-movement.md, sections 3.1 and 3.2).
+		var rebels = new CCountryTag(CRebelFactions.Rebels);
+		var rebel = new CCountry { Tag = rebels, Name = "Rebels", DefinitionFile = "" };
+		CCountry country = Germany();
+		CGameState state = State(country, third: rebel);
+		CProvince posen = state.Province(Posen);
+		posen.Controller = rebels;
+
+		Assert.False(CMovementRules.MayEnter(state, country, posen));          // a neutral's, the rebels holding it
+		Assert.True(CMovementRules.MayEnter(state, state.Country(Pol)!, posen)); // its owner's
+		Assert.True(CMovementRules.MayEnter(state, rebel, posen));            // the rebels', anywhere
+		Assert.True(CMovementRules.MayEnter(state, rebel, state.Province(Potsdam)));
+
+		country.Faction = "axis";
+		state.Country(Pol)!.Faction = "axis";
+		Assert.True(CMovementRules.MayEnter(state, country, posen));           // a friend's, the rebels holding it
+
+		state.Province(Potsdam).Controller = rebels;
+		Assert.True(CMovementRules.MayEnter(state, country, state.Province(Potsdam))); // its own
 	}
 
 	[Fact]

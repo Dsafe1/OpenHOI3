@@ -297,7 +297,10 @@ owner:
 
 ## 13. What else
 
-- **The rebels are at war with everybody** and everybody with them, with no war between them.
+- **The rebels are at war with everybody** and everybody with them, with no war between them. Having no war, they
+  are not counted where a rule asks for a declared one: **whose ground a country may walk on** is such a rule, so a
+  neutral's province the rebels hold is closed to its neighbours as the rest of that neutral is (`movement.md`,
+  section 3).
 - **`num_of_revolts`** counts the provinces a country owns that the rebels hold (`revolt.md`, section 5).
 - **Rebel acceptance** - `CExecuteRebelAcceptanceCommand` and `REBEL_ACCEPTANCE_MONTHS` - is posted by nothing and
   read by nothing. **The rebels make no demands**: `can_enforce_trigger` and `demands_enforced_effect` are never asked.

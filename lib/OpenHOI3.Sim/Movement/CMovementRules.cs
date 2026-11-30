@@ -78,6 +78,12 @@ public static class CMovementRules
 	/// original's <c>IsFriend</c> with military access counting - an overlord or a puppet, a
 	/// faction or alliance partner, a co-belligerent, a country it has access through
 	/// (<c>reversing/findings/FINDINGS-movement.md</c>, section 3.1).
+	/// <para>
+	/// Every "at war" here is a declared war, which the rebels never have with anybody: so a neutral's province the
+	/// rebels hold is closed like the rest of that neutral's ground, and only its owner, a friend of the owner's or the
+	/// rebels themselves may go in - the rebels anywhere. Until 2026-11-30 the rebels counted here, and a revolt on a
+	/// border let the neighbour's troops in to fight it.
+	/// </para>
 	/// </summary>
 	public static bool MayEnter(CGameState state, CCountry country, CProvince province)
 	{
@@ -85,11 +91,12 @@ public static class CMovementRules
 		{
 			return false;
 		}
-		if (province.IsSea || province.Owner is null)
+		if (province.IsSea || province.Owner is not { } owner)
 		{
 			return true;
 		}
-		if (IsEnemy(state, country.Tag, province.Owner) || IsEnemy(state, country.Tag, province.Controller))
+		if (CCountryLists.AtWar(state, country.Tag, owner)
+			|| (province.Controller is { } held && CCountryLists.AtWar(state, country.Tag, held)))
 		{
 			return true;
 		}
@@ -97,8 +104,12 @@ public static class CMovementRules
 		{
 			return true;
 		}
-		return province.Owner is { } owner && CCountryLists.IsFriend(state, country, owner, withAccess: true)
-			&& !IsEnemy(state, province.Owner, province.Controller);
+		if (CCountryLists.IsFriend(state, country, owner, withAccess: true)
+			&& (province.Controller is not { } holder || !CCountryLists.AtWar(state, owner, holder)))
+		{
+			return true;
+		}
+		return Revolts.CRebelFactions.IsRebels(country.Tag);
 	}
 
 	/// <summary>

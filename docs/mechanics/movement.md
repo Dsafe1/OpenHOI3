@@ -233,7 +233,14 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
 nobody, and the ground of anyone it is at war with. In full, ground is closed only when all
 of these hold: the country is at war with neither the province's owner nor its controller;
 the province is land; its controller is no friend; and its owner is no friend either, or is
-at war with the controller.
+at war with the controller - and the country is not the rebels, who may go anywhere.
+
+**"At war" there is a declared war, and the rebels are in none**: unlike the tests above, this
+one never counts them (`reversing/findings/FINDINGS-movement.md`, sections 3.2 and 3.3). So a
+neutral's province the rebels hold stays closed to its neighbours. Its owner and the owner's
+friends may go in to put the rising down; nobody else may. `confirmed` on the listing. Until
+2026-11-30 the rebels counted here, and a revolt on a border let the country across it march in
+to fight it (`CMovementRules.MayEnter`).
 
 A **friend**, in the original, is the country itself, its overlord or its puppet, an ally
 or a member of its faction, a co-belligerent, and a country it has military access to -
