@@ -129,6 +129,12 @@ public static class CPlayChecksum
 		return digits[..4] + "-" + digits[4..];
 	}
 
+	/// <summary>The same label of a checksum written in hexadecimal; the text as it is where it is too short to be one.</summary>
+	public static string Label(string hex)
+	{
+		return hex.Length < 8 ? hex : hex[..4].ToUpperInvariant() + "-" + hex[4..8].ToUpperInvariant();
+	}
+
 	/// <summary>Every file of a folder and of its subfolders, as the folders a game reads through list them.</summary>
 	private static void Collect(CChecksumSearchPath search, string folder, List<string> paths)
 	{

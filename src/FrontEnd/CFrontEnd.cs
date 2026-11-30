@@ -113,7 +113,17 @@ public partial class CFrontEnd : Node
 	public string LobbyVersionLabel => Interface.Screens.CVersionText.Label(_content.Checksum,
 		_directories.Mods.Count > 0 ? _content.Localisation.Localise(_directories.Mods[0].Name) : null);
 
-	private System.Threading.Tasks.Task<string>? _playChecksumWork;
+	private System.Threading.Tasks.Task<(string Label, string Hash, System.Collections.Generic.IReadOnlyList<string> Files)>? _playChecksumWork;
+
+	/// <summary>
+	/// The play checksum worked out as the front end's files were read, in hexadecimal - what a recording keeps of the
+	/// files it was made with (docs/replay.md, section 17) - or null until it is worked out.
+	/// </summary>
+	public string? PlayHash => _playChecksumWork is { IsCompletedSuccessfully: true } work ? work.Result.Hash : null;
+
+	/// <summary>The files that checksum was made of, a line each (checksum.md, section 8), or null until it is worked out.</summary>
+	public System.Collections.Generic.IReadOnlyList<string>? PlayFiles =>
+		_playChecksumWork is { IsCompletedSuccessfully: true } work ? work.Result.Files : null;
 
 	/// <summary>The play checksum taken as its work ends, and written on the main menu and in the lobby.</summary>
 	private void ShowPlayChecksum()
@@ -137,11 +147,12 @@ public partial class CFrontEnd : Node
 			{
 				// The figure is shown all the same.
 			}
-			return Content.Checksum.CPlayChecksum.Label(hash);
+			return (Content.Checksum.CPlayChecksum.Label(hash), System.Convert.ToHexString(hash),
+				(System.Collections.Generic.IReadOnlyList<string>)listed);
 		});
 		if (_playChecksum is null && _playChecksumWork.IsCompletedSuccessfully)
 		{
-			_playChecksum = _playChecksumWork.Result;
+			_playChecksum = _playChecksumWork.Result.Label;
 			_menu.ShowVersion(VersionLabel);
 
 		}

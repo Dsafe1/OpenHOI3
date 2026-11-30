@@ -561,7 +561,9 @@ public partial class Main : Control
 			&& game.State.Played.Count > 0)
 		{
 			string? loadedFrom = frontEnd.LoadedSavePath;
-			(game, recording) = await screen.Work("", () => BeginRecording(game, loadedFrom));
+			// The files the front end read, as their checksum was worked out beside the menu (docs/replay.md, section 17).
+			string? files = frontEnd.PlayHash;
+			(game, recording) = await screen.Work("", () => BeginRecording(game, loadedFrom, files));
 		}
 		if (frontEnd.HostAs is not null && game.State.Played.Count > 0)
 		{
@@ -619,8 +621,18 @@ public partial class Main : Control
 	/// place in a recording that is still there goes on from it; any other begins a recording of its own. Touches no
 	/// engine object.
 	/// </summary>
-	private (FrontEnd.CPreparedGame Game, CReplayFile File) BeginRecording(FrontEnd.CPreparedGame game, string? loadedFrom)
+	/// <param name="playChecksum">
+	/// The play checksum of the files the game was made from, in hexadecimal, kept in the recording's header; worked out
+	/// here where none is given (docs/replay.md, section 17).
+	/// </param>
+	private (FrontEnd.CPreparedGame Game, CReplayFile File) BeginRecording(FrontEnd.CPreparedGame game, string? loadedFrom,
+		string? playChecksum = null)
 	{
+		if (playChecksum is null)
+		{
+			PlayChecksum();
+			playChecksum = _playHash ?? "";
+		}
 		Sim.CGameState made = game.State;
 		string store = ReplayStore;
 		CCountryTag chosen = made.Played.First();
@@ -655,7 +667,7 @@ public partial class Main : Control
 		game.AiScripts.Dispose();
 		state.ReplayLink = parent;
 		(CReplayFile file, CReplay recording) = Content.Replays.CReplayStore.Begin(store,
-			new CReplayHeader(state.Played.ToList(), state.Seed, name, parent, MadeWith(), options));
+			new CReplayHeader(state.Played.ToList(), state.Seed, name, parent, MadeWith(), options, PlayChecksum: playChecksum));
 		state.Replay = recording;
 		GD.Print($"Replay: recording {name}" + (parent is null ? ", from a start of its own." : $", on from {parent.Text}."));
 		return (game with { State = state, AiScripts = scripts }, file);
@@ -682,7 +694,8 @@ public partial class Main : Control
 			Content.Replays.CReplayStore.WriteStart(store, name, bytes);
 		}
 		(CReplayFile file, _) = Content.Replays.CReplayStore.Begin(store,
-			new CReplayHeader(played.ToList(), state.Seed, name, parent, MadeWith(), host.ReplayOptions, Net: true));
+			new CReplayHeader(played.ToList(), state.Seed, name, parent, MadeWith(), host.ReplayOptions, Net: true,
+				PlayChecksum: _playHash ?? ""));
 		host.ReplayOptions = null;
 		host.Record = (file.Write, name);
 		state.ReplayLink = parent;
@@ -1014,6 +1027,7 @@ public partial class Main : Control
 		(byte[] hash, _) = Content.Checksum.CPlayChecksum.Compute(Content.Checksum.CChecksumSearchPath.ForPlay(_directories),
 			engine, rules, listed);
 		_playFiles = listed;
+		_playHash = System.Convert.ToHexString(hash);
 		// With it, after a slash, what two machines may share while their files differ - the engine, the rules and the
 		// original's file checksum - which a host's rule may let a machine in by (docs/multiplayer.md, section 15).
 		return Sim.Multiplayer.CPlayToken.Of(System.Convert.ToHexString(hash),
@@ -1022,6 +1036,9 @@ public partial class Main : Control
 
 	/// <summary>The files the play checksum last worked out was made of, a line each (checksum.md, section 8).</summary>
 	private IReadOnlyList<string>? _playFiles;
+
+	/// <summary>That play checksum in hexadecimal: what a host's recording keeps of its files (docs/replay.md, section 17).</summary>
+	private string? _playHash;
 
 	/// <summary>
 	/// The host's rule on other files, as it stands now: the game's that runs, else the lobby's choice - and an

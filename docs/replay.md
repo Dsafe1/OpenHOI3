@@ -321,9 +321,12 @@ Beside the saves, in `save games/openhoi/replays` under the player's folder (`CR
 
 - `<name>.replay` - **a recording**, in section 4's form (format 3; 2 is read too), from one entering of a game to
   wherever it was left. Its header also holds its own name, **its parent** - the place it was begun from, none for a
-  recording with a start of its own - what it was made with (the engine's version and the rules) and the lobby's choices
-  the game was entered with, as the numbers they travel between machines as.
+  recording with a start of its own - what it was made with (the engine's version and the rules), the lobby's choices
+  the game was entered with, as the numbers they travel between machines as, and **the play checksum of the files it
+  was made with** (`files`, section 17).
 - `<name>.start` - for a recording with no parent, **the game it begins from, as a save**, compressed.
+- `<name>.files` - only beside the last recording an imported replay brought: **the list of the files it was made
+  with**, compressed (section 17).
 
 **A save's mark** (`CReplaySaved`, written `v`: `m` its number in the recording, `t` the drains before it) goes into
 the recording wherever the game is saved - the menu's Save Game, every autosave - and the file is flushed there, so
@@ -645,9 +648,27 @@ three "always shown (except for in MP) ... but greyed out depending on what is a
   of letters and digits with the two extensions. Nothing is written outside the two folders, whatever a file holds.
 
 **What the receiver needs is section 1's**: the engine and the files the game was recorded with. Another engine is
-said by Watch replay's tooltip before it is tried (section 11); other mod files are not, and the playback stops
-where it parts (section 12). *Not built*: the play checksum kept in a recording's header and set beside the
-receiver's.
+said by Watch replay's tooltip before it is tried (section 11), and **other game files are too** (2026-11-30, the
+user's choice of that day: the checksum in every recording, the list of files in an export alone):
+
+- **A recording keeps the play checksum of the files it was made with** (`docs/mechanics/checksum.md`, section 8) in
+  its header, `files`, in hexadecimal: the front end's, worked out beside the menu as its files were read, and worked
+  out as the recording begins where it is not ready yet or there is no front end (`--recordreplay`); a host's, the one
+  its lobby was hosted with. Each recording of a chain keeps its own, so a campaign begun before a mod's update and
+  played on after it says where its files changed. One made before that day keeps none and is said nothing of.
+- **Watch replay's tooltip sets each beside this machine's** (`CReplayProbe.OtherFiles`): after the warning of another
+  engine, which comes first, the first that differs is warned of - `OPENHOI_WATCH_REPLAY_OTHER_FILES`, `$MADE$` and
+  `$NOW$` the two figures as the main menu shows them, `1234-ABCD`. As with another engine, **it may be watched all the
+  same**, and stops where it parts. Nothing is said until this machine's figure is worked out, some seconds after the
+  menu comes up.
+- **An export carries the list of files** (`CReplayFiles`) - the exporter's own list, beside the last recording as
+  `replays/<name>.files` - **where the exporter's checksum is still the one that recording was made with**, the only
+  case it can vouch for; files changed since leave it out. About 600 KB for BlackICE's 20,000 files, compressed.
+  Imported, it stands beside that recording, and the warning then names the files that are not as they were
+  recorded: changed, the receiver's alone, the recording's alone, the first eight a line each under
+  `OPENHOI_WATCH_REPLAY_DIFFERING` with `$COUNT$`, worked out once a save. A player's own recordings keep no list:
+  he knows what he changed.
+- The list goes with its recording when that is cleared (section 10.1).
 
 **Checked** on 2026-11-25 with `--click`, BlackICE: the lobby with no save loaded, three buttons greyed; a recorded
 save loaded and exported, 5 MB for a save of 30 MB and its recordings; that file put in the import folder with the

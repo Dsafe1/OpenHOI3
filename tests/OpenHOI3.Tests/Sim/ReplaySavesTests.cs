@@ -377,7 +377,8 @@ public class ReplaySavesTests
 			Assert.Equal(File.ReadAllBytes(save), File.ReadAllBytes(Path.Combine(theirs, "Germany1936_2.hoi3")));
 			Assert.Equal("another game", File.ReadAllText(Path.Combine(theirs, "Germany1936.hoi3")));
 			string theirStore = CReplayStore.Folder(theirs);
-			Assert.Equal(new CReplayProbe(2, null), CReplayStore.Probe(theirStore, new CReplayLink("b", 2), "engine"));
+			CReplayProbe found = CReplayStore.Probe(theirStore, new CReplayLink("b", 2), "engine")!;
+			Assert.Equal((2, (string?)null), (found.Recordings, found.OtherMade));
 			Assert.False(File.Exists(CReplayStore.PathOf(theirStore, "other")));
 			// The file is put away, and no longer waits.
 			Assert.Empty(CReplayArchive.Waiting(theirs));
@@ -420,11 +421,12 @@ public class ReplaySavesTests
 			// Without the first recording's start nothing can be played.
 			Assert.Null(CReplayStore.Probe(store, new CReplayLink("b", 1), "engine 1"));
 			CReplayStore.WriteStart(store, "a", new byte[] { 1, 2, 3 });
-			Assert.Equal(new CReplayProbe(2, null), CReplayStore.Probe(store, new CReplayLink("b", 1), "engine 1"));
-			Assert.True(CReplayStore.Probe(store, new CReplayLink("b", 1), "engine 1")!.Fits);
+			CReplayProbe fitting = CReplayStore.Probe(store, new CReplayLink("b", 1), "engine 1")!;
+			Assert.Equal((2, (string?)null), (fitting.Recordings, fitting.OtherMade));
+			Assert.True(fitting.Fits);
 			// Made with something else: found, and not to be played here.
 			CReplayProbe? other = CReplayStore.Probe(store, new CReplayLink("b", 1), "engine 2");
-			Assert.Equal(new CReplayProbe(2, "engine 1"), other);
+			Assert.Equal((2, (string?)"engine 1"), (other!.Recordings, other.OtherMade));
 			Assert.False(other!.Fits);
 			Assert.Null(CReplayStore.Probe(store, new CReplayLink("missing", 1), "engine 1"));
 

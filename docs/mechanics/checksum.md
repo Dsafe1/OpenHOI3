@@ -144,5 +144,9 @@ lobby's players box, which has no room for it, keeps the label without.
 
 **Checked** by `OpenHOI3.SaveCheck checksum`, which prints it under the original's: on 2026-11-20 Their Finest Hour
 `6B30-DA67`, 13,662 files in 2.3 s, and BlackICE GitHub `4AFB-2CB2`, 20,567 files in 3.6 s - the original's own figures
-of the same runs unchanged, `GSKH` and `PURE`. **The client does not work it out yet**: it would add those seconds to
-every start, and nothing reads it before there is a lobby between machines.
+of the same runs unchanged, `GSKH` and `PURE`. The client works it out beside the main menu, as above, and again as
+a lobby is hosted or joined.
+
+**A recording keeps it too** (2026-11-30, `docs/replay.md`, section 17): in its header, in hexadecimal, set beside this
+machine's before a replay is watched - and the list of files goes into an exported replay where the exporter's figure
+is still the one the last recording was made with.

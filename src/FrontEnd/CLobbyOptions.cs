@@ -102,9 +102,7 @@ public partial class CLobbyOptions : Control
 				string nothing = CReplayText.Text(Localise, CReplayText.NothingKey, CReplayText.Nothing);
 				watch.Tooltip = () => new Interface.Tooltips.CTooltip
 				{
-					Text = _frontEnd.LoadedReplay is { } probe
-						? CReplayText.Tooltip(Localise, probe.Recordings, probe.OtherMade, _frontEnd.MadeWith?.Invoke() ?? "")
-						: nothing,
+					Text = _frontEnd.LoadedReplay is { } probe ? WatchTooltip(probe) : nothing,
 				};
 			}
 			if (_replay.TryFindButton(ExportButton) is { } export)
@@ -391,6 +389,44 @@ public partial class CLobbyOptions : Control
 		Refresh();
 	}
 
+	/// <summary>
+	/// Watch replay's tooltip for a save whose game can be played back (docs/replay.md, sections 11 and 17): the warning
+	/// of another engine or other rules first; else the warning of other game files, with the files that differ where
+	/// the replay brought its list; else what the button does. Worked out once a save and a checksum, the list being
+	/// some thousands of lines.
+	/// </summary>
+	private string WatchTooltip(Content.Replays.CReplayProbe probe)
+	{
+		string madeNow = _frontEnd.MadeWith?.Invoke() ?? "";
+		if (probe.OtherMade is not null)
+		{
+			return CReplayText.Tooltip(Localise, probe.Recordings, probe.OtherMade, madeNow);
+		}
+		string? now = _frontEnd.PlayHash;
+		if (probe.OtherFiles(now) is not { } made)
+		{
+			return CReplayText.Tooltip(Localise, probe.Recordings, null, madeNow);
+		}
+		if (_watchTip is { } kept && ReferenceEquals(kept.Probe, probe) && kept.Now == now)
+		{
+			return kept.Text;
+		}
+		System.Collections.Generic.IReadOnlyList<string>? differing = null;
+		if (probe.FilesPath is { } path && _frontEnd.PlayFiles is { } mine
+			&& Content.Replays.CReplayFiles.Read(path) is { } recorded
+			&& Content.Replays.CReplayFiles.ChecksumOf(recorded).Equals(made, StringComparison.OrdinalIgnoreCase))
+		{
+			differing = Content.Replays.CReplayFiles.Differing(mine, recorded);
+		}
+		string text = CReplayText.OtherFilesTooltip(Localise, Content.Checksum.CPlayChecksum.Label(made),
+			Content.Checksum.CPlayChecksum.Label(now!), differing);
+		_watchTip = (probe, now!, text);
+		return text;
+	}
+
+	/// <summary>The last warning of other game files worked out, for the save and the checksum it was worked out for.</summary>
+	private (Content.Replays.CReplayProbe Probe, string Now, string Text)? _watchTip;
+
 	/// <summary>The loaded save and its replay written as one file, and where said in the lobby's chat.</summary>
 	private void ExportReplay()
 	{
@@ -400,7 +436,8 @@ public partial class CLobbyOptions : Control
 		}
 		try
 		{
-			if (Content.Replays.CReplayArchive.Export(save, _frontEnd.SaveFolder) is { } written)
+			// This machine's list of files goes in where they are still the ones the last recording was made with.
+			if (Content.Replays.CReplayArchive.Export(save, _frontEnd.SaveFolder, _frontEnd.PlayFiles) is { } written)
 			{
 				Changed?.Invoke(CReplayText.Text(Localise, CReplayText.ExportedKey, CReplayText.Exported).Replace("$FILE$", written));
 			}

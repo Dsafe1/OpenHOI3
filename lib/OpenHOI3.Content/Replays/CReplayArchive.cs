@@ -9,7 +9,8 @@ namespace OpenHOI3.Content.Replays;
 
 /// <summary>
 /// A replay as one file, to be given to somebody else (<c>docs/replay.md</c>, section 17): a zip holding a save and
-/// the recordings that lead to it - each recording's file and the first one's start, under <c>replays/</c>. Written
+/// the recordings that lead to it - each recording's file and the first one's start, under <c>replays/</c>, and beside
+/// the last the list of the files it was made with where the exporter's files are still those. Written
 /// to the folder <c>export</c> below the saves, and taken in from the folder <c>import</c> there: the save goes among
 /// the saves and the recordings beside them, where the lobby finds both as it finds the player's own.
 /// </summary>
@@ -34,7 +35,12 @@ public static class CReplayArchive
 	/// </summary>
 	/// <param name="savePath">The save, whose recordings are in the folder <c>replays</c> beside it.</param>
 	/// <param name="saveFolder">The player's folder of saves, below which the export folder is.</param>
-	public static string? Export(string savePath, string saveFolder)
+	/// <param name="playFiles">
+	/// This machine's list of the files its play checksum is made of, where it is worked out: written in beside the last
+	/// recording where its checksum is the one that recording was made with, so that the receiver can be told which of
+	/// his files differ (<c>docs/replay.md</c>, section 17) - and left out where the files have changed since.
+	/// </param>
+	public static string? Export(string savePath, string saveFolder, IReadOnlyList<string>? playFiles = null)
 	{
 		string store = CReplayStore.Folder(Path.GetDirectoryName(Path.GetFullPath(savePath))!);
 		CReplayLink? link = CReplayStore.LinkOf(File.ReadAllText(savePath, System.Text.Encoding.Latin1));
@@ -56,6 +62,14 @@ public static class CReplayArchive
 			foreach (CReplaySegment segment in chain)
 			{
 				Add(zip, segment.Path, RecordingsFolder + Path.GetFileName(segment.Path));
+			}
+			CReplayHeader last = chain[^1].Header;
+			if (playFiles is not null && last.Segment is { } lastName && last.PlayChecksum.Length > 0
+				&& CReplayFiles.ChecksumOf(playFiles).Equals(last.PlayChecksum, StringComparison.OrdinalIgnoreCase))
+			{
+				using Stream to = zip.CreateEntry(RecordingsFolder + lastName + CReplayStore.FilesExtension,
+					CompressionLevel.NoCompression).Open();
+				to.Write(CReplayFiles.Pack(playFiles));
 			}
 		}
 		return path;
@@ -101,7 +115,7 @@ public static class CReplayArchive
 						string stem = Path.GetFileNameWithoutExtension(file);
 						string extension = Path.GetExtension(file);
 						if (file.Contains('/') || !CReplayLink.IsName(stem)
-							|| extension is not (CReplayStore.Extension or CReplayStore.StartExtension))
+							|| extension is not (CReplayStore.Extension or CReplayStore.StartExtension or CReplayStore.FilesExtension))
 						{
 							continue;
 						}

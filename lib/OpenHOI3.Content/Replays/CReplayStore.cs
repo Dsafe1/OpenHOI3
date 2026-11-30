@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Sim.Replay;
 
 namespace OpenHOI3.Content.Replays;
@@ -39,6 +40,14 @@ public static class CReplayStore
 
 	public const string StartExtension = ".start";
 
+	/// <summary>
+	/// The list of the files a recording was made with, compressed (<see cref="CReplayFiles"/>): beside the last of the
+	/// recordings an imported replay holds, where its export could vouch for it.
+	/// </summary>
+	public static string FilesPathOf(string folder, string segment) => Path.Combine(folder, segment + FilesExtension);
+
+	public const string FilesExtension = ".files";
+
 	/// <summary>The game a recording with no parent begins from, kept as the save it was written as.</summary>
 	public static void WriteStart(string folder, string segment, byte[] save)
 	{
@@ -76,7 +85,10 @@ public static class CReplayStore
 		{
 			return null;
 		}
-		return new CReplayProbe(chain.Count, chain.Find(segment => segment.Header.Made != made)?.Header.Made);
+		CReplaySegment? listed = chain.FindLast(segment => File.Exists(FilesPathOf(folder, segment.Header.Segment ?? "")));
+		return new CReplayProbe(chain.Count, chain.Find(segment => segment.Header.Made != made)?.Header.Made,
+			chain.Select(segment => segment.Header.PlayChecksum).ToList(),
+			listed is null ? null : FilesPathOf(folder, listed.Header.Segment ?? ""));
 	}
 
 	/// <summary>The place in its recording a save's text names, or null where it names none.</summary>

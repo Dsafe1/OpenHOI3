@@ -87,7 +87,7 @@ public static class CReplayClearing
 		return end >= 0 && head.Length - end > Saves.CSaveTop.ReplayKey.Length + 4;
 	}
 
-	/// <summary>The bytes the recordings and their starts beside <paramref name="saveFolder"/> hold.</summary>
+	/// <summary>The bytes the recordings, their starts and their lists of files beside <paramref name="saveFolder"/> hold.</summary>
 	public static long Held(string saveFolder)
 	{
 		string store = CReplayStore.Folder(saveFolder);
@@ -130,8 +130,10 @@ public static class CReplayClearing
 			.Where(name => !reached.Contains(name)).OrderBy(name => name, StringComparer.Ordinal);
 		foreach (string name in names)
 		{
-			string[] there = new[] { CReplayStore.PathOf(store, name), CReplayStore.StartPathOf(store, name) }
-				.Where(File.Exists).ToArray();
+			string[] there = new[]
+				{
+					CReplayStore.PathOf(store, name), CReplayStore.StartPathOf(store, name), CReplayStore.FilesPathOf(store, name),
+				}.Where(File.Exists).ToArray();
 			if (there.Any(path => File.GetLastWriteTimeUtc(path) > nowUtc - Lately))
 			{
 				continue;
@@ -174,6 +176,7 @@ public static class CReplayClearing
 	private static bool IsRecordingFile(string path)
 	{
 		string extension = Path.GetExtension(path);
-		return extension == CReplayStore.Extension || extension == CReplayStore.StartExtension;
+		return extension == CReplayStore.Extension || extension == CReplayStore.StartExtension
+			|| extension == CReplayStore.FilesExtension;
 	}
 }

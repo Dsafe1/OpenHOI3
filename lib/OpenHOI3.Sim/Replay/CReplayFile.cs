@@ -156,7 +156,8 @@ public sealed class CReplayFile : IDisposable
 			root.TryGetProperty("made", out JsonElement made) ? made.GetString() ?? "" : "",
 			root.TryGetProperty("options", out JsonElement options)
 				? options.EnumerateArray().Select(option => option.GetInt32()).ToList() : null,
-			root.TryGetProperty("net", out JsonElement net) && net.GetBoolean());
+			root.TryGetProperty("net", out JsonElement net) && net.GetBoolean(),
+			root.TryGetProperty("files", out JsonElement files) ? files.GetString() ?? "" : "");
 	}
 
 	private static string HeaderLine(CReplayHeader header)
@@ -186,6 +187,10 @@ public sealed class CReplayFile : IDisposable
 			if (header.Net)
 			{
 				json.WriteBoolean("net", true);
+			}
+			if (header.PlayChecksum.Length > 0)
+			{
+				json.WriteString("files", header.PlayChecksum);
 			}
 			if (header.Options is not null)
 			{

@@ -10,7 +10,11 @@ namespace OpenHOI3.Sim.Replay;
 /// and files a playback has to be run with; and the lobby's choices the game was entered with, as the numbers they
 /// travel between machines as, which a playback gives the save it loads as the player's Play gave them. And whether
 /// it is a host's recording of a game between machines (section 14): its game is the save every machine was sent,
-/// loaded with all the countries played - the host's first.
+/// loaded with all the countries played - the host's first. And the play checksum of the machine that recorded it, in
+/// hexadecimal (<c>docs/mechanics/checksum.md</c>, section 8): the files a playback has to be run with, which a playback
+/// elsewhere is set beside (section 17) - empty where it was not worked out yet, and in a recording made before
+/// 2026-11-30.
 /// </summary>
 public sealed record CReplayHeader(IReadOnlyList<CCountryTag> Played, uint Seed, string? Segment = null,
-	CReplayLink? Parent = null, string Made = "", IReadOnlyList<int>? Options = null, bool Net = false);
+	CReplayLink? Parent = null, string Made = "", IReadOnlyList<int>? Options = null, bool Net = false,
+	string PlayChecksum = "");

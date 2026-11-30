@@ -13,6 +13,8 @@ public static class CReplayText
 	public const string WatchKey = "OPENHOI_WATCH_REPLAY";
 	public const string WatchTipKey = "OPENHOI_WATCH_REPLAY_TIP";
 	public const string OtherEngineKey = "OPENHOI_WATCH_REPLAY_OTHER_ENGINE";
+	public const string OtherFilesKey = "OPENHOI_WATCH_REPLAY_OTHER_FILES";
+	public const string DifferingKey = "OPENHOI_WATCH_REPLAY_DIFFERING";
 	public const string LoadingKey = "OPENHOI_REPLAY_LOADING";
 	public const string EndedKey = "OPENHOI_REPLAY_ENDED";
 
@@ -24,6 +26,14 @@ public static class CReplayText
 
 	public const string OtherEngine = "This save's game was recorded with another engine or other rules ($MADE$) than "
 		+ "this one ($NOW$). It may not play back as it was played: where the game goes another way the replay stops.";
+
+	public const string OtherFiles = "This save's game was recorded with other game files ($MADE$) than yours ($NOW$). It "
+		+ "may not play back as it was played: where the game goes another way the replay stops.";
+
+	public const string Differing = "Files not as they were recorded ($COUNT$):";
+
+	/// <summary>How many of the files that differ the tooltip names.</summary>
+	public const int NamedFiles = 8;
 
 	public const string Loading = "Replay: the game was saved and loaded here...";
 	public const string Ended = "The replay has ended";
@@ -55,6 +65,33 @@ public static class CReplayText
 	{
 		string text = localise(key);
 		return text.Length == 0 || text == key ? words : text;
+	}
+
+	/// <summary>
+	/// The button's warning where the recordings were made with other game files than this machine's (section 17): the
+	/// two play checksums as a player is shown them, and where the replay brought its list, the files that differ - the
+	/// first <see cref="NamedFiles"/>, a line each.
+	/// </summary>
+	public static string OtherFilesTooltip(Func<string, string> localise, string madeLabel, string nowLabel,
+		System.Collections.Generic.IReadOnlyList<string>? differing)
+	{
+		string text = Text(localise, OtherFilesKey, OtherFiles).Replace("$MADE$", madeLabel).Replace("$NOW$", nowLabel);
+		if (differing is not { Count: > 0 })
+		{
+			return text;
+		}
+		var lines = new System.Text.StringBuilder(text);
+		lines.Append('\n').Append(Text(localise, DifferingKey, Differing)
+			.Replace("$COUNT$", differing.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+		for (int i = 0; i < Math.Min(NamedFiles, differing.Count); i++)
+		{
+			lines.Append("\n - ").Append(differing[i]);
+		}
+		if (differing.Count > NamedFiles)
+		{
+			lines.Append("\n - ...");
+		}
+		return lines.ToString();
 	}
 
 	/// <summary>The button's tooltip: what it does where the recording fits this engine, and the warning where it was made with another.</summary>
