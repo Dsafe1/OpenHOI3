@@ -18,7 +18,10 @@ using OpenHOI3.Sim.Replay;
 /// from its start beside its saves; at each date given it is saved, the save loaded, and the loaded game recorded on as
 /// a recording of its own that names the save's place. Then the chain of recordings that leads to the last save is
 /// played back from a new game: at each save's mark the game playing back writes a save of its own and loads it, as the
-/// player did. It says, for every midnight, whether the game played back is the game that was played.
+/// player did. It says, for every midnight, whether the game played back is the game that was played. Each loaded save
+/// is kept as its recording's start, as the client keeps it (section 18): the check says whether the save a crossing
+/// writes is that start byte for byte, and plays each later recording back from its start alone, set beside the days the
+/// game played after it.
 /// </summary>
 internal static class CReplayLoadCheck
 {
@@ -81,8 +84,14 @@ internal static class CReplayLoadCheck
 			{
 				keyKept = false;
 			}
+			string name = CReplayStore.NewName();
+			if (savePath is not null)
+			{
+				// The save the stretch was loaded from, kept as its start (docs/replay.md, section 18).
+				CReplayStore.WriteStart(store, name, File.ReadAllBytes(savePath));
+			}
 			(CReplayFile file, CReplay recording) = CReplayStore.Begin(store,
-				new CReplayHeader(state.Played.ToList(), state.Seed, CReplayStore.NewName(), link, "replayload"));
+				new CReplayHeader(state.Played.ToList(), state.Seed, name, link, "replayload"));
 			state.Replay = recording;
 			var run = new CSimulation(state);
 			while (state.Date < saves[stretch])
@@ -116,15 +125,18 @@ internal static class CReplayLoadCheck
 		Console.WriteLine($"{chain.Count} recordings lead to it, {recorded / 1024} KiB");
 
 		// Plays a chain back beside the hashes of the game played; with a date, stops at that midnight and hands the game over.
+		int crossings = 0;
+		int crossingsKept = 0;
 		(int Same, int At, CGameState? Stopped, CSimulation? StoppedRun) PlayBack(List<CReplaySegment> through,
-			List<(CDate Date, ulong[] Hash)> expected, CDate? stopAt)
+			List<(CDate Date, ulong[] Hash)> expected, CDate? stopAt, string? from = null)
 		{
 			int at = 0;
 			int same = 0;
 			bool told = false;
-			string? crossing = null;
-			foreach (CReplaySegment segment in through)
+			string? crossing = from;
+			for (int index = 0; index < through.Count; index++)
 			{
+				CReplaySegment segment = through[index];
 				CGameState state = Make(crossing);
 				using CReplayFile file = CReplayFile.Open(segment.Path, state);
 				state.Replay = CReplay.Replaying(file, segment.Until);
@@ -173,6 +185,25 @@ internal static class CReplayLoadCheck
 				}
 				crossing = Path.Combine(folder, "crossing.hoi3");
 				CSaveFiles.Write(state, localisation.Localise, crossing);
+				// The save written here set beside the next recording's start - the save the player loaded - but for the
+				// place in the recording the player's names, which a save written from a playback does not.
+				if (index + 1 < through.Count
+					&& CReplayStore.ReadStart(store, through[index + 1].Header.Segment ?? "") is { } kept)
+				{
+					crossings++;
+					if (WithoutPlace(kept) == WithoutPlace(File.ReadAllBytes(crossing)))
+					{
+						crossingsKept++;
+					}
+					else
+					{
+						// Both kept beside each other to be set side by side.
+						string day = $"{state.Date.Year}_{state.Date.Month}_{state.Date.Day}";
+						File.Copy(crossing, Path.Combine(folder, $"crossing_{day}.hoi3"), overwrite: true);
+						File.WriteAllBytes(Path.Combine(folder, $"kept_{day}.hoi3"), kept);
+						Console.WriteLine($"  the save written on {state.Date} is not the start the next recording keeps: crossing_{day}.hoi3, kept_{day}.hoi3");
+					}
+				}
 			}
 			return (same, at, null, null);
 		}
@@ -184,6 +215,27 @@ internal static class CReplayLoadCheck
 			$"{recordClock.ElapsedMilliseconds / 1000.0:0.0} s, played back in {replayClock.ElapsedMilliseconds / 1000.0:0.0} s" +
 			(keyKept ? "" : "; A LOADED SAVE DID NOT GIVE BACK ITS PLACE IN THE RECORDING"));
 		bool good = same == hashes.Count && at == hashes.Count && keyKept;
+		Console.WriteLine($"{crossingsKept} of {crossings} saves written at a crossing are the start the next recording keeps");
+		good &= crossingsKept == crossings;
+
+		// Each later recording played back from its own start alone, beside the days the game played after its save.
+		for (int begin = 1; begin < chain.Count; begin++)
+		{
+			byte[]? start = CReplayStore.ReadStart(store, chain[begin].Header.Segment ?? "");
+			if (start is null)
+			{
+				Console.WriteLine($"recording {begin + 1} keeps no start");
+				good = false;
+				continue;
+			}
+			string startPath = Path.Combine(folder, "start.hoi3");
+			File.WriteAllBytes(startPath, start);
+			CDate saved = saves[begin - 1];
+			var tail = hashes.Where(day => day.Date > saved).ToList();
+			(int sameFrom, int atFrom, _, _) = PlayBack(chain.Skip(begin).ToList(), tail, null, startPath);
+			Console.WriteLine($"from recording {begin + 1}'s start ({saved}): {sameFrom} of {tail.Count} days the same, {atFrom} played back");
+			good &= sameFrom == tail.Count && atFrom == tail.Count;
+		}
 
 		// takeover=DATE: the game saved from its playback at that date, played on from that save and recorded, and the
 		// new line played back from the start (docs/replay.md, section 13).
@@ -239,5 +291,18 @@ internal static class CReplayLoadCheck
 		}
 		scripts.ForEach(one => one.Dispose());
 		return good ? 0 : 1;
+	}
+
+	/// <summary>A save's text without the line that names its place in a recording.</summary>
+	private static string WithoutPlace(byte[] save)
+	{
+		string text = System.Text.Encoding.Latin1.GetString(save);
+		int at = text.IndexOf(CSaveTop.ReplayKey + "=\"", StringComparison.Ordinal);
+		if (at < 0)
+		{
+			return text;
+		}
+		int end = text.IndexOf('\n', at);
+		return end < 0 ? text[..at] : text[..at] + text[(end + 1)..];
 	}
 }

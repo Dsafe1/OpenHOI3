@@ -57,6 +57,9 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public event Action? RightPressed;
 
+	/// <summary>Whether <see cref="RightPressed"/> is raised while the button is greyed too, the left click alone being off.</summary>
+	public bool RightWhileGreyed { get; set; }
+
 	private bool _rightHeld;
 
 	/// <summary>
@@ -565,7 +568,7 @@ public partial class CGuiButton : CGuiObject
 		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right } right && RightPressed is not null)
 		{
 			AcceptEvent();
-			if (Off)
+			if (Off && !RightWhileGreyed)
 			{
 				return;
 			}

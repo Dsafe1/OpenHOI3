@@ -324,7 +324,8 @@ Beside the saves, in `save games/openhoi/replays` under the player's folder (`CR
   recording with a start of its own - what it was made with (the engine's version and the rules), the lobby's choices
   the game was entered with, as the numbers they travel between machines as, and **the play checksum of the files it
   was made with** (`files`, section 17).
-- `<name>.start` - for a recording with no parent, **the game it begins from, as a save**, compressed.
+- `<name>.start` - **the game it begins from, as a save**, compressed: for a recording with no parent, and since
+  2026-11-30 for every recording - one begun from a save keeping that save as the player loaded it (section 18).
 - `<name>.files` - only beside the last recording an imported replay brought: **the list of the files it was made
   with**, compressed (section 17).
 
@@ -435,8 +436,9 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
 
 - **A list of replays** apart from the list of saves (section 11).
 - ~~A game between machines~~ - the host's is recorded since the same day (section 14).
-- **Moving through a recording**: a playback runs every hour from the start. A start kept at each crossing, or at
-  intervals, would let one begin late.
+- ~~**Moving through a recording**: a playback runs every hour from the start. A start kept at each crossing, or at
+  intervals, would let one begin late.~~ The previous and the next save on the replay bar, from a start kept at each
+  crossing: built 2026-11-30 (section 18). Within one long recording, not built.
 - ~~**Clearing recordings no save leads to**, and telling the player how much they hold: about 320 KB a month of 1936 in
   the base game, 560 KB for BlackICE's first six days with its start.~~ Built 2026-11-30 (section 10.1).
 - **The second load of a save played on** could be spared wherever the mod's Lua is known to keep nothing.
@@ -637,8 +639,9 @@ three "always shown (except for in MP) ... but greyed out depending on what is a
   and Export are greyed** until a save is loaded whose game can be played back, and say so under the mouse
   (`OPENHOI_REPLAY_NOTHING`); **Import is greyed** until a replay file waits, which is looked for once a second.
 - **Export** (`CReplayArchive.Export`) writes `<save's name>.hoi3replay` into `save games/openhoi/export`: a zip of the
-  save and, under `replays/`, the recordings that lead to it and the first one's start - not the others in the
-  folder. The lobby's chat says where (`OPENHOI_EXPORT_REPLAY_DONE`).
+  save and, under `replays/`, the recordings that lead to it and their starts - every recording's that keeps one,
+  since 2026-11-30 (section 18) - not the others in the folder. The lobby's chat says where
+  (`OPENHOI_EXPORT_REPLAY_DONE`).
 - **Import** (`CReplayArchive.Import`) takes every `.hoi3replay` in `save games/openhoi/import`: the save is written
   among the saves - under its name with a number where another file has the name and is not the same - the
   recordings beside them, one already there left alone, and the file moved into `import/imported`, so that it does
@@ -675,6 +678,79 @@ save loaded and exported, 5 MB for a save of 30 MB and its recordings; that file
 save deleted, Import pressed - the chat's line, the save back in the list, the file in `import/imported`.
 `ReplaySavesTests` has the round between two folders, a name already taken, a file that is no archive and one that
 names paths outside. **Not tried**: the imported save's replay watched, and a file from another machine.
+
+## 18. Moving through a playback: the previous and the next save
+
+Built 2026-11-30, on the plan of that day (two parts of three; the third, below, waits): "Build A and B, with
+previous/next save on the bar".
+
+**What holds it up.** A save given back to the game is not the game that was saved (section 10), so a playback
+cannot be entered anywhere a save could be written. It can be entered exactly where the recorded game was itself
+loaded: at its start, and at each crossing.
+
+**A. Every recording keeps its start.** A recording begun from a save keeps that save, as the player loaded it, as
+its `.start` - a new game's always did (section 10.1): about 2.3 MB of BlackICE's a crossing. A host's keeps the game
+every machine was sent. So a playback can begin at any recording of its chain, and **a crossing loads the start
+kept** where there is one, writing the save from the game played back only where there is none (a recording made
+before that day). `OpenHOI3.SaveCheck replayload` (`docs/savecheck.md`) sets the save a crossing writes beside the
+start kept - the same but for the line `openhoi_replay`, the place the player's save names and one written from a
+playback does not - and plays each later recording back from its start alone, beside the days the game played after
+it: on 2026-11-30 the base game 22 of 22 and 12 of 12 days, BlackICE as Germany 12 of 12 and 6 of 6, every crossing
+the start kept. An export carries every recording's start (section 17).
+
+**B. The replay bar's previous and next save.** Two buttons of the mod's in `openhoi_replay_bar` - `previous_save`
+and `next_save` (`OPENHOI_REPLAY_BAR_PREVIOUS`, `_NEXT` and their `_TIP`s; `CReplayBar`, `CReplayBarText`), greyed
+where there is nowhere to go; with neither declared there are none. **A tooltip says when the save a left click goes
+to stands** - `$DATE$`, as the list of saved games writes a save's, "0:00, 4 January, 1936"; `?` until it is read -
+with `$AT$` of `$COUNT$` where the playback stands (asked for on 2026-11-30, as the next item).
+
+**A right click on either - greyed or not - lists every save to go to** (the same day, "a menu to let you choose
+which save to go to"): the mod's window `openhoi_replay_saves` under the bar, with its list `list` of
+`openhoi_replay_save_entry` rows, each a button `pick`; with neither declared there is no list. A row is when the place
+stands and the saves in the folder that name it - "0:00, 4 January, 1936 - one" - the first "the start"
+(`OPENHOI_REPLAY_SAVES_START`), an autosave written over since, nothing; the place the playback stands at is greyed.
+A row chosen moves the playback there as a button would: on to a place ahead, back through a start to one behind
+(`Main.SeekTo`). **When each place stands** is read once as the playback begins, beside it (`CReplayTimeline`): the
+first recording's start is the date its start save names, each place its recording's start and the hours ticked
+before its mark - a tick an hour - and each later recording's start the place it was begun from; the saves that
+name a place are found by their tops' `openhoi_replay`, as the clearing finds them (section 10.1).
+
+- **The places** (`CReplayPlaces`): the start, then every save of every recording in the order made - the menu's and
+  every autosave, each a mark. A recording's last mark is where the next was begun from, so it is the next one's
+  start; the last recording's last mark is the save being watched.
+- **Next** runs the playback at the top speed to the next place and stops it there, paused, at the speed it had
+  before. A second press while it runs moves the target a place on. **It stops before the hour after the save
+  begins** (`CReplay.StopAtMark`, `CReplayStoppedException` from `BeforeHour`): the game stands where the player saved
+  it, as a crossing does; asked again, the playback goes on from there. On the way **nothing pauses by itself**
+  (`CPace.Seeking`: a message, a window); a player's own pause holds. A place in a later recording is reached across
+  the loads on the way, the seek going on in each session made (`Main.ContinueSeek`, as the session takes the clock
+  up - before the frames under the loading screen, which ran an hour of a clock carried running).
+- **Previous** goes to the place before where the playback stands at a place it stopped at - at the save being
+  watched once the playback has ended there - and else to the place it last passed. Backwards there is nothing to
+  run: **the nearest start at or before the place is loaded** in the session's place - the recording's own, or for a
+  recording made before that day the nearest before it that keeps one - and the playback runs on from it to the place.
+  So any move costs at most one recording's length of running.
+- **What it costs**: a playback runs at about a game day and a half a second of BlackICE with no screen (section 10.4:
+  52 days in about 37 s, the load included), at the top speed in the client much the same - the day's frame is the
+  only work the screen adds.
+
+**Tried** on 2026-11-30 with `--click` on BlackICE as Germany, a chain of two recordings - a game saved on 4 January,
+loaded and saved again on 7 January: one press of next from the start stops at the crossing, 4 January 0h; two
+presses run through to 7 January without stopping; on a playback of one recording, next to its end and previous back
+to its start, 1 January, by its start reloaded; the tooltip says "save 0 of 1", previous greyed there. With `--hash`
+the days after a save reached by a reload are those reached across the crossing. The list and the dates the same day:
+next's tooltip "On to the next save: 0:00, 4 January, 1936."; the list "0:00, 1 January, 1936 - the start" greyed,
+"... 4 January ... - one", "... 7 January ... - two"; "two" chosen ran across the crossing to 7 January, and on a
+playback of one recording "the start" chosen from its end reloaded it to 1 January. **Not tried**: a long campaign, a
+chain with recordings of before that day, a host's recording. *Of the trial*: a playback started by the switches runs
+them again in each session after a crossing (section 10.4) - and so after a seek's reload - its `--click` among them.
+
+**Not built: within one long recording.** A war played without a load is one recording, and a move back in it runs
+from its start - up to half an hour of a whole war. Three ways, each with a cost, are kept for later: copies of the
+game kept in memory while watching, which a move back within the session would return to - exact only where nothing
+of the game is left out of the copy; a crossing every few months while recording - a load in the player's game each
+time, and the game recorded parting further from an unrecorded one; and saves that lose nothing (`enhanced.md`, *A
+whole game's replay*), which would make every save a start.
 
 ## Not established
 

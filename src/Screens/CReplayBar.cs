@@ -67,6 +67,109 @@ public sealed partial class CReplayBar : Control
 			choose.Tooltip = () => new CTooltip { Text = tip };
 			choose.Pressed += ToggleList;
 		}
+		// The previous and the next save (docs/replay.md, section 18): the mod's buttons, where it declares them.
+		_previous = SeekButton("previous_save", -1, CReplayBarText.PreviousKey, CReplayBarText.Previous,
+			CReplayBarText.PreviousTipKey, CReplayBarText.PreviousTip);
+		_next = SeekButton("next_save", +1, CReplayBarText.NextKey, CReplayBarText.Next,
+			CReplayBarText.NextTipKey, CReplayBarText.NextTip);
+	}
+
+	public const string SavesWindowName = "openhoi_replay_saves";
+	public const string SaveEntryWindowName = "openhoi_replay_save_entry";
+
+	/// <summary>Where the playback stands among its places and where its buttons would go; null where it cannot be moved.</summary>
+	public Func<CReplaySeekView?>? Seek { get; set; }
+
+	/// <summary>The previous save asked for (-1), or the next (+1).</summary>
+	public event Action<int>? SeekRequested;
+
+	/// <summary>A save chosen from the list a right click opens, by the number of its place.</summary>
+	public event Action<int>? SeekToRequested;
+
+	private CGuiButton? _previous;
+	private CGuiButton? _next;
+	private CGuiWindow? _saves;
+
+	private CGuiButton? SeekButton(string name, int direction, string key, string words, string tipKey, string tipWords)
+	{
+		if (_bar!.TryFindButton(name) is not { } button)
+		{
+			return null;
+		}
+		button.SetText(CReplayText.Text(Localise, key, words));
+		string tip = CReplayText.Text(Localise, tipKey, tipWords);
+		button.Tooltip = () => new CTooltip
+		{
+			Text = Seek?.Invoke() is { } seek
+				? CReplayBarText.SeekTip(Localise, tip, direction > 0 ? seek.Next : seek.Previous, seek)
+				: tip,
+		};
+		button.Pressed += () => SeekRequested?.Invoke(direction);
+		// A right click lists every save to go to, from either button - greyed or not.
+		button.RightWhileGreyed = true;
+		button.RightPressed += ToggleSaves;
+		return button;
+	}
+
+	public override void _Process(double delta)
+	{
+		CReplaySeekView? seek = Seek?.Invoke();
+		if (_previous is not null)
+		{
+			_previous.Disabled = seek?.Previous is null;
+		}
+		if (_next is not null)
+		{
+			_next.Disabled = seek?.Next is null;
+		}
+	}
+
+	/// <summary>
+	/// The list of the playback's saves, under the bar: the start and every save, each with when it stands and the saves
+	/// that name it - the one it stands at greyed. The mod's windows <c>openhoi_replay_saves</c>, with the list
+	/// <c>list</c>, and <c>openhoi_replay_save_entry</c>, with the button <c>pick</c>; with neither declared there is none.
+	/// </summary>
+	private void ToggleSaves()
+	{
+		if (_saves is not null)
+		{
+			CloseSaves();
+			return;
+		}
+		CloseList();
+		if (_bar is null || Seek?.Invoke() is not { } seek || _context.Types.FindWindow(SavesWindowName) is null
+			|| CGuiWindow.Create(_context, SavesWindowName) is not { } window)
+		{
+			return;
+		}
+		_saves = window;
+		AddChild(window);
+		if (window.FindListBox("list") is { } list)
+		{
+			for (int place = 0; place <= seek.Count; place++)
+			{
+				if (CGuiWindow.CreateEntry(_context, SaveEntryWindowName) is not { } entry || entry.TryFindButton("pick") is not { } pick)
+				{
+					break;
+				}
+				pick.SetText(CReplayBarText.SaveRow(Localise, seek, place));
+				pick.Disabled = place == seek.At && seek.Previous != seek.At;
+				int chosen = place;
+				pick.Pressed += () =>
+				{
+					CloseSaves();
+					SeekToRequested?.Invoke(chosen);
+				};
+				list.Add(entry);
+			}
+		}
+		window.GlobalPosition = _bar.GlobalPosition + new Vector2(0, _bar.Size.Y);
+	}
+
+	private void CloseSaves()
+	{
+		_saves?.QueueFree();
+		_saves = null;
 	}
 
 	private void ToggleList()
@@ -76,6 +179,7 @@ public sealed partial class CReplayBar : Control
 			CloseList();
 			return;
 		}
+		CloseSaves();
 		if (_bar is null || CGuiWindow.Create(_context, ListWindowName) is not { } window)
 		{
 			return;

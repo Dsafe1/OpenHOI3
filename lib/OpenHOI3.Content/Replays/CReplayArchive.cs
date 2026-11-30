@@ -56,12 +56,16 @@ public static class CReplayArchive
 		using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
 		{
 			zip.CreateEntryFromFile(savePath, Path.GetFileName(savePath), CompressionLevel.Optimal);
-			// The recordings and the start are compressed already.
-			zip.CreateEntryFromFile(CReplayStore.StartPathOf(store, first), RecordingsFolder + first + CReplayStore.StartExtension,
-				CompressionLevel.NoCompression);
+			// The recordings and the starts are compressed already. Every recording's start that is kept goes with it, so
+			// that the receiver can move through the replay as the player could (docs/replay.md, section 18).
 			foreach (CReplaySegment segment in chain)
 			{
 				Add(zip, segment.Path, RecordingsFolder + Path.GetFileName(segment.Path));
+				if (segment.Header.Segment is { } name && File.Exists(CReplayStore.StartPathOf(store, name)))
+				{
+					zip.CreateEntryFromFile(CReplayStore.StartPathOf(store, name), RecordingsFolder + name + CReplayStore.StartExtension,
+						CompressionLevel.NoCompression);
+				}
 			}
 			CReplayHeader last = chain[^1].Header;
 			if (playFiles is not null && last.Segment is { } lastName && last.PlayChecksum.Length > 0

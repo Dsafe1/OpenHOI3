@@ -679,7 +679,12 @@ new game, writing and loading a save of its own at each crossing, and sets every
 game's (`docs/replay.md`, section 10). On 2026-11-25: the base game, saves on 10 and 20 January and 1 February 1936,
 31 of 31 days across 2 loads; BlackICE as Germany, 6, 12 and 18 January, 17 of 17. `takeover=DATE` also saves from the
 playback at that date, plays on from that save recorded and plays the new line back from the start: 24 of 24 on the
-base game. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` plays the game that led to a player's own
+base game. **Since 2026-11-30 it keeps each loaded save as its recording's start** (`docs/replay.md`, section 18), says
+whether the save each crossing writes is that start - but for the line naming the player's save's place - and plays
+each later recording back from its start alone, beside the days the game played after its save. That day: the base
+game 31 of 31 days, 2 of 2 crossings the start kept, 22 of 22 from the second recording's start and 12 of 12 from the
+third's; BlackICE as Germany 17 of 17, 2 of 2, 12 of 12 and 6 of 6. A pair that differs is left beside each other in
+the folder as `crossing_<date>.hoi3` and `kept_<date>.hoi3`. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` plays the game that led to a player's own
 save back with no screen and says where each recording ended or stopped fitting - the look to take when a replay
 made in play stops. Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.

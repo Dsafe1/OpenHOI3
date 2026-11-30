@@ -644,6 +644,9 @@ public partial class Main : Control
 		if (parent is not null)
 		{
 			save = System.IO.File.ReadAllBytes(loadedFrom!);
+			// The save the game goes on from kept beside the recording as its start, as a new game's is: a playback may
+			// begin here, at the load the player made, without playing what came before (docs/replay.md, section 18).
+			Content.Replays.CReplayStore.WriteStart(store, name, save);
 		}
 		else
 		{
@@ -689,10 +692,8 @@ public partial class Main : Control
 		CReplayLink? parent = host.ReplayParent is { } link
 			&& System.IO.File.Exists(Content.Replays.CReplayStore.PathOf(store, link.Segment)) ? link : null;
 		string name = Content.Replays.CReplayStore.NewName();
-		if (parent is null)
-		{
-			Content.Replays.CReplayStore.WriteStart(store, name, bytes);
-		}
+		// Kept as its start on from a place too, as every recording's is (docs/replay.md, section 18).
+		Content.Replays.CReplayStore.WriteStart(store, name, bytes);
 		(CReplayFile file, _) = Content.Replays.CReplayStore.Begin(store,
 			new CReplayHeader(played.ToList(), state.Seed, name, parent, MadeWith(), host.ReplayOptions, Net: true,
 				PlayChecksum: _playHash ?? ""));
@@ -763,8 +764,176 @@ public partial class Main : Control
 		_replayChain = chain;
 		_replayAt = 0;
 		_replaySwitched = switched;
+		_replayStore = store;
+		_replayPlaces = new Content.Replays.CReplayPlaces(chain.Select(segment => segment.UntilMark).ToList());
+		_seekTarget = null;
+		_standing = (0, -1);
+		// When each place stands and which saves name it, read beside the playback for the bar (section 18).
+		_replayTimeline = null;
+		Content.Replays.CReplayPlaces places = _replayPlaces;
+		string saveFolder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(savePath))!;
+		_ = Task.Run(() =>
+		{
+			try
+			{
+				Content.Replays.CReplayTimeline read = Content.Replays.CReplayTimeline.Read(chain, places, start, saveFolder);
+				if (ReferenceEquals(_replayChain, chain))
+				{
+					_replayTimeline = read;
+				}
+			}
+			catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
+			{
+				GD.Print($"--replay: when the saves stand could not be read: {failed.Message}");
+			}
+		});
 		await PlayRecording(screen, start);
 		return true;
+	}
+
+	/// <summary>When each place of the playback stands and the saves that name it; null until read.</summary>
+	private Content.Replays.CReplayTimeline? _replayTimeline;
+
+	/// <summary>The folder of the recordings being played back, and the places a seek may go to (docs/replay.md, section 18).</summary>
+	private string? _replayStore;
+	private Content.Replays.CReplayPlaces? _replayPlaces;
+
+	/// <summary>The place a seek runs to, while one does.</summary>
+	private int? _seekTarget;
+
+	/// <summary>
+	/// The place the playback last stopped at, and the game's hours then - so that a playback still standing there goes
+	/// back past it, and one played on from it back to it. Hours of -1 until a session of the playback has begun.
+	/// </summary>
+	private (int Place, long Hours) _standing;
+
+	/// <summary>The speed the clock ran at before a seek, given back once it is over.</summary>
+	private int? _seekSpeed;
+
+	/// <summary>Where the playback stands among its places: the place it is at, or the last it passed.</summary>
+	private int SeekAt(CSession session) =>
+		_replayPlaces!.IndexOf(_replayAt, session.State.Replay?.LastMark ?? 0);
+
+	/// <summary>
+	/// Whether the playback stands at a place it stopped at, no hour run since - or at the save being watched, where it
+	/// ended.
+	/// </summary>
+	private bool Standing(CSession session, int at) =>
+		_standing.Place == at && _standing.Hours == session.State.TotalHours
+		|| session.ReplayOver && at == _replayPlaces!.Count - 1;
+
+	/// <summary>
+	/// What the replay bar shows: where its previous and next save would go, where the playback stands, how many saves
+	/// there are, and when each place stands - null while hours run beside the frame.
+	/// </summary>
+	private Interface.Screens.CReplaySeekView? SeekState(CSession session)
+	{
+		if (_replayPlaces is not { } places || session.GameBusy)
+		{
+			return null;
+		}
+		int at = _seekTarget ?? SeekAt(session);
+		bool standing = _seekTarget is not null || Standing(session, at);
+		Content.Replays.CReplayTimeline? timeline = _replayTimeline;
+		return new Interface.Screens.CReplaySeekView(places.Previous(at, standing), places.Next(at), at, places.Count - 1,
+			timeline?.Hours, timeline?.Saves);
+	}
+
+	/// <summary>The replay bar's previous (-1) or next (+1) save (docs/replay.md, section 18), a second press moving a seek's target on.</summary>
+	private void SeekSave(CSession session, int direction)
+	{
+		if (SeekState(session) is not { } view || (direction > 0 ? view.Next : view.Previous) is not { } to)
+		{
+			return;
+		}
+		SeekTo(session, to);
+	}
+
+	/// <summary>
+	/// The playback moved to a place (docs/replay.md, section 18). Ahead: it runs at the top speed to the place and stops
+	/// there. Behind - or the place it last passed, where it has played on from it: the nearest start at or before the
+	/// place is loaded - the recording's own where it has one - and the playback runs on from it to the place. The place
+	/// it stands at: nothing.
+	/// </summary>
+	private void SeekTo(CSession session, int to)
+	{
+		if (_replayPlaces is not { } places || session.GameBusy || to < 0 || to >= places.Count)
+		{
+			return;
+		}
+		if (_seekTarget is null && to == SeekAt(session) && Standing(session, to))
+		{
+			return;
+		}
+		_seekSpeed ??= session.Speed;
+		_seekTarget = to;
+		// A place still ahead - the next, or a seek's target moved back but not past where the playback stands - is run to.
+		if (to > SeekAt(session))
+		{
+			RunTowardsTarget(session);
+			return;
+		}
+		// Back: a start at or before the place, loaded in this session's place.
+		int? from = places.StartFor(to, index =>
+			System.IO.File.Exists(Content.Replays.CReplayStore.StartPathOf(_replayStore!, _replayChain![index].Header.Segment ?? "")));
+		byte[]? start = from is null ? null
+			: Content.Replays.CReplayStore.ReadStart(_replayStore!, _replayChain![from.Value].Header.Segment ?? "");
+		if (start is null)
+		{
+			GD.Print("--replay: no start of a recording at or before that save is kept; the playback stays where it is.");
+			_seekTarget = null;
+			return;
+		}
+		_replayAt = from!.Value;
+		GD.Print($"--replay: back to save {to}; from the start of recording {_replayAt + 1} of {_replayChain!.Count}.");
+		session.GiveWayToReload();
+		Guarded(PlayRecording(null, start));
+	}
+
+	/// <summary>The playback set running to the seek's target: to its mark where it is in this recording, else to the recording's end.</summary>
+	private void RunTowardsTarget(CSession session)
+	{
+		if (_seekTarget is not { } to || _replayPlaces is not { } places)
+		{
+			return;
+		}
+		(int recording, int mark) = places[to];
+		if (recording == _replayAt && mark == 0)
+		{
+			SeekReached(session);
+			return;
+		}
+		session.RunToSave(recording == _replayAt ? mark : null);
+	}
+
+	/// <summary>
+	/// A playback session begun - from a start or across a load - going on with a seek where one runs; the playback's
+	/// first stands at its start.
+	/// </summary>
+	private void ContinueSeek(CSession session)
+	{
+		if (_seekTarget is not null)
+		{
+			RunTowardsTarget(session);
+		}
+		else if (_standing.Hours < 0)
+		{
+			_standing = (_standing.Place, session.State.TotalHours);
+		}
+	}
+
+	/// <summary>The seek's save reached: the clock stopped there at the speed it had before, and the place remembered.</summary>
+	private void SeekReached(CSession session)
+	{
+		if (_seekTarget is not { } to)
+		{
+			return;
+		}
+		_standing = (to, session.State.TotalHours);
+		_seekTarget = null;
+		GD.Print($"--replay: at save {to} of {_replayPlaces!.Count - 1}, {session.State.Date} {session.State.Hour}h; the clock stopped.");
+		session.EndSeek(_seekSpeed ?? session.Speed);
+		_seekSpeed = null;
 	}
 
 	/// <summary>The recording at <see cref="_replayAt"/> played back from the save it begins at.</summary>
@@ -800,8 +969,9 @@ public partial class Main : Control
 	}
 
 	/// <summary>
-	/// A playback at the end of its recording: where it stands at the save the next recording was begun from, the game
-	/// is written as that save and the next played back from it - the load the player made.
+	/// A playback at the end of its recording: where it stands at the save the next recording was begun from, the next is
+	/// played back from that save - the load the player made. The save as the player loaded it where the next recording
+	/// keeps it as its start (docs/replay.md, section 18), else the game written as that save here.
 	/// </summary>
 	private bool CrossToNextRecording()
 	{
@@ -810,8 +980,9 @@ public partial class Main : Control
 		{
 			return false;
 		}
-		byte[] save = System.Text.Encoding.Latin1.GetBytes(
-			Content.Saves.CSaveWriter.Write(session.State, session.Localisation.Localise));
+		byte[] save = (_replayStore is null ? null
+				: Content.Replays.CReplayStore.ReadStart(_replayStore, _replayChain[_replayAt + 1].Header.Segment ?? ""))
+			?? System.Text.Encoding.Latin1.GetBytes(Content.Saves.CSaveWriter.Write(session.State, session.Localisation.Localise));
 		_replayAt++;
 		GD.Print($"--replay: on {session.State.Date} the game was saved and loaded; recording {_replayAt + 1} of {_replayChain.Count}.");
 		Guarded(PlayRecording(null, save));
@@ -1242,6 +1413,10 @@ public partial class Main : Control
 			_startSettings = session.Settings;
 			// A playback left is over: the next game is nobody's recording.
 			_replayChain = null;
+			_replayPlaces = null;
+			_replayTimeline = null;
+			_seekTarget = null;
+			_seekSpeed = null;
 			_replayLook = null;
 			_music.LeaveGame();
 			// A game between machines is left with it: a host's leaving ends it for every machine.
@@ -1259,6 +1434,11 @@ public partial class Main : Control
 		if (_replayChain is not null)
 		{
 			session.NextRecording = CrossToNextRecording;
+			// The replay bar's previous and next save (docs/replay.md, section 18).
+			session.SeekSave = direction => SeekSave(session, direction);
+			session.SeekTo = place => SeekTo(session, place);
+			session.SeekState = () => SeekState(session);
+			session.SeekStopped = () => SeekReached(session);
 		}
 		// "Loading Graphics..." steps the pictures as the original's does on entering a game - which after the first main menu
 		// has the first picture alone to show.
@@ -1266,6 +1446,13 @@ public partial class Main : Control
 		{
 			AddChild(session);
 			MoveChild(session, 0);
+			// A playback's seek goes on in the session made across a load or from a start (docs/replay.md, section 18) -
+			// as it takes the clock up from the one before, and before the frames drawn under the loading screen, which
+			// would run an hour of a clock carried running.
+			if (_replayChain is not null)
+			{
+				ContinueSeek(session);
+			}
 		}, steps: 1);
 		await session.PrepareMapModes(screen);
 		screen.QueueFree();

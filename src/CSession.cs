@@ -1084,6 +1084,10 @@ public partial class CSession : Node
 				var replayBar = new CReplayBar();
 				replayBar.Setup(gui, _simulation, Player);
 				replayBar.Chosen += LookThroughAnother;
+				// Its previous and next save (section 18): what may be asked, and the asking, are the playback's owner's.
+				replayBar.Seek = () => SeekState?.Invoke();
+				replayBar.SeekRequested += direction => SeekSave?.Invoke(direction);
+				replayBar.SeekToRequested += place => SeekTo?.Invoke(place);
 				layer.AddChild(replayBar);
 			}
 			// An enhanced game's custom map modes: a right click on a mode's button lists what it may shade by.
@@ -2806,6 +2810,11 @@ public partial class CSession : Node
 			}
 			return 0;
 		}
+		catch (CReplayStoppedException stopped)
+		{
+			ReplayStopped(stopped);
+			return 0;
+		}
 	}
 
 	/// <summary>Whether the game is the hours' running beside the frame: nothing may read it until they are collected.</summary>
@@ -2898,6 +2907,79 @@ public partial class CSession : Node
 			ReplayRanOut(ended);
 			return false;
 		}
+		catch (CReplayStoppedException stopped)
+		{
+			ReplayStopped(stopped);
+			return false;
+		}
+	}
+
+	/// <summary>
+	/// The playback's previous and next save, as the replay bar's buttons ask for them (docs/replay.md, section 18): -1 or
+	/// +1, answered by whoever owns the playback's chain of recordings.
+	/// </summary>
+	public System.Action<int>? SeekSave { get; set; }
+
+	/// <summary>A save chosen from the replay bar's list, by the number of its place (docs/replay.md, section 18).</summary>
+	public System.Action<int>? SeekTo { get; set; }
+
+	/// <summary>Where the previous and the next save would go, where the playback stands among its places, and when each stands.</summary>
+	public System.Func<Interface.Screens.CReplaySeekView?>? SeekState { get; set; }
+
+	/// <summary>Told where the playback has come to the save it was asked to stop at.</summary>
+	public System.Action? SeekStopped { get; set; }
+
+	/// <summary>
+	/// The playback run on at the top speed, nothing pausing by itself on the way, as far as that save of its recording -
+	/// or, with none, to its end, where it goes on into the next recording.
+	/// </summary>
+	public void RunToSave(int? mark)
+	{
+		if (State.Replay is not { IsReplaying: true } replay || _replayEnded)
+		{
+			return;
+		}
+		replay.StopAtMark = mark;
+		_simulation.Pace.Seeking = true;
+		_simulation.Pace.Set(paused: false, Sim.CClock.SpeedCount - 1);
+	}
+
+	/// <summary>A seek over: the clock stopped where the playback stands, at the speed given.</summary>
+	public void EndSeek(int speed)
+	{
+		if (State.Replay is { } replay)
+		{
+			replay.StopAtMark = null;
+		}
+		_simulation.Pace.Seeking = false;
+		_simulation.Pace.Set(paused: true, speed);
+	}
+
+	/// <summary>The speed the clock runs at, for a seek to give back once it is over.</summary>
+	public int Speed => _simulation.Pace.Speed;
+
+	/// <summary>Whether a playback has come to its end, or stopped where it no longer fits: no hour runs any more.</summary>
+	public bool ReplayOver => _replayEnded;
+
+	/// <summary>
+	/// The playback stopped for good here, nothing more run or said, because another game is being loaded in this
+	/// session's place - a start of the recording, for a seek back.
+	/// </summary>
+	public void GiveWayToReload()
+	{
+		_replayEnded = true;
+		_crossing = true;
+		_simulation.Pace.Seeking = false;
+		_simulation.Pace.Stop();
+	}
+
+	/// <summary>A playback come to the save a seek asked for: the clock stopped there, and the seek's owner told.</summary>
+	private void ReplayStopped(CReplayStoppedException stopped)
+	{
+		GD.Print($"--replay: {stopped.Message}.");
+		_simulation.Pace.Seeking = false;
+		_simulation.Pace.Stop();
+		SeekStopped?.Invoke();
 	}
 
 	/// <summary>

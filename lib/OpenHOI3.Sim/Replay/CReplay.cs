@@ -133,6 +133,13 @@ public sealed class CReplay
 	public int LastMark { get; private set; }
 
 	/// <summary>
+	/// Replaying: the mark of a save to stop at - a seek's target (docs/replay.md, section 18). Coming to it, the playback
+	/// throws <see cref="CReplayStoppedException"/> before the next hour begins, standing where the game was saved, and
+	/// forgets it; asked again, it goes on from there.
+	/// </summary>
+	public int? StopAtMark { get; set; }
+
+	/// <summary>
 	/// Recording, as the game is saved after that many drains of the queue: the place is marked, and what the save is to
 	/// hold of it answered - null where the recording has no name, being kept beside no saves.
 	/// </summary>
@@ -373,6 +380,12 @@ public sealed class CReplay
 				case CReplaySaved saved:
 					simulation.DrainUntil(saved.Turn);
 					LastMark = saved.Mark;
+					if (saved.Mark == StopAtMark)
+					{
+						// Nothing of the hour has begun: the entries after the mark wait for the playback to be asked again.
+						StopAtMark = null;
+						throw new CReplayStoppedException($"the playback stands at save {saved.Mark}, {state.Date} {state.Hour}h");
+					}
 					break;
 				case CReplayTick tick:
 					simulation.DrainUntil(tick.Turn);

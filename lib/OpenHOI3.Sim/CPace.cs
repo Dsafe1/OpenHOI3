@@ -35,6 +35,12 @@ public sealed class CPace
 	public bool MaySetSpeed => !Multiplayer || IsHost;
 
 	/// <summary>
+	/// A playback running on to a save it was asked to stop at (docs/replay.md, section 18): nothing pauses by itself on
+	/// the way - a message, a window - so that it gets there. A player's own pause still holds.
+	/// </summary>
+	public bool Seeking { get; set; }
+
+	/// <summary>
 	/// On a machine that follows a host's game: where a player's pause or resume goes, the clock that paces the game
 	/// being the host's. This machine's own clock then only shows what the host's says (<see cref="Set"/>).
 	/// </summary>
@@ -74,7 +80,7 @@ public sealed class CPace
 	/// </summary>
 	public bool PauseByItself()
 	{
-		if (Multiplayer || _clock.Paused)
+		if (Multiplayer || _clock.Paused || Seeking)
 		{
 			return false;
 		}
