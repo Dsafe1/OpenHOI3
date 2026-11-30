@@ -100,14 +100,52 @@ public partial class CSoundEffects : Node
 				// A pitch is a playback rate in Hz, given against the file's own rate.
 				PitchScale = effect.Pitch > 0 && stream.MixRate > 0 ? (float)effect.Pitch / stream.MixRate : 1f,
 			};
-			if (effect.Pan != 0)
+			// A pan, as the original's DirectSound applies one: each side's gain on the samples themselves, a mono sound
+			// made stereo (sound.md, section 2).
+			if (effect.Pan != 0 && Panned(stream, effect.Pan) is { } panned)
 			{
-				CDiagnostics.Warn($"sound: '{effect.Name}' has a pan, which is not applied here");
+				player.Stream = panned;
+			}
+			else if (effect.Pan != 0)
+			{
+				CDiagnostics.Warn($"sound: '{effect.Name}' has a pan, and its samples are of a kind it is not applied to");
 			}
 			AddChild(player);
 		}
 		_players[name] = player;
 		return player;
+	}
+
+	/// <summary>The sound as stereo with the pan's two gains on its samples; null for samples other than 8 or 16 bits.</summary>
+	private static AudioStreamWav? Panned(AudioStreamWav stream, int pan)
+	{
+		byte[] data = stream.Data;
+		if (stream.Format == AudioStreamWav.FormatEnum.Format8Bits)
+		{
+			// Eight bits, signed as Godot holds them, widened to sixteen first.
+			var wide = new byte[data.Length * 2];
+			for (int i = 0; i < data.Length; i++)
+			{
+				short sample = (short)((sbyte)data[i] << 8);
+				wide[2 * i] = (byte)sample;
+				wide[2 * i + 1] = (byte)(sample >> 8);
+			}
+			data = wide;
+		}
+		else if (stream.Format != AudioStreamWav.FormatEnum.Format16Bits)
+		{
+			return null;
+		}
+		return new AudioStreamWav
+		{
+			Format = AudioStreamWav.FormatEnum.Format16Bits,
+			Stereo = true,
+			MixRate = stream.MixRate,
+			LoopMode = stream.LoopMode,
+			LoopBegin = stream.LoopBegin,
+			LoopEnd = stream.LoopEnd,
+			Data = CSoundPan.Apply16(data, stream.Stereo, pan),
+		};
 	}
 
 	private AudioStreamWav? Load(CSoundEffect effect)

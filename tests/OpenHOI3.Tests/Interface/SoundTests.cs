@@ -13,6 +13,32 @@ public class SoundTests
 	private static readonly CCountryTag Ger = new("GER"), Pol = new("POL"), Ita = new("ITA");
 
 	[Fact]
+	public void APanTurnsTheFarSideDownByAHundredthOfADecibelAStepAndLeavesTheNearWhole()
+	{
+		Assert.Equal((1d, 1d), CSoundPan.Gains(0));
+		// 2000 is 20 dB: a tenth of the left, the right whole.
+		(double left, double right) = CSoundPan.Gains(2000);
+		Assert.Equal(0.1, left, 12);
+		Assert.Equal(1d, right);
+		Assert.Equal((1d, 0d), CSoundPan.Gains(-10000));
+		// Held to the range.
+		Assert.Equal((0d, 1d), CSoundPan.Gains(50000));
+	}
+
+	[Fact]
+	public void APannedMonoSoundIsMadeStereoWithEachSideAtItsGain()
+	{
+		// Two mono samples, 1000 and -2000.
+		byte[] mono = { 0xE8, 0x03, 0x30, 0xF8 };
+		byte[] stereo = CSoundPan.Apply16(mono, stereo: false, pan: 2000);
+		short Sample(int at) => System.BitConverter.ToInt16(stereo, at);
+		Assert.Equal(new short[] { 100, 1000, -200, -2000 }, new[] { Sample(0), Sample(2), Sample(4), Sample(6) });
+		// A stereo sound keeps its own two sides, each turned down by its gain.
+		byte[] panned = CSoundPan.Apply16(mono, stereo: true, pan: -2000);
+		Assert.Equal(new short[] { 1000, -200 }, new[] { System.BitConverter.ToInt16(panned, 0), System.BitConverter.ToInt16(panned, 2) });
+	}
+
+	[Fact]
 	public void AnAnswersSoundIsHeardByTheSideToldTheFirstKeyAlone()
 	{
 		var nap = new CPactMessage("WENAP", "THEYNAP", "OTHERNAP", Ger, Pol) { Sound = CPactMessage.Success };

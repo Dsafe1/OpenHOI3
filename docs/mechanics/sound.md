@@ -22,7 +22,7 @@ each [exe]:
 | --- | --- | --- |
 | `file` | none | the wav, in `sound/` |
 | `pitch` | none | **a playback rate in Hz**, held between 100 and 100000; applied only where given |
-| `pan` | 0 | held between -10000 and 10000 |
+| `pan` | 0 | held between -10000 and 10000; applied only where not 0, fixed for the sound - DirectSound's `SetPan`, in hundredths of a decibel taken off the far side: a positive pan leaves the right channel whole and turns the left down, 10000 silencing it, a negative one the other way |
 | `voicetype` | 64 voices | **exactly `single`**, case and all, gives one voice; anything else, or nothing, 64 |
 | `volume` | 100 | the sound's own loudness, in hundredths |
 
@@ -161,8 +161,12 @@ from the clock: nothing of the game's state. (`CBattleSounds`, `CCombatWindow`)
 
 - **A checkbox sounds when it is let go**, as a button does; the original's sounds as it is pressed, which is when the
   original's checkbox ticks. A checkbox here ticks as it is let go, and the sound goes with the tick (`interface.md`).
-- **`pan` is not applied**: a sound with one is reported once and played in the middle. No file of the base game's or Their
-  Finest Hour's has one.
+- ~~**`pan` is not applied**~~ - since 2026-11-30 **`pan` is applied to the sound's samples as it is loaded**
+  (`CSoundPan`): each side multiplied by its gain - the far one by ten to the minus a two-thousandth of the pan, the near
+  one whole - and a mono sound made stereo, so each side has exactly DirectSound's gain. Godot's own panner moves what
+  it takes off one side onto the other, which DirectSound does not, and is not used. Samples of other than 8 or 16 bits
+  are played in the middle and said so. No file of the base game's, Their Finest Hour's or BlackICE's has a pan, so
+  it was tried by its tests alone.
 - `pitch` is applied as a playback rate against the wav's own rate.
 - The battle window's roll is the process's generator.
 - A wav that cannot be read is reported and silent. The original's, by its failure path, would play its first sample in its
