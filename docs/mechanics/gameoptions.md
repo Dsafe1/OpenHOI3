@@ -226,6 +226,38 @@ background image for the settings menu?"). Tried with `--click` on 2026-11-30 in
 unticked and applied wrote `game_cursors = no`, the next opening showed it unticked, and both windows' frames
 reached their buttons with every row inside.
 
+**The display, ours** - asked for by the user on 2026-11-30: "lets also implement the 'adapter' setting", the row
+"under Refresh Rate". It is the settings' `graphics` `adapter` (`settings.md`, section 1), which the original reads as
+it makes its device and no window of its sets; the start puts the game on it (`CAdapterScreen`). In any game, a
+faithful one too:
+
+- **A mod's interface files declare it** in `openhoi_video_options`, as a row of the original's kind:
+  `openhoi_adapter_label`, whose text is the file's own; `openhoi_adapter_value`, which the screen writes; and the
+  arrows `decrease_openhoi_adapter_button` and `increase_openhoi_adapter_button` (`CAdapterRow`). With none declared
+  the file alone sets it, as before.
+- **The arrows go round the displays, wrapping**: one adapter for each display, the first the primary and the rest the
+  engine's other screens in order, as the start counts them. Each opening shows the settings' adapter, or the first
+  where the displays do not reach it.
+- **The value is the localisation's** - the engine words nothing: `OPENHOI_OPT_ADAPTER_PRIMARY` for the first and
+  `OPENHOI_OPT_ADAPTER_OTHER` for the rest, each with `$NUMBER$`, the adapter counted from one, and the display's size
+  in `$WIDTH$` and `$HEIGHT$`.
+- **Apply, where the arrows have chosen another, stores it and moves the game there at once**
+  (`CGameOptionsWindow.ApplyAdapter`, which the start uses too), before the window's mode is put in force, so a full
+  screen goes on the display chosen; no restart is asked. An Apply that leaves the row as it opened moves nothing, so
+  a window dragged to another display stays where it is. `settings.txt` writes the adapter only where it is not the
+  first, as the original's writer does.
+
+BlackICE's row stands under the refresh rate, as the original's rows of arrows do: its `settings.gui` puts the window
+mode's row and all below it on the Video tab 40 further down in both windows, its `videooptions.gui` its own two rows
+with them, and Apply and Back 40 further down; the two frames are 64 taller than the original art, the 24 above and 40
+more, by the same stretch, and so is the in-game menu's picture behind them, `gfx/interface/menu.dds`, by 40 - the
+dark under its wave stretched - so that it reaches below the buttons again. That picture was DXT3 and is written
+uncompressed, as the frames are, with a chain of mipmaps down to one pixel both ways: Godot's decoder refuses a chain
+that stops short. Its words are "Display" and "1: 2560x1440" - the primary's text no longer than the
+others', the room between the arrows holding no more. Tried with `--click` on 2026-11-30 in BlackICE's working copy, on
+three displays: the row under the refresh rate in both windows, the right arrow stepping from "1: 2560x1440" to
+"2: 1920x1080", and Apply writing `adapter=1`.
+
 ### Audio
 
 `mastervolume_slider`, `effectvolume_slider`, `musicvolume_slider`: 0 to 100, step 1 [mod: settings.gui], into

@@ -92,6 +92,37 @@ public sealed partial class CGameOptionsWindow : Control
 		}
 	}
 
+	/// <summary>
+	/// The window put on the display of a settings' adapter, at once (<see cref="CAdapterScreen"/>): the first the primary
+	/// display, the rest the others in order, and one the displays do not reach the first. Nothing where it is on that
+	/// display already, or there is no screen. Answers whether the displays reach the adapter.
+	/// </summary>
+	public static bool ApplyAdapter(int adapter)
+	{
+		if (DisplayServer.GetName() == "headless")
+		{
+			return true;
+		}
+		int screen = CAdapterScreen.Screen(adapter, DisplayServer.GetScreenCount(), DisplayServer.GetPrimaryScreen(),
+			out bool invalid);
+		if (screen != DisplayServer.WindowGetCurrentScreen())
+		{
+			DisplayServer.WindowSetCurrentScreen(screen);
+		}
+		return !invalid;
+	}
+
+	/// <summary>How many adapters there are: one for each display, as the original's Direct3D 9 counts them.</summary>
+	private static int Adapters() => Math.Max(1, DisplayServer.GetScreenCount());
+
+	/// <summary>The display row's value, where a mod declares the row (<see cref="CAdapterRow"/>).</summary>
+	private CGuiTextBox? _adapterValue;
+
+	/// <summary>The adapter chosen by the display row's arrows, and the one it showed at the last opening.</summary>
+	private int _adapter;
+
+	private int _adapterOpened;
+
 	/// <summary>The interface's scale stored by Apply in a game whose own rows did not carry it, as <see cref="WindowModeStored"/>.</summary>
 	public event Action<float>? UiScaleStored;
 
@@ -286,6 +317,13 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			video.AddChild(row);
 			_cursorsBox = row.TryFindButton(CCursorsRow.BoxName);
+			// The display: its arrows step round the displays, wrapping.
+			_adapterValue = row.TryFindElement(CAdapterRow.ValueName) as CGuiTextBox;
+			if (_adapterValue is not null)
+			{
+				Bind(row.TryFindButton(CAdapterRow.DecreaseName), () => Step(() => _adapter = CAdapterRow.Step(_adapter, -1, Adapters())));
+				Bind(row.TryFindButton(CAdapterRow.IncreaseName), () => Step(() => _adapter = CAdapterRow.Step(_adapter, 1, Adapters())));
+			}
 			_uiScaleSlider = row.TryFindScrollbar(CUiScaleRow.SliderName);
 			_uiScaleValue = row.TryFindElement(CUiScaleRow.ValueName) as CGuiTextBox;
 		}
@@ -415,6 +453,9 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_portBox.Text = CPortRow.Text(settings.Port);
 		}
+		// The display: the settings' adapter, or the first where the displays do not reach it.
+		_adapter = CAdapterRow.Held(settings.Adapter, Adapters());
+		_adapterOpened = _adapter;
 		if (_video is not null)
 		{
 			SetChecked(_video, "trees_checkbox", _options.Trees);
@@ -575,6 +616,12 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_uiScaleValue.Text = CUiScale.Value(_options.UiScale);
 		}
+		if (_adapterValue is not null)
+		{
+			int screen = CAdapterScreen.Screen(_adapter, Adapters(), DisplayServer.GetPrimaryScreen(), out _);
+			Vector2I size = DisplayServer.ScreenGetSize(screen);
+			_adapterValue.Text = CAdapterRow.Value(_context.Localisation.Localise, _adapter, size.X, size.Y);
+		}
 	}
 
 	/// <summary>
@@ -599,6 +646,13 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			stored = stored with { Port = CPortRow.Parse(_portBox.Editor?.Text ?? _portBox.Text, stored.Port) };
 		}
+		// The display, where the row is declared and its arrows have chosen another: stored, and the window moved there at
+		// once, before its mode is put in force - a full screen goes on the display the window is on.
+		bool movesDisplay = _adapterValue is not null && _adapter != _adapterOpened;
+		if (movesDisplay)
+		{
+			stored = stored with { Adapter = _adapter };
+		}
 		_setSettings(stored);
 		_savedVolumes = (stored.MasterVolume, stored.SoundFxVolume, stored.MusicVolume);
 		GammaPreviewed?.Invoke(CGameOptions.Brightness(stored.Gamma));
@@ -607,6 +661,11 @@ public sealed partial class CGameOptionsWindow : Control
 		// stored, or - with none stored - another than the window was in.
 		EWindowMode mode = _options.WindowMode;
 		bool keepMode = OwnSettingsPath.Length > 0 && (_storedMode is { } was ? was != mode : mode != CurrentWindowMode());
+		if (movesDisplay)
+		{
+			ApplyAdapter(_adapter);
+			_adapterOpened = _adapter;
+		}
 		ApplyWindowMode(mode);
 		// The interface's scale, on the same terms: kept only where it is a choice - another than the one stored, or,
 		// with none stored, another than the one in force when the window opened. The slider has put it in force

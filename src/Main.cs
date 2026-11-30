@@ -403,7 +403,8 @@ public partial class Main : Control
 	/// The settings' <c>graphics</c> keys the original makes its device by, as the run begins (docs/mechanics/settings.md,
 	/// section 1): <c>vsync</c> - on, a frame waits for the screen's refresh, off it does not - and <c>adapter</c>, the
 	/// display the game is on, where the file names one; the first, which the file never writes, is where the system
-	/// opens the window, its primary screen. Neither is changed by any window, as in the original.
+	/// opens the window, its primary screen. No window of the original's changes either; the game options' Video tab of
+	/// ours changes the display where a mod declares its row (<see cref="Screens.CGameOptionsWindow.ApplyAdapter"/>).
 	/// </summary>
 	private static void ApplyGraphicsSettings(Content.Settings.CUserSettings settings)
 	{
@@ -416,15 +417,9 @@ public partial class Main : Control
 		{
 			return;
 		}
-		int screen = Interface.Screens.CAdapterScreen.Screen(settings.Adapter, DisplayServer.GetScreenCount(),
-			DisplayServer.GetPrimaryScreen(), out bool invalid);
-		if (invalid)
+		if (!Screens.CGameOptionsWindow.ApplyAdapter(settings.Adapter))
 		{
 			GD.PushWarning(Interface.Screens.CAdapterScreen.Invalid);
-		}
-		if (screen != DisplayServer.WindowGetCurrentScreen())
-		{
-			DisplayServer.WindowSetCurrentScreen(screen);
 		}
 	}
 
