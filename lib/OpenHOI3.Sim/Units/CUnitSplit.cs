@@ -35,7 +35,7 @@ public static class CUnitSplit
 		{
 			return false;
 		}
-		// Nothing is lent here, so the loan test is never met.
+		// The loan test, the original's here, is asked first, above - every test refusing alike, it comes to the same.
 		if (unit.Kind is EUnitKind.Navy or EUnitKind.Air && unit.Passengers.Count > 0)
 		{
 			return false;

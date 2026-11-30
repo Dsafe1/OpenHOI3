@@ -140,10 +140,10 @@ public class OrdersTooltipTests
 		Assert.Equal("Patrol.", patrol.Text);
 		Assert.Equal("Target is out of range. Your fleet can only reach 100.0 km rather than the required 126kms", patrol.Delayed);
 
-		// A change of base is never out of reach; a row of an order not built has its own description.
+		// A change of base is never out of reach; the transport's row has the original's description of it.
 		Assert.Equal("", COrdersTooltips.Row(Localise, state, fleet, baltic, new COrderRow("ORDER_REBASE", EUnitOrder.Rebase, true)).Delayed);
 		Assert.Equal("Transport land units on board the fleet.",
-			COrdersTooltips.Row(Localise, state, fleet, baltic, new COrderRow("ORDER_TRANSPORT", EUnitOrder.None, false)).Text);
+			COrdersTooltips.Row(Localise, state, fleet, baltic, new COrderRow("ORDER_TRANSPORT", EUnitOrder.Transport, false)).Text);
 	}
 
 	// ---- the air window

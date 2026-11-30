@@ -51,7 +51,8 @@ public static class CSubUnitTransfer
 			{
 				return false;
 			}
-			// Nothing is lent here, so the loan test is never met.
+			// The loan test, the original's next, is asked first, above - every test refusing alike, it comes to the same
+			// (reorganise.md, section 4, test 8).
 			if (from.IsFighting || (sameProvince && from.Location != unit.Location))
 			{
 				return false;

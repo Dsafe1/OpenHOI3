@@ -6,7 +6,8 @@ namespace OpenHOI3.Sim.Script;
 /// One condition out of a trigger block - a keyword with its value, a name the original looks
 /// up, or a block of conditions under a scope. The block a container holds - an event's
 /// <c>trigger</c>, a decision's <c>allow</c> - is an <c>and</c>. See
-/// <c>docs/mechanics/script.md</c>, section 5. What each answers is not built yet.
+/// <c>docs/mechanics/script.md</c>, section 5. What each answers is <see cref="CConditions"/>'
+/// (<c>docs/mechanics/triggers.md</c>).
 /// </summary>
 public sealed class CTrigger
 {

@@ -17,20 +17,6 @@ namespace OpenHOI3.Interface.Tooltips;
 /// </summary>
 public static class COrdersTooltips
 {
-	/// <summary>
-	/// What each row of an order nothing here can give calls itself: the original's
-	/// descriptions of transport, invasion, the supply flight, the air's raid on convoys and the
-	/// air reserve, by the row's name.
-	/// </summary>
-	private static readonly Dictionary<string, string> UnbuiltDescriptions = new(StringComparer.Ordinal)
-	{
-		["ORDER_TRANSPORT"] = "ORDER_TRANSPORT_DESC",
-		["ORDER_INVADE"] = "ORDER_INVADE_DESC",
-		["TRANS_SUP_MISSION"] = "TRANS_SUP_MISSION_DESC",
-		["ORDER_AIR_CONVOY_RAID"] = "AIR_CONVOY_DESC",
-		["ORDER_AIR_RESERVE"] = "ORDER_AIR_RESERVE_DESC",
-	};
-
 	private static readonly HashSet<string> Stance = new(StringComparer.Ordinal)
 	{
 		"stance_label", "stance_value", "decrease_stance_button", "increase_stance_button",
@@ -139,13 +125,10 @@ public static class COrdersTooltips
 	/// <summary>
 	/// A row of the list: its order's description; in the fleet's window, where the province is
 	/// out of the fleet's reach, after a moment how far it reaches and how far it would have to.
-	/// A row of an order not built has no reach to ask (<i>ours</i>).
 	/// </summary>
 	public static CTooltip Row(Func<string, string> localise, CGameState state, CUnit unit, CProvince province, COrderRow row)
 	{
-		string key = row.Order != EUnitOrder.None
-			? CUnitOrderTooltips.DescriptionKey(row.Order)
-			: UnbuiltDescriptions.GetValueOrDefault(row.NameKey, "");
+		string key = row.Order != EUnitOrder.None ? CUnitOrderTooltips.DescriptionKey(row.Order) : "";
 		string text = key.Length == 0 ? "" : localise(key);
 		if (unit.Kind != EUnitKind.Navy || row.Order == EUnitOrder.None || CUnitOrders.IsInRange(state, unit, row.Order, province))
 		{

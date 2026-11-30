@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Screens;
 /// <summary>
 /// The diplomacy screen's actions towards the chosen country: which rows it lists and in what order,
 /// which are greyed, each row's text and tooltip, and the request dialog's description and chance.
-/// Only the kinds built are listed. See <c>docs/mechanics/agreements.md</c>, section 7.
+/// See <c>docs/mechanics/agreements.md</c>, section 7.
 /// </summary>
 public static class CDiplomacyActions
 {

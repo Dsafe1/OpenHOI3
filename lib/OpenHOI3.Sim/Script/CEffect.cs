@@ -5,7 +5,7 @@ namespace OpenHOI3.Sim.Script;
 /// <summary>
 /// One effect out of an effect block - a keyword with its value, a name the original looks up,
 /// or a block of effects under a scope. See <c>docs/mechanics/script.md</c>, section 6. What
-/// each does is not built yet.
+/// each does is <see cref="CEffects"/>' (<c>docs/mechanics/effects.md</c>).
 /// </summary>
 public sealed class CEffect
 {

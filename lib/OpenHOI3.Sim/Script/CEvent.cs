@@ -4,7 +4,7 @@ namespace OpenHOI3.Sim.Script;
 
 /// <summary>
 /// A <c>country_event</c> or a <c>province_event</c> as read: <c>docs/mechanics/script.md</c>,
-/// section 3. When it fires is not built yet.
+/// section 3. When it fires is <see cref="Events.CEventPass"/>'s (<c>docs/mechanics/events.md</c>).
 /// </summary>
 public sealed class CEvent
 {

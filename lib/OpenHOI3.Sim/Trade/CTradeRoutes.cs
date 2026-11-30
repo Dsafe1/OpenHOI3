@@ -164,7 +164,8 @@ public static class CTradeRoutes
 			bool toOnDebt = false;
 			if (goods == EGoods.Money)
 			{
-				// Debt is not built: nobody allows himself one (docs/mechanics/aid.md).
+				// A side at war that the other allows a debt puts its money on the debt instead of paying it out of its
+				// pool, and the other is paid all the same (docs/mechanics/aid.md, section 1; trade.md, section 6).
 				fromOnDebt = state.IsAtWar(from.Tag) && CGameState.Status(from, to).AllowDebts;
 				toOnDebt = state.IsAtWar(to.Tag) && CGameState.Status(to, from).AllowDebts;
 				onDebt |= fromOnDebt || toOnDebt;

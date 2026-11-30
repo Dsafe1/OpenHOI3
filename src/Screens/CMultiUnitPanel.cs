@@ -25,11 +25,6 @@ public partial class CMultiUnitPanel : Control
 	private const string WindowName = "multi_unitpanel";
 	private const string SliderName = "multiunit_slider";
 
-	/// <summary>The buttons whose systems are not built for one unit either: shown, never to be pressed.</summary>
-	private static readonly string[] Unbuilt =
-	{
-	};
-
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private CCountry? _player;
@@ -172,13 +167,6 @@ public partial class CMultiUnitPanel : Control
 		}
 		_upgradesWindow = _window.FindWindow(UpgradesWindowName);
 		_upgradesWindow?.Hide();
-		foreach (string name in Unbuilt)
-		{
-			if (_window.FindButton(name) is { } button)
-			{
-				button.Disabled = true;
-			}
-		}
 		// The file's slider is the size its declaration gives; the one shown is made as long as the rows that fit.
 		if (_window.FindScrollbar(SliderName) is { } fileSlider)
 		{

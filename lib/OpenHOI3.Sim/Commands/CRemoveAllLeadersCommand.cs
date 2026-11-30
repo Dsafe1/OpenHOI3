@@ -9,9 +9,8 @@ namespace OpenHOI3.Sim.Commands;
 /// <summary>
 /// Every unit of a country left with no leader: what the confirmation of the leader
 /// window's "remove all" posts, for the country being played. The leaders taken off throw
-/// away nothing and the units lose no organisation. The original passes over a unit lent
-/// to another country, and none is lent here. See <c>docs/mechanics/leaders.md</c>,
-/// section 12.
+/// away nothing and the units lose no organisation. A unit lent to another country is passed
+/// over, as the original passes it over. See <c>docs/mechanics/leaders.md</c>, section 12.
 /// </summary>
 public sealed class CRemoveAllLeadersCommand : CCommand
 {
