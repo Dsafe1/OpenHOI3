@@ -420,7 +420,10 @@ Decided the same day (section 4.1). The menu before it is `mechanics/frontend.md
   arrows. Its player clicks a country on the map; the choice goes to the host (`W`), **who gives it where no other
   player has that country** and says so in the lobby's line. The players' box (`multiplayer_list`) has a row a
   player with the shield of what each chose, and their number.
-- **The host's Play is greyed while a player has chosen none.** Pressed, it makes the game as a game of one's is
+- **The host's Play is greyed while a player has chosen none, or a country that owns no land** - as one may be left
+  holding when the host chooses another bookmark, a choice never being refused; its tooltip names the first such
+  player's case, NOT_SELECT or NOT_EXIST, as a client's greyed Play's does (`CLobbyText.WhyNotPlayers`; since
+  2026-11-30, the original's CanStart). Pressed, it makes the game as a game of one's is
   made, the host's country played; the machines in the lobby wait to join with what they chose, and **at the game's
   first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. So a game from the
   lobby is loaded twice on the host.
@@ -438,8 +441,12 @@ game does, so no midnight was compared after a start from the lobby. **Looked at
 internet too, and found good.**
 
 **Built since**: a save the host loads in its lobby is shown on a client (section 11), and the host's options
-(section 13). **A stand-in still**: the victory conditions the host sets reach the others only in the game sent; a
-country that owns no land at the start chosen is refused only as the game starts.
+(section 13). **A stand-in still**: the victory conditions the host sets reach the others only in the game sent.
+~~A country that owns no land at the start chosen is refused only as the game starts~~ - since 2026-11-30 it holds
+the host's Play in the lobby, as the original's does; the refusal at the start, a NOT_EXIST in the client's chat and
+the choice let go, stays behind it for a machine joining a game that runs. Checked by two processes: a client on
+Austria, the host's bookmark moved to 1938 - both tooltips say "Austria does not exist at this time." and the host's
+Play does nothing; with both on land, the control, it starts the game.
 
 **Brought in line with the original's lobby the same day**, once it was read
 (`reversing/findings/FINDINGS-multiplayerlobby.md`; `mechanics/frontend.md`, section 9, which says what is and is

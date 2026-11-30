@@ -294,7 +294,12 @@ holds; **the number of players is not counted**. Its tooltip gives the first of 
 NOT_EXIST and the tab's reason. **MP_FEW_PLAYERS is said between machines while the lobby has fewer than two
 players, though Play works all the same** - a host alone may start the game, told it needs more than one player;
 built so since 2026-11-30 (`CLobbyText.FewPlayers`), the player count the one in the players' box. A game of one
-never says it.
+never says it. **NOT_SELECT and NOT_EXIST come of one pass over the players in turn**, the first with no country
+giving the one and the first whose country owns no province the other, whichever player comes first (since
+2026-11-30, `CLobbyText.WhyNotPlayers`, over the players' box, the host's row first; the order of the original's
+list of players was not read). **No choice is refused** - a click is handed to the lobby only for a province with an
+owner - so a country of no land is one a player keeps when the host chooses another bookmark, and it holds Play
+until that player chooses again.
 
 **The chat** [exe]: `lobby_chat_edit` is hidden in a game of one and shown between machines. Enter takes the white
 space off both ends, does nothing with an empty line, sends the line and empties the box. **A player's line is the

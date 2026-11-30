@@ -89,4 +89,23 @@ public class LobbyTextTests
 		Assert.Null(CLobbyText.FewPlayers(Localise, betweenMachines: true, players: 2));
 		Assert.Null(CLobbyText.FewPlayers(Localise, betweenMachines: false, players: 1));
 	}
+
+	[Fact]
+	public void Between_machines_the_first_player_with_no_country_or_one_of_no_land_holds_Play()
+	{
+		CGameState state = World();
+		var germany = new CCountryTag("GER");
+		var austria = new CCountryTag("AUS");
+		Assert.Null(CLobbyText.WhyNotPlayers(Localise, state, new CCountryTag?[] { germany, new CCountryTag("POL") }));
+		// Two players of one country are no reason.
+		Assert.Null(CLobbyText.WhyNotPlayers(Localise, state, new CCountryTag?[] { germany, germany }));
+		// Whichever comes first of the players in turn: a country of no land before a player with none, and after.
+		Assert.Equal("Austria does not exist at this time.",
+			CLobbyText.WhyNotPlayers(Localise, state, new CCountryTag?[] { germany, austria, null }));
+		Assert.Equal("All players must select a country.",
+			CLobbyText.WhyNotPlayers(Localise, state, new CCountryTag?[] { germany, null, austria }));
+		// A country the world does not have at all is named by its tag.
+		Assert.Equal("CZE does not exist at this time.",
+			CLobbyText.WhyNotPlayers(Localise, state, new CCountryTag?[] { new CCountryTag("CZE") }));
+	}
 }

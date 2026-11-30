@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenHOI3.Interface.Messages;
@@ -92,6 +93,30 @@ public static class CLobbyText
 	public static string? FewPlayers(Func<string, string> localise, bool betweenMachines, int players)
 	{
 		return betweenMachines && players < 2 ? localise("MP_FEW_PLAYERS") : null;
+	}
+
+	/// <summary>
+	/// Why the players of a game between machines keep Play from being pressed, or null where none does: the players
+	/// taken in turn, the host first, the first with no country giving NOT_SELECT and the first whose country owns no
+	/// province - or is not in the world - NOT_EXIST with its name, whichever comes first
+	/// (<c>docs/mechanics/frontend.md</c>, section 9). A choice is never refused: a player left on a country of no land, as
+	/// when the host chooses another bookmark, holds the start until it chooses again.
+	/// </summary>
+	public static string? WhyNotPlayers(Func<string, string> localise, CGameState state, IEnumerable<CCountryTag?> countries)
+	{
+		foreach (CCountryTag? tag in countries)
+		{
+			if (tag is not { } chosen)
+			{
+				return localise("NOT_SELECT");
+			}
+			CCountry? country = state.Country(chosen);
+			if (country is null || !MayPlay(state, country))
+			{
+				return CTextTemplate.Fill(localise("NOT_EXIST"), ("TAG", country?.Name ?? chosen.Value));
+			}
+		}
+		return null;
 	}
 
 	/// <summary>

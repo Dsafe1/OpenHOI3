@@ -46,8 +46,8 @@ public partial class CLobby : Control
 	private CGuiButton? _victoryButton;
 	private CVictorySelectWindow? _victorySelect;
 
-	/// <summary>The players in the lobby of a game between machines, as its box last showed them.</summary>
-	private int _players;
+	/// <summary>The countries the players in the lobby of a game between machines have chosen, the host's first, as its box last showed them.</summary>
+	private IReadOnlyList<CCountryTag?> _players = Array.Empty<CCountryTag?>();
 
 	/// <summary>Back pressed: the main menu again, a loaded save let go.</summary>
 	public event Action? BackPressed;
@@ -153,13 +153,13 @@ public partial class CLobby : Control
 		if (_play is not null)
 		{
 			_play.Pressed += Play;
-			// Between machines the first reason is too few players, though Play works with one, and then a player with no
-			// country (frontend.md, section 9).
+			// Between machines the first reason is too few players, though Play works with one, and then the first player
+			// with no country or one of no land (frontend.md, section 9).
 			_play.Tooltip = () => new CTooltip
 			{
 				Text = HotJoinMode ? (_chosen is null ? Localise("NOT_SELECT") : "")
-					: CLobbyText.FewPlayers(Localise, _frontEnd.LobbyNet is not null, _players)
-						?? (NetBlocksPlay?.Invoke() == true ? Localise("NOT_SELECT") : WhyNot() ?? ""),
+					: CLobbyText.FewPlayers(Localise, _frontEnd.LobbyNet is not null, _players.Count)
+						?? WhyNotPlayers() ?? WhyNot() ?? "",
 			};
 		}
 		if (_panel?.TryFindButton("player_shield") is { } shield)
@@ -266,10 +266,10 @@ public partial class CLobby : Control
 		{
 			// Play cannot be pressed while the victory conditions' window is up.
 			// Between machines: never on a client, whose game the host starts; and on the host not while a player has
-			// chosen no country or two have chosen one (docs/multiplayer.md, section 7).
+			// chosen no country or one of no land (docs/multiplayer.md, section 7).
 			// A client joining a game that runs presses it to join as the country it has chosen (section 10).
 			_play.Disabled = HotJoinMode ? _chosen is null
-				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || NetBlocksPlay?.Invoke() == true;
+				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || WhyNotPlayers() is not null;
 		}
 		if (_victoryButton is not null)
 		{
@@ -308,6 +308,12 @@ public partial class CLobby : Control
 	{
 		return CLobbyText.WhyNotPlay(Localise, World, _chosen is { } tag ? World.Country(tag) : null, _savesShown,
 			_frontEnd.SaveLoaded, _startChosen);
+	}
+
+	/// <summary>Between machines, why a player's choice keeps the game from being started; null in a game of one.</summary>
+	private string? WhyNotPlayers()
+	{
+		return _frontEnd.LobbyNet is null ? null : CLobbyText.WhyNotPlayers(Localise, World, _players);
 	}
 
 	private void Play()
@@ -716,9 +722,6 @@ public partial class CLobby : Control
 		}
 	}
 
-	/// <summary>On a host: whether the players' choices keep the game from being started.</summary>
-	public Func<bool>? NetBlocksPlay { get; set; }
-
 	/// <summary>The country chosen on the map, or none.</summary>
 	public CCountryTag? Chosen => _chosen;
 
@@ -757,7 +760,7 @@ public partial class CLobby : Control
 	/// <param name="host">Whether this machine hosts: the rows of the others are then <c>multiplayer_entry_server</c>, with the kick and ban buttons.</param>
 	public void ShowPlayers(IReadOnlyList<(string Name, CCountryTag? Country, bool Secondary)> players, bool host = false)
 	{
-		_players = players.Count;
+		_players = players.Select(player => player.Country).ToList();
 		if (_window?.FindWindow("multiplayer") is not { } box || box.FindListBox("multiplayer_list") is not { } list)
 		{
 			return;

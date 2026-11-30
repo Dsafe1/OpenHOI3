@@ -293,7 +293,6 @@ public partial class CFrontEnd : Node
 			}
 		};
 		_lobby.JoinPressed += tag => (LobbyNet as Multiplayer.CNetClient)?.Pick(tag);
-		_lobby.NetBlocksPlay = () => LobbyNet is Multiplayer.CNetHost { LobbyBlocksPlay: true };
 		// What is typed in the lobby's chat goes to every machine by way of the host, and comes back to this one's log.
 		_lobby.ChatTyped += typed =>
 		{

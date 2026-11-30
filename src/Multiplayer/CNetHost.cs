@@ -219,9 +219,6 @@ public sealed class CNetHost : CNetGame
 				+ (player.Secondary ? "*" : "")));
 	}
 
-	/// <summary>Whether the lobby's game may not be started: a player has chosen no country.</summary>
-	public bool LobbyBlocksPlay => _peers.Any(peer => peer.Name is not null && peer.Wanted is null);
-
 	public override bool IsHost => true;
 
 	public int Port => _listener.Port;
