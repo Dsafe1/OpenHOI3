@@ -21,10 +21,14 @@ namespace OpenHOI3.Content.Settings;
 /// the canvas 1080 high, as with no setting; <see cref="LeastUiScale"/> to <see cref="MostUiScale"/>. Null until the
 /// player has chosen (gameoptions.md, section 3).
 /// </param>
+/// <param name="GameCursors">
+/// Whether the original's own cursors are shown, in any game, a faithful one too - as the original does - or the
+/// system's arrow (cursors.md). No screen sets it yet: the file alone.
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
-	EWindowMode? WindowMode = null, float? UiScale = null)
+	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true)
 {
 	/// <summary>The smallest the interface is drawn: half its size.</summary>
 	public const float LeastUiScale = 0.5f;

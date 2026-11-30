@@ -31,6 +31,9 @@ public partial class Main : Control
 
 	private Audio.CSoundEffects _sounds = null!;
 
+	/// <summary>The original's mouse cursors, one for the whole run (docs/mechanics/cursors.md).</summary>
+	private Gui.CGameCursors _cursors = null!;
+
 	/// <summary>The map's 3D surface, kept from the main menu's map to the game's and on, one for the whole run (CMapSurfaceKeeper).</summary>
 	private Map.CMapSurfaceKeeper _surfaces = null!;
 
@@ -253,6 +256,10 @@ public partial class Main : Control
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
 		AddChild(_sounds);
+		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
+		// (docs/mechanics/cursors.md); every screen's files are given them.
+		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
+		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
 		PlayTitleOnFirstFrame();
 		if (CSession.UserArguments().Any(SaysWhatToPlay))
@@ -399,6 +406,8 @@ public partial class Main : Control
 		var screen = new CLoadingScreen { Name = "LoadingScreen" };
 		screen.Setup(_directories, firstOnly: _menuReached);
 		AddChild(screen);
+		// Busy while anything loads, as the original's is through its load and a game's launch (cursors.md, section 2).
+		_cursors.Show(Content.Cursors.ECursor.Busy);
 		screen.Localisation = localisation;
 		return screen;
 	}
@@ -422,6 +431,7 @@ public partial class Main : Control
 		CLoadingScreen screen = OpenLoadingScreen(known);
 		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces);
 		content.Gui.Sounds = _sounds;
+		content.Gui.Cursors = _cursors;
 		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces };
 		frontEnd.Setup(_directories, content, first: !_frontEndShown);
 		_frontEndShown = true;
@@ -451,6 +461,8 @@ public partial class Main : Control
 		_frontEnd = frontEnd;
 		await screen.Settled();
 		screen.QueueFree();
+		// The front end's own cursor, normal, set as it becomes the screen (cursors.md, section 2).
+		_cursors.Show(Content.Cursors.ECursor.Normal);
 		_menuReached = true;
 		frontEnd.Begin();
 	}
@@ -1140,6 +1152,7 @@ public partial class Main : Control
 		// game's screens are built from are given the sounds.
 		_sounds.Enabled = false;
 		game.Gui.Sounds = _sounds;
+		game.Gui.Cursors = _cursors;
 		// A game the switches started and hosted, loaded again at once to be recorded: the switches are that game's.
 		bool switchesAgain = _runSwitchesAgain;
 		_runSwitchesAgain = false;

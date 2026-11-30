@@ -275,6 +275,8 @@ public partial class CSession : Node
 		_mapView = new CMapView { Name = "Map", PlanSigns = new CBattlePlanSigns { Name = "BattlePlanSigns" } };
 		_mapView.Setup(Map, State);
 		_mapView.Player = Player?.Tag;
+		// The map chooses the cursor each frame of a game, as the original's does (cursors.md, section 3).
+		_mapView.Cursors = gui.Cursors;
 		// Each region's colour, handed out once from interface/colors.txt: the region and theatre modes paint with them.
 		IReadOnlyList<CColor> interfaceColours = CInterfaceColorsReader.Read(_directories);
 		_mapView.RegionColours = CRegionMapColours.Assign(State.Regions, interfaceColours);
@@ -794,12 +796,19 @@ public partial class CSession : Node
 				HashSet<int>? places = unit is null ? null : CDeployment.Places(State, Player, unit);
 				_mapView.ShowPlaces(places);
 				_mapView.ShowDeployment(places is null ? null : province => Interface.Map.CDeploymentColours.OfPlaces(places, province));
+				// The deploy cursors ask the same of a province (cursors.md, section 3).
+				_mapView.MayPlace = places is null ? null : province => places.Contains(province.Id);
 			};
 			_deployMenu.Toggled += () => ShowProvince(_shownProvince);
 			_mapView.PlaceUnit = province => _deployMenu.PlaceIn(province);
 			// A building waiting is placed by a click where the map shows green (buildinglines.md, section 6).
-			_deployMenu.BuildingPlacingChanged += deployment => _mapView.ShowDeployment(deployment is null ? null
-				: province => Interface.Map.CDeploymentColours.Of(State, Player, deployment.Building, province));
+			_deployMenu.BuildingPlacingChanged += deployment =>
+			{
+				_mapView.ShowDeployment(deployment is null ? null
+					: province => Interface.Map.CDeploymentColours.Of(State, Player, deployment.Building, province));
+				_mapView.MayPlace = deployment is null ? null
+					: province => Sim.Construction.CBuildingLines.CanDeployIn(State, Player, deployment.Building, province);
+			};
 			_mapView.PlaceBuilding = province => _deployMenu.PlaceBuilding(province);
 		}
 

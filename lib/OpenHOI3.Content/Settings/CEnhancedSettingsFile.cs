@@ -13,7 +13,9 @@ namespace OpenHOI3.Content.Settings;
 /// enhanced one, written by the game options' Apply. <c>docs/mechanics/gameoptions.md</c>, section 5. <b>One key is
 /// every game's</b>, a faithful one's too: <c>window_mode</c>, the window as the player chose it - <c>fullscreen</c>,
 /// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
-/// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms.
+/// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
+/// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
+/// and written always - no screen sets it yet (cursors.md).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -21,6 +23,7 @@ namespace OpenHOI3.Content.Settings;
 /// event_window = centre
 /// window_mode = borderless
 /// ui_scale = 0.75
+/// game_cursors = yes
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -36,6 +39,7 @@ public static class CEnhancedSettingsFile
 	private const string MapPaletteKey = "mapmode_palette";
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
+	private const string GameCursorsKey = "game_cursors";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -84,6 +88,9 @@ public static class CEnhancedSettingsFile
 				case UiScaleKey when Figure(value) is { } scale:
 					settings = settings with { UiScale = scale };
 					break;
+				case GameCursorsKey when value is "yes" or "no":
+					settings = settings with { GameCursors = value == "yes" };
+					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
@@ -116,6 +123,8 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{UiScaleKey} = {scale:0.###}\n");
 		}
+		// The original's cursors or the system's arrow, in every game.
+		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
 		return text.ToString();
 	}
 

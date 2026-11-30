@@ -44,6 +44,9 @@ public sealed class CGuiContext
 	/// <summary>The sound effects the screens built from these files play (<c>docs/mechanics/sound.md</c>); none in a tool.</summary>
 	public Audio.CSoundEffects? Sounds { get; set; }
 
+	/// <summary>The original's mouse cursors, one for the whole run, which a screen shows one of by number (cursors.md).</summary>
+	public CGameCursors? Cursors { get; set; }
+
 	/// <summary>The install's effect files as Godot shaders, a mod's over the install's (<c>docs/mechanics/shaders.md</c>).</summary>
 	public required CEffectShaders Effects { get; init; }
 

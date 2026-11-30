@@ -271,7 +271,9 @@ same on every machine. `confirmed`
 - **Ctrl and a click on the single panel's battle row**: the original selects the battle - which opens its window -
   and with it the panel unit's land units, but not the unit (`FINDINGS-selection.md` A.12). Here a selection holds no
   battle, so the row opens the battle's window and Ctrl does nothing more.
-- The theatre map mode's box; the province right-click menu; the cursor's picture while dragging.
+- The province right-click menu. ~~The theatre map mode's box~~ is built since 2026-11-13 (the theatre editor's,
+  `attaching.md`, section 7), and ~~the cursor's picture while dragging~~ since 2026-11-30, with every other cursor of the
+  original's (`cursors.md`).
 - The selection groups are not saved, nor loaded.
 
 ## 11. Not established

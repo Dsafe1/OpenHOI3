@@ -1632,6 +1632,44 @@ public partial class CMapView : Node2D
 		return _map.ProvinceAt(Mathf.FloorToInt(point.X), _map.DisplayRow(row));
 	}
 
+	/// <summary>The original's cursors, which the map chooses among each frame of a game; none in a tool.</summary>
+	public CGameCursors? Cursors { get; set; }
+
+	/// <summary>While something from the deploy menu is being placed, whether it may go in a province: the deploy cursors' test.</summary>
+	public Func<CProvince, bool>? MayPlace { get; set; }
+
+	/// <summary>
+	/// The cursor as the original's game chooses it each frame (cursors.md, section 3): read from the game, so asked only
+	/// while no hour runs beside the frame - the cursor then keeps what it last was.
+	/// </summary>
+	private void ChooseCursor()
+	{
+		if (Cursors is null || _state.Country(_player) is not { } player)
+		{
+			return;
+		}
+		bool dragging = false;
+		bool armed = false;
+		if (_press is { } start)
+		{
+			Vector2 here = ScreenToMap(_mouse);
+			dragging = CBoxSelection.IsDrag(start.X, start.Y, here.X, here.Y);
+			armed = !dragging;
+		}
+		Vector2 point = ScreenToMap(_mouse);
+		bool overInterface = GetViewport().GuiGetHoveredControl() is not null;
+		CUnit? hoveredUnit = overInterface ? null : HoveredUnit;
+		bool picture = !overInterface && hoveredUnit is null && _counters is not null
+			&& (_counters.Buildings.At(point) is not null || _counters.Markers.At(point) is not null);
+		var scene = new CMapCursorScene(dragging, armed, _units.Units.ToList(), _selection.Count > 0,
+			_deployment is not null || _places is not null ? MayPlace : null, overInterface ? 0 : _hovered, overInterface,
+			hoveredUnit, picture);
+		if (CMapCursor.Choose(_state, player, scene) is { } cursor)
+		{
+			Cursors.Show(cursor);
+		}
+	}
+
 	/// <summary>The unit whose counter is under the mouse, or null: over a counter the map's tooltip is the unit's (tooltips.md, section 7.1).</summary>
 	public CUnit? HoveredUnit => _counters is not null && _mouseOnMap ? _counters.UnitAt(ScreenToMap(_mouse)) : null;
 
@@ -2119,6 +2157,7 @@ public partial class CMapView : Node2D
 				? CObjectiveMarkers.Build(_state, played)
 				: new List<CObjectiveMarker>());
 		}
+		ChooseCursor();
 		if (_names is not null)
 		{
 			_names.Visible = NamesShown() && TextShown;

@@ -154,6 +154,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Frontend/           the bookmarks of common/bookmarks.txt, the lobby's Historical Start
     Music/              the songs of music/*.txt
     Sound/              the sound effects of interface/sound.sfx
+    Cursors/            the original's thirteen mouse cursors by number, and the .cur and .ani files read
     Shaders/            the original's effect files: the preprocessor, the parser, the syntax tree and the writer
                         that translates each pass of a technique into a Godot shader
     Textures/           a picture's file told by its content; DDS and TGA headers, and the decoders for what
