@@ -616,8 +616,10 @@ Four things asked for together, each checked by processes and screenshots.
 - **A game being sent says how far it has come.** `CGameReceiver.Percent` is the bytes here over the length the
   offer named. **In a lobby** the chat says TRANSERING_SAVE as a game is offered, SAVE_PROG "Save progress: N %" at
   each quarter, yellow and at 100 green, and SAVE_TRANSFER_DONE - for a save the host chose, the game that runs
-  shown to a joiner, and the game sent at Play. The host's own chat says TRANSERING_SAVE once for each save it
-  sends and SAVE_TRANSFER_DONE when every machine in the lobby has said it holds it (`v`). **In play**, where the
+  shown to a joiner, and the game sent at Play. The host's own chat says TRANSERING_SAVE as a save is chosen,
+  whoever is in the lobby, and again for each machine that comes after it was sent; and SAVE_TRANSFER_DONE and
+  SAVE_LOADED once, when every machine in the lobby has said it holds it (`v`) - at once with nobody there
+  (`frontend.md`, section 9; since 2026-11-30). **In play**, where the
   game on screen is to be replaced, "Syncing games... N%" stands over it while the game comes, and gives way to
   the loading screen's own "Syncing games..." (`Main`); the line under the top bar says the same figure. *Ours*:
   the original writes the figure on each player's row (`save_progress`), which stays unbuilt. Checked in a

@@ -15,6 +15,7 @@ public class LobbyTextTests
 		["WORLD_YEAR"] = "§Y$NAME$§W, $DAY$ of $MONTH$, $YEAR$",
 		["ATWAR"] = "At War.",
 		["ATPEACE"] = "At Peace.",
+		["MP_FEW_PLAYERS"] = "You need more than one player to start a game.",
 		["NOT_SELECT"] = "All players must select a country.",
 		["NOT_EXIST"] = "$TAG$ does not exist at this time.",
 		["CANT_START_REASON_SELECT_SAVE_GAME"] = "Please select the Save Game first.",
@@ -77,5 +78,15 @@ public class LobbyTextTests
 			CLobbyText.WhyNotPlay(Localise, state, germany, true, false, bookmarkChosen: false));
 		Assert.Null(CLobbyText.WhyNotPlay(Localise, state, germany, false, false));
 		Assert.Null(CLobbyText.WhyNotPlay(Localise, state, germany, true, true));
+	}
+
+	[Fact]
+	public void Between_machines_one_player_is_told_too_few_and_a_game_of_one_is_not()
+	{
+		const string few = "You need more than one player to start a game.";
+		Assert.Equal(few, CLobbyText.FewPlayers(Localise, betweenMachines: true, players: 1));
+		Assert.Equal(few, CLobbyText.FewPlayers(Localise, betweenMachines: true, players: 0));
+		Assert.Null(CLobbyText.FewPlayers(Localise, betweenMachines: true, players: 2));
+		Assert.Null(CLobbyText.FewPlayers(Localise, betweenMachines: false, players: 1));
 	}
 }

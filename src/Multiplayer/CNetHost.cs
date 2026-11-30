@@ -80,6 +80,9 @@ public sealed class CNetHost : CNetGame
 	private bool _viewStartSaid;
 	private bool _viewDoneSaid;
 
+	/// <summary>Whether the save now shown went to the lobby's machines on a frame before this one: one sent it now came later.</summary>
+	private bool _viewSentRound;
+
 	/// <summary>The country the host's own player plays, once the lobby's Play has said: a host made with its lobby has none till then.</summary>
 	public void SetHostCountry(CCountryTag country)
 	{
@@ -183,6 +186,7 @@ public sealed class CNetHost : CNetGame
 			_viewName = name;
 			_viewStartSaid = false;
 			_viewDoneSaid = false;
+			_viewSentRound = false;
 		}
 	}
 
@@ -258,6 +262,13 @@ public sealed class CNetHost : CNetGame
 				continue;
 			}
 			_peers.Add(new CNetPeer(link));
+		}
+		// The host's own chat says a save is on its way as it is chosen, once for each save, whoever is in the lobby - as
+		// the original's does, in a game of one too.
+		if (_lobby is not null && _view is not null && !_viewStartSaid)
+		{
+			_viewStartSaid = true;
+			_chat.Add(new CLobbyChatLine("TRANSERING_SAVE", "", ""));
 		}
 		foreach (CNetPeer peer in _peers.ToList())
 		{
@@ -352,10 +363,10 @@ public sealed class CNetHost : CNetGame
 					&& (peer.ViewHash is null || (_lobby is not null && peer.ViewHash != _viewHash)))
 				{
 					peer.ViewHash = _viewHash;
-					// The host's own chat says a save is on its way, once for each save chosen, as the original's does.
-					if (_lobby is not null && !_viewStartSaid)
+					// And again for a machine that comes to the lobby after the save was sent, as the original's says it for
+					// each player added.
+					if (_lobby is not null && _viewSentRound)
 					{
-						_viewStartSaid = true;
 						_chat.Add(new CLobbyChatLine("TRANSERING_SAVE", "", ""));
 					}
 					peer.Link.Send(CWire.Line(CWire.View, System.Uri.EscapeDataString(_viewName)));
@@ -378,12 +389,15 @@ public sealed class CNetHost : CNetGame
 				Remove(peer);
 			}
 		}
-		// And that every machine in the lobby has the save, once they all have said so.
+		_viewSentRound = _viewStartSaid;
+		// And that every machine in the lobby has the save, once they all have said so - at once with none - and that it is
+		// loaded, the original's host loading it only then (docs/multiplayer.md, section 14).
 		if (_lobby is not null && _viewStartSaid && !_viewDoneSaid
 			&& _peers.Where(peer => peer.Name is not null && peer.Country is null && !peer.Direct).All(peer => peer.ViewTaken == _viewHash))
 		{
 			_viewDoneSaid = true;
 			_chat.Add(new CLobbyChatLine("SAVE_TRANSFER_DONE", "", ""));
+			_chat.Add(new CLobbyChatLine("SAVE_LOADED", "", ""));
 		}
 	}
 

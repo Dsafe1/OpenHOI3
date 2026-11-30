@@ -85,6 +85,16 @@ public static class CLobbyText
 	}
 
 	/// <summary>
+	/// The first line of Play's tooltip in a game between machines of fewer than two players: MP_FEW_PLAYERS, said ahead of
+	/// every reason though the number of players keeps nothing from starting - Play works all the same
+	/// (<c>docs/mechanics/frontend.md</c>, section 9). Null in a game of one, or of two or more.
+	/// </summary>
+	public static string? FewPlayers(Func<string, string> localise, bool betweenMachines, int players)
+	{
+		return betweenMachines && players < 2 ? localise("MP_FEW_PLAYERS") : null;
+	}
+
+	/// <summary>
 	/// Why Play may not be pressed, the first that fails, or null where it may: NOT_SELECT with no country, NOT_EXIST with
 	/// one owning no land, then on the saved games' tab CANT_START_REASON_SELECT_SAVE_GAME with no save loaded, and on the
 	/// start's tab CANT_START_REASON_SELECT_BOOKMARK with one loaded or with no bookmark chosen - as after a save is let go for

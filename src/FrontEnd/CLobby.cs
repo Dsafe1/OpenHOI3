@@ -46,6 +46,9 @@ public partial class CLobby : Control
 	private CGuiButton? _victoryButton;
 	private CVictorySelectWindow? _victorySelect;
 
+	/// <summary>The players in the lobby of a game between machines, as its box last showed them.</summary>
+	private int _players;
+
 	/// <summary>Back pressed: the main menu again, a loaded save let go.</summary>
 	public event Action? BackPressed;
 
@@ -150,11 +153,13 @@ public partial class CLobby : Control
 		if (_play is not null)
 		{
 			_play.Pressed += Play;
-			// Between machines the first reason is a player with no country (frontend.md, section 9).
+			// Between machines the first reason is too few players, though Play works with one, and then a player with no
+			// country (frontend.md, section 9).
 			_play.Tooltip = () => new CTooltip
 			{
 				Text = HotJoinMode ? (_chosen is null ? Localise("NOT_SELECT") : "")
-					: NetBlocksPlay?.Invoke() == true ? Localise("NOT_SELECT") : WhyNot() ?? "",
+					: CLobbyText.FewPlayers(Localise, _frontEnd.LobbyNet is not null, _players)
+						?? (NetBlocksPlay?.Invoke() == true ? Localise("NOT_SELECT") : WhyNot() ?? ""),
 			};
 		}
 		if (_panel?.TryFindButton("player_shield") is { } shield)
@@ -630,11 +635,24 @@ public partial class CLobby : Control
 		LightRow(null);
 		ClearShields();
 		_chosen = null;
+		// A game of one's chat says the save's lines as the original's does, its save being sent to every player of none
+		// before it is loaded; between machines the host's chat says them, as the clients come to hold it (frontend.md,
+		// section 9).
+		bool alone = _frontEnd.LobbyNet is null;
+		if (alone)
+		{
+			Say(Localise("TRANSERING_SAVE"));
+		}
 		if (!_frontEnd.LoadSave(path))
 		{
 			box.Checked = false;
 			RefreshPanel();
 			return;
+		}
+		if (alone)
+		{
+			Say(Localise("SAVE_TRANSFER_DONE"));
+			Say(Localise("SAVE_LOADED"));
 		}
 		if (header.Player is { } player && World.Country(player) is not null)
 		{
@@ -739,6 +757,7 @@ public partial class CLobby : Control
 	/// <param name="host">Whether this machine hosts: the rows of the others are then <c>multiplayer_entry_server</c>, with the kick and ban buttons.</param>
 	public void ShowPlayers(IReadOnlyList<(string Name, CCountryTag? Country, bool Secondary)> players, bool host = false)
 	{
+		_players = players.Count;
 		if (_window?.FindWindow("multiplayer") is not { } box || box.FindListBox("multiplayer_list") is not { } list)
 		{
 			return;

@@ -291,18 +291,29 @@ client whose country leads a faction, though only the host's choice counts; **he
 
 **Play** [exe]: enabled on the host where every player has a country that owns land and the tab's own condition
 holds; **the number of players is not counted**. Its tooltip gives the first of MP_FEW_PLAYERS, NOT_SELECT,
-NOT_EXIST and the tab's reason - here NOT_SELECT and the tab's reason; MP_FEW_PLAYERS, which the original says
-while Play works, is not said.
+NOT_EXIST and the tab's reason. **MP_FEW_PLAYERS is said between machines while the lobby has fewer than two
+players, though Play works all the same** - a host alone may start the game, told it needs more than one player;
+built so since 2026-11-30 (`CLobbyText.FewPlayers`), the player count the one in the players' box. A game of one
+never says it.
 
 **The chat** [exe]: `lobby_chat_edit` is hidden in a game of one and shown between machines. Enter takes the white
 space off both ends, does nothing with an empty line, sends the line and empties the box. **A player's line is the
 name in yellow, the colour put back, a colon, a space and the text**, and comes to every machine - the typist's own
 when it comes back. The lobby's own lines, on every machine: PLR_CONNECT as a player joins, PLR_DISC as one goes,
 PLAYER_KICKED, PLAYER_BANNED. **Not said here**: LOST_PLR for a dropped connection, which the original says beside
-PLR_DISC; SAVE_LOADED of the save's lines - TRANSERING_SAVE and SAVE_TRANSFER_DONE are said since 2026-11-20, with
-SAVE_PROG between them, and LOADING_LOCAL_SAVE where a client loads its own copy (`docs/multiplayer.md`, section 14);
-OPTION_CHANGED on any machine but the one that pressed, as the
-original's. **A host's chat also names its port**, a line of ours.
+PLR_DISC; OPTION_CHANGED on any machine but the one that pressed, as the original's. **A host's chat also names its
+port**, a line of ours.
+
+**A save's lines** [exe]: the save is sent to every player even in a game of one, so **the chat of a game of one
+says TRANSERING_SAVE "Savegame transfer started...", SAVE_TRANSFER_DONE "Savegame transfer done." and SAVE_LOADED
+"Save Game Loaded..." as a save is chosen** (since 2026-11-30). Between machines the host's chat says TRANSERING_SAVE
+as the save is chosen, whoever is in the lobby, and again for each machine that joins after; and SAVE_TRANSFER_DONE
+and SAVE_LOADED once every machine in the lobby holds it - at once with nobody there - and not again for a later
+joiner, the original's host loading the save once. A client says TRANSERING_SAVE, SAVE_PROG at each quarter and
+SAVE_TRANSFER_DONE, or LOADING_LOCAL_SAVE where it loads its own copy (`docs/multiplayer.md`, section 14), and
+never SAVE_LOADED. *Ours*: the host has loaded the save as it was chosen, where the original's waits for every
+client before loading it (above, *A save chosen by the host*), so its SAVE_LOADED says when the clients have it and
+not when its own load ends.
 
 **Leaving** [exe]: Back, on the host and on a client, goes to the main menu and not to the multiplayer menu. **The
 host gone, a client's chat says SERVER_LOST once and nothing else happens**: it sits in the dead lobby until its
@@ -364,7 +375,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   its own - so a game is still replayable from its seed and its commands (entry 11's reasoning) and a client is given the
   host's with the game. The savegame tool's games keep seed 1, which its checks' figures are pinned to.
 - ~~**The chat log has no lines of a save's transfer**, the original's "Savegame transfer started..." and the rest.~~
-  Said since 2026-11-20 but for SAVE_LOADED (section 9).
+  Said since 2026-11-20, and SAVE_LOADED and a game of one's lines since 2026-11-30 (section 9).
 - **Choosing a save holds the frame while it loads** - two or three seconds - where the original's transfer runs over a
   few frames with a line in the chat.
 - **The options are the front end's until Play**, which gives them to the game, where the original's press writes the game's
