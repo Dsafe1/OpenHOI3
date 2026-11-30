@@ -116,8 +116,15 @@ public static class CCountryClass
 			.Method("GetNeighbours", call => call.ReturnIterator(Tags(api, CCountryLists.Neighbours(api.State, Of(call)))))
 			.Method("GetDiplomacy", call =>
 			{
-				var statuses = new List<object?>();
-				foreach (Sim.Diplomacy.CDiplomacyStatus status in Of(call).Diplomacy)
+				// One status for every country by its number, from nought: the original's first is the placeholder `---`,
+				// here a fresh record of nothing towards the null tag, as every relation of the placeholder is (lua.md,
+				// section 4.1; reversing/findings/FINDINGS-luaapi.md, section 4).
+				CCountry country = Of(call);
+				var statuses = new List<object?>
+				{
+					new CLuaObject(api.DiplomacyStatus, new Sim.Diplomacy.CDiplomacyStatus(country.Tag, CGameApi.NullTag)),
+				};
+				foreach (Sim.Diplomacy.CDiplomacyStatus status in country.Diplomacy)
 				{
 					statuses.Add(new CLuaObject(api.DiplomacyStatus, status));
 				}

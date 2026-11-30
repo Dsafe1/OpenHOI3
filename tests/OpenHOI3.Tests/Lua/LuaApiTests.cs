@@ -183,8 +183,17 @@ public sealed class LuaApiTests : IDisposable
 		const string walk = "(function(f) local s = '' for t in f do s = s .. tostring(t) end return s end)";
 		Assert.Equal("POL", scripts.Ask(state, $"{walk}({Ger}:GetCountry():GetCurrentAtWarWith())"));
 		Assert.Equal("POL", scripts.Ask(state, $"{walk}({Ger}:GetCountry():GetNeighbours())"));
-		Assert.Equal("GERPOLITASLOREB", scripts.Ask(state,
+		// From the placeholder `---`, the original's country number nought, which is no valid country - as the scripts test.
+		Assert.Equal("---GERPOLITASLOREB", scripts.Ask(state,
 			$"(function() local s = '' for d in {Ger}:GetCountry():GetDiplomacy() do s = s .. tostring(d:GetTarget()) end return s end)()"));
+		Assert.Equal("false", scripts.Ask(state,
+			$"(function() for d in {Ger}:GetCountry():GetDiplomacy() do return tostring(d:GetTarget():IsValid()) end end)()"));
+		// What Their Finest Hour's licence script asks of every country it is not at war with, the placeholder first,
+		// without asking whether it is valid: it answers as a country in no game does, and no error ends the loop.
+		Assert.Equal("ok", scripts.Ask(state,
+			$"(function() for d in {Ger}:GetCountry():GetDiplomacy() do local c = d:GetTarget():GetCountry() " +
+			"local f = c:GetFaction() local i = tostring(c:GetRulingIdeology():GetGroup():GetKey()) " +
+			"local t = c:GetTechnologyStatus() local r = c:GetRelation(d:GetTarget()) return 'ok' end end)()"));
 	}
 
 	[Fact]

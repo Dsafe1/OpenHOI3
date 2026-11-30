@@ -203,7 +203,7 @@ espionage, and its perceived strength rolls the game's generator once for every 
 
 A method the original registers with its iterator policy answers a function for a generic `for`. It
 walks its container in the container's order: `GetDiplomacy()` one status for **every country by its
-place in the country list, the country itself included**; the lists in the order their countries
+place in the country list, the country itself included**, beginning with the null tag's placeholder (*Ours*); the lists in the order their countries
 are declared (`CCountryLists`); the factions in their file's order. **A loop over an array stops at
 the first element that is null**, Lua's `for` ending at the first nil - the original's, which
 nothing here yet has a null element to show.
@@ -444,8 +444,11 @@ whatever the odds", from a signed draw, was corrected by this reading.
 - **The null tag's country is a placeholder of its own.** The original keeps a placeholder country, `---`, as its
   number 0: `GetCountry()` on the null tag answers it, and `GetDiplomacy()` begins with a status towards it. Here
   `GetCountry()` answers a placeholder no game holds (`CCountry.Placeholder`, `CGameApi.NullCountry`), and a relation
-  of it, or towards the null tag, is a fresh record of nothing - at war with nobody - since 2026-11-16; `GetDiplomacy()`
-  still has no entry for it. Until then the first was nil, on the reading that the scripts test `IsValid()` first:
+  of it, or towards the null tag, is a fresh record of nothing - at war with nobody - since 2026-11-16; and since
+  2026-11-30 `GetDiplomacy()` begins with such a record towards it, as the original's does. Most of the install's loops
+  pass over it on `GetTarget():IsValid()`; Their Finest Hour's licence and influence loops do not, and ask the placeholder
+  for its faction, ideology, technology and relations, which it answers as a country in no game does - twenty days of
+  every country's scripts ran with no error (`OpenHOI3.SaveCheck profile`). Until then the first was nil, on the reading that the scripts test `IsValid()` first:
   Their Finest Hour's `JAP.lua` does not - it asks `GetFaction("cominterm")`, misspelt, for its leader's country and
   that for a relation, so Japan's foreign minister failed there each time its one-in-four war roll came up and made
   none of its later rolls (`reversing/findings/FINDINGS-liveread.md`, section 108). What else of the placeholder a
