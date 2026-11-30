@@ -25,6 +25,12 @@ public sealed class CSaveTextWriter
 	public string Text => _text.ToString();
 
 	/// <summary>
+	/// The units written so far: one already written is not written again where the tree comes to it, as the original's
+	/// unit marks itself written as it starts (<c>savegame.md</c>, section 9).
+	/// </summary>
+	public HashSet<Sim.Units.CUnit> UnitsWritten { get; } = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>
 	/// Writes the text out byte for byte as it was read: the readers take a file's Windows-1252 bytes as Latin-1, which
 	/// keeps every byte, so Latin-1 gives the same bytes back.
 	/// </summary>

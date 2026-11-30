@@ -338,6 +338,63 @@ public class SaveUnitWriterTests
 		Assert.EndsWith("\tPW_TEMPLATE_11=\r\n\t{\r\n\t}\r\n}\r\n", writer.Text);
 	}
 
+	/// <summary>
+	/// A theatre whose corps is aboard a fleet that stands below the corps: the original writes the fleet in the corps' place,
+	/// the corps aboard it naming the theatre as its superior, and the corps' own children without the fleet.
+	/// </summary>
+	private const string FleetInPassengersPlace =
+		"theatre=\r\n{\r\n" +
+		"\tid=\r\n\t{\r\n\t\tid=10\r\n\t\ttype=41\r\n\t}\r\n\tname=\"OKH\"\r\n\tmovement_progress=0.000\r\n\tlocation=1\r\n" +
+		"\tis_prioritized=no\r\n\tcan_reinforce=yes\r\n\tcan_upgrade=yes\r\n\tfuel=1.000\r\n\tsupplies=1.000\r\n" +
+		"\tnavy=\r\n\t{\r\n\t\tid=\r\n\t\t{\r\n\t\t\tid=20\r\n\t\t\ttype=41\r\n\t\t}\r\n\t\tname=\"Flotte\"\r\n\t\tbase=1\r\n" +
+		"\t\tmovement_progress=0.000\r\n\t\tlocation=3\r\n\t\tis_prioritized=no\r\n\t\tcan_reinforce=yes\r\n\t\tcan_upgrade=yes\r\n" +
+		"\t\tfuel=1.000\r\n\t\tsupplies=1.000\r\n" +
+		"\t\tship=\r\n\t\t{\r\n\t\t\tid=\r\n\t\t\t{\r\n\t\t\t\tid=21\r\n\t\t\t\ttype=41\r\n\t\t\t}\r\n\t\t\tname=\"Schiff\"\r\n" +
+		"\t\t\ttype=\"carrier\"\r\n\t\t\torganisation=40.000\r\n\t\t\tstrength=100.000\r\n\t\t\thighest=100.000\r\n" +
+		"\t\t\texperience=10.000\r\n\t\t}\r\n" +
+		"\t\tcorps=\r\n\t\t{\r\n\t\t\tid=\r\n\t\t\t{\r\n\t\t\t\tid=30\r\n\t\t\t\ttype=41\r\n\t\t\t}\r\n\t\t\tname=\"I. Korps\"\r\n" +
+		"\t\t\tmovement_progress=0.000\r\n\t\t\tlocation=3\r\n\t\t\tis_prioritized=no\r\n\t\t\tcan_reinforce=yes\r\n" +
+		"\t\t\tcan_upgrade=yes\r\n\t\t\tfuel=1.000\r\n\t\t\tsupplies=1.000\r\n" +
+		"\t\t\tparent=\r\n\t\t\t{\r\n\t\t\t\tid=10\r\n\t\t\t\ttype=41\r\n\t\t\t}\r\n\t\t}\r\n" +
+		"\t\tat_sea=0\r\n\t}\r\n" +
+		"}\r\n";
+
+	[Fact]
+	public void A_fleet_below_its_own_passenger_is_written_in_the_passengers_place_and_read_back()
+	{
+		CGameState state = State(out CCountry germany);
+		var ids = new CSaveIds();
+		ids.SetHistoryNext(100);
+		var report = new CSaveReport();
+		var reader = new CSaveUnitReader(state, ids, report);
+		ClausewitzNode block = ClausewitzParser.Parse(FleetInPassengersPlace).Children.Single();
+		CUnit theatre = reader.Read(block, CSaveUnitReader.UnitKinds[block.Key!], germany, parent: null, carriedBy: null)!;
+		germany.Units.Add(theatre);
+		reader.Finish();
+
+		// Read as the original reads it: the fleet under the theatre whose block holds it, the corps aboard and back under
+		// the theatre it names.
+		CUnit fleet = theatre.Children.Single(child => child.Kind == EUnitKind.Navy);
+		CUnit corps = theatre.Children.Single(child => child.Kind != EUnitKind.Navy);
+		Assert.Same(fleet, corps.Transport);
+		Assert.Contains(corps, fleet.Passengers);
+		Assert.Same(theatre, corps.Parent);
+
+		// Put the fleet under the corps it carries: only the corps' place reaches it now, and the corps is its carrier's to
+		// write. The fleet goes where the corps would, the corps aboard - the original's layout, to the byte.
+		theatre.Children.Remove(fleet);
+		corps.Children.Add(fleet);
+		fleet.Parent = corps;
+		var writer = new CSaveTextWriter();
+		writer.OpenRoot();
+		CSaveUnitWriter.WriteInTree(writer, state, theatre);
+		Assert.Equal(FleetInPassengersPlace, writer.Text);
+
+		// Without the exception the fleet, and the corps with it, would be written nowhere.
+		Assert.Contains(fleet, writer.UnitsWritten);
+		Assert.Contains(corps, writer.UnitsWritten);
+	}
+
 	/// <summary>An air group's block with a wing and the order given, in the original's layout.</summary>
 	private static string AirGroup(int id, string name, string order) =>
 		"air=\r\n{\r\n" +

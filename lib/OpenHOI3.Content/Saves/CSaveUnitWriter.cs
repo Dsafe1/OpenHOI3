@@ -20,6 +20,7 @@ public static class CSaveUnitWriter
 	/// <summary>A unit under the key of its level.</summary>
 	public static void Write(CSaveTextWriter writer, CGameState state, CUnit unit)
 	{
+		writer.UnitsWritten.Add(unit);
 		writer.Begin(KeyOf(unit.Kind));
 		WriteBody(writer, state, unit);
 		writer.End();
@@ -29,6 +30,44 @@ public static class CSaveUnitWriter
 	public static bool IsWrittenInPlace(CUnit unit)
 	{
 		return unit.CarriedBy is null && unit.Transport is null && unit.Plane is null;
+	}
+
+	/// <summary>
+	/// A unit where the tree - its country's list or its superior's children - comes to it, as the original's writers
+	/// take each (<c>savegame.md</c>, section 9): one already written in this save is passed over; one hanging there is
+	/// written; one aboard is its carrier's to write - **but a land unit aboard a fleet that stands below one of its own
+	/// children has the fleet written in its place**, the fleet writing it aboard, or nothing would write the fleet. An
+	/// air unit carrying one is no such exception [exe].
+	/// </summary>
+	public static void WriteInTree(CSaveTextWriter writer, CGameState state, CUnit unit)
+	{
+		if (writer.UnitsWritten.Contains(unit))
+		{
+			return;
+		}
+		if (IsWrittenInPlace(unit))
+		{
+			Write(writer, state, unit);
+			return;
+		}
+		if (unit.Transport is { } fleet && !writer.UnitsWritten.Contains(fleet)
+			&& unit.Children.Any(child => child == fleet || IsBelow(child, fleet)))
+		{
+			Write(writer, state, fleet);
+		}
+	}
+
+	/// <summary>Whether a unit stands anywhere below another in the tree.</summary>
+	private static bool IsBelow(CUnit superior, CUnit unit)
+	{
+		foreach (CUnit child in superior.Children)
+		{
+			if (child == unit || IsBelow(child, unit))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static string KeyOf(EUnitKind kind)
@@ -97,10 +136,7 @@ public static class CSaveUnitWriter
 		}
 		foreach (CUnit child in unit.Children)
 		{
-			if (IsWrittenInPlace(child))
-			{
-				Write(writer, state, child);
-			}
+			WriteInTree(writer, state, child);
 		}
 		if (unit.Order != EUnitOrder.None)
 		{

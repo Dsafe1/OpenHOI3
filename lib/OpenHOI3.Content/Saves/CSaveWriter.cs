@@ -425,10 +425,7 @@ public static class CSaveWriter
 		CSaveLeaders.Write(writer, country);
 		foreach (Sim.Units.CUnit unit in country.Units)
 		{
-			if (CSaveUnitWriter.IsWrittenInPlace(unit))
-			{
-				CSaveUnitWriter.Write(writer, state, unit);
-			}
+			CSaveUnitWriter.WriteInTree(writer, state, unit);
 		}
 		CSaveLines.WriteDeployments(writer, state, country);
 		// What it holds of every country that owns land, itself among them.

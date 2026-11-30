@@ -405,6 +405,17 @@ nothing an order of battle made at the start has one, and so here. Six ships and
 carry `home=0`, kept as read. *Not established*: whether a unit built and placed, one an event's `load_oob` makes in
 play (three militia brigades of REB in that save have one), `add_brigade` or a release gives one - here none does.
 
+**A fleet below its own passenger** [exe; `reversing/findings/FINDINGS-savegame.md`, C.3]: a land unit aboard a fleet is
+written by the fleet, but where that fleet stands below one of the land unit's own children - a corps carried by a fleet
+it commands - nothing else would ever reach the fleet, so the fleet is written **in the land unit's place**, under its
+superior or at the top of the country's list, the land unit aboard it naming that superior as its `parent`, and its own
+children written inside it with the fleet left out. A unit already written in the save is passed over wherever the tree
+comes to it again, as the original's marks itself written as it starts. Only a fleet: a land unit aboard an air unit has
+no such exception. A load reads it as any fleet in a land unit's block: the fleet under the unit whose block holds it, the
+passenger aboard and back under its superior - so **the fleet comes back under the passenger's superior**, however far
+below the passenger it stood, as the original's load does (*inferred* from its readers; not run). Checked with a theatre, a corps and its fleet read and written to the byte
+(`SaveUnitWriterTests`).
+
 **Not held, so not written**: a unit's `country_intel` and a lent unit's
 `expeditionary_owner` and `expeditionary_date`. **A paradrop's `message` and a rebase to a carrier's `carrier_target`**
 are held, read and written since 2026-11-30 [exe; `reversing/findings/FINDINGS-savegame.md`]: the paradrop's mark that it
@@ -793,8 +804,9 @@ Play (`frontend.md`, section 4).
   save's order of countries, so the grants are reported and not read.~~ It is the country's place plus one, as
   lend-lease numbers its countries - the original's id of the country, stored so and written and read unchanged (read,
   section 20); read and written since 2026-11-14.
-- The exception the original makes where a carrying fleet is in its passenger's own subtree, the fleet written in the
-  passenger's place: in none of the reference saves, and not handled.
+- ~~The exception the original makes where a carrying fleet is in its passenger's own subtree, the fleet written in the
+  passenger's place: in none of the reference saves, and not handled.~~ Handled since 2026-11-30, both ways (section 9,
+  *A fleet below its own passenger*); still in no reference save.
 - A naval order's `capital`, `sub_unit` and `other`, the halt figure `stop` and an air order's figure for each air type:
   nothing here holds them, so they are reported.
 - **The first midnight after a load drops two supply convoys the original keeps** - Britain's to Dar es Salaam and
