@@ -371,6 +371,75 @@ public class FleetsAndAirTests
 		Assert.Equal(EUnitOrder.None, wing.Order);
 	}
 
+	/// <summary>An air reserve given at Hamburg to a wing based at Kiel, flown there and looked at twice more.</summary>
+	private static CUnit ReserveFlownToHamburg(CGameState state, CCountry country)
+	{
+		CUnit wing = Wing(state, country, Kiel);
+		wing.SubUnits[0].Organisation = CFixedPoint.FromInt(60);
+		CUnitOrders.Give(state, country, wing, EUnitOrder.AirReserve, Hamburg);
+		Assert.Equal(Hamburg, wing.Base);
+		for (int hour = 0; hour < 4; hour++)
+		{
+			CMovement.RunHourly(state);
+		}
+		Assert.Equal(Hamburg, wing.Location);
+		Assert.Equal(EUnitOrder.AirReserve, wing.Order);
+		return wing;
+	}
+
+	[Fact]
+	public void AnAirReserveMovesItsWingToAnotherBaseForNothingInTheOriginal()
+	{
+		CGameState state = State(out CCountry country);
+		CUnit wing = ReserveFlownToHamburg(state, country);
+		Assert.Equal(CFixedPoint.FromInt(60), wing.SubUnits[0].Organisation);
+		Assert.False(wing.Mission.RebaseOwed);
+	}
+
+	[Fact]
+	public void UnderTheFixAnAirReserveThatMovesItsWingToAnotherBaseHalvesItsOrganisationOnceOnArrival()
+	{
+		CGameState state = State(out CCountry country);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		CUnit wing = ReserveFlownToHamburg(state, country);
+		// Halved the first look it was there, and not again for every hour it lies there.
+		Assert.Equal(CFixedPoint.FromInt(30), wing.SubUnits[0].Organisation);
+		Assert.False(wing.Mission.RebaseOwed);
+
+		// A reserve at the wing's own base moves it nowhere and costs nothing.
+		CUnit home = Wing(state, country, Kiel);
+		home.SubUnits[0].Organisation = CFixedPoint.FromInt(60);
+		CUnitOrders.Give(state, country, home, EUnitOrder.AirReserve, Kiel);
+		CMovement.RunHourly(state);
+		Assert.Equal(CFixedPoint.FromInt(60), home.SubUnits[0].Organisation);
+	}
+
+	[Fact]
+	public void AReserveOnItsWayKeepsItsDebtThroughAnEnhancedSaveAndAFaithfulOneHoldsNone()
+	{
+		CGameState state = State(out CCountry country);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		CUnit wing = Wing(state, country, Kiel);
+		CUnitOrders.Give(state, country, wing, EUnitOrder.AirReserve, Hamburg);
+		Assert.True(wing.Mission.RebaseOwed);
+
+		var writer = new OpenHOI3.Content.Saves.CSaveTextWriter();
+		OpenHOI3.Content.Saves.CSaveReserveRebase.Write(writer, state);
+		Assert.Contains(OpenHOI3.Content.Saves.CSaveReserveRebase.Key, writer.Text);
+		wing.Mission.RebaseOwed = false;
+		var units = new Dictionary<int, CUnit> { [wing.Id] = wing };
+		OpenHOI3.Content.Saves.CSaveReserveRebase.Read(
+			OpenHOI3.Content.Clausewitz.ClausewitzParser.Parse(writer.Text).Get(OpenHOI3.Content.Saves.CSaveReserveRebase.Key)!, units);
+		Assert.True(wing.Mission.RebaseOwed);
+
+		CGameState faithful = State(out CCountry other);
+		CUnit plain = Wing(faithful, other, Kiel);
+		CUnitOrders.Give(faithful, other, plain, EUnitOrder.AirReserve, Hamburg);
+		var none = new OpenHOI3.Content.Saves.CSaveTextWriter();
+		OpenHOI3.Content.Saves.CSaveReserveRebase.Write(none, faithful);
+		Assert.DoesNotContain(OpenHOI3.Content.Saves.CSaveReserveRebase.Key, none.Text);
+	}
+
 	[Fact]
 	public void AFleetSentStraightThereGoesOnlyWithinItsRangeAndAnAirUnitOnlyByAPlayer()
 	{

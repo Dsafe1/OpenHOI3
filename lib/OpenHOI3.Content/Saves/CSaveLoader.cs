@@ -89,6 +89,7 @@ public static class CSaveLoader
 		var routes = new List<(Sim.Trade.CTradeRoute Route, int Convoy)>();
 		ClausewitzNode? combats = null;
 		ClausewitzNode? battleDamage = null;
+		ClausewitzNode? reserveRebase = null;
 		bool automateTrade = false;
 
 		foreach (ClausewitzNode node in root.Children)
@@ -188,6 +189,10 @@ public static class CSaveLoader
 				case CSaveBattleDamage.Key when node.IsBlock:
 					battleDamage = node;
 					break;
+				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
+				case CSaveReserveRebase.Key when node.IsBlock:
+					reserveRebase = node;
+					break;
 				// The local player's, given to whoever is played once that is known (savegame.md, section 14).
 				case "automate_trade":
 					automateTrade = node.Value == "yes";
@@ -226,6 +231,10 @@ public static class CSaveLoader
 		if (battleDamage is not null)
 		{
 			CSaveBattleDamage.Read(battleDamage, units.ById);
+		}
+		if (reserveRebase is not null)
+		{
+			CSaveReserveRebase.Read(reserveRebase, units.ById);
 		}
 		// Entering the game, a unit in a battle starts its count towards breaking off again from nought.
 		foreach (Sim.Combat.CCombat combat in state.Combats)

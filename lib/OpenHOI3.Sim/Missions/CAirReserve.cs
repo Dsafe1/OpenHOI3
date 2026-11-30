@@ -29,13 +29,16 @@ public static class CAirReserve
 
 	/// <summary>
 	/// The order begun: the province's airfield is the unit's base from this hour, and a unit elsewhere is told to return
-	/// to it. Unlike a change of base, nothing is taken off its organisation on arrival.
+	/// to it. Unlike a change of base, nothing is taken off its organisation on arrival - but under the enhanced fix
+	/// <c>air_reserve_rebase</c>, where the order makes another airfield its base, its arrival costs what a change of
+	/// base's does (<see cref="RunHour"/>).
 	/// </summary>
 	public static void Start(CGameState state, CCountry country, CUnit unit)
 	{
 		if (unit.Base != unit.OrderProvince)
 		{
 			unit.Base = unit.OrderProvince;
+			unit.Mission.RebaseOwed = state.Rules.Has(Rules.EFix.AirReserveRebase);
 		}
 		if (unit.Location != unit.OrderProvince)
 		{
@@ -47,6 +50,8 @@ public static class CAirReserve
 	/// The order's hour: every air order's own runs for what it does - the gate, the range home, a return to base ended
 	/// on arrival - and its answer is thrown away, so neither being out of range nor the order's end date ends a reserve.
 	/// It goes on while the unit is returning to base, and otherwise only while it lies in its province with no way.
+	/// Under the enhanced fix <c>air_reserve_rebase</c>, the first look that finds a unit the order moved in its
+	/// province halves its wings' organisation, as a change of base's does.
 	/// </summary>
 	public static bool RunHour(CGameState state, CCountry country, CUnit unit)
 	{
@@ -55,6 +60,11 @@ public static class CAirReserve
 			return false;
 		}
 		CAirMissions.IsStillGoing(state, country, unit);
+		if (unit.Mission.RebaseOwed && unit.Location == unit.OrderProvince)
+		{
+			Movement.CUnitOrders.LandAtNewBase(unit);
+			unit.Mission.RebaseOwed = false;
+		}
 		if (unit.Mission.ReturnToBase)
 		{
 			return true;

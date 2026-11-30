@@ -1025,6 +1025,15 @@ land battle is passed over. **The `combat` block stays the original's but for a 
 the list is as long as the battles are large: some twenty kilobytes for a 1941 save's twenty battles. Display only,
 and not in the state's hash.
 
+**And at the save's top, the air reserves still on their way to another airfield** under the fix `air_reserve_rebase`
+(`CSaveReserveRebase`; `fleetsandair.md`, section 5.1), where there are any:
+
+    openhoi_reserve_rebase = { 5012 6230 }
+
+The units' numbers, each an air reserve whose arrival still halves its wings' organisation. Read once the units and
+their orders are; a number that is no unit on an air reserve is passed over. Play hangs on it - a save that lost it
+would land those wings with all their organisation - so it is written whenever there is one.
+
 **And a battle's side's `size` by the types it has** (`CSaveCombats.SizeByTypeKey`), in the place of the original's
 list:
 

@@ -356,4 +356,10 @@ public enum EFix
 	/// modifiers come to (docs/mechanics/provinceview.md, section 7). Display only.
 	/// </summary>
 	BuildingContributions,
+
+	/// <summary>
+	/// An air reserve that moves its unit to another airfield costs the unit half its wings' organisation on arrival, as
+	/// a change of base does; the original's reserve moves it for nothing (docs/mechanics/fleetsandair.md, section 5.1).
+	/// </summary>
+	AirReserveRebase,
 }

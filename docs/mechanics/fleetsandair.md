@@ -399,6 +399,12 @@ which it does not move, which the window sets to the hour it was opened.
   whatever bombing has left of it - and the unit may stand there. Nothing more is asked of who holds it.
 - **Given, it makes that airfield the unit's base at once**, and a unit elsewhere flies there. It is a change of
   base that takes nothing off the unit's organisation on arrival.
+  **An enhanced game's fix `air_reserve_rebase`** (2026-11-30, the user's word: "air reserve mission should take away
+  org like rebase when the wing needs to move to another base") charges it as a change of base does: where the order
+  makes another airfield the unit's base, the first hourly look that finds the unit in the province halves every
+  wing's organisation, cut to the thousandth, once (`CUnitOrders.LandAtNewBase`, the change of base's own). A reserve
+  at the unit's own base costs nothing. What is owed is kept on the order (`CMission.RebaseOwed`), so a new order or
+  a cancel on the way drops it, and an enhanced save keeps it (`savegame.md`, section 21, `openhoi_reserve_rebase`).
 - **Each hour it does nothing but ask whether it goes on**: with no base it is over; while the unit is returning to
   base it goes on; otherwise it goes on only while the unit lies in its province with no way. What every air order
   asks each hour is run and its answer thrown away, so **no date and no range ends a reserve** - a new order, a

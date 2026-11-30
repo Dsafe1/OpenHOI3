@@ -36,6 +36,13 @@ public sealed class CMission
 	/// </summary>
 	public bool ReturnToBase { get; set; }
 
+	/// <summary>
+	/// An air reserve's, under the enhanced fix <c>air_reserve_rebase</c>: the order made another airfield the unit's
+	/// base, and its arrival there still costs half its wings' organisation, as a change of base's does. Kept by an
+	/// enhanced save (<c>docs/mechanics/fleetsandair.md</c>, section 5.1).
+	/// </summary>
+	public bool RebaseOwed { get; set; }
+
 	/// <summary>The fleet a patrol shadows or an interceptor is after, or null.</summary>
 	public CUnit? Target { get; set; }
 

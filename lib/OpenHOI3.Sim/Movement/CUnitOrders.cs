@@ -19,6 +19,20 @@ public static class CUnitOrders
 	private const long OrganisationAfterRebase = 500;
 
 	/// <summary>
+	/// An air unit landed at a new base: every wing's organisation halved, each cut to the thousandth
+	/// (<c>docs/mechanics/fleetsandair.md</c>, section 5). A change of base's arrival, and under the enhanced fix
+	/// <c>air_reserve_rebase</c> a reserve's that moved its unit.
+	/// </summary>
+	public static void LandAtNewBase(CUnit unit)
+	{
+		foreach (CSubUnit wing in unit.SubUnits)
+		{
+			long kept = wing.Organisation.Raw * OrganisationAfterRebase / CFixedPoint.Scale;
+			wing.Organisation = new CFixedPoint(kept < 0 ? 0 : kept);
+		}
+	}
+
+	/// <summary>
 	/// How far the unit reaches: the shortest <c>range</c> among its ships or wings, in
 	/// the units distances between provinces are measured in.
 	/// </summary>
@@ -596,11 +610,7 @@ public static class CUnitOrders
 				}
 				if (unit.Location == target)
 				{
-					foreach (CSubUnit wing in unit.SubUnits)
-					{
-						long kept = wing.Organisation.Raw * OrganisationAfterRebase / CFixedPoint.Scale;
-						wing.Organisation = new CFixedPoint(kept < 0 ? 0 : kept);
-					}
+					LandAtNewBase(unit);
 					Clear(unit);
 					break;
 				}

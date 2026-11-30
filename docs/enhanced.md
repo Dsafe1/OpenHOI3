@@ -397,6 +397,12 @@ Begun 2026-11-21; as of 2026-11-27.
   under the mod's `OPENHOI_MODIFIERS_TOTAL` (`mechanics/provinceview.md`, section 7; `CBuildingContributions`). Display
   only. A name a mod may go without; both arms tested.
 
+- ✅ **`air_reserve_rebase`, 2026-11-30**, by the user's word: "air reserve mission should take away org like rebase
+  when the wing needs to move to another base". An air reserve that makes another airfield its unit's base halves
+  every wing's organisation the first hour the unit is there, as a change of base does; one at the unit's own base
+  costs nothing (`mechanics/fleetsandair.md`, section 5.1; `CAirReserve`). What is owed rides on the order and is kept
+  by an enhanced save (`openhoi_reserve_rebase`). A name a mod may go without; both arms tested.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -683,6 +689,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Air
 
+- ✅ **An air reserve moves its unit to another airfield for nothing.** **Mended by the fix `air_reserve_rebase`, 2026-11-30.** The reserve makes its province's airfield the unit's base at once and flies it there, and takes nothing off its organisation on arrival, where a change of base to the same airfield halves it - so a reserve is a free change of base. `fleetsandair.md`, 5.1. *Oversight.* Risk: small; a reserve's wings arrive at half their organisation and swap in that way until they recover.
 - ✅ **A unit once joined is never reinforced by a reserve again.** A unit another is ordered to join is marked so that a reserve's exchange passes over it, and the order's end sets the mark again where it was meant to clear it; a join-fleet order's end marks its fleet too. Nothing saves the mark, so a load clears it. Here the air reserve passes over a unit only while a join towards it stands. `fleetsandair.md`, 5.1. *Bug.* Risk: small.
 - ❌ **An air reserve's top-up never runs, and its message has no type.** Besides swapping wings one for one, the reserve was meant to send wings off as a new unit to join a unit short of them; the two counts by type it needs are each made into a copy that is thrown away, so both are always nought and the step is never reached - the same slip leaves every air order's count by type nought in every save. And the day's exchange posts `REINFORCE_AIR`, which `interface/messagetypes.txt` does not declare, so the player is told through no message type. `fleetsandair.md`, 5.1. *Bug.* Risk: small.
 - ✅ **A wing's defence does nothing.** **Mended by the fix `air_defence_counts`, 2026-11-27.** Neither its defence nor `air_defence` counts. Confirmed: "Yes thats a bug in the original." `aircombat.md`, 8 and 9. *Bug.* Risk: large.
