@@ -20,7 +20,29 @@ public static class CLobbyRulesText
 
 	public const string ReplayTip = "Records the game beside its saves, so that it can be played back from its start "
 		+ "to any of its saves.\nA recorded game is saved and loaded once as it begins, and loaded twice when a save "
-		+ "is played on. A recording plays back only on the engine and the files it was made with.";
+		+ "is played on. A recording plays back only on the engine and the files it was made with.\nThe recordings kept "
+		+ "hold $SIZE$; one no save leads to any more is deleted at the main menu.";
+
+	/// <summary>What the rule's tooltip has said in place of the bytes the recordings hold (<c>docs/replay.md</c>, section 10.1).</summary>
+	public const string SizeToken = "$SIZE$";
+
+	/// <summary>The rule's tooltip with the bytes the recordings hold said in place of <see cref="SizeToken"/>.</summary>
+	public static string ReplayTipHolding(string tip, long bytes) => tip.Replace(SizeToken, Size(bytes));
+
+	/// <summary>
+	/// A number of bytes as a player reads it: whole kilobytes, rounded up, under a megabyte - <c>560 KB</c> - and
+	/// megabytes with one place above it, <c>48.3 MB</c>; a kilobyte being 1024 bytes and a megabyte 1024 of those.
+	/// </summary>
+	public static string Size(long bytes)
+	{
+		const long Kilobyte = 1024;
+		const long Megabyte = Kilobyte * Kilobyte;
+		if (bytes < Megabyte)
+		{
+			return ((bytes + Kilobyte - 1) / Kilobyte).ToString(System.Globalization.CultureInfo.InvariantCulture) + " KB";
+		}
+		return (bytes / (double)Megabyte).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " MB";
+	}
 	public const string OtherFiles = "Allow other files";
 
 	public const string OtherFilesTip = "Lets a player in whose game files are not the host's, as long as the engine, "

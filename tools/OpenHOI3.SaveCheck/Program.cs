@@ -372,6 +372,12 @@ if (args.Length > 0 && args[0] == "replaysave")
 	return CReplaySaveCheck.Run(args);
 }
 
+// The recordings beside a folder of saves that no save leads to, listed - and deleted with `delete` (docs/replay.md, section 10.1).
+if (args.Length > 0 && args[0] == "replayclear")
+{
+	return CReplayClearCheck.Run(args);
+}
+
 // A host's game and a client's with nothing between them but the lines two machines would send (docs/multiplayer.md).
 if (args.Length > 0 && args[0] == "twomachines")
 {

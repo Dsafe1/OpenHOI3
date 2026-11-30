@@ -497,6 +497,29 @@ public partial class Main : Control
 		_cursors.Show(Content.Cursors.ECursor.Normal);
 		_menuReached = true;
 		frontEnd.Begin();
+		// The recordings no save leads to any more, cleared at the main menu, where nothing of this run's records - on a
+		// worker, the saves' tops read (docs/replay.md, section 10.1).
+		string saveFolder = frontEnd.SaveFolder;
+		_ = Task.Run(() => ClearRecordings(saveFolder));
+	}
+
+	/// <summary>Clears the recordings beside a folder of saves that no save leads to, and says what it took.</summary>
+	private static void ClearRecordings(string saveFolder)
+	{
+		try
+		{
+			Content.Replays.CReplayCleared cleared = Content.Replays.CReplayClearing.Clear(saveFolder, System.DateTime.UtcNow,
+				problem => GD.Print($"Replays: {problem}"));
+			if (cleared.Recordings > 0)
+			{
+				GD.Print($"Replays: {cleared.Recordings} recordings no save leads to cleared, "
+					+ $"{Interface.Screens.CLobbyRulesText.Size(cleared.Bytes)}.");
+			}
+		}
+		catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
+		{
+			CDiagnostics.Warn($"Replays: the recordings were not cleared: {failed.Message}");
+		}
 	}
 
 	/// <summary>Whether a front end has been shown, the first alone playing the developer's clicks.</summary>

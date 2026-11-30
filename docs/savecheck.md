@@ -62,6 +62,7 @@ something to be set beside; they are not what it gives today.
 | `replaycheck` | its own |
 | `replayload` | its own |
 | `replaysave` | under `replayload` |
+| `replayclear` | under `replayload` |
 | `reload` | its own |
 | `supply` | its own |
 | `supplypass` | its own |
@@ -680,6 +681,15 @@ base game. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` play
 save back with no screen and says where each recording ended or stopped fitting - the look to take when a replay
 made in play stops. Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
+
+`OpenHOI3.SaveCheck replayclear <save folder> [delete]` lists the recordings beside a folder of saves that no save
+leads to, which the client deletes at its main menu, with what each holds and what stays - and deletes them only
+with `delete` (`docs/replay.md`, section 10.1). On 2026-11-30, over the player's three BlackICE folders without
+`delete`: 16.0rc1 15.9 MB, nothing to clear; 16.0rc2 17.1 MB, 3 recordings to clear, 6.8 MB - three new games'
+starts of 2.3 MB whose recordings hold a header alone; the working copy's 47.5 MB, 3 to clear, 2.3 MB - one start and
+two recordings of a header's 1 KB begun from a save - its 34 saves' tops read at once. A copy of the 16.0rc2 folder
+in a scratch player's folder, the client brought to its main menu: `Replays: 3 recordings no save leads to cleared,
+6.8 MB`, the one recording a save leads to left with its start, 10.3 MB.
 
 ## `reload`
 

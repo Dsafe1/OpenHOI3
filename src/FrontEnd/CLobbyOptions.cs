@@ -173,7 +173,11 @@ public partial class CLobbyOptions : Control
 			if (_rules.TryFindButton(ReplayButton + "_help") is { } replayHelp)
 			{
 				string replayTip = CLobbyRulesText.Text(Localise, CLobbyRulesText.ReplayTipKey, CLobbyRulesText.ReplayTip);
-				replayHelp.Tooltip = () => new Interface.Tooltips.CTooltip { Text = replayTip };
+				// How much the recordings beside this machine's saves hold, said where the mod's text asks for it ($SIZE$).
+				replayHelp.Tooltip = () => new Interface.Tooltips.CTooltip
+				{
+					Text = CLobbyRulesText.ReplayTipHolding(replayTip, Content.Replays.CReplayClearing.Held(_frontEnd.SaveFolder)),
+				};
 			}
 			if (_rules.TryFindElement(ReplayButton + "_label") is CGuiTextBox replayLabel)
 			{

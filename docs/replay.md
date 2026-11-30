@@ -335,6 +335,24 @@ So the game that led to any save is **a chain of recordings** (`CReplayStore.Cha
 was begun at. Loading an older save and playing on begins another recording with the same parent: a fork, and both
 lines keep.
 
+**A recording no save leads to any more is deleted at the main menu** (`CReplayClearing`, 2026-11-30, the user's
+choice of that day: automatically, not by a button) - an autosave written over, a game left without saving, a save
+deleted outside the game. Each time the front end comes up, a worker reads the top of every save in the folder for its
+place - the first megabyte, the whole file only where that does not hold the engine's line whole - and follows each
+place up its parents as far as they go; a recording none of them reaches is deleted with its start. **Kept whatever
+leads to it**: a recording one of whose files was written in the last ten minutes, and one whose file cannot be
+deleted - another run of the program writing it, which holds it open; its start stays with it. Nothing of the
+program's own records at the main menu. What was cleared goes to the log, `Replays: 3 recordings no save leads to
+cleared, 6.8 MB`.
+
+**How much the recordings hold is said in the lobby**, on the `?` beside the rule's tick: `$SIZE$` in
+`OPENHOI_RULE_RECORD_REPLAY_TIP` is the bytes of every recording and start in the folder, read as the tooltip shows -
+whole kilobytes under a megabyte, `560 KB`, and megabytes with one place above, `48.3 MB` (`CLobbyRulesText.Size`).
+A mod's text without it says nothing of it.
+
+`OpenHOI3.SaveCheck replayclear <save folder> [delete]` lists what would be cleared and what stays, and deletes only
+with `delete` (`docs/savecheck.md`).
+
 ### 10.2 Recording
 
 **The lobby's rule `record_replay`** (`CGamePlaySettings.RecordReplay`; the tick is in the mod's window
@@ -416,8 +434,8 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
 - ~~A game between machines~~ - the host's is recorded since the same day (section 14).
 - **Moving through a recording**: a playback runs every hour from the start. A start kept at each crossing, or at
   intervals, would let one begin late.
-- **Clearing recordings no save leads to**, and telling the player how much they hold: about 320 KB a month of 1936 in
-  the base game, 560 KB for BlackICE's first six days with its start.
+- ~~**Clearing recordings no save leads to**, and telling the player how much they hold: about 320 KB a month of 1936 in
+  the base game, 560 KB for BlackICE's first six days with its start.~~ Built 2026-11-30 (section 10.1).
 - **The second load of a save played on** could be spared wherever the mod's Lua is known to keep nothing.
 - **A recording that outlives its engine**: section 1's limit stands - it holds only while the rules do not change.
 
