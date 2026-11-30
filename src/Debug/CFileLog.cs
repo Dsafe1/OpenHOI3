@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Godot;
+using OpenHOI3.Content.Logs;
 
 namespace OpenHOI3.Debug;
 
@@ -11,7 +12,8 @@ namespace OpenHOI3.Debug;
 /// written to <c>openhoi3.log</c> in the player's folder's <c>logs</c>, where the original keeps its own
 /// (<c>OpenHOI3.Content.Logs.CLogFiles</c>; <c>docs/mechanics/logs.md</c>). The folder is known only once the install and the
 /// mod are, so what is logged before that is kept and written first. Each line is flushed as it is written, so a crash
-/// loses nothing of it. Godot may call it from any thread, so it locks.
+/// loses nothing of it. Godot may call it from any thread, so it locks. Each line is also kept in memory with its kind, for
+/// the page that shows them (<see cref="CLogLines"/>; <c>docs/mechanics/logs.md</c>, section 5).
 /// </summary>
 public partial class CFileLog : Logger
 {
@@ -63,8 +65,26 @@ public partial class CFileLog : Logger
 
 	public override void _LogMessage(string message, bool error)
 	{
-		Write((error ? "ERROR: " : "") + message.TrimEnd('\n', '\r'));
+		string text = message.TrimEnd('\n', '\r');
+		Write((error ? "ERROR: " : "") + text);
+		// Kept for the page of lines too (logs.md, section 5): a warning of the content library's is printed as a plain line
+		// with its word first, which marks it.
+		if (error)
+		{
+			CLogLines.Instance.Add(ELogKind.Error, text);
+		}
+		else if (text.StartsWith(WarningWord, StringComparison.Ordinal))
+		{
+			CLogLines.Instance.Add(ELogKind.Warning, text[WarningWord.Length..]);
+		}
+		else
+		{
+			CLogLines.Instance.Add(ELogKind.Info, text);
+		}
 	}
+
+	/// <summary>The word a warning of the content library's is printed after (<c>Main._Ready</c>).</summary>
+	public const string WarningWord = "WARNING: ";
 
 	public override void _LogError(string function, string file, int line, string code, string rationale, bool editorNotify,
 		int errorType, Godot.Collections.Array<ScriptBacktrace> scriptBacktraces)
@@ -73,6 +93,8 @@ public partial class CFileLog : Logger
 		string kind = errorType == (int)ErrorType.Warning ? "WARNING" : "ERROR";
 		string text = rationale.Length > 0 ? rationale : code;
 		Write($"{kind}: {text}\n   at: {function} ({file}:{line})");
+		CLogLines.Instance.Add(errorType == (int)ErrorType.Warning ? ELogKind.Warning : ELogKind.Error,
+			$"{text}\n   at: {function} ({file}:{line})");
 	}
 
 	private void Write(string text)

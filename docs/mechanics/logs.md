@@ -83,3 +83,21 @@ pairs like `MANPOWER` and `manpower` that the original keeps apart.
 
 A tool reports to standard error unless it says otherwise: a problem as `PROBLEM: `. `OpenHOI3.SaveCheck modsurvey`
 gathers problems and warnings alike as its findings.
+
+## 5. The lines in memory, for a page
+
+*Ours*, asked for on 2026-11-30 - "a "logs" page to the debug imgui page which acts as a sink for all logs, but include
+filtering options too": **every line the two logs are given is also kept in memory** (`OpenHOI3.Content.Logs.CLogLines`),
+numbered from one at the program's start, stamped with the time and marked with its kind:
+
+| kind | what |
+| --- | --- |
+| `info` | a plain line Godot logs - our prints, the engine's, a script's |
+| `warning` | a line printed as a warning of the content library's (`CDiagnostics.Warn`, its word taken off), or one the engine raises as a warning, with where |
+| `error` | a line printed as an error, or one the engine raises as an error, with where |
+| `problem` | a fault in the files, as the validation log lists it - each once |
+
+The last **100,000** are kept and the oldest go. A start of BlackICE gives 32,091 lines on 2026-11-30, 32,031 of them
+problems - so the first count of 20,000 lost the run's first lines before a game began, and was raised the same day. A
+mod's page reads them through `OpenHOI3.Logs` (`modwindows.md`, section 6.7); BlackICE's is Logs, under its Debug
+tab. The files are written as before; the page changes none of them.

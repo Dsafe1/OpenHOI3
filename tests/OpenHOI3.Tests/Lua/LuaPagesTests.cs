@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using OpenHOI3.Content;
+using OpenHOI3.Content.Logs;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Lua;
 using OpenHOI3.Sim;
@@ -563,6 +564,64 @@ public sealed class LuaPagesTests : IDisposable
 			windows.Draw(windows.Pages[0], Ger, canvas);
 			// The combo's choice is counted from one on the page's side.
 			Assert.Equal("Text new true 3 1", canvas.Calls[^1]);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void APageReadsTheLogAsItDrawsTheLinesAfterTheLastItHas()
+	{
+		Page("logs", "local ImGui = OpenHOI3.ImGui local had = 0 return { Draw = function() "
+			+ "local read = OpenHOI3.Logs.Read(had) ImGui.Text('from ' .. read.first .. ' to ' .. read.last) "
+			+ "for _, line in ipairs(read.lines) do ImGui.Text(line.number .. ' ' .. line.kind .. ' ' .. line.time .. ' ' .. line.text) "
+			+ "had = line.number end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			var time = new DateTime(2026, 11, 30, 9, 5, 7);
+			windows.LogLines = new CLogLines(3);
+			windows.LogLines.Add(ELogKind.Info, "lost", time);
+			windows.LogLines.Add(ELogKind.Warning, "LUA Error: 100% wrong", time);
+			windows.LogLines.Add(ELogKind.Error, "failed\n   at: here (file.cs:12)", time);
+			windows.LogLines.Add(ELogKind.Problem, "events/a.txt:4: 'limit' is no condition [UnknownKey]", time);
+
+			// Drawn, not gathered: the log is not the game's, and the oldest line is gone with the ring full.
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[]
+			{
+				"Text from 2 to 4",
+				"Text 2 warning 09:05:07 LUA Error: 100% wrong",
+				"Text 3 error 09:05:07 failed\n   at: here (file.cs:12)",
+				"Text 4 problem 09:05:07 events/a.txt:4: 'limit' is no condition [UnknownKey]",
+			}, canvas.Calls);
+
+			// The next frame reads only what is new.
+			windows.LogLines.Add(ELogKind.Info, "new", time);
+			canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text from 3 to 5", "Text 5 info 09:05:07 new" }, canvas.Calls);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void APageDrawsOnlyTheRowsOfALongListInViewAndALoopLeftEarlyIsEnded()
+	{
+		Page("clipped", "local ImGui = OpenHOI3.ImGui return { Draw = function() "
+			+ "for first, last in ImGui.ListClipper(3, 20) do for i = first, last do ImGui.Text('row ' .. i) end end "
+			+ "for first, last in ImGui.ListClipper(5) do ImGui.Text(first .. '-' .. last) break end end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[]
+			{
+				"ListClipperBegin 3 20", "ListClipperStep 0 3", "Text row 1", "Text row 2", "Text row 3", "ListClipperStep done",
+				// Left in its first run: ended with the drawing, as anything a page leaves open is.
+				"ListClipperBegin 5 0", "ListClipperStep 0 5", "Text 1-5", "ListClipperEnd",
+			}, canvas.Calls);
 			Assert.Empty(_reports);
 		}
 	}

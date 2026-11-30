@@ -324,6 +324,52 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void PopId() => ImGui.PopID();
 
+	/// <summary>The list clippers being asked for runs, the innermost on top; each made by the library and freed here.</summary>
+	private readonly Stack<ImGuiListClipperPtr> _clippers = new();
+
+	public unsafe void ListClipperBegin(int count, float rowHeight)
+	{
+		var clipper = new ImGuiListClipperPtr(ImGuiNative.ImGuiListClipper_ImGuiListClipper());
+		clipper.Begin(System.Math.Max(0, count), rowHeight > 0f ? rowHeight : -1f);
+		_clippers.Push(clipper);
+	}
+
+	public bool ListClipperStep(out int first, out int end)
+	{
+		first = 0;
+		end = 0;
+		if (_clippers.Count == 0)
+		{
+			return false;
+		}
+		ImGuiListClipperPtr clipper = _clippers.Peek();
+		if (clipper.Step())
+		{
+			first = clipper.DisplayStart;
+			end = clipper.DisplayEnd;
+			return true;
+		}
+		// The library has ended it with its last run.
+		_clippers.Pop();
+		clipper.Destroy();
+		return false;
+	}
+
+	public void ListClipperEnd()
+	{
+		if (_clippers.Count == 0)
+		{
+			return;
+		}
+		ImGuiListClipperPtr clipper = _clippers.Pop();
+		clipper.End();
+		clipper.Destroy();
+	}
+
+	public float GetScrollY() => ImGui.GetScrollY();
+
+	public float GetScrollMaxY() => ImGui.GetScrollMaxY();
+
 	public void BeginDisabled(bool disabled) => ImGui.BeginDisabled(disabled);
 
 	public void EndDisabled() => ImGui.EndDisabled();

@@ -186,7 +186,7 @@ public partial class Main : Control
 		// stack trace to anything pushed, which is worth having for an error and is
 		// noise for a warning: these describe the install's files, and where in our
 		// code the line was written says nothing about them.
-		CDiagnostics.WarnSink = message => GD.Print("WARNING: " + message);
+		CDiagnostics.WarnSink = message => GD.Print(Debug.CFileLog.WarningWord + message);
 		CDiagnostics.ErrorSink = message => GD.PushError(message);
 		// A fault in the install's or the mods' own files goes to the validation log, one to a line (docs/mechanics/logs.md).
 		CDiagnostics.ProblemSink = Debug.CValidationLog.Instance.Write;

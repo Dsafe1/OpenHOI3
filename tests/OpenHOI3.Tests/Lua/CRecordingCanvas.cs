@@ -246,6 +246,51 @@ public sealed class CRecordingCanvas : IModWindowCanvas
 	public void TreePop() => Calls.Add("TreePop");
 	public void PushId(string id) => Calls.Add("PushID " + id);
 	public void PopId() => Calls.Add("PopID");
+	/// <summary>The list clippers begun, the innermost on top: how many rows, and whether its one run - all of them - was given.</summary>
+	private readonly Stack<(int Rows, bool Given)> _clippers = new();
+
+	public void ListClipperBegin(int count, float rowHeight)
+	{
+		Calls.Add($"ListClipperBegin {count} {rowHeight}");
+		_clippers.Push((count, false));
+	}
+
+	public bool ListClipperStep(out int first, out int end)
+	{
+		first = 0;
+		end = 0;
+		if (_clippers.Count == 0)
+		{
+			return false;
+		}
+		(int rows, bool given) = _clippers.Pop();
+		if (given)
+		{
+			Calls.Add("ListClipperStep done");
+			return false;
+		}
+		_clippers.Push((rows, true));
+		end = rows;
+		Calls.Add($"ListClipperStep 0 {rows}");
+		return true;
+	}
+
+	public void ListClipperEnd()
+	{
+		Calls.Add("ListClipperEnd");
+		if (_clippers.Count != 0)
+		{
+			_clippers.Pop();
+		}
+	}
+
+	/// <summary>What <see cref="GetScrollY"/> and <see cref="GetScrollMaxY"/> answer.</summary>
+	public (float Y, float Most) Scroll { get; set; }
+
+	public float GetScrollY() => Scroll.Y;
+
+	public float GetScrollMaxY() => Scroll.Most;
+
 	public void BeginDisabled(bool disabled) => Calls.Add("BeginDisabled " + disabled);
 	public void EndDisabled() => Calls.Add("EndDisabled");
 }

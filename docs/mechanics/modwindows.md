@@ -106,6 +106,8 @@ place and size, which the library remembers - is the engine's; a page draws what
 | a tooltip of the page's own | `BeginTooltip()` ... `EndTooltip()` - what is drawn between them is the tooltip at the mouse, for more than `SetTooltip`'s one text: a coloured line, several. Left open, it is ended with the page's drawing |
 | several lines | `PlotMany(id, series [, height, axes])`, answering the step under the mouse or nil - with `axes`, `{ x = , y = , from = , to = }`, the least and the most value stand left of the frame, `y` over it, and under it `from` and `to` at its ends with `x` between them; while the mouse is over the frame an upright line stands at the nearest step, which is what the call answers, for the page to say that step's values in a tooltip (2026-11-24: "make the cursor show a tooltip with the values at that point"). every series `{ first = , colour = { r, g, b, a }, values = { } }` in one frame as wide as the room there is: across from the earliest `first` to the latest last step, so that a series beginning later stands where it belongs; up from the least value among them all to the most; each line in its own colour, a pixel and a half thick. Built 2026-11-24 for the Statistics page's "One plot" |
 | a line | `PlotLines(label, values [, width, height, text])` - a line through a list of numbers, one after another at even steps across the width, between the lowest and the highest of them; the library's own, which says the value under the mouse. The list crosses into the engine as one text, a series being longer than a call takes arguments |
+| a long list | `for first, last in ImGui.ListClipper(count [, height]) do for row = first, last do ... end end` - only the rows in view of a list of `count` rows of one height are drawn, the library's list clipper: the loop gives each run of rows to draw, counted from one, both drawn. A height of nought or none is measured on the first row. A loop left early is ended with the page's drawing. Under it `ListClipperBegin(count, height)` and `ListClipperStep()`, answering `more, first, last`. Built 2026-11-30 for the Logs page, whose list runs to tens of thousands of lines |
+| scrolling | `GetScrollY()`, `GetScrollMaxY()` - how far the part being drawn is scrolled down and how far it can be, in pixels: at its foot where the two are equal, which is how a list that follows its newest line knows to go on following |
 
 **A text is a text**: a percent sign in what a page gives `TextDisabled`, `TextWrapped`, `TextColored` or
 `SetTooltip` is drawn as one. The library takes those four as a format in the C manner, and a page's "100%" lost its
@@ -352,6 +354,31 @@ page with no screen. And on 2026-11-27 in the client, on BlackICE's working copy
 with a line put into the page for the run and taken out again that gave the order for `air_defence_counts`, 42 of
 43, the game paused. **No box was ticked by the mouse** - a scripted click does not reach the library's window
 (section 8) - so the ticking is to be tried by hand, and so is what a client sees between two machines.
+
+### 6.7 The program's log: `OpenHOI3.Logs`
+
+For a page that shows every log line - asked for on 2026-11-30, "a "logs" page to the debug imgui page which acts as a
+sink for all logs, but include filtering options too". BlackICE's is Logs, under its Debug tab. Nothing like it is in
+the original or in BiceLib.
+
+- **`OpenHOI3.Logs.Read(after [, most])`** answers `{ first, last, lines }`: the number of the oldest line still kept,
+  the number of the last line logged, and the lines after the number given, the oldest first - at most `most` of
+  them where it is given - each `{ number, time, kind, text }`. `time` is `HH:MM:SS` on the clock of the machine;
+  `kind` is `info`, `warning`, `error` or `problem`; `text` is the line as it was logged, and may run over several
+  lines - an engine error with where it was raised.
+- **It asks no game**, so a page reads it as it draws: `Read(last)` every frame costs only what is new.
+
+**What the lines are**: everything `openhoi3.log` and `openhoi3_validation.log` are given, from the program's start
+(`logs.md`, section 5) - kept in memory by `CLogLines`, the last 100,000. Characters outside Latin-1 come into the
+Lua as `?`, as every text crosses into it.
+
+Checked by `LuaPagesTests` - a page reading the lines, the oldest gone from a full ring, and the next frame given
+only what is new - and `LogLinesTests`. `OpenHOI3.SaveCheck pages <install> engine/logs 0 GER mod="BlackICE GitHub"`
+draws BlackICE's page with no screen, the tool's own reports as its lines. And on 2026-11-30 in the client, on
+BlackICE's working copy with `--screen=modwindows:logs`: a new game's 32,091 lines - 56 plain, 4 warnings, 32,031
+problems - the page opened at the newest line; and, with a filter put into the page for the run and taken out
+again, `Stand-In` without `GARAMOND` and the problems switched off, 28 lines, matched without case. **Nothing was
+typed by the keyboard or ticked by the mouse** - a scripted click does not reach the library's window (section 8).
 
 ## 7. How it is drawn
 

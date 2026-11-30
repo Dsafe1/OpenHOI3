@@ -28,6 +28,7 @@ public sealed class CLuaImGui
 		Id,
 		Disabled,
 		Tooltip,
+		Clipper,
 	}
 
 	/// <summary>The functions, as <c>OpenHOI3.ImGui</c> names them.</summary>
@@ -39,6 +40,7 @@ public sealed class CLuaImGui
 		"IsItemActive", "IsItemDeactivatedAfterEdit", "WindowSetting", "SetWindowSetting", "ProgressBar", "PlotLines", "PlotMany", "InputFloat", "IsWindowFocused", "IsKeyPressed", "SetScrollHereY", "SetClipboardText", "ImageSize", "Image",
 		"TableNextRow", "TableNextColumn", "EndTable", "BeginTabBar", "EndTabBar", "BeginTabItem", "EndTabItem",
 		"BeginChild", "EndChild", "TreeNode", "TreePop", "PushID", "PopID", "BeginDisabled", "EndDisabled", "BeginTooltip", "EndTooltip",
+		"ListClipperBegin", "ListClipperStep", "GetScrollY", "GetScrollMaxY",
 	};
 
 	private const string GlobalPrefix = "__ohoi_ig_";
@@ -136,6 +138,10 @@ public sealed class CLuaImGui
 			["EndDisabled"] = call => End(call, EScope.Disabled),
 			["BeginTooltip"] = BeginTooltip,
 			["EndTooltip"] = call => End(call, EScope.Tooltip),
+			["ListClipperBegin"] = ListClipperBegin,
+			["ListClipperStep"] = ListClipperStep,
+			["GetScrollY"] = call => call.Return((double)(Canvas?.GetScrollY() ?? 0f)),
+			["GetScrollMaxY"] = call => call.Return((double)(Canvas?.GetScrollMaxY() ?? 0f)),
 		};
 		var glue = new StringBuilder("OpenHOI3.ImGui = { ");
 		foreach (string name in Names)
@@ -176,7 +182,12 @@ public sealed class CLuaImGui
 			+ "return many(id, height or 0, tostring(axes.x or ''), tostring(axes.y or ''), tostring(axes.from or ''), "
 			+ "tostring(axes.to or ''), unpack(texts)) end ");
 		glue.Append("local combo = OpenHOI3.ImGui.Combo OpenHOI3.ImGui.Combo = function(label, index, items) "
-			+ "return combo(label, index, unpack(items or {})) end");
+			+ "return combo(label, index, unpack(items or {})) end ");
+		// Only the rows in view of a long list, as a loop: for first, last in ImGui.ListClipper(count) do ... end, the rows
+		// counted from one, each run of them first to last. A loop left early is ended with the page's drawing.
+		glue.Append("local clipbegin, clipstep = OpenHOI3.ImGui.ListClipperBegin, OpenHOI3.ImGui.ListClipperStep "
+			+ "OpenHOI3.ImGui.ListClipper = function(count, height) clipbegin(tonumber(count) or 0, tonumber(height) or 0) "
+			+ "return function() local more, first, last = clipstep() if more then return first, last end end end");
 		lua.Run(Encoding.Latin1.GetBytes(glue.ToString()), "=OpenHOI3");
 	}
 
@@ -234,6 +245,9 @@ public sealed class CLuaImGui
 				break;
 			case EScope.Tooltip:
 				canvas.EndTooltip();
+				break;
+			case EScope.Clipper:
+				canvas.ListClipperEnd();
 				break;
 		}
 	}
@@ -328,6 +342,34 @@ public sealed class CLuaImGui
 			_open.Add(EScope.Disabled);
 		}
 		return 0;
+	}
+
+	/// <summary><c>ListClipperBegin(count [, height])</c>: a list of which only the rows in view are drawn, run by <c>ListClipperStep</c>.</summary>
+	private int ListClipperBegin(CLuaCall call)
+	{
+		if (Canvas is { } canvas)
+		{
+			canvas.ListClipperBegin(call.Integer(1), call.ArgumentCount >= 2 ? (float)call.Number(2) : 0f);
+			_open.Add(EScope.Clipper);
+		}
+		return 0;
+	}
+
+	/// <summary>
+	/// <c>ListClipperStep()</c>, answering <c>more, first, last</c>: the next run of rows in view, counted from one as a page
+	/// counts, both drawn; <c>false</c> when none is left, where the library has ended the list itself.
+	/// </summary>
+	private int ListClipperStep(CLuaCall call)
+	{
+		if (Canvas is { } canvas && _open.LastIndexOf(EScope.Clipper) is var at and >= 0)
+		{
+			if (canvas.ListClipperStep(out int first, out int end))
+			{
+				return call.ReturnMany(true, (double)(first + 1), (double)end);
+			}
+			_open.RemoveAt(at);
+		}
+		return call.ReturnMany(false);
 	}
 
 	/// <summary>A tooltip the page draws into; ended with the page's drawing where the page leaves it open.</summary>

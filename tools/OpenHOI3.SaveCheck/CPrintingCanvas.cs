@@ -21,6 +21,9 @@ public class CPrintingCanvas : DispatchProxy
 	/// </summary>
 	public (int Column, bool Descending) Sort { get; set; } = (-1, false);
 
+	/// <summary>The list clippers begun, the innermost on top: how many rows, and whether its one run was given.</summary>
+	private readonly Stack<(int Rows, bool Given)> _clippers = new();
+
 	public static (IModWindowCanvas Canvas, CPrintingCanvas Kept) Create()
 	{
 		IModWindowCanvas canvas = Create<IModWindowCanvas, CPrintingCanvas>();
@@ -34,6 +37,35 @@ public class CPrintingCanvas : DispatchProxy
 			return null;
 		}
 		Calls.Add((method.Name, arguments?.ToArray() ?? Array.Empty<object?>()));
+		// A list clipper gives every row in one run, there being no view to keep them to.
+		switch (method.Name)
+		{
+			case "ListClipperBegin":
+				_clippers.Push((arguments![0] is int count ? count : 0, false));
+				return null;
+			case "ListClipperStep":
+				// Both out values set whatever is answered: the proxy unboxes them into the caller's.
+				arguments![0] = 0;
+				arguments[1] = 0;
+				if (_clippers.Count == 0 || _clippers.Peek().Given)
+				{
+					if (_clippers.Count != 0)
+					{
+						_clippers.Pop();
+					}
+					return false;
+				}
+				(int rows, _) = _clippers.Pop();
+				_clippers.Push((rows, true));
+				arguments[1] = rows;
+				return true;
+			case "ListClipperEnd":
+				if (_clippers.Count != 0)
+				{
+					_clippers.Pop();
+				}
+				return null;
+		}
 		Type answer = method.ReturnType;
 		if (answer == typeof(bool))
 		{

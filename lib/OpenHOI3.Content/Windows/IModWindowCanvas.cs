@@ -141,6 +141,25 @@ public interface IModWindowCanvas
 	void PushId(string id);
 	void PopId();
 
+	/// <summary>
+	/// A list of so many rows of one height, of which only those in view are to be drawn - the library's list clipper.
+	/// A height of nought or less is measured on the first row. Asked for its runs with <see cref="ListClipperStep"/> until
+	/// that answers false, which ends it; <see cref="ListClipperEnd"/> ends one left before then.
+	/// </summary>
+	void ListClipperBegin(int count, float rowHeight);
+
+	/// <summary>The next run of rows to draw, from <paramref name="first"/> up to and not with <paramref name="end"/>, counted from nought; false when none is left, which ends the list.</summary>
+	bool ListClipperStep(out int first, out int end);
+
+	/// <summary>Ends the list last begun that is still asked for runs.</summary>
+	void ListClipperEnd();
+
+	/// <summary>How far the part being drawn is scrolled down, in pixels.</summary>
+	float GetScrollY();
+
+	/// <summary>How far down it can be scrolled at most: at its foot where <see cref="GetScrollY"/> is as much.</summary>
+	float GetScrollMaxY();
+
 	/// <summary>What follows is greyed and takes no press, until the matching end - where <paramref name="disabled"/> is false, it is as ever.</summary>
 	void BeginDisabled(bool disabled);
 	void EndDisabled();

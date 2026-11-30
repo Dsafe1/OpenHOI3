@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Definitions;
+using OpenHOI3.Content.Logs;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Lua;
@@ -40,6 +41,13 @@ internal static class CPagesLook
 
 		var warnings = new List<string>();
 		var reports = new List<string>();
+		// What the content reports is kept as the client keeps it, for a page that shows the log (logs.md, section 5).
+		Action<string> problems = CDiagnostics.ProblemSink;
+		CDiagnostics.ProblemSink = problem =>
+		{
+			problems(problem);
+			CLogLines.Instance.Add(ELogKind.Problem, problem);
+		};
 		CDirectorySettings directories = CToolDirectories.At(args[1]);
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		using var display = new CAiScripts(directories, reports.Add);
@@ -75,6 +83,11 @@ internal static class CPagesLook
 		simulation.RunHours(hours);
 		simulation.Pump();
 		windows.Collect(state, page, tag);
+		// The loaders' warnings, which the client prints, are the log's warnings.
+		foreach (string warning in warnings)
+		{
+			CLogLines.Instance.Add(ELogKind.Warning, warning);
+		}
 		(IModWindowCanvas canvas, CPrintingCanvas kept) = CPrintingCanvas.Create();
 		if (sort != 0)
 		{

@@ -2322,6 +2322,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   steps sorted by the heading clicked (`BeginSortedTable`, `modwindows.md`, section 4). Tried with
   `OpenHOI3.SaveCheck pages`. **Not in it**: the scripts' own methods (`CLuaState.Profile`, which the profile tool
   can set), a frame's parts - the map, the HUD - and anything of the screens' drawing but Godot's totals.
+- **The program's log for a mod's page is built and its filters not typed into by hand** (2026-11-30,
+  `logs.md`, section 5; `modwindows.md`, section 6.7): every line of the two logs kept in memory, the last 100,000,
+  and `OpenHOI3.Logs.Read` for a page, with `ImGui.ListClipper` and the scroll's two figures for a long list;
+  BlackICE's page, Logs under Debug, is in its working copy. Seen in the client with all of a start's 32,091 lines,
+  and with a filter set in the page's file for the run; the boxes, Clear and Copy are to be tried by hand.
 - **The display lines after BiceLib's are built and not reviewed in play** (2026-11-26, `enhanced.md`, *What is
   built*): the leader window's skill, Ctrl on "remove all leaders", a scrolling tooltip, `kill_leader`'s and
   `load_oob`'s texts, the manpower tooltip's breakdown, a unit's figures and damage in a battle's tooltip, and the

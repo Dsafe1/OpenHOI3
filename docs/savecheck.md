@@ -479,8 +479,10 @@ corps 8, an army 7, an army group 6. The base game: five. Run it after touching 
 the pages by tab, every Lua error told, and - given a page's name, `engine/profiler` - what that page draws on a new
 game, gathered, the hours run with the install's Lua at work, gathered again and drawn into a canvas that keeps what
 it was asked (`docs/mechanics/modwindows.md`). Nothing is pressed, but `sort=-4` has a sorted table answer its fourth
-heading as clicked, the largest first. On 2026-11-26 BlackICE has 34 pages and none fails
-to load. Run it after touching `CLuaWindows`, `CLuaImGui` or a page.
+heading as clicked, the largest first; a list clipper gives all its rows in one run. The content's problems and the
+loaders' warnings are kept as the client keeps its log, for a page that shows it (`engine/logs`). On 2026-11-26 BlackICE
+has 34 pages and none fails to load; on 2026-11-30, 36, the Logs page drawn with no Lua error. Run it after touching
+`CLuaWindows`, `CLuaImGui` or a page.
 
 ## `enhancedstart`
 

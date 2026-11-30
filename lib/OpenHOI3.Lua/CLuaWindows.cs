@@ -131,6 +131,16 @@ public sealed class CLuaWindows : IModPages
 		"return result end, " +
 		"Reset = function() profilereset() end, " +
 		"Stop = function() profilestop() end } " +
+		// The program's log (modwindows.md, section 6.7): the lines after the last a page has, each a record between
+		// separators. No game is asked, so a page may read it as it draws.
+		"local logs = __ohoi_w_logs __ohoi_w_logs = nil " +
+		"local logkinds = { 'info', 'warning', 'error', 'problem' } " +
+		"OpenHOI3.Logs = { Read = function(after, most) " +
+		"local first, last, joined = logs(tonumber(after) or 0, tonumber(most) or 0) local lines = {} " +
+		"for record in string.gmatch(joined, '[^\\30]+') do " +
+		"local number, time, kind, text = string.match(record, '^(%d+)\\31([^\\31]*)\\31(%d)\\31(.*)$') " +
+		"if number ~= nil then lines[#lines + 1] = { number = tonumber(number), time = time, kind = logkinds[tonumber(kind) + 1], text = text } end end " +
+		"return { first = first, last = last, lines = lines } end } " +
 		// The game's date, and a date as the number of its day and back: years of 365 days, as the game counts.
 		"local today, daynumber, dateof = __ohoi_w_today, __ohoi_w_daynumber, __ohoi_w_dateof " +
 		"__ohoi_w_today, __ohoi_w_daynumber, __ohoi_w_dateof = nil, nil, nil " +
@@ -233,6 +243,7 @@ public sealed class CLuaWindows : IModPages
 		lua.SetGlobal("__ohoi_w_dateof", (CLuaFunction)DateOf);
 		lua.SetGlobal("__ohoi_w_combattally", (CLuaFunction)CombatTally);
 		lua.SetGlobal("__ohoi_w_lastcombats", (CLuaFunction)LastCombats);
+		lua.SetGlobal("__ohoi_w_logs", (CLuaFunction)Logs);
 		lua.SetGlobal("__ohoi_w_profile", (CLuaFunction)Profile);
 		lua.SetGlobal("__ohoi_w_profile_reset", (CLuaFunction)(call => { _state?.Profile?.Clear(); return 0; }));
 		lua.SetGlobal("__ohoi_w_profile_stop", (CLuaFunction)(call =>
@@ -696,6 +707,36 @@ public sealed class CLuaWindows : IModPages
 		}
 		return call.Return(text.ToString());
 	}
+
+	/// <summary>The lines a page reads through <c>OpenHOI3.Logs</c>: the program's own unless a test gives others.</summary>
+	public Content.Logs.CLogLines LogLines { get; set; } = Content.Logs.CLogLines.Instance;
+
+	/// <summary>
+	/// The program's log as a page reads it (<c>docs/mechanics/modwindows.md</c>, section 6.7): the oldest line still kept,
+	/// the last logged, and the lines after the number given - at most as many as asked for, all where nought is - each a
+	/// record of number, time, kind and text between separators no text holds. Asks no game, so it may be called as a page
+	/// draws.
+	/// </summary>
+	private int Logs(CLuaCall call)
+	{
+		long after = (long)call.Number(1);
+		int most = call.ArgumentCount >= 2 && call.Integer(2) > 0 ? call.Integer(2) : int.MaxValue;
+		List<Content.Logs.CLogLine> lines = LogLines.After(after, most, out long first, out long last);
+		var joined = new StringBuilder();
+		foreach (Content.Logs.CLogLine line in lines)
+		{
+			joined.Append(line.Number).Append(FieldMark)
+				.Append(line.Time.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append(FieldMark)
+				.Append((int)line.Kind).Append(FieldMark)
+				.Append(line.Text.Replace(FieldMark, ' ').Replace(RecordMark, ' ')).Append(RecordMark);
+		}
+		return call.ReturnMany((double)first, (double)last, joined.ToString());
+	}
+
+	/// <summary>The marks between a log record's fields and between two records, as the glue splits them.</summary>
+	private const char FieldMark = '\x1f';
+
+	private const char RecordMark = '\x1e';
 
 	/// <summary>
 	/// What the program that shows the pages says of itself - frames a second, a frame's time, memory, what is drawn -

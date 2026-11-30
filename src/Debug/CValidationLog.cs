@@ -71,6 +71,8 @@ public sealed class CValidationLog
 				return;
 			}
 			Count++;
+			// Kept for the page of lines too, once as here (docs/mechanics/logs.md, section 5).
+			Content.Logs.CLogLines.Instance.Add(Content.Logs.ELogKind.Problem, problem);
 			if (_writer is null)
 			{
 				_early.Add(problem);
