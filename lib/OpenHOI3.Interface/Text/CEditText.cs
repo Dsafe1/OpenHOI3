@@ -24,6 +24,16 @@ public sealed class CEditText
 	public string AlsoRefused { get; set; } = "";
 
 	/// <summary>
+	/// Where set, the only characters the box takes besides Backspace and Enter - ours, for a box of ours that holds a
+	/// number, as the game options' port does (<c>docs/mechanics/gameoptions.md</c>, section 3). One it does not take goes
+	/// on, as a refused character does.
+	/// </summary>
+	public Func<char, bool>? Accepts { get; set; }
+
+	/// <summary>Where set, the most characters this box holds in the place of <see cref="MaxLength"/> - ours, as <see cref="Accepts"/>.</summary>
+	public int? MostCharacters { get; set; }
+
+	/// <summary>
 	/// The most lines the box holds as it wraps, or none: a character typed that makes the text wrap past it is erased again
 	/// at once, as the original's layout backspaces after every insert while its lines are more than its most - the unit
 	/// panel's name holds one (<c>reversing/findings/FINDINGS-unitrename.md</c>, section 5). Text set by code is not fitted.
@@ -133,7 +143,8 @@ public sealed class CEditText
 	/// </summary>
 	public bool Type(char character, bool shift, bool ctrl)
 	{
-		if (ctrl || character == Tab || AlsoRefused.Contains(character) || (_fontEffect && EffectRefused.Contains(character)))
+		if (ctrl || character == Tab || AlsoRefused.Contains(character) || (_fontEffect && EffectRefused.Contains(character))
+			|| (Accepts is { } accepts && character is not Backspace and not Enter && !accepts(character)))
 		{
 			return false;
 		}
@@ -146,7 +157,7 @@ public sealed class CEditText
 			case Enter:
 				return true;
 		}
-		if (_text.Length < MaxLength)
+		if (_text.Length < (MostCharacters ?? MaxLength))
 		{
 			_text = _text.Insert(_caret, character.ToString());
 			_caret++;

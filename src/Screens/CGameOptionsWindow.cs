@@ -223,7 +223,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			Bind(_game.FindButton("decrease_autosave_button"), () => StepAutosave(-1));
 			Bind(_game.FindButton("increase_autosave_button"), () => StepAutosave(1));
-			AddEnhancedRows(_game);
+			AddGameRows(_game);
 		}
 		if (_video is not null)
 		{
@@ -238,7 +238,7 @@ public sealed partial class CGameOptionsWindow : Control
 			{
 				modeLabel.Text = CGameOptions.WindowModeLabel(_context.Localisation.Localise);
 			}
-			AddUiScaleRow(_video);
+			AddVideoRows(_video);
 			Bind(_video.FindButton("trees_checkbox"), () => _options.Trees = !_options.Trees);
 			Bind(_video.FindButton("water_checkbox"), () => _options.AdvancedWater = !_options.AdvancedWater);
 			Bind(_video.FindButton("hierarchy_checkbox"), () => _options.Hierarchy = !_options.Hierarchy);
@@ -271,17 +271,35 @@ public sealed partial class CGameOptionsWindow : Control
 	}
 
 	/// <summary>
-	/// The interface's scale where the original has its counters box (gameoptions.md, section 3). A mod's interface
-	/// files declare the row as the window <c>openhoi_video_options</c> (<see cref="CUiScaleRow"/>): it is made as a
-	/// part of the Video tab, its slider found by its name and given the scale's own range, and the box and its label
-	/// are put away. With no file declaring it the box stays - ticked, the map always showing counters, greyed, and
-	/// saying why.
+	/// The rows of ours on the Video tab: the window <c>openhoi_video_options</c>, which a mod's interface files declare,
+	/// made as a part of the Video tab in any game (gameoptions.md, section 3). In it the interface's scale, where the
+	/// original has its counters box (<see cref="CUiScaleRow"/>): its slider found by its name and given the scale's own
+	/// range, and the box and its label put away. With no slider declared the box stays - ticked, the map always showing
+	/// counters, greyed, and saying why. And the cursors' box (<see cref="CCursorsRow"/>), ticked for the original's own.
 	/// </summary>
-	private void AddUiScaleRow(CGuiWindow video)
+	private void AddVideoRows(CGuiWindow video)
 	{
 		CGuiButton? box = video.TryFindButton(CUiScaleRow.CountersBox);
-		if (_context.Types.FindWindow(CUiScaleRow.WindowName) is null)
+		CGuiWindow? row = _context.Types.FindWindow(CUiScaleRow.WindowName) is null ? null
+			: CGuiWindow.Create(_context, CUiScaleRow.WindowName);
+		if (row is not null)
 		{
+			video.AddChild(row);
+			_cursorsBox = row.TryFindButton(CCursorsRow.BoxName);
+			_uiScaleSlider = row.TryFindScrollbar(CUiScaleRow.SliderName);
+			_uiScaleValue = row.TryFindElement(CUiScaleRow.ValueName) as CGuiTextBox;
+		}
+		if (row is null || _uiScaleSlider is null)
+		{
+			// No scale declared: its heading and figure, where a file gives them, go, and the box stays.
+			foreach (string name in new[] { CUiScaleRow.LabelName, CUiScaleRow.ValueName })
+			{
+				if (row?.TryFindElement(name) is { } element)
+				{
+					element.Visible = false;
+				}
+			}
+			_uiScaleValue = null;
 			if (box is not null)
 			{
 				// Ticked whatever the file says, and the tick kept under the grey: the map always shows counters.
@@ -290,19 +308,6 @@ public sealed partial class CGameOptionsWindow : Control
 				box.Disabled = true;
 				box.Tooltip = () => new CTooltip { Text = CUiScaleRow.CountersNotSupported };
 			}
-			return;
-		}
-		if (CGuiWindow.Create(_context, CUiScaleRow.WindowName) is not { } row)
-		{
-			return;
-		}
-		video.AddChild(row);
-		_uiScaleSlider = row.FindScrollbar(CUiScaleRow.SliderName);
-		_uiScaleValue = row.TryFindElement(CUiScaleRow.ValueName) as CGuiTextBox;
-		if (_uiScaleSlider is null)
-		{
-			// A window with no slider is no row: the box stays as the file has it, and the missing slider has been reported.
-			row.Visible = false;
 			return;
 		}
 		if (box is not null)
@@ -400,6 +405,16 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_uiScaleSlider.Value = CUiScale.Fixed(_options.UiScale);
 		}
+		// The cursors: the file's choice, or - none read - the ones shown.
+		_storedCursors = own?.GameCursors ?? _context.Cursors?.Enabled ?? true;
+		if (_cursorsBox is not null)
+		{
+			_cursorsBox.Checked = _storedCursors;
+		}
+		if (_portBox is not null)
+		{
+			_portBox.Text = CPortRow.Text(settings.Port);
+		}
 		if (_video is not null)
 		{
 			SetChecked(_video, "trees_checkbox", _options.Trees);
@@ -446,14 +461,16 @@ public sealed partial class CGameOptionsWindow : Control
 	}
 
 	/// <summary>
-	/// An enhanced game's rows: the window <c>openhoi_game_options</c>, which a mod's <c>interface/openhoi</c> declares,
-	/// made as a part of the Game tab and its elements found by their names (<see cref="CEnhancedOptionRows"/>), each row's
-	/// arrows stepping its choice. With no file declaring the window there are no rows, which is reported as any window
-	/// missing is.
+	/// The rows of ours on the Game tab: the window <c>openhoi_game_options</c>, which a mod's interface files declare,
+	/// made as a part of the Game tab and its elements found by their names. An enhanced game's four rows
+	/// (<see cref="CEnhancedOptionRows"/>), each stepped by its arrows - in any other game put away - and the port's
+	/// (<see cref="CPortRow"/>), in any game. In an enhanced game a window no file declares is reported as any window
+	/// missing is; in any other it is made only where it is declared (gameoptions.md, sections 3 and 5).
 	/// </summary>
-	private void AddEnhancedRows(CGuiWindow game)
+	private void AddGameRows(CGuiWindow game)
 	{
-		if (EnhancedPath is null)
+		bool enhanced = EnhancedPath is not null;
+		if (!enhanced && _context.Types.FindWindow(CEnhancedOptionRows.WindowName) is null)
 		{
 			return;
 		}
@@ -466,13 +483,43 @@ public sealed partial class CGameOptionsWindow : Control
 		foreach (string row in CEnhancedOptions.Rows)
 		{
 			string stepped = row;
-			Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
-			Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
+			if (enhanced)
+			{
+				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.DecreaseName(row)), () => StepEnhanced(stepped, -1));
+				Bind(_enhancedWindow.FindButton(CEnhancedOptionRows.IncreaseName(row)), () => StepEnhanced(stepped, 1));
+				continue;
+			}
+			// Settings an enhanced game alone has: nothing of them is shown in another.
+			foreach (string name in new[] { CEnhancedOptionRows.LabelName(row), CEnhancedOptionRows.ValueName(row),
+				CEnhancedOptionRows.DecreaseName(row), CEnhancedOptionRows.IncreaseName(row) })
+			{
+				if (_enhancedWindow.TryFindElement(name) is { } element)
+				{
+					element.Visible = false;
+				}
+			}
 		}
-		_enhancedRows = true;
+		_enhancedRows = enhanced;
+		// The port: digits alone, five at most, and the keyboard given up to a press anywhere else.
+		_portBox = _enhancedWindow.TryFindElement(CPortRow.ValueName) as CGuiTextBox;
+		if (_portBox?.Editor is { } editor)
+		{
+			editor.Accepts = CPortRow.Accepts;
+			editor.MostCharacters = CPortRow.MostDigits;
+			_portBox.GivesUpKeyboard = true;
+		}
 	}
 
 	private CGuiWindow? _enhancedWindow;
+
+	/// <summary>The port's box, where a mod declares it (<see cref="CPortRow"/>).</summary>
+	private CGuiTextBox? _portBox;
+
+	/// <summary>The cursors' box, where a mod declares it (<see cref="CCursorsRow"/>).</summary>
+	private CGuiButton? _cursorsBox;
+
+	/// <summary>Whether the file holds the original's cursors, as read at the last opening: what Apply sets the box against.</summary>
+	private bool _storedCursors = true;
 
 	private void StepEnhanced(string row, int by)
 	{
@@ -547,6 +594,11 @@ public sealed partial class CGameOptionsWindow : Control
 			Slider(_controls, "zoomspeed_slider", settings.ZoomSpeed),
 			_controls?.TryFindButton("legacy_camera_checkbox") is { Checked: true });
 		(CUserSettings stored, bool restart) = _options.Apply(settings, sliders, _running.Width, _running.Height, _running.Rate);
+		// The port as typed, where it is one; anything else keeps the one there was.
+		if (_portBox is not null)
+		{
+			stored = stored with { Port = CPortRow.Parse(_portBox.Editor?.Text ?? _portBox.Text, stored.Port) };
+		}
 		_setSettings(stored);
 		_savedVolumes = (stored.MasterVolume, stored.SoundFxVolume, stored.MusicVolume);
 		GammaPreviewed?.Invoke(CGameOptions.Brightness(stored.Gamma));
@@ -565,6 +617,13 @@ public sealed partial class CGameOptionsWindow : Control
 			&& !Mathf.IsEqualApprox(scale, CUiScale.Held(_storedScale ?? _scaleBefore ?? CurrentUiScale(root)));
 		ApplyUiScale(root, scale);
 		_scaleBefore = scale;
+		// The cursors, at once, and kept where the box says otherwise than the file.
+		bool cursors = _cursorsBox?.Checked ?? _storedCursors;
+		bool keepCursors = OwnSettingsPath.Length > 0 && cursors != _storedCursors;
+		if (_context.Cursors is { } shown)
+		{
+			shown.Enabled = cursors;
+		}
 		if (!CUserSettingsWriter.WriteFile(stored, stored.Path ?? SettingsPath))
 		{
 			Inform("SM_ALERT", "SM_WP");
@@ -584,6 +643,8 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
+			enhanced = enhanced with { GameCursors = cursors };
+			_storedCursors = cursors;
 			EnhancedApplied?.Invoke(enhanced);
 			if (!CEnhancedSettingsFile.WriteFile(enhanced, enhancedPath))
 			{
@@ -591,10 +652,15 @@ public sealed partial class CGameOptionsWindow : Control
 				return;
 			}
 		}
-		else if (keepMode || keepScale)
+		else if (keepMode || keepScale || keepCursors)
 		{
-			// Any other game: the two keys into the file, whatever else it holds left as it is.
+			// Any other game: the three keys into the file, whatever else it holds left as it is.
 			CEnhancedSettings kept = CEnhancedSettingsFile.Read(OwnSettingsPath);
+			if (keepCursors)
+			{
+				_storedCursors = cursors;
+				kept = kept with { GameCursors = cursors };
+			}
 			if (keepMode)
 			{
 				_storedMode = mode;

@@ -15,7 +15,7 @@ namespace OpenHOI3.Content.Settings;
 /// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
 /// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
 /// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
-/// and written always - no screen sets it yet (cursors.md).
+/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15

@@ -82,8 +82,9 @@ The first test that answers wins (`CMapCursor`):
 
 `game_cursors = yes` or `no` in `openhoi_settings.txt` (`gameoptions.md`, section 5) - **ours**, asked for by the user on
 2026-11-30: `no` leaves the system's arrow everywhere. Read as the program starts, in any game, a faithful one too, as the
-window's mode and the interface's scale are; written always. **No screen sets it yet** - the settings' screens are to be
-done again. With no file, the original's cursors.
+window's mode and the interface's scale are; written always. With no file, the original's cursors. **The game options'
+Video tab sets it** where a mod declares the box, `openhoi_cursors_checkbox` (`gameoptions.md`, section 3; asked for by
+the user on 2026-11-30): ticked is the original's cursors, and Apply puts the choice in force at once.
 
 ## Ours
 

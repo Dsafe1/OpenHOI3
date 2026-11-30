@@ -57,6 +57,27 @@ up and **wraps from Five Years to Never**, `decrease_` steps down and wraps the 
 only on Apply, and **outlives Back**: shown again at the next opening and stored by any later Apply. Applied, it is
 the frequency the autosave goes by from the next day on (`savegame.md`, section 11).
 
+**The multiplayer port, ours** - asked for by the user on 2026-11-30: "These settings need a place in the menu:
+Multiplayer port, Original cursors or system arrow ... The multiplayer port setting should go into the 'game'
+section". It is the settings' `openhoi3_port` (`settings.md`, section 1; `docs/multiplayer.md`, section 13), a setting
+of every game, so the row is shown in any game, a faithful one too:
+
+- **A mod's interface files declare it**, in the window that holds the enhanced rows, `openhoi_game_options`
+  (section 5): `openhoi_port_label`, whose text is the file's own, and `openhoi_port_value`, an `editBoxType`
+  (`CPortRow`). In an enhanced game that window is made as before; in any other it is made only where a file declares
+  it - with no report where none does - and the four enhanced rows' elements in it are put away. With no row
+  declared the port is the file's alone, as it was.
+- **The box takes digits alone, five at most** (`CEditText.Accepts`, `MostCharacters`), and gives the keyboard up to a
+  press anywhere else. Each opening fills it with the port.
+- **Apply stores what it says where that is a port, 1 to 65535**; anything else - an empty box, nought, a figure too
+  large - keeps the port there was. It is written to `settings.txt` with the rest, after `lasthost` and only where it
+  is not 19390, and is the port of the next game hosted or joined; one hosted already keeps its own. No restart is
+  asked.
+
+BlackICE's row is the last of `interface/openhoi/gameoptions.gui`, 46 below the event windows' heading, the box on a
+field of the engine's own drawing and its heading `OPENHOI_OPT_PORT` "Multiplayer Port". Tried with `--click` on
+2026-11-30 in BlackICE's working copy: 19555 typed and applied was written to the file, and shown at the next opening.
+
 ### Video
 
 | control | holds | the rule [exe unless marked] | takes effect |
@@ -180,6 +201,31 @@ screen and the rest is black, and a country screen's haze, declared 1920 wide, s
 mod mends both by listing them as elements that keep their size** (`interface.md`, section 9), as BlackICE does;
 the base game, with no list, shows them so. Not tried: the other country screens and the larger windows off 100%.
 
+**A window declared without the slider** - for the cursors' box below alone, say - keeps the counters box as if none
+were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. Until
+2026-11-30 the whole window was put away then, the box left as its file has it.
+
+**The mouse cursors, ours** - asked for by the user on 2026-11-30, the cursor "into the 'video' one": the original's own
+cursors or the system's arrow, `game_cursors` in `openhoi_settings.txt` (`cursors.md`, section 4), in any game, a
+faithful one too:
+
+- **A mod's interface files declare it** in `openhoi_video_options`, beside the interface's scale: the checkbox
+  `openhoi_cursors_checkbox` and its label `openhoi_cursors_label`, whose text is the file's own (`CCursorsRow`). With
+  none declared the file alone sets it, as before.
+- **Ticked is the original's cursors.** Each opening ticks it from the file, or - no file - from the cursors shown.
+- **Apply puts the choice in force at once** (`CGameCursors.Enabled`), with no restart, and writes it where it differs
+  from the file's - in an enhanced game always, with the rest of that file. Back drops it.
+
+BlackICE's box is `interface/openhoi/videooptions.gui`'s, one row of boxes under Advanced Water, its label
+`OPENHOI_OPT_CURSORS` "Game cursors". **To make room for both rows** BlackICE's `settings.gui` stands the box 24 higher
+in both windows, the in-game one and the front end's - the title, the frame, the tabs and the tabs' windows; Apply and
+Back stay. **And both frames are 24 taller**, BlackICE's `gfx/interface/settings_bg.dds` and
+`frontend_settings_bg2.dds`, so that each reaches Apply again as it did: a band of rows from their middle stretched,
+their edges and corners kept pixel for pixel (asked for by the user on 2026-11-30: "Could you try expanding the
+background image for the settings menu?"). Tried with `--click` on 2026-11-30 in BlackICE's working copy: the box
+unticked and applied wrote `game_cursors = no`, the next opening showed it unticked, and both windows' frames
+reached their buttons with every row inside.
+
 ### Audio
 
 `mastervolume_slider`, `effectvolume_slider`, `musicvolume_slider`: 0 to 100, step 1 [mod: settings.gui], into
@@ -217,7 +263,9 @@ original would draw, its contents never hidden.
   whose text is the file's own; `openhoi_<row>_value`, which the screen writes; and the arrows
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
-  any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour.
+  any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
+  window holds the port's row (section 3), which any game shows; since 2026-11-30 a game that is not enhanced makes
+  the window where a file declares it, these four rows' elements put away.
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked
@@ -253,7 +301,7 @@ original would draw, its contents never hidden.
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And since
   2026-11-30 **`game_cursors`**, the original's own mouse cursors or the system's arrow, in any game, read as the
-  program starts, with no row yet (`cursors.md`, section 4); Apply writes it back as it was. Back drops what was not applied. The front end's Settings window has the rows too.
+  program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). Back drops what was not applied. The front end's Settings window has the rows too.
 - **Checked on 2026-11-21 with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same

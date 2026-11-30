@@ -23,7 +23,7 @@ namespace OpenHOI3.Content.Settings;
 /// </param>
 /// <param name="GameCursors">
 /// Whether the original's own cursors are shown, in any game, a faithful one too - as the original does - or the
-/// system's arrow (cursors.md). No screen sets it yet: the file alone.
+/// system's arrow (cursors.md). Set by the game options' Video tab where a mod declares its box (gameoptions.md, section 3).
 /// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,

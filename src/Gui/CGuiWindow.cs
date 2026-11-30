@@ -373,6 +373,12 @@ public partial class CGuiWindow : CGuiObject
 		return Found(_scrollbars, name, "scrollbar");
 	}
 
+	/// <summary>A scrollbar the window may or may not have, with no word in the log when it has not.</summary>
+	public CGuiScrollbar? TryFindScrollbar(string name)
+	{
+		return _scrollbars.GetValueOrDefault(name);
+	}
+
 	public CGuiOverlappingBox? FindBox(string name)
 	{
 		return Found(_boxes, name, "box of overlapping elements");

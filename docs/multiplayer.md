@@ -617,7 +617,9 @@ Four things asked for together, each checked by processes and screenshots.
 - **The port is the settings' `openhoi3_port`**, a key of ours at the top level of the player's `settings.txt`
   (`CUserSettings.Port`), read between 1 and 65535 and **written only where it is not the default 19390**, so a
   file that never set it stays the original's byte for byte. It is the port a game is hosted on - from the menu,
-  or by `--host` with no number - and the port an address that names none is joined at. No screen sets it.
+  or by `--host` with no number - and the port an address that names none is joined at. **The game options' Game
+  tab sets it** where a mod declares the row, `openhoi_port_value` (`mechanics/gameoptions.md`, section 3; asked for
+  by the user on 2026-11-30); with none declared, the file alone does.
   **A host's lobby says the port in its own chat** as it opens, "Hosting on port 19390.", or that it could not be
   opened and why; the line is English, the original having none. Checked: hosted and joined on 19555 by the key.
 - **A game being sent says how far it has come.** `CGameReceiver.Percent` is the bytes here over the length the

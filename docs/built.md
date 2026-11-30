@@ -101,6 +101,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the enhanced fix `tags_spelled_like_words`: `PHI` and `PAN` as scopes in an enhanced game (`script.md`, section 7)
 - a button's over, down and up sounds and a window's up and down sounds, as the original plays them (`sound.md`, section 5)
 - battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
+- the game options' multiplayer port on the Game tab and mouse cursors on the Video tab, declared by a mod's interface files and shown in any game (`gameoptions.md`, section 3)
 
 ## The diary
 
