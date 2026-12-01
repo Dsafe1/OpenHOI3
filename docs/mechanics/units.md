@@ -608,8 +608,8 @@ finds the type the game has under one, and `CNamedCounts` counts a unit's parts 
 alone. Built so on 2026-12-01, with nothing a game does changed by it; until then 118 keys stood written in 23 files.
 
 **A fault of the original for a mod, kept in a faithful game**: a mod's own types are none of these, so each rule's
-"any other" is all they ever get - BlackICE defines about 2,470 types and 32 of the keys. In an enhanced game a
-unit's file says what it is, below.
+"any other" is all they ever get - BlackICE defines 1,650 types, one a file (1,439 of the land, 118 ships, 93
+wings; counted 2026-12-01), and 32 of the keys. In an enhanced game a unit's file says what it is, below.
 
 ### 10.1 What a unit's file says of it, in an enhanced game
 
