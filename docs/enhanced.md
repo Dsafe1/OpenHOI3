@@ -439,6 +439,11 @@ Begun 2026-11-21; as of 2026-11-27.
   every wing's organisation the first hour the unit is there, as a change of base does; one at the unit's own base
   costs nothing (`mechanics/fleetsandair.md`, section 5.1; `CAirReserve`). What is owed rides on the order and is kept
   by an enhanced save (`openhoi_reserve_rebase`). A name a mod may go without; both arms tested.
+- ✅ **`multi_role_intercepts`, 2026-12-01**, by the user's word, deciding what BlackICE's twin-engined fighter counts
+  as: "multi role + lets fix that mission bug". The AI's sorting of its air groups by what they hold has no place for
+  a group of multi-role wings and nothing else, which flies nothing; under the fix it is sent to intercept, as a group
+  of interceptors is (*AI*, below; `mechanics/moving.md`, section 17.4). A name a mod may go without; both arms
+  tested, beside a control. Not seen in play.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -948,7 +953,8 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **The AI odds read a unit last battle figures.** **Mended by the fix `ai_odds_fresh_defence`, 2026-11-27.** The defence in `CAttackOdds` is the product its last battle left, nought for a unit that has never fought, so a fresh unit counts no toughness at all and a veteran is judged by a battle long over. `moving.md`, 11.4 and 18. *Oversight.* Risk: AI attacks.
 - ✅ **The terrain figure's neighbour term re-reads the province's own terrain.** **Mended by the fix `ai_terrain_neighbour`, 2026-11-27.** `moving.md`, 18. *Bug.* Risk: AI attacks.
 - ✅ **The AI's air sunset ignores longitude.** **Mended by the fix `ai_air_local_sunset`, 2026-11-27.** `moving.md`, 17.4 and 18. *Oversight.* Risk: small.
-- ❌ **Multi-role wings alone fly nothing.** `moving.md`, 17.4 and 18. *Oversight.* Risk: AI air.
+- ✅ **Multi-role wings alone fly nothing.** **Mended by the fix `multi_role_intercepts`, 2026-12-01**: such a group
+  intercepts. `moving.md`, 17.4 and 18. *Oversight.* Risk: AI air.
 - ❌ **AI transport planes are never rebased.** `moving.md`, 17.1, 17.3 and 18. *Bug.* Risk: AI air.
 - ✅ **Which garrison the AI drops and which it picks hangs on where the heap put its region groups.** The split keeps its blocks of land in a map ordered by the groups' addresses, so two runs of one save can garrison differently: on 17 July 1941 one run sends the German 3. Infanterie-Division from Kirkenes to Oslo and another leaves it. Ours takes the blocks in the order the groups were made. `moving.md`, 7.2 and 19; `reversing/findings/FINDINGS-liveread.md`, section 130. *Bug.* Risk: none for the normal engine, which is already deterministic; an enhanced engine could keep ours on purpose.
 - ✅ **A land unit aboard an aeroplane walks off while still aboard.** **Mended by the fix `plane_passenger_march`, 2026-11-27.** Nothing in the march asks the plane, so the AI's paradrop planner marches a passenger to its staging base, the plane keeps it on its list and the unit keeps pointing at the plane: the July 1941 save's 1. Fallschirmjäger Division stands in Berlin aboard a transport based at Oslo, and walks there through Sweden. `moving.md`, 9.1; `reversing/findings/FINDINGS-liveread.md`, section 127. *Bug.* Risk: AI paradrops; a fix would unload a passenger given a way, or fly it.

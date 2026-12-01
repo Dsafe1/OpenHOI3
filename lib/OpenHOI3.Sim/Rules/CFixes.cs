@@ -65,6 +65,7 @@ public static class CFixes
 		(EFix.TagsSpelledLikeWords, "tags_spelled_like_words"),
 		(EFix.BuildingContributions, "building_contributions"),
 		(EFix.AirReserveRebase, "air_reserve_rebase"),
+		(EFix.MultiRoleIntercepts, "multi_role_intercepts"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

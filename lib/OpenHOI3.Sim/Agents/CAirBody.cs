@@ -116,6 +116,12 @@ public static class CAirBody
 			{
 				interceptors.Add(group);
 			}
+			else if (counts[ENamedType.MultiRole] > 0 && state.Rules.Has(Rules.EFix.MultiRoleIntercepts))
+			{
+				// The original has no place for a group of multi-role wings alone, which flies nothing; an enhanced game's
+				// fix multi_role_intercepts sends it where the interceptors go.
+				interceptors.Add(group);
+			}
 		}
 		GroundAttack(state, country, agent, support);
 		if (atWar)

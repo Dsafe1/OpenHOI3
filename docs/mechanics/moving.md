@@ -1231,7 +1231,9 @@ pool, by the wings it holds, the first wing's figures standing for the group's:
 2. any strategic bomber, or strategic attack over 50: **strategic**;
 3. any naval bomber: **naval strike**;
 4. any interceptor: **intercept**;
-5. else none - a group of multi-role wings alone flies nothing.
+5. else none - a group of multi-role wings alone flies nothing. **An enhanced game's fix `multi_role_intercepts`**
+   (2026-12-01, by the user's word: "lets fix that mission bug") sends such a group where the interceptors go, step 4's
+   intercept; a group of types the original names none of still flies nothing.
 
 Every order is given at the **defensive** stance (`stance=1` in the save's), flying day and night. A province is **in
 reach** when the group's range is at least its distance from the group's base; **the weather** over it is the air's
@@ -1303,7 +1305,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **A province of 500 or more is attacked as at stance 4.**
 - **The air's sunset ignores longitude** (17.4): the hour of the game's clock is set against a sunset worked from latitude
   alone, so the AI's daylight missions keep the same hours from Lisbon to Vladivostok.
-- **A group of multi-role wings alone joins no pool** (17.4) and flies nothing.
+- **A group of multi-role wings alone joins no pool** (17.4) and flies nothing - mended in an enhanced game by the fix
+  `multi_role_intercepts`.
 - **The transport list is made only when the agent has airborne divisions and read only when it has none** (17.1, 17.3),
   so a transport plane is never rebased.
 - **A group rebased in a pass is no partner for a merge in it** (17.3; `agents.md`, 5.3).

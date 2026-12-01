@@ -362,4 +362,11 @@ public enum EFix
 	/// a change of base does; the original's reserve moves it for nothing (docs/mechanics/fleetsandair.md, section 5.1).
 	/// </summary>
 	AirReserveRebase,
+
+	/// <summary>
+	/// The AI gives an air group of multi-role wings and nothing its missions go by an intercept, as it gives a group of
+	/// interceptors; the original's sorting of its groups has no place for one, and it flies nothing
+	/// (docs/mechanics/moving.md, section 17.4).
+	/// </summary>
+	MultiRoleIntercepts,
 }

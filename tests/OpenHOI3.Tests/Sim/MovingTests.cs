@@ -675,6 +675,39 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void A_group_of_multi_role_wings_alone_flies_nothing_and_under_the_fix_intercepts_as_interceptors_do()
+	{
+		List<CSetUnitOrderCommand> Orders(bool enhanced, string typeKey)
+		{
+			CGameState state = World();
+			CWarDeclarations(state);
+			if (enhanced)
+			{
+				state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			}
+			CCountry germany = state.Country(Ger)!;
+			var headquarters = new CUnit(EUnitKind.Theatre, Ger) { Id = 1, Location = 6 };
+			headquarters.Plan.AirStance = CUnitPlan.Defensive;
+			var agent = new CAgent(Ger, 1) { Unit = headquarters, RegroupAirPending = false };
+			agent.Air.Add(AirGroup(state, Ger, 6, typeKey));
+			// An intercept is flown over what the country sees into.
+			OpenHOI3.Sim.Intelligence.CProvinceIntel.Rebuild(state);
+			CAirBody.Run(state, germany, agent, full: false);
+			return state.Outbox.OfType<CSetUnitOrderCommand>().ToList();
+		}
+
+		// The control: interceptors are sent to intercept in either game.
+		string intercept = $"order {EUnitOrder.AirIntercept} ";
+		Assert.StartsWith(intercept, Assert.Single(Orders(enhanced: false, "interceptor")).ToString());
+		Assert.StartsWith(intercept, Assert.Single(Orders(enhanced: true, "interceptor")).ToString());
+		// The original's: a multi-role group fits none of its sorting's places.
+		Assert.Empty(Orders(enhanced: false, "multi_role"));
+		Assert.StartsWith(intercept, Assert.Single(Orders(enhanced: true, "multi_role")).ToString());
+		// A type the original does not name still flies nothing: the fix is the multi-role fighter's alone.
+		Assert.Empty(Orders(enhanced: true, "rocket_test_plane"));
+	}
+
+	[Fact]
 	public void A_province_no_way_leads_to_is_out_of_reach_and_sending_a_unit_there_posts_nothing()
 	{
 		CGameState state = World();
