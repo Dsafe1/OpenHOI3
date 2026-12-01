@@ -96,6 +96,9 @@ public static class CAiClass
 				CLicenceActionClass.ByTypeIndex(api, Sim.Economy.CProductionAi.InProduction(call.Object<CLuaAi>(1, AiName).Country)))))
 			.Method("GetDeployedSubUnitCounts", call => call.Return(new CLuaObject(api.ArrayInt,
 				CLicenceActionClass.ByTypeIndex(api, Sim.Economy.CProductionAi.Deployed(call.Object<CLuaAi>(1, AiName).Country)))))
+			// What its theatres are short of, the same way: the original's, which its own script leaves unread.
+			.Method("GetTheatreSubUnitNeedCounts", call => call.Return(new CLuaObject(api.ArrayInt,
+				CLicenceActionClass.ByTypeIndex(api, Sim.Economy.CProductionAi.TheatreNeeds(api.State, call.Object<CLuaAi>(1, AiName).Country)))))
 			.Static("FastNormalizeByPriority", CLuaShares.FastNormalizeByPriority)
 			.Constant("_DIPLOMACY_", 0)
 			.Constant("_PRODUCTION_", 1)

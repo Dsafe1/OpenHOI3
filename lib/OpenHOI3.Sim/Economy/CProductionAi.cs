@@ -258,4 +258,44 @@ public static class CProductionAi
 			counts[brigade.Type] = counts.GetValueOrDefault(brigade.Type) + 1;
 		}
 	}
+
+	/// <summary>
+	/// The brigades, ships and wings of each type the country's theatres are short of: every agent's headquarters' want
+	/// less what it has by group (<see cref="Agents.CPlanWants.GroupDifference"/>), added agent by agent and held at
+	/// nought or more after each - so one theatre's surplus takes from the need gathered before it and from none after.
+	/// The transport ship that stands for the named type is left out where every area the country holds is landlocked.
+	/// The original's third count for the production script, made in <c>CEU3AI::UpdateSubUnitCounts</c>. See
+	/// <c>docs/mechanics/ministers.md</c>, section 4.
+	/// </summary>
+	public static Dictionary<CSubUnitType, int> TheatreNeeds(CGameState state, CCountry country)
+	{
+		bool landlocked = true;
+		foreach (Supply.CSupplyArea area in Supply.CSupplyNetworks.Refresh(state).Areas)
+		{
+			if (area.Controller == country.Tag && !area.IsLandlocked)
+			{
+				landlocked = false;
+				break;
+			}
+		}
+		CSubUnitType? leftOut = landlocked ? CNamedTypes.Find(state, ENamedType.TransportShip) : null;
+		var needs = new Dictionary<CSubUnitType, int>();
+		foreach (Agents.CAgent agent in country.UnitAi.Agents)
+		{
+			if (agent.Unit is not { } headquarters)
+			{
+				continue;
+			}
+			int[] difference = Agents.CPlanWants.GroupDifference(state, headquarters);
+			foreach (CSubUnitType type in state.SubUnitTypes.Values)
+			{
+				if (ReferenceEquals(type, leftOut) || type.DatabaseIndex >= difference.Length)
+				{
+					continue;
+				}
+				needs[type] = System.Math.Max(needs.GetValueOrDefault(type) + difference[type.DatabaseIndex], 0);
+			}
+		}
+		return needs;
+	}
 }

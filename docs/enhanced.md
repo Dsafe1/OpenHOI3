@@ -17,7 +17,8 @@ Add to it whenever a spec records something of the original's that looks like a 
 - 🟡 **Everything BiceLib adds to the original.** BiceLib, the DLL the BlackICE mod injects into the game, adds tooltips, hooks and patches; all of them should be considered for the enhanced engine. They are not listed here: since 2026-11-20 they are written up as behaviour, with no address in it, in the mod's own `docs/bicelib/features.md`, which is what this project reads of BiceLib and all it reads (*The shape*, below). Its offsets are no part of this project. **The normal engine gives none of them** - decided on 2026-11-16: making compatibility patches for a DLL made for another binary is not prudent; the normal engine is finished first, and BlackICE tests the original's own modding API (it runs without the DLL, but for the max infrastructure fix, `docs/compatibility.md`, entry 29). The enhanced engine takes BiceLib's patches and mechanics in outright, with **an API for mod-defined native interface elements** in place of BiceLib's overlay. A first attempt at giving them to the normal engine as a Lua shim, `OpenHOI3.BiceLib`, was taken back off main and discarded on 2026-11-16; the enhanced engine starts afresh, natively.
 - ✅ **Shipped inside its mod.** Decided on 2026-11-18: a mod written for the enhanced engine ships the version of it the mod was made for, in the mod's own folder under `tfh/mod/`, laid over `tfh/` and the install as the normal engine lays a mod, and names it in its descriptor; the launcher runs that version. Its saves record the engine they were made with, and whatever players check between them checks it too, the file checksum not covering it. `launcher.md`.
 - ❌ **The brigade builder's technology list can overflow.** The list of what a brigade's technologies are runs out of its box when there are many. A scrollable window is suggested. `builders.md`, 7. *Display.* Risk: none.
-- 🟡 **A unit's file says what the unit is to the AI.** Asked for on 2026-12-01: the original knows thirty-three unit
+- ✅ **A unit's file says what the unit is to the AI.** Built 2026-12-01 (`mechanics/units.md`, sections 10.1 and
+  10.2). Asked for on 2026-12-01: the original knows thirty-three unit
   types by the keys its code spells out and asks every other type nothing, so a mod's own types are "any other" in every
   rule that sorts, weighs or asks for units (`mechanics/units.md`, section 10). Decided the same day, by the user:
   1. **The declarations are keys inside each unit's own file**, not a file of mappings.
@@ -42,11 +43,17 @@ Add to it whenever a spec records something of the original's that looks like a 
   `openhoi_invasion_rating`, the two figures a brigade of the type adds to a unit's ratings (the second so named, and
   not a "landing weight", which would read as a transport figure); `openhoi_ai_<want>`, the preference of decision 3.
   The smaller figures - militia and mountain troops in an attack, militia and police in the garrison dropped, the
-  heavy cruiser sighted - get no key of their own for now and follow what the type counts as. *Not settled*: which
-  type stands for a named one where several count as it and the engine makes a unit or takes a measure.
+  heavy cruiser sighted - get no key of their own for now and follow what the type counts as. **Which type stands
+  for a named one** where several count as it and the engine makes a unit or takes a measure, the user's choice of the
+  same day between two: one fixed type - the one marked `openhoi_standard = yes`, else the one under the named type's
+  own key - and not "the best the country can build", which would be kinder to a late-war country and harder to
+  foresee and to test; that one is kept in mind for the measures.
 
-  *Built so far*, 2026-12-01: the one place every rule asks (`CSubUnitType.Named`, `CNamedTypes`), nothing changed by
-  it. *Not built*: the keys and what each rule reads of them. *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
+  *Built*, 2026-12-01: the one place every rule asks (`CSubUnitType.Named`, `CNamedTypes`); the five keys, read for an
+  enhanced game alone and reported in any other; the chains (`CAiWants`); and the scripts' call. Both games play hash
+  for hash as before with nothing declared, BlackICE's as an enhanced game (`savecheck.md`, `headless`). *Not built*:
+  BlackICE's own declarations, which are the mod's to write, and a production script that reads the needs.
+  *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
 - ❌ **A building's line in an order of battle could name its building by key.** Asked for on 2026-11-19: a
   `building_construction` (and a `building_deployment`) names its building by its place in `common/buildings.txt` counted
   from one - BlackICE's Peenemünde file says `building = 24` for `rocket_test` - so a mod that adds, removes or reorders a

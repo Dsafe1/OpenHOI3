@@ -1015,4 +1015,55 @@ public class AgentTests
 		Drain(state);
 		Assert.Equal(0, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.TransportPlane)]);
 	}
+
+	// ---- what the theatres are short of, for the production script (ministers.md, section 4)
+
+	/// <summary>A headquarters' plan made the AI's own, wanting the given count of each type.</summary>
+	private static void Wants(CGameState state, CUnit headquarters, params (string Key, int Count)[] wanted)
+	{
+		headquarters.Plan.Active = true;
+		headquarters.Plan.Min.Clear();
+		headquarters.Plan.Min.AddRange(new int[state.SubUnitTypes.Count + 1]);
+		foreach ((string key, int count) in wanted)
+		{
+			headquarters.Plan.Min[state.SubUnitTypes[key].DatabaseIndex] = count;
+		}
+	}
+
+	[Fact]
+	public void The_theatres_needs_are_each_agents_shortfall_added_in_turn_and_held_at_nought()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		int place = 0;
+		foreach (CSubUnitType type in state.SubUnitTypes.Values)
+		{
+			type.DatabaseIndex = ++place;
+		}
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		Unit(state, EUnitKind.Division, 3, "infantry_brigade", 1, parent: headquarters);
+		// Three interceptors and two infantry brigades wanted; one infantry brigade and the headquarters' own brigade had.
+		Wants(state, headquarters, ("interceptor", 3), ("infantry_brigade", 2));
+		Dictionary<CSubUnitType, int> needs = OpenHOI3.Sim.Economy.CProductionAi.TheatreNeeds(state, germany);
+		Assert.Equal(3, needs[state.SubUnitTypes["interceptor"]]);
+		Assert.Equal(1, needs[state.SubUnitTypes["infantry_brigade"]]);
+		// One more than wanted is no need, not a need below nought.
+		Assert.Equal(0, needs[state.SubUnitTypes[CTheatreHeadquarters.HqBrigade]]);
+
+		// A second theatre with two interceptors it does not want: after the first, its surplus takes from the need.
+		CUnit other = Unit(state, EUnitKind.Theatre, 11, CTheatreHeadquarters.HqBrigade);
+		Unit(state, EUnitKind.Air, 11, "interceptor", 2, parent: other);
+		Wants(state, other);
+		var second = new CAgent(Ger, 99) { Unit = other };
+		germany.UnitAi.Agents.Add(second);
+		needs = OpenHOI3.Sim.Economy.CProductionAi.TheatreNeeds(state, germany);
+		Assert.Equal(1, needs[state.SubUnitTypes["interceptor"]]);
+
+		// Before the first, there is no need yet for it to take from, and the first's is whole.
+		germany.UnitAi.Agents.Remove(second);
+		germany.UnitAi.Agents.Insert(0, second);
+		needs = OpenHOI3.Sim.Economy.CProductionAi.TheatreNeeds(state, germany);
+		Assert.Equal(3, needs[state.SubUnitTypes["interceptor"]]);
+		Assert.Same(headquarters, agent.Unit);
+	}
 }

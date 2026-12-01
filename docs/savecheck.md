@@ -661,7 +661,9 @@ it (`replay.md`, section 8).
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
-mod="BlackICE GitHub"` the same 40.
+mod="BlackICE GitHub"` the same 40. The same two again the same day, after the unit files' keys and the chains of a
+plan's wants (sections 10.1 and 10.2): the same 122 and the same 40, BlackICE's being an enhanced game with nothing
+declared. Nobody plays in a headless run, so the played country's wants are not in it.
 
 ## `replaycheck`
 

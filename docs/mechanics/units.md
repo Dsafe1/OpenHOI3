@@ -607,9 +607,85 @@ from its key as the game's list of types finds a key: without case), `CNamedType
 finds the type the game has under one, and `CNamedCounts` counts a unit's parts by them, any other type in the whole
 alone. Built so on 2026-12-01, with nothing a game does changed by it; until then 118 keys stood written in 23 files.
 
-**A fault of the original for a mod, kept**: a mod's own types are none of these, so each rule's "any other" is all
-they ever get - BlackICE defines about 2,470 types and 32 of the keys. The enhanced mode is to let a unit's file say
-what it is (`enhanced.md`, *Asked for*).
+**A fault of the original for a mod, kept in a faithful game**: a mod's own types are none of these, so each rule's
+"any other" is all they ever get - BlackICE defines about 2,470 types and 32 of the keys. In an enhanced game a
+unit's file says what it is, below.
+
+### 10.1 What a unit's file says of it, in an enhanced game
+
+Ours, decided with the user on 2026-12-01 (`enhanced.md`, *Asked for*). Keys of a type's own block under `units/`,
+read where a layer has `common/openhoi_enhanced.txt` and reported and left alone where none has. **Each is one line,
+`key = value`, never a block**: the original steps over a key it does not know in a unit's file where it has one
+value, and reads a block's contents as the unit's own keys (`reversing/findings/FINDINGS-unknownkeys.md`, section 3) -
+so a file with these stays the original's too.
+
+| key | says | where none |
+| --- | --- | --- |
+| `openhoi_counts_as = marine_brigade` | the named type the type is, in every rule of section 10 that asks what a unit is: one of the thirty-three keys, and of the type's own arm - a wing may not count as a ship | the named type its own key is, or none |
+| `openhoi_garrison_rating = 75` | what a brigade of it adds to a unit's garrison score, a whole number (`moving.md`, section 11.3) | the original's for what it counts as: police and garrison 100, militia 90, paratroops and marines 75, infantry 20, mountain troops 10, any other 1 |
+| `openhoi_invasion_rating = 100` | what a brigade of it adds to a unit's rating for an invasion (`moving.md`, section 15) | the original's for what it counts as: marines 100, infantry 50, police, garrison, militia and a headquarters 1; for any other the figure worked from its transport weight and its amphibious attack |
+| `openhoi_standard = yes` | that it is the one type standing for the named type it counts as | below |
+| `openhoi_ai_<want> = 100` | section 10.2 | section 10.2 |
+
+**A type that says nothing is what the original takes it for**, so a mod's files change only what they name. The
+smaller figures of section 10 - militia and mountain troops in an attack, militia and police in the garrison dropped,
+the heavy cruiser sighted, the mobile and the mountain divisions between theatres - have no key and follow what the
+type counts as.
+
+**The type that stands for a named type** (`CNamedTypes.Find`, the user's choice of 2026-12-01 between this and
+"the best the country can build"): where the engine makes a unit of a named type or takes one type's figure as a
+measure - a new headquarters' brigade and its manpower, a raided convoy's destroyers and transports, a released
+country's infantry, the infantry brigade's weight in the lift an invasion wants, the assault ship that opens the
+Allies' brake, the type a group of types is counted under - several types may now count as that named type and one
+has to be meant. It is **the type marked `openhoi_standard = yes`** among those that count as it - the first in the
+database's order where two are marked, the second reported - **else the type whose own key is the named type's**,
+where that still counts as it; else none, and the rule does what it does where the original's key is missing: no
+headquarters is made, the convoy is not fought. The same type for every country and every year.
+
+What is wrong is reported at its file and line and does nothing: a named type that is none of the thirty-three or of
+another arm, a rating or a preference that is no number, a block, a mark on a type that counts as nothing.
+
+### 10.2 The chains a plan's wants are written by
+
+A plan asks for units as **wants**, each a count worked by a rule of its own and written on one type
+(`agents.md`, sections 7, 9 and 9.1; `theatresscreen.md`, section 6). The original writes each on the first of a
+fixed list of its named types the country may use, and those lists are these, the wants' names ours:
+
+| want | the original's chain |
+| --- | --- |
+| `armour` | `armor_brigade`, `light_armor_brigade`, `mechanized_brigade`, `motorized_brigade`, `infantry_brigade` |
+| `fast` (a plan's own wants) | `mechanized_brigade`, `motorized_brigade`, `cavalry_brigade`, `infantry_brigade` |
+| `mechanised` (the played country's) | `mechanized_brigade`, `motorized_brigade`, `infantry_brigade` |
+| `mountain` | `bergsjaeger_brigade`, `infantry_brigade` |
+| `garrison` | `garrison_brigade`, `infantry_brigade` |
+| `tactical_bomber` | `tactical_bomber`, `cas` |
+| `submarine` | `nuclear_submarine`, `submarine` |
+| `cruiser` | `heavy_cruiser`, `light_cruiser` |
+| `capital_ship` | `battleship`, `heavy_cruiser`, `light_cruiser` |
+| `infantry`, `paratroops`, `marines`, `transport_plane`, `strategic_bomber`, `interceptor`, `multi_role`, `naval_bomber`, `transport_ship`, `destroyer`, `light_cruiser`, `carrier` | the one named type of that kind |
+
+[exe: which wants there are, each one's count, and - in a faithful game - these lists; mod, in an enhanced game:
+which types fill a want and in what order.]
+
+**A type's preference for a want** (`CAiWants`) is the figure its file gives, `openhoi_ai_armour = 100`, a whole
+number; else the original's by the type's **own key** - 100 for the first of the want's list, 80, 60, 40 and 20 down
+it - and nought for a type in none. **A want's chain is every type with a preference above nought, the highest
+first**, equals in the database's order. So with nothing said the chains are the original's; a type of a mod's joins
+one by naming it; `= 0` takes a type out of one; and a type one country alone may build (`usable_by`) with the
+highest figure is that country's and nobody else's. A want of another arm than the type's is reported and ignored.
+What a type counts as (10.1) gives it no preference: a type is asked for only where its own key or its file puts it
+in a chain.
+
+**Which of a chain is taken** is each rule's own, as the original's: the first the country has the use of, and the
+want not written at all where it has none (the aircraft, the paratroops and marines); or the first it has the use of
+and else the chain's last, the want written all the same (the land brigades, the ships). The two aircraft wants of a
+plan's own reckoning (`theatresscreen.md`, section 6) are written, with no test, on the types that stand for
+`tactical_bomber` and `interceptor` (10.1). **Ours**: where the last of a chain is no type the game has, the last
+there is takes its place - the original keeps whatever it found under that key and reads it unasked.
+
+**The wants reach the scripts** by `CAI:GetTheatreSubUnitNeedCounts()` (`ministers.md`, section 4), the original's
+own call. Until a script reads it - Their Finest Hour's and BlackICE's have the line commented out - the chains
+decide the theatres screen's rows and which theatre an air unit is moved to, and no country's building.
 
 ## What is not built
 

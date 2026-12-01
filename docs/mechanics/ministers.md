@@ -91,7 +91,13 @@ In its hour, in order (`FINDINGS-ministers.md` B.1 and C.1):
 1. **The counts by unit type** are made: for each type, the brigades of every military line in the queue, each times the
    line's Size (`CAI:GetProductionSubUnitCounts`), and every brigade of every unit the country has, and of every finished
    unit waiting to be placed (`GetDeployedSubUnitCounts`). Brigades, not units; nothing asks where a unit is or what it is
-   doing. Nothing the script posts moves them until the next day.
+   doing. Nothing the script posts moves them until the next day. **And what the theatres are short of**
+   (`GetTheatreSubUnitNeedCounts`, built 2026-12-01): over the country's agents in order, each one's headquarters' want
+   less what it has, by group (`agents.md`, section 7), added type by type and held at nought or more after each agent
+   - so a theatre's surplus takes from the need gathered before it and from none after; the transport ship left out
+   where every area the country holds is landlocked. Their Finest Hour's script and BlackICE's have the line that
+   reads it commented out. For a country the AI runs it holds aircraft alone, its plans' wants being aircraft
+   (`agents.md`, section 9). It is worked out as the script asks for it.
 2. **The desperation** is made again where the day of the month, counting the 1st as 0, is 0, 14 or 28 - the 1st, the
    15th and the 29th - or where it has never been made; otherwise the last is kept (section 4.1).
 3. **`ProductionMinister_Tick(minister)`**, every day. A Lua error is reported and ends the day's work.

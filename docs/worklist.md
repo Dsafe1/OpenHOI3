@@ -2214,14 +2214,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **A unit's file saying what the unit is to the AI: the keys are not built** (2026-12-01, `mechanics/units.md`,
-  section 10; `enhanced.md`, *Asked for*, which holds the five decisions). The first step is in: every rule asks
-  `CSubUnitType.Named` or `CNamedTypes` and none spells a key. What is left, for an enhanced game: the `openhoi_`
-  keys of a unit's file, one value each - what named type it counts as, the figures a rule gives it, which wants it
-  may fill and how preferred - their names to be settled with the user; a type declaring nothing keeping the
-  original's rule; which of several types stands for a named one where the engine makes a unit or takes a measure;
-  and `CAI:GetTheatreSubUnitNeedCounts()` for the scripts. The tool's trials (`CAirborneTrial`) still make the base
-  game's units by key, being trials on the base game.
+- **A unit's file saying what the unit is to the AI: built, and no mod says anything yet** (2026-12-01,
+  `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
+  **BlackICE's own declarations** - which of its types count as what, their ratings and which wants they fill - are
+  the mod's to write, and nothing has been tried in a game with any; **a production script that reads
+  `CAI:GetTheatreSubUnitNeedCounts()`**, without which the chains decide the theatres screen's rows and the air
+  units' theatres and no building; the smaller figures by type, which have no key; and "the best the country can
+  build" in place of one standing type for the measures, kept in mind. **Not tried**: the played country's wants
+  (`CPlayedForceWants`) in a running game since their rewrite onto the chains - the tests cover them and a headless
+  run, nobody playing, does not reach them. The tool's trials (`CAirborneTrial`) still make the base game's units by
+  key, being trials on the base game.
 - **Linux: what is not done** (2026-12-01, `linux.md`, sections 6 and 8): whether releases carry a Linux engine and
   launcher, and how a mod that ships an engine ships one for each system - BlackICE 16's installer fetches Windows builds
   as releases are today - is the project's and those mods' to decide; a game or a replay between a Windows and a Linux
