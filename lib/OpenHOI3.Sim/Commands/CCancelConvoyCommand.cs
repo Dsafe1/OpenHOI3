@@ -19,6 +19,7 @@ public sealed class CCancelConvoyCommand : CCommand
 		if (CConvoyMaker.Find(state, _convoy) is { } found)
 		{
 			CConvoyMaker.Remove(found.Owner, found.Convoy);
+			found.Owner.NoteConvoysChanged();
 		}
 	}
 }

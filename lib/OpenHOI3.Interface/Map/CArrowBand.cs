@@ -48,18 +48,34 @@ public static class CArrowBand
 	/// </summary>
 	public static List<CArrowSample> Build(IReadOnlyList<Vector2> path)
 	{
-		var samples = new List<CArrowSample>();
 		if (path.Count < 2)
+		{
+			return new List<CArrowSample>();
+		}
+
+		// The two points beyond the ends, from the path as it is given: what the unit's arrow is made with.
+		var given = new List<Vector2>(path.Count + 2) { path[0] - Unit(path[1] - path[0], Vector2.UnitX) * Lead };
+		given.AddRange(path);
+		given.Add(path[^1] + Unit(path[^1] - path[^2], Vector2.UnitX) * Lead);
+		return Through(given);
+	}
+
+	/// <summary>
+	/// The cuts of the band through points given as the arrow's own, with no point added beyond the ends: the first and the
+	/// last only shape the curve, and the band runs from the second to the one before the last - as a convoy's arrow is
+	/// made (<c>docs/mechanics/convoyarrows.md</c>, section 2). Empty where fewer than four are left once the close ones
+	/// are taken out.
+	/// </summary>
+	public static List<CArrowSample> Through(IReadOnlyList<Vector2> given)
+	{
+		var samples = new List<CArrowSample>();
+		if (given.Count < 2)
 		{
 			return samples;
 		}
 
-		// The two points beyond the ends, from the path as it is given, and then the original's filter over the whole:
-		// the first and last always, and any other but where it is within a tenth of the next on both axes - when
-		// neither it nor the next is kept.
-		var given = new List<Vector2>(path.Count + 2) { path[0] - Unit(path[1] - path[0], Vector2.UnitX) * Lead };
-		given.AddRange(path);
-		given.Add(path[^1] + Unit(path[^1] - path[^2], Vector2.UnitX) * Lead);
+		// The original's filter over the whole: the first and last always, and any other but where it is within a tenth
+		// of the next on both axes - when neither it nor the next is kept.
 		var control = new List<Vector2> { given[0] };
 		for (int index = 1; index < given.Count - 1; index++)
 		{

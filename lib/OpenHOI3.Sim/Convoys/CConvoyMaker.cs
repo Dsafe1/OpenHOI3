@@ -46,6 +46,7 @@ public static class CConvoyMaker
 		}
 		FindPath(state, convoy);
 		country.Convoys.Add(convoy);
+		country.NoteConvoysChanged();
 		if (state.IsBeingMade)
 		{
 			convoy.Transports = CConvoyRules.DesiredTransports(state, convoy);
@@ -72,6 +73,7 @@ public static class CConvoyMaker
 		carries.CopyTo(convoy.Carries, 0);
 		FindPath(state, convoy);
 		buyer.Convoys.Add(convoy);
+		buyer.NoteConvoysChanged();
 		return convoy;
 	}
 
@@ -93,6 +95,7 @@ public static class CConvoyMaker
 		};
 		FindPath(state, convoy);
 		receiver.Convoys.Add(convoy);
+		receiver.NoteConvoysChanged();
 		return convoy;
 	}
 
@@ -123,7 +126,10 @@ public static class CConvoyMaker
 		return null;
 	}
 
-	/// <summary>Takes a convoy away. Its transports and its escorts go back to the country's free ones.</summary>
+	/// <summary>
+	/// Takes a convoy away. Its transports and its escorts go back to the country's free ones. Whether the map is told
+	/// is the caller's: the original marks some removals and not others (<see cref="CCountry.NoteConvoysChanged"/>).
+	/// </summary>
 	public static void Remove(CCountry country, CConvoy convoy)
 	{
 		if (country.Convoys.Remove(convoy))

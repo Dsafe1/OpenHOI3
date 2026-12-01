@@ -777,6 +777,19 @@ public sealed class CCountry
 	/// </summary>
 	public List<CConvoy> Convoys { get; } = new();
 
+	/// <summary>
+	/// How many times its convoys have changed, as the original marks a change: a convoy made, one taken away by the
+	/// upkeep of its supply or resource convoys, by a lend-lease giver gone or by the cancel command - not a way found
+	/// again, and not one taken away by the day's look at each. The map's convoy arrows are made again when it moves
+	/// (<c>docs/mechanics/convoyarrows.md</c>, section 3). It stands for the original's flag, which the map clears: here
+	/// the map remembers the count it drew at, so nothing outside a step writes the game. Read by nothing in the game,
+	/// kept in no save, and in no hash.
+	/// </summary>
+	public int ConvoyChanges { get; private set; }
+
+	/// <summary>Notes that its convoys changed, where the original sets its flag.</summary>
+	public void NoteConvoysChanged() => ConvoyChanges++;
+
 	/// <summary>The transports it has that are on no convoy.</summary>
 	public int Transports { get; set; }
 

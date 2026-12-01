@@ -131,5 +131,7 @@ The button `mapmode_8` by the minimap turns it on (`minimap.md`, section 4), and
 
 ## Not established
 
-- Whether the original draws anything on the sea in this mode besides what the tooltip says of
-  a convoy: the colouring leaves the sea alone, and nothing else was read.
+- ~~Whether the original draws anything on the sea in this mode besides what the tooltip says of
+  a convoy: the colouring leaves the sea alone, and nothing else was read.~~ It does: an arrow
+  along each of the player's convoys, in this mode and the naval one - read and built
+  2026-11-30, `convoyarrows.md`.

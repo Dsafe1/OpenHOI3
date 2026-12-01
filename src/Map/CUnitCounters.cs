@@ -582,6 +582,46 @@ public partial class CUnitCounters : Node2D
 
 	private List<(List<int> Path, bool Own)> _planArrows = new();
 
+	/// <summary>
+	/// The convoy arrows the supply and naval map modes hang, as the map last made them; empty in any other mode. See
+	/// <c>docs/mechanics/convoyarrows.md</c>.
+	/// </summary>
+	public List<CConvoyArrow> ConvoyArrows
+	{
+		get => _convoyArrows;
+		set
+		{
+			if (value.Count != 0 || _convoyArrows.Count != 0)
+			{
+				_convoyArrows = value;
+				Redraw.Request();
+			}
+		}
+	}
+
+	private List<CConvoyArrow> _convoyArrows = new();
+
+	/// <summary>
+	/// Each convoy arrow through its points as they are - the first and the last shaping the curve only - fully filled,
+	/// once, and a map's width either side as every arrow is.
+	/// </summary>
+	private void DrawConvoyArrows()
+	{
+		foreach (CConvoyArrow arrow in _convoyArrows)
+		{
+			if (_arrows.Texture(arrow.Type) is not { } texture)
+			{
+				continue;
+			}
+			var points = new List<System.Numerics.Vector2>(arrow.Points.Count);
+			foreach ((int x, int y) in arrow.Points)
+			{
+				points.Add(new System.Numerics.Vector2(x + 0.5f, _map.DisplayRow(y) + 0.5f));
+			}
+			_arrows.Draw(CArrowBand.Through(points), texture, 1f, _map.Width);
+		}
+	}
+
 	/// <summary>An arrow from province centre to province centre and a little past the last, drawn fully walked and twice, as the original makes two of it.</summary>
 	private void DrawPlanArrows()
 	{
@@ -699,6 +739,7 @@ public partial class CUnitCounters : Node2D
 	{
 		ClearItems();
 		_arrows.Clear();
+		DrawConvoyArrows();
 		DrawPlanArrows();
 		if (Kind() is not { } kind)
 		{

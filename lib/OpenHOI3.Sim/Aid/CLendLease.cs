@@ -132,6 +132,7 @@ public static class CLendLease
 		foreach (CConvoy convoy in receiver.Convoys.Where(c => c.IsLendLease && c.LendLeaseFrom == giver.Tag).ToArray())
 		{
 			CConvoyMaker.Remove(receiver, convoy);
+			receiver.NoteConvoysChanged();
 		}
 	}
 

@@ -114,6 +114,7 @@ public static class CSupplyConvoys
 			if (!IsStillWanted(state, network, country, home, convoy, stillNeeded))
 			{
 				CConvoyMaker.Remove(country, convoy);
+				country.NoteConvoysChanged();
 			}
 		}
 	}

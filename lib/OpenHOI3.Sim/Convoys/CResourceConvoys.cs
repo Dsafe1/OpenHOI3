@@ -83,6 +83,7 @@ public static class CResourceConvoys
 				|| !IsFriend(state, country, start) || !IsFriend(state, country, end))
 			{
 				CConvoyMaker.Remove(country, convoy);
+				country.NoteConvoysChanged();
 			}
 		}
 	}

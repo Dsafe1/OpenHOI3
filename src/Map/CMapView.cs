@@ -2186,6 +2186,7 @@ public partial class CMapView : Node2D
 			_planMarkers.SetObjectives(markers.Objectives);
 			_counters.PlanArrows = markers.Arrows;
 		}
+		UpdateConvoyArrows();
 		if (_counters is not null)
 		{
 			_counters.AlliedObjectives.SetMarkers(_player is { } played
@@ -2202,6 +2203,34 @@ public partial class CMapView : Node2D
 			_bordersDirty = false;
 			_sinceBorders = 0;
 			RefreshBorders();
+		}
+	}
+
+	/// <summary>The convoy arrows made when each country's convoys had last changed this many times; a country not in it has changed since.</summary>
+	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();
+
+	/// <summary>
+	/// Each frame, as the original's in-game screen does: outside the supply and naval modes the convoy arrows are taken
+	/// away; in them they are made again where fewer are hung than the player has convoys, or where his convoys have
+	/// changed since they were made - and not otherwise, so a convoy whose way is found again keeps its old arrow
+	/// (<c>docs/mechanics/convoyarrows.md</c>, section 3).
+	/// </summary>
+	private void UpdateConvoyArrows()
+	{
+		if (_counters is null)
+		{
+			return;
+		}
+		if (Mode is not (MapMode.Supply or MapMode.Naval) || _player is not { } played || _state.Country(played) is not { } player)
+		{
+			_counters.ConvoyArrows = new List<CConvoyArrow>();
+			return;
+		}
+		bool changed = !_convoyChangesDrawn.TryGetValue(played, out int drawn) || drawn != player.ConvoyChanges;
+		if (_counters.ConvoyArrows.Count < CConvoyArrows.Wanted(_state, player) || changed)
+		{
+			_convoyChangesDrawn[played] = player.ConvoyChanges;
+			_counters.ConvoyArrows = CConvoyArrows.Of(_state, player, _map.NavalBasePositions, _map.Width);
 		}
 	}
 }

@@ -2258,6 +2258,19 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   launcher, and how a mod that ships an engine ships one for each system - BlackICE 16's installer fetches Windows builds
   as releases are today - is the project's and those mods' to decide; a game or a replay between a Windows and a Linux
   machine is not tried; `os.execute` runs a script's `cmd` line through `/bin/sh`; macOS and arm64 are not built.
+- **The convoy arrows want a look beside the original** (2026-11-30, `convoyarrows.md`): built from the reading the day
+  they were found missing, checked by tests only. The German 1936 start shows them in both modes in the original; which of
+  two overlapping arrows is in front was not read and is drawn in the order made.
+- **The plan arrows are given leads the original does not give them** (found 2026-11-30 reading the convoy arrows): the
+  automation arrow's points are each province's centre and a quarter-leg past the last, with no point added beyond the
+  ends (`reversing/findings/FINDINGS-frontline.md`, section 7), so in the original its first and last points only shape
+  the curve; `CUnitCounters.DrawPlanArrows` lays them through `CArrowBand.Build`, which adds the unit arrow's two leads,
+  so the band runs the whole way to the quarter-leg point. `CArrowBand.Through` is the original's way for them too.
+- **A lend-lease convoy is not scrapped when the way stops being by sea** (found 2026-11-30): the original's hourly look
+  at each giver scraps the receiver's lend-lease convoy from it where the way is over land or at once, as stopping the
+  giving does, and marks the convoys changed (`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's
+  `CCountry::UpdateLendLeaseRoutes`). `CLendLease.RunHourly` sets the effectiveness to 1000 and keeps the convoy, its
+  ships held. Not in `aid.md` either; a change to the simulation, so left for a decision.
 - **The player's theatre sort spares nothing** (2026-11-29, `productionscreen.md`, section 5; `oobbrowser.md`, section 3):
   both Theatre Forces buttons, and the player's own gate, call the original's sort with a flag that, under a theatre
   whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose

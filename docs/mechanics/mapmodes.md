@@ -201,6 +201,9 @@ fleets patrol - the province and the open water beside it - and along each escor
 beat's first province to its last; **red stripes** (1, 0.25, 0.25) where they raid convoys, the province and the open
 water beside it. Closed water beside is left out. The water is drawn from these colours, as in the air mode.
 
+**The convoy arrows**: an arrow along each of the player's convoys and each lend-lease convoy he gives, as in the supply
+mode - `convoyarrows.md`.
+
 **The four icons**: for each province, whether the past week's naval battles there hold one of four kinds - **whether,
 never how many** [exe]. With P the player, a battle is **ours attacking** where P attacked, or a country on P's side or
 fighting beside it and no enemy - the rebels never - or P is at war with the defender; **ours defending** where P

@@ -987,6 +987,11 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
+- ❌ **A convoy's arrow is not made again when its way is.** Finding a way again is not among the changes the map watches, so the arrow keeps to the old way until another convoy is made or taken away, or the mode is chosen again. `convoyarrows.md`, 4, item 1. *Oversight.* Risk: none.
+- ❌ **A convoy the day's look takes away keeps its arrow.** The day's look at each convoy and at the trade convoys removes without marking a change, so the arrow of a gone convoy stays until the next. `convoyarrows.md`, 4, item 2. *Oversight.* Risk: none.
+- ❌ **A convoy's arrow leaves out its first leg.** Its points are given with no lead beyond the ends, so the start harbour only shapes the curve and the band begins a province out. `convoyarrows.md`, 4, item 3. *Bug.* Risk: none.
+- ❌ **A convoy's arrow across the map's edge hooks back, and one whose last leg crosses overshoots across the map.** The second piece begins a quarter-leg beyond the leg's end; a crossing last leg takes its quarter of the unwrapped leg. `convoyarrows.md`, 4, items 4 and 5. *Bug.* Risk: none.
+- ❌ **A convoy with no way makes the convoy arrows again every frame.** It is counted as wanting an arrow and makes none. `convoyarrows.md`, 4, item 6. *Oversight.* Risk: none; a frame's work.
 - ✅ **A province's tooltips leave its buildings out.** **Mended by the fix `building_contributions`, 2026-11-30.** A building's modifier is added to its province's and kept as no source, so the resource figures' tooltips and the revolt risk's list every contributor but the buildings - two oil wells' +60% in no line under a crude oil figure, a police station's revolt risk in none. `provinceview.md`, 7. *Oversight.* Risk: none.
 - ❌ **A button's up and down sounds play every frame.** A button sets its look again every frame and plays as it does, so an `upsound` sounds every frame the button is up and a `downsound` every frame it is held, a voice more each time; only the over sound waits for the look to change. No file of the base game, Their Finest Hour or BlackICE sets either, which is likely why. `sound.md`, 5. *Oversight.* Risk: none.
 - ❌ **A gone fleet's or air unit's outliner row stays as a base row.** The row of a unit taken out of the game is not
