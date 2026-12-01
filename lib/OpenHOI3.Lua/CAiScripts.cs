@@ -77,6 +77,8 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 			_lua.DefineClass(luaClass);
 		}
 		InstallSearcher();
+		// Off Windows, a script's own paths read as Windows reads them: '\' a separator, a name found in any case.
+		CLuaWindowsPaths.Install(_lua, Directory.GetCurrentDirectory);
 		RunFile(Autoexec);
 	}
 

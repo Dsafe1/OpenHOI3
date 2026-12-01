@@ -27,15 +27,30 @@
     <LuaSourceDirectory>$(MSBuildThisFileDirectory)../../native/lua/</LuaSourceDirectory>
     <LuaJitSourceDirectory>$(MSBuildThisFileDirectory)../../native/luajit/</LuaJitSourceDirectory>
     <LuaBuildDirectory>$(MSBuildThisFileDirectory)obj/native/win-x64/</LuaBuildDirectory>
-    <LuaLibrary>$(LuaBuildDirectory)openhoi3_lua514.dll</LuaLibrary>
-    <LuaJitLibrary>$(LuaBuildDirectory)openhoi3_lua.dll</LuaJitLibrary>
+    <LuaLibraryExtension>.dll</LuaLibraryExtension>
+  </PropertyGroup>
+
+  <!-- Off Windows the two are built by native/build.sh with the system's C compiler, as shared objects. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
+    <LuaBuildDirectory>$(MSBuildThisFileDirectory)obj/native/linux-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())/</LuaBuildDirectory>
+    <LuaLibraryExtension>.so</LuaLibraryExtension>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <LuaBuildDirectory>$(MSBuildThisFileDirectory)obj/native/osx-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())/</LuaBuildDirectory>
+    <LuaLibraryExtension>.dylib</LuaLibraryExtension>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LuaLibrary>$(LuaBuildDirectory)openhoi3_lua514$(LuaLibraryExtension)</LuaLibrary>
+    <LuaJitLibrary>$(LuaBuildDirectory)openhoi3_lua$(LuaLibraryExtension)</LuaJitLibrary>
   </PropertyGroup>
 
   <ItemGroup>
     <LuaSource Include="$(LuaSourceDirectory)src/*.c;$(LuaSourceDirectory)src/*.h;$(LuaSourceDirectory)ohoi/*.c;$(LuaSourceDirectory)build.ps1" />
     <LuaJitSource Include="$(LuaJitSourceDirectory)src/**/*;$(LuaJitSourceDirectory)dynasm/*;$(LuaJitSourceDirectory)build.ps1;$(LuaJitSourceDirectory).relver;$(LuaSourceDirectory)ohoi/*.c" />
-    <None Include="$(LuaLibrary)" Link="openhoi3_lua514.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(LuaJitLibrary)" Link="openhoi3_lua.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <NativeBuildScript Include="$(MSBuildThisFileDirectory)../../native/build.sh" />
+    <None Include="$(LuaLibrary)" Link="openhoi3_lua514$(LuaLibraryExtension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(LuaJitLibrary)" Link="openhoi3_lua$(LuaLibraryExtension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <Target Name="BuildLua" BeforeTargets="BeforeBuild" Inputs="@(LuaSource)" Outputs="$(LuaLibrary)"
@@ -46,6 +61,16 @@
   <Target Name="BuildLuaJit" BeforeTargets="BeforeBuild" Inputs="@(LuaJitSource)" Outputs="$(LuaJitLibrary)"
           Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(LuaJitSourceDirectory)build.ps1&quot; -OutDir &quot;$(LuaBuildDirectory)&quot;" />
+  </Target>
+
+  <Target Name="BuildLuaUnix" BeforeTargets="BeforeBuild" Inputs="@(LuaSource);@(NativeBuildScript)" Outputs="$(LuaLibrary)"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Exec Command="bash &quot;$(MSBuildThisFileDirectory)../../native/build.sh&quot; lua514 &quot;$(LuaBuildDirectory)&quot;" />
+  </Target>
+
+  <Target Name="BuildLuaJitUnix" BeforeTargets="BeforeBuild" Inputs="@(LuaJitSource);@(NativeBuildScript)" Outputs="$(LuaJitLibrary)"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Exec Command="bash &quot;$(MSBuildThisFileDirectory)../../native/build.sh&quot; luajit &quot;$(LuaBuildDirectory)&quot;" />
   </Target>
 
 </Project>

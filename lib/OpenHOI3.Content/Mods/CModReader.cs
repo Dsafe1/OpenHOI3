@@ -234,7 +234,7 @@ public static class CModReader
 		string? folder = null;
 		if (path.Length > 0)
 		{
-			folder = Path.GetFullPath(Path.Combine(gameRoot, path.Replace('/', Path.DirectorySeparatorChar)));
+			folder = CPathCase.Correct(Path.GetFullPath(Path.Combine(gameRoot, path.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar))));
 			if (!Directory.Exists(folder))
 			{
 				warn(CDiagnostics.Located(virtualPath, pathLine,

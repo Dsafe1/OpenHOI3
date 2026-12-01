@@ -103,6 +103,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
 - the game options' multiplayer port on the Game tab and mouse cursors on the Video tab, declared by a mod's interface files and shown in any game (`gameoptions.md`, section 3)
 - the game options' display row, the settings' `adapter`: the displays stepped round and the game moved to the one chosen at Apply (`gameoptions.md`, section 3)
+- Linux: the two interpreters built by `native/build.sh`, names found without case and '\' read as a separator as Windows reads them - the layers, the checksums and a mod's Lua - the install in Steam's library and the player's folder in its Proton prefix, a standalone build and the launcher by `tools/build_*.sh`, a launcher passing over an engine built for another system, and a workflow that builds and tests on Linux (`linux.md`)
 
 ## The diary
 

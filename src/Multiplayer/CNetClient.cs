@@ -472,7 +472,9 @@ public sealed class CNetClient : CNetGame
 				{
 					return null;
 				}
-				foreach (string file in System.IO.Directory.EnumerateFiles(SaveFolder, "*.hoi3"))
+				// Without case, as Windows matches the pattern: a save written "x.HOI3" is one too.
+				foreach (string file in System.IO.Directory.EnumerateFiles(SaveFolder, "*.hoi3",
+					new System.IO.EnumerationOptions { MatchCasing = System.IO.MatchCasing.CaseInsensitive }))
 				{
 					if (new System.IO.FileInfo(file).Length == _receiver.Total)
 					{

@@ -123,7 +123,7 @@ public sealed class CLauncherWindow : Window
 		_gameRoot = gameRoot;
 		_install.Text = gameRoot ?? "Not found. Choose the folder Hearts of Iron 3: Their Finest Hour is installed in.";
 		_install.Foreground = gameRoot is null ? Warning : Quiet;
-		_entries = gameRoot is null ? new() : CModList.Read(gameRoot, CDirectorySettings.DefaultDocumentsFolder());
+		_entries = gameRoot is null ? new() : CModList.Read(gameRoot, CDirectorySettings.DefaultDocumentsFolder(gameRoot));
 		_mods = CModList.Playable(_entries);
 		_picks = CModPicks.Restore(_mods, remembered);
 		BuildRows();

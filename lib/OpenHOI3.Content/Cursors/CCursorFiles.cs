@@ -27,7 +27,7 @@ public static class CCursorFiles
 		var cursors = new CCursorImage?[Names.Length];
 		for (int number = 0; number < Names.Length; number++)
 		{
-			string path = Path.Combine(directories.GameRoot, Folder + Names[number]);
+			string path = CPathCase.Correct(Path.Combine(directories.GameRoot, Folder + Names[number]));
 			if (!File.Exists(path))
 			{
 				warn($"cursors: '{Folder}{Names[number]}' is not in the install; the system's arrow stands for it");

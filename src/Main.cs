@@ -349,10 +349,21 @@ public partial class Main : Control
 		}
 		string projectDirectory = ProjectSettings.GlobalizePath("res://");
 		CDirectorySettings? directories = CDirectorySettings.Discover(projectDirectory);
+		// Off Windows, then the Steam libraries, where Steam's Linux client puts the game (CInstallSearch).
+		var steamInstalls = new List<string>();
+		if (directories is null && !System.OperatingSystem.IsWindows())
+		{
+			steamInstalls = CInstallSearch.SteamLibraries(CInstallSearch.SteamFolderOffWindows())
+				.Select(library => System.IO.Path.Combine(library, "steamapps", "common", CInstallSearch.SteamFolder)).ToList();
+			if (CInstallSearch.Find(steamInstalls) is { } steamInstall)
+			{
+				directories = CDirectorySettings.Named(steamInstall);
+			}
+		}
 		if (directories is null)
 		{
 			ShowMessage("No Hearts of Iron 3 install was found. Looked in:\n\n" +
-				string.Join("\n", CDirectorySettings.SearchedLocations(projectDirectory)));
+				string.Join("\n", CDirectorySettings.SearchedLocations(projectDirectory).Concat(steamInstalls)));
 		}
 		return directories;
 	}
