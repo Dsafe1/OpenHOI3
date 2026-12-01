@@ -19,13 +19,6 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CAircraftWants
 {
-	private const ENamedType Interceptor = ENamedType.Interceptor;
-	private const ENamedType Tactical = ENamedType.TacticalBomber;
-	private const ENamedType Cas = ENamedType.Cas;
-	private const ENamedType MultiRole = ENamedType.MultiRole;
-	private const ENamedType NavalBomber = ENamedType.NavalBomber;
-	private const ENamedType TransportPlane = ENamedType.TransportPlane;
-	private const ENamedType StrategicBomber = ENamedType.StrategicBomber;
 	private const ENamedType HeavyCruiser = ENamedType.HeavyCruiser;
 	private const long HeavyCruiserWeight = 70;
 	private const long CapitalWeight = 150;
@@ -108,30 +101,27 @@ public static class CAircraftWants
 		// The demand: three brigades a division the theatre calls for, and the divisions its invasions were short - a count of
 		// units added to one of brigades, as the original adds them (FINDINGS-forceneeds.md, section 4).
 		int want = (int)((brigades + agent.DivisionNeed * PerDivision + agent.InvasionBrigadeNeed) / PerAircraft);
-		int planes = TransportPlanes(state, country, agent);
+		// Each want is written on the first type of its chain the country may use, and not at all where it may use none.
+		CSubUnitType? transportPlane = Usable(state, country, EAiWant.TransportPlane);
+		int planes = TransportPlanes(agent, transportPlane);
 		if (planes != 0)
 		{
-			min[IndexOf(state, TransportPlane)] = planes;
+			min[IndexOf(state, transportPlane!)] = planes;
 		}
 		// The tactical bombers' count, or the CAS that stands in for them: multi-role asks for half of either.
 		int tactical = 0;
-		if (Available(state, country, Interceptor))
+		if (Usable(state, country, EAiWant.Interceptor) is { } interceptor)
 		{
-			min[IndexOf(state, Interceptor)] = want;
+			min[IndexOf(state, interceptor)] = want;
 		}
-		if (Available(state, country, Tactical))
+		if (Usable(state, country, EAiWant.TacticalBomber) is { } bomber)
 		{
-			min[IndexOf(state, Tactical)] = want;
+			min[IndexOf(state, bomber)] = want;
 			tactical = want;
 		}
-		else if (Available(state, country, Cas))
+		if (Usable(state, country, EAiWant.StrategicBomber) is { } strategic)
 		{
-			min[IndexOf(state, Cas)] = want;
-			tactical = want;
-		}
-		if (Available(state, country, StrategicBomber))
-		{
-			min[IndexOf(state, StrategicBomber)] = StrategicBombers(state, agent);
+			min[IndexOf(state, strategic)] = StrategicBombers(state, agent);
 		}
 		long naval = NavalScore(agent);
 		agent.EnemySightings.Clear();
@@ -139,14 +129,14 @@ public static class CAircraftWants
 		{
 			agent.EnemySightings.Add(fleet.Location);
 		}
-		if (Available(state, country, NavalBomber))
+		if (Usable(state, country, EAiWant.NavalBomber) is { } navalBomber)
 		{
-			min[IndexOf(state, NavalBomber)] = (int)System.Math.Round(naval / 1000m, System.MidpointRounding.ToEven);
+			min[IndexOf(state, navalBomber)] = (int)System.Math.Round(naval / 1000m, System.MidpointRounding.ToEven);
 		}
-		if (Available(state, country, MultiRole))
+		if (Usable(state, country, EAiWant.MultiRole) is { } multiRole)
 		{
 			// Half the tactical bombers, half the naval score and half the transport planes, rounded to even once.
-			min[IndexOf(state, MultiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m + planes / 2m,
+			min[IndexOf(state, multiRole)] = (int)System.Math.Round(tactical / 2m + naval / 2000m + planes / 2m,
 				System.MidpointRounding.ToEven);
 		}
 		if (!Same(unit.Plan.Min, min))
@@ -161,9 +151,9 @@ public static class CAircraftWants
 	/// the country may build (FINDINGS-forceneeds.md, section 4). With a capacity of nought the original's division would
 	/// give the integer indefinite; ours gives nought.
 	/// </summary>
-	private static int TransportPlanes(CGameState state, CCountry country, CAgent agent)
+	private static int TransportPlanes(CAgent agent, CSubUnitType? plane)
 	{
-		if (agent.Airborne.Count == 0 || !Available(state, country, TransportPlane))
+		if (agent.Airborne.Count == 0 || plane is null)
 		{
 			return 0;
 		}
@@ -172,7 +162,7 @@ public static class CAircraftWants
 		{
 			tonnage = (float)((double)tonnage + (float)(CUnitTotals.Sum(army, CSubUnitType.TransportWeight).Raw / 1000));
 		}
-		float capacity = (float)(CNamedTypes.Find(state, TransportPlane)!.Stats[CTransport.TransportCapability].Raw / 1000.0);
+		float capacity = (float)(plane.Stats[CTransport.TransportCapability].Raw / 1000.0);
 		if (capacity <= 0f)
 		{
 			return 0;
@@ -245,9 +235,16 @@ public static class CAircraftWants
 		return leftOut ? 0 : AnyShip;
 	}
 
-	private static bool Available(CGameState state, CCountry country, ENamedType named)
+	/// <summary>The first type of a want's chain the country has the use of, or null.</summary>
+	public static CSubUnitType? Usable(CGameState state, CCountry country, EAiWant want)
 	{
-		return CNamedTypes.Find(state, named) is { } type && CUnitAvailability.MayUse(state, country, type);
+		return CAiWants.FirstThat(state, want, type => CUnitAvailability.MayUse(state, country, type));
+	}
+
+	/// <summary>The type a want is written on whether or not the country has the use of one: the first it has, else the chain's last.</summary>
+	public static CSubUnitType? Picked(CGameState state, CCountry country, EAiWant want)
+	{
+		return CAiWants.FirstOrLast(state, want, type => CUnitAvailability.MayUse(state, country, type));
 	}
 
 	private static bool Same(List<int> had, int[] now)

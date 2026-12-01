@@ -58,6 +58,13 @@ public sealed class CSubUnitType
 	/// </summary>
 	public CFixedPoint? InvasionRating { get; set; }
 
+	/// <summary>
+	/// An enhanced game's <c>openhoi_ai_...</c> keys: for each of a plan's wants its file names, how preferred the type
+	/// is to fill it, nought taking it out of that want's chain; null where its file names none
+	/// (<see cref="CAiWants.Preference"/>).
+	/// </summary>
+	public Dictionary<EAiWant, int>? AiPreferences { get; set; }
+
 	public EUnitBranch Branch { get; }
 
 	/// <summary>

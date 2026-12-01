@@ -280,7 +280,8 @@ public static class CSubUnitTypeReader
 		bool standard = key.Equals(CNamedTypes.StandardKey, StringComparison.OrdinalIgnoreCase);
 		bool garrison = key.Equals(Sim.Agents.CUnitRatings.GarrisonRatingKey, StringComparison.OrdinalIgnoreCase);
 		bool invasion = key.Equals(Sim.Agents.CUnitRatings.InvasionRatingKey, StringComparison.OrdinalIgnoreCase);
-		if (!countsAs && !standard && !garrison && !invasion)
+		EAiWant? want = CAiWants.OfKey(key);
+		if (!countsAs && !standard && !garrison && !invasion && want is null)
 		{
 			unknownKey(entry);
 			return;
@@ -295,7 +296,22 @@ public static class CSubUnitTypeReader
 			fault(entry, $"'{key}' takes one value and was ignored");
 			return;
 		}
-		if (countsAs)
+		if (want is { } wanted)
+		{
+			if (!int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int preference))
+			{
+				fault(entry, $"'{key} = {value}' is no whole number and was ignored");
+			}
+			else if (CAiWants.Branch(wanted) != type.Branch)
+			{
+				fault(entry, $"'{key}' is a want of another of land, sea and air than the unit's own and was ignored");
+			}
+			else
+			{
+				(type.AiPreferences ??= new Dictionary<EAiWant, int>())[wanted] = preference;
+			}
+		}
+		else if (countsAs)
 		{
 			if (CNamedTypes.Of(value) is not { } named)
 			{

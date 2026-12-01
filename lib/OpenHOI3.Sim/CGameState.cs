@@ -1065,6 +1065,12 @@ public sealed class CGameState
 	internal System.Collections.Concurrent.ConcurrentDictionary<Units.CSubUnitType, Units.CSubUnitType>? PlanGroups { get; set; }
 
 	/// <summary>
+	/// The types each of a plan's wants may be written on, most preferred first, made once by
+	/// <see cref="Units.CAiWants.Chain"/>: the types and their files' figures never change in a game. Derived, and never saved.
+	/// </summary>
+	internal Units.CSubUnitType[][]? AiWantChains { get; set; }
+
+	/// <summary>
 	/// The route finder's working arrays not in use, kept from one search to the next by <see cref="Movement.CRouteScratch"/>:
 	/// one set for each search that has run at once, threads side by side among them.
 	/// </summary>

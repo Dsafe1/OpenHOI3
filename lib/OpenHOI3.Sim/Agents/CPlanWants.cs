@@ -222,23 +222,15 @@ public static class CPlanWants
 		return type.Flag("can_paradrop") || type.Named is ENamedType.BergsjaegerBrigade or ENamedType.MarineBrigade ? type : ByKey(InfantryKey);
 	}
 
-	/// <summary>The first of the named types the country can use; the last where it can use none, as the chains all end in infantry.</summary>
-	private static CSubUnitType Chain(CGameState state, CCountry country, params ENamedType[] chain)
+	/// <summary>
+	/// The first type of a want's chain the country can use; the last where it can use none, as the original's chains
+	/// all end in infantry (<see cref="CAiWants"/>).
+	/// </summary>
+	private static CSubUnitType Chain(CGameState state, CCountry country, EAiWant want)
 	{
-		CSubUnitType? last = null;
-		foreach (ENamedType named in chain)
-		{
-			if (CNamedTypes.Find(state, named) is not { } type)
-			{
-				continue;
-			}
-			last = type;
-			if (CUnitAvailability.IsUnlocked(state, country, type) && CUnitAvailability.IsUsableBy(country, type))
-			{
-				return type;
-			}
-		}
-		return last ?? state.SubUnitTypes.Values.First();
+		return CAiWants.FirstOrLast(state, want,
+				type => CUnitAvailability.IsUnlocked(state, country, type) && CUnitAvailability.IsUsableBy(country, type))
+			?? state.SubUnitTypes.Values.First();
 	}
 
 	/// <summary>The whole calculation. With no provinces it is the plan's own area and the unit's level that set its size.</summary>
@@ -251,13 +243,11 @@ public static class CPlanWants
 		}
 		bool useArea = provinces is not null;
 		IReadOnlyList<int> area = provinces ?? unit.Plan.Area;
-		CSubUnitType armour = Chain(state, country, ENamedType.ArmorBrigade, ENamedType.LightArmorBrigade, ENamedType.MechanizedBrigade,
-			ENamedType.MotorizedBrigade, InfantryKey);
-		CSubUnitType fast = Chain(state, country, ENamedType.MechanizedBrigade, ENamedType.MotorizedBrigade, ENamedType.CavalryBrigade,
-			InfantryKey);
-		CSubUnitType mountain = Chain(state, country, ENamedType.BergsjaegerBrigade, InfantryKey);
-		CSubUnitType garrison = Chain(state, country, ENamedType.GarrisonBrigade, InfantryKey);
-		CSubUnitType infantry = Chain(state, country, InfantryKey);
+		CSubUnitType armour = Chain(state, country, EAiWant.Armour);
+		CSubUnitType fast = Chain(state, country, EAiWant.Fast);
+		CSubUnitType mountain = Chain(state, country, EAiWant.Mountain);
+		CSubUnitType garrison = Chain(state, country, EAiWant.Garrison);
+		CSubUnitType infantry = Chain(state, country, EAiWant.Infantry);
 
 		var own = new Roles();
 		long our = 0;

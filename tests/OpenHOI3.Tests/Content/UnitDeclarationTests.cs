@@ -178,4 +178,39 @@ public class UnitDeclarationTests : IDisposable
 		Assert.Null(types["landing_craft"].Named);
 		Assert.False(types["landing_craft"].IsStandard);
 	}
+
+	[Fact]
+	public void A_type_says_which_of_a_plans_wants_it_may_fill_and_how_preferred_it_is()
+	{
+		Enhanced();
+		Write("units/units.txt", """
+			infantry_brigade = { type = land }
+			armor_brigade = { type = land }
+			panther_brigade = {
+				type = land
+				openhoi_ai_armour = 150
+				openhoi_ai_fast = 0
+			}
+			odd_brigade = {
+				type = land
+				openhoi_ai_armour = high
+				openhoi_ai_carrier = 100
+				openhoi_ai_nothing = 100
+			}
+			""");
+		Dictionary<string, CSubUnitType> types = Read();
+		Assert.Equal(150, types["panther_brigade"].AiPreferences![EAiWant.Armour]);
+		Assert.Equal(0, types["panther_brigade"].AiPreferences![EAiWant.Fast]);
+		// No number, a want of the sea on a brigade, and no want at all.
+		Assert.Equal(3, _warnings.Count);
+		Assert.Null(types["odd_brigade"].AiPreferences);
+
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new OpenHOI3.Sim.Provinces.CProvince(0, "", isSea: false) },
+			Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
+		{
+			SubUnitTypes = types,
+		};
+		Assert.Equal(new[] { "panther_brigade", "armor_brigade", "infantry_brigade" },
+			CAiWants.Chain(state, EAiWant.Armour).Select(type => type.Key));
+	}
 }

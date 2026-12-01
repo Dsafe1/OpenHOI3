@@ -83,23 +83,27 @@ public static class CPlayedForceWants
 			armour /= 2;
 		}
 		int rest = Math.Max(demand - mountain - garrison - armour - armour, 0);
-		ENamedType capital = First(state, country, Battleship, HeavyCruiser, LightCruiser);
-		ENamedType cruiser = First(state, country, HeavyCruiser, LightCruiser);
-		ENamedType mechanised = First(state, country, Mechanized, Motorized, Infantry);
-		ENamedType tanks = Available(state, country, Armor) ? Armor : Available(state, country, LightArmor) ? LightArmor : mechanised;
-		Add(state, want, First(state, country, Bergsjaeger, Infantry), mountain);
+		// Each want is written on one type of its chain (CAiWants): the first the country has the use of - and where the
+		// original writes it with no test of that, the chain's last where it has none.
+		CSubUnitType? Picked(EAiWant wanted) => CAircraftWants.Picked(state, country, wanted);
+		CSubUnitType? Usable(EAiWant wanted) => CAircraftWants.Usable(state, country, wanted);
+		CSubUnitType? capital = Picked(EAiWant.CapitalShip);
+		CSubUnitType? cruiser = Picked(EAiWant.Cruiser);
+		CSubUnitType? mechanised = Picked(EAiWant.Mechanised);
+		CSubUnitType? tanks = Picked(EAiWant.Armour);
+		Add(state, want, Picked(EAiWant.Mountain), mountain);
 		Add(state, want, tanks, armour);
 		Add(state, want, mechanised, armour);
-		Add(state, want, First(state, country, Garrison, Infantry), garrison);
-		Add(state, want, Infantry, rest);
+		Add(state, want, Picked(EAiWant.Garrison), garrison);
+		Add(state, want, Picked(EAiWant.Infantry), rest);
 
 		// Paratroops and marines, for the theatre of the acting capital of a country of 50 IC or more.
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		bool capitalTheatre = CTheatreProvinces.Of(state, country.ActingCapital) is { } home && home.Id == theatre.Id;
 		if (country.BaseIc >= 50 && capitalTheatre)
 		{
-			bool para = Available(state, country, Paratrooper) && Available(state, country, TransportPlane);
-			bool marines = Available(state, country, Marine);
+			CSubUnitType? para = Usable(EAiWant.TransportPlane) is null ? null : Usable(EAiWant.Paratroops);
+			CSubUnitType? marines = Usable(EAiWant.Marines);
 			int w = 0;
 			CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
 			foreach (CObjective objective in unit.Plan.Objectives)
@@ -120,20 +124,21 @@ public static class CPlayedForceWants
 				}
 			}
 			w = Math.Max(w, country.BaseIc / 40);
-			if (para)
+			if (para is not null)
 			{
-				Add(state, want, Paratrooper, w - w / 2);
+				Add(state, want, para, w - w / 2);
 			}
-			if (marines)
+			if (marines is not null)
 			{
-				Set(state, want, Marine, w / 2 >= theatre.Areas.Count - 1 ? w / 2 : theatre.Areas.Count);
+				Set(state, want, marines, w / 2 >= theatre.Areas.Count - 1 ? w / 2 : theatre.Areas.Count);
 			}
 		}
 
 		// Transport planes for the airborne it has and wants.
 		int planes = 0;
-		if (Available(state, country, TransportPlane))
+		if (Usable(EAiWant.TransportPlane) is { } transportPlane)
 		{
+			CSubUnitType? paratroops = Picked(EAiWant.Paratroops);
 			long tonnage = 0;
 			foreach (CUnit army in agent.Land)
 			{
@@ -146,13 +151,13 @@ public static class CPlayedForceWants
 					tonnage += brigade.Stats[CSubUnitType.TransportWeight].Raw / 1000;
 				}
 			}
-			long wanted = TypeFigure(state, Paratrooper, CSubUnitType.TransportWeight) * Get(state, want, Paratrooper);
+			long wanted = TypeFigure(paratroops, CSubUnitType.TransportWeight) * Get(state, want, paratroops);
 			tonnage = Math.Max(tonnage, wanted);
-			long capacity = TypeFigure(state, TransportPlane, CTransport.TransportCapability);
+			long capacity = TypeFigure(transportPlane, CTransport.TransportCapability);
 			if (tonnage > 0 && capacity > 0)
 			{
 				planes = (int)((tonnage + capacity - 1) / capacity);
-				Add(state, want, TransportPlane, planes);
+				Add(state, want, transportPlane, planes);
 			}
 		}
 
@@ -168,24 +173,23 @@ public static class CPlayedForceWants
 		{
 			industry *= 0.5;
 		}
-		if (industry > 0 && Available(state, country, StrategicBomber))
+		if (industry > 0 && Usable(EAiWant.StrategicBomber) is { } strategicBomber)
 		{
-			Add(state, want, StrategicBomber, Even(industry));
+			Add(state, want, strategicBomber, Even(industry));
 		}
 
 		// Tactical bombers, or CAS, by the brigades it has and wants.
-		ENamedType tactical = Available(state, country, TacticalBomber) ? TacticalBomber : Cas;
 		int perForty = (demand + brigades) / 40;
 		int tacticalWant = 0;
-		if (Available(state, country, tactical))
+		if (Usable(EAiWant.TacticalBomber) is { } tactical)
 		{
 			Add(state, want, tactical, perForty);
 			tacticalWant = perForty;
 		}
 
 		// Submarines and transport ships.
-		ENamedType submarine = Available(state, country, NuclearSubmarine) ? NuclearSubmarine : Submarine;
-		if (Available(state, country, submarine))
+		CSubUnitType? submarine = Picked(EAiWant.Submarine);
+		if (submarine is not null && CUnitAvailability.MayUse(state, country, submarine))
 		{
 			Add(state, want, submarine, agent.SubmarineWant);
 		}
@@ -208,15 +212,19 @@ public static class CPlayedForceWants
 				enemies += CAreaEnemies.Count(state, country, area);
 			}
 		}
-		long lift = Math.Max(4 * enemies * TypeFigure(state, Infantry, CSubUnitType.TransportWeight), agent.SealiftWeight);
-		long shipCapacity = TypeFigure(state, TransportShip, CTransport.TransportCapability);
+		// The lift is measured by the infantry brigade that stands for the named type, as an invasion's own gate is.
+		long lift = Math.Max(4 * enemies * TypeFigure(CNamedTypes.Find(state, ENamedType.InfantryBrigade), CSubUnitType.TransportWeight),
+			agent.SealiftWeight);
+		CSubUnitType? transportShip = Picked(EAiWant.TransportShip);
+		long shipCapacity = TypeFigure(transportShip, CTransport.TransportCapability);
 		long ships = shipCapacity > 0 ? (lift + shipCapacity - 1) / shipCapacity : 0;
 		int portAreas = theatre.Areas.FindAll(area => area.Ports.Count > 0).Count;
-		Add(state, want, TransportShip, agent.InvasionTransportNeed + (int)Math.Max(ships, portAreas - 1));
+		Add(state, want, transportShip, agent.InvasionTransportNeed + (int)Math.Max(ships, portAreas - 1));
 
 		// The surface fleet answering the fleets sighted: the enemy's added, its side's taken off.
 		double score = 0;
-		bool destroyers = Available(state, country, Destroyer);
+		CSubUnitType? destroyer = Picked(EAiWant.Destroyer);
+		CSubUnitType? destroyers = Usable(EAiWant.Destroyer) is null ? null : destroyer;
 		foreach (CUnit fleet in agent.EnemyFleets)
 		{
 			foreach (CSubUnit ship in fleet.SubUnits)
@@ -236,15 +244,15 @@ public static class CPlayedForceWants
 				score += Sighted(state, want, ship, cruiser, capital, submarine, destroyers, -1);
 			}
 		}
-		Set(state, want, Destroyer, Get(state, want, Destroyer) / 2);
-		int floor = Get(state, want, TransportShip) / 3 + Get(state, want, capital);
-		if (Get(state, want, Destroyer) < floor)
+		Set(state, want, destroyer, Get(state, want, destroyer) / 2);
+		int floor = Get(state, want, transportShip) / 3 + Get(state, want, capital);
+		if (Get(state, want, destroyer) < floor)
 		{
-			Set(state, want, Destroyer, floor);
+			Set(state, want, destroyer, floor);
 		}
-		if (Available(state, country, NavalBomber))
+		if (Usable(EAiWant.NavalBomber) is { } navalBomber)
 		{
-			Set(state, want, NavalBomber, Even(score));
+			Set(state, want, navalBomber, Even(score));
 		}
 
 		// The escorts its convoys call for, as floors, in the capital's theatre.
@@ -255,21 +263,21 @@ public static class CPlayedForceWants
 			{
 				transports += CConvoyRules.DesiredTransports(state, convoy);
 			}
-			AtLeast(state, want, Destroyer, transports / 20);
-			AtLeast(state, want, LightCruiser, transports / 35);
+			AtLeast(state, want, destroyer, transports / 20);
+			AtLeast(state, want, Picked(EAiWant.LightCruiser), transports / 35);
 			AtLeast(state, want, cruiser, transports / 50);
 			AtLeast(state, want, capital, transports / 100);
-			AtLeast(state, want, Carrier, transports / 200);
+			AtLeast(state, want, Picked(EAiWant.Carrier), transports / 200);
 		}
 
 		// Multi-role fighters and interceptors.
-		if (Available(state, country, MultiRole))
+		if (Usable(EAiWant.MultiRole) is { } multiRole)
 		{
-			Add(state, want, MultiRole, Even(0.5 * tacticalWant + 0.5 * score + 0.5 * planes));
+			Add(state, want, multiRole, Even(0.5 * tacticalWant + 0.5 * score + 0.5 * planes));
 		}
-		if (Available(state, country, Interceptor))
+		if (Usable(EAiWant.Interceptor) is { } interceptor)
 		{
-			Add(state, want, Interceptor, perForty);
+			Add(state, want, interceptor, perForty);
 		}
 
 		if (!Same(unit.Plan.Min, want))
@@ -313,8 +321,10 @@ public static class CPlayedForceWants
 	/// but a transport wants a destroyer, and any but a submarine of the kind built weighs 0.02 - counted up for the enemy's,
 	/// down for its side's.
 	/// </summary>
-	private static double Sighted(CGameState state, int[] want, CSubUnit ship, ENamedType cruiser, ENamedType capital,
-		ENamedType submarine, bool destroyers, int sign)
+	/// <param name="submarine">The submarine the country's own want is written on: a ship of that kind weighs nothing.</param>
+	/// <param name="destroyers">The destroyer a sighting adds to the wants, or null where the country has the use of none.</param>
+	private static double Sighted(CGameState state, int[] want, CSubUnit ship, CSubUnitType? cruiser, CSubUnitType? capital,
+		CSubUnitType? submarine, CSubUnitType? destroyers, int sign)
 	{
 		if (ship.Type.Named == HeavyCruiser)
 		{
@@ -326,68 +336,56 @@ public static class CPlayedForceWants
 			Add(state, want, capital, sign);
 			return sign * 0.15;
 		}
-		if (ship.Type.Named != TransportShip && destroyers)
+		if (ship.Type.Named != TransportShip && destroyers is not null)
 		{
-			Add(state, want, Destroyer, sign);
+			Add(state, want, destroyers, sign);
 		}
-		return ship.Type.Named == submarine ? 0 : sign * 0.02;
+		return IsOfKind(ship.Type, submarine) ? 0 : sign * 0.02;
+	}
+
+	/// <summary>Whether a type is another or counts as the named type the other counts as.</summary>
+	private static bool IsOfKind(CSubUnitType type, CSubUnitType? other)
+	{
+		return other is not null && (ReferenceEquals(type, other) || (other.Named is { } named && type.Named == named));
 	}
 
 	private static int Even(double value) => (int)Math.Round(value, MidpointRounding.ToEven);
 
-	private static bool Available(CGameState state, CCountry country, ENamedType named)
+	/// <summary>A type's figure from its file, whole; nought for no type.</summary>
+	private static long TypeFigure(CSubUnitType? type, string stat)
 	{
-		return CNamedTypes.Find(state, named) is { } type && CUnitAvailability.MayUse(state, country, type);
+		return type is not null ? type.Stats[stat].Raw / 1000 : 0;
 	}
 
-	/// <summary>The first of the types the country may use, else the last named.</summary>
-	private static ENamedType First(CGameState state, CCountry country, params ENamedType[] types)
+	private static int Get(CGameState state, int[] want, CSubUnitType? type)
 	{
-		foreach (ENamedType named in types)
-		{
-			if (Available(state, country, named))
-			{
-				return named;
-			}
-		}
-		return types[^1];
-	}
-
-	/// <summary>A type's figure from its file, whole.</summary>
-	private static long TypeFigure(CGameState state, ENamedType named, string stat)
-	{
-		return CNamedTypes.Find(state, named) is { } type ? type.Stats[stat].Raw / 1000 : 0;
-	}
-
-	private static int Get(CGameState state, int[] want, ENamedType named)
-	{
-		int index = CAircraftWants.IndexOf(state, named);
+		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
 		return index > 0 ? want[index] : 0;
 	}
 
-	private static void Add(CGameState state, int[] want, ENamedType named, int count)
+	private static void Add(CGameState state, int[] want, CSubUnitType? type, int count)
 	{
-		int index = CAircraftWants.IndexOf(state, named);
+		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
 		if (index > 0)
 		{
 			want[index] += count;
 		}
 	}
 
-	private static void Set(CGameState state, int[] want, ENamedType named, int count)
+	private static void Set(CGameState state, int[] want, CSubUnitType? type, int count)
 	{
-		int index = CAircraftWants.IndexOf(state, named);
+		int index = type is not null ? CAircraftWants.IndexOf(state, type) : -1;
 		if (index > 0)
 		{
 			want[index] = count;
 		}
 	}
 
-	private static void AtLeast(CGameState state, int[] want, ENamedType named, int count)
+	private static void AtLeast(CGameState state, int[] want, CSubUnitType? type, int count)
 	{
-		if (Get(state, want, named) < count)
+		if (Get(state, want, type) < count)
 		{
-			Set(state, want, named, count);
+			Set(state, want, type, count);
 		}
 	}
 
@@ -407,28 +405,7 @@ public static class CPlayedForceWants
 		return true;
 	}
 
-	private const ENamedType Infantry = ENamedType.InfantryBrigade;
-	private const ENamedType Bergsjaeger = ENamedType.BergsjaegerBrigade;
-	private const ENamedType Garrison = ENamedType.GarrisonBrigade;
-	private const ENamedType Armor = ENamedType.ArmorBrigade;
-	private const ENamedType LightArmor = ENamedType.LightArmorBrigade;
-	private const ENamedType Mechanized = ENamedType.MechanizedBrigade;
-	private const ENamedType Motorized = ENamedType.MotorizedBrigade;
 	private const ENamedType Paratrooper = ENamedType.ParatrooperBrigade;
-	private const ENamedType Marine = ENamedType.MarineBrigade;
-	private const ENamedType TransportPlane = ENamedType.TransportPlane;
-	private const ENamedType StrategicBomber = ENamedType.StrategicBomber;
-	private const ENamedType TacticalBomber = ENamedType.TacticalBomber;
-	private const ENamedType Cas = ENamedType.Cas;
-	private const ENamedType Interceptor = ENamedType.Interceptor;
-	private const ENamedType MultiRole = ENamedType.MultiRole;
-	private const ENamedType NavalBomber = ENamedType.NavalBomber;
-	private const ENamedType Submarine = ENamedType.Submarine;
-	private const ENamedType NuclearSubmarine = ENamedType.NuclearSubmarine;
 	private const ENamedType TransportShip = ENamedType.TransportShip;
-	private const ENamedType Destroyer = ENamedType.Destroyer;
-	private const ENamedType LightCruiser = ENamedType.LightCruiser;
 	private const ENamedType HeavyCruiser = ENamedType.HeavyCruiser;
-	private const ENamedType Battleship = ENamedType.Battleship;
-	private const ENamedType Carrier = ENamedType.Carrier;
 }
