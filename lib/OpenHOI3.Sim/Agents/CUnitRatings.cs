@@ -82,10 +82,10 @@ public static class CUnitRatings
 	};
 
 	/// <summary>
-	/// The weight the original gives a brigade of a type it names as a lander - a marine 100, infantry 50, police,
-	/// garrisons, militia and a headquarters 1 - or null for any other, whose weight is worked from its figures.
+	/// What a brigade of a type the original names adds to a unit's rating for an invasion - a marine 100, infantry 50,
+	/// police, garrisons, militia and a headquarters 1 - or null for any other, whose share is worked from its figures.
 	/// </summary>
-	public static double? LandingWeight(CSubUnitType type) => type.Named switch
+	public static double? InvasionScore(CSubUnitType type) => type.Named switch
 	{
 		ENamedType.MarineBrigade => 100.0,
 		ENamedType.InfantryBrigade => 50.0,
@@ -117,7 +117,7 @@ public static class CUnitRatings
 				? (float)(CUnits.MaxStrength(state, owner, brigade).Raw / 1000.0)
 				: (float)(brigade.Stats[CSubUnitType.MaxStrength].Raw / 1000.0);
 			shares = strength / most + shares;
-			weights = (float)(LandingWeight(brigade.Type) is { } named
+			weights = (float)(InvasionScore(brigade.Type) is { } named
 				? weights + named
 				: (double)(float)(22.0 - (float)(brigade.Type.Stats[CSubUnitType.TransportWeight].Raw / 1000.0))
 					* ((double)(float)(AmphibiousAttack(brigade.Type) / 1000.0) + 1.0) + weights);

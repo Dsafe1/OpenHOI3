@@ -35,9 +35,18 @@ Add to it whenever a spec records something of the original's that looks like a 
   **Every such key is one line, `key = value`**: in a unit's file the original steps over a key it does not know where
   it is given a single value and logs it where no log shows, but reads a block's contents as the unit's own keys and
   ends the unit at the block's brace (`reversing/findings/FINDINGS-unknownkeys.md`, section 3) - so a block would break
-  the file for a mod made for both engines. *Built so far*, 2026-12-01: the one place every rule asks
-  (`CSubUnitType.Named`, `CNamedTypes`), nothing changed by it. *Not built*: the keys, their names and what each rule
-  reads of them. *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
+  the file for a mod made for both engines.
+
+  **The keys, named with the user on 2026-12-01**: `openhoi_counts_as = <one of the thirty-three keys>`, the named
+  type the AI takes the type for in every test of what a unit is; `openhoi_garrison_rating` and
+  `openhoi_invasion_rating`, the two figures a brigade of the type adds to a unit's ratings (the second so named, and
+  not a "landing weight", which would read as a transport figure); `openhoi_ai_<want>`, the preference of decision 3.
+  The smaller figures - militia and mountain troops in an attack, militia and police in the garrison dropped, the
+  heavy cruiser sighted - get no key of their own for now and follow what the type counts as. *Not settled*: which
+  type stands for a named one where several count as it and the engine makes a unit or takes a measure.
+
+  *Built so far*, 2026-12-01: the one place every rule asks (`CSubUnitType.Named`, `CNamedTypes`), nothing changed by
+  it. *Not built*: the keys and what each rule reads of them. *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
 - ❌ **A building's line in an order of battle could name its building by key.** Asked for on 2026-11-19: a
   `building_construction` (and a `building_deployment`) names its building by its place in `common/buildings.txt` counted
   from one - BlackICE's Peenemünde file says `building = 24` for `rocket_test` - so a mod that adds, removes or reorders a
