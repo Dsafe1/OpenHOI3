@@ -55,6 +55,12 @@ public sealed class CSubUnitType
 	public bool IsStandard { get; set; }
 
 	/// <summary>
+	/// An enhanced game's <c>openhoi_attachment = yes</c>: a brigade of the type rides along in a unit and is no part
+	/// of what the unit is, so the AI passes it over where it sizes the unit up (<see cref="CAttachments"/>).
+	/// </summary>
+	public bool IsAttachment { get; set; }
+
+	/// <summary>
 	/// An enhanced game's <c>openhoi_garrison_rating</c>: what a brigade of the type adds to a unit's garrison score, in
 	/// place of the figure of the named type it counts as; null where its file gives none.
 	/// </summary>

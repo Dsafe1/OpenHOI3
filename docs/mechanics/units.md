@@ -625,7 +625,19 @@ so a file with these stays the original's too.
 | `openhoi_garrison_rating = 75` | what a brigade of it adds to a unit's garrison score, a whole number (`moving.md`, section 11.3) | the original's for what it counts as: police and garrison 100, militia 90, paratroops and marines 75, infantry 20, mountain troops 10, any other 1 |
 | `openhoi_invasion_rating = 100` | what a brigade of it adds to a unit's rating for an invasion (`moving.md`, section 15) | the original's for what it counts as: marines 100, infantry 50, police, garrison, militia and a headquarters 1; for any other the figure worked from its transport weight and its amphibious attack |
 | `openhoi_standard = yes` | that it is the one type standing for the named type it counts as | below |
+| `openhoi_attachment = yes` | that a brigade of it rides along in a unit and is no part of what the unit is - a division's staff, a commander | every brigade counts, as in the original |
 | `openhoi_ai_<want> = 100` | section 10.2 | section 10.2 |
+
+**An attachment is passed over where the AI sizes a unit up** (`CAttachments`; asked for on 2026-12-01, for
+BlackICE's division staffs: about 820 of its types ride along in divisions, one or two a division). Left out of
+what is taken over a unit's brigades as a mean, and of the count those means divide by: the **garrison rating**
+(`moving.md`, section 11.3), whose score is the brigades' mean and which loses 20 a brigade past two; the **rating
+for an invasion** (section 15), a mean times a quarter of the brigades; and the three figures the **role** is read
+from (section 10) - softness, speed and how many are narrow. So a staff of speed 9 does not make two infantry
+brigades a fast division, nor a commander of softness 0.15 one of armour. **What a brigade is by name counts whatever
+it is** - a unit with a headquarters brigade is a headquarters - and a unit of attachments and nothing else is sized
+up by them all. Nothing else passes them over: they fight, are supplied, are counted by a script and take a place in
+a division as any brigade does.
 
 **A type that says nothing is what the original takes it for**, so a mod's files change only what they name. The
 smaller figures of section 10 - militia and mountain troops in an attack, militia and police in the garrison dropped,

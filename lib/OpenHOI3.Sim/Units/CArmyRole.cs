@@ -77,11 +77,13 @@ public static class CArmyRole
 	/// </summary>
 	public static int Of(CUnit unit)
 	{
-		int count = unit.SubUnits.Count;
-		if (count == 0)
+		if (unit.SubUnits.Count == 0)
 		{
 			return Empty;
 		}
+		// The three averages are over the brigades the AI sizes the unit up by: an enhanced game's attachments are passed
+		// over where it has any other brigade (CAttachments). What a brigade is by name counts whatever it is.
+		int count = CAttachments.Counted(unit, out bool skipping);
 		long softness = 0;
 		long speed = 0;
 		int narrow = 0;
@@ -96,6 +98,10 @@ public static class CArmyRole
 			if (ByName(type) is { } role)
 			{
 				byKey[role]++;
+			}
+			if (skipping && type.IsAttachment)
+			{
+				continue;
 			}
 			softness += brigade.Stats[SoftnessKey].Raw;
 			speed += brigade.Stats[SpeedKey].Raw;

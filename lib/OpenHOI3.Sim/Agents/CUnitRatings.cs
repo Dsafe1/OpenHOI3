@@ -22,7 +22,8 @@ public static class CUnitRatings
 
 	public static long Garrison(CGameState state, CUnit unit)
 	{
-		int n = unit.SubUnits.Count;
+		// An enhanced game's attachments are passed over where the unit has any other brigade (CAttachments).
+		int n = CAttachments.Counted(unit, out bool skipping);
 		if (n < 1)
 		{
 			return 0;
@@ -31,6 +32,10 @@ public static class CUnitRatings
 		long score = 0;
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
+			if (skipping && brigade.Type.IsAttachment)
+			{
+				continue;
+			}
 			fill += CFleetRegroup.StrengthShare(state, brigade);
 			score += GarrisonScore(brigade.Type);
 		}
@@ -48,7 +53,7 @@ public static class CUnitRatings
 	/// </summary>
 	public static float GarrisonExact(CGameState state, CUnit unit)
 	{
-		int n = unit.SubUnits.Count;
+		int n = CAttachments.Counted(unit, out bool skipping);
 		if (n < 1)
 		{
 			return 0;
@@ -57,6 +62,10 @@ public static class CUnitRatings
 		int score = 0;
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
+			if (skipping && brigade.Type.IsAttachment)
+			{
+				continue;
+			}
 			// Its most as GetMaxStrength gives it, a reserve's less what its law keeps back (FINDINGS-liveread.md, section 38).
 			long most = state.Country(unit.Owner) is { } owner ? CUnits.MaxStrength(state, owner, brigade).Raw : brigade.Stats[CSubUnitType.MaxStrength].Raw;
 			float share = most <= 0 ? 1f : (float)(brigade.Strength.Raw / 1000.0 / (most / 1000.0));
@@ -120,7 +129,7 @@ public static class CUnitRatings
 	/// </summary>
 	public static float Fitness(CGameState state, CUnit unit)
 	{
-		int count = unit.SubUnits.Count;
+		int count = CAttachments.Counted(unit, out bool skipping);
 		if (count < 1)
 		{
 			return 0f;
@@ -129,6 +138,10 @@ public static class CUnitRatings
 		float weights = 0f;
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
+			if (skipping && brigade.Type.IsAttachment)
+			{
+				continue;
+			}
 			float strength = (float)(brigade.Strength.Raw / 1000.0);
 			float most = state.Country(unit.Owner) is { } owner
 				? (float)(CUnits.MaxStrength(state, owner, brigade).Raw / 1000.0)

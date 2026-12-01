@@ -81,6 +81,25 @@ public class UnitDeclarationTests : IDisposable
 		Assert.Equal(ENamedType.MarineBrigade, types["marine_brigade"].Named);
 		Assert.Equal(ENamedType.MarineBrigade, types["naval_infantry_brigade"].Named);
 		Assert.Equal(ENamedType.TransportShip, types["landing_craft"].Named);
+		// What it is by its own key is untouched: no rule but the AI's sees what a type counts as.
+		Assert.Null(types["naval_infantry_brigade"].OwnNamed);
+		Assert.Equal(ENamedType.MarineBrigade, types["marine_brigade"].OwnNamed);
+	}
+
+	[Fact]
+	public void A_type_is_marked_an_attachment_by_a_yes()
+	{
+		Enhanced();
+		Write("units/units.txt", """
+			division_staff = { type = land openhoi_attachment = yes }
+			line_brigade = { type = land openhoi_attachment = no }
+			odd_brigade = { type = land openhoi_attachment = maybe }
+			""");
+		Dictionary<string, CSubUnitType> types = Read();
+		Assert.True(types["division_staff"].IsAttachment);
+		Assert.False(types["line_brigade"].IsAttachment);
+		Assert.False(types["odd_brigade"].IsAttachment);
+		Assert.Contains("neither yes nor no", Assert.Single(_warnings));
 	}
 
 	[Fact]

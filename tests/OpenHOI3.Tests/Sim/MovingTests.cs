@@ -174,6 +174,47 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void The_ai_passes_over_an_attachment_where_it_rates_a_unit_and_reads_its_role()
+	{
+		CGameState state = World();
+		var types = (Dictionary<string, CSubUnitType>)state.SubUnitTypes;
+		types["line_brigade"] = Type("line_brigade", ("softness", 1), ("maximum_speed", 4), ("combat_width", 1));
+		CSubUnitType staff = Type("division_staff", ("softness", 0), ("maximum_speed", 9), ("combat_width", 1));
+		types["division_staff"] = staff;
+		void Attach(CUnit unit)
+		{
+			var brigade = new CSubUnit(staff) { Id = ++_nextId, Unit = unit };
+			CUnits.RebuildStats(brigade);
+			brigade.Strength = CFixedPoint.FromInt(10);
+			brigade.Organisation = CFixedPoint.FromInt(30);
+			unit.SubUnits.Add(brigade);
+		}
+
+		CUnit garrison = Division(state, Ger, 1, "garrison_brigade", brigades: 2);
+		Attach(garrison);
+		CUnit line = Division(state, Ger, 1, "line_brigade", brigades: 1);
+		Attach(line);
+		CUnit alone = Division(state, Ger, 1, "division_staff", brigades: 1);
+
+		// As the original sizes them up, every brigade counting: the staff pulls the garrison's mean score down to 67 and
+		// its third brigade takes 20 more, and its speed of 9 makes the line brigade's division a fast one.
+		Assert.Equal(47_000, CUnitRatings.Garrison(state, garrison));
+		Assert.Equal(47f, CUnitRatings.GarrisonExact(state, garrison));
+		Assert.Equal(CArmyRole.Fast, CArmyRole.Of(line));
+		long aloneBefore = CUnitRatings.Garrison(state, alone);
+
+		// Marked an attachment, it is passed over: two garrison brigades, and a division of one line brigade.
+		staff.IsAttachment = true;
+		Assert.Equal(100_000, CUnitRatings.Garrison(state, garrison));
+		Assert.Equal(100f, CUnitRatings.GarrisonExact(state, garrison));
+		Assert.Equal(CArmyRole.Infantry, CArmyRole.Of(line));
+		// A unit of attachments and nothing else is sized up by them, as before.
+		Assert.Equal(aloneBefore, CUnitRatings.Garrison(state, alone));
+		Assert.Equal(1, CAttachments.Counted(alone, out bool skipping));
+		Assert.False(skipping);
+	}
+
+	[Fact]
 	public void A_worn_unit_rates_higher_as_a_garrison_and_in_an_enhanced_game_as_it_does_whole()
 	{
 		CGameState state = World();

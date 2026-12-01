@@ -280,8 +280,9 @@ public static class CSubUnitTypeReader
 		bool standard = key.Equals(CNamedTypes.StandardKey, StringComparison.OrdinalIgnoreCase);
 		bool garrison = key.Equals(Sim.Agents.CUnitRatings.GarrisonRatingKey, StringComparison.OrdinalIgnoreCase);
 		bool invasion = key.Equals(Sim.Agents.CUnitRatings.InvasionRatingKey, StringComparison.OrdinalIgnoreCase);
+		bool attachment = key.Equals(CAttachments.Key, StringComparison.OrdinalIgnoreCase);
 		EAiWant? want = CAiWants.OfKey(key);
-		if (!countsAs && !standard && !garrison && !invasion && want is null)
+		if (!countsAs && !standard && !garrison && !invasion && !attachment && want is null)
 		{
 			unknownKey(entry);
 			return;
@@ -326,11 +327,18 @@ public static class CSubUnitTypeReader
 				type.Named = named;
 			}
 		}
-		else if (standard)
+		else if (standard || attachment)
 		{
 			if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
 			{
-				type.IsStandard = true;
+				if (standard)
+				{
+					type.IsStandard = true;
+				}
+				else
+				{
+					type.IsAttachment = true;
+				}
 			}
 			else if (!value.Equals("no", StringComparison.OrdinalIgnoreCase))
 			{

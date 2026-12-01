@@ -47,12 +47,17 @@ Add to it whenever a spec records something of the original's that looks like a 
   for a named one** where several count as it and the engine makes a unit or takes a measure, the user's choice of the
   same day between two: one fixed type - the one marked `openhoi_standard = yes`, else the one under the named type's
   own key - and not "the best the country can build", which would be kinder to a late-war country and harder to
-  foresee and to test; that one is kept in mind for the measures.
+  foresee and to test; that one is kept in mind for the measures. **And two things settled as BlackICE's own types
+  were gone through**, the same day: **what a type counts as is the AI's alone** - a script's count, an effect's
+  brigade, the builders' ration, the split and the tooltip go by the type's own key, so a mod's script sees what the
+  original shows it; and **a sixth key, `openhoi_attachment = yes`**, asked for by the user for the division staffs
+  and commanders that ride along in BlackICE's divisions: the AI passes such a brigade over where it rates a unit as
+  a garrison or for an invasion and where it reads the unit's role.
 
-  *Built*, 2026-12-01: the one place every rule asks (`CSubUnitType.Named`, `CNamedTypes`); the five keys, read for an
+  *Built*, 2026-12-01: the one place every rule asks (`CSubUnitType.Named`, `CNamedTypes`); the six keys, read for an
   enhanced game alone and reported in any other; the chains (`CAiWants`); and the scripts' call. Both games play hash
   for hash as before with nothing declared, BlackICE's as an enhanced game (`savecheck.md`, `headless`). *Not built*:
-  BlackICE's own declarations, which are the mod's to write, and a production script that reads the needs.
+  a production script that reads the needs; BlackICE's own declarations are the mod's, begun that day.
   *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
 - ❌ **A building's line in an order of battle could name its building by key.** Asked for on 2026-11-19: a
   `building_construction` (and a `building_deployment`) names its building by its place in `common/buildings.txt` counted
