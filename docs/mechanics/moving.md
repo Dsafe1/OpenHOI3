@@ -1042,9 +1042,25 @@ area, in single precision rounded half to even: France's area, 309 provinces, -1
 war's start (`reversing/findings/FINDINGS-liveread.md`, section 89). Last, from the tail while more than one is left, those
 under a tenth of the head's score dropped.
 
-**May invade** (`CEU3AI_MayInvadeArea`): its own land always; a faction member not its leader not under 50 IC nor
-without transports; and a member of the faction keyed `allies` not the capital area of a great power of a real faction
-other than Japan - until a neighbour of it fights it.
+**May invade** (`CEU3AI_MayInvadeArea`, `reversing/findings/FINDINGS-moving.md` E.3), the tests in order:
+
+1. An area whose first province the country owns: yes.
+2. A faction member that is not its leader: no without any transport capability; and no under 50 IC *where the AI runs
+   the country's units* - the played country's agents, ranking for a theatre handed to the AI, are not asked the IC.
+3. The area's holder no great power (not `major` and 100 IC of its provinces or less), in no faction, or Japan; or the
+   country not in the faction keyed `allies`: yes.
+4. **The Allies' brake.** Two areas are kept from it: the one the holder's acting capital stands in, and - for the
+   country tagged ENG - the one province 812 (Oslo) is in while the country tagged GER holds it. Any other area: yes.
+5. A braked area is opened two ways, the first that holds: **the country has the use of the type keyed `assault_ship`** -
+   the type exists, the country has it unlocked (`active` not `no`, or a technology of its own names it in
+   `activate_unit`) and its `usable_by` admits the country, the two tests the builders ask (`builders.md`, section 2); or
+   **a neighbour of the holder's is at war with it** - one owning land, not in exile and not the country itself.
+   Neither: no, and the area is failed for the month.
+
+[exe: the faction key `allies`, the tags ENG, GER and JAP, province 812, the key `assault_ship`, the 50 and the 100 IC;
+mod: the technology that activates `assault_ship` - Their Finest Hour's `advanced_invasion_craft` - and the type's
+`usable_by`.] Built whole on 2026-12-01; until then the IC was asked of the
+played country too, and neither Oslo nor the assault ship was there.
 
 **Planning**, while the country has fewer than 2 invasions (Japan 8, the United States 4), prepares no war, and some
 ranked area is not invaded: the **divisions** are those of two brigades or more, ashore, ready (organisation 0.8,
@@ -1291,8 +1307,16 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **The transport list is made only when the agent has airborne divisions and read only when it has none** (17.1, 17.3),
   so a transport plane is never rebased.
 - **A group rebased in a pass is no partner for a merge in it** (17.3; `agents.md`, 5.3).
+- **The Allies' brake names the base game's own** (16, *May invade*): the faction keyed `allies`, the tags ENG, GER and
+  JAP, province 812 and the unit type keyed `assault_ship`, whatever a mod's map and units are (`enhanced.md`, *AI*).
 
 ## 19. Ours
+
+- **A game with no `assault_ship` type has no assault ship to open the Allies' brake** (16, *May invade*). The original
+  keeps the type it met under that key and looks at what it kept; what it looks at where no file defined the key is
+  not established (`reversing/findings/FINDINGS-moving.md`, E.3), and BlackICE is such a game. **And the original's
+  third exit - yes at once in a game started from an isolated scenario - is not built**, there being no such start
+  here (`compatibility.md`, entries 1 and 17).
 
 - **The split's blocks go in the order their region groups were made** (7.2, step 5): the original keeps them in a map
   ordered by the groups' addresses, which the heap decides - on one run 132 of 216 neighbouring groups of its list lie in

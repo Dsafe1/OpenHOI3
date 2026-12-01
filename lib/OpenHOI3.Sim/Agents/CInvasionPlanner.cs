@@ -591,7 +591,20 @@ public static class CInvasionPlanner
 		return least;
 	}
 
-	/// <summary>The Allies may not land in an Axis-style major's capital area until a neighbour of its fights it or assault ships are theirs.</summary>
+	/// <summary>The province whose area Britain is kept out of while Germany holds it: Oslo, by its number.</summary>
+	public const int BrakedProvince = 812;
+
+	/// <summary>The type whose unlocking lets the Allies land where they are kept out.</summary>
+	public const string AssaultShip = "assault_ship";
+
+	/// <summary>
+	/// Whether the country may invade an area at all: its own land always; a faction member not its leader not without
+	/// transports, nor - where the AI runs its units - under 50 IC. And the Allies' brake: a member of the faction keyed
+	/// <c>allies</c> is kept out of the area of the acting capital of a great power of a faction other than Japan, and
+	/// Britain out of Oslo's area too while Germany holds it, until the country has the use of the assault ship or a
+	/// neighbour of the holder's fights it. The original's <c>CEU3AI_MayInvadeArea</c>; the tags, the province and the
+	/// type's key are its own. See <c>docs/mechanics/moving.md</c>, section 16.
+	/// </summary>
 	public static bool MayInvade(CGameState state, CCountry country, CSupplyArea area)
 	{
 		if (area.Provinces.Count > 0 && state.Province(area.Provinces[0]).Owner == country.Tag)
@@ -601,7 +614,8 @@ public static class CInvasionPlanner
 		List<CCountry> members = CCountryLists.FactionMembers(state, country.Faction);
 		if (members.Count > 0 && !ReferenceEquals(members[0], country))
 		{
-			if (country.TotalIc < 50 || CSealift.SumCapacity(country) <= 0)
+			// The IC is asked only where the AI runs the country's units: a played country's agents are not held to it.
+			if ((country.TotalIc < 50 && country.UnitAi.RunsUnits) || CSealift.SumCapacity(country) <= 0)
 			{
 				return false;
 			}
@@ -612,7 +626,15 @@ public static class CInvasionPlanner
 			return true;
 		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
-		if (!ReferenceEquals(network.AreaOf(holder.ActingCapital), area))
+		bool capital = ReferenceEquals(network.AreaOf(holder.ActingCapital), area);
+		bool oslo = country.Tag.Value == "ENG" && area.Controller.Value == "GER"
+			&& ReferenceEquals(network.AreaOf(BrakedProvince), area);
+		if (!capital && !oslo)
+		{
+			return true;
+		}
+		if (state.SubUnitTypes.TryGetValue(AssaultShip, out CSubUnitType? ship)
+			&& CUnitAvailability.IsUnlocked(state, country, ship) && CUnitAvailability.IsUsableBy(country, ship))
 		{
 			return true;
 		}

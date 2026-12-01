@@ -833,6 +833,13 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## AI
 
+- ❌ **The Allies' brake on invading a great power's capital area is written for the base game by name.** The country
+  tagged ENG is kept out of the area of province 812 while the country tagged GER holds it; the faction is the one
+  keyed `allies`, Japan is let off by its tag; and what opens a braked area, besides a neighbour's war, is having the
+  use of the unit type keyed `assault_ship` and no other. A mod whose landing ships go by another key - BlackICE has
+  `landing_craft` and no `assault_ship` - can never open it that way, and one with another map keeps a brake on
+  whatever its province 812 is. `mechanics/moving.md`, section 16, *May invade*. *Oversight*, for a mod. Risk: the Allied AI's
+  invasions of Italy and Germany; a fix would have the mod name the type, the province and the tags.
 - ❌ **The AI gathers a transport fleet that cannot reach the port before one that can.** Its gathering of transports
   for a theatre's sealift scores a fleet by its distance by sea to the port, and the distance between places with no
   way between them is nought, so a squadron in a closed sea scores as though it lay in the port and is taken first, to
