@@ -1,0 +1,195 @@
+# The playthrough record
+
+**Ours**: an enhanced game's record of what happened in it - every unit, brigade, battle, leader, war and country's
+changes - kept in the save and read by a mod's pages, for a "wiki of the playthrough": a page for every unit, battle,
+commander and war, as an encyclopaedia has for the real war. Asked for on 2026-12-01: collect all the data such pages
+need and keep it in the save, so that the pages can be built and their shape found; make it smaller after. Nothing of the
+original's is read here; nothing in the game reads it.
+
+`lib/OpenHOI3.Sim/Playthrough/` (`CPlaythrough` the record, `CPlaythroughTable` a table, `CPlaythroughColumn` a column,
+`CPlaythroughTexts` its texts, `CPlaythroughBlock` a year's block), `lib/OpenHOI3.Content/Saves/CSavePlaythrough.cs`,
+the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveCheck/CPlaythroughCheck.cs`.
+
+## 1. What it is, and what it is not
+
+- **An enhanced game's only** (`CPlaythrough.IsRecording`: `Rules.Enhanced`). A faithful game records nothing and its
+  save stays the original's key for key.
+- **Read by nothing in the game**: no rule, AI or screen of the engine's reads it. So it is in neither the state's hash
+  nor the play checksum, and recording it changes nothing - checked by the state's hash, every midnight of a 1936-1945
+  game the same with it as without (section 8).
+- **The same on every machine**: it records by reading the game and from the game's own passes, never in an AI step, so
+  every machine of a game between machines, a replay and a following client each make the same record from the same game.
+  It travels between machines in the save, as the statistics record does.
+- **Not the battle record's or the statistics record's replacement**: those stay as they are (`combatreports.md`,
+  `statisticsrecord.md`); this keeps more, of every country, for pages.
+
+## 2. When it records
+
+- **At the end of each hour** (`CTick.RunHour`, after the hour's removals - `CPlaythrough.RunHour`): every unit is set
+  beside the hour before - made, moved, renamed, given to another owner, put under another headquarters, given another
+  leader - and every brigade (made, moved to another unit); the battles being fought (a battle's start, with each side's
+  strength, the first hour it is seen); the wars' sides (a war's start, a country joining or leaving, a war's end - one
+  side empty); the ships sunk (`SunkShips`).
+- **At a day's turn**: every leader (rank, skill, traits gained, leaving service) and every country (ministers, laws,
+  technology levels, faction, overlord).
+- **At a month's turn**: every unit's strength, province, theatre and front; every country's IC, manpower and stockpile;
+  every theatre's fronts with the enemy each faces and their provinces; and the month's strength lost, by unit and cause.
+- **Where the game tells it**, because reading once an hour cannot see it:
+  - a unit taken out of the game, and **why** - every caller of `CCombatRetreat.RemoveFromGame` and
+    `CPendingUnitRemovals` passes an `EUnitRemoval` (merged, disbanded, no retreat, shattered, sunk, passenger lost, cut
+    off, landless, base lost, air unit lost away from base, annexed, exiled, rebels gone, script); a unit the record
+    never saw - made and removed within one hour, a convoy's fleet for a raid - is passed over;
+  - **strength lost and why** - `CStrengthTrace.Lost` where strength is taken off a brigade, ship or air wing: a battle's
+    settling, a bombing's, a nuclear bomb's, passengers of a hit transport, the day's attrition and rotation, a shattered
+    retreat (`ELossCause`); summed per unit, cause and month, as one row a loss would be some 12 million rows in 1936-1944;
+  - **a unit leaving a battle** (`CCombatSide.Remove`), with its damage dealt and taken before it is forgotten, and **a
+    battle's end** (`CCombats.Finish`), with every unit still on each side, its damage, every country of each side and
+    each side's commander, before the units are let go;
+  - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
+    which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
+    transports before and after, the raider's losses;
+  - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
+    `RaiseDecisionTaken`).
+- **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
+  enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
+
+## 3. The tables
+
+Each row is the hour it was recorded at, then 32-bit figures; a `$` column is a text (a number of the record's texts),
+a `*` column is indexed. Strength and losses are in thousandths of a brigade's strength, as the game keeps them; a
+stockpile's goods are whole units.
+
+| Table | Columns | |
+| --- | --- | --- |
+| `unit_created` | `*unit *$owner kind province $type $name parent` | type: its first brigade's |
+| `unit_removed` | `*unit *$owner province reason *leader` | reason: `EUnitRemoval`; the leader it had |
+| `unit_renamed` | `*unit $name` | |
+| `unit_owner` | `*unit *$from *$to` | |
+| `unit_moved` | `*unit province` | each hour it is in another province |
+| `unit_parent` | `*unit *from *to` | its headquarters |
+| `unit_leader` | `*unit *from *to` | leaders by id |
+| `brigade_created` | `*brigade *unit *$owner $type $name` | brigades, ships, air wings |
+| `brigade_moved` | `*brigade *from *to` | merges, splits, transfers |
+| `ship_sunk` | `*brigade *$owner $type *by` | by: the brigade that sank it |
+| `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause` |
+| `unit_month` | `*unit *$owner strength *province theatre front` | front: its place in its theatre's, -1 for none |
+| `battle_started` | `*battle kind *province attacker_strength defender_strength` | battles are numbered as first seen |
+| `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses` | winner 1 attacker, 2 defender, 0 none |
+| `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender |
+| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken` | damage: land battles of an enhanced game only, as the game keeps it (`CBattleDamage`) |
+| `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off` | |
+| `leader_rank` | `*leader from to` | 0 to a rank: put in service |
+| `leader_skill` | `*leader from to` | |
+| `leader_trait` | `*leader $trait` | |
+| `leader_left` | `*leader *$country` | out of service: `kill_leader` |
+| `war_started` | `*war $name *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1 |
+| `war_side` | `*war *$country attacking joined` | joined 1, left 0 |
+| `war_ended` | `*war` | a side empty |
+| `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials` | |
+| `minister` | `*$country $post *minister` | |
+| `law` | `*$country $group $law` | |
+| `technology` | `*$country $technology level` | |
+| `faction` | `*$country $from $to` | |
+| `overlord` | `*$country *$from *$to` | |
+| `annexed` | `*$country *$by` | |
+| `event` | `*$country event *province` | |
+| `decision` | `*$country $decision` | |
+| `front_month` | `*$country theatre front *$enemy hot provinces` | |
+| `front_province` | `*$country theatre front *province` | |
+
+## 4. In memory
+
+A table is a column of 32-bit numbers a field (`CPlaythroughColumn`) - never an object a row - and, for each indexed
+column, the rows of each value. The rows are recorded in time order, so the rows of some hours are a range found by
+halving (`FirstAtOrAfter`), and "the rows of unit 1234 between 1941 and 1943" is a lookup in the unit column's index.
+Nothing scans the record for a question that has an index. Section 8 has what a 1936-1945 game's takes.
+
+## 5. In the save
+
+`openhoi_playthrough`, a block of ours at the top (`savegame.md`, section 26), written in an enhanced game only:
+
+```
+openhoi_playthrough=
+{
+	next_battle=29745
+	unit_created=
+	{
+		y={ 1936 600 <letters> }
+		y={ 1937 ... }
+	}
+	...
+	open_battles={ <battle> <kind> <province> ... }
+	open_losses={ <unit> <cause> <strength> ... }
+	open_leaders={ <leader> <rank> <skill> <traits> <active> ... }
+	open_facts={ "<country>" "<key>" "<kind>" "<was>" ... }
+}
+```
+
+- A table with rows is a block of its name, a `y` for each year: the year, how many rows, and the rows packed
+  (`CPlaythroughBlock`) as the battle record's years are (`combatreports.md`): a version byte, then deflated at the
+  smallest size - the rows and columns, the block's own list of texts, then column by column the hours as differences
+  and every figure as a zigzag varint - as a bare word of letters (`CSaveStatistics.Letters`).
+- **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
+  save is loaded to the game's own, one of a kind to a province at most - the month's losses not yet written, and **the
+  open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
+  last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
+  morning of a day saved at noon is still told at its midnight after a load. A fact's kind says how its value was
+  held: `n` a number, `t` a text, `x` not known then. So a game saved and loaded records on as it would have, and **a
+  record read and written again is the same, word for word** (`CPlaythroughCheck`, section 8).
+- Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
+  known or a year not read is reported (`CSaveReport.Unread`) and left out.
+
+## 6. What a page reads
+
+`OpenHOI3.Playthrough`, in the pages' Lua (`CLuaWindows`), read as the page collects - while the game runs no hours, as
+every read of the game (`modwindows.md`):
+
+- `Recording()` - whether the game records.
+- `Tables()` - each table's columns; `Names()` - what the coded figures' numbers stand for: `reason`, `cause`, `kind`.
+- **`Find(table, column, value, from, to, most)`** - the rows of a table whose column holds a value (a text column's by
+  its text: `Find('unit_created', 'owner', 'GER')`), recorded from one hour up to another, at most so many: through the
+  column's index where it has one.
+- **`Between(table, from, to, most)`** - a table's rows of some hours.
+- Each row is a table of its columns by name, with `hour`, `date` and `hour_of_day`.
+- The pages' questions, made of `Find` in Lua so that a mod can make its own the same way: `Unit(id)` (made, removed,
+  renamed, owners, headquarters, units under it, leaders, brigades, battles, months, losses, convoy raids),
+  `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)`, `Country(tag, from, to)`,
+  `Province(p, from, to)`, `Minister(id)`.
+
+## 7. What it does not record, and why
+
+- **Within an hour**: a unit made and removed, or a leader taken off and put back, within one hour; the provinces a unit
+  crosses between two hours (a ship crossing several sea zones in one). What the game tells at once is exact.
+- **Damage in naval and air battles**, unit by unit: the game keeps a unit's damage for land battles of an enhanced game
+  alone (`CBattleDamage`); naval and air units are recorded as taking part, without figures.
+- **Retirement**: the leaders' histories hold dates of retirement (`rank = 0`), but the original applies a leader's first
+  rank alone (`leaders.md`), and so here; a leader leaves service only by `kill_leader`.
+- **Pacts** - alliances, guarantees, non-aggression - and what a peace gave: not yet.
+- **How a war ended** - a peace, a capitulation, an annexation: `war_ended` says when one side was left empty, not
+  by what; the `annexed` rows and the countries' `overlord` rows of that hour are the nearest. Not yet.
+- **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
+  sinking (`ship_sunk`) but not its damage before.
+- **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's losses are its
+  countries' over its dates.
+
+## 8. Checked
+
+- `tests/OpenHOI3.Tests/Sim/PlaythroughTests.cs`: a table's index and hours, a block packed and unpacked with its texts,
+  a faithful game recording nothing, a unit made, moved and removed with its reason, losses a month by cause, the save
+  written and read back - the open part with it - and written again the same, and a faction joined within a day, saved
+  before its turn and loaded, told at the same midnight as without the load.
+- `OpenHOI3.SaveCheck reload <install> 1936.3.1 72 enhanced`, 2026-12-01: the game saved on 1 March 1936, loaded, and
+  both run 72 hours. Every row recorded before the save is the same in both, in all 35 tables, and the battles' numbers
+  go on alike - battle 13, fought in the same province, is 13 in both. The two games themselves part in the first hour
+  after the load, for reasons of their own (`docs/enhanced.md`, *A whole game's replay*), so what each records after
+  differs with them: 26 of the 35 tables were still the same after 72 hours.
+- `tests/OpenHOI3.Tests/Lua/LuaPagesTests.cs`: a page asking about a unit, and finding rows by a text.
+- A 1936-1945 game, Their Finest Hour as an enhanced game, nobody playing (`OpenHOI3.SaveCheck headless <install> 1945
+  enhanced hash saves=...`, then `OpenHOI3.SaveCheck playthrough <install> 1945.hoi3`) - the figures are the
+  measurement's, below.
+
+## Not established
+
+- Whether a lobby rule turns it off, as the statistics record's does.
+- Which pages a mod will want, and so which tables to keep, drop or make smaller - the point of building the pages first.
+- The moves' size: kept as each unit's path of neighbours, a measurement packed them 71% smaller; not done yet.

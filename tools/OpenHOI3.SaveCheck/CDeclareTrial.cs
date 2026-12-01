@@ -174,7 +174,7 @@ internal static class CDeclareTrial
 		// Its units go first, or they would take their ground back within the hour.
 		foreach (var unit in recipient.UnitsInOrder())
 		{
-			OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, unit);
+			OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, unit, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		}
 		CCountry? lender = lenderTag is { } tag ? state.Country(tag) : null;
 		List<OpenHOI3.Sim.Units.CUnit> lent = lender is null ? new() : Lend(state, lender, recipient);

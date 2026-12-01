@@ -123,7 +123,7 @@ public static class CRebelFactionDay
 				else if (CRebelFactions.IsFriendly(state, faction, home.Controller))
 				{
 					faction.Armies.Remove(id);
-					Units.CPendingUnitRemovals.Remove(state, unit);
+					Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.RebelsGone);
 					continue;
 				}
 			}

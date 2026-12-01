@@ -142,6 +142,7 @@ public static class CConvoyRaid
 		long tested = raider.Kind == EUnitKind.Air ? attack * AirAttackScale / CFixedPoint.Scale : attack;
 		if (CConvoyRules.Defence(state, convoy) > tested)
 		{
+			state.Playthrough.ConvoyRaided(state, raider, convoy, convoy.Escorts, convoy.Transports, Playthrough.CPlaythrough.Strength(raider), beatenOff: true);
 			// The raider's country is told it found a convoy too strong for it (section 8.2).
 			state.RaiseConvoyRaidMessage(new CConvoyRaidMessage(CConvoyRaidMessage.TooStrong, raider.Owner, raider.Location,
 				raider.Owner, convoy.Owner, convoy.Start, convoy.End) { Unit = raider.Name });
@@ -153,10 +154,13 @@ public static class CConvoyRaid
 		CUnit? stand = MakeFleet(state, convoy, raider.Location);
 		if (stand is not null)
 		{
+			// The convoy and the raider as they were, for the playthrough's record of the raid (playthrough.md).
+			(int escorts, int transports, long raiderStrength) = (convoy.Escorts, convoy.Transports, Playthrough.CPlaythrough.Strength(raider));
 			// The convoy's fleet is in the raider's province while it is fought, where the province's own fire counts it.
 			state.Positions.Move(stand, 0, raider.Location);
 			CCombat fought = raider.Kind == EUnitKind.Air ? FightFromTheAir(state, raider, stand) : Fight(state, raider, stand);
 			Count(state, convoy, stand, raider, fought);
+			state.Playthrough.ConvoyRaided(state, raider, convoy, escorts, transports, raiderStrength, beatenOff: false);
 			state.Province(raider.Location).LastConvoyAttackHour = state.TotalHours;
 			state.Positions.Remove(stand, raider.Location);
 			stand.IsRemoved = true;

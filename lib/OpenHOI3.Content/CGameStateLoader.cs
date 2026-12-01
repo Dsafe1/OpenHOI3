@@ -466,6 +466,8 @@ public static class CGameStateLoader
 		// and nothing of its own minting (savegame.md, section 9).
 		state.HistoryUnitNext = state.LastUnitId + 1;
 		state.IsRunning = true;
+		// An enhanced game's playthrough record starts from the game as it stands (playthrough.md).
+		state.Playthrough.Start(state);
 		return state;
 	}
 

@@ -39,7 +39,7 @@ public static class CSpentRebels
 		{
 			if (IsSpent(unit))
 			{
-				CPendingUnitRemovals.Queue(state, unit);
+				CPendingUnitRemovals.Queue(state, unit, Units.EUnitRemoval.RebelsGone);
 			}
 		}
 	}

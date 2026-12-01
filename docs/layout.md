@@ -41,6 +41,8 @@ lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, t
     StrategicWarfare/   the played country's records of each war, their rings and what writes them
     Statistics/         ours: an enhanced game's record of every country's figures a day, its series and a
                         year packed (docs/mechanics/statisticsrecord.md)
+    Playthrough/        ours: an enhanced game's record of what happened in it - units, battles, leaders,
+                        wars, countries - as tables with indexes, for a mod's pages (docs/mechanics/playthrough.md)
     Politics/           the parties and their drift, the cabinet, elections, national unity
                         and strategic warfare, the pool of ministers and the filling of
                         posts, a law changed, and the AI's politics

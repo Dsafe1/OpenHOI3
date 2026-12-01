@@ -232,7 +232,7 @@ public static class CMovement
 			// the hour's end (war.md, section 11; reversing/findings/FINDINGS-surrender.md, C.5).
 			if (landless && !unit.IsRemoved)
 			{
-				CPendingUnitRemovals.Remove(state, unit);
+				CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.Landless);
 			}
 		}
 	}
@@ -365,7 +365,7 @@ public static class CMovement
 				if (!IsHeldByAFriend(state, country, unit, next))
 				{
 					StrategicWarfare.CWarfareTally.UnitLost(state, state.Province(next).Controller, unit);
-					Units.CPendingUnitRemovals.Remove(state, unit);
+					Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.CutOff);
 				}
 				return;
 			}
@@ -461,7 +461,7 @@ public static class CMovement
 			if (unit.IsRetreating)
 			{
 				StrategicWarfare.CWarfareTally.UnitLost(state, next.Controller, unit);
-				Units.CPendingUnitRemovals.Remove(state, unit);
+				Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.CutOff);
 			}
 			else
 			{

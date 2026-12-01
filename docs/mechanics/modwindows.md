@@ -487,6 +487,10 @@ not looked into: "lets ignore that for now". So no real series has been read her
 collection is a record of the engine's own since 2026-11-24, which the Statistics page reads and which leaves the
 Setup page out (`statisticsrecord.md`, section 9).
 
+A page reads an enhanced game's playthrough record through `OpenHOI3.Playthrough` - a table's rows by a value of a
+column or by hours, and a unit's, a battle's, a leader's, a war's, a country's and a province's rows together
+(`playthrough.md`, section 6), as `OpenHOI3.Statistics` reads the statistics record.
+
 ## Not built
 
 - A command a mod defines itself. Orders beyond the conversion's are built: the original's own commands, posted from

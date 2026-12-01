@@ -248,6 +248,7 @@ public static class CTransport
 				{
 					StrategicWarfare.CWarfareTally.Passenger(state, side, brigade, CCombatDamage.StrengthToBeTaken(brigade));
 				}
+				Units.CStrengthTrace.Lost(state, brigade, CCombatDamage.StrengthToBeTaken(brigade), Units.ELossCause.Transport);
 				CCombatDamage.Settle(brigade);
 			}
 		}
@@ -265,7 +266,7 @@ public static class CTransport
 
 	private static void Remove(CGameState state, CUnit passenger)
 	{
-		CCombatRetreat.RemoveFromGame(state, passenger);
+		CCombatRetreat.RemoveFromGame(state, passenger, Units.EUnitRemoval.PassengerLost);
 	}
 
 	/// <summary>

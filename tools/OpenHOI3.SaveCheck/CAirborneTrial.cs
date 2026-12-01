@@ -235,7 +235,7 @@ public static class CAirborneTrial
 			Console.WriteLine($"{Now(state)}  {fleet.Name} in {sea.Name}; {group.Name} in {state.Province(group.Location).Name}, "
 				+ $"base {group.Base}, at its base {CAirMissions.IsAtOwnBase(group)}, order {group.Order} for {group.OrderProvince}.");
 		}
-		CCombatRetreat.RemoveFromGame(state, fleet);
+		CCombatRetreat.RemoveFromGame(state, fleet, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Console.WriteLine($"{Now(state)}  {fleet.Name} taken away: {group.Name} aboard {group.CarriedBy?.Name ?? "nothing"}, base "
 			+ $"{(group.Base == 0 ? "none" : state.Province(group.Base).Name)}, order {group.Order}, under {Above(group)}.");
 		return 0;

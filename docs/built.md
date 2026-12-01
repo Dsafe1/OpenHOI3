@@ -118,6 +118,8 @@ history: `git show 257ed568:CLAUDE.md`.
 - the buildings' small pictures and the capital markers off the map in the air and the naval map modes, 2026-12-02, as the original has them: BlackICE had shown every air base twice, its small picture round the mode's smaller large one; the naval mode's large port takes the click and the tooltip the small one took (`airmap.md`, section 5; `mapmodes.md`, section 11)
 - a modifier's kind is its key, 2026-12-02, written down as a departure: the original files a modifier block's value by its kind's place and reads it by the kind's number, so there `local_unit_speed` in a static or an event modifier does nothing and `strategic_resource_efficiency` slows the march; here the province's `local_unit_speed` is in the march's term whatever gave it, as it had been, and the province's `strategic_resource_efficiency` is now added to its resource's efficiency, which had been left out as a value no key was known to set (`compatibility.md`, entry 39; `modifiers.md`, sections 2 and 6; `movement.md`, section 5)
 
+- an enhanced game's playthrough record, 2026-12-01: what happened to every unit, brigade, battle, convoy raid, leader, war and country, as tables with indexes in the game and its save, a unit's removal and a loss told with why, and the questions a mod's page asks through `OpenHOI3.Playthrough` (`playthrough.md`)
+
 ## The diary
 
 **Built 2026-10-08, as far as three screens and four windows need**, and on 2026-10-09

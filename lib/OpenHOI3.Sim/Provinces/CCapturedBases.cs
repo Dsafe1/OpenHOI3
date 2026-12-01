@@ -51,7 +51,7 @@ public static class CCapturedBases
 				unit.Base = 0;
 				if (!unit.IsMoving && !unit.IsFighting)
 				{
-					CPendingUnitRemovals.Queue(state, unit);
+					CPendingUnitRemovals.Queue(state, unit, Units.EUnitRemoval.BaseLost);
 				}
 				continue;
 			}

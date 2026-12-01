@@ -187,6 +187,8 @@ public sealed class CCombatSide
 	public void Remove(CGameState state, CUnit unit)
 	{
 		CTraitGain.Count(state, Combat, this);
+		// What the unit did in the battle, while its damage is still kept: the playthrough's record (playthrough.md).
+		state.Playthrough.LeftBattle(state, this, unit);
 		CBattleDamages.Forget(unit, Combat);
 		Units.Remove(unit);
 		Front.Remove(unit);

@@ -358,7 +358,7 @@ public static class CAirMissions
 		}
 		if (CUnitTotals.Strength(unit).Raw < 1)
 		{
-			Combat.CCombatRetreat.RemoveFromGame(state, unit);
+			Combat.CCombatRetreat.RemoveFromGame(state, unit, Units.EUnitRemoval.AirLostAwayFromBase);
 			return;
 		}
 		// One already on a plain way somewhere is left to it.

@@ -1007,7 +1007,7 @@ public class NavalMissionTests
 
 		// The enemy gone and the battle over, it lies where it fought: its path was the way to him.
 		CCombats.Finish(state, state.Combats[0]);
-		CCombatRetreat.RemoveFromGame(state, enemy);
+		CCombatRetreat.RemoveFromGame(state, enemy, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		state.ForgetPositions();
 		for (int hour = 0; hour < 4; hour++)
 		{

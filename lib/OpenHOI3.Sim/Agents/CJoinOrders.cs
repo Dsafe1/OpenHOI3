@@ -130,6 +130,6 @@ public static class CJoinOrders
 	public static void Merge(CGameState state, CUnit mover, CUnit target)
 	{
 		CUnitMerge.MergeInto(state, target, mover);
-		CCombatRetreat.RemoveFromGame(state, mover);
+		CCombatRetreat.RemoveFromGame(state, mover, Units.EUnitRemoval.Merged);
 	}
 }

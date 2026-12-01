@@ -1,0 +1,256 @@
+using System;
+using System.Linq;
+using OpenHOI3.Content.Clausewitz;
+using OpenHOI3.Content.Saves;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+
+namespace OpenHOI3.Tests.Sim;
+
+/// <summary>
+/// An enhanced game's playthrough record (<c>docs/mechanics/playthrough.md</c>): its tables and their indexes, a year's
+/// block packed and unpacked, what it records of a unit, why a unit went, losses by cause a month, a faithful game
+/// recording nothing, and the save - its rows and its open part - written and read back.
+/// </summary>
+public class PlaythroughTests
+{
+	private static readonly CCountryTag Ger = new("GER");
+
+	private static CGameState State(bool enhanced = true)
+	{
+		var state = new CGameState(new CDate(1936, 1, 1),
+			new[]
+			{
+				new CProvince(0, "", isSea: false),
+				new CProvince(1, "Berlin", isSea: false) { Owner = Ger, Controller = Ger },
+				new CProvince(2, "Potsdam", isSea: false) { Owner = Ger, Controller = Ger },
+			},
+			new[] { new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Capital = 1 } });
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		}
+		return state;
+	}
+
+	private static CUnit Division(CGameState state, int id, int location)
+	{
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		var unit = new CUnit(EUnitKind.Division, Ger) { Id = id, Location = location, Name = $"{id}. Infanterie-Division" };
+		unit.SubUnits.Add(new CSubUnit(infantry) { Id = id * 10, Unit = unit, Name = "Infanterie" });
+		state.Country(Ger)!.Units.Add(unit);
+		return unit;
+	}
+
+	/// <summary>An hour passed and read, as the tick's last step reads it.</summary>
+	private static void Hour(CGameState state)
+	{
+		CDate before = state.Date;
+		state.AdvanceOneHour();
+		state.Playthrough.RunHour(state, before);
+	}
+
+	private static int Rows(CGameState state, string table) => state.Playthrough.TableNamed(table)!.Count;
+
+	[Fact]
+	public void A_table_finds_its_rows_through_an_index_and_by_hours()
+	{
+		var table = new CPlaythroughTable("moves", "*unit province");
+		table.Add(10, 1, 100);
+		table.Add(10, 2, 200);
+		table.Add(20, 1, 101);
+		table.Add(30, 1, 102);
+
+		Assert.Equal(new[] { 0, 2, 3 }, table.Where(0, 1));
+		Assert.Equal(new[] { 2 }, table.Where(0, 1, fromHour: 15, toHour: 30));
+		Assert.Empty(table.Where(0, 3));
+		// A column with no index is read, its rows within the hours asked.
+		Assert.Equal(new[] { 1 }, table.Where(1, 200));
+		Assert.Equal((2, 3), (table.FirstAtOrAfter(11), table.FirstAtOrAfter(30)));
+		Assert.Equal((2, 4), table.Between(20, 99));
+	}
+
+	[Fact]
+	public void A_years_rows_pack_to_a_block_and_come_back_with_their_texts()
+	{
+		var texts = new CPlaythroughTexts();
+		var table = new CPlaythroughTable("unit_created", "*unit *$owner $name");
+		table.Add(5, 7, texts.Of("GER"), texts.Of("1. Armee"));
+		table.Add(9, 8, texts.Of("ITA"), 0);
+		table.Add(9, 9, texts.Of("GER"), texts.Of("2. Armee"));
+
+		byte[] block = CPlaythroughBlock.Pack(table, 0, 3, texts);
+		var otherTexts = new CPlaythroughTexts();
+		otherTexts.Of("already here");
+		var back = new CPlaythroughTable("unit_created", "*unit *$owner $name");
+
+		Assert.True(CPlaythroughBlock.Unpack(block, back, otherTexts));
+		Assert.Equal(3, back.Count);
+		Assert.Equal(new[] { 5, 9, 9 }, Enumerable.Range(0, 3).Select(row => back.Hours[row]));
+		Assert.Equal("ITA", otherTexts.Text(back[1, 1]));
+		Assert.Equal(0, back[1, 2]);
+		Assert.Equal("2. Armee", otherTexts.Text(back[2, 2]));
+		Assert.Equal(new[] { 0, 2 }, back.Where(1, otherTexts.Find("GER")));
+		// Another table's shape, or another version, is no block of this one.
+		Assert.False(CPlaythroughBlock.Unpack(block, new CPlaythroughTable("x", "a b"), otherTexts));
+		Assert.False(CPlaythroughBlock.Unpack(new byte[] { 99, 1, 2 }, back, otherTexts));
+	}
+
+	[Fact]
+	public void A_faithful_game_records_nothing()
+	{
+		CGameState state = State(enhanced: false);
+		state.Playthrough.Start(state);
+		Division(state, 1, 1);
+		Hour(state);
+		Assert.Equal(0, state.Playthrough.Rows);
+	}
+
+	[Fact]
+	public void A_unit_is_told_as_it_is_made_moves_and_goes_and_why_it_went()
+	{
+		CGameState state = State();
+		CUnit first = Division(state, 1, 1);
+		state.Playthrough.Start(state);
+		Hour(state);
+		Assert.Equal(0, state.Playthrough.Rows);
+
+		CUnit second = Division(state, 2, 2);
+		first.Location = 2;
+		Hour(state);
+		CPlaythroughTable created = state.Playthrough.TableNamed("unit_created")!;
+		Assert.Equal(1, created.Count);
+		Assert.Equal(2, created[0, created.ColumnOf("unit")]);
+		Assert.Equal("2. Infanterie-Division", state.Playthrough.Texts.Text(created[0, created.ColumnOf("name")]));
+		Assert.Equal(1, Rows(state, "brigade_created"));
+		Assert.Equal(1, Rows(state, "unit_moved"));
+
+		CCombatRetreat.RemoveFromGame(state, second, EUnitRemoval.Sunk);
+		Hour(state);
+		CPlaythroughTable removed = state.Playthrough.TableNamed("unit_removed")!;
+		Assert.Equal(1, removed.Count);
+		Assert.Equal((int)EUnitRemoval.Sunk, removed[0, removed.ColumnOf("reason")]);
+	}
+
+	[Fact]
+	public void Strength_lost_is_written_a_month_per_unit_and_cause()
+	{
+		CGameState state = State();
+		CUnit unit = Division(state, 1, 1);
+		state.Playthrough.Start(state);
+		CSubUnit brigade = unit.SubUnits[0];
+		CStrengthTrace.Lost(state, brigade, 300, ELossCause.Attrition);
+		CStrengthTrace.Lost(state, brigade, 200, ELossCause.Attrition);
+		CStrengthTrace.Lost(state, brigade, 1000, ELossCause.Combat);
+		while (state.Date.Month == 1)
+		{
+			Hour(state);
+		}
+		CPlaythroughTable losses = state.Playthrough.TableNamed("losses")!;
+		Assert.Equal(2, losses.Count);
+		int cause = losses.ColumnOf("cause");
+		int strength = losses.ColumnOf("strength");
+		Assert.Equal(500, Enumerable.Range(0, 2).Single(row => losses[row, cause] == (int)ELossCause.Attrition) is int a ? losses[a, strength] : 0);
+		Assert.Equal(1000, Enumerable.Range(0, 2).Single(row => losses[row, cause] == (int)ELossCause.Combat) is int c ? losses[c, strength] : 0);
+	}
+
+	[Fact]
+	public void A_ship_leaving_a_convoy_raids_fight_starts_no_battle_where_one_leaving_a_battle_does()
+	{
+		CGameState state = State();
+		state.Playthrough.Start(state);
+		var destroyer = new CSubUnitType("destroyer", EUnitBranch.Naval);
+		var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = 5, Location = 1 };
+		fleet.SubUnits.Add(new CSubUnit(destroyer) { Id = 50, Unit = fleet });
+		var raid = new CCombat(1, ECombatKind.Naval) { IsConvoyBattle = true };
+		var battle = new CCombat(1, ECombatKind.Naval);
+
+		state.Playthrough.LeftBattle(state, raid.Attacker, fleet);
+		Assert.Equal(0, Rows(state, "battle_started"));
+		Assert.Empty(state.Playthrough.Open().Battles);
+
+		state.Playthrough.LeftBattle(state, battle.Attacker, fleet);
+		Assert.Equal(1, Rows(state, "battle_started"));
+		Assert.Single(state.Playthrough.Open().Battles);
+	}
+
+	[Fact]
+	public void The_record_is_saved_a_block_a_year_and_loaded_as_it_was_with_its_open_part()
+	{
+		var faithful = new CSaveTextWriter();
+		CSavePlaythrough.Write(faithful, State(enhanced: false));
+		Assert.Equal("", faithful.Text);
+
+		CGameState state = State();
+		CUnit unit = Division(state, 1, 1);
+		state.Playthrough.Start(state);
+		Division(state, 2, 1);
+		unit.Location = 2;
+		Hour(state);
+		CStrengthTrace.Lost(state, unit.SubUnits[0], 400, ELossCause.Rotation);
+
+		var writer = new CSaveTextWriter();
+		CSavePlaythrough.Write(writer, state);
+		Assert.Contains("openhoi_playthrough=", writer.Text);
+		Assert.Contains("unit_created=", writer.Text);
+		Assert.Contains("open_losses=", writer.Text);
+
+		CGameState loaded = State();
+		var report = new CSaveReport();
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), report);
+		Assert.Empty(report.UnreadKeys);
+		foreach (CPlaythroughTable table in state.Playthrough.Tables)
+		{
+			Assert.Equal(table.Count, loaded.Playthrough.TableNamed(table.Name)!.Count);
+		}
+		CPlaythroughTable created = loaded.Playthrough.TableNamed("unit_created")!;
+		Assert.Equal("2. Infanterie-Division", loaded.Playthrough.Texts.Text(created[0, created.ColumnOf("name")]));
+
+		// And saved again it is the same, the month's losses still open.
+		var again = new CSaveTextWriter();
+		CSavePlaythrough.Write(again, loaded);
+		Assert.Equal(writer.Text, again.Text);
+	}
+
+	[Fact]
+	public void A_change_within_a_day_saved_before_its_turn_is_told_at_the_turn_after_a_load_as_without_one()
+	{
+		CGameState straight = State();
+		straight.Playthrough.Start(straight);
+		for (int hour = 0; hour < 5; hour++)
+		{
+			Hour(straight);
+		}
+		// A faction joined in the morning; the day's pass tells it at midnight.
+		straight.Country(Ger)!.Faction = "axis";
+		var writer = new CSaveTextWriter();
+		CSavePlaythrough.Write(writer, straight);
+		Assert.Contains("open_facts=", writer.Text);
+
+		CGameState loaded = State();
+		for (int hour = 0; hour < 5; hour++)
+		{
+			loaded.AdvanceOneHour();
+		}
+		loaded.Country(Ger)!.Faction = "axis";
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
+		loaded.Playthrough.Start(loaded);
+
+		foreach (CGameState game in new[] { straight, loaded })
+		{
+			while (game.Date.Day == 1)
+			{
+				Hour(game);
+			}
+			CPlaythroughTable faction = game.Playthrough.TableNamed("faction")!;
+			Assert.Equal(1, faction.Count);
+			Assert.Equal("axis", game.Playthrough.Texts.Text(faction[0, faction.ColumnOf("to")]));
+		}
+		Assert.Equal(straight.Playthrough.TableNamed("faction")!.Hours[0], loaded.Playthrough.TableNamed("faction")!.Hours[0]);
+	}
+}

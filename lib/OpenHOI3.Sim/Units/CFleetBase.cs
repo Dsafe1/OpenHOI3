@@ -80,7 +80,7 @@ public static class CFleetBase
 		// a naval base built, whoever holds it - the fleet is queued for removal, which the end of the hour carries out.
 		if (fleet.Base == 0 && Script.CCountryConditions.Ports(state, owner, home: false) == 0)
 		{
-			CPendingUnitRemovals.Queue(state, fleet);
+			CPendingUnitRemovals.Queue(state, fleet, Units.EUnitRemoval.BaseLost);
 		}
 	}
 
