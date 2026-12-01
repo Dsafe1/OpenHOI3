@@ -870,6 +870,17 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## AI
 
+- ❌ **A country the AI runs asks for aircraft and for nothing else.** The full force planner - land brigades by the
+  ground, paratroops and marines, transports, submarines, a surface fleet answering the fleets sighted - is the arm
+  taken for a country a person plays, for the theatres handed to the AI; a country the AI runs takes the other arm,
+  which works out aircraft alone. So what its theatres are short of (`CAI:GetTheatreSubUnitNeedCounts()`) holds
+  nought for every brigade and ship, and a production script that reads it - BlackICE's is to, mapping each kind to
+  its own types and sharing the need out itself (the user, 2026-12-01) - has aircraft to go by and nothing more.
+  **Put off on 2026-12-01, by the user: "we will not do that now."** A fix would give the AI's countries the full
+  planner; it is a piece of work and no switch, the planner leaning on figures only a played country's invasions and
+  sealift fill today (`mechanics/agents.md`, sections 9 and 9.1; `mechanics/ministers.md`, section 4). *Design* of
+  the original's, where the script builds by ratios of its own. Risk: what every AI country builds, once a script
+  follows the needs.
 - ❌ **The Allies' brake on invading a great power's capital area is written for the base game by name.** The country
   tagged ENG is kept out of the area of province 812 while the country tagged GER holds it; the faction is the one
   keyed `allies`, Japan is let off by its tag; and what opens a braked area, besides a neighbour's war, is having the

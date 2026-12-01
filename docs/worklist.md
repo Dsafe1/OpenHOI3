@@ -2219,8 +2219,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   **BlackICE's own declarations** - which of its types count as what, their ratings and which wants they fill - are
   the mod's to write, and nothing has been tried in a game with any; **a production script that reads
   `CAI:GetTheatreSubUnitNeedCounts()`**, without which the chains decide the theatres screen's rows and the air
-  units' theatres and no building; the smaller figures by type, which have no key; and "the best the country can
-  build" in place of one standing type for the measures, kept in mind. **Not tried**: the played country's wants
+  units' theatres and no building - BlackICE's is to read it and share each kind's need over its own types itself
+  (the user, 2026-12-01), **and for a country the AI runs it will find aircraft alone there**, the original working
+  out brigades and ships for a played country's theatres only: giving the AI's countries the full planner is put off,
+  "we will not do that now" (`enhanced.md`, *AI*); the smaller figures by type, which have no key; and "the best the
+  country can build" in place of one standing type for the measures, kept in mind. **Not tried**: the played country's wants
   (`CPlayedForceWants`) in a running game since their rewrite onto the chains - the tests cover them and a headless
   run, nobody playing, does not reach them. The tool's trials (`CAirborneTrial`) still make the base game's units by
   key, being trials on the base game.
