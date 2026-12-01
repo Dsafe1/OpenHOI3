@@ -706,7 +706,7 @@ on the first day they do, and how long each took. On 2026-11-03, 608 of 608 days
 hours 224 s to the recording's 584 s. From 2026-11-14 to 2026-11-15 it parted on 5 January 1936, 3 of 31 days the same,
 because the sealift's decision as a land unit enters a province ran in the march outside any AI step; kept as one since
 (`CReplay.RunCalledStep`; `docs/replay.md`, section 3), 365 of 365 days to 1 January 1937 on 2026-11-15, the replay
-153 s to the recording's 354 s. On 2026-11-21, 365 of 365 again, 88 s to 165 s. With the unit AI's countries side by side, later that day: 365 of 365, 82 s to 112 s. Run it after touching what an AI step does to the game, `Sim/Replay` or a
+153 s to the recording's 354 s. On 2026-11-21, 365 of 365 again, 88 s to 165 s. With the unit AI's countries side by side, later that day: 365 of 365, 82 s to 112 s. On 2026-12-01, with a lend-lease convoy scrapped in the hourly look where the way is not by sea (`aid.md`, section 3), 31 of 31 to 1 February 1936, 6.7 s to 10.1 s - no check covers that look itself; `AidTests` do. Run it after touching what an AI step does to the game, `Sim/Replay` or a
 command's fields: an AI step that changes the game other than by a command shows here the day it does - and so does a
 call from the game's own passes into the AI, which has to go through `RunCalledStep` or be worked out from the game alone.
 

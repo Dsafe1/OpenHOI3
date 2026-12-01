@@ -2266,11 +2266,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   ends (`reversing/findings/FINDINGS-frontline.md`, section 7), so in the original its first and last points only shape
   the curve; `CUnitCounters.DrawPlanArrows` lays them through `CArrowBand.Build`, which adds the unit arrow's two leads,
   so the band runs the whole way to the quarter-leg point. `CArrowBand.Through` is the original's way for them too.
-- **A lend-lease convoy is not scrapped when the way stops being by sea** (found 2026-11-30): the original's hourly look
+- ~~**A lend-lease convoy is not scrapped when the way stops being by sea** (found 2026-11-30): the original's hourly look
   at each giver scraps the receiver's lend-lease convoy from it where the way is over land or at once, as stopping the
   giving does, and marks the convoys changed (`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's
   `CCountry::UpdateLendLeaseRoutes`). `CLendLease.RunHourly` sets the effectiveness to 1000 and keeps the convoy, its
-  ships held. Not in `aid.md` either; a change to the simulation, so left for a decision.
+  ships held. Not in `aid.md` either; a change to the simulation, so left for a decision.~~ Built 2026-12-01 on the
+  user's word, branch `convoyarrows`: scrapped over land, at once, and in the hour a refused giving's ending is posted
+  (`aid.md`, section 3).
 - **The player's theatre sort spares nothing** (2026-11-29, `productionscreen.md`, section 5; `oobbrowser.md`, section 3):
   both Theatre Forces buttons, and the player's own gate, call the original's sort with a flag that, under a theatre
   whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose

@@ -117,6 +117,15 @@ and owns a lend-lease convoy from the giver's harbour to its own, and the effect
 efficiency - the share of transports it has of those it wants. With no harbour, nought. **The convoy
 carries nothing.**
 
+**Where the way is not by convoy** - over land, at once, or none at all, in the same hour as the order
+ending the giving is posted - the receiver's lend-lease convoy from that giver, where he has one, is
+scrapped there and then, as stopping the giving does: its transports and escorts back in his pool, and
+his convoys marked changed for the map's arrows (`convoyarrows.md`, section 3). So a convoy made while
+two countries were across the sea goes the hour they become neighbours. `confirmed`
+(`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's `CCountry::UpdateLendLeaseRoutes`,
+whose test of the way is a flag set only for the sea). Built 2026-12-01; until then the convoy was kept,
+its ships held.
+
 **Each day** the giver's lend-lease share - the first of its six - is shared out (`confirmed`,
 `FINDINGS-tradeui.md` E.1):
 

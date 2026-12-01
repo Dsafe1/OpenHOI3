@@ -139,7 +139,9 @@ public static class CLendLease
 	/// <summary>
 	/// The hour's look, for each giver of each receiver: ended - the receiver told the giver "revoked" it -
 	/// where it may no longer be; else its effectiveness, 1000 over land, the receiver's convoy's efficiency
-	/// by sea, the convoy made where it has none, and nought where no convoy can be made.
+	/// by sea, the convoy made where it has none, and nought where no convoy can be made. Where the way is not
+	/// by sea - over land, at once, or none, the ending's command posted - the receiver's lend-lease convoy from
+	/// the giver is scrapped at once, its ships back in his pool (<c>docs/mechanics/aid.md</c>, section 3).
 	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
@@ -156,11 +158,13 @@ public static class CLendLease
 				if (Refusal(state, giver, receiver) != ERefusal.None)
 				{
 					state.Outbox.Add(new Commands.CRemoveLendLeaseCommand(giver.Tag, receiver.Tag));
+					ScrapConvoy(receiver, giver.Tag);
 					continue;
 				}
 				if (Way(state, giver, receiver) != ELendLeaseRoute.Convoy)
 				{
 					gift.Effectiveness = CFixedPoint.Scale;
+					ScrapConvoy(receiver, giver.Tag);
 					continue;
 				}
 				network ??= CSupplyNetworks.Refresh(state);
@@ -171,6 +175,19 @@ public static class CLendLease
 				}
 				gift.Effectiveness = convoy is null ? 0 : CConvoyRules.Efficiency(state, convoy);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Takes the receiver's first lend-lease convoy from the giver away, as stopping the giving does, and marks his
+	/// convoys changed; nothing where he has none.
+	/// </summary>
+	private static void ScrapConvoy(CCountry receiver, CCountryTag giver)
+	{
+		if (receiver.Convoys.Find(c => c.IsLendLease && c.LendLeaseFrom == giver) is { } convoy)
+		{
+			CConvoyMaker.Remove(receiver, convoy);
+			receiver.NoteConvoysChanged();
 		}
 	}
 

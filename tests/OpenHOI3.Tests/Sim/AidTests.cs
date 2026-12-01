@@ -291,6 +291,60 @@ public class AidTests
 		Assert.Equal("LENDOFFERREFUSED", told[^1].They);
 	}
 
+	/// <summary>A lend-lease convoy of Poland's from Germany, with ships on it, as one made while the way was by sea.</summary>
+	private static OpenHOI3.Sim.Convoys.CConvoy LentConvoy(CCountry poland)
+	{
+		var convoy = new OpenHOI3.Sim.Convoys.CConvoy
+		{
+			Id = 77, Owner = Pol, Start = 1, End = 2, IsLendLease = true, LendLeaseFrom = Ger, Transports = 6, Escorts = 2,
+		};
+		poland.Convoys.Add(convoy);
+		return convoy;
+	}
+
+	[Fact]
+	public void A_lend_lease_convoy_is_scrapped_the_hour_the_way_is_over_land_its_ships_back_with_the_receiver()
+	{
+		CGameState state = World();
+		state.Defines.Set(COfferRules.Section, CLendLease.NeutralityLimitDefine, CFixedPoint.FromInt(60));
+		new CStartWarCommand(Pol, ScriptWorld.Ita).Execute(state);
+		CCountry germany = C(state, Ger);
+		CCountry poland = C(state, Pol);
+		CLendLease.Add(germany, poland);
+		LentConvoy(poland);
+		int transports = poland.Transports, escorts = poland.Escorts, changes = poland.ConvoyChanges;
+		Assert.Equal(ELendLeaseRoute.Neighbour, CLendLease.Way(state, germany, poland));
+
+		CLendLease.RunHourly(state);
+
+		Assert.Empty(poland.Convoys);
+		Assert.Equal(transports + 6, poland.Transports);
+		Assert.Equal(escorts + 2, poland.Escorts);
+		Assert.Equal(changes + 1, poland.ConvoyChanges);
+		Assert.Equal(1000, germany.LendLeaseGiving[0].Effectiveness);
+		Assert.Empty(state.Outbox);
+	}
+
+	[Fact]
+	public void A_lend_lease_convoy_is_scrapped_the_hour_the_giving_is_refused_before_the_command_ends_it()
+	{
+		CGameState state = World();
+		state.Defines.Set(COfferRules.Section, CLendLease.NeutralityLimitDefine, CFixedPoint.FromInt(60));
+		CCountry germany = C(state, Ger);
+		CCountry poland = C(state, Pol);
+		CLendLease.Add(germany, poland);
+		LentConvoy(poland);
+		int transports = poland.Transports;
+		// Poland is at peace with everybody, so the giving may no longer be.
+
+		CLendLease.RunHourly(state);
+
+		Assert.IsType<CRemoveLendLeaseCommand>(Assert.Single(state.Outbox));
+		Assert.Empty(poland.Convoys);
+		Assert.Equal(transports + 6, poland.Transports);
+		Assert.True(CLendLease.Gives(germany, poland));
+	}
+
 	[Fact]
 	public void A_giving_the_rules_no_longer_allow_is_ended_by_a_command_the_hour_finds_it()
 	{
