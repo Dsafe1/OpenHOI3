@@ -497,6 +497,9 @@ public sealed class CSimulation
 				CTickProfile? profile = command is CHourlyTickCommand ? null : State.Profile;
 				long began = profile is null ? 0 : Stopwatch.GetTimestamp();
 				bool may = command.MayExecute(State);
+				// A decision's order is kept by the decision too, with how long the asking alone took.
+				CExecuteDecisionCommand? decision = profile is null ? null : command as CExecuteDecisionCommand;
+				long asked = decision is null ? 0 : Stopwatch.GetTimestamp();
 				long hoursBefore = State.TotalHours;
 				CDate before = State.Date;
 				if (may)
@@ -511,6 +514,10 @@ public sealed class CSimulation
 					profile.Add(CTickProfile.PartPrefix + command.GetType().Name, took);
 					profile.Add(CTickProfile.OrdersStep, took);
 					profile.End(was);
+					if (decision is not null)
+					{
+						profile.AddDecision(decision.Decision, took, asked - began, may);
+					}
 				}
 				if (!may)
 				{

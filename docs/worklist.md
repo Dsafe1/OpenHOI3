@@ -2349,7 +2349,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   section 6.5): `OpenHOI3.Profile`, the hours, the tick's steps with their parts, the orders drained by kind, and
   Godot's own monitors; BlackICE's page for it, Engine Profiler under Debug, is in its working copy, its table of
   steps sorted by the heading clicked (`BeginSortedTable`, `modwindows.md`, section 4). Tried with
-  `OpenHOI3.SaveCheck pages`. **Not in it**: the scripts' own methods (`CLuaState.Profile`, which the profile tool
+  `OpenHOI3.SaveCheck pages`. **Since 2026-12-01 the orders to take a decision are kept by the decision as well**
+  (`decisions`: orders, taken, the time, the asking's share of it, the longest), the page's second tab - drawn by
+  the tool and not looked at on screen; whose order it was is not kept. **Not in it**: the scripts' own methods (`CLuaState.Profile`, which the profile tool
   can set), a frame's parts - the map, the HUD - and anything of the screens' drawing but Godot's totals.
 - **The program's log for a mod's page is built and its filters not typed into by hand** (2026-11-30,
   `logs.md`, section 5; `modwindows.md`, section 6.7): every line of the two logs kept in memory, the last 100,000,

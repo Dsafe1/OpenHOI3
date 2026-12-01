@@ -118,10 +118,14 @@ public sealed class CLuaWindows : IModPages
 		"__ohoi_w_profile, __ohoi_w_profile_reset, __ohoi_w_profile_stop = nil, nil, nil " +
 		"OpenHOI3.Profile = { " +
 		"Read = function() " +
-		"local seconds, hours, hour_ms, hour_most, days, day_ms, day_most, last, steps, figures = profile() " +
+		"local seconds, hours, hour_ms, hour_most, days, day_ms, day_most, last, steps, figures, decisions = profile() " +
 		"if seconds == nil then return nil end " +
 		"local result = { seconds = seconds, hours = hours, hour_ms = hour_ms, hour_most = hour_most, " +
-		"days = days, day_ms = day_ms, day_most = day_most, last = {}, steps = {}, engine = {} } " +
+		"days = days, day_ms = day_ms, day_most = day_most, last = {}, steps = {}, engine = {}, decisions = {} } " +
+		"for _, line in ipairs(lines(decisions)) do " +
+		"local name, orders, taken, ms, ask_ms, most_ms = string.match(line, '^(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)$') " +
+		"result.decisions[#result.decisions + 1] = { name = name, orders = tonumber(orders), taken = tonumber(taken), " +
+		"ms = tonumber(ms), ask_ms = tonumber(ask_ms), most_ms = tonumber(most_ms) } end " +
 		"for value in string.gmatch(last, '%S+') do result.last[#result.last + 1] = tonumber(value) end " +
 		"for _, line in ipairs(lines(steps)) do " +
 		"local name, ms, calls, part, parent = string.match(line, '^(.*)\\t(.*)\\t(.*)\\t(.*)\\t(.*)$') " +
@@ -749,9 +753,11 @@ public sealed class CLuaWindows : IModPages
 	/// it** - the game keeps a profile from the first asking on, which costs two readings of a clock a step - and
 	/// answers the seconds since it began; the hours that turned no day, their milliseconds together and the longest;
 	/// the same of the hours that turned a day; the last hours' milliseconds, the oldest first; every step, the longest
-	/// first, a line each of name, milliseconds, runs, whether it is a part of another and of which; and the program's own
-	/// figures, a line each of key and value. Nothing for no game. A profile is no part of a game: it is not saved,
-	/// not in the hash, and a game plays the same with one.
+	/// first, a line each of name, milliseconds, runs, whether it is a part of another and of which; the program's own
+	/// figures, a line each of key and value; and the decisions whose orders were drained, the longest in all first, a
+	/// line each of name, orders, how many of them were taken, milliseconds, the milliseconds of asking whether it may
+	/// be taken, and the longest order's. Nothing for no game. A profile is no part of a game: it is not saved, not in
+	/// the hash, and a game plays the same with one.
 	/// </summary>
 	private int Profile(CLuaCall call)
 	{
@@ -781,11 +787,17 @@ public sealed class CLuaWindows : IModPages
 		Figure("collections", GC.CollectionCount(0));
 		Figure("collections_full", GC.CollectionCount(2));
 		Figure("threads", Environment.ProcessorCount);
+		var decisions = new StringBuilder();
+		foreach (CDecisionTiming decision in profile.Decisions())
+		{
+			decisions.Append(decision.Name).Append('\t').Append(decision.Orders).Append('\t').Append(decision.Taken).Append('\t')
+				.Append(Ms(decision.Ticks)).Append('\t').Append(Ms(decision.AskTicks)).Append('\t').Append(Ms(decision.Most)).Append('\n');
+		}
 		return call.ReturnMany(
 			(System.Diagnostics.Stopwatch.GetTimestamp() - profile.Started) / (double)System.Diagnostics.Stopwatch.Frequency,
 			(double)hours.Plain, hours.PlainTicks / perMs, hours.PlainMost / perMs,
 			(double)hours.Turning, hours.TurningTicks / perMs, hours.TurningMost / perMs,
-			string.Join(" ", hours.Last.Select(Ms)), steps.ToString(), figures.ToString());
+			string.Join(" ", hours.Last.Select(Ms)), steps.ToString(), figures.ToString(), decisions.ToString());
 	}
 
 	/// <summary>Whether a page asked, as it drew, to gather again at once.</summary>

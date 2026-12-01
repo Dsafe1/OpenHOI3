@@ -109,12 +109,40 @@ public sealed class CTickProfile
 		}
 	}
 
+	private readonly Dictionary<string, CDecisionTiming> _decisions = new(System.StringComparer.Ordinal);
+
+	/// <summary>
+	/// An order to take a decision was drained: its whole time, the part of it spent asking whether the decision may
+	/// be taken, and whether it then was. Kept by the decision's name, which is what says where the time of the
+	/// orders' part <c>CExecuteDecisionCommand</c> goes.
+	/// </summary>
+	public void AddDecision(string name, long ticks, long askTicks, bool taken)
+	{
+		lock (Steps)
+		{
+			_decisions.TryGetValue(name, out CDecisionTiming was);
+			_decisions[name] = new CDecisionTiming(name, was.Orders + 1, was.Taken + (taken ? 1 : 0), was.Ticks + ticks,
+				was.AskTicks + askTicks, System.Math.Max(was.Most, ticks));
+		}
+	}
+
+	/// <summary>The decisions whose orders were drained, the one that took longest in all first.</summary>
+	public List<CDecisionTiming> Decisions()
+	{
+		lock (Steps)
+		{
+			return _decisions.Values.OrderByDescending(decision => decision.Ticks)
+				.ThenBy(decision => decision.Name, System.StringComparer.Ordinal).ToList();
+		}
+	}
+
 	/// <summary>Everything counted is forgotten, and the count begins again from now.</summary>
 	public void Clear()
 	{
 		lock (Steps)
 		{
 			Steps.Clear();
+			_decisions.Clear();
 			_parents.Clear();
 			_last.Clear();
 			_plain = _plainTicks = _plainMost = _turning = _turningTicks = _turningMost = 0;

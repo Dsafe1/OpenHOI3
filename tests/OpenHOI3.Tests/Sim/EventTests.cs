@@ -411,6 +411,35 @@ public class EventTests
 		Assert.False(new CExecuteDecisionCommand("nothing", CDecisions.ScopeOf(Ger)).MayExecute(state));
 	}
 
+	[Fact]
+	public void A_profile_keeps_the_orders_to_take_a_decision_by_its_name_the_refused_among_them()
+	{
+		CGameState state = ScriptWorld.State();
+		var decision = new CDecision("raise", EDecisionGroup.Diplomatic, "decisions/test.txt", 1);
+		decision.Allow.Children.AddRange(ScriptWorld.Condition("tag = GER").Children);
+		decision.Effects.AddRange(ScriptWorld.Effects("manpower = 10"));
+		state.Decisions = new[] { decision };
+		var simulation = new CSimulation(state);
+
+		// With no profile nothing is kept; with one, Germany's two orders and Poland's, which is refused.
+		simulation.Post(new CExecuteDecisionCommand("raise", CDecisions.ScopeOf(Ger)));
+		simulation.Pump();
+		state.Profile = new CTickProfile();
+		simulation.Post(new CExecuteDecisionCommand("raise", CDecisions.ScopeOf(Ger)));
+		simulation.Post(new CExecuteDecisionCommand("raise", CDecisions.ScopeOf(Ger)));
+		simulation.Post(new CExecuteDecisionCommand("raise", CDecisions.ScopeOf(Pol)));
+		simulation.Pump();
+
+		CDecisionTiming kept = Assert.Single(state.Profile.Decisions());
+		Assert.Equal(("raise", 3, 2), (kept.Name, kept.Orders, kept.Taken));
+		Assert.True(kept.Ticks >= kept.AskTicks && kept.Ticks >= kept.Most && kept.Most > 0);
+		// The orders' own part is the same time, counted the same number of times.
+		Assert.Equal((kept.Ticks, 3), state.Profile.Steps[CTickProfile.PartPrefix + nameof(CExecuteDecisionCommand)]);
+
+		state.Profile.Clear();
+		Assert.Empty(state.Profile.Decisions());
+	}
+
 	/// <summary>A command that fires an event, as the day's pass does inside the hour's command.</summary>
 	private sealed class CFireForTest : CCommand
 	{

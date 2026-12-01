@@ -298,6 +298,7 @@ is in the original or in BiceLib.
   | `days`, `day_ms`, `day_most` | the same of the hours that turned a day |
   | `last` | the last 240 hours' milliseconds, the oldest first |
   | `steps` | every step, the longest first, each `{ name, ms, calls, part, parent }` |
+  | `decisions` | the orders to take a decision by the decision, the longest in all first, each `{ name, orders, taken, ms, ask_ms, most_ms }` |
   | `engine` | what the program says of itself, by key |
 
 - **`OpenHOI3.Profile.Reset()`** forgets what was counted and begins again; **`OpenHOI3.Profile.Stop()`** ends the
@@ -312,6 +313,15 @@ counted in its step as well. **Parts that run side by side on several threads - 
 than their step**, which is the time that passed. **`the orders drained`** is a step of the simulation's own:
 every order an hour runs but its tick - the players' and the AI's - each kind of order a part of it by its class's
 name. What the steps do not come to is not timed: the events the clock raises for the screens, mostly.
+
+**A decision's orders** - asked for on 2026-12-01, "an overview on the debug profiling page for the execute
+decision command". The orders' part `CExecuteDecisionCommand` is one line for every decision any country takes, so
+the same orders are kept a second time by the decision's name as the script has it (`CTickProfile.AddDecision`,
+from the simulation's drain): `orders`, how many were drained; `taken`, how many of them were then taken - the
+others refused, the decision's `potential` or `allow` no longer holding when the order ran; `ms`, their whole time,
+which over all decisions is the part's; `ask_ms`, the piece of that spent asking whether the decision may be taken,
+the rest being its effects; and `most_ms`, the longest single order. Whose order it was is not kept. **What the AI
+spends choosing which decisions to take is not here**: that is a step of the tick's, timed among the steps.
 
 **The program's figures**, each under a key the page words: from Godot's own monitors `fps`, `frame_ms` (a
 frame's process time), `draw_calls`, `primitives`, `nodes` and `video_memory_mb`, and `memory_mb`, the whole

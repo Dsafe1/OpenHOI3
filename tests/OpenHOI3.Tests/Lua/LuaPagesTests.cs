@@ -160,6 +160,8 @@ public sealed class LuaPagesTests : IDisposable
 			+ "Draw = function(data) wanted = __wanted if data == nil then ImGui.Text('stopped') return end "
 			+ "ImGui.Text('hours ' .. data.hours .. ' days ' .. data.days .. ' last ' .. #data.last) "
 			+ "for _, step in ipairs(data.steps) do ImGui.Text(step.name .. ' ' .. step.calls .. ' ' .. tostring(step.part) .. ' [' .. step.parent .. ']') end "
+			+ "for _, d in ipairs(data.decisions) do ImGui.Text('decision ' .. d.name .. ' ' .. d.orders .. ' ' .. d.taken .. ' ' "
+			+ ".. tostring(d.ms >= d.ask_ms and d.ms >= d.most_ms)) end "
 			+ "ImGui.Text('fps ' .. tostring(data.engine.fps) .. ' heap ' .. tostring(data.engine.managed_mb ~= nil)) end }");
 		(CAiScripts scripts, CLuaWindows windows) = Load();
 		using (scripts)
@@ -185,13 +187,18 @@ public sealed class LuaPagesTests : IDisposable
 			state.Profile.Add("CSupply.RunDaily", 5000);
 			state.Profile.End(was);
 			state.Profile.Add("  of which loose", 1000);
+			// A decision's orders by its name: two of one, the second refused, and one of another that took less in all.
+			state.Profile.AddDecision("anschluss", 4000, 1000, taken: true);
+			state.Profile.AddDecision("anschluss", 2000, 2000, taken: false);
+			state.Profile.AddDecision("danzig_or_war", 100, 50, taken: true);
 			canvas.Calls.Clear();
 			windows.Collect(state, windows.Pages[0], Ger);
 			windows.Draw(windows.Pages[0], Ger, canvas);
 			Assert.Equal(new[]
 			{
 				"Text hours 24 days 1 last 25", "Text CSupply.RunDaily 1 false []", "Text the carrying 1 true [CSupply.RunDaily]",
-				"Text loose 1 true []", "Text fps 60 heap true",
+				"Text loose 1 true []", "Text decision anschluss 2 1 true", "Text decision danzig_or_war 1 1 true",
+				"Text fps 60 heap true",
 			}, canvas.Calls);
 
 			// Reset forgets what was counted; Stop ends the profile.

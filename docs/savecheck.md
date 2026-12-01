@@ -482,7 +482,10 @@ it was asked (`docs/mechanics/modwindows.md`). Nothing is pressed, but `sort=-4`
 heading as clicked, the largest first; a list clipper gives all its rows in one run. The content's problems and the
 loaders' warnings are kept as the client keeps its log, for a page that shows it (`engine/logs`). On 2026-11-26 BlackICE
 has 34 pages and none fails to load; on 2026-11-30, 36, the Logs page drawn with no Lua error. Run it after touching
-`CLuaWindows`, `CLuaImGui` or a page.
+`CLuaWindows`, `CLuaImGui` or a page. On 2026-12-01 `engine/profiler` over BlackICE's first 72 hours, with the
+decisions' orders kept by the decision (`modwindows.md`, section 6.5): 103 decisions in 1,184 orders, 1,161 taken,
+their time the part `CExecuteDecisionCommand`'s to the tenth of a millisecond - and one order of one decision three
+quarters of it.
 
 ## `enhancedstart`
 
