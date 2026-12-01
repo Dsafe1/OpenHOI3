@@ -6,12 +6,12 @@ namespace OpenHOI3.Sim.Units;
 /// </summary>
 public static class CStrengthTrace
 {
-	/// <summary>Strength lost, in thousandths; nothing where none was.</summary>
-	public static void Lost(CGameState state, CSubUnit subUnit, long strength, ELossCause cause)
+	/// <summary>Strength lost, in thousandths, in <paramref name="battle"/> where it was a battle's; nothing where none was.</summary>
+	public static void Lost(CGameState state, CSubUnit subUnit, long strength, ELossCause cause, Combat.CCombat? battle = null)
 	{
 		if (strength > 0)
 		{
-			state.Playthrough.StrengthLost(state, subUnit, strength, cause);
+			state.Playthrough.StrengthLost(state, subUnit, strength, cause, battle);
 		}
 	}
 }

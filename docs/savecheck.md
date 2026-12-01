@@ -749,6 +749,13 @@ of 1 January 1945 of a 1936 game run with `headless ... enhanced saves=`: the re
 rows, read back in 480 ms, written again the same, every question under a millisecond on average. The run before had
 not passed over a convoy raid's fight and was told apart by writing it again: 3,900 battles open for good.
 
+It ends with each war's countries and what each lost in the war's battles - men in land battles, a strength point a
+hundred, ships sunk, air strength, strength lost to bombing - and three counts that say whether the losses found their
+battles: the land battles whose units' losses, a hundred men a point, are their sides' own counts; the battles and
+convoy raids that found their war; and the ships gone with no battle, by whether a convoy raid sank them, something
+else fired, or nothing did. On 2026-12-01, the save of 1 January 1940: 913 of 913 land battles adding up, 3,345 of
+3,351 battles and 786 of 786 raids in a war, the ships gone with no battle 231 a convoy's escorts and 6 with no firer.
+
 With `noplaythrough`, `headless` makes an enhanced game record nothing: on 2026-12-01, to 1938 with `hash`, the 730
 midnights were the same with the record and without it. With `enhanced`, `reload` sets the two games' records beside
 each other table by table: on 2026-12-01, saved on 1 March 1936 and run 72 hours, every row before the save the same in

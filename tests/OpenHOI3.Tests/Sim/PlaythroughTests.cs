@@ -179,6 +179,113 @@ public class PlaythroughTests
 		Assert.Single(state.Playthrough.Open().Battles);
 	}
 
+	private static readonly CCountryTag Ita = new("ITA");
+	private static readonly CCountryTag Eng = new("ENG");
+
+	/// <summary>Germany and Italy at war with England, a sea between them, and a naval battle on it: two German and Italian fleets against an English one.</summary>
+	private static (CGameState State, CCombat Battle, CUnit German, CUnit Italian, CUnit English) SeaBattle()
+	{
+		var state = new CGameState(new CDate(1940, 6, 1),
+			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mediterranean", isSea: true) },
+			new[]
+			{
+				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" },
+				new CCountry { Tag = Ita, Name = "Italy", DefinitionFile = "" },
+				new CCountry { Tag = Eng, Name = "England", DefinitionFile = "" },
+			});
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		state.Wars.Add(new OpenHOI3.Sim.Wars.CWar("A war before"));
+		var war = new OpenHOI3.Sim.Wars.CWar("The war");
+		war.Attackers.AddRange(new[] { Ger, Ita });
+		war.Defenders.Add(Eng);
+		state.Wars.Add(war);
+		var cruiser = new CSubUnitType("light_cruiser", EUnitBranch.Naval);
+		CUnit Fleet(CCountryTag owner, int id)
+		{
+			var fleet = new CUnit(EUnitKind.Navy, owner) { Id = id, Location = 1 };
+			fleet.SubUnits.Add(new CSubUnit(cruiser) { Id = id * 10, Unit = fleet });
+			fleet.SubUnits.Add(new CSubUnit(cruiser) { Id = id * 10 + 1, Unit = fleet });
+			state.Country(owner)!.Units.Add(fleet);
+			return fleet;
+		}
+		CUnit german = Fleet(Ger, 1), italian = Fleet(Ita, 2), english = Fleet(Eng, 3);
+		state.Playthrough.Start(state);
+		var battle = new CCombat(1, ECombatKind.Naval);
+		battle.Attacker.Add(german);
+		battle.Attacker.Add(italian);
+		battle.Defender.Add(english);
+		state.Combats.Add(battle);
+		return (state, battle, german, italian, english);
+	}
+
+	[Fact]
+	public void A_battle_of_two_countries_against_one_keeps_each_countrys_losses_and_its_war()
+	{
+		(CGameState state, CCombat battle, CUnit german, CUnit italian, CUnit english) = SeaBattle();
+		CStrengthTrace.Lost(state, german.SubUnits[0], 300, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, german.SubUnits[1], 200, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, italian.SubUnits[0], 700, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, english.SubUnits[0], 1500, ELossCause.Combat, battle);
+		// A loss of no battle's - attrition - is the unit's month's, not the battle's.
+		CStrengthTrace.Lost(state, german.SubUnits[0], 50, ELossCause.Attrition);
+
+		state.Playthrough.BattleEnded(state, battle);
+
+		CPlaythroughTable units = state.Playthrough.TableNamed("battle_unit")!;
+		int owner = units.ColumnOf("owner"), lost = units.ColumnOf("strength_lost"), side = units.ColumnOf("side");
+		var byCountry = Enumerable.Range(0, units.Count)
+			.ToDictionary(row => state.Playthrough.Texts.Text(units[row, owner]), row => (units[row, side], units[row, lost]));
+		Assert.Equal((1, 500), byCountry["GER"]);
+		Assert.Equal((1, 700), byCountry["ITA"]);
+		Assert.Equal((2, 1500), byCountry["ENG"]);
+		CPlaythroughTable ended = state.Playthrough.TableNamed("battle_ended")!;
+		Assert.Equal(2, ended[0, ended.ColumnOf("war")]);
+	}
+
+	[Fact]
+	public void A_ship_sunk_in_a_battle_is_told_with_the_battle_and_one_sunk_otherwise_without()
+	{
+		(CGameState state, CCombat battle, CUnit german, _, CUnit english) = SeaBattle();
+		CSubUnit sunkInBattle = english.SubUnits[1];
+		CStrengthTrace.Lost(state, sunkInBattle, 2000, ELossCause.Combat, battle);
+		english.SubUnits.Remove(sunkInBattle);
+		CSunkShips.Add(state, Eng, sunkInBattle);
+		Hour(state);
+		CSubUnit scuttled = german.SubUnits[1];
+		german.SubUnits.Remove(scuttled);
+		CSunkShips.Add(state, Ger, scuttled);
+		Hour(state);
+
+		CPlaythroughTable sunk = state.Playthrough.TableNamed("ship_sunk")!;
+		Assert.Equal(2, sunk.Count);
+		Assert.Equal(state.Playthrough.TableNamed("battle_started")![0, 0], sunk[0, sunk.ColumnOf("battle")]);
+		Assert.Equal(0, sunk[1, sunk.ColumnOf("battle")]);
+	}
+
+	[Fact]
+	public void A_battle_saved_half_fought_tells_its_whole_losses_and_war_at_its_end_after_a_load()
+	{
+		(CGameState state, CCombat battle, CUnit german, _, _) = SeaBattle();
+		CStrengthTrace.Lost(state, german.SubUnits[0], 300, ELossCause.Combat, battle);
+		var writer = new CSaveTextWriter();
+		CSavePlaythrough.Write(writer, state);
+		Assert.Contains("open_battle_losses=", writer.Text);
+
+		(CGameState loaded, CCombat sameBattle, CUnit sameGerman, _, _) = SeaBattle();
+		loaded.Playthrough.Clear();
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
+		loaded.Playthrough.Start(loaded);
+		CStrengthTrace.Lost(loaded, sameGerman.SubUnits[0], 200, ELossCause.Combat, sameBattle);
+		loaded.Playthrough.BattleEnded(loaded, sameBattle);
+
+		CPlaythroughTable units = loaded.Playthrough.TableNamed("battle_unit")!;
+		int row = Enumerable.Range(0, units.Count).Single(r => units[r, units.ColumnOf("unit")] == sameGerman.Id);
+		Assert.Equal(500, units[row, units.ColumnOf("strength_lost")]);
+		Assert.Equal(1, units[row, units.ColumnOf("battle")]);
+		CPlaythroughTable ended = loaded.Playthrough.TableNamed("battle_ended")!;
+		Assert.Equal(2, ended[0, ended.ColumnOf("war")]);
+	}
+
 	[Fact]
 	public void The_record_is_saved_a_block_a_year_and_loaded_as_it_was_with_its_open_part()
 	{

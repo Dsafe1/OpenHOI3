@@ -94,7 +94,133 @@ internal static class CPlaythroughCheck
 		Console.WriteLine();
 
 		Questions(state.Playthrough);
+		Console.WriteLine();
+		WarCasualties(state.Playthrough);
 		return 0;
+	}
+
+	/// <summary>
+	/// Each war's countries and what each lost in its battles, as a war's page would show it: men in land battles (a
+	/// strength point a hundred men, the game's own rule), ships sunk, air strength lost, and strength lost to bombing.
+	/// And whether each land battle's units' losses add up to the side's own count - a hundred men a point - which says
+	/// whether every loss in it found its unit.
+	/// </summary>
+	private static void WarCasualties(CPlaythrough record)
+	{
+		CPlaythroughTable ended = record.TableNamed("battle_ended")!, units = record.TableNamed("battle_unit")!;
+		CPlaythroughTable sunk = record.TableNamed("ship_sunk")!, started = record.TableNamed("war_started")!;
+		int eBattle = ended.ColumnOf("battle"), eKind = ended.ColumnOf("kind"), eWar = ended.ColumnOf("war");
+		int eAttacker = ended.ColumnOf("attacker_losses"), eDefender = ended.ColumnOf("defender_losses");
+		int uBattle = units.ColumnOf("battle"), uOwner = units.ColumnOf("owner"), uSide = units.ColumnOf("side"), uLost = units.ColumnOf("strength_lost");
+		var kindOf = new Dictionary<int, int>();
+		var warOf = new Dictionary<int, int>();
+		for (int row = 0; row < ended.Count; row++)
+		{
+			kindOf[ended[row, eBattle]] = ended[row, eKind];
+			warOf[ended[row, eBattle]] = ended[row, eWar];
+		}
+		// (war, country) -> men, air, bombing; and each side's sum per land battle.
+		var losses = new Dictionary<(int War, string Country), (long Men, long Air, long Bombing, int Ships)>();
+		var sideSums = new Dictionary<(int Battle, int Side), long>();
+		for (int row = 0; row < units.Count; row++)
+		{
+			int battle = units[row, uBattle];
+			if (!kindOf.TryGetValue(battle, out int kind))
+			{
+				continue;
+			}
+			var key = (warOf[battle], record.Texts.Text(units[row, uOwner]));
+			var was = losses.GetValueOrDefault(key);
+			long lost = units[row, uLost];
+			losses[key] = kind switch
+			{
+				(int)OpenHOI3.Sim.Combat.ECombatKind.Land => (was.Men + lost / 10, was.Air, was.Bombing, was.Ships),
+				(int)OpenHOI3.Sim.Combat.ECombatKind.Air => (was.Men, was.Air + lost, was.Bombing, was.Ships),
+				(int)OpenHOI3.Sim.Combat.ECombatKind.Naval => was,
+				_ => (was.Men, was.Air, was.Bombing + lost, was.Ships),
+			};
+			if (kind == (int)OpenHOI3.Sim.Combat.ECombatKind.Land)
+			{
+				sideSums[(battle, units[row, uSide])] = sideSums.GetValueOrDefault((battle, units[row, uSide])) + lost;
+			}
+		}
+		int sBattle = sunk.ColumnOf("battle"), sOwner = sunk.ColumnOf("owner");
+		int sunkInBattle = 0;
+		for (int row = 0; row < sunk.Count; row++)
+		{
+			int battle = sunk[row, sBattle];
+			if (battle == 0 || !warOf.TryGetValue(battle, out int war))
+			{
+				continue;
+			}
+			sunkInBattle++;
+			var key = (war, record.Texts.Text(sunk[row, sOwner]));
+			var was = losses.GetValueOrDefault(key);
+			losses[key] = (was.Men, was.Air, was.Bombing, was.Ships + 1);
+		}
+
+		// Land battles: the side's count against its units' sum.
+		int land = 0, matching = 0;
+		for (int row = 0; row < ended.Count; row++)
+		{
+			if (ended[row, eKind] != (int)OpenHOI3.Sim.Combat.ECombatKind.Land)
+			{
+				continue;
+			}
+			int battle = ended[row, eBattle];
+			land++;
+			// The side counts men in thousandths, a hundred men a point of strength, which is kept in thousandths too.
+			if (ended[row, eAttacker] == sideSums.GetValueOrDefault((battle, 1)) * 100
+				&& ended[row, eDefender] == sideSums.GetValueOrDefault((battle, 2)) * 100)
+			{
+				matching++;
+			}
+		}
+		// The ships gone with no battle: sunk by fire (a firer named) in an hour and province of a convoy raid, sunk by fire
+		// otherwise, or gone with nobody firing - disbanded, merged, lost with a fleet taken out of the game.
+		CPlaythroughTable raids = record.TableNamed("convoy_raid")!;
+		var raidHours = new HashSet<long>(Enumerable.Range(0, raids.Count).Select(row => (long)raids.Hours[row]));
+		int sBy = sunk.ColumnOf("by");
+		int firedInRaid = 0, firedElsewhere = 0, notFired = 0;
+		for (int row = 0; row < sunk.Count; row++)
+		{
+			if (sunk[row, sBattle] != 0)
+			{
+				continue;
+			}
+			if (sunk[row, sBy] == 0)
+			{
+				notFired++;
+			}
+			else if (raidHours.Contains(sunk.Hours[row]))
+			{
+				firedInRaid++;
+			}
+			else
+			{
+				firedElsewhere++;
+			}
+		}
+		int raidsInWar = Enumerable.Range(0, raids.Count).Count(row => raids[row, raids.ColumnOf("war")] != 0);
+		Console.WriteLine($"convoy raids in a war: {raidsInWar} of {raids.Count}");
+		Console.WriteLine($"ships gone with no battle: {firedInRaid} sunk by fire in an hour of a convoy raid, {firedElsewhere} sunk by fire " +
+			$"otherwise, {notFired} with no firer");
+		int inWar = Enumerable.Range(0, ended.Count).Count(row => ended[row, eWar] != 0);
+		Console.WriteLine($"battles in a war: {inWar} of {ended.Count}; land battles whose units' losses add up to the side's own count: " +
+			$"{matching} of {land}; ships sunk in a battle: {sunkInBattle} of {sunk.Count}");
+		Console.WriteLine();
+		Console.WriteLine("| war | country | men lost in land battles | ships sunk | air strength lost | strength lost to bombing |");
+		Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+		int wName = started.ColumnOf("name"), wWar = started.ColumnOf("war");
+		var names = Enumerable.Range(0, started.Count).ToDictionary(row => started[row, wWar], row => record.Texts.Text(started[row, wName]));
+		foreach (var group in losses.Where(pair => pair.Key.War != 0).GroupBy(pair => pair.Key.War).OrderBy(g => g.Key))
+		{
+			foreach (var pair in group.OrderByDescending(pair => pair.Value.Men).Take(8))
+			{
+				string war = names.TryGetValue(group.Key, out string? name) ? $"{group.Key} {name}" : $"{group.Key}";
+				Console.WriteLine($"| {war} | {pair.Key.Country} | {pair.Value.Men:N0} | {pair.Value.Ships:N0} | {pair.Value.Air / 1000.0:N1} | {pair.Value.Bombing / 1000.0:N1} |");
+			}
+		}
 	}
 
 	/// <summary>The questions a mod's pages ask, timed over a sample of what the record holds.</summary>

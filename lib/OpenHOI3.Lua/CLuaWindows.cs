@@ -222,7 +222,7 @@ public sealed class CLuaWindows : IModPages
 		"defended = P.Find('battle_ended', 'defender_leader', id), in_battles = P.Find('battle_unit', 'leader', id), " +
 		"units_lost = P.Find('unit_removed', 'leader', id) } end " +
 		"P.War = function(n) n = tonumber(n) return { started = pt_first(P.Find('war_started', 'war', n)), " +
-		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n) } end " +
+		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n), battles = P.Find('battle_ended', 'war', n) } end " +
 		"P.Country = function(tag, from, to) tag = tostring(tag) local function f(name, column) return P.Find(name, column, tag, from, to) end " +
 		"return { months = f('country_month', 'country'), ministers = f('minister', 'country'), laws = f('law', 'country'), " +
 		"technologies = f('technology', 'country'), factions = f('faction', 'country'), overlords = f('overlord', 'country'), " +
