@@ -228,6 +228,9 @@ Begun 2026-11-21; as of 2026-11-27.
   - ✅ `menu_resumes`: closing the in-game menu starts the clock again where the menu stopped it, whichever of its
     windows was opened meanwhile.
   - ✅ `tooltips_on_screen`: a tooltip is kept off the left and the top of the screen too. Display only.
+  - ✅ `popups_on_screen` (2026-12-01): a message's popup that would cross the screen's edge is moved back by what
+    it crosses, and one with more text than the screen is high shows the lines that fit and says how many it
+    leaves out. Display only.
   - ✅ `shown_figures`: ~~a circumstance's attrition times a hundred as its other three figures are, on the brigade card
     and the designer's terrain summary~~ (**taken back on 2026-11-27**: attrition is a percentage as it stands, so
     the hundredfold showed it a hundred times too large - the entry under *Interface*, below); a fleet's positioning
@@ -1053,6 +1056,7 @@ All of these are risk-free but for what the entry says.
 - ✅ ~~**Attrition is shown a hundred times too small,**~~ and **a terrain's own attrition is left out** of the designer's line. **The first half was no fault and its fix is taken back, 2026-11-27**: attrition is a percentage as it stands - a terrain's `attrition = 2` is 2% a month, a technology's `attrition = -1` a point less, and the day takes the figure times a hundredth of a brigade's strength over thirty (`upkeep.md`) - so the original's plain figure with a `%` is right, and `shown_figures` wrote a hundred times it from 2026-11-25 until then, a level of BlackICE's mountain training as -150%. Found when the technology's text was to be given the same hundredfold. **The second half is mended by the fix `shown_figures`, 2026-11-27**: the designer's terrain summary counts the ground's own attrition in its line, as its attack and defence. `builders.md`; `brigadecard.md`, 6. *Display.*
 - ✅ **The positioning penalty lacks its hundredfold.** **Mended by the fix `shown_figures`, 2026-11-25.** `reorganise.md`, 7. *Display.*
 - ✅ **Tooltips can leave the screen** at the left or top. **Mended by the fix `tooltips_on_screen`, 2026-11-25.** `tooltips.md`, oddity 2. *Oversight.*
+- ✅ **A popup that crosses the screen's edge is put off the screen, and still takes Enter and Escape** - one taller than the screen always, as a technology's is in a mod whose technologies do hundreds of things, where Escape then turns the technology screen on instead of the menu. **Mended by the fix `popups_on_screen`, 2026-12-01**, on the user's report. `messages.md`, 4. *Oversight.*
 - ✅ **The air map misses updates,** **Mended by the fix `fresh_screens`, 2026-11-27.** and a count of 128 battles hides the icon. `airmap.md`, oddities 1 and 2. *Bug.*
 - ❌ **The second-target hint is backwards.** `fleetsandair.md`, "The air window". *Display.*
 - ❌ **Script text errors.** REMOVE_SPIES_EFFECT says "Add", SPIES_INFILTRATED says "Grk", about fifty keys show as their names. `scripttext.md`, 5. *Display.* Mods may ship their own.

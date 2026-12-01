@@ -47,12 +47,19 @@ public sealed partial class CMessagePopup : Control
 	/// <summary>Raised by a right click on the background or a button: the settings of the message's type.</summary>
 	public event Action<CMessageType>? SettingsAsked;
 
+	/// <summary>
+	/// An enhanced game's fix <c>popups_on_screen</c>: the lines are cut to what a popup no taller than the screen has
+	/// room for, the last of those kept saying how many are left out (<see cref="CPopupPlacement"/>).
+	/// </summary>
+	private bool _keepOnScreen;
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
-	public void Setup(CGuiContext context, CSimulation simulation, CMessage message)
+	public void Setup(CGuiContext context, CSimulation simulation, CMessage message, bool keepOnScreen = false)
 	{
 		_context = context;
 		_message = message;
 		_simulation = simulation;
+		_keepOnScreen = keepOnScreen;
 	}
 
 	public override void _Ready()
@@ -98,6 +105,7 @@ public sealed partial class CMessagePopup : Control
 			header.Text = CMessageText.Header(localise, _message);
 			y = header.OffsetTop + header.DrawnHeight;
 		}
+		float tallest = CPopupPlacement.TallestOnScreen(GetViewportRect().Size.Y);
 		for (int i = 1; i <= 6; i++)
 		{
 			if (Window.TryFindElement("Line" + i) is not CGuiTextBox line)
@@ -106,12 +114,24 @@ public sealed partial class CMessagePopup : Control
 			}
 			string text = CMessageText.Line(localise, _message, i);
 			line.Text = text;
+			float top = y + (i == 2 ? SecondLineGap : LineGap);
+			if (_keepOnScreen && text.Length > 0)
+			{
+				// A text with more lines than the screen has room for - a technology's list of what it does, in a mod
+				// whose technologies do hundreds of things - is cut to those that fit, the last saying how many are not shown.
+				int room = CPopupPlacement.LinesThatFit(top, line.LineHeight, line.BorderHeight, ButtonsAbove + BelowButtons, tallest);
+				if (line.LineCount > room)
+				{
+					text = CPopupPlacement.Cut(line.Broken(text), room,
+						_context.Localisation.Find(CPopupPlacement.MoreKey) ?? CPopupPlacement.NoWords, line.LinesInAll(text));
+					line.Text = text;
+				}
+			}
 			if (text.Length == 0)
 			{
 				line.Visible = false;
 				continue;
 			}
-			float top = y + (i == 2 ? SecondLineGap : LineGap);
 			line.OffsetBottom = top + line.DrawnHeight;
 			line.OffsetTop = top;
 			y = top + line.DrawnHeight;

@@ -369,4 +369,13 @@ public enum EFix
 	/// (docs/mechanics/moving.md, section 17.4).
 	/// </summary>
 	MultiRoleIntercepts,
+
+	/// <summary>
+	/// A message's popup is kept on the screen: one whose place would cross the right or the bottom edge is moved back by
+	/// what it crosses, where the original sets it at the screen's size less 10 and leaves nearly all of it off the screen;
+	/// and one with more text than the screen is high shows the lines that fit and says how many it leaves out, where the
+	/// original's grows past the screen, is put off it, and still takes Enter and Escape
+	/// (<c>docs/mechanics/messages.md</c>, section 4). Display only.
+	/// </summary>
+	PopupsOnScreen,
 }

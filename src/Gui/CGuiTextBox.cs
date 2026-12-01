@@ -480,6 +480,35 @@ public partial class CGuiTextBox : CGuiObject
 	/// </summary>
 	public float DrawnHeight => _font is null ? 0f : _lines.Count * _font.LineHeight + 2f * ((CGuiTextBoxType)GuiType).BorderSize.Y;
 
+	/// <summary>How many lines the box's text is drawn in.</summary>
+	public int LineCount => _lines.Count;
+
+	/// <summary>
+	/// How many lines a text would come to in this box were none dropped: a <c>textBoxType</c> reads its text for 55
+	/// lines and no further (<see cref="CTextBoxLineBreak.MostLines"/>), so what it draws does not say how much there was.
+	/// </summary>
+	public int LinesInAll(string text)
+	{
+		var type = (CGuiTextBoxType)GuiType;
+		if (_font is null || type.IsEdit || type.IsInstant)
+		{
+			return Lines(text).Count;
+		}
+		CGuiFont font = _font;
+		(int boxWidth, int boxHeight) = FontSize();
+		if (type.FixedSize && boxHeight != 0)
+		{
+			return Lines(text).Count;
+		}
+		return CTextBoxLineBreak.Break(text, boxWidth, type.BorderSize.X, run => CTextIcons.Measure(run, font.Width), int.MaxValue).Count;
+	}
+
+	/// <summary>How tall one line of the box's text is; nought with no font.</summary>
+	public float LineHeight => _font is null ? 0f : _font.LineHeight;
+
+	/// <summary>The border the box keeps above its text, and as much below.</summary>
+	public float BorderHeight => ((CGuiTextBoxType)GuiType).BorderSize.Y;
+
 	/// <summary>
 	/// What an edit box that takes no typing shows of a text a screen sets: the line of its text layout the caret is on,
 	/// the box's width less twice its border the layout's room (<see cref="CTextLayoutLineBreak"/>) - and a set text leaves

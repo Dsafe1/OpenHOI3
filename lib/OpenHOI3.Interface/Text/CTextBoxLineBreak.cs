@@ -33,7 +33,12 @@ public static class CTextBoxLineBreak
 	/// How wide a run of text is drawn: letters, and the pictures of flags, counters and strength bars, with no colour
 	/// escapes in it.
 	/// </param>
-	public static List<string> Break(string text, float maxWidth, float borderX, Func<string, float> measure)
+	/// <param name="mostLines">
+	/// How many lines the text is read for, the original's 55 unless a caller wants to know how many there would be in
+	/// all - which nothing is drawn from.
+	/// </param>
+	public static List<string> Break(string text, float maxWidth, float borderX, Func<string, float> measure,
+		int mostLines = MostLines)
 	{
 		float limit = maxWidth == 0f ? DefaultWidth : maxWidth;
 		float border = 2f * borderX;
@@ -120,7 +125,7 @@ public static class CTextBoxLineBreak
 				}
 				lineDrawn.Clear();
 				lineOff = 0f;
-				if (breaks >= MostLines)
+				if (breaks >= mostLines)
 				{
 					break;
 				}
@@ -141,7 +146,7 @@ public static class CTextBoxLineBreak
 					BreakBeforeWord();
 					lineDrawn.Clear().Append(wordDrawn);
 					lineOff = 0f;
-					if (breaks >= MostLines)
+					if (breaks >= mostLines)
 					{
 						wordDrawn.Clear();
 						break;

@@ -80,7 +80,29 @@ message has, in order:
 `DefaultPopup` from `interface/eu3dialog.gui`, one for each message, **none queued** - each stands on its
 own, at the window's place and then **10 to the right and 10 down for each before it, and 40 down**, the
 count going back to nought after ten, so they cascade over eleven places. A place whose window would
-cross the screen's right or bottom edge is moved to the screen's size less 10.
+cross the screen's right or bottom edge is moved to the screen's size less 10 (`CPopupPlacement.Place`).
+
+**What looks wrong and is built so: a popup taller than the screen cannot be seen, and still takes the keys.**
+The window crosses the bottom edge, so its corner is put ten above the bottom and all of it but that strip is off
+the screen - while its buttons hear their shortcuts as any popup's do. With a mod whose technologies do hundreds
+of things this is an everyday matter: of the 246 technologies BlackICE's Germany may research a level of at the
+start, 36 write more than twenty lines of effect and one 868 - of which a text box keeps 56, dropping what is past
+its 55th line (`interface.md`, section 6), and 56 lines with the header and the buttons are taller than a screen
+1080 high - and each such popup stands unseen until Enter closes it. Until then **Escape, which is its Goto, turns the technology screen on** where the player meant the menu -
+reported on 2026-12-01 as "sometimes when pressing escape, it opens the tech screen instead of the menu", "solved
+by pressing enter a few times". The placing is the original's as read; that the original tests the window as its
+text has made it, and so loses the same popups, is *inferred* from that reading and was not watched in the original.
+
+*An enhanced game's* (the fix `popups_on_screen`, 2026-12-01): the popup is kept on the screen. A coordinate whose
+window would cross the right or the bottom edge is moved back by what it crosses, and never past the left or the
+top; and a popup may be no taller than the screen less 10 above and below, so a line of its text with more lines
+than there is room for between its top and the 120 kept for the buttons is cut to those that fit, **the last of
+them saying how many are left out** - the mod's text `OPENHOI_POPUP_MORE_LINES` with its `$COUNT$`, in
+`localisation/openhoi/`, and three dots where the mod has none (`CPopupPlacement.LinesThatFit`, `Cut`). The count
+is of the lines the whole text would come to in the box, those past its 55th among them (`CGuiTextBox.LinesInAll`). The Goto
+and Escape are as they were: on a popup that can be seen. Display only. Seen in the client on BlackICE with a
+technology of 868 lines: without the fix no popup on the screen, with it the popup from the top of the screen
+down, its two buttons under the cut text.
 
 - **Header**: `_HEADER` with its variables, its **first** `§W` turned to `§b`.
 - **Line1 to Line6**: `_1` to `_6`, **every** `§W` turned to `§b`. **An empty line is left out**, and the

@@ -76,5 +76,7 @@ public class TextBoxLineBreakTests
 		Assert.Equal(56, lines.Count);
 		Assert.All(lines.Take(55), line => Assert.Equal("a", line));
 		Assert.Equal("", lines[55]);
+		// A caller that asks how many lines there would be in all is told; nothing is drawn from that.
+		Assert.Equal(61, CTextBoxLineBreak.Break(text, 100f, 0f, Measure, int.MaxValue).Count);
 	}
 }

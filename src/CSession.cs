@@ -1163,6 +1163,7 @@ public partial class CSession : Node
 			};
 			var popups = new CMessagePopups();
 			popups.Setup(gui, _simulation);
+			popups.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.PopupsOnScreen);
 			layer.AddChild(popups);
 			layer.MoveChild(popups, _production.GetIndex());
 			CCountryTag player = Player.Tag;

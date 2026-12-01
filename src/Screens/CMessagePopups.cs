@@ -11,18 +11,20 @@ namespace OpenHOI3.Screens;
 /// The popups of messages, none queued: each stands at its window's place, 10 further right and down
 /// for each before it and 40 down, the count going back to nought after ten - and a place whose window
 /// would cross the screen's right or bottom edge is moved to the screen's size less 10, as the
-/// original's is. See <c>docs/mechanics/messages.md</c>, section 4.
+/// original's is - which leaves it off the screen with its buttons still hearing Enter and Escape; an enhanced game's
+/// fix keeps it on (<see cref="CPopupPlacement"/>). See <c>docs/mechanics/messages.md</c>, section 4.
 /// </summary>
 public sealed partial class CMessagePopups : Control
 {
-	private const int Places = 11;
-	private const float Step = 10f;
-	private const float Down = 40f;
-	private const float EdgeMargin = 10f;
-
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private int _count;
+
+	/// <summary>
+	/// Whether a popup is kept on the screen, an enhanced game's fix <c>popups_on_screen</c>: moved back by what it
+	/// crosses the edge by, and its text cut to the lines the screen has room for.
+	/// </summary>
+	public Func<bool>? KeepOnScreen { get; set; }
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CGuiContext context, CSimulation simulation)
@@ -52,7 +54,8 @@ public sealed partial class CMessagePopups : Control
 	public void Open(CMessage message)
 	{
 		var popup = new CMessagePopup();
-		popup.Setup(_context, _simulation, message);
+		bool keepOnScreen = KeepOnScreen?.Invoke() == true;
+		popup.Setup(_context, _simulation, message, keepOnScreen);
 		popup.Goto = Goto;
 		popup.SettingsAsked += OpenSettings;
 		AddChild(popup);
@@ -60,17 +63,10 @@ public sealed partial class CMessagePopups : Control
 		{
 			return;
 		}
-		_count = (_count + 1) % Places;
-		var moved = window.Position + new Vector2(Step * _count, Step * _count + Down);
+		_count = (_count + 1) % CPopupPlacement.Places;
 		Vector2 screen = GetViewportRect().Size;
-		if (moved.X + window.Size.X > screen.X)
-		{
-			moved.X = screen.X - EdgeMargin;
-		}
-		if (moved.Y + window.Size.Y > screen.Y)
-		{
-			moved.Y = screen.Y - EdgeMargin;
-		}
-		window.Position = moved;
+		(float x, float y) = CPopupPlacement.Place(window.Position.X, window.Position.Y, window.Size.X, window.Size.Y,
+			screen.X, screen.Y, _count, keepOnScreen);
+		window.Position = new Vector2(x, y);
 	}
 }
