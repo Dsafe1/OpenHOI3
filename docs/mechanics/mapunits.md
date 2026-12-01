@@ -724,7 +724,7 @@ Each province of the area in the plan's order is walked for its neighbours on **
 
 Read 2026-11-09, `reversing/findings/FINDINGS-frontline.md`, section 7; `CPlanMarkers`, `CPlanMarkerLayer`. Hardcoded but the pictures and types in `items.gfx`, `core.gfx` and `arrows.gfx` [mod]; they have not been reviewed in play.
 
-While a headquarters of the player's under an AI is the single unit selected, **every** plan of the player's under an AI shows: a marker on each objective - `icon_objective_strip` and the province's name in white, the frame and the grey of `MapObjectiveOther` for a plan not the selected one's - and, for a land unit with an axis, an arrow along it, `AutomationArrow` or `OtherAutomationArrow`, from province centre to centre and a quarter of the last leg further, drawn fully walked and twice, as the original makes two.
+While a headquarters of the player's under an AI is the single unit selected, **every** plan of the player's under an AI shows: a marker on each objective - `icon_objective_strip` and the province's name in white, the frame and the grey of `MapObjectiveOther` for a plan not the selected one's - and, for a land unit with an axis, an arrow along it, `AutomationArrow` or `OtherAutomationArrow`, from province centre to centre and a quarter of the last leg further, drawn fully walked and twice, as the original makes two. No point is added beyond the ends, as a unit's own arrow has: the curve's first and last points only bend it, so the band runs from the path's second centre to its last, and the quarter-leg point is never drawn. A path of two provinces is three points, too few for the curve, and shows no arrow (built 2026-12-01; until then the unit arrow's leads were added and the band ran from the first centre to the quarter-leg point).
 
 **A right click on a province**, with a land headquarters selected that holds an agent itself, is the plan's: plain, it makes the province an objective or takes it off (priority 400, to be held, and the agent's area worked out again); with Shift it draws the axis there from where the unit stands. A unit under an agent above it takes no order at all.
 
@@ -734,7 +734,9 @@ adoption gives Prepare and the air and naval stances lowest.
 
 **What the axis does**: it is no order to march. At Attack or Blitz a province of the enemy's scores more as a place to attack where it is on the axis, and a little more beside it, in `CLandAttack`; at other stances it does nothing. The AI's own axis is only ever drawn for countries it runs.
 
-**Ours**: the route is `CRouteFinder`'s, where the original has a planned path finder not read, so an axis into a neutral country's land finds no way here. The name's size on the map is a reading of the type's scale. A headquarters' `army_role` is not tested, there being none here.
+**The path leaves out the province the unit stands in and ends on the goal**, in the original by both ways it is made, as `CRouteFinder`'s does here (read 2026-12-01, `reversing/findings/FINDINGS-frontline.md`, section 7). So the band begins at the second step's centre, and an axis whose goal is one or two steps away draws no arrow.
+
+**Ours**: the route is `CRouteFinder`'s, where the original searches differently - read 2026-12-01, not built. The click's search is the movement search with a planned finder that keeps only the step's own tests (edge kind, the coast, where the unit may stand) and drops the supply, fuel and relation tests, and asks nothing of the goal, so an axis into a neutral country's land finds no way here where the original's does. The AI's own axis (`CPlanAxis`) is a land route of its own in the original: a neighbour is stepped to only where the country may walk on it, no step is taken out of a sea province, and the estimate is the movement search's. The name's size on the map is a reading of the type's scale. A headquarters' `army_role` is not tested, there being none here.
 
 ## What is not built
 

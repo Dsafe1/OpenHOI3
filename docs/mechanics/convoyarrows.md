@@ -59,9 +59,16 @@ within a tenth of the next on both axes is left out, and the next with it, but t
 
 Each piece is drawn once, at the map's middle and a map's width to either side, as every arrow is.
 
-**Ours**: the original hangs each piece on a province's map anchor, depth-tested at a height that falls a tenth of a unit
-with each convoy; which convoy wins where two overlap was not read. Here the arrows are drawn in the order made, a later
-one over an earlier, under the plan arrows and the units' ways.
+**Under the buildings.** The original hangs each piece on a province's map anchor, depth-tested about half a unit over
+the surface, and a naval base's picture stands over it - seen in the original by the user on 2026-12-01, the arrows
+running under the naval base icons. Here the convoy arrows are a layer of their own beneath every building icon and the
+naval mode's large naval bases, so the same picture covers them; the units' ways and the plan arrows stay over the
+buildings.
+
+**Ours**: which convoy wins where two overlap was not read - the height falls a tenth of a unit with each convoy. Here
+they are drawn in the order made, a later one over an earlier. Whether the original's other map pictures - a province's
+other buildings, the air mode's - also stand over a convoy arrow was not looked at; here they do, being in the same
+layer.
 
 ## 3. When they are made again
 

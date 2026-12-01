@@ -54,6 +54,12 @@ public partial class CUnitCounters : Node2D
 	private Texture2D? _pointerTexture;
 	private CPathArrows _arrows = null!;
 
+	/// <summary>
+	/// The convoy arrows' own drawer, hung under the buildings: in the original a convoy arrow lies half a unit over the
+	/// surface and a naval base's picture stands over it (<c>docs/mechanics/convoyarrows.md</c>, section 2).
+	/// </summary>
+	private CPathArrows _convoyDrawer = null!;
+
 	/// <summary>What the pointers of units on the move are drawn with: the install's billboard.fx, or null to draw them plainly.</summary>
 	private ShaderMaterial? _pointerMaterial;
 	private CHierarchyLayer _hierarchy = null!;
@@ -90,6 +96,7 @@ public partial class CUnitCounters : Node2D
 		CArrowTypes arrows)
 	{
 		_arrows = new CPathArrows(gui, arrows);
+		_convoyDrawer = new CPathArrows(gui, arrows);
 		_pointerMaterial = CBillboardMaterial.Make(gui, billboards);
 		_pointer = billboards.Find(CBillboardTypes.CounterArrow);
 		if (_pointer is not null && _pointer.TextureFile.Length != 0 && gui.Textures.Exists(_pointer.TextureFile))
@@ -102,6 +109,12 @@ public partial class CUnitCounters : Node2D
 		_far = CCounterKind.Create(gui, types.Find(CCounterTypes.Far), CCounterText.FarSprite, carriesName: false);
 		_near = CCounterKind.Create(gui, types.Find(CCounterTypes.Near), CCounterText.NearSprite, carriesName: true);
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+
+		// Lowest, the supply and naval modes' convoy arrows, which the buildings' pictures stand over - behind this node
+		// and added first, as the naval mode's pictures are behind it too and drawn before every child that is not.
+		var convoyLayer = new Node2D { Name = "ConvoyArrows", ShowBehindParent = true };
+		AddChild(convoyLayer);
+		_convoyDrawer.SetParent(convoyLayer);
 
 		// Under the counters: first the buildings, then the lines of a selected unit's hierarchy.
 		_buildings = new CBuildingIcons { Name = "Buildings" };
@@ -454,6 +467,7 @@ public partial class CUnitCounters : Node2D
 		_items.Clear();
 		_itemsUsed = 0;
 		_arrows.Free();
+		_convoyDrawer.Free();
 	}
 
 	/// <summary>The next canvas item of the counters, emptied, with no material, at its place in the order drawn.</summary>
@@ -603,13 +617,14 @@ public partial class CUnitCounters : Node2D
 
 	/// <summary>
 	/// Each convoy arrow through its points as they are - the first and the last shaping the curve only - fully filled,
-	/// once, and a map's width either side as every arrow is.
+	/// once, and a map's width either side as every arrow is - under the buildings, not with the units' arrows.
 	/// </summary>
 	private void DrawConvoyArrows()
 	{
+		_convoyDrawer.Clear();
 		foreach (CConvoyArrow arrow in _convoyArrows)
 		{
-			if (_arrows.Texture(arrow.Type) is not { } texture)
+			if (_convoyDrawer.Texture(arrow.Type) is not { } texture)
 			{
 				continue;
 			}
@@ -618,11 +633,15 @@ public partial class CUnitCounters : Node2D
 			{
 				points.Add(new System.Numerics.Vector2(x + 0.5f, _map.DisplayRow(y) + 0.5f));
 			}
-			_arrows.Draw(CArrowBand.Through(points), texture, 1f, _map.Width);
+			_convoyDrawer.Draw(CArrowBand.Through(points), texture, 1f, _map.Width);
 		}
 	}
 
-	/// <summary>An arrow from province centre to province centre and a little past the last, drawn fully walked and twice, as the original makes two of it.</summary>
+	/// <summary>
+	/// An arrow through each province's centre on the path and a point a quarter-leg past the last, drawn fully walked and
+	/// twice, as the original makes two of it. No point is added beyond the ends, so the first and the last only shape the
+	/// curve and the band runs from the second centre to the last (<c>docs/mechanics/mapunits.md</c>, section 12).
+	/// </summary>
 	private void DrawPlanArrows()
 	{
 		foreach ((List<int> path, bool own) in _planArrows)
@@ -641,11 +660,11 @@ public partial class CUnitCounters : Node2D
 				}
 				points.Add(new System.Numerics.Vector2(across, _map.DisplayRow(y) + 0.5f));
 			}
-			if (points.Count < 2)
+			List<CArrowSample> band = CArrowBand.Through(points);
+			if (band.Count == 0)
 			{
 				continue;
 			}
-			List<CArrowSample> band = CArrowBand.Build(points);
 			_arrows.Draw(band, texture, 1f, _map.Width);
 			_arrows.Draw(band, texture, 1f, _map.Width);
 		}

@@ -2261,11 +2261,20 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **The convoy arrows want a look beside the original** (2026-11-30, `convoyarrows.md`): built from the reading the day
   they were found missing, checked by tests only. The German 1936 start shows them in both modes in the original; which of
   two overlapping arrows is in front was not read and is drawn in the order made.
-- **The plan arrows are given leads the original does not give them** (found 2026-11-30 reading the convoy arrows): the
+- ~~**The plan arrows are given leads the original does not give them** (found 2026-11-30 reading the convoy arrows): the
   automation arrow's points are each province's centre and a quarter-leg past the last, with no point added beyond the
   ends (`reversing/findings/FINDINGS-frontline.md`, section 7), so in the original its first and last points only shape
   the curve; `CUnitCounters.DrawPlanArrows` lays them through `CArrowBand.Build`, which adds the unit arrow's two leads,
-  so the band runs the whole way to the quarter-leg point. `CArrowBand.Through` is the original's way for them too.
+  so the band runs the whole way to the quarter-leg point. `CArrowBand.Through` is the original's way for them too.~~
+  Built 2026-12-01 on the user's word, branch `convoyarrows`, set beside screenshots of the same two axes before and
+  after (`mapunits.md`, section 12).
+- ~~**Whether the original's planned path begins with the unit's own province** (found 2026-12-01): `CRouteFinder` leaves
+  it out, and the planned path finder is not read.~~ Read 2026-12-01: it leaves it out too, by both ways a plan's path
+  is made (`reversing/findings/FINDINGS-frontline.md`, section 7) - so an axis whose goal is one or two steps away
+  draws no arrow in the original either.
+- **A plan's axis is found by `CRouteFinder`, not by the original's two searches** (read 2026-12-01, `mapunits.md`,
+  section 12, *Ours*): the click's drops the supply, fuel and relation tests, so an axis into a neutral's land finds a
+  way there and none here; the AI's own (`CPlanAxis`) is a land route gated by where the country may walk.
 - ~~**A lend-lease convoy is not scrapped when the way stops being by sea** (found 2026-11-30): the original's hourly look
   at each giver scraps the receiver's lend-lease convoy from it where the way is over land or at once, as stopping the
   giving does, and marks the convoys changed (`reversing/findings/FINDINGS-convoyarrows.md`, section 1; the record's
