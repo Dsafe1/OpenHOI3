@@ -185,6 +185,24 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public bool SetSprite(string name)
 	{
+		return ChangeSprite(name, raise: true);
+	}
+
+	/// <summary>
+	/// Gives the icon another sprite as a picture is given it, **keeping its place among its siblings**: the original's
+	/// province view and combat window make a picture object - a province's own picture in the shape of
+	/// <c>GFX_terrainimg_plains</c>, or the terrain's sprite - and hand it to the icon's display-object slot, which puts it
+	/// where the old one stood rather than last (<c>reversing/findings/FINDINGS-guistatic.md</c>, section 6.4) [exe]. So it
+	/// is not raised as <see cref="SetSprite"/> raises it: BlackICE's owner flag, declared after the province picture and
+	/// laid over it, stays on top.
+	/// </summary>
+	public bool SetPictureSprite(string name)
+	{
+		return ChangeSprite(name, raise: false);
+	}
+
+	private bool ChangeSprite(string name, bool raise)
+	{
 		CSpriteType? sprite = _context.Sprites.Find(name);
 		if (sprite is null)
 		{
@@ -194,7 +212,7 @@ public partial class CGuiIcon : CGuiObject
 		{
 			Use(sprite, name);
 		}
-		if (GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
+		if (raise && GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
 		{
 			parent.MoveChild(this, -1);
 		}

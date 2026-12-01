@@ -301,10 +301,16 @@ does neither.
   it finds and shows children by, not the draw order. A list box's rows and then its scrollbar are drawn under the
   box's own node, so where the box was declared, the scrollbar over the rows; bringing a child to the front, as the
   diplomacy triangle does with the chosen country's marker, attaches it again. **So does giving an icon a sprite**
-  (`CIcon::SetSpriteType`: the old picture destroyed, a new one made and attached last - `0xA6FE30`'s slot 29), the
-  same sprite again too, so an icon whose sprite code sets draws over its siblings from then on (`CGuiIcon.SetSprite`,
-  since 2026-11-29). BlackICE's division designer shows it: each brigade type's counter is given its sprite after its
-  size mark is made and covers the mark's "III", which a player found drawn here. A window code makes by name with no
+  (`CIcon::SetSpriteType`: the old picture destroyed, a new one made by the graphics' make-display-object and attached
+  last), the same sprite again too, so an icon whose sprite code sets draws over its siblings from then on
+  (`CGuiIcon.SetSprite`, since 2026-11-29). BlackICE's division designer shows it: each brigade type's counter is given
+  its sprite after its size mark is made and covers the mark's "III", which a player found drawn here. **A picture
+  handed to an icon is not raised**: the province view and the combat window make a picture object - a province's own
+  picture in the shape of `GFX_terrainimg_plains`, or the terrain's sprite - and give it through the icon's
+  display-object slot, which destroys the old picture and puts the new one where the old one stood
+  (`reversing/findings/FINDINGS-guistatic.md`, section 6.4). So BlackICE's `owner_flag`, declared after `terrain` and
+  laid over its left edge, stays on top (`CGuiIcon.SetPictureSprite`, since 2026-12-01; from 2026-11-29 the picture was
+  raised over it and the flag was gone). A window code makes by name with no
   parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
   Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window

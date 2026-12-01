@@ -41,9 +41,9 @@ Written as the province is selected, in this order:
 | element | what it shows |
 | --- | --- |
 | `text_title` | the province's name; `underground`'s `text_title` too |
-| `owner_flag` | the owner's flag |
-| `occupier_flag` | the holder's flag, **hidden where the owner holds it** |
-| `terrain` | `gfx/interface/prov_pictures/provimg_<id>.dds` where it exists, in `GFX_terrainimg_plains`' frame; otherwise the sprite `GFX_terrainimg_` + the terrain's key |
+| `owner_flag` | the owner's flag, **then drawn over every other child of the window** |
+| `occupier_flag` | the holder's flag, **hidden where the owner holds it**; where shown, raised as `owner_flag` is |
+| `terrain` | `gfx/interface/prov_pictures/provimg_<id>.dds` where it exists, in `GFX_terrainimg_plains`' frame; otherwise the sprite `GFX_terrainimg_` + the terrain's key - **either one handed to the icon in its place, not raised** |
 | `text_espionage` | what P knows of the province, 0 to 9, a bare number |
 | `text_partisans` | the revolt risk (`revolt.md`, section 7) - **"?" below 9** |
 | `text_manpower` | **"?" below 9**; "-" where the province has no manpower; else "§Y" + `(manpower + local_manpower) x max(0, 1 + local_manpower_modifier + the owner's global_manpower_modifier)`, truncated, never below nought, to two places, cut |
@@ -54,6 +54,12 @@ Written as the province is selected, in this order:
 | `claims` | a flag for each **core** on the province, in its list's order, the owner's own included |
 
 The figures' 9 is fixed; nothing in the files moves it.
+
+**What draws over what** (`reversing/findings/FINDINGS-guistatic.md`, section 6.4) [exe]: each flag, as it is set, is
+detached and attached again last under the window, so it stands over everything declared before or after it; the
+picture, set after the flags, is given to its icon in the icon's own place and climbs over nothing. BlackICE lays
+`owner_flag`, turned upright, over the picture's left edge, and it shows there. From 2026-11-29 to 2026-12-01 the
+picture was raised as a sprite given by name is (`interface.md`, section 4) and covered the flag.
 
 **Several provinces selected**: `text_title` is `PROV_VIEW_MULTI` "Multiple Selected($NUM$)", NUM how many; hidden are
 `day_night`, both flags, `text_espionage`, `text_partisans`, `text_manpower`, `text_leadership`, the four resources'

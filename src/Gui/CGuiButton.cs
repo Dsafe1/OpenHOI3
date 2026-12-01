@@ -409,6 +409,19 @@ public partial class CGuiButton : CGuiObject
 		TurnShield();
 	}
 
+	/// <summary>
+	/// Draws the button over every sibling from now on, as the original's button slot that detaches its picture and
+	/// attaches it last does - the province view calls it on each flag as it sets it
+	/// (<c>reversing/findings/FINDINGS-guistatic.md</c>, section 6.4) [exe].
+	/// </summary>
+	public void BringToFront()
+	{
+		if (GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
+		{
+			parent.MoveChild(this, -1);
+		}
+	}
+
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
 

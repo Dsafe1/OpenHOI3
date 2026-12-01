@@ -231,9 +231,12 @@ public sealed partial class CProvinceView : Control
 
 		_owner = province.Owner;
 		_controller = province.Controller;
+		// Each flag is raised over the window's other children as it is set, the original's (FINDINGS-guistatic.md,
+		// section 6.4): over the province picture, whatever order a mod declares them in.
 		if (window.TryFindButton("owner_flag") is { } ownerFlag && State.Country(_owner) is { } owner)
 		{
 			ownerFlag.SetCountry(owner);
+			ownerFlag.BringToFront();
 		}
 		if (window.TryFindButton("occupier_flag") is { } occupierFlag)
 		{
@@ -241,20 +244,26 @@ public sealed partial class CProvinceView : Control
 			if (State.Country(_controller) is { } controller)
 			{
 				occupierFlag.SetCountry(controller);
+				if (occupierFlag.Visible)
+				{
+					occupierFlag.BringToFront();
+				}
 			}
 		}
 
 		if (window.TryFindIcon("terrain") is { } terrain)
 		{
 			string picture = CProvinceViewText.PicturePath(province);
-			if (_context.Textures.Exists(picture) && terrain.SetSprite("GFX_terrainimg_plains")
+			// Both are handed to the icon as a picture, in its place: what is declared after it - BlackICE's owner flag -
+			// stays over it.
+			if (_context.Textures.Exists(picture) && terrain.SetPictureSprite("GFX_terrainimg_plains")
 				&& _context.Textures.LoadFromGamePath(picture) is { } texture)
 			{
 				terrain.ShowPicture(texture);
 			}
 			else
 			{
-				terrain.SetSprite(CProvinceViewText.TerrainSprite(province));
+				terrain.SetPictureSprite(CProvinceViewText.TerrainSprite(province));
 			}
 		}
 

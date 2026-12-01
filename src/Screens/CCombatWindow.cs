@@ -105,12 +105,12 @@ public partial class CCombatWindow : Control
 			string own = CCombatViewText.ProvincePicture(combat);
 			if (_context.Textures.Exists(own) && _context.Textures.LoadFromGamePath(own) is { } picture)
 			{
-				terrain.SetSprite(CCombatViewText.ProvincePictureShape);
+				terrain.SetPictureSprite(CCombatViewText.ProvincePictureShape);
 				terrain.ShowPicture(picture);
 			}
 			else if (CCombatViewText.TerrainPicture(state, combat) is { Length: > 0 } sprite)
 			{
-				terrain.SetSprite(sprite);
+				terrain.SetPictureSprite(sprite);
 			}
 		}
 		// The window serves every kind of battle and has a background for each.
