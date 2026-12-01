@@ -38,9 +38,11 @@ public static class CEngineChoice
 		else
 		{
 			string version = named[0].Key;
+			// Why a mod's engine was passed over - one built for another system above all - for the refusal to say.
+			string? passedOver = null;
 			engine = named[0]
 				.Where(mod => mod.Folder is not null)
-				.Select(mod => CEngineFile.Read(Path.Combine(mod.Folder!, CEngineFile.FolderName)))
+				.Select(mod => CEngineFile.Read(Path.Combine(mod.Folder!, CEngineFile.FolderName), reason => passedOver ??= reason))
 				.FirstOrDefault(found => found?.Version == version);
 			if (engine is null && own?.Version == version)
 			{
@@ -49,7 +51,7 @@ public static class CEngineChoice
 			if (engine is null)
 			{
 				return Refused($"{string.Join(", ", named[0].Select(mod => mod.Name))} wants engine {version}, "
-					+ $"which is not in its '{CEngineFile.FolderName}' folder");
+					+ $"which is not in its '{CEngineFile.FolderName}' folder" + (passedOver is null ? "" : $" ({passedOver})"));
 			}
 		}
 		if (engine.Contract != CLaunchContract.Version)

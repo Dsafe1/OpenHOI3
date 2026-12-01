@@ -15,6 +15,9 @@ internal static class CLuaLibrary
 {
 	public const string Name = "openhoi3_lua";
 
+	/// <summary>The extension a shared library has on this system: what native/build.sh or build.ps1 built.</summary>
+	private static string Extension => OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
+
 	private static readonly object Lock = new();
 	private static IntPtr _handle;
 
@@ -42,7 +45,7 @@ internal static class CLuaLibrary
 					// runtime was started from is the build's.
 					foreach (string folder in new[] { Path.GetDirectoryName(typeof(CLuaLibrary).Assembly.Location) ?? "", AppContext.BaseDirectory })
 					{
-						string beside = Path.Combine(folder, file + ".dll");
+						string beside = Path.Combine(folder, file + Extension);
 						if (folder.Length > 0 && File.Exists(beside))
 						{
 							_handle = NativeLibrary.Load(beside);

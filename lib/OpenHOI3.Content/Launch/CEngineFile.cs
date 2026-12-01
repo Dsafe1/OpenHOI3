@@ -91,8 +91,54 @@ public static class CEngineFile
 			warn?.Invoke($"{file} names {executable}, which is not there");
 			return null;
 		}
+		if (SystemOf(program) is { } system && !RunsHere(system))
+		{
+			warn?.Invoke($"{file} names {executable}, a program for {system}, which this system cannot run");
+			return null;
+		}
 		return new CEngine(Path.GetFullPath(folder), version, program, contract.Value);
 	}
+
+	/// <summary>
+	/// The system a program is built for, by the first bytes of its file - <c>MZ</c> Windows's, <c>\x7FELF</c> Linux's,
+	/// a Mach-O header macOS's - or null where they are none of these. <c>engine.txt</c> does not say it, and a mod ships
+	/// the engine of one system (<c>docs/linux.md</c>, section 6), so a launcher on another passes it over rather than
+	/// start what cannot run; one it cannot tell is taken, as before.
+	/// </summary>
+	public static string? SystemOf(string program)
+	{
+		Span<byte> head = stackalloc byte[4];
+		try
+		{
+			using FileStream stream = File.OpenRead(program);
+			if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length)
+			{
+				return null;
+			}
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
+		if (head[0] == 'M' && head[1] == 'Z')
+		{
+			return "Windows";
+		}
+		if (head[0] == 0x7F && head[1] == 'E' && head[2] == 'L' && head[3] == 'F')
+		{
+			return "Linux";
+		}
+		uint magic = BitConverter.ToUInt32(head);
+		return magic is 0xFEEDFACF or 0xCFFAEDFE or 0xCAFEBABE or 0xBEBAFECA ? "macOS" : null;
+	}
+
+	private static bool RunsHere(string system) => system switch
+	{
+		"Windows" => OperatingSystem.IsWindows(),
+		"Linux" => OperatingSystem.IsLinux(),
+		"macOS" => OperatingSystem.IsMacOS(),
+		_ => true,
+	};
 
 	/// <summary>The file's text for an engine: what <c>tools/build_engine.ps1</c> writes, and what a test writes.</summary>
 	public static string Text(string version, string executable, int contract)

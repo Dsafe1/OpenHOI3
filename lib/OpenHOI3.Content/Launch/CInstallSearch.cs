@@ -66,6 +66,30 @@ public static partial class CInstallSearch
 		return libraries.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 	}
 
+	/// <summary>
+	/// Steam's own folder off Windows, where no registry names it: the first of the places Steam is put that holds a
+	/// <c>steamapps</c> folder - on Linux <c>~/.local/share/Steam</c>, the <c>~/.steam/steam</c> link to it, and the
+	/// Flatpak's; on macOS <c>~/Library/Application Support/Steam</c>. Null where there is none.
+	/// </summary>
+	public static string? SteamFolderOffWindows()
+	{
+		string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		if (home.Length == 0)
+		{
+			return null;
+		}
+		string[] places = OperatingSystem.IsMacOS()
+			? new[] { Path.Combine(home, "Library", "Application Support", "Steam") }
+			: new[]
+			{
+				Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } data ? data : Path.Combine(home, ".local", "share"), "Steam"),
+				Path.Combine(home, ".steam", "steam"),
+				Path.Combine(home, ".steam", "root"),
+				Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+			};
+		return places.FirstOrDefault(place => Directory.Exists(Path.Combine(place, "steamapps")));
+	}
+
 	/// <summary>Every <c>"path" "..."</c> pair of a <c>libraryfolders.vdf</c>, its value's <c>\\</c> made one backslash.</summary>
 	public static List<string> LibraryPaths(string vdf)
 	{

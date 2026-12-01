@@ -74,10 +74,13 @@ public sealed class CDirectorySettings
 	{
 		GameRoot = gameRoot;
 		Mods = mods ?? Array.Empty<CMod>();
-		DocumentsFolder = documentsFolder ?? DefaultDocumentsFolder();
+		DocumentsFolder = documentsFolder ?? DefaultDocumentsFolder(gameRoot);
 		// Joined in the order they are mounted, the back first.
 		string joined = string.Join(CModRules.UserDirJoiner, Mods.Reverse().Select(m => m.UserDir).Where(d => d is { Length: > 0 }));
-		UserFolder = joined.Length > 0 ? Path.Combine(DocumentsFolder, joined.Replace('/', Path.DirectorySeparatorChar)) : DocumentsFolder;
+		// A user_dir may be written with '\' between its folders, which off Windows is no separator.
+		UserFolder = joined.Length > 0
+			? Path.Combine(DocumentsFolder, joined.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar))
+			: DocumentsFolder;
 		var layers = new List<string>();
 		if (Mods.Count > 0 && CModRules.UserFolderIsLayer)
 		{
@@ -150,12 +153,44 @@ public sealed class CDirectorySettings
 		return mods.Count > 0 ? WithMods(mods) : null;
 	}
 	/// The base game's player folder on this machine, where the original keeps its settings, the message types the player
-	/// chose, the map cache and the saves (<c>docs/mechanics/ingamemenu.md</c>, section 5).
+	/// chose, the map cache and the saves (<c>docs/mechanics/ingamemenu.md</c>, section 5). Off Windows, an install of
+	/// Steam's that Steam runs through Proton has the original's own in the Documents folder of its Proton prefix, and that
+	/// is the one taken, so that the two engines share their settings and saves as on Windows; else the user's Documents
+	/// folder.
 	/// </summary>
-	public static string DefaultDocumentsFolder()
+	public static string DefaultDocumentsFolder(string? gameRoot = null)
 	{
+		if (!OperatingSystem.IsWindows() && gameRoot is not null && ProtonDocumentsFolder(gameRoot) is { } proton)
+		{
+			return Path.Combine(proton, Path.Combine(DocumentsGameFolder));
+		}
 		string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+		// Off Windows .NET answers "" where the user has no Documents folder, and the path would be taken against the working
+		// folder, which is the install (Main._Ready): the home folder instead, as ~/Documents would be made there.
+		if (documents.Length == 0)
+		{
+			documents = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents");
+		}
 		return Path.Combine(documents, Path.Combine(DocumentsGameFolder));
+	}
+
+	/// <summary>Steam's application number of Hearts of Iron III, which names its Proton prefix.</summary>
+	private const string SteamAppId = "25890";
+
+	/// <summary>
+	/// The Documents folder of the Proton prefix Steam keeps for an install in a Steam library -
+	/// <c>steamapps/compatdata/25890/pfx/drive_c/users/steamuser/Documents</c> beside <c>steamapps/common</c> - or null
+	/// where the install is not in one or the game was never run through Proton.
+	/// </summary>
+	public static string? ProtonDocumentsFolder(string gameRoot)
+	{
+		DirectoryInfo? common = new DirectoryInfo(Path.GetFullPath(gameRoot)).Parent;
+		if (common is null || common.Name != "common" || common.Parent is not { Name: "steamapps" } steamapps)
+		{
+			return null;
+		}
+		string documents = Path.Combine(steamapps.FullName, "compatdata", SteamAppId, "pfx", "drive_c", "users", "steamuser", "Documents");
+		return Directory.Exists(documents) ? documents : null;
 	}
 
 	/// <summary>
@@ -281,10 +316,10 @@ public sealed class CDirectorySettings
 		string normalised = Normalise(gameRelative);
 		for (int layer = 0; layer < _layers.Length; layer++)
 		{
-			string candidate = InLayer(layer, normalised);
-			if (File.Exists(candidate) || Directory.Exists(candidate))
+			// Without case, as on Windows, where the file system tells it apart (CPathCase).
+			if (CPathCase.Find(InLayer(layer, normalised)) is { } found)
 			{
-				return candidate;
+				return found;
 			}
 		}
 		return Path.Combine(GameRoot, normalised);
@@ -313,8 +348,7 @@ public sealed class CDirectorySettings
 				+ normalised[(swapped + SwappedExtension.Length)..];
 			for (int layer = 0; layer < _layers.Length; layer++)
 			{
-				string candidate = InLayer(layer, preferred);
-				if (File.Exists(candidate))
+				if (CPathCase.FileExists(InLayer(layer, preferred), out string candidate))
 				{
 					return candidate;
 				}
@@ -323,15 +357,14 @@ public sealed class CDirectorySettings
 		for (int layer = 0; layer < _layers.Length; layer++)
 		{
 			string direct = InLayer(layer, normalised);
-			if (File.Exists(direct))
+			if (CPathCase.FileExists(direct, out string found))
 			{
-				return direct;
+				return found;
 			}
 			string withoutExtension = Path.ChangeExtension(direct, null);
 			foreach (string extension in TextureExtensions)
 			{
-				string candidate = withoutExtension + extension;
-				if (File.Exists(candidate))
+				if (CPathCase.FileExists(withoutExtension + extension, out string candidate))
 				{
 					return candidate;
 				}
@@ -349,7 +382,7 @@ public sealed class CDirectorySettings
 		string normalised = Normalise(gameRelativeDirectory);
 		for (int layer = 0; layer < _layers.Length; layer++)
 		{
-			yield return InLayer(layer, normalised);
+			yield return CPathCase.Correct(InLayer(layer, normalised));
 		}
 	}
 
@@ -360,7 +393,7 @@ public sealed class CDirectorySettings
 	/// </summary>
 	public IEnumerable<string> UserAndLayerFolders(string gameRelativeDirectory)
 	{
-		yield return Path.Combine(UserFolder, Normalise(gameRelativeDirectory));
+		yield return CPathCase.Correct(Path.Combine(UserFolder, Normalise(gameRelativeDirectory)));
 		foreach (string folder in LayerFolders(gameRelativeDirectory))
 		{
 			yield return folder;
@@ -443,12 +476,18 @@ public sealed class CDirectorySettings
 
 		for (int layerIndex = 0; layerIndex < _layers.Length; layerIndex++)
 		{
-			string dir = InLayer(layerIndex, normalised);
+			string dir = CPathCase.Correct(InLayer(layerIndex, normalised));
 			if (!Directory.Exists(dir))
 			{
 				continue;
 			}
 			IEnumerable<string> entries = directories ? Directory.EnumerateDirectories(dir) : Directory.EnumerateFiles(dir);
+			if (!OperatingSystem.IsWindows())
+			{
+				// Two names in one folder that differ only in case, which Windows cannot hold: the first by ordinal order is
+				// the frontmost copy, as CPathCase takes it, and not whichever the file system happens to list first.
+				entries = entries.OrderBy(entry => entry, StringComparer.Ordinal);
+			}
 			foreach (string entry in entries)
 			{
 				string name = Path.GetFileName(entry);

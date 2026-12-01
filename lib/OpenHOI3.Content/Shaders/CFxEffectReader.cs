@@ -24,7 +24,7 @@ public static class CFxEffectReader
 	/// <summary>An effect from files looked for in folders, the first that has a file giving it.</summary>
 	public static CFxEffect? Read(IReadOnlyList<string> folders, string fileName)
 	{
-		return Read(name => folders.Select(folder => Path.Combine(folder, name)).FirstOrDefault(File.Exists) is { } path
+		return Read(name => folders.Select(folder => CPathCase.Correct(Path.Combine(folder, name))).FirstOrDefault(File.Exists) is { } path
 			? ReadText(path)
 			: null, fileName);
 	}

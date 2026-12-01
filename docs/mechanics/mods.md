@@ -250,6 +250,16 @@ keeps its own working folder, since its commands take relative file arguments, b
 install - or to the folder `OPENHOI3_WORKDIR` names, one whose `tfh` is a link to the install's, for a run that is not to
 write into the install. A mod's script writes where the original's does: BlackICE's `lua_output.txt` in the install.
 
+**Off Windows, a script's own paths are read as Windows reads them** (*ours*, `CLuaWindowsPaths`, 2026-12-01). The
+original's C library takes '\' as a separator and finds a name in any case, and the scripts lean on both: BlackICE's
+`autoexec.lua` puts `.\tfh\mod\BlackICE 15.1\script\utility\stats\?.lua` on `package.path` and requires `stats` through
+it. On Linux, where `fopen` takes the path as it is written, so `io.open`, `io.lines`, `io.input`, `io.output`,
+`dofile` and `loadfile` are given the path with '\' made '/' and found without case (`CPathCase`), and a searcher after
+the engine's own walks `package.path` the same way. On Windows nothing is installed. *Measured*, 2026-12-01 on Linux,
+with BlackICE 15.1's `file-io.lua` requiring `lfs` only where `OpenHOI3` is nil, as its working copy does, and its old
+utility off (`G_UtilityEnabled = false`, as the utility needs `wx`): `headless` to 1 February 1936, no Lua error;
+without the searcher, `stats` was not found and none of the AI loaded.
+
 **The global `OpenHOI3`** (*ours*, `CLuaFiles`) is in every Lua state, and the original has no such global, so a script
 that finds it knows which engine runs it. Its `Files[path]` is the names of a folder's files - its subfolders left out, in
 the order the file system lists them, as LuaFileSystem's `lfs.dir` gives them on Windows - or nil where there is no such

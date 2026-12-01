@@ -538,7 +538,7 @@
 ** So each result is rounded to 24 bits of mantissa, to nearest, ties to even, its exponent kept.
 */
 static __inline double ohoi_r24(double x) {
-  union { double d; unsigned __int64 u; } v;
+  union { double d; unsigned long long u; } v;  /* OpenHOI3: 64 bits under MSVC, GCC and Clang alike */
   v.d = x;
   if (((v.u >> 52) & 0x7FF) == 0x7FF) return x;  /* an infinity or a NaN */
   v.u += 0x0FFFFFFFull + ((v.u >> 29) & 1);
@@ -594,8 +594,9 @@ union luai_Cast { double l_d; long l_l; };
 ** OpenHOI3: the original runs this file built as 32-bit MSVC, where the branch above converts
 ** with the x87's fistp - to the nearest, ties to even, in the default rounding mode. Built for
 ** 64 bits it would fall through to the truncating cast below, so round the same way here.
+** OpenHOI3: the same for a 64-bit build by GCC or Clang - x86-64 or arm64, where the cast would truncate too.
 */
-#elif defined(_MSC_VER) && defined(_M_X64)
+#elif (defined(_MSC_VER) && defined(_M_X64)) || defined(__x86_64__) || defined(__aarch64__)
 #include <math.h>
 #define lua_number2int(i,d)	((i)=(int)nearbyint(d))
 #define lua_number2integer(i,d)	((i)=(lua_Integer)nearbyint(d))

@@ -1031,7 +1031,7 @@ public partial class CSession : Node
 				{
 					if (!pictures.TryGetValue(path, out Texture2D? picture))
 					{
-						string absolute = System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/'));
+						string absolute = Content.CPathCase.Correct(System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/')));
 						picture = System.IO.File.Exists(absolute) ? gui.Textures.LoadFromFile(absolute)
 							: gui.Textures.Exists(path) ? gui.Textures.LoadFromGamePath(path) : null;
 						pictures[path] = picture;

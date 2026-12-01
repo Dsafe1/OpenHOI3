@@ -287,6 +287,8 @@ to report it.
     dotnet build OpenHOI3.sln
     dotnet test tests/OpenHOI3.Tests
 
+On Linux the same; `docs/linux.md` has the rest.
+
 From VS Code, `F5` offers *Play OpenHOI3*, which comes up on the main menu; a switch that says
 what to play - `--country=`, `--load=` or `--replay=` - starts that game at once. *Play
 OpenHOI3 (mod)* lays a mod over the install by the name of its `.mod` file (`--mod=`), *(ask

@@ -52,7 +52,11 @@ starting it - ours, so UTF-8:
 
 `version` is what a mod's descriptor names, compared case and all; `executable` is relative to the folder; `contract` is
 the version of the command line the engine understands (section 5). An engine folder with no `engine.txt`, or one
-whose program is not there, is no engine.
+whose program is not there, is no engine. **Nor is one whose program is built for another system** (since 2026-12-01,
+`CEngineFile.SystemOf`): `engine.txt` does not say the system, so the program's first bytes are read - `MZ` Windows,
+`\x7FELF` Linux, a Mach-O header macOS - and a Linux launcher passes over a mod's Windows engine, saying so, rather than
+start what cannot run; a program it cannot tell is taken as before. Which engines a release and a mod ship for which
+system is not decided (`linux.md`, section 6).
 
 **The version, since 2026-11-21** (`tools/engine_version.ps1`, which `tools/build_engine.ps1` asks): one program plays
 the faithful game and the enhanced one (`enhanced.md`), so the version says nothing of the mode - it was `normal-`, the
@@ -129,10 +133,13 @@ so `-userdir=` is not passed.
 
 The launcher looks for an install (`CInstallSearch`) where it remembers one, in its own folder and walking up from it as
 the engine walks, and then in each Steam library - Steam's own folder from the registry, and every `"path"` of its
-`steamapps/libraryfolders.vdf`, each with `steamapps/common/Hearts of Iron 3`. The first that is an install - one with
+`steamapps/libraryfolders.vdf`, each with `steamapps/common/Hearts of Iron 3`. Off Windows, where no registry names
+Steam's folder, it is looked for where Steam puts itself (`CInstallSearch.SteamFolderOffWindows`; `linux.md`, section
+4.3). The first that is an install - one with
 `interface`, `gfx` and `localisation` - is taken; **Choose...** picks another, which must be one too.
 
-**It remembers the install and the mods ticked** in `%APPDATA%\OpenHOI3\launcher.txt` (`CLauncherSettingsFile`) - in the
+**It remembers the install and the mods ticked** in `%APPDATA%\OpenHOI3\launcher.txt` - `~/.config/OpenHOI3/launcher.txt` on
+Linux - (`CLauncherSettingsFile`) - in the
 player's application data, as the launcher's own folder may not be writable - when an install is chosen and when Play is
 pressed. A remembered mod whose descriptor is gone is dropped, and the dependencies of the rest ticked again.
 
@@ -152,6 +159,10 @@ Three scripts in `tools/`, since 2026-11-19 (the user's: "Just make it 3"):
   HarfBuzzSharp - with no engine of its own;
 - **`build_both.ps1`** runs the two and copies the engine into `export/Launcher/engine/`, about 245 MB in all: what a
   player is given.
+
+On Linux, since 2026-12-01, **`build_engine.sh`**, **`build_launcher.sh`** and **`build_both.sh`** do the same, step for
+step, with the `Linux` preset of `export_presets.cfg` and the `linux-x64` runtime (`linux.md`, section 5). The release
+packing below has no Linux counterpart.
 
 And since 2026-11-21 a fourth and a helper:
 
