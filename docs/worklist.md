@@ -2214,10 +2214,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **A unit's file saying what the unit is to the AI: built, and no mod says anything yet** (2026-12-01,
+- **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
   `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
-  **BlackICE's own declarations** - which of its types count as what, their ratings and which wants they fill - are
-  the mod's to write, and nothing has been tried in a game with any; **a production script that reads
+  **BlackICE's own declarations**: its aircraft and the ships that matter are written, 87 files of its working copy,
+  by the user's answers of that day (the mod's `docs/openhoi/README.md`, *What a unit type is to the AI*, lists
+  them) - they load with no report and a headless game of 24 days ran on them; **not tried on the original**, which
+  is the user's step, the fact base's reading that it steps over such a line never having been tried in a running
+  game; **its land types are not begun** - the special troops family by family, and the 867 division and corps HQ
+  unit types, which must not count as `hq_brigade` and pull a division's two ratings down as "any other", no key
+  saying "leave this brigade out of the mean"; **a production script that reads
   `CAI:GetTheatreSubUnitNeedCounts()`**, without which the chains decide the theatres screen's rows and the air
   units' theatres and no building - BlackICE's is to read it and share each kind's need over its own types itself
   (the user, 2026-12-01), **and for a country the AI runs it will find aircraft alone there**, the original working
