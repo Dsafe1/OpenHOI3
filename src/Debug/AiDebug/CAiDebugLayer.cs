@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.AiDebug;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Debug.AiDebug;
@@ -58,14 +59,71 @@ public partial class CAiDebugLayer : Node2D
 		ZIndex = 50;
 	}
 
-	/// <summary>What to draw: the snapshot, the theatre chosen by its index, the unit chosen (0 for none) and the overlays.</summary>
-	public void Show(CAiDebugSnapshot? snapshot, int theatre, int unit, EAiDebugOverlay overlays)
+	/// <summary>
+	/// What to draw: the snapshot, the theatre chosen by its index, the unit chosen (0 for none), the overlays, and the
+	/// chosen agent's journal entries of the hour shown.
+	/// </summary>
+	public void Show(CAiDebugSnapshot? snapshot, int theatre, int unit, EAiDebugOverlay overlays, List<CJournalEntry> hourEntries)
 	{
 		_snapshot = snapshot;
 		_theatre = theatre;
 		_unit = unit;
 		_overlays = overlays;
+		_hourEntries = hourEntries;
 		QueueRedraw();
+	}
+
+	private List<CJournalEntry> _hourEntries = new();
+
+	private static readonly Color JoinedColour = new(0.35f, 1f, 0.35f);
+	private static readonly Color SupportColour = new(0.4f, 0.65f, 1f);
+	private static readonly Color PassedColour = new(0.75f, 0.75f, 0.75f, 0.85f);
+	private static readonly Color NotCandidateColour = new(0.6f, 0.6f, 0.6f, 0.4f);
+	private static readonly Color LaunchedColour = new(0.4f, 1f, 0.4f);
+	private static readonly Color CalledOffColour = new(1f, 0.65f, 0.3f);
+	private static readonly Color NotLaunchedColour = new(0.8f, 0.8f, 0.8f);
+
+	/// <summary>
+	/// The attack of the hour shown: a line from each candidate to its target, coloured by what became of it and with the
+	/// test's word partway along where it was passed over; at each target its rank, the odds against the bar and the outcome.
+	/// </summary>
+	private void DrawAttacks(float pixel)
+	{
+		bool notCandidates = Has(EAiDebugOverlay.NotCandidates);
+		foreach (CJournalCandidate candidate in _hourEntries.OfType<CJournalCandidate>())
+		{
+			bool wasCandidate = CAiDebugJournalText.WasCandidate(candidate.Outcome);
+			if ((!wasCandidate && !notCandidates) || candidate.From <= 0)
+			{
+				continue;
+			}
+			Vector2 from = UnitPlace(candidate.From);
+			Vector2 to = UnitPlace(candidate.Target);
+			switch (candidate.Outcome)
+			{
+				case EJournalCandidate.Joined:
+					DrawLine(from, to, JoinedColour, LinePixels * 1.5f * pixel);
+					break;
+				case EJournalCandidate.JoinedMustStay:
+					DrawDashedLine(from, to, SupportColour, LinePixels * 1.5f * pixel, 6f * pixel);
+					break;
+				default:
+					Color colour = wasCandidate ? PassedColour : NotCandidateColour;
+					DrawLine(from, to, colour, LinePixels * 0.75f * pixel);
+					Label(from.Lerp(to, 0.35f), CAiDebugJournalText.CandidateShort(candidate.Outcome), colour, pixel, -0.5f);
+					break;
+			}
+		}
+		var ranks = _hourEntries.OfType<CJournalTarget>().Where(target => target.Dropped == EJournalDrop.None)
+			.GroupBy(target => target.Province).ToDictionary(group => group.Key, group => group.First().Rank);
+		foreach (CJournalAttack attack in _hourEntries.OfType<CJournalAttack>())
+		{
+			Color colour = attack.Outcome == EJournalAttackOutcome.Launched ? LaunchedColour
+				: attack.Outcome == EJournalAttackOutcome.CalledOff ? CalledOffColour : NotLaunchedColour;
+			string rank = ranks.TryGetValue(attack.Target, out int r) ? "#" + r.ToString(CultureInfo.InvariantCulture) + " " : "";
+			Label(UnitPlace(attack.Target), rank + CAiDebugJournalText.OddsShort(attack.Odds) + "/" + CAiDebugText.Thousandths(attack.AttackBar),
+				colour, pixel, -2.6f);
+		}
 	}
 
 	public override void _Process(double delta)
@@ -134,6 +192,10 @@ public partial class CAiDebugLayer : Node2D
 			if (Has(EAiDebugOverlay.Roles))
 			{
 				DrawRoles(snapshot, pixel);
+			}
+			if (Has(EAiDebugOverlay.Attacks))
+			{
+				DrawAttacks(pixel);
 			}
 		}
 		if (Has(EAiDebugOverlay.ChosenUnit) && _unit != 0 && snapshot.Units.TryGetValue(_unit, out CAiDebugUnit? unit))

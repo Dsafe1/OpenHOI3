@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -235,6 +236,9 @@ public static class CLineFill
 		bool atWar = agent.FrontierAtWar;
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
 		bool airTransports = agent.AirTransports.Count > 0;
+		// The AI debugger's journal, where it is kept for this country (docs/aidebug.md, section 5).
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		int headquarters = agent.Unit?.Id ?? 0;
 		foreach (CUnit unit in agent.Committed)
 		{
 			if (unit.IsGarrison || (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports) || unit.Location <= 0)
@@ -242,12 +246,18 @@ public static class CLineFill
 				continue;
 			}
 			int bound = CAgentUnits.DestinationOrPlace(unit);
+			List<CJournalKey>? keys = journal is null ? null : new List<CJournalKey>();
+			void Line(EJournalLine decision, int to)
+			{
+				journal?.Write(new CJournalLine(state.TotalHours, headquarters, unit.Id, unit.Location, bound, decision, to, keys!));
+			}
 			if (CAgentUnits.Destination(unit) > 0)
 			{
 				if (IsEnemyHeld(state, country, bound))
 				{
 					if (unit.Path.Count < 2 || network.AreaOf(bound) is not { } far || far.Provinces.Count <= SmallFrontArea)
 					{
+						Line(EJournalLine.KeepsAttack, bound);
 						continue;
 					}
 				}
@@ -260,10 +270,12 @@ public static class CLineFill
 			if (byProvince.TryGetValue(bound, out CPosition? mine) && mine.Want > 0 && mine.Standing <= mine.Cap
 				&& (!agent.TargetProvinces.Contains(bound) || BesideRoute(state, agent, bound)))
 			{
+				Line(EJournalLine.Stays, bound);
 				continue;
 			}
 			if (!CUnitMayLeave.Allows(state, country, unit, null, CUnitMayLeave.IsStrict(agent), notDefending: false))
 			{
+				Line(EJournalLine.MayNotLeave, 0);
 				continue;
 			}
 			// The positions in their order, read on the listing (FINDINGS-liveread.md, section 17): one where the division stands is
@@ -323,6 +335,7 @@ public static class CLineFill
 				{
 					keyTrace.Write($"  key\t{unit.Name}\t{position.Province}\t{position.Have}\t{position.Want}\t{key:F6}");
 				}
+				keys?.Add(new CJournalKey(position.Province, key));
 				if (key < least && CAiMoves.ReachesByLand(state, country, unit, position.Province))
 				{
 					least = key;
@@ -333,8 +346,10 @@ public static class CLineFill
 			{
 				if (best.Province == bound)
 				{
+					Line(EJournalLine.AlreadyBest, bound);
 					continue;
 				}
+				Line(EJournalLine.Sent, best.Province);
 				if (mine is not null)
 				{
 					mine.Have--;
@@ -369,7 +384,16 @@ public static class CLineFill
 				{
 					CAiMoves.Move(state, country, unit, ring, safe: true);
 					moved = true;
+					Line(EJournalLine.SecondRing, ring);
 				}
+				else
+				{
+					Line(EJournalLine.Nowhere, 0);
+				}
+			}
+			else
+			{
+				Line(EJournalLine.Nowhere, 0);
 			}
 		}
 		return moved;
@@ -533,9 +557,18 @@ public static class CLineFill
 						break;
 					}
 				}
+				// The AI debugger's journal (docs/aidebug.md, section 5): the pull, its keys lowest first, and what it pulled.
+				CAiJournal? journal = CAiJournal.Of(state, country);
+				List<int>? reserves = journal is null ? null : new List<int>();
 				if (best is null)
 				{
-					moved |= SendReserve(state, country, agent, position, counted);
+					moved |= SendReserve(state, country, agent, position, counted, reserves);
+				}
+				journal?.Write(new CJournalPull(state.TotalHours, agent.Unit?.Id ?? 0, position.Province, position.Want, counted, fill,
+					System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key),
+						entry => new CJournalKey(entry.Unit.Id, entry.Key))), best?.Id ?? 0, reserves!));
+				if (best is null)
+				{
 					break;
 				}
 				// Where it was going, read before the order changes it; the original counts it sent whatever the order answers,
@@ -567,7 +600,8 @@ public static class CLineFill
 	/// short, the nearest first; to one that has anybody only beside a hostile route or under an attack going against it.
 	/// The original's <c>CAIUnit_SendReservesToPosition</c>.
 	/// </summary>
-	private static bool SendReserve(CGameState state, CCountry country, CAgent agent, CPosition position, int have)
+	/// <param name="sentTo">Where the AI debugger keeps a journal: the reserves sent, filled here; null otherwise.</param>
+	private static bool SendReserve(CGameState state, CCountry country, CAgent agent, CPosition position, int have, List<int>? sentTo)
 	{
 		if (!agent.FrontierAtWar || agent.HeldBack.Count == 0
 			|| (have > 0 && !BesideRoute(state, agent, position.Province) && !UnderLosingAttack(state, position.Province)))
@@ -601,6 +635,7 @@ public static class CLineFill
 			agent.HeldBack.Remove(best);
 			best.IsHeldBack = false;
 			CAiMoves.Move(state, country, best, position.Province, safe: true);
+			sentTo?.Add(best.Id);
 			sent = true;
 		}
 		return sent;

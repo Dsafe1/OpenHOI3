@@ -9,6 +9,7 @@ using OpenHOI3.Interface.AiDebug;
 using OpenHOI3.Map;
 using OpenHOI3.Screens;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Units;
 using Vector4 = System.Numerics.Vector4;
@@ -48,9 +49,22 @@ public sealed partial class CAiDebugWindow : Node
 	private int _pickedProvince;
 	private bool _picking;
 	private bool _frozen;
-	private EAiDebugOverlay _overlays = EAiDebugOverlay.All;
+	/// <summary>What is drawn on the map: at first the few that do not lie on each other along a front; the rest by the Map tab.</summary>
+	private EAiDebugOverlay _overlays = EAiDebugOverlay.Default;
 	private ulong _gatheredAt;
 	private bool _gatherNow = true;
+
+	/// <summary>The decision journal's entries of the last days, for the chosen country (section 5 of the spec).</summary>
+	private readonly CAiDebugJournal _journal = new();
+	private CAiDebugDecisionsView _decisions = null!;
+
+	/// <summary>Whether the window has set a journal on the game, which it takes away again once it is shut.</summary>
+	private bool _journalSet;
+
+	/// <summary>The decisions' hour shown, by its place among the agent's hours; the latest while <see cref="_followLatest"/>.</summary>
+	private int _hourIndex;
+	private bool _followLatest = true;
+	private long _shownHour = -1;
 
 	/// <summary>What never changes in a game and the window needs while the hours run: names and which provinces are sea.</summary>
 	private string[] _provinceNames = Array.Empty<string>();
@@ -78,6 +92,13 @@ public sealed partial class CAiDebugWindow : Node
 		Name = "AiDebug";
 		ProcessMode = ProcessModeEnum.Always;
 		CImGuiTypeface.Ensure();
+		_decisions = new CAiDebugDecisionsView(ProvinceText, UnitName, province => _mapView.CentreOn(province), unit =>
+		{
+			if (_snapshot is { } snapshot)
+			{
+				ChooseUnit(snapshot, unit);
+			}
+		});
 	}
 
 	public bool IsShown => _shown;
@@ -96,9 +117,11 @@ public sealed partial class CAiDebugWindow : Node
 	}
 
 	/// <summary>Opens it on a country.</summary>
-	public void Open(CCountryTag country)
+	/// <param name="agent">The agent shown, by its place in the country's list from 0; one past the list's end shows the first.</param>
+	public void Open(CCountryTag country, int agent = 0)
 	{
 		Choose(country);
+		_theatre = Math.Max(0, agent);
 		SetShown(true);
 	}
 
@@ -124,6 +147,8 @@ public sealed partial class CAiDebugWindow : Node
 			_unit = 0;
 			_pickedProvince = 0;
 			_snapshot = null;
+			_journal.Clear();
+			_followLatest = true;
 		}
 		_gatherNow = true;
 	}
@@ -169,9 +194,17 @@ public sealed partial class CAiDebugWindow : Node
 			{
 				SetColours(new Dictionary<int, (Color, Color?)>());
 			}
+			// And the journal off the game: the AI writes nothing more for nobody to read.
+			if (_journalSet && !_gameBusy())
+			{
+				_state().AiJournal = null;
+				_journalSet = false;
+				_journal.Clear();
+			}
 			return;
 		}
 		Gather();
+		List<CJournalEntry> hourEntries = UpdateShownHour();
 		bool shown = true;
 		ImGui.SetNextWindowPos(new System.Numerics.Vector2(940, 120), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new System.Numerics.Vector2(620, 720), ImGuiCond.FirstUseEver);
@@ -185,8 +218,80 @@ public sealed partial class CAiDebugWindow : Node
 			SetShown(false);
 			return;
 		}
-		_layer.Show(_snapshot, _theatre, _unit, _overlays);
+		_layer.Show(_snapshot, _theatre, _unit, _overlays, hourEntries);
 		UpdateColours();
+	}
+
+	/// <summary>The chosen agent's headquarters, 0 for none.</summary>
+	private int ChosenHeadquarters()
+	{
+		return _snapshot is { } snapshot && _theatre < snapshot.Theatres.Count ? snapshot.Theatres[_theatre].HeadquartersId : 0;
+	}
+
+	/// <summary>The hours the chosen agent decided anything in, kept.</summary>
+	private List<long> AgentHours() => ChosenHeadquarters() is int headquarters and > 0 ? _journal.Hours(headquarters) : new List<long>();
+
+	/// <summary>The decisions' hour shown - the latest while following - and the chosen agent's entries of it.</summary>
+	private List<CJournalEntry> UpdateShownHour()
+	{
+		List<long> hours = AgentHours();
+		if (hours.Count == 0)
+		{
+			_shownHour = -1;
+			return new List<CJournalEntry>();
+		}
+		if (_followLatest)
+		{
+			_hourIndex = hours.Count - 1;
+		}
+		_hourIndex = Math.Clamp(_hourIndex, 0, hours.Count - 1);
+		_shownHour = hours[_hourIndex];
+		return _journal.Of(ChosenHeadquarters(), _shownHour);
+	}
+
+	/// <summary>When an hour of the game was, as the window writes it.</summary>
+	private string When(long hour)
+	{
+		return _snapshot is { } snapshot ? CAiDebugJournalText.When(hour, snapshot.Hour, snapshot.Date, snapshot.HourOfDay)
+			: hour.ToString(CultureInfo.InvariantCulture);
+	}
+
+	private string UnitName(int id)
+	{
+		return _snapshot is { } snapshot && snapshot.Units.TryGetValue(id, out CAiDebugUnit? unit) ? unit.Name : "#" + id.ToString(CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>
+	/// The chosen agent's decisions of the hour shown: the hour to choose - the latest, or any kept, by the slider - and its
+	/// attack.
+	/// </summary>
+	private void DrawDecisions()
+	{
+		List<long> hours = AgentHours();
+		string title = "Decisions" + (_shownHour >= 0 ? " - " + When(_shownHour) : "") + "###decisions";
+		if (!ImGui.CollapsingHeader(title, ImGuiTreeNodeFlags.DefaultOpen))
+		{
+			return;
+		}
+		if (hours.Count == 0)
+		{
+			ImGui.TextColored(Dim, "Nothing decided yet since the window opened: the land block and the attack run on the agent's full pass, "
+				+ "and at war every third hour; the commitment as its subordinates are sorted.");
+			return;
+		}
+		ImGui.Checkbox("Latest", ref _followLatest);
+		Tip("Follow the newest hour this agent decided anything in. Untick it, or move the slider, to look back over the "
+			+ CAiDebugJournal.KeptHours.ToString(CultureInfo.InvariantCulture) + " hours kept.");
+		ImGui.SameLine();
+		ImGui.SetNextItemWidth(-1);
+		int index = _hourIndex;
+		// The slider writes the hour's date in place of its number: the library's format, with no place to fill in it.
+		if (ImGui.SliderInt("##hour", ref index, 0, hours.Count - 1, When(hours[Math.Clamp(index, 0, hours.Count - 1)])))
+		{
+			_hourIndex = index;
+			_followLatest = false;
+		}
+		_decisions.DrawAttack(_journal.Of(ChosenHeadquarters(), _shownHour));
 	}
 
 	/// <summary>The country copied out again: at once where something new was chosen, then once a second - never while the hours run.</summary>
@@ -201,6 +306,17 @@ public sealed partial class CAiDebugWindow : Node
 		{
 			_provinceNames = state.Provinces.Select(province => province.Name).ToArray();
 			_isSea = state.Provinces.Select(province => province.IsSea).ToArray();
+		}
+		// The journal on the game for the country chosen - set, like everything the AI reads, only between the hours - and
+		// what it wrote taken every frame it may be, frozen or not, so that nothing is lost.
+		if (state.AiJournal?.Country != _country)
+		{
+			state.AiJournal = _country is { } journalled ? new CAiJournal(journalled) : null;
+			_journalSet = state.AiJournal is not null;
+		}
+		else if (state.AiJournal is { } journal)
+		{
+			_journal.Add(journal.Take(), state.TotalHours);
 		}
 		bool due = Time.GetTicksMsec() - _gatheredAt >= GatherEvery * 1000.0;
 		if (!_gatherNow && (_frozen || !due))
@@ -341,6 +457,8 @@ public sealed partial class CAiDebugWindow : Node
 			ImGui.EndTable();
 		}
 
+		DrawDecisions();
+
 		IReadOnlyList<CAiDebugPosition> positions = theatre.LineOnHoldPositions ? theatre.HoldPositions : theatre.Positions;
 		string positionsTitle = (theatre.LineOnHoldPositions ? "Hold positions (Withdraw)" : "Positions") + " - "
 			+ positions.Count.ToString(CultureInfo.InvariantCulture) + ", sum " + CAiDebugText.Thousandths(theatre.PositionSum);
@@ -457,7 +575,10 @@ public sealed partial class CAiDebugWindow : Node
 			Pair("Sealift target", ProvinceText(unit.SealiftTarget));
 			ImGui.EndTable();
 		}
-		ImGui.TextColored(Dim, "Why the AI did what it did comes with the decision journal (stage 2 of docs/aidebug.md).");
+		if (ImGui.CollapsingHeader("Decisions about it, the newest first###unitdecisions", ImGuiTreeNodeFlags.DefaultOpen))
+		{
+			_decisions.DrawUnit(_journal.OfUnit(unit.Id), unit.Id, When);
+		}
 	}
 
 	private void DrawMapTab()
@@ -474,6 +595,12 @@ public sealed partial class CAiDebugWindow : Node
 		Overlay("Hold provinces", EAiDebugOverlay.HoldProvinces);
 		Overlay("Command province", EAiDebugOverlay.CommandProvince);
 		Overlay("Chosen unit: ring, way and where the AI has it bound", EAiDebugOverlay.ChosenUnit);
+		Overlay("The attack of the hour shown in the Theatre tab", EAiDebugOverlay.Attacks);
+		ImGui.Indent();
+		ImGui.TextColored(Dim, "At each target: #rank, odds / attack bar, and launched (green), called off (orange) or not (grey).\n"
+			+ "From each candidate: green joins and marches in, dashed blue joins and supports, grey passed over - with the test's word.");
+		ImGui.Unindent();
+		Overlay("With it, faint lines from the units beside a target that were no candidates", EAiDebugOverlay.NotCandidates);
 	}
 
 	private void Overlay(string label, EAiDebugOverlay overlay)

@@ -12,7 +12,7 @@ It is built in three stages:
 | | | |
 | --- | --- | --- |
 | 1 | **the inspector**: what the agents keep between hours, in a window and written on the map | built 2026-12-01 |
-| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | not built |
+| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | built 2026-12-01: the commitment, the split and garrisons, the line and the attack, and every move with its caller |
 | 3 | **replay to an hour** with the journal on, for any hour of a recording | not built |
 
 The AI it shows is `docs/mechanics/agents.md` and `docs/mechanics/moving.md`; this file names their sections and
@@ -20,8 +20,8 @@ repeats none of their rules.
 
 ## 1. Opening it
 
-- `--aidebug` opens it from a game's first frame, `--aidebug=GER` on that country - a switch of
-  `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started.
+- `--aidebug` opens it from a game's first frame, `--aidebug=GER` on that country, `--aidebug=GER:2` on its second
+  agent - a switch of `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started.
 - The console's **`debug ai`** opens it where it is shut and shuts it where it is open; **`debug ai GER`** opens it on
   that country, the tag read in any case, an unknown one answered `Invalid country Tag`. `debug`'s words are the
   original's, which answers nothing to one it does not know, so the console's table and its `help` are as they were
@@ -109,23 +109,67 @@ of it is the chosen agent's.
 drawn unfogged**, an AI country's theatre lying mostly where the player knows little. Shutting the window gives the
 mode its colours back at the first moment between the game's hours.
 
-## 5. Not built
+## 5. The decision journal
 
-- **Stage 2, the decision journal.** Typed records of each decision of the land AI, kept by the simulation for one
-  country while the window asks for it - nought otherwise, as `CGameState.AiTrace` costs nothing unset - and handed over
-  between hours: the commitment and the reserve (`moving.md`, section 2), the split and the garrisons (7.2), the line's
-  share and fill with the key that picked each unit (7.3), each target's weight and its parts (11.1), each candidate's
-  cost and the test that passed it over, or that it must stay and why (11.2), the decision against the bars, and the
-  moves, halts and fallbacks. The Unit tab's decisions of the unit, newest first; a slider over the hours kept; the
-  attack's lines on the map - green sent, dashed blue support, grey passed over with the reason - and the odds against
-  the bar at the target. **Its gate**: a recording played back with the journal on and off gives the same hashes.
+**Built 2026-12-01 for the land AI.** While the window is open on a country, the game keeps a journal of that country's
+decisions (`CGameState.AiJournal`, `Sim/Agents/Journal`) - set and taken away, like everything the AI reads, only between
+the game's hours, and null otherwise, when it costs nothing. The AI writes into it **only figures it works out anyway**:
+a test that refuses names itself where it refused, a weight notes each part as it adds it, and nothing is asked that the
+AI would not have asked. Not saved, not hashed, not sent; the countries' passes keep running side by side, the one
+country's writing behind a lock. The window takes what was written every frame between the hours and keeps the last
+five days (`CAiDebugJournal`).
+
+What is written, in the order the agent's hour writes it (`moving.md`, sections 2, 7.2, 7.3, 10 and 11):
+
+| | the record | what it holds |
+| --- | --- | --- |
+| commitment | `CJournalCommitment`, `CJournalReserve` | each division: committed or held back by the test - its strength and organisation against the bars - kept held back, held back as airborne, committed at peace or outside the largest area, passed over for a sealift or air transports; the reserve's surplus; each recall and detach with its score |
+| split | `CJournalSplit`, `CJournalGarrison` | the divisions, positions, front, enemies and strong targets counted, the garrisons and line it came to, the targets in order; each garrison brigaded, kept, unmarked, dropped or marked |
+| line | `CJournalLine`, `CJournalPull` | each committed division left to its attack, staying, refused leave, already at its best, sent to the lowest key it can reach, sent to the second ring or nowhere - with the keys it was weighed by; each short position's pull: its want and count, the divisions keyed, the one pulled, or the reserves sent, or nobody |
+| attack | `CJournalTarget`, `CJournalCandidate`, `CJournalAttack` | each enemy front province's weight and its parts - ramp, small area, priorities, the axis, every approach a target, nearness, approaches, routes, a dead end's cut, salients, disconnected approaches, naval base - and its rank, or why it was dropped; each unit beside a target: why it was no candidate, or its cost and the test that passed it over, or joined and whether it must stay, with the odds after; the decision - the stance, may it attack, the defenders, the odds before and after, the two bars, launched, called off or why not - and the units sent, supporting and stood down |
+| moves | `CJournalMove` | every move, redeployment and stand-down the AI posts, with **which part of the AI asked**, the compiler's caller (`CLandAttack.Attack`, `CLineFill.SendEach`, `CGarrisonFill.Fill`...), and a stand-down's reason |
+
+In the window:
+
+- **Theatre** tab, **Decisions**: the hour shown - the newest the agent decided anything in, while **Latest** is ticked,
+  or any of the days kept by the slider, which writes the hour's date. Its targets best first, each a tree - the weight
+  as its parts, the decision with its figures, the units beside it, the candidates cheapest first and then the rest,
+  each line choosing the unit - coloured green where launched and orange where called off; a right click centres the
+  map. The dropped, then trees of the **Commitment**, **Garrisons and line**, **Line** - the divisions sent first, each
+  with its keys, the one taken starred - **Pulls of short positions** and the **Moves posted**.
+- **Unit** tab: **Decisions about it, the newest first**, each with its date: its commitment, garrison, line and pulls,
+  each attack it was a candidate in and what became of it, the attacks it was sent to or supported, its moves.
+- **On the map**, with the Map tab's **attack** box (on at first): at each target of the hour shown `#rank odds/bar` -
+  green launched, orange called off, grey not, odds of ten or more written `>10`; from each candidate a line - green it
+  joins and marches in, dashed blue it joins and supports, grey passed over with the test's word partway along
+  (`enough`, `worn`, `odds`, `delay`...). Its second box draws faint lines from the units beside a target that were no
+  candidates, with the reason. **The Map tab opens with few things on** - colours, the attack, the command province, the
+  chosen unit - for along a front the rest lie on each other.
+
+`--aidebug=GER:2` opens the window on the country's second agent, for a scripted look.
+
+**Its gate**: the save check's `headless ... hash journal=TAG` keeps the journal for that country, takes it each hour as
+the window does and tells each day's records by kind. *Checked* 2026-12-01: ten days from 1 September 1939, nobody
+playing, with Germany's journal, without it, and on main's build before the journal - the ten midnights' hashes the
+same in all three. A day of war writes some three thousand records for Germany: on 3 September 726 divisions committed
+and 115 kept held back, 32 garrisons marked and 2 dropped, 849 stays and 6 sends on the line, 659 targets weighed, and
+214 pulls of short positions that found nobody and no reserve.
+
+## 6. Not built
+
+- What the land block does besides: the fallback from losing defences (`moving.md`, section 8), the march check and the
+  paradrops (9), the reserve's placing (7.5), the sealift (15) and the invasions (16) - their moves are in the journal
+  with their caller, their reasons not yet.
 - **Stage 3, replay to an hour** with the journal on (`replay.md`, the seek).
-- The air, the fleets and the invasions; a "think now" for the played country's units, on a copy of the game.
+- The air and the fleets; a "think now" for the played country's units, on a copy of the game.
 
-## 6. Checked
+## 7. Checked
 
-`AiDebugTests` (the copy, each unit's agent and role, the country list, the words and labels) and `ConsoleTests`'
-`debug ai`. Screenshots on 2026-12-01, Poland on 1 September 1939 thirty hours on, the window on Germany: OB West's
-figures and positions, the western front's positions written beside their names, the divisions by role under the
-counters, the hold provinces, the objectives and `CMD` at Bensheim, and the marks of the area and the front along the
-Rhine. The hashes of section 2.
+`AiDebugTests` (the copy, each unit's agent and role, the country list, the words and labels), `AiDebugJournalTests` (the
+journal kept and found by agent, hour and unit, its dating, the words of every record) and `ConsoleTests`' `debug ai`.
+Screenshots on 2026-12-01, Poland on 1 September 1939 thirty hours on, the window on Germany: OB West's figures and
+positions, the western front's positions written beside their names, the divisions by role under the counters, the hold
+provinces, the objectives and `CMD` at Bensheim, and the marks of the area and the front along the Rhine; and the
+Ob.kdo. des Heeres' decisions of 2 September 06:00 - thirty targets in their rank, Danzig first with all its units
+having to stay, Brodnica, Ostroleka and Mlawa launched - with their labels on the Polish front and the candidates' words.
+The hashes of sections 2 and 5.

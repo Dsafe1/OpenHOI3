@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -44,7 +45,17 @@ public static class CLandAttack
 			return;
 		}
 		int stance = headquarters.Plan.Stance;
-		List<(CProvince Province, long Weight)> targets = Targets(state, country, agent, headquarters, stance);
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		Dictionary<int, List<CJournalPart>>? partsOf = journal is null ? null : new Dictionary<int, List<CJournalPart>>();
+		List<(CProvince Province, long Weight)> targets = Targets(state, country, agent, headquarters, stance, partsOf);
+		if (journal is not null)
+		{
+			for (int rank = 0; rank < targets.Count; rank++)
+			{
+				journal.Write(new CJournalTarget(state.TotalHours, headquarters.Id, targets[rank].Province.Id, targets[rank].Weight,
+					rank + 1, stance, partsOf![targets[rank].Province.Id], EJournalDrop.None));
+			}
+		}
 		foreach ((CProvince target, long weight) in targets)
 		{
 			if (state.AiTrace is { } weightTrace && weightTrace.Country == country.Tag)
@@ -58,10 +69,15 @@ public static class CLandAttack
 
 	// ---- phase 1: the targets
 
+	/// <param name="partsOf">
+	/// Where the AI debugger keeps a journal of this country: each target's weight's parts by province, filled here, and the
+	/// enemy front provinces dropped written to the journal; null otherwise, and nothing noted.
+	/// </param>
 	private static List<(CProvince, long)> Targets(CGameState state, CCountry country, CAgent agent, CUnit headquarters,
-		int stance)
+		int stance, Dictionary<int, List<CJournalPart>>? partsOf)
 	{
 		var scored = new List<(CProvince, long)>();
+		CAiJournal? journal = partsOf is null ? null : CAiJournal.Of(state, country);
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		long most = 0;
 		long least = long.MaxValue;
@@ -93,10 +109,26 @@ public static class CLandAttack
 			{
 				weight = (most - CMapDistance.Between(p, depot, state.MapWidth)) * Ramp * Scale / spread;
 			}
+			// The parts, for the journal: what each step added, noted where it changed the weight.
+			List<CJournalPart>? parts = partsOf is null ? null : new List<CJournalPart> { new(EJournalWeightPart.Ramp, weight) };
+			long was = weight;
+			void Noted(EJournalWeightPart part)
+			{
+				if (parts is not null && weight != was)
+				{
+					parts.Add(new CJournalPart(part, weight - was));
+				}
+				was = weight;
+			}
+			void Dropped(EJournalDrop why)
+			{
+				journal?.Write(new CJournalTarget(state.TotalHours, headquarters.Id, id, weight, 0, stance, parts!, why));
+			}
 			if (network.AreaOf(id) is { } area && area.Provinces.Count < 3)
 			{
 				weight *= 2;
 			}
+			Noted(EJournalWeightPart.SmallArea);
 			var approaches = new List<int>();
 			var enemies = new List<int>();
 			bool worth = false;
@@ -131,13 +163,16 @@ public static class CLandAttack
 					worth = true;
 				}
 			}
+			Noted(EJournalWeightPart.EnemyNeighbourPriority);
 			if (!worth)
 			{
+				Dropped(EJournalDrop.NotWorth);
 				continue;
 			}
 			if (stance is CUnitPlan.Attacking or CUnitPlan.Blitzing)
 			{
 				weight += Priority(headquarters, id) * Scale;
+				Noted(EJournalWeightPart.ObjectivePriority);
 				foreach (List<int> way in new[] { headquarters.Plan.Path, headquarters.Plan.Path2 })
 				{
 					foreach (int step in way)
@@ -145,14 +180,18 @@ public static class CLandAttack
 						weight += step == id ? OnWay : CAreaScores.Borders(state, step, id) ? BesideWay : 0;
 					}
 				}
+				Noted(EJournalWeightPart.OnTheWay);
 				if (allTargets)
 				{
 					weight += AllTargets;
 				}
+				Noted(EJournalWeightPart.AllTargets);
 				weight += agent.Nearness.GetValueOrDefault(id) * Scale;
+				Noted(EJournalWeightPart.Nearness);
 			}
 			long width = stance == CUnitPlan.Attacking ? 20 : stance == CUnitPlan.Blitzing ? 10 : 50;
 			weight += (approaches.Count - 1) * width * Scale;
+			Noted(EJournalWeightPart.Approaches);
 			bool onRoute = false;
 			foreach (int route in agent.HostileRoutes)
 			{
@@ -166,10 +205,13 @@ public static class CLandAttack
 					weight += BesideRoute;
 				}
 			}
+			Noted(EJournalWeightPart.Routes);
 			if (!onRoute && DeadEnd(state, country, agent, network, p, approaches, stance, ref weight))
 			{
+				Dropped(EJournalDrop.DeadEnd);
 				continue;
 			}
+			Noted(EJournalWeightPart.DeadEndCut);
 			if (stance >= CUnitPlan.Attacking)
 			{
 				foreach (int e in enemies)
@@ -179,14 +221,21 @@ public static class CLandAttack
 						weight += (stance == CUnitPlan.Attacking ? 125 : 250) * Scale;
 					}
 				}
+				Noted(EJournalWeightPart.Salients);
 				if (approaches.Count > 1 && Disconnected(state, approaches))
 				{
 					weight += (stance == CUnitPlan.Attacking ? 200 : 400) * Scale;
 				}
+				Noted(EJournalWeightPart.Disconnected);
 			}
 			if (CTheatreFigures.NavalBase(state) is { } naval && p.BuildingMaxLevel(naval).Raw > 0)
 			{
 				weight += (p.BuildingMaxLevel(naval).Raw / Scale + 20) * 5 * Scale;
+			}
+			Noted(EJournalWeightPart.NavalBase);
+			if (partsOf is not null)
+			{
+				partsOf[id] = parts!;
 			}
 			int at = 0;
 			while (at < scored.Count && scored[at].Item2 >= weight)
@@ -333,6 +382,10 @@ public static class CLandAttack
 		bool mayAttack = planStance > CUnitPlan.Prepare || p.Controller?.Value == CRebelFactions.Rebels
 			|| (CSupplyNetworks.Refresh(state).AreaOf(p.Id) is { } area && area.Provinces.Count < 6)
 			|| (effStance >= CUnitPlan.Attacking && !HasLandUnit(state, p.Id)) || shared;
+		// The AI debugger's journal, where it is kept for this country (docs/aidebug.md, section 5): written only what is worked
+		// out here anyway.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		long hour = state.TotalHours;
 		var attackers = new List<CUnit>();
 		var candidates = new List<(CUnit Unit, long Cost)>();
 		foreach (CProvinceEdge edge in p.Edges)
@@ -352,8 +405,9 @@ public static class CLandAttack
 				{
 					attackers.Add(unit);
 				}
-				if (!MayCommit(state, country, agent, unit, bound, mayAttack, shared))
+				if (Refusal(state, country, agent, unit, bound, mayAttack, shared) is { } notCandidate)
 				{
+					journal?.Write(new CJournalCandidate(hour, headquarters.Id, p.Id, unit.Id, unit.Location, 0, notCandidate, 0, 0, 0));
 					continue;
 				}
 				long cost = Cost(state, country, agent, unit, p);
@@ -374,21 +428,33 @@ public static class CLandAttack
 		long organisationBar = effStance == CUnitPlan.Defensive ? 750 : effStance == CUnitPlan.Blitzing ? 500 : 600;
 		bool largeArea = CSupplyNetworks.Refresh(state).AreaOf(p.Id) is { } pArea && pArea.Provinces.Count > 5;
 		var refused = new System.Text.StringBuilder();
-		foreach ((CUnit unit, long _) in candidates)
+		foreach ((CUnit unit, long cost) in candidates)
 		{
+			void Note(EJournalCandidate outcome, long atOdds = 0, long strength = 0, long organisation = 0)
+			{
+				journal?.Write(new CJournalCandidate(hour, headquarters.Id, p.Id, unit.Id, unit.Location, cost, outcome, atOdds,
+					strength, organisation));
+			}
 			if (attackers.Contains(unit) || (unit.AttackDelay.Raw > 0 && defenders.Count > 0) || unit.IsRetreating)
 			{
 				refused.Append(unit.AttackDelay.Raw > 0 ? " delay" : unit.IsRetreating ? " retreating" : " already");
+				if (journal is not null)
+				{
+					Note(attackers.Contains(unit) ? EJournalCandidate.AlreadyGoing
+						: unit.AttackDelay.Raw > 0 && defenders.Count > 0 ? EJournalCandidate.AttackDelay : EJournalCandidate.Retreating);
+				}
 				continue;
 			}
 			if (CTransportReservation.IsReserved(state, unit))
 			{
 				refused.Append(" reserved");
+				Note(EJournalCandidate.Reserved);
 				continue;
 			}
 			if (odds >= oddsBar && EnemyNeighbours(state, country, unit.Location) > 1)
 			{
 				refused.Append(" enough");
+				Note(EJournalCandidate.Enough, odds);
 				continue;
 			}
 			if (largeArea && !shared && (defenders.Count > 0 || effStance < CUnitPlan.Attacking))
@@ -397,6 +463,7 @@ public static class CLandAttack
 				if (strength < strengthBar || organisation < organisationBar)
 				{
 					refused.Append($" worn({strength}/{organisation})");
+					Note(EJournalCandidate.Worn, odds, strength, organisation);
 					continue;
 				}
 			}
@@ -407,6 +474,7 @@ public static class CLandAttack
 			if (odds > trial)
 			{
 				attackers.Remove(unit);
+				Note(EJournalCandidate.OddsFell, trial);
 				continue;
 			}
 			odds = trial;
@@ -414,6 +482,7 @@ public static class CLandAttack
 			{
 				mustStay.Add(unit);
 			}
+			Note(stay ? EJournalCandidate.JoinedMustStay : EJournalCandidate.Joined, trial);
 		}
 		long attackBar = effStance == CUnitPlan.Defensive ? 3 * Scale : effStance == CUnitPlan.Blitzing ? 1100 : 1500;
 		long cancelBar = 800;
@@ -429,8 +498,13 @@ public static class CLandAttack
 				$"bar {attackBar};{refused} [{string.Join(", ", candidates.ConvertAll(c => $"{c.Unit.Name}:{c.Cost}"))}]; " +
 				$"attackers [{string.Join(", ", attackers.ConvertAll(u => $"{u.Name}@{u.Location}"))}]");
 		}
+		List<int>? sent = journal is null ? null : new List<int>();
+		List<int>? supporting = journal is null ? null : new List<int>();
+		List<int>? stoodDown = journal is null ? null : new List<int>();
+		EJournalAttackOutcome outcome;
 		if (mayAttack && odds >= attackBar && mustStay.Count < attackers.Count)
 		{
+			outcome = EJournalAttackOutcome.Launched;
 			foreach (CUnit unit in attackers)
 			{
 				int bound = CAgentUnits.Destination(unit);
@@ -446,23 +520,35 @@ public static class CLandAttack
 					{
 						state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, unit.Id, EUnitOrder.SupportAttack, p.Id));
 					}
+					supporting?.Add(unit.Id);
 				}
-				else
+				else if (CAiMoves.Move(state, country, unit, p.Id, safe: false))
 				{
-					CAiMoves.Move(state, country, unit, p.Id, safe: false);
+					sent?.Add(unit.Id);
 				}
 			}
 		}
 		else if (cancelBar > before && cancelBar > odds && attackers.Count > 0)
 		{
+			outcome = EJournalAttackOutcome.CalledOff;
 			foreach (CUnit unit in attackers)
 			{
 				if (!IsHumansOwn(country, unit) && CAgentUnits.Destination(unit) == p.Id && !unit.IsRetreating)
 				{
 					CAiMoves.StandDown(state, country, unit, $"attack on {p.Id} called off at odds {odds}");
+					stoodDown?.Add(unit.Id);
 				}
 			}
 		}
+		else
+		{
+			outcome = !mayAttack ? EJournalAttackOutcome.MayNotAttack
+				: attackers.Count == 0 ? EJournalAttackOutcome.Nothing
+				: odds < attackBar ? EJournalAttackOutcome.OddsUnderBar
+				: EJournalAttackOutcome.AllMustStay;
+		}
+		journal?.Write(new CJournalAttack(hour, headquarters.Id, p.Id, effStance, planStance, mayAttack, shared, defenders.Count,
+			before, odds, attackBar, cancelBar, outcome, sent!, supporting!, stoodDown!));
 	}
 
 	/// <summary>
@@ -485,28 +571,43 @@ public static class CLandAttack
 		return true;
 	}
 
-	private static bool MayCommit(CGameState state, CCountry country, CAgent agent, CUnit unit, int bound, bool mayAttack,
+	/// <summary>
+	/// Whether a unit beside the target may be a candidate - null - or the test that refuses it: the original's MayCommit,
+	/// its tests in their order, named for the AI debugger's journal (<c>docs/aidebug.md</c>, section 5).
+	/// </summary>
+	private static EJournalCandidate? Refusal(CGameState state, CCountry country, CAgent agent, CUnit unit, int bound, bool mayAttack,
 		bool shared)
 	{
 		// Only a unit already bound somewhere is asked whether it goes to an enemy's province, is a garrison or is another
 		// agent's; one standing still is a candidate whichever it is (FINDINGS-liveread.md, section 58).
-		if (bound > 0 && (IsEnemyHeld(state, country, bound) || unit.IsGarrison || !ReferenceEquals(Topmost(unit), agent)))
+		if (bound > 0)
 		{
-			return false;
+			if (IsEnemyHeld(state, country, bound))
+			{
+				return EJournalCandidate.BoundForEnemy;
+			}
+			if (unit.IsGarrison)
+			{
+				return EJournalCandidate.BoundGarrison;
+			}
+			if (!ReferenceEquals(Topmost(unit), agent))
+			{
+				return EJournalCandidate.BoundOtherAgent;
+			}
 		}
 		if (!mayAttack)
 		{
-			return false;
+			return EJournalCandidate.MayNotAttack;
 		}
 		if (CCombats.IsHoldingGround(unit) && (bound > 0 || !shared || !agent.TargetProvinces.Contains(unit.Location)))
 		{
-			return false;
+			return EJournalCandidate.HoldingGround;
 		}
 		if (unit.IsHeldBack && !shared)
 		{
-			return false;
+			return EJournalCandidate.HeldBack;
 		}
-		return !CTransportReservation.IsReserved(state, unit);
+		return CTransportReservation.IsReserved(state, unit) ? EJournalCandidate.ReservedForTransport : null;
 	}
 
 	/// <summary>

@@ -821,6 +821,13 @@ public sealed class CGameState
 	public (Countries.CCountryTag Country, Action<string> Write)? AiTrace { get; set; }
 
 	/// <summary>
+	/// The AI debugger's decision journal of one country's land AI, set while its window asks for it (<c>docs/aidebug.md</c>,
+	/// section 5); null otherwise. Unlike <see cref="AiTrace"/> it leaves the countries' passes side by side. Changes nothing
+	/// the AI does, and is no part of the game: not saved, not hashed.
+	/// </summary>
+	public Agents.Journal.CAiJournal? AiJournal { get; set; }
+
+	/// <summary>
 	/// Told of every unit taken out of the game, as it goes, for a tool tracing what a country loses. Null in a game.
 	/// Changes nothing.
 	/// </summary>

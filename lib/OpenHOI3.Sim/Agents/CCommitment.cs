@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
@@ -46,6 +47,12 @@ public static class CCommitment
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CSupplyArea? largest = theatre is null ? null : CTheatreProvinces.LargestArea(theatre);
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
+		// The AI debugger's journal, where it is kept for this country (docs/aidebug.md, section 5).
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		void Note(CUnit unit, EJournalCommit kind, long strength = 0, long organisation = 0)
+		{
+			journal?.Write(new CJournalCommitment(state.TotalHours, headquarters.Id, unit.Id, kind, strength, organisation, factor, 0f));
+		}
 		foreach (CUnit unit in agent.Land)
 		{
 			if (unit.Kind != EUnitKind.Division || unit.IsRemoved)
@@ -55,11 +62,13 @@ public static class CCommitment
 			if (CTransportReservation.IsReserved(state, unit))
 			{
 				unit.IsHeldBack = false;
+				Note(unit, EJournalCommit.ReservedForTransport);
 				continue;
 			}
 			bool airborne = CArmyRole.Of(unit) == CArmyRole.Airborne;
 			if (airborne && airTransports)
 			{
+				Note(unit, EJournalCommit.AirborneWithTransports);
 				continue;
 			}
 			// Read on the listing (FINDINGS-liveread.md, section 16): outside the theatre's largest area a division is
@@ -71,15 +80,18 @@ public static class CCommitment
 			if (outside)
 			{
 				hold = false;
+				Note(unit, EJournalCommit.CommittedOutside);
 			}
 			else if (!agent.FrontierAtWar || unit.IsHeldBack || airborne)
 			{
 				hold = unit.IsHeldBack || (agent.FrontierAtWar && airborne);
+				Note(unit, !hold ? EJournalCommit.CommittedAtPeace : unit.IsHeldBack ? EJournalCommit.KeptHeldBack : EJournalCommit.HeldBackAirborne);
 			}
 			else
 			{
 				CUnitShares.Of(state, unit, out long strength, out long organisation);
 				hold = factor > strength || LeastOrganisation > organisation;
+				Note(unit, hold ? EJournalCommit.HeldBackByTest : EJournalCommit.Committed, strength, organisation);
 			}
 			unit.IsHeldBack = hold;
 			(hold ? agent.HeldBack : agent.Committed).Add(unit);
@@ -97,7 +109,7 @@ public static class CCommitment
 		{
 			trace.Write($"  commitment {headquarters.Name}: factor {factor}, powers {headquarters.Plan.OurPower}/{headquarters.Plan.TheirPower}, committed {agent.Committed.Count}, held by the test {agent.HeldBack.Count}, stance {headquarters.Plan.Stance}");
 		}
-		Reserve(state, country, agent, headquarters, theatre, largest, network, counted);
+		Reserve(state, country, agent, headquarters, theatre, largest, network, counted, journal, factor);
 	}
 
 	/// <summary>The least strength a division is committed at: the better the powers stand, the higher.</summary>
@@ -137,7 +149,7 @@ public static class CCommitment
 	}
 
 	private static void Reserve(CGameState state, CCountry country, CAgent agent, CUnit headquarters, CTheatre? theatre,
-		CSupplyArea? largest, CSupplyNetwork network, Dictionary<int, int> counted)
+		CSupplyArea? largest, CSupplyNetwork network, Dictionary<int, int> counted, CAiJournal? journal, long factor)
 	{
 		int stance = headquarters.Plan.Stance;
 		int surplus = -2;
@@ -159,15 +171,17 @@ public static class CCommitment
 				}
 			}
 		}
-		while (agent.HeldBack.Count > surplus + 2 && Recall(state, agent))
+		journal?.Write(new CJournalReserve(state.TotalHours, headquarters.Id, agent.Committed.Count, agent.Area.Count, surplus,
+			agent.HeldBack.Count, factor));
+		while (agent.HeldBack.Count > surplus + 2 && Recall(state, agent, journal, headquarters.Id))
 		{
 		}
-		while (agent.HeldBack.Count < surplus && Detach(state, country, agent, headquarters, theatre, largest, network, counted))
+		while (agent.HeldBack.Count < surplus && Detach(state, country, agent, headquarters, theatre, largest, network, counted, journal))
 		{
 		}
 	}
 
-	private static bool Recall(CGameState state, CAgent agent)
+	private static bool Recall(CGameState state, CAgent agent, CAiJournal? journal, int headquarters)
 	{
 		// In single precision, as the original's: two full divisions differ by what a float keeps of their shares, and the
 		// first of equals wins (FINDINGS-liveread.md, section 49).
@@ -198,11 +212,12 @@ public static class CCommitment
 		agent.HeldBack.Remove(best);
 		best.IsHeldBack = false;
 		agent.Committed.Add(best);
+		journal?.Write(new CJournalCommitment(state.TotalHours, headquarters, best.Id, EJournalCommit.Recalled, 0, 0, 0, bestScore));
 		return true;
 	}
 
 	private static bool Detach(CGameState state, CCountry country, CAgent agent, CUnit headquarters, CTheatre? theatre,
-		CSupplyArea? largest, CSupplyNetwork network, Dictionary<int, int> counted)
+		CSupplyArea? largest, CSupplyNetwork network, Dictionary<int, int> counted, CAiJournal? journal)
 	{
 		int stance = headquarters.Plan.Stance;
 		CUnit? best = null;
@@ -315,6 +330,7 @@ public static class CCommitment
 		best.IsHeldBack = true;
 		agent.HeldBack.Add(best);
 		counted[best.Location] = counted.GetValueOrDefault(best.Location) + 1;
+		journal?.Write(new CJournalCommitment(state.TotalHours, headquarters.Id, best.Id, EJournalCommit.Detached, 0, 0, 0, bestScore));
 		return true;
 	}
 

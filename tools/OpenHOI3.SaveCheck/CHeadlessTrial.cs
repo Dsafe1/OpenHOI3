@@ -35,7 +35,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [hash] [inturn] [enhanced] [without=FIX ...] [record=FILE | replay=FILE]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG] [hash] [inturn] [enhanced] [without=FIX ...] [record=FILE | replay=FILE]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -111,6 +111,15 @@ internal static class CHeadlessTrial
 				}
 			});
 		}
+		// journal=TAG: the AI debugger's decision journal kept for that country, taken each hour as the window takes it, and each
+		// day's count of its entries by kind told - with hash, the gate of docs/aidebug.md, section 5: a run with it and one
+		// without should agree on every midnight.
+		string? journalled = args.FirstOrDefault(a => a.StartsWith("journal=", StringComparison.Ordinal))?["journal=".Length..];
+		if (journalled is not null)
+		{
+			state.AiJournal = new OpenHOI3.Sim.Agents.Journal.CAiJournal(new CCountryTag(journalled.ToUpperInvariant()));
+		}
+		var journalCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
 		var simulation = new CSimulation(state);
 		Console.WriteLine($"a new game, {state.Date}, nobody playing, loaded in {loading.ElapsedMilliseconds} ms; " +
 			$"the Lua with {scripts.Failures} errors, {warnings.Count} warnings while loading");
@@ -194,6 +203,33 @@ internal static class CHeadlessTrial
 			{
 				CDate before = state.Date;
 				simulation.RunHours(1);
+				if (state.AiJournal is { } journal)
+				{
+					foreach (OpenHOI3.Sim.Agents.Journal.CJournalEntry entry in journal.Take())
+					{
+						string kind = entry switch
+						{
+							OpenHOI3.Sim.Agents.Journal.CJournalAttack attack => "attack " + attack.Outcome,
+							OpenHOI3.Sim.Agents.Journal.CJournalCandidate candidate => "candidate " + candidate.Outcome,
+							OpenHOI3.Sim.Agents.Journal.CJournalTarget target => target.Dropped == OpenHOI3.Sim.Agents.Journal.EJournalDrop.None
+								? "target" : "dropped " + target.Dropped,
+							OpenHOI3.Sim.Agents.Journal.CJournalMove move => "move " + move.Kind + " by " + move.By,
+							OpenHOI3.Sim.Agents.Journal.CJournalCommitment commitment => "commit " + commitment.Kind,
+							OpenHOI3.Sim.Agents.Journal.CJournalGarrison garrison => "garrison " + garrison.Kind,
+							OpenHOI3.Sim.Agents.Journal.CJournalLine line => "line " + line.Decision,
+							OpenHOI3.Sim.Agents.Journal.CJournalPull pull => pull.Pulled != 0 ? "pull" : "pull none, reserves " + pull.Reserves.Count,
+							OpenHOI3.Sim.Agents.Journal.CJournalSplit => "split",
+							OpenHOI3.Sim.Agents.Journal.CJournalReserve => "reserve",
+							_ => entry.GetType().Name,
+						};
+						journalCounts[kind] = journalCounts.GetValueOrDefault(kind) + 1;
+					}
+					if (state.Date != before && journalCounts.Count > 0)
+					{
+						Console.WriteLine($"journal {before}: " + string.Join(", ", journalCounts.Select(pair => $"{pair.Key} {pair.Value}")));
+						journalCounts.Clear();
+					}
+				}
 				while (saveIndex < saves.Count && state.TotalHours >= saves[saveIndex].Hour)
 				{
 					CompareWithSave(state, saves[saveIndex].Path);

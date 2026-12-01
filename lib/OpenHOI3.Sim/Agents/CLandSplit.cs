@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
@@ -39,6 +40,9 @@ public static class CLandSplit
 		bool airTransports = agent.AirTransports.Count > 0;
 		int brigaded = 0;
 		var ordered = new List<CUnit>();
+		// The AI debugger's journal, where it is kept for this country (docs/aidebug.md, section 5).
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		int headquarters = agent.Unit?.Id ?? 0;
 		foreach (CUnit unit in agent.CommittedAtFirst)
 		{
 			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.GarrisonBrigade))
@@ -46,15 +50,18 @@ public static class CLandSplit
 				unit.IsGarrison = true;
 				brigaded++;
 				ordered.Add(unit);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, unit.Id, EJournalGarrison.Brigaded));
 			}
 			else if (unit.IsGarrison && (state.Province(unit.Location).Controller != country.Tag
 				|| (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports)))
 			{
 				unit.IsGarrison = false;
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, unit.Id, EJournalGarrison.Unmarked));
 			}
 			else if (unit.IsGarrison)
 			{
 				ordered.Add(unit);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, unit.Id, EJournalGarrison.Kept));
 			}
 		}
 		var targets = new List<int>();
@@ -87,6 +94,9 @@ public static class CLandSplit
 		int positions = agent.LinePositions.Count;
 		int garrisons;
 		int line;
+		// The front and the enemies as the split counted them, for the journal.
+		int frontCounted = 0;
+		int enemiesCounted = 0;
 		if (positions == 0)
 		{
 			garrisons = n;
@@ -115,6 +125,8 @@ public static class CLandSplit
 			{
 				splitTrace.Write($"  split: front list {agent.FrontProvinces.Count}, front {front}, enemies {enemies}, area sum {areaSum}, strong {strong}, targets {targets.Count}, brigaded {brigaded}, holds {agent.HoldProvinces.Count}");
 			}
+			frontCounted = front;
+			enemiesCounted = enemies;
 			int want = System.Math.Min(System.Math.Max(enemies, front), PerPosition * positions);
 			garrisons = System.Math.Min(System.Math.Min(agent.HoldProvinces.Count, n), n - want);
 			int floor = System.Math.Min(System.Math.Max(targets.Count, brigaded), n);
@@ -143,7 +155,9 @@ public static class CLandSplit
 				Insert(targets, targetScores, agent, agent.HoldProvinces[at]);
 			}
 		}
-		Match(state, country, agent, network, targets, targetScores, garrisons, ordered);
+		journal?.Write(new CJournalSplit(state.TotalHours, headquarters, n, positions, frontCounted, enemiesCounted, strong, brigaded,
+			garrisons, line, new List<int>(targets)));
+		Match(state, country, agent, network, targets, targetScores, garrisons, ordered, journal, headquarters);
 		return (garrisons, line, targets, ordered);
 	}
 
@@ -192,7 +206,7 @@ public static class CLandSplit
 
 	/// <summary>Each block of land's garrisons matched to its targets: the worst dropped, the best of the rest marked.</summary>
 	private static void Match(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network, List<int> targets,
-		List<long> targetScores, int garrisons, List<CUnit> ordered)
+		List<long> targetScores, int garrisons, List<CUnit> ordered, CAiJournal? journal, int headquarters)
 	{
 		var wanted = new Dictionary<CSupplyGroup, int>();
 		foreach (int id in targets.GetRange(0, System.Math.Min(garrisons, targets.Count)))
@@ -238,12 +252,14 @@ public static class CLandSplit
 				dropped.IsGarrison = false;
 				CStdVector.SwapRemove(there, dropped);
 				CStdVector.SwapRemove(ordered, dropped);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, dropped.Id, EJournalGarrison.Dropped));
 			}
 			while (there.Count < count && Best(state, country, agent, network, group) is { } marked)
 			{
 				marked.IsGarrison = true;
 				there.Add(marked);
 				ordered.Add(marked);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, marked.Id, EJournalGarrison.Marked));
 			}
 		}
 	}

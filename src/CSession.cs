@@ -3884,12 +3884,15 @@ public partial class CSession : Node
 			ShowProvince(centre);
 		}
 
-		// The AI debugger, open from the first frame - on a country where one is named (docs/aidebug.md, section 1).
+		// The AI debugger, open from the first frame - on a country where one is named, and on its agent of that number, from 1,
+		// where one is given after a colon (docs/aidebug.md, section 1).
 		if (aiDebug is not null)
 		{
-			if (CCountryTag.TryParse(aiDebug.ToUpperInvariant(), out CCountryTag debugged) && State.Country(debugged) is not null)
+			string[] named = aiDebug.Split(':');
+			if (CCountryTag.TryParse(named[0].ToUpperInvariant(), out CCountryTag debugged) && State.Country(debugged) is not null)
 			{
-				AiDebugWindow().Open(debugged);
+				AiDebugWindow().Open(debugged,
+					named.Length > 1 && int.TryParse(named[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int agent) ? agent - 1 : 0);
 			}
 			else
 			{

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Movement;
@@ -31,7 +33,11 @@ public static class CAiMoves
 	/// passes run side by side, and another's is read as the hour began (<c>docs/mechanics/agents.md</c>, section 12), so
 	/// the command alone moves it once every pass is done.
 	/// </param>
-	public static bool Move(CGameState state, CCountry country, CUnit unit, int province, bool safe, bool bind = true)
+	/// <param name="file">The caller's source file and function, filled in by the compiler: which part of the AI moved the
+	/// unit, for the AI debugger's journal (<c>docs/aidebug.md</c>, section 5).</param>
+	/// <param name="caller">See <paramref name="file"/>.</param>
+	public static bool Move(CGameState state, CCountry country, CUnit unit, int province, bool safe, bool bind = true,
+		[CallerFilePath] string file = "", [CallerMemberName] string caller = "")
 	{
 		if (province <= 0 || unit.Location <= 0 || unit.IsRetreating)
 		{
@@ -47,7 +53,8 @@ public static class CAiMoves
 		{
 			if (CAgentUnits.Destination(unit) > 0)
 			{
-				StandDown(state, country, unit, state.AiTrace is null ? "" : "sent where it stands by " + new System.Diagnostics.StackFrame(1).GetMethod()?.Name);
+				StandDown(state, country, unit, state.AiTrace is null ? "sent where it stands" : "sent where it stands by " + new System.Diagnostics.StackFrame(1).GetMethod()?.Name,
+					file, caller);
 				return true;
 			}
 			return false;
@@ -69,7 +76,8 @@ public static class CAiMoves
 		{
 			trace.Write($"    move {unit.Name}#{unit.Id} {unit.Location} -> {province} (way to {(unit.IsMoving ? unit.Path[^1] : 0)}, ai {unit.AiBound}, order {unit.Order}){(unit.IsFighting ? " (fighting)" : "")}{(System.Linq.Enumerable.Any(unit.Combats, combat => combat.Defender.Units.Contains(unit)) ? " (defending)" : "")} by {new System.Diagnostics.StackFrame(1).GetMethod()?.Name}");
 		}
-		if (safe && ShouldRedeploy(state, country, unit, province))
+		bool redeploy = safe && ShouldRedeploy(state, country, unit, province);
+		if (redeploy)
 		{
 			state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, unit.Id, EUnitOrder.StrategicRedeployment, province, ai: true));
 		}
@@ -77,6 +85,8 @@ public static class CAiMoves
 		{
 			state.Outbox.Add(new CMoveUnitCommand(country.Tag, unit.Id, province, landSafety: safety, ai: true));
 		}
+		CAiJournal.Of(state, country)?.Write(new CJournalMove(state.TotalHours, CAiJournal.HeadquartersOf(unit), unit.Id,
+			unit.Location, province, redeploy ? EJournalMoveKind.Redeploy : EJournalMoveKind.Move, CAiJournal.By(file, caller), ""));
 		return true;
 	}
 
@@ -176,13 +186,18 @@ public static class CAiMoves
 	}
 
 	/// <summary>No order, no way, out of the battles it attacks in, where it stands.</summary>
-	/// <param name="why">What called it off, for a tool's trace.</param>
-	public static void StandDown(CGameState state, CCountry country, CUnit unit, string why)
+	/// <param name="why">What called it off, for a tool's trace and the AI debugger's journal.</param>
+	/// <param name="file">The caller's source file, filled in by the compiler, for the journal.</param>
+	/// <param name="caller">The caller's function, filled in by the compiler, for the journal.</param>
+	public static void StandDown(CGameState state, CCountry country, CUnit unit, string why,
+		[CallerFilePath] string file = "", [CallerMemberName] string caller = "")
 	{
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
 			trace.Write($"    halt {unit.Name}#{unit.Id} at {unit.Location}: {why}");
 		}
+		CAiJournal.Of(state, country)?.Write(new CJournalMove(state.TotalHours, CAiJournal.HeadquartersOf(unit), unit.Id,
+			unit.Location, unit.Location, EJournalMoveKind.StandDown, CAiJournal.By(file, caller), why));
 		unit.AiBound = 0;
 		state.Outbox.Add(new CCancelMovementCommand(country.Tag, unit.Id));
 	}

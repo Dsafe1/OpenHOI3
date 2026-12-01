@@ -68,6 +68,8 @@ lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, t
                         garrisons, the line and the reserve, the attack and its odds, the
                         sea targets and the fleets' hour, the sealift and invasions, and the
                         air - air bases chosen and missions given
+        Journal/        the AI debugger's decision journal: what one country's land AI decided and why,
+                        written while the debugger asks for it (docs/aidebug.md, section 5)
     Rules/              ours: the rules a game carries beyond the original's - whether it is an
                         enhanced game and which fixes it goes without (docs/enhanced.md)
     Replay/             ours: the AI's steps recorded and played back in their place, the

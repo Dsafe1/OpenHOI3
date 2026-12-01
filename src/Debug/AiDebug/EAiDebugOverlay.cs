@@ -21,5 +21,14 @@ public enum EAiDebugOverlay
 	CommandProvince = 32,
 	/// <summary>The unit chosen in the Unit tab: a ring, its way and where the AI has it bound.</summary>
 	ChosenUnit = 64,
-	All = Colours | Positions | Roles | Objectives | HoldProvinces | CommandProvince | ChosenUnit,
+	/// <summary>
+	/// The attack of the hour shown: each target's rank, odds against the bar and what it came to, and a line from each
+	/// candidate - green joined, dashed blue supporting, grey passed over with the test's word.
+	/// </summary>
+	Attacks = 128,
+	/// <summary>With the attack, faint lines from the units beside a target that were no candidates, with the reason.</summary>
+	NotCandidates = 256,
+	All = Colours | Positions | Roles | Objectives | HoldProvinces | CommandProvince | ChosenUnit | Attacks,
+	/// <summary>What the window opens with: those that do not lie on each other along a front.</summary>
+	Default = Colours | CommandProvince | ChosenUnit | Attacks,
 }
