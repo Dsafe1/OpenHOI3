@@ -88,6 +88,10 @@ public static class CSaveFiles
 		return string.Create(CultureInfo.InvariantCulture, $"{country}{date.Year}_{date.Month:00}_{date.Day:00}_{hour:00}");
 	}
 
+	/// <summary>What Windows does not take in a file name: <c>&lt; &gt; : " / \ | ? *</c> and the control characters.</summary>
+	public static readonly char[] RefusedOnWindows =
+		"<>:\"/\\|?*".Concat(Enumerable.Range(0, 32).Select(code => (char)code)).ToArray();
+
 	/// <summary>
 	/// The file a typed name is saved as, or none for an empty box. The original trims the name and throws the trimmed
 	/// one away, so a name of blanks is saved; <c>.hoi3</c> is added unless the last dot, after the first character,
@@ -109,6 +113,13 @@ public static class CSaveFiles
 	/// </summary>
 	public static void Write(CGameState state, Func<string, string> localise, string path)
 	{
+		// Off Windows a file may be named with what Windows refuses - ':', '?' and the rest - and a save so named would not
+		// open on a Windows machine, nor travel in a replay's archive. Refused as Windows refuses it, with the error its
+		// writing would raise there, which the save dialog logs; a '\' too, which Windows takes as a folder.
+		if (!OperatingSystem.IsWindows() && Path.GetFileName(path).IndexOfAny(RefusedOnWindows) >= 0)
+		{
+			throw new IOException($"'{Path.GetFileName(path)}' holds a character Windows does not take in a file name");
+		}
 		string text = CSaveWriter.Write(state, localise);
 		if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
 		{

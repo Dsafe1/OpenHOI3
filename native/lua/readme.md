@@ -24,6 +24,8 @@ without `lua.c`, `luac.c` and `print.c`, the stand-alone programs. `COPYRIGHT` i
   read off the DLL: `fld` / `fistp`); a 64-bit build would otherwise truncate.
 - `LUA_INTEGER` is `int`, 32 bits as `ptrdiff_t` is in the original's build, where a 64-bit build
   would make it 64.
+- The two conversions above are also taken by a 64-bit build of GCC or Clang (x86-64 or arm64), which would
+  otherwise truncate, and `ohoi_r24`'s 64-bit integer is written `unsigned long long`, which every compiler takes.
 - The `luai_num` operations - add, subtract, multiply, divide, modulo, power - round their result to 24
   bits of mantissa, to nearest, ties to even, keeping the exponent (`ohoi_r24`), since 2026-11-20. The
   original's build does its arithmetic on the x87, which every thread that runs its scripts holds at
@@ -36,4 +38,5 @@ compiles the same file.
 **Building**: `build.ps1 -OutDir <folder>` builds `openhoi3_lua514.dll` - a name no other Lua on a machine has - for 64-bit Windows with the Visual
 Studio C++ tools, found through `vswhere`, the C runtime linked in. `lib/OpenHOI3.Lua` runs it
 whenever the DLL is missing or older than a source here, so `dotnet build` is enough; the DLL is
-built output and is not committed. Other platforms are not built yet.
+built output and is not committed. Off Windows, `native/build.sh` builds the same with the system's C compiler - `openhoi3_lua.so` and `openhoi3_lua514.so` -
+and `lib/OpenHOI3.Lua` runs it the same way; tried on x86-64 Linux with GCC.

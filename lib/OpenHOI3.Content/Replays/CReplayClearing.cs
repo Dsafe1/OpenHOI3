@@ -154,8 +154,18 @@ public static class CReplayClearing
 		long bytes = 0;
 		foreach ((string name, string[] there, long held) in Unused(saveFolder, nowUtc))
 		{
+			var locks = new List<FileStream>();
 			try
 			{
+				// Off Windows a file open for writing is deleted all the same; but .NET locks a file it opens there
+				// (flock), so a lock of our own on each fails where the game is writing one, as the delete fails on Windows.
+				if (!OperatingSystem.IsWindows())
+				{
+					foreach (string path in there)
+					{
+						locks.Add(new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None));
+					}
+				}
 				// The recording first: where it is open for writing it stays, and so does its start.
 				foreach (string path in there)
 				{
@@ -166,6 +176,10 @@ public static class CReplayClearing
 			{
 				warn?.Invoke($"the recording {name} is kept: {failed.Message}");
 				continue;
+			}
+			finally
+			{
+				locks.ForEach(stream => stream.Dispose());
 			}
 			recordings++;
 			bytes += held;

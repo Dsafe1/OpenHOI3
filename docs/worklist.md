@@ -2214,6 +2214,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Linux: what is not done** (2026-12-01, `linux.md`, sections 6 and 8): whether releases carry a Linux engine and
+  launcher, and how a mod that ships an engine ships one for each system - BlackICE 16's installer fetches Windows builds
+  as releases are today - is the project's and those mods' to decide; a game or a replay between a Windows and a Linux
+  machine is not tried; `os.execute` runs a script's `cmd` line through `/bin/sh`; macOS and arm64 are not built.
 - **The player's theatre sort spares nothing** (2026-11-29, `productionscreen.md`, section 5; `oobbrowser.md`, section 3):
   both Theatre Forces buttons, and the player's own gate, call the original's sort with a flag that, under a theatre
   whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose

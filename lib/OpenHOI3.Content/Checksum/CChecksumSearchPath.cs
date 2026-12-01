@@ -126,8 +126,13 @@ public sealed class CChecksumSearchPath
 		return File.Exists(full) ? File.ReadAllBytes(full) : null;
 	}
 
+	/// <summary>
+	/// The path in a folder, found without case where the file system tells it apart (<see cref="CPathCase"/>), as the
+	/// game finds the files it reads: a mod's <c>Common</c> folder is the one its <c>common</c> files are read from, so
+	/// it is the one summed, and a Linux machine's figure is a Windows machine's.
+	/// </summary>
 	private string Full(int index, string relative)
 	{
-		return Path.Combine(_mounts[index], relative.Replace('/', Path.DirectorySeparatorChar));
+		return CPathCase.Correct(Path.Combine(_mounts[index], relative.Replace('/', Path.DirectorySeparatorChar)));
 	}
 }

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace OpenHOI3.Lua.Native;
@@ -42,7 +44,7 @@ public static class CLuaFiles
 	private static int List(CLuaCall call, Func<string> workingFolder)
 	{
 		string path = call.String(1);
-		string folder = Path.Combine(workingFolder(), path.Replace('\\', Path.DirectorySeparatorChar));
+		string folder = OpenHOI3.Content.CPathCase.Correct(Path.Combine(workingFolder(), path.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar)));
 		if (!Directory.Exists(folder))
 		{
 			return call.Return(null);
@@ -50,8 +52,15 @@ public static class CLuaFiles
 		try
 		{
 			var names = new StringBuilder();
-			// The file system's own order, unsorted, as lfs.dir walks it.
-			foreach (string file in Directory.EnumerateFiles(folder))
+			// The file system's own order, unsorted, as lfs.dir walks it. That is NTFS's on Windows, where the original
+			// runs - by name, without case - and a mod's scripts were written against it; elsewhere the file system's
+			// order is no order at all (ext4's is by a hash), so NTFS's is made.
+			IEnumerable<string> files = Directory.EnumerateFiles(folder);
+			if (!OperatingSystem.IsWindows())
+			{
+				files = files.OrderBy(file => Path.GetFileName(file), StringComparer.OrdinalIgnoreCase);
+			}
+			foreach (string file in files)
 			{
 				if (names.Length > 0)
 				{

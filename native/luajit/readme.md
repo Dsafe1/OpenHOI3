@@ -45,4 +45,5 @@ steps of LuaJIT's own `src/msvcbuild.bat` for an amalgamated build - the `minilu
 generated headers and `lj_vm.obj` - then compiles `ljamalg.c` and `native/lua/ohoi/ohoi.c`, the trampoline both
 interpreters share, into `openhoi3_lua.dll`, with the Visual Studio C++ tools found through `vswhere` and the C
 runtime linked in. `lib/OpenHOI3.Lua` runs it whenever the DLL is missing or older than a source here, so
-`dotnet build` is enough; the DLL is built output and is not committed. Other platforms are not built yet.
+`dotnet build` is enough; the DLL is built output and is not committed. Off Windows, `native/build.sh` builds the same with the system's C compiler - `openhoi3_lua.so` and `openhoi3_lua514.so` -
+and `lib/OpenHOI3.Lua` runs it the same way; tried on x86-64 Linux with GCC.

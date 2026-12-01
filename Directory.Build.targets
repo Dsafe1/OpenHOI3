@@ -1,5 +1,13 @@
 <Project>
 	<!--
+		The projects target net8.0, and an SDK 9 builds them (readme.md). Where no .NET 8 runtime is installed - a machine
+		with the SDK 9 alone, as a Linux distribution's package gives - the tests and the tools run on the newer one; with
+		.NET 8 there, they run on it as before. Off Windows only: a Windows build is as it was.
+	-->
+	<PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+		<RollForward>Major</RollForward>
+	</PropertyGroup>
+	<!--
 		dotnet build -p:OpenHOI3Fast=true builds optimised code in whatever configuration is asked for.
 		The Godot editor's binary loads the game from the Debug configuration's folder whatever was built,
 		so this is how the game is played at the speed of a release build: about 1.6 times the simulation

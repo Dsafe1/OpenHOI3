@@ -131,7 +131,7 @@ public static class CReplayArchive
 						}
 					}
 					else if (saved is null && !name.Contains('/') && name.EndsWith(Saves.CSaveFiles.Extension, StringComparison.Ordinal)
-						&& name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+						&& name.IndexOfAny(Saves.CSaveFiles.RefusedOnWindows) < 0)
 					{
 						Directory.CreateDirectory(saveFolder);
 						saved = SaveAs(entry, saveFolder, name);
