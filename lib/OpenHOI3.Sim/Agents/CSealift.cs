@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Movement;
@@ -134,6 +135,8 @@ public static class CSealift
 		{
 			trace.Write($"    sealift {unit.Name}#{unit.Id} at {unit.Location}: target {unit.SealiftTarget} -> {target} ({why})");
 		}
+		CAiJournal.Of(state, country)?.Write(new CJournalSealiftTarget(state.TotalHours, CAiJournal.HeadquartersOf(unit), unit.Id,
+			unit.Location, unit.SealiftTarget, target, why));
 		unit.SealiftTarget = target;
 		state.Outbox.Add(new CSetAiParamCommand(country.Tag, unit.Id, target, unit.Staging));
 	}
@@ -280,16 +283,23 @@ public static class CSealift
 			{
 				fillTrace.Write($"    sealift fill {area.Provinces[0]} ({area.Controller}): need {need[area]}, have {have.GetValueOrDefault(area)}, extra {extra}, next {(index + 1 < ours.Count ? ours[index + 1].Deficit : 0)}");
 			}
+			long next = index + 1 < ours.Count ? ours[index + 1].Deficit : 0;
+			// The AI debugger's journal (docs/aidebug.md, section 5): each area as the fill met it.
+			CAiJournal? journal = CAiJournal.Of(state, country);
+			int headquarters = agent.Unit?.Id ?? 0;
 			if (want < 1)
 			{
+				journal?.Write(new CJournalSealiftArea(state.TotalHours, headquarters, area.Provinces[0], enemy, need[area],
+					have.GetValueOrDefault(area), extra, want, next, 0));
 				continue;
 			}
 			int target = enemy ? CSealiftPickers.LandingProvince(state, country, agent, area) : CSealiftPickers.PortNearObjectives(state, agent, area);
+			journal?.Write(new CJournalSealiftArea(state.TotalHours, headquarters, area.Provinces[0], enemy, need[area],
+				have.GetValueOrDefault(area), extra, want, next, System.Math.Max(target, 0)));
 			if (target <= 0)
 			{
 				continue;
 			}
-			long next = index + 1 < ours.Count ? ours[index + 1].Deficit : 0;
 			while (want >= next || (enemy && want > 0))
 			{
 				if (want < 1 && !enemy && next <= 0 && want < 0)
@@ -359,6 +369,9 @@ public static class CSealift
 		bool targetTouches = CAreaHostility.TouchesHostileArea(state, target);
 		CUnit? best = null;
 		float bestScore = 0;
+		// The AI debugger's journal (docs/aidebug.md, section 5): every candidate's score.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		List<CJournalKey>? scores = journal is null ? null : new List<CJournalKey>();
 		foreach (CUnit unit in agent.Land)
 		{
 			if (unit.Kind != EUnitKind.Division || unit.SubUnits.Count == 0 || unit.SealiftTarget > 0
@@ -432,12 +445,14 @@ public static class CSealift
 				trace.Write($"    sealift score {unit.Name} for {target.Provinces[0]}: {score:F4} (own {ownHave}-{ownNeed}, rating {rating:F5}, " +
 					$"garrison {unit.IsGarrison}, in area {agent.Area.Contains(CAgentUnits.DestinationOrPlace(unit))}, borders {bordersEnemy})");
 			}
+			scores?.Add(new CJournalKey(unit.Id, score));
 			if (score > bestScore)
 			{
 				bestScore = score;
 				best = unit;
 			}
 		}
+		journal?.Write(new CJournalSealiftPick(state.TotalHours, agent.Unit?.Id ?? 0, target.Provinces[0], scores!, best?.Id ?? 0));
 		return best;
 	}
 
@@ -533,6 +548,8 @@ public static class CSealift
 			}
 			if (best is not null && !ReferenceEquals(best, own) && CSealiftPickers.PortNearObjectives(state, agent, best) is var port and > 0)
 			{
+				CAiJournal.Of(state, country)?.Write(new CJournalSealiftTarget(state.TotalHours, CAiJournal.HeadquartersOf(unit), unit.Id,
+					unit.Location, unit.SealiftTarget, port, "its children's area"));
 				unit.SealiftTarget = port;
 				state.Outbox.Add(new CSetAiParamCommand(country.Tag, unit.Id, port, 0));
 			}
@@ -548,6 +565,13 @@ public static class CSealift
 			&& CTheatreProvinces.LargestArea(held) is { Ports.Count: > 0 } largest ? largest.Ports[0] : 0;
 		int embark = headquarters.Plan.Embark;
 		int debark = headquarters.Plan.Debark;
+		// The AI debugger's journal (docs/aidebug.md, section 5): the pair as it was and came to, with the votes.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		int wasEmbark = embark;
+		int wasDebark = debark;
+		bool cleared = false;
+		List<CJournalKey>? firstVotes = null;
+		var triedOut = new List<int>();
 		CSupplyArea? embarkArea = embark > 0 ? network.AreaOf(embark) : null;
 		int atEmbark = 0;
 		foreach (CUnit unit in listed)
@@ -564,6 +588,7 @@ public static class CSealift
 			state.Outbox.Add(new CSetPlanTransportStateCommand(country.Tag, headquarters.Id, 0, 0));
 			embark = 0;
 			debark = 0;
+			cleared = true;
 		}
 		if (debark == 0 && weight > 0 && agent.TransportFleets.Count > 0)
 		{
@@ -591,6 +616,14 @@ public static class CSealift
 					{
 						most = count;
 						chosen = target;
+					}
+				}
+				if (journal is not null && firstVotes is null)
+				{
+					firstVotes = new List<CJournalKey>();
+					foreach ((int target, long count) in votes.Walk())
+					{
+						firstVotes.Add(new CJournalKey(target, count));
 					}
 				}
 				if (chosen == 0)
@@ -625,8 +658,11 @@ public static class CSealift
 					break;
 				}
 				tried.Add(chosen);
+				triedOut.Add(chosen);
 			}
 		}
+		journal?.Write(new CJournalSealiftPlan(state.TotalHours, headquarters.Id, listed.Count, weight, wasEmbark, wasDebark, cleared,
+			firstVotes ?? new List<CJournalKey>(), triedOut, embark, debark));
 		if (embark > 0 && debark > 0)
 		{
 			Board(state, country, agent, network, listed, embark, debark);
@@ -650,6 +686,11 @@ public static class CSealift
 		CSupplyArea? embarkArea = network.AreaOf(embark);
 		long troops = 0;
 		var waiting = new List<CUnit>();
+		// The AI debugger's journal (docs/aidebug.md, section 5): who boards, who marches, which transports are sent.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		List<int>? marching = journal is null ? null : new List<int>();
+		List<int>? boarded = journal is null ? null : new List<int>();
+		List<int>? sentFleets = journal is null ? null : new List<int>();
 		foreach (CUnit unit in listed)
 		{
 			if (unit.SealiftTarget != debark || unit.Transport is not null || unit.IsFighting || unit.IsRetreating
@@ -665,9 +706,11 @@ public static class CSealift
 			else
 			{
 				CAiMoves.Move(state, country, unit, embark, safe: true);
+				marching?.Add(unit.Id);
 			}
 		}
 		long capacity = 0;
+		long capacityAtFirst = 0;
 		var present = new List<CUnit>();
 		foreach (CUnit fleet in agent.TransportFleets)
 		{
@@ -677,6 +720,7 @@ public static class CSealift
 				present.Add(fleet);
 			}
 		}
+		capacityAtFirst = capacity;
 		// Those boarded now count as aboard for the sailing below: the load and the order to sail go out in one pass, and the
 		// load runs first, as the original's (reversing/findings/FINDINGS-liveread.md, section 63).
 		var boarding = new Dictionary<CUnit, List<CUnit>>();
@@ -687,6 +731,7 @@ public static class CSealift
 				if (CTransport.CanCarry(fleet, unit))
 				{
 					state.Outbox.Add(new CLoadUnitCommand(country.Tag, unit.Id, fleet.Id));
+					boarded?.Add(unit.Id);
 					if (!boarding.TryGetValue(fleet, out List<CUnit>? aboard))
 					{
 						boarding[fleet] = aboard = new List<CUnit>();
@@ -732,13 +777,17 @@ public static class CSealift
 			// The AI's own move, as for any unit: its destination written at once, so the naval body that follows in the same
 			// pass sees the fleet under way (FINDINGS-liveread.md, section 57).
 			CAiMoves.Move(state, country, best, embark, safe: false);
+			sentFleets?.Add(best.Id);
 		}
 		// The pass's tail: the first of the agent's transports idle at embark unloads those aboard bound elsewhere and merges
 		// the agent's transports there, or, where it merges nothing, asks the sailing step for itself; no later one is tried
 		// (CAIUnit::AssignAreaTargetsAndSealift's tail). A fleet taking troops aboard now asks the sailing as they board, as the
 		// original's agent hook for a boarding does.
 		CUnit? first = agent.TransportFleets.Find(fleet => fleet.Location == embark && fleet.Order == EUnitOrder.None);
-		if (first is not null && !UnloadAndMerge(state, country, agent, embark, debark) && !boarding.ContainsKey(first))
+		bool merged = first is not null && UnloadAndMerge(state, country, agent, embark, debark);
+		journal?.Write(new CJournalSealiftBoard(state.TotalHours, agent.Unit?.Id ?? 0, embark, debark, troops, capacityAtFirst, boarded!,
+			marching!, sentFleets!, merged));
+		if (first is not null && !merged && !boarding.ContainsKey(first))
 		{
 			CSealiftSailing.Run(state, country, agent, first, null);
 		}

@@ -185,12 +185,17 @@ public static class CInvasionPlanner
 		return list;
 	}
 
+	/// <summary>
+	/// A line of the planner's, for a tool's trace and the AI debugger's journal, where it keeps one for the country - the
+	/// country's, not an agent's (docs/aidebug.md, section 5).
+	/// </summary>
 	private static void Trace(CGameState state, CCountry country, string line)
 	{
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
 			trace.Write("  " + line);
 		}
+		Journal.CAiJournal.Of(state, country)?.Write(new Journal.CJournalNote(state.TotalHours, 0, "invasion planner", line.Trim()));
 	}
 
 	/// <summary>

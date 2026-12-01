@@ -101,8 +101,16 @@ public static class CSealiftSailing
 		}
 		bool mayStand = CMovementRules.MayStandIn(state, country, fleet, state.Province(debark));
 		bool sail = !waiting || (fits ? mayStand && least > FarHours : mayStand);
+		// The AI debugger's journal (docs/aidebug.md, section 5): the decision with what it weighed.
+		Journal.CAiJournal? journal = Journal.CAiJournal.Of(state, country);
+		void Note(Journal.EJournalSail outcome, int to = 0, List<int>? escorts = null)
+		{
+			journal?.Write(new Journal.CJournalSail(state.TotalHours, headquarters.Id, fleet.Id, aboard, debark, waiting, fits, least,
+				mayStand, outcome, to, escorts ?? new List<int>()));
+		}
 		if (!sail)
 		{
+			Note(Journal.EJournalSail.Waiting);
 			return false;
 		}
 		int target = debark;
@@ -125,8 +133,15 @@ public static class CSealiftSailing
 		else
 		{
 			// An enemy's coast: nothing at the plan's naval stance 0, and nothing while escorts are being gathered.
-			if (headquarters.Plan.NavalStance == 0 || GatherEscorts(state, country, agent, fleet))
+			if (headquarters.Plan.NavalStance == 0)
 			{
+				Note(Journal.EJournalSail.NavalStance);
+				return false;
+			}
+			List<int>? escorts = journal is null ? null : new List<int>();
+			if (GatherEscorts(state, country, agent, fleet, escorts))
+			{
+				Note(Journal.EJournalSail.GatheringEscorts, 0, escorts);
 				return false;
 			}
 			order = EUnitOrder.Invasion;
@@ -141,6 +156,8 @@ public static class CSealiftSailing
 		{
 			trace.Write($"    sail {fleet.Name}#{fleet.Id} from {fleet.Location} to {target} ({order}), {aboard} aboard");
 		}
+		Note(order == EUnitOrder.Transport ? Journal.EJournalSail.Transport
+			: target == debark ? Journal.EJournalSail.InvasionDebark : Journal.EJournalSail.InvasionBeside, target);
 		state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, fleet.Id, order, target, ai: true));
 		return true;
 	}
@@ -153,7 +170,8 @@ public static class CSealiftSailing
 	/// and one, and over its carriers, battlecruisers and battleships and one. Whether one was sent, which keeps the transport
 	/// in port this pass. The original's sailing step, in <c>CAIUnit_SailTransportOrWait</c>.
 	/// </summary>
-	private static bool GatherEscorts(CGameState state, CCountry country, CAgent agent, CUnit fleet)
+	/// <param name="sentTo">Where the AI debugger keeps a journal: the escorts sent, filled here; null otherwise.</param>
+	private static bool GatherEscorts(CGameState state, CCountry country, CAgent agent, CUnit fleet, List<int>? sentTo)
 	{
 		long near = agent.EnemyNavalPowerNear;
 		long power = CUnitPower.Of(fleet);
@@ -218,6 +236,7 @@ public static class CSealiftSailing
 			best.AiBound = fleet.Location;
 			power += CUnitPower.Of(best);
 			sent.Add(best);
+			sentTo?.Add(best.Id);
 			if (near <= power)
 			{
 				return true;

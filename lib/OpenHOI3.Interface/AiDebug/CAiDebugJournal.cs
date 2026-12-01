@@ -29,14 +29,20 @@ public sealed class CAiDebugJournal
 	/// <summary>The hours an agent decided anything in, in order.</summary>
 	public List<long> Hours(int headquarters)
 	{
-		return _entries.Where(entry => entry.Headquarters == headquarters).Select(entry => entry.Hour).Distinct().OrderBy(hour => hour).ToList();
+		return _entries.Where(entry => IsOf(entry, headquarters)).Select(entry => entry.Hour).Distinct().OrderBy(hour => hour).ToList();
 	}
 
-	/// <summary>An agent's entries of one hour, in the order written.</summary>
+	/// <summary>An agent's entries of one hour, in the order written, with the country's of that hour.</summary>
 	public List<CJournalEntry> Of(int headquarters, long hour)
 	{
-		return _entries.Where(entry => entry.Headquarters == headquarters && entry.Hour == hour).ToList();
+		return _entries.Where(entry => entry.Hour == hour && IsOf(entry, headquarters)).ToList();
 	}
+
+	/// <summary>
+	/// Whether an entry is the agent's - or the country's, headquarters 0: the invasions and their planner, which belong to no
+	/// agent and are shown with every agent's hours.
+	/// </summary>
+	private static bool IsOf(CJournalEntry entry, int headquarters) => entry.Headquarters == headquarters || entry.Headquarters == 0;
 
 	/// <summary>Every entry about a unit - the candidate it was, the attacks it was sent to, supported or stood down from, its moves - the newest first.</summary>
 	public List<CJournalEntry> OfUnit(int unit)
@@ -66,6 +72,12 @@ public sealed class CAiDebugJournal
 		CJournalFallBack fallBack => fallBack.Sent.Any(send => send.Unit == unit),
 		CJournalMarch march => march.Unit == unit,
 		CJournalParadrop paradrop => paradrop.Unit == unit || paradrop.Plane == unit,
+		CJournalSealiftTarget target => target.Unit == unit,
+		CJournalSealiftPick pick => pick.Picked == unit,
+		CJournalSealiftBoard board => board.Boarded.Contains(unit) || board.Marching.Contains(unit) || board.TransportsSent.Contains(unit),
+		CJournalSail sail => sail.Fleet == unit || sail.Escorts.Contains(unit),
+		CJournalArrivalBoard arrival => arrival.Unit == unit || arrival.Fleet == unit,
+		CJournalInvasion invasion => invasion.Fleet == unit,
 		_ => false,
 	};
 }

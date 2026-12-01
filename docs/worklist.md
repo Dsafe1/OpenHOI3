@@ -38,12 +38,12 @@ Four choices sit under all of it:
 
 **The AI debugger - begun 2026-12-01** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision
-journal, is built for the commitment, the whole land block - split, line, garrisons, reserve, fallback, march check,
-paradrops - the attack, and every move with its caller; its gate passed - the hashes the same with it, without it and
-on the build before it, for Germany in 1939 and the Soviet Union in 1941. **To be tried by hand**: the tabs, choosing
-an agent and a unit, the pick on the map, the decisions' hour slider and trees - the window cannot be driven by
-`--click`. **Next**: the reasons of the sealift and the invasions, whose moves the journal holds with their caller
-already; then stage 3, replay to an hour.
+journal, is built for the land AI whole: the commitment, the land block - split, line, garrisons, reserve, fallback,
+march check, paradrops - the attack, the sealift, the invasions and their planner, and every move with its caller; its
+gate passed - the hashes the same with it, without it and on the build before it, for Germany and Britain in 1939, the
+Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an agent and a unit, the pick on the map,
+the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
+then, if wanted, the air and the fleets.
 
 **The enhanced mode and BlackICE's release on it - begun 2026-11-21** (`docs/blackice.md`, which holds the plan, its
 decisions and what of each step is built; `docs/enhanced.md`, *The shape*, for the mode itself). Step 1, the mode's

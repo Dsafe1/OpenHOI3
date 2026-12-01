@@ -131,6 +131,7 @@ public sealed class CAiDebugDecisionsView
 		}
 		DrawLandBlock(entries);
 		DrawLandBlockRest(entries);
+		DrawSea(entries);
 		List<CJournalMove> moves = entries.OfType<CJournalMove>().ToList();
 		if (moves.Count > 0 && ImGui.TreeNode("Moves posted this hour - " + moves.Count.ToString(CultureInfo.InvariantCulture) + "###moves"))
 		{
@@ -287,6 +288,76 @@ public sealed class CAiDebugDecisionsView
 			foreach (CJournalParadrop paradrop in paradrops)
 			{
 				ImGui.TextWrapped(CAiDebugJournalText.Paradrop(paradrop, _province, _unit));
+			}
+			ImGui.TreePop();
+		}
+	}
+
+	/// <summary>
+	/// The sealift and the invasions of the hour, a tree each: the areas the fill met, its picks, the targets set and cleared,
+	/// the plan's embark and debark, the boarding and the sailing; each invasion's steps, and the planner's lines.
+	/// </summary>
+	private void DrawSea(IReadOnlyList<CJournalEntry> entries)
+	{
+		List<CJournalEntry> sealift = entries.Where(entry => entry is CJournalSealiftArea or CJournalSealiftPick or CJournalSealiftTarget
+			or CJournalSealiftPlan or CJournalSealiftBoard or CJournalSail or CJournalArrivalBoard).ToList();
+		if (sealift.Count > 0 && ImGui.TreeNode("Sealift - " + sealift.Count.ToString(CultureInfo.InvariantCulture) + "###sealift"))
+		{
+			foreach (CJournalEntry entry in sealift)
+			{
+				switch (entry)
+				{
+					case CJournalSealiftArea area:
+						ImGui.TextWrapped(CAiDebugJournalText.SealiftArea(area, _province));
+						break;
+					case CJournalSealiftPick pick:
+						ImGui.Indent();
+						if (ImGui.Selectable(CAiDebugJournalText.SealiftPick(pick, _province, _unit) + "##pick" + pick.Area.ToString(CultureInfo.InvariantCulture)
+							+ "_" + pick.Picked.ToString(CultureInfo.InvariantCulture)) && pick.Picked != 0)
+						{
+							_chooseUnit(pick.Picked);
+						}
+						ImGui.Unindent();
+						break;
+					case CJournalSealiftTarget target:
+						UnitLine(target.Unit, CAiDebugJournalText.SealiftTarget(target, _province), "st" + target.Target.ToString(CultureInfo.InvariantCulture));
+						break;
+					case CJournalSealiftPlan plan:
+						ImGui.TextWrapped("Plan: " + CAiDebugJournalText.SealiftPlan(plan, _province));
+						break;
+					case CJournalSealiftBoard board:
+						ImGui.TextWrapped("Boarding " + CAiDebugJournalText.SealiftBoard(board, _province, _unit));
+						break;
+					case CJournalSail sail:
+						UnitLine(sail.Fleet, CAiDebugJournalText.Sail(sail, _province, _unit), "sail");
+						break;
+					case CJournalArrivalBoard arrival:
+						UnitLine(arrival.Unit, CAiDebugJournalText.ArrivalBoard(arrival, _province, _unit), "arrival");
+						break;
+				}
+			}
+			ImGui.TreePop();
+		}
+		List<CJournalInvasion> invasions = entries.OfType<CJournalInvasion>().ToList();
+		List<CJournalNote> notes = entries.OfType<CJournalNote>().ToList();
+		if ((invasions.Count > 0 || notes.Count > 0) && ImGui.TreeNode("Invasions - " + invasions.Count.ToString(CultureInfo.InvariantCulture)
+			+ " steps, " + notes.Count.ToString(CultureInfo.InvariantCulture) + " lines of the planner###invasions"))
+		{
+			foreach (CJournalInvasion invasion in invasions)
+			{
+				if (ImGui.Selectable(CAiDebugJournalText.Invasion(invasion, _province, _unit) + "##inv" + invasion.Objective.ToString(CultureInfo.InvariantCulture)
+					+ "_" + ((int)invasion.Step).ToString(CultureInfo.InvariantCulture)))
+				{
+					_centre(invasion.Province > 0 ? invasion.Province : invasion.Objective);
+				}
+			}
+			if (notes.Count > 0)
+			{
+				ImGui.TextColored(Grey, "The planner, in its own words:");
+				foreach (CJournalNote note in notes)
+				{
+					ImGui.TextWrapped(note.Text);
+				}
 			}
 			ImGui.TreePop();
 		}

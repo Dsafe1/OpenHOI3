@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -56,8 +57,9 @@ public static class CInvasionTick
 		}
 		invasion.LandForce.RemoveAll(unit => unit.IsRemoved || unit.Owner != country.Tag);
 		invasion.Fleets.RemoveAll(unit => unit.IsRemoved);
-		if (IsOver(state, country, invasion))
+		if (Over(state, country, invasion) is { } over)
 		{
+			Note(state, country, invasion, over);
 			invasion.IsFinished = true;
 			return;
 		}
@@ -66,37 +68,40 @@ public static class CInvasionTick
 			int port = EmbarkationPort(state, country, invasion);
 			if (port <= 0)
 			{
+				Note(state, country, invasion, EJournalInvasion.NoPort);
 				invasion.IsFinished = true;
 				return;
 			}
 			invasion.EmbarkationPort = port;
 			invasion.Rendezvous = port;
+			Note(state, country, invasion, EJournalInvasion.PortChosen, province: port);
 		}
 		March(state, country, invasion);
 		AirSupport(state, country, invasion);
 		Sail(state, country, invasion);
 	}
 
-	private static bool IsOver(CGameState state, CCountry country, CInvasion invasion)
+	/// <summary>Whether the invasion is over - null where it is not - and which test ended it, its tests in their order.</summary>
+	private static EJournalInvasion? Over(CGameState state, CCountry country, CInvasion invasion)
 	{
 		if (invasion.Fleets.Count == 0 || invasion.LandForce.Count == 0)
 		{
-			return true;
+			return EJournalInvasion.OverNoForce;
 		}
 		if (invasion.LandForce.TrueForAll(unit => CanWalkThere(state, country, invasion, unit)))
 		{
-			return true;
+			return EJournalInvasion.OverAllAshore;
 		}
 		long smallest = invasion.LandForce.Min(CTransport.Weight);
 		if (invasion.Fleets.Sum(CTransport.Capacity) < smallest)
 		{
-			return true;
+			return EJournalInvasion.OverNoRoom;
 		}
 		CProvince objective = state.Province(invasion.Objective);
 		if (!CMovementRules.IsEnemy(state, objective.Controller, country.Tag) && objective.Controller != country.Tag
 			&& !CApproaches.IsFriendly(state, country, objective.Controller))
 		{
-			return true;
+			return EJournalInvasion.OverObjectiveNotEnemy;
 		}
 		CUnit? lead = invasion.Fleets.Count == 1 ? invasion.Fleets[0] : null;
 		if (lead is { Order: EUnitOrder.Invasion } && lead.Passengers.Count > 0 && HasEnemies(state, country, lead.OrderProvince))
@@ -106,11 +111,19 @@ public static class CInvasionTick
 				CUnitShares.Of(state, unit, out long strength, out long organisation);
 				if (strength < Weak || organisation < Weak)
 				{
-					return true;
+					return EJournalInvasion.OverWeak;
 				}
 			}
 		}
-		return false;
+		return null;
+	}
+
+	/// <summary>A step of the invasion's hour, for the AI debugger's journal where it keeps one for the country (docs/aidebug.md, section 5).</summary>
+	private static void Note(CGameState state, CCountry country, CInvasion invasion, EJournalInvasion step, int fleet = 0, int province = 0,
+		long aboard = 0, long capacity = 0, long walking = 0)
+	{
+		CAiJournal.Of(state, country)?.Write(new CJournalInvasion(state.TotalHours, 0, invasion.Objective, invasion.EmbarkationPort, step,
+			fleet, province, invasion.LandForce.Count, invasion.Fleets.Count, aboard, capacity, walking));
 	}
 
 	/// <summary>Ashore on the objective or in its area, or beside it over land - but not still in the port's area or the capital's.</summary>
@@ -463,6 +476,7 @@ public static class CInvasionTick
 			{
 				state.Outbox.Add(new CJoinUnitCommand(country.Tag, arrived[index].Id, arrived[0].Id));
 			}
+			Note(state, country, invasion, EJournalInvasion.Merged, arrived[0].Id, rendezvous);
 			return;
 		}
 		if (invasion.Fleets.Count > 1)
@@ -488,6 +502,7 @@ public static class CInvasionTick
 		}
 		long walking = 0;
 		long smallest = MostWeight;
+		bool loaded = false;
 		foreach (CUnit unit in invasion.LandForce)
 		{
 			if (unit.Transport is not null)
@@ -510,10 +525,16 @@ public static class CInvasionTick
 			{
 				state.Outbox.Add(new CLoadUnitCommand(country.Tag, unit.Id, lone.Id));
 				aboard += weight;
+				loaded = true;
 			}
+		}
+		if (loaded)
+		{
+			Note(state, country, invasion, EJournalInvasion.Loaded, lone.Id, rendezvous, aboard, capacity, walking);
 		}
 		if (walking >= 1 && capacity - aboard >= smallest)
 		{
+			Note(state, country, invasion, EJournalInvasion.WaitingForWalkers, lone.Id, rendezvous, aboard, capacity, walking);
 			return;
 		}
 		int port = invasion.EmbarkationPort;
@@ -521,10 +542,12 @@ public static class CInvasionTick
 		{
 			Order(state, country, lone, EUnitOrder.Transport, port);
 			invasion.Rendezvous = port;
+			Note(state, country, invasion, EJournalInvasion.ToPort, lone.Id, port, aboard, capacity, walking);
 			return;
 		}
 		if (area is null)
 		{
+			Note(state, country, invasion, EJournalInvasion.NoArea, lone.Id);
 			invasion.IsFinished = true;
 			return;
 		}
@@ -534,6 +557,7 @@ public static class CInvasionTick
 			// where the objective's area has under four provinces and more than ten friendly land units a province
 			// (moving.md, section 20).
 			Order(state, country, lone, EUnitOrder.Transport, invasion.Objective);
+			Note(state, country, invasion, EJournalInvasion.CarriedToObjective, lone.Id, invasion.Objective, aboard, capacity, walking);
 			return;
 		}
 		int landing = CLandingPicker.Pick(state, country, area, invasion);
@@ -543,11 +567,13 @@ public static class CInvasionTick
 			{
 				country.UnitAi.FailedAreas.Add(area);
 			}
+			Note(state, country, invasion, EJournalInvasion.NoLanding, lone.Id);
 			invasion.IsFinished = true;
 			return;
 		}
 		invasion.Objective = landing;
 		Order(state, country, lone, EUnitOrder.Invasion, landing);
+		Note(state, country, invasion, EJournalInvasion.Landing, lone.Id, landing, aboard, capacity, walking);
 		foreach (CAgent agent in country.UnitAi.Agents)
 		{
 			agent.ReplanSubordinates = true;

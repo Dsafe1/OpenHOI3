@@ -132,6 +132,12 @@ public static class CSealiftArrival
 			{
 				trace.Write($"    board {unit.Name}#{unit.Id} onto {fleet.Name} at {unit.Location} on arrival");
 			}
+			// The AI debugger's journal (docs/aidebug.md, section 5).
+			if (state.Country(unit.Owner) is { } boarding)
+			{
+				Journal.CAiJournal.Of(state, boarding)?.Write(new Journal.CJournalArrivalBoard(state.TotalHours, headquarters.Id, unit.Id,
+					fleet.Id, unit.Location));
+			}
 			state.Outbox.Add(new CLoadUnitCommand(unit.Owner, unit.Id, fleet.Id));
 			if (state.Country(unit.Owner) is { } owner)
 			{

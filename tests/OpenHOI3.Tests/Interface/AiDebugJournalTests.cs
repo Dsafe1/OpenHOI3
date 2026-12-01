@@ -133,6 +133,34 @@ public sealed class AiDebugJournalTests
 	}
 
 	[Fact]
+	public void The_sealift_and_the_invasions_in_words_and_the_countrys_records_shown_with_each_agent()
+	{
+		string Province(int id) => "P" + id;
+		string Unit(int id) => "U" + id;
+		var target = new CJournalSealiftTarget(5, Headquarters, Infantry, Posen, 0, Kalisz, "fill");
+		Assert.Equal("sealift target P3 - fill", CAiDebugJournalText.SealiftTarget(target, Province));
+		var area = new CJournalSealiftArea(5, Headquarters, Kalisz, true, 4, 1, 0, 3, 2, 7);
+		Assert.Equal("area of P3 (enemy): need 4, have 1, wants 3 - target P7", CAiDebugJournalText.SealiftArea(area, Province));
+		var pick = new CJournalSealiftPick(5, Headquarters, Kalisz, new[] { new CJournalKey(Infantry, 12.5f), new CJournalKey(Panzer, 40f) }, Panzer);
+		Assert.Equal("for P3: U102 40*, U101 12.5", CAiDebugJournalText.SealiftPick(pick, Province, Unit));
+		var plan = new CJournalSealiftPlan(5, Headquarters, 2, 9, 0, 0, false, new[] { new CJournalKey(Kalisz, 11f) }, new List<int>(), Posen, Kalisz);
+		Assert.Equal("2 listed for the sea, weight 9; votes P3 11; embark P2, debark P3", CAiDebugJournalText.SealiftPlan(plan, Province));
+		var sail = new CJournalSail(5, Headquarters, 201, 2, Kalisz, true, true, 12f, true, EJournalSail.Waiting, 0, new List<int>());
+		Assert.Equal("U201, 2 aboard: someone still to come who fits, nearest 12 hours off; may stand in P3 - waits",
+			CAiDebugJournalText.Sail(sail, Province, Unit));
+		var invasion = new CJournalInvasion(6, 0, Kalisz, Posen, EJournalInvasion.Landing, 201, Kalisz, 2, 1, 6, 8, 0);
+		Assert.Equal("invasion of P3 from P2 (2 land units, 1 fleets): U201 invades P3 - aboard 6 of 8", CAiDebugJournalText.Invasion(invasion, Province, Unit));
+		var journal = new CAiDebugJournal();
+		journal.Add(new CJournalEntry[] { target, pick, sail, invasion, new CJournalNote(6, 0, "invasion planner", "invasions planned none") }, 6);
+		// The country's - the invasion and the planner's line - come with the agent's hours.
+		Assert.Equal(new long[] { 5, 6 }, journal.Hours(Headquarters));
+		Assert.Equal(2, journal.Of(Headquarters, 6).Count);
+		Assert.Equal(2, journal.Of(Other, 6).Count);
+		Assert.Single(journal.OfUnit(Infantry));
+		Assert.Equal(2, journal.OfUnit(201).Count);
+	}
+
+	[Fact]
 	public void The_game_side_journal_takes_what_was_written_and_wants_its_own_country_alone()
 	{
 		var journal = new CAiJournal(new OpenHOI3.Sim.Countries.CCountryTag("GER"));

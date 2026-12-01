@@ -227,6 +227,16 @@ internal static class CHeadlessTrial
 							OpenHOI3.Sim.Agents.Journal.CJournalFallBack fallBack => "fallback " + fallBack.Outcome,
 							OpenHOI3.Sim.Agents.Journal.CJournalMarch march => "march " + march.Kind,
 							OpenHOI3.Sim.Agents.Journal.CJournalParadrop paradrop => "paradrop " + paradrop.Kind,
+							OpenHOI3.Sim.Agents.Journal.CJournalSealiftTarget sealiftTarget => "sealift target " + sealiftTarget.Why,
+							OpenHOI3.Sim.Agents.Journal.CJournalSealiftArea sealiftArea => sealiftArea.Want < 1 ? "sealift area wants nothing"
+								: sealiftArea.Target > 0 ? "sealift area with a target" : "sealift area without a target",
+							OpenHOI3.Sim.Agents.Journal.CJournalSealiftPick pick => pick.Picked != 0 ? "sealift pick" : "sealift pick none",
+							OpenHOI3.Sim.Agents.Journal.CJournalSealiftPlan plan => plan.Debark > 0 ? "sealift plan paired" : "sealift plan none",
+							OpenHOI3.Sim.Agents.Journal.CJournalSealiftBoard => "sealift board",
+							OpenHOI3.Sim.Agents.Journal.CJournalSail sail => "sail " + sail.Outcome,
+							OpenHOI3.Sim.Agents.Journal.CJournalArrivalBoard => "boarded on arrival",
+							OpenHOI3.Sim.Agents.Journal.CJournalInvasion invasion => "invasion " + invasion.Step,
+							OpenHOI3.Sim.Agents.Journal.CJournalNote note => "note " + note.Topic,
 							_ => entry.GetType().Name,
 						};
 						journalCounts[kind] = journalCounts.GetValueOrDefault(kind) + 1;

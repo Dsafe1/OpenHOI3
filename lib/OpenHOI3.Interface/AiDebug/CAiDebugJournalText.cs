@@ -253,6 +253,13 @@ public static class CAiDebugJournalText
 			+ (fallBack.Sent.First(send => send.Unit == unit).Taken ? "" : " - the move not taken"),
 		CJournalMarch march => March(march, province),
 		CJournalParadrop paradrop => Paradrop(paradrop, province, _ => paradrop.Unit == unit ? "it" : "an army"),
+		CJournalSealiftTarget target => SealiftTarget(target, province),
+		CJournalSealiftPick pick => "picked for the sealift to " + province(pick.Area) + ", the highest score",
+		CJournalSealiftBoard board => board.Boarded.Contains(unit) ? "boarded at " + province(board.Embark) + " for " + province(board.Debark)
+			: board.Marching.Contains(unit) ? "marched to embark at " + province(board.Embark) : "sent as a transport to " + province(board.Embark),
+		CJournalSail sail => sail.Fleet == unit ? Sail(sail, province, _ => "it") : "sent to escort a transport for " + province(sail.Debark),
+		CJournalArrivalBoard arrival => ArrivalBoard(arrival, province, id => id == unit ? "it" : "a transport"),
+		CJournalInvasion invasion => Invasion(invasion, province, _ => "it"),
 		_ => entry.ToString(),
 	};
 
@@ -329,6 +336,111 @@ public static class CAiDebugJournalText
 		EJournalParadrop.Dropped => "paradrop on " + province(entry.Province) + (entry.Unit != 0 ? " with " + unit(entry.Unit) : " by a loaded transport"),
 		_ => entry.Kind.ToString(),
 	};
+
+	/// <summary>A sealift target set or cleared, and why.</summary>
+	public static string SealiftTarget(CJournalSealiftTarget entry, Func<int, string> province)
+	{
+		string what = entry.Target > 0 ? "sealift target " + province(entry.Target) : "sealift target cleared";
+		return what + (entry.Was > 0 ? " (was " + province(entry.Was) + ")" : "") + " - " + entry.Why;
+	}
+
+	/// <summary>An area as the sealift's fill met it.</summary>
+	public static string SealiftArea(CJournalSealiftArea entry, Func<int, string> province)
+	{
+		string head = "area of " + province(entry.Area) + (entry.Enemy ? " (enemy)" : "") + ": need " + entry.Need.ToString(CultureInfo.InvariantCulture)
+			+ ", have " + entry.Have.ToString(CultureInfo.InvariantCulture)
+			+ (entry.Extra > 0 ? ", stranded to take " + entry.Extra.ToString(CultureInfo.InvariantCulture) : "")
+			+ ", wants " + entry.Want.ToString(CultureInfo.InvariantCulture);
+		return head + (entry.Want < 1 ? " - nothing" : entry.Target > 0 ? " - target " + province(entry.Target) : " - no landing or port found");
+	}
+
+	/// <summary>A sealift pick: the candidates' scores, the highest first, the one taken starred.</summary>
+	public static string SealiftPick(CJournalSealiftPick entry, Func<int, string> province, Func<int, string> unit)
+	{
+		return "for " + province(entry.Area) + ": " + (entry.Scores.Count == 0 ? "no candidate"
+			: string.Join(", ", entry.Scores.OrderByDescending(score => score.Key)
+				.Select(score => unit(score.Id) + " " + score.Key.ToString("0.##", CultureInfo.InvariantCulture) + (score.Id == entry.Picked ? "*" : ""))))
+			+ (entry.Picked == 0 && entry.Scores.Count > 0 ? " - none above nought" : "");
+	}
+
+	/// <summary>The plan's embark and debark: as they were, the votes, and what they came to.</summary>
+	public static string SealiftPlan(CJournalSealiftPlan entry, Func<int, string> province)
+	{
+		string listed = entry.Listed.ToString(CultureInfo.InvariantCulture) + " listed for the sea, weight " + entry.Weight.ToString(CultureInfo.InvariantCulture);
+		string was = entry.WasDebark > 0 ? "; had " + province(entry.WasEmbark) + " -> " + province(entry.WasDebark) + (entry.Cleared ? ", cleared" : "") : "";
+		string votes = entry.Votes.Count > 0
+			? "; votes " + string.Join(", ", entry.Votes.Select(vote => province(vote.Id) + " " + vote.Key.ToString("0", CultureInfo.InvariantCulture)))
+			: "";
+		string tried = entry.Tried.Count > 0 ? "; no embark port for " + string.Join(", ", entry.Tried.Select(province)) : "";
+		string now = entry.Debark > 0 ? "; embark " + province(entry.Embark) + ", debark " + province(entry.Debark) : "; no embark and debark";
+		return listed + was + votes + tried + now;
+	}
+
+	/// <summary>The boarding at embark.</summary>
+	public static string SealiftBoard(CJournalSealiftBoard entry, Func<int, string> province, Func<int, string> unit)
+	{
+		return "at " + province(entry.Embark) + " for " + province(entry.Debark) + ": troops weight " + entry.Troops.ToString(CultureInfo.InvariantCulture)
+			+ ", room there " + entry.Capacity.ToString(CultureInfo.InvariantCulture)
+			+ (entry.Boarded.Count > 0 ? "; boarded " + Units(entry.Boarded, unit) : "")
+			+ (entry.Marching.Count > 0 ? "; marching there " + Units(entry.Marching, unit) : "")
+			+ (entry.TransportsSent.Count > 0 ? "; transports sent " + Units(entry.TransportsSent, unit) : "")
+			+ (entry.Merged ? "; the transports there merged" : "");
+	}
+
+	/// <summary>The sailing step's decision for a transport.</summary>
+	public static string Sail(CJournalSail entry, Func<int, string> province, Func<int, string> unit)
+	{
+		string head = unit(entry.Fleet) + ", " + entry.Aboard.ToString(CultureInfo.InvariantCulture) + " aboard: ";
+		string still = entry.Waiting
+			? entry.Fits ? "someone still to come who fits, nearest " + entry.Hours.ToString("0", CultureInfo.InvariantCulture) + " hours off"
+				: "someone still to come who does not fit"
+			: "nobody still to come";
+		string stand = (entry.MayStand ? "may stand in " : "may not stand in ") + province(entry.Debark);
+		string what = entry.Outcome switch
+		{
+			EJournalSail.Waiting => "waits",
+			EJournalSail.NavalStance => "stays - naval stance 0",
+			EJournalSail.GatheringEscorts => "stays - escorts sent to join it: " + Units(entry.Escorts, unit),
+			EJournalSail.Transport => "sails to " + province(entry.Target) + " under a transport",
+			EJournalSail.InvasionBeside => "sails to invade " + province(entry.Target) + ", beside a full debark",
+			_ => "sails to invade " + province(entry.Target),
+		};
+		return head + still + "; " + stand + " - " + what;
+	}
+
+	/// <summary>A boarding on arrival at embark.</summary>
+	public static string ArrivalBoard(CJournalArrivalBoard entry, Func<int, string> province, Func<int, string> unit)
+	{
+		return unit(entry.Unit) + " boarded " + unit(entry.Fleet) + " on arriving at " + province(entry.Province);
+	}
+
+	/// <summary>A step of an invasion's hour.</summary>
+	public static string Invasion(CJournalInvasion entry, Func<int, string> province, Func<int, string> unit)
+	{
+		string head = "invasion of " + province(entry.Objective) + (entry.Port > 0 ? " from " + province(entry.Port) : "") + " ("
+			+ entry.Force.ToString(CultureInfo.InvariantCulture) + " land units, " + entry.Fleets.ToString(CultureInfo.InvariantCulture) + " fleets): ";
+		string load = " - aboard " + entry.Aboard.ToString(CultureInfo.InvariantCulture) + " of " + entry.Capacity.ToString(CultureInfo.InvariantCulture)
+			+ (entry.Walking > 0 ? ", " + entry.Walking.ToString(CultureInfo.InvariantCulture) + " still walking" : "");
+		return head + entry.Step switch
+		{
+			EJournalInvasion.OverNoForce => "over - no fleet or no land force left",
+			EJournalInvasion.OverAllAshore => "over - every unit can walk there",
+			EJournalInvasion.OverNoRoom => "over - the fleets cannot carry the smallest unit",
+			EJournalInvasion.OverObjectiveNotEnemy => "over - the objective is no enemy's",
+			EJournalInvasion.OverWeak => "over - a unit aboard worn under the bar, the landing defended",
+			EJournalInvasion.NoPort => "over - no embarkation port",
+			EJournalInvasion.PortChosen => "embarkation port " + province(entry.Province),
+			EJournalInvasion.Merged => "fleets merged into " + unit(entry.Fleet) + " at " + province(entry.Province),
+			EJournalInvasion.Loaded => "loaded at " + province(entry.Province) + load,
+			EJournalInvasion.WaitingForWalkers => "waits at " + province(entry.Province) + " for those walking there" + load,
+			EJournalInvasion.ToPort => unit(entry.Fleet) + " to the embarkation port " + province(entry.Province) + load,
+			EJournalInvasion.CarriedToObjective => unit(entry.Fleet) + " carries the force to " + province(entry.Province) + ", no enemy's" + load,
+			EJournalInvasion.Landing => unit(entry.Fleet) + " invades " + province(entry.Province) + load,
+			EJournalInvasion.NoLanding => "over - no landing left; the area fails for the month",
+			EJournalInvasion.NoArea => "over - the objective lies in no area",
+			_ => entry.Step.ToString(),
+		};
+	}
 
 	/// <summary>The units a list holds, by name, for an attack's lines.</summary>
 	public static string Units(IReadOnlyList<int> units, Func<int, string> unit)
