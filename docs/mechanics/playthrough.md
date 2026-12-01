@@ -15,8 +15,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
 - **An enhanced game's only** (`CPlaythrough.IsRecording`: `Rules.Enhanced`). A faithful game records nothing and its
   save stays the original's key for key.
 - **Read by nothing in the game**: no rule, AI or screen of the engine's reads it. So it is in neither the state's hash
-  nor the play checksum, and recording it changes nothing - checked by the state's hash, every midnight of a 1936-1945
-  game the same with it as without (section 8).
+  nor the play checksum, and recording it changes nothing - checked by the state's hash, every midnight of 1936 and
+  1937 the same in an enhanced game with it and without it (section 8).
 - **The same on every machine**: it records by reading the game and from the game's own passes, never in an AI step, so
   every machine of a game between machines, a replay and a following client each make the same record from the same game.
   It travels between machines in the save, as the statistics record does.
@@ -44,7 +44,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
     retreat (`ELossCause`); summed per unit, cause and month, as one row a loss would be some 12 million rows in 1936-1944;
   - **a unit leaving a battle** (`CCombatSide.Remove`), with its damage dealt and taken before it is forgotten, and **a
     battle's end** (`CCombats.Finish`), with every unit still on each side, its damage, every country of each side and
-    each side's commander, before the units are let go;
+    each side's commander, before the units are let go - a convoy raid's fight passed over, being no battle of the
+    game's list and never finished, and told as the raid;
   - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
     which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
     transports before and after, the raider's losses;
@@ -184,12 +185,30 @@ every read of the game (`modwindows.md`):
   after the load, for reasons of their own (`docs/enhanced.md`, *A whole game's replay*), so what each records after
   differs with them: 26 of the 35 tables were still the same after 72 hours.
 - `tests/OpenHOI3.Tests/Lua/LuaPagesTests.cs`: a page asking about a unit, and finding rows by a text.
-- A 1936-1945 game, Their Finest Hour as an enhanced game, nobody playing (`OpenHOI3.SaveCheck headless <install> 1945
-  enhanced hash saves=...`, then `OpenHOI3.SaveCheck playthrough <install> 1945.hoi3`) - the figures are the
-  measurement's, below.
+- **Recording changes nothing**, 2026-12-01: `OpenHOI3.SaveCheck headless <install> 1938 enhanced hash`, and the same
+  with `noplaythrough` (a tool's switch turning the record off) - 730 of 730 midnights the same, every part of the hash.
+- **A 1936-1945 game**, 2026-12-01: Their Finest Hour as an enhanced game, nobody playing (`OpenHOI3.SaveCheck headless
+  <install> 1945 enhanced hash saves=...`, then `OpenHOI3.SaveCheck playthrough <install> 1945.hoi3`):
+
+  | | |
+  | --- | --- |
+  | the save of 1 January 1945 | 31.0 MB, of which the record 9.8 MB (31.6%) |
+  | rows | 2,391,601 - half the block the units' moves, 1.23 million rows, 4.8 MB |
+  | read back alone | 480 ms; 113 MB in memory by the layout, 144 MB by the heap |
+  | the whole save loaded | 4.1 s |
+  | written again after the load | the same, word for word |
+  | a unit's page (14 lookups) | 0.022 ms on average, 3.2 ms the longest, over 300 units |
+  | a unit's whole route | 0.005 ms, 166 moves on average |
+  | a battle's, a leader's, a province's | 0.002, 0.005 and 0.005 ms |
+  | a country's whole game (18 lookups, 25,500 rows) | 0.23 ms |
+  | play, 1936-1944 | 1,247 s; 1,226 s in a run on an older main writing a replay recording instead - not a clean comparison |
+
+  Before the convoy fights were passed over (section 2), the same game held some 3,900 battles started and never ended,
+  and every save a list of them as open: found by writing the record again after a load.
 
 ## Not established
 
 - Whether a lobby rule turns it off, as the statistics record's does.
 - Which pages a mod will want, and so which tables to keep, drop or make smaller - the point of building the pages first.
-- The moves' size: kept as each unit's path of neighbours, a measurement packed them 71% smaller; not done yet.
+- The moves' size: kept as each unit's path of neighbours, a measurement packed them 71% smaller; not done yet. They
+  are half the record of a 1945 save.

@@ -59,7 +59,7 @@ internal static class CPlaythroughCheck
 		Console.WriteLine();
 		Console.WriteLine("| table | rows | in the save |");
 		Console.WriteLine("| --- | --- | --- |");
-		foreach (ClausewitzNode table in ClausewitzParser.Parse(block).Children.Single().Children.Where(child => child.IsBlock))
+		foreach (ClausewitzNode table in ClausewitzParser.Parse(block).Children.Single().Children.Where(child => child.IsBlock && record.TableNamed(child.Key) is not null))
 		{
 			long letters = table.Children.Where(year => year.IsBlock).Sum(year => (long)(year.Children.ElementAtOrDefault(2)?.Value?.Length ?? 0));
 			int rows = record.TableNamed(table.Key)?.Count ?? 0;

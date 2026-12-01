@@ -18,10 +18,18 @@ internal static class CToolRules
 
 	public const string WithoutSwitch = "without=";
 
+	/// <summary>An enhanced game made to record no playthrough, to check that recording changes nothing (playthrough.md).</summary>
+	public const string NoPlaythroughSwitch = "noplaythrough";
+
 	/// <summary>Sets the game's rules by the arguments, and says in a line what they then are where it changed them.</summary>
 	public static void Apply(CGameState state, IReadOnlyList<string> args)
 	{
 		bool changed = false;
+		if (args.Contains(NoPlaythroughSwitch))
+		{
+			state.Playthrough.TurnedOff = true;
+			Console.WriteLine("the playthrough record: off");
+		}
 		if (args.Contains(EnhancedSwitch) && !state.Rules.Enhanced)
 		{
 			state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
