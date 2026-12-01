@@ -210,6 +210,13 @@ public sealed class CGameState
 	public IReadOnlyDictionary<string, CSubUnitType> SubUnitTypes { get; init; } =
 		new Dictionary<string, CSubUnitType>(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// The type that stands for each of the original's named types, where the unit files of an enhanced game say what
+	/// their types count as (<see cref="CNamedTypes.Standards"/>); null in any other game, where the type under a named
+	/// type's key stands for it. Asked through <see cref="CNamedTypes.Find"/>.
+	/// </summary>
+	public IReadOnlyDictionary<ENamedType, CSubUnitType>? NamedStandards { get; init; }
+
 	/// <summary>The combined arms groups, in the order their file lists them.</summary>
 	public IReadOnlyList<CCombinedArmsGroup> CombinedArmsGroups { get; init; } = Array.Empty<CCombinedArmsGroup>();
 

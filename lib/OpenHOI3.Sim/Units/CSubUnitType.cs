@@ -33,10 +33,30 @@ public sealed class CSubUnitType
 	public string Key { get; }
 
 	/// <summary>
-	/// Which of the original's named types it is, by its key, or null for any other. What a rule asks where the original
-	/// asks whether a type is the one it knows by name (<see cref="CNamedTypes"/>).
+	/// Which of the original's named types it is, or null for any other: by its key, and in an enhanced game by what its
+	/// file says it counts as (<c>openhoi_counts_as</c>), which the reader of the unit files sets. What a rule asks where
+	/// the original asks whether a type is the one it knows by name (<see cref="CNamedTypes"/>).
 	/// </summary>
-	public ENamedType? Named { get; }
+	public ENamedType? Named { get; set; }
+
+	/// <summary>
+	/// An enhanced game's <c>openhoi_standard = yes</c>: of the types that count as one named type, the one the engine
+	/// takes where it makes a unit of that type or takes a figure of it (<see cref="CNamedTypes.Find"/>).
+	/// </summary>
+	public bool IsStandard { get; set; }
+
+	/// <summary>
+	/// An enhanced game's <c>openhoi_garrison_rating</c>: what a brigade of the type adds to a unit's garrison score, in
+	/// place of the figure of the named type it counts as; null where its file gives none.
+	/// </summary>
+	public int? GarrisonRating { get; set; }
+
+	/// <summary>
+	/// An enhanced game's <c>openhoi_invasion_rating</c>: what a brigade of the type adds to a unit's rating for an
+	/// invasion, in place of the figure of the named type it counts as or of the one worked from its own; null where its
+	/// file gives none.
+	/// </summary>
+	public CFixedPoint? InvasionRating { get; set; }
 
 	public EUnitBranch Branch { get; }
 

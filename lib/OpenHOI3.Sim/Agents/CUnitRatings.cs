@@ -70,8 +70,17 @@ public static class CUnitRatings
 		return System.Math.Clamp(rating, 1f, 100f);
 	}
 
-	/// <summary>What a brigade of a type adds to a unit's garrison score: the original's six figures, by the types it names.</summary>
-	public static int GarrisonScore(CSubUnitType type) => type.Named switch
+	/// <summary>An enhanced game's key in a unit's file: what a brigade of the type adds to a unit's garrison score, whole.</summary>
+	public const string GarrisonRatingKey = "openhoi_garrison_rating";
+
+	/// <summary>An enhanced game's key in a unit's file: what a brigade of the type adds to a unit's rating for an invasion.</summary>
+	public const string InvasionRatingKey = "openhoi_invasion_rating";
+
+	/// <summary>
+	/// What a brigade of a type adds to a unit's garrison score: the figure its file gives where an enhanced game's does,
+	/// else the original's six, by the named type it is.
+	/// </summary>
+	public static int GarrisonScore(CSubUnitType type) => type.GarrisonRating ?? type.Named switch
 	{
 		ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade => 100,
 		ENamedType.MilitiaBrigade => 90,
@@ -82,16 +91,24 @@ public static class CUnitRatings
 	};
 
 	/// <summary>
-	/// What a brigade of a type the original names adds to a unit's rating for an invasion - a marine 100, infantry 50,
-	/// police, garrisons, militia and a headquarters 1 - or null for any other, whose share is worked from its figures.
+	/// What a brigade of a type adds to a unit's rating for an invasion: the figure its file gives where an enhanced
+	/// game's does; else the original's for a type it names - a marine 100, infantry 50, police, garrisons, militia and a
+	/// headquarters 1; or null for any other, whose share is worked from its figures.
 	/// </summary>
-	public static double? InvasionScore(CSubUnitType type) => type.Named switch
+	public static double? InvasionScore(CSubUnitType type)
 	{
-		ENamedType.MarineBrigade => 100.0,
-		ENamedType.InfantryBrigade => 50.0,
-		ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade or ENamedType.MilitiaBrigade or ENamedType.HqBrigade => 1.0,
-		_ => null,
-	};
+		if (type.InvasionRating is { } given)
+		{
+			return given.Raw / 1000.0;
+		}
+		return type.Named switch
+		{
+			ENamedType.MarineBrigade => 100.0,
+			ENamedType.InfantryBrigade => 50.0,
+			ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade or ENamedType.MilitiaBrigade or ENamedType.HqBrigade => 1.0,
+			_ => null,
+		};
+	}
 
 	/// <summary>
 	/// How fit a unit is to land on an enemy's coast, 0 to 100: its brigades' mean strength share, times their mean weight

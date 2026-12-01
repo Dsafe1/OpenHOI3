@@ -61,6 +61,8 @@ public static class CSubUnitTypeReader
 	{
 		warn ??= CDiagnostics.Problem;
 		bool cutToThree = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.UnitFigureDecimals);
+		// What a unit's file says the unit is to the AI is read for an enhanced game alone (units.md, section 10.1).
+		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
 		var adjusters = new HashSet<string>(Circumstances, StringComparer.OrdinalIgnoreCase);
 		adjusters.UnionWith(terrains);
 
@@ -124,7 +126,7 @@ public static class CSubUnitTypeReader
 				CSubUnitStatsReader.Read(block, type.Stats, Statistics.Contains, adjusters.Contains,
 					entry => ReadOther(type, entry, file, amphibious,
 						other => Report(file, other.Line, $"{type.Key}: '{(other.IsBlock ? other.Key + " { }" : other.Key)}' is a key of a unit type that is not understood"),
-						NotNumber),
+						NotNumber, enhanced, (at, message) => Report(file, at.Line, $"{type.Key}: {message}")),
 					NotNumber, cutToThree);
 				types.Add(type);
 				fileOf[type] = file;
@@ -207,10 +209,14 @@ public static class CSubUnitTypeReader
 
 	private static void ReadOther(CSubUnitType type, ClausewitzNode entry, string file,
 		List<(CSubUnitType Type, string File, ClausewitzNode Brigade)> amphibious, Action<ClausewitzNode> unknownKey,
-		Action<ClausewitzNode, string> notNumber)
+		Action<ClausewitzNode, string> notNumber, bool enhanced, Action<ClausewitzNode, string> fault)
 	{
 		string key = entry.Key!;
-		if (entry.IsBlock && key.Equals(ExtraAmphibiousDefence, StringComparison.OrdinalIgnoreCase))
+		if (key.StartsWith(DeclarationPrefix, StringComparison.OrdinalIgnoreCase))
+		{
+			ReadDeclaration(type, entry, enhanced, unknownKey, fault);
+		}
+		else if (entry.IsBlock && key.Equals(ExtraAmphibiousDefence, StringComparison.OrdinalIgnoreCase))
 		{
 			// Every key a kind of brigade and its number, a name written twice keeping the last.
 			foreach (ClausewitzNode brigade in entry.Children)
@@ -255,6 +261,84 @@ public static class CSubUnitTypeReader
 		else
 		{
 			unknownKey(entry);
+		}
+	}
+
+	/// <summary>What every key of this engine's own in a unit's file begins with.</summary>
+	public const string DeclarationPrefix = "openhoi_";
+
+	/// <summary>
+	/// One key of this engine's own in a unit's file - what the unit is to the AI (<c>docs/mechanics/units.md</c>,
+	/// section 10.1). Each is a single value, a block being what the original cannot step over in a unit's file; in a
+	/// game that is not an enhanced one every such key is reported and does nothing.
+	/// </summary>
+	private static void ReadDeclaration(CSubUnitType type, ClausewitzNode entry, bool enhanced, Action<ClausewitzNode> unknownKey,
+		Action<ClausewitzNode, string> fault)
+	{
+		string key = entry.Key!;
+		bool countsAs = key.Equals(CNamedTypes.CountsAsKey, StringComparison.OrdinalIgnoreCase);
+		bool standard = key.Equals(CNamedTypes.StandardKey, StringComparison.OrdinalIgnoreCase);
+		bool garrison = key.Equals(Sim.Agents.CUnitRatings.GarrisonRatingKey, StringComparison.OrdinalIgnoreCase);
+		bool invasion = key.Equals(Sim.Agents.CUnitRatings.InvasionRatingKey, StringComparison.OrdinalIgnoreCase);
+		if (!countsAs && !standard && !garrison && !invasion)
+		{
+			unknownKey(entry);
+			return;
+		}
+		if (!enhanced)
+		{
+			fault(entry, $"'{key}' is read in an enhanced game alone, and no layer has {Rules.CRulesReader.FileName}: it was ignored");
+			return;
+		}
+		if (entry.IsBlock || entry.Value is not { Length: > 0 } value)
+		{
+			fault(entry, $"'{key}' takes one value and was ignored");
+			return;
+		}
+		if (countsAs)
+		{
+			if (CNamedTypes.Of(value) is not { } named)
+			{
+				fault(entry, $"'{key} = {value}' names none of the original's named unit types and was ignored");
+			}
+			else if (CNamedTypes.Branch(named) != type.Branch)
+			{
+				fault(entry, $"'{key} = {value}' names a type of another of land, sea and air than the unit's own and was ignored");
+			}
+			else
+			{
+				type.Named = named;
+			}
+		}
+		else if (standard)
+		{
+			if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+			{
+				type.IsStandard = true;
+			}
+			else if (!value.Equals("no", StringComparison.OrdinalIgnoreCase))
+			{
+				fault(entry, $"'{key} = {value}' is neither yes nor no and was ignored");
+			}
+		}
+		else if (garrison)
+		{
+			if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int rating))
+			{
+				type.GarrisonRating = rating;
+			}
+			else
+			{
+				fault(entry, $"'{key} = {value}' is no whole number and was ignored");
+			}
+		}
+		else if (CFixedPoint.TryParse(value, out CFixedPoint rating))
+		{
+			type.InvasionRating = rating;
+		}
+		else
+		{
+			fault(entry, $"'{key} = {value}' is no number and was ignored");
 		}
 	}
 

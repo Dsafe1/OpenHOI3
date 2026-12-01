@@ -135,10 +135,16 @@ public static class CGameStateLoader
 			terrainNames.Add(terrain.Name);
 		}
 		var unitTypes = new Dictionary<string, CSubUnitType>(StringComparer.OrdinalIgnoreCase);
-		foreach (CSubUnitType type in CSubUnitTypeReader.Read(directories, terrainNames, warn))
+		List<CSubUnitType> typesRead = CSubUnitTypeReader.Read(directories, terrainNames, warn);
+		foreach (CSubUnitType type in typesRead)
 		{
 			unitTypes[type.Key] = type;
 		}
+		// An enhanced game's unit files say what their types count as: which one stands for each named type, in the
+		// database's order (units.md, section 10.1).
+		IReadOnlyDictionary<ENamedType, CSubUnitType>? namedStandards = Rules.CRulesReader.IsEnhanced(directories)
+			? CNamedTypes.Standards(typesRead.OrderBy(type => type.DatabaseIndex), warn)
+			: null;
 
 		List<CTechnologyCategory> categories = CTechnologyReader.ReadCategories(directories, warn);
 		// Every declaration goes to the game state, which lists a name declared twice by its later; the history names the later.
@@ -184,6 +190,7 @@ public static class CGameStateLoader
 		{
 			TechnologyFolders = CTechnologyReader.ReadFolders(directories),
 			SubUnitTypes = unitTypes,
+			NamedStandards = namedStandards,
 			CombinedArmsGroups = CCombinedArmsReader.Read(directories, warn),
 			Terrains = map.Terrains,
 			Tactics = CCombatTacticReader.Read(directories, warn),

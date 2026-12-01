@@ -63,13 +63,19 @@ public static class CAircraftWants
 		return types;
 	}
 
-	/// <summary>A type's place in the plan's counts: one past its place in the order.</summary>
+	/// <summary>The place in the plan's counts of the type that stands for a named type, or -1 where none does.</summary>
 	public static int IndexOf(CGameState state, ENamedType named)
+	{
+		return CNamedTypes.Find(state, named) is { } type ? IndexOf(state, type) : -1;
+	}
+
+	/// <summary>A type's place in the plan's counts: one past its place in the order.</summary>
+	public static int IndexOf(CGameState state, CSubUnitType type)
 	{
 		IReadOnlyList<CSubUnitType> types = Order(state);
 		for (int index = 0; index < types.Count; index++)
 		{
-			if (types[index].Named == named)
+			if (ReferenceEquals(types[index], type))
 			{
 				return index + 1;
 			}
