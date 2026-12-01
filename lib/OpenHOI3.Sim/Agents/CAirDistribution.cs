@@ -39,22 +39,47 @@ public static class CAirDistribution
 		int capitalTheatre = country.Capital > 0 && country.Capital < state.Provinces.Count
 			? state.Province(country.Capital).TheatreId : 0;
 		var moved = new HashSet<CUnit>();
-		// Each agent's group difference as the pass finds it, and what the pass has moved to it (+) or from it (-) since.
+		// The groups each listed type's want may stand under: that of every type that counts as it - one, the type's own,
+		// where no unit file says otherwise; several where an enhanced game's want is written on another type that
+		// counts as it (units.md, section 10.2).
+		var groups = new List<int>[Listed.Length];
+		for (int i = 0; i < Listed.Length; i++)
+		{
+			groups[i] = new List<int>();
+		}
+		foreach (CSubUnitType type in state.SubUnitTypes.Values)
+		{
+			int i = type.Named is { } named ? System.Array.IndexOf(Listed, named) : -1;
+			if (i < 0)
+			{
+				continue;
+			}
+			int group = CPlanWants.GroupOf(state, type).DatabaseIndex;
+			if (!groups[i].Contains(group))
+			{
+				groups[i].Add(group);
+			}
+		}
+		// Each agent's group difference for each listed type as the pass finds it, and what the pass has moved to it (+)
+		// or from it (-) since.
 		var differences = new Dictionary<CAgent, int[]>();
 		var tallies = new Dictionary<CAgent, int[]>();
-		int size = state.SubUnitTypes.Count + 1;
 		foreach (CAgent agent in country.UnitAi.Agents)
 		{
 			if (agent.Unit is { } unit)
 			{
-				differences[agent] = CPlanWants.GroupDifference(state, unit);
-				tallies[agent] = new int[size];
+				int[] byGroup = CPlanWants.GroupDifference(state, unit);
+				var byListed = new int[Listed.Length];
+				for (int i = 0; i < Listed.Length; i++)
+				{
+					foreach (int group in groups[i])
+					{
+						byListed[i] += byGroup[group];
+					}
+				}
+				differences[agent] = byListed;
+				tallies[agent] = new int[Listed.Length];
 			}
-		}
-		var groups = new List<int>();
-		foreach (ENamedType named in Listed)
-		{
-			groups.Add(CNamedTypes.Find(state, named) is { } type ? CPlanWants.GroupOf(state, type).DatabaseIndex : -1);
 		}
 		foreach (CAgent agent in country.UnitAi.Agents)
 		{
@@ -78,14 +103,13 @@ public static class CAirDistribution
 					long gain = 0;
 					for (int i = 0; i < Listed.Length; i++)
 					{
-						int g = groups[i];
-						if (counts[i] == 0 || g < 0)
+						if (counts[i] == 0 || groups[i].Count == 0)
 						{
 							continue;
 						}
-						int mine = differences[agent][g] - tallies[agent][g] - counts[i];
+						int mine = differences[agent][i] - tallies[agent][i] - counts[i];
 						int theirs = current is not null && differences.TryGetValue(current, out int[]? diff)
-							? diff[g] + counts[i] - tallies[current][g]
+							? diff[i] + counts[i] - tallies[current][i]
 							: NoAgent + counts[i];
 						gain += mine - theirs;
 					}
@@ -106,14 +130,14 @@ public static class CAirDistribution
 				{
 					for (int i = 0; i < Listed.Length; i++)
 					{
-						if (counts[i] == 0 || groups[i] < 0)
+						if (counts[i] == 0 || groups[i].Count == 0)
 						{
 							continue;
 						}
-						tallies[agent][groups[i]] += counts[i];
+						tallies[agent][i] += counts[i];
 						if (current is not null && tallies.TryGetValue(current, out int[]? from))
 						{
-							from[groups[i]] -= counts[i];
+							from[i] -= counts[i];
 						}
 					}
 				}

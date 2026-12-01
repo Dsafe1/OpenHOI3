@@ -687,6 +687,13 @@ there is takes its place - the original keeps whatever it found under that key a
 own call. Until a script reads it - Their Finest Hour's and BlackICE's have the line commented out - the chains
 decide the theatres screen's rows and which theatre an air unit is moved to, and no country's building.
 
+**What reads a want, in all**: the theatres screen and its areas' rows; the scripts' call; and one decision of the
+AI's, the aircraft moved between theatres (`agents.md`, section 10.3), which asks only for the tactical, strategic
+and naval bombers, the transport planes and the paratroops. That rule finds each of the five under **every type that
+counts as it**, their groups' shortfalls added - one type, the original's, where no file says otherwise - so a want
+an enhanced game's chain writes on a mod's own bomber is seen. The wants of the land and the sea decide nothing the
+AI does; a country the AI runs has none, its plans asking for aircraft alone.
+
 ## What is not built
 
 - ~~**Most of what a unit does**: it does not move and is not on the map.~~ Built: the
