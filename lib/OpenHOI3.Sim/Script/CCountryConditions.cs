@@ -240,7 +240,7 @@ public static class CCountryConditions
 			}
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
-				if (brigade.Type.Key != HeadquartersBrigade)
+				if (brigade.Type.Named != ENamedType.HqBrigade)
 				{
 					count++;
 				}
@@ -262,9 +262,6 @@ public static class CCountryConditions
 		}
 		return count;
 	}
-
-	/// <summary>The unit type of a headquarters' brigade.</summary>
-	public const string HeadquartersBrigade = "hq_brigade";
 
 	private static bool IsLand(CUnit unit)
 	{

@@ -594,8 +594,8 @@ public static class CInvasionPlanner
 	/// <summary>The province whose area Britain is kept out of while Germany holds it: Oslo, by its number.</summary>
 	public const int BrakedProvince = 812;
 
-	/// <summary>The type whose unlocking lets the Allies land where they are kept out.</summary>
-	public const string AssaultShip = "assault_ship";
+	/// <summary>The key of the type whose unlocking lets the Allies land where they are kept out.</summary>
+	public static string AssaultShip => CNamedTypes.Key(ENamedType.AssaultShip);
 
 	/// <summary>
 	/// Whether the country may invade an area at all: its own land always; a faction member not its leader not without
@@ -633,7 +633,7 @@ public static class CInvasionPlanner
 		{
 			return true;
 		}
-		if (state.SubUnitTypes.TryGetValue(AssaultShip, out CSubUnitType? ship)
+		if (CNamedTypes.Find(state, ENamedType.AssaultShip) is { } ship
 			&& CUnitAvailability.IsUnlocked(state, country, ship) && CUnitAvailability.IsUsableBy(country, ship))
 		{
 			return true;
@@ -863,7 +863,7 @@ public static class CInvasionPlanner
 	/// <summary>What one transport ship carries, whole, or nought where the type is not there.</summary>
 	private static long TransportCapacity(CGameState state)
 	{
-		return state.SubUnitTypes.TryGetValue("transport_ship", out CSubUnitType? transport)
+		return CNamedTypes.Find(state, ENamedType.TransportShip) is { } transport
 			? transport.Stats[CTransport.TransportCapability].Raw / Whole
 			: 0;
 	}
@@ -1218,7 +1218,7 @@ public static class CInvasionPlanner
 	/// <summary>An infantry brigade's weight aboard, the measure of the lift the AI wants before it invades at all.</summary>
 	private static long InfantryWeight(CGameState state)
 	{
-		return state.SubUnitTypes.TryGetValue("infantry_brigade", out CSubUnitType? infantry)
+		return CNamedTypes.Find(state, ENamedType.InfantryBrigade) is { } infantry
 			? infantry.Stats[CSubUnitType.TransportWeight].Raw / Whole
 			: 1;
 	}

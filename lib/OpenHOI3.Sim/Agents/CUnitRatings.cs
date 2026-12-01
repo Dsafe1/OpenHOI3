@@ -32,15 +32,7 @@ public static class CUnitRatings
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
 			fill += CFleetRegroup.StrengthShare(state, brigade);
-			score += brigade.Type.Key switch
-			{
-				"police_brigade" or "garrison_brigade" => 100,
-				"militia_brigade" => 90,
-				"paratrooper_brigade" or "marine_brigade" => 75,
-				"infantry_brigade" => 20,
-				"bergsjaeger_brigade" => 10,
-				_ => 1,
-			};
+			score += GarrisonScore(brigade.Type);
 		}
 		// The original's rating grows as the unit is worn, up to twice; an enhanced game's fix garrison_rating leaves that out.
 		long worn = state.Rules.Has(Rules.EFix.GarrisonRating) ? Whole : 2 * Whole - fill / n;
@@ -69,15 +61,7 @@ public static class CUnitRatings
 			long most = state.Country(unit.Owner) is { } owner ? CUnits.MaxStrength(state, owner, brigade).Raw : brigade.Stats[CSubUnitType.MaxStrength].Raw;
 			float share = most <= 0 ? 1f : (float)(brigade.Strength.Raw / 1000.0 / (most / 1000.0));
 			fill = (float)((double)fill + share);
-			score += brigade.Type.Key switch
-			{
-				"police_brigade" or "garrison_brigade" => 100,
-				"militia_brigade" => 90,
-				"paratrooper_brigade" or "marine_brigade" => 75,
-				"infantry_brigade" => 20,
-				"bergsjaeger_brigade" => 10,
-				_ => 1,
-			};
+			score += GarrisonScore(brigade.Type);
 		}
 		float mean = (float)((double)score / n);
 		float meanFill = (float)((double)fill / n);
@@ -85,6 +69,29 @@ public static class CUnitRatings
 		float rating = (float)(((double)mean + (2 - n) * 20) * worn);
 		return System.Math.Clamp(rating, 1f, 100f);
 	}
+
+	/// <summary>What a brigade of a type adds to a unit's garrison score: the original's six figures, by the types it names.</summary>
+	public static int GarrisonScore(CSubUnitType type) => type.Named switch
+	{
+		ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade => 100,
+		ENamedType.MilitiaBrigade => 90,
+		ENamedType.ParatrooperBrigade or ENamedType.MarineBrigade => 75,
+		ENamedType.InfantryBrigade => 20,
+		ENamedType.BergsjaegerBrigade => 10,
+		_ => 1,
+	};
+
+	/// <summary>
+	/// The weight the original gives a brigade of a type it names as a lander - a marine 100, infantry 50, police,
+	/// garrisons, militia and a headquarters 1 - or null for any other, whose weight is worked from its figures.
+	/// </summary>
+	public static double? LandingWeight(CSubUnitType type) => type.Named switch
+	{
+		ENamedType.MarineBrigade => 100.0,
+		ENamedType.InfantryBrigade => 50.0,
+		ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade or ENamedType.MilitiaBrigade or ENamedType.HqBrigade => 1.0,
+		_ => null,
+	};
 
 	/// <summary>
 	/// How fit a unit is to land on an enemy's coast, 0 to 100: its brigades' mean strength share, times their mean weight
@@ -110,14 +117,10 @@ public static class CUnitRatings
 				? (float)(CUnits.MaxStrength(state, owner, brigade).Raw / 1000.0)
 				: (float)(brigade.Stats[CSubUnitType.MaxStrength].Raw / 1000.0);
 			shares = strength / most + shares;
-			weights = (float)(brigade.Type.Key.ToLowerInvariant() switch
-			{
-				"marine_brigade" => weights + 100.0,
-				"infantry_brigade" => weights + 50.0,
-				"police_brigade" or "garrison_brigade" or "militia_brigade" or "hq_brigade" => weights + 1.0,
-				_ => (double)(float)(22.0 - (float)(brigade.Type.Stats[CSubUnitType.TransportWeight].Raw / 1000.0))
-					* ((double)(float)(AmphibiousAttack(brigade.Type) / 1000.0) + 1.0) + weights,
-			});
+			weights = (float)(LandingWeight(brigade.Type) is { } named
+				? weights + named
+				: (double)(float)(22.0 - (float)(brigade.Type.Stats[CSubUnitType.TransportWeight].Raw / 1000.0))
+					* ((double)(float)(AmphibiousAttack(brigade.Type) / 1000.0) + 1.0) + weights);
 		}
 		float fitness = shares / count * (weights / count) * (float)(count * 0.25);
 		return fitness > 100.0 ? 100f : fitness;

@@ -12,15 +12,6 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CAirRegroup
 {
-	private const string Interceptor = "interceptor";
-	private const string MultiRole = "multi_role";
-	private const string Cas = "cas";
-	private const string Cag = "cag";
-	private const string Tactical = "tactical_bomber";
-	private const string Naval = "naval_bomber";
-	private const string Strategic = "strategic_bomber";
-	private const string TransportPlane = "transport_plane";
-
 	/// <summary>A wing with more strategic attack than this, in thousandths, is a long-range one.</summary>
 	private const long LongRange = 50000;
 
@@ -71,8 +62,8 @@ public static class CAirRegroup
 				Trace(state, country, $"air regroup: {group.Name}#{group.Id} away, taken or empty");
 				continue;
 			}
-			Dictionary<string, int> counts = Count(group);
-			if (counts.GetValueOrDefault(Cag) > 0)
+			CNamedCounts counts = CNamedCounts.Of(group);
+			if (counts[ENamedType.Cag] > 0)
 			{
 				continue;
 			}
@@ -87,7 +78,7 @@ public static class CAirRegroup
 				state.Outbox.Add(new CCreateUnitCommand(country.Tag, id, EUnitKind.Air, group.Location, group.Base,
 					headquarters.Id));
 				state.Outbox.Add(new CTransferSubUnitCommand(country.Tag, wing.Id, id));
-				counts[wing.Type.Key] = counts.GetValueOrDefault(wing.Type.Key) - 1;
+				counts.Add(wing.Type, -1);
 				left--;
 				agent.RegroupAirPending = true;
 			}
@@ -102,11 +93,7 @@ public static class CAirRegroup
 				{
 					continue;
 				}
-				var together = new Dictionary<string, int>(counts);
-				foreach ((string key, int count) in Count(partner))
-				{
-					together[key] = together.GetValueOrDefault(key) + count;
-				}
+				CNamedCounts together = counts.With(CNamedCounts.Of(partner));
 				if (!MayJoin(together))
 				{
 					continue;
@@ -158,8 +145,8 @@ public static class CAirRegroup
 	private static long Bar(CUnit headquarters, CUnit group, long offensive, long other)
 	{
 		long bar = headquarters.Plan.AirStance == CUnitPlan.Offensive ? offensive : other;
-		Dictionary<string, int> counts = Count(group);
-		if (counts.GetValueOrDefault(Cag) > 0 || counts.GetValueOrDefault(Interceptor) > 0)
+		CNamedCounts counts = CNamedCounts.Of(group);
+		if (counts[ENamedType.Cag] > 0 || counts[ENamedType.Interceptor] > 0)
 		{
 			bar /= 2;
 		}
@@ -178,46 +165,36 @@ public static class CAirRegroup
 		return false;
 	}
 
-	private static Dictionary<string, int> Count(CUnit group)
-	{
-		var counts = new Dictionary<string, int>();
-		foreach (CSubUnit wing in group.SubUnits)
-		{
-			counts[wing.Type.Key] = counts.GetValueOrDefault(wing.Type.Key) + 1;
-		}
-		return counts;
-	}
-
 	private static bool IsLongRange(CUnit group)
 	{
 		return group.SubUnits.Count > 0 && group.SubUnits[0].Stats[Missions.CBombingOrders.StrategicAttack].Raw > LongRange;
 	}
 
 	/// <summary>Whether a wing breaks its group's mix: each role's own cap, and the roles it may not fly beside.</summary>
-	private static bool Breaks(CSubUnit wing, Dictionary<string, int> counts)
+	private static bool Breaks(CSubUnit wing, CNamedCounts counts)
 	{
-		int strategic = counts.GetValueOrDefault(Strategic);
-		int tactical = counts.GetValueOrDefault(Tactical);
-		int naval = counts.GetValueOrDefault(Naval);
-		int transport = counts.GetValueOrDefault(TransportPlane);
-		int cas = counts.GetValueOrDefault(Cas);
-		int interceptors = counts.GetValueOrDefault(Interceptor);
-		int multiRole = counts.GetValueOrDefault(MultiRole);
-		return wing.Type.Key switch
+		int strategic = counts[ENamedType.StrategicBomber];
+		int tactical = counts[ENamedType.TacticalBomber];
+		int naval = counts[ENamedType.NavalBomber];
+		int transport = counts[ENamedType.TransportPlane];
+		int cas = counts[ENamedType.Cas];
+		int interceptors = counts[ENamedType.Interceptor];
+		int multiRole = counts[ENamedType.MultiRole];
+		return wing.Type.Named switch
 		{
-			Strategic => strategic > 3,
-			Tactical => tactical > 2 || strategic > 0 || naval > 0 || transport > 0 || cas > 0,
-			Naval => naval > 2 || strategic > 0 || tactical > 0 || transport > 0 || cas > 0,
-			TransportPlane => transport > 1 || strategic > 0 || tactical > 0 || naval > 0 || cas > 0,
-			Cas => cas > 2 || strategic > 0 || tactical > 0 || naval > 0 || transport > 0,
-			Interceptor => Total(counts) - interceptors - multiRole > 0,
+			ENamedType.StrategicBomber => strategic > 3,
+			ENamedType.TacticalBomber => tactical > 2 || strategic > 0 || naval > 0 || transport > 0 || cas > 0,
+			ENamedType.NavalBomber => naval > 2 || strategic > 0 || tactical > 0 || transport > 0 || cas > 0,
+			ENamedType.TransportPlane => transport > 1 || strategic > 0 || tactical > 0 || naval > 0 || cas > 0,
+			ENamedType.Cas => cas > 2 || strategic > 0 || tactical > 0 || naval > 0 || transport > 0,
+			ENamedType.Interceptor => counts.Total - interceptors - multiRole > 0,
 			_ => wing.Stats[Missions.CBombingOrders.StrategicAttack].Raw > LongRange || multiRole > 1 || strategic > 0
 				|| interceptors > 0 || cas > 0,
 		};
 	}
 
 	/// <summary>Whether a wing of the group would be split out of a group holding these wings.</summary>
-	private static bool AnyBreaks(CUnit group, Dictionary<string, int> counts)
+	private static bool AnyBreaks(CUnit group, CNamedCounts counts)
 	{
 		foreach (CSubUnit wing in group.SubUnits)
 		{
@@ -229,30 +206,20 @@ public static class CAirRegroup
 		return false;
 	}
 
-	private static int Total(Dictionary<string, int> counts)
-	{
-		int total = 0;
-		foreach (int count in counts.Values)
-		{
-			total += count;
-		}
-		return total;
-	}
-
 	/// <summary>Whether two groups' wings together make a mix a joined group may have.</summary>
-	private static bool MayJoin(Dictionary<string, int> counts)
+	private static bool MayJoin(CNamedCounts counts)
 	{
-		int total = Total(counts);
-		int strategic = counts.GetValueOrDefault(Strategic);
-		int tactical = counts.GetValueOrDefault(Tactical);
-		int naval = counts.GetValueOrDefault(Naval);
-		int transport = counts.GetValueOrDefault(TransportPlane);
-		int cas = counts.GetValueOrDefault(Cas);
-		int interceptors = counts.GetValueOrDefault(Interceptor);
-		int multiRole = counts.GetValueOrDefault(MultiRole);
+		int total = counts.Total;
+		int strategic = counts[ENamedType.StrategicBomber];
+		int tactical = counts[ENamedType.TacticalBomber];
+		int naval = counts[ENamedType.NavalBomber];
+		int transport = counts[ENamedType.TransportPlane];
+		int cas = counts[ENamedType.Cas];
+		int interceptors = counts[ENamedType.Interceptor];
+		int multiRole = counts[ENamedType.MultiRole];
 		int bombers = tactical + naval + transport;
 		int kinds = (tactical > 0 ? 1 : 0) + (naval > 0 ? 1 : 0) + (transport > 0 ? 1 : 0);
-		if (counts.GetValueOrDefault(Cag) > 0)
+		if (counts[ENamedType.Cag] > 0)
 		{
 			return false;
 		}

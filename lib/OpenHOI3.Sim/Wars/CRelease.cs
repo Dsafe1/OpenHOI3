@@ -23,7 +23,7 @@ public static class CRelease
 
 	/// <summary>The brigades of each army a released province with industry raises, and of what.</summary>
 	public const int Brigades = 3;
-	public const string Infantry = "infantry_brigade";
+	public const ENamedType Infantry = ENamedType.InfantryBrigade;
 
 	/// <summary>The modifier a province's industry is read from.</summary>
 	public const string Industry = "ic";
@@ -96,7 +96,7 @@ public static class CRelease
 	/// </summary>
 	private static void RaiseArmies(CGameState state, CCountry country, IReadOnlyList<CProvince> provinces)
 	{
-		if (!state.SubUnitTypes.TryGetValue(Infantry, out CSubUnitType? type) || !CUnitAvailability.MayUse(state, country, type))
+		if (CNamedTypes.Find(state, Infantry) is not { } type || !CUnitAvailability.MayUse(state, country, type))
 		{
 			return;
 		}

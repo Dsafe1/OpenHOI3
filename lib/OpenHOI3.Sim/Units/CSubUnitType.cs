@@ -26,10 +26,17 @@ public sealed class CSubUnitType
 	{
 		Key = key;
 		Branch = branch;
+		Named = CNamedTypes.Of(key);
 	}
 
 	/// <summary>The name the files know it by: <c>infantry_brigade</c>.</summary>
 	public string Key { get; }
+
+	/// <summary>
+	/// Which of the original's named types it is, by its key, or null for any other. What a rule asks where the original
+	/// asks whether a type is the one it knows by name (<see cref="CNamedTypes"/>).
+	/// </summary>
+	public ENamedType? Named { get; }
 
 	public EUnitBranch Branch { get; }
 

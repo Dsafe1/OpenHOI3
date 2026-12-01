@@ -284,8 +284,9 @@ public static class CCommitment
 				}
 				if (unit.SubUnits.Count > 0)
 				{
-					string key = unit.SubUnits[0].Type.Key;
-					score = key == "militia_brigade" ? (float)((double)score + 2.0) : key == "bergsjaeger_brigade" ? (float)((double)score - 2.0) : score;
+					ENamedType? first = unit.SubUnits[0].Type.Named;
+					score = first == ENamedType.MilitiaBrigade ? (float)((double)score + 2.0)
+						: first == ENamedType.BergsjaegerBrigade ? (float)((double)score - 2.0) : score;
 				}
 			}
 			else if (role == CArmyRole.Fast)

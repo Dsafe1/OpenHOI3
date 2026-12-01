@@ -20,8 +20,8 @@ namespace OpenHOI3.Interface.Tooltips;
 /// </summary>
 public static class CProvinceTooltip
 {
-	/// <summary>The brigade whose army counts as a headquarters, whatever else is in it.</summary>
-	public const string HeadquartersBrigade = "hq_brigade";
+	/// <summary>The key of the brigade whose army counts as a headquarters, whatever else is in it.</summary>
+	public static string HeadquartersBrigade => CNamedTypes.Key(ENamedType.HqBrigade);
 
 	private static readonly string Yellow = CColouredText.In(CColouredText.Yellow);
 	private static readonly string WhiteLine = CColouredText.In('W') + "\n";
@@ -264,7 +264,7 @@ public static class CProvinceTooltip
 	{
 		foreach (CSubUnit subUnit in unit.SubUnits)
 		{
-			if (subUnit.Type.Key == HeadquartersBrigade)
+			if (subUnit.Type.Named == ENamedType.HqBrigade)
 			{
 				return true;
 			}

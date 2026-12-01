@@ -658,6 +658,11 @@ same with `--record=FILE`, `--replay=FILE` and `--hash`, a played game's player'
 `CSimulation.Post` - the one way into the game from outside, which a replay shuts - and played back by whoever played
 it (`replay.md`, section 8).
 
+**Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
+(`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
+and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
+mod="BlackICE GitHub"` the same 40.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February

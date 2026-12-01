@@ -16,16 +16,20 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CAirDistribution
 {
-	private static readonly string[] Pulled = { "transport_plane", "paratrooper_brigade" };
+	private static readonly ENamedType[] Pulled = { ENamedType.TransportPlane, ENamedType.ParatrooperBrigade };
 
 	/// <summary>
 	/// What the war-candidate move asks a unit to hold. Nothing else it holds bars it: an interceptor, a multi-role fighter or
 	/// a CAS wing beside the bomber goes with it (FINDINGS-liveread.md, section 136).
 	/// </summary>
-	private const string Tactical = "tactical_bomber";
+	private static readonly ENamedType[] Tactical = { ENamedType.TacticalBomber };
 
 	/// <summary>The types the gain is summed over; each counted by its group's entry of the plan's difference.</summary>
-	private static readonly string[] Listed = { "tactical_bomber", "strategic_bomber", "naval_bomber", "transport_plane", "paratrooper_brigade" };
+	private static readonly ENamedType[] Listed =
+	{
+		ENamedType.TacticalBomber, ENamedType.StrategicBomber, ENamedType.NavalBomber, ENamedType.TransportPlane,
+		ENamedType.ParatrooperBrigade,
+	};
 
 	/// <summary>A current agent's difference where the unit has none.</summary>
 	private const int NoAgent = -1000;
@@ -48,9 +52,9 @@ public static class CAirDistribution
 			}
 		}
 		var groups = new List<int>();
-		foreach (string key in Listed)
+		foreach (ENamedType named in Listed)
 		{
-			groups.Add(state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) ? CPlanWants.GroupOf(state, type).DatabaseIndex : -1);
+			groups.Add(CNamedTypes.Find(state, named) is { } type ? CPlanWants.GroupOf(state, type).DatabaseIndex : -1);
 		}
 		foreach (CAgent agent in country.UnitAi.Agents)
 		{
@@ -86,7 +90,7 @@ public static class CAirDistribution
 						gain += mine - theirs;
 					}
 					goes = gain > 1;
-					if (!goes && unit.Kind == EUnitKind.Air && Holds(unit, new[] { Tactical })
+					if (!goes && unit.Kind == EUnitKind.Air && Holds(unit, Tactical)
 						&& agent.FrontierWarCandidate && current is { FrontierWarCandidate: false })
 					{
 						goes = true;
@@ -125,7 +129,7 @@ public static class CAirDistribution
 		var counts = new int[Listed.Length];
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
-			int i = System.Array.IndexOf(Listed, brigade.Type.Key);
+			int i = brigade.Type.Named is { } named ? System.Array.IndexOf(Listed, named) : -1;
 			if (i >= 0)
 			{
 				counts[i]++;
@@ -134,11 +138,11 @@ public static class CAirDistribution
 		return counts;
 	}
 
-	private static bool Holds(CUnit unit, string[] keys)
+	private static bool Holds(CUnit unit, ENamedType[] types)
 	{
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
-			if (System.Array.IndexOf(keys, brigade.Type.Key) >= 0)
+			if (brigade.Type.Named is { } named && System.Array.IndexOf(types, named) >= 0)
 			{
 				return true;
 			}

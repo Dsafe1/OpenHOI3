@@ -94,7 +94,7 @@ public static class CAttachText
 		{
 			return false;
 		}
-		return state.SubUnitTypes.TryGetValue(CTheatreHeadquarters.HqBrigade, out CSubUnitType? type)
+		return CNamedTypes.Find(state, ENamedType.HqBrigade) is { } type
 			&& country.Manpower.Raw >= type.Stats[CSubUnitStats.BuildCostManpower].Raw;
 	}
 
@@ -149,7 +149,7 @@ public static class CAttachText
 	/// <summary>The men asked of a country before several units are given a headquarters: a brigade's for each.</summary>
 	public static bool HasMenFor(CGameState state, CCountry country, int units)
 	{
-		return state.SubUnitTypes.TryGetValue(CTheatreHeadquarters.HqBrigade, out CSubUnitType? type)
+		return CNamedTypes.Find(state, ENamedType.HqBrigade) is { } type
 			&& country.Manpower.Raw >= units * type.Stats[CSubUnitStats.BuildCostManpower].Raw;
 	}
 }

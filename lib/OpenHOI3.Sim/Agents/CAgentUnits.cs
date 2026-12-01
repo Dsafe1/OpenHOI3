@@ -92,7 +92,7 @@ public static class CAgentUnits
 	/// <summary>A land unit whose first brigade is a garrison brigade.</summary>
 	public static bool IsGarrison(CUnit unit)
 	{
-		return unit.SubUnits.Count > 0 && unit.SubUnits[0].Type.Key == "garrison_brigade";
+		return unit.SubUnits.Count > 0 && unit.SubUnits[0].Type.Named == ENamedType.GarrisonBrigade;
 	}
 
 	/// <summary>How many units are above it in the order of battle.</summary>

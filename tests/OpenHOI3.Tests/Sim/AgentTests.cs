@@ -756,7 +756,7 @@ public class AgentTests
 		// destroyer, hq_brigade, infantry_brigade, interceptor, tactical_bomber, battleship - by their names in capitals.
 		Assert.Equal(new[] { "battleship", "destroyer", "hq_brigade", "infantry_brigade", "interceptor", "tactical_bomber" },
 			CAircraftWants.Order(state).Select(t => t.Key));
-		Assert.Equal(5, CAircraftWants.IndexOf(state, "interceptor"));
+		Assert.Equal(5, CAircraftWants.IndexOf(state, ENamedType.Interceptor));
 		var plan = new CUnitPlan();
 		CAircraftWants.Pad(state, plan);
 		Assert.Equal(7, plan.Min.Count);
@@ -968,7 +968,7 @@ public class AgentTests
 		Drain(state);
 
 		// No naval share: a shortage of 1.5. No mountain or plains, and no garrison type: every brigade is infantry.
-		int infantry = CAircraftWants.IndexOf(state, "infantry_brigade");
+		int infantry = CAircraftWants.IndexOf(state, ENamedType.InfantryBrigade);
 		Assert.Equal(2 + (int)System.Math.Round(need * 1.5 * 3.0, System.MidpointRounding.ToEven), headquarters.Plan.Min[infantry]);
 		Assert.Equal(theirs, headquarters.Plan.TheirPower);
 	}
@@ -999,20 +999,20 @@ public class AgentTests
 		CAircraftWants.Update(state, germany, agent);
 		Drain(state);
 
-		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "transport_plane")]);
-		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "strategic_bomber")]);
+		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.TransportPlane)]);
+		Assert.Equal(2, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.StrategicBomber)]);
 		// No tactical want and no fleets: half the two transport planes.
-		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "multi_role")]);
+		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.MultiRole)]);
 
 		agent.Area.Add(3);
 		CAircraftWants.Update(state, germany, agent);
 		Drain(state);
-		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "strategic_bomber")]);
+		Assert.Equal(1, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.StrategicBomber)]);
 
 		// No airborne unit: no transport plane, whatever may carry.
 		agent.Airborne.Clear();
 		CAircraftWants.Update(state, germany, agent);
 		Drain(state);
-		Assert.Equal(0, headquarters.Plan.Min[CAircraftWants.IndexOf(state, "transport_plane")]);
+		Assert.Equal(0, headquarters.Plan.Min[CAircraftWants.IndexOf(state, ENamedType.TransportPlane)]);
 	}
 }

@@ -230,19 +230,19 @@ public static class CSealiftSailing
 	/// <summary>Half strength and half organisation: what an escort sent must have at least.</summary>
 	private const float Fit = 0.5f;
 
-	private const string TransportShip = "transport_ship";
-	private const string Submarine = "submarine";
-	private const string Carrier = "carrier";
-	private const string Battlecruiser = "battlecruiser";
-	private const string Battleship = "battleship";
+	private const ENamedType TransportShip = ENamedType.TransportShip;
+	private const ENamedType Submarine = ENamedType.Submarine;
+	private const ENamedType Carrier = ENamedType.Carrier;
+	private const ENamedType Battlecruiser = ENamedType.Battlecruiser;
+	private const ENamedType Battleship = ENamedType.Battleship;
 
-	/// <summary>How many of a unit's brigades are of a type, by its key.</summary>
-	private static int Count(CUnit unit, string key)
+	/// <summary>How many of a unit's brigades are of a named type.</summary>
+	private static int Count(CUnit unit, ENamedType named)
 	{
 		int count = 0;
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
-			if (brigade.Type.Key.Equals(key, System.StringComparison.OrdinalIgnoreCase))
+			if (brigade.Type.Named == named)
 			{
 				count++;
 			}

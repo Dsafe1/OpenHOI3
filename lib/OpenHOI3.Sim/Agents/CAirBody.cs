@@ -23,14 +23,6 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CAirBody
 {
-	private const string Interceptor = "interceptor";
-	private const string Cas = "cas";
-	private const string Cag = "cag";
-	private const string Tactical = "tactical_bomber";
-	private const string Naval = "naval_bomber";
-	private const string Strategic = "strategic_bomber";
-	private const string TransportPlane = "transport_plane";
-
 	/// <summary>The score a group's own base starts the rebase at: any listed base below it is better.</summary>
 	private const float NoBase = 1e6f;
 
@@ -93,9 +85,9 @@ public static class CAirBody
 			{
 				continue;
 			}
-			Dictionary<string, int> counts = Count(group);
+			CNamedCounts counts = CNamedCounts.Of(group);
 			CSubUnit first = group.SubUnits[0];
-			if (counts.GetValueOrDefault(Tactical) > 0 || counts.GetValueOrDefault(Cas) > 0 || counts.GetValueOrDefault(Cag) > 0)
+			if (counts[ENamedType.TacticalBomber] > 0 || counts[ENamedType.Cas] > 0 || counts[ENamedType.Cag] > 0)
 			{
 				if (budget > 0 && first.Stats[CNavalFire.SeaAttack].Raw > 0)
 				{
@@ -103,7 +95,7 @@ public static class CAirBody
 					budget--;
 				}
 				else if (agent.Area.Count > 0 || !atWar || first.Stats[CBombingOrders.StrategicAttack].Raw < LeastStrategicAttack
-					|| counts.GetValueOrDefault(Cag) > 0)
+					|| counts[ENamedType.Cag] > 0)
 				{
 					support.Add(group);
 				}
@@ -112,15 +104,15 @@ public static class CAirBody
 					strategic.Add(group);
 				}
 			}
-			else if (counts.GetValueOrDefault(Strategic) > 0 || first.Stats[CBombingOrders.StrategicAttack].Raw > LongRange)
+			else if (counts[ENamedType.StrategicBomber] > 0 || first.Stats[CBombingOrders.StrategicAttack].Raw > LongRange)
 			{
 				strategic.Add(group);
 			}
-			else if (counts.GetValueOrDefault(Naval) > 0)
+			else if (counts[ENamedType.NavalBomber] > 0)
 			{
 				naval.Add(group);
 			}
-			else if (counts.GetValueOrDefault(Interceptor) > 0)
+			else if (counts[ENamedType.Interceptor] > 0)
 			{
 				interceptors.Add(group);
 			}
@@ -246,16 +238,16 @@ public static class CAirBody
 			{
 				continue;
 			}
-			Dictionary<string, int> counts = Count(group);
-			if (counts.GetValueOrDefault(Cag) >= 1)
+			CNamedCounts counts = CNamedCounts.Of(group);
+			if (counts[ENamedType.Cag] >= 1)
 			{
 				continue;
 			}
-			bool transport = counts.GetValueOrDefault(TransportPlane) > 0;
+			bool transport = counts[ENamedType.TransportPlane] > 0;
 			List<(int Province, float Score)> list =
-				counts.GetValueOrDefault(Strategic) > 0 || group.SubUnits[0].Stats[CBombingOrders.StrategicAttack].Raw > LongRange
+				counts[ENamedType.StrategicBomber] > 0 || group.SubUnits[0].Stats[CBombingOrders.StrategicAttack].Raw > LongRange
 					? agent.AirBasesStrategic
-					: counts.GetValueOrDefault(Naval) > 0 ? agent.AirBasesNaval
+					: counts[ENamedType.NavalBomber] > 0 ? agent.AirBasesNaval
 					: transport ? agent.AirBasesTransport
 					: agent.AirBasesDefault;
 			int best = group.Base;
@@ -652,21 +644,11 @@ public static class CAirBody
 	{
 		foreach (CSubUnit wing in group.SubUnits)
 		{
-			if (wing.Type.Key != Cag)
+			if (wing.Type.Named != ENamedType.Cag)
 			{
 				return false;
 			}
 		}
 		return group.SubUnits.Count > 0;
-	}
-
-	private static Dictionary<string, int> Count(CUnit group)
-	{
-		var counts = new Dictionary<string, int>();
-		foreach (CSubUnit wing in group.SubUnits)
-		{
-			counts[wing.Type.Key] = counts.GetValueOrDefault(wing.Type.Key) + 1;
-		}
-		return counts;
 	}
 }

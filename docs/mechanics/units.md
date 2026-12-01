@@ -566,6 +566,51 @@ friend holds. A passenger of the exile's own is in the same walk and goes in its
 one lent to the exile is sent home with the rest that were lent (`expeditions.md`, section 5); another country's is
 left standing there. Built 2026-11-21.
 
+## 10. The types the original knows by name
+
+The original's list of unit types keeps thirty-three of them aside as it reads the unit files, **each under a key its
+code spells out**, and every rule that asks what a brigade, a ship or a wing *is* - beyond what its file's figures and
+flags say - asks whether its type is one of those (`reversing/findings/FINDINGS-definitions.md`;
+`reversing/findings/FINDINGS-forceneeds.md`, section 3.2):
+
+| | keys |
+| --- | --- |
+| land | `infantry_brigade`, `militia_brigade`, `garrison_brigade`, `police_brigade`, `bergsjaeger_brigade`, `marine_brigade`, `paratrooper_brigade`, `cavalry_brigade`, `motorized_brigade`, `mechanized_brigade`, `armor_brigade`, `light_armor_brigade`, `heavy_armor_brigade`, `anti_tank_brigade`, `hq_brigade` |
+| air | `interceptor`, `multi_role`, `cas`, `cag`, `tactical_bomber`, `strategic_bomber`, `naval_bomber`, `transport_plane` |
+| sea | `destroyer`, `light_cruiser`, `heavy_cruiser`, `battlecruiser`, `battleship`, `carrier`, `submarine`, `nuclear_submarine`, `transport_ship`, `assault_ship` |
+
+[exe: the thirty-three keys and everything asked of them below; mod: a type's own figures and flags, and whether a
+file defines a key at all.] Nothing found here or in the original asks `anti_tank_brigade` anything.
+
+**What is asked of them**, each in its own spec:
+
+- **What a unit is**: an army's role - a headquarters, a garrison (police, garrison, militia), mountain, marines,
+  airborne (`ministers.md`, section 6; `moving.md`); the group a type counts in for a plan's wants and for a type's
+  ration (`agents.md`, section 7; `builders.md`, section 2); a garrison division; an air group's mix and its mission
+  (`agents.md`, section 5.3; `moving.md`, section 17); a division reserved for a drop (`moving.md`, section 2).
+- **A weight by type**: the garrison rating and the fitness to land (`moving.md`, sections 11.3 and 15); the
+  commitment to an attack, the garrison to drop or to pick, the headquarters on a beach counted a third, the mountain
+  and the mobile divisions between theatres, the aircraft between theatres, the escorts of a sealift and the placing
+  of a new ship (`moving.md`; `agents.md`, section 10; `ministers.md`, section 6); a heavy cruiser sighted
+  (`agents.md`, section 9).
+- **What to ask for**: the wants of a plan, each written on the first of a fixed chain of types the country may use
+  (`agents.md`, sections 7, 9 and 9.1; `theatresscreen.md`, section 6).
+- **One type as a measure**: the infantry brigade's weight aboard and the transport ship's and the transport plane's
+  capacity, in the lift an invasion wants (`moving.md`, section 16); the headquarters brigade's manpower.
+- **A unit the engine makes itself**: a new headquarters' brigade (`theatres.md`, section 10), a raided convoy's
+  ships (`navalmissions.md`, section 8), a released country's armies (`rebels.md`, section 12), and the assault ship
+  that opens the Allies' brake (`moving.md`, section 16).
+- **Script**: `amount_of_divisions` and the brigades given by an effect leave the headquarters brigade out.
+
+**Here no rule spells a key out.** A type knows which named type it is (`CSubUnitType.Named`, an `ENamedType`, set
+from its key as the game's list of types finds a key: without case), `CNamedTypes` holds the thirty-three keys and
+finds the type the game has under one, and `CNamedCounts` counts a unit's parts by them, any other type in the whole
+alone. Built so on 2026-12-01, with nothing a game does changed by it; until then 118 keys stood written in 23 files.
+
+**A fault of the original for a mod, kept**: a mod's own types are none of these, so each rule's "any other" is all
+they ever get - BlackICE defines about 2,470 types and 32 of the keys. The enhanced mode is to let a unit's file say
+what it is (`enhanced.md`, *Asked for*).
+
 ## What is not built
 
 - ~~**Most of what a unit does**: it does not move and is not on the map.~~ Built: the

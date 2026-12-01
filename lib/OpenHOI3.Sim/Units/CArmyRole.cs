@@ -53,7 +53,7 @@ public static class CArmyRole
 		{
 			return Headquarters;
 		}
-		if (ByKey(type.Key) is { } role)
+		if (ByName(type) is { } role)
 		{
 			return role;
 		}
@@ -89,11 +89,11 @@ public static class CArmyRole
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
 			CSubUnitType type = brigade.Type;
-			if (type.Key == "hq_brigade")
+			if (type.Named == ENamedType.HqBrigade)
 			{
 				return Headquarters;
 			}
-			if (ByKey(type.Key) is { } role)
+			if (ByName(type) is { } role)
 			{
 				byKey[role]++;
 			}
@@ -151,12 +151,13 @@ public static class CArmyRole
 		}
 	}
 
-	private static int? ByKey(string key) => key switch
+	/// <summary>The role a type has for being one the original names, or null.</summary>
+	private static int? ByName(CSubUnitType type) => type.Named switch
 	{
-		"police_brigade" or "garrison_brigade" or "militia_brigade" => Garrison,
-		"bergsjaeger_brigade" => Mountain,
-		"marine_brigade" => Marine,
-		"paratrooper_brigade" => Airborne,
+		ENamedType.PoliceBrigade or ENamedType.GarrisonBrigade or ENamedType.MilitiaBrigade => Garrison,
+		ENamedType.BergsjaegerBrigade => Mountain,
+		ENamedType.MarineBrigade => Marine,
+		ENamedType.ParatrooperBrigade => Airborne,
 		_ => null,
 	};
 }

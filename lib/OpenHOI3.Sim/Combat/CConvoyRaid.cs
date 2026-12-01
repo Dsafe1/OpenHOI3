@@ -19,8 +19,9 @@ namespace OpenHOI3.Sim.Combat;
 public static class CConvoyRaid
 {
 	public const string ConvoyAttack = "convoy_attack";
-	public const string EscortType = "destroyer";
-	public const string TransportType = "transport_ship";
+	/// <summary>What a convoy's escorts and its transports are made ships of, for the battle.</summary>
+	public const ENamedType EscortType = ENamedType.Destroyer;
+	public const ENamedType TransportType = ENamedType.TransportShip;
 
 	/// <summary>What a convoy is found against: a roll of this many sides, under the raider's best detection.</summary>
 	private const int FindingRoll = 50;
@@ -177,8 +178,8 @@ public static class CConvoyRaid
 		long transports = Scaled(convoy.Transports, scale);
 		long ships = RoundToNearest(escorts + transports);
 		long escortShips = escorts / CFixedPoint.Scale;
-		if (ships <= 0 || !state.SubUnitTypes.TryGetValue(EscortType, out CSubUnitType? destroyer)
-			|| !state.SubUnitTypes.TryGetValue(TransportType, out CSubUnitType? transport))
+		if (ships <= 0 || CNamedTypes.Find(state, EscortType) is not { } destroyer
+			|| CNamedTypes.Find(state, TransportType) is not { } transport)
 		{
 			return null;
 		}

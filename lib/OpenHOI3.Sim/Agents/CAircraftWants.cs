@@ -19,14 +19,14 @@ namespace OpenHOI3.Sim.Agents;
 /// </summary>
 public static class CAircraftWants
 {
-	private const string Interceptor = "interceptor";
-	private const string Tactical = "tactical_bomber";
-	private const string Cas = "cas";
-	private const string MultiRole = "multi_role";
-	private const string NavalBomber = "naval_bomber";
-	private const string TransportPlane = "transport_plane";
-	private const string StrategicBomber = "strategic_bomber";
-	private const string HeavyCruiser = "heavy_cruiser";
+	private const ENamedType Interceptor = ENamedType.Interceptor;
+	private const ENamedType Tactical = ENamedType.TacticalBomber;
+	private const ENamedType Cas = ENamedType.Cas;
+	private const ENamedType MultiRole = ENamedType.MultiRole;
+	private const ENamedType NavalBomber = ENamedType.NavalBomber;
+	private const ENamedType TransportPlane = ENamedType.TransportPlane;
+	private const ENamedType StrategicBomber = ENamedType.StrategicBomber;
+	private const ENamedType HeavyCruiser = ENamedType.HeavyCruiser;
 	private const long HeavyCruiserWeight = 70;
 	private const long CapitalWeight = 150;
 	private const long AnyShip = 20;
@@ -64,12 +64,12 @@ public static class CAircraftWants
 	}
 
 	/// <summary>A type's place in the plan's counts: one past its place in the order.</summary>
-	public static int IndexOf(CGameState state, string key)
+	public static int IndexOf(CGameState state, ENamedType named)
 	{
 		IReadOnlyList<CSubUnitType> types = Order(state);
 		for (int index = 0; index < types.Count; index++)
 		{
-			if (types[index].Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+			if (types[index].Named == named)
 			{
 				return index + 1;
 			}
@@ -166,7 +166,7 @@ public static class CAircraftWants
 		{
 			tonnage = (float)((double)tonnage + (float)(CUnitTotals.Sum(army, CSubUnitType.TransportWeight).Raw / 1000));
 		}
-		float capacity = (float)(state.SubUnitTypes[TransportPlane].Stats[CTransport.TransportCapability].Raw / 1000.0);
+		float capacity = (float)(CNamedTypes.Find(state, TransportPlane)!.Stats[CTransport.TransportCapability].Raw / 1000.0);
 		if (capacity <= 0f)
 		{
 			return 0;
@@ -228,7 +228,7 @@ public static class CAircraftWants
 	/// </summary>
 	private static long Weight(CSubUnit ship, bool leftOut)
 	{
-		if (ship.Type.Key == HeavyCruiser)
+		if (ship.Type.Named == HeavyCruiser)
 		{
 			return HeavyCruiserWeight;
 		}
@@ -239,9 +239,9 @@ public static class CAircraftWants
 		return leftOut ? 0 : AnyShip;
 	}
 
-	private static bool Available(CGameState state, CCountry country, string key)
+	private static bool Available(CGameState state, CCountry country, ENamedType named)
 	{
-		return state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) && CUnitAvailability.MayUse(state, country, type);
+		return CNamedTypes.Find(state, named) is { } type && CUnitAvailability.MayUse(state, country, type);
 	}
 
 	private static bool Same(List<int> had, int[] now)

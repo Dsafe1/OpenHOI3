@@ -109,7 +109,7 @@ public static class CCommandLadder
 	/// <summary>Section 4.1: commands of the level above for the divisions, the corps and the armies, borrowed or made.</summary>
 	private static void Make(CGameState state, CCountry country, CAgent agent)
 	{
-		if (!state.SubUnitTypes.TryGetValue(CTheatreHeadquarters.HqBrigade, out CSubUnitType? hq)
+		if (CNamedTypes.Find(state, ENamedType.HqBrigade) is not { } hq
 			|| country.Manpower.Raw < hq.Stats[CSubUnitStats.BuildCostManpower].Raw)
 		{
 			return;

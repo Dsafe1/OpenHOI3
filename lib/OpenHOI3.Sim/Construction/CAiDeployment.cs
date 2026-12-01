@@ -32,8 +32,8 @@ public static class CAiDeployment
 	private const string LocalIc = "local_ic";
 	private const string FortLevel = "fort_level";
 	private const string CoastalFortLevel = "coastal_fort_level";
-	private const string TransportShip = "transport_ship";
-	private const string Submarine = "submarine";
+	private const ENamedType TransportShip = ENamedType.TransportShip;
+	private const ENamedType Submarine = ENamedType.Submarine;
 
 	/// <summary>
 	/// Every country nobody plays that owns land or is in exile places its waiting units in its hour of the day,
@@ -160,13 +160,13 @@ public static class CAiDeployment
 			}
 			case EUnitKind.Navy:
 			{
-				bool transports = types.Count > 0 && types.TrueForAll(ship => ship.Key == TransportShip);
-				bool submarines = types.TrueForAll(ship => ship.Key == Submarine);
-				if (type.Key == Submarine)
+				bool transports = types.Count > 0 && types.TrueForAll(ship => ship.Named == TransportShip);
+				bool submarines = types.TrueForAll(ship => ship.Named == Submarine);
+				if (type.Named == Submarine)
 				{
 					return submarines ? 2 : 0;
 				}
-				return type.Key != TransportShip && transports ? 0 : 2;
+				return type.Named != TransportShip && transports ? 0 : 2;
 			}
 			default:
 			{

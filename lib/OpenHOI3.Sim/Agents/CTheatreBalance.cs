@@ -22,12 +22,15 @@ public static class CTheatreBalance
 	/// <summary>An agent whose frontier is at peace sorts this much lower.</summary>
 	private const long AtPeace = 1000;
 
-	private const string Mountaineer = "bergsjaeger_brigade";
+	private const ENamedType Mountaineer = ENamedType.BergsjaegerBrigade;
 
 	private const string Mountain = "mountain";
 
-	private static readonly string[] Mobile =
-		{ "motorized_brigade", "mechanized_brigade", "armor_brigade", "light_armor_brigade", "heavy_armor_brigade" };
+	private static readonly ENamedType[] Mobile =
+	{
+		ENamedType.MotorizedBrigade, ENamedType.MechanizedBrigade, ENamedType.ArmorBrigade, ENamedType.LightArmorBrigade,
+		ENamedType.HeavyArmorBrigade,
+	};
 
 	/// <summary>The least speed a division given to a war candidate's whole surplus has, in thousandths.</summary>
 	private const long Fast = 2000;
@@ -218,7 +221,7 @@ public static class CTheatreBalance
 	{
 		foreach (CSubUnit brigade in division.SubUnits)
 		{
-			if (Array.IndexOf(Mobile, brigade.Type.Key) >= 0)
+			if (brigade.Type.Named is { } named && Array.IndexOf(Mobile, named) >= 0)
 			{
 				return true;
 			}
@@ -394,7 +397,7 @@ public static class CTheatreBalance
 		}
 		foreach (CSubUnit brigade in unit.SubUnits)
 		{
-			if (brigade.Type.Key == Mountaineer)
+			if (brigade.Type.Named == Mountaineer)
 			{
 				return true;
 			}

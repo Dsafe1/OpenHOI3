@@ -17,7 +17,7 @@ public static class CTransportReservation
 		{
 			return false;
 		}
-		if (unit.Staging > 0 && unit.SubUnits.Exists(brigade => brigade.Type.Key == "paratrooper_brigade"))
+		if (unit.Staging > 0 && unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.ParatrooperBrigade))
 		{
 			return true;
 		}

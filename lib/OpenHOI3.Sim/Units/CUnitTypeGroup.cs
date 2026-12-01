@@ -23,20 +23,20 @@ public static class CUnitTypeGroup
 	/// </summary>
 	public static CSubUnitType Of(CGameState state, CSubUnitType type)
 	{
-		string? group;
+		ENamedType? group;
 		if (type.Branch == EUnitBranch.Naval)
 		{
 			if (type.Stats[CShipCensus.CarrierSize].Raw > 0)
 			{
-				group = "carrier";
+				group = ENamedType.Carrier;
 			}
-			else if (type.Key == "heavy_cruiser")
+			else if (type.Named == ENamedType.HeavyCruiser)
 			{
 				group = null;
 			}
 			else if (type.Flag(CShipCensus.CapitalFlag))
 			{
-				group = "battleship";
+				group = ENamedType.Battleship;
 			}
 			else if (type.Flag(CShipCensus.TransportFlag) || type.Flag(CShipCensus.SubmarineFlag))
 			{
@@ -44,27 +44,25 @@ public static class CUnitTypeGroup
 			}
 			else
 			{
-				group = "destroyer";
+				group = ENamedType.Destroyer;
 			}
 		}
-		else if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.Key == "hq_brigade")
+		else if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.Named == ENamedType.HqBrigade)
 		{
 			group = null;
 		}
 		else if (type.Stats[CUnitTotals.Softness].Raw < ArmourSoftness)
 		{
-			group = "armor_brigade";
+			group = ENamedType.ArmorBrigade;
 		}
-		else if (type.Flag(Paradrop) || type.Key == "bergsjaeger_brigade" || type.Key == "marine_brigade")
+		else if (type.Flag(Paradrop) || type.Named is ENamedType.BergsjaegerBrigade or ENamedType.MarineBrigade)
 		{
 			group = null;
 		}
 		else
 		{
-			group = "infantry_brigade";
+			group = ENamedType.InfantryBrigade;
 		}
-		return group is not null && state.SubUnitTypes.TryGetValue(group, out CSubUnitType? representative)
-			? representative
-			: type;
+		return group is { } named && CNamedTypes.Find(state, named) is { } representative ? representative : type;
 	}
 }

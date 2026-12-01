@@ -15,8 +15,8 @@ namespace OpenHOI3.Sim.Theatres;
 /// </summary>
 public static class CTheatreHeadquarters
 {
-	/// <summary>The type a new headquarters' one brigade is, by its key.</summary>
-	public const string HqBrigade = "hq_brigade";
+	/// <summary>The key of the type a new headquarters' one brigade is.</summary>
+	public static string HqBrigade => CNamedTypes.Key(ENamedType.HqBrigade);
 
 	/// <summary>The least effective infrastructure a province needs to take a headquarters, in thousandths.</summary>
 	private const long LeastInfrastructure = 200;
@@ -132,7 +132,7 @@ public static class CTheatreHeadquarters
 	/// </summary>
 	public static CUnit? Make(CGameState state, CCountry country, CTheatre theatre, CProvince province)
 	{
-		if (!state.SubUnitTypes.TryGetValue(HqBrigade, out CSubUnitType? type))
+		if (CNamedTypes.Find(state, ENamedType.HqBrigade) is not { } type)
 		{
 			state.LastUnitId += 2;
 			return null;

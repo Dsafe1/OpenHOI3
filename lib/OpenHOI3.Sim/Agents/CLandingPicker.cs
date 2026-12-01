@@ -172,7 +172,7 @@ public static class CLandingPicker
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
 				long share = CFleetRegroup.StrengthShare(state, brigade);
-				if (brigade.Type.Key == "hq_brigade")
+				if (brigade.Type.Named == ENamedType.HqBrigade)
 				{
 					share /= 3;
 				}

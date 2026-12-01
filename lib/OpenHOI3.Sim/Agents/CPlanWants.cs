@@ -25,9 +25,9 @@ public static class CPlanWants
 	private const long RoleUnit = 3;
 	private const string Mountain = "mountain";
 	private const string Democracy = "democracy";
-	private const string TacticalBomber = "tactical_bomber";
-	private const string Interceptor = "interceptor";
-	private const string InfantryKey = "infantry_brigade";
+	private const ENamedType TacticalBomber = ENamedType.TacticalBomber;
+	private const ENamedType Interceptor = ENamedType.Interceptor;
+	private const ENamedType InfantryKey = ENamedType.InfantryBrigade;
 
 	/// <summary>
 	/// Every headquarters' day: <see cref="Refresh"/> for each, as the original's <c>CUnit::UpdateDaily</c> does at midnight.
@@ -194,41 +194,41 @@ public static class CPlanWants
 
 	private static CSubUnitType FindGroup(CSubUnitType type, CGameState state)
 	{
-		CSubUnitType ByKey(string key) => state.SubUnitTypes.TryGetValue(key, out CSubUnitType? found) ? found : type;
+		CSubUnitType ByKey(ENamedType named) => CNamedTypes.Find(state, named) ?? type;
 		if (type.Branch == EUnitBranch.Naval)
 		{
 			if (type.Stats[Combat.CShipCensus.CarrierSize].Raw > 0)
 			{
-				return ByKey("carrier");
+				return ByKey(ENamedType.Carrier);
 			}
-			if (type.Key == "heavy_cruiser")
+			if (type.Named == ENamedType.HeavyCruiser)
 			{
 				return type;
 			}
 			if (type.Flag(Combat.CShipCensus.CapitalFlag))
 			{
-				return ByKey("battleship");
+				return ByKey(ENamedType.Battleship);
 			}
-			return type.Flag(Combat.CShipCensus.TransportFlag) || type.Flag(Combat.CShipCensus.SubmarineFlag) ? type : ByKey("destroyer");
+			return type.Flag(Combat.CShipCensus.TransportFlag) || type.Flag(Combat.CShipCensus.SubmarineFlag) ? type : ByKey(ENamedType.Destroyer);
 		}
-		if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.Key == "hq_brigade")
+		if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.Named == ENamedType.HqBrigade)
 		{
 			return type;
 		}
 		if (CArmyRole.Of(type) == CArmyRole.Armour)
 		{
-			return ByKey("armor_brigade");
+			return ByKey(ENamedType.ArmorBrigade);
 		}
-		return type.Flag("can_paradrop") || type.Key is "bergsjaeger_brigade" or "marine_brigade" ? type : ByKey(InfantryKey);
+		return type.Flag("can_paradrop") || type.Named is ENamedType.BergsjaegerBrigade or ENamedType.MarineBrigade ? type : ByKey(InfantryKey);
 	}
 
-	/// <summary>The first of the keys the country can use; the last where it can use none, as the chains all end in infantry.</summary>
-	private static CSubUnitType Chain(CGameState state, CCountry country, params string[] keys)
+	/// <summary>The first of the named types the country can use; the last where it can use none, as the chains all end in infantry.</summary>
+	private static CSubUnitType Chain(CGameState state, CCountry country, params ENamedType[] chain)
 	{
 		CSubUnitType? last = null;
-		foreach (string key in keys)
+		foreach (ENamedType named in chain)
 		{
-			if (!state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type))
+			if (CNamedTypes.Find(state, named) is not { } type)
 			{
 				continue;
 			}
@@ -251,10 +251,12 @@ public static class CPlanWants
 		}
 		bool useArea = provinces is not null;
 		IReadOnlyList<int> area = provinces ?? unit.Plan.Area;
-		CSubUnitType armour = Chain(state, country, "armor_brigade", "light_armor_brigade", "mechanized_brigade", "motorized_brigade", InfantryKey);
-		CSubUnitType fast = Chain(state, country, "mechanized_brigade", "motorized_brigade", "cavalry_brigade", InfantryKey);
-		CSubUnitType mountain = Chain(state, country, "bergsjaeger_brigade", InfantryKey);
-		CSubUnitType garrison = Chain(state, country, "garrison_brigade", InfantryKey);
+		CSubUnitType armour = Chain(state, country, ENamedType.ArmorBrigade, ENamedType.LightArmorBrigade, ENamedType.MechanizedBrigade,
+			ENamedType.MotorizedBrigade, InfantryKey);
+		CSubUnitType fast = Chain(state, country, ENamedType.MechanizedBrigade, ENamedType.MotorizedBrigade, ENamedType.CavalryBrigade,
+			InfantryKey);
+		CSubUnitType mountain = Chain(state, country, ENamedType.BergsjaegerBrigade, InfantryKey);
+		CSubUnitType garrison = Chain(state, country, ENamedType.GarrisonBrigade, InfantryKey);
 		CSubUnitType infantry = Chain(state, country, InfantryKey);
 
 		var own = new Roles();
@@ -336,11 +338,11 @@ public static class CPlanWants
 		CSubUnitType type = brigade.Type;
 		if (type.Branch != EUnitBranch.Land)
 		{
-			if (type.Key == TacticalBomber)
+			if (type.Named == TacticalBomber)
 			{
 				roles.Tactical++;
 			}
-			else if (type.Key == Interceptor)
+			else if (type.Named == Interceptor)
 			{
 				roles.Interceptors++;
 			}
@@ -542,11 +544,11 @@ public static class CPlanWants
 		}
 		high = Math.Max(high, enemyAir);
 		low = Math.Max(low, enemyAir);
-		if (state.SubUnitTypes.TryGetValue(TacticalBomber, out CSubUnitType? tactical))
+		if (CNamedTypes.Find(state, TacticalBomber) is { } tactical)
 		{
 			Add(wanted, tactical, low - low / 3, high - high / 3, own.Tactical);
 		}
-		if (state.SubUnitTypes.TryGetValue(Interceptor, out CSubUnitType? interceptor))
+		if (CNamedTypes.Find(state, Interceptor) is { } interceptor)
 		{
 			Add(wanted, interceptor, low / 3, high / 3, own.Interceptors);
 		}

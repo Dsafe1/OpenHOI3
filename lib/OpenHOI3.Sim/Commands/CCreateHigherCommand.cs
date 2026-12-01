@@ -51,7 +51,7 @@ public sealed class CCreateHigherCommand : CCommand, INewUnitIds
 	public override bool MayExecute(CGameState state)
 	{
 		if (_units.Length == 0 || state.Country(_owner) is not { } country
-			|| !state.SubUnitTypes.TryGetValue(CTheatreHeadquarters.HqBrigade, out CSubUnitType? type))
+			|| CNamedTypes.Find(state, ENamedType.HqBrigade) is not { } type)
 		{
 			return false;
 		}
@@ -81,7 +81,7 @@ public sealed class CCreateHigherCommand : CCommand, INewUnitIds
 				top = each;
 			}
 		}
-		CSubUnitType type = state.SubUnitTypes[CTheatreHeadquarters.HqBrigade];
+		CSubUnitType type = CNamedTypes.Find(state, ENamedType.HqBrigade)!;
 		int place = top.Location;
 		if (place > 0 && state.Province(place).IsSea && top.Transport is { } fleet)
 		{

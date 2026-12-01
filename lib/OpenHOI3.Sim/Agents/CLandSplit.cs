@@ -41,7 +41,7 @@ public static class CLandSplit
 		var ordered = new List<CUnit>();
 		foreach (CUnit unit in agent.CommittedAtFirst)
 		{
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Key == "garrison_brigade"))
+			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.GarrisonBrigade))
 			{
 				unit.IsGarrison = true;
 				brigaded++;
@@ -259,7 +259,7 @@ public static class CLandSplit
 		long least = 10_000_000 * Whole;
 		foreach (CUnit unit in there)
 		{
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Key == "garrison_brigade"))
+			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.GarrisonBrigade))
 			{
 				continue;
 			}
@@ -272,11 +272,11 @@ public static class CLandSplit
 					score = targetScores[at];
 				}
 			}
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Key == "militia_brigade"))
+			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.MilitiaBrigade))
 			{
 				score += 1000 * Whole;
 			}
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Key == "police_brigade"))
+			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.PoliceBrigade))
 			{
 				score += 500 * Whole;
 			}
@@ -309,9 +309,9 @@ public static class CLandSplit
 			bool airborne = false;
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
-				mobile |= brigade.Type.Key is "armor_brigade" or "light_armor_brigade" or "heavy_armor_brigade"
-					or "mechanized_brigade";
-				airborne |= brigade.Type.Key == "paratrooper_brigade";
+				mobile |= brigade.Type.Named is ENamedType.ArmorBrigade or ENamedType.LightArmorBrigade
+					or ENamedType.HeavyArmorBrigade or ENamedType.MechanizedBrigade;
+				airborne |= brigade.Type.Named == ENamedType.ParatrooperBrigade;
 			}
 			if ((atWar && mobile) || (airborne && airTransports))
 			{
