@@ -45,6 +45,13 @@ Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an a
 the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
 then, if wanted, the air and the fleets.
 
+**The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
+happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
+and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be
+built and its shape found before anything is made smaller. Left: the pages themselves; whether a lobby rule turns it
+off; the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave; a save loaded and
+played on set beside the same game played straight through, its record compared.
+
 **The enhanced mode and BlackICE's release on it - begun 2026-11-21** (`docs/blackice.md`, which holds the plan, its
 decisions and what of each step is built; `docs/enhanced.md`, *The shape*, for the mode itself). Step 1, the mode's
 skeleton, is built: `common/openhoi_enhanced.txt`, the rules a game carries, an enhanced save's keys and folder, the

@@ -290,7 +290,7 @@ public class AirTransportTests
 		CCarriers.BaseOn(state, group, fleet.SubUnits[0]);
 		CCarriers.GiveDuty(group);
 
-		CCombatRetreat.RemoveFromGame(state, fleet);
+		CCombatRetreat.RemoveFromGame(state, fleet, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 
 		Assert.Null(group.CarriedBy);
 		Assert.Equal(Kiel, group.Base);          // Kiel is nearer the Bight than Berlin
@@ -340,7 +340,7 @@ public class AirTransportTests
 		CCarriers.BaseOn(state, group, giver.SubUnits[0]);
 
 		CUnitMerge.MergeInto(state, keeper, giver);
-		CCombatRetreat.RemoveFromGame(state, giver);
+		CCombatRetreat.RemoveFromGame(state, giver, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 
 		// Its carrier is the keeper's now, and the original's removal leaves the group with no unit above it.
 		Assert.Same(keeper, group.CarriedBy!.Unit);
@@ -714,7 +714,7 @@ public class AirTransportTests
 		Assert.False(CCombats.MayEngage(state, enemy, division));
 		Assert.Equal(plane.Base, CSupplyDraw.ProvinceOf(germany, division));
 
-		CCombatRetreat.RemoveFromGame(state, plane);
+		CCombatRetreat.RemoveFromGame(state, plane, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Assert.True(division.IsRemoved);
 	}
 

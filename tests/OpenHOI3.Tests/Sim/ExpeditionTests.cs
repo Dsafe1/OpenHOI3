@@ -257,7 +257,7 @@ public class ExpeditionTests
 	{
 		(CGameState state, CCountry england, CCountry france, CUnit corps, CUnit division) = World();
 		CExpeditions.HandOver(state, corps, england, france);
-		OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, division);
+		OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, division, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Assert.Equal(new[] { corps }, england.LentUnits);
 	}
 

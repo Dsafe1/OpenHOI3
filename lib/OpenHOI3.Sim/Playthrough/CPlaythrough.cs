@@ -1,0 +1,819 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Convoys;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Leaders;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+
+namespace OpenHOI3.Sim.Playthrough;
+
+/// <summary>
+/// An enhanced game's record of what happened in it, for a mod's pages: every unit, brigade, battle, leader, war and
+/// country's changes, kept as rows of numbers in tables (<see cref="CPlaythroughTable"/>) and in the save
+/// (<c>docs/mechanics/playthrough.md</c>). <b>Nothing in the game reads it</b>, so it is in neither the state's hash nor the
+/// play checksum, and it records only by reading: once an hour after the hour's passes (<see cref="RunHour"/>), and where
+/// the game tells it what reading cannot see - why a unit was removed, strength lost and why, a unit leaving a battle and
+/// a battle's end, a convoy raided, an annexation, an event fired and a decision taken. Every machine records the same,
+/// from the same game.
+/// </summary>
+public sealed class CPlaythrough
+{
+	public CPlaythroughTexts Texts { get; } = new();
+
+	/// <summary>Every table, in the order the save writes them.</summary>
+	public IReadOnlyList<CPlaythroughTable> Tables => _tables;
+	private readonly List<CPlaythroughTable> _tables = new();
+
+	// Units and brigades.
+	private readonly CPlaythroughTable _unitCreated, _unitRemoved, _unitRenamed, _unitOwner, _unitMoved, _unitParent, _unitLeader;
+	private readonly CPlaythroughTable _brigadeCreated, _brigadeMoved, _shipSunk, _losses, _unitMonth;
+	// Battles.
+	private readonly CPlaythroughTable _battleStarted, _battleEnded, _battleCountry, _battleUnit, _convoyRaid;
+	// Leaders, wars, countries, map.
+	private readonly CPlaythroughTable _leaderRank, _leaderSkill, _leaderTrait, _leaderLeft;
+	private readonly CPlaythroughTable _warStarted, _warSide, _warEnded;
+	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _decision;
+	private readonly CPlaythroughTable _frontMonth, _frontProvince;
+
+	public CPlaythrough()
+	{
+		_unitCreated = Table("unit_created", "*unit *$owner kind province $type $name parent");
+		_unitRemoved = Table("unit_removed", "*unit *$owner province reason *leader");
+		_unitRenamed = Table("unit_renamed", "*unit $name");
+		_unitOwner = Table("unit_owner", "*unit *$from *$to");
+		_unitMoved = Table("unit_moved", "*unit province");
+		_unitParent = Table("unit_parent", "*unit *from *to");
+		_unitLeader = Table("unit_leader", "*unit *from *to");
+		_brigadeCreated = Table("brigade_created", "*brigade *unit *$owner $type $name");
+		_brigadeMoved = Table("brigade_moved", "*brigade *from *to");
+		_shipSunk = Table("ship_sunk", "*brigade *$owner $type *by");
+		_losses = Table("losses", "*unit *$owner cause strength");
+		_unitMonth = Table("unit_month", "*unit *$owner strength *province theatre front");
+		_battleStarted = Table("battle_started", "*battle kind *province attacker_strength defender_strength");
+		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses");
+		_battleCountry = Table("battle_country", "*battle *$country side");
+		_battleUnit = Table("battle_unit", "*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken");
+		_convoyRaid = Table("convoy_raid", "*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off");
+		_leaderRank = Table("leader_rank", "*leader from to");
+		_leaderSkill = Table("leader_skill", "*leader from to");
+		_leaderTrait = Table("leader_trait", "*leader $trait");
+		_leaderLeft = Table("leader_left", "*leader *$country");
+		_warStarted = Table("war_started", "*war $name *$attacker *$defender");
+		_warSide = Table("war_side", "*war *$country attacking joined");
+		_warEnded = Table("war_ended", "*war");
+		_countryMonth = Table("country_month", "*$country ic manpower supplies fuel money crude_oil metal energy rare_materials");
+		_minister = Table("minister", "*$country $post *minister");
+		_law = Table("law", "*$country $group $law");
+		_technology = Table("technology", "*$country $technology level");
+		_faction = Table("faction", "*$country $from $to");
+		_overlord = Table("overlord", "*$country *$from *$to");
+		_annexed = Table("annexed", "*$country *$by");
+		_event = Table("event", "*$country event *province");
+		_decision = Table("decision", "*$country $decision");
+		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
+		_frontProvince = Table("front_province", "*$country theatre front *province");
+	}
+
+	private CPlaythroughTable Table(string name, string columns)
+	{
+		var table = new CPlaythroughTable(name, columns);
+		_tables.Add(table);
+		return table;
+	}
+
+	/// <summary>A table by its name, or null.</summary>
+	public CPlaythroughTable? TableNamed(string name) => _tables.FirstOrDefault(table => table.Name == name);
+
+	/// <summary>Whether the game records: an enhanced game's only (docs/mechanics/playthrough.md, section 1).</summary>
+	public static bool IsRecording(CGameState state) => state.Rules.Enhanced;
+
+	// ---- What is open between hours: the baseline each hour is set beside, kept or made again on a load ----------------
+
+	private readonly record struct UnitLook(int Owner, int Location, int Parent, int Leader, string Name);
+
+	private bool _begun;
+	private Dictionary<int, UnitLook> _units = new();
+	private Dictionary<int, UnitLook> _unitsNow = new();
+	private Dictionary<int, int> _brigades = new();
+	private Dictionary<int, int> _brigadesNow = new();
+	private readonly HashSet<int> _removedTold = new();
+	private int _sunkSeen;
+	private readonly Dictionary<int, (int Rank, int Skill, int Traits, bool Active)> _leaders = new();
+	private readonly List<(HashSet<string> Attackers, HashSet<string> Defenders, bool Ended)> _wars = new();
+	private readonly Dictionary<(int Country, int Key), int> _countryFacts = new();
+
+	/// <summary>The battles being fought, by the number each was given when first seen, which the battle's rows refer to.</summary>
+	private readonly Dictionary<CCombat, int> _battles = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>The number the next battle is given.</summary>
+	public int NextBattle { get; private set; } = 1;
+
+	/// <summary>Strength lost this month, by unit and cause, written as rows at the month's turn.</summary>
+	private readonly Dictionary<(int Unit, ELossCause Cause), long> _monthLosses = new();
+
+	/// <summary>
+	/// Forgets everything: as a save is loaded, before its own history is read (<c>CSaveLoader.ClearUnread</c>). The
+	/// baseline is made again from the loaded game at its first hour.
+	/// </summary>
+	public void Clear()
+	{
+		foreach (CPlaythroughTable table in _tables)
+		{
+			table.Clear();
+		}
+		Texts.Clear();
+		_begun = false;
+		_battles.Clear();
+		_monthLosses.Clear();
+		_reopened.Clear();
+		_leaders.Clear();
+		_wars.Clear();
+		_countryFacts.Clear();
+		_reopenedLeaders.Clear();
+		_reopenedFacts.Clear();
+		_units.Clear();
+		_brigades.Clear();
+		NextBattle = 1;
+	}
+
+	private int Tag(CCountryTag? tag) => Texts.Of(tag?.Value);
+
+	// ---- Each hour --------------------------------------------------------------------------------------------------
+
+	/// <summary>After the hour's passes, the AI's and the removals: what changed in it, and at a day's and a month's turn the day's and month's.</summary>
+	public void RunHour(CGameState state, CDate before)
+	{
+		if (!IsRecording(state))
+		{
+			return;
+		}
+		if (!_begun)
+		{
+			Begin(state);
+			return;
+		}
+		LookAtUnits(state, first: false);
+		LookAtBattles(state);
+		LookAtWars(state, first: false);
+		LookAtSunk(state);
+		if (state.Date != before)
+		{
+			LookAtLeaders(state, first: false);
+			LookAtCountries(state, first: false);
+			if (state.Date.Month != before.Month || state.Date.Year != before.Year)
+			{
+				MonthlySnapshots(state);
+			}
+		}
+	}
+
+	/// <summary>
+	/// The game as it stands, set aside without telling anything - the history tells what happens after: called as a new
+	/// game is made (<c>CGameStateLoader.LoadStart</c>) and as a save has been loaded whole (<c>CSaveLoader</c>), and else at
+	/// the first hour recorded. Nothing where the game does not record or this was done.
+	/// </summary>
+	public void Start(CGameState state)
+	{
+		if (IsRecording(state) && !_begun)
+		{
+			Begin(state);
+		}
+	}
+
+	private void Begin(CGameState state)
+	{
+		LookAtUnits(state, first: true);
+		LookAtLeaders(state, first: true);
+		LookAtWars(state, first: true);
+		LookAtCountries(state, first: true);
+		_sunkSeen = state.SunkShips.Count;
+		// The battles a loaded save had open keep their numbers; one not found is told as starting now.
+		foreach (CCombat combat in state.Combats)
+		{
+			if (_reopened.FirstOrDefault(open => open.Kind == (int)combat.Kind && open.Province == combat.Province) is { Battle: > 0 } open)
+			{
+				_battles[combat] = open.Battle;
+				continue;
+			}
+			Battle(state, combat);
+		}
+		_reopened.Clear();
+		SetDayBack();
+		_begun = true;
+	}
+
+	// ---- Units ------------------------------------------------------------------------------------------------------
+
+	private void LookAtUnits(CGameState state, bool first)
+	{
+		long hour = state.TotalHours;
+		_unitsNow.Clear();
+		_brigadesNow.Clear();
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				var look = new UnitLook(Tag(unit.Owner), unit.Location, unit.Parent?.Id ?? 0, unit.Leader?.Id ?? 0, unit.Name);
+				_unitsNow[unit.Id] = look;
+				foreach (CSubUnit brigade in unit.SubUnits)
+				{
+					_brigadesNow[brigade.Id] = unit.Id;
+					if (!first && !_brigades.ContainsKey(brigade.Id))
+					{
+						_brigadeCreated.Add(hour, brigade.Id, unit.Id, look.Owner, Texts.Of(brigade.Type.Key), Texts.Of(brigade.Name));
+					}
+				}
+				if (first)
+				{
+					continue;
+				}
+				if (!_units.TryGetValue(unit.Id, out UnitLook was))
+				{
+					string type = unit.SubUnits.Count > 0 ? unit.SubUnits[0].Type.Key : unit.Kind.ToString();
+					_unitCreated.Add(hour, unit.Id, look.Owner, (int)unit.Kind, unit.Location, Texts.Of(type), Texts.Of(unit.Name), look.Parent);
+					continue;
+				}
+				if (was.Owner != look.Owner)
+				{
+					_unitOwner.Add(hour, unit.Id, was.Owner, look.Owner);
+				}
+				if (was.Location != look.Location)
+				{
+					_unitMoved.Add(hour, unit.Id, look.Location);
+				}
+				if (was.Parent != look.Parent)
+				{
+					_unitParent.Add(hour, unit.Id, was.Parent, look.Parent);
+				}
+				if (was.Leader != look.Leader)
+				{
+					_unitLeader.Add(hour, unit.Id, was.Leader, look.Leader);
+				}
+				if (!ReferenceEquals(was.Name, look.Name) && was.Name != look.Name)
+				{
+					_unitRenamed.Add(hour, unit.Id, Texts.Of(look.Name));
+				}
+			}
+		}
+		if (!first)
+		{
+			// Gone without the game saying why: every way out of the game tells it (UnitRemoved), so this is the exception.
+			foreach ((int id, UnitLook look) in _units)
+			{
+				if (!_unitsNow.ContainsKey(id) && !_removedTold.Contains(id))
+				{
+					_unitRemoved.Add(hour, id, look.Owner, look.Location, (int)EUnitRemoval.Unknown, look.Leader);
+				}
+			}
+			foreach ((int brigade, int unit) in _brigadesNow)
+			{
+				if (_brigades.TryGetValue(brigade, out int was) && was != unit)
+				{
+					_brigadeMoved.Add(hour, brigade, was, unit);
+				}
+			}
+		}
+		_removedTold.Clear();
+		(_units, _unitsNow) = (_unitsNow, _units);
+		(_brigades, _brigadesNow) = (_brigadesNow, _brigades);
+	}
+
+	/// <summary>
+	/// Told by <c>CCombatRetreat.RemoveFromGame</c>, as a unit goes and while it is whole: why. A unit the history never saw
+	/// - made and removed within one hour, a convoy's fleet for a raid - is passed over.
+	/// </summary>
+	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
+	{
+		if (!_begun || !IsRecording(state) || !_units.ContainsKey(unit.Id) || !_removedTold.Add(unit.Id))
+		{
+			return;
+		}
+		_unitRemoved.Add(state.TotalHours, unit.Id, Tag(unit.Owner), unit.Location, (int)reason, unit.Leader?.Id ?? 0);
+	}
+
+	/// <summary>Why each unit queued for removal at the hour's end is going (<see cref="CPendingUnitRemovals.Queue"/>).</summary>
+	private readonly Dictionary<int, EUnitRemoval> _queued = new();
+
+	public void Queued(int unit, EUnitRemoval reason) => _queued.TryAdd(unit, reason);
+
+	/// <summary>Why a queued unit goes, as it is taken off the queue; <see cref="EUnitRemoval.Unknown"/> where not said.</summary>
+	public EUnitRemoval QueuedReason(int unit) => _queued.Remove(unit, out EUnitRemoval reason) ? reason : EUnitRemoval.Unknown;
+
+	/// <summary>Told where strength is taken off a brigade, ship or air wing, how much and why (<see cref="CStrengthTrace"/>).</summary>
+	public void StrengthLost(CGameState state, CSubUnit brigade, long strength, ELossCause cause)
+	{
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		int unit = brigade.Unit?.Id ?? 0;
+		_monthLosses[(unit, cause)] = _monthLosses.GetValueOrDefault((unit, cause)) + strength;
+	}
+
+	private void LookAtSunk(CGameState state)
+	{
+		for (; _sunkSeen < state.SunkShips.Count; _sunkSeen++)
+		{
+			CSunkShip sunk = state.SunkShips[_sunkSeen];
+			_shipSunk.Add(state.TotalHours, sunk.Ship.Id, Tag(sunk.Owner), Texts.Of(sunk.Ship.Type.Key), sunk.Ship.SunkById);
+		}
+	}
+
+	// ---- Battles ----------------------------------------------------------------------------------------------------
+
+	/// <summary>A battle's number, given and its start told the first time it is met.</summary>
+	private int Battle(CGameState state, CCombat combat)
+	{
+		if (_battles.TryGetValue(combat, out int number))
+		{
+			return number;
+		}
+		number = NextBattle++;
+		_battles[combat] = number;
+		_battleStarted.Add(state.TotalHours, number, (int)combat.Kind, combat.Province, Strength(combat.Attacker), Strength(combat.Defender));
+		return number;
+	}
+
+	/// <summary>A unit's strength, its brigades' together, in thousandths.</summary>
+	public static long Strength(CUnit unit)
+	{
+		long strength = 0;
+		foreach (CSubUnit brigade in unit.SubUnits)
+		{
+			strength += brigade.Strength.Raw;
+		}
+		return strength;
+	}
+
+	private static int Strength(CCombatSide side)
+	{
+		long strength = 0;
+		foreach (CUnit unit in side.Units)
+		{
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				strength += brigade.Strength.Raw;
+			}
+		}
+		return (int)Math.Min(strength, int.MaxValue);
+	}
+
+	private void LookAtBattles(CGameState state)
+	{
+		foreach (CCombat combat in state.Combats)
+		{
+			Battle(state, combat);
+		}
+	}
+
+	/// <summary>Told by <see cref="CCombatSide.Remove"/> as a unit leaves a battle before its end, its damage still kept.</summary>
+	public void LeftBattle(CGameState state, CCombatSide side, CUnit unit)
+	{
+		// A convoy raid's fight is no battle of the game's - on no list, never finished - and is told as the raid
+		// (ConvoyRaided); numbered here, it would stay open for good.
+		if (!_begun || !IsRecording(state) || side.Combat.IsConvoyBattle)
+		{
+			return;
+		}
+		Took(state, Battle(state, side.Combat), side, unit);
+	}
+
+	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)
+	{
+		CBattleDamage? damage = unit.BattleDamage is { } kept && kept.Combat == side.Combat ? kept : null;
+		_battleUnit.Add(state.TotalHours, battle, unit.Id, Tag(unit.Owner), side.IsAttacker ? 1 : 2, unit.Leader?.Id ?? 0,
+			Whole(damage?.StrengthDealt ?? 0), Whole(damage?.StrengthTaken ?? 0),
+			Whole(damage?.OrganisationDealt ?? 0), Whole(damage?.OrganisationTaken ?? 0));
+	}
+
+	/// <summary>Told by <see cref="CCombats.Finish"/> as a battle ends, while its units, their damage and its leaders stand.</summary>
+	public void BattleEnded(CGameState state, CCombat combat)
+	{
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		int battle = Battle(state, combat);
+		_battles.Remove(combat);
+		long hour = state.TotalHours;
+		foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+		{
+			foreach (CUnit unit in side.Units)
+			{
+				Took(state, battle, side, unit);
+			}
+			foreach (CCountryTag country in side.Countries)
+			{
+				_battleCountry.Add(hour, battle, Tag(country), side.IsAttacker ? 1 : 2);
+			}
+		}
+		int winner = !combat.IsConcluded ? 0 : combat.AttackerLost ? 2 : 1;
+		_battleEnded.Add(hour, battle, (int)combat.Kind, combat.Province,
+			CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0,
+			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw));
+	}
+
+	/// <summary>
+	/// Told by <see cref="CConvoyRaid.Resolve"/>: a convoy raided - fought, its escorts and transports before and after - or
+	/// found too strong and left alone. Convoy raids are not battles of the game's list, so this is the history's only sight.
+	/// </summary>
+	public void ConvoyRaided(CGameState state, CUnit raider, CConvoy convoy, int escortsBefore, int transportsBefore,
+		long raiderStrengthBefore, bool beatenOff)
+	{
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		long after = 0;
+		foreach (CSubUnit brigade in raider.SubUnits)
+		{
+			after += brigade.Strength.Raw;
+		}
+		_convoyRaid.Add(state.TotalHours, raider.Id, Tag(raider.Owner), Tag(convoy.Owner), raider.Location, convoy.Start, convoy.End,
+			escortsBefore, convoy.Escorts, transportsBefore, convoy.Transports, Whole(raiderStrengthBefore - after), beatenOff ? 1 : 0);
+	}
+
+	// ---- Leaders, wars, countries -----------------------------------------------------------------------------------
+
+	private void LookAtLeaders(CGameState state, bool first)
+	{
+		var active = new HashSet<int>();
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CLeader leader in country.ActiveLeaders)
+			{
+				active.Add(leader.Id);
+			}
+		}
+		long hour = state.TotalHours;
+		foreach (CLeader leader in state.Leaders.Values)
+		{
+			var now = (leader.Rank, leader.Skill, leader.Traits.Count, active.Contains(leader.Id));
+			if (!first && _leaders.TryGetValue(leader.Id, out var was))
+			{
+				if (was.Rank != now.Rank)
+				{
+					_leaderRank.Add(hour, leader.Id, was.Rank, now.Rank);
+				}
+				if (was.Skill != now.Skill)
+				{
+					_leaderSkill.Add(hour, leader.Id, was.Skill, now.Skill);
+				}
+				for (int i = was.Traits; i < now.Count; i++)
+				{
+					_leaderTrait.Add(hour, leader.Id, Texts.Of(leader.Traits[i].Key));
+				}
+				if (was.Active && !now.Item4)
+				{
+					_leaderLeft.Add(hour, leader.Id, Tag(leader.Country));
+				}
+			}
+			_leaders[leader.Id] = now;
+		}
+	}
+
+	/// <summary>A war's number is its place in <see cref="CGameState.Wars"/>, which a war never leaves and the save keeps in order.</summary>
+	private void LookAtWars(CGameState state, bool first)
+	{
+		long hour = state.TotalHours;
+		for (int i = 0; i < state.Wars.Count; i++)
+		{
+			CWar war = state.Wars[i];
+			if (i >= _wars.Count)
+			{
+				_wars.Add((new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), false));
+				if (!first)
+				{
+					_warStarted.Add(hour, i + 1, Texts.Of(war.ToString()), Tag(war.Attackers.FirstOrDefault()), Tag(war.Defenders.FirstOrDefault()));
+				}
+			}
+			var (attackers, defenders, ended) = _wars[i];
+			Sides(hour, i + 1, war.Attackers, attackers, attacking: true, first);
+			Sides(hour, i + 1, war.Defenders, defenders, attacking: false, first);
+			if (!ended && (war.Attackers.Count == 0 || war.Defenders.Count == 0))
+			{
+				if (!first)
+				{
+					_warEnded.Add(hour, i + 1);
+				}
+				_wars[i] = (attackers, defenders, true);
+			}
+		}
+	}
+
+	private void Sides(long hour, int war, List<CCountryTag> now, HashSet<string> before, bool attacking, bool first)
+	{
+		foreach (CCountryTag tag in now)
+		{
+			if (before.Add(tag.Value) && !first)
+			{
+				_warSide.Add(hour, war, Texts.Of(tag.Value), attacking ? 1 : 0, 1);
+			}
+		}
+		if (before.Count == now.Count)
+		{
+			return;
+		}
+		foreach (string tag in before.Where(tag => !now.Any(other => other.Value == tag)).ToList())
+		{
+			before.Remove(tag);
+			if (!first)
+			{
+				_warSide.Add(hour, war, Texts.Of(tag), attacking ? 1 : 0, 0);
+			}
+		}
+	}
+
+	// The facts kept per country, by a key that is a text's number: a post, a law's group, a technology, or one of these.
+	private const string FactionKey = " faction";
+	private const string OverlordKey = " overlord";
+
+	private void LookAtCountries(CGameState state, bool first)
+	{
+		long hour = state.TotalHours;
+		foreach (CCountry country in state.Countries)
+		{
+			int tag = Tag(country.Tag);
+			foreach ((EFact kind, string key, int now) in Facts(country))
+			{
+				if (!Changed(tag, key, now, out int was) || first)
+				{
+					continue;
+				}
+				switch (kind)
+				{
+					case EFact.Minister:
+						_minister.Add(hour, tag, Texts.Of(key), now);
+						break;
+					case EFact.Law:
+						_law.Add(hour, tag, Texts.Of(key), now);
+						break;
+					case EFact.Technology when now > 0:
+						_technology.Add(hour, tag, Texts.Of(key), now);
+						break;
+					case EFact.Faction:
+						_faction.Add(hour, tag, was, now);
+						break;
+					case EFact.Overlord:
+						_overlord.Add(hour, tag, was, now);
+						break;
+				}
+			}
+		}
+	}
+
+	private enum EFact
+	{
+		Minister,
+		Law,
+		Technology,
+		Faction,
+		Overlord,
+	}
+
+	/// <summary>
+	/// What the day's pass sets beside the day before of a country: each post's minister, each group's law, each
+	/// technology's level, its faction and its overlord - a law, a faction and an overlord as a text's number.
+	/// </summary>
+	private IEnumerable<(EFact Kind, string Key, int Now)> Facts(CCountry country)
+	{
+		foreach ((string post, CMinister minister) in country.Government)
+		{
+			yield return (EFact.Minister, post, minister.Id);
+		}
+		foreach ((string group, CLaw law) in country.Laws)
+		{
+			yield return (EFact.Law, group, Texts.Of(law.Name));
+		}
+		foreach ((string technology, int level) in country.TechnologyLevels)
+		{
+			yield return (EFact.Technology, technology, level);
+		}
+		yield return (EFact.Faction, FactionKey, Texts.Of(country.Faction));
+		yield return (EFact.Overlord, OverlordKey, Tag(country.Overlord));
+	}
+
+	/// <summary>Whether a country's fact is other than it was, kept as it is now; what it was, 0 where none.</summary>
+	private bool Changed(int country, string key, int now, out int was)
+	{
+		var where = (country, Texts.Of(key));
+		bool known = _countryFacts.TryGetValue(where, out was);
+		if (known && was == now)
+		{
+			return false;
+		}
+		_countryFacts[where] = now;
+		return true;
+	}
+
+	/// <summary>Told by <see cref="CAnnexation.Annex"/>.</summary>
+	public void Annexed(CGameState state, CCountry annexed, CCountry by)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_annexed.Add(state.TotalHours, Tag(annexed.Tag), Tag(by.Tag));
+		}
+	}
+
+	/// <summary>Told as an event fires (<see cref="CGameState.RaiseEventFired"/>).</summary>
+	public void EventFired(CGameState state, Script.CEvent fired, Script.CEventScope scope)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_event.Add(state.TotalHours, Tag(scope.Country), fired.Id, scope.Province);
+		}
+	}
+
+	/// <summary>Told as a decision is taken (<see cref="CGameState.RaiseDecisionTaken"/>).</summary>
+	public void DecisionTaken(CGameState state, Script.CDecision taken, Script.CEventScope scope)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_decision.Add(state.TotalHours, Tag(scope.Country), Texts.Of(taken.Name));
+		}
+	}
+
+	// ---- Monthly ----------------------------------------------------------------------------------------------------
+
+	private void MonthlySnapshots(CGameState state)
+	{
+		long hour = state.TotalHours;
+		foreach (((int unit, ELossCause cause), long strength) in _monthLosses)
+		{
+			int owner = _units.TryGetValue(unit, out UnitLook look) ? look.Owner : 0;
+			_losses.Add(hour, unit, owner, (int)cause, Whole(strength));
+		}
+		_monthLosses.Clear();
+
+		var onFront = new Dictionary<(int Country, int Province), int>();
+		foreach (Theatres.CTheatre theatre in state.Theatres.Values)
+		{
+			int country = Tag(theatre.Country);
+			for (int front = 0; front < theatre.Fronts.Count; front++)
+			{
+				Theatres.CFront line = theatre.Fronts[front];
+				_frontMonth.Add(hour, country, theatre.Id, front, Tag(line.Enemy), line.IsHot ? 1 : 0, line.Provinces.Count);
+				foreach (int province in line.Provinces)
+				{
+					_frontProvince.Add(hour, country, theatre.Id, front, province);
+					onFront.TryAdd((country, province), front);
+				}
+			}
+		}
+		foreach (CCountry country in state.Countries)
+		{
+			int tag = Tag(country.Tag);
+			foreach (CUnit unit in country.AllUnits())
+			{
+				long strength = 0;
+				foreach (CSubUnit brigade in unit.SubUnits)
+				{
+					strength += brigade.Strength.Raw;
+				}
+				_unitMonth.Add(hour, unit.Id, tag, Whole(strength), unit.Location, state.Province(unit.Location).TheatreId,
+					onFront.TryGetValue((tag, unit.Location), out int front) ? front : -1);
+			}
+			if (state.Stockpile(country) is { } pool)
+			{
+				// Goods as whole units, not thousandths: a big stockpile's thousandths are past a 32-bit number.
+				_countryMonth.Add(hour, tag, country.TotalIc, Whole(country.Manpower.Raw), Goods(pool[EGoods.Supplies]), Goods(pool[EGoods.Fuel]),
+					Goods(pool[EGoods.Money]), Goods(pool[EGoods.CrudeOil]), Goods(pool[EGoods.Metal]), Goods(pool[EGoods.Energy]),
+					Goods(pool[EGoods.RareMaterials]));
+			}
+		}
+	}
+
+	private static int Goods(CFixedPoint goods) => Whole(goods.Raw / CFixedPoint.Scale);
+
+	/// <summary>A figure as a 32-bit number, held to its range.</summary>
+	private static int Whole(long figure) => (int)Math.Clamp(figure, int.MinValue, int.MaxValue);
+
+	// ---- What stays open over a save --------------------------------------------------------------------------------
+
+	/// <summary>
+	/// The battles being fought - each one's number, kind and province - and the month's losses not yet written: what a save
+	/// keeps of the history beyond its rows, so that a game saved and loaded records on as it would have
+	/// (<c>docs/mechanics/playthrough.md</c>, section 5).
+	/// </summary>
+	public (IReadOnlyList<(int Battle, int Kind, int Province)> Battles, IReadOnlyList<(int Unit, int Cause, long Strength)> Losses) Open()
+	{
+		var battles = _battles.Select(pair => (pair.Value, (int)pair.Key.Kind, pair.Key.Province)).OrderBy(b => b.Value).ToList();
+		var losses = _monthLosses.Select(pair => (pair.Key.Unit, (int)pair.Key.Cause, pair.Value)).ToList();
+		return (battles, losses);
+	}
+
+	/// <summary>
+	/// A save's open part, read with its rows: the next battle's number, its month's losses, and its battles being fought -
+	/// matched by kind and province, one of a kind to a province at most, to the loaded game's own when the history starts
+	/// (<see cref="Start"/>), the save's battles being read after this.
+	/// </summary>
+	public void Reopen(int nextBattle, IEnumerable<(int Battle, int Kind, int Province)> battles,
+		IEnumerable<(int Unit, int Cause, long Strength)> losses)
+	{
+		NextBattle = Math.Max(1, nextBattle);
+		_reopened.Clear();
+		_reopened.AddRange(battles);
+		foreach ((int unit, int cause, long strength) in losses)
+		{
+			_monthLosses[(unit, (ELossCause)cause)] = strength;
+		}
+	}
+
+	private readonly List<(int Battle, int Kind, int Province)> _reopened = new();
+
+	/// <summary>
+	/// What the day's pass will set beside the game at the next day's turn, where it is other than the game now: each
+	/// leader as it stood at the last turn, and each country's fact as it stood - its value, a text's as its text, or
+	/// none, not known then. A save keeps these, so that a game saved within a day tells at its turn what the game would
+	/// have told unsaved: a minister changed, a law, a faction joined that morning.
+	/// </summary>
+	public (IReadOnlyList<(int Leader, int Rank, int Skill, int Traits, bool Active)> Leaders,
+		IReadOnlyList<(string Country, string Key, char Kind, string Was)> Facts) OpenDay(CGameState state)
+	{
+		var leaders = new List<(int, int, int, int, bool)>();
+		var facts = new List<(string, string, char, string)>();
+		if (!_begun)
+		{
+			return (leaders, facts);
+		}
+		var active = new HashSet<int>(state.Countries.SelectMany(country => country.ActiveLeaders).Select(leader => leader.Id));
+		foreach (CLeader leader in state.Leaders.Values)
+		{
+			var now = (leader.Rank, leader.Skill, leader.Traits.Count, active.Contains(leader.Id));
+			if (_leaders.TryGetValue(leader.Id, out var was) && was != now)
+			{
+				leaders.Add((leader.Id, was.Rank, was.Skill, was.Traits, was.Active));
+			}
+		}
+		foreach (CCountry country in state.Countries)
+		{
+			int tag = Tag(country.Tag);
+			foreach ((EFact kind, string key, int now) in Facts(country))
+			{
+				bool known = _countryFacts.TryGetValue((tag, Texts.Of(key)), out int was);
+				if (known && was == now)
+				{
+					continue;
+				}
+				bool isText = kind is EFact.Law or EFact.Faction or EFact.Overlord;
+				facts.Add((country.Tag.Value, key, !known ? DayUnknown : isText ? DayText : DayNumber,
+					!known ? "" : isText ? Texts.Text(was) : was.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+			}
+		}
+		return (leaders, facts);
+	}
+
+	/// <summary>A save's open day (<see cref="OpenDay"/>), set back over the loaded game's own when the record starts.</summary>
+	public void ReopenDay(IEnumerable<(int Leader, int Rank, int Skill, int Traits, bool Active)> leaders,
+		IEnumerable<(string Country, string Key, char Kind, string Was)> facts)
+	{
+		_reopenedLeaders.Clear();
+		_reopenedLeaders.AddRange(leaders);
+		_reopenedFacts.Clear();
+		_reopenedFacts.AddRange(facts);
+	}
+
+	private readonly List<(int Leader, int Rank, int Skill, int Traits, bool Active)> _reopenedLeaders = new();
+
+	private readonly List<(string Country, string Key, char Kind, string Was)> _reopenedFacts = new();
+
+	private void SetDayBack()
+	{
+		foreach ((int leader, int rank, int skill, int traits, bool active) in _reopenedLeaders)
+		{
+			_leaders[leader] = (rank, skill, traits, active);
+		}
+		foreach ((string country, string key, char kind, string was) in _reopenedFacts)
+		{
+			var where = (Texts.Of(country), Texts.Of(key));
+			if (kind == DayText)
+			{
+				_countryFacts[where] = Texts.Of(was);
+			}
+			else if (kind == DayNumber && int.TryParse(was, System.Globalization.NumberStyles.Integer,
+				System.Globalization.CultureInfo.InvariantCulture, out int number))
+			{
+				_countryFacts[where] = number;
+			}
+			else
+			{
+				_countryFacts.Remove(where);
+			}
+		}
+		_reopenedLeaders.Clear();
+		_reopenedFacts.Clear();
+	}
+
+	/// <summary>An open day's fact: not known at the last turn, held as a text, held as a number.</summary>
+	public const char DayUnknown = 'x', DayText = 't', DayNumber = 'n';
+
+	/// <summary>What the history holds in memory: every table's columns and indexes, and the texts.</summary>
+	public long MemoryBytes() => _tables.Sum(table => table.MemoryBytes()) + Texts.MemoryBytes();
+
+	/// <summary>Every row of every table.</summary>
+	public long Rows => _tables.Sum(table => (long)table.Count);
+}

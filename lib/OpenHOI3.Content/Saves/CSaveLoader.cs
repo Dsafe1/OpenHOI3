@@ -283,6 +283,8 @@ public static class CSaveLoader
 			country.UnitAi.UnitPassDone = true;
 			country.Strategy.TheatresDirty = false;
 		}
+		// The playthrough's record goes on from the loaded game, whole now - its open battles matched to the game's.
+		state.Playthrough.Start(state);
 		return (state, report);
 	}
 
@@ -327,6 +329,7 @@ public static class CSaveLoader
 		state.CombatHistory.Clear();
 		// An enhanced game's record of finished battles is the save's own, or none where the save has none.
 		state.CombatReports.Clear();
+		state.Playthrough.Clear();
 		state.SunkShips.Clear();
 		state.Theatres.Clear();
 		foreach (CProvince province in state.Provinces)

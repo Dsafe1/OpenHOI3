@@ -390,6 +390,13 @@ if (args.Length > 0 && args[0] == "joinmachines")
 	return CReplayCheck.RunJoin(args);
 }
 
+// An enhanced save's playthrough record: its size, reading it back, written again the same, and its questions timed
+// (docs/mechanics/playthrough.md).
+if (args.Length > 0 && args[0] == "playthrough")
+{
+	return CPlaythroughCheck.Run(args);
+}
+
 // Whether a game goes on after a save and a load as it would have without them (docs/enhanced.md).
 if (args.Length > 0 && args[0] == "reload")
 {

@@ -12,9 +12,11 @@ namespace OpenHOI3.Sim.Units;
 /// </summary>
 public static class CPendingUnitRemovals
 {
-	public static void Queue(CGameState state, CUnit unit)
+	/// <summary>A unit queued, and why - which the playthrough's record keeps until it goes (docs/mechanics/playthrough.md).</summary>
+	public static void Queue(CGameState state, CUnit unit, EUnitRemoval reason)
 	{
 		state.PendingUnitRemovals.Add(unit.Id);
+		state.Playthrough.Queued(unit.Id, reason);
 	}
 
 	/// <summary>The end of the hour: every queued unit still in the game taken out of it, in the order queued.</summary>
@@ -28,9 +30,10 @@ public static class CPendingUnitRemovals
 		state.PendingUnitRemovals.Clear();
 		foreach (int id in queued)
 		{
+			EUnitRemoval reason = state.Playthrough.QueuedReason(id);
 			if (Find(state, id) is { } unit)
 			{
-				Remove(state, unit);
+				Remove(state, unit, reason);
 			}
 		}
 	}
@@ -40,9 +43,10 @@ public static class CPendingUnitRemovals
 	/// they commanded left with nobody above it. With <paramref name="withPassengers"/> off - the original's second flag
 	/// clear, which a country going into exile alone passes - what it carries is let go where it stands first and stays
 	/// in the game: off the list, no longer aboard, a fleet's passenger with its dig-in gone, and nothing more - no
-	/// supplies brought and no battle looked for (<c>docs/mechanics/units.md</c>, section 9).
+	/// supplies brought and no battle looked for (<c>docs/mechanics/units.md</c>, section 9). <paramref name="reason"/> is
+	/// what the playthrough's record is told.
 	/// </summary>
-	public static void Remove(CGameState state, CUnit unit, bool withPassengers = true)
+	public static void Remove(CGameState state, CUnit unit, EUnitRemoval reason, bool withPassengers = true)
 	{
 		LoseOfficers(state, unit);
 		if (!withPassengers)
@@ -65,7 +69,7 @@ public static class CPendingUnitRemovals
 		{
 			LoseOfficers(state, passenger);
 		}
-		CCombatRetreat.RemoveFromGame(state, unit, childrenToTop: true);
+		CCombatRetreat.RemoveFromGame(state, unit, reason, childrenToTop: true);
 		state.ForgetPositions();
 	}
 

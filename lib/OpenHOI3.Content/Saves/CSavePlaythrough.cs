@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using OpenHOI3.Content.Clausewitz;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Playthrough;
+
+namespace OpenHOI3.Content.Saves;
+
+/// <summary>
+/// An enhanced game's playthrough record in its save (<c>docs/mechanics/playthrough.md</c>, section 5;
+/// <c>savegame.md</c>, section 26): a block of ours at the top, <c>openhoi_playthrough</c>, holding for each table that
+/// has rows a block of its name with a <c>y</c> for each year - the year, how many rows, and the rows packed
+/// (<see cref="CPlaythroughBlock"/>) as a bare word of letters, as the battle record's years are - and the open part: the
+/// next battle's number, the battles being fought and the month's losses not yet written, so that a game saved and loaded
+/// records on as it would have. A faithful game writes none, its save being the original's key for key.
+/// </summary>
+public static class CSavePlaythrough
+{
+	public const string Key = "openhoi_playthrough";
+	private const string YearKey = "y";
+	private const string NextBattleKey = "next_battle";
+	private const string OpenBattlesKey = "open_battles";
+	private const string OpenLossesKey = "open_losses";
+	private const string OpenLeadersKey = "open_leaders";
+	private const string OpenFactsKey = "open_facts";
+
+	public static void Write(CSaveTextWriter writer, CGameState state)
+	{
+		if (!state.Rules.Enhanced)
+		{
+			return;
+		}
+		CPlaythrough playthrough = state.Playthrough;
+		writer.Begin(Key);
+		writer.Int(NextBattleKey, playthrough.NextBattle);
+		foreach (CPlaythroughTable table in playthrough.Tables.Where(table => table.Count > 0))
+		{
+			writer.Begin(table.Name);
+			int first = 0;
+			while (first < table.Count)
+			{
+				long year = table.Hours[first] / CSaveCombatReports.HoursInYear;
+				int end = table.FirstAtOrAfter((year + 1) * CSaveCombatReports.HoursInYear);
+				writer.Words(YearKey, new[] { Whole(year), Whole(end - first),
+					CSaveStatistics.Letters(CPlaythroughBlock.Pack(table, first, end, playthrough.Texts)) });
+				first = end;
+			}
+			writer.End();
+		}
+		var (battles, losses) = playthrough.Open();
+		if (battles.Count > 0)
+		{
+			writer.Words(OpenBattlesKey, battles.SelectMany(b => new[] { Whole(b.Battle), Whole(b.Kind), Whole(b.Province) }));
+		}
+		if (losses.Count > 0)
+		{
+			writer.Words(OpenLossesKey, losses.SelectMany(l => new[] { Whole(l.Unit), Whole(l.Cause), Whole(l.Strength) }));
+		}
+		var (leaders, facts) = playthrough.OpenDay(state);
+		if (leaders.Count > 0)
+		{
+			writer.Words(OpenLeadersKey, leaders.SelectMany(l => new[]
+				{ Whole(l.Leader), Whole(l.Rank), Whole(l.Skill), Whole(l.Traits), l.Active ? "1" : "0" }));
+		}
+		if (facts.Count > 0)
+		{
+			// Quoted: a key of the record's own begins with a space, so that no post, law group or technology is named so.
+			writer.Words(OpenFactsKey, facts.SelectMany(f => new[] { Quote(f.Country), Quote(f.Key), Quote(f.Kind.ToString()), Quote(f.Was) }));
+		}
+		writer.End();
+	}
+
+	/// <summary>The block read back: a year whose letters are no block of its table, or a table not known, is reported and left out.</summary>
+	public static void Read(CGameState state, ClausewitzNode node, CSaveReport report)
+	{
+		CPlaythrough playthrough = state.Playthrough;
+		int nextBattle = 1;
+		var battles = new List<(int, int, int)>();
+		var losses = new List<(int, int, long)>();
+		var leaders = new List<(int, int, int, int, bool)>();
+		var facts = new List<(string, string, char, string)>();
+		foreach (ClausewitzNode child in node.Children)
+		{
+			switch (child.Key)
+			{
+				case NextBattleKey when !child.IsBlock:
+					int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextBattle);
+					break;
+				case OpenBattlesKey when child.IsBlock:
+					List<long> b = Numbers(child);
+					for (int i = 0; i + 2 < b.Count; i += 3)
+					{
+						battles.Add(((int)b[i], (int)b[i + 1], (int)b[i + 2]));
+					}
+					break;
+				case OpenLossesKey when child.IsBlock:
+					List<long> l = Numbers(child);
+					for (int i = 0; i + 2 < l.Count; i += 3)
+					{
+						losses.Add(((int)l[i], (int)l[i + 1], l[i + 2]));
+					}
+					break;
+				case OpenLeadersKey when child.IsBlock:
+					List<long> d = Numbers(child);
+					for (int i = 0; i + 4 < d.Count; i += 5)
+					{
+						leaders.Add(((int)d[i], (int)d[i + 1], (int)d[i + 2], (int)d[i + 3], d[i + 4] != 0));
+					}
+					break;
+				case OpenFactsKey when child.IsBlock:
+					List<string> f = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 3 < f.Count; i += 4)
+					{
+						facts.Add((f[i], f[i + 1], f[i + 2].Length == 1 ? f[i + 2][0] : CPlaythrough.DayUnknown, f[i + 3]));
+					}
+					break;
+				default:
+					if (!child.IsBlock || playthrough.TableNamed(child.Key) is not { } table)
+					{
+						report.Unread(Key, child.Key);
+						break;
+					}
+					foreach (ClausewitzNode year in child.Children.Where(entry => entry.Key == YearKey && entry.IsBlock))
+					{
+						List<string> words = year.Children.Select(entry => entry.Value ?? "").ToList();
+						if (words.Count < 3 || CSaveStatistics.Bytes(words[2]) is not { } bytes
+							|| !CPlaythroughBlock.Unpack(bytes, table, playthrough.Texts))
+						{
+							report.Unread(Key, $"{child.Key}, a year");
+						}
+					}
+					break;
+			}
+		}
+		playthrough.Reopen(nextBattle, battles, losses);
+		playthrough.ReopenDay(leaders, facts);
+	}
+
+	private static List<long> Numbers(ClausewitzNode node)
+	{
+		var numbers = new List<long>();
+		foreach (ClausewitzNode entry in node.Children)
+		{
+			if (long.TryParse(entry.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long number))
+			{
+				numbers.Add(number);
+			}
+		}
+		return numbers;
+	}
+
+	private static string Quote(string text) => "\"" + text + "\"";
+
+	private static string Whole(long value) => value.ToString(CultureInfo.InvariantCulture);
+}

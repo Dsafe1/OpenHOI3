@@ -1,0 +1,196 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Clausewitz;
+using OpenHOI3.Content.Definitions;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Content.Saves;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Provinces;
+
+/// <summary>
+/// <c>OpenHOI3.SaveCheck playthrough &lt;install&gt; &lt;save.hoi3&gt;</c>: an enhanced save's playthrough record
+/// (<c>docs/mechanics/playthrough.md</c>) - its size in the save and table by table, the time to read it back and to load
+/// the whole save, what it holds in memory, whether it is written again exactly as it was read (its open battles and month
+/// kept), and how long each of the questions a mod's pages ask takes: the same lookups as <c>OpenHOI3.Playthrough</c>'s
+/// <c>Unit</c>, <c>UnitMoves</c>, <c>Battle</c>, <c>Leader</c>, <c>Country</c> and <c>Province</c>, over a sample of the
+/// game's own units, battles, leaders, countries and provinces.
+/// </summary>
+internal static class CPlaythroughCheck
+{
+	public static int Run(string[] args)
+	{
+		if (args.Length < 3)
+		{
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck playthrough <install folder> <save.hoi3>");
+			return 2;
+		}
+		string text = File.ReadAllText(args[2], Encoding.Latin1);
+		string? block = Block(text);
+		Console.WriteLine($"save {args[2]}: {text.Length / 1e6:0.00} MB; the playthrough block {(block?.Length ?? 0) / 1e6:0.00} MB" +
+			(block is null ? " - none, so not an enhanced save written since the record" : $" ({100.0 * block.Length / text.Length:0.0}% of the save)"));
+		if (block is null)
+		{
+			return 1;
+		}
+
+		// The block alone, read into a record of its own: what unpacking it and making its indexes cost.
+		var alone = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) }, Array.Empty<CCountry>());
+		GC.Collect();
+		long heapBefore = GC.GetTotalMemory(forceFullCollection: true);
+		var reading = Stopwatch.StartNew();
+		ClausewitzNode node = ClausewitzParser.Parse(block).Children.Single();
+		long parsed = reading.ElapsedMilliseconds;
+		var readReport = new CSaveReport();
+		CSavePlaythrough.Read(alone, node, readReport);
+		reading.Stop();
+		node = null!;
+		long heapAfter = GC.GetTotalMemory(forceFullCollection: true);
+		CPlaythrough record = alone.Playthrough;
+		Console.WriteLine($"read back alone in {reading.ElapsedMilliseconds} ms ({parsed} ms of it parsing the text); {record.Rows:N0} rows; " +
+			$"in memory {record.MemoryBytes() / 1e6:0.0} MB by the layout, {(heapAfter - heapBefore) / 1e6:0.0} MB by the heap; " +
+			$"unread {readReport.UnreadKeys.Count}");
+		Console.WriteLine();
+		Console.WriteLine("| table | rows | in the save |");
+		Console.WriteLine("| --- | --- | --- |");
+		foreach (ClausewitzNode table in ClausewitzParser.Parse(block).Children.Single().Children.Where(child => child.IsBlock))
+		{
+			long letters = table.Children.Where(year => year.IsBlock).Sum(year => (long)(year.Children.ElementAtOrDefault(2)?.Value?.Length ?? 0));
+			int rows = record.TableNamed(table.Key)?.Count ?? 0;
+			Console.WriteLine($"| {table.Key} | {rows:N0} | {letters / 1e3:N0} kB |");
+		}
+		Console.WriteLine();
+
+		// The whole save loaded as a game: the time, and the record written again beside the block it came from.
+		var warnings = new List<string>();
+		CDirectorySettings directories = CToolDirectories.At(args[1]);
+		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
+		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
+		CMap map = CMap.Load(directories, warnings.Add);
+		var loading = Stopwatch.StartNew();
+		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, countries, args[2], null, null, warnings.Add);
+		Console.WriteLine($"the whole save loaded in {loading.ElapsedMilliseconds} ms, {state.Date}");
+		var again = new CSaveTextWriter();
+		CSavePlaythrough.Write(again, state);
+		// Set beside each other word for word: inside a save the block is indented, written alone it is not.
+		string written = System.Text.RegularExpressions.Regex.Replace(again.Text, @"\s+", " ").Trim();
+		string original = System.Text.RegularExpressions.Regex.Replace(block, @"\s+", " ").Trim();
+		if (written == original)
+		{
+			Console.WriteLine("written again: the same, word for word - its rows, its open battles and its month's losses kept");
+		}
+		else
+		{
+			int at = Enumerable.Range(0, Math.Min(written.Length, original.Length)).FirstOrDefault(i => written[i] != original[i]);
+			Console.WriteLine($"written again: DIFFERENT, {written.Length} against {original.Length} characters, first at {at}: " +
+				$"'{Excerpt(original, at)}' became '{Excerpt(written, at)}'");
+		}
+		Console.WriteLine();
+
+		Questions(state.Playthrough);
+		return 0;
+	}
+
+	/// <summary>The questions a mod's pages ask, timed over a sample of what the record holds.</summary>
+	private static void Questions(CPlaythrough record)
+	{
+		var random = new Random(1);
+		List<int> Sample(string table, string column, int count)
+		{
+			CPlaythroughTable t = record.TableNamed(table)!;
+			int c = t.ColumnOf(column);
+			List<int> values = Enumerable.Range(0, t.Count).Select(row => t[row, c]).Where(v => v != 0).Distinct().ToList();
+			return values.OrderBy(_ => random.Next()).Take(count).ToList();
+		}
+		var questions = new List<(string Name, (string Table, string Column)[] Lookups, List<int> Values)>
+		{
+			("Unit(id) - a unit's page, its route apart", new[]
+			{
+				("unit_created", "unit"), ("unit_removed", "unit"), ("unit_renamed", "unit"), ("unit_owner", "unit"), ("unit_parent", "unit"),
+				("unit_parent", "to"), ("unit_leader", "unit"), ("brigade_created", "unit"), ("brigade_moved", "to"), ("brigade_moved", "from"),
+				("battle_unit", "unit"), ("unit_month", "unit"), ("losses", "unit"), ("convoy_raid", "unit"),
+			}, Sample("unit_month", "unit", 300)),
+			("UnitMoves(id) - a unit's whole route", new[] { ("unit_moved", "unit") }, Sample("unit_moved", "unit", 300)),
+			("Battle(n)", new[] { ("battle_started", "battle"), ("battle_ended", "battle"), ("battle_country", "battle"), ("battle_unit", "battle") },
+				Sample("battle_started", "battle", 300)),
+			("Leader(id)", new[]
+			{
+				("leader_rank", "leader"), ("leader_skill", "leader"), ("leader_trait", "leader"), ("leader_left", "leader"), ("unit_leader", "to"),
+				("unit_leader", "from"), ("battle_ended", "attacker_leader"), ("battle_ended", "defender_leader"), ("battle_unit", "leader"),
+				("unit_removed", "leader"),
+			}, Sample("unit_leader", "to", 300)),
+			("Country(tag) - the whole game", new[]
+			{
+				("country_month", "country"), ("minister", "country"), ("law", "country"), ("technology", "country"), ("faction", "country"),
+				("overlord", "country"), ("annexed", "country"), ("annexed", "by"), ("event", "country"), ("decision", "country"),
+				("war_side", "country"), ("battle_country", "country"), ("unit_created", "owner"), ("unit_removed", "owner"), ("losses", "owner"),
+				("front_month", "country"), ("convoy_raid", "raider"), ("convoy_raid", "convoy"),
+			}, new[] { "GER", "ENG", "FRA", "SOV", "USA", "ITA", "JAP", "CHI" }.Select(record.Texts.Find).Where(t => t != 0).ToList()),
+			("Province(p)", new[]
+			{
+				("battle_started", "province"), ("convoy_raid", "province"), ("unit_month", "province"), ("front_province", "province"), ("event", "province"),
+			}, Sample("unit_month", "province", 300)),
+		};
+		Console.WriteLine("| question | asked | rows found, on average | time, on average | longest |");
+		Console.WriteLine("| --- | --- | --- | --- | --- |");
+		foreach ((string name, (string Table, string Column)[] lookups, List<int> values) in questions)
+		{
+			var times = new List<double>();
+			long rows = 0;
+			long touched = 0;
+			foreach (int value in values)
+			{
+				var clock = Stopwatch.StartNew();
+				foreach ((string tableName, string columnName) in lookups)
+				{
+					CPlaythroughTable table = record.TableNamed(tableName)!;
+					foreach (int row in table.Where(table.ColumnOf(columnName), value))
+					{
+						rows++;
+						// Every figure of the row read, as the page's answer reads them.
+						for (int column = 0; column < table.Columns.Length; column++)
+						{
+							touched += table[row, column];
+						}
+					}
+				}
+				times.Add(clock.Elapsed.TotalMilliseconds);
+			}
+			Console.WriteLine($"| {name} | {values.Count} | {(double)rows / Math.Max(1, values.Count):N0} | {times.Average():0.000} ms | {times.Max():0.000} ms |" +
+				(touched == long.MinValue ? "" : ""));
+		}
+	}
+
+	/// <summary>The save's <c>openhoi_playthrough</c> block, from its key to its closing brace, or null.</summary>
+	private static string? Block(string text)
+	{
+		int start = text.IndexOf("\n" + CSavePlaythrough.Key + "=", StringComparison.Ordinal);
+		if (start < 0)
+		{
+			return null;
+		}
+		start++;
+		int open = text.IndexOf('{', start);
+		int depth = 0;
+		for (int i = open; i < text.Length; i++)
+		{
+			if (text[i] == '{')
+			{
+				depth++;
+			}
+			else if (text[i] == '}' && --depth == 0)
+			{
+				return text[start..(i + 1)];
+			}
+		}
+		return null;
+	}
+
+	private static string Excerpt(string text, int at) => text.Substring(Math.Max(0, at - 30), Math.Min(60, text.Length - Math.Max(0, at - 30))).Replace("\n", "\\n");
+}

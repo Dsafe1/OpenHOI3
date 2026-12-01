@@ -34,6 +34,7 @@ public static class CAnnexation
 	/// </summary>
 	public static void Annex(CGameState state, CCountry annexer, CCountry annexed, bool surrender = false)
 	{
+		state.Playthrough.Annexed(state, annexed, annexer);
 		state.RaisePactMessage(new CPactMessage("ANNEX", "ANNEX", "ANNEX", annexer.Tag, annexed.Tag));
 		List<CCountry> candidates = surrender ? Candidates(state, annexer, annexed) : new List<CCountry>();
 		if (COfferRules.RealFaction(annexed))
@@ -79,7 +80,7 @@ public static class CAnnexation
 			}
 			else
 			{
-				CPendingUnitRemovals.Remove(state, unit);
+				CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.Annexed);
 			}
 		}
 		using (CProvinceHands.Batch(state))

@@ -899,6 +899,42 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageAsksThePlaythroughRecordAboutAUnitAndFindsRowsByAText()
+	{
+		Page("history", "local ImGui = OpenHOI3.ImGui local P = OpenHOI3.Playthrough return { "
+			+ "Collect = function(player) local unit = P.Unit(7) "
+			+ "return { on = P.Recording(), name = unit.created.name, owner = unit.created.owner, province = unit.created.province, "
+			+ "moves = #P.UnitMoves(7), date = unit.created.date, reason = P.Names().reason[unit.removed.reason], "
+			+ "german = #P.Find('unit_created', 'owner', 'GER'), none = #P.Find('unit_created', 'owner', 'XXX'), "
+			+ "columns = table.concat(P.Tables().unit_moved, ','), later = #P.UnitMoves(7, 30) } end, "
+			+ "Draw = function(data) ImGui.Text(tostring(data.on) .. ' ' .. data.name .. ' ' .. data.owner .. ' ' .. data.province .. ' ' "
+			+ ".. data.moves .. ' ' .. data.date .. ' ' .. data.reason .. ' ' .. data.german .. ' ' .. data.none .. ' ' "
+			+ ".. data.columns .. ' ' .. data.later) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			OpenHOI3.Sim.Playthrough.CPlaythrough record = state.Playthrough;
+			int ger = record.Texts.Of("GER");
+			record.TableNamed("unit_created")!.Add(0, 7, ger, (int)OpenHOI3.Sim.Units.EUnitKind.Division, 1861,
+				record.Texts.Of("infantry_brigade"), record.Texts.Of("7.Panzer"), 0);
+			record.TableNamed("unit_created")!.Add(5, 8, ger, (int)OpenHOI3.Sim.Units.EUnitKind.Division, 1861, 0, 0, 0);
+			record.TableNamed("unit_moved")!.Add(10, 7, 1862);
+			record.TableNamed("unit_moved")!.Add(40, 7, 1863);
+			record.TableNamed("unit_moved")!.Add(50, 8, 1863);
+			record.TableNamed("unit_removed")!.Add(60, 7, ger, 1863, (int)OpenHOI3.Sim.Units.EUnitRemoval.Shattered, 0);
+
+			CModPage page = windows.Pages[0];
+			windows.Collect(state, page, Ger);
+			var canvas = new CRecordingCanvas();
+			windows.Draw(page, Ger, canvas);
+			Assert.Equal("Text true 7.Panzer GER 1861 2 0.1.1 Shattered 2 0 unit,province 1", canvas.Calls[0]);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillFunction()
 	{
 		Page("sliders", "return { title = 'T', window = 'my_window', host = 'production', opener = 'my_opener', Fill = function() end }");

@@ -24,7 +24,7 @@ public class SunkShipsTests
 		fleet.SubUnits.Add(second);
 		england.Units.Add(fleet);
 
-		CCombatRetreat.RemoveFromGame(state, fleet);
+		CCombatRetreat.RemoveFromGame(state, fleet, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 
 		Assert.Equal(new[] { new CSunkShip(tag, first), new CSunkShip(tag, second) }, state.SunkShips);
 		Assert.Same(second, CSunkShips.Find(state, 3));

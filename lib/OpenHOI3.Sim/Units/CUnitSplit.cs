@@ -94,7 +94,7 @@ public static class CUnitSplit
 			else
 			{
 				// Ours: the original leaves it empty for its hourly pass to take away.
-				CCombatRetreat.RemoveFromGame(state, created);
+				CCombatRetreat.RemoveFromGame(state, created, Units.EUnitRemoval.Disbanded);
 			}
 		}
 		if (CMovementRules.IsLandUnit(unit))

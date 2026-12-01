@@ -32,7 +32,7 @@ public static class CAirRetreat
 		side.Remove(state, unit);
 		if (state.Country(unit.Owner) is not { } country || to == 0)
 		{
-			Units.CPendingUnitRemovals.Remove(state, unit);
+			Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.NoRetreat);
 			return;
 		}
 		if (to == unit.Location)
@@ -43,7 +43,7 @@ public static class CAirRetreat
 		List<int>? route = CRouteFinder.Find(state, country, unit, unit.Location, to);
 		if (route is null)
 		{
-			Units.CPendingUnitRemovals.Remove(state, unit);
+			Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.NoRetreat);
 			return;
 		}
 		CMovement.SetPath(unit, route, clear: true);

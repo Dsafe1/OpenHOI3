@@ -386,7 +386,7 @@ public class TransportTests
 		CUnit division = Division(state, germany, Bight);
 		CTransport.Board(fleet, division);
 
-		CCombatRetreat.RemoveFromGame(state, fleet);
+		CCombatRetreat.RemoveFromGame(state, fleet, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Assert.True(division.IsRemoved);
 		Assert.Empty(fleet.Passengers);
 	}

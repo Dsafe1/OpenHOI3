@@ -40,7 +40,7 @@ public static class CCombatRetreat
 		if (state.Country(unit.Owner) is not { } country || to == 0)
 		{
 			StrategicWarfare.CWarfareTally.UnitLost(state, killer, unit);
-			Units.CPendingUnitRemovals.Remove(state, unit);
+			Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.NoRetreat);
 			return;
 		}
 
@@ -50,7 +50,7 @@ public static class CCombatRetreat
 		if (route is null)
 		{
 			StrategicWarfare.CWarfareTally.UnitLost(state, killer, unit);
-			Units.CPendingUnitRemovals.Remove(state, unit);
+			Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.NoRetreat);
 			return;
 		}
 
@@ -246,7 +246,7 @@ public static class CCombatRetreat
 			// The one removal that hands what the unit commanded to whatever commanded it; with nobody above it they
 			// are left as they are. Its officers go with it.
 			Units.CPendingUnitRemovals.LoseOfficers(state, unit);
-			RemoveFromGame(state, unit, childrenToTop: unit.Parent is null);
+			RemoveFromGame(state, unit, Units.EUnitRemoval.Shattered, childrenToTop: unit.Parent is null);
 			return;
 		}
 		if (state.Played.Contains(owner.Tag))
@@ -266,6 +266,7 @@ public static class CCombatRetreat
 		{
 			long most = brigade.Stats[CSubUnitType.MaxStrength].Raw;
 			long left = System.Math.Max(0, System.Math.Min(most, brigade.Strength.Raw * ShatteredStrength / CFixedPoint.Scale));
+			Units.CStrengthTrace.Lost(state, brigade, brigade.Strength.Raw - left, Units.ELossCause.Shattered);
 			brigade.Strength = new CFixedPoint(left);
 			if (brigade.Highest.Raw < left)
 			{
@@ -286,9 +287,10 @@ public static class CCombatRetreat
 	/// the top of the order of battle with nobody above it, what a theatre-level unit commanded marked orphans - or, with
 	/// <paramref name="childrenToTop"/> off, handed to whatever commanded the unit, which the original does for a
 	/// shattered unit with no home alone. No officers are charged here: a caller the original charges them for goes
-	/// through <see cref="Units.CPendingUnitRemovals.Remove"/> (<c>docs/mechanics/units.md</c>, section 9).
+	/// through <see cref="Units.CPendingUnitRemovals.Remove"/> (<c>docs/mechanics/units.md</c>, section 9). Why it goes,
+	/// <paramref name="reason"/>, is what the playthrough's record is told, and changes nothing here.
 	/// </summary>
-	public static void RemoveFromGame(CGameState state, CUnit unit, bool childrenToTop = true)
+	public static void RemoveFromGame(CGameState state, CUnit unit, Units.EUnitRemoval reason, bool childrenToTop = true)
 	{
 		if (unit.IsRemoved)
 		{
@@ -296,6 +298,7 @@ public static class CCombatRetreat
 		}
 		unit.IsRemoved = true;
 		state.UnitRemovedTrace?.Invoke(unit);
+		state.Playthrough.UnitRemoved(state, unit, reason);
 		// A unit on loan leaves its lender's list of them, which reinforces and upgrades it (expeditions.md, section 4).
 		if (unit.Lender is { } lender)
 		{

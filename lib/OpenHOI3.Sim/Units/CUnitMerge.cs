@@ -160,7 +160,7 @@ public static class CUnitMerge
 				continue;
 			}
 			MergeInto(state, into, unit);
-			CCombatRetreat.RemoveFromGame(state, unit);
+			CCombatRetreat.RemoveFromGame(state, unit, Units.EUnitRemoval.Merged);
 		}
 		if (into.Leader is null && state.Country(into.Owner) is { AutoAssignLeaders: true } country)
 		{

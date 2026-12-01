@@ -73,7 +73,7 @@ internal static class CRebelsTrial
 			CDeclarations.Apply(state, occupier, occupied, true, null);
 			foreach (CUnit unit in occupied.UnitsInOrder())
 			{
-				OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, unit);
+				OpenHOI3.Sim.Combat.CCombatRetreat.RemoveFromGame(state, unit, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 			}
 			CProvince capital = state.Province(occupied.Capital);
 			var kept = new HashSet<int>(capital.Edges.Select(edge => edge.To)) { capital.Id };

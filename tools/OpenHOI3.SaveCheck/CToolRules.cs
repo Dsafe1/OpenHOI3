@@ -25,6 +25,8 @@ internal static class CToolRules
 		if (args.Contains(EnhancedSwitch) && !state.Rules.Enhanced)
 		{
 			state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+			// Enhanced from here, its playthrough record starts here, as a game enhanced by its folders starts it when made.
+			state.Playthrough.Start(state);
 			changed = true;
 		}
 		List<EFix> off = args.Where(a => a.StartsWith(WithoutSwitch, StringComparison.Ordinal))

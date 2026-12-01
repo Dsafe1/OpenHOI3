@@ -1126,3 +1126,27 @@ emptied by the original's slip in taking back is gone - which `docs/enhanced.md`
 A triple naming no country or province known is left out and reported. Checked 2026-11-29 by tests and by `write`
 on `Germany1936_01_07_22`, whose top level came back 29 of 29 blocks the same; none of the reference saves holds
 an asking.
+
+## 26. An enhanced save's playthrough record
+
+**Ours** (`CSavePlaythrough`; `playthrough.md`, section 5). An enhanced game writes, at the top after
+`openhoi_statistics`, one block: the next battle's number, then for each table with rows a block of its name with a `y`
+for each year - the year, how many rows and the rows packed as a bare word of letters, as section 22's - then the
+battles being fought, the month's losses not yet written, and the leaders and countries' facts as the last day's turn
+saw them where they have changed since:
+
+    openhoi_playthrough=
+    {
+        next_battle=50
+        unit_created={ y={ 1936 600 <letters> } }
+        ...
+        open_battles={ 49 0 2613 }
+        open_losses={ 1201 4 350 }
+        open_leaders={ 1001 2 3 1 1 }
+        open_facts={ "GER" " faction" "t" "" }
+    }
+
+Read back as the save is read; the record starts telling again only once the whole save is loaded, the open battles
+matched then to the game's own by kind and province. A faithful game writes none. A table not known or a year not read
+is reported and left out. Checked by tests and by `OpenHOI3.SaveCheck playthrough`, which writes a loaded save's record
+again and sets it beside the block it was read from - the same, word for word, on 2026-12-01 (`savecheck.md`).

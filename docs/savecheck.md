@@ -64,6 +64,7 @@ something to be set beside; they are not what it gives today.
 | `replaysave` | under `replayload` |
 | `replayclear` | under `replayload` |
 | `reload` | its own |
+| `playthrough` | its own |
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
@@ -739,7 +740,7 @@ in a scratch player's folder, the client brought to its main menu: `Replays: 3 r
 
 ## `reload`
 
-`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N]` is the
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced]` is the
 check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
 by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
 every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once

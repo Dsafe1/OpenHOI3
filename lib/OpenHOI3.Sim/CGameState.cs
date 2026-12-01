@@ -650,6 +650,13 @@ public sealed class CGameState
 	/// </summary>
 	public Statistics.CStatistics Statistics { get; } = new();
 
+	/// <summary>
+	/// An enhanced game's record of what happened in it - every unit, battle, leader, war and country's changes - for a
+	/// mod's pages. Read by nothing in the game, so in neither the state's hash nor the play checksum. See
+	/// <c>docs/mechanics/playthrough.md</c>.
+	/// </summary>
+	public Playthrough.CPlaythrough Playthrough { get; } = new();
+
 	/// <summary>Every ship that has left the game, in the order they went. See <see cref="CSunkShips"/>.</summary>
 	public List<CSunkShip> SunkShips { get; } = new();
 
@@ -866,6 +873,7 @@ public sealed class CGameState
 
 	internal void RaiseEventFired(Script.CEvent fired, Script.CEventScope scope)
 	{
+		Playthrough.EventFired(this, fired, scope);
 		EventFired?.Invoke(fired, scope);
 	}
 
@@ -994,6 +1002,7 @@ public sealed class CGameState
 
 	internal void RaiseDecisionTaken(Script.CDecision taken, Script.CEventScope scope)
 	{
+		Playthrough.DecisionTaken(this, taken, scope);
 		DecisionTaken?.Invoke(taken, scope);
 	}
 

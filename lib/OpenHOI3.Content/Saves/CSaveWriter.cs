@@ -57,6 +57,7 @@ public static class CSaveWriter
 		CSaveBattleDamage.Write(writer, state);
 		CSaveReserveRebase.Write(writer, state);
 		CSaveStatistics.Write(writer, state);
+		CSavePlaythrough.Write(writer, state);
 		CSaveTop.WriteVictoryConditions(writer, state);
 		writer.Int("seed", unchecked((int)state.Seed));
 		writer.Int("count", unchecked((int)state.Random.Draws));

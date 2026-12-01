@@ -56,6 +56,9 @@ public static class CTick
 		// Last of all the original removes the units queued for removal during the hour, so that nothing is freed in the
 		// middle of a pass - remove_brigade's among them (effects.md, section 9).
 		Step(state, CPendingUnitRemovals.Drain);
+
+		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md).
+		state.Playthrough.RunHour(state, before);
 	}
 
 	/// <summary>

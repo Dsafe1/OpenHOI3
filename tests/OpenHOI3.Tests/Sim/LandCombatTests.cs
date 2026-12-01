@@ -784,7 +784,7 @@ public class LandCombatTests
 		corps.Children.Add(division);
 
 		// The corps goes: its division is left with nobody above it, not handed to the army.
-		CCombatRetreat.RemoveFromGame(state, corps);
+		CCombatRetreat.RemoveFromGame(state, corps, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Assert.Null(division.Parent);
 		Assert.Contains(division, poland.Units);
 		Assert.DoesNotContain(division, army.Children);
@@ -792,7 +792,7 @@ public class LandCombatTests
 		// A unit lost with its officers: three brigades of 100 at full strength, at a ratio of one.
 		poland.Officers = CFixedPoint.FromInt(1000);
 		poland.OfficerRatio = CFixedPoint.One;
-		CPendingUnitRemovals.Remove(state, division);
+		CPendingUnitRemovals.Remove(state, division, OpenHOI3.Sim.Units.EUnitRemoval.Unknown);
 		Assert.True(division.IsRemoved);
 		Assert.Equal(CFixedPoint.FromInt(700), poland.Officers);
 	}

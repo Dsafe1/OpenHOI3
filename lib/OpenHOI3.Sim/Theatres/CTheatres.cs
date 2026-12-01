@@ -182,7 +182,7 @@ public static class CTheatres
 	{
 		var children = new List<CUnit>(unit.Children);
 		bool theatre = unit.Kind == EUnitKind.Theatre;
-		CCombatRetreat.RemoveFromGame(state, unit);
+		CCombatRetreat.RemoveFromGame(state, unit, Units.EUnitRemoval.Disbanded);
 		if (theatre)
 		{
 			foreach (CUnit child in children)

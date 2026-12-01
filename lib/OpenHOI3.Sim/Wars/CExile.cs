@@ -53,7 +53,7 @@ public static class CExile
 				{
 					// What it carries is let go where it stands - ground somebody holds, never the sea, a unit at sea
 					// not being asked at all - and is asked in its own turn where it is the exile's (units.md, section 9).
-					Units.CPendingUnitRemovals.Remove(state, unit, withPassengers: false);
+					Units.CPendingUnitRemovals.Remove(state, unit, Units.EUnitRemoval.Exiled, withPassengers: false);
 				}
 				else
 				{

@@ -570,6 +570,8 @@ public static class CCombats
 				}
 			}
 		}
+		// The battle as it ends, its units, their damage and its leaders still on its sides: the playthrough's record.
+		state.Playthrough.BattleEnded(state, combat);
 		// Over: each side's leaders have their banked hours counted, the attacker's first.
 		combat.HasEnded = true;
 		foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })

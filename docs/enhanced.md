@@ -184,6 +184,12 @@ Begun 2026-11-21; as of 2026-11-27.
   day in the game and its save, a packed block a country's year - about half a MiB a game year of BlackICE - with
   the collection a rule of the lobby, `OpenHOI3.Statistics` for a page and the record written out as files when
   asked. Display only.
+- ✅ **The playthrough record, 2026-12-01** (`mechanics/playthrough.md`): what happened in the game - every unit made,
+  moved and removed and why, every battle with its sides, units, commanders and losses, convoy raids, leaders, wars, a
+  country's ministers, laws, technology and month - kept as tables in the game and its save, a packed block a table's
+  year, and `OpenHOI3.Playthrough` for a mod's pages: a unit's, a battle's, a leader's, a war's, a country's. Read by
+  nothing in the game. Proposed for a mod's wiki of the playthrough; what to keep is the project's to decide once
+  pages are built on it.
 - ✅ **Native pages, 2026-11-24** (`mechanics/nativepages.md`): a mod's Lua fills a window of the game's own interface -
   `OpenHOI3.Gui`, a page that names a `window`, a `host` screen and an `opener` - the user's choice over moving a
   mod's logic into the engine. BlackICE's two slider AI pages are the first, behind buttons on the production and

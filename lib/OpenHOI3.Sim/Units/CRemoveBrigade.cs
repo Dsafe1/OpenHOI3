@@ -21,7 +21,7 @@ public static class CRemoveBrigade
 		}
 		if (unit.SubUnits.Count == 1)
 		{
-			CPendingUnitRemovals.Queue(state, unit);
+			CPendingUnitRemovals.Queue(state, unit, Units.EUnitRemoval.Script);
 			return;
 		}
 		unit.SubUnits.Remove(brigade);

@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced]");
 			return 2;
 		}
 		string install = args[1];
@@ -51,6 +51,8 @@ internal static class CReloadCheck
 		{
 			a.Played.Clear();
 		}
+		// enhanced: the game made an enhanced one, so its own records - the playthrough's with them - are saved and loaded.
+		CToolRules.Apply(a, rest);
 		var runA = new CSimulation(a);
 		while (a.Date < end)
 		{
@@ -102,7 +104,41 @@ internal static class CReloadCheck
 			}
 		}
 		Console.WriteLine(firstPart < 0 ? $"{hoursAfter} hours after the load: the same" : $"parted at hour {firstPart}");
+		if (a.Rules.Enhanced)
+		{
+			Playthrough(a, b);
+		}
 		return firstPart < 0 ? 0 : 1;
+	}
+
+	/// <summary>
+	/// An enhanced game's playthrough record (<c>playthrough.md</c>) in the two games after the hours run: table by table,
+	/// how many rows each holds and the first row they part on - what was recorded before the save and after the load
+	/// told apart. A row after the games themselves part is the game's difference, not the record's.
+	/// </summary>
+	private static void Playthrough(CGameState a, CGameState b)
+	{
+		Console.WriteLine("the playthrough record, table by table:");
+		int same = 0;
+		foreach (OpenHOI3.Sim.Playthrough.CPlaythroughTable ta in a.Playthrough.Tables)
+		{
+			OpenHOI3.Sim.Playthrough.CPlaythroughTable tb = b.Playthrough.TableNamed(ta.Name)!;
+			string Row(OpenHOI3.Sim.Playthrough.CPlaythroughTable t, CGameState state, int row) =>
+				t.Hours[row] + ":" + string.Join(",", Enumerable.Range(0, t.Columns.Length)
+					.Select(c => t.IsText[c] ? state.Playthrough.Texts.Text(t[row, c]) : t[row, c].ToString()));
+			int common = Math.Min(ta.Count, tb.Count);
+			int first = Enumerable.Range(0, common).FirstOrDefault(row => Row(ta, a, row) != Row(tb, b, row), -1);
+			if (first < 0 && ta.Count == tb.Count)
+			{
+				same++;
+				continue;
+			}
+			int at = first < 0 ? common : first;
+			Console.WriteLine($"  {ta.Name}: {ta.Count} rows against {tb.Count}, parting at row {at}" +
+				(at < ta.Count ? $" (straight on: {Row(ta, a, at)}" : " (straight on: none") +
+				(at < tb.Count ? $"; after the load: {Row(tb, b, at)})" : "; after the load: none)"));
+		}
+		Console.WriteLine($"  {same} of {a.Playthrough.Tables.Count} tables the same, row for row");
 	}
 
 	/// <summary>
