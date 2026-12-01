@@ -50,14 +50,14 @@ public sealed class CPlaythrough
 		_unitLeader = Table("unit_leader", "*unit *from *to");
 		_brigadeCreated = Table("brigade_created", "*brigade *unit *$owner $type $name");
 		_brigadeMoved = Table("brigade_moved", "*brigade *from *to");
-		_shipSunk = Table("ship_sunk", "*brigade *$owner $type *by");
+		_shipSunk = Table("ship_sunk", "*brigade *$owner $type *by *battle");
 		_losses = Table("losses", "*unit *$owner cause strength");
 		_unitMonth = Table("unit_month", "*unit *$owner strength *province theatre front");
 		_battleStarted = Table("battle_started", "*battle kind *province attacker_strength defender_strength");
-		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses");
+		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war");
 		_battleCountry = Table("battle_country", "*battle *$country side");
-		_battleUnit = Table("battle_unit", "*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken");
-		_convoyRaid = Table("convoy_raid", "*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off");
+		_battleUnit = Table("battle_unit", "*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost");
+		_convoyRaid = Table("convoy_raid", "*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war");
 		_leaderRank = Table("leader_rank", "*leader from to");
 		_leaderSkill = Table("leader_skill", "*leader from to");
 		_leaderTrait = Table("leader_trait", "*leader $trait");
@@ -141,6 +141,10 @@ public sealed class CPlaythrough
 		_countryFacts.Clear();
 		_reopenedLeaders.Clear();
 		_reopenedFacts.Clear();
+		_reopenedLosses.Clear();
+		_battleLosses.Clear();
+		_battleWars.Clear();
+		_shipBattle.Clear();
 		_units.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
@@ -208,6 +212,7 @@ public sealed class CPlaythrough
 			Battle(state, combat);
 		}
 		_reopened.Clear();
+		SetBattlesBack();
 		SetDayBack();
 		_begun = true;
 	}
@@ -310,7 +315,7 @@ public sealed class CPlaythrough
 	public EUnitRemoval QueuedReason(int unit) => _queued.Remove(unit, out EUnitRemoval reason) ? reason : EUnitRemoval.Unknown;
 
 	/// <summary>Told where strength is taken off a brigade, ship or air wing, how much and why (<see cref="CStrengthTrace"/>).</summary>
-	public void StrengthLost(CGameState state, CSubUnit brigade, long strength, ELossCause cause)
+	public void StrengthLost(CGameState state, CSubUnit brigade, long strength, ELossCause cause, CCombat? battle = null)
 	{
 		if (!_begun || !IsRecording(state))
 		{
@@ -318,6 +323,71 @@ public sealed class CPlaythrough
 		}
 		int unit = brigade.Unit?.Id ?? 0;
 		_monthLosses[(unit, cause)] = _monthLosses.GetValueOrDefault((unit, cause)) + strength;
+		// In a battle of the game's - a convoy raid's fight is told as the raid - the loss is the battle's too, by unit, so
+		// that its countries' losses are each their own whatever the kind; and a ship's last battle this hour is the one it
+		// sank in, if it sinks.
+		if (battle is null || battle.IsConvoyBattle || brigade.Unit is not { } lost)
+		{
+			return;
+		}
+		int number = Battle(state, battle);
+		if (!_battleLosses.TryGetValue(battle, out var units))
+		{
+			_battleLosses[battle] = units = new Dictionary<int, (int Owner, int Side, long Lost)>();
+		}
+		(int Owner, int Side, long Lost) was = units.GetValueOrDefault(lost.Id, (Tag(lost.Owner), battle.Attacker.Units.Contains(lost) ? 1 : 2, 0L));
+		units[lost.Id] = (was.Owner, was.Side, was.Lost + strength);
+		if (brigade.Type.Branch == EUnitBranch.Naval)
+		{
+			_shipBattle[brigade.Id] = number;
+		}
+	}
+
+	/// <summary>Strength lost in each battle being fought, by unit: its owner, its side and what it lost, until written.</summary>
+	private readonly Dictionary<CCombat, Dictionary<int, (int Owner, int Side, long Lost)>> _battleLosses = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>The battle each ship lost strength in this hour, which a ship sunk this hour sank in. Emptied each hour.</summary>
+	private readonly Dictionary<int, int> _shipBattle = new();
+
+	/// <summary>The war each battle being fought belongs to, its number, 0 for none found yet.</summary>
+	private readonly Dictionary<CCombat, int> _battleWars = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>A unit's strength lost in a battle, taken out of what is kept: 0 where it lost none.</summary>
+	private long TakeLost(CCombat battle, int unit)
+	{
+		if (_battleLosses.TryGetValue(battle, out var units) && units.Remove(unit, out var kept))
+		{
+			return kept.Lost;
+		}
+		return 0;
+	}
+
+	/// <summary>
+	/// The war a battle belongs to: the one its two sides' leading countries are on opposite sides of, else the first any
+	/// two of its countries are; its number, 0 for none - rebels, a war never declared.
+	/// </summary>
+	private static int WarOf(CGameState state, CCombat battle)
+	{
+		var pairs = new List<(CCountryTag, CCountryTag)>();
+		if (battle.Attacker.Countries.Count > 0 && battle.Defender.Countries.Count > 0)
+		{
+			pairs.Add((battle.Attacker.Countries[0], battle.Defender.Countries[0]));
+		}
+		foreach (CCountryTag attacker in battle.Attacker.Countries)
+		{
+			foreach (CCountryTag defender in battle.Defender.Countries)
+			{
+				pairs.Add((attacker, defender));
+			}
+		}
+		foreach ((CCountryTag attacker, CCountryTag defender) in pairs)
+		{
+			if (Wars.CWarSides.Between(state, attacker, defender) is { } war)
+			{
+				return state.Wars.IndexOf(war) + 1;
+			}
+		}
+		return 0;
 	}
 
 	private void LookAtSunk(CGameState state)
@@ -325,8 +395,10 @@ public sealed class CPlaythrough
 		for (; _sunkSeen < state.SunkShips.Count; _sunkSeen++)
 		{
 			CSunkShip sunk = state.SunkShips[_sunkSeen];
-			_shipSunk.Add(state.TotalHours, sunk.Ship.Id, Tag(sunk.Owner), Texts.Of(sunk.Ship.Type.Key), sunk.Ship.SunkById);
+			_shipSunk.Add(state.TotalHours, sunk.Ship.Id, Tag(sunk.Owner), Texts.Of(sunk.Ship.Type.Key), sunk.Ship.SunkById,
+				_shipBattle.GetValueOrDefault(sunk.Ship.Id));
 		}
+		_shipBattle.Clear();
 	}
 
 	// ---- Battles ----------------------------------------------------------------------------------------------------
@@ -340,6 +412,7 @@ public sealed class CPlaythrough
 		}
 		number = NextBattle++;
 		_battles[combat] = number;
+		_battleWars[combat] = WarOf(state, combat);
 		_battleStarted.Add(state.TotalHours, number, (int)combat.Kind, combat.Province, Strength(combat.Attacker), Strength(combat.Defender));
 		return number;
 	}
@@ -393,7 +466,7 @@ public sealed class CPlaythrough
 		CBattleDamage? damage = unit.BattleDamage is { } kept && kept.Combat == side.Combat ? kept : null;
 		_battleUnit.Add(state.TotalHours, battle, unit.Id, Tag(unit.Owner), side.IsAttacker ? 1 : 2, unit.Leader?.Id ?? 0,
 			Whole(damage?.StrengthDealt ?? 0), Whole(damage?.StrengthTaken ?? 0),
-			Whole(damage?.OrganisationDealt ?? 0), Whole(damage?.OrganisationTaken ?? 0));
+			Whole(damage?.OrganisationDealt ?? 0), Whole(damage?.OrganisationTaken ?? 0), Whole(TakeLost(side.Combat, unit.Id)));
 	}
 
 	/// <summary>Told by <see cref="CCombats.Finish"/> as a battle ends, while its units, their damage and its leaders stand.</summary>
@@ -417,10 +490,19 @@ public sealed class CPlaythrough
 				_battleCountry.Add(hour, battle, Tag(country), side.IsAttacker ? 1 : 2);
 			}
 		}
+		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost.
+		if (_battleLosses.Remove(combat, out var left))
+		{
+			foreach ((int unit, (int owner, int side, long lost)) in left)
+			{
+				_battleUnit.Add(hour, battle, unit, owner, side, 0, 0, 0, 0, 0, Whole(lost));
+			}
+		}
+		int war = _battleWars.Remove(combat, out int found) && found > 0 ? found : WarOf(state, combat);
 		int winner = !combat.IsConcluded ? 0 : combat.AttackerLost ? 2 : 1;
 		_battleEnded.Add(hour, battle, (int)combat.Kind, combat.Province,
 			CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0,
-			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw));
+			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw), war);
 	}
 
 	/// <summary>
@@ -440,7 +522,8 @@ public sealed class CPlaythrough
 			after += brigade.Strength.Raw;
 		}
 		_convoyRaid.Add(state.TotalHours, raider.Id, Tag(raider.Owner), Tag(convoy.Owner), raider.Location, convoy.Start, convoy.End,
-			escortsBefore, convoy.Escorts, transportsBefore, convoy.Transports, Whole(raiderStrengthBefore - after), beatenOff ? 1 : 0);
+			escortsBefore, convoy.Escorts, transportsBefore, convoy.Transports, Whole(raiderStrengthBefore - after), beatenOff ? 1 : 0,
+			Wars.CWarSides.Between(state, raider.Owner, convoy.Owner) is { } war ? state.Wars.IndexOf(war) + 1 : 0);
 	}
 
 	// ---- Leaders, wars, countries -----------------------------------------------------------------------------------
@@ -730,6 +813,50 @@ public sealed class CPlaythrough
 	}
 
 	private readonly List<(int Battle, int Kind, int Province)> _reopened = new();
+
+	/// <summary>
+	/// Each battle being fought's war and what its units have lost in it so far: the battle's number, its war, and each
+	/// unit's id, owner, side and strength lost - kept by a save with the battles, so a battle saved half fought tells
+	/// its whole losses at its end after a load.
+	/// </summary>
+	public IReadOnlyList<(int Battle, int War, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> Units)> OpenBattleLosses()
+	{
+		var open = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
+		foreach ((CCombat combat, int number) in _battles.OrderBy(pair => pair.Value))
+		{
+			var units = _battleLosses.TryGetValue(combat, out var kept)
+				? kept.OrderBy(pair => pair.Key).Select(pair => (pair.Key, Texts.Text(pair.Value.Owner), pair.Value.Side, pair.Value.Lost)).ToList()
+				: new List<(int, string, int, long)>();
+			open.Add((number, _battleWars.GetValueOrDefault(combat), units));
+		}
+		return open;
+	}
+
+	/// <summary>A save's battles' wars and losses (<see cref="OpenBattleLosses"/>), matched to the game's battles as the record starts.</summary>
+	public void ReopenBattleLosses(IEnumerable<(int Battle, int War, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> Units)> open)
+	{
+		_reopenedLosses.Clear();
+		_reopenedLosses.AddRange(open);
+	}
+
+	private readonly List<(int Battle, int War, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> Units)> _reopenedLosses = new();
+
+	private void SetBattlesBack()
+	{
+		foreach ((int battle, int war, var units) in _reopenedLosses)
+		{
+			if (_battles.FirstOrDefault(pair => pair.Value == battle).Key is not { } combat)
+			{
+				continue;
+			}
+			_battleWars[combat] = war;
+			if (units.Count > 0)
+			{
+				_battleLosses[combat] = units.ToDictionary(u => u.Unit, u => (Texts.Of(u.Owner), u.Side, u.Lost));
+			}
+		}
+		_reopenedLosses.Clear();
+	}
 
 	/// <summary>
 	/// What the day's pass will set beside the game at the next day's turn, where it is other than the game now: each

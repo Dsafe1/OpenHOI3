@@ -488,7 +488,7 @@ public static class CCombats
 		long men = 0;
 		foreach (CUnit unit in new List<CUnit>(side.Units))
 		{
-			men += CCombatDamage.SettleUnit(state, unit);
+			men += CCombatDamage.SettleUnit(state, unit, Units.ELossCause.Combat, side.Combat);
 		}
 		side.Losses += new CFixedPoint(men);
 	}

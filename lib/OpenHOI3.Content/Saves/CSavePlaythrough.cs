@@ -24,6 +24,8 @@ public static class CSavePlaythrough
 	private const string OpenLossesKey = "open_losses";
 	private const string OpenLeadersKey = "open_leaders";
 	private const string OpenFactsKey = "open_facts";
+	private const string OpenBattleLossesKey = "open_battle_losses";
+	private const string BattleKey = "b";
 
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
@@ -57,6 +59,18 @@ public static class CSavePlaythrough
 		{
 			writer.Words(OpenLossesKey, losses.SelectMany(l => new[] { Whole(l.Unit), Whole(l.Cause), Whole(l.Strength) }));
 		}
+		// Each battle being fought: its number and war, then each unit's id, owner, side and strength lost so far.
+		var battleLosses = playthrough.OpenBattleLosses();
+		if (battleLosses.Count > 0)
+		{
+			writer.Begin(OpenBattleLossesKey);
+			foreach ((int battle, int war, var units) in battleLosses)
+			{
+				writer.Words(BattleKey, new[] { Whole(battle), Whole(war) }.Concat(units.SelectMany(u => new[]
+					{ Whole(u.Unit), Quote(u.Owner), Whole(u.Side), Whole(u.Lost) })));
+			}
+			writer.End();
+		}
 		var (leaders, facts) = playthrough.OpenDay(state);
 		if (leaders.Count > 0)
 		{
@@ -80,6 +94,7 @@ public static class CSavePlaythrough
 		var losses = new List<(int, int, long)>();
 		var leaders = new List<(int, int, int, int, bool)>();
 		var facts = new List<(string, string, char, string)>();
+		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
@@ -99,6 +114,29 @@ public static class CSavePlaythrough
 					for (int i = 0; i + 2 < l.Count; i += 3)
 					{
 						losses.Add(((int)l[i], (int)l[i + 1], l[i + 2]));
+					}
+					break;
+				case OpenBattleLossesKey when child.IsBlock:
+					foreach (ClausewitzNode battle in child.Children.Where(entry => entry.Key == BattleKey && entry.IsBlock))
+					{
+						List<string> w = battle.Children.Select(entry => entry.Value ?? "").ToList();
+						if (w.Count < 2 || !int.TryParse(w[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)
+							|| !int.TryParse(w[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int war))
+						{
+							report.Unread(Key, $"{OpenBattleLossesKey}, a battle");
+							continue;
+						}
+						var units = new List<(int, string, int, long)>();
+						for (int i = 2; i + 3 < w.Count; i += 4)
+						{
+							if (int.TryParse(w[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int unit)
+								&& int.TryParse(w[i + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int side)
+								&& long.TryParse(w[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out long lost))
+							{
+								units.Add((unit, w[i + 1], side, lost));
+							}
+						}
+						battleLosses.Add((number, war, units));
 					}
 					break;
 				case OpenLeadersKey when child.IsBlock:
@@ -135,6 +173,7 @@ public static class CSavePlaythrough
 		}
 		playthrough.Reopen(nextBattle, battles, losses);
 		playthrough.ReopenDay(leaders, facts);
+		playthrough.ReopenBattleLosses(battleLosses);
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

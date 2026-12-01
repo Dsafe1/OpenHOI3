@@ -42,6 +42,11 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   - **strength lost and why** - `CStrengthTrace.Lost` where strength is taken off a brigade, ship or air wing: a battle's
     settling, a bombing's, a nuclear bomb's, passengers of a hit transport, the day's attrition and rotation, a shattered
     retreat (`ELossCause`); summed per unit, cause and month, as one row a loss would be some 12 million rows in 1936-1944;
+    and where it is a battle's - each settling passes the battle it settles, a land unit in two battles losing in each
+    what that battle's settling takes - summed per battle and unit too, so that a battle's losses are each country's
+    own whatever its kind. A land battle's units' losses, a hundred men a point, are its sides' own counts;
+  - a battle's **war**, found as it is first seen - the war its two leading countries are on opposite sides of, else
+    the first any two of its countries are (`CWarSides.Between`) - and again at its end if none was;
   - **a unit leaving a battle** (`CCombatSide.Remove`), with its damage dealt and taken before it is forgotten, and **a
     battle's end** (`CCombats.Finish`), with every unit still on each side, its damage, every country of each side and
     each side's commander, before the units are let go - a convoy raid's fight passed over, being no battle of the
@@ -71,14 +76,14 @@ stockpile's goods are whole units.
 | `unit_leader` | `*unit *from *to` | leaders by id |
 | `brigade_created` | `*brigade *unit *$owner $type $name` | brigades, ships, air wings |
 | `brigade_moved` | `*brigade *from *to` | merges, splits, transfers |
-| `ship_sunk` | `*brigade *$owner $type *by` | by: the brigade that sank it |
+| `ship_sunk` | `*brigade *$owner $type *by *battle` | by: the brigade that sank it; battle: the one it lost strength in that hour, 0 for none |
 | `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause` |
 | `unit_month` | `*unit *$owner strength *province theatre front` | front: its place in its theatre's, -1 for none |
 | `battle_started` | `*battle kind *province attacker_strength defender_strength` | battles are numbered as first seen |
-| `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses` | winner 1 attacker, 2 defender, 0 none |
+| `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
 | `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender |
-| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken` | damage: land battles of an enhanced game only, as the game keeps it (`CBattleDamage`) |
-| `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off` | |
+| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | dealt and taken: land battles only, as the game keeps them (`CBattleDamage`); strength_lost: what the unit lost in this battle, every kind, the record's own count |
+| `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
@@ -121,6 +126,7 @@ openhoi_playthrough=
 	...
 	open_battles={ <battle> <kind> <province> ... }
 	open_losses={ <unit> <cause> <strength> ... }
+	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	open_leaders={ <leader> <rank> <skill> <traits> <active> ... }
 	open_facts={ "<country>" "<key>" "<kind>" "<was>" ... }
 }
@@ -131,7 +137,8 @@ openhoi_playthrough=
   smallest size - the rows and columns, the block's own list of texts, then column by column the hours as differences
   and every figure as a zigzag varint - as a bare word of letters (`CSaveStatistics.Letters`).
 - **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
-  save is loaded to the game's own, one of a kind to a province at most - the month's losses not yet written, and **the
+  save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
+  have lost in it so far, the month's losses not yet written, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
   last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load. A fact's kind says how its value was
@@ -161,8 +168,9 @@ every read of the game (`modwindows.md`):
 
 - **Within an hour**: a unit made and removed, or a leader taken off and put back, within one hour; the provinces a unit
   crosses between two hours (a ship crossing several sea zones in one). What the game tells at once is exact.
-- **Damage in naval and air battles**, unit by unit: the game keeps a unit's damage for land battles of an enhanced game
-  alone (`CBattleDamage`); naval and air units are recorded as taking part, without figures.
+- **Damage dealt** in naval and air battles, unit by unit, and organisation lost: the game keeps them for land battles
+  alone (`CBattleDamage`) - and for a land unit in two battles at once keeps one battle's, starting again at a shot
+  from the other. Strength lost is the record's own count, for every kind (section 2).
 - **Retirement**: the leaders' histories hold dates of retirement (`rank = 0`), but the original applies a leader's first
   rank alone (`leaders.md`), and so here; a leader leaves service only by `kill_leader`.
 - **Pacts** - alliances, guarantees, non-aggression - and what a peace gave: not yet.
@@ -170,8 +178,10 @@ every read of the game (`modwindows.md`):
   by what; the `annexed` rows and the countries' `overlord` rows of that hour are the nearest. Not yet.
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
   sinking (`ship_sunk`) but not its damage before.
-- **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's losses are its
-  countries' over its dates.
+- **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's battle losses are
+  its battles' (`battle_ended.war`), its attrition its countries' over its dates.
+- **Men** are a strength point's hundred, the game's own rule for every kind of brigade (`CCombatDamage.MenPerStrength`);
+  an air wing's strength and a ship are not men. The manpower a country pays for a brigade is another figure.
 
 ## 8. Checked
 
@@ -202,6 +212,12 @@ every read of the game (`modwindows.md`):
   | a battle's, a leader's, a province's | 0.002, 0.005 and 0.005 ms |
   | a country's whole game (18 lookups, 25,500 rows) | 0.23 ms |
   | play, 1936-1944 | 1,247 s; 1,226 s in a run on an older main writing a replay recording instead - not a clean comparison |
+
+- **Each country's losses in a battle**, 2026-12-01, the same game to 1 January 1940: in 913 of 913 land battles the
+  units' strength lost, a hundred men a point, is each side's own count to the man - every loss found its unit and
+  battle; 3,345 of 3,351 battles and 786 of 786 convoy raids found their war; every ship sunk by fire outside a battle
+  was a convoy's escort sunk in a raid (231), and 6 more went with nobody firing. `tests/.../PlaythroughTests.cs` has
+  a naval battle of two countries against one, a ship sunk in a battle, and a battle saved half fought.
 
   Before the convoy fights were passed over (section 2), the same game held some 3,900 battles started and never ended,
   and every save a list of them as open: found by writing the record again after a load.

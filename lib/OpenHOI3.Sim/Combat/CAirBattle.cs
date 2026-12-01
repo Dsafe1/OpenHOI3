@@ -210,7 +210,7 @@ public static class CAirBattle
 			{
 				long before = wing.Strength.Raw;
 				CCombatDamage.Settle(wing);
-				Units.CStrengthTrace.Lost(state, wing, before - wing.Strength.Raw, Units.ELossCause.Combat);
+				Units.CStrengthTrace.Lost(state, wing, before - wing.Strength.Raw, Units.ELossCause.Combat, side.Combat);
 				taken += before - wing.Strength.Raw;
 			}
 		}
