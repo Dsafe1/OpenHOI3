@@ -89,7 +89,13 @@ public sealed class CPlaythrough
 	public CPlaythroughTable? TableNamed(string name) => _tables.FirstOrDefault(table => table.Name == name);
 
 	/// <summary>Whether the game records: an enhanced game's only (docs/mechanics/playthrough.md, section 1).</summary>
-	public static bool IsRecording(CGameState state) => state.Rules.Enhanced;
+	public static bool IsRecording(CGameState state) => state.Rules.Enhanced && !state.Playthrough.TurnedOff;
+
+	/// <summary>
+	/// Set by a tool alone (<c>OpenHOI3.SaveCheck ... noplaythrough</c>): an enhanced game that records nothing, to be set
+	/// beside one that records - the same game, hour by hour, if recording changes nothing.
+	/// </summary>
+	public bool TurnedOff { get; set; }
 
 	// ---- What is open between hours: the baseline each hour is set beside, kept or made again on a load ----------------
 

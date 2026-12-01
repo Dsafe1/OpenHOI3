@@ -738,6 +738,23 @@ two recordings of a header's 1 KB begun from a save - its 34 saves' tops read at
 in a scratch player's folder, the client brought to its main menu: `Replays: 3 recordings no save leads to cleared,
 6.8 MB`, the one recording a save leads to left with its start, 10.3 MB.
 
+## `playthrough`
+
+`OpenHOI3.SaveCheck playthrough <install> <save.hoi3>` is the check of an enhanced save's playthrough record
+(`mechanics/playthrough.md`): its size in the save and table by table, the time to read it back alone and what it
+then holds in memory, the time to load the whole save, whether the loaded game writes it again word for word - its
+rows, open battles, month's losses and open day - and the time of each question a mod's page asks (`OpenHOI3.Playthrough`'s
+`Unit`, `UnitMoves`, `Battle`, `Leader`, `Country`, `Province`) over a sample of the game's own. On 2026-12-01, the save
+of 1 January 1945 of a 1936 game run with `headless ... enhanced saves=`: the record 9.8 MB of 31.0 MB, 2.39 million
+rows, read back in 480 ms, written again the same, every question under a millisecond on average. The run before had
+not passed over a convoy raid's fight and was told apart by writing it again: 3,900 battles open for good.
+
+With `noplaythrough`, `headless` makes an enhanced game record nothing: on 2026-12-01, to 1938 with `hash`, the 730
+midnights were the same with the record and without it. With `enhanced`, `reload` sets the two games' records beside
+each other table by table: on 2026-12-01, saved on 1 March 1936 and run 72 hours, every row before the save the same in
+all 35 tables and the battles numbered alike after it; what each recorded after differs as the two games part, in the
+first hour.
+
 ## `reload`
 
 `OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced]` is the
