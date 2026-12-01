@@ -30,7 +30,7 @@ The first word is looked up **exactly, with its case**, by a row's name or one o
 | time and units | `date` (nothing runs for the time skipped), `teleport` (the first unit selected; any but a land unit aboard a fleet; no test of where) |
 | the AI | `aipause` (none of the country's AI runs: its offers answered, its trading, ministers, deployments and units; its strategy's daily look still does) |
 | the screens | `reloadinterface` and `reloadfx` (every screen made again, the interface and the effect files read again; `map`, `front`, `hierarchy`, `masked3dFlag`, or a file there), `fullscreen`, `detailedlog` |
-| `debug` | `tooltips`, `fow`, `nopopup` (no message at all, the log too, and the player's events answered as the AI's), `minzoom N`, `spy` (the intelligence screen's figures true and nothing hidden behind `?`), `yesmen` (every AI answers 100 to whatever a played country offers it, without asking the script), `color TAG r g b`, `wireframe`, `render` (the map mode's layers and the console's together), `render <LAYER>`; an unknown word answers nothing |
+| `debug` | `tooltips`, `fow`, `nopopup` (no message at all, the log too, and the player's events answered as the AI's), `minzoom N`, `spy` (the intelligence screen's figures true and nothing hidden behind `?`), `yesmen` (every AI answers 100 to whatever a played country offers it, without asking the script), `color TAG r g b`, `wireframe`, `render` (the map mode's layers and the console's together), `render <LAYER>`; an unknown word answers nothing. *Ours*: `ai` opens and shuts the AI debugger, `ai TAG` opens it on that country (`docs/aidebug.md`, section 1) - a word of `debug` and no row, so the table and `help` stay the original's |
 
 ## 3. What is not
 

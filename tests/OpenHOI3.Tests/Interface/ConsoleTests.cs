@@ -75,6 +75,15 @@ public class ConsoleTests
 		public void Log(string line)
 		{
 		}
+
+		/// <summary>The country the AI debugger was last asked for, and how many times it was asked.</summary>
+		public (CCountry? Country, int Times) AiDebugAsked { get; private set; }
+
+		public string AiDebug(CCountry? country)
+		{
+			AiDebugAsked = (country, AiDebugAsked.Times + 1);
+			return country is null ? "AI debugger toggled" : "AI debugger on " + country.Name;
+		}
 	}
 
 	private static (CConsoleRunner Runner, CHost Host, CCountry Germany) World()
@@ -227,6 +236,21 @@ public class ConsoleTests
 		Assert.Equal("AI now uses normal responses.", runner.Run("debug yesmen").Text);
 		Assert.Equal("Zoom limit set to 5.000", runner.Run("debug minzoom 5").Text);
 		Assert.Equal("Please specify zoomlevel value.", runner.Run("debug minzoom").Text);
+	}
+
+	[Fact]
+	public void DebugAiTogglesTheDebuggerOrOpensItOnACountryAndRefusesAnUnknownTag()
+	{
+		(CConsoleRunner runner, CHost host, CCountry germany) = World();
+		Assert.Equal(new CConsoleReply(true, "AI debugger toggled"), runner.Run("debug ai"));
+		Assert.Equal((null, 1), host.AiDebugAsked);
+		// The tag is read in any case, as every tag the console takes.
+		Assert.Equal(new CConsoleReply(true, "AI debugger on Germany"), runner.Run("debug ai ger"));
+		Assert.Equal((germany, 2), host.AiDebugAsked);
+		Assert.Equal(new CConsoleReply(false, "Invalid country Tag"), runner.Run("debug ai XXX"));
+		Assert.Equal(2, host.AiDebugAsked.Times);
+		// The help is the original's: the word is no row of the table.
+		Assert.DoesNotContain("aidebug", CConsoleRunner.ListAll());
 	}
 
 	[Fact]

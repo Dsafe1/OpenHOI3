@@ -9,6 +9,7 @@ src/                    the Godot client
 src/Map/                the map view, and the unit counters on it
 src/Gfx/                decoding the original's textures and fonts
 src/Debug/              ours: the debug menu of developer switches, on Shift and 4, and --click's player
+    AiDebug/            the AI debugger's window and its writing on the map (docs/aidebug.md)
 src/Multiplayer/        this machine's part in a game between machines: a host's or a client's connections,
                         kept across the sessions of it
 src/Loading/            the loading screen, and the steps of the front end's and a game's making it runs
@@ -186,6 +187,7 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Sound/              how loud a sound effect plays, and which a button, a unit and a battle play
     Loading/            the loading screen's pictures and where its parts stand
     Screenshots/        the two pictures a game saves: the map's colours, the names, the frames between and the file
+    AiDebug/            what the AI debugger copies out of an AI country's agents, and its words (docs/aidebug.md)
 lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the original
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class

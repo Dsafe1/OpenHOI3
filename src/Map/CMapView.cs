@@ -375,6 +375,9 @@ public partial class CMapView : Node2D
 		return _map.Level(height) > 0 && Style(_mode) != 0;
 	}
 
+	/// <summary>Whether the camera is in the far view, above the first of `terrain_sheet_heights`: where the AI debugger writes nothing.</summary>
+	public bool InFarView => _map.Level(GetViewportRect().Size.Y / _camera.Zoom.Y / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f))) > 0;
+
 	/// <summary>Works out again which country names rest on what: once a day, for a faction joined or left.</summary>
 	public void RefreshNames()
 	{
@@ -884,6 +887,13 @@ public partial class CMapView : Node2D
 	}
 
 	/// <summary>
+	/// A developer's colours for provinces, over every mode: a province it answers for takes its ground and stripes, any
+	/// other the mode's. The AI debugger's (docs/aidebug.md, section 4); null otherwise. Call
+	/// <see cref="RefreshColours"/> after setting it.
+	/// </summary>
+	public Func<int, (Color Ground, Color? Stripe)?>? OverrideColours { get; set; }
+
+	/// <summary>
 	/// Recolours every province from the game state, by the current mode: its holder's
 	/// colour, striped with its owner's where that is another country, or its terrain's,
 	/// on land, and one colour for all the sea. Call it again whenever what the mode
@@ -915,6 +925,12 @@ public partial class CMapView : Node2D
 			if (id == 0)
 			{
 				colour = NothingColour;
+			}
+			// The AI debugger's colours, over whatever mode is up while it asks for them (docs/aidebug.md, section 4).
+			else if (OverrideColours?.Invoke(id) is { } over)
+			{
+				colour = over.Ground;
+				stripe = over.Stripe;
 			}
 			// The game's own three colour only while their mode is up: a button pressed over one gives its mode's colours.
 			else if (_mode == MapMode.Deployment && _deployment is not null)
@@ -1038,7 +1054,9 @@ public partial class CMapView : Node2D
 		}
 		_paletteTexture.Update(_paletteImage);
 		_stripeTexture.Update(_stripeImage);
-		_surface?.SetColours(_paletteImage, _stripeImage, KnownWell);
+		// The AI debugger's colours are a developer's and drawn unfogged: an AI country's theatre lies mostly where the
+		// player knows little.
+		_surface?.SetColours(_paletteImage, _stripeImage, OverrideColours is null ? KnownWell : _ => 1f);
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.
 		_bordersDirty = true;
 		_names?.Refresh();

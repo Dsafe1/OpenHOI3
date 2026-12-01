@@ -631,6 +631,14 @@ public sealed class CConsoleRunner
 				return Ok(_host.Wireframe ? "Wireframe ON" : "Wireframe OFF");
 			case "render": return Render(args);
 			case "color": return Colour(args);
+			// Ours: the AI debugger (docs/aidebug.md), on a country given or opened and shut. An unknown word answers
+			// nothing in the original, so the original's table and its help are as they were.
+			case "ai":
+				if (args.Length < 2)
+				{
+					return Ok(_host.AiDebug(null));
+				}
+				return Tag(args[1]) is { } country ? Ok(_host.AiDebug(country)) : Fail("Invalid country Tag");
 			case "info" or "profile" or "assert" or "log_profile" or "textures" or "save":
 				return Fail("Not built.");
 			default:

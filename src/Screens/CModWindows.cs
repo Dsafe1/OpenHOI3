@@ -32,11 +32,6 @@ public sealed partial class CModWindows : Node
 	/// <summary>How wide the list of a tab's pages is, in pixels of the canvas.</summary>
 	private const float ListWidth = 190f;
 
-	/// <summary>The typeface the window is drawn in, one of ours, and its size in pixels of the canvas.</summary>
-	private const string TypefacePath = "res://fonts/LiberationSans-Regular.ttf";
-	private const int TypefaceSize = 16;
-
-	private static bool _typefaceSet;
 
 	private Func<string, string> _localise = null!;
 	private Func<IModPages?> _pages = null!;
@@ -75,17 +70,7 @@ public sealed partial class CModWindows : Node
 		ProcessMode = ProcessModeEnum.Always;
 		_canvas.Setting = Setting;
 		_canvas.SetSetting = SetSetting;
-		if (!_typefaceSet)
-		{
-			// One of the typefaces shipped, as everything drawn is: the library's own default is a bitmap of a dozen pixels.
-			_typefaceSet = true;
-			if (GD.Load<FontFile>(TypefacePath) is { } typeface)
-			{
-				ImGuiGD.ResetFonts();
-				ImGuiGD.AddFont(typeface, TypefaceSize);
-				ImGuiGD.RebuildFontAtlas();
-			}
-		}
+		CImGuiTypeface.Ensure();
 	}
 
 	public bool IsShown => _shown;

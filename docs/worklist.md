@@ -36,6 +36,12 @@ Four choices sit under all of it:
 
 ## Next up
 
+**The AI debugger - begun 2026-12-01** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
+`--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. **To be tried by hand**:
+the tabs, choosing an agent and a unit, the pick on the map - the window cannot be driven by `--click`. **Next**: stage
+2, the land AI's decision journal, the attack first, then the line and garrisons, then the commitment; its gate a
+recording's hashes with it on and off. Then stage 3, replay to an hour.
+
 **The enhanced mode and BlackICE's release on it - begun 2026-11-21** (`docs/blackice.md`, which holds the plan, its
 decisions and what of each step is built; `docs/enhanced.md`, *The shape*, for the mode itself). Step 1, the mode's
 skeleton, is built: `common/openhoi_enhanced.txt`, the rules a game carries, an enhanced save's keys and folder, the

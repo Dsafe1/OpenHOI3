@@ -107,6 +107,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the AI's "may invade" whole, read again on the listing 2026-12-01: Britain kept out of Oslo's area while Germany holds it, a braked area opened by the use of the assault ship, and the 50 IC asked only where the AI runs the country's units (`moving.md`, section 16)
 - the original's thirty-three named unit types in one place, 2026-12-01: a type knows which of them it is and no rule spells a unit's key out, with nothing a game does changed (`units.md`, section 10)
 - an enhanced game's unit files saying what a type is to the AI, 2026-12-01: what named type it counts as, its garrison and invasion ratings, which type stands for a named one, and which of a plan's wants it fills and how preferred (`units.md`, sections 10.1 and 10.2); and the scripts' `CAI:GetTheatreSubUnitNeedCounts()` (`ministers.md`, section 4)
+- the AI debugger's first stage, 2026-12-01: a developer's window on `--aidebug`, Shift and 5 and the console's `debug ai`, showing what an AI country's agents keep - each theatre's figures and lists, each land unit's agent and role - and writing it on the map: positions, roles, objectives and axis, hold provinces, the command province, the area and front as marks near and colours far, the chosen unit's ring and lines; a game plays the same with it open (`aidebug.md`)
 
 ## The diary
 

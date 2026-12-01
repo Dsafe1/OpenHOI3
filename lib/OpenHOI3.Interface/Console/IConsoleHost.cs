@@ -69,4 +69,10 @@ public interface IConsoleHost
 
 	/// <summary>A line for the log.</summary>
 	void Log(string line);
+
+	/// <summary>
+	/// The AI debugger (<c>docs/aidebug.md</c>): opened on a country where one is given, otherwise opened where it is shut
+	/// and shut where it is open. Answers the console's line.
+	/// </summary>
+	string AiDebug(CCountry? country);
 }

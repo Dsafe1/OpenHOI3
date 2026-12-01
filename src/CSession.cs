@@ -97,6 +97,9 @@ public partial class CSession : Node
 	private Gfx.CBrightnessLayer? _brightness;
 	private Label _provinceLabel = null!;
 	private Debug.CDebugMenu? _debugMenu;
+
+	/// <summary>The AI debugger, made the first time <c>--aidebug</c> or the console's <c>debug ai</c> asks for it (docs/aidebug.md).</summary>
+	private Debug.AiDebug.CAiDebugWindow? _aiDebug;
 	private CConsoleView? _console;
 	private CChatView? _chat;
 	private CTooltips? _tooltips;
@@ -2664,6 +2667,12 @@ public partial class CSession : Node
 			_debugMenu?.Toggle();
 			return;
 		}
+		// The AI debugger on Shift and 5, once --aidebug or the console has made it (docs/aidebug.md, section 1).
+		if (_aiDebug is not null && Debug.AiDebug.CAiDebugWindow.IsWindowKey(key))
+		{
+			_aiDebug.Toggle();
+			return;
+		}
 		if (_console is not null && CConsoleView.IsConsoleKey(key))
 		{
 			_console.Toggle();
@@ -2820,6 +2829,21 @@ public partial class CSession : Node
 
 	/// <summary>Whether the game is the hours' running beside the frame: nothing may read it until they are collected.</summary>
 	public bool GameBusy => _simulation?.IsBusy == true;
+
+	/// <summary>
+	/// The AI debugger, made the first time it is asked for: a child of the session, its writing a child of the map
+	/// (docs/aidebug.md). Between machines only the host keeps the AI's state.
+	/// </summary>
+	private Debug.AiDebug.CAiDebugWindow AiDebugWindow()
+	{
+		if (_aiDebug is null)
+		{
+			_aiDebug = new Debug.AiDebug.CAiDebugWindow();
+			_aiDebug.Setup(() => State, () => GameBusy, _mapView, Map, Net is null || Net.IsHost);
+			AddChild(_aiDebug);
+		}
+		return _aiDebug;
+	}
 
 	/// <summary>
 	/// The interface held while hours run beside the frame: the screens, the HUD and the tooltips keep what they last
@@ -3318,6 +3342,8 @@ public partial class CSession : Node
 	/// asking for the country of <c>--country=</c> under the name of <c>--name=</c>, with <c>--netlog</c> writing each new
 	/// day to the log and <c>--netpart=1936.3.10</c> on a client putting its game out of step from that day (docs/multiplayer.md, section 6),
 	/// <c>--say=text|text</c> typing those lines into the chat in play once, three days in (docs/mechanics/chat.md),
+	/// <c>--aidebug</c> opens the AI debugger from the first frame and <c>--aidebug=GER</c> opens it on that country, Shift and
+	/// 5 showing and hiding it afterwards (docs/aidebug.md, section 1),
 	/// <c>--perf=60</c> writes once a second where a frame's time goes - the game's hours,
 	/// the session's own work, the drawing - and quits after sixty seconds with the sums,
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
@@ -3328,7 +3354,7 @@ public partial class CSession : Node
 	/// <summary>The developer switches a game between several machines takes: those that only look at it.</summary>
 	private static readonly string[] NetSwitches =
 	{
-		"--screenshot=", "--click=", "--centre=", "--hash", "--perf=", "--mode=", "--zoom=", "--select=",
+		"--screenshot=", "--click=", "--centre=", "--hash", "--perf=", "--mode=", "--zoom=", "--select=", "--aidebug",
 	};
 
 	private async void RunDeveloperArguments()
@@ -3336,6 +3362,7 @@ public partial class CSession : Node
 		string? screenshot = null;
 		string? clicks = null;
 		string? select = null;
+		string? aiDebug = null;
 		int centre = 0;
 		float? zoom = null;
 		foreach (string argument in UserArguments())
@@ -3844,6 +3871,10 @@ public partial class CSession : Node
 			{
 				select = argument["--select=".Length..];
 			}
+			else if (argument == "--aidebug" || argument.StartsWith("--aidebug="))
+			{
+				aiDebug = argument.Length > "--aidebug=".Length ? argument["--aidebug=".Length..] : "";
+			}
 		}
 
 		if (centre > 0)
@@ -3851,6 +3882,19 @@ public partial class CSession : Node
 			_mapView.CentreOn(centre, zoom);
 			_mapView.Select(centre);
 			ShowProvince(centre);
+		}
+
+		// The AI debugger, open from the first frame - on a country where one is named (docs/aidebug.md, section 1).
+		if (aiDebug is not null)
+		{
+			if (CCountryTag.TryParse(aiDebug.ToUpperInvariant(), out CCountryTag debugged) && State.Country(debugged) is not null)
+			{
+				AiDebugWindow().Open(debugged);
+			}
+			else
+			{
+				AiDebugWindow().Toggle();
+			}
 		}
 
 		// A unit of the player's by its name, for one that no click can reach - an air
@@ -4046,5 +4090,16 @@ public partial class CSession : Node
 		public void SetLeastHeight(int height) => _session._mapView.SetLeastHeight(height);
 
 		public void Log(string line) => GD.Print(line);
+
+		public string AiDebug(CCountry? country)
+		{
+			Debug.AiDebug.CAiDebugWindow window = _session.AiDebugWindow();
+			if (country is not null)
+			{
+				window.Open(country.Tag);
+				return "AI debugger on " + country.Name + " (Shift+5 shows and hides it)";
+			}
+			return window.Toggle() ? "AI debugger opened (Shift+5 shows and hides it)" : "AI debugger closed";
+		}
 	}
 }
