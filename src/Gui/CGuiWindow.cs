@@ -28,7 +28,12 @@ public partial class CGuiWindow : CGuiObject
 	public int Unbuilt { get; private set; }
 
 	private bool _dragging;
-	private Vector2 _grip;
+
+	/// <summary>Where the mouse was when the drag last moved the window: it is the step from there that moves it again.</summary>
+	private Vector2 _dragLast;
+
+	/// <summary>The child the window names as its background, where it has one that could be made.</summary>
+	private Control? _background;
 
 	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
 	public static CGuiWindow? Create(CGuiContext context, string name)
@@ -111,6 +116,7 @@ public partial class CGuiWindow : CGuiObject
 			{
 				AddChild(background);
 				MoveChild(background, 0);
+				_background = background;
 				continue;
 			}
 
@@ -242,16 +248,25 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>
 	/// A moveable window is dragged by the left button held anywhere on it but a button, a
 	/// scrollbar or a list - an icon or a text over a button is the button. The innermost
-	/// moveable window under the mouse is the one dragged. By an account of the
-	/// original's event window; see <c>docs/mechanics/interface.md</c>, section 7.
+	/// moveable window under the mouse is the one dragged. Where it goes is the original's own
+	/// handler's (<see cref="Interface.Input.CWindowDrag"/>); see <c>docs/mechanics/interface.md</c>, section 7.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
 		// The event's own point, and not the system pointer's, so that the developer switches drag too.
 		if (@event is InputEventMouseMotion motion && _dragging)
 		{
-			// The point held keeps its place on the window, wherever the edge stopped it.
-			GlobalPosition = OnScreen(motion.Position - _grip);
+			// The window goes by the mouse's step since it last moved, and is then held on the screen - by its
+			// background's size where it has one, which a file may declare a window much larger than. Held at an
+			// edge, the point held slips along the window, as the original's does.
+			Rect2 screen = GetViewport().GetVisibleRect();
+			Vector2 size = (_background ?? this).GetGlobalRect().Size;
+			Vector2 step = motion.Position - _dragLast;
+			Vector2 corner = GlobalPosition - screen.Position;
+			(float x, float y) = Interface.Input.CWindowDrag.Step(corner.X, corner.Y, step.X, step.Y, size.X, size.Y,
+				screen.Size.X, screen.Size.Y);
+			GlobalPosition = screen.Position + new Vector2(x, y);
+			_dragLast = motion.Position;
 			return;
 		}
 		if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
@@ -272,22 +287,8 @@ public partial class CGuiWindow : CGuiObject
 			return;
 		}
 		_dragging = true;
-		_grip = button.Position - GlobalPosition;
+		_dragLast = button.Position;
 		GetViewport().SetInputAsHandled();
-	}
-
-	/// <summary>
-	/// Where a corner may go so that no part of the window leaves the screen - an
-	/// account of the original. A window larger than the screen keeps its upper left on it.
-	/// </summary>
-	private Vector2 OnScreen(Vector2 corner)
-	{
-		Rect2 screen = GetViewport().GetVisibleRect();
-		Vector2 size = GetGlobalRect().Size;
-		Vector2 far = screen.End - size;
-		return new Vector2(
-			Mathf.Max(Mathf.Min(corner.X, far.X), screen.Position.X),
-			Mathf.Max(Mathf.Min(corner.Y, far.Y), screen.Position.Y));
 	}
 
 	private bool Grips(Vector2 point)

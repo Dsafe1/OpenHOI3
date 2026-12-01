@@ -971,12 +971,26 @@ never the font's own letters. So:
   on it but on a button, a scrollbar or a list** (a list's own scrollbar with it, which stands beside the list - it
   was left out until 2026-11-22, and a card's scroll knob dragged the card) - a picture or a text lying over a button
   counts as the button - and a window that is the screen is never dragged. An
-  account of the original's event window, 2026-10-12, and **no part of the window may leave
-  the screen** - from the same account, the same day. That the rest of the original's moveable windows drag
-  the same way was not read. *Ours*: the key is what decides, so the orders windows and the
-  dialogs drag too; the window's extent is the `size` its file declares, so a background
-  picture larger than that may still reach past the edge; and a window larger than the
-  screen keeps its upper left corner on it.
+  account of the original's event window, 2026-10-12.
+  **Where a dragged window goes is the original's own handler's since 2026-12-01** (`CWindowDrag`;
+  `reversing/findings/FINDINGS-windowdrag.md`, the window's `Drag`):
+  - **It goes by the mouse's step**: its corner is where it was, plus what the mouse moved since it last moved, and
+    is then held. So a mouse carried past an edge and brought back moves the window off the edge at once - **the
+    point held slips along the window** by what the edge held it back. Until that day the point held kept its place.
+  - **No part of it may leave the screen, to the pixel** - the left and the top held first, the right and the bottom
+    after, so a window larger than the screen ends with its right and bottom edges on the screen's and its corner
+    off it (until that day it kept its corner on).
+  - **Its size, for that, is its background's where it has one, and its file's `size` only where it has none.**
+    `brigade_view` declares 1024 by 768 around a picture not half as wide, and held by the file's size its card
+    stopped 1024 from the screen's right - reported on 2026-12-01, "it gets blocked at one point". Here the
+    background's size is the picture's for a plain picture and the window's for a cornered tile (section 3), which
+    is what the reading and that measurement agree on; what the original's background answers for its size was not
+    read. Seen in the client: the card dragged to the lower right corner of the screen, where the build before
+    stopped it at 896 across and 312 down.
+  - *Ours*: the key is what decides, so the orders windows and the dialogs drag too, and by any part of them that
+    is no button, scrollbar or list. **The original's handler is its background button's**: a window with no
+    background is not dragged there at all, and one with a background by that alone - not built, and nothing
+    was reported of it.
 - **A window can be made many times over.** A line of a list, an entry of the technology
   tree and a slider are each a top-level window type the code makes one of for each
   thing it has to show, and puts where it wants it.

@@ -1057,6 +1057,7 @@ All of these are risk-free but for what the entry says.
 - ✅ **The positioning penalty lacks its hundredfold.** **Mended by the fix `shown_figures`, 2026-11-25.** `reorganise.md`, 7. *Display.*
 - ✅ **Tooltips can leave the screen** at the left or top. **Mended by the fix `tooltips_on_screen`, 2026-11-25.** `tooltips.md`, oddity 2. *Oversight.*
 - ✅ **A popup that crosses the screen's edge is put off the screen, and still takes Enter and Escape** - one taller than the screen always, as a technology's is in a mod whose technologies do hundreds of things, where Escape then turns the technology screen on instead of the menu. **Mended by the fix `popups_on_screen`, 2026-12-01**, on the user's report. `messages.md`, 4. *Oversight.*
+- ❌ **A dragged window slips under the mouse at the screen's edge.** It is moved by the mouse's step and then held, so a mouse carried past the edge and brought back takes the window off the edge at once, the point held no longer under it. Built so since 2026-12-01, when the original's handler was read. `interface.md`, 7. *Oversight.*
 - ✅ **The air map misses updates,** **Mended by the fix `fresh_screens`, 2026-11-27.** and a count of 128 battles hides the icon. `airmap.md`, oddities 1 and 2. *Bug.*
 - ❌ **The second-target hint is backwards.** `fleetsandair.md`, "The air window". *Display.*
 - ❌ **Script text errors.** REMOVE_SPIES_EFFECT says "Add", SPIES_INFILTRATED says "Grk", about fifty keys show as their names. `scripttext.md`, 5. *Display.* Mods may ship their own.
