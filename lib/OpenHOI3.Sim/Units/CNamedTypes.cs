@@ -101,6 +101,12 @@ public static class CNamedTypes
 		return state.SubUnitTypes.TryGetValue(Keys[(int)named], out CSubUnitType? type) ? type : null;
 	}
 
+	/// <summary>The type under a named type's own key, whatever stands for it: what a rule that is not the AI's asks.</summary>
+	public static CSubUnitType? FindKeyed(CGameState state, ENamedType named)
+	{
+		return state.SubUnitTypes.TryGetValue(Keys[(int)named], out CSubUnitType? type) ? type : null;
+	}
+
 	/// <summary>
 	/// Which type stands for each named type among these, taken in the order given: the first marked the standard of
 	/// those that count as it, else the one whose own key is the named type's where it counts as it still. A named type

@@ -240,7 +240,7 @@ public static class CCountryConditions
 			}
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
-				if (brigade.Type.Named != ENamedType.HqBrigade)
+				if (brigade.Type.OwnNamed != ENamedType.HqBrigade)
 				{
 					count++;
 				}

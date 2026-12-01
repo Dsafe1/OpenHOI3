@@ -264,7 +264,7 @@ public static class CProvinceTooltip
 	{
 		foreach (CSubUnit subUnit in unit.SubUnits)
 		{
-			if (subUnit.Type.Named == ENamedType.HqBrigade)
+			if (subUnit.Type.OwnNamed == ENamedType.HqBrigade)
 			{
 				return true;
 			}

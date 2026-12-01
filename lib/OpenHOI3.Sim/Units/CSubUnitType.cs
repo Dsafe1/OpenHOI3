@@ -26,18 +26,27 @@ public sealed class CSubUnitType
 	{
 		Key = key;
 		Branch = branch;
-		Named = CNamedTypes.Of(key);
+		OwnNamed = CNamedTypes.Of(key);
+		Named = OwnNamed;
 	}
 
 	/// <summary>The name the files know it by: <c>infantry_brigade</c>.</summary>
 	public string Key { get; }
 
 	/// <summary>
-	/// Which of the original's named types it is, or null for any other: by its key, and in an enhanced game by what its
-	/// file says it counts as (<c>openhoi_counts_as</c>), which the reader of the unit files sets. What a rule asks where
-	/// the original asks whether a type is the one it knows by name (<see cref="CNamedTypes"/>).
+	/// Which of the original's named types the AI takes it for, or null for any other: by its key, and in an enhanced
+	/// game by what its file says it counts as (<c>openhoi_counts_as</c>), which the reader of the unit files sets. What
+	/// a rule of the AI's asks where the original asks whether a type is the one it knows by name
+	/// (<see cref="CNamedTypes"/>).
 	/// </summary>
 	public ENamedType? Named { get; set; }
+
+	/// <summary>
+	/// Which of the original's named types it is by its own key, whatever its file says it counts as. What a rule that
+	/// is not the AI's asks - a script's count of brigades, the brigade an effect gives, the builders' ration, whether a
+	/// unit may be split, a tooltip - so that a mod's script and its players see what the original shows them.
+	/// </summary>
+	public ENamedType? OwnNamed { get; }
 
 	/// <summary>
 	/// An enhanced game's <c>openhoi_standard = yes</c>: of the types that count as one named type, the one the engine

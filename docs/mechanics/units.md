@@ -632,6 +632,14 @@ smaller figures of section 10 - militia and mountain troops in an attack, militi
 the heavy cruiser sighted, the mobile and the mountain divisions between theatres - have no key and follow what the
 type counts as.
 
+**What a type counts as is the AI's alone** (`CSubUnitType.Named`). Every rule that is not the AI's goes by the type's
+**own key** (`OwnNamed`), so that a mod's script and its players get what the original gives them whatever its unit
+files declare: a script's count of brigades and divisions, which leaves the headquarters brigade out; where an
+effect puts a brigade it gives, a headquarters brigade always in a unit of its own; the builders' ration of a type by
+its group (`builders.md`, section 2); whether a unit may be split, a headquarters not; and the province tooltip's
+headquarters. Put right on 2026-12-01, a day after the keys: until then those five followed what a type counts as
+too, which no file yet in use touched.
+
 **The type that stands for a named type** (`CNamedTypes.Find`, the user's choice of 2026-12-01 between this and
 "the best the country can build"): where the engine makes a unit of a named type or takes one type's figure as a
 measure - a new headquarters' brigade and its manpower, a raided convoy's destroyers and transports, a released

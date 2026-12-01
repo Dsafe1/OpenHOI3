@@ -50,13 +50,13 @@ public static class CScriptedBrigades
 	public static CSubUnit Give(CGameState state, CCountry owner, CSubUnitType type, int province)
 	{
 		CUnit? into = null;
-		if (type.Named != ENamedType.HqBrigade)
+		if (type.OwnNamed != ENamedType.HqBrigade)
 		{
 			int best = 0;
 			foreach (CUnit unit in state.UnitsIn(province))
 			{
 				if (unit.Owner != owner.Tag || unit.IsRemoved || !SameArm(unit, type) || unit.SubUnits.Count >= Room
-					|| (unit.SubUnits.Count > 0 && unit.SubUnits[0].Type.Named == ENamedType.HqBrigade))
+					|| (unit.SubUnits.Count > 0 && unit.SubUnits[0].Type.OwnNamed == ENamedType.HqBrigade))
 				{
 					continue;
 				}

@@ -88,4 +88,39 @@ public class NamedTypeTests
 		Assert.Equal(3, both[ENamedType.Interceptor]);
 		Assert.Equal(7, both.Total);
 	}
+
+	[Fact]
+	public void What_a_type_counts_as_is_the_ais_and_every_other_rule_goes_by_the_types_own_key()
+	{
+		// As an enhanced game's unit file would have it: a named corps' own brigade counting as the headquarters brigade.
+		var corps = new CSubUnitType("eng_i_corps", EUnitBranch.Land) { Named = ENamedType.HqBrigade };
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		var pocket = new CSubUnitType("pocket_battleship", EUnitBranch.Naval) { Named = ENamedType.HeavyCruiser };
+		var destroyer = new CSubUnitType("destroyer", EUnitBranch.Naval);
+		Assert.Null(corps.OwnNamed);
+		Assert.Equal(ENamedType.InfantryBrigade, infantry.OwnNamed);
+
+		var owner = new OpenHOI3.Sim.Countries.CCountry
+		{
+			Tag = new OpenHOI3.Sim.Countries.CCountryTag("ENG"), Name = "Britain", DefinitionFile = "",
+		};
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new OpenHOI3.Sim.Provinces.CProvince(0, "", isSea: false) },
+			new[] { owner })
+		{
+			SubUnitTypes = new[] { corps, infantry, pocket, destroyer }.ToDictionary(type => type.Key, StringComparer.OrdinalIgnoreCase),
+		};
+		var unit = new CUnit(EUnitKind.Corps, owner.Tag);
+		unit.SubUnits.Add(new CSubUnit(corps));
+		unit.SubUnits.Add(new CSubUnit(infantry));
+		owner.Units.Add(unit);
+
+		// The AI's: a headquarters.
+		Assert.Equal(CArmyRole.Headquarters, CArmyRole.Of(unit));
+		// A script's count of brigades leaves out the original's own headquarters brigade alone, and so counts both.
+		Assert.Equal(2, OpenHOI3.Sim.Script.CCountryConditions.Brigades(owner));
+		// The player may split it, as the original lets him: it has no brigade keyed hq_brigade.
+		Assert.True(CUnitSplit.MaySplit(unit));
+		// The builders' ration: a ship that is no capital ship is in the destroyer's group, whatever the AI takes it for.
+		Assert.Same(destroyer, CUnitTypeGroup.Of(state, pocket));
+	}
 }

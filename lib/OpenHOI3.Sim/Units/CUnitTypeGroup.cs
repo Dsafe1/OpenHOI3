@@ -30,7 +30,7 @@ public static class CUnitTypeGroup
 			{
 				group = ENamedType.Carrier;
 			}
-			else if (type.Named == ENamedType.HeavyCruiser)
+			else if (type.OwnNamed == ENamedType.HeavyCruiser)
 			{
 				group = null;
 			}
@@ -47,7 +47,7 @@ public static class CUnitTypeGroup
 				group = ENamedType.Destroyer;
 			}
 		}
-		else if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.Named == ENamedType.HqBrigade)
+		else if (type.Branch != EUnitBranch.Land || type.Stats[CSubUnitType.CombatWidth].Raw <= 0 || type.OwnNamed == ENamedType.HqBrigade)
 		{
 			group = null;
 		}
@@ -55,7 +55,7 @@ public static class CUnitTypeGroup
 		{
 			group = ENamedType.ArmorBrigade;
 		}
-		else if (type.Flag(Paradrop) || type.Named is ENamedType.BergsjaegerBrigade or ENamedType.MarineBrigade)
+		else if (type.Flag(Paradrop) || type.OwnNamed is ENamedType.BergsjaegerBrigade or ENamedType.MarineBrigade)
 		{
 			group = null;
 		}
@@ -63,6 +63,8 @@ public static class CUnitTypeGroup
 		{
 			group = ENamedType.InfantryBrigade;
 		}
-		return group is { } named && CNamedTypes.Find(state, named) is { } representative ? representative : type;
+		// The builders' ration is no rule of the AI's: a type is what its own key says, and a group's type the one under
+		// the key, whatever an enhanced game's unit files say their types count as (units.md, section 10.1).
+		return group is { } named && CNamedTypes.FindKeyed(state, named) is { } representative ? representative : type;
 	}
 }

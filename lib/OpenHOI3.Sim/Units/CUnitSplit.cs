@@ -61,7 +61,9 @@ public static class CUnitSplit
 		{
 			return false;
 		}
-		return !CMovementRules.IsLandUnit(unit) || CArmyRole.Of(unit) != CArmyRole.Headquarters;
+		// The original asks the unit's role, which is a headquarters' with a headquarters brigade and never without: asked
+		// of the brigades' own keys here, the role being the AI's and an enhanced game's unit files able to change it.
+		return !CMovementRules.IsLandUnit(unit) || !unit.SubUnits.Exists(brigade => brigade.Type.OwnNamed == ENamedType.HqBrigade);
 	}
 
 	/// <summary>
