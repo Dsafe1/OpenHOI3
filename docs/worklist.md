@@ -2216,12 +2216,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 - **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
   `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
-  **BlackICE's own declarations**: its aircraft and the ships that matter are written, 87 files of its working copy,
+  **BlackICE's own declarations**: its aircraft and its ships are written and committed in the mod, 180 unit files,
   by the user's answers of that day (the mod's `docs/openhoi/README.md`, *What a unit type is to the AI*, lists
-  them) - they load with no report and a headless game of 24 days ran on them; **and the original reads those
-  files as before** - tried the same day: all 87 types, read out of the running original, hold what their files
-  say (`reversing/findings/FINDINGS-unknownkeys.md`, section 4.3). They are uncommitted in the mod's working copy,
-  and do nothing for a player until an engine with the keys is released and the mod's pinned engine moved to it;
+  them) - they load with no report and a headless game ran on them; **and the original reads those files as
+  before** - tried the same day on the first 87: every type, read out of the running original, holds what its file
+  says (`reversing/findings/FINDINGS-unknownkeys.md`, section 4.3). They do nothing for a player until an engine
+  with the keys is released and the mod's pinned engine moved to it;
   **its land types are not begun** - the special troops family by family, and the 867 division and corps HQ
   unit types, which must not count as `hq_brigade` and pull a division's two ratings down as "any other", no key
   saying "leave this brigade out of the mean"; **a production script that reads
