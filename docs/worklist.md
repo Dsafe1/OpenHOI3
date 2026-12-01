@@ -2222,9 +2222,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   before** - tried the same day on the first 87: every type, read out of the running original, holds what its file
   says (`reversing/findings/FINDINGS-unknownkeys.md`, section 4.3). They do nothing for a player until an engine
   with the keys is released and the mod's pinned engine moved to it;
-  **its land types are not begun** - the special troops family by family, and the 867 division and corps HQ
-  unit types, which must not count as `hq_brigade` and pull a division's two ratings down as "any other", no key
-  saying "leave this brigade out of the mean"; **a production script that reads
+  **its land types are written too**, 1,327 files the same day and uncommitted in the mod's working copy when this
+  was written: 432 headquarters' own brigades counting as `hq_brigade`, 806 division staffs, commanders and leaders
+  marked `openhoi_attachment`, and 89 fighting types by what they are; they load with no report and nineteen days
+  ran on them. Left: thirteen Italian divisions of a staff's group and a brigade's width, and the support brigades,
+  which stay "any other" as the original's own do. **Nothing of this has been seen in play**: what the AI does with
+  a BlackICE division rated without its staff, or with a named corps taken for a headquarters, is untried; **a
+  production script that reads
   `CAI:GetTheatreSubUnitNeedCounts()`**, without which the chains decide the theatres screen's rows and the air
   units' theatres and no building - BlackICE's is to read it and share each kind's need over its own types itself
   (the user, 2026-12-01), **and for a country the AI runs it will find aircraft alone there**, the original working
