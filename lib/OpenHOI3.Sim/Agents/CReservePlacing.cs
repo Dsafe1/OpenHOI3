@@ -38,6 +38,9 @@ public static class CReservePlacing
 			_ => { }, divisionsOnly: false);
 		bool moved = false;
 		var trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
+		// The AI debugger's journal (docs/aidebug.md, section 5): what became of each held-back division and why.
+		Journal.CAiJournal? journal = Journal.CAiJournal.Of(state, country);
+		int headquarters = agent.Unit?.Id ?? 0;
 		foreach (CUnit unit in agent.HeldBack)
 		{
 			// A division on its way is looked at: the busy test here is the order's alone, not the moving one's (FINDINGS-liveread.md, section 23).
@@ -45,18 +48,30 @@ public static class CReservePlacing
 				|| unit.Location <= 0)
 			{
 				trace?.Invoke($"    held {unit.Name} at {unit.Location}: busy");
+				journal?.Write(new Journal.CJournalReservePlace(state.TotalHours, headquarters, unit.Id, unit.Location, 0,
+					Journal.EJournalReserve.Busy, 0, 0, 0));
 				continue;
 			}
 			int bound = CAgentUnits.DestinationOrPlace(unit);
+			void Note(Journal.EJournalReserve outcome, int to = 0)
+			{
+				journal?.Write(new Journal.CJournalReservePlace(state.TotalHours, headquarters, unit.Id, unit.Location, bound, outcome, to,
+					have.GetValueOrDefault(bound), room.GetValueOrDefault(bound)));
+			}
 			if (room.TryGetValue(bound, out int roomHere) && have.GetValueOrDefault(bound) <= roomHere)
 			{
 				trace?.Invoke($"    held {unit.Name} at {unit.Location}: bound for {bound}, {have.GetValueOrDefault(bound)} of room {roomHere}");
+				Note(Journal.EJournalReserve.HasRoom, bound);
 				continue;
 			}
 			if (HoldsStrongPlace(state, country, unit) || Outnumbered(state, country, unit))
 			{
 				trace?.Invoke($"    held {unit.Name} at {unit.Location}: strong place {HoldsStrongPlace(state, country, unit)}, " +
 					$"outnumbered {Outnumbered(state, country, unit, out int theirs, out int ours)} ({ours} of ours against {theirs})");
+				if (journal is not null)
+				{
+					Note(HoldsStrongPlace(state, country, unit) ? Journal.EJournalReserve.StrongPlace : Journal.EJournalReserve.Outnumbered);
+				}
 				continue;
 			}
 			int hops = network.HopsOf(unit.Location);
@@ -80,11 +95,16 @@ public static class CReservePlacing
 			if (best > 0 && CAiMoves.Move(state, country, unit, best, safe: true))
 			{
 				moved = true;
+				Note(Journal.EJournalReserve.Sent, best);
 				if (have.ContainsKey(bound))
 				{
 					have[bound]--;
 				}
 				have[best] = have.GetValueOrDefault(best) + 1;
+			}
+			else
+			{
+				Note(Journal.EJournalReserve.NoPlace);
 			}
 		}
 		return moved;

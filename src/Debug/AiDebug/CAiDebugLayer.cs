@@ -114,6 +114,16 @@ public partial class CAiDebugLayer : Node2D
 					break;
 			}
 		}
+		// The defenders falling back out of a losing battle: an orange line to the way each was sent, and "back" at the battle.
+		foreach (CJournalFallBack fallBack in _hourEntries.OfType<CJournalFallBack>().Where(each => each.Outcome == EJournalFallBack.FellBack))
+		{
+			Vector2 battle = UnitPlace(fallBack.Province);
+			foreach (CJournalSend send in fallBack.Sent)
+			{
+				DrawLine(battle, UnitPlace(send.To), CalledOffColour, LinePixels * 1.5f * pixel);
+			}
+			Label(battle, "back " + CAiDebugText.Thousandths(fallBack.AttackerShare), CalledOffColour, pixel, 1.2f);
+		}
 		var ranks = _hourEntries.OfType<CJournalTarget>().Where(target => target.Dropped == EJournalDrop.None)
 			.GroupBy(target => target.Province).ToDictionary(group => group.Key, group => group.First().Rank);
 		foreach (CJournalAttack attack in _hourEntries.OfType<CJournalAttack>())

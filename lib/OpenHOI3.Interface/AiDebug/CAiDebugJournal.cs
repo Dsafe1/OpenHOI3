@@ -61,6 +61,11 @@ public sealed class CAiDebugJournal
 		CJournalGarrison garrison => garrison.Unit == unit,
 		CJournalLine line => line.Unit == unit,
 		CJournalPull pull => pull.Pulled == unit || pull.Reserves.Contains(unit),
+		CJournalGarrisonTarget target => target.Sent.Contains(unit),
+		CJournalReservePlace place => place.Unit == unit,
+		CJournalFallBack fallBack => fallBack.Sent.Any(send => send.Unit == unit),
+		CJournalMarch march => march.Unit == unit,
+		CJournalParadrop paradrop => paradrop.Unit == unit || paradrop.Plane == unit,
 		_ => false,
 	};
 }

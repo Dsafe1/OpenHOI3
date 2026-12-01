@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Movement;
@@ -76,9 +77,18 @@ public static class CLandBlock
 			$"budget {budget}, line {line}, garrisons {garrisons}, targets {targets.Count} [{string.Join(",", targets)}], positions {agent.LinePositions.Count}");
 		trace?.Invoke("  committed: " + string.Join(" ", agent.Committed.ConvertAll(u =>
 			$"{u.Name}@{u.Location}{(u.IsGarrison ? "g" : "")}{(u.IsRetreating ? $"r({u.Order},{u.AttackDelay.Raw},{u.Combats.Count})" : "")}{(u.IsFighting ? "f" : "")}{(u.IsMoving ? ">" + u.Path[^1] : "")}{(CAgentUnits.Destination(u) is var d && d > 0 && d != u.Location ? "~" + d : "")}")));
+		// Which of the three ran and what each moved, for the AI debugger's journal (docs/aidebug.md, section 5).
+		bool lineRan = false;
+		bool lineMoved = false;
+		bool garrisonsRan = false;
+		bool garrisonsMoved = false;
+		bool reserveRan = false;
+		bool reserveMoved = false;
 		if (line > 0 && agent.LinePositions.Count > 0)
 		{
 			moved = CLineFill.Fill(state, country, agent, line, budget);
+			lineRan = true;
+			lineMoved = moved;
 			trace?.Invoke($"  line moved {moved}: " + string.Join(" ", agent.LinePositions.FindAll(p => p.Want > 0 || p.Standing > 0
 				|| p.Have > 0).ConvertAll(p => $"{p.Province}:{p.Want}/{p.Have}/{p.Standing}/{p.Cap}")));
 			trace?.Invoke("  scores: " + string.Join(" ", agent.LinePositions.ConvertAll(p => $"{p.Province}={p.Score}")));
@@ -86,13 +96,18 @@ public static class CLandBlock
 		if (!moved && garrisons > 0)
 		{
 			moved = CGarrisonFill.Fill(state, country, agent, garrisons, targets, ordered);
+			garrisonsRan = true;
+			garrisonsMoved = moved;
 			trace?.Invoke($"  garrisons moved {moved}");
 		}
 		if (!moved)
 		{
-			CReservePlacing.Place(state, country, agent);
+			reserveMoved = CReservePlacing.Place(state, country, agent);
+			reserveRan = true;
 			trace?.Invoke("  reserve placed");
 		}
+		CAiJournal.Of(state, country)?.Write(new CJournalDispatch(state.TotalHours, agent.Unit.Id, n, agent.HeldBack.Count, budget, line,
+			garrisons, lineRan, lineMoved, garrisonsRan, garrisonsMoved, reserveRan, reserveMoved));
 	}
 
 	/// <summary>Defenders out of a battle of some hours in which the attacker holds more than 70%, to the best neighbours.</summary>
@@ -105,11 +120,32 @@ public static class CLandBlock
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		int hours = headquarters.Plan.Stance >= CUnitPlan.Attacking ? OldBattleAttacking : OldBattle;
 		var area = new HashSet<int>(agent.Area);
+		// The AI debugger's journal (docs/aidebug.md, section 5): every land battle the country defends in the area, and what
+		// came of it - asked of each only what the fallback asks, and the battle's share, which reads and changes nothing.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		void Note(CCombat combat, EJournalFallBack outcome, IReadOnlyList<int>? ways = null, bool ending = false,
+			IReadOnlyList<CJournalSend>? sent = null)
+		{
+			journal!.Write(new CJournalFallBack(state.TotalHours, headquarters.Id, combat.Province, (int)combat.Hour, hours,
+				CCombatShares.AttackerShare(combat), outcome, ways ?? new List<int>(), ending, sent ?? new List<CJournalSend>()));
+		}
+		bool Defends(CCombat combat, int id) => combat.Province == id && combat.Kind == ECombatKind.Land
+			&& combat.Defender.Standing.Contains(country.Tag);
 		foreach (int id in agent.Area)
 		{
 			CProvince province = state.Province(id);
 			if (network.DepotOf(id) == id || province.Modifier[CCombatModifiers.FortLevel].Raw >= FewForts * Whole)
 			{
+				if (journal is not null)
+				{
+					foreach (CCombat combat in state.Combats)
+					{
+						if (Defends(combat, id))
+						{
+							Note(combat, network.DepotOf(id) == id ? EJournalFallBack.Depot : EJournalFallBack.Forts);
+						}
+					}
+				}
 				continue;
 			}
 			foreach (CCombat combat in state.Combats.ToArray())
@@ -119,13 +155,22 @@ public static class CLandBlock
 					|| !combat.Defender.Standing.Contains(country.Tag)
 					|| CCombatShares.AttackerShare(combat) <= Losing)
 				{
+					if (journal is not null && Defends(combat, id))
+					{
+						Note(combat, combat.Hour < hours ? EJournalFallBack.TooYoung : EJournalFallBack.NotLosing);
+					}
 					continue;
 				}
-				List<int>? ways = Ways(state, country, network, province, area, out bool ending);
+				List<int>? ways = Ways(state, country, network, province, area, out bool ending, out EJournalFallBack refused);
 				if (ways is null || ways.Count == 0)
 				{
+					if (journal is not null)
+					{
+						Note(combat, ways is null ? refused : EJournalFallBack.NoWay);
+					}
 					continue;
 				}
+				List<CJournalSend>? sent = journal is null ? null : new List<CJournalSend>();
 				// The defenders are taken from the back of the side's list (FINDINGS-liveread.md, section 24), one to each way
 				// in turn and round the ways again - unless the walk came to a way in the area of operations with one outside
 				// it, which ends it (section 118).
@@ -139,12 +184,19 @@ public static class CLandBlock
 					// An ally's defender is sent too, as the original's: its move is posted for its own country, whose rules
 					// it marches by, and left unbound, another country's pass reading it as the hour began.
 					bool own = unit.Owner == country.Tag;
+					bool taken = false;
 					if ((own ? country : state.Country(unit.Owner)) is { } mover
 						&& CAiMoves.Move(state, mover, unit, ways[next % ways.Count], safe: false, bind: own))
 					{
 						agent.FullPassPending = true;
+						taken = true;
 					}
+					sent?.Add(new CJournalSend(unit.Id, ways[next % ways.Count], taken));
 					next++;
+				}
+				if (journal is not null)
+				{
+					Note(combat, EJournalFallBack.FellBack, ways, ending, sent);
 				}
 			}
 		}
@@ -174,10 +226,12 @@ public static class CLandBlock
 	/// <paramref name="ending"/> the list stops at a neighbour in the area of operations where one outside it exists - which
 	/// ends the walk, so the list is not gone round again.
 	/// </summary>
+	/// <param name="refused">Where it answers null, why - an enemy across a river, or a friend coming in - for the AI debugger's journal.</param>
 	private static List<int>? Ways(CGameState state, CCountry country, CSupplyNetwork network, CProvince province,
-		HashSet<int> area, out bool ending)
+		HashSet<int> area, out bool ending, out EJournalFallBack refused)
 	{
 		ending = false;
+		refused = EJournalFallBack.NoWay;
 		var scored = new List<(int Province, long Score)>();
 		bool outside = false;
 		bool comingIn = false;
@@ -196,6 +250,7 @@ public static class CLandBlock
 			bool river = edge.Kind is EProvinceEdgeKind.River or EProvinceEdgeKind.Crossing;
 			if (river && beside.Controller is { } across && CCountryLists.IsEnemy(state, country, across))
 			{
+				refused = EJournalFallBack.EnemyAcrossRiver;
 				return null;
 			}
 			// A friend's land unit standing beside and bound for the province keeps its defenders in.
@@ -238,6 +293,7 @@ public static class CLandBlock
 		}
 		if (comingIn)
 		{
+			refused = EJournalFallBack.FriendComingIn;
 			return null;
 		}
 		var ways = new List<int>();
@@ -259,6 +315,9 @@ public static class CLandBlock
 	private static void CheckMarches(CGameState state, CCountry country, CAgent agent)
 	{
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+		// The AI debugger's journal (docs/aidebug.md, section 5): what was done to each unit and why.
+		CAiJournal? journal = CAiJournal.Of(state, country);
+		int headquarters = agent.Unit?.Id ?? 0;
 		foreach (CUnit unit in agent.Land.ToArray())
 		{
 			if (unit.IsRemoved || unit.IsRetreating || !unit.IsMoving || unit.Location <= 0 || CAgentUnits.Destination(unit) <= 0)
@@ -273,10 +332,12 @@ public static class CLandBlock
 			{
 				state.Outbox.Add(new Commands.CSetUnitOrderCommand(country.Tag, unit.Id, EUnitOrder.StrategicRedeployment,
 					destination, ai: true));
+				journal?.Write(new CJournalMarch(state.TotalHours, headquarters, unit.Id, destination, EJournalMarch.Redeployed, 0));
 				continue;
 			}
 			if (unit.Path.Count > 1 && unit.IsFighting && IsEnemyHeld(state, country, unit.Path[0]))
 			{
+				journal?.Write(new CJournalMarch(state.TotalHours, headquarters, unit.Id, destination, EJournalMarch.BattleAhead, unit.Path[0]));
 				CAiMoves.StandDown(state, country, unit, "march check: battle ahead");
 				continue;
 			}
@@ -287,6 +348,8 @@ public static class CLandBlock
 				{
 					continue;
 				}
+				journal?.Write(new CJournalMarch(state.TotalHours, headquarters, unit.Id, destination,
+					unit.Kind != EUnitKind.Division ? EJournalMarch.HeadquartersThroughEnemy : EJournalMarch.CutShort, id));
 				if (unit.Kind != EUnitKind.Division)
 				{
 					CAiMoves.StandDown(state, country, unit, "march check: headquarters");

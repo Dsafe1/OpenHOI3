@@ -220,6 +220,13 @@ internal static class CHeadlessTrial
 							OpenHOI3.Sim.Agents.Journal.CJournalPull pull => pull.Pulled != 0 ? "pull" : "pull none, reserves " + pull.Reserves.Count,
 							OpenHOI3.Sim.Agents.Journal.CJournalSplit => "split",
 							OpenHOI3.Sim.Agents.Journal.CJournalReserve => "reserve",
+							OpenHOI3.Sim.Agents.Journal.CJournalDispatch dispatch => "dispatch " + (dispatch.LineMoved ? "line"
+								: dispatch.GarrisonsMoved ? "garrisons" : dispatch.ReserveMoved ? "reserve" : "nothing moved"),
+							OpenHOI3.Sim.Agents.Journal.CJournalGarrisonTarget garrisonTarget => garrisonTarget.Short > 0 ? "garrison target short" : "garrison target",
+							OpenHOI3.Sim.Agents.Journal.CJournalReservePlace place => "reserve place " + place.Outcome,
+							OpenHOI3.Sim.Agents.Journal.CJournalFallBack fallBack => "fallback " + fallBack.Outcome,
+							OpenHOI3.Sim.Agents.Journal.CJournalMarch march => "march " + march.Kind,
+							OpenHOI3.Sim.Agents.Journal.CJournalParadrop paradrop => "paradrop " + paradrop.Kind,
 							_ => entry.GetType().Name,
 						};
 						journalCounts[kind] = journalCounts.GetValueOrDefault(kind) + 1;

@@ -67,9 +67,13 @@ public static class CGarrisonFill
 			want[index] = System.Math.Min(wanted, stack);
 		}
 		bool moved = false;
+		// The AI debugger's journal (docs/aidebug.md, section 5): each target's want, what it had, whom it got and what it lacked.
+		Journal.CAiJournal? journal = Journal.CAiJournal.Of(state, country);
 		for (int at = 0; at < count; at++)
 		{
 			int id = targets[at];
+			int had = have[at];
+			List<int>? sent = journal is null ? null : new List<int>();
 			bool threatened = agent.Threatened.Contains(id);
 			CSupplyArea? area = network.AreaOf(id);
 			bool focus = area is not null && agent.FocusAreas.Contains(area);
@@ -138,7 +142,10 @@ public static class CGarrisonFill
 				CAiMoves.Move(state, country, best, id, safe: true);
 				moved = true;
 				have[at]++;
+				sent?.Add(best.Id);
 			}
+			journal?.Write(new Journal.CJournalGarrisonTarget(state.TotalHours, agent.Unit?.Id ?? 0, id, want[at], had, threatened, sent!,
+				System.Math.Max(0, want[at] - have[at])));
 		}
 		return moved;
 	}

@@ -130,6 +130,7 @@ public sealed class CAiDebugDecisionsView
 			ImGui.TreePop();
 		}
 		DrawLandBlock(entries);
+		DrawLandBlockRest(entries);
 		List<CJournalMove> moves = entries.OfType<CJournalMove>().ToList();
 		if (moves.Count > 0 && ImGui.TreeNode("Moves posted this hour - " + moves.Count.ToString(CultureInfo.InvariantCulture) + "###moves"))
 		{
@@ -214,6 +215,78 @@ public sealed class CAiDebugDecisionsView
 					ImGui.TextColored(Grey, "keyed: " + CAiDebugJournalText.Keys(pull.Keyed, pull.Pulled, _unit));
 					ImGui.Unindent();
 				}
+			}
+			ImGui.TreePop();
+		}
+	}
+
+	/// <summary>
+	/// The rest of the land block of the hour: the dispatcher's line, the garrisons filled, the reserve placed, the fallback, the
+	/// march check and the paradrops, each a tree of its own.
+	/// </summary>
+	private void DrawLandBlockRest(IReadOnlyList<CJournalEntry> entries)
+	{
+		if (entries.OfType<CJournalDispatch>().LastOrDefault() is { } dispatch)
+		{
+			ImGui.TextWrapped("Dispatch: " + CAiDebugJournalText.Dispatch(dispatch));
+		}
+		List<CJournalGarrisonTarget> garrisonTargets = entries.OfType<CJournalGarrisonTarget>().ToList();
+		if (garrisonTargets.Count > 0 && ImGui.TreeNode("Garrisons filled - " + garrisonTargets.Count.ToString(CultureInfo.InvariantCulture)
+			+ " targets, " + garrisonTargets.Count(target => target.Short > 0).ToString(CultureInfo.InvariantCulture) + " short###garrisonfill"))
+		{
+			foreach (CJournalGarrisonTarget target in garrisonTargets.OrderByDescending(target => target.Short))
+			{
+				ImGui.PushStyleColor(ImGuiCol.Text, target.Short > 0 ? CalledOff : new Vector4(1f, 1f, 1f, 1f));
+				if (ImGui.Selectable(CAiDebugJournalText.GarrisonTarget(target, _province, _unit) + "##gt"
+					+ target.Province.ToString(CultureInfo.InvariantCulture)))
+				{
+					_centre(target.Province);
+				}
+				ImGui.PopStyleColor();
+			}
+			ImGui.TreePop();
+		}
+		List<CJournalReservePlace> places = entries.OfType<CJournalReservePlace>().ToList();
+		if (places.Count > 0 && ImGui.TreeNode("Reserve placed - " + places.Count.ToString(CultureInfo.InvariantCulture) + " held back, "
+			+ places.Count(place => place.Outcome == EJournalReserve.Sent).ToString(CultureInfo.InvariantCulture) + " sent###reserveplace"))
+		{
+			foreach (CJournalReservePlace place in places.OrderBy(place => place.Outcome == EJournalReserve.Sent ? 0 : 1))
+			{
+				UnitLine(place.Unit, CAiDebugJournalText.ReservePlace(place, _province), "rp");
+			}
+			ImGui.TreePop();
+		}
+		List<CJournalFallBack> fallBacks = entries.OfType<CJournalFallBack>().ToList();
+		if (fallBacks.Count > 0 && ImGui.TreeNode("Fallback - " + fallBacks.Count.ToString(CultureInfo.InvariantCulture) + " battles, "
+			+ fallBacks.Count(fallBack => fallBack.Outcome == EJournalFallBack.FellBack).ToString(CultureInfo.InvariantCulture) + " fell back###fallback"))
+		{
+			foreach (CJournalFallBack fallBack in fallBacks.OrderBy(fallBack => fallBack.Outcome == EJournalFallBack.FellBack ? 0 : 1))
+			{
+				ImGui.PushStyleColor(ImGuiCol.Text, fallBack.Outcome == EJournalFallBack.FellBack ? CalledOff : Grey);
+				if (ImGui.Selectable(CAiDebugJournalText.FallBack(fallBack, _province, _unit) + "##fb"
+					+ fallBack.Province.ToString(CultureInfo.InvariantCulture)))
+				{
+					_centre(fallBack.Province);
+				}
+				ImGui.PopStyleColor();
+			}
+			ImGui.TreePop();
+		}
+		List<CJournalMarch> marches = entries.OfType<CJournalMarch>().ToList();
+		if (marches.Count > 0 && ImGui.TreeNode("March check - " + marches.Count.ToString(CultureInfo.InvariantCulture) + "###march"))
+		{
+			foreach (CJournalMarch march in marches)
+			{
+				UnitLine(march.Unit, CAiDebugJournalText.March(march, _province), "march");
+			}
+			ImGui.TreePop();
+		}
+		List<CJournalParadrop> paradrops = entries.OfType<CJournalParadrop>().ToList();
+		if (paradrops.Count > 0 && ImGui.TreeNode("Paradrops - " + paradrops.Count.ToString(CultureInfo.InvariantCulture) + "###paradrops"))
+		{
+			foreach (CJournalParadrop paradrop in paradrops)
+			{
+				ImGui.TextWrapped(CAiDebugJournalText.Paradrop(paradrop, _province, _unit));
 			}
 			ImGui.TreePop();
 		}

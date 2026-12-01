@@ -12,7 +12,7 @@ It is built in three stages:
 | | | |
 | --- | --- | --- |
 | 1 | **the inspector**: what the agents keep between hours, in a window and written on the map | built 2026-12-01 |
-| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | built 2026-12-01: the commitment, the split and garrisons, the line and the attack, and every move with its caller |
+| 2 | **the decision journal**: why - each decision of the land AI with what it weighed and the test that settled it, kept for the last days | built 2026-12-01: the commitment, the whole land block - split, line, garrisons, reserve, fallback, march check, paradrops - the attack, and every move with its caller |
 | 3 | **replay to an hour** with the journal on, for any hour of a recording | not built |
 
 The AI it shows is `docs/mechanics/agents.md` and `docs/mechanics/moving.md`; this file names their sections and
@@ -119,13 +119,20 @@ AI would not have asked. Not saved, not hashed, not sent; the countries' passes 
 country's writing behind a lock. The window takes what was written every frame between the hours and keeps the last
 five days (`CAiDebugJournal`).
 
-What is written, in the order the agent's hour writes it (`moving.md`, sections 2, 7.2, 7.3, 10 and 11):
+What is written, in the order the agent's hour writes it (`moving.md`, sections 2, 7 to 11) - the whole land block and
+the attack after it:
 
 | | the record | what it holds |
 | --- | --- | --- |
 | commitment | `CJournalCommitment`, `CJournalReserve` | each division: committed or held back by the test - its strength and organisation against the bars - kept held back, held back as airborne, committed at peace or outside the largest area, passed over for a sealift or air transports; the reserve's surplus; each recall and detach with its score |
 | split | `CJournalSplit`, `CJournalGarrison` | the divisions, positions, front, enemies and strong targets counted, the garrisons and line it came to, the targets in order; each garrison brigaded, kept, unmarked, dropped or marked |
 | line | `CJournalLine`, `CJournalPull` | each committed division left to its attack, staying, refused leave, already at its best, sent to the lowest key it can reach, sent to the second ring or nowhere - with the keys it was weighed by; each short position's pull: its want and count, the divisions keyed, the one pulled, or the reserves sent, or nobody |
+| garrisons filled | `CJournalGarrisonTarget` | each garrison target: what it wanted - its share, with what is bound for it from the sea where it is threatened, up to the stack - and had, the garrisons sent, nearest first, and what it still lacked when nobody else could come (section 7.4) |
+| reserve placed | `CJournalReservePlace` | each held-back division: busy, bound for a ring province with room - what is there against the room - holding a strong place, outnumbered, sent to the ring province with the lowest key, or with nowhere to go (section 7.5) |
+| dispatch | `CJournalDispatch` | the allied-soil budget, the line and garrisons the split gave, and which of the line, the garrisons and the reserve ran - each only where the one before moved nothing - and whether each moved anyone (section 7.1) |
+| fallback | `CJournalFallBack` | each land battle the country defends in the area: held for its depot or its forts, not old enough, not losing enough - its age against the age asked, the attacker's share against 0.7 - no way back for an enemy across a river, held for a friend coming in, no neighbour to go to, or fallen back: the ways best first, and each defender with the way it was sent to and whether the move was taken (section 8) |
+| march check | `CJournalMarch` | each unit made a strategic redeployment for a long march, stood down with a battle ahead, a headquarters stood down whose way crosses enemy land, or a division cut to its next step - with the province that decided it (section 9) |
+| paradrops | `CJournalParadrop` | each target chosen with its base, each army staged, each transport rebased, each army boarded, each drop ordered (section 9.1) |
 | attack | `CJournalTarget`, `CJournalCandidate`, `CJournalAttack` | each enemy front province's weight and its parts - ramp, small area, priorities, the axis, every approach a target, nearness, approaches, routes, a dead end's cut, salients, disconnected approaches, naval base - and its rank, or why it was dropped; each unit beside a target: why it was no candidate, or its cost and the test that passed it over, or joined and whether it must stay, with the odds after; the decision - the stance, may it attack, the defenders, the odds before and after, the two bars, launched, called off or why not - and the units sent, supporting and stood down |
 | moves | `CJournalMove` | every move, redeployment and stand-down the AI posts, with **which part of the AI asked**, the compiler's caller (`CLandAttack.Attack`, `CLineFill.SendEach`, `CGarrisonFill.Fill`...), and a stand-down's reason |
 
@@ -136,15 +143,19 @@ In the window:
   as its parts, the decision with its figures, the units beside it, the candidates cheapest first and then the rest,
   each line choosing the unit - coloured green where launched and orange where called off; a right click centres the
   map. The dropped, then trees of the **Commitment**, **Garrisons and line**, **Line** - the divisions sent first, each
-  with its keys, the one taken starred - **Pulls of short positions** and the **Moves posted**.
+  with its keys, the one taken starred - **Pulls of short positions**, the dispatcher's line, **Garrisons filled** - the
+  short first, in orange - **Reserve placed** - the sent first - **Fallback** - the battles fallen back from first, in
+  orange, each centring the map - **March check**, **Paradrops** and the **Moves posted**.
 - **Unit** tab: **Decisions about it, the newest first**, each with its date: its commitment, garrison, line and pulls,
-  each attack it was a candidate in and what became of it, the attacks it was sent to or supported, its moves.
+  each attack it was a candidate in and what became of it, the attacks it was sent to or supported, the garrison it was
+  sent to fill, its placing as a reserve, its falling back, the march check's rulings, its paradrop steps, its moves.
 - **On the map**, with the Map tab's **attack** box (on at first): at each target of the hour shown `#rank odds/bar` -
   green launched, orange called off, grey not, odds of ten or more written `>10`; from each candidate a line - green it
   joins and marches in, dashed blue it joins and supports, grey passed over with the test's word partway along
   (`enough`, `worn`, `odds`, `delay`...). Its second box draws faint lines from the units beside a target that were no
-  candidates, with the reason. **The Map tab opens with few things on** - colours, the attack, the command province, the
-  chosen unit - for along a front the rest lie on each other.
+  candidates, with the reason. From a battle fallen back from, an orange line to the way each defender was sent, and
+  `back` with the attacker's share at the battle. **The Map tab opens with few things on** - colours, the attack, the
+  command province, the chosen unit - for along a front the rest lie on each other.
 
 `--aidebug=GER:2` opens the window on the country's second agent, for a scripted look.
 
@@ -153,13 +164,17 @@ the window does and tells each day's records by kind. *Checked* 2026-12-01: ten 
 playing, with Germany's journal, without it, and on main's build before the journal - the ten midnights' hashes the
 same in all three. A day of war writes some three thousand records for Germany: on 3 September 726 divisions committed
 and 115 kept held back, 32 garrisons marked and 2 dropped, 849 stays and 6 sends on the line, 659 targets weighed, and
-214 pulls of short positions that found nobody and no reserve.
+214 pulls of short positions that found nobody and no reserve. And with the rest of the land block, the same day: the
+ten midnights from 1 September 1939 again as main's before the journal; five from 22 June 1941 with the Soviet Union's
+journal and without, the same. Barbarossa's first day for the Soviet Union: of the battles it defends in its areas, 16
+fallen back from, 42 with no way back for an enemy across a river, 13 held for a depot, 118 not old enough and 37 not
+losing enough; 165 garrison targets left short; of its held-back divisions 95 sent to the ring, 270 staying for the room
+where they were bound, 32 outnumbered and 28 in strong places; nine long marches made redeployments.
 
 ## 6. Not built
 
-- What the land block does besides: the fallback from losing defences (`moving.md`, section 8), the march check and the
-  paradrops (9), the reserve's placing (7.5), the sealift (15) and the invasions (16) - their moves are in the journal
-  with their caller, their reasons not yet.
+- The sealift (`moving.md`, section 15) and the invasions (16): their moves are in the journal with their caller, their
+  reasons not yet.
 - **Stage 3, replay to an hour** with the journal on (`replay.md`, the seek).
 - The air and the fleets; a "think now" for the played country's units, on a copy of the game.
 

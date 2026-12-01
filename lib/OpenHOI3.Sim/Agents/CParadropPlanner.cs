@@ -53,6 +53,15 @@ public static class CParadropPlanner
 			trace.Write($"  paradrops {agent.Unit?.Name}: {agent.Airborne.Count} airborne, {agent.AirTransports.Count} transports, " +
 				$"{country.UnitAi.WeakEnemyPorts.Count} weak ports, targets {string.Join(", ", pairs)}");
 		}
+		// The AI debugger's journal (docs/aidebug.md, section 5): each step as it is taken.
+		if (Journal.CAiJournal.Of(state, country) is { } journal)
+		{
+			for (int i = 0; i < targets.Count; i++)
+			{
+				journal.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0, Journal.EJournalParadrop.Target, 0, 0,
+					targets[i], bases[i]));
+			}
+		}
 		if (targets.Count == 0)
 		{
 			return;
@@ -168,6 +177,8 @@ public static class CParadropPlanner
 				}
 				any = true;
 				given.Add(army);
+				Journal.CAiJournal.Of(state, country)?.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0,
+					Journal.EJournalParadrop.Staged, army.Id, 0, bound, baseId));
 				if (army.Staging != baseId)
 				{
 					army.Staging = baseId;
@@ -267,10 +278,13 @@ public static class CParadropPlanner
 				continue;
 			}
 			taken.Add(plane);
+			Journal.CAiJournal? journal = Journal.CAiJournal.Of(state, country);
 			if (BaseOf(plane) != at.Id)
 			{
 				// The province's holder was asked above, so a plane elsewhere always moves to the army's base.
 				state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, plane.Id, EUnitOrder.RebaseAir, at.Id, ai: true));
+				journal?.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0, Journal.EJournalParadrop.Rebased,
+					army.Id, plane.Id, at.Id, at.Id));
 				continue;
 			}
 			if (army.Staging == at.Id || army.Location != at.Id || !Transport.CAirTransport.MayLoad(state, plane, army))
@@ -279,6 +293,8 @@ public static class CParadropPlanner
 			}
 			state.Outbox.Add(new CLoadOnPlaneCommand(country.Tag, army.Id, plane.Id));
 			state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, plane.Id, EUnitOrder.Paradrop, army.Staging, ai: true));
+			journal?.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0, Journal.EJournalParadrop.Boarded,
+				army.Id, plane.Id, army.Staging, at.Id));
 		}
 	}
 
@@ -314,12 +330,16 @@ public static class CParadropPlanner
 						loaded.Add(army);
 						state.Outbox.Add(new CLoadOnPlaneCommand(country.Tag, army.Id, plane.Id));
 						state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, plane.Id, EUnitOrder.Paradrop, target.Id, ai: true));
+						Journal.CAiJournal.Of(state, country)?.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0,
+							Journal.EJournalParadrop.Dropped, army.Id, plane.Id, target.Id, baseId));
 						break;
 					}
 				}
 				else if (plane.Order == EUnitOrder.None && !plane.IsFighting && plane.Location == BaseOf(plane))
 				{
 					state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, plane.Id, EUnitOrder.Paradrop, target.Id, ai: true));
+					Journal.CAiJournal.Of(state, country)?.Write(new Journal.CJournalParadrop(state.TotalHours, agent.Unit?.Id ?? 0,
+						Journal.EJournalParadrop.Dropped, 0, plane.Id, target.Id, baseId));
 				}
 			}
 		}

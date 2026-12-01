@@ -246,7 +246,88 @@ public static class CAiDebugJournalText
 			+ Odds(attack.Odds) + " against " + Odds(attack.AttackBar) + ": "
 			+ (attack.Sent.Contains(unit) ? "sent in" : attack.Supporting.Contains(unit) ? "supports" : "stood down"),
 		CJournalMove move => Move(move, province),
+		CJournalGarrisonTarget target => "sent to garrison " + province(target.Province),
+		CJournalReservePlace place => ReservePlace(place, province),
+		CJournalFallBack fallBack => "falls back from the battle at " + province(fallBack.Province) + " to "
+			+ province(fallBack.Sent.First(send => send.Unit == unit).To)
+			+ (fallBack.Sent.First(send => send.Unit == unit).Taken ? "" : " - the move not taken"),
+		CJournalMarch march => March(march, province),
+		CJournalParadrop paradrop => Paradrop(paradrop, province, _ => paradrop.Unit == unit ? "it" : "an army"),
 		_ => entry.ToString(),
+	};
+
+	/// <summary>The dispatcher in words: the budget and the split, and which of the line, the garrisons and the reserve ran and moved.</summary>
+	public static string Dispatch(CJournalDispatch entry)
+	{
+		static string Ran(string what, bool ran, bool moved) => what + (ran ? moved ? " moved divisions" : " moved nobody" : " did not run");
+		return string.Create(CultureInfo.InvariantCulture,
+			$"{entry.Committed} divisions passed the commitment, {entry.HeldBack} held back; allied-soil budget {entry.Budget}; {entry.Line} to the line, {entry.Garrisons} garrisons. ")
+			+ Ran("The line", entry.LineRan, entry.LineMoved) + "; " + Ran("the garrisons", entry.GarrisonsRan, entry.GarrisonsMoved) + "; "
+			+ Ran("the reserve", entry.ReserveRan, entry.ReserveMoved) + ".";
+	}
+
+	/// <summary>A garrison target's fill: what it wanted and had, whom it got, and what it lacked.</summary>
+	public static string GarrisonTarget(CJournalGarrisonTarget entry, Func<int, string> province, Func<int, string> unit)
+	{
+		string got = entry.Sent.Count > 0 ? "sent " + Units(entry.Sent, unit) : "nobody sent";
+		string lacking = entry.Short > 0 ? "; still short of " + entry.Short.ToString(CultureInfo.InvariantCulture) + ", nobody else could come" : "";
+		return province(entry.Province) + (entry.Threatened ? " (threatened from the sea)" : "") + " wants "
+			+ entry.Want.ToString(CultureInfo.InvariantCulture) + ", had " + entry.Had.ToString(CultureInfo.InvariantCulture) + ": " + got + lacking;
+	}
+
+	/// <summary>What the reserve's placing made of a held-back division.</summary>
+	public static string ReservePlace(CJournalReservePlace entry, Func<int, string> province) => entry.Outcome switch
+	{
+		EJournalReserve.Busy => "reserve: busy - retreating, holding, under an order, a garrison or nowhere",
+		EJournalReserve.HasRoom => "reserve: stays bound for " + province(entry.Bound) + ", "
+			+ entry.Have.ToString(CultureInfo.InvariantCulture) + " there of room " + entry.Room.ToString(CultureInfo.InvariantCulture),
+		EJournalReserve.StrongPlace => "reserve: holds a strong place - across a river or in a fort beside a war candidate",
+		EJournalReserve.Outnumbered => "reserve: stays - outnumbered beside a war candidate's units",
+		EJournalReserve.Sent => "reserve: sent to " + province(entry.To) + " of the second ring, the lowest key",
+		EJournalReserve.NoPlace => "reserve: nowhere to send it",
+		_ => entry.Outcome.ToString(),
+	};
+
+	/// <summary>A battle the fallback looked at, and what came of it.</summary>
+	public static string FallBack(CJournalFallBack entry, Func<int, string> province, Func<int, string> unit)
+	{
+		string head = "battle at " + province(entry.Province) + ", " + entry.Age.ToString(CultureInfo.InvariantCulture) + " hours (of "
+			+ entry.AgeAsked.ToString(CultureInfo.InvariantCulture) + "), attacker " + CAiDebugText.Thousandths(entry.AttackerShare) + " (over 0.7 to fall back): ";
+		string what = entry.Outcome switch
+		{
+			EJournalFallBack.Depot => "held - its own depot",
+			EJournalFallBack.Forts => "held - forts enough",
+			EJournalFallBack.TooYoung => "not old enough",
+			EJournalFallBack.NotLosing => "not losing enough",
+			EJournalFallBack.EnemyAcrossRiver => "no way back - an enemy across a river",
+			EJournalFallBack.FriendComingIn => "held - a friend beside it is coming in",
+			EJournalFallBack.NoWay => "no neighbour to go to",
+			_ => "falls back to " + string.Join(", ", entry.Ways.Select(province)) + (entry.Ending ? " (stopping at the area)" : "") + ": "
+				+ string.Join(", ", entry.Sent.Select(send => unit(send.Unit) + " to " + province(send.To) + (send.Taken ? "" : " (not taken)"))),
+		};
+		return head + what;
+	}
+
+	/// <summary>What the march check did to a unit.</summary>
+	public static string March(CJournalMarch entry, Func<int, string> province) => entry.Kind switch
+	{
+		EJournalMarch.Redeployed => "march check: a long march to " + province(entry.Destination) + " - made a strategic redeployment",
+		EJournalMarch.BattleAhead => "march check: fighting, its next step " + province(entry.Through) + " enemy land - stood down",
+		EJournalMarch.HeadquartersThroughEnemy => "march check: a headquarters whose way crosses enemy " + province(entry.Through) + " - stood down",
+		EJournalMarch.CutShort => "march check: its way to " + province(entry.Destination) + " crosses enemy " + province(entry.Through)
+			+ " - cut to its next step",
+		_ => entry.Kind.ToString(),
+	};
+
+	/// <summary>A paradrop step in words.</summary>
+	public static string Paradrop(CJournalParadrop entry, Func<int, string> province, Func<int, string> unit) => entry.Kind switch
+	{
+		EJournalParadrop.Target => "paradrop target " + province(entry.Province) + ", from the air base at " + province(entry.Base),
+		EJournalParadrop.Staged => "paradrop: " + unit(entry.Unit) + " to stage at " + province(entry.Base),
+		EJournalParadrop.Rebased => "paradrop: a transport rebased to " + province(entry.Base) + " for " + unit(entry.Unit),
+		EJournalParadrop.Boarded => "paradrop: " + unit(entry.Unit) + " boarded at " + province(entry.Base) + ", to drop at " + province(entry.Province),
+		EJournalParadrop.Dropped => "paradrop on " + province(entry.Province) + (entry.Unit != 0 ? " with " + unit(entry.Unit) : " by a loaded transport"),
+		_ => entry.Kind.ToString(),
 	};
 
 	/// <summary>The units a list holds, by name, for an attack's lines.</summary>

@@ -636,7 +636,9 @@ anything that may have made the hour slower.
 
 **`journal=TAG`** keeps the AI debugger's decision journal for that country, takes it each hour as the window does and
 writes each day's records by kind - with `hash`, the journal's gate (`docs/aidebug.md`, section 5): on 2026-12-01 ten
-days from 1 September 1939 with Germany's journal, without it and on main's build before it, the ten midnights the same.
+days from 1 September 1939 with Germany's journal, without it and on main's build before it, the ten midnights the same;
+with the rest of the land block journalled, the same again, and five days from 22 June 1941 with the Soviet Union's
+journal and without, the five midnights the same.
 
 `OpenHOI3.SaveCheck headless <install> [until year or date] [savegame ...] [inspect=TAG]` is stage 2's run: a new game
 with the install's Lua and nobody playing, run hour by hour to the year given (1948 by default) with nothing given by

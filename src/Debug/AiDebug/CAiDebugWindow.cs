@@ -595,10 +595,11 @@ public sealed partial class CAiDebugWindow : Node
 		Overlay("Hold provinces", EAiDebugOverlay.HoldProvinces);
 		Overlay("Command province", EAiDebugOverlay.CommandProvince);
 		Overlay("Chosen unit: ring, way and where the AI has it bound", EAiDebugOverlay.ChosenUnit);
-		Overlay("The attack of the hour shown in the Theatre tab", EAiDebugOverlay.Attacks);
+		Overlay("The attack and the fallback of the hour shown in the Theatre tab", EAiDebugOverlay.Attacks);
 		ImGui.Indent();
 		ImGui.TextColored(Dim, "At each target: #rank, odds / attack bar, and launched (green), called off (orange) or not (grey).\n"
-			+ "From each candidate: green joins and marches in, dashed blue joins and supports, grey passed over - with the test's word.");
+			+ "From each candidate: green joins and marches in, dashed blue joins and supports, grey passed over - with the test's word.\n"
+			+ "Orange from a losing battle: its defenders falling back, \"back\" and the attacker's share at the battle.");
 		ImGui.Unindent();
 		Overlay("With it, faint lines from the units beside a target that were no candidates", EAiDebugOverlay.NotCandidates);
 	}

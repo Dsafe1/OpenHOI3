@@ -106,6 +106,33 @@ public sealed class AiDebugJournalTests
 	}
 
 	[Fact]
+	public void The_rest_of_the_land_block_in_words_and_found_by_its_units()
+	{
+		string Province(int id) => "P" + id;
+		string Unit(int id) => "U" + id;
+		var dispatch = new CJournalDispatch(1, Headquarters, 20, 3, 6, 15, 5, true, false, true, true, false, false);
+		Assert.Equal("20 divisions passed the commitment, 3 held back; allied-soil budget 6; 15 to the line, 5 garrisons. The line moved nobody; "
+			+ "the garrisons moved divisions; the reserve did not run.", CAiDebugJournalText.Dispatch(dispatch));
+		var target = new CJournalGarrisonTarget(1, Headquarters, Kalisz, 3, 1, true, new[] { Infantry }, 1);
+		Assert.Equal("P3 (threatened from the sea) wants 3, had 1: sent U101; still short of 1, nobody else could come",
+			CAiDebugJournalText.GarrisonTarget(target, Province, Unit));
+		var place = new CJournalReservePlace(1, Headquarters, Panzer, Posen, Posen, EJournalReserve.HasRoom, Posen, 2, 4);
+		Assert.Equal("reserve: stays bound for P2, 2 there of room 4", CAiDebugJournalText.ReservePlace(place, Province));
+		var fallBack = new CJournalFallBack(1, Headquarters, Kalisz, 30, 24, 820, EJournalFallBack.FellBack, new[] { Posen }, false,
+			new[] { new CJournalSend(Infantry, Posen, true) });
+		Assert.Equal("battle at P3, 30 hours (of 24), attacker 0.82 (over 0.7 to fall back): falls back to P2: U101 to P2",
+			CAiDebugJournalText.FallBack(fallBack, Province, Unit));
+		var march = new CJournalMarch(1, Headquarters, Panzer, Kalisz, EJournalMarch.CutShort, Posen);
+		Assert.Equal("march check: its way to P3 crosses enemy P2 - cut to its next step", CAiDebugJournalText.March(march, Province));
+		var journal = new CAiDebugJournal();
+		journal.Add(new CJournalEntry[] { target, place, fallBack, march, dispatch }, 1);
+		Assert.Equal(2, journal.OfUnit(Infantry).Count);
+		Assert.Equal(2, journal.OfUnit(Panzer).Count);
+		Assert.Equal("falls back from the battle at P3 to P2", CAiDebugJournalText.AboutUnit(fallBack, Infantry, Province));
+		Assert.Equal("sent to garrison P3", CAiDebugJournalText.AboutUnit(target, Infantry, Province));
+	}
+
+	[Fact]
 	public void The_game_side_journal_takes_what_was_written_and_wants_its_own_country_alone()
 	{
 		var journal = new CAiJournal(new OpenHOI3.Sim.Countries.CCountryTag("GER"));
