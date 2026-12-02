@@ -777,10 +777,13 @@ its record 3.7 MB, written again the same.
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
-`links` writes each link with its address (`<Poland|wiki://country/POL>`); a fold is written open or shut with all it
-holds, a timeline a line an entry, a capped table or list with how many more it holds; `details` writes an entry's text
-to open whole (an event's, with the option chosen and what it did), not its first words. On
-2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7.
+`links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
+date names (`1940|wiki://year/1940`); a fold is written open or shut with all it holds, a timeline a line an entry, a
+capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`; `details` writes
+an entry's text to open whole (an event's, with the option chosen and what it did), not its first words. On
+2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
+a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
+disambiguation page 195, a search for "berlin" 53.
 
 ## `reload`
 

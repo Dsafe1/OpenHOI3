@@ -67,4 +67,17 @@ public sealed class CWikiPage
 	/// mods' index, a search's results - has none, and its tables take the page's width.
 	/// </summary>
 	public bool HasInfobox => InfoboxTitle.Length > 0 || Infobox.Count > 0 || InfoboxFlag is not null || Picture is not null;
+
+	/// <summary>
+	/// Muted lines under the title, each its own: what a reader may have meant instead ("For other battles at X, see …"),
+	/// the name a page was reached by ("(Redirected from Battle of Pinerolo)"), a year's neighbours. Until the window draws
+	/// them, <see cref="CWiki"/> adds them to <see cref="From"/>, a line each (<c>CWiki.NotesInBody</c>).
+	/// </summary>
+	public List<List<CWikiRun>> Hatnotes { get; } = new();
+
+	/// <summary>
+	/// The categories the page is in, links to their pages (<c>wiki://category/...</c>) with " · " between them, to be drawn
+	/// at its foot - after its statistics - as one line, "Categories: A · B · C". Not in its sections: the window draws it.
+	/// </summary>
+	public List<CWikiRun> Categories { get; } = new();
 }

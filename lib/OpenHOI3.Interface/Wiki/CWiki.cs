@@ -51,10 +51,86 @@ public sealed class CWiki
 	public CWikiPage? Page(CGameState state, CWikiAddress address, string player = "")
 	{
 		CWikiRecord r = Record(state);
+		var pages = ModPages?.Invoke();
+		var wiki = ModWiki?.Invoke();
+		CWikiPage? page = Build(state, r, address, player);
+		// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
+		if (address.Redirected() is { } redirect)
+		{
+			page = Build(state, r, redirect.Target, player);
+			if (page is not null && FormerNamesOf(r, page.Address).Contains(redirect.From))
+			{
+				page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, redirect.From));
+			}
+			address = redirect.Target;
+		}
+		// What the mods' articles add to the Wiki's own pages, after the page's own sections.
+		if (page is not null && address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article or EWikiKind.Search))
+		{
+			CWikiModPages.Extend(r, wiki, page, player);
+		}
+		if (page is not null && address.Kind == EWikiKind.Main)
+		{
+			CWikiMainPage.AddModBox(r, page, pages, wiki);
+		}
+		if (page is not null)
+		{
+			page.Categories.AddRange(Categories(r).Line(page.Address));
+			if (NotesInBody)
+			{
+				Fold(page);
+			}
+		}
+		return page;
+	}
+
+	/// <summary>
+	/// Whether a page's hatnotes are written into its <c>From</c> as well, a line each, for a window that does not draw
+	/// <see cref="CWikiPage.Hatnotes"/> itself; false once it does. Its categories are only ever in
+	/// <see cref="CWikiPage.Categories"/>, for the window to draw at its foot.
+	/// </summary>
+	public const bool NotesInBody = true;
+
+	private static void Fold(CWikiPage page)
+	{
+		foreach (List<CWikiRun> note in page.Hatnotes)
+		{
+			page.From.Add(CWikiRun.Plain("\n"));
+			page.From.AddRange(note);
+		}
+	}
+
+	private CWikiCategories? _categories;
+
+	/// <summary>The categories and lists of the record as last read: made again with it.</summary>
+	private CWikiCategories Categories(CWikiRecord r)
+	{
+		if (_categories is null || !ReferenceEquals(_categories.Record, r))
+		{
+			_categories = new CWikiCategories(r);
+		}
+		return _categories;
+	}
+
+	/// <summary>The names a page had that it has no more, which reach it as redirects: a unit's former names, a battle's before it was numbered.</summary>
+	private static List<string> FormerNamesOf(CWikiRecord r, CWikiAddress page)
+	{
+		int.TryParse(page.Id, out int id);
+		return page.Kind switch
+		{
+			EWikiKind.Unit => r.FormerNames(id),
+			EWikiKind.Battle when r.IsEngagement(id) && r.FormerName(id) is { } former => new List<string> { former },
+			_ => new List<string>(),
+		};
+	}
+
+	/// <summary>The page at an address as its kind builds it, without what every page has added after.</summary>
+	private CWikiPage? Build(CGameState state, CWikiRecord r, CWikiAddress address, string player)
+	{
 		bool number = int.TryParse(address.Id, out int id);
 		var pages = ModPages?.Invoke();
 		var wiki = ModWiki?.Invoke();
-		CWikiPage? page = address.Kind switch
+		return address.Kind switch
 		{
 			EWikiKind.War when number => CWikiWarPage.Build(r, id),
 			EWikiKind.Battle when number => CWikiBattlePage.Build(r, id),
@@ -74,19 +150,42 @@ public sealed class CWiki
 			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
 			EWikiKind.Search => SearchPage(state, r, address.Id),
 			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
+			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
+			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
+			EWikiKind.List => CWikiListPage.Build(Categories(r), address.Id),
+			EWikiKind.Lists => CWikiListPage.Index(Categories(r)),
+			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
 			_ => null,
 		};
-		// What the mods' articles add to the Wiki's own pages, after the page's own sections.
-		if (page is not null && address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article or EWikiKind.Search))
-		{
-			CWikiModPages.Extend(r, wiki, page, player);
-		}
-		if (page is not null && address.Kind == EWikiKind.Main)
-		{
-			CWikiMainPage.AddModBox(r, page, pages, wiki);
-		}
-		return page;
 	}
+
+	/// <summary>
+	/// The pages named a text exactly, accents and case aside, best first - one reached by a former name as the page it
+	/// leads to, each page once: what a disambiguation page lists.
+	/// </summary>
+	private List<(CWikiAddress Address, string Name, string Kind, string Heading)> Namesakes(CGameState state, string text)
+	{
+		CWikiRecord r = Record(state, fresh: false);
+		var namesakes = new List<(CWikiAddress Address, string Name, string Kind, string Heading)>();
+		foreach (var f in Find(state, text).Where(f => f.Score >= Exact && f.Address.Kind != EWikiKind.Disambiguation))
+		{
+			if (f.Address.Redirected() is { } redirect)
+			{
+				int.TryParse(redirect.Target.Id, out int id);
+				namesakes.Add(redirect.Target.Kind == EWikiKind.Battle
+					? (redirect.Target, r.BattleName(id), _words.Text("WIKI_SEARCH_BATTLE", "Battle"), _words.Text("WIKI_SEARCH_BATTLES", "Battles"))
+					: (redirect.Target, r.UnitName(id), _words.Text("WIKI_SEARCH_UNIT", "Unit"), _words.Text("WIKI_SEARCH_UNITS", "Units")));
+			}
+			else
+			{
+				namesakes.Add((f.Address, f.Name, f.Kind, f.Heading));
+			}
+		}
+		return namesakes.DistinctBy(n => n.Address).ToList();
+	}
+
+	/// <summary>The score a name typed whole adds: a name scoring this or more is the text exactly.</summary>
+	private const int Exact = 100;
 
 	/// <summary>The page the window opens on: the main page.</summary>
 	public static CWikiAddress Home => CWikiAddress.Main;
@@ -139,7 +238,7 @@ public sealed class CWiki
 				// The name typed whole comes before any that only holds it: "Berlin" the province before the battles of Berlin.
 				bool exact = string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries)) == whole;
 				found.Add((address, name, kind, detail, heading, detailHeading, weight,
-					weight * 10 + (folded.StartsWith(words[0], StringComparison.Ordinal) ? 5 : 0) + (exact ? 100 : 0)));
+					weight * 10 + (folded.StartsWith(words[0], StringComparison.Ordinal) ? 5 : 0) + (exact ? Exact : 0)));
 			}
 		}
 		for (int war = 1; war <= state.Wars.Count; war++)
@@ -226,6 +325,67 @@ public sealed class CWiki
 					r.Country(r.Text(brigades[row, CWikiRecord.C(brigades, "owner")])), countryHeading);
 			}
 		}
+
+		// Encirclements, the years, the lists and the categories - a category only where something is in it.
+		string yearHeading = w.Text("WIKI_COL_YEAR", "Year");
+		CPlaythroughTable pockets = r.T("pocket_started");
+		for (int row = 0; row < pockets.Count; row++)
+		{
+			Consider(new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString()), CWikiPocketPage.Name(r, row),
+				w.Text("WIKI_SEARCH_POCKET", "Encirclement"), w.Text("WIKI_SEARCH_POCKETS", "Encirclements"), 3,
+				CWikiRecord.DateOf(pockets[row, CWikiRecord.C(pockets, "formed")]).Year.ToString(), yearHeading);
+		}
+		(int firstYear, int lastYear) = CWikiYearPage.Years(r);
+		for (int year = firstYear; year <= lastYear; year++)
+		{
+			Consider(CWikiAddress.OfYear(year), year.ToString(), w.Text("WIKI_SEARCH_YEAR", "Year"), w.Text("WIKI_SEARCH_YEARS", "Years"), 6);
+		}
+		CWikiCategories categories = Categories(r);
+		Consider(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		foreach (string key in CWikiCategories.ListKeys)
+		{
+			Consider(new CWikiAddress(EWikiKind.List, key), categories.ListTitle(key)!, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		}
+		foreach (string key in categories.Candidates())
+		{
+			string title = categories.Title(key) ?? "";
+			string folded = Fold(title);
+			if (title.Length > 0 && words.All(folded.Contains) && categories.Members(key).Count > 0)
+			{
+				Consider(new CWikiAddress(EWikiKind.Category, key), title, w.Text("WIKI_SEARCH_CATEGORY", "Category"), w.Text("WIKI_SEARCH_CATEGORIES", "Categories"), 2,
+					w.Counted(categories.Members(key).Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_COL_PAGES", "Pages"));
+			}
+		}
+
+		// Former names: a unit's before it was renamed, a battle's before a later one made it the First of its name - each
+		// leading to the page as it is named now.
+		string formerHeading = w.Text("WIKI_SEARCH_FORMER_NAMES", "Former names"), nowHeading = w.Text("WIKI_COL_NOW", "Now");
+		CPlaythroughTable renamed = r.T("unit_renamed");
+		foreach (int unit in Enumerable.Range(0, renamed.Count).Select(row => renamed[row, CWikiRecord.C(renamed, "unit")]).Distinct())
+		{
+			var page = new CWikiAddress(EWikiKind.Unit, unit.ToString());
+			foreach (string former in r.FormerNames(unit))
+			{
+				Consider(CWikiAddress.RedirectTo(page, former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"), formerHeading, 1, r.UnitName(unit), nowHeading);
+			}
+		}
+		foreach (int battle in r.AllBattles())
+		{
+			if (r.FormerName(battle) is { } former)
+			{
+				Consider(CWikiAddress.RedirectTo(new CWikiAddress(EWikiKind.Battle, battle.ToString()), former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"),
+					formerHeading, 1, r.BattleName(battle), nowHeading);
+			}
+		}
+
+		// A name several pages have exactly leads first to the page that tells them apart.
+		var exactly = found.Where(f => f.Score >= Exact).ToList();
+		if (exactly.Count > 1)
+		{
+			string name = exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name;
+			found.Add((new CWikiAddress(EWikiKind.Disambiguation, name), name, w.Text("WIKI_SEARCH_DISAMBIGUATION", "Disambiguation"),
+				w.Counted(exactly.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_SEARCH_DISAMBIGUATIONS", "Disambiguation"), "", 9, int.MaxValue));
+		}
 		return found.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).ToList();
 	}
 
@@ -247,6 +407,15 @@ public sealed class CWiki
 			Kind = w.Text("WIKI_KIND_SEARCH", "Search"),
 			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
 		};
+		// A name several pages have exactly: the page that tells them apart, under the title, not among the results.
+		if (found.FirstOrDefault(f => f.Address.Kind == EWikiKind.Disambiguation) is { Name: not null } several)
+		{
+			found.Remove(several);
+			page.Hatnotes.Add(w.Runs("WIKI_SEARCH_SEVERAL", "“$NAME$” may refer to $N$: see $LINK$.", ("NAME", CWikiLinks.Plain(several.Name)),
+				("N", CWikiLinks.Plain(several.Detail)), ("LINK", new List<CWikiRun> { new(w.Text("WIKI_DISAMBIGUATION_LINK", "$NAME$ (disambiguation)", ("NAME", several.Name)), several.Address) })));
+		}
+		(int firstYear, int lastYear) = CWikiYearPage.Years(r);
+		string yearHeading = w.Text("WIKI_COL_YEAR", "Year");
 		page.Lead.AddRange(CWikiLinks.Plain(CWikiWords.Capital(found.Count switch
 		{
 			0 => w.Text("WIKI_SEARCH_NONE", "No page is named “$TEXT$”.", ("TEXT", typed)),
@@ -272,7 +441,9 @@ public sealed class CWiki
 				var cells = new List<List<CWikiRun>> { new() { new CWikiRun(f.Name, f.Address) } };
 				if (detail)
 				{
-					cells.Add(CWikiLinks.Plain(f.Detail));
+					// A year is a link to the year's page.
+					cells.Add(f.DetailHeading == yearHeading && int.TryParse(f.Detail, out int year) && year >= firstYear && year <= lastYear
+						? new List<CWikiRun> { new(f.Detail, CWikiAddress.OfYear(year)) } : CWikiLinks.Plain(f.Detail));
 				}
 				table.Rows.Add((cells, false));
 			}

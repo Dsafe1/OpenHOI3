@@ -13,7 +13,9 @@ to keep or drop one by one.
 (a page by its address, search), `CWikiRecord` the record as the pages read it (battles, campaigns, victors, losses by
 cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `CWikiWarPage`, `CWikiCampaignPage`,
 `CWikiBattlesPage`, `CWikiBattlePage`, `CWikiLeaderPage`, `CWikiMinisterPage`, `CWikiUnitPage`, `CWikiShipPage`,
-`CWikiProvincePage`, `CWikiPocketPage`, `CWikiCountryPage`, `CWikiCountriesPage`, and the page's model
+`CWikiProvincePage`, `CWikiPocketPage`, `CWikiCountryPage`, `CWikiCountriesPage`, `CWikiCategoryPage`, `CWikiListPage`,
+`CWikiYearPage`, `CWikiDisambiguationPage`, the categories' and lists' registry `CWikiCategories`, the lines under a
+title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 (`CWikiPage`, `CWikiSection`, `CWikiBlock`, `CWikiTable`, `CWikiChart`, `CWikiInfoRow`, `CWikiRun`,
 `CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`). `src/Screens/CWikiWindow.cs` - the window.
 `OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`).
@@ -110,29 +112,109 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
 the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`);
-`wiki://countries`; and a search's results,
-`wiki://search/<text>` - the text as typed, spaces and all (`wiki://search/battle of berlin`), and one escaped as a link
-escapes it (`%20`) read the same. They are the record's own, the same in every copy of a playthrough, so a link copied
-by one player opens the same page for another in the same game.
+`wiki://countries`; a year (`wiki://year/1940`); a category by
+its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
+their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
+`wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
+name under its title; and a search's results, `wiki://search/<text>` - the text as typed, spaces and all
+(`wiki://search/battle of berlin`), and one escaped as a link escapes it (`%20`) read the same, as a disambiguation's or a
+redirect's name is. They are the record's own, the same in every copy of a playthrough, so a link copied by one player
+opens the same page for another in the same game.
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
-("Order of battle of Germany"), battles, commanders, politicians (those the record saw take a post, and those in office),
-provinces, units and ships; each result with its kind beside it. Best first: a name that is the text typed, spaces
-aside, before all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign or a mod's
-page, a country or an order of battle, a battle, a commander or a politician, a province, a unit or a ship; a name that
-begins with the first word before one that only holds it; the shorter first.
+("Order of battle of Germany"), battles, commanders, politicians (those the record saw take
+a post, and those in office), provinces, units, ships, encirclements, the years, the list articles, the categories that
+hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's before a later one at its
+place made it the First of its name ("Battle of Sotkamo", now the "First Battle of Sotkamo") - each leading to the page
+through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
+all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign, a mod's page, a year or a
+list, a country or an order of battle, a battle, a commander, a politician or an encirclement, a province or a category, a unit, a ship or a
+former name; a name that begins with the first word before one that only holds it; the shorter first.
+
+**A name several pages have exactly** - three provinces named Berlin, a division's name in two countries - leads first
+to a disambiguation page, the first of the results, named as they are: the window's Enter, which opens a page named the
+text exactly, opens it. A former name that is the only page of its name leads to its redirect the same way.
 
 **The results page**, `wiki://search/<text>`, lists up to 200 of them, a section of each kind ("Battles (6)") in that
-order, each a narrow table of the names and what tells them apart - a battle's year, a commander's, a politician's, a
-unit's or a ship's country - under a lead that counts them ("Seven pages match “berlin”."), or says "No page is named
-“…”." The window opens it on Enter when no page is named the text exactly.
+order, each a narrow table of the names and what tells them apart - a battle's or an encirclement's year (a link to the
+year's page), a commander's, a politician's, a unit's or a ship's country, a category's count of pages, a former name's
+page as it is named now - under a lead that counts them ("Seven pages match “berlin”."), or says "No page is named
+“…”." A name several pages have is a line under its title, "“Berlin” may refer to three pages: see Berlin
+(disambiguation).", and not among the results. The window opens it on Enter when no page is named the text exactly.
 
 ## 4. The pages
 
 Each: an infobox (right), its kind and title, a lead, sections that tell, and **Statistics**, a chapter at the end. A
-list page - the countries', the mods' index, a search's results - has no infobox, its lead saying the counts one would
-repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
+list page - the countries', the mods' index, a search's results, a category, a list article, a year - has no infobox,
+its lead saying the counts one would repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
+
+**Hatnotes** (`CWikiPage.Hatnotes`) are muted lines under the title, each its own: what a reader may have meant instead
+("For other battles at El Mansûra, see the First, Second, Fourth and Fifth Battles of El Mansûra."), the name a redirect
+was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours. Until the window draws them they are
+also lines of the `From` (`CWiki.NotesInBody`). **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
+commander, unit, ship, encirclement and country page is in some, a line of links at its foot - "Categories: Battles of
+the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics; it is
+in none of the page's sections.
+
+- **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
+  one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
+  page's line and a category's members always agree. Sixteen kinds, each only where the record answers it:
+  - battles: of a war (`battles-war-5`, "Battles of the …" - its first engagement's war), begun in a year
+    (`battles-1940`), by the kind of fight their name tells (`sieges`, `falls` "Falls of cities", `defences`,
+    `liberations` - section 2), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
+    of the winning camp);
+  - campaigns of a war (`campaigns-war-5`); wars begun in a year (`wars-1939`, a war under way as the record began in
+    none) and wars a country led a side of (`wars-GER`, "Wars led by Germany" - the first country of each side, as the
+    war's page names them); the belligerents of a war (`belligerents-war-5`, every country of its sides) and the
+    countries annexed in a year (`annexed-1940`);
+  - commanders of a country's service (`commanders-GER-land`, "Commanders of the German army" - every leader the game
+    holds) and those who left service in a year (`left-1941`, `leader_left`);
+  - a country's divisions, fleets and air wings by their last owner (`divisions-GER`, `fleets-GER`, `air-GER`) and the
+    divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none);
+  - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`); the encirclements
+    of a war (`pockets-war-5`).
+
+  Its page, `wiki://category/<key>`: what it holds ("Battles won by a side Italy fought on. 198 pages are in it.") and a
+  sortable table of its members, 25 drawn before "Show all", the weightiest first - a battle by men lost on land, then
+  engagements; a campaign by battles; a commander by battles led; a unit by engagements; an encirclement by men; a
+  country by industry - at most 500, the rest counted in the lead. A kind's row: a battle's dates, place, victor and
+  men lost; a campaign's dates and battles; a war's beginning; a country's IC; a commander's country, service, skill
+  and battles led (a side he led, named by the game, in a battle of his service); a unit's country, kind, when it was
+  made and its fate; a ship's country, type and when it was sunk; an encirclement's formation, trapped country and men.
+- **List articles**, `wiki://list/<key>`, on the same registry: members ranked by one figure, the greatest first, at
+  most 500, in a sortable table - rank, the kind's short row, the figure - under a lead that says what is ranked: the
+  bloodiest battles (land, men lost by both sides), the longest battles (days from the first engagement to the last,
+  one still fought to today), the largest encirclements (men as each formed), commanders by battles won (led, of his
+  service, his camp the victor's), the **order of merit** - units by the enemy men their land battles' attacks and
+  defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men) -
+  raiders by convoy ships sunk (escorts and transports), and countries by men lost in battle (their divisions'
+  losses in every engagement, an engagement still fought its open count). A figure of nothing is no row. Their index,
+  `wiki://lists`: each list with who leads it ("— led by Siege of Bûr Sa'îd (4,381)"), then every year a link. The
+  main page's great powers box ends with a line to it and to every year.
+- **Year**, `wiki://year/1940`, the playthrough's first to its present: the years either side as a hatnote ("← 1939 ·
+  1941 →"); a lead - "1940 was the fifth year of the playthrough.", or "… is the year the playthrough has reached, as of
+  …", then what it saw ("It saw the outbreak of two wars, the end of one, 1,365 battles begun, costing 179,215 men on
+  land, four countries annexed and ten encirclements formed." - "So far it has seen" for the present year; a clause of
+  nothing left out), and its bloodiest battle. **Events**: a month a fold ("March", "20 entries"; every month open for 80
+  entries or fewer), a timeline by day: wars broken out (who went to war with whom) and ended, annexations, in bold;
+  alliances joined (not the record's first day's, which are where it began); campaigns opened, with their first battle;
+  its ten bloodiest land battles at the day each began ("it cost 2,187 men", "it has cost … so far" while fought); its
+  five largest encirclements as each formed; firsts in technology - a level no country had reached, of what the
+  research screen shows (`CWikiCountryPage.Shown`), a country's of a day one entry; commanders promoted (a rank up, not
+  the ranks of the record's first week, which the game's first days set) and gone, a day's one entry, four named and
+  "and N others". A battle is its year's by the day it began. **See also**: the year's categories that hold anything,
+  each with its count. A year's fold of a country's history and research, and a year of the main page's "On this day",
+  name the year's page (`CWikiFold.Link`, `CWikiEntry.WhenLink`), for the window to make a link of.
+- **Disambiguation**, `wiki://disambiguation/<name>`: "Berlin may refer to:" and the pages named so exactly, a bullet
+  each under a heading of its kind where there are several - its link and what tells it apart: a province's owner ("a
+  province of the USA") or "a sea zone", a battle's kind, year and result ("a land battle of 1940, Soviet victory"), a
+  commander's country and service, a unit's country and kind, a ship's type, an encirclement's trapped side and year, a
+  politician's country; a page reached by a former name is listed as it is named now. Then a link to the search of
+  the name.
+- **Battle** hatnote: the other battles of its kind at its place, in the order they began - those of one name by their
+  numbers, each a link ("the Second and Third Battles of Sotkamo", the name made plural in its first noun), the others
+  by name - or, for more than eight, "For the 14 other battles at X, see X." with the province's page.
 
 - **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox: a welcome with the count of
   wars, battles, commanders, units and countries. On the left: from today's featured battle - the bloodiest finished on
@@ -145,8 +227,8 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   the last two months, and the wars broken out and countries annexed in the same two months, at most eight - or
   "Nothing of note in the last two months."; on this day, a timeline by year of the land battles begun on this day in
   earlier years that cost 500 men or more, at most five, no box where there are none; the great powers, the eight
-  holding most industry in a narrow table - country, alliance, IC - and a line "Every country · Your country". The mods'
-  pages are a box under them (section 6.2).
+  holding most industry in a narrow table - country, alliance, IC - a line "Every country · Your country" and one
+  "Lists of records · Years: 1936 · 1937 · …". The mods' pages are a box under them (section 6.2).
 - **Countries**: every country that holds land now or that the record saw annexed or at war, in two sortable tables,
   25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
   overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles. A

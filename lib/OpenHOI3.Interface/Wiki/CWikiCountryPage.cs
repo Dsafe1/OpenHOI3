@@ -501,6 +501,7 @@ public static class CWikiCountryPage
 			var fold = new CWikiFold
 			{
 				Label = year.Key.ToString(),
+				Link = CWikiAddress.OfYear(year.Key),
 				Count = w.Counted(timeline.Entries.Count, "WIKI_N_ENTRIES", "entry", "entries"),
 				Open = ordered.Count <= AllOpenUpTo || year.Key == years[^1].Key,
 			};
@@ -665,6 +666,7 @@ public static class CWikiCountryPage
 			var fold = new CWikiFold
 			{
 				Label = year.Key.ToString(),
+				Link = CWikiAddress.OfYear(year.Key),
 				Count = w.Counted(year.Count(), "WIKI_N_LEVELS", "level", "levels"),
 				Open = year.Key == years[^1].Key,
 			};

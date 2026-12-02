@@ -93,6 +93,10 @@ internal static class CWikiCheck
 				Blocks(text, section.Blocks, "");
 			}
 		}
+		if (page.Categories.Count > 0)
+		{
+			text.AppendLine($"\n[categories: {Runs(page.Categories)}]");
+		}
 		return text.ToString();
 	}
 
@@ -128,7 +132,8 @@ internal static class CWikiCheck
 				string last = "";
 				foreach (CWikiEntry entry in timeline.Entries.Take(timeline.Cap > 0 ? timeline.Cap : 40))
 				{
-					text.AppendLine($"{indent}  {(entry.When == last ? "" : entry.When),-16} {Runs(entry.Runs)}" + (entry.Detail is null ? "" : ShowDetails ? "\n" + indent + "      {" + entry.Detail.Replace("\n", " / ") + "}" : " {" + entry.Detail.Replace("\n", " ")[..Math.Min(60, entry.Detail.Length)] + "...}"));
+					string when = entry.When == last ? "" : entry.When + (ShowLinks && entry.WhenLink is { } whenLink ? "|" + whenLink : "");
+					text.AppendLine($"{indent}  {when,-16} {Runs(entry.Runs)}" + (entry.Detail is null ? "" : ShowDetails ? "\n" + indent + "      {" + entry.Detail.Replace("\n", " / ") + "}" : " {" + entry.Detail.Replace("\n", " ")[..Math.Min(60, entry.Detail.Length)] + "...}"));
 					last = entry.When;
 				}
 				int more = timeline.Entries.Count - (timeline.Cap > 0 ? timeline.Cap : 40);
@@ -158,7 +163,7 @@ internal static class CWikiCheck
 			}
 			if (block.Fold is { } fold)
 			{
-				text.AppendLine($"{indent}{(fold.Open ? "▾" : "▸")} {fold.Label}" + (fold.Count.Length > 0 ? $" ({fold.Count})" : ""));
+				text.AppendLine($"{indent}{(fold.Open ? "▾" : "▸")} {fold.Label}" + (ShowLinks && fold.Link is { } foldLink ? "|" + foldLink : "") + (fold.Count.Length > 0 ? $" ({fold.Count})" : ""));
 				Blocks(text, fold.Blocks, indent + "    ");
 			}
 			if (block.Chart is { } chart)

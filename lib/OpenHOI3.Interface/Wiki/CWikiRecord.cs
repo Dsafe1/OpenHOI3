@@ -601,6 +601,7 @@ public sealed class CWikiRecord
 			{
 				_names[battles[i]] = battles.Count == 1 ? char.ToUpperInvariant(name[0]) + name[1..]
 					: Words.Text("WIKI_NUMBERED_BATTLE", "$ORDINAL$ $NAME$", ("ORDINAL", Words.Ordinal(i + 1)), ("NAME", name));
+				_numbered[battles[i]] = (char.ToUpperInvariant(name[0]) + name[1..], battles.Count == 1 ? 0 : i + 1);
 			}
 		}
 	}
@@ -1458,5 +1459,44 @@ public sealed class CWikiRecord
 		return ratio >= 1.05 ? Words.Text("WIKI_RATIO_TIMES", "$R$ times what it lost", ("R", ratio.ToString(ratio >= 10 ? "0" : "0.#", invariant)))
 			: ratio > 0.95 ? Words.Text("WIKI_RATIO_EVEN", "about as much as it lost")
 			: Words.Text("WIKI_RATIO_SHARE", "$R$ of what it lost", ("R", (ratio * 100).ToString("0", invariant) + "%"));
+	}
+
+	private readonly Dictionary<int, (string Plain, int Number)> _numbered = new();
+
+	/// <summary>
+	/// A battle's name before it is numbered, as it stood alone ("Battle of Pinerolo"), and its number among the battles of
+	/// that name at its place - 1 the First - or 0 where it is the only one.
+	/// </summary>
+	public (string Plain, int Number) Numbered(int engagementOrBattle)
+	{
+		Build();
+		return _numbered.GetValueOrDefault(BattleOf(engagementOrBattle), (BattleName(engagementOrBattle), 0));
+	}
+
+	/// <summary>
+	/// The name a battle went by before a later one made it the First of its name ("Battle of Pinerolo", now the "First
+	/// Battle of Pinerolo"), or null for one never renamed so.
+	/// </summary>
+	public string? FormerName(int engagementOrBattle) => Numbered(engagementOrBattle) is (string plain, 1) ? plain : null;
+
+	/// <summary>
+	/// A unit's names before the one it has, oldest first: the name it was made with and each it was renamed to after,
+	/// its present name aside.
+	/// </summary>
+	public List<string> FormerNames(int unit)
+	{
+		var names = new List<string>();
+		CPlaythroughTable created = T("unit_created"), renamed = T("unit_renamed");
+		int made = created.Where(C(created, "unit"), unit).FirstOrDefault(-1);
+		if (made >= 0)
+		{
+			names.Add(Text(created[made, C(created, "name")]));
+		}
+		foreach (int row in renamed.Where(C(renamed, "unit"), unit))
+		{
+			names.Add(Text(renamed[row, C(renamed, "name")]));
+		}
+		string now = UnitName(unit);
+		return names.Where(n => n.Length > 0 && n != now).Distinct().ToList();
 	}
 }

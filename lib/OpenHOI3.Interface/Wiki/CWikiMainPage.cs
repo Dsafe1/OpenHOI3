@@ -240,7 +240,7 @@ public static class CWikiMainPage
 			var section = new CWikiSection(w.Text("WIKI_MAIN_ON_THIS_DAY", "On this day"));
 			var timeline = new CWikiTimeline();
 			timeline.Entries.AddRange(onThisDay.Select(b => new CWikiEntry(CWikiRecord.DateOf(r.Eng(b).Start).Year.ToString(),
-				w.Runs("WIKI_MAIN_ON_DAY", "The $B$ began.", ("B", Battle(r, b))))));
+				w.Runs("WIKI_MAIN_ON_DAY", "The $B$ began.", ("B", Battle(r, b)))) { WhenLink = CWikiAddress.OfYear(CWikiRecord.DateOf(r.Eng(b).Start).Year) }));
 			section.Blocks.Add(new CWikiBlock { Timeline = timeline });
 			right.Add(section);
 		}
@@ -265,6 +265,9 @@ public static class CWikiMainPage
 		powers.Text(player.Length > 0
 			? Join(every, Plain(" · "), new List<CWikiRun> { new(w.Text("WIKI_MAIN_YOUR_COUNTRY", "Your country"), new CWikiAddress(EWikiKind.Country, player)) })
 			: every);
+		// The list articles and the years, a line at the box's foot.
+		powers.Text(Join(new List<CWikiRun> { new(w.Text("WIKI_MAIN_LISTS", "Lists of records"), new CWikiAddress(EWikiKind.Lists, "")) },
+			Plain(w.Text("WIKI_MAIN_YEARS", " · Years: ")), CWikiYearPage.YearLinks(r)));
 		right.Add(powers);
 
 		// Two columns, as an encyclopedia's front page: the featured battle, did-you-know and the wars on the left; the
