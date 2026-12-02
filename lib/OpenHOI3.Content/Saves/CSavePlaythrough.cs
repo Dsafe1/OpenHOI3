@@ -107,6 +107,17 @@ public static class CSavePlaythrough
 				{
 					writer.Words("lost", pocket.Lost.SelectMany(l => new[] { Whole(l.Hour), Whole(l.Unit), Quote(l.Owner.Value), Whole(l.Reason) }));
 				}
+				// Its land as it formed and at its largest, which its map shows as it ends; a save from before has none.
+				if (pocket.FormedLand.Count > 0)
+				{
+					writer.Numbers("formed_land", pocket.FormedLand.OrderBy(p => p).Select(p => (long)p));
+				}
+				if (pocket.LargestLand.Count > 0)
+				{
+					writer.Numbers("largest_land", pocket.LargestLand.OrderBy(p => p).Select(p => (long)p));
+					writer.Int("largest_divisions", pocket.LargestDivisions);
+					writer.Int("largest_hour", pocket.LargestHour);
+				}
 				writer.End();
 			}
 			writer.End();
@@ -201,6 +212,9 @@ public static class CSavePlaythrough
 							War = (int)Number("war"), Named = (int)Number("named"), FirstProvinces = (int)Number("first_provinces"),
 							FirstDivisions = (int)Number("first_divisions"), FirstMen = Number("first_men"), BySea = Value("by_sea") == "yes",
 							Provinces = new HashSet<int>(List("provinces").Select(p => (int)p)), Units = new HashSet<int>(List("units").Select(u => (int)u)),
+							// None in a save from before they were kept: the land as it stands stands in for them (CPocket.Stage).
+							FormedLand = new HashSet<int>(List("formed_land").Select(p => (int)p)), LargestLand = new HashSet<int>(List("largest_land").Select(p => (int)p)),
+							LargestDivisions = (int)Number("largest_divisions"), LargestHour = Number("largest_hour"),
 						};
 						if (entry.Children.FirstOrDefault(e => e.Key == "lost" && e.IsBlock) is { } lost)
 						{

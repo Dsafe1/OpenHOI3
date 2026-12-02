@@ -30,7 +30,7 @@ internal static class CWikiCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
-		var wiki = new CWiki(localisation.Localise);
+		var wiki = new CWiki(localisation.Localise) { Map = map };
 		ShowLinks = args.Contains("links");
 		ShowDetails = args.Contains("details");
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links" && a != "details").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
@@ -174,6 +174,18 @@ internal static class CWikiCheck
 			if (block.Note is not null)
 			{
 				text.AppendLine($"{indent}  ({block.Note})");
+			}
+			if (block.MapStrip is { } strip)
+			{
+				// Each frame: its caption, how many provinces of each role its view holds, and the view.
+				CWikiMapView v = strip.View;
+				foreach (CWikiMapFrame frame in strip.Frames)
+				{
+					var counts = frame.Roles.Values.GroupBy(role => role).ToDictionary(g => g.Key, g => g.Count());
+					text.AppendLine($"{indent}  [map: {frame.Caption}; " + string.Join(", ", Enum.GetValues<EWikiMapRole>().Where(counts.ContainsKey)
+						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}]");
+				}
+				text.AppendLine($"{indent}  [key: " + string.Join(" · ", strip.Legend.Select(l => l.Label)) + "]");
 			}
 		}
 	}

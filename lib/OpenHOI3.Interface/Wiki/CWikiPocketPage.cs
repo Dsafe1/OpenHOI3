@@ -116,6 +116,14 @@ public static class CWikiPocketPage
 			: w.Text("WIKI_POCKET_LOST", "$N$ lost in it.", ("N", CWikiWords.Capital(losses.Count == 1 ? w.Text("WIKI_ONE_DIVISION_WAS", "one division was")
 				: w.Text("WIKI_N_DIVISIONS_WERE", "$N$ divisions were", ("N", w.Count(losses.Count)))))))));
 
+		// Its land as it formed, at its largest and last, on small maps of the place.
+		if (CWikiPocketMap.Strip(r, pocket, trapped, encircler, war, holding: end < 0) is { } strip)
+		{
+			var section = new CWikiSection(w.Text("WIKI_SECTION_POCKET_MAP", "Map"));
+			section.Blocks.Add(new CWikiBlock { MapStrip = strip });
+			page.Sections.Add(section);
+		}
+
 		// The battles fought at its place while it held: those that made it, broke it or ended it.
 		long until = end < 0 ? r.State.TotalHours : end;
 		var fought = r.AllBattles().Where(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.Land && r.Eng(b).Province == province

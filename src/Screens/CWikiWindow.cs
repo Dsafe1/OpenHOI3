@@ -91,6 +91,12 @@ public sealed partial class CWikiWindow : Node
 	private readonly ConditionalWeakTable<List<CWikiRun>, string> _cellTexts = new();
 	private readonly ConditionalWeakTable<CWikiRun, string[][]> _words = new();
 	private readonly ConditionalWeakTable<object, List<CWikiRun>> _plainTexts = new();
+
+	/// <summary>The map a page's small maps are painted from, and each frame's picture, painted once and kept with its page.</summary>
+	private OpenHOI3.Content.Map.CMap? _map;
+	private readonly ConditionalWeakTable<CWikiMapFrame, ImageTexture> _mapPictures = new();
+	/// <summary>A small map's picture in pixels, 3:2: about twice its width at the normal text size, so it stays sharp when larger.</summary>
+	private const int MapPictureWidth = 480, MapPictureHeight = 320;
 	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
 	private readonly ConditionalWeakTable<CWikiPage, Dictionary<object, int>> _parts = new();
 
@@ -162,6 +168,13 @@ public sealed partial class CWikiWindow : Node
 		_wiki.ModWiki = wiki;
 		_canvas.Setting = setting;
 		_canvas.SetSetting = setSetting;
+	}
+
+	/// <summary>The map, which a page's small maps are framed and painted from: none drawn without it. It never changes, so it is read while hours run.</summary>
+	public void SetMap(OpenHOI3.Content.Map.CMap map)
+	{
+		_map = map;
+		_wiki.Map = map;
 	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
@@ -1743,6 +1756,10 @@ public sealed partial class CWikiWindow : Node
 			{
 				DrawFold(fold, width);
 			}
+			if (block.MapStrip is { } strip)
+			{
+				DrawMapStrip(strip, width());
+			}
 			if (block.Note is not null)
 			{
 				DrawRuns(PlainText(block, block.Note), width(), holder: block, @in: EWikiFindIn.Note);
@@ -2523,6 +2540,65 @@ public sealed partial class CWikiWindow : Node
 				DrawRuns(cells[i], table.Fit || oneLine ? 4000f : ImGui.GetContentRegionAvail().X);
 			}
 		}
+	}
+
+	/// <summary>
+	/// A strip of small maps at the page's width (<c>wiki.md</c>, section 5): its frames side by side, 3:2, each with its
+	/// caption under it, muted; then the legend, a swatch and a label for each shade. A frame's picture is painted once,
+	/// from the map alone, and kept with its page.
+	/// </summary>
+	private void DrawMapStrip(CWikiMapStrip strip, float width)
+	{
+		if (_map is null || strip.Frames.Count == 0)
+		{
+			return;
+		}
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		float gap = 10 * Em;
+		float frameWidth = (width - gap * (strip.Frames.Count - 1)) / strip.Frames.Count;
+		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
+		Vec2 origin = ImGui.GetCursorScreenPos();
+		float bottom = origin.Y + frameHeight;
+		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		for (int i = 0; i < strip.Frames.Count; i++)
+		{
+			CWikiMapFrame frame = strip.Frames[i];
+			ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
+				false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, f, strip.View, MapPictureWidth, MapPictureHeight))));
+			var at = new Vec2(origin.X + i * (frameWidth + gap), origin.Y);
+			ImGui.SetCursorScreenPos(at);
+			Widgets.Image(picture, new Vec2(frameWidth, frameHeight));
+			draw.AddRect(at, at + new Vec2(frameWidth, frameHeight), edge);
+			// Its caption under it, wrapped to its width.
+			ImGui.SetCursorScreenPos(at + new Vec2(0, frameHeight + 4));
+			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
+			ImGui.TextColored(Muted, frame.Caption);
+			ImGui.PopTextWrapPos();
+			bottom = Math.Max(bottom, ImGui.GetCursorScreenPos().Y);
+		}
+		ImGui.SetCursorScreenPos(new Vec2(origin.X, bottom + 4));
+		// The legend: a swatch a shade, edged so that the lightest shows on the window's dark.
+		float line = ImGui.GetTextLineHeight();
+		float swatch = line * 0.75f, drop = (line - swatch) / 2;
+		uint muted = ImGui.GetColorU32(Muted);
+		Vec2 start = ImGui.GetCursorScreenPos();
+		float x = 0, y = 0;
+		foreach ((EWikiMapRole role, string label) in strip.Legend)
+		{
+			float wide = swatch + 6 + ImGui.CalcTextSize(label).X;
+			if (x > 0 && x + wide > width)
+			{
+				x = 0;
+				y += line + 2;
+			}
+			Vec2 here = start + new Vec2(x, y);
+			(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
+			draw.AddRectFilled(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), ImGui.GetColorU32(new Vec4(r / 255f, g / 255f, b / 255f, 1f)));
+			draw.AddRect(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), edge);
+			draw.AddText(here + new Vec2(swatch + 6, 0), muted, label);
+			x += wide + 18 * Em;
+		}
+		ImGui.Dummy(new Vec2(width, y + line));
 	}
 
 	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>

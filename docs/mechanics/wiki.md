@@ -374,9 +374,23 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   to their text.
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
   while it was fought or in the month after - who was trapped and by whom, when, how large, how many provinces, whether
-  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war; the
+  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war; a
+  **Map** (`CWikiPocketMap`), three small maps of the place side by side - as it formed, at its largest (the first day
+  it held the most divisions) and its last land, or as it stands for one still holding - each captioned with its date
+  and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
+  (`playthrough.md`, section 2), none for a pocket recorded before its land was kept; the
   battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
   there was not in it).
+  - **The view** (`CWikiMapPainter.View`) is one for the three frames, so that the strip reads as one place changing:
+    the box of the three stages' provinces on the map, widened by half its size on each side, made 3:2 about its
+    centre, at least 165 by 110 map pixels - a pocket of one province still shows its neighbours - and moved inside the
+    map. A pocket across the map's seam at x = 0 is framed across the whole map's width, not across the seam: none has
+    been seen.
+  - **Each province's role** at a frame's hour: **encircled**, the stage's land; else by who held it then - the last
+    change of hands at or before the hour (`province_controller`), before the first change whom that took it from, with
+    none who holds it now (`CWikiPocketMap.HolderAt`) - the **encircler's side**, the encircler or one on its side in
+    the pocket's war (`WarSides`), the **trapped side**, the trapped country or one on its side, and **other**, anyone
+    else or nobody; and **sea**. A country's side is the side it took in the war at any time, not only by then.
 - **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
   battle (its divisions now, else its units, else "Former units" - a link to its page; no row for a country that has
@@ -566,6 +580,16 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   save's war, every table of them open, took 7.8 ms a frame to draw and take 0.2 ms (a debug build). A cell's text and
   a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
   and a sorted one has an arrow drawn, not a glyph;
+- a **strip of maps** (`CWikiMapStrip`, an encirclement's): its frames side by side at the body's width, 3:2, a gap of
+  10 between them, each its caption under it, muted and wrapped to its width; then a legend, a small edged swatch and a
+  muted label a shade - "Encircled · Japan and allies · China's side · Others", only the roles shown. A
+  frame is painted by `CWikiMapPainter` from the province raster alone - grey shades, not the political map's colours:
+  the sea near black, others' land light grey, the trapped side's a little darker, the encircler's side dark grey, the
+  pocket red; a thin darker line where one province meets another of the same holder, a stronger one where the holder
+  or the role differs or land meets sea, none between seas; the raster sampled nearest-neighbour into 480 by 320, north
+  at the top - once a frame, an `ImageTexture` kept with the page. The map never changes, so it is painted while hours
+  run; the roles are the page's, made while they do not. The text dump (`OpenHOI3.SaveCheck wiki`) writes a frame a
+  line: its caption, how many provinces of each role its view holds, and the view;
 - a run `FlagOnly` is a country's flag alone, its name on hover, a link; a run `Muted` is greyed.
 An entry or a run with a text behind it - an event - is a triangle and its words, in its line, costing no line while
 shut; a click on either opens the text under it, muted, a faint bar beside it. What is open, folded or shown in full

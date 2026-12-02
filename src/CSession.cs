@@ -785,6 +785,8 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// The map an encirclement's small maps are framed and painted from (wiki.md, section 5).
+		_wikiView.SetMap(Map);
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
 		_wikiView.SetMods(() => ModsAddToWiki() ? ModWindows() : null, ModWiki,
 			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
