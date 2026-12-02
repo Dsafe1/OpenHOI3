@@ -95,7 +95,7 @@ internal static class CPlaythroughCheck
 
 		Questions(state.Playthrough);
 		Console.WriteLine();
-		WarCasualties(state.Playthrough);
+		WarCasualties(state, localisation.Localise);
 		return 0;
 	}
 
@@ -105,10 +105,11 @@ internal static class CPlaythroughCheck
 	/// And whether each land battle's units' losses add up to the side's own count - a hundred men a point - which says
 	/// whether every loss in it found its unit.
 	/// </summary>
-	private static void WarCasualties(CPlaythrough record)
+	private static void WarCasualties(CGameState state, Func<string, string> localise)
 	{
+		CPlaythrough record = state.Playthrough;
 		CPlaythroughTable ended = record.TableNamed("battle_ended")!, units = record.TableNamed("battle_unit")!;
-		CPlaythroughTable sunk = record.TableNamed("ship_sunk")!, started = record.TableNamed("war_started")!;
+		CPlaythroughTable sunk = record.TableNamed("ship_sunk")!;
 		int eBattle = ended.ColumnOf("battle"), eKind = ended.ColumnOf("kind"), eWar = ended.ColumnOf("war");
 		int eAttacker = ended.ColumnOf("attacker_losses"), eDefender = ended.ColumnOf("defender_losses");
 		int uBattle = units.ColumnOf("battle"), uOwner = units.ColumnOf("owner"), uSide = units.ColumnOf("side"), uLost = units.ColumnOf("strength_lost");
@@ -211,8 +212,8 @@ internal static class CPlaythroughCheck
 		Console.WriteLine();
 		Console.WriteLine("| war | country | men lost in land battles | ships sunk | air strength lost | strength lost to bombing |");
 		Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
-		int wName = started.ColumnOf("name"), wWar = started.ColumnOf("war");
-		var names = Enumerable.Range(0, started.Count).ToDictionary(row => started[row, wWar], row => record.Texts.Text(started[row, wName]));
+		// A war's name is the war's own, as its page names it: the record keeps none (playthrough.md, section 3).
+		var names = Enumerable.Range(1, state.Wars.Count).ToDictionary(war => war, war => OpenHOI3.Interface.Screens.CWarText.Name(localise, state.Wars[war - 1]));
 		foreach (var group in losses.Where(pair => pair.Key.War != 0).GroupBy(pair => pair.Key.War).OrderBy(g => g.Key))
 		{
 			foreach (var pair in group.OrderByDescending(pair => pair.Value.Men).Take(8))

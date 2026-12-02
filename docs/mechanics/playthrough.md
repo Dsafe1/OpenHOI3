@@ -140,7 +140,7 @@ stockpile's goods are whole units.
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
 | `leader_left` | `*leader *$country` | out of service: `kill_leader` |
-| `war_started` | `*war $name *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1 |
+| `war_started` | `*war *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1, which it never leaves. No name: the war keeps its own in the save, and a declared war's is a key, two adjectives and an order the simulation cannot write out in any one language - a page asks the war (`CWarText.Name`; `War(n).name`, section 6). Until 2 December 2026 a `$name` column stood second, the war's debug string; dropped before the record was merged (below) |
 | `war_side` | `*war *$country attacking joined how *$by` | joined 1, left 0; how (`ESettlement`) and to whom it left, 0 for a joining and where not known |
 | `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace |
 | `surrender` | `*$country *$to *war occupied unity` | a surrender, before its capitulation: the share of its cores' victory points occupied, in thousandths; its national unity |
@@ -202,6 +202,12 @@ openhoi_playthrough=
   front, 2 December 2026); one of more is a newer engine's, not read and reported. So a page asks a figure of nought
   whether it was kept: a month whose national unity is nought - never below a point in the game - is one recorded
   before the home front was.
+- **The one column taken out**: `war_started`'s `$name`, the second of four, dropped 2 December 2026 before the record
+  reached a release (section 3). A save written before has four columns in that table's years, which the loader takes
+  for a newer engine's block: not read, and reported (`CSaveReport.Unread`: "war_started, a year"). Its wars lose their start
+  rows - the Wiki's war page then has no date it began, a year's page no "broke out", a war no year's category - and
+  the rest of the record loads; the wars themselves, and their names, are the game's and are untouched. A war that
+  starts after the load is recorded as ever.
 - **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
   save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
   have lost in it so far, the month's losses not yet written, and **the
@@ -233,7 +239,9 @@ every read of the game (`modwindows.md`):
 - Each row is a table of its columns by name, with `hour`, `date` and `hour_of_day`.
 - The pages' questions, made of `Find` in Lua so that a mod can make its own the same way: `Unit(id)` (made, removed,
   renamed, owners, headquarters, units under it, leaders, brigades, battles, months, losses, convoy raids),
-  `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)` (with its surrenders),
+  `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)` (with its surrenders, and its
+  `name`, which the record does not keep: the engine answers it from the war as the page draws, as the Wiki's war page
+  names it - the history's name, or a declaration's written out in the localisation played; nil for no such war),
   `Country(tag, from, to)` (with its parties' months, its surrenders, the provinces it gained and lost),
   `Province(p, from, to)` (with its owners), `Minister(id)`.
 

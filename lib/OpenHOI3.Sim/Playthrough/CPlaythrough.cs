@@ -67,7 +67,9 @@ public sealed class CPlaythrough
 		_leaderSkill = Table("leader_skill", "*leader from to");
 		_leaderTrait = Table("leader_trait", "*leader $trait");
 		_leaderLeft = Table("leader_left", "*leader *$country");
-		_warStarted = Table("war_started", "*war $name *$attacker *$defender");
+		// No name: a war keeps its own in the save, and a declared war's is a key and two adjectives, which the simulation
+		// cannot write out in any one language (playthrough.md, section 3).
+		_warStarted = Table("war_started", "*war *$attacker *$defender");
 		// Columns are added at a table's end alone: an older save's block, with fewer, is read with nought in them.
 		_warSide = Table("war_side", "*war *$country attacking joined how *$by");
 		_warEnded = Table("war_ended", "*war how *$country *$by");
@@ -638,7 +640,7 @@ public sealed class CPlaythrough
 				_wars.Add((new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), false));
 				if (!first)
 				{
-					_warStarted.Add(hour, i + 1, Texts.Of(war.ToString()), Tag(war.Attackers.FirstOrDefault()), Tag(war.Defenders.FirstOrDefault()));
+					_warStarted.Add(hour, i + 1, Tag(war.Attackers.FirstOrDefault()), Tag(war.Defenders.FirstOrDefault()));
 				}
 			}
 			var (attackers, defenders, ended) = _wars[i];

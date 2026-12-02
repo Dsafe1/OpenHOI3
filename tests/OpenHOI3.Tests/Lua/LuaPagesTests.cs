@@ -935,6 +935,33 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageAsksAWarsNameOfTheWarAndTheRecordKeepsNone()
+	{
+		Page("wars", "local ImGui = OpenHOI3.ImGui local P = OpenHOI3.Playthrough return { "
+			+ "Collect = function(player) local war = P.War(2) "
+			+ "return { name = war.name, attacker = war.started.attacker, kept = tostring(war.started.name), none = tostring(P.War(9).name) } end, "
+			+ "Draw = function(data) ImGui.Text(data.name .. ' ' .. data.attacker .. ' ' .. data.kept .. ' ' .. data.none) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			state.Wars.Add(new OpenHOI3.Sim.Wars.CWar("Spanish Civil War"));
+			state.Wars.Add(new OpenHOI3.Sim.Wars.CWar("Second World War"));
+			OpenHOI3.Sim.Playthrough.CPlaythrough record = state.Playthrough;
+			record.TableNamed("war_started")!.Add(0, 2, record.Texts.Of("GER"), record.Texts.Of("POL"));
+
+			CModPage page = windows.Pages[0];
+			windows.Collect(state, page, Ger);
+			var canvas = new CRecordingCanvas();
+			windows.Draw(page, Ger, canvas);
+			// The name is the war's, asked as the page collects; the record's row has none, and a war not there has none.
+			Assert.Equal("Text Second World War GER nil nil", canvas.Calls[0]);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillFunction()
 	{
 		Page("sliders", "return { title = 'T', window = 'my_window', host = 'production', opener = 'my_opener', Fill = function() end }");

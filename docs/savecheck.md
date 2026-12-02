@@ -787,6 +787,11 @@ After a pocket kept its land as it formed and at its largest, and `pocket_provin
 midnights the same; the 1939 save 14.3 MB, its record 1.13 MB, 371,969 rows - 284 of them `pocket_province`, of 11
 pockets - written again the same, word for word. `wiki` drew every pocket's three frames from it.
 
+After `war_started` lost its name column (2 December; `playthrough.md`, section 5), the wars' table names each war
+from the game (`CWarText.Name`), not from the record. Run on a 1938 save written before, with the four columns: one
+year unread - `war_started`'s, 0 rows of it - the rest of the record read, and written again different only from that
+table on; the wars named as the game names them ("War of Spanish Aggression", "2nd War of Japanese Aggression").
+
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.

@@ -188,6 +188,7 @@ public sealed class CLuaWindows : IModPages
 		// table of its columns by name, and the pages' questions made of them: a unit's, a battle's, a leader's and so on.
 		"local pt_on, pt_tables, pt_names, pt_find, pt_between = __ohoi_w_pt_on, __ohoi_w_pt_tables, __ohoi_w_pt_names, __ohoi_w_pt_find, __ohoi_w_pt_between " +
 		"__ohoi_w_pt_on, __ohoi_w_pt_tables, __ohoi_w_pt_names, __ohoi_w_pt_find, __ohoi_w_pt_between = nil, nil, nil, nil, nil " +
+		"local pt_war_name = __ohoi_w_pt_warname __ohoi_w_pt_warname = nil " +
 		"local pt_columns = nil " +
 		"local function pt_split(line) local p = {} for part in string.gmatch(line .. '\\t', '(.-)\\t') do p[#p + 1] = part end return p end " +
 		"local function pt_known() if pt_columns ~= nil then return pt_columns end local known = {} local any = false " +
@@ -224,7 +225,7 @@ public sealed class CLuaWindows : IModPages
 		"relieved = P.Find('unit_leader', 'from', id), attacked = P.Find('battle_ended', 'attacker_leader', id), " +
 		"defended = P.Find('battle_ended', 'defender_leader', id), in_battles = P.Find('battle_unit', 'leader', id), " +
 		"units_lost = P.Find('unit_removed', 'leader', id) } end " +
-		"P.War = function(n) n = tonumber(n) return { started = pt_first(P.Find('war_started', 'war', n)), " +
+		"P.War = function(n) n = tonumber(n) return { name = pt_war_name(n), started = pt_first(P.Find('war_started', 'war', n)), " +
 		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n), battles = P.Find('battle_ended', 'war', n), " +
 		"surrenders = P.Find('surrender', 'war', n) } end " +
 		"P.Country = function(tag, from, to) tag = tostring(tag) local function f(name, column) return P.Find(name, column, tag, from, to) end " +
@@ -302,6 +303,7 @@ public sealed class CLuaWindows : IModPages
 		lua.SetGlobal("__ohoi_w_pt_names", (CLuaFunction)PlaythroughNames);
 		lua.SetGlobal("__ohoi_w_pt_find", (CLuaFunction)PlaythroughFind);
 		lua.SetGlobal("__ohoi_w_pt_between", (CLuaFunction)PlaythroughBetween);
+		lua.SetGlobal("__ohoi_w_pt_warname", (CLuaFunction)WarName);
 		_userFolder = directories.UserFolder;
 		lua.SetGlobal("__ohoi_w_offmapic", (CLuaFunction)(call => Country(call) is { } country ? call.Return((double)country.OffmapIc) : 0));
 		lua.SetGlobal("__ohoi_w_trickleback", (CLuaFunction)(call => Country(call) is { } country
@@ -490,6 +492,22 @@ public sealed class CLuaWindows : IModPages
 	}
 
 	/// <summary>The names the coded columns' numbers stand for: removal reasons, loss causes, battle kinds and settlements, a line each.</summary>
+	/// <summary>
+	/// <c>Playthrough.War(n).name</c>: the war of that number - its place in the game's wars, from 1 - named as the Wiki's
+	/// war page names it (<c>CWarText.Name</c>, in a library this one does not reference): the history's name, or a
+	/// declaration's written out in the localisation played; nil where there is no such war. Asked of the war as the page
+	/// draws, never kept in the record (playthrough.md, section 6).
+	/// </summary>
+	private int WarName(CLuaCall call)
+	{
+		if (_state is not { } state || call.TypeOf(1) != ELuaType.Number || call.Integer(1) is var n && (n < 1 || n > state.Wars.Count))
+		{
+			return call.Return(null);
+		}
+		Sim.Wars.CWar war = state.Wars[n - 1];
+		return call.Return(war.MadeName?.Text(_localise) ?? war.Name);
+	}
+
 	private int PlaythroughNames(CLuaCall call)
 	{
 		static string Line(string name, Type codes) => name + "\t" + string.Join(",", Enum.GetNames(codes));
