@@ -138,6 +138,13 @@ history: `git show 257ed568:CLAUDE.md`.
 - A page of the Wiki saved to share, 2026-12-02: the window's Save menu writes the page as one web page in an
   encyclopedia's look - everything folded or capped shown, pictures embedded, charts drawn - or a picture of the window,
   into `openhoi_wiki/` below the player's folder (`CWikiHtml`, `CWikiExport`) - `wiki.md`, section 5
+- The Wiki and the record after the merge's review, 2026-12-02: the Wiki's and the mod window's keys left to the console
+  and the chat, an arrow's release never held; saved pages named by their address and dated by the day made; the
+  savegame tool's `userdir=` and `settings` on Linux; whole chart steps; the record's open hour kept in the save, so
+  what was done between hours survives a load (`playthrough.md`, section 5); a damaged year left out, never a load
+  stopped; a pocket's trapped side by one rule; distances the short way round the map; a war's and a campaign's
+  figures counted while each country was in it; land-battle losses without air attack; days counted one way; risings
+  no encirclements; a country with no land, or never formed, told as what it is - `wiki.md`, `playthrough.md`
 
 ## The diary
 
