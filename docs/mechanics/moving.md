@@ -1312,6 +1312,11 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **A group rebased in a pass is no partner for a merge in it** (17.3; `agents.md`, 5.3).
 - **The Allies' brake names the base game's own** (16, *May invade*): the faction keyed `allies`, the tags ENG, GER and
   JAP, province 812 and the unit type keyed `assault_ship`, whatever a mod's map and units are (`enhanced.md`, *AI*).
+- **An area cut off by land is shipped its own need, not what its positions want** (7.3, 15): the line shares the
+  theatre's line divisions over all its positions and fills them only by land, the sealift fills an area only up to its
+  division need (`agents.md`, 7.5), and nothing sets the one against the other. Germany's East Prussia, behind the Polish
+  corridor, stays short: the area of Cranz needing 10 and having 10 with its fronts short more than 20, in a BlackICE game
+  here and in the user's test game in the original (2026-12-02; `enhanced.md`, *AI*).
 
 ## 19. Ours
 
