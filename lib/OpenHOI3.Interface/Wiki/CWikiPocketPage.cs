@@ -118,7 +118,7 @@ public static class CWikiPocketPage
 			("NAME", Bold(name)), ("DATE", Plain(w.Date(formed))), ("D", Plain(w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"))), ("C", Prose(r, trapped)),
 			("M", Plain(CWikiWords.Figure(men))), ("E", Prose(r, encircler)), ("SEA", Plain(bySea ? w.Text("WIKI_POCKET_SEA", ", though a port still supplied them by sea") : ""))));
 		string after = w.Counted(days, "WIKI_N_DAYS", "day", "days");
-		page.Lead.AddRange(Plain(end < 0 ? w.Text("WIKI_POCKET_LEAD_HOLDING", "After $N$ it was still holding out.", ("N", after)) : Told(w, outcome, after)));
+		page.Lead.AddRange(Plain(end < 0 ? w.Text("WIKI_POCKET_LEAD_HOLDING", "It has held out for $N$ so far.", ("N", after)) : Told(w, outcome, after)));
 		page.Lead.AddRange(Plain(end < 0 ? "" : " " + (losses.Count == 0 ? w.Text("WIKI_POCKET_NONE_LOST", "No division was lost in it.")
 			: w.Text("WIKI_POCKET_LOST", "$N$ lost in it.", ("N", CWikiWords.Capital(losses.Count == 1 ? w.Text("WIKI_ONE_DIVISION_WAS", "one division was")
 				: w.Text("WIKI_N_DIVISIONS_WERE", "$N$ divisions were", ("N", w.Count(losses.Count)))))))));
@@ -194,16 +194,20 @@ public static class CWikiPocketPage
 	/// <summary>A pocket formed this long after a campaign's last battle ended is still its: the encirclement it fought for.</summary>
 	public const long AfterHours = 31 * 24;
 
-	/// <summary>How a pocket's end is told, a sentence for each way: "After 102 days the trapped divisions broke out."</summary>
+	/// <summary>A sentence as a clause after a semicolon: its first letter small, its full stop gone.</summary>
+	private static string Clause(string sentence) =>
+		sentence.Length == 0 ? sentence : char.ToLowerInvariant(sentence[0]) + sentence[1..].TrimEnd('.');
+
+	/// <summary>How a pocket's end is told, a sentence for each way: "It lasted 102 days, and the trapped divisions broke out."</summary>
 	public static string Told(CWikiWords w, int outcome, string after) => outcome switch
 	{
-		(int)EPocketEnd.Relieved => w.Text("WIKI_POCKET_TOLD_RELIEVED", "After $N$ it was relieved.", ("N", after)),
-		(int)EPocketEnd.BrokeOut => w.Text("WIKI_POCKET_TOLD_BROKE_OUT", "After $N$ the trapped divisions broke out.", ("N", after)),
-		(int)EPocketEnd.Destroyed => w.Text("WIKI_POCKET_TOLD_DESTROYED", "After $N$ it was destroyed.", ("N", after)),
-		(int)EPocketEnd.Overrun => w.Text("WIKI_POCKET_TOLD_OVERRUN", "After $N$ it was overrun.", ("N", after)),
-		(int)EPocketEnd.Joined => w.Text("WIKI_POCKET_TOLD_JOINED", "After $N$ it met another pocket and went on as part of it.", ("N", after)),
-		WithTheWar => w.Text("WIKI_POCKET_TOLD_WAR", "After $N$ it ended with the war.", ("N", after)),
-		_ => w.Text("WIKI_POCKET_TOLD_DISSOLVED", "After $N$ it dissolved.", ("N", after)),
+		(int)EPocketEnd.Relieved => w.Text("WIKI_POCKET_TOLD_RELIEVED", "It lasted $N$ and was relieved.", ("N", after)),
+		(int)EPocketEnd.BrokeOut => w.Text("WIKI_POCKET_TOLD_BROKE_OUT", "It lasted $N$, and the trapped divisions broke out.", ("N", after)),
+		(int)EPocketEnd.Destroyed => w.Text("WIKI_POCKET_TOLD_DESTROYED", "It lasted $N$ and was destroyed.", ("N", after)),
+		(int)EPocketEnd.Overrun => w.Text("WIKI_POCKET_TOLD_OVERRUN", "It lasted $N$ and was overrun.", ("N", after)),
+		(int)EPocketEnd.Joined => w.Text("WIKI_POCKET_TOLD_JOINED", "It lasted $N$, then met another pocket and went on as part of it.", ("N", after)),
+		WithTheWar => w.Text("WIKI_POCKET_TOLD_WAR", "It lasted $N$ and ended with the war.", ("N", after)),
+		_ => w.Text("WIKI_POCKET_TOLD_DISSOLVED", "It lasted $N$ and dissolved.", ("N", after)),
 	};
 
 	/// <summary>
@@ -241,7 +245,7 @@ public static class CWikiPocketPage
 			// A campaign's pocket may form in the month after its last battle: the encirclement it fought for.
 			("DATE", Plain(bigFormed > campaignEnd ? w.Text("WIKI_POCKET_SOON_AFTER", "$DATE$, soon after the campaign's last battle", ("DATE", w.Date(bigFormed))) : w.Date(bigFormed))),
 			("FATE", Plain(bigEnd < 0 ? w.Text("WIKI_POCKET_STILL", "it was still holding out")
-				: w.Text("WIKI_POCKET_AFTER", "after $N$ it was $FATE$", ("N", w.Counted(CWikiRecord.Days(bigFormed, bigEnd), "WIKI_N_DAYS", "day", "days")), ("FATE", Fate(w, bigOutcome).ToLowerInvariant()))))));
+				: Clause(Told(w, bigOutcome, w.Counted(CWikiRecord.Days(bigFormed, bigEnd), "WIKI_N_DAYS", "day", "days")))))));
 		var table = new CWikiTable { Cap = 10 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_POCKET", "Pocket"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_TRAPPED", "Trapped"), false),
 			(w.Text("WIKI_COL_ENCIRCLED_BY", "Encircled by"), false), (w.Text("WIKI_COL_DIVISIONS", "Divisions"), true), (w.Text("WIKI_COL_MEN", "Men"), true),

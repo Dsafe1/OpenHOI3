@@ -191,15 +191,15 @@ public class WikiAgreementTests
 		// 7 days and 13 hours, "3–11 September 1939": nine days, not seven.
 		CWikiPage lodz = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "1"))!;
 		Assert.Equal("3–11 September 1939", Says(lodz.Infobox.Single(row => row.Label == "Date").Value!));
-		Assert.EndsWith("After nine days it was destroyed. No division was lost in it.", Says(lodz.Lead));
+		Assert.EndsWith("It lasted nine days and was destroyed. No division was lost in it.", Says(lodz.Lead));
 
 		// Its war's encirclements say the same.
 		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
-		Assert.Contains(Texts(war), t => t.EndsWith("on 3 September 1939; after nine days it was destroyed."));
+		Assert.Contains(Texts(war), t => t.EndsWith("on 3 September 1939; it lasted nine days and was destroyed."));
 
 		// One still holding, from 20 September, 18:00, to 1 November: 20 September to 1 November, both counted.
 		CWikiPage kutno = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "3"))!;
-		Assert.Contains("After 43 days it was still holding out.", Says(kutno.Lead));
+		Assert.Contains("It has held out for 43 days so far.", Says(kutno.Lead));
 		Assert.Equal(9, CWikiRecord.Days(At(9, 3, 13), At(9, 11, 2)));
 		Assert.Equal(1, CWikiRecord.Days(At(9, 3), At(9, 3, 23)));
 	}
