@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -14,6 +16,14 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	/// <summary>The main page.</summary>
 	public static readonly CWikiAddress Main = new(EWikiKind.Main, "");
 
+	/// <summary>
+	/// The kinds by their names, case aside, and nothing else: <c>Enum.TryParse</c> takes a number (<c>12</c> is the list of
+	/// countries), a signed one (<c>+5</c>) and names apart by commas (<c>main,pages</c>, the two values joined), and a
+	/// number typed into the address box is a search, not a page.
+	/// </summary>
+	private static readonly Dictionary<string, EWikiKind> Kinds =
+		Enum.GetNames<EWikiKind>().ToDictionary(name => name, Enum.Parse<EWikiKind>, StringComparer.OrdinalIgnoreCase);
+
 	public override string ToString() => Id.Length == 0 ? $"{Scheme}{Kind.ToString().ToLowerInvariant()}" : $"{Scheme}{Kind.ToString().ToLowerInvariant()}/{Id}";
 
 	/// <summary>An address typed or pasted - with or without its scheme - or null where it names no kind.</summary>
@@ -26,12 +36,11 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		}
 		int slash = t.IndexOf('/');
 		// The main page needs no id: wiki://main.
-		if (slash < 0 && Enum.TryParse(t, ignoreCase: true, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists)
+		if (slash < 0 && Kinds.TryGetValue(t, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists)
 		{
 			return new CWikiAddress(alone, "");
 		}
-		if (slash <= 0 || slash == t.Length - 1 || !Enum.TryParse(t[..slash], ignoreCase: true, out EWikiKind kind)
-			|| int.TryParse(t[..slash], out _))
+		if (slash <= 0 || slash == t.Length - 1 || !Kinds.TryGetValue(t[..slash], out EWikiKind kind))
 		{
 			return null;
 		}
@@ -62,8 +71,7 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 			return null;
 		}
 		int slash = Id.IndexOf('/'), dash = Id.IndexOf('-');
-		if (slash <= 0 || dash <= 0 || dash > slash || !Enum.TryParse(Id[..dash], ignoreCase: true, out EWikiKind kind) || int.TryParse(Id[..dash], out _)
-			|| kind == EWikiKind.Redirect)
+		if (slash <= 0 || dash <= 0 || dash > slash || !Kinds.TryGetValue(Id[..dash], out EWikiKind kind) || kind == EWikiKind.Redirect)
 		{
 			return null;
 		}

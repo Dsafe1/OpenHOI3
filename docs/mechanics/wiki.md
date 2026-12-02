@@ -131,6 +131,12 @@ name under its title; and a search's results, `wiki://search/<text>` - the text 
 redirect's name is. They are the record's own, the same in every copy of a playthrough, so a link copied by one player
 opens the same page for another in the same game.
 
+**A kind is read by its name alone**, case aside (`CWikiAddress.Parse`, a lookup made once from the kinds' names): not
+by `Enum.TryParse`, which takes a number, a signed one and names apart by commas, so that `12` typed to find "12.
+Panzer-Division" opened the list of countries, and `OpenHOI3.Wiki.Open("12")` and a mod's `[[12]]` the same (found in
+review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and are searched for; `main`, `MAIN`,
+`wiki://countries` and `unit/7` name theirs (`WikiTests`). A redirect's kind is read the same way.
+
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
 ("Order of battle of Germany"), battles, commanders, politicians (those the record saw take

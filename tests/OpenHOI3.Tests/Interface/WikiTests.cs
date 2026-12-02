@@ -42,6 +42,37 @@ public class WikiTests
 		Assert.Null(CWikiAddress.Parse("Warszawa"));
 	}
 
+	[Theory]
+	[InlineData("12")]
+	[InlineData("5")]
+	[InlineData("+5")]
+	[InlineData("main,pages")]
+	[InlineData("12/3")]
+	[InlineData("wiki://12")]
+	[InlineData("-14")]
+	public void A_kind_is_read_by_its_name_alone_so_a_number_typed_is_a_search_not_a_page(string text)
+	{
+		// Enum.TryParse would take 12 for the list of countries, 5 and +5 for the main page, main,pages for the two joined.
+		Assert.Null(CWikiAddress.Parse(text));
+	}
+
+	[Fact]
+	public void A_redirect_names_its_targets_kind_by_name_alone()
+	{
+		Assert.Null(CWikiAddress.Parse("wiki://redirect/14-3/Old name")!.Value.Redirected());
+		Assert.Equal((new CWikiAddress(EWikiKind.Battle, "3"), "Old name"), CWikiAddress.Parse("wiki://redirect/BATTLE-3/Old name")!.Value.Redirected());
+	}
+
+	[Theory]
+	[InlineData("main", EWikiKind.Main, "")]
+	[InlineData("MAIN", EWikiKind.Main, "")]
+	[InlineData("wiki://countries", EWikiKind.Countries, "")]
+	[InlineData("unit/7", EWikiKind.Unit, "7")]
+	public void A_kinds_name_still_names_its_page_whatever_its_case(string text, EWikiKind kind, string id)
+	{
+		Assert.Equal(new CWikiAddress(kind, id), CWikiAddress.Parse(text));
+	}
+
 	[Fact]
 	public void A_phrase_is_the_localisations_where_it_gives_the_key_and_the_engines_english_else()
 	{
