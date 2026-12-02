@@ -570,17 +570,14 @@ public sealed class CWikiHtml
 		const double width = 760, height = 230, L = 64, R = 28, T = 16, B = 28;
 		var c = CultureInfo.InvariantCulture;
 		int x0 = chart.Points[0].Day, x1 = chart.Points[^1].Day;
-		long most = Math.Max(1, chart.Points.Max(p => p.Values.DefaultIfEmpty(0).Max()));
-		double magnitude = Math.Pow(10, Math.Floor(Math.Log10(most / 4.0)));
-		double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * magnitude).First(s => most / s <= 5);
-		double top = Math.Ceiling(most / step) * step;
+		(double step, double top) = chart.ValueAxis();
 		double X(int day) => L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
 		double Y(double v) => T + (height - T - B) * (1 - v / top);
 		var svg = new StringBuilder();
 		svg.Append(string.Create(c, $"<svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{Escape(chart.Unit)}\">\n"));
 		for (double v = 0; v <= top + 1e-9; v += step)
 		{
-			string text = v >= 1e6 ? (v / 1e6).ToString("0.#", c) + "M" : v >= 1e4 ? (v / 1e3).ToString("0", c) + "k" : v.ToString("0", c);
+			string text = CWikiChart.AxisLabel(v);
 			svg.Append(string.Create(c, $"<line class=\"grid\" x1=\"{L}\" y1=\"{Y(v):0.#}\" x2=\"{width - R}\" y2=\"{Y(v):0.#}\"/>"))
 				.Append(string.Create(c, $"<text class=\"axis\" x=\"{L - 8}\" y=\"{Y(v) + 4:0.#}\" text-anchor=\"end\">{text}</text>\n"));
 		}

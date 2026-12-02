@@ -241,6 +241,33 @@ public class WikiHtmlTests
 	}
 
 	[Fact]
+	public void A_charts_gridlines_on_half_steps_are_labelled_with_their_half()
+	{
+		var chart = new CWikiChart { Unit = "Divisions" };
+		chart.Points.Add((0, new long[] { 3_000 }));
+		chart.Points.Add((30, new long[] { 12_000 }));
+		(double step, double top) = chart.ValueAxis();
+		Assert.Equal((2_500.0, 12_500.0), (step, top));
+		Assert.Equal(new[] { "0", "2500", "5000", "7500", "10k", "12.5k" }, Enumerable.Range(0, 6).Select(i => CWikiChart.AxisLabel(i * step)));
+		Assert.Equal("12.5k", CWikiChart.AxisLabel(12_500));
+		Assert.Equal("20k", CWikiChart.AxisLabel(20_000));
+		Assert.Equal("1.25M", CWikiChart.AxisLabel(1_250_000));
+		Assert.Equal("0.5", CWikiChart.AxisLabel(0.5));
+	}
+
+	[Fact]
+	public void A_charts_steps_are_whole_counts()
+	{
+		foreach ((long most, double step, double top) in new[] { (1L, 1.0, 1.0), (2L, 1.0, 2.0), (3L, 1.0, 3.0), (7L, 2.0, 8.0), (12L, 5.0, 15.0), (120L, 25.0, 125.0) })
+		{
+			var chart = new CWikiChart { Unit = "Divisions" };
+			chart.Points.Add((0, new long[] { 0 }));
+			chart.Points.Add((30, new long[] { most }));
+			Assert.Equal((step, top), chart.ValueAxis());
+		}
+	}
+
+	[Fact]
 	public void Two_pages_of_one_title_on_one_day_are_two_files_by_their_addresses()
 	{
 		var day = new CDate(1940, 1, 1);
