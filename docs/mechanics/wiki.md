@@ -152,10 +152,11 @@ its lead saying the counts one would repeat, and its tables have the page's widt
 **Hatnotes** (`CWikiPage.Hatnotes`) are muted lines under the title, each its own: what a reader may have meant instead
 ("For other battles at El Mansûra, see the First, Second, Fourth and Fifth Battles of El Mansûra."), the name a redirect
 was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours. Until the window draws them they are
-also lines of the `From` (`CWiki.NotesInBody`). **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
+also lines of the `From` (`CWiki.NotesInBody`), which is how the window shows them. **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
 commander, unit, ship, encirclement and country page is in some, a line of links at its foot - "Categories: Battles of
 the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics; it is
-in none of the page's sections.
+in none of the page's sections. A year's fold (`CWikiFold.Link`) ends with a link, "· see 1940", its heading still opening and
+shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
 
 - **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
   one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
