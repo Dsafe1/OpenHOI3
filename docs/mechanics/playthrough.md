@@ -7,7 +7,8 @@ need and keep it in the save, so that the pages can be built and their shape fou
 original's is read here; nothing in the game reads it.
 
 `lib/OpenHOI3.Sim/Playthrough/` (`CPlaythrough` the record, `CPlaythroughTable` a table, `CPlaythroughColumn` a column,
-`CPlaythroughTexts` its texts, `CPlaythroughBlock` a year's block), `lib/OpenHOI3.Content/Saves/CSavePlaythrough.cs`,
+`CPlaythroughTexts` its texts, `CPlaythroughBlock` a year's block, `ESettlement` how a war is left or land changes owner,
+`CPlaythroughSettling` the game saying so), `lib/OpenHOI3.Content/Saves/CSavePlaythrough.cs`,
 the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveCheck/CPlaythroughCheck.cs`.
 
 ## 1. What it is, and what it is not
@@ -43,7 +44,10 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   ends when nothing does: relieved where half its land is home again, destroyed where none of its units is left,
   broken out of where some of them stand on home land, overrun otherwise. The network read is the game's own where it
   is current, else one made beside it as a screen's look makes one (`CSupplyNetworks.Build`), which changes nothing.
-- **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile;
+- **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile,
+  and its home front - national unity, dissent, war exhaustion, neutrality as it is and as threat leaves it, the threat
+  it feels from the country it fears most (`MostThreatening`) and that country, the most threat any country feels from
+  it, its officer ratio and its IC's six shares - and each party's popularity (`party_month`, a party of none no row);
   every theatre's fronts with the enemy each faces and their provinces; and the month's strength lost, by unit and cause.
 - **Where the game tells it**, because reading once an hour cannot see it:
   - a unit taken out of the game, and **why** - every caller of `CCombatRetreat.RemoveFromGame` and
@@ -65,7 +69,20 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
     which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
     transports before and after, the raider's losses;
-  - **a province changing hands** (`CProvinceHands.SetController`), every one, peaceful or not;
+  - **a province changing hands** (`CProvinceHands.SetController`), every one, peaceful or not; and **changing owner**
+    (`CProvinceHands.ChangeOwner`), with how (below);
+  - **how a war is left and land changes owner** (`ESettlement`): what may end a war or move land says what it is doing
+    for as long as it runs (`CPlaythrough.Settling`, read by nothing in the game) - a peace accepted (`CPeace.Apply`), a
+    surrender with its `on_surrender` events and its capitulation (`CSurrender.RunDaily`, `CCapitulation.Capitulate`),
+    an annexation (`CAnnexation.Annex`), a puppet made (`CPuppets.Make`), a release (`CRelease.Release`), a script's
+    `end_war`, `leave_faction` or `secede_province` - with its two parties, and the innermost tells - a capitulation
+    whose war goal annexes is an annexation - but a script's effect run inside another is that other's: an
+    `on_surrender` event's `end_war` is the capitulation. **A country leaving a war** (`CWarSides.Leave`) is told as it
+    leaves, how and to whom - the other party - and the war's end with it where its side is empty, so that the hour's
+    look tells it no more; a war's end the record was told no leaving of is told by that look, how not known. A war
+    begun and left within one hour is the look's, its sides as it finds them;
+  - **a surrender** (`CSurrender.RunDaily`), before its capitulation: to whom, in which war, the share of its cores'
+    victory points occupied and its national unity;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
     `RaiseDecisionTaken`).
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
@@ -108,9 +125,12 @@ stockpile's goods are whole units.
 | `leader_trait` | `*leader $trait` | |
 | `leader_left` | `*leader *$country` | out of service: `kill_leader` |
 | `war_started` | `*war $name *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1 |
-| `war_side` | `*war *$country attacking joined` | joined 1, left 0 |
-| `war_ended` | `*war` | a side empty |
-| `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials` | |
+| `war_side` | `*war *$country attacking joined how *$by` | joined 1, left 0; how (`ESettlement`) and to whom it left, 0 for a joining and where not known |
+| `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace |
+| `surrender` | `*$country *$to *war occupied unity` | a surrender, before its capitulation: the share of its cores' victory points occupied, in thousandths; its national unity |
+| `province_owner` | `*province *$from *$to how` | every change of owner (`CProvinceHands.ChangeOwner`), told after it is made; how: `ESettlement` |
+| `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades` | the home front in thousandths of a point - threat the one felt from `feared`, threat_posed the most any country feels from it; officers the ratio, 1000 all; the IC's shares in thousandths of the whole |
+| `party_month` | `*$country $party popularity` | each party's popularity a month, in thousandths of a point, by its ideology's name; none, no row |
 | `minister` | `*$country $post *minister` | |
 | `law` | `*$country $group $law` | |
 | `technology` | `*$country $technology level` | |
@@ -159,6 +179,11 @@ openhoi_playthrough=
   (`CPlaythroughBlock`) as the battle record's years are (`combatreports.md`): a version byte, then deflated at the
   smallest size - the rows and columns, the block's own list of texts, then column by column the hours as differences
   and every figure as a zigzag varint - as a bare word of letters (`CSaveStatistics.Letters`).
+- **A column is added at a table's end, and only there**: a block of fewer columns than its table is an older save's,
+  its rows read with nought in the columns it lacks (`war_side`'s how, `war_ended`'s how, `country_month`'s home
+  front, 2 December 2026); one of more is a newer engine's, not read and reported. So a page asks a figure of nought
+  whether it was kept: a month whose national unity is nought - never below a point in the game - is one recorded
+  before the home front was.
 - **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
   save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
   have lost in it so far, the month's losses not yet written, and **the
@@ -180,7 +205,8 @@ every read of the game (`modwindows.md`):
 - `Recording()` - whether the game records.
 - *(The engine's own pages, not the Lua:)* `CPlaythrough.OpenBattles(state)` - the engagements being fought, read from
   the game now: each one's number, war, countries by side and leaders, which the record writes only as it ends.
-- `Tables()` - each table's columns; `Names()` - what the coded figures' numbers stand for: `reason`, `cause`, `kind`.
+- `Tables()` - each table's columns; `Names()` - what the coded figures' numbers stand for: `reason`, `cause`, `kind`,
+  `how`.
 - **`Find(table, column, value, from, to, most)`** - the rows of a table whose column holds a value (a text column's by
   its text: `Find('unit_created', 'owner', 'GER')`), recorded from one hour up to another, at most so many: through the
   column's index where it has one.
@@ -188,8 +214,9 @@ every read of the game (`modwindows.md`):
 - Each row is a table of its columns by name, with `hour`, `date` and `hour_of_day`.
 - The pages' questions, made of `Find` in Lua so that a mod can make its own the same way: `Unit(id)` (made, removed,
   renamed, owners, headquarters, units under it, leaders, brigades, battles, months, losses, convoy raids),
-  `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)`, `Country(tag, from, to)`,
-  `Province(p, from, to)`, `Minister(id)`.
+  `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)` (with its surrenders),
+  `Country(tag, from, to)` (with its parties' months, its surrenders, the provinces it gained and lost),
+  `Province(p, from, to)` (with its owners), `Minister(id)`.
 
 ## 7. What it does not record, and why
 
@@ -200,9 +227,11 @@ every read of the game (`modwindows.md`):
   from the other. Strength lost is the record's own count, for every kind (section 2).
 - **Retirement**: the leaders' histories hold dates of retirement (`rank = 0`), but the original applies a leader's first
   rank alone (`leaders.md`), and so here; a leader leaves service only by `kill_leader`.
-- **Pacts** - alliances, guarantees, non-aggression - and what a peace gave: not yet.
-- **How a war ended** - a peace, a capitulation, an annexation: `war_ended` says when one side was left empty, not
-  by what; the `annexed` rows and the countries' `overlord` rows of that hour are the nearest. Not yet.
+- **Pacts** - alliances, guarantees, non-aggression: not yet.
+- **What a peace gave beyond land**: a war goal's threat, its `on_completion`'s effects, a puppet's government - only
+  what they changed that the record keeps otherwise (a law, a minister, an overlord). The land is `province_owner`.
+- **The home front day by day**: a month's figures alone; the statistics record, where a lobby turns it on, has the
+  neutrality, the IC's shares and the parties a day (`statisticsrecord.md`).
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
   sinking (`ship_sunk`) but not its damage before.
 - **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's battle losses are
@@ -224,6 +253,22 @@ every read of the game (`modwindows.md`):
 - `tests/OpenHOI3.Tests/Lua/LuaPagesTests.cs`: a page asking about a unit, and finding rows by a text.
 - **Recording changes nothing**, 2026-12-01: `OpenHOI3.SaveCheck headless <install> 1938 enhanced hash`, and the same
   with `noplaythrough` (a tool's switch turning the record off) - 730 of 730 midnights the same, every part of the hash.
+- `tests/OpenHOI3.Tests/Sim/PlaythroughSettlementTests.cs`: a war ended by an annexation, a peace, a surrender and its
+  capitulation, an `end_war` run inside a capitulation and alone, a leaving nothing said of - each country's leaving
+  and the war's end told as they happen, how and to whom, and not again by the hour's look; a province's change of owner
+  with how; a country's month of home front and its parties; an older block of fewer columns read with nought in them.
+- **How wars end, and the home front**, 2026-12-02: the same game, `headless <install> 1940.7.1 enhanced hash
+  saves=...`, recorded and with `noplaythrough` - 1,641 of 1,641 midnights the same, every part of the hash; on the
+  branch's last build to 1939, 1,096 of 1,096, the same game as the first run's. The 1940
+  save's record: 844 owner changes (Script 492 - `secede_province`, Iceland and the Faroes handed to the United Kingdom
+  among them - Annexation 309, Capitulation 23, Release 20), six surrenders, 37 leavings of wars, four wars ended
+  (Ethiopia made Italy's puppet; Republican Spain and Shanxi annexed; Nationalist China leaving by an event, its
+  `end_war` answering the surrender it made that day - an event answered after the surrender's own call, so a script's,
+  where an effect run inside the surrender would be the capitulation's). The home front and the parties: `country_month` 144.5 KB where its first ten columns alone are 81.5
+  KB, `party_month` 90.9 KB, 36,467 rows; with the new tables some 158 KB of a record of 1.72 MB, 40 KB a year - so some
+  0.4 MB on a 1936-1945 game's 9.8 MB. The 1942 save of an older record read as it was, its war pages telling the
+  annexations it kept and its countries no home front. The 1940 save loaded whole and its record written again: the same,
+  word for word, 541,287 rows read back in 123 ms (`OpenHOI3.SaveCheck playthrough`).
 - **A 1936-1945 game**, 2026-12-01: Their Finest Hour as an enhanced game, nobody playing (`OpenHOI3.SaveCheck headless
   <install> 1945 enhanced hash saves=...`, then `OpenHOI3.SaveCheck playthrough <install> 1945.hoi3`):
 

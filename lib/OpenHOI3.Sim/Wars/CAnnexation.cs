@@ -35,6 +35,7 @@ public static class CAnnexation
 	public static void Annex(CGameState state, CCountry annexer, CCountry annexed, bool surrender = false)
 	{
 		state.Playthrough.Annexed(state, annexed, annexer);
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Annexation, annexer.Tag, annexed.Tag);
 		state.RaisePactMessage(new CPactMessage("ANNEX", "ANNEX", "ANNEX", annexer.Tag, annexed.Tag));
 		List<CCountry> candidates = surrender ? Candidates(state, annexer, annexed) : new List<CCountry>();
 		if (COfferRules.RealFaction(annexed))

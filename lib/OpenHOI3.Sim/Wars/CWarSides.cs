@@ -93,6 +93,8 @@ public static class CWarSides
 		{
 			return;
 		}
+		// Read by an enhanced game's playthrough record alone: who left, and how.
+		state.Playthrough.LeftWar(state, war, tag, attacking);
 		RemoveGoalsOf(war, tag);
 		CCountry? leaver = state.Country(tag);
 		foreach (CCountryTag other in (attacking ? war.Defenders : war.Attackers).ToArray())

@@ -32,6 +32,8 @@ public static class CCapitulation
 		{
 			return;
 		}
+		// Read by an enhanced game's playthrough record alone: how the war was left and the land changed owner.
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Capitulation, victor.Tag, country.Tag);
 		bool defends = war.Defenders.Contains(country.Tag);
 		var goals = new List<CWarGoal>();
 		foreach (CCountryTag holder in defends ? war.Attackers : war.Defenders)

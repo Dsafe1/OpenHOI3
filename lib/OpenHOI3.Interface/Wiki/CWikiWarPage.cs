@@ -131,14 +131,7 @@ public static class CWikiWarPage
 			? (over ? w.Span(begun, warEnd) : w.OpenSpan(begun))
 			: over ? w.Text("WIKI_FROM_START_TO", "From the start to $DATE$", ("DATE", w.Date(warEnd))) : w.Text("WIKI_SINCE_START_CAP", "Since the start");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(dates) });
-		if (annexedLead.Length > 0)
-		{
-			// "Finnish defeat"; where both are "Spanish", a civil war's, the victor by name.
-			string winner = annexedLead == lead1 ? lead2 : lead1;
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = r.Adjective(annexedLead) != r.Adjective(winner)
-				? w.Runs("WIKI_WAR_RESULT_ANNEXED", "$ADJ$ defeat; $C$ annexed", ("ADJ", Plain(r.Adjective(annexedLead))), ("C", Named(r, annexedLead, flag: true)))
-				: w.Runs("WIKI_WAR_RESULT_VICTORY_ANNEXED", "Victory of $W$; $C$ annexed", ("W", Named(r, winner, flag: true)), ("C", Named(r, annexedLead, flag: true))) });
-		}
+		AddResult(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1, annexedLead);
 		if (battles.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"),
@@ -282,6 +275,7 @@ public static class CWikiWarPage
 			page.Sections.Add(casualties);
 		}
 		CWikiSection? convoyChart = AddConvoys(r, page, war, members, side1, side2, lead1, lead2);
+		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// Commanders: each side's five who led most, in a table.
 		var commanders = new CWikiTable();
@@ -878,5 +872,288 @@ public static class CWikiWarPage
 		var stat = new CWikiSection(w.Text("WIKI_STAT_CONVOY_LOSSES", "Convoy ships lost"));
 		stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_CONVOYS", "Escorts and transports lost to raids, by the month they were lost in.") });
 		return stat;
+	}
+
+	/// <summary>How many lines of territorial changes the infobox gives before "+N more".</summary>
+	private const int InfoboxChanges = 3;
+
+	/// <summary>
+	/// The infobox's result, where the record tells one - how the war ended (a peace named after the capital of the country
+	/// that gained most by it, or a white peace; a capitulation; an annexation; a puppet made; an event), else a side's
+	/// leading country annexed while it was fought - with the other countries of it annexed, a line each; then its
+	/// territorial changes, who gained how many provinces from whom (<see cref="CWikiSettlement"/>).
+	/// <paramref name="end"/> is -1 for a war going on.
+	/// </summary>
+	private static void AddResult(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
+		string lead1, string lead2, long from, long end, string annexedLead)
+	{
+		CWikiWords w = r.Words;
+		CWikiSettlement.CEnding? ending = end >= 0 ? CWikiSettlement.Ending(r, war) : null;
+		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, members, from, end);
+		var lines = new List<List<CWikiRun>>();
+		if (ending is not null && ResultOf(r, war, ending, changes) is { } result)
+		{
+			lines.Add(result);
+		}
+		else if (annexedLead.Length > 0)
+		{
+			// "Finnish defeat"; where both are "Spanish", a civil war's, the victor by name.
+			string winner = annexedLead == lead1 ? lead2 : lead1;
+			lines.Add(r.Adjective(annexedLead) != r.Adjective(winner)
+				? w.Runs("WIKI_WAR_RESULT_ANNEXED", "$ADJ$ defeat; $C$ annexed", ("ADJ", Plain(r.Adjective(annexedLead))), ("C", Named(r, annexedLead, flag: true)))
+				: w.Runs("WIKI_WAR_RESULT_VICTORY_ANNEXED", "Victory of $W$; $C$ annexed", ("W", Named(r, winner, flag: true)), ("C", Named(r, annexedLead, flag: true))));
+		}
+		if (end >= 0)
+		{
+			// The others of it annexed while it was fought: "Poland annexed by Germany".
+			string told = ending?.How == OpenHOI3.Sim.Playthrough.ESettlement.Annexation ? ending.Country : annexedLead;
+			foreach (var (_, country, by) in Annexations(r, members, from, end).Where(a => a.Country != told).Take(InfoboxChanges))
+			{
+				lines.Add(w.Runs("WIKI_WAR_RESULT_ALSO_ANNEXED", "$C$ annexed by $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, by))));
+			}
+		}
+		if (lines.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"),
+				Value = lines.Select((l, i) => i == 0 ? l : Join(Plain("\n"), l)).SelectMany(x => x).ToList() });
+		}
+		var pairs = changes.GroupBy(c => (c.To, c.From)).OrderByDescending(g => g.Count()).ThenBy(g => g.Min(c => c.Hour)).ToList();
+		if (pairs.Count == 0)
+		{
+			return;
+		}
+		var gained = pairs.Take(InfoboxChanges).Select(g => w.Runs(end < 0 ? "WIKI_WAR_HAS_GAINED_FROM" : "WIKI_WAR_GAINED_FROM",
+			end < 0 ? "$C$ has gained $N$ from $L$" : "$C$ gained $N$ from $L$",
+			("C", Named(r, g.Key.To, true, true)), ("N", Plain(w.Counted(g.Count(), "WIKI_N_PROVINCES", "province", "provinces"))), ("L", Named(r, g.Key.From)))).ToList();
+		if (pairs.Count > InfoboxChanges)
+		{
+			gained.Add(Plain(w.Text("WIKI_N_MORE", "+$N$ more", ("N", CWikiWords.Figure(pairs.Count - InfoboxChanges)))));
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRITORY", "Territorial changes"),
+			Value = gained.Select((l, i) => i == 0 ? l : Join(Plain("\n"), l)).SelectMany(x => x).ToList() });
+	}
+
+	/// <summary>
+	/// A war's end in the infobox's words: "Peace of Moscow" - the capital of the country that gained most as it ended - or
+	/// "White peace" where nothing changed hands; "Finnish capitulation"; "Polish defeat; Poland annexed by Germany"; "Czech
+	/// defeat; Czechoslovakia made a puppet of Germany"; "Ended by an event", "Chinese surrender; ended by an event" where
+	/// the country whose leaving ended it surrendered that day. Null where the record does not say how.
+	/// </summary>
+	private static List<CWikiRun>? ResultOf(CWikiRecord r, int war, CWikiSettlement.CEnding ending, List<CWikiSettlement.CChange> changes)
+	{
+		CWikiWords w = r.Words;
+		// Where both are "Spanish", a civil war's, by name: "Victory of Nationalist Spain; Republican Spain annexed".
+		bool sameAdjective = r.Adjective(ending.Country) == r.Adjective(ending.By);
+		if (sameAdjective && ending.How is OpenHOI3.Sim.Playthrough.ESettlement.Annexation or OpenHOI3.Sim.Playthrough.ESettlement.Puppet)
+		{
+			return ending.How == OpenHOI3.Sim.Playthrough.ESettlement.Annexation
+				? w.Runs("WIKI_WAR_RESULT_VICTORY_ANNEXED", "Victory of $W$; $C$ annexed", ("W", Named(r, ending.By, flag: true)), ("C", Named(r, ending.Country, flag: true)))
+				: w.Runs("WIKI_WAR_RESULT_VICTORY_PUPPET", "Victory of $W$; $C$ made a puppet", ("W", Named(r, ending.By, flag: true)), ("C", Named(r, ending.Country, flag: true)));
+		}
+		List<CWikiRun> Defeat() => Plain(w.Text("WIKI_WAR_RESULT_DEFEAT", "$ADJ$ defeat", ("ADJ", r.Adjective(ending.Country))));
+		switch (ending.How)
+		{
+			case OpenHOI3.Sim.Playthrough.ESettlement.Peace:
+				string gainer = PeaceGainer(changes, ending);
+				int capital = gainer.Length > 0 && r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(gainer)) is { } won ? won.Capital : 0;
+				return gainer.Length == 0 ? Plain(w.Text("WIKI_WAR_RESULT_WHITE_PEACE", "White peace"))
+					: capital > 0 ? w.Runs("WIKI_WAR_RESULT_PEACE_OF", "Peace of $P$", ("P", Province(r, capital)))
+					: Plain(w.Text("WIKI_WAR_RESULT_PEACE", "Peace"));
+			case OpenHOI3.Sim.Playthrough.ESettlement.Capitulation:
+				return sameAdjective ? Join(Plain(w.Text("WIKI_WAR_RESULT_CAPITULATION_OF", "Capitulation of ")), Named(r, ending.Country, flag: true))
+					: Plain(w.Text("WIKI_WAR_RESULT_CAPITULATION", "$ADJ$ capitulation", ("ADJ", r.Adjective(ending.Country))));
+			case OpenHOI3.Sim.Playthrough.ESettlement.Annexation:
+				return Join(Defeat(), w.Runs("WIKI_WAR_RESULT_ANNEXED_BY", "; $C$ annexed by $BY$", ("C", Named(r, ending.Country, flag: true)), ("BY", Named(r, ending.By))));
+			case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
+				return Join(Defeat(), w.Runs("WIKI_WAR_RESULT_PUPPET", "; $C$ made a puppet of $BY$", ("C", Named(r, ending.Country, flag: true)), ("BY", Named(r, ending.By))));
+			case OpenHOI3.Sim.Playthrough.ESettlement.Script:
+				// An event answering a surrender that day: "Chinese surrender; ended by an event".
+				return CWikiSettlement.Surrenders(r, war).Any(s => s.Country == ending.Country && s.Hour > ending.Hour - OpenHOI3.Sim.CGameState.HoursPerDay)
+					? Plain(sameAdjective ? w.Text("WIKI_WAR_RESULT_SURRENDER_OF_EVENT", "Surrender of $C$; ended by an event", ("C", r.Country(ending.Country)))
+						: w.Text("WIKI_WAR_RESULT_SURRENDER_EVENT", "$ADJ$ surrender; ended by an event", ("ADJ", r.Adjective(ending.Country))))
+					: Plain(w.Text("WIKI_WAR_RESULT_EVENT", "Ended by an event"));
+			default:
+				return null;
+		}
+	}
+
+	/// <summary>Of a peace's two parties, the one that gained most provinces as the war ended; none where nothing changed hands.</summary>
+	private static string PeaceGainer(List<CWikiSettlement.CChange> changes, CWikiSettlement.CEnding ending) => changes
+		.Where(c => c.AtEnd && c.How == OpenHOI3.Sim.Playthrough.ESettlement.Peace).GroupBy(c => c.To)
+		.OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? "";
+
+	/// <summary>The countries of a war annexed by another of it while it was fought, in order: when, which, by whom.</summary>
+	private static List<(long Hour, string Country, string By)> Annexations(CWikiRecord r, Dictionary<string, (int Side, long Joined, long Left)> members, long from, long end)
+	{
+		CPlaythroughTable annexed = r.T("annexed");
+		var found = new List<(long, string, string)>();
+		long to = end < 0 ? long.MaxValue : end + OpenHOI3.Sim.CGameState.HoursPerDay;
+		for (int row = annexed.FirstAtOrAfter(from); row < annexed.Count && annexed.Hours[row] <= to; row++)
+		{
+			string country = r.Text(annexed[row, CWikiRecord.C(annexed, "country")]), by = r.Text(annexed[row, CWikiRecord.C(annexed, "by")]);
+			if (members.TryGetValue(country, out var m) && members.ContainsKey(by) && (m.Joined < 0 || annexed.Hours[row] >= m.Joined))
+			{
+				found.Add((annexed.Hours[row], country, by));
+			}
+		}
+		return found;
+	}
+
+	/// <summary>
+	/// The war's aftermath: how it ended, in a sentence; how much land changed owner between its countries while it was fought
+	/// and as it ended; a timeline of its settling - surrenders with the share of victory points occupied, peaces, annexations,
+	/// puppets made, countries released, a country leaving by an event; and a table of what each country gained and lost,
+	/// with the most valuable province of each by victory points. Nothing where there is nothing to tell.
+	/// </summary>
+	private static void AddAftermath(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
+		string lead1, string lead2, long from, long end)
+	{
+		CWikiWords w = r.Words;
+		CWikiSettlement.CEnding? ending = end >= 0 ? CWikiSettlement.Ending(r, war) : null;
+		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, members, from, end);
+		var section = new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath"));
+
+		// How it ended, and the land.
+		var told = new List<List<CWikiRun>>();
+		if (ending is not null && EndingSentence(r, ending, changes, lead1, lead2) is { } ended)
+		{
+			told.Add(ended);
+		}
+		int during = changes.Count(c => !c.AtEnd), atEnd = changes.Count(c => c.AtEnd);
+		string Provinces(int n) => w.Counted(n, "WIKI_N_PROVINCES", "province", "provinces");
+		if (end < 0 && during > 0)
+		{
+			told.Add(Plain(during == 1
+				? w.Text("WIKI_AFTERMATH_LAND_GOING_ONE", "Since it began, one province has changed owner between its countries.")
+				: w.Text("WIKI_AFTERMATH_LAND_GOING", "Since it began, $N$ have changed owner between its countries.", ("N", Provinces(during)))));
+		}
+		else if (during > 0 && atEnd > 0)
+		{
+			told.Add(Plain(w.Text("WIKI_AFTERMATH_LAND_BOTH", "While it was fought $N$ changed owner between its countries, and $M$ more as it ended.",
+				("N", Provinces(during)), ("M", w.Count(atEnd)))));
+		}
+		else if (during > 0)
+		{
+			told.Add(Plain(w.Text("WIKI_AFTERMATH_LAND_DURING", "While it was fought $N$ changed owner between its countries.", ("N", Provinces(during)))));
+		}
+		else if (atEnd > 0)
+		{
+			told.Add(Plain(w.Text("WIKI_AFTERMATH_LAND_END", "As it ended, $N$ changed owner.", ("N", Provinces(atEnd)))));
+		}
+		if (told.Count > 0)
+		{
+			section.Text(told.Select((t, i) => i == 0 ? t : Join(Plain(" "), t)).SelectMany(x => x).ToList());
+		}
+
+		// Its settling, step by step.
+		var entries = new List<(long Hour, List<CWikiRun> Runs)>();
+		var surrenders = CWikiSettlement.Surrenders(r, war);
+		foreach (var (hour, country, to, occupied) in surrenders)
+		{
+			// The share occupied where there was any: a country holding no land surrenders whatever its share.
+			entries.Add((hour, occupied >= 10
+				? w.Runs("WIKI_AFTERMATH_SURRENDERED", "$C$ surrendered to $BY$, $P$% of its victory points occupied",
+					("C", Named(r, country, true, true)), ("BY", Named(r, to, flag: true)), ("P", Plain((occupied / 10).ToString())))
+				: w.Runs("WIKI_AFTERMATH_SURRENDERED_PLAIN", "$C$ surrendered to $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, to, flag: true)))));
+		}
+		foreach (var (hour, country, by) in Annexations(r, members, from, end))
+		{
+			entries.Add((hour, w.Runs("WIKI_COURSE_ANNEXED", "$C$ was annexed by $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, by, flag: true)))));
+		}
+		static long Day(long hour) => hour / OpenHOI3.Sim.CGameState.HoursPerDay;
+		foreach (var step in CWikiSettlement.Steps(r, war).GroupBy(s => (Day(s.Hour), s.How, s.By)))
+		{
+			List<CWikiRun> who = List(w, step.Select(s => s.Country).Distinct().Select((t, i) => Named(r, t, i == 0, true)));
+			long hour = step.First().Hour;
+			switch (step.Key.How)
+			{
+				case OpenHOI3.Sim.Playthrough.ESettlement.Peace:
+					entries.Add((hour, step.Key.By.Length > 0
+						? w.Runs("WIKI_AFTERMATH_PEACE", "$C$ made peace with $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))
+						: w.Runs("WIKI_AFTERMATH_PEACE_ALONE", "$C$ made peace", ("C", who))));
+					break;
+				// A capitulation of a country that surrendered that day is its surrender's entry.
+				case OpenHOI3.Sim.Playthrough.ESettlement.Capitulation when !step.All(s => surrenders.Any(x => x.Country == s.Country && Day(x.Hour) == Day(s.Hour))):
+					entries.Add((hour, w.Runs("WIKI_AFTERMATH_CAPITULATED", "$C$ capitulated to $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))));
+					break;
+				case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
+					entries.Add((hour, w.Runs("WIKI_AFTERMATH_PUPPET", "$C$ was made a puppet of $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))));
+					break;
+				case OpenHOI3.Sim.Playthrough.ESettlement.Script:
+					entries.Add((hour, w.Runs("WIKI_AFTERMATH_BY_EVENT", "$C$ left the war by an event", ("C", who))));
+					break;
+			}
+		}
+		foreach (var released in changes.Where(c => c.How == OpenHOI3.Sim.Playthrough.ESettlement.Release).GroupBy(c => (c.To, c.From)))
+		{
+			entries.Add((released.Min(c => c.Hour), w.Runs("WIKI_AFTERMATH_RELEASED", "$C$ was released from $FROM$ with $N$",
+				("C", Named(r, released.Key.To, true, true)), ("FROM", Named(r, released.Key.From, flag: true)),
+				("N", Plain(w.Counted(released.Count(), "WIKI_N_PROVINCES", "province", "provinces"))))));
+		}
+		if (entries.Count > 0)
+		{
+			var timeline = new CWikiTimeline { Cap = 10 };
+			timeline.Entries.AddRange(entries.OrderBy(e => e.Hour).Select(e => new CWikiEntry(w.ShortDate(e.Hour), e.Runs)));
+			section.Blocks.Add(new CWikiBlock { Timeline = timeline });
+		}
+
+		// What each country gained and lost.
+		var countries = changes.Select(c => c.To).Concat(changes.Select(c => c.From)).Distinct()
+			.Select(t => (Tag: t, Gained: changes.Where(c => c.To == t).Select(c => c.Province).ToList(), Lost: changes.Where(c => c.From == t).Select(c => c.Province).ToList()))
+			.OrderByDescending(x => x.Gained.Count).ThenByDescending(x => x.Lost.Count).ThenBy(x => x.Tag, StringComparer.Ordinal).ToList();
+		if (countries.Count > 0)
+		{
+			var table = new CWikiTable { Cap = 15 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_GAINED", "Gained"), true),
+				(w.Text("WIKI_COL_LOST", "Lost"), true), (w.Text("WIKI_COL_MOST_VALUABLE_GAINED", "Most valuable gained"), false),
+				(w.Text("WIKI_COL_MOST_VALUABLE_LOST", "Most valuable lost"), false) });
+			List<CWikiRun> Figure(int n) => Plain(n == 0 ? "–" : CWikiWords.Figure(n));
+			List<CWikiRun> Valuable(List<int> provinces) => CWikiSettlement.MostValuable(r, provinces) is int p and > 0 ? Province(r, p) : Plain("–");
+			foreach (var x in countries)
+			{
+				table.Rows.Add((new List<List<CWikiRun>> { Country(r, x.Tag), Figure(x.Gained.Count), Figure(x.Lost.Count), Valuable(x.Gained), Valuable(x.Lost) }, false));
+			}
+			section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_TERRITORIAL_CHANGES", "Territorial changes"), Table = table,
+				Note = w.Text("WIKI_NOTE_TERRITORIAL_CHANGES", "Provinces that changed owner between the war's countries, or went to a country released, while it was fought and as it ended - each counted once, by its owner before and after; the most valuable by victory points.") });
+		}
+		if (section.Blocks.Count > 0)
+		{
+			page.Sections.Add(section);
+		}
+	}
+
+	/// <summary>
+	/// How the war ended, a sentence: "The war ended on 6 October 1939, when Poland was annexed by Germany." Null where the
+	/// record does not say how.
+	/// </summary>
+	private static List<CWikiRun>? EndingSentence(CWikiRecord r, CWikiSettlement.CEnding ending, List<CWikiSettlement.CChange> changes, string lead1, string lead2)
+	{
+		CWikiWords w = r.Words;
+		var date = ("DATE", Plain(w.Date(ending.Hour)));
+		var country = ("C", Named(r, ending.Country));
+		var by = ("BY", Named(r, ending.By));
+		switch (ending.How)
+		{
+			case OpenHOI3.Sim.Playthrough.ESettlement.Peace:
+				string gainer = PeaceGainer(changes, ending);
+				int capital = gainer.Length > 0 && r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(gainer)) is { } won ? won.Capital : 0;
+				return gainer.Length == 0
+					? w.Runs("WIKI_WAR_ENDED_WHITE_PEACE", "The war ended on $DATE$ in a white peace between $A$ and $B$, nothing changing hands.",
+						date, ("A", Named(r, lead1)), ("B", Named(r, lead2)))
+					: capital > 0
+					? w.Runs("WIKI_WAR_ENDED_PEACE_OF", "The war ended on $DATE$ with the Peace of $P$ between $A$ and $B$.",
+						date, ("P", Province(r, capital)), ("A", Named(r, lead1)), ("B", Named(r, lead2)))
+					: w.Runs("WIKI_WAR_ENDED_PEACE", "The war ended on $DATE$ with a peace between $A$ and $B$.", date, ("A", Named(r, lead1)), ("B", Named(r, lead2)));
+			case OpenHOI3.Sim.Playthrough.ESettlement.Capitulation:
+				return w.Runs("WIKI_WAR_ENDED_CAPITULATION", "The war ended on $DATE$, when $C$ capitulated to $BY$.", date, country, by);
+			case OpenHOI3.Sim.Playthrough.ESettlement.Annexation:
+				return w.Runs("WIKI_WAR_ENDED_ANNEXATION", "The war ended on $DATE$, when $C$ was annexed by $BY$.", date, country, by);
+			case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
+				return w.Runs("WIKI_WAR_ENDED_PUPPET", "The war ended on $DATE$, when $C$ was made a puppet of $BY$.", date, country, by);
+			case OpenHOI3.Sim.Playthrough.ESettlement.Script:
+				return w.Runs("WIKI_WAR_ENDED_EVENT", "The war ended on $DATE$, brought to an end by an event.", date);
+			default:
+				return null;
+		}
 	}
 }

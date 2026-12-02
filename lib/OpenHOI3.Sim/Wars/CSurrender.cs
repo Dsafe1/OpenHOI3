@@ -223,6 +223,10 @@ public static class CSurrender
 		{
 			return false;
 		}
+		// Read by an enhanced game's playthrough record alone: who surrendered to whom, and what brought it; and what
+		// on_surrender's events and the capitulation do, a war left by on_surrender's end_war among them, is the capitulation.
+		state.Playthrough.Surrendered(state, country, victor);
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Capitulation, victor.Tag, country.Tag);
 		var scope = Script.CEventScope.Start(country.Tag, 0, fromCountry: victor.Tag, randomState: (uint)state.Random.Next());
 		Events.COnActions.Fire(state, "on_surrender", scope);
 		CCapitulation.Capitulate(state, country, victor);

@@ -60,12 +60,19 @@ public sealed class CPlaythroughTable
 	/// <summary>A row's figure in a column.</summary>
 	public int this[int row, int column] => _columns[column][row];
 
-	/// <summary>A row recorded at an hour: one figure for each column, in order.</summary>
+	/// <summary>
+	/// A row recorded at an hour: one figure for each column, in order - or for the first columns, the rest nought, as an
+	/// older save's row is read where columns were added at the table's end (<c>playthrough.md</c>, section 5).
+	/// </summary>
 	public void Add(long hour, params int[] figures)
 	{
-		if (figures.Length != Columns.Length)
+		if (figures.Length > Columns.Length)
 		{
 			throw new ArgumentException($"{Name}: {figures.Length} figures for {Columns.Length} columns");
+		}
+		if (figures.Length < Columns.Length)
+		{
+			Array.Resize(ref figures, Columns.Length);
 		}
 		int row = Hours.Count;
 		Hours.Add((int)hour);

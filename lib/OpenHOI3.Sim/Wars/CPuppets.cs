@@ -48,6 +48,8 @@ public static class CPuppets
 	/// </summary>
 	public static void Make(CGameState state, CCountry overlord, CCountry vassal)
 	{
+		// Read by an enhanced game's playthrough record alone: how the wars were left and the land changed owner.
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Puppet, overlord.Tag, vassal.Tag);
 		// One run of provinces handed over: the supply network made once at its end (CProvinceHands.Batch).
 		using (CProvinceHands.Batch(state))
 		{

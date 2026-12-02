@@ -75,7 +75,8 @@ public static class CPlaythroughBlock
 
 	/// <summary>
 	/// A packed block's rows added to the end of a table, its texts made the table's; false, adding nothing, where the
-	/// block is of another version, another number of columns, or not whole.
+	/// block is of another version, more columns than the table, or not whole. A block of fewer columns - an older save's,
+	/// written before columns were added at the table's end - is read with nought in the columns it lacks.
 	/// </summary>
 	public static bool Unpack(byte[] block, CPlaythroughTable table, CPlaythroughTexts texts)
 	{
@@ -91,7 +92,9 @@ public static class CPlaythroughBlock
 			plain.Position = 0;
 			int rows = (int)ReadNumber(plain);
 			int columns = (int)ReadNumber(plain);
-			if (columns != table.Columns.Length || rows < 0)
+			// Fewer columns than the table has is an older save's block, written before columns were added at the table's
+			// end: its rows are read with nought in those (playthrough.md, section 5). More is a newer engine's, not read.
+			if (columns > table.Columns.Length || columns < 1 || rows < 0)
 			{
 				return false;
 			}
@@ -119,14 +122,14 @@ public static class CPlaythroughBlock
 					figures[column][row] = table.IsText[column] && figure != 0 ? numbers[figure] : figure;
 				}
 			}
-			var figuresOfRow = new int[columns];
 			for (int row = 0; row < rows; row++)
 			{
+				var figuresOfRow = new int[table.Columns.Length];
 				for (int column = 0; column < columns; column++)
 				{
 					figuresOfRow[column] = figures[column][row];
 				}
-				table.Add(hours[row], (int[])figuresOfRow.Clone());
+				table.Add(hours[row], figuresOfRow);
 			}
 			return true;
 		}
