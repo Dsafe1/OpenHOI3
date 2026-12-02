@@ -125,7 +125,7 @@ public static class CWikiMainPage
 		}
 		if (finished.Count > 0)
 		{
-			long Days(int b) => (r.EngagementsOf(b).Max(e => r.Eng(e).End) - r.Eng(b).Start) / 24;
+			long Days(int b) => r.BattleDays(b);
 			int longest = finished.OrderByDescending(Days).First();
 			if (longest != featured)
 			{

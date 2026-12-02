@@ -369,8 +369,8 @@ public static class CWikiBattlePage
 		string course = sentences.ToString();
 		if (list.Count > 1 && over)
 		{
-			course += w.Text("WIKI_BATTLE_ENDED", "The battle ended on $DATE$, $N$ after it began.", ("DATE", w.Date(end)),
-				("N", w.Counted((end - first.Start + 23) / 24, "WIKI_N_DAYS", "day", "days")));
+			course += w.Text("WIKI_BATTLE_ENDED", "The battle ended on $DATE$, after $N$.", ("DATE", w.Date(end)),
+				("N", w.Counted(r.BattleDays(battle), "WIKI_N_DAYS", "day", "days")));
 		}
 		page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_BATTLE", "Battle")).Text(Plain(course.Trim())));
 

@@ -76,6 +76,12 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   over.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
+- **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`): from the day its first
+  engagement began to the day its last ended, both counted - "1–9 September" is nine days, a battle within one day one
+  - wherever a page says it: the battle's own ("The battle ended on 9 September 1939, after nine days."), its list's
+  days, the longest battles' list and the main page's longest battle. Until 2026-12-02 the main page took whole days
+  of hours, rounded down, and the rest hours rounded up: the vanilla game to 1940's Second air attack on Mallorca lasted
+  30 days on the main page and 31 on its own.
 - **Its victor**: on land, the attackers if a country of theirs took the province during it or two days after; while it
   is still being fought, nobody else; once over, on land and elsewhere, the camp that won more of the engagements
   decided; even, the victor of the one that ended last; none decided, none.
@@ -208,7 +214,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   made and its fate; a ship's country, type and when it was sunk; an encirclement's formation, trapped country and men.
 - **List articles**, `wiki://list/<key>`, on the same registry: members ranked by one figure, the greatest first, at
   most 500, in a sortable table - rank, the kind's short row, the figure - under a lead that says what is ranked: the
-  bloodiest battles (land, men lost by both sides), the longest battles (days from the first engagement to the last,
+  bloodiest battles (land, men lost by both sides), the longest battles (days, as their dates give them,
   one still fought to today), the largest encirclements (men as each formed), commanders by battles won (led, of his
   service, his camp the victor's), the **order of merit** - units by the enemy men their land battles' attacks and
   defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men) -
