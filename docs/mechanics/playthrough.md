@@ -32,7 +32,7 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   side empty); the ships sunk (`SunkShips`).
 - **At a day's turn**: every leader (rank, skill, traits gained, leaving service) and every country (ministers, laws,
   technology levels, faction, overlord).
-- **At a month's turn**: every unit's strength, province, theatre and front; every country's IC, manpower and stockpile;
+- **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile;
   every theatre's fronts with the enemy each faces and their provinces; and the month's strength lost, by unit and cause.
 - **Where the game tells it**, because reading once an hour cannot see it:
   - a unit taken out of the game, and **why** - every caller of `CCombatRetreat.RemoveFromGame` and
@@ -54,6 +54,7 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
     which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
     transports before and after, the raider's losses;
+  - **a province changing hands** (`CProvinceHands.SetController`), every one, peaceful or not;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
     `RaiseDecisionTaken`).
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
@@ -79,11 +80,13 @@ stockpile's goods are whole units.
 | `ship_sunk` | `*brigade *$owner $type *by *battle` | by: the brigade that sank it; battle: the one it lost strength in that hour, 0 for none |
 | `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause` |
 | `unit_month` | `*unit *$owner strength *province theatre front` | front: its place in its theatre's, -1 for none |
-| `battle_started` | `*battle kind *province attacker_strength defender_strength` | battles are numbered as first seen |
-| `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
+| `battle_started` | `*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre` | battles are numbered as first seen; the province's weather then - its picture (`EWeatherPicture`, worked out as the map works it out), temperature in thousandths of a degree, frost and mud in thousandths, night 1 or 0, season (`CProvince.Climate`); the theatres of the province fought over and of the first attacker's |
+| `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
 | `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender |
 | `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | dealt and taken: land battles only, as the game keeps them (`CBattleDamage`); strength_lost: what the unit lost in this battle, every kind, the record's own count |
 | `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
+| `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
+| `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |

@@ -390,6 +390,12 @@ if (args.Length > 0 && args[0] == "joinmachines")
 	return CReplayCheck.RunJoin(args);
 }
 
+// A prototype of the playthrough wiki's pages from an enhanced save, as JSON for a mock-up (docs/mechanics/playthrough.md).
+if (args.Length > 0 && args[0] == "wiki")
+{
+	return CWikiDump.Run(args);
+}
+
 // An enhanced save's playthrough record: its size, reading it back, written again the same, and its questions timed
 // (docs/mechanics/playthrough.md).
 if (args.Length > 0 && args[0] == "playthrough")
