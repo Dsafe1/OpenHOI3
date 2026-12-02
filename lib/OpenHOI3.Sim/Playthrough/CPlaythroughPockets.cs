@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Revolts;
 using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
@@ -101,6 +102,7 @@ public sealed class CPlaythroughPockets
 
 	private readonly List<CPocket> _open = new();
 	private readonly Dictionary<int, CPocket> _pocketOf = new();
+	private readonly Dictionary<int, CPocket> _pocketOfUnit = new();
 	private HashSet<int> _homeYesterday = new();
 	private bool _reopened;
 
@@ -126,6 +128,7 @@ public sealed class CPlaythroughPockets
 	{
 		_open.Clear();
 		_pocketOf.Clear();
+		_pocketOfUnit.Clear();
 		_homeYesterday = new HashSet<int>();
 		_reopened = false;
 		NextPocket = 1;
@@ -152,10 +155,13 @@ public sealed class CPlaythroughPockets
 		_reopened = false;
 	}
 
-	/// <summary>Told as a unit leaves the game: where it stood in a pocket, it was lost in it.</summary>
+	/// <summary>
+	/// Told as a unit leaves the game: a division among a pocket's at the last look, or standing in its land, was lost in
+	/// it - one cut off falling back out of a province taken since stands in no land of the pocket's.
+	/// </summary>
 	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
 	{
-		if (unit.Kind == EUnitKind.Division && _pocketOf.TryGetValue(unit.Location, out CPocket? pocket))
+		if (unit.Kind == EUnitKind.Division && (_pocketOfUnit.TryGetValue(unit.Id, out CPocket? pocket) || _pocketOf.TryGetValue(unit.Location, out pocket)))
 		{
 			if (pocket.Number == 0)
 			{
@@ -185,11 +191,13 @@ public sealed class CPlaythroughPockets
 			foreach (CUnit unit in country.AllUnits())
 			{
 				alive[unit.Id] = unit;
-				if (unit.Kind == EUnitKind.Division)
+				// A rising's divisions are no army cut off: rebels hold no home to be cut out of.
+				if (unit.Kind == EUnitKind.Division && !CRebelFactions.IsRebels(unit.Owner))
 				{
-					if (!divisions.TryGetValue(unit.Location, out var here))
+					int place = Place(state, unit);
+					if (!divisions.TryGetValue(place, out var here))
 					{
-						divisions[unit.Location] = here = new List<CUnit>();
+						divisions[place] = here = new List<CUnit>();
 					}
 					here.Add(unit);
 				}
@@ -324,7 +332,8 @@ public sealed class CPlaythroughPockets
 				{
 					_ended.Add(hour, gone.Number, (int)outcome, gone.Provinces.Count, gone.Units.Count, (int)Math.Min(gone.Men, int.MaxValue));
 					// Its land as it formed, at its largest and last, each with the hour it stood so: what its map is drawn from.
-					foreach ((int stage, int province, long at, int held) in StageRows(gone, hour))
+					// Its last land is the last look's, the day before this one that found it gone.
+					foreach ((int stage, int province, long at, int held) in StageRows(gone, hour - CGameState.HoursPerDay))
 					{
 						_province.Add(hour, gone.Number, stage, province, Hour(at), held);
 					}
@@ -337,6 +346,22 @@ public sealed class CPlaythroughPockets
 	}
 
 	private static int Hour(long hour) => (int)Math.Min(hour, int.MaxValue);
+
+	/// <summary>
+	/// Where a division is counted: where it stands - or, on the move out of a province an enemy now holds, the province
+	/// it is going to. A division falling back keeps the province it left till it arrives, and the enemy may take that
+	/// behind it: it is in the land it is falling back into, not in the enemy's.
+	/// </summary>
+	public static int Place(CGameState state, CUnit unit)
+	{
+		int at = unit.Location;
+		if (unit.Path.Count > 0 && at > 0 && at < state.Provinces.Count && state.Province(at).Controller is { } holder
+			&& holder != unit.Owner && CWarSides.Between(state, unit.Owner, holder) is not null)
+		{
+			return unit.Path[0];
+		}
+		return at;
+	}
 
 	/// <summary>
 	/// The rows <c>pocket_province</c> keeps of a pocket ending at an hour: each stage's provinces in order, each with the
@@ -357,11 +382,16 @@ public sealed class CPlaythroughPockets
 	private void MapProvinces()
 	{
 		_pocketOf.Clear();
+		_pocketOfUnit.Clear();
 		foreach (CPocket pocket in _open)
 		{
 			foreach (int province in pocket.Provinces)
 			{
 				_pocketOf[province] = pocket;
+			}
+			foreach (int unit in pocket.Units)
+			{
+				_pocketOfUnit[unit] = pocket;
 			}
 		}
 	}

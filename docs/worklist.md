@@ -61,7 +61,9 @@ and an Alt click on a battle (its marker, the combat window, its message), which
 road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); the window lets the map
 show through over bright land, though its colour is the mod window's 96% - how the ImGui layer is composited, not yet
 looked at; a lent unit whose `Owner` is still its lender in the 1942 save (`CExpeditions`), which the order of battle
-reads around. English only, by this fork's choice. **A page is saved to share** - the bar's Save, as a web page
+reads around; a pocket's encircler, the holder of the first enemy land beside it - France for BlackICE's Khartoum
+pocket of 1942, which Britain fought - where the enemy holding most of the land around it would read better. English
+only, by this fork's choice. **A page is saved to share** - the bar's Save, as a web page
 (`CWikiHtml`) or a picture of the window, into `openhoi_wiki/` below the player's folder (`wiki.md`, section 5) - which
 reverses the fork's first "no export" on 2026-12-02 at the user's word; both tried on a country of the 1940 save and an
 encirclement with its maps, the web page rendered in a headless Chromium and printed to PDF. Left there: the Save menu
