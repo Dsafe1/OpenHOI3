@@ -66,7 +66,6 @@ something to be set beside; they are not what it gives today.
 | `reload` | its own |
 | `playthrough` | its own |
 | `wiki` | under `playthrough` |
-| `pedia` | under `playthrough` |
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
@@ -764,11 +763,7 @@ each other table by table: on 2026-12-01, saved on 1 March 1936 and run 72 hours
 all 35 tables and the battles numbered alike after it; what each recorded after differs as the two games part, in the
 first hour.
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> <out.json> [war=N]` writes a prototype of the playthrough encyclopedia's
-pages from an enhanced save - a war (the one with most battles, or the one given) with its campaigns, its greatest land
-battle, its busiest land commander, a division of that battle and the country that started the war - as JSON for a
-mock-up to draw; and prints the twelve longest land battles with what the siege and defence names test. A battle there
-is the game's engagements at one place, each begun within a week of the last (a month at a city). On 2026-12-02, after
+On 2026-12-02, after
 the record gained a battle's weather and theatres, the theatres a month and every change of a province's hands: the
 same game to 1940 with `hash`, recorded and with `noplaythrough`, 1,460 of 1,460 midnights the same; the 1940 save's
 record written again the same. With the encirclements: to 1942, 2,190 of 2,190 midnights the same, recorded and not,
@@ -779,8 +774,8 @@ million rows read back in 246 ms and written again the same, word for word. Afte
 month only while it holds land (2 December): to 1942 again, 2,190 of 2,190 midnights the same; the 1942 save 20.4 MB,
 its record 3.7 MB, written again the same.
 
-`OpenHOI3.SaveCheck pedia <install> <save.hoi3> [address ...] [search=TEXT]` writes OpenHOI3Pedia's pages
-(`mechanics/pedia.md`) from an enhanced save as plain text - each address given (`ohp://battle/2206`), or the player's
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT]` writes the Wiki's pages
+(`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window. On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7.
 

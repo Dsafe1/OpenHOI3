@@ -5,7 +5,7 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The typeface every Dear ImGui window of the client draws in - the mod's pages (<c>docs/mechanics/modwindows.md</c>),
-/// the AI debugger (<c>docs/aidebug.md</c>) and OpenHOI3Pedia (<c>docs/mechanics/pedia.md</c>): one of the typefaces
+/// the AI debugger (<c>docs/aidebug.md</c>) and the Wiki (<c>docs/mechanics/wiki.md</c>): one of the typefaces
 /// shipped, as everything drawn is, the library's own default being a bitmap of a dozen pixels. Set once for the
 /// program, by whichever window comes first.
 /// </summary>

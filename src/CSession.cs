@@ -764,40 +764,40 @@ public partial class CSession : Node
 	}
 
 	/// <summary>
-	/// OpenHOI3Pedia, the encyclopedia of the playthrough, on F9 and a button of the top bar (pedia.md), wherever the game
+	/// the Wiki, the encyclopedia of the playthrough, on F9 and a button of the top bar (wiki.md), wherever the game
 	/// is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries - for a country
 	/// played or a game watched. Drawn with Dear ImGui as the mod window is; it reads the record only while no hours run.
 	/// </summary>
-	private void MakePedia(CGuiContext gui, System.Func<string, Texture2D?> pictureOf)
+	private void MakeWiki(CGuiContext gui, System.Func<string, Texture2D?> pictureOf)
 	{
-		if (!Interface.Pedia.CPedia.Available(_simulation.State))
+		if (!Interface.Wiki.CWiki.Available(_simulation.State))
 		{
 			return;
 		}
-		_pediaView = new CPediaWindow();
-		_pediaView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		_wikiView = new CWikiWindow();
+		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
-		_pediaView.ShowOnMap = province => _mapView?.CentreOn(province);
-		AddChild(_pediaView);
-		var pediaWords = new Interface.Pedia.CPediaWords(_localisation.Localise);
-		_topBar?.AddPediaButton(pediaWords.Text("OHP_TOPBAR", "W"),
-			pediaWords.Text("OHP_TOPBAR_TOOLTIP", "OpenHOI3Pedia: the chronicle of this playthrough (F9; Shift+F9 for what is selected)"));
+		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
+		AddChild(_wikiView);
+		var wikiWords = new Interface.Wiki.CWikiWords(_localisation.Localise);
+		_topBar?.AddWikiButton(wikiWords.Text("WIKI_TOPBAR", "W"),
+			wikiWords.Text("WIKI_TOPBAR_TOOLTIP", "The Wiki: the chronicle of this playthrough (F9; Shift+F9 for what is selected)"));
 		if (_topBar is not null)
 		{
-			_topBar.PediaPressed += () => _pediaView.Toggle();
+			_topBar.WikiPressed += () => _wikiView.Toggle();
 		}
-		gui.TypingElsewhere ??= () => _pediaView.IsTyping;
+		gui.TypingElsewhere ??= () => _wikiView.IsTyping;
 	}
 
 	/// <summary>The page of what is selected on the map: a unit, else a province; none with nothing selected.</summary>
-	private Interface.Pedia.CPediaAddress? SelectedPage()
+	private Interface.Wiki.CWikiAddress? SelectedPage()
 	{
 		if (_mapView?.Units.First is { } unit)
 		{
-			return new Interface.Pedia.CPediaAddress(Interface.Pedia.EPediaKind.Unit, unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			return new Interface.Wiki.CWikiAddress(Interface.Wiki.EWikiKind.Unit, unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		}
 		return _mapView is { SelectedProvince: > 0 } map
-			? new Interface.Pedia.CPediaAddress(Interface.Pedia.EPediaKind.Province, map.SelectedProvince.ToString(System.Globalization.CultureInfo.InvariantCulture))
+			? new Interface.Wiki.CWikiAddress(Interface.Wiki.EWikiKind.Province, map.SelectedProvince.ToString(System.Globalization.CultureInfo.InvariantCulture))
 			: null;
 	}
 
@@ -1095,11 +1095,11 @@ public partial class CSession : Node
 						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
 				};
 				// A box of theirs typed into takes the keyboard from the game's own edit box (modwindows.md, section 7) - and
-				// OpenHOI3Pedia's address box the same.
-				gui.TypingElsewhere = () => _modWindowsView.IsTyping || _pediaView?.IsTyping == true;
+				// the Wiki's address box the same.
+				gui.TypingElsewhere = () => _modWindowsView.IsTyping || _wikiView?.IsTyping == true;
 				_modWindowsView.Texture = pictureOf;
 			}
-			MakePedia(gui, pictureOf);
+			MakeWiki(gui, pictureOf);
 
 			// Messages: the log on the bottom bar, and the popups beside the events.
 			var messageLog = new CMessageLogView
@@ -1343,7 +1343,7 @@ public partial class CSession : Node
 		// A game watched with nobody played has its encyclopedia too.
 		if (Player is null)
 		{
-			MakePedia(gui, PictureLookup(gui));
+			MakeWiki(gui, PictureLookup(gui));
 		}
 		_simulation.DayPassed += () => _unitsMoved = true;
 		_simulation.DayPassed += DecideAutosave;
@@ -1434,7 +1434,7 @@ public partial class CSession : Node
 		// section 1). The console goes through its history on Up and Down.
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
 			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
-		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _pediaView?.IsTyping == true
+		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _wikiView?.IsTyping == true
 			? (true, true)
 			: (gui.KeyboardFocus is { HasKeyboard: true }, _console?.IsOpen == true);
 		_mapView.WheelHeld = mainWindow;
@@ -2057,7 +2057,7 @@ public partial class CSession : Node
 	private bool _debugSavesSaid;
 
 	private CModWindows? _modWindowsView;
-	private CPediaWindow? _pediaView;
+	private CWikiWindow? _wikiView;
 	private Content.Windows.IModPages? _modWindows;
 	private bool _modWindowsFailed;
 
@@ -2750,16 +2750,16 @@ public partial class CSession : Node
 			modWindows.Toggle();
 			return;
 		}
-		// OpenHOI3Pedia on F9, a key the original leaves free; with Shift, at the page of what is selected (pedia.md, section 5).
-		if (_pediaView is { } pedia && key.Keycode == CPediaWindow.ToggleKey)
+		// the Wiki on F9, a key the original leaves free; with Shift, at the page of what is selected (wiki.md, section 5).
+		if (_wikiView is { } wiki && key.Keycode == CWikiWindow.ToggleKey)
 		{
 			if (key.ShiftPressed && SelectedPage() is { } here)
 			{
-				pedia.Show(here);
+				wiki.Show(here);
 			}
 			else
 			{
-				pedia.Toggle();
+				wiki.Toggle();
 			}
 			return;
 		}
@@ -3517,17 +3517,17 @@ public partial class CSession : Node
 			{
 				_victoryConditions?.Toggle();
 			}
-			else if (argument == "--screen=pedia")
+			else if (argument == "--screen=wiki")
 			{
-				// OpenHOI3Pedia as F9 shows it, on the player's country (pedia.md).
-				_pediaView?.Toggle();
+				// the Wiki as F9 shows it, on the player's country (wiki.md).
+				_wikiView?.Toggle();
 			}
-			else if (argument.StartsWith("--screen=pedia:", System.StringComparison.Ordinal))
+			else if (argument.StartsWith("--screen=wiki:", System.StringComparison.Ordinal))
 			{
-				// The same at an address: --screen=pedia:ohp://battle/2206.
-				if (Interface.Pedia.CPediaAddress.Parse(argument["--screen=pedia:".Length..]) is { } address)
+				// The same at an address: --screen=wiki:wiki://battle/2206.
+				if (Interface.Wiki.CWikiAddress.Parse(argument["--screen=wiki:".Length..]) is { } address)
 				{
-					_pediaView?.Show(address);
+					_wikiView?.Show(address);
 				}
 			}
 			else if (argument == "--screen=modwindows")
