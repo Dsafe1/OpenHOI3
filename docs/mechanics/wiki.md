@@ -535,7 +535,8 @@ window's own measures - the infobox's 300, a flag, a chart's height - grow with 
 tab after the one shown, left behind it as a browser does; with Shift as well, in front. A bar of them stands above the
 page, always, as a browser's, with a "+" after them that opens a new tab at the main page, in front (Ctrl+T the same);
 each titled by its page's title (the link's words until it is made; shortened past 30
-letters, the whole and its address on hover), closed by its cross, the middle button or Ctrl+W; closing the last hides
+letters, the whole and its address on hover - the window's own tooltip, the library's of a clipped tab not shown
+(`NoTooltip`), so the title is not said twice), closed by its cross, the middle button or Ctrl+W; closing the last hides
 the window, as F9 does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
 pages, and how far down each page stood. Only the tab shown has its page made, and only while no hours run.
 

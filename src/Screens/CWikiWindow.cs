@@ -734,7 +734,9 @@ public sealed partial class CWikiWindow : Node
 			CWikiTab tab = _tabs[i];
 			bool open = true;
 			string title = tab.Title.Length > 30 ? tab.Title[..29].TrimEnd() + "…" : tab.Title;
-			bool selected = ImGui.BeginTabItem(title + "###wikitab" + tab.Id, ref open, tab == _selectTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
+			// The library's own tooltip of a clipped tab is not shown: the window's below says the title already, and its address.
+			ImGuiTabItemFlags flags = ImGuiTabItemFlags.NoTooltip | (tab == _selectTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
+			bool selected = ImGui.BeginTabItem(title + "###wikitab" + tab.Id, ref open, flags);
 			if (ImGui.IsItemHovered() || _forcedTabTip && tab == Tab)
 			{
 				Tooltip(tab.Title + "\n" + tab.Current);
