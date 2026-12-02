@@ -21,8 +21,8 @@ public static class CWikiLeaderPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		CPlaythroughTable rank = r.T("leader_rank"), skill = r.T("leader_skill"), traits = r.T("leader_trait"), given = r.T("unit_leader"), ended = r.T("battle_ended");
-		CPlaythroughTable fought = r.T("battle_unit"), removed = r.T("unit_removed");
+		CPlaythroughTable rank = r.T("leader_rank"), skill = r.T("leader_skill"), traits = r.T("leader_trait"), given = r.T("unit_leader");
+		CPlaythroughTable removed = r.T("unit_removed");
 		string name = r.Leader(id), Name = CWikiWords.Capital(name);
 		// One who left service - killed, or gone - is told in the past.
 		CPlaythroughTable leftTable = r.T("leader_left");
@@ -31,43 +31,8 @@ public static class CWikiLeaderPage
 		string service = leader.Type switch { ELeaderType.Land => w.Text("WIKI_SERVICE_ARMY", "army"), ELeaderType.Sea => w.Text("WIKI_SERVICE_NAVY", "navy"), _ => w.Text("WIKI_SERVICE_AIR", "air force") };
 		string tag = leader.Country?.Value ?? "";
 
-		// The battles fought: by battle, the camp he fought for, the engagements he was in - a side led, or a unit of his
-		// fighting - and the units of his that fought. The game names a side's highest-ranked leader alone, so a general
-		// whose division fought under a corps' commander is found by the division's rows; and it names an army's general
-		// under an air attack too, which is not his battle (LeaderFits).
-		var byBattle = new Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)>();
-		void Count(int engagement, int camp, int unit)
-		{
-			int battle = r.BattleOf(engagement);
-			if (!byBattle.TryGetValue(battle, out var was))
-			{
-				byBattle[battle] = was = (camp, new HashSet<int>(), new List<int>());
-			}
-			was.Engagements.Add(engagement);
-			if (unit != 0 && !was.Units.Contains(unit))
-			{
-				was.Units.Add(unit);
-			}
-		}
-		foreach ((string column, int side) in new[] { ("attacker_leader", 1), ("defender_leader", 2) })
-		{
-			foreach (int row in ended.Where(CWikiRecord.C(ended, column), id))
-			{
-				var e = r.Eng(ended[row, CWikiRecord.C(ended, "battle")]);
-				if (r.LeaderFits(id, e.Kind))
-				{
-					Count(e.Number, r.Camp(e.Number, side), 0);
-				}
-			}
-		}
-		foreach (int row in fought.Where(CWikiRecord.C(fought, "leader"), id))
-		{
-			int engagement = fought[row, CWikiRecord.C(fought, "battle")];
-			if (r.IsEngagement(engagement) && r.LeaderFits(id, r.Eng(engagement).Kind))
-			{
-				Count(engagement, r.Camp(engagement, fought[row, CWikiRecord.C(fought, "side")]), fought[row, CWikiRecord.C(fought, "unit")]);
-			}
-		}
+		// The battles fought: by battle, the camp he fought for, the engagements he was in and his units that fought.
+		var byBattle = r.LeaderBattles(id);
 		int won = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
 		int lost = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) != p.Value.Camp);
 		int undecided = byBattle.Count - won - lost;
@@ -286,9 +251,14 @@ public static class CWikiLeaderPage
 				table.Keys.Add(keys.ToArray());
 			}
 			var battles = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
+			if (Inflicted(r, id, name) is { } inflicted)
+			{
+				battles.Text(Plain(inflicted));
+			}
 			battles.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(battles);
 		}
+		AddCircumstances(r, page, id);
 		return page;
 	}
 
@@ -315,6 +285,74 @@ public static class CWikiLeaderPage
 			: w.Text("WIKI_LEADER_FOUGHT", "In this playthrough $NAME$ has fought $N$, winning $W$ and losing $L$$REST$.", ("NAME", name), ("N", counted),
 				("W", w.CountNone(won)), ("L", w.CountNone(lost)),
 				("REST", won + lost < battles.Count ? w.Text("WIKI_THE_REST_UNDECIDED", ", the rest undecided") : ""));
+	}
+
+	/// <summary>
+	/// What his sides inflicted in his land battles against what they lost, a sentence: "In Rommel's battles on land, the
+	/// side Rommel fought on cost the enemy 52,000 men and lost 31,000, 1.7 times what it lost." Null where the record has
+	/// nothing dealt to tell (<see cref="CWikiRecord.LeaderInflicted"/>).
+	/// </summary>
+	private static string? Inflicted(CWikiRecord r, int id, string name)
+	{
+		CWikiWords w = r.Words;
+		(long dealt, long lost) = r.LeaderInflicted(id);
+		long inflicted = CWikiRecord.Men(dealt), men = CWikiRecord.Men(lost);
+		if (inflicted <= 0)
+		{
+			return null;
+		}
+		return r.Ratio(inflicted, men) is { } ratio
+			? w.Text("WIKI_LEADER_INFLICTED_RATIO", "In $NAME$'s battles on land, the side $NAME$ fought on cost the enemy $N$ and lost $M$: it inflicted $RATIO$.",
+				("NAME", name), ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men")), ("M", CWikiWords.Figure(men)), ("RATIO", ratio))
+			: w.Text("WIKI_LEADER_INFLICTED", "In $NAME$'s battles on land, the side $NAME$ fought on cost the enemy $N$.",
+				("NAME", name), ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men")));
+	}
+
+	/// <summary>The fewest battles decided a commander's record by circumstance is told for: fewer say nothing of him.</summary>
+	public const int CircumstanceBattles = 5;
+
+	/// <summary>
+	/// His record by circumstance, in the statistics (<see cref="CWikiRecord.LeaderRecordBy"/>): a narrow table for each of
+	/// the ground, the weather and the season, a row for each with battles - battles, won, lost and the share of those
+	/// decided that his side won.
+	/// </summary>
+	private static void AddCircumstances(CWikiRecord r, CWikiPage page, int id)
+	{
+		CWikiWords w = r.Words;
+		// Battles decided, not fought: an airman's are nearly all undecided, and a rate of one battle says nothing.
+		if (r.LeaderBattles(id).Count(p => r.Victor(p.Key) != 0) < CircumstanceBattles)
+		{
+			return;
+		}
+		var rows = r.LeaderRecordBy(id);
+		var stat = new CWikiSection(w.Text("WIKI_STAT_CIRCUMSTANCE", "Record by circumstance"));
+		foreach ((int group, string heading) in new[] { (CWikiCircumstance.Ground, w.Text("WIKI_COL_GROUND", "Ground")),
+			(CWikiCircumstance.Weather, w.Text("WIKI_COL_WEATHER", "Weather")), (CWikiCircumstance.Season, w.Text("WIKI_COL_SEASON", "Season")) })
+		{
+			var mine = rows.Where(x => x.Group == group).ToList();
+			if (mine.Count == 0)
+			{
+				continue;
+			}
+			var table = new CWikiTable { Fit = true };
+			table.Columns.AddRange(new[] { (heading, false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
+				(w.Text("WIKI_COL_LOST", "Lost"), true), (w.Text("WIKI_COL_WIN_RATE", "Win rate"), true) });
+			foreach (var row in mine)
+			{
+				int decided = row.Won + row.Lost;
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(row.Label), Plain(CWikiWords.Figure(row.Battles)), Plain(row.Won > 0 ? CWikiWords.Figure(row.Won) : "–"),
+					Plain(row.Lost > 0 ? CWikiWords.Figure(row.Lost) : "–"),
+					Plain(decided > 0 ? (row.Won * 100 / decided).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%" : "–") }, false));
+			}
+			stat.Blocks.Add(new CWikiBlock { Table = table });
+		}
+		if (stat.Blocks.Count == 0)
+		{
+			return;
+		}
+		stat.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_CIRCUMSTANCE",
+			"A battle is counted by the ground of its province, on land; by the sky and the season most of his engagements in it began in, and at night, on frozen ground or in mud where half of them did. Win rate: of the battles decided.") });
+		page.Statistics.Add(stat);
 	}
 
 	private static string Says(List<CWikiRun> runs) => string.Concat(runs.Select(x => x.Text));

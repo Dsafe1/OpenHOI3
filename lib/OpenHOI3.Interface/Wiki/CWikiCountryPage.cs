@@ -261,6 +261,7 @@ public static class CWikiCountryPage
 				Plain(".")));
 			warSection.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(warSection);
+			AddEnemies(r, page, tag, subject, fighting);
 			if (wars.Count > 1)
 			{
 				losses.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(total.Men)), Plain(CWikiWords.Figure(total.Ships)),
@@ -507,6 +508,67 @@ public static class CWikiCountryPage
 			section.Blocks.Add(new CWikiBlock { Fold = fold });
 		}
 		return section;
+	}
+
+	/// <summary>How many enemies the table lists before "Show all".</summary>
+	public const int EnemiesShown = 15;
+
+	/// <summary>
+	/// Its enemies (<see cref="CWikiRecord.Enemies"/>), a section after its wars: a sentence of how many and which it fought
+	/// most, then a sortable table, the most battles first - each country with its flag, battles, won–lost, the men it and
+	/// the enemy lost in them, the provinces taken from it and lost to it, the convoy ships sunk each way; a column of
+	/// nothing left out.
+	/// </summary>
+	private static void AddEnemies(CWikiRecord r, CWikiPage page, string tag, string subject, bool fighting)
+	{
+		CWikiWords w = r.Words;
+		var enemies = r.Enemies(tag);
+		if (enemies.Count == 0)
+		{
+			return;
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_ENEMIES", "Enemies"));
+		var most = enemies[0];
+		string count = w.Counted(enemies.Count, "WIKI_N_COUNTRIES", "country", "countries");
+		section.Text(Join(Plain(fighting
+				? w.Text("WIKI_ENEMIES_HAS_FOUGHT", "$NAME$ has fought $N$", ("NAME", subject), ("N", count))
+				: w.Text("WIKI_ENEMIES_FOUGHT", "$NAME$ fought $N$", ("NAME", subject), ("N", count))),
+			most.Battles > 0 && enemies.Count > 1
+				? w.Runs("WIKI_ENEMIES_MOST", "; the most battles against $C$, $N$", ("C", Prose(r, most.Country)), ("N", Plain(CWikiWords.Figure(most.Battles))))
+				: new List<CWikiRun>(),
+			Plain(".")));
+		var columns = new (string Header, Func<CWikiEnemy, long> Value)[]
+		{
+			(w.Text("WIKI_COL_BATTLES", "Battles"), e => e.Battles),
+			(w.Text("WIKI_COL_WON_LOST", "Won–lost"), e => e.Won + e.Lost),
+			(w.Text("WIKI_COL_MEN_LOST", "Men lost"), e => e.MenLost),
+			(w.Text("WIKI_COL_ENEMY_MEN_LOST", "Enemy men lost"), e => e.EnemyMenLost),
+			(w.Text("WIKI_COL_PROVINCES_TAKEN", "Provinces taken"), e => e.ProvincesTaken),
+			(w.Text("WIKI_COL_PROVINCES_LOST", "Provinces lost"), e => e.ProvincesLost),
+			(w.Text("WIKI_COL_CONVOY_SUNK", "Convoy ships sunk"), e => e.ConvoySunk),
+			(w.Text("WIKI_COL_CONVOY_LOST", "Convoy ships lost"), e => e.ConvoyLost),
+		};
+		var shown = Enumerable.Range(0, columns.Length).Where(i => enemies.Any(e => columns[i].Value(e) != 0)).ToList();
+		var table = new CWikiTable { Sortable = true, Cap = EnemiesShown };
+		table.Columns.Add((w.Text("WIKI_COL_COUNTRY", "Country"), false));
+		table.Columns.AddRange(shown.Select(i => (columns[i].Header, true)));
+		foreach (CWikiEnemy e in enemies)
+		{
+			var cells = new List<List<CWikiRun>> { Country(r, e.Country) };
+			var keys = new List<IComparable> { r.Country(e.Country) };
+			foreach (int i in shown)
+			{
+				long value = columns[i].Value(e);
+				// Won–lost is two figures; it sorts by the battles won.
+				cells.Add(Plain(i == 1 ? (e.Won + e.Lost > 0 ? $"{e.Won}–{e.Lost}" : "–") : value != 0 ? CWikiWords.Figure(value) : "–"));
+				keys.Add(i == 1 ? e.Won : value);
+			}
+			table.Rows.Add((cells, false));
+			table.Keys.Add(keys.ToArray());
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ENEMIES",
+			"Battles in which the two stood in opposing camps, a battle of coalitions counted for each enemy in it, and the men each lost in them (a point of a brigade's strength is a hundred men); provinces whose control passed between them; convoy ships their raiders sank.") });
+		page.Sections.Add(section);
 	}
 
 	/// <summary>A title up to its first " (" or " - ": "Danzig or War" of "Danzig or War - WAR!".</summary>
