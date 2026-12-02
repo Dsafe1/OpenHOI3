@@ -162,18 +162,44 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   named it.
 - **Encirclement**: who was trapped and by whom, when, how large, how many provinces, whether a port still supplied it,
   how it ended - relieved, broke out, destroyed, overrun, dissolved, or with the war - and every division lost in it.
-- **Country**: a large flag, capital, head of state, alliance, IC, army now (the record's last month), overlord;
-  annexed: its end and who succeeded it; its growth from the first month counted to the last; its government, each
-  post's holder with personality and since when; its wars, each with its side, dates and outcome; its history as a
-  timeline - "4 January – …" under each year - events by title opening to their text, decisions (one with its same-day
-  event, one line), wars, annexations, alliances, puppet and freed, laws, ministers (a post swapped more than three
-  times in a year one line); when its fuel ran out; statistics - casualties by war, losses by cause, IC, men under arms
-  and manpower, stockpiles (supplies, fuel, money) and resources a month, research a year by name and level, and the
-  technology levels it was the first in the world to research.
+- **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
+  row), IC today, army now (the record's last month; no row before a month is counted or with none), overlord;
+  annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
+  Kingdom**"), its heads of state and government, the enemies of the wars it is fighting (three by name, then how many
+  others), and its industry and army from the first month counted to today - the industry ending at the infobox's
+  figure. Then, in this order:
+  - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
+  - **Wars**: one sentence - "has fought in" while a war of its goes on, "fought in" after; a loss of none left out of
+    it - and a table of each war's side, dates (a war still fought "1 Sep 1939 – present", one fought as the record
+    began dated from its first day) and outcome.
+  - **History**: a year a fold ("1939", "23 entries"; every year open for 80 entries or fewer, else only the latest),
+    holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
+    freed, in bold; events by title, each opening to its text; decisions ("Decision: Blitzkrieg"); the day's laws, one
+    entry ("Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)");
+    the day's appointments, one entry, a minister given several posts named once ("Appointed Franz Seldte (Armament
+    Minister), …"). A post that changed hands more than three times in a year is one entry ("… held the post of
+    Armament Minister in turn; it changed hands four times by 17 November"). An event or a decision that came again in
+    a year - BlackICE fires some every day - is one entry at its first day with a muted "— seven times, until 8
+    January". A decision whose event fired the same day is that event's entry where the event's title begins with the
+    decision's or the two agree up to a " (" or a " - " ("Danzig or War (Last chance for peace)" and "Danzig or War -
+    WAR!"). An event whose title nothing localises is left out; a decision whose `_title` nothing localises too.
+  - **Research**: a sentence - "Germany researched 362 technology levels between 1936 and 1941, the most in 1940
+    (98). It was the first in the world to reach 178 of them." - then a year a fold ("1940", "98 levels"; only the
+    latest open) holding a line for each folder in the files' order (`TechnologyFolders`), its technologies in the
+    files' order, the levels of a year one range ("Industrial Efficiency 1–2"), one of a single level by its name, one
+    it was the first in the world to reach in bold. Only what the research screen shows is told, in the counts too: a
+    technology the game declares, in a folder the files list, that the localisation names. All 284 of the base game's
+    have a folder; of BlackICE's 1,585 only 855 do - the rest hidden (`zDD-invisible_techs.txt` and the like, often
+    `allow = { has_country_flag = impossible }`) and handed out by events, so a BlackICE game of a few days has no
+    research to tell.
+  - **Statistics**: IC, men under arms and manpower, stockpiles (supplies, fuel, money) and resources a month - each
+    chart's figure "Amount held" - and when its fuel ran out (in the lead); losses by cause; casualties by war, only
+    for two wars or more.
 
 An event's title and text are worded now, from the country's scope, as its window would word them: who it fired from is
-not in the record. One whose title is not localised is named by its key; one no longer declared, by its number; a
-title's closing full stop is dropped.
+not in the record. One whose title is not localised is named by its key - left out of a country's history, where the
+title is the entry (`CWikiRecord.EventTitled`: a title the localisation gives or the file writes out in words, not a
+key such as `EVTNAME990000`); one no longer declared, by its number; a title's closing full stop is dropped.
 
 ## 5. The window
 
@@ -409,6 +435,15 @@ the mod window's canvas, `CImGuiCanvas`.
   nouns, articles, a unit's end; a battle's page from a battle the record told - its name, sides, losses, story and
   order of battle; the main page, for a player and for a game watched; a province's page and a sortable list; search
   by every word, accents aside; a country's government and wars, a politician's page, the countries list.
+- `WikiCountryTests`: a country's infobox and lead (government, head of government, no army or alliance row that says
+  nothing, "The" before a name that takes it); a war still fought in the present perfect, dated open, no casualties
+  table for one war; the history's folds, a day's entries in their order, laws and appointments of a day one entry, an
+  event of three days one entry with its muted count, a decision under its event's stem, an unlocalised event left
+  out; research by folder, a range of levels, a one-level technology unnumbered, firsts in bold, a hidden technology
+  counted nowhere.
+- `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
+  save, and `GER`, `ITA` of a nine-day BlackICE 15.1 game (its daily events one entry each; no research section - every
+  technology it gained in those days is a hidden one).
 - `OpenHOI3.SaveCheck wiki <install> <1942 save> ...` on a 1936-1942 game: every kind of page made, its words read
   through. On 2 December three reviewers read 23 pages of it - structure, the record's use and the English - and what
   they found was mended (`openhoi3-experiment/review/` outside the repository).
