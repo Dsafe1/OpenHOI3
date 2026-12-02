@@ -107,7 +107,9 @@ public static class CWikiPocketPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUPPLIED_BY_SEA", "Supplied by sea"), Value = Plain(bySea ? w.Text("WIKI_YES", "Yes") : w.Text("WIKI_NO", "No")) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(Fate(w, outcome)) });
 
-		page.Lead.AddRange(w.Runs("WIKI_POCKET_LEAD", "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, were cut off from their homeland by $E$$SEA$. ",
+		page.Lead.AddRange(w.Runs(divisions == 1 ? "WIKI_POCKET_LEAD_ONE" : "WIKI_POCKET_LEAD", divisions == 1
+				? "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, was cut off from its homeland by $E$$SEA$. "
+				: "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, were cut off from their homeland by $E$$SEA$. ",
 			("NAME", Bold(name)), ("DATE", Plain(w.Date(formed))), ("D", Plain(w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"))), ("C", Prose(r, trapped)),
 			("M", Plain(CWikiWords.Figure(men))), ("E", Prose(r, encircler)), ("SEA", Plain(bySea ? w.Text("WIKI_POCKET_SEA", ", though a port still supplied them by sea") : ""))));
 		string after = w.Counted(days, "WIKI_N_DAYS", "day", "days");
