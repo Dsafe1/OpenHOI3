@@ -31,27 +31,11 @@ public static class CWikiWarPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		CPlaythroughTable started = r.T("war_started"), sides = r.T("war_side"), endedWar = r.T("war_ended");
+		CPlaythroughTable started = r.T("war_started"), endedWar = r.T("war_ended");
 		CWar game = r.State.Wars[war - 1];
 
 		// The sides: who joined which, and left; a war under way as the record began has its sides from the game.
-		var members = new Dictionary<string, (int Side, long Joined, long Left)>();
-		foreach (int row in sides.Where(CWikiRecord.C(sides, "war"), war))
-		{
-			string tag = r.Text(sides[row, CWikiRecord.C(sides, "country")]);
-			int side = sides[row, CWikiRecord.C(sides, "attacking")] == 1 ? 1 : 2;
-			bool joined = sides[row, CWikiRecord.C(sides, "joined")] == 1;
-			(int Side, long Joined, long Left) was = members.GetValueOrDefault(tag, (side, -1L, -1L));
-			members[tag] = joined ? (side, was.Joined < 0 ? sides.Hours[row] : was.Joined, -1) : (was.Side, was.Joined, sides.Hours[row]);
-		}
-		foreach (var tag in game.Attackers)
-		{
-			members.TryAdd(tag.Value, (1, -1, -1));
-		}
-		foreach (var tag in game.Defenders)
-		{
-			members.TryAdd(tag.Value, (2, -1, -1));
-		}
+		Dictionary<string, (int Side, long Joined, long Left)> members = r.WarMembers(war);
 		string lead1 = game.Attackers.Count > 0 ? game.Attackers[0].Value : members.Where(m => m.Value.Side == 1).OrderBy(m => m.Value.Joined).Select(m => m.Key).FirstOrDefault() ?? "";
 		string lead2 = game.Defenders.Count > 0 ? game.Defenders[0].Value : members.Where(m => m.Value.Side == 2).OrderBy(m => m.Value.Joined).Select(m => m.Key).FirstOrDefault() ?? "";
 		List<string> Side(int side, string lead) => members.Where(m => m.Value.Side == side).OrderBy(m => m.Key != lead).ThenBy(m => m.Value.Joined)
@@ -786,7 +770,7 @@ public static class CWikiWarPage
 		{
 			long hour = months.Hours[row];
 			if (!landUnit.Contains(months[row, CWikiRecord.C(months, "unit")])
-				|| !members.TryGetValue(r.Text(months[row, CWikiRecord.C(months, "owner")]), out var m) || hour < m.Joined - 31 * 24 || (m.Left > 0 && hour > m.Left))
+				|| !members.TryGetValue(r.Text(months[row, CWikiRecord.C(months, "owner")]), out var m) || !CWikiRecord.InWarAt(m, hour))
 			{
 				continue;
 			}

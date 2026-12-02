@@ -15,7 +15,8 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
-/// days counted as its dates give them, as a battle's are, and a siege judged on those days.
+/// days counted as its dates give them, as a battle's are, and a siege judged on those days; a campaign's men in the
+/// field counted, as its war's men under arms are, while each country was in the war.
 /// </summary>
 public class WikiAgreementTests
 {
@@ -180,5 +181,35 @@ public class WikiAgreementTests
 		CWikiPage warszawa = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "101"))!;
 		Assert.Equal("Siege of Warszawa", warszawa.Title);
 		Assert.Contains(Texts(warszawa), t => t.EndsWith("The battle ended on 23 September 1939, after 14 days."));
+	}
+
+	[Fact]
+	public void A_campaigns_men_in_the_field_count_each_country_while_it_was_in_the_war()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "101"))!;
+		CWikiChart chart = campaign.Statistics.Single(s => s.Heading == "Men in the field").Blocks.Single().Chart!;
+		int Day(int month) => (int)(At(month, 1) / CGameState.HoursPerDay);
+
+		// 1 September: Germany's 10,000 and Hungary's 2,000; Poland's 8,000, not the United Kingdom's 5,000 - it joined on
+		// 5 October, more than a month after. 1 October: Hungary had left on 20 September; the United Kingdom is counted
+		// from the first of the month it joined in, as the war's men under arms count it.
+		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
+			chart.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
+		CWikiInfoRow start = campaign.Infobox[campaign.Infobox.FindIndex(row => row.Label == "Strength (at start)") + 1];
+		Assert.Equal(("12,000 men", "8,000 men"), (Says(start.Left!), Says(start.Right!)));
+
+		// The war's own chart, wherever they stood, by the same rule.
+		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		CWikiChart armies = war.Statistics.Single(s => s.Heading == "Men under arms").Blocks.Single().Chart!;
+		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
+			armies.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
+	}
+
+	private sealed class PointComparer : IEqualityComparer<(int Day, long[] Values)>
+	{
+		public bool Equals((int Day, long[] Values) a, (int Day, long[] Values) b) => a.Day == b.Day && a.Values.SequenceEqual(b.Values);
+
+		public int GetHashCode((int Day, long[] Values) point) => point.Day;
 	}
 }
