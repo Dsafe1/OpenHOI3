@@ -152,7 +152,10 @@ with an air unit at home (`mapunits.md`, section 9).
 **A click on the large air base is asked before any counter** and picks the next of the player's
 air units based there, as a click on the small picture does in the other modes; the small
 pictures cannot be clicked in this mode. `confirmed`. That is how an air unit at its base is
-picked in the air mode, whatever stands over it. *Ours:* the large pictures,
+picked in the air mode, whatever stands over it. The original's own hit test, read later, scores
+the large pictures as any picture, so that a counter under the pointer beats them
+(`reversing/findings/FINDINGS-seaair.md`, section 6); here the air base wins all the same, on the user's word of
+2026-12-02 (`docs/compatibility.md`, entry 45). *Ours:* the large pictures,
 frames and all, are worked out with the icons once a day and when the mode is chosen, where
 the original changes an air base's frame as a unit comes and goes.
 

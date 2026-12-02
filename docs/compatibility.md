@@ -779,6 +779,19 @@ decision is the project's.
 | why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opens only what is selected (entry 42) |
 | to undo | leave `CMapView.WikiClicked` unset and have `CSession.WikiClick` take nothing; the screens' marks are then never asked |
 
+## 45. In the air mode a click on the large air base wins over a counter on it
+
+**Decided** 2026-12-02, asked of the loose end left when the small pictures were taken off the air and the naval modes:
+"The air base icon should win". Numbered 45, as 40 to 44 are taken by the Wiki's entries on its branch.
+
+| | |
+| --- | --- |
+| the original | asks the two large pictures of the air and the naval modes first, but scores them as it scores any picture under the pointer, so a counter under the pointer beats the large air base and takes the click (`reversing/findings/FINDINGS-seaair.md`, section 6, read 2026-11-13) |
+| here | in the air mode the large air base is asked before any counter and wins: a click on it picks the next of the player's air units based there, whatever stands over it (`mechanics/airmap.md`, section 5). The naval mode's large port is asked after the counters, as the reading has it |
+| a mod loses | nothing a file says: which of the two takes a click is the engine's alone |
+| why | in the air mode the air base is what the player is there to pick, and a land unit's counter standing on it would otherwise hide every air unit based there |
+| to undo | ask the air mode's large air base (`CAirMapLayer.AirBaseAt`) after the counters in `CMapView`'s click, as the naval mode's large port is |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

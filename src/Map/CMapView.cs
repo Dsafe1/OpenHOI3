@@ -1898,7 +1898,8 @@ public partial class CMapView : Node2D
 			return;
 		}
 		// In the air map mode a large air base is asked before any counter, which is
-		// how an air unit at its base is picked whatever stands over it.
+		// how an air unit at its base is picked whatever stands over it - where the original
+		// lets a counter under the pointer win (docs/compatibility.md, entry 45).
 		CUnit? unit = null;
 		bool building = false;
 		CUnit? lone = _units.Single;
