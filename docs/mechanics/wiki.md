@@ -547,7 +547,9 @@ again - is drawn at once and not made again; on another day, or on Refresh, it i
 page where it was left, scrolled as it was, its folds, sorts and "Show all" as they were: what is open is kept by the
 page's address and the part's number among the parts of the page that open and shut, in the page's order
 (`CWikiFind.Parts`) - the same however much else is open and when the page is made again as it was - and a table's
-sort the same way. Home and End, where nothing is typed, go to the page's top and foot.
+sort the same way, with its headings: a page that gains a part before a sorted table, made again on another day, moves
+the numbers, and a sort kept for one table is taken up only by one of the same headings, and never by a column a table
+lacks - that sorts nothing. Home and End, where nothing is typed, go to the page's top and foot.
 
 **The contents.** Under the lead (and under the infobox where it does not float), a box "Contents" that folds: the
 sections numbered, then the statistics' chapter and its sections under it, 8.1, 8.2; a click scrolls to the heading,

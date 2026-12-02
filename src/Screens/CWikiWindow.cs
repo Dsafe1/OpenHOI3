@@ -2484,12 +2484,22 @@ public sealed partial class CWikiWindow : Node
 	private int[] Body(CWikiTable table) =>
 		_bodies.GetValue(table, t => Enumerable.Range(0, t.Rows.Count).Where(i => !t.Rows[i].Total).ToArray());
 
+	/// <summary>
+	/// Where a table's sort is kept: the page, the table's place on it and its headings - so that a sort left on one table
+	/// is not taken up by another that comes to stand in its place, as when the page gains a part before it.
+	/// </summary>
+	private string SortKey(CWikiTable table, string what) =>
+		(_drawing is { } page ? page.Address + "#" : "") + what + "#" + _headings.GetValue(table, t => string.Join("|", t.Columns.Select(c => c.Header)));
+
+	/// <summary>Each sortable table's headings joined, made once a table and not at each frame's draw.</summary>
+	private readonly System.Runtime.CompilerServices.ConditionalWeakTable<CWikiTable, string> _headings = new();
+
 	/// <summary>A table's body rows in the order shown: as its reader sorted it, kept by the page and the table's place, else as made.</summary>
 	private int[] Order(CWikiTable table, string key)
 	{
 		int[] body = Body(table);
 		bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
-		if (!sortable || _drawing is not { } page || !Tab.Sorted.TryGetValue(page.Address + "#" + key, out var sorted))
+		if (!sortable || _drawing is null || !Tab.Sorted.TryGetValue(SortKey(table, key), out var sorted))
 		{
 			return body;
 		}
@@ -2498,6 +2508,11 @@ public sealed partial class CWikiWindow : Node
 			return kept.Item3;
 		}
 		int column = sorted.Column;
+		// A kept sort by a column the table does not have sorts nothing: never a key read past a row's end.
+		if (column < 0 || column >= table.Columns.Count || body.Any(i => column >= table.Keys[i].Length))
+		{
+			return body;
+		}
 		int[] order = body
 			.OrderBy(i => table.Keys[i][column], Comparer<IComparable>.Create((a, b) => a is string x && b is string y
 				? string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase) : a.CompareTo(b))).ToArray();
@@ -2549,7 +2564,7 @@ public sealed partial class CWikiWindow : Node
 				}
 			}
 			bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
-			string sortKey = _drawing is { } page ? page.Address + "#" + what : what;
+			string sortKey = SortKey(table, what);
 			(int Column, bool Down) sorted = Tab.Sorted.TryGetValue(sortKey, out var chosen) ? chosen : (-1, false);
 			if (headers)
 			{
