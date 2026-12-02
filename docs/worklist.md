@@ -2258,9 +2258,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   launcher, and how a mod that ships an engine ships one for each system - BlackICE 16's installer fetches Windows builds
   as releases are today - is the project's and those mods' to decide; a game or a replay between a Windows and a Linux
   machine is not tried; `os.execute` runs a script's `cmd` line through `/bin/sh`; macOS and arm64 are not built.
-- **The convoy arrows want a look beside the original** (2026-11-30, `convoyarrows.md`): built from the reading the day
-  they were found missing, checked by tests only. The German 1936 start shows them in both modes in the original; which of
-  two overlapping arrows is in front was not read and is drawn in the order made.
 - ~~**The plan arrows are given leads the original does not give them** (found 2026-11-30 reading the convoy arrows): the
   automation arrow's points are each province's centre and a quarter-leg past the last, with no point added beyond the
   ends (`reversing/findings/FINDINGS-frontline.md`, section 7), so in the original its first and last points only shape
