@@ -1500,6 +1500,15 @@ public sealed partial class CWikiWindow : Node
 				DrawSection(section, heading++, statistic: true);
 			}
 		}
+		// Its categories, a line at its foot under a faint rule, as an encyclopedia's (CWikiPage.Categories).
+		if (page.Categories.Count > 0)
+		{
+			ImGui.Dummy(new Vec2(0, 10));
+			Rule(BodyWidth(), 0.25f);
+			var line = new List<CWikiRun> { new(_wiki.Words.Text("WIKI_CATEGORIES", "Categories: "), Muted: true) };
+			line.AddRange(page.Categories);
+			DrawRuns(line, BodyWidth());
+		}
 		// A page shorter than its infobox still scrolls to the box's foot.
 		if (ImGui.GetCursorPosY() < _floatBottom)
 		{
@@ -1507,6 +1516,23 @@ public sealed partial class CWikiWindow : Node
 			ImGui.Dummy(Vec2.Zero);
 		}
 		_floatBottom = 0;
+	}
+
+	/// <summary>The item just drawn as a link: the hand over it; a click follows it, a middle or Ctrl click opens it in a tab.</summary>
+	private void Clickable(CWikiAddress target, string title)
+	{
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+		}
+		if (ImGui.IsItemClicked(ImGuiMouseButton.Middle) || (ImGui.GetIO().KeyCtrl && ImGui.IsItemClicked(ImGuiMouseButton.Left)))
+		{
+			_goNew = (target, title, ImGui.GetIO().KeyShift);
+		}
+		else if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+		{
+			_go = target;
+		}
 	}
 
 	/// <summary>
@@ -1778,6 +1804,16 @@ public sealed partial class CWikiWindow : Node
 		{
 			draw.AddText(at + new Vec2(line + 14 + ImGui.CalcTextSize(fold.Label).X, 1), ImGui.GetColorU32(Muted), fold.Count);
 		}
+		// A fold that has a page of its own - a year's - links to it after its count; its heading still opens and shuts it.
+		if (fold.Link is { } foldPage)
+		{
+			Vec2 next = ImGui.GetCursorScreenPos();
+			ImGui.SetCursorScreenPos(at + new Vec2(wide + 14, 1));
+			string see = _wiki.Words.Text("WIKI_FOLD_PAGE", "· see $LABEL$", ("LABEL", fold.Label));
+			ImGui.TextColored(LinkColour, see);
+			Clickable(foldPage, fold.Label);
+			ImGui.SetCursorScreenPos(next);
+		}
 		if (open)
 		{
 			_foldDepth++;
@@ -1814,11 +1850,15 @@ public sealed partial class CWikiWindow : Node
 			float y = ImGui.GetCursorPosY(), whenBottom = y;
 			if (entry.When != last)
 			{
-				ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+				ImGui.PushStyleColor(ImGuiCol.Text, entry.WhenLink is null ? Muted : LinkColour);
 				ImGui.PushTextWrapPos(left + when - 6);
 				ImGui.TextWrapped(entry.When);
 				ImGui.PopTextWrapPos();
 				ImGui.PopStyleColor();
+				if (entry.WhenLink is { } whenPage)
+				{
+					Clickable(whenPage, entry.When);
+				}
 				whenBottom = ImGui.GetCursorPosY();
 			}
 			last = entry.When;
