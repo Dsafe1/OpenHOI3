@@ -583,7 +583,9 @@ first time it is named, as an encyclopedia does; tables and the infobox keep bot
 while the mouse is over it; bold is drawn in the bold font; the infobox's title is larger and bold, its labels bold, a label too long for its column with its value under it. Flags from
 `gfx/flags/<TAG>.tga`; a picture at the top of the infobox, by a file's path or a sprite's name
 (`CSession.PictureLookup`); charts at the window's width with a value axis and time ticks of months or years as the
-span suits, up to four lines. A table's figure columns are as wide as their widest figure; a sortable table sorts by a
+span suits, up to four lines; the axis's gridlines on a step of 1, 2, 2.5 or 5 of a power of ten, always a whole one (never below 1, 2.5 only from
+25), a half step's label
+keeping its half (2.5, 7.5, 12.5k), the window's and a saved page's alike (`CWikiChart.ValueAxis`, `AxisLabel`). A table's figure columns are as wide as their widest figure; a sortable table sorts by a
 heading's click, again the other way. What a page builds its sections of (`CWikiBlock`), each drawn with a small gap after it and none inside it:
 - a **timeline** (`CWikiTimeline`): two columns, the date muted and at least as wide as "30 September" so that the
   years of one history line up, left blank where the entry before gave the same date; the entry beside it, flags and

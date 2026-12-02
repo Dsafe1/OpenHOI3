@@ -2758,18 +2758,14 @@ public sealed partial class CWikiWindow : Node
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		uint grid = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.12f)), label = ImGui.GetColorU32(Muted), ink = ImGui.GetColorU32(ImGuiCol.Text);
 		int x0 = chart.Points[0].Day, x1 = chart.Points[^1].Day;
-		long most = Math.Max(1, chart.Points.Max(p => p.Values.Max()));
-		double magnitude = Math.Pow(10, Math.Floor(Math.Log10(most / 4.0)));
-		double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * magnitude).First(s => most / s <= 5);
-		double top = Math.Ceiling(most / step) * step;
+		(double step, double top) = chart.ValueAxis();
 		float half = ImGui.GetTextLineHeight() / 2;
 		float X(int day) => origin.X + L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
 		float Y(double v) => origin.Y + T + (height - T - B) * (float)(1 - v / top);
 		for (double v = 0; v <= top + 1e-9; v += step)
 		{
 			draw.AddLine(new Vec2(origin.X + L, Y(v)), new Vec2(origin.X + width - R, Y(v)), grid);
-			var invariant = System.Globalization.CultureInfo.InvariantCulture;
-			string text = v >= 1e6 ? (v / 1e6).ToString("0.#", invariant) + "M" : v >= 1e4 ? (v / 1e3).ToString("0", invariant) + "k" : v.ToString("0", invariant);
+			string text = CWikiChart.AxisLabel(v);
 			draw.AddText(new Vec2(origin.X + L - 8 - ImGui.CalcTextSize(text).X, Y(v) - half), label, text);
 		}
 		// Time ticks: every month, every three or six, or every year, as many as the width takes.
