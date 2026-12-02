@@ -445,7 +445,12 @@ public static class CSavePlaythrough
 		return numbers;
 	}
 
-	private static string Quote(string text) => "\"" + text + "\"";
+	/// <summary>
+	/// A text quoted for a list of words, its backslashes and quotes escaped as the reader reads them back
+	/// (<c>ClausewitzParser</c>: a doubled backslash, or one before a quote, is an escape): a unit's name holding a quote -
+	/// which the player may type - would otherwise end the word there and shift every entry after it in its list.
+	/// </summary>
+	private static string Quote(string text) => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
 	private static string Whole(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

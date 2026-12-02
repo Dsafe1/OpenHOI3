@@ -261,6 +261,11 @@ openhoi_playthrough=
   no `open_hour`, and a save from before it was kept (2 December 2026) reads as one made on the hour. **Until then** the
   loaded game was the next hour's baseline, so what commands did between the last hour and a save was never told:
   `war_started`, `war_side`, `unit_created`, `unit_renamed`, `ship_sunk` and the rest lost to a load.
+- **A text in the open part's lists** - a tag, a fact's key or value, a unit's name in the open hour - is quoted with
+  its backslashes and quotes escaped, `\\` and `\"`, as the reader reads them back (2 December 2026): a name the
+  player typed with a quote in it would otherwise end its word early and shift every entry after it. The tables'
+  texts are packed and need none. The unit's own `name="..."` elsewhere in the save is written as the original writes
+  it, unescaped.
 - So a game saved and loaded records on as it would have, and **a record read and written again is the same, word for
   word** (`CPlaythroughCheck`, section 8).
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
@@ -325,7 +330,8 @@ every read of the game (`modwindows.md`):
   as the last hour saw them kept with its end, the joiner still to be told - a division attached to a corps, the
   corps given a general and set down in another province, and a division lent to another country, by commands but the
   move: the open hour read back entry for entry as written, and the next two hours told row for row as without the
-  load.
+  load; and a unit named with quotes and backslashes at the last hour, renamed while paused, its old name read back
+  whole and the entry after it in its place.
 - `OpenHOI3.SaveCheck reload <install> 1936.3.1 72 enhanced`, 2026-12-01: the game saved on 1 March 1936, loaded, and
   both run 72 hours. Every row recorded before the save is the same in both, in all 35 tables, and the battles' numbers
   go on alike - battle 13, fought in the same province, is 13 in both. The two games themselves part in the first hour
