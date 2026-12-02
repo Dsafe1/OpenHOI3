@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Godot;
 using ImGuiGodot;
 using ImGuiNET;
@@ -17,10 +19,11 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// the Wiki, the in-game encyclopedia of the playthrough (<c>docs/mechanics/wiki.md</c>), drawn with Dear ImGui as
 /// the mod window is: a browser's bar - back, forward, the player's country, an address box that takes an address
-/// (<c>wiki://battle/2206</c>) or a name to search for, and a button that copies the address to share - over the page,
-/// its title and text on the left and its infobox on the right, its statistics a chapter at its end. What a page says
-/// is <see cref="CWiki"/>'s; it is made only while the game runs no hours (<see cref="Setup"/>'s gameBusy), and kept
-/// and drawn every frame. F9 shows and hides it, and a button on the top bar (<c>CSession</c>).
+/// (<c>wiki://battle/2206</c>) or a name to search for, a button that copies the address to share, the text's size -
+/// over tabs (<see cref="CWikiTab"/>), find in page, and the page, its title and text on the left and its infobox on
+/// the right, its statistics a chapter at its end. What a page says is <see cref="CWiki"/>'s; it is made only while
+/// the game runs no hours (<see cref="Setup"/>'s gameBusy), kept among the last few made, and drawn every frame. F9
+/// shows and hides it, and a button on the top bar (<c>CSession</c>).
 /// </summary>
 public sealed partial class CWikiWindow : Node
 {
@@ -32,25 +35,37 @@ public sealed partial class CWikiWindow : Node
 	private Func<string, Texture2D?> _texture = _ => null;
 
 	private bool _shown;
-	private CWikiAddress _current;
-	private CWikiPage? _page;
-	private bool _stale = true;
-	private readonly Stack<CWikiAddress> _back = new();
-	private readonly Stack<CWikiAddress> _forward = new();
 	private string _address = "";
-	private string _message = "";
 	private List<(CWikiAddress Address, string Name, string Kind)> _found = new();
 	private CWikiAddress? _go;
 	private int _id;
 	private int _mapWanted;
 
+	/// <summary>The tabs, in the bar's order, and which is shown; a tab to be chosen in the bar once it is drawn.</summary>
+	private readonly List<CWikiTab> _tabs = new();
+	private int _active;
+	private int _nextTab;
+	private CWikiTab? _selectTab;
+	private CWikiTab Tab => _tabs[_active];
+
+	/// <summary>A link opened in a tab of its own - Ctrl and a click, or the middle button - with its words; brought to the front with Shift too.</summary>
+	private (CWikiAddress Address, string Text, bool Front)? _goNew;
+
+	/// <summary>
+	/// The pages made last, the newest first, each with the day it was made on, null where an address names none: eight
+	/// a tab, and eight for the previews of links. A page made today is shown again at once - a step back, a tab, a
+	/// preview - and not made again; one made on another day is.
+	/// </summary>
+	private readonly List<(CWikiAddress Address, int Day, CWikiPage? Page)> _built = new();
+	private const int BuiltPerTab = 8;
+	/// <summary>The game's day as last read while no hours ran: what the pages kept are of.</summary>
+	private int _today = -1;
+
 	/// <summary>Centres the map on a province: the session's map, given when the window is made.</summary>
 	public Action<int>? ShowOnMap { get; set; }
-	/// <summary>The runs with a text behind them that are open, by page and their place among such runs on it.</summary>
-	/// <summary>The parts of pages flipped from how they open - folds, capped lists and tables, events' texts - by page and place.</summary>
-	private readonly HashSet<string> _expanded = new();
-	private int _detail;
-	private int _part;
+
+	/// <summary>The page being drawn, by whose address what is open on it is kept.</summary>
+	private CWikiPage? _drawing;
 
 	/// <summary>Where the floating infobox ends (the page's own y), and the body's width beside it and below it.</summary>
 	private float _floatBottom, _narrowWidth, _fullWidth;
@@ -68,26 +83,63 @@ public sealed partial class CWikiWindow : Node
 	private bool _searching, _overFound;
 	private Vec2 _foundAt;
 	private float _foundWidth;
-	private bool _toTop;
 
-	/// <summary>How far down the page is to be shown once it is drawn - a developer's switch, for a picture.</summary>
-	private float _scrollTo;
+	/// <summary>What is measured once a page - and again at another text size - by part: a table's figure columns' widths, its body rows, a sorted order, a cell's text, a run's words.</summary>
+	private ConditionalWeakTable<CWikiTable, float[]> _widths = new();
+	private readonly ConditionalWeakTable<CWikiTable, int[]> _bodies = new();
+	private readonly ConditionalWeakTable<CWikiTable, Tuple<int, bool, int[]>> _orders = new();
+	private readonly ConditionalWeakTable<List<CWikiRun>, string> _cellTexts = new();
+	private readonly ConditionalWeakTable<CWikiRun, string[][]> _words = new();
+	private readonly ConditionalWeakTable<object, List<CWikiRun>> _plainTexts = new();
+	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
+	private readonly ConditionalWeakTable<CWikiPage, Dictionary<object, int>> _parts = new();
 
-	public void ScrollTo(float down) => _scrollTo = down;
-	private readonly Dictionary<CWikiTable, float[]> _widths = new(ReferenceEqualityComparer.Instance);
-	/// <summary>A sortable table's order as its reader chose it, by a heading's click: the column, and whether down.</summary>
-	private readonly Dictionary<CWikiTable, (int Column, bool Down, int[] Order)> _sorted = new(ReferenceEqualityComparer.Instance);
+	/// <summary>The keys the window takes from the game while it has them: Ctrl+F, Ctrl+W, Home, End, Escape over the find bar.</summary>
+	private bool _hasKeys, _clickedOutside;
+	private bool _keyFind, _keyClose, _keyHome, _keyEnd, _keyEscape;
+
+	/// <summary>Find in page: whether the bar is shown, what it finds, the places found on the page shown and the one gone to.</summary>
+	private bool _finding, _findFocus, _findSelectAll;
+	private string _findText = "";
+	private List<CWikiFindMatch> _matches = new();
+	private Dictionary<(object Holder, EWikiFindIn In), List<int>> _matchesAt = new();
+	private int _match = -1;
+	private CWikiPage? _matchedPage;
+	/// <summary>Whether the page is to scroll to the place gone to once it is drawn, and where that place was drawn this frame.</summary>
+	private bool _findScroll;
+	private int _findScrollFrames;
+	private float? _matchY;
+	/// <summary>The page's top, on the screen, as the frame began: what a place drawn is measured down the page from.</summary>
+	private float _pageScreenTop;
+
+	/// <summary>The link under the mouse this frame and the last, and since when it has been: its preview shows after half a second.</summary>
+	private (CWikiAddress Address, string Text)? _hoverNow, _hoverLast;
+	private ulong _hoverSince;
+	private const ulong PreviewAfterMs = 500;
+
+	/// <summary>How deep in folds the blocks drawn are: a fold inside another is drawn a step in.</summary>
+	private int _foldDepth;
+
+	/// <summary>The steps of the developer's <c>--wikitry=</c>, played one at a time once the page is drawn; a preview it holds open.</summary>
+	private readonly Queue<string> _try = new();
+	private int _tryWait;
+	private CWikiAddress? _forcedPreview;
+	private int _perfFrames;
+	private double _perfMost, _perfSum;
 
 	private static readonly Vec4 Amber = new(0.886f, 0.635f, 0.149f, 1f);
 	private static readonly Vec4 LinkColour = new(0.60f, 0.76f, 1f, 1f);
 	private static readonly Vec4 Muted = new(0.62f, 0.64f, 0.52f, 1f);
 	/// <summary>The two sides' colours, red and blue, as the draw list takes them (ABGR); worked out with no library context.</summary>
 	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u, 0xFF73D98Cu, 0xFF52C2F2u };
+	/// <summary>A place found, and the one gone to, as the draw list takes them: amber, faint and strong.</summary>
+	private const uint FoundInk = 0x5526A2E2u, CurrentInk = 0xB026A2E2u;
+	/// <summary>How far a fold inside another is drawn in, at the normal text size.</summary>
+	private const float FoldIndent = 16f;
 
 	/// <summary>The key that shows and hides it.</summary>
 	public static readonly Key ToggleKey = Key.F9;
 
-	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <summary>The mods' pages and articles the Wiki shows as its own (<c>docs/mechanics/wiki.md</c>, section 6).</summary>
 	private Func<IModPages?> _modPages = () => null;
 
@@ -99,6 +151,9 @@ public sealed partial class CWikiWindow : Node
 	private ulong _modCollectedAt;
 	private const double ModCollectEvery = 2.0;
 
+	/// <summary>The text size against the normal one: what the window's own measures - the infobox's width, a flag's - grow by.</summary>
+	private static float Em => CImGuiTypeface.WikiSizes[CImGuiTypeface.WikiSize] / 16f;
+
 	/// <summary>The mods' pages and articles, and the mod window's settings a page may read and set.</summary>
 	public void SetMods(Func<IModPages?> pages, Func<IModWiki?> wiki, Func<string, string>? setting, Action<string, string>? setSetting)
 	{
@@ -109,6 +164,7 @@ public sealed partial class CWikiWindow : Node
 		_canvas.SetSetting = setSetting;
 	}
 
+	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(Func<string, string> localise, Func<bool> gameBusy, CSimulation simulation, string player, Func<string, Texture2D?> texture)
 	{
 		_gameBusy = gameBusy;
@@ -117,8 +173,8 @@ public sealed partial class CWikiWindow : Node
 		_wiki = new CWiki(localise);
 		_texture = texture;
 		_canvas.Texture = texture;
-		_current = CWiki.Home;
-		_address = _current.ToString();
+		_tabs.Add(new CWikiTab(_nextTab++, CWiki.Home));
+		_address = Tab.Current.ToString();
 	}
 
 	public override void _Ready()
@@ -128,21 +184,41 @@ public sealed partial class CWikiWindow : Node
 		// The library's typeface and look as the mod window sets them, where no mod window does - a game enhanced by the
 		// save it was loaded from and not by its folders has none.
 		CImGuiTypeface.Ensure();
+		CImGuiTypeface.WikiSizeChanged += Remeasure;
 		if (GetParent()?.GetChildren().OfType<CModWindows>().Any() != true)
 		{
 			CModWindows.ArmyGreen();
 		}
+		// A developer's steps, for a picture of what the mouse and the keys do here, which --click= cannot reach.
+		foreach (string argument in OS.GetCmdlineUserArgs())
+		{
+			if (argument.StartsWith("--wikitry=", StringComparison.Ordinal))
+			{
+				foreach (string step in argument["--wikitry=".Length..].Split(';', StringSplitOptions.RemoveEmptyEntries))
+				{
+					_try.Enqueue(step);
+				}
+			}
+		}
 	}
+
+	public override void _ExitTree() => CImGuiTypeface.WikiSizeChanged -= Remeasure;
+
+	/// <summary>What was measured in the fonts of another size, measured again.</summary>
+	private void Remeasure() => _widths = new();
 
 	public bool IsShown => _shown;
 
-	/// <summary>Whether its address box is being typed into: the keys are then its own.</summary>
+	/// <summary>Whether its address box or its find box is being typed into: the keys are then its own.</summary>
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
 
 	public void Toggle()
 	{
 		_shown = !_shown;
-		_stale = true;
+		if (_shown)
+		{
+			Load(Tab);
+		}
 	}
 
 	/// <summary>The window shown at an address: a link from elsewhere, or a run a script drives.</summary>
@@ -152,29 +228,100 @@ public sealed partial class CWikiWindow : Node
 		Navigate(address, remember: true);
 	}
 
+	/// <summary>How far down the page is to be shown once it is drawn - a developer's switch, for a picture.</summary>
+	public void ScrollTo(float down) => Tab.ScrollWanted = down;
+
 	private void Navigate(CWikiAddress address, bool remember)
 	{
-		if (remember && !address.Equals(_current))
+		CWikiTab tab = Tab;
+		if (remember && !address.Equals(tab.Current))
 		{
-			_back.Push(_current);
-			_forward.Clear();
+			tab.Back.Push((tab.Current, tab.Scroll));
+			tab.Forward.Clear();
 		}
-		_current = address;
+		tab.Current = address;
+		tab.Named = "";
 		_address = address.ToString();
 		_found.Clear();
-		_message = "";
-		_stale = true;
-		_toTop = true;
+		Load(tab);
+		// A new page opens at its top, not where the last one was left.
+		tab.ScrollWanted = 0;
+	}
+
+	/// <summary>A tab's page from those kept, where it was made today; else it is to be made, and the page before is drawn until it is.</summary>
+	private void Load(CWikiTab tab)
+	{
+		if (Kept(tab.Current, out CWikiPage? page))
+		{
+			SetPage(tab, page);
+		}
+		else
+		{
+			tab.Stale = true;
+		}
+	}
+
+	private void SetPage(CWikiTab tab, CWikiPage? page)
+	{
+		tab.Page = page;
+		tab.Stale = false;
+		tab.DrawnFrames = 0;
+		tab.HeadingY.Clear();
+		tab.Message = page is null
+			? _wiki.Words.Text("WIKI_NO_PAGE", "There is no page at $ADDRESS$.", ("ADDRESS", tab.Current.ToString()))
+			: "";
+	}
+
+	/// <summary>A page kept, made today, newest first after it is asked for; false where none is.</summary>
+	private bool Kept(CWikiAddress address, out CWikiPage? page)
+	{
+		for (int i = 0; i < _built.Count; i++)
+		{
+			if (_built[i].Address.Equals(address) && _built[i].Day == _today)
+			{
+				var kept = _built[i];
+				_built.RemoveAt(i);
+				_built.Insert(0, kept);
+				page = kept.Page;
+				return true;
+			}
+		}
+		page = null;
+		return false;
+	}
+
+	/// <summary>A page made, and kept: only while the game runs no hours.</summary>
+	private CWikiPage? Build(CWikiAddress address)
+	{
+		CWikiPage? page = _wiki.Page(_simulation.State, address, _player);
+		_built.RemoveAll(b => b.Address.Equals(address));
+		_built.Insert(0, (address, _today, page));
+		int most = BuiltPerTab * (_tabs.Count + 1);
+		if (_built.Count > most)
+		{
+			_built.RemoveRange(most, _built.Count - most);
+		}
+		return page;
 	}
 
 	/// <summary>
 	/// The mouse over the window is the window's alone, as the mod window has it (<see cref="CModWindows._Input"/>), which
 	/// the user's hand tried on 2026-11-22. A scripted click (<c>--click=</c>) does not reach the library's window
-	/// (<c>modwindows.md</c>, section 8): what is clicked inside it is tried by hand.
+	/// (<c>modwindows.md</c>, section 8): what is clicked inside it is tried by hand. While the window has the keyboard -
+	/// it was clicked last, and nothing outside it since - Ctrl+F, Ctrl+W, and Home and End where nothing is typed, are
+	/// its own and reach neither the library nor the game: the game is not to scroll its map on Home while the page does.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
-		if (_shown && @event is InputEventMouse && ImGui.GetIO().WantCaptureMouse)
+		if (!_shown)
+		{
+			return;
+		}
+		if (@event is InputEventMouseButton { Pressed: true })
+		{
+			_clickedOutside = !ImGui.GetIO().WantCaptureMouse;
+		}
+		if (@event is InputEventMouse && ImGui.GetIO().WantCaptureMouse)
 		{
 			// The mouse's own back and forward buttons, as a browser takes them.
 			if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Xbutton1 or MouseButton.Xbutton2 } side)
@@ -185,17 +332,51 @@ public sealed partial class CWikiWindow : Node
 			}
 			ImGuiController.WindowInputCallback(@event);
 			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (@event is InputEventKey { Pressed: true } key && _hasKeys && !_clickedOutside)
+		{
+			bool typing = ImGui.GetIO().WantTextInput;
+			bool ctrl = key.CtrlPressed || key.MetaPressed;
+			if (ctrl && key.Keycode == Key.F)
+			{
+				_keyFind |= !key.Echo;
+			}
+			else if (ctrl && key.Keycode == Key.W)
+			{
+				_keyClose |= !key.Echo;
+			}
+			else if (!typing && !ctrl && key.Keycode == Key.Home)
+			{
+				_keyHome = true;
+			}
+			else if (!typing && !ctrl && key.Keycode == Key.End)
+			{
+				_keyEnd = true;
+			}
+			else if (!typing && _finding && key.Keycode == Key.Escape)
+			{
+				_keyEscape = true;
+			}
+			else
+			{
+				return;
+			}
+			GetViewport().SetInputAsHandled();
 		}
 	}
 
-	/// <summary>Back through the pages read, or forward again.</summary>
+	/// <summary>Back through the pages read, or forward again, each where it was left.</summary>
 	private void Step(bool forward)
 	{
-		Stack<CWikiAddress> from = forward ? _forward : _back, to = forward ? _back : _forward;
+		CWikiTab tab = Tab;
+		Stack<(CWikiAddress Address, float Scroll)> from = forward ? tab.Forward : tab.Back, to = forward ? tab.Back : tab.Forward;
 		if (from.Count > 0)
 		{
-			to.Push(_current);
-			Navigate(from.Pop(), remember: false);
+			to.Push((tab.Current, tab.Scroll));
+			(CWikiAddress address, float scroll) = from.Pop();
+			Navigate(address, remember: false);
+			tab.ScrollWanted = scroll;
 		}
 	}
 
@@ -205,6 +386,11 @@ public sealed partial class CWikiWindow : Node
 		if (_modPages() is { } asked && asked.TakeWikiOpen() is { } wanted && CWikiAddress.Parse(wanted) is { } address)
 		{
 			Show(address);
+		}
+		// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
+		if (!_gameBusy())
+		{
+			_today = _simulation.State.Date.DayNumber;
 		}
 		if (!_shown)
 		{
@@ -216,23 +402,21 @@ public sealed partial class CWikiWindow : Node
 			parent.MoveChild(this, -1);
 		}
 		// The page is made while the game runs no hours; meanwhile the last one is drawn.
-		if (_stale && !_gameBusy())
+		if (!_gameBusy())
 		{
-			_page = _wiki.Page(_simulation.State, _current, _player);
-			_stale = false;
-			_widths.Clear();
-			_sorted.Clear();
-			if (_page is null)
+			if (Tab.Stale)
 			{
-				_message = _wiki.Words.Text("WIKI_NO_PAGE", "There is no page at $ADDRESS$.", ("ADDRESS", _current.ToString()));
+				SetPage(Tab, Build(Tab.Current));
 			}
 		}
+		Try();
 
 		bool open = true;
 		ImGui.SetNextWindowPos(new Vec2(80, 110), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new Vec2(1040, 760), ImGuiCond.FirstUseEver);
 		if (ImGui.Begin("Wiki###openhoiwiki", ref open))
 		{
+			PushFont(EWikiFont.Body);
 			// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
 			// screen than the last put it partly off it.
 			Vec2 screen = ImGui.GetIO().DisplaySize, at = ImGui.GetWindowPos(), size = ImGui.GetWindowSize();
@@ -247,10 +431,9 @@ public sealed partial class CWikiWindow : Node
 				ImGui.SetWindowPos(placed);
 			}
 			_id = 0;
-			_detail = 0;
-			_part = 0;
+			_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
 			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
-			if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
+			if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
 			{
 				if (ImGui.IsKeyPressed(ImGuiKey.LeftArrow, false))
 				{
@@ -261,44 +444,68 @@ public sealed partial class CWikiWindow : Node
 					Step(forward: true);
 				}
 			}
+			TakeKeys();
 			DrawBar();
-			ImGui.Separator();
-			if (ImGui.BeginChild("ohp_page", Vec2.Zero, ImGuiChildFlags.None))
+			DrawTabs();
+			if (_finding)
 			{
-				// A new page opens at its top, not where the last one was left.
-				if (_toTop && !_stale)
+				DrawFindBar();
+			}
+			ImGui.Separator();
+			CWikiTab tab = Tab;
+			if (ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None))
+			{
+				_pageScreenTop = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
+				// Where the page is to stand - its top for a new page, where it was left for one stepped back to - once it
+				// has been drawn once, for its height to be known; its top at once.
+				if (tab.ScrollWanted is { } down && !tab.Stale && (tab.DrawnFrames >= 1 || down <= 0))
 				{
-					ImGui.SetScrollY(0);
-					_toTop = false;
+					ImGui.SetScrollY(Math.Max(0, Math.Min(down, ImGui.GetScrollMaxY())));
+					tab.ScrollWanted = null;
 				}
-				else if (_scrollTo > 0 && !_stale && _page is not null && ImGui.GetScrollMaxY() > 0)
+				if (_finding && !ReferenceEquals(_matchedPage, tab.Page))
 				{
-					ImGui.SetScrollY(Math.Min(_scrollTo, ImGui.GetScrollMaxY()));
-					_scrollTo = 0;
+					Refind(go: false);
 				}
-				if (_page is not null)
+				_matchY = null;
+				_hoverNow = null;
+				long started = Stopwatch.GetTimestamp();
+				if (tab.Page is not null)
 				{
-					DrawPage(_page);
+					_drawing = tab.Page;
+					DrawPage(tab.Page);
+					_drawing = null;
 				}
 				else
 				{
-					ImGui.TextDisabled(_message.Length > 0 ? _message : "…");
+					ImGui.TextDisabled(tab.Message.Length > 0 ? tab.Message : "…");
 				}
+				Measure(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+				tab.Scroll = ImGui.GetScrollY();
+				tab.DrawnFrames++;
+				ScrollToMatch();
 			}
 			ImGui.EndChild();
 			// Over the page, so drawn after it.
 			DrawFound();
+			DrawHoverPreview();
+			ImGui.PopFont();
 		}
 		ImGui.End();
 		if (!open)
 		{
 			_shown = false;
 		}
-		ServeModPage(_shown ? _page?.ModPage : null);
+		ServeModPage(_shown ? Tab.Page?.ModPage : null);
 		if (_go is { } go)
 		{
 			_go = null;
 			Navigate(go, remember: true);
+		}
+		if (_goNew is { } goNew)
+		{
+			_goNew = null;
+			OpenTab(goNew.Address, goNew.Text, goNew.Front);
 		}
 		if (_mapWanted > 0)
 		{
@@ -309,19 +516,158 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
+	/// <summary>A font of the Wiki's pushed, or the one drawn in again where the typeface did not load, so that a pop always matches.</summary>
+	private static void PushFont(EWikiFont font) => ImGui.PushFont(CImGuiTypeface.Wiki(font) ?? ImGui.GetFont());
+
+	/// <summary>The keys <see cref="_Input"/> took for the window, acted on inside its frame.</summary>
+	private void TakeKeys()
+	{
+		if (_keyFind)
+		{
+			_finding = true;
+			_findFocus = _findSelectAll = true;
+			Refind(go: false);
+		}
+		if (_keyClose)
+		{
+			CloseTab(Tab);
+		}
+		if (_keyEscape)
+		{
+			CloseFind();
+		}
+		if (_keyHome)
+		{
+			Tab.ScrollWanted = 0;
+		}
+		if (_keyEnd)
+		{
+			Tab.ScrollWanted = float.MaxValue;
+		}
+		_keyFind = _keyClose = _keyEscape = _keyHome = _keyEnd = false;
+	}
+
+	// ---- The tabs -----------------------------------------------------------------------------------------------------
+
+	/// <summary>A tab opened after the one shown, at a link; shown at once with <paramref name="front"/>, else left behind it as a browser does.</summary>
+	private void OpenTab(CWikiAddress address, string text, bool front)
+	{
+		var tab = new CWikiTab(_nextTab++, address) { Named = text, ScrollWanted = 0 };
+		Load(tab);
+		_tabs.Insert(_active + 1, tab);
+		if (front)
+		{
+			_active++;
+			_selectTab = tab;
+			TabShown();
+		}
+	}
+
+	/// <summary>A tab closed; the last one closed hides the window, as a browser's does, and is kept for F9.</summary>
+	private void CloseTab(CWikiTab tab)
+	{
+		if (_tabs.Count == 1)
+		{
+			_shown = false;
+			return;
+		}
+		int index = _tabs.IndexOf(tab);
+		if (index < 0)
+		{
+			return;
+		}
+		_tabs.RemoveAt(index);
+		if (index < _active || _active == _tabs.Count)
+		{
+			_active--;
+		}
+		_selectTab = Tab;
+		TabShown();
+	}
+
+	/// <summary>Another tab shown: the address box says its address.</summary>
+	private void TabShown()
+	{
+		_address = Tab.Current.ToString();
+		_found.Clear();
+		Load(Tab);
+	}
+
+	/// <summary>
+	/// The tabs, where there are two or more, above the page: each titled by its page's title, shortened, its address on
+	/// hover; a click shows one, its cross or the middle button closes it.
+	/// </summary>
+	private void DrawTabs()
+	{
+		if (_tabs.Count < 2)
+		{
+			_selectTab = null;
+			return;
+		}
+		if (!ImGui.BeginTabBar("ohp_tabs", ImGuiTabBarFlags.FittingPolicyScroll | ImGuiTabBarFlags.TabListPopupButton))
+		{
+			return;
+		}
+		CWikiTab? close = null;
+		int shown = -1;
+		for (int i = 0; i < _tabs.Count; i++)
+		{
+			CWikiTab tab = _tabs[i];
+			bool open = true;
+			string title = tab.Title.Length > 30 ? tab.Title[..29].TrimEnd() + "…" : tab.Title;
+			bool selected = ImGui.BeginTabItem(title + "###wikitab" + tab.Id, ref open, tab == _selectTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
+			if (ImGui.IsItemHovered())
+			{
+				ImGui.SetTooltip(tab.Title + "\n" + tab.Current);
+				if (ImGui.IsMouseReleased(ImGuiMouseButton.Middle))
+				{
+					close = tab;
+				}
+			}
+			if (selected)
+			{
+				shown = i;
+				ImGui.EndTabItem();
+			}
+			if (!open)
+			{
+				close = tab;
+			}
+		}
+		ImGui.EndTabBar();
+		// A tab the window chose is shown once the bar has it chosen; until then what the bar says is the frame before's.
+		if (_selectTab is not null)
+		{
+			if (shown >= 0 && _tabs[shown] == _selectTab)
+			{
+				_selectTab = null;
+			}
+		}
+		else if (shown >= 0 && shown != _active)
+		{
+			_active = shown;
+			TabShown();
+		}
+		if (close is not null)
+		{
+			CloseTab(close);
+		}
+	}
+
 	// ---- The bar ------------------------------------------------------------------------------------------------------
 
 	private void DrawBar()
 	{
 		CWikiWords w = _wiki.Words;
-		ImGui.BeginDisabled(_back.Count == 0);
+		CWikiTab tab = Tab;
+		ImGui.BeginDisabled(tab.Back.Count == 0);
 		if (ImGui.Button("<##back"))
 		{
 			Step(forward: false);
 		}
 		ImGui.EndDisabled();
 		ImGui.SameLine();
-		ImGui.BeginDisabled(_forward.Count == 0);
+		ImGui.BeginDisabled(tab.Forward.Count == 0);
 		if (ImGui.Button(">##forward"))
 		{
 			Step(forward: true);
@@ -333,7 +679,8 @@ public sealed partial class CWikiWindow : Node
 			Navigate(CWiki.Home, remember: true);
 		}
 		ImGui.SameLine();
-		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh")).X + 80;
+		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa").X
+			+ 8 * ImGui.GetStyle().FramePadding.X + 4 * ImGui.GetStyle().ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
@@ -397,14 +744,17 @@ public sealed partial class CWikiWindow : Node
 		ImGui.SameLine();
 		if (ImGui.Button(w.Text("WIKI_BAR_COPY", "Copy link") + "##copy"))
 		{
-			ImGui.SetClipboardText(_current.ToString());
-			Toast(w.Text("WIKI_COPIED", "Copied $ADDRESS$", ("ADDRESS", _current.ToString())));
+			ImGui.SetClipboardText(tab.Current.ToString());
+			Toast(w.Text("WIKI_COPIED", "Copied $ADDRESS$", ("ADDRESS", tab.Current.ToString())));
 		}
 		ImGui.SameLine();
 		if (ImGui.Button(w.Text("WIKI_BAR_REFRESH", "Refresh") + "##refresh"))
 		{
-			_stale = true;
+			_built.RemoveAll(b => b.Address.Equals(tab.Current));
+			tab.Stale = true;
 		}
+		ImGui.SameLine();
+		DrawSizeMenu();
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -412,6 +762,35 @@ public sealed partial class CWikiWindow : Node
 		if (_toast.Length > 0)
 		{
 			ImGui.TextDisabled(_toast);
+		}
+	}
+
+	/// <summary>"Aa": the text's size, small, normal or large, for every page; kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>).</summary>
+	private void DrawSizeMenu()
+	{
+		CWikiWords w = _wiki.Words;
+		if (ImGui.Button("Aa##textsize"))
+		{
+			ImGui.OpenPopup("ohp_textsize");
+		}
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(w.Text("WIKI_BAR_TEXT_SIZE", "The text's size"));
+		}
+		if (ImGui.BeginPopup("ohp_textsize"))
+		{
+			string[] names =
+			{
+				w.Text("WIKI_TEXT_SMALL", "Small"), w.Text("WIKI_TEXT_NORMAL", "Normal"), w.Text("WIKI_TEXT_LARGE", "Large"),
+			};
+			for (int i = 0; i < names.Length; i++)
+			{
+				if (ImGui.Selectable(names[i] + "##size" + i, CImGuiTypeface.WikiSize == i))
+				{
+					CImGuiTypeface.SetWikiSize(i);
+				}
+			}
+			ImGui.EndPopup();
 		}
 	}
 
@@ -454,6 +833,455 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopStyleColor();
 	}
 
+	// ---- Find in page -------------------------------------------------------------------------------------------------
+
+	/// <summary>
+	/// The find bar, under the address bar: a box, "3 of 17", the previous and the next, and a cross. Enter goes to the
+	/// next place, Shift and Enter the one before, Escape shuts it; each place gone to is opened - its fold, its table's
+	/// rest, its event's text - and scrolled to.
+	/// </summary>
+	private void DrawFindBar()
+	{
+		CWikiWords w = _wiki.Words;
+		if (_findFocus)
+		{
+			ImGui.SetKeyboardFocusHere();
+			_findFocus = false;
+		}
+		bool escape = ImGui.IsKeyPressed(ImGuiKey.Escape, false);
+		ImGui.SetNextItemWidth(260 * Em);
+		bool entered = ImGui.InputTextWithHint("##find", w.Text("WIKI_FIND_HINT", "Find in page"), ref _findText, 128,
+			ImGuiInputTextFlags.EnterReturnsTrue | (_findSelectAll ? ImGuiInputTextFlags.AutoSelectAll : ImGuiInputTextFlags.None));
+		if (ImGui.IsItemActive())
+		{
+			_findSelectAll = false;
+		}
+		if (escape && (ImGui.IsItemActive() || ImGui.IsItemDeactivated()))
+		{
+			CloseFind();
+			return;
+		}
+		if (ImGui.IsItemEdited())
+		{
+			Refind(go: true);
+		}
+		if (entered)
+		{
+			FindStep(ImGui.GetIO().KeyShift ? -1 : 1);
+			// Enter lets the box go; it keeps the keys, for the next Enter.
+			_findFocus = true;
+		}
+		ImGui.SameLine();
+		if (ImGui.ArrowButton("##findprevious", ImGuiDir.Up))
+		{
+			FindStep(-1);
+		}
+		ImGui.SameLine();
+		if (ImGui.ArrowButton("##findnext", ImGuiDir.Down))
+		{
+			FindStep(1);
+		}
+		ImGui.SameLine();
+		if (_matches.Count > 0)
+		{
+			ImGui.TextUnformatted(w.Text("WIKI_FIND_OF", "$N$ of $COUNT$", ("N", CWikiWords.Figure(_match + 1)), ("COUNT", CWikiWords.Figure(_matches.Count))));
+		}
+		else if (_findText.Trim().Length > 0)
+		{
+			ImGui.TextColored(Muted, w.Text("WIKI_FIND_NONE", "Not found"));
+		}
+		ImGui.SameLine();
+		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(8, ImGui.GetContentRegionAvail().X - ImGui.GetFrameHeight()));
+		if (ImGui.Button("x##findclose", new Vec2(ImGui.GetFrameHeight(), 0)))
+		{
+			CloseFind();
+		}
+	}
+
+	private void CloseFind()
+	{
+		_finding = false;
+		_matches.Clear();
+		_matchesAt.Clear();
+		_match = -1;
+		_matchedPage = null;
+	}
+
+	/// <summary>The places found on the page shown, again: as the text changes, going to the first; as the page changes, staying.</summary>
+	private void Refind(bool go)
+	{
+		CWikiPage? page = Tab.Page;
+		_matchedPage = page;
+		_matches = page is null ? new() : CWikiFind.Find(page, _findText);
+		_matchesAt = new Dictionary<(object Holder, EWikiFindIn In), List<int>>(EqualityComparer<(object Holder, EWikiFindIn In)>.Create(
+			(a, b) => ReferenceEquals(a.Holder, b.Holder) && a.In == b.In, k => HashCode.Combine(RuntimeHelpers.GetHashCode(k.Holder), k.In)));
+		for (int i = 0; i < _matches.Count; i++)
+		{
+			(object, EWikiFindIn) key = (_matches[i].Holder, _matches[i].In);
+			if (!_matchesAt.TryGetValue(key, out List<int>? list))
+			{
+				_matchesAt[key] = list = new List<int>();
+			}
+			list.Add(i);
+		}
+		_match = _matches.Count > 0 ? 0 : -1;
+		if (go && _match >= 0)
+		{
+			GoToMatch();
+		}
+	}
+
+	private void FindStep(int by)
+	{
+		if (_matches.Count == 0)
+		{
+			return;
+		}
+		_match = ((_match + by) % _matches.Count + _matches.Count) % _matches.Count;
+		GoToMatch();
+	}
+
+	/// <summary>The place found gone to: what hides it opened - its folds, its timeline's, list's or table's rest, its event's text - and the page scrolled to it once drawn.</summary>
+	private void GoToMatch()
+	{
+		CWikiFindMatch match = _matches[_match];
+		CWikiPage? page = Tab.Page;
+		if (page is null)
+		{
+			return;
+		}
+		_drawing = page;
+		foreach (object part in match.Opens)
+		{
+			string key = PartKey(part);
+			switch (part)
+			{
+				case CWikiFold fold:
+					if (fold.Open == Expanded(key))
+					{
+						Flip(key);
+					}
+					break;
+				case CWikiTable table:
+					// A row past the cap in the order shown, sorted or not; a total row is always shown.
+					int[] order = Order(table, key);
+					int at = Array.IndexOf(order, match.Row);
+					if (table.Cap > 0 && order.Length > table.Cap && at >= table.Cap && !Expanded(key))
+					{
+						Flip(key);
+					}
+					break;
+				default:
+					if (!Expanded(key))
+					{
+						Flip(key);
+					}
+					break;
+			}
+		}
+		_drawing = null;
+		_findScroll = true;
+		_findScrollFrames = 0;
+	}
+
+	/// <summary>The page scrolled to the place gone to, once it has been drawn, where it is not in sight already.</summary>
+	private void ScrollToMatch()
+	{
+		if (!_findScroll)
+		{
+			return;
+		}
+		if (_matchY is { } y)
+		{
+			float top = ImGui.GetScrollY(), height = ImGui.GetWindowHeight();
+			if (y < top + 8 || y > top + height - 3 * ImGui.GetTextLineHeightWithSpacing())
+			{
+				ImGui.SetScrollY(Math.Max(0, y - height * 0.3f));
+			}
+			_findScroll = false;
+		}
+		else if (++_findScrollFrames > 10)
+		{
+			_findScroll = false;
+		}
+	}
+
+	/// <summary>The places found in a text of a part, as ranges of its characters, and whether each is the one gone to; null with none.</summary>
+	private List<(int Start, int End, bool Current)>? Marks(object holder, EWikiFindIn @in)
+	{
+		if (!_finding || _matches.Count == 0 || !_matchesAt.TryGetValue((holder, @in), out List<int>? found))
+		{
+			return null;
+		}
+		return found.Select(i => (_matches[i].Start, _matches[i].Start + _matches[i].Length, i == _match)).ToList();
+	}
+
+	/// <summary>
+	/// The places found in a piece of text about to be drawn at a point - a word, from a character of its part's text -
+	/// marked behind it, amber, the one gone to stronger; and where that one is, noted for the scroll.
+	/// </summary>
+	private void Mark(List<(int Start, int End, bool Current)>? marks, string piece, int from, Vec2 at)
+	{
+		if (marks is null)
+		{
+			return;
+		}
+		float height = ImGui.GetTextLineHeight();
+		foreach ((int start, int end, bool current) in marks)
+		{
+			int a = Math.Max(start, from), b = Math.Min(end, from + piece.Length);
+			if (a >= b)
+			{
+				continue;
+			}
+			float x0 = ImGui.CalcTextSize(piece[..(a - from)]).X, x1 = ImGui.CalcTextSize(piece[..(b - from)]).X;
+			ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(x0 - 1, 0), at + new Vec2(x1 + 1, height), current ? CurrentInk : FoundInk, 2f);
+			if (current && a == start)
+			{
+				_matchY = at.Y - _pageScreenTop;
+			}
+		}
+	}
+
+	/// <summary>A line of plain text of a part, marked where it was found, before it is drawn at a point in the font pushed.</summary>
+	private void MarkLine(object holder, EWikiFindIn @in, string text, Vec2 at) => Mark(Marks(holder, @in), text, 0, at);
+
+	// ---- The preview of a link ----------------------------------------------------------------------------------------
+
+	/// <summary>The words for a kind of page, for a link's preview while its page cannot be made.</summary>
+	private string KindWord(EWikiKind kind)
+	{
+		string name = kind.ToString();
+		return _wiki.Words.Text("WIKI_PREVIEW_KIND_" + name.ToUpperInvariant(), name);
+	}
+
+	/// <summary>A link held under the mouse half a second: its page's card, as an encyclopedia shows one.</summary>
+	private void DrawHoverPreview()
+	{
+		if (_forcedPreview is { } forced)
+		{
+			Vec2 corner = ImGui.GetWindowPos() + new Vec2(ImGui.GetWindowWidth() * 0.35f, 160);
+			ImGui.SetNextWindowPos(corner);
+			DrawPreview(forced, forced.ToString());
+			return;
+		}
+		if (_hoverNow is not { } now)
+		{
+			_hoverLast = null;
+			return;
+		}
+		if (_hoverLast is not { } last || !last.Address.Equals(now.Address))
+		{
+			_hoverLast = now;
+			_hoverSince = Time.GetTicksMsec();
+			return;
+		}
+		if (Time.GetTicksMsec() - _hoverSince >= PreviewAfterMs && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+		{
+			DrawPreview(now.Address, now.Text);
+		}
+	}
+
+	/// <summary>
+	/// A page's card: its kind, its flag or picture, its title, the first two lines of its lead and a few rows of its
+	/// infobox. The page is the one kept, else made now - once, while the game runs no hours; meanwhile the link's
+	/// words and the kind of page it goes to.
+	/// </summary>
+	private void DrawPreview(CWikiAddress address, string text)
+	{
+		bool known = Kept(address, out CWikiPage? page);
+		if (!known && !_gameBusy())
+		{
+			page = Build(address);
+			known = true;
+		}
+		float width = 340 * Em;
+		ImGui.BeginTooltip();
+		if (page is null)
+		{
+			ImGui.TextColored(Muted, KindWord(address.Kind));
+			PushFont(EWikiFont.Minor);
+			ImGui.TextUnformatted(text);
+			ImGui.PopFont();
+			if (!known)
+			{
+				ImGui.TextDisabled(_wiki.Words.Text("WIKI_PREVIEW_WAITS", "The preview waits while the game runs."));
+			}
+			ImGui.EndTooltip();
+			return;
+		}
+		ImGui.TextColored(Muted, page.Kind);
+		if ((page.Flag ?? page.InfoboxFlag) is { } tag && _texture($"gfx/flags/{tag}.tga") is { } flag)
+		{
+			Widgets.Image(flag, new Vec2(69, 48) * Em);
+		}
+		else if (page.Picture is { } picture && _texture(picture) is { } texture)
+		{
+			Vector2 size = texture.GetSize();
+			Vec2 uv0 = page.PictureSymbol ? new Vec2(CCounterIcons.Left, CCounterIcons.Top) : Vec2.Zero;
+			Vec2 uv1 = page.PictureSymbol ? new Vec2(CCounterIcons.Right, CCounterIcons.Bottom) : Vec2.One;
+			float aspect = size.X * (uv1.X - uv0.X) / Math.Max(1f, size.Y * (uv1.Y - uv0.Y));
+			float high = (page.PictureSymbol ? 56 : 90) * Em;
+			Widgets.Image(texture, new Vec2(high * aspect, high), uv0, uv1);
+		}
+		PushFont(EWikiFont.Minor);
+		ImGui.TextUnformatted(page.Title);
+		ImGui.PopFont();
+		foreach (string line in Lines(CWikiFind.RunsText(page.Lead), width, 2))
+		{
+			ImGui.TextUnformatted(line);
+		}
+		var rows = page.Infobox.Where(r => !r.Band && r.Left is null && r.Value is { Count: > 0 } && r.Label.Length > 0).Take(4).ToList();
+		if (rows.Count > 0)
+		{
+			ImGui.Dummy(new Vec2(0, 2));
+		}
+		// The labels' column as wide as the widest of them, up to half the card.
+		PushFont(EWikiFont.Bold);
+		float labels = Math.Min(width * 0.5f, rows.Select(r => ImGui.CalcTextSize(r.Label).X).DefaultIfEmpty(0).Max() + 12);
+		ImGui.PopFont();
+		foreach (CWikiInfoRow row in rows)
+		{
+			float start = ImGui.GetCursorPosX();
+			PushFont(EWikiFont.Bold);
+			ImGui.TextUnformatted(row.Label);
+			ImGui.PopFont();
+			ImGui.SameLine(Math.Max(start + labels, ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + 8));
+			ImGui.TextUnformatted(Lines(CWikiFind.RunsText(row.Value!).Replace('\n', ' '), width - labels, 1).FirstOrDefault() ?? "");
+		}
+		ImGui.Dummy(new Vec2(width, 0));
+		ImGui.EndTooltip();
+	}
+
+	/// <summary>A text broken into lines of a width at its spaces, at most so many, the last ending "…" where more was left.</summary>
+	private static List<string> Lines(string text, float width, int most)
+	{
+		var lines = new List<string>();
+		string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		string line = "";
+		int i = 0;
+		for (; i < words.Length && lines.Count < most; i++)
+		{
+			string longer = line.Length == 0 ? words[i] : line + " " + words[i];
+			if (line.Length > 0 && ImGui.CalcTextSize(longer).X > width)
+			{
+				lines.Add(line);
+				line = lines.Count < most ? words[i] : "";
+				continue;
+			}
+			line = longer;
+		}
+		if (line.Length > 0 && lines.Count < most)
+		{
+			lines.Add(line);
+		}
+		bool more = i < words.Length || (lines.Count == most && line.Length > 0 && lines[^1] != line);
+		if (more && lines.Count > 0)
+		{
+			string last = lines[^1];
+			while (last.Length > 1 && ImGui.CalcTextSize(last + "…").X > width)
+			{
+				last = last[..^1];
+			}
+			lines[^1] = last.TrimEnd(' ', ',', ';', ':') + "…";
+		}
+		return lines;
+	}
+
+	// ---- The developer's steps ----------------------------------------------------------------------------------------
+
+	/// <summary>
+	/// <c>--wikitry=</c>: steps apart by ';', one each few frames once the page is drawn - <c>tab:ADDRESS</c> opens a tab
+	/// behind, <c>front:ADDRESS</c> one in front, <c>go:ADDRESS</c> follows a link, <c>back</c>, <c>forward</c>,
+	/// <c>close</c> closes the tab shown, <c>find:TEXT</c>, <c>next</c>, <c>previous</c>, <c>preview:ADDRESS</c> holds a
+	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
+	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
+	/// to draw over the next 60 frames.
+	/// </summary>
+	private void Try()
+	{
+		if (_try.Count == 0 || Tab.Stale || _gameBusy() || ++_tryWait < 12)
+		{
+			return;
+		}
+		_tryWait = 0;
+		string step = _try.Dequeue();
+		int colon = step.IndexOf(':');
+		string verb = colon < 0 ? step : step[..colon], rest = colon < 0 ? "" : step[(colon + 1)..];
+		GD.Print($"Wiki try: {step}");
+		switch (verb)
+		{
+			case "tab" or "front" when CWikiAddress.Parse(rest) is { } address:
+				OpenTab(address, "", verb == "front");
+				break;
+			case "go" when CWikiAddress.Parse(rest) is { } address:
+				Navigate(address, remember: true);
+				break;
+			case "back":
+				Step(forward: false);
+				break;
+			case "forward":
+				Step(forward: true);
+				break;
+			case "close":
+				_keyClose = true;
+				break;
+			case "find":
+				_finding = true;
+				_findText = rest;
+				Refind(go: true);
+				break;
+			case "next":
+				FindStep(1);
+				break;
+			case "previous":
+				FindStep(-1);
+				break;
+			case "preview":
+				_forcedPreview = CWikiAddress.Parse(rest);
+				break;
+			case "size" when int.TryParse(rest, out int size):
+				CImGuiTypeface.SetWikiSize(size);
+				break;
+			case "contents" when int.TryParse(rest, out int heading) && heading >= 0 && heading < Tab.HeadingY.Count:
+				Tab.ScrollWanted = Math.Max(0, Tab.HeadingY[heading] - 4);
+				break;
+			case "home":
+				_keyHome = true;
+				break;
+			case "end":
+				_keyEnd = true;
+				break;
+			case "scroll" when float.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out float down):
+				Tab.ScrollWanted = down;
+				break;
+			case "open" when int.TryParse(rest, out int part) && Tab.Page is { } page:
+				_drawing = page;
+				Flip("p" + part);
+				_drawing = null;
+				break;
+			case "perf":
+				_perfFrames = 60;
+				_perfMost = _perfSum = 0;
+				break;
+		}
+	}
+
+	/// <summary>How long the page took to draw, written once over the frames <c>perf</c> asked for.</summary>
+	private void Measure(double ms)
+	{
+		if (_perfFrames <= 0)
+		{
+			return;
+		}
+		_perfMost = Math.Max(_perfMost, ms);
+		_perfSum += ms;
+		if (--_perfFrames == 0)
+		{
+			GD.Print($"Wiki try: the page drew in {_perfSum / 60:0.00} ms a frame, at most {_perfMost:0.00} ms.");
+		}
+	}
+
 	// ---- The page -----------------------------------------------------------------------------------------------------
 
 	/// <summary>
@@ -465,9 +1293,7 @@ public sealed partial class CWikiWindow : Node
 		float width = ImGui.GetContentRegionAvail().X - 12;
 		_floatBottom = 0;
 		_fullWidth = _narrowWidth = width;
-		ImGui.SetWindowFontScale(1.7f);
-		ImGui.TextUnformatted(page.Title);
-		ImGui.SetWindowFontScale(1f);
+		Title(page);
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
@@ -476,7 +1302,7 @@ public sealed partial class CWikiWindow : Node
 		_linked.Clear();
 		DrawRuns(page.Lead, width, prose: true);
 		ImGui.Dummy(new Vec2(0, 6));
-		bool two = width >= 820;
+		bool two = width >= 820 * Em;
 		if (!two)
 		{
 			foreach (CWikiSection section in page.Sections)
@@ -504,6 +1330,15 @@ public sealed partial class CWikiWindow : Node
 		ImGui.EndTable();
 	}
 
+	/// <summary>A page's title, in its own font, marked where it was found.</summary>
+	private void Title(CWikiPage page)
+	{
+		PushFont(EWikiFont.Title);
+		MarkLine(page, EWikiFindIn.Title, page.Title, ImGui.GetCursorScreenPos());
+		ImGui.TextUnformatted(page.Title);
+		ImGui.PopFont();
+	}
+
 	/// <summary>A box of a front page: its heading on an amber band, and every kind of block under it.</summary>
 	private void Box(CWikiSection section, float width)
 	{
@@ -515,7 +1350,7 @@ public sealed partial class CWikiWindow : Node
 			float band = ImGui.GetTextLineHeight() + 6;
 			ImGui.GetWindowDrawList().AddRectFilled(at - new Vec2(4, 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(new Vec4(Amber.X, Amber.Y, Amber.Z, 0.16f)));
 			ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 1);
-			BoldText(section.Heading, Amber);
+			BoldText(section.Heading, Amber, section, EWikiFindIn.Heading);
 			ImGui.Dummy(new Vec2(0, 4));
 			_linked.Clear();
 			DrawBlocks(section.Blocks, () => ImGui.GetContentRegionAvail().X - 4, box: true);
@@ -530,9 +1365,7 @@ public sealed partial class CWikiWindow : Node
 	{
 		float width = ImGui.GetContentRegionAvail().X - 12;
 		ImGui.TextColored(Muted, page.Kind);
-		ImGui.SetWindowFontScale(1.7f);
-		ImGui.TextUnformatted(page.Title);
-		ImGui.SetWindowFontScale(1f);
+		Title(page);
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
@@ -547,11 +1380,14 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		// The page's name is the part's own, so that each keeps its own scrolling; a page not yet gathered waits, undrawn.
+		// It draws in the mod window's font, as in its window.
+		ImGui.PushFont(ImGui.GetIO().Fonts.Fonts[0]);
 		if (ImGui.BeginChild("modpage_" + modPage.Name, Vec2.Zero) && _modGathered == modPage.Name)
 		{
 			pages.Draw(modPage, new CCountryTag(_player), _canvas);
 		}
 		ImGui.EndChild();
+		ImGui.PopFont();
 	}
 
 	/// <summary>
@@ -598,10 +1434,10 @@ public sealed partial class CWikiWindow : Node
 		}
 		// The infobox floats at the top right, as an encyclopedia's does: what starts beside it is as wide as what is left,
 		// what starts below it takes the page's width. In a narrow window it comes after the lead, centred.
-		const float boxWidth = 300f;
+		float boxWidth = 300f * Em;
 		float avail = ImGui.GetContentRegionAvail().X - 12;
 		bool infobox = page.HasInfobox;
-		bool floating = infobox && avail >= 640;
+		bool floating = infobox && avail >= 640 * Em;
 		Vec2 top = ImGui.GetCursorPos();
 		_fullWidth = avail;
 		_narrowWidth = floating ? avail - boxWidth - 16 : avail;
@@ -616,13 +1452,11 @@ public sealed partial class CWikiWindow : Node
 		float width = BodyWidth();
 
 		ImGui.TextColored(Muted, page.Kind);
-		if (page.Flag is { } titleFlag && Flag(titleFlag, 36, 25))
+		if (page.Flag is { } titleFlag && Flag(titleFlag, 36 * Em, 25 * Em))
 		{
 			ImGui.SameLine();
 		}
-		ImGui.SetWindowFontScale(1.7f);
-		ImGui.TextUnformatted(page.Title);
-		ImGui.SetWindowFontScale(1f);
+		Title(page);
 		// A page with a place: the map centred on it, and the window stepped aside to show it; F9 brings the page back.
 		if (page.MapProvince > 0 && ShowOnMap is not null)
 		{
@@ -647,21 +1481,23 @@ public sealed partial class CWikiWindow : Node
 		if (infobox && !floating)
 		{
 			ImGui.Dummy(new Vec2(0, 6));
-			float box = Math.Min(avail, 340);
+			float box = Math.Min(avail, 340 * Em);
 			ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (avail - box) / 2));
 			DrawInfobox(page, box);
 		}
+		DrawContents(page);
+		int heading = 0;
 		foreach (CWikiSection section in page.Sections)
 		{
-			DrawSection(section, 1.35f, rule: true);
+			DrawSection(section, heading++, statistic: false);
 		}
 		if (page.Statistics.Count > 0)
 		{
 			ImGui.Dummy(new Vec2(0, 6));
-			Heading(_wiki.Words.Text("WIKI_SECTION_STATISTICS", "Statistics"), 1.5f, BodyWidth(), rule: true);
+			Heading(_wiki.Words.Text("WIKI_SECTION_STATISTICS", "Statistics"), EWikiFont.Section, BodyWidth(), rule: true, null, heading++);
 			foreach (CWikiSection section in page.Statistics)
 			{
-				DrawSection(section, 1.15f, rule: false);
+				DrawSection(section, heading++, statistic: true);
 			}
 		}
 		// A page shorter than its infobox still scrolls to the box's foot.
@@ -673,13 +1509,104 @@ public sealed partial class CWikiWindow : Node
 		_floatBottom = 0;
 	}
 
-	/// <summary>A section's heading, larger, with a faint rule under it at the body's width; a statistic's has none.</summary>
-	private static void Heading(string text, float scale, float width, bool rule)
+	/// <summary>
+	/// The contents, under the lead: a box that folds, its sections numbered and the statistics' under theirs, a click on
+	/// one scrolling to its heading where it was last drawn. Shut on a short page, open on one of five sections or more,
+	/// and as its reader left it after; none on a page of fewer than two.
+	/// </summary>
+	private void DrawContents(CWikiPage page)
+	{
+		int count = page.Sections.Count + page.Statistics.Count;
+		if (count < 2)
+		{
+			return;
+		}
+		CWikiWords w = _wiki.Words;
+		bool open = (count >= 5) != Expanded("contents");
+		ImGui.Dummy(new Vec2(0, 6));
+		string label = w.Text("WIKI_CONTENTS", "Contents");
+		float wide = Math.Min(BodyWidth(), Math.Max(260 * Em, page.Sections.Concat(page.Statistics)
+			.Select(s => ImGui.CalcTextSize(s.Heading).X).DefaultIfEmpty(0).Max() + 70 * Em));
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
+		if (ImGui.BeginChild("ohp_contents", new Vec2(wide, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
+		{
+			float line = ImGui.GetTextLineHeight();
+			Vec2 at = ImGui.GetCursorScreenPos();
+			PushFont(EWikiFont.Bold);
+			float labelWide = ImGui.CalcTextSize(label).X;
+			ImGui.PopFont();
+			if (ImGui.InvisibleButton("contents", new Vec2(line + 4 + labelWide, line + 2)))
+			{
+				Flip("contents");
+				open = !open;
+			}
+			if (ImGui.IsItemHovered())
+			{
+				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+			}
+			Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(Amber));
+			PushFont(EWikiFont.Bold);
+			ImGui.GetWindowDrawList().AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(ImGuiCol.Text), label);
+			ImGui.PopFont();
+			if (open)
+			{
+				int heading = 0;
+				void Entry(string number, string text, float indent)
+				{
+					int index = heading++;
+					ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
+					ImGui.TextColored(Muted, number);
+					ImGui.SameLine(ImGui.GetCursorPosX() + indent + 34 * Em);
+					ImGui.TextColored(LinkColour, text);
+					if (ImGui.IsItemHovered())
+					{
+						ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+					}
+					if (ImGui.IsItemClicked(ImGuiMouseButton.Left) && index < Tab.HeadingY.Count)
+					{
+						Tab.ScrollWanted = Math.Max(0, Tab.HeadingY[index] - 4);
+					}
+				}
+				for (int i = 0; i < page.Sections.Count; i++)
+				{
+					Entry((i + 1).ToString(), page.Sections[i].Heading, 0);
+				}
+				if (page.Statistics.Count > 0)
+				{
+					int chapter = page.Sections.Count + 1;
+					Entry(chapter.ToString(), w.Text("WIKI_SECTION_STATISTICS", "Statistics"), 0);
+					for (int i = 0; i < page.Statistics.Count; i++)
+					{
+						Entry($"{chapter}.{i + 1}", page.Statistics[i].Heading, 16 * Em);
+					}
+				}
+			}
+		}
+		ImGui.EndChild();
+		ImGui.PopStyleColor();
+	}
+
+	/// <summary>
+	/// A heading, in its font, with a faint rule under it at the body's width where it is a section's; where it stands
+	/// down the page noted, for the contents.
+	/// </summary>
+	private void Heading(string text, EWikiFont font, float width, bool rule, CWikiSection? section, int index)
 	{
 		ImGui.Dummy(new Vec2(0, rule ? 10 : 6));
-		ImGui.SetWindowFontScale(scale);
+		float y = ImGui.GetCursorScreenPos().Y - _pageScreenTop;
+		List<float> headings = Tab.HeadingY;
+		while (headings.Count <= index)
+		{
+			headings.Add(0);
+		}
+		headings[index] = y;
+		PushFont(font);
+		if (section is not null)
+		{
+			MarkLine(section, EWikiFindIn.Heading, text, ImGui.GetCursorScreenPos());
+		}
 		ImGui.TextUnformatted(text);
-		ImGui.SetWindowFontScale(1f);
+		ImGui.PopFont();
 		if (rule)
 		{
 			Rule(width, 0.35f);
@@ -694,9 +1621,10 @@ public sealed partial class CWikiWindow : Node
 		ImGui.Dummy(new Vec2(0, 3));
 	}
 
-	private void DrawSection(CWikiSection section, float scale, bool rule)
+	/// <summary>A section: a heading with a rule under it, or a statistic's, smaller and bold with none; its blocks under it.</summary>
+	private void DrawSection(CWikiSection section, int index, bool statistic)
 	{
-		Heading(section.Heading, scale, BodyWidth(), rule);
+		Heading(section.Heading, statistic ? EWikiFont.Minor : EWikiFont.Section, BodyWidth(), rule: !statistic, section, index);
 		_linked.Clear();
 		DrawBlocks(section.Blocks, BodyWidth);
 	}
@@ -704,15 +1632,32 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The width of the body where the next block starts: narrower beside the floating infobox.</summary>
 	private float BodyWidth() => ImGui.GetCursorPosY() < _floatBottom ? _narrowWidth : _fullWidth;
 
-	/// <summary>Whether a part of the page shown - a fold, a list or a table's rows, an event's text - has been flipped from how it opens.</summary>
-	private bool Expanded(string what) => _expanded.Contains(_current + "#" + what);
+	/// <summary>
+	/// A part of the page that opens and shuts, by its number on the page (<see cref="CWikiFind.Parts"/>): the same for the
+	/// same part however much else is open, and when the page is made again as it was.
+	/// </summary>
+	private string PartKey(object part)
+	{
+		if (_drawing is { } page && _parts.GetValue(page, CWikiFind.Parts).TryGetValue(part, out int number))
+		{
+			return "p" + number;
+		}
+		return "x" + RuntimeHelpers.GetHashCode(part);
+	}
+
+	/// <summary>Whether a part of the page drawn - a fold, a list or a table's rows, an event's text, the contents - has been flipped from how it opens.</summary>
+	private bool Expanded(string what) => _drawing is { } page && Tab.Expanded.Contains(page.Address + "#" + what);
 
 	private void Flip(string what)
 	{
-		string key = _current + "#" + what;
-		if (!_expanded.Add(key))
+		if (_drawing is not { } page)
 		{
-			_expanded.Remove(key);
+			return;
+		}
+		string key = page.Address + "#" + what;
+		if (!Tab.Expanded.Add(key))
+		{
+			Tab.Expanded.Remove(key);
 		}
 	}
 
@@ -729,6 +1674,7 @@ public sealed partial class CWikiWindow : Node
 			if (block.Subheading is not null)
 			{
 				ImGui.Dummy(new Vec2(0, 2));
+				MarkLine(block, EWikiFindIn.Subheading, block.Subheading, ImGui.GetCursorScreenPos());
 				ImGui.TextColored(Amber, block.Subheading);
 			}
 			if (block.Paragraph is not null)
@@ -757,15 +1703,15 @@ public sealed partial class CWikiWindow : Node
 			}
 			if (block.Note is not null)
 			{
-				ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-				ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width());
-				ImGui.TextWrapped(block.Note);
-				ImGui.PopTextWrapPos();
-				ImGui.PopStyleColor();
+				DrawRuns(PlainText(block, block.Note), width(), holder: block, @in: EWikiFindIn.Note);
 			}
 			ImGui.Dummy(new Vec2(0, 3));
 		}
 	}
+
+	/// <summary>A plain text of a part - a note, an event's text - as one muted run, made once a page, to be drawn and marked as runs are.</summary>
+	private List<CWikiRun> PlainText(object holder, string text) =>
+		_plainTexts.GetValue(holder, _ => new List<CWikiRun> { new(text, Muted: true) });
 
 	/// <summary>A small triangle, pointing right (shut) or down (open), in a square of a size at a point of the screen.</summary>
 	private static void Triangle(Vec2 at, float size, bool open, uint colour)
@@ -797,11 +1743,20 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	/// <summary>A heading that opens and shuts the blocks under it: a triangle, the label in amber, a muted count.</summary>
+	/// <summary>
+	/// A heading that opens and shuts the blocks under it: a triangle, the label in amber, a muted count. A fold inside
+	/// another's blocks is drawn a step in, with what it holds, so that a tree of them - an order of battle - reads as one.
+	/// </summary>
 	private void DrawFold(CWikiFold fold, Func<float> width)
 	{
-		string what = "fold" + _part++;
+		string what = PartKey(fold);
 		bool open = fold.Open != Expanded(what);
+		bool nested = _foldDepth > 0;
+		float indent = FoldIndent * Em;
+		if (nested)
+		{
+			ImGui.Indent(indent);
+		}
 		ImGui.Dummy(new Vec2(0, 2));
 		float line = ImGui.GetTextLineHeight();
 		Vec2 at = ImGui.GetCursorScreenPos();
@@ -817,6 +1772,7 @@ public sealed partial class CWikiWindow : Node
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(Amber));
+		MarkLine(fold, EWikiFindIn.Label, fold.Label, at + new Vec2(line + 4, 1));
 		draw.AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(Amber), fold.Label);
 		if (fold.Count.Length > 0)
 		{
@@ -824,7 +1780,13 @@ public sealed partial class CWikiWindow : Node
 		}
 		if (open)
 		{
-			DrawBlocks(fold.Blocks, width);
+			_foldDepth++;
+			DrawBlocks(fold.Blocks, nested ? () => width() - indent : width);
+			_foldDepth--;
+		}
+		if (nested)
+		{
+			ImGui.Unindent(indent);
 		}
 	}
 
@@ -834,7 +1796,7 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawTimeline(CWikiTimeline timeline, float width)
 	{
-		string what = "timeline" + _part++;
+		string what = PartKey(timeline);
 		bool all = timeline.Cap <= 0 || Expanded(what);
 		// At least as wide as the widest day of a month, so that the years of one history line up one under another.
 		float when = Math.Min(width * 0.4f, Math.Max(ImGui.CalcTextSize("30 September").X,
@@ -864,7 +1826,7 @@ public sealed partial class CWikiWindow : Node
 			ImGui.SetCursorPos(new Vec2(text, y));
 			if (entry.Detail is { } detail)
 			{
-				string key = "detail" + _detail++;
+				string key = PartKey(entry);
 				bool open = Expanded(key);
 				Vec2 at = ImGui.GetCursorScreenPos();
 				ImGui.Dummy(new Vec2(line, line));
@@ -879,7 +1841,7 @@ public sealed partial class CWikiWindow : Node
 				}
 				if (open)
 				{
-					DrawDetail(detail, text + line + 2, left + width);
+					DrawDetail(entry, detail, text + line + 2, left + width);
 				}
 			}
 			else
@@ -900,16 +1862,12 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	/// <summary>A longer text opened under its entry: muted, wrapped, from a column to the right edge, a faint bar beside it.</summary>
-	private static void DrawDetail(string detail, float from, float to)
+	/// <summary>A longer text opened under its entry or run: muted, wrapped, from a column to the right edge, a faint bar beside it.</summary>
+	private void DrawDetail(object holder, string detail, float from, float to)
 	{
 		ImGui.SetCursorPosX(from + 8);
 		Vec2 top = ImGui.GetCursorScreenPos();
-		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-		ImGui.PushTextWrapPos(to - 4);
-		ImGui.TextWrapped(detail);
-		ImGui.PopTextWrapPos();
-		ImGui.PopStyleColor();
+		DrawRuns(PlainText(holder, detail), to - 4 - (from + 8), holder: holder, @in: EWikiFindIn.Detail);
 		float bottom = ImGui.GetCursorScreenPos().Y - 2;
 		ImGui.GetWindowDrawList().AddLine(new Vec2(top.X - 6, top.Y), new Vec2(top.X - 6, bottom), ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.18f)), 2f);
 		ImGui.Dummy(new Vec2(0, 3));
@@ -921,23 +1879,26 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawList(CWikiList list, float width)
 	{
-		string what = "list" + _part++;
+		string what = PartKey(list);
 		bool capped = list.Cap > 0 && list.Items.Count > list.Cap;
 		bool all = !capped || Expanded(what);
 		var items = all ? list.Items : list.Items.Take(list.Cap).ToList();
 		float left = ImGui.GetCursorPosX();
 		if (list.Inline)
 		{
-			var runs = new List<CWikiRun>();
+			// The items one after another, each its own runs, so that what is found in one is marked in it.
+			float x = left;
 			for (int i = 0; i < items.Count; i++)
 			{
 				if (i > 0)
 				{
-					runs.Add(CWikiRun.Plain(", "));
+					ImGui.SetCursorPos(new Vec2(_endX, _endY));
+					ImGui.TextUnformatted(",");
+					x = _endX + ImGui.CalcTextSize(", ").X;
+					ImGui.SetCursorPos(new Vec2(x, _endY));
 				}
-				runs.AddRange(items[i]);
+				DrawInline(items[i], left, width);
 			}
-			DrawRuns(runs, width);
 			if (capped)
 			{
 				string label = all ? " " + _wiki.Words.Text("WIKI_SHOW_FEWER", "Show fewer")
@@ -945,6 +1906,7 @@ public sealed partial class CWikiWindow : Node
 				float wide = ImGui.CalcTextSize(label).X;
 				Vec2 at = _endX + wide > left + width ? new Vec2(left, _endY + ImGui.GetTextLineHeightWithSpacing()) : new Vec2(_endX, _endY);
 				ImGui.SetCursorPos(at);
+				_endY = at.Y;
 				ImGui.TextColored(LinkColour, label);
 				if (ImGui.IsItemHovered())
 				{
@@ -954,23 +1916,32 @@ public sealed partial class CWikiWindow : Node
 				{
 					Flip(what);
 				}
-				ImGui.SetCursorPosX(left);
 			}
+			ImGui.SetCursorPos(new Vec2(left, _endY + ImGui.GetTextLineHeightWithSpacing()));
+			ImGui.Dummy(Vec2.Zero);
 			return;
 		}
+		float bullet = 14 * Em;
 		foreach (List<CWikiRun> item in items)
 		{
 			float y = ImGui.GetCursorPosY();
 			ImGui.TextColored(Muted, "•");
-			ImGui.SetCursorPos(new Vec2(left + 14, y));
-			DrawRuns(item, width - 14);
+			ImGui.SetCursorPos(new Vec2(left + bullet, y));
+			DrawRuns(item, width - bullet);
 			ImGui.SetCursorPosX(left);
 		}
 		if (capped)
 		{
-			ImGui.SetCursorPosX(left + 14);
+			ImGui.SetCursorPosX(left + bullet);
 			ShowMore(what, list.Items.Count, all);
 		}
+	}
+
+	/// <summary>An inline list's item, from where the item before ended, wrapping at the list's left: drawn as runs from that point.</summary>
+	private void DrawInline(List<CWikiRun> item, float left, float width)
+	{
+		float startX = ImGui.GetCursorPosX();
+		DrawRuns(item, width, startX: startX, wrapLeft: left);
 	}
 
 	private void DrawInfobox(CWikiPage page, float width)
@@ -979,15 +1950,16 @@ public sealed partial class CWikiWindow : Node
 		if (ImGui.BeginChild("ohp_infobox", new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
-			ImGui.SetWindowFontScale(1.15f);
+			PushFont(EWikiFont.Minor);
 			float titleWide = ImGui.CalcTextSize(page.InfoboxTitle).X;
 			ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - titleWide) / 2));
-			BoldText(page.InfoboxTitle, Amber);
-			ImGui.SetWindowFontScale(1f);
+			MarkLine(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, ImGui.GetCursorScreenPos());
+			ImGui.TextColored(Amber, page.InfoboxTitle);
+			ImGui.PopFont();
 			if (page.InfoboxFlag is { } flag)
 			{
-				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (inner - 138) / 2);
-				Flag(flag, 138, 96);
+				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (inner - 138 * Em) / 2);
+				Flag(flag, 138 * Em, 96 * Em);
 			}
 			if (page.Picture is { } picture && _texture(picture) is { } texture)
 			{
@@ -996,7 +1968,7 @@ public sealed partial class CWikiWindow : Node
 				Vec2 uv0 = page.PictureSymbol ? new Vec2(CCounterIcons.Left, CCounterIcons.Top) : Vec2.Zero;
 				Vec2 uv1 = page.PictureSymbol ? new Vec2(CCounterIcons.Right, CCounterIcons.Bottom) : Vec2.One;
 				float aspect = size.X * (uv1.X - uv0.X) / Math.Max(1f, size.Y * (uv1.Y - uv0.Y));
-				Vec2 shown = page.PictureSymbol ? new Vec2(120, 120 / aspect) : new Vec2(150 * aspect, 150);
+				Vec2 shown = page.PictureSymbol ? new Vec2(120, 120 / aspect) * Em : new Vec2(150 * aspect, 150) * Em;
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - shown.X) / 2));
 				Widgets.Image(texture, shown, uv0, uv1);
 			}
@@ -1005,7 +1977,10 @@ public sealed partial class CWikiWindow : Node
 				if (row.Band)
 				{
 					ImGui.Spacing();
-					Centred(row.Label, Amber);
+					float bandWide = ImGui.CalcTextSize(row.Label).X;
+					ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - bandWide) / 2));
+					MarkLine(row, EWikiFindIn.InfoLabel, row.Label, ImGui.GetCursorScreenPos());
+					ImGui.TextColored(Amber, row.Label);
 				}
 				else if (row.Left is not null && row.Right is not { Count: > 0 })
 				{
@@ -1025,9 +2000,12 @@ public sealed partial class CWikiWindow : Node
 				}
 				else
 				{
-					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+					PushFont(EWikiFont.Bold);
+					float labelWide = ImGui.CalcTextSize(row.Label).X;
+					ImGui.PopFont();
+					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text], row, EWikiFindIn.InfoLabel);
 					// A label too long for its column - "Territorial changes" - has its value under it, indented.
-					if (ImGui.CalcTextSize(row.Label).X + 8 < inner * 0.38f)
+					if (labelWide + 8 < inner * 0.38f)
 					{
 						ImGui.SameLine(inner * 0.38f);
 					}
@@ -1045,13 +2023,6 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopStyleColor();
 	}
 
-	private static void Centred(string text, Vec4 colour)
-	{
-		float inner = ImGui.GetContentRegionAvail().X;
-		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - ImGui.CalcTextSize(text).X) / 2));
-		ImGui.TextColored(colour, text);
-	}
-
 	private bool Flag(string tag, float w, float h)
 	{
 		if (_texture($"gfx/flags/{tag}.tga") is { } flag)
@@ -1063,41 +2034,54 @@ public sealed partial class CWikiWindow : Node
 	}
 
 	/// <summary>
-	/// Runs as flowing text, wrapped at a width: word by word, a link's words each a link, a flag before a country's name,
-	/// a run with a longer text behind it a node that opens to it.
-	/// </summary>
-	/// <summary>
 	/// The pages linked so far in the paragraph group being drawn: in running text a page is linked the first time it is
 	/// named, as an encyclopedia does, and plain after.
 	/// </summary>
 	private readonly HashSet<CWikiAddress> _linked = new();
 
-	/// <summary>A text drawn bold: the typeface has no bold of its own, so drawn twice, a pixel apart.</summary>
-	private static void BoldText(string text, Vec4 colour)
+	/// <summary>A text drawn bold, in the bold of the typeface, marked where it was found.</summary>
+	private void BoldText(string text, Vec4 colour, object? holder = null, EWikiFindIn @in = EWikiFindIn.Heading)
 	{
-		Vec2 at = ImGui.GetCursorScreenPos();
+		PushFont(EWikiFont.Bold);
+		if (holder is not null)
+		{
+			MarkLine(holder, @in, text, ImGui.GetCursorScreenPos());
+		}
 		ImGui.TextColored(colour, text);
-		ImGui.GetWindowDrawList().AddText(at + new Vec2(1, 0), ImGui.GetColorU32(colour), text);
+		ImGui.PopFont();
 	}
 
-	private void DrawRuns(IReadOnlyList<CWikiRun> runs, float width) => DrawRuns(runs, width, prose: false);
+	/// <summary>A run's words, by its lines: each word with the space after it, split once a page.</summary>
+	private string[][] Words(CWikiRun run) => _words.GetValue(run, r => r.Text.Split('\n')
+		.Select(line => System.Text.RegularExpressions.Regex.Split(line, "(?<= )").Where(t => t.Length > 0).ToArray()).ToArray());
 
 	/// <summary>
-	/// Runs as flowing text. In <paramref name="prose"/> - a lead or a section's paragraphs - no flags, and each page linked
-	/// once; in a table, a list, a timeline or the infobox, flags before countries and every link a link. A run with a
-	/// longer text is a triangle and its words, inline; opened, its text is drawn under the paragraph. With
-	/// <paramref name="toggle"/>, a click on words that are no link is noted (<see cref="_plainClicked"/>) for the caller.
+	/// Runs as flowing text, wrapped at a width: word by word, a link's words each a link, a flag before a country's name,
+	/// a run with a longer text behind it a node that opens to it. In <paramref name="prose"/> - a lead or a section's
+	/// paragraphs - no flags, and each page linked once; in a table, a list, a timeline or the infobox, flags before
+	/// countries and every link a link. A run with a longer text is a triangle and its words, inline; opened, its text is
+	/// drawn under the paragraph. With <paramref name="toggle"/>, a click on words that are no link is noted
+	/// (<see cref="_plainClicked"/>) for the caller. A link's click follows it; with Ctrl, or the middle button, it opens
+	/// in a tab of its own; held under the mouse, its preview shows. What find in page found in the runs - their texts
+	/// read as one, <paramref name="holder"/>'s - is marked behind the words. <paramref name="startX"/> starts the first
+	/// line further along than <paramref name="wrapLeft"/>, where the lines after it start: an inline list's item.
 	/// </summary>
-	private void DrawRuns(IReadOnlyList<CWikiRun> runs, float width, bool prose, bool toggle = false)
+	private void DrawRuns(IReadOnlyList<CWikiRun> runs, float width, bool prose = false, bool toggle = false, object? holder = null,
+		EWikiFindIn @in = EWikiFindIn.Runs, float startX = float.NaN, float wrapLeft = float.NaN)
 	{
 		// Each piece placed where this keeps count - x along the line, y the line's top - and never by the library's own
 		// same-line rule, which a wrapped line once drew over the line before.
-		float left = ImGui.GetCursorPosX(), right = left + width;
-		float x = left, y = ImGui.GetCursorPosY();
+		float left = float.IsNaN(wrapLeft) ? ImGui.GetCursorPosX() : wrapLeft, right = left + width;
+		float x = float.IsNaN(startX) ? left : startX, y = ImGui.GetCursorPosY();
 		float line = ImGui.GetTextLineHeightWithSpacing();
+		float flagWide = 26 * Em;
 		bool any = false;
 		_plainClicked = false;
 		List<string>? opened = null;
+		List<object>? openedBy = null;
+		List<(int Start, int End, bool Current)>? marks = Marks(holder ?? runs, @in);
+		bool ctrl = ImGui.GetIO().KeyCtrl;
+		int offset = 0;
 		void NewLine()
 		{
 			x = left;
@@ -1114,12 +2098,12 @@ public sealed partial class CWikiWindow : Node
 		}
 		foreach (CWikiRun run in runs)
 		{
-			// A country as its flag alone, its name on hover: for a narrow column.
+			// A country as its flag alone, its name on hover: for a narrow column. It counts for nothing in what find reads.
 			if (run.FlagOnly && run.Flag is { } only && _texture($"gfx/flags/{only}.tga") is not null)
 			{
-				At(26);
+				At(flagWide);
 				ImGui.SetCursorPos(new Vec2(x, y + 1));
-				Flag(only, 22, 15);
+				Flag(only, 22 * Em, 15 * Em);
 				if (ImGui.IsItemHovered())
 				{
 					ImGui.SetTooltip(run.Text);
@@ -1128,19 +2112,28 @@ public sealed partial class CWikiWindow : Node
 						ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 					}
 				}
-				if (run.Link is { } flagLink && ImGui.IsItemClicked(ImGuiMouseButton.Left))
+				if (run.Link is { } flagLink)
 				{
-					_go = flagLink;
+					if (ImGui.IsItemClicked(ImGuiMouseButton.Middle) || (ctrl && ImGui.IsItemClicked(ImGuiMouseButton.Left)))
+					{
+						_goNew = (flagLink, run.Text, ImGui.GetIO().KeyShift);
+					}
+					else if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+					{
+						_go = flagLink;
+					}
 				}
-				x += 26;
+				x += flagWide;
 				continue;
 			}
+			// A flag alone with no flag to draw is its name, which find does not read: not marked, and counted for nothing.
+			bool counted = !run.FlagOnly;
 			if (run.Flag is { } flag && !prose)
 			{
-				At(26);
+				At(flagWide);
 				ImGui.SetCursorPos(new Vec2(x, y + 1));
-				Flag(flag, 22, 15);
-				x += 26;
+				Flag(flag, 22 * Em, 15 * Em);
+				x += flagWide;
 			}
 			// An entry that opens to a longer text: a triangle before its words, which open and shut it. Kept by the page and
 			// the run's place, which do not change while the page is read.
@@ -1148,7 +2141,7 @@ public sealed partial class CWikiWindow : Node
 			bool detailOpen = false;
 			if (run.Detail is not null)
 			{
-				detailKey = "detail" + _detail++;
+				detailKey = PartKey(run);
 				detailOpen = Expanded(detailKey);
 				float size = ImGui.GetTextLineHeight();
 				At(size + 2 + ImGui.CalcTextSize(run.Text.Split(' ')[0]).X);
@@ -1164,35 +2157,43 @@ public sealed partial class CWikiWindow : Node
 			// A link named again in running text is plain; the words of a link are kept to underline it whole on hover.
 			CWikiAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
 			var wordRects = new List<(Vec2 Min, Vec2 Max)>();
-			bool hovered = false, clicked = false;
-			string[] lines = run.Text.Split('\n');
+			bool hovered = false, clicked = false, middle = false;
+			bool bold = run.Bold && link is null && detailKey is null;
+			if (bold)
+			{
+				PushFont(EWikiFont.Bold);
+			}
+			string[][] lines = Words(run);
+			int at = offset;
 			for (int l = 0; l < lines.Length; l++)
 			{
 				if (l > 0)
 				{
 					NewLine();
+					at++;
 				}
 				bool first = l == 0;
-				foreach (string word in System.Text.RegularExpressions.Regex.Split(lines[l], "(?<= )").Where(t => t.Length > 0))
+				foreach (string word in lines[l])
 				{
 					float wide = ImGui.CalcTextSize(word).X;
 					// A stop or a comma after a link stays on the link's line.
 					At(wide, glued: first && ".,;:)!?".Contains(word[0]));
 					first = false;
+					if (counted)
+					{
+						Mark(marks, word, at, ImGui.GetCursorScreenPos());
+					}
 					if (link is not null || detailKey is not null)
 					{
 						ImGui.TextColored(LinkColour, word);
 						wordRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMin() + ImGui.CalcTextSize(word.TrimEnd())));
 						hovered |= ImGui.IsItemHovered();
 						clicked |= ImGui.IsItemClicked(ImGuiMouseButton.Left);
+						middle |= ImGui.IsItemClicked(ImGuiMouseButton.Middle);
 					}
 					else
 					{
-						if (run.Bold)
-						{
-							BoldText(word, run.Muted ? Muted : ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
-						}
-						else if (run.Muted)
+						if (run.Muted)
 						{
 							ImGui.TextColored(Muted, word);
 						}
@@ -1210,11 +2211,21 @@ public sealed partial class CWikiWindow : Node
 						}
 					}
 					x += wide;
+					at += word.Length;
 				}
 			}
-			if (clicked && link is { } target)
+			offset += counted ? run.Text.Length : 0;
+			if (bold)
 			{
-				_go = target;
+				ImGui.PopFont();
+			}
+			if (link is { } target && (middle || (clicked && ctrl)))
+			{
+				_goNew = (target, run.Text, ImGui.GetIO().KeyShift);
+			}
+			else if (clicked && link is { } followed)
+			{
+				_go = followed;
 			}
 			else if (clicked && detailKey is not null)
 			{
@@ -1224,6 +2235,7 @@ public sealed partial class CWikiWindow : Node
 			if (detailOpen)
 			{
 				(opened ??= new()).Add(run.Detail!);
+				(openedBy ??= new()).Add(run);
 			}
 			if (hovered)
 			{
@@ -1234,6 +2246,10 @@ public sealed partial class CWikiWindow : Node
 					draw.AddLine(new Vec2(min.X, max.Y), new Vec2(max.X, max.Y), under);
 				}
 				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+				if (link is { } previewed)
+				{
+					_hoverNow = (previewed, run.Text);
+				}
 			}
 		}
 		_endX = x;
@@ -1241,14 +2257,46 @@ public sealed partial class CWikiWindow : Node
 		// Below the last line, so what follows starts under it; then the texts opened in it.
 		ImGui.SetCursorPos(new Vec2(left, y + (any ? line : 0)));
 		ImGui.Dummy(new Vec2(0, 0));
-		foreach (string detail in opened ?? Enumerable.Empty<string>())
+		for (int i = 0; i < (opened?.Count ?? 0); i++)
 		{
-			DrawDetail(detail, left + 8, right);
+			DrawDetail(openedBy![i], opened![i], left + 8, right);
 			ImGui.SetCursorPosX(left);
 		}
 	}
 
-	private void DrawTable(CWikiTable table, float width)
+	/// <summary>A table's rows that are no total, in its order: the rows shown first, and sorted.</summary>
+	private int[] Body(CWikiTable table) =>
+		_bodies.GetValue(table, t => Enumerable.Range(0, t.Rows.Count).Where(i => !t.Rows[i].Total).ToArray());
+
+	/// <summary>A table's body rows in the order shown: as its reader sorted it, kept by the page and the table's place, else as made.</summary>
+	private int[] Order(CWikiTable table, string key)
+	{
+		int[] body = Body(table);
+		bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
+		if (!sortable || _drawing is not { } page || !Tab.Sorted.TryGetValue(page.Address + "#" + key, out var sorted))
+		{
+			return body;
+		}
+		if (_orders.TryGetValue(table, out Tuple<int, bool, int[]>? kept) && kept.Item1 == sorted.Column && kept.Item2 == sorted.Down)
+		{
+			return kept.Item3;
+		}
+		int column = sorted.Column;
+		int[] order = body
+			.OrderBy(i => table.Keys[i][column], Comparer<IComparable>.Create((a, b) => a is string x && b is string y
+				? string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase) : a.CompareTo(b))).ToArray();
+		if (sorted.Down)
+		{
+			Array.Reverse(order);
+		}
+		_orders.AddOrUpdate(table, Tuple.Create(sorted.Column, sorted.Down, order));
+		return order;
+	}
+
+	/// <summary>A cell's text as one string, made once a page: a figure's.</summary>
+	private string CellText(List<CWikiRun> cell) => _cellTexts.GetValue(cell, c => string.Concat(c.Select(r => r.Text)));
+
+	private unsafe void DrawTable(CWikiTable table, float width)
 	{
 		// A table with no rows says nothing: not drawn, not even its headings.
 		if (table.Rows.Count == 0)
@@ -1256,21 +2304,21 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		bool headers = table.Columns.Any(c => c.Header.Length > 0);
-		string what = "table" + _part++;
+		string what = PartKey(table);
 		ImGui.PushID(_id++);
 		ImGuiTableFlags flags = ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX
 			| (table.Fit ? ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.NoHostExtendX : ImGuiTableFlags.SizingStretchProp);
-		int[] body = Enumerable.Range(0, table.Rows.Count).Where(i => !table.Rows[i].Total).ToArray();
+		int[] body = Body(table);
 		bool capped = table.Cap > 0 && body.Length > table.Cap;
 		bool all = !capped || Expanded(what);
 		if (ImGui.BeginTable("t", table.Columns.Count, flags, new Vec2(table.Fit ? 0 : width, 0)))
 		{
-			// A column of figures as wide as its widest figure or its heading, once a page: never clipped.
+			// A column of figures as wide as its widest figure or its heading, once a page and a text size: never clipped.
 			if (!_widths.TryGetValue(table, out float[]? widths))
 			{
 				widths = table.Columns.Select((c, i) => c.Figure ? Math.Max(ImGui.CalcTextSize(c.Header).X + 12,
-					table.Rows.Select(r => i < r.Cells.Count ? ImGui.CalcTextSize(string.Concat(r.Cells[i].Select(x => x.Text))).X : 0).DefaultIfEmpty(0).Max()) + 14 : 0f).ToArray();
-				_widths[table] = widths;
+					table.Rows.Select(r => i < r.Cells.Count ? ImGui.CalcTextSize(CellText(r.Cells[i])).X : 0).DefaultIfEmpty(0).Max()) + 14 : 0f).ToArray();
+				_widths.AddOrUpdate(table, widths);
 			}
 			for (int c = 0; c < table.Columns.Count; c++)
 			{
@@ -1285,8 +2333,8 @@ public sealed partial class CWikiWindow : Node
 				}
 			}
 			bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
-			// The rows in their order, a heading's sort applied; the totals after them, whatever the order.
-			var sorted = _sorted.TryGetValue(table, out var chosen) ? chosen : (Column: -1, Down: false, Order: body);
+			string sortKey = _drawing is { } page ? page.Address + "#" + what : what;
+			(int Column, bool Down) sorted = Tab.Sorted.TryGetValue(sortKey, out var chosen) ? chosen : (-1, false);
 			if (headers)
 			{
 				// The headings drawn here, so that a column of figures has its heading at its right as its figures are, and a
@@ -1321,52 +2369,47 @@ public sealed partial class CWikiWindow : Node
 					if (sortable && ImGui.IsItemClicked())
 					{
 						bool down = sorted.Column == c ? !sorted.Down : figure;
-						int column = c;
-						var order = body
-							.OrderBy(i => table.Keys[i][column], Comparer<IComparable>.Create((a, b) => a is string x && b is string y
-								? string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase) : a.CompareTo(b))).ToArray();
-						if (down)
-						{
-							Array.Reverse(order);
-						}
-						sorted = (c, down, order);
-						_sorted[table] = sorted;
+						sorted = (c, down);
+						Tab.Sorted[sortKey] = sorted;
 					}
 				}
 			}
-			var shown = (all ? sorted.Order : sorted.Order.Take(table.Cap)).Concat(Enumerable.Range(0, table.Rows.Count).Where(i => table.Rows[i].Total));
-			foreach ((List<List<CWikiRun>> cells, bool total) in shown.Select(i => table.Rows[i]))
+			int[] order = Order(table, what);
+			int count = all ? order.Length : Math.Min(order.Length, table.Cap);
+			if (count > ClipRowsOver)
 			{
-				ImGui.TableNextRow();
-				if (total)
+				// A long table shown in full - a war's every battle - draws only the rows in sight, each one line high: its
+				// cells do not wrap. The row of the place found gone to is drawn wherever it is, for the page to scroll to it.
+				int found = _findScroll && _match >= 0 && ReferenceEquals(_matches[_match].Opens.LastOrDefault(), table)
+					? Array.IndexOf(order, _matches[_match].Row, 0, count) : -1;
+				var clipper = new ImGuiListClipperPtr(ImGuiNative.ImGuiListClipper_ImGuiListClipper());
+				clipper.Begin(count);
+				if (found >= 0)
 				{
-					ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.07f)));
+					clipper.IncludeItemByIndex(found);
 				}
-				for (int i = 0; i < cells.Count && i < table.Columns.Count; i++)
+				while (clipper.Step())
 				{
-					ImGui.TableSetColumnIndex(i);
-					if (table.Columns[i].Figure)
+					for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
 					{
-						string text = string.Concat(cells[i].Select(r => r.Text));
-						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
-						if (total)
-						{
-							ImGui.TextColored(Amber, text);
-						}
-						else if (cells[i].All(r => r.Muted))
-						{
-							ImGui.TextColored(Muted, text);
-						}
-						else
-						{
-							ImGui.TextUnformatted(text);
-						}
+						DrawRow(table, order[i], oneLine: true);
 					}
-					else
-					{
-						// A fitted table's columns are as wide as their words: nothing in them wraps.
-						DrawRuns(cells[i], table.Fit ? 4000f : ImGui.GetContentRegionAvail().X);
-					}
+				}
+				clipper.End();
+				clipper.Destroy();
+			}
+			else
+			{
+				for (int i = 0; i < count; i++)
+				{
+					DrawRow(table, order[i], oneLine: false);
+				}
+			}
+			for (int r = 0; r < table.Rows.Count; r++)
+			{
+				if (table.Rows[r].Total)
+				{
+					DrawRow(table, r, oneLine: false);
 				}
 			}
 			ImGui.EndTable();
@@ -1378,6 +2421,47 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
+	/// <summary>A table shown with more rows than this draws only those in sight, one line each.</summary>
+	private const int ClipRowsOver = 100;
+
+	/// <summary>A table's row: its figures at the right of their columns, its other cells as runs, wrapped unless <paramref name="oneLine"/>.</summary>
+	private void DrawRow(CWikiTable table, int index, bool oneLine)
+	{
+		(List<List<CWikiRun>> cells, bool total) = table.Rows[index];
+		ImGui.TableNextRow();
+		if (total)
+		{
+			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.07f)));
+		}
+		for (int i = 0; i < cells.Count && i < table.Columns.Count; i++)
+		{
+			ImGui.TableSetColumnIndex(i);
+			if (table.Columns[i].Figure)
+			{
+				string text = CellText(cells[i]);
+				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
+				MarkLine(cells[i], EWikiFindIn.Runs, text, ImGui.GetCursorScreenPos());
+				if (total)
+				{
+					ImGui.TextColored(Amber, text);
+				}
+				else if (cells[i].All(r => r.Muted))
+				{
+					ImGui.TextColored(Muted, text);
+				}
+				else
+				{
+					ImGui.TextUnformatted(text);
+				}
+			}
+			else
+			{
+				// A fitted table's columns are as wide as their words: nothing in them wraps.
+				DrawRuns(cells[i], table.Fit || oneLine ? 4000f : ImGui.GetContentRegionAvail().X);
+			}
+		}
+	}
+
 	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>
 	private void DrawChart(CWikiChart chart, float width)
 	{
@@ -1385,7 +2469,9 @@ public sealed partial class CWikiWindow : Node
 		{
 			return;
 		}
-		const float height = 210f, L = 64, R = 12, T = 14, B = 26;
+		float height = 210f * Em;
+		const float R = 12, T = 14;
+		float L = 64 * Em, B = 26 * Em;
 		Vec2 origin = ImGui.GetCursorScreenPos();
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		uint grid = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.12f)), label = ImGui.GetColorU32(Muted), ink = ImGui.GetColorU32(ImGuiCol.Text);
@@ -1394,6 +2480,7 @@ public sealed partial class CWikiWindow : Node
 		double magnitude = Math.Pow(10, Math.Floor(Math.Log10(most / 4.0)));
 		double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * magnitude).First(s => most / s <= 5);
 		double top = Math.Ceiling(most / step) * step;
+		float half = ImGui.GetTextLineHeight() / 2;
 		float X(int day) => origin.X + L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
 		float Y(double v) => origin.Y + T + (height - T - B) * (float)(1 - v / top);
 		for (double v = 0; v <= top + 1e-9; v += step)
@@ -1401,11 +2488,11 @@ public sealed partial class CWikiWindow : Node
 			draw.AddLine(new Vec2(origin.X + L, Y(v)), new Vec2(origin.X + width - R, Y(v)), grid);
 			var invariant = System.Globalization.CultureInfo.InvariantCulture;
 			string text = v >= 1e6 ? (v / 1e6).ToString("0.#", invariant) + "M" : v >= 1e4 ? (v / 1e3).ToString("0", invariant) + "k" : v.ToString("0", invariant);
-			draw.AddText(new Vec2(origin.X + L - 8 - ImGui.CalcTextSize(text).X, Y(v) - 8), label, text);
+			draw.AddText(new Vec2(origin.X + L - 8 - ImGui.CalcTextSize(text).X, Y(v) - half), label, text);
 		}
 		// Time ticks: every month, every three or six, or every year, as many as the width takes.
 		double months = (x1 - x0) / 30.44;
-		int room = Math.Max(1, (int)((width - L - R) / 70));
+		int room = Math.Max(1, (int)((width - L - R) / (70 * Em)));
 		int every = new[] { 1, 2, 3, 6, 12, 24 }.FirstOrDefault(n => months / n <= room, 48);
 		CDate first = CDate.FromDayNumber(x0);
 		int lastYear = -1;
@@ -1438,7 +2525,7 @@ public sealed partial class CWikiWindow : Node
 			if (chart.Lines.Count > 1)
 			{
 				string name = chart.Lines[line].Label;
-				draw.AddText(new Vec2(origin.X + width - R - 4 - ImGui.CalcTextSize(name).X, origin.Y + T + line * 17), colour, name);
+				draw.AddText(new Vec2(origin.X + width - R - 4 - ImGui.CalcTextSize(name).X, origin.Y + T + line * (half * 2 + 1)), colour, name);
 			}
 		}
 		draw.AddText(new Vec2(origin.X + L + 6, origin.Y + T), ink, chart.Unit);

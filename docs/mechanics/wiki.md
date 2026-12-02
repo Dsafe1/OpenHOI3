@@ -450,7 +450,60 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh - over the page. **The infobox
+bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh, and "Aa" for the text's size - over
+the tabs, the find bar and the page.
+
+**Fonts and the text's size.** The library here (ImGui.NET 1.91) draws a font only at the sizes it was loaded at, and
+one scaled is blurred, so the Wiki has fonts of its own at fixed sizes (`EWikiFont`), after the atlas's first font -
+Liberation Sans at 16, which the mod windows and the AI debugger draw in and which is unchanged: the body in Liberation
+Sans, regular and **bold** (`LiberationSans-Bold.ttf`, shipped with its licence), a bold 1.15 times the body for the
+infobox's title, a statistic's heading and a preview's title, 1.35 times for a section's heading and the statistics'
+chapter, and 1.7 times for the page's title. "Aa" chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
+the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
+scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept **for the
+program's run, not in a file**: the window has no way to keep a setting of its own - the mod window's are written by
+the session into `openhoi_settings.txt` - and giving it one is a change to the session and the settings' reader. The
+window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
+
+**Tabs** (`CWikiTab`). Ctrl and a click, or the middle button, on a link - a flag alone too - opens its page in a new
+tab after the one shown, left behind it as a browser does; with Shift as well, in front. With two tabs or more a bar of
+them stands above the page, each titled by its page's title (the link's words until it is made; shortened past 30
+letters, the whole and its address on hover), closed by its cross, the middle button or Ctrl+W; closing the last hides
+the window, as F9 does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
+pages, and how far down each page stood. Only the tab shown has its page made, and only while no hours run.
+
+**Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
+on: a page asked for again on the same day - a step back or forward, a tab shown, a link's preview, the window shown
+again - is drawn at once and not made again; on another day, or on Refresh, it is made again. Back and forward put a
+page where it was left, scrolled as it was, its folds, sorts and "Show all" as they were: what is open is kept by the
+page's address and the part's number among the parts of the page that open and shut, in the page's order
+(`CWikiFind.Parts`) - the same however much else is open and when the page is made again as it was - and a table's
+sort the same way. Home and End, where nothing is typed, go to the page's top and foot.
+
+**The contents.** Under the lead (and under the infobox where it does not float), a box "Contents" that folds: the
+sections numbered, then the statistics' chapter and its sections under it, 8.1, 8.2; a click scrolls to the heading,
+where it stood when last drawn. Shut on a page of fewer than five sections and statistics, open on one of five or more,
+and as its reader left it after; none on a page of fewer than two, a main page or a mod's page.
+
+**Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
+title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
+the one kept, else made then - once, and kept - while no hours run; while they run, the card says the link's words and
+the kind of page it goes to, and that the preview waits.
+
+**Find in page** (Ctrl+F). A bar under the address bar: a box, "3 of 17", the previous and the next, a cross. Typing
+finds as one types and goes to the first place; Enter the next, Shift and Enter the one before; Escape, or the cross,
+shuts it. Case and accents aside, as the search folds them ("lodz" finds Łódź), across the runs of a paragraph, a cell
+or an entry read as one text, so a phrase over a link is found. Every text a reader can open is searched - a shut
+fold's blocks, a capped table's, list's or timeline's rest, an event's text - and the place gone to opens what hides it
+(a table's rest only where the row is past the cap in the order shown) and is scrolled to where it is not in sight.
+What is found is marked amber behind the words, the place gone to stronger. Searched: the title, the line under it, the
+infobox's title, labels and values, the lead, the headings, subheadings, paragraphs, notes, timelines, lists, tables'
+cells, folds' labels and events' texts; not the dates of a timeline, a table's headings, the contents, a chart. The
+walk is `CWikiFind`, in the interface library, tested (`WikiFindTests`). Ctrl+F, Ctrl+W, Home, End and Escape over the
+find bar are the window's own while it has the keyboard - it was clicked last, and nothing outside it since - and reach
+neither the library nor the game (`CWikiWindow._Input`, before the session's own input).
+
+**The infobox
 floats** at the top right, 300 wide, as an encyclopedia's does: what starts beside it is as wide as what is left, what
 starts below it takes the page's width, so a long table under it is not squeezed; in a window under 640 wide it comes
 after the lead, centred. A page with no infobox (`CWikiPage.HasInfobox`: the lists, the search's results) has none. A
@@ -458,8 +511,7 @@ main page is two columns of boxes, the first the wider, in a window 820 wide or 
 amber band, every kind of block under it, each of its paragraphs linking what it names. Section headings have a faint
 rule at the body's width; the statistics' sections none. In running text - a lead, a section's paragraphs - countries carry no flags and a page is linked the
 first time it is named, as an encyclopedia does; tables and the infobox keep both. A link is coloured, underlined whole
-while the mouse is over it; bold is drawn bold, twice a pixel apart, the typeface having no bold of its own; the
-infobox's title is larger and bold, its labels bold, a label too long for its column with its value under it. Flags from
+while the mouse is over it; bold is drawn in the bold font; the infobox's title is larger and bold, its labels bold, a label too long for its column with its value under it. Flags from
 `gfx/flags/<TAG>.tga`; a picture at the top of the infobox, by a file's path or a sprite's name
 (`CSession.PictureLookup`); charts at the window's width with a value axis and time ticks of months or years as the
 span suits, up to four lines. A table's figure columns are as wide as their widest figure; a sortable table sorts by a
@@ -469,23 +521,36 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   every link drawn;
 - a **list** (`CWikiList`): a bullet an item, hanging, or inline, "A, B, C and 12 more", the rest on a click;
 - a **fold** (`CWikiFold`): a triangle, an amber label and a muted count ("1939  15 entries") that open and shut the
-  blocks under it;
+  blocks under it; a fold inside another fold's blocks is drawn a step in, 16 at the normal size, with all it holds, so
+  that a tree of them - an order of battle - reads as one;
 - a **table** with `Cap` shows that many rows - after its sort - and "Show all N" under it, "Show fewer" once open; a
   total row stays last however it is sorted; a `Fit` table is as wide as its words, which never wrap; a table with no
-  rows is not drawn. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
+  rows is not drawn. A table shown with more than 100 rows - a war's every battle, "Show all 1,017" - draws only the
+  rows in sight, each one line high, its cells not wrapped (the library's list clipper): the 2,720 battles of the 1942
+  save's war, every table of them open, took 7.8 ms a frame to draw and take 0.2 ms (a debug build). A cell's text and
+  a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
   and a sorted one has an arrow drawn, not a glyph;
 - a run `FlagOnly` is a country's flag alone, its name on hover, a link; a run `Muted` is greyed.
 An entry or a run with a text behind it - an event - is a triangle and its words, in its line, costing no line while
 shut; a click on either opens the text under it, muted, a faint bar beside it. What is open, folded or shown in full
-is the window's own count, by page and place, so it stays while the page is read; a click acts as the button goes
-down - the library's tree node opened on the press over its arrow and on the release over its label, and one click
-opened and shut it again. A new page opens at its top. The search's names - ten as one types, a row a page, its kind on
+is the tab's own, by page and part (above), so it stays while the page is read and when it is gone back to; a click
+acts as the button goes down - the library's tree node opened on the press over its arrow and on the release over its
+label, and one click opened and shut it again. A new page opens at its top. The search's names - ten as one types, a row a page, its kind on
 the right - are a list over the page under the address box; the arrows choose one, Enter or a click opens it, Escape
 shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). "Copied"
 and "Nothing found" go after three seconds. The mouse's back and forward
 buttons and Alt with an arrow step back and forward. The window is kept on the screen. A page is made only while the
-game runs no hours (`CSession.GameBusy`), and kept and drawn every frame; it is made again on Refresh and on every move.
-A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
+game runs no hours (`CSession.GameBusy`), and drawn every frame; it is made again on Refresh and on a move to an
+address not kept for the day (above). A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
+
+**Trying it.** `--click=` cannot reach the library's window, whose pointer is the real one; its keys it can -
+`--click=w2;ckf;type:danzig;enter` opens find, types and goes to the second place. For the rest the window reads a
+developer's switch of its own, `--wikitry=`, steps apart by ';' played one each twelve frames once the page is made:
+`tab:ADDRESS` and `front:ADDRESS` open a tab behind or in front, `go:ADDRESS`, `back`, `forward`, `close`,
+`find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `size:0` to `2`, `contents:N` scrolls to
+the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, and `perf` writes how long the page
+took to draw over the next 60 frames. With `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
+mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 
 ## 6. Modding the Wiki
 
