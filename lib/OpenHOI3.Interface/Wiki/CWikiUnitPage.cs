@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
@@ -9,8 +10,9 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A unit's page (<c>docs/mechanics/wiki.md</c>, section 4): whose and what, its history - raised or in service at the
-/// start, its brigades, its commanders, its fate - and its battles as a table; in its statistics, its strength month by
-/// month, its losses by battle and its brigades.
+/// start, its brigades, its commanders, the hands it passed through, its road - a fleet's ships and a headquarters' units
+/// as tables, and its battles as a table with what it lost in each; in its statistics, its strength month by month and its
+/// losses by cause.
 /// </summary>
 public static class CWikiUnitPage
 {
@@ -19,25 +21,28 @@ public static class CWikiUnitPage
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("unit_created"), removed = r.T("unit_removed"), leaders = r.T("unit_leader"), parents = r.T("unit_parent");
 		CPlaythroughTable battles = r.T("battle_unit"), months = r.T("unit_month"), brigades = r.T("brigade_created"), owners = r.T("unit_owner");
+		CPlaythroughTable moved = r.T("brigade_moved"), sunk = r.T("ship_sunk");
 		int c = created.Where(CWikiRecord.C(created, "unit"), id).FirstOrDefault(-1);
 		if (c < 0)
 		{
 			return null;
 		}
 		int gone = removed.Where(CWikiRecord.C(removed, "unit"), id).FirstOrDefault(-1);
+		long goneAt = gone >= 0 ? removed.Hours[gone] : -1;
 		string name = r.UnitName(id);
 		// Its owner now, or when it was lost: the last the record told it passing to, else its first.
 		int handed = owners.Where(CWikiRecord.C(owners, "unit"), id).LastOrDefault(-1);
 		string owner = handed >= 0 ? r.Text(owners[handed, CWikiRecord.C(owners, "to")]) : r.Text(created[c, CWikiRecord.C(created, "owner")]);
 		var kind = (EUnitKind)created[c, CWikiRecord.C(created, "kind")];
-		bool atStart = r.AtStart(created.Hours[c]);
+		long madeAt = created.Hours[c];
+		bool atStart = r.AtStart(madeAt);
 		// A division's strength is men - a headquarters' own brigade's too; a fleet's and a wing's are not.
-		bool men = kind is not (EUnitKind.Navy or EUnitKind.Air);
+		bool fleet = kind == EUnitKind.Navy, air = kind == EUnitKind.Air, men = !fleet && !air;
 		bool headquarters = kind is EUnitKind.Corps or EUnitKind.Army or EUnitKind.ArmyGroup or EUnitKind.Theatre;
 		string kindName = KindName(w, kind);
 
-		// Its battles: by battle, its first hour in it, its losses over the engagements, how the battle ended for its camp.
-		var byBattle = new Dictionary<int, (int Camp, long First, long Lost)>();
+		// Its battles: by battle, its camp, its first hour in it, the engagements it was in and its losses over them.
+		var byBattle = new Dictionary<int, (int Camp, long First, long Lost, HashSet<int> Engagements)>();
 		foreach (int row in battles.Where(CWikiRecord.C(battles, "unit"), id))
 		{
 			int engagement = battles[row, CWikiRecord.C(battles, "battle")];
@@ -46,16 +51,41 @@ public static class CWikiUnitPage
 				continue;
 			}
 			int battle = r.BattleOf(engagement);
-			(int Camp, long First, long Lost) was = byBattle.GetValueOrDefault(battle, (r.Camp(engagement, battles[row, CWikiRecord.C(battles, "side")]), r.Eng(engagement).Start, 0L));
-			byBattle[battle] = (was.Camp, System.Math.Min(was.First, r.Eng(engagement).Start), was.Lost + battles[row, CWikiRecord.C(battles, "strength_lost")]);
+			(int Camp, long First, long Lost, HashSet<int> Engagements) was = byBattle.GetValueOrDefault(battle, (r.Camp(engagement, battles[row, CWikiRecord.C(battles, "side")]), r.Eng(engagement).Start, 0L, new HashSet<int>()));
+			was.Engagements.Add(engagement);
+			byBattle[battle] = (was.Camp, Math.Min(was.First, r.Eng(engagement).Start), was.Lost + battles[row, CWikiRecord.C(battles, "strength_lost")], was.Engagements);
 		}
+		// What it lost, as the page shows it: men; a fleet's strength in whole points; a wing's in tenths of one.
+		long Shown(long strength) => men ? CWikiRecord.Men(strength) : air ? strength / 100 : strength / 1000;
+		string Figure(long shown) => shown == 0 ? "–" : air ? $"{CWikiWords.Figure(shown / 10)}.{shown % 10}" : CWikiWords.Figure(shown);
+
+		// A fleet's ships, each stay in it: from when, until when (-1 still), and how it left - to another fleet, or sunk.
+		var served = r.BrigadesOf(id);
+		var stays = fleet ? Stays(r, id, served) : new();
+		bool InFleet(int ship, long hour) => stays.Any(s => s.Ship == ship && s.From <= hour && (s.To < 0 || hour <= s.To));
+		// What a fleet sank and lost in each battle: the sinkings of its engagements by and of the ships then in it.
+		var sankLost = new Dictionary<int, (int Sank, int Lost)>();
+		if (fleet)
+		{
+			foreach ((int battle, var b) in byBattle)
+			{
+				int sank = 0, lostShips = 0;
+				foreach (int engagement in b.Engagements)
+				{
+					foreach (int row in sunk.Where(CWikiRecord.C(sunk, "battle"), engagement))
+					{
+						sank += InFleet(sunk[row, CWikiRecord.C(sunk, "by")], sunk.Hours[row]) ? 1 : 0;
+						lostShips += InFleet(sunk[row, CWikiRecord.C(sunk, "brigade")], sunk.Hours[row]) ? 1 : 0;
+					}
+				}
+				sankLost[battle] = (sank, lostShips);
+			}
+		}
+
 		var commanders = leaders.Where(CWikiRecord.C(leaders, "unit"), id).Select(row => leaders[row, CWikiRecord.C(leaders, "to")]).Where(l => l != 0).Distinct().ToList();
 		int parent = parents.Where(CWikiRecord.C(parents, "unit"), id).Select(row => parents[row, CWikiRecord.C(parents, "to")]).Where(p => p != 0).LastOrDefault();
 		var reason = gone < 0 ? EUnitRemoval.Unknown : (EUnitRemoval)removed[gone, CWikiRecord.C(removed, "reason")];
 		int lostAt = gone < 0 ? 0 : removed[gone, CWikiRecord.C(removed, "province")];
-		string fate = gone < 0 ? w.Text("WIKI_IN_SERVICE", "In service")
-			: lostAt > 0 ? w.Text("WIKI_FATE", "$WHY$ at $PLACE$, $DATE$", ("WHY", Why(w, reason)), ("PLACE", r.Province(lostAt)), ("DATE", w.Date(removed.Hours[gone])))
-			: w.Text("WIKI_FATE_NOWHERE", "$WHY$, $DATE$", ("WHY", Why(w, reason)), ("DATE", w.Date(removed.Hours[gone])));
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Unit, id.ToString()), name)
 		{
@@ -69,101 +99,110 @@ public static class CWikiUnitPage
 		};
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TYPE", "Type"), Value = Plain(CWikiWords.Capital(kindName)) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ACTIVE", "Active"),
-			Value = Plain(atStart ? w.Text("WIKI_AT_THE_START", "In service at the start") : w.Text("WIKI_RAISED", "Raised $DATE$", ("DATE", w.Date(created.Hours[c])))) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(fate) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ACTIVE", "Active"), Value = Plain(atStart
+			? gone < 0 ? w.Text("WIKI_SINCE_THE_START", "Since the start") : w.Text("WIKI_FROM_THE_START_TO", "From the start to $DATE$", ("DATE", w.Date(goneAt)))
+			: gone < 0 ? w.OpenSpan(madeAt) : w.Span(madeAt, goneAt)) });
+		if (gone >= 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(lostAt > 0
+				? w.Text("WIKI_FATE", "$WHY$ at $PLACE$, $DATE$", ("WHY", Why(w, reason)), ("PLACE", r.Province(lostAt)), ("DATE", w.Date(goneAt)))
+				: w.Text("WIKI_FATE_NOWHERE", "$WHY$, $DATE$", ("WHY", Why(w, reason)), ("DATE", w.Date(goneAt)))) });
+		}
 		if (parent != 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PART_OF", "Part of"), Value = Unit(r, parent) });
 		}
 		if (commanders.Count > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS_SHORT", "Commanders"),
-				Value = commanders.Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList() });
+			var value = commanders.Take(3).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
+			if (commanders.Count > 3)
+			{
+				value.Add(new CWikiRun(w.Text("WIKI_PLUS_N", "\n+$N$", ("N", (commanders.Count - 3).ToString())), Muted: true));
+			}
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS_SHORT", "Commanders"), Value = value });
 		}
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(byBattle.Count.ToString()) });
+		if (byBattle.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(byBattle.Count.ToString()) });
+		}
 
 		string adjective = r.Adjective(owner);
 		page.Lead.AddRange(w.Runs(gone < 0 ? "WIKI_UNIT_LEAD" : "WIKI_UNIT_LEAD_WAS", gone < 0 ? "The $NAME$ is $A$ $ADJ$ $KIND$. " : "The $NAME$ was $A$ $ADJ$ $KIND$. ",
 			("NAME", Bold(name)), ("A", Plain(w.A(adjective))), ("ADJ", Plain(adjective)), ("KIND", Plain(kindName))));
 		// Its losses by cause, the record's month rows: in battle, to attrition, to air attack...
-		long madeAt = created.Hours[c], until = gone >= 0 ? removed.Hours[gone] : r.State.TotalHours;
 		CPlaythroughTable lossRows = r.T("losses");
 		var byCause = lossRows.Where(CWikiRecord.C(lossRows, "unit"), id)
-			.GroupBy(row => (OpenHOI3.Sim.Units.ELossCause)lossRows[row, CWikiRecord.C(lossRows, "cause")])
+			.GroupBy(row => (ELossCause)lossRows[row, CWikiRecord.C(lossRows, "cause")])
 			.ToDictionary(g => g.Key, g => g.Sum(row => (long)lossRows[row, CWikiRecord.C(lossRows, "strength")]));
+		long totalShown = byBattle.Values.Sum(b => Shown(b.Lost));
 		if (byBattle.Count > 0)
 		{
-			// Men only for an army's units: a fleet's and a wing's strength is not men.
-			string fought = w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles");
-			page.Lead.AddRange(Plain(men
-				? w.Text("WIKI_UNIT_FOUGHT", "It fought in $N$, losing $M$ men in them. ", ("N", fought), ("M", CWikiWords.Figure(byBattle.Sum(p => CWikiRecord.Men(p.Value.Lost)))))
-				: w.Text("WIKI_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", fought))));
+			string foughtIn = w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles");
+			int sankAll = sankLost.Values.Sum(s => s.Sank), lostAll = sankLost.Values.Sum(s => s.Lost);
+			// Men only for an army's units: a fleet's and a wing's strength is not men; a fleet's ships sunk and lost instead.
+			page.Lead.AddRange(Plain(men && totalShown > 0
+				? w.Text(byBattle.Count == 1 ? "WIKI_UNIT_FOUGHT_ONE" : "WIKI_UNIT_FOUGHT_N", byBattle.Count == 1 ? "It fought in $N$, losing $M$ in it. " : "It fought in $N$, losing $M$ in them. ",
+					("N", foughtIn), ("M", w.Counted(totalShown, "WIKI_N_MEN", "man", "men")))
+				: fleet && sankAll + lostAll > 0
+					? w.Text("WIKI_FLEET_FOUGHT", "It fought in $N$, $WHAT$. ", ("N", foughtIn), ("WHAT", string.Join(w.Text("WIKI_LIST_AND", " and "),
+						new[] { sankAll > 0 ? w.Text("WIKI_SINKING", "sinking $N$", ("N", w.Counted(sankAll, "WIKI_N_SHIPS", "ship", "ships"))) : "",
+							lostAll > 0 ? w.Text("WIKI_LOSING_OF_ITS_OWN", "losing $N$ of its own", ("N", w.Count(lostAll))) : "" }.Where(x => x.Length > 0))))
+					: w.Text("WIKI_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", foughtIn))));
 		}
-		long attrition = byCause.GetValueOrDefault(OpenHOI3.Sim.Units.ELossCause.Attrition);
-		if (men && attrition > 0)
+		long attrition = byCause.GetValueOrDefault(ELossCause.Attrition);
+		if (men && CWikiRecord.Men(attrition) > 0)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_UNIT_ATTRITION", "Attrition cost it another $N$ men. ", ("N", CWikiWords.Figure(CWikiRecord.Men(attrition))))));
+			page.Lead.AddRange(Plain(w.Text("WIKI_UNIT_ATTRITION_MEN", "Attrition cost it another $N$. ", ("N", w.Counted(CWikiRecord.Men(attrition), "WIKI_N_MEN", "man", "men")))));
 		}
 		page.Lead.AddRange(Plain(gone < 0 ? w.Text("WIKI_STILL_IN_SERVICE", "It is still in service.")
-			: End(w, reason, lostAt > 0 ? r.Province(lostAt) : "", w.Date(removed.Hours[gone]))));
+			: End(w, reason, lostAt > 0 ? r.Province(lostAt) : "", w.Date(goneAt))));
 
 		// Its history: where it began, what it was made of, who led it.
-		// What served in it: made in it, or moved into it after.
-		var served = r.BrigadesOf(id);
+		// What served in it: made in it, or moved into it after. A wing's are groups, a land unit's brigades.
 		var types = served.Select(b => r.Brigade(b).Type).Where(t => t.Length > 0).Select(t => w.Game(t))
-			.GroupBy(t => t).Select(g => kind == EUnitKind.Air
-				? (g.Count() == 1 ? w.Text("WIKI_A_WING", "$A$ $TYPE$ wing", ("A", w.A(g.Key)), ("TYPE", g.Key))
-					: w.Text("WIKI_N_WINGS", "$N$ $TYPE$ wings", ("N", w.Count(g.Count())), ("TYPE", g.Key)))
+			.GroupBy(t => t).Select(g => air
+				? (g.Count() == 1 ? w.Text("WIKI_A_GROUP", "$A$ $TYPE$ group", ("A", w.A(g.Key)), ("TYPE", g.Key))
+					: w.Text("WIKI_N_GROUPS", "$N$ $TYPE$ groups", ("N", w.Count(g.Count())), ("TYPE", g.Key)))
 				: (g.Count() == 1 ? w.Text("WIKI_A_BRIGADE", "$A$ $TYPE$ brigade", ("A", w.A(g.Key)), ("TYPE", g.Key))
 					: w.Text("WIKI_N_BRIGADES", "$N$ $TYPE$ brigades", ("N", w.Count(g.Count())), ("TYPE", g.Key)))).ToList();
 		var history = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
 		string place = r.Province(created[c, CWikiRecord.C(created, "province")]);
 		string began = atStart
 			? w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
-			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(created.Hours[c])), ("PLACE", place));
+			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(madeAt)), ("PLACE", place));
 		string list = types.Count == 0 ? "" : string.Join(", ", types.Take(types.Count - 1)) + (types.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + types[^1];
 		// Made up of what it was made with; where brigades came later, what it held over its service.
 		bool changed = served.Count > brigades.Where(CWikiRecord.C(brigades, "unit"), id).Count;
-		// A fleet's ships are listed by name after: here, only how many.
+		// A fleet's ships are a table after: here, only how many.
 		string madeOf = types.Count == 0 ? ""
-			: kind == EUnitKind.Navy ? w.Text(changed ? "WIKI_FLEET_HELD" : "WIKI_FLEET_MADE", changed ? ", and over its service held $N$" : ", with $N$",
+			: fleet ? w.Text(changed ? "WIKI_FLEET_HELD" : "WIKI_FLEET_MADE", changed ? ", and over its service held $N$" : ", with $N$",
 				("N", w.Counted(served.Count, "WIKI_N_SHIPS", "ship", "ships")))
 			: changed ? w.Text("WIKI_HELD_OVER_SERVICE", ", and over its service held $LIST$", ("LIST", list))
 			: w.Text("WIKI_MADE_UP_OF", ", made up of $LIST$", ("LIST", list));
+		// Two commanders are told; more are a table.
 		history.Text(Join(Plain(began + madeOf + ". "),
-			commanders.Count > 0 ? Join(Plain(w.Text("WIKI_LED_BY", "It was led by ")), List(w, commanders.Select(l => Leader(r, l))), Plain(". ")) : new()));
-		// A fleet's ships, each a link to its page; the units under it.
-		if (kind == EUnitKind.Navy)
-		{
-			var ships = served;
-			if (ships.Count > 0)
-			{
-				history.Text(Join(Plain(w.Text("WIKI_FLEET_SHIPS", "Its ships: ")), List(w, ships.Select(ship => Ship(r, ship))), Plain(".")));
-			}
-		}
-		var under = parents.Where(CWikiRecord.C(parents, "to"), id).Select(row => parents[row, CWikiRecord.C(parents, "unit")]).Distinct().ToList();
-		if (under.Count > 0)
-		{
-			history.Text(Join(Plain(w.Text("WIKI_UNITS_UNDER", "Units under it at some time: ")), List(w, under.Take(40).Select(u => Unit(r, u))),
-				Plain(under.Count > 40 ? w.Text("WIKI_AND_N_MORE", " and $N$ more.", ("N", (under.Count - 40).ToString())) : ".")));
-		}
-		// Hands it passed through: given or captured.
+			commanders.Count is > 0 and <= 2 ? Join(Plain(w.Text("WIKI_LED_BY", "It was led by ")), List(w, commanders.Select(l => Leader(r, l))), Plain(". ")) : new()));
+		// Hands it passed through: given or captured, one paragraph.
+		var passed = new List<CWikiRun>();
 		foreach (int row in owners.Where(CWikiRecord.C(owners, "unit"), id))
 		{
-			history.Text(w.Runs("WIKI_UNIT_PASSED", "On $DATE$ it passed from $FROM$ to $TO$. ", ("DATE", Plain(w.Date(owners.Hours[row]))),
+			passed.AddRange(w.Runs("WIKI_UNIT_PASSED", "On $DATE$ it passed from $FROM$ to $TO$. ", ("DATE", Plain(w.Date(owners.Hours[row]))),
 				("FROM", Prose(r, r.Text(owners[row, CWikiRecord.C(owners, "from")]))), ("TO", Prose(r, r.Text(owners[row, CWikiRecord.C(owners, "to")])))));
+		}
+		if (passed.Count > 0)
+		{
+			history.Text(passed);
 		}
 		// Its road: how often it moved, through how many provinces and countries, how far; where it first and last fought.
 		var road = r.Road(id);
-		if (road.Count > 1 && kind != EUnitKind.Air)
+		if (road.Count > 1 && !air)
 		{
 			var provinces = road.Select(x => x.Province).Where(p => p > 0).Distinct().ToList();
 			int countries = provinces.Select(p => r.State.Province(p).Owner?.Value).Where(t => t is not null).Distinct().Count();
 			double km = r.RoadKm(road);
 			var foughtAt = byBattle.OrderBy(p => p.Value.First).Select(p => r.Eng(p.Key).Province).ToList();
-			history.Text(Join(Plain(w.Text(kind == EUnitKind.Navy ? "WIKI_FLEET_ROAD" : "WIKI_UNIT_ROAD",
-					kind == EUnitKind.Navy ? "Over its service it sailed some $KM$ km, through $P$ sea zones and waters off $C$. "
+			history.Text(Join(Plain(w.Text(fleet ? "WIKI_FLEET_ROAD" : "WIKI_UNIT_ROAD",
+					fleet ? "Over its service it sailed some $KM$ km, through $P$ sea zones and waters off $C$. "
 						: "Over its service it moved $N$, through $P$ provinces in $C$, some $KM$ km in all. ",
 					("N", w.Times(road.Count - 1)), ("P", provinces.Count.ToString()), ("C", w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries")),
 					("KM", CWikiWords.Figure((long)Math.Round(km / 10) * 10)))),
@@ -171,59 +210,242 @@ public static class CWikiUnitPage
 					? w.Runs("WIKI_UNIT_FOUGHT_FROM_TO", "It fought from $FROM$ to $TO$.", ("FROM", Province(r, foughtAt[0])), ("TO", Province(r, foughtAt[^1])))
 					: new()));
 		}
+		// Its commanders, when more than two: each from when he was given it until the next, or still.
+		if (commanders.Count > 2)
+		{
+			var table = new CWikiTable { Cap = 15, Fit = true };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false) });
+			var rows = leaders.Where(CWikiRecord.C(leaders, "unit"), id);
+			for (int i = 0; i < rows.Count; i++)
+			{
+				int leader = leaders[rows[i], CWikiRecord.C(leaders, "to")];
+				if (leader == 0)
+				{
+					continue;
+				}
+				long to = i + 1 < rows.Count ? leaders.Hours[rows[i + 1]] : goneAt;
+				if (Passing(r, leaders.Hours[rows[i]], to))
+				{
+					continue;
+				}
+				table.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), Plain(Begun(r, leaders.Hours[rows[i]])),
+					Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")) }, false));
+			}
+			history.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_COMMANDERS", "Commanders") });
+			history.Blocks.Add(new CWikiBlock { Table = table });
+		}
 		page.Sections.Add(history);
 
+		// A fleet's ships, each stay a row: when it joined and how it left.
+		var listed = stays.Where(s => !Passing(r, s.From, s.To)).ToList();
+		if (listed.Count > 0)
+		{
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_SHIP", "Ship"), false), (w.Text("WIKI_COL_TYPE", "Type"), false), (w.Text("WIKI_COL_JOINED", "Joined"), false),
+				(w.Text("WIKI_COL_LEFT", "Left"), false) });
+			foreach (var stay in listed.OrderBy(s => s.From).ThenBy(s => s.Ship))
+			{
+				string type = r.Brigade(stay.Ship).Type is { Length: > 0 } t ? w.Game(t) : "–";
+				List<CWikiRun> left = stay.To < 0 ? Plain("–")
+					: stay.Sunk ? Plain(w.Text("WIKI_SUNK_CELL", "Sunk $DATE$", ("DATE", w.ShortDate(stay.To))))
+					: stay.MovedTo != 0 ? Join(Plain(w.ShortDate(stay.To) + " → "), Unit(r, stay.MovedTo))
+					: Plain(w.ShortDate(stay.To));
+				table.Rows.Add((new List<List<CWikiRun>> { Ship(r, stay.Ship), Plain(type), Plain(Begun(r, stay.From)), left }, false));
+				table.Keys.Add(new IComparable[] { r.ShipName(stay.Ship), type, stay.From, stay.To < 0 ? long.MaxValue : stay.To });
+			}
+			var section = new CWikiSection(w.Text("WIKI_SECTION_SHIPS", "Ships"));
+			section.Blocks.Add(new CWikiBlock { Table = table });
+			page.Sections.Add(section);
+		}
+		// The units under it at some time, each stay a row.
+		var under = Under(r, id).Where(u => !Passing(r, u.From, u.To)).ToList();
+		if (under.Count > 0)
+		{
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_UNIT", "Unit"), false), (w.Text("WIKI_COL_TYPE", "Type"), false), (w.Text("WIKI_COL_FROM", "From"), false),
+				(w.Text("WIKI_COL_TO", "To"), false) });
+			foreach ((int unit, long from, long to) in under)
+			{
+				string type = CWikiWords.Capital(KindName(w, r.UnitKind(unit)));
+				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, unit), Plain(type), Plain(Begun(r, from)), Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")) }, false));
+				table.Keys.Add(new IComparable[] { r.UnitName(unit), type, from, to < 0 ? long.MaxValue : to });
+			}
+			var section = new CWikiSection(w.Text("WIKI_SECTION_SUBORDINATE", "Subordinate units"));
+			section.Blocks.Add(new CWikiBlock { Table = table });
+			page.Sections.Add(section);
+		}
+
+		// Its battles, by when each began, with what it lost in each - a fleet's ships sunk and lost, and its damage - and a total.
 		if (byBattle.Count > 0)
 		{
-			var table = new CWikiTable { Sortable = true };
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_RESULT", "Result"), false),
-				(men ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true) });
-			foreach (var pair in byBattle.OrderBy(p => p.Value.First))
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
+				(w.Text("WIKI_COL_RESULT", "Result"), false) });
+			if (fleet)
+			{
+				table.Columns.AddRange(new[] { (w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"), true), (w.Text("WIKI_COL_SHIPS_LOST", "Ships lost"), true),
+					(w.Text("WIKI_COL_DAMAGE", "Damage"), true) });
+			}
+			else
+			{
+				table.Columns.Add((men ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true));
+			}
+			foreach (var pair in byBattle.OrderBy(p => r.Eng(p.Key).Start).ThenBy(p => p.Key))
 			{
 				string result = Result(r, pair.Key, pair.Value.Camp);
-				long lost = men ? CWikiRecord.Men(pair.Value.Lost) : pair.Value.Lost / 1000;
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, pair.Key), Plain(r.BattleDates(pair.Key)), Plain(result),
-					Plain(CWikiWords.Figure(lost)) }, false));
-				table.Keys.Add(new IComparable[] { r.BattleName(pair.Key), r.Eng(pair.Key).Start, result, lost });
+				string side = Side(w, pair.Value.Camp);
+				long shown = Shown(pair.Value.Lost);
+				var cells = new List<List<CWikiRun>> { Battle(r, pair.Key), Plain(Dates(r, pair.Key)), Plain(side), Plain(result) };
+				var keys = new List<IComparable> { r.BattleName(pair.Key), r.Eng(pair.Key).Start, side, result };
+				if (fleet)
+				{
+					(int sank, int lostShips) = sankLost[pair.Key];
+					cells.Add(Plain(sank > 0 ? CWikiWords.Figure(sank) : "–"));
+					cells.Add(Plain(lostShips > 0 ? CWikiWords.Figure(lostShips) : "–"));
+					keys.Add(sank);
+					keys.Add(lostShips);
+				}
+				cells.Add(Plain(Figure(shown)));
+				keys.Add(shown);
+				table.Rows.Add((cells, false));
+				table.Keys.Add(keys.ToArray());
 			}
+			var total = new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(""), Plain(""), Plain("") };
+			if (fleet)
+			{
+				total.Add(Plain(CWikiWords.Figure(sankLost.Values.Sum(s => s.Sank))));
+				total.Add(Plain(CWikiWords.Figure(sankLost.Values.Sum(s => s.Lost))));
+			}
+			total.Add(Plain(Figure(totalShown)));
+			table.Rows.Add((total, true));
+			// A total row is drawn last however the table is sorted: its keys only need to be of its columns' kinds.
+			table.Keys.Add(table.Keys[0]);
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		if (byCause.Count > 0)
-		{
-			var causes = new CWikiTable();
-			causes.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAUSE", "Cause"), false), (men ? w.Text("WIKI_COL_MEN", "Men") : w.Text("WIKI_COL_STRENGTH", "Strength"), true) });
-			foreach (var pair in byCause.OrderByDescending(p => p.Value))
-			{
-				causes.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(r.CausePhrase(pair.Key))),
-					Plain(CWikiWords.Figure(men ? CWikiRecord.Men(pair.Value) : pair.Value / 1000)) }, false));
-			}
-			causes.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")),
-				Plain(CWikiWords.Figure(men ? byCause.Values.Sum(CWikiRecord.Men) : byCause.Values.Sum() / 1000)) }, true));
-			var stat = new CWikiSection(w.Text("WIKI_STAT_LOSSES_BY_CAUSE", "Losses by cause"));
-			stat.Blocks.Add(new CWikiBlock { Table = causes, Note = w.Text("WIKI_NOTE_LOSSES_BY_CAUSE", "Strength lost a month at a time, by what took it. In battle and to air attack together make the battles' losses above.") });
-			page.Statistics.Add(stat);
-		}
 
-		// Its strength, month by month.
-		var rows = months.Where(CWikiRecord.C(months, "unit"), id);
-		if (rows.Count > 1 && !headquarters)
+		// Its strength, month by month, and what it lost over its service, by cause - in battle as the battles' table adds it.
+		var stat = new CWikiSection(w.Text("WIKI_STAT_STRENGTH_AND_LOSSES", "Strength and losses"));
+		var monthRows = months.Where(CWikiRecord.C(months, "unit"), id);
+		if (monthRows.Count > 1 && !headquarters)
 		{
 			var chart = new CWikiChart { Unit = men ? w.Text("WIKI_CHART_MEN", "Men") : w.Text("WIKI_CHART_STRENGTH", "Strength") };
 			chart.Lines.Add((name, 0));
-			foreach (int row in rows)
+			foreach (int row in monthRows)
 			{
 				long strength = months[row, CWikiRecord.C(months, "strength")];
 				chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay), new[] { men ? strength / 10 : strength / 1000 }));
 			}
-			var stat = new CWikiSection(w.Text("WIKI_STAT_STRENGTH", "Strength"));
 			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = kind == EUnitKind.Division
 				? w.Text("WIKI_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.")
 				: w.Text("WIKI_NOTE_STRENGTH_ONLY", "On the first of each month.") });
+		}
+		var shownByCause = byCause.ToDictionary(p => p.Key, p => Shown(p.Value));
+		// The month rows round once a month, the battles' once a battle: in battle is the battles' own sum, air attacks aside.
+		var fights = byBattle.Where(p => r.Eng(p.Key).Kind is not (ECombatKind.LandBombing or ECombatKind.NavalBombing or ECombatKind.GroundBombing)).ToList();
+		if (fights.Count > 0)
+		{
+			shownByCause[ELossCause.Combat] = fights.Sum(p => Shown(p.Value.Lost));
+		}
+		var causes = shownByCause.Where(p => p.Value > 0).OrderByDescending(p => p.Value).ToList();
+		if (causes.Count > 0)
+		{
+			var table = new CWikiTable { Fit = true };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAUSE", "Cause"), false), (men ? w.Text("WIKI_COL_MEN", "Men") : w.Text("WIKI_COL_STRENGTH", "Strength"), true) });
+			foreach (var pair in causes)
+			{
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(r.CausePhrase(pair.Key))), Plain(Figure(pair.Value)) }, false));
+			}
+			if (causes.Count > 1)
+			{
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(Figure(causes.Sum(p => p.Value))) }, true));
+			}
+			stat.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_LOSSES_OVER_SERVICE", "Losses over its service, by cause.") });
+		}
+		if (stat.Blocks.Count > 0)
+		{
 			page.Statistics.Add(stat);
 		}
 		return page;
+	}
+
+	/// <summary>
+	/// Each stay of a ship in a fleet: the ship, from when, until when (-1 still), the fleet it moved to, or whether it was
+	/// sunk - from the record's ships made in it, moved in and out, and sunk.
+	/// </summary>
+	public static List<(int Ship, long From, long To, int MovedTo, bool Sunk)> Stays(CWikiRecord r, int fleet, IEnumerable<int> ships)
+	{
+		CPlaythroughTable made = r.T("brigade_created"), moved = r.T("brigade_moved"), sunk = r.T("ship_sunk");
+		var stays = new List<(int Ship, long From, long To, int MovedTo, bool Sunk)>();
+		foreach (int ship in ships)
+		{
+			long joined = -1;
+			int row = made.Where(CWikiRecord.C(made, "brigade"), ship).FirstOrDefault(-1);
+			if (row >= 0 && made[row, CWikiRecord.C(made, "unit")] == fleet)
+			{
+				joined = made.Hours[row];
+			}
+			foreach (int move in moved.Where(CWikiRecord.C(moved, "brigade"), ship))
+			{
+				if (moved[move, CWikiRecord.C(moved, "to")] == fleet)
+				{
+					joined = moved.Hours[move];
+				}
+				else if (moved[move, CWikiRecord.C(moved, "from")] == fleet && joined >= 0)
+				{
+					stays.Add((ship, joined, moved.Hours[move], moved[move, CWikiRecord.C(moved, "to")], false));
+					joined = -1;
+				}
+			}
+			if (joined >= 0)
+			{
+				int lost = sunk.Where(CWikiRecord.C(sunk, "brigade"), ship).FirstOrDefault(-1);
+				stays.Add(lost >= 0 && sunk.Hours[lost] >= joined ? (ship, joined, sunk.Hours[lost], 0, true) : (ship, joined, -1, 0, false));
+			}
+		}
+		return stays;
+	}
+
+	/// <summary>
+	/// The units under a headquarters at some time, each stay: made under it or moved under it, until moved away or gone (-1
+	/// still), in the order they came.
+	/// </summary>
+	public static List<(int Unit, long From, long To)> Under(CWikiRecord r, int id)
+	{
+		CPlaythroughTable created = r.T("unit_created"), parents = r.T("unit_parent"), removed = r.T("unit_removed");
+		var events = new List<(long Hour, int Unit, bool In)>();
+		foreach (int row in created.Where(CWikiRecord.C(created, "parent"), id))
+		{
+			events.Add((created.Hours[row], created[row, CWikiRecord.C(created, "unit")], true));
+		}
+		foreach (int row in parents.Where(CWikiRecord.C(parents, "to"), id))
+		{
+			events.Add((parents.Hours[row], parents[row, CWikiRecord.C(parents, "unit")], true));
+		}
+		foreach (int row in parents.Where(CWikiRecord.C(parents, "from"), id))
+		{
+			events.Add((parents.Hours[row], parents[row, CWikiRecord.C(parents, "unit")], false));
+		}
+		var open = new Dictionary<int, long>();
+		var stays = new List<(int Unit, long From, long To)>();
+		foreach ((long hour, int unit, bool into) in events.OrderBy(e => e.Hour).ThenBy(e => e.In))
+		{
+			if (into)
+			{
+				open.TryAdd(unit, hour);
+			}
+			else if (open.Remove(unit, out long from))
+			{
+				stays.Add((unit, from, hour));
+			}
+		}
+		foreach ((int unit, long from) in open)
+		{
+			int gone = removed.Where(CWikiRecord.C(removed, "unit"), unit).FirstOrDefault(-1);
+			stays.Add((unit, from, gone >= 0 ? removed.Hours[gone] : -1));
+		}
+		return stays.OrderBy(s => s.From).ThenBy(s => s.Unit).ToList();
 	}
 
 	/// <summary>A battle's result for one of its camps: Victory, Defeat, Inconclusive or Ongoing.</summary>
@@ -278,4 +500,20 @@ public static class CWikiUnitPage
 		EUnitRemoval.Exiled => w.Text("WIKI_WHY_EXILED", "Lost when its government went into exile"),
 		_ => w.Text("WIKI_WHY_OTHER", "Left the game"),
 	};
+
+	/// <summary>A battle's dates as a table's cell gives them: "2–17 Sep 1939", or "1 Jan 1936 – present" for one still fought.</summary>
+	public static string Dates(CWikiRecord r, int battle) => r.BattleOver(battle)
+		? r.Words.ShortSpan(r.Eng(battle).Start, r.BattleEnd(battle)) : r.Words.OpenSpan(r.Eng(battle).Start, cell: true);
+
+	/// <summary>When something began, as a table's cell gives it: "At the start" for what the record found as it began, else the day.</summary>
+	public static string Begun(CWikiRecord r, long hour) => hour < 0 || r.AtStart(hour) ? r.Words.Text("WIKI_AT_THE_START_CELL", "At the start") : r.Words.ShortDate(hour);
+
+	/// <summary>
+	/// Whether a stay - a ship's in a fleet, a unit's under another, a leader's in a command - began at the start and ended
+	/// in the record's first week, as the AI's first days shape its forces: not worth a row.
+	/// </summary>
+	public static bool Passing(CWikiRecord r, long from, long to) => to >= 0 && r.AtStart(from) && to < r.Began + 7 * OpenHOI3.Sim.CGameState.HoursPerDay;
+
+	/// <summary>A camp's side in a battle, as a table's cell gives it: those who attacked first, or those attacked.</summary>
+	public static string Side(CWikiWords w, int camp) => camp == 1 ? w.Text("WIKI_ATTACKING", "Attacking") : w.Text("WIKI_DEFENDING", "Defending");
 }

@@ -608,8 +608,10 @@ public sealed class CWikiRecord
 	{
 		CEngagement first = _engagements![battle];
 		string place = Province(first.Province);
-		// A sea zone is "the" sea in English: the Battle of the Northern Tyrrhenian Sea.
+		// A sea zone is "the" sea in English: the Battle of the Northern Tyrrhenian Sea - but not "the The Narrows", nor "the
+		// Cape Finisterre", a name that has its article or is a headland's.
 		string sea = first.Province > 0 && first.Province < State.Provinces.Count && State.Province(first.Province).IsSea
+			&& !place.StartsWith("The ", StringComparison.Ordinal) && !place.StartsWith("Cape ", StringComparison.Ordinal)
 			? Words.Text("WIKI_THE_SEA", "the $PLACE$", ("PLACE", place)) : place;
 		string plain = first.Kind switch
 		{
