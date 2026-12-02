@@ -734,6 +734,11 @@ Info, Inspector, Stats, Options, Help - is in the Wiki as it is, and stays in it
 
 The addresses are listed in 6.6. One the Wiki does not know shows "There is no page at ...".
 
+The ask is taken by the Wiki's window, once a frame, while the game runs no hours - showing the Wiki goes on to make its
+page - and only from a Lua state of the screens already made: a page that asked was drawn, and drawing it made the
+state, so a game whose Wiki and mod windows are never opened never makes it for the asking (`CSession` hands the window
+a second accessor that answers the state as it stands). An ask made while hours run waits in the state until they stop.
+
 ### 6.4 Writing an article
 
 A file of `script/openhoi/wiki/` returns a table. It is run once, as the Wiki first asks; what it declares `local` is

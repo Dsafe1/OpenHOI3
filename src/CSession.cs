@@ -790,7 +790,9 @@ public partial class CSession : Node
 		// Its bar's "Save" writes below the player's folder, as F11's pictures are (wiki.md, section 5).
 		_wikiView.UserFolder = _directories.UserFolder;
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
-		_wikiView.SetMods(() => ModsAddToWiki() ? ModWindows() : null, ModWiki,
+		// A page's ask to open the Wiki is taken from the screens' Lua state only where one was made - a page drew and made
+		// it - never making one for the asking (wiki.md, section 6.3).
+		_wikiView.SetMods(() => ModsAddToWiki() ? ModWindows() : null, () => _modWindows, ModWiki,
 			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
