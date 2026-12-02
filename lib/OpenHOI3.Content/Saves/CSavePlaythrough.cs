@@ -12,8 +12,9 @@ namespace OpenHOI3.Content.Saves;
 /// <c>savegame.md</c>, section 26): a block of ours at the top, <c>openhoi_playthrough</c>, holding for each table that
 /// has rows a block of its name with a <c>y</c> for each year - the year, how many rows, and the rows packed
 /// (<see cref="CPlaythroughBlock"/>) as a bare word of letters, as the battle record's years are - and the open part: the
-/// next battle's number, the battles being fought and the month's losses not yet written, so that a game saved and loaded
-/// records on as it would have. A faithful game writes none, its save being the original's key for key.
+/// next battle's number, the battles being fought, the month's losses not yet written, the encirclements followed, and
+/// what the next day's turn and the next hour will set beside the game where it is other now (the open day and the open
+/// hour), so that a game saved and loaded records on as it would have. A faithful game writes none, its save being the original's key for key.
 /// </summary>
 public static class CSavePlaythrough
 {
@@ -34,6 +35,7 @@ public static class CSavePlaythrough
 	private const string OpenPocketsKey = "open_pockets";
 	private const string PocketKey = "p";
 	private const string HomeKey = "home_yesterday";
+	private const string OpenHourKey = "open_hour";
 
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
@@ -142,7 +144,131 @@ public static class CSavePlaythrough
 			// Quoted: a key of the record's own begins with a space, so that no post, law group or technology is named so.
 			writer.Words(OpenFactsKey, facts.SelectMany(f => new[] { Quote(f.Country), Quote(f.Key), Quote(f.Kind.ToString()), Quote(f.Was) }));
 		}
+		WriteOpenHour(writer, playthrough.OpenHour(state));
 		writer.End();
+	}
+
+	/// <summary>
+	/// What commands changed since the last hour, which the next hour tells (<see cref="CPlaythroughOpenHour"/>): written
+	/// only where there is any, so a save made on the hour - and one from before it was kept - has none, and the loaded
+	/// game is then the next hour's baseline.
+	/// </summary>
+	private static void WriteOpenHour(CSaveTextWriter writer, CPlaythroughOpenHour open)
+	{
+		if (open.IsEmpty)
+		{
+			return;
+		}
+		writer.Begin(OpenHourKey);
+		if (open.NewUnits.Count > 0)
+		{
+			writer.Numbers("new_units", open.NewUnits.Select(u => (long)u));
+		}
+		if (open.Units.Count > 0)
+		{
+			// Each unit as the last hour saw it: id, owner, province, higher unit, leader and name.
+			writer.Words("units", open.Units.SelectMany(u => new[]
+				{ Whole(u.Unit), Quote(u.Owner), Whole(u.Location), Whole(u.Parent), Whole(u.Leader), Quote(u.Name) }));
+		}
+		if (open.RemovedTold.Count > 0)
+		{
+			writer.Numbers("removed_told", open.RemovedTold.Select(u => (long)u));
+		}
+		if (open.NewBrigades.Count > 0)
+		{
+			writer.Numbers("new_brigades", open.NewBrigades.Select(b => (long)b));
+		}
+		if (open.Brigades.Count > 0)
+		{
+			writer.Numbers("brigades", open.Brigades.SelectMany(b => new[] { (long)b.Brigade, b.Unit }));
+		}
+		if (open.Wars >= 0)
+		{
+			writer.Int("wars", open.Wars);
+		}
+		// Each war whose sides the last hour saw otherwise: its number, whether it was over, how many attackers, then the
+		// attackers' tags and the defenders'.
+		foreach ((int war, bool ended, List<string> attackers, List<string> defenders) in open.WarSides)
+		{
+			writer.Words("war", new[] { Whole(war), ended ? "1" : "0", Whole(attackers.Count) }
+				.Concat(attackers.Select(Quote)).Concat(defenders.Select(Quote)));
+		}
+		if (open.UnseenSunk > 0)
+		{
+			writer.Int("sunk", open.UnseenSunk);
+		}
+		writer.End();
+	}
+
+	/// <summary>A save's open hour read back; what does not read is reported and left out.</summary>
+	private static CPlaythroughOpenHour ReadOpenHour(ClausewitzNode node, CSaveReport report)
+	{
+		var open = new CPlaythroughOpenHour();
+		foreach (ClausewitzNode child in node.Children)
+		{
+			List<string> w = child.IsBlock ? child.Children.Select(entry => entry.Value ?? "").ToList() : new List<string>();
+			switch (child.Key)
+			{
+				case "new_units" when child.IsBlock:
+					open.NewUnits.AddRange(Numbers(child).Select(u => (int)u));
+					break;
+				case "units" when child.IsBlock:
+					for (int i = 0; i + 5 < w.Count; i += 6)
+					{
+						if (int.TryParse(w[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int unit)
+							&& int.TryParse(w[i + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int location)
+							&& int.TryParse(w[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parent)
+							&& int.TryParse(w[i + 4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int leader))
+						{
+							open.Units.Add((unit, w[i + 1], location, parent, leader, w[i + 5]));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenHourKey}, a unit");
+						}
+					}
+					break;
+				case "removed_told" when child.IsBlock:
+					open.RemovedTold.AddRange(Numbers(child).Select(u => (int)u));
+					break;
+				case "new_brigades" when child.IsBlock:
+					open.NewBrigades.AddRange(Numbers(child).Select(b => (int)b));
+					break;
+				case "brigades" when child.IsBlock:
+					List<long> b = Numbers(child);
+					for (int i = 0; i + 1 < b.Count; i += 2)
+					{
+						open.Brigades.Add(((int)b[i], (int)b[i + 1]));
+					}
+					break;
+				case "wars" when !child.IsBlock:
+					if (int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int wars))
+					{
+						open.Wars = wars;
+					}
+					break;
+				case "war" when child.IsBlock:
+					if (w.Count < 3 || !int.TryParse(w[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int war)
+						|| !int.TryParse(w[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int attackers)
+						|| attackers < 0 || 3 + attackers > w.Count)
+					{
+						report.Unread(Key, $"{OpenHourKey}, a war");
+						break;
+					}
+					open.WarSides.Add((war, w[1] != "0", w.Skip(3).Take(attackers).ToList(), w.Skip(3 + attackers).ToList()));
+					break;
+				case "sunk" when !child.IsBlock:
+					if (int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sunk))
+					{
+						open.UnseenSunk = sunk;
+					}
+					break;
+				default:
+					report.Unread(Key, $"{OpenHourKey}, {child.Key}");
+					break;
+			}
+		}
+		return open;
 	}
 
 	/// <summary>The block read back: a year whose letters are no block of its table, or a table not known, is reported and left out.</summary>
@@ -271,6 +397,9 @@ public static class CSavePlaythrough
 					{
 						leaders.Add(((int)d[i], (int)d[i + 1], (int)d[i + 2], (int)d[i + 3], d[i + 4] != 0));
 					}
+					break;
+				case OpenHourKey when child.IsBlock:
+					playthrough.ReopenHour(ReadOpenHour(child, report));
 					break;
 				case OpenFactsKey when child.IsBlock:
 					List<string> f = child.Children.Select(entry => entry.Value ?? "").ToList();

@@ -201,6 +201,17 @@ openhoi_playthrough=
 	home_yesterday=<letters: a bit a province>
 	open_leaders={ <leader> <rank> <skill> <traits> <active> ... }
 	open_facts={ "<country>" "<key>" "<kind>" "<was>" ... }
+	open_hour=
+	{
+		new_units={ <unit> ... }
+		units={ <unit> "<owner>" <province> <higher unit> <leader> "<name>" ... }
+		removed_told={ <unit> ... }
+		new_brigades={ <brigade> ... }
+		brigades={ <brigade> <unit> ... }
+		wars=<wars known>
+		war={ <war> <ended> <attackers> "<tag>" ... }
+		sunk=<ships sunk unseen>
+	}
 }
 ```
 
@@ -228,8 +239,22 @@ openhoi_playthrough=
   the land that was home at the last look, so that a pocket keeps its number and a new one is still known as cut out
   of a home after a load - each with its land as it formed and at its largest (section 2), which a save made before 2
   December 2026 lacks and reads empty. A fact's kind says how its value was
-  held: `n` a number, `t` a text, `x` not known then. So a game saved and loaded records on as it would have, and **a
-  record read and written again is the same, word for word** (`CPlaythroughCheck`, section 8).
+  held: `n` a number, `t` a text, `x` not known then.
+- **The open hour** (`OpenHour`, `CPlaythroughOpenHour`): what the hour's look will set beside the game at the next
+  hour, where it is other than the game now - what commands run between two hours changed, as the simulation runs a
+  player's orders while it is idle or paused. The units the last look did not see; each unit as it saw it - owner,
+  province, higher unit, leader, name - where it is other now or gone from the game, in the look's order; the units
+  whose leaving was told as they left, not to be told again as gone unexplained; the brigades it did not see, and each
+  brigade's unit where it is in another or gone; how many wars it knew, where some were begun since, and a known war's
+  sides and end as it saw them where they are other; and how many ships were sunk since. Set back over the baseline the
+  loaded game makes as the record starts, so that a war declared, a unit renamed, deployed, moved, attached or given a
+  leader, or a fleet disbanded while paused and saved is told at the next hour after the load as without it - by a
+  client that joined from the host's save as by the host. Written only where there is any: a save made on the hour has
+  no `open_hour`, and a save from before it was kept (2 December 2026) reads as one made on the hour. **Until then** the
+  loaded game was the next hour's baseline, so what commands did between the last hour and a save was never told:
+  `war_started`, `war_side`, `unit_created`, `unit_renamed`, `ship_sunk` and the rest lost to a load.
+- So a game saved and loaded records on as it would have, and **a record read and written again is the same, word for
+  word** (`CPlaythroughCheck`, section 8).
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not
   known or a year not read is reported (`CSaveReport.Unread`) and left out.
 
@@ -284,11 +309,22 @@ every read of the game (`modwindows.md`):
   a faithful game recording nothing, a unit made, moved and removed with its reason, losses a month by cause, the save
   written and read back - the open part with it - and written again the same, and a faction joined within a day, saved
   before its turn and loaded, told at the same midnight as without the load.
+- `tests/OpenHOI3.Tests/Sim/PlaythroughOpenHourTests.cs`: a war started, a division renamed, a fleet disbanded, a
+  division deployed and a brigade moved by commands between two hours, saved and loaded, told at the next hour and the
+  one after row for row as without the load - the disbanding once, as it happened; a save made on the hour keeping no
+  open hour; and the open hour written again the same after a load.
 - `OpenHOI3.SaveCheck reload <install> 1936.3.1 72 enhanced`, 2026-12-01: the game saved on 1 March 1936, loaded, and
   both run 72 hours. Every row recorded before the save is the same in both, in all 35 tables, and the battles' numbers
   go on alike - battle 13, fought in the same province, is 13 in both. The two games themselves part in the first hour
   after the load, for reasons of their own (`docs/enhanced.md`, *A whole game's replay*), so what each records after
   differs with them: 26 of the 35 tables were still the same after 72 hours.
+- **The open hour**, 2026-12-02: `reload <install> 1936.3.1 3 enhanced between`, which after the last hour before the
+  save puts Germany at war with Poland, renames the first division and disbands the first fleet by commands. Its open
+  hour - a war begun, five units and six brigades changed or gone, two units told gone as they went, five ships sunk
+  unseen - was the same in the loaded game; after three hours `war_started`, `war_side`, `unit_renamed` and `ship_sunk`
+  the same in both, 42 of 45 tables row for row, the other three parting with the games (`battle_started`,
+  `unit_moved`, `unit_parent`). With the open hour not set back - as before it was kept - the loaded game's open hour was
+  empty, and those four tables lacked the war's start, its two sides, the renaming and the five ships: 38 of 45.
 - `tests/OpenHOI3.Tests/Lua/LuaPagesTests.cs`: a page asking about a unit, and finding rows by a text.
 - **Recording changes nothing**, 2026-12-01: `OpenHOI3.SaveCheck headless <install> 1938 enhanced hash`, and the same
   with `noplaythrough` (a tool's switch turning the record off) - 730 of 730 midnights the same, every part of the hash.

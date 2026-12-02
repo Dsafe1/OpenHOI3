@@ -145,7 +145,8 @@ public sealed class CPlaythrough
 
 	/// <summary>
 	/// Forgets everything: as a save is loaded, before its own history is read (<c>CSaveLoader.ClearUnread</c>). The
-	/// baseline is made again from the loaded game at its first hour.
+	/// baseline is made again from the loaded game as the record starts, and what the save kept of its open hour and day
+	/// set back over it.
 	/// </summary>
 	public void Clear()
 	{
@@ -168,6 +169,8 @@ public sealed class CPlaythrough
 		_battleWars.Clear();
 		_shipBattle.Clear();
 		_units.Clear();
+		_removedTold.Clear();
+		_reopenedHour = null;
 		Pockets.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
@@ -225,6 +228,7 @@ public sealed class CPlaythrough
 		LookAtWars(state, first: true);
 		LookAtCountries(state, first: true);
 		_sunkSeen = state.SunkShips.Count;
+		SetHourBack(state);
 		// The battles a loaded save had open keep their numbers; one not found is told as starting now.
 		foreach (CCombat combat in state.Combats)
 		{
@@ -1205,4 +1209,152 @@ public sealed class CPlaythrough
 	/// is at the end of the hour it was first seen in) or over. Read only while no hours run.
 	/// </summary>
 	public int EngagementOf(CCombat combat) => _battles.GetValueOrDefault(combat);
+
+	/// <summary>
+	/// What the hour's look will set beside the game at the next hour, where it is other than the game now: what commands
+	/// run since the last hour changed (<see cref="CPlaythroughOpenHour"/>). Empty where nothing did - a save made on the
+	/// hour - and where the record has not begun. Asked only while the game runs no hours.
+	/// </summary>
+	public CPlaythroughOpenHour OpenHour(CGameState state)
+	{
+		var open = new CPlaythroughOpenHour();
+		if (!_begun)
+		{
+			return open;
+		}
+		var inGame = new HashSet<int>();
+		var brigadesInGame = new HashSet<int>();
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				inGame.Add(unit.Id);
+				// Found, not given a number: a save writes the record and adds nothing to it.
+				var look = new UnitLook(Texts.Find(unit.Owner.Value), unit.Location, unit.Parent?.Id ?? 0, unit.Leader?.Id ?? 0, unit.Name);
+				if (!_units.TryGetValue(unit.Id, out UnitLook was))
+				{
+					open.NewUnits.Add(unit.Id);
+				}
+				else if (was != look)
+				{
+					open.Units.Add(Kept(unit.Id, was));
+				}
+				foreach (CSubUnit brigade in unit.SubUnits)
+				{
+					brigadesInGame.Add(brigade.Id);
+					if (!_brigades.TryGetValue(brigade.Id, out int wasIn))
+					{
+						open.NewBrigades.Add(brigade.Id);
+					}
+					else if (wasIn != unit.Id)
+					{
+						open.Brigades.Add((brigade.Id, wasIn));
+					}
+				}
+			}
+		}
+		// Gone since, in the look's order: told at the next hour as gone unexplained, unless told as it went.
+		foreach ((int id, UnitLook was) in _units)
+		{
+			if (!inGame.Contains(id))
+			{
+				open.Units.Add(Kept(id, was));
+			}
+		}
+		open.RemovedTold.AddRange(_removedTold.OrderBy(id => id));
+		foreach ((int brigade, int unit) in _brigades)
+		{
+			if (!brigadesInGame.Contains(brigade))
+			{
+				open.Brigades.Add((brigade, unit));
+			}
+		}
+		if (_wars.Count < state.Wars.Count)
+		{
+			open.Wars = _wars.Count;
+		}
+		for (int i = 0; i < _wars.Count && i < state.Wars.Count; i++)
+		{
+			var (attackers, defenders, ended) = _wars[i];
+			CWar war = state.Wars[i];
+			// Set beside what the first look makes of the war now, in the order it would make it.
+			if (!attackers.SequenceEqual(war.Attackers.Select(tag => tag.Value).Distinct())
+				|| !defenders.SequenceEqual(war.Defenders.Select(tag => tag.Value).Distinct())
+				|| ended != (war.Attackers.Count == 0 || war.Defenders.Count == 0))
+			{
+				open.WarSides.Add((i + 1, ended, attackers.ToList(), defenders.ToList()));
+			}
+		}
+		open.UnseenSunk = Math.Max(0, state.SunkShips.Count - _sunkSeen);
+		return open;
+	}
+
+	private (int, string, int, int, int, string) Kept(int unit, UnitLook was) =>
+		(unit, Texts.Text(was.Owner), was.Location, was.Parent, was.Leader, was.Name);
+
+	/// <summary>A save's open hour (<see cref="OpenHour"/>), set back over the loaded game's own when the record starts.</summary>
+	public void ReopenHour(CPlaythroughOpenHour open) => _reopenedHour = open;
+
+	private CPlaythroughOpenHour? _reopenedHour;
+
+	/// <summary>
+	/// The open hour a save kept, over the baseline the first look made of the loaded game: the units and brigades it
+	/// did not know taken out, the rest as it knew them - a unit gone since put back after those still in the game - the
+	/// wars begun since forgotten and the sides as they were, and the ships sunk since left to be seen.
+	/// </summary>
+	private void SetHourBack(CGameState state)
+	{
+		if (_reopenedHour is not { } open)
+		{
+			return;
+		}
+		_reopenedHour = null;
+		if (open.NewUnits.Count > 0 || open.Units.Count > 0)
+		{
+			var fresh = new HashSet<int>(open.NewUnits);
+			var kept = new Dictionary<int, UnitLook>();
+			foreach ((int unit, string owner, int location, int parent, int leader, string name) in open.Units)
+			{
+				kept[unit] = new UnitLook(Texts.Of(owner), location, parent, leader, name);
+			}
+			// Made again in order, which the units gone unexplained are told in.
+			var units = new Dictionary<int, UnitLook>();
+			foreach ((int id, UnitLook look) in _units)
+			{
+				if (!fresh.Contains(id))
+				{
+					units[id] = kept.Remove(id, out UnitLook was) ? was : look;
+				}
+			}
+			foreach ((int unit, _, _, _, _, _) in open.Units)
+			{
+				if (kept.Remove(unit, out UnitLook gone))
+				{
+					units[unit] = gone;
+				}
+			}
+			_units = units;
+		}
+		_removedTold.UnionWith(open.RemovedTold);
+		foreach (int brigade in open.NewBrigades)
+		{
+			_brigades.Remove(brigade);
+		}
+		foreach ((int brigade, int unit) in open.Brigades)
+		{
+			_brigades[brigade] = unit;
+		}
+		if (open.Wars >= 0 && open.Wars < _wars.Count)
+		{
+			_wars.RemoveRange(open.Wars, _wars.Count - open.Wars);
+		}
+		foreach ((int war, bool ended, List<string> attackers, List<string> defenders) in open.WarSides)
+		{
+			if (war >= 1 && war <= _wars.Count)
+			{
+				_wars[war - 1] = (new HashSet<string>(attackers, StringComparer.Ordinal), new HashSet<string>(defenders, StringComparer.Ordinal), ended);
+			}
+		}
+		_sunkSeen = Math.Max(0, state.SunkShips.Count - open.UnseenSunk);
+	}
 }

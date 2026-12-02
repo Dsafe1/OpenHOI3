@@ -836,7 +836,7 @@ disambiguation page 195, a search for "berlin" 53.
 
 ## `reload`
 
-`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced]` is the
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced] [between]` is the
 check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
 by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
 every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once
@@ -846,6 +846,15 @@ paths as loaded and 297 as entered, every one under an entry of `docs/enhanced.m
 of the two of ours `savegame.md`, section 20, names, the
 check leaving out its own noise (`CReloadCheck.Skipped`; `savegame.md`, section 20), the two games parting in the
 first hour. On 2026-11-21, 229 paths as loaded and 391 as entered - 263 and 451 before that day's first-frame AI pass; sorted again that day, 218 and 380 with a modifier set beside its like by key, three paths under no entry listed since (`savegame.md`, section 20). Run it after adding anything the game keeps, and list what it shows lost.
+
+With `between`, orders are run between the last hour and the save, as a paused player gives them - Germany put at war
+with Poland, the first division renamed, the first fleet disbanded - and with `enhanced` the record's open hour, what
+the next hour will tell of them (`playthrough.md`, section 5), is written for the game played on and for the loaded one,
+and said to be the same or not. On 2026-12-02, `reload <install> 1936.3.1 3 enhanced between`: the same - a war begun,
+five units and six brigades changed or gone, two units told gone, five ships sunk unseen - and after three hours
+`war_started`, `war_side`, `unit_renamed` and `ship_sunk` alike, 42 of 45 tables row for row, the other three parting
+with the games. With the open hour not set back, as before it was kept, the loaded game's was empty and those four
+tables lacked the war, its two sides, the renaming and the five ships: 38 of 45.
 
 ## `supply`
 
