@@ -37,7 +37,9 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   holds that holder's own acting capital; an ally's land beside it is not, so a colony joined for a while to an ally's
   homeland is never cut out of a home of its own. A **pocket** is a group that is no home, borders an enemy, holds land divisions of its holders, and was
   cut out of a home - some of its land was home at the day before's look, which keeps colonies, islands and landings
-  out. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
+  out. **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
+  Till then it is followed and nothing told; once it has lasted it is told from the hour it formed, with the divisions
+  lost in it meanwhile, and one that never lasted leaves nothing. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
   ends when nothing does: relieved where half its land is home again, destroyed where none of its units is left,
   broken out of where some of them stand on home land, overrun otherwise. The network read is the game's own where it
   is current, else one made beside it as a screen's look makes one (`CSupplyNetworks.Build`), which changes nothing.
@@ -96,9 +98,9 @@ stockpile's goods are whole units.
 | `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
 | `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
-| `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea` | an encirclement formed: its main holder, the holder of the enemy land beside it, its province of most victory points, its size, whether a port still supplies it |
+| `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea formed` | an encirclement that has lasted a week, told then: its main holder, the holder of the enemy land beside it, its province of most victory points, its size as it formed, whether a port still supplies it, the hour it formed |
 | `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, other |
-| `pocket_unit` | `*pocket *unit *$owner reason` | a division lost in a pocket, and why (`EUnitRemoval`) |
+| `pocket_unit` | `*pocket *unit *$owner reason lost` | a division lost in a pocket, why (`EUnitRemoval`) and the hour it was lost - those lost before the pocket had lasted told as it has |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |

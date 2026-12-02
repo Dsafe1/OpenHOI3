@@ -330,7 +330,12 @@ public class PlaythroughTests
 		CGameState state = State();
 		var pocket = new CPlaythroughPockets.CPocket { Number = 3, Country = Ger, Started = 1234, Men = 45_000,
 			Provinces = new System.Collections.Generic.HashSet<int> { 7, 9, 12 }, Units = new System.Collections.Generic.HashSet<int> { 40, 41 } };
-		state.Playthrough.Pockets.Reopen(4, new[] { pocket }, new[] { 1, 2, 17, 300 });
+		// One not yet lasted: no number, what it was as it formed, a division lost in it meanwhile.
+		var forming = new CPlaythroughPockets.CPocket { Country = Ger, Started = 2000, Men = 9_000, Encircler = new CCountryTag("POL"), War = 2,
+			Named = 9, FirstProvinces = 2, FirstDivisions = 1, FirstMen = 9_500, BySea = true,
+			Provinces = new System.Collections.Generic.HashSet<int> { 30, 31 }, Units = new System.Collections.Generic.HashSet<int> { 50 } };
+		forming.Lost.Add((2010, 51, Ger, (int)EUnitRemoval.NoRetreat));
+		state.Playthrough.Pockets.Reopen(4, new[] { pocket, forming }, new[] { 1, 2, 17, 300 });
 
 		var writer = new CSaveTextWriter();
 		CSavePlaythrough.Write(writer, state);
@@ -339,8 +344,13 @@ public class PlaythroughTests
 		CGameState loaded = State();
 		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
 
-		CPlaythroughPockets.CPocket back = Assert.Single(loaded.Playthrough.Pockets.Open);
+		Assert.Equal(2, loaded.Playthrough.Pockets.Open.Count);
+		CPlaythroughPockets.CPocket back = loaded.Playthrough.Pockets.Open[0];
 		Assert.Equal((3, "GER", 1234L, 45_000L), (back.Number, back.Country.Value, back.Started, back.Men));
+		CPlaythroughPockets.CPocket stillForming = loaded.Playthrough.Pockets.Open[1];
+		Assert.Equal((0, "POL", 2, 9, 2, 1, 9_500L, true), (stillForming.Number, stillForming.Encircler?.Value, stillForming.War, stillForming.Named,
+			stillForming.FirstProvinces, stillForming.FirstDivisions, stillForming.FirstMen, stillForming.BySea));
+		Assert.Equal((2010L, 51, "GER", (int)EUnitRemoval.NoRetreat), (stillForming.Lost[0].Hour, stillForming.Lost[0].Unit, stillForming.Lost[0].Owner.Value, stillForming.Lost[0].Reason));
 		Assert.Equal(new[] { 7, 9, 12 }, back.Provinces.OrderBy(p => p));
 		Assert.Equal(new[] { 40, 41 }, back.Units.OrderBy(u => u));
 		Assert.Equal(new[] { 1, 2, 17, 300 }, loaded.Playthrough.Pockets.HomeYesterday.OrderBy(p => p));

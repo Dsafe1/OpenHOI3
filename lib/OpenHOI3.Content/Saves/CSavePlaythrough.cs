@@ -83,10 +83,27 @@ public static class CSavePlaythrough
 			writer.Begin(OpenPocketsKey);
 			foreach (CPlaythroughPockets.CPocket pocket in pockets.Open)
 			{
-				// Its number, main holder, start, men, then how many provinces, the provinces, and the units.
-				writer.Words(PocketKey, new[] { Whole(pocket.Number), Quote(pocket.Country.Value), Whole(pocket.Started), Whole(pocket.Men),
-					Whole(pocket.Provinces.Count) }.Concat(pocket.Provinces.OrderBy(p => p).Select(p => Whole(p)))
-					.Concat(pocket.Units.OrderBy(u => u).Select(u => Whole(u))));
+				// A pocket followed: its number (0 till it has lasted), holder, start, men; as it formed; its land and units;
+				// and the divisions lost in it before it counted.
+				writer.Begin(PocketKey);
+				writer.Int("number", pocket.Number);
+				writer.Quoted("country", pocket.Country.Value);
+				writer.Int("started", pocket.Started);
+				writer.Int("men", pocket.Men);
+				writer.Quoted("encircler", pocket.Encircler?.Value ?? "");
+				writer.Int("war", pocket.War);
+				writer.Int("named", pocket.Named);
+				writer.Int("first_provinces", pocket.FirstProvinces);
+				writer.Int("first_divisions", pocket.FirstDivisions);
+				writer.Int("first_men", pocket.FirstMen);
+				writer.Bool("by_sea", pocket.BySea);
+				writer.Numbers("provinces", pocket.Provinces.OrderBy(p => p).Select(p => (long)p));
+				writer.Numbers("units", pocket.Units.OrderBy(u => u).Select(u => (long)u));
+				if (pocket.Lost.Count > 0)
+				{
+					writer.Words("lost", pocket.Lost.SelectMany(l => new[] { Whole(l.Hour), Whole(l.Unit), Quote(l.Owner.Value), Whole(l.Reason) }));
+				}
+				writer.End();
 			}
 			writer.End();
 		}
@@ -153,19 +170,34 @@ public static class CSavePlaythrough
 				case OpenPocketsKey when child.IsBlock:
 					foreach (ClausewitzNode entry in child.Children.Where(e => e.Key == PocketKey && e.IsBlock))
 					{
-						List<string> w = entry.Children.Select(e => e.Value ?? "").ToList();
-						if (w.Count < 5 || !int.TryParse(w[0], out int number) || !long.TryParse(w[2], out long started)
-							|| !long.TryParse(w[3], out long men) || !int.TryParse(w[4], out int count) || w.Count < 5 + count)
+						string Value(string key) => entry.Children.FirstOrDefault(e => e.Key == key && !e.IsBlock)?.Value ?? "";
+						long Number(string key) => long.TryParse(Value(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) ? n : 0;
+						List<long> List(string key) => entry.Children.FirstOrDefault(e => e.Key == key && e.IsBlock) is { } list ? Numbers(list) : new List<long>();
+						if (Value("country").Length == 0)
 						{
 							report.Unread(Key, $"{OpenPocketsKey}, a pocket");
 							continue;
 						}
-						pockets.Add(new CPlaythroughPockets.CPocket
+						var pocket = new CPlaythroughPockets.CPocket
 						{
-							Number = number, Country = new OpenHOI3.Sim.Countries.CCountryTag(w[1]), Started = started, Men = men,
-							Provinces = new HashSet<int>(w.Skip(5).Take(count).Select(int.Parse)),
-							Units = new HashSet<int>(w.Skip(5 + count).Select(int.Parse)),
-						});
+							Number = (int)Number("number"), Country = new OpenHOI3.Sim.Countries.CCountryTag(Value("country")), Started = Number("started"),
+							Men = Number("men"), Encircler = Value("encircler").Length > 0 ? new OpenHOI3.Sim.Countries.CCountryTag(Value("encircler")) : null,
+							War = (int)Number("war"), Named = (int)Number("named"), FirstProvinces = (int)Number("first_provinces"),
+							FirstDivisions = (int)Number("first_divisions"), FirstMen = Number("first_men"), BySea = Value("by_sea") == "yes",
+							Provinces = new HashSet<int>(List("provinces").Select(p => (int)p)), Units = new HashSet<int>(List("units").Select(u => (int)u)),
+						};
+						if (entry.Children.FirstOrDefault(e => e.Key == "lost" && e.IsBlock) is { } lost)
+						{
+							List<string> w = lost.Children.Select(e => e.Value ?? "").ToList();
+							for (int i = 0; i + 3 < w.Count; i += 4)
+							{
+								if (long.TryParse(w[i], out long hour) && int.TryParse(w[i + 1], out int unit) && int.TryParse(w[i + 3], out int reason))
+								{
+									pocket.Lost.Add((hour, unit, new OpenHOI3.Sim.Countries.CCountryTag(w[i + 2]), reason));
+								}
+							}
+						}
+						pockets.Add(pocket);
 					}
 					break;
 				case HomeKey when !child.IsBlock:
