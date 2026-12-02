@@ -68,7 +68,7 @@ public static class CPediaMinisterPage
 		string tag = country.Tag.Value;
 		var offices = Offices(r, country, minister);
 		string party = minister.Ideology.Length > 0 ? w.Game(minister.Ideology) : "";
-		string Span(long from, long to) => (from < 0 ? w.Text("OHP_BEFORE_RECORD", "before the record") : w.Date(from)) + " – "
+		string Span(long from, long to) => (from < 0 ? w.Text("OHP_BEFORE_DATE", "before $DATE$", ("DATE", w.Date(r.Began))) : w.Date(from)) + " – "
 			+ (to < 0 ? w.Text("OHP_PRESENT", "present") : w.Date(to));
 
 		var page = new CPediaPage(Address(tag, minister.Id), minister.Name)
@@ -89,21 +89,33 @@ public static class CPediaMinisterPage
 			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_IN_OFFICE", "In office"), Value = Plain(Span(from, to)) });
 			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_PERSONALITY", "Personality"),
 				Value = Plain(Screens.CPoliticsScreenText.Personality(w.Game, minister, post)) });
+			// Who held it before him and after, as an office-holder's infobox has it.
+			if (Holder(r, country, post, from, before: true) is { } before && before[0].Link is not null)
+			{
+				page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_PRECEDED_BY", "Preceded by"), Value = before });
+			}
+			if (Holder(r, country, post, to, before: false) is { } after && after[0].Link is not null)
+			{
+				page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_SUCCEEDED_BY", "Succeeded by"), Value = after });
+			}
 		}
 
 		var now = offices.Where(o => o.To < 0).ToList();
+		string NowPhrase((string Post, long From, long To) o) => w.Text("OHP_POST_SINCE", "its $POST$ since $DATE$", ("POST", w.Game(o.Post).ToLowerInvariant()),
+			("DATE", o.From < 0 ? w.Text("OHP_BEFORE_DATE", "before $DATE$", ("DATE", w.Date(r.Began))) : w.Date(o.From)));
 		// A party's name is an adjective in the game's words: "a National Socialist politician".
 		page.Lead.AddRange(party.Length > 0
 			? w.Runs("OHP_MINISTER_LEAD_PARTY", "$NAME$ is $A$ $PARTY$ politician of $C$. ", ("NAME", Bold(minister.Name)), ("A", Plain(w.A(party))),
 				("PARTY", Plain(party)), ("C", Country(r, tag)))
 			: w.Runs("OHP_MINISTER_LEAD", "$NAME$ is a politician of $C$. ", ("NAME", Bold(minister.Name)), ("C", Country(r, tag))));
 		page.Lead.AddRange(Plain(now.Count > 0
-			? w.Text("OHP_MINISTER_NOW", "$NAME$ serves as $POSTS$.", ("NAME", minister.Name), ("POSTS", string.Join(w.Text("OHP_LIST_AND", " and "), now.Select(o => w.Game(o.Post)))))
+			? w.Text("OHP_MINISTER_NOW", "$NAME$ has been $POSTS$.", ("NAME", minister.Name), ("POSTS", string.Join(w.Text("OHP_LIST_AND", " and "), now.Select(NowPhrase))))
 			: offices.Count > 0
 				? w.Text("OHP_MINISTER_WAS", "$NAME$ last served as $POST$, until $DATE$.", ("NAME", minister.Name), ("POST", w.Game(offices[^1].Post)), ("DATE", w.Date(offices[^1].To)))
 				: w.Text("OHP_MINISTER_NEVER", "$NAME$ has held no post in this playthrough.", ("NAME", minister.Name))));
 
-		if (offices.Count > 0)
+		// A table of offices only for more than one: one is the infobox's.
+		if (offices.Count > 1)
 		{
 			var table = new CPediaTable();
 			table.Columns.AddRange(new[] { (w.Text("OHP_COL_POST", "Post"), false), (w.Text("OHP_COL_IN_OFFICE", "In office"), false),

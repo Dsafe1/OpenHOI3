@@ -127,7 +127,12 @@ public sealed class CPlaythrough
 	public int NextBattle { get; private set; } = 1;
 
 	/// <summary>Strength lost this month, by unit and cause, written as rows at the month's turn.</summary>
-	private readonly Dictionary<(int Unit, ELossCause Cause), long> _monthLosses = new();
+	/// <summary>
+	/// The month's strength lost, by unit, its owner when it lost it and the cause, until the month's turn writes it: the
+	/// owner is taken as the loss happens, as a unit destroyed in the month is gone by its turn and a captured one has
+	/// another.
+	/// </summary>
+	private readonly Dictionary<(int Unit, string Owner, ELossCause Cause), long> _monthLosses = new();
 
 	/// <summary>
 	/// Forgets everything: as a save is loaded, before its own history is read (<c>CSaveLoader.ClearUnread</c>). The
@@ -344,7 +349,8 @@ public sealed class CPlaythrough
 			return;
 		}
 		int unit = brigade.Unit?.Id ?? 0;
-		_monthLosses[(unit, cause)] = _monthLosses.GetValueOrDefault((unit, cause)) + strength;
+		string owner = brigade.Unit?.Owner.Value ?? "";
+		_monthLosses[(unit, owner, cause)] = _monthLosses.GetValueOrDefault((unit, owner, cause)) + strength;
 		// In a battle of the game's - a convoy raid's fight is told as the raid - the loss is the battle's too, by unit, so
 		// that its countries' losses are each their own whatever the kind; and a ship's last battle this hour is the one it
 		// sank in, if it sinks.
@@ -793,9 +799,10 @@ public sealed class CPlaythrough
 			}
 			_theatreMonth.Add(hour, Tag(theatre.Country), theatre.Id, theatre.Provinces.Count, theatre.Headquarters, named, theatre.IsHot ? 1 : 0);
 		}
-		foreach (((int unit, ELossCause cause), long strength) in _monthLosses)
+		// Written at the month's turn, the rows are the month before's: a page counts them to the month they close.
+		foreach (((int unit, string ownerTag, ELossCause cause), long strength) in _monthLosses)
 		{
-			int owner = _units.TryGetValue(unit, out UnitLook look) ? look.Owner : 0;
+			int owner = ownerTag.Length > 0 ? Texts.Of(ownerTag) : _units.TryGetValue(unit, out UnitLook look) ? look.Owner : 0;
 			_losses.Add(hour, unit, owner, (int)cause, Whole(strength));
 		}
 		_monthLosses.Clear();
@@ -828,7 +835,8 @@ public sealed class CPlaythrough
 				_unitMonth.Add(hour, unit.Id, tag, Whole(strength), unit.Location, state.Province(unit.Location).TheatreId,
 					onFront.TryGetValue((tag, unit.Location), out int front) ? front : -1);
 			}
-			if (state.Stockpile(country) is { } pool)
+			// A country holding no land - annexed, or not yet risen - has no month: its figures stand still or grow unseen.
+			if (state.Stockpile(country) is { } pool && Countries.CCountryLists.OwnedCount(state, country.Tag) > 0)
 			{
 				// Goods as whole units, not thousandths: a big stockpile's thousandths are past a 32-bit number.
 				_countryMonth.Add(hour, tag, country.TotalIc, Whole(country.Manpower.Raw), Goods(pool[EGoods.Supplies]), Goods(pool[EGoods.Fuel]),
@@ -850,10 +858,10 @@ public sealed class CPlaythrough
 	/// keeps of the history beyond its rows, so that a game saved and loaded records on as it would have
 	/// (<c>docs/mechanics/playthrough.md</c>, section 5).
 	/// </summary>
-	public (IReadOnlyList<(int Battle, int Kind, int Province)> Battles, IReadOnlyList<(int Unit, int Cause, long Strength)> Losses) Open()
+	public (IReadOnlyList<(int Battle, int Kind, int Province)> Battles, IReadOnlyList<(int Unit, string Owner, int Cause, long Strength)> Losses) Open()
 	{
 		var battles = _battles.Select(pair => (pair.Value, (int)pair.Key.Kind, pair.Key.Province)).OrderBy(b => b.Value).ToList();
-		var losses = _monthLosses.Select(pair => (pair.Key.Unit, (int)pair.Key.Cause, pair.Value)).ToList();
+		var losses = _monthLosses.Select(pair => (pair.Key.Unit, pair.Key.Owner, (int)pair.Key.Cause, pair.Value)).ToList();
 		return (battles, losses);
 	}
 
@@ -863,14 +871,14 @@ public sealed class CPlaythrough
 	/// (<see cref="Start"/>), the save's battles being read after this.
 	/// </summary>
 	public void Reopen(int nextBattle, IEnumerable<(int Battle, int Kind, int Province)> battles,
-		IEnumerable<(int Unit, int Cause, long Strength)> losses)
+		IEnumerable<(int Unit, string Owner, int Cause, long Strength)> losses)
 	{
 		NextBattle = Math.Max(1, nextBattle);
 		_reopened.Clear();
 		_reopened.AddRange(battles);
-		foreach ((int unit, int cause, long strength) in losses)
+		foreach ((int unit, string owner, int cause, long strength) in losses)
 		{
-			_monthLosses[(unit, (ELossCause)cause)] = strength;
+			_monthLosses[(unit, owner, (ELossCause)cause)] = strength;
 		}
 	}
 

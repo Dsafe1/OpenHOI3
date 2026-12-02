@@ -130,6 +130,20 @@ public sealed class CPediaWords
 		_ => Text("OHP_N_TIMES", "$N$ times", ("N", Count(value))),
 	};
 
+	/// <summary>A day and month: "4 January".</summary>
+	public static string DayMonth(CPediaWords w, long hour)
+	{
+		var d = CPediaRecord.DateOf(hour);
+		return $"{d.Day} {w.Month(d.Month)}";
+	}
+
+	/// <summary>A month and year: "March 1941".</summary>
+	public static string MonthYear(CPediaWords w, long hour)
+	{
+		var d = CPediaRecord.DateOf(hour);
+		return $"{w.Month(d.Month)} {d.Year}";
+	}
+
 	/// <summary>A text with its first letter a capital, for the start of a sentence.</summary>
 	public static string Capital(string text) => text.Length > 0 ? char.ToUpperInvariant(text[0]) + text[1..] : text;
 

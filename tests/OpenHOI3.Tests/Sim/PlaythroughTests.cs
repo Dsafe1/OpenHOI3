@@ -376,7 +376,9 @@ public class PlaythroughTests
 		CSavePlaythrough.Write(writer, state);
 		Assert.Contains("openhoi_playthrough=", writer.Text);
 		Assert.Contains("unit_created=", writer.Text);
-		Assert.Contains("open_losses=", writer.Text);
+		// The month's losses keep each unit's owner as it lost: written at the month's turn, a unit gone by then is still its.
+		Assert.Contains("open_month_losses=", writer.Text);
+		Assert.Contains("\"GER\"", writer.Text[writer.Text.IndexOf("open_month_losses=", StringComparison.Ordinal)..]);
 
 		CGameState loaded = State();
 		var report = new CSaveReport();

@@ -57,7 +57,7 @@ public sealed partial class CPediaWindow : Node
 	private static readonly Vec4 LinkColour = new(0.60f, 0.76f, 1f, 1f);
 	private static readonly Vec4 Muted = new(0.62f, 0.64f, 0.52f, 1f);
 	/// <summary>The two sides' colours, red and blue, as the draw list takes them (ABGR); worked out with no library context.</summary>
-	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u };
+	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u, 0xFF73D98Cu, 0xFF52C2F2u };
 
 	/// <summary>The key that shows and hides it.</summary>
 	public static readonly Key ToggleKey = Key.F9;
@@ -329,8 +329,58 @@ public sealed partial class CPediaWindow : Node
 
 	// ---- The page -----------------------------------------------------------------------------------------------------
 
+	/// <summary>A front page: its title, lead, and its sections in two columns of boxes, as an encyclopedia's main page.</summary>
+	private void DrawFront(CPediaPage page)
+	{
+		float width = ImGui.GetContentRegionAvail().X - 12;
+		ImGui.SetWindowFontScale(1.7f);
+		ImGui.TextUnformatted(page.Title);
+		ImGui.SetWindowFontScale(1f);
+		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+		DrawRuns(page.From, width);
+		ImGui.PopStyleColor();
+		ImGui.Separator();
+		_linked.Clear();
+		DrawRuns(page.Lead, width, prose: true);
+		ImGui.Spacing();
+		if (!ImGui.BeginTable("ohp_front", 2, ImGuiTableFlags.SizingStretchSame))
+		{
+			return;
+		}
+		ImGui.TableNextRow();
+		for (int column = 0; column < 2; column++)
+		{
+			ImGui.TableSetColumnIndex(column);
+			float inner = ImGui.GetContentRegionAvail().X - 6;
+			var sections = column == 0 ? page.Sections.Take(page.SplitAt) : page.Sections.Skip(page.SplitAt);
+			foreach (CPediaSection section in sections)
+			{
+				ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
+				if (ImGui.BeginChild("box" + section.Heading, new Vec2(inner, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
+				{
+					BoldText(section.Heading, Amber);
+					ImGui.Separator();
+					_linked.Clear();
+					foreach (CPediaBlock block in section.Blocks.Where(b => b.Paragraph is not null))
+					{
+						DrawRuns(block.Paragraph!, ImGui.GetContentRegionAvail().X - 4, prose: true);
+					}
+				}
+				ImGui.EndChild();
+				ImGui.PopStyleColor();
+				ImGui.Spacing();
+			}
+		}
+		ImGui.EndTable();
+	}
+
 	private void DrawPage(CPediaPage page)
 	{
+		if (page.SplitAt > 0)
+		{
+			DrawFront(page);
+			return;
+		}
 		const float infoboxWidth = 330f;
 		if (!ImGui.BeginTable("ohp_layout", 2, ImGuiTableFlags.SizingStretchProp))
 		{
@@ -370,7 +420,8 @@ public sealed partial class CPediaWindow : Node
 		ImGui.PopStyleColor();
 		ImGui.Separator();
 		ImGui.Spacing();
-		DrawRuns(page.Lead, width);
+		_linked.Clear();
+		DrawRuns(page.Lead, width, prose: true);
 		foreach (CPediaSection section in page.Sections)
 		{
 			DrawSection(section, width, 1.35f);
@@ -402,6 +453,7 @@ public sealed partial class CPediaWindow : Node
 	private void DrawSection(CPediaSection section, float width, float scale)
 	{
 		Heading(section.Heading, scale);
+		_linked.Clear();
 		foreach (CPediaBlock block in section.Blocks)
 		{
 			if (block.Subheading is not null)
@@ -411,7 +463,7 @@ public sealed partial class CPediaWindow : Node
 			}
 			if (block.Paragraph is not null)
 			{
-				DrawRuns(block.Paragraph, width);
+				DrawRuns(block.Paragraph, width, prose: true);
 			}
 			if (block.Table is not null)
 			{
@@ -439,7 +491,11 @@ public sealed partial class CPediaWindow : Node
 		if (ImGui.BeginChild("ohp_infobox", new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
-			Centred(page.InfoboxTitle, Amber);
+			ImGui.SetWindowFontScale(1.15f);
+			float titleWide = ImGui.CalcTextSize(page.InfoboxTitle).X;
+			ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - titleWide) / 2));
+			BoldText(page.InfoboxTitle, Amber);
+			ImGui.SetWindowFontScale(1f);
 			if (page.InfoboxFlag is { } flag)
 			{
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (inner - 138) / 2);
@@ -481,8 +537,16 @@ public sealed partial class CPediaWindow : Node
 				}
 				else
 				{
-					ImGui.TextColored(Muted, row.Label);
-					ImGui.SameLine(inner * 0.38f);
+					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+					// A label too long for its column - "Territorial changes" - has its value under it, indented.
+					if (ImGui.CalcTextSize(row.Label).X + 8 < inner * 0.38f)
+					{
+						ImGui.SameLine(inner * 0.38f);
+					}
+					else
+					{
+						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + inner * 0.38f);
+					}
 					ImGui.BeginGroup();
 					DrawRuns(row.Value!, inner * 0.62f);
 					ImGui.EndGroup();
@@ -512,7 +576,27 @@ public sealed partial class CPediaWindow : Node
 	/// Runs as flowing text, wrapped at a width: word by word, a link's words each a link, a flag before a country's name,
 	/// a run with a longer text behind it a node that opens to it.
 	/// </summary>
-	private void DrawRuns(IReadOnlyList<CPediaRun> runs, float width)
+	/// <summary>
+	/// The pages linked so far in the paragraph group being drawn: in running text a page is linked the first time it is
+	/// named, as an encyclopedia does, and plain after.
+	/// </summary>
+	private readonly HashSet<CPediaAddress> _linked = new();
+
+	/// <summary>A text drawn bold: the typeface has no bold of its own, so drawn twice, a pixel apart.</summary>
+	private static void BoldText(string text, Vec4 colour)
+	{
+		Vec2 at = ImGui.GetCursorScreenPos();
+		ImGui.TextColored(colour, text);
+		ImGui.GetWindowDrawList().AddText(at + new Vec2(1, 0), ImGui.GetColorU32(colour), text);
+	}
+
+	private void DrawRuns(IReadOnlyList<CPediaRun> runs, float width) => DrawRuns(runs, width, prose: false);
+
+	/// <summary>
+	/// Runs as flowing text. In <paramref name="prose"/> - a lead or a section's paragraphs - no flags, and each page linked
+	/// once; in a table or the infobox, flags before countries and every link a link.
+	/// </summary>
+	private void DrawRuns(IReadOnlyList<CPediaRun> runs, float width, bool prose)
 	{
 		// Each piece placed where this keeps count - x along the line, y the line's top - and never by the library's own
 		// same-line rule, which a wrapped line once drew over the line before.
@@ -575,13 +659,17 @@ public sealed partial class CPediaWindow : Node
 				any = false;
 				continue;
 			}
-			if (run.Flag is { } flag)
+			if (run.Flag is { } flag && !prose)
 			{
 				At(26);
 				ImGui.SetCursorPos(new Vec2(x, y + 1));
 				Flag(flag, 22, 15);
 				x += 26;
 			}
+			// A link named again in running text is plain; the words of a link are kept to underline it whole on hover.
+			CPediaAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
+			var wordRects = new List<(Vec2 Min, Vec2 Max)>();
+			bool hovered = false;
 			string[] lines = run.Text.Split('\n');
 			for (int l = 0; l < lines.Length; l++)
 			{
@@ -593,20 +681,19 @@ public sealed partial class CPediaWindow : Node
 				{
 					float wide = ImGui.CalcTextSize(word).X;
 					At(wide);
-					if (run.Link is { } link)
+					if (link is { } target)
 					{
-						ImGui.PushID(_id++);
-						ImGui.PushStyleColor(ImGuiCol.TextLink, LinkColour);
-						if (ImGui.TextLink(word.TrimEnd()))
+						ImGui.TextColored(LinkColour, word);
+						wordRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMin() + ImGui.CalcTextSize(word.TrimEnd())));
+						hovered |= ImGui.IsItemHovered();
+						if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
 						{
-							_go = link;
+							_go = target;
 						}
-						ImGui.PopStyleColor();
-						ImGui.PopID();
 					}
 					else if (run.Bold)
 					{
-						ImGui.TextColored(Amber, word);
+						BoldText(word, ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
 					}
 					else
 					{
@@ -614,6 +701,16 @@ public sealed partial class CPediaWindow : Node
 					}
 					x += wide;
 				}
+			}
+			if (hovered)
+			{
+				ImDrawListPtr draw = ImGui.GetWindowDrawList();
+				uint under = ImGui.GetColorU32(LinkColour);
+				foreach ((Vec2 min, Vec2 max) in wordRects)
+				{
+					draw.AddLine(new Vec2(min.X, max.Y), new Vec2(max.X, max.Y), under);
+				}
+				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 			}
 		}
 		// Below the last line, so what follows starts under it.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Playthrough;
@@ -29,9 +30,9 @@ public static class CPediaUnitPage
 		int handed = owners.Where(CPediaRecord.C(owners, "unit"), id).LastOrDefault(-1);
 		string owner = handed >= 0 ? r.Text(owners[handed, CPediaRecord.C(owners, "to")]) : r.Text(created[c, CPediaRecord.C(created, "owner")]);
 		var kind = (EUnitKind)created[c, CPediaRecord.C(created, "kind")];
-		bool atStart = created.Hours[c] == created.Hours[0];
-		// A division's strength is men; a headquarters' own brigade, a fleet's and a wing's are not.
-		bool men = kind == EUnitKind.Division;
+		bool atStart = r.AtStart(created.Hours[c]);
+		// A division's strength is men - a headquarters' own brigade's too; a fleet's and a wing's are not.
+		bool men = kind is not (EUnitKind.Navy or EUnitKind.Air);
 		bool headquarters = kind is EUnitKind.Corps or EUnitKind.Army or EUnitKind.ArmyGroup or EUnitKind.Theatre;
 		string kindName = KindName(w, kind);
 
@@ -85,34 +86,57 @@ public static class CPediaUnitPage
 		string adjective = r.Adjective(owner);
 		page.Lead.AddRange(w.Runs(gone < 0 ? "OHP_UNIT_LEAD" : "OHP_UNIT_LEAD_WAS", gone < 0 ? "The $NAME$ is $A$ $ADJ$ $KIND$. " : "The $NAME$ was $A$ $ADJ$ $KIND$. ",
 			("NAME", Bold(name)), ("A", Plain(w.A(adjective))), ("ADJ", Plain(adjective)), ("KIND", Plain(kindName))));
+		// Its losses by cause, the record's month rows: in battle, to attrition, to air attack...
+		long madeAt = created.Hours[c], until = gone >= 0 ? removed.Hours[gone] : r.State.TotalHours;
+		CPlaythroughTable lossRows = r.T("losses");
+		var byCause = lossRows.Where(CPediaRecord.C(lossRows, "unit"), id)
+			.GroupBy(row => (OpenHOI3.Sim.Units.ELossCause)lossRows[row, CPediaRecord.C(lossRows, "cause")])
+			.ToDictionary(g => g.Key, g => g.Sum(row => (long)lossRows[row, CPediaRecord.C(lossRows, "strength")]));
 		if (byBattle.Count > 0)
 		{
 			// Men only for an army's units: a fleet's and a wing's strength is not men.
 			string fought = w.Counted(byBattle.Count, "OHP_N_BATTLES", "battle", "battles");
 			page.Lead.AddRange(Plain(men
-				? w.Text("OHP_UNIT_FOUGHT", "It fought in $N$, losing $M$ men. ", ("N", fought), ("M", CPediaWords.Figure(byBattle.Sum(p => CPediaRecord.Men(p.Value.Lost)))))
+				? w.Text("OHP_UNIT_FOUGHT", "It fought in $N$, losing $M$ men in them. ", ("N", fought), ("M", CPediaWords.Figure(byBattle.Sum(p => CPediaRecord.Men(p.Value.Lost)))))
 				: w.Text("OHP_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", fought))));
+		}
+		long attrition = byCause.GetValueOrDefault(OpenHOI3.Sim.Units.ELossCause.Attrition);
+		if (men && attrition > 0)
+		{
+			page.Lead.AddRange(Plain(w.Text("OHP_UNIT_ATTRITION", "Attrition cost it another $N$ men. ", ("N", CPediaWords.Figure(CPediaRecord.Men(attrition))))));
 		}
 		page.Lead.AddRange(Plain(gone < 0 ? w.Text("OHP_STILL_IN_SERVICE", "It is still in service.")
 			: End(w, reason, lostAt > 0 ? r.Province(lostAt) : "", w.Date(removed.Hours[gone]))));
 
 		// Its history: where it began, what it was made of, who led it.
-		var types = brigades.Where(CPediaRecord.C(brigades, "unit"), id).Select(row => w.Game(r.Text(brigades[row, CPediaRecord.C(brigades, "type")])))
-			.GroupBy(t => t).Select(g => g.Count() == 1 ? w.Text("OHP_A_BRIGADE", "$A$ $TYPE$ brigade", ("A", w.A(g.Key)), ("TYPE", g.Key))
-				: w.Text("OHP_N_BRIGADES", "$N$ $TYPE$ brigades", ("N", w.Count(g.Count())), ("TYPE", g.Key))).ToList();
+		// What served in it: made in it, or moved into it after.
+		var served = r.BrigadesOf(id);
+		var types = served.Select(b => r.Brigade(b).Type).Where(t => t.Length > 0).Select(t => w.Game(t))
+			.GroupBy(t => t).Select(g => kind == EUnitKind.Air
+				? (g.Count() == 1 ? w.Text("OHP_A_WING", "$A$ $TYPE$ wing", ("A", w.A(g.Key)), ("TYPE", g.Key))
+					: w.Text("OHP_N_WINGS", "$N$ $TYPE$ wings", ("N", w.Count(g.Count())), ("TYPE", g.Key)))
+				: (g.Count() == 1 ? w.Text("OHP_A_BRIGADE", "$A$ $TYPE$ brigade", ("A", w.A(g.Key)), ("TYPE", g.Key))
+					: w.Text("OHP_N_BRIGADES", "$N$ $TYPE$ brigades", ("N", w.Count(g.Count())), ("TYPE", g.Key)))).ToList();
 		var history = new CPediaSection(w.Text("OHP_SECTION_HISTORY", "History"));
 		string place = r.Province(created[c, CPediaRecord.C(created, "province")]);
 		string began = atStart
 			? w.Text("OHP_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
 			: w.Text("OHP_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(created.Hours[c])), ("PLACE", place));
+		string list = types.Count == 0 ? "" : string.Join(", ", types.Take(types.Count - 1)) + (types.Count > 1 ? w.Text("OHP_LIST_AND", " and ") : "") + types[^1];
+		// Made up of what it was made with; where brigades came later, what it held over its service.
+		bool changed = served.Count > brigades.Where(CPediaRecord.C(brigades, "unit"), id).Count;
+		// A fleet's ships are listed by name after: here, only how many.
 		string madeOf = types.Count == 0 ? ""
-			: w.Text("OHP_MADE_UP_OF", ", made up of $LIST$", ("LIST", string.Join(", ", types.Take(types.Count - 1)) + (types.Count > 1 ? w.Text("OHP_LIST_AND", " and ") : "") + types[^1]));
+			: kind == EUnitKind.Navy ? w.Text(changed ? "OHP_FLEET_HELD" : "OHP_FLEET_MADE", changed ? ", and over its service held $N$" : ", with $N$",
+				("N", w.Counted(served.Count, "OHP_N_SHIPS", "ship", "ships")))
+			: changed ? w.Text("OHP_HELD_OVER_SERVICE", ", and over its service held $LIST$", ("LIST", list))
+			: w.Text("OHP_MADE_UP_OF", ", made up of $LIST$", ("LIST", list));
 		history.Text(Join(Plain(began + madeOf + ". "),
 			commanders.Count > 0 ? Join(Plain(w.Text("OHP_LED_BY", "It was led by ")), List(w, commanders.Select(l => Leader(r, l))), Plain(". ")) : new()));
 		// A fleet's ships, each a link to its page; the units under it.
 		if (kind == EUnitKind.Navy)
 		{
-			var ships = brigades.Where(CPediaRecord.C(brigades, "unit"), id).Select(row => brigades[row, CPediaRecord.C(brigades, "brigade")]).Distinct().ToList();
+			var ships = served;
 			if (ships.Count > 0)
 			{
 				history.Text(Join(Plain(w.Text("OHP_FLEET_SHIPS", "Its ships: ")), List(w, ships.Select(ship => Ship(r, ship))), Plain(".")));
@@ -124,26 +148,61 @@ public static class CPediaUnitPage
 			history.Text(Join(Plain(w.Text("OHP_UNITS_UNDER", "Units under it at some time: ")), List(w, under.Take(40).Select(u => Unit(r, u))),
 				Plain(under.Count > 40 ? w.Text("OHP_AND_N_MORE", " and $N$ more.", ("N", (under.Count - 40).ToString())) : ".")));
 		}
+		// Hands it passed through: given or captured.
+		foreach (int row in owners.Where(CPediaRecord.C(owners, "unit"), id))
+		{
+			history.Text(w.Runs("OHP_UNIT_PASSED", "On $DATE$ it passed from $FROM$ to $TO$. ", ("DATE", Plain(w.Date(owners.Hours[row]))),
+				("FROM", Prose(r, r.Text(owners[row, CPediaRecord.C(owners, "from")]))), ("TO", Prose(r, r.Text(owners[row, CPediaRecord.C(owners, "to")])))));
+		}
+		// Its road: how often it moved, through how many provinces and countries, how far; where it first and last fought.
+		var road = r.Road(id);
+		if (road.Count > 1 && kind != EUnitKind.Air)
+		{
+			var provinces = road.Select(x => x.Province).Where(p => p > 0).Distinct().ToList();
+			int countries = provinces.Select(p => r.State.Province(p).Owner?.Value).Where(t => t is not null).Distinct().Count();
+			double km = r.RoadKm(road);
+			var foughtAt = byBattle.OrderBy(p => p.Value.First).Select(p => r.Eng(p.Key).Province).ToList();
+			history.Text(Join(Plain(w.Text(kind == EUnitKind.Navy ? "OHP_FLEET_ROAD" : "OHP_UNIT_ROAD",
+					kind == EUnitKind.Navy ? "Over its service it sailed some $KM$ km, through $P$ sea zones and waters off $C$. "
+						: "Over its service it moved $N$, through $P$ provinces in $C$, some $KM$ km in all. ",
+					("N", w.Times(road.Count - 1)), ("P", provinces.Count.ToString()), ("C", w.Counted(countries, "OHP_N_COUNTRIES", "country", "countries")),
+					("KM", CPediaWords.Figure((long)Math.Round(km / 10) * 10)))),
+				foughtAt.Count > 1 && foughtAt[0] != foughtAt[^1]
+					? w.Runs("OHP_UNIT_FOUGHT_FROM_TO", "It fought from $FROM$ to $TO$.", ("FROM", Province(r, foughtAt[0])), ("TO", Province(r, foughtAt[^1])))
+					: new()));
+		}
 		page.Sections.Add(history);
 
 		if (byBattle.Count > 0)
 		{
-			var table = new CPediaTable();
-			table.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_DATE", "Date"), false), (w.Text("OHP_COL_RESULT", "Result"), false) });
-			var losses = new CPediaTable();
-			losses.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_MEN_LOST", "Men lost"), true) });
+			var table = new CPediaTable { Sortable = true };
+			table.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_DATES", "Dates"), false), (w.Text("OHP_COL_RESULT", "Result"), false),
+				(men ? w.Text("OHP_COL_MEN_LOST", "Men lost") : w.Text("OHP_COL_STRENGTH_LOST", "Strength lost"), true) });
 			foreach (var pair in byBattle.OrderBy(p => p.Value.First))
 			{
-				int victor = r.Victor(pair.Key);
-				table.Rows.Add((new List<List<CPediaRun>> { Battle(r, pair.Key), Plain(w.Date(pair.Value.First)),
-					Plain(victor == 0 ? "–" : victor == pair.Value.Camp ? w.Text("OHP_VICTORY_WORD", "Victory") : w.Text("OHP_DEFEAT_WORD", "Defeat")) }, false));
-				losses.Rows.Add((new List<List<CPediaRun>> { Battle(r, pair.Key), Plain(CPediaWords.Figure(CPediaRecord.Men(pair.Value.Lost))) }, false));
+				string result = Result(r, pair.Key, pair.Value.Camp);
+				long lost = men ? CPediaRecord.Men(pair.Value.Lost) : pair.Value.Lost / 1000;
+				table.Rows.Add((new List<List<CPediaRun>> { Battle(r, pair.Key), Plain(w.Span(r.Eng(pair.Key).Start, r.BattleEnd(pair.Key))), Plain(result),
+					Plain(CPediaWords.Figure(lost)) }, false));
+				table.Keys.Add(new IComparable[] { r.BattleName(pair.Key), r.Eng(pair.Key).Start, result, lost });
 			}
 			var section = new CPediaSection(w.Text("OHP_SECTION_BATTLES", "Battles"));
 			section.Blocks.Add(new CPediaBlock { Table = table });
 			page.Sections.Add(section);
-			var stat = new CPediaSection(w.Text("OHP_STAT_LOSSES_BY_BATTLE", "Losses by battle"));
-			stat.Blocks.Add(new CPediaBlock { Table = losses });
+		}
+		if (byCause.Count > 0)
+		{
+			var causes = new CPediaTable();
+			causes.Columns.AddRange(new[] { (w.Text("OHP_COL_CAUSE", "Cause"), false), (men ? w.Text("OHP_COL_MEN", "Men") : w.Text("OHP_COL_STRENGTH", "Strength"), true) });
+			foreach (var pair in byCause.OrderByDescending(p => p.Value))
+			{
+				causes.Rows.Add((new List<List<CPediaRun>> { Plain(CPediaWords.Capital(r.CausePhrase(pair.Key))),
+					Plain(CPediaWords.Figure(men ? CPediaRecord.Men(pair.Value) : pair.Value / 1000)) }, false));
+			}
+			causes.Rows.Add((new List<List<CPediaRun>> { Plain(w.Text("OHP_TOTAL", "Total")),
+				Plain(CPediaWords.Figure(men ? byCause.Values.Sum(CPediaRecord.Men) : byCause.Values.Sum() / 1000)) }, true));
+			var stat = new CPediaSection(w.Text("OHP_STAT_LOSSES_BY_CAUSE", "Losses by cause"));
+			stat.Blocks.Add(new CPediaBlock { Table = causes, Note = w.Text("OHP_NOTE_LOSSES_BY_CAUSE", "Strength lost a month at a time, by what took it. In battle and to air attack together make the battles' losses above.") });
 			page.Statistics.Add(stat);
 		}
 
@@ -159,10 +218,20 @@ public static class CPediaUnitPage
 				chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay), new[] { men ? strength / 10 : strength / 1000 }));
 			}
 			var stat = new CPediaSection(w.Text("OHP_STAT_STRENGTH", "Strength"));
-			stat.Blocks.Add(new CPediaBlock { Chart = chart, Note = w.Text("OHP_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.") });
+			stat.Blocks.Add(new CPediaBlock { Chart = chart, Note = kind == EUnitKind.Division
+				? w.Text("OHP_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.")
+				: w.Text("OHP_NOTE_STRENGTH_ONLY", "On the first of each month.") });
 			page.Statistics.Add(stat);
 		}
 		return page;
+	}
+
+	/// <summary>A battle's result for one of its camps: Victory, Defeat, Inconclusive or Ongoing.</summary>
+	public static string Result(CPediaRecord r, int battle, int camp)
+	{
+		int victor = r.Victor(battle);
+		return victor == camp ? r.Words.Text("OHP_VICTORY_WORD", "Victory") : victor != 0 ? r.Words.Text("OHP_DEFEAT_WORD", "Defeat")
+			: r.BattleOver(battle) ? r.Words.Text("OHP_INCONCLUSIVE", "Inconclusive") : r.Words.Text("OHP_ONGOING_CAP", "Ongoing");
 	}
 
 	/// <summary>What a unit is, in words: "division", "army group", "fleet".</summary>

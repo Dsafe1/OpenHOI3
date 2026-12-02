@@ -107,24 +107,8 @@ public static class CPediaCampaignPage
 			("B", List(w, side2.Take(3).Select(t => Country(r, t)))), ("WAR", War(r, c.War)), ("N", Plain(w.Counted(c.Battles.Count, "OHP_N_BATTLES", "battle", "battles"))),
 			("OPENER", Plain(r.Country(opener))), ("FIRST", Battle(r, opening))));
 
-		// Its bloodiest battles, and all of them.
-		long Men(int battle) => r.EngagementsOf(battle).Sum(n => units.Where(CPediaRecord.C(units, "battle"), n).Sum(row => CPediaRecord.Men(units[row, CPediaRecord.C(units, "strength_lost")])));
-		var battles = new CPediaSection(w.Text("OHP_SECTION_BATTLES", "Battles"));
-		battles.Text(Join(Plain(w.Text("OHP_CAMPAIGN_BLOODIEST", "Its bloodiest battles; ")),
-			new List<CPediaRun> { new(w.Text("OHP_ALL_BATTLES", "all $N$ battles", ("N", c.Battles.Count.ToString())), new CPediaAddress(EPediaKind.Battles, $"campaign-{id}")) },
-			Plain(w.Text("OHP_IN_A_LIST", " are in a list of their own."))));
-		var table = new CPediaTable();
-		table.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_DATES", "Dates"), false), (w.Text("OHP_COL_VICTOR", "Victor"), false),
-			(w.Text("OHP_COL_MEN_LOST", "Men lost"), true) });
-		foreach (int battle in c.Battles.OrderByDescending(Men).Take(10))
-		{
-			var list = r.EngagementsOf(battle);
-			int victor = r.Victor(battle);
-			table.Rows.Add((new List<List<CPediaRun>> { Battle(r, battle), Plain(w.Span(r.Eng(list[0]).Start, r.BattleEnd(battle))),
-				Plain(victor == 0 ? "–" : r.Adjective(r.CampCountries(battle, victor).FirstOrDefault() ?? "")), Plain(CPediaWords.Figure(Men(battle))) }, false));
-		}
-		battles.Blocks.Add(new CPediaBlock { Table = table });
-		page.Sections.Add(battles);
+		// Its bloodiest battles, and all of them, as the war's page has them.
+		page.Sections.Add(CPediaBattlesPage.MajorBattles(r, c.Battles, new CPediaAddress(EPediaKind.Battles, $"campaign-{id}"), c.Battles.Count));
 		CPediaPocketPage.AddPockets(r, page, c.War, from, to + 31 * 24, new HashSet<string>(side1.Concat(side2)));
 
 		// Statistics: the men in the field, and each country's losses.

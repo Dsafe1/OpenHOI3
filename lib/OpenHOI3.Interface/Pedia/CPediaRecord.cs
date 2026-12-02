@@ -74,7 +74,84 @@ public sealed class CPediaRecord
 
 	public string Province(int id) => id > 0 && id < State.Provinces.Count ? State.Province(id).Name : $"#{id}";
 
-	public string Leader(int id) => State.Leaders.TryGetValue(id, out var leader) ? leader.Name : $"#{id}";
+	public string Leader(int id) => State.Leaders.TryGetValue(id, out var leader) ? Tidy(leader.Name) : $"#{id}";
+
+	/// <summary>A name with its runs of spaces made one, as some of the game's files write "Cunningham  J.H.D.".</summary>
+	public static string Tidy(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ").Trim();
+
+	/// <summary>
+	/// A country's name as running English writes it: "the United Kingdom", "the Soviet Union", "the USA" - a name that is
+	/// a union, a kingdom, a republic or a plural takes "the"; "Germany" does not.
+	/// </summary>
+	public bool TakesThe(string tag)
+	{
+		string name = Country(tag);
+		return name is "USA" or "Netherlands" or "Philippines" or "Dutch East Indies" or "Baltic States"
+			|| name.StartsWith("United ", StringComparison.Ordinal) || name.StartsWith("Soviet ", StringComparison.Ordinal)
+			|| name.StartsWith("Kingdom ", StringComparison.Ordinal) || name.StartsWith("Republic ", StringComparison.Ordinal)
+			|| name.StartsWith("Union ", StringComparison.Ordinal) || name.StartsWith("Commonwealth ", StringComparison.Ordinal);
+	}
+
+	private Dictionary<int, EUnitKind>? _unitKinds;
+
+	/// <summary>What a unit is, as the record told it made; a division where the record never saw it.</summary>
+	public EUnitKind UnitKind(int unit)
+	{
+		if (_unitKinds is null)
+		{
+			_unitKinds = new();
+			CPlaythroughTable created = T("unit_created");
+			for (int row = 0; row < created.Count; row++)
+			{
+				_unitKinds.TryAdd(created[row, C(created, "unit")], (EUnitKind)created[row, C(created, "kind")]);
+			}
+		}
+		return _unitKinds.TryGetValue(unit, out var kind) ? kind : EUnitKind.Division;
+	}
+
+	/// <summary>
+	/// Whether a leader commands in a battle of a kind: a general on land, an admiral at sea, an airman in the air. The game
+	/// names the highest-ranked leader of a side, who may be a general under an air attack - not his battle.
+	/// </summary>
+	public bool LeaderFits(int leader, ECombatKind kind) => !State.Leaders.TryGetValue(leader, out var l) || l.Type switch
+	{
+		OpenHOI3.Sim.Leaders.ELeaderType.Land => kind == ECombatKind.Land,
+		OpenHOI3.Sim.Leaders.ELeaderType.Sea => kind == ECombatKind.Naval,
+		_ => kind is ECombatKind.Air or ECombatKind.GroundBombing or ECombatKind.LandBombing or ECombatKind.NavalBombing,
+	};
+
+	/// <summary>Where a place lies, by its ground: "in the mountains", "on open plains", "in a city"; empty at sea.</summary>
+	public string TerrainPhrase(int province)
+	{
+		var terrain = province > 0 && province < State.Provinces.Count ? State.Province(province).Terrain : null;
+		return terrain?.Name switch
+		{
+			null or "ocean" => "",
+			"urban" => Words.Text("OHP_TERRAIN_URBAN", "in a city"),
+			"mountain" => Words.Text("OHP_TERRAIN_MOUNTAIN", "in the mountains"),
+			"hills" => Words.Text("OHP_TERRAIN_HILLS", "in hilly country"),
+			"forest" => Words.Text("OHP_TERRAIN_FOREST", "in forest"),
+			"woods" => Words.Text("OHP_TERRAIN_WOODS", "in woodland"),
+			"marsh" => Words.Text("OHP_TERRAIN_MARSH", "in marshland"),
+			"jungle" => Words.Text("OHP_TERRAIN_JUNGLE", "in jungle"),
+			"desert" => Words.Text("OHP_TERRAIN_DESERT", "in desert"),
+			"arctic" => Words.Text("OHP_TERRAIN_ARCTIC", "in arctic country"),
+			"plains" => Words.Text("OHP_TERRAIN_PLAINS", "on open plains"),
+			{ } other => Words.Text("OHP_TERRAIN_OTHER", "in $TERRAIN$ country", ("TERRAIN", Words.Game(other).ToLowerInvariant())),
+		};
+	}
+
+	private Dictionary<int, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)>>? _openLosses;
+
+	/// <summary>
+	/// What the units of an engagement still being fought have lost so far, by unit: its owner, its side, the strength - held
+	/// by the record until the engagement ends and its rows are written.
+	/// </summary>
+	public IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> OpenLosses(int engagement)
+	{
+		_openLosses ??= Record.OpenBattleLosses().ToDictionary(b => b.Battle, b => b.Units);
+		return _openLosses.TryGetValue(engagement, out var units) ? units : Array.Empty<(int, string, int, long)>();
+	}
 
 	/// <summary>Strength lost in thousandths as men, a strength point a hundred, the game's own rule.</summary>
 	public static long Men(long strength) => strength / 10;
@@ -118,7 +195,8 @@ public sealed class CPediaRecord
 		{
 			CPlaythroughTable units = T("battle_unit");
 			men = Eng(battle).Kind != ECombatKind.Land ? 0
-				: EngagementsOf(battle).Sum(n => units.Where(C(units, "battle"), n).Sum(row => Men(units[row, C(units, "strength_lost")])));
+				: EngagementsOf(battle).Sum(n => units.Where(C(units, "battle"), n).Sum(row => Men(units[row, C(units, "strength_lost")]))
+					+ OpenLosses(n).Sum(u => Men(u.Lost)));
 			_landMen[battle] = men;
 		}
 		return men;
@@ -144,6 +222,21 @@ public sealed class CPediaRecord
 		int made = created.Where(C(created, "unit"), unit).FirstOrDefault(-1);
 		return made >= 0 ? created[made, C(created, "province")] : 0;
 	}
+
+	/// <summary>
+	/// Every brigade or ship that served in a unit, in the order it came: those made in it, and those moved into it after
+	/// (<c>brigade_moved</c>) - a fleet's ships are mostly moved in, its first ships made in another fleet at the start.
+	/// </summary>
+	public List<int> BrigadesOf(int unit)
+	{
+		CPlaythroughTable created = T("brigade_created"), moved = T("brigade_moved");
+		var rows = created.Where(C(created, "unit"), unit).Select(row => (Hour: (long)created.Hours[row], Brigade: created[row, C(created, "brigade")]))
+			.Concat(moved.Where(C(moved, "to"), unit).Select(row => (Hour: (long)moved.Hours[row], Brigade: moved[row, C(moved, "brigade")])));
+		return rows.OrderBy(x => x.Hour).Select(x => x.Brigade).Distinct().ToList();
+	}
+
+	/// <summary>Whether a unit was in the game as it began: made in the record's first day, as the AI's first hours shape its forces.</summary>
+	public bool AtStart(long madeHour) => madeHour < Began + CGameState.HoursPerDay;
 
 	private HashSet<int>? _divisions;
 
@@ -223,7 +316,8 @@ public sealed class CPediaRecord
 		{
 			title = fired.Title.Length > 0 ? fired.Title : Words.Text("OHP_EVENT_N", "Event $N$", ("N", id.ToString()));
 		}
-		return (Clean(title), body.Length > 0 && body != fired.Description ? Clean(body) : null);
+		// A title as a heading, without the full stop some files end it with.
+		return (Clean(title).TrimEnd('.'), body.Length > 0 && body != fired.Description ? Clean(body) : null);
 	}
 
 	/// <summary>A game text without its colour codes, its written line breaks made real.</summary>
@@ -315,6 +409,11 @@ public sealed class CPediaRecord
 			{
 				return 1;
 			}
+		}
+		// Still being fought, and the ground not taken: nobody has won it yet.
+		if (!BattleOver(battle))
+		{
+			return 0;
 		}
 		int won1 = 0, won2 = 0;
 		foreach (int n in list)
@@ -417,7 +516,7 @@ public sealed class CPediaRecord
 			// not one battle of years; and a land battle ends where its ground changed hands between two engagements.
 			if (lastOfPlace.TryGetValue(place, out var last)
 				&& engagement.Start <= last.End + (engagement.Start - _engagements[last.Battle].Start <= LongBattleHours ? lull : SameBattleHours)
-				&& !(kind == ECombatKind.Land && ControlOf(province).Any(c => c.Hour > last.End && c.Hour < engagement.Start)))
+				&& !(kind == ECombatKind.Land && ControlOf(province).Any(c => c.Hour >= last.End && c.Hour <= engagement.Start)))
 			{
 				battle = last.Battle;
 				_battles[battle].Add(number);
@@ -492,13 +591,16 @@ public sealed class CPediaRecord
 	{
 		CEngagement first = _engagements![battle];
 		string place = Province(first.Province);
+		// A sea zone is "the" sea in English: the Battle of the Northern Tyrrhenian Sea.
+		string sea = first.Province > 0 && first.Province < State.Provinces.Count && State.Province(first.Province).IsSea
+			? Words.Text("OHP_THE_SEA", "the $PLACE$", ("PLACE", place)) : place;
 		string plain = first.Kind switch
 		{
 			ECombatKind.Air => Words.Text("OHP_AIR_BATTLE_OVER", "air battle over $PLACE$", ("PLACE", place)),
 			ECombatKind.GroundBombing => Words.Has("BOMBING_OF") ? $"{Words.Game("BOMBING_OF")} {place}" : $"bombing of {place}",
-			ECombatKind.LandBombing => Words.Text("OHP_AIR_ATTACK_AT", "air attack at $PLACE$", ("PLACE", place)),
-			ECombatKind.NavalBombing => Words.Text("OHP_AIR_ATTACK_ON_SHIPPING", "air attack on shipping at $PLACE$", ("PLACE", place)),
-			_ => Words.Has("BATTLE_OF") ? $"{Words.Game("BATTLE_OF")} {place}" : $"Battle of {place}",
+			ECombatKind.LandBombing => Words.Text("OHP_AIR_ATTACK_ON", "air attack on $PLACE$", ("PLACE", place)),
+			ECombatKind.NavalBombing => Words.Text("OHP_AIR_ATTACK_ON_SHIPPING", "air attack on shipping in $PLACE$", ("PLACE", sea)),
+			_ => Words.Has("BATTLE_OF") ? $"{Words.Game("BATTLE_OF")} {sea}" : $"Battle of {sea}",
 		};
 		if (first.Kind != ECombatKind.Land)
 		{
@@ -518,7 +620,7 @@ public sealed class CPediaRecord
 		{
 			return Words.Text("OHP_FALL_OF", "Fall of $PLACE$", ("PLACE", place));
 		}
-		long days = (all[^1].End - first.Start) / CGameState.HoursPerDay;
+		long days = (all.Max(x => x.End) - first.Start) / CGameState.HoursPerDay;
 		double firstCampAttacking = all.Count(e => Camp(e.Number, 1) == 1) / (double)all.Count;
 		if (IsCity(first.Province) && days >= 14 && all.Count >= 3 && firstCampAttacking >= 0.75)
 		{
@@ -575,15 +677,21 @@ public sealed class CPediaRecord
 			return known;
 		}
 		var kept = groups.Where(g => Battles(g.Item3) >= 10).OrderBy(g => g.Item3[0].Start).ToList();
-		string Defender(List<CEngagement> c) => c.Select(e => CampCountries(BattleOf(e.Number), 2).FirstOrDefault() ?? "")
-			.GroupBy(t => t).OrderByDescending(g => g.Count()).First().Key;
-		var names = kept.Select(g => Words.Text("OHP_CAMPAIGN", "$ADJ$ campaign", ("ADJ", Adjective(Defender(g.Item3))))).ToList();
+		// Named after whose land it was fought on - the country with most cores among its battles' provinces, an engagement
+		// a vote - else the country that defended most of them.
+		string Whose(List<CEngagement> c)
+		{
+			var cores = c.SelectMany(e => e.Province > 0 && e.Province < State.Provinces.Count ? State.Province(e.Province).Cores.Select(t => t.Value) : Enumerable.Empty<string>())
+				.GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).FirstOrDefault()?.Key;
+			return cores ?? c.Select(e => CampCountries(BattleOf(e.Number), 2).FirstOrDefault() ?? "").GroupBy(t => t).OrderByDescending(g => g.Count()).First().Key;
+		}
+		var names = kept.Select(g => Words.Text("OHP_CAMPAIGN", "$ADJ$ campaign", ("ADJ", Adjective(Whose(g.Item3))))).ToList();
 		var list = new List<CPediaCampaign>();
 		for (int i = 0; i < kept.Count; i++)
 		{
 			var c = kept[i].Item3;
 			string display = names.Count(n => n == names[i]) > 1
-				? $"{names[i]} ({Province(c.OrderByDescending(e => State.Province(e.Province).Points).First().Province)})" : names[i];
+				? $"{names[i]} ({Province(c.GroupBy(e => e.Province).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key)})" : names[i];
 			list.Add(new CPediaCampaign
 			{
 				Id = BattleOf(c[0].Number), War = war, First = kept[i].Item1, Second = kept[i].Item2, Engagements = c, Name = names[i], Display = display,
@@ -640,23 +748,21 @@ public sealed class CPediaRecord
 		{
 			int number = ended[row, C(ended, "battle")];
 			inWar.Add(number);
-			var kind = Eng(number).Kind;
+			// By what lost it, whatever the battle: an army's units lose men - to an air attack too - a wing air strength, and a
+			// fleet's damage is told by the ships it lost, counted below.
 			foreach (int u in units.Where(C(units, "battle"), number))
 			{
 				CPediaLosses l = Of(Text(units[u, C(units, "owner")]));
 				long lost = units[u, C(units, "strength_lost")];
-				switch (kind)
+				switch (UnitKind(units[u, C(units, "unit")]))
 				{
-					case ECombatKind.Land:
-						l.Men += Men(lost);
-						break;
-					case ECombatKind.Air:
+					case EUnitKind.Air:
 						l.Air += lost;
 						break;
-					case ECombatKind.Naval:
+					case EUnitKind.Navy:
 						break;
 					default:
-						l.Bombing += lost;
+						l.Men += Men(lost);
 						break;
 				}
 			}
@@ -710,6 +816,168 @@ public sealed class CPediaRecord
 			}
 		}
 		return wars.Select(p => (p.Key, p.Value.Side, p.Value.Joined, p.Value.Left)).OrderBy(p => p.Key).ToList();
+	}
+
+	/// <summary>
+	/// Strength lost by cause - in battle, to attrition, to air attack, in transports, when shattered - by the units a filter
+	/// keeps, of the countries given, in the months from one hour to another. Each row is written at a month's turn and is
+	/// that month's: a row counts where the month it closes falls between the hours.
+	/// </summary>
+	public Dictionary<ELossCause, long> LossesByCause(IEnumerable<string> owners, long from, long to, Func<int, bool> keep)
+	{
+		CPlaythroughTable losses = T("losses");
+		var byCause = new Dictionary<ELossCause, long>();
+		foreach (string owner in owners)
+		{
+			int code = Record.Texts.Find(owner);
+			if (code == 0)
+			{
+				continue;
+			}
+			foreach (int row in losses.Where(C(losses, "owner"), code))
+			{
+				long closes = losses.Hours[row] - 1;
+				if (closes >= from - 31 * CGameState.HoursPerDay && closes <= to && keep(losses[row, C(losses, "unit")]))
+				{
+					var cause = (ELossCause)losses[row, C(losses, "cause")];
+					byCause[cause] = byCause.GetValueOrDefault(cause) + losses[row, C(losses, "strength")];
+				}
+			}
+		}
+		return byCause;
+	}
+
+	private double _kmPerPixel;
+
+	/// <summary>
+	/// The distance between two provinces' centres in kilometres, roughly: the map's width taken as the earth's girth at the
+	/// equator, so a measure of the road, not a surveyor's.
+	/// </summary>
+	public double Km(int from, int to)
+	{
+		if (from <= 0 || to <= 0 || from >= State.Provinces.Count || to >= State.Provinces.Count)
+		{
+			return 0;
+		}
+		if (_kmPerPixel == 0)
+		{
+			int width = 1;
+			for (int p = 1; p < State.Provinces.Count; p++)
+			{
+				width = Math.Max(width, State.Province(p).CentreX);
+			}
+			_kmPerPixel = 40075.0 / width;
+		}
+		var a = State.Province(from);
+		var b = State.Province(to);
+		double dx = a.CentreX - b.CentreX, dy = a.CentreY - b.CentreY;
+		return Math.Sqrt(dx * dx + dy * dy) * _kmPerPixel;
+	}
+
+	/// <summary>
+	/// A unit's road as the record saw it: where it was made, then each province it moved to, in order, with the hour; the
+	/// provinces crossed between two hours are not in it (<c>playthrough.md</c>, section 7).
+	/// </summary>
+	public List<(long Hour, int Province)> Road(int unit)
+	{
+		CPlaythroughTable moved = T("unit_moved"), created = T("unit_created");
+		var road = new List<(long Hour, int Province)>();
+		int made = created.Where(C(created, "unit"), unit).FirstOrDefault(-1);
+		if (made >= 0)
+		{
+			road.Add((created.Hours[made], created[made, C(created, "province")]));
+		}
+		foreach (int row in moved.Where(C(moved, "unit"), unit))
+		{
+			road.Add((moved.Hours[row], moved[row, C(moved, "province")]));
+		}
+		return road;
+	}
+
+	/// <summary>How far a road went, in kilometres, its steps added.</summary>
+	public double RoadKm(List<(long Hour, int Province)> road)
+	{
+		double km = 0;
+		for (int i = 1; i < road.Count; i++)
+		{
+			km += Km(road[i - 1].Province, road[i].Province);
+		}
+		return km;
+	}
+
+	private Dictionary<int, double>? _divisionKm;
+
+	/// <summary>Every division's road in kilometres, read once: for the division that marched the furthest.</summary>
+	public Dictionary<int, double> DivisionKm()
+	{
+		if (_divisionKm is null)
+		{
+			_divisionKm = new();
+			CPlaythroughTable moved = T("unit_moved"), created = T("unit_created");
+			var last = new Dictionary<int, int>();
+			for (int row = 0; row < created.Count; row++)
+			{
+				if ((EUnitKind)created[row, C(created, "kind")] == EUnitKind.Division)
+				{
+					last[created[row, C(created, "unit")]] = created[row, C(created, "province")];
+				}
+			}
+			for (int row = 0; row < moved.Count; row++)
+			{
+				int unit = moved[row, C(moved, "unit")];
+				if (last.TryGetValue(unit, out int was))
+				{
+					int to = moved[row, C(moved, "province")];
+					_divisionKm[unit] = _divisionKm.GetValueOrDefault(unit) + Km(was, to);
+					last[unit] = to;
+				}
+			}
+		}
+		return _divisionKm;
+	}
+
+	/// <summary>A cause of loss in words, as a phrase after "lost": "in battle", "to attrition".</summary>
+	public string CausePhrase(ELossCause cause) => cause switch
+	{
+		ELossCause.Combat => Words.Text("OHP_CAUSE_COMBAT", "in battle"),
+		ELossCause.Bombing => Words.Text("OHP_CAUSE_BOMBING", "to air attack"),
+		ELossCause.Nuke => Words.Text("OHP_CAUSE_NUKE", "to nuclear attack"),
+		ELossCause.Transport => Words.Text("OHP_CAUSE_TRANSPORT", "at sea, aboard transports"),
+		ELossCause.Attrition => Words.Text("OHP_CAUSE_ATTRITION", "to attrition"),
+		ELossCause.Rotation => Words.Text("OHP_CAUSE_ROTATION", "to rotation home"),
+		ELossCause.Shattered => Words.Text("OHP_CAUSE_SHATTERED", "when shattered"),
+		_ => Words.Text("OHP_CAUSE_OTHER", "otherwise"),
+	};
+
+	private Dictionary<(string Technology, int Level), string>? _firstTo;
+
+	/// <summary>
+	/// The technology levels a country was the first in the world to research, in the order it did: the first row the
+	/// record holds for each technology and level, a country's starting levels aside (they are not research).
+	/// </summary>
+	public List<(string Technology, int Level)> FirstsOf(string tag)
+	{
+		if (_firstTo is null)
+		{
+			_firstTo = new();
+			CPlaythroughTable tech = T("technology");
+			long start = Began + CGameState.HoursPerDay;
+			for (int row = 0; row < tech.Count; row++)
+			{
+				if (tech.Hours[row] >= start)
+				{
+					_firstTo.TryAdd((Text(tech[row, C(tech, "technology")]), tech[row, C(tech, "level")]), Text(tech[row, C(tech, "country")]));
+				}
+			}
+		}
+		return _firstTo.Where(p => p.Value == tag).Select(p => p.Key).ToList();
+	}
+
+	/// <summary>The campaign a battle was fought in, or null for one of no campaign's.</summary>
+	public CPediaCampaign? CampaignOf(int battle)
+	{
+		int war = Eng(battle).War;
+		return war == 0 ? null : Campaigns(war, out _).FirstOrDefault(c => c.Battles.Contains(battle));
 	}
 
 	/// <summary>A campaign by its id, in whichever war it was: null where none has it.</summary>

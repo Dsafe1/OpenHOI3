@@ -21,7 +21,11 @@ public static class CSavePlaythrough
 	private const string YearKey = "y";
 	private const string NextBattleKey = "next_battle";
 	private const string OpenBattlesKey = "open_battles";
+	/// <summary>The month's losses as an older save wrote them, with no owner: still read.</summary>
 	private const string OpenLossesKey = "open_losses";
+
+	/// <summary>The month's losses: each unit, its owner when it lost, the cause and the strength.</summary>
+	private const string OpenMonthLossesKey = "open_month_losses";
 	private const string OpenLeadersKey = "open_leaders";
 	private const string OpenFactsKey = "open_facts";
 	private const string OpenBattleLossesKey = "open_battle_losses";
@@ -61,7 +65,7 @@ public static class CSavePlaythrough
 		}
 		if (losses.Count > 0)
 		{
-			writer.Words(OpenLossesKey, losses.SelectMany(l => new[] { Whole(l.Unit), Whole(l.Cause), Whole(l.Strength) }));
+			writer.Words(OpenMonthLossesKey, losses.SelectMany(l => new[] { Whole(l.Unit), Quote(l.Owner), Whole(l.Cause), Whole(l.Strength) }));
 		}
 		// Each battle being fought: its number and war, then each unit's id, owner, side and strength lost so far.
 		var battleLosses = playthrough.OpenBattleLosses();
@@ -136,7 +140,7 @@ public static class CSavePlaythrough
 		CPlaythrough playthrough = state.Playthrough;
 		int nextBattle = 1;
 		var battles = new List<(int, int, int)>();
-		var losses = new List<(int, int, long)>();
+		var losses = new List<(int, string, int, long)>();
 		var leaders = new List<(int, int, int, int, bool)>();
 		var facts = new List<(string, string, char, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
@@ -161,7 +165,19 @@ public static class CSavePlaythrough
 					List<long> l = Numbers(child);
 					for (int i = 0; i + 2 < l.Count; i += 3)
 					{
-						losses.Add(((int)l[i], (int)l[i + 1], l[i + 2]));
+						losses.Add(((int)l[i], "", (int)l[i + 1], l[i + 2]));
+					}
+					break;
+				case OpenMonthLossesKey when child.IsBlock:
+					List<string> m = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 3 < m.Count; i += 4)
+					{
+						if (int.TryParse(m[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int unit)
+							&& int.TryParse(m[i + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int cause)
+							&& long.TryParse(m[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out long strength))
+						{
+							losses.Add((unit, m[i + 1], cause, strength));
+						}
 					}
 					break;
 				case NextPocketKey when !child.IsBlock:

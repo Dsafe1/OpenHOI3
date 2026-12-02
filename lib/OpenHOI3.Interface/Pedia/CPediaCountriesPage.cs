@@ -48,7 +48,7 @@ public static class CPediaCountriesPage
 		int standing = countries.Count(c => CCountryLists.OwnedCount(r.State, c.Tag) > 0);
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_COUNTRIES", "Countries"), Value = Plain(countries.Count.ToString()) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_STANDING", "Standing"), Value = Plain(standing.ToString()) });
-		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_GONE", "Gone"), Value = Plain((countries.Count - standing).ToString()) });
+		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_GONE", "Annexed"), Value = Plain((countries.Count - standing).ToString()) });
 		if (player.Length > 0)
 		{
 			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_MAIN_YOUR_COUNTRY", "Your country"), Value = Country(r, player) });
@@ -69,7 +69,8 @@ public static class CPediaCountriesPage
 			int battles = code == 0 ? 0 : fought.Where(CPediaRecord.C(fought, "country"), code).Select(row => fought[row, CPediaRecord.C(fought, "battle")])
 				.Where(r.IsEngagement).Select(r.BattleOf).Distinct().Count();
 			int gone = code == 0 ? -1 : annexed.Where(CPediaRecord.C(annexed, "country"), code).LastOrDefault(-1);
-			string status = exists ? w.Text("OHP_STANDING", "Standing")
+			string status = exists && country.Overlord is { } master ? w.Text("OHP_PUPPET_OF", "Puppet of $C$", ("C", r.Country(master.Value)))
+				: exists ? w.Text("OHP_STANDING", "Standing")
 				: gone >= 0 ? w.Text("OHP_ANNEXED_ON", "Annexed $DATE$", ("DATE", w.Date(annexed.Hours[gone]))) : w.Text("OHP_NO_LAND", "Holds no land");
 			string alliance = exists && country.Faction.Length > 0 ? w.Game(country.Faction) : "–";
 			table.Rows.Add((new List<List<CPediaRun>>

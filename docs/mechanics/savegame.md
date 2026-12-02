@@ -1141,7 +1141,7 @@ saw them where they have changed since:
         unit_created={ y={ 1936 600 <letters> } }
         ...
         open_battles={ 49 0 2613 }
-        open_losses={ 1201 4 350 }
+        open_month_losses={ 1201 "GER" 4 350 }
         open_leaders={ 1001 2 3 1 1 }
         open_facts={ "GER" " faction" "t" "" }
     }

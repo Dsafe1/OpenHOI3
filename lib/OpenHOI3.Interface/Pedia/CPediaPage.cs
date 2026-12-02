@@ -45,6 +45,12 @@ public sealed class CPediaPage
 	/// <summary>The province the page's "Show on map" centres the map on, or 0 for a page with no place.</summary>
 	public int MapProvince { get; init; }
 
+	/// <summary>
+	/// A page laid out in two columns of boxed sections, as an encyclopedia's front page is, with no infobox: the sections
+	/// before this index on the left, the rest on the right; 0 for an article's single column.
+	/// </summary>
+	public int SplitAt { get; set; }
+
 	public List<CPediaInfoRow> Infobox { get; } = new();
 
 	public List<CPediaRun> Lead { get; } = new();

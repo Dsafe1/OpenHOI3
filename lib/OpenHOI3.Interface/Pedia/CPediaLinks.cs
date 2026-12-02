@@ -34,6 +34,13 @@ public static class CPediaLinks
 			? new() { new CPediaRun(m!.Name, CPediaMinisterPage.Address(tag, minister)) }
 			: new() { CPediaRun.Plain($"#{minister}") };
 
+	/// <summary>A country as running text names it: a link with no flag, "the" before a name that takes one.</summary>
+	public static List<CPediaRun> Prose(CPediaRecord r, string tag) => string.IsNullOrEmpty(tag)
+		? new List<CPediaRun>()
+		: r.TakesThe(tag)
+			? new List<CPediaRun> { CPediaRun.Plain(r.Words.Text("OHP_THE", "the") + " "), new CPediaRun(r.Country(tag), new CPediaAddress(EPediaKind.Country, tag)) }
+			: new List<CPediaRun> { new CPediaRun(r.Country(tag), new CPediaAddress(EPediaKind.Country, tag)) };
+
 	public static List<CPediaRun> Plain(string text) => new() { CPediaRun.Plain(text) };
 
 	public static List<CPediaRun> Bold(string text) => new() { new CPediaRun(text, Bold: true) };
