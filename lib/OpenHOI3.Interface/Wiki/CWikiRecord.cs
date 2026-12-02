@@ -1519,4 +1519,10 @@ public sealed class CWikiRecord
 
 	/// <summary>The map, where whoever reads the Wiki gave one: what a page's small maps are drawn and framed from.</summary>
 	public OpenHOI3.Content.Map.CMap? Map { get; set; }
+
+	/// <summary>
+	/// How many days a battle lasted, as its dates are given: from the day its first engagement began to the day its last
+	/// ended, both counted - "1–9 September" is nine days, one fought within a day one. One still fought, to its latest so far.
+	/// </summary>
+	public long BattleDays(int battle) => BattleEnd(battle) / CGameState.HoursPerDay - Eng(battle).Start / CGameState.HoursPerDay + 1;
 }

@@ -195,6 +195,29 @@ public class WikiFigureTests
 		Assert.Contains("losing 2,050 men in its battles on land", Says(poland.Sections.Single(s => s.Heading == "Wars").Blocks[0].Paragraph!));
 	}
 
+	private static IEnumerable<string> Texts(CWikiPage page) => page.Sections.SelectMany(s => s.Blocks).SelectMany(b =>
+		(b.Paragraph is { } p ? new[] { Says(p) } : Array.Empty<string>()).Concat(b.List?.Items.Select(Says) ?? Enumerable.Empty<string>()));
+
+	[Fact]
+	public void A_battles_days_are_its_dates_days_on_every_page()
+	{
+		(CGameState state, CWiki wiki) = Poland();
+		var record = new CWikiRecord(state, new CWikiWords(WarWords));
+
+		// Mlawa: from 1 August, 13:00, to 9 August, noon - 191 hours, but "1–9 August", nine days.
+		Assert.Equal(9, record.BattleDays(1));
+		CWikiPage battle = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"))!;
+		Assert.Contains(Texts(battle), t => t.EndsWith("The battle ended on 9 August 1939, after nine days."));
+
+		CWikiPage main = wiki.Page(state, CWikiAddress.Main)!;
+		Assert.Contains(Texts(main), t => t == "… that the Battle of Mlawa lasted nine days, the longest of the playthrough?");
+
+		CWikiTable land = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!.Sections
+			.Single(s => s.Heading.StartsWith("Land battles")).Blocks.Single().Table!;
+		Assert.Equal("9", Cell(land, "Battle of Mlawa", "Days"));
+		Assert.Equal("1", Cell(land, "Battle of Warsaw", "Days"));
+	}
+
 	[Fact]
 	public void A_state_with_no_maps_width_takes_its_easternmost_centre_and_does_not_wrap()
 	{

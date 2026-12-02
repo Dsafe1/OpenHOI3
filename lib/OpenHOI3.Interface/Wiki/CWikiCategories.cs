@@ -671,7 +671,7 @@ public sealed class CWikiCategories
 				all.AddRange(r.AllBattles().Where(b => r.Eng(b).Kind == ECombatKind.Land).Select(b => (Battle(b), r.LandMenLost(b))));
 				break;
 			case "longest-battles":
-				all.AddRange(r.AllBattles().Select(b => (Battle(b), (r.BattleEnd(b) - r.Eng(b).Start + 23) / 24)));
+				all.AddRange(r.AllBattles().Select(b => (Battle(b), r.BattleDays(b))));
 				break;
 			case "largest-encirclements":
 			{

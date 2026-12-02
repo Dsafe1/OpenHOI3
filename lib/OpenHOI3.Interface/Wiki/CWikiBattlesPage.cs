@@ -108,7 +108,7 @@ public static class CWikiBattlesPage
 			foreach (int battle in kind.OrderBy(b => r.Eng(b).Start))
 			{
 				var start = r.Eng(battle).Start;
-				long days = (r.BattleEnd(battle) - start + 23) / 24;
+				long days = r.BattleDays(battle);
 				string attacker = r.CampCountries(battle, 1).FirstOrDefault() ?? "", defender = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
 				int victor = r.Victor(battle);
 				string won = victor == 0 ? VictorName(r, battle) : r.Country(victor == 1 ? attacker : defender);
