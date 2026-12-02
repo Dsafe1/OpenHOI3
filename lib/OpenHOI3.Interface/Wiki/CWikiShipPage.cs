@@ -133,7 +133,7 @@ public static class CWikiShipPage
 				{
 					cell = Join(cell, Plain((named.Count > 0 ? w.Text("WIKI_AND_PLAIN_SHORT", " and ") : "") + w.Counted(unnamed, "WIKI_N_OTHER_SHIPS", "other ship", "other ships")));
 				}
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(w.Span(r.Eng(battle).Start, r.BattleEnd(battle))),
+				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)),
 					Plain(camp == 0 ? CWikiBattlesPage.VictorName(r, battle) : CWikiUnitPage.Result(r, battle, camp)), cell.Count == 0 ? Plain("–") : cell }, false));
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));

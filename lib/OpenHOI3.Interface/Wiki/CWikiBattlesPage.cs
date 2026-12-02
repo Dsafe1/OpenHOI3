@@ -97,7 +97,7 @@ public static class CWikiBattlesPage
 			(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
 		foreach (int battle in battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).Take(10))
 		{
-			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(w.Span(r.Eng(battle).Start, r.BattleEnd(battle))),
+			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)),
 				Plain(VictorName(r, battle)), Plain(CWikiWords.Figure(r.LandMenLost(battle))) }, false));
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table });
