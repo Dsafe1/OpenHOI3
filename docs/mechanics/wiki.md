@@ -144,7 +144,8 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
 the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`); its commanders (`wiki://leaders/GER`);
-`wiki://countries`; a year (`wiki://year/1940`); a category by
+a leader's trait by its key in `common/traits.txt` (`wiki://trait/desert_fox`, the key as written, or else case aside)
+and their index, `wiki://traits`; `wiki://countries`; a year (`wiki://year/1940`); a category by
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
 their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
 `wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
@@ -161,13 +162,13 @@ review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and a
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
-("Order of battle of Germany"), battles, commanders, politicians (those the record saw take
-a post, and those in office), provinces, units, ships, encirclements, the years, the list articles, the categories that
+("Order of battle of Germany"), battles, commanders, the commanders' traits by the game's names and their index,
+politicians (those the record saw take a post, and those in office), provinces, units, ships, encirclements, the years, the list articles, the categories that
 hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's before a later one at its
 place made it the First of its name ("Battle of Sotkamo", now the "First Battle of Sotkamo") - each leading to the page
 through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
 all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign, a mod's page, a year or a
-list, a country or an order of battle, a battle, a commander, a politician or an encirclement, a province or a category, a unit, a ship or a
+list or the traits' index, a country or an order of battle, a battle or a trait, a commander, a politician or an encirclement, a province or a category, a unit, a ship or a
 former name; a name that begins with the first word before one that only holds it; the shorter first.
 
 **A name several pages have exactly** - three provinces named Berlin, a division's name in two countries - leads first
@@ -198,7 +199,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
 
 - **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
   one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
-  page's line and a category's members always agree. Sixteen kinds, each only where the record answers it:
+  page's line and a category's members always agree. Seventeen kinds, each only where the record answers it:
   - battles: of a war (`battles-war-5`, "Battles of the …" - its first engagement's war), begun in a year
     (`battles-1940`), by the kind of fight their name tells (`sieges`, `falls` "Falls of cities", `defences`,
     `liberations` - section 2), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
@@ -208,7 +209,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     war's page names them); the belligerents of a war (`belligerents-war-5`, every country of its sides) and the
     countries annexed in a year (`annexed-1940`);
   - commanders of a country's service (`commanders-GER-land`, "Commanders of the German army" - every leader the game
-    holds) and those who left service in a year (`left-1941`, `leader_left`);
+    holds) and those who left service in a year (`left-1941`, `leader_left`); the commanders with a trait now
+    (`traits-desert_fox`, "Commanders with Desert Fox" - every leader the game holds who has it);
   - a country's divisions, fleets and air wings by their last owner (`divisions-GER`, `fleets-GER`, `air-GER`) and the
     divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none);
   - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`); the encirclements
@@ -366,7 +368,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   "Enters service on 1 June 1941", the day his history first gives him a rank, `CLeader.FirstRankDate`, on which a
   day's pass puts him in service, where it is still to come, else "Not in service"; for one who left, "Until 1 June
   1942", or the span from the day he entered), skill ("6 (from 4)" where it changed), the command held now, the record
-  ("94 battles: 1 won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits. His battles are
+  ("94 battles: 1 won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits (each a link to its
+  page). His battles are
   those he led a side in and those a unit under him fought in (`battle_unit.leader`): the game names a side's
   highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none.
   The lead says since when he has served ("Rommel is a commander of the German army, in service since 1 January
@@ -540,12 +543,37 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
   force; 25 rows shown): the commander, his rank, his skill and the most it may reach, how far his experience is to the
-  next (a dash at the most), his traits, what he commands - else, muted, "No command", "Not in service" or "Left
+  next (a dash at the most), his traits (each a link to its page), what he commands - else, muted, "No command", "Not in service" or "Left
   service", sorted after every command; one whose history puts him in service on a day still to come says the day,
   "From 1 Jun 1941", and sorts among those not in service by it, before those with none - and the battles he fought
   and won, as on his page. Those in service first,
   then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
   Germany build in 21 ms.
+- **Trait** (`wiki://trait/desert_fox`, the game's name for its title; `CWikiTraitPage`): a hatnote to the index; the
+  infobox - its services (`allowed_leader`, which only a battle's earning asks: a commander's history gives a trait
+  whatever it says), the battles that earn it and the hours each wants ("Land battles (710 hours)", or "No"), the
+  commanders who have it now (a link to its category) and how often it was earned in play. The lead: "Desert Fox is a
+  trait of army commanders. A commander earns it in land battles. One commander has it now, and it has been earned once
+  in this playthrough." - "No battle earns it: commanders have it as their history gives it." for one
+  `common/gainable_traits.txt` does not name. **Effects**, a bullet each, in the words of the trait's tooltip in the
+  window a leader is chosen in (`CLeaderWindowTooltips`, `leaders.md` section 13) without its colours - "Attack bonus in
+  terrain Desert +10%" - the two kinds the game writes as a bare figure, paradrop mission and terrain defence,
+  labelled here ("Defence bonus in terrain Desert +10%"). **Earned in battle**, a sentence for each definition
+  (`CWikiTraitEarning`): "In land battles: 710 hours fought in desert." - its condition told as what it asks of the
+  side counted, a group's tests joined by "and" or "or", a `NOT` turning each test it holds ("under no commander with
+  Old Guard or Meddling General", the traits links), the tests of one kind and sense in a group said once with their
+  names listed ("with “Lack of Supplies” or “Encirclement Penalty” or without “Radio”"), `has_combined_arms` as the game
+  reads it (a yes, whatever follows, but under the enhanced fix) - and a note of how the hours count (`leaders.md`,
+  section 11). **Commanders with it**, from the game now: a sortable table of the commander, his country, his service
+  (only where they are of more than one), rank, skill and the day he earned it (only where one did in the record), the
+  most skilled first, then the highest ranked; 15 rows shown. **Earned in this playthrough**, a timeline under each
+  year from `leader_trait` - his country and his name - which holds every trait a commander gained after the record
+  began: in play only a battle gives one (`CTraitGain`).
+- **Traits** (`wiki://traits`, "Traits of commanders"; no infobox; `CWikiTraitsPage`): every trait of
+  `common/traits.txt`, in its order, a sortable table (25 rows shown) - the trait, its services ("All" for the three),
+  the battles that earn it, its effects on one line, the commanders with it now (a link to the category) and how often
+  it was earned in play - under a lead that counts them, those earned in battle and those held now. 343 for BlackICE
+  in 24 ms.
 - **Order of battle** (`wiki://oob/GER`, "Order of battle of Germany"; no infobox, the flag beside the title): the
   lead counts what it has now by kind ("Germany has 71 headquarters, 151 divisions, 17 fleets and 27 air wings, and has
   lent 26 units to other countries.") and what it has lost since the start - destroyed, sunk, cut off, lost with its

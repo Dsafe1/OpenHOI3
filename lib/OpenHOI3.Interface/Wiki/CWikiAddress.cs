@@ -36,7 +36,7 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		}
 		int slash = t.IndexOf('/');
 		// The main page needs no id: wiki://main.
-		if (slash < 0 && Kinds.TryGetValue(t, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists)
+		if (slash < 0 && Kinds.TryGetValue(t, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists or EWikiKind.Traits)
 		{
 			return new CWikiAddress(alone, "");
 		}

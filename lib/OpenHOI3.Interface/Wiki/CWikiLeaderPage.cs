@@ -118,7 +118,7 @@ public static class CWikiLeaderPage
 		}
 		if (leader.Traits.Count > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Plain(string.Join("\n", leader.Traits.Select(t => w.Game(t.Key)))) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Traits(r, leader.Traits, "\n") });
 		}
 
 		page.Lead.AddRange(left >= 0

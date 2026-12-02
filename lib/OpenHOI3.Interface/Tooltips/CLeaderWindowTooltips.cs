@@ -157,4 +157,16 @@ public static class CLeaderWindowTooltips
 		}
 		return line.ToString();
 	}
+
+	/// <summary>
+	/// One effect's line as <see cref="Effects"/> writes it, colours and all - the Wiki's page of a trait lists them a
+	/// bullet each; false in <paramref name="labelled"/> where the original writes the figure alone (paradrop mission,
+	/// terrain defence).
+	/// </summary>
+	public static string Effect(Func<string, string> localise, CTraitEffect effect, out bool labelled)
+	{
+		int kind = (int)effect.Kind;
+		labelled = kind >= 0 && kind < EffectKeys.Length && EffectKeys[kind] is not null;
+		return EffectLine(localise, effect);
+	}
 }

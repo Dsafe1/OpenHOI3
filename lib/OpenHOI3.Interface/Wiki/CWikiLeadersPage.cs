@@ -111,7 +111,7 @@ public static class CWikiLeadersPage
 					Leader(r, leader.Id), Plain(CLeaderTooltip.RankName(w.Game, leader)), Plain(leader.Skill.ToString()), Plain(leader.MaxSkill.ToString()),
 					// Nothing to the next for one at the most he may reach; else how far, nought included.
 					rising ? Plain(Math.Max(0, toNext / 10) + "%") : new() { new CWikiRun("–", Muted: true) },
-					traits.Length > 0 ? Plain(traits) : new() { new CWikiRun("–", Muted: true) },
+					traits.Length > 0 ? Traits(r, leader.Traits, ", ") : new() { new CWikiRun("–", Muted: true) },
 					command,
 					battles.Count > 0 ? Plain(CWikiWords.Figure(battles.Count)) : new() { new CWikiRun("–", Muted: true) },
 					won > 0 ? Plain(CWikiWords.Figure(won)) : new() { new CWikiRun("–", Muted: true) },

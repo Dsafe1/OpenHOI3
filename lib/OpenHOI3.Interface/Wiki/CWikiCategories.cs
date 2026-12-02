@@ -55,7 +55,7 @@ public sealed class CWikiCategories
 			"campaigns" => EGroup.Campaigns,
 			"wars" => EGroup.Wars,
 			"belligerents" or "annexed" => EGroup.Countries,
-			"commanders" or "left" => EGroup.Leaders,
+			"commanders" or "left" or "traits" => EGroup.Leaders,
 			"divisions" or "fleets" or "air" or "lost" => EGroup.Units,
 			"ships" or "sunk" => EGroup.Ships,
 			"pockets" => EGroup.Pockets,
@@ -107,6 +107,7 @@ public sealed class CWikiCategories
 			("ships", 2) => w.Text("WIKI_CAT_SHIPS", "Ships of $C$", ("C", Named(last))),
 			("sunk", 2) when year => w.Text("WIKI_CAT_SUNK", "Ships sunk in $YEAR$", ("YEAR", last)),
 			("pockets", 3) when war > 0 => w.Text("WIKI_CAT_POCKETS", "Encirclements of the $NAME$", ("NAME", Record.WarName(war))),
+			("traits", _) when TraitOf(key) is { } trait => w.Text("WIKI_CAT_TRAITS", "Commanders with $TRAIT$", ("TRAIT", w.Game(trait.Key))),
 			_ => null,
 		};
 	}
@@ -155,9 +156,15 @@ public sealed class CWikiCategories
 			("lost", _) => w.Runs("WIKI_CAT_SAYS_LOST", "The divisions destroyed, shattered, cut off or otherwise lost in $YEAR$ - not those merged or disbanded.", ("YEAR", Year())),
 			("ships", _) => w.Runs("WIKI_CAT_SAYS_SHIPS", "Every ship of the fleets of $C$ the record saw.", ("C", Country(last))),
 			("sunk", _) => w.Runs("WIKI_CAT_SAYS_SUNK", "The ships sunk in $YEAR$.", ("YEAR", Year())),
+			("traits", _) => w.Runs("WIKI_CAT_SAYS_TRAITS", "Every commander the game holds who has the trait $TRAIT$, those who led most battles first.",
+				("TRAIT", CWikiLinks.Trait(r, TraitOf(key)!.Key))),
 			_ => w.Runs("WIKI_CAT_SAYS_POCKETS", "Every encirclement of the $WAR$.", ("WAR", CWikiLinks.War(r, war))),
 		};
 	}
+
+	/// <summary>The trait a key of commanders with one names, <c>traits-desert_fox</c>; null where it names none the game has.</summary>
+	private OpenHOI3.Sim.Leaders.CTrait? TraitOf(string key) =>
+		key.StartsWith("traits-", StringComparison.Ordinal) ? CWikiTraitPage.Of(Record.State, key["traits-".Length..]) : null;
 
 	private static ELeaderType? Service(string word) => word switch
 	{
@@ -237,6 +244,10 @@ public sealed class CWikiCategories
 			{
 				yield return $"commanders-{tag}-{service}";
 			}
+		}
+		foreach (string key in Record.State.Traits.Select(t => t.Key).Distinct())
+		{
+			yield return CWikiTraitPage.CategoryKey(key);
 		}
 	}
 
@@ -415,6 +426,11 @@ public sealed class CWikiCategories
 			if (leader.Country is { } tag)
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), $"commanders-{tag.Value}-{ServiceKey(leader.Type)}"));
+			}
+			// The traits he has now, each a category of the commanders with it.
+			foreach (var trait in leader.Traits)
+			{
+				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), CWikiTraitPage.CategoryKey(trait.Key)));
 			}
 		}
 		CPlaythroughTable left = Record.T("leader_left");
