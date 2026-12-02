@@ -113,7 +113,11 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
 - **Losses by cause** (`losses`): strength lost a month at a time by what took it - in battle, to air attack, to
   attrition, in transports, to rotation home, when shattered - each row counted to the month it closes.
 - **A unit's road** (`unit_moved`): where it was made, then each province it moved to; its length the steps' distances
-  between province centres, the map's width taken as the earth's girth - a measure, not a survey.
+  between province centres, the map's width (`CGameState.MapWidth`) taken as the earth's girth - a measure, not a
+  survey. The map's east edge is beside its west, so a step is measured the shorter way round, as the game measures a
+  distance (`CMapDistance`): a step across the date line from 5,580 to 22, of a map 5,616 across, is 58 pixels, some
+  410 km. Until 2026-12-02 it was taken across the map's face, nearly 40,000 km: in the vanilla game to 1940 Ceylon Command's
+  road came to 54,650 km where it is 15,250, and the main page's furthest division was another's.
 
 ## 3. Addresses and search
 
