@@ -227,7 +227,10 @@ for a run that is not to write there - and after touching `CDirectorySettings`, 
 command takes `mod=<name>`** anywhere among its arguments since 2026-11-16 (`CToolDirectories`): the mod laid over the
 install, the working folder moved to the install - or to `OPENHOI3_WORKDIR` - and a relative file argument made whole
 first. A BlackICE new game runs under `events` and the start-save checks so: `events <linked install> GER 30
-mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16.
+mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16. **And `userdir=<folder>`** (2026-12-02): the player's folder for the run, as the client's `-userdir=` -
+so that a mod's descriptor in that folder's `mod/` is found, its `path` a full one to a mod kept outside the install:
+`headless <install> 1945 saves=<folder> userdir=<folder> mod="BlackICE GitHub"` plays BlackICE's repository as it is
+checked out.
 
 ## `settings`
 
