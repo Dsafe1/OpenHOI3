@@ -222,6 +222,26 @@ public class PlaythroughTests
 	}
 
 	[Fact]
+	public void A_war_started_is_kept_by_its_number_and_leaders_and_not_by_a_name()
+	{
+		(CGameState state, _, _, _, _) = SeaBattle();
+		var later = new OpenHOI3.Sim.Wars.CWar("A third war");
+		later.Attackers.Add(Ita);
+		later.Defenders.Add(Eng);
+		state.Wars.Add(later);
+
+		state.Playthrough.RunHour(state, state.Date);
+
+		// The war keeps its own name in the save, and a declared war's is worded only as it is shown (playthrough.md, section 3).
+		CPlaythroughTable started = state.Playthrough.TableNamed("war_started")!;
+		Assert.Equal(new[] { "war", "attacker", "defender" }, started.Columns);
+		int row = Assert.Single(Enumerable.Range(0, started.Count));
+		Assert.Equal(3, started[row, started.ColumnOf("war")]);
+		Assert.Equal("ITA", state.Playthrough.Texts.Text(started[row, started.ColumnOf("attacker")]));
+		Assert.Equal("ENG", state.Playthrough.Texts.Text(started[row, started.ColumnOf("defender")]));
+	}
+
+	[Fact]
 	public void A_battle_of_two_countries_against_one_keeps_each_countrys_losses_and_its_war()
 	{
 		(CGameState state, CCombat battle, CUnit german, CUnit italian, CUnit english) = SeaBattle();
