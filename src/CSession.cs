@@ -754,9 +754,18 @@ public partial class CSession : Node
 			}
 			else
 			{
-				string absolute = Content.CPathCase.Correct(System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/')));
-				picture = System.IO.File.Exists(absolute) ? gui.Textures.LoadFromFile(absolute)
-					: gui.Textures.Exists(path) ? gui.Textures.LoadFromGamePath(path) : null;
+				// A game's file through the layers first - a mod's flag or portrait over the base game's, as every screen
+				// finds it (a German flag of BlackICE's, not the base game's); else a file by its path below the install, as a
+				// mod's Lua names one of its own.
+				if (gui.Textures.Exists(path))
+				{
+					picture = gui.Textures.LoadFromGamePath(path);
+				}
+				else
+				{
+					string absolute = Content.CPathCase.Correct(System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/')));
+					picture = System.IO.File.Exists(absolute) ? gui.Textures.LoadFromFile(absolute) : null;
+				}
 			}
 			pictures[path] = picture;
 			return picture;
