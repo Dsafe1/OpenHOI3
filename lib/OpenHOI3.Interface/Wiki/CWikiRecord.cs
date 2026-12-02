@@ -1524,5 +1524,11 @@ public sealed class CWikiRecord
 	/// How many days a battle lasted, as its dates are given: from the day its first engagement began to the day its last
 	/// ended, both counted - "1–9 September" is nine days, one fought within a day one. One still fought, to its latest so far.
 	/// </summary>
-	public long BattleDays(int battle) => BattleEnd(battle) / CGameState.HoursPerDay - Eng(battle).Start / CGameState.HoursPerDay + 1;
+	public long BattleDays(int battle) => Days(Eng(battle).Start, BattleEnd(battle));
+
+	/// <summary>
+	/// How many days something lasted, as its dates are given: from the day of its first hour to the day of its last, both
+	/// counted - "1–9 September" is nine days, within a day one. A battle's (<see cref="BattleDays"/>) and a pocket's.
+	/// </summary>
+	public static long Days(long from, long to) => to / CGameState.HoursPerDay - from / CGameState.HoursPerDay + 1;
 }

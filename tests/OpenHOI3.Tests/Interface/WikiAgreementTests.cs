@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>
+/// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
+/// days counted as its dates give them, as a battle's are.
+/// </summary>
+public class WikiAgreementTests
+{
+	private static readonly CCountryTag Ger = new("GER");
+	private static readonly CCountryTag Pol = new("POL");
+	private static readonly CCountryTag Eng = new("ENG");
+	private static readonly CCountryTag Hun = new("HUN");
+	private static readonly CCountryTag Reb = new("REB");
+	private static readonly CCountryTag Cze = new("CZE");
+
+	private static string Localise(string key) => key switch
+	{
+		"GER" => "Germany",
+		"POL" => "Poland",
+		"ENG" => "United Kingdom",
+		"HUN" => "Hungary",
+		"REB" => "Partisans",
+		"CZE" => "Czechoslovakia",
+		"GER_ADJ" => "German",
+		"POL_ADJ" => "Polish",
+		"BATTLE_OF" => "Battle of",
+		_ => key,
+	};
+
+	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
+
+	private static IEnumerable<string> Texts(CWikiPage page) => page.Sections.SelectMany(s => s.Blocks)
+		.Where(b => b.Paragraph is not null).Select(b => Says(b.Paragraph!));
+
+	/// <summary>An hour of 1939.</summary>
+	private static long At(int month, int day, int hour = 0) => (long)new CDate(1939, month, day).DayNumber * CGameState.HoursPerDay + hour;
+
+	/// <summary>
+	/// Fall Weiss, declared on 1 August 1939: Germany and Hungary on one side, Poland on the other, Hungary leaving on 20
+	/// September and the United Kingdom joining Poland on 5 October. The Lodz pocket, of Poland's, formed on 3 September,
+	/// 13:00, and destroyed on 11 September, 02:00; Germany's assaults on Warszawa, 10 September, 20:00, to 23 September,
+	/// 04:00; a rising's pocket at Akron, as a save recorded before 2 December 2026 keeps one; and the Kutno pocket, of
+	/// Poland's, encircled by nobody the record could name, holding since 20 September. The partisans and Czechoslovakia
+	/// hold no land and have a division each. Read on 1 November.
+	/// </summary>
+	private static (CGameState State, CWiki Wiki) Game()
+	{
+		var state = new CGameState(new CDate(1939, 8, 1),
+			new[]
+			{
+				new CProvince(0, "", isSea: false),
+				new CProvince(1, "Berlin", isSea: false) { Owner = Ger, Controller = Ger },
+				new CProvince(2, "Warszawa", isSea: false) { Owner = Pol, Controller = Pol, Points = 10 },
+				new CProvince(3, "Lodz", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(4, "Akron", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(5, "London", isSea: false) { Owner = Eng, Controller = Eng },
+				new CProvince(6, "Budapest", isSea: false) { Owner = Hun, Controller = Hun },
+				new CProvince(7, "Kutno", isSea: false) { Owner = Pol, Controller = Pol },
+			},
+			new[]
+			{
+				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Capital = 1 },
+				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Capital = 2 },
+				new CCountry { Tag = Eng, Name = "United Kingdom", DefinitionFile = "", Capital = 5 },
+				new CCountry { Tag = Hun, Name = "Hungary", DefinitionFile = "", Capital = 6 },
+				new CCountry { Tag = Reb, Name = "Partisans", DefinitionFile = "" },
+				new CCountry { Tag = Cze, Name = "Czechoslovakia", DefinitionFile = "" },
+			});
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		foreach ((CCountryTag owner, int id) in new[] { (Reb, 90), (Cze, 91) })
+		{
+			var unit = new CUnit(EUnitKind.Division, owner) { Id = id, Location = 2, Name = $"{owner.Value} {id}" };
+			unit.SubUnits.Add(new CSubUnit(infantry) { Id = id * 10, Unit = unit, Strength = CFixedPoint.FromInt(3) });
+			state.Country(owner)!.Units.Add(unit);
+		}
+		var war = new CWar("Fall Weiss");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		war.Defenders.Add(Eng);
+		state.Wars.Add(war);
+		state.Playthrough.Start(state);
+
+		CPlaythrough record = state.Playthrough;
+		int Of(string text) => record.Texts.Of(text);
+		void Row(string table, long hour, params int[] figures) => record.TableNamed(table)!.Add(hour, figures);
+		int ger = Of("GER"), pol = Of("POL"), eng = Of("ENG"), hun = Of("HUN"), reb = Of("REB");
+
+		Row("war_started", At(8, 1), 1, ger, pol);
+		Row("war_side", At(8, 1), 1, ger, 1, 1);
+		Row("war_side", At(8, 1), 1, pol, 0, 1);
+		Row("war_side", At(8, 1), 1, hun, 1, 1);
+		foreach ((int unit, int owner, int at) in new[] { (10, ger, 1), (11, pol, 2), (12, eng, 5), (13, hun, 1), (14, reb, 4) })
+		{
+			Row("unit_created", At(8, 1), unit, owner, (int)EUnitKind.Division, at, Of("infantry_brigade"), Of($"Division {unit}"), 0);
+		}
+
+		// The first of September: each division in its theatre - Germany's and Hungary's 7, Poland's and Britain's 8.
+		Row("unit_month", At(9, 1), 10, ger, 100_000, 1, 7);
+		Row("unit_month", At(9, 1), 11, pol, 80_000, 2, 8);
+		Row("unit_month", At(9, 1), 12, eng, 50_000, 5, 8);
+		Row("unit_month", At(9, 1), 13, hun, 20_000, 1, 7);
+
+		// The Lodz pocket: 3 September, 13:00, to 11 September, 02:00 - 7 days and 13 hours, "3–11 September", nine days.
+		Row("pocket_started", At(9, 10), 1, pol, ger, 1, 3, 1, 1, 6_000, 0, (int)At(9, 3, 13));
+		// A rising's, as a save recorded before keeps one: rebels trapped, nobody's encirclement.
+		Row("pocket_started", At(9, 12), 2, reb, 0, 0, 4, 1, 1, 4_500, 0, (int)At(9, 5));
+
+		// Germany's assaults on Warszawa: three, from 10 September, 20:00, to 23 September, 04:00.
+		foreach ((int number, long from, long to) in new[] { (101, At(9, 10, 20), At(9, 12)), (102, At(9, 15), At(9, 17)), (103, At(9, 20), At(9, 23, 4)) })
+		{
+			Row("battle_started", from, number, (int)ECombatKind.Land, 2, 30_000, 20_000, 0, 0, 0, 0, 0, 0, 7, 8);
+			Row("battle_country", to, number, ger, 1);
+			Row("battle_country", to, number, pol, 2);
+			Row("battle_unit", to, number, 10, ger, 1, 0, 0, 0, 0, 0, 1_000);
+			Row("battle_unit", to, number, 11, pol, 2, 0, 0, 0, 0, 0, 2_000);
+			Row("battle_ended", to, number, (int)ECombatKind.Land, 2, 0, 0, 2, 0, 0, 1);
+			if (number == 101)
+			{
+				Row("pocket_ended", At(9, 11, 2), 1, (int)EPocketEnd.Destroyed, 1, 1, 6_000);
+				Row("pocket_unit", At(9, 14), 2, 14, reb, (int)EUnitRemoval.NoRetreat, (int)At(9, 14));
+				Row("unit_removed", At(9, 14), 14, reb, 4, (int)EUnitRemoval.NoRetreat, 0);
+			}
+			if (number == 102)
+			{
+				Row("war_side", At(9, 20), 1, hun, 1, 0);
+				Row("pocket_started", At(9, 27), 3, pol, 0, 0, 7, 1, 1, 3_000, 0, (int)At(9, 20, 18));
+			}
+		}
+
+		Row("unit_month", At(10, 1), 10, ger, 90_000, 1, 7);
+		Row("unit_month", At(10, 1), 11, pol, 60_000, 2, 8);
+		Row("unit_month", At(10, 1), 12, eng, 50_000, 5, 8);
+		Row("unit_month", At(10, 1), 13, hun, 20_000, 1, 7);
+		Row("war_side", At(10, 5), 1, eng, 0, 1);
+		state.SetClock(At(11, 1));
+		return (state, new CWiki(Localise));
+	}
+
+	[Fact]
+	public void An_encirclements_days_are_its_dates_days()
+	{
+		(CGameState state, CWiki wiki) = Game();
+
+		// 7 days and 13 hours, "3–11 September 1939": nine days, not seven.
+		CWikiPage lodz = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "1"))!;
+		Assert.Equal("3–11 September 1939", Says(lodz.Infobox.Single(row => row.Label == "Date").Value!));
+		Assert.EndsWith("After nine days it was destroyed. No division was lost in it.", Says(lodz.Lead));
+
+		// Its war's encirclements say the same.
+		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		Assert.Contains(Texts(war), t => t.EndsWith("on 3 September 1939; after nine days it was destroyed."));
+
+		// One still holding, from 20 September, 18:00, to 1 November: 20 September to 1 November, both counted.
+		CWikiPage kutno = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "3"))!;
+		Assert.Contains("After 43 days it was still holding out.", Says(kutno.Lead));
+		Assert.Equal(9, CWikiRecord.Days(At(9, 3, 13), At(9, 11, 2)));
+		Assert.Equal(1, CWikiRecord.Days(At(9, 3), At(9, 3, 23)));
+	}
+}
