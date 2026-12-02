@@ -556,10 +556,11 @@ public sealed class CPlaythrough
 				_battleCountry.Add(hour, battle, Tag(country), side.IsAttacker ? 1 : 2);
 			}
 		}
-		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost.
+		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost -
+		// by its id, as a save keeps them, so that a game loaded writes them in the order it would have unsaved.
 		if (_battleLosses.Remove(combat, out var left))
 		{
-			foreach ((int unit, (int owner, int side, long lost)) in left)
+			foreach ((int unit, (int owner, int side, long lost)) in left.OrderBy(pair => pair.Key))
 			{
 				_battleUnit.Add(hour, battle, unit, owner, side, 0, 0, 0, 0, 0, Whole(lost));
 			}
