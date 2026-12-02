@@ -49,7 +49,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   home to be cut out of. Until 2 December a division was counted where it stood alone: a BlackICE game's Khartoum
   pocket of 1942 "ended overrun" on 7 December as its six last divisions fell back out of Khartoum, taken behind them,
   into Wad Medani, its last province, where all six were destroyed over the next nine days uncounted; and 756 of the
-  game's 776 pockets were risings. A save recorded before keeps those rows. **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
+  game's 776 pockets were risings. A save recorded before keeps those rows, which the Wiki leaves out (`wiki.md`,
+  section 4). **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
   Till then it is followed and nothing told; once it has lasted it is told from the hour it formed, with the divisions
   lost in it meanwhile, and one that never lasted leaves nothing. **A division is lost in it** where it leaves the game
   having been among its divisions at the last look, or standing in its land and of the trapped side - its main holder's,

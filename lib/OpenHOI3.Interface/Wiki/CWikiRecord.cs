@@ -61,7 +61,7 @@ public sealed class CWikiRecord
 	/// <summary>The record's rows when this was made: made again once the record has grown.</summary>
 	public long Rows { get; }
 
-	public CPlaythroughTable T(string name) => Record.TableNamed(name)!;
+	public CPlaythroughTable T(string name) => name.StartsWith("pocket_", StringComparison.Ordinal) ? PocketTable(name) : Record.TableNamed(name)!;
 
 	public static int C(CPlaythroughTable table, string column) => table.ColumnOf(column);
 
@@ -1571,4 +1571,49 @@ public sealed class CWikiRecord
 	/// </summary>
 	public static bool InWarAt((int Side, long Joined, long Left) member, long hour) =>
 		hour >= member.Joined - 31 * CGameState.HoursPerDay && (member.Left <= 0 || hour <= member.Left);
+
+	private Dictionary<string, CPlaythroughTable>? _pocketTables;
+
+	/// <summary>
+	/// A pocket table as the record writes it now: a save recorded before 2 December 2026 keeps a rising's pockets - the
+	/// rebels' divisions, which hold no home to be cut out of (<c>playthrough.md</c>, section 2) - and their rows, in every
+	/// pocket table, are left out, so that no page, list, count or search finds one. Made once for the record read.
+	/// </summary>
+	private CPlaythroughTable PocketTable(string name)
+	{
+		if (_pocketTables is null)
+		{
+			_pocketTables = new();
+			CPlaythroughTable started = Record.TableNamed("pocket_started")!;
+			var risings = new HashSet<int>();
+			for (int row = 0; row < started.Count; row++)
+			{
+				if (Text(started[row, C(started, "country")]) is { Length: > 0 } tag && OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(new CCountryTag(tag)))
+				{
+					risings.Add(started[row, C(started, "pocket")]);
+				}
+			}
+			foreach (CPlaythroughTable table in risings.Count == 0 ? Enumerable.Empty<CPlaythroughTable>()
+				: Record.Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
+			{
+				int pocket = C(table, "pocket");
+				var kept = new CPlaythroughTable(table.Name, string.Join(" ", table.Columns.Select((c, i) => (table.IsIndexed[i] ? "*" : "") + (table.IsText[i] ? "$" : "") + c)));
+				var figures = new int[table.Columns.Length];
+				for (int row = 0; row < table.Count; row++)
+				{
+					if (pocket >= 0 && risings.Contains(table[row, pocket]))
+					{
+						continue;
+					}
+					for (int column = 0; column < figures.Length; column++)
+					{
+						figures[column] = table[row, column];
+					}
+					kept.Add(table.Hours[row], figures);
+				}
+				_pocketTables[table.Name] = kept;
+			}
+		}
+		return _pocketTables.TryGetValue(name, out var only) ? only : Record.TableNamed(name)!;
+	}
 }

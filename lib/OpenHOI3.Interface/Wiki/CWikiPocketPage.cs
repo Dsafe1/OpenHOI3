@@ -99,7 +99,10 @@ public static class CWikiPocketPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(end < 0 ? w.OpenSpan(formed) : w.Span(formed, end)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Province(r, province) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAPPED", "Trapped"), Value = Country(r, trapped) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ENCIRCLED_BY", "Encircled by"), Value = Country(r, encircler) });
+		if (encircler.Length > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ENCIRCLED_BY", "Encircled by"), Value = Country(r, encircler) });
+		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH", "Strength"),
 			Value = Plain(w.Text("WIKI_DIVISIONS_MEN_COUNTED", "$D$, $M$", ("D", w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions")),
 				("M", CWikiWarPage.MenText(w, men)))) });
@@ -107,9 +110,13 @@ public static class CWikiPocketPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUPPLIED_BY_SEA", "Supplied by sea"), Value = Plain(bySea ? w.Text("WIKI_YES", "Yes") : w.Text("WIKI_NO", "No")) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(Fate(w, outcome)) });
 
-		page.Lead.AddRange(w.Runs(divisions == 1 ? "WIKI_POCKET_LEAD_ONE" : "WIKI_POCKET_LEAD", divisions == 1
-				? "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, was cut off from its homeland by $E$$SEA$. "
-				: "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, were cut off from their homeland by $E$$SEA$. ",
+		// One whose encircler the record could not name - no enemy's land beside it - is told without one.
+		bool by = encircler.Length > 0;
+		page.Lead.AddRange(w.Runs(divisions == 1 ? (by ? "WIKI_POCKET_LEAD_ONE" : "WIKI_POCKET_LEAD_ONE_NOBODY") : by ? "WIKI_POCKET_LEAD" : "WIKI_POCKET_LEAD_NOBODY", divisions == 1
+				? by ? "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, was cut off from its homeland by $E$$SEA$. "
+					: "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, was cut off from its homeland$SEA$. "
+				: by ? "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, were cut off from their homeland by $E$$SEA$. "
+					: "The $NAME$ formed on $DATE$, when $D$ of $C$, $M$ men, were cut off from their homeland$SEA$. ",
 			("NAME", Bold(name)), ("DATE", Plain(w.Date(formed))), ("D", Plain(w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"))), ("C", Prose(r, trapped)),
 			("M", Plain(CWikiWords.Figure(men))), ("E", Prose(r, encircler)), ("SEA", Plain(bySea ? w.Text("WIKI_POCKET_SEA", ", though a port still supplied them by sea") : ""))));
 		string after = w.Counted(days, "WIKI_N_DAYS", "day", "days");

@@ -415,7 +415,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title opening
   to their text.
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
-  while it was fought or in the month after - who was trapped and by whom, when, how large, how many provinces, whether
+  while it was fought or in the month after - who was trapped and by whom (no row, and a lead naming nobody, "were cut
+  off from their homeland.", where the record could name no enemy beside it), when, how large, how many provinces, whether
   a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war -
   and after how many days, counted as its dates are given, as a battle's are (`CWikiRecord.Days`): "3–11 February" is
   nine days, one still holding counted to today, here and in a war's or a campaign's encirclements. Until 2026-12-02
@@ -438,6 +439,13 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     none who holds it now (`CWikiPocketMap.HolderAt`) - the **encircler's side**, the encircler or one on its side in
     the pocket's war (`WarSides`), the **trapped side**, the trapped country or one on its side, and **other**, anyone
     else or nobody; and **sea**. A country's side is the side it took in the war at any time, not only by then.
+  - **A rising's pocket** - the rebels' (`REB`) trapped, which a save recorded before 2 December 2026 keeps and the
+    record no longer makes (`playthrough.md`, section 2) - is no encirclement: the Wiki reads every pocket table without
+    its rows (`CWikiRecord.T`), so it has no page and is in no list, count, timeline or search, and a division lost in
+    it is told lost where it was. BlackICE's game to 1942 had 500 encirclements and more, its first the "Akron pocket"
+    of 1936, its rebels "cut off from their homeland by ." beside an empty "Encircled by:"; it has nine.
+  - **No infobox row is drawn empty**, on any page: one whose value says nothing - a country the record could not
+    name - is left out (`CWiki.Page`).
 - **Country**: a large flag; capital (none - the rebels: no row, and the lead names none), its fate where it holds no
   land, government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
