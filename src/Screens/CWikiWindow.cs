@@ -76,8 +76,8 @@ public sealed partial class CWikiWindow : Node
 	private CWikiExport? _export;
 	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast);
 
-	/// <summary>The game's day the pages kept are of, as a date: what a saved page is named by.</summary>
-	private CDate Today => CDate.FromDayNumber(Math.Max(0, _today));
+	/// <summary>The game's day a tab's page was made on, as a date: what a saved page is dated and named by.</summary>
+	private static CDate MadeOn(CWikiTab tab) => CDate.FromDayNumber(Math.Max(0, tab.Day));
 
 	/// <summary>The page being drawn, by whose address what is open on it is kept.</summary>
 	private CWikiPage? _drawing;
@@ -333,6 +333,8 @@ public sealed partial class CWikiWindow : Node
 	private void SetPage(CWikiTab tab, CWikiPage? page)
 	{
 		tab.Page = page;
+		// Kept or made, a page set is made today.
+		tab.Day = _today;
 		tab.Stale = false;
 		tab.DrawnFrames = 0;
 		tab.HeadingY.Clear();
@@ -853,7 +855,7 @@ public sealed partial class CWikiWindow : Node
 		DrawSizeMenu();
 		// Save: the page as a web page, or a picture of the window (CWikiExport).
 		ImGui.SameLine();
-		Export.Draw(tab.Page, Today);
+		Export.Draw(tab.Page, MadeOn(tab));
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -1419,10 +1421,10 @@ public sealed partial class CWikiWindow : Node
 				_perfMost = _perfSum = 0;
 				break;
 			case "save" when rest == "html" && Tab.Page is { } saved:
-				Export.SavePage(saved, Today);
+				Export.SavePage(saved, MadeOn(Tab));
 				break;
 			case "save" when rest == "png" && Tab.Page is { } pictured:
-				Export.AskPicture(pictured, Today);
+				Export.AskPicture(pictured, MadeOn(Tab));
 				break;
 		}
 	}
@@ -1577,6 +1579,8 @@ public sealed partial class CWikiWindow : Node
 			pages.Collect(_simulation.State, showing, new CCountryTag(_player));
 			_modGathered = showing.Name;
 			_modCollectedAt = Time.GetTicksMsec();
+			// Gathered afresh, the page shows today: a picture of it saved is dated so, not by the day the tab was set.
+			Tab.Day = _today;
 		}
 	}
 

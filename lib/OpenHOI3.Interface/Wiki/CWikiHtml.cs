@@ -60,21 +60,36 @@ public sealed class CWikiHtml
 	/// </summary>
 	public static string FileStem(string title, CDate date)
 	{
-		var name = new StringBuilder();
-		foreach (char c in title)
-		{
-			name.Append(c < 32 || "<>:\"/\\|?*".Contains(c) ? '_' : c);
-		}
-		string safe = string.Join(' ', name.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim('.', ' ');
-		if (safe.Length > 100)
-		{
-			safe = safe[..100].TrimEnd('.', ' ');
-		}
+		string safe = SafeName(title, 100);
 		if (safe.Length == 0)
 		{
 			safe = "Wiki";
 		}
 		return string.Create(CultureInfo.InvariantCulture, $"{safe} {date.Year:0000}-{date.Month:00}-{date.Day:00}");
+	}
+
+	/// <summary>
+	/// A file's name for a page, as <see cref="FileStem(string, CDate)"/>, with the page's address after the date
+	/// (<c>Berlin 1940-01-01 leader-272</c>): two pages of one title saved on one day - the province Berlin and the
+	/// commander Berlin - are two files, and one page saved twice on a day is one.
+	/// </summary>
+	public static string FileStem(string title, CDate date, CWikiAddress address)
+	{
+		string kind = address.Kind.ToString().ToLowerInvariant();
+		string id = SafeName(address.Id, 40).Replace(' ', '_');
+		return FileStem(title, date) + " " + (id.Length == 0 ? kind : kind + "-" + id);
+	}
+
+	/// <summary>A text with what a file name may not hold made '_', its spaces closed up, and no longer than <paramref name="most"/> letters.</summary>
+	private static string SafeName(string text, int most)
+	{
+		var name = new StringBuilder();
+		foreach (char c in text)
+		{
+			name.Append(c < 32 || "<>:\"/\\|?*".Contains(c) ? '_' : c);
+		}
+		string safe = string.Join(' ', name.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim('.', ' ');
+		return safe.Length > most ? safe[..most].TrimEnd('.', ' ') : safe;
 	}
 
 	/// <summary>A text as a web page holds it: <c>&amp;</c>, <c>&lt;</c>, <c>&gt;</c> and both quotes escaped.</summary>

@@ -30,6 +30,9 @@ public sealed class CWikiTab
 	/// <summary>The page drawn: the one at <see cref="Current"/>, or while that is still to be made, the one before.</summary>
 	public CWikiPage? Page { get; set; }
 
+	/// <summary>The game's day <see cref="Page"/> was made on: what it is of, and what a saved copy is dated by.</summary>
+	public int Day { get; set; } = -1;
+
 	/// <summary>Whether the page at <see cref="Current"/> is still to be made.</summary>
 	public bool Stale { get; set; } = true;
 

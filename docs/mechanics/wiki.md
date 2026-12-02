@@ -699,9 +699,11 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   window cuts it.
 
 Both go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
-`Screenshots/` there (`screenshots.md`) - named after the page's title and the game's date, `Germany 1940-01-01.html`,
-what a file name may not hold (`<>:"/\|?*`) made `_`, a hundred letters at most; saved again the same day, the file is
-written over. The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
+`Screenshots/` there (`screenshots.md`) - named after the page's title, the game's day the page was made on (the tab's,
+not today's, where its page has stood since an earlier day) and its address, `Germany 1940-01-01 country-GER.html`,
+what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most; one page saved again the
+same day is written over, and two of one title - the province Berlin and the commander Berlin - are two files
+(`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
 it the page shown and its pictures.
 

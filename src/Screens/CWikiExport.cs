@@ -12,9 +12,9 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// The Wiki window's "Save" menu (<c>docs/mechanics/wiki.md</c>, section 5, "Saving a page"): the page shown saved as a
 /// web page that holds everything it shows (<see cref="CWikiHtml"/>), or a picture of the window as drawn, both into
-/// <c>openhoi_wiki</c> below the player's folder, named after the page's title and the game's date. The web page reads
-/// the page's model and the pictures alone, never the game, so it may be saved while hours run; the picture is taken
-/// from the screen two frames after it is asked for, once the menu has gone.
+/// <c>openhoi_wiki</c> below the player's folder, named after the page's title, the game's day it was made on and its
+/// address. The web page reads the page's model and the pictures alone, never the game, so it may be saved while hours
+/// run; the picture is taken from the screen two frames after it is asked for, once the menu has gone.
 /// </summary>
 public sealed class CWikiExport
 {
@@ -88,7 +88,7 @@ public sealed class CWikiExport
 		{
 			var writer = new CWikiHtml(_words, Png, MapFrame);
 			string html = writer.Write(page, _words.Date(date));
-			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date) + ".html");
+			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address) + ".html");
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			File.WriteAllText(path, html, new System.Text.UTF8Encoding(false));
 			GD.Print($"Wiki page saved: {path}");
@@ -103,7 +103,7 @@ public sealed class CWikiExport
 	/// <summary>A picture of the window, taken two frames on: the menu shut, the window drawn without it.</summary>
 	public void AskPicture(CWikiPage page, CDate date)
 	{
-		_pictureStem = CWikiHtml.FileStem(page.Title, date);
+		_pictureStem = CWikiHtml.FileStem(page.Title, date, page.Address);
 		_pictureIn = 2;
 	}
 
