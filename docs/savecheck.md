@@ -836,6 +836,15 @@ five units and six brigades changed or gone, two units told gone, five ships sun
 `war_started`, `war_side`, `unit_renamed` and `ship_sunk` alike, 42 of 45 tables row for row, the other three parting
 with the games. With the open hour not set back, as before it was kept, the loaded game's was empty and those four
 tables lacked the war, its two sides, the renaming and the five ships: 38 of 45.
+Of the three, `unit_parent` was read that day, and it is not the disbanded fleet: the war drops Poland's Lwów theatre
+with its headquarters, its 3rd Army Group is left at the top of the order of battle, an orphan, and Poland's pass waits
+at its gate (`agents.md`, 2.2). The game played on puts it under the Warszawa headquarters in its second hour, the
+gate's sort at the first posting the order; after the load, entering's two passes do it before the first hour - so the
+record holds `5492 -> 0` and `0 -> 5490` straight on, `5492 -> 5490` after the load, and the army group
+under the same headquarters in both from the second hour - still marked an orphan in the one played on alone. A French army disbanded between the hours the same: its four corps under another headquarters an hour sooner. The
+save is right in both - the orphans written at the top of their countries' trees and read so; what parts is entering's
+passes and the gate's `theatres_changed`, which a load clears, both the original's (`savegame.md`, section 2), and the
+mark of an orphan, which no save holds (`theatres.md`, section 10; `docs/enhanced.md`, *A whole game's replay*).
 
 ## `supply`
 

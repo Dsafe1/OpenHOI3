@@ -234,6 +234,12 @@ most `victory points x 10000 + 5000 for a naval base + its IC` (the first of equ
 battle. The theatre takes it as its headquarters. **Every unit of the country left an orphan** - the units under a
 theatre-level unit that was removed - is put under it.
 
+**The mark is not saved**: no key of a unit's that the original writes holds it (`savegame.md`, section 9), so a loaded
+game has no orphans, and its next new headquarters takes none - where the game played on would take every unit marked
+since, wherever it stands by then. Here the mark stays on a unit the AI's pass has attached under another headquarters
+in the meantime (`agents.md`, 1.4) and goes only with this adoption; whether the original's attaching clears it was not
+read. `docs/enhanced.md`, *A whole game's replay*.
+
 ## 11. Kept as the original does them
 
 - **The alignment test of 4.4 counts the x difference twice and never the y.**
