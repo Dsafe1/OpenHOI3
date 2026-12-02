@@ -185,7 +185,15 @@ public sealed class CPlaythroughPockets
 	/// rising's - an ally beside it, not the encircler or one fighting beside the encircler.
 	/// </summary>
 	public static bool Trapped(CGameState state, CPocket pocket, CCountryTag owner) =>
-		owner == pocket.Country || (!CRebelFactions.IsRebels(owner) && CWarSides.Between(state, owner, pocket.Country) is null);
+		OfTrappedSide(owner, pocket.Country, other => CWarSides.Between(state, other, pocket.Country) is not null);
+
+	/// <summary>
+	/// The trapped side's rule, one for the record as it writes a loss and for the Wiki as it reads one: a division's
+	/// owner is the pocket's main holder, or no rising's and not at war with the holder - the record asks the game, the
+	/// Wiki the record's wars as they stood at the hour of the loss.
+	/// </summary>
+	public static bool OfTrappedSide(CCountryTag owner, CCountryTag holder, Func<CCountryTag, bool> atWarWithHolder) =>
+		owner == holder || (!CRebelFactions.IsRebels(owner) && !atWarWithHolder(owner));
 
 	/// <summary>The day's look.</summary>
 	public void Day(CGameState state) => Look(state, first: false);

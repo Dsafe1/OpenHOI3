@@ -1575,9 +1575,12 @@ public sealed class CWikiRecord
 	private Dictionary<string, CPlaythroughTable>? _pocketTables;
 
 	/// <summary>
-	/// A pocket table as the record writes it now: a save recorded before 2 December 2026 keeps a rising's pockets - the
-	/// rebels' divisions, which hold no home to be cut out of (<c>playthrough.md</c>, section 2) - and their rows, in every
-	/// pocket table, are left out, so that no page, list, count or search finds one. Made once for the record read.
+	/// A pocket table as the record writes it now. A save recorded before 2 December 2026 keeps a rising's pockets - the
+	/// rebels' divisions, which hold no home to be cut out of (<c>playthrough.md</c>, section 2) - whose rows, in every
+	/// pocket table, are left out, so that no page, list, count or search finds one; and divisions lost in a pocket's
+	/// land that were not of its trapped side - an encircler's lost attacking into it - which <c>pocket_unit</c> is read
+	/// without, by the record's own rule (<see cref="CPlaythroughPockets.OfTrappedSide"/>, at war as <see cref="AtWarAt"/>
+	/// reads it). Made once for the record read.
 	/// </summary>
 	private CPlaythroughTable PocketTable(string name)
 	{
@@ -1586,22 +1589,43 @@ public sealed class CWikiRecord
 			_pocketTables = new();
 			CPlaythroughTable started = Record.TableNamed("pocket_started")!;
 			var risings = new HashSet<int>();
+			var holders = new Dictionary<int, string>();
 			for (int row = 0; row < started.Count; row++)
 			{
-				if (Text(started[row, C(started, "country")]) is { Length: > 0 } tag && OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(new CCountryTag(tag)))
+				string tag = Text(started[row, C(started, "country")]);
+				holders.TryAdd(started[row, C(started, "pocket")], tag);
+				if (tag.Length > 0 && OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(new CCountryTag(tag)))
 				{
 					risings.Add(started[row, C(started, "pocket")]);
 				}
 			}
-			foreach (CPlaythroughTable table in risings.Count == 0 ? Enumerable.Empty<CPlaythroughTable>()
-				: Record.Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
+			foreach (CPlaythroughTable table in Record.Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
 			{
-				int pocket = C(table, "pocket");
+				int pocket = C(table, "pocket"), owner = table.Name == "pocket_unit" ? C(table, "owner") : -1;
+				bool Left(int row)
+				{
+					if (pocket < 0)
+					{
+						return false;
+					}
+					if (risings.Contains(table[row, pocket]))
+					{
+						return true;
+					}
+					return owner >= 0 && holders.TryGetValue(table[row, pocket], out string? holder) && holder.Length > 0
+						&& Text(table[row, owner]) is { Length: > 0 } of
+						&& !CPlaythroughPockets.OfTrappedSide(new CCountryTag(of), new CCountryTag(holder), other => AtWarAt(other.Value, holder, table.Hours[row]));
+				}
+				var left = Enumerable.Range(0, table.Count).Where(Left).ToHashSet();
+				if (left.Count == 0)
+				{
+					continue;
+				}
 				var kept = new CPlaythroughTable(table.Name, string.Join(" ", table.Columns.Select((c, i) => (table.IsIndexed[i] ? "*" : "") + (table.IsText[i] ? "$" : "") + c)));
 				var figures = new int[table.Columns.Length];
 				for (int row = 0; row < table.Count; row++)
 				{
-					if (pocket >= 0 && risings.Contains(table[row, pocket]))
+					if (left.Contains(row))
 					{
 						continue;
 					}
@@ -1615,5 +1639,88 @@ public sealed class CWikiRecord
 			}
 		}
 		return _pocketTables.TryGetValue(name, out var only) ? only : Record.TableNamed(name)!;
+	}
+
+	private readonly Dictionary<int, Dictionary<string, (int Side, List<(long From, long To)> Spans)>> _warSpans = new();
+
+	/// <summary>
+	/// A war's countries, each with its side - 1 the attackers', 2 the defenders', the side it last joined - and every
+	/// span it was in the war, from the hour it joined to the hour it left, -1 for either not told: as the record told
+	/// them joining and leaving, a country that left and joined again in two spans, and the game's own sides for one under
+	/// way as the record began. The war's own end is not a span's: a page bounds by it.
+	/// </summary>
+	public Dictionary<string, (int Side, List<(long From, long To)> Spans)> WarSpans(int war)
+	{
+		if (_warSpans.TryGetValue(war, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable sides = T("war_side");
+		var members = new Dictionary<string, (int Side, List<(long From, long To)> Spans)>();
+		foreach (int row in sides.Where(C(sides, "war"), war))
+		{
+			string tag = Text(sides[row, C(sides, "country")]);
+			int side = sides[row, C(sides, "attacking")] == 1 ? 1 : 2;
+			long hour = sides.Hours[row];
+			if (!members.TryGetValue(tag, out var was))
+			{
+				was = (side, new List<(long From, long To)>());
+			}
+			bool open = was.Spans.Count > 0 && was.Spans[^1].To < 0;
+			if (sides[row, C(sides, "joined")] == 1)
+			{
+				if (!open)
+				{
+					was.Spans.Add((hour, -1));
+				}
+				was.Side = side;
+			}
+			else if (open)
+			{
+				was.Spans[^1] = (was.Spans[^1].From, hour);
+			}
+			else
+			{
+				was.Spans.Add((-1, hour));
+			}
+			members[tag] = was;
+		}
+		if (war >= 1 && war <= State.Wars.Count)
+		{
+			foreach (var tag in State.Wars[war - 1].Attackers)
+			{
+				members.TryAdd(tag.Value, (1, new List<(long From, long To)> { (-1, -1) }));
+			}
+			foreach (var tag in State.Wars[war - 1].Defenders)
+			{
+				members.TryAdd(tag.Value, (2, new List<(long From, long To)> { (-1, -1) }));
+			}
+		}
+		_warSpans[war] = members;
+		return members;
+	}
+
+	/// <summary>
+	/// Whether two countries were at war at an hour, as the record keeps its wars: on opposite sides of one neither had
+	/// left by then and that had not ended - what the game's <c>CWarSides.Between</c> asks of the hour.
+	/// </summary>
+	public bool AtWarAt(string one, string other, long hour)
+	{
+		CPlaythroughTable ended = T("war_ended");
+		bool In(List<(long From, long To)> spans) => spans.Any(s => hour >= s.From && (s.To < 0 || hour <= s.To));
+		for (int war = 1; war <= State.Wars.Count; war++)
+		{
+			var members = WarSpans(war);
+			if (!members.TryGetValue(one, out var a) || !members.TryGetValue(other, out var b) || a.Side == b.Side || !In(a.Spans) || !In(b.Spans))
+			{
+				continue;
+			}
+			int end = ended.Where(C(ended, "war"), war).FirstOrDefault(-1);
+			if (end < 0 || ended.Hours[end] >= hour)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 }
