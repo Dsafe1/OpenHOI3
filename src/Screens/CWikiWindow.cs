@@ -518,7 +518,7 @@ public sealed partial class CWikiWindow : Node
 			BoldText(section.Heading, Amber);
 			ImGui.Dummy(new Vec2(0, 4));
 			_linked.Clear();
-			DrawBlocks(section.Blocks, () => ImGui.GetContentRegionAvail().X - 4);
+			DrawBlocks(section.Blocks, () => ImGui.GetContentRegionAvail().X - 4, box: true);
 		}
 		ImGui.EndChild();
 		ImGui.PopStyleColor();
@@ -600,7 +600,7 @@ public sealed partial class CWikiWindow : Node
 		// what starts below it takes the page's width. In a narrow window it comes after the lead, centred.
 		const float boxWidth = 300f;
 		float avail = ImGui.GetContentRegionAvail().X - 12;
-		bool infobox = page.Infobox.Count > 0 || page.InfoboxFlag is not null || page.Picture is not null;
+		bool infobox = page.HasInfobox;
 		bool floating = infobox && avail >= 640;
 		Vec2 top = ImGui.GetCursorPos();
 		_fullWidth = avail;
@@ -717,10 +717,15 @@ public sealed partial class CWikiWindow : Node
 	}
 
 	/// <summary>A section's blocks in order, each at the width it starts at, a small gap after each.</summary>
-	private void DrawBlocks(IEnumerable<CWikiBlock> blocks, Func<float> width)
+	private void DrawBlocks(IEnumerable<CWikiBlock> blocks, Func<float> width, bool box = false)
 	{
 		foreach (CWikiBlock block in blocks)
 		{
+			// A front page's box is no article: each paragraph of it links what it names, "Full article…" too.
+			if (box)
+			{
+				_linked.Clear();
+			}
 			if (block.Subheading is not null)
 			{
 				ImGui.Dummy(new Vec2(0, 2));
