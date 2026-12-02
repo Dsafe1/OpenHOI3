@@ -776,6 +776,9 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
+		_wikiView.SetMods(() => ModsAddToWiki() ? ModWindows() : null, ModWiki,
+			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
 		AddChild(_wikiView);
@@ -2089,6 +2092,26 @@ public partial class CSession : Node
 
 	/// <summary>The program's own process, kept and refreshed for its memory rather than looked up each time.</summary>
 	private static readonly System.Diagnostics.Process _process = System.Diagnostics.Process.GetCurrentProcess();
+
+	private Content.Windows.IModWiki? _modWiki;
+	private bool? _modsAddToWiki;
+
+	/// <summary>
+	/// Whether the folders played hold pages or articles for the Wiki at all: a game without them does not start the
+	/// screens' Lua for the Wiki's sake (docs/mechanics/wiki.md, section 6).
+	/// </summary>
+	private bool ModsAddToWiki() => _modsAddToWiki ??= _directories.ListFilesRecursive(CLuaWindows.Folder, "*.lua").Any()
+		|| _directories.ListFilesRecursive(CLuaWiki.Folder, "*.lua").Any();
+
+	/// <summary>The articles the mods write for the Wiki, in the screens' Lua state, made when first asked.</summary>
+	private Content.Windows.IModWiki? ModWiki()
+	{
+		if (_modWiki is null && !_modWindowsFailed && ModsAddToWiki() && State.DisplayScripts?.Invoke() is CAiScripts scripts)
+		{
+			_modWiki = new CLuaWiki(scripts, _directories);
+		}
+		return _modWiki;
+	}
 
 	private Content.Windows.IModPages? ModWindows()
 	{

@@ -390,6 +390,12 @@ problems - the page opened at the newest line; and, with a filter put into the p
 again, `Stand-In` without `GARAMOND` and the problems switched off, 28 lines, matched without case. **Nothing was
 typed by the keyboard or ticked by the mouse** - a scripted click does not reach the library's window (section 8).
 
+### 6.8 The Wiki: `OpenHOI3.Wiki`
+
+Every page here is a page of the Wiki's too, at `wiki://page/` and its name, drawn by the same Lua the same way
+(`wiki.md`, section 6). `OpenHOI3.Wiki.Open(address)`, called as a page draws, shows the Wiki at a page of its own -
+`wiki://leader/272`, `wiki://country/GER`, `wiki://battle/2206`, any address it knows.
+
 ## 7. How it is drawn
 
 - **The library** is Dear ImGui through ImGui.NET, drawn by the plugin "Dear ImGui for Godot", which is kept in
