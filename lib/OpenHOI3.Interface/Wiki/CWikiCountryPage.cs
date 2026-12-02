@@ -1,22 +1,27 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenHOI3.Interface.Events;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
-using OpenHOI3.Sim.Script;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A country's page (<c>docs/mechanics/wiki.md</c>, section 4): who governs it and what it has, and its history as a
-/// timeline a year at a time - events by their titles, each opening to its text as its window told it; decisions by
-/// their titles; wars entered and left; countries annexed; alliances; laws and ministers - and in its statistics, its
-/// industry, its men under arms and its manpower month by month, and its technologies a year.
+/// A country's page (<c>docs/mechanics/wiki.md</c>, section 4): who governs it and what it has; its government and its
+/// wars; its history, a year a fold holding a timeline - wars, annexations, alliances and its standing first in a day,
+/// then events by their titles, each opening to its text as its window told it, decisions, laws and ministers; its
+/// research, a year a fold holding a line for each folder of technologies; and in its statistics, its industry, its
+/// men under arms, its manpower, stockpiles and resources month by month, and its losses.
 /// </summary>
 public static class CWikiCountryPage
 {
+	/// <summary>The post of the head of government, as the files name it.</summary>
+	public const string HeadOfGovernmentPost = "head_of_government";
+
+	/// <summary>A history of this many entries or fewer shows every year open; a longer one only its latest.</summary>
+	public const int AllOpenUpTo = 80;
+
 	public static CWikiPage? Build(CWikiRecord r, string tag)
 	{
 		if (r.State.Country(new CCountryTag(tag)) is not { } country)
@@ -25,87 +30,17 @@ public static class CWikiCountryPage
 		}
 		CWikiWords w = r.Words;
 		int code = r.Record.Texts.Find(tag);
-		CPlaythroughTable events = r.T("event"), decisions = r.T("decision"), sides = r.T("war_side"), annexed = r.T("annexed"), faction = r.T("faction");
-		CPlaythroughTable laws = r.T("law"), ministers = r.T("minister"), technology = r.T("technology"), months = r.T("country_month"), unitMonths = r.T("unit_month");
-
-		// The history: each entry its hour, its kind and its runs; an event's text to open.
-		var history = new List<(long Hour, string Kind, List<CWikiRun> Runs)>();
-		if (code != 0)
-		{
-			foreach (int row in events.Where(CWikiRecord.C(events, "country"), code))
-			{
-				(string title, string? body) = r.EventText(events[row, CWikiRecord.C(events, "event")], tag, events[row, CWikiRecord.C(events, "province")]);
-				history.Add((events.Hours[row], w.Text("WIKI_ENTRY_EVENT", "Event"), new List<CWikiRun> { new CWikiRun(title, Detail: body) }));
-			}
-			foreach (int row in decisions.Where(CWikiRecord.C(decisions, "country"), code))
-			{
-				string decision = r.Text(decisions[row, CWikiRecord.C(decisions, "decision")]);
-				history.Add((decisions.Hours[row], w.Text("WIKI_ENTRY_DECISION", "Decision"), Plain(w.Has(decision + "_title") ? w.Game(decision + "_title") : decision)));
-			}
-			foreach (int row in sides.Where(CWikiRecord.C(sides, "country"), code))
-			{
-				int war = sides[row, CWikiRecord.C(sides, "war")];
-				bool joined = sides[row, CWikiRecord.C(sides, "joined")] == 1;
-				history.Add((sides.Hours[row], w.Text("WIKI_ENTRY_WAR", "War"),
-					Join(Plain(joined ? w.Text("WIKI_ENTERED_THE", "Entered the ") : w.Text("WIKI_LEFT_THE", "Left the ")), War(r, war))));
-			}
-			foreach (int row in annexed.Where(CWikiRecord.C(annexed, "by"), code))
-			{
-				history.Add((annexed.Hours[row], w.Text("WIKI_ENTRY_ANNEXATION", "Annexation"),
-					Join(Plain(w.Text("WIKI_ANNEXED", "Annexed ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")])))));
-			}
-			foreach (int row in annexed.Where(CWikiRecord.C(annexed, "country"), code))
-			{
-				history.Add((annexed.Hours[row], w.Text("WIKI_ENTRY_ANNEXATION", "Annexation"),
-					Join(Plain(w.Text("WIKI_ANNEXED_BY", "Annexed by ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")])))));
-			}
-			foreach (int row in faction.Where(CWikiRecord.C(faction, "country"), code))
-			{
-				string to = r.Text(faction[row, CWikiRecord.C(faction, "to")]), from = r.Text(faction[row, CWikiRecord.C(faction, "from")]);
-				history.Add((faction.Hours[row], w.Text("WIKI_ENTRY_ALLIANCE", "Alliance"), Plain(to.Length > 0
-					? w.Text("WIKI_JOINED_FACTION", "Joined the $F$", ("F", w.Game(to))) : w.Text("WIKI_LEFT_FACTION", "Left the $F$", ("F", w.Game(from))))));
-			}
-			foreach (int row in laws.Where(CWikiRecord.C(laws, "country"), code))
-			{
-				history.Add((laws.Hours[row], w.Text("WIKI_ENTRY_LAW", "Law"), Plain(w.Text("WIKI_ADOPTED_LAW", "$GROUP$: $LAW$",
-					("GROUP", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "group")]))), ("LAW", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")])))))));
-			}
-			// A post that changed hands more than three times in a year is one line: who held it in turn, and how often.
-			foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code)
-				.GroupBy(row => (Post: r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiRecord.DateOf(ministers.Hours[row]).Year)))
-			{
-				var rows = postYear.ToList();
-				if (rows.Count > 3)
-				{
-					var who = rows.Select(row => ministers[row, CWikiRecord.C(ministers, "minister")]).Distinct().Select(id => Minister(r, tag, id)).ToList();
-					history.Add((ministers.Hours[rows[0]], w.Text("WIKI_ENTRY_GOVERNMENT", "Government"), w.Runs("WIKI_ALTERNATED", "$WHO$ held $POST$ in turn, changing $N$ until $DATE$",
-						("WHO", List(w, who)), ("POST", Plain(w.Game(postYear.Key.Post))), ("N", Plain(w.Times(rows.Count))),
-						("DATE", Plain(CWikiWords.DayMonth(w, ministers.Hours[rows[^1]]))))));
-					continue;
-				}
-				foreach (int row in rows)
-				{
-					int id = ministers[row, CWikiRecord.C(ministers, "minister")];
-					history.Add((ministers.Hours[row], w.Text("WIKI_ENTRY_GOVERNMENT", "Government"), w.Runs("WIKI_BECAME", "$WHO$ became $POST$",
-						("WHO", Minister(r, tag, id)), ("POST", Plain(w.Game(postYear.Key.Post))))));
-				}
-			}
-			CPlaythroughTable overlords = r.T("overlord");
-			foreach (int row in overlords.Where(CWikiRecord.C(overlords, "country"), code))
-			{
-				string from = r.Text(overlords[row, CWikiRecord.C(overlords, "from")]), to = r.Text(overlords[row, CWikiRecord.C(overlords, "to")]);
-				history.Add((overlords.Hours[row], w.Text("WIKI_ENTRY_STATUS", "Status"), to.Length > 0
-					? w.Runs("WIKI_BECAME_PUPPET", "Became a puppet of $C$", ("C", Prose(r, to)))
-					: w.Runs("WIKI_RELEASED", "Freed from $C$", ("C", Prose(r, from)))));
-			}
-		}
+		CPlaythroughTable annexed = r.T("annexed"), months = r.T("country_month"), unitMonths = r.T("unit_month");
 
 		var monthly = code == 0 ? new List<int>() : months.Where(CWikiRecord.C(months, "country"), code);
 		// An annexed country's months stop at its annexation, an older save's rows past it aside.
-		int annexedAt = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
-		if (annexedAt >= 0 && OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) == 0)
+		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
+		// A country is while it owns a province, as the game's own "exists" asks; one that no longer does is told in the
+		// past, with its end - its annexation's day and by whom, where the record has it.
+		bool exists = CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		if (annexedRow >= 0 && !exists)
 		{
-			monthly = monthly.Where(row => months.Hours[row] <= annexed.Hours[annexedAt]).ToList();
+			monthly = monthly.Where(row => months.Hours[row] <= annexed.Hours[annexedRow]).ToList();
 		}
 		List<(long Hour, long Men, int Units)> army = code == 0 ? new List<(long Hour, long Men, int Units)>() : unitMonths.Where(CWikiRecord.C(unitMonths, "owner"), code)
 			.Where(row => r.IsDivision(unitMonths[row, CWikiRecord.C(unitMonths, "unit")]))
@@ -113,10 +48,8 @@ public static class CWikiCountryPage
 			.Select(g => (g.Key, g.Sum(row => (long)unitMonths[row, CWikiRecord.C(unitMonths, "strength")]) / 10, g.Count())).ToList();
 
 		string name = r.Country(tag);
-		// A country is while it owns a province, as the game's own "exists" asks; one that no longer does is told in the
-		// past, with its end - its annexation's day and by whom, where the record has it.
-		bool exists = OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
-		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
+		// Its name as a sentence begins with it: "The United Kingdom", "Germany".
+		string subject = r.TakesThe(tag) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + name : name;
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, tag), name)
 		{
 			Kind = w.Text("WIKI_KIND_COUNTRY", "Country"),
@@ -134,21 +67,33 @@ public static class CWikiCountryPage
 					Plain(", " + w.Date(annexed.Hours[annexedRow])))
 				: Plain(w.Text("WIKI_NO_LONGER", "No longer exists")) });
 		}
+		if (exists && country.GovernmentType.Length > 0 && w.Has(country.GovernmentType))
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_GOVERNMENT", "Government"), Value = Plain(w.Game(country.GovernmentType)) });
+		}
 		var headOfState = exists && country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var heading) ? heading : null;
-		string head = headOfState?.Name ?? "";
+		var headOfGovernment = exists && country.Government.TryGetValue(HeadOfGovernmentPost, out var governing) ? governing : null;
 		if (headOfState is not null)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HEAD", "Head of state"), Value = Minister(r, tag, headOfState.Id) });
 		}
+		if (headOfGovernment is not null)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HEAD_OF_GOVERNMENT", "Head of government"), Value = Minister(r, tag, headOfGovernment.Id) });
+		}
+		if (exists && country.Faction.Length > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLIANCE", "Alliance"), Value = Plain(w.Game(country.Faction)) });
+		}
 		if (exists)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLIANCE", "Alliance"), Value = Plain(country.Faction.Length > 0 ? w.Game(country.Faction) : w.Text("WIKI_NONE_CAP", "None")) });
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC", "$N$ IC", ("N", country.TotalIc.ToString()))) });
 		}
-		// The army now is the last month's count, where that month is the record's last: none in it is no army.
+		// The army now is the last month's count, where that month is the record's last: none in it is no army, and a
+		// record that has counted no month yet says nothing of it.
 		long lastMonth = unitMonths.Count > 0 ? unitMonths.Hours[unitMonths.Count - 1] : -1;
 		long armyNow = army.Count > 0 && army[^1].Hour == lastMonth ? army[^1].Men : 0;
-		if (exists)
+		if (exists && armyNow > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(armyNow)))) });
 		}
@@ -161,28 +106,75 @@ public static class CWikiCountryPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUCCEEDED_BY", "Succeeded by"), Value = Country(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])) });
 		}
 
+		// The lead: its name in bold, "The" before it where English puts one.
+		List<CWikiRun> named = r.TakesThe(tag) ? Join(Plain(CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " "), Bold(name)) : Bold(name);
+		var wars = r.CountryWars(tag);
+		CPlaythroughTable warEnds = r.T("war_ended");
+		int WarEnd(int war) => warEnds.Where(CWikiRecord.C(warEnds, "war"), war).FirstOrDefault(-1);
 		if (!exists)
 		{
 			page.Lead.AddRange(annexedRow >= 0
 				? w.Runs("WIKI_COUNTRY_WAS_ANNEXED", "$NAME$ was a country of this playthrough, governed from $CAPITAL$, until $DATE$, when it was annexed by $BY$.",
-					("NAME", Bold(name)), ("CAPITAL", Province(r, country.Capital)), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
+					("NAME", named), ("CAPITAL", Province(r, country.Capital)), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
 					("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))))
 				: w.Runs("WIKI_COUNTRY_WAS", "$NAME$ was a country of this playthrough, governed from $CAPITAL$; it holds no land now.",
-					("NAME", Bold(name)), ("CAPITAL", Province(r, country.Capital))));
+					("NAME", named), ("CAPITAL", Province(r, country.Capital))));
 		}
 		else
-		page.Lead.AddRange(w.Runs("WIKI_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
-			("NAME", Bold(name)), ("FACTION", Plain(country.Faction.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "")),
-			("CAPITAL", Province(r, country.Capital)),
-			("HEAD", headOfState is null ? new() : Join(Plain(w.Text("WIKI_WITH", " with ")), Minister(r, tag, headOfState.Id), Plain(w.Text("WIKI_AS_HEAD", " as head of state"))))));
+		{
+			// "... with A as head of state and B as head of government", or "of state and government" where one holds both.
+			var head = new List<CWikiRun>();
+			if (headOfState is not null)
+			{
+				head = headOfGovernment is null ? w.Runs("WIKI_WITH_HEAD", " with $HOS$ as head of state", ("HOS", Minister(r, tag, headOfState.Id)))
+					: headOfGovernment.Id == headOfState.Id ? w.Runs("WIKI_WITH_HEAD_BOTH", " with $HOS$ as head of state and government", ("HOS", Minister(r, tag, headOfState.Id)))
+					: w.Runs("WIKI_WITH_HEADS", " with $HOS$ as head of state and $HOG$ as head of government",
+						("HOS", Minister(r, tag, headOfState.Id)), ("HOG", Minister(r, tag, headOfGovernment.Id)));
+			}
+			else if (headOfGovernment is not null)
+			{
+				head = w.Runs("WIKI_WITH_HEAD_OF_GOVERNMENT", " with $HOG$ as head of government", ("HOG", Minister(r, tag, headOfGovernment.Id)));
+			}
+			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
+				("NAME", named), ("FACTION", Plain(country.Faction.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "")),
+				("CAPITAL", Province(r, country.Capital)), ("HEAD", head)));
+			// The wars it is fighting now: its enemies in them, the first few by name.
+			var enemies = new List<string>();
+			foreach ((int war, int side, long _, long left) in wars)
+			{
+				if (left >= 0 || WarEnd(war) >= 0)
+				{
+					continue;
+				}
+				var game = r.State.Wars[war - 1];
+				foreach (var enemy in side == 1 ? game.Defenders : game.Attackers)
+				{
+					if (!enemies.Contains(enemy.Value) && CCountryLists.OwnedCount(r.State, enemy) > 0)
+					{
+						enemies.Add(enemy.Value);
+					}
+				}
+			}
+			if (enemies.Count > 0)
+			{
+				const int Named = 3;
+				var them = enemies.Take(enemies.Count > Named + 1 ? Named : enemies.Count).Select(t => Prose(r, t)).ToList();
+				if (enemies.Count > Named + 1)
+				{
+					them.Add(Plain(w.Counted(enemies.Count - Named, "WIKI_N_OTHER_COUNTRIES", "other country", "other countries")));
+				}
+				page.Lead.AddRange(w.Runs("WIKI_COUNTRY_AT_WAR", "It is at war with $WHO$. ", ("WHO", List(w, them))));
+			}
+		}
 		if (exists && monthly.Count > 1 && army.Count > 0)
 		{
-			// From the first month counted to the last, its industry and its army: grew or fell, each as it went.
-			long ic0 = months[monthly[0], CWikiRecord.C(months, "ic")], ic1 = months[monthly[^1], CWikiRecord.C(months, "ic")];
+			// From the first month counted to today, its industry and its army: grew or fell, each as it went. Its
+			// industry ends at today's, the infobox's; its army at the last month counted.
+			long ic0 = months[monthly[0], CWikiRecord.C(months, "ic")], ic1 = country.TotalIc;
 			long men0 = army[0].Men;
 			string Moved(long from, long to) => to >= from ? w.Text("WIKI_GREW", "grew") : w.Text("WIKI_FELL", "fell");
 			page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_MOVED$ from $IC$ to $IC2$ IC and its army $MEN_MOVED$ from $MEN$ to $MEN2$ men.",
-				("FROM", w.Date(months.Hours[monthly[0]])), ("TO", w.Date(months.Hours[monthly[^1]])), ("IC_MOVED", Moved(ic0, ic1)), ("IC", ic0.ToString()),
+				("FROM", w.Date(months.Hours[monthly[0]])), ("TO", w.Date(r.State.Date)), ("IC_MOVED", Moved(ic0, ic1)), ("IC", ic0.ToString()),
 				("IC2", ic1.ToString()), ("MEN_MOVED", Moved(men0, armyNow)), ("MEN", CWikiWords.Figure(men0)), ("MEN2", CWikiWords.Figure(armyNow)))));
 		}
 
@@ -197,7 +189,7 @@ public static class CWikiCountryPage
 				long since = CWikiMinisterPage.Offices(r, country, holder).Where(o => o.Post == post && o.To < 0).Select(o => o.From).DefaultIfEmpty(-1).Last();
 				cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), Minister(r, tag, holder.Id),
 					Plain(Screens.CPoliticsScreenText.Personality(w.Game, holder, post)),
-					Plain(since < 0 ? w.Text("WIKI_BEFORE_DATE", "before $DATE$", ("DATE", w.Date(r.Began))) : w.Date(since)) }, false));
+					Plain(since < 0 ? w.Text("WIKI_START_CAP", "Start") : w.ShortDate(since)) }, false));
 			}
 			var government = new CWikiSection(w.Text("WIKI_SECTION_GOVERNMENT", "Government"));
 			government.Blocks.Add(new CWikiBlock { Table = cabinet });
@@ -205,79 +197,85 @@ public static class CWikiCountryPage
 		}
 
 		// Its wars, each a link: its side, when it joined and left, and what it lost.
-		var wars = r.CountryWars(tag);
+		CWikiSection? casualties = null;
 		if (wars.Count > 0)
 		{
-			var table = new CWikiTable();
+			var table = new CWikiTable { Cap = 15 };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_WAR", "War"), false), (w.Text("WIKI_COL_SIDE", "Side"), false), (w.Text("WIKI_COL_IN_WAR", "At war"), false),
 				(w.Text("WIKI_COL_OUTCOME", "Outcome"), false) });
-			CPlaythroughTable warEnds = r.T("war_ended");
-			var losses = new CWikiTable();
+			var losses = new CWikiTable { Cap = 25 };
 			losses.Columns.AddRange(new[] { (w.Text("WIKI_COL_WAR", "War"), false), (w.Text("WIKI_COL_MEN", "Men"), true), (w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"), true),
 				(w.Text("WIKI_COL_CONVOY", "Convoy ships"), true), (w.Text("WIKI_COL_AIR", "Air strength"), true) });
 			var all = new List<CWikiLosses>();
+			bool fighting = false;
 			foreach ((int war, int side, long joined, long left) in wars)
 			{
 				var game = r.State.Wars[war - 1];
 				string leader = side == 1 ? game.Attackers.FirstOrDefault().Value ?? "" : game.Defenders.FirstOrDefault().Value ?? "";
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
 				all.Add(lost);
-				string from = joined < 0 ? w.Text("WIKI_BEFORE_DATE", "before $DATE$", ("DATE", w.Date(r.Began))) : w.Date(joined);
-				int warEnd = warEnds.Where(CWikiRecord.C(warEnds, "war"), war).FirstOrDefault(-1);
-				string outcome = !exists && annexedRow >= 0 && (warEnd < 0 || annexed.Hours[annexedRow] <= warEnds.Hours[warEnd]) && (joined < 0 || annexed.Hours[annexedRow] >= joined)
-					? w.Text("WIKI_OUTCOME_ANNEXED", "Annexed")
-					: left >= 0 && (warEnd < 0 || left < warEnds.Hours[warEnd]) ? w.Text("WIKI_OUTCOME_LEFT", "Left the war")
+				// A war it was in as the record began is dated from the record's first day.
+				long from = joined < 0 ? r.Began : joined;
+				int warEnd = WarEnd(war);
+				bool annexedIn = !exists && annexedRow >= 0 && (warEnd < 0 || annexed.Hours[annexedRow] <= warEnds.Hours[warEnd]) && (joined < 0 || annexed.Hours[annexedRow] >= joined);
+				bool leftIt = left >= 0 && (warEnd < 0 || left < warEnds.Hours[warEnd]);
+				string outcome = annexedIn ? w.Text("WIKI_OUTCOME_ANNEXED", "Annexed")
+					: leftIt ? w.Text("WIKI_OUTCOME_LEFT", "Left the war")
 					: warEnd >= 0 ? w.Text("WIKI_OUTCOME_ENDED", "War ended") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
-				string to = left >= 0 ? w.Date(left) : w.Text("WIKI_PRESENT", "present");
+				long to = annexedIn ? annexed.Hours[annexedRow] : leftIt ? left : warEnd >= 0 ? warEnds.Hours[warEnd] : left;
+				fighting |= to < 0;
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
 					War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender"))
 						: Join(Plain(w.Text("WIKI_WITH_SIDE", "With ")), Country(r, leader)),
-					Plain(from + " – " + to), Plain(outcome),
+					Plain(to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to)), Plain(outcome),
 				}, false));
 				losses.Rows.Add((new List<List<CWikiRun>> { War(r, war), Plain(CWikiWords.Figure(lost.Men)), Plain(CWikiWords.Figure(lost.Ships)),
 					Plain(CWikiWords.Figure(lost.Convoy)), Plain(CWikiWords.Figure(lost.Air / 1000)) }, false));
 			}
 			CWikiLosses total = CWikiLosses.Sum(all);
+			// "Germany has fought in one war, losing 60,534 men in its battles on land and seven warships in battle." - a
+			// loss of none left out, the present perfect while a war of its goes on.
+			var lostWhat = new List<List<CWikiRun>>();
+			if (total.Men > 0)
+			{
+				lostWhat.Add(Plain(w.Text("WIKI_LOST_ON_LAND", "$MEN$ in its battles on land", ("MEN", w.Counted(total.Men, "WIKI_N_MEN", "man", "men")))));
+			}
+			if (total.Ships > 0)
+			{
+				lostWhat.Add(Plain(w.Text("WIKI_LOST_IN_BATTLE", "$SHIPS$ in battle", ("SHIPS", w.Counted(total.Ships, "WIKI_N_WARSHIPS", "warship", "warships")))));
+			}
+			if (total.Convoy > 0)
+			{
+				lostWhat.Add(Plain(w.Text("WIKI_LOST_FROM_CONVOYS", "$SHIPS$ from its convoys", ("SHIPS", w.Counted(total.Convoy, "WIKI_N_SHIPS", "ship", "ships")))));
+			}
+			var warSection = new CWikiSection(w.Text("WIKI_SECTION_WARS", "Wars"));
+			warSection.Text(Join(
+				Plain(fighting ? w.Text("WIKI_COUNTRY_HAS_FOUGHT", "$NAME$ has fought in $N$", ("NAME", subject), ("N", w.Counted(wars.Count, "WIKI_N_WARS", "war", "wars")))
+					: w.Text("WIKI_COUNTRY_FOUGHT", "$NAME$ fought in $N$", ("NAME", subject), ("N", w.Counted(wars.Count, "WIKI_N_WARS", "war", "wars")))),
+				lostWhat.Count > 0 ? w.Runs("WIKI_LOSING", ", losing $WHAT$", ("WHAT", List(w, lostWhat))) : new List<CWikiRun>(),
+				Plain(".")));
+			warSection.Blocks.Add(new CWikiBlock { Table = table });
+			page.Sections.Add(warSection);
 			if (wars.Count > 1)
 			{
 				losses.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(total.Men)), Plain(CWikiWords.Figure(total.Ships)),
 					Plain(CWikiWords.Figure(total.Convoy)), Plain(CWikiWords.Figure(total.Air / 1000)) }, true));
-			}
-			var warSection = new CWikiSection(w.Text("WIKI_SECTION_WARS", "Wars"));
-			warSection.Text(Plain(w.Text("WIKI_COUNTRY_WARS", "$NAME$ fought in $N$, losing $MEN$ men in its battles on land, $SHIPS$ in battle and $CONVOY$ from its convoys.",
-				("NAME", name), ("N", w.Counted(wars.Count, "WIKI_N_WARS", "war", "wars")), ("MEN", CWikiWords.Figure(total.Men)),
-				("SHIPS", w.Counted(total.Ships, "WIKI_N_WARSHIPS", "warship", "warships", none: true)),
-				("CONVOY", w.Counted(total.Convoy, "WIKI_N_SHIPS", "ship", "ships", none: true)))));
-			warSection.Blocks.Add(new CWikiBlock { Table = table });
-			page.Sections.Add(warSection);
-			var stat = new CWikiSection(w.Text("WIKI_STAT_CASUALTIES_BY_WAR", "Casualties by war"));
-			stat.Blocks.Add(new CWikiBlock { Table = losses, Note = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
-			page.Statistics.Add(stat);
-		}
-
-		// A decision whose event fired the same day under a title that begins with its own is that event's: one line, the event's.
-		string Said(List<CWikiRun> runs) => string.Concat(runs.Select(x => x.Text));
-		string decisionKind = w.Text("WIKI_ENTRY_DECISION", "Decision"), eventKind = w.Text("WIKI_ENTRY_EVENT", "Event");
-		history.RemoveAll(h => h.Kind == decisionKind && history.Any(o => o.Kind == eventKind && o.Hour / 24 == h.Hour / 24
-			&& Said(o.Runs).StartsWith(Said(h.Runs), StringComparison.Ordinal)));
-		// The history as a timeline: a year a heading, an entry a line - "4 January – Franz Seldte became Armament Minister".
-		var section = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
-		foreach (var year in history.OrderBy(h => h.Hour).GroupBy(h => CWikiRecord.DateOf(h.Hour).Year))
-		{
-			section.Blocks.Add(new CWikiBlock { Subheading = year.Key.ToString() });
-			foreach (var entry in year)
-			{
-				section.Text(Join(Plain(CWikiWords.DayMonth(w, entry.Hour) + " – "), entry.Runs));
+				casualties = new CWikiSection(w.Text("WIKI_STAT_CASUALTIES_BY_WAR", "Casualties by war"));
+				casualties.Blocks.Add(new CWikiBlock { Table = losses, Note = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 			}
 		}
-		if (history.Count > 0)
-		{
-			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_EVENTS", "Select an event to read its text.") });
-		}
-		page.Sections.Add(section);
 
-		// Statistics: industry, men under arms, manpower, technologies.
+		if (History(r, tag, code) is { } history)
+		{
+			page.Sections.Add(history);
+		}
+		if (Research(r, tag, code, subject) is { } research)
+		{
+			page.Sections.Add(research);
+		}
+
+		// Statistics: industry, men under arms, manpower.
 		void Chart(string key, string english, string unit, IEnumerable<(int Day, long Value)> points, int colour)
 		{
 			var chart = new CWikiChart { Unit = unit };
@@ -297,13 +295,13 @@ public static class CWikiCountryPage
 
 		// The economy: its stockpiles a month at a time - supplies, fuel, money - and its resources; when fuel ran out.
 		long Goods(int row, string column) => months[row, CWikiRecord.C(months, column)];
-		void Stock(string key, string english, params (string Column, string Label, int Colour)[] lines)
+		void Stock(string key, string english, string unit, params (string Column, string Label, int Colour)[] lines)
 		{
 			if (monthly.Count < 2)
 			{
 				return;
 			}
-			var chart = new CWikiChart { Unit = w.Text(key + "_UNIT", english) };
+			var chart = new CWikiChart { Unit = unit };
 			foreach (var line in lines)
 			{
 				chart.Lines.Add((line.Label, line.Colour));
@@ -316,9 +314,10 @@ public static class CWikiCountryPage
 			stat.Blocks.Add(new CWikiBlock { Chart = chart });
 			page.Statistics.Add(stat);
 		}
-		Stock("WIKI_STAT_STOCKS", "Stockpiles", ("supplies", w.Text("WIKI_GOODS_SUPPLIES", "Supplies"), 0), ("fuel", w.Text("WIKI_GOODS_FUEL", "Fuel"), 1),
-			("money", w.Text("WIKI_GOODS_MONEY", "Money"), 2));
-		Stock("WIKI_STAT_RESOURCES", "Resources", ("energy", w.Text("WIKI_GOODS_ENERGY", "Energy"), 0), ("metal", w.Text("WIKI_GOODS_METAL", "Metal"), 1),
+		Stock("WIKI_STAT_STOCKS", "Stockpiles", w.Text("WIKI_STAT_STOCKS_UNIT", "Amount held"),
+			("supplies", w.Text("WIKI_GOODS_SUPPLIES", "Supplies"), 0), ("fuel", w.Text("WIKI_GOODS_FUEL", "Fuel"), 1), ("money", w.Text("WIKI_GOODS_MONEY", "Money"), 2));
+		Stock("WIKI_STAT_RESOURCES", "Resources", w.Text("WIKI_STAT_RESOURCES_UNIT", "Amount held"),
+			("energy", w.Text("WIKI_GOODS_ENERGY", "Energy"), 0), ("metal", w.Text("WIKI_GOODS_METAL", "Metal"), 1),
 			("rare_materials", w.Text("WIKI_GOODS_RARE", "Rare materials"), 2), ("crude_oil", w.Text("WIKI_GOODS_OIL", "Crude oil"), 3));
 		int dry = monthly.Skip(1).FirstOrDefault(row => Goods(row, "fuel") <= 0 && monthly.TakeWhile(x => x != row).Any(x => Goods(x, "fuel") > 0), -1);
 		if (dry >= 0)
@@ -330,7 +329,7 @@ public static class CWikiCountryPage
 		var byCause = r.LossesByCause(new[] { tag }, 0, r.State.TotalHours, r.IsDivision);
 		if (byCause.Count > 0)
 		{
-			var causes = new CWikiTable();
+			var causes = new CWikiTable { Fit = true };
 			causes.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAUSE", "Cause"), false), (w.Text("WIKI_COL_MEN", "Men"), true) });
 			foreach (var pair in byCause.OrderByDescending(p => p.Value))
 			{
@@ -341,30 +340,267 @@ public static class CWikiCountryPage
 			stat.Blocks.Add(new CWikiBlock { Table = causes, Note = w.Text("WIKI_NOTE_COUNTRY_CAUSES", "Its divisions' men, war and peace alike.") });
 			page.Statistics.Add(stat);
 		}
-		if (code != 0)
+		if (casualties is not null)
 		{
-			var tech = technology.Where(CWikiRecord.C(technology, "country"), code)
-				.GroupBy(row => OpenHOI3.Sim.CDate.FromDayNumber((int)(technology.Hours[row] / 24)).Year).OrderBy(g => g.Key).ToList();
-			if (tech.Count > 0)
-			{
-				// Each year's research by name and level; and the technologies it was the first in the world to reach a level of.
-				var research = new CWikiSection(w.Text("WIKI_STAT_TECH", "Research"));
-				research.Text(Plain(string.Join(", ", tech.Select(g => w.Text("WIKI_N_IN_YEAR", "$N$ in $YEAR$", ("N", g.Count().ToString()), ("YEAR", g.Key.ToString())))) + "."));
-				var firsts = r.FirstsOf(tag);
-				if (firsts.Count > 0)
-				{
-					research.Text(Plain(w.Text("WIKI_TECH_FIRSTS", "It was the first in the world to research $N$: $LIST$.", ("N", w.Counted(firsts.Count, "WIKI_N_TECH_LEVELS", "technology level", "technology levels")),
-						("LIST", string.Join(", ", firsts.Take(12).Select(f => $"{w.Game(f.Technology)} {f.Level}")) + (firsts.Count > 12 ? w.Text("WIKI_AND_MORE", " and more") : "")))));
-				}
-				foreach (var g in tech)
-				{
-					research.Blocks.Add(new CWikiBlock { Subheading = g.Key.ToString() });
-					research.Text(Plain(string.Join(", ", g.Select(row => $"{w.Game(r.Text(technology[row, CWikiRecord.C(technology, "technology")]))} {technology[row, CWikiRecord.C(technology, "level")]}")) + "."));
-				}
-				page.Statistics.Add(research);
-			}
+			page.Statistics.Add(casualties);
 		}
 		return page;
 	}
 
+	/// <summary>
+	/// The country's history, a year a fold holding a timeline, or null where the record holds none of it. In a day, its
+	/// wars, annexations, alliances and standing first, in bold; then events, each opening to its text; then decisions;
+	/// then the laws adopted, one entry; then the ministers appointed, one entry. An event or a decision that came again
+	/// in a year is one entry at its first day, with how often and until when; a decision whose event fired the same day
+	/// is that event's entry; an event whose title nothing localises is left out.
+	/// </summary>
+	private static CWikiSection? History(CWikiRecord r, string tag, int code)
+	{
+		if (code == 0)
+		{
+			return null;
+		}
+		CWikiWords w = r.Words;
+		CPlaythroughTable events = r.T("event"), decisions = r.T("decision"), sides = r.T("war_side"), annexed = r.T("annexed"), faction = r.T("faction");
+		CPlaythroughTable laws = r.T("law"), ministers = r.T("minister"), overlords = r.T("overlord");
+		const int Standing = 0, Event = 1, Decision = 2, Law = 3, Appointment = 4;
+		var history = new List<(long Hour, int Order, List<CWikiRun> Runs, string? Detail)>();
+		static List<CWikiRun> Strong(List<CWikiRun> runs) => runs.Select(x => x with { Bold = true }).ToList();
+		static long Day(long hour) => hour / OpenHOI3.Sim.CGameState.HoursPerDay;
+
+		foreach (int row in sides.Where(CWikiRecord.C(sides, "country"), code))
+		{
+			bool joined = sides[row, CWikiRecord.C(sides, "joined")] == 1;
+			history.Add((sides.Hours[row], Standing, Strong(Join(Plain(joined ? w.Text("WIKI_ENTERED_THE", "Entered the ") : w.Text("WIKI_LEFT_THE", "Left the ")),
+				War(r, sides[row, CWikiRecord.C(sides, "war")]))), null));
+		}
+		foreach (int row in annexed.Where(CWikiRecord.C(annexed, "by"), code))
+		{
+			history.Add((annexed.Hours[row], Standing, Strong(Join(Plain(w.Text("WIKI_ANNEXED", "Annexed ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")])))), null));
+		}
+		foreach (int row in annexed.Where(CWikiRecord.C(annexed, "country"), code))
+		{
+			history.Add((annexed.Hours[row], Standing, Strong(Join(Plain(w.Text("WIKI_ANNEXED_BY", "Annexed by ")), Country(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")])))), null));
+		}
+		foreach (int row in faction.Where(CWikiRecord.C(faction, "country"), code))
+		{
+			string to = r.Text(faction[row, CWikiRecord.C(faction, "to")]), from = r.Text(faction[row, CWikiRecord.C(faction, "from")]);
+			history.Add((faction.Hours[row], Standing, Strong(Plain(to.Length > 0
+				? w.Text("WIKI_JOINED_FACTION", "Joined the $F$", ("F", w.Game(to))) : w.Text("WIKI_LEFT_FACTION", "Left the $F$", ("F", w.Game(from))))), null));
+		}
+		foreach (int row in overlords.Where(CWikiRecord.C(overlords, "country"), code))
+		{
+			string from = r.Text(overlords[row, CWikiRecord.C(overlords, "from")]), to = r.Text(overlords[row, CWikiRecord.C(overlords, "to")]);
+			history.Add((overlords.Hours[row], Standing, Strong(to.Length > 0
+				? w.Runs("WIKI_BECAME_PUPPET", "Became a puppet of $C$", ("C", Prose(r, to)))
+				: w.Runs("WIKI_RELEASED", "Freed from $C$", ("C", Prose(r, from)))), null));
+		}
+
+		// Events by their titles, decisions by theirs; a decision whose event fired the same day under the same title -
+		// its part before a " (" or a " - " - is that event's entry.
+		var fired = new List<(long Hour, int Id, string Title, string? Body)>();
+		foreach (int row in events.Where(CWikiRecord.C(events, "country"), code))
+		{
+			int id = events[row, CWikiRecord.C(events, "event")];
+			if (r.EventTitled(id))
+			{
+				(string title, string? body) = r.EventText(id, tag, events[row, CWikiRecord.C(events, "province")]);
+				fired.Add((events.Hours[row], id, title, body));
+			}
+		}
+		var taken = new List<(long Hour, string Key, string Title)>();
+		foreach (int row in decisions.Where(CWikiRecord.C(decisions, "country"), code))
+		{
+			string decision = r.Text(decisions[row, CWikiRecord.C(decisions, "decision")]);
+			if (w.Has(decision + "_title"))
+			{
+				taken.Add((decisions.Hours[row], decision, w.Game(decision + "_title")));
+			}
+		}
+		taken.RemoveAll(d => fired.Any(e => Day(e.Hour) == Day(d.Hour) && (e.Title.StartsWith(d.Title, StringComparison.Ordinal) || Stem(e.Title) == Stem(d.Title))));
+		// What came again in a year - an event a mod fires each day - is one entry at its first day: "seven times, until 8 January".
+		void Once<T>(IEnumerable<T> items, Func<T, long> hour, Func<T, object> key, int order, Func<T, List<CWikiRun>> runs, Func<T, string?> detail)
+		{
+			foreach (var again in items.GroupBy(x => (Key: key(x), CWikiRecord.DateOf(hour(x)).Year)))
+			{
+				var all = again.ToList();
+				List<CWikiRun> said = runs(all[0]);
+				if (all.Count > 1)
+				{
+					said.Add(new CWikiRun(" — " + w.Text("WIKI_REPEATED", "$N$, until $DATE$", ("N", w.Times(all.Count)), ("DATE", CWikiWords.DayMonth(w, hour(all[^1])))), Muted: true));
+				}
+				history.Add((hour(all[0]), order, said, detail(all[0])));
+			}
+		}
+		Once(fired, e => e.Hour, e => e.Id, Event, e => Plain(e.Title), e => e.Body);
+		Once(taken, d => d.Hour, d => d.Key, Decision, d => Plain(w.Text("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", d.Title))), _ => null);
+
+		// The laws of a day, one entry: "Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)".
+		foreach (var day in laws.Where(CWikiRecord.C(laws, "country"), code).GroupBy(row => Day(laws.Hours[row])))
+		{
+			string adopted = string.Join(", ", day.Select(row => w.Text("WIKI_LAW_OF_GROUP", "$LAW$ ($GROUP$)",
+				("LAW", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")]))), ("GROUP", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "group")]))))));
+			history.Add((laws.Hours[day.First()], Law, Plain(w.Text("WIKI_ADOPTED_LAWS", "Adopted $LAWS$", ("LAWS", adopted))), null));
+		}
+
+		// A post that changed hands more than three times in a year is one entry: who held it in turn, and how often. The
+		// other appointments of a day are one entry, a minister given several posts named once: "Appointed Franz Seldte
+		// (Armament Minister), Benito Mussolini (Foreign Minister, Minister of Security)".
+		var appointed = new List<int>();
+		foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code)
+			.GroupBy(row => (Post: r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiRecord.DateOf(ministers.Hours[row]).Year)))
+		{
+			var rows = postYear.ToList();
+			if (rows.Count <= 3)
+			{
+				appointed.AddRange(rows);
+				continue;
+			}
+			var who = rows.Select(row => ministers[row, CWikiRecord.C(ministers, "minister")]).Distinct().Select(id => Minister(r, tag, id)).ToList();
+			history.Add((ministers.Hours[rows[0]], Appointment, w.Runs("WIKI_ALTERNATED", "$WHO$ held the post of $POST$ in turn; it changed hands $N$ by $DATE$",
+				("WHO", List(w, who)), ("POST", Plain(w.Game(postYear.Key.Post))), ("N", Plain(w.Times(rows.Count))),
+				("DATE", Plain(CWikiWords.DayMonth(w, ministers.Hours[rows[^1]])))), null));
+		}
+		foreach (var day in appointed.OrderBy(row => row).GroupBy(row => Day(ministers.Hours[row])))
+		{
+			var each = day.GroupBy(row => ministers[row, CWikiRecord.C(ministers, "minister")]).Select(posts => w.Runs("WIKI_MINISTER_OF_POST", "$WHO$ ($POST$)",
+				("WHO", Minister(r, tag, posts.Key)), ("POST", Plain(string.Join(", ", posts.Select(row => w.Game(r.Text(ministers[row, CWikiRecord.C(ministers, "post")])))))))).ToList();
+			var runs = new List<CWikiRun>();
+			for (int i = 0; i < each.Count; i++)
+			{
+				if (i > 0)
+				{
+					runs.Add(CWikiRun.Plain(", "));
+				}
+				runs.AddRange(each[i]);
+			}
+			history.Add((ministers.Hours[day.First()], Appointment, w.Runs("WIKI_APPOINTED", "Appointed $WHO$", ("WHO", runs)), null));
+		}
+		if (history.Count == 0)
+		{
+			return null;
+		}
+
+		// A year a fold, its entries a timeline by their days; every year open for a short history, else only the latest.
+		var ordered = history.OrderBy(h => Day(h.Hour)).ThenBy(h => h.Order).ToList();
+		var years = ordered.GroupBy(h => CWikiRecord.DateOf(h.Hour).Year).ToList();
+		var section = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
+		foreach (var year in years)
+		{
+			var timeline = new CWikiTimeline();
+			timeline.Entries.AddRange(year.Select(h => new CWikiEntry(CWikiWords.DayMonth(w, h.Hour), h.Runs, h.Detail)));
+			var fold = new CWikiFold
+			{
+				Label = year.Key.ToString(),
+				Count = w.Counted(timeline.Entries.Count, "WIKI_N_ENTRIES", "entry", "entries"),
+				Open = ordered.Count <= AllOpenUpTo || year.Key == years[^1].Key,
+			};
+			fold.Blocks.Add(new CWikiBlock { Timeline = timeline });
+			section.Blocks.Add(new CWikiBlock { Fold = fold });
+		}
+		return section;
+	}
+
+	/// <summary>A title up to its first " (" or " - ": "Danzig or War" of "Danzig or War - WAR!".</summary>
+	public static string Stem(string title)
+	{
+		int cut = title.Length;
+		foreach (string mark in new[] { " (", " - " })
+		{
+			int at = title.IndexOf(mark, StringComparison.Ordinal);
+			if (at >= 0 && at < cut)
+			{
+				cut = at;
+			}
+		}
+		return title[..cut];
+	}
+
+	/// <summary>
+	/// Whether a technology is one the research screen shows: the game declares it, in a folder the files list, and
+	/// the localisation names it. A mod's hidden technologies - BlackICE's in no folder - are not research to tell.
+	/// </summary>
+	public static bool Shown(CWikiRecord r, string technology) =>
+		r.State.Technologies.TryGetValue(technology, out var declared) && declared.Folder.Length > 0
+		&& r.State.TechnologyFolders.Contains(declared.Folder, StringComparer.OrdinalIgnoreCase) && r.Words.Has(technology);
+
+	/// <summary>
+	/// The country's research, or null where it researched nothing the research screen shows: how many levels, from
+	/// when to when, the most in a year, how many it was the first in the world to reach; then a year a fold - only the
+	/// latest open - holding a timeline with a line for each folder in the files' order, its technologies in theirs,
+	/// the levels of a year one range ("Industrial Efficiency 1–2"), a technology of one level by its name alone, and
+	/// one it was the first to reach in bold.
+	/// </summary>
+	private static CWikiSection? Research(CWikiRecord r, string tag, int code, string subject)
+	{
+		if (code == 0)
+		{
+			return null;
+		}
+		CWikiWords w = r.Words;
+		CPlaythroughTable technology = r.T("technology");
+		var rows = technology.Where(CWikiRecord.C(technology, "country"), code)
+			.Select(row => (Hour: (long)technology.Hours[row], Name: r.Text(technology[row, CWikiRecord.C(technology, "technology")]), Level: technology[row, CWikiRecord.C(technology, "level")]))
+			.Where(t => Shown(r, t.Name)).ToList();
+		if (rows.Count == 0)
+		{
+			return null;
+		}
+		var firsts = r.FirstsOf(tag).Where(f => Shown(r, f.Technology)).ToHashSet();
+		var years = rows.GroupBy(t => CWikiRecord.DateOf(t.Hour).Year).OrderBy(g => g.Key).ToList();
+		var most = years.OrderByDescending(g => g.Count()).First();
+		var section = new CWikiSection(w.Text("WIKI_SECTION_RESEARCH", "Research"));
+		string levels = w.Counted(rows.Count, "WIKI_N_TECH_LEVELS", "technology level", "technology levels");
+		string opening = years.Count == 1
+			? w.Text("WIKI_TECH_RESEARCHED_IN", "$NAME$ researched $N$ in $YEAR$.", ("NAME", subject), ("N", levels), ("YEAR", years[0].Key.ToString()))
+			: w.Text("WIKI_TECH_RESEARCHED", "$NAME$ researched $N$ between $FROM$ and $TO$, the most in $YEAR$ ($M$).", ("NAME", subject), ("N", levels),
+				("FROM", years[0].Key.ToString()), ("TO", years[^1].Key.ToString()), ("YEAR", most.Key.ToString()), ("M", most.Count().ToString()));
+		if (firsts.Count > 0)
+		{
+			opening += " " + (firsts.Count == rows.Count && rows.Count > 1
+				? w.Text("WIKI_TECH_FIRST_TO_ALL", "It was the first in the world to reach every one of them.")
+				: w.Text("WIKI_TECH_FIRST_TO_REACH", "It was the first in the world to reach $N$ of them.", ("N", w.Count(firsts.Count))));
+		}
+		section.Text(Plain(opening));
+
+		var folderAt = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		for (int i = 0; i < r.State.TechnologyFolders.Count; i++)
+		{
+			folderAt.TryAdd(r.State.TechnologyFolders[i], i);
+		}
+		var techAt = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		for (int i = 0; i < r.State.TechnologiesInOrder.Count; i++)
+		{
+			techAt.TryAdd(r.State.TechnologiesInOrder[i].Name, i);
+		}
+		foreach (var year in years)
+		{
+			var timeline = new CWikiTimeline();
+			foreach (var folder in year.GroupBy(t => r.State.Technologies[t.Name].Folder, StringComparer.OrdinalIgnoreCase).OrderBy(g => folderAt[g.Key]))
+			{
+				var runs = new List<CWikiRun>();
+				foreach (var tech in folder.GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).OrderBy(g => techAt[g.Key]))
+				{
+					var declared = r.State.Technologies[tech.Key];
+					int low = tech.Min(t => t.Level), high = tech.Max(t => t.Level);
+					string said = w.Game(declared.Name) + (declared.MaxLevel == 1 ? "" : low == high ? " " + high : $" {low}–{high}");
+					if (runs.Count > 0)
+					{
+						runs.Add(CWikiRun.Plain(", "));
+					}
+					runs.Add(new CWikiRun(said, Bold: tech.Any(t => firsts.Contains((declared.Name, t.Level)) || firsts.Contains((t.Name, t.Level)))));
+				}
+				timeline.Entries.Add(new CWikiEntry(w.Has(folder.Key) ? w.Game(folder.Key) : folder.Key, runs));
+			}
+			var fold = new CWikiFold
+			{
+				Label = year.Key.ToString(),
+				Count = w.Counted(year.Count(), "WIKI_N_LEVELS", "level", "levels"),
+				Open = year.Key == years[^1].Key,
+			};
+			fold.Blocks.Add(new CWikiBlock { Timeline = timeline });
+			section.Blocks.Add(new CWikiBlock { Fold = fold });
+		}
+		return section;
+	}
 }

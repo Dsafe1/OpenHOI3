@@ -1021,4 +1021,20 @@ public sealed class CWikiRecord
 
 	/// <summary>The war a number names: its name as the game says it.</summary>
 	public string WarName(int war) => war >= 1 && war <= State.Wars.Count ? Screens.CWarText.Name(Words.Game, State.Wars[war - 1]) : $"#{war}";
+
+	/// <summary>
+	/// Whether an event has a title its window would show as words: one the game declares, whose title the localisation
+	/// gives or is written out in the file ("Do you want revolts ?") - not a key nothing localises ("EVTNAME990000"),
+	/// which <see cref="EventText"/> would name it by.
+	/// </summary>
+	public bool EventTitled(int id)
+	{
+		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+		if (!_eventsById.TryGetValue(id, out var fired) || string.IsNullOrWhiteSpace(fired.Title))
+		{
+			return false;
+		}
+		string title = fired.Title;
+		return Words.Has(title) || title.Any(char.IsWhiteSpace) || !title.Any(c => c == '_' || char.IsDigit(c));
+	}
 }

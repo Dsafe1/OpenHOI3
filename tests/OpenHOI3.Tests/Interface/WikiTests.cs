@@ -202,9 +202,9 @@ public class WikiTests
 		Assert.Contains(country.Infobox, row => row.Label == "Head of state"
 			&& row.Value!.Single().Link!.Value.Equals(new CWikiAddress(EWikiKind.Minister, "GER-1")));
 		CWikiSection wars = country.Sections.Single(s => s.Heading == "Wars");
-		Assert.Contains("Germany fought in one war, losing 400 men in its battles on land", Says(wars.Blocks[0].Paragraph!));
+		Assert.Equal("Germany has fought in one war, losing 400 men in its battles on land.", Says(wars.Blocks[0].Paragraph!));
 		Assert.Equal("Fall Weiss", wars.Blocks[1].Table!.Rows[0].Cells[0][0].Text);
-		Assert.Contains(country.Statistics, s => s.Heading == "Casualties by war");
+		Assert.DoesNotContain(country.Statistics, s => s.Heading == "Casualties by war");
 
 		CWikiPage minister = wiki.Page(state, new CWikiAddress(EWikiKind.Minister, "GER-1"))!;
 		Assert.Equal("Erster Minister", minister.Title);
