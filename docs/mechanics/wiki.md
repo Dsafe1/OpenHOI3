@@ -615,7 +615,15 @@ is the tab's own, by page and part (above), so it stays while the page is read a
 acts as the button goes down - the library's tree node opened on the press over its arrow and on the release over its
 label, and one click opened and shut it again. A new page opens at its top. The search's names - ten as one types, a row a page, its kind on
 the right - are a list over the page under the address box; the arrows choose one, Enter or a click opens it, Escape
-shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). "Copied"
+shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). The list
+stands while the address box has the keys or the mouse is over it, and while a row is held: the press takes the keys
+from the box, and the library's plain hover answers no while an item is held, so until 2 December 2026 the list went
+at the press and its row never saw the release - a click opened nothing. The arrows reach the library through the
+window's own input (`CWikiWindow._Input`, as `CModWindows._Input`), since `Main` stops every arrow before the
+library's layer: until then neither the list's Up and Down, the box's Left and Right, nor Alt with an arrow did anything.
+Checked with a run that fed the library the scripted pointer (section 5, *Trying it*): "berlin" typed, a click on
+"Berling" opens his page where before the list vanished on the main page; Enter opens the disambiguation, and three
+Downs and an Up then Enter the second row, Berlin the German commander. "Copied"
 and "Nothing found" go after three seconds. The mouse's back and forward
 buttons and Alt with an arrow step back and forward. The window is kept on the screen. A page is made only while the
 game runs no hours (`CSession.GameBusy`), and drawn every frame; it is made again on Refresh and on a move to an
@@ -642,6 +650,10 @@ the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that ope
 took to draw over the next 60 frames, and `save:html` and `save:png` save the page as the bar's Save does (below). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
+The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
+the library's backend (`ImGuiGodot/Internal/Input.UpdateMousePos`) given the click script's last point in place of
+the real pointer, which in those runs stood off the game's window. Kept, it would let `--click=` reach the window, but
+it is a change to the library's own code; `up` and `down` were added to the click script's keys beside it, not kept.
 
 **Saving a page** (asked for on 2026-12-02: "print a wiki page (share png/pdf)"). The bar's **Save** opens a menu of two:
 

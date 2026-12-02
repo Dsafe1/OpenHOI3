@@ -397,6 +397,15 @@ public sealed partial class CWikiWindow : Node
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		// The arrows, while the window has the keys, are given to the library here, as the mod window gives them
+		// (CModWindows._Input): Main stops every arrow before the library's own layer could have it, and the search's list
+		// and Alt with an arrow ask for them.
+		if (@event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } && _hasKeys && !_clickedOutside)
+		{
+			ImGuiController.WindowInputCallback(@event);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (@event is InputEventKey { Pressed: true } key && _hasKeys && !_clickedOutside)
 		{
 			bool typing = ImGui.GetIO().WantTextInput;
@@ -911,6 +920,7 @@ public sealed partial class CWikiWindow : Node
 		if (ImGui.BeginChild("ohp_found", new Vec2(_foundWidth, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
+			bool held = false;
 			for (int i = 0; i < _found.Count; i++)
 			{
 				(CWikiAddress address, string name, string kind) = _found[i];
@@ -919,10 +929,13 @@ public sealed partial class CWikiWindow : Node
 				{
 					_go = address;
 				}
+				held |= ImGui.IsItemActive();
 				ImGui.SetCursorPos(new Vec2(Math.Max(ImGui.CalcTextSize(name).X + 16, inner - ImGui.CalcTextSize(kind).X), y));
 				Coloured(Muted, kind);
 			}
-			_overFound = ImGui.IsWindowHovered();
+			// Kept while a row is held, until its release opens it. The press takes the keys from the address box, so the
+			// list stands on this alone; and the library's plain hover answers no while an item - the row pressed - is held.
+			_overFound = held || ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 		}
 		ImGui.EndChild();
 		ImGui.PopStyleColor();
