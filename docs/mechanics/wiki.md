@@ -705,9 +705,12 @@ caret lost theirs; the window's other keys - Ctrl+F, W and T, Home, End and Esca
 in the chat had closed a tab). The mod window (`CModWindows._Input`) keeps the same rule, asked before the Wiki: it took
 every arrow while any of the library's windows had the focus, the Wiki's too, so with it shown the Wiki's rule never
 ran; it now takes a press only while its own window has the focus. It also hands the library every press over any of
-the library's windows, so the Wiki's input never sees a click on itself: a click that focuses the Wiki gives it back its
-keys as the window is drawn, not as the event comes - before, with the mod window shown, one click on the map lost the
-Wiki its keys for good. A release always reaches the library and is not taken, by both windows and with either shut:
+the library's windows, so the Wiki's input never sees a click on itself: a press over the Wiki - its title bar too,
+collapsed - gives it back its keys as the window is drawn, not as the event comes, asked of the pointer
+(`IsWindowHovered`) and not of the focus, which the library moves later in the frame and so answers for the window
+focused before the click, wherever it landed (a right click on the map had kept the keys). Before, with the mod window
+shown, one click on the map lost the Wiki its keys for good. Arrows taken for a mod's page hold the map's arrows too
+(`HoldsArrows`), as the mod window's do. A release always reaches the library and is not taken, by both windows and with either shut:
 one held in the list and let go over the map, or as the window was shut, had left the arrow held in it, the caret
 running on later.
 Checked with a run that fed the library the scripted pointer (section 5, *Trying it*): "berlin" typed, a click on

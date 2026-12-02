@@ -473,6 +473,12 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private bool TakesKeys => _hasKeys && !_clickedOutside && (!KeysElsewhere() || ImGui.GetIO().WantTextInput);
 
+	/// <summary>
+	/// Whether the window takes the arrows from the map now: a mod's page shown in it, whose lists walk by them, while it
+	/// takes keys - as the mod window holds the map's arrows while it has the keyboard (<c>CSession</c>'s scroll keys).
+	/// </summary>
+	public bool HoldsArrows => _shown && Tab.Page?.ModPage is not null && TakesKeys;
+
 	/// <summary>Back through the pages read, or forward again, each where it was left.</summary>
 	private void Step(bool forward)
 	{
@@ -525,7 +531,21 @@ public sealed partial class CWikiWindow : Node
 		bool open = true;
 		ImGui.SetNextWindowPos(new Vec2(80, 110), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new Vec2(1040, 760), ImGuiCond.FirstUseEver);
-		if (ImGui.Begin("Wiki###openhoiwiki", ref open))
+		bool began = ImGui.Begin("Wiki###openhoiwiki", ref open);
+		// A press over the window is a click on it, whether or not its event came here: with the mod window shown, that
+		// window is asked first and hands the library every press over any of the library's windows, so the Wiki's _Input
+		// never saw a click on itself and the keys, once lost to a click on the map, never came back. Asked of the
+		// pointer, not the focus, which the library gives later in the frame: the focus would answer for the window
+		// focused before the click, wherever it landed - a right click on the map kept the keys. Collapsed too, its title
+		// bar clicked.
+		if ((ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right)
+			|| ImGui.IsMouseClicked(ImGuiMouseButton.Middle))
+			&& ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem
+				| ImGuiHoveredFlags.AllowWhenBlockedByPopup))
+		{
+			_clickedOutside = false;
+		}
+		if (began)
 		{
 			PushFont(EWikiFont.Body);
 			// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
@@ -543,14 +563,6 @@ public sealed partial class CWikiWindow : Node
 			}
 			_id = 0;
 			_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
-			// A click that focused the window is a click on it, whether or not its event came here: with the mod window
-			// shown, that window is asked first and hands the library every press over any of its windows, so the Wiki's
-			// _Input never saw a click on itself and the keys, once lost to a click on the map, never came back.
-			if (_hasKeys && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right)
-				|| ImGui.IsMouseClicked(ImGuiMouseButton.Middle)))
-			{
-				_clickedOutside = false;
-			}
 			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
 			if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
 			{
