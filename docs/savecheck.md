@@ -855,6 +855,15 @@ five units and six brigades changed or gone, two units told gone, five ships sun
 `war_started`, `war_side`, `unit_renamed` and `ship_sunk` alike, 42 of 45 tables row for row, the other three parting
 with the games. With the open hour not set back, as before it was kept, the loaded game's was empty and those four
 tables lacked the war, its two sides, the renaming and the five ships: 38 of 45.
+Later that day the open hour was set beside the loaded game's **entry for entry** - each unit with its owner, province,
+higher unit, leader and name, each brigade's unit, each war's sides - where it had been a summary of counts and unit
+numbers, which a wrong name, parent or side would have passed; and `between` first calls a country into the first war
+going on, one the record knows - Germany where it may be called, into Italy's war on Ethiopia at that date - so that
+the open hour's war part, a known war's sides as the last hour saw them, is exercised: before, it read "0 wars' sides
+changed". The same: 16 entries alike, war 1's sides among them, and after three hours `war_side` alike with Germany's
+joining, 42 of 45 tables row for row, the same three parting with the games. Its control, the war part not set back
+after the load: "16 entries against 15", "straight on only: war 1: attackers ITA; defenders ETH", and `war_side`
+parting at its first row of the hour - Germany's joining war 1 lost - 41 of 45.
 Of the three, `unit_parent` was read that day, and it is not the disbanded fleet: the war drops Poland's Lwów theatre
 with its headquarters, its 3rd Army Group is left at the top of the order of battle, an orphan, and Poland's pass waits
 at its gate (`agents.md`, 2.2). The game played on puts it under the Warszawa headquarters in its second hour, the
