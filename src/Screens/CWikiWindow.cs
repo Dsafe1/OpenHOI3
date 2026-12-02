@@ -96,7 +96,7 @@ public sealed partial class CWikiWindow : Node
 	private OpenHOI3.Content.Map.CMap? _map;
 	private readonly ConditionalWeakTable<CWikiMapFrame, ImageTexture> _mapPictures = new();
 	/// <summary>A small map's picture in pixels, 3:2: about twice its width at the normal text size, so it stays sharp when larger.</summary>
-	private const int MapPictureWidth = 480, MapPictureHeight = 320;
+	private const int MapPictureWidth = 960, MapPictureHeight = 640;
 	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
 	private readonly ConditionalWeakTable<CWikiPage, Dictionary<object, int>> _parts = new();
 
@@ -2554,51 +2554,58 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
-		float gap = 10 * Em;
-		float frameWidth = (width - gap * (strip.Frames.Count - 1)) / strip.Frames.Count;
-		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
-		Vec2 origin = ImGui.GetCursorScreenPos();
-		float bottom = origin.Y + frameHeight;
-		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
-		for (int i = 0; i < strip.Frames.Count; i++)
+		// Below the floating infobox, as an encyclopedia's large picture clears it, so that it has the page's width.
+		if (ImGui.GetCursorPosY() < _floatBottom)
 		{
-			CWikiMapFrame frame = strip.Frames[i];
+			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
+			width = _fullWidth;
+		}
+		// A column of the frames, each four fifths of the width and centred, its caption under it: large enough to read.
+		float frameWidth = width * 0.8f;
+		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
+		float indent = (width - frameWidth) / 2;
+		Vec2 origin = ImGui.GetCursorScreenPos();
+		float y = origin.Y;
+		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		foreach (CWikiMapFrame frame in strip.Frames)
+		{
 			ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
 				false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, f, strip.View, MapPictureWidth, MapPictureHeight))));
-			var at = new Vec2(origin.X + i * (frameWidth + gap), origin.Y);
+			var at = new Vec2(origin.X + indent, y);
 			ImGui.SetCursorScreenPos(at);
 			Widgets.Image(picture, new Vec2(frameWidth, frameHeight));
 			draw.AddRect(at, at + new Vec2(frameWidth, frameHeight), edge);
-			// Its caption under it, wrapped to its width.
-			ImGui.SetCursorScreenPos(at + new Vec2(0, frameHeight + 4));
+			// Its caption under it, centred.
+			float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(frame.Caption).X);
+			ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, frameHeight + 4));
 			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
 			ImGui.TextColored(Muted, frame.Caption);
 			ImGui.PopTextWrapPos();
-			bottom = Math.Max(bottom, ImGui.GetCursorScreenPos().Y);
+			y = ImGui.GetCursorScreenPos().Y + 10 * Em;
 		}
-		ImGui.SetCursorScreenPos(new Vec2(origin.X, bottom + 4));
+		ImGui.SetCursorScreenPos(new Vec2(origin.X + indent, y - 6 * Em));
 		// The legend: a swatch a shade, edged so that the lightest shows on the window's dark.
 		float line = ImGui.GetTextLineHeight();
 		float swatch = line * 0.75f, drop = (line - swatch) / 2;
 		uint muted = ImGui.GetColorU32(Muted);
 		Vec2 start = ImGui.GetCursorScreenPos();
-		float x = 0, y = 0;
+		float x = 0, legendY = 0;
 		foreach ((EWikiMapRole role, string label) in strip.Legend)
 		{
 			float wide = swatch + 6 + ImGui.CalcTextSize(label).X;
-			if (x > 0 && x + wide > width)
+			if (x > 0 && x + wide > frameWidth)
 			{
 				x = 0;
-				y += line + 2;
+				legendY += line + 2;
 			}
-			Vec2 here = start + new Vec2(x, y);
+			Vec2 here = start + new Vec2(x, legendY);
 			(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
 			draw.AddRectFilled(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), ImGui.GetColorU32(new Vec4(r / 255f, g / 255f, b / 255f, 1f)));
 			draw.AddRect(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), edge);
 			draw.AddText(here + new Vec2(swatch + 6, 0), muted, label);
 			x += wide + 18 * Em;
 		}
-		ImGui.Dummy(new Vec2(width, y + line));
+		ImGui.Dummy(new Vec2(frameWidth, legendY + line));
 	}
 
 	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>

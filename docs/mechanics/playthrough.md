@@ -36,7 +36,11 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
 - **Encirclements, at a day's turn** (`CPlaythroughPockets`): the supply network's region groups - the land a country
   and those fighting beside it hold in one piece (`supply.md`, section 3.1) - make a holder's land home where its group
   holds that holder's own acting capital; an ally's land beside it is not, so a colony joined for a while to an ally's
-  homeland is never cut out of a home of its own. A **pocket** is a group that is no home, borders an enemy, holds land divisions of its holders, and was
+  homeland is never cut out of a home of its own. Land that draws on a depot without a capital of its own - a port its
+  convoys supply - is home to its holders too: no pocket, so Italy's East Africa fed by sea is not encircled, and cut from
+  the sea (its port taken; a blockade, where a mod has them) it is a pocket cut out of that home; a pocket supplied by
+  sea again ends relieved. Until 2026-12-02 such land was told as a pocket "supplied by sea" (`by_sea`), which no pocket
+  recorded since has. A **pocket** is a group that is no home, borders an enemy, holds land divisions of its holders, and was
   cut out of a home - some of its land was home at the day before's look, which keeps colonies, islands and landings
   out. **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
   Till then it is followed and nothing told; once it has lasted it is told from the hour it formed, with the divisions
