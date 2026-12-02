@@ -361,11 +361,19 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
   engagements where there were several.
 - **Commander**: the portrait the unit panel shows (`gfx/pictures/portraits/`), allegiance, service, rank by the game's
-  own names (`LAND_RANK1`...), skill ("6 (from 4)" where it changed), the command held now, the record ("94 battles: 1
-  won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits, the day he left service. His battles are
+  own names (`LAND_RANK1`...), in service ("Since the start"; "Since 3 May 1940", the day of the record's `leader_rank`
+  row from no rank, one in the record's first day counted as the start; for one not in service who has not left,
+  "Enters service on 1 June 1941", the day his history first gives him a rank, `CLeader.FirstRankDate`, on which a
+  day's pass puts him in service, where it is still to come, else "Not in service"; for one who left, "Until 1 June
+  1942", or the span from the day he entered), skill ("6 (from 4)" where it changed), the command held now, the record
+  ("94 battles: 1 won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits. His battles are
   those he led a side in and those a unit under him fought in (`battle_unit.leader`): the game names a side's
   highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none.
-  The lead counts them, won, lost and "the rest undecided". Career: the commands held - one told ("At the start
+  The lead says since when he has served ("Rommel is a commander of the German army, in service since 1 January
+  1939."; nothing of when for one in service from the start), that he "will enter service on" the day his history
+  gives, or that he is "not in service"; then counts his battles, won, lost and "the rest undecided". Career: the day
+  he entered service and the rank it gave him ("Rommel entered service on 1 January 1939, as Maj. General." - the
+  original's pass gives rank 1 whatever his history names), then the commands held - one told ("At the start
   Guderian commanded the ..."), more a table of unit, type, from, to (the unit's next leader, his next command, the
   unit's end or his leaving) and the battles his units fought in each - then one paragraph of promotions and
   reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
@@ -533,7 +541,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
   force; 25 rows shown): the commander, his rank, his skill and the most it may reach, how far his experience is to the
   next (a dash at the most), his traits, what he commands - else, muted, "No command", "Not in service" or "Left
-  service", sorted after every command - and the battles he fought and won, as on his page. Those in service first,
+  service", sorted after every command; one whose history puts him in service on a day still to come says the day,
+  "From 1 Jun 1941", and sorts among those not in service by it, before those with none - and the battles he fought
+  and won, as on his page. Those in service first,
   then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
   Germany build in 21 ms.
 - **Order of battle** (`wiki://oob/GER`, "Order of battle of Germany"; no infobox, the flag beside the title): the

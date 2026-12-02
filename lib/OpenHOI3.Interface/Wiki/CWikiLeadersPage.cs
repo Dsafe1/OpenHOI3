@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;
@@ -103,6 +104,7 @@ public static class CWikiLeadersPage
 					command = new() { new CWikiRun(why, Muted: true) };
 					// Sorted after every command, by why.
 					commandKey = "\uffff" + why;
+					Reserve(r, leader, active.Contains(leader) || left, ref command, ref commandKey);
 				}
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
@@ -129,5 +131,26 @@ public static class CWikiLeadersPage
 			page.Sections.Add(section);
 		}
 		return page;
+	}
+
+	/// <summary>
+	/// The command cell of one not in service who has not left, where his history puts him in service on a day still to
+	/// come (<see cref="CLeader.FirstRankDate"/>): "From 1 Jun 1941", sorted among those not in service by that day, before
+	/// those with none.
+	/// </summary>
+	private static void Reserve(CWikiRecord r, CLeader leader, bool inOrLeft, ref List<CWikiRun> command, ref string commandKey)
+	{
+		if (inOrLeft)
+		{
+			return;
+		}
+		if (leader.FirstRankDate is not { } day || day <= r.State.Date)
+		{
+			commandKey += " 2";
+			return;
+		}
+		CWikiWords w = r.Words;
+		command = new() { new CWikiRun(w.Text("WIKI_LEADER_FROM", "From $DATE$", ("DATE", w.ShortDate((long)day.DayNumber * CGameState.HoursPerDay))), Muted: true) };
+		commandKey += $" 1{day.Year:D4}{day.Month:D2}{day.Day:D2}";
 	}
 }
