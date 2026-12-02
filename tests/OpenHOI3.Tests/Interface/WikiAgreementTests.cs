@@ -17,7 +17,8 @@ namespace OpenHOI3.Tests.Interface;
 /// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
 /// days counted as its dates give them, as a battle's are, and a siege judged on those days; a campaign's men in the
 /// field counted, as its war's men under arms are, while each country was in the war; a country with no land told by
-/// what is so of it - the rebels, in exile, its units in the field, or gone.
+/// what is so of it - the rebels, in exile, its units in the field, or gone; a rising's pocket no encirclement, and no
+/// infobox row drawn empty.
 /// </summary>
 public class WikiAgreementTests
 {
@@ -238,6 +239,25 @@ public class WikiAgreementTests
 		czechoslovakia = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "CZE"))!;
 		Assert.Equal("No longer exists", Row(czechoslovakia, "Fate"));
 		Assert.Equal("Czechoslovakia was a country of this playthrough; it holds no land now.", Says(czechoslovakia.Lead));
+	}
+
+	[Fact]
+	public void A_risings_pocket_of_an_older_record_is_no_encirclement_and_no_row_is_drawn_empty()
+	{
+		(CGameState state, CWiki wiki) = Game();
+
+		// The rebels' pocket at Akron, as the record no longer makes one: no page, in no list and no search.
+		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "2")));
+		CWikiTable largest = wiki.Page(state, new CWikiAddress(EWikiKind.List, "largest-encirclements"))!.Sections
+			.SelectMany(s => s.Blocks).Single(b => b.Table is not null).Table!;
+		Assert.Equal(new[] { "Lodz pocket", "Kutno pocket" }, largest.Rows.Select(row => Says(row.Cells[1])).ToArray());
+		Assert.DoesNotContain(wiki.Search(state, "Akron"), found => found.Address.Kind == EWikiKind.Pocket);
+
+		// One whose encircler the record could not name: no empty row, and a lead that names nobody.
+		CWikiPage kutno = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "3"))!;
+		Assert.DoesNotContain("Encircled by", kutno.Infobox.Select(row => row.Label));
+		Assert.StartsWith("The Kutno pocket formed on 20 September 1939, when one division of Poland, 3,000 men, was cut off from its homeland. ", Says(kutno.Lead));
+		Assert.All(kutno.Infobox.Where(row => !row.Band && row.Left is null), row => Assert.NotEqual("", Says(row.Value!).Trim()));
 	}
 
 	private sealed class PointComparer : IEqualityComparer<(int Day, long[] Values)>

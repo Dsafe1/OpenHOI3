@@ -78,6 +78,9 @@ public sealed class CWiki
 		}
 		if (page is not null)
 		{
+			// An infobox row with nothing to say - a country the record could not name - is left out, never drawn empty.
+			page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
+				string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
 			page.Categories.AddRange(Categories(r).Line(page.Address));
 			if (NotesInBody)
 			{
