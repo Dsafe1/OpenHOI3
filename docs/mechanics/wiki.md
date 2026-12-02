@@ -438,11 +438,19 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     none who holds it now (`CWikiPocketMap.HolderAt`) - the **encircler's side**, the encircler or one on its side in
     the pocket's war (`WarSides`), the **trapped side**, the trapped country or one on its side, and **other**, anyone
     else or nobody; and **sea**. A country's side is the side it took in the war at any time, not only by then.
-- **Country**: a large flag; capital (none - the rebels: no row, and the lead names none: "**Partisans** was a country
-  of this playthrough; it holds no land now."), government (its type), head of state, head of government, alliance (none: no
+- **Country**: a large flag; capital (none - the rebels: no row, and the lead names none), its fate where it holds no
+  land, government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
   battle (its divisions now, else its units, else "Former units" - a link to its page; no row for a country that has
-  had none), overlord; annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
+  had none), overlord; annexed: its end and who succeeded it. **One that holds no land** is told by what is so of it
+  now: annexed, its annexation ("Annexed by Germany, 26 March 1939"), in the past; the rebels (`REB`), who never hold
+  land of their own, no fate, in the present: "**Partisans** are the rebels of this playthrough's risings; they hold no
+  land of their own. They have 211 divisions in the field."; a government in exile, or one with units still in the
+  field, "Government in exile" or "Holds no land", in the present: "**X** is a country of this playthrough[, its
+  government in exile]; it holds no land now. It still has three divisions in the field."; else "No longer exists", in
+  the past: "**Iceland** was a country of this playthrough, governed from Reykjavik; it holds no land now." Until
+  2026-12-02 the rebels and one with units were "No longer exists" too, in the past: BlackICE's Partisans of 1942 beside
+  "Order of battle: 211 divisions". In the four reference games only the rebels hold no land and have units. The lead names it with "The" where English puts one ("The **United
   Kingdom**"), its heads of state and government, the enemies of the wars it is fighting (three by name, then how many
   others), and its industry and army from the first month counted to today - the industry ending at the infobox's
   figure. Then, in this order:

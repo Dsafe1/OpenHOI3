@@ -52,7 +52,7 @@ public class WikiCountryNoCapitalTests
 		(CGameState state, CWiki wiki) = Game(rebelsHoldLand: false);
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "REB"))!;
 		Assert.DoesNotContain("Capital", page.Infobox.Select(row => row.Label));
-		Assert.Equal("Partisans was a country of this playthrough; it holds no land now.", Says(page.Lead));
+		Assert.Equal("Partisans are the rebels of this playthrough's risings; they hold no land of their own.", Says(page.Lead));
 
 		// One with a capital still names it.
 		CWikiPage germany = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
