@@ -622,6 +622,21 @@ from the box, and the library's plain hover answers no while an item is held, so
 at the press and its row never saw the release - a click opened nothing. The arrows reach the library through the
 window's own input (`CWikiWindow._Input`, as `CModWindows._Input`), since `Main` stops every arrow before the
 library's layer: until then neither the list's Up and Down, the box's Left and Right, nor Alt with an arrow did anything.
+Only those take an arrow (2 December 2026, after the merge's review), and a mod's page shown in the Wiki, whose lists
+walk by them as in the mod window: a press is the window's while it has the keys (`CWikiWindow.TakesKeys`) and a box of
+its is typed into, Alt is held or a mod's page is shown. The keys are not the window's while the console or the chat is
+open (`KeysElsewhere`) - unless a box of the window's is typed into, whose letters are the window's then (the game's
+boxes stand aside, `TypingElsewhere`), and so its arrows and keys. Before, every arrow was taken once the Wiki was
+clicked last, the Wiki being asked for input before the console and the chat, so the console's history and the chat's
+caret lost theirs; the window's other keys - Ctrl+F, W and T, Home, End and Escape - follow the same rule (Ctrl+W typed
+in the chat had closed a tab). The mod window (`CModWindows._Input`) keeps the same rule, asked before the Wiki: it took
+every arrow while any of the library's windows had the focus, the Wiki's too, so with it shown the Wiki's rule never
+ran; it now takes a press only while its own window has the focus. It also hands the library every press over any of
+the library's windows, so the Wiki's input never sees a click on itself: a click that focuses the Wiki gives it back its
+keys as the window is drawn, not as the event comes - before, with the mod window shown, one click on the map lost the
+Wiki its keys for good. A release always reaches the library and is not taken, by both windows and with either shut:
+one held in the list and let go over the map, or as the window was shut, had left the arrow held in it, the caret
+running on later.
 Checked with a run that fed the library the scripted pointer (section 5, *Trying it*): "berlin" typed, a click on
 "Berling" opens his page where before the list vanished on the main page; Enter opens the disambiguation, and three
 Downs and an Up then Enter the second row, Berlin the German commander. "Copied"

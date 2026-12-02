@@ -796,6 +796,8 @@ public partial class CSession : Node
 			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
+		// The console's and the chat's keys stay theirs while either is open, the Wiki asked for input first.
+		_wikiView.KeysElsewhere = KeysElsewhere();
 		// Alt and a click on the map: the battle's marker, the unit's counter, the province (wiki.md, section 1).
 		_mapView.WikiClicked = (battle, unit, province) =>
 			(battle is not null ? Interface.Wiki.CWikiTargets.Battle(State, battle)
@@ -811,6 +813,14 @@ public partial class CSession : Node
 		}
 		gui.TypingElsewhere ??= () => _wikiView.IsTyping;
 	}
+
+	/// <summary>
+	/// Whether the keys are the console's or the chat's, one of them open, though one of the library's windows - the
+	/// Wiki's, the mod window - was clicked last: those windows are asked for input before either (docs/mechanics/wiki.md,
+	/// section 5). Not a box of the game's that has the keyboard: a click on a library's window never reaches it, so it
+	/// keeps the keyboard, and stands aside by <c>TypingElsewhere</c> while the window is typed into.
+	/// </summary>
+	private System.Func<bool> KeysElsewhere() => () => _console?.IsOpen == true || _chat?.IsOpen == true;
 
 	/// <summary>The page of what is selected on the map: a unit, else a province; none with nothing selected.</summary>
 	private Interface.Wiki.CWikiAddress? SelectedPage()
@@ -1107,6 +1117,8 @@ public partial class CSession : Node
 			{
 				_modWindowsView = new CModWindows();
 				_modWindowsView.Setup(_localisation.Localise, ModWindows, () => GameBusy, _simulation, Player.Tag);
+				// The console's and the chat's arrows stay theirs, as the Wiki's window leaves them (MakeWiki).
+				_modWindowsView.KeysElsewhere = KeysElsewhere();
 				AddChild(_modWindowsView);
 				// The key that shows it and its look are the player's, kept with this engine's other settings; a page
 				// that offers them changes them, and they are written as they change.

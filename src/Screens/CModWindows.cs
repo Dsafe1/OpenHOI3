@@ -82,10 +82,20 @@ public sealed partial class CModWindows : Node
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
 
 	/// <summary>
-	/// Whether the window has the keyboard - it or a part of it was the last thing clicked: the arrow keys then go
-	/// through its lists and do not scroll the map.
+	/// Whether the window has the keyboard - it or a part of it, a popup of it too, was the last thing clicked: the arrow
+	/// keys then go through its lists and do not scroll the map. Its own window, as last drawn: not any window of the
+	/// library's, which the Wiki's is too - with this one shown, a click on the Wiki had made every arrow this window's.
 	/// </summary>
-	public bool HasKeyboard => _shown && ImGui.IsWindowFocused(ImGuiFocusedFlags.AnyWindow);
+	public bool HasKeyboard => _shown && _focused;
+
+	/// <summary>Whether the window, or a part or a popup of it, was focused as last drawn.</summary>
+	private bool _focused;
+
+	/// <summary>
+	/// Whether the console or the chat is open: an arrow is theirs then, though this window was clicked last, unless a
+	/// box of the window's is typed into. The session's, given when the window is made.
+	/// </summary>
+	public Func<bool> KeysElsewhere { get; set; } = () => false;
 
 	/// <summary>A picture by its path below the install, for a page that draws one.</summary>
 	public Func<string, Texture2D?>? Texture
@@ -293,10 +303,19 @@ public sealed partial class CModWindows : Node
 	///
 	/// The arrow keys go the same way while the window has the keyboard, for another reason: the program's root stops
 	/// every arrow key before Godot's own interface answers it (<c>Main._Input</c>), which is before the library's
-	/// layer too - so a list of a page never heard one, and a box of a page could not move its caret by one.
+	/// layer too - so a list of a page never heard one, and a box of a page could not move its caret by one. Not while
+	/// the console or the chat is open (<see cref="KeysElsewhere"/>), unless a box of the window's is typed into: their
+	/// history and caret are theirs, a box's letters and arrows the window's. An arrow's release always reaches the
+	/// library, the window shown or not, and is not taken - one it saw pressed is never left held in it, as the Wiki's
+	/// window has it (<c>CWikiWindow._Input</c>).
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (@event is InputEventKey { Pressed: false, Keycode: Key.Left or Key.Right or Key.Up or Key.Down })
+		{
+			ImGuiController.WindowInputCallback(@event);
+			return;
+		}
 		if (!_shown)
 		{
 			return;
@@ -315,7 +334,8 @@ public sealed partial class CModWindows : Node
 			return;
 		}
 		bool mouse = @event is InputEventMouse && ImGui.GetIO().WantCaptureMouse;
-		bool arrow = @event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } && HasKeyboard;
+		bool arrow = @event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } && HasKeyboard
+			&& (!KeysElsewhere() || ImGui.GetIO().WantTextInput);
 		if (mouse || arrow)
 		{
 			ImGuiController.WindowInputCallback(@event);
@@ -343,7 +363,9 @@ public sealed partial class CModWindows : Node
 		_resetLayout = false;
 		ImGui.SetNextWindowPos(new System.Numerics.Vector2(60, 140), when);
 		ImGui.SetNextWindowSize(new System.Numerics.Vector2(860, 620), when);
-		if (ImGui.Begin(_localise(WindowTitle) + "###openhoi_windows", ref shown))
+		bool began = ImGui.Begin(_localise(WindowTitle) + "###openhoi_windows", ref shown);
+		_focused = began && ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+		if (began)
 		{
 			if (ImGui.BeginTabBar("openhoi_groups"))
 			{

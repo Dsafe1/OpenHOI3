@@ -67,6 +67,12 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The player's folder, below which the bar's "Save" writes (<see cref="CWikiExport"/>).</summary>
 	public string UserFolder { get; set; } = "";
 
+	/// <summary>
+	/// Whether the console or the chat is open: the keys are theirs then - the console's history and caret, the chat's -
+	/// though the Wiki was clicked last. The session's, given when the window is made.
+	/// </summary>
+	public Func<bool> KeysElsewhere { get; set; } = () => false;
+
 	private CWikiExport? _export;
 	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast);
 
@@ -372,10 +378,18 @@ public sealed partial class CWikiWindow : Node
 	/// the user's hand tried on 2026-11-22. A scripted click (<c>--click=</c>) does not reach the library's window
 	/// (<c>modwindows.md</c>, section 8): what is clicked inside it is tried by hand. While the window has the keyboard -
 	/// it was clicked last, and nothing outside it since - Ctrl+F, Ctrl+W, and Home and End where nothing is typed, are
-	/// its own and reach neither the library nor the game: the game is not to scroll its map on Home while the page does.
+	/// its own and reach neither the library nor the game: the game is not to scroll its map on Home while the page does -
+	/// unless the console or the chat is open (<see cref="KeysElsewhere"/>), whose they are then.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		// An arrow's release always reaches the library, the window shown or not, and is not taken: an arrow it saw pressed
+		// is never left held in it - held in the search list as the window was shut, it ran on in the next box.
+		if (@event is InputEventKey { Pressed: false, Keycode: Key.Left or Key.Right or Key.Up or Key.Down })
+		{
+			ImGuiController.WindowInputCallback(@event);
+			return;
+		}
 		if (!_shown)
 		{
 			return;
@@ -397,16 +411,24 @@ public sealed partial class CWikiWindow : Node
 			GetViewport().SetInputAsHandled();
 			return;
 		}
-		// The arrows, while the window has the keys, are given to the library here, as the mod window gives them
-		// (CModWindows._Input): Main stops every arrow before the library's own layer could have it, and the search's list
-		// and Alt with an arrow ask for them.
-		if (@event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } && _hasKeys && !_clickedOutside)
+		// The arrows are given to the library here, as the mod window gives them (CModWindows._Input): Main stops every
+		// arrow before the library's own layer could have it. Three things of the window's ask for them - a box typed into
+		// (the address and its search list, the find box), Alt with an arrow (back and forward), and a mod's page shown in
+		// it, whose lists walk by them as in the mod window - so a press is taken only for those, while the window takes
+		// keys (TakesKeys); any other arrow is the game's, the console's or the chat's. Its release went to the library
+		// above.
+		if (@event is InputEventKey { Keycode: Key.Left or Key.Right or Key.Up or Key.Down } arrow)
 		{
-			ImGuiController.WindowInputCallback(@event);
-			GetViewport().SetInputAsHandled();
+			if (TakesKeys && (ImGui.GetIO().WantTextInput || arrow.AltPressed || Tab.Page?.ModPage is not null))
+			{
+				ImGuiController.WindowInputCallback(@event);
+				GetViewport().SetInputAsHandled();
+			}
 			return;
 		}
-		if (@event is InputEventKey { Pressed: true } key && _hasKeys && !_clickedOutside)
+		// Ctrl+F, W and T, Home, End and Escape likewise, only while the window takes keys - Ctrl+W typed in the chat had
+		// closed a tab, Home moved the page and not the console's caret.
+		if (@event is InputEventKey { Pressed: true } key && TakesKeys)
 		{
 			bool typing = ImGui.GetIO().WantTextInput;
 			bool ctrl = key.CtrlPressed || key.MetaPressed;
@@ -441,6 +463,13 @@ public sealed partial class CWikiWindow : Node
 			GetViewport().SetInputAsHandled();
 		}
 	}
+
+	/// <summary>
+	/// Whether the window's keys are its own: it has the focus, nothing outside it was clicked since, and the console or
+	/// the chat is not open - or one is, and a box of the window's is typed into: its letters are the window's then (the
+	/// game's boxes stand aside, <c>TypingElsewhere</c>), and so are its arrows and its keys.
+	/// </summary>
+	private bool TakesKeys => _hasKeys && !_clickedOutside && (!KeysElsewhere() || ImGui.GetIO().WantTextInput);
 
 	/// <summary>Back through the pages read, or forward again, each where it was left.</summary>
 	private void Step(bool forward)
@@ -510,6 +539,14 @@ public sealed partial class CWikiWindow : Node
 			}
 			_id = 0;
 			_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+			// A click that focused the window is a click on it, whether or not its event came here: with the mod window
+			// shown, that window is asked first and hands the library every press over any of its windows, so the Wiki's
+			// _Input never saw a click on itself and the keys, once lost to a click on the map, never came back.
+			if (_hasKeys && (ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right)
+				|| ImGui.IsMouseClicked(ImGuiMouseButton.Middle)))
+			{
+				_clickedOutside = false;
+			}
 			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
 			if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
 			{
