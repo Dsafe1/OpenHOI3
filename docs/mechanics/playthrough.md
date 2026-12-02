@@ -320,7 +320,12 @@ every read of the game (`modwindows.md`):
 - `tests/OpenHOI3.Tests/Sim/PlaythroughOpenHourTests.cs`: a war started, a division renamed, a fleet disbanded, a
   division deployed and a brigade moved by commands between two hours, saved and loaded, told at the next hour and the
   one after row for row as without the load - the disbanding once, as it happened; a save made on the hour keeping no
-  open hour; and the open hour written again the same after a load.
+  open hour; and the open hour written again the same after a load. And the war part and the rest of a unit's look,
+  2026-12-02: a third country called into a known war, a fourth into another and that war ended by a peace - its sides
+  as the last hour saw them kept with its end, the joiner still to be told - a division attached to a corps, the
+  corps given a general and set down in another province, and a division lent to another country, by commands but the
+  move: the open hour read back entry for entry as written, and the next two hours told row for row as without the
+  load.
 - `OpenHOI3.SaveCheck reload <install> 1936.3.1 72 enhanced`, 2026-12-01: the game saved on 1 March 1936, loaded, and
   both run 72 hours. Every row recorded before the save is the same in both, in all 35 tables, and the battles' numbers
   go on alike - battle 13, fought in the same province, is 13 in both. The two games themselves part in the first hour
