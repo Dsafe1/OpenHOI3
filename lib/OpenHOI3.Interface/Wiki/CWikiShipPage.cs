@@ -6,9 +6,9 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A ship's page (<c>docs/mechanics/wiki.md</c>, section 4): its class, country, the fleets it sailed in, the battles
-/// its fleets fought while it was in them, the ships it sank, and its fate - each from the record's brigades and
-/// sinkings (<c>brigade_created</c>, <c>brigade_moved</c>, <c>ship_sunk</c>).
+/// A ship's page (<c>docs/mechanics/wiki.md</c>, section 4): its class, country, the fleets it sailed in with the battles
+/// each fought while it was in them, those battles, the ships it sank, and its fate - each from the record's brigades
+/// and sinkings (<c>brigade_created</c>, <c>brigade_moved</c>, <c>ship_sunk</c>).
 /// </summary>
 public static class CWikiShipPage
 {
@@ -26,6 +26,7 @@ public static class CWikiShipPage
 		string type = r.Brigade(id).Type;
 		string owner = made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : r.Text(sunk[lost, CWikiRecord.C(sunk, "owner")]);
 		long since = made >= 0 ? created.Hours[made] : -1;
+		bool fromStart = since < 0 || r.AtStart(since);
 
 		// Its fleets, each from the hour it joined.
 		var fleets = new List<(long From, int Fleet)>();
@@ -40,21 +41,23 @@ public static class CWikiShipPage
 		long end = lost >= 0 ? sunk.Hours[lost] : long.MaxValue;
 		int FleetAt(long hour) => fleets.LastOrDefault(f => f.From <= hour).Fleet;
 
-		// The battles its fleets fought while it sailed in them.
-		var battles = new List<int>();
-		foreach ((long from, int fleet) in fleets)
+		// The battles its fleets fought while it sailed in them, each with the stay in a fleet it was fought in.
+		var battles = new Dictionary<int, int>();
+		for (int stay = 0; stay < fleets.Count; stay++)
 		{
+			(long from, int fleet) = fleets[stay];
 			foreach (int row in units.Where(CWikiRecord.C(units, "unit"), fleet))
 			{
 				int engagement = units[row, CWikiRecord.C(units, "battle")];
 				if (r.IsEngagement(engagement) && r.Eng(engagement).Start >= from && r.Eng(engagement).Start <= end && FleetAt(r.Eng(engagement).Start) == fleet)
 				{
-					battles.Add(r.BattleOf(engagement));
+					battles.TryAdd(r.BattleOf(engagement), stay);
 				}
 			}
 		}
-		battles = battles.Distinct().OrderBy(b => r.Eng(b).Start).ToList();
+		var order = battles.Keys.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var kills = sunk.Where(CWikiRecord.C(sunk, "by"), id);
+		int sunkIn = lost >= 0 ? sunk[lost, CWikiRecord.C(sunk, "battle")] : 0;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Ship, id.ToString()), name)
 		{
@@ -70,18 +73,27 @@ public static class CWikiShipPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TYPE", "Type"), Value = Plain(type.Length > 0 ? w.Game(type) : "–") });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_IN_SERVICE", "In service"),
-			Value = Plain(since <= 0 ? w.Text("WIKI_AT_START", "at the start") : w.Date(since)) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(battles.Count.ToString()) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(kills.Count.ToString()) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"),
-			Value = Plain(lost >= 0 ? w.Text("WIKI_SUNK_ON", "Sunk, $DATE$", ("DATE", w.Date(sunk.Hours[lost]))) : w.Text("WIKI_IN_SERVICE", "In service")) });
+			Value = Plain(fromStart ? w.Text("WIKI_AT_THE_START_CELL", "At the start") : w.Date(since)) });
+		if (battles.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(battles.Count.ToString()) });
+		}
+		if (kills.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(kills.Count.ToString()) });
+		}
+		if (lost >= 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Join(Plain(w.Text("WIKI_SUNK_DATE", "Sunk $DATE$", ("DATE", w.Date(sunk.Hours[lost])))),
+				sunkIn != 0 && r.IsEngagement(sunkIn) ? Join(Plain("\n"), Battle(r, sunkIn)) : new()) });
+		}
 
 		// Told as an encyclopedia tells a ship: present while it sails, its class in lower case, its country as running text.
 		string cls = type.Length > 0 ? w.Game(type).ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship");
 		string adjective = r.Adjective(owner);
 		page.Lead.AddRange(w.Runs(lost >= 0 ? "WIKI_SHIP_LEAD_WAS" : "WIKI_SHIP_LEAD", lost >= 0 ? "$NAME$ was $A$ $ADJ$ $CLASS$, $SINCE$. " : "$NAME$ is $A$ $ADJ$ $CLASS$, $SINCE$. ",
 			("NAME", Bold(name)), ("A", Plain(w.A(adjective))), ("ADJ", Plain(adjective)), ("CLASS", Plain(cls)),
-			("SINCE", Plain(since <= 0 || r.AtStart(since) ? w.Text("WIKI_SHIP_AT_START", "in service since before the war") : w.Text("WIKI_SHIP_SINCE", "in service since $DATE$", ("DATE", w.Date(since)))))));
+			("SINCE", Plain(fromStart ? w.Text("WIKI_SHIP_SINCE_START", "in service since the start") : w.Text("WIKI_SHIP_SINCE", "in service since $DATE$", ("DATE", w.Date(since)))))));
 		var fleetIds = fleets.Select(f => f.Fleet).Distinct().ToList();
 		if (fleetIds.Count > 0)
 		{
@@ -91,28 +103,56 @@ public static class CWikiShipPage
 				: w.Runs("WIKI_SHIP_FLEETS", "It sailed with the $FLEET$ and $N$. ", ("FLEET", Unit(r, fleetIds[^1])),
 					("N", Plain(w.Counted(fleetIds.Count - 1, "WIKI_N_OTHER_FLEETS", "other fleet", "other fleets")))));
 		}
-		page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_RECORD", "Its fleets fought $N$ while it was with them, and it sank $K$. ",
-			("N", w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true)),
-			("K", w.Counted(kills.Count, "WIKI_N_SHIPS", "ship", "ships", none: true)))));
+		// "It took part in 11 battles and sank four ships": a count of none is left out.
+		string took = battles.Count > 0 ? w.Text(lost >= 0 ? "WIKI_SHIP_TOOK_PART" : "WIKI_SHIP_HAS_TAKEN_PART", lost >= 0 ? "took part in $N$" : "has taken part in $N$",
+			("N", w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles"))) : "";
+		string sank = kills.Count > 0 ? w.Text(lost >= 0 ? "WIKI_SHIP_SANK" : "WIKI_SHIP_HAS_SUNK", lost >= 0 ? "sank $N$" : "has sunk $N$",
+			("N", w.Counted(kills.Count, "WIKI_N_SHIPS", "ship", "ships"))) : "";
+		if (took.Length + sank.Length > 0)
+		{
+			page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_DID", "It $WHAT$. ", ("WHAT", string.Join(w.Text("WIKI_LIST_AND", " and "), new[] { took, sank }.Where(x => x.Length > 0))))));
+		}
 		if (lost >= 0)
 		{
-			int battle = sunk[lost, CWikiRecord.C(sunk, "battle")];
 			int by = sunk[lost, CWikiRecord.C(sunk, "by")];
 			page.Lead.AddRange(w.Runs("WIKI_SHIP_SUNK", "It was sunk on $DATE$$BATTLE$$BY$.",
 				("DATE", Plain(w.Date(sunk.Hours[lost]))),
-				("BATTLE", battle != 0 && r.IsEngagement(battle) ? Join(Plain(w.Text("WIKI_AT_THE", " at the ")), Battle(r, battle)) : new()),
+				("BATTLE", sunkIn != 0 && r.IsEngagement(sunkIn) ? Join(Plain(w.Text("WIKI_AT_THE", " at the ")), Battle(r, sunkIn)) : new()),
 				("BY", by != 0 ? Join(Plain(w.Text("WIKI_BY", " by ")), Ship(r, by)) : new())));
 		}
 
-		// Its battles: its side's result, and what it sank in each.
-		var sankIn = kills.Where(row => sunk[row, CWikiRecord.C(sunk, "battle")] != 0 && r.IsEngagement(sunk[row, CWikiRecord.C(sunk, "battle")]))
-			.GroupBy(row => r.BattleOf(sunk[row, CWikiRecord.C(sunk, "battle")])).ToDictionary(g => g.Key, g => g.ToList());
-		if (battles.Count > 0)
+		// Its service: each fleet it sailed with, from when to when, and the battles fought while it was there. One fleet is the lead's.
+		if (fleets.Count > 1)
 		{
-			var table = new CWikiTable();
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_RESULT", "Result"), false),
-				(w.Text("WIKI_COL_SANK", "Sank"), false) });
-			foreach (int battle in battles)
+			var table = new CWikiTable { Cap = 10 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FLEET", "Fleet"), false), (w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false),
+				(w.Text("WIKI_COL_BATTLES", "Battles"), true) });
+			for (int stay = 0; stay < fleets.Count; stay++)
+			{
+				(long from, int fleet) = fleets[stay];
+				long to = stay + 1 < fleets.Count ? fleets[stay + 1].From : lost >= 0 ? sunk.Hours[lost] : -1;
+				int fought = battles.Values.Count(s => s == stay);
+				if (fought == 0 && CWikiUnitPage.Passing(r, from, to))
+				{
+					continue;
+				}
+				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, fleet), Plain(CWikiUnitPage.Begun(r, from)),
+					Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")), Plain(fought > 0 ? CWikiWords.Figure(fought) : "–") }, false));
+			}
+			if (table.Rows.Count > 1)
+			{
+				var section = new CWikiSection(w.Text("WIKI_SECTION_SERVICE", "Service"));
+				section.Blocks.Add(new CWikiBlock { Table = table });
+				page.Sections.Add(section);
+			}
+		}
+
+		// Its battles: its side's result, a dash where the record does not say which side its fleet was on.
+		if (order.Count > 0)
+		{
+			var table = new CWikiTable { Sortable = true, Cap = 15, Fit = true };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_RESULT", "Result"), false) });
+			foreach (int battle in order)
 			{
 				// Its side: the side its fleet fought on there.
 				int camp = 0;
@@ -125,50 +165,36 @@ public static class CWikiShipPage
 						break;
 					}
 				}
-				var sank = sankIn.TryGetValue(battle, out var victims) ? victims : new List<int>();
-				var named = sank.Select(row => sunk[row, CWikiRecord.C(sunk, "brigade")]).Where(v => r.Brigade(v).Name.Length > 0).Select(v => Ship(r, v)).ToList();
-				int unnamed = sank.Count - named.Count;
-				var cell = List(w, named);
-				if (unnamed > 0)
-				{
-					cell = Join(cell, Plain((named.Count > 0 ? w.Text("WIKI_AND_PLAIN_SHORT", " and ") : "") + w.Counted(unnamed, "WIKI_N_OTHER_SHIPS", "other ship", "other ships")));
-				}
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)),
-					Plain(camp == 0 ? CWikiBattlesPage.VictorName(r, battle) : CWikiUnitPage.Result(r, battle, camp)), cell.Count == 0 ? Plain("–") : cell }, false));
+				string result = camp == 0 ? "–" : CWikiUnitPage.Result(r, battle, camp);
+				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(CWikiUnitPage.Dates(r, battle)), Plain(result) }, false));
+				table.Keys.Add(new System.IComparable[] { r.BattleName(battle), r.Eng(battle).Start, result });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		// Ships it sank outside any battle, as raiders do convoys.
-		var elsewhere = kills.Where(row => sunk[row, CWikiRecord.C(sunk, "battle")] == 0 || !r.IsEngagement(sunk[row, CWikiRecord.C(sunk, "battle")])).ToList();
-		if (elsewhere.Count > 0)
+
+		// The ships it sank, in battle or out of one, as raiders sink convoys.
+		if (kills.Count > 0)
 		{
-			var table = new CWikiTable();
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_SHIP", "Ship"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_TYPE", "Type"), false),
-				(w.Text("WIKI_COL_DATE", "Date"), false) });
-			foreach (int row in elsewhere)
+				(w.Text("WIKI_COL_DATE", "Date"), false), (w.Text("WIKI_COL_BATTLE", "Battle"), false) });
+			foreach (int row in kills)
 			{
 				int victim = sunk[row, CWikiRecord.C(sunk, "brigade")];
-				table.Rows.Add((new List<List<CWikiRun>> { Ship(r, victim), Country(r, r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])),
-					Plain(w.Game(r.Text(sunk[row, CWikiRecord.C(sunk, "type")]))), Plain(w.Date(sunk.Hours[row])) }, false));
+				string tag = r.Text(sunk[row, CWikiRecord.C(sunk, "owner")]);
+				string victimType = w.Game(r.Text(sunk[row, CWikiRecord.C(sunk, "type")]));
+				int battle = sunk[row, CWikiRecord.C(sunk, "battle")];
+				bool inBattle = battle != 0 && r.IsEngagement(battle);
+				table.Rows.Add((new List<List<CWikiRun>> { Ship(r, victim),
+					tag.Length > 0 ? new List<CWikiRun> { new(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag), Flag: tag, FlagOnly: true) } : Plain("–"),
+					Plain(victimType), Plain(w.ShortDate(sunk.Hours[row])), inBattle ? Battle(r, battle) : Plain("–") }, false));
+				table.Keys.Add(new System.IComparable[] { r.ShipName(victim), r.Country(tag), victimType, (long)sunk.Hours[row], inBattle ? r.BattleName(battle) : "" });
 			}
-			var section = new CWikiSection(w.Text("WIKI_SECTION_SANK_ELSEWHERE", "Ships sunk outside battle"));
+			var section = new CWikiSection(w.Text("WIKI_SECTION_SHIPS_SUNK", "Ships sunk"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
-		}
-		// The fleets it sailed with, and when it joined each.
-		if (fleets.Count > 1)
-		{
-			var table = new CWikiTable();
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FLEET", "Fleet"), false), (w.Text("WIKI_COL_JOINED", "Joined"), false) });
-			foreach ((long from, int fleet) in fleets)
-			{
-				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, fleet), Plain(from <= 0 || r.AtStart(from) ? w.Text("WIKI_AT_THE_START", "In service at the start") : w.Date(from)) }, false));
-			}
-			var section = new CWikiSection(w.Text("WIKI_SECTION_FLEETS", "Fleets"));
-			section.Blocks.Add(new CWikiBlock { Table = table });
-			page.Statistics.Add(section);
 		}
 		return page;
 	}

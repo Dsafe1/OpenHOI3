@@ -49,8 +49,9 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
 - **Its commanders**: the game names a side's highest-ranked leader, a general under an air attack too; a page counts a
   leader only in a battle of his service - a general on land, an admiral at sea, an airman in the air.
 - **Its name** is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle over X", "Bombing of X" (`BOMBING_OF`),
-  "Air attack on X", "Air attack on shipping in X" - a sea zone with "the" ("Battle of the Northern Tyrrhenian Sea") -
-  and for a land battle, where the record says more:
+  "Air attack on X", "Air attack on shipping in X" - a sea zone with "the" ("Battle of the Northern Tyrrhenian Sea"),
+  but not one whose name begins "The " or "Cape " ("Battle of The Narrows", "Battle of Cape Finisterre") - and for a
+  land battle, where the record says more:
   - **Liberation of X**: the province passed during the battle or two days after to a country with a core there, from
     one without, and has victory points;
   - **Fall of X**: the attackers won and took it, and it is a capital or holds 10 victory points or more;
@@ -142,24 +143,48 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   ground's and weather's figures, each engagement's losses, each side's order of battle (its country only for a
   coalition) with what each unit lost.
 - **Commander**: the portrait the unit panel shows (`gfx/pictures/portraits/`), allegiance, service, rank by the game's
-  own names (`LAND_RANK1`...), skill, command held, the wars fought with their campaigns, traits, the day he left
-  service; career told - commands, promotions and reductions by rank name, skill risen or fallen, traits, leaving; his
-  battles in one sortable table - dates, kind, side, engagements led (won–lost), result for his side. A leader's sex is
+  own names (`LAND_RANK1`...), skill ("6 (from 4)" where it changed), the command held now, the record ("94 battles: 1
+  won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits, the day he left service. His battles are
+  those he led a side in and those a unit under him fought in (`battle_unit.leader`): the game names a side's
+  highest-ranked leader alone, so a general whose division fought under a corps' commander would otherwise have none.
+  The lead counts them, won, lost and "the rest undecided". Career: the commands held - one told ("At the start
+  Guderian commanded the ..."), more a table of unit, type, from, to (the unit's next leader, his next command, the
+  unit's end or his leaving) and the battles his units fought in each - then one paragraph of promotions and
+  reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
+  with their dates and his leaving. His battles in one sortable table, by when each began - dates, kind (only where
+  they are of more than one), side (attacking or defending), his command (only where more than one of his units
+  fought, or a battle was his by leading alone), the engagements he was in, the result for his side. A leader's sex is
   not in the record: the page names the leader where English would say "he" or "she".
-- **Politician**: the government screen's portrait, country, party ("a National Socialist politician"), each post with
-  its dates, personality, and who held it before and after; a table of offices only for more than one.
+- **Politician**: the government screen's portrait, country, ideology - named, not described: a mod's ideology may be a
+  noun ("National Socialism") - each post with its term ("Since the start", "3 May 1940 – present"), personality, and
+  who held it before and after; the lead in one sentence, "Adolf Hitler (National Socialist) has been Germany's head of
+  state since the start of the game"; a table of offices only for more than one; and the government as it stands, his
+  own post in bold.
 - **Unit**: its counter's symbol (`GFX_counter_` and its first brigade's type, a mod's symbols with it), country - its
-  last owner - type, active since (a unit made in the record's first day was in service at the start), fate,
-  headquarters, commanders; history told - what served in it, made in it or moved into it after (a fleet's ships by
-  name), the units ever under it, the hands it passed through, its road (how often it moved, through how many
-  provinces and countries, how far; where it first and last fought); its battles in one sortable table - dates, result
-  for its side, men lost (strength for a fleet or a wing); statistics - losses by cause, its strength each month.
-- **Ship**: its class's symbol, country, type, in service since, its last fleet and how many others, the battles they
-  fought while it sailed in them with the result and what it sank in each, ships sunk outside battle, its fate; the
-  fleets it sailed with and when, in the statistics.
-- **Province**: owner, occupier, terrain, victory points, cores; the battles fought there (sortable), the hands it
-  passed through (told for one or two, a table for more), pockets named after it, units lost there and events that
-  named it.
+  last owner - type, active ("Since the start", "6 December 1940 – present", or a span; a unit made in the record's
+  first day was in service at the start), fate only for one gone, headquarters, commanders (three, then "+N"); history
+  told - what served in it, made in it or moved into it after (a wing's groups, a land unit's brigades, a fleet's ships
+  counted), who led it (more than two a table of commander, from, to), the hands it passed through in one paragraph, its
+  road (how often it moved, through how many provinces and countries, how far; where it first and last fought); a
+  fleet's ships as a table - each stay in it, when it joined and how it left (to which fleet, or sunk); the units ever
+  under it as a table, each stay with its dates; its battles in one sortable table by when each began - dates, side,
+  result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
+  it, and its damage), a dash for none - with a total that is the lead's. A stay that began at the start and ended in
+  the record's first week, as the AI's first days shape its forces, is no row. Statistics: strength and losses - its
+  strength each month, then its losses over its service by cause, "in battle" the battles' own sum (the month rows
+  round once a month, the battles' once a battle), air attacks aside.
+- **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
+  where any, its fate with the battle it was sunk in; the lead "It took part in 11 battles and sank four ships", a
+  count of none left out; its service, each fleet it sailed with, from and to, and the battles fought while it was
+  there; its battles - dates and its side's result, a dash where the record does not say its fleet's side; the ships
+  it sank, in battle or out of one, with their country, type, date and battle.
+- **Province** (a **sea zone** so called): owner, occupier, terrain, victory points, cores, and what stands there now -
+  the buildings every game has (industry, infrastructure, air and naval base, forts, anti-aircraft guns, radar, by the
+  building that has the role where a mod moves it; "3 of 5" where damaged), resources, manpower, leadership; a mod's
+  other buildings in the statistics; the battles fought there (sortable: kind where mixed, men lost on land); its
+  history as a timeline under each year - passing from one country to another, pockets named after it, units lost
+  there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title opening
+  to their text.
 - **Encirclement**: who was trapped and by whom, when, how large, how many provinces, whether a port still supplied it,
   how it ended - relieved, broke out, destroyed, overrun, dissolved, or with the war - and every division lost in it.
 - **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
@@ -444,6 +469,10 @@ the mod window's canvas, `CImGuiCanvas`.
 - `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
   save, and `GER`, `ITA` of a nine-day BlackICE 15.1 game (its daily events one entry each; no research section - every
   technology it gained in those days is a hidden one).
+- `WikiPeopleTests`: a general credited with the battle his division fought under a higher-ranked one, his command at
+  the start told; a division's losses the same in its lead, its battles' total and its losses by cause, "one man" not
+  "1 men"; a province's history a timeline under its year, its lead's counts; a sea zone's page and a battle in The
+  Narrows named with one article.
 - `OpenHOI3.SaveCheck wiki <install> <1942 save> ...` on a 1936-1942 game: every kind of page made, its words read
   through. On 2 December three reviewers read 23 pages of it - structure, the record's use and the English - and what
   they found was mended (`openhoi3-experiment/review/` outside the repository).

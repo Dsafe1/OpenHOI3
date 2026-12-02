@@ -208,7 +208,7 @@ public class WikiTests
 
 		CWikiPage minister = wiki.Page(state, new CWikiAddress(EWikiKind.Minister, "GER-1"))!;
 		Assert.Equal("Erster Minister", minister.Title);
-		Assert.Contains("has been its head_of_state since", Says(minister.Lead));
+		Assert.Equal("Erster Minister (national_socialist) has been Germany's head_of_state since the start of the game.", Says(minister.Lead));
 		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Minister, "GER-9")));
 
 		CWikiPage countries = wiki.Page(state, CWikiAddress.Parse("wiki://countries")!.Value, "GER")!;

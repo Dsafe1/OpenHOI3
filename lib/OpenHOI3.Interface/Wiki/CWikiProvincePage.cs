@@ -1,18 +1,27 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A province's page (<c>docs/mechanics/wiki.md</c>, section 4): its owner and holder, ground, victory points and cores;
-/// what happened there - the battles fought on it, the hands it passed through, the pockets named after it, the units
-/// lost on it and the events that named it.
+/// A province's page (<c>docs/mechanics/wiki.md</c>, section 4): its owner and holder, ground, victory points, cores and
+/// what stands there now - buildings, resources, manpower, leadership; the battles fought on it as a table; and its
+/// history as a timeline - the hands it passed through, the pockets named after it, the units lost on it and the events
+/// that named it.
 /// </summary>
 public static class CWikiProvincePage
 {
+	/// <summary>A history of this many entries or fewer has every year open; a longer one only its latest.</summary>
+	private const int AllOpen = 80;
+
 	public static CWikiPage? Build(CWikiRecord r, int id)
 	{
 		if (id <= 0 || id >= r.State.Provinces.Count)
@@ -23,16 +32,13 @@ public static class CWikiProvincePage
 		var province = r.State.Province(id);
 		string name = r.Province(id);
 		string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
-		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id).OrderBy(b => r.Eng(b).Start).ToList();
+		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var control = r.ControlOf(id);
 		CPlaythroughTable removed = r.T("unit_removed"), events = r.T("event"), pockets = r.T("pocket_started");
-		var lost = Enumerable.Range(0, removed.Count).Where(row => removed[row, CWikiRecord.C(removed, "province")] == id).ToList();
-		var told = events.Where(CWikiRecord.C(events, "province"), id);
-		var pocketRows = pockets.Where(CWikiRecord.C(pockets, "province"), id);
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Province, id.ToString()), name)
 		{
-			Kind = w.Text("WIKI_KIND_PROVINCE", "Province"),
+			Kind = province.IsSea ? w.Text("WIKI_KIND_SEA_ZONE", "Sea zone") : w.Text("WIKI_KIND_PROVINCE", "Province"),
 			From = owner.Length > 0 ? Join(Plain(w.Text("WIKI_PROVINCE_OF", "A province of ")), Country(r, owner)) : new(),
 			Flag = owner.Length > 0 ? owner : null,
 			InfoboxTitle = name,
@@ -46,7 +52,7 @@ public static class CWikiProvincePage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HELD_BY", "Occupied by"), Value = Country(r, controller) });
 		}
-		if (province.Terrain is { } terrain)
+		if (province.Terrain is { } terrain && !province.IsSea)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRAIN", "Terrain"), Value = Plain(w.Game(terrain.Name)) });
 		}
@@ -59,86 +65,168 @@ public static class CWikiProvincePage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CORES", "Core of"),
 				Value = List(w, province.Cores.Select(c => Country(r, c.Value))) });
 		}
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(battles.Count.ToString()) });
+		// What stands there now, as the province view shows it: the buildings every game has - industry, infrastructure,
+		// bases, forts, anti-aircraft guns, radar - in the infobox, by the game's name; a mod's others in the statistics.
+		// Each its working level, and what is built where some of it is damaged.
+		string Level(CBuilding building) => province.BuildingLevel(building) < province.BuildingMaxLevel(building)
+			? w.Text("WIKI_BUILDING_DAMAGED", "$NOW$ of $MOST$", ("NOW", CNumberText.Trimmed(province.BuildingLevel(building))), ("MOST", CNumberText.Trimmed(province.BuildingMaxLevel(building))))
+			: CNumberText.Trimmed(province.BuildingMaxLevel(building));
+		var shown = new HashSet<CBuilding>();
+		string[] infobox = { "industry", "infra", "air_base", "naval_base", "land_fort", "coastal_fort", "anti_air", "radar_station" };
+		foreach (string key in infobox)
+		{
+			if (CBuildingRoles.Find(r.State, key) is { } building && shown.Add(building) && province.BuildingMaxLevel(building) > CFixedPoint.Zero
+				&& (w.Has(building.Key) || w.Has(key)))
+			{
+				page.Infobox.Add(new CWikiInfoRow { Label = w.Game(w.Has(building.Key) ? building.Key : key), Value = Plain(Level(building)) });
+			}
+		}
+		var others =r.State.Buildings.Where(b => !shown.Contains(b) && !infobox.Contains(b.Key) && b.ShowForProvince && w.Has(b.Key) && province.BuildingMaxLevel(b) > CFixedPoint.Zero).ToList();
+		var resources = Screens.CProvinceViewText.Resources.Where(g => province.MaxProducing[g.Goods] > CFixedPoint.Zero)
+			.Select(g => w.Text("WIKI_RESOURCE", "$NAME$ $N$", ("NAME", w.Game(g.Name)), ("N", CNumberText.Trimmed(province.MaxProducing[g.Goods])))).ToList();
+		if (resources.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESOURCES", "Resources"), Value = Plain(string.Join("\n", resources)) });
+		}
+		if (!province.IsSea && province.Manpower > CFixedPoint.Zero)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MANPOWER", "Manpower"), Value = Plain(CNumberText.Format(CManpower.OfProvince(r.State, province), 2)) });
+		}
+		if (!province.IsSea && province.Leadership > CFixedPoint.Zero)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LEADERSHIP", "Leadership"), Value = Plain(CNumberText.Format(CLeadership.OfProvince(province), 2)) });
+		}
+		if (battles.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(battles.Count.ToString()) });
+		}
 
 		page.Lead.AddRange(province.IsSea
 			? w.Runs("WIKI_SEA_LEAD", "$NAME$ is a sea zone. ", ("NAME", Bold(name)))
 			: w.Runs("WIKI_PROVINCE_LEAD", "$NAME$ is a province$OF$$POINTS$. ", ("NAME", Bold(name)),
 				("OF", owner.Length > 0 ? Join(Plain(w.Text("WIKI_OF", " of ")), Prose(r, owner)) : new()),
-				("POINTS", Plain(province.Points > 0 ? w.Text("WIKI_PROVINCE_POINTS", ", worth $N$ victory points", ("N", province.Points.ToString())) : ""))));
+				("POINTS", Plain(province.Points > 0 ? w.Text("WIKI_PROVINCE_WORTH", ", worth $N$", ("N", w.Counted(province.Points, "WIKI_N_VICTORY_POINTS", "victory point", "victory points"))) : ""))));
 		if (controller.Length > 0 && controller != owner)
 		{
 			page.Lead.AddRange(w.Runs("WIKI_PROVINCE_HELD", "It is occupied by $C$. ", ("C", Prose(r, controller))));
 		}
-		page.Lead.AddRange(Plain(CWikiWords.Capital(w.Text("WIKI_PROVINCE_RECORD", "$B$ fought there, and $HANDS$.",
-			("B", battles.Count == 1 ? w.Text("WIKI_ONE_BATTLE_WAS", "one battle was") : w.Text("WIKI_N_BATTLES_WERE", "$N$ battles were", ("N", w.CountNone(battles.Count)))),
-			("HANDS", control.Count == 0 ? w.Text("WIKI_NEVER_CHANGED_HANDS", "it never changed hands")
-				: w.Text("WIKI_CHANGED_HANDS", "it changed hands $N$", ("N", w.Times(control.Count))))))));
+		string fought = battles.Count == 1 ? w.Text("WIKI_ONE_BATTLE_WAS", "one battle was")
+			: w.Text("WIKI_N_BATTLES_WERE", "$N$ battles were", ("N", battles.Count == 0 ? w.Text("WIKI_NUMBER_0", "no") : w.Count(battles.Count)));
+		page.Lead.AddRange(Plain(CWikiWords.Capital(province.IsSea
+			? w.Text("WIKI_SEA_RECORD", "$B$ fought there.", ("B", fought))
+			: w.Text("WIKI_PROVINCE_RECORD", "$B$ fought there, and $HANDS$.", ("B", fought),
+				("HANDS", control.Count == 0 ? w.Text("WIKI_NEVER_CHANGED_HANDS", "it never changed hands")
+					: w.Text("WIKI_CHANGED_HANDS", "it changed hands $N$", ("N", w.Times(control.Count))))))));
 
 		if (battles.Count > 0)
 		{
-			var table = new CWikiTable { Sortable = true };
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
-				(w.Text("WIKI_COL_ATTACKERS", "Attackers"), false), (w.Text("WIKI_COL_DEFENDERS", "Defenders"), false), (w.Text("WIKI_COL_VICTOR", "Victor"), false) });
+			bool kinds = battles.Select(b => r.Eng(b).Kind).Distinct().Count() > 1;
+			bool land = battles.Any(b => r.Eng(b).Kind == ECombatKind.Land);
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
+			table.Columns.Add((w.Text("WIKI_COL_BATTLE", "Battle"), false));
+			table.Columns.Add((w.Text("WIKI_COL_DATES", "Dates"), false));
+			if (kinds)
+			{
+				table.Columns.Add((w.Text("WIKI_COL_KIND", "Kind"), false));
+			}
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_ATTACKERS", "Attackers"), false), (w.Text("WIKI_COL_DEFENDERS", "Defenders"), false), (w.Text("WIKI_COL_VICTOR", "Victor"), false) });
+			if (land)
+			{
+				table.Columns.Add((w.Text("WIKI_COL_MEN_LOST", "Men lost"), true));
+			}
 			foreach (int battle in battles)
 			{
-				var list = r.EngagementsOf(battle);
 				int victor = r.Victor(battle);
 				string a = r.CampCountries(battle, 1).FirstOrDefault() ?? "", d = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
 				string v = victor == 1 ? r.Adjective(a) : victor == 2 ? r.Adjective(d) : "–";
-				long end = list.Max(e => r.Eng(e).End);
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), Country(r, a), Country(r, d), Plain(v) }, false));
-				table.Keys.Add(new System.IComparable[] { r.BattleName(battle), r.Eng(list[0]).Start, r.Country(a), r.Country(d), v });
+				string kind = CWikiWords.Capital(CWikiWarPage.KindName(w, r.Eng(battle).Kind));
+				var cells = new List<List<CWikiRun>> { Battle(r, battle), Plain(CWikiUnitPage.Dates(r, battle)) };
+				var keys = new List<System.IComparable> { r.BattleName(battle), r.Eng(battle).Start };
+				if (kinds)
+				{
+					cells.Add(Plain(kind));
+					keys.Add(kind);
+				}
+				cells.AddRange(new[] { Country(r, a), Country(r, d), Plain(v) });
+				keys.AddRange(new System.IComparable[] { r.Country(a), r.Country(d), v });
+				if (land)
+				{
+					long men = r.LandMenLost(battle);
+					cells.Add(Plain(r.Eng(battle).Kind == ECombatKind.Land ? CWikiWords.Figure(men) : "–"));
+					keys.Add(men);
+				}
+				table.Rows.Add((cells, false));
+				table.Keys.Add(keys.ToArray());
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		// A change of hands or two is told; more are a table.
-		if (control.Count is > 0 and <= 2)
+
+		// Its history, in order: the hands it passed through, the pockets named after it, the units lost there - not those
+		// merged or disbanded, which are no loss - and the events that named it.
+		var history = new List<(long Hour, int Order, List<CWikiRun> Runs, string? Detail)>();
+		foreach ((long hour, string from, string to) in control)
 		{
-			var hands = new List<CWikiRun>();
-			foreach ((long hour, string from, string to) in control)
-			{
-				hands.AddRange(w.Runs("WIKI_PROVINCE_CHANGE", "On $DATE$ it passed from $FROM$ to $TO$. ", ("DATE", Plain(w.Date(hour))), ("FROM", Prose(r, from)), ("TO", Prose(r, to))));
-			}
-			page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_HANDS", "Changes of hands")).Text(hands));
+			history.Add((hour, 0, from.Length > 0
+				? w.Runs("WIKI_PASSED_FROM_TO", "Passed from $FROM$ to $TO$", ("FROM", Country(r, from)), ("TO", Country(r, to)))
+				: w.Runs("WIKI_PASSED_TO", "Passed to $TO$", ("TO", Country(r, to))), null));
 		}
-		else if (control.Count > 2)
+		foreach (int row in pockets.Where(CWikiRecord.C(pockets, "province"), id))
 		{
-			var table = new CWikiTable();
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATE", "Date"), false), (w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false) });
-			foreach ((long hour, string from, string to) in control)
+			history.Add((pockets[row, CWikiRecord.C(pockets, "formed")], 1, w.Runs("WIKI_POCKET_FORMED", "The $POCKET$ formed", ("POCKET", new List<CWikiRun>
+				{ new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString())) })), null));
+		}
+		for (int row = 0; row < removed.Count; row++)
+		{
+			var why = (EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")];
+			if (removed[row, CWikiRecord.C(removed, "province")] == id && why is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Unknown))
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Date(hour)), Country(r, from), Country(r, to) }, false));
+				string said = CWikiUnitPage.Why(w, why);
+				history.Add((removed.Hours[row], 2, Join(Unit(r, removed[row, CWikiRecord.C(removed, "unit")]),
+					Plain(" " + (said.Length > 0 ? char.ToLowerInvariant(said[0]) + said[1..] : ""))), null));
 			}
-			var section = new CWikiSection(w.Text("WIKI_SECTION_HANDS", "Changes of hands"));
+		}
+		foreach (int row in events.Where(CWikiRecord.C(events, "province"), id))
+		{
+			string tag = r.Text(events[row, CWikiRecord.C(events, "country")]);
+			(string title, string? body) = r.EventText(events[row, CWikiRecord.C(events, "event")], tag, id);
+			history.Add((events.Hours[row], 3, Join(Country(r, tag), Plain(": " + title)), body));
+		}
+		if (history.Count > 0)
+		{
+			var section = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
+			var years = history.OrderBy(h => h.Hour).ThenBy(h => h.Order).GroupBy(h => CWikiRecord.DateOf(h.Hour).Year).ToList();
+			foreach (var year in years)
+			{
+				var timeline = new CWikiTimeline();
+				foreach (var entry in year)
+				{
+					timeline.Entries.Add(new CWikiEntry(CWikiWords.DayMonth(w, entry.Hour), entry.Runs, entry.Detail));
+				}
+				var fold = new CWikiFold
+				{
+					Label = year.Key.ToString(System.Globalization.CultureInfo.InvariantCulture),
+					Count = w.Counted(timeline.Entries.Count, "WIKI_N_ENTRIES", "entry", "entries"),
+					Open = history.Count <= AllOpen || year == years[^1],
+				};
+				fold.Blocks.Add(new CWikiBlock { Timeline = timeline });
+				section.Blocks.Add(new CWikiBlock { Fold = fold });
+			}
+			page.Sections.Add(section);
+		}
+		// A mod's other buildings there, each its level.
+		if (others.Count > 0)
+		{
+			var table = new CWikiTable { Fit = true };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BUILDING", "Building"), false), (w.Text("WIKI_COL_LEVEL", "Level"), true) });
+			foreach (CBuilding building in others)
+			{
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(building.Key)), Plain(Level(building)) }, false));
+			}
+			var section = new CWikiSection(w.Text("WIKI_STAT_OTHER_BUILDINGS", "Other buildings"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
-			page.Sections.Add(section);
-		}
-		if (pocketRows.Count > 0 || lost.Count > 0 || told.Count > 0)
-		{
-			var section = new CWikiSection(w.Text("WIKI_SECTION_ALSO_HERE", "Pockets, units lost and events"));
-			foreach (int row in pocketRows)
-			{
-				section.Text(Join(Plain("• "), new List<CWikiRun> { new(CWikiPocketPage.Name(r, row),
-					new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString())) },
-					Plain(", " + w.Date(pockets[row, CWikiRecord.C(pockets, "formed")]))));
-			}
-			foreach (int row in lost.Take(30))
-			{
-				section.Text(Join(Plain("• "), Unit(r, removed[row, CWikiRecord.C(removed, "unit")]),
-					Plain(" " + w.Text("WIKI_LOST_HERE", "– $WHY$, $DATE$", ("WHY", CWikiUnitPage.Why(w, (EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")])),
-						("DATE", w.Date(removed.Hours[row]))))));
-			}
-			foreach (int row in told.Take(30))
-			{
-				string tag = r.Text(events[row, CWikiRecord.C(events, "country")]);
-				(string title, string? body) = r.EventText(events[row, CWikiRecord.C(events, "event")], tag, id);
-				section.Text(Join(Plain("• "), Country(r, tag), Plain(": "), new List<CWikiRun> { new CWikiRun(title, Detail: body) },
-					Plain(", " + w.Date(events.Hours[row]))));
-			}
-			page.Sections.Add(section);
+			page.Statistics.Add(section);
 		}
 		return page;
 	}

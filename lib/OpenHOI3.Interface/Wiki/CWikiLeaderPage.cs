@@ -7,9 +7,10 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A commander's page (<c>docs/mechanics/wiki.md</c>, section 4): who and whose, the career - commands, promotions,
-/// skill, traits - told, and the battles led as a table; in its statistics, the record and the engagements of each battle.
-/// A leader's sex is not known to the record, so the page names the leader where English would say "he" or "she".
+/// A commander's page (<c>docs/mechanics/wiki.md</c>, section 4): who and whose, the career - the commands held as a
+/// table, promotions, skill and traits told - and the battles fought as a table: those he led a side in, and those a unit
+/// under him fought in. A leader's sex is not known to the record, so the page names the leader where English would say
+/// "he" or "she".
 /// </summary>
 public static class CWikiLeaderPage
 {
@@ -21,34 +22,86 @@ public static class CWikiLeaderPage
 		}
 		CWikiWords w = r.Words;
 		CPlaythroughTable rank = r.T("leader_rank"), skill = r.T("leader_skill"), traits = r.T("leader_trait"), given = r.T("unit_leader"), ended = r.T("battle_ended");
+		CPlaythroughTable fought = r.T("battle_unit"), removed = r.T("unit_removed");
 		string name = r.Leader(id), Name = CWikiWords.Capital(name);
 		// One who left service - killed, or gone - is told in the past.
 		CPlaythroughTable leftTable = r.T("leader_left");
 		int left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), id).LastOrDefault(-1);
+		long leftAt = left >= 0 ? leftTable.Hours[left] : -1;
 		string service = leader.Type switch { ELeaderType.Land => w.Text("WIKI_SERVICE_ARMY", "army"), ELeaderType.Sea => w.Text("WIKI_SERVICE_NAVY", "navy"), _ => w.Text("WIKI_SERVICE_AIR", "air force") };
 		string tag = leader.Country?.Value ?? "";
 
-		// The battles led: by battle, the engagements led, won and lost, and how the battle ended for the camp led.
-		var byBattle = new Dictionary<int, (int Camp, int Led, int Won, int Lost, long First, long Last)>();
+		// The battles fought: by battle, the camp he fought for, the engagements he was in - a side led, or a unit of his
+		// fighting - and the units of his that fought. The game names a side's highest-ranked leader alone, so a general
+		// whose division fought under a corps' commander is found by the division's rows; and it names an army's general
+		// under an air attack too, which is not his battle (LeaderFits).
+		var byBattle = new Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)>();
+		void Count(int engagement, int camp, int unit)
+		{
+			int battle = r.BattleOf(engagement);
+			if (!byBattle.TryGetValue(battle, out var was))
+			{
+				byBattle[battle] = was = (camp, new HashSet<int>(), new List<int>());
+			}
+			was.Engagements.Add(engagement);
+			if (unit != 0 && !was.Units.Contains(unit))
+			{
+				was.Units.Add(unit);
+			}
+		}
 		foreach ((string column, int side) in new[] { ("attacker_leader", 1), ("defender_leader", 2) })
 		{
 			foreach (int row in ended.Where(CWikiRecord.C(ended, column), id))
 			{
 				var e = r.Eng(ended[row, CWikiRecord.C(ended, "battle")]);
-				// The game names a side's highest-ranked leader, an army's general under an air attack too: not his battle.
-				if (!r.LeaderFits(id, e.Kind))
+				if (r.LeaderFits(id, e.Kind))
 				{
-					continue;
+					Count(e.Number, r.Camp(e.Number, side), 0);
 				}
-				int battle = r.BattleOf(e.Number);
-				(int Camp, int Led, int Won, int Lost, long First, long Last) was = byBattle.GetValueOrDefault(battle, (r.Camp(e.Number, side), 0, 0, 0, long.MaxValue, 0L));
-				byBattle[battle] = (was.Camp, was.Led + 1, was.Won + (e.Winner == side ? 1 : 0), was.Lost + (e.Winner != 0 && e.Winner != side ? 1 : 0),
-					System.Math.Min(was.First, e.Start), System.Math.Max(was.Last, e.End));
+			}
+		}
+		foreach (int row in fought.Where(CWikiRecord.C(fought, "leader"), id))
+		{
+			int engagement = fought[row, CWikiRecord.C(fought, "battle")];
+			if (r.IsEngagement(engagement) && r.LeaderFits(id, r.Eng(engagement).Kind))
+			{
+				Count(engagement, r.Camp(engagement, fought[row, CWikiRecord.C(fought, "side")]), fought[row, CWikiRecord.C(fought, "unit")]);
 			}
 		}
 		int won = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
 		int lost = byBattle.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) != p.Value.Camp);
-		var commands = given.Where(CWikiRecord.C(given, "to"), id).Select(row => (Hour: (long)given.Hours[row], Unit: given[row, CWikiRecord.C(given, "unit")])).ToList();
+		int undecided = byBattle.Count - won - lost;
+
+		// His commands: each from the hour he was given it until the unit's next leader, his own next command, the unit's
+		// end or his leaving service; -1 while he holds it.
+		var mine = given.Where(CWikiRecord.C(given, "to"), id);
+		var commands = new List<(int Unit, long From, long To)>();
+		foreach (int row in mine)
+		{
+			int unit = given[row, CWikiRecord.C(given, "unit")];
+			var ends = new List<long>();
+			int next = given.Where(CWikiRecord.C(given, "unit"), unit).FirstOrDefault(x => x > row, -1);
+			if (next >= 0)
+			{
+				ends.Add(given.Hours[next]);
+			}
+			int another = mine.FirstOrDefault(x => x > row, -1);
+			if (another >= 0)
+			{
+				ends.Add(given.Hours[another]);
+			}
+			int gone = removed.Where(CWikiRecord.C(removed, "unit"), unit).FirstOrDefault(x => removed.Hours[x] >= given.Hours[row], -1);
+			if (gone >= 0)
+			{
+				ends.Add(removed.Hours[gone]);
+			}
+			if (leftAt >= 0)
+			{
+				ends.Add(leftAt);
+			}
+			commands.Add((unit, given.Hours[row], ends.Count > 0 ? ends.Min() : -1));
+		}
+		commands.RemoveAll(command => CWikiUnitPage.Passing(r, command.From, command.To));
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Leader, id.ToString()), name)
 		{
@@ -61,14 +114,23 @@ public static class CWikiLeaderPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLEGIANCE", "Allegiance"), Value = Country(r, tag) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SERVICE", "Service"), Value = Plain(char.ToUpperInvariant(service[0]) + service[1..]) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RANK", "Rank"), Value = Plain(Tooltips.CLeaderTooltip.RankName(w.Game, leader)) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(leader.Skill.ToString()) });
+		var skillRows = skill.Where(CWikiRecord.C(skill, "leader"), id);
+		int firstSkill = skillRows.Count > 0 ? skill[skillRows[0], CWikiRecord.C(skill, "from")] : leader.Skill;
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(firstSkill != leader.Skill
+			? w.Text("WIKI_SKILL_FROM", "$N$ (from $FROM$)", ("N", leader.Skill.ToString()), ("FROM", firstSkill.ToString())) : leader.Skill.ToString()) });
 		if (leader.Unit is { } now && left < 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDS", "Commands held"), Value = Unit(r, now.Id) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMAND", "Command"), Value = Unit(r, now.Id) });
+		}
+		if (byBattle.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RECORD", "Record"), Value = Plain(w.Text("WIKI_LEADER_RECORD", "$N$: $W$ won, $L$ lost",
+				("N", w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", CWikiWords.Figure(won)), ("L", CWikiWords.Figure(lost)))
+				+ (undecided > 0 ? w.Text("WIKI_LEADER_RECORD_UNDECIDED", ", $N$ undecided", ("N", CWikiWords.Figure(undecided))) : "")) });
 		}
 		if (left >= 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LEFT_SERVICE", "Left service"), Value = Plain(w.Date(leftTable.Hours[left])) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LEFT_SERVICE", "Left service"), Value = Plain(w.Date(leftAt)) });
 		}
 		// The wars he fought in, each with the campaigns of his battles beneath it.
 		var wars = byBattle.Keys.Select(b => r.Eng(b).War).Where(x => x != 0).Distinct().OrderBy(x => x).ToList();
@@ -82,7 +144,7 @@ public static class CWikiLeaderPage
 					runs.Add(CWikiRun.Plain("\n"));
 				}
 				runs.AddRange(War(r, war));
-				foreach (var campaign in byBattle.Keys.Where(b => r.Eng(b).War == war).Select(r.CampaignOf).Where(c => c is not null).Distinct())
+				foreach (var campaign in byBattle.Keys.Where(b => r.Eng(b).War == war).OrderBy(b => r.Eng(b).Start).Select(r.CampaignOf).Where(c => c is not null).Distinct())
 				{
 					runs.Add(CWikiRun.Plain("\n  • "));
 					runs.AddRange(CWikiBattlesPage.CampaignLink(r, campaign!));
@@ -97,76 +159,163 @@ public static class CWikiLeaderPage
 
 		page.Lead.AddRange(left >= 0
 			? w.Runs("WIKI_LEADER_WAS", "$NAME$ was a commander of the $ADJ$ $SERVICE$, until $DATE$. ",
-				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service)), ("DATE", Plain(w.Date(leftTable.Hours[left]))))
+				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service)), ("DATE", Plain(w.Date(leftAt))))
 			: w.Runs("WIKI_LEADER_IS", "$NAME$ is a commander of the $ADJ$ $SERVICE$. ",
 				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service))));
-		// "has led a side in 23 battles, winning 21 and losing none"; "in one battle, and won it"; none at all said so.
-		page.Lead.AddRange(Plain(byBattle.Count == 0
-			? w.Text("WIKI_LEADER_NO_BATTLES", "In this playthrough $NAME$ has led no side in battle yet.", ("NAME", name))
-			: byBattle.Count == 1
-				? w.Text("WIKI_LEADER_ONE_BATTLE", "In this playthrough $NAME$ has led a side in one battle, and $RESULT$ it.", ("NAME", name),
-					("RESULT", won == 1 ? w.Text("WIKI_WON", "won") : lost == 1 ? w.Text("WIKI_LOST", "lost") : w.Text("WIKI_FOUGHT", "fought")))
-				: w.Text("WIKI_LEADER_BATTLES", "In this playthrough $NAME$ has led a side in $N$, winning $W$ and losing $L$.", ("NAME", name),
-					("N", w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", w.CountNone(won)), ("L", w.CountNone(lost)))));
+		page.Lead.AddRange(Plain(Record(r, name, byBattle.Keys.ToList(), won, lost)));
 
-		// The career, told in order.
-		var career = new List<(long Hour, List<CWikiRun> Runs)>();
-		foreach ((long hour, int unit) in commands)
+		// The career: the commands held, a table where there were more than one; then promotions, skill, traits and leaving.
+		var career = new CWikiSection(w.Text("WIKI_SECTION_CAREER", "Career"));
+		var told = new List<CWikiRun>();
+		if (commands.Count == 1)
 		{
-			career.Add((hour, w.Runs("WIKI_TOOK_COMMAND", "On $DATE$ $NAME$ took command of the $UNIT$. ", ("DATE", Plain(w.Date(hour))), ("NAME", Plain(name)), ("UNIT", Unit(r, unit)))));
+			(int unit, long from, long to) = commands[0];
+			string until = to >= 0 ? w.Text("WIKI_UNTIL_DATE", ", until $DATE$", ("DATE", w.Date(to))) : "";
+			told.AddRange(r.AtStart(from)
+				? w.Runs("WIKI_COMMANDED_AT_START", "At the start $NAME$ commanded the $UNIT$$UNTIL$. ", ("NAME", Plain(Name)), ("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
+				: w.Runs("WIKI_TOOK_COMMAND", "On $DATE$ $NAME$ took command of the $UNIT$$UNTIL$. ", ("DATE", Plain(w.Date(from))), ("NAME", Plain(name)),
+					("UNIT", Unit(r, unit)), ("UNTIL", Plain(until))));
+		}
+		else if (commands.Count > 1)
+		{
+			var table = new CWikiTable { Cap = 15 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_UNIT", "Unit"), false), (w.Text("WIKI_COL_TYPE", "Type"), false), (w.Text("WIKI_COL_FROM", "From"), false),
+				(w.Text("WIKI_COL_TO", "To"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true) });
+			foreach ((int unit, long from, long to) in commands)
+			{
+				int battles = byBattle.Values.Count(v => v.Units.Contains(unit));
+				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, unit), Plain(CWikiWords.Capital(CWikiUnitPage.KindName(w, r.UnitKind(unit)))),
+					Plain(CWikiUnitPage.Begun(r, from)), Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")),
+					Plain(battles > 0 ? CWikiWords.Figure(battles) : "–") }, false));
+			}
+			career.Blocks.Add(new CWikiBlock { Table = table });
 		}
 		string RankName(int number) => number <= 0 ? w.Game("INACTIVE")
 			: w.Game((leader.Type switch { ELeaderType.Sea => "SEA_RANK", ELeaderType.Air => "AIR_RANK", _ => "LAND_RANK" }) + number);
-		foreach (int row in rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0))
+		var ranks = rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0).ToList();
+		foreach (bool up in new[] { true, false })
 		{
-			int from = rank[row, CWikiRecord.C(rank, "from")], to = rank[row, CWikiRecord.C(rank, "to")];
-			career.Add((rank.Hours[row], Plain(to > from
-				? w.Text("WIKI_PROMOTED_TO", "On $DATE$ $NAME$ was promoted to $RANK$. ", ("DATE", w.Date(rank.Hours[row])), ("NAME", name), ("RANK", RankName(to)))
-				: w.Text("WIKI_DEMOTED_TO", "On $DATE$ $NAME$ was reduced to $RANK$. ", ("DATE", w.Date(rank.Hours[row])), ("NAME", name), ("RANK", RankName(to))))));
+			var steps = ranks.Where(row => rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")] == up)
+				.Select(row => Plain(w.Text("WIKI_RANK_STEP", "to $RANK$ on $DATE$", ("RANK", RankName(rank[row, CWikiRecord.C(rank, "to")])), ("DATE", w.Date(rank.Hours[row])))))
+				.ToList();
+			if (steps.Count > 0)
+			{
+				told.AddRange(w.Runs(up ? "WIKI_PROMOTED" : "WIKI_DEMOTED", up ? "$NAME$ was promoted $STEPS$. " : "$NAME$ was reduced $STEPS$. ",
+					("NAME", Plain(Name)), ("STEPS", List(w, steps))));
+			}
 		}
-		foreach (int row in skill.Where(CWikiRecord.C(skill, "leader"), id))
+		if (skillRows.Count > 0)
 		{
-			int from = skill[row, CWikiRecord.C(skill, "from")], to = skill[row, CWikiRecord.C(skill, "to")];
-			career.Add((skill.Hours[row], Plain(w.Text(to >= from ? "WIKI_SKILL_ROSE" : "WIKI_SKILL_FELL",
-				to >= from ? "By $DATE$ $NAME$'s skill had risen to $N$. " : "By $DATE$ $NAME$'s skill had fallen to $N$. ",
-				("DATE", w.Date(skill.Hours[row])), ("NAME", name), ("N", to.ToString())))));
+			int last = skill[skillRows[^1], CWikiRecord.C(skill, "to")];
+			string verb = last > firstSkill ? w.Text("WIKI_SKILL_ROSE_VERB", "rose") : last < firstSkill ? w.Text("WIKI_SKILL_FELL_VERB", "fell")
+				: w.Text("WIKI_SKILL_CHANGED_VERB", "changed");
+			string Step(int row, bool first) => first
+				? w.Text("WIKI_SKILL_STEP_FIRST", "to $N$ on $DATE$", ("N", skill[row, CWikiRecord.C(skill, "to")].ToString()), ("DATE", w.Date(skill.Hours[row])))
+				: w.Text("WIKI_SKILL_STEP", "$N$ on $DATE$", ("N", skill[row, CWikiRecord.C(skill, "to")].ToString()), ("DATE", w.Date(skill.Hours[row])));
+			told.AddRange(Plain(skillRows.Count == 1
+				? w.Text("WIKI_SKILL_ONCE", "$NAME$'s skill $VERB$ from $FROM$ to $TO$ on $DATE$. ", ("NAME", Name), ("VERB", verb), ("FROM", firstSkill.ToString()),
+					("TO", last.ToString()), ("DATE", w.Date(skill.Hours[skillRows[0]])))
+				: w.Text("WIKI_SKILL_STEPS", "$NAME$'s skill $VERB$ from $FROM$ to $TO$: $STEPS$. ", ("NAME", Name), ("VERB", verb), ("FROM", firstSkill.ToString()),
+					("TO", last.ToString()), ("STEPS", Says(List(w, skillRows.Select((row, i) => Plain(Step(row, i == 0)))))))));
+		}
+		var earned = traits.Where(CWikiRecord.C(traits, "leader"), id);
+		if (earned.Count > 0)
+		{
+			told.AddRange(w.Runs("WIKI_EARNED_TRAITS", "$NAME$ earned $TRAITS$. ", ("NAME", Plain(Name)),
+				("TRAITS", List(w, earned.Select(row => Plain(w.Text("WIKI_TRAIT_ON", "$TRAIT$ ($DATE$)", ("TRAIT", w.Game(r.Text(traits[row, CWikiRecord.C(traits, "trait")]))),
+					("DATE", w.Date(traits.Hours[row])))))))));
 		}
 		if (left >= 0)
 		{
-			career.Add((leftTable.Hours[left], Plain(w.Text("WIKI_LEFT_SERVICE", "On $DATE$ $NAME$ left service. ", ("DATE", w.Date(leftTable.Hours[left])), ("NAME", name)))));
+			told.AddRange(Plain(w.Text("WIKI_LEFT_SERVICE_ON", "$NAME$ left service on $DATE$. ", ("NAME", Name), ("DATE", w.Date(leftAt)))));
 		}
-		foreach (int row in traits.Where(CWikiRecord.C(traits, "leader"), id))
+		if (told.Count > 0)
 		{
-			career.Add((traits.Hours[row], Plain(w.Text("WIKI_EARNED_TRAIT", "On $DATE$ $NAME$ earned the trait $TRAIT$. ", ("DATE", w.Date(traits.Hours[row])), ("NAME", name),
-				("TRAIT", w.Game(r.Text(traits[row, CWikiRecord.C(traits, "trait")])))))));
+			career.Text(told);
 		}
-		if (career.Count > 0)
+		if (career.Blocks.Count > 0)
 		{
-			page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_CAREER", "Career")).Text(career.OrderBy(c => c.Hour).SelectMany(c => c.Runs).ToList()));
+			page.Sections.Add(career);
 		}
+
+		// The battles, by when each began: the side, the engagements he was in, his units that fought, the result for his side.
 		if (byBattle.Count > 0)
 		{
-			var table = new CWikiTable { Sortable = true };
-			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_KIND", "Kind"), false),
-				(w.Text("WIKI_COL_SIDE", "Side"), false), (w.Text("WIKI_COL_LED_WON_LOST", "Engagements (won–lost)"), false), (w.Text("WIKI_COL_RESULT", "Result"), false) });
-			foreach (var pair in byBattle.OrderBy(p => p.Value.First))
+			bool kinds = byBattle.Keys.Select(b => r.Eng(b).Kind).Distinct().Count() > 1;
+			// Which of his units fought, only where it was not always the one.
+			bool units = byBattle.Values.SelectMany(v => v.Units).Distinct().Count() > 1
+				|| byBattle.Values.Any(v => v.Units.Count > 0) && byBattle.Values.Any(v => v.Units.Count == 0);
+			var table = new CWikiTable { Sortable = true, Cap = 15 };
+			table.Columns.Add((w.Text("WIKI_COL_BATTLE", "Battle"), false));
+			table.Columns.Add((w.Text("WIKI_COL_DATES", "Dates"), false));
+			if (kinds)
+			{
+				table.Columns.Add((w.Text("WIKI_COL_KIND", "Kind"), false));
+			}
+			table.Columns.Add((w.Text("WIKI_COL_SIDE", "Side"), false));
+			if (units)
+			{
+				table.Columns.Add((w.Text("WIKI_COL_COMMAND", "Command"), false));
+			}
+			table.Columns.Add((w.Text("WIKI_COL_ENGAGEMENTS", "Engagements"), true));
+			table.Columns.Add((w.Text("WIKI_COL_RESULT", "Result"), false));
+			foreach (var pair in byBattle.OrderBy(p => r.Eng(p.Key).Start).ThenBy(p => p.Key))
 			{
 				string result = CWikiUnitPage.Result(r, pair.Key, pair.Value.Camp);
-				string side = pair.Value.Camp == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender");
-				table.Rows.Add((new List<List<CWikiRun>>
+				string side = CWikiUnitPage.Side(w, pair.Value.Camp);
+				string kind = CWikiWords.Capital(CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind));
+				var cells = new List<List<CWikiRun>> { Battle(r, pair.Key), Plain(CWikiUnitPage.Dates(r, pair.Key)) };
+				var keys = new List<System.IComparable> { r.BattleName(pair.Key), r.Eng(pair.Key).Start };
+				if (kinds)
 				{
-					Battle(r, pair.Key), Plain(r.BattleDates(pair.Key)), Plain(CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind)),
-					Plain(side), Plain($"{pair.Value.Led} ({pair.Value.Won}–{pair.Value.Lost})"), Plain(result),
-				}, false));
-				table.Keys.Add(new System.IComparable[] { r.BattleName(pair.Key), r.Eng(pair.Key).Start, CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind), side, pair.Value.Led, result });
+					cells.Add(Plain(kind));
+					keys.Add(kind);
+				}
+				cells.Add(Plain(side));
+				keys.Add(side);
+				if (units)
+				{
+					cells.Add(pair.Value.Units.Count > 0 ? List(w, pair.Value.Units.Select(u => Unit(r, u))) : Plain("–"));
+					keys.Add(pair.Value.Units.Count > 0 ? r.UnitName(pair.Value.Units[0]) : "");
+				}
+				cells.Add(Plain(CWikiWords.Figure(pair.Value.Engagements.Count)));
+				keys.Add(pair.Value.Engagements.Count);
+				cells.Add(Plain(result));
+				keys.Add(result);
+				table.Rows.Add((cells, false));
+				table.Keys.Add(keys.ToArray());
 			}
 			var battles = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
-			battles.Text(Plain(w.Text("WIKI_LEADER_ENGAGEMENTS", "In all $NAME$ led $N$, winning $W$ and losing $L$.", ("NAME", name),
-				("N", w.Counted(byBattle.Sum(p => p.Value.Led), "WIKI_N_ENGAGEMENTS", "engagement", "engagements")),
-				("W", w.CountNone(byBattle.Sum(p => p.Value.Won))), ("L", w.CountNone(byBattle.Sum(p => p.Value.Lost))))));
 			battles.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(battles);
 		}
 		return page;
 	}
+
+	/// <summary>
+	/// The lead's sentence of the battles fought: "has fought 23 battles, winning 21 and losing none, the rest undecided";
+	/// "one battle, and won it"; none at all said so.
+	/// </summary>
+	private static string Record(CWikiRecord r, string name, List<int> battles, int won, int lost)
+	{
+		CWikiWords w = r.Words;
+		if (battles.Count == 0)
+		{
+			return w.Text("WIKI_LEADER_FOUGHT_NONE", "In this playthrough $NAME$ has fought no battle yet.", ("NAME", name));
+		}
+		if (battles.Count == 1)
+		{
+			return w.Text("WIKI_LEADER_FOUGHT_ONE", "In this playthrough $NAME$ has fought one battle, $RESULT$.", ("NAME", name),
+				("RESULT", won == 1 ? w.Text("WIKI_AND_WON_IT", "and won it") : lost == 1 ? w.Text("WIKI_AND_LOST_IT", "and lost it")
+					: r.BattleOver(battles[0]) ? w.Text("WIKI_WHICH_WAS_UNDECIDED", "which was not decided") : w.Text("WIKI_WHICH_GOES_ON", "which is still being fought")));
+		}
+		string counted = w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles");
+		return won + lost == 0
+			? w.Text("WIKI_LEADER_FOUGHT_UNDECIDED", "In this playthrough $NAME$ has fought $N$, none of them decided.", ("NAME", name), ("N", counted))
+			: w.Text("WIKI_LEADER_FOUGHT", "In this playthrough $NAME$ has fought $N$, winning $W$ and losing $L$$REST$.", ("NAME", name), ("N", counted),
+				("W", w.CountNone(won)), ("L", w.CountNone(lost)),
+				("REST", won + lost < battles.Count ? w.Text("WIKI_THE_REST_UNDECIDED", ", the rest undecided") : ""));
+	}
+
+	private static string Says(List<CWikiRun> runs) => string.Concat(runs.Select(x => x.Text));
 }
