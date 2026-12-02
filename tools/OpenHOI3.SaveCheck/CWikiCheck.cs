@@ -33,7 +33,8 @@ internal static class CWikiCheck
 		var wiki = new CWiki(localisation.Localise) { Map = map };
 		ShowLinks = args.Contains("links");
 		ShowDetails = args.Contains("details");
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links" && a != "details").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		ShowAll = args.Contains("all");
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0)
 		{
 			addresses.Add(CWiki.Home);
@@ -63,6 +64,9 @@ internal static class CWikiCheck
 
 	/// <summary>With <c>details</c> given, an entry's text to open is written whole, not its first words.</summary>
 	private static bool ShowDetails;
+
+	/// <summary>With <c>all</c> given, a table's every row is written, not as many as its cap shows.</summary>
+	private static bool ShowAll;
 
 	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r =>
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
@@ -115,7 +119,7 @@ internal static class CWikiCheck
 			}
 			if (block.Table is { } table)
 			{
-				int shown = table.Cap > 0 ? table.Cap : 12;
+				int shown = ShowAll ? int.MaxValue : table.Cap > 0 ? table.Cap : 12;
 				text.AppendLine($"{indent}  | " + string.Join(" | ", table.Columns.Select(c => c.Header)) + " |" + (table.Cap > 0 ? $"  [cap {table.Cap}]" : "") + (table.Fit ? "  [fit]" : ""));
 				foreach (var (cells, total) in table.Rows.Where(r => !r.Total).Take(shown).Concat(table.Rows.Where(r => r.Total)))
 				{

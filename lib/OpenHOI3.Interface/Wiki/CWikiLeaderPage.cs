@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Sim;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
@@ -28,6 +29,7 @@ public static class CWikiLeaderPage
 		CPlaythroughTable leftTable = r.T("leader_left");
 		int left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), id).LastOrDefault(-1);
 		long leftAt = left >= 0 ? leftTable.Hours[left] : -1;
+		(long entered, int enteredRank, bool active, CDate? enters) = Service(r, leader, left >= 0);
 		string service = leader.Type switch { ELeaderType.Land => w.Text("WIKI_SERVICE_ARMY", "army"), ELeaderType.Sea => w.Text("WIKI_SERVICE_NAVY", "navy"), _ => w.Text("WIKI_SERVICE_AIR", "air force") };
 		string tag = leader.Country?.Value ?? "";
 
@@ -79,6 +81,7 @@ public static class CWikiLeaderPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLEGIANCE", "Allegiance"), Value = Country(r, tag) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SERVICE", "Service"), Value = Plain(char.ToUpperInvariant(service[0]) + service[1..]) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RANK", "Rank"), Value = Plain(Tooltips.CLeaderTooltip.RankName(w.Game, leader)) });
+		page.Infobox.Add(ServiceRow(r, entered, leftAt, active, enters));
 		var skillRows = skill.Where(CWikiRecord.C(skill, "leader"), id);
 		int firstSkill = skillRows.Count > 0 ? skill[skillRows[0], CWikiRecord.C(skill, "from")] : leader.Skill;
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(firstSkill != leader.Skill
@@ -92,10 +95,6 @@ public static class CWikiLeaderPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RECORD", "Record"), Value = Plain(w.Text("WIKI_LEADER_RECORD", "$N$: $W$ won, $L$ lost",
 				("N", w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", CWikiWords.Figure(won)), ("L", CWikiWords.Figure(lost)))
 				+ (undecided > 0 ? w.Text("WIKI_LEADER_RECORD_UNDECIDED", ", $N$ undecided", ("N", CWikiWords.Figure(undecided))) : "")) });
-		}
-		if (left >= 0)
-		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LEFT_SERVICE", "Left service"), Value = Plain(w.Date(leftAt)) });
 		}
 		// The wars he fought in, each with the campaigns of his battles beneath it.
 		var wars = byBattle.Keys.Select(b => r.Eng(b).War).Where(x => x != 0).Distinct().OrderBy(x => x).ToList();
@@ -125,13 +124,17 @@ public static class CWikiLeaderPage
 		page.Lead.AddRange(left >= 0
 			? w.Runs("WIKI_LEADER_WAS", "$NAME$ was a commander of the $ADJ$ $SERVICE$, until $DATE$. ",
 				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service)), ("DATE", Plain(w.Date(leftAt))))
-			: w.Runs("WIKI_LEADER_IS", "$NAME$ is a commander of the $ADJ$ $SERVICE$. ",
-				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service))));
+			: IsLead(r, Name, tag, service, entered, active, enters));
 		page.Lead.AddRange(Plain(Record(r, name, byBattle.Keys.ToList(), won, lost)));
 
 		// The career: the commands held, a table where there were more than one; then promotions, skill, traits and leaving.
 		var career = new CWikiSection(w.Text("WIKI_SECTION_CAREER", "Career"));
 		var told = new List<CWikiRun>();
+		if (entered >= 0)
+		{
+			told.AddRange(Plain(w.Text("WIKI_ENTERED_SERVICE", "$NAME$ entered service on $DATE$, as $RANK$. ", ("NAME", Name), ("DATE", w.Date(entered)),
+				("RANK", RankName(enteredRank)))));
+		}
 		if (commands.Count == 1)
 		{
 			(int unit, long from, long to) = commands[0];
@@ -356,4 +359,60 @@ public static class CWikiLeaderPage
 	}
 
 	private static string Says(List<CWikiRun> runs) => string.Concat(runs.Select(x => x.Text));
+
+	/// <summary>
+	/// When he came into service, as the record and his history tell it: the hour of the record's row that put him in
+	/// service from no rank, and the rank it gave - -1 where there is none, or it was in the record's first day, so in
+	/// service from the start or never yet; whether he is in service now; and, for one not in service who has not left,
+	/// the day his history first gives him a rank, on which a day's pass puts him in service, where it is still to come.
+	/// </summary>
+	private static (long Entered, int Rank, bool Active, CDate? Enters) Service(CWikiRecord r, CLeader leader, bool left)
+	{
+		CPlaythroughTable rank = r.T("leader_rank");
+		int row = rank.Where(CWikiRecord.C(rank, "leader"), leader.Id)
+			.FirstOrDefault(x => rank[x, CWikiRecord.C(rank, "from")] == 0 && rank[x, CWikiRecord.C(rank, "to")] > 0, -1);
+		bool entered = row >= 0 && !r.AtStart(rank.Hours[row]);
+		bool active = leader.Unit is not null
+			|| leader.Country is { } tag && r.State.Country(tag) is { } country && country.ActiveLeaders.Contains(leader);
+		CDate? enters = !active && !left && leader.FirstRankDate is { } first && first > r.State.Date ? first : null;
+		return (entered ? rank.Hours[row] : -1, entered ? rank[row, CWikiRecord.C(rank, "to")] : 0, active, enters);
+	}
+
+	/// <summary>
+	/// The infobox's "In service": since the start or since the day the record put him in service; for one who left, until
+	/// that day, or the span; for one not in service, the day his history puts him in it, or that he is not.
+	/// </summary>
+	private static CWikiInfoRow ServiceRow(CWikiRecord r, long entered, long leftAt, bool active, CDate? enters)
+	{
+		CWikiWords w = r.Words;
+		string value = leftAt >= 0
+			? entered >= 0 ? w.Span(entered, leftAt) : w.Text("WIKI_SERVICE_UNTIL", "Until $DATE$", ("DATE", w.Date(leftAt)))
+			: active
+				? entered >= 0 ? w.Text("WIKI_SERVICE_SINCE", "Since $DATE$", ("DATE", w.Date(entered))) : w.Text("WIKI_SERVICE_SINCE_START", "Since the start")
+				: enters is { } day ? w.Text("WIKI_SERVICE_ENTERS", "Enters service on $DATE$", ("DATE", w.Date(day)))
+				: w.Text("WIKI_LEADER_RESERVE", "Not in service");
+		return new CWikiInfoRow { Label = w.Text("WIKI_INFO_IN_SERVICE", "In service"), Value = Plain(value) };
+	}
+
+	/// <summary>
+	/// The lead's first sentence for one who has not left service: what he is, and since when, the day he will enter
+	/// service, or that he is not in it. One in service from the start is told nothing of when.
+	/// </summary>
+	private static List<CWikiRun> IsLead(CWikiRecord r, string Name, string tag, string service, long entered, bool active, CDate? enters)
+	{
+		CWikiWords w = r.Words;
+		var name = ("NAME", Bold(Name));
+		var adjective = ("ADJ", Plain(r.Adjective(tag)));
+		var what = ("SERVICE", Plain(service));
+		if (active)
+		{
+			return entered >= 0
+				? w.Runs("WIKI_LEADER_IS_SINCE", "$NAME$ is a commander of the $ADJ$ $SERVICE$, in service since $DATE$. ", name, adjective, what, ("DATE", Plain(w.Date(entered))))
+				: w.Runs("WIKI_LEADER_IS", "$NAME$ is a commander of the $ADJ$ $SERVICE$. ", name, adjective, what);
+		}
+		return enters is { } day
+			? w.Runs("WIKI_LEADER_WILL_ENTER", "$NAME$ is a commander of the $ADJ$ $SERVICE$ who will enter service on $DATE$. ", name, adjective, what,
+				("DATE", Plain(w.Date(day))))
+			: w.Runs("WIKI_LEADER_IS_RESERVE", "$NAME$ is a commander of the $ADJ$ $SERVICE$, not in service. ", name, adjective, what);
+	}
 }
