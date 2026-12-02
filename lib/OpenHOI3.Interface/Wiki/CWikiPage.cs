@@ -61,4 +61,10 @@ public sealed class CWikiPage
 	public List<CWikiSection> Sections { get; } = new();
 
 	public List<CWikiSection> Statistics { get; } = new();
+
+	/// <summary>
+	/// Whether the page has an infobox to draw: a title, a row, a flag or a picture. A list page - the countries', the
+	/// mods' index, a search's results - has none, and its tables take the page's width.
+	/// </summary>
+	public bool HasInfobox => InfoboxTitle.Length > 0 || Infobox.Count > 0 || InfoboxFlag is not null || Picture is not null;
 }

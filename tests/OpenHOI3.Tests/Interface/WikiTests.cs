@@ -292,7 +292,7 @@ public class WikiTests
 		CWikiPage index = wiki.Page(state, CWikiAddress.Parse("wiki://pages")!.Value, "GER")!;
 		Assert.Equal(new[] { "BICE_GROUP_COUNTRY", "BICE_GROUP_INSPECTOR" }, index.Sections.Select(x => x.Heading));
 		Assert.Equal(new[] { "BICE_WIN_CONVERSION", "BICE_WIKI_FUEL" },
-			index.Sections[0].Blocks.Select(b => b.Paragraph!.Single(x => x.Link is not null).Text));
+			index.Sections[0].Blocks.Single().Table!.Rows.Select(row => row.Cells[0].Single(x => x.Link is not null).Text));
 		Assert.Single(wiki.Page(state, new CWikiAddress(EWikiKind.Pages, "BICE_GROUP_INSPECTOR"), "GER")!.Sections);
 
 		// A window page is a page of the Wiki's drawn by its own Lua.

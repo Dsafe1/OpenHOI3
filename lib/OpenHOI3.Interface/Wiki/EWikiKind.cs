@@ -40,4 +40,10 @@ public enum EWikiKind
 
 	/// <summary>An article a mod writes for the Wiki: <c>wiki://article/</c> and its file's name.</summary>
 	Article,
+
+	/// <summary>
+	/// The pages a search finds, a section of each kind: <c>wiki://search/</c> and the text as typed, spaces and all
+	/// (<c>wiki://search/battle of berlin</c>); one escaped as a link escapes it (<c>%20</c>) is read the same.
+	/// </summary>
+	Search,
 }

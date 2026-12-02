@@ -83,25 +83,46 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (`wiki://campaign/6876`); a list of battles (`wiki://battles/war-5`, `wiki://battles/campaign-6876`); a battle's number
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
-the number being his country's alone); a country's tag; and `wiki://countries`. They are the record's own, the same in
-every copy of a playthrough, so a link copied by one player opens the same page for another in the same game.
+the number being his country's alone); a country's tag; `wiki://countries`; and a search's results,
+`wiki://search/<text>` - the text as typed, spaces and all (`wiki://search/battle of berlin`), and one escaped as a link
+escapes it (`%20`) read the same. They are the record's own, the same in every copy of a playthrough, so a link copied
+by one player opens the same page for another in the same game.
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, battles, commanders, politicians (those the record saw take
-a post, and those in office), provinces, units and ships; each result with its kind beside it.
+a post, and those in office), provinces, units and ships; each result with its kind beside it. Best first: a name that
+is the text typed, spaces aside, before all others ("berlin" finds the province before Chamberlin); then by kind - a war,
+a campaign or a mod's page, a country, a battle, a commander or a politician, a province, a unit or a ship; a name that
+begins with the first word before one that only holds it; the shorter first.
+
+**The results page**, `wiki://search/<text>`, lists up to 200 of them, a section of each kind ("Battles (6)") in that
+order, each a narrow table of the names and what tells them apart - a battle's year, a commander's, a politician's, a
+unit's or a ship's country - under a lead that counts them ("Seven pages match “berlin”."), or says "No page is named
+“…”." The window opens it on Enter when no page is named the text exactly.
 
 ## 4. The pages
 
-Each: an infobox (right), its kind and title, a lead, sections that tell, and **Statistics**, a chapter at the end.
+Each: an infobox (right), its kind and title, a lead, sections that tell, and **Statistics**, a chapter at the end. A
+list page - the countries', the mods' index, a search's results - has no infobox, its lead saying the counts one would
+repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
 
 - **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox: a welcome with the count of
-  wars, battles, commanders, units and countries; from today's featured battle (the bloodiest on land); in the news (the
-  bloodiest land battles of the last two months, the latest wars and annexations, each a sentence); on this day in
-  earlier years; did you know (the largest pocket, the longest battle, the commander and the unit in most engagements,
-  the division that marched furthest, the deadliest convoy raider); every war; the great powers by industry, and links to
-  every country and the player's.
-- **Countries**: every country that holds land now or that the record saw annexed or at war, in a sortable table -
-  capital, alliance, industry, wars, battles, standing, a puppet of whom, or annexed and when.
+  wars, battles, commanders, units and countries. On the left: from today's featured battle - the bloodiest finished on
+  land, if it was fought over two engagements or more or cost a thousand men or more, else no box - ending in a link to
+  its article; did you know, a list of at most five - the largest pocket, the longest battle, the commander and the unit
+  in most engagements, the division that marched furthest, the deadliest convoy raider - each only where its figure is
+  above two and no other shares it, and none of the featured battle or its place again; every war, the latest first, a
+  narrow table of its name and its years muted ("1939 – present", "since the start" for one fought as the record
+  began). On the right: in the news, a timeline of short dates ("31 Dec") - the six bloodiest land battles that ended in
+  the last two months, and the wars broken out and countries annexed in the same two months, at most eight - or
+  "Nothing of note in the last two months."; on this day, a timeline by year of the land battles begun on this day in
+  earlier years that cost 500 men or more, at most five, no box where there are none; the great powers, the eight
+  holding most industry in a narrow table - country, alliance, IC - and a line "Every country · Your country". The mods'
+  pages are a box under them (section 6.2).
+- **Countries**: every country that holds land now or that the record saw annexed or at war, in two sortable tables,
+  25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
+  overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles. A
+  figure of nothing is a muted dash.
 - **War**: dates (before the record's first day for one already being fought), belligerents, its leading countries'
   heads of state and the foremost commander of each service, losses - men, warships, convoy ships; its campaigns, each a
   link; its major battles - the bloodiest ten on land - and a link to them all; its ten largest encirclements; the war on
@@ -215,9 +236,10 @@ Info, Inspector, Stats, Options, Help - is in the Wiki as it is, and stays in it
   page opens and then every two seconds while it is shown, never while the game's hours run. What it orders is posted
   as the player's orders are.
 - **Where it is listed.** By its `group` (its tab), in that tab's order:
-  - at `wiki://pages`, all tabs;
-  - at `wiki://pages/<group key>`, one tab;
-  - in the main page's "From the mods" box;
+  - at `wiki://pages`, "Mods' pages", all tabs: a lead that counts them ("The mods add five pages in three groups."),
+    and each tab a section with a narrow table of its pages - the title, a link, and "Window page" or "Article";
+  - at `wiki://pages/<group key>`, one tab, the same, its line under the title leading back to all of them;
+  - in the main page's "From the mods" box, a list of the tabs with their counts muted, and a link to them all;
   - in search, by its localised title.
 - **Settings.** A page that reads or sets the mod window's settings (`OpenHOI3.Window`) reaches the same settings from
   the Wiki.
@@ -300,8 +322,8 @@ true`). Its `lead` and `infobox` are not used.
 
 ### 6.6 The addresses
 
-`wiki://main`, `wiki://countries`, `wiki://pages` (and `wiki://pages/<key>`), and `wiki://<kind>/<id>` for every kind
-in 6.5, plus `wiki://page/<name>` (a window page) and `wiki://article/<name>` (an article). Ids are the record's own
+`wiki://main`, `wiki://countries`, `wiki://pages` (and `wiki://pages/<key>`), `wiki://search/<text>` (section 3), and
+`wiki://<kind>/<id>` for every kind in 6.5, plus `wiki://page/<name>` (a window page) and `wiki://article/<name>` (an article). Ids are the record's own
 and the game's - a unit's and a leader's are the ones the game gives them - so a page can build an address from what
 it reads.
 
@@ -395,6 +417,11 @@ the mod window's canvas, `CImGuiCanvas`.
   box, search. `LuaWikiTests`: an article a file, by category and order; one that adds; its content back from the Lua
   with tabs and line breaks whole; a file without `Build` reported; an article reading the game through
   `OpenHOI3.CountryFlags`; a window page's `OpenHOI3.Wiki.Open`.
+- `WikiFrontTests`: the main page's featured battle counted once ("in one engagement"), a skirmish not featured, the
+  news as a timeline of short dates, the wars and the great powers as narrow tables; the countries in two tables with
+  no infobox, a muted dash for nothing, the annexed with when and by whom; a name typed whole first in search, the
+  results page and its address, spaces escaped or not; the mods' index as tables, a group's page leading back, the main
+  page's box a list.
 - In the client, 2026-12-02, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
   window pages by tab and its article; a window page drawn in the Wiki by its Lua. BlackICE's own utility pages wait
   for the mod's files.
