@@ -172,56 +172,208 @@ buttons and Alt with an arrow step back and forward. The window is kept on the s
 game runs no hours (`CSession.GameBusy`), and kept and drawn every frame; it is made again on Refresh and on every move.
 A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
 
-## 6. What mods add
+## 6. Modding the Wiki
 
-The Wiki is open to mods three ways, each by a file being there - nothing registers in one file, so a submod adds or
-replaces one by its own (the rule of `modwindows.md`, section 1). All of it is an enhanced game's, from the folders
-played, run in the screens' Lua state as the mod window's pages are; a game whose folders hold none of these files
-starts no Lua for the Wiki.
+The Wiki is open to mods: what a mod adds appears in it beside the Wiki's own pages, with no change to the engine. This
+section is the modder's guide; it is also the spec of what the engine does with what a mod gives.
 
-**A mod window's pages are pages of the Wiki.** Every page of `script/openhoi/windows/` (`modwindows.md`) is a page at
-`wiki://page/` and its name - `wiki://page/country_info/conversion` - drawn by its own Lua inside the Wiki as in its
-window: gathered as it opens and every two seconds while shown, never while hours run; drawn every frame; its orders
-posted as the player's. So BlackICE's utility - Setup, Country Info, Game Info, Inspector, Stats, Options, Help - is in
-the Wiki with no change to the mod, and stays in its own window on Insert besides. A page is drawn for the country
-played: a game watched has none.
+### 6.1 Before you start
 
-**A mod writes articles.** A file of `script/openhoi/wiki/` (or a folder below it) is an article, named by its path:
+- **An enhanced game only.** The Wiki exists only in an enhanced game, and so does everything below: a mod switches it
+  on with `common/openhoi_enhanced.txt`, which may be empty (`docs/enhanced.md`). The original never reads that file.
+- **Everything is Lua and localisation, in folders the original never opens:**
+
+  | what | where |
+  | --- | --- |
+  | utility pages (the mod window's) | `script/openhoi/windows/`, any depth (`modwindows.md`) |
+  | articles and additions to the Wiki's pages | `script/openhoi/wiki/`, any depth |
+  | their texts | a `.csv` of `localisation/openhoi/` |
+
+- **A file being there is all it takes.** Nothing registers pages or articles in one file. A submod adds one by adding
+  its file, and replaces one by shipping a file at the same path. A file is named by its path below its folder,
+  without `.lua` (`help/fuel`). Letters, digits, `-` and `_` only; a file named otherwise is reported and skipped.
+- **The engine words nothing of yours.** Titles and categories are localisation keys; what an article says is its own
+  text.
+- **Errors go to the log** as `LUA Error: ...` lines, and never stop the game. A file that fails to load is no article.
+  An article whose `Build` fails is shown as "There is no page at ...". An addition whose `Build` fails adds nothing.
+- **The Lua runs in the screens' Lua state**, the one the mod window's pages use, with the install's scripts loaded.
+  A game whose folders hold no file in either folder starts no Lua for the Wiki.
+
+### 6.2 The mod window's pages are already in the Wiki
+
+Every page of `script/openhoi/windows/` (`modwindows.md`) is also a page of the Wiki, at `wiki://page/` and its name -
+`wiki://page/country_info/conversion`. **There is nothing to change.** BlackICE's utility - Setup, Country Info, Game
+Info, Inspector, Stats, Options, Help - is in the Wiki as it is, and stays in its own window on Insert.
+
+- **Drawn the same way in both places.** The page's own `Draw` draws it inside the Wiki. Its `Collect` gathers as the
+  page opens and then every two seconds while it is shown, never while the game's hours run. What it orders is posted
+  as the player's orders are.
+- **Where it is listed.** By its `group` (its tab), in that tab's order:
+  - at `wiki://pages`, all tabs;
+  - at `wiki://pages/<group key>`, one tab;
+  - in the main page's "From the mods" box;
+  - in search, by its localised title.
+- **Settings.** A page that reads or sets the mod window's settings (`OpenHOI3.Window`) reaches the same settings from
+  the Wiki.
+- **Only for a country played.** In a game watched with nobody played, a window page says it needs a country.
+- **A native page** (one with `window = ...`, filling an element of a game screen) is not a page of the Wiki.
+
+### 6.3 Opening the Wiki from a page
+
+`OpenHOI3.Wiki.Open(address)`, called while a page draws - in its window or in the Wiki - shows the Wiki at that page:
+
+    if ImGui.SmallButton("Wiki##" .. id) then
+        OpenHOI3.Wiki.Open("wiki://leader/" .. id)   -- a general in an Inspector list, opened at his record
+    end
+
+The addresses are listed in 6.6. One the Wiki does not know shows "There is no page at ...".
+
+### 6.4 Writing an article
+
+A file of `script/openhoi/wiki/` returns a table. It is run once, as the Wiki first asks; what it declares `local` is
+its own:
 
     return {
-        title = "BICE_WIKI_FUEL",          -- its title's localisation key
-        category = "BICE_GROUP_HELP",      -- the box it is listed under; a window page's group key joins that tab's box
-        order = 20,                        -- its place in that box
-        Build = function(player, id)       -- asked when the page is opened, while no hours run: it may read the game
-            return {
-                lead = "Fuel moves the [[wiki://country/" .. player .. "|army]].",
-                infobox = { { "Kind", "Help" }, "A band" },
-                sections = {
-                    { heading = "Stocks", text = { "A paragraph.", "Another." },
-                      table = { columns = { "Country", "Fuel" }, rows = { { "[[wiki://country/GER]]", "1,200" } } } },
-                    { heading = "Figures", statistics = true, text = "In the statistics chapter." },
-                },
-            }
+        title = "BICE_WIKI_FUEL",          -- its title, a localisation key; the file's name where none is given
+        category = "BICE_GROUP_HELP",      -- the box it is listed in; a window tab's group key puts it beside that tab's pages
+        order = 20,                        -- its place in that box, lowest first, then by name
+        Build = function(player, id)
+            return { ... }                 -- what the page holds, below
         end,
     }
 
-It is the page `wiki://article/` and its name, laid out as the Wiki's own: an infobox, a lead, sections with tables, a
-statistics chapter. Every text may hold links written as an encyclopedia's source writes them, `[[wiki://leader/272|von
-Arnim]]`, or `[[wiki://country/GER]]` where the page's own name will do; a column whose every cell is a number is
-right-aligned. What its Lua posts is let fall: an article reads, and changes nothing. The record is there to read through
-`OpenHOI3.Playthrough` (`playthrough.md`, section 6), with the game's own classes.
+It is the page `wiki://article/` and its name (`wiki://article/help/fuel`), listed with the window pages (6.2).
 
-**A mod adds to the Wiki's own pages.** An article with `extends = "country"` - or `battle`, `leader`, `unit`, `war`,
-`province`... as the addresses name them - is no page: its `Build(player, id)` is asked for every page of that kind, `id`
-the page's (a country's tag, a battle's number), and the sections it answers follow the page's own, or stand in its
-statistics.
+**`Build(player, id)`** is asked each time the page is made: when it is opened, and on Refresh. It always runs while
+the game runs no hours, so it may read the game. `player` is the tag of the country played, or `""` in a game watched;
+`id` is `""` for an article (6.5 gives it meaning). It answers a table; every field may be left out:
 
-**A page opens the Wiki.** `OpenHOI3.Wiki.Open("wiki://leader/272")`, called as a mod window's page draws - in its window
-or in the Wiki - shows the Wiki at that page: a general in a list of the Inspector's, opened at his record.
+| field | what |
+| --- | --- |
+| `lead` | the opening text, under the title |
+| `infobox` | rows of the box on the right: `{ "Label", "Value" }` a row, `"Label"` alone a heading band |
+| `sections` | a list of sections, in order |
 
-The mods' pages and articles are listed at `wiki://pages`, a box a tab or category, and one of them at
-`wiki://pages/<key>`; the main page has a box of them, "From the mods"; search finds them by title. The interface is
-`IModPages` and `IModWiki` (`OpenHOI3.Content.Windows`), answered by `CLuaWindows` and `CLuaWiki`; the Wiki knows no Lua.
+and each section:
+
+| field | what |
+| --- | --- |
+| `heading` | its heading |
+| `text` | a paragraph, or a list of paragraphs |
+| `table` | `{ columns = { "A", "B" }, rows = { { "1", "x" }, ... } }`: a column whose every cell is a number is right-aligned |
+| `statistics` | `true` to put the section in the page's statistics chapter, at the end, rather than in its body |
+
+**Links.** Any text - lead, infobox, paragraph, table cell - may link to a page as an encyclopedia's source does:
+`[[wiki://leader/272|von Arnim]]`; or `[[wiki://country/GER]]`, where the page's own name will do (a country's, a
+leader's, a unit's, a province's, a war's, a battle's). A link to an address the Wiki does not know is drawn as plain
+words. Line breaks and tabs in a text are kept.
+
+### 6.5 Adding to the Wiki's own pages
+
+An article with `extends` is no page of its own. Its `Build(player, id)` is asked for every page of that kind, as the
+page is made, and the sections it answers are added after the page's own (or to its statistics, with `statistics =
+true`). Its `lead` and `infobox` are not used.
+
+    return {
+        extends = "country",
+        Build = function(player, id)        -- id: the country's tag
+            return { sections = { { heading = "Fuel", text = "..." } } }
+        end,
+    }
+
+`extends` names the kind as the addresses do, and `id` is that address's id:
+
+| `extends` | `id` | | `extends` | `id` |
+| --- | --- | --- | --- | --- |
+| `country` | its tag, `GER` | | `campaign` | its first battle's number |
+| `war` | its number | | `province` | its number |
+| `battle` | its first engagement's number | | `pocket` | its number |
+| `leader` | its id | | `ship` | its id |
+| `unit` | its id | | `minister` | its country and number, `GER-1` |
+| `main` | `""` | | `countries`, `battles` | `""`, or `war-5` / `campaign-2206` |
+
+### 6.6 The addresses
+
+`wiki://main`, `wiki://countries`, `wiki://pages` (and `wiki://pages/<key>`), and `wiki://<kind>/<id>` for every kind
+in 6.5, plus `wiki://page/<name>` (a window page) and `wiki://article/<name>` (an article). Ids are the record's own
+and the game's - a unit's and a leader's are the ones the game gives them - so a page can build an address from what
+it reads.
+
+### 6.7 What an article may read, and the rules
+
+- **The engine's helpers**, the mod window's own (`modwindows.md`, section 6), are bound to the game while an article
+  is built: `OpenHOI3.CountryFlags`, `OpenHOI3.CountryVariables`, `OpenHOI3.CountryModifiers`, `OpenHOI3.LeaderDetails`,
+  `OpenHOI3.Localise`, and the rest.
+- **The playthrough record**, through `OpenHOI3.Playthrough`: `Recording()`, `Find(table, column, value, from, to,
+  most)`, `Between(...)`, and the questions `Unit`, `Battle`, `Leader`, `War`, `Country`, `Province`, `Minister`
+  (`playthrough.md`, section 6). The tables are listed in `playthrough.md`, section 3.
+- **The game's own Lua classes**, as the AI's scripts have them, and the mod's own data functions.
+- **An article reads and changes nothing.** What it posts is dropped. Orders belong to a window page, whose button
+  posts them as the player's.
+- **It is built each time its page is made** - opened, or refreshed - and not otherwise. An addition is built with every
+  page of its kind, so keep it quick: a country's page is made in tens of milliseconds, and each addition adds its own
+  time.
+
+### 6.8 Trying it without touching the install
+
+A test submod can live outside the install, beside a mod it adds to:
+
+1. **A folder of your own as the Documents folder**, given to the engine as `-userdir=<folder>`. As in the original,
+   the engine cuts its command line at every `-`, so the folder's path must not contain one (a link to it will do).
+2. **A descriptor in that folder's `mod/`**, which the engine lists as the original lists `mod/*.mod`, with the mod's
+   own folder as its `path`. A full path is taken as given:
+
+       name = "BlackICE Wiki Test"
+       path = "/home/me/OpenHOI3WikiTest/mod/BlackICE Wiki Test"
+       dependencies = { "BlackICE 15.1" }
+
+3. **The submod's folder** holds `common/openhoi_enhanced.txt`, `localisation/openhoi/*.csv`, and
+   `script/openhoi/windows/...` and `script/openhoi/wiki/...`.
+4. **Start the engine with both mods**: `-userdir=<folder> -- --mod="BlackICE 15.1" --mod="BlackICE Wiki Test"
+   --country=GER`, or select them in the launcher. Press **F9** and open `wiki://pages`, or press **Insert** for the
+   mod's window.
+
+The player's folder (`Documents/<user_dir>`) does not work for this: on this engine it is not read for game files
+(`docs/compatibility.md`, entry 28).
+
+**A worked example**, the test submod made for BlackICE on 2 December - its window page, an article and an addition:
+
+    -- script/openhoi/windows/inspector/active_flags.lua - a window page, so a page of the Wiki too
+    local ImGui = OpenHOI3.ImGui
+    return {
+        title = "WTEST_FLAGS", group = "WTEST_GROUP_INSPECTOR", group_order = 40, order = 10,
+        Collect = function(player) return OpenHOI3.CountryFlags(player) end,
+        Draw = function(flags, player)
+            if ImGui.Button("Open " .. player .. " in the Wiki") then OpenHOI3.Wiki.Open("wiki://country/" .. player) end
+            for _, flag in ipairs(flags or {}) do ImGui.Text(flag) end
+        end,
+    }
+
+    -- script/openhoi/wiki/country_flags.lua - a section on every country's page
+    return {
+        extends = "country",
+        Build = function(player, id)
+            local rows = {}
+            for _, flag in ipairs(OpenHOI3.CountryFlags(id)) do rows[#rows + 1] = { flag } end
+            return { sections = { { heading = "Flags (from the mod)", text = #rows .. " flags are set for [[wiki://country/" .. id .. "]].",
+                table = #rows > 0 and { columns = { "Flag" }, rows = rows } or nil } } }
+        end,
+    }
+
+    -- localisation/openhoi/wiki_test.csv
+    WTEST_GROUP_INSPECTOR;Inspector;;;;;;;;;;;;;x
+    WTEST_FLAGS;Active Flags;;;;;;;;;;;;;x
+
+### 6.9 Under the hood
+
+The Wiki knows no Lua. It asks two interfaces of `OpenHOI3.Content.Windows`:
+- `IModPages`, the mod window's: the pages, gathering, drawing, and the page asked for by `OpenHOI3.Wiki.Open`;
+- `IModWiki`, the articles': the entries, and one built.
+
+`CLuaWindows` and `CLuaWiki` (`OpenHOI3.Lua`) answer them. An article's answer leaves the Lua as text, a part a line,
+and is read back as `CModWikiContent`, so no Lua value crosses into the engine. `CWikiModPages` turns that into the
+Wiki's own pages, and `CWikiMarkup` turns the links into links. In the client, `CWikiWindow` draws a window page through
+the mod window's canvas, `CImGuiCanvas`.
 
 ## 7. Checked
 
@@ -235,8 +387,11 @@ The mods' pages and articles are listed at `wiki://pages`, a box a tab or catego
 - `WikiTests`: a mod's window pages, articles and additions through stand-ins - the index by tab and category, a
   window page as a page, an article's links and figure columns, a section added to a country's page, the main page's
   box, search. `LuaWikiTests`: an article a file, by category and order; one that adds; its content back from the Lua
-  with tabs and line breaks whole; a file without `Build` reported; a window page's `OpenHOI3.Wiki.Open`. No mod with
-  pages ships with the install: the Wiki drawing a window page in the client waits for one.
+  with tabs and line breaks whole; a file without `Build` reported; an article reading the game through
+  `OpenHOI3.CountryFlags`; a window page's `OpenHOI3.Wiki.Open`.
+- In the client, 2026-12-02, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
+  window pages by tab and its article; a window page drawn in the Wiki by its Lua. BlackICE's own utility pages wait
+  for the mod's files.
 - In the client, 2026-12-02, the 1942 save loaded as Germany: every kind of page drawn and looked at; `--click` on the
   top bar's button opening the window. **A scripted click does not reach the library's window** (`modwindows.md`,
   section 8): links, an event's text, back and forward, sorting, the address box and search are tried by hand.

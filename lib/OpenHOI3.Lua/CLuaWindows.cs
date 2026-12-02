@@ -396,6 +396,12 @@ public sealed class CLuaWindows : IModPages
 		}
 	}
 
+	/// <summary>
+	/// The game the engine's helpers read - <c>OpenHOI3.CountryFlags</c>, <c>OpenHOI3.Playthrough</c> - set while something
+	/// else of the same Lua state reads it: the Wiki's articles as they are built (<see cref="CLuaWiki"/>); null after.
+	/// </summary>
+	public void Bind(CGameState? state) => _state = state;
+
 	public void Collect(CGameState state, CModPage page, CCountryTag player)
 	{
 		_state = state;

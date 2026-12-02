@@ -64,11 +64,19 @@ end";
 
 	private readonly CAiScripts _scripts;
 	private readonly Action<string> _report;
+
+	/// <summary>Binds the game the engine's helpers read while an article is built, and unbinds it: the mod window's.</summary>
+	private readonly Action<CGameState?>? _bind;
 	private readonly List<CModWikiEntry> _entries = new();
 
-	public CLuaWiki(CAiScripts scripts, CDirectorySettings directories, Action<string>? report = null)
+	/// <param name="bind">
+	/// What binds the game for the engine's helpers - <c>OpenHOI3.CountryFlags</c>, <c>OpenHOI3.Playthrough</c> - while an
+	/// article is built: the mod window's (<see cref="CLuaWindows.Bind"/>), whose helpers share this Lua state.
+	/// </param>
+	public CLuaWiki(CAiScripts scripts, CDirectorySettings directories, Action<string>? report = null, Action<CGameState?>? bind = null)
 	{
 		_scripts = scripts;
+		_bind = bind;
 		_report = report ?? CDiagnostics.Warn;
 		if (!scripts.RunChunk(Encoding.Latin1.GetBytes(Glue), "=OpenHOI3.Wiki"))
 		{
@@ -128,7 +136,17 @@ end";
 	{
 		// What an article's Lua posts is let fall: an article reads the game and changes nothing.
 		var posted = new List<Sim.Commands.CCommand>();
-		if (_scripts.CallInGame(state, posted, "__ohoi_wiki_build", 1, entry.Name, player, id) is not [string text])
+		object?[]? answer;
+		_bind?.Invoke(state);
+		try
+		{
+			answer = _scripts.CallInGame(state, posted, "__ohoi_wiki_build", 1, entry.Name, player, id);
+		}
+		finally
+		{
+			_bind?.Invoke(null);
+		}
+		if (answer is not [string text])
 		{
 			return null;
 		}

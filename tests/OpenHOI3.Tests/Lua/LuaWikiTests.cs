@@ -76,6 +76,20 @@ public sealed class LuaWikiTests : IDisposable
 	}
 
 	[Fact]
+	public void AnArticleReadsTheGameThroughTheEnginesHelpers()
+	{
+		Write("wiki", "flags", "return { extends = 'country', Build = function(player, id) " +
+			"return { sections = { { heading = 'Flags', text = table.concat(OpenHOI3.CountryFlags(id), ',') } } } end }");
+		CDirectorySettings directories = CDirectorySettings.At(_root);
+		using var scripts = new CAiScripts(directories, _reports.Add);
+		var windows = new CLuaWindows(scripts, directories, key => key, _reports.Add);
+		var wiki = new CLuaWiki(scripts, directories, _reports.Add, windows.Bind);
+		CGameState state = State();
+		state.Country(Ger)!.Flags.Set("anschluss_done");
+		Assert.Equal("anschluss_done", wiki.Build(state, wiki.Entries.Single(), "GER", "GER")!.Sections.Single().Paragraphs.Single());
+	}
+
+	[Fact]
 	public void AModWindowsPageOpensAPageOfTheWiki()
 	{
 		Write("windows", "generals", "return { Draw = function() if OpenHOI3.ImGui.Button('Open') then OpenHOI3.Wiki.Open('wiki://leader/272') end end }");
