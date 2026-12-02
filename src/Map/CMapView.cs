@@ -1677,8 +1677,10 @@ public partial class CMapView : Node2D
 		Vector2 point = ScreenToMap(_mouse);
 		bool overInterface = GetViewport().GuiGetHoveredControl() is not null;
 		CUnit? hoveredUnit = overInterface ? null : HoveredUnit;
+		// A building's picture, a battle's marker, or - in their modes, where the small pictures are off - a large base.
 		bool picture = !overInterface && hoveredUnit is null && _counters is not null
-			&& (_counters.Buildings.At(point) is not null || _counters.Markers.At(point) is not null);
+			&& (_counters.Buildings.At(point) is not null || _counters.Markers.At(point) is not null
+				|| _counters.AirMap.AirBaseAt(point) > 0 || _counters.NavalMap.NavalBaseAt(point) > 0);
 		var scene = new CMapCursorScene(dragging, armed, _units.Units.ToList(), _selection.Count > 0,
 			_deployment is not null || _places is not null ? MayPlace : null, overInterface ? 0 : _hovered, overInterface,
 			hoveredUnit, picture);
@@ -1691,7 +1693,7 @@ public partial class CMapView : Node2D
 	/// <summary>The unit whose counter is under the mouse, or null: over a counter the map's tooltip is the unit's (tooltips.md, section 7.1).</summary>
 	public CUnit? HoveredUnit => _counters is not null && _mouseOnMap ? _counters.UnitAt(ScreenToMap(_mouse)) : null;
 
-	/// <summary>The port or airfield whose picture is under the mouse, asked as a click asks: the air map's large base, then any counter, then the pictures (tooltips.md, section 7.2).</summary>
+	/// <summary>The port or airfield whose picture is under the mouse, asked as a click asks: the air map's large base, then any counter, then the naval map's large base and the pictures (tooltips.md, section 7.2).</summary>
 	public (int Province, EMapBuilding Kind)? HoveredBase
 	{
 		get
@@ -1705,7 +1707,15 @@ public partial class CMapView : Node2D
 			{
 				return (airfield, EMapBuilding.Airfield);
 			}
-			if (_counters.UnitAt(point) is not null || _counters.Buildings.At(point) is not { Kind: not EMapBuilding.Other } picture)
+			if (_counters.UnitAt(point) is not null)
+			{
+				return null;
+			}
+			if (_counters.NavalMap.NavalBaseAt(point) is int port and > 0)
+			{
+				return (port, EMapBuilding.Port);
+			}
+			if (_counters.Buildings.At(point) is not { Kind: not EMapBuilding.Other } picture)
 			{
 				return null;
 			}
@@ -1887,7 +1897,14 @@ public partial class CMapView : Node2D
 			building = false;
 		}
 		// Then a port or an airfield, which is how a fleet in port and an air unit
-		// at its base are picked: each click the next of the player's units there.
+		// at its base are picked: each click the next of the player's units there. In the naval
+		// map mode the port's picture is the large one, the small ones being off the map.
+		if (unit is null && _places is null && picks && _counters is not null
+			&& _counters.NavalMap.NavalBaseAt(clicked) is int port and > 0)
+		{
+			unit = CMapBuildings.Next(_state, Picker, port, EMapBuilding.Port, lone);
+			building = true;
+		}
 		if (unit is null && _places is null && picks && _counters is not null
 			&& _counters.Buildings.At(clicked) is { Kind: not EMapBuilding.Other } picture)
 		{

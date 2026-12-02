@@ -24,6 +24,16 @@ public static class CMapBuildings
 	/// <summary>What a building's name is put after to name its picture.</summary>
 	public const string PicturePrefix = "building_";
 
+	/// <summary>
+	/// Whether the buildings' small pictures and the capital markers are on the map at all: in the close view, and in
+	/// every map mode but the two that put large pictures in their place. The air mode and the naval mode take every
+	/// one of them off - the forts', the radar's and the capitals' with the bases' - and none of them can be clicked
+	/// there (mapunits.md, section 9).
+	/// </summary>
+	/// <param name="farView">Whether the camera is in the far view, where the map is bare.</param>
+	/// <param name="largePictures">Whether the map mode is the air's or the naval's.</param>
+	public static bool AreShown(bool farView, bool largePictures) => !farView && !largePictures;
+
 	/// <summary>A port or an airfield by the building's role, which BlackICE gives its `fake_air_base` (CBuildingRoles).</summary>
 	public static EMapBuilding KindOf(CGameState state, CBuilding building)
 	{

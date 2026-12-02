@@ -152,10 +152,22 @@ with an air unit at home (`mapunits.md`, section 9).
 **A click on the large air base is asked before any counter** and picks the next of the player's
 air units based there, as a click on the small picture does in the other modes; the small
 pictures cannot be clicked in this mode. `confirmed`. That is how an air unit at its base is
-picked in the air mode, whatever stands over it. *Ours:* the small pictures are still drawn
-under the large ones - whether the original hides them was not read; and the large pictures,
+picked in the air mode, whatever stands over it. *Ours:* the large pictures,
 frames and all, are worked out with the icons once a day and when the mode is chosen, where
 the original changes an air base's frame as a unit comes and goes.
+
+**The small building pictures are off the map in this mode - every one of them, and the capital markers with them.**
+`confirmed` (`reversing/findings/FINDINGS-airmap.md`, section 5; `reversing/findings/FINDINGS-farmap.md`, A.2): the
+original's `MapObjects_UpdateLayerVisibility` shows the group the buildings' pictures and the capital markers are in only
+where the mode's layer mask has the buildings' bit, and the air mode's and the naval mode's are the two that have it
+clear; the group the large pictures and the icons are in shows under any mask. So an air base and anti-aircraft guns
+show as their large pictures alone, and a fort, a radar station or a capital not at all. Built 2026-12-02
+(`CMapBuildings.AreShown`). **Until then the small pictures were drawn under the large ones**, the original's not read.
+In the base game that could not be seen: the two types of a building share a texture and a scale [mod:
+interface/mapitems.gfx], so a level 1 picture covers its small one exactly. In BlackICE it could: its `large_air_base`
+has a scale of 0.6 beside its small picture's 1.5, sized so that only a large base comes to the size of an ordinary
+picture, and every air base showed twice, the one inside the other - seen in play, and set right beside a screenshot of
+the same view before.
 
 ## 6. The rings of range
 
@@ -233,5 +245,4 @@ buttons on 2026-11-07 (`minimap.md`) and the naval mode, whose icons are of its 
 ## Not established
 
 - What the original's shaders make of a province colour's alpha in this mode.
-- Whether the original hides the small building pictures in this mode.
 - Which wing's range the original takes for a ring.

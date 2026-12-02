@@ -75,6 +75,16 @@ public class MapBuildingsTests
 	}
 
 	[Fact]
+	public void TheSmallPicturesAreOffTheMapInTheFarViewAndInTheAirAndNavalModes()
+	{
+		Assert.True(CMapBuildings.AreShown(farView: false, largePictures: false));
+		Assert.False(CMapBuildings.AreShown(farView: true, largePictures: false));
+		// The air and the naval mode put a large picture where a base's small one was, and take the rest off with it.
+		Assert.False(CMapBuildings.AreShown(farView: false, largePictures: true));
+		Assert.False(CMapBuildings.AreShown(farView: true, largePictures: true));
+	}
+
+	[Fact]
 	public void ABuildingStandsWhereThePositionsFilePutsItOrAtTheProvincesOwnPoint()
 	{
 		CGameState state = State(out _, out _);

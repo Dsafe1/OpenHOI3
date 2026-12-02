@@ -221,6 +221,13 @@ not counted, and nor is who owns the province.
 level built where the player knows the province at 2 or more, else 1 where there is a naval base at all, drawn at
 (level − 1) × 0.2 + 1 times its scale; its second frame where a fleet lies in the port. A bombed base keeps its size.
 
+**The small building pictures and the capital markers are off the map in this mode**, as in the air mode and by the same
+test [exe] (`airmap.md`, section 5): a port shows as its large picture alone. **A click on the large naval base picks the
+next of the player's fleets in the port**, as a click on the small picture does in the other modes, and the port's
+tooltip is asked of it the same [exe: the original's hit test offers the port for it]; it is asked after the counters,
+which win over any picture (`mapunits.md`, section 9). Built 2026-12-02; until then the small pictures stayed under the
+large ones and took the click.
+
 The icons and the pictures are made again **when the mode is chosen and each day**, so they follow the week's battles a
 day at a time while the colours do not.
 

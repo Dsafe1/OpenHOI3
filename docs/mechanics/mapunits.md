@@ -677,7 +677,9 @@ point (`mapmodes.md`, section 5); until then it stood at the province's unit poi
   the original goes by the order they came in. Decided on 2026-10-09: "Its fine the
   way it is";
 - every building's picture is drawn all through the close view and none in the far view
-  (section 7). Of the three larger pictures, `large_air_base` and `large_anti_air` are the
+  (section 7) - **and none in the air map mode or the naval, nor a capital marker**, which is the
+  original's and not ours [exe]: those two modes take the whole group off the map and none of it
+  can be clicked there (`airmap.md`, section 5; since 2026-12-02). Of the three larger pictures, `large_air_base` and `large_anti_air` are the
   air map mode's, sized there by the level built (`airmap.md`, section 5, read since);
   `large_naval_base` is the naval mode's (`mapmodes.md`, section 11);
 - a click has to fall on the round badge, two thirds of the square across - measured on the

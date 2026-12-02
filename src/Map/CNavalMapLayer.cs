@@ -20,7 +20,7 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CNavalMapLayer : Node2D
 {
-	private readonly record struct Large(float X, float Y, float Size, int Frame);
+	private readonly record struct Large(int Province, float X, float Y, float Size, int Frame);
 
 	private CMap _map = null!;
 	private CGameState _state = null!;
@@ -66,7 +66,7 @@ public partial class CNavalMapLayer : Node2D
 				continue;
 			}
 			(float x, float y) = CMapBuildings.PlaceOfRole(_state, _map.BuildingPositions, _map.LabelPositions, id, CMovementRules.NavalBase);
-			_large.Add(new Large(x, y, CAirMapIcons.Size(level), ports.Contains(id) ? 1 : 0));
+			_large.Add(new Large(id, x, y, CAirMapIcons.Size(level), ports.Contains(id) ? 1 : 0));
 		}
 		QueueRedraw();
 	}
@@ -118,4 +118,30 @@ public partial class CNavalMapLayer : Node2D
 	}
 
 	private void Icon(string name, Vector2 place) => _pictures.Draw(this, name, place, 1f, 0, _view, _map.Width);
+
+	/// <summary>
+	/// The province whose large naval base picture is at a point of the map, or 0: what a click on a port asks in this
+	/// mode, where the small pictures are off the map - after the counters, as it asks a small one in the other modes.
+	/// </summary>
+	public int NavalBaseAt(Vector2 point)
+	{
+		if (!Visible || _pictures.Find(CNavalMapIcons.NavalBasePicture) is not { } picture)
+		{
+			return 0;
+		}
+		float x = Mathf.PosMod(point.X, _map.Width);
+		int found = 0;
+		foreach (Large large in _large)
+		{
+			Vector2 place = PlaceOf(large.X, large.Y);
+			float across = Mathf.Abs(Mathf.PosMod(place.X, _map.Width) - x);
+			across = Mathf.Min(across, _map.Width - across);
+			float reach = picture.Type.Scale * large.Size * CBuildingIcons.BadgeShare;
+			if (across * across + (place.Y - point.Y) * (place.Y - point.Y) <= reach * reach)
+			{
+				found = large.Province;
+			}
+		}
+		return found;
+	}
 }

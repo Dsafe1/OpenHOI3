@@ -169,6 +169,23 @@ public partial class CUnitCounters : Node2D
 			{
 				_navalMap.Refresh();
 			}
+			ShowBuildings();
+		}
+	}
+
+	/// <summary>
+	/// Shows or hides the buildings' small pictures and the capital markers: in the close view, and not in the air mode
+	/// or the naval mode, whose large pictures stand in their place (<see cref="CMapBuildings.AreShown"/>).
+	/// </summary>
+	private void ShowBuildings()
+	{
+		// A mode chosen before the map is in the tree has no view yet: the first view told decides the height's half.
+		bool far = IsInsideTree() && CMapCamera.IsFarView(CameraHeight());
+		bool shown = CMapBuildings.AreShown(far, _airMap.Visible || _navalMap.Visible);
+		if (shown != _buildings.Visible)
+		{
+			_buildings.Visible = shown;
+			_buildings.QueueRedraw();
 		}
 	}
 
@@ -236,6 +253,7 @@ public partial class CUnitCounters : Node2D
 			{
 				_airMap.Refresh(_selected);
 			}
+			ShowBuildings();
 		}
 	}
 
@@ -403,7 +421,7 @@ public partial class CUnitCounters : Node2D
 		_view = view;
 		// In the far view the map is bare: no counter, no building, no line of a hierarchy.
 		bool close = !CMapCamera.IsFarView(CameraHeight());
-		_buildings.Visible = close;
+		ShowBuildings();
 		_objectives.Visible = close;
 		_objectives.ViewChanged(view);
 		_hierarchy.Visible = close;

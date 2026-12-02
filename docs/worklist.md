@@ -2223,6 +2223,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A counter over the air mode's large air base: which takes the click.** Here the large air base is asked before
+  any counter and wins (`mechanics/airmap.md`, section 5). The fact base's later reading of the hit test
+  (`reversing/findings/FINDINGS-seaair.md`, section 6, read 2026-11-13) has the two large pictures asked first but
+  scored as any picture is, so that a counter under the pointer beats them. Noticed 2026-12-02, as the small pictures
+  were taken off the air and the naval modes; the naval mode's large port is asked after the counters, as that reading
+  has it. The air mode's is left as it was, for the user to say.
 - **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
   `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
   **BlackICE's own declarations**: its aircraft and its ships are written and committed in the mod, 180 unit files,
