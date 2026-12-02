@@ -52,7 +52,10 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   game's 776 pockets were risings. A save recorded before keeps those rows. **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
   Till then it is followed and nothing told; once it has lasted it is told from the hour it formed, with the divisions
   lost in it meanwhile, and one that never lasted leaves nothing. **A division is lost in it** where it leaves the game
-  standing in its land or having been among its divisions at the last look - one cut off as it falls back out of a
+  having been among its divisions at the last look, or standing in its land and of the trapped side - its main holder's,
+  or a country's not at war with it and no rising's (`CPlaythroughPockets.Trapped`): an encircler's division lost
+  attacking into it was not in it, and from 2 December 2026 has no row (a save recorded before may keep one, which the
+  Wiki's page leaves out by the war's sides) - one cut off as it falls back out of a
   province taken since stands in none of the pocket's land. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
   ends when nothing does (`CPlaythroughPockets.Judge`): **relieved** where half its land is in one piece with a capital
   again and its holder holds some of that piece - an ally's capital as well as its own, so that Japan's armies in China
@@ -145,7 +148,7 @@ stockpile's goods are whole units.
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
 | `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea formed` | an encirclement that has lasted a week, told then: its main holder, the holder of the enemy land beside it, its province of most victory points, its size as it formed, whether a port still supplies it, the hour it formed |
 | `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, joined (another pocket), other |
-| `pocket_unit` | `*pocket *unit *$owner reason lost` | a division lost in a pocket, why (`EUnitRemoval`) and the hour it was lost - those lost before the pocket had lasted told as it has |
+| `pocket_unit` | `*pocket *unit *$owner reason lost` | a division of the trapped side lost in a pocket, why (`EUnitRemoval`) and the hour it was lost - those lost before the pocket had lasted told as it has |
 | `pocket_province` | `*pocket stage *province at divisions` | written as a numbered pocket ends, at the end's hour: its land at each stage - 0 as it formed, 1 on the first day it held the most divisions, 2 its last, at the look before the end's - a row a province, with the hour the stage stood so and the divisions it held then; what its map in the Wiki is drawn from |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |

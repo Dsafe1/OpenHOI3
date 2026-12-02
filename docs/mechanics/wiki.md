@@ -396,7 +396,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   stands for one still holding - each captioned with its date and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
   (`playthrough.md`, section 2), none for a pocket recorded before its land was kept; the
   battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
-  there was not in it) - which the record counts as `playthrough.md`, section 2 says: those falling back into its land
+  there was not in it: the record writes none since 2 December 2026, and the page leaves out a save's from before) - which the record counts as `playthrough.md`, section 2 says: those falling back into its land
   as theirs, so that its last land's divisions are those its list of losses goes on to tell.
   - **The view** (`CWikiMapPainter.View`) is one for the three frames, so that the strip reads as one place changing:
     the box of the three stages' provinces on the map, widened by half its size on each side, made 3:2 about its
