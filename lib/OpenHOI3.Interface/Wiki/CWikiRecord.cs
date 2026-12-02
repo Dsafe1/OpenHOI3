@@ -1610,6 +1610,10 @@ public sealed class CWikiRecord
 			foreach (CPlaythroughTable table in Record.Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
 			{
 				int pocket = C(table, "pocket"), owner = table.Name == "pocket_unit" ? C(table, "owner") : -1;
+				int lost = table.Name == "pocket_unit" ? C(table, "lost") : -1;
+				// Asked at the hour the division was lost, which a row written later - one lost before the pocket had
+				// lasted, told as it did - keeps in its lost column.
+				long When(int row) => lost >= 0 && table[row, lost] > 0 ? table[row, lost] : table.Hours[row];
 				bool Left(int row)
 				{
 					if (pocket < 0)
@@ -1622,7 +1626,7 @@ public sealed class CWikiRecord
 					}
 					return owner >= 0 && holders.TryGetValue(table[row, pocket], out string? holder) && holder.Length > 0
 						&& Text(table[row, owner]) is { Length: > 0 } of
-						&& !CPlaythroughPockets.OfTrappedSide(new CCountryTag(of), new CCountryTag(holder), other => AtWarAt(other.Value, holder, table.Hours[row]));
+						&& !CPlaythroughPockets.OfTrappedSide(new CCountryTag(of), new CCountryTag(holder), other => AtWarAt(other.Value, holder, When(row)));
 				}
 				var left = Enumerable.Range(0, table.Count).Where(Left).ToHashSet();
 				if (left.Count == 0)
@@ -1715,7 +1719,9 @@ public sealed class CWikiRecord
 	public bool AtWarAt(string one, string other, long hour)
 	{
 		CPlaythroughTable ended = T("war_ended");
-		bool In(List<(long From, long To)> spans) => spans.Any(s => hour >= s.From && (s.To < 0 || hour <= s.To));
+		// Its ends are not in it: a war ended, or a country gone from it, in an hour is no longer fought in that hour, as
+		// the record asked the game when it wrote the row (CPlaythroughPockets.OfTrappedSide).
+		bool In(List<(long From, long To)> spans) => spans.Any(s => hour >= s.From && (s.To < 0 || hour < s.To));
 		for (int war = 1; war <= State.Wars.Count; war++)
 		{
 			var members = WarSpans(war);
@@ -1724,7 +1730,7 @@ public sealed class CWikiRecord
 				continue;
 			}
 			int end = ended.Where(C(ended, "war"), war).FirstOrDefault(-1);
-			if (end < 0 || ended.Hours[end] >= hour)
+			if (end < 0 || ended.Hours[end] > hour)
 			{
 				return true;
 			}
