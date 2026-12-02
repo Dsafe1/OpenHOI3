@@ -122,10 +122,12 @@ public class WikiTests
 		Assert.Contains("German victory", infobox);
 		// The battle told in words, its figures in the infobox and the statistics' table.
 		Assert.Contains("German forces attacked the Polish positions and carried them.", Body(page));
-		Assert.Contains("400 men", string.Concat(page.Statistics.Single(s => s.Heading == "Engagements").Blocks[0].Table!.Rows[0].Cells[3].Select(x => x.Text)));
+		// A battle of one engagement has no table of its engagements: the infobox and the order of battle say it all.
+		Assert.DoesNotContain(page.Statistics, s => s.Heading == "Engagements");
 		CWikiSection order = page.Statistics.Single(s => s.Heading == "Order of battle");
 		Assert.Equal(new[] { "German", "Polish" }, order.Blocks.Select(b => b.Subheading));
 		Assert.Equal("1. Infanterie-Division", order.Blocks[0].Table!.Rows[0].Cells[0][0].Text);
+		Assert.Equal("400", order.Blocks[0].Table!.Rows[0].Cells[1][0].Text);
 		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "99")));
 	}
 
@@ -325,12 +327,12 @@ public class WikiTests
 		// The record writes an engagement's countries and war as it ends: until then the Wiki reads them from the game.
 		(CGameState state, CWiki wiki) = Mlawa(ended: false);
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!;
-		Assert.Contains("is being fought at Mlawa since 1 September 1939, between Germany and Poland, part of the Fall Weiss.", Says(page.Lead));
+		Assert.Contains("has been fought at Mlawa since 1 September 1939, between Germany and Poland, part of the Fall Weiss.", Says(page.Lead));
 		Assert.Contains(page.Infobox, row => row.Label == "Result" && Says(row.Value!) == "Ongoing");
 		Assert.Equal(new[] { "German", "Polish" }, page.Statistics.Single(x => x.Heading == "Order of battle").Blocks.Select(b => b.Subheading));
 		// Its war counts it, with what it has cost so far.
 		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"), "GER")!;
-		Assert.Contains("across one battle", Says(war.Lead));
+		Assert.Contains("So far it has seen one battle on land.", Says(war.Lead));
 		Assert.Contains(war.Infobox, row => row.Left is not null && Says(row.Left).StartsWith("400 men", StringComparison.Ordinal));
 		// The main page features no battle without an end.
 		Assert.DoesNotContain(wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, x => x.Heading == "From today's featured battle");

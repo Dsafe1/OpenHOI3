@@ -76,21 +76,32 @@ public static class CWikiPocketPage
 		long men = started[row, CWikiRecord.C(started, "men")];
 		bool bySea = started[row, CWikiRecord.C(started, "by_sea")] == 1;
 		long days = ((end < 0 ? r.State.TotalHours : end) - formed) / 24;
-		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket);
+		int province = started[row, CWikiRecord.C(started, "province")];
+		// The divisions lost in it are the trapped side's: an encircler's division lost there was not in the pocket.
+		Dictionary<string, int> sides = war != 0 ? r.WarSides(war) : new();
+		int trappedSide = sides.GetValueOrDefault(trapped);
+		bool Trapped(string owner) => owner == trapped || (trappedSide != 0 && sides.GetValueOrDefault(owner) == trappedSide);
+		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket).Where(l => Trapped(r.Text(lost[l, CWikiRecord.C(lost, "owner")]))).ToList();
+		CWikiCampaign? campaign = CampaignOf(r, war, formed, trapped, encircler);
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Pocket, pocket.ToString()), name)
 		{
 			Kind = w.Text("WIKI_KIND_POCKET", "Encirclement"),
 			From = war != 0 ? Join(Plain(w.Text("WIKI_PART_OF", "Part of the ")), War(r, war)) : new(),
 			InfoboxTitle = name,
-			MapProvince = started[row, CWikiRecord.C(started, "province")],
+			MapProvince = province,
 		};
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(end < 0 ? w.Date(formed) + " – " + w.Text("WIKI_ONGOING", "ongoing") : w.Span(formed, end)) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Province(r, started[row, CWikiRecord.C(started, "province")]) });
+		if (campaign is not null)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PART_OF", "Part of"), Value = CWikiBattlesPage.CampaignLink(r, campaign) });
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(end < 0 ? w.OpenSpan(formed) : w.Span(formed, end)) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Province(r, province) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAPPED", "Trapped"), Value = Country(r, trapped) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ENCIRCLED_BY", "Encircled by"), Value = Country(r, encircler) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH", "Strength"),
-			Value = Plain(w.Text("WIKI_DIVISIONS_MEN", "$D$ divisions, $M$ men", ("D", divisions.ToString()), ("M", CWikiWords.Figure(men)))) });
+			Value = Plain(w.Text("WIKI_DIVISIONS_MEN_COUNTED", "$D$, $M$", ("D", w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions")),
+				("M", CWikiWarPage.MenText(w, men)))) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PROVINCES", "Provinces"), Value = Plain(started[row, CWikiRecord.C(started, "provinces")].ToString()) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SUPPLIED_BY_SEA", "Supplied by sea"), Value = Plain(bySea ? w.Text("WIKI_YES", "Yes") : w.Text("WIKI_NO", "No")) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(Fate(w, outcome)) });
@@ -104,15 +115,26 @@ public static class CWikiPocketPage
 			: w.Text("WIKI_POCKET_LOST", "$N$ lost in it.", ("N", CWikiWords.Capital(losses.Count == 1 ? w.Text("WIKI_ONE_DIVISION_WAS", "one division was")
 				: w.Text("WIKI_N_DIVISIONS_WERE", "$N$ divisions were", ("N", w.Count(losses.Count)))))))));
 
+		// The battles fought at its place while it held: those that made it, broke it or ended it.
+		long until = end < 0 ? r.State.TotalHours : end;
+		var fought = r.AllBattles().Where(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.Land && r.Eng(b).Province == province
+			&& r.Eng(b).Start >= formed && r.Eng(b).Start <= until).OrderBy(b => r.Eng(b).Start).ToList();
+		if (fought.Count > 0)
+		{
+			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES_IN_IT", "Battles in it"));
+			section.Blocks.Add(new CWikiBlock { Table = CWikiBattlesPage.BattleTable(r, fought) });
+			page.Sections.Add(section);
+		}
+
 		if (losses.Count > 0)
 		{
-			var table = new CWikiTable();
+			var table = new CWikiTable { Cap = 15 };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_UNIT", "Unit"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),
 				(w.Text("WIKI_COL_WHY", "Why"), false), (w.Text("WIKI_COL_DATE", "Date"), false) });
 			foreach (int l in losses)
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, lost[l, CWikiRecord.C(lost, "unit")]), Country(r, r.Text(lost[l, CWikiRecord.C(lost, "owner")])),
-					Plain(CWikiUnitPage.Why(w, (EUnitRemoval)lost[l, CWikiRecord.C(lost, "reason")])), Plain(w.Date(lost[l, CWikiRecord.C(lost, "lost")])) }, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, lost[l, CWikiRecord.C(lost, "unit")]), CWikiWarPage.FlagCell(r, r.Text(lost[l, CWikiRecord.C(lost, "owner")])),
+					Plain(CWikiUnitPage.Why(w, (EUnitRemoval)lost[l, CWikiRecord.C(lost, "reason")])), Plain(w.ShortDate(lost[l, CWikiRecord.C(lost, "lost")])) }, false));
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_LOST_IN_IT", "Divisions lost in it"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
@@ -120,6 +142,41 @@ public static class CWikiPocketPage
 		}
 		return page;
 	}
+
+	/// <summary>
+	/// The campaign a pocket was part of: of its war, between its two countries - both fought in it - and formed while it
+	/// was fought or in the month after (as a campaign's page lists its pockets); the one it formed during first.
+	/// </summary>
+	public static CWikiCampaign? CampaignOf(CWikiRecord r, int war, long formed, string trapped, string encircler)
+	{
+		if (war == 0)
+		{
+			return null;
+		}
+		CWikiCampaign? after = null;
+		foreach (CWikiCampaign c in r.Campaigns(war, out _))
+		{
+			long from = c.Engagements[0].Start, to = c.Engagements.Max(e => e.End);
+			if (formed < from || formed > to + AfterHours)
+			{
+				continue;
+			}
+			var countries = new HashSet<string>(c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))));
+			if (!countries.Contains(trapped) || !countries.Contains(encircler))
+			{
+				continue;
+			}
+			if (formed <= to)
+			{
+				return c;
+			}
+			after ??= c;
+		}
+		return after;
+	}
+
+	/// <summary>A pocket formed this long after a campaign's last battle ended is still its: the encirclement it fought for.</summary>
+	public const long AfterHours = 31 * 24;
 
 	/// <summary>How a pocket's end is told, a sentence for each way: "After 102 days the trapped divisions broke out."</summary>
 	public static string Told(CWikiWords w, int outcome, string after) => outcome switch
@@ -134,10 +191,11 @@ public static class CWikiPocketPage
 
 	/// <summary>
 	/// The pockets of a war, those formed between two hours and - with <paramref name="among"/> - between two of its
-	/// countries, the trapped and the encircler both: a section that tells the largest and lists the ten largest, each a
-	/// link, saying how many more.
+	/// countries, the trapped and the encircler both: a section that tells the largest and lists every one, the largest
+	/// first, ten shown before "Show all". <paramref name="campaignEnd"/>: a campaign's last battle's end, after which a
+	/// pocket of it formed "soon after".
 	/// </summary>
-	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null)
+	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("pocket_started");
@@ -162,27 +220,28 @@ public static class CWikiPocketPage
 				: "$N$ pockets formed. The largest, the $NAME$, trapped $D$ of $C$, $MEN$ men, on $DATE$; $FATE$.",
 			("N", Plain(CWikiWords.Capital(w.Count(rows.Count)))), ("NAME", Link(biggest)),
 			("D", Plain(w.Counted(started[biggest, CWikiRecord.C(started, "divisions")], "WIKI_N_DIVISIONS", "division", "divisions"))), ("C", Prose(r, r.Text(started[biggest, CWikiRecord.C(started, "country")]))),
-			("MEN", Plain(CWikiWords.Figure(started[biggest, CWikiRecord.C(started, "men")]))), ("DATE", Plain(w.Date(bigFormed))),
+			("MEN", Plain(CWikiWords.Figure(started[biggest, CWikiRecord.C(started, "men")]))),
+			// A campaign's pocket may form in the month after its last battle: the encirclement it fought for.
+			("DATE", Plain(bigFormed > campaignEnd ? w.Text("WIKI_POCKET_SOON_AFTER", "$DATE$, soon after the campaign's last battle", ("DATE", w.Date(bigFormed))) : w.Date(bigFormed))),
 			("FATE", Plain(bigEnd < 0 ? w.Text("WIKI_POCKET_STILL", "it was still holding out")
 				: w.Text("WIKI_POCKET_AFTER", "after $N$ it was $FATE$", ("N", w.Counted((bigEnd - bigFormed) / 24, "WIKI_N_DAYS", "day", "days")), ("FATE", Fate(w, bigOutcome).ToLowerInvariant()))))));
-		var table = new CWikiTable();
+		var table = new CWikiTable { Cap = 10 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_POCKET", "Pocket"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_TRAPPED", "Trapped"), false),
 			(w.Text("WIKI_COL_ENCIRCLED_BY", "Encircled by"), false), (w.Text("WIKI_COL_DIVISIONS", "Divisions"), true), (w.Text("WIKI_COL_MEN", "Men"), true),
 			(w.Text("WIKI_COL_FATE", "Fate"), false) });
-		// The ten largest, in the order they formed; the rest counted.
-		foreach (int row in rows.OrderByDescending(row => started[row, CWikiRecord.C(started, "men")]).Take(10).OrderBy(row => started[row, CWikiRecord.C(started, "formed")]))
+		// Every one, the largest first: the ten largest shown, the rest behind "Show all".
+		foreach (int row in rows.OrderByDescending(row => started[row, CWikiRecord.C(started, "men")]).ThenBy(row => started[row, CWikiRecord.C(started, "formed")]))
 		{
 			long formed = started[row, CWikiRecord.C(started, "formed")];
 			long end = Ended(r, P(row), out int outcome);
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
-				Link(row), Plain(end < 0 ? w.Date(formed) + " –" : w.Span(formed, end)), Country(r, r.Text(started[row, CWikiRecord.C(started, "country")])),
-				Country(r, r.Text(started[row, CWikiRecord.C(started, "encircler")])), Plain(started[row, CWikiRecord.C(started, "divisions")].ToString()),
-				Plain(CWikiWords.Short(started[row, CWikiRecord.C(started, "men")])), Plain(Fate(w, outcome)),
+				Link(row), Plain(end < 0 ? w.OpenSpan(formed, cell: true) : w.ShortSpan(formed, end)), CWikiWarPage.FlagCell(r, r.Text(started[row, CWikiRecord.C(started, "country")])),
+				CWikiWarPage.FlagCell(r, r.Text(started[row, CWikiRecord.C(started, "encircler")])), Plain(CWikiWords.Figure(started[row, CWikiRecord.C(started, "divisions")])),
+				Plain(CWikiWords.Figure(started[row, CWikiRecord.C(started, "men")])), Plain(Fate(w, outcome)),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = rows.Count > 10
-			? w.Text("WIKI_POCKETS_MORE", "The ten largest; $N$ smaller ones are each on their province's page.", ("N", (rows.Count - 10).ToString())) : null });
+		section.Blocks.Add(new CWikiBlock { Table = table });
 		page.Sections.Add(section);
 	}
 }

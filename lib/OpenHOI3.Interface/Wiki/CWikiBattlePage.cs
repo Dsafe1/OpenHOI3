@@ -10,9 +10,9 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A battle's page (<c>docs/mechanics/wiki.md</c>, section 4): its infobox - when, where, the ground and the weather in
-/// words, its sides, commanders, strength and losses - and its background, its course told engagement by engagement (a
-/// long one at its start and end, its middle summed up) and its aftermath; in its statistics, the ground's and the
-/// weather's figures, each engagement's losses, and each side's units with what each lost.
+/// words and figures, its sides, commanders, strength and losses - and its background, its course told engagement by
+/// engagement (runs of one side's attacks to one end a sentence, a long one's middle summed up) and its aftermath; in its
+/// statistics, each engagement's conditions and losses, and each side's units with what each lost.
 /// </summary>
 public static class CWikiBattlePage
 {
@@ -32,9 +32,19 @@ public static class CWikiBattlePage
 		int victor = r.Victor(battle);
 		bool land = first.Kind == ECombatKind.Land, naval = first.Kind == ECombatKind.Naval;
 		List<string> camp1 = r.CampCountries(battle, 1), camp2 = r.CampCountries(battle, 2);
-		string Adj(List<string> camp) => camp.Count == 0 ? "" : camp.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), camp.Select(r.Adjective))
-			: w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", r.Adjective(camp[0])));
-		string a = Adj(camp1), f = Adj(camp2);
+		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"); where both camps are named
+		// alike - a civil war's - by their countries' names, which tell them apart.
+		string Adj(List<string> camp, Func<string, string> word)
+		{
+			List<string> words = camp.Select(word).Distinct().ToList();
+			return words.Count == 0 ? "" : words.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), words)
+				: w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", words[0]));
+		}
+		string a = Adj(camp1, r.Adjective), f = Adj(camp2, r.Adjective);
+		if (a == f)
+		{
+			(a, f) = (Adj(camp1, r.Country), Adj(camp2, r.Country));
+		}
 		var campOf = camp1.ToDictionary(tag => tag, _ => 1);
 		foreach (string tag in camp2)
 		{
@@ -82,7 +92,7 @@ public static class CWikiBattlePage
 			var parts = new List<string>();
 			if (armyFought)
 			{
-				parts.Add(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men))));
+				parts.Add(CWikiWarPage.MenText(w, men));
 			}
 			if (fleetFought)
 			{
@@ -96,6 +106,20 @@ public static class CWikiBattlePage
 				parts.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(air))));
 			}
 			return parts.Count == 0 ? w.Text("WIKI_NOTHING", "nothing") : string.Join(w.Text("WIKI_LIST_AND", " and "), parts);
+		}
+		// A camp's losses as one figure, in the battle's own terms: men on land and under ground attack, ships sunk at sea and
+		// in attacks on shipping, air strength in the air.
+		long Measure(IEnumerable<int> engagements, int camp)
+		{
+			var set = new HashSet<int>(engagements);
+			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
+			return first.Kind switch
+			{
+				ECombatKind.Land or ECombatKind.LandBombing => rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => CWikiRecord.Men(x.Raw)),
+				ECombatKind.Naval or ECombatKind.NavalBombing => set.Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n)
+					.Count(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp)),
+				_ => rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000,
+			};
 		}
 		List<int> Leaders(int camp) => list.Select(r.Eng).Select(e => r.Camp(e.Number, 1) == camp ? e.AttackerLeader : e.DefenderLeader)
 			.Where(l => l != 0 && r.LeaderFits(l, first.Kind)).GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
@@ -125,8 +149,7 @@ public static class CWikiBattlePage
 				Right = new(),
 			});
 		}
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"),
-			Value = Plain(over ? w.Span(first.Start, end) : w.Date(first.Start) + " – " + w.Text("WIKI_ONGOING", "ongoing")) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(over ? w.Span(first.Start, end) : w.OpenSpan(first.Start)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Province(r, first.Province) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = Plain(victor == 0
 			? (over ? w.Text("WIKI_INCONCLUSIVE", "Inconclusive") : w.Text("WIKI_ONGOING_CAP", "Ongoing"))
@@ -134,13 +157,33 @@ public static class CWikiBattlePage
 		if (taken.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRITORY", "Territorial changes"),
-				Value = w.Runs("WIKI_TOOK", "$C$ took $PLACE$", ("C", Prose(r, taken[^1].To)), ("PLACE", Plain(r.Province(first.Province)))) });
+				Value = w.Runs("WIKI_TOOK", "$C$ took $PLACE$", ("C", CWikiWarPage.Named(r, taken[^1].To, capital: true)), ("PLACE", Plain(r.Province(first.Province)))) });
 		}
-		if (land && terrain.Length > 0)
+		// The ground and the sky in figures: the terrain's effect on attack and defence, the place's worth, the cold or heat.
+		if (land && province.Terrain is { } ground && terrain.Length > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRAIN", "Terrain"), Value = Plain(terrain) });
+			var effects = new List<string>();
+			if (ground.Attack.Raw != 0)
+			{
+				effects.Add(w.Text("WIKI_TERRAIN_ATTACK", "attack $N$%", ("N", Signed(ground.Attack.Raw / 10))));
+			}
+			if (ground.Defence.Raw != 0)
+			{
+				effects.Add(w.Text("WIKI_TERRAIN_DEFENCE", "defence $N$%", ("N", Signed(ground.Defence.Raw / 10))));
+			}
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRAIN", "Terrain"),
+				Value = Plain(effects.Count == 0 ? terrain : $"{terrain} ({string.Join(", ", effects)})") });
+		}
+		if (province.Points > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_VP", "Victory points"), Value = Plain(CWikiWords.Figure(province.Points)) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WEATHER", "Weather"), Value = Plain(Sky(w, first.Weather, first.Night == 1)) });
+		long low = list.Min(n => r.Eng(n).Temperature) / 1000, high = list.Max(n => r.Eng(n).Temperature) / 1000;
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TEMPERATURE", "Temperature"), Value = Plain(low == high
+			? w.Text("WIKI_CELSIUS", "$T$ °C", ("T", Celsius(first.Temperature / 1000)))
+			: w.Text("WIKI_CELSIUS_RANGE", "$T$ °C ($RANGE$)", ("T", Celsius(first.Temperature / 1000)),
+				("RANGE", low >= 0 ? $"{low}–{high}" : w.Text("WIKI_LOW_TO_HIGH", "$LOW$ to $HIGH$", ("LOW", Celsius(low)), ("HIGH", Celsius(high)))))) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, camp1), Right = Lines(r, camp2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
@@ -158,7 +201,7 @@ public static class CWikiBattlePage
 		if (campaign is not null)
 		{
 			int at = campaign.Battles.IndexOf(battle);
-			int from = Math.Max(0, at - 4), to = Math.Min(campaign.Battles.Count, at + 5);
+			int from = Math.Max(0, at - 2), to = Math.Min(campaign.Battles.Count, at + 3);
 			var box = new List<CWikiRun>();
 			for (int i = from; i < to; i++)
 			{
@@ -171,14 +214,15 @@ public static class CWikiBattlePage
 			page.Infobox.Add(new CWikiInfoRow { Left = box, Right = new() });
 		}
 
-		string outcome = victor != 0 ? w.Text("WIKI_IN_A_VICTORY", "in a $ADJ$ victory", ("ADJ", victor == 1 ? a : f))
+		string winner = victor == 1 ? a : f;
+		string outcome = victor != 0 ? w.Text("WIKI_IN_VICTORY", "in $A$ $ADJ$ victory", ("A", w.A(winner)), ("ADJ", winner))
 			: over ? w.Text("WIKI_WITH_NEITHER", "with neither side prevailing") : w.Text("WIKI_STILL_UNDECIDED", "still undecided");
-		// One still being fought is told in the present: it has no end yet.
+		// One still being fought is told in the present perfect: it has no end yet.
 		bool sides = camp1.Count > 1 || camp2.Count > 1;
 		page.Lead.AddRange(w.Runs(!over ? (sides ? "WIKI_BATTLE_LEAD_GOING_SIDES" : "WIKI_BATTLE_LEAD_GOING") : sides ? "WIKI_BATTLE_LEAD_SIDES" : "WIKI_BATTLE_LEAD",
 			!over
-				? (sides ? "The $NAME$ is being fought $AT$ $DATES$, between $A$ on one side and $B$ on the other$WAR$."
-					: "The $NAME$ is being fought $AT$ $DATES$, between $A$ and $B$$WAR$.")
+				? (sides ? "The $NAME$ has been fought $AT$ $DATES$, between $A$ on one side and $B$ on the other$WAR$."
+					: "The $NAME$ has been fought $AT$ $DATES$, between $A$ and $B$$WAR$.")
 				: sides ? "The $NAME$ was fought $AT$, $DATES$, between $A$ on one side and $B$ on the other$WAR$. It ended $OUTCOME$."
 				: "The $NAME$ was fought $AT$, $DATES$, between $A$ and $B$$WAR$. It ended $OUTCOME$.",
 			("NAME", Bold(r.BattleName(battle))),
@@ -208,62 +252,117 @@ public static class CWikiBattlePage
 					("A", Plain(a)), ("UNDER1", Under(leaders1)), ("B", Plain(f)), ("UNDER2", Under(leaders2)))));
 		page.Sections.Add(background);
 
-		// The battle, engagement by engagement, in words; the figures are in the statistics' table.
-		string Tell(int i)
+		// The battle in words, engagement by engagement - its figures are in the statistics' table. After the first sentence the
+		// side that attacked before is "they"; a run of engagements in which the same side attacked to the same end is one
+		// sentence: "On 30 October, 15 and 25 November they attacked again and broke through each time."
+		var told = list.Select(n => r.Eng(n)).Select(e => (E: e, Att: r.Camp(e.Number, 1), Won: e.Winner == 0 ? (bool?)null : r.Camp(e.Number, e.Winner) == r.Camp(e.Number, 1))).ToList();
+		var groups = new List<List<int>>();
+		for (int i = 0; i < told.Count; i++)
 		{
-			var e = r.Eng(list[i]);
-			bool firstCamp = r.Camp(e.Number, 1) == 1;
-			string att = firstCamp ? a : f, def = firstCamp ? f : a;
-			bool? won = e.Winner == 0 ? null : r.Camp(e.Number, e.Winner) == (firstCamp ? 1 : 2);
-			bool againSame = i > 0 && r.Camp(list[i - 1], 1) == r.Camp(e.Number, 1);
+			if (i >= 2 && groups[^1][0] != 0 && told[i].Att == told[i - 1].Att && told[i].Won == told[i - 1].Won && told[i].E.Kind == told[i - 1].E.Kind)
+			{
+				groups[^1].Add(i);
+			}
+			else
+			{
+				groups.Add(new List<int> { i });
+			}
+		}
+		int toldYear = -1;
+		// Days in a list, a month named once and a year where it is not the one last told: "30 October, 15 and 25 November".
+		string Days(IEnumerable<long> hours)
+		{
+			var days = hours.Select(CWikiRecord.DateOf).Distinct().ToList();
+			var items = new List<string>();
+			for (int k = 0; k < days.Count; k++)
+			{
+				var d = days[k];
+				bool monthEnds = k == days.Count - 1 || days[k + 1].Month != d.Month || days[k + 1].Year != d.Year;
+				string item = d.Day.ToString();
+				if (monthEnds)
+				{
+					item += " " + w.Month(d.Month);
+					if (d.Year != toldYear)
+					{
+						item += " " + d.Year;
+						toldYear = d.Year;
+					}
+				}
+				items.Add(item);
+			}
+			return CWikiWarPage.AndList(w, items);
+		}
+		// A group's sentence; "they" where the side attacking is the one the sentence before told of.
+		string Tell(List<int> group, bool they)
+		{
+			var (e, att, won) = told[group[0]];
+			bool opening = group[0] == 0, many = group.Count > 1;
+			string attacker = att == 1 ? a : f, defender = att == 1 ? f : a;
 			string verb, result;
 			switch (e.Kind)
 			{
 				case ECombatKind.Land:
-					verb = i == 0 ? w.Text("WIKI_ENG_OPENED", "$ATT$ forces attacked the $DEF$ positions", ("ATT", att), ("DEF", def))
-						: firstCamp ? (againSame ? w.Text("WIKI_ENG_AGAIN", "$ATT$ forces attacked again", ("ATT", att)) : w.Text("WIKI_ENG_RETURNED", "$ATT$ forces returned to the attack", ("ATT", att)))
-						: w.Text("WIKI_ENG_COUNTER", "$ATT$ forces counter-attacked", ("ATT", att));
+					verb = opening ? w.Text("WIKI_ENG_OPENED", "$ATT$ forces attacked the $DEF$ positions", ("ATT", attacker), ("DEF", defender))
+						: att == 1 ? (they ? w.Text("WIKI_ENG_AGAIN_THEY", "they attacked again") : w.Text("WIKI_ENG_RETURNED", "$ATT$ forces returned to the attack", ("ATT", attacker)))
+						: they ? w.Text("WIKI_ENG_COUNTER_THEY", "they counter-attacked again") : w.Text("WIKI_ENG_COUNTER", "$ATT$ forces counter-attacked", ("ATT", attacker));
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
-						? (i == 0 ? w.Text("WIKI_ENG_CARRIED", "and carried them") : w.Text("WIKI_ENG_BROKE", "and broke through"))
-						: (i == 0 ? w.Text("WIKI_ENG_THROWN", "and were thrown back") : w.Text("WIKI_ENG_BEATEN", "but were beaten off"));
+						? (opening ? w.Text("WIKI_ENG_CARRIED", "and carried them") : w.Text("WIKI_ENG_BROKE", "and broke through"))
+						: (opening ? w.Text("WIKI_ENG_THROWN", "and were thrown back") : w.Text("WIKI_ENG_BEATEN", "but were beaten off"));
 					break;
 				case ECombatKind.Naval:
-					verb = i == 0 ? w.Text("WIKI_NAV_OPENED", "$ATT$ ships engaged the $DEF$ fleet", ("ATT", att), ("DEF", def))
-						: w.Text("WIKI_NAV_AGAIN", "$ATT$ ships engaged again", ("ATT", att));
+					verb = opening || !they ? w.Text("WIKI_NAV_OPENED", "$ATT$ ships engaged the $DEF$ fleet", ("ATT", attacker), ("DEF", defender))
+						: w.Text("WIKI_ENG_ENGAGED_THEY", "they engaged again");
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
 						? w.Text("WIKI_NAV_WON", "and had the better of it") : w.Text("WIKI_NAV_LOST", "but were driven off");
 					break;
 				case ECombatKind.Air:
-					verb = i == 0 ? w.Text("WIKI_AIR_OPENED", "$ATT$ aircraft engaged $DEF$ aircraft", ("ATT", att), ("DEF", def))
-						: w.Text("WIKI_AIR_AGAIN", "$ATT$ aircraft engaged again", ("ATT", att));
+					verb = opening || !they ? w.Text("WIKI_AIR_OPENED", "$ATT$ aircraft engaged $DEF$ aircraft", ("ATT", attacker), ("DEF", defender))
+						: w.Text("WIKI_ENG_ENGAGED_THEY", "they engaged again");
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
 						? w.Text("WIKI_AIR_WON", "and had the better of it") : w.Text("WIKI_AIR_LOST", "but were beaten off");
 					break;
 				default:
-					verb = e.Kind switch
+					verb = !opening && they ? w.Text("WIKI_BOMB_THEY", "they struck again") : e.Kind switch
 					{
-						ECombatKind.GroundBombing => w.Text("WIKI_BOMB_GROUND", "$ATT$ aircraft bombed the installations", ("ATT", att)),
-						ECombatKind.NavalBombing => w.Text("WIKI_BOMB_SHIPS", "$ATT$ aircraft attacked $DEF$ shipping", ("ATT", att), ("DEF", def)),
-						_ => w.Text("WIKI_BOMB_TROOPS", "$ATT$ aircraft attacked $DEF$ troops", ("ATT", att), ("DEF", def)),
+						ECombatKind.GroundBombing => w.Text("WIKI_BOMB_GROUND", "$ATT$ aircraft bombed the installations", ("ATT", attacker)),
+						ECombatKind.NavalBombing => w.Text("WIKI_BOMB_SHIPS", "$ATT$ aircraft attacked $DEF$ shipping", ("ATT", attacker), ("DEF", defender)),
+						_ => w.Text("WIKI_BOMB_TROOPS", "$ATT$ aircraft attacked $DEF$ troops", ("ATT", attacker), ("DEF", defender)),
 					};
 					result = "";
 					break;
 			}
-			return w.Text("WIKI_ENG_SENTENCE", "On $DATE$ $VERB$$RESULT$. ", ("DATE", i == 0 ? w.Date(e.Start) : DayMonth(w, e.Start)), ("VERB", verb),
+			if (many && result.Length > 0)
+			{
+				result += w.Text("WIKI_ENG_EACH_TIME", " each time");
+			}
+			return w.Text("WIKI_ENG_SENTENCE", "On $DATE$ $VERB$$RESULT$. ", ("DATE", Days(group.Select(i => told[i].E.Start))), ("VERB", verb),
 				("RESULT", result.Length > 0 ? " " + result : ""));
 		}
-		string course;
-		if (list.Count <= 6)
+		// Each group told; a long battle's middle summed up.
+		var sentences = new System.Text.StringBuilder();
+		int lastAtt = 0;
+		void Say(List<int> group)
 		{
-			course = string.Concat(Enumerable.Range(0, list.Count).Select(Tell));
+			sentences.Append(Tell(group, told[group[0]].Att == lastAtt));
+			lastAtt = told[group[^1]].Att;
+		}
+		if (groups.Count <= 6)
+		{
+			groups.ForEach(Say);
 		}
 		else
 		{
-			var middle = list.Skip(2).Take(list.Count - 3).Select(r.Eng).ToList();
-			int failed = middle.Count(e => e.Winner != 0 && r.Camp(e.Number, e.Winner) != r.Camp(e.Number, 1));
-			course = Tell(0) + Tell(1) + w.Text("WIKI_ENG_MIDDLE", "Between $FROM$ and $TO$ $N$ more assaults followed, $FAILED$ of them beaten off. ",
-				("FROM", w.Date(middle[0].Start)), ("TO", w.Date(middle[^1].End)), ("N", w.Count(middle.Count)), ("FAILED", w.CountNone(failed))) + Tell(list.Count - 1);
+			Say(groups[0]);
+			Say(groups[1]);
+			var middle = groups.Skip(2).Take(groups.Count - 3).SelectMany(g => g).Select(i => told[i]).ToList();
+			int failed = middle.Count(x => x.Won == false);
+			sentences.Append(w.Text("WIKI_ENG_MIDDLE", "Between $FROM$ and $TO$ $N$ more assaults followed, $FAILED$ of them beaten off. ",
+				("FROM", w.Date(middle[0].E.Start)), ("TO", w.Date(middle[^1].E.End)), ("N", w.Count(middle.Count)), ("FAILED", w.CountNone(failed))));
+			toldYear = CWikiRecord.DateOf(middle[^1].E.End).Year;
+			lastAtt = 0;
+			Say(groups[^1]);
 		}
+		string course = sentences.ToString();
 		if (list.Count > 1 && over)
 		{
 			course += w.Text("WIKI_BATTLE_ENDED", "The battle ended on $DATE$, $N$ after it began.", ("DATE", w.Date(end)),
@@ -289,86 +388,136 @@ public static class CWikiBattlePage
 		{
 			after.AddRange(w.Runs("WIKI_AFTER_NEXT_THERE", "The next battle there was the $B$, on $DATE$. ", ("B", Battle(r, next)), ("DATE", Plain(w.Date(r.Eng(next).Start)))));
 		}
+		// The campaign's next battle: the first begun after this one ended, else - the campaign having gone on while this one
+		// was fought - the next begun at all.
 		if (campaign is not null && campaign.Battles.IndexOf(battle) is int index && index >= 0 && index + 1 < campaign.Battles.Count)
 		{
-			int then = campaign.Battles[index + 1];
-			after.AddRange(w.Runs("WIKI_AFTER_NEXT_CAMPAIGN", "The $CAMPAIGN$ went on with the $B$ on $DATE$.",
-				("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, campaign)), ("B", Battle(r, then)), ("DATE", Plain(w.Date(r.Eng(then).Start)))));
+			var later = campaign.Battles.Skip(index + 1).ToList();
+			int then = later.FirstOrDefault(b => r.Eng(b).Start > end);
+			after.AddRange(then != 0
+				? w.Runs("WIKI_AFTER_NEXT_CAMPAIGN", "The $CAMPAIGN$ went on with the $B$ on $DATE$.",
+					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, campaign)), ("B", Battle(r, then)), ("DATE", Plain(w.Date(r.Eng(then).Start))))
+				: w.Runs("WIKI_AFTER_MEANWHILE", "Meanwhile the $CAMPAIGN$ went on with the $B$, begun on $DATE$.",
+					("CAMPAIGN", CWikiBattlesPage.CampaignLink(r, campaign)), ("B", Battle(r, later[0])), ("DATE", Plain(w.Date(r.Eng(later[0]).Start)))));
 		}
 		if (after.Count > 0)
 		{
 			page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath")).Text(after));
 		}
 
-		// Statistics.
-		var ground = new CWikiSection(w.Text("WIKI_STAT_GROUND", "Ground and weather"));
-		long low = list.Min(n => r.Eng(n).Temperature) / 1000, high = list.Max(n => r.Eng(n).Temperature) / 1000;
-		ground.Text(Plain((land && province.Terrain is { } pt ? w.Text("WIKI_STAT_TERRAIN", "$TERRAIN$: attackers $A$%, defenders $D$%. ", ("TERRAIN", terrain),
-				("A", Signed(pt.Attack.Raw / 10)), ("D", Signed(pt.Defence.Raw / 10))) : "")
-			+ (province.Points > 0 ? w.Text("WIKI_STAT_VP", "$N$ victory points. ", ("N", province.Points.ToString())) : "")
-			+ w.Text("WIKI_STAT_FIRST_TEMP", "At the first attack $T$ °C", ("T", (first.Temperature / 1000).ToString()))
-			+ (low == high ? w.Text("WIKI_STAT_TEMP_SAME", " throughout") : w.Text("WIKI_STAT_TEMP_RANGE", "; between $LOW$ and $HIGH$ °C over its engagements",
-				("LOW", low.ToString()), ("HIGH", high.ToString())))
-			+ w.Text("WIKI_STAT_WEATHER_COUNTS", "; $NIGHT$ at night, $SNOW$ in snow, $RAIN$ in rain.",
-				("NIGHT", w.CountNone(list.Count(n => r.Eng(n).Night == 1))), ("SNOW", w.CountNone(list.Count(n => r.Eng(n).Weather is 6 or 7))),
-				("RAIN", w.CountNone(list.Count(n => r.Eng(n).Weather is 4 or 5))))));
-		page.Statistics.Add(ground);
-		var engagements = new CWikiSection(w.Text("WIKI_STAT_ENGAGEMENTS", "Engagements"));
-		var table = new CWikiTable();
-		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_ATTACKED", "Attacked"), false), (w.Text("WIKI_COL_WON", "Won"), false),
-			(w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", a)), true), (w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", f)), true) });
-		foreach (int n in list)
+		// Statistics: each engagement - a battle of more than one - and each side's order of battle. The ground and the
+		// weather are the infobox's.
+		string Figure(long value) => value == 0 ? "–" : CWikiWords.Figure(value);
+		if (list.Count > 1)
 		{
-			var e = r.Eng(n);
-			table.Rows.Add((new List<List<CWikiRun>>
+			var engagements = new CWikiSection(w.Text("WIKI_STAT_ENGAGEMENTS", "Engagements"));
+			var table = new CWikiTable();
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_ATTACKER", "Attacker"), false),
+				(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_CONDITIONS", "Conditions"), false),
+				(w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", a)), true), (w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", f)), true) });
+			foreach (int n in list)
 			{
-				Plain(e.Ongoing ? w.Date(e.Start) + " –" : w.Span(e.Start, e.End)), Plain(r.Camp(n, 1) == 1 ? a : f),
-				Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : r.Camp(n, e.Winner) == 1 ? a : f),
-				Plain(Losses(new[] { n }, 1)), Plain(Losses(new[] { n }, 2)),
-			}, false));
+				var e = r.Eng(n);
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					Plain(e.Ongoing ? w.OpenSpan(e.Start, cell: true) : w.ShortSpan(e.Start, e.End)), Plain(r.Camp(n, 1) == 1 ? a : f),
+					Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : r.Camp(n, e.Winner) == 1 ? a : f),
+					Plain(Conditions(w, e)), Plain(Figure(Measure(new[] { n }, 1))), Plain(Figure(Measure(new[] { n }, 2))),
+				}, false));
+			}
+			engagements.Blocks.Add(new CWikiBlock { Table = table, Note = first.Kind switch
+			{
+				ECombatKind.Land or ECombatKind.LandBombing => w.Text("WIKI_NOTE_LOSSES_MEN", "Losses in men: a point of a brigade's strength is a hundred men."),
+				ECombatKind.Naval or ECombatKind.NavalBombing => w.Text("WIKI_NOTE_LOSSES_SHIPS", "Losses in ships sunk."),
+				_ => w.Text("WIKI_NOTE_LOSSES_AIR", "Losses in air strength."),
+			} });
+			page.Statistics.Add(engagements);
 		}
-		engagements.Blocks.Add(new CWikiBlock { Table = table });
-		page.Statistics.Add(engagements);
 		var order = new CWikiSection(w.Text("WIKI_STAT_ORDER", "Order of battle"));
 		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a, camp1), (2, f, camp2) })
 		{
-			// A side of one country names it in its heading: the column only for a coalition.
+			var served = byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw).ToList();
+			if (served.Count == 0)
+			{
+				continue;
+			}
+			// A side of one country names it in its heading: the column only for a coalition. What a unit lost is counted in
+			// men for an army's, in strength for a wing or a fleet; a side of both says which in each cell.
 			bool coalition = countries.Count > 1;
+			bool army = served.Any(p => !IsAir(p.Key.Unit) && !IsFleet(p.Key.Unit)), other = served.Any(p => IsAir(p.Key.Unit) || IsFleet(p.Key.Unit));
 			var oob = new CWikiTable();
 			oob.Columns.Add((w.Text("WIKI_COL_UNIT", "Unit"), false));
 			if (coalition)
 			{
 				oob.Columns.Add((w.Text("WIKI_COL_COUNTRY", "Country"), false));
 			}
-			oob.Columns.Add((w.Text("WIKI_COL_LOSSES", "Losses"), true));
-			oob.Columns.Add((w.Text("WIKI_COL_ENGAGEMENTS", "Engagements"), true));
-			foreach (var pair in byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw))
+			oob.Columns.Add((army && other ? w.Text("WIKI_COL_LOSSES", "Losses") : army ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true));
+			if (list.Count > 1)
+			{
+				oob.Columns.Add((w.Text("WIKI_COL_ENGAGEMENTS", "Engagements"), true));
+			}
+			foreach (var pair in served)
 			{
 				int unit = pair.Key.Unit;
-				string lost = IsAir(unit) ? w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(pair.Value.Raw / 1000)))
-					: IsFleet(unit) ? w.Text("WIKI_N_STRENGTH", "$N$ strength", ("N", CWikiWords.Figure(pair.Value.Raw / 1000)))
-					: w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(pair.Value.Men)));
+				bool isArmy = !IsAir(unit) && !IsFleet(unit);
+				long value = isArmy ? pair.Value.Men : pair.Value.Raw / 1000;
+				string lost = value == 0 ? "–" : !(army && other) ? CWikiWords.Figure(value)
+					: isArmy ? CWikiWarPage.MenText(w, value) : w.Text("WIKI_N_STRENGTH", "$N$ strength", ("N", CWikiWords.Figure(value)));
 				var cells = new List<List<CWikiRun>> { Unit(r, unit) };
 				if (coalition)
 				{
-					cells.Add(Country(r, pair.Value.Owner));
+					cells.Add(CWikiWarPage.FlagCell(r, pair.Value.Owner));
 				}
 				cells.Add(Plain(lost));
-				cells.Add(Plain(pair.Value.In.Count.ToString()));
+				if (list.Count > 1)
+				{
+					cells.Add(Plain(pair.Value.In.Count.ToString()));
+				}
 				oob.Rows.Add((cells, false));
 			}
 			order.Blocks.Add(new CWikiBlock { Subheading = adj, Table = oob });
 		}
-		page.Statistics.Add(order);
+		if (order.Blocks.Count > 0)
+		{
+			page.Statistics.Add(order);
+		}
 		return page;
 	}
 
 	private static string Signed(long percent) => percent >= 0 ? "+" + percent : "−" + Math.Abs(percent);
 
-	private static string DayMonth(CWikiWords w, long hour)
+	/// <summary>Degrees as a page writes them, a true minus before the cold: "19", "−4".</summary>
+	private static string Celsius(long degrees) => degrees >= 0 ? degrees.ToString() : "−" + Math.Abs(degrees);
+
+	/// <summary>What an engagement was fought in, for a table's cell: "Night, rain", "Frozen ground"; "Fair" for a dry day under clear or cloudy skies.</summary>
+	private static string Conditions(CWikiWords w, CWikiRecord.CEngagement e)
 	{
-		var d = OpenHOI3.Sim.CDate.FromDayNumber((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay));
-		return $"{d.Day} {w.Month(d.Month)}";
+		var parts = new List<string>();
+		if (e.Night == 1)
+		{
+			parts.Add(w.Text("WIKI_COND_NIGHT", "night"));
+		}
+		string sky = e.Weather switch
+		{
+			4 => w.Text("WIKI_COND_RAIN", "rain"),
+			5 => w.Text("WIKI_COND_STORM", "storm"),
+			6 => w.Text("WIKI_COND_SNOW", "snow"),
+			7 => w.Text("WIKI_COND_BLIZZARD", "blizzard"),
+			_ => "",
+		};
+		if (sky.Length > 0)
+		{
+			parts.Add(sky);
+		}
+		if (e.Frozen > 0)
+		{
+			parts.Add(w.Text("WIKI_COND_FROZEN", "frozen ground"));
+		}
+		else if (e.Mud > 0)
+		{
+			parts.Add(w.Text("WIKI_COND_MUD", "mud"));
+		}
+		return parts.Count == 0 ? w.Text("WIKI_COND_FAIR", "Fair") : CWikiWords.Capital(string.Join(", ", parts));
 	}
 
 	/// <summary>A weather picture (<c>EWeatherPicture</c>, 1 to 7) as the game names it, and night.</summary>

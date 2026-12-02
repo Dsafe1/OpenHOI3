@@ -80,16 +80,16 @@ public sealed class CWikiRecord
 	public static string Tidy(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"\s+", " ").Trim();
 
 	/// <summary>
-	/// A country's name as running English writes it: "the United Kingdom", "the Soviet Union", "the USA" - a name that is
-	/// a union, a kingdom, a republic or a plural takes "the"; "Germany" does not.
+	/// A country's name as running English writes it: "the United Kingdom", "the Soviet Union", "the People's Republic of
+	/// China", "the USA" - a name with a word that makes it a state's title (a union, a kingdom, a republic, an empire) or
+	/// a plural takes "the"; "Germany" and "Republican Spain" do not.
 	/// </summary>
 	public bool TakesThe(string tag)
 	{
 		string name = Country(tag);
 		return name is "USA" or "Netherlands" or "Philippines" or "Dutch East Indies" or "Baltic States"
-			|| name.StartsWith("United ", StringComparison.Ordinal) || name.StartsWith("Soviet ", StringComparison.Ordinal)
-			|| name.StartsWith("Kingdom ", StringComparison.Ordinal) || name.StartsWith("Republic ", StringComparison.Ordinal)
-			|| name.StartsWith("Union ", StringComparison.Ordinal) || name.StartsWith("Commonwealth ", StringComparison.Ordinal);
+			|| System.Text.RegularExpressions.Regex.IsMatch(name,
+				@"\b(Republic|Kingdom|Union|Commonwealth|Federation|Confederation|Empire|Emirates|States|Islands|Free State|Reich|Raj)\b");
 	}
 
 	private Dictionary<int, EUnitKind>? _unitKinds;
@@ -442,12 +442,19 @@ public sealed class CWikiRecord
 	/// <summary>The hour a battle's last engagement ended, or now for one still being fought.</summary>
 	public long BattleEnd(int battle) => EngagementsOf(battle).Max(n => Eng(n).End);
 
-	/// <summary>A battle's dates as a table gives them: "2–17 September 1939", or "1 January 1936 –" for one still fought.</summary>
-	public string BattleDates(int battle) => BattleOver(battle) ? Words.Span(Eng(battle).Start, BattleEnd(battle)) : Words.Date(Eng(battle).Start) + " –";
+	/// <summary>
+	/// A battle's dates as a table's cell gives them - every use is a cell: "2–17 Sep 1939", or "1 Jan 1936 – present" for
+	/// one still fought.
+	/// </summary>
+	public string BattleDates(int battle) => BattleOver(battle) ? Words.ShortSpan(Eng(battle).Start, BattleEnd(battle)) : Words.OpenSpan(Eng(battle).Start, cell: true);
 
-	/// <summary>A campaign's dates the same way: open while any of its battles is still being fought.</summary>
-	public string CampaignDates(CWikiCampaign c) => c.Battles.All(BattleOver)
-		? Words.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End)) : Words.Date(c.Engagements[0].Start) + " –";
+	/// <summary>
+	/// A campaign's dates, open while any of its battles is still being fought: as prose and an infobox give them, or with
+	/// <paramref name="cell"/> as a table's cell.
+	/// </summary>
+	public string CampaignDates(CWikiCampaign c, bool cell = false) => c.Battles.All(BattleOver)
+		? (cell ? Words.ShortSpan(c.Engagements[0].Start, c.Engagements.Max(e => e.End)) : Words.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End)))
+		: Words.OpenSpan(c.Engagements[0].Start, cell);
 
 	/// <summary>Whether none of a battle's engagements is still being fought.</summary>
 	public bool BattleOver(int battle) => EngagementsOf(battle).All(n => !Eng(n).Ongoing);

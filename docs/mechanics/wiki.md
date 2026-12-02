@@ -124,24 +124,53 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
   overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles. A
   figure of nothing is a muted dash.
-- **War**: dates (before the record's first day for one already being fought), belligerents, its leading countries'
-  heads of state and the foremost commander of each service, losses - men, warships, convoy ships; its campaigns, each a
-  link; its major battles - the bloodiest ten on land - and a link to them all; its ten largest encirclements; the war on
-  the convoys - raids, ships lost by each side, raiders beaten off, the deadliest raiders; its casualties told, attrition
-  beside the battles; its commanders by service, each on the side he fought on; statistics - each country's losses with
-  each side's total and both sides', the men under arms of each side, convoy ships lost a month, the battles by kind.
-- **Campaign**: dates, battles, belligerents, foremost commanders, strength as it began, losses; who opened it and
-  where; its major battles as the war's; its encirclements (between its two sides); statistics - the men each side
-  fielded in its theatres month by month (a chart), each country's losses.
-- **List of battles**: every battle of a war or a campaign in a table its reader sorts by any heading.
+- **War**: dates ("since the start" for one already being fought as the record began, "– present" for one going on);
+  a result only where the record shows it - a side's leading country annexed while it was fought ("Finnish defeat;
+  Finland annexed", the victor by name where both are "Spanish"); its battles, a link to their list, and engagements;
+  belligerents, eight a side and "+N more"; its leading countries' heads of state - the one in office as the war began
+  where the record saw him take office before it, else today's - and the foremost commander of each service; losses, a
+  line for each there was (men, warships, convoy ships). The lead: who went to war with whom, how many countries each
+  side had ("Finland stood alone"), its battles by where they were fought, only the places there were any ("23 battles,
+  16 of them on land and 7 in the air"). Its **course** as a timeline (short dates, ten shown): its start, the
+  countries that joined each side on a day together (four named, "and three others"), one that left or was annexed,
+  each campaign opened with its first battle, each pocket of more than 50,000 men, its end. Its campaigns in a table -
+  dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
+  side), men lost in its battles; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
+  name - and a link to them all; every encirclement, the largest first, ten shown; its casualties - who lost most in
+  battle, attrition by side, what went down at sea - and a table of each country's losses a side at a time: the side's
+  total in bold ("Germany and allies"), then its leading country and each that lost something, a side of one country
+  one row, both sides' total last, a column nobody lost anything in left out (men in battle, attrition, ships sunk,
+  convoy ships, air strength lost); the war on the convoys; its commanders, a table of each side's five who led most
+  battles - side, service, battles led, won–lost; statistics - the men under arms of each side, convoy ships lost a
+  month.
+- **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
+  battle still being fought with them - foremost commanders, strength at its start, losses (a battle still being
+  fought, what it has cost so far). The lead: between whom ("on one side ... on the other" for a coalition), of which
+  war, how many battles, who opened it with which. Its **course**: where and when it opened, its bloodiest battle, each
+  side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
+  the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
+  country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month
+  (a chart).
+- **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
+  battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
+  kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
+  cost in its kind's terms - men on land and under ground attack, ships sunk at sea and in attacks on shipping, air
+  strength in the air and in bombing raids.
 - **Battle**: the infobox in an encyclopedia's order - part of which campaign of which war, date, location, result,
-  territorial changes, terrain, weather in sentence case - then belligerents, commanders, strength on land, losses, and
-  its campaign's battles about it with this one bold and a link to them all; background (the ground, the weather of the
-  first attack or clash, the forces); the battle told engagement by engagement in words - soldiers attack positions,
-  ships engage fleets, aircraft engage aircraft or attack troops, shipping, installations - its figures in the
-  statistics; aftermath - who held the ground, the next battle there, the campaign's next battle; statistics - the
-  ground's and weather's figures, each engagement's losses, each side's order of battle (its country only for a
-  coalition) with what each unit lost.
+  territorial changes, terrain with its effect on attack and defence, victory points, weather in sentence case, the
+  temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land,
+  losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
+  camp is named by its countries' adjectives, each once; where both camps' are the same - a civil war's, "Chinese" and
+  "Chinese" - by their countries' names. Background (the ground, the weather of the first attack or clash, the forces);
+  the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
+  shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
+  attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and broke through each
+  time"), more than six such sentences' middle summed up; aftermath - who held the ground, the next battle there, the
+  campaign's next battle begun after this one ended, else "Meanwhile" the next begun while it was fought; statistics -
+  for a battle of more than one engagement each engagement's attacker, victor, conditions (night, rain or snow, frozen
+  ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
+  coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
+  engagements where there were several.
 - **Commander**: the portrait the unit panel shows (`gfx/pictures/portraits/`), allegiance, service, rank by the game's
   own names (`LAND_RANK1`...), skill ("6 (from 4)" where it changed), the command held now, the record ("94 battles: 1
   won, 0 lost, 93 undecided"), the wars fought with their campaigns, traits, the day he left service. His battles are
@@ -185,8 +214,11 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   history as a timeline under each year - passing from one country to another, pockets named after it, units lost
   there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title opening
   to their text.
-- **Encirclement**: who was trapped and by whom, when, how large, how many provinces, whether a port still supplied it,
-  how it ended - relieved, broke out, destroyed, overrun, dissolved, or with the war - and every division lost in it.
+- **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
+  while it was fought or in the month after - who was trapped and by whom, when, how large, how many provinces, whether
+  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, dissolved, or with the war; the
+  battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
+  there was not in it).
 - **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), overlord;
   annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
@@ -476,6 +508,10 @@ the mod window's canvas, `CImGuiCanvas`.
 - `OpenHOI3.SaveCheck wiki <install> <1942 save> ...` on a 1936-1942 game: every kind of page made, its words read
   through. On 2 December three reviewers read 23 pages of it - structure, the record's use and the English - and what
   they found was mended (`openhoi3-experiment/review/` outside the repository).
+- `WikiWarTests`: a country's "the" by a state's title in its name ("the People's Republic of China", not "the
+  Republican Spain"); a short figure rounded; a battle's five engagements told in three sentences and its engagements'
+  table; a war's lead, its course as a timeline, its link to its battles and its losses a side at a time; a list of
+  battles by kind; a campaign's lead and course.
 - `WikiTests`: a mod's window pages, articles and additions through stand-ins - the index by tab and category, a
   window page as a page, an article's links and figure columns, a section added to a country's page, the main page's
   box, search. `LuaWikiTests`: an article a file, by category and order; one that adds; its content back from the Lua
