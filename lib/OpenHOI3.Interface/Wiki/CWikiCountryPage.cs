@@ -59,7 +59,12 @@ public static class CWikiCountryPage
 			InfoboxFlag = tag,
 			MapProvince = country.Capital,
 		};
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
+		// A country with no capital - the rebels - has no row for one, and its sentences name none.
+		bool hasCapital = country.Capital > 0;
+		if (hasCapital)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
+		}
 		if (!exists)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = annexedRow >= 0
@@ -122,11 +127,17 @@ public static class CWikiCountryPage
 		if (!exists)
 		{
 			page.Lead.AddRange(annexedRow >= 0
-				? w.Runs("WIKI_COUNTRY_WAS_ANNEXED", "$NAME$ was a country of this playthrough, governed from $CAPITAL$, until $DATE$, when it was annexed by $BY$.",
-					("NAME", named), ("CAPITAL", Province(r, country.Capital)), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
-					("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))))
-				: w.Runs("WIKI_COUNTRY_WAS", "$NAME$ was a country of this playthrough, governed from $CAPITAL$; it holds no land now.",
-					("NAME", named), ("CAPITAL", Province(r, country.Capital))));
+				? (hasCapital
+					? w.Runs("WIKI_COUNTRY_WAS_ANNEXED", "$NAME$ was a country of this playthrough, governed from $CAPITAL$, until $DATE$, when it was annexed by $BY$.",
+						("NAME", named), ("CAPITAL", Province(r, country.Capital)), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
+						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")]))))
+					: w.Runs("WIKI_COUNTRY_WAS_ANNEXED_NO_CAPITAL", "$NAME$ was a country of this playthrough until $DATE$, when it was annexed by $BY$.",
+						("NAME", named), ("DATE", Plain(w.Date(annexed.Hours[annexedRow]))),
+						("BY", Prose(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])))))
+				: hasCapital
+					? w.Runs("WIKI_COUNTRY_WAS", "$NAME$ was a country of this playthrough, governed from $CAPITAL$; it holds no land now.",
+						("NAME", named), ("CAPITAL", Province(r, country.Capital)))
+					: w.Runs("WIKI_COUNTRY_WAS_NO_CAPITAL", "$NAME$ was a country of this playthrough; it holds no land now.", ("NAME", named)));
 		}
 		else
 		{
@@ -143,9 +154,12 @@ public static class CWikiCountryPage
 			{
 				head = w.Runs("WIKI_WITH_HEAD_OF_GOVERNMENT", " with $HOG$ as head of government", ("HOG", Minister(r, tag, headOfGovernment.Id)));
 			}
-			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
-				("NAME", named), ("FACTION", Plain(country.Faction.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "")),
-				("CAPITAL", Province(r, country.Capital)), ("HEAD", head)));
+			List<CWikiRun> faction = Plain(country.Faction.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "");
+			page.Lead.AddRange(hasCapital
+				? w.Runs("WIKI_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
+					("NAME", named), ("FACTION", faction), ("CAPITAL", Province(r, country.Capital)), ("HEAD", head))
+				: w.Runs("WIKI_COUNTRY_LEAD_NO_CAPITAL", "$NAME$$FACTION$ is a country of this playthrough$HEAD$. ",
+					("NAME", named), ("FACTION", faction), ("HEAD", head)));
 			// The wars it is fighting now: its enemies in them, the first few by name.
 			var enemies = new List<string>();
 			foreach ((int war, int side, long _, long left) in wars)
