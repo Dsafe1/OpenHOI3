@@ -1043,9 +1043,11 @@ public sealed class CWikiRecord
 		{
 			return false;
 		}
-		string title = fired.Title;
-		return Words.Has(title) || title.Any(char.IsWhiteSpace) || !title.Any(c => c == '_' || char.IsDigit(c));
+		return Worded(fired.Title);
 	}
+
+	/// <summary>Whether a name is words to show: localised, or written out in words in the file rather than a key such as <c>EVTNAME990000</c>.</summary>
+	private bool Worded(string name) => Words.Has(name) || name.Any(char.IsWhiteSpace) || !name.Any(c => c == '_' || char.IsDigit(c));
 
 	/// <summary>
 	/// How a country answered an event fired for it at an hour - the first answer the record has to it from that hour
@@ -1081,7 +1083,10 @@ public sealed class CWikiRecord
 			if (shown.Options.Count > 1)
 			{
 				string name = Clean(Events.CEventText.Localise(Words.Game, State, chosen.Name, scope)).TrimEnd('.');
-				choice = name.Length > 0 && name != chosen.Name ? name : Words.Text("WIKI_OPTION_N", "Option $N$", ("N", (option + 1).ToString()));
+				// Its localised name; else the name as written, where a mod writes words in place of a key ("38 cm Guns(750
+				// days)"), as the event window shows it; else its place.
+				choice = name.Length > 0 && (name != chosen.Name || Worded(chosen.Name)) ? name
+					: Words.Text("WIKI_OPTION_N", "Option $N$", ("N", (option + 1).ToString()));
 			}
 			// Worded as on the day it was answered: a modifier's "until" counts from then.
 			var words = new Script.CScriptWords(Words.Game, State, new CCountryTag(tag)) { Today = DateOf(answers.Hours[row]) };

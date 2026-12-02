@@ -235,6 +235,29 @@ public class WikiCountryTests
 	}
 
 	[Fact]
+	public void An_option_a_mod_names_in_words_and_not_by_a_key_is_told_by_those_words()
+	{
+		(CGameState state, CWiki wiki) = Germany();
+		var rhine = state.Events.Single(e => e.Id == 10);
+		rhine.Options.Add(new CEventOption { Name = "38 cm Guns(750 days)" });
+		rhine.Options.Add(new CEventOption { Name = "EVTOPTB_NOWHERE_1" });
+		CPlaythrough record = state.Playthrough;
+		record.TableNamed("event_answer")!.Add(Hour(1936, 1, 4), record.Texts.Of("GER"), 10, 0);
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
+		CWikiEntry entry = page.Sections.Single(s => s.Heading == "History").Blocks.SelectMany(b => b.Fold!.Blocks)
+			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Re-occupation", StringComparison.Ordinal));
+		Assert.Equal("Re-occupation of the Rhineland — 38 cm Guns(750 days)", Says(entry.Runs));
+
+		// A key nothing localises is no name: the option is told by its place.
+		rhine.Options.Reverse();
+		page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
+		entry = page.Sections.Single(s => s.Heading == "History").Blocks.SelectMany(b => b.Fold!.Blocks)
+			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Re-occupation", StringComparison.Ordinal));
+		Assert.Equal("Re-occupation of the Rhineland — Option 1", Says(entry.Runs));
+	}
+
+	[Fact]
 	public void Research_is_a_line_a_folder_a_year_of_the_technologies_the_research_screen_shows()
 	{
 		(CGameState state, CWiki wiki) = Germany();
