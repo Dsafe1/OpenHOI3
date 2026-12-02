@@ -279,8 +279,11 @@ public class WikiAgreementTests
 		Assert.Equal("Government in exile", Row(czechoslovakia, "Fate"));
 		Assert.Equal("Czechoslovakia is a country of this playthrough, its government in exile; it holds no land now.", Says(czechoslovakia.Lead));
 
-		// Neither: gone, as before.
+		// Neither, and once a holder of land - a province it lost in the record: gone, as before. (One that never held any
+		// is not formed: WikiCountryNeverTests.)
 		cze.InExile = false;
+		CPlaythrough record = state.Playthrough;
+		record.TableNamed("province_owner")!.Add(0, 3, record.Texts.Of("CZE"), record.Texts.Of("GER"), 0);
 		czechoslovakia = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "CZE"))!;
 		Assert.Equal("No longer exists", Row(czechoslovakia, "Fate"));
 		Assert.Equal("Czechoslovakia was a country of this playthrough; it holds no land now.", Says(czechoslovakia.Lead));

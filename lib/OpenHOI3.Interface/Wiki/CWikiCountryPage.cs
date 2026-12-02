@@ -59,18 +59,25 @@ public static class CWikiCountryPage
 			InfoboxFlag = tag,
 			MapProvince = country.Capital,
 		};
-		// A country with no capital - the rebels - has no row for one, and its sentences name none.
-		bool hasCapital = country.Capital > 0;
-		if (hasCapital)
-		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
-		}
 		// One that holds no land is not always gone: the rebels never hold any of their own, and a country in exile, or with
 		// units still in the field, is still in the game.
 		bool rebels = OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(country.Tag);
 		string? inField = exists ? null : InField(w, country);
 		bool landless = !exists && !rebels && annexedRow < 0 && (country.InExile || inField is not null);
-		if (!exists && !rebels)
+		// And one that has held none in the whole playthrough - Iceland or India waiting to be released, a country a mod's
+		// event may form - never was one of it: no month of its, no province ever its, no annexation.
+		bool never = !exists && !rebels && !landless && annexedRow < 0 && monthly.Count == 0 && !HeldLand(r, code);
+		// A country with no capital - the rebels - has no row for one, and its sentences name none; nor one never formed.
+		bool hasCapital = country.Capital > 0;
+		if (hasCapital && !never)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
+		}
+		if (never)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STATUS", "Status"), Value = Plain(w.Text("WIKI_NOT_FORMED", "Not formed in this playthrough")) });
+		}
+		else if (!exists && !rebels)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = annexedRow >= 0
 				? Join(Plain(w.Text("WIKI_ANNEXED_BY_ON", "Annexed by ")), Country(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])),
@@ -137,6 +144,10 @@ public static class CWikiCountryPage
 			{
 				page.Lead.AddRange(Plain(" " + w.Text("WIKI_COUNTRY_REBELS_FIELD", "They have $N$ in the field.", ("N", inField))));
 			}
+		}
+		else if (never)
+		{
+			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_NEVER", "$NAME$ has not existed in this playthrough: it has held no land, though the game knows it and it may yet be formed or released.", ("NAME", named)));
 		}
 		else if (landless)
 		{
@@ -831,6 +842,17 @@ public static class CWikiCountryPage
 			section.Blocks.Add(new CWikiBlock { Fold = fold });
 		}
 		return section;
+	}
+
+	/// <summary>Whether the country has owned a province at any time the record has seen: one handed to it or taken from it.</summary>
+	private static bool HeldLand(CWikiRecord r, int code)
+	{
+		if (code == 0)
+		{
+			return false;
+		}
+		CPlaythroughTable owners = r.T("province_owner");
+		return owners.Where(CWikiRecord.C(owners, "from"), code).Any() || owners.Where(CWikiRecord.C(owners, "to"), code).Any();
 	}
 
 	/// <summary>
