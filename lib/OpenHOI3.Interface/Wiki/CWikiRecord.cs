@@ -762,8 +762,9 @@ public sealed class CWikiRecord
 	private readonly Dictionary<int, Dictionary<string, CWikiLosses>> _warLosses = new();
 
 	/// <summary>
-	/// What each country lost in a war: men, air strength and bombing in its engagements, warships sunk in them, convoy
-	/// ships lost to its raids.
+	/// What each country lost in a war: men in its land engagements, air strength in its engagements, warships sunk in them,
+	/// convoy ships lost to its raids. The men are those its list of battles gives as lost on land: an army's men lost to an
+	/// air attack are the air attack's, on its own page, and not here.
 	/// </summary>
 	public Dictionary<string, CWikiLosses> WarLosses(int war)
 	{
@@ -778,8 +779,9 @@ public sealed class CWikiRecord
 		foreach (int number in EngagementsOfWar(war))
 		{
 			inWar.Add(number);
-			// By what lost it, whatever the battle: an army's units lose men - to an air attack too - a wing air strength, and a
-			// fleet's damage is told by the ships it lost, counted below. An engagement still being fought, what it cost so far.
+			// By what lost it: an army's units lose men, in a land engagement, a wing air strength, whatever the engagement, and
+			// a fleet's damage is told by the ships it lost, counted below. An engagement still being fought, what it cost so far.
+			bool onLand = Eng(number).Kind == ECombatKind.Land;
 			var lossRows = units.Where(C(units, "battle"), number)
 				.Select(u => (Owner: Text(units[u, C(units, "owner")]), Unit: units[u, C(units, "unit")], Lost: (long)units[u, C(units, "strength_lost")]))
 				.Concat(OpenLosses(number).Select(o => (o.Owner, o.Unit, o.Lost)));
@@ -794,7 +796,10 @@ public sealed class CWikiRecord
 					case EUnitKind.Navy:
 						break;
 					default:
-						l.Men += Men(lost);
+						if (onLand)
+						{
+							l.Men += Men(lost);
+						}
 						break;
 				}
 			}
@@ -1335,7 +1340,7 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// The men each country lost in an engagement on land and under air attack - its army's units' strength lost, a point a
-	/// hundred men, as <see cref="WarLosses"/> counts them - with what one still being fought has cost so far.
+	/// hundred men, as <see cref="WarLosses"/> counts them on land - with what one still being fought has cost so far.
 	/// </summary>
 	public long MenLostIn(int engagement, string country)
 	{

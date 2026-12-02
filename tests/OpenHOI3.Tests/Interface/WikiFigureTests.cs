@@ -13,8 +13,9 @@ using OpenHOI3.Sim.Wars;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// Figures the Wiki states that must hold as the game holds them (<c>docs/mechanics/wiki.md</c>): how far a unit went, the
-/// map wrapping east to west.
+/// Figures the Wiki states that must hold as the game holds them, and agree from one page to another
+/// (<c>docs/mechanics/wiki.md</c>): how far a unit went, the map wrapping east to west; a war's attrition and men lost, a
+/// country's while it was in it and on land.
 /// </summary>
 public class WikiFigureTests
 {
@@ -173,6 +174,25 @@ public class WikiFigureTests
 		// Its whole game's attrition, on its own page, is both months'.
 		var record = new CWikiRecord(state, new CWikiWords(WarWords));
 		Assert.Equal(8_000, record.LossesByCause(new[] { "ENG" }, 0, state.TotalHours, record.IsDivision)[ELossCause.Attrition]);
+	}
+
+	[Fact]
+	public void A_wars_men_lost_in_land_battles_are_its_list_of_battles_men_lost_on_land()
+	{
+		(CGameState state, CWiki wiki) = Poland();
+		CWikiTable casualties = Casualties(wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!);
+		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!;
+
+		// Mlawa's five engagements cost each side 50 men, Warsaw Germany 1,200 and Poland 2,000; the 400 Poland lost to the
+		// bombers on 20 August are the air attack's.
+		Assert.Equal("1,250", Cell(casualties, "Germany", "Men"));
+		Assert.Equal("2,050", Cell(casualties, "Poland", "Men"));
+		Assert.Equal("3,300", Says(casualties.Rows[^1].Cells[1]));
+		Assert.Equal("3,300", Says(list.Infobox.Single(row => row.Label == "Men lost on land").Value!));
+
+		// The country's own page says the same, in its battles on land.
+		CWikiPage poland = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "POL"))!;
+		Assert.Contains("losing 2,050 men in its battles on land", Says(poland.Sections.Single(s => s.Heading == "Wars").Blocks[0].Paragraph!));
 	}
 
 	[Fact]
