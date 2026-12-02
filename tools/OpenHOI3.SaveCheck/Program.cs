@@ -390,16 +390,10 @@ if (args.Length > 0 && args[0] == "joinmachines")
 	return CReplayCheck.RunJoin(args);
 }
 
-// OpenHOI3Pedia's pages from an enhanced save, as plain text (docs/mechanics/pedia.md).
-if (args.Length > 0 && args[0] == "pedia")
-{
-	return CPediaCheck.Run(args);
-}
-
-// A prototype of the playthrough wiki's pages from an enhanced save, as JSON for a mock-up (docs/mechanics/playthrough.md).
+// the Wiki's pages from an enhanced save, as plain text (docs/mechanics/wiki.md).
 if (args.Length > 0 && args[0] == "wiki")
 {
-	return CWikiDump.Run(args);
+	return CWikiCheck.Run(args);
 }
 
 // An enhanced save's playthrough record: its size, reading it back, written again the same, and its questions timed

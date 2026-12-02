@@ -66,24 +66,24 @@ public partial class CTopBar : Control
 	public event System.Action? TheatresPressed;
 	public event System.Action? StatisticsPressed;
 
-	/// <summary>OpenHOI3Pedia's button pressed (<c>docs/mechanics/pedia.md</c>, section 5).</summary>
-	public event System.Action? PediaPressed;
+	/// <summary>the Wiki's button pressed (<c>docs/mechanics/wiki.md</c>, section 5).</summary>
+	public event System.Action? WikiPressed;
 
 	/// <summary>
-	/// OpenHOI3Pedia's button: a mod's own where its interface declares <c>topbarbutton_openhoipedia</c> in the top bar's
+	/// the Wiki's button: a mod's own where its interface declares <c>topbarbutton_openhoiwiki</c> in the top bar's
 	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 40),
 	/// one the engine adds itself, a serif W in the screen's top right corner in the look of the engine's own windows.
 	/// Called once the bar is made.
 	/// </summary>
-	public void AddPediaButton(string label, string tooltip)
+	public void AddWikiButton(string label, string tooltip)
 	{
 		if (_window is null)
 		{
 			return;
 		}
-		if (_window.FindButton("topbarbutton_openhoipedia") is { } declared)
+		if (_window.FindButton("topbarbutton_openhoiwiki") is { } declared)
 		{
-			Bind(declared, () => PediaPressed?.Invoke());
+			Bind(declared, () => WikiPressed?.Invoke());
 			return;
 		}
 		// The engine's own: a square in the screen's top right corner, its letter the encyclopedia's serif W, in the look of
@@ -99,7 +99,7 @@ public partial class CTopBar : Control
 		pressed.BgColor = new Color(0.66f, 0.46f, 0.10f, 0.96f);
 		var button = new Button
 		{
-			Name = "openhoipedia_button",
+			Name = "openhoiwiki_button",
 			Text = label,
 			TooltipText = tooltip,
 			FocusMode = FocusModeEnum.None,
@@ -120,7 +120,7 @@ public partial class CTopBar : Control
 			button.AddThemeFontOverride("font", serif);
 		}
 		button.AddThemeFontSizeOverride("font_size", 30);
-		button.Pressed += () => PediaPressed?.Invoke();
+		button.Pressed += () => WikiPressed?.Invoke();
 		AddChild(button);
 	}
 	public event System.Action? StrategicWarfarePressed;
