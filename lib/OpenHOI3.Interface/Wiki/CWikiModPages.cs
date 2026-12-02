@@ -60,24 +60,34 @@ public static class CWikiModPages
 				return null;
 			}
 		}
-		string title = key.Length > 0 ? GroupName(w, key) : w.Text("WIKI_MOD_PAGES", "The mod's pages");
+		// An index: its lead says the counts, so it has no infobox; a group's page leads back to them all.
+		string title = key.Length > 0 ? GroupName(w, key) : w.Text("WIKI_MOD_PAGES", "Mods' pages");
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Pages, key), title)
 		{
 			Kind = w.Text("WIKI_KIND_MOD_INDEX", "Index"),
-			From = Plain(w.Text("WIKI_MOD_FROM", "Pages the mods played add to the Wiki")),
-			InfoboxTitle = title,
+			From = key.Length > 0
+				? Join(Plain(w.Text("WIKI_MOD_GROUP_FROM", "One group of the mods' pages; ")),
+					new List<CWikiRun> { new(w.Text("WIKI_MOD_ALL", "all of them"), new CWikiAddress(EWikiKind.Pages, "")) })
+				: Plain(w.Text("WIKI_MOD_FROM", "Pages the mods played add to the Wiki")),
 		};
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_PAGES", "Pages"), Value = Plain(groups.Sum(g => g.Items.Count).ToString()) });
-		page.Lead.AddRange(Plain(groups.Count == 0
-			? w.Text("WIKI_MOD_NONE", "The mods played add no pages to the Wiki.")
-			: w.Text("WIKI_MOD_LEAD", "The pages the mods played add to the Wiki: their windows' pages, drawn as in their window, and the articles they write.")));
+		string count = w.Counted(groups.Sum(g => g.Items.Count), "WIKI_N_PAGES", "page", "pages");
+		page.Lead.AddRange(Plain(groups.Count == 0 ? w.Text("WIKI_MOD_NONE", "The mods played add no pages to the Wiki.")
+			: key.Length > 0 ? w.Text("WIKI_MOD_GROUP_LEAD", "The mods add $N$ under $GROUP$.", ("N", count), ("GROUP", title))
+			: w.Text("WIKI_MOD_LEAD", "The mods add $N$ in $M$.", ("N", count), ("M", w.Counted(groups.Count, "WIKI_N_GROUPS", "group", "groups")))));
 		foreach (var group in groups)
 		{
-			var section = new CWikiSection(GroupName(w, group.Key));
+			var table = new CWikiTable { Fit = true };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_TITLE", "Title"), false), (w.Text("WIKI_COL_KIND", "Kind"), false) });
 			foreach ((string itemTitle, CWikiAddress address) in group.Items)
 			{
-				section.Text(Join(Plain("• "), new List<CWikiRun> { new(itemTitle, address) }));
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					new() { new(itemTitle, address) },
+					Plain(address.Kind == EWikiKind.Page ? w.Text("WIKI_MOD_KIND_PAGE", "Window page") : w.Text("WIKI_MOD_KIND_ARTICLE", "Article")),
+				}, false));
 			}
+			var section = new CWikiSection(GroupName(w, group.Key));
+			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
 		return page;
@@ -95,7 +105,7 @@ public static class CWikiModPages
 		return new CWikiPage(new CWikiAddress(EWikiKind.Page, name), title)
 		{
 			Kind = w.Text("WIKI_KIND_MOD_PAGE", "Mod page · $GROUP$", ("GROUP", GroupName(w, found.Group))),
-			From = Join(Plain(w.Text("WIKI_MOD_PAGE_FROM", "One of the mod's pages; ")),
+			From = Join(Plain(w.Text("WIKI_MOD_PAGE_FROM", "One of the mods' pages; ")),
 				new List<CWikiRun> { new(w.Text("WIKI_MOD_ALL", "all of them"), new CWikiAddress(EWikiKind.Pages, "")) }),
 			ModPage = found,
 		};

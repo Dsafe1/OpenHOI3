@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>
+/// The Wiki's front pages (<c>docs/mechanics/wiki.md</c>, sections 3 and 4): the main page's boxes, the countries' list
+/// in two tables, the results page of a search and its ranking, and the index of the mods' pages.
+/// </summary>
+public class WikiFrontTests
+{
+	private static readonly CCountryTag Ger = new("GER");
+	private static readonly CCountryTag Pol = new("POL");
+
+	private static string Localise(string key) => key switch
+	{
+		"GER" => "Germany",
+		"POL" => "Poland",
+		"GER_ADJ" => "German",
+		"POL_ADJ" => "Polish",
+		"BATTLE_OF" => "Battle of",
+		"axis" => "Axis",
+		_ => key,
+	};
+
+	/// <summary>
+	/// A German division's attack on a Polish one at Mlawa, won: <paramref name="lost"/> strength lost by each side
+	/// (4,000 and 9,000 the 1,300 men of a battle worth featuring); with <paramref name="annexed"/>, Poland annexed after
+	/// and Mlawa German.
+	/// </summary>
+	private static (CGameState State, CWiki Wiki) Mlawa(int germanLost = 4_000, int polishLost = 9_000, bool annexed = false)
+	{
+		var state = new CGameState(new CDate(1939, 9, 1),
+			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(2, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
+			new[]
+			{
+				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Faction = "axis" },
+				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" },
+			});
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		var war = new CWar("Fall Weiss");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		CUnit Division(CCountryTag owner, int id, string name)
+		{
+			var unit = new CUnit(EUnitKind.Division, owner) { Id = id, Location = 1, Name = name };
+			unit.SubUnits.Add(new CSubUnit(infantry) { Id = id * 10, Unit = unit, Strength = CFixedPoint.FromInt(30) });
+			state.Country(owner)!.Units.Add(unit);
+			return unit;
+		}
+		CUnit german = Division(Ger, 1, "1. Infanterie-Division"), polish = Division(Pol, 2, "8 Dywizja Piechoty");
+		state.Playthrough.Start(state);
+		var battle = new CCombat(1, ECombatKind.Land);
+		battle.Attacker.Add(german);
+		battle.Defender.Add(polish);
+		state.Combats.Add(battle);
+		CStrengthTrace.Lost(state, german.SubUnits[0], germanLost, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, polish.SubUnits[0], polishLost, ELossCause.Combat, battle);
+		battle.IsConcluded = true;
+		state.Playthrough.BattleEnded(state, battle);
+		if (annexed)
+		{
+			state.Province(1).Owner = Ger;
+			state.Province(1).Controller = Ger;
+			state.Playthrough.Annexed(state, state.Country(Pol)!, state.Country(Ger)!);
+		}
+		return (state, new CWiki(Localise));
+	}
+
+	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
+
+	private static CWikiSection Section(CWikiPage page, string heading) => page.Sections.Single(s => s.Heading == heading);
+
+	[Fact]
+	public void The_main_page_features_a_battle_worth_it_and_tells_the_news_as_a_timeline()
+	{
+		(CGameState state, CWiki wiki) = Mlawa(annexed: true);
+		CWikiPage page = wiki.Page(state, CWikiAddress.Main, "GER")!;
+
+		Assert.Equal("The chronicle of this playthrough, as of 1 September 1939", Says(page.From));
+		// One engagement is counted once: "in one engagement", never "one engagement engagements".
+		CWikiSection featured = Section(page, "From today's featured battle");
+		Assert.EndsWith("1,300 men were lost in one engagement, and it ended in a German victory.", Says(featured.Blocks[0].Paragraph!));
+		Assert.Equal(new CWikiAddress(EWikiKind.Battle, "1"), featured.Blocks[1].Paragraph!.Single().Link);
+		// Every figure the record gives is one or two: nothing worth a "did you know".
+		Assert.DoesNotContain(page.Sections, s => s.Heading == "Did you know…");
+
+		// The news: a timeline of short dates, its sentences with no date of their own; the annexation of the same day.
+		CWikiTimeline news = Section(page, "In the news").Blocks.Single().Timeline!;
+		Assert.All(news.Entries, e => Assert.Equal("1 Sep", e.When));
+		Assert.Contains(news.Entries, e => Says(e.Runs) == "German forces won the Battle of Mlawa.");
+		Assert.Contains(news.Entries, e => Says(e.Runs) == "Poland was annexed by Germany.");
+
+		// The wars: a narrow table of no headings, each war's years muted.
+		CWikiTable wars = Section(page, "Wars").Blocks.Single().Table!;
+		Assert.True(wars.Fit);
+		Assert.All(wars.Columns, c => Assert.Equal("", c.Header));
+		Assert.Equal("Fall Weiss", Says(wars.Rows[0].Cells[0]));
+		Assert.True(wars.Rows[0].Cells[1].Single().Muted);
+		Assert.Equal("since the start", Says(wars.Rows[0].Cells[1]));
+
+		// The great powers in a table, then the way to every country and the player's.
+		CWikiSection powers = Section(page, "Great powers");
+		CWikiTable table = powers.Blocks[0].Table!;
+		Assert.Equal(new[] { "Country", "Alliance", "IC" }, table.Columns.Select(c => c.Header));
+		Assert.True(table.Columns[2].Figure);
+		Assert.Equal("Axis", Says(table.Rows.Single().Cells[1]));
+		Assert.Equal("Every country · Your country", Says(powers.Blocks[1].Paragraph!));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), powers.Blocks[1].Paragraph!.Last().Link);
+		// The left column: the featured battle and the wars; the right: the news and the powers.
+		Assert.Equal(2, page.SplitAt);
+		Assert.Equal(new[] { "From today's featured battle", "Wars", "In the news", "Great powers" }, page.Sections.Select(s => s.Heading));
+	}
+
+	[Fact]
+	public void A_skirmish_is_not_featured_and_a_game_watched_has_no_country_of_its_own()
+	{
+		// 400 men in one engagement: no featured battle; with nobody played, no link to the player's country.
+		(CGameState state, CWiki wiki) = Mlawa(germanLost: 2_000, polishLost: 2_000);
+		CWikiPage page = wiki.Page(state, CWikiAddress.Main, "")!;
+		Assert.DoesNotContain(page.Sections, s => s.Heading == "From today's featured battle");
+		Assert.Equal("Every country", Says(Section(page, "Great powers").Blocks.Last().Paragraph!));
+	}
+
+	[Fact]
+	public void The_countries_are_two_tables_with_no_infobox_the_standing_and_the_fallen()
+	{
+		(CGameState state, CWiki wiki) = Mlawa(annexed: true);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
+
+		Assert.False(page.HasInfobox);
+		Assert.Equal(new[] { "Standing (1)", "Annexed or landless (1)" }, page.Sections.Select(s => s.Heading));
+		CWikiTable standing = page.Sections[0].Blocks.Single().Table!;
+		Assert.Equal(25, standing.Cap);
+		Assert.Equal(new[] { "Country", "Capital", "Alliance", "IC", "Wars", "Battles", "Status" }, standing.Columns.Select(c => c.Header));
+		List<List<CWikiRun>> germany = standing.Rows.Single().Cells;
+		Assert.Equal("Germany", Says(germany[0]));
+		Assert.Equal("1", Says(germany[4]));
+		Assert.Empty(germany[6]);
+		// A figure of nothing is a muted dash: Germany has no IC in this game.
+		Assert.True(germany[3].Single().Muted);
+
+		CWikiTable fallen = page.Sections[1].Blocks.Single().Table!;
+		Assert.Equal(new[] { "Country", "Annexed", "By", "Wars", "Battles" }, fallen.Columns.Select(c => c.Header));
+		List<List<CWikiRun>> poland = fallen.Rows.Single().Cells;
+		Assert.Equal("Poland", Says(poland[0]));
+		Assert.Equal("1 Sep 1939", Says(poland[1]));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), poland[2].Single().Link);
+	}
+
+	[Fact]
+	public void A_name_typed_whole_comes_first_and_a_search_has_a_page_of_its_results()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		// "Mlawa" the province is the name typed; the Battle of Mlawa only holds it, a battle weighing more than a province.
+		Assert.Equal(new CWikiAddress(EWikiKind.Province, "1"), wiki.Search(state, "mlawa")[0].Address);
+		Assert.Equal(new CWikiAddress(EWikiKind.Battle, "1"), wiki.Search(state, "battle of  MLAWA")[0].Address);
+
+		// The address: the text as typed, spaces and all, or escaped as a link escapes it.
+		Assert.Equal(new CWikiAddress(EWikiKind.Search, "battle of mlawa"), CWikiAddress.Parse("wiki://search/battle%20of%20mlawa"));
+		Assert.Equal(new CWikiAddress(EWikiKind.Search, "battle of mlawa"), CWikiAddress.Parse("wiki://search/battle of mlawa"));
+		Assert.Equal("wiki://search/battle of mlawa", new CWikiAddress(EWikiKind.Search, "battle of mlawa").ToString());
+
+		CWikiPage page = wiki.Page(state, CWikiAddress.Parse("wiki://search/mlawa")!.Value, "GER")!;
+		Assert.False(page.HasInfobox);
+		Assert.Equal("Two pages match “mlawa”.", Says(page.Lead));
+		// A section of each kind, the weightier first; a battle's year beside its name, a province alone.
+		Assert.Equal(new[] { "Battles (1)", "Provinces (1)" }, page.Sections.Select(s => s.Heading));
+		CWikiTable battles = page.Sections[0].Blocks.Single().Table!;
+		Assert.Equal(new[] { "Name", "Year" }, battles.Columns.Select(c => c.Header));
+		Assert.Equal(new CWikiAddress(EWikiKind.Battle, "1"), battles.Rows[0].Cells[0].Single().Link);
+		Assert.Equal("1939", Says(battles.Rows[0].Cells[1]));
+		Assert.Single(page.Sections[1].Blocks.Single().Table!.Columns);
+
+		CWikiPage none = wiki.Page(state, new CWikiAddress(EWikiKind.Search, "warszawa"), "GER")!;
+		Assert.Equal("No page is named “warszawa”.", Says(none.Lead));
+		Assert.Empty(none.Sections);
+	}
+
+	/// <summary>Two window pages in two tabs, and an article in the first tab's category.</summary>
+	private sealed class CModPagesStandIn : OpenHOI3.Content.Windows.IModPages
+	{
+		public IReadOnlyList<OpenHOI3.Content.Windows.CModPage> Pages { get; } = new[]
+		{
+			new OpenHOI3.Content.Windows.CModPage("country_info/conversion", "BICE_WIN_CONVERSION", 10, "BICE_GROUP_COUNTRY", 20),
+			new OpenHOI3.Content.Windows.CModPage("inspector/flags", "BICE_WIN_FLAGS", 10, "BICE_GROUP_INSPECTOR", 40),
+		};
+
+		public void Collect(CGameState state, OpenHOI3.Content.Windows.CModPage page, CCountryTag player) { }
+
+		public void Draw(OpenHOI3.Content.Windows.CModPage page, CCountryTag player, OpenHOI3.Content.Windows.IModWindowCanvas canvas) { }
+
+		public void Fill(OpenHOI3.Content.Windows.CModPage page, CCountryTag player, OpenHOI3.Content.Windows.INativeWindowCanvas canvas) { }
+
+		public IReadOnlyList<OpenHOI3.Sim.Commands.CCommand> TakePosted() => Array.Empty<OpenHOI3.Sim.Commands.CCommand>();
+
+		public bool TakeRefresh() => false;
+
+		public string? TakeWikiOpen() => null;
+	}
+
+	private sealed class CModWikiStandIn : OpenHOI3.Content.Windows.IModWiki
+	{
+		public IReadOnlyList<OpenHOI3.Content.Windows.CModWikiEntry> Entries { get; } = new[]
+		{
+			new OpenHOI3.Content.Windows.CModWikiEntry("help/fuel", "BICE_WIKI_FUEL", "BICE_GROUP_COUNTRY", 10, ""),
+		};
+
+		public OpenHOI3.Content.Windows.CModWikiContent? Build(CGameState state, OpenHOI3.Content.Windows.CModWikiEntry entry, string player, string id) =>
+			new OpenHOI3.Content.Windows.CModWikiContent();
+	}
+
+	[Fact]
+	public void The_mods_pages_are_an_index_of_tables_with_no_infobox()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		wiki.ModPages = () => new CModPagesStandIn();
+		wiki.ModWiki = () => new CModWikiStandIn();
+
+		CWikiPage index = wiki.Page(state, new CWikiAddress(EWikiKind.Pages, ""), "GER")!;
+		Assert.Equal("Mods' pages", index.Title);
+		Assert.False(index.HasInfobox);
+		Assert.Equal("The mods add three pages in two groups.", Says(index.Lead));
+		CWikiTable country = index.Sections[0].Blocks.Single().Table!;
+		Assert.True(country.Fit);
+		Assert.Equal(new[] { "Title", "Kind" }, country.Columns.Select(c => c.Header));
+		Assert.Equal(new[] { "Window page", "Article" }, country.Rows.Select(row => Says(row.Cells[1])));
+
+		// A group's page leads back to them all.
+		CWikiPage group = wiki.Page(state, new CWikiAddress(EWikiKind.Pages, "BICE_GROUP_INSPECTOR"), "GER")!;
+		Assert.Equal(new CWikiAddress(EWikiKind.Pages, ""), group.From.Single(r => r.Link is not null).Link);
+		Assert.Equal("The mods add one page under BICE_GROUP_INSPECTOR.", Says(group.Lead));
+
+		// The main page's box: a list of the groups, each with its count muted, and a link to them all.
+		CWikiSection box = wiki.Page(state, CWikiAddress.Main, "GER")!.Sections.Single(s => s.Heading == "From the mods");
+		CWikiList list = box.Blocks[0].List!;
+		Assert.Equal(new[] { "BICE_GROUP_COUNTRY two pages", "BICE_GROUP_INSPECTOR one page" }, list.Items.Select(Says));
+		Assert.True(list.Items[0][1].Muted);
+		Assert.Equal(new CWikiAddress(EWikiKind.Pages, ""), box.Blocks[1].Paragraph!.Single().Link);
+	}
+}

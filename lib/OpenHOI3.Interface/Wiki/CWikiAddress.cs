@@ -35,6 +35,8 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		{
 			return null;
 		}
-		return new CWikiAddress(kind, t[(slash + 1)..].Trim('/'));
+		string id = t[(slash + 1)..].Trim('/');
+		// A search's text is kept as typed, its spaces too; one escaped as a link escapes it is read the same.
+		return new CWikiAddress(kind, kind == EWikiKind.Search ? Uri.UnescapeDataString(id).Trim() : id);
 	}
 }
