@@ -45,8 +45,11 @@ public static class CPediaMainPage
 			From = Plain(w.Text("OHP_MAIN_FROM", "the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
 			InfoboxTitle = w.Text("OHP_MAIN_BOX", "Contents"),
 		};
-		int countries = r.State.Countries.Count(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0 || c.Tag.Value == player);
-		page.Lead.AddRange(w.Runs("OHP_MAIN_LEAD", "The encyclopedia of this playthrough, written as it is played: $W$, $B$, $L$, $U$ and $C$, from $START$ to $DATE$.$PLAYER$",
+		int countries = CPediaCountriesPage.Of(r).Count;
+		page.Lead.AddRange(Join(Plain(w.Text("OHP_MAIN_BROWSE", " Browse ")),
+			new List<CPediaRun> { new(w.Text("OHP_MAIN_ALL_COUNTRIES_LOWER", "every country"), new CPediaAddress(EPediaKind.Countries, "")) },
+			Plain(w.Text("OHP_MAIN_OR", ", every war in the box, or search above. "))));
+		page.Lead.InsertRange(0, w.Runs("OHP_MAIN_LEAD", "The encyclopedia of this playthrough, written as it is played: $W$, $B$, $L$, $U$ and $C$, from $START$ to $DATE$.$PLAYER$",
 			("W", Plain(w.Counted(r.State.Wars.Count, "OHP_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "OHP_N_BATTLES", "battle", "battles", none: true))),
 			("L", Plain(w.Counted(leaders.Count, "OHP_N_COMMANDERS", "commander", "commanders", none: true))),
 			("U", Plain(w.Counted(created.Count, "OHP_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "OHP_N_COUNTRIES", "country", "countries", none: true))),
@@ -156,6 +159,8 @@ public static class CPediaMainPage
 			page.Infobox.Add(new CPediaInfoRow { Left = War(r, war), Right = new() });
 		}
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_MAIN_POWERS", "Great powers"), Band = true });
+		page.Infobox.Add(new CPediaInfoRow { Left = new() { new CPediaRun(w.Text("OHP_MAIN_ALL_COUNTRIES", "All countries"), new CPediaAddress(EPediaKind.Countries, "")) },
+			Right = new() });
 		foreach (var c in r.State.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
 			.OrderByDescending(c => c.TotalIc).Take(8))
 		{

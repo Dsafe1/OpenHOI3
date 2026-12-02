@@ -26,9 +26,9 @@ public readonly record struct CPediaAddress(EPediaKind Kind, string Id)
 		}
 		int slash = t.IndexOf('/');
 		// The main page needs no id: ohp://main.
-		if (slash < 0 && Enum.TryParse(t, ignoreCase: true, out EPediaKind alone) && alone == EPediaKind.Main)
+		if (slash < 0 && Enum.TryParse(t, ignoreCase: true, out EPediaKind alone) && alone is EPediaKind.Main or EPediaKind.Countries)
 		{
-			return Main;
+			return new CPediaAddress(alone, "");
 		}
 		if (slash <= 0 || slash == t.Length - 1 || !Enum.TryParse(t[..slash], ignoreCase: true, out EPediaKind kind)
 			|| int.TryParse(t[..slash], out _))

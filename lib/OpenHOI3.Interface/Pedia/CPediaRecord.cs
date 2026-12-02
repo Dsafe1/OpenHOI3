@@ -599,6 +599,98 @@ public sealed class CPediaRecord
 		return sides;
 	}
 
+	private readonly Dictionary<int, Dictionary<string, CPediaLosses>> _warLosses = new();
+
+	/// <summary>
+	/// What each country lost in a war: men, air strength and bombing in its engagements, warships sunk in them, convoy
+	/// ships lost to its raids.
+	/// </summary>
+	public Dictionary<string, CPediaLosses> WarLosses(int war)
+	{
+		if (_warLosses.TryGetValue(war, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable ended = T("battle_ended"), units = T("battle_unit"), sunk = T("ship_sunk"), raids = T("convoy_raid");
+		var losses = new Dictionary<string, CPediaLosses>();
+		CPediaLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : losses[tag] = new CPediaLosses();
+		var inWar = new HashSet<int>();
+		foreach (int row in ended.Where(C(ended, "war"), war))
+		{
+			int number = ended[row, C(ended, "battle")];
+			inWar.Add(number);
+			var kind = Eng(number).Kind;
+			foreach (int u in units.Where(C(units, "battle"), number))
+			{
+				CPediaLosses l = Of(Text(units[u, C(units, "owner")]));
+				long lost = units[u, C(units, "strength_lost")];
+				switch (kind)
+				{
+					case ECombatKind.Land:
+						l.Men += Men(lost);
+						break;
+					case ECombatKind.Air:
+						l.Air += lost;
+						break;
+					case ECombatKind.Naval:
+						break;
+					default:
+						l.Bombing += lost;
+						break;
+				}
+			}
+		}
+		for (int row = 0; row < sunk.Count; row++)
+		{
+			if (inWar.Contains(sunk[row, C(sunk, "battle")]))
+			{
+				Of(Text(sunk[row, C(sunk, "owner")])).Ships++;
+			}
+		}
+		foreach (int row in raids.Where(C(raids, "war"), war))
+		{
+			Of(Text(raids[row, C(raids, "convoy")])).Convoy += raids[row, C(raids, "escorts_before")] - raids[row, C(raids, "escorts_after")]
+				+ raids[row, C(raids, "transports_before")] - raids[row, C(raids, "transports_after")];
+		}
+		_warLosses[war] = losses;
+		return losses;
+	}
+
+	/// <summary>
+	/// The wars a country fought, in the order they began: each its war, its side (1 the attackers', 2 the defenders'),
+	/// when it joined and when it left - -1 where the record does not say, as for one at war as the record began, or
+	/// still at war.
+	/// </summary>
+	public List<(int War, int Side, long Joined, long Left)> CountryWars(string tag)
+	{
+		CPlaythroughTable sides = T("war_side");
+		int code = Record.Texts.Find(tag);
+		var wars = new Dictionary<int, (int Side, long Joined, long Left)>();
+		if (code != 0)
+		{
+			foreach (int row in sides.Where(C(sides, "country"), code))
+			{
+				int war = sides[row, C(sides, "war")];
+				int side = sides[row, C(sides, "attacking")] == 1 ? 1 : 2;
+				bool joined = sides[row, C(sides, "joined")] == 1;
+				(int Side, long Joined, long Left) was = wars.GetValueOrDefault(war, (side, -1L, -1L));
+				wars[war] = joined ? (side, was.Joined < 0 ? sides.Hours[row] : was.Joined, -1) : (was.Side, was.Joined, sides.Hours[row]);
+			}
+		}
+		for (int war = 1; war <= State.Wars.Count; war++)
+		{
+			if (State.Wars[war - 1].Attackers.Any(t => t.Value == tag))
+			{
+				wars.TryAdd(war, (1, -1, -1));
+			}
+			else if (State.Wars[war - 1].Defenders.Any(t => t.Value == tag))
+			{
+				wars.TryAdd(war, (2, -1, -1));
+			}
+		}
+		return wars.Select(p => (p.Key, p.Value.Side, p.Value.Joined, p.Value.Left)).OrderBy(p => p.Key).ToList();
+	}
+
 	/// <summary>A campaign by its id, in whichever war it was: null where none has it.</summary>
 	public CPediaCampaign? Campaign(int id)
 	{
