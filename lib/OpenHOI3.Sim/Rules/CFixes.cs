@@ -68,6 +68,7 @@ public static class CFixes
 		(EFix.MultiRoleIntercepts, "multi_role_intercepts"),
 		(EFix.PopupsOnScreen, "popups_on_screen"),
 		(EFix.SealiftLineNeed, "sealift_line_need"),
+		(EFix.DelegatedOwnUnits, "delegated_own_units"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

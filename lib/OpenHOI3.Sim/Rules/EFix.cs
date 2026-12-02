@@ -380,10 +380,18 @@ public enum EFix
 	PopupsOnScreen,
 
 	/// <summary>
-	/// The AI's sealift ships an area at least what the line's positions in it want: each area's division need is raised
-	/// to the sum of its positions' wants where that is more. The original fills an area only up to its need while the line
-	/// fills its positions only by land, so an area cut off by land - Germany's East Prussia behind the Polish corridor -
-	/// stays short (docs/mechanics/moving.md, section 15).
+	/// The AI's line ships what it cannot walk: a division it would send or pull to a short position in an area of the
+	/// theatre cut off by land is given the area's sealift target and left to the sealift, only as many as the area's
+	/// harbours can feed, and each area's sealift need is at least what its positions want. The original fills an area only
+	/// up to its need while the line fills its positions only by land, so an area cut off by land - Germany's East Prussia
+	/// behind the Polish corridor - stays short (docs/mechanics/moving.md, sections 7.3 and 15).
 	/// </summary>
 	SealiftLineNeed,
+
+	/// <summary>
+	/// A headquarters the player hands to the AI fills its garrisons with its own units only. The original's garrison fill
+	/// for a played country takes every division with no agent up its chain as well - every unit the player commands
+	/// themselves - and sends it to the delegated headquarters' garrison targets (docs/mechanics/moving.md, section 7.4).
+	/// </summary>
+	DelegatedOwnUnits,
 }
