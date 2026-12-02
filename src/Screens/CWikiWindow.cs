@@ -192,6 +192,8 @@ public sealed partial class CWikiWindow : Node
 
 	/// <summary>The mods' pages and articles the Wiki shows as its own (<c>docs/mechanics/wiki.md</c>, section 6).</summary>
 	private Func<IModPages?> _modPages = () => null;
+	/// <summary>The same, only where the screens' Lua state is already made: never makes it.</summary>
+	private Func<IModPages?> _madeModPages = () => null;
 
 	/// <summary>The canvas a mod's page draws on here, as in the mod's window; its settings are that window's, where there is one.</summary>
 	private readonly CImGuiCanvas _canvas = new();
@@ -204,10 +206,14 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The text size against the normal one: what the window's own measures - the infobox's width, a flag's - grow by.</summary>
 	private static float Em => CImGuiTypeface.WikiSizes[CImGuiTypeface.WikiSize] / 16f;
 
-	/// <summary>The mods' pages and articles, and the mod window's settings a page may read and set.</summary>
-	public void SetMods(Func<IModPages?> pages, Func<IModWiki?> wiki, Func<string, string>? setting, Action<string, string>? setSetting)
+	/// <summary>
+	/// The mods' pages and articles - the pages made when first asked, and as they stand, which a frame's poll asks without
+	/// making the Lua state - and the mod window's settings a page may read and set.
+	/// </summary>
+	public void SetMods(Func<IModPages?> pages, Func<IModPages?> madePages, Func<IModWiki?> wiki, Func<string, string>? setting, Action<string, string>? setSetting)
 	{
 		_modPages = pages;
+		_madeModPages = madePages;
 		_wiki.ModPages = pages;
 		_wiki.ModWiki = wiki;
 		_canvas.Setting = setting;
@@ -443,15 +449,17 @@ public sealed partial class CWikiWindow : Node
 
 	public override void _Process(double delta)
 	{
-		// A mod's page, here or in its own window, asks for a page of the Wiki's: the Wiki opens at it.
-		if (_modPages() is { } asked && asked.TakeWikiOpen() is { } wanted && CWikiAddress.Parse(wanted) is { } address)
-		{
-			Show(address);
-		}
-		// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
 		if (!_gameBusy())
 		{
+			// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
 			_today = _simulation.State.Date.DayNumber;
+			// A mod's page, here or in its own window, asks for a page of the Wiki's: the Wiki opens at it. Only a Lua state
+			// already made is asked - a page that asked was drawn, and drawing it made the state - and only while no hours
+			// run, Show going on to make the page; the ask waits in the state until then.
+			if (_madeModPages() is { } asked && asked.TakeWikiOpen() is { } wanted && CWikiAddress.Parse(wanted) is { } address)
+			{
+				Show(address);
+			}
 		}
 		if (!_shown)
 		{
