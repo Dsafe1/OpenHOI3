@@ -111,7 +111,7 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (`wiki://campaign/6876`); a list of battles (`wiki://battles/war-5`, `wiki://battles/campaign-6876`); a battle's number
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
-the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`);
+the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`); its commanders (`wiki://leaders/GER`);
 `wiki://countries`; a year (`wiki://year/1940`); a category by
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
 their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
@@ -365,7 +365,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   count of none left out; its service, each fleet it sailed with, from and to, and the battles fought while it was
   there; its battles - dates and its side's result, a dash where the record does not say its fleet's side; the ships
   it sank, in battle or out of one, with their country, type, date and battle.
-- **Province** (a **sea zone** so called): owner, occupier, terrain, victory points, cores, and what stands there now -
+- **Province** (a **sea zone** so called): owner, occupier, terrain, victory points, cores (a country a line), and what stands there now -
   the buildings every game has (industry, infrastructure, air and naval base, forts, anti-aircraft guns, radar, by the
   building that has the role where a mod moves it; "3 of 5" where damaged), resources, manpower, leadership; a mod's
   other buildings in the statistics; the battles fought there (sortable: kind where mixed, men lost on land); its
@@ -427,6 +427,14 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
     reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
     that reached 5% in some month; losses by cause; casualties by war, only for two wars or more.
+- **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
+  993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
+  The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
+  force; 25 rows shown): the commander, his rank, his skill and the most it may reach, how far his experience is to the
+  next (a dash at the most), his traits, what he commands - else, muted, "No command", "Not in service" or "Left
+  service", sorted after every command - and the battles he fought and won, as on his page. Those in service first,
+  then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
+  Germany build in 21 ms.
 - **Order of battle** (`wiki://oob/GER`, "Order of battle of Germany"; no infobox, the flag beside the title): the
   lead counts what it has now by kind ("Germany has 71 headquarters, 151 divisions, 17 fleets and 27 air wings, and has
   lent 26 units to other countries.") and what it has lost since the start - destroyed, sunk, cut off, lost with its
@@ -531,9 +539,10 @@ find bar are the window's own while it has the keyboard - it was clicked last, a
 neither the library nor the game (`CWikiWindow._Input`, before the session's own input).
 
 **The infobox
-floats** at the top right, 300 wide, as an encyclopedia's does: what starts beside it is as wide as what is left, what
-starts below it takes the page's width, so a long table under it is not squeezed; in a window under 640 wide it comes
-after the lead, centred. A page with no infobox (`CWikiPage.HasInfobox`: the lists, the search's results) has none. A
+floats** at the top right, 340 wide - about an encyclopedia's 22 em, its labels' column as wide as its widest label
+within a third and nearly half of it, so that a label and its value seldom wrap - as an encyclopedia's does: what starts
+beside it is as wide as what is left, what starts below it takes the page's width, so a long table under it is not
+squeezed; in a window under 700 wide it comes after the lead, centred. A page with no infobox (`CWikiPage.HasInfobox`: the lists, the search's results) has none. A
 main page is two columns of boxes, the first the wider, in a window 820 wide or more, else one; a box's heading on an
 amber band, every kind of block under it, each of its paragraphs linking what it names. Section headings have a faint
 rule at the body's width; the statistics' sections none. In running text - a lead, a section's paragraphs - countries carry no flags and a page is linked the

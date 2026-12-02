@@ -63,7 +63,7 @@ public static class CWikiProvincePage
 		if (province.Cores.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CORES", "Core of"),
-				Value = List(w, province.Cores.Select(c => Country(r, c.Value))) });
+				Value = province.Cores.SelectMany((c, i) => i == 0 ? Country(r, c.Value) : Join(Plain("\n"), Country(r, c.Value))).ToList() });
 		}
 		// What stands there now, as the province view shows it: the buildings every game has - industry, infrastructure,
 		// bases, forts, anti-aircraft guns, radar - in the infobox, by the game's name; a mod's others in the statistics.

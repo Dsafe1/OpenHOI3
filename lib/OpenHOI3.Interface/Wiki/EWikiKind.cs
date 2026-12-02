@@ -73,4 +73,7 @@ public enum EWikiKind
 
 	/// <summary>A year of the playthrough: <c>wiki://year/1940</c>.</summary>
 	Year,
+
+	/// <summary>A country's commanders, a sortable table a service, by its tag: <c>wiki://leaders/GER</c>.</summary>
+	Leaders,
 }
