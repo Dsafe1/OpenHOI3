@@ -188,7 +188,8 @@ first.
 
 **Which brigades.** One that is below what it may have and not being carried anywhere; not
 a land unit's while it is in a battle, nor any unit's while it is falling back
-(`landcombat.md`); and a ship's only in port.
+(`landcombat.md`); and a ship's only in port - in any province that is land, its base or
+another (`reversing/findings/FINDINGS-unitdaily.md`, section 4).
 
 **What a day does to one brigade:**
 
@@ -242,8 +243,10 @@ fast). The speed has one more factor, for ships and wings: the room their base h
 what is based there, never under a quarter. It is the same figure that slows the return
 of their organisation, and is set out there: `organisation.md`, section 4.
 
-*Ours:* a fleet counts as in port when it is where its order
-of battle bases it. The original adds `PRIDE_BONUS_EXP` to the experience of the pride of
+Until 2026-12-02 a fleet was taken to be in port only where its order of battle bases it -
+marked *ours*, though the reading had the land test all along - so a fleet lying in any
+other port was never repaired; found on a player's save, where England, the Netherlands
+and Japan had fleets docked away from their bases. The original adds `PRIDE_BONUS_EXP` to the experience of the pride of
 the fleet each time it is reinforced, before the watering down; that is built as read,
 though it reads like a mistake of theirs (`reversing/findings/FINDINGS-unitdaily.md`,
 section 4).

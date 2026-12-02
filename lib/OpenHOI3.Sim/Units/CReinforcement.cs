@@ -36,7 +36,7 @@ public static class CReinforcement
 	/// <summary>
 	/// Whether a brigade is in a state to be brought back to strength at all: short of
 	/// what it may have, its unit not being carried anywhere, not falling back, and on
-	/// land not in a battle. A ship is brought back to strength in port only.
+	/// land not in a battle. A ship is brought back to strength in port only - any port, not only its base.
 	/// </summary>
 	public static bool CanBeReinforced(CGameState state, CCountry owner, CUnit unit, CSubUnit subUnit)
 	{
@@ -49,9 +49,11 @@ public static class CReinforcement
 		{
 			return false;
 		}
+		// A ship in any province that is land, which is to say in any port - not only its base, which this asked until
+		// 2026-12-02 (FINDINGS-unitdaily.md, section 4: CanReinforce reads the province's land byte).
 		if (unit.Kind == EUnitKind.Navy)
 		{
-			return unit.Location == unit.Base;
+			return unit.Location > 0 && unit.Location < state.Provinces.Count && !state.Province(unit.Location).IsSea;
 		}
 		return unit.Kind == EUnitKind.Air || (unit.CarriedBy is null && unit.Transport is null && unit.Plane is null);
 	}

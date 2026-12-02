@@ -641,6 +641,12 @@ with the rest of the land block journalled, the same again, and five days from 2
 journal and without, the five midnights the same; with the sealift and the invasions journalled, Britain's ten from 1
 September 1939 as main's, and Japan's five from 7 December 1941 with its journal and without, the same.
 
+**`firstdays`** after ships were repaired in any port, not only at their base (2026-12-02, `upkeep.md`, section 4): the
+same output as main's, every brigade's strength 3620 of 3620 and 172 of 172. On the user's BlackICE save of 3 September
+1936 (Ireland), ten days: Japan's ships in port repaired or better 58 of 58 where none had been, Italy's 29 of 33,
+England's 22 of 25, the Netherlands' 16 of 16; Spain's 0 of 8, its slider nought while BlackICE's script puts consumer
+goods first against its dissent.
+
 `OpenHOI3.SaveCheck headless <install> [until year or date] [savegame ...] [inspect=TAG]` is stage 2's run: a new game
 with the install's Lua and nobody playing, run hour by hour to the year given (1948 by default) with nothing given by
 hand. Twice a year it writes the great powers' figures and the world's, each day it looks for goods or manpower below
