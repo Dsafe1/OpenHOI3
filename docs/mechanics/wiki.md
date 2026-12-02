@@ -84,16 +84,18 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 (`wiki://campaign/6876`); a list of battles (`wiki://battles/war-5`, `wiki://battles/campaign-6876`); a battle's number
 (its first engagement's); a leader's id; a unit's id; a ship's id (`wiki://ship/...`, as a brigade of its fleet); a
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
-the number being his country's alone); a country's tag; `wiki://countries`; and a search's results,
+the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`);
+`wiki://countries`; and a search's results,
 `wiki://search/<text>` - the text as typed, spaces and all (`wiki://search/battle of berlin`), and one escaped as a link
 escapes it (`%20`) read the same. They are the record's own, the same in every copy of a playthrough, so a link copied
 by one player opens the same page for another in the same game.
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
-aside ("lodz" finds Łódź), among wars, campaigns, countries, battles, commanders, politicians (those the record saw take
-a post, and those in office), provinces, units and ships; each result with its kind beside it. Best first: a name that
-is the text typed, spaces aside, before all others ("berlin" finds the province before Chamberlin); then by kind - a war,
-a campaign or a mod's page, a country, a battle, a commander or a politician, a province, a unit or a ship; a name that
+aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
+("Order of battle of Germany"), battles, commanders, politicians (those the record saw take a post, and those in office),
+provinces, units and ships; each result with its kind beside it. Best first: a name that is the text typed, spaces
+aside, before all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign or a mod's
+page, a country or an order of battle, a battle, a commander or a politician, a province, a unit or a ship; a name that
 begins with the first word before one that only holds it; the shorter first.
 
 **The results page**, `wiki://search/<text>`, lists up to 200 of them, a section of each kind ("Battles (6)") in that
@@ -220,8 +222,9 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
   there was not in it).
 - **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
-  row), IC today, army now (the record's last month; no row before a month is counted or with none), overlord;
-  annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
+  row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
+  battle (its divisions now, else its units, else "Former units" - a link to its page; no row for a country that has
+  had none), overlord; annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
   Kingdom**"), its heads of state and government, the enemies of the wars it is fighting (three by name, then how many
   others), and its industry and army from the first month counted to today - the industry ending at the infobox's
   figure. Then, in this order:
@@ -255,6 +258,40 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   - **Statistics**: IC, men under arms and manpower, stockpiles (supplies, fuel, money) and resources a month - each
     chart's figure "Amount held" - and when its fuel ran out (in the lead); losses by cause; casualties by war, only
     for two wars or more.
+- **Order of battle** (`wiki://oob/GER`, "Order of battle of Germany"; no infobox, the flag beside the title): the
+  lead counts what it has now by kind ("Germany has 71 headquarters, 151 divisions, 17 fleets and 27 air wings, and has
+  lent 26 units to other countries.") and what it has lost since the start - destroyed, sunk, cut off, lost with its
+  country - by kind, with how many more were merged, disbanded or handed over. Then:
+  - **Current order of battle**, from the game now, as the order of battle browser holds it
+    (`docs/mechanics/oobbrowser.md`): its roots - every unit nothing commands - in the order the country keeps them
+    (`CCountry.UnitsInOrder`), each unit's own in its `Children` order. Under "Army" the headquarters and the divisions
+    under none; under "Navy" and "Air force" the fleets and wings under none - one attached to a headquarters is under
+    it, as the browser shows it, and a note says so. A headquarters is a fold - its name, and muted what is under it at
+    every level ("49 divisions, three fleets and 13 air wings"; nothing for an empty one) - holding first itself as a
+    link with its kind, its commander and where it stands, then its units in order: the next headquarters each a fold,
+    the units between them one bulleted list (15 shown). A unit's bullet: its name, a link; its brigades, ships or
+    groups by type in their order ("Infantry ×2, Anti-tank, Artillery"; four types, then "…"); its commander; who lent
+    it; muted its strength as a share of its brigades' fullest and its brigades' average organisation. An order of
+    battle of 60 units or fewer opens every fold; a larger one only its topmost headquarters', as the browser opens
+    a level at a time. Last, "Lent to other countries": each unit it has lent that another holds, at the top of what
+    was lent (a corps with its divisions is the corps), with who holds it - the owner of its tree's top.
+  - **Historical units**: every unit of the country's that is gone - removed while it was the country's
+    (`unit_removed.owner`), or handed to another for good (its last `unit_owner` row from this country, and not one it
+    has lent) - but not one in service at the start and gone in the record's first week, as the AI's first days shape
+    its forces (`CWikiUnitPage.Passing`). By the headquarters it served under last (its last `unit_parent` to one, else
+    the one it was made under): a fold a headquarters, those in service in the tree's order, then those gone, the
+    highest kind first and then by the day each went; each fold holding the headquarters as a link - "still in
+    service", or how and when it went itself - and a timeline of short dates (15 shown) of its units, each with its
+    kind where it is not a division and how it went: "merged into" the unit its brigades went to in that hour
+    (`brigade_moved`), "passed to" a country, "disbanded", or a loss in words with where - the encirclement it was lost
+    in (`pocket_unit`), else the battle of its own kind (land, naval, air; else any) it fought that ended within a day
+    before it went, else the province: "destroyed with no way to retreat in the Diredawa pocket", "sunk in the Fourth
+    Battle of the Bab al Mandab", "cut off and lost at Mombasa". Those under no headquarters are a fold a kind
+    ("Headquarters under no other", "Divisions under no headquarters", "Fleets", "Air wings"), a year a fold inside
+    for more than 15. Every fold open for 25 units gone or fewer, else every one shut.
+  - Names are shown without the colour escapes a mod writes in them (`§Y2. Infanterie-Division§W`). It reads the
+    game's units once and the record's tables by their indexes: the base game's 1942 Germany (266 units, 134 gone)
+    builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
 
 An event's title and text are worded now, from the country's scope, as its window would word them: who it fired from is
 not in the record. One whose title is not localised is named by its key - left out of a country's history, where the
