@@ -55,6 +55,12 @@ public static class CSealift
 			}
 			need[area] = wanted;
 		}
+		// An enhanced game's fix sealift_line_need: an area is shipped at least what the line's positions in it want, which
+		// the line can fill only by land (docs/mechanics/moving.md, section 15; docs/enhanced.md, AI).
+		if (state.Rules.Has(Rules.EFix.SealiftLineNeed))
+		{
+			RaiseToLineWants(need, agent.LinePositions, network.AreaOf);
+		}
 		foreach (CUnit unit in agent.Land)
 		{
 			if (unit.Kind == EUnitKind.Division && network.AreaOf(Anchor(unit)) is { } area && need.ContainsKey(area))
@@ -71,6 +77,31 @@ public static class CSealift
 		Fill(state, country, agent, network, areas, need, have, listed, ref weight, stranded, theatre);
 		Headquarters(state, country, agent, network);
 		Pair(state, country, agent, network, headquarters, listed, weight, need);
+	}
+
+	/// <summary>
+	/// The fix <c>sealift_line_need</c>: each area's need raised to what the line's positions in it want together, where that
+	/// is more - a position wanting nobody, or one a small front stops at -1000, counting nothing. Only the theatre's own
+	/// areas, those with a need, are raised.
+	/// </summary>
+	public static void RaiseToLineWants(Dictionary<CSupplyArea, long> need, IEnumerable<CPosition> positions,
+		System.Func<int, CSupplyArea?> areaOf)
+	{
+		var wants = new Dictionary<CSupplyArea, long>();
+		foreach (CPosition position in positions)
+		{
+			if (position.Want > 0 && areaOf(position.Province) is { } area && need.ContainsKey(area))
+			{
+				wants[area] = wants.GetValueOrDefault(area) + position.Want;
+			}
+		}
+		foreach ((CSupplyArea area, long want) in wants)
+		{
+			if (want > need[area])
+			{
+				need[area] = want;
+			}
+		}
 	}
 
 	/// <summary>
@@ -111,6 +142,18 @@ public static class CSealift
 		}
 	}
 
+	/// <summary>
+	/// The target the sealift gives a division for an area, as its fill does: a landing province in an enemy's, else the port
+	/// nearest the objectives - so that every division bound for one area shares one, and the plan's single embark and debark
+	/// carries them together. Nought where there is none. The fix <c>sealift_line_need</c> ships the line's divisions to it.
+	/// </summary>
+	internal static int TargetFor(CGameState state, CCountry country, CAgent agent, CSupplyArea area)
+	{
+		return CCountryLists.IsEnemy(state, country, area.Controller)
+			? CSealiftPickers.LandingProvince(state, country, agent, area)
+			: CSealiftPickers.PortNearObjectives(state, agent, area);
+	}
+
 	/// <summary>Where a unit counts for: its sealift target, else where it is bound, else where it is.</summary>
 	public static int Anchor(CUnit unit) => unit.SealiftTarget > 0 ? unit.SealiftTarget : CAgentUnits.MovementDestinationOrPlace(unit);
 
@@ -129,7 +172,7 @@ public static class CSealift
 	}
 
 	/// <param name="why">What set or cleared it, for a tool's trace.</param>
-	private static void SetTarget(CGameState state, CCountry country, CUnit unit, int target, string why)
+	internal static void SetTarget(CGameState state, CCountry country, CUnit unit, int target, string why)
 	{
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
@@ -170,6 +213,10 @@ public static class CSealift
 	{
 		int embark = headquarters.Plan.Embark;
 		CSupplyArea? embarkArea = embark > 0 ? network.AreaOf(embark) : null;
+		// An enhanced game's fix sealift_line_need: a division the line counted at a short position on its way by sea is the
+		// line's, and is not released as surplus - an area's have counts its garrisons and reserves too, so the line's sends
+		// would otherwise be undone in the hour they are made (docs/mechanics/moving.md, section 7.3).
+		HashSet<int>? lineShipped = state.Rules.Has(Rules.EFix.SealiftLineNeed) ? agent.LineShipped : null;
 		foreach (CSupplyArea area in areas)
 		{
 			while (have.GetValueOrDefault(area) > need[area])
@@ -181,7 +228,8 @@ public static class CSealift
 					if (unit.Kind != EUnitKind.Division || unit.Transport is not null || unit.SealiftTarget <= 0
 						|| !ReferenceEquals(network.AreaOf(unit.SealiftTarget), area)
 						|| network.AreaOf(CAgentUnits.DestinationOrPlace(unit)) is not { } standing
-						|| need.GetValueOrDefault(standing) <= 0)
+						|| need.GetValueOrDefault(standing) <= 0
+						|| (lineShipped is not null && lineShipped.Contains(unit.Id)))
 					{
 						continue;
 					}

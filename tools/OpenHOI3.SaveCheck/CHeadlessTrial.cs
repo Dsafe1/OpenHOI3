@@ -35,7 +35,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG] [hash] [inturn] [enhanced] [without=FIX ...] [record=FILE | replay=FILE]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [without=FIX ...] [record=FILE | replay=FILE]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -120,6 +120,10 @@ internal static class CHeadlessTrial
 			state.AiJournal = new OpenHOI3.Sim.Agents.Journal.CAiJournal(new CCountryTag(journalled.ToUpperInvariant()));
 		}
 		var journalCounts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+		// journalarea=PROVINCE: with journal=, the sealift's records of the area that province heads, as they are written - its
+		// need, have and want, and the target set for it.
+		int journalArea = args.FirstOrDefault(a => a.StartsWith("journalarea=", StringComparison.Ordinal)) is { } areaArgument
+			? int.Parse(areaArgument["journalarea=".Length..], CultureInfo.InvariantCulture) : 0;
 		var simulation = new CSimulation(state);
 		Console.WriteLine($"a new game, {state.Date}, nobody playing, loaded in {loading.ElapsedMilliseconds} ms; " +
 			$"the Lua with {scripts.Failures} errors, {warnings.Count} warnings while loading");
@@ -207,6 +211,11 @@ internal static class CHeadlessTrial
 				{
 					foreach (OpenHOI3.Sim.Agents.Journal.CJournalEntry entry in journal.Take())
 					{
+						if (journalArea > 0 && entry is OpenHOI3.Sim.Agents.Journal.CJournalSealiftArea areaRecord && areaRecord.Area == journalArea)
+						{
+							Console.WriteLine($"AREA {state.Date} {state.Hour}h {journalArea}: need {areaRecord.Need}, have {areaRecord.Have}, " +
+								$"want {areaRecord.Want}, target {areaRecord.Target}");
+						}
 						string kind = entry switch
 						{
 							OpenHOI3.Sim.Agents.Journal.CJournalAttack attack => "attack " + attack.Outcome,
@@ -217,7 +226,7 @@ internal static class CHeadlessTrial
 							OpenHOI3.Sim.Agents.Journal.CJournalCommitment commitment => "commit " + commitment.Kind,
 							OpenHOI3.Sim.Agents.Journal.CJournalGarrison garrison => "garrison " + garrison.Kind,
 							OpenHOI3.Sim.Agents.Journal.CJournalLine line => "line " + line.Decision,
-							OpenHOI3.Sim.Agents.Journal.CJournalPull pull => pull.Pulled != 0 ? "pull" : "pull none, reserves " + pull.Reserves.Count,
+							OpenHOI3.Sim.Agents.Journal.CJournalPull pull => pull.Pulled != 0 ? (pull.BySea ? "pull by sea" : "pull") : "pull none, reserves " + pull.Reserves.Count,
 							OpenHOI3.Sim.Agents.Journal.CJournalSplit => "split",
 							OpenHOI3.Sim.Agents.Journal.CJournalReserve => "reserve",
 							OpenHOI3.Sim.Agents.Journal.CJournalDispatch dispatch => "dispatch " + (dispatch.LineMoved ? "line"

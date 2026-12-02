@@ -640,6 +640,19 @@ days from 1 September 1939 with Germany's journal, without it and on main's buil
 with the rest of the land block journalled, the same again, and five days from 22 June 1941 with the Soviet Union's
 journal and without, the five midnights the same; with the sealift and the invasions journalled, Britain's ten from 1
 September 1939 as main's, and Japan's five from 7 December 1941 with its journal and without, the same.
+**`journalarea=PROVINCE`**, with `journal=`, writes the sealift's records of the area that province heads as they are
+written - need, have, want and target - which is how the fix `sealift_line_need` was set beside its absence on 2026-12-02:
+`headless <install> 1939.9.21 from=1939.9.1 enhanced journal=GER journalarea=1439`, and again with
+`without=sealift_line_need` - with the fix as corrected the same day and capped by what the area can be fed, East Prussia
+holding 17, 14 and 16 divisions on the 4th, 6th and 8th, against 9, 5 and 7 without, ten pulled by the line by sea before
+its harbours' 60 supplies a day were spoken for, and none released as surplus. A player's BlackICE save is followed the same way with `load <install> <save> HOURS trace=GER
+"mod=BlackICE GitHub"` - without the mod the save loads on the base game and says nothing true; on the user's save of 1
+November 1936, thirty days: every division bound for East Prussia given Braunsberg, seven landed, none released; the
+trace's `sealift room` lines give East Prussia's harbours 81.900 a day there, with 10 to 32 supplies a day to spare,
+so the cap does not bind. The
+normal game's ten midnights the same as main's with the repair of ships in any port beside it, the enhanced game without
+the fix the same as main's in every part but the rules', and the enhanced game's the same with the journal on and off
+(`docs/enhanced.md`, *What is built*).
 
 **`firstdays`** after ships were repaired in any port, not only at their base (2026-12-02, `upkeep.md`, section 4): the
 same output as main's, every brigade's strength 3620 of 3620 and 172 of 172. On the user's BlackICE save of 3 September

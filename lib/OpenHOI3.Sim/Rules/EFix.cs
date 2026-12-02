@@ -378,4 +378,12 @@ public enum EFix
 	/// (<c>docs/mechanics/messages.md</c>, section 4). Display only.
 	/// </summary>
 	PopupsOnScreen,
+
+	/// <summary>
+	/// The AI's sealift ships an area at least what the line's positions in it want: each area's division need is raised
+	/// to the sum of its positions' wants where that is more. The original fills an area only up to its need while the line
+	/// fills its positions only by land, so an area cut off by land - Germany's East Prussia behind the Polish corridor -
+	/// stays short (docs/mechanics/moving.md, section 15).
+	/// </summary>
+	SealiftLineNeed,
 }

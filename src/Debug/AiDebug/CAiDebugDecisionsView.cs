@@ -188,11 +188,11 @@ public sealed class CAiDebugDecisionsView
 		}
 		List<CJournalLine> lines = entries.OfType<CJournalLine>().ToList();
 		if (lines.Count > 0 && ImGui.TreeNode("Line - " + lines.Count.ToString(CultureInfo.InvariantCulture) + " divisions, "
-			+ lines.Count(line => line.Decision is EJournalLine.Sent or EJournalLine.SecondRing).ToString(CultureInfo.InvariantCulture)
+			+ lines.Count(line => line.Decision is EJournalLine.Sent or EJournalLine.SecondRing or EJournalLine.SentBySea).ToString(CultureInfo.InvariantCulture)
 			+ " sent###line"))
 		{
 			// The ones that moved first: what stayed is most of a quiet front.
-			foreach (CJournalLine line in lines.OrderBy(line => line.Decision is EJournalLine.Sent or EJournalLine.SecondRing ? 0 : 1))
+			foreach (CJournalLine line in lines.OrderBy(line => line.Decision is EJournalLine.Sent or EJournalLine.SecondRing or EJournalLine.SentBySea ? 0 : 1))
 			{
 				UnitLine(line.Unit, CAiDebugJournalText.Line(line, _province), "line");
 				if (line.Keys.Count > 0)

@@ -309,6 +309,49 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    within 80) is sent, one at a time while the position is short, to a position with nobody, or to one with somebody only beside a hostile route or under an attack going against it, and is no
    longer held back - "short" and "nobody" by the pull's own count.
 
+**An enhanced game's fix `sealift_line_need`** (2026-12-02, `docs/enhanced.md`; on wherever the country can carry a unit by
+sea, and the original's way otherwise): the line ships what it cannot walk - **one way, from the theatre's largest area
+into its others, and only to a position short of what it wants**. In step 6 a position the division cannot reach by land,
+short of its want, in another area of the theatre the sealift may ship it to (`MayShip`, section 15, step 3), is weighed
+by its key with the rest where the division stands in the largest area; in step 7, where neither a pull by land nor a
+reserve fills a position in such an area, the keyed division in the largest area that may be shipped there, the lowest
+first, the may-leave test letting it go, is chosen. Either way the division is given **the target the sealift itself
+gives for that area** (section 15, step 4: a landing province in an enemy's, else the port nearest the objectives), so
+that every division bound for one area shares one target and the plan's single embark and debark carries them together;
+it is counted at the position on its way and off where it was, and the agent's reassign flag set, so the sealift run
+after the land block that hour takes it up. A division standing on a position takes it, as ever, whatever an earlier
+position's key was. A division with a sealift target is left to the sealift by steps 6 and 7 until it is ashore in its
+target's land, where the sealift drops the target.
+
+At the count of step 3, each of the agent's divisions on its way by sea to an area - every one of the agent's, since one
+paired with a transport is reserved for it and not committed - counts at the first of that area's positions, in their
+order, short of its want, else at the first that wants any and is under its cap; one not yet aboard whose target is not
+the area's as it stands now is given that one. **Those counted are the line's, and the sealift's release of the surplus
+passes over them**: an area's have counts its garrisons and reserves as well as the line, so what the line sent would
+otherwise be released in the hour it was sent. Sent only while a position is short of its want but kept to the cap, so a
+want scored a little lower the next day does not undo a sailing. The sealift's need for each area is raised to what its
+positions want (section 15, step 1). Which divisions were counted is the agent's, made at each count and empty after a
+load until the line's next.
+
+**Only as many as the area can be fed** (the user's word, 2026-12-02). An area not joined by land to its holder's acting
+capital lives on convoys: its industry's supplies are made at home (`supply.md`, section 15), and convoys land no more
+of a good in a day than its harbours can (`convoys.md`, section 2). So steps 6 and 7 ship a division there only while
+its day's supplies and its day's fuel each fit in the area's **room**: what its harbours land in a day, less what every
+unit drawing on the area asks in a day (`supply.md`, section 11, as the pass counts them - its land units, the wings
+based and the fleets in port there, anybody's), less what the country's divisions already bound there by sea will ask;
+each division shipped taking its own off. An area joined to its holder's capital has no such limit. The transports the
+convoys need are not counted, nor the harbours' fifteen days of room: the harbours' daily landing is the ceiling the
+convoys cannot pass. *Ours* throughout. The room is made on first asking in each pass of the line, and only read; with
+`trace=` the load check writes it (`savecheck.md`).
+
+The first build of 2026-12-02 gave each division its position's own province as its target, and a player's save showed
+what followed, mended the same day: the divisions bound for one area held a handful of targets, and the plan carries
+only those bound for its one debark, so the rest stood at Kiel beside the transports for good; the sealift released the
+line's divisions as surplus every pass and the line sent others; a division the sealift had landed in East Prussia was
+shipped straight back to a position short in the west, which shipping only out of the largest area ends; and the line,
+which spreads spare divisions to the cap by land, overfilled East Prussia by sea, 36 divisions for a need of 18. A
+division the sealift lands in a cut-off area to fill its own need there is the sealift's to bring back.
+
 ### 7.4 The garrisons
 
 **Each target is a record**, a province listed twice being two, each counted apart, a province looked up as its last
@@ -886,9 +929,12 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    target, else where they are bound, else where they stand, lies there. **For the human's delegated AI** the plan's
    objectives stamped with the theatre are counted by their areas, and while those outside the theatre's largest area
    outnumber the ones in it by more than its surplus (have less need), its need is lowered one at a time, not under one
-   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing).
+   (built 2026-11-28; `CAIUnit::AssignAreaTargetsAndSealift` on the listing). **An enhanced game's fix
+   `sealift_line_need`** raises each area's need, before anything else, to what the line's positions in it want together
+   where that is more, a position wanting nobody or shut out by a small front counting nothing (7.3, the fix's paragraph).
 2. **Released**: a target in a real area out of the theatre, but a headquarters' in land the country may use; while an
-   area has more than its need, the division bound there from farthest (outside the embark area first); a target that
+   area has more than its need, the division bound there from farthest (outside the embark area first) - in an enhanced
+   game with `sealift_line_need`, never one the line counted on its way (7.3, the fix's paragraph); a target that
    may no longer be shipped (below). The rest with a target are **listed for the sea**, their weight summed - each unit's
    the transport weight of the brigades that count towards it, in whole units cut on their own, so a worn-out brigade of no
    width weighs nothing and a headquarters at no organisation nought (*confirmed* on the running game, 2026-11-11: Italy's
@@ -1316,7 +1362,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   theatre's line divisions over all its positions and fills them only by land, the sealift fills an area only up to its
   division need (`agents.md`, 7.5), and nothing sets the one against the other. Germany's East Prussia, behind the Polish
   corridor, stays short: the area of Cranz needing 10 and having 10 with its fronts short more than 20, in a BlackICE game
-  here and in the user's test game in the original (2026-12-02; `enhanced.md`, *AI*).
+  here and in the user's test game in the original (2026-12-02; `enhanced.md`, *AI*) - mended in an enhanced game by the
+  fix `sealift_line_need` (7.3).
 
 ## 19. Ours
 

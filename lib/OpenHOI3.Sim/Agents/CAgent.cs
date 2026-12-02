@@ -152,6 +152,13 @@ public sealed class CAgent
 	/// </summary>
 	public List<CPosition> LinePositions => Unit?.Plan.Stance == CUnitPlan.Withdraw ? HoldPositions : Positions;
 
+	/// <summary>
+	/// An enhanced game's fix <c>sealift_line_need</c>: the divisions the line counted at a short position of an area they
+	/// are on their way to by sea, at its last count - which the sealift does not release as surplus. Made again at each
+	/// count, and empty after a load until the line's next (docs/mechanics/moving.md, section 7.3).
+	/// </summary>
+	public HashSet<int> LineShipped { get; } = new();
+
 	/// <summary>Friendly land two steps out from its area.</summary>
 	public List<int> SecondRing { get; } = new();
 

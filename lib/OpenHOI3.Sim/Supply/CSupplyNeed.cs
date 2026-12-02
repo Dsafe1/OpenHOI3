@@ -61,6 +61,9 @@ public static class CSupplyNeed
 		}
 	}
 
+	/// <summary>The province whose need a unit is counted in once a game is under way, or 0 for one counted nowhere.</summary>
+	public static int DrawnOn(CGameState state, CCountry owner, CUnit unit) => DrawnOn(state, owner, unit, beforeGame: false);
+
 	/// <summary>The province whose need a unit is counted in, or 0 for a unit that is counted nowhere.</summary>
 	private static int DrawnOn(CGameState state, CCountry owner, CUnit unit, bool beforeGame)
 	{

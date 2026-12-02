@@ -67,6 +67,7 @@ public static class CFixes
 		(EFix.AirReserveRebase, "air_reserve_rebase"),
 		(EFix.MultiRoleIntercepts, "multi_role_intercepts"),
 		(EFix.PopupsOnScreen, "popups_on_screen"),
+		(EFix.SealiftLineNeed, "sealift_line_need"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

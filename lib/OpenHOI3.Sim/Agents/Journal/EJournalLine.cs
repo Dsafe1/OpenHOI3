@@ -17,4 +17,11 @@ public enum EJournalLine
 	SecondRing,
 	/// <summary>No position took it and nothing else did.</summary>
 	Nowhere,
+	/// <summary>
+	/// The position with the lowest key lies across the sea, in an area of the theatre it cannot walk to: given it as its
+	/// sealift target - an enhanced game's fix <c>sealift_line_need</c>.
+	/// </summary>
+	SentBySea,
+	/// <summary>Left to the sealift, which has given it a target - an enhanced game's fix <c>sealift_line_need</c>.</summary>
+	LeftToSealift,
 }

@@ -209,6 +209,8 @@ public static class CAiDebugJournalText
 		EJournalLine.Sent => "line: sent to " + province(entry.To) + ", the lowest key it can reach",
 		EJournalLine.SecondRing => "line: no position took it - sent to " + province(entry.To) + " of the second ring",
 		EJournalLine.Nowhere => "line: no position took it",
+		EJournalLine.SentBySea => "line: sent by sea to " + province(entry.To) + ", the lowest key, across the sea (fix sealift_line_need)",
+		EJournalLine.LeftToSealift => "line: left to the sealift, its target " + province(entry.To) + " (fix sealift_line_need)",
 		_ => entry.Decision.ToString(),
 	};
 
@@ -222,7 +224,9 @@ public static class CAiDebugJournalText
 	/// <summary>A pull in words: the position, its want and count, and whom it pulled - or the reserves, or nobody.</summary>
 	public static string Pull(CJournalPull entry, Func<int, string> province, Func<int, string> unit)
 	{
-		string what = entry.Pulled != 0 ? "pulled " + unit(entry.Pulled)
+		string what = entry.Pulled != 0 && entry.BySea ? "nobody could walk there and no reserve came - pulled by sea " + unit(entry.Pulled)
+				+ " (fix sealift_line_need)"
+			: entry.Pulled != 0 ? "pulled " + unit(entry.Pulled)
 			: entry.Reserves.Count > 0 ? "nobody could come - reserves sent: " + Units(entry.Reserves, unit)
 			: "nobody could come, and no reserve";
 		return province(entry.Position) + " wants " + entry.Want.ToString(CultureInfo.InvariantCulture) + ", has "

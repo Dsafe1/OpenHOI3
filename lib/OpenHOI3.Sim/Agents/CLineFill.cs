@@ -88,6 +88,50 @@ public static class CLineFill
 		}
 		CPositionCount.Count(state, country, agent.Committed, agent.LinePositions.ConvertAll(position => position.Province),
 			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent);
+		// An enhanced game's fix sealift_line_need: a division on its way by sea to an area counts at the first of its positions,
+		// in their order, short of its want - else the first that wants any and is under its cap - so that the line does not
+		// send more for the one already coming; and those it counted are kept, for the sealift not to release them as surplus.
+		// Sent only to a position short of its want but kept to the cap, so that a want scored a little lower the next day
+		// does not undo a sailing. Every one of the agent's, since one paired with a transport is reserved for it and not
+		// committed (docs/mechanics/moving.md, 7.3).
+		// One not yet aboard is given the area's sealift target as it stands now, where its own is another - one given before
+		// the area's port changed, say - so that all bound for an area share the plan's one embark and debark.
+		agent.LineShipped.Clear();
+		if (state.Rules.Has(Rules.EFix.SealiftLineNeed))
+		{
+			var areaTargets = new Dictionary<CSupplyArea, int>();
+			foreach (CUnit unit in agent.Land)
+			{
+				if (unit.Kind != EUnitKind.Division || unit.IsRemoved || unit.SealiftTarget <= 0
+					|| network.AreaOf(unit.SealiftTarget) is not { } bound || ReferenceEquals(network.AreaOf(unit.Location), bound))
+				{
+					continue;
+				}
+				CPosition? at = null;
+				foreach (CPosition position in agent.LinePositions)
+				{
+					if (position.Want > 0 && position.Have < position.Cap && ReferenceEquals(network.AreaOf(position.Province), bound)
+						&& (at is null || (position.Have < position.Want && at.Have >= at.Want)))
+					{
+						at = position;
+					}
+				}
+				if (at is null)
+				{
+					continue;
+				}
+				at.Have++;
+				agent.LineShipped.Add(unit.Id);
+				if (!areaTargets.TryGetValue(bound, out int target))
+				{
+					areaTargets[bound] = target = CSealift.TargetFor(state, country, agent, bound);
+				}
+				if (unit.Transport is null && target > 0 && unit.SealiftTarget != target)
+				{
+					CSealift.SetTarget(state, country, unit, target, "the line, the area's target");
+				}
+			}
+		}
 		if (!any)
 		{
 			foreach (CPosition position in agent.LinePositions)
@@ -239,6 +283,22 @@ public static class CLineFill
 		// The AI debugger's journal, where it is kept for this country (docs/aidebug.md, section 5).
 		CAiJournal? journal = CAiJournal.Of(state, country);
 		int headquarters = agent.Unit?.Id ?? 0;
+		// An enhanced game's fix sealift_line_need: a position it cannot walk to, in an area of the theatre it may be shipped to,
+		// short of what it wants - never filled past that by sea, where the line spreads spare divisions to the cap by land -
+		// is weighed with the rest, and where it is the best the division is given the area's sealift target, the one the
+		// sealift would give it, which every division bound there shares (docs/mechanics/moving.md, section 7.3).
+		List<CSupplyArea>? seaAreas = SeaAreas(state, country, agent, out CSupplyArea? seaFrom);
+		var seaTargets = new Dictionary<CSupplyArea, int>();
+		// And only as many as an area cut off from its holder's capital can be fed by its harbours.
+		var room = new CAreaSupplyRoom(state, country, network);
+		int SeaTarget(CSupplyArea area)
+		{
+			if (!seaTargets.TryGetValue(area, out int target))
+			{
+				seaTargets[area] = target = CSealift.TargetFor(state, country, agent, area);
+			}
+			return target;
+		}
 		foreach (CUnit unit in agent.Committed)
 		{
 			if (unit.IsGarrison || (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports) || unit.Location <= 0)
@@ -250,6 +310,12 @@ public static class CLineFill
 			void Line(EJournalLine decision, int to)
 			{
 				journal?.Write(new CJournalLine(state.TotalHours, headquarters, unit.Id, unit.Location, bound, decision, to, keys!));
+			}
+			// With the fix, one the sealift is carrying is the sealift's until it is ashore in its target's land.
+			if (seaAreas is not null && unit.SealiftTarget > 0)
+			{
+				Line(EJournalLine.LeftToSealift, unit.SealiftTarget);
+				continue;
 			}
 			if (CAgentUnits.Destination(unit) > 0)
 			{
@@ -283,6 +349,7 @@ public static class CLineFill
 			// one will do; otherwise the lowest key, in single precision as the original's, that it can reach.
 			bool besideRouteOnly = agent.TargetProvinces.Contains(bound) && !BesideRoute(state, agent, bound);
 			CPosition? best = null;
+			bool bySea = false;
 			float least = StartKey;
 			foreach (CPosition position in agent.LinePositions)
 			{
@@ -305,6 +372,7 @@ public static class CLineFill
 				else if (position.Province == unit.Location)
 				{
 					best = position;
+					bySea = false;
 					break;
 				}
 				float ratio = (float)((double)(float)position.Have / (float)position.Want);
@@ -336,13 +404,46 @@ public static class CLineFill
 					keyTrace.Write($"  key\t{unit.Name}\t{position.Province}\t{position.Have}\t{position.Want}\t{key:F6}");
 				}
 				keys?.Add(new CJournalKey(position.Province, key));
-				if (key < least && CAiMoves.ReachesByLand(state, country, unit, position.Province))
+				if (key < least)
 				{
-					least = key;
-					best = position;
+					if (CAiMoves.ReachesByLand(state, country, unit, position.Province))
+					{
+						least = key;
+						best = position;
+						bySea = false;
+					}
+					else if (seaAreas is not null && network.AreaOf(position.Province) is { } seaArea && seaAreas.Contains(seaArea)
+						&& ReferenceEquals(network.AreaOf(unit.Location), seaFrom)
+						&& position.Have < position.Want && SeaTarget(seaArea) > 0
+						&& CSealift.MayShip(state, country, agent, network, unit, seaArea) && room.Takes(seaArea, unit))
+					{
+						least = key;
+						best = position;
+						bySea = true;
+					}
 				}
 			}
-			if (best is not null)
+			if (best is not null && bySea)
+			{
+				// The fix's: given the area's sealift target, which the sealift run after the land block carries out; counted at
+				// the position on its way there.
+				Line(EJournalLine.SentBySea, best.Province);
+				if (mine is not null)
+				{
+					mine.Have--;
+					if (mine.Province == unit.Location)
+					{
+						mine.Standing--;
+					}
+				}
+				best.Have++;
+				agent.LineShipped.Add(unit.Id);
+				room.Take(network.AreaOf(best.Province)!, unit);
+				CSealift.SetTarget(state, country, unit, SeaTarget(network.AreaOf(best.Province)!), "the line, by sea");
+				agent.ReassignAreasNow = true;
+				moved = true;
+			}
+			else if (best is not null)
 			{
 				if (best.Province == bound)
 				{
@@ -455,6 +556,27 @@ public static class CLineFill
 		return false;
 	}
 
+	/// <summary>
+	/// The areas the line may ship a division to, an enhanced game's fix <c>sealift_line_need</c>: its theatre's but the largest,
+	/// where the fix is on and the country can carry at least one unit by sea - the sealift does nothing otherwise, and a target
+	/// it is given would wait for ever. <paramref name="from"/> is the largest, the one area it ships from: a division the
+	/// sealift landed in a cut-off area to fill its need there is not shipped back by the line to a position short at home, and
+	/// two areas do not trade divisions by sea for ever. Null where the line ships nobody, as the original's.
+	/// </summary>
+	private static List<CSupplyArea>? SeaAreas(CGameState state, CCountry country, CAgent agent, out CSupplyArea? from)
+	{
+		from = null;
+		if (!state.Rules.Has(Rules.EFix.SealiftLineNeed) || CSealift.SumCapacity(country) < 1
+			|| CAgents.TheatreOf(state, country, agent) is not { } theatre || CTheatreProvinces.LargestArea(theatre) is not { } largest)
+		{
+			return null;
+		}
+		from = largest;
+		var areas = new List<CSupplyArea>(theatre.Areas);
+		areas.Remove(largest);
+		return areas;
+	}
+
 	/// <summary>Each position still short pulls the nearest division from a fuller one, or a fit reserve.</summary>
 	private static bool PullShort(CGameState state, CCountry country, CAgent agent, Dictionary<int, CPosition> byProvince, int budget)
 	{
@@ -464,6 +586,20 @@ public static class CLineFill
 		bool airTransports = agent.AirTransports.Count > 0;
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
+		// An enhanced game's fix sealift_line_need: where neither a pull by land nor a reserve fills a position in an area of
+		// the theatre, the keyed division that may be shipped there is given the area's sealift target (moving.md, section 7.3).
+		List<CSupplyArea>? seaAreas = SeaAreas(state, country, agent, out CSupplyArea? seaFrom);
+		var seaTargets = new Dictionary<CSupplyArea, int>();
+		// And only as many as an area cut off from its holder's capital can be fed by its harbours.
+		var room = new CAreaSupplyRoom(state, country, network);
+		int SeaTarget(CSupplyArea area)
+		{
+			if (!seaTargets.TryGetValue(area, out int target))
+			{
+				seaTargets[area] = target = CSealift.TargetFor(state, country, agent, area);
+			}
+			return target;
+		}
 		foreach (CPosition position in agent.LinePositions)
 		{
 			if (position.Want <= 0)
@@ -488,6 +624,11 @@ public static class CLineFill
 				{
 					if (unit.IsRetreating || unit.IsGarrison || unit.Location <= 0
 						|| (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports))
+					{
+						continue;
+					}
+					// With the fix, one the sealift is carrying is the sealift's.
+					if (seaAreas is not null && unit.SealiftTarget > 0)
 					{
 						continue;
 					}
@@ -560,13 +701,51 @@ public static class CLineFill
 				// The AI debugger's journal (docs/aidebug.md, section 5): the pull, its keys lowest first, and what it pulled.
 				CAiJournal? journal = CAiJournal.Of(state, country);
 				List<int>? reserves = journal is null ? null : new List<int>();
+				CUnit? shipped = null;
 				if (best is null)
 				{
-					moved |= SendReserve(state, country, agent, position, counted, reserves);
+					bool sentReserve = SendReserve(state, country, agent, position, counted, reserves);
+					moved |= sentReserve;
+					if (!sentReserve && seaAreas is not null && network.AreaOf(position.Province) is { } seaArea && seaAreas.Contains(seaArea)
+						&& SeaTarget(seaArea) > 0)
+					{
+						foreach ((float _, CUnit unit) in System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key))
+						{
+							if (ReferenceEquals(network.AreaOf(unit.Location), seaFrom)
+								&& CSealift.MayShip(state, country, agent, network, unit, seaArea) && room.Takes(seaArea, unit)
+								&& CUnitMayLeave.Allows(state, country, unit, null, CUnitMayLeave.IsStrict(agent), notDefending: false))
+							{
+								shipped = unit;
+								break;
+							}
+						}
+					}
 				}
 				journal?.Write(new CJournalPull(state.TotalHours, agent.Unit?.Id ?? 0, position.Province, position.Want, counted, fill,
 					System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key),
-						entry => new CJournalKey(entry.Unit.Id, entry.Key))), best?.Id ?? 0, reserves!));
+						entry => new CJournalKey(entry.Unit.Id, entry.Key))), (best ?? shipped)?.Id ?? 0, reserves!, shipped is not null));
+				if (shipped is not null)
+				{
+					// The fix's: the area's sealift target given, carried out by the sealift run after the land block; counted at
+					// this position on its way, and off where it was going.
+					int from = CAgentUnits.MovementDestinationOrPlace(shipped);
+					agent.LineShipped.Add(shipped.Id);
+					room.Take(network.AreaOf(position.Province)!, shipped);
+					CSealift.SetTarget(state, country, shipped, SeaTarget(network.AreaOf(position.Province)!), "the line, by sea");
+					agent.ReassignAreasNow = true;
+					moved = true;
+					counted++;
+					if (byProvince.TryGetValue(from, out CPosition? gone))
+					{
+						gone.Have--;
+						if (from == shipped.Location)
+						{
+							gone.Standing--;
+						}
+					}
+					position.Have++;
+					continue;
+				}
 				if (best is null)
 				{
 					break;
