@@ -86,6 +86,9 @@ public sealed class CLuaWindows : IModPages
 		"OpenHOI3.Trickleback = function(tag) return (trickleback(tostring(tag))) end " +
 		// A page asks, as it draws, to gather again at once: what it shows hangs on a choice just made.
 		"OpenHOI3.Refresh = function() refresh() end " +
+		// A page opens a page of the Wiki's by its address, wiki://leader/272: the Wiki shows it (docs/mechanics/wiki.md).
+		"local wikiopen = __ohoi_w_wikiopen __ohoi_w_wikiopen = nil " +
+		"OpenHOI3.Wiki = OpenHOI3.Wiki or {} OpenHOI3.Wiki.Open = function(address) wikiopen(tostring(address)) end " +
 		// Where the running game has a leader: nil for none of that number, else whether he is in service and, where
 		// he commands a unit, its name and the province it stands in.
 		"local leader = __ohoi_w_leader __ohoi_w_leader = nil " +
@@ -282,6 +285,7 @@ public sealed class CLuaWindows : IModPages
 		lua.SetGlobal("__ohoi_w_countryvariables", (CLuaFunction)CountryVariables);
 		lua.SetGlobal("__ohoi_w_countrymodifiers", (CLuaFunction)CountryModifiers);
 		lua.SetGlobal("__ohoi_w_refresh", (CLuaFunction)(call => { _refresh = true; return 0; }));
+		lua.SetGlobal("__ohoi_w_wikiopen", (CLuaFunction)(call => { _wikiOpen = call.String(1); return 0; }));
 		lua.SetGlobal("__ohoi_w_leader", (CLuaFunction)LeaderDetails);
 		lua.SetGlobal("__ohoi_w_st_on", (CLuaFunction)(call => call.Return(_state is { } game && game.Statistics.IsCollecting(game))));
 		lua.SetGlobal("__ohoi_w_st_names", (CLuaFunction)(call => call.Return(_state is { } game
@@ -968,6 +972,15 @@ public sealed class CLuaWindows : IModPages
 
 	/// <summary>Whether a page asked, as it drew, to gather again at once.</summary>
 	private bool _refresh;
+
+	private string? _wikiOpen;
+
+	public string? TakeWikiOpen()
+	{
+		string? address = _wikiOpen;
+		_wikiOpen = null;
+		return address;
+	}
 
 	public bool TakeRefresh()
 	{

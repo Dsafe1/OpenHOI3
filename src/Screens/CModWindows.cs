@@ -208,6 +208,12 @@ public sealed partial class CModWindows : Node
 		style.Colors[(int)ImGuiCol.NavCursor] = amber;
 	}
 
+	/// <summary>A setting of the window's as a page shown elsewhere reads it - in the Wiki (<c>wiki.md</c>, section 6).</summary>
+	internal string WindowSetting(string name) => Setting(name);
+
+	/// <summary>A setting of the window's as a page shown elsewhere sets it.</summary>
+	internal void SetWindowSetting(string name, string value) => SetSetting(name, value);
+
 	/// <summary>A setting of the window's as a page reads it (<c>IModWindowCanvas.WindowSetting</c>).</summary>
 	private string Setting(string name) => name switch
 	{

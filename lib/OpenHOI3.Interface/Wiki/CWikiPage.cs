@@ -51,6 +51,9 @@ public sealed class CWikiPage
 	/// </summary>
 	public int SplitAt { get; set; }
 
+	/// <summary>A mod window's page the window draws by its Lua in the stead of this page's body: its sections are none.</summary>
+	public OpenHOI3.Content.Windows.CModPage? ModPage { get; init; }
+
 	public List<CWikiInfoRow> Infobox { get; } = new();
 
 	public List<CWikiRun> Lead { get; } = new();

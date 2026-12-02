@@ -200,4 +200,27 @@ public static class CWikiMainPage
 		page.SplitAt = left.Count;
 		return page;
 	}
+
+	/// <summary>
+	/// The mods' pages on the main page: a box in its right column, each tab or category of theirs a link to its pages, and
+	/// one to them all - nothing where the mods add none.
+	/// </summary>
+	public static void AddModBox(CWikiRecord r, CWikiPage page, OpenHOI3.Content.Windows.IModPages? pages, OpenHOI3.Content.Windows.IModWiki? wiki)
+	{
+		CWikiWords w = r.Words;
+		var groups = CWikiModPages.Groups(w, pages, wiki);
+		if (groups.Count == 0)
+		{
+			return;
+		}
+		var box = new CWikiSection(w.Text("WIKI_MAIN_MOD_BOX", "From the mods"));
+		foreach (var group in groups)
+		{
+			string name = group.Key.Length > 0 ? w.Game(group.Key) : w.Text("WIKI_MOD_UNGROUPED", "Other");
+			box.Text(Join(new List<CWikiRun> { new(name, new CWikiAddress(EWikiKind.Pages, group.Key)) },
+				Plain(" – " + w.Counted(group.Items.Count, "WIKI_N_PAGES", "page", "pages"))));
+		}
+		box.Text(new List<CWikiRun> { new(w.Text("WIKI_MOD_ALL_PAGES", "All the mods' pages"), new CWikiAddress(EWikiKind.Pages, "")) });
+		page.Sections.Add(box);
+	}
 }

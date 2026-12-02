@@ -31,4 +31,13 @@ public enum EWikiKind
 
 	/// <summary>Every country of the playthrough, a sortable list: <c>wiki://countries</c>.</summary>
 	Countries,
+
+	/// <summary>A page of a mod's window, drawn by its own Lua: <c>wiki://page/country_info/conversion</c>.</summary>
+	Page,
+
+	/// <summary>The mod's pages and articles by their tab or category: <c>wiki://pages</c>, or one of them by its key.</summary>
+	Pages,
+
+	/// <summary>An article a mod writes for the Wiki: <c>wiki://article/</c> and its file's name.</summary>
+	Article,
 }

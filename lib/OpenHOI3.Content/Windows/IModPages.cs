@@ -43,4 +43,10 @@ public interface IModPages
 	/// asking is taken with it. The screen then gathers the page as soon as the game may be read.
 	/// </summary>
 	bool TakeRefresh();
+
+	/// <summary>
+	/// The Wiki's page a page asked to open as it drew (<c>OpenHOI3.Wiki.Open</c>) - an address, <c>wiki://leader/272</c> -
+	/// or null; the asking is taken with it. The Wiki opens it (<c>docs/mechanics/wiki.md</c>, section 6).
+	/// </summary>
+	string? TakeWikiOpen();
 }

@@ -223,4 +223,93 @@ public class WikiTests
 		Assert.Contains(wiki.Search(state, "mlawa"), f => f.Address.Equals(new CWikiAddress(EWikiKind.Province, "1")));
 		Assert.Empty(wiki.Search(state, "battle warszawa"));
 	}
+
+	/// <summary>A mod's window pages as the Wiki asks for them: listed, never gathered nor drawn here.</summary>
+	private sealed class CModPagesStandIn : OpenHOI3.Content.Windows.IModPages
+	{
+		public IReadOnlyList<OpenHOI3.Content.Windows.CModPage> Pages { get; } = new[]
+		{
+			new OpenHOI3.Content.Windows.CModPage("country_info/conversion", "BICE_WIN_CONVERSION", 10, "BICE_GROUP_COUNTRY", 20),
+			new OpenHOI3.Content.Windows.CModPage("inspector/flags", "BICE_WIN_FLAGS", 10, "BICE_GROUP_INSPECTOR", 40),
+		};
+
+		public void Collect(CGameState state, OpenHOI3.Content.Windows.CModPage page, CCountryTag player) { }
+
+		public void Draw(OpenHOI3.Content.Windows.CModPage page, CCountryTag player, OpenHOI3.Content.Windows.IModWindowCanvas canvas) { }
+
+		public void Fill(OpenHOI3.Content.Windows.CModPage page, CCountryTag player, OpenHOI3.Content.Windows.INativeWindowCanvas canvas) { }
+
+		public IReadOnlyList<OpenHOI3.Sim.Commands.CCommand> TakePosted() => Array.Empty<OpenHOI3.Sim.Commands.CCommand>();
+
+		public bool TakeRefresh() => false;
+
+		public string? TakeWikiOpen() => null;
+	}
+
+	/// <summary>A mod's articles: one of its own, in the country tab's category, and one adding to every country's page.</summary>
+	private sealed class CModWikiStandIn : OpenHOI3.Content.Windows.IModWiki
+	{
+		public IReadOnlyList<OpenHOI3.Content.Windows.CModWikiEntry> Entries { get; } = new[]
+		{
+			new OpenHOI3.Content.Windows.CModWikiEntry("help/fuel", "BICE_WIKI_FUEL", "BICE_GROUP_COUNTRY", 10, ""),
+			new OpenHOI3.Content.Windows.CModWikiEntry("country_fuel", "", "", 0, "country"),
+		};
+
+		public OpenHOI3.Content.Windows.CModWikiContent? Build(CGameState state, OpenHOI3.Content.Windows.CModWikiEntry entry, string player, string id)
+		{
+			var content = new OpenHOI3.Content.Windows.CModWikiContent();
+			if (entry.IsArticle)
+			{
+				content.Lead = "Fuel moves [[wiki://country/GER]]'s tanks; see [[wiki://nothing/1|nowhere]].";
+				content.Infobox.Add(("Kind", "Help"));
+				var section = new OpenHOI3.Content.Windows.CModWikiSection { Heading = "Stocks" };
+				section.Columns.AddRange(new[] { "Country", "Fuel" });
+				section.Rows.Add(new List<string> { "[[wiki://country/POL]]", "1,200" });
+				content.Sections.Add(section);
+			}
+			else
+			{
+				content.Sections.Add(new OpenHOI3.Content.Windows.CModWikiSection { Heading = "Fuel of " + id, Statistics = true });
+			}
+			return content;
+		}
+	}
+
+	[Fact]
+	public void Mods_add_their_window_pages_their_articles_and_sections_to_the_wikis_own_pages()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		wiki.ModPages = () => new CModPagesStandIn();
+		wiki.ModWiki = () => new CModWikiStandIn();
+
+		// The index: the country tab holds its window page and the article of its category; the inspector its page.
+		CWikiPage index = wiki.Page(state, CWikiAddress.Parse("wiki://pages")!.Value, "GER")!;
+		Assert.Equal(new[] { "BICE_GROUP_COUNTRY", "BICE_GROUP_INSPECTOR" }, index.Sections.Select(x => x.Heading));
+		Assert.Equal(new[] { "BICE_WIN_CONVERSION", "BICE_WIKI_FUEL" },
+			index.Sections[0].Blocks.Select(b => b.Paragraph!.Single(x => x.Link is not null).Text));
+		Assert.Single(wiki.Page(state, new CWikiAddress(EWikiKind.Pages, "BICE_GROUP_INSPECTOR"), "GER")!.Sections);
+
+		// A window page is a page of the Wiki's drawn by its own Lua.
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Page, "country_info/conversion"), "GER")!;
+		Assert.Equal("country_info/conversion", page.ModPage!.Name);
+		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Page, "nothing"), "GER"));
+
+		// An article: its links made links, an address that names nothing its words alone; a table of a figure column.
+		CWikiPage article = wiki.Page(state, new CWikiAddress(EWikiKind.Article, "help/fuel"), "GER")!;
+		Assert.Equal("Fuel moves Germany's tanks; see nowhere.", Says(article.Lead));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), article.Lead[1].Link);
+		Assert.Null(article.Lead.Single(x => x.Text == "nowhere").Link);
+		CWikiTable stocks = article.Sections.Single().Blocks.Single().Table!;
+		Assert.Equal(new[] { false, true }, stocks.Columns.Select(c => c.Figure));
+		Assert.Equal("Poland", stocks.Rows[0].Cells[0][0].Text);
+
+		// A section added to a country's page, in its statistics where the article said so.
+		CWikiPage country = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"), "GER")!;
+		Assert.Contains(country.Statistics, x => x.Heading == "Fuel of GER");
+		Assert.DoesNotContain(wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!.Statistics, x => x.Heading.StartsWith("Fuel", StringComparison.Ordinal));
+
+		// The main page's box, and search.
+		Assert.Contains(wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, x => x.Heading == "From the mods");
+		Assert.Contains(wiki.Search(state, "conversion"), f => f.Address.Equals(new CWikiAddress(EWikiKind.Page, "country_info/conversion")));
+	}
 }

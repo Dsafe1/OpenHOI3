@@ -22,6 +22,12 @@ public sealed class CWiki
 
 	public CWikiWords Words => _words;
 
+	/// <summary>A mod window's pages, which the Wiki shows as pages of its own (section 6); none where it gives none.</summary>
+	public Func<OpenHOI3.Content.Windows.IModPages?>? ModPages { get; set; }
+
+	/// <summary>The articles the mods write for the Wiki, pages of their own and sections added to its pages (section 6).</summary>
+	public Func<OpenHOI3.Content.Windows.IModWiki?>? ModWiki { get; set; }
+
 	/// <summary>Whether the game has a record to read: an enhanced game's only.</summary>
 	public static bool Available(CGameState state) => CPlaythrough.IsRecording(state);
 
@@ -46,7 +52,9 @@ public sealed class CWiki
 	{
 		CWikiRecord r = Record(state);
 		bool number = int.TryParse(address.Id, out int id);
-		return address.Kind switch
+		var pages = ModPages?.Invoke();
+		var wiki = ModWiki?.Invoke();
+		CWikiPage? page = address.Kind switch
 		{
 			EWikiKind.War when number => CWikiWarPage.Build(r, id),
 			EWikiKind.Battle when number => CWikiBattlePage.Build(r, id),
@@ -61,8 +69,21 @@ public sealed class CWiki
 			EWikiKind.Pocket when number => CWikiPocketPage.Build(r, id),
 			EWikiKind.Minister => CWikiMinisterPage.Build(r, address.Id),
 			EWikiKind.Countries => CWikiCountriesPage.Build(r, player),
+			EWikiKind.Pages => CWikiModPages.Index(r, pages, wiki, address.Id),
+			EWikiKind.Page => CWikiModPages.Page(r, pages, address.Id),
+			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
 			_ => null,
 		};
+		// What the mods' articles add to the Wiki's own pages, after the page's own sections.
+		if (page is not null && address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article))
+		{
+			CWikiModPages.Extend(r, wiki, page, player);
+		}
+		if (page is not null && address.Kind == EWikiKind.Main)
+		{
+			CWikiMainPage.AddModBox(r, page, pages, wiki);
+		}
+		return page;
 	}
 
 	/// <summary>The page the window opens on: the main page.</summary>
@@ -132,6 +153,13 @@ public sealed class CWiki
 			if (state.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag))?.Ministers.TryGetValue(id, out var minister) == true)
 			{
 				Consider(CWikiMinisterPage.Address(tag, id), minister!.Name, w.Text("WIKI_SEARCH_MINISTER", "Politician") + ", " + r.Country(tag), 3);
+			}
+		}
+		foreach (var group in CWikiModPages.Groups(w, ModPages?.Invoke(), ModWiki?.Invoke()))
+		{
+			foreach ((string title, CWikiAddress address) in group.Items)
+			{
+				Consider(address, title, w.Text("WIKI_SEARCH_MOD_PAGE", "Mod page"), 6);
 			}
 		}
 		for (int province = 1; province < state.Provinces.Count; province++)
