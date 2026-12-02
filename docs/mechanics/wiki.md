@@ -135,7 +135,20 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   side had ("Finland stood alone"), its battles by where they were fought, only the places there were any ("23 battles,
   16 of them on land and 7 in the air"). Its **course** as a timeline (short dates, ten shown): its start, the
   countries that joined each side on a day together (four named, "and three others"), one that left or was annexed,
-  each campaign opened with its first battle, each pocket of more than 50,000 men, its end. Its campaigns in a table -
+  each campaign opened with its first battle, each pocket of more than 50,000 men, its end. **How the war turned**,
+  only for a war of six months, twenty battles on land and ten provinces passed between the sides
+  (`CWikiWarPage.TurnMonths`...): the ground fought over is every province whose control passed from one side's country
+  to the other's while the war was fought (`province_controller`), and each is counted for the side of whoever held it
+  - the last change by then, else the first change's giver - while that country was in the war. A sentence names the
+  turning point: of the sides that lost back at least five provinces or a tenth of the ground from the month they held
+  most, the one that lost most - "Germany's side held most ground in March 1941; since then it has lost an average of
+  14 provinces a month" (the pace in all where it fell within two months or slower than one a month; "has lost ground
+  since the start" where its most was the first day) - else the side that gained, if it gained as much; then where it
+  stands, "Today A holds 1,436 and B 39 of the 1,707 provinces that have passed between the sides, with 228 and six of
+  their 253 victory points" ("all 231" where one side holds it all; "When it ended ... held" for a war over). Two
+  charts: the provinces each side held on the war's first day, the first of each month and the day it ended or the
+  record was read; and the land battles each side won by the month each ended - a month only just begun as it ends
+  left out. Its campaigns in a table -
   dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
   side), men lost in its battles; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
   name - and a link to them all; every encirclement, the largest first, ten shown; its casualties - who lost most in
@@ -184,8 +197,18 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
   with their dates and his leaving. His battles in one sortable table, by when each began - dates, kind (only where
   they are of more than one), side (attacking or defending), his command (only where more than one of his units
-  fought, or a battle was his by leading alone), the engagements he was in, the result for his side. A leader's sex is
-  not in the record: the page names the leader where English would say "he" or "she".
+  fought, or a battle was his by leading alone), the engagements he was in, the result for his side; above it, what his
+  side inflicted in his battles on land against what it lost (`CWikiRecord.LeaderInflicted`: every unit of his camp in
+  the engagements he was in, `battle_unit`'s dealt and lost) - "In Rommel's battles on land, the side Rommel fought on
+  cost the enemy 52,000 men and lost 31,000: it inflicted 1.7 times what it lost." In the statistics, his **record by
+  circumstance** (`CWikiRecord.LeaderRecordBy`), for one with five battles decided or more - an airman's are nearly all
+  undecided: three narrow tables, only the rows with battles, each with battles, won, lost and the share of those
+  decided won ("Win rate"). Ground: a land battle's province's terrain, as its battle page phrases it ("On open
+  plains"), most battles first. Weather: the sky most of his engagements in a battle began under - fair skies (clear
+  or cloudy), rain or storm, snow or blizzard, a tie the first engagement's - and at night, on frozen ground or in mud
+  (frozen first) where half of them began so, these last three not apart from the sky. Season: the season most began
+  in (`CProvince.Climate`), in its order from late winter. A leader's sex is not in the record: the page names the
+  leader where English would say "he" or "she".
 - **Politician**: the government screen's portrait, country, ideology - named, not described: a mod's ideology may be a
   noun ("National Socialism") - each post with its term ("Since the start", "3 May 1940 – present"), personality, and
   who held it before and after; the lead in one sentence, "Adolf Hitler (National Socialist) has been Germany's head of
@@ -200,7 +223,14 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   fleet's ships as a table - each stay in it, when it joined and how it left (to which fleet, or sunk); the units ever
   under it as a table, each stay with its dates; its battles in one sortable table by when each began - dates, side,
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
-  it, and its damage), a dash for none - with a total that is the lead's. A stay that began at the start and ended in
+  it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
+  that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer
+  than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up; the game
+  keeps none for other battles. An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
+  to a strength point; in the infobox "Inflicted: 2,165 men, 3.8 times what it lost"; in the lead "On land it cost the
+  enemy 2,165 men, 3.8 times what it lost there." - set against its losses in its land battles alone. A ratio is to a
+  tenth ("3.2 times", "about as much as", "40% of what it lost") and left unsaid past twenty to one either way, where
+  it says only that one side lost next to nothing (`CWikiRecord.Ratio`). A stay that began at the start and ended in
   the record's first week, as the AI's first days shape its forces, is no row. Statistics: strength and losses - its
   strength each month, then its losses over its service by cause, "in battle" the battles' own sum (the month rows
   round once a month, the battles' once a battle), air attacks aside.
@@ -232,6 +262,12 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
   - **Wars**: one sentence - "has fought in" while a war of its goes on, "fought in" after; a loss of none left out of
     it - and a table of each war's side, dates (a war still fought "1 Sep 1939 – present", one fought as the record
     began dated from its first day) and outcome.
+  - **Enemies** (`CWikiRecord.Enemies`): every country an enemy of it in a war of theirs with which it stood in opposing
+    camps of a battle, passed a province (`province_controller`) or raided convoys - "Germany has fought 16 countries;
+    the most battles against the United Kingdom, 503." - and a sortable table, the most battles first, 15 shown: the
+    country with its flag, battles, won–lost, the men it and the enemy lost in them, provinces taken from the enemy and
+    lost to it, convoy ships its raiders sank of the enemy's and the enemy's of its; a column of nothing left out. A
+    battle of coalitions counts for each enemy in it, the men lost in it with it.
   - **History**: a year a fold ("1939", "23 entries"; every year open for 80 entries or fewer, else only the latest),
     holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
     freed, in bold; events by title - the option chosen after it, muted, where the event offered a choice ("Food
@@ -584,6 +620,15 @@ the mod window's canvas, `CImGuiCanvas`.
   no infobox, a muted dash for nothing, the annexed with when and by whom; a name typed whole first in search, the
   results page and its address, spaces escaped or not; the mods' index as tables, a group's page leading back, the main
   page's box a list.
+- `WikiContentTests`: what a division inflicted, beside what it lost, in its lead, infobox and battles' table, and a
+  ratio's words and its bounds; a commander's side's inflicted and lost, and his record by ground, weather and season,
+  none for fewer than five battles decided; a country's enemies each way, a column of nothing left out; how a war
+  turned - its sentence, the ground each side held a month, the battles each won - and none for a war one battle short.
+- `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the content pass: of the 1942 save `wiki://war/2`...`8` (a turn told for
+  the Spanish civil war, the War of Japanese Aggression and the War of German Aggression; none for the first, of 17
+  land battles over four months), `wiki://country/GER`, `ENG`, `wiki://leader/272` and `101349` (an airman, no record by
+  circumstance), `wiki://unit/8599` and `20500`; of the nine-day BlackICE game `wiki://country/ITA`, `wiki://war/2` (too
+  short for a turn) and the divisions of the Battle of Hancheng (a ratio past twenty to one unsaid).
 - In the client, 2026-12-02, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
   window pages by tab and its article; a window page drawn in the Wiki by its Lua. BlackICE's own utility pages wait
   for the mod's files.

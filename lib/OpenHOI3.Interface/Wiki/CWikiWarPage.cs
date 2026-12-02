@@ -227,6 +227,7 @@ public static class CWikiWarPage
 			: w.Text("WIKI_WAR_LEAD_GOING", "So far it has seen $N$.", ("N", across))));
 
 		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead);
+		AddTurn(r, page, war, members, side1, side2, lead1, lead2, known ? begun : r.Began, warEnd, over);
 
 		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
 		if (battles.Count > 0)
@@ -556,6 +557,178 @@ public static class CWikiWarPage
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_COURSE", "Course of the war"));
 		section.Blocks.Add(new CWikiBlock { Timeline = timeline });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>The fewest months, land battles and provinces passed between the sides that how a war turned is told for.</summary>
+	public const int TurnMonths = 6, TurnBattles = 20, TurnProvinces = 10;
+
+	/// <summary>
+	/// How the war turned, a section after its course: the ground each side held a month at a time - of the provinces whose
+	/// control passed between the two sides in it (<c>province_controller</c>), each counted for the side of the country
+	/// controlling it while that country was in the war - and the land battles each side won a month; and a sentence naming
+	/// the turning point, the month a side held most ground before losing it again, with how fast it lost it after. Only for
+	/// a war of six months, twenty battles on land and ten provinces passed between the sides.
+	/// </summary>
+	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
+		List<string> side1, List<string> side2, string lead1, string lead2, long from, long to, bool over)
+	{
+		CWikiWords w = r.Words;
+		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
+		int SideAt(string tag, long hour) => members.TryGetValue(tag, out var m) && (m.Joined < 0 || m.Joined <= hour) && (m.Left < 0 || hour < m.Left) ? m.Side : 0;
+
+		// The ground fought over: every province that passed from one side to the other while the war was fought.
+		CPlaythroughTable control = r.T("province_controller");
+		var contested = new SortedSet<int>();
+		for (int row = control.FirstAtOrAfter(from); row < control.Count && control.Hours[row] <= to; row++)
+		{
+			long hour = control.Hours[row];
+			int a = SideAt(r.Text(control[row, CWikiRecord.C(control, "from")]), hour), b = SideAt(r.Text(control[row, CWikiRecord.C(control, "to")]), hour);
+			if (a != 0 && b != 0 && a != b)
+			{
+				contested.Add(control[row, CWikiRecord.C(control, "province")]);
+			}
+		}
+		var land = r.EngagementsOfWar(war).Where(n => r.Eng(n).Kind == ECombatKind.Land).Select(r.BattleOf).Distinct().ToList();
+		// The hours of the chart: the war's first, the first of each month after, and its last.
+		var hours = new List<long> { from };
+		var first = CWikiRecord.DateOf(from);
+		for (var month = new OpenHOI3.Sim.CDate(first.Year, first.Month, 1).AddMonths(1); month.DayNumber * Day < to; month = month.AddMonths(1))
+		{
+			hours.Add(month.DayNumber * Day);
+		}
+		if (hours[^1] < to)
+		{
+			hours.Add(to);
+		}
+		if (hours.Count < TurnMonths + 1 || land.Count < TurnBattles || contested.Count < TurnProvinces)
+		{
+			return;
+		}
+
+		// Who held each province at an hour: the last change by then, else the first change's giver.
+		string HeldAt(int province, long hour)
+		{
+			var changes = r.ControlOf(province);
+			int last = changes.FindLastIndex(c => c.Hour <= hour);
+			return last >= 0 ? changes[last].To : changes[0].From;
+		}
+		var held = new long[2][] { new long[hours.Count], new long[hours.Count] };
+		var points = new long[2][] { new long[hours.Count], new long[hours.Count] };
+		for (int i = 0; i < hours.Count; i++)
+		{
+			foreach (int province in contested)
+			{
+				int side = SideAt(HeldAt(province, hours[i]), hours[i]);
+				if (side != 0)
+				{
+					held[side - 1][i]++;
+					points[side - 1][i] += province < r.State.Provinces.Count ? r.State.Province(province).Points : 0;
+				}
+			}
+		}
+		var ground = new CWikiChart { Unit = w.Text("WIKI_CHART_PROVINCES", "Provinces") };
+		ground.Lines.Add((SideLabel(r, side1, lead1), 0));
+		ground.Lines.Add((SideLabel(r, side2, lead2), 1));
+		for (int i = 0; i < hours.Count; i++)
+		{
+			ground.Points.Add(((int)(hours[i] / Day), new[] { held[0][i], held[1][i] }));
+		}
+
+		// The land battles each side won, by the month each ended.
+		var won = new SortedDictionary<int, long[]>();
+		for (int i = 0; i < hours.Count; i++)
+		{
+			var d = CWikiRecord.DateOf(hours[i]);
+			int month = new OpenHOI3.Sim.CDate(d.Year, d.Month, 1).DayNumber;
+			// A month only just begun as the war ends, or as the record is read, has no battles to tell yet.
+			if (i == 0 || i < hours.Count - 1 || hours[i] - month * Day >= Day)
+			{
+				won.TryAdd(month, new long[2]);
+			}
+		}
+		foreach (int battle in land.Where(r.BattleOver))
+		{
+			int victor = r.Victor(battle);
+			int side = victor == 0 ? 0 : members.TryGetValue(r.CampCountries(battle, victor).FirstOrDefault() ?? "", out var m) ? m.Side : 0;
+			var d = CWikiRecord.DateOf(r.BattleEnd(battle));
+			if (side != 0 && won.TryGetValue(new OpenHOI3.Sim.CDate(d.Year, d.Month, 1).DayNumber, out var month))
+			{
+				month[side - 1]++;
+			}
+		}
+		var battles = new CWikiChart { Unit = w.Text("WIKI_CHART_BATTLES_WON", "Battles won") };
+		battles.Lines.Add((SideLabel(r, side1, lead1), 0));
+		battles.Lines.Add((SideLabel(r, side2, lead2), 1));
+		foreach ((int day, long[] values) in won)
+		{
+			battles.Points.Add((day, values));
+		}
+
+		// The turning point: the side that lost most of the ground it once held, from the month it held most.
+		var section = new CWikiSection(w.Text("WIKI_SECTION_TURN", "How the war turned"));
+		var told = new List<CWikiRun>();
+		int last = hours.Count - 1;
+		long enough = Math.Max(5, contested.Count / 10);
+		var turned = new[] { 1, 2 }.Select(s => (Side: s, Peak: Array.IndexOf(held[s - 1], held[s - 1].Max())))
+			.Select(x => (x.Side, x.Peak, Fall: held[x.Side - 1][x.Peak] - held[x.Side - 1][last]))
+			.Where(x => x.Fall >= enough).OrderByDescending(x => x.Fall).ToList();
+		List<CWikiRun> Name(int side, bool capital) => side == 1 ? SideName(r, side1, lead1, capital) : SideName(r, side2, lead2, capital);
+		if (turned.Count > 0)
+		{
+			(int side, int peak, long fall) = turned[0];
+			double months = (hours[last] - hours[peak]) / (Day * 30.44);
+			long rate = (long)Math.Round(fall / Math.Max(1, months));
+			string pace = months >= 2 && rate >= 1
+				? w.Text("WIKI_TURN_RATE", "an average of $N$ a month", ("N", w.Counted(rate, "WIKI_N_PROVINCES", "province", "provinces")))
+				: w.Counted(fall, "WIKI_N_PROVINCES", "province", "provinces");
+			told.AddRange(peak == 0
+				? w.Runs(over ? "WIKI_TURN_LOST_FROM_START" : "WIKI_TURN_LOSING_FROM_START",
+					over ? "$SIDE$ lost ground from the start, $PACE$." : "$SIDE$ has lost ground since the start, $PACE$.",
+					("SIDE", Name(side, true)), ("PACE", Plain(pace)))
+				: w.Runs(over ? "WIKI_TURN_PEAK" : "WIKI_TURN_PEAK_GOING",
+					over ? "$SIDE$ held most ground in $MONTH$; from then on it lost $PACE$." : "$SIDE$ held most ground in $MONTH$; since then it has lost $PACE$.",
+					("SIDE", Name(side, true)), ("MONTH", Plain(CWikiWords.MonthYear(w, hours[peak]))), ("PACE", Plain(pace))));
+		}
+		else
+		{
+			// No side gave back what it took: the one that gained, if either did.
+			int gainer = held[0][last] - held[0][0] >= held[1][last] - held[1][0] ? 1 : 2;
+			long gain = held[gainer - 1][last] - held[gainer - 1][0];
+			if (gain >= enough)
+			{
+				told.AddRange(w.Runs(over ? "WIKI_TURN_GAINED" : "WIKI_TURN_GAINING", over ? "$SIDE$ gained ground through the war, $N$ in all." : "$SIDE$ has gained ground through the war, $N$ so far.",
+					("SIDE", Name(gainer, true)), ("N", Plain(w.Counted(gain, "WIKI_N_PROVINCES", "province", "provinces")))));
+			}
+		}
+		// Where it stands: who holds the ground fought over, and its victory points where it has any.
+		if (told.Count > 0)
+		{
+			told.Add(CWikiRun.Plain(" "));
+		}
+		long allPoints = contested.Sum(p => p < r.State.Provinces.Count ? (long)r.State.Province(p).Points : 0);
+		int whole = held[0][last] == contested.Count ? 1 : held[1][last] == contested.Count ? 2 : 0;
+		if (whole != 0)
+		{
+			// One side holds it all: "When it ended, Nationalist Spain held all 231 provinces that passed between the sides."
+			told.AddRange(w.Runs(over ? "WIKI_TURN_ENDED_ALL" : "WIKI_TURN_NOW_ALL",
+				over ? "When it ended, $A$ held all $N$ that passed between the sides$VP$." : "Today $A$ holds all $N$ that have passed between the sides$VP$.",
+				("A", Name(whole, false)), ("N", Plain(w.Counted(contested.Count, "WIKI_N_PROVINCES", "province", "provinces"))),
+				("VP", Plain(allPoints > 0 ? w.Text("WIKI_TURN_VP_ALL", ", and their $V$ victory points", ("V", CWikiWords.Figure(allPoints))) : ""))));
+		}
+		else
+		{
+			told.AddRange(w.Runs(over ? "WIKI_TURN_ENDED" : "WIKI_TURN_NOW",
+				over ? "When it ended, $A$ held $N1$ and $B$ $N2$ of the $N$ that passed between the sides$VP$." : "Today $A$ holds $N1$ and $B$ $N2$ of the $N$ that have passed between the sides$VP$.",
+				("A", Name(1, false)), ("N1", Plain(w.CountNone(held[0][last]))), ("B", Name(2, false)), ("N2", Plain(w.CountNone(held[1][last]))),
+				("N", Plain(w.Counted(contested.Count, "WIKI_N_PROVINCES", "province", "provinces"))),
+				("VP", Plain(allPoints > 0 ? w.Text("WIKI_TURN_VP", ", with $V1$ and $V2$ of their $V$ victory points",
+					("V1", w.CountNone(points[0][last])), ("V2", w.CountNone(points[1][last])), ("V", CWikiWords.Figure(allPoints))) : ""))));
+		}
+		section.Text(told);
+		section.Blocks.Add(new CWikiBlock { Chart = ground, Note = w.Text("WIKI_NOTE_TURN_GROUND",
+			"On the first of each month, the provinces each side controlled of those whose control passed between the two sides in the war; a country's while it was in the war.") });
+		section.Blocks.Add(new CWikiBlock { Chart = battles, Note = w.Text("WIKI_NOTE_TURN_BATTLES", "The battles on land each side won, by the month each ended.") });
 		page.Sections.Add(section);
 	}
 

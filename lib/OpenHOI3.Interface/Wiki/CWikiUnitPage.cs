@@ -82,6 +82,14 @@ public static class CWikiUnitPage
 			}
 		}
 
+		// What it inflicted in its land battles, as the game keeps it, men for an army's unit: shown only where it dealt any,
+		// an older record's battles having none to tell.
+		var inflicted = men ? r.InflictedByBattle(id) : new Dictionary<int, (long Inflicted, long Lost)>();
+		bool dealt = inflicted.Values.Any(v => v.Inflicted > 0);
+		long InflictedIn(int battle) => inflicted.TryGetValue(battle, out var v) ? CWikiRecord.Men(v.Inflicted) : 0;
+		long inflictedShown = byBattle.Keys.Sum(InflictedIn);
+		long landLost = inflicted.Keys.Where(byBattle.ContainsKey).Sum(b => Shown(byBattle[b].Lost));
+
 		var commanders = leaders.Where(CWikiRecord.C(leaders, "unit"), id).Select(row => leaders[row, CWikiRecord.C(leaders, "to")]).Where(l => l != 0).Distinct().ToList();
 		int parent = parents.Where(CWikiRecord.C(parents, "unit"), id).Select(row => parents[row, CWikiRecord.C(parents, "to")]).Where(p => p != 0).LastOrDefault();
 		var reason = gone < 0 ? EUnitRemoval.Unknown : (EUnitRemoval)removed[gone, CWikiRecord.C(removed, "reason")];
@@ -125,6 +133,12 @@ public static class CWikiUnitPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(byBattle.Count.ToString()) });
 		}
+		if (dealt && inflictedShown > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INFLICTED", "Inflicted"), Value = Plain(CWikiWords.Capital(r.Ratio(inflictedShown, landLost) is { } ratio
+				? w.Text("WIKI_INFLICTED_RATIO", "$N$, $RATIO$", ("N", CWikiWarPage.MenText(w, inflictedShown)), ("RATIO", ratio))
+				: CWikiWarPage.MenText(w, inflictedShown))) });
+		}
 
 		string adjective = r.Adjective(owner);
 		page.Lead.AddRange(w.Runs(gone < 0 ? "WIKI_UNIT_LEAD" : "WIKI_UNIT_LEAD_WAS", gone < 0 ? "The $NAME$ is $A$ $ADJ$ $KIND$. " : "The $NAME$ was $A$ $ADJ$ $KIND$. ",
@@ -148,6 +162,13 @@ public static class CWikiUnitPage
 						new[] { sankAll > 0 ? w.Text("WIKI_SINKING", "sinking $N$", ("N", w.Counted(sankAll, "WIKI_N_SHIPS", "ship", "ships"))) : "",
 							lostAll > 0 ? w.Text("WIKI_LOSING_OF_ITS_OWN", "losing $N$ of its own", ("N", w.Count(lostAll))) : "" }.Where(x => x.Length > 0))))
 					: w.Text("WIKI_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", foughtIn))));
+		}
+		if (dealt && inflictedShown > 0)
+		{
+			// "On land it cost the enemy 3,450 men, 3.2 times what it lost there."
+			page.Lead.AddRange(Plain(r.Ratio(inflictedShown, landLost) is { } ratio
+				? w.Text("WIKI_UNIT_INFLICTED_RATIO", "On land it cost the enemy $N$, $RATIO$ there. ", ("N", w.Counted(inflictedShown, "WIKI_N_MEN", "man", "men")), ("RATIO", ratio))
+				: w.Text("WIKI_UNIT_INFLICTED", "On land it cost the enemy $N$. ", ("N", w.Counted(inflictedShown, "WIKI_N_MEN", "man", "men")))));
 		}
 		long attrition = byCause.GetValueOrDefault(ELossCause.Attrition);
 		if (men && CWikiRecord.Men(attrition) > 0)
@@ -288,6 +309,10 @@ public static class CWikiUnitPage
 			}
 			else
 			{
+				if (dealt)
+				{
+					table.Columns.Add((w.Text("WIKI_COL_INFLICTED", "Inflicted"), true));
+				}
 				table.Columns.Add((men ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true));
 			}
 			foreach (var pair in byBattle.OrderBy(p => r.Eng(p.Key).Start).ThenBy(p => p.Key))
@@ -305,6 +330,13 @@ public static class CWikiUnitPage
 					keys.Add(sank);
 					keys.Add(lostShips);
 				}
+				if (dealt)
+				{
+					// A battle of another kind than land - an air attack on it - has nothing it could inflict: a dash.
+					long given = InflictedIn(pair.Key);
+					cells.Add(Plain(Figure(given)));
+					keys.Add(given);
+				}
 				cells.Add(Plain(Figure(shown)));
 				keys.Add(shown);
 				table.Rows.Add((cells, false));
@@ -316,12 +348,18 @@ public static class CWikiUnitPage
 				total.Add(Plain(CWikiWords.Figure(sankLost.Values.Sum(s => s.Sank))));
 				total.Add(Plain(CWikiWords.Figure(sankLost.Values.Sum(s => s.Lost))));
 			}
+			if (dealt)
+			{
+				total.Add(Plain(Figure(inflictedShown)));
+			}
 			total.Add(Plain(Figure(totalShown)));
 			table.Rows.Add((total, true));
 			// A total row is drawn last however the table is sorted: its keys only need to be of its columns' kinds.
 			table.Keys.Add(table.Keys[0]);
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
-			section.Blocks.Add(new CWikiBlock { Table = table });
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = dealt
+				? w.Text("WIKI_NOTE_INFLICTED", "Inflicted: the men the enemy lost to its fire, in land battles alone, as the game keeps it; a point of a brigade's strength is a hundred men.")
+				: null });
 			page.Sections.Add(section);
 		}
 

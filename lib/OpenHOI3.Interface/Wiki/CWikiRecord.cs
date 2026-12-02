@@ -1120,4 +1120,343 @@ public sealed class CWikiRecord
 		}
 		return parts.Count > 0 ? string.Join("\n\n", parts) : null;
 	}
+
+	// ---- What units and commanders inflicted; a commander's record by circumstance; a country's enemies ---------------
+
+	/// <summary>
+	/// Strength dealt as <c>battle_unit.strength_dealt</c> keeps it - <see cref="CBattleDamage.Fine"/> times finer than
+	/// what is taken - in thousandths of strength, as <see cref="Men"/> takes it.
+	/// </summary>
+	public static long Dealt(long figure) => figure / CBattleDamage.Fine;
+
+	private readonly Dictionary<int, Dictionary<int, (long Inflicted, long Lost)>> _inflicted = new();
+
+	/// <summary>
+	/// What a unit's fire took off the enemy in each land battle it fought, and what it lost in the same battles, in
+	/// thousandths of strength, by battle: <c>battle_unit</c>'s dealt - what its targets lost by it (<c>CBattleDamages</c>),
+	/// so the two camps of a battle add up - and its strength lost, over the engagements that have ended. The game keeps
+	/// what is dealt in land battles alone, so the others are not here.
+	/// </summary>
+	public Dictionary<int, (long Inflicted, long Lost)> InflictedByBattle(int unit)
+	{
+		if (_inflicted.TryGetValue(unit, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable units = T("battle_unit");
+		var raw = new Dictionary<int, (long Dealt, long Lost)>();
+		foreach (int row in units.Where(C(units, "unit"), unit))
+		{
+			int engagement = units[row, C(units, "battle")];
+			if (!IsEngagement(engagement) || Eng(engagement).Kind != ECombatKind.Land)
+			{
+				continue;
+			}
+			int battle = BattleOf(engagement);
+			(long dealt, long lost) = raw.GetValueOrDefault(battle);
+			raw[battle] = (dealt + units[row, C(units, "strength_dealt")], lost + units[row, C(units, "strength_lost")]);
+		}
+		var byBattle = raw.ToDictionary(p => p.Key, p => (Dealt(p.Value.Dealt), p.Value.Lost));
+		_inflicted[unit] = byBattle;
+		return byBattle;
+	}
+
+	/// <summary>
+	/// What a unit inflicted on the enemy over all its land battles and what it lost in them, in thousandths of strength
+	/// (<see cref="InflictedByBattle"/>): for an order of merit, and a unit's page.
+	/// </summary>
+	public (long Inflicted, long Lost) Inflicted(int unit)
+	{
+		var byBattle = InflictedByBattle(unit);
+		return (byBattle.Values.Sum(b => b.Inflicted), byBattle.Values.Sum(b => b.Lost));
+	}
+
+	private readonly Dictionary<int, Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)>> _leaderBattles = new();
+
+	/// <summary>
+	/// The battles a commander fought: by battle, the camp he fought for, the engagements he was in - a side led, or a
+	/// unit of his fighting - and the units of his that fought. The game names a side's highest-ranked leader alone, so a
+	/// general whose division fought under a corps' commander is found by the division's rows (<c>battle_unit.leader</c>);
+	/// and it names an army's general under an air attack too, which is not his battle (<see cref="LeaderFits"/>).
+	/// </summary>
+	public Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)> LeaderBattles(int leader)
+	{
+		if (_leaderBattles.TryGetValue(leader, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable ended = T("battle_ended"), fought = T("battle_unit");
+		var byBattle = new Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)>();
+		void Count(int engagement, int camp, int unit)
+		{
+			int battle = BattleOf(engagement);
+			if (!byBattle.TryGetValue(battle, out var was))
+			{
+				byBattle[battle] = was = (camp, new HashSet<int>(), new List<int>());
+			}
+			was.Engagements.Add(engagement);
+			if (unit != 0 && !was.Units.Contains(unit))
+			{
+				was.Units.Add(unit);
+			}
+		}
+		foreach ((string column, int side) in new[] { ("attacker_leader", 1), ("defender_leader", 2) })
+		{
+			foreach (int row in ended.Where(C(ended, column), leader))
+			{
+				var e = Eng(ended[row, C(ended, "battle")]);
+				if (LeaderFits(leader, e.Kind))
+				{
+					Count(e.Number, Camp(e.Number, side), 0);
+				}
+			}
+		}
+		foreach (int row in fought.Where(C(fought, "leader"), leader))
+		{
+			int engagement = fought[row, C(fought, "battle")];
+			if (IsEngagement(engagement) && LeaderFits(leader, Eng(engagement).Kind))
+			{
+				Count(engagement, Camp(engagement, fought[row, C(fought, "side")]), fought[row, C(fought, "unit")]);
+			}
+		}
+		_leaderBattles[leader] = byBattle;
+		return byBattle;
+	}
+
+	/// <summary>
+	/// What a commander's side inflicted and lost in the land engagements he fought, in thousandths of strength: every unit
+	/// of his camp in each, not his own alone - a commander is judged by the fight he was in.
+	/// </summary>
+	public (long Inflicted, long Lost) LeaderInflicted(int leader)
+	{
+		CPlaythroughTable units = T("battle_unit");
+		long dealt = 0, lost = 0;
+		foreach ((int _, var b) in LeaderBattles(leader))
+		{
+			foreach (int engagement in b.Engagements)
+			{
+				if (Eng(engagement).Kind != ECombatKind.Land)
+				{
+					continue;
+				}
+				foreach (int row in units.Where(C(units, "battle"), engagement))
+				{
+					if (Camp(engagement, units[row, C(units, "side")]) == b.Camp)
+					{
+						dealt += units[row, C(units, "strength_dealt")];
+						lost += units[row, C(units, "strength_lost")];
+					}
+				}
+			}
+		}
+		return (Dealt(dealt), lost);
+	}
+
+	/// <summary>
+	/// A commander's record by circumstance: his battles (<see cref="LeaderBattles"/>) counted by the ground of a land
+	/// battle's province, by the sky most of his engagements in it began under - fair, rain or storm, snow or blizzard -
+	/// and whether at least half of them began at night, on frozen ground or in mud, and by the season most began in;
+	/// each row the battles his side won and lost. Rows with no battle are left out; a group's rows in its own order, the
+	/// ground's by battles. From <c>battle_started</c>'s columns.
+	/// </summary>
+	public List<CWikiCircumstance> LeaderRecordBy(int leader)
+	{
+		var rows = new Dictionary<(int Group, string Key), CWikiCircumstance>();
+		void Add(int group, string key, int order, string label, bool won, bool lost)
+		{
+			if (!rows.TryGetValue((group, key), out var row))
+			{
+				rows[(group, key)] = row = new CWikiCircumstance { Group = group, Key = $"{order:D2}{key}", Label = label };
+			}
+			row.Battles++;
+			row.Won += won ? 1 : 0;
+			row.Lost += lost ? 1 : 0;
+		}
+		static int Most(IEnumerable<int> values) => values.GroupBy(v => v).OrderByDescending(g => g.Count()).First().Key;
+		foreach ((int battle, var b) in LeaderBattles(leader))
+		{
+			var engagements = b.Engagements.Select(Eng).OrderBy(e => e.Start).ToList();
+			int victor = Victor(battle);
+			bool won = victor != 0 && victor == b.Camp, lost = victor != 0 && victor != b.Camp;
+			CEngagement first = engagements[0];
+			if (first.Kind == ECombatKind.Land && TerrainPhrase(first.Province) is { Length: > 0 } ground)
+			{
+				Add(CWikiCircumstance.Ground, State.Province(first.Province).Terrain?.Name ?? "", 0, CWikiWords.Capital(ground), won, lost);
+			}
+			// Ties go to the first engagement's: a group keeps the order it was first met in.
+			int sky = Most(engagements.Select(e => e.Weather switch { 4 or 5 => 1, 6 or 7 => 2, _ => 0 }));
+			Add(CWikiCircumstance.Weather, "sky" + sky, sky, sky switch
+			{
+				1 => Words.Text("WIKI_CIRCUMSTANCE_RAIN", "Rain or storm"),
+				2 => Words.Text("WIKI_CIRCUMSTANCE_SNOW", "Snow or blizzard"),
+				_ => Words.Text("WIKI_CIRCUMSTANCE_FAIR", "Fair skies"),
+			}, won, lost);
+			bool Mostly(Func<CEngagement, bool> holds) => engagements.Count(holds) * 2 >= engagements.Count;
+			if (Mostly(e => e.Night == 1))
+			{
+				Add(CWikiCircumstance.Weather, "night", 3, Words.Text("WIKI_CIRCUMSTANCE_NIGHT", "At night"), won, lost);
+			}
+			if (Mostly(e => e.Frozen > 0))
+			{
+				Add(CWikiCircumstance.Weather, "frozen", 4, Words.Text("WIKI_CIRCUMSTANCE_FROZEN", "On frozen ground"), won, lost);
+			}
+			else if (Mostly(e => e.Mud > 0))
+			{
+				Add(CWikiCircumstance.Weather, "mud", 5, Words.Text("WIKI_CIRCUMSTANCE_MUD", "In mud"), won, lost);
+			}
+			int season = Most(engagements.Select(e => e.Season));
+			if (season is >= 1 and <= 5)
+			{
+				Add(CWikiCircumstance.Season, season.ToString(), season, CWikiWords.Capital(season switch
+				{
+					1 => Words.Text("WIKI_SEASON_1", "late winter"), 2 => Words.Text("WIKI_SEASON_2", "spring"), 3 => Words.Text("WIKI_SEASON_3", "summer"),
+					4 => Words.Text("WIKI_SEASON_4", "autumn"), _ => Words.Text("WIKI_SEASON_5", "winter"),
+				}), won, lost);
+			}
+		}
+		return rows.Values.OrderBy(x => x.Group).ThenBy(x => x.Group == CWikiCircumstance.Ground ? -x.Battles : 0)
+			.ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
+	}
+
+	private Dictionary<int, Dictionary<string, long>>? _menByEngagement;
+
+	/// <summary>
+	/// The men each country lost in an engagement on land and under air attack - its army's units' strength lost, a point a
+	/// hundred men, as <see cref="WarLosses"/> counts them - with what one still being fought has cost so far.
+	/// </summary>
+	public long MenLostIn(int engagement, string country)
+	{
+		if (_menByEngagement is null)
+		{
+			_menByEngagement = new();
+			CPlaythroughTable units = T("battle_unit");
+			void Add(int number, string owner, int unit, long lost)
+			{
+				if (UnitKind(unit) is EUnitKind.Air or EUnitKind.Navy)
+				{
+					return;
+				}
+				if (!_menByEngagement.TryGetValue(number, out var byOwner))
+				{
+					_menByEngagement[number] = byOwner = new();
+				}
+				byOwner[owner] = byOwner.GetValueOrDefault(owner) + Men(lost);
+			}
+			for (int row = 0; row < units.Count; row++)
+			{
+				Add(units[row, C(units, "battle")], Text(units[row, C(units, "owner")]), units[row, C(units, "unit")], units[row, C(units, "strength_lost")]);
+			}
+			foreach (var open in Record.OpenBattleLosses())
+			{
+				foreach (var u in open.Units)
+				{
+					Add(open.Battle, u.Owner, u.Unit, u.Lost);
+				}
+			}
+		}
+		return _menByEngagement.TryGetValue(engagement, out var men) ? men.GetValueOrDefault(country) : 0;
+	}
+
+	/// <summary>
+	/// The countries a country has fought, the most battles first: each an enemy in a war of theirs (<see cref="CountryWars"/>)
+	/// with whom it stood in opposing camps of a battle, passed a province (<c>province_controller</c>) or raided convoys,
+	/// and what passed between them (<see cref="CWikiEnemy"/>). A battle of coalitions counts for each enemy in it, the men
+	/// lost in it with it.
+	/// </summary>
+	public List<CWikiEnemy> Enemies(string tag)
+	{
+		var enemies = new Dictionary<string, CWikiEnemy>();
+		var atWar = new HashSet<string>();
+		foreach ((int war, int side, long _, long _) in CountryWars(tag))
+		{
+			foreach ((string other, int otherSide) in WarSides(war))
+			{
+				if (otherSide != side && other != tag)
+				{
+					atWar.Add(other);
+				}
+			}
+		}
+		CWikiEnemy Of(string other) => enemies.TryGetValue(other, out var e) ? e : enemies[other] = new CWikiEnemy { Country = other };
+		foreach (int battle in AllBattles())
+		{
+			List<string> one = CampCountries(battle, 1), two = CampCountries(battle, 2);
+			int camp = one.Contains(tag) ? 1 : two.Contains(tag) ? 2 : 0;
+			if (camp == 0 || one.Contains(tag) && two.Contains(tag))
+			{
+				continue;
+			}
+			int victor = Victor(battle);
+			long mine = EngagementsOf(battle).Sum(n => MenLostIn(n, tag));
+			foreach (string other in camp == 1 ? two : one)
+			{
+				CWikiEnemy e = Of(other);
+				e.Battles++;
+				e.Won += victor != 0 && victor == camp ? 1 : 0;
+				e.Lost += victor != 0 && victor != camp ? 1 : 0;
+				e.MenLost += mine;
+				e.EnemyMenLost += EngagementsOf(battle).Sum(n => MenLostIn(n, other));
+			}
+		}
+		int code = Record.Texts.Find(tag);
+		if (code != 0)
+		{
+			CPlaythroughTable control = T("province_controller"), raids = T("convoy_raid");
+			foreach (int row in control.Where(C(control, "from"), code))
+			{
+				if (Text(control[row, C(control, "to")]) is var to && atWar.Contains(to))
+				{
+					Of(to).ProvincesLost++;
+				}
+			}
+			foreach (int row in control.Where(C(control, "to"), code))
+			{
+				if (Text(control[row, C(control, "from")]) is var from && atWar.Contains(from))
+				{
+					Of(from).ProvincesTaken++;
+				}
+			}
+			int Sunk(int row) => raids[row, C(raids, "escorts_before")] - raids[row, C(raids, "escorts_after")]
+				+ raids[row, C(raids, "transports_before")] - raids[row, C(raids, "transports_after")];
+			foreach (int row in raids.Where(C(raids, "raider"), code))
+			{
+				if (Text(raids[row, C(raids, "convoy")]) is var convoy && atWar.Contains(convoy))
+				{
+					Of(convoy).ConvoySunk += Sunk(row);
+				}
+			}
+			foreach (int row in raids.Where(C(raids, "convoy"), code))
+			{
+				if (Text(raids[row, C(raids, "raider")]) is var raider && atWar.Contains(raider))
+				{
+					Of(raider).ConvoyLost += Sunk(row);
+				}
+			}
+		}
+		return enemies.Values.Where(e => e.Battles + e.ProvincesTaken + e.ProvincesLost + e.ConvoySunk + e.ConvoyLost > 0)
+			.OrderByDescending(e => e.Battles).ThenByDescending(e => e.ProvincesTaken + e.ProvincesLost)
+			.ThenByDescending(e => e.ConvoySunk + e.ConvoyLost).ThenBy(e => e.Country, StringComparer.Ordinal).ToList();
+	}
+
+	/// <summary>
+	/// One figure against another as a page says it, to a tenth: "3.2 times what it lost", "about as much as it lost",
+	/// "40% of what it lost" - or null where nothing was lost or inflicted, or one is more than twenty times the other.
+	/// </summary>
+	public string? Ratio(long inflicted, long lost)
+	{
+		if (lost <= 0 || inflicted <= 0)
+		{
+			return null;
+		}
+		double ratio = inflicted / (double)lost;
+		// Past twenty to one either way the figure says only that one side lost next to nothing.
+		if (ratio > 20 || ratio < 0.05)
+		{
+			return null;
+		}
+		var invariant = System.Globalization.CultureInfo.InvariantCulture;
+		return ratio >= 1.05 ? Words.Text("WIKI_RATIO_TIMES", "$R$ times what it lost", ("R", ratio.ToString(ratio >= 10 ? "0" : "0.#", invariant)))
+			: ratio > 0.95 ? Words.Text("WIKI_RATIO_EVEN", "about as much as it lost")
+			: Words.Text("WIKI_RATIO_SHARE", "$R$ of what it lost", ("R", (ratio * 100).ToString("0", invariant) + "%"));
+	}
 }
