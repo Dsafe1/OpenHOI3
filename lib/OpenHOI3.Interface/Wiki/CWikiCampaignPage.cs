@@ -62,7 +62,9 @@ public static class CWikiCampaignPage
 		List<int> Leaders(List<string> side) => led.Where(p => r.State.Leaders.TryGetValue(p.Key, out var l) && l.Country is { } t && side.Contains(t.Value))
 			.OrderByDescending(p => p.Value).Select(p => p.Key).Take(3).ToList();
 
-		// The men in the field, a side a line: the land units in the theatres of its battles, on the first of each month.
+		// The men in the field, a side a line: the land units in the theatres of its battles, on the first of each month, of
+		// each country while it was in the war, as the war's men under arms count them.
+		Dictionary<string, (int Side, long Joined, long Left)> members = r.WarMembers(c.War);
 		var landUnit = new HashSet<int>();
 		for (int row = 0; row < created.Count; row++)
 		{
@@ -76,8 +78,9 @@ public static class CWikiCampaignPage
 		for (int row = months.FirstAtOrAfter(from - 31 * 24); row < months.Count && months.Hours[row] <= to + 31 * 24; row++)
 		{
 			int unit = months[row, CWikiRecord.C(months, "unit")];
-			int side = sides.GetValueOrDefault(r.Text(months[row, CWikiRecord.C(months, "owner")]));
-			if (side == 0 || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
+			string owner = r.Text(months[row, CWikiRecord.C(months, "owner")]);
+			int side = sides.GetValueOrDefault(owner);
+			if (side == 0 || (members.TryGetValue(owner, out var m) && !CWikiRecord.InWarAt(m, months.Hours[row])) || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
 			{
 				continue;
 			}
@@ -186,7 +189,7 @@ public static class CWikiCampaignPage
 				chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));
 			}
 			var stat = new CWikiSection(w.Text("WIKI_STAT_FIELDED_ONLY", "Men in the field"));
-			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units in the campaign's theatres.") });
+			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
 			page.Statistics.Add(stat);
 		}
 		return page;

@@ -1532,4 +1532,43 @@ public sealed class CWikiRecord
 	/// counted - "1–9 September" is nine days, within a day one. A battle's (<see cref="BattleDays"/>) and a pocket's.
 	/// </summary>
 	public static long Days(long from, long to) => to / CGameState.HoursPerDay - from / CGameState.HoursPerDay + 1;
+
+	/// <summary>
+	/// A war's countries, each with its side - 1 the attackers', 2 the defenders' - and when it joined and left, -1 for
+	/// neither told: as the record told them joining and leaving, and the game's own sides for one under way as the record
+	/// began. A war's page and its campaigns' count each country's men while it was in it.
+	/// </summary>
+	public Dictionary<string, (int Side, long Joined, long Left)> WarMembers(int war)
+	{
+		CPlaythroughTable sides = T("war_side");
+		var members = new Dictionary<string, (int Side, long Joined, long Left)>();
+		foreach (int row in sides.Where(C(sides, "war"), war))
+		{
+			string tag = Text(sides[row, C(sides, "country")]);
+			int side = sides[row, C(sides, "attacking")] == 1 ? 1 : 2;
+			bool joined = sides[row, C(sides, "joined")] == 1;
+			(int Side, long Joined, long Left) was = members.GetValueOrDefault(tag, (side, -1L, -1L));
+			members[tag] = joined ? (side, was.Joined < 0 ? sides.Hours[row] : was.Joined, -1) : (was.Side, was.Joined, sides.Hours[row]);
+		}
+		if (war >= 1 && war <= State.Wars.Count)
+		{
+			foreach (var tag in State.Wars[war - 1].Attackers)
+			{
+				members.TryAdd(tag.Value, (1, -1, -1));
+			}
+			foreach (var tag in State.Wars[war - 1].Defenders)
+			{
+				members.TryAdd(tag.Value, (2, -1, -1));
+			}
+		}
+		return members;
+	}
+
+	/// <summary>
+	/// Whether a month's row of a country's units, written at an hour, is of a time it was in a war: from the month before
+	/// it joined - the row at the first of the month it joined in - to when it left. What a war's men under arms and its
+	/// campaigns' men in the field count.
+	/// </summary>
+	public static bool InWarAt((int Side, long Joined, long Left) member, long hour) =>
+		hour >= member.Joined - 31 * CGameState.HoursPerDay && (member.Left <= 0 || hour <= member.Left);
 }

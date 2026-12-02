@@ -118,8 +118,11 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   its war's land battles: a big war's sideshows are counted and not listed, and a small war's fighting is a campaign
   too. One still being fought is dated from its start, "1 January 1936 –", and told in the present. A campaign's id is its first battle's.
 - **Men in the field**: a campaign's, each side's land units in the theatres of its battles on the first of each month;
-  a war's, every division of each side's countries while at war, wherever it stood. A country's men under arms are its
-  divisions alone.
+  a war's, every division of each side's countries, wherever it stood. Both count a country while it was at war
+  (`CWikiRecord.InWarAt`, its sides and dates `CWikiRecord.WarMembers`): from the first of the month it joined in to
+  the day it left. Until 2026-12-02 a campaign counted every country of the war's in its theatres whenever it joined or
+  left: the vanilla game to 1940's Ethiopian campaign counted Ethiopia's 172,537 men of 1 May 1936, when it had been
+  made Italy's puppet and left the war on 20 April. A country's men under arms are its divisions alone.
 - **Losses by cause** (`losses`): strength lost a month at a time by what took it - in battle, to air attack, to
   attrition, in transports, to rotation home, when shattered - each row counted to the month it closes, and counted
   between two hours where any of that month falls between them: a war begun on 15 September counts September's row, not
@@ -329,8 +332,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   war, how many battles, who opened it with which. Its **course**: where and when it opened, its bloodiest battle, each
   side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
-  country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month
-  (a chart).
+  country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month,
+  each country while it was in the war (a chart).
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
   battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
