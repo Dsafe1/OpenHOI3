@@ -142,7 +142,7 @@ public sealed partial class CModWindows : Node
 	/// Olive panels and amber headings: the dark look with its blue taken out. What holds something is olive, darker
 	/// the further back it stands; what is chosen, held or marks a place is amber; text is a pale khaki.
 	/// </summary>
-	private static void ArmyGreen()
+	internal static void ArmyGreen()
 	{
 		ImGui.StyleColorsDark();
 		ImGuiStylePtr style = ImGui.GetStyle();

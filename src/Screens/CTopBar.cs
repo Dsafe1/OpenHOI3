@@ -65,6 +65,64 @@ public partial class CTopBar : Control
 	public event System.Action? IntelligencePressed;
 	public event System.Action? TheatresPressed;
 	public event System.Action? StatisticsPressed;
+
+	/// <summary>OpenHOI3Pedia's button pressed (<c>docs/mechanics/pedia.md</c>, section 5).</summary>
+	public event System.Action? PediaPressed;
+
+	/// <summary>
+	/// OpenHOI3Pedia's button: a mod's own where its interface declares <c>topbarbutton_openhoipedia</c> in the top bar's
+	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 40),
+	/// one the engine adds itself, a serif W in the screen's top right corner in the look of the engine's own windows.
+	/// Called once the bar is made.
+	/// </summary>
+	public void AddPediaButton(string label, string tooltip)
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (_window.FindButton("topbarbutton_openhoipedia") is { } declared)
+		{
+			Bind(declared, () => PediaPressed?.Invoke());
+			return;
+		}
+		// The engine's own: a square in the screen's top right corner, its letter the encyclopedia's serif W, in the look of
+		// the engine's windows - olive, an amber edge.
+		var look = new StyleBoxFlat { BgColor = new Color(0.16f, 0.18f, 0.11f, 0.94f), BorderColor = new Color(0.89f, 0.64f, 0.15f, 0.95f) };
+		look.SetBorderWidthAll(2);
+		look.SetCornerRadiusAll(8);
+		look.ShadowColor = new Color(0f, 0f, 0f, 0.45f);
+		look.ShadowSize = 4;
+		var hover = (StyleBoxFlat)look.Duplicate();
+		hover.BgColor = new Color(0.30f, 0.34f, 0.20f, 0.96f);
+		var pressed = (StyleBoxFlat)look.Duplicate();
+		pressed.BgColor = new Color(0.66f, 0.46f, 0.10f, 0.96f);
+		var button = new Button
+		{
+			Name = "openhoipedia_button",
+			Text = label,
+			TooltipText = tooltip,
+			FocusMode = FocusModeEnum.None,
+			MouseFilter = MouseFilterEnum.Stop,
+		};
+		button.SetAnchorsPreset(LayoutPreset.TopRight);
+		button.OffsetLeft = -54;
+		button.OffsetRight = -10;
+		button.OffsetTop = 8;
+		button.OffsetBottom = 52;
+		button.AddThemeStyleboxOverride("normal", look);
+		button.AddThemeStyleboxOverride("hover", hover);
+		button.AddThemeStyleboxOverride("pressed", pressed);
+		button.AddThemeColorOverride("font_color", new Color(0.93f, 0.90f, 0.78f));
+		button.AddThemeColorOverride("font_hover_color", new Color(1f, 0.86f, 0.45f));
+		if (GD.Load<FontFile>("res://fonts/EBGaramond-Variable.ttf") is { } serif)
+		{
+			button.AddThemeFontOverride("font", serif);
+		}
+		button.AddThemeFontSizeOverride("font_size", 30);
+		button.Pressed += () => PediaPressed?.Invoke();
+		AddChild(button);
+	}
 	public event System.Action? StrategicWarfarePressed;
 
 	/// <summary>Raised when the button that opens and shuts the outliner is pressed.</summary>

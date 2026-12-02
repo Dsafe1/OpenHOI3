@@ -66,6 +66,7 @@ something to be set beside; they are not what it gives today.
 | `reload` | its own |
 | `playthrough` | its own |
 | `wiki` | under `playthrough` |
+| `pedia` | under `playthrough` |
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
@@ -773,6 +774,11 @@ same game to 1940 with `hash`, recorded and with `noplaythrough`, 1,460 of 1,460
 record written again the same. With the encirclements: to 1942, 2,190 of 2,190 midnights the same, recorded and not,
 the whole record some 3% of the time played (667 s against 645, the two run side by side); the 1942 save's record
 written again the same, 63 pockets in it.
+
+`OpenHOI3.SaveCheck pedia <install> <save.hoi3> [address ...] [search=TEXT]` writes OpenHOI3Pedia's pages
+(`mechanics/pedia.md`) from an enhanced save as plain text - each address given (`ohp://battle/2206`), or the player's
+country's - with the time each took to make, and a search's results: what the window shows, without the window. On
+2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7.
 
 ## `reload`
 

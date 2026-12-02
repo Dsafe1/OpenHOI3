@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+
+namespace OpenHOI3.Interface.Pedia;
+
+/// <summary>
+/// A page of OpenHOI3Pedia as it is to be drawn (<c>docs/mechanics/pedia.md</c>): its address, what it is, its title, the
+/// line under it, its infobox, its lead, its sections, and its statistics - the figures and tables a reader may want,
+/// a chapter at the end. What the page says, not how it is drawn: the window draws it (<c>src/Screens/CPediaWindow</c>).
+/// </summary>
+public sealed class CPediaPage
+{
+	public CPediaPage(CPediaAddress address, string title)
+	{
+		Address = address;
+		Title = title;
+	}
+
+	public CPediaAddress Address { get; }
+
+	public string Title { get; }
+
+	/// <summary>What the page is of, above its title: "Battle · land".</summary>
+	public string Kind { get; init; } = "";
+
+	/// <summary>The line under the title: where it is from, or what it is part of.</summary>
+	public List<CPediaRun> From { get; init; } = new();
+
+	/// <summary>A flag beside the title, a country's tag.</summary>
+	public string? Flag { get; init; }
+
+	public string InfoboxTitle { get; init; } = "";
+
+	/// <summary>A large flag at the top of the infobox, a country's tag.</summary>
+	public string? InfoboxFlag { get; init; }
+
+	/// <summary>
+	/// A picture at the top of the infobox: a file under the install (a leader's portrait) or a sprite of the interface's
+	/// (a unit's counter, <c>GFX_counter_</c> and its type), as the window's picture lookup takes either.
+	/// </summary>
+	public string? Picture { get; init; }
+
+	/// <summary>Whether only the middle of <see cref="Picture"/> is shown: a counter's symbol without its frame.</summary>
+	public bool PictureSymbol { get; init; }
+
+	public List<CPediaInfoRow> Infobox { get; } = new();
+
+	public List<CPediaRun> Lead { get; } = new();
+
+	public List<CPediaSection> Sections { get; } = new();
+
+	public List<CPediaSection> Statistics { get; } = new();
+}
