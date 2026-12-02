@@ -1057,4 +1057,10 @@ public sealed class CPlaythrough
 
 	/// <summary>Every row of every table.</summary>
 	public long Rows => _tables.Sum(table => (long)table.Count);
+
+	/// <summary>
+	/// The number a battle being fought was given - the Wiki's battle page is at it - or 0 for one not numbered yet (one
+	/// is at the end of the hour it was first seen in) or over. Read only while no hours run.
+	/// </summary>
+	public int EngagementOf(CCombat combat) => _battles.GetValueOrDefault(combat);
 }

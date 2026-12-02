@@ -1,6 +1,7 @@
 using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 
@@ -20,6 +21,8 @@ public sealed class COutlinerObjectiveEntry
 		bool askedOfPlayer)
 	{
 		Window = window;
+		// An enhanced game's Alt and a click on the row: the objective's province's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Province(province));
 		if (window.FindTextBox("entry_text") is { } text)
 		{
 			text.Text = COutlinerText.ObjectiveText(state, province, askedOfPlayer);

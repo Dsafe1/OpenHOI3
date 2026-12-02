@@ -4,6 +4,7 @@ using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -39,6 +40,8 @@ public sealed class CDiplomacyCountryEntry
 	{
 		Window = window;
 		Country = country;
+		// An enhanced game's Alt and a click on the row: the country's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Country(country.Tag));
 
 		_box = window.FindButton("country_button");
 		if (_box is not null)

@@ -767,6 +767,18 @@ decision is the project's.
 | why | a save played enhanced keeps its record wherever it is loaded; its pages should be readable there |
 | to undo | make the window under `_enhancedGame` in `CSession.MakeWiki`, as the mod window is |
 
+## 43. The Wiki on Alt and a click
+
+**Proposed** 2026-12-02 by this fork (`mechanics/wiki.md`, section 1); the decision is the project's.
+
+| | |
+| --- | --- |
+| the original | an Alt held changes no click: a click on the map, a row, a portrait or a flag does what it does without it. Its keyboard handler reads two keys for Alt that it never sets, so a drag box ignores Alt (`mechanics/selection.md`, section 9); its only other Alt is in tooltips - the wheel scrolling a long one, an event's or a decision's lists shown whole while it is held - which no click asks |
+| here | in a game with the Wiki - an enhanced one, entry 42 - an Alt and a left click opens the Wiki at what is clicked, and does nothing else: nothing selected, ordered or pressed, the map given nothing. What each place opens is listed in `mechanics/wiki.md`, section 1. Where a unit or a building is being placed, or on an element that marks no page, the Alt and click is the click it was; a drag box with Alt is a drag box. A faithful game takes nothing: there, as before, Alt does nothing to a click |
+| a mod loses | nothing a file says. A player who clicks with Alt held out of habit, in an enhanced game, opens a page instead of selecting |
+| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opens only what is selected (entry 41) |
+| to undo | leave `CMapView.WikiClicked` unset and have `CSession.WikiClick` take nothing; the screens' marks are then never asked |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Units;
 
@@ -31,6 +32,8 @@ public sealed class CLeaderEntry
 	{
 		Window = window;
 		Leader = leader;
+		// An enhanced game's Alt and a click on the row: the leader's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Leader(leader.Id));
 		_unit = unit;
 		SetText(window.FindTextBox("leader_name"), leader.Name);
 		SetText(window.FindTextBox("leader_skill"), skill);

@@ -4,6 +4,7 @@ using OpenHOI3.Content.Gui;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Units;
@@ -44,6 +45,8 @@ public sealed class COutlinerUnitEntry
 		_state = state;
 		_player = player;
 		_unit = row.Unit!;
+		// An enhanced game's Alt and a click on the row: the unit's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(_unit.Id));
 		_land = row.Section == EOutlinerSection.LandUnits;
 		window.AddChild(unitWindow);
 		// What lies over the row's button takes none of its clicks, the expand button aside.

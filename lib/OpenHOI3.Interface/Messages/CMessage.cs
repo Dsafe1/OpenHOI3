@@ -37,6 +37,18 @@ public sealed class CMessage
 	/// <summary>An election's parties' scores, by ideology.</summary>
 	public long[]? Scores { get; init; }
 
+	/// <summary>
+	/// The battle it tells, by the number the playthrough's record gave it - the Wiki's battle page is at it - where the
+	/// record had numbered it as the message was made; 0 for none, or one not numbered yet.
+	/// </summary>
+	public int Battle { get; init; }
+
+	/// <summary>
+	/// The battle it tells, kept for one begun, which the record numbers only at the end of its first hour: the Wiki asks
+	/// for its number when the message is clicked, while it is still fought. Null for a message of no battle.
+	/// </summary>
+	public Sim.Combat.CCombat? Combat { get; init; }
+
 	public override string ToString()
 	{
 		return $"{Type.Name}{Date}";

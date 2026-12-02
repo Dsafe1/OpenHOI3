@@ -5,6 +5,7 @@ using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -85,6 +86,9 @@ public partial class CCombatWindow : Control
 		_window = window;
 		_combat = combat;
 		AddChild(window);
+		// An enhanced game's Alt and a click on the window: the battle's page; on a leader or a unit, his or its (wiki.md,
+		// section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Battle(state, combat));
 		// The window answers for its own elements by name; each half and each entry for its own.
 		window.SetTooltips(element => CBattleTooltips.Window(_context.Localisation.Localise, _simulation.State, combat, element),
 			"combat_width");

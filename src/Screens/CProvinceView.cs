@@ -5,6 +5,7 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Script;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -91,6 +92,10 @@ public sealed partial class CProvinceView : Control
 		_covertOps = _window.FindWindow("cov_ops");
 
 		_window.SetTooltips(Tooltip, PassiveTexts);
+		// An enhanced game's Alt and a click: the province's page, and on a flag its country's (wiki.md, section 1).
+		CWikiClicks.Mark(_window, () => CWikiTargets.Province(_province?.Id ?? 0));
+		CWikiClicks.Mark(_window.TryFindButton("owner_flag"), () => CWikiTargets.Country(_owner));
+		CWikiClicks.Mark(_window.TryFindButton("occupier_flag"), () => CWikiTargets.Country(_controller));
 		if (_window.TryFindButton("owner_flag") is { } ownerFlag)
 		{
 			ownerFlag.Pressed += () => Flag(occupier: false);

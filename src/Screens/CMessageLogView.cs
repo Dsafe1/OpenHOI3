@@ -6,6 +6,7 @@ using OpenHOI3.Content.Messages;
 using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Messages;
+using OpenHOI3.Interface.Wiki;
 
 namespace OpenHOI3.Screens;
 
@@ -63,6 +64,12 @@ public sealed partial class CMessageLogView : Control
 
 	/// <summary>A row right clicked: the settings of its message's type (<c>messages.md</c>, section 4.2).</summary>
 	public event Action<CMessage>? RowRightPressed;
+
+	/// <summary>
+	/// An enhanced game's page of a row's message, which an Alt and a click on the row opens in the Wiki: its battle, unit,
+	/// province or country (wiki.md, section 1). Null in a faithful game.
+	/// </summary>
+	public Func<CMessage, CWikiAddress?>? WikiPage { get; set; }
 
 	/// <summary>Raised when the bar's zoom-out button is pressed, or Page Up.</summary>
 	public event Action? ZoomOutPressed;
@@ -300,6 +307,7 @@ public sealed partial class CMessageLogView : Control
 				button.Pressed += () => RowPressed?.Invoke(pressed);
 				button.RightPressed += () => RowRightPressed?.Invoke(pressed);
 			}
+			CWikiClicks.Mark(row, () => WikiPage?.Invoke(message));
 			_list.Add(row);
 		}
 		_list.ShowLast();

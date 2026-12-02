@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Units;
@@ -65,6 +66,7 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 			// Held, the row's unit is picked up for the order of battle browser (oobbrowser.md, section 6).
 			select.HeldDown += () => DragStarted?.Invoke();
 		}
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
 		AnswerFor(name => CUnitHeaderTooltips.ChildRow(context.Localisation.Localise, state, owner, unit, name), "order", "objective", "org_bar", "str_bar");
 		Update();
 	}

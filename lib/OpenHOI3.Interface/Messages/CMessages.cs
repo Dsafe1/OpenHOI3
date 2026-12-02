@@ -98,6 +98,8 @@ public static class CMessages
 			FirstCountry = first,
 			SecondCountry = second,
 			Province = combat.Province,
+			Battle = state.Playthrough.EngagementOf(combat),
+			Combat = combat,
 		};
 		message.Variables.Add(("COUNTRY", country.Name));
 		message.Variables.Add(("MONARCHTITLE", RulerTitle(country)));

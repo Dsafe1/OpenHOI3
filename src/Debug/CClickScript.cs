@@ -274,13 +274,14 @@ public sealed class CClickScript
 				}
 				continue;
 			}
-			// r before a point clicks the right button there, s holds shift down and c Ctrl,
+			// r before a point clicks the right button there, s holds shift down, c Ctrl and a Alt,
 			// and t1.5: before the point holds the button down that many seconds.
-			string point = entry.TrimStart('r', 's', 'c');
+			string point = entry.TrimStart('r', 's', 'c', 'a');
 			string keys = entry[..(entry.Length - point.Length)];
 			MouseButton which = keys.Contains('r') ? MouseButton.Right : MouseButton.Left;
 			bool shift = keys.Contains('s');
 			bool ctrl = keys.Contains('c');
+			bool alt = keys.Contains('a');
 			double holdFor = 0;
 			int colon = point.IndexOf(':');
 			if (point.StartsWith('t') && colon > 0)
@@ -307,12 +308,16 @@ public sealed class CClickScript
 			{
 				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = true });
 			}
+			if (alt)
+			{
+				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = true });
+			}
 			_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
 			await Frames(1);
 			_host.GetViewport().PushInput(new InputEventMouseButton
 			{
 				Position = at, GlobalPosition = at, ButtonIndex = which, Pressed = true, ShiftPressed = shift,
-				CtrlPressed = ctrl, ButtonMask = which == MouseButton.Right ? MouseButtonMask.Right : MouseButtonMask.Left,
+				CtrlPressed = ctrl, AltPressed = alt, ButtonMask = which == MouseButton.Right ? MouseButtonMask.Right : MouseButtonMask.Left,
 			}, true);
 			if (holdFor > 0)
 			{
@@ -325,7 +330,7 @@ public sealed class CClickScript
 			_host.GetViewport().PushInput(new InputEventMouseButton
 			{
 				Position = at, GlobalPosition = at, ButtonIndex = which, Pressed = false, ShiftPressed = shift,
-				CtrlPressed = ctrl,
+				CtrlPressed = ctrl, AltPressed = alt,
 			}, true);
 			if (ctrl)
 			{
@@ -334,6 +339,10 @@ public sealed class CClickScript
 			if (shift)
 			{
 				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = false });
+			}
+			if (alt)
+			{
+				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = false });
 			}
 			await Frames(2);
 		}

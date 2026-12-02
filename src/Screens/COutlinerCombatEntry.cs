@@ -1,6 +1,7 @@
 using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -24,6 +25,8 @@ public sealed class COutlinerCombatEntry
 	private COutlinerCombatEntry(CGuiContext context, CGuiWindow window, CGameState state, CCombat combat, CCountryTag player)
 	{
 		Window = window;
+		// An enhanced game's Alt and a click on the row: the battle's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Battle(state, combat));
 		_combat = combat;
 		_playerAttacks = COutlinerText.PlayerAttacks(combat, player);
 		if (window.FindTextBox("entry_text") is { } place)
