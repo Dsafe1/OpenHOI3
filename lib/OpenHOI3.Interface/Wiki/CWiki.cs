@@ -150,6 +150,7 @@ public sealed class CWiki
 			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
 			EWikiKind.Search => SearchPage(state, r, address.Id),
 			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
+			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
 			EWikiKind.List => CWikiListPage.Build(Categories(r), address.Id),
@@ -259,6 +260,12 @@ public sealed class CWiki
 		{
 			Consider(CWikiOobPage.Address(country.Tag.Value), CWikiOobPage.Title(r, country.Tag.Value), w.Text("WIKI_SEARCH_OOB", "Order of battle"),
 				w.Text("WIKI_SEARCH_OOBS", "Orders of battle"), 5);
+		}
+		// A country's commanders, while it has any: "commanders of germany".
+		foreach (string tag in state.Leaders.Values.Select(l => l.Country?.Value).OfType<string>().Distinct())
+		{
+			Consider(CWikiLeadersPage.Address(tag), CWikiLeadersPage.Title(r, tag), w.Text("WIKI_SEARCH_LEADERS", "List of commanders"),
+				w.Text("WIKI_SEARCH_LEADER_LISTS", "Lists of commanders"), 5);
 		}
 		foreach (int battle in r.AllBattles())
 		{

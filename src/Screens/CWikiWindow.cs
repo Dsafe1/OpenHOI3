@@ -1449,10 +1449,11 @@ public sealed partial class CWikiWindow : Node
 		}
 		// The infobox floats at the top right, as an encyclopedia's does: what starts beside it is as wide as what is left,
 		// what starts below it takes the page's width. In a narrow window it comes after the lead, centred.
-		float boxWidth = 300f * Em;
+		// About an encyclopedia's 22 em, so that a label and its value seldom wrap.
+		float boxWidth = 340f * Em;
 		float avail = ImGui.GetContentRegionAvail().X - 12;
 		bool infobox = page.HasInfobox;
-		bool floating = infobox && avail >= 640 * Em;
+		bool floating = infobox && avail >= 700 * Em;
 		Vec2 top = ImGui.GetCursorPos();
 		_fullWidth = avail;
 		_narrowWidth = floating ? avail - boxWidth - 16 : avail;
@@ -2027,6 +2028,13 @@ public sealed partial class CWikiWindow : Node
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - shown.X) / 2));
 				Widgets.Image(texture, shown, uv0, uv1);
 			}
+			// The labels' column as wide as its widest label, within a third and nearly half the box: "Industrial Capacity"
+			// beside its figure, not over it; a label longer still has its value under it.
+			PushFont(EWikiFont.Bold);
+			float widestLabel = page.Infobox.Where(r => !r.Band && r.Left is null && r.Label.Length > 0)
+				.Select(r => ImGui.CalcTextSize(r.Label).X).DefaultIfEmpty(0).Max();
+			ImGui.PopFont();
+			float labels = Math.Clamp((widestLabel + 12) / Math.Max(1, inner), 0.30f, 0.45f);
 			foreach (CWikiInfoRow row in page.Infobox)
 			{
 				if (row.Band)
@@ -2060,16 +2068,16 @@ public sealed partial class CWikiWindow : Node
 					ImGui.PopFont();
 					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text], row, EWikiFindIn.InfoLabel);
 					// A label too long for its column - "Territorial changes" - has its value under it, indented.
-					if (labelWide + 8 < inner * 0.38f)
+					if (labelWide + 8 < inner * labels)
 					{
-						ImGui.SameLine(inner * 0.38f);
+						ImGui.SameLine(inner * labels);
 					}
 					else
 					{
-						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + inner * 0.38f);
+						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + inner * labels);
 					}
 					ImGui.BeginGroup();
-					DrawRuns(row.Value!, inner * 0.62f);
+					DrawRuns(row.Value!, inner * (1 - labels));
 					ImGui.EndGroup();
 				}
 			}
