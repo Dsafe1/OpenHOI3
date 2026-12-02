@@ -836,7 +836,9 @@ public sealed partial class CWikiWindow : Node
 	{
 		string what = "timeline" + _part++;
 		bool all = timeline.Cap <= 0 || Expanded(what);
-		float when = Math.Min(width * 0.4f, timeline.Entries.Select(e => ImGui.CalcTextSize(e.When).X).DefaultIfEmpty(0).Max() + 14);
+		// At least as wide as the widest day of a month, so that the years of one history line up one under another.
+		float when = Math.Min(width * 0.4f, Math.Max(ImGui.CalcTextSize("30 September").X,
+			timeline.Entries.Select(e => ImGui.CalcTextSize(e.When).X).DefaultIfEmpty(0).Max()) + 14);
 		float left = ImGui.GetCursorPosX(), line = ImGui.GetTextLineHeight();
 		string? last = null;
 		int shown = 0;
