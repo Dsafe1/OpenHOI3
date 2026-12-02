@@ -1,5 +1,6 @@
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Leaders;
 
@@ -23,6 +24,9 @@ public sealed class CCombatLeaderView
 		_context = context;
 		_name = window.FindTextBox("leader_name");
 		_photo = window.FindIcon("leader_photo");
+		// An enhanced game's Alt and a click on the portrait or the name: the leader's page (wiki.md, section 1).
+		CWikiClicks.Mark(_photo, () => CWikiTargets.Leader(_shown?.Id ?? 0));
+		CWikiClicks.Mark(_name, () => CWikiTargets.Leader(_shown?.Id ?? 0));
 	}
 
 	public void Update(CCombatSide side)

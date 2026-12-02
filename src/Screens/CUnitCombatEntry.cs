@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -42,6 +43,7 @@ public sealed class CUnitCombatEntry : CUnitPanelEntry
 		_attackerFlag = window.FindIcon("attacker_flag");
 		_defenderFlag = window.FindIcon("defender_flag");
 		AnswerFor(_ => CBattleRowTooltip.For(context.Localisation.Localise, state, combat, player), "desc");
+		CWikiClicks.Mark(window, () => CWikiTargets.Battle(state, combat));
 		if (window.FindButton("select") is { } select)
 		{
 			select.Pressed += () =>

@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Leaders;
@@ -153,6 +154,11 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 			};
 		}
 		_leaderTypes = window.FindIcon("leader_types");
+		// An enhanced game's Alt and a click: the leader's page on his portrait and his button, the unit's on the rest
+		// (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
+		CWikiClicks.Mark(_photo, () => CWikiTargets.Leader(unit.Leader?.Id ?? 0));
+		CWikiClicks.Mark(_leaderButton, () => CWikiTargets.Leader(unit.Leader?.Id ?? 0));
 		AnswerFor(name => CUnitHeaderTooltips.Header(context.Localisation.Localise, state, owner, unit, name),
 			"unitname", "unitstrength", "unitleader", "org_bar", "str_bar");
 		Update();

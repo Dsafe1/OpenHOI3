@@ -1,6 +1,7 @@
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -57,6 +58,8 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 	private CUnitBrigadeRow(CGuiWindow window, CGuiContext context, CGameState state, CCountry owner, CCountry? player, CSubUnit subUnit)
 		: base(window)
 	{
+		// An enhanced game's Alt and a click: a ship's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Ship(subUnit));
 		_state = state;
 		_owner = owner;
 		_context = context;

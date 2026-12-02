@@ -3,6 +3,7 @@ using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Units;
 
@@ -54,6 +55,10 @@ public sealed class COobEntry
 		_counter = actual.FindIcon("counter_type");
 		_size = actual.FindIcon("counter_size");
 		_drag = actual.FindButton("drag_button");
+		// An enhanced game's Alt and a click on the row: the unit's page, and on the portrait its leader's (wiki.md,
+		// section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
+		CWikiClicks.Mark(_photo, () => CWikiTargets.Leader(unit.Leader?.Id ?? 0));
 		_expand = actual.FindButton("expand_button");
 		if (_drag is not null)
 		{

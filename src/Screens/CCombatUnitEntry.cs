@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -28,6 +29,8 @@ public sealed class CCombatUnitEntry
 	{
 		Window = window;
 		Unit = unit;
+		// An enhanced game's Alt and a click on the row: the unit's page (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
 		_state = state;
 		_strength = window.FindIcon("str_bar");
 		_organisation = window.FindIcon("org_bar");

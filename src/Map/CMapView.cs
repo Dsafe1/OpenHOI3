@@ -444,6 +444,13 @@ public partial class CMapView : Node2D
 	public event Action? SelectionCleared;
 
 	/// <summary>
+	/// An enhanced game's Alt and a click, which opens the Wiki at what is under the pointer: the battle whose marker it
+	/// is on, else the unit whose counter is on top there, else the province - answering whether it opened a page, the
+	/// click otherwise going on as a click. Null in a faithful game, where Alt does nothing to a click (wiki.md, section 1).
+	/// </summary>
+	public Func<CCombat?, CUnit?, int, bool>? WikiClicked { get; set; }
+
+	/// <summary>
 	/// Notes the provinces a unit being placed may go in, or with null none: what a click on the map places it by. Its
 	/// colours are the deploy menu's mode, <see cref="ShowDeployment"/>.
 	/// </summary>
@@ -1860,6 +1867,16 @@ public partial class CMapView : Node2D
 	/// </summary>
 	private void Click(InputEventMouseButton click)
 	{
+		// Alt with the Wiki asks it first, selecting nothing - but not while a unit or a building is being placed, when the
+		// click places as it always did (wiki.md, section 1). The counter asked is the one on top, the stack not stepped.
+		if (click.AltPressed && WikiClicked is { } wiki && _places is null && _deployment is null)
+		{
+			Vector2 at = ScreenToMap(click.Position);
+			if (wiki(_counters?.Markers.At(at), _counters?.UnitAt(at), ProvinceAtScreen(click.Position)))
+			{
+				return;
+			}
+		}
 		// A building being placed is asked first: where it may go the click places it, and elsewhere the click
 		// goes on as an ordinary click (buildinglines.md, section 6).
 		if (_deployment is not null && PlaceBuilding is { } place && place(ProvinceAtScreen(click.Position)))

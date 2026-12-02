@@ -2,6 +2,7 @@ using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -186,6 +187,8 @@ public partial class CTopBar : Control
 		_espionage = _window.FindTextBox("espionage_number");
 		_countryName = _window.FindTextBox("CountryName");
 		_flag = _window.FindIcon("player_flag");
+		// An enhanced game's Alt and a click on the flag: the country's page (wiki.md, section 1).
+		CWikiClicks.Mark(_flag, () => CWikiTargets.Country(_shown?.Tag));
 
 		// The indicator and the bar behind the date share one handler in the original,
 		// which is why clicking either stops and starts time.

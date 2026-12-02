@@ -2,6 +2,7 @@ using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Screens;
@@ -19,6 +20,8 @@ public sealed class CUnitParentEntry : CUnitPanelEntry
 	private CUnitParentEntry(CGuiWindow window, CGuiContext context, CUnit unit) : base(window)
 	{
 		AnswerFor(_ => CUnitOrderTooltips.Parent(context.Localisation.Localise));
+		// An enhanced game's Alt and a click: the superior's page, the row's own unit (wiki.md, section 1).
+		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
 		if (window.FindButton("unit") is { } button)
 		{
 			// Set once: the original's has no update either.

@@ -8,6 +8,7 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -251,6 +252,9 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		_flag = _info.FindIcon("country_flag");
 		_threatFlag = _info.FindIcon("highest_threat_flag");
+		// An enhanced game's Alt and a click on a flag: its country's page (wiki.md, section 1).
+		CWikiClicks.Mark(_flag, () => CWikiTargets.Country(_flagShown?.Tag));
+		CWikiClicks.Mark(_threatFlag, () => CWikiTargets.Country(_threatFlagShown?.Tag));
 		_statusList = _info.FindListBox("diplostatus_list");
 		_goalWindow = _info.FindWindow("goal_list_window");
 		_relationWindow = _info.FindWindow("relation_list_window");

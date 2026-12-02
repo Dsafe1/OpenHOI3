@@ -256,7 +256,9 @@ same on every machine. `confirmed`
   ground is one on the screen as well. Its width is two pixels of the screen at any zoom.
 - **The map wraps**: a box crossing the map's east-west seam takes what lies on either copy.
 - **Alt does nothing to a box.** The original cancels a box in an input handler that reads two keys its keyboard
-  never sets (`FINDINGS-selection.md` A.1, *inferred*), so in play Alt changes nothing; we do the same.
+  never sets (`FINDINGS-selection.md` A.1, *inferred*), so in play Alt changes nothing; we do the same. An enhanced
+  game's Alt and a click - no drag - selects nothing and opens the Wiki at what is clicked (`wiki.md`, section 1;
+  `compatibility.md`, entry 43); a faithful game's is a click.
 - **The rings follow the order of battle as it stands**, as they already did (`mapunits.md`): a unit taken out of a
   selection that keeps its superior wears the second colour here, where the original leaves it bare until the
   superior is selected again.

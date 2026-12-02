@@ -62,6 +62,8 @@ public static class CBattleOverMessages
 			FirstCountry = first,
 			SecondCountry = second,
 			Province = combat.Province,
+			Battle = state.Playthrough.EngagementOf(combat),
+			Combat = combat,
 		};
 		Standing(localise, state, country, message);
 		if (combat.Kind == ECombatKind.Land)
@@ -127,6 +129,8 @@ public static class CBattleOverMessages
 			FirstCountry = attacker,
 			SecondCountry = attacker,
 			Province = bombing.Province,
+			Battle = state.Playthrough.EngagementOf(bombing),
+			Combat = bombing,
 		};
 		Standing(localise, state, country, message);
 		CCountry? bomber = state.Country(attacker);

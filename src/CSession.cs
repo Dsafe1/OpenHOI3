@@ -781,6 +781,11 @@ public partial class CSession : Node
 			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
+		// Alt and a click on the map: the battle's marker, the unit's counter, the province (wiki.md, section 1).
+		_mapView.WikiClicked = (battle, unit, province) =>
+			(battle is not null ? Interface.Wiki.CWikiTargets.Battle(State, battle)
+				: unit is not null ? Interface.Wiki.CWikiTargets.Unit(unit.Id)
+				: Interface.Wiki.CWikiTargets.Province(province)) is { } page && OpenWiki(page);
 		AddChild(_wikiView);
 		var wikiWords = new Interface.Wiki.CWikiWords(_localisation.Localise);
 		_topBar?.AddWikiButton(wikiWords.Text("WIKI_TOPBAR", "W"),
@@ -1114,6 +1119,11 @@ public partial class CSession : Node
 					: null,
 			};
 			messageLog.Setup(gui);
+			// An Alt and a click on a row: its message's battle, unit, province or country in the Wiki (wiki.md, section 1).
+			if (_wikiView is not null)
+			{
+				messageLog.WikiPage = message => Interface.Wiki.CWikiTargets.Message(State, message);
+			}
 			layer.AddChild(messageLog);
 			layer.MoveChild(messageLog, 0);
 			// The minimap over the bar, and the map modes' buttons on it (docs/mechanics/minimap.md).
@@ -2983,10 +2993,63 @@ public partial class CSession : Node
 	{
 		if (!GameBusy || MovesOnlyTheCamera(@event))
 		{
+			if (!GameBusy && WikiClick(@event))
+			{
+				GetViewport().SetInputAsHandled();
+			}
 			return;
 		}
 		_heldInput.Add(@event);
 		GetViewport().SetInputAsHandled();
+	}
+
+	/// <summary>Whether the left button went down with Alt on something the Wiki took: its coming up is the Wiki's too.</summary>
+	private bool _wikiPress;
+
+	/// <summary>
+	/// An enhanced game's Alt and a left click on an element of the screens that marks a page (<see cref="CWikiClicks"/>):
+	/// the Wiki opened there, and the press and its release kept from everything under it - nothing selected, ordered or
+	/// pressed, the map given nothing. On an element that marks none it is the click it was; the map asks its own
+	/// (<see cref="CMapView.WikiClicked"/>). A game with no Wiki takes nothing (wiki.md, section 1).
+	/// </summary>
+	private bool WikiClick(InputEvent @event)
+	{
+		if (_wikiView is null || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
+		{
+			return false;
+		}
+		if (!button.Pressed)
+		{
+			bool taken = _wikiPress;
+			_wikiPress = false;
+			return taken;
+		}
+		// The element under the pointer, where the press is: one held while hours ran is given out after the pointer may
+		// have moved on, and then it is the click it was.
+		Control? under = GetViewport().GuiGetHoveredControl();
+		if (!button.AltPressed || under is null
+			|| !new Rect2(Vector2.Zero, under.Size).HasPoint(under.GetGlobalTransformWithCanvas().AffineInverse() * button.Position)
+			|| CWikiClicks.At(under) is not { } page)
+		{
+			return false;
+		}
+		_wikiPress = true;
+		OpenWiki(page);
+		return true;
+	}
+
+	/// <summary>
+	/// The Wiki shown at a page - every Alt and click's one way in (wiki.md, section 1); nothing in a game with no Wiki.
+	/// The page is made by the window once no hours run, so this reads nothing of the game.
+	/// </summary>
+	public bool OpenWiki(Interface.Wiki.CWikiAddress address)
+	{
+		if (_wikiView is null)
+		{
+			return false;
+		}
+		_wikiView.Show(address);
+		return true;
 	}
 
 	private bool MovesOnlyTheCamera(InputEvent @event) => @event switch
@@ -3429,7 +3492,7 @@ public partial class CSession : Node
 	/// <c>--lock=Supplies</c> locks that slider of the production screen,
 	/// <c>--select=Luftflotte II</c> selects the player's unit of that name, and with several apart by | each in turn,
 	/// <c>--click=700,310;r1240,886;h48</c> clicks at those points of the canvas, in turn -
-	/// with r the right button, with s shift held, with c Ctrl held, with t1.5: before the point
+	/// with r the right button, with s shift held, with c Ctrl held, with a Alt held, with t1.5: before the point
 	/// the button held down 1.5 seconds of real time, and h48 lets 48 hours go by, m460,40 moves
 	/// the pointer there without clicking, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,

@@ -25,6 +25,31 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
 - **F9** shows and hides it, on the main page or the page last read; **Shift+F9** opens the page of what is selected on
   the map - the first unit selected, else the province (entry 41). A **button in the screen's top right corner**, a
   serif W - a mod's `topbarbutton_openhoiwiki` where its interface declares one, else one the engine adds (entry 40).
+- **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,
+  ordered or pressed, and the map is given nothing (entry 43). One way in, `CSession.OpenWiki`; the address is made from
+  what the element clicked holds (`CWikiTargets`), as the click is taken - never while hours run, as every click is held
+  until they are collected - and the page by the window when idle.
+  - **The map** (`CMapView.WikiClicked`): the battle whose marker is under the pointer, else the unit whose counter is on
+    top there - the stack is not stepped - else the province, a sea zone's too.
+  - **The screens** mark an element with its page (`CWikiClicks.Mark`); the element under the pointer and each above it
+    are asked in turn, the first with a page now answering, so a mark on a row covers what is in it: the unit panel's
+    header (the unit; its leader's portrait and button the leader), its parent and child rows, its battle row and a
+    fleet's ship rows (the ship); the province view (the province; its owner's and controller's flags the country); the
+    top bar's flag; the diplomacy screen's country rows, its chosen country's flag and that country's most feared's;
+    the outliner's unit, battle and objective rows; the message log's rows; the combat window (the battle; its leaders'
+    portraits and names, its unit and ship rows); the leader window's rows; the order of battle browser's rows (the unit;
+    the portrait its leader).
+  - **A battle** is opened by the number the record gave it (`CPlaythrough.EngagementOf`), which it has from the end of
+    the hour it was first seen in; before that, or in a game whose record is off, its province's page.
+  - **A message** opens the battle it tells - its number kept as it was made, or, for one begun, asked of the battle
+    while it is still fought (`CMessage.Battle`, `CMessage.Combat`) - else its unit, else its province, else its first
+    country. The begun message of a battle that was over before its first hour ended opens the province.
+  - **Where Alt was not free, it is not taken.** On the map, while a unit or a building is being placed, the click
+    places as it did, and an Alt drag is a drag box (`selection.md`, section 9). An element neither marked nor inside
+    one that is - the unit panel's rows of orders and of brigades on land, an event's option - takes the click as
+    before; the tooltips' Alt (the wheel over a long one, an event's or a decision's lists whole, `tooltips.md` and
+    `scripttext.md`) asks no click. The Wiki's own window keeps its clicks and its Alt with an arrow.
+  - **A faithful game takes nothing**: there an Alt and a click is the click it was.
 
 ## 2. Battles, as an encyclopedia counts them
 
@@ -635,6 +660,16 @@ the mod window's canvas, `CImGuiCanvas`.
 - In the client, 2026-12-02, the 1942 save loaded as Germany: every kind of page drawn and looked at; `--click` on the
   top bar's button opening the window. **A scripted click does not reach the library's window** (`modwindows.md`,
   section 8): links, an event's text, back and forward, sorting, the address box and search are tried by hand.
+- `WikiClickTests`: the address an element makes, none from nothing; a ship's page by its brigade and none for a land
+  or air brigade; a battle's page once the record has numbered it, its province's before and in a faithful game; a
+  begun battle's message finding the number later, a decided one's carrying it; a message of no battle opening its
+  unit, province or first country in that order.
+- In the client, 2026-12-02, with `--click=` and its Alt (`a` before a point): in the 1942 save as Germany an Alt and a
+  click on the 169. Infanterie-Division's counter opened `wiki://unit/22009` and selected nothing, where a plain click
+  selected it; on its panel, the 17th Corps' parent row opened the corps' page and left the division selected, the
+  portrait its leader's (`wiki://leader/993`); the province view, its owner's flag, the top bar's flag, an outliner
+  row and a message log row each opened theirs, and an Alt and a click on a province opened its page with no province
+  view. In a new 1936 game, faithful, an Alt and a click on a division selected it as a plain click did.
 
 ## Not established
 
