@@ -143,6 +143,8 @@ public static class CProvinceHands
 			if (old != owner)
 			{
 				CProvinceHistory.Record(state, province, CProvinceHistory.Owner, owner);
+				// Read by an enhanced game's playthrough record alone.
+				state.Playthrough.OwnerChanged(state, province, old, owner);
 			}
 		}
 		if (state.Country(old) is not null)

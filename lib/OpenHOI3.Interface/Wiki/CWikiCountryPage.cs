@@ -330,6 +330,8 @@ public static class CWikiCountryPage
 			page.Lead.AddRange(Plain(" " + w.Text("WIKI_FUEL_RAN_OUT", "Its fuel ran out in $MONTH$.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[dry])))));
 		}
 
+		AddHomeFront(r, page, code, subject);
+
 		// Its losses by cause, its army's men, over the game.
 		var byCause = r.LossesByCause(new[] { tag }, 0, r.State.TotalHours, r.IsDivision);
 		if (byCause.Count > 0)
@@ -570,6 +572,119 @@ public static class CWikiCountryPage
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ENEMIES",
 			"Battles in which the two stood in opposing camps, a battle of coalitions counted for each enemy in it, and the men each lost in them (a point of a brigade's strength is a hundred men); provinces whose control passed between them; convoy ships their raiders sank.") });
 		page.Sections.Add(section);
+	}
+
+	/// <summary>How many lines a home front's chart draws: as many as the charts have colours.</summary>
+	private const int HomeFrontLines = 4;
+
+	/// <summary>A party is a line of the popularity chart where it reached this, in thousandths of a point, at some month: 5%.</summary>
+	private const long PartyShown = 5_000;
+
+	/// <summary>
+	/// The home front, a section of the statistics from <c>country_month</c> and <c>party_month</c>, the months the record kept
+	/// them (an older save's are nought, and left out): a paragraph - national unity from the first month to the last,
+	/// dissent's and war exhaustion's highest where each reached a point, the most IC given to lend-lease - then charts a
+	/// month a point, whole points: national unity, neutrality and threat felt and posed; dissent and war exhaustion where
+	/// there was any; the officer ratio; the IC by use; and the popularity of the parties that reached 5%, the four that
+	/// reached most.
+	/// </summary>
+	private static void AddHomeFront(CWikiRecord r, CWikiPage page, int code, string subject)
+	{
+		if (code == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		CPlaythroughTable months = r.T("country_month"), parties = r.T("party_month");
+		int C(string column) => CWikiRecord.C(months, column);
+		// National unity is a point at least in the game: a month of nought is one recorded before the home front was.
+		var rows = months.Where(C("country"), code).Where(row => months[row, C("unity")] > 0).ToList();
+		if (rows.Count < 2)
+		{
+			return;
+		}
+		long V(int row, string column) => months[row, C(column)];
+		static long Whole(long thousandths) => (thousandths + 500) / 1000;
+		static string Points(long thousandths) => (thousandths / 100 / 10.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+		int Day(int row) => (int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay);
+		var section = new CWikiSection(w.Text("WIKI_STAT_HOME_FRONT", "Home front"));
+
+		// The paragraph: unity from first to last; dissent's and war exhaustion's highest; lend-lease's most.
+		var told = new List<string>();
+		long unity0 = V(rows[0], "unity"), unity1 = V(rows[^1], "unity");
+		string from = CWikiWords.MonthYear(w, months.Hours[rows[0]]), to = CWikiWords.MonthYear(w, months.Hours[rows[^1]]);
+		told.Add(Whole(unity0) == Whole(unity1)
+			? w.Text("WIKI_HOME_UNITY_HELD", "$NAME$'s national unity stood at $U$% from $FROM$ to $TO$.", ("NAME", subject), ("U", Points(unity0)), ("FROM", from), ("TO", to))
+			: w.Text("WIKI_HOME_UNITY", "$NAME$'s national unity $MOVED$ from $U$% in $FROM$ to $U2$% in $TO$.", ("NAME", subject),
+				("MOVED", unity1 > unity0 ? w.Text("WIKI_ROSE", "rose") : w.Text("WIKI_FELL", "fell")), ("U", Points(unity0)), ("FROM", from),
+				("U2", Points(unity1)), ("TO", to)));
+		int Peak(string column) => rows.OrderByDescending(row => V(row, column)).ThenBy(row => row).First();
+		int dissent = Peak("dissent"), exhaustion = Peak("war_exhaustion"), lent = Peak("ic_lend_lease");
+		if (V(dissent, "dissent") >= 1000)
+		{
+			told.Add(w.Text("WIKI_HOME_DISSENT", "Dissent was highest in $MONTH$, at $D$%.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[dissent])),
+				("D", Points(V(dissent, "dissent")))));
+		}
+		if (V(exhaustion, "war_exhaustion") >= 1000)
+		{
+			told.Add(w.Text("WIKI_HOME_EXHAUSTION", "War exhaustion was highest in $MONTH$, at $E$.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[exhaustion])),
+				("E", Points(V(exhaustion, "war_exhaustion")))));
+		}
+		long lentIc = V(lent, "ic_lend_lease") * V(lent, "ic") / 1000;
+		if (lentIc > 0)
+		{
+			told.Add(w.Text("WIKI_HOME_LEND_LEASE", "It gave most to lend-lease in $MONTH$, $N$ IC.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[lent])),
+				("N", CWikiWords.Figure(lentIc))));
+		}
+		section.Text(Plain(string.Join(" ", told)));
+
+		// The charts, a month a point.
+		void Chart(string subheading, string unit, string? note, params (string Label, Func<int, long> Value)[] lines)
+		{
+			var shown = lines.Where(l => rows.Any(row => l.Value(row) != 0)).Take(HomeFrontLines).ToList();
+			if (shown.Count == 0)
+			{
+				return;
+			}
+			var chart = new CWikiChart { Unit = unit };
+			for (int i = 0; i < shown.Count; i++)
+			{
+				chart.Lines.Add((shown[i].Label, i));
+			}
+			chart.Points.AddRange(rows.Select(row => (Day(row), shown.Select(l => l.Value(row)).ToArray())));
+			section.Blocks.Add(new CWikiBlock { Subheading = subheading, Chart = chart, Note = note });
+		}
+		string points = w.Text("WIKI_CHART_POINTS", "Points");
+		Chart(w.Text("WIKI_HOME_CHART_UNITY", "National unity, neutrality and threat"), points,
+			w.Text("WIKI_NOTE_HOME_THREAT", "Threat felt: from the country it feared most; threat posed: the most any country felt from it."),
+			(w.Text("WIKI_HOME_UNITY_LINE", "National unity"), row => Whole(V(row, "unity"))),
+			(w.Text("WIKI_HOME_NEUTRALITY_LINE", "Neutrality"), row => Whole(V(row, "neutrality"))),
+			(w.Text("WIKI_HOME_THREAT_FELT_LINE", "Threat felt"), row => Whole(V(row, "threat"))),
+			(w.Text("WIKI_HOME_THREAT_POSED_LINE", "Threat posed"), row => Whole(V(row, "threat_posed"))));
+		Chart(w.Text("WIKI_HOME_CHART_DISSENT", "Dissent and war exhaustion"), points, null,
+			(w.Text("WIKI_HOME_DISSENT_LINE", "Dissent"), row => Whole(V(row, "dissent"))),
+			(w.Text("WIKI_HOME_EXHAUSTION_LINE", "War exhaustion"), row => Whole(V(row, "war_exhaustion"))));
+		Chart(w.Text("WIKI_HOME_CHART_OFFICERS", "Officer ratio"), w.Text("WIKI_CHART_PER_CENT", "Per cent"), null,
+			(w.Text("WIKI_HOME_OFFICERS_LINE", "Officer ratio"), row => (V(row, "officers") + 5) / 10));
+		long Ic(int row, params string[] uses) => uses.Sum(use => V(row, use)) * V(row, "ic") / 1000;
+		Chart(w.Text("WIKI_HOME_CHART_IC", "Industry by use"), "IC", null,
+			(w.Text("WIKI_HOME_IC_PRODUCTION", "Production"), row => Ic(row, "ic_production")),
+			(w.Text("WIKI_HOME_IC_CONSUMER", "Consumer goods"), row => Ic(row, "ic_consumer")),
+			(w.Text("WIKI_HOME_IC_SUPPLIES", "Supplies"), row => Ic(row, "ic_supplies")),
+			(w.Text("WIKI_HOME_IC_UPKEEP", "Reinforcement and upgrades"), row => Ic(row, "ic_reinforcement", "ic_upgrades")));
+
+		// The parties that reached 5% at some month, the four that reached most, a line each.
+		var popularity = new Dictionary<(int Hour, string Party), long>();
+		foreach (int row in parties.Where(CWikiRecord.C(parties, "country"), code))
+		{
+			popularity[(parties.Hours[row], r.Text(parties[row, CWikiRecord.C(parties, "party")]))] = parties[row, CWikiRecord.C(parties, "popularity")];
+		}
+		var shownParties = popularity.GroupBy(p => p.Key.Party).Select(g => (Party: g.Key, Most: g.Max(p => p.Value)))
+			.Where(p => p.Most >= PartyShown).OrderByDescending(p => p.Most).ThenBy(p => p.Party, StringComparer.Ordinal).Take(HomeFrontLines).ToList();
+		Chart(w.Text("WIKI_HOME_CHART_PARTIES", "Party popularity"), w.Text("WIKI_CHART_PER_CENT", "Per cent"), null,
+			shownParties.Select(p => (w.Has(p.Party) ? w.Game(p.Party) : p.Party,
+				(Func<int, long>)(row => Whole(popularity.GetValueOrDefault((months.Hours[row], p.Party)))))).ToArray());
+		page.Statistics.Add(section);
 	}
 
 	/// <summary>A title up to its first " (" or " - ": "Danzig or War" of "Danzig or War - WAR!".</summary>

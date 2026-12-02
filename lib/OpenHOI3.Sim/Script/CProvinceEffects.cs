@@ -121,6 +121,8 @@ public static class CProvinceEffects
 			return;
 		}
 		CCountryTag? giver = scope.Country ?? CConditions.ThisByOwner(state, scope);
+		// Read by an enhanced game's playthrough record alone: how the land changed owner.
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Script, receiver, giver);
 		if (here.Controller == giver && here.Owner == receiver)
 		{
 			CProvinceHands.ChangeOwner(state, here, receiver);

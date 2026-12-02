@@ -225,17 +225,20 @@ public sealed class CLuaWindows : IModPages
 		"defended = P.Find('battle_ended', 'defender_leader', id), in_battles = P.Find('battle_unit', 'leader', id), " +
 		"units_lost = P.Find('unit_removed', 'leader', id) } end " +
 		"P.War = function(n) n = tonumber(n) return { started = pt_first(P.Find('war_started', 'war', n)), " +
-		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n), battles = P.Find('battle_ended', 'war', n) } end " +
+		"ended = pt_first(P.Find('war_ended', 'war', n)), sides = P.Find('war_side', 'war', n), battles = P.Find('battle_ended', 'war', n), " +
+		"surrenders = P.Find('surrender', 'war', n) } end " +
 		"P.Country = function(tag, from, to) tag = tostring(tag) local function f(name, column) return P.Find(name, column, tag, from, to) end " +
 		"return { months = f('country_month', 'country'), ministers = f('minister', 'country'), laws = f('law', 'country'), " +
 		"technologies = f('technology', 'country'), factions = f('faction', 'country'), overlords = f('overlord', 'country'), " +
 		"annexed = pt_first(P.Find('annexed', 'country', tag)), annexations = f('annexed', 'by'), events = f('event', 'country'), " +
 		"decisions = f('decision', 'country'), wars = f('war_side', 'country'), battles = f('battle_country', 'country'), " +
 		"units_created = f('unit_created', 'owner'), units_removed = f('unit_removed', 'owner'), losses = f('losses', 'owner'), " +
-		"fronts = f('front_month', 'country'), raids = f('convoy_raid', 'raider'), raided = f('convoy_raid', 'convoy') } end " +
+		"fronts = f('front_month', 'country'), raids = f('convoy_raid', 'raider'), raided = f('convoy_raid', 'convoy'), " +
+		"parties = f('party_month', 'country'), surrenders = f('surrender', 'country'), gained = f('province_owner', 'to'), " +
+		"lost = f('province_owner', 'from') } end " +
 		"P.Province = function(p, from, to) p = tonumber(p) local function f(name) return P.Find(name, 'province', p, from, to) end " +
 		"return { battles = f('battle_started'), raids = f('convoy_raid'), stationed = f('unit_month'), fronts = f('front_province'), " +
-		"events = f('event') } end " +
+		"events = f('event'), owners = f('province_owner') } end " +
 		"P.Minister = function(id) return P.Find('minister', 'minister', tonumber(id)) end " +
 		"function __ohoi_window_register(name, page) " +
 		"if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end " +
@@ -486,12 +489,12 @@ public sealed class CLuaWindows : IModPages
 			+ string.Join(",", table.Columns.Select((column, i) => table.IsText[i] ? "$" + column : column)))));
 	}
 
-	/// <summary>The names the coded columns' numbers stand for: removal reasons, loss causes and battle kinds, a line each.</summary>
+	/// <summary>The names the coded columns' numbers stand for: removal reasons, loss causes, battle kinds and settlements, a line each.</summary>
 	private int PlaythroughNames(CLuaCall call)
 	{
 		static string Line(string name, Type codes) => name + "\t" + string.Join(",", Enum.GetNames(codes));
 		return call.Return(string.Join("\n", Line("reason", typeof(Sim.Units.EUnitRemoval)), Line("cause", typeof(Sim.Units.ELossCause)),
-			Line("kind", typeof(Sim.Combat.ECombatKind))));
+			Line("kind", typeof(Sim.Combat.ECombatKind)), Line("how", typeof(Sim.Playthrough.ESettlement))));
 	}
 
 	/// <summary>

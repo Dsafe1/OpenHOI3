@@ -35,8 +35,8 @@ public sealed class CPlaythrough
 	private readonly CPlaythroughTable _battleStarted, _battleEnded, _battleCountry, _battleUnit, _convoyRaid;
 	// Leaders, wars, countries, map.
 	private readonly CPlaythroughTable _leaderRank, _leaderSkill, _leaderTrait, _leaderLeft;
-	private readonly CPlaythroughTable _warStarted, _warSide, _warEnded;
-	private readonly CPlaythroughTable _provinceController, _theatreMonth;
+	private readonly CPlaythroughTable _warStarted, _warSide, _warEnded, _surrender;
+	private readonly CPlaythroughTable _provinceController, _provinceOwner, _theatreMonth, _partyMonth;
 
 	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _eventAnswer, _decision;
 	private readonly CPlaythroughTable _frontMonth, _frontProvince;
@@ -60,6 +60,7 @@ public sealed class CPlaythrough
 		_battleCountry = Table("battle_country", "*battle *$country side");
 		_battleUnit = Table("battle_unit", "*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost");
 		_provinceController = Table("province_controller", "*province *$from *$to");
+		_provinceOwner = Table("province_owner", "*province *$from *$to how");
 		_theatreMonth = Table("theatre_month", "*$country *theatre provinces *headquarters *province hot");
 		_convoyRaid = Table("convoy_raid", "*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war");
 		_leaderRank = Table("leader_rank", "*leader from to");
@@ -67,9 +68,14 @@ public sealed class CPlaythrough
 		_leaderTrait = Table("leader_trait", "*leader $trait");
 		_leaderLeft = Table("leader_left", "*leader *$country");
 		_warStarted = Table("war_started", "*war $name *$attacker *$defender");
-		_warSide = Table("war_side", "*war *$country attacking joined");
-		_warEnded = Table("war_ended", "*war");
-		_countryMonth = Table("country_month", "*$country ic manpower supplies fuel money crude_oil metal energy rare_materials");
+		// Columns are added at a table's end alone: an older save's block, with fewer, is read with nought in them.
+		_warSide = Table("war_side", "*war *$country attacking joined how *$by");
+		_warEnded = Table("war_ended", "*war how *$country *$by");
+		_surrender = Table("surrender", "*$country *$to *war occupied unity");
+		_countryMonth = Table("country_month", "*$country ic manpower supplies fuel money crude_oil metal energy rare_materials"
+			+ " unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers"
+			+ " ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades");
+		_partyMonth = Table("party_month", "*$country $party popularity");
 		_minister = Table("minister", "*$country $post *minister");
 		_law = Table("law", "*$country $group $law");
 		_technology = Table("technology", "*$country $technology level");
@@ -638,11 +644,12 @@ public sealed class CPlaythrough
 			var (attackers, defenders, ended) = _wars[i];
 			Sides(hour, i + 1, war.Attackers, attackers, attacking: true, first);
 			Sides(hour, i + 1, war.Defenders, defenders, attacking: false, first);
+			// Told here where no country's leaving was told as it left (LeftWar): how, not known.
 			if (!ended && (war.Attackers.Count == 0 || war.Defenders.Count == 0))
 			{
 				if (!first)
 				{
-					_warEnded.Add(hour, i + 1);
+					_warEnded.Add(hour, i + 1, (int)ESettlement.Unknown, 0, 0);
 				}
 				_wars[i] = (attackers, defenders, true);
 			}
@@ -655,7 +662,7 @@ public sealed class CPlaythrough
 		{
 			if (before.Add(tag.Value) && !first)
 			{
-				_warSide.Add(hour, war, Texts.Of(tag.Value), attacking ? 1 : 0, 1);
+				_warSide.Add(hour, war, Texts.Of(tag.Value), attacking ? 1 : 0, 1, 0, 0);
 			}
 		}
 		if (before.Count == now.Count)
@@ -667,8 +674,107 @@ public sealed class CPlaythrough
 			before.Remove(tag);
 			if (!first)
 			{
-				_warSide.Add(hour, war, Texts.Of(tag), attacking ? 1 : 0, 0);
+				_warSide.Add(hour, war, Texts.Of(tag), attacking ? 1 : 0, 0, (int)ESettlement.Unknown, 0);
 			}
+		}
+	}
+
+	// ---- How wars are left and land changes owner -------------------------------------------------------------------
+
+	/// <summary>What the game is doing, innermost last, with its two parties: each one's "by" is the other.</summary>
+	private readonly List<(ESettlement How, CCountryTag? First, CCountryTag? Second)> _settling = new();
+
+	/// <summary>
+	/// Told by what may end a war or move land - a peace, a capitulation, an annexation, a puppet made, a release, a
+	/// script's effect - for as long as it runs: how a war left or a province given away in it was, and to whom. Disposed,
+	/// it is done; the innermost tells. Nothing where the game does not record.
+	/// </summary>
+	public CPlaythroughSettling Settling(CGameState state, ESettlement how, CCountryTag? first = null, CCountryTag? second = null)
+	{
+		if (!IsRecording(state))
+		{
+			return default;
+		}
+		_settling.Add((how, first, second));
+		return new CPlaythroughSettling(this);
+	}
+
+	internal void EndSettling()
+	{
+		if (_settling.Count > 0)
+		{
+			_settling.RemoveAt(_settling.Count - 1);
+		}
+	}
+
+	/// <summary>
+	/// How a country is leaving or losing what it is, and to whom: the other party of what the game is doing - the
+	/// innermost, but a script's effect run inside something else is that something's: a war goal's <c>on_completion</c>
+	/// ending the war in a capitulation is the capitulation.
+	/// </summary>
+	private (ESettlement How, CCountryTag? By) SettlingOf(CCountryTag party)
+	{
+		if (_settling.Count == 0)
+		{
+			return (ESettlement.Unknown, null);
+		}
+		int at = _settling.FindLastIndex(settling => settling.How != ESettlement.Script);
+		var (how, first, second) = _settling[at >= 0 ? at : _settling.Count - 1];
+		return (how, first == party ? second : first);
+	}
+
+	/// <summary>
+	/// Told by <see cref="CWarSides.Leave"/> as a country leaves a war, after it has: its leaving told now, how and to whom,
+	/// and the war's end where its side is empty. A war the record has not yet looked at - begun this hour - is left to the
+	/// hour's look, which tells its sides as it finds them.
+	/// </summary>
+	public void LeftWar(CGameState state, CWar war, CCountryTag tag, bool attacking)
+	{
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		int index = state.Wars.IndexOf(war);
+		if (index < 0 || index >= _wars.Count)
+		{
+			return;
+		}
+		var (attackers, defenders, ended) = _wars[index];
+		if (!(attacking ? attackers : defenders).Remove(tag.Value))
+		{
+			return;
+		}
+		(ESettlement how, CCountryTag? by) = SettlingOf(tag);
+		long hour = state.TotalHours;
+		_warSide.Add(hour, index + 1, Tag(tag), attacking ? 1 : 0, 0, (int)how, Tag(by));
+		if (!ended && (war.Attackers.Count == 0 || war.Defenders.Count == 0))
+		{
+			_warEnded.Add(hour, index + 1, (int)how, Tag(tag), Tag(by));
+			_wars[index] = (attackers, defenders, true);
+		}
+	}
+
+	/// <summary>Told by <c>CProvinceHands.ChangeOwner</c> as a province's owner changes, after it has, and how.</summary>
+	public void OwnerChanged(CGameState state, Provinces.CProvince province, CCountryTag? from, CCountryTag to)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_provinceOwner.Add(state.TotalHours, province.Id, Tag(from), Tag(to), (int)SettlingOf(to).How);
+		}
+	}
+
+	/// <summary>
+	/// Told by <see cref="CSurrender.RunDaily(CGameState, CCountry)"/> as a country surrenders, before its capitulation: to
+	/// whom, in which war, and what brought it - the share of its cores' victory points occupied, in thousandths, and its
+	/// national unity, in thousandths of a point.
+	/// </summary>
+	public void Surrendered(CGameState state, CCountry country, CCountry victor)
+	{
+		if (_begun && IsRecording(state))
+		{
+			int war = CWarSides.Between(state, victor.Tag, country.Tag) is { } fought ? state.Wars.IndexOf(fought) + 1 : 0;
+			_surrender.Add(state.TotalHours, Tag(country.Tag), Tag(victor.Tag), war, Whole(CSurrender.Occupied(country)),
+				Whole(country.NationalUnity.Raw));
 		}
 	}
 
@@ -851,12 +957,46 @@ public sealed class CPlaythrough
 			// A country holding no land - annexed, or not yet risen - has no month: its figures stand still or grow unseen.
 			if (state.Stockpile(country) is { } pool && Countries.CCountryLists.OwnedCount(state, country.Tag) > 0)
 			{
-				// Goods as whole units, not thousandths: a big stockpile's thousandths are past a 32-bit number.
+				// Goods as whole units, not thousandths: a big stockpile's thousandths are past a 32-bit number. Then the home
+				// front, in thousandths of a point: unity, dissent, war exhaustion, neutrality as it is and as threat leaves it,
+				// the threat felt from the country it fears most and that one, the most any country feels from it; the officer
+				// ratio; and the IC's shares, in thousandths of the whole.
+				CCountry? feared = state.Country(country.MostThreatening);
 				_countryMonth.Add(hour, tag, country.TotalIc, Whole(country.Manpower.Raw), Goods(pool[EGoods.Supplies]), Goods(pool[EGoods.Fuel]),
 					Goods(pool[EGoods.Money]), Goods(pool[EGoods.CrudeOil]), Goods(pool[EGoods.Metal]), Goods(pool[EGoods.Energy]),
-					Goods(pool[EGoods.RareMaterials]));
+					Goods(pool[EGoods.RareMaterials]),
+					Whole(country.NationalUnity.Raw), Whole(country.Dissent.Raw), Whole(country.WarExhaustion.Raw), Whole(country.Neutrality.Raw),
+					Whole(country.EffectiveNeutrality.Raw), feared is null ? 0 : Whole(CGameState.Status(country, feared).Threat.Raw),
+					Tag(feared?.Tag), Whole(ThreatPosed(state, country)), Whole(country.OfficerRatio.Raw),
+					Share(country, 0), Share(country, 1), Share(country, 2), Share(country, 3), Share(country, 4), Share(country, 5));
+				// Each party's popularity, in thousandths of a point: a party of none has no row.
+				foreach (Politics.CIdeology ideology in state.Ideologies)
+				{
+					long popularity = country.Popularity[ideology.Index];
+					if (ideology.Index > 0 && ideology.Name.Length > 0 && popularity != 0)
+					{
+						_partyMonth.Add(hour, tag, Texts.Of(ideology.Name), Whole(popularity));
+					}
+				}
 			}
 		}
+	}
+
+	/// <summary>A share of a country's IC by its place - lend-lease, consumer goods, production, supplies, reinforcement, upgrades - in thousandths.</summary>
+	private static int Share(CCountry country, int index) => Whole(country.ProductionShares[index].ToThousandths().Raw);
+
+	/// <summary>The most threat any country feels from this one, in thousandths of a point.</summary>
+	private static long ThreatPosed(CGameState state, CCountry country)
+	{
+		long most = 0;
+		foreach (CCountry other in state.Countries)
+		{
+			if (other != country && other.Diplomacy.Length > country.Index)
+			{
+				most = Math.Max(most, CGameState.Status(other, country).Threat.Raw);
+			}
+		}
+		return most;
 	}
 
 	private static int Goods(CFixedPoint goods) => Whole(goods.Raw / CFixedPoint.Scale);

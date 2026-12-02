@@ -774,6 +774,11 @@ million rows read back in 246 ms and written again the same, word for word. Afte
 month only while it holds land (2 December): to 1942 again, 2,190 of 2,190 midnights the same; the 1942 save 20.4 MB,
 its record 3.7 MB, written again the same.
 
+After the record kept how wars are left and end, changes of owner, surrenders, the home front and the parties a month
+(2 December): to 1 July 1940, 1,641 of 1,641 midnights the same, recorded and with `noplaythrough`; again on the
+branch's last build to 1939, 1,096 of 1,096, the same game as the first run's; the 1940 save 16.0 MB, its record
+1.72 MB, 541,287 rows read back in 123 ms and written again the same, word for word.
+
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.

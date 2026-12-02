@@ -35,6 +35,8 @@ public static class CRelease
 			return;
 		}
 		CCountryTag? oppressor = provinces[0].Owner;
+		// Read by an enhanced game's playthrough record alone: how the land changed owner.
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Release, released, oppressor);
 		var seen = new List<CCountryTag>();
 		foreach (CProvince province in provinces)
 		{

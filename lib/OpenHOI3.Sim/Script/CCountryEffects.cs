@@ -149,6 +149,7 @@ public static class CCountryEffects
 			case "leave_faction":
 				if (country is not null)
 				{
+					using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Script);
 					Wars.CFactions.LeaveByEffect(state, country, Wars.CFactions.Named(state, effect.Argument.Text));
 				}
 				return true;
@@ -218,6 +219,8 @@ public static class CCountryEffects
 		{
 			return;
 		}
+		// Read by an enhanced game's playthrough record alone: how the war was left.
+		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Script, side, leaving);
 		CWarSides.Leave(state, war, leaving);
 		foreach (CCountry vassal in state.Countries)
 		{

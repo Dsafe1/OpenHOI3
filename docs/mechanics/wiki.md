@@ -235,8 +235,16 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles. A
   figure of nothing is a muted dash.
 - **War**: dates ("since the start" for one already being fought as the record began, "– present" for one going on);
-  a result only where the record shows it - a side's leading country annexed while it was fought ("Finnish defeat;
-  Finland annexed", the victor by name where both are "Spanish"); its battles, a link to their list, and engagements;
+  a result only where the record shows it - how it ended (`war_ended.how`; `CWikiSettlement`): a peace named after the
+  capital of the country that gained most provinces by it ("Peace of Moscow"), or "White peace" where nothing changed
+  hands; "Finnish capitulation"; "Polish defeat; Poland annexed by Germany"; "...; Slovakia made a puppet of Germany";
+  "Ended by an event", or "Chinese surrender; ended by an event" where the country whose leaving ended it surrendered
+  that day - by name where both are "Spanish", a civil war's ("Victory of Nationalist Spain; Republican
+  Spain annexed", "Capitulation of ..."); for an older record, which kept no
+  how, a side's leading country annexed while it was fought ("Finnish defeat; Finland annexed") - and under it, a line
+  each, its other countries annexed by one of it while it was fought, three at most; territorial changes, who gained
+  how many provinces from whom, the three largest and "+N more" ("Germany gained 31 provinces from Poland", "has
+  gained" while it goes on); its battles, a link to their list, and engagements;
   belligerents, eight a side and "+N more"; its leading countries' heads of state - the one in office as the war began
   where the record saw him take office before it, else today's - and the foremost commander of each service; losses, a
   line for each there was (men, warships, convoy ships). The lead: who went to war with whom, how many countries each
@@ -263,7 +271,17 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   battle, attrition by side, what went down at sea - and a table of each country's losses a side at a time: the side's
   total in bold ("Germany and allies"), then its leading country and each that lost something, a side of one country
   one row, both sides' total last, a column nobody lost anything in left out (men in battle, attrition, ships sunk,
-  convoy ships, air strength lost); the war on the convoys; its commanders, a table of each side's five who led most
+  convoy ships, air strength lost); the war on the convoys; its **aftermath** - how it ended, a sentence ("The war ended
+  on 6 October 1939, when Poland was annexed by Germany"; "... with the Peace of Moscow between the Soviet Union and
+  Finland"; "... in a white peace between ..., nothing changing hands"), how many provinces changed owner between its
+  countries while it was fought and how many more as it ended ("Since it began, ... have changed owner" while it goes
+  on), a timeline of its settling (short dates, ten shown) - each surrender with the share of the victory points
+  occupied where there was any, each annexation, peace ("Hungary and Romania made peace with the Soviet Union"),
+  capitulation not told as a surrender that day, puppet made, country leaving by an event, and country released with
+  its provinces - and a table of what each country gained and lost, each province once by its owner before the war's
+  first change and after its last (one that came back left out), with the most valuable gained and lost by victory
+  points. A province counts where a country of the war lost it while in it to another of its countries, or to a
+  country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five who led most
   battles - side, service, battles led, won–lost; statistics - the men under arms of each side, convoy ships lost a
   month.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
@@ -400,8 +418,15 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     `allow = { has_country_flag = impossible }`) and handed out by events, so a BlackICE game of a few days has no
     research to tell.
   - **Statistics**: IC, men under arms and manpower, stockpiles (supplies, fuel, money) and resources a month - each
-    chart's figure "Amount held" - and when its fuel ran out (in the lead); losses by cause; casualties by war, only
-    for two wars or more.
+    chart's figure "Amount held" - and when its fuel ran out (in the lead); its **home front** (`country_month`,
+    `party_month`; months recorded before it was kept, of a national unity of nought, left out): a paragraph - national
+    unity from the first month to the last ("Germany's national unity rose from 70% in January 1936 to 85% in June
+    1941"), the month dissent was highest and the month war exhaustion was, each where it reached a point, the most IC
+    given to lend-lease - then charts a month a point, in whole points, each only where a line has something: national
+    unity, neutrality, the threat felt from the country feared most and the most threat any country felt from it;
+    dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
+    reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
+    that reached 5% in some month; losses by cause; casualties by war, only for two wars or more.
 - **Order of battle** (`wiki://oob/GER`, "Order of battle of Germany"; no infobox, the flag beside the title): the
   lead counts what it has now by kind ("Germany has 71 headquarters, 151 divisions, 17 fleets and 27 air wings, and has
   lent 26 units to other countries.") and what it has lost since the start - destroyed, sunk, cut off, lost with its
@@ -802,6 +827,13 @@ the mod window's canvas, `CImGuiCanvas`.
   land battles over four months), `wiki://country/GER`, `ENG`, `wiki://leader/272` and `101349` (an airman, no record by
   circumstance), `wiki://unit/8599` and `20500`; of the nine-day BlackICE game `wiki://country/ITA`, `wiki://war/2` (too
   short for a turn) and the divisions of the Battle of Hancheng (a ratio past twenty to one unsaid).
+- `WikiSettlementTests`: a war ended by an annexation - its result, territorial changes, the aftermath's sentence, a
+  surrender with no share occupied told without one, and each country's gains with the most valuable province; a peace
+  named after the gainer's capital, and a white peace; a country's home front, its paragraph and its charts, a party
+  under 5% no line. `OpenHOI3.SaveCheck wiki`, 2026-12-02, a 1936 game's save of 1 January 1940: "Ethiopian defeat;
+  Ethiopia made a puppet of Italy", "Victory of Nationalist Spain; Republican Spain annexed", "Shanxi defeat; Shanxi
+  annexed by Japan", the German war's two surrenders and Denmark's islands gone to the United Kingdom; Germany's and
+  Republican Spain's home fronts.
 - In the client, 2026-12-02, BlackICE 15.1 with the test submod of 6.8 as Germany: `wiki://pages` listing its three
   window pages by tab and its article; a window page drawn in the Wiki by its Lua. BlackICE's own utility pages wait
   for the mod's files.
