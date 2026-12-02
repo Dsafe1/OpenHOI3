@@ -408,7 +408,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     none who holds it now (`CWikiPocketMap.HolderAt`) - the **encircler's side**, the encircler or one on its side in
     the pocket's war (`WarSides`), the **trapped side**, the trapped country or one on its side, and **other**, anyone
     else or nobody; and **sea**. A country's side is the side it took in the war at any time, not only by then.
-- **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no
+- **Country**: a large flag; capital (none - the rebels: no row, and the lead names none: "**Partisans** was a country
+  of this playthrough; it holds no land now."), government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
   battle (its divisions now, else its units, else "Former units" - a link to its page; no row for a country that has
   had none), overlord; annexed: its end and who succeeded it. The lead names it with "The" where English puts one ("The **United
