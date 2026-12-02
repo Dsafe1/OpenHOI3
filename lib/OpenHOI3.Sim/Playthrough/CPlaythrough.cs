@@ -902,6 +902,31 @@ public sealed class CPlaythrough
 		return open;
 	}
 
+	/// <summary>
+	/// The engagements being fought, read from the game now, as a page needs them before their end writes them: each
+	/// one's number, war, countries by side and highest-ranked leaders, in the order they began. Asked only while the game
+	/// runs no hours.
+	/// </summary>
+	public IReadOnlyList<CPlaythroughOpenBattle> OpenBattles(CGameState state)
+	{
+		var open = new List<CPlaythroughOpenBattle>();
+		foreach ((CCombat combat, int number) in _battles.OrderBy(pair => pair.Value))
+		{
+			var countries = new List<(string, int)>();
+			foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+			{
+				foreach (CCountryTag country in side.Countries)
+				{
+					countries.Add((country.Value, side.IsAttacker ? 1 : 2));
+				}
+			}
+			int war = _battleWars.TryGetValue(combat, out int known) && known > 0 ? known : WarOf(state, combat);
+			open.Add(new CPlaythroughOpenBattle(number, war, countries,
+				CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0));
+		}
+		return open;
+	}
+
 	/// <summary>A save's battles' wars and losses (<see cref="OpenBattleLosses"/>), matched to the game's battles as the record starts.</summary>
 	public void ReopenBattleLosses(IEnumerable<(int Battle, int War, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> Units)> open)
 	{

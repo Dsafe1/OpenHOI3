@@ -32,6 +32,11 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
   a month at a city (victory points, or urban ground), whose battles have lulls, for a battle's first ninety days; after
   that a week again, so a front standing still at a city is not one battle of years. A land battle ends where its
   province changed hands between two engagements, the hour of either included: the next fight there is a new battle.
+- **One still being fought** has no rows of its end yet - the record writes an engagement's countries, war and leaders
+  as it ends - so until then the Wiki takes them from the game (`CPlaythrough.OpenBattles`): its sides, its war, its
+  leaders, and what its units have lost so far. It is told in the present ("is being fought ... since"), its result
+  "Ongoing"; it counts among its war's battles; the main page's featured battle, news and longest battle are of those
+  over.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
 - **Its victor**: on land, the attackers if a country of theirs took the province during it or two days after; while it

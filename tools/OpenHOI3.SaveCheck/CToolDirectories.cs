@@ -45,7 +45,8 @@ internal static class CToolDirectories
 		int equals = argument.IndexOf('=');
 		string key = equals > 0 ? argument[..(equals + 1)] : "";
 		string value = equals > 0 ? argument[(equals + 1)..] : argument;
-		if (value.Length == 0 || Path.IsPathRooted(value))
+		// An address of the Wiki's - wiki://battle/1 - is no file, though it holds a '/'.
+		if (value.Length == 0 || Path.IsPathRooted(value) || value.Contains("://", StringComparison.Ordinal))
 		{
 			return argument;
 		}

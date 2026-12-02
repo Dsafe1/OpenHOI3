@@ -488,6 +488,15 @@ public sealed class CWikiRecord
 			}
 			list.Add((Text(countries[row, C(countries, "country")]), countries[row, C(countries, "side")]));
 		}
+		// An engagement still being fought has no rows of its end yet: its countries, war and leaders are the game's now.
+		var open = Record.OpenBattles(State).ToDictionary(b => b.Battle);
+		foreach (var battle in open.Values)
+		{
+			if (!_countries.ContainsKey(battle.Battle))
+			{
+				_countries[battle.Battle] = battle.Countries.ToList();
+			}
+		}
 		var lastOfPlace = new Dictionary<string, (int Battle, long End)>();
 		var battlesOfPlace = new Dictionary<string, List<int>>();
 		for (int row = 0; row < started.Count; row++)
@@ -496,9 +505,10 @@ public sealed class CWikiRecord
 			var kind = (ECombatKind)started[row, C(started, "kind")];
 			int province = started[row, C(started, "province")];
 			bool over = ends.TryGetValue(number, out int e);
+			var live = over ? null : open.GetValueOrDefault(number);
 			var engagement = new CEngagement(number, kind, province, started.Hours[row], over ? ended.Hours[e] : State.TotalHours,
-				over ? ended[e, C(ended, "winner")] : 0, over ? ended[e, C(ended, "war")] : 0,
-				over ? ended[e, C(ended, "attacker_leader")] : 0, over ? ended[e, C(ended, "defender_leader")] : 0,
+				over ? ended[e, C(ended, "winner")] : 0, over ? ended[e, C(ended, "war")] : live?.War ?? 0,
+				over ? ended[e, C(ended, "attacker_leader")] : live?.AttackerLeader ?? 0, over ? ended[e, C(ended, "defender_leader")] : live?.DefenderLeader ?? 0,
 				started[row, C(started, "attacker_strength")], started[row, C(started, "defender_strength")])
 			{
 				Weather = started[row, C(started, "weather")], Temperature = started[row, C(started, "temperature")],
@@ -647,8 +657,7 @@ public sealed class CWikiRecord
 	public List<CWikiCampaign> Campaigns(int war, out int smaller)
 	{
 		CPlaythroughTable ended = T("battle_ended");
-		var land = ended.Where(C(ended, "war"), war).Select(row => Eng(ended[row, C(ended, "battle")]))
-			.Where(e => e.Kind == ECombatKind.Land).OrderBy(e => e.Start).ToList();
+		var land = EngagementsOfWar(war).Select(Eng).Where(e => e.Kind == ECombatKind.Land).OrderBy(e => e.Start).ToList();
 		(string, string) Pair(CEngagement e)
 		{
 			int battle = BattleOf(e.Number);
@@ -744,17 +753,18 @@ public sealed class CWikiRecord
 		var losses = new Dictionary<string, CWikiLosses>();
 		CWikiLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : losses[tag] = new CWikiLosses();
 		var inWar = new HashSet<int>();
-		foreach (int row in ended.Where(C(ended, "war"), war))
+		foreach (int number in EngagementsOfWar(war))
 		{
-			int number = ended[row, C(ended, "battle")];
 			inWar.Add(number);
 			// By what lost it, whatever the battle: an army's units lose men - to an air attack too - a wing air strength, and a
-			// fleet's damage is told by the ships it lost, counted below.
-			foreach (int u in units.Where(C(units, "battle"), number))
+			// fleet's damage is told by the ships it lost, counted below. An engagement still being fought, what it cost so far.
+			var lossRows = units.Where(C(units, "battle"), number)
+				.Select(u => (Owner: Text(units[u, C(units, "owner")]), Unit: units[u, C(units, "unit")], Lost: (long)units[u, C(units, "strength_lost")]))
+				.Concat(OpenLosses(number).Select(o => (o.Owner, o.Unit, o.Lost)));
+			foreach ((string owner, int unitId, long lost) in lossRows)
 			{
-				CWikiLosses l = Of(Text(units[u, C(units, "owner")]));
-				long lost = units[u, C(units, "strength_lost")];
-				switch (UnitKind(units[u, C(units, "unit")]))
+				CWikiLosses l = Of(owner);
+				switch (UnitKind(unitId))
 				{
 					case EUnitKind.Air:
 						l.Air += lost;
@@ -971,6 +981,13 @@ public sealed class CWikiRecord
 			}
 		}
 		return _firstTo.Where(p => p.Value == tag).Select(p => p.Key).ToList();
+	}
+
+	/// <summary>A war's engagements, those still being fought among them, in the order they began.</summary>
+	public List<int> EngagementsOfWar(int war)
+	{
+		Build();
+		return _engagements!.Values.Where(e => e.War == war).OrderBy(e => e.Start).Select(e => e.Number).ToList();
 	}
 
 	/// <summary>The campaign a battle was fought in, or null for one of no campaign's.</summary>

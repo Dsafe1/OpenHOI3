@@ -23,7 +23,7 @@ public static class CWikiBattlesPage
 		if (id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(id[4..], out int war) && war >= 1 && war <= r.State.Wars.Count)
 		{
 			CPlaythroughTable ended = r.T("battle_ended");
-			battles = ended.Where(CWikiRecord.C(ended, "war"), war).Select(row => r.BattleOf(ended[row, CWikiRecord.C(ended, "battle")])).Distinct().ToList();
+			battles = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().ToList();
 			title = w.Text("WIKI_BATTLES_OF", "Battles of the $NAME$", ("NAME", r.WarName(war)));
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), War(r, war));
 		}

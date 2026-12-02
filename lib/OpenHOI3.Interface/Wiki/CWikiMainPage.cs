@@ -53,7 +53,9 @@ public static class CWikiMainPage
 			("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(r.State.Date))), ("PLAYER", player.Length > 0 ? Join(Plain(w.Text("WIKI_MAIN_YOU_PLAY", " You play ")), Country(r, player), Plain(".")) : new())));
 
 		// The featured battle: the bloodiest on land.
-		int featured = battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).FirstOrDefault();
+		// Battles still being fought have no end to tell: the featured battle, the news and the longest are of those over.
+		var finished = battles.Where(r.BattleOver).ToList();
+		int featured = finished.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).FirstOrDefault();
 		if (featured != 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_MAIN_FEATURED", "From today's featured battle"));
@@ -67,7 +69,7 @@ public static class CWikiMainPage
 					: "The $NAME$, fought $DATES$ between $A$ and $B$, was the bloodiest battle of the playthrough: $MEN$ men were lost in $N$ engagements$VICTOR$. ",
 				("NAME", Battle(r, featured)), ("DATES", Plain(w.Span(r.Eng(list[0]).Start, list.Max(e => r.Eng(e).End)))),
 				("A", List(w, one.Take(3).Select(t => Prose(r, t)))), ("B", List(w, other.Take(3).Select(t => Prose(r, t)))),
-				("MEN", Plain(CWikiWords.Figure(r.LandMenLost(featured)))), ("N", Plain(w.Count(list.Count))),
+				("MEN", Plain(CWikiWords.Figure(r.LandMenLost(featured)))), ("N", Plain(w.Counted(list.Count, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))),
 				("VICTOR", Plain(victor == 0 ? "" : w.Text("WIKI_MAIN_WON_BY", ", and it ended in $A$ $ADJ$ victory", ("A", w.A(winner)), ("ADJ", winner))))));
 			page.Sections.Add(section);
 		}
@@ -76,7 +78,7 @@ public static class CWikiMainPage
 		var news = new List<(long Hour, List<CWikiRun> Runs)>();
 		// The bloodiest land battles of the last two months, not every air raid of the last day.
 		long Ended(int b) => r.EngagementsOf(b).Max(e => r.Eng(e).End);
-		foreach (int b in battles.Where(b => r.Eng(b).Kind == ECombatKind.Land && Ended(b) >= r.State.TotalHours - 60 * 24)
+		foreach (int b in finished.Where(b => r.Eng(b).Kind == ECombatKind.Land && Ended(b) >= r.State.TotalHours - 60 * 24)
 			.OrderByDescending(r.LandMenLost).Take(6))
 		{
 			long end = r.EngagementsOf(b).Max(e => r.Eng(e).End);
@@ -132,21 +134,21 @@ public static class CWikiMainPage
 		if (battles.Count > 0)
 		{
 			long Days(int b) => (r.EngagementsOf(b).Max(e => r.Eng(e).End) - r.Eng(b).Start) / 24;
-			int longest = battles.OrderByDescending(Days).First();
+			int longest = (finished.Count > 0 ? finished : battles).OrderByDescending(Days).First();
 			know.Text(Join(Plain(w.Text("WIKI_DYK_LONGEST", "• … that the ")), Battle(r, longest),
-				Plain(w.Text("WIKI_DYK_LONGEST_2", " lasted $N$ days, the longest of the playthrough?", ("N", Days(longest).ToString())))));
+				Plain(w.Text("WIKI_DYK_LONGEST_2", " lasted $N$, the longest of the playthrough?", ("N", w.Counted(Math.Max(1, Days(longest)), "WIKI_N_DAYS", "day", "days"))))));
 		}
 		if (leaders.Count > 0)
 		{
 			var top = leaders.OrderByDescending(p => p.Value).First();
 			know.Text(Join(Plain("• … " + w.Text("WIKI_DYK_THAT", "that") + " "), Leader(r, top.Key),
-				Plain(w.Text("WIKI_DYK_LEADER", " led in $N$ engagements, more than any other commander?", ("N", top.Value.ToString())))));
+				Plain(w.Text("WIKI_DYK_LEADER", " led in $N$, more than any other commander?", ("N", w.Counted(top.Value, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))))));
 		}
 		if (unitBattles.Count > 0)
 		{
 			var top = unitBattles.OrderByDescending(p => p.Value).First();
 			know.Text(Join(Plain("• … " + w.Text("WIKI_DYK_THAT", "that") + " "), Unit(r, top.Key),
-				Plain(w.Text("WIKI_DYK_UNIT", " fought in $N$ engagements, more than any other unit?", ("N", top.Value.ToString())))));
+				Plain(w.Text("WIKI_DYK_UNIT", " fought in $N$, more than any other unit?", ("N", w.Counted(top.Value, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))))));
 		}
 		var marched = r.DivisionKm();
 		if (marched.Count > 0)

@@ -54,7 +54,7 @@ public static class CWikiWarPage
 		int endRow = endedWar.Where(CWikiRecord.C(endedWar, "war"), war).FirstOrDefault(-1);
 
 		// The war's engagements; each country's losses; each battle's men lost by camp; who led most.
-		List<int> engagements = ended.Where(CWikiRecord.C(ended, "war"), war).Select(row => ended[row, CWikiRecord.C(ended, "battle")]).ToList();
+		List<int> engagements = r.EngagementsOfWar(war);
 		var inWar = new HashSet<int>(engagements);
 		var losses = r.WarLosses(war);
 		CWikiLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : new CWikiLosses();
@@ -116,11 +116,17 @@ public static class CWikiWarPage
 		{
 			var country = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(lead));
 			return country is not null && country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var head)
-				? Join(Minister(r, lead, head.Id), Plain("\n")) : new();
+				? Minister(r, lead, head.Id) : new();
 		}
 		List<int> Foremost(List<string> side) => new[] { OpenHOI3.Sim.Leaders.ELeaderType.Land, OpenHOI3.Sim.Leaders.ELeaderType.Sea, OpenHOI3.Sim.Leaders.ELeaderType.Air }
 			.SelectMany(t => Commanders(side, t).Take(1)).ToList();
-		page.Infobox.Add(new CWikiInfoRow { Left = Join(Heads(lead1), LeaderLines(Foremost(side1))), Right = Join(Heads(lead2), LeaderLines(Foremost(side2))) });
+		// The head of state, then the commanders, a line each.
+		List<CWikiRun> Leaders(string lead, List<string> side)
+		{
+			List<CWikiRun> heads = Heads(lead), commanders = LeaderLines(Foremost(side));
+			return heads.Count == 0 ? commanders : commanders.Count == 0 ? heads : Join(heads, Plain("\n"), commanders);
+		}
+		page.Infobox.Add(new CWikiInfoRow { Left = Leaders(lead1, side1), Right = Leaders(lead2, side2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		List<CWikiRun> Lost(CWikiLosses t) => Plain(w.Text("WIKI_MEN_AND_SHIPS", "$MEN$ men\n$SHIPS$\n$CONVOY$", ("MEN", CWikiWords.Figure(t.Men)),
 			("SHIPS", w.Counted(t.Ships, "WIKI_N_WARSHIPS", "warship", "warships", none: true)), ("CONVOY", w.Counted(t.Convoy, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships", none: true))));
@@ -158,12 +164,21 @@ public static class CWikiWarPage
 			page.Lead.AddRange(Join(joined1.Count > 0 ? joined1 : joined2, Plain(". ")));
 		}
 		string across = w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true);
-		page.Lead.AddRange(w.Runs(endRow >= 0 ? "WIKI_WAR_LEAD_ENDED" : "WIKI_WAR_LEAD_GOING",
-			endRow >= 0 ? "It ended on $END$, after $N$ on land, at sea and in the air." : "By $DATE$ it was still being fought, across $N$ on land, at sea and in the air.",
+		page.Lead.AddRange(w.Runs(endRow >= 0 ? "WIKI_WAR_LEAD_ENDED" : battles.Count == 0 ? "WIKI_WAR_LEAD_NONE_YET" : "WIKI_WAR_LEAD_GOING",
+			endRow >= 0 ? "It ended on $END$, after $N$ on land, at sea and in the air."
+				: battles.Count == 0 ? "By $DATE$ no battle of it had been fought yet."
+				: "By $DATE$ it was still being fought, across $N$ on land, at sea and in the air.",
 			("END", Plain(endRow >= 0 ? w.Date(endedWar.Hours[endRow]) : "")), ("DATE", Plain(w.Date(r.State.Date))), ("N", Plain(across))));
 
-		AddCampaigns(r, page, war, battles.Count);
-		page.Sections.Add(CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count));
+		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
+		if (battles.Count > 0)
+		{
+			AddCampaigns(r, page, war, battles.Count);
+		}
+		if (battles.Any(b => r.Eng(b).Kind == ECombatKind.Land))
+		{
+			page.Sections.Add(CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count));
+		}
 		CWikiPocketPage.AddPockets(r, page, war);
 
 		// Casualties and commanders, told.
@@ -184,7 +199,10 @@ public static class CWikiWarPage
 			casualties.Text(w.Runs("WIKI_WAR_ATTRITION", "Away from the battles, attrition - the march, the cold, want of supply - cost $A$'s side $N$ men more and $B$'s side $M$.",
 				("A", Plain(r.Country(lead1))), ("N", Plain(CWikiWords.Figure(attrition1))), ("B", Plain(r.Country(lead2))), ("M", Plain(CWikiWords.Figure(attrition2)))));
 		}
-		page.Sections.Add(casualties);
+		if (total1.Men + total2.Men + total1.Ships + total2.Ships + total1.Convoy + total2.Convoy + total1.Air + total2.Air > 0)
+		{
+			page.Sections.Add(casualties);
+		}
 		AddConvoys(r, page, war, members);
 
 		var commanders = new CWikiSection(w.Text("WIKI_SECTION_COMMANDERS", "Commanders"));
@@ -237,7 +255,10 @@ public static class CWikiWarPage
 		}
 		table.Rows.Add((Cells(Plain(w.Text("WIKI_BOTH_SIDES", "Both sides")), CWikiLosses.Sum(new[] { total1, total2 })), true));
 		byCountry.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
-		page.Statistics.Add(byCountry);
+		if (total1.Men + total2.Men + total1.Ships + total2.Ships + total1.Convoy + total2.Convoy + total1.Air + total2.Air > 0)
+		{
+			page.Statistics.Add(byCountry);
+		}
 
 
 
@@ -246,7 +267,10 @@ public static class CWikiWarPage
 		var kinds = new CWikiSection(w.Text("WIKI_STAT_KINDS", "Battles by kind"));
 		kinds.Text(Plain(string.Join(", ", battles.GroupBy(b => r.Eng(b).Kind).OrderByDescending(g => g.Count())
 			.Select(g => $"{CWikiWords.Figure(g.Count())} {KindName(w, g.Key)}")) + "; " + w.Text("WIKI_ENGAGEMENTS_IN_ALL", "$N$ engagements in all", ("N", CWikiWords.Figure(engagements.Count)))));
-		page.Statistics.Add(kinds);
+		if (battles.Count > 0)
+		{
+			page.Statistics.Add(kinds);
+		}
 		return page;
 	}
 

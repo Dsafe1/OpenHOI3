@@ -173,12 +173,17 @@ public static class CWikiBattlePage
 
 		string outcome = victor != 0 ? w.Text("WIKI_IN_A_VICTORY", "in a $ADJ$ victory", ("ADJ", victor == 1 ? a : f))
 			: over ? w.Text("WIKI_WITH_NEITHER", "with neither side prevailing") : w.Text("WIKI_STILL_UNDECIDED", "still undecided");
-		page.Lead.AddRange(w.Runs(camp1.Count > 1 || camp2.Count > 1 ? "WIKI_BATTLE_LEAD_SIDES" : "WIKI_BATTLE_LEAD",
-			camp1.Count > 1 || camp2.Count > 1 ? "The $NAME$ was fought $AT$, $DATES$, between $A$ on one side and $B$ on the other$WAR$. It ended $OUTCOME$."
+		// One still being fought is told in the present: it has no end yet.
+		bool sides = camp1.Count > 1 || camp2.Count > 1;
+		page.Lead.AddRange(w.Runs(!over ? (sides ? "WIKI_BATTLE_LEAD_GOING_SIDES" : "WIKI_BATTLE_LEAD_GOING") : sides ? "WIKI_BATTLE_LEAD_SIDES" : "WIKI_BATTLE_LEAD",
+			!over
+				? (sides ? "The $NAME$ is being fought $AT$ $DATES$, between $A$ on one side and $B$ on the other$WAR$."
+					: "The $NAME$ is being fought $AT$ $DATES$, between $A$ and $B$$WAR$.")
+				: sides ? "The $NAME$ was fought $AT$, $DATES$, between $A$ on one side and $B$ on the other$WAR$. It ended $OUTCOME$."
 				: "The $NAME$ was fought $AT$, $DATES$, between $A$ and $B$$WAR$. It ended $OUTCOME$.",
 			("NAME", Bold(r.BattleName(battle))),
 			("AT", province.IsSea ? Join(Plain(w.Text("WIKI_IN_THE", "in the ")), Province(r, first.Province)) : Join(Plain(w.Text("WIKI_AT", "at ")), Province(r, first.Province))),
-			("DATES", Plain(over ? w.Span(first.Start, end) : w.Text("WIKI_FROM_DATE", "from $DATE$", ("DATE", w.Date(first.Start))))),
+			("DATES", Plain(over ? w.Span(first.Start, end) : w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(first.Start))))),
 			("A", List(w, camp1.Select(c => Prose(r, c)))), ("B", List(w, camp2.Select(c => Prose(r, c)))),
 			("WAR", first.War != 0 ? Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War)) : new()), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
 
