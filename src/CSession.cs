@@ -2108,7 +2108,8 @@ public partial class CSession : Node
 	{
 		if (_modWiki is null && !_modWindowsFailed && ModsAddToWiki() && State.DisplayScripts?.Invoke() is CAiScripts scripts)
 		{
-			_modWiki = new CLuaWiki(scripts, _directories);
+			// The mod window's helpers share the state: bound to the game while an article is built.
+			_modWiki = new CLuaWiki(scripts, _directories, bind: ModWindows() is CLuaWindows windows ? windows.Bind : null);
 		}
 		return _modWiki;
 	}
