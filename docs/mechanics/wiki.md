@@ -427,7 +427,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   and after how many days, counted as its dates are given, as a battle's are (`CWikiRecord.Days`): "3–11 February" is
   nine days, one still holding counted to today, here and in a war's or a campaign's encirclements. Until 2026-12-02
   they were whole days of hours, rounded down: the vanilla game to 1940's Asmara pocket, 16 January – 30 March 1936,
-  was overrun "after 73 days", now 74; a
+  was overrun "after 73 days", now "It lasted 74 days and was overrun" - "lasted", as a battle's are told, since a count
+  by dates holds both its ends and "after" read as the time gone by; a war's encirclements tell the largest's end in
+  the page's own words ("…; it lasted 74 days, and the trapped divisions broke out"), where they had put its fate after
+  "was" ("it was broke out", "was joined another"); a
   **Map** (`CWikiPocketMap`), three maps of the place one under another - as it formed, at its largest (the first day
   it held the most divisions) and its last land (the last day it was seen, the day before it was found gone), or as it
   stands for one still holding - each captioned with its date and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
