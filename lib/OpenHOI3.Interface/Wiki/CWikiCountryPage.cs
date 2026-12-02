@@ -97,6 +97,10 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(armyNow)))) });
 		}
+		if (CWikiOobPage.InfoboxRow(r, country) is { } oob)
+		{
+			page.Infobox.Add(oob);
+		}
 		if (country.Overlord is { } overlord && exists)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_OVERLORD", "Overlord"), Value = Country(r, overlord.Value) });

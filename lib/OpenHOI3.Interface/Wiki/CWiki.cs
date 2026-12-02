@@ -73,6 +73,7 @@ public sealed class CWiki
 			EWikiKind.Page => CWikiModPages.Page(r, pages, address.Id),
 			EWikiKind.Article => CWikiModPages.Article(r, wiki, address.Id, player),
 			EWikiKind.Search => SearchPage(state, r, address.Id),
+			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
 			_ => null,
 		};
 		// What the mods' articles add to the Wiki's own pages, after the page's own sections.
@@ -153,6 +154,12 @@ public sealed class CWiki
 		{
 			Consider(new CWikiAddress(EWikiKind.Country, country.Tag.Value), r.Country(country.Tag.Value), w.Text("WIKI_SEARCH_COUNTRY", "Country"),
 				w.Text("WIKI_SEARCH_COUNTRIES", "Countries"), 5);
+		}
+		// A country's order of battle, while it has units: "order of battle of germany".
+		foreach (var country in state.Countries.Where(c => c.Units.Count > 0))
+		{
+			Consider(CWikiOobPage.Address(country.Tag.Value), CWikiOobPage.Title(r, country.Tag.Value), w.Text("WIKI_SEARCH_OOB", "Order of battle"),
+				w.Text("WIKI_SEARCH_OOBS", "Orders of battle"), 5);
 		}
 		foreach (int battle in r.AllBattles())
 		{
