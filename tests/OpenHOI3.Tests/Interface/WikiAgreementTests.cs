@@ -16,7 +16,8 @@ namespace OpenHOI3.Tests.Interface;
 /// <summary>
 /// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
 /// days counted as its dates give them, as a battle's are, and a siege judged on those days; a campaign's men in the
-/// field counted, as its war's men under arms are, while each country was in the war.
+/// field counted, as its war's men under arms are, while each country was in the war; a country with no land told by
+/// what is so of it - the rebels, in exile, its units in the field, or gone.
 /// </summary>
 public class WikiAgreementTests
 {
@@ -204,6 +205,39 @@ public class WikiAgreementTests
 		CWikiChart armies = war.Statistics.Single(s => s.Heading == "Men under arms").Blocks.Single().Chart!;
 		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
 			armies.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
+	}
+
+	[Fact]
+	public void A_country_with_no_land_but_divisions_in_the_field_is_not_gone()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		string Row(CWikiPage page, string label) => Says(page.Infobox.Single(row => row.Label == label).Value!);
+
+		// The rebels hold no land of their own, and their division is on the map: no fate, its count, in the present.
+		CWikiPage rebels = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "REB"))!;
+		Assert.DoesNotContain("Fate", rebels.Infobox.Select(row => row.Label));
+		Assert.Equal("one division", Row(rebels, "Order of battle"));
+		Assert.Equal("Partisans are the rebels of this playthrough's risings; they hold no land of their own. They have one division in the field.",
+			Says(rebels.Lead));
+
+		// A country with none either and a division still in the field.
+		CWikiPage czechoslovakia = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "CZE"))!;
+		Assert.Equal("Holds no land", Row(czechoslovakia, "Fate"));
+		Assert.Equal("Czechoslovakia is a country of this playthrough; it holds no land now. It still has one division in the field.", Says(czechoslovakia.Lead));
+
+		// Its government in exile, its division gone: in exile, still.
+		CCountry cze = state.Country(Cze)!;
+		cze.InExile = true;
+		cze.Units.Clear();
+		czechoslovakia = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "CZE"))!;
+		Assert.Equal("Government in exile", Row(czechoslovakia, "Fate"));
+		Assert.Equal("Czechoslovakia is a country of this playthrough, its government in exile; it holds no land now.", Says(czechoslovakia.Lead));
+
+		// Neither: gone, as before.
+		cze.InExile = false;
+		czechoslovakia = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "CZE"))!;
+		Assert.Equal("No longer exists", Row(czechoslovakia, "Fate"));
+		Assert.Equal("Czechoslovakia was a country of this playthrough; it holds no land now.", Says(czechoslovakia.Lead));
 	}
 
 	private sealed class PointComparer : IEqualityComparer<(int Day, long[] Values)>

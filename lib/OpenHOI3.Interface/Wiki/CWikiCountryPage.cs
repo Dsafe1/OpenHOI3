@@ -65,11 +65,17 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
 		}
-		if (!exists)
+		// One that holds no land is not always gone: the rebels never hold any of their own, and a country in exile, or with
+		// units still in the field, is still in the game.
+		bool rebels = OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(country.Tag);
+		string? inField = exists ? null : InField(w, country);
+		bool landless = !exists && !rebels && annexedRow < 0 && (country.InExile || inField is not null);
+		if (!exists && !rebels)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = annexedRow >= 0
 				? Join(Plain(w.Text("WIKI_ANNEXED_BY_ON", "Annexed by ")), Country(r, r.Text(annexed[annexedRow, CWikiRecord.C(annexed, "by")])),
 					Plain(", " + w.Date(annexed.Hours[annexedRow])))
+				: landless ? Plain(country.InExile ? w.Text("WIKI_IN_EXILE", "Government in exile") : w.Text("WIKI_HOLDS_NO_LAND", "Holds no land"))
 				: Plain(w.Text("WIKI_NO_LONGER", "No longer exists")) });
 		}
 		if (exists && country.GovernmentType.Length > 0 && w.Has(country.GovernmentType))
@@ -124,7 +130,25 @@ public static class CWikiCountryPage
 		var wars = r.CountryWars(tag);
 		CPlaythroughTable warEnds = r.T("war_ended");
 		int WarEnd(int war) => warEnds.Where(CWikiRecord.C(warEnds, "war"), war).FirstOrDefault(-1);
-		if (!exists)
+		if (!exists && rebels)
+		{
+			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_REBELS", "$NAME$ are the rebels of this playthrough's risings; they hold no land of their own.", ("NAME", named)));
+			if (inField is not null)
+			{
+				page.Lead.AddRange(Plain(" " + w.Text("WIKI_COUNTRY_REBELS_FIELD", "They have $N$ in the field.", ("N", inField))));
+			}
+		}
+		else if (landless)
+		{
+			page.Lead.AddRange(country.InExile
+				? w.Runs("WIKI_COUNTRY_IN_EXILE", "$NAME$ is a country of this playthrough, its government in exile; it holds no land now.", ("NAME", named))
+				: w.Runs("WIKI_COUNTRY_LANDLESS", "$NAME$ is a country of this playthrough; it holds no land now.", ("NAME", named)));
+			if (inField is not null)
+			{
+				page.Lead.AddRange(Plain(" " + w.Text("WIKI_COUNTRY_STILL_FIELD", "It still has $N$ in the field.", ("N", inField))));
+			}
+		}
+		else if (!exists)
 		{
 			page.Lead.AddRange(annexedRow >= 0
 				? (hasCapital
@@ -807,5 +831,21 @@ public static class CWikiCountryPage
 			section.Blocks.Add(new CWikiBlock { Fold = fold });
 		}
 		return section;
+	}
+
+	/// <summary>
+	/// What a country has in the field now, as its order of battle's row counts it - its divisions, else its units: "211
+	/// divisions"; null for none.
+	/// </summary>
+	public static string? InField(CWikiWords w, CCountry country)
+	{
+		int divisions = 0, units = 0;
+		foreach (OpenHOI3.Sim.Units.CUnit unit in country.AllUnits())
+		{
+			units++;
+			divisions += unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Division ? 1 : 0;
+		}
+		return divisions > 0 ? w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions")
+			: units > 0 ? w.Counted(units, "WIKI_N_UNITS", "unit", "units") : null;
 	}
 }
