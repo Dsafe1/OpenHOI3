@@ -7,17 +7,23 @@ using OpenHOI3.Content.Settings;
 /// <summary>
 /// Checks the writer of the player's settings against a file the original wrote:
 ///
-///   OpenHOI3.SaveCheck settings [settings.txt]
+///   OpenHOI3.SaveCheck settings [settings.txt | install]
 ///
-/// The file - the player's own in the Documents folder when none is given - is read and written again in memory, and
-/// the two set beside each other byte for byte; the first line they part on is shown. Nothing is written to the disk. See
-/// <c>docs/mechanics/settings.md</c>, section 2.
+/// The file - or an install's player's own (off Windows the Proton prefix's, found from the install, as the client finds
+/// it), or with neither the Documents folder's; the folder <c>userdir=</c> names in place of either - is read and written
+/// again in memory, and the two set beside each other byte for byte; the first line they part on is shown. Nothing is
+/// written to the disk. See <c>docs/mechanics/settings.md</c>, section 2.
 /// </summary>
 public static class CSettingsCheck
 {
 	public static int Run(string[] args)
 	{
-		string path = args.Length > 1 ? args[1] : Path.Combine(OpenHOI3.Content.CDirectorySettings.DefaultDocumentsFolder(), CUserSettingsReader.FileName);
+		// A file named; or an install's player's folder - the Proton prefix's off Windows, as the client finds it - or the
+		// folder userdir= names for the run, as every command takes it (CToolDirectories); else the Documents folder's.
+		string? given = args.Length > 1 ? args[1] : null;
+		string path = given is not null && Directory.Exists(given)
+			? Path.Combine(CToolDirectories.Base(given).DocumentsFolder, CUserSettingsReader.FileName)
+			: given ?? Path.Combine(CToolDirectories.UserDir ?? OpenHOI3.Content.CDirectorySettings.DefaultDocumentsFolder(), CUserSettingsReader.FileName);
 		if (!File.Exists(path))
 		{
 			Console.Error.WriteLine($"settings: there is no '{path}'");
