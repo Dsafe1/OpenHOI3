@@ -72,7 +72,7 @@ public partial class CTopBar : Control
 
 	/// <summary>
 	/// the Wiki's button: a mod's own where its interface declares <c>topbarbutton_openhoiwiki</c> in the top bar's
-	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 40),
+	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 41),
 	/// one the engine adds itself, a serif W in the screen's top right corner in the look of the engine's own windows.
 	/// Called once the bar is made.
 	/// </summary>

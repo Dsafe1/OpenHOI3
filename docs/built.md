@@ -130,7 +130,7 @@ history: `git show 257ed568:CLAUDE.md`.
   former names; what units and commanders inflicted, a country's enemies, how a war turned; a country's order of battle
   as a tree, and its units gone; an event's answer; how wars end, territorial changes and the home front recorded and
   told (`playthrough.md`); Alt and a click on the map or a screen opens the page of what was clicked
-  (`compatibility.md`, entry 43) - `wiki.md`, sections 1, 3-5
+  (`compatibility.md`, entry 44) - `wiki.md`, sections 1, 3-5
 
 ## The diary
 

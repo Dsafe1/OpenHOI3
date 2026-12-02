@@ -193,7 +193,7 @@ Begun 2026-11-21; as of 2026-11-27.
 - ✅ **The Wiki, 2026-12-02** (`mechanics/wiki.md`): the playthrough record as an in-game encyclopedia - wars,
   battles (merged and named: Siege, Defence, Fall, Liberation), commanders, units and countries, prose first with a
   chapter of statistics, campaigns and encirclements, `wiki://` addresses to share; F9 and a top-bar button. Proposed by
-  this fork, its departures `compatibility.md` 39 to 42. Display only.
+  this fork, its departures `compatibility.md` 40 to 44. Display only.
 - ✅ **Native pages, 2026-11-24** (`mechanics/nativepages.md`): a mod's Lua fills a window of the game's own interface -
   `OpenHOI3.Gui`, a page that names a `window`, a `host` screen and an `opener` - the user's choice over moving a
   mod's logic into the engine. BlackICE's two slider AI pages are the first, behind buttons on the production and
