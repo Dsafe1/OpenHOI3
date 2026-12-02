@@ -16,12 +16,13 @@ namespace OpenHOI3.Sim.Playthrough;
 /// islands and landings out. **It counts once it has lasted <see cref="LastsDays"/> days** - the front moving past a
 /// division for a day or two is no pocket: till then it is followed and nothing told, and once it has, it is told from
 /// the day it formed, with the divisions lost in it meanwhile. It keeps its number while it shares land with what it was
-/// the day before, and ends when no group does: relieved, broken out of, destroyed or overrun. Reads the game and changes nothing - the network is the
+/// the day before, and ends when no group does: relieved, broken out of, destroyed or overrun - its land as it formed, at
+/// its largest and last then written for its map (<c>pocket_province</c>). Reads the game and changes nothing - the network is the
 /// game's own where it is current, else one made beside it, as a screen's look is (<see cref="CSupplyNetworks.Build"/>).
 /// </summary>
 public sealed class CPlaythroughPockets
 {
-	private readonly CPlaythroughTable _started, _ended, _unit;
+	private readonly CPlaythroughTable _started, _ended, _unit, _province;
 	private readonly Func<CCountryTag?, int> _tag;
 
 	/// <summary>Days a pocket must last to count: a judgement on the game's pace, its pockets a week to weeks.</summary>
@@ -51,7 +52,52 @@ public sealed class CPlaythroughPockets
 
 		/// <summary>Divisions lost in it before it counted: when, which, whose, why.</summary>
 		public List<(long Hour, int Unit, CCountryTag Owner, int Reason)> Lost { get; } = new();
+
+		/// <summary>Its land on the day it formed; empty for one read from a save made before it was kept.</summary>
+		public HashSet<int> FormedLand { get; set; } = new();
+
+		/// <summary>
+		/// Its land on the day it held the most divisions - the first such day - with how many and the hour; empty for one
+		/// read from a save made before it was kept, till the next look.
+		/// </summary>
+		public HashSet<int> LargestLand { get; set; } = new();
+		public int LargestDivisions { get; set; }
+		public long LargestHour { get; set; }
+
+		/// <summary>
+		/// A day's look at it: its land, divisions and men as they now stand, and its largest where it holds more divisions
+		/// than it ever has - or where none is known, a save's from before it was kept.
+		/// </summary>
+		public void Saw(HashSet<int> land, HashSet<int> units, long men, long hour)
+		{
+			Provinces = land;
+			Units = units;
+			Men = men;
+			if (LargestLand.Count == 0 || units.Count > LargestDivisions)
+			{
+				LargestLand = new HashSet<int>(land);
+				LargestDivisions = units.Count;
+				LargestHour = hour;
+			}
+		}
+
+		/// <summary>
+		/// Its land at each stage - <see cref="StageFormed"/>, <see cref="StageLargest"/>, <see cref="StageLast"/> - the hour
+		/// it stood so and the divisions it held then, as it ends or stands at <paramref name="now"/>; where a save from
+		/// before they were kept gave none, its land as it now stands, the formed at the hour it formed and the largest now.
+		/// </summary>
+		public (IReadOnlyCollection<int> Land, long Hour, int Divisions) Stage(int stage, long now) => stage switch
+		{
+			StageFormed => (FormedLand.Count > 0 ? FormedLand : Provinces, Started, FirstDivisions),
+			StageLargest => LargestLand.Count > 0 ? (LargestLand, LargestHour, LargestDivisions) : (Provinces, now, Units.Count),
+			_ => (Provinces, now, Units.Count),
+		};
 	}
+
+	/// <summary>The stages a pocket's land is kept at (<c>pocket_province</c>'s stage): as it formed, at its largest, its last.</summary>
+	public const int StageFormed = 0;
+	public const int StageLargest = 1;
+	public const int StageLast = 2;
 
 	private readonly List<CPocket> _open = new();
 	private readonly Dictionary<int, CPocket> _pocketOf = new();
@@ -65,6 +111,8 @@ public sealed class CPlaythroughPockets
 		_started = table("pocket_started", "*pocket *$country *$encircler *war *province provinces divisions men by_sea formed");
 		_ended = table("pocket_ended", "*pocket outcome provinces divisions men");
 		_unit = table("pocket_unit", "*pocket *unit *$owner reason lost");
+		// Written as it ends: its land at each stage - formed, largest, last - the hour it stood so and its divisions then.
+		_province = table("pocket_province", "*pocket stage *province at divisions");
 	}
 
 	public int NextPocket { get; private set; } = 1;
@@ -204,9 +252,7 @@ public sealed class CPlaythroughPockets
 				long men = units.Sum(u => CPlaythrough.Strength(u)) / 10;
 				if (was is not null)
 				{
-					was.Provinces = land;
-					was.Units = new HashSet<int>(units.Select(u => u.Id));
-					was.Men = men;
+					was.Saw(land, new HashSet<int>(units.Select(u => u.Id)), men, hour);
 					kept.Add(was);
 					continue;
 				}
@@ -234,7 +280,8 @@ public sealed class CPlaythroughPockets
 				bool bySea = land.Any(p => network.DepotOf(p) != 0);
 				var pocket = new CPocket { Country = country, Started = hour, Provinces = land, Units = new HashSet<int>(units.Select(u => u.Id)),
 					Men = men, Encircler = encircler, War = war, Named = named, FirstProvinces = land.Count, FirstDivisions = units.Count,
-					FirstMen = men, BySea = bySea };
+					FirstMen = men, BySea = bySea, FormedLand = new HashSet<int>(land), LargestLand = new HashSet<int>(land),
+					LargestDivisions = units.Count, LargestHour = hour };
 				_open.Add(pocket);
 				kept.Add(pocket);
 			}
@@ -264,6 +311,11 @@ public sealed class CPlaythroughPockets
 				if (gone.Number != 0)
 				{
 					_ended.Add(hour, gone.Number, (int)outcome, gone.Provinces.Count, gone.Units.Count, (int)Math.Min(gone.Men, int.MaxValue));
+					// Its land as it formed, at its largest and last, each with the hour it stood so: what its map is drawn from.
+					foreach ((int stage, int province, long at, int held) in StageRows(gone, hour))
+					{
+						_province.Add(hour, gone.Number, stage, province, Hour(at), held);
+					}
 				}
 				_open.Remove(gone);
 			}
@@ -273,6 +325,22 @@ public sealed class CPlaythroughPockets
 	}
 
 	private static int Hour(long hour) => (int)Math.Min(hour, int.MaxValue);
+
+	/// <summary>
+	/// The rows <c>pocket_province</c> keeps of a pocket ending at an hour: each stage's provinces in order, each with the
+	/// hour its stage stood so and the divisions it held then.
+	/// </summary>
+	public static IEnumerable<(int Stage, int Province, long At, int Divisions)> StageRows(CPocket pocket, long hour)
+	{
+		for (int stage = StageFormed; stage <= StageLast; stage++)
+		{
+			(IReadOnlyCollection<int> land, long at, int divisions) = pocket.Stage(stage, hour);
+			foreach (int province in land.OrderBy(p => p))
+			{
+				yield return (stage, province, at, divisions);
+			}
+		}
+	}
 
 	private void MapProvinces()
 	{
@@ -309,5 +377,5 @@ public sealed class CPlaythroughPockets
 			: EPocketEnd.Overrun;
 	}
 
-	public long MemoryBytes() => _homeYesterday.Count * 8L + _open.Sum(p => (p.Provinces.Count + p.Units.Count) * 8L);
+	public long MemoryBytes() => _homeYesterday.Count * 8L + _open.Sum(p => (p.Provinces.Count + p.Units.Count + p.FormedLand.Count + p.LargestLand.Count) * 8L);
 }

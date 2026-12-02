@@ -779,6 +779,11 @@ After the record kept how wars are left and end, changes of owner, surrenders, t
 branch's last build to 1939, 1,096 of 1,096, the same game as the first run's; the 1940 save 16.0 MB, its record
 1.72 MB, 541,287 rows read back in 123 ms and written again the same, word for word.
 
+After a pocket kept its land as it formed and at its largest, and `pocket_province` its three stages as it ends
+(2 December): `headless <install> 1939 enhanced hash`, recorded with `saves=` and with `noplaythrough`, 1,095 of 1,095
+midnights the same; the 1939 save 14.3 MB, its record 1.13 MB, 371,969 rows - 284 of them `pocket_province`, of 11
+pockets - written again the same, word for word. `wiki` drew every pocket's three frames from it.
+
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.

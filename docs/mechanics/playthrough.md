@@ -47,7 +47,13 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   met; destroyed where none of its units is left; broken out of where some of them stand on such land; overrun
   otherwise. Until 2026-12-02 only the holder's own home relieved, and pockets that met were overrun: a tester's game
   showed Japanese pockets of 121 divisions in China "overrun" again and again, each linked to Manchukuo's land once more.
-  A save recorded before keeps those ends. The network read is the game's own where it
+  A save recorded before keeps those ends. **For its map** (`wiki.md`, section 4) a pocket keeps, while it is followed,
+  its land on the day it formed and its land on the first day it held the most divisions, with that day's hour and
+  count (`CPocket.Saw`); as a numbered one ends, `pocket_province` is written: its land at each stage - formed, largest,
+  last - a row a province, each with the hour the stage stood so and the divisions it held then (`StageRows`). The
+  rows are all written at the end's hour, as a table's rows are in time order; the stage's own hour is a column. A
+  pocket read from a save made before these were kept has its land as it then stands for its land as it formed, and its
+  first look after the load for its largest. The network read is the game's own where it
   is current, else one made beside it as a screen's look makes one (`CSupplyNetworks.Build`), which changes nothing.
 - **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile,
   and its home front - national unity, dissent, war exhaustion, neutrality as it is and as threat leaves it, the threat
@@ -125,6 +131,7 @@ stockpile's goods are whole units.
 | `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea formed` | an encirclement that has lasted a week, told then: its main holder, the holder of the enemy land beside it, its province of most victory points, its size as it formed, whether a port still supplies it, the hour it formed |
 | `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, joined (another pocket), other |
 | `pocket_unit` | `*pocket *unit *$owner reason lost` | a division lost in a pocket, why (`EUnitRemoval`) and the hour it was lost - those lost before the pocket had lasted told as it has |
+| `pocket_province` | `*pocket stage *province at divisions` | written as a numbered pocket ends, at the end's hour: its land at each stage - 0 as it formed, 1 on the first day it held the most divisions, 2 its last - a row a province, with the hour the stage stood so and the divisions it held then; what its map in the Wiki is drawn from |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
@@ -173,7 +180,9 @@ openhoi_playthrough=
 	open_month_losses={ <unit> "<owner>" <cause> <strength> ... }   (an older save's open_losses={ <unit> <cause> <strength> } is still read)
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	next_pocket=4
-	open_pockets={ p={ <pocket> "<country>" <start hour> <men> <provinces> <province> ... <unit> ... } ... }
+	open_pockets={ p={ number=<pocket> country="<tag>" started=<hour> men=... encircler="<tag>" war=... named=<province>
+		first_provinces=... first_divisions=... first_men=... by_sea=yes provinces={ ... } units={ ... }
+		lost={ <hour> <unit> "<owner>" <reason> ... } formed_land={ ... } largest_land={ ... } largest_divisions=... largest_hour=... } ... }
 	home_yesterday=<letters: a bit a province>
 	open_leaders={ <leader> <rank> <skill> <traits> <active> ... }
 	open_facts={ "<country>" "<key>" "<kind>" "<was>" ... }
@@ -196,7 +205,8 @@ openhoi_playthrough=
   last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
   the land that was home at the last look, so that a pocket keeps its number and a new one is still known as cut out
-  of a home after a load. A fact's kind says how its value was
+  of a home after a load - each with its land as it formed and at its largest (section 2), which a save made before 2
+  December 2026 lacks and reads empty. A fact's kind says how its value was
   held: `n` a number, `t` a text, `x` not known then. So a game saved and loaded records on as it would have, and **a
   record read and written again is the same, word for word** (`CPlaythroughCheck`, section 8).
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not

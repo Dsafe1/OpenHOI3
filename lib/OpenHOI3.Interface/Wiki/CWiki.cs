@@ -28,6 +28,9 @@ public sealed class CWiki
 	/// <summary>The articles the mods write for the Wiki, pages of their own and sections added to its pages (section 6).</summary>
 	public Func<OpenHOI3.Content.Windows.IModWiki?>? ModWiki { get; set; }
 
+	/// <summary>The map a page's small maps are framed from (an encirclement's, section 5); none drawn where none is given.</summary>
+	public OpenHOI3.Content.Map.CMap? Map { get; set; }
+
 	/// <summary>Whether the game has a record to read: an enhanced game's only.</summary>
 	public static bool Available(CGameState state) => CPlaythrough.IsRecording(state);
 
@@ -39,7 +42,7 @@ public sealed class CWiki
 	{
 		if (_record is null || !ReferenceEquals(_record.State, state) || (fresh && _record.Rows != state.Playthrough.Rows))
 		{
-			_record = new CWikiRecord(state, _words);
+			_record = new CWikiRecord(state, _words) { Map = Map };
 		}
 		return _record;
 	}

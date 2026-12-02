@@ -1499,4 +1499,7 @@ public sealed class CWikiRecord
 		string now = UnitName(unit);
 		return names.Where(n => n.Length > 0 && n != now).Distinct().ToList();
 	}
+
+	/// <summary>The map, where whoever reads the Wiki gave one: what a page's small maps are drawn and framed from.</summary>
+	public OpenHOI3.Content.Map.CMap? Map { get; set; }
 }

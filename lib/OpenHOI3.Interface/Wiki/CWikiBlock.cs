@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace OpenHOI3.Interface.Wiki;
 
-/// <summary>What a section holds, in order: paragraphs, subheadings, tables, charts, notes, timelines, lists, and blocks that fold.</summary>
+/// <summary>What a section holds, in order: paragraphs, subheadings, tables, charts, notes, timelines, lists, blocks that fold, and strips of maps.</summary>
 public sealed class CWikiBlock
 {
 	public string? Subheading { get; init; }
@@ -18,4 +18,7 @@ public sealed class CWikiBlock
 	public CWikiTimeline? Timeline { get; init; }
 	public CWikiList? List { get; init; }
 	public CWikiFold? Fold { get; init; }
+
+	/// <summary>Small maps of one place side by side, with their legend: an encirclement's.</summary>
+	public CWikiMapStrip? MapStrip { get; init; }
 }
