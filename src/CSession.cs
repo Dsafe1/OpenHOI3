@@ -1475,6 +1475,7 @@ public partial class CSession : Node
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
 			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
 		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _wikiView?.IsTyping == true
+			|| _wikiView?.HoldsArrows == true
 			? (true, true)
 			: (gui.KeyboardFocus is { HasKeyboard: true }, _console?.IsOpen == true);
 		_mapView.WheelHeld = mainWindow;
