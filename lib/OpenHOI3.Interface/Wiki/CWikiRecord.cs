@@ -853,7 +853,8 @@ public sealed class CWikiRecord
 	/// <summary>
 	/// Strength lost by cause - in battle, to attrition, to air attack, in transports, when shattered - by the units a filter
 	/// keeps, of the countries given, in the months from one hour to another. Each row is written at a month's turn and is
-	/// that month's: a row counts where the month it closes falls between the hours.
+	/// that month's: a row counts where the month it closes has any hour between the hours - it ends at or after the first,
+	/// and begins at or before the last.
 	/// </summary>
 	public Dictionary<ELossCause, long> LossesByCause(IEnumerable<string> owners, long from, long to, Func<int, bool> keep)
 	{
@@ -869,7 +870,9 @@ public sealed class CWikiRecord
 			foreach (int row in losses.Where(C(losses, "owner"), code))
 			{
 				long closes = losses.Hours[row] - 1;
-				if (closes >= from - 31 * CGameState.HoursPerDay && closes <= to && keep(losses[row, C(losses, "unit")]))
+				CDate month = DateOf(closes);
+				long opens = (long)new CDate(month.Year, month.Month, 1).DayNumber * CGameState.HoursPerDay;
+				if (closes >= from && opens <= to && keep(losses[row, C(losses, "unit")]))
 				{
 					var cause = (ELossCause)losses[row, C(losses, "cause")];
 					byCause[cause] = byCause.GetValueOrDefault(cause) + losses[row, C(losses, "strength")];

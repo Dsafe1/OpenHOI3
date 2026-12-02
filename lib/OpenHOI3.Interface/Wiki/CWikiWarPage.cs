@@ -233,9 +233,15 @@ public static class CWikiWarPage
 		}
 		CWikiPocketPage.AddPockets(r, page, war);
 
-		// Casualties: who lost the most, attrition, the sea told; each country's losses in a table.
-		long Attrition(IEnumerable<string> tags) => r.LossesByCause(tags, begun, warEnd, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
-		var attrition = side1.Concat(side2).ToDictionary(t => t, t => Attrition(new[] { t }));
+		// Casualties: who lost the most, attrition, the sea told; each country's losses in a table. A country's attrition is
+		// counted while it was in the war: from when it joined, or the war's start, to when it left, or the war's end.
+		long Attrition(string tag)
+		{
+			(_, long joined, long left) = members[tag];
+			long from = Math.Max(begun, joined), to = left >= 0 ? Math.Min(left, warEnd) : warEnd;
+			return to < from ? 0 : r.LossesByCause(new[] { tag }, from, to, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
+		}
+		var attrition = side1.Concat(side2).ToDictionary(t => t, Attrition);
 		long attrition1 = side1.Sum(t => attrition[t]), attrition2 = side2.Sum(t => attrition[t]);
 		var told = new List<List<CWikiRun>>();
 		var heaviest = side1.Concat(side2).OrderByDescending(t => Of(t).Men).FirstOrDefault();
