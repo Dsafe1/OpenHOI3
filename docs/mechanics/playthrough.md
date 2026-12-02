@@ -32,6 +32,15 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   side empty); the ships sunk (`SunkShips`).
 - **At a day's turn**: every leader (rank, skill, traits gained, leaving service) and every country (ministers, laws,
   technology levels, faction, overlord).
+- **Encirclements, at a day's turn** (`CPlaythroughPockets`): the supply network's region groups - the land a country
+  and those fighting beside it hold in one piece (`supply.md`, section 3.1) - make a holder's land home where its group
+  holds that holder's own acting capital; an ally's land beside it is not, so a colony joined for a while to an ally's
+  homeland is never cut out of a home of its own. A **pocket** is a group that is no home, borders an enemy, holds land divisions of its holders, and was
+  cut out of a home - some of its land was home at the day before's look, which keeps colonies, islands and landings
+  out. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
+  ends when nothing does: relieved where half its land is home again, destroyed where none of its units is left,
+  broken out of where some of them stand on home land, overrun otherwise. The network read is the game's own where it
+  is current, else one made beside it as a screen's look makes one (`CSupplyNetworks.Build`), which changes nothing.
 - **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile;
   every theatre's fronts with the enemy each faces and their provinces; and the month's strength lost, by unit and cause.
 - **Where the game tells it**, because reading once an hour cannot see it:
@@ -87,6 +96,9 @@ stockpile's goods are whole units.
 | `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
 | `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
+| `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea` | an encirclement formed: its main holder, the holder of the enemy land beside it, its province of most victory points, its size, whether a port still supplies it |
+| `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, other |
+| `pocket_unit` | `*pocket *unit *$owner reason` | a division lost in a pocket, and why (`EUnitRemoval`) |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
@@ -130,6 +142,9 @@ openhoi_playthrough=
 	open_battles={ <battle> <kind> <province> ... }
 	open_losses={ <unit> <cause> <strength> ... }
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
+	next_pocket=4
+	open_pockets={ p={ <pocket> "<country>" <start hour> <men> <provinces> <province> ... <unit> ... } ... }
+	home_yesterday=<letters: a bit a province>
 	open_leaders={ <leader> <rank> <skill> <traits> <active> ... }
 	open_facts={ "<country>" "<key>" "<kind>" "<was>" ... }
 }
@@ -144,7 +159,9 @@ openhoi_playthrough=
   have lost in it so far, the month's losses not yet written, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
   last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
-  morning of a day saved at noon is still told at its midnight after a load. A fact's kind says how its value was
+  morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
+  the land that was home at the last look, so that a pocket keeps its number and a new one is still known as cut out
+  of a home after a load. A fact's kind says how its value was
   held: `n` a number, `t` a text, `x` not known then. So a game saved and loaded records on as it would have, and **a
   record read and written again is the same, word for word** (`CPlaythroughCheck`, section 8).
 - Read back by `CSaveTop` into the record, cleared as a save starts loading (`CSaveLoader.ClearUnread`); a table not

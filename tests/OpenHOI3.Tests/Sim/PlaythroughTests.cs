@@ -325,6 +325,29 @@ public class PlaythroughTests
 	}
 
 	[Fact]
+	public void An_encirclement_being_followed_and_yesterdays_home_are_saved_and_read_back_as_they_were()
+	{
+		CGameState state = State();
+		var pocket = new CPlaythroughPockets.CPocket { Number = 3, Country = Ger, Started = 1234, Men = 45_000,
+			Provinces = new System.Collections.Generic.HashSet<int> { 7, 9, 12 }, Units = new System.Collections.Generic.HashSet<int> { 40, 41 } };
+		state.Playthrough.Pockets.Reopen(4, new[] { pocket }, new[] { 1, 2, 17, 300 });
+
+		var writer = new CSaveTextWriter();
+		CSavePlaythrough.Write(writer, state);
+		Assert.Contains("open_pockets=", writer.Text);
+		Assert.Contains("home_yesterday=", writer.Text);
+		CGameState loaded = State();
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
+
+		CPlaythroughPockets.CPocket back = Assert.Single(loaded.Playthrough.Pockets.Open);
+		Assert.Equal((3, "GER", 1234L, 45_000L), (back.Number, back.Country.Value, back.Started, back.Men));
+		Assert.Equal(new[] { 7, 9, 12 }, back.Provinces.OrderBy(p => p));
+		Assert.Equal(new[] { 40, 41 }, back.Units.OrderBy(u => u));
+		Assert.Equal(new[] { 1, 2, 17, 300 }, loaded.Playthrough.Pockets.HomeYesterday.OrderBy(p => p));
+		Assert.Equal(4, loaded.Playthrough.Pockets.NextPocket);
+	}
+
+	[Fact]
 	public void The_record_is_saved_a_block_a_year_and_loaded_as_it_was_with_its_open_part()
 	{
 		var faithful = new CSaveTextWriter();

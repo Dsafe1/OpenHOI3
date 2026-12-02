@@ -531,6 +531,7 @@ internal static class CWikiDump
 			side2 = Side(2),
 			biggest_battles = biggest,
 			campaigns = Campaigns(x, war, members),
+			pockets = Pockets(x, war),
 		};
 	}
 
@@ -739,6 +740,39 @@ internal static class CWikiDump
 		var clash = made.GroupBy(c => c.name).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
 		return made.Select(c => new { c.name, display = clash.Contains(c.name) ? $"{c.name} ({c.foremost})" : c.name, c.foremost, c.started, c.ended,
 			c.battles, c.engagements, c.first_battle, c.first_battle_name, c.opened_by, c.defender, c.men_lost, c.fielded }).ToList();
+	}
+
+	/// <summary>
+	/// A war's encirclements: each pocket named after its province of most victory points ("Kiev pocket"), when it
+	/// formed and ended, who was trapped and by whom, how many divisions and men it held, how it ended, and the divisions
+	/// lost in it with why.
+	/// </summary>
+	private static object Pockets(Context x, int war)
+	{
+		CPlaythroughTable started = x.T("pocket_started"), ended = x.T("pocket_ended"), lost = x.T("pocket_unit");
+		return started.Where(x.C(started, "war"), war).Select(row =>
+		{
+			int pocket = started[row, x.C(started, "pocket")];
+			int e = ended.Where(x.C(ended, "pocket"), pocket).FirstOrDefault(-1);
+			var losses = lost.Where(x.C(lost, "pocket"), pocket);
+			return new
+			{
+				pocket,
+				name = $"{x.Province(started[row, x.C(started, "province")])} pocket",
+				formed = x.Date(started.Hours[row]),
+				ended = e < 0 ? null : x.Date(ended.Hours[e]),
+				days = ((e < 0 ? x.State.TotalHours : ended.Hours[e]) - started.Hours[row]) / CGameState.HoursPerDay,
+				trapped = x.CountryRef(x.Text(started[row, x.C(started, "country")])),
+				encircler = x.CountryRef(x.Text(started[row, x.C(started, "encircler")])),
+				provinces = started[row, x.C(started, "provinces")],
+				divisions = started[row, x.C(started, "divisions")],
+				men = started[row, x.C(started, "men")],
+				by_sea = started[row, x.C(started, "by_sea")] == 1,
+				outcome = e < 0 ? "holding" : ((OpenHOI3.Sim.Playthrough.EPocketEnd)ended[e, x.C(ended, "outcome")]).ToString(),
+				divisions_lost = losses.Count,
+				lost_why = losses.GroupBy(r => ((EUnitRemoval)lost[r, x.C(lost, "reason")]).ToString()).ToDictionary(g => g.Key, g => g.Count()),
+			};
+		}).ToList();
 	}
 
 	private static object Leader(Context x, int id)

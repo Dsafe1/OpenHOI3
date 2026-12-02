@@ -1,0 +1,237 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Supply;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+
+namespace OpenHOI3.Sim.Playthrough;
+
+/// <summary>
+/// The playthrough record's encirclements (<c>docs/mechanics/playthrough.md</c>, section 2): looked at once a day. The
+/// supply network's region groups - the land a country and those fighting beside it hold in one piece - make a holder's
+/// land home where its group holds that holder's own acting capital. A pocket is a group that is no home, borders an enemy, holds land
+/// divisions of its holders, and was cut out of a home: some of its land was home the day before, which keeps colonies,
+/// islands and landings out. It keeps its number while it shares land with what it was the day before, and ends when no
+/// group does: relieved, broken out of, destroyed or overrun. Reads the game and changes nothing - the network is the
+/// game's own where it is current, else one made beside it, as a screen's look is (<see cref="CSupplyNetworks.Build"/>).
+/// </summary>
+public sealed class CPlaythroughPockets
+{
+	private readonly CPlaythroughTable _started, _ended, _unit;
+	private readonly Func<CCountryTag?, int> _tag;
+
+	/// <summary>An encirclement being followed: its number, its main holder, when it began, its land and units as last seen.</summary>
+	public sealed class CPocket
+	{
+		public int Number { get; init; }
+		public CCountryTag Country { get; init; }
+		public long Started { get; init; }
+		public HashSet<int> Provinces { get; set; } = new();
+		public HashSet<int> Units { get; set; } = new();
+		public long Men { get; set; }
+	}
+
+	private readonly List<CPocket> _open = new();
+	private readonly Dictionary<int, CPocket> _pocketOf = new();
+	private HashSet<int> _homeYesterday = new();
+	private bool _reopened;
+
+	public CPlaythroughPockets(Func<string, string, CPlaythroughTable> table, Func<CCountryTag?, int> tag)
+	{
+		_tag = tag;
+		_started = table("pocket_started", "*pocket *$country *$encircler *war *province provinces divisions men by_sea");
+		_ended = table("pocket_ended", "*pocket outcome provinces divisions men");
+		_unit = table("pocket_unit", "*pocket *unit *$owner reason");
+	}
+
+	public int NextPocket { get; private set; } = 1;
+
+	public IReadOnlyList<CPocket> Open => _open;
+
+	/// <summary>The land that was home at the last look: what a new pocket must have been cut out of.</summary>
+	public IReadOnlyCollection<int> HomeYesterday => _homeYesterday;
+
+	public void Clear()
+	{
+		_open.Clear();
+		_pocketOf.Clear();
+		_homeYesterday = new HashSet<int>();
+		_reopened = false;
+		NextPocket = 1;
+	}
+
+	/// <summary>A save's pockets and home, read with the record; kept as the record starts again.</summary>
+	public void Reopen(int nextPocket, IEnumerable<CPocket> open, IEnumerable<int> homeYesterday)
+	{
+		NextPocket = Math.Max(1, nextPocket);
+		_open.Clear();
+		_open.AddRange(open);
+		_homeYesterday = new HashSet<int>(homeYesterday);
+		_reopened = true;
+		MapProvinces();
+	}
+
+	/// <summary>The record starting: its home as the game stands, unless a save gave it.</summary>
+	public void Begin(CGameState state)
+	{
+		if (!_reopened)
+		{
+			Look(state, first: true);
+		}
+		_reopened = false;
+	}
+
+	/// <summary>Told as a unit leaves the game: where it stood in a pocket, it was lost in it.</summary>
+	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
+	{
+		if (unit.Kind == EUnitKind.Division && _pocketOf.TryGetValue(unit.Location, out CPocket? pocket))
+		{
+			_unit.Add(state.TotalHours, pocket.Number, unit.Id, _tag(unit.Owner), (int)reason);
+		}
+	}
+
+	/// <summary>The day's look.</summary>
+	public void Day(CGameState state) => Look(state, first: false);
+
+	private void Look(CGameState state, bool first)
+	{
+		CSupplyNetwork network = state.SupplyNetwork is { } own && own.ControlChanges == state.ControlChanges && own.ProvinceCount == state.Provinces.Count
+			? own
+			: CSupplyNetworks.Build(state);
+
+		// Divisions by province, and the units alive.
+		var divisions = new Dictionary<int, List<CUnit>>();
+		var alive = new Dictionary<int, CUnit>();
+		foreach (CCountry country in state.Countries)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				alive[unit.Id] = unit;
+				if (unit.Kind == EUnitKind.Division)
+				{
+					if (!divisions.TryGetValue(unit.Location, out var here))
+					{
+						divisions[unit.Location] = here = new List<CUnit>();
+					}
+					here.Add(unit);
+				}
+			}
+		}
+
+		var home = new HashSet<int>();
+		var candidates = new List<(CSupplyGroup Group, HashSet<int> Land, List<CUnit> Units, HashSet<CCountryTag> Holders)>();
+		var seen = new HashSet<CSupplyGroup>(ReferenceEqualityComparer.Instance);
+		foreach (CSupplyArea area in network.Areas)
+		{
+			if (area.RegionGroup is not { } group || !seen.Add(group))
+			{
+				continue;
+			}
+			var land = new HashSet<int>(group.Areas.SelectMany(a => a.Provinces));
+			var holders = new HashSet<CCountryTag>(group.Areas.Select(a => a.Controller));
+			// Home for each holder whose own capital it holds: its land is home, an ally's beside it not - so that a colony
+			// joined for a while to an ally's homeland is never cut out of a home of its own.
+			var homeOf = holders.Where(h => state.Country(h) is { } c && land.Contains(c.ActingCapital)).ToHashSet();
+			if (homeOf.Count > 0)
+			{
+				foreach (CSupplyArea part in group.Areas)
+				{
+					if (homeOf.Contains(part.Controller))
+					{
+						home.UnionWith(part.Provinces);
+					}
+				}
+				continue;
+			}
+			if (first || !CAreaHostility.GroupBordersEnemy(state, group))
+			{
+				continue;
+			}
+			var units = land.Where(divisions.ContainsKey).SelectMany(p => divisions[p]).Where(u => holders.Contains(u.Owner)).ToList();
+			if (units.Count > 0)
+			{
+				candidates.Add((group, land, units, holders));
+			}
+		}
+
+		if (!first)
+		{
+			long hour = state.TotalHours;
+			var kept = new HashSet<CPocket>(ReferenceEqualityComparer.Instance);
+			// The largest first, so that a pocket cut in two goes on as its larger part.
+			foreach (var (group, land, units, holders) in candidates.OrderByDescending(c => c.Land.Count))
+			{
+				// The pocket it goes on: the open one it shares most land with, not already taken today.
+				CPocket? was = _open.Where(p => !kept.Contains(p)).Select(p => (p, Shared: p.Provinces.Count(land.Contains)))
+					.Where(x => x.Shared > 0).OrderByDescending(x => x.Shared).Select(x => x.p).FirstOrDefault();
+				long men = units.Sum(u => CPlaythrough.Strength(u)) / 10;
+				if (was is not null)
+				{
+					was.Provinces = land;
+					was.Units = new HashSet<int>(units.Select(u => u.Id));
+					was.Men = men;
+					kept.Add(was);
+					continue;
+				}
+				if (!land.Any(_homeYesterday.Contains))
+				{
+					continue;
+				}
+				// A new one: its main holder the one with most divisions in it, named after its province of most victory
+				// points, its encircler the holder of the first enemy land beside it.
+				CCountryTag country = units.GroupBy(u => u.Owner).OrderByDescending(g => g.Count()).First().Key;
+				CCountryTag? encircler = null;
+				foreach (CSupplyArea area in group.Areas)
+				{
+					foreach (CSupplyArea next in area.Neighbours)
+					{
+						if (encircler is null && CWarSides.Between(state, country, next.Controller) is not null)
+						{
+							encircler = next.Controller;
+						}
+					}
+				}
+				int war = encircler is { } e && CWarSides.Between(state, country, e) is { } w ? state.Wars.IndexOf(w) + 1 : 0;
+				int named = land.OrderByDescending(p => state.Province(p).Points).ThenByDescending(p => divisions.TryGetValue(p, out var d) ? d.Count : 0)
+					.ThenBy(p => p).First();
+				bool bySea = land.Any(p => network.DepotOf(p) != 0);
+				var pocket = new CPocket { Number = NextPocket++, Country = country, Started = hour, Provinces = land,
+					Units = new HashSet<int>(units.Select(u => u.Id)), Men = men };
+				_open.Add(pocket);
+				kept.Add(pocket);
+				_started.Add(hour, pocket.Number, _tag(country), _tag(encircler), war, named, land.Count, units.Count,
+					(int)Math.Min(men, int.MaxValue), bySea ? 1 : 0);
+			}
+
+			// The pockets no group goes on: ended, and how.
+			foreach (CPocket gone in _open.Where(p => !kept.Contains(p)).ToList())
+			{
+				int left = gone.Units.Count(alive.ContainsKey);
+				EPocketEnd outcome = gone.Provinces.Count(home.Contains) * 2 >= gone.Provinces.Count ? EPocketEnd.Relieved
+					: left == 0 ? EPocketEnd.Destroyed
+					: gone.Units.Any(id => alive.TryGetValue(id, out CUnit? u) && home.Contains(u.Location)) ? EPocketEnd.BrokeOut
+					: EPocketEnd.Overrun;
+				_ended.Add(hour, gone.Number, (int)outcome, gone.Provinces.Count, gone.Units.Count, (int)Math.Min(gone.Men, int.MaxValue));
+				_open.Remove(gone);
+			}
+		}
+		_homeYesterday = home;
+		MapProvinces();
+	}
+
+	private void MapProvinces()
+	{
+		_pocketOf.Clear();
+		foreach (CPocket pocket in _open)
+		{
+			foreach (int province in pocket.Provinces)
+			{
+				_pocketOf[province] = pocket;
+			}
+		}
+	}
+
+	public long MemoryBytes() => _homeYesterday.Count * 8L + _open.Sum(p => (p.Provinces.Count + p.Units.Count) * 8L);
+}

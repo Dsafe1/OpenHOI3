@@ -770,7 +770,9 @@ mock-up to draw; and prints the twelve longest land battles with what the siege 
 is the game's engagements at one place, each begun within a week of the last (a month at a city). On 2026-12-02, after
 the record gained a battle's weather and theatres, the theatres a month and every change of a province's hands: the
 same game to 1940 with `hash`, recorded and with `noplaythrough`, 1,460 of 1,460 midnights the same; the 1940 save's
-record written again the same.
+record written again the same. With the encirclements: to 1942, 2,190 of 2,190 midnights the same, recorded and not,
+the whole record some 3% of the time played (667 s against 645, the two run side by side); the 1942 save's record
+written again the same, 63 pockets in it.
 
 ## `reload`
 
