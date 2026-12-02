@@ -886,6 +886,7 @@ public sealed class CGameState
 
 	internal void RaiseEventAnswered(Script.CEvent answered, Script.CEventScope scope, int option)
 	{
+		Playthrough.EventAnswered(this, answered, scope, option);
 		EventAnswered?.Invoke(answered, scope, option);
 	}
 

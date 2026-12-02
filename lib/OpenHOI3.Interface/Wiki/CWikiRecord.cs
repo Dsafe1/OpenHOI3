@@ -1046,4 +1046,70 @@ public sealed class CWikiRecord
 		string title = fired.Title;
 		return Words.Has(title) || title.Any(char.IsWhiteSpace) || !title.Any(c => c == '_' || char.IsDigit(c));
 	}
+
+	/// <summary>
+	/// How a country answered an event fired for it at an hour - the first answer the record has to it from that hour
+	/// (<c>event_answer</c>): the option's name where the event offered a choice, else null; and what the option did, as
+	/// its button's tooltip words it, today, from the country's scope. Null where the record has no answer - one still
+	/// open, or fired before the record kept answers.
+	/// </summary>
+	public (string? Choice, string? Effects)? EventOutcome(int id, string tag, int province, long fired)
+	{
+		if (Record.TableNamed("event_answer") is not { } answers || Record.Texts.Find(tag) is var code && code == 0)
+		{
+			return null;
+		}
+		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+		if (!_eventsById.TryGetValue(id, out var shown))
+		{
+			return null;
+		}
+		foreach (int row in answers.Where(C(answers, "country"), code))
+		{
+			if (answers[row, C(answers, "event")] != id || answers.Hours[row] < fired)
+			{
+				continue;
+			}
+			int option = answers[row, C(answers, "option")];
+			if (option < 0 || option >= shown.Options.Count)
+			{
+				return null;
+			}
+			var scope = OpenHOI3.Sim.Script.CEventScope.Start(new CCountryTag(tag), province);
+			OpenHOI3.Sim.Script.CEventOption chosen = shown.Options[option];
+			string? choice = null;
+			if (shown.Options.Count > 1)
+			{
+				string name = Clean(Events.CEventText.Localise(Words.Game, State, chosen.Name, scope)).TrimEnd('.');
+				choice = name.Length > 0 && name != chosen.Name ? name : Words.Text("WIKI_OPTION_N", "Option $N$", ("N", (option + 1).ToString()));
+			}
+			string effects = Clean(Script.CEffectText.For(new Script.CScriptWords(Words.Game, State, new CCountryTag(tag)), chosen.Effects, scope));
+			return (choice, effects.Length > 0 ? effects : null);
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// An event's text and how it was answered, as one text to open: its text, then "Chosen: Ration the food." and what the
+	/// option did. Null where there is nothing to open.
+	/// </summary>
+	public string? EventDetail(string? body, (string? Choice, string? Effects)? outcome)
+	{
+		var parts = new List<string>();
+		if (body is not null)
+		{
+			parts.Add(body);
+		}
+		if (outcome is { } said)
+		{
+			string answer = said.Choice is not null ? Words.Text("WIKI_EVENT_CHOSEN", "Chosen: $OPTION$.", ("OPTION", said.Choice)) : "";
+			string effects = said.Effects ?? "";
+			string both = (answer + (answer.Length > 0 && effects.Length > 0 ? "\n" : "") + effects).Trim();
+			if (both.Length > 0)
+			{
+				parts.Add(both);
+			}
+		}
+		return parts.Count > 0 ? string.Join("\n\n", parts) : null;
+	}
 }

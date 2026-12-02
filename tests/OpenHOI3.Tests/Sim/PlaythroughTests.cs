@@ -308,6 +308,25 @@ public class PlaythroughTests
 	}
 
 	[Fact]
+	public void An_event_answered_is_told_with_the_option_chosen()
+	{
+		CGameState state = ScriptWorld.State(atWar: true);
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		state.Playthrough.Start(state);
+		var asked = new OpenHOI3.Sim.Script.CEvent(false, "", 1) { Id = 4242, Title = "EVT" };
+		asked.Options.Add(new OpenHOI3.Sim.Script.CEventOption { Name = "EVT_A" });
+		asked.Options.Add(new OpenHOI3.Sim.Script.CEventOption { Name = "EVT_B" });
+
+		new OpenHOI3.Sim.Commands.CSelectEventOptionCommand(asked, OpenHOI3.Sim.Script.CEventScope.Start(ScriptWorld.Ger), 1).Execute(state);
+
+		CPlaythroughTable answers = state.Playthrough.TableNamed("event_answer")!;
+		Assert.Equal(1, answers.Count);
+		Assert.Equal("GER", state.Playthrough.Texts.Text(answers[0, answers.ColumnOf("country")]));
+		Assert.Equal(4242, answers[0, answers.ColumnOf("event")]);
+		Assert.Equal(1, answers[0, answers.ColumnOf("option")]);
+	}
+
+	[Fact]
 	public void A_battle_is_told_with_the_weather_where_it_began()
 	{
 		(CGameState state, CCombat battle, CUnit german, _, _) = SeaBattle();

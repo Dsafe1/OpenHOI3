@@ -231,7 +231,10 @@ repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
     began dated from its first day) and outcome.
   - **History**: a year a fold ("1939", "23 entries"; every year open for 80 entries or fewer, else only the latest),
     holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
-    freed, in bold; events by title, each opening to its text; decisions ("Decision: Blitzkrieg"); the day's laws, one
+    freed, in bold; events by title - the option chosen after it, muted, where the event offered a choice ("Food
+    Rationing! — Ration the food") - each opening to its text, then "Chosen: …" and what the option did, worded as its
+    button's tooltip words it (`event_answer`, `CEffectText`; an event answered before the record kept answers has
+    neither); decisions ("Decision: Blitzkrieg"); the day's laws, one
     entry ("Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)");
     the day's appointments, one entry, a minister given several posts named once ("Appointed Franz Seldte (Armament
     Minister), …"). A post that changed hands more than three times in a year is one entry ("… held the post of
