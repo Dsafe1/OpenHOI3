@@ -503,6 +503,8 @@ public sealed partial class CWikiWindow : Node
 		}
 		if (!_shown)
 		{
+			// Hidden, it has no keys: Home, End and Ctrl+W go to the game.
+			_hasKeys = false;
 			return;
 		}
 		// The last child is the first asked for input; the mod window keeps that place while it is shown.
@@ -608,10 +610,16 @@ public sealed partial class CWikiWindow : Node
 			DrawHoverPreview();
 			ImGui.PopFont();
 		}
+		else
+		{
+			// Collapsed to its title bar, it has no keys either, focused or not: nothing of it takes them.
+			_hasKeys = false;
+		}
 		ImGui.End();
 		if (!open)
 		{
 			_shown = false;
+			_hasKeys = false;
 		}
 		ServeModPage(_shown ? Tab.Page?.ModPage : null);
 		if (_go is { } go)
