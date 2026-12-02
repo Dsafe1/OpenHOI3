@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using OpenHOI3.Interface.Wiki;
+
+namespace OpenHOI3.Screens;
+
+/// <summary>
+/// A tab of the Wiki (<see cref="CWikiWindow"/>; <c>docs/mechanics/wiki.md</c>, section 5): its page and where it was
+/// reached from - back and forward, each with how far down it was read - what its reader opened, folded and sorted on
+/// the pages it showed, and where its headings stood as last drawn.
+/// </summary>
+public sealed class CWikiTab
+{
+	public CWikiTab(int id, CWikiAddress address)
+	{
+		Id = id;
+		Current = address;
+	}
+
+	/// <summary>The tab's own number, for the library's names of what is drawn in it.</summary>
+	public int Id { get; }
+
+	public CWikiAddress Current { get; set; }
+
+	/// <summary>The pages read before, the last on top, each with how far down it stood when left.</summary>
+	public Stack<(CWikiAddress Address, float Scroll)> Back { get; } = new();
+
+	/// <summary>The pages stepped back from, the last on top.</summary>
+	public Stack<(CWikiAddress Address, float Scroll)> Forward { get; } = new();
+
+	/// <summary>The page drawn: the one at <see cref="Current"/>, or while that is still to be made, the one before.</summary>
+	public CWikiPage? Page { get; set; }
+
+	/// <summary>Whether the page at <see cref="Current"/> is still to be made.</summary>
+	public bool Stale { get; set; } = true;
+
+	/// <summary>What the tab says where it has no page.</summary>
+	public string Message { get; set; } = "";
+
+	/// <summary>The words of the link the tab was opened by, its title until its page is made.</summary>
+	public string Named { get; set; } = "";
+
+	/// <summary>The tab's title: its page's, the link's words, or its address.</summary>
+	public string Title => Page is { } page && !Stale ? page.Title : Named.Length > 0 ? Named : Current.ToString();
+
+	/// <summary>The parts of pages flipped from how they open - folds, capped lists and tables, events' texts, the contents - by page and place.</summary>
+	public HashSet<string> Expanded { get; } = new();
+
+	/// <summary>A sortable table's order as its reader chose it, by page and place: the column, and whether down.</summary>
+	public Dictionary<string, (int Column, bool Down)> Sorted { get; } = new();
+
+	/// <summary>How far down the page stands, as last drawn.</summary>
+	public float Scroll { get; set; }
+
+	/// <summary>How far down the page is to stand once it has been drawn once: a page newly shown, one stepped back to, a heading of the contents.</summary>
+	public float? ScrollWanted { get; set; }
+
+	/// <summary>The frames the page has been drawn in since it was set: one has to be, for its height to be known.</summary>
+	public int DrawnFrames { get; set; }
+
+	/// <summary>Where each heading of the page stood as last drawn, from its top: the sections', then the statistics' chapter and its sections.</summary>
+	public List<float> HeadingY { get; } = new();
+}
