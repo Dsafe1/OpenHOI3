@@ -291,10 +291,13 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
   side), men lost in its battles; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
   name - and a link to them all; every encirclement, the largest first, ten shown; its casualties - who lost most in
-  battle, attrition by side, what went down at sea - and a table of each country's losses a side at a time: the side's
-  total in bold ("Germany and allies"), then its leading country and each that lost something, a side of one country
-  one row, both sides' total last, a column nobody lost anything in left out (men in battle, attrition, ships sunk,
-  convoy ships, air strength lost). A country's attrition is its own while it was in the war, from when it joined (or
+  land battles, attrition by side, what went down at sea - and a table of each country's losses a side at a time: the
+  side's total in bold ("Germany and allies"), then its leading country and each that lost something, a side of one
+  country one row, both sides' total last, a column nobody lost anything in left out (men in land battles, attrition,
+  ships sunk, convoy ships, air strength lost). The men are those lost in its land engagements, so both sides' total is
+  the men its list of battles gives as lost on land, and a country's page counts the same "in its battles on land": an
+  army's men lost to an air attack are the air attack's, on its own page. Until 2026-12-02 they were counted too, so
+  BlackICE's War of Italian Aggression to 1942 gave 1,184,967 men where its list said 1,150,506. A country's attrition is its own while it was in the war, from when it joined (or
   the war began) to when it left (or the war ended), as the men under arms are: until 2026-12-02 each country's was
   counted from the war's first day, so BlackICE's War of Italian Aggression to 1942 gave the USA all 252,940 of its
   game's attrition, of which 244,955 came after it joined on 14 December 1940; the war on the convoys; its

@@ -247,7 +247,7 @@ public static class CWikiWarPage
 		var heaviest = side1.Concat(side2).OrderByDescending(t => Of(t).Men).FirstOrDefault();
 		if (heaviest is not null && Of(heaviest).Men > 0 && side1.Count + side2.Count > 2)
 		{
-			told.Add(w.Runs("WIKI_WAR_HEAVIEST", "$C$ lost the most men in battle, $N$.", ("C", Named(r, heaviest, capital: true)), ("N", Plain(CWikiWords.Figure(Of(heaviest).Men)))));
+			told.Add(w.Runs("WIKI_WAR_HEAVIEST", "$C$ lost the most men in land battles, $N$.", ("C", Named(r, heaviest, capital: true)), ("N", Plain(CWikiWords.Figure(Of(heaviest).Men)))));
 		}
 		if (attrition1 + attrition2 > 0)
 		{
