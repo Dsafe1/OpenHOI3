@@ -343,7 +343,10 @@ every read of the game (`modwindows.md`):
   unseen - was the same in the loaded game; after three hours `war_started`, `war_side`, `unit_renamed` and `ship_sunk`
   the same in both, 42 of 45 tables row for row, the other three parting with the games (`battle_started`,
   `unit_moved`, `unit_parent`). With the open hour not set back - as before it was kept - the loaded game's open hour was
-  empty, and those four tables lacked the war's start, its two sides, the renaming and the five ships: 38 of 45.
+  empty, and those four tables lacked the war's start, its two sides, the renaming and the five ships: 38 of 45. Later
+  that day the open hour compared entry for entry, every figure of each, and Germany first called into Italy's war on
+  Ethiopia, a war the record knew: the same, 16 entries, the war's sides among them, and `war_side` alike with the
+  joining; with the war part not set back, Germany's joining war 1 was lost (`docs/savecheck.md`, `reload`).
 - `tests/OpenHOI3.Tests/Lua/LuaPagesTests.cs`: a page asking about a unit, and finding rows by a text.
 - **Recording changes nothing**, 2026-12-01: `OpenHOI3.SaveCheck headless <install> 1938 enhanced hash`, and the same
   with `noplaythrough` (a tool's switch turning the record off) - 730 of 730 midnights the same, every part of the hash.

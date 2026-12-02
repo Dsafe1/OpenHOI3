@@ -84,10 +84,29 @@ internal static class CReloadCheck
 		Report("as loaded", a, b, groups);
 		if (a.Rules.Enhanced)
 		{
-			// What the next hour will tell, set beside the game now: the same in the two, or the load lost some of it.
-			string straight = OpenHour(a), loaded = OpenHour(b);
-			Console.WriteLine($"the record's open hour, straight on: {straight}");
-			Console.WriteLine(straight == loaded ? "  the same after the load" : $"  after the load: {loaded}");
+			// What the next hour will tell, set beside the game now, entry by entry: the same in the two, or the load lost or
+			// changed some of it.
+			OpenHOI3.Sim.Playthrough.CPlaythroughOpenHour openA = a.Playthrough.OpenHour(a), openB = b.Playthrough.OpenHour(b);
+			Console.WriteLine($"the record's open hour, straight on: {OpenHour(a, openA)}");
+			List<string> straight = OpenHourEntries(openA), loaded = OpenHourEntries(openB);
+			if (straight.SequenceEqual(loaded))
+			{
+				Console.WriteLine($"  the same after the load, entry for entry: {straight.Count} entries");
+			}
+			else
+			{
+				Console.WriteLine($"  after the load: {OpenHour(b, openB)}");
+				int at = Enumerable.Range(0, Math.Min(straight.Count, loaded.Count)).FirstOrDefault(i => straight[i] != loaded[i], Math.Min(straight.Count, loaded.Count));
+				Console.WriteLine($"  {straight.Count} entries against {loaded.Count}, parting at entry {at}");
+				foreach (string entry in straight.Except(loaded).Take(10))
+				{
+					Console.WriteLine($"    straight on only: {entry}");
+				}
+				foreach (string entry in loaded.Except(straight).Take(10))
+				{
+					Console.WriteLine($"    after the load only: {entry}");
+				}
+			}
 		}
 		var runB = new CSimulation(b);
 		Report("as entered, its AI passes run", a, b, groups);
@@ -202,13 +221,27 @@ internal static class CReloadCheck
 	private static int s_examples = 1;
 
 	/// <summary>
-	/// Orders run between two hours, as a paused player gives them: Germany at war with Poland, the first division of the
-	/// first country with one renamed, and the first fleet disbanded - each where it may be given - and the queue drained.
+	/// Orders run between two hours, as a paused player gives them: a country called into the first war going on - one the
+	/// record knows, so that its sides change between hours - Germany where it may be called, else the first that may;
+	/// Germany at war with Poland, the first division of the first country with one renamed, and the first fleet disbanded
+	/// - each where it may be given - and the queue drained.
 	/// </summary>
 	private static void Between(CSimulation run)
 	{
 		CGameState state = run.State;
-		var commands = new List<OpenHOI3.Sim.Commands.CCommand> { new OpenHOI3.Sim.Commands.CStartWarCommand(new CCountryTag("GER"), new CCountryTag("POL")) };
+		var commands = new List<OpenHOI3.Sim.Commands.CCommand>();
+		if (state.Wars.FirstOrDefault(war => war.Attackers.Count > 0 && war.Defenders.Count > 0) is { } known)
+		{
+			OpenHOI3.Sim.Agreements.COffer Call(CCountryTag joiner) => new(OpenHOI3.Sim.Agreements.EOfferKind.CallAlly, known.Attackers[0],
+				joiner, OpenHOI3.Sim.Agreements.EOfferStage.Accepted, true, state.TotalHours) { Versus = known.Defenders[0] };
+			IEnumerable<CCountryTag> candidates = new[] { new CCountryTag("GER") }.Concat(state.Countries.Select(country => country.Tag));
+			if (candidates.Select(tag => (CCountryTag?)tag).FirstOrDefault(tag => OpenHOI3.Sim.Agreements.COfferRules.IsValid(state, Call(tag!.Value))) is { } joiner)
+			{
+				Console.WriteLine($"between hours: {joiner} called into war {state.Wars.IndexOf(known) + 1}, {known.Attackers[0]} against {known.Defenders[0]}");
+				commands.Add(new OpenHOI3.Sim.Commands.COfferCommand(Call(joiner)));
+			}
+		}
+		commands.Add(new OpenHOI3.Sim.Commands.CStartWarCommand(new CCountryTag("GER"), new CCountryTag("POL")));
 		var units = state.Countries.SelectMany(country => country.AllUnits()).ToList();
 		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Division) is { } division)
 		{
@@ -228,13 +261,30 @@ internal static class CReloadCheck
 	}
 
 	/// <summary>The record's open hour in short: what the next hour will tell beyond the game's own passes.</summary>
-	private static string OpenHour(CGameState state)
+	private static string OpenHour(CGameState state, OpenHOI3.Sim.Playthrough.CPlaythroughOpenHour open)
 	{
-		OpenHOI3.Sim.Playthrough.CPlaythroughOpenHour open = state.Playthrough.OpenHour(state);
 		return $"{open.NewUnits.Count} units and {open.NewBrigades.Count} brigades new, {open.Units.Count} units and {open.Brigades.Count} brigades"
 			+ $" changed or gone [{string.Join(" ", open.Units.Select(u => u.Unit))}], {open.RemovedTold.Count} told gone,"
-			+ $" wars known {(open.Wars < 0 ? "all" : open.Wars.ToString())} of {state.Wars.Count}, {open.WarSides.Count} wars' sides changed,"
-			+ $" {open.UnseenSunk} ships sunk unseen";
+			+ $" wars known {(open.Wars < 0 ? "all" : open.Wars.ToString())} of {state.Wars.Count}, {open.WarSides.Count} wars' sides changed"
+			+ $" [{string.Join(" ", open.WarSides.Select(w => w.War))}], {open.UnseenSunk} ships sunk unseen";
+	}
+
+	/// <summary>
+	/// The record's open hour in full, an entry a line in the order it keeps them: each unit and brigade with all it holds
+	/// - owner, province, higher unit, leader, name - and each war's sides, so that two alike are alike in every figure.
+	/// </summary>
+	private static List<string> OpenHourEntries(OpenHOI3.Sim.Playthrough.CPlaythroughOpenHour open)
+	{
+		var entries = new List<string>();
+		entries.AddRange(open.NewUnits.Select(unit => $"new unit {unit}"));
+		entries.AddRange(open.Units.Select(u => $"unit {u.Unit}: owner {u.Owner}, province {u.Location}, higher unit {u.Parent}, leader {u.Leader}, name \"{u.Name}\""));
+		entries.AddRange(open.RemovedTold.Select(unit => $"told gone {unit}"));
+		entries.AddRange(open.NewBrigades.Select(brigade => $"new brigade {brigade}"));
+		entries.AddRange(open.Brigades.Select(b => $"brigade {b.Brigade} in unit {b.Unit}"));
+		entries.Add($"wars known {open.Wars}");
+		entries.AddRange(open.WarSides.Select(w => $"war {w.War}{(w.Ended ? ", over" : "")}: attackers {string.Join(" ", w.Attackers)}; defenders {string.Join(" ", w.Defenders)}"));
+		entries.Add($"ships sunk unseen {open.UnseenSunk}");
+		return entries;
 	}
 
 	private static string? Option(string[] args, string prefix)
