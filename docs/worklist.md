@@ -49,7 +49,7 @@ then, if wanted, the air and the fleets.
 pages for wars, campaigns, lists of battles, battles, commanders, units, ships, provinces, pockets and countries; drawn in
 the client and checked with `--click` as far as a scripted click reaches; **its links, event texts, back and forward,
 sorting and search are to be tried by hand**. Left: links from the game's own windows (Shift+F9 opens what is
-selected); a battle's place and a unit's route on the map; succession boxes. English only, and no export, by this fork's
+selected); a unit's route drawn on the map (Show on map centres on a page's place); succession boxes. English only, and no export, by this fork's
 choice.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what

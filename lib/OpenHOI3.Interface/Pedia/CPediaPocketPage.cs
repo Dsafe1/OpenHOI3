@@ -68,6 +68,7 @@ public static class CPediaPocketPage
 			Kind = w.Text("OHP_KIND_POCKET", "Encirclement"),
 			From = war != 0 ? Join(Plain(w.Text("OHP_PART_OF", "Part of the ")), War(r, war)) : new(),
 			InfoboxTitle = name,
+			MapProvince = started[row, CPediaRecord.C(started, "province")],
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_DATE", "Date"), Value = Plain(end < 0 ? w.Date(formed) + " – " + w.Text("OHP_ONGOING", "ongoing") : w.Span(formed, end)) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_LOCATION", "Location"), Value = Province(r, started[row, CPediaRecord.C(started, "province")]) });

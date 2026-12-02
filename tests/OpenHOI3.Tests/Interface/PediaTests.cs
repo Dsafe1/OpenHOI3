@@ -108,6 +108,7 @@ public class PediaTests
 
 		Assert.NotNull(page);
 		Assert.Equal("Battle of Mlawa", page!.Title);
+		Assert.Equal(1, page.MapProvince);
 		string infobox = string.Join("|", page.Infobox.Select(row => row.Label + ":" + string.Concat((row.Value ?? row.Left ?? new()).Select(r => r.Text))
 			+ string.Concat((row.Right ?? new()).Select(r => r.Text))));
 		Assert.Contains("Germany", infobox);
@@ -146,6 +147,11 @@ public class PediaTests
 		(CGameState state, CPedia pedia) = Mlawa();
 		CPediaPage province = pedia.Page(state, new CPediaAddress(EPediaKind.Province, "1"))!;
 		Assert.Equal("Mlawa", province.Title);
+		Assert.Equal(1, province.MapProvince);
+		// A unit's place is where the record last saw it: made at Mlawa, never moved.
+		Assert.Equal(1, pedia.Page(state, new CPediaAddress(EPediaKind.Unit, "1"))!.MapProvince);
+		// A list has no place.
+		Assert.Equal(0, pedia.Page(state, new CPediaAddress(EPediaKind.Battles, "war-1"))!.MapProvince);
 		Assert.Contains("One battle was fought on it, and it never changed hands.", Body(province));
 
 		CPediaPage list = pedia.Page(state, new CPediaAddress(EPediaKind.Battles, "war-1"))!;

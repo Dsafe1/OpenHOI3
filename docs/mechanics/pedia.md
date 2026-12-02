@@ -128,6 +128,12 @@ is not in the record. One whose title is not localised is named by its key; one 
 
 ## 5. The window
 
+**Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
+which only moves the camera and may while hours run) and steps the window aside to show it; F9 brings the same page
+back. The place is a battle's province, a province, a pocket's, a campaign's first battle's, a country's capital, and a
+unit's last known place - where it was lost, else where the record last saw it move (`unit_moved`), else where it was
+made - a ship's being its last fleet's. A list, a war, a politician have none.
+
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CModWindows.SetTypeface`, `ArmyGreen`): a
 bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh - over the page, its text left and its
 infobox right; links in running text (`ImGui.TextLink`); flags from `gfx/flags/<TAG>.tga`; a picture at the top of the
@@ -136,7 +142,8 @@ and time ticks of months or years as the span suits. A table's figure columns ar
 sortable table sorts by a heading's click, again the other way. A new page opens at its top. A run with a text behind
 it - an event - opens and shuts as the button goes down, by the window's own count of what is open: the library's tree
 node opens on the press over its arrow and on the release over its label, and one click opened and shut it again. The mouse's back and
-forward buttons and Alt with an arrow step back and forward. A page is made only while the game runs no hours
+forward buttons and Alt with an arrow step back and forward. The window is kept on the screen: the library remembers where it stood and how large it was, which on a smaller screen
+than the last put it partly off it. A page is made only while the game runs no hours
 (`CSession.GameBusy`), and kept and drawn every frame; it is made again on Refresh and on every move. A page takes 1 to
 70 ms to make from a 1942 save (`OpenHOI3.SaveCheck pedia`).
 
@@ -163,5 +170,4 @@ forward buttons and Alt with an arrow step back and forward. A page is made only
 - A page is made from the record as it stands when the page is asked for: opening one in a running game reads what the
   record has gathered since the last (tens of milliseconds on a 1942 save), and waits for a pause between hours. A
   search reads nothing again; it takes what the last page read.
-- A battle's place and a unit's route on the map: the record holds every move (`unit_moved`), so a page could centre
-  the map on its place or draw the route.
+- A unit's route on the map: the record holds every move (`unit_moved`); a map layer could draw it.

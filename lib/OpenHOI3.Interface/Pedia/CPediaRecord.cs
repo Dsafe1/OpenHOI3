@@ -124,6 +124,27 @@ public sealed class CPediaRecord
 		return men;
 	}
 
+	/// <summary>
+	/// Where a unit was last: where it was lost, else where the record last saw it move to, else where it was made; 0
+	/// where the record knows none of these.
+	/// </summary>
+	public int LastPlace(int unit)
+	{
+		CPlaythroughTable removed = T("unit_removed"), moved = T("unit_moved"), created = T("unit_created");
+		int gone = removed.Where(C(removed, "unit"), unit).LastOrDefault(-1);
+		if (gone >= 0 && removed[gone, C(removed, "province")] > 0)
+		{
+			return removed[gone, C(removed, "province")];
+		}
+		int last = moved.Where(C(moved, "unit"), unit).LastOrDefault(-1);
+		if (last >= 0)
+		{
+			return moved[last, C(moved, "province")];
+		}
+		int made = created.Where(C(created, "unit"), unit).FirstOrDefault(-1);
+		return made >= 0 ? created[made, C(created, "province")] : 0;
+	}
+
 	private HashSet<int>? _divisions;
 
 	/// <summary>Whether a unit is a division: what men under arms count - not a fleet, a wing, or a headquarters' own.</summary>

@@ -64,6 +64,8 @@ public static class CPediaShipPage
 			InfoboxTitle = name,
 			Picture = type.Length > 0 ? "GFX_counter_" + type : null,
 			PictureSymbol = true,
+			// Where its fleet - the last it sailed in - was last seen.
+			MapProvince = fleets.Count > 0 ? r.LastPlace(fleets[^1].Fleet) : 0,
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_TYPE", "Type"), Value = Plain(type.Length > 0 ? w.Game(type) : "–") });

@@ -42,6 +42,9 @@ public sealed class CPediaPage
 	/// <summary>Whether only the middle of <see cref="Picture"/> is shown: a counter's symbol without its frame.</summary>
 	public bool PictureSymbol { get; init; }
 
+	/// <summary>The province the page's "Show on map" centres the map on, or 0 for a page with no place.</summary>
+	public int MapProvince { get; init; }
+
 	public List<CPediaInfoRow> Infobox { get; } = new();
 
 	public List<CPediaRun> Lead { get; } = new();
