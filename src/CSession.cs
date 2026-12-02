@@ -776,6 +776,8 @@ public partial class CSession : Node
 		}
 		_pediaView = new CPediaWindow();
 		_pediaView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
+		_pediaView.ShowOnMap = province => _mapView?.CentreOn(province);
 		AddChild(_pediaView);
 		var pediaWords = new Interface.Pedia.CPediaWords(_localisation.Localise);
 		_topBar?.AddPediaButton(pediaWords.Text("OHP_TOPBAR", "W"),

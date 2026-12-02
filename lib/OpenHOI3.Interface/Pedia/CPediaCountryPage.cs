@@ -95,6 +95,7 @@ public static class CPediaCountryPage
 			Flag = tag,
 			InfoboxTitle = name,
 			InfoboxFlag = tag,
+			MapProvince = country.Capital,
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_CAPITAL", "Capital"), Value = Province(r, country.Capital) });
 		if (!exists)

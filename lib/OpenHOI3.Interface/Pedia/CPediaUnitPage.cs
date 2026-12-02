@@ -64,6 +64,7 @@ public static class CPediaUnitPage
 			// Its counter's symbol, as the map draws it: the sprite of its first brigade's, ship's or wing's type.
 			Picture = r.CounterType(id) is { Length: > 0 } counter ? "GFX_counter_" + counter : null,
 			PictureSymbol = true,
+			MapProvince = r.LastPlace(id),
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_TYPE", "Type"), Value = Plain(CPediaWords.Capital(kindName)) });

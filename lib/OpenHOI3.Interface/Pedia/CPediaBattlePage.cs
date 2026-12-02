@@ -78,6 +78,7 @@ public static class CPediaBattlePage
 			Kind = w.Text("OHP_KIND_BATTLE", "Battle · $KIND$", ("KIND", kind)),
 			From = first.War != 0 ? Join(Plain(w.Text("OHP_PART_OF", "Part of the ")), War(r, first.War)) : new(),
 			InfoboxTitle = r.BattleName(battle),
+			MapProvince = first.Province,
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_DATE", "Date"),
 			Value = Plain(over ? w.Span(first.Start, end) : w.Date(first.Start) + " – " + w.Text("OHP_ONGOING", "ongoing")) });

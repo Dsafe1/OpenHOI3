@@ -36,6 +36,7 @@ public static class CPediaProvincePage
 			From = owner.Length > 0 ? Join(Plain(w.Text("OHP_PROVINCE_OF", "A province of ")), Country(r, owner)) : new(),
 			Flag = owner.Length > 0 ? owner : null,
 			InfoboxTitle = name,
+			MapProvince = id,
 		};
 		if (owner.Length > 0)
 		{

@@ -41,6 +41,10 @@ public sealed partial class CPediaWindow : Node
 	private List<(CPediaAddress Address, string Name, string Kind)> _found = new();
 	private CPediaAddress? _go;
 	private int _id;
+	private int _mapWanted;
+
+	/// <summary>Centres the map on a province: the session's map, given when the window is made.</summary>
+	public Action<int>? ShowOnMap { get; set; }
 	/// <summary>The runs with a text behind them that are open, by page and their place among such runs on it.</summary>
 	private readonly HashSet<string> _open = new();
 	private int _detail;
@@ -177,6 +181,19 @@ public sealed partial class CPediaWindow : Node
 		ImGui.SetNextWindowSize(new Vec2(1040, 760), ImGuiCond.FirstUseEver);
 		if (ImGui.Begin("OpenHOI3Pedia###openhoi3pedia", ref open))
 		{
+			// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
+			// screen than the last put it partly off it.
+			Vec2 screen = ImGui.GetIO().DisplaySize, at = ImGui.GetWindowPos(), size = ImGui.GetWindowSize();
+			Vec2 fitted = new(Math.Min(size.X, screen.X), Math.Min(size.Y, screen.Y));
+			Vec2 placed = new(Math.Clamp(at.X, 0, Math.Max(0, screen.X - fitted.X)), Math.Clamp(at.Y, 0, Math.Max(0, screen.Y - fitted.Y)));
+			if (fitted != size)
+			{
+				ImGui.SetWindowSize(fitted);
+			}
+			if (placed != at)
+			{
+				ImGui.SetWindowPos(placed);
+			}
 			_id = 0;
 			_detail = 0;
 			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
@@ -221,6 +238,13 @@ public sealed partial class CPediaWindow : Node
 		{
 			_go = null;
 			Navigate(go, remember: true);
+		}
+		if (_mapWanted > 0)
+		{
+			int province = _mapWanted;
+			_mapWanted = 0;
+			_shown = false;
+			ShowOnMap?.Invoke(province);
 		}
 	}
 
@@ -327,6 +351,20 @@ public sealed partial class CPediaWindow : Node
 		ImGui.SetWindowFontScale(1.7f);
 		ImGui.TextUnformatted(page.Title);
 		ImGui.SetWindowFontScale(1f);
+		// A page with a place: the map centred on it, and the window stepped aside to show it; F9 brings the page back.
+		if (page.MapProvince > 0 && ShowOnMap is not null)
+		{
+			string label = _pedia.Words.Text("OHP_SHOW_ON_MAP", "Show on map");
+			ImGui.SameLine(Math.Max(ImGui.GetCursorPosX() + 12, width - ImGui.CalcTextSize(label).X - 8));
+			if (ImGui.Button(label + "##map"))
+			{
+				_mapWanted = page.MapProvince;
+			}
+			if (ImGui.IsItemHovered())
+			{
+				ImGui.SetTooltip(_pedia.Words.Text("OHP_SHOW_ON_MAP_TIP", "Centre the map here and step the window aside; F9 brings this page back."));
+			}
+		}
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();

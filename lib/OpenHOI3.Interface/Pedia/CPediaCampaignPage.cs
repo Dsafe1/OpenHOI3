@@ -79,6 +79,7 @@ public static class CPediaCampaignPage
 			Kind = w.Text("OHP_KIND_CAMPAIGN", "Campaign"),
 			From = Join(Plain(w.Text("OHP_PART_OF", "Part of the ")), War(r, c.War)),
 			InfoboxTitle = c.Display,
+			MapProvince = c.Engagements[0].Province,
 		};
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_DATE", "Date"), Value = Plain(w.Span(from, to)) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_BATTLES", "Battles"), Value = Plain(c.Battles.Count.ToString()) });
