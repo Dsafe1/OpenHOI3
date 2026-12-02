@@ -44,7 +44,7 @@ public static class CPediaProvincePage
 		}
 		if (controller.Length > 0 && controller != owner)
 		{
-			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_HELD_BY", "Held by"), Value = Country(r, controller) });
+			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_HELD_BY", "Occupied by"), Value = Country(r, controller) });
 		}
 		if (province.Terrain is { } terrain)
 		{
@@ -64,13 +64,13 @@ public static class CPediaProvincePage
 		page.Lead.AddRange(province.IsSea
 			? w.Runs("OHP_SEA_LEAD", "$NAME$ is a sea zone. ", ("NAME", Bold(name)))
 			: w.Runs("OHP_PROVINCE_LEAD", "$NAME$ is a province$OF$$POINTS$. ", ("NAME", Bold(name)),
-				("OF", owner.Length > 0 ? Join(Plain(w.Text("OHP_OF", " of ")), Country(r, owner)) : new()),
+				("OF", owner.Length > 0 ? Join(Plain(w.Text("OHP_OF", " of ")), Prose(r, owner)) : new()),
 				("POINTS", Plain(province.Points > 0 ? w.Text("OHP_PROVINCE_POINTS", ", worth $N$ victory points", ("N", province.Points.ToString())) : ""))));
 		if (controller.Length > 0 && controller != owner)
 		{
-			page.Lead.AddRange(w.Runs("OHP_PROVINCE_HELD", "It is held by $C$. ", ("C", Country(r, controller))));
+			page.Lead.AddRange(w.Runs("OHP_PROVINCE_HELD", "It is occupied by $C$. ", ("C", Prose(r, controller))));
 		}
-		page.Lead.AddRange(Plain(CPediaWords.Capital(w.Text("OHP_PROVINCE_RECORD", "$B$ fought on it, and $HANDS$.",
+		page.Lead.AddRange(Plain(CPediaWords.Capital(w.Text("OHP_PROVINCE_RECORD", "$B$ fought there, and $HANDS$.",
 			("B", battles.Count == 1 ? w.Text("OHP_ONE_BATTLE_WAS", "one battle was") : w.Text("OHP_N_BATTLES_WERE", "$N$ battles were", ("N", w.CountNone(battles.Count)))),
 			("HANDS", control.Count == 0 ? w.Text("OHP_NEVER_CHANGED_HANDS", "it never changed hands")
 				: w.Text("OHP_CHANGED_HANDS", "it changed hands $N$", ("N", w.Times(control.Count))))))));
@@ -94,7 +94,17 @@ public static class CPediaProvincePage
 			section.Blocks.Add(new CPediaBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		if (control.Count > 0)
+		// A change of hands or two is told; more are a table.
+		if (control.Count is > 0 and <= 2)
+		{
+			var hands = new List<CPediaRun>();
+			foreach ((long hour, string from, string to) in control)
+			{
+				hands.AddRange(w.Runs("OHP_PROVINCE_CHANGE", "On $DATE$ it passed from $FROM$ to $TO$. ", ("DATE", Plain(w.Date(hour))), ("FROM", Prose(r, from)), ("TO", Prose(r, to))));
+			}
+			page.Sections.Add(new CPediaSection(w.Text("OHP_SECTION_HANDS", "Changes of hands")).Text(hands));
+		}
+		else if (control.Count > 2)
 		{
 			var table = new CPediaTable();
 			table.Columns.AddRange(new[] { (w.Text("OHP_COL_DATE", "Date"), false), (w.Text("OHP_COL_FROM", "From"), false), (w.Text("OHP_COL_TO", "To"), false) });
@@ -108,7 +118,7 @@ public static class CPediaProvincePage
 		}
 		if (pocketRows.Count > 0 || lost.Count > 0 || told.Count > 0)
 		{
-			var section = new CPediaSection(w.Text("OHP_SECTION_ALSO_HERE", "Also here"));
+			var section = new CPediaSection(w.Text("OHP_SECTION_ALSO_HERE", "Pockets, units lost and events"));
 			foreach (int row in pocketRows)
 			{
 				section.Text(Join(Plain("• "), new List<CPediaRun> { new(CPediaPocketPage.Name(r, row),

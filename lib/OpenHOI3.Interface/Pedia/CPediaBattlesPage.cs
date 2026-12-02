@@ -47,9 +47,9 @@ public static class CPediaBattlesPage
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_BATTLES", "Battles"), Value = Plain(CPediaWords.Figure(battles.Count)) });
 		foreach (var kind in battles.GroupBy(b => r.Eng(b).Kind).OrderByDescending(g => g.Count()))
 		{
-			page.Infobox.Add(new CPediaInfoRow { Label = CPediaWarPage.KindName(w, kind.Key), Value = Plain(CPediaWords.Figure(kind.Count())) });
+			page.Infobox.Add(new CPediaInfoRow { Label = CPediaWords.Capital(CPediaWarPage.KindName(w, kind.Key)), Value = Plain(CPediaWords.Figure(kind.Count())) });
 		}
-		page.Lead.AddRange(Plain(w.Text("OHP_BATTLES_LEAD", "Every battle, as this playthrough counts them - each the engagements at one place a week apart at most, a month at a city. A heading sorts the table.")));
+		page.Lead.AddRange(Plain(w.Text("OHP_BATTLES_LEAD", "Every battle of it. Engagements at one place no more than a week apart - a month at a city - count as one battle.")));
 
 		var table = new CPediaTable { Sortable = true };
 		table.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_BEGAN", "Began"), false), (w.Text("OHP_COL_DAYS", "Days"), true),
@@ -79,6 +79,37 @@ public static class CPediaBattlesPage
 		section.Blocks.Add(new CPediaBlock { Table = table, Note = w.Text("OHP_NOTE_MEN_LAND", "Men lost in land battles only: a point of a brigade's strength is a hundred men.") });
 		page.Sections.Add(section);
 		return page;
+	}
+
+	/// <summary>
+	/// The bloodiest battles of a war or a campaign, a section of their body as both have it: each with its dates, its
+	/// victor and the men lost, and a link to the list of every battle.
+	/// </summary>
+	public static CPediaSection MajorBattles(CPediaRecord r, IEnumerable<int> battles, CPediaAddress all, int count)
+	{
+		CPediaWords w = r.Words;
+		var section = new CPediaSection(w.Text("OHP_SECTION_MAJOR_BATTLES", "Major battles"));
+		section.Text(Join(Plain(w.Text("OHP_MAJOR_LEAD", "The bloodiest battles on land; ")),
+			new List<CPediaRun> { new(w.Text("OHP_ALL_BATTLES", "all $N$ battles", ("N", CPediaWords.Figure(count))), all) },
+			Plain(w.Text("OHP_IN_A_LIST", " are in a list of their own."))));
+		var table = new CPediaTable();
+		table.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_DATES", "Dates"), false),
+			(w.Text("OHP_COL_VICTOR", "Victor"), false), (w.Text("OHP_COL_MEN_LOST", "Men lost"), true) });
+		foreach (int battle in battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).Take(10))
+		{
+			table.Rows.Add((new List<List<CPediaRun>> { Battle(r, battle), Plain(w.Span(r.Eng(battle).Start, r.BattleEnd(battle))),
+				Plain(VictorName(r, battle)), Plain(CPediaWords.Figure(r.LandMenLost(battle))) }, false));
+		}
+		section.Blocks.Add(new CPediaBlock { Table = table });
+		return section;
+	}
+
+	/// <summary>A battle's victor as a table names it: the winning camp's adjective, else inconclusive or ongoing.</summary>
+	public static string VictorName(CPediaRecord r, int battle)
+	{
+		int victor = r.Victor(battle);
+		return victor != 0 ? r.Adjective(r.CampCountries(battle, victor).FirstOrDefault() ?? "")
+			: r.BattleOver(battle) ? r.Words.Text("OHP_INCONCLUSIVE", "Inconclusive") : r.Words.Text("OHP_ONGOING_CAP", "Ongoing");
 	}
 
 	/// <summary>A link to a campaign's page.</summary>

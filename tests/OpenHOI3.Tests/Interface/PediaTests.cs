@@ -115,7 +115,9 @@ public class PediaTests
 		Assert.Contains("Poland", infobox);
 		Assert.Contains("400 men900 men", infobox);
 		Assert.Contains("German victory", infobox);
-		Assert.Contains("German forces attacked the Polish positions and carried them; they lost 400 men, the Polish side 900 men.", Body(page));
+		// The battle told in words, its figures in the infobox and the statistics' table.
+		Assert.Contains("German forces attacked the Polish positions and carried them.", Body(page));
+		Assert.Contains("400 men", string.Concat(page.Statistics.Single(s => s.Heading == "Engagements").Blocks[0].Table!.Rows[0].Cells[3].Select(x => x.Text)));
 		CPediaSection order = page.Statistics.Single(s => s.Heading == "Order of battle");
 		Assert.Equal(new[] { "German", "Polish" }, order.Blocks.Select(b => b.Subheading));
 		Assert.Equal("1. Infanterie-Division", order.Blocks[0].Table!.Rows[0].Cells[0][0].Text);
@@ -134,7 +136,7 @@ public class PediaTests
 		string body = Body(page);
 		Assert.Contains("one war, one battle, no commanders, two units and two countries", body);
 		Assert.Contains("You play Germany.", body);
-		Assert.Contains("The Battle of Mlawa, fought 1 September 1939 between Germany and Poland, was the bloodiest battle of the playthrough: 1,300 men fell", body);
+		Assert.Contains("The Battle of Mlawa, fought 1 September 1939 between Germany and Poland, was the bloodiest battle of the playthrough: 1,300 men were lost", body);
 		// A game watched with nobody played: no "You play", no country of the player's in the box.
 		CPediaPage watched = pedia.Page(state, CPediaAddress.Main, "")!;
 		Assert.DoesNotContain("You play", Body(watched));
@@ -152,7 +154,7 @@ public class PediaTests
 		Assert.Equal(1, pedia.Page(state, new CPediaAddress(EPediaKind.Unit, "1"))!.MapProvince);
 		// A list has no place.
 		Assert.Equal(0, pedia.Page(state, new CPediaAddress(EPediaKind.Battles, "war-1"))!.MapProvince);
-		Assert.Contains("One battle was fought on it, and it never changed hands.", Body(province));
+		Assert.Contains("One battle was fought there, and it never changed hands.", Body(province));
 
 		CPediaPage list = pedia.Page(state, new CPediaAddress(EPediaKind.Battles, "war-1"))!;
 		CPediaTable table = list.Sections.Single().Blocks.Single().Table!;
@@ -200,14 +202,15 @@ public class PediaTests
 
 		CPediaPage minister = pedia.Page(state, new CPediaAddress(EPediaKind.Minister, "GER-1"))!;
 		Assert.Equal("Erster Minister", minister.Title);
-		Assert.Contains("serves as head_of_state", Says(minister.Lead));
+		Assert.Contains("has been its head_of_state since", Says(minister.Lead));
 		Assert.Null(pedia.Page(state, new CPediaAddress(EPediaKind.Minister, "GER-9")));
 
 		CPediaPage countries = pedia.Page(state, CPediaAddress.Parse("ohp://countries")!.Value, "GER")!;
 		CPediaTable table = countries.Sections.Single().Blocks.Single().Table!;
 		Assert.Equal(new[] { "Germany", "Poland" }, table.Keys.Select(k => (string)k[0]).OrderBy(n => n));
 		CPediaPage main = pedia.Page(state, CPediaAddress.Main, "GER")!;
-		Assert.Contains(main.Lead, run => run.Link is { Kind: EPediaKind.Countries });
+		Assert.Contains(main.Sections.SelectMany(x => x.Blocks).SelectMany(b => b.Paragraph ?? new()), run => run.Link is { Kind: EPediaKind.Countries });
+		Assert.True(main.SplitAt > 0);
 	}
 
 	[Fact]

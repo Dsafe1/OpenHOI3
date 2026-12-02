@@ -46,11 +46,13 @@ the decisions' hour slider and trees - the window cannot be driven by `--click`.
 then, if wanted, the air and the fleets.
 
 **OpenHOI3Pedia, 2026-12-02** (`mechanics/pedia.md`): the record read in the game as an encyclopedia - a main page and
-pages for wars, campaigns, lists of battles, battles, commanders, units, ships, provinces, pockets and countries; drawn in
-the client and checked with `--click` as far as a scripted click reaches; **its links, event texts, back and forward,
-sorting and search are to be tried by hand**. Left: links from the game's own windows (Shift+F9 opens what is
-selected); a unit's route drawn on the map (Show on map centres on a page's place); succession boxes. English only, and no export, by this fork's
-choice.
+pages for wars, campaigns, lists of battles, battles, commanders, politicians, units, ships, provinces, pockets and
+countries; drawn in the client and checked with `--click` as far as a scripted click reaches; **its links, event texts,
+back and forward, sorting and search are to be tried by hand**. Reviewed the same day by three readers - structure, the
+record's use, the English - and mended: losses by what lost them, battles split where the ground changed hands,
+campaigns named by whose land, one table where two repeated each other, a war's convoys and attrition, a unit's road and
+losses by cause, a country's economy and research, a two-column main page. Left: links from the game's own windows
+(Shift+F9 opens what is selected); a unit's road drawn on the map. English only, and no export, by this fork's choice.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

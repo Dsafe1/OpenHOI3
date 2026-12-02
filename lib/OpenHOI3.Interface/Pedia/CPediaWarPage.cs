@@ -60,13 +60,24 @@ public static class CPediaWarPage
 		CPediaLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : new CPediaLosses();
 		var battleMen = new Dictionary<int, long[]>();
 		var led = new Dictionary<int, HashSet<int>>();
+		var ledSide = new Dictionary<int, int>();
 		foreach (int number in engagements)
 		{
 			var e = r.Eng(number);
 			int battle = r.BattleOf(number);
-			foreach (int leader in new[] { e.AttackerLeader, e.DefenderLeader }.Where(l => l != 0))
+			foreach ((int leader, int gameSide) in new[] { (e.AttackerLeader, 1), (e.DefenderLeader, 2) })
 			{
+				if (leader == 0 || !r.LeaderFits(leader, e.Kind))
+				{
+					continue;
+				}
 				(led.TryGetValue(leader, out var set) ? set : led[leader] = new HashSet<int>()).Add(battle);
+				// The war's side he fought on, by his camp's first country - not his country now, which may have changed.
+				string campCountry = r.CampCountries(battle, r.Camp(number, gameSide)).FirstOrDefault() ?? "";
+				if (members.TryGetValue(campCountry, out var m))
+				{
+					ledSide.TryAdd(leader, m.Side);
+				}
 			}
 			if (e.Kind != ECombatKind.Land)
 			{
@@ -83,7 +94,7 @@ public static class CPediaWarPage
 
 		// Commanders of a side, the first of each service, so the army's are not lost under the air force's.
 		List<int> Commanders(List<string> side, OpenHOI3.Sim.Leaders.ELeaderType? type = null) => led
-			.Where(pair => r.State.Leaders.TryGetValue(pair.Key, out var l) && l.Country is { } c && side.Contains(c.Value) && (type is null || l.Type == type))
+			.Where(pair => r.State.Leaders.TryGetValue(pair.Key, out var l) && ledSide.GetValueOrDefault(pair.Key) == (side == side1 ? 1 : 2) && (type is null || l.Type == type))
 			.OrderByDescending(pair => pair.Value.Count).ThenBy(pair => pair.Key).Select(pair => pair.Key).ToList();
 
 		var page = new CPediaPage(new CPediaAddress(EPediaKind.War, war.ToString()), r.WarName(war))
@@ -93,18 +104,26 @@ public static class CPediaWarPage
 			InfoboxTitle = r.WarName(war),
 		};
 		long begun = startRow >= 0 ? started.Hours[startRow] : 0;
-		string dates = (startRow >= 0 ? w.Date(begun) : "?") + " – " + (endRow >= 0 ? w.Date(endedWar.Hours[endRow]) : w.Text("OHP_ONGOING", "ongoing"));
+		string dates = (startRow >= 0 ? w.Date(begun) : w.Text("OHP_BEFORE_DATE", "before $DATE$", ("DATE", w.Date(r.Began)))) + " – "
+			+ (endRow >= 0 ? w.Date(endedWar.Hours[endRow]) : w.Text("OHP_ONGOING", "ongoing"));
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_DATE", "Date"), Value = Plain(dates) });
-		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_RESULT", "Result"), Value = Plain(endRow >= 0 ? w.Text("OHP_ENDED", "Ended") : w.Text("OHP_ONGOING_CAP", "Ongoing")) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CPediaInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
 		List<CPediaRun> LeaderLines(List<int> leaders) => leaders.Take(3).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
+		// Its leading countries' heads of state first, as an encyclopedia lists a war's leaders, then its foremost commanders.
+		List<CPediaRun> Heads(string lead)
+		{
+			var country = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(lead));
+			return country is not null && country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var head)
+				? Join(Minister(r, lead, head.Id), Plain("\n")) : new();
+		}
 		List<int> Foremost(List<string> side) => new[] { OpenHOI3.Sim.Leaders.ELeaderType.Land, OpenHOI3.Sim.Leaders.ELeaderType.Sea, OpenHOI3.Sim.Leaders.ELeaderType.Air }
 			.SelectMany(t => Commanders(side, t).Take(1)).ToList();
-		page.Infobox.Add(new CPediaInfoRow { Left = LeaderLines(Foremost(side1)), Right = LeaderLines(Foremost(side2)) });
+		page.Infobox.Add(new CPediaInfoRow { Left = Join(Heads(lead1), LeaderLines(Foremost(side1))), Right = Join(Heads(lead2), LeaderLines(Foremost(side2))) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		List<CPediaRun> Lost(CPediaLosses t) => Plain(w.Text("OHP_MEN_AND_SHIPS", "$MEN$ men\n$SHIPS$ ships", ("MEN", CPediaWords.Figure(t.Men)), ("SHIPS", CPediaWords.Figure(t.Ships + t.Convoy))));
+		List<CPediaRun> Lost(CPediaLosses t) => Plain(w.Text("OHP_MEN_AND_SHIPS", "$MEN$ men\n$SHIPS$\n$CONVOY$", ("MEN", CPediaWords.Figure(t.Men)),
+			("SHIPS", w.Counted(t.Ships, "OHP_N_WARSHIPS", "warship", "warships", none: true)), ("CONVOY", w.Counted(t.Convoy, "OHP_N_CONVOY_SHIPS", "convoy ship", "convoy ships", none: true))));
 		page.Infobox.Add(new CPediaInfoRow { Left = Lost(total1), Right = Lost(total2) });
 
 		// The lead.
@@ -114,14 +133,29 @@ public static class CPediaWarPage
 				("WAR", Bold(r.WarName(war))), ("DATE", Plain(w.Date(begun))), ("A", Country(r, lead1)), ("B", Country(r, lead2)))
 			: w.Runs("OHP_WAR_LEAD_BEFORE", "The $WAR$, between $A$ and $B$, was already being fought when this playthrough's record began on $DATE$. ",
 				("WAR", Bold(r.WarName(war))), ("DATE", Plain(w.Date(r.Began))), ("A", Country(r, lead1)), ("B", Country(r, lead2))));
-		int more1 = side1.Count - 1, more2 = side2.Count - 1;
-		if (more1 > 0 || more2 > 0)
+		// Who joined each side, by name: the most important three, by what they lost in it.
+		List<CPediaRun> Joined(List<string> side, string lead)
 		{
-			string Joined(int n, string lead) => w.Text("OHP_WAR_JOINED", "$N$ joined $C$'s side", ("N", w.Counted(n, "OHP_N_MORE_COUNTRIES", "more country", "more countries")),
-				("C", r.Country(lead)));
-			page.Lead.AddRange(Plain(CPediaWords.Capital(more1 > 0 && more2 > 0
-				? Joined(more1, lead1) + w.Text("OHP_AND_PLAIN", ", and ") + Joined(more2, lead2) + ". "
-				: Joined(more1 > 0 ? more1 : more2, more1 > 0 ? lead1 : lead2) + ". ")));
+			var others = side.Where(t => t != lead).OrderByDescending(t => Of(t).Men).ThenBy(t => t).ToList();
+			var named = others.Take(3).Select(t => Prose(r, t)).ToList();
+			return others.Count == 0 ? new()
+				: w.Runs(others.Count > 3 ? "OHP_WAR_JOINED_AMONG" : "OHP_WAR_JOINED_ALL", others.Count > 3 ? "$N$ joined $C$, among them $LIST$" : "$LIST$ joined $C$",
+					("N", Plain(CPediaWords.Capital(w.Counted(others.Count, "OHP_N_OTHER_COUNTRIES", "other country", "other countries")))), ("C", Prose(r, lead)), ("LIST", List(w, named)));
+		}
+		List<CPediaRun> joined1 = Joined(side1, lead1), joined2 = Joined(side2, lead2);
+		if (joined1.Count > 0 && joined2.Count > 0)
+		{
+			page.Lead.AddRange(Join(joined1, Plain(w.Text("OHP_SEMICOLON", "; "))));
+			var second = joined2.ToList();
+			if (second.Count > 0 && second[0].Text.Length > 0 && second[0].Link is null)
+			{
+				second[0] = second[0] with { Text = char.ToLowerInvariant(second[0].Text[0]) + second[0].Text[1..] };
+			}
+			page.Lead.AddRange(Join(second, Plain(". ")));
+		}
+		else if (joined1.Count + joined2.Count > 0)
+		{
+			page.Lead.AddRange(Join(joined1.Count > 0 ? joined1 : joined2, Plain(". ")));
 		}
 		string across = w.Counted(battles.Count, "OHP_N_BATTLES", "battle", "battles", none: true);
 		page.Lead.AddRange(w.Runs(endRow >= 0 ? "OHP_WAR_LEAD_ENDED" : "OHP_WAR_LEAD_GOING",
@@ -129,6 +163,7 @@ public static class CPediaWarPage
 			("END", Plain(endRow >= 0 ? w.Date(endedWar.Hours[endRow]) : "")), ("DATE", Plain(w.Date(r.State.Date))), ("N", Plain(across))));
 
 		AddCampaigns(r, page, war, battles.Count);
+		page.Sections.Add(CPediaBattlesPage.MajorBattles(r, battles, new CPediaAddress(EPediaKind.Battles, $"war-{war}"), battles.Count));
 		CPediaPocketPage.AddPockets(r, page, war);
 
 		// Casualties and commanders, told.
@@ -137,11 +172,20 @@ public static class CPediaWarPage
 		casualties.Text(Join(
 			w.Runs("OHP_WAR_CASUALTIES", "In its battles on land the war cost $A$ and its allies $N$ men, and $B$ and its allies $M$. ",
 				("A", Plain(r.Country(lead1))), ("N", Plain(CPediaWords.Figure(total1.Men))), ("B", Plain(r.Country(lead2))), ("M", Plain(CPediaWords.Figure(total2.Men)))),
-			heaviest is null || Of(heaviest).Men == 0 ? new() : w.Runs("OHP_WAR_HEAVIEST", "$C$ lost the most, $N$ men. ", ("C", Country(r, heaviest)), ("N", Plain(CPediaWords.Figure(Of(heaviest).Men)))),
+			heaviest is null || Of(heaviest).Men == 0 || side1.Count + side2.Count <= 2 ? new() : w.Runs("OHP_WAR_HEAVIEST", "$C$ lost the most, $N$ men. ", ("C", Country(r, heaviest)), ("N", Plain(CPediaWords.Figure(Of(heaviest).Men)))),
 			total1.Ships + total2.Ships + total1.Convoy + total2.Convoy == 0 ? new() : w.Runs("OHP_WAR_AT_SEA", "At sea $N$ went down in battle and $M$ were lost from convoys.",
 				("N", Plain(w.Counted(total1.Ships + total2.Ships, "OHP_N_WARSHIPS", "warship", "warships", none: true))),
 				("M", Plain(w.Counted(total1.Convoy + total2.Convoy, "OHP_N_SHIPS", "ship", "ships", none: true))))));
+		long warEnd = endRow >= 0 ? endedWar.Hours[endRow] : r.State.TotalHours;
+		long Attrition(List<string> side) => r.LossesByCause(side, begun, warEnd, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
+		long attrition1 = Attrition(side1), attrition2 = Attrition(side2);
+		if (attrition1 + attrition2 > 0)
+		{
+			casualties.Text(w.Runs("OHP_WAR_ATTRITION", "Away from the battles, attrition - the march, the cold, want of supply - cost $A$'s side $N$ men more and $B$'s side $M$.",
+				("A", Plain(r.Country(lead1))), ("N", Plain(CPediaWords.Figure(attrition1))), ("B", Plain(r.Country(lead2))), ("M", Plain(CPediaWords.Figure(attrition2)))));
+		}
 		page.Sections.Add(casualties);
+		AddConvoys(r, page, war, members);
 
 		var commanders = new CPediaSection(w.Text("OHP_SECTION_COMMANDERS", "Commanders"));
 		List<CPediaRun> Services(List<string> side)
@@ -195,25 +239,7 @@ public static class CPediaWarPage
 		byCountry.Blocks.Add(new CPediaBlock { Table = table, Note = w.Text("OHP_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 		page.Statistics.Add(byCountry);
 
-		var bloodiest = new CPediaSection(w.Text("OHP_STAT_BLOODIEST", "Bloodiest battles"));
-		var bt = new CPediaTable();
-		bt.Columns.AddRange(new[] { (w.Text("OHP_COL_BATTLE", "Battle"), false), (w.Text("OHP_COL_DATES", "Dates"), false), (w.Text("OHP_COL_ENGAGEMENTS", "Engagements"), true),
-			(w.Text("OHP_COL_ATTACKERS", "Attackers"), false), (w.Text("OHP_COL_DEFENDERS", "Defenders"), false), (w.Text("OHP_COL_VICTOR", "Victor"), false),
-			(w.Text("OHP_COL_MEN_LOST", "Men lost"), true) });
-		foreach ((int battle, long[] men) in battleMen.OrderByDescending(p => p.Value[1] + p.Value[2]).Take(10))
-		{
-			var list = r.EngagementsOf(battle);
-			int victor = r.Victor(battle);
-			bt.Rows.Add((new List<List<CPediaRun>>
-			{
-				Battle(r, battle), Plain(w.Span(r.Eng(list[0]).Start, r.BattleEnd(battle))), Plain(list.Count.ToString()),
-				List(w, r.CampCountries(battle, 1).Select(t => Country(r, t))), List(w, r.CampCountries(battle, 2).Select(t => Country(r, t))),
-				Plain(victor == 1 ? w.Text("OHP_ATTACKERS", "Attackers") : victor == 2 ? w.Text("OHP_DEFENDERS", "Defenders") : "–"),
-				Plain(CPediaWords.Figure(men[1] + men[2])),
-			}, false));
-		}
-		bloodiest.Blocks.Add(new CPediaBlock { Table = bt, Note = w.Text("OHP_NOTE_BATTLE", "A battle is every engagement at one place, each begun within a week of the last.") });
-		page.Statistics.Add(bloodiest);
+
 
 		AddFielded(r, page, members, lead1, lead2, begun, endRow >= 0 ? endedWar.Hours[endRow] : r.State.TotalHours);
 
@@ -310,5 +336,73 @@ public static class CPediaWarPage
 		var stat = new CPediaSection(w.Text("OHP_STAT_FIELDED_WAR", "Men under arms"));
 		stat.Blocks.Add(new CPediaBlock { Chart = chart, Note = w.Text("OHP_NOTE_FIELDED_WAR", "On the first of each month, every division of each side's countries while at war, wherever it stood. Each campaign's page has the men in its own theatres.") });
 		page.Statistics.Add(stat);
+	}
+
+	/// <summary>
+	/// The war on the convoys: its raids, the ships each side lost from its convoys, how often the escorts beat the raiders
+	/// off, the deadliest raiders; and in the statistics, each side's convoy ships lost month by month.
+	/// </summary>
+	private static void AddConvoys(CPediaRecord r, CPediaPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members)
+	{
+		CPediaWords w = r.Words;
+		CPlaythroughTable raids = r.T("convoy_raid");
+		var rows = raids.Where(CPediaRecord.C(raids, "war"), war);
+		if (rows.Count == 0)
+		{
+			return;
+		}
+		int Lost(int row) => raids[row, CPediaRecord.C(raids, "escorts_before")] - raids[row, CPediaRecord.C(raids, "escorts_after")]
+			+ raids[row, CPediaRecord.C(raids, "transports_before")] - raids[row, CPediaRecord.C(raids, "transports_after")];
+		int SideOf(int row) => members.TryGetValue(r.Text(raids[row, CPediaRecord.C(raids, "convoy")]), out var m) ? m.Side : 0;
+		int lost1 = rows.Where(row => SideOf(row) == 1).Sum(Lost), lost2 = rows.Where(row => SideOf(row) == 2).Sum(Lost);
+		int beaten = rows.Count(row => raids[row, CPediaRecord.C(raids, "beaten_off")] == 1);
+		string lead1 = members.Where(m => m.Value.Side == 1).Select(m => m.Key).FirstOrDefault() ?? "", lead2 = members.Where(m => m.Value.Side == 2).Select(m => m.Key).FirstOrDefault() ?? "";
+		var section = new CPediaSection(w.Text("OHP_SECTION_CONVOYS", "War on the convoys"));
+		section.Text(Plain(w.Text("OHP_CONVOYS_LEAD", "Raiders struck at convoys $N$; $A$'s side lost $L1$ from its convoys and $B$'s side $L2$. The escorts beat the raiders off $BEATEN$.",
+			("N", w.Times(rows.Count)), ("A", r.Country(lead1)), ("L1", w.Counted(lost1, "OHP_N_SHIPS", "ship", "ships", none: true)),
+			("B", r.Country(lead2)), ("L2", w.Counted(lost2, "OHP_N_SHIPS", "ship", "ships", none: true)),
+			("BEATEN", beaten == 0 ? w.Text("OHP_NEVER", "never") : w.Times(beaten)))));
+		var raiders = rows.GroupBy(row => raids[row, CPediaRecord.C(raids, "unit")]).Select(g => (Unit: g.Key, Raids: g.Count(), Sunk: g.Sum(Lost),
+			Country: r.Text(raids[g.First(), CPediaRecord.C(raids, "raider")]))).Where(x => x.Sunk > 0).OrderByDescending(x => x.Sunk).Take(8).ToList();
+		if (raiders.Count > 0)
+		{
+			var table = new CPediaTable();
+			table.Columns.AddRange(new[] { (w.Text("OHP_COL_RAIDER", "Raider"), false), (w.Text("OHP_COL_COUNTRY", "Country"), false),
+				(w.Text("OHP_COL_RAIDS", "Raids"), true), (w.Text("OHP_COL_SHIPS_SUNK", "Ships sunk"), true) });
+			foreach (var x in raiders)
+			{
+				table.Rows.Add((new List<List<CPediaRun>> { Unit(r, x.Unit), Country(r, x.Country), Plain(x.Raids.ToString()), Plain(x.Sunk.ToString()) }, false));
+			}
+			section.Blocks.Add(new CPediaBlock { Subheading = w.Text("OHP_DEADLIEST_RAIDERS", "The deadliest raiders"), Table = table });
+		}
+		page.Sections.Add(section);
+
+		// Each side's convoy ships lost, a month at a time.
+		var monthly = new SortedDictionary<int, long[]>();
+		foreach (int row in rows)
+		{
+			int side = SideOf(row);
+			if (side == 0)
+			{
+				continue;
+			}
+			var d = CPediaRecord.DateOf(raids.Hours[row]);
+			int month = new OpenHOI3.Sim.CDate(d.Year, d.Month, 1).DayNumber;
+			long[] at = monthly.TryGetValue(month, out var v) ? v : monthly[month] = new long[2];
+			at[side - 1] += Lost(row);
+		}
+		if (monthly.Count > 1)
+		{
+			var chart = new CPediaChart { Unit = w.Text("OHP_CHART_SHIPS", "Ships") };
+			chart.Lines.Add((w.Text("OHP_SIDE_AND_ALLIES", "$C$ and allies", ("C", r.Country(lead1))), 0));
+			chart.Lines.Add((w.Text("OHP_SIDE_AND_ALLIES", "$C$ and allies", ("C", r.Country(lead2))), 1));
+			foreach ((int day, long[] values) in monthly)
+			{
+				chart.Points.Add((day, values));
+			}
+			var stat = new CPediaSection(w.Text("OHP_STAT_CONVOY_LOSSES", "Convoy ships lost"));
+			stat.Blocks.Add(new CPediaBlock { Chart = chart, Note = w.Text("OHP_NOTE_CONVOYS", "Escorts and transports lost to raids, by the month they were lost in.") });
+			page.Statistics.Add(stat);
+		}
 	}
 }

@@ -70,6 +70,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
     `RaiseDecisionTaken`).
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
+- **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
+  unseen, and were written on (2026-12-02).
 
 ## 3. The tables
 
@@ -89,7 +91,7 @@ stockpile's goods are whole units.
 | `brigade_created` | `*brigade *unit *$owner $type $name` | brigades, ships, air wings |
 | `brigade_moved` | `*brigade *from *to` | merges, splits, transfers |
 | `ship_sunk` | `*brigade *$owner $type *by *battle` | by: the brigade that sank it; battle: the one it lost strength in that hour, 0 for none |
-| `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause` |
+| `losses` | `*unit *$owner cause strength` | a month's, cause: `ELossCause`; written at the month's turn, so a row is the month before's; the owner the unit's as it lost (2026-12-02: before, its owner at the turn - none for a unit destroyed in the month) |
 | `unit_month` | `*unit *$owner strength *province theatre front` | front: its place in its theatre's, -1 for none |
 | `battle_started` | `*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre` | battles are numbered as first seen; the province's weather then - its picture (`EWeatherPicture`, worked out as the map works it out), temperature in thousandths of a degree, frost and mud in thousandths, night 1 or 0, season (`CProvince.Climate`); the theatres of the province fought over and of the first attacker's |
 | `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
@@ -142,7 +144,7 @@ openhoi_playthrough=
 	}
 	...
 	open_battles={ <battle> <kind> <province> ... }
-	open_losses={ <unit> <cause> <strength> ... }
+	open_month_losses={ <unit> "<owner>" <cause> <strength> ... }   (an older save's open_losses={ <unit> <cause> <strength> } is still read)
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	next_pocket=4
 	open_pockets={ p={ <pocket> "<country>" <start hour> <men> <provinces> <province> ... <unit> ... } ... }
