@@ -24,12 +24,23 @@ internal static class CToolDirectories
 	public static string? Mod { get; private set; }
 
 	/// <summary>
+	/// The player's folder <c>userdir=</c> names for the whole run, as the client's <c>-userdir=</c> does - where a mod's
+	/// descriptor outside the install is listed from - or null for the Documents folder's.
+	/// </summary>
+	public static string? UserDir { get; private set; }
+
+	/// <summary>
 	/// Takes <c>mod=&lt;name&gt;</c> out of the tool's arguments, the last one counting, and keeps it for <see cref="At"/>. With
 	/// one, every argument that names a file or a folder relative to where the tool was started is made whole, since the
 	/// working folder will move to the install.
 	/// </summary>
 	public static string[] TakeMod(string[] args)
 	{
+		if (args.LastOrDefault(argument => argument.StartsWith("userdir=", StringComparison.Ordinal)) is { } folder)
+		{
+			UserDir = Path.GetFullPath(folder["userdir=".Length..]);
+			args = args.Where(argument => !argument.StartsWith("userdir=", StringComparison.Ordinal)).ToArray();
+		}
 		string? name = args.LastOrDefault(argument => argument.StartsWith(Switch, StringComparison.Ordinal))?[Switch.Length..];
 		if (name is null)
 		{
@@ -68,6 +79,10 @@ internal static class CToolDirectories
 	public static CDirectorySettings At(string install)
 	{
 		CDirectorySettings directories = CDirectorySettings.At(install);
+		if (UserDir is not null)
+		{
+			directories = directories.WithDocumentsFolder(UserDir);
+		}
 		if (Mod is null)
 		{
 			return directories;
