@@ -111,7 +111,10 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   a war's, every division of each side's countries while at war, wherever it stood. A country's men under arms are its
   divisions alone.
 - **Losses by cause** (`losses`): strength lost a month at a time by what took it - in battle, to air attack, to
-  attrition, in transports, to rotation home, when shattered - each row counted to the month it closes.
+  attrition, in transports, to rotation home, when shattered - each row counted to the month it closes, and counted
+  between two hours where any of that month falls between them: a war begun on 15 September counts September's row, not
+  August's (until 2026-12-02 a month was counted where it closed up to 31 days before the first hour, and not where it
+  closed after the last).
 - **A unit's road** (`unit_moved`): where it was made, then each province it moved to; its length the steps' distances
   between province centres, the map's width (`CGameState.MapWidth`) taken as the earth's girth - a measure, not a
   survey. The map's east edge is beside its west, so a step is measured the shorter way round, as the game measures a
@@ -291,8 +294,11 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   battle, attrition by side, what went down at sea - and a table of each country's losses a side at a time: the side's
   total in bold ("Germany and allies"), then its leading country and each that lost something, a side of one country
   one row, both sides' total last, a column nobody lost anything in left out (men in battle, attrition, ships sunk,
-  convoy ships, air strength lost); the war on the convoys; its **aftermath** - how it ended, a sentence ("The war ended
-  on 6 October 1939, when Poland was annexed by Germany"; "... with the Peace of Moscow between the Soviet Union and
+  convoy ships, air strength lost). A country's attrition is its own while it was in the war, from when it joined (or
+  the war began) to when it left (or the war ended), as the men under arms are: until 2026-12-02 each country's was
+  counted from the war's first day, so BlackICE's War of Italian Aggression to 1942 gave the USA all 252,940 of its
+  game's attrition, of which 244,955 came after it joined on 14 December 1940; the war on the convoys; its
+  **aftermath** - how it ended, a sentence ("The war ended on 6 October 1939, when Poland was annexed by Germany"; "... with the Peace of Moscow between the Soviet Union and
   Finland"; "... in a white peace between ..., nothing changing hands"), how many provinces changed owner between its
   countries while it was fought and how many more as it ended ("Since it began, ... have changed owner" while it goes
   on), a timeline of its settling (short dates, ten shown) - each surrender with the share of the victory points
