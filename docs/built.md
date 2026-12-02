@@ -131,6 +131,9 @@ history: `git show 257ed568:CLAUDE.md`.
   as a tree, and its units gone; an event's answer; how wars end, territorial changes and the home front recorded and
   told (`playthrough.md`); Alt and a click on the map or a screen opens the page of what was clicked
   (`compatibility.md`, entry 44) - `wiki.md`, sections 1, 3-5
+- A page of the Wiki saved to share, 2026-12-02: the window's Save menu writes the page as one web page in an
+  encyclopedia's look - everything folded or capped shown, pictures embedded, charts drawn - or a picture of the window,
+  into `openhoi_wiki/` below the player's folder (`CWikiHtml`, `CWikiExport`) - `wiki.md`, section 5
 
 ## The diary
 

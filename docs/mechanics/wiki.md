@@ -5,7 +5,9 @@ war, campaign, battle, commander, politician, unit, ship, province, encirclement
 playthrough record (`playthrough.md`) as an encyclopedia's articles are: an infobox, a lead, sections that tell the
 story, and a chapter of statistics at the end for the reader who wants the figures. Proposed by this fork on 2026-12-02
 for an in-game encyclopedia, named the Wiki (first OpenHOI3Pedia): prose first, an encyclopedia's look at a glance, the figures in a
-chapter of their own. English only, and read in the game only - no export - by this fork's choice. The decisions that
+chapter of their own. English only, by this fork's choice. A page is read in the game, and may be saved from it as a web
+page or a picture to share (section 5, *Saving a page*) - at first it was to be read in the game only, with no export,
+also this fork's choice; that changed on 2026-12-02 at the user's word ("print a wiki page (share png/pdf)"). The decisions that
 depart from the project's rules are proposed, each its own entry in `docs/compatibility.md` (40 to 44), for the project
 to keep or drop one by one.
 
@@ -18,7 +20,8 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
 title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 (`CWikiPage`, `CWikiSection`, `CWikiBlock`, `CWikiTable`, `CWikiChart`, `CWikiInfoRow`, `CWikiRun`,
 `CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`). `src/Screens/CWikiWindow.cs` - the window.
-`OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`).
+`OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`). `CWikiHtml` writes a page as a web page
+to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, section 5).
 
 ## 1. Where it is
 
@@ -498,7 +501,8 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh, and "Aa" for the text's size - over
+bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh, "Aa" for the text's size, and Save
+(below, *Saving a page*) - over
 the tabs, the find bar and the page.
 
 **Fonts and the text's size.** The library here (ImGui.NET 1.91) draws a font only at the sizes it was loaded at, and
@@ -609,9 +613,43 @@ address not kept for the day (above). A page takes 1 to 80 ms to make from a 194
 developer's switch of its own, `--wikitry=`, steps apart by ';' played one each twelve frames once the page is made:
 `tab:ADDRESS` and `front:ADDRESS` open a tab behind or in front, `go:ADDRESS`, `back`, `forward`, `close`,
 `find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `size:0` to `2`, `contents:N` scrolls to
-the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, and `perf` writes how long the page
-took to draw over the next 60 frames. With `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
+the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
+took to draw over the next 60 frames, and `save:html` and `save:png` save the page as the bar's Save does (below). With `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
+
+**Saving a page** (asked for on 2026-12-02: "print a wiki page (share png/pdf)"). The bar's **Save** opens a menu of two:
+
+- **Save page (HTML)** writes the page shown as one web page that holds everything it shows (`CWikiHtml`, in the
+  interface library, tested in `WikiHtmlTests`), to be opened in any browser, sent, or printed from it to PDF. It looks
+  as an encyclopedia's article does - on white, a serif title and section headings over a rule - and holds, in order:
+  the page's kind, its title with its flag, the line under it (with the hatnotes the page holds there), the infobox
+  floating on the right (its flag, its picture - a counter's symbol cut from its frame as the window cuts it - its bands,
+  labels and values, its two sides), the lead, the contents (open, each line leading to its heading; only where the
+  window shows one), the sections, the statistics' chapter and its sections, the categories in a box at the foot, and a
+  muted line saying the page's address and the game's date it was saved on. A main page is its two columns of boxes. In
+  it **everything the window hides is shown**: every fold open (a `<details>` the reader may shut), a capped table's
+  every row - in the order the page made them, its total last, not as its reader sorted it - a capped list's and
+  timeline's every item. An event's text is behind a `<details>` the reader opens, as in the window - a PDF printed from
+  it holds those left shut. Muted words are greyed, bold bold, figures at the right of their columns; in running text
+  countries have no flags and a page is coloured as a link the first time it is named, as the window draws it; tables,
+  lists and the infobox flag each country. **A link to another page** is coloured as a link and holds its address
+  (`wiki://battle/2206`) as its hover text, but leads nowhere: the other pages are not in the file. Pictures are
+  embedded as PNGs - each flag once, in the page's style, the infobox's picture, and each frame of a strip of maps
+  painted as the window paints it, 960 by 640 - and charts are drawn as SVG at 760 wide, as the window draws them, a
+  side's lines in darker shades of its red, blue, green and amber for a white page. A mod's page drawn by its script is
+  its title, line and lead, and a note that a saved page cannot run the script. Every text of the game's is escaped.
+  The page's model is all it reads, so it may be saved while hours run. Germany's page of the 1940 save came to 93 KB,
+  an encirclement's with its three maps to 84 KB.
+- **Save picture (PNG)** writes a picture of the window as drawn - the screen's own picture, cut to the window's place
+  - two frames after it is asked for, so that the menu has gone from it; a page taller than the window is cut where the
+  window cuts it.
+
+Both go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
+`Screenshots/` there (`screenshots.md`) - named after the page's title and the game's date, `Germany 1940-01-01.html`,
+what a file name may not hold (`<>:"/\|?*`) made `_`, a hundred letters at most; saved again the same day, the file is
+written over. The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
+and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
+it the page shown and its pictures.
 
 ## 6. Modding the Wiki
 

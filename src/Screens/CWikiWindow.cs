@@ -64,6 +64,15 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>Centres the map on a province: the session's map, given when the window is made.</summary>
 	public Action<int>? ShowOnMap { get; set; }
 
+	/// <summary>The player's folder, below which the bar's "Save" writes (<see cref="CWikiExport"/>).</summary>
+	public string UserFolder { get; set; } = "";
+
+	private CWikiExport? _export;
+	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast);
+
+	/// <summary>The game's day the pages kept are of, as a date: what a saved page is named by.</summary>
+	private CDate Today => CDate.FromDayNumber(Math.Max(0, _today));
+
 	/// <summary>The page being drawn, by whose address what is open on it is kept.</summary>
 	private CWikiPage? _drawing;
 
@@ -707,8 +716,8 @@ public sealed partial class CWikiWindow : Node
 			Navigate(CWiki.Home, remember: true);
 		}
 		ImGui.SameLine();
-		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa").X
-			+ 8 * ImGui.GetStyle().FramePadding.X + 4 * ImGui.GetStyle().ItemSpacing.X + 4;
+		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa"
+			+ w.Text("WIKI_BAR_SAVE", "Save")).X + 10 * ImGui.GetStyle().FramePadding.X + 5 * ImGui.GetStyle().ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
@@ -783,6 +792,9 @@ public sealed partial class CWikiWindow : Node
 		}
 		ImGui.SameLine();
 		DrawSizeMenu();
+		// Save: the page as a web page, or a picture of the window (CWikiExport).
+		ImGui.SameLine();
+		Export.Draw(tab.Page, Today);
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -1224,7 +1236,7 @@ public sealed partial class CWikiWindow : Node
 	/// <c>close</c> closes the tab shown, <c>find:TEXT</c>, <c>next</c>, <c>previous</c>, <c>preview:ADDRESS</c> holds a
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
-	/// to draw over the next 60 frames.
+	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does.
 	/// </summary>
 	private void Try()
 	{
@@ -1291,6 +1303,12 @@ public sealed partial class CWikiWindow : Node
 			case "perf":
 				_perfFrames = 60;
 				_perfMost = _perfSum = 0;
+				break;
+			case "save" when rest == "html" && Tab.Page is { } saved:
+				Export.SavePage(saved, Today);
+				break;
+			case "save" when rest == "png" && Tab.Page is { } pictured:
+				Export.AskPicture(pictured, Today);
 				break;
 		}
 	}
