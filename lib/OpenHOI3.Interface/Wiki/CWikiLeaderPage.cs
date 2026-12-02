@@ -155,7 +155,7 @@ public static class CWikiLeaderPage
 				string side = pair.Value.Camp == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender");
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					Battle(r, pair.Key), Plain(w.Span(r.Eng(pair.Key).Start, r.BattleEnd(pair.Key))), Plain(CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind)),
+					Battle(r, pair.Key), Plain(r.BattleDates(pair.Key)), Plain(CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind)),
 					Plain(side), Plain($"{pair.Value.Led} ({pair.Value.Won}–{pair.Value.Lost})"), Plain(result),
 				}, false));
 				table.Keys.Add(new System.IComparable[] { r.BattleName(pair.Key), r.Eng(pair.Key).Start, CWikiWarPage.KindName(w, r.Eng(pair.Key).Kind), side, pair.Value.Led, result });

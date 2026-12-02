@@ -182,7 +182,7 @@ public static class CWikiUnitPage
 			{
 				string result = Result(r, pair.Key, pair.Value.Camp);
 				long lost = men ? CWikiRecord.Men(pair.Value.Lost) : pair.Value.Lost / 1000;
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, pair.Key), Plain(w.Span(r.Eng(pair.Key).Start, r.BattleEnd(pair.Key))), Plain(result),
+				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, pair.Key), Plain(r.BattleDates(pair.Key)), Plain(result),
 					Plain(CWikiWords.Figure(lost)) }, false));
 				table.Keys.Add(new IComparable[] { r.BattleName(pair.Key), r.Eng(pair.Key).Start, result, lost });
 			}

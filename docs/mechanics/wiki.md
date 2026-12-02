@@ -66,8 +66,9 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
 - **A war's campaigns**: its land battles by the two leading enemies of each (the first country of each camp), split
   where sixty days pass without a battle between them, named after whose land it was fought on - the country with most
   cores among its battles' provinces, an engagement a vote, else the country that defended most - ("Polish campaign"),
-  told apart by the province fought over most where two share a name; those of fewer than ten battles counted and not
-  listed. A campaign's id is its first battle's.
+  told apart by the province fought over most where two share a name. A campaign has ten battles or a quarter of
+  its war's land battles: a big war's sideshows are counted and not listed, and a small war's fighting is a campaign
+  too. One still being fought is dated from its start, "1 January 1936 –", and told in the present. A campaign's id is its first battle's.
 - **Men in the field**: a campaign's, each side's land units in the theatres of its battles on the first of each month;
   a war's, every division of each side's countries while at war, wherever it stood. A country's men under arms are its
   divisions alone.

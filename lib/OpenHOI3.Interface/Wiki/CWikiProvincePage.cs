@@ -87,7 +87,7 @@ public static class CWikiProvincePage
 				string a = r.CampCountries(battle, 1).FirstOrDefault() ?? "", d = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
 				string v = victor == 1 ? r.Adjective(a) : victor == 2 ? r.Adjective(d) : "–";
 				long end = list.Max(e => r.Eng(e).End);
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(w.Span(r.Eng(list[0]).Start, end)), Country(r, a), Country(r, d), Plain(v) }, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), Country(r, a), Country(r, d), Plain(v) }, false));
 				table.Keys.Add(new System.IComparable[] { r.BattleName(battle), r.Eng(list[0]).Start, r.Country(a), r.Country(d), v });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));

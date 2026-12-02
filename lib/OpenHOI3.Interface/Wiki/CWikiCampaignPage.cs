@@ -81,7 +81,7 @@ public static class CWikiCampaignPage
 			InfoboxTitle = c.Display,
 			MapProvince = c.Engagements[0].Province,
 		};
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(w.Span(from, to)) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(c.Battles.Count.ToString()) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
@@ -102,9 +102,12 @@ public static class CWikiCampaignPage
 
 		int opening = c.Battles[0];
 		string opener = r.CampCountries(opening, 1).FirstOrDefault() ?? "";
-		page.Lead.AddRange(w.Runs("WIKI_CAMPAIGN_LEAD", "The $NAME$ was fought $DATES$, between $A$ and $B$, part of the $WAR$: $N$. $OPENER$ opened it at the $FIRST$.",
-			("NAME", Bold(c.Display)), ("DATES", Plain(w.Span(from, to))), ("A", List(w, side1.Take(3).Select(t => Country(r, t)))),
-			("B", List(w, side2.Take(3).Select(t => Country(r, t)))), ("WAR", War(r, c.War)), ("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))),
+		bool going = !c.Battles.All(r.BattleOver);
+		page.Lead.AddRange(w.Runs(going ? "WIKI_CAMPAIGN_LEAD_GOING" : "WIKI_CAMPAIGN_LEAD",
+			going ? "The $NAME$ is being fought $DATES$, between $A$ and $B$, part of the $WAR$: $N$ so far. $OPENER$ opened it at the $FIRST$."
+				: "The $NAME$ was fought $DATES$, between $A$ and $B$, part of the $WAR$: $N$. $OPENER$ opened it at the $FIRST$.",
+			("NAME", Bold(c.Display)), ("DATES", Plain(c.Battles.All(r.BattleOver) ? w.Span(from, to) : w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(from))))), ("A", List(w, side1.Take(3).Select(t => Prose(r, t)))),
+			("B", List(w, side2.Take(3).Select(t => Prose(r, t)))), ("WAR", War(r, c.War)), ("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))),
 			("OPENER", Plain(r.Country(opener))), ("FIRST", Battle(r, opening))));
 
 		// Its bloodiest battles, and all of them, as the war's page has them.

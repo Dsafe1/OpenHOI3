@@ -299,12 +299,12 @@ public static class CWikiWarPage
 		var all = new List<CWikiRun> { new(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", CWikiWords.Figure(battles))), new CWikiAddress(EWikiKind.Battles, $"war-{war}")) };
 		if (campaigns.Count == 0)
 		{
-			section.Text(Join(Plain(w.Text("WIKI_NO_CAMPAIGNS", "No campaign of ten battles or more was fought; ")), all, Plain(w.Text("WIKI_IN_A_LIST", " are in a list of their own."))));
+			section.Text(Join(Plain(w.Text("WIKI_NO_CAMPAIGNS", "No campaign stood out of its fighting on land; ")), all, Plain(w.Text("WIKI_IN_A_LIST", " are in a list of their own."))));
 			page.Sections.Add(section);
 			return;
 		}
 		section.Text(Join(Plain(w.Text("WIKI_CAMPAIGNS_LEAD", "The fighting on land fell into $N$", ("N", w.Counted(campaigns.Count, "WIKI_N_CAMPAIGNS", "campaign", "campaigns")))
-			+ (smaller > 0 ? w.Text("WIKI_CAMPAIGNS_SMALLER", ", besides $N$ smaller ones of fewer than ten battles; ", ("N", w.Count(smaller))) : "; ")),
+			+ (smaller > 0 ? w.Text("WIKI_CAMPAIGNS_SMALLER", ", besides $N$ smaller ones; ", ("N", w.Count(smaller))) : "; ")),
 			all, Plain(w.Text("WIKI_IN_A_LIST", " are in a list of their own."))));
 		var table = new CWikiTable();
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
@@ -313,7 +313,7 @@ public static class CWikiWarPage
 		{
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
-				CWikiBattlesPage.CampaignLink(r, c), Plain(w.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End))),
+				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c)),
 				Country(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""), Battle(r, c.Battles[0]), Plain(c.Battles.Count.ToString()),
 			}, false));
 		}

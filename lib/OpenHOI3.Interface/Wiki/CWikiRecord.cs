@@ -442,6 +442,13 @@ public sealed class CWikiRecord
 	/// <summary>The hour a battle's last engagement ended, or now for one still being fought.</summary>
 	public long BattleEnd(int battle) => EngagementsOf(battle).Max(n => Eng(n).End);
 
+	/// <summary>A battle's dates as a table gives them: "2–17 September 1939", or "1 January 1936 –" for one still fought.</summary>
+	public string BattleDates(int battle) => BattleOver(battle) ? Words.Span(Eng(battle).Start, BattleEnd(battle)) : Words.Date(Eng(battle).Start) + " –";
+
+	/// <summary>A campaign's dates the same way: open while any of its battles is still being fought.</summary>
+	public string CampaignDates(CWikiCampaign c) => c.Battles.All(BattleOver)
+		? Words.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End)) : Words.Date(c.Engagements[0].Start) + " –";
+
 	/// <summary>Whether none of a battle's engagements is still being fought.</summary>
 	public bool BattleOver(int battle) => EngagementsOf(battle).All(n => !Eng(n).Ongoing);
 
@@ -680,12 +687,16 @@ public sealed class CWikiRecord
 			groups.Add((group.Key.Item1, group.Key.Item2, current));
 		}
 		int Battles(List<CEngagement> c) => c.Select(e => BattleOf(e.Number)).Distinct().Count();
-		smaller = groups.Count(g => Battles(g.Item3) < 10);
+		// A campaign: ten battles, or a quarter of the war's land battles - so a big war's sideshows are counted and not
+		// listed, and a small war's fighting is a campaign too.
+		int all = land.Select(e => BattleOf(e.Number)).Distinct().Count();
+		bool Counts(List<CEngagement> c) => Battles(c) >= 10 || Battles(c) * 4 >= all;
+		smaller = groups.Count(g => !Counts(g.Item3));
 		if (_campaigns.TryGetValue(war, out var known))
 		{
 			return known;
 		}
-		var kept = groups.Where(g => Battles(g.Item3) >= 10).OrderBy(g => g.Item3[0].Start).ToList();
+		var kept = groups.Where(g => Counts(g.Item3)).OrderBy(g => g.Item3[0].Start).ToList();
 		// Named after whose land it was fought on - the country with most cores among its battles' provinces, an engagement
 		// a vote - else the country that defended most of them.
 		string Whose(List<CEngagement> c)

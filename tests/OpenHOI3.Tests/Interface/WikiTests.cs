@@ -168,7 +168,8 @@ public class WikiTests
 		Assert.Equal(table.Columns.Count, table.Keys[0].Length);
 		Assert.Equal("Battle of Mlawa", table.Keys[0][0]);
 		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-9")));
-		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1")));
+		// A war of one battle is one campaign: a quarter of its land battles and more.
+		Assert.Equal("Polish campaign", wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!.Title);
 	}
 
 	[Fact]
