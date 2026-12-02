@@ -36,6 +36,8 @@ public sealed class CPlaythrough
 	// Leaders, wars, countries, map.
 	private readonly CPlaythroughTable _leaderRank, _leaderSkill, _leaderTrait, _leaderLeft;
 	private readonly CPlaythroughTable _warStarted, _warSide, _warEnded;
+	private readonly CPlaythroughTable _provinceController, _theatreMonth;
+
 	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _decision;
 	private readonly CPlaythroughTable _frontMonth, _frontProvince;
 
@@ -53,10 +55,12 @@ public sealed class CPlaythrough
 		_shipSunk = Table("ship_sunk", "*brigade *$owner $type *by *battle");
 		_losses = Table("losses", "*unit *$owner cause strength");
 		_unitMonth = Table("unit_month", "*unit *$owner strength *province theatre front");
-		_battleStarted = Table("battle_started", "*battle kind *province attacker_strength defender_strength");
-		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war");
+		_battleStarted = Table("battle_started", "*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre");
+		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night");
 		_battleCountry = Table("battle_country", "*battle *$country side");
 		_battleUnit = Table("battle_unit", "*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost");
+		_provinceController = Table("province_controller", "*province *$from *$to");
+		_theatreMonth = Table("theatre_month", "*$country *theatre provinces *headquarters *province hot");
 		_convoyRaid = Table("convoy_raid", "*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war");
 		_leaderRank = Table("leader_rank", "*leader from to");
 		_leaderSkill = Table("leader_skill", "*leader from to");
@@ -196,7 +200,7 @@ public sealed class CPlaythrough
 
 	private void Begin(CGameState state)
 	{
-		LookAtUnits(state, first: true);
+		LookAtUnits(state, first: true, tellStart: Rows == 0);
 		LookAtLeaders(state, first: true);
 		LookAtWars(state, first: true);
 		LookAtCountries(state, first: true);
@@ -219,7 +223,12 @@ public sealed class CPlaythrough
 
 	// ---- Units ------------------------------------------------------------------------------------------------------
 
-	private void LookAtUnits(CGameState state, bool first)
+	/// <summary>
+	/// Every unit and brigade set beside the hour before. At the first look nothing is told - but where the record begins
+	/// empty (<paramref name="tellStart"/>), every unit and brigade in service is told as made then, so that a unit of the
+	/// game's start has its name, type and owner kept like any other.
+	/// </summary>
+	private void LookAtUnits(CGameState state, bool first, bool tellStart = false)
 	{
 		long hour = state.TotalHours;
 		_unitsNow.Clear();
@@ -233,19 +242,24 @@ public sealed class CPlaythrough
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					_brigadesNow[brigade.Id] = unit.Id;
-					if (!first && !_brigades.ContainsKey(brigade.Id))
+					if ((!first || tellStart) && !_brigades.ContainsKey(brigade.Id))
 					{
 						_brigadeCreated.Add(hour, brigade.Id, unit.Id, look.Owner, Texts.Of(brigade.Type.Key), Texts.Of(brigade.Name));
 					}
 				}
-				if (first)
+				if (first && !tellStart)
 				{
 					continue;
 				}
-				if (!_units.TryGetValue(unit.Id, out UnitLook was))
+				if (first || !_units.TryGetValue(unit.Id, out UnitLook was))
 				{
 					string type = unit.SubUnits.Count > 0 ? unit.SubUnits[0].Type.Key : unit.Kind.ToString();
 					_unitCreated.Add(hour, unit.Id, look.Owner, (int)unit.Kind, unit.Location, Texts.Of(type), Texts.Of(unit.Name), look.Parent);
+					// A unit made with its leader - or in service as the record begins - is told given that leader, as any other.
+					if (look.Leader != 0)
+					{
+						_unitLeader.Add(hour, unit.Id, 0, look.Leader);
+					}
 					continue;
 				}
 				if (was.Owner != look.Owner)
@@ -413,8 +427,33 @@ public sealed class CPlaythrough
 		number = NextBattle++;
 		_battles[combat] = number;
 		_battleWars[combat] = WarOf(state, combat);
-		_battleStarted.Add(state.TotalHours, number, (int)combat.Kind, combat.Province, Strength(combat.Attacker), Strength(combat.Defender));
+		(int weather, int temperature, int frozen, int mud, int night, int season) = Weather(state, combat.Province);
+		int defenderTheatre = state.Province(combat.Province).TheatreId;
+		int attackerTheatre = combat.Attacker.Units.Count > 0 ? state.Province(combat.Attacker.Units[0].Location).TheatreId : 0;
+		_battleStarted.Add(state.TotalHours, number, (int)combat.Kind, combat.Province, Strength(combat.Attacker), Strength(combat.Defender),
+			weather, temperature, frozen, mud, night, season, attackerTheatre, defenderTheatre);
 		return number;
+	}
+
+	/// <summary>
+	/// A province's weather as it stands: its picture (<see cref="Weather.EWeatherPicture"/>, worked out as the map works
+	/// it out, a loaded game's being unset until its first hour), its temperature in thousandths of a degree, its ground's
+	/// frost and mud in thousandths, night 1 or 0, and its season (<see cref="CProvince.Climate"/>).
+	/// </summary>
+	private static (int Picture, int Temperature, int Frozen, int Mud, int Night, int Season) Weather(CGameState state, int province)
+	{
+		Provinces.CProvince p = state.Province(province);
+		return ((int)Sim.Weather.CProvinceWeather.Picture(state, p.Weather), Whole(p.Weather.Temperature.Raw), Whole(p.Weather.Frozen.Raw),
+			Whole(p.Weather.Muddyness.Raw), p.IsNight ? 1 : 0, p.Climate);
+	}
+
+	/// <summary>Told by <c>CProvinceHands.SetController</c> as a province changes hands, before the change.</summary>
+	public void ControllerChanged(CGameState state, Provinces.CProvince province, CCountryTag? from, CCountryTag? to)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_provinceController.Add(state.TotalHours, province.Id, Tag(from), Tag(to));
+		}
 	}
 
 	/// <summary>A unit's strength, its brigades' together, in thousandths.</summary>
@@ -500,9 +539,10 @@ public sealed class CPlaythrough
 		}
 		int war = _battleWars.Remove(combat, out int found) && found > 0 ? found : WarOf(state, combat);
 		int winner = !combat.IsConcluded ? 0 : combat.AttackerLost ? 2 : 1;
+		var end = Weather(state, combat.Province);
 		_battleEnded.Add(hour, battle, (int)combat.Kind, combat.Province,
 			CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0,
-			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw), war);
+			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw), war, end.Picture, end.Temperature, end.Night);
 	}
 
 	/// <summary>
@@ -731,6 +771,20 @@ public sealed class CPlaythrough
 	private void MonthlySnapshots(CGameState state)
 	{
 		long hour = state.TotalHours;
+		// Every theatre: whose, how much land, its headquarters, the province it would be named after (the HQ's naming:
+		// the most victory points), and whether it faces an enemy.
+		foreach (Theatres.CTheatre theatre in state.Theatres.Values)
+		{
+			int named = 0, best = -1;
+			foreach (int province in theatre.Provinces)
+			{
+				if (state.Province(province).Points > best)
+				{
+					(named, best) = (province, state.Province(province).Points);
+				}
+			}
+			_theatreMonth.Add(hour, Tag(theatre.Country), theatre.Id, theatre.Provinces.Count, theatre.Headquarters, named, theatre.IsHot ? 1 : 0);
+		}
 		foreach (((int unit, ELossCause cause), long strength) in _monthLosses)
 		{
 			int owner = _units.TryGetValue(unit, out UnitLook look) ? look.Owner : 0;

@@ -63,6 +63,7 @@ public static class CProvinceHands
 		}
 		// The new controller's policy towards the old, where it has none yet (occupation.md, section 2).
 		Occupation.COccupationPolicies.Capture(state, controller, old);
+		state.Playthrough.ControllerChanged(state, province, old, controller);
 		province.Controller = controller;
 		CProvinceHistory.Record(state, province, CProvinceHistory.Controller, controller);
 		// The holders' theatres, and every neighbour's owner's, are made again in their next hour (theatres.md, section 1).

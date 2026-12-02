@@ -65,6 +65,7 @@ something to be set beside; they are not what it gives today.
 | `replayclear` | under `replayload` |
 | `reload` | its own |
 | `playthrough` | its own |
+| `wiki` | under `playthrough` |
 | `supply` | its own |
 | `supplypass` | its own |
 | `supplyledger` | its own |
@@ -761,6 +762,15 @@ midnights were the same with the record and without it. With `enhanced`, `reload
 each other table by table: on 2026-12-01, saved on 1 March 1936 and run 72 hours, every row before the save the same in
 all 35 tables and the battles numbered alike after it; what each recorded after differs as the two games part, in the
 first hour.
+
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> <out.json> [war=N]` writes a prototype of the playthrough encyclopedia's
+pages from an enhanced save - a war (the one with most battles, or the one given) with its campaigns, its greatest land
+battle, its busiest land commander, a division of that battle and the country that started the war - as JSON for a
+mock-up to draw; and prints the twelve longest land battles with what the siege and defence names test. A battle there
+is the game's engagements at one place, each begun within a week of the last (a month at a city). On 2026-12-02, after
+the record gained a battle's weather and theatres, the theatres a month and every change of a province's hands: the
+same game to 1940 with `hash`, recorded and with `noplaythrough`, 1,460 of 1,460 midnights the same; the 1940 save's
+record written again the same.
 
 ## `reload`
 

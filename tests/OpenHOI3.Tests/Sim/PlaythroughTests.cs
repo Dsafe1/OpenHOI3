@@ -117,17 +117,20 @@ public class PlaythroughTests
 		CGameState state = State();
 		CUnit first = Division(state, 1, 1);
 		state.Playthrough.Start(state);
+		// A new record tells the units in service as it begins, and nothing more until something changes.
+		Assert.Equal(1, Rows(state, "unit_created"));
+		Assert.Equal(1, Rows(state, "brigade_created"));
 		Hour(state);
-		Assert.Equal(0, state.Playthrough.Rows);
+		Assert.Equal(2, state.Playthrough.Rows);
 
 		CUnit second = Division(state, 2, 2);
 		first.Location = 2;
 		Hour(state);
 		CPlaythroughTable created = state.Playthrough.TableNamed("unit_created")!;
-		Assert.Equal(1, created.Count);
-		Assert.Equal(2, created[0, created.ColumnOf("unit")]);
-		Assert.Equal("2. Infanterie-Division", state.Playthrough.Texts.Text(created[0, created.ColumnOf("name")]));
-		Assert.Equal(1, Rows(state, "brigade_created"));
+		Assert.Equal(2, created.Count);
+		Assert.Equal(new[] { 1, 2 }, new[] { created[0, created.ColumnOf("unit")], created[1, created.ColumnOf("unit")] });
+		Assert.Equal("2. Infanterie-Division", state.Playthrough.Texts.Text(created[1, created.ColumnOf("name")]));
+		Assert.Equal(2, Rows(state, "brigade_created"));
 		Assert.Equal(1, Rows(state, "unit_moved"));
 
 		CCombatRetreat.RemoveFromGame(state, second, EUnitRemoval.Sunk);
@@ -287,6 +290,41 @@ public class PlaythroughTests
 	}
 
 	[Fact]
+	public void A_province_changing_hands_is_told_with_who_held_it_and_who_takes_it()
+	{
+		CGameState state = ScriptWorld.State(atWar: true);
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		state.Playthrough.Start(state);
+		CProvince warsaw = state.Province(4);
+		var before = warsaw.Controller;
+
+		CProvinceHands.SetController(state, warsaw, ScriptWorld.Ger);
+
+		CPlaythroughTable control = state.Playthrough.TableNamed("province_controller")!;
+		Assert.Equal(1, control.Count);
+		Assert.Equal(4, control[0, control.ColumnOf("province")]);
+		Assert.Equal(before?.Value ?? "", state.Playthrough.Texts.Text(control[0, control.ColumnOf("from")]));
+		Assert.Equal("GER", state.Playthrough.Texts.Text(control[0, control.ColumnOf("to")]));
+	}
+
+	[Fact]
+	public void A_battle_is_told_with_the_weather_where_it_began()
+	{
+		(CGameState state, CCombat battle, CUnit german, _, _) = SeaBattle();
+		CProvince sea = state.Province(1);
+		sea.Weather.Temperature = new CFixedPoint(-12_000);
+		sea.IsNight = true;
+		sea.Climate = 5;
+
+		CStrengthTrace.Lost(state, german.SubUnits[0], 100, ELossCause.Combat, battle);
+
+		CPlaythroughTable started = state.Playthrough.TableNamed("battle_started")!;
+		Assert.Equal(-12_000, started[0, started.ColumnOf("temperature")]);
+		Assert.Equal(1, started[0, started.ColumnOf("night")]);
+		Assert.Equal(5, started[0, started.ColumnOf("season")]);
+	}
+
+	[Fact]
 	public void The_record_is_saved_a_block_a_year_and_loaded_as_it_was_with_its_open_part()
 	{
 		var faithful = new CSaveTextWriter();
@@ -316,7 +354,7 @@ public class PlaythroughTests
 			Assert.Equal(table.Count, loaded.Playthrough.TableNamed(table.Name)!.Count);
 		}
 		CPlaythroughTable created = loaded.Playthrough.TableNamed("unit_created")!;
-		Assert.Equal("2. Infanterie-Division", loaded.Playthrough.Texts.Text(created[0, created.ColumnOf("name")]));
+		Assert.Equal("2. Infanterie-Division", loaded.Playthrough.Texts.Text(created[1, created.ColumnOf("name")]));
 
 		// And saved again it is the same, the month's losses still open.
 		var again = new CSaveTextWriter();
