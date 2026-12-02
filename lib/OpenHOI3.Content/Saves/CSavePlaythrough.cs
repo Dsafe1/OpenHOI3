@@ -26,6 +26,10 @@ public static class CSavePlaythrough
 	private const string OpenFactsKey = "open_facts";
 	private const string OpenBattleLossesKey = "open_battle_losses";
 	private const string BattleKey = "b";
+	private const string NextPocketKey = "next_pocket";
+	private const string OpenPocketsKey = "open_pockets";
+	private const string PocketKey = "p";
+	private const string HomeKey = "home_yesterday";
 
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
@@ -71,6 +75,30 @@ public static class CSavePlaythrough
 			}
 			writer.End();
 		}
+		// The encirclements followed, and the land that was home at the last look, a bit a province.
+		CPlaythroughPockets pockets = playthrough.Pockets;
+		writer.Int(NextPocketKey, pockets.NextPocket);
+		if (pockets.Open.Count > 0)
+		{
+			writer.Begin(OpenPocketsKey);
+			foreach (CPlaythroughPockets.CPocket pocket in pockets.Open)
+			{
+				// Its number, main holder, start, men, then how many provinces, the provinces, and the units.
+				writer.Words(PocketKey, new[] { Whole(pocket.Number), Quote(pocket.Country.Value), Whole(pocket.Started), Whole(pocket.Men),
+					Whole(pocket.Provinces.Count) }.Concat(pocket.Provinces.OrderBy(p => p).Select(p => Whole(p)))
+					.Concat(pocket.Units.OrderBy(u => u).Select(u => Whole(u))));
+			}
+			writer.End();
+		}
+		if (pockets.HomeYesterday.Count > 0)
+		{
+			var bits = new byte[pockets.HomeYesterday.Max() / 8 + 1];
+			foreach (int province in pockets.HomeYesterday)
+			{
+				bits[province / 8] |= (byte)(1 << (province % 8));
+			}
+			writer.Word(HomeKey, CSaveStatistics.Letters(bits));
+		}
 		var (leaders, facts) = playthrough.OpenDay(state);
 		if (leaders.Count > 0)
 		{
@@ -95,6 +123,9 @@ public static class CSavePlaythrough
 		var leaders = new List<(int, int, int, int, bool)>();
 		var facts = new List<(string, string, char, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
+		int nextPocket = 1;
+		var pockets = new List<CPlaythroughPockets.CPocket>();
+		var home = new List<int>();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
@@ -114,6 +145,39 @@ public static class CSavePlaythrough
 					for (int i = 0; i + 2 < l.Count; i += 3)
 					{
 						losses.Add(((int)l[i], (int)l[i + 1], l[i + 2]));
+					}
+					break;
+				case NextPocketKey when !child.IsBlock:
+					int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextPocket);
+					break;
+				case OpenPocketsKey when child.IsBlock:
+					foreach (ClausewitzNode entry in child.Children.Where(e => e.Key == PocketKey && e.IsBlock))
+					{
+						List<string> w = entry.Children.Select(e => e.Value ?? "").ToList();
+						if (w.Count < 5 || !int.TryParse(w[0], out int number) || !long.TryParse(w[2], out long started)
+							|| !long.TryParse(w[3], out long men) || !int.TryParse(w[4], out int count) || w.Count < 5 + count)
+						{
+							report.Unread(Key, $"{OpenPocketsKey}, a pocket");
+							continue;
+						}
+						pockets.Add(new CPlaythroughPockets.CPocket
+						{
+							Number = number, Country = new OpenHOI3.Sim.Countries.CCountryTag(w[1]), Started = started, Men = men,
+							Provinces = new HashSet<int>(w.Skip(5).Take(count).Select(int.Parse)),
+							Units = new HashSet<int>(w.Skip(5 + count).Select(int.Parse)),
+						});
+					}
+					break;
+				case HomeKey when !child.IsBlock:
+					if (CSaveStatistics.Bytes(child.Value ?? "") is { } bits)
+					{
+						for (int i = 0; i < bits.Length * 8; i++)
+						{
+							if ((bits[i / 8] & (1 << (i % 8))) != 0)
+							{
+								home.Add(i);
+							}
+						}
 					}
 					break;
 				case OpenBattleLossesKey when child.IsBlock:
@@ -174,6 +238,7 @@ public static class CSavePlaythrough
 		playthrough.Reopen(nextBattle, battles, losses);
 		playthrough.ReopenDay(leaders, facts);
 		playthrough.ReopenBattleLosses(battleLosses);
+		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

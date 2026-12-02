@@ -80,7 +80,11 @@ public sealed class CPlaythrough
 		_decision = Table("decision", "*$country $decision");
 		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
 		_frontProvince = Table("front_province", "*$country theatre front *province");
+		Pockets = new CPlaythroughPockets(Table, Tag);
 	}
+
+	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
+	public CPlaythroughPockets Pockets { get; }
 
 	private CPlaythroughTable Table(string name, string columns)
 	{
@@ -150,6 +154,7 @@ public sealed class CPlaythrough
 		_battleWars.Clear();
 		_shipBattle.Clear();
 		_units.Clear();
+		Pockets.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
 	}
@@ -178,6 +183,7 @@ public sealed class CPlaythrough
 		{
 			LookAtLeaders(state, first: false);
 			LookAtCountries(state, first: false);
+			Pockets.Day(state);
 			if (state.Date.Month != before.Month || state.Date.Year != before.Year)
 			{
 				MonthlySnapshots(state);
@@ -217,6 +223,7 @@ public sealed class CPlaythrough
 		}
 		_reopened.Clear();
 		SetBattlesBack();
+		Pockets.Begin(state);
 		SetDayBack();
 		_begun = true;
 	}
@@ -318,6 +325,7 @@ public sealed class CPlaythrough
 			return;
 		}
 		_unitRemoved.Add(state.TotalHours, unit.Id, Tag(unit.Owner), unit.Location, (int)reason, unit.Leader?.Id ?? 0);
+		Pockets.UnitRemoved(state, unit, reason);
 	}
 
 	/// <summary>Why each unit queued for removal at the hour's end is going (<see cref="CPendingUnitRemovals.Queue"/>).</summary>
