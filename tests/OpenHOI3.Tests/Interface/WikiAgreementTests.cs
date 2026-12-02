@@ -37,6 +37,7 @@ public class WikiAgreementTests
 		"HUN" => "Hungary",
 		"REB" => "Partisans",
 		"CZE" => "Czechoslovakia",
+		"SWE" => "Sweden",
 		"GER_ADJ" => "German",
 		"POL_ADJ" => "Polish",
 		"BATTLE_OF" => "Battle of",
@@ -106,7 +107,8 @@ public class WikiAgreementTests
 		Row("war_side", At(8, 1), 1, ger, 1, 1);
 		Row("war_side", At(8, 1), 1, pol, 0, 1);
 		Row("war_side", At(8, 1), 1, hun, 1, 1);
-		foreach ((int unit, int owner, int at) in new[] { (10, ger, 1), (11, pol, 2), (12, eng, 5), (13, hun, 1), (14, reb, 4) })
+		int swe = Of("SWE");
+		foreach ((int unit, int owner, int at) in new[] { (10, ger, 1), (11, pol, 2), (12, eng, 5), (13, hun, 1), (14, reb, 4), (15, ger, 7), (16, swe, 7), (17, hun, 3), (18, hun, 7) })
 		{
 			Row("unit_created", At(8, 1), unit, owner, (int)EUnitKind.Division, at, Of("infantry_brigade"), Of($"Division {unit}"), 0);
 		}
@@ -121,6 +123,10 @@ public class WikiAgreementTests
 		Row("pocket_started", At(9, 10), 1, pol, ger, 1, 3, 1, 1, 6_000, 0, (int)At(9, 3, 13));
 		// A rising's, as a save recorded before keeps one: rebels trapped, nobody's encirclement.
 		Row("pocket_started", At(9, 12), 2, reb, 0, 0, 4, 1, 1, 4_500, 0, (int)At(9, 5));
+		// A Hungarian division lost attacking into the Lodz pocket while Hungary was at war with Poland, as a save recorded
+		// before 2 December 2026 may keep one: not the trapped side's.
+		Row("pocket_unit", At(9, 5), 1, 17, hun, (int)EUnitRemoval.NoRetreat, (int)At(9, 5));
+		Row("unit_removed", At(9, 5), 17, hun, 3, (int)EUnitRemoval.NoRetreat, 0);
 
 		// Germany's assaults on Warszawa: three, from 10 September, 20:00, to 23 September, 04:00.
 		foreach ((int number, long from, long to) in new[] { (101, At(9, 10, 20), At(9, 12)), (102, At(9, 15), At(9, 17)), (103, At(9, 20), At(9, 23, 4)) })
@@ -141,6 +147,16 @@ public class WikiAgreementTests
 			{
 				Row("war_side", At(9, 20), 1, hun, 1, 0);
 				Row("pocket_started", At(9, 27), 3, pol, 0, 0, 7, 1, 1, 3_000, 0, (int)At(9, 20, 18));
+			}
+			if (number == 103)
+			{
+				// Lost in the Kutno pocket, of no war: a German division, at war with Poland; a Swedish, neutral; a Hungarian,
+				// Hungary having left the war on 20 September.
+				foreach ((int unit, int owner) in new[] { (15, ger), (16, swe), (18, hun) })
+				{
+					Row("pocket_unit", At(9, 25), 3, unit, owner, (int)EUnitRemoval.NoRetreat, (int)At(9, 25));
+					Row("unit_removed", At(9, 25), unit, owner, 7, (int)EUnitRemoval.NoRetreat, 0);
+				}
 			}
 		}
 
@@ -258,6 +274,33 @@ public class WikiAgreementTests
 		Assert.DoesNotContain("Encircled by", kutno.Infobox.Select(row => row.Label));
 		Assert.StartsWith("The Kutno pocket formed on 20 September 1939, when one division of Poland, 3,000 men, was cut off from its homeland. ", Says(kutno.Lead));
 		Assert.All(kutno.Infobox.Where(row => !row.Band && row.Left is null), row => Assert.NotEqual("", Says(row.Value!).Trim()));
+	}
+
+	[Fact]
+	public void A_pockets_divisions_lost_are_the_trapped_sides_by_the_records_own_rule()
+	{
+		(CGameState state, CWiki wiki) = Game();
+
+		// Kutno, of no war: the neutral's and the Hungarian's that had left the war are Poland's side; the German's not.
+		CWikiPage kutno = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "3"))!;
+		CWikiTable lost = kutno.Sections.Single(s => s.Heading == "Divisions lost in it").Blocks.Single().Table!;
+		Assert.Equal(new[] { "Division 16", "Division 18" }, lost.Rows.Select(row => Says(row.Cells[0])).ToArray());
+
+		// Lodz: the Hungarian lost while Hungary fought Poland was not in it, on its page and its unit's alike.
+		CWikiPage lodz = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "1"))!;
+		Assert.EndsWith("No division was lost in it.", Says(lodz.Lead));
+		var record = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Empty(record.T("pocket_unit").Where(record.T("pocket_unit").ColumnOf("unit"), 17));
+		Assert.True(record.AtWarAt("HUN", "POL", At(9, 5)));
+		Assert.False(record.AtWarAt("HUN", "POL", At(9, 25)));
+		Assert.False(record.AtWarAt("ENG", "GER", At(9, 25)));
+		Assert.True(record.AtWarAt("ENG", "GER", At(10, 25)));
+
+		// The record's own rule, the same.
+		Assert.True(CPlaythroughPockets.OfTrappedSide(new CCountryTag("SWE"), Pol, _ => false));
+		Assert.False(CPlaythroughPockets.OfTrappedSide(Ger, Pol, _ => true));
+		Assert.False(CPlaythroughPockets.OfTrappedSide(Reb, Pol, _ => false));
+		Assert.True(CPlaythroughPockets.OfTrappedSide(Pol, Pol, _ => true));
 	}
 
 	private sealed class PointComparer : IEqualityComparer<(int Day, long[] Values)>

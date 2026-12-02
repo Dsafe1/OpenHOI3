@@ -78,11 +78,9 @@ public static class CWikiPocketPage
 		bool bySea = started[row, CWikiRecord.C(started, "by_sea")] == 1;
 		long days = CWikiRecord.Days(formed, end < 0 ? r.State.TotalHours : end);
 		int province = started[row, CWikiRecord.C(started, "province")];
-		// The divisions lost in it are the trapped side's: an encircler's division lost there was not in the pocket.
-		Dictionary<string, int> sides = war != 0 ? r.WarSides(war) : new();
-		int trappedSide = sides.GetValueOrDefault(trapped);
-		bool Trapped(string owner) => owner == trapped || (trappedSide != 0 && sides.GetValueOrDefault(owner) == trappedSide);
-		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket).Where(l => Trapped(r.Text(lost[l, CWikiRecord.C(lost, "owner")]))).ToList();
+		// The divisions lost in it, the trapped side's: the record's rule, which an older save's rows are read by
+		// (CWikiRecord.T) - an encircler's division lost there was not in the pocket.
+		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket);
 		CWikiCampaign? campaign = CampaignOf(r, war, formed, trapped, encircler);
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Pocket, pocket.ToString()), name)

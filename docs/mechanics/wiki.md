@@ -426,9 +426,18 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   it held the most divisions) and its last land (the last day it was seen, the day before it was found gone), or as it
   stands for one still holding - each captioned with its date and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
   (`playthrough.md`, section 2), none for a pocket recorded before its land was kept; the
-  battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
-  there was not in it: the record writes none since 2 December 2026, and the page leaves out a save's from before) - which the record counts as `playthrough.md`, section 2 says: those falling back into its land
+  battles fought at its province while it held; and every division of the trapped side lost in it - which the record counts as `playthrough.md`, section 2 says: those falling back into its land
   as theirs, so that its last land's divisions are those its list of losses goes on to tell.
+  - **The trapped side** is one rule for the record and the Wiki (`CPlaythroughPockets.OfTrappedSide`): the pocket's
+    main holder, or a country no rising's and not at war with it - an ally, a neutral - never the encircler or one
+    fighting beside it. The record asks the game as it writes a loss, and since 2 December 2026 writes none of
+    another's; a save from before may keep an encircler's division lost attacking into the pocket, which the Wiki's
+    `pocket_unit` is read without (`CWikiRecord.T`), by the same rule asked of the record's wars at the hour of the loss
+    (`CWikiRecord.AtWarAt`: on opposite sides of a war neither had left and that had not ended). So it is on every page
+    that tells a unit lost in a pocket - the pocket's, a unit's, an order of battle's. Until 2026-12-02 the pocket's page
+    alone left such rows out, by another rule - the holder and those on its side of the pocket's war - which dropped a
+    neutral's or an ally's division outside that war, and every division but the holder's in a pocket of no war, that the
+    record had kept.
   - **The view** (`CWikiMapPainter.View`) is one for the three frames, so that the strip reads as one place changing:
     the box of the three stages' provinces on the map, widened by half its size on each side, made 3:2 about its
     centre, at least 165 by 110 map pixels - a pocket of one province still shows its neighbours - and moved inside the
