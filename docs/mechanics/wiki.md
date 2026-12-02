@@ -6,7 +6,7 @@ playthrough record (`playthrough.md`) as an encyclopedia's articles are: an info
 story, and a chapter of statistics at the end for the reader who wants the figures. Proposed by this fork on 2026-12-02
 for an in-game encyclopedia, named the Wiki (first OpenHOI3Pedia): prose first, an encyclopedia's look at a glance, the figures in a
 chapter of their own. English only, and read in the game only - no export - by this fork's choice. The decisions that
-depart from the project's rules are proposed, each its own entry in `docs/compatibility.md` (39 to 42), for the project
+depart from the project's rules are proposed, each its own entry in `docs/compatibility.md` (40 to 44), for the project
 to keep or drop one by one.
 
 `lib/OpenHOI3.Interface/Wiki/` - what each page says, tested (`tests/.../Interface/WikiTests.cs`): `CWiki` the entry
@@ -23,12 +23,12 @@ title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 ## 1. Where it is
 
 - In an **enhanced game** - one that keeps the record - by its folders or by the save it was loaded from
-  (`compatibility.md`, entry 42); for a country played and in a game watched with nobody played.
+  (`compatibility.md`, entry 43); for a country played and in a game watched with nobody played.
 - **F9** shows and hides it, on the main page or the page last read; **Shift+F9** opens the page of what is selected on
-  the map - the first unit selected, else the province (entry 41). A **button in the screen's top right corner**, a
-  serif W - a mod's `topbarbutton_openhoiwiki` where its interface declares one, else one the engine adds (entry 40).
+  the map - the first unit selected, else the province (entry 42). A **button in the screen's top right corner**, a
+  serif W - a mod's `topbarbutton_openhoiwiki` where its interface declares one, else one the engine adds (entry 41).
 - **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,
-  ordered or pressed, and the map is given nothing (entry 43). One way in, `CSession.OpenWiki`; the address is made from
+  ordered or pressed, and the map is given nothing (entry 44). One way in, `CSession.OpenWiki`; the address is made from
   what the element clicked holds (`CWikiTargets`), as the click is taken - never while hours run, as every click is held
   until they are collected - and the page by the window when idle.
   - **The map** (`CMapView.WikiClicked`): the battle whose marker is under the pointer, else the unit whose counter is on

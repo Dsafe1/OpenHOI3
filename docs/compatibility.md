@@ -719,7 +719,7 @@ strategic resource's term: the entry records a difference that was there unknown
 | why | the user asked for the speed modifiers to work; the fault is one misplaced entry of the original's list and no rule, and reproducing it would mean keeping every modifier's values by place, for the sake of two covert operations only a player gives |
 | to undo | keep a modifier block's values under the kind the original's rule would find them by - a block's `strategic_resource_efficiency` as `local_unit_speed`, its `naval_intel_boost` as `land_intel_boost`, its `local_underground` as `naval_intel_boost`, its `local_unit_speed` and `land_intel_boost` under kinds nothing asks for - where the block is read, leaving a building's as it is and the names a tooltip lists them by the file's; a fix of the enhanced mode would then put them right (`enhanced.md`, *Existing departures that could become switches*) |
 
-## 39. The Wiki: the engine words its pages
+## 40. The Wiki: the engine words its pages
 
 **Proposed** 2026-12-02 by this fork, for an in-game encyclopedia of the playthrough (`mechanics/wiki.md`); the
 decision is the project's.
@@ -732,7 +732,7 @@ decision is the project's.
 | why | the pages are the engine's, from its own record, in every game that keeps it, not a mod's page; without defaults a game with no mod shows keys |
 | to undo | drop the English defaults in `CWikiWords.Text` (answer the key), and ship the phrases as a mod's `localisation/openhoi/` file |
 
-## 40. The Wiki: a button the engine adds to the top bar
+## 41. The Wiki: a button the engine adds to the top bar
 
 **Proposed** 2026-12-02 by this fork (`mechanics/wiki.md`, section 5); the decision is the project's.
 
@@ -744,7 +744,7 @@ decision is the project's.
 | why | the encyclopedia is to be found in any enhanced game, with or without a mod's interface files |
 | to undo | return from `AddWikiButton` where no button is declared; F9 still opens it |
 
-## 41. The Wiki on F9
+## 42. The Wiki on F9
 
 **Proposed** 2026-12-02 by this fork; the decision is the project's.
 
@@ -755,7 +755,7 @@ decision is the project's.
 | a mod loses | nothing |
 | to undo | another key in `CWikiWindow.ToggleKey`, or a setting as the mod window's key is |
 
-## 42. The Wiki in a game enhanced by its save
+## 43. The Wiki in a game enhanced by its save
 
 **Proposed** 2026-12-02 by this fork; the decision is the project's.
 
@@ -767,16 +767,16 @@ decision is the project's.
 | why | a save played enhanced keeps its record wherever it is loaded; its pages should be readable there |
 | to undo | make the window under `_enhancedGame` in `CSession.MakeWiki`, as the mod window is |
 
-## 43. The Wiki on Alt and a click
+## 44. The Wiki on Alt and a click
 
 **Proposed** 2026-12-02 by this fork (`mechanics/wiki.md`, section 1); the decision is the project's.
 
 | | |
 | --- | --- |
 | the original | an Alt held changes no click: a click on the map, a row, a portrait or a flag does what it does without it. Its keyboard handler reads two keys for Alt that it never sets, so a drag box ignores Alt (`mechanics/selection.md`, section 9); its only other Alt is in tooltips - the wheel scrolling a long one, an event's or a decision's lists shown whole while it is held - which no click asks |
-| here | in a game with the Wiki - an enhanced one, entry 42 - an Alt and a left click opens the Wiki at what is clicked, and does nothing else: nothing selected, ordered or pressed, the map given nothing. What each place opens is listed in `mechanics/wiki.md`, section 1. Where a unit or a building is being placed, or on an element that marks no page, the Alt and click is the click it was; a drag box with Alt is a drag box. A faithful game takes nothing: there, as before, Alt does nothing to a click |
+| here | in a game with the Wiki - an enhanced one, entry 43 - an Alt and a left click opens the Wiki at what is clicked, and does nothing else: nothing selected, ordered or pressed, the map given nothing. What each place opens is listed in `mechanics/wiki.md`, section 1. Where a unit or a building is being placed, or on an element that marks no page, the Alt and click is the click it was; a drag box with Alt is a drag box. A faithful game takes nothing: there, as before, Alt does nothing to a click |
 | a mod loses | nothing a file says. A player who clicks with Alt held out of habit, in an enhanced game, opens a page instead of selecting |
-| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opens only what is selected (entry 41) |
+| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opens only what is selected (entry 42) |
 | to undo | leave `CMapView.WikiClicked` unset and have `CSession.WikiClick` take nothing; the screens' marks are then never asked |
 
 ## Stricter, with the same meaning
