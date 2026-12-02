@@ -75,7 +75,8 @@ public static class CPlaythroughBlock
 
 	/// <summary>
 	/// A packed block's rows added to the end of a table, its texts made the table's; false, adding nothing, where the
-	/// block is of another version, more columns than the table, or not whole. A block of fewer columns - an older save's,
+	/// block is of another version, more columns than the table, or not whole, or its hours are out of order - one before
+	/// the row above it, or the first before the table's last row. A block of fewer columns - an older save's,
 	/// written before columns were added at the table's end - is read with nought in the columns it lacks.
 	/// </summary>
 	public static bool Unpack(byte[] block, CPlaythroughTable table, CPlaythroughTexts texts)
@@ -118,12 +119,23 @@ public static class CPlaythroughBlock
 				plain.ReadExactly(bytes);
 				numbers[i] = texts.Of(Encoding.Latin1.GetString(bytes));
 			}
+			// The hours in order, as they were written - none before the one above it, the first none before the table's
+			// last row - and none past what a column holds: the search by hour (FirstAtOrAfter) asks them sorted.
 			var hours = new long[rows];
 			long hour = 0;
 			for (int row = 0; row < rows; row++)
 			{
-				hour += ReadNumber(plain);
+				long step = ReadNumber(plain);
+				if (step < 0 || step > int.MaxValue - hour)
+				{
+					return false;
+				}
+				hour += step;
 				hours[row] = hour;
+			}
+			if (rows > 0 && table.Count > 0 && hours[0] < table.Hours[table.Count - 1])
+			{
+				return false;
 			}
 			var figures = new int[columns][];
 			for (int column = 0; column < columns; column++)

@@ -224,7 +224,9 @@ openhoi_playthrough=
   and every figure as a zigzag varint - as a bare word of letters (`CSaveStatistics.Letters`). **A damaged block is a
   year left out**, never a load stopped: each count is held to what the bytes left can hold before anything is made for
   it - a row a byte at least for its hour and each column, a text and a letter a byte each - a figure to what a column
-  holds and a text's place to the block's list; one past is the year not read, and reported, as below.
+  holds and a text's place to the block's list, and the hours to their order - none before the row above it, a year's
+  first none before the table's last row read, none past what a column holds - as the search by hour asks them sorted;
+  one past is the year not read, and reported, as below.
 - **A column is added at a table's end, and only there**: a block of fewer columns than its table is an older save's,
   its rows read with nought in the columns it lacks (`war_side`'s how, `war_ended`'s how, `country_month`'s home
   front, 2 December 2026); one of more is a newer engine's, not read and reported. So a page asks a figure of nought
