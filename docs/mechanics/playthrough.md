@@ -251,8 +251,9 @@ every read of the game (`modwindows.md`):
 - The pages' questions, made of `Find` in Lua so that a mod can make its own the same way: `Unit(id)` (made, removed,
   renamed, owners, headquarters, units under it, leaders, brigades, battles, months, losses, convoy raids),
   `UnitMoves(id, from, to, most)`, `Brigade(id)`, `Battle(n)`, `Leader(id)`, `War(n)` (with its surrenders, and its
-  `name`, which the record does not keep: the engine answers it from the war as the page draws, as the Wiki's war page
-  names it - the history's name, or a declaration's written out in the localisation played; nil for no such war),
+  `name`, which the record does not keep: the engine answers it from the war itself, as the Wiki's war page names it -
+  the history's name, or a declaration's written out in the localisation played; nil for no such war. Like every read
+  here it is answered while the page collects, and nil as the page draws: a page that shows it keeps it from collecting),
   `Country(tag, from, to)` (with its parties' months, its surrenders, the provinces it gained and lost),
   `Province(p, from, to)` (with its owners), `Minister(id)`.
 
