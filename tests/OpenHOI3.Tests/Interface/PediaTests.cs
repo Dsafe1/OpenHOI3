@@ -62,7 +62,8 @@ public class PediaTests
 	private static (CGameState State, CPedia Pedia) Mlawa()
 	{
 		var state = new CGameState(new CDate(1939, 9, 1),
-			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol } },
+			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(2, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
 			new[]
 			{
 				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" },
@@ -172,6 +173,35 @@ public class PediaTests
 		Assert.Equal("It was shattered at Warszawa on 3 September 1939.", CPediaUnitPage.End(words, EUnitRemoval.Shattered, "Warszawa", "3 September 1939"));
 		Assert.Equal("It was merged into another unit on 3 September 1939.", CPediaUnitPage.End(words, EUnitRemoval.Merged, "", "3 September 1939"));
 		Assert.Equal("army group", CPediaUnitPage.KindName(words, EUnitKind.ArmyGroup));
+	}
+
+	[Fact]
+	public void A_country_has_its_government_and_wars_and_the_main_page_lists_every_country()
+	{
+		(CGameState state, CPedia pedia) = Mlawa();
+		CCountry germany = state.Country(Ger)!;
+		var leader = new CMinister(1, "Erster Minister") { Ideology = "national_socialist" };
+		germany.Ministers[1] = leader;
+		germany.Government["head_of_state"] = leader;
+
+		CPediaPage country = pedia.Page(state, new CPediaAddress(EPediaKind.Country, "GER"))!;
+		Assert.Contains(country.Infobox, row => row.Label == "Head of state"
+			&& row.Value!.Single().Link!.Value.Equals(new CPediaAddress(EPediaKind.Minister, "GER-1")));
+		CPediaSection wars = country.Sections.Single(s => s.Heading == "Wars");
+		Assert.Contains("Germany fought in one war, losing 400 men in its battles on land", Says(wars.Blocks[0].Paragraph!));
+		Assert.Equal("Fall Weiss", wars.Blocks[1].Table!.Rows[0].Cells[0][0].Text);
+		Assert.Contains(country.Statistics, s => s.Heading == "Casualties by war");
+
+		CPediaPage minister = pedia.Page(state, new CPediaAddress(EPediaKind.Minister, "GER-1"))!;
+		Assert.Equal("Erster Minister", minister.Title);
+		Assert.Contains("serves as head_of_state", Says(minister.Lead));
+		Assert.Null(pedia.Page(state, new CPediaAddress(EPediaKind.Minister, "GER-9")));
+
+		CPediaPage countries = pedia.Page(state, CPediaAddress.Parse("ohp://countries")!.Value, "GER")!;
+		CPediaTable table = countries.Sections.Single().Blocks.Single().Table!;
+		Assert.Equal(new[] { "Germany", "Poland" }, table.Keys.Select(k => (string)k[0]).OrderBy(n => n));
+		CPediaPage main = pedia.Page(state, CPediaAddress.Main, "GER")!;
+		Assert.Contains(main.Lead, run => run.Link is { Kind: EPediaKind.Countries });
 	}
 
 	[Fact]

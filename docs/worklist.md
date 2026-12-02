@@ -49,8 +49,8 @@ then, if wanted, the air and the fleets.
 pages for wars, campaigns, lists of battles, battles, commanders, units, ships, provinces, pockets and countries; drawn in
 the client and checked with `--click` as far as a scripted click reaches; **its links, event texts, back and forward,
 sorting and search are to be tried by hand**. Left: links from the game's own windows (Shift+F9 opens what is
-selected); exporting pages to share outside the game; a unit's route on the map; succession boxes; translation-ready
-plurals and word order; reading the record once a day rather than every hour.
+selected); a battle's place and a unit's route on the map; succession boxes. English only, and no export, by this fork's
+choice.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

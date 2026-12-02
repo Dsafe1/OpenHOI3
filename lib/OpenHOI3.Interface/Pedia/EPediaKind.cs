@@ -25,4 +25,10 @@ public enum EPediaKind
 
 	/// <summary>An encirclement, by its number.</summary>
 	Pocket,
+
+	/// <summary>A member of a government, by his country's tag and his number: <c>ohp://minister/GER-1001</c>.</summary>
+	Minister,
+
+	/// <summary>Every country of the playthrough, a sortable list: <c>ohp://countries</c>.</summary>
+	Countries,
 }

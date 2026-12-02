@@ -41,6 +41,9 @@ public sealed partial class CPediaWindow : Node
 	private List<(CPediaAddress Address, string Name, string Kind)> _found = new();
 	private CPediaAddress? _go;
 	private int _id;
+	/// <summary>The runs with a text behind them that are open, by page and their place among such runs on it.</summary>
+	private readonly HashSet<string> _open = new();
+	private int _detail;
 	private bool _toTop;
 	private readonly Dictionary<CPediaTable, float[]> _widths = new(ReferenceEqualityComparer.Instance);
 	/// <summary>A sortable table's order as its reader chose it, by a heading's click: the column, and whether down.</summary>
@@ -175,6 +178,7 @@ public sealed partial class CPediaWindow : Node
 		if (ImGui.Begin("OpenHOI3Pedia###openhoi3pedia", ref open))
 		{
 			_id = 0;
+			_detail = 0;
 			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
 			if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
 			{
@@ -501,15 +505,31 @@ public sealed partial class CPediaWindow : Node
 					NewLine();
 				}
 				ImGui.SetCursorPos(new Vec2(left, y));
-				ImGui.PushID(_id++);
-				if (ImGui.TreeNodeEx(run.Text, ImGuiTreeNodeFlags.SpanAvailWidth))
+				// Open or shut by this window alone, once, as the button goes down: the library's own tree node opens on the
+				// press over its arrow and on the release over its label, so a click could open it and shut it again. Kept by
+				// the page and the run's place, which do not change while the page is read.
+				string key = _current + "#" + _detail++;
+				bool open = _open.Contains(key);
+				ImGui.PushID(key);
+				ImGui.SetNextItemOpen(open, ImGuiCond.Always);
+				ImGui.TreeNodeEx(run.Text, ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.NoTreePushOnOpen);
+				if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
 				{
+					open = !open;
+					if (!_open.Add(key))
+					{
+						_open.Remove(key);
+					}
+				}
+				if (open)
+				{
+					ImGui.Indent();
 					ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 					ImGui.PushTextWrapPos(left + width - 4);
 					ImGui.TextWrapped(run.Detail);
 					ImGui.PopTextWrapPos();
 					ImGui.PopStyleColor();
-					ImGui.TreePop();
+					ImGui.Unindent();
 				}
 				ImGui.PopID();
 				y = ImGui.GetCursorPosY();

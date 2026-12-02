@@ -25,9 +25,13 @@ public sealed class CPedia
 	/// <summary>Whether the game has a record to read: an enhanced game's only.</summary>
 	public static bool Available(CGameState state) => CPlaythrough.IsRecording(state);
 
-	private CPediaRecord Record(CGameState state)
+	/// <summary>
+	/// The record as the pages read it: read again when a page is asked for and the record has grown since; a search
+	/// takes what was read last, so typing does not read it again.
+	/// </summary>
+	private CPediaRecord Record(CGameState state, bool fresh = true)
 	{
-		if (_record is null || !ReferenceEquals(_record.State, state) || _record.Rows != state.Playthrough.Rows)
+		if (_record is null || !ReferenceEquals(_record.State, state) || (fresh && _record.Rows != state.Playthrough.Rows))
 		{
 			_record = new CPediaRecord(state, _words);
 		}
@@ -55,6 +59,8 @@ public sealed class CPedia
 			EPediaKind.Province when number => CPediaProvincePage.Build(r, id),
 			EPediaKind.Ship when number => CPediaShipPage.Build(r, id),
 			EPediaKind.Pocket when number => CPediaPocketPage.Build(r, id),
+			EPediaKind.Minister => CPediaMinisterPage.Build(r, address.Id),
+			EPediaKind.Countries => CPediaCountriesPage.Build(r, player),
 			_ => null,
 		};
 	}
@@ -75,7 +81,7 @@ public sealed class CPedia
 		{
 			return new();
 		}
-		CPediaRecord r = Record(state);
+		CPediaRecord r = Record(state, fresh: false);
 		CPediaWords w = _words;
 		void Consider(CPediaAddress address, string name, string kind, int weight)
 		{
@@ -106,6 +112,27 @@ public sealed class CPedia
 		{
 			Consider(new CPediaAddress(EPediaKind.Leader, leader.Id.ToString()), leader.Name,
 				w.Text("OHP_SEARCH_LEADER", "Commander") + (leader.Country is { } t ? ", " + r.Country(t.Value) : ""), 3);
+		}
+		// The members of governments the record names or that sit now: not every name a country's file declares.
+		CPlaythroughTable taken = r.T("minister");
+		var named = new HashSet<(string, int)>();
+		for (int row = 0; row < taken.Count; row++)
+		{
+			named.Add((r.Text(taken[row, CPediaRecord.C(taken, "country")]), taken[row, CPediaRecord.C(taken, "minister")]));
+		}
+		foreach (var country in state.Countries)
+		{
+			foreach (var minister in country.Government.Values)
+			{
+				named.Add((country.Tag.Value, minister.Id));
+			}
+		}
+		foreach ((string tag, int id) in named)
+		{
+			if (state.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag))?.Ministers.TryGetValue(id, out var minister) == true)
+			{
+				Consider(CPediaMinisterPage.Address(tag, id), minister!.Name, w.Text("OHP_SEARCH_MINISTER", "Politician") + ", " + r.Country(tag), 3);
+			}
 		}
 		for (int province = 1; province < state.Provinces.Count; province++)
 		{

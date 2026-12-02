@@ -29,6 +29,11 @@ public static class CPediaLinks
 	public static List<CPediaRun> Ship(CPediaRecord r, int ship) =>
 		new() { new CPediaRun(r.ShipName(ship), new CPediaAddress(EPediaKind.Ship, ship.ToString())) };
 
+	public static List<CPediaRun> Minister(CPediaRecord r, string tag, int minister) =>
+		r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag))?.Ministers.TryGetValue(minister, out var m) == true
+			? new() { new CPediaRun(m!.Name, CPediaMinisterPage.Address(tag, minister)) }
+			: new() { CPediaRun.Plain($"#{minister}") };
+
 	public static List<CPediaRun> Plain(string text) => new() { CPediaRun.Plain(text) };
 
 	public static List<CPediaRun> Bold(string text) => new() { new CPediaRun(text, Bold: true) };

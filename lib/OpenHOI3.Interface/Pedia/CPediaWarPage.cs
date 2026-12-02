@@ -16,11 +16,6 @@ namespace OpenHOI3.Interface.Pedia;
 /// </summary>
 public static class CPediaWarPage
 {
-	private sealed class CLosses
-	{
-		public long Men, Air, Bombing;
-		public int Ships, Convoy;
-	}
 
 	public static CPediaPage? Build(CPediaRecord r, int war)
 	{
@@ -61,8 +56,8 @@ public static class CPediaWarPage
 		// The war's engagements; each country's losses; each battle's men lost by camp; who led most.
 		List<int> engagements = ended.Where(CPediaRecord.C(ended, "war"), war).Select(row => ended[row, CPediaRecord.C(ended, "battle")]).ToList();
 		var inWar = new HashSet<int>(engagements);
-		var losses = new Dictionary<string, CLosses>();
-		CLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : losses[tag] = new CLosses();
+		var losses = r.WarLosses(war);
+		CPediaLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : new CPediaLosses();
 		var battleMen = new Dictionary<int, long[]>();
 		var led = new Dictionary<int, HashSet<int>>();
 		foreach (int number in engagements)
@@ -73,47 +68,17 @@ public static class CPediaWarPage
 			{
 				(led.TryGetValue(leader, out var set) ? set : led[leader] = new HashSet<int>()).Add(battle);
 			}
+			if (e.Kind != ECombatKind.Land)
+			{
+				continue;
+			}
 			foreach (int row in units.Where(CPediaRecord.C(units, "battle"), number))
 			{
-				CLosses l = Of(r.Text(units[row, CPediaRecord.C(units, "owner")]));
-				long lost = units[row, CPediaRecord.C(units, "strength_lost")];
-				switch (e.Kind)
-				{
-					case ECombatKind.Land:
-						l.Men += CPediaRecord.Men(lost);
-						long[] men = battleMen.TryGetValue(battle, out var m) ? m : battleMen[battle] = new long[3];
-						men[r.Camp(number, units[row, CPediaRecord.C(units, "side")])] += CPediaRecord.Men(lost);
-						break;
-					case ECombatKind.Air:
-						l.Air += lost;
-						break;
-					case ECombatKind.Naval:
-						break;
-					default:
-						l.Bombing += lost;
-						break;
-				}
+				long[] men = battleMen.TryGetValue(battle, out var m) ? m : battleMen[battle] = new long[3];
+				men[r.Camp(number, units[row, CPediaRecord.C(units, "side")])] += CPediaRecord.Men(units[row, CPediaRecord.C(units, "strength_lost")]);
 			}
 		}
-		for (int row = 0; row < sunk.Count; row++)
-		{
-			if (inWar.Contains(sunk[row, CPediaRecord.C(sunk, "battle")]))
-			{
-				Of(r.Text(sunk[row, CPediaRecord.C(sunk, "owner")])).Ships++;
-			}
-		}
-		foreach (int row in raids.Where(CPediaRecord.C(raids, "war"), war))
-		{
-			Of(r.Text(raids[row, CPediaRecord.C(raids, "convoy")])).Convoy += raids[row, CPediaRecord.C(raids, "escorts_before")]
-				- raids[row, CPediaRecord.C(raids, "escorts_after")] + raids[row, CPediaRecord.C(raids, "transports_before")]
-				- raids[row, CPediaRecord.C(raids, "transports_after")];
-		}
-		CLosses Total(List<string> side) => new()
-		{
-			Men = side.Sum(t => Of(t).Men), Air = side.Sum(t => Of(t).Air), Bombing = side.Sum(t => Of(t).Bombing),
-			Ships = side.Sum(t => Of(t).Ships), Convoy = side.Sum(t => Of(t).Convoy),
-		};
-		CLosses total1 = Total(side1), total2 = Total(side2);
+		CPediaLosses total1 = CPediaLosses.Sum(side1.Select(Of)), total2 = CPediaLosses.Sum(side2.Select(Of));
 		var battles = engagements.Select(r.BattleOf).Distinct().ToList();
 
 		// Commanders of a side, the first of each service, so the army's are not lost under the air force's.
@@ -139,7 +104,7 @@ public static class CPediaWarPage
 			.SelectMany(t => Commanders(side, t).Take(1)).ToList();
 		page.Infobox.Add(new CPediaInfoRow { Left = LeaderLines(Foremost(side1)), Right = LeaderLines(Foremost(side2)) });
 		page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		List<CPediaRun> Lost(CLosses t) => Plain(w.Text("OHP_MEN_AND_SHIPS", "$MEN$ men\n$SHIPS$ ships", ("MEN", CPediaWords.Figure(t.Men)), ("SHIPS", CPediaWords.Figure(t.Ships + t.Convoy))));
+		List<CPediaRun> Lost(CPediaLosses t) => Plain(w.Text("OHP_MEN_AND_SHIPS", "$MEN$ men\n$SHIPS$ ships", ("MEN", CPediaWords.Figure(t.Men)), ("SHIPS", CPediaWords.Figure(t.Ships + t.Convoy))));
 		page.Infobox.Add(new CPediaInfoRow { Left = Lost(total1), Right = Lost(total2) });
 
 		// The lead.
@@ -215,9 +180,9 @@ public static class CPediaWarPage
 		var table = new CPediaTable();
 		table.Columns.AddRange(new[] { (w.Text("OHP_COL_COUNTRY", "Country"), false), (w.Text("OHP_COL_MEN", "Men"), true),
 			(w.Text("OHP_COL_SHIPS_SUNK", "Ships sunk"), true), (w.Text("OHP_COL_CONVOY", "Convoy ships"), true), (w.Text("OHP_COL_AIR", "Air strength"), true) });
-		List<List<CPediaRun>> Cells(List<CPediaRun> first, CLosses l) => new() { first, Plain(CPediaWords.Figure(l.Men)), Plain(CPediaWords.Figure(l.Ships)),
+		List<List<CPediaRun>> Cells(List<CPediaRun> first, CPediaLosses l) => new() { first, Plain(CPediaWords.Figure(l.Men)), Plain(CPediaWords.Figure(l.Ships)),
 			Plain(CPediaWords.Figure(l.Convoy)), Plain(CPediaWords.Figure(l.Air / 1000)) };
-		foreach ((List<string> side, string lead, CLosses total) in new[] { (side1, lead1, total1), (side2, lead2, total2) })
+		foreach ((List<string> side, string lead, CPediaLosses total) in new[] { (side1, lead1, total1), (side2, lead2, total2) })
 		{
 			table.Rows.Add((new List<List<CPediaRun>> { Join(Country(r, lead), Plain(" " + w.Text("OHP_AND_ALLIES", "and allies"))), new(), new(), new(), new() }, true));
 			foreach (string tag in side.OrderByDescending(t => Of(t).Men).Where(t => Of(t).Men + Of(t).Ships + Of(t).Convoy + Of(t).Air > 0))
@@ -226,10 +191,7 @@ public static class CPediaWarPage
 			}
 			table.Rows.Add((Cells(Plain(w.Text("OHP_TOTAL", "Total")), total), true));
 		}
-		table.Rows.Add((Cells(Plain(w.Text("OHP_BOTH_SIDES", "Both sides")), new CLosses
-		{
-			Men = total1.Men + total2.Men, Ships = total1.Ships + total2.Ships, Convoy = total1.Convoy + total2.Convoy, Air = total1.Air + total2.Air,
-		}), true));
+		table.Rows.Add((Cells(Plain(w.Text("OHP_BOTH_SIDES", "Both sides")), CPediaLosses.Sum(new[] { total1, total2 })), true));
 		byCountry.Blocks.Add(new CPediaBlock { Table = table, Note = w.Text("OHP_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 		page.Statistics.Add(byCountry);
 

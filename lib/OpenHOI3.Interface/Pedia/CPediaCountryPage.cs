@@ -72,9 +72,8 @@ public static class CPediaCountryPage
 			foreach (int row in ministers.Where(CPediaRecord.C(ministers, "country"), code))
 			{
 				int id = ministers[row, CPediaRecord.C(ministers, "minister")];
-				string who = country.Ministers.TryGetValue(id, out var minister) ? minister.Name : $"#{id}";
-				history.Add((ministers.Hours[row], w.Text("OHP_ENTRY_GOVERNMENT", "Government"), Plain(w.Text("OHP_BECAME", "$WHO$ became $POST$",
-					("WHO", who), ("POST", w.Game(r.Text(ministers[row, CPediaRecord.C(ministers, "post")])))))));
+				history.Add((ministers.Hours[row], w.Text("OHP_ENTRY_GOVERNMENT", "Government"), w.Runs("OHP_BECAME", "$WHO$ became $POST$",
+					("WHO", Minister(r, tag, id)), ("POST", Plain(w.Game(r.Text(ministers[row, CPediaRecord.C(ministers, "post")])))))));
 			}
 		}
 
@@ -105,10 +104,11 @@ public static class CPediaCountryPage
 					Plain(", " + w.Date(annexed.Hours[annexedRow])))
 				: Plain(w.Text("OHP_NO_LONGER", "No longer exists")) });
 		}
-		string head = exists ? Screens.CLobbyText.HeadOfState(country) : "";
-		if (head.Length > 0)
+		var headOfState = exists && country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var heading) ? heading : null;
+		string head = headOfState?.Name ?? "";
+		if (headOfState is not null)
 		{
-			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_HEAD", "Head of state"), Value = Plain(head) });
+			page.Infobox.Add(new CPediaInfoRow { Label = w.Text("OHP_INFO_HEAD", "Head of state"), Value = Minister(r, tag, headOfState.Id) });
 		}
 		if (exists)
 		{
@@ -132,12 +132,74 @@ public static class CPediaCountryPage
 		else
 		page.Lead.AddRange(w.Runs("OHP_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
 			("NAME", Bold(name)), ("FACTION", Plain(country.Faction.Length > 0 ? w.Text("OHP_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "")),
-			("CAPITAL", Province(r, country.Capital)), ("HEAD", Plain(head.Length > 0 ? w.Text("OHP_WITH_HEAD", " with $HEAD$ as head of state", ("HEAD", head)) : ""))));
+			("CAPITAL", Province(r, country.Capital)),
+			("HEAD", headOfState is null ? new() : Join(Plain(w.Text("OHP_WITH", " with ")), Minister(r, tag, headOfState.Id), Plain(w.Text("OHP_AS_HEAD", " as head of state"))))));
 		if (exists && monthly.Count > 0 && army.Count > 0)
 		{
 			page.Lead.AddRange(Plain(w.Text("OHP_COUNTRY_GREW", "It began the game with $IC$ IC and $MEN$ men under arms; by $DATE$ it had $IC2$ IC and $MEN2$ men.",
 				("IC", months[monthly[0], CPediaRecord.C(months, "ic")].ToString()), ("MEN", CPediaWords.Short(army[0].Men)), ("DATE", w.Date(r.State.Date)),
 				("IC2", country.TotalIc.ToString()), ("MEN2", CPediaWords.Short(army[^1].Men)))));
+		}
+
+		// Its government now, each post its holder, a link.
+		if (exists && country.Government.Count > 0)
+		{
+			var cabinet = new CPediaTable();
+			cabinet.Columns.AddRange(new[] { (w.Text("OHP_COL_POST", "Post"), false), (w.Text("OHP_COL_HOLDER", "Holder"), false),
+				(w.Text("OHP_COL_PERSONALITY", "Personality"), false), (w.Text("OHP_COL_SINCE", "Since"), false) });
+			foreach ((string post, var holder) in country.Government)
+			{
+				long since = CPediaMinisterPage.Offices(r, country, holder).Where(o => o.Post == post && o.To < 0).Select(o => o.From).DefaultIfEmpty(-1).Last();
+				cabinet.Rows.Add((new List<List<CPediaRun>> { Plain(w.Game(post)), Minister(r, tag, holder.Id),
+					Plain(Screens.CPoliticsScreenText.Personality(w.Game, holder, post)),
+					Plain(since < 0 ? w.Text("OHP_BEFORE_RECORD", "before the record") : w.Date(since)) }, false));
+			}
+			var government = new CPediaSection(w.Text("OHP_SECTION_GOVERNMENT", "Government"));
+			government.Blocks.Add(new CPediaBlock { Table = cabinet });
+			page.Sections.Add(government);
+		}
+
+		// Its wars, each a link: its side, when it joined and left, and what it lost.
+		var wars = r.CountryWars(tag);
+		if (wars.Count > 0)
+		{
+			var table = new CPediaTable();
+			table.Columns.AddRange(new[] { (w.Text("OHP_COL_WAR", "War"), false), (w.Text("OHP_COL_SIDE", "Side"), false), (w.Text("OHP_COL_IN_WAR", "At war"), false),
+				(w.Text("OHP_COL_MEN_LOST", "Men lost"), true) });
+			var losses = new CPediaTable();
+			losses.Columns.AddRange(new[] { (w.Text("OHP_COL_WAR", "War"), false), (w.Text("OHP_COL_MEN", "Men"), true), (w.Text("OHP_COL_SHIPS_SUNK", "Ships sunk"), true),
+				(w.Text("OHP_COL_CONVOY", "Convoy ships"), true), (w.Text("OHP_COL_AIR", "Air strength"), true) });
+			var all = new List<CPediaLosses>();
+			foreach ((int war, int side, long joined, long left) in wars)
+			{
+				var game = r.State.Wars[war - 1];
+				string leader = side == 1 ? game.Attackers.FirstOrDefault().Value ?? "" : game.Defenders.FirstOrDefault().Value ?? "";
+				CPediaLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CPediaLosses();
+				all.Add(lost);
+				string from = joined < 0 ? w.Text("OHP_BEFORE_RECORD", "before the record") : w.Date(joined);
+				string to = left >= 0 ? w.Date(left) : w.Text("OHP_PRESENT", "present");
+				table.Rows.Add((new List<List<CPediaRun>>
+				{
+					War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("OHP_ATTACKER", "Attacker") : w.Text("OHP_DEFENDER", "Defender"))
+						: Join(Plain(w.Text("OHP_WITH_SIDE", "With ")), Country(r, leader)),
+					Plain(from + " – " + to), Plain(CPediaWords.Figure(lost.Men)),
+				}, false));
+				losses.Rows.Add((new List<List<CPediaRun>> { War(r, war), Plain(CPediaWords.Figure(lost.Men)), Plain(CPediaWords.Figure(lost.Ships)),
+					Plain(CPediaWords.Figure(lost.Convoy)), Plain(CPediaWords.Figure(lost.Air / 1000)) }, false));
+			}
+			CPediaLosses total = CPediaLosses.Sum(all);
+			losses.Rows.Add((new List<List<CPediaRun>> { Plain(w.Text("OHP_TOTAL", "Total")), Plain(CPediaWords.Figure(total.Men)), Plain(CPediaWords.Figure(total.Ships)),
+				Plain(CPediaWords.Figure(total.Convoy)), Plain(CPediaWords.Figure(total.Air / 1000)) }, true));
+			var warSection = new CPediaSection(w.Text("OHP_SECTION_WARS", "Wars"));
+			warSection.Text(Plain(w.Text("OHP_COUNTRY_WARS", "$NAME$ fought in $N$, losing $MEN$ men in its battles on land, $SHIPS$ in battle and $CONVOY$ from its convoys.",
+				("NAME", name), ("N", w.Counted(wars.Count, "OHP_N_WARS", "war", "wars")), ("MEN", CPediaWords.Figure(total.Men)),
+				("SHIPS", w.Counted(total.Ships, "OHP_N_WARSHIPS", "warship", "warships", none: true)),
+				("CONVOY", w.Counted(total.Convoy, "OHP_N_SHIPS", "ship", "ships", none: true)))));
+			warSection.Blocks.Add(new CPediaBlock { Table = table });
+			page.Sections.Add(warSection);
+			var stat = new CPediaSection(w.Text("OHP_STAT_CASUALTIES_BY_WAR", "Casualties by war"));
+			stat.Blocks.Add(new CPediaBlock { Table = losses, Note = w.Text("OHP_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
+			page.Statistics.Add(stat);
 		}
 
 		// The history, a year a table.
@@ -189,6 +251,4 @@ public static class CPediaCountryPage
 		return page;
 	}
 
-	/// <summary>The game's colour escapes and written line breaks taken out of an event's words.</summary>
-	private static string Clean(string text) => System.Text.RegularExpressions.Regex.Replace(text, "§.", "").Replace("\\n", "\n").Trim();
 }
