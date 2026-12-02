@@ -773,7 +773,9 @@ the record gained a battle's weather and theatres, the theatres a month and ever
 same game to 1940 with `hash`, recorded and with `noplaythrough`, 1,460 of 1,460 midnights the same; the 1940 save's
 record written again the same. With the encirclements: to 1942, 2,190 of 2,190 midnights the same, recorded and not,
 the whole record some 3% of the time played (667 s against 645, the two run side by side); the 1942 save's record
-written again the same, 63 pockets in it.
+written again the same, 63 pockets in it. Again on the branch rebased on `main` of 2 December (`baab52d1`): to 1942, 2,190 of
+2,190 midnights the same, recorded and with `noplaythrough`; the 1942 save 20.4 MB, its record 3.7 MB (18.2%), 1.03
+million rows read back in 246 ms and written again the same, word for word.
 
 `OpenHOI3.SaveCheck pedia <install> <save.hoi3> [address ...] [search=TEXT]` writes OpenHOI3Pedia's pages
 (`mechanics/pedia.md`) from an enhanced save as plain text - each address given (`ohp://battle/2206`), or the player's

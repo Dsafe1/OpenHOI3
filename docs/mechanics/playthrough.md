@@ -14,9 +14,9 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
 
 - **An enhanced game's only** (`CPlaythrough.IsRecording`: `Rules.Enhanced`). A faithful game records nothing and its
   save stays the original's key for key.
-- **Read by nothing in the game**: no rule, AI or screen of the engine's reads it. So it is in neither the state's hash
-  nor the play checksum, and recording it changes nothing - checked by the state's hash, every midnight of 1936 and
-  1937 the same in an enhanced game with it and without it (section 8).
+- **Read by no rule and no AI**: only what shows it - OpenHOI3Pedia (`pedia.md`) and a mod's pages (section 6) - reads
+  it. So it is in neither the state's hash nor the play checksum, and recording it changes nothing - checked by the
+  state's hash, every midnight the same in an enhanced game with it and without it (section 8).
 - **The same on every machine**: it records by reading the game and from the game's own passes, never in an AI step, so
   every machine of a game between machines, a replay and a following client each make the same record from the same game.
   It travels between machines in the save, as the statistics record does.
