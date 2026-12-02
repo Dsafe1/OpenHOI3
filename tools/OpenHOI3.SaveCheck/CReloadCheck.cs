@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced] [between]");
 			return 2;
 		}
 		string install = args[1];
@@ -60,6 +60,11 @@ internal static class CReloadCheck
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();
+		// between: orders given as a paused player gives them, between two hours, which the record tells at the next hour.
+		if (rest.Contains("between"))
+		{
+			Between(runA);
+		}
 		CSaveFiles.Write(a, localisation.Localise, savePath);
 		Console.WriteLine($"saved at {a.Date} to {savePath}");
 
@@ -77,6 +82,13 @@ internal static class CReloadCheck
 		}
 
 		Report("as loaded", a, b, groups);
+		if (a.Rules.Enhanced)
+		{
+			// What the next hour will tell, set beside the game now: the same in the two, or the load lost some of it.
+			string straight = OpenHour(a), loaded = OpenHour(b);
+			Console.WriteLine($"the record's open hour, straight on: {straight}");
+			Console.WriteLine(straight == loaded ? "  the same after the load" : $"  after the load: {loaded}");
+		}
 		var runB = new CSimulation(b);
 		Report("as entered, its AI passes run", a, b, groups);
 
@@ -188,6 +200,42 @@ internal static class CReloadCheck
 	}
 
 	private static int s_examples = 1;
+
+	/// <summary>
+	/// Orders run between two hours, as a paused player gives them: Germany at war with Poland, the first division of the
+	/// first country with one renamed, and the first fleet disbanded - each where it may be given - and the queue drained.
+	/// </summary>
+	private static void Between(CSimulation run)
+	{
+		CGameState state = run.State;
+		var commands = new List<OpenHOI3.Sim.Commands.CCommand> { new OpenHOI3.Sim.Commands.CStartWarCommand(new CCountryTag("GER"), new CCountryTag("POL")) };
+		var units = state.Countries.SelectMany(country => country.AllUnits()).ToList();
+		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Division) is { } division)
+		{
+			commands.Add(new OpenHOI3.Sim.Commands.CRenameUnitCommand(division.Owner, division.Id, division.Name + " (renamed)"));
+		}
+		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Navy && unit.SubUnits.Count > 0) is { } fleet)
+		{
+			commands.Add(new OpenHOI3.Sim.Commands.CDisbandCommand(fleet.Id));
+		}
+		foreach (OpenHOI3.Sim.Commands.CCommand command in commands)
+		{
+			bool may = command.MayExecute(state);
+			Console.WriteLine($"between hours: {command.GetType().Name}{(may ? "" : " (may not run)")}");
+			run.Post(command);
+		}
+		run.Pump();
+	}
+
+	/// <summary>The record's open hour in short: what the next hour will tell beyond the game's own passes.</summary>
+	private static string OpenHour(CGameState state)
+	{
+		OpenHOI3.Sim.Playthrough.CPlaythroughOpenHour open = state.Playthrough.OpenHour(state);
+		return $"{open.NewUnits.Count} units and {open.NewBrigades.Count} brigades new, {open.Units.Count} units and {open.Brigades.Count} brigades"
+			+ $" changed or gone [{string.Join(" ", open.Units.Select(u => u.Unit))}], {open.RemovedTold.Count} told gone,"
+			+ $" wars known {(open.Wars < 0 ? "all" : open.Wars.ToString())} of {state.Wars.Count}, {open.WarSides.Count} wars' sides changed,"
+			+ $" {open.UnseenSunk} ships sunk unseen";
+	}
 
 	private static string? Option(string[] args, string prefix)
 	{
