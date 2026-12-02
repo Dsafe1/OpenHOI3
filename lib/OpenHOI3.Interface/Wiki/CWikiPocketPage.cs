@@ -55,6 +55,7 @@ public static class CWikiPocketPage
 		(int)EPocketEnd.BrokeOut => w.Text("WIKI_POCKET_BROKE_OUT", "Broke out"),
 		(int)EPocketEnd.Destroyed => w.Text("WIKI_POCKET_DESTROYED", "Destroyed"),
 		(int)EPocketEnd.Overrun => w.Text("WIKI_POCKET_OVERRUN", "Overrun"),
+		(int)EPocketEnd.Joined => w.Text("WIKI_POCKET_JOINED", "Joined another"),
 		_ => w.Text("WIKI_POCKET_DISSOLVED", "Dissolved"),
 	};
 
@@ -185,6 +186,7 @@ public static class CWikiPocketPage
 		(int)EPocketEnd.BrokeOut => w.Text("WIKI_POCKET_TOLD_BROKE_OUT", "After $N$ the trapped divisions broke out.", ("N", after)),
 		(int)EPocketEnd.Destroyed => w.Text("WIKI_POCKET_TOLD_DESTROYED", "After $N$ it was destroyed.", ("N", after)),
 		(int)EPocketEnd.Overrun => w.Text("WIKI_POCKET_TOLD_OVERRUN", "After $N$ it was overrun.", ("N", after)),
+		(int)EPocketEnd.Joined => w.Text("WIKI_POCKET_TOLD_JOINED", "After $N$ it met another pocket and went on as part of it.", ("N", after)),
 		WithTheWar => w.Text("WIKI_POCKET_TOLD_WAR", "After $N$ it ended with the war.", ("N", after)),
 		_ => w.Text("WIKI_POCKET_TOLD_DISSOLVED", "After $N$ it dissolved.", ("N", after)),
 	};

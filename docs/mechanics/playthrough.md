@@ -41,8 +41,13 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   out. **It counts once it has lasted a week** (`LastsDays`): the front passing a division for a day or two is no pocket.
   Till then it is followed and nothing told; once it has lasted it is told from the hour it formed, with the divisions
   lost in it meanwhile, and one that never lasted leaves nothing. It keeps its number while it shares land with what it was (a pocket cut in two goes on as its larger part), and
-  ends when nothing does: relieved where half its land is home again, destroyed where none of its units is left,
-  broken out of where some of them stand on home land, overrun otherwise. The network read is the game's own where it
+  ends when nothing does (`CPlaythroughPockets.Judge`): **relieved** where half its land is in one piece with a capital
+  again and its holder holds some of that piece - an ally's capital as well as its own, so that Japan's armies in China
+  joined to Manchukuo's land again are relieved; **joined** where half its land goes on in another pocket, two having
+  met; destroyed where none of its units is left; broken out of where some of them stand on such land; overrun
+  otherwise. Until 2026-12-02 only the holder's own home relieved, and pockets that met were overrun: a tester's game
+  showed Japanese pockets of 121 divisions in China "overrun" again and again, each linked to Manchukuo's land once more.
+  A save recorded before keeps those ends. The network read is the game's own where it
   is current, else one made beside it as a screen's look makes one (`CSupplyNetworks.Build`), which changes nothing.
 - **At a month's turn**: every unit's strength, province, theatre and front; every theatre (`theatre_month`); every country's IC, manpower and stockpile,
   and its home front - national unity, dissent, war exhaustion, neutrality as it is and as threat leaves it, the threat
@@ -118,7 +123,7 @@ stockpile's goods are whole units.
 | `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
 | `pocket_started` | `*pocket *$country *$encircler *war *province provinces divisions men by_sea formed` | an encirclement that has lasted a week, told then: its main holder, the holder of the enemy land beside it, its province of most victory points, its size as it formed, whether a port still supplies it, the hour it formed |
-| `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, other |
+| `pocket_ended` | `*pocket outcome provinces divisions men` | outcome: `EPocketEnd` - relieved, broke out, destroyed, overrun, joined (another pocket), other |
 | `pocket_unit` | `*pocket *unit *$owner reason lost` | a division lost in a pocket, why (`EUnitRemoval`) and the hour it was lost - those lost before the pocket had lasted told as it has |
 | `leader_rank` | `*leader from to` | 0 to a rank: put in service |
 | `leader_skill` | `*leader from to` | |
