@@ -13,8 +13,10 @@ namespace OpenHOI3.Sim.Playthrough;
 /// supply network's region groups - the land a country and those fighting beside it hold in one piece - make a holder's
 /// land home where its group holds that holder's own acting capital. A pocket is a group that is no home, borders an enemy, holds land
 /// divisions of its holders, and was cut out of a home: some of its land was home the day before, which keeps colonies,
-/// islands and landings out. It keeps its number while it shares land with what it was the day before, and ends when no
-/// group does: relieved, broken out of, destroyed or overrun. Reads the game and changes nothing - the network is the
+/// islands and landings out. **It counts once it has lasted <see cref="LastsDays"/> days** - the front moving past a
+/// division for a day or two is no pocket: till then it is followed and nothing told, and once it has, it is told from
+/// the day it formed, with the divisions lost in it meanwhile. It keeps its number while it shares land with what it was
+/// the day before, and ends when no group does: relieved, broken out of, destroyed or overrun. Reads the game and changes nothing - the network is the
 /// game's own where it is current, else one made beside it, as a screen's look is (<see cref="CSupplyNetworks.Build"/>).
 /// </summary>
 public sealed class CPlaythroughPockets
@@ -22,15 +24,33 @@ public sealed class CPlaythroughPockets
 	private readonly CPlaythroughTable _started, _ended, _unit;
 	private readonly Func<CCountryTag?, int> _tag;
 
-	/// <summary>An encirclement being followed: its number, its main holder, when it began, its land and units as last seen.</summary>
+	/// <summary>Days a pocket must last to count: a judgement on the game's pace, its pockets a week to weeks.</summary>
+	public const int LastsDays = 7;
+
+	/// <summary>
+	/// An encirclement being followed: its number - 0 till it has lasted - its main holder, when it formed, its land and
+	/// units as last seen; and, till it has lasted, what it was as it formed and the divisions lost in it meanwhile.
+	/// </summary>
 	public sealed class CPocket
 	{
-		public int Number { get; init; }
+		public int Number { get; set; }
 		public CCountryTag Country { get; init; }
 		public long Started { get; init; }
 		public HashSet<int> Provinces { get; set; } = new();
 		public HashSet<int> Units { get; set; } = new();
 		public long Men { get; set; }
+
+		/// <summary>As it formed: its encircler, war, named province, land, divisions, men, and whether a port supplies it.</summary>
+		public CCountryTag? Encircler { get; init; }
+		public int War { get; init; }
+		public int Named { get; init; }
+		public int FirstProvinces { get; init; }
+		public int FirstDivisions { get; init; }
+		public long FirstMen { get; init; }
+		public bool BySea { get; init; }
+
+		/// <summary>Divisions lost in it before it counted: when, which, whose, why.</summary>
+		public List<(long Hour, int Unit, CCountryTag Owner, int Reason)> Lost { get; } = new();
 	}
 
 	private readonly List<CPocket> _open = new();
@@ -41,9 +61,10 @@ public sealed class CPlaythroughPockets
 	public CPlaythroughPockets(Func<string, string, CPlaythroughTable> table, Func<CCountryTag?, int> tag)
 	{
 		_tag = tag;
-		_started = table("pocket_started", "*pocket *$country *$encircler *war *province provinces divisions men by_sea");
+		// Told as it has lasted: formed is the hour it formed, its figures what it was then.
+		_started = table("pocket_started", "*pocket *$country *$encircler *war *province provinces divisions men by_sea formed");
 		_ended = table("pocket_ended", "*pocket outcome provinces divisions men");
-		_unit = table("pocket_unit", "*pocket *unit *$owner reason");
+		_unit = table("pocket_unit", "*pocket *unit *$owner reason lost");
 	}
 
 	public int NextPocket { get; private set; } = 1;
@@ -88,7 +109,14 @@ public sealed class CPlaythroughPockets
 	{
 		if (unit.Kind == EUnitKind.Division && _pocketOf.TryGetValue(unit.Location, out CPocket? pocket))
 		{
-			_unit.Add(state.TotalHours, pocket.Number, unit.Id, _tag(unit.Owner), (int)reason);
+			if (pocket.Number == 0)
+			{
+				pocket.Lost.Add((state.TotalHours, unit.Id, unit.Owner, (int)reason));
+			}
+			else
+			{
+				_unit.Add(state.TotalHours, pocket.Number, unit.Id, _tag(unit.Owner), (int)reason, Hour(state.TotalHours));
+			}
 		}
 	}
 
@@ -197,12 +225,24 @@ public sealed class CPlaythroughPockets
 				int named = land.OrderByDescending(p => state.Province(p).Points).ThenByDescending(p => divisions.TryGetValue(p, out var d) ? d.Count : 0)
 					.ThenBy(p => p).First();
 				bool bySea = land.Any(p => network.DepotOf(p) != 0);
-				var pocket = new CPocket { Number = NextPocket++, Country = country, Started = hour, Provinces = land,
-					Units = new HashSet<int>(units.Select(u => u.Id)), Men = men };
+				var pocket = new CPocket { Country = country, Started = hour, Provinces = land, Units = new HashSet<int>(units.Select(u => u.Id)),
+					Men = men, Encircler = encircler, War = war, Named = named, FirstProvinces = land.Count, FirstDivisions = units.Count,
+					FirstMen = men, BySea = bySea };
 				_open.Add(pocket);
 				kept.Add(pocket);
-				_started.Add(hour, pocket.Number, _tag(country), _tag(encircler), war, named, land.Count, units.Count,
-					(int)Math.Min(men, int.MaxValue), bySea ? 1 : 0);
+			}
+
+			// The pockets that have now lasted: numbered, and told from when they formed.
+			foreach (CPocket lasted in _open.Where(p => p.Number == 0 && kept.Contains(p) && hour - p.Started >= LastsDays * CGameState.HoursPerDay))
+			{
+				lasted.Number = NextPocket++;
+				_started.Add(hour, lasted.Number, _tag(lasted.Country), _tag(lasted.Encircler), lasted.War, lasted.Named, lasted.FirstProvinces,
+					lasted.FirstDivisions, (int)Math.Min(lasted.FirstMen, int.MaxValue), lasted.BySea ? 1 : 0, Hour(lasted.Started));
+				foreach ((long when, int unit, CCountryTag owner, int reason) in lasted.Lost)
+				{
+					_unit.Add(hour, lasted.Number, unit, _tag(owner), reason, Hour(when));
+				}
+				lasted.Lost.Clear();
 			}
 
 			// The pockets no group goes on: ended, and how.
@@ -213,13 +253,19 @@ public sealed class CPlaythroughPockets
 					: left == 0 ? EPocketEnd.Destroyed
 					: gone.Units.Any(id => alive.TryGetValue(id, out CUnit? u) && home.Contains(u.Location)) ? EPocketEnd.BrokeOut
 					: EPocketEnd.Overrun;
-				_ended.Add(hour, gone.Number, (int)outcome, gone.Provinces.Count, gone.Units.Count, (int)Math.Min(gone.Men, int.MaxValue));
+				// One that never lasted was no pocket, and leaves nothing behind.
+				if (gone.Number != 0)
+				{
+					_ended.Add(hour, gone.Number, (int)outcome, gone.Provinces.Count, gone.Units.Count, (int)Math.Min(gone.Men, int.MaxValue));
+				}
 				_open.Remove(gone);
 			}
 		}
 		_homeYesterday = home;
 		MapProvinces();
 	}
+
+	private static int Hour(long hour) => (int)Math.Min(hour, int.MaxValue);
 
 	private void MapProvinces()
 	{

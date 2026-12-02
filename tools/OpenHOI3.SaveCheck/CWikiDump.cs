@@ -759,9 +759,9 @@ internal static class CWikiDump
 			{
 				pocket,
 				name = $"{x.Province(started[row, x.C(started, "province")])} pocket",
-				formed = x.Date(started.Hours[row]),
+				formed = x.Date(started[row, x.C(started, "formed")]),
 				ended = e < 0 ? null : x.Date(ended.Hours[e]),
-				days = ((e < 0 ? x.State.TotalHours : ended.Hours[e]) - started.Hours[row]) / CGameState.HoursPerDay,
+				days = ((e < 0 ? x.State.TotalHours : ended.Hours[e]) - started[row, x.C(started, "formed")]) / CGameState.HoursPerDay,
 				trapped = x.CountryRef(x.Text(started[row, x.C(started, "country")])),
 				encircler = x.CountryRef(x.Text(started[row, x.C(started, "encircler")])),
 				provinces = started[row, x.C(started, "provinces")],
