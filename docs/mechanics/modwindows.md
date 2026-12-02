@@ -461,7 +461,12 @@ one. `CModWindows._Input` now hands an arrow key to the library itself while the
 hands the mouse. **Not tried by hand since, and no scripted run can try it**: the library takes the pointer's place
 from the system and not from a scripted event, so a scripted click never lands on the window - which is also why a
 scripted click over it reaches the map, where a real one does not. The user tried the keys, the drag over an event
-window and the divider by hand the same day: "looks good".
+window and the divider by hand the same day: "looks good". **Since 2 December 2026** "the window has the keyboard"
+is its own window, or a part or a popup of it, focused as last drawn - not any window of the library's, which the
+Wiki's is too, so a click on the Wiki had made every arrow this window's; a press is taken only while neither the
+console nor the chat is open, whose history and caret it was taking - unless a box of its is typed into, whose
+letters are the window's then; and an arrow's release always reaches the
+library, shown or not, and is not taken - one let go elsewhere had stayed held in it (`wiki.md`, section 5).
 
 **Three of the Inspector's larger pages**, 2026-11-22: `LuaPagesTests` has a page read a province's figures and a
 country's order of battle. With `--screen=modwindows:<page>`, BlackICE's working copy on a new game: OOB Report -
