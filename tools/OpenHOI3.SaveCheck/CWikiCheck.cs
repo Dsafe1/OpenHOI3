@@ -31,7 +31,8 @@ internal static class CWikiCheck
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
 		var wiki = new CWiki(localisation.Localise);
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal)).Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		ShowLinks = args.Contains("links");
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0)
 		{
 			addresses.Add(CWiki.Home);
@@ -56,8 +57,13 @@ internal static class CWikiCheck
 		return 0;
 	}
 
+	/// <summary>With <c>links</c> given, each link is written with its address, <c>&lt;words|wiki://...&gt;</c>.</summary>
+	private static bool ShowLinks;
+
 	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r =>
-		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + ">" : r.Bold ? "**" + r.Text + "**" : r.Text)
+		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
+		r.Muted ? "(" + r.Text + ")" :
+		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Text)
 		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "")));
 
 	public static string Write(CWikiPage page)
@@ -80,40 +86,86 @@ internal static class CWikiCheck
 			foreach (CWikiSection section in sections)
 			{
 				text.AppendLine($"\n## {section.Heading}");
-				foreach (CWikiBlock block in section.Blocks)
-				{
-					if (block.Subheading is not null)
-					{
-						text.AppendLine($"### {block.Subheading}");
-					}
-					if (block.Paragraph is not null)
-					{
-						text.AppendLine(Runs(block.Paragraph));
-					}
-					if (block.Table is { } table)
-					{
-						text.AppendLine("  | " + string.Join(" | ", table.Columns.Select(c => c.Header)) + " |");
-						foreach (var (cells, total) in table.Rows.Take(12))
-						{
-							text.AppendLine((total ? "  |*" : "  | ") + string.Join(" | ", cells.Select(Runs)) + " |");
-						}
-						if (table.Rows.Count > 12)
-						{
-							text.AppendLine($"  ... {table.Rows.Count - 12} more rows");
-						}
-					}
-					if (block.Chart is { } chart)
-					{
-						text.AppendLine($"  [chart: {chart.Unit}; {string.Join(", ", chart.Lines.Select(l => l.Label))}; {chart.Points.Count} points, " +
-							$"first {string.Join("/", chart.Points[0].Values)}, last {string.Join("/", chart.Points[^1].Values)}]");
-					}
-					if (block.Note is not null)
-					{
-						text.AppendLine($"  ({block.Note})");
-					}
-				}
+				Blocks(text, section.Blocks, "");
 			}
 		}
 		return text.ToString();
+	}
+
+	/// <summary>A section's blocks; a fold's are written under its label, indented, whether it opens shut or not.</summary>
+	private static void Blocks(StringBuilder text, IEnumerable<CWikiBlock> blocks, string indent)
+	{
+		foreach (CWikiBlock block in blocks)
+		{
+			if (block.Subheading is not null)
+			{
+				text.AppendLine($"{indent}### {block.Subheading}");
+			}
+			if (block.Paragraph is not null)
+			{
+				text.AppendLine(indent + Runs(block.Paragraph));
+			}
+			if (block.Table is { } table)
+			{
+				int shown = table.Cap > 0 ? table.Cap : 12;
+				text.AppendLine($"{indent}  | " + string.Join(" | ", table.Columns.Select(c => c.Header)) + " |" + (table.Cap > 0 ? $"  [cap {table.Cap}]" : "") + (table.Fit ? "  [fit]" : ""));
+				foreach (var (cells, total) in table.Rows.Where(r => !r.Total).Take(shown).Concat(table.Rows.Where(r => r.Total)))
+				{
+					text.AppendLine((total ? $"{indent}  |*" : $"{indent}  | ") + string.Join(" | ", cells.Select(Runs)) + " |");
+				}
+				int more = table.Rows.Count(r => !r.Total) - shown;
+				if (more > 0)
+				{
+					text.AppendLine($"{indent}  ... {more} more rows");
+				}
+			}
+			if (block.Timeline is { } timeline)
+			{
+				string last = "";
+				foreach (CWikiEntry entry in timeline.Entries.Take(timeline.Cap > 0 ? timeline.Cap : 40))
+				{
+					text.AppendLine($"{indent}  {(entry.When == last ? "" : entry.When),-16} {Runs(entry.Runs)}" + (entry.Detail is null ? "" : " {" + entry.Detail.Replace("\n", " ")[..Math.Min(60, entry.Detail.Length)] + "...}"));
+					last = entry.When;
+				}
+				int more = timeline.Entries.Count - (timeline.Cap > 0 ? timeline.Cap : 40);
+				if (more > 0)
+				{
+					text.AppendLine($"{indent}  ... {more} more entries" + (timeline.Cap > 0 ? $"  [cap {timeline.Cap}]" : ""));
+				}
+			}
+			if (block.List is { } list)
+			{
+				int shown = list.Cap > 0 ? list.Cap : 40;
+				if (list.Inline)
+				{
+					text.AppendLine(indent + string.Join(", ", list.Items.Take(shown).Select(Runs)) + (list.Items.Count > shown ? $" … and {list.Items.Count - shown} more" : ""));
+				}
+				else
+				{
+					foreach (var item in list.Items.Take(shown))
+					{
+						text.AppendLine($"{indent}  • {Runs(item)}");
+					}
+					if (list.Items.Count > shown)
+					{
+						text.AppendLine($"{indent}  ... {list.Items.Count - shown} more items");
+					}
+				}
+			}
+			if (block.Fold is { } fold)
+			{
+				text.AppendLine($"{indent}{(fold.Open ? "▾" : "▸")} {fold.Label}" + (fold.Count.Length > 0 ? $" ({fold.Count})" : ""));
+				Blocks(text, fold.Blocks, indent + "    ");
+			}
+			if (block.Chart is { } chart)
+			{
+				text.AppendLine($"{indent}  [chart: {chart.Unit}; {string.Join(", ", chart.Lines.Select(l => l.Label))}; {chart.Points.Count} points, " +
+					$"first {string.Join("/", chart.Points[0].Values)}, last {string.Join("/", chart.Points[^1].Values)}]");
+			}
+			if (block.Note is not null)
+			{
+				text.AppendLine($"{indent}  ({block.Note})");
+			}
+		}
 	}
 }

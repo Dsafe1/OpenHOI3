@@ -102,6 +102,43 @@ public sealed class CWikiWords
 		return $"{Date(a)} – {Date(b)}";
 	}
 
+	private static readonly string[] Mons = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+	/// <summary>A month's short name, for a table's cells: "Sep".</summary>
+	public string ShortMonth(int month) => Text($"WIKI_MON_{month}", Mons[month - 1]);
+
+	/// <summary>A day as a table's cell says it: "2 Sep 1939".</summary>
+	public string ShortDate(long hour)
+	{
+		CDate d = CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay));
+		return $"{d.Day} {ShortMonth(d.Month)} {d.Year}";
+	}
+
+	/// <summary>Two days as a table's cell says them: "2–22 Sep 1939", "17 Sep – 7 Oct 1939", "3 Dec 1939 – 8 Jan 1940".</summary>
+	public string ShortSpan(long from, long to)
+	{
+		CDate a = CDate.FromDayNumber((int)(from / CGameState.HoursPerDay)), b = CDate.FromDayNumber((int)(to / CGameState.HoursPerDay));
+		if (a.Equals(b))
+		{
+			return ShortDate(from);
+		}
+		if (a.Year == b.Year && a.Month == b.Month)
+		{
+			return $"{a.Day}–{ShortDate(to)}";
+		}
+		if (a.Year == b.Year)
+		{
+			return $"{a.Day} {ShortMonth(a.Month)} – {ShortDate(to)}";
+		}
+		return $"{ShortDate(from)} – {ShortDate(to)}";
+	}
+
+	/// <summary>
+	/// What has begun and not ended: "1 January 1936 – present", or in a table's cell "1 Jan 1936 – present". Prose says
+	/// "since 1 January 1936" instead (<c>WIKI_SINCE_DATE</c>).
+	/// </summary>
+	public string OpenSpan(long from, bool cell = false) => Text("WIKI_OPEN_SPAN", "$FROM$ – present", ("FROM", cell ? ShortDate(from) : Date(from)));
+
 	/// <summary>A whole number with its thousands marked: "17,900".</summary>
 	public static string Figure(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
