@@ -77,7 +77,7 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
 - **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`, by `CWikiRecord.Days`, which an
-  encirclement's days share): from the day its first
+  encirclement's days and a siege's share): from the day its first
   engagement began to the day its last ended, both counted - "1–9 September" is nine days, a battle within one day one
   - wherever a page says it: the battle's own ("The battle ended on 9 September 1939, after nine days."), its list's
   days, the longest battles' list and the main page's longest battle. Until 2026-12-02 the main page took whole days
@@ -100,7 +100,10 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
     one without, and has victory points;
   - **Fall of X**: the attackers won and took it, and it is a capital or holds 10 victory points or more;
   - **Siege of X**: a city assaulted over 14 days or more in three engagements or more, the first camp attacking in
-    three of four;
+    three of four - its days as its dates give them, as every page counts a battle's ("1–14 March" is 14). Until
+    2026-12-02 they were whole days of hours, rounded down, so a battle a page said lasted 14 or 15 days could miss the
+    mark: the vanilla game to 1940's Battle of Addis Ababa, 29 March – 12 April 1936, is now its Siege, and the
+    vanilla game to 1942 gains the Siege of Sélestat too; BlackICE's game to 1945 has 37 sieges, not 36;
   - **Defence of X**: five engagements or more, the defenders winning four in five of those decided.
 
   The thresholds are judgements on the game's pace - its engagements last days, not weeks; history's never fired.

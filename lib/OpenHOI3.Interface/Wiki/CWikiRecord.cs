@@ -609,7 +609,7 @@ public sealed class CWikiRecord
 	/// <summary>
 	/// A battle's name before it is numbered. Taken: the province passed to the attackers' camp during the battle or two
 	/// days after, and they won - a capital or a great city (10 victory points) falls, a province taken by a country with a
-	/// core there from one without is liberated. A siege: a long assault on a city (14 days, 3 engagements, the first camp
+	/// core there from one without is liberated. A siege: a long assault on a city (14 days as its dates give them, 3 engagements, the first camp
 	/// attacking in three of four). A defence: a place held through most of five or more assaults. Thresholds judged on
 	/// the game's pace, whose engagements last days, not weeks.
 	/// </summary>
@@ -648,7 +648,8 @@ public sealed class CWikiRecord
 		{
 			return Words.Text("WIKI_FALL_OF", "Fall of $PLACE$", ("PLACE", place));
 		}
-		long days = (all.Max(x => x.End) - first.Start) / CGameState.HoursPerDay;
+		// Its days as its dates give them, as every page counts them (BattleDays).
+		long days = Days(first.Start, all.Max(x => x.End));
 		double firstCampAttacking = all.Count(e => Camp(e.Number, 1) == 1) / (double)all.Count;
 		if (IsCity(first.Province) && days >= 14 && all.Count >= 3 && firstCampAttacking >= 0.75)
 		{
