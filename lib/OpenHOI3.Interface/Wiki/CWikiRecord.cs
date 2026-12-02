@@ -177,7 +177,8 @@ public sealed class CWikiRecord
 				_unitNames[renamed[row, C(renamed, "unit")]] = Text(renamed[row, C(renamed, "name")]);
 			}
 		}
-		return _unitNames.TryGetValue(id, out string? name) && name.Length > 0 ? name : $"#{id}";
+		// A mod's names may carry the game's colour codes ("§Y2. Infanterie-Division§W"): a page names it without them.
+		return _unitNames.TryGetValue(id, out string? name) && name.Length > 0 ? (name.Contains('§') ? Clean(name) : name) : $"#{id}";
 	}
 
 	/// <summary>The hour the record began: its earliest row in any table, or now for an empty one.</summary>
