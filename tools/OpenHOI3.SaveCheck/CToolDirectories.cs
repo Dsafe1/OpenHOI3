@@ -78,11 +78,7 @@ internal static class CToolDirectories
 	/// </summary>
 	public static CDirectorySettings At(string install)
 	{
-		CDirectorySettings directories = CDirectorySettings.At(install);
-		if (UserDir is not null)
-		{
-			directories = directories.WithDocumentsFolder(UserDir);
-		}
+		CDirectorySettings directories = Base(install);
 		if (Mod is null)
 		{
 			return directories;
@@ -105,7 +101,18 @@ internal static class CToolDirectories
 	{
 		string? name = args.LastOrDefault(argument => argument.StartsWith(Switch, StringComparison.Ordinal))?[Switch.Length..];
 		args = args.Where(argument => !argument.StartsWith(Switch, StringComparison.Ordinal)).ToArray();
-		return name is null ? At(install) : WithMod(CDirectorySettings.At(install), name);
+		return name is null ? At(install) : WithMod(Base(install), name);
+	}
+
+	/// <summary>
+	/// The install alone, with the player's folder <c>userdir=</c> named for the run where it named one: what a command
+	/// that lays a mod over it itself, or reads the player's files, starts from - never <c>CDirectorySettings.At</c>, which
+	/// knows only the Documents folder's.
+	/// </summary>
+	public static CDirectorySettings Base(string install)
+	{
+		CDirectorySettings directories = CDirectorySettings.At(install);
+		return UserDir is null ? directories : directories.WithDocumentsFolder(UserDir);
 	}
 
 	/// <summary>The install with the mod a name means, or null with the reason and the mods there are written.</summary>

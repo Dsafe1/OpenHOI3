@@ -86,8 +86,9 @@ internal static class CModSurvey
 			findings.Add(new Finding(section, kind ?? KindOf(message), file ?? "", message));
 		}
 
-		// The mod named as the second argument, or as mod=<name>, which Program has already taken out (CToolDirectories).
-		CDirectorySettings? directories = CDirectorySettings.At(args[1]);
+		// The mod named as the second argument, or as mod=<name>, which Program has already taken out (CToolDirectories);
+		// laid over the install with the run's player's folder, userdir=, where a descriptor outside the install is listed.
+		CDirectorySettings? directories = CToolDirectories.Base(args[1]);
 		string? modName = CToolDirectories.Mod ?? (args.Length > 2 ? args[2] : null);
 		if (modName is not null)
 		{

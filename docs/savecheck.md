@@ -230,11 +230,14 @@ first. A BlackICE new game runs under `events` and the start-save checks so: `ev
 mod="BlackICE GitHub"` fired 493 times in 54 s on 2026-11-16. **And `userdir=<folder>`** (2026-12-02): the player's folder for the run, as the client's `-userdir=` -
 so that a mod's descriptor in that folder's `mod/` is found, its `path` a full one to a mod kept outside the install:
 `headless <install> 1945 saves=<folder> userdir=<folder> mod="BlackICE GitHub"` plays BlackICE's repository as it is
-checked out.
+checked out. `modsurvey` lays its mod over that folder too, and `settings` with no file reads that folder's
+`settings.txt` (2026-12-02, `CToolDirectories.Base`; until then both read the Documents folder's).
 
 ## `settings`
 
-`OpenHOI3.SaveCheck settings [settings.txt]` reads the player's settings - the Documents folder's with none given - and
+`OpenHOI3.SaveCheck settings [settings.txt | install]` reads the player's settings - the file named, an install's
+player's folder's (off Windows the Proton prefix's, as the client finds it; 2 December 2026, before which a Linux
+player's was never found), or the Documents folder's with neither; `userdir=`'s in place of the last two - and
 writes them again in memory beside the file: on 2026-11-04 the reference base game file and BlackICE's came out byte
 for byte (`docs/mechanics/settings.md`, section 2). Run it after touching `Content/Settings`.
 
