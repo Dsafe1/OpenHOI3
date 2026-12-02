@@ -96,7 +96,7 @@ public sealed partial class CWikiWindow : Node
 
 	/// <summary>The keys the window takes from the game while it has them: Ctrl+F, Ctrl+W, Home, End, Escape over the find bar.</summary>
 	private bool _hasKeys, _clickedOutside;
-	private bool _keyFind, _keyClose, _keyHome, _keyEnd, _keyEscape;
+	private bool _keyFind, _keyClose, _keyNewTab, _keyHome, _keyEnd, _keyEscape;
 
 	/// <summary>Find in page: whether the bar is shown, what it finds, the places found on the page shown and the one gone to.</summary>
 	private bool _finding, _findFocus, _findSelectAll;
@@ -346,6 +346,10 @@ public sealed partial class CWikiWindow : Node
 			{
 				_keyClose |= !key.Echo;
 			}
+			else if (ctrl && key.Keycode == Key.T)
+			{
+				_keyNewTab |= !key.Echo;
+			}
 			else if (!typing && !ctrl && key.Keycode == Key.Home)
 			{
 				_keyHome = true;
@@ -532,6 +536,10 @@ public sealed partial class CWikiWindow : Node
 		{
 			CloseTab(Tab);
 		}
+		if (_keyNewTab)
+		{
+			NewTab();
+		}
 		if (_keyEscape)
 		{
 			CloseFind();
@@ -544,7 +552,7 @@ public sealed partial class CWikiWindow : Node
 		{
 			Tab.ScrollWanted = float.MaxValue;
 		}
-		_keyFind = _keyClose = _keyEscape = _keyHome = _keyEnd = false;
+		_keyFind = _keyClose = _keyNewTab = _keyEscape = _keyHome = _keyEnd = false;
 	}
 
 	// ---- The tabs -----------------------------------------------------------------------------------------------------
@@ -593,17 +601,15 @@ public sealed partial class CWikiWindow : Node
 		Load(Tab);
 	}
 
+	/// <summary>A new tab at the main page, in front: the bar's "+", or Ctrl+T.</summary>
+	private void NewTab() => OpenTab(CWiki.Home, _wiki.Words.Text("WIKI_KIND_MAIN", "Main page"), front: true);
+
 	/// <summary>
-	/// The tabs, where there are two or more, above the page: each titled by its page's title, shortened, its address on
-	/// hover; a click shows one, its cross or the middle button closes it.
+	/// The tabs above the page, as a browser's: each titled by its page's title, shortened, its address on hover; a click
+	/// shows one, its cross or the middle button closes it; a "+" after them opens a new one at the main page.
 	/// </summary>
 	private void DrawTabs()
 	{
-		if (_tabs.Count < 2)
-		{
-			_selectTab = null;
-			return;
-		}
 		if (!ImGui.BeginTabBar("ohp_tabs", ImGuiTabBarFlags.FittingPolicyScroll | ImGuiTabBarFlags.TabListPopupButton))
 		{
 			return;
@@ -634,6 +640,11 @@ public sealed partial class CWikiWindow : Node
 				close = tab;
 			}
 		}
+		bool plus = ImGui.TabItemButton("+##newtab", ImGuiTabItemFlags.Trailing | ImGuiTabItemFlags.NoTooltip);
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetTooltip(_wiki.Words.Text("WIKI_NEW_TAB", "New tab (Ctrl+T)"));
+		}
 		ImGui.EndTabBar();
 		// A tab the window chose is shown once the bar has it chosen; until then what the bar says is the frame before's.
 		if (_selectTab is not null)
@@ -651,6 +662,10 @@ public sealed partial class CWikiWindow : Node
 		if (close is not null)
 		{
 			CloseTab(close);
+		}
+		if (plus)
+		{
+			NewTab();
 		}
 	}
 
