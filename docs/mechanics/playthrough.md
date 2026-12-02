@@ -259,7 +259,9 @@ every read of the game (`modwindows.md`):
   with how; a country's month of home front and its parties; an older block of fewer columns read with nought in them.
 - **How wars end, and the home front**, 2026-12-02: the same game, `headless <install> 1940.7.1 enhanced hash
   saves=...`, recorded and with `noplaythrough` - 1,641 of 1,641 midnights the same, every part of the hash; on the
-  branch's last build to 1939, 1,096 of 1,096, the same game as the first run's. The 1940
+  branch's last build to 1939, 1,096 of 1,096, the same game as the first run's. Again once the Wiki's second round was
+  merged whole - its six groups' work together, `headless <install> 1937 enhanced hash` with and without the record: 365
+  of 365 midnights the same. The 1940
   save's record: 844 owner changes (Script 492 - `secede_province`, Iceland and the Faroes handed to the United Kingdom
   among them - Annexation 309, Capitulation 23, Release 20), six surrenders, 37 leavings of wars, four wars ended
   (Ethiopia made Italy's puppet; Republican Spain and Shanxi annexed; Nationalist China leaving by an event, its
