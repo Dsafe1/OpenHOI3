@@ -3423,7 +3423,7 @@ public partial class CSession : Node
 	/// <c>--builder=division:type,type</c> (or <c>ship:</c>, <c>air:</c>, <c>brigade:</c> and one
 	/// type) opens the window that orders one, with that in it,
 	/// <c>--technology=key</c> chooses one on the technology screen,
-	/// <c>--screen=politics</c> the politics screen, <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--event=2602</c>
+	/// <c>--screen=politics</c> the politics screen, <c>--screen=wiki:wiki://country/GER@900</c> the Wiki at a page, scrolled 900 down, <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--event=2602</c>
 	/// fires that event for the player, its trigger not asked, <c>--event=2602:1861</c> for a province of his and
 	/// <c>--event=2001:SPR</c> for another country, which answers it as the AI does,
 	/// <c>--lock=Supplies</c> locks that slider of the production screen,
@@ -3548,10 +3548,15 @@ public partial class CSession : Node
 			}
 			else if (argument.StartsWith("--screen=wiki:", System.StringComparison.Ordinal))
 			{
-				// The same at an address: --screen=wiki:wiki://battle/2206.
-				if (Interface.Wiki.CWikiAddress.Parse(argument["--screen=wiki:".Length..]) is { } address)
+				// The same at an address: --screen=wiki:wiki://battle/2206; and scrolled down so far, for a picture of what is
+				// below the top: --screen=wiki:wiki://country/GER@900.
+				string asked = argument["--screen=wiki:".Length..];
+				int at = asked.LastIndexOf('@');
+				float scroll = at > 0 && float.TryParse(asked[(at + 1)..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float down) ? down : 0;
+				if (Interface.Wiki.CWikiAddress.Parse(at > 0 && scroll > 0 ? asked[..at] : asked) is { } address)
 				{
 					_wikiView?.Show(address);
+					_wikiView?.ScrollTo(scroll);
 				}
 			}
 			else if (argument == "--screen=modwindows")
