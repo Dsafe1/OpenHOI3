@@ -271,4 +271,40 @@ public class PlaythroughOpenHourTests
 		Hour(loaded);
 		Assert.Equal(Rows(straight), Rows(loaded));
 	}
+
+	[Fact]
+	public void A_name_holding_quotes_and_backslashes_is_kept_in_the_open_hour_and_shifts_nothing_after_it()
+	{
+		const string named = "Die \"Graue\" \\ Division \\";
+		// Named so at the last hour, and renamed while paused, with the second division moved after it in the list.
+		void Before(CGameState state) => new CRenameUnitCommand(Ger, 1, named).Execute(state);
+		void Paused(CGameState state)
+		{
+			new CRenameUnitCommand(Ger, 1, "Leibstandarte").Execute(state);
+			state.Country(Ger)!.Units.Single(unit => unit.Id == 2).Location = 2;
+		}
+		CGameState straight = Game(recorded: true);
+		Before(straight);
+		Hour(straight);
+		Paused(straight);
+		CPlaythroughOpenHour open = straight.Playthrough.OpenHour(straight);
+		Assert.Equal(named, open.Units.Single(unit => unit.Unit == 1).Name);
+		string save = Save(straight);
+		CGameState loaded = Load(save, state =>
+		{
+			Before(state);
+			state.AdvanceOneHour();
+			Paused(state);
+		});
+		Assert.Equal(Described(open), Described(loaded.Playthrough.OpenHour(loaded)));
+		Assert.Equal(save, Save(loaded));
+
+		long paused = straight.TotalHours;
+		Hour(straight);
+		Hour(loaded);
+		Assert.Contains(Rows(straight), row => row == $"unit_renamed {paused}: 1,{named}");
+		Assert.Contains(Rows(straight), row => row == $"unit_renamed {paused + 1}: 1,Leibstandarte");
+		Assert.Contains(Rows(straight), row => row == $"unit_moved {paused + 1}: 2,2");
+		Assert.Equal(Rows(straight), Rows(loaded));
+	}
 }
