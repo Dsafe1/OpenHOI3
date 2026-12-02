@@ -76,4 +76,10 @@ public enum EWikiKind
 
 	/// <summary>A country's commanders, a sortable table a service, by its tag: <c>wiki://leaders/GER</c>.</summary>
 	Leaders,
+
+	/// <summary>A leader's trait, by its key in <c>common/traits.txt</c>: <c>wiki://trait/desert_fox</c>.</summary>
+	Trait,
+
+	/// <summary>Every trait a commander may have, a sortable table: <c>wiki://traits</c>.</summary>
+	Traits,
 }

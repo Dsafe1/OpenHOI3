@@ -162,6 +162,8 @@ public sealed class CWiki
 			EWikiKind.List => CWikiListPage.Build(Categories(r), address.Id),
 			EWikiKind.Lists => CWikiListPage.Index(Categories(r)),
 			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
+			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
+			EWikiKind.Traits => CWikiTraitsPage.Build(r),
 			_ => null,
 		};
 	}
@@ -305,6 +307,14 @@ public sealed class CWiki
 					r.Country(tag), countryHeading);
 			}
 		}
+		// The commanders' traits by the game's names, and their index.
+		string servicesHeading = w.Text("WIKI_COL_SERVICES", "Services");
+		foreach (var trait in state.Traits.DistinctBy(t => t.Key))
+		{
+			Consider(CWikiTraitPage.Address(trait.Key), w.Game(trait.Key), w.Text("WIKI_SEARCH_TRAIT", "Trait"), w.Text("WIKI_SEARCH_TRAITS", "Traits"), 4,
+				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
+		}
+		Consider(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		foreach (var group in CWikiModPages.Groups(w, ModPages?.Invoke(), ModWiki?.Invoke()))
 		{
 			foreach ((string title, CWikiAddress address) in group.Items)

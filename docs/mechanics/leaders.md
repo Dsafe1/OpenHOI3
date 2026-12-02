@@ -93,6 +93,10 @@ in the order the comment at the head of the file lists them, `xp_gain` 0 to `ter
 `allowed_leader` is asked only of the traits a leader earns in battle; a trait his file or a
 script gives him is his whatever it says. `confirmed`
 
+A leader has his traits from his history (`add_trait`, section 1) and earns more in battle, by
+hours fought in battles of a kind where a condition holds (section 11). The Wiki gives each
+trait a page that says both (`wiki.md`, section 4).
+
 ## 4. Who may command what
 
 There are two tests, and **the one that counts is looser than the one that chooses**.

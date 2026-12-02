@@ -67,4 +67,11 @@ public static class CWikiLinks
 	/// <summary>Countries one under another, as an infobox lists them.</summary>
 	public static List<CWikiRun> Lines(CWikiRecord r, IEnumerable<string> tags) =>
 		tags.Select((tag, i) => i == 0 ? Country(r, tag) : Join(Plain("\n"), Country(r, tag))).SelectMany(x => x).ToList();
+
+	/// <summary>A leader's trait by its key, named as the game names it, a link to its page.</summary>
+	public static List<CWikiRun> Trait(CWikiRecord r, string key) => new() { new CWikiRun(r.Words.Game(key), CWikiTraitPage.Address(key)) };
+
+	/// <summary>A leader's traits, each a link, with <paramref name="between"/> between them: a line each, or ", ".</summary>
+	public static List<CWikiRun> Traits(CWikiRecord r, IEnumerable<OpenHOI3.Sim.Leaders.CTrait> traits, string between) =>
+		traits.Select((trait, i) => i == 0 ? Trait(r, trait.Key) : Join(Plain(between), Trait(r, trait.Key))).SelectMany(x => x).ToList();
 }
