@@ -2,7 +2,7 @@
 
 **Ours**: an enhanced game's record of what happened in it - every unit, brigade, battle, leader, war and country's
 changes - kept in the save and read by a mod's pages, for a "wiki of the playthrough": a page for every unit, battle,
-commander and war, as an encyclopaedia has for the real war. Asked for on 2026-12-01: collect all the data such pages
+commander and war, as an encyclopaedia has for the real war. Proposed by this fork on 2026-12-01: collect all the data such pages
 need and keep it in the save, so that the pages can be built and their shape found; make it smaller after. Nothing of the
 original's is read here; nothing in the game reads it.
 

@@ -45,6 +45,13 @@ Soviet Union and Japan in 1941. **To be tried by hand**: the tabs, choosing an a
 the decisions' hour slider and trees - the window cannot be driven by `--click`. **Next**: stage 3, replay to an hour;
 then, if wanted, the air and the fleets.
 
+**OpenHOI3Pedia, 2026-12-02** (`mechanics/pedia.md`): the record read in the game as an encyclopedia - a main page and
+pages for wars, campaigns, lists of battles, battles, commanders, units, ships, provinces, pockets and countries; drawn in
+the client and checked with `--click` as far as a scripted click reaches; **its links, event texts, back and forward,
+sorting and search are to be tried by hand**. Left: links from the game's own windows (Shift+F9 opens what is
+selected); exporting pages to share outside the game; a unit's route on the map; succession boxes; translation-ready
+plurals and word order; reading the record once a day rather than every hour.
+
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
 and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be

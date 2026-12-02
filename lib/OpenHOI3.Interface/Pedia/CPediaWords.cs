@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using OpenHOI3.Sim;
+
+namespace OpenHOI3.Interface.Pedia;
+
+/// <summary>
+/// OpenHOI3Pedia's words. Each phrase has a localisation key, <c>OHP_...</c>, and the English the engine says where no
+/// file gives the key - this fork's choice, against the rule that the engine words nothing (<c>docs/compatibility.md</c>,
+/// the OpenHOI3Pedia entry): a mod or a translation overrides any phrase by giving its key in its localisation. A
+/// phrase's <c>$NAME$</c> marks where a figure, a name or a link goes, as the game's own localisation marks them. The
+/// game's own words are used where it has them: <c>BATTLE_OF</c>, the weather's names, a country's <c>_ADJ</c>.
+/// </summary>
+public sealed class CPediaWords
+{
+	private readonly Func<string, string> _localise;
+
+	public CPediaWords(Func<string, string> localise)
+	{
+		_localise = localise;
+	}
+
+	/// <summary>A key of the game's own localisation, as it gives it (the key itself where it has none).</summary>
+	public string Game(string key) => _localise(key);
+
+	/// <summary>Whether the game's localisation has a key.</summary>
+	public bool Has(string key) => _localise(key) is { Length: > 0 } text && text != key;
+
+	/// <summary>A phrase: the localisation's where it has the key, else the English given; its <c>$NAME$</c>s filled.</summary>
+	public string Text(string key, string english, params (string Name, string Value)[] values)
+	{
+		string text = Has(key) ? _localise(key) : english;
+		foreach ((string name, string value) in values)
+		{
+			text = text.Replace("$" + name + "$", value, StringComparison.Ordinal);
+		}
+		return text;
+	}
+
+	/// <summary>A phrase as runs: its words, and at each <c>$NAME$</c> the runs given for it - a link, a flag and a name.</summary>
+	public List<CPediaRun> Runs(string key, string english, params (string Name, IReadOnlyList<CPediaRun> Runs)[] values)
+	{
+		string text = Has(key) ? _localise(key) : english;
+		var runs = new List<CPediaRun>();
+		int at = 0;
+		while (at < text.Length)
+		{
+			int open = text.IndexOf('$', at);
+			int close = open < 0 ? -1 : text.IndexOf('$', open + 1);
+			if (open < 0 || close < 0)
+			{
+				runs.Add(CPediaRun.Plain(text[at..]));
+				break;
+			}
+			if (open > at)
+			{
+				runs.Add(CPediaRun.Plain(text[at..open]));
+			}
+			string name = text[(open + 1)..close];
+			int found = Array.FindIndex(values, v => v.Name == name);
+			if (found >= 0)
+			{
+				runs.AddRange(values[found].Runs);
+			}
+			else
+			{
+				runs.Add(CPediaRun.Plain(text[open..(close + 1)]));
+			}
+			at = close + 1;
+		}
+		return runs;
+	}
+
+	private static readonly string[] Months =
+		{ "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
+
+	public string Month(int month) => Text($"OHP_MONTH_{month}", Months[month - 1]);
+
+	/// <summary>A day as a page says it: "2 September 1939".</summary>
+	public string Date(CDate date) => Text("OHP_DATE", "$DAY$ $MONTH$ $YEAR$", ("DAY", date.Day.ToString(CultureInfo.InvariantCulture)),
+		("MONTH", Month(date.Month)), ("YEAR", date.Year.ToString(CultureInfo.InvariantCulture)));
+
+	public string Date(long hour) => Date(CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay)));
+
+	/// <summary>Two days as a span: "2–22 September 1939", "17 September – 7 October 1939".</summary>
+	public string Span(long from, long to)
+	{
+		CDate a = CDate.FromDayNumber((int)(from / CGameState.HoursPerDay)), b = CDate.FromDayNumber((int)(to / CGameState.HoursPerDay));
+		if (a.Equals(b))
+		{
+			return Date(a);
+		}
+		if (a.Year == b.Year && a.Month == b.Month)
+		{
+			return $"{a.Day}–{Date(b)}";
+		}
+		if (a.Year == b.Year)
+		{
+			return $"{a.Day} {Month(a.Month)} – {Date(b)}";
+		}
+		return $"{Date(a)} – {Date(b)}";
+	}
+
+	/// <summary>A whole number with its thousands marked: "17,900".</summary>
+	public static string Figure(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+	private static readonly string[] Small = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
+
+	/// <summary>A small count in words, a larger one in figures: "seven", "12".</summary>
+	public string Count(long value) => value is >= 0 and <= 10 ? Text($"OHP_NUMBER_{value}", Small[value]) : Figure(value);
+
+	/// <summary>A count where nothing is "none": "none", "one", "12".</summary>
+	public string CountNone(long value) => value == 0 ? Text("OHP_NONE", "none") : Count(value);
+
+	/// <summary>
+	/// A count and its noun, singular or plural as the count asks: "one battle", "two battles", "12 battles" - each form
+	/// its own key, <paramref name="key"/> and <paramref name="key"/><c>_ONE</c>, a translation's to give. With
+	/// <paramref name="none"/>, nothing is "no battles".
+	/// </summary>
+	public string Counted(long value, string key, string one, string many, bool none = false) => value == 1
+		? Text(key + "_ONE", "$N$ " + one, ("N", Count(1)))
+		: Text(key, "$N$ " + many, ("N", value == 0 && none ? Text("OHP_NUMBER_0", "no") : Count(value)));
+
+	/// <summary>How often: "once", "twice", "three times".</summary>
+	public string Times(long value) => value switch
+	{
+		1 => Text("OHP_ONCE", "once"),
+		2 => Text("OHP_TWICE", "twice"),
+		_ => Text("OHP_N_TIMES", "$N$ times", ("N", Count(value))),
+	};
+
+	/// <summary>A text with its first letter a capital, for the start of a sentence.</summary>
+	public static string Capital(string text) => text.Length > 0 ? char.ToUpperInvariant(text[0]) + text[1..] : text;
+
+	/// <summary>The article before a word in English: "an" before a vowel's sound as its first letter shows it, else "a".</summary>
+	public string A(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? Text("OHP_AN", "an") : Text("OHP_A", "a");
+
+	private static readonly string[] Ordinals = { "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth" };
+
+	/// <summary>"First", "Second" ... "Tenth", then "11th".</summary>
+	public string Ordinal(int n)
+	{
+		if (n >= 1 && n <= Ordinals.Length)
+		{
+			return Text($"OHP_ORDINAL_{n}", Ordinals[n - 1]);
+		}
+		string suffix = (n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
+		return Text("OHP_ORDINAL_N", "$N$" + suffix, ("N", n.ToString(CultureInfo.InvariantCulture)));
+	}
+
+	/// <summary>Men as a short figure: "151k", "1.6M".</summary>
+	public static string Short(long value) => value >= 1_000_000 ? (value / 1e6).ToString(value % 1_000_000 == 0 ? "0" : "0.0", CultureInfo.InvariantCulture) + "M"
+		: value >= 10_000 ? (value / 1000).ToString(CultureInfo.InvariantCulture) + "k" : Figure(value);
+}

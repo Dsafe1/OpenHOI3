@@ -734,6 +734,71 @@ public partial class CSession : Node
 	/// bar. Under it a province readout in a plain engine label, which is scaffolding
 	/// and goes when the province view comes.
 	/// </summary>
+	/// <summary>
+	/// A picture a page draws, by its path below the install - a mod's own file by its folder, as the mod's Lua names it,
+	/// or a file of the game's found through the layers - or by the name of an interface sprite (<c>GFX_...</c>), a unit's
+	/// counter. Asked every frame, so what was found is kept.
+	/// </summary>
+	private System.Func<string, Texture2D?> PictureLookup(CGuiContext gui)
+	{
+		var pictures = new Dictionary<string, Texture2D?>(System.StringComparer.OrdinalIgnoreCase);
+		return path =>
+		{
+			if (pictures.TryGetValue(path, out Texture2D? picture))
+			{
+				return picture;
+			}
+			if (path.StartsWith("GFX_", System.StringComparison.Ordinal))
+			{
+				picture = gui.Sprites.Find(path) is { } sprite ? gui.Textures.Load(sprite) : null;
+			}
+			else
+			{
+				string absolute = Content.CPathCase.Correct(System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/')));
+				picture = System.IO.File.Exists(absolute) ? gui.Textures.LoadFromFile(absolute)
+					: gui.Textures.Exists(path) ? gui.Textures.LoadFromGamePath(path) : null;
+			}
+			pictures[path] = picture;
+			return picture;
+		};
+	}
+
+	/// <summary>
+	/// OpenHOI3Pedia, the encyclopedia of the playthrough, on F9 and a button of the top bar (pedia.md), wherever the game
+	/// is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries - for a country
+	/// played or a game watched. Drawn with Dear ImGui as the mod window is; it reads the record only while no hours run.
+	/// </summary>
+	private void MakePedia(CGuiContext gui, System.Func<string, Texture2D?> pictureOf)
+	{
+		if (!Interface.Pedia.CPedia.Available(_simulation.State))
+		{
+			return;
+		}
+		_pediaView = new CPediaWindow();
+		_pediaView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		AddChild(_pediaView);
+		var pediaWords = new Interface.Pedia.CPediaWords(_localisation.Localise);
+		_topBar?.AddPediaButton(pediaWords.Text("OHP_TOPBAR", "W"),
+			pediaWords.Text("OHP_TOPBAR_TOOLTIP", "OpenHOI3Pedia: the chronicle of this playthrough (F9; Shift+F9 for what is selected)"));
+		if (_topBar is not null)
+		{
+			_topBar.PediaPressed += () => _pediaView.Toggle();
+		}
+		gui.TypingElsewhere ??= () => _pediaView.IsTyping;
+	}
+
+	/// <summary>The page of what is selected on the map: a unit, else a province; none with nothing selected.</summary>
+	private Interface.Pedia.CPediaAddress? SelectedPage()
+	{
+		if (_mapView?.Units.First is { } unit)
+		{
+			return new Interface.Pedia.CPediaAddress(Interface.Pedia.EPediaKind.Unit, unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
+		return _mapView is { SelectedProvince: > 0 } map
+			? new Interface.Pedia.CPediaAddress(Interface.Pedia.EPediaKind.Province, map.SelectedProvince.ToString(System.Globalization.CultureInfo.InvariantCulture))
+			: null;
+	}
+
 	private void BuildHud(CGuiContext gui)
 	{
 		var layer = new CanvasLayer { Name = "Hud" };
@@ -1007,6 +1072,8 @@ public partial class CSession : Node
 			layer.AddChild(_events);
 			layer.MoveChild(_events, _production!.GetIndex());
 
+			System.Func<string, Texture2D?> pictureOf = PictureLookup(gui);
+
 			// The windows a mod defines for an enhanced game: a menu of pages on Insert, drawn with Dear ImGui over
 			// everything (docs/mechanics/modwindows.md). Their Lua runs in the screens' own Lua state, made when first
 			// asked. The session's own child and not the HUD's: a page is drawn every frame, the frames the HUD is not
@@ -1025,23 +1092,12 @@ public partial class CSession : Node
 					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
 						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
 				};
-				// A box of theirs typed into takes the keyboard from the game's own edit box (modwindows.md, section 7).
-				gui.TypingElsewhere = () => _modWindowsView.IsTyping;
-				// A picture a page draws, by its path below the install - a mod's own file by its folder, as the mod's Lua
-				// names it, or a file of the game's found through the layers. Asked every frame, so what was found is kept.
-				var pictures = new Dictionary<string, Texture2D?>(System.StringComparer.OrdinalIgnoreCase);
-				_modWindowsView.Texture = path =>
-				{
-					if (!pictures.TryGetValue(path, out Texture2D? picture))
-					{
-						string absolute = Content.CPathCase.Correct(System.IO.Path.Combine(_directories.GameRoot, path.Replace('\\', '/')));
-						picture = System.IO.File.Exists(absolute) ? gui.Textures.LoadFromFile(absolute)
-							: gui.Textures.Exists(path) ? gui.Textures.LoadFromGamePath(path) : null;
-						pictures[path] = picture;
-					}
-					return picture;
-				};
+				// A box of theirs typed into takes the keyboard from the game's own edit box (modwindows.md, section 7) - and
+				// OpenHOI3Pedia's address box the same.
+				gui.TypingElsewhere = () => _modWindowsView.IsTyping || _pediaView?.IsTyping == true;
+				_modWindowsView.Texture = pictureOf;
 			}
+			MakePedia(gui, pictureOf);
 
 			// Messages: the log on the bottom bar, and the popups beside the events.
 			var messageLog = new CMessageLogView
@@ -1282,6 +1338,11 @@ public partial class CSession : Node
 				}
 			};
 		}
+		// A game watched with nobody played has its encyclopedia too.
+		if (Player is null)
+		{
+			MakePedia(gui, PictureLookup(gui));
+		}
 		_simulation.DayPassed += () => _unitsMoved = true;
 		_simulation.DayPassed += DecideAutosave;
 		_simulation.HourPassed += () => _hourPassed = true;
@@ -1371,7 +1432,7 @@ public partial class CSession : Node
 		// section 1). The console goes through its history on Up and Down.
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
 			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
-		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true
+		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _pediaView?.IsTyping == true
 			? (true, true)
 			: (gui.KeyboardFocus is { HasKeyboard: true }, _console?.IsOpen == true);
 		_mapView.WheelHeld = mainWindow;
@@ -1994,6 +2055,7 @@ public partial class CSession : Node
 	private bool _debugSavesSaid;
 
 	private CModWindows? _modWindowsView;
+	private CPediaWindow? _pediaView;
 	private Content.Windows.IModPages? _modWindows;
 	private bool _modWindowsFailed;
 
@@ -2684,6 +2746,19 @@ public partial class CSession : Node
 		if (_modWindowsView is { } modWindows && key.Keycode == modWindows.ToggleKey)
 		{
 			modWindows.Toggle();
+			return;
+		}
+		// OpenHOI3Pedia on F9, a key the original leaves free; with Shift, at the page of what is selected (pedia.md, section 5).
+		if (_pediaView is { } pedia && key.Keycode == CPediaWindow.ToggleKey)
+		{
+			if (key.ShiftPressed && SelectedPage() is { } here)
+			{
+				pedia.Show(here);
+			}
+			else
+			{
+				pedia.Toggle();
+			}
 			return;
 		}
 		switch (key.Keycode)
@@ -3439,6 +3514,19 @@ public partial class CSession : Node
 			else if (argument == "--screen=victory")
 			{
 				_victoryConditions?.Toggle();
+			}
+			else if (argument == "--screen=pedia")
+			{
+				// OpenHOI3Pedia as F9 shows it, on the player's country (pedia.md).
+				_pediaView?.Toggle();
+			}
+			else if (argument.StartsWith("--screen=pedia:", System.StringComparison.Ordinal))
+			{
+				// The same at an address: --screen=pedia:ohp://battle/2206.
+				if (Interface.Pedia.CPediaAddress.Parse(argument["--screen=pedia:".Length..]) is { } address)
+				{
+					_pediaView?.Show(address);
+				}
 			}
 			else if (argument == "--screen=modwindows")
 			{

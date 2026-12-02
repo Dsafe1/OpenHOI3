@@ -719,6 +719,54 @@ strategic resource's term: the entry records a difference that was there unknown
 | why | the user asked for the speed modifiers to work; the fault is one misplaced entry of the original's list and no rule, and reproducing it would mean keeping every modifier's values by place, for the sake of two covert operations only a player gives |
 | to undo | keep a modifier block's values under the kind the original's rule would find them by - a block's `strategic_resource_efficiency` as `local_unit_speed`, its `naval_intel_boost` as `land_intel_boost`, its `local_underground` as `naval_intel_boost`, its `local_unit_speed` and `land_intel_boost` under kinds nothing asks for - where the block is read, leaving a building's as it is and the names a tooltip lists them by the file's; a fix of the enhanced mode would then put them right (`enhanced.md`, *Existing departures that could become switches*) |
 
+## 39. OpenHOI3Pedia: the engine words its pages
+
+**Proposed** 2026-12-02 by this fork, for an in-game encyclopedia of the playthrough (`mechanics/pedia.md`); the
+decision is the project's.
+
+| | |
+| --- | --- |
+| the original | has no such pages; and this project's rule is that the engine words nothing - a control of its own is declared by a mod's interface files, its words the mod's localisation |
+| here | OpenHOI3Pedia's phrases are the engine's: each an `OHP_...` localisation key with an English default in `CPediaWords`, which a mod or a translation overrides by giving the key; the game's own keys are used where it has them (`BATTLE_OF`, `BOMBING_OF`, `WEATHER_*`, `<TAG>_ADJ`, a decision's `_title`) |
+| a mod loses | nothing; it may override any phrase. A language whose word order a phrase's pieces do not fit reads stiffly: the sentences are built from parts |
+| why | the pages are the engine's, from its own record, in every game that keeps it, not a mod's page; without defaults a game with no mod shows keys |
+| to undo | drop the English defaults in `CPediaWords.Text` (answer the key), and ship the phrases as a mod's `localisation/openhoi/` file |
+
+## 40. OpenHOI3Pedia: a button the engine adds to the top bar
+
+**Proposed** 2026-12-02 by this fork (`mechanics/pedia.md`, section 5); the decision is the project's.
+
+| | |
+| --- | --- |
+| the original | its top bar holds what its `topbar` window declares |
+| here | a mod's `topbarbutton_openhoipedia` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own: a serif W in the screen's top right corner, in the look of its own windows (`CTopBar.AddPediaButton`) |
+| a mod loses | nothing: declaring the button takes the place of the engine's |
+| why | the encyclopedia is to be found in any enhanced game, with or without a mod's interface files |
+| to undo | return from `AddPediaButton` where no button is declared; F9 still opens it |
+
+## 41. OpenHOI3Pedia on F9
+
+**Proposed** 2026-12-02 by this fork; the decision is the project's.
+
+| | |
+| --- | --- |
+| the original | leaves F9 free (its screens take F1 to F8; this engine's pictures F11 and F12) |
+| here | F9 shows and hides OpenHOI3Pedia (`CPediaWindow.ToggleKey`), and Shift+F9 opens the page of what is selected on the map; checked after the mod window's key and before the game's own |
+| a mod loses | nothing |
+| to undo | another key in `CPediaWindow.ToggleKey`, or a setting as the mod window's key is |
+
+## 42. OpenHOI3Pedia in a game enhanced by its save
+
+**Proposed** 2026-12-02 by this fork; the decision is the project's.
+
+| | |
+| --- | --- |
+| the original | - |
+| here | the encyclopedia is made wherever the game being played is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries (`savegame.md`, `openhoi_rules`) - for a country played and for a game watched; the mod window is made only for a game enhanced by its folders and played |
+| a mod loses | nothing |
+| why | a save played enhanced keeps its record wherever it is loaded; its pages should be readable there |
+| to undo | make the window under `_enhancedGame` in `CSession.MakePedia`, as the mod window is |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

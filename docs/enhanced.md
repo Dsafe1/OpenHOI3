@@ -190,6 +190,10 @@ Begun 2026-11-21; as of 2026-11-27.
   year, and `OpenHOI3.Playthrough` for a mod's pages: a unit's, a battle's, a leader's, a war's, a country's. Read by
   nothing in the game. Proposed for a mod's wiki of the playthrough; what to keep is the project's to decide once
   pages are built on it.
+- ✅ **OpenHOI3Pedia, 2026-12-02** (`mechanics/pedia.md`): the playthrough record as an in-game encyclopedia - wars,
+  battles (merged and named: Siege, Defence, Fall, Liberation), commanders, units and countries, prose first with a
+  chapter of statistics, campaigns and encirclements, `ohp://` addresses to share; F9 and a top-bar button. Proposed by
+  this fork, its departures `compatibility.md` 39 to 42. Display only.
 - ✅ **Native pages, 2026-11-24** (`mechanics/nativepages.md`): a mod's Lua fills a window of the game's own interface -
   `OpenHOI3.Gui`, a page that names a `window`, a `host` screen and an `opener` - the user's choice over moving a
   mod's logic into the engine. BlackICE's two slider AI pages are the first, behind buttons on the production and
