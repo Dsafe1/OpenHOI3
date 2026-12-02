@@ -59,7 +59,9 @@ public class WikiTests
 	}
 
 	/// <summary>A German division's attack on a Polish one at Mlawa, the record told it from the start, and the battle won.</summary>
-	private static (CGameState State, CWiki Wiki) Mlawa()
+	private static (CGameState State, CWiki Wiki) Mlawa() => Mlawa(ended: true);
+
+	private static (CGameState State, CWiki Wiki) Mlawa(bool ended)
 	{
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
@@ -90,8 +92,11 @@ public class WikiTests
 		state.Combats.Add(battle);
 		CStrengthTrace.Lost(state, german.SubUnits[0], 4_000, ELossCause.Combat, battle);
 		CStrengthTrace.Lost(state, polish.SubUnits[0], 9_000, ELossCause.Combat, battle);
-		battle.IsConcluded = true;
-		state.Playthrough.BattleEnded(state, battle);
+		if (ended)
+		{
+			battle.IsConcluded = true;
+			state.Playthrough.BattleEnded(state, battle);
+		}
 		return (state, new CWiki(Localise));
 	}
 
@@ -311,5 +316,22 @@ public class WikiTests
 		// The main page's box, and search.
 		Assert.Contains(wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, x => x.Heading == "From the mods");
 		Assert.Contains(wiki.Search(state, "conversion"), f => f.Address.Equals(new CWikiAddress(EWikiKind.Page, "country_info/conversion")));
+	}
+
+	[Fact]
+	public void A_battle_still_being_fought_has_its_sides_and_its_war_from_the_game()
+	{
+		// The record writes an engagement's countries and war as it ends: until then the Wiki reads them from the game.
+		(CGameState state, CWiki wiki) = Mlawa(ended: false);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!;
+		Assert.Contains("is being fought at Mlawa since 1 September 1939, between Germany and Poland, part of the Fall Weiss.", Says(page.Lead));
+		Assert.Contains(page.Infobox, row => row.Label == "Result" && Says(row.Value!) == "Ongoing");
+		Assert.Equal(new[] { "German", "Polish" }, page.Statistics.Single(x => x.Heading == "Order of battle").Blocks.Select(b => b.Subheading));
+		// Its war counts it, with what it has cost so far.
+		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"), "GER")!;
+		Assert.Contains("across one battle", Says(war.Lead));
+		Assert.Contains(war.Infobox, row => row.Left is not null && Says(row.Left).StartsWith("400 men", StringComparison.Ordinal));
+		// The main page features no battle without an end.
+		Assert.DoesNotContain(wiki.Page(state, CWikiAddress.Main, "GER")!.Sections, x => x.Heading == "From today's featured battle");
 	}
 }

@@ -177,6 +177,8 @@ openhoi_playthrough=
 every read of the game (`modwindows.md`):
 
 - `Recording()` - whether the game records.
+- *(The engine's own pages, not the Lua:)* `CPlaythrough.OpenBattles(state)` - the engagements being fought, read from
+  the game now: each one's number, war, countries by side and leaders, which the record writes only as it ends.
 - `Tables()` - each table's columns; `Names()` - what the coded figures' numbers stand for: `reason`, `cause`, `kind`.
 - **`Find(table, column, value, from, to, most)`** - the rows of a table whose column holds a value (a text column's by
   its text: `Find('unit_created', 'owner', 'GER')`), recorded from one hour up to another, at most so many: through the
