@@ -131,7 +131,8 @@ public class WikiFrontTests
 		(CGameState state, CWiki wiki) = Mlawa(germanLost: 2_000, polishLost: 2_000);
 		CWikiPage page = wiki.Page(state, CWikiAddress.Main, "")!;
 		Assert.DoesNotContain(page.Sections, s => s.Heading == "From today's featured battle");
-		Assert.Equal("Every country", Says(Section(page, "Great powers").Blocks.Last().Paragraph!));
+		// The line before the box's last, which leads to the lists and the years.
+		Assert.Equal("Every country", Says(Section(page, "Great powers").Blocks[^2].Paragraph!));
 	}
 
 	[Fact]

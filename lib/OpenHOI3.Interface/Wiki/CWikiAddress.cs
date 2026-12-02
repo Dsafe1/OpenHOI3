@@ -26,7 +26,7 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		}
 		int slash = t.IndexOf('/');
 		// The main page needs no id: wiki://main.
-		if (slash < 0 && Enum.TryParse(t, ignoreCase: true, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages)
+		if (slash < 0 && Enum.TryParse(t, ignoreCase: true, out EWikiKind alone) && alone is EWikiKind.Main or EWikiKind.Countries or EWikiKind.Pages or EWikiKind.Lists)
 		{
 			return new CWikiAddress(alone, "");
 		}
@@ -36,7 +36,37 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 			return null;
 		}
 		string id = t[(slash + 1)..].Trim('/');
-		// A search's text is kept as typed, its spaces too; one escaped as a link escapes it is read the same.
-		return new CWikiAddress(kind, kind == EWikiKind.Search ? Uri.UnescapeDataString(id).Trim() : id);
+		// A search's text is kept as typed, its spaces too, and the name a disambiguation or a redirect is of; one escaped as
+		// a link escapes it is read the same.
+		return new CWikiAddress(kind, kind is EWikiKind.Search or EWikiKind.Disambiguation or EWikiKind.Redirect ? Uri.UnescapeDataString(id).Trim() : id);
+	}
+
+	/// <summary>A year's page: <c>wiki://year/1940</c>.</summary>
+	public static CWikiAddress OfYear(int year) => new(EWikiKind.Year, year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+	/// <summary>
+	/// A page reached by a name it had before: <c>wiki://redirect/battle-2206/Battle of Pinerolo</c> - its kind and id, and
+	/// the old name.
+	/// </summary>
+	public static CWikiAddress RedirectTo(CWikiAddress target, string from) =>
+		new(EWikiKind.Redirect, $"{target.Kind.ToString().ToLowerInvariant()}-{target.Id}/{from}");
+
+	/// <summary>
+	/// What a redirect's address names: the page it leads to and the name it was reached by; null where it is not a
+	/// redirect's, or names no kind.
+	/// </summary>
+	public (CWikiAddress Target, string From)? Redirected()
+	{
+		if (Kind != EWikiKind.Redirect)
+		{
+			return null;
+		}
+		int slash = Id.IndexOf('/'), dash = Id.IndexOf('-');
+		if (slash <= 0 || dash <= 0 || dash > slash || !Enum.TryParse(Id[..dash], ignoreCase: true, out EWikiKind kind) || int.TryParse(Id[..dash], out _)
+			|| kind == EWikiKind.Redirect)
+		{
+			return null;
+		}
+		return (new CWikiAddress(kind, Id[(dash + 1)..slash]), Id[(slash + 1)..].Trim());
 	}
 }

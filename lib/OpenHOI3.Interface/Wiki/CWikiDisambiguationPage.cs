@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using OpenHOI3.Sim.Playthrough;
+using static OpenHOI3.Interface.Wiki.CWikiLinks;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// A disambiguation page, <c>wiki://disambiguation/&lt;name&gt;</c> (<c>docs/mechanics/wiki.md</c>, section 4): "Berlin may
+/// refer to:" and the pages named so exactly, a bullet each - its link and what tells it from the others (a province's
+/// owner, a battle's kind, year and victor, a unit's country and kind) - under a heading of their kind where there are
+/// several kinds.
+/// </summary>
+public static class CWikiDisambiguationPage
+{
+	/// <summary>
+	/// The page for a name, from the pages a search found named it exactly (<see cref="CWiki"/>): each its address, name, kind
+	/// and its kind's heading, best first. Null where fewer than one page has the name.
+	/// </summary>
+	public static CWikiPage? Build(CWikiRecord r, string name, IReadOnlyList<(CWikiAddress Address, string Name, string Kind, string Heading)> pages)
+	{
+		CWikiWords w = r.Words;
+		if (pages.Count == 0)
+		{
+			return null;
+		}
+		string title = pages[0].Name;
+		var page = new CWikiPage(new CWikiAddress(EWikiKind.Disambiguation, name), title)
+		{
+			Kind = w.Text("WIKI_KIND_DISAMBIGUATION", "Disambiguation"),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+		};
+		page.Lead.AddRange(w.Runs("WIKI_MAY_REFER", "$NAME$ may refer to:", ("NAME", Bold(title))));
+		var kinds = pages.GroupBy(p => p.Heading).ToList();
+		var section = new CWikiSection(kinds.Count == 1 ? kinds[0].Key : w.Text("WIKI_DISAMBIGUATION_PAGES", "Pages"));
+		foreach (var kind in kinds)
+		{
+			if (kinds.Count > 1)
+			{
+				section.Blocks.Add(new CWikiBlock { Subheading = kind.Key });
+			}
+			var list = new CWikiList();
+			foreach (var p in kind)
+			{
+				var item = new List<CWikiRun> { new(p.Name, p.Address) };
+				string about = Describe(r, p.Address, p.Kind);
+				if (about.Length > 0)
+				{
+					item.Add(CWikiRun.Plain(", " + about));
+				}
+				list.Items.Add(item);
+			}
+			section.Blocks.Add(new CWikiBlock { List = list });
+		}
+		section.Text(w.Runs("WIKI_DISAMBIGUATION_SEARCH", "Every page whose name holds “$NAME$” is in $SEARCH$.", ("NAME", Plain(title)),
+			("SEARCH", new List<CWikiRun> { new(w.Text("WIKI_DISAMBIGUATION_SEARCH_LINK", "a search"), new CWikiAddress(EWikiKind.Search, name)) })));
+		page.Sections.Add(section);
+		return page;
+	}
+
+	/// <summary>What tells a page from its namesakes, after its link: "a province of Germany", "a land battle of 1940, German victory".</summary>
+	public static string Describe(CWikiRecord r, CWikiAddress address, string kind)
+	{
+		CWikiWords w = r.Words;
+		int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id);
+		switch (address.Kind)
+		{
+			case EWikiKind.Province when id > 0 && id < r.State.Provinces.Count:
+			{
+				var province = r.State.Province(id);
+				string owner = province.Owner?.Value ?? "";
+				return province.IsSea ? w.Text("WIKI_DESCRIBE_SEA", "a sea zone")
+					: owner.Length > 0 ? w.Text("WIKI_DESCRIBE_PROVINCE_OF", "a province of $C$", ("C", CWikiWarPage.NameText(r, owner)))
+					: w.Text("WIKI_DESCRIBE_PROVINCE", "a province");
+			}
+			case EWikiKind.Battle when r.IsEngagement(id):
+			{
+				var e = r.Eng(id);
+				string kindName = CWikiWarPage.KindName(w, e.Kind), year = CWikiRecord.DateOf(e.Start).Year.ToString(CultureInfo.InvariantCulture);
+				string result = r.Victor(id) != 0 ? w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", CWikiBattlesPage.VictorName(r, id))) : CWikiBattlesPage.VictorName(r, id).ToLowerInvariant();
+				return e.Kind is OpenHOI3.Sim.Combat.ECombatKind.Land or OpenHOI3.Sim.Combat.ECombatKind.Naval or OpenHOI3.Sim.Combat.ECombatKind.Air
+					? w.Text("WIKI_DESCRIBE_BATTLE", "$A$ $KIND$ battle of $YEAR$, $RESULT$", ("A", w.A(kindName)), ("KIND", kindName), ("YEAR", year), ("RESULT", result))
+					: w.Text("WIKI_DESCRIBE_ATTACK", "$A$ $KIND$ of $YEAR$, $RESULT$", ("A", w.A(kindName)), ("KIND", kindName), ("YEAR", year), ("RESULT", result));
+			}
+			case EWikiKind.Leader when r.State.Leaders.TryGetValue(id, out var leader):
+				return w.Text("WIKI_DESCRIBE_LEADER", "a commander of the $ADJ$ $SERVICE$", ("ADJ", r.Adjective(leader.Country?.Value ?? "")),
+					("SERVICE", CWikiWarPage.Service(w, leader.Type)));
+			case EWikiKind.Unit:
+			{
+				CPlaythroughTable created = r.T("unit_created");
+				int made = created.Where(CWikiRecord.C(created, "unit"), id).FirstOrDefault(-1);
+				string owner = made < 0 ? "" : r.Text(created[made, CWikiRecord.C(created, "owner")]);
+				string adjective = r.Adjective(owner), what = CWikiUnitPage.KindName(w, r.UnitKind(id));
+				return w.Text("WIKI_DESCRIBE_UNIT", "$A$ $ADJ$ $KIND$", ("A", w.A(adjective)), ("ADJ", adjective), ("KIND", what)).Trim();
+			}
+			case EWikiKind.Ship:
+			{
+				string type = r.Brigade(id).Type;
+				return type.Length > 0 ? w.Text("WIKI_DESCRIBE_SHIP", "a ship, $TYPE$", ("TYPE", w.Game(type))) : w.Text("WIKI_DESCRIBE_SHIP_ONLY", "a ship");
+			}
+			case EWikiKind.Pocket:
+			{
+				CPlaythroughTable started = r.T("pocket_started");
+				int row = started.Where(CWikiRecord.C(started, "pocket"), id).FirstOrDefault(-1);
+				return row < 0 ? "" : w.Text("WIKI_DESCRIBE_POCKET", "an encirclement of $ADJ$ forces, $YEAR$",
+					("ADJ", r.Adjective(r.Text(started[row, CWikiRecord.C(started, "country")]))),
+					("YEAR", CWikiRecord.DateOf(started[row, CWikiRecord.C(started, "formed")]).Year.ToString(CultureInfo.InvariantCulture)));
+			}
+			case EWikiKind.Minister:
+			{
+				string tag = address.Id.Split('-')[0];
+				return w.Text("WIKI_DESCRIBE_MINISTER", "a politician of $C$", ("C", CWikiWarPage.NameText(r, tag)));
+			}
+			default:
+				return kind.ToLowerInvariant();
+		}
+	}
+}

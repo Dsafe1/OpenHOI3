@@ -16,4 +16,7 @@ public sealed class CWikiFold
 	public bool Open { get; init; }
 
 	public List<CWikiBlock> Blocks { get; } = new();
+
+	/// <summary>The page its label names, where it has one: a year's fold, the year's page (<c>wiki://year/1940</c>).</summary>
+	public CWikiAddress? Link { get; init; }
 }

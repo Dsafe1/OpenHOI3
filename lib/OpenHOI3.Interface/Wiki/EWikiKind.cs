@@ -49,4 +49,28 @@ public enum EWikiKind
 
 	/// <summary>A country's order of battle, its units now and those gone, by its tag: <c>wiki://oob/GER</c>.</summary>
 	Oob,
+
+	/// <summary>
+	/// The pages a name may mean, where several are named it exactly: <c>wiki://disambiguation/</c> and the name
+	/// (<c>wiki://disambiguation/Berlin</c>).
+	/// </summary>
+	Disambiguation,
+
+	/// <summary>
+	/// A page reached by a name it had before: <c>wiki://redirect/</c>, the page's kind and id, and the old name
+	/// (<c>wiki://redirect/battle-2206/Battle of Pinerolo</c>) - the page itself, "(Redirected from …)" under its title.
+	/// </summary>
+	Redirect,
+
+	/// <summary>A category, the pages that share a fact, by its key: <c>wiki://category/battles-1940</c>.</summary>
+	Category,
+
+	/// <summary>A list article, its members ranked by a figure: <c>wiki://list/bloodiest-battles</c>.</summary>
+	List,
+
+	/// <summary>Every list article: <c>wiki://lists</c>.</summary>
+	Lists,
+
+	/// <summary>A year of the playthrough: <c>wiki://year/1940</c>.</summary>
+	Year,
 }

@@ -138,6 +138,10 @@ public static class CWikiBattlePage
 			InfoboxTitle = r.BattleName(battle),
 			MapProvince = first.Province,
 		};
+		if (CWikiHatnotes.OtherBattles(r, battle) is { } namesakes)
+		{
+			page.Hatnotes.Add(namesakes);
+		}
 		// The infobox as an encyclopedia's: what it was part of, when, where, the result first; then the ground and the sky.
 		if (first.War != 0)
 		{
