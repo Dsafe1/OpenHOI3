@@ -156,12 +156,18 @@ public sealed class CPlaythroughPockets
 	}
 
 	/// <summary>
-	/// Told as a unit leaves the game: a division among a pocket's at the last look, or standing in its land, was lost in
-	/// it - one cut off falling back out of a province taken since stands in no land of the pocket's.
+	/// Told as a unit leaves the game: a division among a pocket's at the last look, or standing in its land and of the
+	/// trapped side - its holder's, or of a country not at war with it - was lost in it; an encircler's division lost
+	/// attacking into it was not. One cut off falling back out of a province taken since stands in no land of the pocket's.
 	/// </summary>
 	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
 	{
-		if (unit.Kind == EUnitKind.Division && (_pocketOfUnit.TryGetValue(unit.Id, out CPocket? pocket) || _pocketOf.TryGetValue(unit.Location, out pocket)))
+		if (unit.Kind != EUnitKind.Division)
+		{
+			return;
+		}
+		if (_pocketOfUnit.TryGetValue(unit.Id, out CPocket? pocket)
+			|| (_pocketOf.TryGetValue(unit.Location, out pocket) && Trapped(state, pocket, unit.Owner)))
 		{
 			if (pocket.Number == 0)
 			{
@@ -173,6 +179,13 @@ public sealed class CPlaythroughPockets
 			}
 		}
 	}
+
+	/// <summary>
+	/// Whether a division's owner is of a pocket's trapped side: its main holder, or a country not at war with it and no
+	/// rising's - an ally beside it, not the encircler or one fighting beside the encircler.
+	/// </summary>
+	public static bool Trapped(CGameState state, CPocket pocket, CCountryTag owner) =>
+		owner == pocket.Country || (!CRebelFactions.IsRebels(owner) && CWarSides.Between(state, owner, pocket.Country) is null);
 
 	/// <summary>The day's look.</summary>
 	public void Day(CGameState state) => Look(state, first: false);
