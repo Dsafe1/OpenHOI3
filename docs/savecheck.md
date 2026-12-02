@@ -792,6 +792,8 @@ from the game (`CWarText.Name`), not from the record. Run on a 1938 save written
 year unread - `war_started`'s, 0 rows of it - the rest of the record read, and written again different only from that
 table on; the wars named as the game names them ("War of Spanish Aggression", "2nd War of Japanese Aggression").
 
+After a pocket's divisions were counted where they fall back to, its losses by the divisions it held at the last look and risings left out (2 December): BlackICE 15.1's headless game of 1936, its record to 1945 read for its 776 pockets - 756 of them risings, and of the other 20 the Khartoum pocket of 1942 "overrun" with six divisions falling back into its last province, where all six were destroyed in the nine days after, and 15 of its divisions lost uncounted; the two other overrun pockets each with its one division on enemy land and destroyed within days. Its 1942 save loaded and played to 1943 on the fix - a game that parts from the recorded one after the load - formed no rising's pocket, and an Italian pocket of 30 divisions in Somalia ended destroyed, its last land dated by the last look, 23 of its divisions told lost in it and the other seven lost in a part cut off from it, which the record does not follow (a pocket cut in two goes on as its larger part); its record written again the same, word for word.
+
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
