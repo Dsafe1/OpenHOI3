@@ -491,12 +491,13 @@ public sealed class CLuaWindows : IModPages
 			+ string.Join(",", table.Columns.Select((column, i) => table.IsText[i] ? "$" + column : column)))));
 	}
 
-	/// <summary>The names the coded columns' numbers stand for: removal reasons, loss causes, battle kinds and settlements, a line each.</summary>
 	/// <summary>
 	/// <c>Playthrough.War(n).name</c>: the war of that number - its place in the game's wars, from 1 - named as the Wiki's
 	/// war page names it (<c>CWarText.Name</c>, in a library this one does not reference): the history's name, or a
-	/// declaration's written out in the localisation played; nil where there is no such war. Asked of the war as the page
-	/// draws, never kept in the record (playthrough.md, section 6).
+	/// declaration's written out in the localisation played; nil where there is no such war. Asked of the war itself,
+	/// never kept in the record, and answered as the rest of <c>OpenHOI3.Playthrough</c> is: while the page collects, the
+	/// game bound and running no hours - asked as the page draws, it is nil, as <c>War(n)</c>'s rows are empty then
+	/// (playthrough.md, section 6).
 	/// </summary>
 	private int WarName(CLuaCall call)
 	{
@@ -508,6 +509,7 @@ public sealed class CLuaWindows : IModPages
 		return call.Return(war.MadeName?.Text(_localise) ?? war.Name);
 	}
 
+	/// <summary>The names the coded columns' numbers stand for: removal reasons, loss causes, battle kinds and settlements, a line each.</summary>
 	private int PlaythroughNames(CLuaCall call)
 	{
 		static string Line(string name, Type codes) => name + "\t" + string.Join(",", Enum.GetNames(codes));
