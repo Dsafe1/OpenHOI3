@@ -350,6 +350,18 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
   standing in.
 - **Infrastructure is no part of it.** In the original it sets the speed of a strategic
   redeployment and nothing of an ordinary march.
+- **Term 6's `local_unit_speed` is the province's by that key**, whatever gave it: a building,
+  a static modifier, one an event or a covert operation put on the province
+  (`add_province_modifier`, which makes the province's figures again at once), an occupation
+  policy. *Ours, a departure*, by the user's word of 2026-12-02 (`docs/compatibility.md`,
+  entry 39): **in the original the term is filled by a modifier block's
+  `strategic_resource_efficiency`, and a block's `local_unit_speed` reaches nothing** - a
+  block's value is kept by its kind's place in the engine's list and asked for by the kind's
+  number, which part for these two - and only a building's `local_unit_speed` slows a march
+  (`reversing/findings/FINDINGS-modifierslots.md`; read, not watched). The sum of the term is
+  not held above nought in the original or here: weather and a local speed that together
+  take more than the whole give a march of nothing or less, which nothing was read to say
+  the outcome of.
 
 **The weather** in term 6 is a figure in thousandths, never above nothing
 (`reversing/findings/FINDINGS-weather.md`, section 3): `confirmed`

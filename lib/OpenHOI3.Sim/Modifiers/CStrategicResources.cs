@@ -24,6 +24,13 @@ public static class CStrategicResources
 	private const string LocalInfrastructure = "local_infrastructure";
 	private const string GlobalInfrastructure = "global_infrastructure";
 
+	/// <summary>
+	/// The province's own modifier of its resource's efficiency, added flat. In the original nothing a modifier block
+	/// writes reaches the figure, a block's value being kept by its kind's place in the list and asked for by its number,
+	/// which part for this kind; here a kind is its key (<c>docs/compatibility.md</c>, entry 39).
+	/// </summary>
+	public const string OwnEfficiency = "strategic_resource_efficiency";
+
 	/// <summary>Infrastructure is never counted as less than this, nor as more than whole.</summary>
 	private static readonly CFixedPoint LeastInfrastructure = new(10);
 
@@ -35,7 +42,8 @@ public static class CStrategicResources
 
 	/// <summary>
 	/// How much of its resource a province gives: what is left of its infrastructure, as
-	/// a share of what it was built to. A province with none built gives nothing. See
+	/// a share of what it was built to, and the province's own <c>strategic_resource_efficiency</c> added to that. A
+	/// province with none built gives nothing, the share counting as a thousandth below nought. See
 	/// <c>docs/mechanics/modifiers.md</c>, section 6.
 	/// </summary>
 	public static CFixedPoint Efficiency(CGameState state, CProvince province)
@@ -47,7 +55,7 @@ public static class CStrategicResources
 			+ province.Modifier[GlobalInfrastructure].Raw) / CFixedPoint.Scale;
 		standing = Math.Clamp(standing, LeastInfrastructure.Raw, CFixedPoint.Scale);
 
-		long efficiency = built == 0 ? -1 : standing * CFixedPoint.Scale / built;
+		long efficiency = (built == 0 ? -1 : standing * CFixedPoint.Scale / built) + province.Modifier[OwnEfficiency].Raw;
 		return efficiency < 0 ? CFixedPoint.Zero : new CFixedPoint(efficiency);
 	}
 

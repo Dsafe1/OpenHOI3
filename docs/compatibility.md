@@ -703,6 +703,22 @@ flat everywhere, counters included, rather than lifting the raised pictures or e
 | why | the map is a 2D view; the counters were already drawn flat (`mechanics/mapunits.md`, section 2), and lifting only some pictures would part a picture from a counter on its point |
 | to undo | scale each picture's and counter's offset from the camera's look point, and its size, by `height / (height - lift)` in `CUnitCounters`, `CMapBuildings`' drawing and the air and naval layers, the lift as listed above |
 
+## 39. A modifier's kind is its key: `local_unit_speed` and four more do what they say
+
+**Decided** 2026-12-02: "in the original there are a few 'local_speed' modifiers, but they dont work. Please investigate
+them, I want them to work in Openhoi3". The reading of that day found one fault behind it, which takes in four more
+kinds; all are mended as one, which is the session's reading of the decision - the user's word was for the speed.
+This engine has kept a modifier's values by key since modifiers were built, so nothing changed in play that day but the
+strategic resource's term: the entry records a difference that was there unknown.
+
+| | |
+| --- | --- |
+| the original | keeps a value a modifier block gives by its kind's **place in the engine's list** of kinds, and where a rule asks for a kind it asks by the kind's **own number**. For the first 102 kinds the two are the same; the last six were made out of order, `naval_intel_boost` twice, and for them they are not (`reversing/findings/FINDINGS-modifierslots.md`). So in a static or an event modifier, a law, a minister type or any other modifier block: **`local_unit_speed` does nothing**; **`strategic_resource_efficiency` is what the march takes for the province's local speed** and does nothing to the resource; `naval_intel_boost` is what the radar takes for its boost over land and `local_underground` for its boost at sea; `land_intel_boost` does nothing. A **building's** one modifier is kept by the kind's number, so there each of the five does what it says. Read, not watched in a running game |
+| here | a kind is its key, in a modifier block as in a building: a province's `local_unit_speed` is in the march's term with the weather and in the speed tooltip's line (`mechanics/movement.md`, section 5), its `strategic_resource_efficiency` is added to its resource's efficiency (`mechanics/modifiers.md`, section 6), and the radar's two boosts are the country's `land_intel_boost` and `naval_intel_boost` (`mechanics/intelligence.md`, section 4) |
+| a mod loses | whatever it leaned on of the misfiling. Known: Their Finest Hour's covert operation `sabotage_strategic_resource`, whose `covertopsmod_damage_resource` (`strategic_resource_efficiency = -0.99`) slows a land unit in the province to a hundredth for 30 days in the original and here takes 0.99 off the resource's efficiency; and `sabotage_area` and `scout_area`, whose `local_unit_speed` of -0.2 and +0.2 changes the march here and nothing there. BlackICE's `province_nuked_I` and `_II` (-0.4) slow a march here. A file that used `strategic_resource_efficiency` on purpose to slow units would stop slowing them; none of the base game's, Their Finest Hour's or BlackICE's does. No file of the three gives `land_intel_boost`, `naval_intel_boost` or `local_underground` in a modifier block. For a mod made for both engines: **a building's `local_unit_speed` slows the march in both** |
+| why | the user asked for the speed modifiers to work; the fault is one misplaced entry of the original's list and no rule, and reproducing it would mean keeping every modifier's values by place, for the sake of two covert operations only a player gives |
+| to undo | keep a modifier block's values under the kind the original's rule would find them by - a block's `strategic_resource_efficiency` as `local_unit_speed`, its `naval_intel_boost` as `land_intel_boost`, its `local_underground` as `naval_intel_boost`, its `local_unit_speed` and `land_intel_boost` under kinds nothing asks for - where the block is read, leaving a building's as it is and the names a tooltip lists them by the file's; a fix of the enhanced mode would then put them right (`enhanced.md`, *Existing departures that could become switches*) |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

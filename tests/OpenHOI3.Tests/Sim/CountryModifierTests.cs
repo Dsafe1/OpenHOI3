@@ -172,6 +172,27 @@ public class CountryModifierTests
 	}
 
 	[Fact]
+	public void AProvincesOwnEfficiencyIsAddedToTheShareFlatAndNeverTakesItBelowNought()
+	{
+		// Their Finest Hour's covertopsmod_damage_resource, which a covert operation gives the province for 30 days.
+		CCountry holland = Country("HOL", 1);
+		CProvince goldfield = Land(1, "HOL", "gold");
+		CGameState state = State(new[] { holland }, new[] { goldfield });
+		goldfield.EventModifiers.Add(CTimedModifier.Given(state,
+			Modifier("covertopsmod_damage_resource", (CStrategicResources.OwnEfficiency, "-0.99")), 30));
+		CProvinceModifiers.RebuildOne(state, goldfield);
+
+		Assert.Equal(CFixedPoint.Parse("0.01"), CStrategicResources.Efficiency(state, goldfield));
+		RunADay(state);
+		Assert.Equal(CFixedPoint.Parse("0.01"), holland.StrategicResources["gold"]);
+
+		goldfield.EventModifiers.Add(CTimedModifier.Given(state,
+			Modifier("worse", (CStrategicResources.OwnEfficiency, "-0.5")), 30));
+		CProvinceModifiers.RebuildOne(state, goldfield);
+		Assert.Equal(CFixedPoint.Zero, CStrategicResources.Efficiency(state, goldfield));
+	}
+
+	[Fact]
 	public void AProvinceWithNoInfrastructureGivesNothing()
 	{
 		CCountry holland = Country("HOL", 1);

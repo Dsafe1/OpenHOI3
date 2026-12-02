@@ -80,6 +80,31 @@ quoted key is never a kind. **A key that is none of them is logged and dropped**
 the table but buildings, which **drop it in silence**. The base game, Their Finest Hour and
 BlackICE use none (**measured** 2026-11-14 over every file of the table).
 
+**The original keeps a block's value by its kind's place in that list and asks for a kind by its number, and for the
+last six of the engine's 108 the two differ** (`reversing/findings/FINDINGS-modifierslots.md`, read 2026-12-02;
+`confirmed` as a reading, not watched in play). Made in this order, with the number each is asked by:
+
+| place | the kind made there | its number |
+| --- | --- | --- |
+| 102 | `land_intel_boost` | 103 |
+| 103 | `naval_intel_boost` | 104 |
+| 104 | `local_underground` | 102 |
+| 105 | `naval_intel_boost` again, which no key finds | 104 |
+| 106 | `strategic_resource_efficiency` | 105 |
+| 107 | `local_unit_speed` | 106 |
+
+So what a modifier block writes as `strategic_resource_efficiency` is found by the rule that asks for
+`local_unit_speed` - the march's (`movement.md`, section 5) - and a block's `local_unit_speed` by none; its
+`naval_intel_boost` by the radar's boost over land and its `local_underground` by the boost at sea
+(`intelligence.md`, section 4); its `land_intel_boost` by none; and nothing a block writes is found by the strategic
+resource's efficiency (section 6). **A building's one modifier is kept by the kind's number**, so a building's key does
+what it says: `local_underground`, the only one of the six a building of either install has, and a building's
+`local_unit_speed` were a mod to give one. The mission efficiencies and the factions' kinds are numbered by their
+place and are right. What a tooltip lists goes by the place, so it names the key the file wrote.
+
+**Ours, a departure** (`docs/compatibility.md`, entry 39, the user's word of 2026-12-02): **a kind is its key**, in a
+block as in a building, so each of the five does what it says.
+
 **Ours**: every such key is **reported** - buildings' too - and dropped, as the original drops it.
 A file's report lists each as its block and the key; a triggered modifier's is an `UnknownKey`
 problem of `OpenHOI3.SaveCheck script`. An ideology's and a post's kinds are read for that check
@@ -367,13 +392,21 @@ file may name one. `confirmed` unless marked.
     standing   = infrastructure * (1 + LOCAL_INFRASTRUCTURE + GLOBAL_INFRASTRUCTURE)
     standing   is never counted as less than 0.01 nor as more than 1
     efficiency = standing / what the province's infrastructure was built to
+                 + the province's strategic_resource_efficiency, never below nought
 
 - The figures are the province's own modifier's. **So a resource is worth the share of its
   province's infrastructure that is still standing**: all of it in an undamaged province,
   less in a bombed one.
-- **A province with no infrastructure gives nothing.**
-- One more province modifier value is added to the efficiency flat. Which script key sets
-  it has not been established; nothing in Their Finest Hour's files looks like it.
+- **A province with no infrastructure gives nothing**: its share counts as a thousandth below
+  nought before the flat term is added.
+- **The flat term is the kind `strategic_resource_efficiency`, asked for by its number - which
+  nothing a modifier block writes is found by** (section 2), so in the original Their Finest
+  Hour's `covertopsmod_damage_resource` leaves the resource alone and only a building's
+  modifier of that key would move it. This was "one more value, set by no known key" until
+  2026-12-02. *Ours, a departure* (`docs/compatibility.md`, entry 39): the province's
+  `strategic_resource_efficiency` by its key, whatever gave it (`CStrategicResources.OwnEfficiency`).
+  Since a country's figure is only ever raised (below), a province made worse after the
+  figure was reached takes nothing back until a load.
 
 **How much a country has.** For each resource, the best efficiency among the provinces
 that have it and whose controller's resources the country is given.
@@ -481,7 +514,8 @@ the first day is run, which is why a new game's starting manpower leaves black s
   figure the supply network's road weighs by (`supply.md`) - and what stands is the province's modifier, made from the
   working level. So a bombing, a fallen-back defender's damage or anything else below the built level takes the
   resource down by the working share, and the day's repair brings it back; its effect waits for the day's rebuild, as
-  every other figure here does. The one unidentified modifier value is taken as nothing.
+  every other figure here does. The flat term is the province's `strategic_resource_efficiency` since 2026-12-02
+  (section 6); until then it was taken as nothing, no key being known to set it.
 - **A country's faction is what its history file says**, and what play makes of it since
   (`factions.md`).
 - **It is rebuilt once a day and on entering a game** - not at each change. Rebuilding is
@@ -573,7 +607,10 @@ province's own sources with the name, and what those are was not read.
 
 - what a **faction's own modifier** is loaded from - it is the faction block's `modifier`, read
   as a modifier (section 2); what more the faction's loader does with it was not read;
-- which script key sets the value added to a province's resource efficiency;
+- ~~which script key sets the value added to a province's resource efficiency;~~ - none through a modifier block,
+  a building's `strategic_resource_efficiency` alone (section 2);
+- whether the misfiling of section 2 shows in a running game as read: a covert operation on a province and the
+  speed tooltip of a division standing there would say;
 - what marks the edge of an **area**: whether it is land a country owns or controls, and
   whether a strait joins two;
 - whether the country's modifier that nothing fills (section 4, after step 12) is ever filled

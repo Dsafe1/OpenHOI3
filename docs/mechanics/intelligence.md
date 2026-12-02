@@ -112,6 +112,12 @@ For every province P, and every country C that exists and has `listening_station
     m = C's land_intel_boost / 1000 over land, its naval_intel_boost / 1000 at sea, truncated
     near = clamp(s + 2 + m, 0, 8)
 
+*Ours, a departure* (`docs/compatibility.md`, entry 39): the two boosts are the country's by those keys. In the
+original a modifier block's `naval_intel_boost` is what the land's read finds and its `local_underground` what the
+sea's does, a block's value being kept by its kind's place in the list and asked for by the kind's number
+(`reversing/findings/FINDINGS-modifierslots.md`). No file of the base game, Their Finest Hour or BlackICE gives either
+boost, so nothing shows of it.
+
 Where C knows P at near or more already it is skipped. Otherwise for each of C's **radar provinces** with a
 `radar_level` above nought:
 

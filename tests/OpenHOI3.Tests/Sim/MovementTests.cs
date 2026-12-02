@@ -225,6 +225,34 @@ public class MovementTests
 	}
 
 	[Fact]
+	public void AModifierAnEventGivesAProvinceSlowsTheMarchByItsLocalUnitSpeedAndByNoOtherKind()
+	{
+		// Their Finest Hour's covertopsmod_sabotage and covertopsmod_damage_resource. In the original the first slows
+		// nothing and the second slows the march to a hundredth (compatibility.md, entry 39); here a kind is its key.
+		CCountry country = Germany();
+		CGameState state = State(country);
+		CUnit unit = Division(state, country, Berlin, Infantry());
+		unit.Path.Add(Potsdam);
+		CProvince berlin = state.Province(Berlin);
+
+		var damaged = new CModifier("covertopsmod_damage_resource");
+		damaged.Set(CStrategicResources.OwnEfficiency, CFixedPoint.Parse("-0.99"));
+		berlin.EventModifiers.Add(CTimedModifier.Given(state, damaged, 30));
+		CProvinceModifiers.RebuildOne(state, berlin);
+		Assert.Equal(1000, CMovementSpeed.Modifier(state, country, unit));
+
+		var sabotaged = new CModifier("covertopsmod_sabotage");
+		sabotaged.Set(CMovementSpeed.LocalUnitSpeed, CFixedPoint.Parse("-0.2"));
+		berlin.EventModifiers.Add(CTimedModifier.Given(state, sabotaged, 30));
+		CProvinceModifiers.RebuildOne(state, berlin);
+		Assert.Equal(800, CMovementSpeed.Modifier(state, country, unit));
+		Assert.Equal(CFixedPoint.Parse("0.16"), CMovementSpeed.Speed(state, country, unit));
+
+		// And the speed tooltip's line of it is the same figure.
+		Assert.Equal(800, CMovementSpeed.Terms(state, country, unit).LocalModifier);
+	}
+
+	[Fact]
 	public void TheCountrysBonusForMobileBrigadesCountsByTheShareOfThemThatAre()
 	{
 		// The base game's rubber gives 0.15.

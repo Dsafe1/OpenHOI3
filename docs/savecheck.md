@@ -673,7 +673,10 @@ it (`replay.md`, section 8).
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
 mod="BlackICE GitHub"` the same 40. The same two again the same day, after the unit files' keys and the chains of a
 plan's wants (sections 10.1 and 10.2): the same 122 and the same 40, BlackICE's being an enhanced game with nothing
-declared. Nobody plays in a headless run, so the played country's wants are not in it.
+declared. Nobody plays in a headless run, so the played country's wants are not in it. On 2026-12-02, for the
+province's `strategic_resource_efficiency` added to its resource's efficiency (`mechanics/modifiers.md`, section 6),
+`headless <install> 1936.2.10 hash` and the same with `mod="BlackICE GitHub"` gave the same 40 midnights each before
+and after - as they must, no province holding the kind unless a player's covert operation gives it.
 
 ## `replaycheck`
 

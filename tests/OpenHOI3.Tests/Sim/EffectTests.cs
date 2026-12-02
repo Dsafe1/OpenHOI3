@@ -145,6 +145,22 @@ public class EffectTests
 	}
 
 	[Fact]
+	public void A_province_modifier_an_effect_gives_is_in_the_provinces_figures_at_once_under_the_kind_it_names()
+	{
+		// As the base game's sabotage_area gives covertopsmod_sabotage: the province's local_unit_speed, which the march
+		// asks for by that key (compatibility.md, entry 39).
+		var sabotage = new CModifier("covertopsmod_sabotage");
+		sabotage.Add(OpenHOI3.Sim.Movement.CMovementSpeed.LocalUnitSpeed, CFixedPoint.Parse("-0.2"));
+		CGameState state = ScriptWorld.State(statics: new[] { sabotage });
+
+		Run(state, "add_province_modifier = { name = covertopsmod_sabotage duration = 30 }", Ger, 2);
+
+		Assert.True(Holds(state, "has_province_modifier = covertopsmod_sabotage", Ger, 2));
+		Assert.Equal(CFixedPoint.Parse("-0.2"), state.Province(2).Modifier[OpenHOI3.Sim.Movement.CMovementSpeed.LocalUnitSpeed]);
+		Assert.Equal(CFixedPoint.Zero, state.Province(3).Modifier[OpenHOI3.Sim.Movement.CMovementSpeed.LocalUnitSpeed]);
+	}
+
+	[Fact]
 	public void A_modifier_for_some_days_goes_at_the_first_rebuild_after_them()
 	{
 		CGameState state = State();
