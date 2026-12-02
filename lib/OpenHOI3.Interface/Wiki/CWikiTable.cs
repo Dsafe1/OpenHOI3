@@ -15,4 +15,13 @@ public sealed class CWikiTable
 
 	/// <summary>Each row's keys to sort by, one a column - a number or a text - in the rows' order; for a sortable table.</summary>
 	public List<IComparable[]> Keys { get; } = new();
+
+	/// <summary>
+	/// How many rows are drawn - after sorting - before "Show all N"; 0 for all of them. A total row is always drawn, and
+	/// stays last however the table is sorted.
+	/// </summary>
+	public int Cap { get; init; }
+
+	/// <summary>Drawn as wide as its contents ask, not across the page: a short table of few columns.</summary>
+	public bool Fit { get; init; }
 }

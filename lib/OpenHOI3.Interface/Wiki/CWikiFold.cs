@@ -1,0 +1,19 @@
+using System.Collections.Generic;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// Blocks under a heading that opens and shuts them - a year of a country's history - drawn as a subheading with a
+/// triangle; <see cref="Open"/> as the page first shows it. The text written by the tool holds them all.
+/// </summary>
+public sealed class CWikiFold
+{
+	public string Label { get; init; } = "";
+
+	/// <summary>A muted word after the label: "23 entries".</summary>
+	public string Count { get; init; } = "";
+
+	public bool Open { get; init; }
+
+	public List<CWikiBlock> Blocks { get; } = new();
+}
