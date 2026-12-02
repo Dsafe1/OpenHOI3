@@ -16,9 +16,9 @@ namespace OpenHOI3.Tests.Interface;
 /// <summary>
 /// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
 /// days counted as its dates give them, as a battle's are, and a siege judged on those days; a campaign's men in the
-/// field counted, as its war's men under arms are, while each country was in the war; a country with no land told by
-/// what is so of it - the rebels, in exile, its units in the field, or gone; a rising's pocket no encirclement, and no
-/// infobox row drawn empty.
+/// field counted, as its war's men under arms are, while each country was in the war, in each of its spans in it; a
+/// country with no land told by what is so of it - the rebels, in exile, its units in the field, or gone; a rising's
+/// pocket no encirclement, no infobox row drawn empty, and a pocket's losses its trapped side's by the record's rule.
 /// </summary>
 public class WikiAgreementTests
 {
@@ -28,6 +28,7 @@ public class WikiAgreementTests
 	private static readonly CCountryTag Hun = new("HUN");
 	private static readonly CCountryTag Reb = new("REB");
 	private static readonly CCountryTag Cze = new("CZE");
+	private static readonly CCountryTag Ita = new("ITA");
 
 	private static string Localise(string key) => key switch
 	{
@@ -38,6 +39,7 @@ public class WikiAgreementTests
 		"REB" => "Partisans",
 		"CZE" => "Czechoslovakia",
 		"SWE" => "Sweden",
+		"ITA" => "Italy",
 		"GER_ADJ" => "German",
 		"POL_ADJ" => "Polish",
 		"BATTLE_OF" => "Battle of",
@@ -58,7 +60,8 @@ public class WikiAgreementTests
 	/// 13:00, and destroyed on 11 September, 02:00; Germany's assaults on Warszawa, 10 September, 20:00, to 23 September,
 	/// 04:00; a rising's pocket at Akron, as a save recorded before 2 December 2026 keeps one; and the Kutno pocket, of
 	/// Poland's, encircled by nobody the record could name, holding since 20 September. The partisans and Czechoslovakia
-	/// hold no land and have a division each. Read on 1 November.
+	/// hold no land and have a division each. Italy, on Germany's side, left on 31 August and joined again on 5 October,
+/// losing men to attrition in August, September and October. Read on 1 November.
 	/// </summary>
 	private static (CGameState State, CWiki Wiki) Game()
 	{
@@ -73,6 +76,7 @@ public class WikiAgreementTests
 				new CProvince(5, "London", isSea: false) { Owner = Eng, Controller = Eng },
 				new CProvince(6, "Budapest", isSea: false) { Owner = Hun, Controller = Hun },
 				new CProvince(7, "Kutno", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(8, "Roma", isSea: false) { Owner = Ita, Controller = Ita },
 			},
 			new[]
 			{
@@ -82,6 +86,7 @@ public class WikiAgreementTests
 				new CCountry { Tag = Hun, Name = "Hungary", DefinitionFile = "", Capital = 6 },
 				new CCountry { Tag = Reb, Name = "Partisans", DefinitionFile = "" },
 				new CCountry { Tag = Cze, Name = "Czechoslovakia", DefinitionFile = "" },
+				new CCountry { Tag = Ita, Name = "Italy", DefinitionFile = "", Capital = 8 },
 			});
 		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
 		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
@@ -93,6 +98,7 @@ public class WikiAgreementTests
 		}
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);
+		war.Attackers.Add(Ita);
 		war.Defenders.Add(Pol);
 		war.Defenders.Add(Eng);
 		state.Wars.Add(war);
@@ -101,14 +107,16 @@ public class WikiAgreementTests
 		CPlaythrough record = state.Playthrough;
 		int Of(string text) => record.Texts.Of(text);
 		void Row(string table, long hour, params int[] figures) => record.TableNamed(table)!.Add(hour, figures);
-		int ger = Of("GER"), pol = Of("POL"), eng = Of("ENG"), hun = Of("HUN"), reb = Of("REB");
+		int ger = Of("GER"), pol = Of("POL"), eng = Of("ENG"), hun = Of("HUN"), reb = Of("REB"), ita = Of("ITA");
 
 		Row("war_started", At(8, 1), 1, ger, pol);
 		Row("war_side", At(8, 1), 1, ger, 1, 1);
 		Row("war_side", At(8, 1), 1, pol, 0, 1);
 		Row("war_side", At(8, 1), 1, hun, 1, 1);
+		Row("war_side", At(8, 1), 1, ita, 1, 1);
+		Row("war_side", At(8, 31), 1, ita, 1, 0);
 		int swe = Of("SWE");
-		foreach ((int unit, int owner, int at) in new[] { (10, ger, 1), (11, pol, 2), (12, eng, 5), (13, hun, 1), (14, reb, 4), (15, ger, 7), (16, swe, 7), (17, hun, 3), (18, hun, 7) })
+		foreach ((int unit, int owner, int at) in new[] { (10, ger, 1), (11, pol, 2), (12, eng, 5), (13, hun, 1), (14, reb, 4), (15, ger, 7), (16, swe, 7), (17, hun, 3), (18, hun, 7), (19, ita, 8) })
 		{
 			Row("unit_created", At(8, 1), unit, owner, (int)EUnitKind.Division, at, Of("infantry_brigade"), Of($"Division {unit}"), 0);
 		}
@@ -118,6 +126,8 @@ public class WikiAgreementTests
 		Row("unit_month", At(9, 1), 11, pol, 80_000, 2, 8);
 		Row("unit_month", At(9, 1), 12, eng, 50_000, 5, 8);
 		Row("unit_month", At(9, 1), 13, hun, 20_000, 1, 7);
+		Row("unit_month", At(9, 1), 19, ita, 30_000, 8, 9);
+		Row("losses", At(9, 1), 19, ita, (int)ELossCause.Attrition, 1_000);
 
 		// The Lodz pocket: 3 September, 13:00, to 11 September, 02:00 - 7 days and 13 hours, "3–11 September", nine days.
 		Row("pocket_started", At(9, 10), 1, pol, ger, 1, 3, 1, 1, 6_000, 0, (int)At(9, 3, 13));
@@ -164,7 +174,11 @@ public class WikiAgreementTests
 		Row("unit_month", At(10, 1), 11, pol, 60_000, 2, 8);
 		Row("unit_month", At(10, 1), 12, eng, 50_000, 5, 8);
 		Row("unit_month", At(10, 1), 13, hun, 20_000, 1, 7);
+		Row("unit_month", At(10, 1), 19, ita, 30_000, 8, 9);
+		Row("losses", At(10, 1), 19, ita, (int)ELossCause.Attrition, 2_000);
 		Row("war_side", At(10, 5), 1, eng, 0, 1);
+		Row("war_side", At(10, 5), 1, ita, 1, 1);
+		Row("losses", At(11, 1), 19, ita, (int)ELossCause.Attrition, 4_000);
 		state.SetClock(At(11, 1));
 		return (state, new CWiki(Localise));
 	}
@@ -217,11 +231,26 @@ public class WikiAgreementTests
 		CWikiInfoRow start = campaign.Infobox[campaign.Infobox.FindIndex(row => row.Label == "Strength (at start)") + 1];
 		Assert.Equal(("12,000 men", "8,000 men"), (Says(start.Left!), Says(start.Right!)));
 
-		// The war's own chart, wherever they stood, by the same rule.
+		// The war's own chart, wherever they stood, by the same rule - Italy's 3,000 in its theatre 9 too, but on 1
+		// September, out of the war between its two spans.
 		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
 		CWikiChart armies = war.Statistics.Single(s => s.Heading == "Men under arms").Blocks.Single().Chart!;
-		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
+		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 12_000, 11_000 }) },
 			armies.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
+	}
+
+	[Fact]
+	public void A_country_that_left_a_war_and_joined_again_is_counted_in_its_spans_alone()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		var record = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal(new[] { (At(8, 1), At(8, 31)), (At(10, 5), -1L) }, record.WarSpans(1)["ITA"].Spans.ToArray());
+
+		// Italy's attrition: August's 100 men and October's 400, each month whole where any of it was in a span; not
+		// September's 200, wholly between them.
+		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		CWikiTable casualties = war.Sections.Single(s => s.Heading == "Casualties").Blocks.Single(b => b.Table is not null).Table!;
+		Assert.Equal("500", Says(casualties.Rows.Single(row => Says(row.Cells[0]) == "Italy").Cells[casualties.Columns.FindIndex(c => c.Header == "Attrition")]));
 	}
 
 	[Fact]

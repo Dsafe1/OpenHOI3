@@ -862,7 +862,15 @@ public sealed class CWikiRecord
 	/// that month's: a row counts where the month it closes has any hour between the hours - it ends at or after the first,
 	/// and begins at or before the last.
 	/// </summary>
-	public Dictionary<ELossCause, long> LossesByCause(IEnumerable<string> owners, long from, long to, Func<int, bool> keep)
+	public Dictionary<ELossCause, long> LossesByCause(IEnumerable<string> owners, long from, long to, Func<int, bool> keep) =>
+		LossesByCause(owners, new[] { (from, to) }, keep);
+
+	/// <summary>
+	/// <see cref="LossesByCause(IEnumerable{string}, long, long, Func{int, bool})"/> over several spans of hours, each
+	/// from its first to its last: a month's row counts, once, where the month has any hour in any of them - whole, the
+	/// record keeping a month's losses as one figure.
+	/// </summary>
+	public Dictionary<ELossCause, long> LossesByCause(IEnumerable<string> owners, IReadOnlyList<(long From, long To)> spans, Func<int, bool> keep)
 	{
 		CPlaythroughTable losses = T("losses");
 		var byCause = new Dictionary<ELossCause, long>();
@@ -878,7 +886,7 @@ public sealed class CWikiRecord
 				long closes = losses.Hours[row] - 1;
 				CDate month = DateOf(closes);
 				long opens = (long)new CDate(month.Year, month.Month, 1).DayNumber * CGameState.HoursPerDay;
-				if (closes >= from && opens <= to && keep(losses[row, C(losses, "unit")]))
+				if (spans.Any(s => closes >= s.From && opens <= s.To) && keep(losses[row, C(losses, "unit")]))
 				{
 					var cause = (ELossCause)losses[row, C(losses, "cause")];
 					byCause[cause] = byCause.GetValueOrDefault(cause) + losses[row, C(losses, "strength")];
@@ -1536,7 +1544,7 @@ public sealed class CWikiRecord
 	/// <summary>
 	/// A war's countries, each with its side - 1 the attackers', 2 the defenders' - and when it joined and left, -1 for
 	/// neither told: as the record told them joining and leaving, and the game's own sides for one under way as the record
-	/// began. A war's page and its campaigns' count each country's men while it was in it.
+	/// began: when it first joined and last left. The spans it was in the war are <see cref="WarSpans"/>.
 	/// </summary>
 	public Dictionary<string, (int Side, long Joined, long Left)> WarMembers(int war)
 	{
@@ -1565,12 +1573,12 @@ public sealed class CWikiRecord
 	}
 
 	/// <summary>
-	/// Whether a month's row of a country's units, written at an hour, is of a time it was in a war: from the month before
-	/// it joined - the row at the first of the month it joined in - to when it left. What a war's men under arms and its
-	/// campaigns' men in the field count.
+	/// Whether a month's row of a country's units, written at an hour, is of a time it was in a war, in any of its spans
+	/// (<see cref="WarSpans"/>): from the month before it joined - the row at the first of the month it joined in - to when
+	/// it left. What a war's men under arms and its campaigns' men in the field count.
 	/// </summary>
-	public static bool InWarAt((int Side, long Joined, long Left) member, long hour) =>
-		hour >= member.Joined - 31 * CGameState.HoursPerDay && (member.Left <= 0 || hour <= member.Left);
+	public static bool InWarAt(IEnumerable<(long From, long To)> spans, long hour) =>
+		spans.Any(s => hour >= s.From - 31 * CGameState.HoursPerDay && (s.To < 0 || hour <= s.To));
 
 	private Dictionary<string, CPlaythroughTable>? _pocketTables;
 
