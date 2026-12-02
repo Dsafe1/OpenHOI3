@@ -125,6 +125,12 @@ history: `git show 257ed568:CLAUDE.md`.
   history and a war's course as timelines in year folds with events opening in place, research by folder, tables that
   show 10 to 25 rows first, flags alone in narrow columns, short dates in cells, losses a side at a time, nothing shown
   that says nothing; the main page's boxes as timelines and lists, a page of a search's results (`wiki.md`, sections 4-5)
+- The Wiki, a second round, 2026-12-02: tabs, back to where one was, a contents box, previews of links on hover, find
+  in page and sharp typefaces at three sizes; categories, list articles, year pages, disambiguation and redirects from
+  former names; what units and commanders inflicted, a country's enemies, how a war turned; a country's order of battle
+  as a tree, and its units gone; an event's answer; how wars end, territorial changes and the home front recorded and
+  told (`playthrough.md`); Alt and a click on the map or a screen opens the page of what was clicked
+  (`compatibility.md`, entry 43) - `wiki.md`, sections 1, 3-5
 
 ## The diary
 

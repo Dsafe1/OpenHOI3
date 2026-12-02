@@ -53,8 +53,15 @@ record's use, the English - and mended: losses by what lost them, battles split 
 campaigns named by whose land, one table where two repeated each other, a war's convoys and attrition, a unit's road and
 losses by cause, a country's economy and research, a two-column main page. Open to mods (`wiki.md`, section 6): a mod window's pages are
 pages of the Wiki, a mod writes articles and adds sections to its pages, a page opens the Wiki - **BlackICE's utility
-pages to be tried in it with the mod's own files**, which this machine has not. Left: links from the game's own windows
-(Shift+F9 opens what is selected); a unit's road drawn on the map. English only, and no export, by this fork's choice.
+pages to be tried in it with the mod's own files**, which this machine has not. Every page reworked the same day after a
+second review, and a second round added tabs, previews, find, a contents box, categories, lists, years, the order of
+battle, how wars end and the home front, and Alt and a click from the game's own windows (`built.md`). **To try by hand**:
+Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
+and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. Left: a unit's
+road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); the window lets the map
+show through over bright land, though its colour is the mod window's 96% - how the ImGui layer is composited, not yet
+looked at; a lent unit whose `Owner` is still its lender in the 1942 save (`CExpeditions`), which the order of battle
+reads around. English only, and no export, by this fork's choice.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
