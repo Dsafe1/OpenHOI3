@@ -36,7 +36,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -200,6 +200,9 @@ internal static class CHeadlessTrial
 		// saves=FOLDER: the game saved as the client saves it at the start and on each 1 January, <year>.hoi3, each with
 		// its size and the recording's size on disk at that moment; the time it takes is not counted in the year's.
 		string? savesTo = args.FirstOrDefault(a => a.StartsWith("saves=", StringComparison.Ordinal))?["saves=".Length..];
+		// quarterly=PREFIX, with saves=: a save at the start and on the first day of each quarter instead,
+		// <prefix>_<year>_<month>.hoi3, so that a run's saves have names of their own in a folder of other saves.
+		string? quarterly = args.FirstOrDefault(a => a.StartsWith("quarterly=", StringComparison.Ordinal))?["quarterly=".Length..];
 		void SaveYear()
 		{
 			if (savesTo is null)
@@ -207,7 +210,7 @@ internal static class CHeadlessTrial
 				return;
 			}
 			Directory.CreateDirectory(savesTo);
-			string path = Path.Combine(savesTo, $"{state.Date.Year}.hoi3");
+			string path = Path.Combine(savesTo, quarterly is null ? $"{state.Date.Year}.hoi3" : $"{quarterly}_{state.Date.Year}_{state.Date.Month:00}.hoi3");
 			var writing = Stopwatch.StartNew();
 			OpenHOI3.Content.Saves.CSaveFiles.Write(state, localisation.Localise, path);
 			string recording = "";
@@ -336,8 +339,17 @@ internal static class CHeadlessTrial
 					yearTimes.Add((before.Year, yearClock.ElapsedMilliseconds));
 					Console.WriteLine($"   {before.Year} run in {yearClock.ElapsedMilliseconds / 1000.0:0.0} s; the Lua's errors so far " +
 						$"{scripts.Failures - luaFailuresBefore}");
-					SaveYear();
+					if (quarterly is null)
+					{
+						SaveYear();
+					}
 					yearClock.Restart();
+				}
+				if (quarterly is not null && state.Date.Day == 1 && state.Date.Month is 1 or 4 or 7 or 10)
+				{
+					yearClock.Stop();
+					SaveYear();
+					yearClock.Start();
 				}
 			}
 			// And where the run ends, unless that was a snapshot's day.

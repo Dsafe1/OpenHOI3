@@ -692,6 +692,13 @@ same with `--record=FILE`, `--replay=FILE` and `--hash`, a played game's player'
 `CSimulation.Post` - the one way into the game from outside, which a replay shuts - and played back by whoever played
 it (`replay.md`, section 8).
 
+**`saves=FOLDER` keeps the game as the client saves it**: at the start and on each 1 January, `<year>.hoi3`, the time
+it takes left out of the year's. With `quarterly=PREFIX` beside it the saves are made at the start and on the first day
+of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a folder that holds other saves. On
+2026-12-02 `headless <install> 1941.1.1 mod="BlackICE GitHub" saves=<the mod's enhanced saves folder>
+quarterly=pr5_observer`, on the Wiki's branch before it landed, gave 21 saves, 29 MB growing to 62 MB, the run
+2,081 s with no error of the Lua's.
+
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
