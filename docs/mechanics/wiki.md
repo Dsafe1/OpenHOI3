@@ -374,7 +374,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   to their text.
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
   while it was fought or in the month after - who was trapped and by whom, when, how large, how many provinces, whether
-  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, dissolved, or with the war; the
+  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war; the
   battles fought at its province while it held; and every division of the trapped side lost in it (an encircler's lost
   there was not in it).
 - **Country**: a large flag; capital, government (its type), head of state, head of government, alliance (none: no

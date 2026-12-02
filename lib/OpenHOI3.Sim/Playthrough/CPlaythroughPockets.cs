@@ -149,6 +149,9 @@ public sealed class CPlaythroughPockets
 		}
 
 		var home = new HashSet<int>();
+		// Land in one piece with a capital, by the side that holds it: a pocket whose land is in it again with its own holder
+		// there was relieved, though the capital be an ally's - Japan's armies in China joined to Manchukuo's.
+		var joined = new Dictionary<int, HashSet<CCountryTag>>();
 		var candidates = new List<(CSupplyGroup Group, HashSet<int> Land, List<CUnit> Units, HashSet<CCountryTag> Holders)>();
 		var seen = new HashSet<CSupplyGroup>(ReferenceEqualityComparer.Instance);
 		foreach (CSupplyArea area in network.Areas)
@@ -164,6 +167,10 @@ public sealed class CPlaythroughPockets
 			var homeOf = holders.Where(h => state.Country(h) is { } c && land.Contains(c.ActingCapital)).ToHashSet();
 			if (homeOf.Count > 0)
 			{
+				foreach (int province in land)
+				{
+					joined[province] = holders;
+				}
 				foreach (CSupplyArea part in group.Areas)
 				{
 					if (homeOf.Contains(part.Controller))
@@ -245,14 +252,14 @@ public sealed class CPlaythroughPockets
 				lasted.Lost.Clear();
 			}
 
-			// The pockets no group goes on: ended, and how.
+			// The pockets no group goes on: ended, and how. Relieved where most of its land is in one piece with a capital
+			// again and its holder holds some of that piece; joined where most of it goes on in a pocket kept today - two met;
+			// destroyed with none of its divisions left; broken out where one stands on such land; else overrun.
+			var keptLand = new HashSet<int>(kept.SelectMany(p => p.Provinces));
+			bool Rejoined(int province, CCountryTag holder) => joined.TryGetValue(province, out var side) && side.Contains(holder);
 			foreach (CPocket gone in _open.Where(p => !kept.Contains(p)).ToList())
 			{
-				int left = gone.Units.Count(alive.ContainsKey);
-				EPocketEnd outcome = gone.Provinces.Count(home.Contains) * 2 >= gone.Provinces.Count ? EPocketEnd.Relieved
-					: left == 0 ? EPocketEnd.Destroyed
-					: gone.Units.Any(id => alive.TryGetValue(id, out CUnit? u) && home.Contains(u.Location)) ? EPocketEnd.BrokeOut
-					: EPocketEnd.Overrun;
+				EPocketEnd outcome = Judge(gone, id => alive.TryGetValue(id, out CUnit? u) ? (u.Location, u.Owner) : null, Rejoined, keptLand);
 				// One that never lasted was no pocket, and leaves nothing behind.
 				if (gone.Number != 0)
 				{
@@ -277,6 +284,29 @@ public sealed class CPlaythroughPockets
 				_pocketOf[province] = pocket;
 			}
 		}
+	}
+
+	/// <summary>
+	/// How a pocket no group goes on ended: relieved where most of its land is in one piece with a capital again and its
+	/// holder holds some of that piece (<paramref name="rejoined"/>, of a province and a holder); joined where most of it
+	/// goes on in a pocket kept today; destroyed with none of its divisions left (<paramref name="unit"/> - where one stands
+	/// and whose it is, or null for one gone); broken out where one stands on such land; else overrun.
+	/// </summary>
+	public static EPocketEnd Judge(CPocket gone, Func<int, (int Location, CCountryTag Owner)?> unit, Func<int, CCountryTag, bool> rejoined, ISet<int> keptLand)
+	{
+		int count = gone.Provinces.Count;
+		if (gone.Provinces.Count(p => rejoined(p, gone.Country)) * 2 >= count)
+		{
+			return EPocketEnd.Relieved;
+		}
+		if (gone.Provinces.Count(keptLand.Contains) * 2 >= count)
+		{
+			return EPocketEnd.Joined;
+		}
+		var left = gone.Units.Select(unit).OfType<(int Location, CCountryTag Owner)>().ToList();
+		return left.Count == 0 ? EPocketEnd.Destroyed
+			: left.Any(u => rejoined(u.Location, u.Owner)) ? EPocketEnd.BrokeOut
+			: EPocketEnd.Overrun;
 	}
 
 	public long MemoryBytes() => _homeYesterday.Count * 8L + _open.Sum(p => (p.Provinces.Count + p.Units.Count) * 8L);
