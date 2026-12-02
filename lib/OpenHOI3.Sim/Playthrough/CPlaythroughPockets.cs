@@ -228,6 +228,18 @@ public sealed class CPlaythroughPockets
 				}
 				continue;
 			}
+			// Land that draws on a depot without a capital of its own draws on a port supplied by sea: no pocket, but home to
+			// its holders as their capital's is - Italy's East Africa fed by its convoys. Cut from the sea - its port taken,
+			// a blockade where a mod has them - it is a pocket cut out of that home.
+			if (land.Any(p => network.DepotOf(p) != 0))
+			{
+				foreach (int province in land)
+				{
+					joined[province] = holders;
+				}
+				home.UnionWith(land);
+				continue;
+			}
 			if (first || !CAreaHostility.GroupBordersEnemy(state, group))
 			{
 				continue;
