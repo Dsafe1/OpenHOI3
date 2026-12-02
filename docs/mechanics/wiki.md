@@ -608,13 +608,26 @@ buttons and Alt with an arrow step back and forward. The window is kept on the s
 game runs no hours (`CSession.GameBusy`), and drawn every frame; it is made again on Refresh and on a move to an
 address not kept for the day (above). A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
 
+**Text is drawn as it is, never as a format.** ImGui.NET hands the string of `TextColored`, `TextDisabled`,
+`TextWrapped` and `SetTooltip` on as printf's format, and what the window draws is a page's text, a mod's localisation
+and what is typed into the address box - any of which may hold a `%`: a tab's card at `wiki://search/%s%s%s` read
+arguments never passed and took the program down, and an order of battle's "strength 85%, organisation 62" was a
+format too. So the window calls none of the four: every text goes through four helpers of its own - coloured,
+disabled, wrapped and a tooltip - that draw it with `TextUnformatted`, which a search of `CWikiWindow.cs` confirms (found in
+review, 2026-12-02). `TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
+mod's page draws through, so that there is no escape to forget. Checked with `--wikitry=address:%s%s%s;tabtip` beside
+`address:zzplain`: the card says `wiki://search/%s%s%s` as typed; the same run with the tab's card drawn by `SetTooltip`
+again crashed.
+
 **Trying it.** `--click=` cannot reach the library's window, whose pointer is the real one; its keys it can -
 `--click=w2;ckf;type:danzig;enter` opens find, types and goes to the second place. For the rest the window reads a
 developer's switch of its own, `--wikitry=`, steps apart by ';' played one each twelve frames once the page is made:
 `tab:ADDRESS` and `front:ADDRESS` open a tab behind or in front, `go:ADDRESS`, `back`, `forward`, `close`,
-`find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `size:0` to `2`, `contents:N` scrolls to
+`find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `address:TEXT` types the text into the
+address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
-took to draw over the next 60 frames, and `save:html` and `save:png` save the page as the bar's Save does (below). With `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
+took to draw over the next 60 frames, and `save:html` and `save:png` save the page as the bar's Save does (below). With
+`--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 
 **Saving a page** (asked for on 2026-12-02: "print a wiki page (share png/pdf)"). The bar's **Save** opens a menu of two:
