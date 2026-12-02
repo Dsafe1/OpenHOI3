@@ -58,7 +58,11 @@ second review, and a second round added tabs, previews, find, a contents box, ca
 battle, how wars end and the home front, and Alt and a click from the game's own windows (`built.md`). **To try by hand**:
 Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
 and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. Left: a unit's
-road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); the window lets the map
+road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
+merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
+Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
+shown a click on the map then on the Wiki's address box and its arrows (`wiki.md`, section 5); a sort kept across a
+page's change and the window collapsed, likewise; the window lets the map
 show through over bright land, though its colour is the mod window's 96% - how the ImGui layer is composited, not yet
 looked at; a lent unit whose `Owner` is still its lender in the 1942 save (`CExpeditions`), which the order of battle
 reads around; a pocket's encircler, the holder of the first enemy land beside it - France for BlackICE's Khartoum
@@ -77,7 +81,10 @@ happened in it - units, brigades, battles, convoy raids, leaders, wars, countrie
 and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be
 built and its shape found before anything is made smaller. Left: the pages themselves; whether a lobby rule turns it
 off; the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave; a save loaded and
-played on set beside the same game played straight through, its record compared.
+played on set beside the same game played straight through, its record compared - **done 2026-12-02** with the
+reload check's `between` (`savecheck.md`): the open hour is kept in the save, and the record reads the same after a
+load but for the games' own parting. Left from it: a unit's orphan mark, which no save holds, and whether the original's
+attaching clears it - to be read in the fact base (`theatres.md`, section 10; `enhanced.md`).
 
 **The enhanced mode and BlackICE's release on it - begun 2026-11-21** (`docs/blackice.md`, which holds the plan, its
 decisions and what of each step is built; `docs/enhanced.md`, *The shape*, for the mode itself). Step 1, the mode's
