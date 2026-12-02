@@ -465,7 +465,7 @@ public static class CEffectLines
 			return "";
 		}
 		long days = CConditions.WholeOf(CEffects.Field(effect, "duration")?.Amount ?? CFixedPoint.Zero);
-		CDate until = words.State.Date.AddDays((int)Math.Max(days, 0));
+		CDate until = (words.Today ?? words.State.Date).AddDays((int)Math.Max(days, 0));
 		return words.T("MODIFIER_ADDED", ("WHERE", where), ("WHAT", words.Nested(words.Localise(modifier.Name))),
 			("DATE", HourDate(words, until, words.State.Hour)),
 			("EFFECT", words.Nested(CModifierText.AllValues(words.Localise, modifier))));
