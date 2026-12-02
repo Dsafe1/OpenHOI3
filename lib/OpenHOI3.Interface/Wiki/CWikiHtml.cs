@@ -1,0 +1,798 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Sim;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// A page of the Wiki written out as one web page that holds everything it shows (<c>docs/mechanics/wiki.md</c>, section
+/// 5, "Saving a page"): styled as an encyclopedia's article - its kind, its title, the line under it, its infobox floating
+/// on the right, its lead, its contents, its sections, its statistics' chapter, its categories at the foot - with every
+/// fold open, a capped table, list or timeline in full, an event's text behind a <c>&lt;details&gt;</c> the reader opens,
+/// muted words greyed, flags and pictures as <c>data:</c> pictures, charts as drawings of their own. A link to another
+/// page of the Wiki is coloured as a link and holds its address in its hover text: the file stands alone, and the other
+/// pages are not in it. Reads the page's model alone, never the game, so it may be written while hours run. Every word
+/// of the game's is escaped.
+/// </summary>
+public sealed class CWikiHtml
+{
+	private readonly CWikiWords _words;
+	private readonly Func<string, byte[]?> _picture;
+	private readonly Func<CWikiMapStrip, CWikiMapFrame, byte[]?>? _mapFrame;
+
+	/// <summary>Each picture asked for, as a <c>data:</c> address, null where there is none: a flag is asked for once a file.</summary>
+	private readonly Dictionary<string, (string Uri, int Width, int Height)?> _pictures = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Each country's flag that a run draws, by its tag, and the class its picture is given once in the style.</summary>
+	private readonly Dictionary<string, string?> _flagClasses = new(StringComparer.Ordinal);
+	private readonly List<(string Class, string Uri)> _flagStyles = new();
+
+	/// <summary>The pages linked so far in the running text being written: linked the first time each is named, as the window does.</summary>
+	private readonly HashSet<CWikiAddress> _linked = new();
+
+	private StringBuilder _out = new();
+
+	/// <summary>
+	/// <paramref name="picture"/> gives a picture's PNG by what the page names it by - a flag's path
+	/// (<c>gfx/flags/GER.tga</c>), a file's path below the install, a sprite's name - or null where it has none;
+	/// <paramref name="mapFrame"/> a small map's frame painted (<see cref="CWikiMapPainter"/>) as a PNG, or none drawn.
+	/// </summary>
+	public CWikiHtml(CWikiWords words, Func<string, byte[]?> picture, Func<CWikiMapStrip, CWikiMapFrame, byte[]?>? mapFrame = null)
+	{
+		_words = words;
+		_picture = picture;
+		_mapFrame = mapFrame;
+	}
+
+	/// <summary>The flag of a country, by its tag, as the window finds it.</summary>
+	public static string FlagPath(string tag) => $"gfx/flags/{tag}.tga";
+
+	/// <summary>The size a small map's frame is painted at, 3:2, as the window paints it.</summary>
+	public const int MapWidth = 960, MapHeight = 640;
+
+	/// <summary>
+	/// A file's name for a page, without its extension: its title and the game's date (<c>Battle of Kiev 1941-09-26</c>),
+	/// what a file name may not hold made '_', and no longer than a hundred letters.
+	/// </summary>
+	public static string FileStem(string title, CDate date)
+	{
+		var name = new StringBuilder();
+		foreach (char c in title)
+		{
+			name.Append(c < 32 || "<>:\"/\\|?*".Contains(c) ? '_' : c);
+		}
+		string safe = string.Join(' ', name.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim('.', ' ');
+		if (safe.Length > 100)
+		{
+			safe = safe[..100].TrimEnd('.', ' ');
+		}
+		if (safe.Length == 0)
+		{
+			safe = "Wiki";
+		}
+		return string.Create(CultureInfo.InvariantCulture, $"{safe} {date.Year:0000}-{date.Month:00}-{date.Day:00}");
+	}
+
+	/// <summary>A text as a web page holds it: <c>&amp;</c>, <c>&lt;</c>, <c>&gt;</c> and both quotes escaped.</summary>
+	public static string Escape(string text)
+	{
+		var escaped = new StringBuilder(text.Length + 16);
+		foreach (char c in text)
+		{
+			escaped.Append(c switch
+			{
+				'&' => "&amp;",
+				'<' => "&lt;",
+				'>' => "&gt;",
+				'"' => "&quot;",
+				'\'' => "&#39;",
+				_ => c.ToString(),
+			});
+		}
+		return escaped.ToString();
+	}
+
+	/// <summary>A text escaped, its line breaks kept.</summary>
+	private static string Lines(string text) => Escape(text).Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "<br>", StringComparison.Ordinal);
+
+	/// <summary>
+	/// The page as a web page, whole: <paramref name="savedOn"/> the game's date it was saved on, said at its foot with
+	/// its address.
+	/// </summary>
+	public string Write(CWikiPage page, string savedOn)
+	{
+		_out = new StringBuilder();
+		_linked.Clear();
+		_flagClasses.Clear();
+		_flagStyles.Clear();
+		Body(page);
+		_out.Append("<div class=\"saved\">")
+			.Append(Escape(_words.Text("WIKI_SAVED_FOOTER", "Saved from the Wiki of this playthrough, $ADDRESS$, on $DATE$.",
+				("ADDRESS", page.Address.ToString()), ("DATE", savedOn))))
+			.Append("</div>\n");
+		string body = _out.ToString();
+
+		var html = new StringBuilder(body.Length + 8192);
+		html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
+			.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+			.Append("<title>").Append(Escape(page.Title)).Append(" - ").Append(Escape(_words.Text("WIKI_SAVED_SITE", "the Wiki"))).Append("</title>\n")
+			.Append("<style>\n").Append(Style);
+		foreach ((string @class, string uri) in _flagStyles)
+		{
+			html.Append('.').Append(@class).Append("{background-image:url(").Append(uri).Append(")}\n");
+		}
+		html.Append("</style>\n</head>\n<body>\n<main class=\"page\">\n").Append(body).Append("</main>\n</body>\n</html>\n");
+		return html.ToString();
+	}
+
+	private void Body(CWikiPage page)
+	{
+		if (page.Kind.Length > 0)
+		{
+			_out.Append("<div class=\"kind\">").Append(Escape(page.Kind)).Append("</div>\n");
+		}
+		_out.Append("<h1>");
+		if (page.Flag is { } flag && Picture(FlagPath(flag)) is { } titleFlag)
+		{
+			_out.Append("<img class=\"title-flag\" alt=\"\" src=\"").Append(titleFlag.Uri).Append("\">");
+		}
+		_out.Append(Escape(page.Title)).Append("</h1>\n");
+		if (page.From.Count > 0)
+		{
+			_out.Append("<div class=\"from\">");
+			Runs(page.From, prose: false);
+			_out.Append("</div>\n");
+		}
+		// The lines under the title, where the page does not hold them in its line already (CWiki.NotesInBody).
+		bool notesInFrom = CWiki.NotesInBody;
+		if (!notesInFrom)
+		{
+			foreach (List<CWikiRun> note in page.Hatnotes)
+			{
+				_out.Append("<div class=\"hatnote\">");
+				Runs(note, prose: false);
+				_out.Append("</div>\n");
+			}
+		}
+		bool front = page.SplitAt > 0;
+		if (page.HasInfobox && !front && page.ModPage is null)
+		{
+			Infobox(page);
+		}
+		_linked.Clear();
+		if (page.Lead.Count > 0)
+		{
+			_out.Append("<div class=\"p lead\">");
+			Runs(page.Lead, prose: true);
+			_out.Append("</div>\n");
+		}
+		if (page.ModPage is not null)
+		{
+			_out.Append("<div class=\"note\">")
+				.Append(Escape(_words.Text("WIKI_SAVED_MOD_PAGE", "This page is drawn by a mod's script, which a saved page cannot run.")))
+				.Append("</div>\n");
+			Categories(page);
+			return;
+		}
+		if (front)
+		{
+			Front(page);
+			Categories(page);
+			return;
+		}
+		Contents(page);
+		int heading = 0;
+		foreach (CWikiSection section in page.Sections)
+		{
+			heading++;
+			_out.Append("<h2 id=\"s").Append(heading).Append("\">").Append(Escape(section.Heading)).Append("</h2>\n");
+			_linked.Clear();
+			Blocks(section.Blocks, box: false);
+		}
+		if (page.Statistics.Count > 0)
+		{
+			_out.Append("<h2 id=\"statistics\">").Append(Escape(_words.Text("WIKI_SECTION_STATISTICS", "Statistics"))).Append("</h2>\n");
+			int statistic = 0;
+			foreach (CWikiSection section in page.Statistics)
+			{
+				statistic++;
+				_out.Append("<h3 id=\"t").Append(statistic).Append("\">").Append(Escape(section.Heading)).Append("</h3>\n");
+				_linked.Clear();
+				Blocks(section.Blocks, box: false);
+			}
+		}
+		Categories(page);
+	}
+
+	/// <summary>A main page: two columns of boxes, the sections before <see cref="CWikiPage.SplitAt"/> on the left.</summary>
+	private void Front(CWikiPage page)
+	{
+		_out.Append("<div class=\"front\">\n");
+		foreach (IEnumerable<CWikiSection> column in new[] { page.Sections.Take(page.SplitAt), page.Sections.Skip(page.SplitAt) })
+		{
+			_out.Append("<div class=\"column\">\n");
+			foreach (CWikiSection section in column)
+			{
+				_out.Append("<div class=\"box\"><h2>").Append(Escape(section.Heading)).Append("</h2>\n");
+				Blocks(section.Blocks, box: true);
+				_out.Append("</div>\n");
+			}
+			_out.Append("</div>\n");
+		}
+		_out.Append("</div>\n");
+	}
+
+	/// <summary>The contents, open, each line leading to its heading: on a page of two sections and statistics or more.</summary>
+	private void Contents(CWikiPage page)
+	{
+		if (page.Sections.Count + page.Statistics.Count < 2)
+		{
+			return;
+		}
+		_out.Append("<nav class=\"toc\"><div class=\"toc-title\">").Append(Escape(_words.Text("WIKI_CONTENTS", "Contents"))).Append("</div>\n<ul>\n");
+		for (int i = 0; i < page.Sections.Count; i++)
+		{
+			ContentsLine((i + 1).ToString(CultureInfo.InvariantCulture), "s" + (i + 1), page.Sections[i].Heading);
+			_out.Append("</li>\n");
+		}
+		if (page.Statistics.Count > 0)
+		{
+			string chapter = (page.Sections.Count + 1).ToString(CultureInfo.InvariantCulture);
+			ContentsLine(chapter, "statistics", _words.Text("WIKI_SECTION_STATISTICS", "Statistics"));
+			_out.Append("\n<ul>\n");
+			for (int i = 0; i < page.Statistics.Count; i++)
+			{
+				ContentsLine($"{chapter}.{i + 1}", "t" + (i + 1), page.Statistics[i].Heading);
+				_out.Append("</li>\n");
+			}
+			_out.Append("</ul></li>\n");
+		}
+		_out.Append("</ul></nav>\n");
+	}
+
+	private void ContentsLine(string number, string anchor, string heading) =>
+		_out.Append("<li><a href=\"#").Append(anchor).Append("\"><span class=\"toc-number\">").Append(number).Append("</span>")
+			.Append(Escape(heading)).Append("</a>");
+
+	private void Categories(CWikiPage page)
+	{
+		if (page.Categories.Count == 0)
+		{
+			return;
+		}
+		_out.Append("<div class=\"categories\">").Append(Escape(_words.Text("WIKI_CATEGORIES", "Categories: ")));
+		Runs(page.Categories, prose: false);
+		_out.Append("</div>\n");
+	}
+
+	private void Infobox(CWikiPage page)
+	{
+		_out.Append("<table class=\"infobox\">\n");
+		if (page.InfoboxTitle.Length > 0)
+		{
+			_out.Append("<tr><th colspan=\"2\" class=\"infobox-title\">").Append(Escape(page.InfoboxTitle)).Append("</th></tr>\n");
+		}
+		if (page.InfoboxFlag is { } flag && Picture(FlagPath(flag)) is { } flagPicture)
+		{
+			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\"><img class=\"infobox-flag\" alt=\"\" src=\"").Append(flagPicture.Uri).Append("\"></td></tr>\n");
+		}
+		if (page.Picture is { } path && Picture(path) is { } picture)
+		{
+			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\">");
+			if (page.PictureSymbol && picture.Width > 0 && picture.Height > 0)
+			{
+				// A counter's symbol without its frame: the middle of the picture, 120 wide, as the window shows it.
+				double across = CCounterIcons.Right - CCounterIcons.Left, down = CCounterIcons.Bottom - CCounterIcons.Top;
+				double width = 120, height = width * (picture.Height * down) / (picture.Width * across);
+				double wholeWidth = width / across, wholeHeight = height / down;
+				_out.Append(string.Create(CultureInfo.InvariantCulture,
+					$"<span class=\"symbol\" style=\"width:{width:0.#}px;height:{height:0.#}px;background-image:url({picture.Uri});background-size:{wholeWidth:0.#}px {wholeHeight:0.#}px;background-position:{-CCounterIcons.Left * wholeWidth:0.#}px {-CCounterIcons.Top * wholeHeight:0.#}px\"></span>"));
+			}
+			else
+			{
+				_out.Append("<img class=\"infobox-picture\" alt=\"\" src=\"").Append(picture.Uri).Append("\">");
+			}
+			_out.Append("</td></tr>\n");
+		}
+		foreach (CWikiInfoRow row in page.Infobox)
+		{
+			if (row.Band)
+			{
+				_out.Append("<tr><th colspan=\"2\" class=\"infobox-band\">").Append(Escape(row.Label)).Append("</th></tr>\n");
+			}
+			else if (row.Left is not null && row.Right is not { Count: > 0 })
+			{
+				_out.Append("<tr><td colspan=\"2\">");
+				Runs(row.Left, prose: false);
+				_out.Append("</td></tr>\n");
+			}
+			else if (row.Left is not null)
+			{
+				_out.Append("<tr><td class=\"infobox-half\">");
+				Runs(row.Left, prose: false);
+				_out.Append("</td><td class=\"infobox-half\">");
+				Runs(row.Right!, prose: false);
+				_out.Append("</td></tr>\n");
+			}
+			else
+			{
+				_out.Append("<tr><th class=\"infobox-label\">").Append(Escape(row.Label)).Append("</th><td>");
+				if (row.Value is not null)
+				{
+					Runs(row.Value, prose: false);
+				}
+				_out.Append("</td></tr>\n");
+			}
+		}
+		_out.Append("</table>\n");
+	}
+
+	/// <summary>A section's blocks in order; in a main page's box each paragraph links what it names, as the window does.</summary>
+	private void Blocks(IEnumerable<CWikiBlock> blocks, bool box)
+	{
+		foreach (CWikiBlock block in blocks)
+		{
+			if (box)
+			{
+				_linked.Clear();
+			}
+			if (block.Subheading is not null)
+			{
+				_out.Append("<h4>").Append(Escape(block.Subheading)).Append("</h4>\n");
+			}
+			if (block.Paragraph is not null)
+			{
+				_out.Append("<div class=\"p\">");
+				Runs(block.Paragraph, prose: true);
+				_out.Append("</div>\n");
+			}
+			if (block.Timeline is { } timeline)
+			{
+				Timeline(timeline);
+			}
+			if (block.List is { } list)
+			{
+				List(list);
+			}
+			if (block.Table is { } table)
+			{
+				Table(table);
+			}
+			if (block.Chart is { } chart)
+			{
+				Chart(chart);
+			}
+			if (block.Fold is { } fold)
+			{
+				_out.Append("<details class=\"fold\" open><summary>");
+				if (fold.Link is { } link)
+				{
+					Link(link, Escape(fold.Label));
+				}
+				else
+				{
+					_out.Append(Escape(fold.Label));
+				}
+				if (fold.Count.Length > 0)
+				{
+					_out.Append(" <span class=\"muted count\">").Append(Escape(fold.Count)).Append("</span>");
+				}
+				_out.Append("</summary>\n<div class=\"fold-body\">\n");
+				Blocks(fold.Blocks, box);
+				_out.Append("</div></details>\n");
+			}
+			if (block.MapStrip is { } strip)
+			{
+				MapStrip(strip);
+			}
+			if (block.Note is not null)
+			{
+				_out.Append("<div class=\"note\">").Append(Lines(block.Note)).Append("</div>\n");
+			}
+		}
+	}
+
+	/// <summary>Every entry, the date blank where the entry before gave it; an event's text behind its title.</summary>
+	private void Timeline(CWikiTimeline timeline)
+	{
+		_out.Append("<table class=\"timeline\">\n");
+		string? last = null;
+		foreach (CWikiEntry entry in timeline.Entries)
+		{
+			_out.Append("<tr><td class=\"when\">");
+			if (entry.When != last)
+			{
+				if (entry.WhenLink is { } link)
+				{
+					Link(link, Escape(entry.When));
+				}
+				else
+				{
+					_out.Append(Escape(entry.When));
+				}
+			}
+			last = entry.When;
+			_out.Append("</td><td>");
+			if (entry.Detail is { } detail)
+			{
+				_out.Append("<details class=\"event\"><summary>");
+				Runs(entry.Runs, prose: false);
+				_out.Append("</summary><div class=\"detail\">").Append(Lines(detail)).Append("</div></details>");
+			}
+			else
+			{
+				Runs(entry.Runs, prose: false);
+			}
+			_out.Append("</td></tr>\n");
+		}
+		_out.Append("</table>\n");
+	}
+
+	/// <summary>Every item: inline, one line of them with commas; else a bullet each.</summary>
+	private void List(CWikiList list)
+	{
+		if (list.Inline)
+		{
+			_out.Append("<div class=\"p\">");
+			for (int i = 0; i < list.Items.Count; i++)
+			{
+				if (i > 0)
+				{
+					_out.Append(", ");
+				}
+				Runs(list.Items[i], prose: false);
+			}
+			_out.Append("</div>\n");
+			return;
+		}
+		_out.Append("<ul>\n");
+		foreach (List<CWikiRun> item in list.Items)
+		{
+			_out.Append("<li>");
+			Runs(item, prose: false);
+			_out.Append("</li>\n");
+		}
+		_out.Append("</ul>\n");
+	}
+
+	/// <summary>Every row, in the order the page made them, a total last; a figure's column at the right; none with no rows.</summary>
+	private void Table(CWikiTable table)
+	{
+		if (table.Rows.Count == 0)
+		{
+			return;
+		}
+		_out.Append(table.Fit ? "<table class=\"wikitable\">\n" : "<table class=\"wikitable wide\">\n");
+		if (table.Columns.Any(c => c.Header.Length > 0))
+		{
+			_out.Append("<thead><tr>");
+			foreach ((string header, bool figure) in table.Columns)
+			{
+				_out.Append(figure ? "<th class=\"figure\">" : "<th>").Append(Escape(header)).Append("</th>");
+			}
+			_out.Append("</tr></thead>\n");
+		}
+		_out.Append("<tbody>\n");
+		foreach (bool totals in new[] { false, true })
+		{
+			foreach ((List<List<CWikiRun>> cells, bool total) in table.Rows)
+			{
+				if (total != totals)
+				{
+					continue;
+				}
+				_out.Append(total ? "<tr class=\"total\">" : "<tr>");
+				for (int i = 0; i < table.Columns.Count; i++)
+				{
+					List<CWikiRun> cell = i < cells.Count ? cells[i] : new List<CWikiRun>();
+					if (table.Columns[i].Figure)
+					{
+						bool muted = !total && cell.Count > 0 && cell.All(r => r.Muted);
+						_out.Append(muted ? "<td class=\"figure muted\">" : "<td class=\"figure\">")
+							.Append(Escape(string.Concat(cell.Select(r => r.Text)))).Append("</td>");
+					}
+					else
+					{
+						_out.Append(table.Fit ? "<td class=\"fit\">" : "<td>");
+						Runs(cell, prose: false);
+						_out.Append("</td>");
+					}
+				}
+				_out.Append("</tr>\n");
+			}
+		}
+		_out.Append("</tbody></table>\n");
+	}
+
+	/// <summary>A strip's frames one under another, each with its caption, and the legend of its shades.</summary>
+	private void MapStrip(CWikiMapStrip strip)
+	{
+		if (_mapFrame is null || strip.Frames.Count == 0)
+		{
+			return;
+		}
+		_out.Append("<div class=\"maps\">\n");
+		foreach (CWikiMapFrame frame in strip.Frames)
+		{
+			_out.Append("<figure>");
+			if (_mapFrame(strip, frame) is { Length: > 0 } png)
+			{
+				_out.Append("<img alt=\"\" src=\"data:image/png;base64,").Append(Convert.ToBase64String(png)).Append("\">");
+			}
+			_out.Append("<figcaption>").Append(Escape(frame.Caption)).Append("</figcaption></figure>\n");
+		}
+		if (strip.Legend.Count > 0)
+		{
+			_out.Append("<div class=\"legend\">");
+			foreach ((EWikiMapRole role, string label) in strip.Legend)
+			{
+				(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
+				_out.Append(string.Create(CultureInfo.InvariantCulture, $"<span class=\"swatch\" style=\"background:#{r:x2}{g:x2}{b:x2}\"></span>"))
+					.Append(Escape(label)).Append(' ');
+			}
+			_out.Append("</div>\n");
+		}
+		_out.Append("</div>\n");
+	}
+
+	/// <summary>The lines' colours on the page's white: the window's red, blue, green and amber, darker.</summary>
+	private static readonly string[] Sides = { "#d33a2c", "#3366cc", "#2f9e44", "#d99b0b" };
+
+	/// <summary>
+	/// A chart as a drawing, as the window draws it: its value axis with gridlines on round steps, its time axis by
+	/// months or years as its span suits, a line a side, the lines' names at the top right, its unit at the top left.
+	/// </summary>
+	private void Chart(CWikiChart chart)
+	{
+		if (chart.Points.Count < 2)
+		{
+			return;
+		}
+		const double width = 760, height = 230, L = 64, R = 28, T = 16, B = 28;
+		var c = CultureInfo.InvariantCulture;
+		int x0 = chart.Points[0].Day, x1 = chart.Points[^1].Day;
+		long most = Math.Max(1, chart.Points.Max(p => p.Values.DefaultIfEmpty(0).Max()));
+		double magnitude = Math.Pow(10, Math.Floor(Math.Log10(most / 4.0)));
+		double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * magnitude).First(s => most / s <= 5);
+		double top = Math.Ceiling(most / step) * step;
+		double X(int day) => L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
+		double Y(double v) => T + (height - T - B) * (1 - v / top);
+		var svg = new StringBuilder();
+		svg.Append(string.Create(c, $"<svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{Escape(chart.Unit)}\">\n"));
+		for (double v = 0; v <= top + 1e-9; v += step)
+		{
+			string text = v >= 1e6 ? (v / 1e6).ToString("0.#", c) + "M" : v >= 1e4 ? (v / 1e3).ToString("0", c) + "k" : v.ToString("0", c);
+			svg.Append(string.Create(c, $"<line class=\"grid\" x1=\"{L}\" y1=\"{Y(v):0.#}\" x2=\"{width - R}\" y2=\"{Y(v):0.#}\"/>"))
+				.Append(string.Create(c, $"<text class=\"axis\" x=\"{L - 8}\" y=\"{Y(v) + 4:0.#}\" text-anchor=\"end\">{text}</text>\n"));
+		}
+		double months = (x1 - x0) / 30.44;
+		int room = Math.Max(1, (int)((width - L - R) / 70));
+		int every = new[] { 1, 2, 3, 6, 12, 24 }.FirstOrDefault(n => months / n <= room, 48);
+		CDate first = CDate.FromDayNumber(x0);
+		int lastYear = -1;
+		for (int m = first.Year * 12 + first.Month - 1; ; m++)
+		{
+			var tick = new CDate(m / 12, m % 12 + 1, 1);
+			if (tick.DayNumber > x1)
+			{
+				break;
+			}
+			if (tick.DayNumber < x0 || m % every != 0)
+			{
+				continue;
+			}
+			string month = _words.Month(tick.Month) is { Length: > 3 } named ? named[..3] : _words.Month(tick.Month);
+			string text = every >= 12 ? tick.Year.ToString(c) : lastYear != tick.Year ? $"{month} {tick.Year.ToString(c)}" : month;
+			lastYear = tick.Year;
+			double x = X(tick.DayNumber);
+			svg.Append(string.Create(c, $"<line class=\"grid\" x1=\"{x:0.#}\" y1=\"{T}\" x2=\"{x:0.#}\" y2=\"{height - B}\"/>"))
+				.Append(string.Create(c, $"<text class=\"axis\" x=\"{x:0.#}\" y=\"{height - B + 18}\" text-anchor=\"middle\">{Escape(text)}</text>\n"));
+		}
+		svg.Append(string.Create(c, $"<line class=\"base\" x1=\"{L}\" y1=\"{height - B}\" x2=\"{width - R}\" y2=\"{height - B}\"/>\n"));
+		for (int line = 0; line < chart.Lines.Count; line++)
+		{
+			string colour = Sides[Math.Abs(chart.Lines[line].Colour) % Sides.Length];
+			svg.Append("<polyline fill=\"none\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke=\"").Append(colour).Append("\" points=\"");
+			foreach ((int day, long[] values) in chart.Points)
+			{
+				double value = line < values.Length ? values[line] : 0;
+				svg.Append(string.Create(c, $"{X(day):0.#},{Y(value):0.#} "));
+			}
+			svg.Append("\"/>\n");
+			if (chart.Lines.Count > 1)
+			{
+				svg.Append(string.Create(c, $"<text class=\"label\" x=\"{width - R - 4}\" y=\"{T + 12 + line * 16}\" text-anchor=\"end\" fill=\"{colour}\">"))
+					.Append(Escape(chart.Lines[line].Label)).Append("</text>\n");
+			}
+		}
+		svg.Append(string.Create(c, $"<text class=\"unit\" x=\"{L + 6}\" y=\"{T + 12}\">")).Append(Escape(chart.Unit)).Append("</text>\n");
+		svg.Append("</svg>\n");
+		_out.Append(svg);
+	}
+
+	/// <summary>
+	/// Runs as text: a flag before a country's name where it is no running text, a country as its flag alone where it is
+	/// asked for, words in bold, muted words greyed, a link coloured with its address on hover - in running text only the
+	/// first time its page is named - and an entry with a longer text behind it a <c>&lt;details&gt;</c> that opens to it.
+	/// </summary>
+	private void Runs(IReadOnlyList<CWikiRun> runs, bool prose)
+	{
+		foreach (CWikiRun run in runs)
+		{
+			if (run.FlagOnly && run.Flag is { } only && FlagClass(only) is { } onlyClass)
+			{
+				string tip = run.Link is { } onlyLink ? $"{run.Text} ({onlyLink})" : run.Text;
+				_out.Append("<span class=\"flag ").Append(onlyClass).Append("\" role=\"img\" aria-label=\"").Append(Escape(run.Text))
+					.Append("\" title=\"").Append(Escape(tip)).Append("\"></span>");
+				continue;
+			}
+			if (run.Flag is { } flag && !prose && FlagClass(flag) is { } flagClass)
+			{
+				_out.Append("<span class=\"flag ").Append(flagClass).Append("\"></span>");
+			}
+			CWikiAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
+			string text = Lines(run.Text);
+			if (run.Detail is { } detail)
+			{
+				_out.Append("<details class=\"run\"><summary>");
+				if (link is { } target)
+				{
+					Link(target, text);
+				}
+				else
+				{
+					_out.Append(text);
+				}
+				_out.Append("</summary><span class=\"detail\">").Append(Lines(detail)).Append("</span></details>");
+				continue;
+			}
+			if (link is { } address)
+			{
+				Link(address, text);
+			}
+			else if (run.Bold)
+			{
+				_out.Append("<b>").Append(text).Append("</b>");
+			}
+			else if (run.Muted)
+			{
+				_out.Append("<span class=\"muted\">").Append(text).Append("</span>");
+			}
+			else
+			{
+				_out.Append(text);
+			}
+		}
+	}
+
+	/// <summary>A link to another page of the Wiki: coloured as one, its address its hover text; not followed, the page not being in the file.</summary>
+	private void Link(CWikiAddress address, string escapedText) =>
+		_out.Append("<span class=\"link\" title=\"").Append(Escape(address.ToString())).Append("\">").Append(escapedText).Append("</span>");
+
+	/// <summary>The class a country's flag is drawn by, its picture given once in the style; null where it has no flag.</summary>
+	private string? FlagClass(string tag)
+	{
+		if (_flagClasses.TryGetValue(tag, out string? kept))
+		{
+			return kept;
+		}
+		string? @class = null;
+		if (Picture(FlagPath(tag)) is { } picture)
+		{
+			@class = "f" + _flagStyles.Count.ToString(CultureInfo.InvariantCulture);
+			_flagStyles.Add((@class, picture.Uri));
+		}
+		_flagClasses[tag] = @class;
+		return @class;
+	}
+
+	/// <summary>A picture as a <c>data:</c> address and its size in pixels, asked for once; null where there is none.</summary>
+	private (string Uri, int Width, int Height)? Picture(string path)
+	{
+		if (_pictures.TryGetValue(path, out var kept))
+		{
+			return kept;
+		}
+		(string, int, int)? picture = null;
+		if (_picture(path) is { Length: > 0 } png)
+		{
+			(int width, int height) = PngSize(png);
+			picture = ("data:image/png;base64," + Convert.ToBase64String(png), width, height);
+		}
+		_pictures[path] = picture;
+		return picture;
+	}
+
+	/// <summary>A PNG's width and height, from its header; nought where it is no PNG.</summary>
+	public static (int Width, int Height) PngSize(byte[] png)
+	{
+		if (png.Length < 24 || png[0] != 0x89 || png[1] != (byte)'P' || png[2] != (byte)'N' || png[3] != (byte)'G')
+		{
+			return (0, 0);
+		}
+		static int At(byte[] b, int i) => (b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3];
+		return (At(png, 16), At(png, 20));
+	}
+
+	/// <summary>An encyclopedia's article's look: a white page, serif headings over a rule, a grey infobox and tables.</summary>
+	private const string Style = """
+		:root{color-scheme:light}
+		*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+		body{margin:0;background:#f6f6f6;color:#202122;font-family:"Liberation Sans",Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:15px;line-height:1.6}
+		.page{max-width:1120px;margin:0 auto;background:#fff;padding:18px 32px 28px;border:1px solid #eaecf0;border-top:0;overflow:hidden}
+		.kind{color:#54595d;font-size:13px}
+		h1{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.9em;line-height:1.3;margin:0;padding-bottom:2px;border-bottom:1px solid #a2a9b1}
+		.title-flag{height:.8em;margin-right:.35em;border:1px solid #c8ccd1;vertical-align:baseline}
+		.from{color:#54595d;font-size:13px;margin:6px 0 14px}
+		.hatnote{color:#54595d;font-style:italic;padding-left:1.6em;margin-bottom:.5em}
+		h2{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.5em;line-height:1.3;margin:1em 0 .25em;padding-bottom:2px;border-bottom:1px solid #a2a9b1;overflow:hidden}
+		h3{font-size:1.15em;font-weight:bold;margin:.9em 0 .2em}
+		h4{font-size:1em;font-weight:bold;margin:.7em 0 .1em}
+		.p{margin:.4em 0 .6em}
+		.link{color:#3366cc}
+		.muted{color:#72777d}
+		.note{color:#54595d;font-size:90%;margin:.1em 0 .8em}
+		.flag{display:inline-block;width:22px;height:15px;margin-right:4px;vertical-align:-2px;background-size:100% 100%;border:1px solid #c8ccd1;box-sizing:border-box}
+		.infobox{float:right;clear:right;width:22em;margin:.3em 0 1em 1.4em;border:1px solid #a2a9b1;background:#f8f9fa;font-size:88%;line-height:1.5;border-spacing:3px;padding:.2em}
+		.infobox th,.infobox td{vertical-align:top;padding:.15em .3em;text-align:left}
+		.infobox .infobox-title{font-size:125%;font-weight:bold;text-align:center;padding:.2em}
+		.infobox .infobox-band{background:#e6dcc0;text-align:center}
+		.infobox .infobox-label{width:38%;padding-right:.6em}
+		.infobox .infobox-half{width:50%}
+		.infobox .infobox-image{text-align:center;padding:.4em}
+		.infobox-flag{width:138px;border:1px solid #c8ccd1}
+		.infobox-picture{max-width:100%;height:150px}
+		.symbol{display:inline-block;background-repeat:no-repeat}
+		.toc{display:table;border:1px solid #a2a9b1;background:#f8f9fa;padding:7px 18px 7px 12px;font-size:95%;margin:.8em 0 .6em}
+		.toc-title{font-weight:bold;text-align:center;margin-bottom:.2em}
+		.toc ul{list-style:none;margin:0;padding:0}
+		.toc ul ul{margin-left:2em}
+		.toc a{color:#3366cc;text-decoration:none}
+		.toc-number{color:#202122;padding-right:.6em}
+		table.wikitable{background:#f8f9fa;border:1px solid #a2a9b1;border-collapse:collapse;margin:.5em 0 1em;font-size:93%}
+		table.wikitable.wide{width:auto;min-width:50%}
+		.wikitable th,.wikitable td{border:1px solid #a2a9b1;padding:.2em .5em;vertical-align:top}
+		.wikitable th{background:#eaecf0;text-align:center}
+		.wikitable .figure{text-align:right;white-space:nowrap}
+		.wikitable td.fit{white-space:nowrap}
+		.wikitable tr.total td{font-weight:bold;background:#eaecf0}
+		table.timeline{border-collapse:collapse;margin:.3em 0 .7em}
+		.timeline td{vertical-align:top;padding:0 .9em .1em 0}
+		.timeline td.when{color:#54595d;white-space:nowrap;min-width:7.5em}
+		details.fold{margin:.4em 0}
+		details.fold>summary{font-weight:bold;cursor:pointer}
+		details.fold>summary .count{font-weight:normal}
+		.fold-body{margin-left:1.1em}
+		details.event>summary{cursor:pointer}
+		details.run{display:inline}
+		details.run>summary{display:inline;cursor:pointer}
+		details.run>summary::before{content:"\25B8\00A0";color:#3366cc}
+		details.run[open]>summary::before{content:"\25BE\00A0"}
+		.detail{display:block;color:#54595d;border-left:2px solid #c8ccd1;padding-left:.6em;margin:.2em 0 .4em .2em}
+		.maps{clear:both;margin:1em 0}
+		.maps figure{width:80%;margin:0 auto 1em;text-align:center}
+		.maps img{width:100%;border:1px solid #a2a9b1;display:block}
+		.maps figcaption{color:#54595d;font-size:90%;margin-top:.2em}
+		.legend{text-align:center;color:#54595d;font-size:90%}
+		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid #a2a9b1;margin:0 .3em 0 .9em;vertical-align:-1px}
+		svg.chart{display:block;width:100%;max-width:760px;height:auto;margin:.4em 0 .2em;font-family:inherit;overflow:visible}
+		svg.chart .label,svg.chart .unit{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+		svg.chart .grid{stroke:#e2e4e8;stroke-width:1}
+		svg.chart .base{stroke:#54595d;stroke-width:1}
+		svg.chart text{font-size:12px}
+		svg.chart .axis{fill:#72777d}
+		svg.chart .unit{fill:#202122}
+		.front{display:grid;grid-template-columns:58fr 42fr;gap:14px;align-items:start}
+		.box{border:1px solid #a2a9b1;padding:0 .9em .5em;margin-bottom:14px}
+		.box h2{font-family:inherit;font-weight:bold;font-size:1.05em;background:#f1e5c4;margin:0 -.9em .4em;padding:.25em .9em;border-bottom:1px solid #a2a9b1}
+		.categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%}
+		.saved{clear:both;color:#72777d;font-size:80%;margin-top:.8em}
+		@media screen and (max-width:760px){.infobox{float:none;margin:0 auto 1em}.front{grid-template-columns:1fr}}
+		@media print{body{background:#fff}.page{border:0;max-width:none;padding:0}}
+
+		""";
+}
