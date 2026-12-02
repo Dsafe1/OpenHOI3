@@ -241,6 +241,16 @@ public class WikiHtmlTests
 	}
 
 	[Fact]
+	public void Two_pages_of_one_title_on_one_day_are_two_files_by_their_addresses()
+	{
+		var day = new CDate(1940, 1, 1);
+		Assert.Equal("Berlin 1940-01-01 province-1861", CWikiHtml.FileStem("Berlin", day, new CWikiAddress(EWikiKind.Province, "1861")));
+		Assert.Equal("Berlin 1940-01-01 leader-272", CWikiHtml.FileStem("Berlin", day, new CWikiAddress(EWikiKind.Leader, "272")));
+		Assert.Equal("Main Page 1940-01-01 main", CWikiHtml.FileStem("Main Page", day, CWikiAddress.Main));
+		Assert.Equal("Search 1940-01-01 search-a_b_c_d", CWikiHtml.FileStem("Search", day, new CWikiAddress(EWikiKind.Search, "a/b c d")));
+	}
+
+	[Fact]
 	public void A_pngs_size_is_read_from_its_header()
 	{
 		Assert.Equal((82, 52), CWikiHtml.PngSize(Png(82, 52)));
