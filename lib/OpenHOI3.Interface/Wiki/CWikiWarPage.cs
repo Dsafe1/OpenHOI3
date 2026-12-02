@@ -218,12 +218,13 @@ public static class CWikiWarPage
 		CWikiPocketPage.AddPockets(r, page, war);
 
 		// Casualties: who lost the most, attrition, the sea told; each country's losses in a table. A country's attrition is
-		// counted while it was in the war: from when it joined, or the war's start, to when it left, or the war's end.
+		// counted while it was in the war: in each span, from when it joined, or the war's start, to when it left, or the
+		// war's end - a month whole where any of it falls in one.
 		long Attrition(string tag)
 		{
-			(_, long joined, long left) = members[tag];
-			long from = Math.Max(begun, joined), to = left >= 0 ? Math.Min(left, warEnd) : warEnd;
-			return to < from ? 0 : r.LossesByCause(new[] { tag }, from, to, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
+			var spans = r.WarSpans(war).TryGetValue(tag, out var member) ? member.Spans : new List<(long From, long To)> { (-1, -1) };
+			var within = spans.Select(s => (From: Math.Max(begun, s.From), To: s.To >= 0 ? Math.Min(s.To, warEnd) : warEnd)).Where(s => s.To >= s.From).ToList();
+			return within.Count == 0 ? 0 : r.LossesByCause(new[] { tag }, within, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
 		}
 		var attrition = side1.Concat(side2).ToDictionary(t => t, Attrition);
 		long attrition1 = side1.Sum(t => attrition[t]), attrition2 = side2.Sum(t => attrition[t]);
@@ -292,7 +293,7 @@ public static class CWikiWarPage
 		}
 
 		// Statistics: the men under arms, then the convoy ships lost.
-		AddFielded(r, page, members, side1, side2, lead1, lead2, begun, warEnd);
+		AddFielded(r, page, r.WarSpans(war), side1, side2, lead1, lead2, begun, warEnd);
 		if (convoyChart is not null)
 		{
 			page.Statistics.Add(convoyChart);
@@ -559,7 +560,9 @@ public static class CWikiWarPage
 	{
 		CWikiWords w = r.Words;
 		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
-		int SideAt(string tag, long hour) => members.TryGetValue(tag, out var m) && (m.Joined < 0 || m.Joined <= hour) && (m.Left < 0 || hour < m.Left) ? m.Side : 0;
+		// Its side at an hour, in a span it was in the war: a country that left and joined again had none between.
+		var spans = r.WarSpans(war);
+		int SideAt(string tag, long hour) => spans.TryGetValue(tag, out var m) && m.Spans.Any(s => (s.From < 0 || s.From <= hour) && (s.To < 0 || hour < s.To)) ? m.Side : 0;
 
 		// The ground fought over: every province that passed from one side to the other while the war was fought.
 		CPlaythroughTable control = r.T("province_controller");
@@ -752,7 +755,7 @@ public static class CWikiWarPage
 	}
 
 	/// <summary>The men each side of the war had in the field, all its land units wherever they stood, on the first of each month.</summary>
-	private static void AddFielded(CWikiRecord r, CWikiPage page, Dictionary<string, (int Side, long Joined, long Left)> members,
+	private static void AddFielded(CWikiRecord r, CWikiPage page, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members,
 		List<string> side1, List<string> side2, string lead1, string lead2, long from, long to)
 	{
 		CWikiWords w = r.Words;
@@ -770,7 +773,7 @@ public static class CWikiWarPage
 		{
 			long hour = months.Hours[row];
 			if (!landUnit.Contains(months[row, CWikiRecord.C(months, "unit")])
-				|| !members.TryGetValue(r.Text(months[row, CWikiRecord.C(months, "owner")]), out var m) || !CWikiRecord.InWarAt(m, hour))
+				|| !members.TryGetValue(r.Text(months[row, CWikiRecord.C(months, "owner")]), out var m) || !CWikiRecord.InWarAt(m.Spans, hour))
 			{
 				continue;
 			}

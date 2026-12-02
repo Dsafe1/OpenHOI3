@@ -119,8 +119,10 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   too. One still being fought is dated from its start, "1 January 1936 –", and told in the present. A campaign's id is its first battle's.
 - **Men in the field**: a campaign's, each side's land units in the theatres of its battles on the first of each month;
   a war's, every division of each side's countries, wherever it stood. Both count a country while it was at war
-  (`CWikiRecord.InWarAt`, its sides and dates `CWikiRecord.WarMembers`): from the first of the month it joined in to
-  the day it left. Until 2026-12-02 a campaign counted every country of the war's in its theatres whenever it joined or
+  (`CWikiRecord.InWarAt`), in each **span** it was in it (`CWikiRecord.WarSpans`: a country that left and joined again
+  has two, and nothing between): from the first of the month it joined in to the day it left - the month's row is a
+  look on its first day, so the row of the month it joined in counts even where it joined on the 30th. Until
+  2026-12-02 a country that left and joined again was counted from its first joining on, the gap between too; and a campaign counted every country of the war's in its theatres whenever it joined or
   left: the vanilla game to 1940's Ethiopian campaign counted Ethiopia's 172,537 men of 1 May 1936, when it had been
   made Italy's puppet and left the war on 20 April. A country's men under arms are its divisions alone.
 - **Losses by cause** (`losses`): strength lost a month at a time by what took it - in battle, to air attack, to
@@ -310,8 +312,12 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   ships sunk, convoy ships, air strength lost). The men are those lost in its land engagements, so both sides' total is
   the men its list of battles gives as lost on land, and a country's page counts the same "in its battles on land": an
   army's men lost to an air attack are the air attack's, on its own page. Until 2026-12-02 they were counted too, so
-  BlackICE's War of Italian Aggression to 1942 gave 1,184,967 men where its list said 1,150,506. A country's attrition is its own while it was in the war, from when it joined (or
-  the war began) to when it left (or the war ended), as the men under arms are: until 2026-12-02 each country's was
+  BlackICE's War of Italian Aggression to 1942 gave 1,184,967 men where its list said 1,150,506. A country's attrition is its own while it was in the war, in each span, from when it joined (or
+  the war began) to when it left (or the war ended), as the men under arms are - and, the record keeping a month's
+  losses as one figure, **a month counts whole** where any hour of it falls in a span, once however many: a country that
+  joined on 30 June has all June's attrition counted in the war, one that left on 2 March all March's. It is not
+  prorated: losses are not spread evenly over a month, and a share by hours would read exact and be no truer. Until
+  2026-12-02 a country that left and joined again was counted from its first joining on, the gap too; and each country's was
   counted from the war's first day, so BlackICE's War of Italian Aggression to 1942 gave the USA all 252,940 of its
   game's attrition, of which 244,955 came after it joined on 14 December 1940; the war on the convoys; its
   **aftermath** - how it ended, a sentence ("The war ended on 6 October 1939, when Poland was annexed by Germany"; "... with the Peace of Moscow between the Soviet Union and

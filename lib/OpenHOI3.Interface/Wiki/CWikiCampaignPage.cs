@@ -64,7 +64,7 @@ public static class CWikiCampaignPage
 
 		// The men in the field, a side a line: the land units in the theatres of its battles, on the first of each month, of
 		// each country while it was in the war, as the war's men under arms count them.
-		Dictionary<string, (int Side, long Joined, long Left)> members = r.WarMembers(c.War);
+		var members = r.WarSpans(c.War);
 		var landUnit = new HashSet<int>();
 		for (int row = 0; row < created.Count; row++)
 		{
@@ -80,7 +80,7 @@ public static class CWikiCampaignPage
 			int unit = months[row, CWikiRecord.C(months, "unit")];
 			string owner = r.Text(months[row, CWikiRecord.C(months, "owner")]);
 			int side = sides.GetValueOrDefault(owner);
-			if (side == 0 || (members.TryGetValue(owner, out var m) && !CWikiRecord.InWarAt(m, months.Hours[row])) || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
+			if (side == 0 || (members.TryGetValue(owner, out var m) && !CWikiRecord.InWarAt(m.Spans, months.Hours[row])) || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
 			{
 				continue;
 			}
