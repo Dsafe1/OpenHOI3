@@ -76,7 +76,7 @@ public static class CWikiPocketPage
 		int divisions = started[row, CWikiRecord.C(started, "divisions")];
 		long men = started[row, CWikiRecord.C(started, "men")];
 		bool bySea = started[row, CWikiRecord.C(started, "by_sea")] == 1;
-		long days = ((end < 0 ? r.State.TotalHours : end) - formed) / 24;
+		long days = CWikiRecord.Days(formed, end < 0 ? r.State.TotalHours : end);
 		int province = started[row, CWikiRecord.C(started, "province")];
 		// The divisions lost in it are the trapped side's: an encircler's division lost there was not in the pocket.
 		Dictionary<string, int> sides = war != 0 ? r.WarSides(war) : new();
@@ -236,7 +236,7 @@ public static class CWikiPocketPage
 			// A campaign's pocket may form in the month after its last battle: the encirclement it fought for.
 			("DATE", Plain(bigFormed > campaignEnd ? w.Text("WIKI_POCKET_SOON_AFTER", "$DATE$, soon after the campaign's last battle", ("DATE", w.Date(bigFormed))) : w.Date(bigFormed))),
 			("FATE", Plain(bigEnd < 0 ? w.Text("WIKI_POCKET_STILL", "it was still holding out")
-				: w.Text("WIKI_POCKET_AFTER", "after $N$ it was $FATE$", ("N", w.Counted((bigEnd - bigFormed) / 24, "WIKI_N_DAYS", "day", "days")), ("FATE", Fate(w, bigOutcome).ToLowerInvariant()))))));
+				: w.Text("WIKI_POCKET_AFTER", "after $N$ it was $FATE$", ("N", w.Counted(CWikiRecord.Days(bigFormed, bigEnd), "WIKI_N_DAYS", "day", "days")), ("FATE", Fate(w, bigOutcome).ToLowerInvariant()))))));
 		var table = new CWikiTable { Cap = 10 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_POCKET", "Pocket"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_TRAPPED", "Trapped"), false),
 			(w.Text("WIKI_COL_ENCIRCLED_BY", "Encircled by"), false), (w.Text("WIKI_COL_DIVISIONS", "Divisions"), true), (w.Text("WIKI_COL_MEN", "Men"), true),

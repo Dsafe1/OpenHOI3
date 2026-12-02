@@ -76,7 +76,8 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   over.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
-- **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`): from the day its first
+- **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`, by `CWikiRecord.Days`, which an
+  encirclement's days share): from the day its first
   engagement began to the day its last ended, both counted - "1–9 September" is nine days, a battle within one day one
   - wherever a page says it: the battle's own ("The battle ended on 9 September 1939, after nine days."), its list's
   days, the longest battles' list and the main page's longest battle. Until 2026-12-02 the main page took whole days
@@ -409,7 +410,11 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   to their text.
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
   while it was fought or in the month after - who was trapped and by whom, when, how large, how many provinces, whether
-  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war; a
+  a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war -
+  and after how many days, counted as its dates are given, as a battle's are (`CWikiRecord.Days`): "3–11 February" is
+  nine days, one still holding counted to today, here and in a war's or a campaign's encirclements. Until 2026-12-02
+  they were whole days of hours, rounded down: the vanilla game to 1940's Asmara pocket, 16 January – 30 March 1936,
+  was overrun "after 73 days", now 74; a
   **Map** (`CWikiPocketMap`), three maps of the place one under another - as it formed, at its largest (the first day
   it held the most divisions) and its last land (the last day it was seen, the day before it was found gone), or as it
   stands for one still holding - each captioned with its date and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
