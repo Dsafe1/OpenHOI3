@@ -32,7 +32,8 @@ internal static class CWikiCheck
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
 		var wiki = new CWiki(localisation.Localise);
 		ShowLinks = args.Contains("links");
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		ShowDetails = args.Contains("details");
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links" && a != "details").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0)
 		{
 			addresses.Add(CWiki.Home);
@@ -59,6 +60,9 @@ internal static class CWikiCheck
 
 	/// <summary>With <c>links</c> given, each link is written with its address, <c>&lt;words|wiki://...&gt;</c>.</summary>
 	private static bool ShowLinks;
+
+	/// <summary>With <c>details</c> given, an entry's text to open is written whole, not its first words.</summary>
+	private static bool ShowDetails;
 
 	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r =>
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
@@ -124,7 +128,7 @@ internal static class CWikiCheck
 				string last = "";
 				foreach (CWikiEntry entry in timeline.Entries.Take(timeline.Cap > 0 ? timeline.Cap : 40))
 				{
-					text.AppendLine($"{indent}  {(entry.When == last ? "" : entry.When),-16} {Runs(entry.Runs)}" + (entry.Detail is null ? "" : " {" + entry.Detail.Replace("\n", " ")[..Math.Min(60, entry.Detail.Length)] + "...}"));
+					text.AppendLine($"{indent}  {(entry.When == last ? "" : entry.When),-16} {Runs(entry.Runs)}" + (entry.Detail is null ? "" : ShowDetails ? "\n" + indent + "      {" + entry.Detail.Replace("\n", " / ") + "}" : " {" + entry.Detail.Replace("\n", " ")[..Math.Min(60, entry.Detail.Length)] + "...}"));
 					last = entry.When;
 				}
 				int more = timeline.Entries.Count - (timeline.Cap > 0 ? timeline.Cap : 40);

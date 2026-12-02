@@ -1083,7 +1083,9 @@ public sealed class CWikiRecord
 				string name = Clean(Events.CEventText.Localise(Words.Game, State, chosen.Name, scope)).TrimEnd('.');
 				choice = name.Length > 0 && name != chosen.Name ? name : Words.Text("WIKI_OPTION_N", "Option $N$", ("N", (option + 1).ToString()));
 			}
-			string effects = Clean(Script.CEffectText.For(new Script.CScriptWords(Words.Game, State, new CCountryTag(tag)), chosen.Effects, scope));
+			// Worded as on the day it was answered: a modifier's "until" counts from then.
+			var words = new Script.CScriptWords(Words.Game, State, new CCountryTag(tag)) { Today = DateOf(answers.Hours[row]) };
+			string effects = Clean(Script.CEffectText.For(words, chosen.Effects, scope));
 			return (choice, effects.Length > 0 ? effects : null);
 		}
 		return null;

@@ -34,6 +34,12 @@ public sealed class CScriptWords
 	/// </summary>
 	public Func<bool>? ShowAll { get; init; }
 
+	/// <summary>
+	/// The day a text counts from - "until 21 January, 1937" - where it is not the game's today: the Wiki's, telling an
+	/// event answered long ago as it was worded on the day.
+	/// </summary>
+	public CDate? Today { get; init; }
+
 	public const string Yellow = "§Y";
 	public const string White = "§W";
 	public const string Red = "§R";
