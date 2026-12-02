@@ -883,7 +883,8 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// The distance between two provinces' centres in kilometres, roughly: the map's width taken as the earth's girth at the
-	/// equator, so a measure of the road, not a surveyor's.
+	/// equator, so a measure of the road, not a surveyor's - and, the map's east edge being beside its west, the shorter way
+	/// round. A state given no map's width (a test's) takes its easternmost centre for it, and does not wrap.
 	/// </summary>
 	public double Km(int from, int to)
 	{
@@ -891,18 +892,26 @@ public sealed class CWikiRecord
 		{
 			return 0;
 		}
+		int width = State.MapWidth;
 		if (_kmPerPixel == 0)
 		{
-			int width = 1;
-			for (int p = 1; p < State.Provinces.Count; p++)
+			int girth = Math.Max(width, 1);
+			if (width <= 0)
 			{
-				width = Math.Max(width, State.Province(p).CentreX);
+				for (int p = 1; p < State.Provinces.Count; p++)
+				{
+					girth = Math.Max(girth, State.Province(p).CentreX);
+				}
 			}
-			_kmPerPixel = 40075.0 / width;
+			_kmPerPixel = 40075.0 / girth;
 		}
 		var a = State.Province(from);
 		var b = State.Province(to);
-		double dx = a.CentreX - b.CentreX, dy = a.CentreY - b.CentreY;
+		double dx = Math.Abs(a.CentreX - b.CentreX), dy = a.CentreY - b.CentreY;
+		if (width > 0)
+		{
+			dx = Math.Min(dx, width - dx);
+		}
 		return Math.Sqrt(dx * dx + dy * dy) * _kmPerPixel;
 	}
 
