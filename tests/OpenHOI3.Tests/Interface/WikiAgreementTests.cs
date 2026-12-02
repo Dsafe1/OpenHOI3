@@ -15,7 +15,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The Wiki's pages agreeing with their own dates and with the game (<c>docs/mechanics/wiki.md</c>): an encirclement's
-/// days counted as its dates give them, as a battle's are.
+/// days counted as its dates give them, as a battle's are, and a siege judged on those days.
 /// </summary>
 public class WikiAgreementTests
 {
@@ -169,5 +169,16 @@ public class WikiAgreementTests
 		Assert.Contains("After 43 days it was still holding out.", Says(kutno.Lead));
 		Assert.Equal(9, CWikiRecord.Days(At(9, 3, 13), At(9, 11, 2)));
 		Assert.Equal(1, CWikiRecord.Days(At(9, 3), At(9, 3, 23)));
+	}
+
+	[Fact]
+	public void A_siege_is_judged_on_the_days_its_dates_give()
+	{
+		(CGameState state, CWiki wiki) = Game();
+
+		// 12 days and 8 hours of assaults, "10–23 September": 14 days, a siege.
+		CWikiPage warszawa = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "101"))!;
+		Assert.Equal("Siege of Warszawa", warszawa.Title);
+		Assert.Contains(Texts(warszawa), t => t.EndsWith("The battle ended on 23 September 1939, after 14 days."));
 	}
 }
