@@ -38,7 +38,7 @@ public sealed class CPlaythrough
 	private readonly CPlaythroughTable _warStarted, _warSide, _warEnded;
 	private readonly CPlaythroughTable _provinceController, _theatreMonth;
 
-	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _decision;
+	private readonly CPlaythroughTable _countryMonth, _minister, _law, _technology, _faction, _overlord, _annexed, _event, _eventAnswer, _decision;
 	private readonly CPlaythroughTable _frontMonth, _frontProvince;
 
 	public CPlaythrough()
@@ -77,6 +77,7 @@ public sealed class CPlaythrough
 		_overlord = Table("overlord", "*$country *$from *$to");
 		_annexed = Table("annexed", "*$country *$by");
 		_event = Table("event", "*$country event *province");
+		_eventAnswer = Table("event_answer", "*$country event option");
 		_decision = Table("decision", "*$country $decision");
 		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
 		_frontProvince = Table("front_province", "*$country theatre front *province");
@@ -768,6 +769,18 @@ public sealed class CPlaythrough
 		if (_begun && IsRecording(state))
 		{
 			_event.Add(state.TotalHours, Tag(scope.Country), fired.Id, scope.Province);
+		}
+	}
+
+	/// <summary>
+	/// Told as an event is answered - a person's choice, the AI's, or the choice made for one left too long
+	/// (<see cref="CGameState.RaiseEventAnswered"/>): which option, by its place in the event's list.
+	/// </summary>
+	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option)
+	{
+		if (_begun && IsRecording(state))
+		{
+			_eventAnswer.Add(state.TotalHours, Tag(scope.Country), answered.Id, option);
 		}
 	}
 

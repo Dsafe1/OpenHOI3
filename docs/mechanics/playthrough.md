@@ -118,6 +118,7 @@ stockpile's goods are whole units.
 | `overlord` | `*$country *$from *$to` | |
 | `annexed` | `*$country *$by` | |
 | `event` | `*$country event *province` | |
+| `event_answer` | `*$country event option` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out |
 | `decision` | `*$country $decision` | |
 | `front_month` | `*$country theatre front *$enemy hot provinces` | |
 | `front_province` | `*$country theatre front *province` | |

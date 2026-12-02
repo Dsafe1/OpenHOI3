@@ -190,8 +190,15 @@ public static class CWikiProvincePage
 		foreach (int row in events.Where(CWikiRecord.C(events, "province"), id))
 		{
 			string tag = r.Text(events[row, CWikiRecord.C(events, "country")]);
-			(string title, string? body) = r.EventText(events[row, CWikiRecord.C(events, "event")], tag, id);
-			history.Add((events.Hours[row], 3, Join(Country(r, tag), Plain(": " + title)), body));
+			int fired = events[row, CWikiRecord.C(events, "event")];
+			(string title, string? body) = r.EventText(fired, tag, id);
+			var outcome = r.EventOutcome(fired, tag, id, events.Hours[row]);
+			var said = Join(Country(r, tag), Plain(": " + title));
+			if (outcome?.Choice is { } choice)
+			{
+				said.Add(new CWikiRun(" — " + choice, Muted: true));
+			}
+			history.Add((events.Hours[row], 3, said, r.EventDetail(body, outcome)));
 		}
 		if (history.Count > 0)
 		{

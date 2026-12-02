@@ -398,14 +398,17 @@ public static class CWikiCountryPage
 
 		// Events by their titles, decisions by theirs; a decision whose event fired the same day under the same title -
 		// its part before a " (" or a " - " - is that event's entry.
-		var fired = new List<(long Hour, int Id, string Title, string? Body)>();
+		var fired = new List<(long Hour, int Id, string Title, string? Choice, string? Body)>();
 		foreach (int row in events.Where(CWikiRecord.C(events, "country"), code))
 		{
 			int id = events[row, CWikiRecord.C(events, "event")];
 			if (r.EventTitled(id))
 			{
-				(string title, string? body) = r.EventText(id, tag, events[row, CWikiRecord.C(events, "province")]);
-				fired.Add((events.Hours[row], id, title, body));
+				int province = events[row, CWikiRecord.C(events, "province")];
+				(string title, string? body) = r.EventText(id, tag, province);
+				// How it was answered: the choice after its title, muted, and with what it did under its text.
+				var outcome = r.EventOutcome(id, tag, province, events.Hours[row]);
+				fired.Add((events.Hours[row], id, title, outcome?.Choice, r.EventDetail(body, outcome)));
 			}
 		}
 		var taken = new List<(long Hour, string Key, string Title)>();
@@ -432,7 +435,8 @@ public static class CWikiCountryPage
 				history.Add((hour(all[0]), order, said, detail(all[0])));
 			}
 		}
-		Once(fired, e => e.Hour, e => e.Id, Event, e => Plain(e.Title), e => e.Body);
+		Once(fired, e => e.Hour, e => e.Id, Event, e => e.Choice is null ? Plain(e.Title)
+			: new List<CWikiRun> { new(e.Title), new(" — " + e.Choice, Muted: true) }, e => e.Body);
 		Once(taken, d => d.Hour, d => d.Key, Decision, d => Plain(w.Text("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", d.Title))), _ => null);
 
 		// The laws of a day, one entry: "Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)".

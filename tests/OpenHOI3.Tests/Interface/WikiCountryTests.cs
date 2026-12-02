@@ -42,6 +42,8 @@ public class WikiCountryTests
 		"EVT_VETERAN" => "Veteran Unit Opportunity!",
 		"EVT_DANZIG" => "Danzig or War - WAR!",
 		"EVT_DANZIG_DESC" => "Ribbentrop asked the Poles for Danzig.",
+		"EVT_DANZIG_A" => "Back down",
+		"EVT_DANZIG_B" => "Take it by force.",
 		"danzig_or_war_title" => "Danzig or War (Last chance for peace)",
 		"blitzkrieg_title" => "Blitzkrieg",
 		"infantry_folder" => "Infantry",
@@ -212,6 +214,24 @@ public class WikiCountryTests
 		Assert.All(day[0].Runs, run => Assert.True(run.Bold));
 		Assert.Equal("Ribbentrop asked the Poles for Danzig.", day[1].Detail);
 		Assert.Equal("Danzig or War", CWikiCountryPage.Stem("Danzig or War (Last chance for peace)"));
+	}
+
+	[Fact]
+	public void An_event_answered_tells_the_choice_after_its_title_and_with_its_text()
+	{
+		(CGameState state, CWiki wiki) = Germany();
+		var danzig = state.Events.Single(e => e.Id == 12);
+		danzig.Options.Add(new CEventOption { Name = "EVT_DANZIG_A" });
+		danzig.Options.Add(new CEventOption { Name = "EVT_DANZIG_B" });
+		CPlaythrough record = state.Playthrough;
+		record.TableNamed("event_answer")!.Add(Hour(1937, 9, 2), record.Texts.Of("GER"), 12, 1);
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
+		CWikiEntry entry = page.Sections.Single(s => s.Heading == "History").Blocks.SelectMany(b => b.Fold!.Blocks)
+			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Danzig", StringComparison.Ordinal));
+		Assert.Equal("Danzig or War - WAR! — Take it by force", Says(entry.Runs));
+		Assert.True(entry.Runs[^1].Muted);
+		Assert.Equal("Ribbentrop asked the Poles for Danzig.\n\nChosen: Take it by force.", entry.Detail);
 	}
 
 	[Fact]
