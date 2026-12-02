@@ -572,7 +572,8 @@ infobox's title, labels and values, the lead, the headings, subheadings, paragra
 cells, folds' labels and events' texts; not the dates of a timeline, a table's headings, the contents, a chart. The
 walk is `CWikiFind`, in the interface library, tested (`WikiFindTests`). Ctrl+F, Ctrl+W, Home, End and Escape over the
 find bar are the window's own while it has the keyboard - it was clicked last, and nothing outside it since - and reach
-neither the library nor the game (`CWikiWindow._Input`, before the session's own input).
+neither the library nor the game (`CWikiWindow._Input`, before the session's own input). Collapsed to its title bar,
+or hidden, it has not the keyboard, however it was clicked.
 
 **The infobox
 floats** at the top right, 340 wide - about an encyclopedia's 22 em, its labels' column as wide as its widest label
