@@ -90,18 +90,31 @@ public static class CPlaythroughBlock
 			using var plain = new MemoryStream();
 			deflate.CopyTo(plain);
 			plain.Position = 0;
-			int rows = (int)ReadNumber(plain);
-			int columns = (int)ReadNumber(plain);
+			// Every count is held to what the bytes left can hold - a row a byte at least for its hour and each column, a text
+			// or a letter a byte each - so that a damaged one leaves the year out rather than asking for more than there is.
+			long rowCount = ReadNumber(plain);
+			long columnCount = ReadNumber(plain);
 			// Fewer columns than the table has is an older save's block, written before columns were added at the table's
 			// end: its rows are read with nought in those (playthrough.md, section 5). More is a newer engine's, not read.
-			if (columns > table.Columns.Length || columns < 1 || rows < 0)
+			if (columnCount > table.Columns.Length || columnCount < 1 || rowCount < 0 || rowCount > Left(plain) / (columnCount + 1))
 			{
 				return false;
 			}
-			var numbers = new int[(int)ReadNumber(plain) + 1];
+			int rows = (int)rowCount, columns = (int)columnCount;
+			long textCount = ReadNumber(plain);
+			if (textCount < 0 || textCount > Left(plain))
+			{
+				return false;
+			}
+			var numbers = new int[textCount + 1];
 			for (int i = 1; i < numbers.Length; i++)
 			{
-				var bytes = new byte[(int)ReadNumber(plain)];
+				long length = ReadNumber(plain);
+				if (length < 0 || length > Left(plain))
+				{
+					return false;
+				}
+				var bytes = new byte[length];
 				plain.ReadExactly(bytes);
 				numbers[i] = texts.Of(Encoding.Latin1.GetString(bytes));
 			}
@@ -118,8 +131,12 @@ public static class CPlaythroughBlock
 				figures[column] = new int[rows];
 				for (int row = 0; row < rows; row++)
 				{
-					int figure = (int)ReadNumber(plain);
-					figures[column][row] = table.IsText[column] && figure != 0 ? numbers[figure] : figure;
+					long figure = ReadNumber(plain);
+					if (figure is < int.MinValue or > int.MaxValue || (table.IsText[column] && (figure < 0 || figure >= numbers.Length)))
+					{
+						return false;
+					}
+					figures[column][row] = table.IsText[column] && figure != 0 ? numbers[figure] : (int)figure;
 				}
 			}
 			for (int row = 0; row < rows; row++)
@@ -133,11 +150,15 @@ public static class CPlaythroughBlock
 			}
 			return true;
 		}
-		catch (System.Exception failed) when (failed is InvalidDataException or EndOfStreamException or System.IndexOutOfRangeException)
+		catch (System.Exception failed) when (failed is InvalidDataException or EndOfStreamException or System.IndexOutOfRangeException
+			or System.OverflowException or System.ArgumentException)
 		{
 			return false;
 		}
 	}
+
+	/// <summary>The bytes of a block's plain form not yet read.</summary>
+	private static long Left(MemoryStream plain) => plain.Length - plain.Position;
 
 	private static void WriteNumber(Stream stream, long value)
 	{
