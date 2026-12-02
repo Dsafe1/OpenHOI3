@@ -200,7 +200,19 @@ public sealed class CWikiWords
 		return Text("WIKI_ORDINAL_N", "$N$" + suffix, ("N", n.ToString(CultureInfo.InvariantCulture)));
 	}
 
-	/// <summary>Men as a short figure: "151k", "1.6M".</summary>
-	public static string Short(long value) => value >= 1_000_000 ? (value / 1e6).ToString(value % 1_000_000 == 0 ? "0" : "0.0", CultureInfo.InvariantCulture) + "M"
-		: value >= 10_000 ? (value / 1000).ToString(CultureInfo.InvariantCulture) + "k" : Figure(value);
+	/// <summary>Men as a short figure, rounded to the nearest: 150,950 is "151k", 1,580,000 "1.6M", 2,000,000 "2M".</summary>
+	public static string Short(long value)
+	{
+		if (value < 10_000)
+		{
+			return Figure(value);
+		}
+		long thousands = (value + 500) / 1000;
+		if (thousands < 1000)
+		{
+			return thousands.ToString(CultureInfo.InvariantCulture) + "k";
+		}
+		long tenths = (value + 50_000) / 100_000;
+		return (tenths % 10 == 0 ? (tenths / 10).ToString(CultureInfo.InvariantCulture) : $"{tenths / 10}.{tenths % 10}") + "M";
+	}
 }

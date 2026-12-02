@@ -3,105 +3,192 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A list of battles, a table its reader sorts by any heading (<c>docs/mechanics/wiki.md</c>, section 4): every battle of
-/// a war (<c>wiki://battles/war-5</c>) or of a campaign (<c>wiki://battles/campaign-2206</c>) - when it began, how long it
-/// lasted, its kind and place, its sides, its victor, the men lost on land and its engagements.
+/// A list of battles (<c>docs/mechanics/wiki.md</c>, section 4): every battle of a war (<c>wiki://battles/war-5</c>) or of a
+/// campaign (<c>wiki://battles/campaign-2206</c>), a table for each kind its reader sorts by any heading - when it began,
+/// how long it lasted, its sides, its victor and what it cost: men on land, ships at sea, air strength in the air.
 /// </summary>
 public static class CWikiBattlesPage
 {
+	/// <summary>How many rows of a kind's table are drawn before "Show all".</summary>
+	private const int Shown = 25;
+
 	public static CWikiPage? Build(CWikiRecord r, string id)
 	{
 		CWikiWords w = r.Words;
 		List<int> battles;
 		string title;
-		List<CWikiRun> from;
+		List<CWikiRun> from, name;
 		if (id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(id[4..], out int war) && war >= 1 && war <= r.State.Wars.Count)
 		{
-			CPlaythroughTable ended = r.T("battle_ended");
 			battles = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().ToList();
 			title = w.Text("WIKI_BATTLES_OF", "Battles of the $NAME$", ("NAME", r.WarName(war)));
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), War(r, war));
+			name = War(r, war);
 		}
 		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int campaign) && r.Campaign(campaign) is { } c)
 		{
 			battles = c.Battles;
 			title = w.Text("WIKI_BATTLES_OF_CAMPAIGN", "Battles of the $NAME$", ("NAME", c.Display));
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), CampaignLink(r, c));
+			name = CampaignLink(r, c);
 		}
 		else
 		{
 			return null;
 		}
-		CPlaythroughTable units = r.T("battle_unit");
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Battles, id), title)
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),
 			From = from,
 			InfoboxTitle = title,
 		};
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(CWikiWords.Figure(battles.Count)) });
-		foreach (var kind in battles.GroupBy(b => r.Eng(b).Kind).OrderByDescending(g => g.Count()))
+		var kinds = battles.GroupBy(b => r.Eng(b).Kind).OrderBy(g => g.Key == ECombatKind.Land ? 0 : g.Key == ECombatKind.Naval ? 1 : 2).ThenByDescending(g => g.Count()).ToList();
+		int engagements = battles.Sum(b => r.EngagementsOf(b).Count);
+		long men = battles.Sum(r.LandMenLost);
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(kinds.Count == 1
+			? w.Text("WIKI_N_ALL_KIND", "$N$ (all $KIND$)", ("N", CWikiWords.Figure(battles.Count)), ("KIND", KindPlace(w, kinds[0].Key)))
+			: CWikiWords.Figure(battles.Count)) });
+		if (kinds.Count > 1)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = CWikiWords.Capital(CWikiWarPage.KindName(w, kind.Key)), Value = Plain(CWikiWords.Figure(kind.Count())) });
-		}
-		page.Lead.AddRange(Plain(w.Text("WIKI_BATTLES_LEAD", "Every battle of it. Engagements at one place no more than a week apart - a month at a city - count as one battle.")));
-
-		var table = new CWikiTable { Sortable = true };
-		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_BEGAN", "Began"), false), (w.Text("WIKI_COL_DAYS", "Days"), true),
-			(w.Text("WIKI_COL_KIND", "Kind"), false), (w.Text("WIKI_COL_ATTACKERS", "Attackers"), false), (w.Text("WIKI_COL_DEFENDERS", "Defenders"), false),
-			(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true), (w.Text("WIKI_COL_ENGAGEMENTS", "Engagements"), true) });
-		foreach (int battle in battles.OrderBy(b => r.Eng(b).Start))
-		{
-			var list = r.EngagementsOf(battle);
-			var first = r.Eng(list[0]);
-			long end = r.BattleEnd(battle);
-			long days = (end - first.Start + 23) / 24;
-			int victor = r.Victor(battle);
-			string attackers = r.CampCountries(battle, 1).FirstOrDefault() ?? "", defenders = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
-			long men = first.Kind == ECombatKind.Land
-				? list.Sum(n => units.Where(CWikiRecord.C(units, "battle"), n).Sum(row => CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]))) : 0;
-			string victorName = victor == 1 ? r.Adjective(attackers) : victor == 2 ? r.Adjective(defenders) : "–";
-			table.Rows.Add((new List<List<CWikiRun>>
+			foreach (var kind in kinds)
 			{
-				Battle(r, battle), Plain(w.Date(first.Start)), Plain(days.ToString()), Plain(CWikiWarPage.KindName(w, first.Kind)),
-				Country(r, attackers), Country(r, defenders), Plain(victorName), Plain(first.Kind == ECombatKind.Land ? CWikiWords.Figure(men) : "–"),
-				Plain(list.Count.ToString()),
-			}, false));
-			table.Keys.Add(new IComparable[] { r.BattleName(battle), first.Start, days, CWikiWarPage.KindName(w, first.Kind), r.Country(attackers), r.Country(defenders),
-				victorName, men, list.Count });
+				page.Infobox.Add(new CWikiInfoRow { Label = KindHeading(w, kind.Key), Value = Plain(CWikiWords.Figure(kind.Count())) });
+			}
 		}
-		var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_MEN_LAND", "Men lost in land battles only: a point of a brigade's strength is a hundred men.") });
-		page.Sections.Add(section);
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ENGAGEMENTS", "Engagements"), Value = Plain(CWikiWords.Figure(engagements)) });
+		if (men > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MEN_LOST_LAND", "Men lost on land"), Value = Plain(CWikiWords.Figure(men)) });
+		}
+		bool going = !battles.All(r.BattleOver);
+		long first = battles.Count == 0 ? 0 : battles.Min(b => r.Eng(b).Start), last = battles.Count == 0 ? 0 : battles.Max(r.BattleEnd);
+		page.Lead.AddRange(battles.Count == 0
+			? w.Runs("WIKI_BATTLES_LEAD_NONE", "No battle of the $NAME$ has been fought yet.", ("NAME", name))
+			: w.Runs(going ? "WIKI_BATTLES_LEAD_GOING" : "WIKI_BATTLES_LEAD_EVERY", going ? "Every battle of the $NAME$, $N$ in all, since $FROM$. " : "Every battle of the $NAME$, $N$ in all, from $FROM$ to $TO$. ",
+				("NAME", name), ("N", Plain(w.Count(battles.Count))), ("FROM", Plain(w.Date(first))), ("TO", Plain(w.Date(last)))));
+		page.Lead.AddRange(Plain(w.Text("WIKI_BATTLES_COUNTED", "Engagements at one place no more than a week apart - a month at a city - count as one battle.")));
+
+		// The ships each engagement sank, for the naval battles' column.
+		CPlaythroughTable sunk = r.T("ship_sunk"), units = r.T("battle_unit");
+		var sunkIn = new Dictionary<int, int>();
+		for (int row = 0; row < sunk.Count; row++)
+		{
+			int n = sunk[row, CWikiRecord.C(sunk, "battle")];
+			sunkIn[n] = sunkIn.GetValueOrDefault(n) + 1;
+		}
+		// What a battle cost, in its kind's terms: ships at sea, the troops' men under ground attack, air strength in the air.
+		long Cost(int battle, ECombatKind kind)
+		{
+			IReadOnlyList<int> list = r.EngagementsOf(battle);
+			switch (kind)
+			{
+				case ECombatKind.Land:
+					return r.LandMenLost(battle);
+				case ECombatKind.Naval or ECombatKind.NavalBombing:
+					return list.Sum(n => (long)sunkIn.GetValueOrDefault(n));
+			}
+			var lost = list.SelectMany(n => units.Where(CWikiRecord.C(units, "battle"), n).Select(row => (Unit: units[row, CWikiRecord.C(units, "unit")], Lost: (long)units[row, CWikiRecord.C(units, "strength_lost")]))
+				.Concat(r.OpenLosses(n).Select(o => (o.Unit, o.Lost))));
+			return kind == ECombatKind.LandBombing
+				? lost.Where(x => r.UnitKind(x.Unit) is not (EUnitKind.Air or EUnitKind.Navy)).Sum(x => CWikiRecord.Men(x.Lost))
+				: lost.Where(x => r.UnitKind(x.Unit) == EUnitKind.Air).Sum(x => x.Lost) / 1000;
+		}
+		foreach (var kind in kinds)
+		{
+			var table = new CWikiTable { Sortable = true, Cap = Shown };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_BEGAN", "Began"), false), (w.Text("WIKI_COL_DAYS", "Days"), true),
+				(w.Text("WIKI_COL_ATTACKER", "Attacker"), false), (w.Text("WIKI_COL_DEFENDER", "Defender"), false), (w.Text("WIKI_COL_VICTOR", "Victor"), false),
+				(CostHeading(w, kind.Key), true) });
+			foreach (int battle in kind.OrderBy(b => r.Eng(b).Start))
+			{
+				var start = r.Eng(battle).Start;
+				long days = (r.BattleEnd(battle) - start + 23) / 24;
+				string attacker = r.CampCountries(battle, 1).FirstOrDefault() ?? "", defender = r.CampCountries(battle, 2).FirstOrDefault() ?? "";
+				int victor = r.Victor(battle);
+				string won = victor == 0 ? VictorName(r, battle) : r.Country(victor == 1 ? attacker : defender);
+				long cost = Cost(battle, kind.Key);
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					Battle(r, battle), Plain(w.ShortDate(start)), Plain(CWikiWords.Figure(days)), CWikiWarPage.FlagCell(r, attacker), CWikiWarPage.FlagCell(r, defender),
+					victor == 0 ? Plain(won) : CWikiWarPage.FlagCell(r, victor == 1 ? attacker : defender), Plain(cost == 0 ? "–" : CWikiWords.Figure(cost)),
+				}, false));
+				table.Keys.Add(new IComparable[] { r.BattleName(battle), start, days, r.Country(attacker), r.Country(defender), won, cost });
+			}
+			var section = new CWikiSection(w.Text("WIKI_SECTION_KIND_COUNT", "$KIND$ ($N$)", ("KIND", KindHeading(w, kind.Key)), ("N", CWikiWords.Figure(kind.Count()))));
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = kind.Key == ECombatKind.Land
+				? w.Text("WIKI_NOTE_MEN_LAND", "Men lost in land battles only: a point of a brigade's strength is a hundred men.") : null });
+			page.Sections.Add(section);
+		}
 		return page;
 	}
 
+	/// <summary>Battles of a kind, as a heading names them: "Land battles", "Ground attacks".</summary>
+	public static string KindHeading(CWikiWords w, ECombatKind kind) => kind switch
+	{
+		ECombatKind.Land => w.Text("WIKI_KINDS_LAND", "Land battles"),
+		ECombatKind.Naval => w.Text("WIKI_KINDS_NAVAL", "Naval battles"),
+		ECombatKind.Air => w.Text("WIKI_KINDS_AIR", "Air battles"),
+		ECombatKind.GroundBombing => w.Text("WIKI_KINDS_BOMBING", "Bombing raids"),
+		ECombatKind.LandBombing => w.Text("WIKI_KINDS_GROUND_ATTACK", "Ground attacks"),
+		_ => w.Text("WIKI_KINDS_NAVAL_BOMBING", "Attacks on shipping"),
+	};
+
+	/// <summary>Where battles of a kind were fought, after "all": "on land", "at sea", "in the air".</summary>
+	private static string KindPlace(CWikiWords w, ECombatKind kind) => kind switch
+	{
+		ECombatKind.Land => w.Text("WIKI_ON_LAND", "on land"),
+		ECombatKind.Naval => w.Text("WIKI_AT_SEA", "at sea"),
+		_ => w.Text("WIKI_IN_THE_AIR", "in the air"),
+	};
+
+	/// <summary>What a kind of battle's cost is counted in, a column's heading.</summary>
+	private static string CostHeading(CWikiWords w, ECombatKind kind) => kind switch
+	{
+		ECombatKind.Land or ECombatKind.LandBombing => w.Text("WIKI_COL_MEN_LOST", "Men lost"),
+		ECombatKind.Naval or ECombatKind.NavalBombing => w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
+		_ => w.Text("WIKI_COL_AIR_LOST", "Air strength lost"),
+	};
+
 	/// <summary>
 	/// The bloodiest battles of a war or a campaign, a section of their body as both have it: each with its dates, its
-	/// victor and the men lost, and a link to the list of every battle.
+	/// victor and the men lost, and a link to the list of every battle. Null where no battle on land cost a man.
 	/// </summary>
-	public static CWikiSection MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count)
+	public static CWikiSection? MajorBattles(CWikiRecord r, IEnumerable<int> battles, CWikiAddress all, int count)
 	{
 		CWikiWords w = r.Words;
+		List<int> bloodiest = battles.Where(b => r.Eng(b).Kind == ECombatKind.Land && r.LandMenLost(b) > 0).OrderByDescending(r.LandMenLost).Take(10).ToList();
+		if (bloodiest.Count == 0)
+		{
+			return null;
+		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_MAJOR_BATTLES", "Major battles"));
 		section.Text(Join(Plain(w.Text("WIKI_MAJOR_LEAD", "The bloodiest battles on land; ")),
 			new List<CWikiRun> { new(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", CWikiWords.Figure(count))), all) },
 			Plain(w.Text("WIKI_IN_A_LIST", " are in a list of their own."))));
+		section.Blocks.Add(new CWikiBlock { Table = BattleTable(r, bloodiest) });
+		return section;
+	}
+
+	/// <summary>Battles in a table as a war's major battles are: its name, dates, victor - flag and country - and men lost.</summary>
+	public static CWikiTable BattleTable(CWikiRecord r, IEnumerable<int> battles)
+	{
+		CWikiWords w = r.Words;
 		var table = new CWikiTable();
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
 			(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
-		foreach (int battle in battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).OrderByDescending(r.LandMenLost).Take(10))
+		foreach (int battle in battles)
 		{
-			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)),
-				Plain(VictorName(r, battle)), Plain(CWikiWords.Figure(r.LandMenLost(battle))) }, false));
+			long men = r.LandMenLost(battle);
+			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), VictorCell(r, battle),
+				Plain(men == 0 ? "–" : CWikiWords.Figure(men)) }, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table });
-		return section;
+		return table;
 	}
 
 	/// <summary>A battle's victor as a table names it: the winning camp's adjective, else inconclusive or ongoing.</summary>
@@ -115,4 +202,14 @@ public static class CWikiBattlesPage
 	/// <summary>A link to a campaign's page.</summary>
 	public static List<CWikiRun> CampaignLink(CWikiRecord r, CWikiCampaign c) =>
 		new() { new CWikiRun(c.Display, new CWikiAddress(EWikiKind.Campaign, c.Id.ToString())) };
+
+	/// <summary>
+	/// A battle's victor in a table's cell: the winning camp's first country, its flag and name - where both camps are
+	/// "Chinese", the adjective says nothing - else inconclusive or ongoing.
+	/// </summary>
+	public static List<CWikiRun> VictorCell(CWikiRecord r, int battle)
+	{
+		int victor = r.Victor(battle);
+		return victor != 0 ? Country(r, r.CampCountries(battle, victor).FirstOrDefault() ?? "") : Plain(VictorName(r, battle));
+	}
 }
