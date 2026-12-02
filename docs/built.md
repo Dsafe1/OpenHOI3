@@ -121,6 +121,10 @@ history: `git show 257ed568:CLAUDE.md`.
 - an enhanced game's playthrough record, 2026-12-01: what happened to every unit, brigade, battle, convoy raid, leader, war and country, as tables with indexes in the game and its save, a unit's removal and a loss told with why, and the questions a mod's page asks through `OpenHOI3.Playthrough` (`playthrough.md`)
 - The Wiki, 2026-12-02: an in-game encyclopedia of the playthrough - a main page and a page for every war, campaign, battle, commander, unit, ship, province, encirclement and country, prose first with a chapter of statistics, battles counted, named and decided as an encyclopedia does, sortable lists, portraits and counter symbols, addresses to share and search; on F9, Shift+F9 for what is selected, and a W in the top right corner (`wiki.md`)
 - The Wiki open to mods, 2026-12-02: a mod window's pages are pages of the Wiki drawn by their own Lua, a mod writes articles (`script/openhoi/wiki/`) and adds sections to the Wiki's pages, and a page opens the Wiki (`OpenHOI3.Wiki.Open`) - `wiki.md`, section 6
+- The Wiki's pages made readable, 2026-12-02: every page read by a reviewer and reworked - a floating infobox, a
+  history and a war's course as timelines in year folds with events opening in place, research by folder, tables that
+  show 10 to 25 rows first, flags alone in narrow columns, short dates in cells, losses a side at a time, nothing shown
+  that says nothing; the main page's boxes as timelines and lists, a page of a search's results (`wiki.md`, sections 4-5)
 
 ## The diary
 

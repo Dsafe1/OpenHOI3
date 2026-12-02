@@ -267,17 +267,39 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh - over the page, its text left and
-its infobox right. In running text - a lead, a section's paragraphs - countries carry no flags and a page is linked the
+bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh - over the page. **The infobox
+floats** at the top right, 300 wide, as an encyclopedia's does: what starts beside it is as wide as what is left, what
+starts below it takes the page's width, so a long table under it is not squeezed; in a window under 640 wide it comes
+after the lead, centred. A page with no infobox (`CWikiPage.HasInfobox`: the lists, the search's results) has none. A
+main page is two columns of boxes, the first the wider, in a window 820 wide or more, else one; a box's heading on an
+amber band, every kind of block under it, each of its paragraphs linking what it names. Section headings have a faint
+rule at the body's width; the statistics' sections none. In running text - a lead, a section's paragraphs - countries carry no flags and a page is linked the
 first time it is named, as an encyclopedia does; tables and the infobox keep both. A link is coloured, underlined whole
 while the mouse is over it; bold is drawn bold, twice a pixel apart, the typeface having no bold of its own; the
 infobox's title is larger and bold, its labels bold, a label too long for its column with its value under it. Flags from
 `gfx/flags/<TAG>.tga`; a picture at the top of the infobox, by a file's path or a sprite's name
 (`CSession.PictureLookup`); charts at the window's width with a value axis and time ticks of months or years as the
 span suits, up to four lines. A table's figure columns are as wide as their widest figure; a sortable table sorts by a
-heading's click, again the other way. A run with a text behind it - an event - opens and shuts as the button goes down,
-by the window's own count of what is open: the library's tree node opens on the press over its arrow and on the release
-over its label, and one click opened and shut it again. A new page opens at its top. The mouse's back and forward
+heading's click, again the other way. What a page builds its sections of (`CWikiBlock`), each drawn with a small gap after it and none inside it:
+- a **timeline** (`CWikiTimeline`): two columns, the date muted and at least as wide as "30 September" so that the
+  years of one history line up, left blank where the entry before gave the same date; the entry beside it, flags and
+  every link drawn;
+- a **list** (`CWikiList`): a bullet an item, hanging, or inline, "A, B, C and 12 more", the rest on a click;
+- a **fold** (`CWikiFold`): a triangle, an amber label and a muted count ("1939  15 entries") that open and shut the
+  blocks under it;
+- a **table** with `Cap` shows that many rows - after its sort - and "Show all N" under it, "Show fewer" once open; a
+  total row stays last however it is sorted; a `Fit` table is as wide as its words, which never wrap; a table with no
+  rows is not drawn. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
+  and a sorted one has an arrow drawn, not a glyph;
+- a run `FlagOnly` is a country's flag alone, its name on hover, a link; a run `Muted` is greyed.
+An entry or a run with a text behind it - an event - is a triangle and its words, in its line, costing no line while
+shut; a click on either opens the text under it, muted, a faint bar beside it. What is open, folded or shown in full
+is the window's own count, by page and place, so it stays while the page is read; a click acts as the button goes
+down - the library's tree node opened on the press over its arrow and on the release over its label, and one click
+opened and shut it again. A new page opens at its top. The search's names - ten as one types, a row a page, its kind on
+the right - are a list over the page under the address box; the arrows choose one, Enter or a click opens it, Escape
+shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). "Copied"
+and "Nothing found" go after three seconds. The mouse's back and forward
 buttons and Alt with an arrow step back and forward. The window is kept on the screen. A page is made only while the
 game runs no hours (`CSession.GameBusy`), and kept and drawn every frame; it is made again on Refresh and on every move.
 A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
