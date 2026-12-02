@@ -3037,6 +3037,10 @@ public partial class CSession : Node
 			_wikiPress = false;
 			return taken;
 		}
+		// A release is taken only for the press just before it: one the window consumed - it opened under the pointer and
+		// had the release for its own - leaves the flag set, and the next plain click's release would be kept from the
+		// screens under it.
+		_wikiPress = false;
 		// The element under the pointer, where the press is: one held while hours ran is given out after the pointer may
 		// have moved on, and then it is the click it was.
 		Control? under = GetViewport().GuiGetHoveredControl();

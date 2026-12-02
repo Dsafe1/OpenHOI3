@@ -55,6 +55,13 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
     before; the tooltips' Alt (the wheel over a long one, an event's or a decision's lists whole, `tooltips.md` and
     `scripttext.md`) asks no click. The Wiki's own window keeps its clicks and its Alt with an arrow.
   - **A faithful game takes nothing**: there an Alt and a click is the click it was.
+  - **A release is taken only for the press just before it.** Every press clears the mark an Alt and a click left
+    (`CSession.WikiClick`), before Alt and the element are asked: where the window opened under the pointer and took the
+    release as its own, the mark was left set and swallowed the next plain click's release - a top bar button pressed
+    and never let go, the map keeping its press and drawing a selection box (found in review, 2026-12-02). Checked on
+    the diplomacy screen of the 1938 save: an Alt and a click on Albania's row held 0.3 s, the Wiki closed, then a plain
+    click on the top bar's Production opens production; before the change it stayed on diplomacy; the control, the plain
+    click alone, opens it. The run fed the library the scripted pointer, which `--click=` does not (section 5).
 
 ## 2. Battles, as an encyclopedia counts them
 
