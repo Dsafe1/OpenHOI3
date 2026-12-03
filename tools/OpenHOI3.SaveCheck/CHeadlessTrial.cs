@@ -37,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -113,7 +113,9 @@ internal static class CHeadlessTrial
 		// itself is made by the folders' (CToolRules).
 		CToolRules.Apply(state, args);
 		// inturn: the AI's passes that run their countries side by side run them in turn, which should come out the same.
-		state.AiInTurn = args.Contains("inturn");
+		// firstlate: in turn too, with the unit AI's first countries' passes as late as they can be - the same again.
+		state.AiFirstLate = args.Contains("firstlate");
+		state.AiInTurn = args.Contains("inturn") || state.AiFirstLate;
 		// statistics: every country's figures kept each day, and the record's size told at the end.
 		state.Statistics.Forced = args.Contains("statistics");
 		// seed=N: another game of the same start. watch=TAG,TAG: those countries' hold on their land each midnight.

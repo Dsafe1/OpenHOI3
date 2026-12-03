@@ -58,6 +58,54 @@ public sealed class CAiRun
 		return t_current is { } run && run.Country.Tag != unit.Owner;
 	}
 
+	private System.Threading.ManualResetEventSlim? _given;
+	private Action? _whenAwaited;
+
+	/// <summary>
+	/// The runs of the same pass whose orders of the hour this one reads as given, and not as the hour began: before it
+	/// reads where one of their units is bound it waits for them (<see cref="AwaitOrdersOf"/>). None for such a run itself.
+	/// </summary>
+	public IReadOnlyList<CAiRun>? ReadsAsGiven { get; set; }
+
+	/// <summary>
+	/// Makes this the run of a country whose orders of the hour the pass's other runs read as given: they wait at
+	/// <see cref="AwaitOrdersOf"/> until <see cref="OrdersGiven"/>. <paramref name="whenAwaited"/> is called, on the
+	/// waiting run's thread, each time one is about to wait.
+	/// </summary>
+	public void GivesOrders(Action? whenAwaited = null)
+	{
+		_given = new System.Threading.ManualResetEventSlim(false);
+		_whenAwaited = whenAwaited;
+	}
+
+	/// <summary>The country's orders of the hour are given, or its pass is over without: the runs waiting for them go on.</summary>
+	public void OrdersGiven()
+	{
+		_given?.Set();
+	}
+
+	/// <summary>
+	/// Before another country's pass reads where a unit's own AI has it bound: where the unit's country is one whose
+	/// orders of the hour the pass reads as given, the thread waits until they are. So the passes may run side by side
+	/// with that country's, and read of it what they read when it ran before them all.
+	/// </summary>
+	public static void AwaitOrdersOf(Units.CUnit unit)
+	{
+		if (t_current is not { ReadsAsGiven: { } firsts })
+		{
+			return;
+		}
+		for (int index = 0; index < firsts.Count; index++)
+		{
+			CAiRun first = firsts[index];
+			if (first._given is { IsSet: false } given && first.Country.Tag == unit.Owner)
+			{
+				first._whenAwaited?.Invoke();
+				given.Wait();
+			}
+		}
+	}
+
 	/// <summary>The run's generator, made at its first draw: the game's seed, the hour, the country and the pass.</summary>
 	public CRandom Random
 	{
@@ -108,6 +156,8 @@ public sealed class CAiRun
 	/// </summary>
 	public void Finish()
 	{
+		_given?.Dispose();
+		_given = null;
 		int first = State.LastUnitId + 1;
 		State.LastUnitId += Taken;
 		Func<int, int> real = id => IsStandIn(id) ? first + (id - FirstStandIn) : id;

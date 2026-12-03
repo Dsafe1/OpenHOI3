@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Countries;
 
@@ -36,7 +37,8 @@ public static class CUnitAiPass
 				unit.AiBoundAtHour = unit.AiBound;
 			}
 		}
-		var sideBySide = new List<Ai.CAiRun>();
+		var firsts = new List<Ai.CAiRun>();
+		var others = new List<Ai.CAiRun>();
 		foreach (CCountry country in state.Countries)
 		{
 			country.UnitAi.InRevolt = revolting.Contains(country.Tag);
@@ -45,17 +47,37 @@ public static class CUnitAiPass
 			{
 				continue;
 			}
-			var run = new Ai.CAiRun(state, country, Salt);
-			if (country.Index > FirstOnMainThread)
-			{
-				sideBySide.Add(run);
-				continue;
-			}
-			run.Run((s, c) => Run(s, c, hour));
-			run.Finish();
-			ShowOrdersOfTheHour(country);
+			(country.Index > FirstOnMainThread ? others : firsts).Add(new Ai.CAiRun(state, country, Salt));
 		}
-		RunSideBySide(state, sideBySide, hour);
+		if (firsts.Count + others.Count == 0)
+		{
+			return;
+		}
+		// What a pass asks for that is made on first use, and would be made by the first to ask, is made before them all.
+		_ = state.Positions;
+		Supply.CSupplyNetworks.Refresh(state);
+		Action<CGameState, CCountry> pass = (s, c) => Run(s, c, hour);
+		foreach (Ai.CAiRun run in others)
+		{
+			run.ReadsAsGiven = firsts;
+		}
+		if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || firsts.Count + others.Count == 1)
+		{
+			RunInTurn(firsts, others, pass, firstsLate: state.AiFirstLate);
+		}
+		else
+		{
+			RunSideBySide(firsts, others, pass);
+		}
+		// What each posted, and the numbers each took, in the countries' order.
+		foreach (Ai.CAiRun run in firsts)
+		{
+			run.Finish();
+		}
+		foreach (Ai.CAiRun run in others)
+		{
+			run.Finish();
+		}
 	}
 
 	/// <summary>The salt of the unit pass's runs' generators (<see cref="Ai.CAiRun"/>).</summary>
@@ -65,50 +87,137 @@ public static class CUnitAiPass
 	private const int Workers = 8;
 
 	/// <summary>
-	/// The passes of every country after the main thread's first, side by side on worker threads, as the original's: each
-	/// reads the world as the main thread's countries left it, and what each posts is put after the rest in the countries'
-	/// order once all are done - so it comes out as their passes in turn would. What a pass asks for that is made on first
-	/// use, and would be made by the first to ask, is made before (<c>docs/mechanics/agents.md</c>, section 2, *Ours*).
-	/// In turn instead where the game asks for it, and where a tool traces the AI or plays back the original's draws.
+	/// The passes of the main thread's first countries, one after another, each one's orders of the hour shown to the rest
+	/// as its pass ends (<see cref="ShowOrdersOfTheHour"/>) - and the runs waiting for them let go, whether it ended well
+	/// or not.
 	/// </summary>
-	private static void RunSideBySide(CGameState state, List<Ai.CAiRun> runs, int hour)
+	private static void RunFirsts(List<Ai.CAiRun> firsts, Action<CGameState, CCountry> pass)
 	{
-		if (runs.Count == 0)
+		try
 		{
+			foreach (Ai.CAiRun run in firsts)
+			{
+				run.Run(pass);
+				ShowOrdersOfTheHour(run.Country);
+				run.OrdersGiven();
+			}
+		}
+		finally
+		{
+			// A pass that threw leaves nobody waiting, for it or for those after it.
+			foreach (Ai.CAiRun run in firsts)
+			{
+				run.OrdersGiven();
+			}
+		}
+	}
+
+	/// <summary>
+	/// The passes one after another on the game's own thread: the main thread's first countries', then the rest in the
+	/// countries' order. With <paramref name="firstsLate"/> the first countries' are made as late as they can be - when a
+	/// pass first reads one of their orders, or after all the rest - which should come out the same, hash for hash: a check
+	/// that nothing but those orders is read of a pass that is still running. They are then made on a thread of their own,
+	/// the waiting pass's scratch lists being its thread's.
+	/// </summary>
+	private static void RunInTurn(List<Ai.CAiRun> firsts, List<Ai.CAiRun> others, Action<CGameState, CCountry> pass, bool firstsLate)
+	{
+		if (!firstsLate)
+		{
+			RunFirsts(firsts, pass);
+			foreach (Ai.CAiRun run in others)
+			{
+				run.Run(pass);
+			}
 			return;
 		}
-		_ = state.Positions;
-		Supply.CSupplyNetworks.Refresh(state);
-		if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || runs.Count == 1)
+		bool made = false;
+		void Make()
 		{
-			foreach (Ai.CAiRun run in runs)
+			if (!made)
 			{
-				run.Run((s, c) => Run(s, c, hour));
+				made = true;
+				System.Threading.Tasks.Task.Run(() => RunFirsts(firsts, pass)).GetAwaiter().GetResult();
 			}
 		}
-		else
+		foreach (Ai.CAiRun run in firsts)
 		{
-			var options = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Workers };
-			try
+			run.GivesOrders(Make);
+		}
+		foreach (Ai.CAiRun run in others)
+		{
+			run.Run(pass);
+		}
+		Make();
+	}
+
+	/// <summary>
+	/// The countries' passes side by side, as the original's: the main thread's first countries' on the game's thread, every
+	/// other's on worker threads beside them. Each reads the world as the hour's passes found it, but for where the first
+	/// countries' units are bound, which a pass waits for (<see cref="Ai.CAiRun.AwaitOrdersOf"/>) and so reads as given; and
+	/// what each posts is put on the queue in the countries' order once all are done - so it comes out as their passes in
+	/// turn would (<c>docs/mechanics/agents.md</c>, section 12). A thread that waits starts another in its place, so
+	/// the first countries' allies waiting for them do not hold the rest up. What the game's thread waits for is the
+	/// passes, each taken once by whichever thread is free: a thread that comes to it late finds none left.
+	/// </summary>
+	private static void RunSideBySide(List<Ai.CAiRun> firsts, List<Ai.CAiRun> others, Action<CGameState, CCountry> pass)
+	{
+		int next = -1;
+		int over = 0;
+		System.Runtime.ExceptionServices.ExceptionDispatchInfo? failed = null;
+		var allOver = new System.Threading.ManualResetEventSlim(others.Count == 0);
+		void Pull()
+		{
+			for (int at; (at = System.Threading.Interlocked.Increment(ref next)) < others.Count;)
 			{
-				System.Threading.Tasks.Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, runs.Count, 1), options,
-					range =>
+				try
+				{
+					// After a pass has thrown the rest are not made, only counted.
+					if (System.Threading.Volatile.Read(ref failed) is null)
 					{
-						for (int i = range.Item1; i < range.Item2; i++)
-						{
-							runs[i].Run((s, c) => Run(s, c, hour));
-						}
-					});
-			}
-			catch (System.AggregateException failed) when (failed.InnerExceptions.Count >= 1)
-			{
-				System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed.InnerExceptions[0]).Throw();
+						others[at].Run(pass);
+					}
+				}
+				catch (Exception exception)
+				{
+					System.Threading.Interlocked.CompareExchange(ref failed,
+						System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception), null);
+				}
+				finally
+				{
+					if (System.Threading.Interlocked.Increment(ref over) == others.Count)
+					{
+						allOver.Set();
+					}
+				}
 			}
 		}
-		foreach (Ai.CAiRun run in runs)
+		void Start()
 		{
-			run.Finish();
+			if (System.Threading.Volatile.Read(ref next) < others.Count - 1)
+			{
+				System.Threading.ThreadPool.UnsafeQueueUserWorkItem(_ => Pull(), null);
+			}
 		}
+		foreach (Ai.CAiRun run in firsts)
+		{
+			run.GivesOrders(Start);
+		}
+		for (int worker = 1; worker < Workers && worker <= others.Count; worker++)
+		{
+			System.Threading.ThreadPool.UnsafeQueueUserWorkItem(_ => Pull(), null);
+		}
+		try
+		{
+			RunFirsts(firsts, pass);
+		}
+		catch (Exception exception)
+		{
+			System.Threading.Interlocked.CompareExchange(ref failed,
+				System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception), null);
+		}
+		Pull();
+		allOver.Wait();
+		failed?.Throw();
 	}
 
 	/// <summary>

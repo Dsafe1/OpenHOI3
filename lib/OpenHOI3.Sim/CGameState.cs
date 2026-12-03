@@ -794,6 +794,13 @@ public sealed class CGameState
 	public bool AiInTurn { get; set; }
 
 	/// <summary>
+	/// With <see cref="AiInTurn"/>: the unit AI's first countries, whose orders of the hour the rest read as given, have
+	/// their passes made as late as they can be and not first - a check's other extreme, which should come out the same
+	/// (<c>Agents.CUnitAiPass</c>). Changes nothing the AI does.
+	/// </summary>
+	public bool AiFirstLate { get; set; }
+
+	/// <summary>
 	/// The changes of law the install's Lua posted as a new game was set up, waiting on the queue until the game's two
 	/// first days are run; empty at any other time (<c>docs/mechanics/politics.md</c>, section 12).
 	/// </summary>

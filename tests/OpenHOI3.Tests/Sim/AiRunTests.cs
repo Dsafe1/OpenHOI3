@@ -74,6 +74,39 @@ public class AiRunTests
 	}
 
 	[Fact]
+	public void A_run_waits_for_the_orders_of_a_country_it_reads_as_given()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		var division = new CUnit(EUnitKind.Division, Ger) { Id = 1, Location = 1, AiBound = -1, AiBoundAtHour = -1 };
+		germany.Units.Add(division);
+		var first = new CAiRun(state, germany, 1);
+		var later = new CAiRun(state, state.Country(Ita)!, 1) { ReadsAsGiven = new[] { first } };
+		int awaited = 0;
+		first.GivesOrders(() => System.Threading.Interlocked.Increment(ref awaited));
+
+		// Germany's own pass reads its division at once, and nobody waits for a country that gives no orders first.
+		first.Run((_, _) => Assert.Equal(0, OpenHOI3.Sim.Agents.CAgentUnits.Destination(division)));
+		Assert.Equal(0, awaited);
+
+		int read = -1;
+		Task reading = Task.Run(() => later.Run((_, _) => read = OpenHOI3.Sim.Agents.CAgentUnits.Destination(division)));
+		Assert.True(System.Threading.SpinWait.SpinUntil(() => System.Threading.Volatile.Read(ref awaited) == 1, 10000));
+		Assert.False(reading.IsCompleted);
+
+		// The orders are given, shown as the pass ends, and the waiting run let go: it reads them as given.
+		first.Run((_, _) => division.AiBound = 1);
+		division.AiBoundAtHour = division.AiBound;
+		first.OrdersGiven();
+		Assert.True(reading.Wait(10000));
+		Assert.Equal(1, read);
+
+		// Once given, nothing waits.
+		later.Run((_, _) => Assert.Equal(1, OpenHOI3.Sim.Agents.CAgentUnits.Destination(division)));
+		Assert.Equal(1, awaited);
+	}
+
+	[Fact]
 	public void A_runs_draws_are_its_own_and_the_same_on_any_thread()
 	{
 		CGameState state = World();

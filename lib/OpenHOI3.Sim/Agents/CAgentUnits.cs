@@ -142,7 +142,12 @@ public static class CAgentUnits
 	{
 		// Another country's pass sees where the AI had the unit bound as the hour's passes began: what this one has sent it
 		// to is its own until the queue runs (moving.md, section 7.3).
-		return Destination(unit, Ai.CAiRun.IsForeign(unit) ? unit.AiBoundAtHour : unit.AiBound);
+		if (!Ai.CAiRun.IsForeign(unit))
+		{
+			return Destination(unit, unit.AiBound);
+		}
+		Ai.CAiRun.AwaitOrdersOf(unit);
+		return Destination(unit, unit.AiBoundAtHour);
 	}
 
 	private static int Destination(CUnit unit, int aiBound)
@@ -172,6 +177,7 @@ public static class CAgentUnits
 	/// </summary>
 	public static int MovementDestinationAtHour(CUnit unit)
 	{
+		Ai.CAiRun.AwaitOrdersOf(unit);
 		return unit.Order == EUnitOrder.SupportAttack ? 0 : Destination(unit, unit.AiBoundAtHour);
 	}
 

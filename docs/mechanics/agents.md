@@ -711,7 +711,8 @@ country's units (`expeditions.md`, section 6), are not touched.
 
 - **The pass runs as one step of the hour, after the ministers**, where the original runs each country's ministers and
   agents together on a worker thread from the frame after the hour. **Since 2026-11-21 its countries run side by side**
-  too, at most eight at once: the main thread's first, REB and Germany, in turn as before (`moving.md`, section 7.3), then
+  too, at most eight at once: the main thread's first, REB and Germany, in turn as before (`moving.md`, section 7.3) -
+  until 2026-12-03, below - then
   every other on worker threads, each reading the world as those left it - which is what a country's pass read in turn,
   since what one posts waits on the queue and where it has bound its units is read by the others as the hour began
   (`CAiRun`, `CUnitAiPass.RunSideBySide`). So that a game runs the same on every machine and however the threads fall:
@@ -734,6 +735,23 @@ country's units (`expeditions.md`, section 6), are not touched.
   is taken off them; a new game of that date had agreed for sixteen days before. `OpenHOI3.SaveCheck pairdiff <install>
   <save> [hours]` loads a save twice, plays one side by side and one in turn hour by hour, and at the first hour they part
   tells the first command that differs, the hash's figures and the two states field by field - how this was found.
+  **Since 2026-12-03 Germany's pass runs beside the others too**, on the game's thread while the rest run on the
+  workers, and no longer before them all. What the others read of it is as before - its orders of the hour as given
+  (`moving.md`, section 7.3): a pass that asks where a German unit is bound waits there until Germany's pass is over and
+  its orders are shown (`CAiRun.AwaitOrdersOf`, asked by `CAgentUnits.Destination` and `MovementDestinationAtHour`),
+  and a thread that waits starts another in its place, so the waiting allies hold nobody up. Nothing else of a pass
+  still running is read by another - the same rule the workers' passes already kept among themselves. Measured first:
+  from the 1941 bookmark the Soviet Union's, Japan's, Britain's and the United States' passes never ask where a German
+  unit is bound; Italy's, Hungary's, Finland's, Romania's, Bulgaria's and Croatia's do, Italy's about a third of the
+  way through its own. **Checked three ways, which should agree hash for hash**: side by side; `inturn`,
+  Germany's first and the rest after it on one thread; and `headless ... firstlate`, in turn with Germany's pass made
+  as late as it can be - when a pass first waits for it, or after all the rest - which would show anything but its
+  orders read of it. On 2026-12-03 all three gave the hashes of the build before for 20 days from 22 June 1941, 20
+  from 1 September 1939 and 31 from 1 January 1936, and BlackICE's first 14 days side by side and `firstlate`. The
+  pass took 18.2 ms an hour before and 14.1 after on a busy machine, 11.8 and 9.3 on a quiet one (five days from the
+  1941 bookmark, Sweden played). **What is left is one country's own hour**: the passes are uneven, Germany's 77 ms
+  in one hour of a day and under a millisecond in most, the Soviet Union's 40 ms in another, and an hour is as long
+  as its longest pass - which running countries side by side cannot shorten.
 - **The first of equals by the order things were made**, as in `theatres.md`.
 - **A fleet's way to port at war** is any port, the original's route test at war not read.
 - **A group of one wing is passed over for the split only**, and may still look for another to join: the reading has it

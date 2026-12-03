@@ -138,6 +138,37 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   the foreign minister asking every decision's conditions for every country at its hour (4%); `UnitsInOrder` sorting
   its list at each of forty callers (2%); and the scripts' objects made anew at each push (6%). The profiler left
   running is itself about 1.5% of the processor's time.
+- **A war of June 1941, 2026-12-03** - the base game from the 1941 bookmark, Sweden played, five days after three
+  (`OpenHOI3.SaveCheck profile <install> 5 SWE from=1941.6.22 warm=3`), with a sample of the processor's time beside
+  it. A day took about 1,070 ms on a quiet machine; three steps were seven tenths of the hour - the units' movement
+  with the theatres 12.0 ms, the unit AI 11.8, what countries know 6.9 - and each had something a war brings out.
+  Four things came of it, together the state's hash the same every midnight as the build before - 20 days from 22
+  June 1941, 20 from 1 September 1939, 31 from 1 January 1936, and BlackICE's first 14:
+  - **Germany's pass of the unit AI runs beside the other countries'**, where it ran before them all: a pass that
+    asks where a German unit is bound waits for Germany's orders, and only Germany's allies ask
+    (`docs/mechanics/agents.md`, section 12). The step 11.8 ms an hour to 9.3; 18.2 to 14.1 with other work on the
+    machine;
+  - **a country is found by its tag as a number**, where every asking hashed the tag's letters blind to case: about
+    3% of the processor's time, in every step (`CGameState.Country`). A tag written in another case is found by
+    name as before;
+  - **radar's part of the knowledge rebuild asks each listening country's figures once** - its decryption, its
+    boosts, its radars' levels - where it asked them by name for every province (`CRadarIntel`), and the rebuild
+    raises a province once for a run of neighbours one country holds, the same raise again changing nothing. An
+    hour that changes who holds a province rebuilds the whole, so in a war this is most hours: the hour's step
+    6.9 ms to 3.6, the day's rebuild 14.8 ms to 6.4;
+  - **the supply network is made faster**: what scoring a depot asked for every province near every province -
+    the area of its owner's capital, whether it is its holder's seat - is found once a making, each province's
+    step once, the roads' building once, and the walks keep their stacks (`CSupplyNetworks`). It is made about
+    twelve times a day in that war, some 20 ms each before, every one of them read; the movement's step, which
+    makes most of them as provinces fall, 12.0 ms an hour to 10.9.
+
+  The day about 1,070 ms to about 900 on the quiet machine, 1,790 to 1,370 on the busy one.
+  **What the look also found, and left**: the unit AI's hour is as long as its longest country's pass, and the
+  passes are uneven - Germany's 77 ms in one hour of a day, the Soviet Union's 40 in another - so more threads give
+  nothing more there, and the next gain is those passes' own work (the sea targets, the sealift, the routes found
+  for the land block); the table of distances by sea is measured a row at a time as rows are first asked for,
+  about a second in all over a game's first days, which the map cache's `navaldist.bin` could give at once; and the
+  units' movement itself, a unit after another by the original's order.
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part
