@@ -131,11 +131,24 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   August's (until 2026-12-02 a month was counted where it closed up to 31 days before the first hour, and not where it
   closed after the last).
 - **A unit's road** (`unit_moved`): where it was made, then each province it moved to; its length the steps' distances
-  between province centres, the map's width (`CGameState.MapWidth`) taken as the earth's girth - a measure, not a
-  survey. The map's east edge is beside its west, so a step is measured the shorter way round, as the game measures a
-  distance (`CMapDistance`): a step across the date line from 5,580 to 22, of a map 5,616 across, is 58 pixels, some
-  410 km. Until 2026-12-02 it was taken across the map's face, nearly 40,000 km: in the vanilla game to 1940 Ceylon Command's
-  road came to 54,650 km where it is 15,250, and the main page's furthest division was another's.
+  between province centres in the game's kilometres, four to a pixel, as the original measures how far apart two
+  provinces are (`CMapDistance`: a province's "km from" in its tooltip, an air unit's range) and as a unit's speed in
+  kilometres an hour covers them - a measure, not a survey. The map's east edge is beside its west, so a step is
+  measured the shorter way round: a step across the date line from 5,580 to 22, of a map 5,616 across, is 58 pixels,
+  232 km. Until 2026-12-02 it was taken across the map's face, nearly 40,000 km: in the vanilla game to 1940 Ceylon
+  Command's road came to 54,650 km where it was then 15,250, and the main page's furthest division was another's.
+  Until 2026-12-03 the map's width was taken as the earth's girth, some 7.1 km a pixel: 1.8 times the game's own figure,
+  and - the map's rows stretched north and south away from the equator - some 1.5 times too far in Europe and the North
+  Atlantic (Berlin to München 745 km, London to Paris 541). *Measured*, on the BlackICE game of 1936-1948, when the
+  Thor (HSK-4)'s 2,044,320 km were reported absurd: no step of its 5,862 is a jump - each is to a neighbouring sea zone
+  or a port, at 20 to 60 of the old kilometres an hour, the fastest a strait or a port; no raid places it anywhere
+  (`CConvoyRaid` fights where the raider is). It was under way: 58,114 of its 68,567 hours in sea zones, a zone every
+  ten hours, at 19.7 of the game's kilometres an hour against a convoy raider's `maximum_speed` of 17 - the AI keeps a
+  raider patrolling the convoy routes. So the figure is the game's, 1,145,940 km now. The same in the other fleets
+  checked: the Koninklijke Vloot NEI's light cruisers 1,261,760 km (2,250,930 before; 25 km/h at sea against 28), a
+  long-range submarine fleet 446,720 (796,930), a light carrier fleet 125,760 (224,360), a heavy cruiser fleet 501,810 (895,220); in the
+  vanilla game to 1940 the II. Unterseebootsflotte 51,030 (91,030) and the Home Fleet 84,240 (150,280). A division's road too:
+  the 10. Infanterie-Division's 2,910 km are 1,630.
 
 ## 3. Addresses and search
 
