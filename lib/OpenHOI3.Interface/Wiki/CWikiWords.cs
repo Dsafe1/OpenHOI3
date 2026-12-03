@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -218,22 +217,9 @@ public sealed class CWikiWords
 	}
 
 	/// <summary>
-	/// A commander's trait by its key: the game's name for it, or - for a key its localisation lacks, as a mod's may
-	/// (BlackICE localises "german_tag" for its trait "GER_tag") - its words, a country's tag as the country's adjective:
-	/// "German tag".
+	/// A commander's trait by its key: the game's name for it, or the key itself where the localisation lacks it, as the
+	/// game shows it - BlackICE's trait "GER_tag", localised under "german_tag", is "GER_tag", a missing localisation the
+	/// mod's to see and mend (the user's word, 3 December 2026).
 	/// </summary>
-	public string TraitName(string key)
-	{
-		if (Has(key))
-		{
-			return Game(key);
-		}
-		var words = new List<string>();
-		foreach (string part in key.Split('_', StringSplitOptions.RemoveEmptyEntries))
-		{
-			bool tag = part.Length == 3 && part.All(char.IsUpper) && Has(part + "_ADJ");
-			words.Add(tag ? Game(part + "_ADJ").Trim() : part);
-		}
-		return words.Count == 0 ? key : Capital(string.Join(" ", words));
-	}
+	public string TraitName(string key) => Has(key) ? Game(key) : key;
 }

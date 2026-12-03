@@ -669,9 +669,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   and won, as on his page. Those in service first,
   then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
   Germany build in 21 ms.
-- **Trait** (`wiki://trait/desert_fox`, the game's name for its title - or, for a key the localisation lacks, its words,
-  a country's tag its adjective: BlackICE's "GER_tag", localised under "german_tag", is "German tag" wherever the Wiki
-  names it, `CWikiWords.TraitName`; until 3 December 2026 the key itself; `CWikiTraitPage`): a hatnote to the index; the
+- **Trait** (`wiki://trait/desert_fox`, the game's name for its title - or, for a key the localisation lacks, the key
+  itself, as the game shows it: BlackICE's "GER_tag", localised under "german_tag", is "GER_tag" wherever the Wiki names
+  it, a missing localisation the mod's to mend - the user's word, 3 December 2026, after a day of guessing "German tag"
+  from the key; `CWikiWords.TraitName`, `CWikiTraitPage`): a hatnote to the index; the
   infobox - its services (`allowed_leader`, which only a battle's earning asks: a commander's history gives a trait
   whatever it says), the battles that earn it and the hours each wants ("Land battles (710 hours)", or "No"), the
   commanders who have it now (a link to its category) and how often it was earned in play. The lead: "Desert Fox is a
@@ -1271,7 +1272,7 @@ to it on the frame's thread after.
   total, a battle at a time; a raider's convoy ships apart from the warship it sank out of a battle, its table by
   country, its ports, a convoy's ship with no page and in no category, the raiders' list's words; a wing's counter and
   make-up now, its battles by kind, what it sank, its bases, the enemy's losses, the group named on the sunk ship's
-  page; a merged unit's target and a pocket's loss; a trait's name from its key.
+  page; a merged unit's target and a pocket's loss; a trait the localisation lacks named by its key.
 - `dotnet tools/OpenHOI3.SaveCheck ... wiki` on the BlackICE game of 1936-1948 (1 January 1948), 3 December 2026: the
   Thor (HSK-4) "Convoy ships sunk: 1,116", the raids by country, the convoy ships a month; the 2nd Nav Air wing's five
   submarines sunk in port strikes (the report that it sank the Thor was mistaken: the group that did, USN Patrol
