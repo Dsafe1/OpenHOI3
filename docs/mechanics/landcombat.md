@@ -503,7 +503,17 @@ unit on it gave way and no reserve came up. **Reserves do not save a side by bei
 A unit falling back is nobody's enemy: it starts no battle, is not offered to one, holds no
 ground, walks a tenth faster and is not slowed for want of fuel, and **stops falling back
 where it arrives**. Its ordeal is in section 1: with enemies both where it is and where it is
-going, it is lost.
+going, it is lost. **And every hour, after its organisation, a unit falling back with no way
+left stops falling back** - any unit, wherever it stands (`confirmed`, the original's
+`CUnit::UpdateHourly`, `reversing/findings/FINDINGS-liveread.md`, section 157). That is what
+ends the fall-back of a unit whose way was emptied before it got anywhere: the AI orders a
+headquarters out of a losing defence and, in the same pass, pulls it in to where it already
+stands, so its move and then a halt reach it in one drain - marked falling back by the first,
+its way emptied by the second. Until 2026-12-03 nothing here ended such a fall-back, and the
+unit stood for good, skipped by the AI and nobody's enemy: an observer game of BlackICE
+held 18 to 89 of them in every save from 1940, 31 Soviet units deep in German-held land by
+January 1942; on the fix the 22 of that save and the 14 of October 1941's stop falling back
+within the hour, and none sticks in the thirty days after.
 
 **After the last hour** the battle is gone, and every unit standing in its province looks at
 the province again (section 1). A winning attacker is not standing there: its walk was held

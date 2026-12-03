@@ -294,7 +294,8 @@ public static class COrganisation
 	/// <summary>
 	/// The hourly update of every unit, as far as organisation goes. A unit that is
 	/// fighting gets none back, nor one marching onto enemy ground, nor one aboard a fleet
-	/// at sea (<c>transport.md</c>, section 5).
+	/// at sea (<c>transport.md</c>, section 5). After it, a unit falling back with no way
+	/// left stops falling back.
 	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
@@ -329,6 +330,13 @@ public static class COrganisation
 				}
 				// Then a dropped unit's first hour out of a battle (transport.md, section 13.4).
 				Transport.CAirTransport.Settle(state, unit);
+				// And a unit falling back with no way left stops falling back - one whose way a halt emptied before it got
+				// anywhere would otherwise fall back for ever, untouched by the AI and by every battle (landcombat.md, section 7;
+				// the original's CUnit::UpdateHourly, reversing/findings/FINDINGS-liveread.md, section 157).
+				if (unit.IsRetreating && unit.Path.Count == 0)
+				{
+					unit.IsRetreating = false;
+				}
 			}
 		}
 	}
