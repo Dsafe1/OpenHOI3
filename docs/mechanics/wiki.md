@@ -293,7 +293,12 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   counted: "Croatia has gained 56 provinces from Italy" in Barbarossa, Italy's Yugoslav provinces handed to its allies
   (the maintainer's); its battles, a link to their list, and engagements;
   belligerents, eight a side and "+N more"; its leading countries' heads of state - the one in office as the war began
-  where the record saw him take office before it, else today's - and the foremost commander of each service; losses, a
+  where the record saw him take office before it, else today's - then the leaders of the side's highest headquarters
+  while it was fought (`CWikiWarPage.HeadquartersLeaders`): its theatres where it had any, else its army groups, armies
+  or corps; the leading country's first, then its allies' in the order they joined, of a country the highest rank first
+  and then who held such a command longest; four. Where the record saw no headquarters of the side led, the commander
+  of each service who led most battles, as before 2026-12-03, when that was all of it: air commanders, who fight most,
+  came first (the maintainer's); losses, a
   line for each there was (men, warships, convoy ships). The lead: who went to war with whom, how many countries each
   side had ("Finland stood alone"), its battles by where they were fought, only the places there were any ("23 battles,
   16 of them on land and 7 in the air"). Its **course** as a timeline (short dates, ten shown): its start, the

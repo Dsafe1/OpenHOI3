@@ -21,6 +21,9 @@ public static class CWikiWarPage
 	/// <summary>How many of a side's countries the infobox lists before "+N more".</summary>
 	private const int InfoboxCountries = 8;
 
+	/// <summary>How many of a side's commanders the infobox lists.</summary>
+	private const int InfoboxCommanders = 4;
+
 	/// <summary>A pocket of more than this many men is a step of the war's course.</summary>
 	private const long CoursePocketMen = 50_000;
 
@@ -127,7 +130,7 @@ public static class CWikiWarPage
 			: Join(Lines(r, side.Take(InfoboxCountries)), Plain("\n" + w.Text("WIKI_N_MORE", "+$N$ more", ("N", CWikiWords.Figure(side.Count - InfoboxCountries)))));
 		page.Infobox.Add(new CWikiInfoRow { Left = Capped(side1), Right = Capped(side2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
-		List<CWikiRun> LeaderLines(List<int> leaders) => leaders.Take(3).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
+		List<CWikiRun> LeaderLines(List<int> leaders) => leaders.Take(InfoboxCommanders).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
 		// Its leading countries' heads of state first, as an encyclopedia lists a war's leaders - the one in office as the war
 		// began where the record saw him take office before it, else today's - then its foremost commanders.
 		List<CWikiRun> Heads(string lead)
@@ -150,7 +153,12 @@ public static class CWikiWarPage
 			}
 			return country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var head) ? Minister(r, lead, head.Id) : new();
 		}
-		List<int> Foremost(int side) => new[] { ELeaderType.Land, ELeaderType.Sea, ELeaderType.Air }.SelectMany(t => Commanders(side, t).Take(1)).ToList();
+		// Then its foremost commanders: the leaders of its highest headquarters - its theatres where it had any - by rank
+		// (the maintainer's: battles led put the air commanders, who fight most, first); where the record saw none, the
+		// commander of each service who led most battles.
+		List<int> Foremost(int side) => HeadquartersLeaders(r, members, side, side == 1 ? lead1 : lead2, known ? begun : r.Began, warEnd) is { Count: > 0 } heads
+			? heads
+			: new[] { ELeaderType.Land, ELeaderType.Sea, ELeaderType.Air }.SelectMany(t => Commanders(side, t).Take(1)).ToList();
 		List<CWikiRun> Leaders(string lead, int side)
 		{
 			List<CWikiRun> heads = Heads(lead), commanders = LeaderLines(Foremost(side));
@@ -1148,5 +1156,75 @@ public static class CWikiWarPage
 			default:
 				return null;
 		}
+	}
+	/// <summary>
+	/// The leaders of a side's highest headquarters while the war was fought (<c>docs/mechanics/wiki.md</c>, section 4, the
+	/// war page): of its theatres where its countries had any, else of its army groups, then its armies, then its corps -
+	/// a headquarters the side's by the country that raised it. Its leading country's first, then its allies' in the order
+	/// they joined; of a country, the highest rank first, then who held such a command longest between
+	/// <paramref name="from"/> and <paramref name="to"/>. None where the record saw no headquarters led.
+	/// </summary>
+	public static List<int> HeadquartersLeaders(CWikiRecord r, IReadOnlyDictionary<string, (int Side, long Joined, long Left)> members, int side, string lead,
+		long from, long to)
+	{
+		CPlaythroughTable created = r.T("unit_created"), given = r.T("unit_leader"), removed = r.T("unit_removed");
+		var kinds = new Dictionary<int, EUnitKind>();
+		var raisedBy = new Dictionary<int, string>();
+		for (int row = 0; row < created.Count; row++)
+		{
+			var kind = (EUnitKind)created[row, CWikiRecord.C(created, "kind")];
+			string owner = r.Text(created[row, CWikiRecord.C(created, "owner")]);
+			if (kind <= EUnitKind.Corps && members.TryGetValue(owner, out var m) && m.Side == side && kinds.TryAdd(created[row, CWikiRecord.C(created, "unit")], kind))
+			{
+				raisedBy[created[row, CWikiRecord.C(created, "unit")]] = owner;
+			}
+		}
+		var gone = new Dictionary<int, long>();
+		for (int row = 0; row < removed.Count; row++)
+		{
+			gone.TryAdd(removed[row, CWikiRecord.C(removed, "unit")], removed.Hours[row]);
+		}
+		// Each leader's hours at the head of a headquarters of each kind, within the war.
+		var held = new Dictionary<(int Leader, EUnitKind Kind), long>();
+		var serving = new Dictionary<int, string>();
+		var since = new Dictionary<int, (int Leader, long Hour)>();
+		void Close(int unit, long hour)
+		{
+			if (since.Remove(unit, out var was) && was.Leader != 0)
+			{
+				long hours = Math.Min(hour, to) - Math.Max(was.Hour, from);
+				if (hours > 0)
+				{
+					held[(was.Leader, kinds[unit])] = held.GetValueOrDefault((was.Leader, kinds[unit])) + hours;
+					serving.TryAdd(was.Leader, raisedBy[unit]);
+				}
+			}
+		}
+		for (int row = 0; row < given.Count && given.Hours[row] <= to; row++)
+		{
+			int unit = given[row, CWikiRecord.C(given, "unit")];
+			if (kinds.ContainsKey(unit))
+			{
+				Close(unit, given.Hours[row]);
+				since[unit] = (given[row, CWikiRecord.C(given, "to")], given.Hours[row]);
+			}
+		}
+		foreach (int unit in since.Keys.ToList())
+		{
+			Close(unit, gone.TryGetValue(unit, out long end) ? end : to);
+		}
+		foreach (EUnitKind kind in new[] { EUnitKind.Theatre, EUnitKind.ArmyGroup, EUnitKind.Army, EUnitKind.Corps })
+		{
+			var leaders = held.Where(h => h.Key.Kind == kind && r.State.Leaders.ContainsKey(h.Key.Leader)).ToList();
+			if (leaders.Count > 0)
+			{
+				int Order(int leader) => serving[leader] == lead ? -1 : members.TryGetValue(serving[leader], out var m) ? 0 : 1;
+				long Joined(int leader) => members.TryGetValue(serving[leader], out var m) ? m.Joined : long.MaxValue;
+				return leaders.OrderBy(h => Order(h.Key.Leader)).ThenBy(h => Joined(h.Key.Leader)).ThenBy(h => serving[h.Key.Leader], StringComparer.Ordinal)
+					.ThenByDescending(h => r.State.Leaders[h.Key.Leader].Rank).ThenByDescending(h => h.Value).ThenBy(h => h.Key.Leader)
+					.Select(h => h.Key.Leader).ToList();
+			}
+		}
+		return new List<int>();
 	}
 }
