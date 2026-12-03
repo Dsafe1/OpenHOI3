@@ -37,13 +37,18 @@ public class MovingTests
 		return type;
 	}
 
-	private static CGameState World()
+	private static CGameState World(bool withRebels = false)
 	{
 		CCountry Country(CCountryTag tag, int capital) => new()
 		{
 			Tag = tag, Name = tag.Value, DefinitionFile = "", Capital = capital, Manpower = CFixedPoint.FromInt(100),
 		};
 		var countries = new List<CCountry> { Country(Ger, 6), Country(Pol, 25) };
+		if (withRebels)
+		{
+			// The rebels are a country of a game's, owning nothing, as every running game has them.
+			countries.Insert(0, Country(new CCountryTag(OpenHOI3.Sim.Revolts.CRebelFactions.Rebels), 0));
+		}
 		var neighbours = new Dictionary<int, List<int>>();
 		void Join(int a, int b)
 		{
@@ -917,5 +922,78 @@ public class MovingTests
 		CMovement.Halt(state, division);
 		Assert.Null(division.NotBeforeHour);
 		Assert.Null(division.ArriveNotBeforeHour);
+	}
+
+	/// <summary>
+	/// Germany's 1 to 12 all its theatre's, an agent for it with two divisions, and province 5 held by the rebels with
+	/// nobody in it - as the rising's army has moved on, or was beaten and the province left.
+	/// </summary>
+	private static (CGameState State, CCountry Germany, CAgent Agent) Risen()
+	{
+		CGameState state = World(withRebels: true);
+		CCountry germany = state.Country(Ger)!;
+		for (int id = 1; id <= 12; id++)
+		{
+			state.Province(id).TheatreId = 1;
+		}
+		state.Province(5).Controller = new CCountryTag(OpenHOI3.Sim.Revolts.CRebelFactions.Rebels);
+		var headquarters = new CUnit(EUnitKind.Theatre, Ger) { Id = 1, Location = 10 };
+		var agent = new CAgent(Ger, 1) { Unit = headquarters };
+		germany.UnitAi.Agents.Add(agent);
+		return (state, germany, agent);
+	}
+
+	/// <summary>The units moves were posted for into the province, by the commands' own words: "move unit U to P".</summary>
+	private static List<int> SentTo(CGameState state, int province) => state.Outbox.OfType<CMoveUnitCommand>()
+		.Select(move => move.ToString().Split(' '))
+		.Where(words => words[^1] == province.ToString(System.Globalization.CultureInfo.InvariantCulture))
+		.Select(words => int.Parse(words[2], System.Globalization.CultureInfo.InvariantCulture)).ToList();
+
+	/// <summary>
+	/// A division of Germany's fit to step into enemy land: its supplies come in, and its brigades at the strength they
+	/// have stood at most, so it is not too weak.
+	/// </summary>
+	private static CUnit Supplied(CGameState state, int location)
+	{
+		CUnit unit = Division(state, Ger, location, "infantry_brigade");
+		unit.SuppliesReceived = CFixedPoint.One;
+		foreach (CSubUnit brigade in unit.SubUnits)
+		{
+			brigade.Highest = brigade.Strength;
+		}
+		return unit;
+	}
+
+	[Fact]
+	public void The_answer_at_a_loss_sends_nobody_into_an_empty_province_and_answered_again_sends_one()
+	{
+		(CGameState state, CCountry germany, CAgent agent) = Risen();
+		CUnit idle = Supplied(state, 9);
+		agent.Land.Add(idle);
+
+		// The original's: twice no enemy brigades is none.
+		CProvinceLost.Answer(state, germany, agent, state.Province(5));
+		Assert.Empty(SentTo(state, 5));
+
+		// The fix rebels_answered_daily: an empty province still wants a brigade.
+		CProvinceLost.AnswerRebelHeld(state, germany);
+		Assert.Equal(new[] { idle.Id }, SentTo(state, 5));
+	}
+
+	[Fact]
+	public void Answered_again_a_unit_bound_for_another_rising_is_left_on_its_way()
+	{
+		(CGameState state, CCountry germany, CAgent agent) = Risen();
+		state.Province(2).Controller = new CCountryTag(OpenHOI3.Sim.Revolts.CRebelFactions.Rebels);
+		CUnit bound = Supplied(state, 9);
+		bound.AiBound = 2;
+		CUnit idle = Supplied(state, 12);
+		agent.Land.AddRange(new[] { bound, idle });
+
+		CProvinceLost.AnswerRebelHeld(state, germany);
+
+		// 2 has its unit on the way; 5 is given the idle one, not the one bound for 2.
+		Assert.Empty(SentTo(state, 2));
+		Assert.Equal(new[] { idle.Id }, SentTo(state, 5));
 	}
 }

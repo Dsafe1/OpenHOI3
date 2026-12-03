@@ -395,4 +395,34 @@ public enum EFix
 	/// they stand on the water, out of supply, to the end (docs/mechanics/transport.md, section 5).
 	/// </summary>
 	StrandedAtSea,
+
+	/// <summary>
+	/// A theatre short of divisions is given them from any distance: the donor's pick measures how far each candidate stands
+	/// from the taker's fronts without a cap, and the farthest scores half the nearest rather than nought; a division that
+	/// cannot walk to the taker's headquarters is given only where it weighs no more than all the country's transports
+	/// carry - BlackICE's garrison detachments weigh 9020 against a transport ship's 120. The original
+	/// caps the distance at 1000 and scores the farthest nought, so nothing further than 1000 from the fronts is ever given
+	/// and an overseas theatre - France's Indochina against a rising - stays short for good
+	/// (docs/mechanics/agents.md, section 10.2).
+	/// </summary>
+	BalanceAnyDistance,
+
+	/// <summary>
+	/// Once a day, every province a country the AI runs owns and the rebels hold is answered again as though just lost: its
+	/// agents send units in by the plain way, an empty province wanting one brigade, and a unit already bound for enemy land
+	/// left on its way. A province of one level of infrastructure is still never answered: no land unit may enter it. The
+	/// original answers a rising only at the moment it takes the province, so units busy then, or retaking another province
+	/// first, are never sent again - France's Indochina left two provinces to the rebels for thirteen months
+	/// (docs/mechanics/moving.md, section 7.7).
+	/// </summary>
+	RebelsAnsweredDaily,
+
+	/// <summary>
+	/// The AI's sealift ships a unit on land only where all the country's transports together can lift it. The original
+	/// lists any unit with a target for the sea, so one heavier than every transport - BlackICE's garrison detachment weighs
+	/// 9020 against a ship's 120 - stays listed for good, and its theatre, shipping troops of its own, lends its transports
+	/// to no other: France's Mediterranean theatre kept all but three of its transports from Indochina for a Corsican
+	/// fortress division (docs/mechanics/moving.md, section 15; agents.md, section 10.4).
+	/// </summary>
+	SealiftLiftable,
 }

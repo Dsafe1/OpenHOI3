@@ -493,6 +493,42 @@ Begun 2026-11-21; as of 2026-11-27.
   playthrough's record as its own reason, "lost stranded at sea". A name a mod may go without; on the user's save of 1
   January 1941, thirty hours on, the German and Japanese units standing at sea with no fleet were gone after the first
   day's pass and the fleets and their passengers left.
+- ✅ **`balance_any_distance`, 2026-12-03**, by the user's word ("build the cap fix", and "the balance_any_distance fix
+  should stay"), on the same Ireland game: France's Indochina, a division short against the rising, asked the other
+  theatres every day and was given nothing, the original's distance to its fronts stopping at 1000 and the farthest
+  candidate scoring nought (*AI*, below; `mechanics/agents.md`, section 10.2). Under the fix the distance has no cap and
+  the farthest scores a half, and a division that cannot walk to the taker's headquarters is given only where it weighs
+  no more than all the country's transports carry - the first trial gave a Corsican fortress division, which BlackICE's
+  garrison detachment (transport weight 9020 against a ship's 120) makes impossible to ship. From the user's game played
+  back to 1 October 1936, 120 days: the Mediterranean theatre gives Indochina the 24ème Division d'Infanterie on the
+  first day, where without the fix it gives nothing. Without `sealift_liftable` it never reaches Indochina: the
+  Mediterranean theatre lists that fortress division for the sea to Corsica every day, and a theatre shipping troops of
+  its own lends its transports only to one landing against an enemy (`mechanics/agents.md`, section 10.4), so Indochina
+  takes no fleet in the 120 days. With it, the 24ème lands at Hanoi on 1 November (below). A name a mod may go without;
+  both arms tested.
+- ✅ **`sealift_liftable`, 2026-12-03**, by the user's word ("build the sealift fix"), on the same game: the AI's sealift
+  ships a unit standing on land only where all the country's transports together can lift it (`CSealift.IsLiftable`;
+  `mechanics/moving.md`, section 15, step 3). The original lists any unit with a target for the sea, so BlackICE's
+  garrison divisions, its garrison detachment weighing 9020 against a transport ship's 120, are listed for good and never
+  shipped; and a theatre with troops of its own listed lends its transports only to one landing against an enemy - so
+  France's Mediterranean theatre, listing its Corsican fortress division every day, kept seven of France's ten
+  transports from every other theatre. From the user's game played back to 1 October 1936, 120 days, with
+  `balance_any_distance`: Indochina takes the Flotte générale de Transport the first day, it carries the 24ème Division
+  d'Infanterie from Marseille on 10 October to Hanoi on 1 November, and goes on to lift Indochina's own garrisons to
+  its islands; without it no transport is taken. With all three of the day's fixes the rebels lose Xuan Loi by about 18
+  October. A name a mod may go without; both arms tested.
+- ✅ **`rebels_answered_daily`, 2026-12-03**, by the user's word ("Do 1"), on the user's BlackICE game as Ireland, where a
+  rising in French Indochina stood long enough to free Indochina, and the same in the original: "Of 3 rebels it only
+  takes out one". The original answers a rising only at the moment it takes a province (`mechanics/moving.md`, section
+  7.7), so France's two mobile divisions there, sent to one rising after another, retook four provinces and then stood
+  idle for seven months a few provinces from Xuan Loi and Thai Binh, which the rebels held from May and June 1936 until
+  Indochina was freed on 1 July 1937. Under the fix, once a day every province a country the AI runs owns and the
+  rebels hold is answered again, an empty one wanting a brigade and a unit already bound for enemy land left on its way
+  (`CProvinceLost.AnswerRebelHeld`). A province of one level of infrastructure is still never answered - no land unit
+  may enter it - so the rebels keep Cao Bang. From the user's game played back to 1 October 1936, 120 days: Thai Binh
+  retaken about 7 October and Xuan Loi about 7 November, Brigade d'Annam-Laos sent to the one and Saigon's two
+  garrisons to the other, Forces d'Hanoi then walking down to Saigon in their place; without the fix both stay the
+  rebels' and nothing moves. A name a mod may go without; both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -974,7 +1010,9 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **The foreign minister's targets never come off.** `foreignminister.md`, 11. *Oversight.* Risk: AI diplomacy.
 - ❌ **An agent with no unit ends the stance pass** for the hour. `agents.md`, 11. *Bug.* Risk: AI land.
 - ❌ **A submarine in a mixed fleet always ends alone.** `agents.md`, 11. *Bug.* Risk: AI fleets.
-- ❌ **A division over 1000 from a theatre's fronts can never be sent there.** The distance's first best is set against a square, so it caps at 1000, and a capped candidate scores nothing; a theatre with no fronts gets no one. `agents.md`, 10.2. *Bug.* Risk: AI land, where every overseas garrison stays short.
+- ✅ **A division over 1000 from a theatre's fronts can never be sent there.** **Mended by the fix `balance_any_distance`, 2026-12-03.** The distance's first best is set against a square, so it caps at 1000, and a capped candidate scores nothing; a theatre with no fronts gets no one. `agents.md`, 10.2. *Bug.* Risk: AI land, where every overseas garrison stays short.
+- ✅ **A rising is answered only at the moment it takes a province.** **Mended by the fix `rebels_answered_daily`, 2026-12-03.** Units busy then are never sent again and an empty rebel province wants nobody, so a rising can stand for good beside idle divisions. `moving.md`, 7.7. *Oversight.* Risk: AI land, revolts.
+- ✅ **A unit no transport could lift is listed for the sea for good, and keeps its theatre's transports from every other.** **Mended by the fix `sealift_liftable`, 2026-12-03.** BlackICE's garrison detachment weighs 9020 against a transport ship's 120. `moving.md`, 15. *Oversight.* Risk: AI land and fleets, overseas theatres.
 - ❌ **Any AI unit on the land of a country with no faction is lent to it, where its own country has none either.** The test is one shared "no faction". `agents.md`, 10.5. *Oversight.* Risk: AI land; the USA's division in the Philippines goes this way on the first day.
 - ✅ **A garrison is rated higher the weaker it is.** **Mended by the fix `garrison_rating`, 2026-11-27.** `moving.md`, 18. *Bug.* Risk: AI land.
 - ❌ **The line's pull can pick the same division twice and leave a position short.** It counts its picks on a count of its own, and nothing refuses a division it has already sent to the position, so a second pick of it books it off the position and back on, orders the move again and uses up the pick: Smolensk HQ's 2390 wanted four on 16 July 1941 and got three. `moving.md`, 7.3, step 7; `reversing/findings/FINDINGS-liveread.md`, section 110. *Bug.* Risk: AI land; the fix is to pass over a division already bound for the position.

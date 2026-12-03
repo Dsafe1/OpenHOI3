@@ -49,6 +49,21 @@ public static class CMapDistance
 		return least < 2 ? least : WholeRoot(least);
 	}
 
+	/// <summary>
+	/// The least of some squares, its root, with no first best and in 64 bits: nought where there are none. An enhanced
+	/// game's fix <c>balance_any_distance</c> measures the distance to a theatre's fronts by it (<c>docs/mechanics/agents.md</c>,
+	/// section 10.2).
+	/// </summary>
+	public static long LeastUncapped(System.Collections.Generic.IEnumerable<long> squares)
+	{
+		long least = long.MaxValue;
+		foreach (long square in squares)
+		{
+			least = System.Math.Min(least, square);
+		}
+		return least == long.MaxValue ? 0 : WholeRoot(least);
+	}
+
 	/// <summary>The square root of a whole number, rounded down, with no fractions on the way.</summary>
 	public static long WholeRoot(long value)
 	{

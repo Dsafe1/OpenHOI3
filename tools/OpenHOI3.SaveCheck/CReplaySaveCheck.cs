@@ -26,11 +26,17 @@ internal static class CReplaySaveCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck replaysave <install folder> <save.hoi3> [hash]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck replaysave <install folder> <save.hoi3> [hash] [until=Y.M.D saveto=FILE]");
 			return 2;
 		}
 		string savePath = Path.GetFullPath(args[2]);
 		bool hash = args.Contains("hash");
+		// At midnight of each date given, the game played back so far written as a save into the folder named, to load with a
+		// trace - the AI's steps are not run in a playback, so a trace of one says nothing. It stops after the last.
+		var until = new Queue<CDate>((args.FirstOrDefault(a => a.StartsWith("until=", StringComparison.Ordinal))?["until=".Length..]
+			.Split(',') ?? Array.Empty<string>())
+			.Select(text => CDate.TryParse(text, out CDate date) ? date : CDate.Zero).Where(date => date != CDate.Zero).OrderBy(date => date));
+		string? saveTo = args.FirstOrDefault(a => a.StartsWith("saveto=", StringComparison.Ordinal))?["saveto=".Length..];
 		string store = CReplayStore.Folder(Path.GetDirectoryName(savePath)!);
 		CReplayLink? link = CReplayStore.LinkOf(File.ReadAllText(savePath, System.Text.Encoding.Latin1));
 		List<CReplaySegment>? chain = link is null ? null : CReplayStore.Chain(store, link, Console.WriteLine);
@@ -97,6 +103,17 @@ internal static class CReplaySaveCheck
 						if (hash && state.Date != before)
 						{
 							Console.WriteLine($"  {state.Date} hash {CStateHash.Whole(CStateHash.Of(state)):x16}");
+						}
+						if (saveTo is not null && until.Count > 0 && state.Date >= until.Peek())
+						{
+							until.Dequeue();
+							string written = Path.Combine(Path.GetFullPath(saveTo), $"played_{state.Date.Year}_{state.Date.Month:00}_{state.Date.Day:00}.hoi3");
+							CSaveFiles.Write(state, localisation.Localise, written);
+							Console.WriteLine($"recording {index + 1}: at {state.Date} {state.Hour}h, written to {written}");
+							if (until.Count == 0)
+							{
+								return 0;
+							}
 						}
 					}
 				}

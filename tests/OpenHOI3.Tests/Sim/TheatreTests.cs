@@ -563,4 +563,29 @@ public class TheatreTests
 	{
 		Assert.Equal(expected, CMapDistance.LeastFromAMillion(squares));
 	}
+
+	// The enhanced fix balance_any_distance: the same distance with no cap, nought with no fronts, in 64 bits.
+	[Theory]
+	[InlineData(0)] // no fronts at all
+	[InlineData(500, 250_000L)]
+	[InlineData(1414, 2_000_000L)] // further off than the original's first best
+	[InlineData(800, 2_000_000L, 640_000L)]
+	[InlineData(46340, 2147483648L)] // past 32 bits, still a distance
+	public void Under_the_fix_the_distance_to_a_theatres_fronts_has_no_cap(long expected, params long[] squares)
+	{
+		Assert.Equal(expected, CMapDistance.LeastUncapped(squares));
+	}
+
+	// A donor's candidate scored by its nearness: the original's farthest scores nought and is never picked, so with every
+	// candidate at the cap a theatre far away is given nobody; under the fix the farthest scores a half and the order holds.
+	[Fact]
+	public void The_farthest_candidate_scores_nought_and_under_the_fix_a_half()
+	{
+		Assert.Equal(0f, OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(1000f, 1000f, anyDistance: false));
+		Assert.Equal(0.5f, OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(500f, 1000f, anyDistance: false));
+		Assert.Equal(0.5f, OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(9000f, 9000f, anyDistance: true));
+		Assert.Equal(0.75f, OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(4500f, 9000f, anyDistance: true));
+		Assert.True(OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(4500f, 9000f, anyDistance: true)
+			> OpenHOI3.Sim.Agents.CTheatreBalance.Nearness(9000f, 9000f, anyDistance: true));
+	}
 }

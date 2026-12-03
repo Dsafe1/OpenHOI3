@@ -426,6 +426,19 @@ notwithstanding - the AI's redeployment is refused only where the unit is not a 
 original's `CSetOrderCommand::IsValid`). *Hardcoded*: the three provinces, the third, the 10, the 10,000,000. **Ours**:
 the agents of a country the AI does not run answer only where the player has handed their headquarters to it.
 
+**It is the only step that answers a rising**, and only at the moment: units busy then, or sent to an earlier rising and
+retaking it first, are never sent again, an empty province wants nobody (twice no brigades is none), and the line and
+the attack reach rebel land only where the split leaves a line - so in the user's BlackICE game of 2026-12-03 France's
+Indochina left Xuan Loi and Thai Binh to the rebels from May and June 1936 until Indochina was freed on 1 July 1937, its
+two mobile divisions standing idle a few provinces off for seven months (the user: the original "seems to have the same
+problem. Of 3 rebels it only takes out one"). **An enhanced game's fix `rebels_answered_daily`** (`docs/enhanced.md`;
+`CProvinceLost.AnswerRebelHeld`): once a day, at the country's own hour after the balancing, every province a country
+the AI runs owns and the rebels hold is answered again by each of its agents, in the provinces' order - with two
+changes: an empty province wants **one** brigade, and a unit already bound for enemy land is left on its way, so two
+risings answered each day do not send the same units back and forth. A province of one level of infrastructure is still
+never answered: it is in no area, and no land unit may stand where there is none (section 10; `MayStandIn`) - the
+rebels' Cao Bang stays theirs, as in the original.
+
 ## 8. Falling back (`CAIUnit_FallBackFromLosingDefences`, `FINDINGS-moving.md` A.6)
 
 For each province of the area that is not its own depot and has a fort under 3, each land battle there at least 12 hours
@@ -957,6 +970,13 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    sea at 09:00 on 7 September 1939, refused and its target released, so Lerwick is filled again;
    `reversing/findings/FINDINGS-liveread.md`, section 89) (`CCountry_IsSeaRouteOpen`: at peace always; at war shut into or out of the
    Mediterranean where Gibraltar and Suez are both held by enemies, into or out of the Black Sea where its blocker is).
+   **An enhanced game's fix `sealift_liftable`** (2026-12-03, `docs/enhanced.md`): not a unit standing in an area that
+   weighs more than all the country's transports together carry (`CSealift.IsLiftable`: `CTransport.Weight` against
+   `SumCapacity`), so its target is released in step 2 and the fill never gives it one. The original lists such a unit
+   for the sea for good, and a theatre with troops of its own listed lends its transports only to one landing against an
+   enemy (`agents.md`, 10.4): BlackICE's garrison detachment weighs 9020 against a transport ship's 120, and France's
+   Mediterranean theatre, its Corsican fortress division listed every day, kept seven of France's ten transports from
+   Indochina for good.
 4. **The short areas**, the country's own in descending order of shortage - one with the head's shortage and more
    provinces than the head's area put in front - others' before them in ascending order: each
    wants its shortage, or the stranded where they outnumber it in an area bordering hostile land or the theatre's

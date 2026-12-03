@@ -375,6 +375,12 @@ public static class CUnitAiPass
 			{
 				CAgentProfile.Time(state, "the balancing", () => CTheatreBalance.Run(state, country));
 			}
+			// An enhanced game's fix rebels_answered_daily: the country's land the rebels hold answered again, as though just
+			// lost (moving.md, section 7.7).
+			if (ai.UnitPassDone && state.Rules.Has(Rules.EFix.RebelsAnsweredDaily))
+			{
+				CAgentProfile.Time(state, "the rebels again", () => CProvinceLost.AnswerRebelHeld(state, country));
+			}
 			CPlanObjectives.RebuildPriorityProvinces(state, country);
 			CWeakEnemyPorts.Rebuild(state, country);
 			foreach (CAgent agent in ai.Agents)

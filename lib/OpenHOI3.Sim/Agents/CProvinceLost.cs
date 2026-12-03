@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Movement;
@@ -93,9 +94,38 @@ public static class CProvinceLost
 		return false;
 	}
 
-	/// <summary>One agent's answer to a province its country lost.</summary>
-	public static void Answer(CGameState state, CCountry country, CAgent agent, CProvince province)
+	/// <summary>
+	/// An enhanced game's fix <c>rebels_answered_daily</c>: once a day, every province the country owns that the rebels hold
+	/// is answered again by each of its agents, as though it had just been lost - in the provinces' order, the agents' order
+	/// within each. The original answers only at the moment of the change, so units that were busy then, or that retook
+	/// another province first, are never sent again, and a rising is left to stand for good (docs/mechanics/moving.md,
+	/// section 7.7). Again, an empty province wants one brigade, and a unit already bound for enemy land is left on its way.
+	/// </summary>
+	public static void AnswerRebelHeld(CGameState state, CCountry country)
 	{
+		foreach (CProvince province in state.Provinces)
+		{
+			if (province.Owner != country.Tag || province.Controller?.Value != Revolts.CRebelFactions.Rebels)
+			{
+				continue;
+			}
+			foreach (CAgent agent in new List<CAgent>(country.UnitAi.Agents))
+			{
+				if (agent.Unit is not null)
+				{
+					Answer(state, country, agent, province, again: true);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// One agent's answer to a province its country lost - or, <paramref name="again"/>, to one the rebels still hold, under
+	/// the fix <c>rebels_answered_daily</c>.
+	/// </summary>
+	public static void Answer(CGameState state, CCountry country, CAgent agent, CProvince province, bool again = false)
+	{
+		Action<string>? trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
 		if (!BesideTheatre(state, agent, province))
 		{
 			return;
@@ -103,6 +133,7 @@ public static class CProvinceLost
 		// The area as it stands after the change, worked out alone: the network itself is not made again here, which the
 		// recording's replay would not do (docs/replay.md, section 3).
 		List<int> area = CSupplyNetworks.AreaAround(state, province.Id);
+		trace?.Invoke($"  lost {province.Id} to {province.Controller}: {agent.Unit?.Name} beside it, area of {area.Count}");
 		if (area.Count == 0 || area.Count > SmallArea)
 		{
 			return;
@@ -130,7 +161,10 @@ public static class CProvinceLost
 				listed.Add(unit);
 			}
 		}
-		int need = 2 * enemy - ours;
+		// Answered again, an empty province still wants a brigade: nobody is ever sent into one at the moment of loss, a rising
+		// always standing in it then.
+		int need = (again ? Math.Max(2 * enemy, 1) : 2 * enemy) - ours;
+		trace?.Invoke($"  lost {province.Id}{(again ? " (again)" : "")}: enemy brigades {enemy}, ours {ours}, need {need}, land units {agent.Land.Count}");
 		while (need > 0)
 		{
 			CUnit? best = null;
@@ -141,17 +175,28 @@ public static class CProvinceLost
 					|| !CUnitMayLeave.Allows(state, country, unit, null, strict: false, notDefending: true)
 					|| CTransportReservation.IsReserved(state, unit))
 				{
+					trace?.Invoke($"    {unit.Name}@{unit.Location}: listed, gone, may not leave or reserved");
+					continue;
+				}
+				// Answered again, one already on its way into enemy land - another rising most often - is left on its way:
+				// otherwise two risings answered each day would send the same units back and forth between them.
+				if (again && CAgentUnits.Destination(unit) is > 0 and var bound && state.Province(bound).Controller is { } holder
+					&& CMovementRules.IsEnemyIn(state, country.Tag, holder, bound))
+				{
+					trace?.Invoke($"    {unit.Name}@{unit.Location}: on its way into enemy land at {bound}");
 					continue;
 				}
 				CUnitShares.Of(state, unit, out long strength, out _);
 				long speed = CMovementSpeed.SlowestBrigade(unit).Raw / CFixedPoint.Scale;
 				if (strength < LeastStrength || speed <= 0)
 				{
+					trace?.Invoke($"    {unit.Name}@{unit.Location}: strength {strength}, speed {speed}");
 					continue;
 				}
 				int idle = CUnitMayLeave.IdleBeside(state, country, unit, listed);
 				if (idle < 1)
 				{
+					trace?.Invoke($"    {unit.Name}@{unit.Location}: idle {idle}");
 					continue;
 				}
 				double score = (double)CMapDistance.Between(state.Province(unit.Location), province, state.MapWidth) / speed;
@@ -164,6 +209,7 @@ public static class CProvinceLost
 				{
 					score *= 2;
 				}
+				trace?.Invoke($"    {unit.Name}@{unit.Location}: score {score:0.0}, reach {CAiMoves.CanReach(state, country, unit, province.Id, ERouteSafety.Plain)}");
 				if (score < least && CAiMoves.CanReach(state, country, unit, province.Id, ERouteSafety.Plain)
 					&& CUnitMayLeave.Allows(state, country, unit, null, strict: true, notDefending: true))
 				{
@@ -173,8 +219,10 @@ public static class CProvinceLost
 			}
 			if (best is null)
 			{
+				trace?.Invoke($"  lost {province.Id}: nobody sent");
 				return;
 			}
+			trace?.Invoke($"  lost {province.Id}: sends {best.Name}@{best.Location}");
 			listed.Add(best);
 			need -= best.SubUnits.Count;
 			CAiMoves.Move(state, country, best, province.Id, safe: false);

@@ -778,7 +778,12 @@ game 31 of 31 days, 2 of 2 crossings the start kept, 22 of 22 from the second re
 third's; BlackICE as Germany 17 of 17, 2 of 2, 12 of 12 and 6 of 6. A pair that differs is left beside each other in
 the folder as `crossing_<date>.hoi3` and `kept_<date>.hoi3`. And `OpenHOI3.SaveCheck replaysave <install> <save.hoi3> [hash]` plays the game that led to a player's own
 save back with no screen and says where each recording ended or stopped fitting - the look to take when a replay
-made in play stops. Run it after touching `Sim/Replay`,
+made in play stops. **`until=Y.M.D,Y.M.D,... saveto=FOLDER`** (2026-12-03) writes the game as played back at midnight of
+each date into the folder as `played_<year>_<month>_<day>.hoi3` and stops after the last: what the player's game looked
+like before any save of theirs, to load with `load ... trace=TAG`, since a playback runs none of the AI's steps and a
+trace of one says nothing. A BlackICE game wants `"mod=BlackICE GitHub"`, or it stops fitting on its first day. On the
+user's Ireland game, thirteen dates from April 1936 to June 1937 in about twenty minutes, which is how France's idle
+divisions in Indochina were found (`mechanics/moving.md`, section 7.7). Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
 
 `OpenHOI3.SaveCheck replayclear <save folder> [delete]` lists the recordings beside a folder of saves that no save

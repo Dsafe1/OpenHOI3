@@ -157,6 +157,15 @@ public static class CSealift
 	/// <summary>Where a unit counts for: its sealift target, else where it is bound, else where it is.</summary>
 	public static int Anchor(CUnit unit) => unit.SealiftTarget > 0 ? unit.SealiftTarget : CAgentUnits.MovementDestinationOrPlace(unit);
 
+	/// <summary>
+	/// Whether all the country's transports together could lift the unit: its weight aboard no more than their capacity. The
+	/// enhanced fix <c>sealift_liftable</c> ships nothing heavier (<c>docs/mechanics/moving.md</c>, section 15).
+	/// </summary>
+	public static bool IsLiftable(CCountry country, CUnit unit)
+	{
+		return Transport.CTransport.Weight(unit) <= SumCapacity(country);
+	}
+
 	/// <summary>Each unit's carrying, whole units cut: the original's <c>UnitList_SumTransportCapacity</c>.</summary>
 	public static long SumCapacity(CCountry country)
 	{
@@ -527,6 +536,13 @@ public static class CSealift
 	{
 		CSupplyArea? own = network.AreaOf(unit.Location);
 		if (own is not null && own.RegionGroup is not null && ReferenceEquals(own.RegionGroup, area.RegionGroup))
+		{
+			return false;
+		}
+		// An enhanced game's fix sealift_liftable: a unit on land that outweighs all the country's transports together is never
+		// shipped - BlackICE's garrison detachment weighs 9020 against a transport ship's 120 - so it is neither listed for
+		// the sea for good nor makes its theatre keep its transports from every other.
+		if (own is not null && state.Rules.Has(Rules.EFix.SealiftLiftable) && !IsLiftable(country, unit))
 		{
 			return false;
 		}

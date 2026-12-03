@@ -155,8 +155,10 @@ public static class CFleetMovers
 	/// </summary>
 	public static void Gather(CGameState state, CCountry country)
 	{
+		System.Action<string>? trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
 		foreach (CAgent agent in country.UnitAi.Agents)
 		{
+			trace?.Invoke($"  transports for {agent.Unit?.Name}: port {agent.SealiftPort}, weight {agent.SealiftWeight}, fleets {agent.TransportFleets.Count}");
 			if (agent.Unit is not { } headquarters || agent.SealiftPort <= 0 || agent.SealiftWeight <= 0)
 			{
 				continue;
@@ -193,6 +195,7 @@ public static class CFleetMovers
 					// coast weigh a whole unit and more than it carries.
 					if (from is { SealiftWeight: > 0 } && (bound < 1f || (double)(float)have >= bound))
 					{
+						trace?.Invoke($"    {fleet.Name}: its agent {from.Unit?.Name} ships troops itself (weight {from.SealiftWeight}); ours bound for an enemy {bound}");
 						continue;
 					}
 					// Nought where there is no way, as where it lies in the port: the original's, kept (enhanced.md).
@@ -212,8 +215,10 @@ public static class CFleetMovers
 				}
 				if (best is null)
 				{
+					trace?.Invoke($"    no transport fleet to take; have {have}");
 					break;
 				}
+				trace?.Invoke($"    takes {best.Name} ({CTransport.Capacity(best)}) from {bestFrom?.Unit?.Name}");
 				if (best.Parent is not null)
 				{
 					state.Outbox.Add(new CDetachUnitCommand(country.Tag, best.Id));

@@ -615,6 +615,14 @@ again, and the divisions balanced (10.2). At (number + 16) % 24: the air units (
    depot stays, the agent's target provinces give nobody, and a mountaineer division at rest in the mountains of the donor's
    area scores a third. An area's "have" counts by where a division is bound.
    A donor facing a war candidate gives no mobile division unless only fast ones were asked.
+   **An enhanced game's fix `balance_any_distance`** (2026-12-03, `docs/enhanced.md`): the distance has no cap and no
+   32-bit square (`CMapDistance.LeastUncapped`, nought for a theatre with no fronts), and the nearness is 1 - the
+   distance / **twice** the greatest, so the farthest candidate scores a half and is still taken, the order of the rest
+   unchanged (`CTheatreBalance.Nearness`). And a candidate that cannot walk to the taker's headquarters
+   (`CAiMoves.ReachesByLand`) is left out where it weighs more than all the country's transports carry
+   (`CTransport.Weight` against `CSealift.SumCapacity`): BlackICE's garrison detachment weighs 9020 against a transport
+   ship's 120, and the first trial gave Indochina a Corsican fortress division no fleet could ever lift, which then stood
+   on Indochina's books for good and kept it from asking again.
 7. **Whole commands**: a commander, not fighting, retreating or a theatre, all of whose subordinates were taken, goes in
    their place - and its own commander the same, once.
 8. Each goes under the taker's headquarters, its power and divisions moved from the donor's figures to the taker's.

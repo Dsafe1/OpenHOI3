@@ -202,7 +202,7 @@ public static class CTheatreBalance
 		{
 			scale = (float)(1.0 - Math.Min((float)((double)(float)n / (float)divisor), 1f));
 		}
-		List<CUnit> given = Pick(state, country, donor, (int)n, fastOnly, takerTheatre, scale);
+		List<CUnit> given = Pick(state, country, donor, (int)n, fastOnly, takerTheatre, taker.Unit, scale);
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
 			trace.Write($"balance {state.Date} {state.TotalHours % 24} from {CAgents.TheatreOf(state, country, donor)?.Id} need {needB} count {countB}"
@@ -234,7 +234,7 @@ public static class CTheatreBalance
 	/// near the taker's fronts they stand, the best taken until there are enough, then rolled up into whole commands.
 	/// </summary>
 	private static List<CUnit> Pick(CGameState state, CCountry country, CAgent donor, int wanted, bool fastOnly,
-		CTheatre takerTheatre, float scale)
+		CTheatre takerTheatre, CUnit? takerHeadquarters, float scale)
 	{
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		var keep = new Dictionary<CSupplyArea, long>();
@@ -258,11 +258,21 @@ public static class CTheatreBalance
 				candidates.Add(unit);
 			}
 		}
+		// An enhanced game's fix balance_any_distance: the distance uncapped, and the farthest scoring half the nearest - and
+		// a division that cannot walk to the taker's headquarters given only where the country's transports can carry it.
+		bool anyDistance = state.Rules.Has(Rules.EFix.BalanceAnyDistance);
+		if (anyDistance && takerHeadquarters is { Location: > 0 } to)
+		{
+			long carried = CSealift.SumCapacity(country);
+			candidates.RemoveAll(unit => Transport.CTransport.Weight(unit) > carried
+				&& !CAiMoves.ReachesByLand(state, country, unit, to.Location));
+		}
 		float most = 0f;
 		var distances = new Dictionary<CUnit, float>();
 		foreach (CUnit unit in candidates)
 		{
-			float distance = DistanceToFronts(state, unit.Location, takerTheatre);
+			float distance = anyDistance ? UncappedDistanceToFronts(state, unit.Location, takerTheatre)
+				: DistanceToFronts(state, unit.Location, takerTheatre);
 			distances[unit] = distance;
 			most = Math.Max(most, distance);
 		}
@@ -288,7 +298,7 @@ public static class CTheatreBalance
 				{
 					continue;
 				}
-				float near = (float)(1.0 - (double)distances[unit] / most);
+				float near = Nearness(distances[unit], most, anyDistance);
 				float score = (float)((double)near * (unit.Parent is { } parent && parents.Contains(parent) ? ParentGave : FirstGiven));
 				if (network.AreaOf(unit.Location) is not null && !TouchesTheatre(network, unit.Location, takerTheatre))
 				{
@@ -431,6 +441,33 @@ public static class CTheatreBalance
 			}
 		}
 		return CMapDistance.LeastFromAMillion(squares);
+	}
+
+	/// <summary>
+	/// An enhanced game's fix <c>balance_any_distance</c>: the least distance to a province of the theatre's fronts, with
+	/// no cap and no 32-bit square; nought for a theatre with no fronts, so its candidates are weighed by the rest alone.
+	/// </summary>
+	private static long UncappedDistanceToFronts(CGameState state, int province, CTheatre theatre)
+	{
+		var squares = new List<long>();
+		foreach (CFront front in theatre.Fronts)
+		{
+			foreach (int id in front.Provinces)
+			{
+				squares.Add(CMapDistance.Squared(state.Province(province), state.Province(id), state.MapWidth));
+			}
+		}
+		return CMapDistance.LeastUncapped(squares);
+	}
+
+	/// <summary>
+	/// How near a candidate stands to the taker's fronts against the farthest candidate, in single precision: 1 - its
+	/// distance / the greatest, so the farthest scores nought and is never picked - or, with the fix
+	/// <c>balance_any_distance</c>, 1 - its distance / twice the greatest, so the farthest scores a half.
+	/// </summary>
+	public static float Nearness(float distance, float most, bool anyDistance)
+	{
+		return (float)(1.0 - (double)distance / (anyDistance ? 2.0 * most : most));
 	}
 
 	/// <summary>Whether the province's area is one of the theatre's areas or beside one.</summary>

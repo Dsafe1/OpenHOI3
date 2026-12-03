@@ -69,6 +69,9 @@ public static class CFixes
 		(EFix.PopupsOnScreen, "popups_on_screen"),
 		(EFix.SealiftLineNeed, "sealift_line_need"),
 		(EFix.StrandedAtSea, "stranded_at_sea"),
+		(EFix.BalanceAnyDistance, "balance_any_distance"),
+		(EFix.RebelsAnsweredDaily, "rebels_answered_daily"),
+		(EFix.SealiftLiftable, "sealift_liftable"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>
