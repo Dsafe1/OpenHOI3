@@ -142,6 +142,11 @@ history: `git show 257ed568:CLAUDE.md`.
   stopped; a pocket's trapped side by one rule; distances the short way round the map; a war's and a campaign's
   figures counted while each country was in it; land-battle losses without air attack; days counted one way; risings
   no encirclements; a country with no land, or never formed, told as what it is - `wiki.md`, `playthrough.md`
+- A unit's record beyond land battles, 2026-12-03: the damage dealt and taken in air battles, bombings and naval battles,
+  each hour's losses shared out by the shots that caused them (`CDamageTrace`), in `battle_unit`; what bombs take off a
+  province (`bombing`); an air unit's and a fleet's orders (`unit_mission`); land units boarding, getting off and landing
+  on an enemy's ground (`unit_carried`); a unit's organisation and experience a month (`unit_month`) - each kept over a
+  save while open; and the Wiki's unit page telling them, sections of their own - `playthrough.md`, `wiki.md`, section 4
 
 ## The diary
 

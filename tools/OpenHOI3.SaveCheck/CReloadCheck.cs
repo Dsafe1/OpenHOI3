@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced] [between]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]");
 			return 2;
 		}
 		string install = args[1];
@@ -57,6 +57,18 @@ internal static class CReloadCheck
 		while (a.Date < end)
 		{
 			runA.RunHours(1);
+		}
+		// midbattle: on, hour by hour for up to ten days, until a battle of another kind than land is being fought with damage
+		// dealt in it - the record's open damage then has something for the save to keep.
+		if (rest.Contains("midbattle"))
+		{
+			// Looked at after the hour's orders are drained, as a save then made sees it: a bomber sent elsewhere leaves.
+			for (int more = 0; more < 240 && a.Playthrough.OpenDealt().Dealt.Count == 0; more++)
+			{
+				runA.RunHours(1);
+				runA.Pump();
+			}
+			Console.WriteLine($"on to {a.Date} {a.Hour}:00, a battle of another kind than land being fought");
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();
@@ -107,6 +119,12 @@ internal static class CReloadCheck
 					Console.WriteLine($"    after the load only: {entry}");
 				}
 			}
+			// The damage dealt and the bombs of the battles of other kinds than land being fought, as the save kept them.
+			List<string> dealtA = OpenDealtEntries(a), dealtB = OpenDealtEntries(b);
+			Console.WriteLine(dealtA.SequenceEqual(dealtB)
+				? $"the record's open damage and bombing: the same after the load, entry for entry: {dealtA.Count} entries"
+				: $"the record's open damage and bombing: {dealtA.Count} entries straight on against {dealtB.Count} after the load - "
+					+ string.Join("; ", dealtA.Except(dealtB).Take(5).Select(e => "straight on only: " + e).Concat(dealtB.Except(dealtA).Take(5).Select(e => "after the load only: " + e))));
 		}
 		var runB = new CSimulation(b);
 		Report("as entered, its AI passes run", a, b, groups);
@@ -251,6 +269,12 @@ internal static class CReloadCheck
 		{
 			commands.Add(new OpenHOI3.Sim.Commands.CDisbandCommand(fleet.Id));
 		}
+		// An air unit sent to win the air over where it stands, which the record's orders (unit_mission) tell at the next hour.
+		if (units.FirstOrDefault(unit => unit.Kind == OpenHOI3.Sim.Units.EUnitKind.Air && unit.SubUnits.Count > 0
+			&& unit.Order != OpenHOI3.Sim.Units.EUnitOrder.AirSuperiority) is { } wing)
+		{
+			commands.Add(new OpenHOI3.Sim.Commands.CSetUnitOrderCommand(wing.Owner, wing.Id, OpenHOI3.Sim.Units.EUnitOrder.AirSuperiority, wing.Location));
+		}
 		foreach (OpenHOI3.Sim.Commands.CCommand command in commands)
 		{
 			bool may = command.MayExecute(state);
@@ -284,7 +308,20 @@ internal static class CReloadCheck
 		entries.Add($"wars known {open.Wars}");
 		entries.AddRange(open.WarSides.Select(w => $"war {w.War}{(w.Ended ? ", over" : "")}: attackers {string.Join(" ", w.Attackers)}; defenders {string.Join(" ", w.Defenders)}"));
 		entries.Add($"ships sunk unseen {open.UnseenSunk}");
+		entries.AddRange(open.Missions.Select(m => $"unit {m.Unit}'s order {(OpenHOI3.Sim.Units.EUnitOrder)m.Order} at {m.Province}"));
 		return entries;
+	}
+
+	/// <summary>
+	/// The record's open damage and bombing in the battles of other kinds than land being fought, an entry a line: what each
+	/// unit has dealt and taken in each, and what its bombs have taken off (<c>playthrough.md</c>, section 5).
+	/// </summary>
+	private static List<string> OpenDealtEntries(CGameState state)
+	{
+		var (dealt, bombing) = state.Playthrough.OpenDealt();
+		return dealt.Select(d => $"battle {d.Battle} unit {d.Unit} ({d.Owner}, side {d.Side}): dealt {d.StrengthDealt}/{d.OrganisationDealt}, taken {d.StrengthTaken}/{d.OrganisationTaken}")
+			.Concat(bombing.Select(b => $"battle {b.Battle} unit {b.Unit} ({b.Owner}) bombed {(OpenHOI3.Sim.Playthrough.EBombingDamage)b.Kind} {b.Target}: {b.Damage}"))
+			.ToList();
 	}
 
 	private static string? Option(string[] args, string prefix)

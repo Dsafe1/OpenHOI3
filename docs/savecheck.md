@@ -344,6 +344,14 @@ with nothing said, which leaves a tenth of Poznan's factory. The missions are
 `CBomb` classes of `Sim/Missions` or `Sim/Combat`, `CAntiAircraft`, `CProvinceBombing` or
 `CProvinceRepair`.
 
+With `enhanced` last, the game is an enhanced one and records, and the end tells the playthrough record of the bombers
+(`mechanics/playthrough.md`): their `bombing` rows and what each sortie's fire dealt and took (`battle_unit`). On
+2026-12-03, `bombing <install> strategicbombing GER POL 3 1 enhanced`: each sortie's rows the province's own loss over it
+to the thousandth - industry 0.813, 0.146 and 0.029 of a level over the first three, Poznan's factory going from 1.000 to
+0.187, 0.041 and 0.012 - with its anti-aircraft guns and its energy and metal made; `logisticalstrike` its infrastructure,
+supplies and fuel; `groundattack` what each sortie's bombs took off the Polish divisions, shared out by the shots (0.605
+of a point in the first).
+
 ## `script`
 
 `OpenHOI3.SaveCheck script <install> [kind]` needs no save: it reads every event and
@@ -763,6 +771,14 @@ of 1 January 1945 of a 1936 game run with `headless ... enhanced saves=`: the re
 rows, read back in 480 ms, written again the same, every question under a millisecond on average. The run before had
 not passed over a convoy raid's fight and was told apart by writing it again: 3,900 battles open for good.
 
+After the table of tables it tells (2026-12-03) what the record keeps of units beyond land battles: the orders kept
+(`unit_mission`) by the kind of unit, with how many are a change of province alone and how many an order's end; the
+rows of damage dealt by the kind of battle, and the three units dealing most in each - pages worth looking at; the
+bombs' rows by what they took, and the units bombing most; and the passengers boarding, getting off and landing on an
+enemy's ground, with the carriers landing most. On BlackICE's headless game to 1938 that day: 56,844 orders (air units
+44,084, fleets 12,760), 4,420 rows of damage dealt in bombings of troops, 249 in the air, 201 at sea; 421 rows of
+bombs; 345 boardings, five landings on an enemy's ground (`playthrough.md`, section 8, has the sizes).
+
 It ends with each war's countries and what each lost in the war's battles - men in land battles, a strength point a
 hundred, ships sunk, air strength, strength lost to bombing - and three counts that say whether the losses found their
 battles: the land battles whose units' losses, a hundred men a point, are their sides' own counts; the battles and
@@ -862,6 +878,17 @@ under the same headquarters in both from the second hour - still marked an orpha
 save is right in both - the orphans written at the top of their countries' trees and read so; what parts is entering's
 passes and the gate's `theatres_changed`, which a load clears, both the original's (`savegame.md`, section 2), and the
 mark of an orphan, which no save holds (`theatres.md`, section 10; `docs/enhanced.md`, *A whole game's replay*).
+
+Since 2026-12-03 `between` also sends the first air unit to win the air where it stands, which the record's orders
+(`unit_mission`) tell at the next hour - an entry of the open hour - and with `enhanced` the record's open damage and
+bombing in the battles of other kinds than land being fought (`playthrough.md`, section 5) are set beside each other
+entry for entry. **`midbattle`** plays on from the date, hour by hour for up to ten days, its orders drained, until such
+a battle is fought with damage dealt in it, so that the save has some to keep. That day: `reload <install> 1937.9.1 3
+enhanced between midbattle`, a bombing over China open, two entries alike and the open hour's 16; the games part in
+the first hour, the bombing ending in it told by each with its own hour's damage, 42 of 48 tables row for row. On 1936.2.1
+none was fought at an hour's end in ten days. `"mod=BlackICE GitHub"` at 1936.6.1 with `between`: 18 entries of the open
+hour alike, 44 of 48 tables, the four parting with the games (`unit_moved`, `unit_parent`, `battle_started`,
+`unit_mission` - an AI's air unit sent an hour sooner after the load).
 
 ## `supply`
 
