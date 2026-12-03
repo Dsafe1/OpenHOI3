@@ -911,6 +911,14 @@ never the font's own letters. So:
   unit to a pixel, where every point already falls on one, nothing moves - the production screen's text and the top
   bar's figures, date and country name the same to the pixel before and after, at 2560 by 1080. There `arial_18`'s
   Liberation Sans Bold at 15 still leaves a little more room between the name's r and m than the original's glyphs do.
+- **A narrowed typeface is narrowed as outlines** (2026-12-03, `CNarrowedFace`): its outlines are narrowed before they
+  are made into pixels - a `FontVariation` whose transform scales them across - and each glyph is set at its place in
+  the typeface's own shaping, advances and kerning as `CGuiFont.Width` measures them, times the narrowing; so a line is
+  exactly as wide as before. A font of fixed width's letters are narrowed the same way. Until then the line was squeezed
+  by a transform of the canvas, which Godot's oversampling of fonts does not take into account: the glyphs were made into
+  pixels at their full width and squeezed after, soft across, and each stood where its unnarrowed place had been rounded
+  to. *Measured* at 2560 by 1080 on the top bar's buttons, `trebuchet` in Fira Sans Bold narrowed to 84%: their
+  upright strokes a pixel wide where they had been grey across two, and "Production" 61 pixels across before and after.
 - **Godot's own settings for small text were measured and left as they were** (2026-12-03), on screenshots of the top
   bar, a tooltip and the production screen at 2560 by 1080, each against the imported default - light hinting, the glyph
   placed to a quarter of a pixel at these sizes, grey antialiasing; none of the others moves a line's width by more
