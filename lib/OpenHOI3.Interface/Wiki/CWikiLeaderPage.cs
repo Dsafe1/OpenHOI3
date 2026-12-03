@@ -190,8 +190,9 @@ public static class CWikiLeaderPage
 		if (earned.Count > 0)
 		{
 			told.AddRange(w.Runs("WIKI_EARNED_TRAITS", "$NAME$ earned $TRAITS$. ", ("NAME", Plain(Name)),
-				("TRAITS", List(w, earned.Select(row => Plain(w.Text("WIKI_TRAIT_ON", "$TRAIT$ ($DATE$)", ("TRAIT", w.Game(r.Text(traits[row, CWikiRecord.C(traits, "trait")]))),
-					("DATE", w.Date(traits.Hours[row])))))))));
+				// Each trait a link to its page, as in the infobox.
+				("TRAITS", List(w, earned.Select(row => w.Runs("WIKI_TRAIT_ON", "$TRAIT$ ($DATE$)", ("TRAIT", Trait(r, r.Text(traits[row, CWikiRecord.C(traits, "trait")]))),
+					("DATE", Plain(w.Date(traits.Hours[row])))))))));
 		}
 		if (left >= 0)
 		{

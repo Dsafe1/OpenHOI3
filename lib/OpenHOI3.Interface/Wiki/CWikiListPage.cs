@@ -72,6 +72,12 @@ public static class CWikiListPage
 		var years = new CWikiSection(w.Text("WIKI_LISTS_YEARS", "Years"));
 		years.Text(CWikiYearPage.YearLinks(r));
 		page.Sections.Add(years);
+		// The other indexes of the Wiki that rank nothing: every trait a commander may have.
+		var indexes = new CWikiSection(w.Text("WIKI_LISTS_INDEXES", "Other indexes"));
+		var others = new CWikiList();
+		others.Items.Add(new List<CWikiRun> { new(CWikiTraitsPage.Title(w), new CWikiAddress(EWikiKind.Traits, "")) });
+		indexes.Blocks.Add(new CWikiBlock { List = others });
+		page.Sections.Add(indexes);
 		return page;
 	}
 

@@ -231,7 +231,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men) -
   raiders by convoy ships sunk (escorts and transports), and countries by men lost in battle (their divisions'
   losses in every engagement, an engagement still fought its open count). A figure of nothing is no row. Their index,
-  `wiki://lists`: each list with who leads it ("— led by Siege of Bûr Sa'îd (4,381)"), then every year a link. The
+  `wiki://lists`: each list with who leads it ("— led by Siege of Bûr Sa'îd (4,381)"), then every year a link, then
+  the other indexes that rank nothing - the traits of commanders, `wiki://traits`. The
   main page's great powers box ends with a line to it and to every year.
 - **Year**, `wiki://year/1940`, the playthrough's first to its present: the years either side as a hatnote ("← 1939 ·
   1941 →"); a lead - "1940 was the fifth year of the playthrough.", or "… is the year the playthrough has reached, as of
@@ -380,7 +381,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   Guderian commanded the ..."), more a table of unit, type, from, to (the unit's next leader, his next command, the
   unit's end or his leaving) and the battles his units fought in each - then one paragraph of promotions and
   reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
-  with their dates and his leaving. His battles in one sortable table, by when each began - dates, kind (only where
+  with their dates, each a link to its page, and his leaving. His battles in one sortable table, by when each began - dates, kind (only where
   they are of more than one), side (attacking or defending), his command (only where more than one of his units
   fought, or a battle was his by leading alone), the engagements he was in, the result for his side; above it, what his
   side inflicted in his battles on land against what it lost (`CWikiRecord.LeaderInflicted`: every unit of his camp in
