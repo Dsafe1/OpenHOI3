@@ -32,4 +32,24 @@ public static class CDamageTrace
 				strengthBefore - target.Strength.Raw, organisationBefore - target.Organisation.Raw, brigades);
 		}
 	}
+
+	/// <summary>A land battle's shot that landed on a unit: what it asked of it, before <see cref="CCombatDamage.Take"/> spreads it.</summary>
+	public static void ShotAtUnit(CGameState state, CCombat battle, CUnit attacker, CUnit target, long strength, long organisation)
+	{
+		if (state.Rules.Enhanced)
+		{
+			state.Playthrough.ShotAtUnit(state, battle, attacker, target, strength, organisation);
+		}
+	}
+
+	/// <summary>A unit settled in a land battle: its brigades' notes and strength and organisation, each summed, as they stood before.</summary>
+	public static void SettledUnit(CGameState state, CCombat battle, CUnit unit, long pendingStrength, long pendingOrganisation,
+		long strengthBefore, long organisationBefore, long strengthAfter, long organisationAfter)
+	{
+		if (state.Rules.Enhanced)
+		{
+			state.Playthrough.TakenUnit(state, battle, unit, pendingStrength, pendingOrganisation,
+				strengthBefore - strengthAfter, organisationBefore - organisationAfter);
+		}
+	}
 }

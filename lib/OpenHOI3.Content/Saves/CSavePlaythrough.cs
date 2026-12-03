@@ -21,6 +21,12 @@ public static class CSavePlaythrough
 	public const string Key = "openhoi_playthrough";
 	private const string YearKey = "y";
 	private const string NextBattleKey = "next_battle";
+
+	/// <summary>
+	/// That the open part keeps land battles' damage as the record's own (2026-12-04): a save without it had the game's count
+	/// alone for its open land battles (<c>CBattleDamage</c>), which they then write as before.
+	/// </summary>
+	private const string LandDealtKey = "land_dealt";
 	private const string OpenBattlesKey = "open_battles";
 	/// <summary>The month's losses as an older save wrote them, with no owner: still read.</summary>
 	private const string OpenLossesKey = "open_losses";
@@ -58,6 +64,7 @@ public static class CSavePlaythrough
 		CPlaythrough playthrough = state.Playthrough;
 		writer.Begin(Key);
 		writer.Int(NextBattleKey, playthrough.NextBattle);
+		writer.Bool(LandDealtKey, true);
 		foreach (CPlaythroughTable table in playthrough.Tables.Where(table => table.Count > 0))
 		{
 			writer.Begin(table.Name);
@@ -324,6 +331,7 @@ public static class CSavePlaythrough
 		var facts = new List<(string, string, char, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
 		var shipsHit = new List<(int, int, int)>();
+		bool landDealt = false;
 		int nextPocket = 1;
 		var pockets = new List<CPlaythroughPockets.CPocket>();
 		var home = new List<int>();
@@ -333,6 +341,9 @@ public static class CSavePlaythrough
 		{
 			switch (child.Key)
 			{
+				case LandDealtKey when !child.IsBlock:
+					landDealt = child.Value == "yes";
+					break;
 				case NextBattleKey when !child.IsBlock:
 					int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextBattle);
 					break;
@@ -520,6 +531,7 @@ public static class CSavePlaythrough
 		playthrough.ReopenBattleLosses(battleLosses);
 		playthrough.ReopenDealt(dealt, bombed);
 		playthrough.ReopenShipsHit(shipsHit);
+		playthrough.ReopenedLandDealt = landDealt;
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 	}
 

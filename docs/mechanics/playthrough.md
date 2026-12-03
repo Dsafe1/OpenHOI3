@@ -100,7 +100,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   - **a convoy raid** (`CConvoyRaid.Resolve`), fought or found too strong - which is no battle of the game's list, and
     which the battle record keeps as a plain naval battle: the raider, the convoy's owner and route, its escorts and
     transports before and after, the raider's losses;
-  - **damage dealt in the air, in a bombing and at sea** (2026-12-03; `CDamageTrace`): each shot of an air battle
+  - **damage dealt in every battle** (`CDamageTrace`; in the air, in a bombing and at sea from 2026-12-03, on land from
+    2026-12-04): each shot of an air battle
     (`CAirFire`), a bomber's (`CBomberFire`), a ship's at sea (`CNavalFire`) and a unit's anti-aircraft guns' in a
     bombing (`CAntiAircraft`) that lands is told with what it put on its target's notes and who fired it; and as each
     brigade, ship or wing is settled in such a battle (`CAirBattle`, `CBombing`, `CNavalLosses`, a land unit bombed in
@@ -108,7 +109,13 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
     target's taken in the battle settling it, and is shared out to the shots of the hour on it, each by its part of the
     notes - over the notes, where some came from no shot told of (a province's guns) - each credited in the battle it
     was fired in, as `CBattleDamages` shares a land battle's (organisation as the target unit's average, over its
-    brigades). A land battle's damage stays the game's own (`CBattleDamage`), and a convoy raid's fight is passed over.
+    brigades). **A land battle's** shot is asked of a unit, which spreads it over its brigades (`CLandFire`,
+    `CCombatDamage.Take`): it is told as asked of the unit (`ShotAtUnit`), and the unit's settling in the battle
+    (`CCombatDamage.SettleUnit`) as its brigades' notes, strength and organisation summed (`TakenUnit`) - so that what a
+    unit dealt is told for every land battle it fights, two at once as well, where the game's own count
+    (`CBattleDamage`, the battle window's tooltip, left as it is) keeps one battle a unit and starts again at a shot from
+    another. Until 2026-12-04 the record wrote a land battle's damage from that count, losing what a division dealt in
+    one battle up to a shot from the other. A convoy raid's fight is passed over.
     The shots are the record's for the hour alone, every one settled within it; **the sums per battle and unit are kept
     until written with the unit's `battle_unit` row**, and in the save while the battle is fought (section 5). Until
     2026-12-03 the record kept no damage dealt beyond land battles (section 7). Not `CBattleDamage` widened: it holds one
@@ -167,7 +174,7 @@ stockpile's goods are whole units.
 | `battle_started` | `*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre` | battles are numbered as first seen; the province's weather then - its picture (`EWeatherPicture`, worked out as the map works it out), temperature in thousandths of a degree, frost and mud in thousandths, night 1 or 0, season (`CProvince.Climate`); the theatres of the province fought over and of the first attacker's |
 | `battle_ended` | `*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night` | winner 1 attacker, 2 defender, 0 none; losses: each side's own count, which mixes men, ships and strength by kind; war: its number, 0 for none |
 | `battle_country` | `*battle *$country side` | every country of each side, 1 attacker, 2 defender |
-| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | dealt and taken: in a land battle as the game keeps them (`CBattleDamage`), dealt a thousand times finer than taken (`CBattleDamage.Fine`); in an air battle, a bombing and a naval battle the record's own (section 2; from 2026-12-03, an older save's none), **in thousandths, as taken** - a fighter group's dealt over a long air war would pass a 32-bit column a thousand times finer; organisation dealt as its targets' units' averages, taken summed over its brigades, in either; strength_lost: what the unit lost in this battle, every kind, the record's own count; at the end, the units on each side in their order, then those that lost strength in it and are on neither side by their id - as a save keeps them, so that a load changes no order (2026-12-02: before, in the order they first lost) |
+| `battle_unit` | `*battle *unit *$owner side *leader strength_dealt strength_taken organisation_dealt organisation_taken strength_lost` | dealt and taken: the record's own (section 2) - in a land battle dealt a thousand times finer than taken (`CBattleDamage.Fine`), as the game's own count was kept there before 2026-12-04, so that an older save's land rows read the same; in an air battle, a bombing and a naval battle the record's own (section 2; from 2026-12-03, an older save's none), **in thousandths, as taken** - a fighter group's dealt over a long air war would pass a 32-bit column a thousand times finer; organisation dealt as its targets' units' averages, taken summed over its brigades, in either; strength_lost: what the unit lost in this battle, every kind, the record's own count; at the end, the units on each side in their order, then those that lost strength in it and are on neither side by their id - as a save keeps them, so that a load changes no order (2026-12-02: before, in the order they first lost) |
 | `convoy_raid` | `*unit *$raider *$convoy *province start end escorts_before escorts_after transports_before transports_after raider_losses beaten_off *war` | a convoy's escorts sunk are on `ship_sunk` too, with no battle |
 | `province_controller` | `*province *$from *$to` | every change of hands (`CProvinceHands.SetController`), told before it is made |
 | `theatre_month` | `*$country *theatre provinces *headquarters *province hot` | every theatre a month: its land, its HQ unit, its province of most victory points, whether it faces an enemy |
@@ -226,6 +233,7 @@ openhoi_playthrough=
 	open_battles={ <battle> <kind> <province> ... }
 	open_month_losses={ <unit> "<owner>" <cause> <strength> ... }   (an older save's open_losses={ <unit> <cause> <strength> } is still read)
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
+	land_dealt=yes
 	open_battle_dealt={ <battle> <unit> "<owner>" <side> <strength dealt> <organisation dealt> <strength taken> <organisation taken> ... }
 	open_bombing={ <battle> <unit> "<owner>" <kind> "<target>" <damage> ... }
 	open_ships_hit={ <battle> <unit> <ship> ... }
@@ -273,9 +281,10 @@ openhoi_playthrough=
   starts after the load is recorded as ever.
 - **The open part**: the next battle's number, the battles being fought - by number, kind and province, matched as the
   save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
-  have lost in it so far, and in one of another kind than land what each unit has dealt and taken in it and what its
-  bombs have taken off (`OpenDealt`; `open_battle_dealt`, `open_bombing`, from 2026-12-03 - a save from before has none,
-  and a battle it was saved in writes what was dealt after the load alone), and the ships each unit's fire has hit in
+  have lost in it so far, what each unit has dealt and taken in it and what its bombs have taken off (`OpenDealt`;
+  `open_battle_dealt`, `open_bombing`, from 2026-12-03 for battles of other kinds than land, and for land battles from
+  2026-12-04, marked `land_dealt=yes` - a save from before has none: such a battle saved writes what was dealt after the
+  load alone, but a land battle the game's own count, as before; section 7), and the ships each unit's fire has hit in
   each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`, from 2026-12-04), so that a ship hit before the
   save and again after is told no second time, the month's losses not yet written, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
@@ -337,11 +346,11 @@ every read of the game (`modwindows.md`):
 
 - **Within an hour**: a unit made and removed, or a leader taken off and put back, within one hour; the provinces a unit
   crosses between two hours (a ship crossing several sea zones in one). What the game tells at once is exact.
-- **Damage dealt in a land battle by a unit in two at once**: the game keeps one battle's (`CBattleDamage`), starting
-  again at a shot from the other. Beyond land battles the record keeps its own since 2026-12-03 (section 2); before
-  it, none. A division bombed while it fights on land is settled for the bombing first in the hour (`CCombats.RunHourly`
-  runs the bombings before the battles): its bombers are credited with what the bombs took, and the land battle's
-  `CBattleDamage` counts that as taken in the land battle too, as it did before.
+- **Damage dealt before the record kept its own**: beyond land battles none before 2026-12-03; in land battles before
+  2026-12-04 the game's count (`CBattleDamage`), which keeps one battle a unit and starts again at a shot from another,
+  so that a division in two land battles at once lost what it had dealt in the first up to then - an older save's land
+  rows keep that. A land battle a save from before had open (no `land_dealt` in its open part) writes the game's count
+  at its end, as it would have: what was dealt in it before the save only the game kept.
 - **Troops carried by a fleet merged into another**: the passengers go with it unseen (section 2); and a passenger
   aboard as the record began has no boarding.
 - **Tonnage**: not in the game; convoys are counted in ships.
@@ -473,6 +482,17 @@ every read of the game (`modwindows.md`):
   before; of 1 July 1937, 40.30 MB, `ship_hit` 199 rows in 1 kB - 91 different ships - written again the same, word for
   word. There a Spanish destroyer fleet's 14 rows are eight different ships, a Spanish wing's 14 nine: a sum of its
   battles' would have said 14 for each.
+- **A land battle's damage, the record's own** (2026-12-04). `tests/OpenHOI3.Tests/Sim/PlaythroughLandDealtTests.cs`: a
+  division attacking out of its province while defending it, told what it dealt in each battle - the game's own count
+  keeping one; a land battle saved half fought writing its whole damage at its end after a load, row for row as without
+  it, the save written again the same; and a save without `land_dealt`, its open land battle writing the game's count as
+  then. Recording changes nothing: the base game to 1938 with `hash`, recorded and with `noplaythrough`, 730 of 730
+  midnights the same; BlackICE to 1 July 1937, 546 of 546 the same as the same game's with `noplaythrough`. Its saves of
+  1 January and 1 July 1937 1,828 and 1,934 bytes longer than on the build before. The order of merit of 1 July 1937 set
+  beside the same game's on the build before: 86 of 364 units' figures other, 80 higher and 6 lower - the six by 3 to
+  12 men, notes on them no shot told of (a bomber's, settled in the same hour) no more credited to the land fire; all
+  units together 770,897 men against 714,924, 7.8% more. The most: Italy's 27a Divisione Fanteria 'Sila', 3,318 men
+  then and 9,679 now. Germany fought no land battle by then.
 
 ## Not established
 

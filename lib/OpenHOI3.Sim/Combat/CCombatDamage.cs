@@ -114,8 +114,11 @@ public static class CCombatDamage
 				organisationBefore += subUnit.Organisation.Raw;
 			}
 		}
-		// A bombing's: the record shares what is taken out to the bombers that hit each brigade (CDamageTrace).
+		// A bombing's: the record shares what is taken out to the bombers that hit each brigade (CDamageTrace); a land battle's,
+		// what is taken off the unit as a whole, its shots asked of it whole (2026-12-04).
 		bool traced = battle is { Kind: not ECombatKind.Land } && state.Rules.Enhanced;
+		bool landTraced = battle is { Kind: ECombatKind.Land } && state.Rules.Enhanced;
+		long unitPending = 0, unitPendingOrganisation = 0, unitStrength = 0, unitOrganisation = 0, unitStrengthAfter = 0, unitOrganisationAfter = 0;
 		foreach (CSubUnit subUnit in unit.SubUnits)
 		{
 			CStrengthTrace.Lost(state, subUnit, StrengthToBeTaken(subUnit), cause, battle);
@@ -126,6 +129,16 @@ public static class CCombatDamage
 			{
 				CDamageTrace.Settled(state, battle!, subUnit, pending, pendingOrganisation, strength, organisation, unit.SubUnits.Count);
 			}
+			unitPending += pending;
+			unitPendingOrganisation += pendingOrganisation;
+			unitStrength += strength;
+			unitOrganisation += organisation;
+			unitStrengthAfter += subUnit.Strength.Raw;
+			unitOrganisationAfter += subUnit.Organisation.Raw;
+		}
+		if (landTraced)
+		{
+			CDamageTrace.SettledUnit(state, battle!, unit, unitPending, unitPendingOrganisation, unitStrength, unitOrganisation, unitStrengthAfter, unitOrganisationAfter);
 		}
 		if (recorded)
 		{

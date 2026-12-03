@@ -249,6 +249,12 @@ public sealed class CPlaythrough
 		}
 		_reopened.Clear();
 		SetBattlesBack();
+		// A save from before the record kept land battles' damage: those it had open write the game's count, as then.
+		if (!ReopenedLandDealt)
+		{
+			_legacyLand.UnionWith(_battles.Keys.Where(combat => combat.Kind == ECombatKind.Land));
+		}
+		ReopenedLandDealt = true;
 		Pockets.Begin(state);
 		SetDayBack();
 		_begun = true;
@@ -540,15 +546,38 @@ public sealed class CPlaythrough
 
 	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)
 	{
-		CBattleDamage? damage = unit.BattleDamage is { } kept && kept.Combat == side.Combat ? kept : null;
-		// A land battle's damage is the game's own (CBattleDamage); any other's the record's (Shot, Taken), none in a land one.
-		Dealt other = TakeDealt(side.Combat, unit.Id);
+		// Every battle's damage is the record's own (Shot, Taken; for land ShotAtUnit, TakenUnit, from 2026-12-04) - but a land
+		// battle a save from before had open, whose damage up to the save only the game kept (CBattleDamage): that as before.
+		Dealt d = TakeDealt(side.Combat, unit.Id);
+		if (_legacyLand.Contains(side.Combat))
+		{
+			CBattleDamage? damage = unit.BattleDamage is { } kept && kept.Combat == side.Combat ? kept : null;
+			d = d with
+			{
+				StrengthDealt = damage?.StrengthDealt ?? 0, StrengthTaken = damage?.StrengthTaken ?? 0,
+				OrganisationDealt = damage?.OrganisationDealt ?? 0, OrganisationTaken = damage?.OrganisationTaken ?? 0,
+			};
+		}
 		_battleUnit.Add(state.TotalHours, battle, unit.Id, Tag(unit.Owner), side.IsAttacker ? 1 : 2, unit.Leader?.Id ?? 0,
-			Whole((damage?.StrengthDealt ?? 0) + other.StrengthDealt / CBattleDamage.Fine), Whole((damage?.StrengthTaken ?? 0) + other.StrengthTaken),
-			Whole((damage?.OrganisationDealt ?? 0) + other.OrganisationDealt / CBattleDamage.Fine), Whole((damage?.OrganisationTaken ?? 0) + other.OrganisationTaken),
+			Whole(Written(side.Combat, d.StrengthDealt)), Whole(d.StrengthTaken), Whole(Written(side.Combat, d.OrganisationDealt)), Whole(d.OrganisationTaken),
 			Whole(TakeLost(side.Combat, unit.Id)));
 		WriteBombing(state.TotalHours, battle, side.Combat, unit.Id);
 	}
+
+	/// <summary>
+	/// Dealt as <c>battle_unit</c> keeps it: a land battle's <see cref="CBattleDamage.Fine"/> times finer than taken, as the
+	/// game's own count was kept there before the record's (an older save's rows read the same); any other's in thousandths.
+	/// </summary>
+	private static long Written(CCombat battle, long dealt) => battle.Kind == ECombatKind.Land ? dealt : dealt / CBattleDamage.Fine;
+
+	/// <summary>
+	/// The land battles a save from before 2026-12-04 had open, as it is loaded: their damage up to the save was the game's
+	/// alone (<see cref="CBattleDamage"/>, saved), so they write it as before; every other is the record's own.
+	/// </summary>
+	private readonly HashSet<CCombat> _legacyLand = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>Set by the save's reader: whether its open part keeps land battles' damage (<c>land_dealt</c>), a save from before not.</summary>
+	public bool ReopenedLandDealt { get; set; } = true;
 
 	/// <summary>Told by <see cref="CCombats.Finish"/> as a battle ends, while its units, their damage and its leaders stand.</summary>
 	public void BattleEnded(CGameState state, CCombat combat)
@@ -577,12 +606,18 @@ public sealed class CPlaythrough
 		_battleLosses.Remove(combat, out var left);
 		_battleDealt.Remove(combat, out var dealtLeft);
 		_shipsHit.Remove(combat);
+		bool legacy = _legacyLand.Remove(combat);
+		// A legacy land battle's (_legacyLand) as before: those that lost strength, with what they lost alone.
+		if (legacy)
+		{
+			dealtLeft = null;
+		}
 		foreach (int unit in (left?.Keys ?? Enumerable.Empty<int>()).Union(dealtLeft?.Keys ?? Enumerable.Empty<int>()).OrderBy(id => id))
 		{
 			Dealt d = dealtLeft is not null && dealtLeft.TryGetValue(unit, out Dealt kept) ? kept : default;
 			(int owner, int side, long lost) = left is not null && left.TryGetValue(unit, out var l) ? l : (d.Owner, d.Side, 0L);
-			_battleUnit.Add(hour, battle, unit, owner, side, 0, Whole(d.StrengthDealt / CBattleDamage.Fine), Whole(d.StrengthTaken),
-				Whole(d.OrganisationDealt / CBattleDamage.Fine), Whole(d.OrganisationTaken), Whole(lost));
+			_battleUnit.Add(hour, battle, unit, owner, side, 0, Whole(Written(combat, d.StrengthDealt)), Whole(d.StrengthTaken),
+				Whole(Written(combat, d.OrganisationDealt)), Whole(d.OrganisationTaken), Whole(lost));
 		}
 		WriteBombing(hour, battle, combat, unit: null);
 		int war = _battleWars.Remove(combat, out int found) && found > 0 ? found : WarOf(state, combat);
@@ -1430,6 +1465,8 @@ public sealed class CPlaythrough
 	private void ClearDealtAndMissions()
 	{
 		_battleDealt.Clear();
+		_legacyLand.Clear();
+		ReopenedLandDealt = true;
 		_shipsHit.Clear();
 		_shots.Clear();
 		_bombed.Clear();
@@ -1480,6 +1517,53 @@ public sealed class CPlaythrough
 		{
 			return;
 		}
+		Share(state, battle, unit, target, shots, pendingStrength, pendingOrganisation, strength, organisation, brigades);
+	}
+
+	/// <summary>
+	/// Told by <see cref="CDamageTrace.ShotAtUnit"/>: a shot of a land battle that landed on a unit, which spreads it over its
+	/// brigades (<see cref="CCombatDamage.Take"/>), what it asked and who fired it - kept until the unit is settled this hour.
+	/// Recorded beside the game's own count (<see cref="CBattleDamages"/>, which keeps one battle a unit for the battle
+	/// window's tooltip), so that what a unit dealt is told for each land battle it fought, two at once as well (2026-12-04).
+	/// </summary>
+	public void ShotAtUnit(CGameState state, CCombat battle, CUnit attacker, CUnit target, long strength, long organisation)
+	{
+		if (!_begun || !IsRecording(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
+		{
+			return;
+		}
+		if (!_shots.TryGetValue(target.Id, out var shots))
+		{
+			_shots[target.Id] = shots = new List<(CCombat, CUnit, long, long)>();
+		}
+		shots.Add((battle, attacker, strength, organisation));
+	}
+
+	/// <summary>
+	/// Told by <see cref="CDamageTrace.SettledUnit"/> as a unit is settled in a land battle: its brigades' notes, summed, and
+	/// what settling really took off them, summed - shared out as <see cref="Taken"/> shares a ship's or a wing's.
+	/// </summary>
+	public void TakenUnit(CGameState state, CCombat battle, CUnit unit, long pendingStrength, long pendingOrganisation, long strength, long organisation)
+	{
+		if (!_begun || !IsRecording(state) || battle.Kind != ECombatKind.Land || battle.IsConvoyBattle)
+		{
+			return;
+		}
+		_shots.Remove(unit.Id, out var shots);
+		if (strength <= 0 && organisation <= 0)
+		{
+			return;
+		}
+		Share(state, battle, unit, null, shots, pendingStrength, pendingOrganisation, strength, organisation, unit.SubUnits.Count);
+	}
+
+	/// <summary>
+	/// What settling took off a target - a unit's brigade, ship or wing, or a land battle's unit as a whole - its unit's taken
+	/// in the battle settling it, shared out to the hour's shots on it by what each asked, each in the battle it was fired in.
+	/// </summary>
+	private void Share(CGameState state, CCombat battle, CUnit unit, CSubUnit? target, List<(CCombat Battle, CUnit Attacker, long Strength, long Organisation)>? shots,
+		long pendingStrength, long pendingOrganisation, long strength, long organisation, int brigades)
+	{
 		Count(state, battle, unit, (d) => d with { StrengthTaken = d.StrengthTaken + strength, OrganisationTaken = d.OrganisationTaken + organisation });
 		if (shots is null)
 		{
@@ -1502,7 +1586,7 @@ public sealed class CPlaythrough
 			{
 				Count(state, shot.Battle, shot.Attacker, (d) => d with { StrengthDealt = d.StrengthDealt + dealt, OrganisationDealt = d.OrganisationDealt + rattled });
 				// A ship its fire took strength off is a ship it hit: told the first time in the battle, by its id.
-				if (dealt > 0 && unit.Kind == EUnitKind.Navy)
+				if (dealt > 0 && unit.Kind == EUnitKind.Navy && target is not null)
 				{
 					HitShip(state, shot.Battle, shot.Attacker, target);
 				}

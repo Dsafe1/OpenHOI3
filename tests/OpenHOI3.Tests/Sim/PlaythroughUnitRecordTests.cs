@@ -185,8 +185,10 @@ public class PlaythroughUnitRecordTests
 	}
 
 	[Fact]
-	public void A_land_battles_damage_stays_the_games_own()
+	public void A_land_battles_shots_are_told_at_its_units_not_at_their_brigades()
 	{
+		// A land battle's shot is asked of a unit (CDamageTrace.ShotAtUnit, PlaythroughLandDealtTests); one at a brigade is no
+		// land battle's, and tells nothing.
 		CGameState state = Game();
 		var battle = new CCombat(3, ECombatKind.Land);
 		battle.Attacker.Add(U(state, 6));
