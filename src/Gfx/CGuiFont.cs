@@ -154,15 +154,36 @@ public sealed class CGuiFont
 				}
 				float width = raw * narrowing;
 				float x = baseline.X + index * FixedAdvance + Mathf.Round((FixedAdvance - width) / 2f);
-				item.DrawSetTransform(OnPixel(toScreen, new Vector2(x, baseline.Y)), 0f, new Vector2(narrowing, 1f));
-				item.DrawString(Font, Vector2.Zero, letter, HorizontalAlignment.Left, -1f, Size, colour);
+				Font face = narrowing < 1f ? NarrowedLetters(narrowing) : Font;
+				item.DrawString(face, OnPixel(toScreen, new Vector2(x, baseline.Y)), letter, HorizontalAlignment.Left, -1f,
+					Size, colour);
 			}
-			item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 			return;
 		}
-		item.DrawSetTransform(OnPixel(toScreen, baseline), 0f, new Vector2(Narrowing, 1f));
-		item.DrawString(Font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, Size, colour);
-		item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+		baseline = OnPixel(toScreen, baseline);
+		if (Narrowing < 1f)
+		{
+			_narrowed ??= new CNarrowedFace(Font, Size, Narrowing);
+			_narrowed.Draw(item, baseline, shown, colour);
+			return;
+		}
+		item.DrawString(Font, baseline, shown, HorizontalAlignment.Left, -1f, Size, colour);
+	}
+
+	/// <summary>The typeface narrowed as outlines, made the first time a narrowed line is drawn.</summary>
+	private CNarrowedFace? _narrowed;
+
+	/// <summary>A font of fixed width's typeface narrowed as outlines, by each narrowing a letter of it has asked for.</summary>
+	private readonly System.Collections.Generic.Dictionary<float, Font> _narrowedLetters = new();
+
+	private Font NarrowedLetters(float narrowing)
+	{
+		if (!_narrowedLetters.TryGetValue(narrowing, out Font? face))
+		{
+			face = CNarrowedFace.Narrowed(Font!, narrowing);
+			_narrowedLetters[narrowing] = face;
+		}
+		return face;
 	}
 
 	/// <summary>The point of an item nearest to the one given that falls on a corner of the screen's pixels.</summary>
