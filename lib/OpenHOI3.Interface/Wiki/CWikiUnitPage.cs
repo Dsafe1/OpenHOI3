@@ -111,7 +111,7 @@ public static class CWikiUnitPage
 			MapProvince = r.LastPlace(id),
 		};
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TYPE", "Type"), Value = Plain(CWikiWords.Capital(kindName)) });
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TYPE", "Type"), Value = Plain(CWikiWords.Capital(kindName) + Role(r, id, kind)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ACTIVE", "Active"), Value = Plain(atStart
 			? gone < 0 ? w.Text("WIKI_SINCE_THE_START", "Since the start") : w.Text("WIKI_FROM_THE_START_TO", "From the start to $DATE$", ("DATE", w.Date(goneAt)))
 			: gone < 0 ? w.OpenSpan(madeAt) : w.Span(madeAt, goneAt)) });
@@ -136,10 +136,8 @@ public static class CWikiUnitPage
 			}
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS_SHORT", "Commanders"), Value = value });
 		}
-		if (byBattle.Count > 0)
-		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(byBattle.Count.ToString()) });
-		}
+		// Its record, as a commander's: its battles, won and lost by its camp; and the wars they were fought in.
+		AddRecord(r, page, byBattle.ToDictionary(p => p.Key, p => p.Value.Camp));
 		if (kills.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(CWikiWords.Figure(kills.Count)) });
@@ -638,6 +636,49 @@ public static class CWikiUnitPage
 	{
 		CPlaythroughTable raids = r.T("convoy_raid");
 		return raids[row, CWikiRecord.C(raids, "beaten_off")] == 1;
+	}
+
+	/// <summary>
+	/// What a fleet or a wing is made of now, as the order of battle gives it, after its kind: " (Convoy Raider ×3)", " (Heavy
+	/// Cruiser, Destroyer ×4)" - three types at most; nothing for another kind of unit, or one that holds nothing.
+	/// </summary>
+	public static string Role(CWikiRecord r, int id, EUnitKind kind)
+	{
+		if (kind is not (EUnitKind.Navy or EUnitKind.Air))
+		{
+			return "";
+		}
+		CWikiWords w = r.Words;
+		List<string> keys = r.LiveUnit(id) is { } live
+			? live.SubUnits.Select(s => s.Type.Key).ToList()
+			: r.Holding(id).Select(b => r.Brigade(b).Type).Where(t => t.Length > 0).ToList();
+		var parts = keys.GroupBy(k => k).Select(g => g.Count() == 1 ? w.Game(g.Key) : $"{w.Game(g.Key)} ×{g.Count()}").ToList();
+		return parts.Count == 0 ? "" : " (" + string.Join(", ", parts.Take(3)) + (parts.Count > 3 ? ", …" : "") + ")";
+	}
+
+	/// <summary>
+	/// A unit's record in its infobox, as a commander's: "15 battles: 1 won, 0 lost, 14 undecided", by the camp it fought
+	/// for in each; and the wars its battles were fought in, a line each.
+	/// </summary>
+	public static void AddRecord(CWikiRecord r, CWikiPage page, Dictionary<int, int> camps)
+	{
+		if (camps.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		int won = camps.Count(p => r.Victor(p.Key) == p.Value);
+		int lost = camps.Count(p => r.Victor(p.Key) is int victor && victor != 0 && victor != p.Value);
+		int undecided = camps.Count - won - lost;
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RECORD", "Record"), Value = Plain(w.Text("WIKI_LEADER_RECORD", "$N$: $W$ won, $L$ lost",
+			("N", w.Counted(camps.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", CWikiWords.Figure(won)), ("L", CWikiWords.Figure(lost)))
+			+ (undecided > 0 ? w.Text("WIKI_LEADER_RECORD_UNDECIDED", ", $N$ undecided", ("N", CWikiWords.Figure(undecided))) : "")) });
+		var wars = camps.Keys.Select(b => r.Eng(b).War).Where(x => x != 0).Distinct().OrderBy(x => x).ToList();
+		if (wars.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_UNIT_WARS", "Wars"),
+				Value = wars.Select((war, i) => i == 0 ? War(r, war) : Join(Plain("\n"), War(r, war))).SelectMany(x => x).ToList() });
+		}
 	}
 
 	/// <summary>What a wing sank: "It sank one ship, 'Thor' HSK-4, on 26 December 1942." - more than one counted.</summary>
