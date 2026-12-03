@@ -1899,6 +1899,92 @@ public sealed class CWikiRecord
 		return Holding(unit) is { Count: > 0 } held && Brigade(held[0]).Type is { Length: > 0 } type ? type : CounterType(unit);
 	}
 
+	private Dictionary<int, List<(long Hour, int Province, string From)>>? _taken;
 
+	/// <summary>
+	/// The provinces a division took: those whose control passed to its country in the hour it moved in
+	/// (<c>province_controller</c> beside <c>unit_moved</c>, both told in that hour), each with the hour, the province and
+	/// whom it was taken from; every division of the country moving in then is told as taking it. A province that passed
+	/// with nobody moving in - a peace, a rising, a country gone - is no division's.
+	/// </summary>
+	public List<(long Hour, int Province, string From)> ProvincesTaken(int unit)
+	{
+		if (_taken is null)
+		{
+			_taken = new();
+			CPlaythroughTable control = T("province_controller"), moved = T("unit_moved"), created = T("unit_created"), owners = T("unit_owner");
+			int movedUnit = C(moved, "unit"), movedProvince = C(moved, "province");
+			for (int row = 0; row < control.Count; row++)
+			{
+				long hour = control.Hours[row];
+				int province = control[row, C(control, "province")];
+				int to = control[row, C(control, "to")];
+				(int first, int end) = moved.Between(hour, hour + 1);
+				for (int m = first; m < end; m++)
+				{
+					int mover = moved[m, movedUnit];
+					if (moved[m, movedProvince] != province || !IsDivision(mover))
+					{
+						continue;
+					}
+					// Its country then: the last it passed to before the hour, else the one it was made under.
+					int handed = owners.Where(C(owners, "unit"), mover, 0, hour + 1).LastOrDefault(-1);
+					int owner = handed >= 0 ? owners[handed, C(owners, "to")]
+						: created.Where(C(created, "unit"), mover).Select(c => created[c, C(created, "owner")]).FirstOrDefault();
+					if (owner == to)
+					{
+						if (!_taken.TryGetValue(mover, out var list))
+						{
+							_taken[mover] = list = new();
+						}
+						list.Add((hour, province, Text(control[row, C(control, "from")])));
+					}
+				}
+			}
+		}
+		return _taken.TryGetValue(unit, out var taken) ? taken : new();
+	}
+
+	private Dictionary<(long Hour, int Country, int Theatre), int>? _theatreHeadquarters;
+	private Dictionary<(long Hour, int Country, int Theatre, int Front), int>? _frontEnemies;
+
+	/// <summary>
+	/// The headquarters of a country's theatre in a month, as <c>theatre_month</c> told it at the hour of the month's rows;
+	/// 0 where the record told none - a theatre the country holds no command in. The country is the record's text number.
+	/// </summary>
+	public int TheatreHeadquarters(long hour, int country, int theatre)
+	{
+		if (_theatreHeadquarters is null)
+		{
+			_theatreHeadquarters = new();
+			CPlaythroughTable months = T("theatre_month");
+			for (int row = 0; row < months.Count; row++)
+			{
+				_theatreHeadquarters[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")])] = months[row, C(months, "headquarters")];
+			}
+		}
+		return _theatreHeadquarters.GetValueOrDefault((hour, country, theatre));
+	}
+
+	/// <summary>
+	/// The enemy a front of a country's theatre faced in a month (<c>front_month</c>), the record's text number: a front
+	/// facing an enemy (<c>hot</c>) - one along a neighbour at peace is no front against it; 0 for none.
+	/// </summary>
+	public int FrontEnemy(long hour, int country, int theatre, int front)
+	{
+		if (_frontEnemies is null)
+		{
+			_frontEnemies = new();
+			CPlaythroughTable months = T("front_month");
+			for (int row = 0; row < months.Count; row++)
+			{
+				if (months[row, C(months, "hot")] != 0)
+				{
+					_frontEnemies[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")], months[row, C(months, "front")])] = months[row, C(months, "enemy")];
+				}
+			}
+		}
+		return _frontEnemies.GetValueOrDefault((hour, country, theatre, front));
+	}
 
 }
