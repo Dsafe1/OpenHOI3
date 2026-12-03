@@ -161,7 +161,7 @@ public static class CWikiMainPage
 					+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")]))).OrderByDescending(x => x.Sunk).ToList();
 			var raider = raiders[0];
 			Know(raider.Sunk, Second(raiders.Select(x => x.Sunk)), Join(Plain("… " + that + " "), Unit(r, raider.Unit),
-				Plain(w.Text("WIKI_DYK_RAIDER", " sank $N$ from convoys, more than any other raider?", ("N", w.Counted(raider.Sunk, "WIKI_N_SHIPS", "ship", "ships"))))));
+				Plain(w.Text("WIKI_DYK_RAIDER", " sank $N$, escorts and transports, more than any other raider?", ("N", w.Counted(raider.Sunk, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"))))));
 		}
 		if (know.Items.Count > 0)
 		{

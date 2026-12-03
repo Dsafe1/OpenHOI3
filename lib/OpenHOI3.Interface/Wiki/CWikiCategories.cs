@@ -643,7 +643,7 @@ public sealed class CWikiCategories
 			"largest-encirclements" => w.Text("WIKI_LIST_POCKETS", "List of the largest encirclements"),
 			"commanders-by-victories" => w.Text("WIKI_LIST_VICTORIES", "List of commanders by battles won"),
 			"order-of-merit" => w.Text("WIKI_LIST_MERIT", "Order of merit"),
-			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_RAIDERS", "List of raiders by ships sunk"),
+			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_RAIDERS", "List of raiders by convoy ships sunk"),
 			"countries-by-men-lost" => w.Text("WIKI_LIST_MEN_LOST", "List of countries by men lost"),
 			_ => null,
 		};
@@ -659,7 +659,7 @@ public sealed class CWikiCategories
 			"largest-encirclements" => w.Text("WIKI_COL_MEN", "Men"),
 			"commanders-by-victories" => w.Text("WIKI_COL_WON", "Won"),
 			"order-of-merit" => w.Text("WIKI_COL_INFLICTED", "Enemy men inflicted"),
-			"raiders-by-ships-sunk" => w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
+			"raiders-by-ships-sunk" => w.Text("WIKI_COL_CONVOY_SHIPS_SUNK", "Convoy ships sunk"),
 			_ => w.Text("WIKI_COL_MEN_LOST", "Men lost"),
 		};
 	}
@@ -675,7 +675,7 @@ public sealed class CWikiCategories
 			"largest-encirclements" => w.Text("WIKI_LIST_SAYS_POCKETS", "The encirclements that trapped most men, counted as each formed."),
 			"commanders-by-victories" => w.Text("WIKI_LIST_SAYS_VICTORIES", "The commanders who led a side in most battles won - battles of their own service, as the game names a side's leader."),
 			"order-of-merit" => w.Text("WIKI_LIST_SAYS_MERIT", "The units that cost the enemy most men in land battles, by the strength their attacks and defence took off the units they fought."),
-			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_SAYS_RAIDERS", "The fleets and wings that sank most ships from convoys, escorts and transports together."),
+			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_SAYS_RAIDERS", "The fleets and wings that sank most convoy ships - a convoy's escorts and transports together, which the game counts and does not name; warships sunk in battle are not in it."),
 			_ => w.Text("WIKI_LIST_SAYS_MEN_LOST", "The countries that lost most men in battle, their divisions' losses in every engagement."),
 		};
 	}
