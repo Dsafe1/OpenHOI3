@@ -163,6 +163,9 @@ history: `git show 257ed568:CLAUDE.md`.
   under 10 s, a new BlackICE game's world made in 2.3 s where it took 9.6 s; and the save's `count` of draws written
   whole, not cut to 32 bits, so a late game's load takes its generator on as far - `performance.md`, section 9;
   `compatibility.md`, entry 15
+- The Wiki without F9, 2026-12-03: the key and Shift+F9 taken away on the user's word, the top bar's W and an Alt and a
+  click doing their work, and the W's tooltip telling of the Alt and a click (`compatibility.md`, entry 42 struck
+  through) - `wiki.md`, section 1
 
 ## The diary
 

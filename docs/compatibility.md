@@ -742,9 +742,14 @@ decision is the project's.
 | here | a mod's `topbarbutton_openhoiwiki` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own: a serif W in the screen's top right corner, in the look of its own windows (`CTopBar.AddWikiButton`) |
 | a mod loses | nothing: declaring the button takes the place of the engine's |
 | why | the encyclopedia is to be found in any enhanced game, with or without a mod's interface files |
-| to undo | return from `AddWikiButton` where no button is declared; F9 still opens it |
+| to undo | return from `AddWikiButton` where no button is declared; an Alt and a click still opens it (entry 44) - F9 did as well until 2026-12-03 (entry 42) |
 
-## 42. The Wiki on F9
+## ~~42. The Wiki on F9~~
+
+**Reversed 2026-12-03** by this fork, on the user's word that nobody needs the key any more: the top bar's button
+(entry 41) shows and hides the Wiki, and an Alt and a click (entry 44) opens the page of what is clicked, which Shift+F9
+did only for what was selected. Neither key does anything now; F9 is left free, as in the original
+(`mechanics/wiki.md`, section 1). What follows is kept as it was proposed, for the record.
 
 **Proposed** 2026-12-02 by this fork; the decision is the project's.
 
@@ -776,7 +781,7 @@ decision is the project's.
 | the original | an Alt held changes no click: a click on the map, a row, a portrait or a flag does what it does without it. Its keyboard handler reads two keys for Alt that it never sets, so a drag box ignores Alt (`mechanics/selection.md`, section 9); its only other Alt is in tooltips - the wheel scrolling a long one, an event's or a decision's lists shown whole while it is held - which no click asks |
 | here | in a game with the Wiki - an enhanced one, entry 43 - an Alt and a left click opens the Wiki at what is clicked, and does nothing else: nothing selected, ordered or pressed, the map given nothing. What each place opens is listed in `mechanics/wiki.md`, section 1. Where a unit or a building is being placed, or on an element that marks no page, the Alt and click is the click it was; a drag box with Alt is a drag box. A faithful game takes nothing: there, as before, Alt does nothing to a click |
 | a mod loses | nothing a file says. A player who clicks with Alt held out of habit, in an enhanced game, opens a page instead of selecting |
-| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opens only what is selected (entry 42) |
+| why | a page of the encyclopedia is wanted of what is in front of the player, and Alt was free on every click; Shift+F9 opened only what was selected, and has been taken away (entry 42, reversed 2026-12-03) |
 | to undo | leave `CMapView.WikiClicked` unset and have `CSession.WikiClick` take nothing; the screens' marks are then never asked |
 
 ## 45. In the air mode a click on the large air base wins over a counter on it

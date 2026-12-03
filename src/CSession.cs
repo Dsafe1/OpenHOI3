@@ -773,7 +773,7 @@ public partial class CSession : Node
 	}
 
 	/// <summary>
-	/// the Wiki, the encyclopedia of the playthrough, on F9 and a button of the top bar (wiki.md), wherever the game
+	/// the Wiki, the encyclopedia of the playthrough, on a button of the top bar and an Alt and a click (wiki.md), wherever the game
 	/// is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries - for a country
 	/// played or a game watched. Drawn with Dear ImGui as the mod window is; it reads the record only while no hours run.
 	/// </summary>
@@ -806,7 +806,7 @@ public partial class CSession : Node
 		AddChild(_wikiView);
 		var wikiWords = new Interface.Wiki.CWikiWords(_localisation.Localise);
 		_topBar?.AddWikiButton(wikiWords.Text("WIKI_TOPBAR", "W"),
-			wikiWords.Text("WIKI_TOPBAR_TOOLTIP", "The Wiki: the chronicle of this playthrough (F9; Shift+F9 for what is selected)"));
+			wikiWords.Text("WIKI_TOPBAR_TOOLTIP", "The Wiki: the chronicle of this playthrough.\nAlt+click a unit, a province, a battle, a commander, a flag or a message to open its page."));
 		if (_topBar is not null)
 		{
 			_topBar.WikiPressed += () => _wikiView.Toggle();
@@ -821,18 +821,6 @@ public partial class CSession : Node
 	/// keeps the keyboard, and stands aside by <c>TypingElsewhere</c> while the window is typed into.
 	/// </summary>
 	private System.Func<bool> KeysElsewhere() => () => _console?.IsOpen == true || _chat?.IsOpen == true;
-
-	/// <summary>The page of what is selected on the map: a unit, else a province; none with nothing selected.</summary>
-	private Interface.Wiki.CWikiAddress? SelectedPage()
-	{
-		if (_mapView?.Units.First is { } unit)
-		{
-			return new Interface.Wiki.CWikiAddress(Interface.Wiki.EWikiKind.Unit, unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-		}
-		return _mapView is { SelectedProvince: > 0 } map
-			? new Interface.Wiki.CWikiAddress(Interface.Wiki.EWikiKind.Province, map.SelectedProvince.ToString(System.Globalization.CultureInfo.InvariantCulture))
-			: null;
-	}
 
 	private void BuildHud(CGuiContext gui)
 	{
@@ -2862,19 +2850,6 @@ public partial class CSession : Node
 			modWindows.Toggle();
 			return;
 		}
-		// the Wiki on F9, a key the original leaves free; with Shift, at the page of what is selected (wiki.md, section 5).
-		if (_wikiView is { } wiki && key.Keycode == CWikiWindow.ToggleKey)
-		{
-			if (key.ShiftPressed && SelectedPage() is { } here)
-			{
-				wiki.Show(here);
-			}
-			else
-			{
-				wiki.Toggle();
-			}
-			return;
-		}
 		switch (key.Keycode)
 		{
 			case Key.Space or Key.Pause:
@@ -3708,7 +3683,7 @@ public partial class CSession : Node
 			}
 			else if (argument == "--screen=wiki")
 			{
-				// the Wiki as F9 shows it, on the player's country (wiki.md).
+				// the Wiki as the top bar's button shows it, on its main page (wiki.md).
 				_wikiView?.Toggle();
 			}
 			else if (argument.StartsWith("--screen=wiki:", System.StringComparison.Ordinal))

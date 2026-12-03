@@ -23,8 +23,8 @@ namespace OpenHOI3.Screens;
 /// over tabs (<see cref="CWikiTab"/>), find in page, and the page, its title and text on the left and its infobox on
 /// the right, its statistics a chapter at its end. What a page says is <see cref="CWiki"/>'s; it is made beside the
 /// frames in the hours' place, the game held for it (<see cref="TakeMaking"/>) - a page of the mods' own at once while
-/// no hours run (<see cref="Setup"/>'s gameBusy) - kept among the last few made, and drawn every frame. F9 shows and
-/// hides it, and a button on the top bar (<c>CSession</c>).
+/// no hours run (<see cref="Setup"/>'s gameBusy) - kept among the last few made, and drawn every frame. A button on the
+/// top bar shows and hides it, and an Alt and a click on something in the game opens its page (<c>CSession</c>).
 /// </summary>
 public sealed partial class CWikiWindow : Node
 {
@@ -196,9 +196,6 @@ public sealed partial class CWikiWindow : Node
 			ImGui.EndTooltip();
 		}
 	}
-
-	/// <summary>The key that shows and hides it.</summary>
-	public static readonly Key ToggleKey = Key.F9;
 
 	/// <summary>The mods' pages and articles the Wiki shows as its own (<c>docs/mechanics/wiki.md</c>, section 6).</summary>
 	private Func<IModPages?> _modPages = () => null;
@@ -929,7 +926,7 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	/// <summary>A tab closed; the last one closed hides the window, as a browser's does, and is kept for F9.</summary>
+	/// <summary>A tab closed; the last one closed hides the window, as a browser's does, and is kept for the top bar's button.</summary>
 	private void CloseTab(CWikiTab tab)
 	{
 		if (_tabs.Count == 1)
@@ -1924,7 +1921,7 @@ public sealed partial class CWikiWindow : Node
 			ImGui.SameLine();
 		}
 		Title(page);
-		// A page with a place: the map centred on it, and the window stepped aside to show it; F9 brings the page back.
+		// A page with a place: the map centred on it, and the window stepped aside to show it; the top bar's button brings the page back.
 		if (page.MapProvince > 0 && ShowOnMap is not null)
 		{
 			string label = _wiki.Words.Text("WIKI_SHOW_ON_MAP", "Show on map");
@@ -1935,7 +1932,7 @@ public sealed partial class CWikiWindow : Node
 			}
 			if (ImGui.IsItemHovered())
 			{
-				Tooltip(_wiki.Words.Text("WIKI_SHOW_ON_MAP_TIP", "Centre the map here and step the window aside; F9 brings this page back."));
+				Tooltip(_wiki.Words.Text("WIKI_SHOW_ON_MAP_TIP", "Centre the map here and step the window aside; the Wiki button on the top bar brings this page back."));
 			}
 		}
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);

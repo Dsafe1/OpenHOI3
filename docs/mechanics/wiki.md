@@ -27,9 +27,14 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
 
 - In an **enhanced game** - one that keeps the record - by its folders or by the save it was loaded from
   (`compatibility.md`, entry 43); for a country played and in a game watched with nobody played.
-- **F9** shows and hides it, on the main page or the page last read; **Shift+F9** opens the page of what is selected on
-  the map - the first unit selected, else the province (entry 42). A **button in the screen's top right corner**, a
-  serif W - a mod's `topbarbutton_openhoiwiki` where its interface declares one, else one the engine adds (entry 41).
+- A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
+  declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read. The
+  engine's own button's tooltip tells of the Alt and a click below (`WIKI_TOPBAR_TOOLTIP`): "The Wiki: the chronicle of
+  this playthrough. Alt+click a unit, a province, a battle, a commander, a flag or a message to open its page." A mod's
+  declared button has no tooltip of the engine's. The window is hidden as well by its title bar's cross and by closing
+  its last tab, and stepped aside by *Show on map* (section 5).
+- **No key.** F9 showed and hid it until 2026-12-03, and Shift+F9 opened the page of what was selected on the map; both
+  were taken away on the user's word, the button and the Alt and a click doing their work (entry 42, struck through).
 - **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,
   ordered or pressed, and the map is given nothing (entry 44). One way in, `CSession.OpenWiki`; the address is made from
   what the element clicked holds (`CWikiTargets`), as the click is taken - never while hours run, as every click is held
@@ -789,8 +794,8 @@ key such as `EVTNAME990000`); one no longer declared, by its number; a title's c
 ## 5. The window
 
 **Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
-which only moves the camera and may while hours run) and steps the window aside to show it; F9 brings the same page
-back. The place is a battle's province, a province, a pocket's, a campaign's first battle's, a country's capital, and a
+which only moves the camera and may while hours run) and steps the window aside to show it; the top bar's
+button brings the same page back. The place is a battle's province, a province, a pocket's, a campaign's first battle's, a country's capital, and a
 unit's last known place - where it was lost, else where the record last saw it move, else where it was made - a ship's
 being its last fleet's. A list, a war, a politician have none.
 
@@ -817,7 +822,7 @@ page, always, as a browser's, with a "+" after them that opens a new tab at the 
 each titled by its page's title (the link's words until it is made; shortened past 30
 letters, the whole and its address on hover - the window's own tooltip, the library's of a clipped tab not shown
 (`NoTooltip`), so the title is not said twice), closed by its cross, the middle button or Ctrl+W; closing the last hides
-the window, as F9 does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
+the window, as the top bar's button does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
 pages, and how far down each page stood. Only the tab shown has its page made, beside the frame (below).
 
 **Pages made beside the frame** (asked for on 2026-12-03: "a spinner while a page is being made, and the game not
@@ -1208,7 +1213,7 @@ A test submod can live outside the install, beside a mod it adds to:
 3. **The submod's folder** holds `common/openhoi_enhanced.txt`, `localisation/openhoi/*.csv`, and
    `script/openhoi/windows/...` and `script/openhoi/wiki/...`.
 4. **Start the engine with both mods**: `-userdir=<folder> -- --mod="BlackICE 15.1" --mod="BlackICE Wiki Test"
-   --country=GER`, or select them in the launcher. Press **F9** and open `wiki://pages`, or press **Insert** for the
+   --country=GER`, or select them in the launcher. Press the top bar's **W** and open `wiki://pages`, or press **Insert** for the
    mod's window.
 
 The player's folder (`Documents/<user_dir>`) does not work for this: on this engine it is not read for game files
@@ -1341,8 +1346,7 @@ to it on the frame's thread after.
 
 ## Not established
 
-- A link from the game's own windows - the unit panel, the province view, the combat window - rather than Shift+F9; a
-  unit's road drawn on the map.
+- A unit's road drawn on the map.
 - Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event
   fired from, nor what a bombing destroyed.
 - English only, by this fork's choice: phrases are built of parts in English order, an article ("a", "an") chosen by
