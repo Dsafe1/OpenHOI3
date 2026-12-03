@@ -357,7 +357,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
   attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and broke through each
-  time"), more than six such sentences' middle summed up; aftermath - who held the ground, the next battle there, the
+  time"), three days or more one after another as a span ("On 19 November – 7 December, 9–19 and 21–31 December they
+  struck again"; a span across months names both, "28 September – 3 October, 5 and 7 October", where a long air attack had named forty days one by one - the maintainer's, 2026-12-03) and more than
+  ten in more than ten runs counted ("On 95 days from 10 October 1940 to 28 December 1941 they struck again"), more
+  than six such sentences' middle summed up; aftermath - who held the ground, the next battle there, the
   campaign's next battle begun after this one ended, else "Meanwhile" the next begun while it was fought; statistics -
   for a battle of more than one engagement each engagement's attacker, victor, conditions (night, rain or snow, frozen
   ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
@@ -381,7 +384,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   Guderian commanded the ..."), more a table of unit, type, from, to (the unit's next leader, his next command, the
   unit's end or his leaving) and the battles his units fought in each - then one paragraph of promotions and
   reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
-  with their dates, each a link to its page, and his leaving. His battles in one sortable table, by when each began - dates, kind (only where
+  with their dates, each a link to its page, and his leaving. His battles in one sortable table, the latest first, as a unit's are - dates, kind (only where
   they are of more than one), side (attacking or defending), his command (only where more than one of his units
   fought, or a battle was his by leading alone), the engagements he was in, the result for his side; above it, what his
   side inflicted in his battles on land against what it lost (`CWikiRecord.LeaderInflicted`: every unit of his camp in
@@ -407,7 +410,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   counted), who led it (more than two a table of commander, from, to), the hands it passed through in one paragraph, its
   road (how often it moved, through how many provinces and countries, how far; where it first and last fought); a
   fleet's ships as a table - each stay in it, when it joined and how it left (to which fleet, or sunk); the units ever
-  under it as a table, each stay with its dates; its battles in one sortable table by when each began - dates, side,
+  under it as a table, each stay with its dates; its battles in one sortable table, the latest first (until 2026-12-03 the first first; the maintainer's) - dates, side,
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
   it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
   that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer

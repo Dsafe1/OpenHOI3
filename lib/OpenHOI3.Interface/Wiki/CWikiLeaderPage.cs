@@ -228,7 +228,8 @@ public static class CWikiLeaderPage
 			}
 			table.Columns.Add((w.Text("WIKI_COL_ENGAGEMENTS", "Engagements"), true));
 			table.Columns.Add((w.Text("WIKI_COL_RESULT", "Result"), false));
-			foreach (var pair in byBattle.OrderBy(p => r.Eng(p.Key).Start).ThenBy(p => p.Key))
+			// The latest first, as a unit's battles are.
+			foreach (var pair in byBattle.OrderByDescending(p => r.Eng(p.Key).Start).ThenByDescending(p => p.Key))
 			{
 				string result = CWikiUnitPage.Result(r, pair.Key, pair.Value.Camp);
 				string side = CWikiUnitPage.Side(w, pair.Value.Camp);
