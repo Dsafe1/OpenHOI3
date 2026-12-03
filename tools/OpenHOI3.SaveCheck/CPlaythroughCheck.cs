@@ -94,6 +94,10 @@ internal static class CPlaythroughCheck
 				$"'{Excerpt(original, at)}' became '{Excerpt(written, at)}'");
 		}
 		Console.WriteLine();
+		Steps(state);
+		Console.WriteLine();
+		Conservation(state.Playthrough, args.FirstOrDefault(a => a.StartsWith("unit=", StringComparison.Ordinal)) is { } u && int.TryParse(u[5..], out int unit) ? unit : 0);
+		Console.WriteLine();
 
 		Questions(state.Playthrough);
 		Console.WriteLine();
@@ -295,6 +299,140 @@ internal static class CPlaythroughCheck
 				(touched == long.MinValue ? "" : ""));
 		}
 	}
+
+	/// <summary>
+	/// The units' recorded moves set beside the map (2026-12-04): by the kind of unit, how many of the hour's steps
+	/// (<c>unit_moved</c>) went to a province beside the one before, and how many further - provinces crossed within the
+	/// hour, which a road counted in provinces would miss.
+	/// </summary>
+	private static void Steps(CGameState state)
+	{
+		CPlaythroughTable moved = state.Playthrough.TableNamed("unit_moved")!, created = state.Playthrough.TableNamed("unit_created")!;
+		var last = new Dictionary<int, int>();
+		var kinds = new Dictionary<int, OpenHOI3.Sim.Units.EUnitKind>();
+		for (int row = 0; row < created.Count; row++)
+		{
+			int unit = created[row, created.ColumnOf("unit")];
+			kinds[unit] = (OpenHOI3.Sim.Units.EUnitKind)created[row, created.ColumnOf("kind")];
+			last[unit] = created[row, created.ColumnOf("province")];
+		}
+		var steps = new Dictionary<string, (int Beside, int Further)>();
+		for (int row = 0; row < moved.Count; row++)
+		{
+			int unit = moved[row, moved.ColumnOf("unit")], to = moved[row, moved.ColumnOf("province")];
+			if (last.TryGetValue(unit, out int from) && from > 0 && from < state.Provinces.Count && to > 0 && to < state.Provinces.Count)
+			{
+				string kind = kinds.TryGetValue(unit, out var k) ? (k is OpenHOI3.Sim.Units.EUnitKind.Navy or OpenHOI3.Sim.Units.EUnitKind.Air ? k.ToString() : "Land") : "?";
+				var was = steps.GetValueOrDefault(kind);
+				steps[kind] = state.Province(from).Neighbours.Contains(to) ? (was.Beside + 1, was.Further) : (was.Beside, was.Further + 1);
+			}
+			last[unit] = to;
+		}
+		Console.WriteLine("the hour's steps by the kind of unit, to a province beside the one before or further: "
+			+ string.Join("; ", steps.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value.Beside:N0} beside, {p.Value.Further:N0} further ({100.0 * p.Value.Further / Math.Max(1, p.Value.Beside + p.Value.Further):0.00}%)")));
+	}
+
+	/// <summary>
+	/// What units dealt set beside what the other side took (2026-12-04): for each engagement, by its kind, each side's
+	/// strength and organisation dealt (<c>battle_unit</c>, a land battle's <c>CBattleDamage.Fine</c> times finer) against the
+	/// other side's taken - so that every point dealt is a point some enemy lost, and none counted twice. A target in two
+	/// battles in one hour is settled once, in one of them, its taken told there; so an engagement's two figures part where
+	/// its units fought another battle that hour, and the whole game's must agree. With <c>unit=ID</c>, that unit's land
+	/// engagements one by one.
+	/// </summary>
+	private static void Conservation(CPlaythrough record, int focus)
+	{
+		CPlaythroughTable units = record.TableNamed("battle_unit")!, started = record.TableNamed("battle_started")!;
+		var kinds = new Dictionary<int, OpenHOI3.Sim.Combat.ECombatKind>();
+		for (int row = 0; row < started.Count; row++)
+		{
+			kinds[started[row, started.ColumnOf("battle")]] = (OpenHOI3.Sim.Combat.ECombatKind)started[row, started.ColumnOf("kind")];
+		}
+		var engagements = new Dictionary<int, long[]>();
+		int battle = units.ColumnOf("battle"), side = units.ColumnOf("side"), sd = units.ColumnOf("strength_dealt"), st = units.ColumnOf("strength_taken");
+		int od = units.ColumnOf("organisation_dealt"), ot = units.ColumnOf("organisation_taken"), sl = units.ColumnOf("strength_lost");
+		for (int row = 0; row < units.Count; row++)
+		{
+			int n = units[row, battle];
+			long fine = kinds.GetValueOrDefault(n) == OpenHOI3.Sim.Combat.ECombatKind.Land ? OpenHOI3.Sim.Combat.CBattleDamage.Fine : 1;
+			var e = engagements.TryGetValue(n, out var was) ? was : engagements[n] = new long[10];
+			int s = units[row, side] == 1 ? 0 : 1;
+			e[s * 5 + 0] += (long)units[row, sd] * 1000 / fine;  // dealt, in millionths
+			e[s * 5 + 1] += units[row, st];
+			e[s * 5 + 2] += units[row, od];
+			e[s * 5 + 3] += units[row, ot];
+			e[s * 5 + 4] += units[row, sl];
+		}
+		// Only engagements that have ended: one still fought has the rows of the units that left it alone.
+		CPlaythroughTable ended = record.TableNamed("battle_ended")!;
+		var over = new HashSet<int>(Enumerable.Range(0, ended.Count).Select(row => ended[row, ended.ColumnOf("battle")]));
+		Console.WriteLine($"engagements still fought, left out: {engagements.Keys.Count(n => !over.Contains(n)):N0}");
+		foreach (var group in engagements.Where(p => over.Contains(p.Key)).GroupBy(p => kinds.GetValueOrDefault(p.Key)).OrderBy(g => g.Key))
+		{
+			// Dealt by a side against what the other side took: to a thousandth (dealt is kept to a millionth, a row cut).
+			int exact = 0, off = 0;
+			long dealtAll = 0, takenAll = 0;
+			var worst = new List<(int Battle, long Dealt, long Taken)>();
+			foreach ((int n, long[] e) in group)
+			{
+				for (int s = 0; s < 2; s++)
+				{
+					long dealt = e[s * 5], taken = e[(1 - s) * 5 + 1] * 1000;
+					dealtAll += dealt;
+					takenAll += taken;
+					if (Math.Abs(taken - dealt) < 1000 * 4)
+					{
+						exact++;
+					}
+					else
+					{
+						off++;
+						worst.Add((n, dealt / 1000, taken / 1000));
+					}
+				}
+			}
+			// Whatever the sides - a unit may change sides within an engagement, a fleet changing hands - no engagement may have
+			// more dealt in it than was taken in it: that would be a point counted twice.
+			var more = group.Where(p => p.Value[0] + p.Value[5] > (p.Value[1] + p.Value[6]) * 1000 + 4000).ToList();
+			Console.WriteLine($"  {group.Key}: engagements with more dealt than taken, both sides together: {more.Count:N0}"
+				+ (more.Count == 0 ? "" : " - " + string.Join(", ", more.Take(5).Select(p => $"battle {p.Key} dealt {(p.Value[0] + p.Value[5]) / 1e6:N3} taken {(p.Value[1] + p.Value[6]) / 1e3:N3}"))));
+			Console.WriteLine($"{group.Key}: {group.Count():N0} engagements, {exact:N0} sides' dealt equal to what the other side took (to a few thousandths), {off:N0} not;"
+				+ $" in all {dealtAll / 1e6:N3} points dealt against {takenAll / 1e6:N3} taken"
+				+ (worst.Count == 0 ? "" : "; most apart: " + string.Join(", ", worst.OrderByDescending(x => Math.Abs(x.Taken - x.Dealt)).Take(5)
+					.Select(x => $"battle {x.Battle} dealt {x.Dealt / 1000.0:N3} taken {x.Taken / 1000.0:N3}"))));
+		}
+		// A battle named with a minus (unit=-N): its rows one by one.
+		if (focus < 0)
+		{
+			foreach (int row in units.Where(battle, -focus))
+			{
+				Console.WriteLine($"  battle {-focus} hour {units.Hours[row]}: unit {units[row, units.ColumnOf("unit")]} side {units[row, side]} dealt {units[row, sd]} taken {units[row, st]} lost {units[row, sl]}");
+			}
+			return;
+		}
+		if (focus == 0)
+		{
+			return;
+		}
+		Console.WriteLine($"unit {focus}'s engagements: battle, kind, its side, its dealt, its taken, its lost; the other side's taken and lost; units on each side");
+		foreach (int row in units.Where(units.ColumnOf("unit"), focus))
+		{
+			int n = units[row, battle];
+			long fine = kinds.GetValueOrDefault(n) == OpenHOI3.Sim.Combat.ECombatKind.Land ? OpenHOI3.Sim.Combat.CBattleDamage.Fine : 1;
+			int s = units[row, side] == 1 ? 0 : 1;
+			var e = engagements[n];
+			var others = units.Where(battle, n).Select(r => (Unit: units[r, units.ColumnOf("unit")], Side: units[r, side])).ToList();
+			int start = Enumerable.Range(0, started.Count).FirstOrDefault(r => started[r, started.ColumnOf("battle")] == n, -1);
+			int end = Enumerable.Range(0, ended.Count).FirstOrDefault(r => ended[r, ended.ColumnOf("battle")] == n, -1);
+			Console.Write($"  [{(start >= 0 ? CWikiRecordDate(started.Hours[start]) : "?")} - {(end >= 0 ? CWikiRecordDate(ended.Hours[end]) : "open")}, left {CWikiRecordDate(units.Hours[row])}]");
+			Console.WriteLine($"  {n} {kinds.GetValueOrDefault(n)} side {s + 1}: dealt {units[row, sd] / (double)fine / 1000:N3}, taken {units[row, st] / 1000.0:N3}, lost {units[row, sl] / 1000.0:N3};"
+				+ $" its side dealt {e[s * 5] / 1e6:N3}; the other side took {e[(1 - s) * 5 + 1] / 1000.0:N3}, lost {e[(1 - s) * 5 + 4] / 1000.0:N3};"
+				+ $" units {others.Count(o => o.Side == s + 1)} against {others.Count(o => o.Side != s + 1)}");
+		}
+	}
+
+	/// <summary>An hour of the game as its date and hour: "1936.5.3 14h".</summary>
+	private static string CWikiRecordDate(long hour) => $"{CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay))} {hour % CGameState.HoursPerDay}h";
 
 	/// <summary>The save's <c>openhoi_playthrough</c> block, from its key to its closing brace, or null.</summary>
 	private static string? Block(string text)

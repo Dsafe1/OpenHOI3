@@ -814,6 +814,19 @@ enemy's ground, with the carriers landing most. On BlackICE's headless game to 1
 44,084, fleets 12,760), 4,420 rows of damage dealt in bombings of troops, 249 in the air, 201 at sea; 421 rows of
 bombs; 345 boardings, five landings on an enemy's ground (`playthrough.md`, section 8, has the sizes).
 
+And (2026-12-04) the units' recorded moves set beside the map: by the kind of unit, how many hourly steps went to a
+province beside the one before and how many further - provinces crossed within the hour, which a road counted in
+provinces misses. BlackICE's headless game to 1 July 1937: land units 39,493 beside and 21 further, fleets 58,367 and 2,
+air units 150,189 and 42,323 (their flights to their missions); the base game to 1938: land 20,138 and 6, fleets 24,006
+and 13 - so the Wiki counts neither land units' nor fleets' provinces (`wiki.md`, section 4).
+
+And each ended engagement's dealt set beside what was taken in it, by its kind (2026-12-04): each side's strength dealt
+against the other side's taken, to a few thousandths, the engagements with more dealt than taken - which would be a
+point counted twice - and the totals; with `unit=ID`, that unit's engagements one by one with their dates, its dealt,
+its side's and what the other side took; with `unit=-N`, engagement N's rows. Its results are in `playthrough.md`,
+section 8 (*A land battle's damage, the record's own*): no engagement with more dealt than taken, land battles 99.93% and
+99.89% of what was taken credited to the units that caused it.
+
 It ends with each war's countries and what each lost in the war's battles - men in land battles, a strength point a
 hundred, ships sunk, air strength, strength lost to bombing - and three counts that say whether the losses found their
 battles: the land battles whose units' losses, a hundred men a point, are their sides' own counts; the battles and

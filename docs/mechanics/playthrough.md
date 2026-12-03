@@ -493,6 +493,24 @@ every read of the game (`modwindows.md`):
   12 men, notes on them no shot told of (a bomber's, settled in the same hour) no more credited to the land fire; all
   units together 770,897 men against 714,924, 7.8% more. The most: Italy's 27a Divisione Fanteria 'Sila', 3,318 men
   then and 9,679 now. Germany fought no land battle by then.
+  - **Conserved**, the same saves (`OpenHOI3.SaveCheck playthrough`, which sets each ended engagement's dealt beside
+    what the other side took): no engagement of any kind has more dealt in it than was taken in it - nothing counted
+    twice. In land battles, BlackICE to 1 July 1937, 1,388 of 1,460 sides' dealt is what the other side took to a few
+    thousandths, and in all 7,698.018 points dealt against 7,703.305 taken; the base game to 1938, 717 of 732, 788.879
+    against 789.738. The rest, 5.3 and 0.9 points, is notes the game leaves on a unit that leaves a battle before its
+    settling - retreating - and settles at its next battle, maybe weeks after, which the game counts as that battle's
+    loss (`strength_lost`) and which no shot of that battle caused: credited to nobody, never to the wrong unit. Found
+    by logging, in the same game's first six months, each land unit settled with notes no shot of the hour made - 16 -
+    and following one: a Chinese division hit in the game's second battle, retreating before its settling with 31.5
+    points of notes, carried them to its next battle 70 days after and lost 0.314 there. On the build before, with the game's count,
+    1,053 of 1,460 and 7,143.948 against 7,944.680. The 'Sila': in two battles at once from 16 to 19 March 1936 (one
+    attacking, one defending) and again on 15 May (a three-hour fight inside a battle of 23 April to 18 May), each shot of
+    the other battle starting the game's count afresh: 0.240 of its 19.015 points dealt kept in the first, 2.851 of
+    45.874 in the battle of April and May, where its side dealt 46.131 and the 17 units against it took 46.135. Air
+    battles conserve to a few thousandths; a bombing's bombers take what a province's own guns fire, which is no unit's;
+    a fleet may change sides within one engagement (a fleet changing hands), so a side's dealt and the other's taken part
+    there though the engagement's whole does not. Organisation is not set so: dealt is kept as each target unit's
+    average, taken summed over its brigades, and the record keeps no count of the brigades to set the two beside.
 
 ## Not established
 
