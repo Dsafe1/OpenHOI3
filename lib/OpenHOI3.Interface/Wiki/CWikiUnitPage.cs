@@ -341,6 +341,8 @@ public static class CWikiUnitPage
 				"Each stay of a week or more under it; a unit back within a week is one stay.") });
 			page.Sections.Add(section);
 		}
+		AddCommand(r, page, id, headquarters);
+		AddTheatre(r, page, id);
 		AddConvoyRaiding(r, page, raids);
 		AddShipsSunk(r, page, kills);
 
@@ -470,6 +472,8 @@ public static class CWikiUnitPage
 		{
 			page.Statistics.Add(stat);
 		}
+		AddCommandStatistics(r, page, id, headquarters);
+		AddTheatreStatistics(r, page, id);
 		AddConvoyStatistics(r, page, raids, name, goneAt);
 		return page;
 	}
@@ -1121,6 +1125,168 @@ public static class CWikiUnitPage
 			stays.AddRange(joined.Where(s => (s.To < 0 || s.To - s.From >= Week) && !Passing(r, s.From, s.To)));
 		}
 		return stays.OrderBy(s => s.From).ThenBy(s => s.Unit).ToList();
+	}
+
+	/// <summary>
+	/// A headquarters' battles under its command: what the divisions under it - at any depth, when each fought - fought on
+	/// land, lost and cost the enemy, and its largest battles as a table (<see cref="CWikiRecord.CommandRows"/>).
+	/// </summary>
+	public static void AddCommand(CWikiRecord r, CWikiPage page, int id, bool headquarters)
+	{
+		if (!headquarters)
+		{
+			return;
+		}
+		CPlaythroughTable units = r.T("battle_unit");
+		int battleColumn = CWikiRecord.C(units, "battle"), unitColumn = CWikiRecord.C(units, "unit"), sideColumn = CWikiRecord.C(units, "side");
+		int lostColumn = CWikiRecord.C(units, "strength_lost"), dealtColumn = CWikiRecord.C(units, "strength_dealt");
+		var byBattle = new Dictionary<int, (int Camp, HashSet<int> Divisions, long Lost, long Dealt)>();
+		foreach (int row in r.CommandRows(id))
+		{
+			int engagement = units[row, battleColumn];
+			if (!r.IsEngagement(engagement) || r.Eng(engagement).Kind != ECombatKind.Land)
+			{
+				continue;
+			}
+			int battle = r.BattleOf(engagement);
+			if (!byBattle.TryGetValue(battle, out var was))
+			{
+				was = (r.Camp(engagement, units[row, sideColumn]), new HashSet<int>(), 0, 0);
+			}
+			was.Divisions.Add(units[row, unitColumn]);
+			byBattle[battle] = (was.Camp, was.Divisions, was.Lost + units[row, lostColumn], was.Dealt + units[row, dealtColumn]);
+		}
+		if (byBattle.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		bool still = r.LiveUnit(id) is not null;
+		int divisions = byBattle.Values.SelectMany(b => b.Divisions).Distinct().Count();
+		long lost = byBattle.Values.Sum(b => CWikiRecord.Men(b.Lost)), inflicted = byBattle.Values.Sum(b => CWikiRecord.Men(CWikiRecord.Dealt(b.Dealt)));
+		var section = new CWikiSection(w.Text("WIKI_SECTION_UNDER_COMMAND", "Under its command"));
+		// "Under its command 23 divisions have fought 212 battles on land, losing 31,000 men and costing the enemy 28,000." - the
+		// verb by how many and whether it still commands, a figure of none left out.
+		string d = w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"), b = w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles");
+		string verb = !still ? w.Text("WIKI_COMMAND_FOUGHT", "fought") : divisions == 1 ? w.Text("WIKI_COMMAND_HAS_FOUGHT", "has fought") : w.Text("WIKI_COMMAND_HAVE_FOUGHT", "have fought");
+		var figures = new List<string>();
+		if (lost > 0)
+		{
+			figures.Add(w.Text("WIKI_COMMAND_LOSING", "losing $N$", ("N", w.Counted(lost, "WIKI_N_MEN", "man", "men"))));
+		}
+		if (inflicted > 0)
+		{
+			figures.Add(w.Text("WIKI_COMMAND_COSTING", "costing the enemy $N$", ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men"))));
+		}
+		section.Text(Plain(w.Text("WIKI_COMMAND_FOUGHT_LAND", "Under its command $D$ $VERB$ $B$ on land$FIGURES$.", ("D", d), ("VERB", verb), ("B", b),
+			("FIGURES", figures.Count == 0 ? "" : ", " + string.Join(w.Text("WIKI_LIST_AND", " and "), figures)))));
+		const int Most = 100;
+		var largest = byBattle.OrderByDescending(p => r.LandMenLost(p.Key)).ThenBy(p => p.Key).Take(Most).ToList();
+		var table = new CWikiTable { Sortable = true, Cap = 15 };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_RESULT", "Result"), false),
+			(w.Text("WIKI_COL_DIVISIONS", "Divisions"), true), (w.Text("WIKI_COL_INFLICTED", "Inflicted"), true), (w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
+		foreach ((int battle, var x) in largest)
+		{
+			string result = Result(r, battle, x.Camp);
+			long given = CWikiRecord.Men(CWikiRecord.Dealt(x.Dealt)), men = CWikiRecord.Men(x.Lost);
+			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(Dates(r, battle)), Plain(result), Plain(CWikiWords.Figure(x.Divisions.Count)),
+				Plain(given > 0 ? CWikiWords.Figure(given) : "–"), Plain(men > 0 ? CWikiWords.Figure(men) : "–") }, false));
+			table.Keys.Add(new IComparable[] { r.BattleName(battle), r.Eng(battle).Start, result, x.Divisions.Count, given, men });
+		}
+		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_LARGEST_BATTLES", "Largest battles"), Table = table, Note = byBattle.Count > Most
+			? w.Text("WIKI_NOTE_LARGEST_OF", "The $N$ largest of its battles, by the men both sides lost in them; the figures its divisions'.", ("N", w.Count(Most)))
+			: w.Text("WIKI_NOTE_LARGEST", "Its battles, the largest first by the men both sides lost in them; the figures its divisions'.") });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>The men under a headquarters' command on the first of each month, its divisions at any depth (<see cref="CWikiRecord.CommandStrength"/>).</summary>
+	public static void AddCommandStatistics(CWikiRecord r, CWikiPage page, int id, bool headquarters)
+	{
+		if (!headquarters || r.CommandStrength(id) is not { Count: > 1 } months)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_MEN", "Men") };
+		chart.Lines.Add((w.Text("WIKI_LINE_UNDER_COMMAND", "Under its command"), 0));
+		foreach ((long hour, long strength) in months)
+		{
+			chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), new[] { strength / 10 }));
+		}
+		var section = new CWikiSection(w.Text("WIKI_STAT_UNDER_COMMAND", "Men under its command"));
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_UNDER_COMMAND", "The divisions under it at any depth, on the first of each month.") });
+		page.Statistics.Add(section);
+	}
+
+	/// <summary>
+	/// A theatre's headquarters: the land of its theatre and its fronts, from the record's month rows
+	/// (<c>theatre_month</c>, <c>front_month</c>) - how many provinces at the last count and at its largest, around which
+	/// province, and the enemies its fronts faced then.
+	/// </summary>
+	public static void AddTheatre(CWikiRecord r, CWikiPage page, int id)
+	{
+		CPlaythroughTable months = r.T("theatre_month");
+		var rows = months.Where(CWikiRecord.C(months, "headquarters"), id);
+		if (rows.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		int last = rows[^1];
+		int Provinces(int row) => months[row, CWikiRecord.C(months, "provinces")];
+		int largest = rows.OrderByDescending(Provinces).ThenBy(row => row).First();
+		bool now = months.Hours[last] == months.Hours[months.Count - 1] && r.LiveUnit(id) is not null;
+		var runs = now
+			? w.Runs("WIKI_THEATRE_HOLDS", "Its theatre holds $N$, around $PLACE$", ("N", Plain(w.Counted(Provinces(last), "WIKI_N_PROVINCES", "province", "provinces"))),
+				("PLACE", Province(r, months[last, CWikiRecord.C(months, "province")])))
+			: w.Runs("WIKI_THEATRE_HELD", "Its theatre held $N$, around $PLACE$, at the last count, in $MONTH$", ("N", Plain(w.Counted(Provinces(last), "WIKI_N_PROVINCES", "province", "provinces"))),
+				("PLACE", Province(r, months[last, CWikiRecord.C(months, "province")])), ("MONTH", Plain(CWikiWords.MonthYear(w, months.Hours[last]))));
+		runs.AddRange(Plain(Provinces(largest) > Provinces(last)
+			? w.Text("WIKI_THEATRE_LARGEST", "; at its largest, in $MONTH$, $N$. ", ("MONTH", CWikiWords.MonthYear(w, months.Hours[largest])), ("N", CWikiWords.Figure(Provinces(largest))))
+			: ". "));
+		CPlaythroughTable fronts = r.T("front_month");
+		int country = months[last, CWikiRecord.C(months, "country")], theatre = months[last, CWikiRecord.C(months, "theatre")];
+		(int first, int end) = fronts.Between(months.Hours[last], months.Hours[last] + 1);
+		var enemies = new List<string>();
+		for (int row = first; row < end; row++)
+		{
+			// A front facing an enemy: one along a neighbour at peace faces nobody.
+			if (fronts[row, CWikiRecord.C(fronts, "country")] == country && fronts[row, CWikiRecord.C(fronts, "theatre")] == theatre
+				&& fronts[row, CWikiRecord.C(fronts, "hot")] != 0
+				&& r.Text(fronts[row, CWikiRecord.C(fronts, "enemy")]) is { Length: > 0 } enemy && !enemies.Contains(enemy))
+			{
+				enemies.Add(enemy);
+			}
+		}
+		if (enemies.Count > 0)
+		{
+			runs.AddRange(w.Runs(now ? "WIKI_THEATRE_FRONTS_FACE" : "WIKI_THEATRE_FRONTS_FACED", now ? "Its fronts face $LIST$." : "Its fronts then faced $LIST$.",
+				("LIST", List(w, enemies.Select(e => Prose(r, e))))));
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_THEATRE", "Theatre"));
+		section.Text(runs);
+		page.Sections.Add(section);
+	}
+
+	/// <summary>The provinces of a theatre's headquarters' theatre on the first of each month.</summary>
+	public static void AddTheatreStatistics(CWikiRecord r, CWikiPage page, int id)
+	{
+		CPlaythroughTable months = r.T("theatre_month");
+		var rows = months.Where(CWikiRecord.C(months, "headquarters"), id);
+		if (rows.Count < 2)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_PROVINCES", "Provinces") };
+		chart.Lines.Add((w.Text("WIKI_LINE_THEATRE", "Its theatre"), 0));
+		foreach (int row in rows)
+		{
+			chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay), new long[] { months[row, CWikiRecord.C(months, "provinces")] }));
+		}
+		var section = new CWikiSection(w.Text("WIKI_STAT_THEATRE", "Its theatre"));
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_THEATRE", "The provinces of its theatre on the first of each month.") });
+		page.Statistics.Add(section);
 	}
 
 	/// <summary>
