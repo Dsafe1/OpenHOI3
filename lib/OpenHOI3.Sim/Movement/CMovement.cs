@@ -555,6 +555,7 @@ public static class CMovement
 				CArrival.Announce(state, unit);
 			}
 			Transport.CTransport.Board(fleet, unit);
+			state.Playthrough.Carried(state, unit, fleet, boarded: true, unit.Location);
 			unit.Previous = unit.Location;
 			Enter(state, unit, next.Id);
 			Cancel(unit);

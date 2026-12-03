@@ -126,6 +126,7 @@ public static class CProvinceBombing
 					take = Math.Min(take, held);
 					province.Pool[goods] = new CFixedPoint(held - take);
 					side.StockpileDestroyed[goods] = new CFixedPoint(side.StockpileDestroyed[goods].Raw + take);
+					state.Playthrough.Bombed(state, bombing, unit, Playthrough.EBombingDamage.Stockpile, CGoodsPool.KeyOf(goods), take);
 				}
 				if (CBombingOrders.BombsProduction(order, goods))
 				{
@@ -133,6 +134,7 @@ public static class CProvinceBombing
 					long take = Math.Min(fromProduction, made);
 					province.CurrentProducing[goods] = new CFixedPoint(made - take);
 					side.ProductionDestroyed[goods] = new CFixedPoint(side.ProductionDestroyed[goods].Raw + take);
+					state.Playthrough.Bombed(state, bombing, unit, Playthrough.EBombingDamage.Production, CGoodsPool.KeyOf(goods), take);
 				}
 			}
 
@@ -152,6 +154,7 @@ public static class CProvinceBombing
 				take = Math.Min(take, current);
 				province.SetBuildingCurrentLevel(building, new CFixedPoint(current - take));
 				side.BuildingsDestroyed[building.Key] = new CFixedPoint(side.BuildingsDestroyed.GetValueOrDefault(building.Key).Raw + take);
+				state.Playthrough.Bombed(state, bombing, unit, Playthrough.EBombingDamage.Building, building.Key, take);
 			}
 		}
 

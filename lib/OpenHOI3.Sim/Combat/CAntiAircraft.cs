@@ -62,7 +62,7 @@ public static class CAntiAircraft
 				foreach (CSubUnit ship in new List<CSubUnit>(fleet.SubUnits))
 				{
 					long worth = ship.Stats[CAirMissions.AirAttack].Raw * ship.CombatAttack.Raw / CFixedPoint.Scale;
-					Fire(state, wings, worth, avoid, organisationSides: 7, organisationLeast: 3, strengthSides: 3,
+					Fire(state, bombing, fleet, wings, worth, avoid, organisationSides: 7, organisationLeast: 3, strengthSides: 3,
 						strengthLeast: 1, critical: 10);
 				}
 			}
@@ -74,7 +74,7 @@ public static class CAntiAircraft
 				// The unit's own figure, and the land battle's two products - which the
 				// hour has just put back to one for every unit of this side.
 				long worth = CUnitTotals.Sum(unit, CAirMissions.AirAttack).Raw;
-				Fire(state, wings, worth, avoid, organisationSides: 9, organisationLeast: 4, strengthSides: 4,
+				Fire(state, bombing, unit, wings, worth, avoid, organisationSides: 9, organisationLeast: 4, strengthSides: 4,
 					strengthLeast: 2, critical: 10);
 			}
 		}
@@ -158,7 +158,7 @@ public static class CAntiAircraft
 	/// One ship's or one land unit's fire: its worth in shots, the fraction a chance at
 	/// one more, each at a wing drawn at random.
 	/// </summary>
-	private static void Fire(CGameState state, List<CSubUnit> wings, long worth, long avoid, int organisationSides,
+	private static void Fire(CGameState state, CCombat bombing, CUnit firing, List<CSubUnit> wings, long worth, long avoid, int organisationSides,
 		int organisationLeast, int strengthSides, int strengthLeast, int critical)
 	{
 		long shots = worth / CFixedPoint.Scale;
@@ -182,6 +182,7 @@ public static class CAntiAircraft
 			}
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
+			CDamageTrace.Shot(state, bombing, firing, target, strength, organisation);
 		}
 	}
 }

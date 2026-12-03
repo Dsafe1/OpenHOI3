@@ -39,6 +39,8 @@ public static class CNavalLosses
 			Transport.CTransport.LayCarriedDamage(state, fleet, side);
 			foreach (CSubUnit ship in fleet.SubUnits)
 			{
+				(long pending, long pendingOrganisation, long before, long organisationBefore) =
+					(ship.PendingStrengthDamage, ship.PendingOrganisationDamage, ship.Strength.Raw, ship.Organisation.Raw);
 				long strength = Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw);
 				long organisation = Math.Min(ship.PendingOrganisationDamage, ship.Organisation.Raw);
 				ship.Strength = new CFixedPoint(ship.Strength.Raw - strength);
@@ -46,6 +48,7 @@ public static class CNavalLosses
 				ship.Organisation = new CFixedPoint(ship.Organisation.Raw - organisation);
 				ship.PendingStrengthDamage = 0;
 				ship.PendingOrganisationDamage = 0;
+				CDamageTrace.Settled(state, side.Combat, ship, pending, pendingOrganisation, before, organisationBefore, fleet.SubUnits.Count);
 				side.NoteShip(ship, strength, ship.Strength < LeastStrengthAfloat);
 			}
 		}

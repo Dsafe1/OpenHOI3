@@ -107,6 +107,7 @@ public static class CAirTransport
 		{
 			return;
 		}
+		state.Playthrough.Carried(state, unit, plane, boarded: false, unit.Location, paradropped: parachuted && unit.WasParadropped);
 		unit.Plane = null;
 		plane.Passengers.Remove(unit);
 		if (parachuted && state.Country(unit.Owner) is { } owner)

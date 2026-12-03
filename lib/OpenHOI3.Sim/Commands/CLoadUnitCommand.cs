@@ -38,6 +38,7 @@ public sealed class CLoadUnitCommand : CCommand
 			return;
 		}
 		CTransport.Board(Find(country, _fleet)!, unit);
+		state.Playthrough.Carried(state, unit, unit.Transport!, boarded: true, unit.Location);
 		CUnitOrders.Clear(unit);
 		// Its agent is told, and may sail the fleet (moving.md, section 15).
 		Agents.CSealiftSailing.OnBoarded(state, unit);

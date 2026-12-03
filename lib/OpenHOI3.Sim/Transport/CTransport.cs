@@ -123,6 +123,7 @@ public static class CTransport
 		}
 		// The fleet's agent is told before the unit is off it (moving.md, section 15).
 		Agents.CSealiftArrival.OnUnloaded(state, fleet, unit, ashore > 0 ? ashore : unit.Location);
+		state.Playthrough.Carried(state, unit, fleet, boarded: false, ashore > 0 ? ashore : unit.Location);
 		unit.Transport = null;
 		unit.DigIn = CFixedPoint.Zero;
 		if (bringSupplies && state.Country(unit.Owner) is { } owner)

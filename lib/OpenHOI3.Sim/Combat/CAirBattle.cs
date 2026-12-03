@@ -209,8 +209,10 @@ public static class CAirBattle
 			foreach (CSubUnit wing in unit.SubUnits)
 			{
 				long before = wing.Strength.Raw;
+				(long pending, long pendingOrganisation, long organisation) = (wing.PendingStrengthDamage, wing.PendingOrganisationDamage, wing.Organisation.Raw);
 				CCombatDamage.Settle(wing);
 				Units.CStrengthTrace.Lost(state, wing, before - wing.Strength.Raw, Units.ELossCause.Combat, side.Combat);
+				CDamageTrace.Settled(state, side.Combat, wing, pending, pendingOrganisation, before, organisation, unit.SubUnits.Count);
 				taken += before - wing.Strength.Raw;
 			}
 		}

@@ -41,5 +41,11 @@ public sealed class CPlaythroughOpenHour
 
 	/// <summary>Nothing to keep: the game now is the next hour's baseline.</summary>
 	public bool IsEmpty => NewUnits.Count == 0 && Units.Count == 0 && RemovedTold.Count == 0 && NewBrigades.Count == 0
-		&& Brigades.Count == 0 && Wars < 0 && WarSides.Count == 0 && UnseenSunk == 0;
+		&& Brigades.Count == 0 && Wars < 0 && WarSides.Count == 0 && UnseenSunk == 0 && Missions.Count == 0;
+
+	/// <summary>
+	/// Each air unit's and fleet's order as the last look saw it - its kind (<c>EUnitOrder</c>) and province - where it
+	/// is other now: told at the next hour (<c>unit_mission</c>).
+	/// </summary>
+	public List<(int Unit, int Order, int Province)> Missions { get; } = new();
 }

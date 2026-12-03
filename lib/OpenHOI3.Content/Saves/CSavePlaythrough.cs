@@ -37,6 +37,12 @@ public static class CSavePlaythrough
 	private const string HomeKey = "home_yesterday";
 	private const string OpenHourKey = "open_hour";
 
+	/// <summary>Each unit's damage dealt and taken in the battles of other kinds than land being fought (2026-12-03).</summary>
+	private const string OpenBattleDealtKey = "open_battle_dealt";
+
+	/// <summary>What each unit's bombs have taken off the bombings being fought (2026-12-03).</summary>
+	private const string OpenBombingKey = "open_bombing";
+
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
 		if (!state.Rules.Enhanced)
@@ -80,6 +86,18 @@ public static class CSavePlaythrough
 					{ Whole(u.Unit), Quote(u.Owner), Whole(u.Side), Whole(u.Lost) })));
 			}
 			writer.End();
+		}
+		// Each battle of another kind than land being fought: each unit's damage dealt and taken so far, and its bombs'.
+		var (dealt, bombing) = playthrough.OpenDealt();
+		if (dealt.Count > 0)
+		{
+			writer.Words(OpenBattleDealtKey, dealt.SelectMany(d => new[] { Whole(d.Battle), Whole(d.Unit), Quote(d.Owner), Whole(d.Side),
+				Whole(d.StrengthDealt), Whole(d.OrganisationDealt), Whole(d.StrengthTaken), Whole(d.OrganisationTaken) }));
+		}
+		if (bombing.Count > 0)
+		{
+			writer.Words(OpenBombingKey, bombing.SelectMany(b => new[] { Whole(b.Battle), Whole(b.Unit), Quote(b.Owner), Whole(b.Kind),
+				Quote(b.Target), Whole(b.Damage) }));
 		}
 		// The encirclements followed, and the land that was home at the last look, a bit a province.
 		CPlaythroughPockets pockets = playthrough.Pockets;
@@ -197,6 +215,11 @@ public static class CSavePlaythrough
 		{
 			writer.Int("sunk", open.UnseenSunk);
 		}
+		if (open.Missions.Count > 0)
+		{
+			// Each air unit's and fleet's order as the last hour saw it: id, order and province.
+			writer.Numbers("missions", open.Missions.SelectMany(m => new[] { (long)m.Unit, m.Order, m.Province }));
+		}
 		writer.End();
 	}
 
@@ -263,6 +286,13 @@ public static class CSavePlaythrough
 						open.UnseenSunk = sunk;
 					}
 					break;
+				case "missions" when child.IsBlock:
+					List<long> m = Numbers(child);
+					for (int i = 0; i + 2 < m.Count; i += 3)
+					{
+						open.Missions.Add(((int)m[i], (int)m[i + 1], (int)m[i + 2]));
+					}
+					break;
 				default:
 					report.Unread(Key, $"{OpenHourKey}, {child.Key}");
 					break;
@@ -284,6 +314,8 @@ public static class CSavePlaythrough
 		int nextPocket = 1;
 		var pockets = new List<CPlaythroughPockets.CPocket>();
 		var home = new List<int>();
+		var dealt = new List<(int, int, string, int, long, long, long, long)>();
+		var bombed = new List<(int, int, string, int, string, long)>();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
@@ -391,6 +423,43 @@ public static class CSavePlaythrough
 						battleLosses.Add((number, war, units));
 					}
 					break;
+				case OpenBattleDealtKey when child.IsBlock:
+					List<string> dw = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 7 < dw.Count; i += 8)
+					{
+						if (int.TryParse(dw[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int battle)
+							&& int.TryParse(dw[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int unit)
+							&& int.TryParse(dw[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int side)
+							&& long.TryParse(dw[i + 4], NumberStyles.Integer, CultureInfo.InvariantCulture, out long strengthDealt)
+							&& long.TryParse(dw[i + 5], NumberStyles.Integer, CultureInfo.InvariantCulture, out long organisationDealt)
+							&& long.TryParse(dw[i + 6], NumberStyles.Integer, CultureInfo.InvariantCulture, out long strengthTaken)
+							&& long.TryParse(dw[i + 7], NumberStyles.Integer, CultureInfo.InvariantCulture, out long organisationTaken))
+						{
+							dealt.Add((battle, unit, dw[i + 2], side, strengthDealt, organisationDealt, strengthTaken, organisationTaken));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenBattleDealtKey}, a unit");
+						}
+					}
+					break;
+				case OpenBombingKey when child.IsBlock:
+					List<string> bw = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 5 < bw.Count; i += 6)
+					{
+						if (int.TryParse(bw[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int battle)
+							&& int.TryParse(bw[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int unit)
+							&& int.TryParse(bw[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int kind)
+							&& long.TryParse(bw[i + 5], NumberStyles.Integer, CultureInfo.InvariantCulture, out long damage))
+						{
+							bombed.Add((battle, unit, bw[i + 2], kind, bw[i + 4], damage));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenBombingKey}, a target");
+						}
+					}
+					break;
 				case OpenLeadersKey when child.IsBlock:
 					List<long> d = Numbers(child);
 					for (int i = 0; i + 4 < d.Count; i += 5)
@@ -429,6 +498,7 @@ public static class CSavePlaythrough
 		playthrough.Reopen(nextBattle, battles, losses);
 		playthrough.ReopenDay(leaders, facts);
 		playthrough.ReopenBattleLosses(battleLosses);
+		playthrough.ReopenDealt(dealt, bombed);
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 	}
 
