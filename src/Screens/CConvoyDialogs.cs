@@ -73,6 +73,9 @@ public sealed class CConvoyDialogs
 
 	public bool DetailsOpen => _details is { Visible: true };
 
+	/// <summary>Whether any of the three is up over the screen.</summary>
+	public bool AnyOpen => SettingsOpen || DetailsOpen || _creation is { Visible: true };
+
 	/// <summary>Whether an element is on one of the three.</summary>
 	public bool Holds(Control element) => new[] { _settings, _creation, _details }.Any(window => window is not null && (window == element || window.IsAncestorOf(element)));
 

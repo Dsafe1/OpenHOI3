@@ -43,17 +43,19 @@ public partial class CNativePages : Control
 	private Func<IModPages?> _pages = () => null;
 	private Func<bool> _busy = () => false;
 	private Func<string, bool> _hostOpen = _ => false;
+	private Func<string, bool> _hostCovered = _ => false;
 	private CCountryTag _player;
 	private List<CShown>? _shown;
 
 	public void Setup(CGuiContext context, CSimulation simulation, Func<IModPages?> pages, Func<bool> busy, Func<string, bool> hostOpen,
-		CCountryTag player)
+		Func<string, bool> hostCovered, CCountryTag player)
 	{
 		_context = context;
 		_simulation = simulation;
 		_pages = pages;
 		_busy = busy;
 		_hostOpen = hostOpen;
+		_hostCovered = hostCovered;
 		_player = player;
 	}
 
@@ -146,6 +148,13 @@ public partial class CNativePages : Control
 				{
 					page.Opener.QueueFree();
 					page.Opener = null;
+				}
+				// The opener is drawn over the host screen, so over the screen's own windows too: while one of those is
+				// up - the production screen's convoy windows - it is put away, which a screen's own button would be
+				// by standing under them.
+				if (page.Opener is not null)
+				{
+					page.Opener.Visible = !_hostCovered(page.Page.Host);
 				}
 			}
 			if (hosted && !hostOpen && page.Window is not null)

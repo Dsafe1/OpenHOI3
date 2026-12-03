@@ -85,6 +85,12 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 	}
 
+	/// <summary>
+	/// Whether a window of the screen's own stands over part of it: the convoys' settings, a convoy's details or the
+	/// making of one, or the dialog an order is confirmed in. What a mod's page put on the screen steps aside for it.
+	/// </summary>
+	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true };
+
 	protected override string WindowName => "country_production";
 	protected override string TopColourName => "topcolor_production";
 

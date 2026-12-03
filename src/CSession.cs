@@ -1169,7 +1169,7 @@ public partial class CSession : Node
 			if (_enhancedGame && Player is not null)
 			{
 				_nativePages = new CNativePages();
-				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, Player.Tag);
+				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag);
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
 				// which a page's opener on the production screen had covered.
@@ -2379,6 +2379,16 @@ public partial class CSession : Node
 		// A window a unit is ordered from stands over the production screen: what a page put on that screen goes
 		// with it, as if the screen were shut.
 		return view is { IsOpen: true } && !(view == _production && _production?.BuilderOpen == true);
+	}
+
+	/// <summary>
+	/// Whether a window of the host screen's own stands over part of it - the production screen's convoy windows and
+	/// its confirm dialog: a page's opener, which is drawn over the screen, is put away while one is up, and comes back
+	/// with the page's window as it was.
+	/// </summary>
+	private bool HostScreenCovered(string host)
+	{
+		return host.Equals("production", System.StringComparison.OrdinalIgnoreCase) && _production is { IsOpen: true, DialogOpen: true };
 	}
 
 	/// <summary>A map mode button pressed: its mode set, as the game has it - a custom source goes.</summary>
