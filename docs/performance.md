@@ -169,6 +169,12 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   for the land block); the table of distances by sea is measured a row at a time as rows are first asked for,
   about a second in all over a game's first days, which the map cache's `navaldist.bin` could give at once; and the
   units' movement itself, a unit after another by the original's order.
+- **A decision that stopped the game for 2.7 seconds, the same day**: ten days further into that war the profile's
+  slowest hour was 15:00 on 7 July 1941, all of it Germany's `case_anton` - Vichy's land handed over a province at a
+  time, the supply network made whole again for most of them. A block of script over a set of provinces is one run
+  of hand-overs now, as an annexation's walk already was, and the AI's answer to a lost province is not asked where
+  no enemy stands in it (`docs/replay.md`, section 3): 50 ms, the hash the same every midnight. `profile` names the
+  decisions that took longest and what the steps of any hour over a fifth of a second were, which is how it showed.
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part

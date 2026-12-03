@@ -104,7 +104,18 @@ asked of the game's state alone (`CProvinceLost.MayAnswer`) - leaves it to the r
 moment the lasting network is made is unchanged, which is what matters: skipping the making after a single change, the
 first try, moved it later and parted the state's hash on 8 January 1936. With the run, the hash is the same every
 midnight to 1 February 1936 and from the 1944 bookmark to 20 November 1944, and the surrender of 17 November 1944,
-which made the network again for each of a puppet's provinces, takes 0.6 s where it took 5 to 6.
+which made the network again for each of a puppet's provinces, takes 0.6 s where it took 5 to 6. **Since 2026-12-03 a
+block of script over a set of provinces is such a run too** - `any_owned`, `any_controlled`, a region, the
+neighbours (`CEffectSets`) - the network made at the block's end, or before by whatever asks for it; and **the test
+asks a third thing of the game's state**: an enemy's land unit in the small area, without which the answer wants
+nobody there and does nothing. Germany's `case_anton` on 7 July 1941, Vichy's land taken in the order of its numbers
+and nearly every province a small area of its own as it went, made the network again for most of them and took 2.7 s
+of one hour; it takes 50 ms. The hash the same every midnight for 20 days from 22 June 1941, that day among them, 20 from 1
+September 1939, 31 from 1 January 1936 and BlackICE's first 14. **What it rests on**: within a block nothing after a
+province's handing over changes what the network hangs on before the block ends - true of every block of the base
+game's and BlackICE's that hands land over; a block that also built roads or moved a capital after its last hand-over
+would have the network made with them, where before it was made just short of them and stayed so until the next
+change of hands.
 
 ## 4. On disk
 

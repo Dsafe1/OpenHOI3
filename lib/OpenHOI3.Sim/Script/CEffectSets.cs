@@ -133,6 +133,9 @@ public static class CEffectSets
 	/// <summary>Each province in a fresh copy of the scope, so every one starts from the same state of chance.</summary>
 	private static void EachFresh(CGameState state, CEffect effect, CEventScope scope, List<int> provinces, CScriptReport? report)
 	{
+		// One run of provinces: those the block hands over leave the supply network to the block's end, or to whoever asks
+		// for it before (CProvinceHands.Batch) - a decision giving a country's land away made it whole for each province.
+		using CHandsBatch run = CProvinceHands.Batch(state);
 		foreach (int province in provinces)
 		{
 			CEventScope member = scope.With(scope.Country, province);
@@ -148,6 +151,8 @@ public static class CEffectSets
 		CScriptReport? report)
 	{
 		uint carried = scope.RandomState;
+		// One run of provinces, as EachFresh's.
+		using CHandsBatch run = CProvinceHands.Batch(state);
 		foreach (int province in provinces)
 		{
 			CEventScope member = scope.With(scope.Country, province);

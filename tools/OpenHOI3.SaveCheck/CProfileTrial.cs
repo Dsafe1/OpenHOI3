@@ -113,7 +113,7 @@ internal static class CProfileTrial
 		var slowest = new List<(double Ms, CDate Date)>();
 		long ticksPerMs = Stopwatch.Frequency / 1000;
 		var all = Stopwatch.StartNew();
-		// An hour over a second keeps what each step added in it, the most first, to say where a spike went.
+		// An hour over a fifth of a second keeps what each step added in it, the most first, to say where a spike went.
 		var spikes = new List<(double Ms, CDate Date, int Hour, string Steps)>();
 		for (int hour = 0; hour < days * CGameState.HoursPerDay; hour++)
 		{
@@ -125,10 +125,10 @@ internal static class CProfileTrial
 			double ms = (double)(Stopwatch.GetTimestamp() - start) / ticksPerMs;
 			(state.Date != before ? turning : plain).Add(ms);
 			slowest.Add((ms, state.Date));
-			if (ms > 1000)
+			if (ms > 200)
 			{
 				var added = state.Profile.Steps.Select(s => (s.Key, Ms: (s.Value.Ticks - was.GetValueOrDefault(s.Key)) / (double)ticksPerMs))
-					.Where(s => s.Ms > 50).OrderByDescending(s => s.Ms).Take(6);
+					.Where(s => s.Ms > 20).OrderByDescending(s => s.Ms).Take(6);
 				spikes.Add((ms, before, clock, string.Join("; ", added.Select(s => $"{s.Key.Trim()} {s.Ms:0}"))));
 			}
 		}
@@ -154,6 +154,17 @@ internal static class CProfileTrial
 		foreach (var (name, (ticks, calls)) in state.Profile.Steps.OrderByDescending(s => s.Value.Ticks))
 		{
 			Console.WriteLine($"   {name,-44} {ticks / ticksPerMs,7} ms {calls,7} runs {(double)ticks / ticksPerMs / calls,9:0.000} ms a run");
+		}
+		// The decisions whose orders were drained, where one took a millisecond or more: a decision that hands land over
+		// can be an hour's whole time.
+		var decisions = state.Profile.Decisions().Where(d => d.Most >= ticksPerMs).Take(10).ToList();
+		if (decisions.Count > 0)
+		{
+			Console.WriteLine("the decisions that took longest:");
+			foreach (CDecisionTiming decision in decisions)
+			{
+				Console.WriteLine($"   {decision.Name,-44} {decision.Ticks / ticksPerMs,7} ms {decision.Orders,4} orders {decision.Taken,4} taken, the longest {decision.Most / ticksPerMs} ms");
+			}
 		}
 		if (orders.Count > 0)
 		{

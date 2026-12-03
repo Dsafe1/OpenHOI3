@@ -47,10 +47,12 @@ public static class CProvinceLost
 	}
 
 	/// <summary>
-	/// Whether any agent of the old holder would go past the answer's first two tests - the province beside its theatre, and
-	/// the area around it small - which read the game's state alone: where none would, the answer does nothing, and the
-	/// change of hands neither makes the supply network for it nor runs it. One answer asked of each of hundreds of provinces
-	/// handed over at a surrender made the network again for each.
+	/// Whether any agent of the old holder would go past the answer's first three tests - the province beside its theatre,
+	/// the area around it small, and an enemy's land unit in that area, without which it needs nobody there - which read
+	/// the game's state alone: where none would, the answer does nothing, and the change of hands neither makes the supply
+	/// network for it nor runs it. One answer asked of each of hundreds of provinces handed over at a surrender made the
+	/// network again for each; and a country's land given away by a decision, taken in the order of its numbers, is a
+	/// small area of its own at nearly every step, with no enemy in it.
 	/// </summary>
 	public static bool MayAnswer(CGameState state, CProvince province, CCountryTag? old)
 	{
@@ -71,8 +73,24 @@ public static class CProvinceLost
 		{
 			return false;
 		}
-		int count = CSupplyNetworks.AreaAround(state, province.Id).Count;
-		return count > 0 && count <= SmallArea;
+		List<int> area = CSupplyNetworks.AreaAround(state, province.Id);
+		if (area.Count == 0 || area.Count > SmallArea)
+		{
+			return false;
+		}
+		// The answer wants twice the enemy's brigades in the area: with no enemy there it wants none and sends none.
+		foreach (int id in area)
+		{
+			foreach (CUnit other in state.Positions.Of(id))
+			{
+				if (CMovementRules.IsLandUnit(other) && other.SubUnits.Count > 0
+					&& CMovementRules.IsEnemyIn(state, country.Tag, other.Owner, id))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/// <summary>One agent's answer to a province its country lost.</summary>

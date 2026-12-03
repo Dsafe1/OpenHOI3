@@ -640,7 +640,9 @@ classes the intelligence script reaches.
 `OpenHOI3.SaveCheck profile <install> [days] [tag] [save=FILE] [orders] [hash] [without=FIX]` is a look at speed: a new game as the client makes it,
 the install's Lua loaded and one country played (Germany for 30 days by default), run hour by hour with
 `CGameState.Profile` set, so the tick times each of its steps; it tells an ordinary hour, an hour that turns a
-day, the slowest hours and every step by its time. Build it in Release for figures worth comparing. On
+day, the slowest hours - for one over a fifth of a second, the steps that made it - every step by its time, and the
+decisions whose orders took longest (2026-12-03: `case_anton`'s 2.7 s on 7 July 1941, `docs/performance.md`,
+section 2). Build it in Release for figures worth comparing. On
 2026-10-13 a day took 0.43 s, an ordinary hour 15 ms - 11 of them the AI's trading in the install's Lua, run
 side by side - and an hour that turns a day 90 ms. On 2026-11-16, 760 ms a day before each country traded once a day
 at its hour and 530 to 570 after: an ordinary hour's median 22.6 ms to 14 ms, the trading 11.3 ms an hour to 2.5, an
