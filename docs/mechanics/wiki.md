@@ -213,9 +213,13 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     (`traits-desert_fox`, "Commanders with Desert Fox" - every leader the game holds who has it; the trait named in any
     letter case, `traits-Desert_Fox` too);
   - a country's divisions, fleets and air wings by their last owner (`divisions-GER`, `fleets-GER`, `air-GER`) and the
-    divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none);
-  - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`); the encirclements
-    of a war (`pockets-war-5`).
+    divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none).
+    A unit that never held a brigade, ship or group (`CWikiRecord.HeldAny`) is in none: the AI makes such units and
+    removes them within the hour, nameless - 595,566 fleets and 25,997 wings in the BlackICE game of 1936-1948, 206,025
+    of them the United Kingdom's, which until 3 December 2026 made `fleets-ENG` 209,106 pages; it is 3,081;
+  - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`), a convoy's ship
+    made for a raid aside (`CWikiRecord.IsConvoyShip`: sunk, never told made - *Ship* below); the encirclements of a
+    war (`pockets-war-5`).
 
   Its page, `wiki://category/<key>`: what it holds ("Battles won by a side Italy fought on. 198 pages are in it.") and a
   sortable table of its members, 25 drawn before "Show all", the weightiest first - a battle by men lost on land, then
@@ -229,8 +233,13 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   bloodiest battles (land, men lost by both sides), the longest battles (days, as their dates give them,
   one still fought to today), the largest encirclements (men as each formed), commanders by battles won (led, of his
   service, his camp the victor's), the **order of merit** - units by the enemy men their land battles' attacks and
-  defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men) -
-  raiders by convoy ships sunk (escorts and transports), and countries by men lost in battle (their divisions'
+  defence cost (`battle_unit.strength_dealt`, kept a thousand times finer than strength, a point a hundred men), in
+  men a battle at a time and the battles added, as a unit's page adds its battles' column, so that the two agree (until
+  3 December 2026 rounded once over the whole: the 255th Indian Tank Brigade 328,988 on the list, 328,947 on its page) -
+  raiders by convoy ships sunk ("List of raiders by convoy ships sunk", its figure "Convoy ships sunk": a convoy's
+  escorts and transports, which the game counts and does not name, no warship sunk in battle - the user's word, 3
+  December 2026; the main page's "Did you know" says "convoy ships, escorts and transports", and a war's deadliest
+  raiders' column "Convoy ships sunk"), and countries by men lost in battle (their divisions'
   losses in every engagement, an engagement still fought its open count). A figure of nothing is no row. Their index,
   `wiki://lists`: each list with who leads it ("— led by Siege of Bûr Sa'îd (4,381)"), then every year a link, then
   the other indexes that rank nothing - the traits of commanders, `wiki://traits`. The
@@ -414,14 +423,32 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   who held it before and after; the lead in one sentence, "Adolf Hitler (National Socialist) has been Germany's head of
   state since the start of the game"; a table of offices only for more than one; and the government as it stands, his
   own post in bold.
-- **Unit**: its counter's symbol (`GFX_counter_` and its first brigade's type, a mod's symbols with it), country - its
-  last owner - type, active ("Since the start", "6 December 1940 – present", or a span; a unit made in the record's
-  first day was in service at the start), fate only for one gone, headquarters, commanders (three, then "+N"); history
-  told - what served in it, made in it or moved into it after (a wing's groups, a land unit's brigades, a fleet's ships
-  counted), who led it (more than two a table of commander, from, to), the hands it passed through in one paragraph, its
-  road (how often it moved, through how many provinces and countries, how far; where it first and last fought); a
-  fleet's ships as a table - each stay in it, when it joined and how it left (to which fleet, or sunk); the units ever
-  under it as a table, each stay with its dates; its battles in one sortable table, the latest first (until 2026-12-03 the first first; the maintainer's) - dates, side,
+- **Unit**: its counter's symbol as the map draws it now (`GFX_counter_` and the type of the first brigade, ship or
+  group the game holds in it - `CWikiRecord.CounterTypeNow`; for a unit gone, the first the record last told in it;
+  until 3 December 2026 the first ever made in it, so a close air support wing was drawn as the interceptors it began
+  with), country - its last owner - type, a fleet's or a wing's make-up now after it as the order of battle gives it
+  ("Fleet (Convoy Raider ×3)", "Air wing (Close Air Support ×2)", three types at most), active ("Since the start",
+  "6 December 1940 – present", or a span; a unit made in the record's first day was in service at the start), fate only
+  for one gone ("Merged into the 55th L-SS Navy, 2 September 1947" where the record names the unit its brigades went
+  to in the hour it went, as the order of battle does - `CWikiRecord.MergedInto`), headquarters (`CWikiRecord.ParentOf`:
+  the last it was moved under, none where it was last detached, else the one it was made under - until 3 December 2026
+  only a move was read, so a unit still under the headquarters it was made under had none), commanders (three, then
+  "+N"); its record as a commander's ("Record: 15 battles: 1 won, 0 lost, 14 undecided", by its camp in each) and the
+  wars its battles were fought in, a line each; warships sunk, convoy ships sunk and provinces taken, each where any.
+  History told - what served in it ("made up of" what it was made with in its first day; where a brigade was made in it
+  later or moved in, "over its service held" - until 3 December 2026 every brigade ever made in it counted as its
+  make-up), who led it (one or two with their dates - "It was led by Sigel until 4 December 1937, then by von
+  Richthofen.", "It has been led by X since …" - more than two a table of commander, from, to), its former names
+  (`unit_renamed`: "It was formerly the 1. leichte Division (until 2 March 1940)."), the hands it passed through in one
+  paragraph, its road (how often it moved, through how many provinces and countries, how far; where it first and last
+  fought; a fleet's home ports, the three land provinces it lay in longest, a week at least each), and a division's
+  provinces taken (below). A fleet's ships as a table - each stay in it, when it joined and how it left (to which
+  fleet, or sunk). A division's brigades or a wing's groups as a table where they changed after it was made - each stay
+  of a day or more, when it joined and where it left for; the record keeps no brigade's loss, so one gone with its unit
+  has no end. The units ever under it as a table, each stay of a week or more with its dates, a unit back within a week
+  one stay - the AI moves units in and out from day to day (`CWikiUnitPage.Subordinates`; until 3 December 2026 every
+  stay a row, 74,569 under the O.K.H. of the BlackICE game of 1936-1948, 1,517 now) - a unit that never held anything
+  left out (*Categories* above). Its battles in one sortable table, the latest first (until 2026-12-03 the first first; the maintainer's) - dates, side,
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
   it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
   that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer
@@ -430,15 +457,70 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   to a strength point; in the infobox "Inflicted: 2,165 men, 3.8 times what it lost"; in the lead "On land it cost the
   enemy 2,165 men, 3.8 times what it lost there." - set against its losses in its land battles alone. A ratio is to a
   tenth ("3.2 times", "about as much as", "40% of what it lost") and left unsaid past twenty to one either way, where
-  it says only that one side lost next to nothing (`CWikiRecord.Ratio`). A stay that began at the start and ended in
+  it says only that one side lost next to nothing (`CWikiRecord.Ratio`); and "Its fire took 5,274 points of
+  organisation off the units it fought." (`battle_unit.organisation_dealt`, their units' averages, `Fine` times finer
+  than thousandths). A stay that began at the start and ended in
   the record's first week, as the AI's first days shape its forces, is no row. Statistics: strength and losses - its
   strength each month, then its losses over its service by cause, "in battle" the battles' own sum (the month rows
-  round once a month, the battles' once a battle), air attacks aside.
+  round once a month, the battles' once a battle), air attacks aside - for a wing what the game counts as lost to air
+  attack is what it lost on the attacks it flew, "On its air attacks" (`CWikiRecord.UnitCausePhrase`; nothing bombs a
+  wing, and until 3 December 2026 a bomber's page said "To air attack"). The lead's "Attrition cost it another …" says
+  "another" only after the men it lost in battle; a headquarters that never fought "Attrition cost it 2,777 men." Its
+  end names the unit it was merged into, and the pocket it was lost in ("It was destroyed with no way to retreat in the
+  Gurbo pocket on 7 April 1936.", `pocket_unit`).
+  - **What it sank** (`CWikiUnitPage.Sinkings`): the `ship_sunk` rows whose `by` is a ship or group of its while it was
+    in it, in battle or out of one - a group's `by` is the group's own id (`CBomberFire`), so a wing's are found as a
+    fleet's - a convoy's ship made for a raid aside. A "Ships sunk" table (ship, country, type, date, battle, which of
+    its own sank it), a fleet's count in its battles' sentence ("sinking five ships and losing three of its own", its
+    own those sunk while in it), a wing's or a fleet's of no battle its own: "It sank one ship, HMS Exmouth, on 2 May
+    1940." / "It has sunk five ships."
+  - **Convoy raiding**, a fleet's or a wing's (`convoy_raid` by `unit`): "As a raider it has struck at convoys 1,241
+    times, sinking 1,116 convoy ships: 247 escorts and 869 transports. Convoys' escorts have beaten it off twice." (past
+    for a unit gone); "Convoy ships sunk" in the infobox; a "Convoy raiding" table by the convoy's country - raids struck,
+    escorts and transports sunk, beaten off where any - and the convoy ships it sank a month, every month from its first
+    raid to its last, in the statistics. A raid is no battle of the game's (`CCombat.IsConvoyBattle`) and its sinkings
+    are the stand-in fleet's (`CConvoyRaid.MakeFleet`), scaled by the convoy's route: the convoy's own counts before and
+    after are the figure, and until 3 December 2026 a raider's page said nothing of them - the Thor's, first on the list
+    with 1,116, "Ships sunk: 0".
+  - **A wing**: its battles by kind in the lead ("It flew in 47 battles: 35 attacks on troops and 12 air battles."); its
+    bases - each province it stood at a day or more at a time, its flights through others on its missions left out, a
+    row a base with when it first came, last left and its days there, the longest first; its battles' "Enemy losses",
+    what the whole other camp lost in each - men on the ground, air strength in the air, ships sunk at sea - noted as
+    not its own doing (the game keeps what a wing inflicts on no table: `battle_unit.strength_dealt` is land battles').
+  - **A division**: the provinces it took (`CWikiRecord.ProvincesTaken`) - "Provinces taken: 41" and "It has taken 41
+    provinces from the United Kingdom, the first Zighan on 5 December 1940 and the latest Elat on 7 October 1943." A
+    province is a division's taken where its control passed to the division's country in the hour the division moved in
+    (`province_controller` beside `unit_moved`, both told in that hour); every division of the country moving in then is
+    told taking it. *Measured* on the BlackICE game of 1936-1948: 6,617 of 22,936 changes of control had a mover of the
+    new controller's country in the hour, 248 of them more than one; 13,943 had none within an hour either side - 4,033
+    of them in hours of five or more (peaces, annexations), most of the rest risings and a province passing with nobody
+    moving in, which is no division's. Checked on the 15. Panzer-Division's taking of province 5581 from the United
+    Kingdom: its battle there (16265) won as attacker 47 hours before, the division moving in and control passing in
+    the same hour. Its theatres and fronts, from its rows on the first of each month (`unit_month.theatre`, `.front`):
+    the headquarters of the theatre it stood in (`theatre_month.headquarters` for its country, theatre and month) and
+    the enemy across its front (`front_month.enemy`, a front that is `hot`: one along a neighbour at peace faces no
+    enemy), months alike one row, a month off the front in the same theatre part of the row it is in, a month in no
+    command's theatre and on no front left out.
+  - **A headquarters**: what the divisions under it - at any depth, when each fought - did on land
+    (`CWikiRecord.CommandRows`, one pass over the record in the order of its hours keeping each unit's headquarters as
+    told, the divisions' battle rows and month rows given to every headquarters above them then): "Under its command
+    387 divisions have fought 2,744 battles on land, losing 4,942,002 men and costing the enemy 6,173,764 men.", and its
+    100 largest battles by the men both sides lost (result, its divisions, what they inflicted and lost); the men under
+    it on the first of each month in the statistics. A theatre's headquarters also its theatre (`theatre_month` where
+    it is the headquarters): "Its theatre holds 1,014 provinces, around Moskva; at its largest, in April 1943, 1,507. Its
+    fronts face the Partisans and the Soviet Union." (its `hot` fronts in its last month), and its provinces a month in
+    the statistics.
 - **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
   where any, its fate with the battle it was sunk in; the lead "It took part in 11 battles and sank four ships", a
-  count of none left out; its service, each fleet it sailed with, from and to, and the battles fought while it was
-  there; its battles - dates and its side's result, a dash where the record does not say its fleet's side; the ships
-  it sank, in battle or out of one, with their country, type, date and battle.
+  count of none left out; what sank it, a ship a link, an air group by its name and its wing then, the wing a link ("by
+  USN Patrol Bombing Wing 3 of the 3rd Nav Air wing" - a group has no page; until 3 December 2026 its link opened a
+  ship's page of the group); its service, each fleet it sailed with, from and to, and the battles fought while it was
+  there; its battles - dates and its side's result, a dash where the record does not say its fleet's side; the
+  warships it sank, in battle or out of one, with their country, type, date and battle. **A convoy's ship has no
+  page**: the destroyers and transports `CConvoyRaid.MakeFleet` makes for a raid are on `ship_sunk` with the raider's
+  ship as `by` and no battle, and never in `brigade_created` (`CWikiRecord.IsConvoyShip`) - until 3 December 2026 each
+  had a page, "Destroyer(AI)", "In service: At the start", filled the years' categories of ships sunk, and counted
+  among the warships a raider's ship sank. A raid is told on its fleet's page.
 - **Province** (a **sea zone** so called): owner, occupier, terrain, victory points, cores (a country a line), and what stands there now -
   the buildings every game has (industry, infrastructure, air and naval base, forts, anti-aircraft guns, radar, by the
   building that has the role where a mod moves it; "3 of 5" where damaged), resources, manpower, leadership; a mod's
@@ -564,7 +646,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   and won, as on his page. Those in service first,
   then by skill, then by the most it may reach: what one looks for in choosing a commander. 2,014 for BlackICE's
   Germany build in 21 ms.
-- **Trait** (`wiki://trait/desert_fox`, the game's name for its title; `CWikiTraitPage`): a hatnote to the index; the
+- **Trait** (`wiki://trait/desert_fox`, the game's name for its title - or, for a key the localisation lacks, its words,
+  a country's tag its adjective: BlackICE's "GER_tag", localised under "german_tag", is "German tag" wherever the Wiki
+  names it, `CWikiWords.TraitName`; until 3 December 2026 the key itself; `CWikiTraitPage`): a hatnote to the index; the
   infobox - its services (`allowed_leader`, which only a battle's earning asks: a commander's history gives a trait
   whatever it says), the battles that earn it and the hours each wants ("Land battles (710 hours)", or "No"), the
   commanders who have it now (a link to its category) and how often it was earned in play. The lead: "Desert Fox is a
@@ -1157,6 +1241,21 @@ to it on the frame's thread after.
   or air brigade; a battle's page once the record has numbered it, its province's before and in a faithful game; a
   begun battle's message finding the number later, a decided one's carrying it; a message of no battle opening its
   unit, province or first country in that order.
+- `WikiUnitPageTests`: a unit's headquarters the one it was made under, none once detached; a headquarters' attrition
+  alone with no "another", its theatre and the battles of the divisions under it at any depth; subordinate stays joined
+  within a week, a short one and a unit of nothing left out; a division's names, commanders with dates, brigades,
+  theatre and front, the provinces it took, its record and organisation dealt; the order of merit equal to the page's
+  total, a battle at a time; a raider's convoy ships apart from the warship it sank out of a battle, its table by
+  country, its ports, a convoy's ship with no page and in no category, the raiders' list's words; a wing's counter and
+  make-up now, its battles by kind, what it sank, its bases, the enemy's losses, the group named on the sunk ship's
+  page; a merged unit's target and a pocket's loss; a trait's name from its key.
+- `dotnet tools/OpenHOI3.SaveCheck ... wiki` on the BlackICE game of 1936-1948 (1 January 1948), 3 December 2026: the
+  Thor (HSK-4) "Convoy ships sunk: 1,116", the raids by country, the convoy ships a month; the 2nd Nav Air wing's five
+  submarines sunk in port strikes (the report that it sank the Thor was mistaken: the group that did, USN Patrol
+  Bombing Wing 3, was the 3rd Nav Air wing's that day); the O.K.H.'s 1,517 subordinate stays, its divisions' 2,744
+  battles, its theatre; the 255th Indian Tank Brigade's 328,947 on its page and the list; `fleets-ENG` 3,081 pages;
+  `wiki://ship/120773` no page. Built warm, a unit page in 1-60 ms; the first headquarters' page builds the command
+  pass with the page, the O.K.H.'s 562 ms cold and 57 ms warm.
 - In the client, 2026-12-02, with `--click=` and its Alt (`a` before a point): in the 1942 save as Germany an Alt and a
   click on the 169. Infanterie-Division's counter opened `wiki://unit/22009` and selected nothing, where a plain click
   selected it; on its panel, the 17th Corps' parent row opened the corps' page and left the division selected, the

@@ -1987,4 +1987,106 @@ public sealed class CWikiRecord
 		return _frontEnemies.GetValueOrDefault((hour, country, theatre, front));
 	}
 
+	private Dictionary<int, List<int>>? _commandRows;
+	private Dictionary<int, SortedDictionary<long, long>>? _commandStrength;
+
+	/// <summary>
+	/// The <c>battle_unit</c> rows of the divisions under a headquarters - under it or under one under it, at any depth -
+	/// in the hour each was written, which is when the division left its engagement or the engagement ended.
+	/// </summary>
+	public List<int> CommandRows(int headquarters)
+	{
+		Command();
+		return _commandRows!.TryGetValue(headquarters, out var rows) ? rows : new();
+	}
+
+	/// <summary>
+	/// The strength of the divisions under a headquarters at any depth on the first of each month, in thousandths, by the
+	/// hour of the record's month rows (<c>unit_month</c>).
+	/// </summary>
+	public SortedDictionary<long, long> CommandStrength(int headquarters)
+	{
+		Command();
+		return _commandStrength!.TryGetValue(headquarters, out var months) ? months : new();
+	}
+
+	/// <summary>
+	/// One pass over the record in the order of its hours: each unit's headquarters as it was told made and moved, and at
+	/// each division's battle row and month row, every headquarters above it then.
+	/// </summary>
+	private void Command()
+	{
+		if (_commandRows is not null)
+		{
+			return;
+		}
+		_commandRows = new();
+		_commandStrength = new();
+		CPlaythroughTable created = T("unit_created"), parents = T("unit_parent"), units = T("battle_unit"), months = T("unit_month");
+		int madeUnit = C(created, "unit"), madeParent = C(created, "parent"), movedUnit = C(parents, "unit"), movedTo = C(parents, "to");
+		int rowUnit = C(units, "unit"), monthUnit = C(months, "unit"), monthStrength = C(months, "strength");
+		var parent = new Dictionary<int, int>();
+		int c = 0, p = 0, u = 0, m = 0;
+		void Told(long hour)
+		{
+			for (; c < created.Count && created.Hours[c] <= hour; c++)
+			{
+				int unit = created[c, madeUnit];
+				if (created[c, madeParent] is int up and not 0 && HeldAny(unit))
+				{
+					parent[unit] = up;
+				}
+			}
+			for (; p < parents.Count && parents.Hours[p] <= hour; p++)
+			{
+				parent[parents[p, movedUnit]] = parents[p, movedTo];
+			}
+		}
+		IEnumerable<int> Above(int unit)
+		{
+			for (int depth = 0; depth < 8 && parent.TryGetValue(unit, out int up) && up != 0; depth++)
+			{
+				yield return up;
+				unit = up;
+			}
+		}
+		while (u < units.Count || m < months.Count)
+		{
+			bool battle = m >= months.Count || (u < units.Count && units.Hours[u] <= months.Hours[m]);
+			long hour = battle ? units.Hours[u] : months.Hours[m];
+			Told(hour);
+			if (battle)
+			{
+				int unit = units[u, rowUnit];
+				if (IsDivision(unit))
+				{
+					foreach (int hq in Above(unit))
+					{
+						if (!_commandRows.TryGetValue(hq, out var rows))
+						{
+							_commandRows[hq] = rows = new();
+						}
+						rows.Add(u);
+					}
+				}
+				u++;
+			}
+			else
+			{
+				int unit = months[m, monthUnit];
+				if (IsDivision(unit))
+				{
+					foreach (int hq in Above(unit))
+					{
+						if (!_commandStrength.TryGetValue(hq, out var series))
+						{
+							_commandStrength[hq] = series = new();
+						}
+						series[hour] = series.GetValueOrDefault(hour) + months[m, monthStrength];
+					}
+				}
+				m++;
+			}
+		}
+	}
 }
