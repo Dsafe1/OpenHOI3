@@ -288,21 +288,29 @@ public sealed class CWiki
 
 	/// <summary>
 	/// What a search looks through, each page's name folded once (<see cref="Fold"/>), in the order the search asks them:
-	/// made once for the record the last page read and the game's wars, governments and commanders as they stand, and not
-	/// again as each letter is typed, which took a BlackICE game of 1942 a tenth to a third of a second a letter and
-	/// stuttered the window. The mods' pages
+	/// made once for the record, the game's wars, governments and commanders and the tables of units, encirclements and
+	/// governments as they stand (<see cref="Live"/>, <see cref="Grown"/>), and not again as each letter is typed, which
+	/// took a BlackICE game of 1942 a tenth to a third of a second a letter and stuttered the window. The mods' pages
 	/// are marked by their place alone (<see cref="ModPagesHere"/>), and a category's members counted only when it matches.
 	/// </summary>
-	private List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)> SearchIndex(CGameState state)
+	private List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)> SearchIndex(CGameState state, bool refresh = false)
 	{
-		// The record the last page read, as a search always took it - not read again for a search - and what the game
-		// holds now that a page of the search names without a row of the record: its wars, governments, commanders and
-		// which countries have units, which a command changes at once while the game is paused.
+		// The record the last page read, and what the game holds now that a page of the search names without a row of the
+		// record: its wars, governments, commanders and which countries have units, which a command changes at once while
+		// the game is paused.
 		CWikiRecord r = Record(state, fresh: false);
-		long live = Live(state);
-		if (_index is not null && ReferenceEquals(_indexRecord, r) && _indexLive == live)
+		long live = Live(state), grown = Grown(state);
+		if (_index is not null && ReferenceEquals(_indexRecord, r) && _indexLive == live && (!refresh || _indexGrown == grown))
 		{
 			return _index;
+		}
+		// As the box is clicked into, made again from the record as it stands - read again, as a page is, where it has
+		// grown - so that a unit, ship, encirclement, government member or name told since the last page was built is found
+		// too (the maintainer's). Not as each letter is typed: in BlackICE the AI raises units of nothing every hour, and the
+		// index made again after every hour stalled the frame by most of a second a letter while the clock ran.
+		if (refresh)
+		{
+			r = Record(state);
 		}
 		var index = new List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>();
 		CWikiWords w = _words;
@@ -459,16 +467,32 @@ public sealed class CWiki
 		_index = index;
 		_indexRecord = r;
 		_indexLive = live;
+		_indexGrown = grown;
 		return index;
 	}
 
 	/// <summary>Makes the search's index for the game as it stands, where it is not made yet: as the search box is clicked into.</summary>
-	public void WarmSearch(CGameState state) => SearchIndex(state);
+	public void WarmSearch(CGameState state) => SearchIndex(state, refresh: true);
 
 	/// <summary>The search's index as made, the record it was made from, and what the game held then (<see cref="Live"/>).</summary>
 	private List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>? _index;
 	private CWikiRecord? _indexRecord;
 	private long _indexLive;
+	private long _indexGrown;
+
+	/// <summary>
+	/// How many rows the record's tables the search names pages from hold beyond the battles: units and their brigades,
+	/// names given, encirclements and governments - asked as the search box is clicked into (<see cref="WarmSearch"/>).
+	/// </summary>
+	private static long Grown(CGameState state)
+	{
+		long rows = 0;
+		foreach (string name in new[] { "unit_created", "brigade_created", "unit_renamed", "pocket_started", "minister" })
+		{
+			rows += state.Playthrough.TableNamed(name)?.Count ?? 0;
+		}
+		return rows;
+	}
 
 	/// <summary>
 	/// What of the game the search's index names that changes without a row of the record: how many wars and commanders
