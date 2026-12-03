@@ -238,10 +238,8 @@ public sealed class CWiki
 		string whole = string.Join(' ', words);
 		CWikiRecord r = Record(state, fresh: false);
 		CWikiWords w = _words;
-		string countryHeading = w.Text("WIKI_COL_COUNTRY", "Country");
-		void Consider(CWikiAddress address, string name, string kind, string heading, int weight, string detail = "", string detailHeading = "")
+		void Consider(CWikiAddress address, string name, string folded, string kind, string heading, int weight, string detail, string detailHeading)
 		{
-			string folded = Fold(name);
 			if (words.All(folded.Contains))
 			{
 				// The name typed whole comes before any that only holds it: "Berlin" the province before the battles of Berlin.
@@ -250,39 +248,100 @@ public sealed class CWiki
 					weight * 10 + (folded.StartsWith(words[0], StringComparison.Ordinal) ? 5 : 0) + (exact ? Exact : 0)));
 			}
 		}
+		foreach (var e in SearchIndex(state))
+		{
+			if (e.Weight == ModPagesHere)
+			{
+				foreach (var group in CWikiModPages.Groups(w, ModPages?.Invoke(), ModWiki?.Invoke()))
+				{
+					foreach ((string title, CWikiAddress address) in group.Items)
+					{
+						Consider(address, title, Fold(title), w.Text("WIKI_SEARCH_MOD_PAGE", "Mod page"), w.Text("WIKI_MOD_PAGES", "Mods' pages"), 6, "", "");
+					}
+				}
+			}
+			else if (e.Weight == CategoryHere)
+			{
+				// Its key in the detail until it matches: then its members, counted.
+				if (words.All(e.Folded.Contains) && Categories(r).Members(e.Detail) is { Count: > 0 } members)
+				{
+					Consider(e.Address, e.Name, e.Folded, e.Kind, e.Heading, 2, w.Counted(members.Count, "WIKI_N_PAGES", "page", "pages"), e.DetailHeading);
+				}
+			}
+			// The units and ships, the most numerous, are asked no further once two thousand pages are found.
+			else if (!e.Capped || found.Count < 2000)
+			{
+				Consider(e.Address, e.Name, e.Folded, e.Kind, e.Heading, e.Weight, e.Detail, e.DetailHeading);
+			}
+		}
+
+		// A name several pages have exactly leads first to the page that tells them apart.
+		var exactly = found.Where(f => f.Score >= Exact).ToList();
+		if (exactly.Count > 1)
+		{
+			string name = exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name;
+			found.Add((new CWikiAddress(EWikiKind.Disambiguation, name), name, w.Text("WIKI_SEARCH_DISAMBIGUATION", "Disambiguation"),
+				w.Counted(exactly.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_SEARCH_DISAMBIGUATIONS", "Disambiguation"), "", 9, int.MaxValue));
+		}
+		return found.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).ToList();
+	}
+
+	/// <summary>
+	/// What a search looks through, each page's name folded once (<see cref="Fold"/>), in the order the search asks them:
+	/// made once for the record the last page read and the game's wars, governments and commanders as they stand, and not
+	/// again as each letter is typed, which took a BlackICE game of 1942 a tenth to a third of a second a letter and
+	/// stuttered the window. The mods' pages
+	/// are marked by their place alone (<see cref="ModPagesHere"/>), and a category's members counted only when it matches.
+	/// </summary>
+	private List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)> SearchIndex(CGameState state)
+	{
+		// The record the last page read, as a search always took it - not read again for a search - and what the game
+		// holds now that a page of the search names without a row of the record: its wars, governments, commanders and
+		// which countries have units, which a command changes at once while the game is paused.
+		CWikiRecord r = Record(state, fresh: false);
+		long live = Live(state);
+		if (_index is not null && ReferenceEquals(_indexRecord, r) && _indexLive == live)
+		{
+			return _index;
+		}
+		var index = new List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>();
+		CWikiWords w = _words;
+		string countryHeading = w.Text("WIKI_COL_COUNTRY", "Country");
+		void Add(CWikiAddress address, string name, string kind, string heading, int weight, string detail = "", string detailHeading = "", bool capped = false) =>
+			index.Add((address, name, Fold(name), kind, detail, heading, detailHeading, weight, capped));
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
-			Consider(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war), w.Text("WIKI_SEARCH_WAR", "War"), w.Text("WIKI_SEARCH_WARS", "Wars"), 7);
+			Add(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war), w.Text("WIKI_SEARCH_WAR", "War"), w.Text("WIKI_SEARCH_WARS", "Wars"), 7);
 			foreach (var c in r.Campaigns(war, out _))
 			{
-				Consider(new CWikiAddress(EWikiKind.Campaign, c.Id.ToString()), c.Display, w.Text("WIKI_SEARCH_CAMPAIGN", "Campaign"), w.Text("WIKI_SEARCH_CAMPAIGNS", "Campaigns"), 6);
+				Add(new CWikiAddress(EWikiKind.Campaign, c.Id.ToString()), c.Display, w.Text("WIKI_SEARCH_CAMPAIGN", "Campaign"), w.Text("WIKI_SEARCH_CAMPAIGNS", "Campaigns"), 6);
 			}
 		}
 		foreach (var country in state.Countries)
 		{
-			Consider(new CWikiAddress(EWikiKind.Country, country.Tag.Value), r.Country(country.Tag.Value), w.Text("WIKI_SEARCH_COUNTRY", "Country"),
+			Add(new CWikiAddress(EWikiKind.Country, country.Tag.Value), r.Country(country.Tag.Value), w.Text("WIKI_SEARCH_COUNTRY", "Country"),
 				w.Text("WIKI_SEARCH_COUNTRIES", "Countries"), 5);
 		}
 		// A country's order of battle, while it has units: "order of battle of germany".
 		foreach (var country in state.Countries.Where(c => c.Units.Count > 0))
 		{
-			Consider(CWikiOobPage.Address(country.Tag.Value), CWikiOobPage.Title(r, country.Tag.Value), w.Text("WIKI_SEARCH_OOB", "Order of battle"),
+			Add(CWikiOobPage.Address(country.Tag.Value), CWikiOobPage.Title(r, country.Tag.Value), w.Text("WIKI_SEARCH_OOB", "Order of battle"),
 				w.Text("WIKI_SEARCH_OOBS", "Orders of battle"), 5);
 		}
 		// A country's commanders, while it has any: "commanders of germany".
 		foreach (string tag in state.Leaders.Values.Select(l => l.Country?.Value).OfType<string>().Distinct())
 		{
-			Consider(CWikiLeadersPage.Address(tag), CWikiLeadersPage.Title(r, tag), w.Text("WIKI_SEARCH_LEADERS", "List of commanders"),
+			Add(CWikiLeadersPage.Address(tag), CWikiLeadersPage.Title(r, tag), w.Text("WIKI_SEARCH_LEADERS", "List of commanders"),
 				w.Text("WIKI_SEARCH_LEADER_LISTS", "Lists of commanders"), 5);
 		}
 		foreach (int battle in r.AllBattles())
 		{
-			Consider(new CWikiAddress(EWikiKind.Battle, battle.ToString()), r.BattleName(battle), w.Text("WIKI_SEARCH_BATTLE", "Battle"), w.Text("WIKI_SEARCH_BATTLES", "Battles"), 4,
+			Add(new CWikiAddress(EWikiKind.Battle, battle.ToString()), r.BattleName(battle), w.Text("WIKI_SEARCH_BATTLE", "Battle"), w.Text("WIKI_SEARCH_BATTLES", "Battles"), 4,
 				CWikiRecord.DateOf(r.Eng(battle).Start).Year.ToString(), w.Text("WIKI_COL_YEAR", "Year"));
 		}
 		foreach (var leader in state.Leaders.Values)
 		{
-			Consider(new CWikiAddress(EWikiKind.Leader, leader.Id.ToString()), leader.Name, w.Text("WIKI_SEARCH_LEADER", "Commander"), w.Text("WIKI_SEARCH_LEADERS", "Commanders"), 3,
+			Add(new CWikiAddress(EWikiKind.Leader, leader.Id.ToString()), leader.Name, w.Text("WIKI_SEARCH_LEADER", "Commander"), w.Text("WIKI_SEARCH_LEADERS", "Commanders"), 3,
 				leader.Country is { } t ? r.Country(t.Value) : "", countryHeading);
 		}
 		// The members of governments the record names or that sit now: not every name a country's file declares.
@@ -303,7 +362,7 @@ public sealed class CWiki
 		{
 			if (state.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag))?.Ministers.TryGetValue(id, out var minister) == true)
 			{
-				Consider(CWikiMinisterPage.Address(tag, id), minister!.Name, w.Text("WIKI_SEARCH_MINISTER", "Politician"), w.Text("WIKI_SEARCH_MINISTERS", "Politicians"), 3,
+				Add(CWikiMinisterPage.Address(tag, id), minister!.Name, w.Text("WIKI_SEARCH_MINISTER", "Politician"), w.Text("WIKI_SEARCH_MINISTERS", "Politicians"), 3,
 					r.Country(tag), countryHeading);
 			}
 		}
@@ -311,41 +370,36 @@ public sealed class CWiki
 		string servicesHeading = w.Text("WIKI_COL_SERVICES", "Services");
 		foreach (var trait in state.Traits.DistinctBy(t => t.Key))
 		{
-			Consider(CWikiTraitPage.Address(trait.Key), w.Game(trait.Key), w.Text("WIKI_SEARCH_TRAIT", "Trait"), w.Text("WIKI_SEARCH_TRAITS", "Traits"), 4,
+			Add(CWikiTraitPage.Address(trait.Key), w.Game(trait.Key), w.Text("WIKI_SEARCH_TRAIT", "Trait"), w.Text("WIKI_SEARCH_TRAITS", "Traits"), 4,
 				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
 		}
-		Consider(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
-		foreach (var group in CWikiModPages.Groups(w, ModPages?.Invoke(), ModWiki?.Invoke()))
-		{
-			foreach ((string title, CWikiAddress address) in group.Items)
-			{
-				Consider(address, title, w.Text("WIKI_SEARCH_MOD_PAGE", "Mod page"), w.Text("WIKI_MOD_PAGES", "Mods' pages"), 6);
-			}
-		}
+		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		// The mods' pages, which come and go with the mods' windows: asked as the search is, at this place in the order.
+		Add(CWikiAddress.Main, "", "", "", ModPagesHere);
 		for (int province = 1; province < state.Provinces.Count; province++)
 		{
 			if (state.Province(province).Name.Length > 0)
 			{
-				Consider(new CWikiAddress(EWikiKind.Province, province.ToString()), state.Province(province).Name, w.Text("WIKI_SEARCH_PROVINCE", "Province"),
+				Add(new CWikiAddress(EWikiKind.Province, province.ToString()), state.Province(province).Name, w.Text("WIKI_SEARCH_PROVINCE", "Province"),
 					w.Text("WIKI_SEARCH_PROVINCES", "Provinces"), 2);
 			}
 		}
 		CPlaythroughTable created = r.T("unit_created"), brigades = r.T("brigade_created");
-		for (int row = 0; row < created.Count && found.Count < 2000; row++)
+		for (int row = 0; row < created.Count; row++)
 		{
 			int unit = created[row, CWikiRecord.C(created, "unit")];
-			Consider(new CWikiAddress(EWikiKind.Unit, unit.ToString()), r.UnitName(unit), w.Text("WIKI_SEARCH_UNIT", "Unit"), w.Text("WIKI_SEARCH_UNITS", "Units"), 1,
-				r.Country(r.Text(created[row, CWikiRecord.C(created, "owner")])), countryHeading);
+			Add(new CWikiAddress(EWikiKind.Unit, unit.ToString()), r.UnitName(unit), w.Text("WIKI_SEARCH_UNIT", "Unit"), w.Text("WIKI_SEARCH_UNITS", "Units"), 1,
+				r.Country(r.Text(created[row, CWikiRecord.C(created, "owner")])), countryHeading, capped: true);
 		}
 		var fleets = new HashSet<int>(Enumerable.Range(0, created.Count)
 			.Where(row => created[row, CWikiRecord.C(created, "kind")] == (int)OpenHOI3.Sim.Units.EUnitKind.Navy).Select(row => created[row, CWikiRecord.C(created, "unit")]));
-		for (int row = 0; row < brigades.Count && found.Count < 2000; row++)
+		for (int row = 0; row < brigades.Count; row++)
 		{
 			if (fleets.Contains(brigades[row, CWikiRecord.C(brigades, "unit")]))
 			{
 				int ship = brigades[row, CWikiRecord.C(brigades, "brigade")];
-				Consider(new CWikiAddress(EWikiKind.Ship, ship.ToString()), r.ShipName(ship), w.Text("WIKI_SEARCH_SHIP", "Ship"), w.Text("WIKI_SEARCH_SHIPS", "Ships"), 1,
-					r.Country(r.Text(brigades[row, CWikiRecord.C(brigades, "owner")])), countryHeading);
+				Add(new CWikiAddress(EWikiKind.Ship, ship.ToString()), r.ShipName(ship), w.Text("WIKI_SEARCH_SHIP", "Ship"), w.Text("WIKI_SEARCH_SHIPS", "Ships"), 1,
+					r.Country(r.Text(brigades[row, CWikiRecord.C(brigades, "owner")])), countryHeading, capped: true);
 			}
 		}
 
@@ -354,29 +408,30 @@ public sealed class CWiki
 		CPlaythroughTable pockets = r.T("pocket_started");
 		for (int row = 0; row < pockets.Count; row++)
 		{
-			Consider(new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString()), CWikiPocketPage.Name(r, row),
+			Add(new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString()), CWikiPocketPage.Name(r, row),
 				w.Text("WIKI_SEARCH_POCKET", "Encirclement"), w.Text("WIKI_SEARCH_POCKETS", "Encirclements"), 3,
 				CWikiRecord.DateOf(pockets[row, CWikiRecord.C(pockets, "formed")]).Year.ToString(), yearHeading);
 		}
 		(int firstYear, int lastYear) = CWikiYearPage.Years(r);
 		for (int year = firstYear; year <= lastYear; year++)
 		{
-			Consider(CWikiAddress.OfYear(year), year.ToString(), w.Text("WIKI_SEARCH_YEAR", "Year"), w.Text("WIKI_SEARCH_YEARS", "Years"), 6);
+			Add(CWikiAddress.OfYear(year), year.ToString(), w.Text("WIKI_SEARCH_YEAR", "Year"), w.Text("WIKI_SEARCH_YEARS", "Years"), 6);
 		}
 		CWikiCategories categories = Categories(r);
-		Consider(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		Add(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		foreach (string key in CWikiCategories.ListKeys)
 		{
-			Consider(new CWikiAddress(EWikiKind.List, key), categories.ListTitle(key)!, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+			Add(new CWikiAddress(EWikiKind.List, key), categories.ListTitle(key)!, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		}
+		// A category only where something is in it, which is asked only of the titles a search matches: each its title
+		// here, its members counted as the search is.
 		foreach (string key in categories.Candidates())
 		{
 			string title = categories.Title(key) ?? "";
-			string folded = Fold(title);
-			if (title.Length > 0 && words.All(folded.Contains) && categories.Members(key).Count > 0)
+			if (title.Length > 0)
 			{
-				Consider(new CWikiAddress(EWikiKind.Category, key), title, w.Text("WIKI_SEARCH_CATEGORY", "Category"), w.Text("WIKI_SEARCH_CATEGORIES", "Categories"), 2,
-					w.Counted(categories.Members(key).Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_COL_PAGES", "Pages"));
+				Add(new CWikiAddress(EWikiKind.Category, key), title, w.Text("WIKI_SEARCH_CATEGORY", "Category"), w.Text("WIKI_SEARCH_CATEGORIES", "Categories"), CategoryHere,
+					key, w.Text("WIKI_COL_PAGES", "Pages"));
 			}
 		}
 
@@ -389,28 +444,52 @@ public sealed class CWiki
 			var page = new CWikiAddress(EWikiKind.Unit, unit.ToString());
 			foreach (string former in r.FormerNames(unit))
 			{
-				Consider(CWikiAddress.RedirectTo(page, former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"), formerHeading, 1, r.UnitName(unit), nowHeading);
+				Add(CWikiAddress.RedirectTo(page, former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"), formerHeading, 1, r.UnitName(unit), nowHeading);
 			}
 		}
 		foreach (int battle in r.AllBattles())
 		{
 			if (r.FormerName(battle) is { } former)
 			{
-				Consider(CWikiAddress.RedirectTo(new CWikiAddress(EWikiKind.Battle, battle.ToString()), former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"),
+				Add(CWikiAddress.RedirectTo(new CWikiAddress(EWikiKind.Battle, battle.ToString()), former), former, w.Text("WIKI_SEARCH_FORMER_NAME", "Former name"),
 					formerHeading, 1, r.BattleName(battle), nowHeading);
 			}
 		}
 
-		// A name several pages have exactly leads first to the page that tells them apart.
-		var exactly = found.Where(f => f.Score >= Exact).ToList();
-		if (exactly.Count > 1)
-		{
-			string name = exactly.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).First().Name;
-			found.Add((new CWikiAddress(EWikiKind.Disambiguation, name), name, w.Text("WIKI_SEARCH_DISAMBIGUATION", "Disambiguation"),
-				w.Counted(exactly.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_SEARCH_DISAMBIGUATIONS", "Disambiguation"), "", 9, int.MaxValue));
-		}
-		return found.OrderByDescending(f => f.Score).ThenBy(f => f.Name.Length).ToList();
+		_index = index;
+		_indexRecord = r;
+		_indexLive = live;
+		return index;
 	}
+
+	/// <summary>Makes the search's index for the game as it stands, where it is not made yet: as the search box is clicked into.</summary>
+	public void WarmSearch(CGameState state) => SearchIndex(state);
+
+	/// <summary>The search's index as made, the record it was made from, and what the game held then (<see cref="Live"/>).</summary>
+	private List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>? _index;
+	private CWikiRecord? _indexRecord;
+	private long _indexLive;
+
+	/// <summary>
+	/// What of the game the search's index names that changes without a row of the record: how many wars and commanders
+	/// there are, each government's members, and which countries have units - folded into one figure, a few hundred steps.
+	/// </summary>
+	private static long Live(CGameState state)
+	{
+		long live = state.Wars.Count * 1_000_003L + state.Leaders.Count;
+		foreach (var country in state.Countries)
+		{
+			live = live * 31 + (country.Units.Count > 0 ? 1 : 0);
+			foreach (var minister in country.Government.Values)
+			{
+				live = live * 31 + minister.Id;
+			}
+		}
+		return live;
+	}
+
+	/// <summary>Marks in the search's index, by weight: the mods' pages' place, and a category.</summary>
+	private const int ModPagesHere = -1, CategoryHere = -2;
 
 	/// <summary>The most pages the results page lists.</summary>
 	public const int SearchPageMost = 200;
