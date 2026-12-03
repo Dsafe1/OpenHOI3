@@ -127,6 +127,7 @@ public static class CAirFire
 					}
 					target.PendingOrganisationDamage += organisation;
 					target.PendingStrengthDamage += strength;
+					CDamageTrace.Shot(state, combat, unit, target, strength, organisation);
 				}
 			}
 		}

@@ -412,8 +412,10 @@ public static class CBombing
 					foreach (CSubUnit wing in unit.SubUnits)
 					{
 						long before = wing.Strength.Raw;
+						(long pending, long pendingOrganisation, long organisation) = (wing.PendingStrengthDamage, wing.PendingOrganisationDamage, wing.Organisation.Raw);
 						CCombatDamage.Settle(wing);
 						Units.CStrengthTrace.Lost(state, wing, before - wing.Strength.Raw, Units.ELossCause.Bombing, side.Combat);
+						CDamageTrace.Settled(state, side.Combat, wing, pending, pendingOrganisation, before, organisation, unit.SubUnits.Count);
 						lost += before - wing.Strength.Raw;
 					}
 					break;
@@ -433,9 +435,12 @@ public static class CBombing
 	private static void SettleFleet(CGameState state, CCombatSide side, CUnit fleet)
 	{
 		Transport.CTransport.LayCarriedDamage(state, fleet, side);
+		int ships = fleet.SubUnits.Count;
 		for (int i = fleet.SubUnits.Count - 1; i >= 0; i--)
 		{
 			CSubUnit ship = fleet.SubUnits[i];
+			(long pending, long pendingOrganisation, long before, long organisationBefore) =
+				(ship.PendingStrengthDamage, ship.PendingOrganisationDamage, ship.Strength.Raw, ship.Organisation.Raw);
 			long strength = System.Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw);
 			long organisation = System.Math.Min(ship.PendingOrganisationDamage, ship.Organisation.Raw);
 			ship.Strength = new CFixedPoint(ship.Strength.Raw - strength);
@@ -443,6 +448,7 @@ public static class CBombing
 			ship.Organisation = new CFixedPoint(ship.Organisation.Raw - organisation);
 			ship.PendingStrengthDamage = 0;
 			ship.PendingOrganisationDamage = 0;
+			CDamageTrace.Settled(state, side.Combat, ship, pending, pendingOrganisation, before, organisationBefore, ships);
 			side.NoteShip(ship, strength, ship.Strength < CNavalLosses.LeastStrengthAfloat);
 			if (ship.Strength < CNavalLosses.LeastStrengthAfloat)
 			{

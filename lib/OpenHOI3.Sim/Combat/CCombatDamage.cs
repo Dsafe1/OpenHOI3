@@ -114,10 +114,18 @@ public static class CCombatDamage
 				organisationBefore += subUnit.Organisation.Raw;
 			}
 		}
+		// A bombing's: the record shares what is taken out to the bombers that hit each brigade (CDamageTrace).
+		bool traced = battle is { Kind: not ECombatKind.Land } && state.Rules.Enhanced;
 		foreach (CSubUnit subUnit in unit.SubUnits)
 		{
 			CStrengthTrace.Lost(state, subUnit, StrengthToBeTaken(subUnit), cause, battle);
+			(long pending, long pendingOrganisation, long strength, long organisation) =
+				(subUnit.PendingStrengthDamage, subUnit.PendingOrganisationDamage, subUnit.Strength.Raw, subUnit.Organisation.Raw);
 			men += Settle(subUnit);
+			if (traced)
+			{
+				CDamageTrace.Settled(state, battle!, subUnit, pending, pendingOrganisation, strength, organisation, unit.SubUnits.Count);
+			}
 		}
 		if (recorded)
 		{

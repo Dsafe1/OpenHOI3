@@ -36,6 +36,7 @@ public sealed class CLoadOnPlaneCommand : CCommand
 		if (CMovementRules.IsLandUnit(unit) && unit.Plane is null)
 		{
 			CAirTransport.Board(Find(country, _plane)!, unit);
+			state.Playthrough.Carried(state, unit, unit.Plane!, boarded: true, unit.Location);
 			// Ours: it goes where the air unit goes and nowhere else (transport.md, Ours).
 			CMovement.Cancel(unit);
 		}

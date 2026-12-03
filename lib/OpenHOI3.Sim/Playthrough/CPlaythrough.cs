@@ -54,7 +54,7 @@ public sealed class CPlaythrough
 		_brigadeMoved = Table("brigade_moved", "*brigade *from *to");
 		_shipSunk = Table("ship_sunk", "*brigade *$owner $type *by *battle");
 		_losses = Table("losses", "*unit *$owner cause strength");
-		_unitMonth = Table("unit_month", "*unit *$owner strength *province theatre front");
+		_unitMonth = Table("unit_month", "*unit *$owner strength *province theatre front organisation experience");
 		_battleStarted = Table("battle_started", "*battle kind *province attacker_strength defender_strength weather temperature frozen mud night season *attacker_theatre *defender_theatre");
 		_battleEnded = Table("battle_ended", "*battle kind *province *attacker_leader *defender_leader winner attacker_losses defender_losses *war weather temperature night");
 		_battleCountry = Table("battle_country", "*battle *$country side");
@@ -90,6 +90,10 @@ public sealed class CPlaythrough
 		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
 		_frontProvince = Table("front_province", "*$country theatre front *province");
 		Pockets = new CPlaythroughPockets(Table, Tag);
+		// Added after the pockets' tables, so that a save's tables keep their order: a table is found by its name.
+		_bombing = Table("bombing", "*unit *$owner *province *battle $target kind damage");
+		_unitMission = Table("unit_mission", "*unit order *province");
+		_unitCarried = Table("unit_carried", "*unit *carrier boarded *province landing");
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -174,6 +178,7 @@ public sealed class CPlaythrough
 		Pockets.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
+		ClearDealtAndMissions();
 	}
 
 	private int Tag(CCountryTag? tag) => Texts.Of(tag?.Value);
@@ -183,6 +188,8 @@ public sealed class CPlaythrough
 	/// <summary>After the hour's passes, the AI's and the removals: what changed in it, and at a day's and a month's turn the day's and month's.</summary>
 	public void RunHour(CGameState state, CDate before)
 	{
+		// The hour's shots were all settled within it; none is kept past it.
+		_shots.Clear();
 		if (!IsRecording(state))
 		{
 			return;
@@ -264,6 +271,7 @@ public sealed class CPlaythrough
 			{
 				var look = new UnitLook(Tag(unit.Owner), unit.Location, unit.Parent?.Id ?? 0, unit.Leader?.Id ?? 0, unit.Name);
 				_unitsNow[unit.Id] = look;
+				LookAtMission(unit, hour, tell: !first || tellStart);
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					_brigadesNow[brigade.Id] = unit.Id;
@@ -330,6 +338,8 @@ public sealed class CPlaythrough
 		_removedTold.Clear();
 		(_units, _unitsNow) = (_unitsNow, _units);
 		(_brigades, _brigadesNow) = (_brigadesNow, _brigades);
+		(_missions, _missionsNow) = (_missionsNow, _missions);
+		_missionsNow.Clear();
 	}
 
 	/// <summary>
@@ -530,9 +540,13 @@ public sealed class CPlaythrough
 	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)
 	{
 		CBattleDamage? damage = unit.BattleDamage is { } kept && kept.Combat == side.Combat ? kept : null;
+		// A land battle's damage is the game's own (CBattleDamage); any other's the record's (Shot, Taken), none in a land one.
+		Dealt other = TakeDealt(side.Combat, unit.Id);
 		_battleUnit.Add(state.TotalHours, battle, unit.Id, Tag(unit.Owner), side.IsAttacker ? 1 : 2, unit.Leader?.Id ?? 0,
-			Whole(damage?.StrengthDealt ?? 0), Whole(damage?.StrengthTaken ?? 0),
-			Whole(damage?.OrganisationDealt ?? 0), Whole(damage?.OrganisationTaken ?? 0), Whole(TakeLost(side.Combat, unit.Id)));
+			Whole((damage?.StrengthDealt ?? 0) + other.StrengthDealt / CBattleDamage.Fine), Whole((damage?.StrengthTaken ?? 0) + other.StrengthTaken),
+			Whole((damage?.OrganisationDealt ?? 0) + other.OrganisationDealt / CBattleDamage.Fine), Whole((damage?.OrganisationTaken ?? 0) + other.OrganisationTaken),
+			Whole(TakeLost(side.Combat, unit.Id)));
+		WriteBombing(state.TotalHours, battle, side.Combat, unit.Id);
 	}
 
 	/// <summary>Told by <see cref="CCombats.Finish"/> as a battle ends, while its units, their damage and its leaders stand.</summary>
@@ -558,13 +572,17 @@ public sealed class CPlaythrough
 		}
 		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost -
 		// by its id, as a save keeps them, so that a game loaded writes them in the order it would have unsaved.
-		if (_battleLosses.Remove(combat, out var left))
+		// So is one that dealt or took damage in a battle of another kind than land, with it (2026-12-03).
+		_battleLosses.Remove(combat, out var left);
+		_battleDealt.Remove(combat, out var dealtLeft);
+		foreach (int unit in (left?.Keys ?? Enumerable.Empty<int>()).Union(dealtLeft?.Keys ?? Enumerable.Empty<int>()).OrderBy(id => id))
 		{
-			foreach ((int unit, (int owner, int side, long lost)) in left.OrderBy(pair => pair.Key))
-			{
-				_battleUnit.Add(hour, battle, unit, owner, side, 0, 0, 0, 0, 0, Whole(lost));
-			}
+			Dealt d = dealtLeft is not null && dealtLeft.TryGetValue(unit, out Dealt kept) ? kept : default;
+			(int owner, int side, long lost) = left is not null && left.TryGetValue(unit, out var l) ? l : (d.Owner, d.Side, 0L);
+			_battleUnit.Add(hour, battle, unit, owner, side, 0, Whole(d.StrengthDealt / CBattleDamage.Fine), Whole(d.StrengthTaken),
+				Whole(d.OrganisationDealt / CBattleDamage.Fine), Whole(d.OrganisationTaken), Whole(lost));
 		}
+		WriteBombing(hour, battle, combat, unit: null);
 		int war = _battleWars.Remove(combat, out int found) && found > 0 ? found : WarOf(state, combat);
 		int winner = !combat.IsConcluded ? 0 : combat.AttackerLost ? 2 : 1;
 		var end = Weather(state, combat.Province);
@@ -958,8 +976,10 @@ public sealed class CPlaythrough
 				{
 					strength += brigade.Strength.Raw;
 				}
+				// Its organisation and experience, its brigades' averages in thousandths of a point (2026-12-03).
 				_unitMonth.Add(hour, unit.Id, tag, Whole(strength), unit.Location, state.Province(unit.Location).TheatreId,
-					onFront.TryGetValue((tag, unit.Location), out int front) ? front : -1);
+					onFront.TryGetValue((tag, unit.Location), out int front) ? front : -1,
+					Whole(CUnitTotals.AverageOrganisation(unit).Raw), Whole(CUnitTotals.AverageExperience(unit).Raw));
 			}
 			// A country holding no land - annexed, or not yet risen - has no month: its figures stand still or grow unseen.
 			if (state.Stockpile(country) is { } pool && Countries.CCountryLists.OwnedCount(state, country.Tag) > 0)
@@ -1111,6 +1131,7 @@ public sealed class CPlaythrough
 			}
 		}
 		_reopenedLosses.Clear();
+		SetDealtBack();
 	}
 
 	/// <summary>
@@ -1240,6 +1261,10 @@ public sealed class CPlaythrough
 				{
 					open.Units.Add(Kept(unit.Id, was));
 				}
+				if (_missions.TryGetValue(unit.Id, out (int Order, int Province) had) && had != MissionOf(unit))
+				{
+					open.Missions.Add((unit.Id, had.Order, had.Province));
+				}
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					brigadesInGame.Add(brigade.Id);
@@ -1337,6 +1362,15 @@ public sealed class CPlaythrough
 			_units = units;
 		}
 		_removedTold.UnionWith(open.RemovedTold);
+		// A unit's order as the last look saw it; one it did not see is told with its order as made at the next hour.
+		foreach (int unit in open.NewUnits)
+		{
+			_missions.Remove(unit);
+		}
+		foreach ((int unit, int order, int province) in open.Missions)
+		{
+			_missions[unit] = (order, province);
+		}
 		foreach (int brigade in open.NewBrigades)
 		{
 			_brigades.Remove(brigade);
@@ -1357,5 +1391,297 @@ public sealed class CPlaythrough
 			}
 		}
 		_sunkSeen = Math.Max(0, state.SunkShips.Count - open.UnseenSunk);
+	}
+
+	// ---- Damage dealt beyond land, bombing, missions, carrying (2026-12-03) -----------------------------------------
+
+	private readonly CPlaythroughTable _bombing, _unitMission, _unitCarried;
+
+	/// <summary>
+	/// What a unit dealt and took in a battle of another kind than land, until written with it: its owner and side as first
+	/// counted, and what it dealt - strength and organisation, <see cref="CBattleDamage.Fine"/> times finer than taken, as
+	/// a land battle's are kept - and what it took, organisation summed over its brigades.
+	/// </summary>
+	private record struct Dealt(int Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken);
+
+	/// <summary>What each unit has dealt and taken in each battle of another kind than land being fought, by unit.</summary>
+	private readonly Dictionary<CCombat, Dictionary<int, Dealt>> _battleDealt = new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>The hour's shots not yet settled, by the brigade, ship or wing they hit: the battle, who fired, what each asked.</summary>
+	private readonly Dictionary<int, List<(CCombat Battle, CUnit Attacker, long Strength, long Organisation)>> _shots = new();
+
+	/// <summary>What each unit's bombs took off each battle's province, by kind and target, with its owner as it bombed.</summary>
+	private readonly Dictionary<CCombat, Dictionary<(int Unit, EBombingDamage Kind, string Target), (int Owner, long Damage)>> _bombed =
+		new(ReferenceEqualityComparer.Instance);
+
+	/// <summary>Each air unit's and fleet's order as the last hour's look saw it, and the look now being made.</summary>
+	private Dictionary<int, (int Order, int Province)> _missions = new();
+	private Dictionary<int, (int Order, int Province)> _missionsNow = new();
+
+	private void ClearDealtAndMissions()
+	{
+		_battleDealt.Clear();
+		_shots.Clear();
+		_bombed.Clear();
+		_missions.Clear();
+		_missionsNow.Clear();
+		_reopenedDealt.Clear();
+		_reopenedBombing.Clear();
+	}
+
+	private static bool Traced(CCombat battle) => battle.Kind != ECombatKind.Land && !battle.IsConvoyBattle;
+
+	/// <summary>
+	/// Told by <see cref="CDamageTrace.Shot"/>: a shot of a battle in the air, a bombing or a battle at sea that landed,
+	/// what it put on its target's notes and who fired it - kept until the target is settled this hour. A land battle's
+	/// are the game's own (<see cref="CBattleDamages"/>), and a convoy raid's fight is told as the raid.
+	/// </summary>
+	public void Shot(CGameState state, CCombat battle, CUnit attacker, CSubUnit target, long strength, long organisation)
+	{
+		if (!_begun || !IsRecording(state) || !Traced(battle))
+		{
+			return;
+		}
+		if (!_shots.TryGetValue(target.Id, out var shots))
+		{
+			_shots[target.Id] = shots = new List<(CCombat, CUnit, long, long)>();
+		}
+		shots.Add((battle, attacker, strength, organisation));
+	}
+
+	/// <summary>
+	/// Told by <see cref="CDamageTrace.Settled"/> as a brigade, ship or wing is settled in a battle of another kind than land:
+	/// what its notes were and what settling really took off it. It is the target's taken in that battle; and it is shared
+	/// out to those whose shots this hour hit it, each by its part of the notes - each in the battle it fired in, a wing
+	/// hit by fighters and by guns in one hour being settled once - as what each dealt, organisation as its unit's average
+	/// (over <paramref name="brigades"/>), as a land battle's is (<see cref="CBattleDamages.Settled"/>). Notes no shot told
+	/// of - a province's guns - are no unit's.
+	/// </summary>
+	public void Taken(CGameState state, CCombat battle, CSubUnit target, long pendingStrength, long pendingOrganisation,
+		long strength, long organisation, int brigades)
+	{
+		if (!_begun || !IsRecording(state) || !Traced(battle))
+		{
+			return;
+		}
+		_shots.Remove(target.Id, out var shots);
+		if ((strength <= 0 && organisation <= 0) || target.Unit is not { } unit)
+		{
+			return;
+		}
+		Count(state, battle, unit, (d) => d with { StrengthTaken = d.StrengthTaken + strength, OrganisationTaken = d.OrganisationTaken + organisation });
+		if (shots is null)
+		{
+			return;
+		}
+		long askedStrength = 0, askedOrganisation = 0;
+		foreach (var shot in shots)
+		{
+			askedStrength += shot.Strength;
+			askedOrganisation += shot.Organisation;
+		}
+		long overStrength = Math.Max(askedStrength, pendingStrength), overOrganisation = Math.Max(askedOrganisation, pendingOrganisation);
+		foreach (var shot in shots)
+		{
+			long dealt = overStrength > 0 ? strength * shot.Strength / overStrength * CBattleDamage.Fine
+				+ strength * shot.Strength % overStrength * CBattleDamage.Fine / overStrength : 0;
+			long rattled = overOrganisation > 0 && brigades > 0
+				? organisation * CBattleDamage.Fine / brigades * shot.Organisation / overOrganisation : 0;
+			if (dealt > 0 || rattled > 0)
+			{
+				Count(state, shot.Battle, shot.Attacker, (d) => d with { StrengthDealt = d.StrengthDealt + dealt, OrganisationDealt = d.OrganisationDealt + rattled });
+			}
+		}
+	}
+
+	/// <summary>A unit's figures in a battle, changed: its owner and side taken the first time, as a battle's losses are.</summary>
+	private void Count(CGameState state, CCombat battle, CUnit unit, Func<Dealt, Dealt> change)
+	{
+		Battle(state, battle);
+		if (!_battleDealt.TryGetValue(battle, out var units))
+		{
+			_battleDealt[battle] = units = new Dictionary<int, Dealt>();
+		}
+		if (!units.TryGetValue(unit.Id, out Dealt was))
+		{
+			was = new Dealt(Tag(unit.Owner), battle.Attacker.Units.Contains(unit) ? 1 : 2, 0, 0, 0, 0);
+		}
+		units[unit.Id] = change(was);
+	}
+
+	/// <summary>A unit's figures in a battle, taken out of what is kept: nothing where it has none.</summary>
+	private Dealt TakeDealt(CCombat battle, int unit) =>
+		_battleDealt.TryGetValue(battle, out var units) && units.Remove(unit, out Dealt kept) ? kept : default;
+
+	/// <summary>
+	/// Told by <see cref="CProvinceBombing.Bomb"/> as a wing's bombs take something off the bombing's province: a building's
+	/// level, goods lying there or the day's making of them, in thousandths. Summed by unit and target over the bombing,
+	/// and written as the unit leaves it or it ends, with its <c>battle_unit</c> row (<c>bombing</c>).
+	/// </summary>
+	public void Bombed(CGameState state, CCombat bombing, CUnit unit, EBombingDamage kind, string target, long damage)
+	{
+		if (damage <= 0 || !_begun || !IsRecording(state) || bombing.IsConvoyBattle)
+		{
+			return;
+		}
+		Battle(state, bombing);
+		if (!_bombed.TryGetValue(bombing, out var done))
+		{
+			_bombed[bombing] = done = new Dictionary<(int, EBombingDamage, string), (int, long)>();
+		}
+		var key = (unit.Id, kind, target);
+		(int owner, long sum) = done.TryGetValue(key, out var was) ? was : (Tag(unit.Owner), 0L);
+		done[key] = (owner, sum + damage);
+	}
+
+	/// <summary>A unit's bombing rows of a battle written and forgotten - every unit's, by its number, where none is named.</summary>
+	private void WriteBombing(long hour, int battle, CCombat combat, int? unit)
+	{
+		if (!_bombed.TryGetValue(combat, out var done))
+		{
+			return;
+		}
+		var rows = done.Where(pair => unit is null || pair.Key.Unit == unit)
+			.OrderBy(pair => pair.Key.Unit).ThenBy(pair => pair.Key.Kind).ThenBy(pair => pair.Key.Target, StringComparer.Ordinal).ToList();
+		foreach (var ((id, kind, target), (owner, damage)) in rows)
+		{
+			_bombing.Add(hour, id, owner, combat.Province, battle, Texts.Of(target), (int)kind, Whole(damage));
+			done.Remove((id, kind, target));
+		}
+		if (done.Count == 0 || unit is null)
+		{
+			_bombed.Remove(combat);
+		}
+	}
+
+	/// <summary>
+	/// Whether a unit's orders are kept (<c>unit_mission</c>): an air unit's and a fleet's, whose missions are what they do -
+	/// a land unit's orders are its moves, which <c>unit_moved</c> keeps (measured 2026-12-03; <c>playthrough.md</c>, section 3).
+	/// </summary>
+	private static bool HasMissions(CUnit unit) => unit.Kind is EUnitKind.Air or EUnitKind.Navy;
+
+	/// <summary>
+	/// An order as kept: its kind and province - but carrier cover's province none, being its carrier's as it sails, which
+	/// would be a row at every move (a carrier's group of the base game's 1936-37, 641 rows).
+	/// </summary>
+	private static (int Order, int Province) MissionOf(CUnit unit) =>
+		((int)unit.Order, unit.Order == EUnitOrder.CarrierProtection ? 0 : unit.OrderProvince);
+
+	/// <summary>An air unit's or fleet's order set beside the last look's, a row where it is other (none as made where it has none).</summary>
+	private void LookAtMission(CUnit unit, long hour, bool tell)
+	{
+		if (!HasMissions(unit))
+		{
+			return;
+		}
+		var now = MissionOf(unit);
+		_missionsNow[unit.Id] = now;
+		var had = _missions.TryGetValue(unit.Id, out var seen) ? seen : (0, 0);
+		if (tell && had != now)
+		{
+			_unitMission.Add(hour, unit.Id, now.Order, now.Province);
+		}
+	}
+
+	/// <summary>
+	/// Told as a land unit boards a fleet or an air unit (<c>CMovement</c>, the load commands) or gets off one
+	/// (<see cref="Transport.CTransport.GetOff"/>, <see cref="Transport.CAirTransport.Release"/>): where - the province it
+	/// boarded from, the one it comes ashore in - and, getting off, whether it was a landing on an enemy's ground: from the
+	/// sea onto land an enemy holds, or dropped on one from the air (<c>unit_carried</c>). A passenger handed to the fleet
+	/// its own is merged into is not told.
+	/// </summary>
+	public void Carried(CGameState state, CUnit unit, CUnit carrier, bool boarded, int province, bool paradropped = false)
+	{
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		// Getting off while it still stands at sea: put off on its way ashore, it comes ashore where its way goes on to land;
+		// its fleet entering a port (CTransport.Follow), in the port.
+		if (!boarded && state.Province(province).IsSea)
+		{
+			if (unit.Path.Count > 0 && !state.Province(unit.Path[0]).IsSea)
+			{
+				province = unit.Path[0];
+			}
+			else if (carrier.Location > 0 && !state.Province(carrier.Location).IsSea)
+			{
+				province = carrier.Location;
+			}
+		}
+		Provinces.CProvince place = state.Province(province);
+		bool landing = !boarded && (paradropped || (carrier.Kind == EUnitKind.Navy && !place.IsSea
+			&& Movement.CMovementRules.IsEnemyIn(state, unit.Owner, place.Controller, province)));
+		_unitCarried.Add(state.TotalHours, unit.Id, carrier.Id, boarded ? 1 : 0, province, landing ? 1 : 0);
+	}
+
+	/// <summary>
+	/// What units have dealt and taken in the battles of other kinds than land being fought, and what their bombs have
+	/// taken off: each battle's number and each unit's figures, by battle and unit - kept by a save with the battles, so a
+	/// battle saved half fought writes its whole at its end after a load.
+	/// </summary>
+	public (IReadOnlyList<(int Battle, int Unit, string Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken)> Dealt,
+		IReadOnlyList<(int Battle, int Unit, string Owner, int Kind, string Target, long Damage)> Bombing) OpenDealt()
+	{
+		var dealt = new List<(int, int, string, int, long, long, long, long)>();
+		var bombing = new List<(int, int, string, int, string, long)>();
+		foreach ((CCombat combat, int number) in _battles.OrderBy(pair => pair.Value))
+		{
+			if (_battleDealt.TryGetValue(combat, out var units))
+			{
+				dealt.AddRange(units.OrderBy(pair => pair.Key).Select(pair => (number, pair.Key, Texts.Text(pair.Value.Owner), pair.Value.Side,
+					pair.Value.StrengthDealt, pair.Value.OrganisationDealt, pair.Value.StrengthTaken, pair.Value.OrganisationTaken)));
+			}
+			if (_bombed.TryGetValue(combat, out var done))
+			{
+				bombing.AddRange(done.OrderBy(pair => pair.Key.Unit).ThenBy(pair => pair.Key.Kind).ThenBy(pair => pair.Key.Target, StringComparer.Ordinal)
+					.Select(pair => (number, pair.Key.Unit, Texts.Text(pair.Value.Owner), (int)pair.Key.Kind, pair.Key.Target, pair.Value.Damage)));
+			}
+		}
+		return (dealt, bombing);
+	}
+
+	/// <summary>A save's open damage and bombing (<see cref="OpenDealt"/>), matched to the game's battles as the record starts.</summary>
+	public void ReopenDealt(IEnumerable<(int Battle, int Unit, string Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken)> dealt,
+		IEnumerable<(int Battle, int Unit, string Owner, int Kind, string Target, long Damage)> bombing)
+	{
+		_reopenedDealt.Clear();
+		_reopenedDealt.AddRange(dealt);
+		_reopenedBombing.Clear();
+		_reopenedBombing.AddRange(bombing);
+	}
+
+	private readonly List<(int Battle, int Unit, string Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken)> _reopenedDealt = new();
+	private readonly List<(int Battle, int Unit, string Owner, int Kind, string Target, long Damage)> _reopenedBombing = new();
+
+	private void SetDealtBack()
+	{
+		CCombat? Of(int battle) => _battles.FirstOrDefault(pair => pair.Value == battle).Key;
+		foreach (var d in _reopenedDealt)
+		{
+			if (Of(d.Battle) is not { } combat)
+			{
+				continue;
+			}
+			if (!_battleDealt.TryGetValue(combat, out var units))
+			{
+				_battleDealt[combat] = units = new Dictionary<int, Dealt>();
+			}
+			units[d.Unit] = new Dealt(Texts.Of(d.Owner), d.Side, d.StrengthDealt, d.OrganisationDealt, d.StrengthTaken, d.OrganisationTaken);
+		}
+		foreach (var b in _reopenedBombing)
+		{
+			if (Of(b.Battle) is not { } combat || !Enum.IsDefined((EBombingDamage)b.Kind))
+			{
+				continue;
+			}
+			if (!_bombed.TryGetValue(combat, out var done))
+			{
+				_bombed[combat] = done = new Dictionary<(int, EBombingDamage, string), (int, long)>();
+			}
+			done[(b.Unit, (EBombingDamage)b.Kind, b.Target)] = (Texts.Of(b.Owner), b.Damage);
+		}
+		_reopenedDealt.Clear();
+		_reopenedBombing.Clear();
 	}
 }

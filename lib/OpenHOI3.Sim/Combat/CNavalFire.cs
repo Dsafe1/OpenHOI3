@@ -176,6 +176,7 @@ public static class CNavalFire
 
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
+			CDamageTrace.Shot(state, combat, fleet, target, strength, organisation);
 			if (target.Strength.Raw - target.PendingStrengthDamage < 0)
 			{
 				target.SunkById = ship.Id;

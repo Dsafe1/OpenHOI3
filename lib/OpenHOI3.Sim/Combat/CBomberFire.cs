@@ -288,6 +288,7 @@ public static class CBomberFire
 			}
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
+			CDamageTrace.Shot(state, bombing, unit, target, strength, organisation);
 			// The bombers keep what they have dealt, as it lands and before it is settled (savegame.md, section 7).
 			side.StrengthDealt = new CFixedPoint(side.StrengthDealt.Raw + strength);
 			if (kind == EUnitKind.Navy && StrengthLeft(target) < 0
