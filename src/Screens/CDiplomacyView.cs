@@ -186,13 +186,19 @@ public sealed partial class CDiplomacyView : CCountryView
 			window.AddChild(sorter);
 			sorter.MoveTo(at);
 			at += step;
-			if (sorter.FindButton("faction_symbol_big_button") is { } button)
+			CIdeologyGroup faction = group;
+			CGuiButton? button = sorter.FindButton(CFactionBox.BigSymbolName);
+			if (button is not null)
 			{
-				CIdeologyGroup faction = group;
 				button.SetSprite("GFX_sort_" + faction.Faction);
 				button.SetText(Localise(faction.Faction));
-				button.Pressed += () => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 				button.Tooltip = () => CDiplomacyTooltips.Faction(Localise, faction);
+			}
+			// The click is the window's faction_symbol_button's where it has one, else the big button's: one glue for
+			// these windows and the faction boxes (CFactionBox).
+			if ((sorter.TryFindButton("faction_symbol_button") ?? button) is { } lister)
+			{
+				lister.Pressed += () => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			}
 		}
 	}
@@ -239,6 +245,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			box.Window.MoveTo(at);
 			at += step;
 			box.Chosen += Choose;
+			box.Listed += faction => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			_factionBoxes.Add(box);
 		}
 	}

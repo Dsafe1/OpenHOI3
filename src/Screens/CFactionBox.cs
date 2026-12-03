@@ -20,6 +20,9 @@ public sealed class CFactionBox
 	public const string WindowName = "faction_box_window";
 	public const string MemberWindowName = "faction_member_entry";
 
+	/// <summary>The button of a faction's sort window, which the click falls to in a window with no <c>faction_symbol_button</c>.</summary>
+	public const string BigSymbolName = "faction_symbol_big_button";
+
 	private readonly CGuiContext _context;
 	private readonly CGameState _state;
 	private readonly CIdeologyGroup _faction;
@@ -35,10 +38,18 @@ public sealed class CFactionBox
 		_faction = faction;
 
 		Func<string, string> localise = context.Localisation.Localise;
-		if (window.FindButton("faction_symbol_button") is { } symbol)
+		CGuiButton? symbol = window.FindButton("faction_symbol_button");
+		if (symbol is not null)
 		{
 			symbol.SetFrame(faction.FactionIcon);
 			symbol.Tooltip = () => CDiplomacyTooltips.Faction(localise, _faction, _state);
+		}
+		// A click on the symbol lists the faction's members, as a faction's sort button does: the original gives a box
+		// the sort windows' own glue, which takes the window's faction_symbol_button, or its faction_symbol_big_button
+		// where it has none. It is how BlackICE, which switches the sort buttons off, still lists a faction.
+		if ((symbol ?? window.TryFindButton(BigSymbolName)) is { } lister)
+		{
+			lister.Pressed += () => Listed?.Invoke(_faction);
 		}
 		if (window.FindTextBox("name") is { } name)
 		{
@@ -56,6 +67,9 @@ public sealed class CFactionBox
 
 	/// <summary>Raised when a member's flag is clicked, but REB's.</summary>
 	public event Action<CCountry>? Chosen;
+
+	/// <summary>Raised when the box's symbol is clicked: the country list is to be the faction's members.</summary>
+	public event Action<CIdeologyGroup>? Listed;
 
 	public static CFactionBox? Create(CGuiContext context, CGameState state, CIdeologyGroup faction)
 	{

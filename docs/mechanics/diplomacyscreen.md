@@ -43,7 +43,9 @@ again. No button shows that it is pressed.
 **A faction button** stands for each faction (`common/ideologies.txt`), from (56, 75) in steps of
 (101, 0) - `diplomacy_sort_faction_start` and `_offset` - a `diplomacy_faction_sort_window` whose
 `faction_symbol_big_button` is given the sprite `GFX_sort_<faction>` and the faction's name; it lists the
-faction's members that own a province, **by name**.
+faction's members that own a province, **by name**. The click is bound to the window's
+`faction_symbol_button` where it has one, and to the big button where it has none - one binding for these
+windows and the faction boxes (4.2).
 
 **A continent button** stands for each continent of `map/continent.txt` but `lake` and `greenland`, in
 the file's order, a `continent_button` with the continent's name, from `continent_offset` (57, 133) in
@@ -117,6 +119,15 @@ A `faction_box_window` for each faction, from `faction_start` (700, 79) in steps
 and in its `faction_box` **one `faction_member_entry` a member, in the order the members joined, the
 leader first**: its `faction_button` the member's flag, which chooses it unless it is REB. Each frame the
 bar is set; the members are made again where they have changed.
+
+**A click on a box's `faction_symbol_button` lists the faction's members**, exactly as its sort button
+does (4.1): the original binds a box and a sort window with one function, which takes the window's
+`faction_symbol_button`, or its `faction_symbol_big_button` where it has none
+(`CDiplomacyView_FactionWindowGlue_Construct`, `reversing/findings/FINDINGS-diplomacyview.md`, F.2). Not
+built until 2026-12-03, when it showed under BlackICE: its file switches the three sort buttons off
+(`interface.md`, section 6) and draws each box's symbol as a labelled button in their stead, so a faction
+could not be listed at all. Seen with `--click`: BlackICE's Allies picture lists Egypt, France, Iraq, Oman
+and the United Kingdom; the base game's Comintern symbol Mongolia, the Soviet Union and Tannu Tuva.
 
 ## 5. The panel
 
