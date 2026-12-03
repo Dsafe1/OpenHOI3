@@ -139,7 +139,8 @@ public sealed class CGuiFont
 		}
 		// The text is held as its Windows-1252 bytes; its curly quotes and dashes are drawn as themselves.
 		string shown = Interface.Text.CWindows1252.ToDisplay(text);
-		Transform2D toScreen = item.GetViewportTransform() * item.GetGlobalTransformWithCanvas();
+		// The item's own transform, its canvas layer's and the canvas' stretch to the window - each once.
+		Transform2D toScreen = item.GetViewport().GetFinalTransform() * item.GetGlobalTransformWithCanvas();
 		if (FixedAdvance > 0)
 		{
 			for (int index = 0; index < text.Length; index++)
@@ -186,9 +187,16 @@ public sealed class CGuiFont
 		return face;
 	}
 
-	/// <summary>The point of an item nearest to the one given that falls on a corner of the screen's pixels.</summary>
+	/// <summary>
+	/// The point of an item nearest to the one given that falls on a corner of the screen's pixels; the point itself where
+	/// the item or one above it is scaled to nothing, which has no inverse.
+	/// </summary>
 	private static Vector2 OnPixel(Transform2D toScreen, Vector2 point)
 	{
+		if (Mathf.IsZeroApprox(toScreen.Determinant()))
+		{
+			return point;
+		}
 		Vector2 screen = toScreen * point;
 		return toScreen.AffineInverse() * new Vector2(Mathf.Round(screen.X), Mathf.Round(screen.Y));
 	}

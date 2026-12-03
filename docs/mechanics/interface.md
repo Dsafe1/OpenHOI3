@@ -901,7 +901,10 @@ never the font's own letters. So:
   glyph textures put it and sharp at both, in Liberation Sans, Fira Sans and Barlow
   Condensed, with no font of the machine's used.
 - **A line is drawn from a corner of the screen's pixels** (2026-12-03, `CGuiFont.Draw`): the point its letters stand
-  on is taken through the canvas to the screen, rounded there to the nearest whole pixel each way, and taken back. Godot
+  on is taken through the canvas to the screen - the item's own transform with its canvas layer's, then the viewport's
+  final one, each once (the maintainer's review: the viewport's own and the canvas' together held the canvas layer
+  twice, right only while every layer is the identity) - rounded there to the nearest whole pixel each way, and taken
+  back; an item scaled to nothing, which has no way back, is drawn where it stands. Godot
   makes a glyph into pixels at the canvas's scale and places it on its own pixel grid from the point it is drawn at; a
   point between two pixels of the screen - wherever the canvas is not shown a unit to a pixel, as in a window 1056 high,
   at 0.978 - left every glyph straddling two, and its strokes grey; it is most of why the top bar's country name read
