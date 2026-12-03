@@ -36,10 +36,11 @@ public class WikiFigureTests
 	{ MapWidth = mapWidth };
 
 	[Fact]
-	public void A_step_across_the_maps_edge_is_measured_the_short_way_round()
+	public void A_step_across_the_maps_edge_is_measured_the_short_way_round_in_the_games_kilometres()
 	{
 		var record = new CWikiRecord(Map(5616), new CWikiWords(Localise));
-		const double KmPerPixel = 40075.0 / 5616;
+		// The game's kilometres: four to a pixel, as the original measures how far apart two provinces are.
+		const double KmPerPixel = 4;
 
 		// 5,580 to 22 is 58 pixels round the back, not 5,558 across the front.
 		Assert.Equal(58 * KmPerPixel, record.Km(1, 2), 6);
@@ -219,9 +220,9 @@ public class WikiFigureTests
 	}
 
 	[Fact]
-	public void A_state_with_no_maps_width_takes_its_easternmost_centre_and_does_not_wrap()
+	public void A_state_with_no_maps_width_does_not_wrap()
 	{
 		var record = new CWikiRecord(Map(0), new CWikiWords(Localise));
-		Assert.Equal(5558 * (40075.0 / 5580), record.Km(1, 2), 6);
+		Assert.Equal(5558 * 4.0, record.Km(1, 2), 6);
 	}
 }
