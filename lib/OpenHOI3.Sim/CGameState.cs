@@ -28,6 +28,12 @@ public sealed class CGameState
 	private readonly Dictionary<string, CCountry> _countries =
 		new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// The same countries by their tags as written, asked first: a tag's own comparison is a number's, where the names'
+	/// case-blind one hashes its letters at every asking. A tag written otherwise is not here and is asked by name.
+	/// </summary>
+	private readonly Dictionary<CCountryTag, CCountry> _countriesByTag = new();
+
 	private readonly List<CCountry> _countriesInOrder = new();
 
 	private readonly CHandChanges _handChanges = new();
@@ -94,6 +100,7 @@ public sealed class CGameState
 		{
 			if (_countries.TryAdd(country.Tag.Value, country))
 			{
+				_countriesByTag[country.Tag] = country;
 				_countriesInOrder.Add(country);
 			}
 		}
@@ -1444,8 +1451,14 @@ public sealed class CGameState
 
 	public CCountry? Country(CCountryTag? tag)
 	{
-		return tag is { } known && _countries.TryGetValue(known.Value, out CCountry? country)
-			? country
-			: null;
+		if (tag is not { } known)
+		{
+			return null;
+		}
+		if (_countriesByTag.TryGetValue(known, out CCountry? exact))
+		{
+			return exact;
+		}
+		return _countries.TryGetValue(known.Value, out CCountry? country) ? country : null;
 	}
 }
