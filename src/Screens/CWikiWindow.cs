@@ -835,6 +835,11 @@ public sealed partial class CWikiWindow : Node
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
 		_searching = ImGui.IsItemActive();
+		// The search's index made as the box is clicked into, not at the first letter typed: the one wait is at the click.
+		if (ImGui.IsItemActivated() && !_gameBusy())
+		{
+			_wiki.WarmSearch(_simulation.State);
+		}
 		_foundAt = new Vec2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2) - ImGui.GetWindowPos();
 		_foundWidth = ImGui.GetItemRectSize().X;
 		if (ImGui.IsItemEdited())

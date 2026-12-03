@@ -729,7 +729,7 @@ An entry or a run with a text behind it - an event - is a triangle and its words
 shut; a click on either opens the text under it, muted, a faint bar beside it. What is open, folded or shown in full
 is the tab's own, by page and part (above), so it stays while the page is read and when it is gone back to; a click
 acts as the button goes down - the library's tree node opened on the press over its arrow and on the release over its
-label, and one click opened and shut it again. A new page opens at its top. The search's names - ten as one types, a row a page, its kind on
+label, and one click opened and shut it again. A new page opens at its top. The search's names - ten as one types (`CWiki.SearchIndex`: every name folded once for the record the last page read and the game's wars, governments, commanders and countries with units as they stand - made again when a page reads the record afresh or one of those changes - and made as the box is clicked into, or at the first letter where the click came while hours ran; a letter then filters it in about 2 ms where it went through every war, battle, unit and province again, 100 to 400 ms a letter in a BlackICE game of 1942, and stuttered - the user's, 2026-12-03), a row a page, its kind on
 the right - are a list over the page under the address box; the arrows choose one, Enter or a click opens it, Escape
 shuts it; Enter on a name opens the page of that name, else the search's results (`wiki://search/<text>`). The list
 stands while the address box has the keys or the mouse is over it, and while a row is held: the press takes the keys
@@ -1113,4 +1113,5 @@ the mod window's canvas, `CImGuiCanvas`.
   its word's first letter, "the" before a country by its name.
 - A page is made from the record as it stands when the page is asked for: opening one in a running game reads what the
   record has gathered since the last (tens of milliseconds on a 1942 save), and waits for a pause between hours. A
-  search reads nothing again; it takes what the last page read.
+  search reads nothing again; it takes what the last page read, and what the game holds now of its wars, governments,
+  commanders and countries with units.
