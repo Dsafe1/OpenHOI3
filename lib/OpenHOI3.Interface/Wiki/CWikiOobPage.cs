@@ -338,7 +338,7 @@ public static class CWikiOobPage
 	/// <summary>
 	/// Every unit of a country's that is gone: removed while it was the country's, or handed to another for good (a unit
 	/// lent is not gone) - but not one in service at the start and gone in the record's first week, as the AI's first
-	/// days shape its forces.
+	/// days shape its forces, nor one that never held anything (<see cref="CWikiRecord.HeldAny"/>).
 	/// </summary>
 	private static List<Gone> GoneFrom(CWikiRecord r, string tag, CCountry country)
 	{
@@ -366,7 +366,8 @@ public static class CWikiOobPage
 		{
 			int unit = removed[row, CWikiRecord.C(removed, "unit")];
 			(long made, int hq) = Served(unit);
-			if (!seen.Add(unit) || CWikiUnitPage.Passing(r, made, removed.Hours[row]))
+			// A unit that never held a brigade, ship or group - the AI's, made and removed within the hour - is no unit gone.
+			if (!r.HeldAny(unit) || !seen.Add(unit) || CWikiUnitPage.Passing(r, made, removed.Hours[row]))
 			{
 				continue;
 			}
@@ -377,7 +378,7 @@ public static class CWikiOobPage
 		foreach (int row in owners.Where(CWikiRecord.C(owners, "from"), code))
 		{
 			int unit = owners[row, CWikiRecord.C(owners, "unit")];
-			if (mine.Contains(unit) || seen.Contains(unit) || owners.Where(CWikiRecord.C(owners, "unit"), unit).Last() != row)
+			if (mine.Contains(unit) || seen.Contains(unit) || !r.HeldAny(unit) || owners.Where(CWikiRecord.C(owners, "unit"), unit).Last() != row)
 			{
 				continue;
 			}
@@ -583,7 +584,7 @@ public static class CWikiOobPage
 		CPlaythroughTable removed = r.T("unit_removed");
 		string? text = divisions > 0 ? w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions")
 			: units > 0 ? w.Counted(units, "WIKI_N_UNITS", "unit", "units")
-			: code != 0 && removed.Where(CWikiRecord.C(removed, "owner"), code).Count > 0 ? w.Text("WIKI_OOB_FORMER_UNITS", "Former units")
+			: code != 0 && removed.Where(CWikiRecord.C(removed, "owner"), code).Any(row => r.HeldAny(removed[row, CWikiRecord.C(removed, "unit")])) ? w.Text("WIKI_OOB_FORMER_UNITS", "Former units")
 			: null;
 		return text is null ? null : new CWikiInfoRow
 		{

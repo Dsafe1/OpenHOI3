@@ -109,6 +109,15 @@ public class WikiOobTests
 		// The AI's first days: merged on the second, no part of the history.
 		Row("unit_removed", Day(2), 21, ger, 1, (int)EUnitRemoval.Merged, 0);
 		Row("unit_created", Day(10), 26, ger, (int)EUnitKind.Division, 1, Of("infantry_brigade"), Of("Freikorps"), 0);
+		// Each holding a brigade, as a unit does.
+		foreach (int unit in new[] { 20, 21, 22, 23, 24, 25 })
+		{
+			Row("brigade_created", start, unit * 10, unit, ger, Of("infantry_brigade"), Of($"Brigade {unit}"));
+		}
+		Row("brigade_created", Day(10), 260, 26, ger, Of("infantry_brigade"), Of("Brigade 26"));
+		// The AI's fleet of nothing, made and disbanded in an hour: no unit gone.
+		Row("unit_created", Day(15), 27, ger, (int)EUnitKind.Navy, 3, Of("Navy"), Of(""), 1);
+		Row("unit_removed", Day(15), 27, ger, 3, (int)EUnitRemoval.Disbanded, 0);
 		Row("unit_removed", Day(12), 26, ger, 2, (int)EUnitRemoval.CutOff, 0);
 		// Lost in an encirclement at Warszawa.
 		Row("pocket_started", Day(14), 1, ger, Of("POL"), 0, 2, 3, 1, 10_000, 0, (int)Day(13));

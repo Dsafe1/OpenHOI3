@@ -717,7 +717,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   - **Historical units**: every unit of the country's that is gone - removed while it was the country's
     (`unit_removed.owner`), or handed to another for good (its last `unit_owner` row from this country, and not one it
     has lent) - but not one in service at the start and gone in the record's first week, as the AI's first days shape
-    its forces (`CWikiUnitPage.Passing`). By the headquarters it served under last (its last `unit_parent` to one, else
+    its forces (`CWikiUnitPage.Passing`), nor one that never held a brigade, ship or group (`CWikiRecord.HeldAny`), the
+    AI's units of nothing made and removed within the hour (*Categories*): the lead's count of those merged, disbanded
+    or handed over leaves them out, as do the folds and the infobox's "Former units" (the user's word, 3 December 2026;
+    before, the BlackICE game's Germany had "119,531 more" merged, disbanded or handed over, and has 1,111). By the headquarters it served under last (its last `unit_parent` to one, else
     the one it was made under): a fold a headquarters, those in service in the tree's order, then those gone, the
     highest kind first and then by the day each went; each fold holding the headquarters as a link - "still in
     service", or how and when it went itself - and a timeline of short dates (15 shown) of its units, each with its
