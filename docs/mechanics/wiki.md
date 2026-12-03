@@ -452,8 +452,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
   it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
   that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer
-  than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up; the game
-  keeps none for other battles. An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
+  than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up; other
+  battles' are the record's own, in thousandths, and told under *Damage dealt* (below). An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
   to a strength point; in the infobox "Inflicted: 2,165 men, 3.8 times what it lost"; in the lead "On land it cost the
   enemy 2,165 men, 3.8 times what it lost there." - set against its losses in its land battles alone. A ratio is to a
   tenth ("3.2 times", "about as much as", "40% of what it lost") and left unsaid past twenty to one either way, where
@@ -510,6 +510,29 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     it is the headquarters): "Its theatre holds 1,014 provinces, around Moskva; at its largest, in April 1943, 1,507. Its
     fronts face the Partisans and the Soviet Union." (its `hot` fronts in its last month), and its provinces a month in
     the statistics.
+  **From what the record keeps beyond land battles** (2026-12-03; `playthrough.md`, sections 2 and 3), each a section of
+  its own after the others (`CWikiUnitPage.DamageDealt`, `Missions`, `Bombing`, `Carried`, `Readiness`), none where the
+  record holds nothing for it - as a save recorded before holds:
+  - **Damage dealt** - what its fire took off the enemy in air battles, bombings and naval battles (`battle_unit`'s
+    dealt for those, in thousandths): "Its fire shot down 212.4 air strength in one fight and cost the enemy's troops
+    4,300 men in one attack." - aircraft and ships in tenths of a point of strength, troops in men, a hundred a point;
+    a narrow table by fight - air battles, naval battles, attacks on troops, on ships, raids on the ground (a bomber's
+    against the ground's aircraft), air defence (its guns under a bombing) - with its battles, damage dealt and its
+    own losses there; the infobox "Shot down: 212.4 air strength" for aircraft. A land battle's stays its "Inflicted".
+  - **Missions** - an air unit's or a fleet's orders (`unit_mission`): "It was sent on 41 missions, most often air
+    superiority (18), ground attack (12) and interception (5)." - a move, a change of base or a join told in the table
+    but no mission - and a sortable table of every order, the latest first: mission, where, from, to ("present") and
+    its days. An order the record found as it began is "At the start".
+  - **Strategic bombing** - what its bombs took off provinces (`bombing`): "Its bombs struck 14 provinces in 23 raids."
+    with a narrow table by target - a building's levels to a tenth ("Industry: 3.0 levels"), goods lying there
+    ("Supplies stockpiled") or made there ("Energy production") in whole units - and the provinces bombed, each with its
+    raids, first and last.
+  - **Carried by sea and air** (a land unit) or **Units carried** (a fleet or an air unit) - its passages
+    (`unit_carried`): "It was carried three times, landing on an enemy's ground once, at Bergen on 9 April 1940." or "It
+    carried 12 units on 15 passages, ..."; a table of each, the latest first - carrier or passenger, boarded, got off,
+    where it came ashore, and "Yes" for a landing on an enemy's ground.
+  - **Organisation and experience** in its statistics - a chart of the two on the first of each month (`unit_month`'s
+    last two columns), its brigades' averages in points; months of an older record, nought in both, left out.
 - **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
   where any, its fate with the battle it was sunk in; the lead "It took part in 11 battles and sank four ships", a
   count of none left out; what sank it, a ship a link, an air group by its name and its wing then, the wing a link ("by
