@@ -62,6 +62,9 @@ public static class CWikiUnitPage
 		// A fleet's ships, each stay in it: from when, until when (-1 still), and how it left - to another fleet, or sunk.
 		var served = r.BrigadesOf(id);
 		var stays = fleet ? Stays(r, id, served) : new();
+		// The warships its ships or groups sank while in it, in battle or out of one; a convoy's ships are its raids'.
+		var kills = fleet || air ? Sinkings(r, fleet ? stays : Stays(r, id, served)) : new List<int>();
+		var raids = fleet || air ? Raids(r, id) : new List<int>();
 		bool InFleet(int ship, long hour) => stays.Any(s => s.Ship == ship && s.From <= hour && (s.To < 0 || hour <= s.To));
 		// What a fleet sank and lost in each battle: the sinkings of its engagements by and of the ships then in it.
 		var sankLost = new Dictionary<int, (int Sank, int Lost)>();
@@ -137,6 +140,14 @@ public static class CWikiUnitPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(byBattle.Count.ToString()) });
 		}
+		if (kills.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(CWikiWords.Figure(kills.Count)) });
+		}
+		if (ConvoyShips(r, raids) is > 0 and long convoyShips)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_SHIPS_SUNK", "Convoy ships sunk"), Value = Plain(CWikiWords.Figure(convoyShips)) });
+		}
 		if (dealt && inflictedShown > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INFLICTED", "Inflicted"), Value = Plain(CWikiWords.Capital(r.Ratio(inflictedShown, landLost) is { } ratio
@@ -156,7 +167,8 @@ public static class CWikiUnitPage
 		if (byBattle.Count > 0)
 		{
 			string foughtIn = w.Counted(byBattle.Count, "WIKI_N_BATTLES", "battle", "battles");
-			int sankAll = sankLost.Values.Sum(s => s.Sank), lostAll = sankLost.Values.Sum(s => s.Lost);
+			// What it sank, in battle or out of one; what it lost, its own ships sunk while in it.
+			int sankAll = kills.Count, lostAll = stays.Count(s => s.Sunk);
 			// Men only for an army's units: a fleet's and a wing's strength is not men; a fleet's ships sunk and lost instead.
 			page.Lead.AddRange(Plain(men && totalShown > 0
 				? w.Text(byBattle.Count == 1 ? "WIKI_UNIT_FOUGHT_ONE" : "WIKI_UNIT_FOUGHT_N", byBattle.Count == 1 ? "It fought in $N$, losing $M$ in it. " : "It fought in $N$, losing $M$ in them. ",
@@ -167,6 +179,13 @@ public static class CWikiUnitPage
 							lostAll > 0 ? w.Text("WIKI_LOSING_OF_ITS_OWN", "losing $N$ of its own", ("N", w.Count(lostAll))) : "" }.Where(x => x.Length > 0))))
 					: w.Text("WIKI_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", foughtIn))));
 		}
+		// A wing's sinkings, and a fleet's that fought no battle - a fleet's in battle are its battles' sentence.
+		if ((air || byBattle.Count == 0) && kills.Count > 0)
+		{
+			page.Lead.AddRange(Sank(r, kills, gone < 0));
+		}
+		// As a raider: its strikes at convoys, the convoy ships it sank, how often the escorts beat it off.
+		page.Lead.AddRange(Plain(Raider(r, raids, gone < 0)));
 		if (dealt && inflictedShown > 0)
 		{
 			// "On land it cost the enemy 3,450 men, 3.2 times what it lost there."
@@ -304,6 +323,8 @@ public static class CWikiUnitPage
 				"Each stay of a week or more under it; a unit back within a week is one stay.") });
 			page.Sections.Add(section);
 		}
+		AddConvoyRaiding(r, page, raids);
+		AddShipsSunk(r, page, kills);
 
 		// Its battles, the latest first - what a reader of a unit still fighting looks for - with what it lost in each - a
 		// fleet's ships sunk and lost, and its damage - and a total.
@@ -415,6 +436,7 @@ public static class CWikiUnitPage
 		{
 			page.Statistics.Add(stat);
 		}
+		AddConvoyStatistics(r, page, raids, name, goneAt);
 		return page;
 	}
 
@@ -568,6 +590,107 @@ public static class CWikiUnitPage
 	// ---- What it sank, raided, took and commanded ----------------------------------------------------------------------
 
 	/// <summary>
+	/// The <c>ship_sunk</c> rows of the warships a unit's ships or groups sank while they were in it, in battle or out of
+	/// one, in the order they were sunk - each stay's sinkings by the ship or group of the stay. A convoy's ships, made for
+	/// a raid, are left out: the raids tell them (<see cref="Raids"/>).
+	/// </summary>
+	public static List<int> Sinkings(CWikiRecord r, List<(int Ship, long From, long To, int MovedTo, bool Sunk)> stays)
+	{
+		CPlaythroughTable sunk = r.T("ship_sunk");
+		int by = CWikiRecord.C(sunk, "by"), brigade = CWikiRecord.C(sunk, "brigade");
+		var rows = new SortedSet<int>();
+		foreach (var stay in stays)
+		{
+			foreach (int row in sunk.Where(by, stay.Ship, stay.From, stay.To < 0 ? long.MaxValue : stay.To + 1))
+			{
+				if (!r.IsConvoyShip(sunk[row, brigade]))
+				{
+					rows.Add(row);
+				}
+			}
+		}
+		return rows.ToList();
+	}
+
+	/// <summary>A unit's raids on convoys, its <c>convoy_raid</c> rows in their order: struck, or beaten off by the escorts.</summary>
+	public static List<int> Raids(CWikiRecord r, int id)
+	{
+		CPlaythroughTable raids = r.T("convoy_raid");
+		return raids.Where(CWikiRecord.C(raids, "unit"), id);
+	}
+
+	/// <summary>The convoy ships a raid's rows sank, escorts and transports, as the game counts them before and after.</summary>
+	public static long ConvoyShips(CWikiRecord r, IEnumerable<int> rows) => rows.Sum(row => (long)Escorts(r, row) + Transports(r, row));
+
+	private static int Escorts(CWikiRecord r, int row)
+	{
+		CPlaythroughTable raids = r.T("convoy_raid");
+		return raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")];
+	}
+
+	private static int Transports(CWikiRecord r, int row)
+	{
+		CPlaythroughTable raids = r.T("convoy_raid");
+		return raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")];
+	}
+
+	private static bool BeatenOff(CWikiRecord r, int row)
+	{
+		CPlaythroughTable raids = r.T("convoy_raid");
+		return raids[row, CWikiRecord.C(raids, "beaten_off")] == 1;
+	}
+
+	/// <summary>What a wing sank: "It sank one ship, 'Thor' HSK-4, on 26 December 1942." - more than one counted.</summary>
+	public static List<CWikiRun> Sank(CWikiRecord r, List<int> kills, bool still)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable sunk = r.T("ship_sunk");
+		if (kills.Count == 1)
+		{
+			return w.Runs("WIKI_WING_SANK_ONE", "It sank one ship, $SHIP$, on $DATE$. ", ("SHIP", Ship(r, sunk[kills[0], CWikiRecord.C(sunk, "brigade")])),
+				("DATE", Plain(w.Date(sunk.Hours[kills[0]]))));
+		}
+		return Plain(still ? w.Text("WIKI_WING_HAS_SUNK", "It has sunk $N$. ", ("N", w.Counted(kills.Count, "WIKI_N_SHIPS", "ship", "ships")))
+			: w.Text("WIKI_WING_SANK", "It sank $N$. ", ("N", w.Counted(kills.Count, "WIKI_N_SHIPS", "ship", "ships"))));
+	}
+
+	/// <summary>
+	/// A raider's raids in its lead: "As a raider it has struck at convoys 1,280 times, sinking 1,116 convoy ships: 266
+	/// escorts and 850 transports. The escorts have beaten it off twice." - the convoy ships, which the game counts and
+	/// does not name, are no warships sunk. Nothing for a unit that never found a convoy.
+	/// </summary>
+	public static string Raider(CWikiRecord r, List<int> raids, bool still)
+	{
+		if (raids.Count == 0)
+		{
+			return "";
+		}
+		CWikiWords w = r.Words;
+		var struck = raids.Where(row => !BeatenOff(r, row)).ToList();
+		int beaten = raids.Count - struck.Count;
+		long escorts = struck.Sum(row => (long)Escorts(r, row)), transports = struck.Sum(row => (long)Transports(r, row));
+		string text = "";
+		if (struck.Count > 0)
+		{
+			string ships = escorts + transports == 0 ? w.Text("WIKI_RAIDS_NONE_SUNK", "none of their ships")
+				: escorts > 0 && transports > 0 ? w.Text("WIKI_RAIDS_SHIPS", "$N$: $E$ and $T$", ("N", w.Counted(escorts + transports, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships")),
+					("E", w.Counted(escorts, "WIKI_N_ESCORTS", "escort", "escorts")), ("T", w.Counted(transports, "WIKI_N_TRANSPORTS", "transport", "transports")))
+				: escorts > 0 ? w.Counted(escorts, "WIKI_N_CONVOY_ESCORTS", "convoy escort", "convoy escorts")
+				: w.Counted(transports, "WIKI_N_CONVOY_TRANSPORTS", "convoy transport", "convoy transports");
+			text += still
+				? w.Text("WIKI_UNIT_HAS_RAIDED", "As a raider it has struck at convoys $N$, sinking $SHIPS$. ", ("N", w.Times(struck.Count)), ("SHIPS", ships))
+				: w.Text("WIKI_UNIT_RAIDED", "As a raider it struck at convoys $N$, sinking $SHIPS$. ", ("N", w.Times(struck.Count)), ("SHIPS", ships));
+		}
+		if (beaten > 0)
+		{
+			text += still
+				? w.Text("WIKI_UNIT_HAS_BEEN_BEATEN_OFF", "Convoys' escorts have beaten it off $N$. ", ("N", w.Times(beaten)))
+				: w.Text("WIKI_UNIT_BEATEN_OFF", "Convoys' escorts beat it off $N$. ", ("N", w.Times(beaten)));
+		}
+		return text;
+	}
+
+	/// <summary>
 	/// How a unit's story ends in its lead: merged into a unit the record names, else as <see cref="End"/> says it.
 	/// </summary>
 	public static List<CWikiRun> Ended(CWikiRecord r, int id, EUnitRemoval reason, int lostAt, long goneAt, int mergedInto)
@@ -606,5 +729,130 @@ public static class CWikiUnitPage
 			stays.AddRange(joined.Where(s => (s.To < 0 || s.To - s.From >= Week) && !Passing(r, s.From, s.To)));
 		}
 		return stays.OrderBy(s => s.From).ThenBy(s => s.Unit).ToList();
+	}
+
+	/// <summary>
+	/// A raider's raids by the convoy's country: its raids on each, the escorts and transports it sank of each - the game
+	/// counts a convoy's ships and names none.
+	/// </summary>
+	public static void AddConvoyRaiding(CWikiRecord r, CWikiPage page, List<int> raids)
+	{
+		if (raids.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		CPlaythroughTable table = r.T("convoy_raid");
+		var byCountry = raids.GroupBy(row => r.Text(table[row, CWikiRecord.C(table, "convoy")]))
+			.Select(g => (Country: g.Key, Raids: g.Count(row => !BeatenOff(r, row)), Beaten: g.Count(row => BeatenOff(r, row)),
+				Escorts: g.Sum(row => (long)Escorts(r, row)), Transports: g.Sum(row => (long)Transports(r, row))))
+			.OrderByDescending(x => x.Escorts + x.Transports).ThenByDescending(x => x.Raids).ThenBy(x => x.Country, StringComparer.Ordinal).ToList();
+		bool beaten = byCountry.Any(x => x.Beaten > 0);
+		var grid = new CWikiTable { Sortable = true, Cap = 15, Fit = true };
+		grid.Columns.AddRange(new[] { (w.Text("WIKI_COL_CONVOYS_OF", "Convoys of"), false), (w.Text("WIKI_COL_RAIDS", "Raids"), true),
+			(w.Text("WIKI_COL_ESCORTS_SUNK", "Escorts sunk"), true), (w.Text("WIKI_COL_TRANSPORTS_SUNK", "Transports sunk"), true) });
+		if (beaten)
+		{
+			grid.Columns.Add((w.Text("WIKI_COL_BEATEN_OFF", "Beaten off"), true));
+		}
+		string Cell(long n) => n > 0 ? CWikiWords.Figure(n) : "–";
+		foreach (var x in byCountry)
+		{
+			var cells = new List<List<CWikiRun>> { Country(r, x.Country), Plain(Cell(x.Raids)), Plain(Cell(x.Escorts)), Plain(Cell(x.Transports)) };
+			var keys = new List<IComparable> { r.Country(x.Country), x.Raids, x.Escorts, x.Transports };
+			if (beaten)
+			{
+				cells.Add(Plain(Cell(x.Beaten)));
+				keys.Add(x.Beaten);
+			}
+			grid.Rows.Add((cells, false));
+			grid.Keys.Add(keys.ToArray());
+		}
+		if (byCountry.Count > 1)
+		{
+			var total = new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(byCountry.Sum(x => x.Raids))),
+				Plain(CWikiWords.Figure(byCountry.Sum(x => x.Escorts))), Plain(CWikiWords.Figure(byCountry.Sum(x => x.Transports))) };
+			if (beaten)
+			{
+				total.Add(Plain(CWikiWords.Figure(byCountry.Sum(x => x.Beaten))));
+			}
+			grid.Rows.Add((total, true));
+			grid.Keys.Add(grid.Keys[0]);
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_CONVOY_RAIDING", "Convoy raiding"));
+		section.Blocks.Add(new CWikiBlock { Table = grid, Note = w.Text("WIKI_NOTE_CONVOY_RAIDING",
+			"A convoy's escorts and transports as the game counts them for each raid - it names none of them; its raids by the country whose convoys they were.") });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>The convoy ships a raider sank, month by month, from its first raid's month to its last.</summary>
+	public static void AddConvoyStatistics(CWikiRecord r, CWikiPage page, List<int> raids, string name, long goneAt)
+	{
+		if (raids.Count == 0)
+		{
+			return;
+		}
+		CPlaythroughTable table = r.T("convoy_raid");
+		static int MonthOf(long hour)
+		{
+			var d = CWikiRecord.DateOf(hour);
+			return new OpenHOI3.Sim.CDate(d.Year, d.Month, 1).DayNumber;
+		}
+		var monthly = new SortedDictionary<int, long>();
+		foreach (int row in raids)
+		{
+			int month = MonthOf(table.Hours[row]);
+			monthly[month] = monthly.GetValueOrDefault(month) + Escorts(r, row) + Transports(r, row);
+		}
+		if (monthly.Count < 2)
+		{
+			return;
+		}
+		// Every month between its first raid and its last, those of none a zero.
+		var first = OpenHOI3.Sim.CDate.FromDayNumber(monthly.Keys.First());
+		int lastMonth = monthly.Keys.Last();
+		CWikiWords w = r.Words;
+		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_SHIPS", "Ships") };
+		chart.Lines.Add((name, 0));
+		for (var d = first; d.DayNumber <= lastMonth; d = d.Month == 12 ? new OpenHOI3.Sim.CDate(d.Year + 1, 1, 1) : new OpenHOI3.Sim.CDate(d.Year, d.Month + 1, 1))
+		{
+			chart.Points.Add((d.DayNumber, new[] { monthly.GetValueOrDefault(d.DayNumber) }));
+		}
+		var section = new CWikiSection(w.Text("WIKI_STAT_CONVOY_SHIPS_SUNK", "Convoy ships sunk"));
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_CONVOY_SHIPS_SUNK", "Escorts and transports it sank of convoys, by the month of the raid.") });
+		page.Statistics.Add(section);
+	}
+
+	/// <summary>
+	/// The warships a fleet's ships or a wing's groups sank, a row each: the ship, its country, type, date, battle - a dash
+	/// for one sunk out of a battle - and which of its own sank it (<see cref="Sinkings"/>).
+	/// </summary>
+	public static void AddShipsSunk(CWikiRecord r, CWikiPage page, List<int> kills)
+	{
+		if (kills.Count == 0)
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		CPlaythroughTable sunk = r.T("ship_sunk");
+		var table = new CWikiTable { Sortable = true, Cap = 15 };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_SHIP", "Ship"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_TYPE", "Type"), false),
+			(w.Text("WIKI_COL_DATE", "Date"), false), (w.Text("WIKI_COL_BATTLE", "Battle"), false), (w.Text("WIKI_COL_SUNK_BY", "Sunk by"), false) });
+		foreach (int row in kills)
+		{
+			int victim = sunk[row, CWikiRecord.C(sunk, "brigade")], by = sunk[row, CWikiRecord.C(sunk, "by")];
+			string tag = r.Text(sunk[row, CWikiRecord.C(sunk, "owner")]);
+			string type = w.Game(r.Text(sunk[row, CWikiRecord.C(sunk, "type")]));
+			int battle = sunk[row, CWikiRecord.C(sunk, "battle")];
+			bool inBattle = battle != 0 && r.IsEngagement(battle);
+			bool ship = r.UnitKind(r.UnitOfBrigadeAt(by, sunk.Hours[row])) == EUnitKind.Navy;
+			string byName = ship ? r.ShipName(by) : r.Brigade(by).Name is { Length: > 0 } group ? group : r.ShipName(by);
+			table.Rows.Add((new List<List<CWikiRun>> { Ship(r, victim), CWikiWarPage.FlagCell(r, tag), Plain(type), Plain(w.ShortDate(sunk.Hours[row])),
+				inBattle ? Battle(r, battle) : Plain("–"), ship ? Ship(r, by) : Plain(byName) }, false));
+			table.Keys.Add(new IComparable[] { r.ShipName(victim), r.Country(tag), type, (long)sunk.Hours[row], inBattle ? r.BattleName(battle) : "", byName });
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_SHIPS_SUNK", "Ships sunk"));
+		section.Blocks.Add(new CWikiBlock { Table = table });
+		page.Sections.Add(section);
 	}
 }

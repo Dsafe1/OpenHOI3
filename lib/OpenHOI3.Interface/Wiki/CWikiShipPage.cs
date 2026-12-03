@@ -120,7 +120,7 @@ public static class CWikiShipPage
 			page.Lead.AddRange(w.Runs("WIKI_SHIP_SUNK", "It was sunk on $DATE$$BATTLE$$BY$.",
 				("DATE", Plain(w.Date(sunk.Hours[lost]))),
 				("BATTLE", sunkIn != 0 && r.IsEngagement(sunkIn) ? Join(Plain(w.Text("WIKI_AT_THE", " at the ")), Battle(r, sunkIn)) : new()),
-				("BY", by != 0 ? Join(Plain(w.Text("WIKI_BY", " by ")), Ship(r, by)) : new())));
+				("BY", by != 0 ? Join(Plain(w.Text("WIKI_BY", " by ")), Firer(r, by, sunk.Hours[lost])) : new())));
 		}
 
 		// Its service: each fleet it sailed with, from when to when, and the battles fought while it was there. One fleet is the lead's.
@@ -199,5 +199,17 @@ public static class CWikiShipPage
 			page.Sections.Add(section);
 		}
 		return page;
+	}
+
+	/// <summary>
+	/// What sank a ship, as its page names it: another ship, a link to its page; an air wing's group, by its name and its
+	/// wing then, the wing a link - a group has no page of its own.
+	/// </summary>
+	public static List<CWikiRun> Firer(CWikiRecord r, int by, long hour)
+	{
+		int unit = r.UnitOfBrigadeAt(by, hour);
+		return unit != 0 && r.UnitKind(unit) == OpenHOI3.Sim.Units.EUnitKind.Air
+			? r.Words.Runs("WIKI_GROUP_OF_WING", "$GROUP$ of the $WING$", ("GROUP", Plain(r.Brigade(by).Name is { Length: > 0 } name ? name : r.ShipName(by))), ("WING", Unit(r, unit)))
+			: Ship(r, by);
 	}
 }

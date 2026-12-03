@@ -836,7 +836,7 @@ public static class CWikiWarPage
 		{
 			var table = new CWikiTable();
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_RAIDER", "Raider"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),
-				(w.Text("WIKI_COL_RAIDS", "Raids"), true), (w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"), true) });
+				(w.Text("WIKI_COL_RAIDS", "Raids"), true), (w.Text("WIKI_COL_CONVOY_SHIPS_SUNK", "Convoy ships sunk"), true) });
 			foreach (var x in raiders)
 			{
 				table.Rows.Add((new List<List<CWikiRun>> { Unit(r, x.Unit), FlagCell(r, x.Country), Plain(CWikiWords.Figure(x.Raids)), Plain(CWikiWords.Figure(x.Sunk)) }, false));

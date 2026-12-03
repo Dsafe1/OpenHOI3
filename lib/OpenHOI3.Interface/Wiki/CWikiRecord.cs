@@ -1822,6 +1822,15 @@ public sealed class CWikiRecord
 		return moved.Where(C(moved, "from"), unit, hour, hour + 2).Select(row => moved[row, C(moved, "to")]).FirstOrDefault(to => to != 0);
 	}
 
+	/// <summary>The unit a brigade, ship or group was in at an hour: the last it was told moved to by then, else the one it was made in; 0 for none.</summary>
+	public int UnitOfBrigadeAt(int brigade, long hour)
+	{
+		CPlaythroughTable created = T("brigade_created"), moved = T("brigade_moved");
+		int last = moved.Where(C(moved, "brigade"), brigade, 0, hour + 1).LastOrDefault(-1);
+		return last >= 0 ? moved[last, C(moved, "to")]
+			: created.Where(C(created, "brigade"), brigade).Select(row => created[row, C(created, "unit")]).FirstOrDefault();
+	}
+
 	/// <summary>
 	/// A cause of loss in words for a unit of a kind: as <see cref="CausePhrase"/>, but for an air wing what the game counts
 	/// as lost to air attack is what it lost on the air attacks it flew - nothing bombs a wing.
