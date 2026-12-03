@@ -86,7 +86,7 @@ public static class CWikiLeadersPage
 				int won = battles.Count(p => r.Victor(p.Key) != 0 && r.Victor(p.Key) == p.Value.Camp);
 				bool rising = leader.Skill < leader.MaxSkill && leader.Skill < CLeaders.MostSkill;
 				long toNext = rising ? CLeaderTooltip.ExperienceShare(leader, r.State.Rules.Enhanced) : -1;
-				string traits = string.Join(", ", leader.Traits.Select(t => w.Game(t.Key)));
+				string traits = string.Join(", ", leader.Traits.Select(t => w.TraitName(t.Key)));
 				bool left = leftTable.Where(CWikiRecord.C(leftTable, "leader"), leader.Id).Count > 0;
 				// What he commands, a link; else, muted, why nothing: in service with no command, not yet or no longer in service.
 				List<CWikiRun> command;

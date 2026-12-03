@@ -72,7 +72,7 @@ public static class CWikiTraitsPage
 				now > 0 ? new() { new CWikiRun(CWikiWords.Figure(now), new CWikiAddress(EWikiKind.Category, CWikiTraitPage.CategoryKey(trait.Key))) } : Dash(),
 				times > 0 ? Plain(CWikiWords.Figure(times)) : Dash(),
 			}, false));
-			grid.Keys.Add(new IComparable[] { w.Game(trait.Key), serves, battles.Length > 0 ? battles : "￿", effects, now, times });
+			grid.Keys.Add(new IComparable[] { w.TraitName(trait.Key), serves, battles.Length > 0 ? battles : "￿", effects, now, times });
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_TRAITS", "Traits") + " (" + CWikiWords.Figure(traits.Count) + ")");
 		section.Blocks.Add(new CWikiBlock

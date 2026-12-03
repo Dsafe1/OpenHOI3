@@ -107,7 +107,7 @@ public sealed class CWikiCategories
 			("ships", 2) => w.Text("WIKI_CAT_SHIPS", "Ships of $C$", ("C", Named(last))),
 			("sunk", 2) when year => w.Text("WIKI_CAT_SUNK", "Ships sunk in $YEAR$", ("YEAR", last)),
 			("pockets", 3) when war > 0 => w.Text("WIKI_CAT_POCKETS", "Encirclements of the $NAME$", ("NAME", Record.WarName(war))),
-			("traits", _) when TraitOf(key) is { } trait => w.Text("WIKI_CAT_TRAITS", "Commanders with $TRAIT$", ("TRAIT", w.Game(trait.Key))),
+			("traits", _) when TraitOf(key) is { } trait => w.Text("WIKI_CAT_TRAITS", "Commanders with $TRAIT$", ("TRAIT", w.TraitName(trait.Key))),
 			_ => null,
 		};
 	}
@@ -486,7 +486,8 @@ public sealed class CWikiCategories
 				_ => "",
 			};
 			string owner = LastOwner(unit);
-			if (head.Length > 0 && owner.Length > 0)
+			// A unit that never held a brigade, ship or group - the AI's, made and gone within the hour - is in none.
+			if (head.Length > 0 && owner.Length > 0 && r.HeldAny(unit))
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Unit, unit.ToString(CultureInfo.InvariantCulture)), $"{head}-{owner}"));
 			}
@@ -515,7 +516,11 @@ public sealed class CWikiCategories
 		}
 		for (int row = 0; row < sunk.Count; row++)
 		{
-			pairs.Add((new CWikiAddress(EWikiKind.Ship, sunk[row, CWikiRecord.C(sunk, "brigade")].ToString(CultureInfo.InvariantCulture)), "sunk-" + YearOf(sunk.Hours[row])));
+			// A convoy's ship, made for a raid, is no ship of a fleet's and has no page: the raid tells it.
+			if (!r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")]))
+			{
+				pairs.Add((new CWikiAddress(EWikiKind.Ship, sunk[row, CWikiRecord.C(sunk, "brigade")].ToString(CultureInfo.InvariantCulture)), "sunk-" + YearOf(sunk.Hours[row])));
+			}
 		}
 	}
 
@@ -716,18 +721,24 @@ public sealed class CWikiCategories
 			case "order-of-merit":
 			{
 				CPlaythroughTable units = r.T("battle_unit");
-				var dealt = new Dictionary<int, long>();
+				var dealt = new Dictionary<(int Unit, int Battle), long>();
 				for (int row = 0; row < units.Count; row++)
 				{
 					int n = units[row, CWikiRecord.C(units, "battle")];
 					if (r.IsEngagement(n) && r.Eng(n).Kind == ECombatKind.Land)
 					{
-						int u = units[row, CWikiRecord.C(units, "unit")];
-						dealt[u] = dealt.GetValueOrDefault(u) + units[row, CWikiRecord.C(units, "strength_dealt")];
+						var pair = (units[row, CWikiRecord.C(units, "unit")], r.BattleOf(n));
+						dealt[pair] = dealt.GetValueOrDefault(pair) + units[row, CWikiRecord.C(units, "strength_dealt")];
 					}
 				}
-				// Dealt is kept a thousand times finer than taken: thousandths of strength again, then men.
-				all.AddRange(dealt.Select(p => (Unit(p.Key), CWikiRecord.Men(p.Value / CBattleDamage.Fine))));
+				// Dealt is kept a thousand times finer than taken: thousandths of strength again, then men - a battle at a time,
+				// as a unit's page adds its battles' column, so that the two totals agree.
+				var men = new Dictionary<int, long>();
+				foreach (((int u, int _), long figure) in dealt)
+				{
+					men[u] = men.GetValueOrDefault(u) + CWikiRecord.Men(CWikiRecord.Dealt(figure));
+				}
+				all.AddRange(men.Select(p => (Unit(p.Key), p.Value)));
 				break;
 			}
 			case "raiders-by-ships-sunk":

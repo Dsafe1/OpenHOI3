@@ -1760,4 +1760,136 @@ public sealed class CWikiRecord
 		}
 		return false;
 	}
+
+	// ---- A unit's page: what it held, where it stood, what it sank, raided, took and commanded --------------------------
+
+	private HashSet<int>? _held;
+
+	/// <summary>
+	/// Whether a unit ever held a brigade, ship or air group - made in it or moved into it. The AI makes units that hold
+	/// nothing and removes them within the hour, hundreds of thousands over a long game, nameless; they are no unit a
+	/// reader knows, and no list of units counts them.
+	/// </summary>
+	public bool HeldAny(int unit)
+	{
+		if (_held is null)
+		{
+			_held = new HashSet<int>();
+			CPlaythroughTable created = T("brigade_created"), moved = T("brigade_moved");
+			for (int row = 0; row < created.Count; row++)
+			{
+				_held.Add(created[row, C(created, "unit")]);
+			}
+			for (int row = 0; row < moved.Count; row++)
+			{
+				_held.Add(moved[row, C(moved, "to")]);
+			}
+		}
+		return _held.Contains(unit);
+	}
+
+	/// <summary>
+	/// Whether a ship the record saw sunk was one of a convoy's, made for a raid as the convoy's escorts and transports and
+	/// gone with it (<c>CConvoyRaid.MakeFleet</c>): no ship of any fleet, the record never told it made. A raid is told by
+	/// its convoy's ships before and after (<c>convoy_raid</c>), not by these.
+	/// </summary>
+	public bool IsConvoyShip(int ship)
+	{
+		CPlaythroughTable created = T("brigade_created");
+		return created.Where(C(created, "brigade"), ship).Count == 0;
+	}
+
+	/// <summary>
+	/// The headquarters a unit is under now, or was when it went: the last the record told it moved under - none, where it
+	/// was last detached - else the one it was made under; 0 for none.
+	/// </summary>
+	public int ParentOf(int unit)
+	{
+		CPlaythroughTable parents = T("unit_parent"), created = T("unit_created");
+		int last = parents.Where(C(parents, "unit"), unit).LastOrDefault(-1);
+		if (last >= 0)
+		{
+			return parents[last, C(parents, "to")];
+		}
+		int made = created.Where(C(created, "unit"), unit).FirstOrDefault(-1);
+		return made >= 0 ? created[made, C(created, "parent")] : 0;
+	}
+
+	/// <summary>The unit a merged unit's brigades went to in the hour it went, or 0 - as the order of battle names it.</summary>
+	public int MergedInto(int unit, long hour)
+	{
+		CPlaythroughTable moved = T("brigade_moved");
+		return moved.Where(C(moved, "from"), unit, hour, hour + 2).Select(row => moved[row, C(moved, "to")]).FirstOrDefault(to => to != 0);
+	}
+
+	/// <summary>
+	/// A cause of loss in words for a unit of a kind: as <see cref="CausePhrase"/>, but for an air wing what the game counts
+	/// as lost to air attack is what it lost on the air attacks it flew - nothing bombs a wing.
+	/// </summary>
+	public string UnitCausePhrase(ELossCause cause, EUnitKind kind) => cause == ELossCause.Bombing && kind == EUnitKind.Air
+		? Words.Text("WIKI_CAUSE_BOMBING_AIR", "on its air attacks")
+		: CausePhrase(cause);
+
+	private Dictionary<int, CUnit>? _live;
+
+	/// <summary>A unit of the game's now, by its id, or null for one gone or never seen.</summary>
+	public CUnit? LiveUnit(int unit)
+	{
+		if (_live is null)
+		{
+			_live = new Dictionary<int, CUnit>();
+			foreach (CCountry country in State.Countries)
+			{
+				foreach (CUnit u in country.AllUnits())
+				{
+					_live.TryAdd(u.Id, u);
+				}
+				foreach (CUnit u in country.LentUnits)
+				{
+					_live.TryAdd(u.Id, u);
+				}
+			}
+		}
+		return _live.GetValueOrDefault(unit);
+	}
+
+	/// <summary>
+	/// The brigades, ships or groups a unit holds now - the game's, in its order - or, for one gone, those the record last
+	/// told in it and never moved out, in the order they came: what its counter and its make-up are drawn from.
+	/// </summary>
+	public List<int> Holding(int unit)
+	{
+		if (LiveUnit(unit) is { } live)
+		{
+			return live.SubUnits.Select(s => s.Id).ToList();
+		}
+		CPlaythroughTable created = T("brigade_created"), moved = T("brigade_moved");
+		var held = new List<int>();
+		foreach (int brigade in BrigadesOf(unit))
+		{
+			int last = moved.Where(C(moved, "brigade"), brigade).LastOrDefault(-1);
+			int at = last >= 0 ? moved[last, C(moved, "to")] : created.Where(C(created, "brigade"), brigade).Select(row => created[row, C(created, "unit")]).FirstOrDefault();
+			if (at == unit)
+			{
+				held.Add(brigade);
+			}
+		}
+		return held;
+	}
+
+	/// <summary>
+	/// The type a unit's counter shows now: the map's (<c>CCounterText.TypeKey</c>), its first brigade's, ship's or wing's
+	/// as the game holds it; for a unit gone, the first the record last told in it; else its first brigade ever.
+	/// </summary>
+	public string CounterTypeNow(int unit)
+	{
+		if (LiveUnit(unit) is { } live)
+		{
+			return live.SubUnits.Count > 0 ? live.SubUnits[0].Type.Key : "";
+		}
+		return Holding(unit) is { Count: > 0 } held && Brigade(held[0]).Type is { Length: > 0 } type ? type : CounterType(unit);
+	}
+
+
+
 }

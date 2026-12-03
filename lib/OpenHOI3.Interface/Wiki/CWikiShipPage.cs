@@ -18,7 +18,8 @@ public static class CWikiShipPage
 		CPlaythroughTable created = r.T("brigade_created"), moved = r.T("brigade_moved"), sunk = r.T("ship_sunk"), units = r.T("battle_unit");
 		int made = created.Where(CWikiRecord.C(created, "brigade"), id).FirstOrDefault(-1);
 		int lost = sunk.Where(CWikiRecord.C(sunk, "brigade"), id).FirstOrDefault(-1);
-		if (made < 0 && lost < 0)
+		// A ship the record never told made is a convoy's, made for a raid and gone with it: no ship of a fleet's, no page.
+		if (made < 0)
 		{
 			return null;
 		}
@@ -56,7 +57,8 @@ public static class CWikiShipPage
 			}
 		}
 		var order = battles.Keys.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
-		var kills = sunk.Where(CWikiRecord.C(sunk, "by"), id);
+		// Warships it sank: a convoy's ships sunk on a raid are its fleet's raids, told on the fleet's page.
+		var kills = sunk.Where(CWikiRecord.C(sunk, "by"), id).Where(row => !r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")])).ToList();
 		int sunkIn = lost >= 0 ? sunk[lost, CWikiRecord.C(sunk, "battle")] : 0;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Ship, id.ToString()), name)

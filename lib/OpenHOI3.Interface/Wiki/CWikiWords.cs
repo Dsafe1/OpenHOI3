@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -214,5 +215,25 @@ public sealed class CWikiWords
 		}
 		long tenths = (value + 50_000) / 100_000;
 		return (tenths % 10 == 0 ? (tenths / 10).ToString(CultureInfo.InvariantCulture) : $"{tenths / 10}.{tenths % 10}") + "M";
+	}
+
+	/// <summary>
+	/// A commander's trait by its key: the game's name for it, or - for a key its localisation lacks, as a mod's may
+	/// (BlackICE localises "german_tag" for its trait "GER_tag") - its words, a country's tag as the country's adjective:
+	/// "German tag".
+	/// </summary>
+	public string TraitName(string key)
+	{
+		if (Has(key))
+		{
+			return Game(key);
+		}
+		var words = new List<string>();
+		foreach (string part in key.Split('_', StringSplitOptions.RemoveEmptyEntries))
+		{
+			bool tag = part.Length == 3 && part.All(char.IsUpper) && Has(part + "_ADJ");
+			words.Add(tag ? Game(part + "_ADJ").Trim() : part);
+		}
+		return words.Count == 0 ? key : Capital(string.Join(" ", words));
 	}
 }

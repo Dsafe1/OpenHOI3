@@ -57,7 +57,7 @@ public static class CWikiTraitPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		string name = w.Game(trait.Key);
+		string name = w.TraitName(trait.Key);
 		List<string> services = Services(w, trait);
 		List<CGainableTrait> gainable = Gainable(r.State, trait);
 		List<CLeader> holders = r.State.Leaders.Values.Where(l => l.Traits.Any(t => t.Key == trait.Key)).ToList();
