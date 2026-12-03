@@ -334,6 +334,61 @@ public class RebelTests
 	}
 
 	[Fact]
+	public void Under_the_fix_no_rebel_independence_the_month_frees_nobody_and_draws_nothing()
+	{
+		CGameState state = RebelWorld.State();
+		var faction = new CRebelFaction(1, TypeOf(state, "nationalist_rebels"), 3, RebelWorld.Ger)
+		{
+			Independence = RebelWorld.Slo,
+		};
+		faction.Targets.Add(RebelWorld.Ger);
+		faction.Provinces.Add(3);
+		state.RebelFactions.Add(faction);
+		state.Province(3).Controller = RebelWorld.Reb;
+		state.Province(3).RebelsTook = state.Date.AddMonths(-24);
+		// An enhanced game, with every fix.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		long before = state.Random.Draws;
+
+		// Held long enough: the original would roll its fifteen in a hundred every month.
+		for (int month = 0; month < 40; month++)
+		{
+			CRebelFactionMonth.RunMonthly(state);
+		}
+
+		Assert.Equal(0, state.Random.Draws - before);
+		Assert.Equal(RebelWorld.Ger, state.Province(3).Owner);
+		Assert.Equal(RebelWorld.Reb, state.Province(3).Controller);
+		Assert.False(faction.WantsRemoval);
+		Assert.DoesNotContain(state.Wars, war => war.IsRevolutionary);
+
+		// The control: an enhanced game without the fix rolls.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.NoRebelIndependence }));
+		CRebelFactionMonth.RunMonthly(state);
+		Assert.Equal(1, state.Random.Draws - before);
+	}
+
+	[Fact]
+	public void A_loaded_province_has_the_last_day_the_rebels_took_it_back_from_its_history()
+	{
+		CGameState state = RebelWorld.State();
+		CProvince posen = state.Province(3);
+		long day = new CDate(1936, 5, 1).DayNumber * (long)CGameState.HoursPerDay;
+		posen.History.Add(new CProvinceChange(day + 5, CProvinceHistory.Controller, RebelWorld.Reb, CFixedPoint.Zero));
+		posen.History.Add(new CProvinceChange(day + 24 * 40, CProvinceHistory.Controller, RebelWorld.Ger, CFixedPoint.Zero));
+		posen.History.Add(new CProvinceChange(day + 24 * 50 + 7, CProvinceHistory.Controller, RebelWorld.Reb, CFixedPoint.Zero));
+		posen.History.Add(new CProvinceChange(day + 24 * 60, CProvinceHistory.AddCore, RebelWorld.Slo, CFixedPoint.Zero));
+
+		CRebelSiege.RestoreRebelsTook(posen);
+
+		// The last taking by the rebels, at its day: 50 days after 1 May 1936.
+		Assert.Equal(new CDate(1936, 5, 1).AddDays(50), posen.RebelsTook);
+		posen.History.Clear();
+		CRebelSiege.RestoreRebelsTook(posen);
+		Assert.Null(posen.RebelsTook);
+	}
+
+	[Fact]
 	public void Release_gives_a_country_its_cores_the_scope_owns()
 	{
 		CGameState state = RebelWorld.State();

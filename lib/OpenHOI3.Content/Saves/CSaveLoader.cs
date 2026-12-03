@@ -428,6 +428,8 @@ public static class CSaveLoader
 					: new Sim.Provinces.CProvinceChange(hour, key, null, CSaveValues.Fixed(value)));
 			}
 		}
+		// The last day the rebels took it, which a faction's independence counts from, out of that history (rebels.md, 12).
+		Sim.Revolts.CRebelSiege.RestoreRebelsTook(province);
 		ReadFlags(province.Flags, node.Get("flags"));
 		ReadEventModifiers(state, province.EventModifiers, node, report);
 		// Every building: the level in working order first, what was built second; none written is none built.

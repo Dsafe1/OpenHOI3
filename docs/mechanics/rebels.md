@@ -273,6 +273,12 @@ original's choice was compiled to an empty loop. **No province ever defects.**
      `NORMAL_WAR_NAME` "$ORDER$$FIRST$-$SECOND$ War";
    - the faction goes.
 
+**An enhanced game's fix `no_rebel_independence`** (2026-12-03, `docs/enhanced.md`): the month does nothing - no
+candidates, no draw, no independence - so a rising never frees a country of itself and its faction stands until it is
+beaten. The user's word, on BlackICE's Indochina freed from France in July 1937: it "makes no sense in this WW2
+context". Only the month is switched off: `release_vassal = REB` below, which is a mod's script asking, still frees the
+faction's country, and a rebel army still hands land to an independence country that already owns land (section 10).
+
 **`release_vassal = REB`** - built 2026-11-16, read in `FINDINGS-effectrun.md`, section 3.7 step 2, and the record's
 `RebelFaction_GrantIndependence` and `RebelFaction_CollectIndependenceProvinces` - is the same independence asked by
 script, with three differences [exe]: the faction is **the scope's own rebel faction** (an event's from a rebel scope),
@@ -378,7 +384,14 @@ it; a Chinese rising of 10 February still stands at the end, a unit on its way.
   call that names it was not followed to see whether it takes the name).
 - **A brigade keeps no home province.**
 - **The day the rebels last took a province is kept on the province**, where the original reads it from the province's
-  history, which is not built; it is set where the rebels become its holder with a capture's consequences.
+  history; it is set where the rebels become its holder with a capture's consequences, and **made again from the
+  history as a save is loaded** - the day of the last change in it that made the rebels the holder
+  (`CRebelSiege.RestoreRebelsTook`). Until 2026-12-03 a load left it unset, so after any load no rising won its
+  country's independence until it took a province again: found on the user's BlackICE game, where Indochina was freed
+  in a session with no load and never in a game played on from a save of the month before. The history keeps a change
+  of holder made without a capture's consequences too, which the kept day leaves out - a peaceful hand-over to the
+  rebels, which nothing in either install is known to make. The rebels' land at a new game, dated to its hour (section
+  8), is in no history and comes back unset - no bookmark of Their Finest Hour has any.
 - **The month's defection is not walked**: the original's walk asks the country to defect to of each province not yet
   due and always finds nobody, draws nothing and changes nothing.
 - ~~**A resilient faction's weighing of the odds is not built**~~: built 2026-11-21 (section 11),

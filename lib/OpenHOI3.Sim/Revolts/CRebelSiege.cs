@@ -16,6 +16,27 @@ public static class CRebelSiege
 	public const string Messenger = "MESSAGE_HEAD_MARS";
 
 	/// <summary>
+	/// The last day the rebels took the province made again from its history, as a save gives it back: the date of the last
+	/// change in it that made the rebels the holder, or none. The original reads that day from the history as the month
+	/// asks it; ours keeps it on the province, so a loaded game has to have it put back - until 2026-12-03 nothing did,
+	/// and after any load no rising won its country's independence until it took a province again
+	/// (<c>docs/mechanics/rebels.md</c>, section 12).
+	/// </summary>
+	public static void RestoreRebelsTook(CProvince province)
+	{
+		province.RebelsTook = null;
+		for (int index = province.History.Count - 1; index >= 0; index--)
+		{
+			CProvinceChange change = province.History[index];
+			if (change.Key == CProvinceHistory.Controller && CRebelFactions.IsRebels(change.Country))
+			{
+				province.RebelsTook = CDate.FromDayNumber((int)(change.Hour / CGameState.HoursPerDay));
+				return;
+			}
+		}
+	}
+
+	/// <summary>
 	/// What the original's controller setter does on the rebels' side: where they lose a province, the faction holding
 	/// it drops it; where they become the holder of an owned province from somebody else, the first rebel army there
 	/// whose faction does not hold it already makes that faction take it. A change with its consequences is kept in the

@@ -425,4 +425,12 @@ public enum EFix
 	/// fortress division (docs/mechanics/moving.md, section 15; agents.md, section 10.4).
 	/// </summary>
 	SealiftLiftable,
+
+	/// <summary>
+	/// A rising never frees a country of itself: a rebel faction's month never grants its independence. The original, once
+	/// the land wanted has been held its <c>defect_delay</c>, frees the country fifteen times in a hundred each month, with
+	/// a revolutionary war on each owner - BlackICE's Indochina freed from France in July 1937 - which the user found makes
+	/// no sense for the period. A mod's <c>release_vassal = REB</c> still frees one (docs/mechanics/rebels.md, section 12).
+	/// </summary>
+	NoRebelIndependence,
 }

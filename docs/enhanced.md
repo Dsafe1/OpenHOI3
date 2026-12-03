@@ -517,6 +517,17 @@ Begun 2026-11-21; as of 2026-11-27.
   d'Infanterie from Marseille on 10 October to Hanoi on 1 November, and goes on to lift Indochina's own garrisons to
   its islands; without it no transport is taken. With all three of the day's fixes the rebels lose Xuan Loi by about 18
   October. A name a mod may go without; both arms tested.
+- ✅ **`no_rebel_independence`, 2026-12-03**, by the user's word: the "Rebel to real country" feature "really makes no
+  sense in this WW2 context". A rebel faction's month never grants independence (`CRebelFactionMonth`;
+  `mechanics/rebels.md`, section 12): the original, once the land the faction wants has been held its `defect_delay`
+  - twelve months for BlackICE's nationalist rebels - frees the country fifteen times in a hundred each month, hands it
+  the faction's armies and declares a revolutionary war on each owner, as BlackICE's Indochina was freed from France on
+  1 July 1937 in the user's game. Under the fix a rising stands until it is beaten and draws nothing in its month. A
+  mod's `release_vassal = REB` still frees a faction's country - the mod's script asking - and land a rebel army takes
+  still goes to an independence country that already exists (`rebels.md`, section 10). From the user's game played
+  back to 1 June 1937, with `rebels_answered_daily` off as in that game: without the fix the month rolls for the
+  Indochinese Nationalists each month (69 and 62 the first two); with it, no roll. Six months of each freed nobody - the
+  control's rolls all missed. A name a mod may go without; both arms tested.
 - ✅ **`rebels_answered_daily`, 2026-12-03**, by the user's word ("Do 1"), on the user's BlackICE game as Ireland, where a
   rising in French Indochina stood long enough to free Indochina, and the same in the original: "Of 3 rebels it only
   takes out one". The original answers a rising only at the moment it takes a province (`mechanics/moving.md`, section
@@ -1013,6 +1024,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **A division over 1000 from a theatre's fronts can never be sent there.** **Mended by the fix `balance_any_distance`, 2026-12-03.** The distance's first best is set against a square, so it caps at 1000, and a capped candidate scores nothing; a theatre with no fronts gets no one. `agents.md`, 10.2. *Bug.* Risk: AI land, where every overseas garrison stays short.
 - ✅ **A rising is answered only at the moment it takes a province.** **Mended by the fix `rebels_answered_daily`, 2026-12-03.** Units busy then are never sent again and an empty rebel province wants nobody, so a rising can stand for good beside idle divisions. `moving.md`, 7.7. *Oversight.* Risk: AI land, revolts.
 - ✅ **A unit no transport could lift is listed for the sea for good, and keeps its theatre's transports from every other.** **Mended by the fix `sealift_liftable`, 2026-12-03.** BlackICE's garrison detachment weighs 9020 against a transport ship's 120. `moving.md`, 15. *Oversight.* Risk: AI land and fleets, overseas theatres.
+- ✅ **A rising frees a country of itself and starts a revolutionary war.** **Mended by the fix `no_rebel_independence`, 2026-12-03**, by the user's word: it makes no sense for the period. `rebels.md`, 12. *Design.* Risk: revolts; a mod counting on independence by rising alone.
 - ❌ **Any AI unit on the land of a country with no faction is lent to it, where its own country has none either.** The test is one shared "no faction". `agents.md`, 10.5. *Oversight.* Risk: AI land; the USA's division in the Philippines goes this way on the first day.
 - ✅ **A garrison is rated higher the weaker it is.** **Mended by the fix `garrison_rating`, 2026-11-27.** `moving.md`, 18. *Bug.* Risk: AI land.
 - ❌ **The line's pull can pick the same division twice and leave a position short.** It counts its picks on a count of its own, and nothing refuses a division it has already sent to the position, so a second pick of it books it off the position and back on, orders the move again and uses up the pick: Smolensk HQ's 2390 wanted four on 16 July 1941 and got three. `moving.md`, 7.3, step 7; `reversing/findings/FINDINGS-liveread.md`, section 110. *Bug.* Risk: AI land; the fix is to pass over a division already bound for the position.

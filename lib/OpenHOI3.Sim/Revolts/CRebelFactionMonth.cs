@@ -29,17 +29,22 @@ public static class CRebelFactionMonth
 	/// <summary>
 	/// One faction's month. Without a country to free, the original walks the defection of its provinces and always
 	/// finds nobody to defect to, so nothing is done. With one: its candidates, the earliest day they were all taken
-	/// plus <c>defect_delay</c> months, and then fifteen in a hundred.
+	/// plus <c>defect_delay</c> months, and then fifteen in a hundred. Under an enhanced game's fix
+	/// <c>no_rebel_independence</c>, nothing: a rising never frees a country of itself, though a mod's
+	/// <c>release_vassal = REB</c> still does.
 	/// </summary>
 	public static void Run(CGameState state, CRebelFaction faction)
 	{
-		if (faction.Independence is null)
+		if (faction.Independence is null || state.Rules.Has(Rules.EFix.NoRebelIndependence))
 		{
 			return;
 		}
+		// A tool's trace of the faction's country: the month's candidates, their day and the roll.
+		System.Action<string>? trace = state.AiTrace is { } t && t.Country == faction.Country ? t.Write : null;
 		List<CProvince> candidates = Candidates(state, faction);
 		if (candidates.Count == 0)
 		{
+			trace?.Invoke($"  rebel month {faction.Name}: no candidates among {faction.Provinces.Count} provinces");
 			return;
 		}
 		CDate earliest = state.EndDate;
@@ -52,10 +57,13 @@ public static class CRebelFactionMonth
 		}
 		if (earliest.AddMonths(faction.Type.DefectDelay) > state.Date)
 		{
+			trace?.Invoke($"  rebel month {faction.Name}: {candidates.Count} candidates, first taken {earliest}, not due");
 			return;
 		}
 		// The candidates over the same set counted again, always one, times fifteen in a hundred.
-		if (state.Random.Next() % 100 < Chance)
+		long roll = state.Random.Next() % 100;
+		trace?.Invoke($"  rebel month {faction.Name}: {candidates.Count} candidates, first taken {earliest}, roll {roll}");
+		if (roll < Chance)
 		{
 			GrantIndependence(state, faction);
 		}

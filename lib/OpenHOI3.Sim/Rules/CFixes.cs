@@ -72,6 +72,7 @@ public static class CFixes
 		(EFix.BalanceAnyDistance, "balance_any_distance"),
 		(EFix.RebelsAnsweredDaily, "rebels_answered_daily"),
 		(EFix.SealiftLiftable, "sealift_liftable"),
+		(EFix.NoRebelIndependence, "no_rebel_independence"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>
