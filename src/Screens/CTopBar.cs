@@ -85,6 +85,9 @@ public partial class CTopBar : Control
 		if (_window.FindButton("topbarbutton_openhoiwiki") is { } declared)
 		{
 			Bind(declared, () => WikiPressed?.Invoke());
+			// Its tooltip is the engine's, as every tooltip is a screen's own (tooltips.md): the same words as the engine's
+			// button, telling of the Alt and a click (wiki.md, section 1).
+			declared.Tooltip = () => new CTooltip { Text = tooltip };
 			return;
 		}
 		// The engine's own: a square in the screen's top right corner, its letter the encyclopedia's serif W, in the look of

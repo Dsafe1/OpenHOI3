@@ -29,9 +29,9 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   (`compatibility.md`, entry 43); for a country played and in a game watched with nobody played.
 - A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
   declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read. The
-  engine's own button's tooltip tells of the Alt and a click below (`WIKI_TOPBAR_TOOLTIP`): "The Wiki: the chronicle of
-  this playthrough. Alt+click a unit, a province, a battle, a commander, a flag or a message to open its page." A mod's
-  declared button has no tooltip of the engine's. The window is hidden as well by its title bar's cross and by closing
+  button's tooltip, the engine's own or a mod's declared one alike, tells of the Alt and a click below
+  (`WIKI_TOPBAR_TOOLTIP`): "The Wiki: the chronicle of this playthrough. Alt+click a unit, a province, a battle, a
+  commander, a flag or a message to open its page." The window is hidden as well by its title bar's cross and by closing
   its last tab, and stepped aside by *Show on map* (section 5).
 - **No key.** F9 showed and hid it until 2026-12-03, and Shift+F9 opened the page of what was selected on the map; both
   were taken away on the user's word, the button and the Alt and a click doing their work (entry 42, struck through).
