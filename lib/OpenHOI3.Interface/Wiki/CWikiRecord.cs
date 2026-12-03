@@ -1656,6 +1656,29 @@ public sealed class CWikiRecord
 	private readonly Dictionary<int, Dictionary<string, (int Side, List<(long From, long To)> Spans)>> _warSpans = new();
 
 	/// <summary>
+	/// The side of a war a country was on at an hour - 1 attacking, 2 defending - by the last time it joined before then,
+	/// its side then kept after it left; where the record has no row of it by then, its side as the war's countries are
+	/// kept (<see cref="WarSpans"/>); 0 for one never in it. A country that changed sides is on each in its turn.
+	/// </summary>
+	public int SideAt(int war, string tag, long hour)
+	{
+		CPlaythroughTable sides = T("war_side");
+		int side = 0;
+		foreach (int row in sides.Where(C(sides, "war"), war))
+		{
+			if (sides.Hours[row] > hour)
+			{
+				break;
+			}
+			if (sides[row, C(sides, "joined")] == 1 && Text(sides[row, C(sides, "country")]) == tag)
+			{
+				side = sides[row, C(sides, "attacking")] == 1 ? 1 : 2;
+			}
+		}
+		return side != 0 ? side : WarSpans(war).TryGetValue(tag, out var member) ? member.Side : 0;
+	}
+
+	/// <summary>
 	/// A war's countries, each with its side - 1 the attackers', 2 the defenders', the side it last joined - and every
 	/// span it was in the war, from the hour it joined to the hour it left, -1 for either not told: as the record told
 	/// them joining and leaving, a country that left and joined again in two spans, and the game's own sides for one under

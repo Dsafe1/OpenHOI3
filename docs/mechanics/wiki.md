@@ -285,7 +285,12 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   how, a side's leading country annexed while it was fought ("Finnish defeat; Finland annexed") - and under it, a line
   each, its other countries annexed by one of it while it was fought, three at most; territorial changes, who gained
   how many provinces from whom, the three largest and "+N more" ("Germany gained 31 provinces from Poland", "has
-  gained" while it goes on); its battles, a link to their list, and engagements;
+  gained" while it goes on) - a gain from the other side alone, each country on the side it was on as the province
+  changed hands (`CWikiRecord.SideAt`, from `war_side`'s rows): a province handed between allies is none, one taken
+  from the enemy and handed on to an ally the last owner's gain from the enemy, and one lost by a country that later
+  joined the other side still a gain from an enemy. Until 2026-12-03 any change between two of the war's countries
+  counted: "Croatia has gained 56 provinces from Italy" in Barbarossa, Italy's Yugoslav provinces handed to its allies
+  (the maintainer's); its battles, a link to their list, and engagements;
   belligerents, eight a side and "+N more"; its leading countries' heads of state - the one in office as the war began
   where the record saw him take office before it, else today's - and the foremost commander of each service; losses, a
   line for each there was (men, warships, convoy ships). The lead: who went to war with whom, how many countries each

@@ -62,13 +62,17 @@ public static class CWikiSettlement
 	/// <summary>
 	/// The provinces that changed owner in a war, from <paramref name="from"/> to its end (-1: going on), each once - its
 	/// owner before the first change and after the last, one that came back to its owner left out: those a country of the
-	/// war lost while in it to another of its countries, or gave a released country. A change in the war's last day is at its end.
+	/// war lost while in it to another of its countries, or gave a released country. A change in the war's last day is at
+	/// its end. Only a gain from the other side is one: a province that went from a country to an ally of its in the war -
+	/// Italy's Yugoslav provinces handed to Croatia, Bulgaria and Hungary in a war against the Soviet Union - is left out,
+	/// as is a country one of its side released from its own land; a province taken from the enemy and handed on to an
+	/// ally is the ally's gain from the enemy.
 	/// </summary>
-	public static List<CChange> Changes(CWikiRecord r, IReadOnlyDictionary<string, (int Side, long Joined, long Left)> members, long from, long end)
+	public static List<CChange> Changes(CWikiRecord r, int war, IReadOnlyDictionary<string, (int Side, long Joined, long Left)> members, long from, long end)
 	{
 		CPlaythroughTable owners = r.T("province_owner");
 		int province = CWikiRecord.C(owners, "province"), was = CWikiRecord.C(owners, "from"), now = CWikiRecord.C(owners, "to"), how = CWikiRecord.C(owners, "how");
-		var first = new Dictionary<int, string>();
+		var first = new Dictionary<int, (string Owner, long Hour)>();
 		var last = new Dictionary<int, (string To, long Hour, ESettlement How)>();
 		long to = end < 0 ? long.MaxValue : end + 1;
 		for (int row = owners.FirstAtOrAfter(from); row < owners.Count && owners.Hours[row] < to; row++)
@@ -82,11 +86,15 @@ public static class CWikiSettlement
 				continue;
 			}
 			int p = owners[row, province];
-			first.TryAdd(p, loser);
+			first.TryAdd(p, (loser, hour));
 			last[p] = (gainer, hour, settled);
 		}
-		return last.Where(pair => pair.Value.To != first[pair.Key])
-			.Select(pair => new CChange(pair.Key, first[pair.Key], pair.Value.To, pair.Value.Hour, pair.Value.How,
+		// Each on the side it was on as the province changed hands: the first owner as it lost it, the last as it gained it - a
+		// country conquered on one side that joined the other after is still a loser of the first.
+		bool Allies(string loser, long lost, string gainer, long gained) =>
+			r.SideAt(war, loser, lost) is var a and > 0 && r.SideAt(war, gainer, gained) == a;
+		return last.Where(pair => pair.Value.To != first[pair.Key].Owner && !Allies(first[pair.Key].Owner, first[pair.Key].Hour, pair.Value.To, pair.Value.Hour))
+			.Select(pair => new CChange(pair.Key, first[pair.Key].Owner, pair.Value.To, pair.Value.Hour, pair.Value.How,
 				end >= 0 && pair.Value.Hour >= end - CGameState.HoursPerDay))
 			.OrderBy(c => c.Hour).ThenBy(c => c.Province).ToList();
 	}

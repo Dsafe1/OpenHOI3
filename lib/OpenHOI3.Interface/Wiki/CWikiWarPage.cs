@@ -882,7 +882,7 @@ public static class CWikiWarPage
 	{
 		CWikiWords w = r.Words;
 		CWikiSettlement.CEnding? ending = end >= 0 ? CWikiSettlement.Ending(r, war) : null;
-		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, members, from, end);
+		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, war, members, from, end);
 		var lines = new List<List<CWikiRun>>();
 		if (ending is not null && ResultOf(r, war, ending, changes) is { } result)
 		{
@@ -1003,7 +1003,7 @@ public static class CWikiWarPage
 	{
 		CWikiWords w = r.Words;
 		CWikiSettlement.CEnding? ending = end >= 0 ? CWikiSettlement.Ending(r, war) : null;
-		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, members, from, end);
+		List<CWikiSettlement.CChange> changes = CWikiSettlement.Changes(r, war, members, from, end);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath"));
 
 		// How it ended, and the land.
