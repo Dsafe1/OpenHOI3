@@ -417,3 +417,39 @@ showed the surface upside down**, Godot's clip y running the other way to Direct
   every height. The 2D layers that drew both stay for a map drawn flat.
 - **Next**: the map surface is whole but for terra incognita, a scenario's alone, which there are none of here. The
   counters and the flags are the interface's effects left.
+
+## 7. Off-screen views of the surface
+
+*Ours*, built 4 December 2026 for the Wiki's maps (`wiki.md`, section 5a): the surface drawn a second time, into a view of
+its own, with colours of its own - a picture of the map as it was, or as a page colours it, that looks as the map does,
+while the game's map does not change for it. The original has nothing like it.
+
+- **What it is** (`Map/CMapMirror`, made by `CMapSurface.Mirror`): a `SubViewport` with a world of its own and a camera in
+  it clearing to the surface's mid-grey. The game's camera never sees what it draws, nor it the game's.
+- **Aimed** at a point of the 2D map, a zoom and a size, the camera worked out as the map view's (section 3). It takes the
+  political style's way for its height (General near, General_Low far), the sea's technique for its height (or the
+  simple one), the land borders under `border_cutoff` with the border picture of the height, the rivers, the sea zones'
+  borders and the surf of the height - each mesh **the surface's own**, the culling's rectangles (`CMapCulling.Seen`)
+  saying which its camera sees, in the order they were made and with their sorting offsets. **The land borders are
+  taken by what their pixels cover**: the culling's rectangle for them is the corner flags' ±1000, which takes in every
+  tile for a thousand pixels about - 976 of them for a view of 453 by 302 pixels, against 89 tiles of land - so the view
+  takes the flags off first. *Measured*: the game's own culling has the same wide rectangles for the land borders, and
+  draws them so; left as it is here. A way or a sea technique the surface has not made yet is made, as it would be in a
+  while (section 6).
+- **Its materials** are copies of the surface's, one a mesh: the same effect, made once with Godot's global uniforms
+  (`shaders.md`, section 3.11) as plain ones, so that its view and projection are its camera's and its clock is stopped at
+  nought; every parameter copied from the surface's material, but a world matrix moved to the copy of the map nearest
+  its camera, the sea zones' borders' world-view-projection made for its camera, the sea's camera its own, and the
+  textures: **its own province colour lookups, border lookup and fog** in place of the surface's, the border picture of
+  its height. Every other texture is the surface's, read and never written.
+- **Its colours** are what it is given (`Paint`): each province's two colours written as the lookups are in any style but
+  0 (section 5.1), alpha and all. **Its land borders** (`Border`): whether two provinces are held alike and a number for
+  who holds each - the border lookup made as the map's (section 4), its junctions by the game's passes on a copy of the
+  corners as read from the map cache (`CMapSurfaceKeeper`), never the game's view's, whose bytes carry over. One copy
+  serves every view of a surface, made on a thread of its own the first time a view is asked for (some 0.1 s, 14 MB for
+  TFH's 139,085 corners); each view's passes start from what the last left. The fog is a white texel: every province
+  known well.
+- **Drawn once** when asked (`Render`, a `SubViewport` updated once), never every frame. A surface given back lets its
+  views go first; a view let go gives back its materials and textures.
+- **Not drawn**: the trees, the names, the counters, the 2D layers' pictures and lines, the selection, the battle
+  plans, the fronts and the rings.

@@ -14,7 +14,7 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// What a Wiki map scene draws over its land, on ImGui's draw list over the picture of its fills and borders
 /// (<c>docs/mechanics/wiki.md</c>, section 5a): paths as lines, arrows as lines with heads, markers as the game's counter
-/// sprites stacked at their point, labels as words - sized in map pixels, so that they grow with the zoom - every layer of
+/// sprites stacked at their point, labels as words - sized in map pixels, so that they grow with the block - every layer of
 /// those kinds in order, and nothing for a layer of a kind it does not know. Sharp at any size; clipped to the block.
 /// </summary>
 public static class CWikiMapOverlay

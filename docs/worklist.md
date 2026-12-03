@@ -57,7 +57,9 @@ pages to be tried in it with the mod's own files**, which this machine has not. 
 second review, and a second round added tabs, previews, find, a contents box, categories, lists, years, the order of
 battle, how wars end and the home front, and Alt and a click from the game's own windows (`built.md`). **To try by hand**:
 Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
-and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. Left: a unit's
+and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. **Its maps
+are drawn through the game's own map surface** since 2026-12-04, in a view of their own with the scene's colours, no
+pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **for the user to look at in play**. Left: a unit's
 road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
 merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
 Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
@@ -2271,6 +2273,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
   the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
   **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
+- **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
+  `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
+  borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302
+  pixels where 89 tiles of land are drawn. The Wiki's views take the flags off; the game's map does not yet. Taking
+  them off there too should cut the near view's draw calls; to be measured and set beside the uncull'd picture as
+  `mapdraw.md`, section 6, did.
 - **Where the original leaves a headquarters off the ship is not read** (2026-12-03): the user, from play, says the
   original never carries a corps or higher - sent into a sea it ends up standing in the sea province, not aboard - while
   the fact base's reading of the boarding test and the load order lets any land unit pass. Here a headquarters boards in

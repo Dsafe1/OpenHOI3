@@ -664,6 +664,8 @@ public partial class CMapSurface : Node3D
 	/// </summary>
 	public void Release()
 	{
+		// The off-screen views first: they draw through the meshes given back below.
+		ReleaseMirrors();
 		Holder = null;
 		foreach (CPlanDrawn drawn in _planDrawn.Values)
 		{
@@ -827,6 +829,7 @@ public partial class CMapSurface : Node3D
 			ArrayMesh landMesh = Commit(landArrays);
 			ArrayMesh? beachMesh = beachArrays is null ? null : Commit(beachArrays);
 			ShaderMaterial? borderMaterial = null;
+			MeshInstance3D? borderInstance = null;
 			if (borderArrays is not null)
 			{
 				borderMaterial = new ShaderMaterial { RenderPriority = BorderPriority };
@@ -835,11 +838,11 @@ public partial class CMapSurface : Node3D
 				{
 					borderMesh.SurfaceSetMaterial(0, borderMaterial);
 				}
-				MeshInstance3D borderInstance = Instance($"Border{tile.Index}", borderMesh, null, BorderLayer);
+				borderInstance = Instance($"Border{tile.Index}", borderMesh, null, BorderLayer);
 				_borders.AddChild(borderInstance);
 				_culling.AddTile(borderInstance, tile.Middle(_columns), tile.BorderShorts, 4);
 			}
-			_parts.Add(new CSurfaceTile(tile, landMesh, beachMesh, borderMaterial));
+			_parts.Add(new CSurfaceTile(tile, landMesh, beachMesh, borderMaterial) { BorderInstance = borderInstance });
 		}
 	}
 
@@ -2020,6 +2023,13 @@ public partial class CMapSurface : Node3D
 		{
 			return;
 		}
+		_borderLookup.SetData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8, BorderBytes(sameHolder, _corners));
+		_borderLookupTexture.Update(_borderLookup);
+	}
+
+	/// <summary>The border lookup's bytes for who holds what and the junctions' corners as they stand (<see cref="SetBorders"/>).</summary>
+	private byte[] BorderBytes(Func<int, int, bool> sameHolder, Content.Map.CBorderCache? corners)
+	{
 		const int Texels = BorderLookupSize * BorderLookupSize;
 		var bytes = new byte[Texels * 4];
 		int last = Math.Min(_map.ProvinceCount, Texels / BorderTexels);
@@ -2049,7 +2059,7 @@ public partial class CMapSurface : Node3D
 			}
 			// Then each junction pixel's entry: alpha the province pattern's column, red the country's, green the diagonal's,
 			// each times 8 and kept to a byte; blue nought, which leaves the vertex's own columns aside.
-			if (_corners is { } cache && id < cache.Pairs.Length)
+			if (corners is { } cache && id < cache.Pairs.Length)
 			{
 				foreach ((int x, int y) in cache.Pairs[id])
 				{
@@ -2066,8 +2076,7 @@ public partial class CMapSurface : Node3D
 				}
 			}
 		}
-		_borderLookup.SetData(BorderLookupSize, BorderLookupSize, false, Image.Format.Rgba8, bytes);
-		_borderLookupTexture.Update(_borderLookup);
+		return bytes;
 	}
 
 	/// <summary>Which of the border pictures a height takes: borders.tga under the first of `border_heights`, then 2, then 3 [mod: default.map].</summary>

@@ -236,9 +236,10 @@ public sealed partial class CWikiWindow : Node
 	{
 		_map = map;
 		_wiki.Map = map;
-		// The maps of scenes are drawn by the GPU from the map's provinces (wiki.md, section 5a).
+		// The maps of scenes are drawn through the map's own surface where there is one, else flat from its provinces
+		// (wiki.md, section 5a).
 		_mapRenderer?.QueueFree();
-		_mapRenderer = new CWikiMapRenderer { ProvinceAt = map.ProvinceAt };
+		_mapRenderer = new CWikiMapRenderer { Map = map, Surface = () => MapSurface?.Invoke() };
 		AddChild(_mapRenderer);
 	}
 
@@ -292,8 +293,11 @@ public sealed partial class CWikiWindow : Node
 
 	public bool IsShown => _shown;
 
-	/// <summary>Whether the window is shown and its tab's page is still to be made: a picture of it waits (<c>--screenshot=</c>).</summary>
-	public bool PageWaits => _shown && _tabs.Count > 0 && Tab.Stale;
+	/// <summary>
+	/// Whether the window is shown and its tab's page is still to be made, or a map on it still to be drawn: a picture of it
+	/// waits (<c>--screenshot=</c>).
+	/// </summary>
+	public bool PageWaits => _shown && _tabs.Count > 0 && (Tab.Stale || _mapRenderer?.Waits == true);
 
 	/// <summary>Whether its address box or its find box is being typed into: the keys are then its own.</summary>
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
@@ -1651,7 +1655,7 @@ public sealed partial class CWikiWindow : Node
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
 	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
-	/// <c>mapmode:political</c> shows the maps in that mode and <c>mapzoom:3</c> zooms each map drawn about its centre.
+	/// <c>mapmode:political</c> shows the maps in that mode.
 	/// </summary>
 	private void Try()
 	{
@@ -1736,9 +1740,6 @@ public sealed partial class CWikiWindow : Node
 				break;
 			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
 				_mapMode = mode;
-				break;
-			case "mapzoom" when float.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out float zoom) && zoom > 0:
-				_mapRenderer?.ZoomAll(zoom);
 				break;
 		}
 	}
@@ -3203,9 +3204,9 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>
 	/// A strip of small maps at the page's width (<c>wiki.md</c>, sections 5 and 5a): over it the map's modes, the one shown
 	/// marked; its frames one under another, 3:2, each with its caption under it, muted; then the legend of the mode, a
-	/// swatch and a label for each shade. A frame of a scene is drawn by the renderer at its size on the screen, the scene's
-	/// overlays over it, Ctrl and the wheel zooming it and a drag moving it, a double click setting it back; a frame of
-	/// roles alone is painted once, from the map alone, and kept with its page.
+	/// swatch and a label for each shade. A frame of a scene is drawn by the renderer at its size on the screen - through
+	/// the map's own surface where there is one - framed on the scene's view, the scene's overlays over it; a frame of roles
+	/// alone is painted once, from the map alone, and kept with its page.
 	/// </summary>
 	private void DrawMapStrip(CWikiMapStrip strip, float width)
 	{
@@ -3243,19 +3244,13 @@ public sealed partial class CWikiWindow : Node
 			if (strip.Scene is { } scene && frame.Moment is { } moment && _mapRenderer is { } renderer)
 			{
 				// Drawn only while in sight: one out of it keeps its last picture a while, and goes.
-				CWikiMapCanvas? canvas = ImGui.IsRectVisible(at, at + size)
+				IWikiMapPicture? picture = ImGui.IsRectVisible(at, at + size)
 					? renderer.Draw(scene, moment, _mapMode, new Vector2I((int)MathF.Round(size.X), (int)MathF.Round(size.Y)), busy)
 					: null;
-				if (canvas is not null)
+				if (picture is not null)
 				{
-					Widgets.Image(canvas.Texture, size);
-					CWikiMapOverlay.Draw(draw, scene, moment, at, size, canvas.Visible, Em, _texture);
-					ImGui.SetCursorScreenPos(at);
-					ImGui.InvisibleButton($"##frame{index}", size);
-					if (!busy)
-					{
-						MoveMap(canvas, at, size);
-					}
+					Widgets.Image(picture.Texture, size);
+					CWikiMapOverlay.Draw(draw, scene, moment, at, size, picture.Visible, Em, _texture);
 				}
 				else
 				{
@@ -3339,41 +3334,13 @@ public sealed partial class CWikiWindow : Node
 			}
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNormal))
 			{
-				Tooltip(tip + "\n" + _wiki.Words.Text("WIKI_MAP_MOVE_TIP", "Ctrl and the wheel zoom a map, a drag moves it, a double click sets it back."));
+				Tooltip(tip);
 			}
 			ImGui.SameLine(0, 4 * Em);
 		}
 		ImGui.NewLine();
 		ImGui.PopStyleVar();
 		ImGui.Dummy(new Vec2(0, 2 * Em));
-	}
-
-	/// <summary>A frame's zoom and place: Ctrl and the wheel over it zoom it about the mouse, a drag moves it, a double click shows it whole.</summary>
-	private static void MoveMap(CWikiMapCanvas canvas, Vec2 at, Vec2 size)
-	{
-		ImGuiIOPtr io = ImGui.GetIO();
-		if (ImGui.IsItemHovered())
-		{
-			if (io.KeyCtrl)
-			{
-				// The wheel is the map's while Ctrl is held over it, not the page's.
-				ImGui.SetItemKeyOwner(ImGuiKey.MouseWheelY);
-				if (io.MouseWheel != 0)
-				{
-					Vec2 fraction = (io.MousePos - at) / size;
-					canvas.ZoomAt(new Vector2(fraction.X, fraction.Y), MathF.Pow(1.25f, io.MouseWheel));
-				}
-			}
-			if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
-			{
-				canvas.Reset();
-			}
-		}
-		if (ImGui.IsItemActive() && canvas.Zoomed && io.MouseDelta != Vec2.Zero)
-		{
-			Vec2 moved = io.MouseDelta / size;
-			canvas.Pan(new Vector2(moved.X, moved.Y));
-		}
 	}
 
 	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>
@@ -3441,4 +3408,10 @@ public sealed partial class CWikiWindow : Node
 		draw.AddText(new Vec2(origin.X + L + 6, origin.Y + T), ink, chart.Unit);
 		ImGui.Dummy(new Vec2(width, height));
 	}
+
+	/// <summary>
+	/// The map's surface, where the install has one and the game's map view holds it, which the maps of scenes are drawn
+	/// through (<c>wiki.md</c>, section 5a); null, or none given, draws them flat.
+	/// </summary>
+	public Func<OpenHOI3.Map.CMapSurface?>? MapSurface { get; set; }
 }

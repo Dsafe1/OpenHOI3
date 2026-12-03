@@ -127,13 +127,37 @@ public sealed class CMapCulling
 		}
 	}
 
-	private bool Sees(CMapSurfaceCamera camera, Entry entry)
+	private bool Sees(CMapSurfaceCamera camera, Entry entry) => Sees(camera, _aspect, entry);
+
+	private static bool Sees(CMapSurfaceCamera camera, float aspect, Entry entry) =>
+		Sees(camera, aspect, entry.X0, entry.Z0, entry.X1, entry.Z1, entry.MiddleX);
+
+	/// <summary>
+	/// Whether a camera of a screen of <paramref name="aspect"/> sees x0..x1 and z0..z1 of the map, moved to the copy of the
+	/// map <paramref name="middleX"/> is nearest.
+	/// </summary>
+	public static bool Sees(CMapSurfaceCamera camera, float aspect, float x0, float z0, float x1, float z1, float middleX)
 	{
 		float halfZ = camera.Height * MathF.Tan(CMapSurfaceCamera.FieldOfView / 2f) + Margin;
-		float halfX = (halfZ - Margin) * _aspect + Margin;
-		float shift = camera.Shift(entry.MiddleX);
-		return entry.X1 + shift >= camera.X - halfX && entry.X0 + shift <= camera.X + halfX
-			&& entry.Z1 >= camera.Z - halfZ && entry.Z0 <= camera.Z + halfZ;
+		float halfX = (halfZ - Margin) * aspect + Margin;
+		float shift = camera.Shift(middleX);
+		return x1 + shift >= camera.X - halfX && x0 + shift <= camera.X + halfX && z1 >= camera.Z - halfZ && z0 <= camera.Z + halfZ;
+	}
+
+	/// <summary>
+	/// The meshes another camera over the same map sees, in the order they were added, of those drawn on any of
+	/// <paramref name="layers"/> - whatever this view has hidden: what an off-screen view of the map draws through them
+	/// (<see cref="CMapMirror"/>). Each with the middle its copy of the map is chosen by and the layers it is drawn on.
+	/// </summary>
+	public IEnumerable<(MeshInstance3D Instance, float MiddleX, uint Layers)> Seen(CMapSurfaceCamera camera, float aspect, uint layers)
+	{
+		foreach (Entry entry in _entries)
+		{
+			if ((entry.Layers & layers) != 0 && GodotObject.IsInstanceValid(entry.Instance) && Sees(camera, aspect, entry))
+			{
+				yield return (entry.Instance, entry.MiddleX, entry.Layers);
+			}
+		}
 	}
 
 	private sealed record Entry(MeshInstance3D Instance, float X0, float Z0, float X1, float Z1, float MiddleX)

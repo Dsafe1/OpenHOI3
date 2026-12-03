@@ -37,6 +37,12 @@ public sealed class CSurfaceTile
 	/// <summary>The land borders' material, which a texture of the land's name means another thing to, so set apart.</summary>
 	public ShaderMaterial? Border { get; }
 
+	/// <summary>The land borders' instance, where the tile has any, which an off-screen view draws through a material of its own.</summary>
+	public MeshInstance3D? BorderInstance { get; init; }
+
+	/// <summary>What the land borders cover of the map, the corner flags taken off, once an off-screen view has asked.</summary>
+	public (float X0, float Z0, float X1, float Z1)? BorderCover { get; set; }
+
 	/// <summary>Nought, or a map's width either way.</summary>
 	public float Shift { get; set; }
 

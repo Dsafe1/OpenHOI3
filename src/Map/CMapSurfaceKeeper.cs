@@ -90,15 +90,18 @@ public sealed class CMapSurfaceKeeper
 		bool simpleWater, bool waves, bool trees, CBorderCache? corners)
 	{
 		var wanted = (map, gui, cache, tiles, columns, waves, trees);
+		// The corners as read, which nothing writes to, for the surface's off-screen views to copy (CMapMirror).
+		CBorderCache? read = _cornersFrom is { } from && ReferenceEquals(from.Cache, cache) && ReferenceEquals(from.Map, map) ? _cornersRead : null;
 		if (_surface is { } kept && IsSame(_madeFrom, wanted))
 		{
+			kept.CornersRead = read;
 			kept.HandOver(holder, corners, simpleWater);
 			HandedOver++;
 			GD.Print($"Map surface handed over ({HandedOver} so far).");
 			return kept;
 		}
 		Release();
-		var made = new CMapSurface { Holder = holder };
+		var made = new CMapSurface { Holder = holder, CornersRead = read };
 		made.Setup(map, gui, cache, tiles, columns, simpleWater, waves, trees, corners);
 		_surface = made;
 		_madeFrom = wanted;

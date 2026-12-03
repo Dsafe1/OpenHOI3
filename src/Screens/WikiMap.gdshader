@@ -1,8 +1,8 @@
 shader_type canvas_item;
 
-// A map scene of the Wiki's (docs/mechanics/wiki.md, section 5a), drawn into the off-screen view its block shows: the
-// scene's view cut from the province raster, each province its colour in the mode shown, and the lines between provinces
-// a fixed width on the screen at any zoom. What colour each province takes and which line runs between two provinces is
+// A map scene of the Wiki's drawn flat, where the map has no surface to draw it through (docs/mechanics/wiki.md, section
+// 5a), into the off-screen view its block shows: the scene's view cut from the province raster, each province its colour
+// in the mode shown, and the lines between provinces a fixed width on the screen at any size. What colour each province takes and which line runs between two provinces is
 // worked out once, in the library (CWikiMapColouring, CWikiMapRaster), the same as the painted picture's; this draws it.
 
 // One texel a map pixel of the view, north at the top. The province id is red + 256 * green.

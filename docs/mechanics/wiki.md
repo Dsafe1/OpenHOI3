@@ -1080,7 +1080,7 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
 took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below),
-`mapmode:political` shows the maps in that mode and `mapzoom:3` zooms each map drawn about its centre (section 5a). With
+`mapmode:political` shows the maps in that mode (section 5a). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
@@ -1206,36 +1206,78 @@ or any other page's: the fills and borders go through the colouring, the overlay
   the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every frame of a page's maps in every mode as PNGs. A
   frame of roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
   (`CWikiMapPainter.Layers`), the same picture, in every mode.
-- **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapCanvas`, `WikiMap.gdshader`, `CWikiMapOverlay`),
+- **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapMirror`, `CWikiMapCanvas`, `CWikiMapOverlay`),
   below.
 
+**The window's maps** are drawn as the game's own map is drawn. The user's verdict on the first version, a shader over the
+province ids (4 December 2026): "It is still pixelated. Not like the in game map. + Idc about interactivity." So:
+- **Through the map's surface** (`CWikiMapMirror`, built the same day; *ours*). A frame is an off-screen view of the
+  game's map surface (`CMapMirror`, `docs/mechanics/mapdraw.md`, section 7): the install's own land, beaches, rivers,
+  land borders, sea, surf and sea zones' borders, through the install's own effect files, from the meshes and textures
+  the game's map already holds - nothing of the map is loaded twice - at the size of its block on the screen, a camera
+  of its own aimed at the scene's view. What it draws is what the game's map draws at that height in the political
+  style: General near and General_Low far, the land borders under the cutoff with the border picture of the height,
+  the sea's near or far technique (or the simple one where the player's `simpleWater` says so). Its province colour
+  lookups, its border lookup and its fog are its own, so the **game's map never changes for the Wiki**, and its colours
+  are the scene's, never the game's now: a pocket's frame is a past date.
+  - **The modes are the lookups' colours**: each land province its colour in the mode as the colouring gives it
+    (`CWikiMapColouring`, above) at full alpha, the political style's way of writing a colour (mapdraw.md, 5.1) - roles
+    their shades, the political mode the holder's colour then, the mixed mode the one rule above; no stripes, the
+    second lookup the first (a scene holds who controlled a province, not who owned it). **The sea is the game's water**
+    in every mode, its provinces given the political map's colour for nobody's (0x99 in every byte), which the water's
+    own shader draws over: so the roles' near-black sea is the painted picture's and the flat fallback's alone.
+  - **The lines are the map's own** - a province's grey line and a country's red dashes, at the art's width for the
+    height - chosen by the colouring's rule: a country's line where it draws a strong one (shades or holders differ, or
+    the pair is stressed), a province's elsewhere, the coast as the game's. So the pocket's edge is a country's line in
+    every mode, as in the political mode before. Where province lines are off (`ProvinceLines`) they are drawn anyway:
+    the border lookup has no "none" for two land provinces. The junctions are worked out by the game's passes on a copy
+    of the corners as read from the map cache, a holder being a shade and a holder together; once a moment, the lines
+    being the same in every mode.
+  - **Unfogged**: every province known well, as a page tells of what was (the fog a white texel; the political colours
+    not halved below intelligence 2, as the game's are).
+  - **Not drawn**: the trees (the terrain and weather modes' alone), the province and country names, the counters, the
+    selection and anything else the 2D layers draw over the game's map.
+  - **Framing** is fixed: the scene's view fills the block's height, or its width where that is the less, its middle in
+    the block's middle - the camera's height the view's height over 0.828, as the game's map's (mapdraw.md, section 3),
+    so a view of more than some 414 map pixels from north to south is the far view, its land borders not drawn. The
+    pan, zoom, drag and double click of the first version are gone (the user, as above).
+- **Flat, where there is no surface**: a mod whose map has no quad cache, whose game's map is drawn flat
+  (`PoliticalMap.gdshader`), has its Wiki's maps drawn flat too (`CWikiMapCanvas`): one rectangle in an off-screen view
+  the block's size, drawn by `WikiMap.gdshader` from the scene's view cut from the province raster (`CWikiMapRaster`, a
+  texel a map pixel, north at the top, cut once a scene), the lines between each texel and its eastern and southern
+  neighbour as the colouring gives them (once a moment), and a palette of each province's colour (once a moment and
+  mode); a line 1.8 screen pixels strong and 1 thin, never more than a map pixel, leaving the colour under it 0.55 and 0.8
+  of itself, as the picture's do. The provinces' edges are the raster's steps there.
+- **Over the picture**, either way, the **overlays** on ImGui's draw list, clipped to the block: paths as lines (faint at
+  45%), arrows as lines with heads (an advance broad, a retreat broken, an attack short), markers as the game's counter
+  sprites (`GFX_counter_` and the unit type) on a plate of their side's shade, stacked upward at a point, their words
+  under them, or a dot for a plain mark; labels centred on their point, level, their capital letter their height **in map
+  pixels**. A scene with none, as a pocket's today, draws none.
+- **When it is drawn.** Shown through the library's image (`Widgets.Image`, its `ViewportTexture`), a frame is drawn
+  again only when what it shows changes - its size, the moment, the mode - and **only while no hours run**
+  (`CSession.GameBusy`, section 5): while they do, a frame shows its last picture as it stands, and a frame never drawn
+  before shows an empty block until they stop. It reads the scene, the map and the surface, never the game; the
+  surface's meshes and materials are the main thread's alone, which the hours' worker never touches. **One frame is drawn
+  anew a frame of the game**, the others waiting their turn, and only a frame in sight; one not shown for ten seconds is
+  let go. A view of the surface waits, the first time, for its copy of the corners, made on a thread of its own (some
+  0.1 s). A surface given back - a game left - lets its views go, and a frame shown again is made through the new one.
+  `--screenshot=` waits for the frames in sight to be drawn.
+- **The mode** is chosen by three buttons over a map's frames - *Roles*, *Political*, *Mixed* - and holds for every map
+  in the window for as long as it lasts (not a setting kept between games). `--wikitry=mapmode:political` does the same
+  for a picture (section 5).
+- **What it costs** (measured 4 December 2026, the debug build, the vanilla 1940 save's Kassala pocket, a 453 by 302 view
+  in blocks of 868 by 579 pixels, the camera at height 365): a frame's first drawing some 40 ms on the main thread - its
+  camera aimed and 200 meshes taken, 15 ms; its colours and land borders, 25 ms, nearly all the junctions' passes over
+  the map's 139,085 corners - and the very first 90 to 100 ms, its effects' shaders made; a change of mode 1.5 ms, the
+  lookups alone; 200 draw calls, once, against the game's map's some 1,600 a frame. Memory: the corners' copy, 14 MB
+  once for every view; for each frame some 3 MB of materials and instances, its lookups 1.5 MB and its picture the
+  block's size (some 4 MB at 868 by 579 with its depth). The meshes and the install's textures are the game's own.
+
 **Drawing, in steps:**
-1. **At the screen's resolution** (built, the user's choice of 4 December 2026 among the three ways the first version
-   named: a shader over the province ids and a palette, drawn into an off-screen view the block shows). A frame is an
-   off-screen view (`SubViewport`) the size of its block on the screen, in which one rectangle is drawn by
-   `WikiMap.gdshader` from three small textures: the scene's view cut from the province raster, a texel a map pixel and
-   north at the top (`CWikiMapRaster`, cut once a scene); the lines between each texel and its eastern and southern
-   neighbour, as the colouring gives them (once a moment: they are the same in every mode); and a palette of each
-   province's colour (once a moment and mode). A line is a fixed width on the screen - 1.8 pixels strong, 1 thin, never
-   more than a map pixel - and leaves the colour under it 0.55 and 0.8 of itself, as the picture's do; so the borders are
-   sharp at any size and any zoom. The view is shown through the library's image (`Widgets.Image`, its `ViewportTexture`)
-   and is drawn again only when what it shows changes - its size, the moment, the mode, the part in sight. **Ctrl and the
-   wheel** over a frame zoom it about the mouse, up to eight times (the wheel alone scrolls the page, which three tall maps
-   would otherwise stop), **a drag** moves a zoomed frame, **a double click** shows it whole; each frame keeps its own.
-   Over the picture, the **overlays** on ImGui's draw list, clipped to the block: paths as lines (faint at 45%), arrows as
-   lines with heads (an advance broad, a retreat broken, an attack short), markers as the game's counter sprites
-   (`GFX_counter_` and the unit type) on a plate of their side's shade, stacked upward at a point, their words under them,
-   or a dot for a plain mark; labels centred on their point, level, their capital letter their height **in map pixels**,
-   so that they grow with the zoom. A scene with none, as a pocket's today, draws none. **The game's hours**: the renderer
-   draws only while no hours run (`CSession.GameBusy`, section 5); while they do, a frame shows its last picture as it
-   stands, its zoom and place held, and a frame never drawn before shows an empty block until they stop. A frame out of
-   sight is not drawn, and one not shown for ten seconds is let go. **The mode** is chosen by three buttons over a map's
-   frames - *Roles*, *Political*, *Mixed* - and holds for every map in the window for as long as it lasts (not a setting
-   kept between games). `--wikitry=mapmode:political` and `mapzoom:3` do the same for a picture (section 5).
-2. **Mirroring the game's map**: the map's own renderer in a small off-screen view (a `SubViewport` with a camera, its
-   terrain, borders, political colours and counters) shown in the block, the scene's overlays drawn over it. It reads
-   the game, so it obeys `GameBusy` (section 5): drawn while the game is free, its last picture kept while hours run;
-   one at a time, and only while it is in sight.
+1. **At the screen's resolution** (built, the user's choice of 4 December 2026 among three ways: a shader over the
+   province ids and a palette, drawn into an off-screen view the block shows) - now the flat fallback above.
+2. **Mirroring the game's map** (built the same day): the map's own surface in a small off-screen view, above. The
+   counters, when markers are drawn, are still the overlays' sprites, not the map's own counters.
 
 **How each page fills a scene:**
 - **Encirclement** (built; section 4): the view about its three stages' land; a moment a stage at its hour, captioned
@@ -1601,7 +1643,16 @@ to it on the frame's thread after.
   picture gives (the SaveCheck tool's `maps=` beside it), the pocket's edge strong in the political mode, the lines one
   and two screen pixels wide at four times the zoom, where the painted picture's pixels had grown four times; the mode
   buttons over the strip and the legend following the mode. The provinces' edges keep the raster's steps when zoomed:
-  smooth ones need the outlines traced, which is not built.
+  smooth ones need the outlines traced, which is not built. The user's verdict: "still pixelated. Not like the in game
+  map" - so the next item, and that renderer kept only as the flat fallback, its zoom gone.
+- The window's maps through the map's surface, 4 December 2026 (section 5a), the same pocket in each mode and the
+  BlackICE GitHub 1941 save's Mati pocket (`wiki://pocket/13`, formed 3 November 1939, six divisions), each beside a
+  screenshot of the game's own map there in the political mode: the land's terrain under the colours, the rivers, the
+  coast's beaches, the sea's water and its zones' faint lines, a province's grey line and a country's red dashes, as the
+  game's map draws them - BlackICE's own terrain and water shaders in its. The political mode's colours are the scene's
+  holders on the day: Kassala's pocket in British pink inside Sudan, where the game's map of 1 January 1940 has its
+  own; brighter than the game's map, which halves what the player knows below 2. The framing the painted picture's.
+  Not checked by hand: the map's seam (no scene yet crosses it).
 - `OpenHOI3.SaveCheck wiki`, 3 December 2026, the encirclements' pages before the scene and after it, each frame's
   picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
   the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39

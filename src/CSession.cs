@@ -796,6 +796,8 @@ public partial class CSession : Node
 			name => _modWindowsView?.WindowSetting(name) ?? "", (name, value) => _modWindowsView?.SetWindowSetting(name, value));
 		// "Show on map" moves only the camera, which the map may do while hours run (CMapView.GameBusy).
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
+		// The maps of scenes drawn through the map's own surface, in a view of their own (wiki.md, section 5a).
+		_wikiView.MapSurface = () => _mapView?.Surface3D;
 		// The console's and the chat's keys stay theirs while either is open, the Wiki asked for input first.
 		_wikiView.KeysElsewhere = KeysElsewhere();
 		// Alt and a click on the map: the battle's marker, the unit's counter, the province (wiki.md, section 1).
