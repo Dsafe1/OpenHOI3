@@ -53,42 +53,100 @@ public sealed class CWiki
 	/// </summary>
 	public CWikiPage? Page(CGameState state, CWikiAddress address, string player = "")
 	{
-		CWikiRecord r = Record(state);
-		var pages = ModPages?.Invoke();
-		var wiki = ModWiki?.Invoke();
-		CWikiPage? page = Build(state, r, address, player);
-		// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
-		if (address.Redirected() is { } redirect)
+		CWikiMaking making = Prepare(state, address, player);
+		Make(making);
+		return Finish(making);
+	}
+
+	/// <summary>
+	/// Whether a page may be made beside the frame (<see cref="Make"/> on a worker; <c>docs/mechanics/wiki.md</c>, section 5):
+	/// every page but the mods' own - their index, a mod window's page and an article - which are made on the frame's
+	/// thread, an article's being its Lua's, and all of them small.
+	/// </summary>
+	public static bool MadeBeside(CWikiAddress address) => address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article);
+
+	/// <summary>
+	/// A page's making begun, on the frame's thread: the mods' pages and articles gathered - asking for them may make the
+	/// screens' Lua state, which is that thread's. Nothing of the game is read.
+	/// </summary>
+	public CWikiMaking Prepare(CGameState state, CWikiAddress address, string player = "") =>
+		new(state, address, player, ModPages?.Invoke(), ModWiki?.Invoke());
+
+	/// <summary>
+	/// The page made, but for what the mods' articles add (<see cref="Finish"/>): on any thread, the game held for it - no
+	/// hour running, nothing else reading it - and nothing else asking this Wiki meanwhile, whose record and indexes it
+	/// keeps. It runs no Lua and asks no delegate: the mods' lists are those <see cref="Prepare"/> gathered.
+	/// </summary>
+	public void Make(CWikiMaking making)
+	{
+		_gathered = (making.Pages, making.Wiki);
+		try
 		{
-			page = Build(state, r, redirect.Target, player);
-			if (page is not null && FormerNamesOf(r, page.Address).Contains(redirect.From))
+			CGameState state = making.State;
+			CWikiAddress address = making.Address;
+			string player = making.Player;
+			CWikiRecord r = Record(state);
+			making.Record = r;
+			CWikiPage? page = Build(state, r, address, player);
+			// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
+			if (address.Redirected() is { } redirect)
 			{
-				page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, redirect.From));
+				page = Build(state, r, redirect.Target, player);
+				if (page is not null && FormerNamesOf(r, page.Address).Contains(redirect.From))
+				{
+					page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, redirect.From));
+				}
+				making.Built = redirect.Target;
 			}
-			address = redirect.Target;
-		}
-		// What the mods' articles add to the Wiki's own pages, after the page's own sections.
-		if (page is not null && address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article or EWikiKind.Search))
-		{
-			CWikiModPages.Extend(r, wiki, page, player);
-		}
-		if (page is not null && address.Kind == EWikiKind.Main)
-		{
-			CWikiMainPage.AddModBox(r, page, pages, wiki);
-		}
-		if (page is not null)
-		{
-			// An infobox row with nothing to say - a country the record could not name - is left out, never drawn empty.
-			page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
-				string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
-			page.Categories.AddRange(Categories(r).Line(page.Address));
-			if (NotesInBody)
+			if (page is not null)
 			{
-				Fold(page);
+				// An infobox row with nothing to say - a country the record could not name - is left out, never drawn empty.
+				page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
+					string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
+				page.Categories.AddRange(Categories(r).Line(page.Address));
+				if (NotesInBody)
+				{
+					Fold(page);
+				}
 			}
+			making.Page = page;
+		}
+		finally
+		{
+			_gathered = null;
+		}
+	}
+
+	/// <summary>
+	/// The page made finished, on the frame's thread, the game still held: what the mods' articles add to the Wiki's own
+	/// pages, after the page's own sections - their Lua is that thread's - and the mods' box on the main page. Neither
+	/// touches what <see cref="Make"/> did after building, so the page is what it was when made in one step.
+	/// </summary>
+	public CWikiPage? Finish(CWikiMaking making)
+	{
+		CWikiPage? page = making.Page;
+		if (page is null || making.Record is not { } r)
+		{
+			return page;
+		}
+		CWikiAddress address = making.Built;
+		if (address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article or EWikiKind.Search))
+		{
+			CWikiModPages.Extend(r, making.Wiki, page, making.Player);
+		}
+		if (address.Kind == EWikiKind.Main)
+		{
+			CWikiMainPage.AddModBox(r, page, making.Pages, making.Wiki);
 		}
 		return page;
 	}
+
+	/// <summary>The mods' pages and articles a page being made was given (<see cref="Make"/>); null between makings.</summary>
+	private (OpenHOI3.Content.Windows.IModPages? Pages, OpenHOI3.Content.Windows.IModWiki? Wiki)? _gathered;
+
+	/// <summary>The mods' pages and articles: those gathered for the page being made, else asked for now.</summary>
+	private (OpenHOI3.Content.Windows.IModPages? Pages, OpenHOI3.Content.Windows.IModWiki? Wiki) Mods() =>
+		_gathered ?? (ModPages?.Invoke(), ModWiki?.Invoke());
 
 	/// <summary>
 	/// Whether a page's hatnotes are written into its <c>From</c> as well, a line each, for a window that does not draw
@@ -134,8 +192,7 @@ public sealed class CWiki
 	private CWikiPage? Build(CGameState state, CWikiRecord r, CWikiAddress address, string player)
 	{
 		bool number = int.TryParse(address.Id, out int id);
-		var pages = ModPages?.Invoke();
-		var wiki = ModWiki?.Invoke();
+		(var pages, var wiki) = Mods();
 		return address.Kind switch
 		{
 			EWikiKind.War when number => CWikiWarPage.Build(r, id),
@@ -252,7 +309,8 @@ public sealed class CWiki
 		{
 			if (e.Weight == ModPagesHere)
 			{
-				foreach (var group in CWikiModPages.Groups(w, ModPages?.Invoke(), ModWiki?.Invoke()))
+				(var pages, var wiki) = Mods();
+				foreach (var group in CWikiModPages.Groups(w, pages, wiki))
 				{
 					foreach ((string title, CWikiAddress address) in group.Items)
 					{

@@ -33,8 +33,21 @@ public sealed class CWikiTab
 	/// <summary>The game's day <see cref="Page"/> was made on: what it is of, and what a saved copy is dated by.</summary>
 	public int Day { get; set; } = -1;
 
-	/// <summary>Whether the page at <see cref="Current"/> is still to be made.</summary>
-	public bool Stale { get; set; } = true;
+	/// <summary>Whether the page at <see cref="Current"/> is still to be made; since when it has been (<see cref="StaleSince"/>).</summary>
+	public bool Stale
+	{
+		get => _stale;
+		set
+		{
+			if (value && !_stale)
+			{
+				StaleSince = System.Environment.TickCount64;
+			}
+			_stale = value;
+		}
+	}
+
+	private bool _stale = true;
 
 	/// <summary>What the tab says where it has no page.</summary>
 	public string Message { get; set; } = "";
@@ -62,4 +75,10 @@ public sealed class CWikiTab
 
 	/// <summary>Where each heading of the page stood as last drawn, from its top: the sections', then the statistics' chapter and its sections.</summary>
 	public List<float> HeadingY { get; } = new();
+
+	/// <summary>When the tab last came to want its page made (<see cref="Stale"/>), in the milliseconds of <c>Environment.TickCount64</c>.</summary>
+	public long StaleSince { get; private set; } = System.Environment.TickCount64;
+
+	/// <summary>Whether the tab has waited long enough for its page to say that it is being made (<see cref="CWikiMakingQueue.Spins"/>).</summary>
+	public bool Spinning => Stale && CWikiMakingQueue.Spins(System.Environment.TickCount64 - StaleSince);
 }

@@ -21,9 +21,10 @@ namespace OpenHOI3.Screens;
 /// the mod window is: a browser's bar - back, forward, the player's country, an address box that takes an address
 /// (<c>wiki://battle/2206</c>) or a name to search for, a button that copies the address to share, the text's size -
 /// over tabs (<see cref="CWikiTab"/>), find in page, and the page, its title and text on the left and its infobox on
-/// the right, its statistics a chapter at its end. What a page says is <see cref="CWiki"/>'s; it is made only while
-/// the game runs no hours (<see cref="Setup"/>'s gameBusy), kept among the last few made, and drawn every frame. F9
-/// shows and hides it, and a button on the top bar (<c>CSession</c>).
+/// the right, its statistics a chapter at its end. What a page says is <see cref="CWiki"/>'s; it is made beside the
+/// frames in the hours' place, the game held for it (<see cref="TakeMaking"/>) - a page of the mods' own at once while
+/// no hours run (<see cref="Setup"/>'s gameBusy) - kept among the last few made, and drawn every frame. F9 shows and
+/// hides it, and a button on the top bar (<c>CSession</c>).
 /// </summary>
 public sealed partial class CWikiWindow : Node
 {
@@ -286,6 +287,9 @@ public sealed partial class CWikiWindow : Node
 
 	public bool IsShown => _shown;
 
+	/// <summary>Whether the window is shown and its tab's page is still to be made: a picture of it waits (<c>--screenshot=</c>).</summary>
+	public bool PageWaits => _shown && _tabs.Count > 0 && Tab.Stale;
+
 	/// <summary>Whether its address box or its find box is being typed into: the keys are then its own.</summary>
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
 
@@ -369,18 +373,202 @@ public sealed partial class CWikiWindow : Node
 		return false;
 	}
 
-	/// <summary>A page made, and kept: only while the game runs no hours.</summary>
+	/// <summary>A page made at once, on the frame's thread, and kept: only while the game runs no hours - a page of the mods' own (<see cref="CWiki.MadeBeside"/>).</summary>
 	private CWikiPage? Build(CWikiAddress address)
 	{
 		CWikiPage? page = _wiki.Page(_simulation.State, address, _player);
+		Keep(address, _today, page);
+		return page;
+	}
+
+	/// <summary>A page made kept, the newest first, among the last so many.</summary>
+	private void Keep(CWikiAddress address, int day, CWikiPage? page)
+	{
 		_built.RemoveAll(b => b.Address.Equals(address));
-		_built.Insert(0, (address, _today, page));
+		_failures.Remove(address);
+		_built.Insert(0, (address, day, page));
 		int most = BuiltPerTab * (_tabs.Count + 1);
 		if (_built.Count > most)
 		{
 			_built.RemoveRange(most, _built.Count - most);
 		}
-		return page;
+	}
+
+	/// <summary>Whether a page made today is kept, without putting it first.</summary>
+	private bool Has(CWikiAddress address) => _built.Any(b => b.Address.Equals(address) && b.Day == _today);
+
+	/// <summary>Why the page at an address could not be made today, or null where it was not tried or was made.</summary>
+	private string? Failure(CWikiAddress address) =>
+		_failures.TryGetValue(address, out var failed) && failed.Day == _today ? failed.Why : null;
+
+	// ---- Pages made beside the frame (docs/mechanics/wiki.md, section 5) -----------------------------------------------
+
+	/// <summary>The pages that could not be made, by address, each with the day it was tried on and why: not tried again that day but on Refresh.</summary>
+	private readonly Dictionary<CWikiAddress, (int Day, string Why)> _failures = new();
+
+	/// <summary>Which page is made beside the frame next, and whether one made is still wanted.</summary>
+	private readonly CWikiMakingQueue _queue = new();
+
+	/// <summary>The page being made beside the frame, and the day it is of; null with none.</summary>
+	private CWikiMaking? _making;
+	private int _makingDay;
+
+	/// <summary>The link whose preview waits for its page this frame: a page wanted after the tab's.</summary>
+	private CWikiAddress? _previewWanted;
+
+	/// <summary>Whether a search typed while the game was held waits to be run once it is not.</summary>
+	private bool _searchOwed;
+
+	/// <summary>
+	/// The page the window wants made beside the frame now, or null: its tab's, where that is still to be made, else a
+	/// link's preview held under the mouse - neither where it is kept or failed today, or is one of the mods' own.
+	/// </summary>
+	private CWikiAddress? Wanted()
+	{
+		if (!_shown)
+		{
+			return null;
+		}
+		if (Tab.Stale && Beside(Tab.Current))
+		{
+			return Tab.Current;
+		}
+		return _previewWanted is { } preview && Beside(preview) ? preview : null;
+	}
+
+	/// <summary>Whether a page is to be made beside the frame: one of the Wiki's own, not kept or failed today.</summary>
+	private bool Beside(CWikiAddress address) => CWiki.MadeBeside(address) && !Has(address) && Failure(address) is null;
+
+	/// <summary>
+	/// After a frame is drawn, with no hour running and none started yet (<c>CSession.StartHours</c>): the page the window
+	/// wants made, as the reader the session runs beside the frames that follow in the hours' place
+	/// (<see cref="CSimulation.BeginReading"/>) - or null with none to make, and the hours go on. The mods' pages and
+	/// articles are gathered here, on the frame's thread; the reader runs no Lua and catches what it throws, for the
+	/// window to say.
+	/// </summary>
+	public Action? TakeMaking()
+	{
+		if (_making is not null || _queue.Start() is not { } address)
+		{
+			return null;
+		}
+		CWikiMaking making;
+		try
+		{
+			making = _wiki.Prepare(_simulation.State, address, _player);
+		}
+		catch (Exception failed)
+		{
+			_queue.Done(address);
+			Failed(address, _today, failed);
+			return null;
+		}
+		_making = making;
+		_makingDay = _today;
+		CWiki wiki = _wiki;
+		return () =>
+		{
+			try
+			{
+				wiki.Make(making);
+			}
+			catch (Exception failed)
+			{
+				making.Failure = failed.ToString();
+			}
+		};
+	}
+
+	/// <summary>
+	/// The page made beside the frame taken, once the session has collected its reader (the game no longer held): finished
+	/// here - what the mods' articles add, whose Lua is this thread's - and kept. One that could not be made is said on
+	/// its tab where it is still the page wanted, and let fall where it is not.
+	/// </summary>
+	private void TakeMade()
+	{
+		if (_making is not { } making || _gameBusy())
+		{
+			return;
+		}
+		_making = null;
+		bool wanted = _queue.Done(making.Address);
+		if (making.Failure is null)
+		{
+			try
+			{
+				Keep(making.Address, _makingDay, _wiki.Finish(making));
+				return;
+			}
+			catch (Exception failed)
+			{
+				making.Failure = failed.ToString();
+			}
+		}
+		GD.PushError($"Wiki: the page at {making.Address} could not be made: {making.Failure}");
+		if (wanted)
+		{
+			_failures[making.Address] = (_makingDay, FailureText(making.Failure!));
+		}
+	}
+
+	/// <summary>A page that could not be made on the frame's thread, said and kept as failed for the day.</summary>
+	private void Failed(CWikiAddress address, int day, Exception failed)
+	{
+		GD.PushError($"Wiki: the page at {address} could not be made: {failed}");
+		_failures[address] = (day, FailureText(failed.ToString()));
+	}
+
+	/// <summary>What a tab says of a page that could not be made: the first line of what was thrown.</summary>
+	private string FailureText(string thrown) =>
+		_wiki.Words.Text("WIKI_PAGE_FAILED", "The page could not be made: $WHY$", ("WHY", thrown.Split('\n')[0].Trim()));
+
+	/// <summary>
+	/// A tab's page still to be made: the one kept, else why it could not be made, else - one of the mods' own - made at
+	/// once while no hours run; else it waits to be made beside the frame (<see cref="Wanted"/>).
+	/// </summary>
+	private void Arrive(CWikiTab tab)
+	{
+		if (Kept(tab.Current, out CWikiPage? page))
+		{
+			SetPage(tab, page);
+		}
+		else if (Failure(tab.Current) is { } why)
+		{
+			SetPage(tab, null);
+			tab.Message = why;
+		}
+		else if (!CWiki.MadeBeside(tab.Current) && !_gameBusy())
+		{
+			try
+			{
+				SetPage(tab, Build(tab.Current));
+			}
+			catch (Exception failed)
+			{
+				Failed(tab.Current, _today, failed);
+			}
+		}
+	}
+
+	/// <summary>
+	/// The page area's sign that its page is being made, over the page before, which is drawn faded beneath: a turning
+	/// arc and "Loading…", at the top of the area wherever it is scrolled.
+	/// </summary>
+	private void DrawSpinner()
+	{
+		string word = _wiki.Words.Text("WIKI_LOADING", "Loading…");
+		float radius = 7f * Em, pad = 8f * Em;
+		Vec2 text = ImGui.CalcTextSize(word);
+		Vec2 size = new(radius * 2 + pad * 3 + text.X, Math.Max(radius * 2, text.Y) + pad * 2);
+		Vec2 corner = ImGui.GetWindowPos() + new Vec2(Math.Max(0, (ImGui.GetWindowWidth() - size.X) / 2), 24f * Em);
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		draw.AddRectFilled(corner, corner + size, ImGui.GetColorU32(ImGuiCol.PopupBg), 6f);
+		draw.AddRect(corner, corner + size, ImGui.GetColorU32(ImGuiCol.Border), 6f);
+		Vec2 centre = corner + new Vec2(pad + radius, size.Y / 2);
+		float turn = (float)(Time.GetTicksMsec() % 1000 / 1000.0 * Math.PI * 2);
+		draw.PathArcTo(centre, radius, turn, turn + (float)(Math.PI * 1.5), 24);
+		draw.PathStroke(ImGui.GetColorU32(Amber), ImDrawFlags.None, 2.5f * Em);
+		draw.AddText(corner + new Vec2(pad * 2 + radius * 2, (size.Y - text.Y) / 2), ImGui.GetColorU32(ImGuiCol.Text), word);
 	}
 
 	/// <summary>
@@ -503,6 +691,17 @@ public sealed partial class CWikiWindow : Node
 
 	public override void _Process(double delta)
 	{
+		// A page made beside the frames before, its reader collected: taken first, shown or not.
+		TakeMade();
+		_previewWanted = null;
+		Frame();
+		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).
+		_queue.Want(Wanted());
+	}
+
+	/// <summary>The window's frame: what it reads of the game while it may, its page set where one has come, and the window drawn.</summary>
+	private void Frame()
+	{
 		if (!_gameBusy())
 		{
 			// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
@@ -526,12 +725,19 @@ public sealed partial class CWikiWindow : Node
 		{
 			parent.MoveChild(this, -1);
 		}
-		// The page is made while the game runs no hours; meanwhile the last one is drawn.
-		if (!_gameBusy())
+		// The page is made beside the frame, the game held for it, or at once for a mod's own; meanwhile the last one is
+		// drawn, faded under a spinner once it has been waited for a moment.
+		if (Tab.Stale)
 		{
-			if (Tab.Stale)
+			Arrive(Tab);
+		}
+		// A search typed while the game was held, run now that it is not.
+		if (_searchOwed && !_gameBusy())
+		{
+			_searchOwed = false;
+			if (_searching)
 			{
-				SetPage(Tab, Build(Tab.Current));
+				AddressEdited();
 			}
 		}
 		Try();
@@ -609,15 +815,25 @@ public sealed partial class CWikiWindow : Node
 				_matchY = null;
 				_hoverNow = null;
 				long started = Stopwatch.GetTimestamp();
+				bool spinning = tab.Spinning;
+				if (spinning)
+				{
+					ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.35f);
+				}
 				if (tab.Page is not null)
 				{
 					_drawing = tab.Page;
 					DrawPage(tab.Page);
 					_drawing = null;
 				}
-				else
+				else if (!spinning)
 				{
-					Disabled(tab.Message.Length > 0 ? tab.Message : "…");
+					Disabled(tab.Message.Length > 0 && !tab.Stale ? tab.Message : "…");
+				}
+				if (spinning)
+				{
+					ImGui.PopStyleVar();
+					DrawSpinner();
 				}
 				Measure(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
 				tab.Scroll = ImGui.GetScrollY();
@@ -762,12 +978,23 @@ public sealed partial class CWikiWindow : Node
 			CWikiTab tab = _tabs[i];
 			bool open = true;
 			string title = tab.Title.Length > 30 ? tab.Title[..29].TrimEnd() + "…" : tab.Title;
+			// A tab whose page is being made, and has been a moment: its title faded after an ellipsis.
+			bool spinning = tab.Spinning;
+			if (spinning)
+			{
+				title = "… " + title;
+				ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+			}
 			// The library's own tooltip of a clipped tab is not shown: the window's below says the title already, and its address.
 			ImGuiTabItemFlags flags = ImGuiTabItemFlags.NoTooltip | (tab == _selectTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
 			bool selected = ImGui.BeginTabItem(title + "###wikitab" + tab.Id, ref open, flags);
+			if (spinning)
+			{
+				ImGui.PopStyleColor();
+			}
 			if (ImGui.IsItemHovered() || _forcedTabTip && tab == Tab)
 			{
-				Tooltip(tab.Title + "\n" + tab.Current);
+				Tooltip(tab.Title + "\n" + tab.Current + (spinning ? "\n" + _wiki.Words.Text("WIKI_LOADING", "Loading…") : ""));
 				if (ImGui.IsMouseReleased(ImGuiMouseButton.Middle))
 				{
 					close = tab;
@@ -884,13 +1111,14 @@ public sealed partial class CWikiWindow : Node
 		if (ImGui.Button(w.Text("WIKI_BAR_REFRESH", "Refresh") + "##refresh"))
 		{
 			_built.RemoveAll(b => b.Address.Equals(tab.Current));
+			_failures.Remove(tab.Current);
 			tab.Stale = true;
 		}
 		ImGui.SameLine();
 		DrawSizeMenu();
-		// Save: the page as a web page, or a picture of the window (CWikiExport).
+		// Save: the page as a web page, or a picture of the window (CWikiExport) - not the page before while one is made.
 		ImGui.SameLine();
-		Export.Draw(tab.Page, MadeOn(tab));
+		Export.Draw(tab.Stale ? null : tab.Page, MadeOn(tab));
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -907,7 +1135,12 @@ public sealed partial class CWikiWindow : Node
 		_foundIndex = -1;
 		if (_gameBusy() && !_address.StartsWith(CWikiAddress.Scheme, StringComparison.OrdinalIgnoreCase))
 		{
-			Toast(_wiki.Words.Text("WIKI_SEARCH_WAITS", "The search waits while the game runs."));
+			// Run once the game is not held; said only where hours hold it, a page being made being a moment's wait.
+			_searchOwed = true;
+			if (_making is null)
+			{
+				Toast(_wiki.Words.Text("WIKI_SEARCH_WAITS", "The search waits while the game runs."));
+			}
 		}
 		_found = _address.StartsWith(CWikiAddress.Scheme, StringComparison.OrdinalIgnoreCase) || _gameBusy() || _address.Trim().Length == 0
 			? new() : _wiki.Search(_simulation.State, _address, 10);
@@ -1282,11 +1515,24 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawPreview(CWikiAddress address, string text)
 	{
-		bool known = Kept(address, out CWikiPage? page);
-		if (!known && !_gameBusy())
+		bool known = Kept(address, out CWikiPage? page) || Failure(address) is not null;
+		if (!known && !CWiki.MadeBeside(address) && !_gameBusy())
 		{
-			page = Build(address);
+			// A mod's own page, made at once as a tab's is.
+			try
+			{
+				page = Build(address);
+			}
+			catch (Exception failed)
+			{
+				Failed(address, _today, failed);
+			}
 			known = true;
+		}
+		else if (!known)
+		{
+			// Made beside the frame, after the tab's page where that is wanted too (Wanted).
+			_previewWanted = address;
 		}
 		float width = 340 * Em;
 		ImGui.BeginTooltip();
@@ -1298,7 +1544,10 @@ public sealed partial class CWikiWindow : Node
 			ImGui.PopFont();
 			if (!known)
 			{
-				Disabled(_wiki.Words.Text("WIKI_PREVIEW_WAITS", "The preview waits while the game runs."));
+				// Hours hold it, or it is being made, or is to be: said so.
+				Disabled(_gameBusy() && _making is null
+					? _wiki.Words.Text("WIKI_PREVIEW_WAITS", "The preview waits while the game runs.")
+					: _wiki.Words.Text("WIKI_LOADING", "Loading…"));
 			}
 			ImGui.EndTooltip();
 			return;

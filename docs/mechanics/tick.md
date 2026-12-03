@@ -87,6 +87,22 @@ second, or an hour where one is longer. Measured on 2026-11-19, Germany at the t
 minute each: **Their Finest Hour 73 days a minute to 132, BlackICE 35 to 45**, 77 to 85 frames a second both
 ways (`docs/performance.md`, section 2). A run of a tenth of a second gave BlackICE nothing more.
 
+*Ours, decided 2026-12-03: the Wiki's pages are made in an hour's place.* A page of the Wiki's
+(`docs/mechanics/wiki.md`, section 5) reads the game and can take a second to make, which on the frame's thread
+stood the whole game still. So it is made on the worker instead, as **a reader beside the frame**
+(`CSimulation.BeginReading`): after a frame is drawn, where nothing runs, a page the Wiki wants is started before
+any hour - in a replay run out too, but not while an autosave waits for its frame or another game is being loaded
+in this one's place - and **no hour starts until it is collected**, a client's hours from its host neither. The
+game is held for it exactly as for hours: `IsBusy`, so `CSession.GameBusy` and everything that asks it - the HUD,
+the tooltips and the map's layers held, every event but the camera's held and given out after, a command posted
+waiting (`CSimulation.Post`), `Finish` and `Pump` waiting for it, so a save, a load or leaving the game waits. It
+is collected as the hours are, at the start of the first frame after it is done, as no hour, and the frame after
+may start hours. **The clock stands still for it**: the real time of the frames it ran beside is not owed to the
+clock (`CSession._readingBeside`), so no hour comes the sooner for it - not that a burst could, the excess over
+the threshold being dropped as above. It runs no Lua: what the mods add to a page is added on the frame's thread
+after it is collected, the game still as it was. Between machines a host making a page holds its hours, and so
+its clients', as a slow hour of its would.
+
 ## 3. What an hour does
 
 One hour, in this order. `confirmed` throughout unless marked.
