@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Units;
@@ -273,23 +274,81 @@ public static class CWikiBattlePage
 			}
 		}
 		int toldYear = -1;
-		// Days in a list, a month named once and a year where it is not the one last told: "30 October, 15 and 25 November".
+		// Days in a list, a month named once and a year where it is not the one last told: "30 October, 15 and 25 November";
+		// three days or more one after another as a span: "19 November – 7 December, 9–19 and 21–31 December", where every
+		// day had been named - forty of them for a long air attack.
 		string Days(IEnumerable<long> hours)
 		{
-			var days = hours.Select(CWikiRecord.DateOf).Distinct().ToList();
-			var items = new List<string>();
-			for (int k = 0; k < days.Count; k++)
+			var days = hours.Select(CWikiRecord.DateOf).Distinct().OrderBy(d => d.DayNumber).ToList();
+			// More than ten of them, in more than ten runs, are counted between their first and last: "95 days from 10 October 1940
+			// to 28 December 1941" - a long bombing's every few days would fill a paragraph.
+			int scattered = 0;
+			for (int k = 1; k < days.Count; k++)
 			{
-				var d = days[k];
-				bool monthEnds = k == days.Count - 1 || days[k + 1].Month != d.Month || days[k + 1].Year != d.Year;
-				string item = d.Day.ToString();
+				scattered += days[k].DayNumber == days[k - 1].DayNumber + 1 ? 0 : 1;
+			}
+			if (days.Count > 10 && scattered >= 10)
+			{
+				toldYear = days[^1].Year;
+				return w.Text("WIKI_ENG_MANY_DAYS", "$N$ days from $FROM$ to $TO$", ("N", w.Count(days.Count)), ("FROM", w.Date(days[0])), ("TO", w.Date(days[^1])));
+			}
+			var spans = new List<(CDate From, CDate To)>();
+			for (int k = 0; k < days.Count;)
+			{
+				int end = k;
+				while (end + 1 < days.Count && days[end + 1].DayNumber == days[end].DayNumber + 1)
+				{
+					end++;
+				}
+				if (end - k >= 2)
+				{
+					spans.Add((days[k], days[end]));
+				}
+				else
+				{
+					for (int j = k; j <= end; j++)
+					{
+						spans.Add((days[j], days[j]));
+					}
+				}
+				k = end + 1;
+			}
+			var items = new List<string>();
+			for (int k = 0; k < spans.Count; k++)
+			{
+				(CDate from, CDate to) = spans[k];
+				bool monthEnds = k == spans.Count - 1 || spans[k + 1].From.Month != to.Month || spans[k + 1].From.Year != to.Year;
+				string item;
+				if (from.DayNumber == to.DayNumber)
+				{
+					item = to.Day.ToString();
+				}
+				else if (from.Month == to.Month && from.Year == to.Year)
+				{
+					item = from.Day + "–" + to.Day;
+				}
+				else
+				{
+					// A span across months names both its months, whatever follows it - "28 September – 3 October, 5 and 7
+					// October" - and its first year where it ends in another, its last where that is not the one last told.
+					item = from.Day + " " + w.Month(from.Month) + (from.Year != to.Year && from.Year != toldYear ? " " + from.Year : "")
+						+ " – " + to.Day + " " + w.Month(to.Month);
+					toldYear = from.Year != to.Year ? from.Year : toldYear;
+					if (to.Year != toldYear)
+					{
+						item += " " + to.Year;
+						toldYear = to.Year;
+					}
+					items.Add(item);
+					continue;
+				}
 				if (monthEnds)
 				{
-					item += " " + w.Month(d.Month);
-					if (d.Year != toldYear)
+					item += " " + w.Month(to.Month);
+					if (to.Year != toldYear)
 					{
-						item += " " + d.Year;
-						toldYear = d.Year;
+						item += " " + to.Year;
+						toldYear = to.Year;
 					}
 				}
 				items.Add(item);

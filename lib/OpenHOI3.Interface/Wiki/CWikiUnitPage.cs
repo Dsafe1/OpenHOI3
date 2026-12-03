@@ -296,7 +296,8 @@ public static class CWikiUnitPage
 			page.Sections.Add(section);
 		}
 
-		// Its battles, by when each began, with what it lost in each - a fleet's ships sunk and lost, and its damage - and a total.
+		// Its battles, the latest first - what a reader of a unit still fighting looks for - with what it lost in each - a
+		// fleet's ships sunk and lost, and its damage - and a total.
 		if (byBattle.Count > 0)
 		{
 			var table = new CWikiTable { Sortable = true, Cap = 15 };
@@ -315,7 +316,7 @@ public static class CWikiUnitPage
 				}
 				table.Columns.Add((men ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true));
 			}
-			foreach (var pair in byBattle.OrderBy(p => r.Eng(p.Key).Start).ThenBy(p => p.Key))
+			foreach (var pair in byBattle.OrderByDescending(p => r.Eng(p.Key).Start).ThenByDescending(p => p.Key))
 			{
 				string result = Result(r, pair.Key, pair.Value.Camp);
 				string side = Side(w, pair.Value.Camp);
