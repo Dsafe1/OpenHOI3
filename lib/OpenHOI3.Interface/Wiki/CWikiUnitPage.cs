@@ -596,12 +596,18 @@ public static class CWikiUnitPage
 			EUnitRemoval.Annexed => ("WIKI_END_ANNEXED", "It was lost when its country was annexed, on $DATE$."),
 			EUnitRemoval.Exiled => ("WIKI_END_EXILED", "It was lost when its government went into exile, on $DATE$."),
 			EUnitRemoval.Stranded => ("WIKI_END_STRANDED", "It was lost stranded at sea$AT$ on $DATE$, with nothing to carry it."),
-			_ => ("WIKI_END_OTHER", "It left the game$AT$ on $DATE$."),
+			EUnitRemoval.PassengerLost => ("WIKI_END_PASSENGER", "It was lost$AT$ on $DATE$ with the ships or aircraft carrying it."),
+			EUnitRemoval.Landless => ("WIKI_END_LANDLESS", "It was lost$AT$ on $DATE$, its country holding no ground left for it."),
+			EUnitRemoval.BaseLost => ("WIKI_END_BASE_LOST", "It was lost with its base$AT$ on $DATE$."),
+			EUnitRemoval.AirLostAwayFromBase => ("WIKI_END_AWAY", "It was lost away from any base$AT$ on $DATE$."),
+			EUnitRemoval.RebelsGone => ("WIKI_END_REBELS", "It dispersed$AT$ on $DATE$, as its rising ended."),
+			EUnitRemoval.Script => ("WIKI_END_SCRIPT", "It was removed by an event$AT$ on $DATE$."),
+			_ => ("WIKI_END_OTHER", "Its service ended$AT$ on $DATE$."),
 		};
 		return w.Text(key, english, ("AT", at), ("DATE", date));
 	}
 
-	/// <summary>Why a unit left the game, in words.</summary>
+	/// <summary>Why a unit's service ended, in words - every reason its own, the unknown one "Out of service", never the game's.</summary>
 	public static string Why(CWikiWords w, EUnitRemoval reason) => reason switch
 	{
 		EUnitRemoval.Merged => w.Text("WIKI_WHY_MERGED", "Merged"),
@@ -613,7 +619,13 @@ public static class CWikiUnitPage
 		EUnitRemoval.Annexed => w.Text("WIKI_WHY_ANNEXED", "Lost when its country was annexed"),
 		EUnitRemoval.Exiled => w.Text("WIKI_WHY_EXILED", "Lost when its government went into exile"),
 		EUnitRemoval.Stranded => w.Text("WIKI_WHY_STRANDED", "Lost stranded at sea"),
-		_ => w.Text("WIKI_WHY_OTHER", "Left the game"),
+		EUnitRemoval.PassengerLost => w.Text("WIKI_WHY_PASSENGER", "Lost with the ships or aircraft carrying it"),
+		EUnitRemoval.Landless => w.Text("WIKI_WHY_LANDLESS", "Lost, its country holding no ground left for it"),
+		EUnitRemoval.BaseLost => w.Text("WIKI_WHY_BASE_LOST", "Lost with its base"),
+		EUnitRemoval.AirLostAwayFromBase => w.Text("WIKI_WHY_AWAY", "Lost away from any base"),
+		EUnitRemoval.RebelsGone => w.Text("WIKI_WHY_REBELS", "Dispersed as its rising ended"),
+		EUnitRemoval.Script => w.Text("WIKI_WHY_SCRIPT", "Removed by an event"),
+		_ => w.Text("WIKI_WHY_OTHER", "Out of service"),
 	};
 
 	/// <summary>A battle's dates as a table's cell gives them: "2–17 Sep 1939", or "1 Jan 1936 – present" for one still fought.</summary>

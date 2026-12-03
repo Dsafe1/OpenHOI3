@@ -564,7 +564,7 @@ public static class CWikiOobPage
 		EUnitRemoval.RebelsGone => w.Text("WIKI_OOB_GONE_REBELS", "gone as its rising ended"),
 		EUnitRemoval.Script => w.Text("WIKI_OOB_GONE_SCRIPT", "removed by an event"),
 		EUnitRemoval.Stranded => w.Text("WIKI_OOB_GONE_STRANDED", "lost stranded at sea"),
-		_ => w.Text("WIKI_OOB_GONE_OTHER", "left the game"),
+		_ => w.Text("WIKI_OOB_GONE_OTHER", "taken out of service"),
 	};
 
 	/// <summary>
