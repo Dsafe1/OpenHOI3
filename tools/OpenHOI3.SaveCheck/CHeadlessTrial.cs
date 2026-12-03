@@ -20,9 +20,10 @@ using OpenHOI3.Sim.Units;
 /// Stage 2's run: a new game with the install's Lua and nobody playing, run hour by hour from the start to a year's
 /// first day, with nothing given to it by hand:
 ///
-///   OpenHOI3.SaveCheck headless &lt;install folder&gt; [until year or date] [from=DATE] [savegame ...]
+///   OpenHOI3.SaveCheck headless &lt;install folder&gt; [until year or date] [from=DATE | load=FILE] [savegame ...]
 ///
-/// 1948 with none given; from= makes the game at a later bookmark's date. Twice a year it writes each great power's
+/// 1948 with none given; from= makes the game at a later bookmark's date, and load= plays the game of a save of ours
+/// on where a new one would be made. Twice a year it writes each great power's
 /// figures and the world's; every day it looks for a stockpile or a manpower below nought; at the end it tells how
 /// long each year took, what fired, what the Lua failed and what of the script met something not built. Given savegames of the same start, it sets every country's
 /// stockpile, manpower, officers, influence and technology beside each save as the run reaches its hour. A run that
@@ -36,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -65,8 +66,22 @@ internal static class CHeadlessTrial
 		bool monthly = args.Contains("monthly");
 		var armyMarks = new Dictionary<int, (bool Retreating, int Destination)>();
 		string? inspect = args.FirstOrDefault(a => a.StartsWith("inspect=", StringComparison.Ordinal))?["inspect=".Length..];
+		// load=FILE: the game of a save of ours played on, nobody playing, where a new game would be made - a headless
+		// run's own save of an earlier day taken further. The save of its first day is the file itself and is not written.
+		string? loadFrom = args.FirstOrDefault(a => a.StartsWith("load=", StringComparison.Ordinal))?["load=".Length..];
+		if (loadFrom is not null && from is not null)
+		{
+			Console.Error.WriteLine("load= plays a save on and from= makes a new game: give one of them");
+			return 2;
+		}
+		if (loadFrom is not null && !File.Exists(loadFrom))
+		{
+			Console.Error.WriteLine($"no save at '{loadFrom}'");
+			return 2;
+		}
 		var saves = new List<(long Hour, string Path)>();
-		foreach (string path in args.Skip(2).Where(a => a.EndsWith(".hoi3", StringComparison.OrdinalIgnoreCase)))
+		foreach (string path in args.Skip(2).Where(a => a.EndsWith(".hoi3", StringComparison.OrdinalIgnoreCase)
+			&& !a.StartsWith("load=", StringComparison.Ordinal)))
 		{
 			ClausewitzNode head = ClausewitzParser.ParseFile(path);
 			if (TryHour(head.GetString("date"), out long hour))
@@ -84,7 +99,14 @@ internal static class CHeadlessTrial
 		CMap map = CMap.Load(directories, warnings.Add);
 		var luaReports = new List<string>();
 		using var scripts = new CAiScripts(directories, luaReports.Add);
-		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from);
+		CGameState state = loadFrom is null
+			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from)
+			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts, warnings.Add).State;
+		if (end <= state.Date)
+		{
+			Console.Error.WriteLine($"the run would end on {end}, not after its start on {state.Date}: give an end after it");
+			return 2;
+		}
 		state.Played.Clear();
 		state.ScriptReport = new CScriptReport();
 		// enhanced, without=NAME: the game played by other rules than its folders' from its first hour on - the new game
@@ -126,7 +148,7 @@ internal static class CHeadlessTrial
 		int journalArea = args.FirstOrDefault(a => a.StartsWith("journalarea=", StringComparison.Ordinal)) is { } areaArgument
 			? int.Parse(areaArgument["journalarea=".Length..], CultureInfo.InvariantCulture) : 0;
 		var simulation = new CSimulation(state);
-		Console.WriteLine($"a new game, {state.Date}, nobody playing, loaded in {loading.ElapsedMilliseconds} ms; " +
+		Console.WriteLine($"{(loadFrom is null ? "a new game" : $"the game of {Path.GetFileName(loadFrom)}")}, {state.Date}, nobody playing, loaded in {loading.ElapsedMilliseconds} ms; " +
 			$"the Lua with {scripts.Failures} errors, {warnings.Count} warnings while loading");
 		foreach (string warning in warnings.Take(20))
 		{
@@ -221,7 +243,10 @@ internal static class CHeadlessTrial
 			}
 			Console.WriteLine($"SAVE {state.Date} {new FileInfo(path).Length} bytes, written in {writing.ElapsedMilliseconds} ms{recording}");
 		}
-		SaveYear();
+		if (loadFrom is null)
+		{
+			SaveYear();
+		}
 		var clock = Stopwatch.StartNew();
 		var yearClock = Stopwatch.StartNew();
 

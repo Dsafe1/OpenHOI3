@@ -710,6 +710,15 @@ of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a
 quarterly=pr5_observer`, on the Wiki's branch before it landed, gave 21 saves, 29 MB growing to 62 MB, the run
 2,081 s with no error of the Lua's.
 
+**`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
+save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
+itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE
+game run from 1936 with `saves=` and `quarterly=main_observer` was played on to 1 January 1942 with the same two
+switches: loaded in 15 s, the year run in 787 s where 1940 took 584 s in the run that wrote it, no error of the Lua's
+and nothing below nought, four more saves of 62 MB to 70 MB. The loaded game told 70 countries holding their capital,
+11 wars and 986 trade routes as the first run's look of that day had, and an IC of 4,632 where that look had 4,719
+and 5,711 units where it had 5,697 - **not looked into**.
+
 **An invasion an event loads, followed through the quarterly saves** (2026-12-03, `mechanics/units.md`, "A file of units
 as a game runs"): the same run to 1940.7.1 with `quarterly=fix`. Germany took `GER_landing_norway` on 10 April 1940, and
 on 1 July none of the 24 units it puts aboard stood at sea: they had come ashore - the Wiki's pages of the save
