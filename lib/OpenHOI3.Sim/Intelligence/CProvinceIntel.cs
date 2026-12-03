@@ -46,7 +46,9 @@ public static class CProvinceIntel
 		}
 		List<int>[] lists = Lists(state);
 
-		// The neighbours: land beside land a country holds, and beside a foreign unit.
+		// The neighbours: land beside land a country holds, and beside a foreign unit. A province is raised once for a
+		// run of neighbours one country holds - most of the map - the same raise again changing nothing.
+		var raisedFor = new int[state.Provinces.Count];
 		foreach (CProvince province in state.Provinces)
 		{
 			if (province.Id == 0 || province.IsSea)
@@ -62,8 +64,9 @@ public static class CProvinceIntel
 				{
 					continue;
 				}
-				if (controller is not null)
+				if (controller is not null && raisedFor[beside.Id] != controller.Index + 1)
 				{
+					raisedFor[beside.Id] = controller.Index + 1;
 					RaiseWithList(beside, controller.Index, Beside, lists);
 				}
 				// The beside province's encryption only where a unit stands here to be weighed against it.

@@ -33,13 +33,22 @@ public sealed class CRadarIntel
 
 	private readonly CGameState _state;
 	private readonly List<int>[] _lists;
-	private readonly List<CCountry> _listening = new();
+	private readonly List<CListener> _listening = new();
+	private readonly long[] _encryption;
 	private readonly long _range;
 	private readonly long _radio;
 	private readonly bool _efficiency;
 
 	/// <summary>A country's sum of the technologies' effect, which the original reads nowhere.</summary>
 	public const string RadarEfficiency = "radar_efficiency";
+
+	/// <summary>
+	/// A country with listening stations and what a rebuild asks of it for every province, found once: its decryption,
+	/// its two boosts, its radar efficiency, and its radar provinces with a radar that works, each with its level, in
+	/// the order of its list.
+	/// </summary>
+	private sealed record CListener(CCountry Country, long Decryption, long LandBoost, long NavalBoost, long Efficiency,
+		CProvince[] Radars, long[] Levels);
 
 	public CRadarIntel(CGameState state, List<int>[] lists)
 	{
@@ -51,12 +60,28 @@ public sealed class CRadarIntel
 			? state.Defines[CManpower.MilitarySection, BaseRadioStrength].Raw
 			: 0;
 		CCountryFacts facts = CCountryFacts.Of(state);
+		_encryption = new long[state.Countries.Count];
 		foreach (CCountry country in state.Countries)
 		{
+			_encryption[country.Index] = country.Technology[CProvinceIntel.Encryption].Raw;
 			if (facts.OwnedCount(country.Tag) > 0 && country.Technology[CTechnology.ListeningStation].Raw > 0
 				&& country.RadarProvinces.Count > 0)
 			{
-				_listening.Add(country);
+				var radars = new List<CProvince>();
+				var levels = new List<long>();
+				foreach (int id in country.RadarProvinces)
+				{
+					CProvince radar = state.Province(id);
+					long level = radar.Modifier[CRadarCover.RadarLevel].Raw;
+					if (level > 0)
+					{
+						radars.Add(radar);
+						levels.Add(level);
+					}
+				}
+				_listening.Add(new CListener(country, country.Technology[CProvinceIntel.Decryption].Raw,
+					country.Modifier[LandBoost].Raw / 1000, country.Modifier[NavalBoost].Raw / 1000,
+					Math.Max(0, 1000 + country.Technology[RadarEfficiency].Raw), radars.ToArray(), levels.ToArray()));
 			}
 		}
 	}
@@ -68,13 +93,14 @@ public sealed class CRadarIntel
 		{
 			return;
 		}
-		long encryption = _state.Country(province.Controller)?.Technology[CProvinceIntel.Encryption].Raw ?? 0;
+		long encryption = _state.Country(province.Controller) is { } holder ? _encryption[holder.Index] : 0;
 		long visibility = -1;
-		foreach (CCountry country in _listening)
+		foreach (CListener listener in _listening)
 		{
-			long lead = country.Technology[CProvinceIntel.Decryption].Raw - encryption;
+			CCountry country = listener.Country;
+			long lead = listener.Decryption - encryption;
 			long step = lead < 0 ? -1 : lead == 0 ? 0 : Math.Max(1, lead * 10000 / 1000 / 1000);
-			long boost = country.Modifier[province.IsSea ? NavalBoost : LandBoost].Raw / 1000;
+			long boost = province.IsSea ? listener.NavalBoost : listener.LandBoost;
 			int near = (int)Math.Clamp(step + 2 + boost, 0, MostSeen);
 			if (province.Intel[country.Index] >= near)
 			{
@@ -84,19 +110,14 @@ public sealed class CRadarIntel
 			{
 				visibility = Visibility(_state, province, _radio);
 			}
-			foreach (int id in country.RadarProvinces)
+			for (int at = 0; at < listener.Radars.Length; at++)
 			{
-				CProvince radar = _state.Province(id);
-				long level = radar.Modifier[CRadarCover.RadarLevel].Raw;
-				if (level <= 0)
-				{
-					continue;
-				}
-				long reach = level * (_range * visibility / 1000) / 1000;
+				CProvince radar = listener.Radars[at];
+				long reach = listener.Levels[at] * (_range * visibility / 1000) / 1000;
 				if (_efficiency)
 				{
 					// An enhanced game's fix: the reach longer by the country's radar efficiency.
-					reach = reach * Math.Max(0, 1000 + country.Technology[RadarEfficiency].Raw) / 1000;
+					reach = reach * listener.Efficiency / 1000;
 				}
 				long radius = NearRing * reach / 1000 / 1000;
 				if (CMapDistance.Squared(province, radar, _state.MapWidth) < radius * radius)
