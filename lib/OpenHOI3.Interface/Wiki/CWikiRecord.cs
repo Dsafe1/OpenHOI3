@@ -99,12 +99,14 @@ public sealed class CWikiRecord
 	{
 		if (_unitKinds is null)
 		{
-			_unitKinds = new();
+			// Filled, then kept: a read that throws half way leaves no half-made cache behind.
+			var kinds = new Dictionary<int, EUnitKind>();
 			CPlaythroughTable created = T("unit_created");
 			for (int row = 0; row < created.Count; row++)
 			{
-				_unitKinds.TryAdd(created[row, C(created, "unit")], (EUnitKind)created[row, C(created, "kind")]);
+				kinds.TryAdd(created[row, C(created, "unit")], (EUnitKind)created[row, C(created, "kind")]);
 			}
+			_unitKinds = kinds;
 		}
 		return _unitKinds.TryGetValue(unit, out var kind) ? kind : EUnitKind.Division;
 	}
@@ -165,17 +167,18 @@ public sealed class CWikiRecord
 	{
 		if (_unitNames is null)
 		{
-			_unitNames = new Dictionary<int, string>();
+			var names = new Dictionary<int, string>();
 			CPlaythroughTable created = T("unit_created");
 			for (int row = 0; row < created.Count; row++)
 			{
-				_unitNames.TryAdd(created[row, C(created, "unit")], Text(created[row, C(created, "name")]));
+				names.TryAdd(created[row, C(created, "unit")], Text(created[row, C(created, "name")]));
 			}
 			CPlaythroughTable renamed = T("unit_renamed");
 			for (int row = 0; row < renamed.Count; row++)
 			{
-				_unitNames[renamed[row, C(renamed, "unit")]] = Text(renamed[row, C(renamed, "name")]);
+				names[renamed[row, C(renamed, "unit")]] = Text(renamed[row, C(renamed, "name")]);
 			}
+			_unitNames = names;
 		}
 		// A mod's names may carry the game's colour codes ("§Y2. Infanterie-Division§W"): a page names it without them.
 		return _unitNames.TryGetValue(id, out string? name) && name.Length > 0 ? (name.Contains('§') ? Clean(name) : name) : $"#{id}";
@@ -246,15 +249,16 @@ public sealed class CWikiRecord
 	{
 		if (_divisions is null)
 		{
-			_divisions = new HashSet<int>();
+			var divisions = new HashSet<int>();
 			CPlaythroughTable created = T("unit_created");
 			for (int row = 0; row < created.Count; row++)
 			{
 				if ((EUnitKind)created[row, C(created, "kind")] == EUnitKind.Division)
 				{
-					_divisions.Add(created[row, C(created, "unit")]);
+					divisions.Add(created[row, C(created, "unit")]);
 				}
 			}
+			_divisions = divisions;
 		}
 		return _divisions.Contains(unit);
 	}
@@ -266,17 +270,18 @@ public sealed class CWikiRecord
 	{
 		if (_brigades is null)
 		{
-			_brigades = new();
+			var brigades = new Dictionary<int, (string Name, string Type)>();
 			CPlaythroughTable created = T("brigade_created");
 			for (int row = 0; row < created.Count; row++)
 			{
-				_brigades.TryAdd(created[row, C(created, "brigade")], (Text(created[row, C(created, "name")]), Text(created[row, C(created, "type")])));
+				brigades.TryAdd(created[row, C(created, "brigade")], (Text(created[row, C(created, "name")]), Text(created[row, C(created, "type")])));
 			}
 			CPlaythroughTable sunk = T("ship_sunk");
 			for (int row = 0; row < sunk.Count; row++)
 			{
-				_brigades.TryAdd(sunk[row, C(sunk, "brigade")], ("", Text(sunk[row, C(sunk, "type")])));
+				brigades.TryAdd(sunk[row, C(sunk, "brigade")], ("", Text(sunk[row, C(sunk, "type")])));
 			}
+			_brigades = brigades;
 		}
 		return _brigades.TryGetValue(id, out var b) ? b : ("", "");
 	}
@@ -466,17 +471,18 @@ public sealed class CWikiRecord
 	{
 		if (_control is null)
 		{
-			_control = new Dictionary<int, List<(long, string, string)>>();
+			var control = new Dictionary<int, List<(long, string, string)>>();
 			CPlaythroughTable t = T("province_controller");
 			for (int row = 0; row < t.Count; row++)
 			{
 				int p = t[row, C(t, "province")];
-				if (!_control.TryGetValue(p, out var list))
+				if (!control.TryGetValue(p, out var list))
 				{
-					_control[p] = list = new List<(long, string, string)>();
+					control[p] = list = new List<(long, string, string)>();
 				}
 				list.Add((t.Hours[row], Text(t[row, C(t, "from")]), Text(t[row, C(t, "to")])));
 			}
+			_control = control;
 		}
 		return _control.GetValueOrDefault(province) ?? new();
 	}
@@ -487,6 +493,27 @@ public sealed class CWikiRecord
 		{
 			return;
 		}
+		// The names are worked out from the engagements as they are filled in (Name), so the cache is set first; a read that
+		// throws half way empties it all again rather than leave half a cache to be read as whole.
+		try
+		{
+			Fill();
+		}
+		catch
+		{
+			_engagements = null;
+			_battleOf.Clear();
+			_battles.Clear();
+			_camp.Clear();
+			_names.Clear();
+			_numbered.Clear();
+			_countries.Clear();
+			throw;
+		}
+	}
+
+	private void Fill()
+	{
 		_engagements = new Dictionary<int, CEngagement>();
 		CPlaythroughTable started = T("battle_started"), ended = T("battle_ended"), countries = T("battle_country");
 		var ends = new Dictionary<int, int>();
@@ -951,7 +978,7 @@ public sealed class CWikiRecord
 	{
 		if (_divisionKm is null)
 		{
-			_divisionKm = new();
+			var km = new Dictionary<int, double>();
 			CPlaythroughTable moved = T("unit_moved"), created = T("unit_created");
 			var last = new Dictionary<int, int>();
 			for (int row = 0; row < created.Count; row++)
@@ -967,10 +994,11 @@ public sealed class CWikiRecord
 				if (last.TryGetValue(unit, out int was))
 				{
 					int to = moved[row, C(moved, "province")];
-					_divisionKm[unit] = _divisionKm.GetValueOrDefault(unit) + Km(was, to);
+					km[unit] = km.GetValueOrDefault(unit) + Km(was, to);
 					last[unit] = to;
 				}
 			}
+			_divisionKm = km;
 		}
 		return _divisionKm;
 	}
@@ -998,16 +1026,17 @@ public sealed class CWikiRecord
 	{
 		if (_firstTo is null)
 		{
-			_firstTo = new();
+			var firstTo = new Dictionary<(string Technology, int Level), string>();
 			CPlaythroughTable tech = T("technology");
 			long start = Began + CGameState.HoursPerDay;
 			for (int row = 0; row < tech.Count; row++)
 			{
 				if (tech.Hours[row] >= start)
 				{
-					_firstTo.TryAdd((Text(tech[row, C(tech, "technology")]), tech[row, C(tech, "level")]), Text(tech[row, C(tech, "country")]));
+					firstTo.TryAdd((Text(tech[row, C(tech, "technology")]), tech[row, C(tech, "level")]), Text(tech[row, C(tech, "country")]));
 				}
 			}
+			_firstTo = firstTo;
 		}
 		return _firstTo.Where(p => p.Value == tag).Select(p => p.Key).ToList();
 	}
@@ -1336,7 +1365,7 @@ public sealed class CWikiRecord
 	{
 		if (_menByEngagement is null)
 		{
-			_menByEngagement = new();
+			var menBy = new Dictionary<int, Dictionary<string, long>>();
 			CPlaythroughTable units = T("battle_unit");
 			void Add(int number, string owner, int unit, long lost)
 			{
@@ -1344,9 +1373,9 @@ public sealed class CWikiRecord
 				{
 					return;
 				}
-				if (!_menByEngagement.TryGetValue(number, out var byOwner))
+				if (!menBy.TryGetValue(number, out var byOwner))
 				{
-					_menByEngagement[number] = byOwner = new();
+					menBy[number] = byOwner = new();
 				}
 				byOwner[owner] = byOwner.GetValueOrDefault(owner) + Men(lost);
 			}
@@ -1361,6 +1390,7 @@ public sealed class CWikiRecord
 					Add(open.Battle, u.Owner, u.Unit, u.Lost);
 				}
 			}
+			_menByEngagement = menBy;
 		}
 		return _menByEngagement.TryGetValue(engagement, out var men) ? men.GetValueOrDefault(country) : 0;
 	}
@@ -1575,7 +1605,7 @@ public sealed class CWikiRecord
 	{
 		if (_pocketTables is null)
 		{
-			_pocketTables = new();
+			var pocketTables = new Dictionary<string, CPlaythroughTable>();
 			CPlaythroughTable started = Record.TableNamed("pocket_started")!;
 			var risings = new HashSet<int>();
 			var holders = new Dictionary<int, string>();
@@ -1628,8 +1658,9 @@ public sealed class CWikiRecord
 					}
 					kept.Add(table.Hours[row], figures);
 				}
-				_pocketTables[table.Name] = kept;
+				pocketTables[table.Name] = kept;
 			}
+			_pocketTables = pocketTables;
 		}
 		return _pocketTables.TryGetValue(name, out var only) ? only : Record.TableNamed(name)!;
 	}
@@ -1755,16 +1786,17 @@ public sealed class CWikiRecord
 	{
 		if (_held is null)
 		{
-			_held = new HashSet<int>();
+			var held = new HashSet<int>();
 			CPlaythroughTable created = T("brigade_created"), moved = T("brigade_moved");
 			for (int row = 0; row < created.Count; row++)
 			{
-				_held.Add(created[row, C(created, "unit")]);
+				held.Add(created[row, C(created, "unit")]);
 			}
 			for (int row = 0; row < moved.Count; row++)
 			{
-				_held.Add(moved[row, C(moved, "to")]);
+				held.Add(moved[row, C(moved, "to")]);
 			}
+			_held = held;
 		}
 		return _held.Contains(unit);
 	}
@@ -1827,18 +1859,19 @@ public sealed class CWikiRecord
 	{
 		if (_live is null)
 		{
-			_live = new Dictionary<int, CUnit>();
+			var live = new Dictionary<int, CUnit>();
 			foreach (CCountry country in State.Countries)
 			{
 				foreach (CUnit u in country.AllUnits())
 				{
-					_live.TryAdd(u.Id, u);
+					live.TryAdd(u.Id, u);
 				}
 				foreach (CUnit u in country.LentUnits)
 				{
-					_live.TryAdd(u.Id, u);
+					live.TryAdd(u.Id, u);
 				}
 			}
+			_live = live;
 		}
 		return _live.GetValueOrDefault(unit);
 	}
@@ -1892,7 +1925,8 @@ public sealed class CWikiRecord
 	{
 		if (_taken is null)
 		{
-			_taken = new();
+			// Filled, then kept: a read that throws half way leaves no half-made cache behind.
+			var takenBy = new Dictionary<int, List<(long Hour, int Province, string From)>>();
 			CPlaythroughTable control = T("province_controller"), moved = T("unit_moved"), created = T("unit_created"), owners = T("unit_owner");
 			int movedUnit = C(moved, "unit"), movedProvince = C(moved, "province");
 			for (int row = 0; row < control.Count; row++)
@@ -1914,14 +1948,15 @@ public sealed class CWikiRecord
 						: created.Where(C(created, "unit"), mover).Select(c => created[c, C(created, "owner")]).FirstOrDefault();
 					if (owner == to)
 					{
-						if (!_taken.TryGetValue(mover, out var list))
+						if (!takenBy.TryGetValue(mover, out var list))
 						{
-							_taken[mover] = list = new();
+							takenBy[mover] = list = new();
 						}
 						list.Add((hour, province, Text(control[row, C(control, "from")])));
 					}
 				}
 			}
+			_taken = takenBy;
 		}
 		return _taken.TryGetValue(unit, out var taken) ? taken : new();
 	}
@@ -1937,12 +1972,13 @@ public sealed class CWikiRecord
 	{
 		if (_theatreHeadquarters is null)
 		{
-			_theatreHeadquarters = new();
+			var headquarters = new Dictionary<(long Hour, int Country, int Theatre), int>();
 			CPlaythroughTable months = T("theatre_month");
 			for (int row = 0; row < months.Count; row++)
 			{
-				_theatreHeadquarters[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")])] = months[row, C(months, "headquarters")];
+				headquarters[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")])] = months[row, C(months, "headquarters")];
 			}
+			_theatreHeadquarters = headquarters;
 		}
 		return _theatreHeadquarters.GetValueOrDefault((hour, country, theatre));
 	}
@@ -1955,15 +1991,16 @@ public sealed class CWikiRecord
 	{
 		if (_frontEnemies is null)
 		{
-			_frontEnemies = new();
+			var enemies = new Dictionary<(long Hour, int Country, int Theatre, int Front), int>();
 			CPlaythroughTable months = T("front_month");
 			for (int row = 0; row < months.Count; row++)
 			{
 				if (months[row, C(months, "hot")] != 0)
 				{
-					_frontEnemies[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")], months[row, C(months, "front")])] = months[row, C(months, "enemy")];
+					enemies[(months.Hours[row], months[row, C(months, "country")], months[row, C(months, "theatre")], months[row, C(months, "front")])] = months[row, C(months, "enemy")];
 				}
 			}
+			_frontEnemies = enemies;
 		}
 		return _frontEnemies.GetValueOrDefault((hour, country, theatre, front));
 	}
@@ -2001,8 +2038,9 @@ public sealed class CWikiRecord
 		{
 			return;
 		}
-		_commandRows = new();
-		_commandStrength = new();
+		// Filled, then kept: a read that throws half way leaves no half-made cache behind.
+		var commandRows = new Dictionary<int, List<int>>();
+		var commandStrength = new Dictionary<int, SortedDictionary<long, long>>();
 		CPlaythroughTable created = T("unit_created"), parents = T("unit_parent"), units = T("battle_unit"), months = T("unit_month");
 		int madeUnit = C(created, "unit"), madeParent = C(created, "parent"), movedUnit = C(parents, "unit"), movedTo = C(parents, "to");
 		int rowUnit = C(units, "unit"), monthUnit = C(months, "unit"), monthStrength = C(months, "strength");
@@ -2043,9 +2081,9 @@ public sealed class CWikiRecord
 				{
 					foreach (int hq in Above(unit))
 					{
-						if (!_commandRows.TryGetValue(hq, out var rows))
+						if (!commandRows.TryGetValue(hq, out var rows))
 						{
-							_commandRows[hq] = rows = new();
+							commandRows[hq] = rows = new();
 						}
 						rows.Add(u);
 					}
@@ -2059,9 +2097,9 @@ public sealed class CWikiRecord
 				{
 					foreach (int hq in Above(unit))
 					{
-						if (!_commandStrength.TryGetValue(hq, out var series))
+						if (!commandStrength.TryGetValue(hq, out var series))
 						{
-							_commandStrength[hq] = series = new();
+							commandStrength[hq] = series = new();
 						}
 						series[hour] = series.GetValueOrDefault(hour) + months[m, monthStrength];
 					}
@@ -2069,5 +2107,7 @@ public sealed class CWikiRecord
 				m++;
 			}
 		}
+		_commandStrength = commandStrength;
+		_commandRows = commandRows;
 	}
 }
