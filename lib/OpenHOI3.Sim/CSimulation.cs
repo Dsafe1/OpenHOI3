@@ -626,4 +626,27 @@ public sealed class CSimulation
 		PumpCore();
 		profile?.AddHour(Stopwatch.GetTimestamp() - began, State.Hour == 0);
 	}
+
+	/// <summary>
+	/// A reader of the game beside the frame, in an hour's place - the Wiki making a page (<c>docs/mechanics/tick.md</c>,
+	/// section 2): <paramref name="read"/> runs on a worker and no hour runs with it, and until <see cref="Collect"/> takes
+	/// it the game is held as it is for hours - <see cref="IsBusy"/>, nothing outside reads it, a command posted waits,
+	/// <see cref="Finish"/> and <see cref="Pump"/> wait for it. It may only read the game, and is to catch what it throws:
+	/// a throw is thrown again by the collecting. Collected, it counts as no hour.
+	/// </summary>
+	public void BeginReading(Action read)
+	{
+		if (_running is not null)
+		{
+			throw new InvalidOperationException("an hour is already running beside the frame");
+		}
+		_beside = true;
+		_toldBeside = false;
+		_running = Task.Run(() =>
+		{
+			_runningThread = Environment.CurrentManagedThreadId;
+			read();
+			return 0;
+		});
+	}
 }

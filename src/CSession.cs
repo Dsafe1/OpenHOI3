@@ -2050,6 +2050,13 @@ public partial class CSession : Node
 		int hours = CollectHours(finish: false);
 		double simulation = hours > 0 ? _simulation.LastRunMilliseconds : 0;
 		bool busy = _simulation.IsBusy;
+		// The clock stood still while the Wiki made a page beside the frames: the time it took is not owed to it, so no
+		// hour comes the sooner for it (docs/mechanics/tick.md, section 2).
+		if (_readingBeside)
+		{
+			_owedSeconds = 0;
+			_readingBeside = busy;
+		}
 		HoldInterface(busy);
 		if (busy)
 		{
@@ -2910,14 +2917,31 @@ public partial class CSession : Node
 	/// <summary>Real time owed to the clock since hours were last started: a frame's, or every frame's an hour ran beside.</summary>
 	private double _owedSeconds;
 
+	/// <summary>Whether what runs beside the frame is the Wiki making a page (<see cref="CSimulation.BeginReading"/>), whose time the clock is not owed.</summary>
+	private bool _readingBeside;
+
 	/// <summary>
 	/// After a frame is drawn, with nothing running and the replay not run out: the hours the time owed makes due started
 	/// beside the frames that follow (<see cref="CSimulation.BeginAdvance"/>) - drawn first, so that nothing drawing this
-	/// frame reads the game while they run - or, with none due, the orders given run here.
+	/// frame reads the game while they run - or, with none due, the orders given run here. A page the Wiki wants made
+	/// goes first, in the hours' place (<see cref="CSimulation.BeginReading"/>).
 	/// </summary>
 	private void StartHours()
 	{
-		if (_simulation.IsBusy || _replayEnded || !IsInsideTree())
+		if (_simulation.IsBusy || !IsInsideTree())
+		{
+			return;
+		}
+		// A page the Wiki wants made is made beside the frames that follow in the hours' place, the game held for it as for
+		// them, and no hour starts until it is collected (docs/mechanics/tick.md, section 2) - in a replay run out too, and
+		// not while an autosave waits or another game is being loaded in this one's place.
+		if (!_heldAutosaves.Waiting && Net is not { Loading: true } && _wikiView?.TakeMaking() is { } making)
+		{
+			_readingBeside = true;
+			_simulation.BeginReading(making);
+			return;
+		}
+		if (_replayEnded)
 		{
 			return;
 		}
@@ -2966,7 +2990,10 @@ public partial class CSession : Node
 		}
 	}
 
-	/// <summary>Whether the game is the hours' running beside the frame: nothing may read it until they are collected.</summary>
+	/// <summary>
+	/// Whether the game is the hours' running beside the frame, or the Wiki's making a page in their place: nothing may
+	/// read it until they are collected.
+	/// </summary>
 	public bool GameBusy => _simulation?.IsBusy == true;
 
 	/// <summary>
@@ -4157,9 +4184,11 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		for (int frame = 0; frame < 8; frame++)
+		// Eight frames - after a page of the Wiki's shown is made, beside the frames (wiki.md, section 5), ten seconds at most.
+		for (int frame = 0, settled = 0; settled < 8 && frame < 600; frame++)
 		{
 			await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			settled = _wikiView?.PageWaits == true ? 0 : settled + 1;
 		}
 		await host.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		Error error = viewport.GetTexture().GetImage().SavePng(screenshot);

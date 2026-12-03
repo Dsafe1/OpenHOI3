@@ -661,7 +661,39 @@ each titled by its page's title (the link's words until it is made; shortened pa
 letters, the whole and its address on hover - the window's own tooltip, the library's of a clipped tab not shown
 (`NoTooltip`), so the title is not said twice), closed by its cross, the middle button or Ctrl+W; closing the last hides
 the window, as F9 does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
-pages, and how far down each page stood. Only the tab shown has its page made, and only while no hours run.
+pages, and how far down each page stood. Only the tab shown has its page made, beside the frame (below).
+
+**Pages made beside the frame** (asked for on 2026-12-03: "a spinner while a page is being made, and the game not
+frozen while it is"). A page took 0.3 to 1 second and more to make from a BlackICE game of the 1940s - a world war's
+about a second - and was made on the frame's thread, the whole game standing still meanwhile. It is made instead on a
+worker **in an hour's place** (`CSimulation.BeginReading`; `tick.md`, section 2): after a frame is drawn, where no hour
+runs, the page the window wants is started there before any hour (`CSession.StartHours`, `CWikiWindow.TakeMaking`),
+and **the game is held for it exactly as for hours** - `GameBusy`, so the HUD, the tooltips and the map's layers keep
+what they showed, the map moves only its camera, every other click and key waits and is given out after, a command
+posted waits, the mods' windows gather nothing, no hour starts, and saving, loading or leaving the game waits for it
+(`CSimulation.Finish`). What goes on is the frame: the map drawn and panned, and this window - its bar, its tabs, the
+page before. The clock stands still meanwhile and is not owed the time after. So the rule that nothing reads the game
+while hours run holds as it is: the reader is the game's one reader while it runs, and nothing writes it.
+- **What is wanted.** One page is made at a time (`CWikiMakingQueue`, in the interface library, tested in
+  `WikiMakingTests`): the tab's page where it is still to be made, else a link's preview held under the mouse (below);
+  the page wanted most lately waits for the one being made, and one asked for before that and no longer wanted is never
+  begun. One made that is no longer wanted - the reader went on to another link, stepped back, shut the tab or the
+  window - is not shown; it is kept among the pages made that day, as any page is, and shown at once if asked for again.
+- **In three steps** (`CWiki.Prepare`, `Make`, `Finish`): the mods' pages and articles are gathered on the frame's
+  thread - asking for them may make the screens' Lua state, which is that thread's; the page is made on the worker from
+  what was gathered, with no Lua and no delegate asked; and what the mods' articles add to it (section 6.5), and the
+  mods' box on the main page, are added on the frame's thread once the reader is collected, the game still unchanged.
+  The page is the one made in one step (`CWiki.Page`, which the tools and tests call), as `WikiMakingTests` checks. The
+  mods' own pages - their index, a mod window's page, an article, whose Lua is the frame's - are small and are made on
+  the frame's thread at once, as before, while no hours run (`CWiki.MadeBeside`).
+- **While it is made**, the page before stays, and after a moment - 150 ms, so that a quick page does not flicker - is
+  drawn faded under a turning arc and "Loading…" at the top of the page's area, and the tab's title is faded after an
+  ellipsis, its card saying "Loading…" too; the bar's Save is greyed, not to save the page before under the new
+  address. A search typed meanwhile is run once it is done, and a link's card says "Loading…".
+- **A page that cannot be made** - what was thrown making it caught on the worker, or on the frame's thread - is said
+  on its tab, "The page could not be made:" and the first line of it, the whole in the log; it is not tried again that
+  day but on Refresh, and one no longer wanted is let fall. The game is not taken down.
+- `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
 on: a page asked for again on the same day - a step back or forward, a tab shown, a link's preview, the window shown
@@ -680,8 +712,8 @@ and as its reader left it after; none on a page of fewer than two, a main page o
 
 **Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
 title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
-the one kept, else made then - once, and kept - while no hours run; while they run, the card says the link's words and
-the kind of page it goes to, and that the preview waits.
+the one kept, else made beside the frame as a tab's is, after the tab's own (above), and kept; meanwhile the card says
+the link's words and the kind of page it goes to, and "Loading…" - or, while hours run, that the preview waits.
 
 **Find in page** (Ctrl+F). A bar under the address bar: a box, "3 of 17", the previous and the next, a cross. Typing
 finds as one types and goes to the first place; Enter the next, Shift and Enter the one before; Escape, or the cross,
@@ -785,9 +817,10 @@ Checked with a run that fed the library the scripted pointer (section 5, *Trying
 "Berling" opens his page where before the list vanished on the main page; Enter opens the disambiguation, and three
 Downs and an Up then Enter the second row, Berlin the German commander. "Copied"
 and "Nothing found" go after three seconds. The mouse's back and forward
-buttons and Alt with an arrow step back and forward. The window is kept on the screen. A page is made only while the
-game runs no hours (`CSession.GameBusy`), and drawn every frame; it is made again on Refresh and on a move to an
-address not kept for the day (above). A page takes 1 to 80 ms to make from a 1942 save (`OpenHOI3.SaveCheck wiki`).
+buttons and Alt with an arrow step back and forward. The window is kept on the screen. A page is made only in an
+hour's place, no hour running (*Pages made beside the frame*, above), and drawn every frame; it is made again on
+Refresh and on a move to an address not kept for the day (above). A page takes 1 to 80 ms to make from a 1942 save of
+Their Finest Hour (`OpenHOI3.SaveCheck wiki`), 0.3 to 1 second and more from a BlackICE game of the 1940s.
 
 **Text is drawn as it is, never as a format.** ImGui.NET hands the string of `TextColored`, `TextDisabled`,
 `TextWrapped` and `SetTooltip` on as printf's format, and what the window draws is a page's text, a mod's localisation
@@ -1058,7 +1091,9 @@ The Wiki knows no Lua. It asks two interfaces of `OpenHOI3.Content.Windows`:
 `CLuaWindows` and `CLuaWiki` (`OpenHOI3.Lua`) answer them. An article's answer leaves the Lua as text, a part a line,
 and is read back as `CModWikiContent`, so no Lua value crosses into the engine. `CWikiModPages` turns that into the
 Wiki's own pages, and `CWikiMarkup` turns the links into links. In the client, `CWikiWindow` draws a window page through
-the mod window's canvas, `CImGuiCanvas`.
+the mod window's canvas, `CImGuiCanvas`. Both are asked on the frame's thread only, whose Lua state theirs is: a page of
+the Wiki's own made on a worker (section 5) is given the lists gathered before it, and an article's sections are added
+to it on the frame's thread after.
 
 ## 7. Checked
 
