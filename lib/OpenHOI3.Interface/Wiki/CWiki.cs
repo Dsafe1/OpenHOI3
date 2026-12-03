@@ -436,7 +436,7 @@ public sealed class CWiki
 		string servicesHeading = w.Text("WIKI_COL_SERVICES", "Services");
 		foreach (var trait in state.Traits.DistinctBy(t => t.Key))
 		{
-			Add(CWikiTraitPage.Address(trait.Key), w.Game(trait.Key), w.Text("WIKI_SEARCH_TRAIT", "Trait"), w.Text("WIKI_SEARCH_TRAITS", "Traits"), 4,
+			Add(CWikiTraitPage.Address(trait.Key), w.TraitName(trait.Key), w.Text("WIKI_SEARCH_TRAIT", "Trait"), w.Text("WIKI_SEARCH_TRAITS", "Traits"), 4,
 				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
 		}
 		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);

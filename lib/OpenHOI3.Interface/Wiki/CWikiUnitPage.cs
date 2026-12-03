@@ -91,17 +91,19 @@ public static class CWikiUnitPage
 		long landLost = inflicted.Keys.Where(byBattle.ContainsKey).Sum(b => Shown(byBattle[b].Lost));
 
 		var commanders = leaders.Where(CWikiRecord.C(leaders, "unit"), id).Select(row => leaders[row, CWikiRecord.C(leaders, "to")]).Where(l => l != 0).Distinct().ToList();
-		int parent = parents.Where(CWikiRecord.C(parents, "unit"), id).Select(row => parents[row, CWikiRecord.C(parents, "to")]).Where(p => p != 0).LastOrDefault();
+		// Its headquarters: the last it was moved under - none where it was detached - else the one it was made under.
+		int parent = r.ParentOf(id);
 		var reason = gone < 0 ? EUnitRemoval.Unknown : (EUnitRemoval)removed[gone, CWikiRecord.C(removed, "reason")];
 		int lostAt = gone < 0 ? 0 : removed[gone, CWikiRecord.C(removed, "province")];
+		int mergedInto = reason == EUnitRemoval.Merged ? r.MergedInto(id, goneAt) : 0;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Unit, id.ToString()), name)
 		{
 			Kind = w.Text("WIKI_KIND_UNIT", "Military unit · $KIND$", ("KIND", kindName)),
 			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
 			InfoboxTitle = name,
-			// Its counter's symbol, as the map draws it: the sprite of its first brigade's, ship's or wing's type.
-			Picture = r.CounterType(id) is { Length: > 0 } counter ? "GFX_counter_" + counter : null,
+			// Its counter's symbol, as the map draws it now: the sprite of its first brigade's, ship's or wing's type.
+			Picture = r.CounterTypeNow(id) is { Length: > 0 } counter ? "GFX_counter_" + counter : null,
 			PictureSymbol = true,
 			MapProvince = r.LastPlace(id),
 		};
@@ -112,7 +114,9 @@ public static class CWikiUnitPage
 			: gone < 0 ? w.OpenSpan(madeAt) : w.Span(madeAt, goneAt)) });
 		if (gone >= 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Plain(lostAt > 0
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = mergedInto != 0
+				? w.Runs("WIKI_FATE_MERGED_INTO", "Merged into the $UNIT$, $DATE$", ("UNIT", Unit(r, mergedInto)), ("DATE", Plain(w.Date(goneAt))))
+				: Plain(lostAt > 0
 				? w.Text("WIKI_FATE", "$WHY$ at $PLACE$, $DATE$", ("WHY", Why(w, reason)), ("PLACE", r.Province(lostAt)), ("DATE", w.Date(goneAt)))
 				: w.Text("WIKI_FATE_NOWHERE", "$WHY$, $DATE$", ("WHY", Why(w, reason)), ("DATE", w.Date(goneAt)))) });
 		}
@@ -173,10 +177,13 @@ public static class CWikiUnitPage
 		long attrition = byCause.GetValueOrDefault(ELossCause.Attrition);
 		if (men && CWikiRecord.Men(attrition) > 0)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_UNIT_ATTRITION_MEN", "Attrition cost it another $N$. ", ("N", w.Counted(CWikiRecord.Men(attrition), "WIKI_N_MEN", "man", "men")))));
+			// "Another" only after the men it lost in battle; a headquarters that never fought lost its men to attrition alone.
+			page.Lead.AddRange(Plain(byBattle.Count > 0 && totalShown > 0
+				? w.Text("WIKI_UNIT_ATTRITION_MEN", "Attrition cost it another $N$. ", ("N", w.Counted(CWikiRecord.Men(attrition), "WIKI_N_MEN", "man", "men")))
+				: w.Text("WIKI_UNIT_ATTRITION_ONLY", "Attrition cost it $N$. ", ("N", w.Counted(CWikiRecord.Men(attrition), "WIKI_N_MEN", "man", "men")))));
 		}
-		page.Lead.AddRange(Plain(gone < 0 ? w.Text("WIKI_STILL_IN_SERVICE", "It is still in service.")
-			: End(w, reason, lostAt > 0 ? r.Province(lostAt) : "", w.Date(goneAt))));
+		page.Lead.AddRange(gone < 0 ? Plain(w.Text("WIKI_STILL_IN_SERVICE", "It is still in service."))
+			: Ended(r, id, reason, lostAt, goneAt, mergedInto));
 
 		// Its history: where it began, what it was made of, who led it.
 		// What served in it: made in it, or moved into it after. A wing's are groups, a land unit's brigades.
@@ -192,8 +199,9 @@ public static class CWikiUnitPage
 			? w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
 			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(madeAt)), ("PLACE", place));
 		string list = types.Count == 0 ? "" : string.Join(", ", types.Take(types.Count - 1)) + (types.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + types[^1];
-		// Made up of what it was made with; where brigades came later, what it held over its service.
-		bool changed = served.Count > brigades.Where(CWikiRecord.C(brigades, "unit"), id).Count;
+		// Made up of what it was made with; where brigades came later - made in it after its first day, or moved in - what it
+		// held over its service.
+		bool changed = served.Count > brigades.Where(CWikiRecord.C(brigades, "unit"), id, 0, madeAt + OpenHOI3.Sim.CGameState.HoursPerDay).Count;
 		// A fleet's ships are a table after: here, only how many.
 		string madeOf = types.Count == 0 ? ""
 			: fleet ? w.Text(changed ? "WIKI_FLEET_HELD" : "WIKI_FLEET_MADE", changed ? ", and over its service held $N$" : ", with $N$",
@@ -278,8 +286,8 @@ public static class CWikiUnitPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		// The units under it at some time, each stay a row.
-		var under = Under(r, id).Where(u => !Passing(r, u.From, u.To)).ToList();
+		// The units under it at some time, each stay a row: a stay of a week or more, its returns within a week one stay.
+		var under = Subordinates(r, id);
 		if (under.Count > 0)
 		{
 			var table = new CWikiTable { Sortable = true, Cap = 15 };
@@ -292,7 +300,8 @@ public static class CWikiUnitPage
 				table.Keys.Add(new IComparable[] { r.UnitName(unit), type, from, to < 0 ? long.MaxValue : to });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_SUBORDINATE", "Subordinate units"));
-			section.Blocks.Add(new CWikiBlock { Table = table });
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SUBORDINATE",
+				"Each stay of a week or more under it; a unit back within a week is one stay.") });
 			page.Sections.Add(section);
 		}
 
@@ -394,7 +403,7 @@ public static class CWikiUnitPage
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAUSE", "Cause"), false), (men ? w.Text("WIKI_COL_MEN", "Men") : w.Text("WIKI_COL_STRENGTH", "Strength"), true) });
 			foreach (var pair in causes)
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(r.CausePhrase(pair.Key))), Plain(Figure(pair.Value)) }, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(r.UnitCausePhrase(pair.Key, kind))), Plain(Figure(pair.Value)) }, false));
 			}
 			if (causes.Count > 1)
 			{
@@ -555,4 +564,47 @@ public static class CWikiUnitPage
 
 	/// <summary>A camp's side in a battle, as a table's cell gives it: those who attacked first, or those attacked.</summary>
 	public static string Side(CWikiWords w, int camp) => camp == 1 ? w.Text("WIKI_ATTACKING", "Attacking") : w.Text("WIKI_DEFENDING", "Defending");
+
+	// ---- What it sank, raided, took and commanded ----------------------------------------------------------------------
+
+	/// <summary>
+	/// How a unit's story ends in its lead: merged into a unit the record names, else as <see cref="End"/> says it.
+	/// </summary>
+	public static List<CWikiRun> Ended(CWikiRecord r, int id, EUnitRemoval reason, int lostAt, long goneAt, int mergedInto)
+	{
+		CWikiWords w = r.Words;
+		string at = lostAt > 0 ? w.Text("WIKI_END_AT", " at $PLACE$", ("PLACE", r.Province(lostAt))) : "";
+		if (mergedInto != 0)
+		{
+			return w.Runs("WIKI_END_MERGED_INTO", "It was merged into the $UNIT$$AT$ on $DATE$.", ("UNIT", Unit(r, mergedInto)), ("AT", Plain(at)), ("DATE", Plain(w.Date(goneAt))));
+		}
+		return Plain(End(w, reason, lostAt > 0 ? r.Province(lostAt) : "", w.Date(goneAt)));
+	}
+
+	/// <summary>
+	/// The units under a headquarters a week or more, each stay a row (<see cref="Under"/>): a unit back within a week one
+	/// stay, the AI moving its units in and out from day to day; a unit that never held anything left out.
+	/// </summary>
+	public static List<(int Unit, long From, long To)> Subordinates(CWikiRecord r, int id)
+	{
+		const long Week = 7 * OpenHOI3.Sim.CGameState.HoursPerDay;
+		var stays = new List<(int Unit, long From, long To)>();
+		foreach (var group in Under(r, id).Where(u => r.HeldAny(u.Unit)).GroupBy(u => u.Unit))
+		{
+			var joined = new List<(int Unit, long From, long To)>();
+			foreach (var stay in group.OrderBy(s => s.From))
+			{
+				if (joined.Count > 0 && joined[^1].To >= 0 && stay.From - joined[^1].To < Week)
+				{
+					joined[^1] = (stay.Unit, joined[^1].From, stay.To);
+				}
+				else
+				{
+					joined.Add(stay);
+				}
+			}
+			stays.AddRange(joined.Where(s => (s.To < 0 || s.To - s.From >= Week) && !Passing(r, s.From, s.To)));
+		}
+		return stays.OrderBy(s => s.From).ThenBy(s => s.Unit).ToList();
+	}
 }
