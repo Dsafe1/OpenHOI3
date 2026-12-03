@@ -900,6 +900,26 @@ never the font's own letters. So:
 - **Measured:** the top bar at 1920 by 1080 and at 2560 by 1440, every figure where the
   glyph textures put it and sharp at both, in Liberation Sans, Fira Sans and Barlow
   Condensed, with no font of the machine's used.
+- **A line is drawn from a corner of the screen's pixels** (2026-12-03, `CGuiFont.Draw`): the point its letters stand
+  on is taken through the canvas to the screen, rounded there to the nearest whole pixel each way, and taken back. Godot
+  makes a glyph into pixels at the canvas's scale and places it on its own pixel grid from the point it is drawn at; a
+  point between two pixels of the screen - wherever the canvas is not shown a unit to a pixel, as in a window 1056 high,
+  at 0.978 - left every glyph straddling two, and its strokes grey; it is most of why the top bar's country name read
+  "Ger many" in such a window. *Measured* on screenshots, before and after, in a window 2556 by 1056 and at the
+  interface's scales of 75% and 125%: the level strokes of the top bar's figures, its country name and a tooltip's lines
+  a pixel high where they had been two of half the strength. A line moves by less than half a pixel of the screen; at a
+  unit to a pixel, where every point already falls on one, nothing moves - the production screen's text and the top
+  bar's figures, date and country name the same to the pixel before and after, at 2560 by 1080. There `arial_18`'s
+  Liberation Sans Bold at 15 still leaves a little more room between the name's r and m than the original's glyphs do.
+- **Godot's own settings for small text were measured and left as they were** (2026-12-03), on screenshots of the top
+  bar, a tooltip and the production screen at 2560 by 1080, each against the imported default - light hinting, the glyph
+  placed to a quarter of a pixel at these sizes, grey antialiasing; none of the others moves a line's width by more
+  than a pixel. Full hinting changes nothing to see: FreeType's interpreter hints a TrueType font only up and down. Placing
+  each glyph on a whole pixel sets letters unevenly - "Upgrade s" - and makes them no sharper. FreeType's own hinter
+  forced, at full hinting, puts upright strokes on whole pixels and is a little sharper, but moves letters off their
+  places - "t raded away" in a tooltip. Subpixel antialiasing for an LCD is sharper across on a screen of that layout,
+  with coloured fringes, and wrong on any other. No setting brings an outline of 11 pixels near the original's glyphs,
+  which were drawn for the pixel grid.
 - The adjustments between particular pairs of letters that a descriptor lists are not
   read; a typeface has its own, and a large font drawn from its glyphs has none.
 - **A text box set to the text it already shows does nothing.** `confirmed` So a screen
