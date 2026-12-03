@@ -410,12 +410,12 @@ public class WikiUnitPageTests
 	}
 
 	[Fact]
-	public void A_trait_the_localisation_lacks_is_named_from_its_key()
+	public void A_trait_the_localisation_lacks_is_named_by_its_key_as_the_game_shows_it()
 	{
 		var w = new CWikiWords(Localise);
-		Assert.Equal("German tag", w.TraitName("GER_tag"));
+		Assert.Equal("GER_tag", w.TraitName("GER_tag"));
 		Assert.Equal("Iron Cross", w.TraitName("Iron_Cross"));
-		Assert.Equal("Desert fox", w.TraitName("Desert_fox"));
+		Assert.Equal("Desert_fox", w.TraitName("Desert_fox"));
 	}
 
 	[Fact]
