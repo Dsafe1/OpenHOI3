@@ -152,14 +152,29 @@ public static class CSupplyNetworks
 		private readonly CBuilding? _industry;
 		private readonly Dictionary<CCountryTag, List<CSupplyArea>> _areasOf = new();
 
+		/// <summary>For each province, the area its owner's capital is in, or null: asked for every province near every other.</summary>
+		private CSupplyArea?[] _ownersCapitalArea = Array.Empty<CSupplyArea?>();
+
+		/// <summary>For a province that is its holder's acting capital, that holder; null for any other.</summary>
+		private CCountry?[] _capitalHolder = Array.Empty<CCountry?>();
+
+		/// <summary>Each province's step once it has been asked for; nought until then, a step being one at least.</summary>
+		private readonly int[] _step;
+
+		private readonly Stack<(int Province, int Edge)> _walk = new();
+		private readonly Stack<(CSupplyArea Area, int Neighbour)> _waiting = new();
+		private readonly Queue<int> _spreading = new();
+
 		public CBuild(CGameState state, CSupplyNetwork network)
 		{
 			_state = state;
 			_network = network;
 			_mostInfrastructure = new long[state.Provinces.Count];
+			_step = new int[state.Provinces.Count];
+			CBuilding? roads = CSupplyFigures.Roads(state);
 			foreach (CProvince province in state.Provinces)
 			{
-				_mostInfrastructure[province.Id] = CSupplyFigures.MostInfrastructure(state, province);
+				_mostInfrastructure[province.Id] = CSupplyFigures.MostInfrastructure(province, roads);
 			}
 			foreach (CBuilding building in state.Buildings)
 			{
@@ -237,9 +252,10 @@ public static class CSupplyNetworks
 					continue;
 				}
 				CCountryLists.SortByControlOrder(provinces);
-				foreach (int id in provinces.Select(province => province.Id))
+				foreach (CProvince province in provinces)
 				{
-					if (_network.AreaOf(id) is null && Counts(_state.Province(id)))
+					int id = province.Id;
+					if (_network.AreaOf(id) is null && Counts(province))
 					{
 						var area = new CSupplyArea(country.Tag);
 						Flood(area, id);
@@ -266,7 +282,7 @@ public static class CSupplyNetworks
 		/// </summary>
 		private void Flood(CSupplyArea area, int start)
 		{
-			var walk = new Stack<(int Province, int Edge)>();
+			Stack<(int Province, int Edge)> walk = _walk;
 			Take(area, start);
 			walk.Push((start, 0));
 			while (walk.Count > 0)
@@ -347,6 +363,28 @@ public static class CSupplyNetworks
 
 		public void MakeGroups()
 		{
+			// What picking a depot asks of every province near every province, found once: the areas are made by now.
+			int count = _state.Provinces.Count;
+			var capitalAreas = new CSupplyArea?[_state.Countries.Count];
+			_capitalHolder = new CCountry?[count];
+			foreach (CCountry country in _state.Countries)
+			{
+				capitalAreas[country.Index] = CapitalArea(country.Tag);
+				int capital = country.ActingCapital;
+				if (capital > 0 && capital < count && ReferenceEquals(_state.Country(_state.Province(capital).Controller), country))
+				{
+					_capitalHolder[capital] = country;
+				}
+			}
+			_ownersCapitalArea = new CSupplyArea?[count];
+			foreach (CProvince province in _state.Provinces)
+			{
+				if (_state.Country(province.Owner) is { } owner)
+				{
+					_ownersCapitalArea[province.Id] = capitalAreas[owner.Index];
+				}
+			}
+
 			foreach (CCountry country in _state.Countries)
 			{
 				foreach (CSupplyArea area in _areasOf[country.Tag])
@@ -370,7 +408,7 @@ public static class CSupplyNetworks
 		/// </summary>
 		private void Collect(CSupplyGroup group, CSupplyArea start)
 		{
-			var waiting = new Stack<(CSupplyArea Area, int Neighbour)>();
+			Stack<(CSupplyArea Area, int Neighbour)> waiting = _waiting;
 			Join(group, start);
 			waiting.Push((start, 0));
 			while (waiting.Count > 0)
@@ -406,7 +444,7 @@ public static class CSupplyNetworks
 						continue;
 					}
 					var group = new CSupplyGroup { Order = made++ };
-					var waiting = new Stack<(CSupplyArea Area, int Neighbour)>();
+					Stack<(CSupplyArea Area, int Neighbour)> waiting = _waiting;
 					start.RegionGroup = group;
 					group.Areas.Add(start);
 					waiting.Push((start, 0));
@@ -493,21 +531,22 @@ public static class CSupplyNetworks
 					}
 
 					IReadOnlyList<int> ring = CNearProvinces.Of(_state, province);
-					foreach (int near in ring)
+					for (int at = 0; at < ring.Count; at++)
 					{
+						int near = ring[at];
 						if (_network.AreaOf(near) is not { } theirs || !ReferenceEquals(theirs.Group, group))
 						{
 							continue;
 						}
 						worth += _mostInfrastructure[near];
-						if (!ReferenceEquals(theirs, CapitalArea(_state.Province(near).Owner)))
+						if (!ReferenceEquals(theirs, _ownersCapitalArea[near]))
 						{
 							worth += port;
 						}
 					}
 					worth /= ring.Count + 1;
 
-					if (_state.Country(province.Controller) is { } holder && holder.ActingCapital == id)
+					if (_capitalHolder[id] is { } holder)
 					{
 						worth += CapitalTerm(_state, holder);
 					}
@@ -663,6 +702,17 @@ public static class CSupplyNetworks
 			}
 		}
 
+		/// <summary>A province's step (<see cref="CSupplyFigures.Step"/>), worked out the first time it is asked for in this making.</summary>
+		private int StepOf(CProvince province)
+		{
+			int step = _step[province.Id];
+			if (step == 0)
+			{
+				_step[province.Id] = step = CSupplyFigures.Step(province);
+			}
+			return step;
+		}
+
 		/// <summary>
 		/// From a depot outwards: a province that draws on it is as far as the nearest
 		/// province beside it that does, and its own step further. A province that
@@ -671,7 +721,7 @@ public static class CSupplyNetworks
 		private void Spread(int depot)
 		{
 			_network.SetDistance(depot, 0, _network.HopsOf(depot));
-			var waiting = new Queue<int>();
+			Queue<int> waiting = _spreading;
 			waiting.Enqueue(depot);
 			while (waiting.Count > 0)
 			{
@@ -680,7 +730,7 @@ public static class CSupplyNetworks
 				int hops = _network.HopsOf(from);
 				foreach (CProvinceEdge edge in _state.Province(from).Edges)
 				{
-					int further = distance + CSupplyFigures.Step(_state.Province(edge.To));
+					int further = distance + StepOf(_state.Province(edge.To));
 					if (further < _network.DistanceOf(edge.To) && _network.DepotOf(edge.To) == depot)
 					{
 						_network.SetDistance(edge.To, further, hops + 1);

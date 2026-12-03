@@ -71,16 +71,30 @@ public static class CSupplyFigures
 	/// </summary>
 	public static long MostInfrastructure(CGameState state, CProvince province)
 	{
+		return MostInfrastructure(province, Roads(state));
+	}
+
+	/// <summary>
+	/// The building infrastructure is counted by: the first of the kind, infra, where the original keeps the last one
+	/// written - a departure (compatibility.md, entry 29). Null where the game has none.
+	/// </summary>
+	public static CBuilding? Roads(CGameState state)
+	{
 		foreach (CBuilding building in state.Buildings)
 		{
 			if (building.ModifierKey.Equals(Infrastructure, StringComparison.OrdinalIgnoreCase))
 			{
-				// What was built, damaged or not: the original keeps this figure by the maximum. The first building of the
-				// kind, infra, where the original keeps the last one written - a departure (compatibility.md, entry 29).
-				return province.BuildingMaxLevel(building).Raw * building.ModifierValue.Raw / CFixedPoint.Scale;
+				return building;
 			}
 		}
-		return 0;
+		return null;
+	}
+
+	/// <summary><see cref="MostInfrastructure(CGameState, CProvince)"/> for a caller that asks many provinces, with <see cref="Roads"/> found once.</summary>
+	public static long MostInfrastructure(CProvince province, CBuilding? roads)
+	{
+		// What was built, damaged or not: the original keeps this figure by the maximum.
+		return roads is null ? 0 : province.BuildingMaxLevel(roads).Raw * roads.ModifierValue.Raw / CFixedPoint.Scale;
 	}
 
 	/// <summary>
