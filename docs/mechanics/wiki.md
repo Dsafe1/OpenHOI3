@@ -210,7 +210,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     countries annexed in a year (`annexed-1940`);
   - commanders of a country's service (`commanders-GER-land`, "Commanders of the German army" - every leader the game
     holds) and those who left service in a year (`left-1941`, `leader_left`); the commanders with a trait now
-    (`traits-desert_fox`, "Commanders with Desert Fox" - every leader the game holds who has it);
+    (`traits-desert_fox`, "Commanders with Desert Fox" - every leader the game holds who has it; the trait named in any
+    letter case, `traits-Desert_Fox` too);
   - a country's divisions, fleets and air wings by their last owner (`divisions-GER`, `fleets-GER`, `air-GER`) and the
     divisions lost in a year (`lost-1941`, `unit_removed` with a reason that is a loss - not merged, disbanded or none);
   - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`); the encirclements
