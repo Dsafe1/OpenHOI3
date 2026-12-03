@@ -39,19 +39,14 @@ public static class CGarrisonFill
 		{
 			score.TryAdd(hold.Province, hold.Score);
 		}
+		// The candidates are the garrisons alone. The played country's delegated AI counts its divisions with no agent anywhere
+		// above them too, after the garrisons in its units' order - on a copy of the garrisons that only the count reads - so a
+		// target they hold wants no more; it never sends one (FINDINGS-moving.md, C.2b; FINDINGS-liveread.md, section 156).
 		var garrison = new List<CUnit>(ordered);
 		var counted = garrison;
-		// The played country's delegated AI takes its divisions with no agent anywhere above them too, after the garrisons in
-		// its units' order - candidates and counted where they stand, but not in the share (FINDINGS-moving.md, A;
-		// CAIUnit_FillGarrisons). An enhanced game's fix delegated_own_units leaves the player's own units to the player:
-		// counted where they stand, so a target they hold wants no more, but never sent.
 		if (!country.UnitAi.RunsUnits)
 		{
-			bool ownOnly = state.Rules.Has(Rules.EFix.DelegatedOwnUnits);
-			if (ownOnly)
-			{
-				counted = new List<CUnit>(garrison);
-			}
+			counted = new List<CUnit>(garrison);
 			foreach (CUnit unit in country.UnitsInOrder())
 			{
 				if (unit.Kind == EUnitKind.Division && !unit.IsRemoved && !HasAgentAbove(unit))

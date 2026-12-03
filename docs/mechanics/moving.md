@@ -356,13 +356,14 @@ division the sealift lands in a cut-off area to fill its own need there is the s
 
 **Each target is a record**, a province listed twice being two, each counted apart, a province looked up as its last
 record. Each target wants the garrisons / the targets, the first remainder ones one more; a threatened one adds the brigades of
-hostile land units bound for it; at most the stack cap. Candidates: the garrisons - and, **for the human's delegated
-AI**, after them in the country's units' order, every division of its with no agent anywhere above it, counted where
-it stands as the garrisons are but not in the share (built 2026-11-28, `CAIUnit_FillGarrisons` on the listing,
-`CAIUnit_FillGarrisons`) - so every division the player commands is sent where a headquarters handed to the AI wants a
-garrison; **an enhanced game's fix `delegated_own_units`** (2026-12-02, `docs/enhanced.md`) still counts them where
-they stand but never sends one, found on a player's BlackICE save where a delegated headquarters round a revolt drew in
-divisions of two theatres the player held - not holding ground nor falling back,
+hostile land units bound for it; at most the stack cap. **For the human's delegated AI** every division of the
+country's with no agent anywhere above it - every one the player commands - is counted where it stands or is bound, after
+the garrisons in the country's units' order, so a target it holds wants no more; but **it is never sent**: the original
+pushes those divisions onto a copy of the garrisons that only the count reads (`confirmed` on the listing and on the
+running original, 2026-12-03, `reversing/findings/FINDINGS-liveread.md`, section 156; `FINDINGS-moving.md`, C.2b). From
+2026-11-28 to 2026-12-03 this took them as candidates too, after a reading that had them so, and a player's BlackICE save
+showed a delegated headquarters round a revolt drawing in divisions of two theatres the player held; for a day an
+enhanced fix, `delegated_own_units`, stood in for the faithful rule. Candidates: the garrisons alone - not holding ground nor falling back,
 that the may-leave test lets go strictly (7.6), in the
 target's area (anywhere for a focus area), not in a threatened province, and not taken from a fuller hold position unless
 the target is threatened. The nearest **from where it is bound** by squared distance goes (x2 for a role-5 division leaving a

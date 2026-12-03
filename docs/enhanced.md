@@ -475,16 +475,13 @@ Begun 2026-11-21; as of 2026-11-27.
   land from its holder's capital, while a division's day of supplies and of fuel fits in what the area's harbours land in a
   day less what its units already ask (the user's word, the same day). A name a mod may go without; the need's raising tested, both
   arms run headless, and the user's save run on.
-- ✅ **`delegated_own_units`, 2026-12-02**, by the user's word ("Please fix it as you recommended"), on a friend's
-  BlackICE save: a headquarters handed to the AI round a revolt sent divisions of two theatres the player held to its
-  garrison targets beside it. The original's garrison fill for a played country takes every division with no agent up
-  its chain - every unit the player commands - as well as the headquarters' own garrisons (`mechanics/moving.md`, 7.4;
-  `reversing/findings/FINDINGS-moving.md`, C.2b, confirmed). With the fix those divisions are still counted where they
-  stand, so a target they hold wants no more, but never sent; the delegated headquarters fills its garrisons with its
-  own units (`CGarrisonFill`). A name a mod may go without; on the friend's save of 31
-  January 1937 three days on the fix move only the headquarters' six truck divisions, where main sent nine of the
-  player's in its first day; the normal game's ten midnights of September 1939 the same as main's, the enhanced game without the fix the
-  same in every part but the rules'.
+- ~~**`delegated_own_units`, 2026-12-02**~~ - **withdrawn 2026-12-03: not a fault of the original.** Made on a
+  friend's BlackICE save, where a headquarters handed to the AI round a revolt sent divisions of two theatres the player
+  held to its garrison targets, after a reading that had the original's garrison fill take every division the player
+  commands as a candidate. Asked by the user to check it in the original: the listing read again and the running
+  original agree that those divisions are only counted, never sent (`reversing/findings/FINDINGS-liveread.md`, section
+  156) - so it was this engine's mistake, mended in the faithful engine the same day (`mechanics/moving.md`, 7.4), and
+  the fix had nothing left to do. Its name is gone; a save that names it under `without` finds no fix of that name.
 - ✅ **`stranded_at_sea`, 2026-12-03**, by the user's word ("a check in the daily tick which removes them"), on the
   user's BlackICE observer game: a land unit standing at sea aboard no fleet and no plane, with no way to go and in no
   battle, is taken out of the game in the day's pass, after the fleets' (`CStranded`; `mechanics/transport.md`,
