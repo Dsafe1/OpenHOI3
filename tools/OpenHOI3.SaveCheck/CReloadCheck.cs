@@ -68,7 +68,10 @@ internal static class CReloadCheck
 				runA.RunHours(1);
 				runA.Pump();
 			}
-			Console.WriteLine($"on to {a.Date} {a.Hour}:00, a battle of another kind than land being fought");
+			// Said as it is: a check that found no such battle in ten days checks no open damage, and must not read as one that did.
+			Console.WriteLine(a.Playthrough.OpenDealt().Dealt.Count > 0
+				? $"on to {a.Date} {a.Hour}:00, a battle of another kind than land being fought"
+				: $"NO BATTLE: on to {a.Date} {a.Hour}:00 and no battle of another kind than land with damage dealt - the open damage is not checked");
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();

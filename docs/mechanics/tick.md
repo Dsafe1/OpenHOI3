@@ -100,7 +100,8 @@ is collected as the hours are, at the start of the first frame after it is done,
 may start hours. **The clock stands still for it**: the real time of the frames it ran beside is not owed to the
 clock (`CSession._readingBeside`), so no hour comes the sooner for it - not that a burst could, the excess over
 the threshold being dropped as above. It runs no Lua: what the mods add to a page is added on the frame's thread
-after it is collected, the game still as it was. Between machines a host making a page holds its hours, and so
+after it is collected, the game no longer held - so between machines, orders from the host may have run in between,
+and the mods' part reads the game after them (the maintainer's review: this said "the game still as it was"). Between machines a host making a page holds its hours, and so
 its clients', as a slow hour of its would.
 
 ## 3. What an hour does

@@ -1871,14 +1871,15 @@ public static class CWikiUnitPage
 		table.Columns.AddRange(new[] { (carrier ? w.Text("WIKI_COL_UNIT", "Unit") : w.Text("WIKI_COL_CARRIED_BY", "Carried by"), false),
 			(w.Text("WIKI_COL_BOARDED", "Boarded"), false), (w.Text("WIKI_COL_GOT_OFF", "Got off"), false), (w.Text("WIKI_COL_ASHORE_AT", "At"), false),
 			(w.Text("WIKI_COL_LANDING", "Landing"), false) });
-		// The latest first; a passage handed on ends in the hour the next begins, and comes after it.
-		foreach (var p in passages.OrderByDescending(p => p.Off < 0 ? long.MaxValue : p.Off).ThenBy(p => p.End == EPassageEnd.Moved ? 1 : 0))
+		// The latest first; a passage handed on, or ended untold, ends in the hour the next is told, and comes after it.
+		foreach (var p in passages.OrderByDescending(p => p.Off < 0 ? long.MaxValue : p.Off).ThenBy(p => p.End is EPassageEnd.Moved or EPassageEnd.Untold ? 1 : 0))
 		{
 			int other = carrier ? p.Unit : p.Carrier;
 			string boarded = p.Boarded >= 0 ? w.ShortDate(p.Boarded) : "–";
 			string off = p.Off < 0 ? w.Text("WIKI_ABOARD", "aboard")
 				: p.End == EPassageEnd.Lost ? w.Text("WIKI_PASSAGE_LOST", "Lost aboard $DATE$", ("DATE", w.ShortDate(p.Off)))
 				: p.End == EPassageEnd.Moved ? w.Text("WIKI_PASSAGE_MOVED", "To another carrier $DATE$", ("DATE", w.ShortDate(p.Off)))
+				: p.End == EPassageEnd.Untold ? w.Text("WIKI_PASSAGE_UNTOLD", "By $DATE$, not told", ("DATE", w.ShortDate(p.Off)))
 				: w.ShortDate(p.Off);
 			string landing = p.Landing ? w.Text("WIKI_YES", "Yes") : "–";
 			table.Rows.Add((new List<List<CWikiRun>> { Unit(r, other), Plain(boarded), Plain(off), p.Ashore > 0 ? Province(r, p.Ashore) : Plain("–"), Plain(landing) }, false));
@@ -1895,14 +1896,16 @@ public static class CWikiUnitPage
 		Lost,
 		Moved,
 		Aboard,
+		Untold,
 	}
 
 	/// <summary>
 	/// Each passage of the passengers given (<c>unit_carried</c>): a boarding and what ended it - getting off the same
-	/// carrier; the passenger lost while aboard (<c>unit_removed</c>), sunk with its ship or its fleet; or the passenger
-	/// next told with another carrier, or its carrier gone from the game with it still in it - a fleet merged into
-	/// another takes its passengers along untold, whose getting off names the fleet they ended in, boarded as the first
-	/// was left. A passage begun before the record has no boarding (-1); one still going ends at -1.
+	/// carrier; the passenger lost while aboard (<c>unit_removed</c>), sunk with its ship or its fleet; its carrier gone
+	/// from the game with it still in it - a fleet merged into another takes its passengers along untold, whose getting
+	/// off names the fleet they ended in, boarded as the first was left; or, the first carrier still in the game, the
+	/// passenger next told with another - put off untold (a country gone into exile), ended by then, the next boarding not
+	/// known. A passage begun before the record has no boarding (-1); one still going ends at -1.
 	/// </summary>
 	private static List<(int Unit, int Carrier, long Boarded, long Off, int Ashore, bool Landing, EPassageEnd End)> Passages(CWikiRecord r, IEnumerable<int> passengers)
 	{
@@ -1924,11 +1927,18 @@ public static class CWikiUnitPage
 					{
 						boarded = was.Boarded;
 					}
+					else if (Removed(was.Carrier) is var merged && merged >= was.Boarded && merged <= hour)
+					{
+						// Told with another carrier after the first left the game with it aboard: a fleet merged into
+						// another takes its passengers along untold - handed over then.
+						passages.Add((unit, was.Carrier, was.Boarded, merged, 0, false, EPassageEnd.Moved));
+						boarded = merged;
+					}
 					else
 					{
-						// Told with another carrier while still in the first: it was handed over then.
-						passages.Add((unit, was.Carrier, was.Boarded, hour, 0, false, EPassageEnd.Moved));
-						boarded = hour;
+						// Told with another carrier while the first is still in the game: it left the first untold - put
+						// off as its country went into exile, say - by then, and when it boarded the second is not known.
+						passages.Add((unit, was.Carrier, was.Boarded, hour, 0, false, EPassageEnd.Untold));
 					}
 					open = null;
 				}

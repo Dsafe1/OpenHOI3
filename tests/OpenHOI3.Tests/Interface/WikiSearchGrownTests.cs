@@ -64,4 +64,28 @@ public class WikiSearchGrownTests
 		wiki.WarmSearch(state);
 		Assert.Contains(wiki.Search(state, "sturm"), f => f.Name == "14. Sturm");
 	}
+
+	[Fact]
+	public void A_letter_typed_after_a_commander_changed_does_not_hide_a_division_from_the_next_click()
+	{
+		var state = new CGameState(new CDate(1939, 9, 1),
+			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
+			new[] { new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" } });
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		state.Playthrough.Start(state);
+		Division(state, 11, "11. Division");
+		Hour(state);
+		var wiki = new CWiki(key => key);
+		wiki.Page(state, CWiki.Home);
+		wiki.WarmSearch(state);
+		Assert.Contains(wiki.Search(state, "division"), f => f.Name == "11. Division");
+		// A division raised and told; then a commander the game gains, which makes a typed letter build the index again.
+		Division(state, 13, "13. Sturm");
+		Hour(state);
+		state.Leaders[900] = new OpenHOI3.Sim.Leaders.CLeader(900) { Name = "Sturmführer", Country = Ger };
+		wiki.Search(state, "s");
+		// That rebuild read the record afresh, so the division is there - and the next click into the box keeps it.
+		wiki.WarmSearch(state);
+		Assert.Contains(wiki.Search(state, "sturm"), f => f.Name == "13. Sturm");
+	}
 }

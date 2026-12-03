@@ -118,9 +118,11 @@ public sealed class CWiki
 	}
 
 	/// <summary>
-	/// The page made finished, on the frame's thread, the game still held: what the mods' articles add to the Wiki's own
-	/// pages, after the page's own sections - their Lua is that thread's - and the mods' box on the main page. Neither
-	/// touches what <see cref="Make"/> did after building, so the page is what it was when made in one step.
+	/// The page made finished, on the frame's thread, once the reading is collected and the game is no longer held: what
+	/// the mods' articles add to the Wiki's own pages, after the page's own sections - their Lua is that thread's - and the
+	/// mods' box on the main page. Neither touches what <see cref="Make"/> did after building, so the page is what it
+	/// would be made in one step - but of the game as it stands when finished: between machines, orders the host gave may
+	/// have run between the two, and the mods' part then reads the game after them.
 	/// </summary>
 	public CWikiPage? Finish(CWikiMaking making)
 	{
@@ -362,14 +364,13 @@ public sealed class CWiki
 		{
 			return _index;
 		}
-		// As the box is clicked into, made again from the record as it stands - read again, as a page is, where it has
-		// grown - so that a unit, ship, encirclement, government member or name told since the last page was built is found
-		// too (the maintainer's). Not as each letter is typed: in BlackICE the AI raises units of nothing every hour, and the
-		// index made again after every hour stalled the frame by most of a second a letter while the clock ran.
-		if (refresh)
-		{
-			r = Record(state);
-		}
+		// Made again - as the box is clicked into where those tables have grown, or as a letter is typed where a war, a
+		// government or a commander has changed - always from the record as it stands, read again as a page reads it, so
+		// that the growth it is kept for is that of the record it was made from: a unit, ship, encirclement, government
+		// member or name told since the last page was built is found (the maintainer's). Not on that growth as each letter
+		// is typed: in BlackICE the AI raises units of nothing every hour, and the index made again after every hour stalled
+		// the frame by most of a second a letter while the clock ran.
+		r = Record(state);
 		var index = new List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)>();
 		CWikiWords w = _words;
 		string countryHeading = w.Text("WIKI_COL_COUNTRY", "Country");

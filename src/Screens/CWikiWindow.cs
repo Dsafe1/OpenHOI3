@@ -338,7 +338,7 @@ public sealed partial class CWikiWindow : Node
 		}
 		else
 		{
-			tab.Stale = true;
+			tab.Want();
 		}
 	}
 
@@ -418,6 +418,9 @@ public sealed partial class CWikiWindow : Node
 
 	/// <summary>Whether a search typed while the game was held waits to be run once it is not.</summary>
 	private bool _searchOwed;
+
+	/// <summary>Whether the address box was clicked into while the game was held, its search's index still to be made afresh.</summary>
+	private bool _warmOwed;
 
 	/// <summary>
 	/// The page the window wants made beside the frame now, or null: its tab's, where that is still to be made, else a
@@ -1069,8 +1072,14 @@ public sealed partial class CWikiWindow : Node
 			ImGuiInputTextFlags.EnterReturnsTrue);
 		_searching = ImGui.IsItemActive();
 		// The search's index made as the box is clicked into, not at the first letter typed: the one wait is at the click.
-		if (ImGui.IsItemActivated() && !_gameBusy())
+		// A click on a frame the game is held - hours running, or a page being made - owes it to the first frame it is free.
+		if (ImGui.IsItemActivated())
 		{
+			_warmOwed = true;
+		}
+		if (_warmOwed && !_gameBusy())
+		{
+			_warmOwed = false;
 			_wiki.WarmSearch(_simulation.State);
 		}
 		_foundAt = new Vec2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2) - ImGui.GetWindowPos();
@@ -1110,7 +1119,7 @@ public sealed partial class CWikiWindow : Node
 		{
 			_built.RemoveAll(b => b.Address.Equals(tab.Current));
 			_failures.Remove(tab.Current);
-			tab.Stale = true;
+			tab.Want();
 		}
 		ImGui.SameLine();
 		DrawSizeMenu();

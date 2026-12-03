@@ -49,6 +49,16 @@ public sealed class CWikiTab
 
 	private bool _stale = true;
 
+	/// <summary>
+	/// The page at <see cref="Current"/> wanted made from now: stale, its wait counted from this moment - not from when the
+	/// tab was made or last went stale, which showed the spinner at once for a page made in one frame.
+	/// </summary>
+	public void Want()
+	{
+		_stale = true;
+		StaleSince = System.Environment.TickCount64;
+	}
+
 	/// <summary>What the tab says where it has no page.</summary>
 	public string Message { get; set; } = "";
 

@@ -555,9 +555,11 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     (`unit_carried`): "It was carried three times, landing on an enemy's ground once, at Bergen on 9 April 1940." or "It
     carried 12 units on 15 passages, ..."; a table of each, the latest first - carrier or passenger, boarded, got off,
     where it came ashore, and "Yes" for a landing on an enemy's ground. A passage the record tells no getting off of ends
-    where the record says how: the passenger gone from the game while aboard, "Lost aboard 2 Aug 1937"; told next with
-    another carrier, or its carrier gone with it still aboard - a fleet merged into another takes its passengers along
-    untold - "To another carrier", the next passage boarded then; "aboard" only for one still aboard. Until 2026-12-03 a
+    where the record says how: the passenger gone from the game while aboard, "Lost aboard 2 Aug 1937"; its carrier
+    gone with it still aboard - a fleet merged into another takes its passengers along untold - "To another carrier",
+    the next passage boarded then; told next with another carrier while the first is still in the game - put off untold,
+    as a country going into exile does - "By 12 Mar 1941, not told", the next boarding unknown (the maintainer's review:
+    until then that too read as a hand-over); "aboard" only for one still aboard. Until 2026-12-03 a
     division sunk with its transports in the Tsushima Strait stayed "aboard" for good.
   - **Organisation and experience** in its statistics - a chart of the two on the first of each month (`unit_month`'s
     last two columns), its brigades' averages in points; months of an older record, nought in both, left out.

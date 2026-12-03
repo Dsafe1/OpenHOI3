@@ -222,6 +222,9 @@ public class WikiUnitReviewTests
 		state.Playthrough.UnitRemoved(state, lost, EUnitRemoval.PassengerLost);
 		state.Country(Jap)!.Units.Remove(lost);
 		To(state, state.TotalHours + 24);
+		CUnit merged = U(state, 2);
+		state.Playthrough.UnitRemoved(state, merged, EUnitRemoval.Merged);
+		state.Country(Jap)!.Units.Remove(merged);
 		state.Playthrough.Carried(state, handed, U(state, 1), boarded: false, 4);
 		To(state, state.TotalHours + 1);
 
@@ -233,6 +236,23 @@ public class WikiUnitReviewTests
 		Assert.Equal(new[] { "Unit 2", "1 Jul 1937", "To another carrier 3 Jul 1937", "–", "–" }, Cells(second.Blocks[1].Table!, 1));
 		// And the fleet's own page has it lost, not aboard.
 		Assert.DoesNotContain(Page(state, 1).Sections.Single(s => s.Heading == "Units carried").Blocks[1].Table!.Rows, row => Says(row.Cells[2]) == "aboard");
+	}
+
+	[Fact]
+	public void A_passenger_told_with_another_carrier_while_the_first_sails_on_is_not_said_handed_over()
+	{
+		CGameState state = Game();
+		CUnit passenger = U(state, 8);
+		state.Playthrough.Carried(state, passenger, U(state, 2), boarded: true, 1);
+		To(state, state.TotalHours + 48);
+		// Put off untold - as a country going into exile has its divisions - and next told getting off another fleet, the
+		// first still in the game: not a hand-over, and when it boarded the second is not known (the maintainer's review).
+		state.Playthrough.Carried(state, passenger, U(state, 1), boarded: false, 4);
+		To(state, state.TotalHours + 1);
+
+		CWikiTable table = Page(state, 8).Sections.Single(s => s.Heading == "Carried by sea and air").Blocks[1].Table!;
+		Assert.Equal(new[] { "Unit 1", "–", "3 Jul 1937", "Shanghai", "Yes" }, Cells(table, 0));
+		Assert.Equal(new[] { "Unit 2", "1 Jul 1937", "By 3 Jul 1937, not told", "–", "–" }, Cells(table, 1));
 	}
 
 	[Fact]
