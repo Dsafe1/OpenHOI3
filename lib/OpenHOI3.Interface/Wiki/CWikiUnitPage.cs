@@ -90,8 +90,10 @@ public static class CWikiUnitPage
 		var inflicted = men ? r.InflictedByBattle(id) : new Dictionary<int, (long Inflicted, long Lost)>();
 		bool dealt = inflicted.Values.Any(v => v.Inflicted > 0);
 		long InflictedIn(int battle) => inflicted.TryGetValue(battle, out var v) ? CWikiRecord.Men(v.Inflicted) : 0;
-		long inflictedShown = byBattle.Keys.Sum(InflictedIn);
-		long landLost = inflicted.Keys.Where(byBattle.ContainsKey).Sum(b => Shown(byBattle[b].Lost));
+		// Totals of the exact figures, rounded once (2026-12-04): a battle's row is rounded on its own, so the rows shown may
+		// add to a little less.
+		long inflictedShown = CWikiRecord.Men(byBattle.Keys.Sum(b => inflicted.TryGetValue(b, out var v) ? v.Inflicted : 0));
+		long landLost = Shown(inflicted.Keys.Where(byBattle.ContainsKey).Sum(b => byBattle[b].Lost));
 
 		var commanders = leaders.Where(CWikiRecord.C(leaders, "unit"), id).Select(row => leaders[row, CWikiRecord.C(leaders, "to")]).Where(l => l != 0).Distinct().ToList();
 		// Its headquarters: the last it was moved under - none where it was detached - else the one it was made under.
@@ -172,7 +174,7 @@ public static class CWikiUnitPage
 		var byCause = lossRows.Where(CWikiRecord.C(lossRows, "unit"), id)
 			.GroupBy(row => (ELossCause)lossRows[row, CWikiRecord.C(lossRows, "cause")])
 			.ToDictionary(g => g.Key, g => g.Sum(row => (long)lossRows[row, CWikiRecord.C(lossRows, "strength")]));
-		long totalShown = byBattle.Values.Sum(b => Shown(b.Lost));
+		long totalShown = Shown(byBattle.Values.Sum(b => b.Lost));
 		if (byBattle.Count > 0 && air)
 		{
 			// A wing's battles by their kind: "It flew in 47 battles: 31 attacks on troops, four on shipping and 12 air battles."
@@ -264,18 +266,15 @@ public static class CWikiUnitPage
 		{
 			history.Text(passed);
 		}
-		// Its road: how often it moved, through how many provinces and countries, how far; where it first and last fought.
+		// Its road: how far; where it first and last fought. Not through how many provinces, nor how often it moved: the
+		// record sees where a unit is once an hour, and a unit may cross more than one province in an hour (2026-12-04).
 		var road = r.Road(id);
 		if (road.Count > 1 && !air)
 		{
-			var provinces = road.Select(x => x.Province).Where(p => p > 0).Distinct().ToList();
-			int countries = provinces.Select(p => r.State.Province(p).Owner?.Value).Where(t => t is not null).Distinct().Count();
 			double km = r.RoadKm(road);
 			var foughtAt = byBattle.OrderBy(p => p.Value.First).Select(p => r.Eng(p.Key).Province).ToList();
-			history.Text(Join(Plain(w.Text(fleet ? "WIKI_FLEET_ROAD" : "WIKI_UNIT_ROAD",
-					fleet ? "Over its service it sailed some $KM$ km, through $P$ sea zones and waters off $C$. "
-						: "Over its service it moved $N$, through $P$ provinces in $C$, some $KM$ km in all. ",
-					("N", w.Times(road.Count - 1)), ("P", provinces.Count.ToString()), ("C", w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries")),
+			history.Text(Join(Plain(w.Text(fleet ? "WIKI_FLEET_ROAD_KM" : "WIKI_UNIT_ROAD_KM",
+					fleet ? "Over its service it sailed some $KM$ km. " : "Over its service it moved some $KM$ km. ",
 					("KM", CWikiWords.Figure((long)Math.Round(km / 10) * 10)))),
 				foughtAt.Count > 1 && foughtAt[0] != foughtAt[^1]
 					? w.Runs("WIKI_UNIT_FOUGHT_FROM_TO", "It fought from $FROM$ to $TO$. ", ("FROM", Province(r, foughtAt[0])), ("TO", Province(r, foughtAt[^1])))
@@ -378,10 +377,6 @@ public static class CWikiUnitPage
 				{
 					table.Columns.Add((w.Text("WIKI_COL_INFLICTED", "Inflicted"), true));
 				}
-				if (air)
-				{
-					table.Columns.Add((w.Text("WIKI_COL_ENEMY_LOSSES", "Enemy losses"), true));
-				}
 				table.Columns.Add((men ? w.Text("WIKI_COL_MEN_LOST", "Men lost") : w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost"), true));
 			}
 			foreach (var pair in byBattle.OrderByDescending(p => r.Eng(p.Key).Start).ThenByDescending(p => p.Key))
@@ -406,12 +401,6 @@ public static class CWikiUnitPage
 					cells.Add(Plain(Figure(given)));
 					keys.Add(given);
 				}
-				if (air)
-				{
-					(string text, long figure) = EnemyLosses(r, pair.Key, pair.Value.Camp);
-					cells.Add(Plain(text));
-					keys.Add(figure);
-				}
 				cells.Add(Plain(Figure(shown)));
 				keys.Add(shown);
 				table.Rows.Add((cells, false));
@@ -427,19 +416,13 @@ public static class CWikiUnitPage
 			{
 				total.Add(Plain(Figure(inflictedShown)));
 			}
-			if (air)
-			{
-				// Figures of different kinds, men, strength and ships: no total.
-				total.Add(Plain(""));
-			}
 			total.Add(Plain(Figure(totalShown)));
 			table.Rows.Add((total, true));
 			// A total row is drawn last however the table is sorted: its keys only need to be of its columns' kinds.
 			table.Keys.Add(table.Keys[0]);
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 			section.Blocks.Add(new CWikiBlock { Table = table, Note = dealt
-				? w.Text("WIKI_NOTE_INFLICTED", "Inflicted: the men the enemy lost to its fire, in land battles alone, as the game keeps it; a point of a brigade's strength is a hundred men.")
-				: air ? w.Text("WIKI_NOTE_ENEMY_LOSSES", "Enemy losses: what the whole other side lost in the battle - men on the ground, air strength in the air, ships at sea - to every unit that fought it, not to this wing alone.")
+				? w.Text("WIKI_NOTE_INFLICTED_SHARED", "Inflicted: the men the enemy lost to its fire, in land battles alone, as the record shares out each hour's losses by the shots that caused them; a point of a brigade's strength is a hundred men. A total is of the exact figures, rounded once.")
 				: null });
 			page.Sections.Add(section);
 		}
@@ -460,13 +443,14 @@ public static class CWikiUnitPage
 				? w.Text("WIKI_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.")
 				: w.Text("WIKI_NOTE_STRENGTH_ONLY", "On the first of each month.") });
 		}
-		var shownByCause = byCause.ToDictionary(p => p.Key, p => Shown(p.Value));
-		// The month rows round once a month, the battles' once a battle: in battle is the battles' own sum, air attacks aside.
+		// In battle is the battles' own exact sum, air attacks aside; each cause and the total rounded once from the exact.
+		var rawByCause = new Dictionary<ELossCause, long>(byCause);
 		var fights = byBattle.Where(p => r.Eng(p.Key).Kind is not (ECombatKind.LandBombing or ECombatKind.NavalBombing or ECombatKind.GroundBombing)).ToList();
 		if (fights.Count > 0)
 		{
-			shownByCause[ELossCause.Combat] = fights.Sum(p => Shown(p.Value.Lost));
+			rawByCause[ELossCause.Combat] = fights.Sum(p => p.Value.Lost);
 		}
+		var shownByCause = rawByCause.ToDictionary(p => p.Key, p => Shown(p.Value));
 		var causes = shownByCause.Where(p => p.Value > 0).OrderByDescending(p => p.Value).ToList();
 		if (causes.Count > 0)
 		{
@@ -478,7 +462,7 @@ public static class CWikiUnitPage
 			}
 			if (causes.Count > 1)
 			{
-				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(Figure(causes.Sum(p => p.Value))) }, true));
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(Figure(Shown(causes.Sum(p => rawByCause[p.Key])))) }, true));
 			}
 			stat.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_LOSSES_OVER_SERVICE", "Losses over its service, by cause.") });
 		}
@@ -1235,7 +1219,8 @@ public static class CWikiUnitPage
 		CWikiWords w = r.Words;
 		bool still = r.LiveUnit(id) is not null;
 		int divisions = byBattle.Values.SelectMany(b => b.Divisions).Distinct().Count();
-		long lost = byBattle.Values.Sum(b => CWikiRecord.Men(b.Lost)), inflicted = byBattle.Values.Sum(b => CWikiRecord.Men(CWikiRecord.Dealt(b.Dealt)));
+		// Totals of the exact figures, rounded once (2026-12-04).
+		long lost = CWikiRecord.Men(byBattle.Values.Sum(b => b.Lost)), inflicted = CWikiRecord.Men(byBattle.Values.Sum(b => CWikiRecord.Dealt(b.Dealt)));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_UNDER_COMMAND", "Under its command"));
 		// "Under its command 23 divisions have fought 212 battles on land, losing 31,000 men and costing the enemy 28,000." - the
 		// verb by how many and whether it still commands, a figure of none left out.
@@ -1539,186 +1524,126 @@ public static class CWikiUnitPage
 
 	// ---- Fire beyond land, missions, bombing, passengers, readiness (2026-12-03; wiki.md, section 4) ----------------
 
-	/// <summary>What a unit's fire hit in a fight of another kind than land: aircraft, troops or ships.</summary>
-	private enum EDealtOn
-	{
-		Aircraft,
-		Troops,
-		Ships,
-
-		/// <summary>Nothing the record says: a raid on a province's ground in which the other side lost nothing.</summary>
-		Unknown,
-	}
-
 	/// <summary>
-	/// What a fight of another kind than land was for the unit, by the kind of battle, its side and what its fire hit there
-	/// (<see cref="HitIn"/>): an air battle; a naval battle; a bombing's attack on troops, on ships at sea, on ships in port
-	/// or on aircraft at their base - a raid on a province's ground takes the fleets in its port where the mission goes for
-	/// ships (<c>CBombing.Start</c>) - and the guns below firing at the bombers. Null for a land battle.
+	/// What a fight of another kind than land was for the unit, by the kind of battle and its side alone - never by a share
+	/// of what was hit: an air battle; a naval battle; a bombing's attack on troops, on ships at sea, or on a province's
+	/// ground (its buildings, ships in its port or aircraft at its base, as the mission goes for); and the guns below firing
+	/// at the bombers. Null for a land battle.
 	/// </summary>
-	private static string? FightOf(CWikiWords w, ECombatKind kind, int side, EDealtOn on) => (kind, side, on) switch
+	private static string? FightOf(CWikiWords w, ECombatKind kind, int side) => (kind, side) switch
 	{
-		(ECombatKind.Land, _, _) => null,
-		(ECombatKind.Air, _, _) => w.Text("WIKI_FIGHT_AIR", "Air battles"),
-		(ECombatKind.Naval, _, _) => w.Text("WIKI_FIGHT_NAVAL", "Naval battles"),
-		(_, 2, _) => w.Text("WIKI_FIGHT_AIR_DEFENCE", "Air defence"),
-		(_, _, EDealtOn.Troops) => w.Text("WIKI_FIGHT_GROUND_ATTACK", "Attacks on troops"),
-		(ECombatKind.GroundBombing, _, EDealtOn.Ships) => w.Text("WIKI_FIGHT_PORT_STRIKE", "Attacks on ships in port"),
-		(_, _, EDealtOn.Ships) => w.Text("WIKI_FIGHT_NAVAL_STRIKE", "Attacks on ships"),
-		(_, _, EDealtOn.Aircraft) => w.Text("WIKI_FIGHT_GROUND_BOMBING", "Attacks on aircraft on the ground"),
+		(ECombatKind.Land, _) => null,
+		(ECombatKind.Air, _) => w.Text("WIKI_FIGHT_AIR", "Air battles"),
+		(ECombatKind.Naval, _) => w.Text("WIKI_FIGHT_NAVAL", "Naval battles"),
+		(_, 2) => w.Text("WIKI_FIGHT_AIR_DEFENCE", "Air defence"),
+		(ECombatKind.LandBombing, _) => w.Text("WIKI_FIGHT_GROUND_ATTACK", "Attacks on troops"),
+		(ECombatKind.NavalBombing, _) => w.Text("WIKI_FIGHT_NAVAL_STRIKE", "Attacks on ships"),
 		_ => w.Text("WIKI_FIGHT_GROUND_RAID", "Raids on the ground"),
 	};
 
 	/// <summary>
-	/// What fire usually hits in a fight where the other side's losses do not say, by its kind and side; a raid on a
-	/// province's ground none - its mission may go for ships in port or aircraft at their base.
+	/// Whether all a fight's fire could hit is aircraft, by the game's rules of targets: an air battle's, and the guns'
+	/// under a bombing - so that what it dealt there is air strength shot down, exactly.
 	/// </summary>
-	private static EDealtOn Usual(ECombatKind kind, int side) => (kind, side) switch
-	{
-		(ECombatKind.Naval, _) => EDealtOn.Ships,
-		(ECombatKind.LandBombing, 1) => EDealtOn.Troops,
-		(ECombatKind.NavalBombing, 1) => EDealtOn.Ships,
-		(ECombatKind.GroundBombing, 1) => EDealtOn.Unknown,
-		_ => EDealtOn.Aircraft,
-	};
+	private static bool AtAircraft(ECombatKind kind, int side) => kind == ECombatKind.Air
+		|| (side == 2 && kind is ECombatKind.LandBombing or ECombatKind.NavalBombing or ECombatKind.GroundBombing);
 
-	/// <summary>What a unit of a kind is when hit: a fleet ships, an air unit aircraft, anything else troops.</summary>
-	private static EDealtOn Hit(EUnitKind kind) => kind switch
-	{
-		EUnitKind.Navy => EDealtOn.Ships,
-		EUnitKind.Air => EDealtOn.Aircraft,
-		_ => EDealtOn.Troops,
-	};
-
-	/// <summary>
-	/// What the fire of one side of an engagement hit, by kind and in thousandths of strength: what the other side's units
-	/// took in it (<c>battle_unit.strength_taken</c>, the record's own beyond land), by each unit's kind - only the side's
-	/// fire takes strength off the other side, so its fire's share of each kind is the other side's loss of it. Empty where
-	/// the other side took nothing the record kept.
-	/// </summary>
-	private static Dictionary<EDealtOn, long> HitIn(CWikiRecord r, int engagement, int side)
-	{
-		CPlaythroughTable units = r.T("battle_unit");
-		var hit = new Dictionary<EDealtOn, long>();
-		foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
-		{
-			long taken = units[row, CWikiRecord.C(units, "strength_taken")];
-			if (units[row, CWikiRecord.C(units, "side")] != side && taken > 0)
-			{
-				EDealtOn on = Hit(r.UnitKind(units[row, CWikiRecord.C(units, "unit")]));
-				hit[on] = hit.GetValueOrDefault(on) + taken;
-			}
-		}
-		return hit;
-	}
-
-	/// <summary>
-	/// Strength dealt as the page shows it - men for troops, a hundred a point; tenths of a point for aircraft and ships - or
-	/// null where that comes to nothing (under a man, under a tenth): such a figure is left out, not said as nought.
-	/// </summary>
-	private static string? DealtText(CWikiWords w, EDealtOn on, long strength) => on switch
-	{
-		EDealtOn.Troops => CWikiRecord.Men(strength) > 0 ? w.Counted(CWikiRecord.Men(strength), "WIKI_N_MEN", "man", "men") : null,
-		EDealtOn.Unknown => null,
-		_ when strength < 100 => null,
-		EDealtOn.Aircraft => w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", Tenths(strength))),
-		_ => w.Text("WIKI_N_SHIP_POINTS", "$N$ points", ("N", Tenths(strength))),
-	};
-
-	/// <summary>Strength dealt as a table's cell gives it, a dash where it comes to nothing.</summary>
-	private static string DealtCell(EDealtOn on, long strength) => on == EDealtOn.Troops
-		? CWikiRecord.Men(strength) > 0 ? CWikiWords.Figure(CWikiRecord.Men(strength)) : "–"
-		: strength >= 100 ? Tenths(strength) : "–";
+	/// <summary>Whether all a fight's fire could hit is troops: a bomber's on land units (<c>CBomberFire.CollectTargets</c>).</summary>
+	private static bool AtTroops(ECombatKind kind, int side) => kind == ECombatKind.LandBombing && side == 1;
 
 	/// <summary>Thousandths of a point to a tenth of one: "212.4".</summary>
 	private static string Tenths(long thousandths) => $"{CWikiWords.Figure(thousandths / 1000)}.{thousandths % 1000 / 100}";
 
+	/// <summary>Points of strength to a tenth as a cell gives them, a dash for under a tenth.</summary>
+	private static string PointsCell(long thousandths) => thousandths >= 100 ? Tenths(thousandths) : "–";
+
 	/// <summary>
-	/// What the unit's fire took off the enemy in air battles, bombings and naval battles (<c>battle_unit</c>'s dealt, which the
-	/// record keeps for those since 2026-12-03; a land battle's is its "Inflicted"): a paragraph - "It shot down 212.4 air
-	/// strength in 31 air battles" - and a narrow table by fight, battles, damage dealt and its own strength lost there; the
-	/// infobox's "Shot down" for aircraft. Nothing for a unit that dealt none, an older record's.
+	/// What the unit's fire took off the enemy in air battles, bombings and naval battles (<c>battle_unit</c>'s dealt, which
+	/// the record keeps for those since 2026-12-03; a land battle's is its "Inflicted"), told only where exact: air strength
+	/// shot down where all the fire could hit was aircraft (<see cref="AtAircraft"/>), men where it was troops
+	/// (<see cref="AtTroops"/>), and the different ships it hit (<c>ship_hit</c>) - never a share of a fight's damage
+	/// guessed by kind (the user, 2026-12-04). A narrow table by fight: its battles, the ships hit where any, its damage in
+	/// points of strength whatever it hit, and its own losses, with a total row; the infobox's "Shot down" where exact.
 	/// </summary>
 	public static void DamageDealt(CWikiRecord r, CWikiPage page, int id, EUnitKind kind)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable units = r.T("battle_unit");
-		// Each fight: what its fire hit, its battles, what it dealt, and what it lost there by battle - shown a battle at a
-		// time and added up, as the battles' table shows them, so that the two agree.
-		var fights = new Dictionary<string, (EDealtOn On, HashSet<int> Battles, long Dealt, Dictionary<int, long> Lost, HashSet<int> ShipEngagements)>();
+		var fights = new Dictionary<string, (HashSet<int> Battles, HashSet<int> Engagements, long Dealt, Dictionary<int, long> Lost)>();
 		var order = new List<string>();
+		long aircraft = 0, troops = 0;
+		var aircraftBattles = new HashSet<int>();
+		var troopBattles = new HashSet<int>();
 		foreach (int row in units.Where(CWikiRecord.C(units, "unit"), id))
 		{
 			int engagement = units[row, CWikiRecord.C(units, "battle")];
-			if (!r.IsEngagement(engagement) || r.Eng(engagement).Kind == ECombatKind.Land)
+			if (!r.IsEngagement(engagement) || FightOf(w, r.Eng(engagement).Kind, units[row, CWikiRecord.C(units, "side")]) is not { } fight)
 			{
 				continue;
 			}
 			ECombatKind battleKind = r.Eng(engagement).Kind;
-			int side = units[row, CWikiRecord.C(units, "side")];
+			int side = units[row, CWikiRecord.C(units, "side")], battle = r.BattleOf(engagement);
 			long dealt = units[row, CWikiRecord.C(units, "strength_dealt")], lost = units[row, CWikiRecord.C(units, "strength_lost")];
-			// Its dealt shared by what the other side lost of each kind: a port strike's is ships, a raid on an airfield's aircraft.
-			var hit = HitIn(r, engagement, side);
-			long all = hit.Values.Sum();
-			var shares = all > 0 ? hit.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Select(p => (On: p.Key, Dealt: dealt * p.Value / all)).ToList()
-				: new List<(EDealtOn On, long Dealt)> { (Usual(battleKind, side), dealt) };
-			// The ships it hit in the engagement (ship_hit, from 2026-12-04) go with its share on ships.
-			int shipsShare = Math.Max(0, shares.FindIndex(s => s.On == EDealtOn.Ships));
-			for (int i = 0; i < shares.Count; i++)
+			if (!fights.TryGetValue(fight, out var was))
 			{
-				string fight = FightOf(w, battleKind, side, shares[i].On)!;
-				if (!fights.TryGetValue(fight, out var was))
+				was = (new HashSet<int>(), new HashSet<int>(), 0, new Dictionary<int, long>());
+				order.Add(fight);
+			}
+			was.Battles.Add(battle);
+			was.Engagements.Add(engagement);
+			was.Lost[battle] = was.Lost.GetValueOrDefault(battle) + lost;
+			fights[fight] = (was.Battles, was.Engagements, was.Dealt + dealt, was.Lost);
+			if (AtAircraft(battleKind, side))
+			{
+				aircraft += dealt;
+				if (dealt > 0)
 				{
-					was = (shares[i].On, new HashSet<int>(), 0, new Dictionary<int, long>(), new HashSet<int>());
-					order.Add(fight);
+					aircraftBattles.Add(battle);
 				}
-				if (i == shipsShare)
+			}
+			else if (AtTroops(battleKind, side))
+			{
+				troops += dealt;
+				if (dealt > 0)
 				{
-					was.ShipEngagements.Add(engagement);
+					troopBattles.Add(battle);
 				}
-				int battle = r.BattleOf(engagement);
-				was.Battles.Add(battle);
-				// Its own loss goes with what it hit most.
-				if (i == 0)
-				{
-					was.Lost[battle] = was.Lost.GetValueOrDefault(battle) + lost;
-				}
-				fights[fight] = (was.On, was.Battles, was.Dealt + shares[i].Dealt, was.Lost, was.ShipEngagements);
 			}
 		}
-		if (!fights.Values.Any(f => DealtText(w, f.On, f.Dealt) is not null))
+		long shipsHitAll = ShipsHit(r, id);
+		if (fights.Values.Sum(f => f.Dealt) < 100 && shipsHitAll == 0)
 		{
 			return;
 		}
-		var on = fights.Values.GroupBy(f => f.On).ToDictionary(g => g.Key, g => (Dealt: g.Sum(f => f.Dealt), Battles: g.SelectMany(f => f.Battles).Distinct().Count()));
 		var said = new List<string>();
-		if (on.TryGetValue(EDealtOn.Aircraft, out var air) && DealtText(w, EDealtOn.Aircraft, air.Dealt) is { } shotDown)
+		if (aircraft >= 100)
 		{
-			said.Add(w.Text("WIKI_DEALT_AIRCRAFT", "shot down $N$ in $B$", ("N", shotDown), ("B", w.Counted(air.Battles, "WIKI_N_FIGHTS", "fight", "fights"))));
+			string shotDown = w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", Tenths(aircraft)));
+			said.Add(w.Text("WIKI_DEALT_AIRCRAFT", "shot down $N$ in $B$", ("N", shotDown), ("B", w.Counted(aircraftBattles.Count, "WIKI_N_FIGHTS", "fight", "fights"))));
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SHOT_DOWN", "Shot down"), Value = Plain(shotDown) });
 		}
-		if (on.TryGetValue(EDealtOn.Troops, out var troops) && DealtText(w, EDealtOn.Troops, troops.Dealt) is { } men)
+		if (CWikiRecord.Men(troops) > 0)
 		{
-			said.Add(w.Text("WIKI_DEALT_TROOPS", "cost the enemy's troops $N$ in $B$", ("N", men), ("B", w.Counted(troops.Battles, "WIKI_N_ATTACKS", "attack", "attacks"))));
+			said.Add(w.Text("WIKI_DEALT_TROOPS", "cost the enemy's troops $N$ in $B$", ("N", w.Counted(CWikiRecord.Men(troops), "WIKI_N_MEN", "man", "men")),
+				("B", w.Counted(troopBattles.Count, "WIKI_N_ATTACKS", "attack", "attacks"))));
 		}
-		// Ships are told as ships hit, a ship's strength being a pool of its type's that no count of points turns into ships;
-		// an older record, which kept no ships hit, tells none here - its sinkings are the lead's - its points the table's.
-		long shipsHitAll = ShipsHit(r, id);
+		// Ships as the different ships it hit (ship_hit): no count of points says how many ships; an older record, with none
+		// of its rows, says none here - its sinkings are the lead's - and keeps its points in the table.
 		if (shipsHitAll > 0)
 		{
+			var shipBattles = new HashSet<int>(r.T("ship_hit") is var hit ? hit.Where(CWikiRecord.C(hit, "unit"), id).Select(row => r.BattleOf(hit[row, CWikiRecord.C(hit, "battle")])) : Enumerable.Empty<int>());
 			said.Add(w.Text("WIKI_DEALT_SHIPS_HIT", "hit $N$ in $B$", ("N", w.Counted(shipsHitAll, "WIKI_N_SHIPS", "ship", "ships")),
-				("B", w.Counted(on.TryGetValue(EDealtOn.Ships, out var ships) ? ships.Battles : 0, "WIKI_N_FIGHTS", "fight", "fights"))));
+				("B", w.Counted(shipBattles.Count, "WIKI_N_FIGHTS", "fight", "fights"))));
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_DAMAGE_DEALT", "Damage dealt"));
 		if (said.Count > 0)
 		{
-			string list = string.Join(", ", said.Take(said.Count - 1)) + (said.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + said[^1];
-			section.Text(Plain(w.Text("WIKI_DEALT_LEAD", "Its fire $LIST$.", ("LIST", list))));
+			section.Text(Plain(w.Text("WIKI_DEALT_LEAD", "Its fire $LIST$.", ("LIST", ListOf(w, said)))));
 		}
-		// Its own losses as the battles' table shows them, a battle at a time: men for an army's unit, tenths of a point for a
-		// wing, whole points for a fleet.
+		// Its own losses as the battles' table shows them: men for an army's unit, tenths of a point for a wing, whole points
+		// for a fleet - each figure its exact one rounded once, a row's and the total's alike.
 		bool wing = kind == EUnitKind.Air, fleet = kind == EUnitKind.Navy;
-		long ShownLost(Dictionary<int, long> lost) => lost.Values.Sum(s => fleet ? s / 1000 : wing ? s / 100 : CWikiRecord.Men(s));
+		long ShownLost(long s) => fleet ? s / 1000 : wing ? s / 100 : CWikiRecord.Men(s);
 		string LostCell(long shown) => shown == 0 ? "–" : wing ? $"{CWikiWords.Figure(shown / 10)}.{shown % 10}" : CWikiWords.Figure(shown);
 		var table = new CWikiTable { Fit = true };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FIGHT", "Fight"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true) });
@@ -1734,16 +1659,26 @@ public static class CWikiUnitPage
 			var cells = new List<List<CWikiRun>> { Plain(fight), Plain(CWikiWords.Figure(f.Battles.Count)) };
 			if (shipsHitAll > 0)
 			{
-				// The different ships it hit in the fight's engagements, each once.
-				long ships = f.ShipEngagements.Count > 0 ? ShipsHit(r, id, f.ShipEngagements) : 0;
+				long ships = ShipsHit(r, id, f.Engagements);
 				cells.Add(Plain(ships > 0 ? CWikiWords.Figure(ships) : "–"));
 			}
-			cells.Add(Plain(DealtCell(f.On, f.Dealt)));
-			cells.Add(Plain(LostCell(ShownLost(f.Lost))));
+			cells.Add(Plain(PointsCell(f.Dealt)));
+			cells.Add(Plain(LostCell(ShownLost(f.Lost.Values.Sum()))));
 			table.Rows.Add((cells, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAMAGE",
-			"Damage: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them - men against troops, a hundred to a point of strength; points of the strength of the aircraft and ships it hit, which their types hold in pools of their own and no count of ships.") });
+		if (order.Count > 1)
+		{
+			var total = new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(fights.Values.SelectMany(f => f.Battles).Distinct().Count())) };
+			if (shipsHitAll > 0)
+			{
+				total.Add(Plain(CWikiWords.Figure(shipsHitAll)));
+			}
+			total.Add(Plain(PointsCell(fights.Values.Sum(f => f.Dealt))));
+			total.Add(Plain(LostCell(ShownLost(fights.Values.Sum(f => f.Lost.Values.Sum())))));
+			table.Rows.Add((total, true));
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAMAGE_POINTS",
+			"Damage: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them, in points of strength - a brigade's point a hundred men; an aircraft's and a ship's a share of its type's own pool, no count of either. A total is of the exact figures, rounded once.") });
 		page.Sections.Add(section);
 	}
 

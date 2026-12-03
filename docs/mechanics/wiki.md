@@ -453,8 +453,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   make-up), who led it (one or two with their dates - "It was led by Sigel until 4 December 1937, then by von
   Richthofen.", "It has been led by X since …" - more than two a table of commander, from, to), its former names
   (`unit_renamed`: "It was formerly the 1. leichte Division (until 2 March 1940)."), the hands it passed through in one
-  paragraph, its road (how often it moved, through how many provinces and countries, how far; where it first and last
-  fought; a fleet's home ports, the three land provinces it lay in longest, a week at least each), and a division's
+  paragraph, its road (how far - "Over its service it moved some 3,420 km." - not how often it moved nor through how
+  many provinces and countries: the record sees where a unit is once an hour, and a unit may cross more than one
+  province in an hour - 21 of 39,514 land units' steps and 2 of 58,369 fleets' in a BlackICE game of 1936-37 - so until
+  2026-12-04 those counts could come out short; where it first and last fought; a fleet's home ports, the three land provinces it lay in longest, a week at least each), and a division's
   provinces taken (below). A fleet's ships as a table - each stay in it, when it joined and how it left (to which
   fleet, or sunk). A division's brigades or a wing's groups as a table where they changed after it was made - each stay
   of a day or more, when it joined and where it left for; the record keeps no brigade's loss, so one gone with its unit
@@ -465,8 +467,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   result, men lost (a wing's strength to a tenth; a fleet's ships sunk and lost, from `ship_sunk` over the ships then in
   it, and its damage), a dash for none - with a total that is the lead's. **What it inflicted**, for an army's unit
   that dealt any (`CWikiRecord.InflictedByBattle`): `battle_unit.strength_dealt`, kept `CBattleDamage.Fine` times finer
-  than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up; other
-  battles' are the record's own, in thousandths, and told under *Damage dealt* (below). An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
+  than strength, is what its targets lost by its fire in a land battle, so the two camps of a battle add up - the
+  record's own count since 2026-12-04, each battle's whole however many it fought at once, the game's own before
+  (`playthrough.md`, section 7); other battles' are the record's own, in thousandths, and told under *Damage dealt*
+  (below). An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
   to a strength point; in the infobox "Inflicted: 2,165 men, 3.8 times what it lost"; in the lead "On land it cost the
   enemy 2,165 men, 3.8 times what it lost there." - set against its losses in its land battles alone. A ratio is to a
   tenth ("3.2 times", "about as much as", "40% of what it lost") and left unsaid past twenty to one either way, where
@@ -497,9 +501,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     with 1,116, "Ships sunk: 0".
   - **A wing**: its battles by kind in the lead ("It flew in 47 battles: 35 attacks on troops and 12 air battles."); its
     bases - each province it stood at a day or more at a time, its flights through others on its missions left out, a
-    row a base with when it first came, last left and its days there, the longest first; its battles' "Enemy losses",
-    what the whole other camp lost in each - men on the ground, air strength in the air, ships sunk at sea - noted as
-    not its own doing (the game keeps what a wing inflicts on no table: `battle_unit.strength_dealt` is land battles').
+    row a base with when it first came, last left and its days there, the longest first. Until 2026-12-04 its battles'
+    table had an "Enemy losses" column, what the whole other camp lost in each - no figure of the wing's own, and left
+    out by the user's word; what it dealt is its *Damage dealt* (below).
   - **A division**: the provinces it took (`CWikiRecord.ProvincesTaken`) - "Provinces taken: 41" and "It has taken 41
     provinces from the United Kingdom, the first Zighan on 5 December 1940 and the latest Elat on 7 October 1943." A
     province is a division's taken where its control passed to the division's country in the hour the division moved in
@@ -527,26 +531,32 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   its own after the others (`CWikiUnitPage.DamageDealt`, `Missions`, `Bombing`, `Carried`, `Readiness`), none where the
   record holds nothing for it - as a save recorded before holds:
   - **Damage dealt** - what its fire took off the enemy in air battles, bombings and naval battles (`battle_unit`'s
-    dealt for those, in thousandths): "Its fire shot down 212.4 air strength in one fight, cost the enemy's troops 4,300
-    men in one attack and hit 23 ships in three fights." - aircraft in tenths of a point of strength, troops in men, a
-    hundred a point, **ships as ships hit** - the different ships its fire hit, each once over the battle or its service (`ship_hit`): a ship's strength is its type's own pool, 100 in
-    the base game and 110 to 200 by type in BlackICE, so no count of points says how many ships (the user, 2026-12-04;
-    until then "did 1,544.7 points of damage to the enemy's ships" and an infobox "Damage to ships"). A figure that
-    comes to nothing as shown - under a tenth, under a man - is left out, not said as nought. **What it hit** in an
-    engagement is what the other side lost there by kind (`battle_unit.strength_taken`): its units' fleets ships, air
-    units aircraft, the rest troops, the unit's dealt shared between them by those losses - for a raid on a province's
-    ground takes the fleets in its port as well as the aircraft at its base (`CBombing.Start`), and a port strike hits
-    only the ships. Until 2026-12-03 every raid on the ground was aircraft: Japan's naval bombers striking Xiamen's port
-    "shot down 1,544.7 air strength" (BlackICE, 1937). A narrow table by fight - air battles, naval battles, attacks on
-    troops, on ships, on ships in port, on aircraft on the ground, raids on the ground (where the other side lost
-    nothing to say which), air defence (its guns under a bombing) - with its battles, its ships hit where any, its
-    damage (the points, with a note what they are) and its own losses there, shown a battle at a time and added as the
-    battles' table shows them (a fleet's in whole points, a wing's in tenths), so that the two agree. The infobox "Shot
-    down: 212.4 air strength" for aircraft, and "Ships hit: 23" beside "Ships sunk"; the lead a fleet's "It fought in
-    five battles, hitting 41 ships, sinking five and losing two of its own.", a wing's "Its fire hit 23 ships and sank
-    two." - each ship once, however often and in however many battles it was hit; a fight's row the different ships of
-    its engagements. **A record from before ships hit were kept** (no `ship_hit` rows, its points dealt to ships not): its sunk alone, as before, and the points in the table - never "hit no ships". A land
-    battle's stays its "Inflicted".
+    dealt for those, in thousandths), **only what is exact** (the user, 2026-12-04: "we'd rather remove numbers than show
+    wrong ones"): "Its fire shot down 212.4 air strength in one fight, cost the enemy's troops 4,300 men in one attack and
+    hit 23 ships in three fights." Air strength shot down only from fights where all its fire could hit was aircraft by
+    the game's rules of targets - air battles, and its guns under a bombing; men only from a bomber's attacks on troops
+    (`CBomberFire.CollectTargets`: a ground attack's targets are land units); **ships as ships hit** - the different
+    ships its fire hit, each once over the battle or its service (`ship_hit`): a ship's strength is its type's own pool,
+    100 in the base game and 110 to 200 by type in BlackICE, so no count of points says how many ships. A raid on a
+    province's ground may hit ships in its port or aircraft at their base: its damage is told as damage alone. A figure
+    that comes to nothing as shown - under a tenth, under a man - is left out, not said as nought. A narrow table by
+    fight, by the battle's kind and the unit's side alone - air battles, naval battles, attacks on troops, attacks on
+    ships, raids on the ground, air defence (its guns under a bombing) - with its battles, its ships hit where any, its
+    damage in points of strength whatever it hit (a note says a brigade's point is a hundred men, an aircraft's or a
+    ship's a share of its type's pool), its own losses there, and a total row where there are two fights or more. Until
+    2026-12-04 a fight's damage was shared out by kind in the proportion of what the other side lost of each - a guess
+    for a raid that hit ships and aircraft, or two units hitting different kinds - and told as "Attacks on ships in
+    port" or "on aircraft on the ground", and until 2026-12-03 every raid on the ground as aircraft: Japan's naval bombers
+    striking Xiamen's port "shot down 1,544.7 air strength" (BlackICE, 1937). The infobox "Shot down: 212.4 air
+    strength" where exact, and "Ships hit: 23" beside "Ships sunk"; the lead a fleet's "It fought in five battles,
+    hitting 41 ships, sinking five and losing two of its own.", a wing's "Its fire hit 23 ships and sank two." **A
+    record from before ships hit were kept** (no `ship_hit` rows): its sunk alone, as before, and the points in the
+    table - never "hit no ships". A land battle's stays its "Inflicted".
+  - **Every figure its exact one rounded once** (2026-12-04): a battle's row is its own figure rounded; a fight's row,
+    a table's total, the losses by cause and their total, the infobox's and the lead's figures - "Inflicted", men lost,
+    a headquarters' "losing … and costing the enemy …", and the order of merit with them - are the exact figures
+    added and rounded once. So a total may be a little more than the rows shown add to: three battles of 1.5 points a
+    fleet show 1, 1 and 1 and a total of 4. Until then every total added the rounded rows.
   - **Missions** - an air unit's or a fleet's orders (`unit_mission`): "It was sent on 41 missions, most often air
     superiority (18), ground attack (12) and interception (5)." - a move, a change of base or a join told in the table
     but no mission - and a sortable table of every order, the latest first: mission, where, from, to ("present") and

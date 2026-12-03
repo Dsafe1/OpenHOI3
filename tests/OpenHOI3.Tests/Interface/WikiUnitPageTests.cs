@@ -284,7 +284,8 @@ public class WikiUnitPageTests
 		Assert.Equal(2, record.CommandRows(2).Count);
 		Assert.Equal(12_000L, record.CommandStrength(1).Values.First() / 10);
 		CWikiPage okh = Unit(state, wiki, 1);
-		Assert.Contains("Under its command one division fought two battles on land, losing 100 men and costing the enemy 310 men.", Texts(okh));
+		// The exact figures added and rounded once (2026-12-04): 155.5 men a battle, 311 in all.
+		Assert.Contains("Under its command one division fought two battles on land, losing 100 men and costing the enemy 311 men.", Texts(okh));
 		Assert.Equal(new[] { "Battle of Haguenau", "Battle of Strasbourg" }, Column(Table(okh, "Under its command"), 0).OrderBy(x => x));
 		Assert.Contains(okh.Statistics, s => s.Heading == "Men under its command");
 	}
@@ -323,14 +324,15 @@ public class WikiUnitPageTests
 	}
 
 	[Fact]
-	public void The_order_of_merit_adds_a_units_battles_as_its_page_does()
+	public void The_order_of_merit_totals_a_units_battles_as_its_page_does()
 	{
 		(CGameState state, CWiki wiki, CWikiRecord record) = Game();
-		// 155.5 men a battle: 155 and 155 on the page, not 311 rounded once.
+		// 155.5 men a battle: 155 and 155 in its battles' rows, but 311 in all, the exact figures added and rounded once
+		// (2026-12-04) - in the order of merit as on its page.
 		CWikiPage page = Unit(state, wiki, 3);
-		Assert.StartsWith("310 men", Info(page, "Inflicted"));
+		Assert.StartsWith("311 men", Info(page, "Inflicted"));
 		var merit = new CWikiCategories(record).Ranked("order-of-merit");
-		Assert.Equal(310, merit.Single(m => m.Member.Id == "3").Figure);
+		Assert.Equal(311, merit.Single(m => m.Member.Id == "3").Figure);
 	}
 
 	[Fact]
@@ -366,7 +368,7 @@ public class WikiUnitPageTests
 	}
 
 	[Fact]
-	public void A_wings_page_tells_its_battles_by_kind_what_it_sank_its_bases_and_the_enemys_losses()
+	public void A_wings_page_tells_its_battles_by_kind_what_it_sank_and_its_bases()
 	{
 		(CGameState state, CWiki wiki, _) = Game();
 		CWikiPage page = Unit(state, wiki, 6);
@@ -381,9 +383,8 @@ public class WikiUnitPageTests
 		Assert.Contains("by I./JG 1 of the 9th CAS Air wing.", Says(exmouth.Lead));
 		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "6"), exmouth.Lead.Single(r => r.Text == "9th CAS Air wing").Link);
 		Assert.Equal(new[] { "Berlin", "Wilhelmshaven" }, Column(Table(page, "Bases"), 0));
-		CWikiTable battles = Table(page, "Battles");
-		int enemy = battles.Columns.FindIndex(c => c.Header == "Enemy losses");
-		Assert.Equal(new[] { "5.0 air strength", "one ship" }, Column(battles, enemy));
+		// No column of what the whole other side lost: not this wing's figure (the user, 2026-12-04).
+		Assert.DoesNotContain(Table(page, "Battles").Columns, c => c.Header == "Enemy losses");
 		// A wing's losses on its attacks are not air attacks on it.
 		Assert.Equal("on its air attacks", new CWikiRecord(state, new CWikiWords(Localise)).UnitCausePhrase(ELossCause.Bombing, EUnitKind.Air));
 		Assert.Equal("to air attack", new CWikiRecord(state, new CWikiWords(Localise)).UnitCausePhrase(ELossCause.Bombing, EUnitKind.Division));

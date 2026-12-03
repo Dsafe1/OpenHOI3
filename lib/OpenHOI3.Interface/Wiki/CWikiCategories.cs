@@ -731,14 +731,14 @@ public sealed class CWikiCategories
 						dealt[pair] = dealt.GetValueOrDefault(pair) + units[row, CWikiRecord.C(units, "strength_dealt")];
 					}
 				}
-				// Dealt is kept a thousand times finer than taken: thousandths of strength again, then men - a battle at a time,
-				// as a unit's page adds its battles' column, so that the two totals agree.
-				var men = new Dictionary<int, long>();
+				// Dealt is kept a thousand times finer than taken: thousandths of strength again a battle at a time, then added and
+				// made men once, as a unit's page totals it (2026-12-04), so that the two agree.
+				var thousandths = new Dictionary<int, long>();
 				foreach (((int u, int _), long figure) in dealt)
 				{
-					men[u] = men.GetValueOrDefault(u) + CWikiRecord.Men(CWikiRecord.Dealt(figure));
+					thousandths[u] = thousandths.GetValueOrDefault(u) + CWikiRecord.Dealt(figure);
 				}
-				all.AddRange(men.Select(p => (Unit(p.Key), p.Value)));
+				all.AddRange(thousandths.Select(p => (Unit(p.Key), CWikiRecord.Men(p.Value))));
 				break;
 			}
 			case "raiders-by-ships-sunk":

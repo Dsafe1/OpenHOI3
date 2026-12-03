@@ -155,7 +155,7 @@ public class WikiUnitRecordTests
 		Assert.Equal("Its fire shot down 212.4 air strength in one fight and cost the enemy's troops 4,300 men in one attack.", Says(dealt.Blocks[0].Paragraph!));
 		CWikiTable table = dealt.Blocks[1].Table!;
 		Assert.Equal(new[] { "Air battles", "1", "212.4", "–" }, Cells(table, 0));
-		Assert.Equal(new[] { "Attacks on troops", "1", "4,300", "–" }, Cells(table, 1));
+		Assert.Equal(new[] { "Attacks on troops", "1", "43.0", "–" }, Cells(table, 1));
 	}
 
 	[Fact]

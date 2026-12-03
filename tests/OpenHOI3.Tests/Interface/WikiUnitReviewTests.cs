@@ -134,11 +134,12 @@ public class WikiUnitReviewTests
 		CWikiSection dealt = page.Sections.Single(s => s.Heading == "Damage dealt");
 		Assert.Equal("Its fire hit one ship in one fight.", Says(dealt.Blocks[0].Paragraph!));
 		// The points stay in the table, beside the ships.
-		Assert.Equal(new[] { "Attacks on ships in port", "1", "1", "154.4" }, Cells(dealt.Blocks[1].Table!, 0).Take(4));
+		// A raid on a province's ground by its kind, not by a share of what it hit (the user, 2026-12-04).
+		Assert.Equal(new[] { "Raids on the ground", "1", "1", "154.4" }, Cells(dealt.Blocks[1].Table!, 0).Take(4));
 	}
 
 	[Fact]
-	public void A_raid_that_hit_both_is_shared_by_what_each_kind_lost()
+	public void A_raid_that_hit_ships_and_aircraft_is_told_as_one_total_and_no_air_strength_shot_down()
 	{
 		CGameState state = Game();
 		CCombat raid = Raid(state);
@@ -146,9 +147,12 @@ public class WikiUnitReviewTests
 		Hit(state, raid, U(state, 4), U(state, 7).SubUnits[0], 1000);
 		End(state, raid);
 
-		var table = Page(state, 4).Sections.Single(s => s.Heading == "Damage dealt").Blocks[1].Table!;
-		Assert.Equal(new[] { "Attacks on ships in port", "1", "1", "3.0" }, Cells(table, 0).Take(4));
-		Assert.Equal(new[] { "Attacks on aircraft on the ground", "1", "–", "1.0" }, Cells(table, 1).Take(4));
+		CWikiPage page = Page(state, 4);
+		var table = page.Sections.Single(s => s.Heading == "Damage dealt").Blocks[1].Table!;
+		Assert.Single(table.Rows);
+		Assert.Equal(new[] { "Raids on the ground", "1", "1", "4.0" }, Cells(table, 0).Take(4));
+		// Which part was aircraft is not known: nothing is said shot down.
+		Assert.DoesNotContain(page.Infobox, row => row.Label == "Shot down");
 	}
 
 	[Fact]
@@ -188,7 +192,7 @@ public class WikiUnitReviewTests
 	}
 
 	[Fact]
-	public void A_fleets_losses_by_fight_are_shown_a_battle_at_a_time_as_its_battles_table_shows_them()
+	public void A_fleets_losses_are_rounded_a_row_at_a_time_and_totalled_from_the_exact_figures()
 	{
 		CGameState state = Game();
 		foreach (int province in new[] { 2, 4 })
@@ -204,10 +208,12 @@ public class WikiUnitReviewTests
 		}
 
 		CWikiPage page = Page(state, 3);
-		// 1.5 points a battle: a whole one each as the battles' table shows a fleet's, two in all - not three.
+		// 1.5 points a battle: a whole one in each battle's row; three in the battles' total and in the fight's row, each the
+		// exact figures added and rounded once (2026-12-04).
 		CWikiTable battles = page.Sections.Single(s => s.Heading == "Battles").Blocks[0].Table!;
-		Assert.Equal("2", Cells(battles, battles.Rows.Count - 1)[^1]);
-		Assert.Equal("2", Cells(page.Sections.Single(s => s.Heading == "Damage dealt").Blocks[1].Table!, 0)[^1]);
+		Assert.Equal("1", Cells(battles, 0)[^1]);
+		Assert.Equal("3", Cells(battles, battles.Rows.Count - 1)[^1]);
+		Assert.Equal("3", Cells(page.Sections.Single(s => s.Heading == "Damage dealt").Blocks[1].Table!, 0)[^1]);
 	}
 
 	[Fact]
