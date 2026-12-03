@@ -1680,7 +1680,9 @@ public static class CWikiUnitPage
 	/// <summary>What a bombing took, as the page names it: a building's name, or goods lying in a province or made there.</summary>
 	private static string TargetName(CWikiWords w, EBombingDamage kind, string target)
 	{
-		string name = w.Has(target) ? w.Game(target) : target;
+		// The localisation's name - a building's by its key, goods by theirs or the key in capitals - else the key as it is,
+		// so that a name the localisation lacks shows as the bug it is.
+		string name = w.Has(target) ? w.Game(target) : w.Has(target.ToUpperInvariant()) ? w.Game(target.ToUpperInvariant()) : target;
 		return kind switch
 		{
 			EBombingDamage.Stockpile => w.Text("WIKI_BOMBED_STOCKPILE", "$NAME$ stockpiled", ("NAME", name)),
