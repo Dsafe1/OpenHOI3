@@ -34,7 +34,7 @@ public static class CWikiProvincePage
 		string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
 		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var control = r.ControlOf(id);
-		CPlaythroughTable removed = r.T("unit_removed"), events = r.T("event"), pockets = r.T("pocket_started");
+		CPlaythroughTable removed = r.T("unit_removed"), pockets = r.T("pocket_started");
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Province, id.ToString()), name)
 		{
@@ -187,18 +187,24 @@ public static class CWikiProvincePage
 					Plain(" " + (said.Length > 0 ? char.ToLowerInvariant(said[0]) + said[1..] : ""))), null));
 			}
 		}
-		foreach (int row in events.Where(CWikiRecord.C(events, "province"), id))
+		// The events that named it, each a link to its page, with the choice made where there was one; a hidden one none.
+		foreach ((int fired, var firings) in r.EventFirings())
 		{
-			string tag = r.Text(events[row, CWikiRecord.C(events, "country")]);
-			int fired = events[row, CWikiRecord.C(events, "event")];
-			(string title, string? body) = r.EventText(fired, tag, id);
-			var outcome = r.EventOutcome(fired, tag, id, events.Hours[row]);
-			var said = Join(Country(r, tag), Plain(": " + title));
-			if (outcome?.Choice is { } choice)
+			if (!CWikiEventPage.HasPage(r, fired))
 			{
-				said.Add(new CWikiRun(" — " + choice, Muted: true));
+				continue;
 			}
-			history.Add((events.Hours[row], 3, said, r.EventDetail(body, outcome)));
+			var declared = r.EventOf(fired)!;
+			foreach (CWikiEventFiring f in firings.Where(f => f.Province == id))
+			{
+				var said = Join(Country(r, f.Country), Plain(f.Country.Length > 0 ? ": " : ""),
+					new List<CWikiRun> { new(CWikiEventPage.TitleAt(r, declared, f), CWikiEventPage.Address(fired)) });
+				if (declared.Options.Count > 1 && f.Option >= 0 && f.Option < declared.Options.Count)
+				{
+					said.Add(new CWikiRun(" — " + CWikiEventPage.Worded(r, declared.Options[f.Option].Name, f).TrimEnd('.'), Muted: true));
+				}
+				history.Add((f.Hour, 3, said, null));
+			}
 		}
 		if (history.Count > 0)
 		{

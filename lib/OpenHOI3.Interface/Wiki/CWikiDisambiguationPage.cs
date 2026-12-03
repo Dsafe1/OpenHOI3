@@ -108,6 +108,14 @@ public static class CWikiDisambiguationPage
 					("ADJ", r.Adjective(r.Text(started[row, CWikiRecord.C(started, "country")]))),
 					("YEAR", CWikiRecord.DateOf(started[row, CWikiRecord.C(started, "formed")]).Year.ToString(CultureInfo.InvariantCulture)));
 			}
+			case EWikiKind.Event when r.EventFirings().TryGetValue(id, out var firings):
+			{
+				var countries = firings.Select(f => f.Country).Where(t => t.Length > 0).Distinct().ToList();
+				string year = CWikiRecord.DateOf(firings[0].Hour).Year.ToString(CultureInfo.InvariantCulture);
+				return countries.Count == 1
+					? w.Text("WIKI_DESCRIBE_EVENT_OF", "an event of $C$, $YEAR$", ("C", CWikiWarPage.NameText(r, countries[0])), ("YEAR", year))
+					: w.Text("WIKI_DESCRIBE_EVENT", "an event first fired in $YEAR$", ("YEAR", year));
+			}
 			case EWikiKind.Minister:
 			{
 				string tag = address.Id.Split('-')[0];

@@ -38,13 +38,33 @@ public sealed class CSelectEventOptionCommand : CCommand
 
 	public override void Execute(CGameState state)
 	{
+		Playthrough.EEventAnswerer by = Answerer(state);
 		state.OpenEvents.RemoveAll(open => open.Event == Event && open.Scope.Country == Scope.Country);
 		// Its message is raised before the option runs, so its text tells of the game before it.
-		state.RaiseEventAnswered(Event, Scope, Option);
+		state.RaiseEventAnswered(Event, Scope, Option, by);
 		Scope.ResetToSeed();
 		if (Option >= 0 && Option < Event.Options.Count)
 		{
 			CEffects.Run(state, Event.Options[Option].Effects, Scope);
 		}
+	}
+
+	/// <summary>
+	/// Who gave this answer, for the playthrough record, read from the game before the event is taken off the open ones: a
+	/// person where it is open for him (<see cref="Events.CEventFiring.Fire"/>), the AI where it is open for a stand-in; and
+	/// where it is not open, time run out for a country a person plays whose windows are shown - an event a person is
+	/// given is answered only from its window or by <see cref="Events.CEventPass.RunHourly"/>, which takes it off as it
+	/// posts the answer - and the AI for any other.
+	/// </summary>
+	private Playthrough.EEventAnswerer Answerer(CGameState state)
+	{
+		if (state.OpenEvents.Find(open => open.Event == Event && open.Scope.Country == Scope.Country) is { } open)
+		{
+			return state.StandIns.Contains(open.Country) ? Playthrough.EEventAnswerer.Ai : Playthrough.EEventAnswerer.Person;
+		}
+		Countries.CCountryTag? answers = Scope.Country ?? state.Province(Scope.Province).Owner;
+		return answers is { } person && state.Played.Contains(person) && !state.StandIns.Contains(person) && !state.NoPopups
+			? Playthrough.EEventAnswerer.TimeRanOut
+			: Playthrough.EEventAnswerer.Ai;
 	}
 }

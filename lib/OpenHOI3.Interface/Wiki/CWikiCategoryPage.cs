@@ -108,6 +108,8 @@ public static class CWikiCategoryPage
 				(w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_FATE", "Fate"), false) },
 			(EWikiKind.Unit, true) => new[] { (w.Text("WIKI_COL_UNIT", "Unit"), false), (country, false), (w.Text("WIKI_COL_TYPE", "Type"), false) },
 			(EWikiKind.Ship, _) => new[] { (w.Text("WIKI_COL_SHIP", "Ship"), false), (country, false), (w.Text("WIKI_COL_TYPE", "Type"), false), (w.Text("WIKI_COL_FATE", "Fate"), false) },
+			(EWikiKind.Event, _) => new[] { (w.Text("WIKI_COL_EVENT", "Event"), false), (w.Text("WIKI_COL_FIRST_FIRED", "First fired"), false), (country, false),
+				(w.Text("WIKI_COL_FIRED", "Fired"), true) }.Take(slim ? 2 : 4),
 			_ => new[] { (w.Text("WIKI_COL_ENCIRCLEMENT", "Encirclement"), false), (w.Text("WIKI_COL_FORMED", "Formed"), false),
 				(w.Text("WIKI_COL_TRAPPED", "Trapped"), false), (w.Text("WIKI_COL_MEN", "Men"), true) }.Take(slim ? 3 : 4),
 		};
@@ -208,6 +210,22 @@ public static class CWikiCategoryPage
 				return (new() { Ship(r, id), CWikiWarPage.FlagCell(r, owner), Plain(type),
 						lost < 0 ? Dash() : Plain(w.Text("WIKI_CAT_SUNK_ON", "Sunk, $DATE$", ("DATE", w.ShortDate(sunk.Hours[lost])))) },
 					new() { r.ShipName(id), r.Country(owner), type, lost < 0 ? long.MaxValue : sunk.Hours[lost] });
+			}
+			case EWikiKind.Event when r.EventFirings().TryGetValue(id, out var firings):
+			{
+				// One country by its flag; several counted.
+				var countries = firings.Select(f => f.Country).Where(t => t.Length > 0).Distinct().ToList();
+				var cells = new List<List<CWikiRun>> { CWikiEventPage.Link(r, id), Plain(w.ShortDate(firings[0].Hour)) };
+				var keys = new List<IComparable> { CWikiEventPage.Name(r, id), firings[0].Hour };
+				if (!slim)
+				{
+					cells.Add(countries.Count == 1 ? CWikiWarPage.FlagCell(r, countries[0]) : countries.Count == 0 ? Dash()
+						: Plain(w.Counted(countries.Count, "WIKI_N_COUNTRIES", "country", "countries")));
+					keys.Add(countries.Count == 1 ? r.Country(countries[0]) : countries.Count.ToString("D4", CultureInfo.InvariantCulture));
+					cells.Add(Count(firings.Count));
+					keys.Add(firings.Count);
+				}
+				return (cells, keys);
 			}
 			default:
 			{

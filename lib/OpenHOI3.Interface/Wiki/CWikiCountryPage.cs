@@ -409,10 +409,10 @@ public static class CWikiCountryPage
 
 	/// <summary>
 	/// The country's history, a year a fold holding a timeline, or null where the record holds none of it. In a day, its
-	/// wars, annexations, alliances and standing first, in bold; then events, each opening to its text; then decisions;
+	/// wars, annexations, alliances and standing first, in bold; then events, each a link to its page; then decisions;
 	/// then the laws adopted, one entry; then the ministers appointed, one entry. An event or a decision that came again
 	/// in a year is one entry at its first day, with how often and until when; a decision whose event fired the same day
-	/// is that event's entry; an event whose title nothing localises is left out.
+	/// is that event's entry; a hidden event (<see cref="CWikiEventPage.Shown"/>) is left out.
 	/// </summary>
 	private static CWikiSection? History(CWikiRecord r, string tag, int code)
 	{
@@ -421,7 +421,7 @@ public static class CWikiCountryPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		CPlaythroughTable events = r.T("event"), decisions = r.T("decision"), sides = r.T("war_side"), annexed = r.T("annexed"), faction = r.T("faction");
+		CPlaythroughTable decisions = r.T("decision"), sides = r.T("war_side"), annexed = r.T("annexed"), faction = r.T("faction");
 		CPlaythroughTable laws = r.T("law"), ministers = r.T("minister"), overlords = r.T("overlord");
 		const int Standing = 0, Event = 1, Decision = 2, Law = 3, Appointment = 4;
 		var history = new List<(long Hour, int Order, List<CWikiRun> Runs, string? Detail)>();
@@ -456,21 +456,26 @@ public static class CWikiCountryPage
 				: w.Runs("WIKI_RELEASED", "Freed from $C$", ("C", Prose(r, from)))), null));
 		}
 
-		// Events by their titles, decisions by theirs; a decision whose event fired the same day under the same title -
-		// its part before a " (" or a " - " - is that event's entry.
-		var fired = new List<(long Hour, int Id, string Title, string? Choice, string? Body)>();
-		foreach (int row in events.Where(CWikiRecord.C(events, "country"), code))
+		// Events by their titles, each a link to its page, decisions by theirs; a decision whose event fired the same day under
+		// the same title - its part before a " (" or a " - " - is that event's entry. A hidden event is none
+		// (CWikiEventPage.Shown).
+		var fired = new List<(long Hour, int Id, string Title, string? Choice)>();
+		foreach ((int id, var firings) in r.EventFirings())
 		{
-			int id = events[row, CWikiRecord.C(events, "event")];
-			if (r.EventTitled(id))
+			if (!CWikiEventPage.HasPage(r, id))
 			{
-				int province = events[row, CWikiRecord.C(events, "province")];
-				(string title, string? body) = r.EventText(id, tag, province);
-				// How it was answered: the choice after its title, muted, and with what it did under its text.
-				var outcome = r.EventOutcome(id, tag, province, events.Hours[row]);
-				fired.Add((events.Hours[row], id, title, outcome?.Choice, r.EventDetail(body, outcome)));
+				continue;
+			}
+			OpenHOI3.Sim.Script.CEvent shown = r.EventOf(id)!;
+			foreach (CWikiEventFiring f in firings.Where(f => f.Country == tag))
+			{
+				// How it was answered: the choice after its title, muted, where it offered one.
+				string? choice = shown.Options.Count > 1 && f.Option >= 0 && f.Option < shown.Options.Count
+					? CWikiEventPage.Worded(r, shown.Options[f.Option].Name, f).TrimEnd('.') : null;
+				fired.Add((f.Hour, id, CWikiEventPage.TitleAt(r, shown, f), choice));
 			}
 		}
+		fired = fired.OrderBy(e => e.Hour).ThenBy(e => e.Id).ToList();
 		var taken = new List<(long Hour, string Key, string Title)>();
 		foreach (int row in decisions.Where(CWikiRecord.C(decisions, "country"), code))
 		{
@@ -495,8 +500,8 @@ public static class CWikiCountryPage
 				history.Add((hour(all[0]), order, said, detail(all[0])));
 			}
 		}
-		Once(fired, e => e.Hour, e => e.Id, Event, e => e.Choice is null ? Plain(e.Title)
-			: new List<CWikiRun> { new(e.Title), new(" — " + e.Choice, Muted: true) }, e => e.Body);
+		Once(fired, e => e.Hour, e => e.Id, Event, e => e.Choice is null ? new List<CWikiRun> { new(e.Title, CWikiEventPage.Address(e.Id)) }
+			: new List<CWikiRun> { new(e.Title, CWikiEventPage.Address(e.Id)), new(" — " + e.Choice, Muted: true) }, _ => null);
 		Once(taken, d => d.Hour, d => d.Key, Decision, d => Plain(w.Text("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", d.Title))), _ => null);
 
 		// The laws of a day, one entry: "Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)".

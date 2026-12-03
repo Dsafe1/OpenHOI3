@@ -303,29 +303,6 @@ public sealed class CWikiRecord
 
 	private Dictionary<int, OpenHOI3.Sim.Script.CEvent>? _eventsById;
 
-	/// <summary>
-	/// An event's title and text as its window words them, for the country it fired for and the province it named:
-	/// worded today, from the country's scope - who it fired from is not in the record. An event whose title is not
-	/// localised is named by its key; one the game no longer declares, by its number.
-	/// </summary>
-	public (string Title, string? Body) EventText(int id, string tag, int province)
-	{
-		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
-		if (!_eventsById.TryGetValue(id, out var fired))
-		{
-			return (Words.Text("WIKI_EVENT_N", "Event $N$", ("N", id.ToString())), null);
-		}
-		var scope = OpenHOI3.Sim.Script.CEventScope.Start(new CCountryTag(tag), province);
-		string title = Events.CEventText.Localise(Words.Game, State, fired.Title, scope);
-		string body = fired.Description.Length > 0 ? Events.CEventText.Localise(Words.Game, State, fired.Description, scope) : "";
-		if (string.IsNullOrWhiteSpace(title))
-		{
-			title = fired.Title.Length > 0 ? fired.Title : Words.Text("WIKI_EVENT_N", "Event $N$", ("N", id.ToString()));
-		}
-		// A title as a heading, without the full stop some files end it with.
-		return (Clean(title).TrimEnd('.'), body.Length > 0 && body != fired.Description ? Clean(body) : null);
-	}
-
 	/// <summary>A game text without its colour codes, its written line breaks made real.</summary>
 	public static string Clean(string text) => System.Text.RegularExpressions.Regex.Replace(text, "§.", "").Replace("\\n", "\n").Trim();
 
@@ -1069,94 +1046,8 @@ public sealed class CWikiRecord
 	/// <summary>The war a number names: its name as the game says it.</summary>
 	public string WarName(int war) => war >= 1 && war <= State.Wars.Count ? Screens.CWarText.Name(Words.Game, State.Wars[war - 1]) : $"#{war}";
 
-	/// <summary>
-	/// Whether an event has a title its window would show as words: one the game declares, whose title the localisation
-	/// gives or is written out in the file ("Do you want revolts ?") - not a key nothing localises ("EVTNAME990000"),
-	/// which <see cref="EventText"/> would name it by.
-	/// </summary>
-	public bool EventTitled(int id)
-	{
-		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
-		if (!_eventsById.TryGetValue(id, out var fired) || string.IsNullOrWhiteSpace(fired.Title))
-		{
-			return false;
-		}
-		return Worded(fired.Title);
-	}
-
 	/// <summary>Whether a name is words to show: localised, or written out in words in the file rather than a key such as <c>EVTNAME990000</c>.</summary>
 	private bool Worded(string name) => Words.Has(name) || name.Any(char.IsWhiteSpace) || !name.Any(c => c == '_' || char.IsDigit(c));
-
-	/// <summary>
-	/// How a country answered an event fired for it at an hour - the first answer the record has to it from that hour
-	/// (<c>event_answer</c>): the option's name where the event offered a choice, else null; and what the option did, as
-	/// its button's tooltip words it, today, from the country's scope. Null where the record has no answer - one still
-	/// open, or fired before the record kept answers.
-	/// </summary>
-	public (string? Choice, string? Effects)? EventOutcome(int id, string tag, int province, long fired)
-	{
-		if (Record.TableNamed("event_answer") is not { } answers || Record.Texts.Find(tag) is var code && code == 0)
-		{
-			return null;
-		}
-		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
-		if (!_eventsById.TryGetValue(id, out var shown))
-		{
-			return null;
-		}
-		foreach (int row in answers.Where(C(answers, "country"), code))
-		{
-			if (answers[row, C(answers, "event")] != id || answers.Hours[row] < fired)
-			{
-				continue;
-			}
-			int option = answers[row, C(answers, "option")];
-			if (option < 0 || option >= shown.Options.Count)
-			{
-				return null;
-			}
-			var scope = OpenHOI3.Sim.Script.CEventScope.Start(new CCountryTag(tag), province);
-			OpenHOI3.Sim.Script.CEventOption chosen = shown.Options[option];
-			string? choice = null;
-			if (shown.Options.Count > 1)
-			{
-				string name = Clean(Events.CEventText.Localise(Words.Game, State, chosen.Name, scope)).TrimEnd('.');
-				// Its localised name; else the name as written, where a mod writes words in place of a key ("38 cm Guns(750
-				// days)"), as the event window shows it; else its place.
-				choice = name.Length > 0 && (name != chosen.Name || Worded(chosen.Name)) ? name
-					: Words.Text("WIKI_OPTION_N", "Option $N$", ("N", (option + 1).ToString()));
-			}
-			// Worded as on the day it was answered: a modifier's "until" counts from then.
-			var words = new Script.CScriptWords(Words.Game, State, new CCountryTag(tag)) { Today = DateOf(answers.Hours[row]) };
-			string effects = Clean(Script.CEffectText.For(words, chosen.Effects, scope));
-			return (choice, effects.Length > 0 ? effects : null);
-		}
-		return null;
-	}
-
-	/// <summary>
-	/// An event's text and how it was answered, as one text to open: its text, then "Chosen: Ration the food." and what the
-	/// option did. Null where there is nothing to open.
-	/// </summary>
-	public string? EventDetail(string? body, (string? Choice, string? Effects)? outcome)
-	{
-		var parts = new List<string>();
-		if (body is not null)
-		{
-			parts.Add(body);
-		}
-		if (outcome is { } said)
-		{
-			string answer = said.Choice is not null ? Words.Text("WIKI_EVENT_CHOSEN", "Chosen: $OPTION$.", ("OPTION", said.Choice)) : "";
-			string effects = said.Effects ?? "";
-			string both = (answer + (answer.Length > 0 && effects.Length > 0 ? "\n" : "") + effects).Trim();
-			if (both.Length > 0)
-			{
-				parts.Add(both);
-			}
-		}
-		return parts.Count > 0 ? string.Join("\n\n", parts) : null;
-	}
 
 	// ---- What units and commanders inflicted; a commander's record by circumstance; a country's enemies ---------------
 
@@ -2110,4 +2001,82 @@ public sealed class CWikiRecord
 		_commandStrength = commandStrength;
 		_commandRows = commandRows;
 	}
+
+	// ---- Events, a page each ----------------------------------------------------------------------------------------
+
+	private Dictionary<int, List<CWikiEventFiring>>? _firings;
+
+	/// <summary>
+	/// Every event the record saw fire, by its id, each firing with its answer (<see cref="CWikiEventFiring"/>), in the order
+	/// they fired; made once for the record. An answer is the first of its country's to that event that no earlier firing
+	/// took: a firing waits for its answer as the game queues them, so that an event fired again while a person's window
+	/// was open - which opens no second window and is answered once - leaves the later firing unanswered, and the AI's
+	/// answers, one to each firing, go each to its own. An answer of a firing before the record began is no firing's.
+	/// </summary>
+	public IReadOnlyDictionary<int, List<CWikiEventFiring>> EventFirings()
+	{
+		if (_firings is not null)
+		{
+			return _firings;
+		}
+		var firings = new Dictionary<int, List<CWikiEventFiring>>();
+		if (Record.TableNamed("event") is not { } events)
+		{
+			return _firings = firings;
+		}
+		CPlaythroughTable? answers = Record.TableNamed("event_answer");
+		int eventId = C(events, "event"), eventCountry = C(events, "country"), eventProvince = C(events, "province");
+		int answerId = answers is null ? 0 : C(answers, "event"), answerCountry = answers is null ? 0 : C(answers, "country");
+		int answerOption = answers is null ? 0 : C(answers, "option"), answerBy = answers is null ? -1 : answers.ColumnOf("by");
+		// The firings waiting for their answers, by country and event, as places in their event's list.
+		var waiting = new Dictionary<(int Country, int Event), Queue<int>>();
+		int a = 0, answerCount = answers?.Count ?? 0;
+		void Answer(int row)
+		{
+			var key = (answers![row, answerCountry], answers[row, answerId]);
+			if (waiting.TryGetValue(key, out var queue) && queue.Count > 0)
+			{
+				List<CWikiEventFiring> list = firings[key.Item2];
+				int at = queue.Dequeue();
+				EEventAnswerer by = answerBy >= 0 ? (EEventAnswerer)answers[row, answerBy] : EEventAnswerer.Unknown;
+				list[at] = list[at] with { Option = answers[row, answerOption], Answered = answers.Hours[row], By = by };
+			}
+		}
+		for (int row = 0; row < events.Count; row++)
+		{
+			// The answers before this firing's hour first; one of the same hour after it, its own or an earlier one's.
+			while (a < answerCount && answers!.Hours[a] < events.Hours[row])
+			{
+				Answer(a++);
+			}
+			int id = events[row, eventId];
+			if (!firings.TryGetValue(id, out var list))
+			{
+				firings[id] = list = new List<CWikiEventFiring>();
+			}
+			int code = events[row, eventCountry];
+			list.Add(new CWikiEventFiring(events.Hours[row], Text(code), events[row, eventProvince], -1, -1, EEventAnswerer.Unknown));
+			var key = (code, id);
+			if (!waiting.TryGetValue(key, out var queue))
+			{
+				waiting[key] = queue = new Queue<int>();
+			}
+			queue.Enqueue(list.Count - 1);
+		}
+		while (a < answerCount)
+		{
+			Answer(a++);
+		}
+		return _firings = firings;
+	}
+
+	/// <summary>The event the game declares by an id, its first of the id; null for none.</summary>
+	public OpenHOI3.Sim.Script.CEvent? EventOf(int id)
+	{
+		_eventsById ??= State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+		return _eventsById.TryGetValue(id, out var e) ? e : null;
+	}
+
+	/// <summary>Whether a name is words to show: localised, or written out in words in the file rather than a key such as <c>EVTNAME990000</c>.</summary>
+	public bool IsWorded(string name) => Worded(name);
 }

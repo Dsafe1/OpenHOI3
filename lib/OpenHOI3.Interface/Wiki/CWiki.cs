@@ -223,6 +223,7 @@ public sealed class CWiki
 			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
+			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
 			_ => null,
 		};
 	}
@@ -441,6 +442,15 @@ public sealed class CWiki
 				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
 		}
 		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		// The events that have a page, by their titles, with the year each first fired.
+		foreach ((int id, var fired) in r.EventFirings())
+		{
+			if (CWikiEventPage.HasPage(r, id))
+			{
+				Add(CWikiEventPage.Address(id), CWikiEventPage.Name(r, id), w.Text("WIKI_SEARCH_EVENT", "Event"), w.Text("WIKI_SEARCH_EVENTS", "Events"), 3,
+					CWikiRecord.DateOf(fired[0].Hour).Year.ToString(), w.Text("WIKI_COL_YEAR", "Year"));
+			}
+		}
 		// The mods' pages, which come and go with the mods' windows: asked as the search is, at this place in the order.
 		Add(CWikiAddress.Main, "", "", "", ModPagesHere);
 		for (int province = 1; province < state.Provinces.Count; province++)

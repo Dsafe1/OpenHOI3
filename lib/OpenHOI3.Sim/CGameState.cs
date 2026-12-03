@@ -928,9 +928,13 @@ public sealed class CGameState
 	/// </summary>
 	public event Action<Script.CEvent, Script.CEventScope, int>? EventAnswered;
 
-	internal void RaiseEventAnswered(Script.CEvent answered, Script.CEventScope scope, int option)
+	internal void RaiseEventAnswered(Script.CEvent answered, Script.CEventScope scope, int option) =>
+		RaiseEventAnswered(answered, scope, option, OpenHOI3.Sim.Playthrough.EEventAnswerer.Unknown);
+
+	/// <summary>The same, with who answered, for the playthrough record (<c>event_answer</c>'s <c>by</c>).</summary>
+	internal void RaiseEventAnswered(Script.CEvent answered, Script.CEventScope scope, int option, OpenHOI3.Sim.Playthrough.EEventAnswerer by)
 	{
-		Playthrough.EventAnswered(this, answered, scope, option);
+		Playthrough.EventAnswered(this, answered, scope, option, by);
 		EventAnswered?.Invoke(answered, scope, option);
 	}
 

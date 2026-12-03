@@ -121,6 +121,22 @@ where already allied, `add_core` where the core is had, `war` where at war - and
 the game, so **what the simulation does not hold answers as `triggers.md`, section 8, has it**: an
 alliance not built is no alliance, and `create_alliance` writes its line.
 
+**Told as written** (`CScriptWords.AsWritten`, ours, 4 December 2026): the Wiki's event page tells an option chosen
+long ago (`wiki.md`, section 4, *Event*), which the game today cannot answer for. The same lines, but none left out
+because it would change nothing in the game as it stands - `war` on a country at war with the scope now, `add_core`
+where the core is had, a modifier had, an alliance made, a capital already there; `national_unity` the script's own
+figure, unscaled by the country's modifier then, which is not known; a building's line by its sign against nought; a
+modifier's "until" from the hour answered (`Today`, `TodayHour`); a province by the map's own name, or its key
+(`PROV1234`) where that is not its name now; `kill_leader` naming any leader of the game by his number; `load_oob` its
+path; a spawned event's title as the localisation gives it, its variables as written. And **written as the script writes
+it** (`CEffectScript.Written`: `key = value`, a block's own keys, `{ … }` for the effects and conditions inside) where
+the words would need the game as it stands: the blocks over provinces and countries (`any_owned`, `any_country`,
+`random_country` and the rest), a scope the game finds (`owner`, `controller`, `capital_scope`, `ally`, `overlord`) or
+FROM, a country named by FROM or by THIS where the scope's root is none, a revolt's size, `remove_fow` in a province,
+`local_intel_boost`; and a region's effects, written after its name (`Andalucía: add_core = SPA`) - the original words
+them in no province. A war's target, where its value names none, is the one its block names. Every text the game
+shows has it false.
+
 ## 5. Kept as the original writes them
 
 None is mended. The plainest:

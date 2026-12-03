@@ -200,7 +200,7 @@ stockpile's goods are whole units.
 | `overlord` | `*$country *$from *$to` | |
 | `annexed` | `*$country *$by` | |
 | `event` | `*$country event *province` | |
-| `event_answer` | `*$country event option` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out |
+| `event_answer` | `*$country event option by` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out; by: who (`EEventAnswerer`) - 1 the AI (a country nobody plays, a headless game's stand-in, or a person's whose windows are not shown), 2 a person by the window, 3 time ran out; read from the game as the answer runs, before the event leaves the open ones: open for a person, his; open for a stand-in, the AI's; not open, for a country a person plays whose windows are shown, time ran out (the hourly pass takes it off as it answers); else the AI's. From 4 December 2026 - an older save's answers read 0, not known |
 | `decision` | `*$country $decision` | |
 | `front_month` | `*$country theatre front *$enemy hot provinces` | |
 | `front_province` | `*$country theatre front *province` | |

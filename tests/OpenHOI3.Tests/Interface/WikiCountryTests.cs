@@ -40,6 +40,8 @@ public class WikiCountryTests
 		"war_economy" => "War Economy",
 		"EVT_RHINE" => "Re-occupation of the Rhineland",
 		"EVT_VETERAN" => "Veteran Unit Opportunity!",
+		"EVT_RHINE_DESC" => "Once the home front was secured, Hitler marched in.",
+		"EVT_VETERAN_DESC" => "A veteran unit asks to be raised.",
 		"EVT_DANZIG" => "Danzig or War - WAR!",
 		"EVT_DANZIG_DESC" => "Ribbentrop asked the Poles for Danzig.",
 		"EVT_DANZIG_A" => "Back down",
@@ -100,8 +102,8 @@ public class WikiCountryTests
 		germany.Ministers[4] = new CMinister(4, "Joseph Goebbels");
 		state.Events = new[]
 		{
-			new CEvent(false, "", 1) { Id = 10, Title = "EVT_RHINE" },
-			new CEvent(false, "", 2) { Id = 11, Title = "EVT_VETERAN" },
+			new CEvent(false, "", 1) { Id = 10, Title = "EVT_RHINE", Description = "EVT_RHINE_DESC" },
+			new CEvent(false, "", 2) { Id = 11, Title = "EVT_VETERAN", Description = "EVT_VETERAN_DESC" },
 			new CEvent(false, "", 3) { Id = 12, Title = "EVT_DANZIG", Description = "EVT_DANZIG_DESC" },
 			// A title nothing localises: left out.
 			new CEvent(false, "", 4) { Id = 13, Title = "EVTNAME990000" },
@@ -208,16 +210,17 @@ public class WikiCountryTests
 		Assert.Equal("Veteran Unit Opportunity! — three times, until 8 January", Says(veteran.Runs));
 		Assert.True(veteran.Runs[^1].Muted);
 
-		// 1 September 1937: the war entered first, in bold; the event, its text to open; the decision that is not its own.
+		// 1 September 1937: the war entered first, in bold; the event, a link to its page; the decision that is not its own.
 		var day = all.Where(e => e.When == "1 September").ToList();
 		Assert.Equal(new[] { "Entered the Fall Weiss", "Danzig or War - WAR!", "Decision: Blitzkrieg" }, day.Select(e => Says(e.Runs)));
 		Assert.All(day[0].Runs, run => Assert.True(run.Bold));
-		Assert.Equal("Ribbentrop asked the Poles for Danzig.", day[1].Detail);
+		Assert.Null(day[1].Detail);
+		Assert.Equal(new CWikiAddress(EWikiKind.Event, "12"), day[1].Runs[0].Link);
 		Assert.Equal("Danzig or War", CWikiCountryPage.Stem("Danzig or War (Last chance for peace)"));
 	}
 
 	[Fact]
-	public void An_event_answered_tells_the_choice_after_its_title_and_with_its_text()
+	public void An_event_answered_tells_the_choice_after_its_title_and_links_to_its_page()
 	{
 		(CGameState state, CWiki wiki) = Germany();
 		var danzig = state.Events.Single(e => e.Id == 12);
@@ -231,7 +234,9 @@ public class WikiCountryTests
 			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Danzig", StringComparison.Ordinal));
 		Assert.Equal("Danzig or War - WAR! — Take it by force", Says(entry.Runs));
 		Assert.True(entry.Runs[^1].Muted);
-		Assert.Equal("Ribbentrop asked the Poles for Danzig.\n\nChosen: Take it by force.", entry.Detail);
+		// Its text and what the choice did are the event's page's.
+		Assert.Null(entry.Detail);
+		Assert.Equal(new CWikiAddress(EWikiKind.Event, "12"), entry.Runs[0].Link);
 	}
 
 	[Fact]
@@ -249,12 +254,12 @@ public class WikiCountryTests
 			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Re-occupation", StringComparison.Ordinal));
 		Assert.Equal("Re-occupation of the Rhineland — 38 cm Guns(750 days)", Says(entry.Runs));
 
-		// A key nothing localises is no name: the option is told by its place.
+		// A key nothing localises is shown as it is, never made into words.
 		rhine.Options.Reverse();
 		page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
 		entry = page.Sections.Single(s => s.Heading == "History").Blocks.SelectMany(b => b.Fold!.Blocks)
 			.SelectMany(b => b.Timeline!.Entries).Single(e => Says(e.Runs).StartsWith("Re-occupation", StringComparison.Ordinal));
-		Assert.Equal("Re-occupation of the Rhineland — Option 1", Says(entry.Runs));
+		Assert.Equal("Re-occupation of the Rhineland — EVTOPTB_NOWHERE_1", Says(entry.Runs));
 	}
 
 	[Fact]

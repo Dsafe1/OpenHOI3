@@ -29,6 +29,7 @@ public sealed class CWikiCategories
 		Units,
 		Ships,
 		Pockets,
+		Events,
 	}
 
 	/// <summary>The most members a category's or a list's table holds: its weightiest, the rest counted in its lead.</summary>
@@ -59,6 +60,7 @@ public sealed class CWikiCategories
 			"divisions" or "fleets" or "air" or "lost" => EGroup.Units,
 			"ships" or "sunk" => EGroup.Ships,
 			"pockets" => EGroup.Pockets,
+			"events" => EGroup.Events,
 			_ => null,
 		};
 	}
@@ -108,6 +110,8 @@ public sealed class CWikiCategories
 			("sunk", 2) when year => w.Text("WIKI_CAT_SUNK", "Ships sunk in $YEAR$", ("YEAR", last)),
 			("pockets", 3) when war > 0 => w.Text("WIKI_CAT_POCKETS", "Encirclements of the $NAME$", ("NAME", Record.WarName(war))),
 			("traits", _) when TraitOf(key) is { } trait => w.Text("WIKI_CAT_TRAITS", "Commanders with $TRAIT$", ("TRAIT", w.TraitName(trait.Key))),
+			("events", 2) when year => w.Text("WIKI_CAT_EVENTS_IN", "Events of $YEAR$", ("YEAR", last)),
+			("events", 2) when Record.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(last)) is not null => w.Text("WIKI_CAT_EVENTS_OF", "Events of $C$", ("C", Named(last))),
 			_ => null,
 		};
 	}
@@ -156,6 +160,8 @@ public sealed class CWikiCategories
 			("lost", _) => w.Runs("WIKI_CAT_SAYS_LOST", "The divisions destroyed, shattered, cut off or otherwise lost in $YEAR$ - not those merged or disbanded.", ("YEAR", Year())),
 			("ships", _) => w.Runs("WIKI_CAT_SAYS_SHIPS", "Every ship of the fleets of $C$ the record saw.", ("C", Country(last))),
 			("sunk", _) => w.Runs("WIKI_CAT_SAYS_SUNK", "The ships sunk in $YEAR$.", ("YEAR", Year())),
+			("events", _) when IsYear(last, out _) => w.Runs("WIKI_CAT_SAYS_EVENTS_IN", "The events that first fired in $YEAR$, the first to fire first.", ("YEAR", Year())),
+			("events", _) => w.Runs("WIKI_CAT_SAYS_EVENTS_OF", "The events that fired for $C$ and for no more than two other countries, the first to fire first.", ("C", Country(last))),
 			("traits", _) => w.Runs("WIKI_CAT_SAYS_TRAITS", "Every commander the game holds who has the trait $TRAIT$, those who led most battles first.",
 				("TRAIT", CWikiLinks.Trait(r, TraitOf(key)!.Key))),
 			_ => w.Runs("WIKI_CAT_SAYS_POCKETS", "Every encirclement of the $WAR$.", ("WAR", CWikiLinks.War(r, war))),
@@ -207,6 +213,7 @@ public sealed class CWikiCategories
 			EWikiKind.Unit => EGroup.Units,
 			EWikiKind.Ship => EGroup.Ships,
 			EWikiKind.Pocket => EGroup.Pockets,
+			EWikiKind.Event => EGroup.Events,
 			_ => null,
 		};
 		return group is { } g && Built(g).Keys.TryGetValue(page, out var keys) ? keys : Array.Empty<string>();
@@ -231,7 +238,7 @@ public sealed class CWikiCategories
 		(int first, int last) = CWikiYearPage.Years(Record);
 		for (int year = first; year <= last; year++)
 		{
-			foreach (string head in new[] { "battles", "wars", "annexed", "left", "lost", "sunk" })
+			foreach (string head in new[] { "battles", "wars", "annexed", "left", "lost", "sunk", "events" })
 			{
 				yield return $"{head}-{year}";
 			}
@@ -243,7 +250,7 @@ public sealed class CWikiCategories
 		foreach (var country in Record.State.Countries)
 		{
 			string tag = country.Tag.Value;
-			foreach (string head in new[] { "victories", "wars", "divisions", "fleets", "air", "ships" })
+			foreach (string head in new[] { "victories", "wars", "divisions", "fleets", "air", "ships", "events" })
 			{
 				yield return $"{head}-{tag}";
 			}
@@ -290,6 +297,7 @@ public sealed class CWikiCategories
 			case EGroup.Leaders: Leaders(pairs); break;
 			case EGroup.Units: Units(pairs); break;
 			case EGroup.Ships: Ships(pairs); break;
+			case EGroup.Events: Events(pairs); break;
 			default: Pockets(pairs); break;
 		}
 		foreach ((CWikiAddress page, string key) in pairs)
@@ -524,6 +532,32 @@ public sealed class CWikiCategories
 		}
 	}
 
+	/// <summary>
+	/// The events with a page, in the year each first fired in, and of the countries they fired for where those are three at
+	/// most: one that came to dozens of countries - a random event of every minor's - in none, or its foot would be a line
+	/// of forty categories.
+	/// </summary>
+	private void Events(List<(CWikiAddress, string)> pairs)
+	{
+		foreach ((int id, var firings) in Record.EventFirings())
+		{
+			if (!CWikiEventPage.HasPage(Record, id))
+			{
+				continue;
+			}
+			var page = CWikiEventPage.Address(id);
+			pairs.Add((page, CWikiEventPage.CategoryKey(YearOf(firings[0].Hour))));
+			var countries = firings.Select(f => f.Country).Where(t => t.Length > 0).Distinct().ToList();
+			if (countries.Count <= CWikiEventPage.CountryCategoriesAtMost)
+			{
+				foreach (string tag in countries)
+				{
+					pairs.Add((page, CWikiEventPage.CategoryKey(tag)));
+				}
+			}
+		}
+	}
+
 	private void Pockets(List<(CWikiAddress, string)> pairs)
 	{
 		CPlaythroughTable started = Record.T("pocket_started");
@@ -555,6 +589,7 @@ public sealed class CWikiCategories
 			EWikiKind.Unit => Fought(id),
 			EWikiKind.Pocket => PocketMen(id),
 			EWikiKind.Country => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id))?.TotalIc ?? 0,
+			EWikiKind.Event => r.EventFirings().TryGetValue(id, out var fired) ? -fired[0].Hour : 0,
 			_ => -id,
 		};
 	}

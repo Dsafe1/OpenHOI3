@@ -77,8 +77,13 @@ public sealed class CScriptWords
 
 	public string Province(int id)
 	{
-		return State.Province(id).Name;
+		string name = State.Province(id).Name;
+		// Told as written, a province is named as the map names it - a name an event gave it since may not have been its
+		// name then, which nothing records - and by its key where that is not its name now.
+		string key = "PROV" + id.ToString(CultureInfo.InvariantCulture);
+		return AsWritten && id > 0 && Localise(key) != name ? key : name;
 	}
+
 
 	/// <summary>A whole number, cut toward nought.</summary>
 	public static string Whole(CFixedPoint value)
@@ -108,4 +113,17 @@ public sealed class CScriptWords
 	{
 		return new CFixedPoint(value.Raw * 100);
 	}
+
+	/// <summary>
+	/// Whether effects are told as their script writes them, of no game but their own words: the Wiki's, telling an option
+	/// chosen long ago (<c>docs/mechanics/wiki.md</c>, section 4, <i>Event</i>; <c>scripttext.md</c>, section 4). A line the
+	/// original leaves out where the effect would change nothing in the game as it stands is said all the same; a figure the
+	/// game would scale is the script's own; and an effect whose words would need the game as it stands - the provinces or
+	/// countries a block runs over, a scope or a country found from the game or from FROM, a figure read from it - is
+	/// written as the script writes it (<see cref="CEffectScript.Written"/>). False for every text the game shows.
+	/// </summary>
+	public bool AsWritten { get; init; }
+
+	/// <summary>The hour of <see cref="Today"/>, for a modifier's "until": the game's hour where none is given.</summary>
+	public int? TodayHour { get; init; }
 }

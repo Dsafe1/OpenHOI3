@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -99,6 +100,12 @@ public static class CEffectText
 	/// </summary>
 	private static string Context(CScriptWords words, CEffect effect, CEventScope scope, int depth)
 	{
+		// Told as written, only a scope its words name - a country's tag, a province, THIS where it is a country - and not one
+		// the game finds as it stands (an owner, a capital, an ally) or FROM, which nothing told.
+		if (words.AsWritten && !Named(effect.Argument, scope))
+		{
+			return Indents(depth) + CEffectScript.Written(effect) + "\n";
+		}
 		CEventScope? named = CScopeSwitch.Narrow(words.State, scope, effect.Argument, null);
 		string head = named?.Country is { } country && country != words.Player ? "(" + words.Country(country) + "): " : "";
 		string indent = Indents(depth);
@@ -122,6 +129,10 @@ public static class CEffectText
 	/// <summary>The block's effects once for each province that passes its limit, in that province; no header.</summary>
 	private static string EachProvince(CScriptWords words, CEffect effect, CEventScope scope, int depth)
 	{
+		if (words.AsWritten)
+		{
+			return Indents(depth) + CEffectScript.Written(effect) + "\n";
+		}
 		var text = new StringBuilder();
 		foreach (int province in CEffectSets.Provinces(words.State, effect, scope))
 		{
@@ -140,6 +151,10 @@ public static class CEffectText
 	/// </summary>
 	private static string EachCountry(CScriptWords words, CEffect effect, CEventScope scope, int depth)
 	{
+		if (words.AsWritten)
+		{
+			return Indents(depth) + CEffectScript.Written(effect) + "\n";
+		}
 		IReadOnlyList<CCountry> countries = effect.Keyword == "any_country"
 			? words.State.Countries
 			: words.State.Country(scope.Country) is { } own ? CCountryLists.Neighbours(words.State, own) : new List<CCountry>();
@@ -163,6 +178,10 @@ public static class CEffectText
 	/// <summary>The one member a draw picks, the draw moving the tooltip scope's chance on; no header.</summary>
 	private static string OneOf(CScriptWords words, CEffect effect, CEventScope scope, int depth)
 	{
+		if (words.AsWritten)
+		{
+			return Indents(depth) + CEffectScript.Written(effect) + "\n";
+		}
 		if (effect.Keyword == "random_country")
 		{
 			var countries = new List<CCountryTag>();
@@ -230,9 +249,19 @@ public static class CEffectText
 	private static string Region(CScriptWords words, CEffect effect, CEventScope scope, int depth)
 	{
 		var named = new CTrigger(ETriggerKind.Region, effect.Key, CScriptArgument.None);
+		// Told as written, its effects as the script writes them: worded in no province, as the original words them, a
+		// province's effect names none.
+		if (words.AsWritten)
+		{
+			return CConditionText.RegionName(words, named) + ": " + string.Join(", ", effect.Children.Select(CEffectScript.Written)) + "\n";
+		}
 		string inner = Base(words, "", effect.Children, scope.With(scope.Country, 0), depth + 1, "");
 		return CConditionText.RegionName(words, named) + ": " + (inner.Split('\n').Length > 2 ? "\n" : "") + inner;
 	}
+
+	/// <summary>Whether a scope's key names it by its words alone: a country's tag, a province, or THIS where it is a country.</summary>
+	private static bool Named(CScriptArgument argument, CEventScope scope) =>
+		CEventScope.Known(argument.Tag) is not null || argument.Province != 0 || (argument.IsThis && scope.Root.Country is not null);
 
 	/// <summary>Whether two effects were made by one keyword - the original's test of folding them onto one line.</summary>
 	private static bool SameKeyword(CEffect one, CEffect other)

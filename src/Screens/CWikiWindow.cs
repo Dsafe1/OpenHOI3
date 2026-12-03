@@ -2490,6 +2490,11 @@ public sealed partial class CWikiWindow : Node
 				Vec2 uv1 = page.PictureSymbol ? new Vec2(CCounterIcons.Right, CCounterIcons.Bottom) : Vec2.One;
 				float aspect = size.X * (uv1.X - uv0.X) / Math.Max(1f, size.Y * (uv1.Y - uv0.Y));
 				Vec2 shown = page.PictureSymbol ? new Vec2(120, 120 / aspect) * Em : new Vec2(150 * aspect, 150) * Em;
+				// A wide picture - an event's, some twice as wide as high - no wider than the box.
+				if (shown.X > inner)
+				{
+					shown *= inner / shown.X;
+				}
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - shown.X) / 2));
 				Widgets.Image(texture, shown, uv0, uv1);
 			}

@@ -48,7 +48,7 @@ public static class CEffectLines
 			return "";
 		}
 		(int province, CCountryTag? country) = Core(words, effect, scope);
-		if (country is not { } core || words.State.Province(province).Cores.Contains(core))
+		if (country is not { } core || (!words.AsWritten && words.State.Province(province).Cores.Contains(core)))
 		{
 			return "";
 		}
@@ -76,7 +76,8 @@ public static class CEffectLines
 						building = each;
 					}
 				}
-				CFixedPoint working = building is null ? CFixedPoint.Zero : words.State.Province(scope.Province).BuildingLevel(building);
+				// Told as written, set against nought: the level working then is not known.
+				CFixedPoint working = building is null || words.AsWritten ? CFixedPoint.Zero : words.State.Province(scope.Province).BuildingLevel(building);
 				// The value is set against the level working, though the effect adds it.
 				return words.T(value.Amount < working ? "REMOVE_BUILDING_EFFECT" : "ADD_BUILDING_EFFECT",
 					("BUILDING", words.Localise(effect.Key)), ("PROVINCE", words.Province(scope.Province)),
@@ -91,6 +92,8 @@ public static class CEffectLines
 					("DIRECTION", words.Nested(words.Localise(amount.Raw < 0 ? "LOSE" : "GAIN"))),
 					("VALUE", Colour(amount) + CScriptWords.Trimmed(amount) + W + "\n"));
 			}
+			case EEffectKind.RebelType when words.AsWritten:
+				return CEffectScript.Written(effect) + "\n";
 			case EEffectKind.RebelType:
 				return words.T("CREATE_REBELS", ("WHERE", words.Nested(Y + words.Province(scope.Province) + W)),
 					("SIZE", words.Nested(R + RevoltSize(words, value, scope) + W)),
@@ -116,7 +119,7 @@ public static class CEffectLines
 				continue;
 			}
 			if (minister.TypeIn(effect.Key) is null
-				|| (words.State.Country(scope.Country) is { } holder
+				|| (!words.AsWritten && words.State.Country(scope.Country) is { } holder
 					&& holder.Government.TryGetValue(effect.Key, out CMinister? holding) && holding == minister))
 			{
 				return "";
@@ -133,6 +136,18 @@ public static class CEffectLines
 		CFixedPoint amount = value.Amount;
 		CCountry? country = state.Country(scope.Country);
 		CCountryTag? target = CEffects.Target(state, effect, scope);
+		// Told as written, an effect that names a country by FROM, which nothing told, or by THIS where it is no country, is
+		// written as the script writes it.
+		if (words.AsWritten && Unnamed(effect, scope))
+		{
+			return CEffectScript.Written(effect) + "\n";
+		}
+		bool told = words.AsWritten;
+		// Told as written, a war's target is the one its block names, where its value names none.
+		if (told && target is null && CEffects.Field(effect, "target") is { } targeted)
+		{
+			target = AsItStands(state, targeted, scope);
+		}
 		string Us() => words.Country(scope.Country);
 		string Them() => words.Country(target);
 		string Where() => words.Nested(Y + words.Province(scope.Province) + W);
@@ -140,53 +155,53 @@ public static class CEffectLines
 		{
 			// Diplomacy.
 			case "create_alliance":
-				return scope.Country is { } us && target is { } them && CCountryLists.HasAlliance(state, us, them)
+				return !told && scope.Country is { } us && target is { } them && CCountryLists.HasAlliance(state, us, them)
 					? ""
 					: words.T("ALLIANCE_EFFECT", ("WHO", Y + Them() + W));
 			case "leave_alliance":
-				return scope.Country is { } leaver && target is { } left && CCountryLists.HasAlliance(state, leaver, left)
+				return told || scope.Country is { } leaver && target is { } left && CCountryLists.HasAlliance(state, leaver, left)
 					? words.T("LEAVE_ALLIANCE_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()))
 					: "";
 			// Each says nothing where it would change nothing; a guarantee given the other way does not stop one.
 			case "guarantee":
-				return Guaranteeing(state, scope.Country, target)
+				return !told && Guaranteeing(state, scope.Country, target)
 					? ""
 					: words.T("START_GUARANTEE_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()));
 			case "end_guarantee":
-				return Guaranteeing(state, scope.Country, target)
+				return told || Guaranteeing(state, scope.Country, target)
 					? words.T("END_GUARANTEE_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()))
 					: "";
 			case "non_aggression_pact":
-				return HasNap(state, scope.Country, target)
+				return !told && HasNap(state, scope.Country, target)
 					? ""
 					: words.T("START_NON_AGGRESSION_PACT_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()));
 			case "end_non_aggression_pact":
-				return HasNap(state, scope.Country, target)
+				return told || HasNap(state, scope.Country, target)
 					? words.T("END_NON_AGGRESSION_PACT_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()))
 					: "";
 			case "military_access":
-				return HasAccess(state, scope.Country, target)
+				return !told && HasAccess(state, scope.Country, target)
 					? ""
 					: words.T("GRANT_MILITARY_ACCESS_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()));
 			case "end_military_access":
-				return HasAccess(state, scope.Country, target)
+				return told || HasAccess(state, scope.Country, target)
 					? words.T("REVOKE_MILITARY_ACCESS_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()))
 					: "";
 			case "end_war":
-				return scope.Country is { } side && target is { } enemy && CCountryLists.AtWar(state, side, enemy)
+				return told || scope.Country is { } side && target is { } enemy && CCountryLists.AtWar(state, side, enemy)
 					? words.T("END_WAR_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()))
 					: "";
 			case "war":
-				return scope.Country is { } attacker && target is { } defender && CCountryLists.AtWar(state, attacker, defender)
+				return !told && scope.Country is { } attacker && target is { } defender && CCountryLists.AtWar(state, attacker, defender)
 					? ""
 					: words.T("WAR_EFFECT", ("WHO", Y + Them() + W));
 			case "undeclared_war":
-				return scope.Country is { } raider && target is { } raided && CCountryLists.AtWar(state, raider, raided)
+				return !told && scope.Country is { } raider && target is { } raided && CCountryLists.AtWar(state, raider, raided)
 					? ""
 					: words.Localise("ADD_UNDECLARED_REGION_EFFECT")
 						+ CConditionText.RegionName(words, new CTrigger(ETriggerKind.Region, CEffects.Field(effect, "region")?.Text ?? "", CScriptArgument.None));
 			case "create_vassal":
-				return state.Country(target)?.Overlord == scope.Country || target is null || CCountryLists.OwnedCount(state, target) < 1
+				return target is null || (!told && (state.Country(target)?.Overlord == scope.Country || CCountryLists.OwnedCount(state, target) < 1))
 					? ""
 					: words.T("CREATE_VASSAL_EFFECT", ("COUNTRY", Us()), ("TARGET_COUNTRY", Them()));
 			case "release_vassal":
@@ -202,7 +217,7 @@ public static class CEffectLines
 			{
 				CCountryTag? released = value.IsThis ? scope.Root.Country : value.IsFrom ? scope.FromCountry : CEventScope.Known(value.Tag);
 				// Said only of a country that owns no province.
-				return released is null || CCountryLists.OwnedCount(state, released) > 0
+				return released is null || (!told && CCountryLists.OwnedCount(state, released) > 0)
 					? ""
 					: words.T("RELEASE", ("WHO", words.Nested(Y + words.Country(released) + W)));
 			}
@@ -243,18 +258,18 @@ public static class CEffectLines
 			case "do_election":
 			{
 				CCountryTag? voting = AsItStands(state, value, scope);
-				return voting is null || CCountryLists.OwnedCount(state, voting) > 0
+				return voting is null || (!told && CCountryLists.OwnedCount(state, voting) > 0)
 					? ""
 					: words.T("ELECTION_EFFECT", ("WHO", words.Nested(Y + words.Country(voting) + W)));
 			}
 			case "join_faction":
-				return country is not null && country.Faction.Equals(value.Text, StringComparison.OrdinalIgnoreCase)
+				return !told && country is not null && country.Faction.Equals(value.Text, StringComparison.OrdinalIgnoreCase)
 					? ""
 					: words.T("JOIN_FACTION_EFFECT", ("FACTION", words.Nested(Y + words.Localise(value.Text) + W)));
 			case "leave_faction":
 			{
-				if (country is null || !country.Faction.Equals(value.Text, StringComparison.OrdinalIgnoreCase)
-					|| CCountryLists.FactionMembers(state, value.Text) is not { Count: > 0 } members || members[0] == country)
+				if (!told && (country is null || !country.Faction.Equals(value.Text, StringComparison.OrdinalIgnoreCase)
+					|| CCountryLists.FactionMembers(state, value.Text) is not { Count: > 0 } members || members[0] == country))
 				{
 					return "";
 				}
@@ -272,12 +287,19 @@ public static class CEffectLines
 			case "kill_leader":
 			{
 				int id = (int)CConditions.WholeOf(amount);
+				if (told)
+				{
+					// Any leader of the game by his number, in service now or not, named as the original's line names him.
+					return state.Leaders.TryGetValue(id, out CLeader? anyone)
+						? words.T("KILL_LEADER_EFFECT", ("NAME", Y + anyone.Name + W))
+						: CEffectScript.Written(effect) + "\n";
+				}
 				CLeader? leader = country?.ActiveLeaders.Find(each => each.Id == id);
 				return leader is null ? "" : KillLeader(words, leader);
 			}
 			case "load_oob":
 				// The path asked for as a key, which shows it bare; an enhanced game's says what the file would do.
-				return CLoadOobText.For(words, value.Text, country);
+				return told ? words.Localise(value.Text) + "\n" : CLoadOobText.For(words, value.Text, country);
 			case "organisation":
 			case "popularity":
 			{
@@ -307,7 +329,8 @@ public static class CEffectLines
 			}
 			case "national_unity":
 			{
-				long scaled = amount.Raw * (1000 + (country?.Modifier["national_unity_effect"].Raw ?? 0)) / 1000;
+				// Told as written, the script's own figure: the modifier that scales it then is not known.
+				long scaled = told ? amount.Raw : amount.Raw * (1000 + (country?.Modifier["national_unity_effect"].Raw ?? 0)) / 1000;
 				return words.T(scaled > 0 ? "ADD_UNITY_EFFECT" : "REMOVE_UNITY_EFFECT", ("VALUE", CScriptWords.Whole(scaled / CFixedPoint.Scale)));
 			}
 			case "neutrality":
@@ -363,14 +386,14 @@ public static class CEffectLines
 			case "capital":
 			{
 				int id = value.IsThis || value.IsFrom ? 0 : (int)CConditions.WholeOf(amount);
-				return country?.Capital == id ? "" : words.T("CAPITAL_CHANGE", ("NEW", words.Nested(Y + words.Province(id) + W)));
+				return !told && country?.Capital == id ? "" : words.T("CAPITAL_CHANGE", ("NEW", words.Nested(Y + words.Province(id) + W)));
 			}
 			case "change_controller":
-				return state.Province(scope.Province).Controller == target
+				return !told && state.Province(scope.Province).Controller == target
 					? ""
 					: words.T("CHANGE_CONTROLLER_EFFECT", ("WHERE", Where()), ("WHO", Y + Them() + W));
 			case "secede_province":
-				return target is null || state.Province(scope.Province).Owner == target
+				return target is null || (!told && state.Province(scope.Province).Owner == target)
 					? ""
 					: words.T("SECEDE_PROVINCE", ("WHERE", Where()), ("WHO", words.Nested(Y + Them() + W)));
 			case "change_manpower":
@@ -382,8 +405,12 @@ public static class CEffectLines
 			case "revolt_risk":
 				return words.T("REVOLTRISK_EFFECT", ("DIRECTION", words.Localise(amount.Raw < 0 ? "LOSE" : "GAIN")),
 					("VALUE", Colour(amount) + CScriptWords.Trimmed(amount) + W), ("WHERE", words.Province(scope.Province)));
+			case "create_revolt" when told:
+				return CEffectScript.Written(effect) + "\n";
 			case "create_revolt":
 				return words.T("CREATE_REVOLT", ("WHERE", Where()), ("SIZE", words.Nested(R + RevoltSize(words, value, scope) + W)));
+			case "local_intel_boost" when told:
+				return CEffectScript.Written(effect) + "\n";
 			case "local_intel_boost":
 				return scope.Province == 0 || scope.FromCountry is null
 					? ""
@@ -396,6 +423,8 @@ public static class CEffectLines
 				return words.T("RENAME_PROV_EFF", ("OLD", words.Province(scope.Province)), ("NEW", value.Text));
 			case "remove_brigade":
 				return words.T("REMOVE_BRIGADE", ("NAME", value.Text));
+			case "remove_fow" when told && scope.Province != 0:
+				return CEffectScript.Written(effect) + "\n";
 			case "remove_fow":
 			{
 				CCountryTag? whose = scope.Province != 0 ? state.Province(scope.Province).Owner : scope.Country;
@@ -406,11 +435,11 @@ public static class CEffectLines
 			case "add_province_modifier":
 				return ModifierAdded(words, effect, state.Province(scope.Province).EventModifiers, words.Nested(words.Province(scope.Province)));
 			case "remove_country_modifier":
-				return country is not null && country.EventModifiers.Exists(given => given.Modifier.Name == value.Text)
+				return country is not null && (told || country.EventModifiers.Exists(given => given.Modifier.Name == value.Text))
 					? words.T("MODIFIER_REMOVED", ("WHERE", Us()), ("WHAT", words.Nested(words.Localise(value.Text))))
 					: "";
 			case "remove_province_modifier":
-				return state.Province(scope.Province).EventModifiers.Exists(given => given.Modifier.Name == value.Text)
+				return told || state.Province(scope.Province).EventModifiers.Exists(given => given.Modifier.Name == value.Text)
 					? words.T("MODIFIER_REMOVED", ("WHERE", words.Nested(words.Province(scope.Province))), ("WHAT", words.Nested(words.Localise(value.Text))))
 					: "";
 			default:
@@ -460,14 +489,14 @@ public static class CEffectLines
 	private static string ModifierAdded(CScriptWords words, CEffect effect, System.Collections.Generic.List<CTimedModifier> given, string where)
 	{
 		CModifier? modifier = CEffects.Field(effect, "name") is { } name ? words.State.FindStaticModifier(name.Text) : null;
-		if (modifier is null || CMarkEffects.Holds(given, modifier))
+		if (modifier is null || (!words.AsWritten && CMarkEffects.Holds(given, modifier)))
 		{
 			return "";
 		}
 		long days = CConditions.WholeOf(CEffects.Field(effect, "duration")?.Amount ?? CFixedPoint.Zero);
 		CDate until = (words.Today ?? words.State.Date).AddDays((int)Math.Max(days, 0));
 		return words.T("MODIFIER_ADDED", ("WHERE", where), ("WHAT", words.Nested(words.Localise(modifier.Name))),
-			("DATE", HourDate(words, until, words.State.Hour)),
+			("DATE", HourDate(words, until, words.TodayHour ?? words.State.Hour)),
 			("EFFECT", words.Nested(CModifierText.AllValues(words.Localise, modifier))));
 	}
 
@@ -491,7 +520,9 @@ public static class CEffectLines
 			CEventScope titled = effect.Keyword == "country_event"
 				? CEventScope.Start(scope.Country, scope.Province, fromCountry: scope.Country)
 				: scope;
-			return words.T("SPAWN_EVENT", ("WHICH", CEventText.Localise(words.Localise, words.State, each.Title, titled)));
+			// Told as written, its title as the localisation gives it, its variables as written: what they would have said
+			// then is not known.
+			return words.T("SPAWN_EVENT", ("WHICH", words.AsWritten ? words.Localise(each.Title) : CEventText.Localise(words.Localise, words.State, each.Title, titled)));
 		}
 		return words.Localise("SPAWN_EVENT");
 	}
@@ -537,6 +568,16 @@ public static class CEffectLines
 	private static CCountryTag? FieldCountry(CGameState state, CEffect effect, string key, CEventScope scope)
 	{
 		return CEffects.Field(effect, key) is { } named ? AsItStands(state, named, scope) : null;
+	}
+
+	/// <summary>
+	/// Whether an effect names a country no words of its own name: by FROM, its value or a key of its block, or by THIS where
+	/// the scope's root is no country.
+	/// </summary>
+	private static bool Unnamed(CEffect effect, CEventScope scope)
+	{
+		bool Unknown(CScriptArgument value) => value.IsFrom || (value.IsThis && scope.Root.Country is null);
+		return Unknown(effect.Argument) || effect.Fields.Exists(field => Unknown(field.Argument));
 	}
 
 	/// <summary>Whether the one country guarantees the other.</summary>

@@ -13,10 +13,10 @@ to keep or drop one by one.
 
 `lib/OpenHOI3.Interface/Wiki/` - what each page says, tested (`tests/.../Interface/WikiTests.cs`): `CWiki` the entry
 (a page by its address, search), `CWikiRecord` the record as the pages read it (battles, campaigns, victors, losses by
-cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `CWikiWarPage`, `CWikiCampaignPage`,
+cause, roads, the events fired and their answers), `CWikiWords` the words, the pages `CWikiMainPage`, `CWikiWarPage`, `CWikiCampaignPage`,
 `CWikiBattlesPage`, `CWikiBattlePage`, `CWikiLeaderPage`, `CWikiMinisterPage`, `CWikiUnitPage`, `CWikiShipPage`,
 `CWikiProvincePage`, `CWikiPocketPage`, `CWikiCountryPage`, `CWikiCountriesPage`, `CWikiCategoryPage`, `CWikiListPage`,
-`CWikiYearPage`, `CWikiDisambiguationPage`, the categories' and lists' registry `CWikiCategories`, the lines under a
+`CWikiYearPage`, `CWikiEventPage`, `CWikiDisambiguationPage`, the categories' and lists' registry `CWikiCategories`, the lines under a
 title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 (`CWikiPage`, `CWikiSection`, `CWikiBlock`, `CWikiTable`, `CWikiChart`, `CWikiInfoRow`, `CWikiRun`,
 `CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`); in `Wiki/Maps/` a map's scene and its layers (section
@@ -164,7 +164,7 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
 the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`); its commanders (`wiki://leaders/GER`);
 a leader's trait by its key in `common/traits.txt` (`wiki://trait/desert_fox`, the key as written, or else case aside)
-and their index, `wiki://traits`; `wiki://countries`; a year (`wiki://year/1940`); a category by
+and their index, `wiki://traits`; an event the record saw fire, by its id (`wiki://event/1101`); `wiki://countries`; a year (`wiki://year/1940`); a category by
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
 their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
 `wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
@@ -182,12 +182,12 @@ review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and a
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
 ("Order of battle of Germany"), battles, commanders, the commanders' traits by the game's names and their index,
-politicians (those the record saw take a post, and those in office), provinces, units, ships, encirclements, the years, the list articles, the categories that
+politicians (those the record saw take a post, and those in office), the events that have a page by their titles, provinces, units, ships, encirclements, the years, the list articles, the categories that
 hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's before a later one at its
 place made it the First of its name ("Battle of Sotkamo", now the "First Battle of Sotkamo") - each leading to the page
 through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
 all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign, a mod's page, a year or a
-list or the traits' index, a country or an order of battle, a battle or a trait, a commander, a politician or an encirclement, a province or a category, a unit, a ship or a
+list or the traits' index, a country or an order of battle, a battle or a trait, a commander, a politician, an encirclement or an event, a province or a category, a unit, a ship or a
 former name; a name that begins with the first word before one that only holds it; the shorter first.
 
 **A name several pages have exactly** - three provinces named Berlin, a division's name in two countries - leads first
@@ -218,7 +218,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
 
 - **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
   one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
-  page's line and a category's members always agree. Seventeen kinds, each only where the record answers it:
+  page's line and a category's members always agree. Eighteen kinds, each only where the record answers it:
   - battles: of a war (`battles-war-5`, "Battles of the …" - its first engagement's war), begun in a year
     (`battles-1940`), by the kind of fight their name tells (`sieges`, `falls` "Falls of cities", `defences`,
     `liberations` - section 2), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
@@ -238,7 +238,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     of them the United Kingdom's, which until 3 December 2026 made `fleets-ENG` 209,106 pages; it is 3,081;
   - a country's ships (`ships-GER`, made in its fleets) and the ships sunk in a year (`sunk-1941`), a convoy's ship
     made for a raid aside (`CWikiRecord.IsConvoyShip`: sunk, never told made - *Ship* below); the encirclements of a
-    war (`pockets-war-5`).
+    war (`pockets-war-5`);
+  - the events first fired in a year (`events-1938`) and those of a country (`events-GER`, an event fired for three
+    countries at most - *Event* below), a hidden event in none.
 
   Its page, `wiki://category/<key>`: what it holds ("Battles won by a side Italy fought on. 198 pages are in it.") and a
   sortable table of its members, 25 drawn before "Show all", the weightiest first - a battle by men lost on land, then
@@ -601,8 +603,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   building that has the role where a mod moves it; "3 of 5" where damaged), resources, manpower, leadership; a mod's
   other buildings in the statistics; the battles fought there (sortable: kind where mixed, men lost on land); its
   history as a timeline under each year - passing from one country to another, pockets named after it, units lost
-  there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title opening
-  to their text.
+  there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title, each a
+  link to its page (*Event* below), the option chosen after it, muted.
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
   while it was fought or in the month after - who was trapped and by whom (no row, and a lead naming nobody, "were cut
   off from their homeland.", where the record could name no enemy beside it), when, how large, how many provinces, whether
@@ -680,10 +682,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     battle of coalitions counts for each enemy in it, the men lost in it with it.
   - **History**: a year a fold ("1939", "23 entries"; every year open for 80 entries or fewer, else only the latest),
     holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
-    freed, in bold; events by title - the option chosen after it, muted, where the event offered a choice ("Food
-    Rationing! — Ration the food") - each opening to its text, then "Chosen: …" and what the option did, worded as its
-    button's tooltip words it (`event_answer`, `CEffectText`; an event answered before the record kept answers has
-    neither); decisions ("Decision: Blitzkrieg"); the day's laws, one
+    freed, in bold; events by title, worded for the country and the day as the event's page words them, each a link to
+    its page (*Event* below) - the option chosen after it, muted, where the event offered a choice ("Food Rationing! —
+    Ration the food"); its text and what the option did are its page's, no longer behind the entry (until 4 December
+    2026 they opened from it, worded from the game today); decisions ("Decision: Blitzkrieg"); the day's laws, one
     entry ("Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)");
     the day's appointments, one entry, a minister given several posts named once ("Appointed Franz Seldte (Armament
     Minister), …"). A post that changed hands more than three times in a year is one entry ("… held the post of
@@ -691,7 +693,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     a year - BlackICE fires some every day - is one entry at its first day with a muted "— seven times, until 8
     January". A decision whose event fired the same day is that event's entry where the event's title begins with the
     decision's or the two agree up to a " (" or a " - " ("Danzig or War (Last chance for peace)" and "Danzig or War -
-    WAR!"). An event whose title nothing localises is left out; a decision whose `_title` nothing localises too.
+    WAR!"). A hidden event (*Event* below) is left out; a decision whose `_title` nothing localises too.
   - **Research**: a sentence - "Germany researched 362 technology levels between 1936 and 1941, the most in 1940
     (98). It was the first in the world to reach 178 of them." - then a year a fold ("1940", "98 levels"; only the
     latest open) holding a line for each folder in the files' order (`TechnologyFolders`), its technologies in the
@@ -787,10 +789,79 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     game's units once and the record's tables by their indexes: the base game's 1942 Germany (266 units, 134 gone)
     builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
 
-An event's title and text are worded now, from the country's scope, as its window would word them: who it fired from is
-not in the record. One whose title is not localised is named by its key - left out of a country's history, where the
-title is the entry (`CWikiRecord.EventTitled`: a title the localisation gives or the file writes out in words, not a
-key such as `EVTNAME990000`); one no longer declared, by its number; a title's closing full stop is dropped.
+- **Event**, `wiki://event/<id>` (`CWikiEventPage`), for every event the record saw fire that is not hidden (below):
+  laid out as an encyclopedia's article on a historical event - the user's, 4 December 2026: "An event should have its
+  own wiki page. Like the picture of the event in the infobox, like a Wikipedia event … the effects go under
+  Consequences." Its firings are the record's `event` rows, each with its answer from `event_answer`
+  (`CWikiRecord.EventFirings`, made once for the record): **an answer is the first of its country's to that event that
+  no earlier firing took** - a firing waits for its answer as the game queues them, so the AI's answers go one to each
+  firing, and an event fired again while a person's window was open (which opens no second window and is answered
+  once) leaves the later firing unanswered. An answer to a firing before the record began is no firing's.
+  - **Infobox**: the event's picture, found as its window finds it (`CEventWindowLayout.PicturePath`:
+    `gfx/pictures/events/` + `picture` + `.tga`, through the mod's layers; none where it names none - the window's
+    "no image" sprite is not drawn here), scaled to the box's width where it is wider (the base game's are 446 by 203);
+    its title; the date - or, fired more than once, "Fired: 4,366 times", "First", "Last"; the country or countries it
+    fired for, each a flag and a link, six and "+N more"; the province it named, up to three, else their count; the
+    outcome, where it offered a choice - the option chosen, or the three most chosen with how often; and, fired once,
+    who answered (`event_answer.by`: "The AI", "A player", "Time ran out"; nothing for a record from before 4 December
+    2026, which did not keep it).
+  - **Lead**: "**Anschluss of Austria** was an event of 9 March 1938 for Austria. Austria, run by the AI, chose “Become a
+    part of the Greater Reich”." - "The player of …" for a person's choice, "Left unanswered, it took its first option,
+    …, when its time ran out.", and "… chose …" where who is not known; "It awaits an answer." for one open in a
+    person's window now. Fired again: "**Surge of Volunteers** is an event that has fired 74 times since 11 January
+    1936, last on 15 October 1939, for 44 countries." (three countries or fewer by name), and "The option most chosen was
+    … (N times)." or "Each time, … was chosen."
+  - **Background**, from the game's files, as the record does not say what fired it: "It fires only when something sets
+    it off - an event, a decision or the game itself - never of its own accord." for an `is_triggered_only` event, else
+    "It may fire of its own accord on any day its conditions hold."; then the events (by an option or their `immediate`)
+    and decisions whose effects fire it, at any depth, six and "N others" - "In the game's files it is fired by the
+    decision “Anschluss of Austria”." - an event a link where it has a page. An `on_action` or a Lua script that fires it
+    is not searched.
+  - **The event**: its text, a paragraph a line of the file.
+  - **Options**, where it has two or more: a bullet each in the file's order, the chosen in bold with a muted "— chosen",
+    or "— chosen N times".
+  - **Consequences**: what its `immediate` block did as it fired ("As it fired:"), then the effects of each option
+    chosen - under the option's name where several were, with how often - a bullet a line, as the option's tooltip words
+    them but **told as the script writes them, never reckoned against the game as it stands**
+    (`CScriptWords.AsWritten`; `scripttext.md`, section 4): a line the tooltip leaves out where it would change nothing
+    today - a war declared on a country at war with it now, a core held, a modifier had - is said; a figure the game
+    scales is the script's own; a modifier's "until" counts from the hour it was answered; and an effect whose words
+    would need the game as it stands is written as the script writes it - the provinces or countries a block runs over
+    (`any_owned = { … }`), a scope or a country found from the game or from FROM (`relation = { who = FROM value = 10 }`),
+    a region's effects (`Andalucía: add_core = SPA`), a revolt's size. Fired more than once, a grey line under each says
+    whose firing and which day it is worded for ("As worded for Yunnan on 11 January 1936, the first time."). Fifteen
+    lines, then "Show all". Then "Events it fires: …", each a link where it has a page. An option that says nothing
+    "Its effects tell nothing of themselves." - several that all say nothing (BlackICE's "Choose your Focus", its seven
+    foci flags and variables) one sentence for them all; an event never answered, no section.
+  - **Firings**, fired more than once: a sortable table, 15 shown - date, country (flag and name), province where any
+    named one, the choice where it offered one, who answered where the record kept it; "–" for none.
+  - **Its words are exact for the day it fired, or as written.** Title, text and options are the localisation's, a key
+    nothing localises shown as it is (`EVTDESC146888`, an option's `EVTOPTB_NOWHERE_1` - until 4 December 2026 the
+    country's history named such an option "Option 2"). Of an event's `$VARIABLES$` (`events.md`, section 11) only
+    those the record gives for that firing are filled (`CWikiEventPage.Variables`): the country's name and adjective,
+    which never change; `$YEAR$`; the province's name where it is still the map's own (`PROV<id>`) - an event may rename
+    one, which nothing records - its region and continent, and `$OWNERNAME$` from the record's changes of owner (the
+    first change after the hour gives who held it then; none where one was made in that very hour). FROM, `$CAPITAL$`,
+    `$MONARCHTITLE$`, the last battle's losses and the last pride sunk stay as written. A text fired for several
+    countries is filled where every firing words it alike, else left with its variables (a page titled "Export of Zinc
+    to $FROMCOUNTRY$"); a country's history words each firing its own.
+  - **Hidden events have no page** - no entry in a country's or a province's history, no search result, no category -
+    the Wiki's own rule (`CWikiEventPage.Shown`), the original hiding none (Their Finest Hour has no `hide_window`; every
+    event fired for a person opens its window): **an event is shown where its window has something to read - a title in
+    words (localised, or written out in words in the file, not a key nothing localises such as `EVTNAME990000`) and
+    either a text in words other than its title or a choice of two options or more.** So BlackICE's utility events, its
+    `OMG`'s "buildings tech variable based event" (no text, one option), "Whatever" and "HIDDEN TECHS" (their text their
+    title) have none: in its game of 1936-1940, 51 of the 1,345 events fired, 3,802 of 17,145 firings; it also leaves
+    out a few with a window of a title and an OK alone - "USS Enterprise is Launched!", the mod's six carriers' and
+    battleships' launches, "Giant Infrastructure Project" (its text a key the mod never wrote). The base game's 1936-1940
+    game: none of its 70.
+  - **Categories**: "Events of 1938", the year it first fired in (`events-1938`), and "Events of Germany"
+    (`events-GER`), each country it fired for where those are three at most - a random event of every minor's would
+    end its page with a line of forty categories. A category's table: event, first fired, country (its flag, or a
+    count), times fired; the first to fire first. A year's page lists its category under *See also*; search finds an
+    event by its title (kind "Event", its first year beside it); a disambiguation page says "an event of Germany, 1938".
+  - **Next**: a decision (the record's `decision` table) could have the same page - its picture, its text, what it did
+    as written - linked from the events it fires; not built.
 
 ## 5. The window
 
@@ -1430,9 +1501,17 @@ to it on the frame's thread after.
 - `WikiCountryTests`: a country's infobox and lead (government, head of government, no army or alliance row that says
   nothing, "The" before a name that takes it); a war still fought in the present perfect, dated open, no casualties
   table for one war; the history's folds, a day's entries in their order, laws and appointments of a day one entry, an
-  event of three days one entry with its muted count, a decision under its event's stem, an unlocalised event left
-  out; research by folder, a range of levels, a one-level technology unnumbered, firsts in bold, a hidden technology
+  event of three days one entry with its muted count, a link to its page, a decision under its event's stem, an
+  unlocalised event left out, an option nothing localises by its key; research by folder, a range of levels, a one-level technology unnumbered, firsts in bold, a hidden technology
   counted nowhere.
+- `WikiEventTests` (4 December 2026): an event's page - picture, infobox, lead, background from the files, its text a
+  paragraph a line, its options the chosen in bold, its consequences as written (a war declared though at war today,
+  `any_owned` and a FROM relation as the script writes them, a modifier's day from the answer's); an option firing
+  another event linked both ways; variables filled only where the record gives them (the province's owner that hour,
+  not today's; a renamed province, its capital and FROM as written); an event fired four times with its table, an
+  answer after a second firing the first's; hidden events nowhere - page, search, category, history; a country's
+  history linking each event. `PlaythroughAnswererTests`: `event_answer.by` - the AI's for a country nobody plays and
+  a stand-in, a person's by the window, time run out after the hourly pass.
 - `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
   save, and `GER`, `ITA` of a nine-day BlackICE 15.1 game (its daily events one entry each; no research section - every
   technology it gained in those days is a hidden one).

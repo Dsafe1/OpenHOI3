@@ -23,7 +23,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [maps=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [maps=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -36,8 +36,8 @@ internal static class CWikiCheck
 		ShowDetails = args.Contains("details");
 		ShowAll = args.Contains("all");
 		string? maps = args.FirstOrDefault(a => a.StartsWith("maps=", StringComparison.Ordinal))?["maps=".Length..];
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
-		if (addresses.Count == 0)
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		if (addresses.Count == 0 && !args.Contains("events"))
 		{
 			addresses.Add(CWiki.Home);
 		}
@@ -52,6 +52,10 @@ internal static class CWikiCheck
 				WriteMaps(map, page, address, maps);
 			}
 		}
+		if (args.Contains("events"))
+		{
+			Events(new CWikiRecord(state, wiki.Words));
+		}
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
 			var clock = Stopwatch.StartNew();
@@ -63,6 +67,50 @@ internal static class CWikiCheck
 			}
 		}
 		return 0;
+	}
+
+	/// <summary>
+	/// With <c>events</c> given: the record's events fired, by whether each has a page of its own (<c>wiki.md</c>, section
+	/// 4, <i>Event</i>) - how many events and firings are left out, and the most fired of each.
+	/// </summary>
+	private static void Events(CWikiRecord r)
+	{
+		if (r.Record.TableNamed("event") is not { } table)
+		{
+			Console.WriteLine("==== events: the record has none");
+			return;
+		}
+		int column = CWikiRecord.C(table, "event");
+		int countryColumn = CWikiRecord.C(table, "country");
+		var fired = new Dictionary<int, int>();
+		var by = new Dictionary<int, Dictionary<string, int>>();
+		for (int row = 0; row < table.Count; row++)
+		{
+			int id = table[row, column];
+			fired[id] = fired.GetValueOrDefault(id) + 1;
+			var countries = by.TryGetValue(id, out var c) ? c : by[id] = new Dictionary<string, int>();
+			string tag = r.Text(table[row, countryColumn]);
+			countries[tag] = countries.GetValueOrDefault(tag) + 1;
+		}
+		static string Short(string text) => text.Length > 40 ? text[..40] : text;
+		string For(int id) => string.Join(" ", by[id].OrderByDescending(p => p.Value).Take(4).Select(p => $"{p.Key}:{p.Value}"));
+		var byId = r.State.Events.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+		var shown = fired.Where(p => CWikiEventPage.HasPage(r, p.Key)).OrderByDescending(p => p.Value).ToList();
+		var hidden = fired.Where(p => !CWikiEventPage.HasPage(r, p.Key)).OrderByDescending(p => p.Value).ToList();
+		Console.WriteLine($"==== events: {fired.Count} fired {table.Count} times; with a page {shown.Count} ({shown.Sum(p => p.Value)} firings), left out {hidden.Count} ({hidden.Sum(p => p.Value)} firings)");
+		string Said(KeyValuePair<int, int> p) => byId.TryGetValue(p.Key, out var e)
+			? $"  {p.Key,8} x{p.Value,-7} title '{e.Title}' -> '{r.Words.Game(e.Title)}', desc '{Short(e.Description.Length == 0 ? "" : r.Words.Game(e.Description))}', options {e.Options.Count}, triggered only {e.IsTriggeredOnly}, picture '{e.Picture}', {System.IO.Path.GetFileName(e.File)}, for {For(p.Key)}"
+			: $"  {p.Key,8} x{p.Value,-7} (the game declares no such event)";
+		Console.WriteLine("  -- with a page, the most fired --");
+		foreach (var p in shown.Take(ShowAll ? int.MaxValue : 30))
+		{
+			Console.WriteLine(Said(p));
+		}
+		Console.WriteLine("  -- left out, the most fired --");
+		foreach (var p in hidden.Take(ShowAll ? int.MaxValue : 30))
+		{
+			Console.WriteLine(Said(p));
+		}
 	}
 
 	/// <summary>With <c>links</c> given, each link is written with its address, <c>&lt;words|wiki://...&gt;</c>.</summary>

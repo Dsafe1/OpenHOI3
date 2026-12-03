@@ -82,4 +82,10 @@ public enum EWikiKind
 
 	/// <summary>Every trait a commander may have, a sortable table: <c>wiki://traits</c>.</summary>
 	Traits,
+
+	/// <summary>
+	/// An event the record saw fire, by its id: <c>wiki://event/1234</c> - its picture, text, options and the option chosen,
+	/// and every time it fired. A hidden event, one whose window would show no words, has none.
+	/// </summary>
+	Event,
 }

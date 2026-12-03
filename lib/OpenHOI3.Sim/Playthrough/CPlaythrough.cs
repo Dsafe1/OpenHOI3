@@ -85,7 +85,7 @@ public sealed class CPlaythrough
 		_overlord = Table("overlord", "*$country *$from *$to");
 		_annexed = Table("annexed", "*$country *$by");
 		_event = Table("event", "*$country event *province");
-		_eventAnswer = Table("event_answer", "*$country event option");
+		_eventAnswer = Table("event_answer", "*$country event option by");
 		_decision = Table("decision", "*$country $decision");
 		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
 		_frontProvince = Table("front_province", "*$country theatre front *province");
@@ -944,11 +944,15 @@ public sealed class CPlaythrough
 	/// Told as an event is answered - a person's choice, the AI's, or the choice made for one left too long
 	/// (<see cref="CGameState.RaiseEventAnswered"/>): which option, by its place in the event's list.
 	/// </summary>
-	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option)
+	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option) =>
+		EventAnswered(state, answered, scope, option, EEventAnswerer.Unknown);
+
+	/// <summary>The same, with who answered (<see cref="EEventAnswerer"/>): the column <c>by</c>, from 4 December 2026.</summary>
+	public void EventAnswered(CGameState state, Script.CEvent answered, Script.CEventScope scope, int option, EEventAnswerer by)
 	{
 		if (_begun && IsRecording(state))
 		{
-			_eventAnswer.Add(state.TotalHours, Tag(scope.Country), answered.Id, option);
+			_eventAnswer.Add(state.TotalHours, Tag(scope.Country), answered.Id, option, (int)by);
 		}
 	}
 

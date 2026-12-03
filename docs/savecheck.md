@@ -943,17 +943,28 @@ table on; the wars named as the game names them ("War of Spanish Aggression", "2
 
 After a pocket's divisions were counted where they fall back to, its losses by the divisions it held at the last look and risings left out (2 December): BlackICE 15.1's headless game of 1936, its record to 1945 read for its 776 pockets - 756 of them risings, and of the other 20 the Khartoum pocket of 1942 "overrun" with six divisions falling back into its last province, where all six were destroyed in the nine days after, and 15 of its divisions lost uncounted; the two other overrun pockets each with its one division on enemy land and destroyed within days. Its 1942 save loaded and played to 1943 on the fix - a game that parts from the recorded one after the load - formed no rising's pocket, and an Italian pocket of 30 divisions in Somalia ended destroyed, its last land dated by the last look, 23 of its divisions told lost in it and the other seven lost in a part cut off from it, which the record does not follow (a pocket cut in two goes on as its larger part); its record written again the same, word for word.
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [mod=NAME]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a fold is written open or shut with all it holds, a timeline a line an entry, a
 capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`; `details` writes
 an entry's text to open whole (an event's, with the option chosen and what it did), not its first words; `all` writes
-a table's every row, not as many as its cap shows. On
+a table's every row, not as many as its cap shows; `events` the record's events fired by whether each has a page
+(`wiki.md`, section 4, *Event*): how many events and firings are left out as hidden, and the most fired of each, with
+the title as written and as localised, the text, the options, the picture and the countries it fired for (with `all`,
+every one). On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
+
+The events' pages (4 December): on the base game's save of 1 January 1940, 70 events fired 563 times, none hidden;
+the Anschluss's pages (`wiki://event/1101`, `1102`) in 29 ms and 1 ms, the picture `gfx/pictures/events/anchsluss.tga`;
+search finds the two by "anschluss" and the three of Munich by "munich". BlackICE master's game of 1936-1940 (its 1940
+save, the AI's own): 1,345 events fired 17,145 times, 1,294 with a page, 51 hidden - 3,802 firings, `OMG`'s utility
+events most (two "buildings tech variable based event" 1,460 times each, "Whatever" 306, "air bases bonus" 244,
+"HIDDEN TECHS" 122); "Pause Trading", fired 4,366 times for 67 countries, in 66 ms; the page of `OMG` itself, whose
+history worded every firing's effects from the game today, from some 18 s to 64 ms.
 
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
