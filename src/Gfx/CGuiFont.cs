@@ -122,6 +122,10 @@ public sealed class CGuiFont
 	/// <summary>
 	/// Draws a text on a canvas item with its letters standing on the point given -
 	/// and then one unit right and one up of it, as the original draws every glyph of a bitmap font.
+	///
+	/// The point is moved to the nearest corner of the screen's pixels first, so that a line's letters are made into
+	/// pixels where they are shown and not between two - which, on a canvas not shown at its own size, blurred every
+	/// line by up to half a pixel each way (<c>docs/mechanics/interface.md</c>, section 6).
 	/// </summary>
 	public void Draw(CanvasItem item, Vector2 baseline, string text, Color colour)
 	{
@@ -135,6 +139,7 @@ public sealed class CGuiFont
 		}
 		// The text is held as its Windows-1252 bytes; its curly quotes and dashes are drawn as themselves.
 		string shown = Interface.Text.CWindows1252.ToDisplay(text);
+		Transform2D toScreen = item.GetViewportTransform() * item.GetGlobalTransformWithCanvas();
 		if (FixedAdvance > 0)
 		{
 			for (int index = 0; index < text.Length; index++)
@@ -149,14 +154,21 @@ public sealed class CGuiFont
 				}
 				float width = raw * narrowing;
 				float x = baseline.X + index * FixedAdvance + Mathf.Round((FixedAdvance - width) / 2f);
-				item.DrawSetTransform(new Vector2(x, baseline.Y), 0f, new Vector2(narrowing, 1f));
+				item.DrawSetTransform(OnPixel(toScreen, new Vector2(x, baseline.Y)), 0f, new Vector2(narrowing, 1f));
 				item.DrawString(Font, Vector2.Zero, letter, HorizontalAlignment.Left, -1f, Size, colour);
 			}
 			item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 			return;
 		}
-		item.DrawSetTransform(baseline, 0f, new Vector2(Narrowing, 1f));
+		item.DrawSetTransform(OnPixel(toScreen, baseline), 0f, new Vector2(Narrowing, 1f));
 		item.DrawString(Font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, Size, colour);
 		item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+	}
+
+	/// <summary>The point of an item nearest to the one given that falls on a corner of the screen's pixels.</summary>
+	private static Vector2 OnPixel(Transform2D toScreen, Vector2 point)
+	{
+		Vector2 screen = toScreen * point;
+		return toScreen.AffineInverse() * new Vector2(Mathf.Round(screen.X), Mathf.Round(screen.Y));
 	}
 }
