@@ -6,7 +6,8 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 /// <summary>
 /// What a map on a page says, apart from how it is drawn (<c>docs/mechanics/wiki.md</c>, section 5a): the part of the map
 /// it shows, the layers under every moment, the moments it steps through - an encirclement's three, a unit's service a
-/// step at a time - each with layers of its own, and the legend of its shades. Plain data, built on the worker with the
+/// step at a time - each with layers of its own, the legend of its shades, and what its modes colour by: its sides and
+/// each holder's colour (<see cref="EWikiMapMode"/>), the mode chosen as it is drawn. Plain data, built on the worker with the
 /// page; a renderer draws a moment as the base layers and then the moment's, in order, and skips a layer it does not know.
 /// </summary>
 public sealed class CWikiMapScene
@@ -20,6 +21,22 @@ public sealed class CWikiMapScene
 
 	/// <summary>A swatch and a label for each shade the moments show, in order.</summary>
 	public List<(CWikiMapShade Shade, string Label)> Legend { get; } = new();
+
+	/// <summary>
+	/// Each holder's colour, a country's tag to its colour as the game's political map colours its land: for the political
+	/// and mixed modes (<see cref="EWikiMapMode"/>). Filled as the scene is built, so that a renderer reads no game.
+	/// </summary>
+	public Dictionary<string, CWikiMapShade> Countries { get; } = new();
+
+	/// <summary>
+	/// The sides the scene tells of, numbered from 1 in this order (<see cref="CWikiMapBorders.Sides"/>): a shade and a label
+	/// each - an encirclement's encircler's and trapped country's.
+	/// </summary>
+	public List<(CWikiMapShade Shade, string Label)> Sides { get; } = new();
+
+	/// <summary>The legend in a mode: the entries whose shades the mode shows (<see cref="CWikiMapColouring.InLegend"/>).</summary>
+	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode) =>
+		Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode));
 
 	/// <summary>Everything a moment shows, bottom first: the scene's layers, then its own.</summary>
 	public IEnumerable<CWikiMapLayer> LayersOf(CWikiMapMoment moment) => Layers.Concat(moment.Layers);

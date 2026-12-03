@@ -14,6 +14,12 @@ public sealed class CWikiMapBorders : CWikiMapLayer
 	/// <summary>Who held each land province, a country's tag; a province not named held by nobody.</summary>
 	public Dictionary<int, string> Holders { get; } = new();
 
+	/// <summary>
+	/// The side each land province's holder stood on, numbered from 1 as the scene's <see cref="CWikiMapScene.Sides"/>; a
+	/// province not named on none. Lines do not hang on it: it is for a mode that colours the land by side.
+	/// </summary>
+	public Dictionary<int, int> Sides { get; } = new();
+
 	/// <summary>Pairs of provinces whose line is strong whatever their shades and holders, each the lower id first.</summary>
 	public HashSet<(int, int)> Stressed { get; } = new();
 

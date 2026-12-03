@@ -8,6 +8,7 @@ using ImGuiGodot;
 using ImGuiNET;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -111,6 +112,9 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The map a page's small maps are painted from, and each frame's picture, painted once and kept with its page.</summary>
 	private OpenHOI3.Content.Map.CMap? _map;
 	private readonly ConditionalWeakTable<CWikiMapFrame, ImageTexture> _mapPictures = new();
+	/// <summary>The renderer of a page's maps that are scenes, and the mode they are shown in, for as long as the window lasts.</summary>
+	private CWikiMapRenderer? _mapRenderer;
+	private EWikiMapMode _mapMode = EWikiMapMode.Roles;
 	/// <summary>A small map's picture in pixels, 3:2: about twice its width at the normal text size, so it stays sharp when larger.</summary>
 	private const int MapPictureWidth = 960, MapPictureHeight = 640;
 	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
@@ -232,6 +236,10 @@ public sealed partial class CWikiWindow : Node
 	{
 		_map = map;
 		_wiki.Map = map;
+		// The maps of scenes are drawn by the GPU from the map's provinces (wiki.md, section 5a).
+		_mapRenderer?.QueueFree();
+		_mapRenderer = new CWikiMapRenderer { ProvinceAt = map.ProvinceAt };
+		AddChild(_mapRenderer);
 	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
@@ -1642,7 +1650,8 @@ public sealed partial class CWikiWindow : Node
 	/// <c>close</c> closes the tab shown, <c>find:TEXT</c>, <c>next</c>, <c>previous</c>, <c>preview:ADDRESS</c> holds a
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
-	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does.
+	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
+	/// <c>mapmode:political</c> shows the maps in that mode and <c>mapzoom:3</c> zooms each map drawn about its centre.
 	/// </summary>
 	private void Try()
 	{
@@ -1724,6 +1733,12 @@ public sealed partial class CWikiWindow : Node
 				break;
 			case "save" when rest == "png" && Tab.Page is { } pictured:
 				Export.AskPicture(pictured, MadeOn(Tab));
+				break;
+			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
+				_mapMode = mode;
+				break;
+			case "mapzoom" when float.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out float zoom) && zoom > 0:
+				_mapRenderer?.ZoomAll(zoom);
 				break;
 		}
 	}
@@ -3181,9 +3196,11 @@ public sealed partial class CWikiWindow : Node
 	}
 
 	/// <summary>
-	/// A strip of small maps at the page's width (<c>wiki.md</c>, section 5): its frames side by side, 3:2, each with its
-	/// caption under it, muted; then the legend, a swatch and a label for each shade. A frame's picture is painted once,
-	/// from the map alone, and kept with its page.
+	/// A strip of small maps at the page's width (<c>wiki.md</c>, sections 5 and 5a): over it the map's modes, the one shown
+	/// marked; its frames one under another, 3:2, each with its caption under it, muted; then the legend of the mode, a
+	/// swatch and a label for each shade. A frame of a scene is drawn by the renderer at its size on the screen, the scene's
+	/// overlays over it, Ctrl and the wheel zooming it and a drag moving it, a double click setting it back; a frame of
+	/// roles alone is painted once, from the map alone, and kept with its page.
 	/// </summary>
 	private void DrawMapStrip(CWikiMapStrip strip, float width)
 	{
@@ -3202,17 +3219,52 @@ public sealed partial class CWikiWindow : Node
 		float frameWidth = width * 0.8f;
 		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
 		float indent = (width - frameWidth) / 2;
+		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
+		if (strip.Scene is not null)
+		{
+			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
+			DrawMapModes();
+		}
 		Vec2 origin = ImGui.GetCursorScreenPos();
 		float y = origin.Y;
 		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
-		foreach (CWikiMapFrame frame in strip.Frames)
+		bool busy = _gameBusy();
+		for (int index = 0; index < strip.Frames.Count; index++)
 		{
-			ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
-				false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, strip, f, MapPictureWidth, MapPictureHeight))));
+			CWikiMapFrame frame = strip.Frames[index];
 			var at = new Vec2(origin.X + indent, y);
+			var size = new Vec2(frameWidth, frameHeight);
 			ImGui.SetCursorScreenPos(at);
-			Widgets.Image(picture, new Vec2(frameWidth, frameHeight));
-			draw.AddRect(at, at + new Vec2(frameWidth, frameHeight), edge);
+			if (strip.Scene is { } scene && frame.Moment is { } moment && _mapRenderer is { } renderer)
+			{
+				// Drawn only while in sight: one out of it keeps its last picture a while, and goes.
+				CWikiMapCanvas? canvas = ImGui.IsRectVisible(at, at + size)
+					? renderer.Draw(scene, moment, _mapMode, new Vector2I((int)MathF.Round(size.X), (int)MathF.Round(size.Y)), busy)
+					: null;
+				if (canvas is not null)
+				{
+					Widgets.Image(canvas.Texture, size);
+					CWikiMapOverlay.Draw(draw, scene, moment, at, size, canvas.Visible, Em, _texture);
+					ImGui.SetCursorScreenPos(at);
+					ImGui.InvisibleButton($"##frame{index}", size);
+					if (!busy)
+					{
+						MoveMap(canvas, at, size);
+					}
+				}
+				else
+				{
+					draw.AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
+					ImGui.Dummy(size);
+				}
+			}
+			else
+			{
+				ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
+					false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, strip, f, MapPictureWidth, MapPictureHeight))));
+				Widgets.Image(picture, size);
+			}
+			draw.AddRect(at, at + size, edge);
 			// Its caption under it, centred.
 			float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(frame.Caption).X);
 			ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, frameHeight + 4));
@@ -3221,14 +3273,18 @@ public sealed partial class CWikiWindow : Node
 			ImGui.PopTextWrapPos();
 			y = ImGui.GetCursorScreenPos().Y + 10 * Em;
 		}
+		ImGui.PopID();
 		ImGui.SetCursorScreenPos(new Vec2(origin.X + indent, y - 6 * Em));
-		// The legend: a swatch a shade, edged so that the lightest shows on the window's dark.
+		// The legend: a swatch a shade the mode shows, edged so that the lightest shows on the window's dark.
+		List<((byte R, byte G, byte B) Colour, string Label)> legend = strip.Scene is { } shown
+			? shown.LegendIn(_mapMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList()
+			: strip.Legend.Select(entry => (CWikiMapPainter.Colour(entry.Role), entry.Label)).ToList();
 		float line = ImGui.GetTextLineHeight();
 		float swatch = line * 0.75f, drop = (line - swatch) / 2;
 		uint muted = ImGui.GetColorU32(Muted);
 		Vec2 start = ImGui.GetCursorScreenPos();
 		float x = 0, legendY = 0;
-		foreach ((EWikiMapRole role, string label) in strip.Legend)
+		foreach (((byte r, byte g, byte b), string label) in legend)
 		{
 			float wide = swatch + 6 + ImGui.CalcTextSize(label).X;
 			if (x > 0 && x + wide > frameWidth)
@@ -3237,13 +3293,82 @@ public sealed partial class CWikiWindow : Node
 				legendY += line + 2;
 			}
 			Vec2 here = start + new Vec2(x, legendY);
-			(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
 			draw.AddRectFilled(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), ImGui.GetColorU32(new Vec4(r / 255f, g / 255f, b / 255f, 1f)));
 			draw.AddRect(here + new Vec2(0, drop), here + new Vec2(swatch, drop + swatch), edge);
 			draw.AddText(here + new Vec2(swatch + 6, 0), muted, label);
 			x += wide + 18 * Em;
 		}
 		ImGui.Dummy(new Vec2(frameWidth, legendY + line));
+	}
+
+	/// <summary>
+	/// The map's modes over a strip, the one shown marked (<c>wiki.md</c>, section 5a): a click on another shows every map
+	/// of the window in it, for as long as the window lasts.
+	/// </summary>
+	private void DrawMapModes()
+	{
+		(EWikiMapMode Mode, string Label, string Tip)[] modes =
+		{
+			(EWikiMapMode.Roles, _wiki.Words.Text("WIKI_MAP_MODE_ROLES", "Roles"),
+				_wiki.Words.Text("WIKI_MAP_MODE_ROLES_TIP", "The land of each side in grey, others' light, the page's own in red.")),
+			(EWikiMapMode.Political, _wiki.Words.Text("WIKI_MAP_MODE_POLITICAL", "Political"),
+				_wiki.Words.Text("WIKI_MAP_MODE_POLITICAL_TIP", "Each province in the colour of the country that held it.")),
+			(EWikiMapMode.Mixed, _wiki.Words.Text("WIKI_MAP_MODE_MIXED", "Mixed"),
+				_wiki.Words.Text("WIKI_MAP_MODE_MIXED_TIP", "The political colours, paler, with the page's own in red over them.")),
+		};
+		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(6, 1) * Em);
+		foreach ((EWikiMapMode mode, string label, string tip) in modes)
+		{
+			bool on = mode == _mapMode;
+			if (on)
+			{
+				ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+			}
+			if (ImGui.Button($"{label}##mapmode{(int)mode}"))
+			{
+				_mapMode = mode;
+			}
+			if (on)
+			{
+				ImGui.PopStyleColor();
+			}
+			if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNormal))
+			{
+				Tooltip(tip + "\n" + _wiki.Words.Text("WIKI_MAP_MOVE_TIP", "Ctrl and the wheel zoom a map, a drag moves it, a double click sets it back."));
+			}
+			ImGui.SameLine(0, 4 * Em);
+		}
+		ImGui.NewLine();
+		ImGui.PopStyleVar();
+		ImGui.Dummy(new Vec2(0, 2 * Em));
+	}
+
+	/// <summary>A frame's zoom and place: Ctrl and the wheel over it zoom it about the mouse, a drag moves it, a double click shows it whole.</summary>
+	private static void MoveMap(CWikiMapCanvas canvas, Vec2 at, Vec2 size)
+	{
+		ImGuiIOPtr io = ImGui.GetIO();
+		if (ImGui.IsItemHovered())
+		{
+			if (io.KeyCtrl)
+			{
+				// The wheel is the map's while Ctrl is held over it, not the page's.
+				ImGui.SetItemKeyOwner(ImGuiKey.MouseWheelY);
+				if (io.MouseWheel != 0)
+				{
+					Vec2 fraction = (io.MousePos - at) / size;
+					canvas.ZoomAt(new Vector2(fraction.X, fraction.Y), MathF.Pow(1.25f, io.MouseWheel));
+				}
+			}
+			if (ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+			{
+				canvas.Reset();
+			}
+		}
+		if (ImGui.IsItemActive() && canvas.Zoomed && io.MouseDelta != Vec2.Zero)
+		{
+			Vec2 moved = io.MouseDelta / size;
+			canvas.Pan(new Vector2(moved.X, moved.Y));
+		}
 	}
 
 	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>

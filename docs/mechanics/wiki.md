@@ -937,18 +937,19 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   a frame. A cell's text and
   a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
   and a sorted one has an arrow drawn, not a glyph;
-- a **strip of maps** (`CWikiMapStrip`, an encirclement's): its frames one under another, each four fifths of the
-  body's width and centred, 3:2, painted at 960 by 640, its caption under it, muted and centred - below the floating
-  infobox where it would start beside it, so that it has the page's width; then a legend under them, a small edged swatch and a
-  muted label a shade - "Encircled · Japan and allies · China's side · Others", only the roles shown. A
-  frame is painted by `CWikiMapPainter` from the province raster alone - grey shades, not the political map's colours:
-  the sea near black, others' land light grey, the trapped side's a little darker, the encircler's side dark grey, the
-  pocket red; a thin darker line where one province meets another of the same holder, a stronger one where the holder
-  or the role differs or land meets sea, none between seas; the raster sampled nearest-neighbour into 960 by 640, north
-  at the top - once a frame, an `ImageTexture` kept with the page; a frame is its moment of the strip's scene (section
-  5a). The map never changes, so it is painted while hours
-  run; the roles are the page's, made while they do not. The text dump (`OpenHOI3.SaveCheck wiki`) writes a frame a
-  line: its caption, how many provinces of each role its view holds, and the view;
+- a **strip of maps** (`CWikiMapStrip`, an encirclement's): over it the map's three modes - *Roles*, *Political*,
+  *Mixed* - the one shown marked; its frames one under another, each four fifths of the body's width and centred, 3:2,
+  its caption under it, muted and centred - below the floating infobox where it would start beside it, so that it has the
+  page's width; then a legend under them, a small edged swatch and a muted label a shade the mode shows - in the roles'
+  mode "Encircled · Japan and allies · China's side · Others", only the roles shown. A frame is its moment of the strip's
+  scene, drawn by the GPU at its block's size in the mode chosen, zoomed with Ctrl and the wheel and moved with a drag
+  (section 5a): in the roles' mode grey shades - the sea near black, others' land light grey, the trapped side's a little
+  darker, the encircler's side dark grey, the pocket red; a thin darker line where one province meets another of the
+  same holder, a stronger one where the holder or the role differs or land meets sea, none between seas. It is drawn only
+  while no hours run, its last picture kept while they do. A frame of roles alone (a strip made before scenes) is painted
+  by `CWikiMapPainter` at 960 by 640 as before, once, and kept with the page. The text dump (`OpenHOI3.SaveCheck wiki`)
+  writes a frame a line: its caption, how many provinces of each role its view holds, and the view; then the legend, the
+  sides and each holder's colour; with `maps=FOLDER` it paints every frame in every mode to PNGs;
 - a run `FlagOnly` is a country's flag alone, its name on hover, a link; a run `Muted` is greyed.
 An entry or a run with a text behind it - an event - is a triangle and its words, in its line, costing no line while
 shut; a click on either opens the text under it, muted, a faint bar beside it. What is open, folded or shown in full
@@ -1007,7 +1008,8 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 `find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `address:TEXT` types the text into the
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
-took to draw over the next 60 frames, and `save:html` and `save:png` save the page as the bar's Save does (below). With
+took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below),
+`mapmode:political` shows the maps in that mode and `mapzoom:3` zooms each map drawn about its centre (section 5a). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
@@ -1070,11 +1072,12 @@ renderer words nothing.
 
 **The layers**, each a `CWikiMapLayer`. Places are whole map pixels, as the view is; nothing in them is a figure of the
 game's to be rounded:
-- **Fills** (`CWikiMapFills`): a shade for each province (`CWikiMapShade`) - a role's (`EWikiMapRole`), whose colour the
-  renderer chooses (`CWikiMapPainter.Colour`), or a colour of the page's own (three bytes). A later layer's shade of a
+- **Fills** (`CWikiMapFills`): a shade for each province (`CWikiMapShade`) - a role's (`EWikiMapRole`: what the province
+  is to the page - a side's land, others', the sea, or the page's subject, a pocket's `Encircled`), whose colour the
+  renderer chooses (`CWikiMapPainter.Colour`, and the mode), or a colour of the page's own (three bytes). A later layer's shade of a
   province stands over an earlier one's; a province no layer names is sea where it is no province (id 0), else others'
   land.
-- **Borders** (`CWikiMapBorders`): the lines between provinces - who holds each land province, the pairs **stressed**
+- **Borders** (`CWikiMapBorders`): the lines between provinces - who holds each land province and on which side, the pairs **stressed**
   (a front; `Stress(a, b)` in either order) and whether provinces of one shade and holder are parted by a line at all
   (`ProvinceLines`). Where one province meets another: no line between two seas; a strong line where their shades differ,
   their holders differ or the pair is stressed; else a thin one where province lines are on. A scene with no borders
@@ -1093,23 +1096,71 @@ game's to be rounded:
   its units stand on the game's map (`CMap.Positions`), worked out as the scene is built, so that a renderer needs no
   map to place it.
 
+**What a scene carries for its modes.** A map is drawn in one of several **modes** (`EWikiMapMode`), chosen when it is
+drawn and never when its page is built: a page does not know which is shown, so every scene carries what each mode needs.
+For each province in view, a moment says its **role** (its shade in the fills), its **holder** - who controlled it at the
+moment's hour - and its holder's **side** (the borders' `Holders` and `Sides`, a side numbered from 1, 0 none); the scene
+says what the sides are (`Sides`, a shade and a label each - an encirclement's encircler's first, the trapped country's
+second) and each holder's **colour** (`Countries`): the country's colour as the game's political map colours its land
+(`CCountry.Color`; `CPoliticalMapColours`), taken as the page is built so that a renderer reads no game. The political
+map halves a colour where the player knows the province below intelligence 2; a page tells of what was, so the Wiki's
+does not.
+
+**The modes** (`CWikiMapColouring`, the one place both renderers take a province's colour and a line from):
+- **Roles** - the encirclement's look, and the default: each province its role's shade - the sea near black, others'
+  land light grey, the trapped side's a little darker, the encircler's dark, the page's subject (the pocket) red.
+- **Political** - each land province its holder's colour; land of no holder, or of a holder with no country, the
+  political map's grey (0x99); the sea its shade.
+- **Mixed** - the political map with the page's roles over it, by one rule: a shade that is no side's and not others' -
+  the page's **subject**, a pocket - keeps its role's colour, as do the sea and a colour of the page's own; land of a
+  side's role takes its holder's colour **faded 0.4** of the way toward the others' light grey, and land of others' role
+  its holder's colour **faded 0.75**. So the subject stands out whatever a holder's colour - a pocket of red in British
+  pink is still plain - the sides' countries are told apart, and the land of neither side is pale.
+- **The lines do not hang on the mode**: strong where two provinces' shades differ, their holders differ or the pair is
+  stressed; thin between provinces of one shade and holder where province lines are on; none between two seas. So the
+  pocket's edge is drawn in the political mode too, though one country holds both sides of it.
+- **The legend** shows what the mode draws (`LegendIn`): every entry in the roles' mode, none in the political (the
+  countries' names on the map come later), in the mixed only the shades kept - the pocket.
+- **A new mode** is a value at the end of `EWikiMapMode` and a case in `CWikiMapColouring.Colour` (and `InLegend`); the
+  first wanted next is **sides**, each side its faction's colour (Axis grey, Allies blue, Comintern red) for the video
+  (below), from the scene's `Sides` and each province's side.
+
 **The renderer's contract.** A renderer draws the kinds of layer it knows, in order, and **skips any other**: a page may
 add a layer of a new kind before every renderer draws it, and a page that has none is drawn as before. It reads the scene
-and the map alone, never the game, so it may draw while hours run; the scene is built with its page, as every page is,
-between them. Today's renderer is `CWikiMapPainter`, of fills and borders alone: a moment painted to RGBA bytes at a
-fixed size, the province raster sampled nearest-neighbour (section 5, the strip) - for the window at 960 by 640 and a
-saved page at `CWikiHtml.MapWidth` by `MapHeight`, both through `Paint(map, strip, frame, width, height)`. A frame of
-roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
-(`CWikiMapPainter.Layers`: its roles as fills, its holders as borders), the same picture.
+and the map alone, never the game; the scene is built with its page, as every page is. Nothing in a renderer is a pocket's
+or any other page's: the fills and borders go through the colouring, the overlays are drawn by kind. There are two:
+- **The painted picture** (`CWikiMapPainter`), of fills and borders alone: a moment painted to RGBA bytes at a fixed size,
+  the province raster sampled nearest-neighbour, a line darkening the pixel on its western or northern side to 0.55 of its
+  colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the roles' mode),
+  the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every frame of a page's maps in every mode as PNGs. A
+  frame of roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
+  (`CWikiMapPainter.Layers`), the same picture, in every mode.
+- **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapCanvas`, `WikiMap.gdshader`, `CWikiMapOverlay`),
+  below.
 
 **Drawing, in steps:**
-1. **At the screen's resolution** (next): the block's own size on the screen, with pan and zoom inside it. Fills and
-   borders drawn at that size - which way is not decided: the province raster re-sampled at each zoom,
-   as now but at the block's size; a shader over the province ids and a palette, as the flat map's
-   `PoliticalMap.gdshader`, drawn into an off-screen view the block shows; or provinces' outlines traced from the raster
-   and filled as polygons - the map holds none today, `CProvinceShape` being a box. Over them, drawn by the ImGui draw
-   list and sharp at any size: paths as lines, arrows as lines with heads, markers as the counter sprites the map has
-   loaded, labels as text, level. The painted picture stays for a saved page.
+1. **At the screen's resolution** (built, the user's choice of 4 December 2026 among the three ways the first version
+   named: a shader over the province ids and a palette, drawn into an off-screen view the block shows). A frame is an
+   off-screen view (`SubViewport`) the size of its block on the screen, in which one rectangle is drawn by
+   `WikiMap.gdshader` from three small textures: the scene's view cut from the province raster, a texel a map pixel and
+   north at the top (`CWikiMapRaster`, cut once a scene); the lines between each texel and its eastern and southern
+   neighbour, as the colouring gives them (once a moment: they are the same in every mode); and a palette of each
+   province's colour (once a moment and mode). A line is a fixed width on the screen - 1.8 pixels strong, 1 thin, never
+   more than a map pixel - and leaves the colour under it 0.55 and 0.8 of itself, as the picture's do; so the borders are
+   sharp at any size and any zoom. The view is shown through the library's image (`Widgets.Image`, its `ViewportTexture`)
+   and is drawn again only when what it shows changes - its size, the moment, the mode, the part in sight. **Ctrl and the
+   wheel** over a frame zoom it about the mouse, up to eight times (the wheel alone scrolls the page, which three tall maps
+   would otherwise stop), **a drag** moves a zoomed frame, **a double click** shows it whole; each frame keeps its own.
+   Over the picture, the **overlays** on ImGui's draw list, clipped to the block: paths as lines (faint at 45%), arrows as
+   lines with heads (an advance broad, a retreat broken, an attack short), markers as the game's counter sprites
+   (`GFX_counter_` and the unit type) on a plate of their side's shade, stacked upward at a point, their words under them,
+   or a dot for a plain mark; labels centred on their point, level, their capital letter their height **in map pixels**,
+   so that they grow with the zoom. A scene with none, as a pocket's today, draws none. **The game's hours**: the renderer
+   draws only while no hours run (`CSession.GameBusy`, section 5); while they do, a frame shows its last picture as it
+   stands, its zoom and place held, and a frame never drawn before shows an empty block until they stop. A frame out of
+   sight is not drawn, and one not shown for ten seconds is let go. **The mode** is chosen by three buttons over a map's
+   frames - *Roles*, *Political*, *Mixed* - and holds for every map in the window for as long as it lasts (not a setting
+   kept between games). `--wikitry=mapmode:political` and `mapzoom:3` do the same for a picture (section 5).
 2. **Mirroring the game's map**: the map's own renderer in a small off-screen view (a `SubViewport` with a camera, its
    terrain, borders, political colours and counters) shown in the block, the scene's overlays drawn over it. It reads
    the game, so it obeys `GameBusy` (section 5): drawn while the game is free, its last picture kept while hours run;
@@ -1117,8 +1168,10 @@ roles alone, with no moment (a strip made before scenes), is painted as the laye
 
 **How each page fills a scene:**
 - **Encirclement** (built; section 4): the view about its three stages' land; a moment a stage at its hour, captioned
-  with its date and divisions; fills, each province's role then; borders, each land province's holder then
-  (`CWikiPocketMap.Moment`); the legend, the roles shown.
+  with its date and divisions; fills, each province's role then; borders, each land province's holder then and its side
+  (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
+  anyone else none); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
+  roles shown.
 - **Unit** (to come): the view about every province it was raised in, passed through (`unit_moved`), fought at
   (`battle_unit`, the battle's province) and lost in (`unit_removed`); a moment a step of its service on a slider, the
   date over it the moment's hour; its road so far a path, faint behind; its province a marker of its counter; its
@@ -1153,7 +1206,7 @@ renderer as the Wiki's, so that a frame and a page look alike; written out frame
 interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
 one at a time; labels turned along a front (the label's angle).
 
-**Later**, not built: items keyed by time (from and to an hour), so one layer serves every moment of a slider or a video
+**Later**, not built: the sides mode (above); the countries' names written over the political and mixed modes; items keyed by time (from and to an hour), so one layer serves every moment of a slider or a video
 instead of a layer a moment; a marker's page as a link; a legend of a page's own colours in the strip; labels placed
 inside a side's land by the renderer; the text dump writing a scene's other layers.
 
@@ -1457,6 +1510,19 @@ to it on the frame's thread after.
   layer the painter does not know skipped, the scene's layers under the moment's; borders' thin, strong, stressed and
   absent lines; a later fill over an earlier, a colour of the page's own; a strip of a scene a frame a moment, its legend
   the role shades. `WikiPocketMapTests` unchanged.
+- `WikiMapModeTests` (section 5a, 4 December 2026): an encirclement's side - the encircler's first, its ally's, the
+  trapped country's, a neutral's none, nobody's none - and the roles following them; each province's holder, side and
+  role read back from a moment; each mode's colour of the pocket, the sides' land, a neutral's, nobody's (the political
+  map's 0x99, faded to 193 in the mixed) and the sea, the mixed mode's fades worked by hand; the lines alike in every
+  mode, the pocket's edge strong inside one holder's land; the legend a mode shows; the painter's roles mode the very
+  bytes of the painter before modes, its political mode a holder's colour; the raster cut north at the top, its lines to
+  the east and south and none past the view's edge, its palette a province's colour at its id.
+- The window's renderer, 4 December 2026, on the vanilla 1940 save's Kassala pocket (`wiki://pocket/12`, a 453 by 302
+  view) with `--wikitry=mapmode:...` and `mapzoom:4`: each mode drawn at its block's size with the colours the painted
+  picture gives (the SaveCheck tool's `maps=` beside it), the pocket's edge strong in the political mode, the lines one
+  and two screen pixels wide at four times the zoom, where the painted picture's pixels had grown four times; the mode
+  buttons over the strip and the legend following the mode. The provinces' edges keep the raster's steps when zoomed:
+  smooth ones need the outlines traced, which is not built.
 - `OpenHOI3.SaveCheck wiki`, 3 December 2026, the encirclements' pages before the scene and after it, each frame's
   picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
   the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39

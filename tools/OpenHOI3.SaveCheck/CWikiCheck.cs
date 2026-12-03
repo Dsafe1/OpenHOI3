@@ -12,10 +12,10 @@ using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 
 /// <summary>
-/// <c>OpenHOI3.SaveCheck wiki &lt;install&gt; &lt;save.hoi3&gt; [address ...] [search=TEXT]</c>: the Wiki's pages from an
-/// enhanced save, written out as plain text - each page given by its address (<c>wiki://battle/2206</c>), or the player's
-/// country's where none is - with the time each took; and a search. What the window shows, without the window
-/// (<c>docs/mechanics/wiki.md</c>).
+/// <c>OpenHOI3.SaveCheck wiki &lt;install&gt; &lt;save.hoi3&gt; [address ...] [search=TEXT] [maps=FOLDER]</c>: the Wiki's pages
+/// from an enhanced save, written out as plain text - each page given by its address (<c>wiki://battle/2206</c>), or the
+/// player's country's where none is - with the time each took; and a search. What the window shows, without the window
+/// (<c>docs/mechanics/wiki.md</c>). With <c>maps=</c>, each map's frames painted as PNGs into the folder, one in each mode.
 /// </summary>
 internal static class CWikiCheck
 {
@@ -23,7 +23,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [maps=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -35,7 +35,8 @@ internal static class CWikiCheck
 		ShowLinks = args.Contains("links");
 		ShowDetails = args.Contains("details");
 		ShowAll = args.Contains("all");
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		string? maps = args.FirstOrDefault(a => a.StartsWith("maps=", StringComparison.Ordinal))?["maps=".Length..];
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0)
 		{
 			addresses.Add(CWiki.Home);
@@ -46,6 +47,10 @@ internal static class CWikiCheck
 			CWikiPage? page = wiki.Page(state, address, state.Played.FirstOrDefault().Value ?? "GER");
 			Console.WriteLine($"==== {address} ({clock.ElapsedMilliseconds} ms)");
 			Console.WriteLine(page is null ? "(no such page)" : Write(page));
+			if (page is not null && maps is not null)
+			{
+				WriteMaps(map, page, address, maps);
+			}
 		}
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
@@ -61,6 +66,46 @@ internal static class CWikiCheck
 	}
 
 	/// <summary>With <c>links</c> given, each link is written with its address, <c>&lt;words|wiki://...&gt;</c>.</summary>
+	/// <summary>A page's map frames painted as the export paints them, at its size, a PNG a frame in each mode: <c>pocket-12-1-political.png</c>.</summary>
+	private static void WriteMaps(CMap map, CWikiPage page, CWikiAddress address, string folder)
+	{
+		System.IO.Directory.CreateDirectory(folder);
+		string stem = address.ToString().Replace(CWikiAddress.Scheme, "").Replace('/', '-').Trim('-');
+		int strip = 0;
+		foreach (CWikiMapStrip found in page.Sections.SelectMany(section => Strips(section.Blocks)))
+		{
+			strip++;
+			for (int frame = 0; frame < found.Frames.Count; frame++)
+			{
+				foreach (EWikiMapMode mode in Enum.GetValues<EWikiMapMode>())
+				{
+					string path = System.IO.Path.Combine(folder, $"{stem}{(strip > 1 ? "-" + strip : "")}-{frame + 1}-{mode.ToString().ToLowerInvariant()}.png");
+					CPngFile.Write(path, CWikiMapPainter.Paint(map, found, found.Frames[frame], mode, CWikiHtml.MapWidth, CWikiHtml.MapHeight),
+						CWikiHtml.MapWidth, CWikiHtml.MapHeight);
+					Console.WriteLine($"  [painted {path}]");
+				}
+			}
+		}
+	}
+
+	private static IEnumerable<CWikiMapStrip> Strips(IEnumerable<CWikiBlock> blocks)
+	{
+		foreach (CWikiBlock block in blocks)
+		{
+			if (block.MapStrip is { } strip)
+			{
+				yield return strip;
+			}
+			if (block.Fold is { } fold)
+			{
+				foreach (CWikiMapStrip inner in Strips(fold.Blocks))
+				{
+					yield return inner;
+				}
+			}
+		}
+	}
+
 	private static bool ShowLinks;
 
 	/// <summary>With <c>details</c> given, an entry's text to open is written whole, not its first words.</summary>
@@ -205,6 +250,12 @@ internal static class CWikiCheck
 						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}]");
 				}
 				text.AppendLine($"{indent}  [key: " + string.Join(" · ", strip.Legend.Select(l => l.Label)) + "]");
+				if (strip.Scene is { } shown)
+				{
+					// What the political and mixed modes colour by: the sides, and the holders' colours.
+					text.AppendLine($"{indent}  [sides: " + string.Join(" · ", shown.Sides.Select(side => side.Label)) + "; colours: " +
+						string.Join(", ", shown.Countries.OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key} #{c.Value.R:x2}{c.Value.G:x2}{c.Value.B:x2}")) + "]");
+				}
 			}
 		}
 	}

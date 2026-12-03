@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -64,30 +65,41 @@ public static class CWikiPocketMap
 	}
 
 	/// <summary>
-	/// A province's role in a frame: the pocket's where its land holds it; else by its holder then - the encircler's side
-	/// where the encircler or one on its side in the war holds it, the trapped side's likewise, anyone else's other.
+	/// A province's role in a frame: the pocket's where its land holds it; else by its holder's side then
+	/// (<see cref="Side"/>) - the encircler's side, the trapped side, or other.
 	/// </summary>
-	public static EWikiMapRole Role(bool encircled, string holder, string trapped, string encircler, IReadOnlyDictionary<string, int> sides)
-	{
-		if (encircled)
+	public static EWikiMapRole Role(bool encircled, string holder, string trapped, string encircler, IReadOnlyDictionary<string, int> sides) =>
+		encircled ? EWikiMapRole.Encircled : Side(holder, trapped, encircler, sides) switch
 		{
-			return EWikiMapRole.Encircled;
-		}
+			EncirclerSide => EWikiMapRole.EncirclerSide,
+			TrappedSide => EWikiMapRole.TrappedSide,
+			_ => EWikiMapRole.Other,
+		};
+
+	/// <summary>A pocket's scene's sides, numbered as its <see cref="CWikiMapScene.Sides"/>: the encircler's first, the trapped country's second.</summary>
+	public const int EncirclerSide = 1, TrappedSide = 2;
+
+	/// <summary>
+	/// The side a holder stood on: the encircler's where it is the encircler or one on its side in the war, the trapped
+	/// side's likewise - the encircler's asked first - and none (0) for anyone else or nobody.
+	/// </summary>
+	public static int Side(string holder, string trapped, string encircler, IReadOnlyDictionary<string, int> sides)
+	{
 		if (holder.Length == 0)
 		{
-			return EWikiMapRole.Other;
+			return 0;
 		}
 		int side = sides.TryGetValue(holder, out int s) ? s : 0;
 		int encirclerSide = sides.TryGetValue(encircler, out int e) ? e : 0, trappedSide = sides.TryGetValue(trapped, out int t) ? t : 0;
 		if (holder == encircler || (encirclerSide != 0 && side == encirclerSide))
 		{
-			return EWikiMapRole.EncirclerSide;
+			return EncirclerSide;
 		}
 		if (holder == trapped || (trappedSide != 0 && side == trappedSide))
 		{
-			return EWikiMapRole.TrappedSide;
+			return TrappedSide;
 		}
-		return EWikiMapRole.Other;
+		return 0;
 	}
 
 	/// <summary>The strip of a pocket, or null where the Wiki has no map or the record no land of it: its scene, a frame a moment.</summary>
@@ -139,13 +151,26 @@ public static class CWikiPocketMap
 				_ => w.Text("WIKI_POCKET_MAP_LAST", "Its last land, $DATE$: $D$", ("DATE", date), ("D", held)),
 			};
 			CWikiMapMoment moment = Moment(caption, hour, inView, map.IsSea, province => HolderAt(r, province, hour),
-				(province, holder) => Role(land.Contains(province), holder, trapped, encircler, sides));
+				(province, holder) => Role(land.Contains(province), holder, trapped, encircler, sides), holder => Side(holder, trapped, encircler, sides));
 			foreach (CWikiMapFills fills in moment.Layers.OfType<CWikiMapFills>())
 			{
 				shown.UnionWith(fills.Shades.Values.Where(shade => !shade.IsSea).Select(shade => shade.Role));
 			}
 			scene.Moments.Add(moment);
 		}
+		// Each holder's colour for the political and mixed modes, and the two sides.
+		foreach (CWikiMapBorders borders in scene.Moments.SelectMany(m => m.Layers).OfType<CWikiMapBorders>())
+		{
+			foreach (string holder in borders.Holders.Values)
+			{
+				if (holder.Length > 0 && !scene.Countries.ContainsKey(holder) && CountryColour(r, holder) is { } colour)
+				{
+					scene.Countries[holder] = colour;
+				}
+			}
+		}
+		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLER", "$C$ and allies", ("C", r.Country(encircler)))));
+		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), w.Text("WIKI_POCKET_MAP_KEY_TRAPPED", "$C$'s side", ("C", r.Country(trapped)))));
 		// The legend: each role a frame shows, the sea aside.
 		if (shown.Contains(EWikiMapRole.Encircled))
 		{
@@ -167,12 +192,30 @@ public static class CWikiPocketMap
 	}
 
 	/// <summary>
+	/// A country's colour as the game's political map colours its land (<c>CCountry.Color</c>), undimmed - a page tells of
+	/// what was, not of what the player knows; none for a tag the game has no country of.
+	/// </summary>
+	public static CWikiMapShade? CountryColour(CWikiRecord r, string tag)
+	{
+		if (r.State.Country(new CCountryTag(tag)) is not { } country)
+		{
+			return null;
+		}
+		static byte Byte(float f) => (byte)Math.Clamp((int)Math.Round(f * 255), 0, 255);
+		return CWikiMapShade.Colour(Byte(country.Color.R), Byte(country.Color.G), Byte(country.Color.B));
+	}
+
+	/// <summary>
 	/// A moment of a pocket's scene, at an hour: each province of the view shaded - a sea the sea's, a land province its role
 	/// given who held it then - in one fills layer, and each land province's holder given to a borders layer over it, a thin
 	/// line between provinces.
 	/// </summary>
 	public static CWikiMapMoment Moment(string caption, long hour, IEnumerable<int> inView, Func<int, bool> isSea, Func<int, string> holderAt,
-		Func<int, string, EWikiMapRole> role)
+		Func<int, string, EWikiMapRole> role) => Moment(caption, hour, inView, isSea, holderAt, role, null);
+
+	/// <summary>A moment as <see cref="Moment(string, long, IEnumerable{int}, Func{int, bool}, Func{int, string}, Func{int, string, EWikiMapRole})"/>, each land province's side given to the borders as well, where it is on one.</summary>
+	public static CWikiMapMoment Moment(string caption, long hour, IEnumerable<int> inView, Func<int, bool> isSea, Func<int, string> holderAt,
+		Func<int, string, EWikiMapRole> role, Func<string, int>? side)
 	{
 		var moment = new CWikiMapMoment { Caption = caption, Hour = hour };
 		var fills = new CWikiMapFills();
@@ -186,6 +229,10 @@ public static class CWikiPocketMap
 			}
 			string holder = holderAt(province);
 			borders.Holders[province] = holder;
+			if (side?.Invoke(holder) is > 0 and int on)
+			{
+				borders.Sides[province] = on;
+			}
 			fills.Shades[province] = CWikiMapShade.Of(role(province, holder));
 		}
 		moment.Layers.Add(fills);

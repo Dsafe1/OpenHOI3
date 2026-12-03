@@ -7,9 +7,10 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A small map of a <see cref="CWikiMapFrame"/> - a moment of a map scene's fills and borders - painted from the province
-/// raster (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a): grey shades by role - the sea near black, others' land
-/// light, the trapped side's a little darker, the encircler's dark - and the pocket red, a thin darker line where one
-/// province meets another, a stronger one where their holders differ. The raster is sampled nearest-neighbour into the
+/// raster (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a), in a mode (<see cref="CWikiMapColouring"/>) - in the roles'
+/// grey shades by role: the sea near black, others' land light, the trapped side's a little darker, the encircler's dark -
+/// and the pocket red; a thin darker line where one province meets another, a stronger one where their holders differ.
+/// The saved page's picture and the tools'; the window draws a scene with its GPU renderer. The raster is sampled nearest-neighbour into the
 /// picture's size, north at the top. Reads the map alone, which never changes, so it may paint while the game runs hours.
 /// </summary>
 public static class CWikiMapPainter
@@ -139,42 +140,38 @@ public static class CWikiMapPainter
 		Paint(provinceAt, scene.View, scene.LayersOf(moment), width, height);
 
 	/// <summary>
-	/// Layers of a scene painted, <paramref name="width"/> by <paramref name="height"/>, as RGBA bytes a row at a time from the
-	/// top (north): each pixel the shade of the province under its centre (<see cref="CWikiMapFills"/>), darkened where the
-	/// pixel to its right or below is another province's and the borders draw a line between them
-	/// (<see cref="CWikiMapBorders"/>). Fills and borders alone: every other layer is skipped, left to a renderer that draws
-	/// over the picture.
+	/// Layers of a scene painted in the roles' mode, <paramref name="width"/> by <paramref name="height"/> (the colouring's
+	/// <see cref="Paint(Func{int, int, int}, CWikiMapView, CWikiMapColouring, int, int)"/>). Fills and borders alone: every
+	/// other layer is skipped, left to a renderer that draws over the picture.
 	/// </summary>
-	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapView view, IEnumerable<CWikiMapLayer> layers, int width, int height)
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapView view, IEnumerable<CWikiMapLayer> layers, int width, int height) =>
+		Paint(provinceAt, view, CWikiMapColouring.Of(layers), width, height);
+
+	/// <summary>A moment of a scene in a mode (<see cref="EWikiMapMode"/>), in the scene's view.</summary>
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, int width, int height) =>
+		Paint(provinceAt, scene.View, CWikiMapColouring.Of(scene, moment, mode), width, height);
+
+	/// <summary>
+	/// A strip's frame in a mode: from its moment where it has one; a frame of roles alone has no holders' colours, and is
+	/// painted by its roles in every mode.
+	/// </summary>
+	public static byte[] Paint(CMap map, CWikiMapStrip strip, CWikiMapFrame frame, EWikiMapMode mode, int width, int height) =>
+		strip.Scene is { } scene && frame.Moment is { } moment
+			? Paint(map.ProvinceAt, scene, moment, mode, width, height)
+			: Paint(map.ProvinceAt, frame, strip.View, width, height);
+
+	/// <summary>
+	/// A colouring painted (<see cref="CWikiMapColouring"/>), <paramref name="width"/> by <paramref name="height"/>, as RGBA
+	/// bytes a row at a time from the top (north): each pixel the colour of the province under its centre, darkened where the
+	/// pixel to its right or below is another province's and a line is drawn between them - to <see cref="StrongLine"/> of
+	/// its colour for a strong one, <see cref="ThinLine"/> for a thin.
+	/// </summary>
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapView view, CWikiMapColouring colouring, int width, int height)
 	{
 		var pixels = new byte[width * height * 4];
 		if (width <= 0 || height <= 0 || view.Width <= 0 || view.Height <= 0)
 		{
 			return pixels;
-		}
-		var shades = new Dictionary<int, CWikiMapShade>();
-		var holders = new Dictionary<int, string>();
-		var stressed = new HashSet<(int, int)>();
-		bool lines = false, provinceLines = false;
-		foreach (CWikiMapLayer layer in layers)
-		{
-			if (layer is CWikiMapFills fills)
-			{
-				foreach ((int id, CWikiMapShade shade) in fills.Shades)
-				{
-					shades[id] = shade;
-				}
-			}
-			else if (layer is CWikiMapBorders borders)
-			{
-				lines = true;
-				provinceLines = borders.ProvinceLines;
-				foreach ((int id, string tag) in borders.Holders)
-				{
-					holders[id] = tag;
-				}
-				stressed.UnionWith(borders.Stressed);
-			}
 		}
 		var columns = new int[width];
 		for (int x = 0; x < width; x++)
@@ -191,30 +188,14 @@ public static class CWikiMapPainter
 				ids[y * width + x] = provinceAt(columns[x], row);
 			}
 		}
-		CWikiMapShade Shade(int id) => shades.TryGetValue(id, out CWikiMapShade shade) ? shade : CWikiMapShade.Of(id == 0 ? EWikiMapRole.Sea : EWikiMapRole.Other);
-		string Holder(int id) => holders.TryGetValue(id, out string? tag) ? tag : "";
-		// 0 none, 1 a thin line, 2 a strong one.
-		int Line(int a, int b)
-		{
-			if (!lines || a == b)
-			{
-				return 0;
-			}
-			CWikiMapShade sa = Shade(a), sb = Shade(b);
-			if (sa.IsSea && sb.IsSea)
-			{
-				return 0;
-			}
-			return sa != sb || Holder(a) != Holder(b) || stressed.Contains((Math.Min(a, b), Math.Max(a, b))) ? 2 : provinceLines ? 1 : 0;
-		}
 		for (int y = 0; y < height; y++)
 		{
 			for (int x = 0; x < width; x++)
 			{
 				int at = y * width + x;
 				int id = ids[at];
-				int line = Math.Max(x + 1 < width ? Line(id, ids[at + 1]) : 0, y + 1 < height ? Line(id, ids[at + width]) : 0);
-				(byte r, byte g, byte b) = Colour(Shade(id));
+				int line = Math.Max(x + 1 < width ? colouring.Line(id, ids[at + 1]) : 0, y + 1 < height ? colouring.Line(id, ids[at + width]) : 0);
+				(byte r, byte g, byte b) = colouring.Colour(id);
 				double keep = line == 2 ? StrongLine : line == 1 ? ThinLine : 1;
 				pixels[at * 4] = (byte)(r * keep);
 				pixels[at * 4 + 1] = (byte)(g * keep);
