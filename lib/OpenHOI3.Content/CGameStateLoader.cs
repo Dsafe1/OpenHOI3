@@ -69,10 +69,15 @@ public static class CGameStateLoader
 	/// The game's seed, set before anything of the new game is drawn; the state's own, 1, where none is given - which the
 	/// savegame tool's checks keep (<c>docs/mechanics/frontend.md</c>, *Ours*).
 	/// </param>
+	/// <param name="standIns">
+	/// The countries the AI plays in a person's place, a headless game's (<see cref="CGameState.StandIns"/>), put in as the
+	/// played countries are; none in a client's game.
+	/// </param>
 	public static CGameState LoadStart(CDirectorySettings directories, CMap map,
 		CLocalisation localisation, CCountries countries, Action<string>? warn = null, bool fill = true,
 		bool firstDays = true, IAiScripts? aiScripts = null, IEnumerable<CCountryTag>? played = null,
-		Action<CGameState>? beforeFirstDays = null, CDate? date = null, uint? seed = null)
+		Action<CGameState>? beforeFirstDays = null, CDate? date = null, uint? seed = null,
+		IEnumerable<CCountryTag>? standIns = null)
 	{
 		warn ??= CDiagnostics.Problem;
 		CGameState state = BuildWorld(directories, map, localisation, countries, warn, aiScripts, date);
@@ -81,7 +86,8 @@ public static class CGameStateLoader
 			state.Seed = given;
 		}
 		IReadOnlyDictionary<string, CSubUnitType> unitTypes = state.SubUnitTypes;
-		return SetUpNewGame(directories, state, countries, unitTypes, warn, fill, firstDays, played, beforeFirstDays);
+		return SetUpNewGame(directories, state, countries, unitTypes, warn, fill, firstDays, played, beforeFirstDays,
+			standIns: standIns);
 	}
 
 	/// <summary>
@@ -317,7 +323,8 @@ public static class CGameStateLoader
 	/// <summary>A new game from the world: the start's victory conditions, laws, technology, units, politics, AI and two days.</summary>
 	private static CGameState SetUpNewGame(CDirectorySettings directories, CGameState state, CCountries countries,
 		IReadOnlyDictionary<string, CSubUnitType> unitTypes, Action<string> warn, bool fill, bool firstDays,
-		IEnumerable<CCountryTag>? played, Action<CGameState>? beforeFirstDays, bool chooseVictoryConditions = true)
+		IEnumerable<CCountryTag>? played, Action<CGameState>? beforeFirstDays, bool chooseVictoryConditions = true,
+		IEnumerable<CCountryTag>? standIns = null)
 	{
 		// Making the game's screen first gives every country that does not own its history's capital a capital of its own,
 		// as each day's head does - BlackICE's Shanxi, whose history names China's Beiping, gets Taiyuan; the government stays
@@ -429,6 +436,12 @@ public static class CGameStateLoader
 		if (played is not null)
 		{
 			state.Played.UnionWith(played);
+		}
+		// A headless game's stand-ins, where a person's country would be known: the AI makes their ministers as any other's
+		// (docs/mechanics/headless.md, section 6).
+		if (standIns is not null)
+		{
+			state.StandIns.UnionWith(standIns);
 		}
 		// Every country's five ministers are made first, as the original makes them before a game is entered: the
 		// placeholder country's five draws, then each country's foreign, production, intelligence, tech and politics

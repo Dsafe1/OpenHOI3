@@ -382,9 +382,12 @@ effect changes.
 
 ## `events`
 
-`OpenHOI3.SaveCheck events <install> [tag] [days]` plays a new game with only that country
+`OpenHOI3.SaveCheck events <install> [tag] [days] [take=DECISION]` plays a new game with only that country
 played (Germany for 180 days by default) and lists every event that fired, when and for whom,
-what is left open for the player, and the decisions offered him. A look: no save keeps what
+what is left open for the player, and the decisions offered him. **`take=DECISION`** has the country take it in the
+first hour, as its person would from the screen, where it is offered and may be taken, and writes what is open for him
+at the end with its options and their `ai_chance` - on 2026-12-03, `events <install> GER 1 take=Black_ICE "mod=BlackICE
+GitHub"`: offered and taken, 48957 open with its eight options, "Normal" alone at an `ai_chance` of 100. A look: no save keeps what
 fired. On 2026-10-12 the first 120 days fired 46 events of 10 kinds, the death of George V for
 Britain on 14 January among them; on 2026-11-07, with the seeding corrected, the 180 days fired 129 times, 25 events
 (110 times, 26 events, under the old seeding the same day); on 2026-11-20, the event files read in the original's
@@ -740,6 +743,45 @@ Oslo fleet's, the first day's pass having taken the rest out. Their Finest Hour'
 1936.1.11 hash`, gave the same ten midnights as main's; its enhanced game with `without=stranded_at_sea`, the same in
 every part but the rules'.
 
+**`player=TAG` plays the game as a country** (2026-12-03, `headless.md`, section 6): the AI plays it in a person's
+place - the script's `ai = no` holds for it, its foreign minister puts a person's decisions to the Lua, its events are
+answered at once by the AI, each open once at a time as a person's - so a mod that sets itself up by a person's
+decision is set up. With no `player=` the mod's `common/openhoi_headless.txt` names the country; `player=none` plays
+with nobody whatever it says. `answer=EVENT:OPTION`, as often as wanted, answers that event of the country's with that
+option, by name or by its place from 1, where the AI's choice is not wanted. The run says `played as OMG by the AI` as
+it starts, and lists the country's answers among the decisions taken. **On 2026-12-03, BlackICE to 1 January 1937**
+(`headless <install> 1937.1.1 "mod=BlackICE GitHub" player=OMG saves=...`, 291 s, no error of the Lua's): `OMG takes
+Black_ICE` at 15h on the first day, `OMG answers event 48957 'Normal'` at 16h, then 50179-50181 Normal, 50163 Easy
+Soviets (Very Easy by another roll), 50165 Hard Allies, 50166 Hard Germany, 50168 Hard Italy, 50169 Hard Japan, 50178
+Hard China; the 1937 save holds the global flags `blackICE`, `BINormalAI` and `BICE_36`, `NORMAL_PLAYER` on `OMG`,
+`HARD_AI_GER` on Germany, `HARD_AI` on Britain, Italy, the United States, Japan and China, `EASY_AI` on the Soviet Union,
+`NORMAL_AI_MINOR` on the minors, the United States' five unlocks and its heavy industry at level 1, the Soviet T-34 and
+four more, Germany's Tiger and three more, Britain's four - none of which the game with nobody playing has. `OMG`'s
+hourly decisions are the same, 3,927 against 3,929; by name it takes `Black_ICE` and the player's versions of eight
+(`docs/blackice.md`, *A game nobody plays*). On 1 January 1937, with the set-up against without (the run without the
+same, figure for figure, as the 1948 run of 2026-12-02 before this change):
+
+| | IC | manpower | leadership | technology levels |
+| --- | --- | --- | --- | --- |
+| Germany | 373 / 317 | 3678 / 3503 | 69.7 / 60.7 | 836 / 803 |
+| Britain | 289 / 223 | 1112 / 1008 | 65.4 / 57.0 | 883 / 840 |
+| France | 254 / 264 | 2217 / 2228 | 51.8 / 42.9 | 679 / 684 |
+| Italy | 161 / 136 | 5315 / 5234 | 63.6 / 50.2 | 688 / 642 |
+| the Soviet Union | 365 / 344 | 5765 / 5710 | 65.3 / 59.2 | 547 / 527 |
+| the United States | 682 / 169 | 5712 / 5414 | 102.7 / 90.5 | 952 / 927 |
+| Japan | 189 / 165 | 1469 / 1466 | 58.7 / 52.5 | 888 / 836 |
+| China | 121 / 105 | 1318 / 1378 | 45.9 / 37.8 | 230 / 198 |
+| the world | 4342 / 3455 | | | |
+
+`player=GER`, the same year: `GER takes Black_ICE` at 16h, 48957 Normal, the same figures within a few per cent
+(Germany 371 IC, the United States 668), and Germany taking its player-only decisions - `Kriegsmarine_creation_decision`,
+`Luftwaffe_Creation_decision`, `SS_starting`, `Bismarck_decision`, `Tirpitz_decision`, `money_printing_decision` and the
+resource trades - in place of the AI's. **The base game**, `headless <install> 1936.4.1 hash monthly`, with
+`player=none` and with `player=GER`: the same decisions; the hash parts first on 2 January in `units` alone, and that
+from the one rule that reads the stand-in in an AI country's day, an AI's threat weighting of a militarist
+(`CStrategyThreats`) - with that rule left as for nobody the two games are the same at the three midnights looked at; by 1
+April Italy 87 units to 90, China 51 IC to 45, every other great power's IC, manpower and technology the same.
+
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
@@ -889,7 +931,7 @@ to enter service on 1 January 1942.
 
 ## `reload`
 
-`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [save=FILE] [groups=N] [examples=N] [enhanced] [between]` is the
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]` is the
 check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
 by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
 every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once
@@ -937,6 +979,18 @@ the first hour, the bombing ending in it told by each with its own hour's damage
 none was fought at an hour's end in ten days. `"mod=BlackICE GitHub"` at 1936.6.1 with `between`: 18 entries of the open
 hour alike, 44 of 48 tables, the four parting with the games (`unit_moved`, `unit_parent`, `battle_started`,
 `unit_mission` - an AI's air unit sent an hour sooner after the load).
+
+**`standin=TAG`** plays both games as that country, the AI in a person's place (`headless.md`, section 6), and
+`standin=none` as nobody's; with neither, the country the mod's `common/openhoi_headless.txt` names - no save holds it,
+so the check gives it to the loaded game as the tool does. Its `player=` is a person's country, as before. On
+2026-12-03, set beside the same game with `standin=none`: the base game saved on 20 January 1936 as Germany's, 264 paths
+as loaded and 415 as entered against 266 and 417, the families the same but which of a trade route's figures part;
+BlackICE saved on 10 January 1936 as `OMG`'s - `Black_ICE` taken, the AI modifiers given - 1,436 and 1,938 against 383
+and 677, the most of them the theatres' areas walked deeper in a world that now differs, and **one family the game
+without the stand-in does not show: `CCountry.CoreHomeIc`**, Germany's 243.250 straight on and 251.750 loaded - the
+figure worked out in its IC's day, which no save keeps and the load works out again from the provinces as they then
+stand; in this game something had moved them since, which was not looked into. Not the stand-in's own: a figure the
+save does not keep, met in a game that moves more (the worklist's *Loose ends*). The games part in the first hour either way, as every reload here does.
 
 ## `supply`
 

@@ -46,10 +46,11 @@ public static class CGameStateClass
 			// One draw on the game's generator, from 0 up (docs/mechanics/politics.md, section 12).
 			.Static("GetAIRand", call => call.Return(api.Draw()))
 			.Static("Post", call => CPoliticsCommandClass.Post(api, call, 1))
-			.Static("IsPlayer", call => call.Return(api.State.Played.Contains(call.Object<CCountryTag>(1, "CCountryTag"))))
+			// A headless game's stand-in is a player to the scripts (docs/mechanics/headless.md, section 6).
+			.Static("IsPlayer", call => call.Return(api.State.TakenAsPlayed(call.Object<CCountryTag>(1, "CCountryTag"))))
 			// The local player's tag: here the first country played, in the countries' order; the null tag where nobody plays.
 			.Static("GetPlayer", call => call.Return(api.Tag(api.State.Countries.FirstOrDefault(country =>
-				api.State.Played.Contains(country.Tag))?.Tag)))
+				api.State.TakenAsPlayed(country.Tag))?.Tag)))
 			.Static("GetCountries", call =>
 			{
 				var countries = new List<object?>();

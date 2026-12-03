@@ -166,6 +166,11 @@ history: `git show 257ed568:CLAUDE.md`.
 - The Wiki without F9, 2026-12-03: the key and Shift+F9 taken away on the user's word, the top bar's W and an Alt and a
   click doing their work, and the W's tooltip telling of the Alt and a click (`compatibility.md`, entry 42 struck
   through) - `wiki.md`, section 1
+- A headless game played as a country, 2026-12-03: the savegame tool's `player=TAG`, or the mod's
+  `common/openhoi_headless.txt`, makes the AI play that country in a person's place - the script's `ai = no` and the
+  rules that ask who plays take it as a person's, its decisions, events, ministers and armies the AI's, its events
+  open once at a time - so BlackICE's `Black_ICE` and its difficulty are taken in a game nobody plays
+  (`CGameState.StandIns`, `CHeadlessFile`) - `headless.md`, section 6
 
 ## The diary
 

@@ -175,7 +175,7 @@ public static class CRelations
 		{
 			drift = 0;
 		}
-		bool nonePlayed = !state.Played.Contains(country.Tag) && !state.Played.Contains(other.Tag);
+		bool nonePlayed = !state.TakenAsPlayed(country.Tag) && !state.TakenAsPlayed(other.Tag);
 		if (nonePlayed && (country.Overlord == other.Tag || other.Overlord == country.Tag))
 		{
 			drift = Math.Max(drift + 2000, 2000);

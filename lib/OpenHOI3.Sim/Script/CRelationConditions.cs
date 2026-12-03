@@ -24,7 +24,8 @@ public static class CRelationConditions
 		switch (trigger.Keyword)
 		{
 			case "ai":
-				answer = CConditions.Is(trigger, scope.Country is not { } played || !state.Played.Contains(played));
+				// A headless game's stand-in answers as a person's country (headless.md, section 6).
+				answer = CConditions.Is(trigger, !state.TakenAsPlayed(scope.Country));
 				return true;
 			case "war":
 				answer = CConditions.Is(trigger, scope.Country is { } us && state.IsAtWar(us));

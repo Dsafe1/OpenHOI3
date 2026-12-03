@@ -27,7 +27,8 @@ public static class CDifficulty
 		{
 			return null;
 		}
-		return Blocks[level] + (state.Played.Contains(country.Tag) ? "_player" : "_ai");
+		// A headless game's stand-in as a person's country (headless.md, section 6).
+		return Blocks[level] + (state.TakenAsPlayed(country.Tag) ? "_player" : "_ai");
 	}
 
 	/// <summary>
@@ -37,7 +38,7 @@ public static class CDifficulty
 	public static long Combat(CGameState state, CCountry? country)
 	{
 		int level = state.GamePlay.Difficulty;
-		if (country is null || !state.Played.Contains(country.Tag) || level < 0 || level >= CombatSteps.Length)
+		if (country is null || !state.TakenAsPlayed(country.Tag) || level < 0 || level >= CombatSteps.Length)
 		{
 			return 0;
 		}

@@ -260,6 +260,13 @@ with BlackICE 15.1's `file-io.lua` requiring `lfs` only where `OpenHOI3` is nil,
 utility off (`G_UtilityEnabled = false`, as the utility needs `wx`): `headless` to 1 February 1936, no Lua error;
 without the searcher, `stats` was not found and none of the AI loaded.
 
+**A mod that sets itself up by a person's decision names the country a game nobody plays is played as** (*ours*,
+2026-12-03): `common/openhoi_headless.txt` with `player = TAG`, in any layer, read by the savegame tool's games with
+nobody at the keyboard and by nothing else - the AI plays that country in a person's place, so the script's `ai = no`
+holds for it and the mod's set-up is taken (`headless.md`, section 6). A file of its own and not a key of
+`common/openhoi_enhanced.txt`, so a mod played faithfully may hold it. BlackICE's would name `OMG`
+(`docs/blackice.md`, *A game nobody plays*).
+
 **The global `OpenHOI3`** (*ours*, `CLuaFiles`) is in every Lua state, and the original has no such global, so a script
 that finds it knows which engine runs it. Its `Files[path]` is the names of a folder's files - its subfolders left out, in
 the order the file system lists them, as LuaFileSystem's `lfs.dir` gives them on Windows - or nil where there is no such

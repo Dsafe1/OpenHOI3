@@ -41,7 +41,7 @@ public static class CWarSides
 		}
 		else
 		{
-			front = mayTakeLead && (state.Country(leader) is not { } first || !state.Played.Contains(first.Tag)
+			front = mayTakeLead && (state.Country(leader) is not { } first || !state.TakenAsPlayed(first.Tag)
 				|| COfferRules.IsPuppet(first));
 		}
 		if (front)

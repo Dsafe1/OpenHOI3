@@ -44,7 +44,7 @@ public static class CRevoltRoll
 		{
 			return;
 		}
-		int range = state.Played.Contains(country.Tag) ? PlayedRange : AiRange;
+		int range = state.TakenAsPlayed(country.Tag) ? PlayedRange : AiRange;
 		// The provinces it holds, in the map's order - as a walk of the whole map gives them, a rising that changes hands
 		// on the way among them (CHeldProvinces.Walk).
 		foreach (CProvince province in CHeldProvinces.Walk(state, country.Tag))

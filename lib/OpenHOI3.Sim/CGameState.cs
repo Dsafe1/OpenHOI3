@@ -707,6 +707,33 @@ public sealed class CGameState
 	public HashSet<CCountryTag> AutomateTrade { get; } = new();
 
 	/// <summary>
+	/// The countries a person is taken to play while the AI plays them in his place: a headless game's played country,
+	/// the savegame tool's <c>player=</c> or a mod's <c>common/openhoi_headless.txt</c>. *Ours*: the original has no such
+	/// thing. The rules that tell a person's country from the AI's take it as a person's - the script's <c>ai</c>, the
+	/// difficulty, the Lua's <c>IsPlayer</c> and the few fixed rules listed in <c>docs/mechanics/headless.md</c>,
+	/// section 6 - and everything a person would do by hand is the AI's, as for a person who has handed every area over,
+	/// his events and armies too. Never in <see cref="Played"/>, never in a client's game, and not saved: the tool gives
+	/// it again to a game it loads.
+	/// </summary>
+	public HashSet<CCountryTag> StandIns { get; } = new();
+
+	/// <summary>
+	/// The options a stand-in's events are answered with where the AI's choice is not wanted (the savegame tool's
+	/// <c>answer=EVENT:OPTION</c>): by event id, an option's name or its place counted from 1. See
+	/// <see cref="Events.CEventFiring.StandInOption"/>.
+	/// </summary>
+	public Dictionary<int, string> StandInAnswers { get; } = new();
+
+	/// <summary>
+	/// Whether the rules take the country to be a person's: one played, or one the AI plays in a person's place
+	/// (<see cref="StandIns"/>). Asked where the original's rule, not its AI, tells a person's country from the AI's.
+	/// </summary>
+	public bool TakenAsPlayed(CCountryTag? country)
+	{
+		return country is { } tag && (Played.Contains(tag) || StandIns.Contains(tag));
+	}
+
+	/// <summary>
 	/// The rules this game is played by beyond the original's: the faithful game's unless a mod's file made it an
 	/// enhanced one (<c>docs/enhanced.md</c>, <i>The shape</i>). Set through <see cref="OpenHOI3.Sim.Rules.CRules.CopyFrom"/> as a game
 	/// is made or loaded, and never while it runs.

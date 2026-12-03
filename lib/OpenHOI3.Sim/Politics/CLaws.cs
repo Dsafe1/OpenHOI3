@@ -18,7 +18,7 @@ public static class CLaws
 	/// </summary>
 	public static CFixedPoint ChangeCost(CGameState state, CCountry country, CLaw law)
 	{
-		if (!state.Played.Contains(country.Tag))
+		if (!state.TakenAsPlayed(country.Tag))
 		{
 			return CFixedPoint.Zero;
 		}

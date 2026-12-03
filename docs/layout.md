@@ -138,6 +138,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
     Gui/                the interface files' declarations, and font descriptors
+    Headless/           ours: common/openhoi_headless.txt, the country a mod's game nobody plays is played as
     Script/             events and decisions: their words, the keyword tables, the names
                         a key may be, the readers of triggers, effects, events and
                         decisions and the on_actions, and the problems found

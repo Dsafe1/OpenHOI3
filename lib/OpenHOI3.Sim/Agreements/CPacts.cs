@@ -599,7 +599,7 @@ public static class CPacts
 		country.EventModifiers.RemoveAll(m => m.Modifier.Name == name);
 	}
 
-	private static bool Played(CGameState state, CCountry a, CCountry b) => state.Played.Contains(a.Tag) || state.Played.Contains(b.Tag);
+	private static bool Played(CGameState state, CCountry a, CCountry b) => state.TakenAsPlayed(a.Tag) || state.TakenAsPlayed(b.Tag);
 
 	private static void Relation(CGameState state, CCountry actor, CCountry recipient, string define)
 	{

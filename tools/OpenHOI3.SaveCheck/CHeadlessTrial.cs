@@ -37,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -99,15 +99,25 @@ internal static class CHeadlessTrial
 		CMap map = CMap.Load(directories, warnings.Add);
 		var luaReports = new List<string>();
 		using var scripts = new CAiScripts(directories, luaReports.Add);
+		// player=TAG, player=none, or the mod's common/openhoi_headless.txt: the country the AI plays in a person's place,
+		// what a person would set up by hand set up (headless.md, section 6). No save holds it, so a game loaded is given it
+		// again - its set-up decisions are not taken twice.
+		(CCountryTag? standIn, string standInFrom) = CToolStandIn.Choose(directories, args);
 		CGameState state = loadFrom is null
-			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from)
-			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts, warnings.Add).State;
+			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from,
+				standIns: CToolStandIn.Of(standIn))
+			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
+				warnings.Add, standIns: CToolStandIn.Of(standIn)).State;
 		if (end <= state.Date)
 		{
 			Console.Error.WriteLine($"the run would end on {end}, not after its start on {state.Date}: give an end after it");
 			return 2;
 		}
 		state.Played.Clear();
+		if (!CToolStandIn.Apply(state, standIn, standInFrom, args))
+		{
+			return 2;
+		}
 		state.ScriptReport = new CScriptReport();
 		// enhanced, without=NAME: the game played by other rules than its folders' from its first hour on - the new game
 		// itself is made by the folders' (CToolRules).
@@ -150,7 +160,8 @@ internal static class CHeadlessTrial
 		int journalArea = args.FirstOrDefault(a => a.StartsWith("journalarea=", StringComparison.Ordinal)) is { } areaArgument
 			? int.Parse(areaArgument["journalarea=".Length..], CultureInfo.InvariantCulture) : 0;
 		var simulation = new CSimulation(state);
-		Console.WriteLine($"{(loadFrom is null ? "a new game" : $"the game of {Path.GetFileName(loadFrom)}")}, {state.Date}, nobody playing, loaded in {loading.ElapsedMilliseconds} ms; " +
+		string playing = standIn is { } asWho ? $"played as {asWho} by the AI" : "nobody playing";
+		Console.WriteLine($"{(loadFrom is null ? "a new game" : $"the game of {Path.GetFileName(loadFrom)}")}, {state.Date}, {playing}, loaded in {loading.ElapsedMilliseconds} ms; " +
 			$"the Lua with {scripts.Failures} errors, {warnings.Count} warnings while loading");
 		foreach (string warning in warnings.Take(20))
 		{
@@ -211,6 +222,15 @@ internal static class CHeadlessTrial
 		};
 		// Who took which decision, and when - the AI's foreign minister takes them all, nobody playing.
 		state.DecisionTaken += (decision, scope) => happenings.Add($"{state.Date} {state.Hour}h: {scope.Country} takes {decision.Name}");
+		// And how the stand-in answers its events, which a person would have answered.
+		state.EventAnswered += (event_, scope, option) =>
+		{
+			if (scope.Country is { } answerer && state.StandIns.Contains(answerer))
+			{
+				string name = option >= 0 && option < event_.Options.Count ? event_.Options[option].Name : $"option {option + 1}";
+				happenings.Add($"{state.Date} {state.Hour}h: {answerer} answers event {event_.Id} '{name}'");
+			}
+		};
 		state.EventFired += (event_, scope) =>
 		{
 			if (scope.Country is { } firedFor && told.Contains(firedFor.Value))

@@ -53,9 +53,10 @@ public static class CSaveLoader
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
+	/// <param name="standIns">A headless game's countries the AI plays in a person's place (<see cref="CGameState.StandIns"/>).</param>
 	public static (CGameState State, CSaveReport Report) Load(CDirectorySettings directories, CMap map,
 		CLocalisation localisation, CCountries countries, string path, CCountryTag? played = null,
-		IAiScripts? aiScripts = null, Action<string>? warn = null)
+		IAiScripts? aiScripts = null, Action<string>? warn = null, IEnumerable<CCountryTag>? standIns = null)
 	{
 		warn ??= CDiagnostics.Warn;
 		ClausewitzNode root = ClausewitzParser.ParseFile(path);
@@ -254,6 +255,11 @@ public static class CSaveLoader
 			{
 				state.AutomateTrade.Add(who);
 			}
+		}
+		// A headless game's stand-ins, which no save holds: given again by the tool loading it (headless.md, section 6).
+		if (standIns is not null)
+		{
+			state.StandIns.UnionWith(standIns);
 		}
 		// The historical models are the install's, for what is built from now on; a save's brigades never take theirs.
 		CHistoricalModelReader.Read(directories, countries, state.SubUnitTypes, state.Technologies,

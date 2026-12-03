@@ -47,7 +47,7 @@ public static class CStrategyThreats
 			{
 				score += Math.Min(provinces, 4) * 50000L;
 			}
-			if (!state.Played.Contains(other.Tag) && other.Strategy.IsMilitarist)
+			if (!state.TakenAsPlayed(other.Tag) && other.Strategy.IsMilitarist)
 			{
 				score = CStrategyFigures.Times(score, 1500);
 			}

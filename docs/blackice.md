@@ -156,6 +156,36 @@ This file is the order of work across the two repositories and what was decided 
    name in `CFixes` or its define, a test for each arm, and where the DLL needs it for the original a second
    declaration in the mod.
 
+## A game nobody plays: the mod's set-up (2026-12-03)
+
+BlackICE sets itself up by a decision only a person may take, `Black_ICE` (`decisions/Specials.txt`, `ai = no` in its
+`potential`): the difficulty event 48957, the global flags `blackICE`, `BICE_36` and the level's (`BINormalAI`), the
+AI's modifiers on every other country by 50163-50181, and the great powers' unlocks - the United States' Sherman,
+Garand, Mustang, Fletcher and Independence and its heavy industry, the Soviet T-34, the German Tiger and the rest. **A
+headless game, with nobody playing, never took it**: every BlackICE headless game until this date played without the
+mod's set-up - no AI modifier anywhere, no unlock.
+
+**A headless game is now played as a country when one is named** (`mechanics/headless.md`, section 6): the AI plays it
+in a person's place, and the script's `ai = no` holds for it. **For BlackICE that country is `OMG`**, the mod's
+landless manager, whose foreign minister takes the mod's background decisions every hour already: in the player's chair
+it takes `Black_ICE` on the first day, answers 48957 "Normal" (the only option with an `ai_chance`), takes the harmless
+`NORMAL_PLAYER` itself, and every real country gets its AI modifier and its unlocks. The mod names it in a file of
+ours, which the original never opens:
+
+    common/openhoi_headless.txt:    player = OMG
+
+**Not yet in BlackICE's repository**, which this one does not commit to: until it is, a headless BlackICE game is given
+`player=OMG` (or `player=GER` for a game "as Germany"). BiceValidator's `openhoi` switch will want to know the file as
+it knows `common/openhoi_enhanced.txt`.
+
+What changes for `OMG` in its chair, over its 1936 (the decisions by name, the hourly ones the same): it takes
+`Black_ICE`, `Black_ICE_game_start_events`, `SCW_difficulty_player_choice` (event 1377 answered by its `ai_chance`,
+"Nationalist boost! (big)"), `Leader_Backstory` and its end, `mixed_support_decision` in place of
+`mixed_support_decision_AI`, and `prepare_for_war`; and no longer the AI's own `AI_*` decisions, `OMG_Transports` and
+`mixed_support_decision_AI` - each of which acts on the taker alone, but `OMG_Transports`, which the other countries
+nobody plays take too. The follow-ups' choices are the mod's own `ai_chance`: Normal for the minors, Hard for the
+Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Soviet Union by the roll; `answer=` chooses others.
+
 ## Open
 
 - ~~**A save of the original's, loaded in an enhanced game.** An enhanced game lists only its own folder, so a campaign
