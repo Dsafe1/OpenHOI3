@@ -19,7 +19,8 @@ cause, roads, event texts), `CWikiWords` the words, the pages `CWikiMainPage`, `
 `CWikiYearPage`, `CWikiDisambiguationPage`, the categories' and lists' registry `CWikiCategories`, the lines under a
 title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 (`CWikiPage`, `CWikiSection`, `CWikiBlock`, `CWikiTable`, `CWikiChart`, `CWikiInfoRow`, `CWikiRun`,
-`CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`). `src/Screens/CWikiWindow.cs` - the window.
+`CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`); in `Wiki/Maps/` a map's scene and its layers (section
+5a). `src/Screens/CWikiWindow.cs` - the window.
 `OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`). `CWikiHtml` writes a page as a web page
 to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, section 5).
 
@@ -613,7 +614,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   by dates holds both its ends and "after" read as the time gone by; a war's encirclements tell the largest's end in
   the page's own words ("…; it lasted 74 days, and the trapped divisions broke out"), where they had put its fate after
   "was" ("it was broke out", "was joined another"); a
-  **Map** (`CWikiPocketMap`), three maps of the place one under another - as it formed, at its largest (the first day
+  **Map** (`CWikiPocketMap`, a scene of three moments: section 5a), three maps of the place one under another - as it formed, at its largest (the first day
   it held the most divisions) and its last land (the last day it was seen, the day before it was found gone), or as it
   stands for one still holding - each captioned with its date and divisions, from the record's `pocket_province` once it has ended and from the pocket followed while it holds
   (`playthrough.md`, section 2), none for a pocket recorded before its land was kept; the
@@ -943,8 +944,9 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   frame is painted by `CWikiMapPainter` from the province raster alone - grey shades, not the political map's colours:
   the sea near black, others' land light grey, the trapped side's a little darker, the encircler's side dark grey, the
   pocket red; a thin darker line where one province meets another of the same holder, a stronger one where the holder
-  or the role differs or land meets sea, none between seas; the raster sampled nearest-neighbour into 480 by 320, north
-  at the top - once a frame, an `ImageTexture` kept with the page. The map never changes, so it is painted while hours
+  or the role differs or land meets sea, none between seas; the raster sampled nearest-neighbour into 960 by 640, north
+  at the top - once a frame, an `ImageTexture` kept with the page; a frame is its moment of the strip's scene (section
+  5a). The map never changes, so it is painted while hours
   run; the roles are the page's, made while they do not. The text dump (`OpenHOI3.SaveCheck wiki`) writes a frame a
   line: its caption, how many provinces of each role its view holds, and the view;
 - a run `FlagOnly` is a country's flag alone, its name on hover, a link; a run `Muted` is greyed.
@@ -1048,6 +1050,112 @@ same day is written over, and two of one title - the province Berlin and the com
 (`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
 it the page shown and its pictures.
+
+## 5a. A map scene
+
+**Ours**, at the user's word of 3 December 2026: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
+later mirroring the game's own map, with arrows, counters and figures over them, and one day a campaign played as a
+video - so **what a map says is kept apart from how it is drawn**. A page builds a **scene** of plain data in
+`lib/OpenHOI3.Interface/Wiki/Maps/`, tested as data; a renderer in `src/` draws it. An encirclement's strip is the first
+built on it, and looks as it did (section 7). What follows is what is built and what the next step needs; the rest is
+the *Later* list at the end.
+
+**The scene** (`CWikiMapScene`): the view (`CWikiMapView`, section 4: map pixels, y counting north), the layers drawn
+under every moment, the **moments** it steps through (`CWikiMapMoment`: the hour it shows, its caption, its own layers),
+and the legend, a shade and a label each. A moment is drawn as the scene's layers and then its own, bottom first
+(`LayersOf`). Three moments shown one under another are a **strip** (`CWikiMapStrip.Of`: a frame a moment, captioned
+with it; the legend's role shades); the same scene stepped through by a slider is the unit's map, and a moment an hour
+would be a video's frames. The words on a scene - captions, labels, the legend - are the page's, through `w.Text`; a
+renderer words nothing.
+
+**The layers**, each a `CWikiMapLayer`. Places are whole map pixels, as the view is; nothing in them is a figure of the
+game's to be rounded:
+- **Fills** (`CWikiMapFills`): a shade for each province (`CWikiMapShade`) - a role's (`EWikiMapRole`), whose colour the
+  renderer chooses (`CWikiMapPainter.Colour`), or a colour of the page's own (three bytes). A later layer's shade of a
+  province stands over an earlier one's; a province no layer names is sea where it is no province (id 0), else others'
+  land.
+- **Borders** (`CWikiMapBorders`): the lines between provinces - who holds each land province, the pairs **stressed**
+  (a front; `Stress(a, b)` in either order) and whether provinces of one shade and holder are parted by a line at all
+  (`ProvinceLines`). Where one province meets another: no line between two seas; a strong line where their shades differ,
+  their holders differ or the pair is stressed; else a thin one where province lines are on. A scene with no borders
+  layer draws no lines. Two layers' holders and stressed pairs are taken together.
+- **Paths** (`CWikiMapItems<CWikiMapPath>`): points in order - a unit's road - a shade, and faint for the part gone by.
+- **Arrows** (`CWikiMapItems<CWikiMapArrow>`): from a point to another, a style - an advance, a retreat, an attack across
+  a line (`EWikiMapArrowStyle`) - and a shade.
+- **Markers** (`CWikiMapItems<CWikiMapMarker>`): at a point, the unit type whose counter sprite is drawn, as the game's
+  map chooses one (`CCounterText.TypeKey`; the record's `CWikiRecord.CounterType`), or none for a plain mark; a shade, its
+  side's; and the words under it, a strength or a name, already written. Markers at one point are stacked in their order,
+  the first at the bottom.
+- **Labels** (`CWikiMapItems<CWikiMapLabel>`): words centred on a point - "3,137,624" over a side's land - the height of
+  a capital letter in map pixels (0: the window's text), and an **angle**, in degrees counter-clockwise, for the labels
+  laid along a front a video wants; a renderer that cannot turn text writes it level.
+- A **point** (`CWikiMapPoint`) is a map pixel and the province it stands for, 0 for none; a province's own is where
+  its units stand on the game's map (`CMap.Positions`), worked out as the scene is built, so that a renderer needs no
+  map to place it.
+
+**The renderer's contract.** A renderer draws the kinds of layer it knows, in order, and **skips any other**: a page may
+add a layer of a new kind before every renderer draws it, and a page that has none is drawn as before. It reads the scene
+and the map alone, never the game, so it may draw while hours run; the scene is built with its page, as every page is,
+between them. Today's renderer is `CWikiMapPainter`, of fills and borders alone: a moment painted to RGBA bytes at a
+fixed size, the province raster sampled nearest-neighbour (section 5, the strip) - for the window at 960 by 640 and a
+saved page at `CWikiHtml.MapWidth` by `MapHeight`, both through `Paint(map, strip, frame, width, height)`. A frame of
+roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
+(`CWikiMapPainter.Layers`: its roles as fills, its holders as borders), the same picture.
+
+**Drawing, in steps:**
+1. **At the screen's resolution** (next): the block's own size on the screen, with pan and zoom inside it. Fills and
+   borders drawn at that size - which way is not decided: the province raster re-sampled at each zoom,
+   as now but at the block's size; a shader over the province ids and a palette, as the flat map's
+   `PoliticalMap.gdshader`, drawn into an off-screen view the block shows; or provinces' outlines traced from the raster
+   and filled as polygons - the map holds none today, `CProvinceShape` being a box. Over them, drawn by the ImGui draw
+   list and sharp at any size: paths as lines, arrows as lines with heads, markers as the counter sprites the map has
+   loaded, labels as text, level. The painted picture stays for a saved page.
+2. **Mirroring the game's map**: the map's own renderer in a small off-screen view (a `SubViewport` with a camera, its
+   terrain, borders, political colours and counters) shown in the block, the scene's overlays drawn over it. It reads
+   the game, so it obeys `GameBusy` (section 5): drawn while the game is free, its last picture kept while hours run;
+   one at a time, and only while it is in sight.
+
+**How each page fills a scene:**
+- **Encirclement** (built; section 4): the view about its three stages' land; a moment a stage at its hour, captioned
+  with its date and divisions; fills, each province's role then; borders, each land province's holder then
+  (`CWikiPocketMap.Moment`); the legend, the roles shown.
+- **Unit** (to come): the view about every province it was raised in, passed through (`unit_moved`), fought at
+  (`battle_unit`, the battle's province) and lost in (`unit_removed`); a moment a step of its service on a slider, the
+  date over it the moment's hour; its road so far a path, faint behind; its province a marker of its counter; its
+  battles so far markers, shaded won or lost.
+- **Campaign** (to come; first after this): the view about its battles' provinces; moments at its first battle's start,
+  at the month's turn of its most men engaged, and at its last battle's end; fills, each province's holder's side in the
+  campaign's war then (`province_controller`, `WarSides`); the front stressed where the sides' land meets; a label over
+  each side's land, its men there.
+- **Battle** (to come): a close-up of its province and its neighbours (`CMap.Neighbours`); a moment an engagement, or
+  its start and end; each unit's counter by side with its strength (`battle_unit`); arrows from each attacker's province
+  the hour before into the battle's; men a side at the start, and lost.
+
+**What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it
+is left out.
+- **Who held a province at an hour** is exact, every change of hands being told as it is made (`province_controller`): a
+  fill by holder or side, and a front, at any hour.
+- **A unit's province at an hour** is exact (`unit_moved`, each hour it is in another): its road, and where it stands at
+  any moment.
+- **A unit's strength** is known at a month's turn (`unit_month`) and in its battles (`battle_unit`), not between: a
+  counter's figure is the last one recorded and says when, or there is none. Never interpolated in the Wiki.
+- **Men a side** are summed from `unit_month` at a month's turn - a strength point a hundred men, the game's rule
+  (section 2) - so a campaign's moment of most men is a month's turn, and its start and end show their land exactly
+  with men only as of a month's turn named as such, or none.
+- **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`; an
+  attacker's starting province its province the hour before the battle began: all exact.
+- Where a point, a marker or a label stands is drawing, not a figure.
+
+**What a video asks of it** (the far goal: a campaign, a war or the playthrough as a video, a frame a day). A scene for
+any hour from the record alone - a moment is built for an hour, so it is; drawn off-screen at a fixed size by the same
+renderer as the Wiki's, so that a frame and a page look alike; written out frame by frame (Godot's Movie Maker,
+`--write-movie`, to be tried in 4.7.1 first). A video is not a stated figure: men a side between monthly points may be
+interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
+one at a time; labels turned along a front (the label's angle).
+
+**Later**, not built: items keyed by time (from and to an hour), so one layer serves every moment of a slider or a video
+instead of a layer a moment; a marker's page as a link; a legend of a page's own colours in the strip; labels placed
+inside a side's land by the renderer; the text dump writing a scene's other layers.
 
 ## 6. Modding the Wiki
 
@@ -1343,6 +1451,16 @@ to it on the frame's thread after.
   portrait its leader's (`wiki://leader/993`); the province view, its owner's flag, the top bar's flag, an outliner
   row and a message log row each opened theirs, and an Alt and a click on a province opened its page with no province
   view. In a new 1936 game, faithful, an Alt and a click on a division selected it as a plain click did.
+- `WikiMapSceneTests` (section 5a): an encirclement's moment painted to the very bytes the painter gave its frame of
+  roles before scenes - the old painter kept word for word in the test, on a raster made by hand of land, sea, a pixel of
+  no province and a province no frame names, at six sizes and views up to 960 by 640; a frame of roles alone the same; a
+  layer the painter does not know skipped, the scene's layers under the moment's; borders' thin, strong, stressed and
+  absent lines; a later fill over an earlier, a colour of the page's own; a strip of a scene a frame a moment, its legend
+  the role shades. `WikiPocketMapTests` unchanged.
+- `OpenHOI3.SaveCheck wiki`, 3 December 2026, the encirclements' pages before the scene and after it, each frame's
+  picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
+  the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39
+  sums alike, the pages' text word for word the same.
 
 ## Not established
 

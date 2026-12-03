@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Interface.Wiki.Maps;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -16,4 +17,10 @@ public sealed class CWikiMapFrame
 
 	/// <summary>Who held each land province then, a country's tag; empty where nobody did.</summary>
 	public Dictionary<int, string> Controllers { get; } = new();
+
+	/// <summary>
+	/// The moment of the strip's scene this frame shows, where the strip was built on one (<c>wiki.md</c>, section 5a): then
+	/// the frame is painted from it, and <see cref="Roles"/> and <see cref="Controllers"/> are left empty.
+	/// </summary>
+	public CWikiMapMoment? Moment { get; init; }
 }

@@ -8,6 +8,7 @@ using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.Saves;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 
 /// <summary>
@@ -181,11 +182,25 @@ internal static class CWikiCheck
 			}
 			if (block.MapStrip is { } strip)
 			{
-				// Each frame: its caption, how many provinces of each role its view holds, and the view.
+				// Each frame: its caption, how many provinces of each role its view holds - its moment's fills where it has one -
+				// and the view.
 				CWikiMapView v = strip.View;
 				foreach (CWikiMapFrame frame in strip.Frames)
 				{
-					var counts = frame.Roles.Values.GroupBy(role => role).ToDictionary(g => g.Key, g => g.Count());
+					IEnumerable<EWikiMapRole> roles = frame.Roles.Values;
+					if (strip.Scene is { } scene && frame.Moment is { } moment)
+					{
+						var shades = new Dictionary<int, CWikiMapShade>();
+						foreach (CWikiMapFills fills in scene.LayersOf(moment).OfType<CWikiMapFills>())
+						{
+							foreach ((int province, CWikiMapShade shade) in fills.Shades)
+							{
+								shades[province] = shade;
+							}
+						}
+						roles = shades.Values.Where(shade => !shade.Own).Select(shade => shade.Role);
+					}
+					var counts = roles.GroupBy(role => role).ToDictionary(g => g.Key, g => g.Count());
 					text.AppendLine($"{indent}  [map: {frame.Caption}; " + string.Join(", ", Enum.GetValues<EWikiMapRole>().Where(counts.ContainsKey)
 						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}]");
 				}

@@ -3208,7 +3208,7 @@ public sealed partial class CWikiWindow : Node
 		foreach (CWikiMapFrame frame in strip.Frames)
 		{
 			ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
-				false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, f, strip.View, MapPictureWidth, MapPictureHeight))));
+				false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, strip, f, MapPictureWidth, MapPictureHeight))));
 			var at = new Vec2(origin.X + indent, y);
 			ImGui.SetCursorScreenPos(at);
 			Widgets.Image(picture, new Vec2(frameWidth, frameHeight));

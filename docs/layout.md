@@ -176,6 +176,9 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Ledger/             the Statistics screen's pages, tables and pies
     Wiki/               the Wiki: the encyclopedia of the playthrough, its pages, words and
                         addresses (docs/mechanics/wiki.md)
+      Maps/             a map's scene: its view, moments and layers of plain data - fills,
+                        borders, paths, arrows, markers, labels - that a renderer draws
+                        (docs/mechanics/wiki.md, section 5a)
     Tooltips/           a tooltip, what the box shows of it, where it goes and when its
                         second half comes; the map's, the top bar's, the production and
                         technology screens', the sliders', the builder windows', the

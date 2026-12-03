@@ -1,14 +1,16 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim.Playthrough;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// An encirclement's strip of small maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5): its land as it formed, at
+/// An encirclement's strip of small maps (<c>docs/mechanics/wiki.md</c>, sections 4, 5 and 5a): its land as it formed, at
 /// its largest and its last - from the record's <c>pocket_province</c> once it has ended, from the pocket followed while
-/// it holds - each frame of one view about all three, every province in it given its role at the frame's hour.
+/// it holds - a scene of one view about all three, a moment a stage, every province in it given its role at its hour.
 /// </summary>
 public static class CWikiPocketMap
 {
@@ -88,8 +90,16 @@ public static class CWikiPocketMap
 		return EWikiMapRole.Other;
 	}
 
-	/// <summary>The strip of a pocket, or null where the Wiki has no map or the record no land of it.</summary>
-	public static CWikiMapStrip? Strip(CWikiRecord r, int pocket, string trapped, string encircler, int war, bool holding)
+	/// <summary>The strip of a pocket, or null where the Wiki has no map or the record no land of it: its scene, a frame a moment.</summary>
+	public static CWikiMapStrip? Strip(CWikiRecord r, int pocket, string trapped, string encircler, int war, bool holding) =>
+		Scene(r, pocket, trapped, encircler, war, holding) is { } scene ? CWikiMapStrip.Of(scene) : null;
+
+	/// <summary>
+	/// The scene of a pocket (<c>wiki.md</c>, section 5a), or null where the Wiki has no map or the record no land of it: one
+	/// view about its stages' land, a moment a stage - each province in the view shaded by its role then, and its holder
+	/// given to the borders - and the legend of the roles shown.
+	/// </summary>
+	public static CWikiMapScene? Scene(CWikiRecord r, int pocket, string trapped, string encircler, int war, bool holding)
 	{
 		if (r.Map is not { } map)
 		{
@@ -116,7 +126,7 @@ public static class CWikiPocketMap
 		}
 		CWikiWords w = r.Words;
 		Dictionary<string, int> sides = war != 0 ? r.WarSides(war) : new();
-		var strip = new CWikiMapStrip { View = view };
+		var scene = new CWikiMapScene { View = view };
 		var shown = new HashSet<EWikiMapRole>();
 		foreach ((int stage, HashSet<int> land, long hour, int divisions) in stages)
 		{
@@ -128,39 +138,58 @@ public static class CWikiPocketMap
 				_ when holding => w.Text("WIKI_POCKET_MAP_NOW", "As it stands, $DATE$: $D$", ("DATE", date), ("D", held)),
 				_ => w.Text("WIKI_POCKET_MAP_LAST", "Its last land, $DATE$: $D$", ("DATE", date), ("D", held)),
 			};
-			var frame = new CWikiMapFrame { Caption = caption, Hour = hour };
-			foreach (int province in inView)
+			CWikiMapMoment moment = Moment(caption, hour, inView, map.IsSea, province => HolderAt(r, province, hour),
+				(province, holder) => Role(land.Contains(province), holder, trapped, encircler, sides));
+			foreach (CWikiMapFills fills in moment.Layers.OfType<CWikiMapFills>())
 			{
-				if (map.IsSea(province))
-				{
-					frame.Roles[province] = EWikiMapRole.Sea;
-					continue;
-				}
-				string holder = HolderAt(r, province, hour);
-				frame.Controllers[province] = holder;
-				EWikiMapRole role = Role(land.Contains(province), holder, trapped, encircler, sides);
-				frame.Roles[province] = role;
-				shown.Add(role);
+				shown.UnionWith(fills.Shades.Values.Where(shade => !shade.IsSea).Select(shade => shade.Role));
 			}
-			strip.Frames.Add(frame);
+			scene.Moments.Add(moment);
 		}
 		// The legend: each role a frame shows, the sea aside.
 		if (shown.Contains(EWikiMapRole.Encircled))
 		{
-			strip.Legend.Add((EWikiMapRole.Encircled, w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLED", "Encircled")));
+			scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Encircled), w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLED", "Encircled")));
 		}
 		if (shown.Contains(EWikiMapRole.EncirclerSide))
 		{
-			strip.Legend.Add((EWikiMapRole.EncirclerSide, w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLER", "$C$ and allies", ("C", r.Country(encircler)))));
+			scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLER", "$C$ and allies", ("C", r.Country(encircler)))));
 		}
 		if (shown.Contains(EWikiMapRole.TrappedSide))
 		{
-			strip.Legend.Add((EWikiMapRole.TrappedSide, w.Text("WIKI_POCKET_MAP_KEY_TRAPPED", "$C$'s side", ("C", r.Country(trapped)))));
+			scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), w.Text("WIKI_POCKET_MAP_KEY_TRAPPED", "$C$'s side", ("C", r.Country(trapped)))));
 		}
 		if (shown.Contains(EWikiMapRole.Other))
 		{
-			strip.Legend.Add((EWikiMapRole.Other, w.Text("WIKI_POCKET_MAP_KEY_OTHER", "Others")));
+			scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Other), w.Text("WIKI_POCKET_MAP_KEY_OTHER", "Others")));
 		}
-		return strip;
+		return scene;
+	}
+
+	/// <summary>
+	/// A moment of a pocket's scene, at an hour: each province of the view shaded - a sea the sea's, a land province its role
+	/// given who held it then - in one fills layer, and each land province's holder given to a borders layer over it, a thin
+	/// line between provinces.
+	/// </summary>
+	public static CWikiMapMoment Moment(string caption, long hour, IEnumerable<int> inView, Func<int, bool> isSea, Func<int, string> holderAt,
+		Func<int, string, EWikiMapRole> role)
+	{
+		var moment = new CWikiMapMoment { Caption = caption, Hour = hour };
+		var fills = new CWikiMapFills();
+		var borders = new CWikiMapBorders();
+		foreach (int province in inView)
+		{
+			if (isSea(province))
+			{
+				fills.Shades[province] = CWikiMapShade.Of(EWikiMapRole.Sea);
+				continue;
+			}
+			string holder = holderAt(province);
+			borders.Holders[province] = holder;
+			fills.Shades[province] = CWikiMapShade.Of(role(province, holder));
+		}
+		moment.Layers.Add(fills);
+		moment.Layers.Add(borders);
+		return moment;
 	}
 }

@@ -182,7 +182,7 @@ public sealed class CWikiExport
 			return null;
 		}
 		using Image image = Image.CreateFromData(CWikiHtml.MapWidth, CWikiHtml.MapHeight, false, Image.Format.Rgba8,
-			CWikiMapPainter.Paint(map, frame, strip.View, CWikiHtml.MapWidth, CWikiHtml.MapHeight));
+			CWikiMapPainter.Paint(map, strip, frame, CWikiHtml.MapWidth, CWikiHtml.MapHeight));
 		return image.SavePngToBuffer();
 	}
 }

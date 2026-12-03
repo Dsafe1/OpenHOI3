@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki.Maps;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A small map of a <see cref="CWikiMapFrame"/> painted from the province raster (<c>docs/mechanics/wiki.md</c>, section
-/// 5): grey shades by role - the sea near black, others' land light, the trapped side's a little darker, the encircler's
-/// dark - and the pocket red, a thin darker line where one province meets another, a stronger one where their holders
-/// differ. The raster is sampled nearest-neighbour into the picture's size, north at the top. Reads the map alone, which
-/// never changes, so it may paint while the game runs hours.
+/// A small map of a <see cref="CWikiMapFrame"/> - a moment of a map scene's fills and borders - painted from the province
+/// raster (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a): grey shades by role - the sea near black, others' land
+/// light, the trapped side's a little darker, the encircler's dark - and the pocket red, a thin darker line where one
+/// province meets another, a stronger one where their holders differ. The raster is sampled nearest-neighbour into the
+/// picture's size, north at the top. Reads the map alone, which never changes, so it may paint while the game runs hours.
 /// </summary>
 public static class CWikiMapPainter
 {
@@ -100,14 +101,80 @@ public static class CWikiMapPainter
 	/// <summary>
 	/// The frame's picture, <paramref name="width"/> by <paramref name="height"/>, as RGBA bytes a row at a time from the top
 	/// (north): each pixel the shade of the province under its centre, darkened where the pixel to its right or below is
-	/// another province's - but not between two seas.
+	/// another province's - but not between two seas. Painted as the layers its roles stand for (<see cref="Layers"/>).
 	/// </summary>
-	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapFrame frame, CWikiMapView view, int width, int height)
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapFrame frame, CWikiMapView view, int width, int height) =>
+		Paint(provinceAt, view, Layers(frame), width, height);
+
+	/// <summary>
+	/// The layers a frame of roles alone stands for (<c>wiki.md</c>, section 5a): its roles as fills, and its holders as the
+	/// borders', with a thin line between provinces.
+	/// </summary>
+	public static List<CWikiMapLayer> Layers(CWikiMapFrame frame)
+	{
+		var fills = new CWikiMapFills();
+		foreach ((int id, EWikiMapRole role) in frame.Roles)
+		{
+			fills.Shades[id] = CWikiMapShade.Of(role);
+		}
+		var borders = new CWikiMapBorders();
+		foreach ((int id, string tag) in frame.Controllers)
+		{
+			borders.Holders[id] = tag;
+		}
+		return new List<CWikiMapLayer> { fills, borders };
+	}
+
+	/// <summary>A shade's colour: a role's as <see cref="Colour(EWikiMapRole)"/> gives it, or the page's own.</summary>
+	public static (byte R, byte G, byte B) Colour(CWikiMapShade shade) => shade.Own ? (shade.R, shade.G, shade.B) : Colour(shade.Role);
+
+	/// <summary>A strip's frame: from its moment of the strip's scene where it has one, else from its roles.</summary>
+	public static byte[] Paint(CMap map, CWikiMapStrip strip, CWikiMapFrame frame, int width, int height) =>
+		strip.Scene is { } scene && frame.Moment is { } moment
+			? Paint(map.ProvinceAt, scene, moment, width, height)
+			: Paint(map.ProvinceAt, frame, strip.View, width, height);
+
+	/// <summary>A moment of a scene, in the scene's view: the scene's layers and then its own (<see cref="CWikiMapScene.LayersOf"/>).</summary>
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapScene scene, CWikiMapMoment moment, int width, int height) =>
+		Paint(provinceAt, scene.View, scene.LayersOf(moment), width, height);
+
+	/// <summary>
+	/// Layers of a scene painted, <paramref name="width"/> by <paramref name="height"/>, as RGBA bytes a row at a time from the
+	/// top (north): each pixel the shade of the province under its centre (<see cref="CWikiMapFills"/>), darkened where the
+	/// pixel to its right or below is another province's and the borders draw a line between them
+	/// (<see cref="CWikiMapBorders"/>). Fills and borders alone: every other layer is skipped, left to a renderer that draws
+	/// over the picture.
+	/// </summary>
+	public static byte[] Paint(Func<int, int, int> provinceAt, CWikiMapView view, IEnumerable<CWikiMapLayer> layers, int width, int height)
 	{
 		var pixels = new byte[width * height * 4];
 		if (width <= 0 || height <= 0 || view.Width <= 0 || view.Height <= 0)
 		{
 			return pixels;
+		}
+		var shades = new Dictionary<int, CWikiMapShade>();
+		var holders = new Dictionary<int, string>();
+		var stressed = new HashSet<(int, int)>();
+		bool lines = false, provinceLines = false;
+		foreach (CWikiMapLayer layer in layers)
+		{
+			if (layer is CWikiMapFills fills)
+			{
+				foreach ((int id, CWikiMapShade shade) in fills.Shades)
+				{
+					shades[id] = shade;
+				}
+			}
+			else if (layer is CWikiMapBorders borders)
+			{
+				lines = true;
+				provinceLines = borders.ProvinceLines;
+				foreach ((int id, string tag) in borders.Holders)
+				{
+					holders[id] = tag;
+				}
+				stressed.UnionWith(borders.Stressed);
+			}
 		}
 		var columns = new int[width];
 		for (int x = 0; x < width; x++)
@@ -124,21 +191,21 @@ public static class CWikiMapPainter
 				ids[y * width + x] = provinceAt(columns[x], row);
 			}
 		}
-		EWikiMapRole Role(int id) => frame.Roles.TryGetValue(id, out EWikiMapRole role) ? role : id == 0 ? EWikiMapRole.Sea : EWikiMapRole.Other;
-		string Holder(int id) => frame.Controllers.TryGetValue(id, out string? tag) ? tag : "";
+		CWikiMapShade Shade(int id) => shades.TryGetValue(id, out CWikiMapShade shade) ? shade : CWikiMapShade.Of(id == 0 ? EWikiMapRole.Sea : EWikiMapRole.Other);
+		string Holder(int id) => holders.TryGetValue(id, out string? tag) ? tag : "";
 		// 0 none, 1 a thin line, 2 a strong one.
 		int Line(int a, int b)
 		{
-			if (a == b)
+			if (!lines || a == b)
 			{
 				return 0;
 			}
-			EWikiMapRole ra = Role(a), rb = Role(b);
-			if (ra == EWikiMapRole.Sea && rb == EWikiMapRole.Sea)
+			CWikiMapShade sa = Shade(a), sb = Shade(b);
+			if (sa.IsSea && sb.IsSea)
 			{
 				return 0;
 			}
-			return ra != rb || Holder(a) != Holder(b) ? 2 : 1;
+			return sa != sb || Holder(a) != Holder(b) || stressed.Contains((Math.Min(a, b), Math.Max(a, b))) ? 2 : provinceLines ? 1 : 0;
 		}
 		for (int y = 0; y < height; y++)
 		{
@@ -147,7 +214,7 @@ public static class CWikiMapPainter
 				int at = y * width + x;
 				int id = ids[at];
 				int line = Math.Max(x + 1 < width ? Line(id, ids[at + 1]) : 0, y + 1 < height ? Line(id, ids[at + width]) : 0);
-				(byte r, byte g, byte b) = Colour(Role(id));
+				(byte r, byte g, byte b) = Colour(Shade(id));
 				double keep = line == 2 ? StrongLine : line == 1 ? ThinLine : 1;
 				pixels[at * 4] = (byte)(r * keep);
 				pixels[at * 4 + 1] = (byte)(g * keep);
