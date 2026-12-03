@@ -475,6 +475,11 @@ public static class CWikiUnitPage
 		AddCommandStatistics(r, page, id, headquarters);
 		AddTheatreStatistics(r, page, id);
 		AddConvoyStatistics(r, page, raids, name, goneAt);
+		DamageDealt(r, page, id, kind);
+		Missions(r, page, id, goneAt);
+		Bombing(r, page, id);
+		Carried(r, page, id, kind);
+		Readiness(r, page, id);
 		return page;
 	}
 
@@ -1463,5 +1468,367 @@ public static class CWikiUnitPage
 			parts.Add(w.Counted(ships, "WIKI_N_SHIPS", "ship", "ships"));
 		}
 		return (parts.Count == 0 ? "–" : string.Join(", ", parts), men + tenths + ships * 1000);
+	}
+
+	// ---- Fire beyond land, missions, bombing, passengers, readiness (2026-12-03; wiki.md, section 4) ----------------
+
+	/// <summary>What a unit's fire hit in a fight of another kind than land: aircraft, troops or ships.</summary>
+	private enum EDealtOn
+	{
+		Aircraft,
+		Troops,
+		Ships,
+	}
+
+	/// <summary>
+	/// What a fight of another kind than land was, for the unit on its side, and what its fire hit there: an air battle's
+	/// aircraft; a bombing's troops, ships or aircraft at their base for the bombers, and the bombers for the guns below;
+	/// a naval battle's ships.
+	/// </summary>
+	private static (string Fight, EDealtOn On)? FightOf(CWikiWords w, ECombatKind kind, int side) => (kind, side) switch
+	{
+		(ECombatKind.Air, _) => (w.Text("WIKI_FIGHT_AIR", "Air battles"), EDealtOn.Aircraft),
+		(ECombatKind.Naval, _) => (w.Text("WIKI_FIGHT_NAVAL", "Naval battles"), EDealtOn.Ships),
+		(ECombatKind.LandBombing, 1) => (w.Text("WIKI_FIGHT_GROUND_ATTACK", "Attacks on troops"), EDealtOn.Troops),
+		(ECombatKind.NavalBombing, 1) => (w.Text("WIKI_FIGHT_NAVAL_STRIKE", "Attacks on ships"), EDealtOn.Ships),
+		(ECombatKind.GroundBombing, 1) => (w.Text("WIKI_FIGHT_GROUND_BOMBING", "Raids on the ground"), EDealtOn.Aircraft),
+		(ECombatKind.LandBombing or ECombatKind.NavalBombing or ECombatKind.GroundBombing, _) => (w.Text("WIKI_FIGHT_AIR_DEFENCE", "Air defence"), EDealtOn.Aircraft),
+		_ => null,
+	};
+
+	/// <summary>Strength dealt as the page shows it: men for troops, a hundred a point; tenths of a point for aircraft and ships.</summary>
+	private static string DealtText(CWikiWords w, EDealtOn on, long strength) => on switch
+	{
+		EDealtOn.Troops => w.Counted(CWikiRecord.Men(strength), "WIKI_N_MEN", "man", "men"),
+		EDealtOn.Aircraft => w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", Tenths(strength))),
+		_ => w.Text("WIKI_N_SHIP_POINTS", "$N$ points", ("N", Tenths(strength))),
+	};
+
+	/// <summary>Thousandths of a point to a tenth of one: "212.4".</summary>
+	private static string Tenths(long thousandths) => $"{CWikiWords.Figure(thousandths / 1000)}.{thousandths % 1000 / 100}";
+
+	/// <summary>
+	/// What the unit's fire took off the enemy in air battles, bombings and naval battles (<c>battle_unit</c>'s dealt, which the
+	/// record keeps for those since 2026-12-03; a land battle's is its "Inflicted"): a paragraph - "It shot down 212.4 air
+	/// strength in 31 air battles" - and a narrow table by fight, battles, damage dealt and its own strength lost there; the
+	/// infobox's "Shot down" for aircraft. Nothing for a unit that dealt none, an older record's.
+	/// </summary>
+	public static void DamageDealt(CWikiRecord r, CWikiPage page, int id, EUnitKind kind)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable units = r.T("battle_unit");
+		var fights = new Dictionary<string, (EDealtOn On, HashSet<int> Battles, long Dealt, long Lost)>();
+		var order = new List<string>();
+		foreach (int row in units.Where(CWikiRecord.C(units, "unit"), id))
+		{
+			int engagement = units[row, CWikiRecord.C(units, "battle")];
+			if (!r.IsEngagement(engagement) || FightOf(w, r.Eng(engagement).Kind, units[row, CWikiRecord.C(units, "side")]) is not { } fight)
+			{
+				continue;
+			}
+			if (!fights.TryGetValue(fight.Fight, out var was))
+			{
+				was = (fight.On, new HashSet<int>(), 0, 0);
+				order.Add(fight.Fight);
+			}
+			was.Battles.Add(r.BattleOf(engagement));
+			fights[fight.Fight] = (was.On, was.Battles, was.Dealt + units[row, CWikiRecord.C(units, "strength_dealt")],
+				was.Lost + units[row, CWikiRecord.C(units, "strength_lost")]);
+		}
+		if (!fights.Values.Any(f => f.Dealt > 0))
+		{
+			return;
+		}
+		var on = fights.Values.GroupBy(f => f.On).ToDictionary(g => g.Key, g => (Dealt: g.Sum(f => f.Dealt), Battles: g.SelectMany(f => f.Battles).Distinct().Count()));
+		var said = new List<string>();
+		if (on.TryGetValue(EDealtOn.Aircraft, out var air) && air.Dealt > 0)
+		{
+			said.Add(w.Text("WIKI_DEALT_AIRCRAFT", "shot down $N$ in $B$", ("N", DealtText(w, EDealtOn.Aircraft, air.Dealt)),
+				("B", w.Counted(air.Battles, "WIKI_N_FIGHTS", "fight", "fights"))));
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SHOT_DOWN", "Shot down"), Value = Plain(DealtText(w, EDealtOn.Aircraft, air.Dealt)) });
+		}
+		if (on.TryGetValue(EDealtOn.Troops, out var troops) && troops.Dealt > 0)
+		{
+			said.Add(w.Text("WIKI_DEALT_TROOPS", "cost the enemy's troops $N$ in $B$", ("N", DealtText(w, EDealtOn.Troops, troops.Dealt)),
+				("B", w.Counted(troops.Battles, "WIKI_N_ATTACKS", "attack", "attacks"))));
+		}
+		if (on.TryGetValue(EDealtOn.Ships, out var ships) && ships.Dealt > 0)
+		{
+			said.Add(w.Text("WIKI_DEALT_SHIPS", "did $N$ of damage to the enemy's ships in $B$", ("N", DealtText(w, EDealtOn.Ships, ships.Dealt)),
+				("B", w.Counted(ships.Battles, "WIKI_N_FIGHTS", "fight", "fights"))));
+		}
+		string list = string.Join(", ", said.Take(said.Count - 1)) + (said.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + said[^1];
+		var section = new CWikiSection(w.Text("WIKI_SECTION_DAMAGE_DEALT", "Damage dealt"));
+		section.Text(Plain(w.Text("WIKI_DEALT_LEAD", "Its fire $LIST$.", ("LIST", list))));
+		// Its own losses as the battles' table shows them: men for an army's unit, tenths of a point for a fleet or a wing.
+		string Lost(long strength) => kind is EUnitKind.Navy or EUnitKind.Air ? Tenths(strength) : CWikiWords.Figure(CWikiRecord.Men(strength));
+		var table = new CWikiTable { Fit = true };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FIGHT", "Fight"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true),
+			(w.Text("WIKI_COL_DEALT", "Damage dealt"), true), (kind is EUnitKind.Navy or EUnitKind.Air ? w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost") : w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
+		foreach (string fight in order)
+		{
+			var f = fights[fight];
+			table.Rows.Add((new List<List<CWikiRun>> { Plain(fight), Plain(CWikiWords.Figure(f.Battles.Count)),
+				Plain(f.Dealt == 0 ? "–" : f.On == EDealtOn.Troops ? CWikiWords.Figure(CWikiRecord.Men(f.Dealt)) : Tenths(f.Dealt)),
+				Plain(f.Lost == 0 ? "–" : Lost(f.Lost)) }, false));
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DEALT",
+			"Damage dealt: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them - men against troops, a hundred to a point of strength; points of strength against aircraft and ships.") });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>An order's name, as the missions' table gives it: "Air superiority", "Convoy raiding".</summary>
+	public static string OrderName(CWikiWords w, EUnitOrder order) => w.Text("WIKI_ORDER_" + order.ToString().ToUpperInvariant(), order switch
+	{
+		EUnitOrder.Move => "Moving",
+		EUnitOrder.Rebase or EUnitOrder.RebaseAir or EUnitOrder.RebaseCarrier => "Changing base",
+		EUnitOrder.Reserve => "Reserve",
+		EUnitOrder.Patrol => "Patrol",
+		EUnitOrder.Intercept or EUnitOrder.AirIntercept => "Interception",
+		EUnitOrder.Sortie => "Sortie",
+		EUnitOrder.ConvoyEscort => "Convoy escort",
+		EUnitOrder.ConvoyRaid or EUnitOrder.AirConvoyRaid => "Convoy raiding",
+		EUnitOrder.Transport => "Transport",
+		EUnitOrder.Invasion => "Invasion",
+		EUnitOrder.AirSuperiority => "Air superiority",
+		EUnitOrder.GroundAttack => "Ground attack",
+		EUnitOrder.Interdiction => "Interdiction",
+		EUnitOrder.NavalStrike => "Naval strike",
+		EUnitOrder.StrategicBombing => "Strategic bombing",
+		EUnitOrder.LogisticalStrike => "Logistical strike",
+		EUnitOrder.RunwayCratering => "Runway cratering",
+		EUnitOrder.InstallationStrike => "Installation strike",
+		EUnitOrder.PortStrike => "Port strike",
+		EUnitOrder.CarrierProtection => "Carrier cover",
+		EUnitOrder.Paradrop => "Paradrop",
+		EUnitOrder.AirSupply => "Air supply",
+		EUnitOrder.JoinFleet or EUnitOrder.JoinAir => "Joining another unit",
+		EUnitOrder.Nuke => "Nuclear strike",
+		EUnitOrder.AirReserve => "Air reserve",
+		_ => order.ToString(),
+	});
+
+	/// <summary>Whether an order is only a way somewhere - a move, a change of base, a join - and no mission.</summary>
+	private static bool IsPassage(EUnitOrder order) => order is EUnitOrder.Move or EUnitOrder.Rebase or EUnitOrder.RebaseAir
+		or EUnitOrder.RebaseCarrier or EUnitOrder.JoinFleet or EUnitOrder.JoinAir;
+
+	/// <summary>
+	/// An air unit's or a fleet's orders (<c>unit_mission</c>, from 2026-12-03): "It flew 41 missions, most often air
+	/// superiority (18) and ground attack (12)." and every order as a row - the mission, where, from, to and its days, the
+	/// latest first - a move or change of base among them but not counted as a mission.
+	/// </summary>
+	public static void Missions(CWikiRecord r, CWikiPage page, int id, long goneAt)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable missions = r.T("unit_mission");
+		var rows = missions.Where(CWikiRecord.C(missions, "unit"), id);
+		var stays = new List<(EUnitOrder Order, int Province, long From, long To)>();
+		for (int i = 0; i < rows.Count; i++)
+		{
+			var order = (EUnitOrder)missions[rows[i], CWikiRecord.C(missions, "order")];
+			if (order == EUnitOrder.None)
+			{
+				continue;
+			}
+			long to = i + 1 < rows.Count ? missions.Hours[rows[i + 1]] : goneAt;
+			long from = missions.Hours[rows[i]];
+			int province = missions[rows[i], CWikiRecord.C(missions, "province")];
+			// The same order given again within a day of its end - the AI renews an interception every few days - is one stay.
+			if (stays.Count > 0 && stays[^1] is var last && last.Order == order && last.Province == province && last.To >= 0
+				&& from - last.To < OpenHOI3.Sim.CGameState.HoursPerDay)
+			{
+				stays[^1] = (order, province, last.From, to);
+				continue;
+			}
+			stays.Add((order, province, from, to));
+		}
+		if (stays.Count == 0)
+		{
+			return;
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_MISSIONS", "Missions"));
+		var counted = stays.Where(s => !IsPassage(s.Order)).GroupBy(s => OrderName(w, s.Order)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).ToList();
+		if (counted.Count > 0)
+		{
+			var most = counted.Take(3).Select(g => w.Text("WIKI_MISSION_TIMES", "$NAME$ ($N$)", ("NAME", g.Key.ToLowerInvariant()), ("N", CWikiWords.Figure(g.Count())))).ToList();
+			string list = string.Join(", ", most.Take(most.Count - 1)) + (most.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + most[^1];
+			int all = counted.Sum(g => g.Count());
+			string named = counted[0].Key.ToLowerInvariant();
+			section.Text(Plain(all == 1 ? w.Text("WIKI_MISSIONS_ONE", "It was sent on one mission, $NAME$.", ("NAME", named))
+				: counted.Count == 1
+				? w.Text("WIKI_MISSIONS_ONE_KIND", "It was sent on $N$, all of them $NAME$.", ("N", w.Counted(all, "WIKI_N_MISSIONS", "mission", "missions")), ("NAME", named))
+				: w.Text("WIKI_MISSIONS_LEAD", "It was sent on $N$, most often $LIST$.", ("N", w.Counted(all, "WIKI_N_MISSIONS", "mission", "missions")), ("LIST", list))));
+		}
+		var table = new CWikiTable { Sortable = true, Cap = 15 };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_MISSION", "Mission"), false), (w.Text("WIKI_COL_WHERE", "Where"), false),
+			(w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false), (w.Text("WIKI_COL_DAYS", "Days"), true) });
+		long now = r.State.TotalHours;
+		foreach (var stay in stays.OrderByDescending(s => s.From))
+		{
+			string name = OrderName(w, stay.Order);
+			long days = ((stay.To >= 0 ? stay.To : now) - stay.From + OpenHOI3.Sim.CGameState.HoursPerDay - 1) / OpenHOI3.Sim.CGameState.HoursPerDay;
+			// "At the start" only for an order the record found as it began: one given in its first hours has its day.
+			table.Rows.Add((new List<List<CWikiRun>> { Plain(name), stay.Province > 0 ? Province(r, stay.Province) : Plain("–"),
+				Plain(stay.From <= r.Began ? Begun(r, stay.From) : w.ShortDate(stay.From)),
+				Plain(stay.To >= 0 ? w.ShortDate(stay.To) : w.Text("WIKI_PRESENT", "present")), Plain(CWikiWords.Figure(days)) }, false));
+			table.Keys.Add(new IComparable[] { name, stay.Province > 0 ? r.Province(stay.Province) : "", stay.From, stay.To < 0 ? long.MaxValue : stay.To, days });
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>What a bombing took, as the page names it: a building's name, or goods lying in a province or made there.</summary>
+	private static string TargetName(CWikiWords w, EBombingDamage kind, string target)
+	{
+		string name = w.Has(target) ? w.Game(target) : target;
+		return kind switch
+		{
+			EBombingDamage.Stockpile => w.Text("WIKI_BOMBED_STOCKPILE", "$NAME$ stockpiled", ("NAME", name)),
+			EBombingDamage.Production => w.Text("WIKI_BOMBED_PRODUCTION", "$NAME$ production", ("NAME", name)),
+			_ => name,
+		};
+	}
+
+	/// <summary>
+	/// What an air unit's bombs took off provinces (<c>bombing</c>, from 2026-12-03): "Its bombs struck 14 provinces in 23
+	/// raids." with what they took by target - a building's levels to a tenth, goods in whole units - and the provinces
+	/// struck, each with its raids, first and last.
+	/// </summary>
+	public static void Bombing(CWikiRecord r, CWikiPage page, int id)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable bombing = r.T("bombing");
+		var rows = bombing.Where(CWikiRecord.C(bombing, "unit"), id);
+		if (rows.Count == 0)
+		{
+			return;
+		}
+		var byTarget = rows.GroupBy(row => ((EBombingDamage)bombing[row, CWikiRecord.C(bombing, "kind")], r.Text(bombing[row, CWikiRecord.C(bombing, "target")])))
+			.Select(g => (Kind: g.Key.Item1, Target: g.Key.Item2, Damage: g.Sum(row => (long)bombing[row, CWikiRecord.C(bombing, "damage")])))
+			.OrderBy(t => t.Kind).ThenByDescending(t => t.Damage).ToList();
+		var byProvince = rows.GroupBy(row => bombing[row, CWikiRecord.C(bombing, "province")])
+			.Select(g => (Province: g.Key, Raids: g.Select(row => bombing[row, CWikiRecord.C(bombing, "battle")]).Distinct().Count(),
+				First: g.Min(row => (long)bombing.Hours[row]), Last: g.Max(row => (long)bombing.Hours[row]))).ToList();
+		int raids = rows.Select(row => bombing[row, CWikiRecord.C(bombing, "battle")]).Distinct().Count();
+		var section = new CWikiSection(w.Text("WIKI_SECTION_BOMBING", "Strategic bombing"));
+		section.Text(Plain(w.Text("WIKI_BOMBING_LEAD", "Its bombs struck $P$ in $N$.", ("P", w.Counted(byProvince.Count, "WIKI_N_PROVINCES", "province", "provinces")),
+			("N", w.Counted(raids, "WIKI_N_RAIDS", "raid", "raids")))));
+		var targets = new CWikiTable { Fit = true };
+		targets.Columns.AddRange(new[] { (w.Text("WIKI_COL_TARGET", "Target"), false), (w.Text("WIKI_COL_DESTROYED", "Destroyed"), true) });
+		foreach (var t in byTarget)
+		{
+			string amount = t.Kind == EBombingDamage.Building
+				? w.Text("WIKI_N_LEVELS", "$N$ levels", ("N", Tenths(t.Damage)))
+				: CWikiWords.Figure(t.Damage / 1000);
+			targets.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(TargetName(w, t.Kind, t.Target))), Plain(amount) }, false));
+		}
+		section.Blocks.Add(new CWikiBlock { Table = targets, Note = w.Text("WIKI_NOTE_BOMBED", "A building's levels to a tenth; goods in whole units.") });
+		var provinces = new CWikiTable { Sortable = true, Cap = 15 };
+		provinces.Columns.AddRange(new[] { (w.Text("WIKI_COL_PROVINCE", "Province"), false), (w.Text("WIKI_COL_RAIDS", "Raids"), true),
+			(w.Text("WIKI_COL_FIRST", "First"), false), (w.Text("WIKI_COL_LAST", "Last"), false) });
+		foreach (var p in byProvince.OrderByDescending(p => p.Raids).ThenBy(p => p.First))
+		{
+			provinces.Rows.Add((new List<List<CWikiRun>> { Province(r, p.Province), Plain(CWikiWords.Figure(p.Raids)), Plain(w.ShortDate(p.First)), Plain(w.ShortDate(p.Last)) }, false));
+			provinces.Keys.Add(new IComparable[] { r.Province(p.Province), p.Raids, p.First, p.Last });
+		}
+		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_PROVINCES_BOMBED", "Provinces bombed") });
+		section.Blocks.Add(new CWikiBlock { Table = provinces });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>
+	/// Land units carried by sea and air (<c>unit_carried</c>, from 2026-12-03): for a land unit each passage - by whom, when
+	/// it boarded and got off, where it came ashore and whether that was a landing on an enemy's ground; for a fleet or an
+	/// air unit each unit it carried the same. "It was carried three times, landing on an enemy's shore once, at Bergen on
+	/// 9 April 1940." A passage begun before the record has no boarding.
+	/// </summary>
+	public static void Carried(CWikiRecord r, CWikiPage page, int id, EUnitKind kind)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable carried = r.T("unit_carried");
+		bool carrier = kind is EUnitKind.Navy or EUnitKind.Air;
+		var rows = carried.Where(CWikiRecord.C(carried, carrier ? "carrier" : "unit"), id);
+		if (rows.Count == 0)
+		{
+			return;
+		}
+		// Each passage: a boarding and the getting off after it of the same passenger and carrier.
+		var passages = new List<(int Unit, int Carrier, long Boarded, long Off, int Ashore, bool Landing)>();
+		var open = new Dictionary<(int, int), long>();
+		foreach (int row in rows)
+		{
+			int unit = carried[row, CWikiRecord.C(carried, "unit")], by = carried[row, CWikiRecord.C(carried, "carrier")];
+			if (carried[row, CWikiRecord.C(carried, "boarded")] == 1)
+			{
+				open[(unit, by)] = carried.Hours[row];
+				continue;
+			}
+			passages.Add((unit, by, open.Remove((unit, by), out long boarded) ? boarded : -1, carried.Hours[row],
+				carried[row, CWikiRecord.C(carried, "province")], carried[row, CWikiRecord.C(carried, "landing")] == 1));
+		}
+		passages.AddRange(open.Select(pair => (pair.Key.Item1, pair.Key.Item2, pair.Value, -1L, 0, false)));
+		if (passages.Count == 0)
+		{
+			return;
+		}
+		var landings = passages.Where(p => p.Landing).OrderBy(p => p.Off).ToList();
+		var section = new CWikiSection(carrier ? w.Text("WIKI_SECTION_PASSENGERS", "Units carried") : w.Text("WIKI_SECTION_CARRIED", "Carried by sea and air"));
+		string times = carrier
+			? w.Text("WIKI_CARRIED_UNITS", "It carried $N$ on $M$", ("N", w.Counted(passages.Select(p => p.Unit).Distinct().Count(), "WIKI_N_UNITS", "unit", "units")),
+				("M", w.Counted(passages.Count, "WIKI_N_PASSAGES", "passage", "passages")))
+			: w.Text("WIKI_CARRIED_TIMES", "It was carried $N$", ("N", w.Times(passages.Count)));
+		var lead = Plain(times);
+		if (landings.Count == 1)
+		{
+			lead.AddRange(w.Runs("WIKI_CARRIED_LANDING", ", landing on an enemy's ground once, at $PLACE$ on $DATE$", ("PLACE", Province(r, landings[0].Ashore)), ("DATE", Plain(w.Date(landings[0].Off)))));
+		}
+		else if (landings.Count > 1)
+		{
+			lead.AddRange(w.Runs("WIKI_CARRIED_LANDINGS", ", landing on an enemy's ground $N$, first at $PLACE$ on $DATE$", ("N", Plain(w.Times(landings.Count))),
+				("PLACE", Province(r, landings[0].Ashore)), ("DATE", Plain(w.Date(landings[0].Off)))));
+		}
+		lead.Add(CWikiRun.Plain("."));
+		section.Text(lead);
+		var table = new CWikiTable { Sortable = true, Cap = 15 };
+		table.Columns.AddRange(new[] { (carrier ? w.Text("WIKI_COL_UNIT", "Unit") : w.Text("WIKI_COL_CARRIED_BY", "Carried by"), false),
+			(w.Text("WIKI_COL_BOARDED", "Boarded"), false), (w.Text("WIKI_COL_GOT_OFF", "Got off"), false), (w.Text("WIKI_COL_ASHORE_AT", "At"), false),
+			(w.Text("WIKI_COL_LANDING", "Landing"), false) });
+		foreach (var p in passages.OrderByDescending(p => p.Off < 0 ? long.MaxValue : p.Off))
+		{
+			int other = carrier ? p.Unit : p.Carrier;
+			string boarded = p.Boarded >= 0 ? w.ShortDate(p.Boarded) : "–", off = p.Off >= 0 ? w.ShortDate(p.Off) : w.Text("WIKI_ABOARD", "aboard");
+			string landing = p.Landing ? w.Text("WIKI_YES", "Yes") : "–";
+			table.Rows.Add((new List<List<CWikiRun>> { Unit(r, other), Plain(boarded), Plain(off), p.Ashore > 0 ? Province(r, p.Ashore) : Plain("–"), Plain(landing) }, false));
+			table.Keys.Add(new IComparable[] { r.UnitName(other), p.Boarded, p.Off < 0 ? long.MaxValue : p.Off, p.Ashore > 0 ? r.Province(p.Ashore) : "", landing });
+		}
+		section.Blocks.Add(new CWikiBlock { Table = table });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>
+	/// A unit's organisation and experience on the first of each month (<c>unit_month</c>'s last two columns, from
+	/// 2026-12-03), in points, as a chart in its statistics; months an older record kept without them, nought in both, left out.
+	/// </summary>
+	public static void Readiness(CWikiRecord r, CWikiPage page, int id)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable months = r.T("unit_month");
+		var rows = months.Where(CWikiRecord.C(months, "unit"), id)
+			.Where(row => months[row, CWikiRecord.C(months, "organisation")] != 0 || months[row, CWikiRecord.C(months, "experience")] != 0).ToList();
+		if (rows.Count < 2)
+		{
+			return;
+		}
+		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_POINTS", "Points") };
+		chart.Lines.Add((w.Text("WIKI_LINE_ORGANISATION", "Organisation"), 0));
+		chart.Lines.Add((w.Text("WIKI_LINE_EXPERIENCE", "Experience"), 1));
+		foreach (int row in rows)
+		{
+			chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay),
+				new[] { (long)months[row, CWikiRecord.C(months, "organisation")] / 1000, (long)months[row, CWikiRecord.C(months, "experience")] / 1000 }));
+		}
+		var section = new CWikiSection(w.Text("WIKI_STAT_READINESS", "Organisation and experience"));
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_READINESS", "On the first of each month, its brigades' averages.") });
+		page.Statistics.Add(section);
 	}
 }
