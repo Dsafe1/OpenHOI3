@@ -481,8 +481,9 @@ public sealed partial class CWikiWindow : Node
 
 	/// <summary>
 	/// The page made beside the frame taken, once the session has collected its reader (the game no longer held): finished
-	/// here - what the mods' articles add, whose Lua is this thread's - and kept. One that could not be made is said on
-	/// its tab where it is still the page wanted, and let fall where it is not.
+	/// here - what the mods' articles add, whose Lua is this thread's - and kept. One that could not be made is kept as
+	/// failed for the day whether still wanted or not - a preview the pointer has since left - so that hovering its link
+	/// again does not hold the game to fail again; its tab says so, and Refresh clears it.
 	/// </summary>
 	private void TakeMade()
 	{
@@ -491,7 +492,7 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		_making = null;
-		bool wanted = _queue.Done(making.Address);
+		_queue.Done(making.Address);
 		if (making.Failure is null)
 		{
 			try
@@ -505,10 +506,7 @@ public sealed partial class CWikiWindow : Node
 			}
 		}
 		GD.PushError($"Wiki: the page at {making.Address} could not be made: {making.Failure}");
-		if (wanted)
-		{
-			_failures[making.Address] = (_makingDay, FailureText(making.Failure!));
-		}
+		_failures[making.Address] = (_makingDay, FailureText(making.Failure!));
 	}
 
 	/// <summary>A page that could not be made on the frame's thread, said and kept as failed for the day.</summary>
