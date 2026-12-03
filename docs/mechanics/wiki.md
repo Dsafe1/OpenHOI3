@@ -528,22 +528,37 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   record holds nothing for it - as a save recorded before holds:
   - **Damage dealt** - what its fire took off the enemy in air battles, bombings and naval battles (`battle_unit`'s
     dealt for those, in thousandths): "Its fire shot down 212.4 air strength in one fight and cost the enemy's troops
-    4,300 men in one attack." - aircraft and ships in tenths of a point of strength, troops in men, a hundred a point;
-    a narrow table by fight - air battles, naval battles, attacks on troops, on ships, raids on the ground (a bomber's
-    against the ground's aircraft), air defence (its guns under a bombing) - with its battles, damage dealt and its
-    own losses there; the infobox "Shot down: 212.4 air strength" for aircraft. A land battle's stays its "Inflicted".
+    4,300 men in one attack." - aircraft and ships in tenths of a point of strength ("did 291.5 points of damage to the
+    enemy's ships"), troops in men, a hundred a point; a figure that comes to nothing as shown - under a tenth, under a
+    man - is left out, not said as nought. **What it hit** in an engagement is what the other side lost there by kind
+    (`battle_unit.strength_taken`): its units' fleets ships, air units aircraft, the rest troops, the unit's dealt shared
+    between them by those losses - for a raid on a province's ground takes the fleets in its port as well as the
+    aircraft at its base (`CBombing.Start`), and a port strike hits only the ships. Until 2026-12-03 every raid on the
+    ground was aircraft: Japan's naval bombers striking Xiamen's port "shot down 1,544.7 air strength" (BlackICE,
+    1937), China having lost 223.9 in the air in the whole war. A narrow table by fight - air battles, naval battles,
+    attacks on troops, on ships, on ships in port, on aircraft on the ground, raids on the ground (where the other side
+    lost nothing to say which), air defence (its guns under a bombing) - with its battles, damage dealt and its own
+    losses there, shown a battle at a time and added as the battles' table shows them (a fleet's in whole points, a
+    wing's in tenths), so that the two agree; the infobox "Shot down: 212.4 air strength" for aircraft and "Damage to
+    ships: 291.5 points" for ships. A land battle's stays its "Inflicted".
   - **Missions** - an air unit's or a fleet's orders (`unit_mission`): "It was sent on 41 missions, most often air
     superiority (18), ground attack (12) and interception (5)." - a move, a change of base or a join told in the table
     but no mission - and a sortable table of every order, the latest first: mission, where, from, to ("present") and
     its days. An order the record found as it began is "At the start".
   - **Strategic bombing** - what its bombs took off provinces (`bombing`): "Its bombs struck 14 provinces in 23 raids."
     with a narrow table by target - a building's levels to a tenth ("Industry: 3.0 levels"), goods lying there
-    ("Supplies stockpiled") or made there ("Energy production") in whole units - and the provinces bombed, each with its
-    raids, first and last.
+    ("Supplies stockpiled") or made there ("Energy production") in whole units, a target of less left out - and the
+    provinces bombed, each with its raids, first and last. A raid is a battle as the Wiki counts them
+    (`CWikiRecord.BattleOf`), as the lead's "bombing raids" are; until 2026-12-03 each hour's engagement, 66 "raids" of a
+    wing whose lead said 19.
   - **Carried by sea and air** (a land unit) or **Units carried** (a fleet or an air unit) - its passages
     (`unit_carried`): "It was carried three times, landing on an enemy's ground once, at Bergen on 9 April 1940." or "It
     carried 12 units on 15 passages, ..."; a table of each, the latest first - carrier or passenger, boarded, got off,
-    where it came ashore, and "Yes" for a landing on an enemy's ground.
+    where it came ashore, and "Yes" for a landing on an enemy's ground. A passage the record tells no getting off of ends
+    where the record says how: the passenger gone from the game while aboard, "Lost aboard 2 Aug 1937"; told next with
+    another carrier, or its carrier gone with it still aboard - a fleet merged into another takes its passengers along
+    untold - "To another carrier", the next passage boarded then; "aboard" only for one still aboard. Until 2026-12-03 a
+    division sunk with its transports in the Tsushima Strait stayed "aboard" for good.
   - **Organisation and experience** in its statistics - a chart of the two on the first of each month (`unit_month`'s
     last two columns), its brigades' averages in points; months of an older record, nought in both, left out.
 - **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
@@ -816,7 +831,10 @@ while hours run holds as it is: the reader is the game's one reader while it run
   address. A search typed meanwhile is run once it is done, and a link's card says "Loading…".
 - **A page that cannot be made** - what was thrown making it caught on the worker, or on the frame's thread - is said
   on its tab, "The page could not be made:" and the first line of it, the whole in the log; it is not tried again that
-  day but on Refresh, and one no longer wanted is let fall. The game is not taken down.
+  day but on Refresh - one no longer wanted too, a link's preview the pointer has left, which until 2026-12-03 was let
+  fall and so made again, holding the game, at every hover. The game is not taken down. A table the Wiki reads once
+  and keeps (`CWikiRecord`) is kept only once read whole: one whose reading throws is read afresh next time, not kept
+  half made.
 - `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
