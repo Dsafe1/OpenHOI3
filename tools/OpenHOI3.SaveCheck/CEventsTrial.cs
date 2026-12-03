@@ -13,7 +13,7 @@ using OpenHOI3.Sim.Script;
 /// Plays a new game for some days with nobody playing but the country given, and says which events
 /// fired, for whom, and which decisions the country is offered at the end:
 ///
-///   OpenHOI3.SaveCheck events &lt;install folder&gt; [tag] [days] [take=DECISION]
+///   OpenHOI3.SaveCheck events &lt;install folder&gt; [tag] [days] [take=DECISION ...]
 ///
 /// A look and not a check: no save keeps what fired, and the original's AI draws its options on the
 /// clock. Germany for 180 days by default. See <c>docs/mechanics/events.md</c>.
@@ -24,7 +24,7 @@ internal static class CEventsTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck events <install folder> [tag] [days] [take=DECISION]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck events <install folder> [tag] [days] [take=DECISION ...]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -49,18 +49,21 @@ internal static class CEventsTrial
 			fired.Add((state.Date, shown, who?.Value ?? "---"));
 		};
 		var simulation = new CSimulation(state);
-		// take=DECISION: the played country takes it in the first hour, as its person would from the diplomacy screen - if it
-		// is offered and may be taken - and what it opened for him is told at the end with its options.
-		string? take = args.FirstOrDefault(a => a.StartsWith("take=", StringComparison.Ordinal))?["take=".Length..];
-		if (take is not null)
+		// take=DECISION, or decision=DECISION as the headless set-up writes it, as often as wanted: the played country takes
+		// each before the first hour, in order, as its person would from the diplomacy screen - if it is offered and may be
+		// taken, which is told - and what they opened for him is told at the end with its options.
+		string[] take = args.Where(a => a.StartsWith("take=", StringComparison.Ordinal)
+				|| a.StartsWith(OpenHOI3.Content.Headless.CHeadlessSetup.DecisionSwitch, StringComparison.Ordinal))
+			.Select(a => a[(a.IndexOf('=') + 1)..]).ToArray();
+		CListedDecisions.Take(state, tag, take, command =>
 		{
-			bool offered = CDecisions.Offered(state, tag).Any(entry => entry.Decision.Name == take && entry.MayTake);
-			Console.WriteLine($"{take}: {(offered ? "offered and may be taken; taken" : "not offered or may not be taken")}");
-			if (offered)
+			bool ran = simulation.Post(command) && simulation.Pump() > 0;
+			if (ran)
 			{
-				simulation.Post(new OpenHOI3.Sim.Commands.CExecuteDecisionCommand(take, CDecisions.ScopeOf(tag)));
+				Console.WriteLine($"{((OpenHOI3.Sim.Commands.CExecuteDecisionCommand)command).Decision}: offered and may be taken; taken");
 			}
-		}
+			return ran;
+		}, line => Console.WriteLine(line));
 		int candidates = state.Countries.Sum(c => c.EventCandidates.Count);
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		simulation.RunHours(days * 24);
@@ -78,7 +81,7 @@ internal static class CEventsTrial
 		}
 		Console.WriteLine();
 		Console.WriteLine($"open for {tag}: {string.Join(", ", state.OpenEvents.Select(o => o.Event.Id))}");
-		if (take is not null)
+		if (take.Length > 0)
 		{
 			foreach (COpenEvent open in state.OpenEvents)
 			{

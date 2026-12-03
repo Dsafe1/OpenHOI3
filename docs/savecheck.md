@@ -382,12 +382,15 @@ effect changes.
 
 ## `events`
 
-`OpenHOI3.SaveCheck events <install> [tag] [days] [take=DECISION]` plays a new game with only that country
+`OpenHOI3.SaveCheck events <install> [tag] [days] [take=DECISION ...]` plays a new game with only that country
 played (Germany for 180 days by default) and lists every event that fired, when and for whom,
-what is left open for the player, and the decisions offered him. **`take=DECISION`** has the country take it in the
-first hour, as its person would from the screen, where it is offered and may be taken, and writes what is open for him
-at the end with its options and their `ai_chance` - on 2026-12-03, `events <install> GER 1 take=Black_ICE "mod=BlackICE
-GitHub"`: offered and taken, 48957 open with its eight options, "Normal" alone at an `ai_chance` of 100. A look: no save keeps what
+what is left open for the player, and the decisions offered him. **`take=DECISION`**, as often as wanted - or
+`decision=DECISION`, as the headless set-up writes it - has the country take each before the first hour, in order, as
+its person would from the screen, where it is offered and may be taken, says of one that is not why, and writes what is
+open for him at the end with its options and their `ai_chance` - on 2026-12-03, `events <install> GER 1 take=Black_ICE
+"mod=BlackICE GitHub"`: offered and taken, 48957 open with its eight options, "Normal" alone at an `ai_chance` of 100;
+with `decision=Black_ICE decision=AI_Nothing` after it, "Black_ICE: its potential does not hold for GER; not taken" and
+"AI_Nothing: no decision has that name; not taken". A look: no save keeps what
 fired. On 2026-10-12 the first 120 days fired 46 events of 10 kinds, the death of George V for
 Britain on 14 January among them; on 2026-11-07, with the seeding corrected, the 180 days fired 129 times, 25 events
 (110 times, 26 events, under the old seeding the same day); on 2026-11-20, the event files read in the original's
@@ -782,6 +785,36 @@ from the one rule that reads the stand-in in an AI country's day, an AI's threat
 (`CStrategyThreats`) - with that rule left as for nobody the two games are the same at the three midnights looked at; by 1
 April Italy 87 units to 90, China 51 IC to 45, every other great power's IC, manpower and technology the same.
 
+**The set-up as a list** (2026-12-03, `headless.md`, section 6): the mod's `common/openhoi_headless.txt` holds, beside
+`player`, `decisions = { ... }`, taken by the stand-in before the first hour in that order, and `answers = { EVENT =
+OPTION ... }`; **`setup=FILE`** reads a file of that form from anywhere in place of the mod's; `decision=NAME`, as often
+as wanted, replaces the file's list (`decision=none`: none), and `answer=` the file's answer to that event. A listed
+decision that may not be taken is told (`set-up: NAME: its potential does not hold for BOL; not taken`), and an answer
+naming no event or option is warned of. The run says `played as BOL by the AI in a person's place, by bice-setup.txt;
+to take Black_ICE; its events 48957 answered 'Normal', ...` and `set up: BOL took Black_ICE of Black_ICE, at the start`.
+`load=` with a set-up plays the save on as the stand-in's and takes no decision again. **On 2026-12-03, BlackICE for
+three days** (`headless <install> 1936.1.4 "mod=BlackICE GitHub" setup=bice-setup.txt`, 5.8 s for the days, no error of
+the Lua's), the file Bolivia in the chair, `Black_ICE` listed and Normal for 48957 and every per-side follow-up:
+
+    1936.1.1 0h: BOL takes Black_ICE
+    1936.1.1 0h: BOL answers event 48957 'Normal'
+    1936.1.1 0h: BOL answers event 50179 'Normal'
+    1936.1.1 0h: BOL answers event 50180 'Normal'
+    1936.1.1 0h: BOL answers event 50181 'Normal'
+    1936.1.1 0h: BOL answers event 50163 'Normal Soviets'
+    1936.1.1 0h: BOL answers event 50165 'Normal Allies'
+    1936.1.1 0h: BOL answers event 50166 'Normal Germany'
+    1936.1.1 0h: BOL answers event 50168 'Normal Italy'
+    1936.1.1 0h: BOL answers event 50169 'Normal Japan'
+    1936.1.1 0h: BOL answers event 50178 'Normal China'
+
+then from 16h its other decisions by `ai_will_do` and its other events by the AI. With `saves=`, the save of the start
+holds `blackICE` and `BINormalAI`, `NORMAL_PLAYER` on Bolivia, `NORMAL_AI_GER`, `NORMAL_AI_SOV`, `NORMAL_AI` and
+`NORMAL_AI_MINOR` on the others and no `HARD_AI` or `EASY_AI`; that save played on a day with `load=` and the same
+file, played as Bolivia, its events answered, `Black_ICE` not taken again. `reload <install> 1936.1.3 2 "mod=BlackICE
+GitHub" setup=bice-setup.txt`: the set-up taken in the first game, the stand-in given to both, 1,349 paths as loaded and
+1,822 as entered, 36 of 48 tables row for row - not set beside a run without the set-up.
+
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash
@@ -931,7 +964,7 @@ to enter service on 1 January 1942.
 
 ## `reload`
 
-`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]` is the
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]` is the
 check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
 by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
 every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once
@@ -991,6 +1024,8 @@ without the stand-in does not show: `CCountry.CoreHomeIc`**, Germany's 243.250 s
 figure worked out in its IC's day, which no save keeps and the load works out again from the provinces as they then
 stand; in this game something had moved them since, which was not looked into. Not the stand-in's own: a figure the
 save does not keep, met in a game that moves more (the worklist's *Loose ends*). The games part in the first hour either way, as every reload here does.
+`setup=FILE`, `decision=NAME` and `answer=EVENT:OPTION` set it up as `headless` does: the decisions taken in the first
+game before its first hour, the answers given to both (`headless`, *The set-up as a list*).
 
 ## `supply`
 

@@ -166,25 +166,45 @@ headless game, with nobody playing, never took it**: every BlackICE headless gam
 mod's set-up - no AI modifier anywhere, no unlock.
 
 **A headless game is now played as a country when one is named** (`mechanics/headless.md`, section 6): the AI plays it
-in a person's place, and the script's `ai = no` holds for it. **For BlackICE that country is `OMG`**, the mod's
-landless manager, whose foreign minister takes the mod's background decisions every hour already: in the player's chair
-it takes `Black_ICE` on the first day, answers 48957 "Normal" (the only option with an `ai_chance`), takes the harmless
-`NORMAL_PLAYER` itself, and every real country gets its AI modifier and its unlocks. The mod names it in a file of
-ours, which the original never opens:
+in a person's place, and the script's `ai = no` holds for it; and the game is **set up as a person sets it up**: the
+decisions the country takes at the start, in order, and the options its events are answered with, listed in a file of
+ours the original never opens, `common/openhoi_headless.txt`. **For BlackICE that country is Bolivia**, a far minor:
+it takes `Black_ICE` before the first hour, answers 48957 "Normal" and every per-side follow-up "Normal", takes the
+harmless `NORMAL_PLAYER` itself, and every other country gets its AI modifier and its unlocks. The file BlackICE would
+ship - **a suggestion for its maintainer, not yet in its repository**, which this one does not commit to:
 
-    common/openhoi_headless.txt:    player = OMG
+    player = BOL
+    decisions = { Black_ICE }
+    answers = {
+        48957 = "Normal"
+        50163 = "Normal Soviets"
+        50165 = "Normal Allies"
+        50166 = "Normal Germany"
+        50168 = "Normal Italy"
+        50169 = "Normal Japan"
+        50178 = "Normal China"
+        50179 = "Normal"
+        50180 = "Normal"
+        50181 = "Normal"
+    }
 
-**Not yet in BlackICE's repository**, which this one does not commit to: until it is, a headless BlackICE game is given
-`player=OMG` (or `player=GER` for a game "as Germany"). BiceValidator's `openhoi` switch will want to know the file as
-it knows `common/openhoi_enhanced.txt`.
+Until it is, a headless BlackICE game is given the same file by `setup=FILE`, which reads it from anywhere in place of
+the mod's own (or `player=BOL` and the answers by `answer=`; `player=GER` for a game "as Germany"). BiceValidator's
+`openhoi` switch will want to know the file as it knows `common/openhoi_enhanced.txt`. `Black_ICE` was taken by its
+`ai_will_do` without the list, at 15h on the first day; listed, it is certain, and taken at 0h. On 2026-12-03 three
+days with that file: every decision and answer as listed, the save of the start holding `blackICE`, `BINormalAI`,
+`NORMAL_PLAYER` on Bolivia and the `NORMAL_*` modifiers on the others, no `HARD_AI` anywhere (`savecheck.md`,
+`headless`).
 
-What changes for `OMG` in its chair, over its 1936 (the decisions by name, the hourly ones the same): it takes
+**Why not `OMG`**, the mod's landless manager, the first choice: its foreign minister takes the mod's background
+decisions every hour, and in a person's chair it stops taking the ones meant for an AI `OMG`. What changes for `OMG` in
+its chair, over its 1936 (the decisions by name, the hourly ones the same): it takes
 `Black_ICE`, `Black_ICE_game_start_events`, `SCW_difficulty_player_choice` (event 1377 answered by its `ai_chance`,
 "Nationalist boost! (big)"), `Leader_Backstory` and its end, `mixed_support_decision` in place of
 `mixed_support_decision_AI`, and `prepare_for_war`; and no longer the AI's own `AI_*` decisions, `OMG_Transports` and
 `mixed_support_decision_AI` - each of which acts on the taker alone, but `OMG_Transports`, which the other countries
-nobody plays take too. The follow-ups' choices are the mod's own `ai_chance`: Normal for the minors, Hard for the
-Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Soviet Union by the roll; `answer=` chooses others.
+nobody plays take too. The follow-ups' choices, unlisted, are the mod's own `ai_chance`: Normal for the minors, Hard
+for the Allies, Germany, Italy, Japan and China, Very Easy or Easy for the Soviet Union by the roll.
 
 ## Open
 

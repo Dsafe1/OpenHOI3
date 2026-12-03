@@ -171,6 +171,11 @@ history: `git show 257ed568:CLAUDE.md`.
   rules that ask who plays take it as a person's, its decisions, events, ministers and armies the AI's, its events
   open once at a time - so BlackICE's `Black_ICE` and its difficulty are taken in a game nobody plays
   (`CGameState.StandIns`, `CHeadlessFile`) - `headless.md`, section 6
+- A headless game's set-up as a list, 2026-12-03: the mod's `common/openhoi_headless.txt` lists the decisions the
+  stand-in takes before the first hour, in order, each asked as it comes and one that may not be taken told, never
+  forced, and the options its events are answered with; `setup=FILE` reads such a file from anywhere in its place, and
+  `decision=` and `answer=` give over it, in `headless` and `reload` (`CHeadlessSetup`, `CListedDecisions`) -
+  `headless.md`, section 6
 
 ## The diary
 

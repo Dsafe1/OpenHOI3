@@ -1,20 +1,30 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Content.Headless;
 
 /// <summary>
-/// Reads <c>common/openhoi_headless.txt</c>, the file of ours by which a mod names the country a headless game - nobody
-/// at the keyboard - is played as: the country the AI plays in a person's place, so that what the mod sets up by a
-/// person's decision is set up (<c>docs/mechanics/headless.md</c>, section 6). A file of its own and not a key of
-/// <c>common/openhoi_enhanced.txt</c>, whose being there makes every game an enhanced one: a mod played faithfully names
-/// its stand-in too. The original never parses a file under <c>common/</c> it does not ask for by name. What it may say:
+/// Reads <c>common/openhoi_headless.txt</c>, the file of ours by which a mod sets up a headless game - nobody at the
+/// keyboard - as a person would set it up by hand: the country the AI plays in a person's place, the decisions it takes at
+/// the start and the options its events are answered with (<see cref="CHeadlessSetup"/>; <c>docs/mechanics/headless.md</c>,
+/// section 6). A file of its own and not a key of <c>common/openhoi_enhanced.txt</c>, whose being there makes every game an
+/// enhanced one: a mod played faithfully sets up its headless games too. The original never parses a file under
+/// <c>common/</c> it does not ask for by name. What it may say:
 /// <code>
-/// player = OMG
+/// player = BOL
+/// decisions = { Black_ICE }
+/// answers = {
+///     48957 = "Normal"
+///     50179 = 3
+/// }
 /// </code>
-/// Anything else is reported. Only the savegame tool's headless games read it; the client never does.
+/// Anything else is reported. Only the savegame tool's headless games read it, or a file of the same form given by
+/// <c>setup=</c>; the client never does.
 /// </summary>
 public static class CHeadlessFile
 {
@@ -24,38 +34,105 @@ public static class CHeadlessFile
 	/// <summary>The key naming the country.</summary>
 	public const string PlayerKey = "player";
 
-	/// <summary>The country the folders' file names, or null where no layer has the file or it names none.</summary>
-	public static CCountryTag? Player(CDirectorySettings directories, Action<string>? warn = null)
+	/// <summary>The block of decisions taken at the start, in order.</summary>
+	public const string DecisionsKey = "decisions";
+
+	/// <summary>The block of events answered, by id, with an option's name or place.</summary>
+	public const string AnswersKey = "answers";
+
+	/// <summary>The folders' file read: an empty setup where no layer has it.</summary>
+	public static CHeadlessSetup Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
 		string path = directories.Resolve(FileName);
-		return File.Exists(path) ? Parse(ClausewitzParser.ParseFile(path), path, warn ?? CDiagnostics.Warn) : null;
+		return File.Exists(path) ? Parse(ClausewitzParser.ParseFile(path), path, FileName, warn ?? CDiagnostics.Warn)
+			: new CHeadlessSetup();
 	}
 
-	/// <summary>The country a file's text names.</summary>
-	public static CCountryTag? Parse(string text, string source, Action<string> warn)
+	/// <summary>
+	/// The setup a command's arguments call for: the file <c>setup=FILE</c> names, read from anywhere, in place of the
+	/// folders' own, then the arguments given over it (<see cref="CHeadlessSetup.Over"/>). Null, reported, where
+	/// <c>setup=</c> names no file.
+	/// </summary>
+	public static CHeadlessSetup? For(CDirectorySettings directories, IReadOnlyList<string> args, Action<string> warn,
+		string playerSwitch = CHeadlessSetup.PlayerSwitch)
 	{
-		return Parse(ClausewitzParser.Parse(text, source), source, warn);
+		CHeadlessSetup setup;
+		if (args.LastOrDefault(a => a.StartsWith(CHeadlessSetup.SetupSwitch, StringComparison.Ordinal)) is { } given)
+		{
+			string path = given[CHeadlessSetup.SetupSwitch.Length..];
+			if (!File.Exists(path))
+			{
+				warn($"'{given}' names no file");
+				return null;
+			}
+			setup = Parse(ClausewitzParser.ParseFile(path), path, Path.GetFileName(path), warn);
+		}
+		else
+		{
+			setup = Read(directories, warn);
+		}
+		setup.Over(args, warn, playerSwitch);
+		return setup;
 	}
 
-	private static CCountryTag? Parse(ClausewitzNode root, string source, Action<string> warn)
+	/// <summary>The setup a file's text gives.</summary>
+	public static CHeadlessSetup Parse(string text, string source, Action<string> warn)
 	{
-		CCountryTag? player = null;
+		return Parse(ClausewitzParser.Parse(text, source), source, source, warn);
+	}
+
+	private static CHeadlessSetup Parse(ClausewitzNode root, string source, string named, Action<string> warn)
+	{
+		var setup = new CHeadlessSetup();
 		foreach (ClausewitzNode entry in root.Children)
 		{
-			if (entry.Key != PlayerKey || entry.IsBlock)
+			switch (entry.Key)
 			{
-				warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a key of {FileName}; ignored"));
-				continue;
-			}
-			if (CCountryTag.TryParse(entry.Value, out CCountryTag tag))
-			{
-				player = tag;
-			}
-			else
-			{
-				warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Value}' is not a country's tag; ignored"));
+				case PlayerKey when !entry.IsBlock:
+					if (CCountryTag.TryParse(entry.Value, out CCountryTag tag))
+					{
+						setup.Player = tag;
+						setup.PlayerFrom = named;
+					}
+					else
+					{
+						warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Value}' is not a country's tag; ignored"));
+					}
+					break;
+				case DecisionsKey when entry.IsBlock:
+					foreach (ClausewitzNode decision in entry.Children)
+					{
+						if (decision.Key is null && decision.Value is { Length: > 0 } name)
+						{
+							setup.Decisions.Add(name);
+						}
+						else
+						{
+							warn(CDiagnostics.Located(source, decision.Line,
+								$"'{decision.Key ?? decision.Value}' in {DecisionsKey} is not a decision's name; ignored"));
+						}
+					}
+					break;
+				case AnswersKey when entry.IsBlock:
+					foreach (ClausewitzNode answer in entry.Children)
+					{
+						if (answer.Key is { } key && answer.Value is { Length: > 0 } option
+							&& int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out int id))
+						{
+							setup.Answer(id, option);
+						}
+						else
+						{
+							warn(CDiagnostics.Located(source, answer.Line,
+								$"'{answer.Key ?? answer.Value}' in {AnswersKey} is not an event's id given an option; ignored"));
+						}
+					}
+					break;
+				default:
+					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a key of {FileName}; ignored"));
+					break;
 			}
 		}
-		return player;
+		return setup;
 	}
 }

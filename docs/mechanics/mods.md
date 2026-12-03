@@ -263,9 +263,11 @@ without the searcher, `stats` was not found and none of the AI loaded.
 **A mod that sets itself up by a person's decision names the country a game nobody plays is played as** (*ours*,
 2026-12-03): `common/openhoi_headless.txt` with `player = TAG`, in any layer, read by the savegame tool's games with
 nobody at the keyboard and by nothing else - the AI plays that country in a person's place, so the script's `ai = no`
-holds for it and the mod's set-up is taken (`headless.md`, section 6). A file of its own and not a key of
-`common/openhoi_enhanced.txt`, so a mod played faithfully may hold it. BlackICE's would name `OMG`
-(`docs/blackice.md`, *A game nobody plays*).
+holds for it and the mod's set-up is taken (`headless.md`, section 6). Beside it, `decisions = { ... }` the country
+takes at the start, in order, and `answers = { EVENT = OPTION ... }` for its events: the set-up a person would make by
+hand. A file of its own and not a key of `common/openhoi_enhanced.txt`, so a mod played faithfully may hold it.
+BlackICE's would name Bolivia, take `Black_ICE` and answer Normal throughout (`docs/blackice.md`, *A game nobody
+plays*).
 
 **The global `OpenHOI3`** (*ours*, `CLuaFiles`) is in every Lua state, and the original has no such global, so a script
 that finds it knows which engine runs it. Its `Files[path]` is the names of a folder's files - its subfolders left out, in

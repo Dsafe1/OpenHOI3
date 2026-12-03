@@ -37,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -99,22 +99,27 @@ internal static class CHeadlessTrial
 		CMap map = CMap.Load(directories, warnings.Add);
 		var luaReports = new List<string>();
 		using var scripts = new CAiScripts(directories, luaReports.Add);
-		// player=TAG, player=none, or the mod's common/openhoi_headless.txt: the country the AI plays in a person's place,
-		// what a person would set up by hand set up (headless.md, section 6). No save holds it, so a game loaded is given it
-		// again - its set-up decisions are not taken twice.
-		(CCountryTag? standIn, string standInFrom) = CToolStandIn.Choose(directories, args);
+		// player=TAG, player=none, decision=NAME, answer=EVENT:OPTION, over the mod's common/openhoi_headless.txt or the
+		// file setup= names: the country the AI plays in a person's place, what a person would set up by hand set up
+		// (headless.md, section 6). No save holds it, so a game loaded is given it again, its answers with it - its set-up
+		// decisions are not taken twice.
+		if (CToolStandIn.Choose(directories, args) is not { } setup)
+		{
+			return 2;
+		}
+		CCountryTag? standIn = setup.Player;
 		CGameState state = loadFrom is null
 			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from,
-				standIns: CToolStandIn.Of(standIn))
+				standIns: CToolStandIn.Of(setup))
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
-				warnings.Add, standIns: CToolStandIn.Of(standIn)).State;
+				warnings.Add, standIns: CToolStandIn.Of(setup)).State;
 		if (end <= state.Date)
 		{
 			Console.Error.WriteLine($"the run would end on {end}, not after its start on {state.Date}: give an end after it");
 			return 2;
 		}
 		state.Played.Clear();
-		if (!CToolStandIn.Apply(state, standIn, standInFrom, args))
+		if (!CToolStandIn.Apply(state, setup))
 		{
 			return 2;
 		}
@@ -238,6 +243,12 @@ internal static class CHeadlessTrial
 				Console.WriteLine($"TELL {state.Date} {state.Hour}h: event {event_.Id} for {firedFor}");
 			}
 		};
+		// The set-up's decisions, taken by the stand-in before the first hour - and before the save of the start, so that a
+		// game loaded from it has them - in a new game only: a loaded one took them when it was new.
+		if (loadFrom is null)
+		{
+			CToolStandIn.TakeDecisions(simulation, setup);
+		}
 		int luaFailuresBefore = scripts.Failures;
 
 		Snapshot(state);

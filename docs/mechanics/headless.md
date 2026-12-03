@@ -382,14 +382,31 @@ take it as a person's country - a **stand-in** (`CGameState.StandIns`; *Ours*, t
 country is
 
 - `player=TAG` among the `headless` command's arguments; `player=none` plays with nobody whatever the mod says;
-- with neither, the one the mod names in **`common/openhoi_headless.txt`** (`CHeadlessFile`), any layer, one key:
+- with neither, the one the mod names in **`common/openhoi_headless.txt`** (`CHeadlessFile`, `CHeadlessSetup`), any
+  layer, which sets up the game as a person would by hand - the country, the decisions it takes at the start and the
+  options its events are answered with:
 
-      player = OMG
+      player = BOL
+      decisions = { Black_ICE }          # taken by the stand-in at the start, in this order
+      answers = {
+          48957 = "Normal"               # by event id: an option's name, the case not minded,
+          50179 = 3                      # or its place counted from 1
+      }
 
   A file of its own, not a key of `common/openhoi_enhanced.txt`, because that file's being there makes every game an
-  enhanced one, and a mod played faithfully must be able to name its stand-in too. It is one of the `common/openhoi_*`
-  files a mod may hold (`docs/blackice.md`, *Decided*); the original never opens it, and the client never reads it -
-  only the savegame tool's games with nobody playing do. Anything else in it is reported.
+  enhanced one, and a mod played faithfully must be able to set up its headless games too. It is one of the
+  `common/openhoi_*` files a mod may hold (`docs/blackice.md`, *Decided*); the original never opens it, and the client
+  never reads it - only the savegame tool's games with nobody playing do. Anything else in it is reported: another key,
+  a `player` that is no tag, an entry of `decisions` that is not a bare name, one of `answers` that is not an event's id
+  given a word. Two `decisions` lists are read one after the other; an event answered twice keeps the later answer.
+- **`setup=FILE`** reads a file of the same form from anywhere in place of the mod's own, which is then not read at
+  all: a set-up tried on a mod without writing into it, or a long run's own.
+
+**The command line gives its own over the file's**, part by part: `player=` in place of its country; `decision=NAME`,
+as often as wanted, in place of its whole list, in the order given - `decision=none` for none; `answer=EVENT:OPTION` in
+place of its answer to that event, beside its others. `headless` and `reload` take them all (`reload`'s stand-in is
+`standin=`, its `player=` being a person's); `events`, whose country is a person's, takes `decision=` - or its older
+`take=` - for him, and leaves his events open.
 
 The stand-in is **never in `CGameState.Played`**, so everything keyed on a person playing stays the AI's unless listed
 below; it is set as the played countries would be when the game is made (`CGameStateLoader.LoadStart`, `standIns`),
@@ -409,7 +426,7 @@ The second half is ours: the original never answers a person's events for him no
 | the revolt roll's first range (`CRevoltRoll`), a law's cost in money (`CLaws.ChangeCost`), relations drifting with a puppet or overlord (`CRelations`), a refused or cancelled military access costing relations (`CPacts`), a defending side's lead (`CWarSides`), an AI's threat weighting of a militarist (`CStrategyThreats`) | **a person's** | rules of the game about a person's country, not who does its work |
 | the five ministers, the AI's strategy walk, the slider and tech automation (`CAutomation`, `CAiStrategies`) | **the AI's** | as handed over |
 | offers made to it (`CPactPasses`), trade (`CTradeAi`) | **the AI's** | as with diplomacy handed over |
-| its events (`CEventFiring`) | **open as a person's, answered at once by the AI's choice** | a person's would wait for him; the option is drawn as any AI's - or the one `answer=` names - and an event already open is not opened again until its answer runs |
+| its events (`CEventFiring`) | **open as a person's, answered at once by the AI's choice** | a person's would wait for him; the option is drawn as any AI's - or the one the set-up names - and an event already open is not opened again until its answer runs |
 | units, theatres, fronts, missions, deployment, empty units, the underground, a fleet's spotting and wear, demobilising at peace (`CUnitAiPass`, `CAgents`, `CTheatre*`, `CAiDeployment`, `CNavalSpotting`, `CMissions`, `CWarSides`) | **the AI's** | nobody commands them; the rules the original ties to who commands a unit go with it |
 | messages told to the player (units deployed, laws, elections, spies, ...), invasion warnings, the fog of war's view, the strategic warfare ledger, the automation record, a conversion of its own, the console's `yesmen`, the Lua's spam penalty | **nobody's** | nobody is there to be told or to have set them |
 
@@ -421,28 +438,73 @@ Germany fired them 16 million times in two days and filled 10 GB; opened as a pe
 the answer posted as it opens and closing it as it runs - the chain ends by itself within the hour or two, 59999 fired
 16 times in Germany's first ten days.
 
-**Its answers.** `answer=EVENT:OPTION`, as often as wanted, answers that event of the stand-in's with that option - its
-name, the case not minded, or its place counted from 1 (`CEventFiring.StandInOption`) - without the AI's roll, as a
-person's answer draws none; an answer naming no option leaves the event to the AI. BlackICE's 48957 needs none: its
-"Normal" alone has an `ai_chance` above nought (100). The follow-ups are the mod's own defaults by `ai_chance`:
-50179-50181 Normal for the minors, 50163 Very Easy or Easy Soviets by the roll, 50165 Hard Allies, 50166 Hard Germany,
-50168 Hard Italy, 50169 Hard Japan, 50178 Hard China. `answer=50165:"Normal Allies"` and so on chooses otherwise.
+**Its answers.** The file's `answers` and `answer=EVENT:OPTION` answer that event of the stand-in's with that option -
+its name, the case not minded, or its place counted from 1 (`CEventFiring.StandInOption`, `OptionTold`) - without the
+AI's roll, as a person's answer draws none. **Only the stand-in's events**: another country's are its AI's, as in any
+game, and a person could answer none of them either. An answer is checked as the game is made - an event of no file,
+or a word naming none of its options, is reported, and the event is left to the AI. BlackICE's 48957 needs none: its
+"Normal" alone has an `ai_chance` above nought (100). The follow-ups, unless listed, are the mod's own defaults by
+`ai_chance`: 50179-50181 Normal for the minors, 50163 Very Easy or Easy Soviets by the roll, 50165 Hard Allies, 50166
+Hard Germany, 50168 Hard Italy, 50169 Hard Japan, 50178 Hard China.
+
+**Its set-up decisions.** The listed decisions are taken by the stand-in **before the new game's first hour**, after
+entering, in the order listed (`CListedDecisions`), each asked as it comes - so that one may be offered by what the one
+before it did - and run before the next is asked, as a paused person takes one after another from the diplomacy
+screen; what they set going, the events they fire and the answers to them, is run to its end before the first hour too,
+and before the save of the start. Each is taken only as a person could take it: a diplomatic decision, the only kind
+offered, whose `potential` and `allow` hold for the stand-in. **One that does not is reported and never forced** - "its
+potential does not hold for BOL; not taken", "offered to BOL, but its allow does not hold", "a political decision,
+which no person is offered", "no decision has that name". Each is an order like a person's
+(`CExecuteDecisionCommand`), posted and recorded as one; a game replayed takes none, its recording holding them.
+**The stand-in's foreign minister still takes its other decisions by `ai_will_do`**, a person's own among them, as
+before: it plays as a person who has handed diplomacy over, and the list only makes certain the ones it names, at the
+start - BlackICE's `Black_ICE` was taken by `ai_will_do` at 15h on the first day without it, and is taken at 0h with it.
 
 **Saved and loaded.** No save holds the stand-in: the original's keys have no place for an AI playing a person's
 country, and a save written by the tool must load in the client as a game nobody has chosen yet. The tool gives it
-again to a game it loads - the mod's file or `player=` (`reload` takes `standin=TAG` or `standin=none`, its `player=`
-being a person's) - and the `answer=` list with it. **A headless save loaded in the client is played by whoever is
-chosen, with no stand-in**: the set-up already done stays done.
+again to a game it loads - the mod's file, `setup=` or `player=` (`reload` takes `standin=TAG` or `standin=none`, its
+`player=` being a person's) - and the answers with it. **`headless` with `load=` plays the save on as the stand-in's**,
+its events answered as listed, but **takes no set-up decision**: the game took them when it was new, and its save holds
+what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless save loaded in
+the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done.
 
-**BlackICE** names `OMG`, its landless manager country, whose foreign minister already takes the mod's background
-decisions every hour (the Lua answers 100 to all of them for `OMG`): in `OMG`'s chair it takes `Black_ICE` on the
-first day, answers 48957 "Normal" and gets `NORMAL_PLAYER` (`global_revolt_risk = 8`, harmless where it owns nothing),
-and every real country gets its AI modifier and its unlocks - the all-AI world with the mod set up. The line BlackICE
-would add is `common/openhoi_headless.txt` holding `player = OMG`; until it does, `player=OMG`. `player=GER` plays a
+**BlackICE** is best played as **Bolivia**, a far minor. The first choice was `OMG`, its landless manager country:
+in `OMG`'s chair it takes `Black_ICE` on the first day, answers 48957 "Normal" and gets `NORMAL_PLAYER`
+(`global_revolt_risk = 8`, harmless where it owns nothing), and every real country gets its AI modifier and its
+unlocks - but `OMG` in a person's chair stops taking the six `AI_*` decisions and `OMG_Transports`, which are meant for
+an AI `OMG` (below). Bolivia as the person costs `NORMAL_PLAYER` and no AI modifier on one minor far from the war -
+negligible. The file BlackICE would ship (a suggestion for its maintainer; this repository writes nothing into the mod):
+
+    player = BOL
+    decisions = { Black_ICE }
+    answers = {
+        48957 = "Normal"
+        50163 = "Normal Soviets"
+        50165 = "Normal Allies"
+        50166 = "Normal Germany"
+        50168 = "Normal Italy"
+        50169 = "Normal Japan"
+        50178 = "Normal China"
+        50179 = "Normal"
+        50180 = "Normal"
+        50181 = "Normal"
+    }
+
+Until it does, the same file is given by `setup=`, or `player=BOL` and the answers by `answer=`. `player=GER` plays a
 game "as Germany": Germany takes `Black_ICE` and every other decision its Lua answers above nought, the player-only
 ones too.
 
-**Measured**, 2026-12-03, to 1 January 1937 (`savecheck.md`, `headless`): with `player=OMG`, `OMG takes Black_ICE` at
+**Measured**, 2026-12-03, three days of BlackICE with that file given by `setup=` (`savecheck.md`, `headless`): `set up:
+BOL took Black_ICE of Black_ICE, at the start`; at 0h on the first day `BOL takes Black_ICE`, then answers 48957
+"Normal", 50179-50181 "Normal", 50163 "Normal Soviets", 50165 "Normal Allies", 50166 "Normal Germany", 50168 "Normal
+Italy", 50169 "Normal Japan" and 50178 "Normal China", every one as listed; from 16h its foreign minister takes its
+other decisions by `ai_will_do` (`strategic_doctrine_pick`, `mixed_support_start_decision`, ...) and its other events
+are answered by the AI. The save of the start holds the global flags `blackICE` and `BINormalAI`, `NORMAL_PLAYER` on
+Bolivia, `NORMAL_AI_GER`, `NORMAL_AI_SOV`, `NORMAL_AI` and `NORMAL_AI_MINOR` on the others, and no `HARD_AI` or
+`EASY_AI` anywhere. That save played on with `load=` and the same file: played as Bolivia, its events answered, no
+decision taken again.
+
+**Measured** before the set-up list, 2026-12-03, to 1 January 1937 (`savecheck.md`, `headless`): with `player=OMG`, `OMG takes Black_ICE` at
 15h on the first day and answers 48957 "Normal" at 16h; the 1937 save holds `blackICE`, `BINormalAI` and `BICE_36`, the
 AI modifiers on every great power and minor, and the unlocks; the United States 682 IC against 169 without, the world
 4,342 against 3,455. `OMG`'s hourly decisions are the same - 3,927 taken against 3,929 - and by name it takes
@@ -459,7 +521,7 @@ nobody the two games are the same at the midnights looked at.
 
 **A person's own game is not touched**: the client never reads the file and never sets a stand-in, and with none
 `TakenAsPlayed` is `Played.Contains` everywhere it was put. `events <install> GER 1 take=Black_ICE "mod=BlackICE
-GitHub"` - the played country taking a decision in the first hour as its person would from the screen - finds
+GitHub"` - the played country taking a decision before the first hour as its person would from the screen - finds
 `Black_ICE` offered to the person and may be taken, and 48957 open for him with its eight options, "Defnitely Not
 Grofaz" to "Multiplayer". *An event a person leaves for four months takes its first option* (`events.md`): there,
 "Defnitely Not Grofaz".

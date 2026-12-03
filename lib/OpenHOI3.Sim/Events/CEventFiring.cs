@@ -78,6 +78,15 @@ public static class CEventFiring
 		{
 			return null;
 		}
+		return OptionTold(fired, told);
+	}
+
+	/// <summary>
+	/// The option of an event a word names: its place counted from 1, or an option's name, the case not minded; none where
+	/// it names neither.
+	/// </summary>
+	public static int? OptionTold(CEvent fired, string told)
+	{
 		if (int.TryParse(told, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
 			out int place) && place >= 1 && place <= fired.Options.Count)
 		{

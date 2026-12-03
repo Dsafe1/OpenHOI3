@@ -2278,13 +2278,15 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   the entry which step it is - the march into a sea, or the putting aboard itself.
 - **A headless game played as a country: built 2026-12-03** (`mechanics/headless.md`, section 6; `blackice.md`, *A game
   nobody plays*). `player=TAG` or a mod's `common/openhoi_headless.txt` makes the AI play that country in a person's
-  place, so a mod's set-up by a person's decision is taken. Left: **BlackICE to hold `common/openhoi_headless.txt` with
-  `player = OMG`** - its repository, not this one - and BiceValidator's `openhoi` switch to know the file; until then a
-  headless BlackICE game is given `player=OMG`. **`CCountry.CoreHomeIc` is not saved**: the reload check of BlackICE
-  set up, 10 January 1936, has Germany's 243.250 straight on and 251.750 loaded (`savecheck.md`, `reload`) - worked out
-  again from the provinces on load, where the game kept its IC day's; not looked into. The follow-ups of BlackICE's
-  difficulty event come out by the mod's `ai_chance` - Hard for the Allies, Germany, Italy, Japan and China - where a
-  person would choose; whether a headless BlackICE game should be told `answer=` for Normal throughout is the user's.
+  place, so a mod's set-up by a person's decision is taken; since the same day the file lists the set-up too - the
+  `decisions` the stand-in takes at the start, in order, and the `answers` to its events - and `setup=FILE` reads one
+  from anywhere in its place, `decision=` and `answer=` giving over it. Left: **BlackICE to hold
+  `common/openhoi_headless.txt`** - Bolivia in the chair, `Black_ICE`, Normal for 48957 and every follow-up
+  (`blackice.md` has the file) - its repository, not this one, and BiceValidator's `openhoi` switch to know the file;
+  until then a headless BlackICE game is given that file by `setup=`. **`CCountry.CoreHomeIc` is not saved**: the reload
+  check of BlackICE set up, 10 January 1936, has Germany's 243.250 straight on and 251.750 loaded (`savecheck.md`,
+  `reload`) - worked out again from the provinces on load, where the game kept its IC day's; not looked into. The
+  stand-in moves a base game slightly as a great power (`CStrategyThreats` takes it as a person's); nothing as a minor.
 - **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
   `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
   **BlackICE's own declarations**: its aircraft and its ships are written and committed in the mod, 180 unit files,

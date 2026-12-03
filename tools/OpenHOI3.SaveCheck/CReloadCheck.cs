@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]");
 			return 2;
 		}
 		string install = args[1];
@@ -45,22 +45,27 @@ internal static class CReloadCheck
 
 		using var scriptsA = new CAiScripts(directories, _ => { });
 		CCountryTag[] played = player is null ? Array.Empty<CCountryTag>() : new[] { new CCountryTag(player) };
-		// standin=TAG, standin=none, or the mod's common/openhoi_headless.txt: the country the AI plays in a person's place
-		// (headless.md, section 6), given to both games - no save holds it.
-		(CCountryTag? standIn, string standInFrom) = CToolStandIn.Choose(directories, rest, CToolStandIn.StandInSwitch);
+		// standin=TAG, standin=none, decision=NAME, answer=EVENT:OPTION, over the mod's common/openhoi_headless.txt or the
+		// file setup= names: the country the AI plays in a person's place (headless.md, section 6), given to both games - no
+		// save holds it - and its set-up's decisions taken in the first game alone, whose save the second loads.
+		if (CToolStandIn.Choose(directories, rest, CToolStandIn.StandInSwitch) is not { } setup)
+		{
+			return 2;
+		}
 		CGameState a = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scriptsA,
-			played: played, standIns: CToolStandIn.Of(standIn));
+			played: played, standIns: CToolStandIn.Of(setup));
 		if (player is null)
 		{
 			a.Played.Clear();
 		}
-		if (!CToolStandIn.Apply(a, standIn, standInFrom, rest))
+		if (!CToolStandIn.Apply(a, setup))
 		{
 			return 2;
 		}
 		// enhanced: the game made an enhanced one, so its own records - the playthrough's with them - are saved and loaded.
 		CToolRules.Apply(a, rest);
 		var runA = new CSimulation(a);
+		CToolStandIn.TakeDecisions(runA, setup);
 		while (a.Date < end)
 		{
 			runA.RunHours(1);
@@ -93,7 +98,7 @@ internal static class CReloadCheck
 		using var scriptsB = new CAiScripts(directories, _ => { });
 		var loadWarnings = new List<string>();
 		(CGameState b, CSaveReport _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), savePath, played.FirstOrDefault(),
-			scriptsB, loadWarnings.Add, standIns: CToolStandIn.Of(standIn));
+			scriptsB, loadWarnings.Add, standIns: CToolStandIn.Of(setup));
 		if (player is null)
 		{
 			b.Played.Clear();
