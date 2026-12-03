@@ -380,6 +380,12 @@ internal static class CPlaythroughCheck
 			.GroupBy(row => carried[row, carried.ColumnOf("carrier")]).OrderByDescending(g => g.Count()).Take(3)
 			.Select(g => $"unit {g.Key} landed {g.Count():N0} (first unit {carried[g.First(), carried.ColumnOf("unit")]})");
 		Console.WriteLine($"  landing most: {string.Join(", ", carriers)}");
+		// The ships hit (ship_hit): rows, and the units that hit the most different ships.
+		CPlaythroughTable hit = record.TableNamed("ship_hit")!;
+		var hitting = Enumerable.Range(0, hit.Count).GroupBy(row => hit[row, hit.ColumnOf("unit")])
+			.Select(g => (Unit: g.Key, Ships: g.Select(row => hit[row, hit.ColumnOf("ship")]).Distinct().Count(), Rows: g.Count()))
+			.OrderByDescending(x => x.Ships).Take(3).Select(x => $"unit {x.Unit} {x.Ships} ships in {x.Rows} rows");
+		Console.WriteLine($"ships hit (ship_hit): {hit.Count:N0} rows, {Enumerable.Range(0, hit.Count).Select(row => hit[row, hit.ColumnOf("ship")]).Distinct().Count():N0} different ships; hitting most: {string.Join(", ", hitting)}");
 		int boarded = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("boarded")] == 1);
 		int landings = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("landing")] == 1);
 		Console.WriteLine($"passengers (unit_carried): {boarded:N0} boardings, {carried.Count - boarded:N0} gettings off, {landings:N0} of them landings on an enemy's ground");

@@ -324,6 +324,7 @@ internal static class CReloadCheck
 		var (dealt, bombing) = state.Playthrough.OpenDealt();
 		return dealt.Select(d => $"battle {d.Battle} unit {d.Unit} ({d.Owner}, side {d.Side}): dealt {d.StrengthDealt}/{d.OrganisationDealt}, taken {d.StrengthTaken}/{d.OrganisationTaken}")
 			.Concat(bombing.Select(b => $"battle {b.Battle} unit {b.Unit} ({b.Owner}) bombed {(OpenHOI3.Sim.Playthrough.EBombingDamage)b.Kind} {b.Target}: {b.Damage}"))
+			.Concat(state.Playthrough.OpenShipsHit().Select(s => $"battle {s.Battle} unit {s.Unit} hit ship {s.Ship}"))
 			.ToList();
 	}
 

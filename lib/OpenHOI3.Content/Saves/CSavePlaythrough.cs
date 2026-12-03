@@ -43,6 +43,12 @@ public static class CSavePlaythrough
 	/// <summary>What each unit's bombs have taken off the bombings being fought (2026-12-03).</summary>
 	private const string OpenBombingKey = "open_bombing";
 
+	/// <summary>
+	/// The ships each unit's fire has hit in the battles of other kinds than land being fought (2026-12-04), beside
+	/// <see cref="OpenBattleDealtKey"/>: a key of its own, that block's entries keeping their length for a save from before.
+	/// </summary>
+	private const string OpenShipsHitKey = "open_ships_hit";
+
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
 		if (!state.Rules.Enhanced)
@@ -98,6 +104,12 @@ public static class CSavePlaythrough
 		{
 			writer.Words(OpenBombingKey, bombing.SelectMany(b => new[] { Whole(b.Battle), Whole(b.Unit), Quote(b.Owner), Whole(b.Kind),
 				Quote(b.Target), Whole(b.Damage) }));
+		}
+		// And the ships each unit's fire has hit in them, each once: battle, unit, ship.
+		var shipsHit = playthrough.OpenShipsHit();
+		if (shipsHit.Count > 0)
+		{
+			writer.Numbers(OpenShipsHitKey, shipsHit.SelectMany(s => new[] { (long)s.Battle, s.Unit, s.Ship }));
 		}
 		// The encirclements followed, and the land that was home at the last look, a bit a province.
 		CPlaythroughPockets pockets = playthrough.Pockets;
@@ -311,6 +323,7 @@ public static class CSavePlaythrough
 		var leaders = new List<(int, int, int, int, bool)>();
 		var facts = new List<(string, string, char, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
+		var shipsHit = new List<(int, int, int)>();
 		int nextPocket = 1;
 		var pockets = new List<CPlaythroughPockets.CPocket>();
 		var home = new List<int>();
@@ -443,6 +456,13 @@ public static class CSavePlaythrough
 						}
 					}
 					break;
+				case OpenShipsHitKey when child.IsBlock:
+					List<long> s = Numbers(child);
+					for (int i = 0; i + 2 < s.Count; i += 3)
+					{
+						shipsHit.Add(((int)s[i], (int)s[i + 1], (int)s[i + 2]));
+					}
+					break;
 				case OpenBombingKey when child.IsBlock:
 					List<string> bw = child.Children.Select(entry => entry.Value ?? "").ToList();
 					for (int i = 0; i + 5 < bw.Count; i += 6)
@@ -499,6 +519,7 @@ public static class CSavePlaythrough
 		playthrough.ReopenDay(leaders, facts);
 		playthrough.ReopenBattleLosses(battleLosses);
 		playthrough.ReopenDealt(dealt, bombed);
+		playthrough.ReopenShipsHit(shipsHit);
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 	}
 

@@ -200,6 +200,7 @@ stockpile's goods are whole units.
 | `bombing` | `*unit *$owner *province *battle $target kind damage` | what a unit's bombs took off a bombing's province (`CProvinceBombing.Bomb`), summed over the bombing by target and written with its `battle_unit` row - as it leaves the bombing or it ends; kind: `EBombingDamage` - 0 a building's level (target: the building's key), 1 goods lying there, 2 the day's making of them (target: the goods' key, `supplies`, `metal`...); damage in thousandths of a level or of goods. From 2026-12-03 |
 | `unit_mission` | `*unit order *province` | an air unit's or a fleet's order each time its kind or its province changes, at the hour's look: order `EUnitOrder`, 0 none - its end; the province it is for. A land unit's orders are its moves, which `unit_moved` keeps, and are not here (section 8). A unit made or in service as the record begins is told with its order where it has one. From 2026-12-03 |
 | `unit_carried` | `*unit *carrier boarded *province landing` | a land unit boarding (1) or getting off (0) a fleet or an air unit (section 2): the province it boarded from or came ashore in; landing 1 where it got off onto an enemy's ground - from the sea, or dropped. From 2026-12-03 |
+| `ship_hit` | `*battle *unit *ship` | an enemy ship a unit's fire took strength off in a battle beyond land (`CDamageTrace`), the ship by its brigade id: a row the first time it is hit in that battle - the record's battle, an engagement - however often after, told as the hit lands; the battle's pairs kept until it ends, and in the save while it is fought (section 5). What the Wiki counts ships hit from, each ship once over a battle or a unit's service: a ship's strength is its type's own pool - 100 in the base game, 110 to 200 by type in BlackICE - so no sum of points says how many ships. From 2026-12-04 |
 
 ## 4. In memory
 
@@ -227,6 +228,7 @@ openhoi_playthrough=
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	open_battle_dealt={ <battle> <unit> "<owner>" <side> <strength dealt> <organisation dealt> <strength taken> <organisation taken> ... }
 	open_bombing={ <battle> <unit> "<owner>" <kind> "<target>" <damage> ... }
+	open_ships_hit={ <battle> <unit> <ship> ... }
 	next_pocket=4
 	open_pockets={ p={ number=<pocket> country="<tag>" started=<hour> men=... encircler="<tag>" war=... named=<province>
 		first_provinces=... first_divisions=... first_men=... by_sea=yes provinces={ ... } units={ ... }
@@ -273,7 +275,9 @@ openhoi_playthrough=
   save is loaded to the game's own, one of a kind to a province at most - each of those battles' war and what its units
   have lost in it so far, and in one of another kind than land what each unit has dealt and taken in it and what its
   bombs have taken off (`OpenDealt`; `open_battle_dealt`, `open_bombing`, from 2026-12-03 - a save from before has none,
-  and a battle it was saved in writes what was dealt after the load alone), the month's losses not yet written, and **the
+  and a battle it was saved in writes what was dealt after the load alone), and the ships each unit's fire has hit in
+  each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`, from 2026-12-04), so that a ship hit before the
+  save and again after is told no second time, the month's losses not yet written, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
   last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
@@ -460,6 +464,15 @@ every read of the game (`modwindows.md`):
     and fuel lying; 345 boardings and 344 gettings off, five of them landings on an enemy's ground. Written again the
     same, word for word. The 1938 save of the build before read on this one: every table read, `unit_month`'s months
     nought in the two new columns, and written again longer by them.
+- **Ships hit** (`ship_hit`, 2026-12-04). The Wiki counts different ships from its rows, never a sum: the user's word,
+  "we'd rather remove numbers than show wrong ones". `tests/OpenHOI3.Tests/Sim/PlaythroughShipsHitTests.cs`: a ship told once in a battle however often hit, aircraft not
+  at all; a naval battle and a port strike each saved half fought - the ship hit before the save hit again after, and
+  another - told as without the load, row for row, the save written again the same. BlackICE (`"mod=BlackICE GitHub"`)
+  to 1 July 1937 with `hash`: 546 of 546 midnights the same as with `noplaythrough`, and as on the build of 3 December
+  before any of this record's work. Its save of 1 January 1937 155 bytes longer than the same game's on the build
+  before; of 1 July 1937, 40.30 MB, `ship_hit` 199 rows in 1 kB - 91 different ships - written again the same, word for
+  word. There a Spanish destroyer fleet's 14 rows are eight different ships, a Spanish wing's 14 nine: a sum of its
+  battles' would have said 14 for each.
 
 ## Not established
 

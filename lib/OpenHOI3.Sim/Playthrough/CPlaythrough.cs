@@ -94,6 +94,7 @@ public sealed class CPlaythrough
 		_bombing = Table("bombing", "*unit *$owner *province *battle $target kind damage");
 		_unitMission = Table("unit_mission", "*unit order *province");
 		_unitCarried = Table("unit_carried", "*unit *carrier boarded *province landing");
+		_shipHit = Table("ship_hit", "*battle *unit *ship");
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -575,6 +576,7 @@ public sealed class CPlaythrough
 		// So is one that dealt or took damage in a battle of another kind than land, with it (2026-12-03).
 		_battleLosses.Remove(combat, out var left);
 		_battleDealt.Remove(combat, out var dealtLeft);
+		_shipsHit.Remove(combat);
 		foreach (int unit in (left?.Keys ?? Enumerable.Empty<int>()).Union(dealtLeft?.Keys ?? Enumerable.Empty<int>()).OrderBy(id => id))
 		{
 			Dealt d = dealtLeft is not null && dealtLeft.TryGetValue(unit, out Dealt kept) ? kept : default;
@@ -1395,7 +1397,7 @@ public sealed class CPlaythrough
 
 	// ---- Damage dealt beyond land, bombing, missions, carrying (2026-12-03) -----------------------------------------
 
-	private readonly CPlaythroughTable _bombing, _unitMission, _unitCarried;
+	private readonly CPlaythroughTable _bombing, _unitMission, _unitCarried, _shipHit;
 
 	/// <summary>
 	/// What a unit dealt and took in a battle of another kind than land, until written with it: its owner and side as first
@@ -1403,6 +1405,13 @@ public sealed class CPlaythrough
 	/// a land battle's are kept - and what it took, organisation summed over its brigades.
 	/// </summary>
 	private record struct Dealt(int Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken);
+
+	/// <summary>
+	/// The enemy ships each unit's fire has hit in each battle being fought, as (unit, ship) - told once a battle in
+	/// <c>ship_hit</c> as the first hit lands, and kept until the battle ends so that it is told no second time
+	/// (2026-12-04).
+	/// </summary>
+	private readonly Dictionary<CCombat, HashSet<(int Unit, int Ship)>> _shipsHit = new(ReferenceEqualityComparer.Instance);
 
 	/// <summary>What each unit has dealt and taken in each battle of another kind than land being fought, by unit.</summary>
 	private readonly Dictionary<CCombat, Dictionary<int, Dealt>> _battleDealt = new(ReferenceEqualityComparer.Instance);
@@ -1421,12 +1430,14 @@ public sealed class CPlaythrough
 	private void ClearDealtAndMissions()
 	{
 		_battleDealt.Clear();
+		_shipsHit.Clear();
 		_shots.Clear();
 		_bombed.Clear();
 		_missions.Clear();
 		_missionsNow.Clear();
 		_reopenedDealt.Clear();
 		_reopenedBombing.Clear();
+		_reopenedShips.Clear();
 	}
 
 	private static bool Traced(CCombat battle) => battle.Kind != ECombatKind.Land && !battle.IsConvoyBattle;
@@ -1490,6 +1501,11 @@ public sealed class CPlaythrough
 			if (dealt > 0 || rattled > 0)
 			{
 				Count(state, shot.Battle, shot.Attacker, (d) => d with { StrengthDealt = d.StrengthDealt + dealt, OrganisationDealt = d.OrganisationDealt + rattled });
+				// A ship its fire took strength off is a ship it hit: told the first time in the battle, by its id.
+				if (dealt > 0 && unit.Kind == EUnitKind.Navy)
+				{
+					HitShip(state, shot.Battle, shot.Attacker, target);
+				}
 			}
 		}
 	}
@@ -1507,6 +1523,19 @@ public sealed class CPlaythrough
 			was = new Dealt(Tag(unit.Owner), battle.Attacker.Units.Contains(unit) ? 1 : 2, 0, 0, 0, 0);
 		}
 		units[unit.Id] = change(was);
+	}
+
+	/// <summary>A ship a unit's fire hit in a battle, told in <c>ship_hit</c> the first time it is in that battle.</summary>
+	private void HitShip(CGameState state, CCombat battle, CUnit attacker, CSubUnit ship)
+	{
+		if (!_shipsHit.TryGetValue(battle, out var hit))
+		{
+			_shipsHit[battle] = hit = new HashSet<(int, int)>();
+		}
+		if (hit.Add((attacker.Id, ship.Id)))
+		{
+			_shipHit.Add(state.TotalHours, Battle(state, battle), attacker.Id, ship.Id);
+		}
 	}
 
 	/// <summary>A unit's figures in a battle, taken out of what is kept: nothing where it has none.</summary>
@@ -1652,6 +1681,33 @@ public sealed class CPlaythrough
 	}
 
 	private readonly List<(int Battle, int Unit, string Owner, int Side, long StrengthDealt, long OrganisationDealt, long StrengthTaken, long OrganisationTaken)> _reopenedDealt = new();
+
+	/// <summary>
+	/// The ships each unit's fire has hit in the battles being fought, told already in <c>ship_hit</c>: each battle's
+	/// number, the unit and the ship, by battle, unit and ship - kept by a save, so that a ship hit before a save and again
+	/// after is told no second time (2026-12-04).
+	/// </summary>
+	public IReadOnlyList<(int Battle, int Unit, int Ship)> OpenShipsHit()
+	{
+		var hit = new List<(int, int, int)>();
+		foreach ((CCombat combat, int number) in _battles.OrderBy(pair => pair.Value))
+		{
+			if (_shipsHit.TryGetValue(combat, out var pairs))
+			{
+				hit.AddRange(pairs.OrderBy(p => p.Unit).ThenBy(p => p.Ship).Select(p => (number, p.Unit, p.Ship)));
+			}
+		}
+		return hit;
+	}
+
+	/// <summary>A save's open ships hit (<see cref="OpenShipsHit"/>), set back with its open damage as the record starts.</summary>
+	public void ReopenShipsHit(IEnumerable<(int Battle, int Unit, int Ship)> hit)
+	{
+		_reopenedShips.Clear();
+		_reopenedShips.AddRange(hit);
+	}
+
+	private readonly List<(int Battle, int Unit, int Ship)> _reopenedShips = new();
 	private readonly List<(int Battle, int Unit, string Owner, int Kind, string Target, long Damage)> _reopenedBombing = new();
 
 	private void SetDealtBack()
@@ -1681,7 +1737,20 @@ public sealed class CPlaythrough
 			}
 			done[(b.Unit, (EBombingDamage)b.Kind, b.Target)] = (Texts.Of(b.Owner), b.Damage);
 		}
+		// The ships hit already told in each battle being fought.
+		foreach (var s in _reopenedShips)
+		{
+			if (Of(s.Battle) is { } combat)
+			{
+				if (!_shipsHit.TryGetValue(combat, out var hit))
+				{
+					_shipsHit[combat] = hit = new HashSet<(int, int)>();
+				}
+				hit.Add((s.Unit, s.Ship));
+			}
+		}
 		_reopenedDealt.Clear();
 		_reopenedBombing.Clear();
+		_reopenedShips.Clear();
 	}
 }

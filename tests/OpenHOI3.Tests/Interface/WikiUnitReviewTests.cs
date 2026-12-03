@@ -121,7 +121,7 @@ public class WikiUnitReviewTests
 	private static List<string> Cells(CWikiTable table, int row) => table.Rows[row].Cells.Select(Says).ToList();
 
 	[Fact]
-	public void A_raid_on_ships_in_port_is_damage_to_ships_not_aircraft_shot_down()
+	public void A_raid_on_ships_in_port_is_told_as_ships_hit_not_aircraft_shot_down()
 	{
 		CGameState state = Game();
 		CCombat raid = Raid(state);
@@ -130,10 +130,11 @@ public class WikiUnitReviewTests
 
 		CWikiPage page = Page(state, 4);
 		Assert.DoesNotContain(page.Infobox, row => row.Label == "Shot down");
-		Assert.Equal("154.4 points", Says(page.Infobox.Single(row => row.Label == "Damage to ships").Value!));
+		Assert.Equal("1", Says(page.Infobox.Single(row => row.Label == "Ships hit").Value!));
 		CWikiSection dealt = page.Sections.Single(s => s.Heading == "Damage dealt");
-		Assert.Equal("Its fire did 154.4 points of damage to the enemy's ships in one fight.", Says(dealt.Blocks[0].Paragraph!));
-		Assert.Equal("Attacks on ships in port", Cells(dealt.Blocks[1].Table!, 0)[0]);
+		Assert.Equal("Its fire hit one ship in one fight.", Says(dealt.Blocks[0].Paragraph!));
+		// The points stay in the table, beside the ships.
+		Assert.Equal(new[] { "Attacks on ships in port", "1", "1", "154.4" }, Cells(dealt.Blocks[1].Table!, 0).Take(4));
 	}
 
 	[Fact]
@@ -146,8 +147,8 @@ public class WikiUnitReviewTests
 		End(state, raid);
 
 		var table = Page(state, 4).Sections.Single(s => s.Heading == "Damage dealt").Blocks[1].Table!;
-		Assert.Equal(new[] { "Attacks on ships in port", "1", "3.0" }, Cells(table, 0).Take(3));
-		Assert.Equal(new[] { "Attacks on aircraft on the ground", "1", "1.0" }, Cells(table, 1).Take(3));
+		Assert.Equal(new[] { "Attacks on ships in port", "1", "1", "3.0" }, Cells(table, 0).Take(4));
+		Assert.Equal(new[] { "Attacks on aircraft on the ground", "1", "–", "1.0" }, Cells(table, 1).Take(4));
 	}
 
 	[Fact]

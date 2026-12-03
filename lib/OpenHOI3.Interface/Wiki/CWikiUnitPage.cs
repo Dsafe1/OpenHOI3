@@ -139,6 +139,12 @@ public static class CWikiUnitPage
 		}
 		// Its record, as a commander's: its battles, won and lost by its camp; and the wars they were fought in.
 		AddRecord(r, page, byBattle.ToDictionary(p => p.Key, p => p.Value.Camp));
+		// The enemy ships its fire hit, and those it sank (a record from before ships hit were kept has the sunk alone).
+		long shipsHit = ShipsHit(r, id);
+		if (shipsHit > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SHIPS_HIT", "Ships hit"), Value = Plain(CWikiWords.Figure(shipsHit)) });
+		}
 		if (kills.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(CWikiWords.Figure(kills.Count)) });
@@ -181,14 +187,22 @@ public static class CWikiUnitPage
 			page.Lead.AddRange(Plain(men && totalShown > 0
 				? w.Text(byBattle.Count == 1 ? "WIKI_UNIT_FOUGHT_ONE" : "WIKI_UNIT_FOUGHT_N", byBattle.Count == 1 ? "It fought in $N$, losing $M$ in it. " : "It fought in $N$, losing $M$ in them. ",
 					("N", foughtIn), ("M", w.Counted(totalShown, "WIKI_N_MEN", "man", "men")))
-				: fleet && sankAll + lostAll > 0
-					? w.Text("WIKI_FLEET_FOUGHT", "It fought in $N$, $WHAT$. ", ("N", foughtIn), ("WHAT", string.Join(w.Text("WIKI_LIST_AND", " and "),
-						new[] { sankAll > 0 ? w.Text("WIKI_SINKING", "sinking $N$", ("N", w.Counted(sankAll, "WIKI_N_SHIPS", "ship", "ships"))) : "",
-							lostAll > 0 ? w.Text("WIKI_LOSING_OF_ITS_OWN", "losing $N$ of its own", ("N", w.Count(lostAll))) : "" }.Where(x => x.Length > 0))))
+				: fleet && sankAll + lostAll + shipsHit > 0
+					? w.Text("WIKI_FLEET_FOUGHT", "It fought in $N$, $WHAT$. ", ("N", foughtIn), ("WHAT", ListOf(w,
+						// "hitting 41 ships, sinking five and losing two of its own": the ships named once.
+						new[] { shipsHit > 0 ? w.Text("WIKI_HITTING", "hitting $N$", ("N", w.Counted(shipsHit, "WIKI_N_SHIPS", "ship", "ships"))) : "",
+							sankAll > 0 ? shipsHit > 0 ? w.Text("WIKI_SINKING_COUNT", "sinking $N$", ("N", w.Count(sankAll)))
+								: w.Text("WIKI_SINKING", "sinking $N$", ("N", w.Counted(sankAll, "WIKI_N_SHIPS", "ship", "ships"))) : "",
+							lostAll > 0 ? w.Text("WIKI_LOSING_OF_ITS_OWN", "losing $N$ of its own", ("N", w.Count(lostAll))) : "" }.Where(x => x.Length > 0).ToList())))
 					: w.Text("WIKI_UNIT_FOUGHT_ONLY", "It fought in $N$. ", ("N", foughtIn))));
 		}
 		// A wing's sinkings, and a fleet's that fought no battle - a fleet's in battle are its battles' sentence.
-		if ((air || byBattle.Count == 0) && kills.Count > 0)
+		if (air && shipsHit > 0)
+		{
+			// The ships its attacks hit, with those it sank: "Its fire hit 23 ships and sank two."
+			page.Lead.AddRange(HitAndSank(r, shipsHit, kills, gone < 0));
+		}
+		else if ((air || byBattle.Count == 0) && kills.Count > 0)
 		{
 			page.Lead.AddRange(Sank(r, kills, gone < 0));
 		}
@@ -640,6 +654,45 @@ public static class CWikiUnitPage
 	/// in the record's first week, as the AI's first days shape its forces: not worth a row.
 	/// </summary>
 	public static bool Passing(CWikiRecord r, long from, long to) => to >= 0 && r.AtStart(from) && to < r.Began + 7 * OpenHOI3.Sim.CGameState.HoursPerDay;
+
+	/// <summary>Phrases as English lists them: "a", "a and b", "a, b and c".</summary>
+	private static string ListOf(CWikiWords w, List<string> parts) => parts.Count == 0 ? ""
+		: string.Join(", ", parts.Take(parts.Count - 1)) + (parts.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + parts[^1];
+
+	/// <summary>
+	/// The different enemy ships a unit's fire hit (<c>ship_hit</c>, from 2026-12-04): each ship once, however often and in
+	/// however many battles it was hit - over the engagements given, or over its whole service. Nought for a record from
+	/// before, which has none of its rows.
+	/// </summary>
+	public static long ShipsHit(CWikiRecord r, int id, ICollection<int>? engagements = null)
+	{
+		CPlaythroughTable hit = r.T("ship_hit");
+		return hit.Where(CWikiRecord.C(hit, "unit"), id)
+			.Where(row => engagements is null || engagements.Contains(hit[row, CWikiRecord.C(hit, "battle")]))
+			.Select(row => hit[row, CWikiRecord.C(hit, "ship")]).Distinct().Count();
+	}
+
+	/// <summary>
+	/// A wing's ships hit and sunk in its lead: "Its fire hit 23 ships and sank two." - one sunk named, "and sank one,
+	/// 'Thor' HSK-4, on 26 December 1942"; still in service, "has hit".
+	/// </summary>
+	public static List<CWikiRun> HitAndSank(CWikiRecord r, long shipsHit, List<int> kills, bool still)
+	{
+		CWikiWords w = r.Words;
+		string hit = w.Counted(shipsHit, "WIKI_N_SHIPS", "ship", "ships");
+		if (kills.Count == 0)
+		{
+			return Plain(still ? w.Text("WIKI_WING_HAS_HIT", "Its fire has hit $N$. ", ("N", hit)) : w.Text("WIKI_WING_HIT", "Its fire hit $N$. ", ("N", hit)));
+		}
+		if (kills.Count == 1)
+		{
+			CPlaythroughTable sunk = r.T("ship_sunk");
+			return w.Runs("WIKI_WING_HIT_SANK_ONE", "Its fire hit $N$ and sank one, $SHIP$, on $DATE$. ", ("N", Plain(hit)),
+				("SHIP", Ship(r, sunk[kills[0], CWikiRecord.C(sunk, "brigade")])), ("DATE", Plain(w.Date(sunk.Hours[kills[0]]))));
+		}
+		return Plain(still ? w.Text("WIKI_WING_HAS_HIT_SUNK", "Its fire has hit $N$ and sunk $M$. ", ("N", hit), ("M", w.Count(kills.Count)))
+			: w.Text("WIKI_WING_HIT_SANK", "Its fire hit $N$ and sank $M$. ", ("N", hit), ("M", w.Count(kills.Count))));
+	}
 
 	/// <summary>A camp's side in a battle, as a table's cell gives it: those who attacked first, or those attacked.</summary>
 	public static string Side(CWikiWords w, int camp) => camp == 1 ? w.Text("WIKI_ATTACKING", "Attacking") : w.Text("WIKI_DEFENDING", "Defending");
@@ -1592,7 +1645,7 @@ public static class CWikiUnitPage
 		CPlaythroughTable units = r.T("battle_unit");
 		// Each fight: what its fire hit, its battles, what it dealt, and what it lost there by battle - shown a battle at a
 		// time and added up, as the battles' table shows them, so that the two agree.
-		var fights = new Dictionary<string, (EDealtOn On, HashSet<int> Battles, long Dealt, Dictionary<int, long> Lost)>();
+		var fights = new Dictionary<string, (EDealtOn On, HashSet<int> Battles, long Dealt, Dictionary<int, long> Lost, HashSet<int> ShipEngagements)>();
 		var order = new List<string>();
 		foreach (int row in units.Where(CWikiRecord.C(units, "unit"), id))
 		{
@@ -1609,13 +1662,19 @@ public static class CWikiUnitPage
 			long all = hit.Values.Sum();
 			var shares = all > 0 ? hit.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Select(p => (On: p.Key, Dealt: dealt * p.Value / all)).ToList()
 				: new List<(EDealtOn On, long Dealt)> { (Usual(battleKind, side), dealt) };
+			// The ships it hit in the engagement (ship_hit, from 2026-12-04) go with its share on ships.
+			int shipsShare = Math.Max(0, shares.FindIndex(s => s.On == EDealtOn.Ships));
 			for (int i = 0; i < shares.Count; i++)
 			{
 				string fight = FightOf(w, battleKind, side, shares[i].On)!;
 				if (!fights.TryGetValue(fight, out var was))
 				{
-					was = (shares[i].On, new HashSet<int>(), 0, new Dictionary<int, long>());
+					was = (shares[i].On, new HashSet<int>(), 0, new Dictionary<int, long>(), new HashSet<int>());
 					order.Add(fight);
+				}
+				if (i == shipsShare)
+				{
+					was.ShipEngagements.Add(engagement);
 				}
 				int battle = r.BattleOf(engagement);
 				was.Battles.Add(battle);
@@ -1624,7 +1683,7 @@ public static class CWikiUnitPage
 				{
 					was.Lost[battle] = was.Lost.GetValueOrDefault(battle) + lost;
 				}
-				fights[fight] = (was.On, was.Battles, was.Dealt + shares[i].Dealt, was.Lost);
+				fights[fight] = (was.On, was.Battles, was.Dealt + shares[i].Dealt, was.Lost, was.ShipEngagements);
 			}
 		}
 		if (!fights.Values.Any(f => DealtText(w, f.On, f.Dealt) is not null))
@@ -1642,30 +1701,49 @@ public static class CWikiUnitPage
 		{
 			said.Add(w.Text("WIKI_DEALT_TROOPS", "cost the enemy's troops $N$ in $B$", ("N", men), ("B", w.Counted(troops.Battles, "WIKI_N_ATTACKS", "attack", "attacks"))));
 		}
-		if (on.TryGetValue(EDealtOn.Ships, out var ships) && DealtText(w, EDealtOn.Ships, ships.Dealt) is { } points)
+		// Ships are told as ships hit, a ship's strength being a pool of its type's that no count of points turns into ships;
+		// an older record, which kept no ships hit, tells none here - its sinkings are the lead's - its points the table's.
+		long shipsHitAll = ShipsHit(r, id);
+		if (shipsHitAll > 0)
 		{
-			said.Add(w.Text("WIKI_DEALT_SHIPS", "did $N$ of damage to the enemy's ships in $B$", ("N", points), ("B", w.Counted(ships.Battles, "WIKI_N_FIGHTS", "fight", "fights"))));
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SHIP_DAMAGE", "Damage to ships"), Value = Plain(points) });
+			said.Add(w.Text("WIKI_DEALT_SHIPS_HIT", "hit $N$ in $B$", ("N", w.Counted(shipsHitAll, "WIKI_N_SHIPS", "ship", "ships")),
+				("B", w.Counted(on.TryGetValue(EDealtOn.Ships, out var ships) ? ships.Battles : 0, "WIKI_N_FIGHTS", "fight", "fights"))));
 		}
-		string list = string.Join(", ", said.Take(said.Count - 1)) + (said.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + said[^1];
 		var section = new CWikiSection(w.Text("WIKI_SECTION_DAMAGE_DEALT", "Damage dealt"));
-		section.Text(Plain(w.Text("WIKI_DEALT_LEAD", "Its fire $LIST$.", ("LIST", list))));
+		if (said.Count > 0)
+		{
+			string list = string.Join(", ", said.Take(said.Count - 1)) + (said.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + said[^1];
+			section.Text(Plain(w.Text("WIKI_DEALT_LEAD", "Its fire $LIST$.", ("LIST", list))));
+		}
 		// Its own losses as the battles' table shows them, a battle at a time: men for an army's unit, tenths of a point for a
 		// wing, whole points for a fleet.
 		bool wing = kind == EUnitKind.Air, fleet = kind == EUnitKind.Navy;
 		long ShownLost(Dictionary<int, long> lost) => lost.Values.Sum(s => fleet ? s / 1000 : wing ? s / 100 : CWikiRecord.Men(s));
 		string LostCell(long shown) => shown == 0 ? "–" : wing ? $"{CWikiWords.Figure(shown / 10)}.{shown % 10}" : CWikiWords.Figure(shown);
 		var table = new CWikiTable { Fit = true };
-		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FIGHT", "Fight"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true),
-			(w.Text("WIKI_COL_DEALT", "Damage dealt"), true), (fleet || wing ? w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost") : w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_FIGHT", "Fight"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true) });
+		if (shipsHitAll > 0)
+		{
+			table.Columns.Add((w.Text("WIKI_COL_SHIPS_HIT", "Ships hit"), true));
+		}
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DAMAGE", "Damage"), true),
+			(fleet || wing ? w.Text("WIKI_COL_STRENGTH_LOST", "Strength lost") : w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
 		foreach (string fight in order)
 		{
 			var f = fights[fight];
-			table.Rows.Add((new List<List<CWikiRun>> { Plain(fight), Plain(CWikiWords.Figure(f.Battles.Count)), Plain(DealtCell(f.On, f.Dealt)),
-				Plain(LostCell(ShownLost(f.Lost))) }, false));
+			var cells = new List<List<CWikiRun>> { Plain(fight), Plain(CWikiWords.Figure(f.Battles.Count)) };
+			if (shipsHitAll > 0)
+			{
+				// The different ships it hit in the fight's engagements, each once.
+				long ships = f.ShipEngagements.Count > 0 ? ShipsHit(r, id, f.ShipEngagements) : 0;
+				cells.Add(Plain(ships > 0 ? CWikiWords.Figure(ships) : "–"));
+			}
+			cells.Add(Plain(DealtCell(f.On, f.Dealt)));
+			cells.Add(Plain(LostCell(ShownLost(f.Lost))));
+			table.Rows.Add((cells, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DEALT",
-			"Damage dealt: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them - men against troops, a hundred to a point of strength; points of strength against aircraft and ships.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAMAGE",
+			"Damage: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them - men against troops, a hundred to a point of strength; points of the strength of the aircraft and ships it hit, which their types hold in pools of their own and no count of ships.") });
 		page.Sections.Add(section);
 	}
 
