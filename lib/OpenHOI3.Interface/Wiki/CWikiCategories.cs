@@ -184,8 +184,15 @@ public sealed class CWikiCategories
 	// ---- Members ----------------------------------------------------------------------------------------------------
 
 	/// <summary>A category's members, weightiest first (<see cref="Weight"/>); none for a key of no category or none held.</summary>
-	public IReadOnlyList<CWikiAddress> Members(string key) => GroupOf(key) is { } group && Title(key) is not null
-		&& Built(group).Members.TryGetValue(key, out var list) ? list : Array.Empty<CWikiAddress>();
+	public IReadOnlyList<CWikiAddress> Members(string key)
+	{
+		// A trait's category typed in another case is the trait's own, which its members are kept under.
+		if (TraitOf(key) is { } trait)
+		{
+			key = "traits-" + trait.Key;
+		}
+		return GroupOf(key) is { } group && Title(key) is not null && Built(group).Members.TryGetValue(key, out var list) ? list : Array.Empty<CWikiAddress>();
+	}
 
 	/// <summary>The keys of the categories a page is in, in the order its line lists them.</summary>
 	public IReadOnlyList<string> KeysOf(CWikiAddress page)
