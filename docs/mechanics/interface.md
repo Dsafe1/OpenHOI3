@@ -927,7 +927,9 @@ never the font's own letters. So:
   forced, at full hinting, puts upright strokes on whole pixels and is a little sharper, but moves letters off their
   places - "t raded away" in a tooltip. Subpixel antialiasing for an LCD is sharper across on a screen of that layout,
   with coloured fringes, and wrong on any other. No setting brings an outline of 11 pixels near the original's glyphs,
-  which were drawn for the pixel grid.
+  which were drawn for the pixel grid. Drawing a small font from its own glyph texture while the canvas is shown a unit
+  to a pixel - nothing enlarged, the stand-in at any other scale - was built behind a developer's switch and shown the
+  same day, and the maintainer declined it: the stand-ins stay, as the settled decision has them.
 - The adjustments between particular pairs of letters that a descriptor lists are not
   read; a typeface has its own, and a large font drawn from its glyphs has none.
 - **A text box set to the text it already shows does nothing.** `confirmed` So a screen
