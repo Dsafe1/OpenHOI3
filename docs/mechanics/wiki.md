@@ -707,10 +707,22 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   blocks under it; a fold inside another fold's blocks is drawn a step in, 16 at the normal size, with all it holds, so
   that a tree of them - an order of battle - reads as one;
 - a **table** with `Cap` shows that many rows - after its sort - and "Show all N" under it, "Show fewer" once open; a
-  total row stays last however it is sorted; a `Fit` table is as wide as its words, which never wrap; a table with no
-  rows is not drawn. A table shown with more than 100 rows - a war's every battle, "Show all 1,017" - draws only the
-  rows in sight, each one line high, its cells not wrapped (the library's list clipper): the 2,720 battles of the 1942
-  save's war, every table of them open, took 7.8 ms a frame to draw and take 0.2 ms (a debug build). A cell's text and
+  total row stays last however it is sorted; a `Fit` table is as wide as its words while the page has room for them;
+  a table with no rows is not drawn. **Every column's width is worked out from every row** (`NaturalWidths`,
+  `ColumnWidths`) and set fixed each frame: figures as wide as their widest; each word column but the widest as wide as
+  its words up to three tenths of the room, the widest - a trait's effects - what is left, a third of the room at least
+  (the others giving way by their widths), wrapping where it must; a table not fitted then fills the page. A cell is
+  measured as it is drawn: bold where it is, a flag only where its picture is, an entry's triangle. Until 2026-12-03 the library fitted a column to the rows drawn, so a long
+  table's columns moved as it scrolled, a table took the widths of the one drawn in its place on the page before, and a
+  fitted table's long words ran off the page (the maintainer's, on the traits: "keep the sizes stable while scrolling
+  and have the lines wrap when too long"). A table shown with more than 100 rows - a war's every battle, "Show all
+  1,017", every trait - draws only the rows in sight, wrapped as any other: each row's height as last drawn is kept for
+  the page's width and the text size, a row not yet drawn taken as high as its widest cell's lines at its column's
+  width, and the rows out of sight above and below stand as one empty row each, the rows striped by their place, not
+  the library's count; find follows the place it goes to until it stands still, rows above it taking their heights as
+  they are first drawn. It had been the library's list clipper, which needs
+  rows of one height, so its cells did not wrap. The 343 traits of BlackICE's 1942 save, every row open, draw in 0.1 ms
+  a frame. A cell's text and
   a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
   and a sorted one has an arrow drawn, not a glyph;
 - a **strip of maps** (`CWikiMapStrip`, an encirclement's): its frames one under another, each four fifths of the
