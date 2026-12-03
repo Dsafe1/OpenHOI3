@@ -89,9 +89,22 @@ toggle, and so clears the selection then; opened over the map it leaves the sele
 2026-11-14, on a report from testing that the selection stayed; until then a screen opened over
 it and the deploy menu stayed open.
 
-**A screen stands over an event's window and a message's popup**, as the original was watched doing on
-2026-10-14: they come up under it, over the map and the panels, and the top bar stands over all of them. Not read:
-where the original keeps them, so the order of the rest is ours.
+**A screen is raised over every window as it opens, and nothing keeps it there.** `confirmed` (read
+2026-12-03, `reversing/findings/FINDINGS-guistatic.md`, section 6.5): the toggle raises the screen's two
+windows - the strip, then the screen - just before it shows them, and then, whether it opened a screen
+or shut one, the offers' icons and the top bar. The original draws its windows in the order each was
+last raised, so:
+
+- **an event's window that was up is under the screen**, as the original was watched doing on
+  2026-10-14;
+- **an event's window made while the screen is up is over it**, and over the top bar, until a screen
+  is next opened - what the user reported on 2026-12-03 of an event a decision fires: in front of the
+  diplomacy screen, and behind it once the screen was shut and opened again (`events.md`, section 10);
+- **a message's popup is under the screen either way**: it is sent behind every window as it is made
+  (`messages.md`, section 4).
+
+The Statistics is made anew each time it opens, and so stands over every window too. Until 2026-12-03
+an event's window always came up under the screens here.
 
 ## 5. Ours
 

@@ -82,6 +82,16 @@ own, at the window's place and then **10 to the right and 10 down for each befor
 count going back to nought after ten, so they cascade over eleven places. A place whose window would
 cross the screen's right or bottom edge is moved to the screen's size less 10 (`CPopupPlacement.Place`).
 
+**What looks wrong and is built so: a popup comes up under every window there is** (read 2026-12-03,
+`reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`). The original sends a popup's window
+behind all the others as it builds it - so a new popup stands **under the older popups**, the cascade
+running down and right underneath; **under an event's window**; under the panels and the bottom bar where
+it is dragged onto them; and, where a country screen is up, under the screen and the picture behind it,
+unseen until the screen is shut - a `pausepopup` among them, which stops the clock all the same. Nothing
+raises it afterwards. Built so: the popups are the lowest thing in the HUD, each new one the lowest of
+them (`CMessagePopups.Open`). The four types left from EU3 that are raised instead are in no file of the
+game's. Until 2026-12-03 a popup stood over the panels and the older popups, by our choice.
+
 **What looks wrong and is built so: a popup taller than the screen cannot be seen, and still takes the keys.**
 The window crosses the bottom edge, so its corner is put ten above the bottom and all of it but that strip is off
 the screen - while its buttons hear their shortcuts as any popup's do. With a mod whose technologies do hundreds
@@ -231,7 +241,7 @@ the text growing as it fades.
 - ~~What colour `§b` is in the original's table for the popup's fonts; here it is black, as everywhere
   (`CTextColours`, `docs/compatibility.md`, entry 5).~~ The font's own `color_override`, else the shared
   `colorcodes` table, as everywhere since 2026-11-19 (`interface.md`, section 6): black in both games.
-- Which popup draws on top of which.
+- ~~Which popup draws on top of which.~~ The older over the newer, read 2026-12-03 (section 4).
 - Whether the first post of the government is a placeholder, which the variables begin after.
 
 ## 9. A battle's message and its popup, and an election's

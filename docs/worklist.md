@@ -2264,6 +2264,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Which window stands over which is built for the event's window, the popup and the country screens only**
+  (2026-12-03; `mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The
+  original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two
+  places where that shows: a new event's window stands under the offers' icons and the menu, where the original
+  has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
+  the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
+  **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
 - **Where the original leaves a headquarters off the ship is not read** (2026-12-03): the user, from play, says the
   original never carries a corps or higher - sent into a sea it ends up standing in the sea province, not aboard - while
   the fact base's reading of the boarding test and the load order lets any land unit pass. Here a headquarters boards in

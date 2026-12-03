@@ -9,7 +9,8 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The popups of messages, none queued: each stands at its window's place, 10 further right and down
-/// for each before it and 40 down, the count going back to nought after ten - and a place whose window
+/// for each before it and 40 down, the count going back to nought after ten, <b>each new one under those that
+/// stand</b> - and a place whose window
 /// would cross the screen's right or bottom edge is moved to the screen's size less 10, as the
 /// original's is - which leaves it off the screen with its buttons still hearing Enter and Escape; an enhanced game's
 /// fix keeps it on (<see cref="CPopupPlacement"/>). See <c>docs/mechanics/messages.md</c>, section 4.
@@ -59,6 +60,8 @@ public sealed partial class CMessagePopups : Control
 		popup.Goto = Goto;
 		popup.SettingsAsked += OpenSettings;
 		AddChild(popup);
+		// Under the popups that stand: the original sends each new popup's window behind every other window.
+		MoveChild(popup, 0);
 		if (popup.Window is not { } window)
 		{
 			return;

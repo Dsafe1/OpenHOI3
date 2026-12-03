@@ -8,12 +8,57 @@ using OpenHOI3.Sim.Events;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// A window for each of the player's open events, the newest on top, each going when its event is
-/// answered. See <c>docs/mechanics/events.md</c>, section 10.
+/// A window for each of the player's open events, each going when its event is answered. <b>A window comes up over
+/// everything that stands</b> - an open country screen and the top bar with it - <b>and a screen opened afterwards goes
+/// over it</b>, as the original's do, where each window is drawn in the order it was last raised. So the windows stand
+/// in three places of the HUD, the newest on top in each: <see cref="OverBar"/>, where each comes up; <see
+/// cref="OverScreens"/>, under the top bar, once a country screen has been shut since; and this node, under the screens,
+/// once one has been opened since. See <c>docs/mechanics/events.md</c>, section 10.
 /// </summary>
 public sealed partial class CEventWindows : Control
 {
 	private readonly Dictionary<COpenEvent, CEventWindowView> _shown = new();
+
+	/// <summary>The windows that stand over the country screens and under the top bar; the session puts it there.</summary>
+	public Control OverScreens { get; } = Band("EventWindowsOverScreens");
+
+	/// <summary>The windows nothing has been raised over yet, over the top bar too; the session puts it there.</summary>
+	public Control OverBar { get; } = Band("EventWindowsOverBar");
+
+	private static Control Band(string name)
+	{
+		var band = new Control { Name = name, MouseFilter = MouseFilterEnum.Ignore };
+		band.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		return band;
+	}
+
+	/// <summary>
+	/// A country screen or the Statistics has come up: it is raised over every window there is, the top bar then over it,
+	/// so every event's window is under the screens from here on.
+	/// </summary>
+	public void ScreenOpened()
+	{
+		Lower(OverScreens, this);
+		Lower(OverBar, this);
+	}
+
+	/// <summary>A country screen was shut by its toggle, which raises the top bar again: over the windows that stood over it.</summary>
+	public void ScreenShut()
+	{
+		Lower(OverBar, OverScreens);
+	}
+
+	/// <summary>The windows of one place put on top of another's, in the order they stood in.</summary>
+	private static void Lower(Control from, Control to)
+	{
+		foreach (Node window in from.GetChildren())
+		{
+			window.Reparent(to, keepGlobalTransform: false);
+		}
+	}
+
+	/// <summary>Where a window comes up: over everything, or here where the session has not placed the other two.</summary>
+	private Control Newest => OverBar.IsInsideTree() ? OverBar : this;
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private CCountry _player = null!;
@@ -72,7 +117,7 @@ public sealed partial class CEventWindows : Control
 			var view = new CEventWindowView { Chosen = option };
 			view.Setup(_context, _simulation, new COpenEvent(answered, scope, _player.Tag, hour, hour));
 			view.Place = Place;
-			AddChild(view);
+			Newest.AddChild(view);
 			_context.Sounds?.Play(MessageSound);
 		});
 	}
@@ -90,7 +135,7 @@ public sealed partial class CEventWindows : Control
 				var view = new CEventWindowView();
 				view.Setup(_context, _simulation, waiting);
 				view.Place = Place;
-				AddChild(view);
+				Newest.AddChild(view);
 				_shown[waiting] = view;
 				// Each window shown sounds the message on a voice of its own, so that two at once are heard over each other -
 				// the original's plain play (docs/mechanics/sound.md, section 7).

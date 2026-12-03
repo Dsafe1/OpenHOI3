@@ -1098,14 +1098,25 @@ public partial class CSession : Node
 			offers.Setup(gui, _simulation, Player.Tag);
 			layer.AddChild(offers);
 
-			// An event's windows and the message popups come up over the map and the panels, and under the four
-			// screens the top bar opens - the original's, by an account of it on 2026-10-14
-			// (docs/mechanics/countryviews.md).
+			// An event's window comes up over everything, an open country screen with it, and a screen opened afterwards
+			// goes over it: the original draws its windows in the order each was last raised (docs/mechanics/countryviews.md,
+			// section 4). So the windows have three places - under the screens here, under the top bar, and over it, the
+			// last placed once the mod's pages are (below).
 			_events = new CEventWindows();
 			_events.Setup(gui, _simulation, Player);
 			_events.Shows = () => Net is not { Primary: false };
 			layer.AddChild(_events);
 			layer.MoveChild(_events, _production!.GetIndex());
+			layer.AddChild(_events.OverScreens);
+			layer.MoveChild(_events.OverScreens, (_alerts ?? (Node?)_outliner ?? _topBar).GetIndex());
+			layer.AddChild(_events.OverBar);
+			layer.MoveChild(_events.OverBar, offers.GetIndex());
+			CEventWindows events = _events;
+			if (_statistics is not null)
+			{
+				// The Statistics is made anew as it opens, and so over every window that stood.
+				_statistics.Opening += events.ScreenOpened;
+			}
 
 			System.Func<string, Texture2D?> pictureOf = PictureLookup(gui);
 
@@ -1172,10 +1183,11 @@ public partial class CSession : Node
 				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag);
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
-				// which a page's opener on the production screen had covered.
+				// which a page's opener on the production screen had covered - and under an event's window that came up
+				// over the screen, whose place is just under the offers'.
 				if (offers is not null)
 				{
-					layer.MoveChild(_nativePages, offers.GetIndex());
+					layer.MoveChild(_nativePages, (_events?.OverBar ?? (Node)offers).GetIndex());
 				}
 			}
 			// A playback's bar: that it is one, the country looked through, and the choice of another (docs/replay.md,
@@ -1266,7 +1278,9 @@ public partial class CSession : Node
 			popups.Setup(gui, _simulation);
 			popups.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.PopupsOnScreen);
 			layer.AddChild(popups);
-			layer.MoveChild(popups, _production.GetIndex());
+			// Under every window of the interface, the bottom bar and the picture behind a country screen with them: the
+			// original sends a popup's window behind all the others as it is made (docs/mechanics/messages.md, section 4).
+			layer.MoveChild(popups, 0);
 			CCountryTag player = Player.Tag;
 			// A message is made from the game where the game raises it - on the hours' thread while they run beside the
 			// frame - and shown on this one once they are collected. One whose type pauses stops the top speed's run of hours
@@ -1731,6 +1745,8 @@ public partial class CSession : Node
 		if (view.IsOpen)
 		{
 			view.Close();
+			// The toggle raises the top bar on either path: back over an event's window that came up over it.
+			_events?.ScreenShut();
 			_mapView.ClearSelection();
 			return;
 		}
@@ -1743,6 +1759,8 @@ public partial class CSession : Node
 			}
 		}
 		view.Open();
+		// A screen is raised over every window as it opens, an event's that stood among them (countryviews.md, section 4).
+		_events?.ScreenOpened();
 		_mapView.ClearSelection();
 	}
 

@@ -223,8 +223,23 @@ is by the start; every one in the base game's and Their Finest Hour's history is
 
 The window is **`EventWindow`** - or **`Event_Province_Window`** where the event's scope has a
 province, whatever kind of event it is - from the interface files, where the file puts it. Several
-open events have a window each, at the same place; the newest on top. *Ours*: the order the original
-draws them in was not read.
+open events have a window each, at the same place; the newest on top.
+
+**A window comes up over everything, and a country screen opened afterwards goes over it** (read
+2026-12-03, `reversing/findings/FINDINGS-guistatic.md`, section 6.5; `confirmed`, and as the user saw
+the original do it: an event a decision fires stands in front of the diplomacy screen, and behind it
+once the screen has been shut and opened again). The original draws its windows in the order each
+was last raised. An event's window is made as a window of its own, last of all - over an open
+country screen, the top bar, every panel and every other event's window. Nothing moves it
+afterwards; what changes is what is raised over it: a country screen as it opens, or the Statistics,
+and with either the offers' icons and the top bar; and the offers' icons and the top bar alone as a
+screen is shut. Built so, in three places of the HUD (`CEventWindows`): a window comes up over the
+top bar, goes under it once a screen has been shut, and under the screens once one has been opened.
+A message's popup goes the other way, under everything (`messages.md`, section 4). *Ours*: the
+offers' icons, the menu and what else the session keeps on top stay over a new window, where the
+original has it over the icons too until the next screen is opened or shut; and a window a screen
+has been opened over is under the panels here from then on, where the original leaves it over
+those made before it.
 
 | element | what it shows |
 | --- | --- |
