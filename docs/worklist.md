@@ -2257,6 +2257,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Where the original leaves a headquarters off the ship is not read** (2026-12-03): the user, from play, says the
+  original never carries a corps or higher - sent into a sea it ends up standing in the sea province, not aboard - while
+  the fact base's reading of the boarding test and the load order lets any land unit pass. Here a headquarters boards in
+  both games on the user's word (`compatibility.md`, entry 46), so the reading is wanted only to undo that or to say in
+  the entry which step it is - the march into a sea, or the putting aboard itself.
 - **A unit's file saying what the unit is to the AI: built, and BlackICE's first types say so** (2026-12-01,
   `mechanics/units.md`, sections 10 to 10.2; `enhanced.md`, *Asked for*, which holds the decisions). What is left:
   **BlackICE's own declarations**: its aircraft and its ships are written and committed in the mod, 180 unit files,

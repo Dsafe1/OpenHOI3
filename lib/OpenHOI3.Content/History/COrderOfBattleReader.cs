@@ -54,7 +54,7 @@ public static class COrderOfBattleReader
 	/// </summary>
 	private static readonly HashSet<string> UnitKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
-		"id", "path", "track", "previous", "movement_progress", "retreat", "possible_retreat", "disengage",
+		"id", "track", "retreat", "possible_retreat", "disengage",
 		"arrow_state", "start_date", "end_date", "was_paradropped", "supplies", "fuel", "dig_in", "attack_delay",
 		"combat_hours", "can_upgrade", "can_reinforce", "is_prioritized", "plan", "expeditionary_owner",
 		"expeditionary_date", "aggression_enabled", "aggression_setting", "country_intel", "target", "parent",
@@ -182,6 +182,7 @@ public static class COrderOfBattleReader
 				reading.Add(entry.Line, $"'{entry.Key}' is a key that is not understood");
 			}
 		}
+		made.AddRange(Embark(reading, country, made));
 		state.LastUnitId = reading.LastId;
 		if (toPlace.Count > 0)
 		{
@@ -427,6 +428,14 @@ public static class COrderOfBattleReader
 					reading.Add(entry.Line, $"'{entry.Key}' is a key that is not understood");
 				}
 			}
+			// None of the base game's or BlackICE's start files puts a unit aboard; a mod's may.
+			foreach (CUnit passenger in Embark(reading, country, country.Units))
+			{
+				if (passenger.Name.Length == 0)
+				{
+					unnamed?.Add((country, passenger));
+				}
+			}
 		}
 
 		// Each lent unit on its lender's list, in the order the files were read, as a save's reader puts them.
@@ -497,6 +506,64 @@ public static class COrderOfBattleReader
 
 	private static string NowhereReport(CCountry country, CUnit unit) =>
 		$"{country.Tag}'s unit '{unit.Name}' at the top of the order of battle has no location and was left out";
+
+	/// <summary>
+	/// The land units one file put aboard a fleet or an aeroplane, each added to the top of its country's units after the
+	/// file's own, in the order their blocks closed, and put on its carrier's list - as a save's reader puts a passenger
+	/// whose save names no superior (<see cref="Saves.CSaveUnitReader.Finish"/>): aboard a fleet it stages nowhere. One with
+	/// no location is left out, as a unit at the file's top is; one whose carrier was left out goes with it, unreported.
+	/// Answers the passengers put aboard. See <c>docs/mechanics/units.md</c>, "A file of units as a game runs".
+	/// </summary>
+	/// <param name="kept">The units at the file's top that were kept.</param>
+	private static List<CUnit> Embark(CReading reading, CCountry country, IEnumerable<CUnit> kept)
+	{
+		var carriers = new Dictionary<CUnit, CUnit>();
+		foreach ((CUnit passenger, CUnit carrier, _) in reading.Passengers)
+		{
+			carriers[passenger] = carrier;
+		}
+		var tops = new HashSet<CUnit>(kept);
+		// Kept where it is under a kept unit at the file's top, or aboard - with a place of its own - something kept.
+		bool IsKept(CUnit unit)
+		{
+			for (CUnit? at = unit; at is not null;)
+			{
+				if (tops.Contains(at))
+				{
+					return true;
+				}
+				at = at.Parent ?? (at.Location != 0 ? carriers.GetValueOrDefault(at) : null);
+			}
+			return false;
+		}
+
+		var embarked = new List<CUnit>();
+		foreach ((CUnit passenger, CUnit carrier, int line) in reading.Passengers)
+		{
+			if (!IsKept(carrier))
+			{
+				continue;
+			}
+			if (passenger.Location == 0)
+			{
+				reading.Add(line, $"{country.Tag}'s unit '{passenger.Name}' aboard '{carrier.Name}' has no location and was left out");
+				continue;
+			}
+			country.Units.Add(passenger);
+			embarked.Add(passenger);
+			if (carrier.Kind == EUnitKind.Navy)
+			{
+				Sim.Transport.CTransport.Board(carrier, passenger);
+				passenger.Staging = 0;
+			}
+			else
+			{
+				Sim.Transport.CAirTransport.Board(carrier, passenger);
+			}
+		}
+		reading.Passengers.Clear();
+		return embarked;
+	}
 
 	/// <summary>A finished unit waiting to be placed, in the original's save keys.</summary>
 	private const string UnitDeployment = "unit_deployment";
@@ -575,6 +642,12 @@ public static class COrderOfBattleReader
 
 		/// <summary>Where a new game is told the units it names as it is entered, in the order the original lists them.</summary>
 		public List<(CCountry Country, CUnit Unit)>? Unnamed { get; init; }
+
+		/// <summary>
+		/// The land units read aboard a fleet or an aeroplane in the file being read, each with what carries it, in the order
+		/// their blocks closed - a division aboard a fleet under a corps that is itself aboard comes before that corps.
+		/// </summary>
+		public List<(CUnit Passenger, CUnit Carrier, int Line)> Passengers { get; } = new();
 
 		private void Registered(CCountry owner, string name)
 		{
@@ -877,7 +950,17 @@ public static class COrderOfBattleReader
 				string key = entry.Key;
 				if (entry.IsBlock && UnitKinds.TryGetValue(key, out EUnitKind childKind))
 				{
-					unit.Children.Add(ReadUnit(entry, childKind, owner, unit, carriedBy: null));
+					// Land under a fleet or an aeroplane is what it carries, as a save's reader takes it - the original reads
+					// a file through its country's save keys (units.md, "A file of units as a game runs"); under a land unit,
+					// its own. A passenger is put aboard once its file is read (Embark).
+					if (kind is EUnitKind.Navy or EUnitKind.Air && childKind is not (EUnitKind.Navy or EUnitKind.Air))
+					{
+						Passengers.Add((ReadUnit(entry, childKind, owner, parent: null, carriedBy: null), unit, entry.Line));
+					}
+					else
+					{
+						unit.Children.Add(ReadUnit(entry, childKind, owner, unit, carriedBy: null));
+					}
 				}
 				else if (entry.IsBlock && SubUnitKeywords.Contains(key))
 				{
@@ -895,6 +978,33 @@ public static class COrderOfBattleReader
 				else if (key.Equals("base", StringComparison.OrdinalIgnoreCase))
 				{
 					unit.Base = Whole(entry.Value);
+				}
+				// Its way and how far along it is, as a save's unit carries them: a file of an invasion puts its divisions
+				// aboard with the coast for their path and the progress past the distance, so they come ashore at the first
+				// hour (transport.md, section 8).
+				else if (key.Equals("path", StringComparison.OrdinalIgnoreCase) && entry.IsBlock)
+				{
+					foreach (ClausewitzNode step in entry.Children)
+					{
+						int province = Whole(step.Value);
+						if (province > 0 && province < _provinceCount)
+						{
+							unit.Path.Add(province);
+						}
+						else
+						{
+							Add(step.Line, $"'{owner.Tag} {unit.Name}' has {step.Value} on its path, a province that does not " +
+								"exist, and it was left off");
+						}
+					}
+				}
+				else if (key.Equals("movement_progress", StringComparison.OrdinalIgnoreCase))
+				{
+					unit.MovementProgress = Number(entry, unit.MovementProgress);
+				}
+				else if (key.Equals("previous", StringComparison.OrdinalIgnoreCase))
+				{
+					unit.Previous = Whole(entry.Value);
 				}
 				else if (key.Equals("leader", StringComparison.OrdinalIgnoreCase))
 				{

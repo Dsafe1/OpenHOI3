@@ -778,6 +778,79 @@ public class OrderOfBattleTests : IDisposable
 	}
 
 	[Fact]
+	public void LandAboardAFleetInAFileReadAsAGameRunsIsPutAboardWithItsWayToTheCoast()
+	{
+		Dictionary<string, CSubUnitType> types = Types();
+		Dictionary<string, CTechnology> technologies = Technologies(types);
+		CCountries countries = ReadModels(types, technologies);
+		CCountry a = countries.Find("AAA")!;
+		var provinces = new List<OpenHOI3.Sim.Provinces.CProvince>();
+		for (int id = 0; id < 10; id++)
+		{
+			provinces.Add(new OpenHOI3.Sim.Provinces.CProvince(id, $"p{id}", isSea: id >= 5));
+		}
+		var state = new CGameState(new CDate(1940, 4, 9), provinces, countries.Declared, technologies: technologies.Values)
+		{
+			SubUnitTypes = types,
+			LastUnitId = 40,
+		};
+		// BlackICE's GER_landing_norway.txt in small: a fleet carrying a corps that holds a fleet of its own carrying a
+		// division, every land unit with the coast for its path and its progress past the distance.
+		Write("history/units/landing.txt", """
+			navy = {
+				name = "Outer"
+				location = 6
+				ship = { type = flat_top historical_model = 0 }
+				corps = {
+					name = "Corps"
+					path = { 3 } location = 6 movement_progress = 300
+					regiment = { type = staff_brigade historical_model = 0 }
+					navy = {
+						name = "Inner"
+						location = 6
+						ship = { type = flat_top historical_model = 0 }
+						division = {
+							name = "Division"
+							path = { 2 } location = 6 movement_progress = 300
+							regiment = { type = foot_brigade historical_model = 0 }
+						}
+						division = {
+							name = "Nowhere"
+							regiment = { type = foot_brigade historical_model = 0 }
+						}
+					}
+				}
+			}
+			""");
+
+		COrderOfBattleReader.ReadInto(Directories, state, a, "landing.txt", _warnings.Add);
+
+		// The fleet at the file's top, then its passengers at the top of the country's units in the order their blocks
+		// closed: the division before the corps it was written in.
+		Assert.Equal(new[] { "Outer", "Division", "Corps" }, a.Units.Select(unit => unit.Name));
+		CUnit outer = a.Units[0];
+		CUnit division = a.Units[1];
+		CUnit corps = a.Units[2];
+		Assert.DoesNotContain(corps, outer.Children);
+		Assert.Equal(new[] { corps }, outer.Passengers);
+		Assert.Same(outer, corps.Transport);
+		Assert.Null(corps.Parent);
+		// The fleet under the corps stays the corps' own, and carries the division.
+		CUnit inner = Assert.Single(corps.Children);
+		Assert.Equal("Inner", inner.Name);
+		Assert.Equal(new[] { division }, inner.Passengers);
+		Assert.Same(inner, division.Transport);
+		Assert.Null(division.Parent);
+		// Each keeps its way and its progress, so it comes ashore at the first hour.
+		Assert.Equal(new[] { 2 }, division.Path);
+		Assert.Equal(CFixedPoint.FromInt(300), division.MovementProgress);
+		Assert.Equal(new[] { 3 }, corps.Path);
+		// A passenger with no place is left out and said.
+		Assert.DoesNotContain(a.AllUnits(), unit => unit.Name == "Nowhere");
+		Assert.Contains(_warnings, warning => warning.Contains("'Nowhere' aboard 'Inner' has no location"));
+	}
+
+	[Fact]
 	public void AUnitWaitingToBePlacedInAFileReadAsAGameRunsGoesOnTheDeployList()
 	{
 		Dictionary<string, CSubUnitType> types = Types();

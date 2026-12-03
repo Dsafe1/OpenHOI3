@@ -520,6 +520,7 @@ public static class CWikiUnitPage
 			EUnitRemoval.CutOff => ("WIKI_END_CUT_OFF", "It was cut off and lost$AT$ on $DATE$."),
 			EUnitRemoval.Annexed => ("WIKI_END_ANNEXED", "It was lost when its country was annexed, on $DATE$."),
 			EUnitRemoval.Exiled => ("WIKI_END_EXILED", "It was lost when its government went into exile, on $DATE$."),
+			EUnitRemoval.Stranded => ("WIKI_END_STRANDED", "It was lost stranded at sea$AT$ on $DATE$, with nothing to carry it."),
 			_ => ("WIKI_END_OTHER", "It left the game$AT$ on $DATE$."),
 		};
 		return w.Text(key, english, ("AT", at), ("DATE", date));
@@ -536,6 +537,7 @@ public static class CWikiUnitPage
 		EUnitRemoval.CutOff => w.Text("WIKI_WHY_CUT_OFF", "Cut off and lost"),
 		EUnitRemoval.Annexed => w.Text("WIKI_WHY_ANNEXED", "Lost when its country was annexed"),
 		EUnitRemoval.Exiled => w.Text("WIKI_WHY_EXILED", "Lost when its government went into exile"),
+		EUnitRemoval.Stranded => w.Text("WIKI_WHY_STRANDED", "Lost stranded at sea"),
 		_ => w.Text("WIKI_WHY_OTHER", "Left the game"),
 	};
 

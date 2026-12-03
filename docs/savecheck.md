@@ -699,6 +699,25 @@ of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a
 quarterly=pr5_observer`, on the Wiki's branch before it landed, gave 21 saves, 29 MB growing to 62 MB, the run
 2,081 s with no error of the Lua's.
 
+**An invasion an event loads, followed through the quarterly saves** (2026-12-03, `mechanics/units.md`, "A file of units
+as a game runs"): the same run to 1940.7.1 with `quarterly=fix`. Germany took `GER_landing_norway` on 10 April 1940, and
+on 1 July none of the 24 units it puts aboard stood at sea: they had come ashore - the Wiki's pages of the save
+(`wiki`) give 196. Infanterie-Division raised at Drammen on the 10th and destroyed there in battle on the 29th, and
+9. Sturm-marine Gruppe's landing battle at Kristiansand fought from the 10th and won - and one, 8. Sturm-marine Gruppe, which the file puts in another
+sea than its single transport's, fought a landing at Oslo from the sea and left the game at sea on the 15th. The
+user's observer game of 2 December on the build before had 16 of them standing at sea with no fleet on 1 July 1940 and
+to the end. No land unit of Germany's stood at sea unboarded; four Japanese did, from before the event - BlackICE's
+Dutch East Indies landing, which fires on a war with Britain and lands on a Netherlands at peace, halting them where
+the file put them (`mechanics/transport.md`, section 5).
+
+**The enhanced fix `stranded_at_sea`** (2026-12-03, `enhanced.md`): `load <install> pr6_observer_1941_01.hoi3 30
+battles=FILE watch=10520,10521,10522,10525,11244,11946 "mod=BlackICE GitHub"` on the user's save of 1 January 1941,
+which holds 16 German units of Weserübung and three Japanese of the Dutch landing standing in those seas with no fleet:
+after thirty hours 10521, 10522 and 11244 hold nothing, and 10520, 10525 and 11946 only fleets and one division of the
+Oslo fleet's, the first day's pass having taken the rest out. Their Finest Hour's normal game, `headless <install>
+1936.1.11 hash`, gave the same ten midnights as main's; its enhanced game with `without=stranded_at_sea`, the same in
+every part but the rules'.
+
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash

@@ -724,4 +724,56 @@ public class TransportTests
 		Assert.False(CMovementRules.MayMoveTo(state, germany, fleet, state.Province(Deep)));
 		Assert.False(CMovementRules.MayCommandMoveTo(state, germany, fleet, state.Province(Deep)));
 	}
+
+	// --- a land unit at sea with no fleet (units.md, "A file of units as a game runs"; transport.md, section 5) ---
+
+	[Fact]
+	public void ALandUnitAtSeaWithNoFleetComesAshoreAtTheFirstHourOnItsProgress()
+	{
+		// Seelöwe's files: a division in the sea, aboard nothing, its way the coast and its progress past the distance.
+		CGameState state = State(out CCountry germany, out _);
+		CUnit division = Division(state, germany, Bight);
+		division.Path.Add(Kiel);
+		division.MovementProgress = CFixedPoint.FromInt(300);
+
+		CMovement.RunHour(state, germany, division);
+
+		Assert.Equal(Kiel, division.Location);
+		Assert.Empty(division.Path);
+	}
+
+	[Fact]
+	public void AnEnhancedGamesDayTakesOutALandUnitStrandedAtSeaAndNoOther()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CUnit stranded = Division(state, germany, Bight);
+		CUnit fleet = Fleet(state, germany, Bight, TransportShip);
+		CUnit aboard = Division(state, germany, Bight, brigades: 1);
+		CTransport.Board(fleet, aboard);
+		CUnit landing = Division(state, germany, Bight, brigades: 1);
+		landing.Path.Add(Kiel);
+		CUnit ashore = Division(state, germany, Kiel, brigades: 1);
+
+		// A normal game leaves it standing on the water, as the original does.
+		CStranded.RemoveDaily(state);
+		Assert.False(stranded.IsRemoved);
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Assert.True(CStranded.IsStranded(state, stranded));
+		CStranded.RemoveDaily(state);
+
+		Assert.True(stranded.IsRemoved);
+		Assert.DoesNotContain(stranded, germany.Units);
+		// Aboard a fleet, on its way ashore, or on land, a unit stays.
+		Assert.False(aboard.IsRemoved);
+		Assert.False(landing.IsRemoved);
+		Assert.False(ashore.IsRemoved);
+		Assert.False(fleet.IsRemoved);
+
+		// The enhanced game without the fix leaves it too.
+		CUnit later = Division(state, germany, Deep, brigades: 1);
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.StrandedAtSea, false);
+		CStranded.RemoveDaily(state);
+		Assert.False(later.IsRemoved);
+	}
 }

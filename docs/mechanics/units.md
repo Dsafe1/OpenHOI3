@@ -756,6 +756,23 @@ hourly return of organisation were on this list until 2026-10-08. They are built
 
 `load_oob` reads a file under `history/units` into the scope's country [exe]: nothing where the name is empty, or where the country owns no land and is not the rebels. Its units are on the map at once at the file's `location`, and one with no location is left out. Numbers follow the game's last. A ship or a wing with no name takes one as in a new game, and every name read is the country's from then on (section 3, *Names*); a unit with no name keeps none. Each brigade takes what the file gives, held to its ceiling as it stands now; **experience the file does not give is not filled in**, and a unit with no `leader` line has no leader, where a new game fills both [exe]. `reversing/findings/FINDINGS-scriptgaps.md`, section 6.
 
+**A land unit inside a fleet's block is aboard it** [exe, the same `CCountry::LoadKey`] - built 2026-12-03: such a file
+is read as a save's country block is, so it is a passenger as a save's is (`savegame.md`, section 5; `transport.md`,
+section 14) - put at the top of the country's units after the file's own, in the order the blocks closed, since a file
+names no superior, and on its fleet's list of passengers, staging nowhere. Under a land unit a fleet stays that unit's
+own and carries what is written in it. **A unit's `path`, `movement_progress` and `previous` are kept**, as a save's are.
+Together they are how a file lands an invasion: BlackICE's 25 files of one - Weserübung's `GER_landing_norway.txt`,
+Japan's five `jap_phi_invasion_option` files, America's twelve of D-Day, Dragoon, Husky and others - put each division
+aboard at sea with the coast for its path and `movement_progress = 300`, past the 24 of a landing, so it comes ashore at
+the first hour as any landing does (`transport.md`, section 8), and a cut-off fleet's passengers wait aboard. Until then
+the passengers were the fleet's children in the order of battle, never aboard, and their way was dropped: Weserübung's
+divisions stood on the sea between Norway and Denmark with no fleet to the end of the game, the fleets having sailed
+without them, and the AI took them into its armies there. **13 more of BlackICE's files write their divisions in a sea
+aboard nothing** - Seelöwe's three waves, Torch, Husky, the Italian campaign's two, the Dutch East Indies' two and
+Britain's four of D-Day - with the same way and progress; a land unit needs no fleet to come ashore (`transport.md`,
+section 5), so they land too, where until then they stood on the water. None of the base game's or BlackICE's start
+files puts a unit aboard or gives one a way. *Mod-able*: all of it, in the file.
+
 **A `military_construction` in such a file** - built 2026-11-16, read in `FINDINGS-scriptgaps.md`, section 6, and
 `FINDINGS-buildqueue.md`, sections 1 and 10 - goes **on the end of the country's build queue as the file gives it** [exe]:
 its `cost`, `duration` and `progress` are kept as written, since the pricing a new game gives its lines

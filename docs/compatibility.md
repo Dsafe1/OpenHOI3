@@ -792,6 +792,21 @@ decision is the project's.
 | why | in the air mode the air base is what the player is there to pick, and a land unit's counter standing on it would otherwise hide every air unit based there |
 | to undo | ask the air mode's large air base (`CAirMapLayer.AirBaseAt`) after the counters in `CMapView`'s click, as the naval mode's large port is |
 
+## 46. A headquarters may go aboard a fleet
+
+**Decided** 2026-12-03 by the user, in both the normal and the enhanced game, asked beside the `load_oob` landing's fix:
+"In the original you cant put Corps, etc on the ships" - and, offered the choice, "Allow HQs everywhere". Made exact the
+same day: "The original doesnt outright refuse, but the higher oob units simply end up on the sea province instead of
+being transported."
+
+| | |
+| --- | --- |
+| the original | never carries a headquarters - a corps, an army or above - in the user's play: it is not refused, but sent into a sea it ends up standing in the sea province instead of aboard the fleet there, stranded. *Not established* where that is decided: the fact base's reading of the boarding test and of the load order's execution lets any land unit pass, a headquarters included (`reversing/findings/FINDINGS-transport.md`, section A.1), so the step that leaves it unboarded is one not read - the march into a sea, or the putting aboard itself |
+| here | a headquarters boards as a division does, by the load order, by marching into a sea where a fleet may take it, or written aboard in a save or a file an event loads, and only it boards - the units under it stay where they are (`mechanics/transport.md`, section 1) |
+| a mod loses | nothing a file says: who may board is the engine's |
+| why | the user's choice; a headquarters shipped beside its divisions keeps them in its reach, and BlackICE's Weserübung file already writes its corps aboard |
+| to undo | let a headquarters marching into a sea enter it unboarded, and take none aboard by the load order, once the original's step is read - which strands it there as the original does, and in an enhanced game the fix `stranded_at_sea` then takes it out the next day |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

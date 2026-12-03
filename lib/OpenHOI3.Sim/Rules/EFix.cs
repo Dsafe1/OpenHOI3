@@ -394,4 +394,12 @@ public enum EFix
 	/// themselves - and sends it to the delegated headquarters' garrison targets (docs/mechanics/moving.md, section 7.4).
 	/// </summary>
 	DelegatedOwnUnits,
+
+	/// <summary>
+	/// A land unit standing at sea with no fleet or plane carrying it, going nowhere and in no battle, is taken out of the
+	/// game in the day's pass. The original leaves it there for good: a file an event loads may put units at sea with a
+	/// way ashore that is then shut - BlackICE's Dutch East Indies landing against a Netherlands still at peace - and
+	/// they stand on the water, out of supply, to the end (docs/mechanics/transport.md, section 5).
+	/// </summary>
+	StrandedAtSea,
 }

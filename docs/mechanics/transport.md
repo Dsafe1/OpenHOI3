@@ -117,6 +117,18 @@ fleet's base is (`supply.md`). It burns no fuel, going nowhere.
   (`reversing/findings/FINDINGS-liveread.md`, section 126 - until 2026-11-18 ours held it the defender of none);
 - is found without a roll by an enemy fleet while any passenger is moving or fighting (`navalcombat.md`).
 
+**A land unit at sea with no fleet** [exe]. Nothing in the march needs a unit to be carried: a land unit in a sea
+province with a way to a coast it may enter comes ashore as a passenger does, at the base speed alone with no fleet's to
+add, and getting off is skipped (section 8; `reversing/findings/FINDINGS-transport.md`, B.2). So a file an event loads
+may write divisions in a sea with the coast for their path and `movement_progress = 300`, aboard nothing, and they land
+at the first hour - 13 of BlackICE's do, Seelöwe's three waves, Torch and Husky among them (`units.md`, "A file of units
+as a game runs"). **Where the way is shut** - the coast neutral, the edge gone - the march is halted and the unit stands
+on the water for good, out of supply, with nothing to carry it: BlackICE's Dutch East Indies landing, firing on Japan's
+war with Britain against a Netherlands still at peace, leaves thirteen divisions so. **In an enhanced game the fix
+`stranded_at_sea` takes such a unit out of the game in the day's pass**, after the fleets' day: a land unit in a sea
+province, aboard no fleet and no plane, with no way to go and in no battle (`CStranded`; `enhanced.md`). The playthrough
+tells it as "lost stranded at sea".
+
 ## 6. Too much aboard, a sea battle, and the fleet's end
 
 **Too much aboard.** While `load > capacity`, the passengers are walked in order:
@@ -632,7 +644,9 @@ the **bombing frame's** (`bombing.md`, section 3), with its own pick and its own
 
 A fleet's block in a save holds each passenger as a block of its own under its level's key - `division` for a division -
 with its `location` the fleet's; a passenger with no location is dropped. A loaded passenger's dig-in is lost as it
-boards. The AI's `staging_province` and `target` on a land unit are its own, and the second is kept aboard.
+boards. **An order of battle a game reads as it runs (`load_oob`) is read the same way** since 2026-12-03, its passengers
+aboard and their `path` and `movement_progress` kept - how BlackICE's invasion files land their divisions at the first
+hour (`units.md`, "A file of units as a game runs"). The AI's `staging_province` and `target` on a land unit are its own, and the second is kept aboard.
 
 **Against the saves.** `OpenHOI3.SaveCheck march` moves every fleet of the earlier save forward and sets it beside the
 later; a fleet's passengers now come aboard as the save has them and go with it. On 2026-10-15 the French fleet carrying

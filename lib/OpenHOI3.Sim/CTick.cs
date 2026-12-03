@@ -199,6 +199,7 @@ public static class CTick
 		Step(state, CUnitUpkeep.RunDaily);
 		Step(state, Agents.CPlanWants.RefreshDaily);              // a headquarters' inactive plan, in the units' day (FINDINGS-liveread.md, section 76)
 		Step(state, Transport.CTransport.CheckEveryOverload);    // the last of a fleet's day (transport.md, section 6)
+		Step(state, Transport.CStranded.RemoveDaily);            // ours, the enhanced fix stranded_at_sea: after the fleets' day (transport.md, section 5)
 		Step(state, CIntelGrants.CountDown);                     // what others were given to know of a unit, a day less
 		Step(state, CResources.UpdateHomeProduction);
 		// Then each country's economy, one country's whole stretch before the next's as the original's day runs it: its

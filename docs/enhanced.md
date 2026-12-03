@@ -485,6 +485,17 @@ Begun 2026-11-21; as of 2026-11-27.
   January 1937 three days on the fix move only the headquarters' six truck divisions, where main sent nine of the
   player's in its first day; the normal game's ten midnights of September 1939 the same as main's, the enhanced game without the fix the
   same in every part but the rules'.
+- ✅ **`stranded_at_sea`, 2026-12-03**, by the user's word ("a check in the daily tick which removes them"), on the
+  user's BlackICE observer game: a land unit standing at sea aboard no fleet and no plane, with no way to go and in no
+  battle, is taken out of the game in the day's pass, after the fleets' (`CStranded`; `mechanics/transport.md`,
+  section 5). The original leaves it standing on the water for good, out of supply: BlackICE's Dutch East Indies landing
+  (event 48817, `dutch-invasion_one.txt` and `_two.txt`) fires on a war with Britain and puts thirteen Japanese divisions
+  at sea in front of Dutch coasts, which a Netherlands still at peace keeps shut, so they halt where they were put - the
+  event's trigger is the mod's to mend, and left so on the user's word. A unit landing from the sea with no fleet, as
+  that file and Seelöwe's write them, keeps its way ashore and is not stranded until the way is shut. Told in the
+  playthrough's record as its own reason, "lost stranded at sea". A name a mod may go without; on the user's save of 1
+  January 1941, thirty hours on, the German and Japanese units standing at sea with no fleet were gone after the first
+  day's pass and the fleets and their passengers left.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).

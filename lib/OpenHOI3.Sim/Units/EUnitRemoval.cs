@@ -37,4 +37,6 @@ public enum EUnitRemoval
 	RebelsGone,
 	/// <summary>A script's <c>remove_brigade</c>.</summary>
 	Script,
+	/// <summary>Left standing at sea with nothing to carry it: the enhanced fix <c>stranded_at_sea</c>.</summary>
+	Stranded,
 }
