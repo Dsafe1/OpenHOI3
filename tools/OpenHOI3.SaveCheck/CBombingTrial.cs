@@ -47,6 +47,8 @@ public static class CBombingTrial
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add);
+		// enhanced, after the others: the game made an enhanced one, which records - and the end tells the bombers' record.
+		CToolRules.Apply(state, args);
 		var simulation = new CSimulation(state);
 
 		if (!Enum.TryParse(args.Length > 2 ? args[2] : "StrategicBombing", ignoreCase: true, out EUnitOrder mission)
@@ -190,7 +192,34 @@ public static class CBombingTrial
 		{
 			Console.WriteLine(line);
 		}
+		if (state.Rules.Enhanced)
+		{
+			Record(state, bomber.Id);
+		}
 		return 0;
+	}
+
+	/// <summary>
+	/// An enhanced game's playthrough record of the bombers (<c>playthrough.md</c>): what their bombs took, sortie by
+	/// sortie, and what each sortie's fire dealt and the guns below took off them - as the Wiki's unit page tells it.
+	/// </summary>
+	private static void Record(CGameState state, int bomber)
+	{
+		OpenHOI3.Sim.Playthrough.CPlaythrough record = state.Playthrough;
+		OpenHOI3.Sim.Playthrough.CPlaythroughTable bombing = record.TableNamed("bombing")!, units = record.TableNamed("battle_unit")!;
+		Console.WriteLine("The record of the bombers:");
+		foreach (int row in bombing.Where(bombing.ColumnOf("unit"), bomber))
+		{
+			Console.WriteLine($"    bombing, battle {bombing[row, bombing.ColumnOf("battle")]}: "
+				+ $"{(OpenHOI3.Sim.Playthrough.EBombingDamage)bombing[row, bombing.ColumnOf("kind")]} {record.Texts.Text(bombing[row, bombing.ColumnOf("target")])} "
+				+ $"{new CFixedPoint(bombing[row, bombing.ColumnOf("damage")])}");
+		}
+		foreach (int row in units.Where(units.ColumnOf("unit"), bomber))
+		{
+			Console.WriteLine($"    battle_unit, battle {units[row, units.ColumnOf("battle")]}: dealt {new CFixedPoint(units[row, units.ColumnOf("strength_dealt")])} strength, "
+				+ $"{new CFixedPoint(units[row, units.ColumnOf("organisation_dealt")])} organisation; taken {new CFixedPoint(units[row, units.ColumnOf("strength_taken")])}, "
+				+ $"lost {new CFixedPoint(units[row, units.ColumnOf("strength_lost")])}");
+		}
 	}
 
 	/// <summary>What a province is worth to the trial for a mission, or nothing for one that is no target.</summary>

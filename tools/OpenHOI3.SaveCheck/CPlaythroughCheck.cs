@@ -66,6 +66,8 @@ internal static class CPlaythroughCheck
 			Console.WriteLine($"| {table.Key} | {rows:N0} | {letters / 1e3:N0} kB |");
 		}
 		Console.WriteLine();
+		UnitRecord(record);
+		Console.WriteLine();
 
 		// The whole save loaded as a game: the time, and the record written again beside the block it came from.
 		var warnings = new List<string>();
@@ -320,4 +322,66 @@ internal static class CPlaythroughCheck
 	}
 
 	private static string Excerpt(string text, int at) => text.Substring(Math.Max(0, at - 30), Math.Min(60, text.Length - Math.Max(0, at - 30))).Replace("\n", "\\n");
+
+	/// <summary>
+	/// What the record keeps of units beyond land battles (<c>playthrough.md</c>, section 3; 2026-12-03): the orders kept,
+	/// by the kind of unit; the units dealing damage, by the kind of battle, and what they dealt; the bombs' rows by what
+	/// they took; and the passengers boarding, getting off and landing on an enemy's ground.
+	/// </summary>
+	private static void UnitRecord(CPlaythrough record)
+	{
+		CPlaythroughTable created = record.TableNamed("unit_created")!, missions = record.TableNamed("unit_mission")!;
+		CPlaythroughTable units = record.TableNamed("battle_unit")!, started = record.TableNamed("battle_started")!;
+		CPlaythroughTable bombing = record.TableNamed("bombing")!, carried = record.TableNamed("unit_carried")!;
+		var kinds = new Dictionary<int, int>();
+		for (int row = 0; row < created.Count; row++)
+		{
+			kinds[created[row, created.ColumnOf("unit")]] = created[row, created.ColumnOf("kind")];
+		}
+		string Kind(int unit) => kinds.TryGetValue(unit, out int kind) ? ((OpenHOI3.Sim.Units.EUnitKind)kind).ToString() : "not made in the record";
+		var byKind = Enumerable.Range(0, missions.Count).GroupBy(row => Kind(missions[row, missions.ColumnOf("unit")]))
+			.Select(g => $"{g.Key} {g.Count():N0} ({g.Select(row => missions[row, missions.ColumnOf("unit")]).Distinct().Count():N0} units)");
+		Console.WriteLine($"orders kept (unit_mission): {missions.Count:N0} - {string.Join(", ", byKind)}");
+		// How many are a change of province alone, the order's kind the same as the unit's row before, and how many an end.
+		var last = new Dictionary<int, int>();
+		int sameKind = 0, ended = 0;
+		for (int row = 0; row < missions.Count; row++)
+		{
+			int unit = missions[row, missions.ColumnOf("unit")], order = missions[row, missions.ColumnOf("order")];
+			sameKind += last.TryGetValue(unit, out int before) && before == order ? 1 : 0;
+			ended += order == 0 ? 1 : 0;
+			last[unit] = order;
+		}
+		Console.WriteLine($"  of them {sameKind:N0} a change of province alone, {ended:N0} an order ended (none)");
+		var battleKinds = new Dictionary<int, int>();
+		for (int row = 0; row < started.Count; row++)
+		{
+			battleKinds[started[row, started.ColumnOf("battle")]] = started[row, started.ColumnOf("kind")];
+		}
+		var dealing = Enumerable.Range(0, units.Count).Where(row => units[row, units.ColumnOf("strength_dealt")] > 0)
+			.GroupBy(row => battleKinds.TryGetValue(units[row, units.ColumnOf("battle")], out int kind) ? ((OpenHOI3.Sim.Combat.ECombatKind)kind).ToString() : "?")
+			.Select(g => $"{g.Key} {g.Count():N0} rows, {g.Sum(row => (long)units[row, units.ColumnOf("strength_dealt")]):N0} dealt");
+		Console.WriteLine($"battle_unit rows with strength dealt, by the battle's kind: {string.Join("; ", dealing)}");
+		// The units that dealt most beyond land, each kind of battle - pages worth looking at.
+		var most = Enumerable.Range(0, units.Count)
+			.Where(row => battleKinds.TryGetValue(units[row, units.ColumnOf("battle")], out int kind) && kind != (int)OpenHOI3.Sim.Combat.ECombatKind.Land)
+			.GroupBy(row => ((OpenHOI3.Sim.Combat.ECombatKind)battleKinds[units[row, units.ColumnOf("battle")]], units[row, units.ColumnOf("unit")]))
+			.Select(g => (g.Key.Item1, Unit: g.Key.Item2, Dealt: g.Sum(row => (long)units[row, units.ColumnOf("strength_dealt")])))
+			.GroupBy(t => t.Item1).Select(g => $"{g.Key}: " + string.Join(", ", g.OrderByDescending(t => t.Dealt).Take(3).Select(t => $"unit {t.Unit} {t.Dealt:N0}")));
+		Console.WriteLine($"  dealing most: {string.Join("; ", most)}");
+		var bombs = Enumerable.Range(0, bombing.Count).GroupBy(row => ((EBombingDamage)bombing[row, bombing.ColumnOf("kind")]).ToString()
+			+ " " + record.Texts.Text(bombing[row, bombing.ColumnOf("target")]))
+			.OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count():N0} rows, {g.Sum(row => (long)bombing[row, bombing.ColumnOf("damage")]) / 1000.0:N1}");
+		Console.WriteLine($"bombing rows by what they took: {string.Join("; ", bombs)}");
+		var bombers = Enumerable.Range(0, bombing.Count).GroupBy(row => bombing[row, bombing.ColumnOf("unit")]).OrderByDescending(g => g.Count()).Take(3)
+			.Select(g => $"unit {g.Key} {g.Count():N0} rows");
+		Console.WriteLine($"  bombing most: {string.Join(", ", bombers)}");
+		var carriers = Enumerable.Range(0, carried.Count).Where(row => carried[row, carried.ColumnOf("landing")] == 1)
+			.GroupBy(row => carried[row, carried.ColumnOf("carrier")]).OrderByDescending(g => g.Count()).Take(3)
+			.Select(g => $"unit {g.Key} landed {g.Count():N0} (first unit {carried[g.First(), carried.ColumnOf("unit")]})");
+		Console.WriteLine($"  landing most: {string.Join(", ", carriers)}");
+		int boarded = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("boarded")] == 1);
+		int landings = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("landing")] == 1);
+		Console.WriteLine($"passengers (unit_carried): {boarded:N0} boardings, {carried.Count - boarded:N0} gettings off, {landings:N0} of them landings on an enemy's ground");
+	}
 }

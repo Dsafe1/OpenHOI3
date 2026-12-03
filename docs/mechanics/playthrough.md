@@ -432,6 +432,35 @@ every read of the game (`modwindows.md`):
   Before the convoy fights were passed over (section 2), the same game held some 3,900 battles started and never ended,
   and every save a list of them as open: found by writing the record again after a load.
 
+- **A unit's record beyond land battles**, 2026-12-03 (section 2; `bombing`, `unit_mission`, `unit_carried`, `unit_month`'s
+  last two columns). `tests/OpenHOI3.Tests/Sim/PlaythroughUnitRecordTests.cs`: a ship's settling shared out to two
+  fleets by what each asked, a part of no shot's left to nobody; a faithful game keeping none and a land battle's left
+  the game's own; a battle at sea and a bombing each saved half fought, loaded and ended - the save written again the
+  same, and every table row for row as without the load; bombs summed by unit and target and written as the unit leaves;
+  orders told as they change, a land unit's not, and one given between hours told at the next after a load as without
+  it; passengers boarding, getting off, landing from the sea and dropped; a month's organisation and experience.
+  - **Recording changes nothing**: the base game, `headless <install> 1938 enhanced hash`, recorded and with
+    `noplaythrough`, 730 of 730 midnights the same; BlackICE (`"mod=BlackICE GitHub"`) to 1938 on this build and on the
+    build before it, recorded both, 730 of 730 - the fire's and the settlings' calls to the record changing nothing.
+  - **Over a save**: `reload <install> 1937.9.1 3 enhanced between midbattle`, saved in a bombing over China: the open
+    damage, two entries, the same after the load entry for entry, and the open hour's 16 with an air unit's order given
+    between hours among them. As ever the two games part in the first hour (above), so what each tells after
+    parts with them: there 42 of 48 tables the same, the bombing ended in that hour told with the hour's own damage each.
+    The same on BlackICE at 1 June 1936, 18 entries of the open hour alike, 44 of 48 tables.
+  - **Its size**, BlackICE to 1 January 1938, the same game: the save 42.13 MB on the build before and 42.59 MB on this
+    (+1.1%), the record 2.81 MB and 3.27 MB, 776,777 rows and 834,768. Of the 0.46 MB: `unit_month`'s two columns 269 kB
+    (312 to 581 kB: organisation moves every month), `unit_mission` 142 kB (56,844 rows: air units 44,084 of 494 units,
+    fleets 12,760 of 980; 24,304 of them an order's end, 7,263 a change of province alone), `battle_unit` 44 kB, `bombing`
+    2 kB (421 rows), `unit_carried` 4 kB (689). **Measured before choosing which units' orders to keep**, BlackICE's
+    1936 with every unit's: 34,900 rows, 97 kB - air units 25,671, fleets 5,179, land units 4,050, a land unit's orders
+    being its moves - and a carrier's air group's cover following its carrier, 641 rows in the base game's two years,
+    before its province was left out. The base game to 1938: `unit_mission` 5,724 rows, 16 kB; record 0.93 MB of 13.18.
+  - BlackICE's 1938 save: 4,420 rows of damage dealt in bombings of troops, 249 in air battles, 201 at sea, 104 raids on
+    the ground and 48 on ships; 421 rows of bombs - industry 29.1 levels, naval bases, metal and energy made, supplies
+    and fuel lying; 345 boardings and 344 gettings off, five of them landings on an enemy's ground. Written again the
+    same, word for word. The 1938 save of the build before read on this one: every table read, `unit_month`'s months
+    nought in the two new columns, and written again longer by them.
+
 ## Not established
 
 - Whether a lobby rule turns it off, as the statistics record's does.
