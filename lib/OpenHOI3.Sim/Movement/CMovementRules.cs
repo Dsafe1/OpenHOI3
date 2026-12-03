@@ -152,18 +152,14 @@ public static class CMovementRules
 		{
 			return false;
 		}
-		foreach ((string water, string blocker) in Canals)
+		// The canals as the defines name them, read once; by whichever thread asks first, two making the same.
+		CClosedWaters? waters = state.ClosedWaters;
+		if (waters is null || !waters.IsOf(state.Defines))
 		{
-			if (!state.Defines.Has(MapSection, water) || !state.Defines.Has(MapSection, blocker)
-				|| state.Defines[MapSection, water].Raw / CFixedPoint.Scale != province.Id)
-			{
-				continue;
-			}
-			long holder = state.Defines[MapSection, blocker].Raw / CFixedPoint.Scale;
-			return holder > 0 && holder < state.Provinces.Count
-				&& IsEnemy(state, state.Province((int)holder).Controller, country.Tag);
+			state.ClosedWaters = waters = new CClosedWaters(state.Defines, MapSection, Canals);
 		}
-		return false;
+		return waters.TryHolder(province.Id, out long holder) && holder > 0 && holder < state.Provinces.Count
+			&& IsEnemy(state, state.Province((int)holder).Controller, country.Tag);
 	}
 
 	/// <summary>

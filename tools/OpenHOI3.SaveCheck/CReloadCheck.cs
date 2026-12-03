@@ -214,7 +214,7 @@ internal static class CReloadCheck
 		"CModifier.Version", "CSubUnitLevels.Version", "CSubUnitStats._takenAt", "CSubUnitStats._defaultOrganisation",
 		"CSubUnitStats._morale", "CSubUnitStats._officers", "CSubUnitStats._maxStrength", "CSubUnit._levelsAddedAt",
 		"CSubUnit._levelsHeld", "CAdjusters._byKey", "CCountryFacts.BuiltChanges", "CTrigger.Answerer",
-		"CTrigger.Keyword", "CGameState.HeldProvinces",
+		"CTrigger.Keyword", "CGameState.HeldProvinces", "CGameState.ClosedWaters", "CDefines.Version", "CGameState.UndergroundsStanding", "CSubUnit._levelsInOrder",
 		"CUnit.CombatAttack", "CUnit.CombatModifiers", "CUnit.DefencesUsed",
 		"CSubUnit.CombatAttack", "CSubUnit.CombatDefence", "CSubUnit.CombatModifiers",
 	};

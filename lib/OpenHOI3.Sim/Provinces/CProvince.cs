@@ -408,7 +408,17 @@ public sealed class CProvince
 	public int RevoltSize { get; set; }
 
 	/// <summary>Whose its underground is, where it has one (<c>docs/mechanics/undergrounds.md</c>, section 1).</summary>
-	public CCountryTag? UndergroundOwner { get; set; }
+	public CCountryTag? UndergroundOwner
+	{
+		get => _undergroundOwner;
+		set
+		{
+			_undergroundOwner = value;
+			_handChanges?.AddUnderground();
+		}
+	}
+
+	private CCountryTag? _undergroundOwner;
 
 	/// <summary>
 	/// What its underground does: 0 raise partisans, 1 spread, 2 build up strength - 2 until set, and never reset, so a

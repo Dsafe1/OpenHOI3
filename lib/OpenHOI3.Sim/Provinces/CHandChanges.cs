@@ -26,4 +26,12 @@ public sealed class CHandChanges
 	{
 		BuiltCount++;
 	}
+
+	/// <summary>How many times a province's underground has been given an owner or lost it. It moves no <see cref="Count"/>.</summary>
+	public int UndergroundCount { get; private set; }
+
+	internal void AddUnderground()
+	{
+		UndergroundCount++;
+	}
 }

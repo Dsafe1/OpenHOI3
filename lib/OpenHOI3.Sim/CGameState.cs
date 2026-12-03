@@ -406,6 +406,9 @@ public sealed class CGameState
 	/// <summary>The numbers out of <c>common/defines.lua</c>.</summary>
 	public CDefines Defines { get; }
 
+	/// <summary>The waters a country can close, as last read out of the defines (<see cref="Movement.CMovementRules.IsClosedWater"/>); never saved.</summary>
+	internal Movement.CClosedWaters? ClosedWaters { get; set; }
+
 	/// <summary>The wars being fought now - and every war made since, which stays here when a side empties (<c>war.md</c>, section 1).</summary>
 	public List<CWar> Wars { get; }
 
@@ -1052,6 +1055,12 @@ public sealed class CGameState
 	/// themselves as <see cref="ControlChanges"/> is: what is kept from what is built watches it.
 	/// </summary>
 	public int BuiltChanges => _handChanges.BuiltCount;
+
+	/// <summary>How many times a province's underground has been given an owner or lost it, counted as <see cref="ControlChanges"/> is.</summary>
+	public int UndergroundChanges => _handChanges.UndergroundCount;
+
+	/// <summary>The provinces whose underground has an owner, as last gathered (<see cref="Revolts.CUndergrounds.Of"/>); never saved.</summary>
+	internal Revolts.CUndergrounds.CStanding? UndergroundsStanding { get; set; }
 
 	private readonly Dictionary<CCountryTag, int> _controlledCounts = new();
 	private int _controlledCountsAt = -1;

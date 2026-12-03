@@ -90,7 +90,7 @@ public static class CUndergrounds
 		{
 			return found;
 		}
-		foreach (CProvince province in state.Provinces)
+		foreach (CProvince province in Standing(state))
 		{
 			if (province.UndergroundOwner == country && province.BuildingMaxLevel(underground) > CFixedPoint.Zero)
 			{
@@ -98,6 +98,33 @@ public static class CUndergrounds
 			}
 		}
 		return found;
+	}
+
+	/// <summary>The provinces whose underground has an owner, in the order of their numbers, as they stood at a count of the changes.</summary>
+	internal sealed record CStanding(int Changes, List<CProvince> Provinces);
+
+	/// <summary>
+	/// Every province whose underground has an owner, anyone's, in the order of their numbers: gathered in one walk and
+	/// kept until one is given an owner or loses it. Each country's day asks for its own, and the whole map walked for each
+	/// was two million provinces passed over a day for a handful found.
+	/// </summary>
+	private static List<CProvince> Standing(CGameState state)
+	{
+		if (state.UndergroundsStanding is { } known && known.Changes == state.UndergroundChanges)
+		{
+			return known.Provinces;
+		}
+		int changes = state.UndergroundChanges;
+		var standing = new List<CProvince>();
+		foreach (CProvince province in state.Provinces)
+		{
+			if (province.UndergroundOwner is not null)
+			{
+				standing.Add(province);
+			}
+		}
+		state.UndergroundsStanding = new CStanding(changes, standing);
+		return standing;
 	}
 
 	/// <summary>The most base IC, whole, a country may have and still build undergrounds only in its own land.</summary>

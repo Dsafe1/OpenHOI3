@@ -127,6 +127,34 @@ public sealed class CSubUnit
 		}
 	}
 
+	/// <summary>The levels of its type's technologies in the type's order, as they stood at a count of the levels' changes.</summary>
+	private sealed record CLevelsInOrder(CSubUnitType Type, int Version, int[] Levels);
+
+	private CLevelsInOrder? _levelsInOrder;
+
+	/// <summary>
+	/// The level it holds of each of its type's technologies, in the order of the type's list - what the day's upgrades
+	/// ask of every brigade for every technology, by name each time until they were kept: looked up again only when a
+	/// level has changed or the type has. Not to be written to; a caller that changes a level asks again.
+	/// </summary>
+	public int[] LevelsInTypeOrder()
+	{
+		int version = TechnologyLevels.Version;
+		CLevelsInOrder? known = _levelsInOrder;
+		if (known is null || known.Version != version || !ReferenceEquals(known.Type, Type)
+			|| known.Levels.Length != Type.Technologies.Count)
+		{
+			CSubUnitType type = Type;
+			var levels = new int[type.Technologies.Count];
+			for (int index = 0; index < levels.Length; index++)
+			{
+				levels[index] = TechnologyLevels.GetValueOrDefault(type.Technologies[index].Name);
+			}
+			_levelsInOrder = known = new CLevelsInOrder(type, version, levels);
+		}
+		return known.Levels;
+	}
+
 	/// <summary>How far it has got towards the next level of each, where 1 is the whole of it.</summary>
 	public Dictionary<string, CFixedPoint> TechnologyProgress { get; } = new(StringComparer.OrdinalIgnoreCase);
 

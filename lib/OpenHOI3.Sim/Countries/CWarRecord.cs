@@ -104,12 +104,10 @@ public static class CWarRecord
 		long factor = CFixedPoint.Scale + country.Technology[CIndustrialCapacity.TechnologyIc].Raw;
 		long whole = 0;
 		long held = 0;
-		foreach (CProvince province in state.Provinces)
+		// The country's own provinces, kept until one changes hands: the whole map walked for each country was two
+		// million provinces passed over a day.
+		foreach (CProvince province in COwnedCounts.Of(state).Provinces(country.Tag))
 		{
-			if (province.Owner != country.Tag)
-			{
-				continue;
-			}
 			long weight = province.Modifier[CIndustrialCapacity.ProvinceLocalIc].Raw * factor / CFixedPoint.Scale;
 			whole += weight;
 			if (province.Controller == country.Tag)

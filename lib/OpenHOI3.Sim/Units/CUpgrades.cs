@@ -49,8 +49,14 @@ public static class CUpgrades
 	/// </summary>
 	public static long DailyCost(CCountry country, CSubUnit subUnit, int levelsBehind)
 	{
+		return DailyCost(CBuildCosts.BuildCost(country, subUnit), subUnit, levelsBehind);
+	}
+
+	/// <summary>The same, with the brigade's build cost worked out beforehand: one for all the technologies it is behind in.</summary>
+	private static long DailyCost(long buildCost, CSubUnit subUnit, int levelsBehind)
+	{
 		long technologies = (long)subUnit.Type.Technologies.Count * CFixedPoint.Scale;
-		long each = CBuildCosts.BuildCost(country, subUnit) * CFixedPoint.Scale / technologies;
+		long each = buildCost * CFixedPoint.Scale / technologies;
 		long share = ShareOfCost * CFixedPoint.Scale / ((long)levelsBehind * CFixedPoint.Scale);
 		return each * share / CFixedPoint.Scale;
 	}
@@ -118,13 +124,19 @@ public static class CUpgrades
 				bool behind = false;
 				bool gained = false;
 				long rate = -1;
-				foreach (CTechnology technology in subUnit.Type.Technologies)
+				long buildCost = 0;
+				// The brigade's levels in its type's order, kept between days: nearly every brigade is level with its
+				// country, and asking each level by name was half the day's upgrades.
+				List<CTechnology> technologies = subUnit.Type.Technologies;
+				int[] levels = subUnit.LevelsInTypeOrder();
+				for (int at = 0; at < technologies.Count; at++)
 				{
+					CTechnology technology = technologies[at];
 					if (!technology.CanUpgrade)
 					{
 						continue;
 					}
-					int held = subUnit.TechnologyLevels.GetValueOrDefault(technology.Name);
+					int held = levels[at];
 					if (!reachedLevels.TryGetValue(technology, out int reached))
 					{
 						reachedLevels[technology] = reached = EquipmentLevel(country, exileLeader, technology.Name);
@@ -135,11 +147,14 @@ public static class CUpgrades
 					}
 					behind = true;
 
+					// The brigade's rate and its build cost hang on its country, its type and its figures, which no level
+					// gained here moves until its figures are made again below: each worked out once a brigade.
 					if (rate < 0)
 					{
 						rate = Rate(state, country, subUnit);
+						buildCost = CBuildCosts.BuildCost(country, subUnit);
 					}
-					long daily = DailyCost(country, subUnit, reached - held);
+					long daily = DailyCost(buildCost, subUnit, reached - held);
 					long progress = rate;
 
 					// A doctrine needs no equipment: it costs nothing and is learnt in a day.
@@ -164,6 +179,8 @@ public static class CUpgrades
 						{
 							done = 0;
 							subUnit.TechnologyLevels[technology.Name] = held + 1;
+							// Asked again: a type that lists a technology twice reads the new level the second time.
+							levels = subUnit.LevelsInTypeOrder();
 							gained = true;
 
 							// Its equipment is now its owner's, so it is named by its owner's models - but not a

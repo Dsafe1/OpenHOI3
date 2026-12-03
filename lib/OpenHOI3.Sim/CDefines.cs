@@ -39,5 +39,9 @@ public sealed class CDefines
 	public void Set(string section, string name, CFixedPoint value)
 	{
 		_values[(section, name)] = value;
+		Version++;
 	}
+
+	/// <summary>How often a value has been set: what is read out of the defines once and kept is read again when it moves.</summary>
+	public int Version { get; private set; }
 }

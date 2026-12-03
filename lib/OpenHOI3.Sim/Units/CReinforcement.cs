@@ -103,7 +103,10 @@ public static class CReinforcement
 		var crowding = new CBaseCrowding(state);
 		foreach (CUnit unit in CUnits.InWorkingOrder(country, unit => unit.MayReinforce))
 		{
-			long speed = Speed(country, unit, crowding.Of(unit));
+			// The unit's speed is asked when its first brigade is short: a fleet's or an air group's asks how crowded its
+			// base is, which counts every unit in the game once a pass, and most days most countries have none short.
+			long speed = 0;
+			bool speedKnown = false;
 			foreach (CSubUnit subUnit in unit.SubUnits)
 			{
 				if (!CanBeReinforced(state, country, unit, subUnit))
@@ -121,6 +124,11 @@ public static class CReinforcement
 				if (share <= 0)
 				{
 					continue;
+				}
+				if (!speedKnown)
+				{
+					speed = Speed(country, unit, crowding.Of(unit));
+					speedKnown = true;
 				}
 
 				long manpowerWhole = subUnit.Stats[CSubUnitStats.BuildCostManpower].Raw * scale / CFixedPoint.Scale;

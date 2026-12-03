@@ -175,6 +175,42 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   of hand-overs now, as an annexation's walk already was, and the AI's answer to a lost province is not asked where
   no enemy stands in it (`docs/replay.md`, section 3): 50 ms, the hash the same every midnight. `profile` names the
   decisions that took longest and what the steps of any hour over a fifth of a second were, which is how it showed.
+- **The day's pass, looked at the same day** in that war and in BlackICE's first weeks, by a sample of the
+  processor's time. It is many small steps and no large one: under BlackICE about 215 ms of a day, the triggered
+  modifiers' test 15% of it, the upgrades 9%, the units' upkeep 8%, the countries' modifiers made again 7%, the
+  supply pass 6%, each province's day 5%, and a dozen steps of 2 to 4% - the undergrounds, the revolt roll, base
+  crowding, the AI's strategies, the war record, the pacts' expiry, the surrender's count. Three of them walked what
+  they need not have, and are mended, the hash the same every midnight on the four runs above:
+  - **whether a water is closed** asked the defines by name for each of the five canals, at every step of a
+    convoy's way and of a fleet's: read once now and kept until a define is set (`CClosedWaters`). A tenth of the
+    base game's day's pass, through the convoys' routes;
+  - **`lost_IC`'s count** walked the whole map for each country, and walks the country's own provinces
+    (`CWarRecord.CountLostIc`);
+  - **a country's undergrounds** were found by walking the whole map for each country each day; the provinces whose
+    underground has an owner are gathered once and kept until one is given an owner or loses it
+    (`CUndergrounds.Of`).
+
+  - **the countries' economy**, the largest line of the day's pass (`CStockpile.AddHomeProduction to
+    CExile.HoldPool, country by country`), was by the sample two fifths the upgrades, a quarter the reinforcement,
+    a tenth the convoys and the rest the trade routes and small things. The upgrades asked each brigade's level of
+    each of its technologies by name every day, where nearly every brigade is level with its country: a brigade keeps
+    its levels in its type's order until one changes (`CSubUnit.LevelsInTypeOrder`), and its build cost is worked
+    out once a brigade, not once a technology. The reinforcement asked how crowded a fleet's or an air group's base
+    is - a count of every unit in the game, once a country - before knowing whether any of its ships or wings was
+    short; it asks when the first is. With the closed waters, which were most of the convoys' part: **the step 38 ms
+    a day to 28 under BlackICE, 18.5 ms to 11.4 in the 1941 war.**
+
+  The hour that turns a day: 121 ms to 102 in the 1941 war; under BlackICE 191 ms to 174 on the mean of three
+  rounds (an earlier two gave 208 to 179). BlackICE's whole day moved within what the machine varies by - 734 to
+  782 ms before, 717 to 762 after - the day's pass being a fifth of it.
+  **Left, each small**: the reinforcement's count of bases still walks every unit for each country with a ship or
+  a wing short, which a count kept for the day would want every change of base, carrier and brigade told to it;
+  the pacts' expiry asks five lists for every pair of countries (3%); and the triggered modifiers' test is the
+  conditions' own time now, with no one thing in it.
+- **The unit AI's passes, looked at again once warm** (ten days into the 1941 war, ten days sampled): the
+  processor's time is spread - the routes found 16%, the sealift 15%, an area's scores 9%, the sea targets 10%, the
+  hold list 7%, the land attack 7% - and no function holds more than 6% of it itself. So there is no cheap gain
+  left in them as there was in the rebuilds; each would be a change to that part's own working.
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part
