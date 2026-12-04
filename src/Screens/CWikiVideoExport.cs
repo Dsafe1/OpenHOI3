@@ -73,6 +73,16 @@ public sealed partial class CWikiVideoExport : Node
 	public async Task<bool> Run()
 	{
 		Name = "WikiVideo";
+		// Nothing of the game is read while hours run or a page is made beside the frames: the clock held or stopped starts
+		// no more, but those already in flight are the game's until they are collected (tick.md, section 2).
+		while (Busy())
+		{
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
+			{
+				return false;
+			}
+		}
 		if (!CWiki.Available(State))
 		{
 			return Fail("the game keeps no record - only an enhanced game's does (wiki.md, section 1)");
@@ -90,9 +100,7 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			return Fail($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height in map pixels");
 		}
-		long Hour(string text, long fallback) => CDate.TryParse(text.Replace('-', '.'), out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : fallback;
-		long from = Math.Max(record.Began, Hour(From, Hour("1939.9.1", record.Began)));
-		long to = Math.Min(State.TotalHours, Hour(To, State.TotalHours) + CGameState.HoursPerDay - 1);
+		(long from, long to) = CWikiVideoPlan.SwitchSpan(From, To, record.Began, State.TotalHours);
 		if (to < from)
 		{
 			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
@@ -168,6 +176,9 @@ public sealed partial class CWikiVideoExport : Node
 		clock.Restart();
 		long walking = 0, reading = 0;
 		int number = 0;
+		// The frames' copying back without stalling the GPU, asked for once the picture is first drawn (CWikiVideoReadback).
+		CWikiVideoReadback? readback = null;
+		bool readbackAsked = false;
 		// After every wait, whether to stop: cancelled, the game left - this node out of the tree or freed with it, its
 		// pictures with it - or the map's surface given back.
 		bool Stop()
@@ -236,9 +247,33 @@ public sealed partial class CWikiVideoExport : Node
 					break;
 				}
 				step.Restart();
-				Image image = picture.Texture.GetImage();
+				int made = number++;
+				// Copied back as the GPU gets to it, the next frames drawn meanwhile, where the renderer allows; else at once,
+				// those copies still to come handed over first, so that the frames stay in order.
+				if (!readbackAsked)
+				{
+					readbackAsked = true;
+					readback = CWikiVideoReadback.Of(picture.Texture, Size);
+				}
+				if (readback is null || !readback.Copy(made, writer))
+				{
+					if (readback is not null)
+					{
+						await CopiesBack(readback, tree);
+						readback = null;
+					}
+					if (Stop())
+					{
+						break;
+					}
+					writer.Write(made, picture.Texture.GetImage());
+				}
 				reading += step.ElapsedMilliseconds;
-				writer.Write(number++, image);
+				if (readback?.Failure is { } lost)
+				{
+					Failure = lost;
+					break;
+				}
 				Done = number;
 				Day = frame.Date;
 				if (writer.Failure is { } failure)
@@ -250,6 +285,13 @@ public sealed partial class CWikiVideoExport : Node
 				{
 					GD.Print($"--export-video: {number} of {video.Frames} frames, {frame.Date}, {clock.ElapsedMilliseconds / 1000.0:0.0} s");
 				}
+			}
+			// The copies still to come handed over - cancelled too, what was drawn being what was made - before the film is
+			// closed and the picture let go.
+			if (readback is not null)
+			{
+				await CopiesBack(readback, tree);
+				Failure ??= readback.Failure;
 			}
 		}
 		finally
@@ -286,6 +328,22 @@ public sealed partial class CWikiVideoExport : Node
 			GD.PrintErr($"--export-video: {Failure}");
 		}
 		return written;
+	}
+
+	/// <summary>
+	/// Frames drawn until the copies asked of the GPU have come back and been handed to the writer - a few frames' worth, ten
+	/// seconds at most - or the game is left, which lets the picture go and the writer take no more.
+	/// </summary>
+	private async Task CopiesBack(CWikiVideoReadback readback, SceneTree tree)
+	{
+		for (int tries = 0; readback.Copying > 0 && tries < 600; tries++)
+		{
+			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			if (_left || !IsInstanceValid(this) || !IsInsideTree())
+			{
+				return;
+			}
+		}
 	}
 
 	/// <summary>

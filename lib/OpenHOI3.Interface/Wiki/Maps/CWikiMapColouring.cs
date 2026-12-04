@@ -168,6 +168,13 @@ public sealed class CWikiMapColouring
 	}
 
 	/// <summary>
+	/// Whether <see cref="Line"/> answers as another's does for provinces whose shades and holders are alike in both: the
+	/// same borders layer read, with the same province lines and the same pairs stressed.
+	/// </summary>
+	public bool LinesAsIn(CWikiMapColouring other) =>
+		_lines == other._lines && _provinceLines == other._provinceLines && _stressed.SetEquals(other._stressed);
+
+	/// <summary>
 	/// A layer of changes laid over what is read so far (<see cref="CWikiMapChanges"/>): those in force, in order, each
 	/// province's shade, holder and side from its change - a side of 0 none, a holder empty nobody.
 	/// </summary>

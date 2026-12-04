@@ -111,23 +111,40 @@ public sealed class CWikiMapMirror : IWikiMapPicture
 	private void Border(CWikiMapColouring colouring)
 	{
 		var groups = new Dictionary<(CWikiMapShade, string), int>();
+		var everyGroup = new Dictionary<(CWikiMapShade, string), int>();
 		int count = _map.ProvinceCount;
 		var holders = new int[count];
-		for (int id = 1; id < count; id++)
+		var alike = new int[count];
+		for (int id = 0; id < count; id++)
 		{
-			if (_map.IsSea(id))
+			var key = (colouring.Shade(id), colouring.Holder(id));
+			if (!everyGroup.TryGetValue(key, out int every))
+			{
+				everyGroup[key] = every = everyGroup.Count + 1;
+			}
+			alike[id] = every;
+			if (id == 0 || _map.IsSea(id))
 			{
 				continue;
 			}
-			var key = (colouring.Shade(id), colouring.Holder(id));
 			if (!groups.TryGetValue(key, out int group))
 			{
 				groups[key] = group = groups.Count + 1;
 			}
 			holders[id] = group;
 		}
+		// The lines hang only on which provinces are alike in shade and holder and on the pairs stressed: a day on which
+		// neither changed - most days of a film - keeps the border lookup it has, and the corners are not worked out again.
+		if (_bordered is { } last && last.Colouring.LinesAsIn(colouring) && last.Alike.AsSpan().SequenceEqual(alike))
+		{
+			return;
+		}
+		_bordered = (colouring, alike);
 		_mirror.Border((a, b) => colouring.Line(a, b) != 2, id => id > 0 && id < count ? holders[id] : 0);
 	}
+
+	/// <summary>The colouring the land borders were last worked out for, and which provinces were alike in shade and holder in it.</summary>
+	private (CWikiMapColouring Colouring, int[] Alike)? _bordered;
 
 	public void Free() => _mirror.Free();
 }
