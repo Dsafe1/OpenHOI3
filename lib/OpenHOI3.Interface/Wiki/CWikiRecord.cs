@@ -828,7 +828,13 @@ public sealed class CWikiRecord
 		{
 			inWar.Add(number);
 			// By what lost it: an army's units lose men, in a land engagement, a wing air strength, whatever the engagement, and
-			// a fleet's damage is told by the ships it lost, counted below. An engagement still being fought, what it cost so far.
+			// a fleet's damage is told by the ships it lost, counted below. An engagement still being fought, what it cost so far;
+			// as of a past day, none of it - the record writes what an engagement cost as it ends, so that what it holds of one
+			// still being fought that day is not the whole (section 9).
+			if (Past && Eng(number).Ongoing)
+			{
+				continue;
+			}
 			bool onLand = Eng(number).Kind == ECombatKind.Land;
 			var lossRows = units.Where(C(units, "battle"), number)
 				.Select(u => (Owner: Text(units[u, C(units, "owner")]), Unit: units[u, C(units, "unit")], Lost: (long)units[u, C(units, "strength_lost")]))

@@ -230,7 +230,13 @@ public static class CWikiBattlePage
 			("WAR", first.War != 0 ? Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War)) : new()), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
 
 		// Background: the ground on land, the sky and the season everywhere, the forces.
-		List<CWikiRun> Under(List<int> l) => l.Count == 0 ? new() : Join(Plain(w.Text("WIKI_UNDER", " under ")), Leader(r, l[0]));
+		// The opening's forces under the commander each side had in its first engagement, the battle's first: none named where
+		// it had none - not the one who led most of its engagements, who may have come later.
+		List<CWikiRun> Under(int camp)
+		{
+			int leader = r.Camp(first.Number, 1) == camp ? first.AttackerLeader : first.DefenderLeader;
+			return leader == 0 || !r.LeaderFits(leader, first.Kind) ? new() : Join(Plain(w.Text("WIKI_UNDER", " under ")), Leader(r, leader));
+		}
 		string where = r.TerrainPhrase(first.Province);
 		var background = new CWikiSection(w.Text("WIKI_SECTION_BACKGROUND", "Background"));
 		background.Text(Join(
@@ -244,10 +250,10 @@ public static class CWikiBattlePage
 					("SKY", SkyPhrase(w, first.Weather)))),
 			land
 				? w.Runs("WIKI_FORCES", "The $A$ attack opened with $N$ troops$UNDER1$; $M$ $B$ troops held the ground$UNDER2$.",
-					("A", Plain(a)), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(leaders1)), ("M", Plain(CWikiWords.Figure(strength2))),
-					("B", Plain(f)), ("UNDER2", Under(leaders2)))
+					("A", Plain(a)), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(1)), ("M", Plain(CWikiWords.Figure(strength2))),
+					("B", Plain(f)), ("UNDER2", Under(2)))
 				: w.Runs("WIKI_FORCES_OTHER", "The $A$ forces opened the fight$UNDER1$; the $B$ forces met it$UNDER2$.",
-					("A", Plain(a)), ("UNDER1", Under(leaders1)), ("B", Plain(f)), ("UNDER2", Under(leaders2)))));
+					("A", Plain(a)), ("UNDER1", Under(1)), ("B", Plain(f)), ("UNDER2", Under(2)))));
 		page.Sections.Add(background);
 		CWikiOpposingForces.Add(r, page, battle);
 
@@ -432,8 +438,12 @@ public static class CWikiBattlePage
 		var after = new List<CWikiRun>();
 		if (land && over)
 		{
+			// The victors' where they took it in the two days after - though it may have been lost again within them - else
+			// whoever held it as the battle ended.
 			var changes = r.ControlOf(first.Province);
-			string? holder = changes.LastOrDefault(c => c.Hour <= end + 48).To ?? changes.FirstOrDefault(c => c.Hour > end + 48).From;
+			List<string>? victors = victor == 1 ? camp1 : victor == 2 ? camp2 : null;
+			string? holder = victors is null ? null : changes.FirstOrDefault(c => c.Hour >= end && c.Hour <= end + 48 && victors.Contains(c.To)).To;
+			holder ??= changes.LastOrDefault(c => c.Hour <= end).To ?? changes.FirstOrDefault(c => c.Hour > end).From;
 			holder ??= r.FirstHolder(first.Province);
 			if (!string.IsNullOrEmpty(holder))
 			{
@@ -467,6 +477,8 @@ public static class CWikiBattlePage
 		// Statistics: each engagement - a battle of more than one - and each side's order of battle. The ground and the
 		// weather are the infobox's.
 		string Figure(long value) => value == 0 ? "–" : CWikiWords.Figure(value);
+		// As of a past day, an engagement still being fought: what it had cost by then is not whole, and is not given.
+		bool Open(int n) => r.Past && r.Eng(n).Ongoing;
 		if (list.Count > 1)
 		{
 			var engagements = new CWikiSection(w.Text("WIKI_STAT_ENGAGEMENTS", "Engagements"));
@@ -481,7 +493,7 @@ public static class CWikiBattlePage
 				{
 					Plain(e.Ongoing ? w.OpenSpan(e.Start, cell: true) : w.ShortSpan(e.Start, e.End)), Plain(r.Camp(n, 1) == 1 ? a : f),
 					Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : r.Camp(n, e.Winner) == 1 ? a : f),
-					Plain(Conditions(w, e)), Plain(Figure(Measure(new[] { n }, 1))), Plain(Figure(Measure(new[] { n }, 2))),
+					Plain(Conditions(w, e)), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 1))), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 2))),
 				}, false));
 			}
 			engagements.Blocks.Add(new CWikiBlock { Table = table, Note = first.Kind switch
@@ -493,6 +505,7 @@ public static class CWikiBattlePage
 			page.Statistics.Add(engagements);
 		}
 		var order = new CWikiSection(w.Text("WIKI_STAT_ORDER", "Order of battle"));
+		bool openUnits = false;
 		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a, camp1), (2, f, camp2) })
 		{
 			var served = byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw).ToList();
@@ -520,7 +533,9 @@ public static class CWikiBattlePage
 				int unit = pair.Key.Unit;
 				bool isArmy = !IsAir(unit) && !IsFleet(unit);
 				long value = isArmy ? pair.Value.Men : pair.Value.Raw / 1000;
-				string lost = value == 0 ? "–" : !(army && other) ? CWikiWords.Figure(value)
+				bool partial = pair.Value.In.Any(Open);
+				openUnits |= partial;
+				string lost = value == 0 || partial ? "–" : !(army && other) ? CWikiWords.Figure(value)
 					: isArmy ? CWikiWarPage.MenText(w, value) : w.Text("WIKI_N_STRENGTH", "$N$ strength", ("N", CWikiWords.Figure(value)));
 				var cells = new List<List<CWikiRun>> { Unit(r, unit) };
 				if (coalition)
@@ -538,6 +553,10 @@ public static class CWikiBattlePage
 		}
 		if (order.Blocks.Count > 0)
 		{
+			if (openUnits)
+			{
+				order.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_ORDER_OPEN", "As of this day, a unit in the engagement still being fought has no figure: what that engagement cost is known only once it ends.") });
+			}
 			page.Statistics.Add(order);
 		}
 		CWikiSkyOverBattle.Add(r, page, battle);

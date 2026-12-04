@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// <list type="bullet">
 /// <item>Pyrrhic: the victors lost more men than the vanquished.</item>
 /// <item>Decisive: the vanquished lost three times the victors' men or more, more than none, and won no engagement.</item>
-/// <item>Close: the vanquished lost no more than a tenth more men than the victors.</item>
+/// <item>Close: the vanquished lost some men, and no more than a tenth more than the victors.</item>
 /// </list>
 /// None of them, and the victory is ungraded. Only on land, where losses are men in hundreds; a battle at sea counts a
 /// few ships and one in the air strength, too coarse to grade.
@@ -86,7 +86,8 @@ public static class CWikiBattleGrade
 		{
 			return EWikiGrade.Decisive;
 		}
-		if (10 * l <= 11 * w)
+		// A battle in which the vanquished lost nobody is no close one: neither side's losses say how close it was.
+		if (l > 0 && 10 * l <= 11 * w)
 		{
 			return EWikiGrade.Close;
 		}
@@ -129,13 +130,13 @@ public static class CWikiBattleGrade
 		{
 			EWikiGrade.Pyrrhic => w.Text("WIKI_GRADE_PYRRHIC", "The victory is graded Pyrrhic: the victors lost more men than the vanquished."),
 			EWikiGrade.Decisive => w.Text("WIKI_GRADE_DECISIVE", "The victory is graded decisive: the vanquished lost three times as many men or more, and won no engagement."),
-			EWikiGrade.Close => w.Text("WIKI_GRADE_CLOSE", "The victory is graded close: the vanquished lost no more than a tenth more men than the victors."),
+			EWikiGrade.Close => w.Text("WIKI_GRADE_CLOSE", "The victory is graded close: the vanquished lost some men, and no more than a tenth more than the victors."),
 			_ => w.Text("WIKI_GRADE_NONE", "The victory is not graded: it meets none of the rules below."),
 		};
 		var section = new CWikiSection(w.Text("WIKI_STAT_RESULT", "Result"));
 		section.Text(Plain(figures + " " + says));
 		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_GRADE",
-			"A land battle's victory is graded by the first rule that holds: Pyrrhic, where the victors lost more men than the vanquished; decisive, where the vanquished lost three times the victors' men or more and won no engagement; close, where the vanquished lost no more than a tenth more men than the victors. Men are its army's units', a point of a brigade's strength a hundred men.") });
+			"A land battle's victory is graded by the first rule that holds: Pyrrhic, where the victors lost more men than the vanquished; decisive, where the vanquished lost three times the victors' men or more and won no engagement; close, where the vanquished lost some men, and no more than a tenth more than the victors. Men are its army's units', a point of a brigade's strength a hundred men.") });
 		page.Statistics.Add(section);
 	}
 }

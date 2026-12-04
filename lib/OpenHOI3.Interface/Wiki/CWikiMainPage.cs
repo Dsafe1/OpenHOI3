@@ -85,7 +85,21 @@ public static class CWikiMainPage
 			var list = r.EngagementsOf(featured);
 			int victor = r.Victor(featured);
 			List<string> one = r.CampCountries(featured, 1), other = r.CampCountries(featured, 2);
-			string winner = victor == 0 ? "" : r.Adjective(r.CampCountries(featured, victor).FirstOrDefault() ?? "");
+			// The victory as the battle's own page words its result: the winning camp by its countries' adjectives, each once -
+			// by their names where both camps' are alike - and its grade, "Decisive" and "Close" lower-cased mid-sentence.
+			string Adj(List<string> camp, Func<string, string> word)
+			{
+				List<string> words = camp.Select(word).Distinct().ToList();
+				return words.Count == 0 ? "" : words.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), words)
+					: w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", words[0]));
+			}
+			bool alike = Adj(one, r.Adjective) == Adj(other, r.Adjective);
+			string winner = victor == 0 ? "" : Adj(victor == 1 ? one : other, alike ? r.Country : r.Adjective);
+			string result = victor == 0 ? "" : CWikiBattleGrade.Result(r, featured, winner);
+			if (CWikiBattleGrade.Of(r, featured) is EWikiGrade.Decisive or EWikiGrade.Close && result.Length > 0)
+			{
+				result = char.ToLowerInvariant(result[0]) + result[1..];
+			}
 			section.Text(w.Runs(one.Count > 1 || other.Count > 1 ? "WIKI_MAIN_FEATURED_SIDES" : "WIKI_MAIN_FEATURED_TEXT",
 				one.Count > 1 || other.Count > 1
 					? "The $NAME$, fought $DATES$ between $A$ on one side and $B$ on the other, was the bloodiest battle of the playthrough: $MEN$ men were lost in $N$$VICTOR$."
@@ -93,7 +107,7 @@ public static class CWikiMainPage
 				("NAME", Battle(r, featured)), ("DATES", Plain(w.Span(r.Eng(list[0]).Start, list.Max(e => r.Eng(e).End)))),
 				("A", List(w, one.Take(3).Select(t => Prose(r, t)))), ("B", List(w, other.Take(3).Select(t => Prose(r, t)))),
 				("MEN", Plain(CWikiWords.Figure(r.LandMenLost(featured)))), ("N", Plain(w.Counted(list.Count, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))),
-				("VICTOR", Plain(victor == 0 ? "" : w.Text("WIKI_MAIN_WON_BY", ", and it ended in $A$ $ADJ$ victory", ("A", w.A(winner)), ("ADJ", winner))))));
+				("VICTOR", Plain(victor == 0 ? "" : w.Text("WIKI_MAIN_ENDED_IN", ", and it ended in $A$ $RESULT$", ("A", w.A(result)), ("RESULT", result))))));
 			section.Text(new List<CWikiRun> { new(w.Text("WIKI_MAIN_FULL_ARTICLE", "Full article…"), new CWikiAddress(EWikiKind.Battle, featured.ToString())) });
 			left.Add(section);
 		}

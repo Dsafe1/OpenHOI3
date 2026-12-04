@@ -117,6 +117,15 @@ public static class CWikiBattleAnalysis
 		}
 		string[] adjectives = { adjective1, adjective2 };
 		var section = new CWikiSection(w.Text("WIKI_SECTION_ANALYSIS", "Analysis"));
+		// As of a past day, an engagement still being fought is written only as it ends: the figures are those of the ones over.
+		int stillFought = r.Past ? engagements.Count(n => r.Eng(n).Ongoing) : 0;
+		if (stillFought > 0)
+		{
+			section.Blocks.Add(new CWikiBlock { Note = stillFought == 1
+				? w.Text("WIKI_NOTE_ANALYSIS_OPEN", "As of this day, the figures are those of the engagements already over; the one still being fought is not in them.")
+				: w.Text("WIKI_NOTE_ANALYSIS_OPEN_MANY", "As of this day, the figures are those of the engagements already over; the $N$ still being fought are not in them.",
+					("N", w.Counted(stillFought, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))) });
+		}
 		Factors(w, section, camps, adjectives);
 		Dice(w, section, camps, adjectives);
 		Tactics(w, section, tactics, adjectives);
