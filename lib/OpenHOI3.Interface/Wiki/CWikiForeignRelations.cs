@@ -9,9 +9,10 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// A country's foreign relations, a section of its page (<c>docs/mechanics/wiki.md</c>, section 4, *Country*): its pacts
 /// from the record (<see cref="CWikiPacts"/>) - alliances, non-aggression pacts, guarantees, military access, embargoes,
-/// alignment, lend-lease, technology shared and leave to run a debt - a row each, with whom, when it began and ended; the
-/// countries it traded with; its government's exiles. A pact standing as the record began is dated by its own start
-/// where the game kept one, else "by" the record's first day. A save recorded before pacts were kept says so.
+/// lend-lease and technology shared - a row each, with whom, when it began and ended; the countries it traded with, aligned
+/// with and ran debts with, in sentences; its government's exiles. A pact standing as the record began is dated by its own
+/// start where the game kept one, else "by" the record's first day. A save recorded before pacts were kept says so, and
+/// one whose record began before then says first from which day they are counted.
 /// </summary>
 public static class CWikiForeignRelations
 {
@@ -30,15 +31,26 @@ public static class CWikiForeignRelations
 			return;
 		}
 		List<CWikiPacts.CSpan> spans = CWikiPacts.Spans(r, tag);
-		var shown = spans.Where(s => s.Kind is not (EPact.Trade or EPact.Influence or EPact.Align)).ToList();
+		var shown = spans.Where(s => s.Kind is not (EPact.Trade or EPact.Influence or EPact.Align or EPact.Debt)).ToList();
 		var exiles = CWikiPacts.Exiles(r, tag);
 		var partners = spans.Where(s => s.Kind == EPact.Trade).Select(s => s.Country == tag ? s.Other : s.Country).Distinct().Count();
 		// Alignment comes and goes as the sliders move: who it aligned towards, and how many towards it, in a sentence.
 		var alignedTowards = spans.Where(s => s.Kind == EPact.Align && s.Country == tag).Select(s => s.Other).Distinct().ToList();
 		int aligners = spans.Where(s => s.Kind == EPact.Align && s.Other == tag).Select(s => s.Country).Distinct().Count();
-		if (shown.Count == 0 && partners == 0 && exiles.Count == 0 && alignedTowards.Count == 0 && aligners == 0)
+		// Leave to run a debt comes and goes as trade does, a few days at a time: with how many, either way, in a sentence.
+		int debtsHeld = spans.Where(s => s.Kind == EPact.Debt && s.Country == tag).Select(s => s.Other).Distinct().Count();
+		int debtsGiven = spans.Where(s => s.Kind == EPact.Debt && s.Other == tag).Select(s => s.Country).Distinct().Count();
+		if (shown.Count == 0 && partners == 0 && exiles.Count == 0 && alignedTowards.Count == 0 && aligners == 0 && debtsHeld == 0 && debtsGiven == 0)
 		{
 			return;
+		}
+		// A record begun before it kept pacts counts them from then: said first, so that every count and row below is read
+		// as from that day.
+		if (since > r.Began + CGameState.HoursPerDay)
+		{
+			section.Text(new List<CWikiRun> { new(w.Text("WIKI_NOTE_PACTS_SINCE",
+				"Pacts are recorded from $DATE$, the record having been begun before it kept them: what follows counts from that day, and a pact then in force is dated \"by\" it where the game kept no date of its own.",
+				("DATE", w.Date(since))), Muted: true) });
 		}
 
 		var told = new List<CWikiRun>();
@@ -52,8 +64,18 @@ public static class CWikiForeignRelations
 		}
 		if (partners > 0)
 		{
-			Sentence(Plain(w.Text("WIKI_PACTS_TRADED", "It traded with $N$ on trade routes, one way or the other.",
+			Sentence(Plain(w.Text("WIKI_PACTS_TRADED", "It had trade routes with $N$.",
 				("N", w.Counted(partners, "WIKI_N_COUNTRIES", "country", "countries")))));
+		}
+		if (debtsHeld > 0)
+		{
+			Sentence(Plain(w.Text("WIKI_PACTS_DEBTS_HELD", "It had leave to run a debt with $N$.",
+				("N", w.Counted(debtsHeld, "WIKI_N_COUNTRIES", "country", "countries")))));
+		}
+		if (debtsGiven > 0)
+		{
+			Sentence(Plain(w.Text("WIKI_PACTS_DEBTS_GIVEN", "$N$ had leave to run a debt with it.",
+				("N", CWikiWords.Capital(w.Counted(debtsGiven, "WIKI_N_COUNTRIES", "country", "countries"))))));
 		}
 		if (alignedTowards.Count > 0)
 		{
@@ -90,19 +112,17 @@ public static class CWikiForeignRelations
 				string began = !s.Standing ? w.ShortDate(s.From)
 					: s.Since > 0 ? w.ShortDate(s.Since)
 					: w.Text("WIKI_PACT_BY", "by $DATE$", ("DATE", w.ShortDate(s.From)));
+				// An alliance taken away as one of the two joined the other's faction ended in the faction, not apart.
+				string ended = s.To < 0 ? w.Text("WIKI_PACT_IN_FORCE", "In force")
+					: s.Kind == EPact.Alliance && CWikiPacts.IntoFaction(r, s.To, s.Country, s.Other)
+					? w.Text("WIKI_PACT_INTO_FACTION", "$DATE$, in one faction", ("DATE", w.ShortDate(s.To)))
+					: w.ShortDate(s.To);
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					Plain(Role(w, s.Kind, holds)), Country(r, holds ? s.Other : s.Country), Plain(began),
-					Plain(s.To < 0 ? w.Text("WIKI_PACT_IN_FORCE", "In force") : w.ShortDate(s.To)),
+					Plain(Role(w, s.Kind, holds)), Country(r, holds ? s.Other : s.Country), Plain(began), Plain(ended),
 				}, false));
 			}
-			section.Blocks.Add(new CWikiBlock
-			{
-				Table = table,
-				Note = since > r.Began + CGameState.HoursPerDay
-					? w.Text("WIKI_NOTE_PACTS_SINCE", "Pacts are recorded from $DATE$, the record having been begun before it kept them: those then in force are dated \"by\" that day where the game kept no date of their own.", ("DATE", w.Date(since)))
-					: null,
-			});
+			section.Blocks.Add(new CWikiBlock { Table = table });
 		}
 		page.Sections.Add(section);
 	}

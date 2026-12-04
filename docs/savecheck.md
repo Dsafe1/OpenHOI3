@@ -1021,6 +1021,14 @@ pact." under the event of the Molotov-Ribbentrop Pact; and the Soviet and German
 of Non-Aggression Between Germany and Soviet Union". A 1938 save of the base game recorded before, read on this build:
 its standing pacts told at the load, its country pages "by 1 Jan 1938" where the game kept no date and a note from
 which day pacts are recorded, and Shanxi's war "Which war goals were enforced at its capitulations is not recorded".
+After the pages' fixes of the same day: BlackICE's 11 July 1940 tells Lithuania's surrender, the Soviet goal that
+annexed it, then the war's end - the annexation once, not again as "was annexed by", and the year's page alike for
+Lithuania and Latvia; the base game's 3 May 1936 and Rome's paper tell no alliance of Ethiopia and Italy beside its
+making a puppet; the German and Soviet papers of 20 August 1939 add "Between them the two countries had 1,261 IC on 1
+August."; France's leave to run a debt is two sentences, not 19 rows. The older 1942 save's Switzerland opens its
+foreign relations with the note before "It had trade routes with four countries." and Germany's page as of 1 January
+1940 says "Not recorded". `reload <install> 1936.3.1 3 enhanced between`: `pacts_kept` among the block's keys, the
+block the same word for word, 59 of 63 tables the same row for row.
 
 With the other record tables of that day beside these (`country_reinforced`, `brigade_removed`, `capital_moved`,
 `leader_country`, `technology_start`, all 63 tables together; 4 December): `headless <install> 1938 enhanced hash`,

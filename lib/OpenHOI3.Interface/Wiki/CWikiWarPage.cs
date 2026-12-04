@@ -1133,9 +1133,9 @@ public static class CWikiWarPage
 		foreach (var (hour, actor, recipient, provinces) in peaces)
 		{
 			entries.Add((hour, provinces > 0
-				? w.Runs("WIKI_AFTERMATH_PEACE_OFFERED", "$A$ offered peace and $B$ accepted it, $N$ changing owner by it",
+				? w.Runs("WIKI_AFTERMATH_PEACE_OFFERED", "$A$ offered peace and $B$ accepted it, and $N$ changed owner",
 					("A", Named(r, actor, true, true)), ("B", Named(r, recipient, flag: true)), ("N", Plain(w.Counted(provinces, "WIKI_N_PROVINCES", "province", "provinces"))))
-				: w.Runs("WIKI_AFTERMATH_PEACE_OFFERED_WHITE", "$A$ offered peace and $B$ accepted it, nothing changing owner by it",
+				: w.Runs("WIKI_AFTERMATH_PEACE_OFFERED_WHITE", "$A$ offered peace and $B$ accepted it, and no land changed hands",
 					("A", Named(r, actor, true, true)), ("B", Named(r, recipient, flag: true)))));
 		}
 		foreach (var step in CWikiSettlement.Steps(r, war).GroupBy(s => (Day(s.Hour), s.How, s.By)))

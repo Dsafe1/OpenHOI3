@@ -103,6 +103,13 @@ public static class CWikiYearPage
 					("WAR", War(r, started[row, CWikiRecord.C(started, "war")])), ("A", Prose(r, a)), ("B", Prose(r, d))))));
 			}
 		}
+		// Alliances, non-aggression pacts and guarantees made and ended, war goals enforced, governments in exile - within an
+		// hour before the war's end, which the goal that annexed or exiled a country brought about.
+		var yearStart = new CDate(year, 1, 1).DayNumber * (long)CGameState.HoursPerDay;
+		foreach (var (hour, runs) in CWikiPacts.Happenings(r, yearStart, new CDate(year + 1, 1, 1).DayNumber * (long)CGameState.HoursPerDay - 1, year: true))
+		{
+			entries.Add((hour, Standing, runs));
+		}
 		for (int row = 0; row < endedWars.Count; row++)
 		{
 			if (In(endedWars.Hours[row]))
@@ -111,13 +118,19 @@ public static class CWikiYearPage
 				entries.Add((endedWars.Hours[row], Standing, Strong(w.Runs("WIKI_YEAR_WAR_ENDED", "The $WAR$ ended.", ("WAR", War(r, endedWars[row, CWikiRecord.C(endedWars, "war")]))))));
 			}
 		}
+		// An annexation a war goal's sentence tells is counted, and not told again, as on the war's page.
+		var goals = CWikiPacts.Goals(r);
 		for (int row = 0; row < annexed.Count; row++)
 		{
 			if (In(annexed.Hours[row]))
 			{
 				annexations++;
-				entries.Add((annexed.Hours[row], Standing, Strong(Capitalised(w.Runs("WIKI_NEWS_ANNEXED", "$C$ was annexed by $BY$.",
-					("C", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")]))), ("BY", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")]))))))));
+				string country = r.Text(annexed[row, CWikiRecord.C(annexed, "country")]);
+				if (!CWikiPacts.AnnexedByGoal(goals, country, annexed.Hours[row]))
+				{
+					entries.Add((annexed.Hours[row], Standing, Strong(Capitalised(w.Runs("WIKI_NEWS_ANNEXED", "$C$ was annexed by $BY$.",
+						("C", Prose(r, country)), ("BY", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")]))))))));
+				}
 			}
 		}
 		for (int row = 0; row < faction.Count; row++)
@@ -129,12 +142,6 @@ public static class CWikiYearPage
 				entries.Add((faction.Hours[row], Standing, Capitalised(w.Runs("WIKI_YEAR_JOINED", "$C$ joined the $F$.",
 					("C", Prose(r, r.Text(faction[row, CWikiRecord.C(faction, "country")]))), ("F", Plain(w.Game(to)))))));
 			}
-		}
-		// Alliances, non-aggression pacts and guarantees made and ended, war goals enforced, governments in exile.
-		var yearStart = new CDate(year, 1, 1).DayNumber * (long)CGameState.HoursPerDay;
-		foreach (var (hour, runs) in CWikiPacts.Happenings(r, yearStart, new CDate(year + 1, 1, 1).DayNumber * (long)CGameState.HoursPerDay - 1, year: true))
-		{
-			entries.Add((hour, Standing, runs));
 		}
 
 		// The campaigns opened, each with its first battle.

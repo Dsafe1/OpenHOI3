@@ -682,7 +682,36 @@ public sealed class CWikiPaperWriter
 		var headline = Say(family, heads, Pick(family, heads.Length, s.Row), ("A", P(_r.Country(a))), ("B", P(_r.Country(b))));
 		var body = Dateline(CapitalOf(a, s.Hour), s.Hour);
 		body.AddRange(CWikiPacts.Sentence(_r, kind, a, b, made));
+		body.AddRange(PactSecond(kind, a, b, made, s.Hour));
 		return (headline, body, MainLine(CountryName(_r, a)));
+	}
+
+	/// <summary>
+	/// A pact story's second sentence, where the record gives its figure: for a pact made, the two countries' industry
+	/// together as both were last counted on one month's first; for a pact ended, the day it was made, where the record
+	/// knows it - none for one standing as the record began with no date of its own.
+	/// </summary>
+	private List<CWikiRun> PactSecond(EPact kind, string a, string b, bool made, long hour)
+	{
+		if (made)
+		{
+			CPlaythroughTable months = _r.T("country_month");
+			(long Ic, long Hour)? Counted(string tag)
+			{
+				int code = _r.Record.Texts.Find(tag);
+				List<int> rows = code == 0 ? new() : months.Where(CWikiRecord.C(months, "country"), code, 0, hour + 1);
+				return rows.Count == 0 ? null : (months[rows[^1], CWikiRecord.C(months, "ic")], months.Hours[rows[^1]]);
+			}
+			if (Counted(a) is { } ca && Counted(b) is { } cb && ca.Hour == cb.Hour)
+			{
+				return Plain(" " + _w.Text("WIKI_PAPER_PACT_IC", "Between them the two countries had $N$ IC on $DATE$.",
+					("N", CWikiWords.Figure(ca.Ic + cb.Ic)), ("DATE", Day(ca.Hour))));
+			}
+			return new List<CWikiRun>();
+		}
+		CWikiPacts.CSpan? span = CWikiPacts.Spans(_r, a).LastOrDefault(p => p.Kind == kind && p.Country == a && p.Other == b && p.To == hour);
+		long began = span is null ? 0 : !span.Standing ? span.From : span.Since;
+		return began > 0 ? Plain(" " + _w.Text("WIKI_PAPER_PACT_STOOD", "It had been in force since $DATE$.", ("DATE", _w.Date(began)))) : new List<CWikiRun>();
 	}
 
 	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellAlliance(CWikiPaperStory s)

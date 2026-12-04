@@ -28,26 +28,112 @@ public static class CWikiPacts
 		or EPact.Embargo or EPact.LendLease or EPact.Align or EPact.TechnologySharing;
 
 	/// <summary>
-	/// The hour from which the record keeps pacts and what wars' ends gave: its first told standing - the game's start, or the
-	/// load of a save recorded before they were kept - the record's first hour where none stood; -1 where it keeps none,
-	/// a save of an older engine's, whose pages say so and guess nothing.
+	/// The hour from which the record keeps pacts and what wars' ends gave (<see cref="CPlaythroughPacts.KeptFrom"/>): the
+	/// game's start, or the load of a save recorded before they were kept, whether or not a pact stood then; -1 where it
+	/// keeps none - a save of an older engine's - or a page as of a day before it, whose pages say so and guess nothing.
 	/// </summary>
 	public static long RecordedSince(CWikiRecord r)
 	{
-		CPlaythroughTable pact = r.T("pact");
-		if (pact.Count == 0)
+		long kept = r.Record.Pacts.KeptFrom;
+		return kept < 0 || kept > r.Now ? -1 : kept;
+	}
+
+	/// <summary>Whether a war goal's sentence tells a country's annexation at an hour: the war's page's test, a day's and a year's.</summary>
+	public static bool AnnexedByGoal(List<CGoal> goals, string country, long hour) =>
+		goals.Any(g => g.Annexed && g.Country == country && g.Hour == hour);
+
+	/// <summary>
+	/// Whether an alliance made at an hour is an overlord's with the puppet it made: a war goal that made one the other's
+	/// puppet that hour, or the next day's turn telling one the other's overlord (<c>overlord</c>, written at a day's turn).
+	/// The game makes that alliance with the puppet (<c>CPuppets.Make</c>); a page tells the puppet, not a treaty.
+	/// </summary>
+	public static bool PuppetsAlliance(CWikiRecord r, List<CGoal> goals, long hour, string a, string b)
+	{
+		if (goals.Any(g => g.Puppet && g.Hour == hour && (g.Actor == a && g.Country == b || g.Actor == b && g.Country == a)))
 		{
-			return -1;
+			return true;
 		}
-		int made = CWikiRecord.C(pact, "made");
-		for (int row = 0; row < pact.Count; row++)
+		CPlaythroughTable overlord = r.Full("overlord");
+		int country = CWikiRecord.C(overlord, "country"), to = CWikiRecord.C(overlord, "to");
+		for (int row = overlord.FirstAtOrAfter(hour); row < overlord.Count && overlord.Hours[row] <= hour + CGameState.HoursPerDay; row++)
 		{
-			if (pact[row, made] == CPlaythroughPacts.Standing)
+			string c = r.Text(overlord[row, country]), o = r.Text(overlord[row, to]);
+			if (c == a && o == b || c == b && o == a)
 			{
-				return pact.Hours[row];
+				return true;
 			}
 		}
-		return r.Began;
+		return false;
+	}
+
+	/// <summary>
+	/// Whether an alliance that ended at an hour was folded into a faction: one of the two joining the faction the other was
+	/// in, which takes away its alliances with the faction's members (<c>CFactionOffers</c>) - told by the next day's turn
+	/// (<c>faction</c>, written at a day's turn). Not an alliance ended, but the two in one faction.
+	/// </summary>
+	public static bool IntoFaction(CWikiRecord r, long hour, string a, string b)
+	{
+		CPlaythroughTable faction = r.Full("faction");
+		int country = CWikiRecord.C(faction, "country"), to = CWikiRecord.C(faction, "to");
+		for (int row = faction.FirstAtOrAfter(hour); row < faction.Count && faction.Hours[row] <= hour + CGameState.HoursPerDay; row++)
+		{
+			string joiner = r.Text(faction[row, country]), joined = r.Text(faction[row, to]);
+			if (joined.Length > 0 && (joiner == a && FactionAt(r, b, faction.Hours[row]) == joined || joiner == b && FactionAt(r, a, faction.Hours[row]) == joined))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>The faction a country was in at an hour, by the record's <c>faction</c> rows: "" where it was in none.</summary>
+	private static string FactionAt(CWikiRecord r, string tag, long hour)
+	{
+		CPlaythroughTable faction = r.Full("faction");
+		int code = r.Record.Texts.Find(tag);
+		if (code == 0)
+		{
+			return "";
+		}
+		List<int> rows = faction.Where(CWikiRecord.C(faction, "country"), code, 0, hour + 1);
+		return rows.Count == 0 ? "" : r.Text(faction[rows[^1], CWikiRecord.C(faction, "to")]);
+	}
+
+	/// <summary>Whether two countries were set on opposite sides of a war that broke out at an hour: a pact between them its outbreak ended.</summary>
+	public static bool WarBetween(CWikiRecord r, long hour, string a, string b)
+	{
+		CPlaythroughTable started = r.T("war_started"), sides = r.T("war_side");
+		(int first, int end) = started.Between(hour, hour + 1);
+		for (int row = first; row < end; row++)
+		{
+			int war = started[row, CWikiRecord.C(started, "war")];
+			string attacker = r.Text(started[row, CWikiRecord.C(started, "attacker")]), defender = r.Text(started[row, CWikiRecord.C(started, "defender")]);
+			int Side(string tag)
+			{
+				if (tag == attacker)
+				{
+					return 1;
+				}
+				if (tag == defender)
+				{
+					return 2;
+				}
+				foreach (int s in sides.Where(CWikiRecord.C(sides, "war"), war))
+				{
+					if (sides.Hours[s] == hour && r.Text(sides[s, CWikiRecord.C(sides, "country")]) == tag)
+					{
+						return sides[s, CWikiRecord.C(sides, "attacking")] == 1 ? 1 : 2;
+					}
+				}
+				return 0;
+			}
+			int sa = Side(a), sb = Side(b);
+			if (sa > 0 && sb > 0 && sa != sb)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>Every span of a country's pacts, either party, in the order they were told; all of them where <paramref name="tag"/> is null.</summary>
@@ -276,6 +362,12 @@ public static class CWikiPacts
 		}
 		foreach (var (hour, kind, country, other, made) in Between(r, from, to))
 		{
+			// A puppet's alliance with its overlord is the puppet's making, and an alliance taken away as one of the two joined
+			// the other's faction is no alliance ended: neither is told as a pact.
+			if (kind == EPact.Alliance && (made ? PuppetsAlliance(r, goals, hour, country, other) : IntoFaction(r, hour, country, other)))
+			{
+				continue;
+			}
 			if (!year || kind is EPact.Alliance or EPact.NonAggression or EPact.Guarantee)
 			{
 				found.Add((hour, Sentence(r, kind, country, other, made)));

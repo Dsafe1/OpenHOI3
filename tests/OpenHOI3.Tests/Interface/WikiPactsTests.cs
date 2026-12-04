@@ -134,7 +134,7 @@ public class WikiPactsTests
 		Hour(state);
 		CWikiPage page = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
 		var entries = page.Sections.Single(s => s.Heading == "Aftermath").Blocks.Single(b => b.Timeline is not null).Timeline!.Entries.Select(e => Says(e.Runs)).ToList();
-		Assert.Contains("Poland offered peace and Germany accepted it, one province changing owner by it", entries);
+		Assert.Contains("Poland offered peace and Germany accepted it, and one province changed owner", entries);
 		Assert.DoesNotContain(entries, e => e.Contains("made peace", StringComparison.Ordinal));
 	}
 
@@ -143,6 +143,7 @@ public class WikiPactsTests
 	{
 		CGameState state = Played();
 		state.Playthrough.TableNamed("pact")!.Clear();
+		state.Playthrough.Pacts.Reopen(-1);
 		state.CasusBelliTypes[1].PeaceOptions.Add(CWarGoalEnforcement.Annex);
 		using (state.Playthrough.Settling(state, ESettlement.Capitulation, Ger, Pol))
 		{
@@ -203,5 +204,89 @@ public class WikiPactsTests
 		CWikiPaperStory story = CWikiPaperDesk.Gather(record, 0, long.MaxValue).Single(s => s.Kind == EWikiPaperStory.Pact);
 		Assert.Equal(new[] { "GER", "POL" }, story.Concerns);
 		Assert.Equal(new CDate(1936, 6, 2), CWikiRecord.DateOf(story.Hour));
+	}
+
+	[Fact]
+	public void An_annexation_a_goal_tells_is_told_once_on_the_day_and_before_the_wars_end()
+	{
+		CGameState state = Played();
+		state.CasusBelliTypes[1].PeaceOptions.Add(CWarGoalEnforcement.Annex);
+		CCapitulation.Capitulate(state, state.Country(Pol)!, state.Country(Ger)!);
+		Hour(state);
+		var wiki = new CWiki(Localise);
+		CWikiPage day = wiki.Page(state, CWikiDayPage.AddressOf(state.Date.DayNumber))!;
+		var said = day.Sections.Single(s => s.Heading == "Events").Blocks[0].Timeline!.Entries.Select(e => Says(e.Runs)).ToList();
+		int goal = said.IndexOf("Germany enforced its war goal “conquer” on Poland, which was annexed.");
+		Assert.True(goal >= 0, string.Join(" / ", said));
+		Assert.DoesNotContain(said, s => s.Contains("was annexed by", StringComparison.Ordinal));
+		int ended = said.FindIndex(s => s.StartsWith("The ", StringComparison.Ordinal) && s.EndsWith(" ended.", StringComparison.Ordinal)
+			&& !s.Contains("pact", StringComparison.Ordinal) && !s.Contains("alliance", StringComparison.Ordinal));
+		Assert.True(ended < 0 || goal < ended, string.Join(" / ", said));
+	}
+
+	[Fact]
+	public void A_puppets_alliance_and_one_folded_into_a_faction_are_no_pacts_told_and_only_a_war_between_two_takes_their_pacts_end_from_the_news()
+	{
+		CGameState state = Played();
+		CPlaythrough record = state.Playthrough;
+		long hour = state.TotalHours;
+		int Of(string text) => record.Texts.Of(text);
+		CPlaythroughTable pact = record.TableNamed("pact")!;
+		// Italy made France its puppet, and the game allied the two.
+		record.TableNamed("war_goal")!.Add(hour, 1, Of("ITA"), Of("FRA"), Of("puppet"), 1, 0, 0, 0, 1, 0, 0, 0);
+		pact.Add(hour, Of("ITA"), Of("FRA"), (int)EPact.Alliance, 1, 0);
+		// Poland's alliance with Britain, standing as the record began, taken away as Poland joined Britain's faction.
+		int standing = Enumerable.Range(0, pact.Count).Single(row => pact[row, pact.ColumnOf("pact")] == (int)EPact.Alliance && pact[row, pact.ColumnOf("made")] == CPlaythroughPacts.Standing);
+		pact.Add(hour, pact[standing, pact.ColumnOf("country")], pact[standing, pact.ColumnOf("other")], (int)EPact.Alliance, 0, 0);
+		record.TableNamed("faction")!.Add(hour - 24, Of("ENG"), 0, Of("allies"));
+		record.TableNamed("faction")!.Add(hour + 5, Of("POL"), 0, Of("allies"));
+		// A non-aggression pact between Germany and Italy ending as Germany's war broke out, the two on one side of it.
+		pact.Add(hour, Of("GER"), Of("ITA"), (int)EPact.NonAggression, 0, 0);
+		// And leave to run a debt.
+		pact.Add(hour, Of("POL"), Of("FRA"), (int)EPact.Debt, 1, 0);
+		var month = new int[25];
+		month[0] = Of("ITA");
+		month[1] = 50;
+		record.TableNamed("country_month")!.Add(hour, month);
+		// Germany of industry enough too: its pact with Poland, which the war broke, would be news but for the war.
+		var german = new int[25];
+		german[0] = Of("GER");
+		german[1] = 80;
+		record.TableNamed("country_month")!.Add(hour, german);
+
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		var said = CWikiPacts.Happenings(r, hour, hour, year: false).Select(h => Says(h.Runs)).ToList();
+		Assert.Contains("Italy imposed the war goal “puppet” on France, which was made its puppet.", said);
+		Assert.DoesNotContain(said, s => s.Contains("alliance", StringComparison.Ordinal));
+		Assert.Contains("The non-aggression pact between Germany and Italy ended.", said);
+
+		// The papers: Germany and Italy's pact's end is news; the puppet's alliance, and the NAP the war broke between Germany and
+		// Poland, are not.
+		var stories = CWikiPaperDesk.Gather(r, hour, hour + 1).Where(s => s.Kind == EWikiPaperStory.Pact).ToList();
+		CWikiPaperStory story = Assert.Single(stories);
+		Assert.Equal(new[] { "GER", "ITA" }, story.Concerns);
+		Assert.Equal(EPact.NonAggression, (EPact)pact[story.Row, pact.ColumnOf("pact")]);
+
+		// Poland's page: the alliance ended in one faction, and the debt in a sentence, no row.
+		CWikiSection relations = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Country, "POL"))!.Sections.Single(s => s.Heading == "Foreign relations");
+		var rows = relations.Blocks.Single(b => b.Table is not null).Table!.Rows.Select(row => string.Join(" | ", row.Cells.Select(Says))).ToList();
+		Assert.Contains("Alliance | United Kingdom | by 1 Jun 1936 | 3 Jun 1936, in one faction", rows);
+		Assert.DoesNotContain(rows, row => row.Contains("debt", StringComparison.OrdinalIgnoreCase));
+		Assert.Contains("It had leave to run a debt with one country.", Says(relations.Blocks[0].Paragraph!));
+	}
+
+	[Fact]
+	public void A_record_begun_before_it_kept_pacts_says_from_when_before_every_count()
+	{
+		CGameState state = Played();
+		CPlaythrough record = state.Playthrough;
+		record.Pacts.Reopen(record.Pacts.KeptFrom + 48);
+		record.TableNamed("pact")!.Add(state.TotalHours, record.Texts.Of("POL"), record.Texts.Of("ITA"), (int)EPact.Trade, 1, 0);
+		CWikiSection relations = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Country, "POL"))!.Sections.Single(s => s.Heading == "Foreign relations");
+		CWikiRun note = Assert.Single(relations.Blocks[0].Paragraph!);
+		Assert.True(note.Muted);
+		Assert.StartsWith("Pacts are recorded from 3 June 1936", note.Text, StringComparison.Ordinal);
+		Assert.Equal("It had trade routes with one country.", Says(relations.Blocks[1].Paragraph!));
+		Assert.All(relations.Blocks, b => Assert.Null(b.Note));
 	}
 }

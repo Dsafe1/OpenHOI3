@@ -340,7 +340,7 @@ history: `git show 257ed568:CLAUDE.md`.
   (`war_goal`), each peace by who offered it (`peace`), each government gone into exile or home (`exile`) -
   `playthrough.md`, sections 2 and 3; and the Wiki's telling of them: a country's foreign relations, a war's aftermath
   with its goals and peace offers and its result's government in exile, its course with the pacts its outbreak broke, a
-  day's and a year's events and the papers' pact stories, a save from before saying "Not recorded" - `wiki.md`, section 4
+  day's and a year's events and the papers' pact stories, a save from before counting them from its load and saying so, "Not recorded" as of a day before it - `wiki.md`, section 4
 - The player's pages as the Wiki's own, 2026-12-04: the notes written in a small part of an encyclopedia's markup -
   headings, bold and italic, links to pages and to the player's articles, nested and numbered lists, tables, rules,
   categories of the player's own - read into the page model every page is drawn from (`CWikiText`), what cannot be read

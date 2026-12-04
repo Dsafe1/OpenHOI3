@@ -43,25 +43,31 @@ public static class CWikiPaperDesk
 	/// <summary>
 	/// The pacts made in the hours - an alliance, a non-aggression pact, a guarantee, lend-lease - and a non-aggression pact
 	/// ended, where a country of them has <see cref="MajorIc"/> or more; none the record told standing as it began, nor one
-	/// a war's outbreak ended, which the war's own story tells.
+	/// a war's outbreak between the two ended, which the war's own story tells, nor a puppet's alliance with its overlord,
+	/// which the puppet's story tells.
 	/// </summary>
 	private static void Pacts(CWikiRecord r, long from, long to, List<CWikiPaperStory> stories)
 	{
-		CPlaythroughTable pact = r.T("pact"), started = r.T("war_started");
+		CPlaythroughTable pact = r.T("pact");
+		List<CWikiPacts.CGoal>? goals = null;
 		(int first, int end) = pact.Between(from, to);
 		for (int row = first; row < end; row++)
 		{
 			var kind = (EPact)pact[row, C(pact, "pact")];
 			int made = pact[row, C(pact, "made")];
 			long hour = pact.Hours[row];
-			(int warsFrom, int warsTo) = started.Between(hour, hour + 1);
 			bool told = made == 1 ? kind is EPact.Alliance or EPact.NonAggression or EPact.Guarantee or EPact.LendLease
-				: made == 0 && kind == EPact.NonAggression && warsFrom == warsTo;
+				: made == 0 && kind == EPact.NonAggression;
 			if (!told)
 			{
 				continue;
 			}
 			string a = r.Text(pact[row, C(pact, "country")]), b = r.Text(pact[row, C(pact, "other")]);
+			if (made == 0 && CWikiPacts.WarBetween(r, hour, a, b)
+				|| made == 1 && kind == EPact.Alliance && CWikiPacts.PuppetsAlliance(r, goals ??= CWikiPacts.Goals(r), hour, a, b))
+			{
+				continue;
+			}
 			if (IcAt(r, a, hour) < MajorIc && IcAt(r, b, hour) < MajorIc)
 			{
 				continue;

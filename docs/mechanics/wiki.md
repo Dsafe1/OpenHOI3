@@ -331,7 +331,10 @@ the heading's words again), its heading still opening and shutting it; a timelin
   guarantees, military access, embargoes, alignment, lend-lease, technology shared, not trade, influence or debts ("Germany
   and the Soviet Union signed a non-aggression pact.", "France's military access to Belgium ended.") - war goals enforced
   and governments gone into exile or home - an exile a goal sent it into being that goal's sentence - what a goal did
-  before the pacts it made in the same hour; campaigns opened;
+  before the pacts it made in the same hour, and before the war's end it brought; an annexation a goal's sentence tells
+  not told again, as on the war's page; a puppet's alliance with its overlord, which the game makes with the puppet, and
+  an alliance taken away as one of the two joined the other's faction, not told as pacts (the year's page the same);
+  campaigns opened;
   encirclements formed and ended, with their fate; events that fired
   and have pages, one entry an event, the countries it fired for; commanders who entered service (not the record's first
   day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
@@ -448,7 +451,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
   the war goal “Conquer” on Shanxi, which was annexed" where the capitulation made it up; "..., whose government went into
   exile"; "..., which ceded 6 provinces"; the type by the game's name for it, its key where it has none), an annexation
   or a puppet made by a goal being that goal's entry; and **a peace by who offered it** (`peace`: "Finland offered peace
-  and the Soviet Union accepted it, 12 provinces changing owner by it"; "..., nothing changing owner by it"), in place of
+  and the Soviet Union accepted it, and 12 provinces changed owner"; "..., and no land changed hands"), in place of
   each side's making peace. A war with a capitulation before the record kept goals says so, "Which war goals were
   enforced at its capitulations is not recorded", and guesses none. The infobox's **Result** adds "Government of Poland
   in exile" for a government a goal sent into exile and still in exile as the war ended. Then a table of what each
@@ -828,18 +831,23 @@ the heading's words again), its heading still opening and shutting it; a timelin
   on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
   - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
-    traded with on trade routes, either way ("It traded with 36 countries on trade routes, one way or the other."), the
-    factions it aligned towards by their leaders and how many countries aligned towards its ("Nine countries aligned
-    towards its faction at one time or another."), its government's exiles and homecomings by date, then a table of its
-    pacts - alliances, non-aggression pacts, guarantees ("Guarantee given", "Guaranteed by"), military access ("Military
-    access in", "... granted to"), lend-lease, technology shared, embargoes and leave to run a debt, each as it holds it
-    or another holds it of it - with whom (a flag), when it began and ended ("In force"); those in force first, then the
-    rest, each in that order of kinds, and of a kind the latest begun first, or the latest ended; 20 shown. Trade,
-    influence and alignment are not rows: on BlackICE's Germany to 1941 the sliders' alignments alone were a screen of
-    them, ahead of its pact with the Soviet Union. A pact standing as
-    the record began is dated by its own start where the game kept one - the history's guarantees and alliances - else
-    "by" the record's first day. Where the record began before it kept pacts, a note says from which day they are
-    recorded; a save made before has "Not recorded: this game was saved before the record kept pacts." and nothing else.
+    had trade routes with, either way ("It had trade routes with 36 countries."), the factions it aligned towards by
+    their leaders and how many countries aligned towards its ("Nine countries aligned towards its faction at one time or
+    another."), with how many it had leave to run a debt and how many had it with it ("It had leave to run a debt with
+    four countries."), its government's exiles and homecomings by date, then a table of its pacts - alliances,
+    non-aggression pacts, guarantees ("Guarantee given", "Guaranteed by"), military access ("Military access in", "...
+    granted to"), lend-lease, technology shared and embargoes, each as it holds it or another holds it of it - with whom
+    (a flag), when it began and ended ("In force"; an alliance taken away as one of the two joined the other's faction
+    "12 Apr 1940, in one faction"); those in force first, then the rest, each in that order of kinds, and of a kind the
+    latest begun first, or the latest ended; 20 shown. Trade, influence, alignment and debts are not rows: on BlackICE's
+    Germany to 1941 the sliders' alignments alone were a screen of them, ahead of its pact with the Soviet Union, and
+    France's leave to run a debt 19 rows of 23, each a few days long. A pact standing as the record began is dated by its
+    own start where the game kept one - the history's guarantees and alliances - else "by" the record's first day.
+    **Where the record began before it kept pacts** - a save from before them, loaded and played on - the section opens
+    with a note saying from which day they are recorded, before every count and row, so that "It had trade routes with
+    four countries" is read as from then; a country with none since has no section. **A page as of a day before they
+    were kept** - such a save's own days, or a game whose record keeps none - has "Not recorded: this game was saved
+    before the record kept pacts." and nothing else.
   - **Wars**: one sentence - "has fought in" while a war of its goes on, "fought in" after; a loss of none left out of
     it - and a table of each war's side, dates (a war still fought "1 Sep 1939 – present", one fought as the record
     began dated from its first day) and outcome. The side is "Attacker" or "Defender" for the two the war began between
@@ -1476,8 +1484,11 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   sunk (a type its unit file marks `capital = yes`: in the base game a battleship, battlecruiser, heavy cruiser or carrier
   of either size); a country joining an alliance; a puppet made; from 4 December 2026 a pact made where a country of it
   has 10 IC or more that month - an alliance, a non-aggression pact, a guarantee, lend-lease - and a non-aggression pact
-  ended other than by a war's outbreak, whose war's story tells it (`EWikiPaperStory.Pact`: "Germany and the Soviet Union
-  Sign Non-Aggression Pact", its sentence under the first country's capital; of an alliance's rank); another
+  ended other than by the outbreak of a war between the two, whose war's story tells it - not a puppet's alliance with its
+  overlord, which the puppet's story tells (`EWikiPaperStory.Pact`: "Germany and the Soviet Union
+  Sign Non-Aggression Pact", its sentence under the first country's capital, then where the record gives it the two's
+  industry together as last counted on one month's first ("Between them the two countries had 1,261 IC on 1 August.", Germany and the Soviet Union in BlackICE's 1939) or,
+  for a pact ended, the day it was made ("It had been in force since $DATE$."); of an alliance's rank); another
   battle on land; other ships sunk in battle, a story for each battle and each side that lost them; the convoy ships one
   country's raiders sank of another's in the week; smaller countries entering a war. A surrender followed in the week by
   an annexation or a puppet made is told in that story, in one sentence ("Ethiopia surrendered to Italy on 20 April and
@@ -3500,7 +3511,8 @@ stands and the record does not is left out, never guessed back.
 
 - A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
 - Pacts, the war goals enforced, the peaces' offers and the exiles are in the record from 4 December 2026 alone: a save
-  recorded before has none, and its pages say "Not recorded" (`playthrough.md`, section 7). A pact's terms - a trade's
+  recorded before has none from before its load: its pages count them from the load, saying so, and say "Not recorded" as
+  of a day before it (`playthrough.md`, section 7). A pact's terms - a trade's
   goods, an alignment's faction - are not kept, nor peace offers declined. Who an event fired from is not in the record,
   nor what a bombing destroyed.
 - English only, by this fork's choice: phrases are built of parts in English order, an article ("a", "an") chosen by

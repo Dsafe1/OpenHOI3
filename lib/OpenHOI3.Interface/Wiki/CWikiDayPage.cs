@@ -119,18 +119,26 @@ public static class CWikiDayPage
 			entries.Add((surrender.Hours[row], Strong(Capitalised(w.Runs("WIKI_DAY_SURRENDERED", "$C$ surrendered to $BY$.",
 				("C", Prose(r, r.Text(surrender[row, CWikiRecord.C(surrender, "country")]))), ("BY", Prose(r, r.Text(surrender[row, CWikiRecord.C(surrender, "to")]))))))));
 		}
+		// An annexation a war goal's sentence tells is not told again, as on the war's page.
+		var goals = CWikiPacts.Goals(r);
 		foreach (int row in Rows(annexed))
 		{
+			string country = r.Text(annexed[row, CWikiRecord.C(annexed, "country")]);
+			if (CWikiPacts.AnnexedByGoal(goals, country, annexed.Hours[row]))
+			{
+				continue;
+			}
 			entries.Add((annexed.Hours[row], Strong(Capitalised(w.Runs("WIKI_NEWS_ANNEXED", "$C$ was annexed by $BY$.",
-				("C", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")]))), ("BY", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")]))))))));
+				("C", Prose(r, country)), ("BY", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")]))))))));
 		}
+		// Pacts made and ended, war goals enforced, governments gone into exile or home - within an hour before the war's
+		// end, which the goal that annexed or exiled a country brought about.
+		entries.AddRange(CWikiPacts.Happenings(r, from, to, year: false));
 		foreach (int row in Rows(ended))
 		{
 			warsEnded++;
 			entries.Add((ended.Hours[row], Strong(w.Runs("WIKI_YEAR_WAR_ENDED", "The $WAR$ ended.", ("WAR", War(r, ended[row, CWikiRecord.C(ended, "war")]))))));
 		}
-		// Pacts made and ended, war goals enforced, governments gone into exile or home.
-		entries.AddRange(CWikiPacts.Happenings(r, from, to, year: false));
 
 		// Campaigns opened, encirclements formed and ended.
 		for (int war = 1; war <= r.State.Wars.Count; war++)

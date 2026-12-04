@@ -173,10 +173,12 @@ internal static class CReloadCheck
 				string Line(string[] lines) => at < lines.Length ? lines[at].Trim() : "(none)";
 				static string Excerpt(string line) => line.Length <= 160 ? line : line[..160] + "...";
 				Console.WriteLine($"the record's block written by both: DIFFERENT at line {at}: straight on '{Excerpt(Line(linesA))}', after the load '{Excerpt(Line(linesB))}'");
-				// Both written out beside the save, to be set side by side.
-				File.WriteAllText(savePath + ".straight.txt", writtenA.Text);
-				File.WriteAllText(savePath + ".loaded.txt", writtenB.Text);
-				Console.WriteLine($"  both written to {savePath}.straight.txt and .loaded.txt");
+				// Both written out to the temporary folder, to be set side by side - not beside the save, which save= may put in
+				// the player's own folder of saves.
+				string written = Path.Combine(Path.GetTempPath(), "openhoi3_reload_" + Path.GetFileNameWithoutExtension(savePath));
+				File.WriteAllText(written + ".straight.txt", writtenA.Text);
+				File.WriteAllText(written + ".loaded.txt", writtenB.Text);
+				Console.WriteLine($"  both written to {written}.straight.txt and .loaded.txt");
 			}
 			// The damage dealt and the bombs of the battles of other kinds than land being fought, as the save kept them.
 			List<string> dealtA = OpenDealtEntries(a), dealtB = OpenDealtEntries(b);
