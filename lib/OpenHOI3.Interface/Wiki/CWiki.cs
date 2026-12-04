@@ -743,6 +743,12 @@ public sealed class CWiki
 		for (int row = 0; row < created.Count; row++)
 		{
 			int unit = created[row, CWikiRecord.C(created, "unit")];
+			// A unit that never held anything - the AI's fleets made and gone within the hour, by the ten thousand - is
+			// neither found nor drawn at random; its page is still there for a link that names it.
+			if (!r.HeldAny(unit))
+			{
+				continue;
+			}
 			Add(new CWikiAddress(EWikiKind.Unit, unit.ToString()), r.UnitName(unit), w.Text("WIKI_SEARCH_UNIT", "Unit"), w.Text("WIKI_SEARCH_UNITS", "Units"), 1,
 				r.Country(r.Text(created[row, CWikiRecord.C(created, "owner")])), countryHeading, capped: true);
 		}
