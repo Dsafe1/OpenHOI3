@@ -22,13 +22,32 @@ public sealed class CPlaythroughColumn
 
 	public int this[int row] => _values[row];
 
+	/// <summary>
+	/// Past this many rows a full column grows by a quarter, not double: a long game's columns hold millions, and room
+	/// doubled once is megabytes never filled.
+	/// </summary>
+	public const int GrowsByAQuarter = 1 << 16;
+
 	public void Add(int value)
 	{
 		if (Count == _values.Length)
 		{
-			Array.Resize(ref _values, _values.Length * 2);
+			int length = _values.Length;
+			Array.Resize(ref _values, length < GrowsByAQuarter ? Math.Max(4, length * 2) : length + length / 4);
 		}
 		_values[Count++] = value;
+	}
+
+	/// <summary>
+	/// The room left past the last row given back: a save's rows read in, the column holds them exactly (playthrough.md,
+	/// section 4). An empty column keeps its room.
+	/// </summary>
+	public void TrimExcess()
+	{
+		if (Count > 0 && Count < _values.Length)
+		{
+			Array.Resize(ref _values, Count);
+		}
 	}
 
 	public void Clear()

@@ -178,6 +178,30 @@ public sealed class CPlaythroughTable
 		}
 	}
 
+	/// <summary>
+	/// Every column and index list made to hold its rows exactly, the room left by their growing given back: once a save's
+	/// rows are read in (<c>playthrough.md</c>, section 4). A table cut at an hour shares its columns and is left alone.
+	/// </summary>
+	public void TrimExcess()
+	{
+		if (_cut >= 0)
+		{
+			return;
+		}
+		Hours.TrimExcess();
+		for (int column = 0; column < _columns.Length; column++)
+		{
+			_columns[column].TrimExcess();
+			if (_indexes[column] is { } index)
+			{
+				foreach (CPlaythroughColumn rows in index.Values)
+				{
+					rows.TrimExcess();
+				}
+			}
+		}
+	}
+
 	/// <summary>What the table holds in memory: its columns and its indexes.</summary>
 	public long MemoryBytes()
 	{

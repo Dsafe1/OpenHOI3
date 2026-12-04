@@ -558,6 +558,11 @@ public static class CSavePlaythrough
 					break;
 			}
 		}
+		// The rows read, each column holds them exactly: the room its doubling left as the years came in is given back.
+		foreach (CPlaythroughTable table in playthrough.Tables)
+		{
+			table.TrimExcess();
+		}
 		playthrough.Reopen(nextBattle, battles, losses);
 		playthrough.ReopenDay(leaders, facts);
 		playthrough.ReopenBattleLosses(battleLosses);
