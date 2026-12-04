@@ -212,8 +212,9 @@ public static class CWikiCampaignMap
 
 	/// <summary>
 	/// Each side's men written over its land as a video writes its armies (<see cref="CWikiVideoLabels"/>), from where each
-	/// army stands - near the front, its side's province on it nearest their middle: sized by its men, kept on its own land, its middle and both its ends - nudged
-	/// there where it would straddle the front - and never over the other's figure. Nothing is kept clear at the top: a page's map has no title band.
+	/// army stands - near the front, its side's province on it nearest their middle: sized by its men, moved to the nearest
+	/// place wholly on its own land, else with its middle there and the rest there or over the sea, else with its middle
+	/// there and none of it over the other side's land, so that it never straddles the front - and never over the other's figure. Nothing is kept clear at the top: a page's map has no title band.
 	/// </summary>
 	public static CWikiMapItems<CWikiMapLabel> Labels(CMap map, CWikiMapView view, CWikiMapBorders borders, IEnumerable<CWikiVideoArmy> armies) =>
 		Labels(view, map.ProvinceAt, map.IsSea, borders, armies);
@@ -223,18 +224,114 @@ public static class CWikiCampaignMap
 		IEnumerable<CWikiVideoArmy> armies)
 	{
 		var placer = new CWikiVideoLabels(view) { HeightShare = LabelShare, TopBand = 0 };
-		List<CWikiVideoArmy> given = armies.ToList();
-		// A figure is on its side's land where its middle and both its ends are - so that it reads as that side's, not
-		// straddling the front: a little past the widest figure's ends.
-		double half = given.Select(a => CWikiVideoLabels.SizeOf(CWikiWords.Figure(a.Men), placer.HeightOf(a.Men)).W).DefaultIfEmpty(0).Max() * 0.6;
-		int SideAt(double x, double y) => borders.Sides.GetValueOrDefault(provinceAt((int)Math.Round(x), (int)Math.Round(y)));
-		var labels = new CWikiMapItems<CWikiMapLabel>();
-		labels.Items.AddRange(placer.Place(given, (x, y) => SideAt(x, y) is var side && SideAt(x - half, y) == side && SideAt(x + half, y) == side ? side : 0, (x, y) =>
+		// A figure is wholly on its side's land where every point of what is drawn of it is - its digits and the dark edge
+		// round them, about a quarter of a capital apart - and it never straddles the front where no point of it is over the other
+		// side's land. Its middle row alone, as until 4 December 2026, let a front that bent in between its middle and an end
+		// run under its glyphs. A side has one army here, so its figure's size is known from its side.
+		var reach = new Dictionary<int, (double Half, double Tall)>();
+		foreach (CWikiVideoArmy army in armies)
 		{
-			// The sea 0, a side's land its side, land of none -1.
-			int id = provinceAt(x, y);
-			return id <= 0 || isSea(id) ? 0 : borders.Sides.TryGetValue(id, out int side) ? side : -1;
-		}));
+			(double, double) box = Reach(army.Men, placer.HeightOf(army.Men));
+			reach[army.Side] = reach.TryGetValue(army.Side, out var had) ? (Math.Max(had.Half, box.Item1), Math.Max(had.Tall, box.Item2)) : box;
+		}
+		(double Half, double Tall) widest = (reach.Values.Select(b => b.Half).DefaultIfEmpty(0).Max(), reach.Values.Select(b => b.Tall).DefaultIfEmpty(0).Max());
+		IEnumerable<int> Under(double x, double y, (double Half, double Tall) box)
+		{
+			double step = Math.Max(1, box.Tall / 3);
+			int across = (int)Math.Ceiling(2 * box.Half / step), up = (int)Math.Ceiling(2 * box.Tall / step);
+			for (int i = 0; i <= across; i++)
+			{
+				for (int j = 0; j <= up; j++)
+				{
+					yield return provinceAt((int)Math.Round(x - box.Half + i * 2 * box.Half / Math.Max(1, across)), (int)Math.Round(y - box.Tall + j * 2 * box.Tall / Math.Max(1, up)));
+				}
+			}
+		}
+		bool Wholly(double x, double y, int side) => reach.TryGetValue(side, out var box) && Under(x, y, box).All(id => borders.Sides.GetValueOrDefault(id) == side);
+		bool OverSea(double x, double y, int side) => reach.TryGetValue(side, out var box)
+			&& borders.Sides.GetValueOrDefault(provinceAt((int)Math.Round(x), (int)Math.Round(y))) == side
+			&& Under(x, y, box).All(id => id <= 0 || isSea(id) || borders.Sides.GetValueOrDefault(id) == side);
+		bool Clear(double x, double y, int side) => reach.TryGetValue(side, out var box)
+			&& borders.Sides.GetValueOrDefault(provinceAt((int)Math.Round(x), (int)Math.Round(y))) == side
+			&& Under(x, y, box).All(id => borders.Sides.GetValueOrDefault(id) is var on && (on == side || on is not (1 or 2)));
+		// The side whose land its figure's middle would be on here, none of it over the other side's land; else 0.
+		int AllOn(double x, double y) => borders.Sides.GetValueOrDefault(provinceAt((int)Math.Round(x), (int)Math.Round(y))) is var side and (1 or 2) && Clear(x, y, side) ? side : 0;
+		// Failing that, nudged where the larger figure would be over the sea and one side's land alone: 0 all sea, the side, else -1.
+		int Beside(int x, int y)
+		{
+			int on = 0;
+			foreach (int id in Under(x, y, widest))
+			{
+				int side = id <= 0 || isSea(id) ? 0 : borders.Sides.TryGetValue(id, out int s) ? s : -1;
+				if (side == -1 || (side > 0 && on > 0 && side != on))
+				{
+					return -1;
+				}
+				on = Math.Max(on, side);
+			}
+			return on;
+		}
+		// Each army's figure, the largest first, starts from the nearest place to its own where the whole of it is on its side's
+		// land, in the placer's room and clear of the figures before it - some ten capitals about at most, half a capital a
+		// step - else the nearest there where its middle is on its land and the rest over it or the sea, else where its middle
+		// is on its land and none of it over the other side's (part of it over a third country's): the placer's own nudges
+		// reach only about four capitals across, less than a large figure's width, so one written on the front would find no
+		// place on its own land. Where there is none, the placer's rules go on.
+		var given = new List<CWikiVideoArmy>();
+		var taken = new List<(double X, double Y, double W, double H)>();
+		foreach (CWikiVideoArmy army in armies.OrderByDescending(a => a.Men))
+		{
+			int height = placer.HeightOf(army.Men);
+			(double w, double t) = CWikiVideoLabels.SizeOf(CWikiWords.Figure(army.Men), height);
+			// The placer's room: off the view's sides by a fiftieth of its width and its foot by a twenty-fifth of its height.
+			double xLo = view.X + 0.02 * view.Width + w / 2, xHi = view.X + 0.98 * view.Width - w / 2;
+			double yLo = view.Y + 0.04 * view.Height + t / 2, yHi = view.Y + view.Height - t / 2;
+			double step = Math.Max(1, height / 2.0);
+			(double X, double Y)? found = null;
+			foreach (Func<double, double, int, bool> fits in new Func<double, double, int, bool>[] { Wholly, OverSea, Clear })
+			{
+				foreach ((int i, int j) in Spiral)
+				{
+					double x = army.X + i * step, y = army.Y + j * step;
+					if (x >= xLo && x <= xHi && y >= yLo && y <= yHi
+						&& taken.All(b => Math.Abs(b.X - x) >= (b.W + w) / 2 || Math.Abs(b.Y - y) >= (b.H + t) / 2) && fits(x, y, army.Side))
+					{
+						found = (x, y);
+						break;
+					}
+				}
+				if (found is not null)
+				{
+					break;
+				}
+			}
+			if (found is { } at)
+			{
+				taken.Add((at.X, at.Y, w, t));
+				given.Add(army with { X = at.X, Y = at.Y });
+			}
+			else
+			{
+				given.Add(army);
+			}
+		}
+		var labels = new CWikiMapItems<CWikiMapLabel>();
+		labels.Items.AddRange(placer.Place(given, (x, y) => AllOn(x, y), Beside));
 		return labels;
 	}
+
+	/// <summary>
+	/// How far a figure of so many men, its capitals so high, reaches from its middle as the window draws it (map pixels):
+	/// across, its digits' half width - a digit 0.8 of a capital, a comma 0.4 - and up and down, half a capital; each with the
+	/// dark edge round the glyphs, about a quarter of a capital, and a comma's tail under the line.
+	/// </summary>
+	public static (double Half, double Tall) Reach(long men, int height)
+	{
+		string text = CWikiWords.Figure(men);
+		return (height * (0.8 * text.Count(char.IsDigit) + 0.4 * text.Count(c => !char.IsDigit(c))) / 2 + 0.3 * height, 0.8 * height);
+	}
+
+	/// <summary>The steps of the search for a figure's place, nearest first: twenty each way.</summary>
+	private static readonly (int I, int J)[] Spiral = Enumerable.Range(-20, 41).SelectMany(i => Enumerable.Range(-20, 41).Select(j => (I: i, J: j)))
+		.OrderBy(s => s.I * s.I + s.J * s.J).ThenBy(s => Math.Abs(s.I)).ThenBy(s => s.I).ThenBy(s => s.J).ToArray();
 }

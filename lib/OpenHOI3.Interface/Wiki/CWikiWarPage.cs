@@ -768,7 +768,8 @@ public static class CWikiWarPage
 			return;
 		}
 		section.Text(Plain(w.Text("WIKI_CAMPAIGNS_LEAD", "The fighting on land fell into $N$", ("N", w.Counted(campaigns.Count, "WIKI_N_CAMPAIGNS", "campaign", "campaigns")))
-			+ (smaller > 0 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END", ", besides $N$ smaller ones.", ("N", w.Count(smaller))) : ".")));
+			+ (smaller == 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END_ONE", ", besides a smaller one.")
+				: smaller > 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END", ", besides $N$ smaller ones.", ("N", w.Count(smaller))) : ".")));
 		var table = new CWikiTable { Cap = 10 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
 			(w.Text("WIKI_COL_OPENED_BY", "Opened by"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),

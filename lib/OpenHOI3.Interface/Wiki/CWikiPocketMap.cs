@@ -125,7 +125,7 @@ public static class CWikiPocketMap
 		{
 			return null;
 		}
-		CWikiMapView view = CWikiMapPainter.View(map, stages.SelectMany(s => s.Land));
+		CWikiMapView view = View(map, stages.Select(s => s.Land));
 		if (view.Width == 0)
 		{
 			return null;
@@ -470,5 +470,85 @@ public static class CWikiPocketMap
 			}
 		}
 		return new CWikiMapLabel { At = CWikiMapPoint.At((int)Math.Round(x), (int)Math.Round(y)), Text = text, Height = height };
+	}
+
+	/// <summary>How many provinces a pocket's close view reaches past its land and the land beside it, on each side.</summary>
+	public const double CloseMargin = 2;
+
+	/// <summary>The least a pocket's close view shows, in map pixels: a battle's close-up's (<see cref="CWikiBattleMap.ViewMinWidth"/>).</summary>
+	public const int CloseMinWidth = CWikiBattleMap.ViewMinWidth;
+
+	/// <summary>
+	/// The view of a pocket's strip (<c>wiki.md</c>, section 5a). The far one,
+	/// <see cref="CWikiMapPainter.View(CMap, IEnumerable{int})"/> about the stages' land - half its size again on each side,
+	/// at least 165 by 110 map pixels - frames a large pocket, and is kept wherever it is more than its least. Where it is
+	/// its least, the pocket too small to frame itself, the close one where that is narrower: <see cref="Close"/> about the
+	/// land and every land province beside it in any stage, where the encircler's counters stand - so that a pocket of a
+	/// province or two, which the far one left a speck among a dozen provinces each way, fills the picture with its
+	/// counters about it.
+	/// </summary>
+	public static CWikiMapView View(CMap map, IEnumerable<HashSet<int>> lands) => View(map.Shapes, map.Neighbours, map.IsSea, lands, map.Width, map.Height);
+
+	/// <summary>The view as <see cref="View(CMap, IEnumerable{HashSet{int}})"/>, the map's shapes, neighbours and sea given.</summary>
+	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IReadOnlyList<int[]> neighbours, Func<int, bool> isSea, IEnumerable<HashSet<int>> lands,
+		int mapWidth, int mapHeight)
+	{
+		var land = new HashSet<int>();
+		foreach (HashSet<int> stage in lands)
+		{
+			land.UnionWith(stage);
+		}
+		CWikiMapView far = CWikiMapPainter.View(shapes, land, mapWidth, mapHeight);
+		if (far.Width == 0 || far.Width > CWikiMapPainter.MinWidth)
+		{
+			return far;
+		}
+		bool Drawn(int p) => p > 0 && p < shapes.Count && !shapes[p].IsEmpty;
+		var about = new HashSet<int>(land.Where(Drawn));
+		foreach (int province in land.Where(Drawn))
+		{
+			about.UnionWith(neighbours[province].Where(n => Drawn(n) && !isSea(n)));
+		}
+		CWikiMapView close = Close(shapes, about.Where(p => !isSea(p)), about, mapWidth, mapHeight);
+		return close.Width > 0 && close.Width < far.Width ? close : far;
+	}
+
+	/// <summary>
+	/// A close view of some provinces: their box, reaching <see cref="CloseMargin"/> provinces further on each side - a
+	/// province the median of <paramref name="land"/>'s, as the square root of its pixels - made 3:2 about its centre, at
+	/// least <see cref="CloseMinWidth"/> wide, and moved inside the map. Empty where none is on the raster or none is land.
+	/// </summary>
+	public static CWikiMapView Close(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> land, IEnumerable<int> provinces, int mapWidth, int mapHeight)
+	{
+		List<double> sizes = land.Where(p => p > 0 && p < shapes.Count && !shapes[p].IsEmpty).Select(p => Math.Sqrt(shapes[p].PixelCount)).OrderBy(s => s).ToList();
+		List<CProvinceShape> boxes = provinces.Where(p => p > 0 && p < shapes.Count && !shapes[p].IsEmpty).Select(p => shapes[p]).ToList();
+		if (sizes.Count == 0 || boxes.Count == 0 || mapWidth <= 0 || mapHeight <= 0)
+		{
+			return default;
+		}
+		double reach = CloseMargin * sizes[sizes.Count / 2];
+		int minX = boxes.Min(b => b.MinX), maxX = boxes.Max(b => b.MaxX), minY = boxes.Min(b => b.MinY), maxY = boxes.Max(b => b.MaxY);
+		double centreX = (minX + maxX + 1) / 2.0, centreY = (minY + maxY + 1) / 2.0;
+		double width = maxX - minX + 1 + 2 * reach, height = maxY - minY + 1 + 2 * reach;
+		if (width < height * CWikiMapPainter.Aspect)
+		{
+			width = height * CWikiMapPainter.Aspect;
+		}
+		height = Math.Max(width, CloseMinWidth) / CWikiMapPainter.Aspect;
+		width = height * CWikiMapPainter.Aspect;
+		if (height > mapHeight)
+		{
+			height = mapHeight;
+			width = height * CWikiMapPainter.Aspect;
+		}
+		if (width > mapWidth)
+		{
+			width = mapWidth;
+			height = width / CWikiMapPainter.Aspect;
+		}
+		int w = Math.Max(1, (int)Math.Round(width)), h = Math.Max(1, (int)Math.Round(height));
+		int x = Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, mapWidth - w);
+		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, mapHeight - h);
+		return new CWikiMapView(x, y, w, h);
 	}
 }

@@ -710,10 +710,16 @@ the heading's words again), its heading still opening and shutting it; a timelin
     alone left such rows out, by another rule - the holder and those on its side of the pocket's war - which dropped a
     neutral's or an ally's division outside that war, and every division but the holder's in a pocket of no war, that the
     record had kept.
-  - **The view** (`CWikiMapPainter.View`) is one for the three frames, so that the strip reads as one place changing:
-    the box of the three stages' provinces on the map, widened by half its size on each side, made 3:2 about its
-    centre, at least 165 by 110 map pixels - a pocket of one province still shows its neighbours - and moved inside the
-    map. A pocket across the map's seam at x = 0 is framed across the whole map's width, not across the seam: none has
+  - **The view** (`CWikiPocketMap.View`) is one for the three frames, so that the strip reads as one place changing:
+    the **far** one (`CWikiMapPainter.View`) - the box of the three stages' provinces on the map, widened by half its
+    size on each side, made 3:2 about its centre, at least 165 by 110 map pixels, and moved inside the map - which frames
+    a large pocket and is kept wherever it is more than that least. Where it is at its least, the pocket too small to
+    frame itself, the **close** one where that is narrower (`CWikiPocketMap.Close`, 4 December 2026): the box of the
+    stages' land and every land province beside it, where the encircler's counters stand, reaching two provinces
+    further on each side - a province the median of those land provinces', as the square root of its pixels - made 3:2,
+    at least 60 map pixels wide, and moved inside the map. Until then a pocket of a province or two was a speck amid a
+    dozen provinces each way, its counters at their least size: the vanilla game's Pinsk pocket of one province is now
+    120 by 80 map pixels, not 165 by 110. A pocket across the map's seam at x = 0 is framed across the whole map's width, not across the seam: none has
     been seen.
   - **Each province's role** at a frame's hour: **encircled**, the stage's land; else by who held it then - the last
     change of hands at or before the hour (`province_controller`), before the first change whom that took it from, with
@@ -2132,10 +2138,16 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   says nothing of men). **Written as the video writes its armies** (`CWikiVideoLabels`): sized by its men, its capitals
   1/22 of the view's height for a million men, from 0.75 to 1.3 times that by the fifth root (a video's are 1/38, its
   picture larger); **near the front** - from its side's province on the front, in the area, nearest the middle of them
-  all (a front bent like a bow has its middle off it), else the middle of its men - and **on its own land**: nudged to
-  the nearest place where its middle and a little past both its ends are its side's (0.6 of the widest figure's width
-  each way), so that it never straddles the front; **never over the other's figure**; nothing kept clear at the top, a
-  page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
+  all (a front bent like a bow has its middle off it), else the middle of its men - and **on its own land**: moved to
+  the nearest place, the largest figure first, where every point of what is drawn of it - its digits and their dark
+  edge, sampled a quarter of a capital apart - is its side's land; failing that, to the nearest where its middle is
+  and the rest is its side's land or the sea; failing that, where its middle is and no point of it is over the other
+  side's land (part of it over a third country's); each within
+  some ten capitals, in the placer's room and clear of the figure before it - and only failing both to the video's
+  own nudges. So it never straddles the front. Until 4 December 2026 only its middle row was asked (its middle and 0.6
+  of the widest figure's width each way), and a front bending in between those points ran under the glyphs -
+  BlackICE's "9,657,497" over the Soviet front of 1944. **Never over the other's figure**; nothing kept clear at the
+  top, a page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
   them on 1 Jul 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
   provinces of its battles on this map and beside them", the count being of those alone. The legend: the two sides,
   "Germany's side", and others'. No counters: a front of hundreds of divisions is told by its sums.

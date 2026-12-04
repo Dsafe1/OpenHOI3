@@ -344,6 +344,9 @@ public static class CWikiSeaAirLists
 		string threshold = CWikiWords.Figure(AceThousandths / 1000);
 		page.Lead.AddRange(Plain(w.Text("WIKI_ACES_LEAD", "The air wings whose fire has shot down $T$ points of air strength or more, the most first. ", ("T", threshold))
 			+ (aces.Count == 0 ? w.Text("WIKI_ACES_NONE", "No wing has reached it yet.")
+				// One wing "has" reached it, not "have"; and the only one that shot down any is no "one of the 1".
+				: aces.Count == 1 && shot.Count(p => p.Value >= 100) == 1 ? w.Text("WIKI_ACES_ONLY", "The only wing that shot down any has reached it.")
+				: aces.Count == 1 ? w.Text("WIKI_ACES_ONE", "One of the $M$ wings that shot down any has reached it.", ("M", CWikiWords.Figure(shot.Count(p => p.Value >= 100))))
 				: w.Text("WIKI_ACES_N", "$N$ of the $M$ wings that shot down any have reached it.", ("N", CWikiWords.Capital(w.Count(aces.Count))),
 					("M", CWikiWords.Figure(shot.Count(p => p.Value >= 100)))))));
 		if (aces.Count == 0)
