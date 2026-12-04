@@ -18,8 +18,14 @@ public sealed class CPlayerNotes
 	/// <summary>The notes by the page they are kept under, case aside: an article's name is one whatever its case.</summary>
 	private readonly Dictionary<string, CPlayerNote> _notes = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>Each note's revisions kept, the oldest first, the last its text as it stands (section 8.1).</summary>
+	private readonly Dictionary<string, List<CPlayerRevision>> _revisions = new(StringComparer.OrdinalIgnoreCase);
+
 	private long _written;
 	private int _version;
+
+	/// <summary>How many revisions a note keeps: the oldest is dropped past them.</summary>
+	public const int MostRevisions = 50;
 
 	/// <summary>A count that goes up with every change, for what is made from the notes to know it is out of date.</summary>
 	public int Version => System.Threading.Volatile.Read(ref _version);
@@ -43,6 +49,38 @@ public sealed class CPlayerNotes
 		{
 			return _notes.TryGetValue(page, out CPlayerNote? note) ? note : null;
 		}
+	}
+
+	/// <summary>
+	/// A note's revisions kept, the oldest first, the last its text as it stands; none where there is no note. A note loaded
+	/// from a save written before revisions is its own first revision.
+	/// </summary>
+	public IReadOnlyList<CPlayerRevision> Revisions(string page)
+	{
+		lock (_lock)
+		{
+			if (!_notes.TryGetValue(page, out CPlayerNote? note))
+			{
+				return Array.Empty<CPlayerRevision>();
+			}
+			return RevisionsOf(note).ToList();
+		}
+	}
+
+	/// <summary>A note's revisions, made where none were kept: the note as it stands its first.</summary>
+	private List<CPlayerRevision> RevisionsOf(CPlayerNote note)
+	{
+		if (!_revisions.TryGetValue(note.Page, out var list) || list.Count == 0)
+		{
+			list = new List<CPlayerRevision> { new(1, note.Day, note.Text) };
+			_revisions[note.Page] = list;
+		}
+		else if (list[^1].Text != note.Text)
+		{
+			// The earlier revisions a save held, and the note's own text its latest.
+			list.Add(new CPlayerRevision(list[^1].Number + 1, note.Day, note.Text));
+		}
+		return list;
 	}
 
 	/// <summary>Every note, the first written first.</summary>
@@ -70,6 +108,7 @@ public sealed class CPlayerNotes
 					return false;
 				}
 				_notes.Remove(page);
+				_revisions.Remove(page);
 				_version++;
 				return true;
 			}
@@ -77,7 +116,22 @@ public sealed class CPlayerNotes
 			{
 				return false;
 			}
-			_notes[page] = new CPlayerNote(was?.Page ?? page, title, text, article, day, ++_written);
+			// A new revision where the text changed - an article made empty is its first - each kept with the day it was saved on.
+			List<CPlayerRevision>? revisions = was is null ? null : RevisionsOf(was);
+			var note = new CPlayerNote(was?.Page ?? page, title, text, article, was is not null && was.Text == text ? was.Day : day, ++_written);
+			_notes[page] = note;
+			if (revisions is null)
+			{
+				_revisions[note.Page] = new List<CPlayerRevision> { new(1, day, text) };
+			}
+			else if (revisions[^1].Text != text)
+			{
+				revisions.Add(new CPlayerRevision(revisions[^1].Number + 1, day, text));
+				if (revisions.Count > MostRevisions)
+				{
+					revisions.RemoveRange(0, revisions.Count - MostRevisions);
+				}
+			}
 			_version++;
 			return true;
 		}
@@ -93,8 +147,11 @@ public sealed class CPlayerNotes
 			{
 				return false;
 			}
+			List<CPlayerRevision> revisions = RevisionsOf(was);
 			_notes.Remove(page);
+			_revisions.Remove(page);
 			_notes[newPage] = was with { Page = newPage, Title = newTitle, Day = day, Order = ++_written };
+			_revisions[newPage] = revisions;
 			_version++;
 			return true;
 		}
@@ -109,8 +166,28 @@ public sealed class CPlayerNotes
 			{
 				return false;
 			}
+			_revisions.Remove(page);
 			_version++;
 			return true;
+		}
+	}
+
+	/// <summary>
+	/// An earlier revision as a save holds it (section 8.1), before or after its note: kept in the order of its number, the
+	/// note's own text its latest. One whose number is already kept is put in its stead.
+	/// </summary>
+	public void LoadRevision(string page, CPlayerRevision revision)
+	{
+		lock (_lock)
+		{
+			if (!_revisions.TryGetValue(page, out var list))
+			{
+				_revisions[page] = list = new List<CPlayerRevision>();
+			}
+			list.RemoveAll(r => r.Number == revision.Number);
+			int at = list.FindIndex(r => r.Number > revision.Number);
+			list.Insert(at < 0 ? list.Count : at, revision);
+			_version++;
 		}
 	}
 

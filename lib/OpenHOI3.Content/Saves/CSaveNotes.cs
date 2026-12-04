@@ -12,13 +12,16 @@ namespace OpenHOI3.Content.Saves;
 /// a block of ours at the top after the playthrough record, <c>openhoi_notes</c>, a line a note - when it was last
 /// written, its place in the order written, whether it is an article, and its page, title and text each as a bare word of
 /// letters, so that whatever the player typed - quotes, braces, line breaks, any alphabet - goes through the save's
-/// Latin-1 untouched. Written only where there are notes, and never in a faithful game, whose save is the original's key
-/// for key. A build without notes reports the block unread and loads the rest; a save without it loads with none.
+/// Latin-1 untouched; after it a line for each earlier revision kept (section 8.1) - its number, its day, its page and its
+/// text. Written only where there are notes, and never in a faithful game, whose save is the original's key for key. A
+/// build without notes reports the block unread and loads the rest; a save without it loads with none; a save written
+/// before revisions has each note its own first.
 /// </summary>
 public static class CSaveNotes
 {
 	public const string Key = "openhoi_notes";
 	private const string NoteKey = "n";
+	private const string RevisionKey = "r";
 
 	/// <summary>What every text's letters begin with, so that an empty text is a word too.</summary>
 	private const char Mark = 't';
@@ -38,6 +41,16 @@ public static class CSaveNotes
 				note.Day.ToString(CultureInfo.InvariantCulture), note.Order.ToString(CultureInfo.InvariantCulture), note.Article ? "1" : "0",
 				Letters(note.Page), Letters(note.Title), Letters(note.Text),
 			});
+			// The earlier revisions: the latest is the note's own text, and its number the last of these and one.
+			var revisions = state.Notes.Revisions(note.Page);
+			for (int i = 0; i + 1 < revisions.Count; i++)
+			{
+				writer.Words(RevisionKey, new[]
+				{
+					revisions[i].Number.ToString(CultureInfo.InvariantCulture), revisions[i].Day.ToString(CultureInfo.InvariantCulture),
+					Letters(note.Page), Letters(revisions[i].Text),
+				});
+			}
 		}
 		writer.End();
 	}
@@ -47,6 +60,19 @@ public static class CSaveNotes
 	{
 		foreach (ClausewitzNode child in node.Children)
 		{
+			if (child.Key == RevisionKey && child.IsBlock)
+			{
+				var r = child.Children.Select(c => c.Value ?? "").ToList();
+				if (r.Count != 4 || !int.TryParse(r[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number < 1
+					|| !int.TryParse(r[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int saved)
+					|| Text(r[2]) is not { Length: > 0 } of || Text(r[3]) is not { } was)
+				{
+					report.Unread(Key, RevisionKey);
+					continue;
+				}
+				state.Notes.LoadRevision(of, new CPlayerRevision(number, saved, was));
+				continue;
+			}
 			var w = child.Key == NoteKey && child.IsBlock ? child.Children.Select(c => c.Value ?? "").ToList() : null;
 			if (w is null || w.Count != 6
 				|| !int.TryParse(w[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int day)

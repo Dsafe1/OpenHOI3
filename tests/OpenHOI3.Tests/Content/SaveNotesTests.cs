@@ -79,6 +79,53 @@ public class SaveNotesTests
 	}
 
 	[Fact]
+	public void Revisions_go_through_the_save_and_come_back_line_for_line()
+	{
+		CGameState state = State();
+		int day = state.Date.DayNumber;
+		state.Notes.Write("wiki://note/Plan", "Plan", "== One ==\n'''First'''", true, day - 9);
+		state.Notes.Write("wiki://note/Plan", "Plan", "== One ==\nSecond {{figure|ic|GER}}", true, day - 5);
+		state.Notes.Write("wiki://note/Plan", "Plan", "Third", true, day);
+		state.Notes.Write("wiki://battle/1", "Battle", "Talk", false, day);
+
+		string save = CSaveWriter.Write(state);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Block(save), @"(?m)^\s*r=").Count);
+		CGameState loaded = State();
+		var report = new CSaveReport();
+		CSaveNotes.Read(loaded, ClausewitzParser.Parse(save).Get(CSaveNotes.Key)!, report);
+		Assert.Empty(report.UnreadKeys);
+		Assert.Equal(state.Notes.Revisions("wiki://note/Plan"), loaded.Notes.Revisions("wiki://note/Plan"));
+		Assert.Equal(new[] { 1, 2, 3 }, loaded.Notes.Revisions("wiki://note/Plan").Select(r => r.Number));
+		Assert.Equal(state.Notes.Revisions("wiki://battle/1"), loaded.Notes.Revisions("wiki://battle/1"));
+		Assert.Equal(Block(save), Block(CSaveWriter.Write(loaded)));
+		// Saved again after the load, the numbers go on.
+		loaded.Notes.Write("wiki://note/Plan", "Plan", "Fourth", true, day + 1);
+		Assert.Equal(4, loaded.Notes.Revisions("wiki://note/Plan")[^1].Number);
+	}
+
+	[Fact]
+	public void A_save_written_before_revisions_has_each_note_its_own_first()
+	{
+		// The block as a build before revisions wrote it: a line a note and no more.
+		CGameState old = State();
+		old.Notes.Write("wiki://note/Old", "Old", "A plain note.\nIts second line.", true, 700);
+		string block = Block(CSaveWriter.Write(old)) + "\r\n}\r\n";
+		Assert.DoesNotContain("r=", block);
+		CGameState loaded = State();
+		var report = new CSaveReport();
+		CSaveNotes.Read(loaded, ClausewitzParser.Parse(block).Get(CSaveNotes.Key)!, report);
+		Assert.Empty(report.UnreadKeys);
+		Assert.Equal(new CPlayerRevision(1, 700, "A plain note.\nIts second line."), loaded.Notes.Revisions("wiki://note/Old").Single());
+		// A revision line a build cannot read is reported, and the rest read.
+		string bad = block.Replace("\r\n}\r\n", "\r\nr={ 0 1 tx tx }\r\nr={ 2 }\r\n}\r\n", StringComparison.Ordinal);
+		CGameState again = State();
+		var badReport = new CSaveReport();
+		CSaveNotes.Read(again, ClausewitzParser.Parse(bad).Get(CSaveNotes.Key)!, badReport);
+		Assert.Equal(2, badReport.UnreadKeys[(CSaveNotes.Key, "r")]);
+		Assert.Equal("A plain note.\nIts second line.", again.Notes.Get("wiki://note/Old")!.Text);
+	}
+
+	[Fact]
 	public void The_notes_are_no_part_of_the_state_hash()
 	{
 		CGameState state = State();
