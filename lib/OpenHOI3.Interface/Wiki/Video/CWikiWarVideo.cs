@@ -186,6 +186,9 @@ public sealed class CWikiWarVideo
 				continue;
 			}
 			string from = _r.Text(_controller[_controllerRow, _cFrom]), to = _r.Text(_controller[_controllerRow, _cTo]);
+			// A capital of a country that held land as it was taken: asked before the change, so that its last province taken
+			// is told too.
+			bool capitalHeld = _capitals.TryGetValue(p, out string? capitalOf) && _held.GetValueOrDefault(capitalOf) > 0;
 			if (!_map.IsSea(p))
 			{
 				if (_holder[p].Length > 0)
@@ -199,7 +202,7 @@ public sealed class CWikiWarVideo
 			}
 			_holder[p] = to;
 			// A capital of a country that holds land then: not of one the game may release, which BlackICE has many of.
-			if (_capitals.TryGetValue(p, out string? capitalOf) && _held.GetValueOrDefault(capitalOf) > 0 && _inViewSet.Contains(p)
+			if (capitalHeld && _inViewSet.Contains(p)
 				&& _sides.Enemies(from, to))
 			{
 				captions.Add(new CWikiVideoCaption(_controller.Hours[_controllerRow], Weight(CapitalTaken, to, from),
@@ -432,8 +435,9 @@ public sealed class CWikiWarVideo
 		}
 		foreach (((long hour, int war, bool attacking), List<string> tags) in joined)
 		{
-			var leads = _warLeads[war];
-			string enemy = attacking ? leads.Defender : leads.Attacker;
+			// The enemy as the pages name the other side at the hour: the one the war began by or against while it was still in
+			// it, else the first of the side still in it - not a country already gone from the war.
+			string enemy = CWikiWarPage.SideLeader(_r, war, attacking ? 2 : 1, hour);
 			List<string> shown = tags.Where(t => Relevant(t)).OrderByDescending(t => _held.GetValueOrDefault(t)).ToList();
 			if (shown.Count == 0)
 			{
@@ -446,10 +450,12 @@ public sealed class CWikiWarVideo
 				3 => _w.Text("WIKI_VIDEO_THREE", "$A$, $B$ and $C$", ("A", Start(shown[0])), ("B", Name(shown[1])), ("C", Name(shown[2]))),
 				_ => _w.Text("WIKI_VIDEO_MANY", "$A$, $B$ and $N$ others", ("A", Start(shown[0])), ("B", Name(shown[1])), ("N", _w.Count(shown.Count - 2))),
 			};
-			string text = shown.Count == 1
+			string text = enemy.Length == 0
+				? shown.Count == 1 ? _w.Text("WIKI_VIDEO_JOINS_THE_WAR", "$A$ joins the war", ("A", who)) : _w.Text("WIKI_VIDEO_JOIN_THE_WAR", "$A$ join the war", ("A", who))
+				: shown.Count == 1
 				? _w.Text("WIKI_VIDEO_JOINS_WAR", "$A$ joins the war against $B$", ("A", who), ("B", Name(enemy)))
 				: _w.Text("WIKI_VIDEO_JOIN_WAR", "$A$ join the war against $B$", ("A", who), ("B", Name(enemy)));
-			captions.Add(new CWikiVideoCaption(hour, Weight(Joined, shown.Append(enemy).ToArray()), text));
+			captions.Add(new CWikiVideoCaption(hour, Weight(Joined, enemy.Length == 0 ? shown.ToArray() : shown.Append(enemy).ToArray()), text));
 		}
 		for (int row = surrender.FirstAtOrAfter(after + 1); row < surrender.Count && surrender.Hours[row] <= upTo; row++)
 		{

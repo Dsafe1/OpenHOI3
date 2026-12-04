@@ -136,14 +136,20 @@ From the record's own events, as plain sentences in the Wiki's words (`w.Text`, 
 as `TakesThe` writes it, capitalised at a sentence's start):
 - a war begun (`war_started`): "Germany declares war on Poland";
 - countries joining a war at one hour on one side (`war_side`), the war's opening two left to its declaration: "The
-  United Kingdom and France join the war against Germany" - three named at most, then "and 4 others";
+  United Kingdom and France join the war against Germany" - three named at most, then "and 4 others"; the enemy is the
+  other side as it stood at that hour (`CWikiWarPage.SideLeader`, as the Wiki's pages and papers name a side): the
+  country the war began by or against while it was still in it, else the first of that side still in it - so "Finland
+  joins the war against the United Kingdom" after Poland has gone, not "against Poland" (until 4 December 2026 the
+  declaration's country was named for the whole war); "joins the war" alone where the record holds none of the side;
 - a surrender (`surrender`): "Poland surrenders to Germany";
 - an annexation (`annexed`): "Germany annexes Austria";
 - a faction joined or left (`faction`): "Italy joins the Axis";
 - an encirclement of three divisions or more (`pocket_started`, as it is told, a week after it formed; the divisions as it
   formed, exact): "107 Soviet divisions are encircled near Netyshin";
 - a capital taken by an enemy (`province_controller`, a country's capital in the game now, while that country holds land
-  - not one of the countries the game may release, which BlackICE has many of): "Germany takes Warsaw".
+  - not one of the countries the game may release, which BlackICE has many of): "Germany takes Warsaw". Whether it held
+  land is asked before the province changes hands, so a country's last province, its capital, is told as taken too
+  (Luxembourg's, on 12 March 1940 in the base game's test game, was not until 4 December 2026).
 
 An event is told only where one of its countries has its capital in view, or its province is in view.
 **Weight**: surrender 8, war declared 7, joining 5, encirclement of ten divisions or more 4.5, capital, annexation and
