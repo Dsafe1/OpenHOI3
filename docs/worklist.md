@@ -2285,6 +2285,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The Wiki's indexes are made again from the whole record whenever it grows** (2026-12-04; `mechanics/wiki.md`,
+  sections 5 and 7). Warmed ahead of the pages while the window is shown and the clock stopped, they still cost some
+  1.3 s of steps on BlackICE's 1945 save, each holding the game and the interface up to 0.3 s; a page made while the
+  clock runs, or the first after the window is opened, pays them. Growing them with the record was left: an open
+  engagement, a battle's end and the names numbered at a place change as rows come. Not warmed: a past day's record,
+  which a comparison of two new days still builds twice, about 0.9 s.
+
 - **Which window stands over which is built for the event's window, the popup and the country screens only**
   (2026-12-03; `mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The
   original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two

@@ -155,7 +155,11 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   (`CLandFire.Hits`), whether the target met it with its defence, whether it landed, and its chance of landing as it stood
   before its rolls (`CLandFire.LandingChance`: the better chance while the defence's whole part lasts, the worse after,
   and between them for the shot the defence's fraction may still meet) - their sum is the dice's average, its
-  expectation exact; the roll that picks a unit's target and the damage dice are left out. At the top of the hour, each
+  expectation exact. The two chances are the ones `Hits` rolls against, read once for all of a unit's shots at its target
+  (`CLandFire.ChanceToAvoidMet` and the define beyond it) and handed to both: until 4 December 2026 the record read the
+  two defines by name and the owner's technology again for every shot, some 10% of a land battle's hour in a large war,
+  and on BlackICE's 1944 save the combat step took 21 ms an hour where it now takes about 19 - every midnight's hash
+  the same before and after, and with the record and without it. The roll that picks a unit's target and the damage dice are left out. At the top of the hour, each
   side's front, reserves, strength and organisation at the start of each day of fighting; after the tactics are picked,
   each side's (`landcombat.md`, section 11). Summed per battle, side and factor - never per unit or hour - kept in the save
   while it is fought (section 5) and written as `battle_fire`, `battle_factor`, `battle_tactic` and `battle_day` at its
@@ -236,6 +240,15 @@ A table is a column of 32-bit numbers a field (`CPlaythroughColumn`) - never an 
 column, the rows of each value. The rows are recorded in time order, so the rows of some hours are a range found by
 halving (`FirstAtOrAfter`), and "the rows of unit 1234 between 1941 and 1943" is a lookup in the unit column's index.
 Nothing scans the record for a question that has an index. Section 8 has what a 1936-1945 game's takes.
+
+A column doubles as it fills up to 65,536 rows (`CPlaythroughColumn.GrowsByAQuarter`) and grows by a quarter past that,
+and **once a save's rows are read in, every column and index list is cut to hold them exactly**
+(`CPlaythroughTable.TrimExcess`). Until 4 December 2026 every column doubled and nothing was cut: on BlackICE's save of
+1 January 1945, 15.5 million rows, the record's columns and indexes took 709 MB, `battle_factor`'s 304,800 rows in
+columns of 524,288 and `unit_leader`'s 4.5 million rows 207 MB; cut, they take 484 MB, `unit_leader` 125, and the
+process after the load 1,652 MB where it was 1,874 (measured 4 December 2026). Growing by a quarter, the first rows
+played after a load do not double a column again. What the columns hold is the same; only the room past the last row
+changes.
 
 ## 5. In the save
 

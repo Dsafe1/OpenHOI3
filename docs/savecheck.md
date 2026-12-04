@@ -954,6 +954,15 @@ After a pocket kept its land as it formed and at its largest, and `pocket_provin
 midnights the same; the 1939 save 14.3 MB, its record 1.13 MB, 371,969 rows - 284 of them `pocket_province`, of 11
 pockets - written again the same, word for word. `wiki` drew every pocket's three frames from it.
 
+After a land shot's two chances to avoid a hit were read once for all of a unit's shots at its target, not twice a
+shot (4 December, `playthrough.md`, section 3): `headless <install> 1938.1.1 enhanced hash` on the build before, on the
+build after and on the build after with `noplaythrough`, 730 of 730 midnights the same in all three; `profile <install>
+3 save=<BlackICE's 1944 save> warm=1 hash` the same hash before and after, the combat step about 21 ms an hour before
+and 19 to 21 after (two runs of each, the machine shared). After the record's columns were cut to their rows on a load
+(`playthrough.md`, section 4), and the Wiki's battles, camps and war pages made faster (`wiki.md`, section 7): every
+page of a crawl of 254 on BlackICE's 1945 save and 244 on the base game's 1942 save, written with its links and every
+row, the same to the byte before and after.
+
 After `war_started` lost its name column (2 December; `playthrough.md`, section 5), the wars' table names each war
 from the game (`CWarText.Name`), not from the record. Run on a 1938 save written before, with the four columns: one
 year unread - `war_started`'s, 0 rows of it - the rest of the record read, and written again different only from that

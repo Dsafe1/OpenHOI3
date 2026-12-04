@@ -1599,6 +1599,18 @@ while hours run holds as it is: the reader is the game's one reader while it run
   fall and so made again, holding the game, at every hover. The game is not taken down. A table the Wiki reads once
   and keeps (`CWikiRecord`) is kept only once read whole: one whose reading throws is read afresh next time, not kept
   half made.
+- **The record warmed ahead of the pages** (4 December 2026). Every index the pages read is made from the whole record
+  and made again once it has grown, which it does every hour, so the first page after the clock ran paid for all of
+  them. With the window shown, the clock stopped and no page wanted, the window hands the session a step of
+  `CWiki.Warm` in a page's place (`CWikiWindow.TakeWarming`), the game held for it as for a page: the record read
+  afresh and its battles worked out; the record book's commanders, units and countries; the divisions' roads; the
+  stories, a pattern a step; the categories and the fallen. A page asked for meanwhile waits for one step at most and
+  goes before the next. Only shown and stopped: hidden, its warming would hold the interface just as the player stops
+  the clock to give orders, and with the clock running what it made is thrown away within the hour. What a page says
+  is the same made warm or not (`WikiRecordWarmTests`). On BlackICE's save of 1 January 1945 (15.5 million rows), 16
+  steps of 0 to 300 ms, some 1.3 s in all, the longest the commanders' record book; after them the main page is made in
+  about 100 ms where it took 0.9 to 1.7 s, a unit's in 160 ms where 580, a battle's 190 where 900, the records 75 where
+  700, the stories 50 where 0.8 to 1.2 s, a country's 180 where 460.
 - `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made
@@ -2882,6 +2894,27 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   kept from an earlier reading could say what is no longer so beside the page's own figures; a sift kept for the day,
   as the window keeps its pages, is left open. `WikiStoriesTests`: each pattern's subjects of the
   kinds it says, a page told what the whole sift tells it, and a preview's page without the story its whole page has.
+- **A war's pages, the first page after an hour, and the comparisons** (4 December 2026; release builds, a scratch
+  harness that crawls the pages from some 60 seeds, up to eight of each kind, on one `CWiki`, and makes others on a new
+  one; BlackICE GitHub's save of 1 January 1945 and the base game's of 1 January 1942, every page's text, links and all
+  rows, the same to the byte before and after). A battle's camps (`CWikiRecord.CampCountries`) walked every engagement
+  of the battle at each asking, and the war's navbox and page asked it for both camps of every engagement of the war: it
+  is now kept for each battle and camp, a copy handed out; a war's engagements are sorted once for every war; the
+  navbox finds a theatre month by halving, not by a sorted set's view counted through for each engagement; a war's
+  headquarters' commanders find their columns once, not on each of `unit_leader`'s 4.5 million rows. The battles'
+  index (`Fill`) keys a place by a number, not a string made for each engagement, and counts the camps without lists;
+  the capitals are gathered once, not walked for each land battle's name. A comparison's two past records keep a
+  category index each, where one index was made again for each side of every comparison. On the 1945 save, made again
+  on a page already read: `war/5`, the world war, 2.8 s became 0.4; a battle's page 1.2 to 1.4 s became 0.1 to 0.2
+  (`battle/58811` 1,359 ms to 200), a campaign's 1.3 s to 0.13 to 0.19, an encirclement's 1.26 s to 0.14, `war/12`
+  485 ms to 228, a comparison 310 ms to 195; the whole crawl, 254 pages, 33.0 s to 15.7. On a record read afresh, the
+  main page 2.2 s became 1.7, a comparison of two new days 1.05 s about 0.9; and with the record warmed ahead of the
+  pages (section 5) the first page after the hours played costs what one made warm does. The 1942 base-game save was
+  fast before and is the same. **Not done: an index grown with the record.** The tables only grow and `Fill` reads them
+  in order, but an engagement still being fought, a battle's end and the names numbered at a place all change as rows
+  come, and a past record reads the rows its engagements' ends wrote later; read afresh, they cannot be wrong.
+  `WikiRecordWarmTests`: a battle's camps when the second engagement's attackers are the first's defenders, each list the
+  caller's own, and the pages the same made warm or not.
 
 ## 8. The player's own notes
 
