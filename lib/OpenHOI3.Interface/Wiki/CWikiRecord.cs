@@ -2285,6 +2285,11 @@ public sealed class CWikiRecord
 
 	/// <summary>Every division, air wing and ship the playthrough lost, as the memorial tells them: read on first use, kept with the record.</summary>
 	public CWikiFallen Fallen => _fallen ??= new CWikiFallen(this);
+
+	private Maps.CWikiMapExtent? _extent;
+
+	/// <summary>How many land provinces each country held over the record (<see cref="Maps.CWikiMapExtent"/>): made on first use, kept with the record.</summary>
+	public Maps.CWikiMapExtent Extent => _extent ??= Maps.CWikiMapExtent.Of(this);
 	private CWikiRecordBook? _book;
 	private long _bookNow;
 

@@ -183,10 +183,11 @@ as `TakesThe` writes it, capitalised at a sentence's start):
 - a war begun (`war_started`): "Germany declares war on Poland";
 - countries joining a war at one hour on one side (`war_side`), the war's opening two left to its declaration: "The
   United Kingdom and France join the war against Germany" - three named at most, then "and 4 others"; the enemy is the
-  other side as it stood at that hour (`CWikiWarPage.SideLeader`, as the Wiki's pages and papers name a side): the
-  country the war began by or against while it was still in it, else the first of that side still in it - so "Finland
-  joins the war against the United Kingdom" after Poland has gone, not "against Poland" (until 4 December 2026 the
-  declaration's country was named for the whole war); "joins the war" alone where the record holds none of the side;
+  other side as it stood at that hour (`CWikiWarSide`, as the Wiki's pages and papers name a side): its leader's
+  faction then, "against the Allies", where it was in one; else the country the war began by or against while it was
+  still in it and held land, else the first of that side still in it - so "Finland joins the war against the United
+  Kingdom" after Poland has gone, not "against Poland" (until 4 December 2026 the declaration's country was named for
+  the whole war); "joins the war" alone where the record holds none of the side;
 - a surrender (`surrender`): "Poland surrenders to Germany";
 - an annexation (`annexed`): "Germany annexes Austria";
 - a faction joined or left (`faction`): "Italy joins the Axis";

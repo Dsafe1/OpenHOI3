@@ -108,10 +108,11 @@ public static class CWikiDayPage
 		{
 			var joiners = group.Select(row => r.Text(sides[row, CWikiRecord.C(sides, "country")])).ToList();
 			var countries = joiners.Select(t => Prose(r, t)).ToList();
-			// The side named by who began the war on it while it was still in it, else by the first of it still in it then.
-			string lead = CWikiWarPage.SideLeader(r, group.Key.War, group.Key.Attacking ? 1 : 2, group.Key.Hour, joiners);
-			entries.Add((group.Key.Hour, Capitalised(lead.Length > 0
-				? w.Runs("WIKI_DAY_JOINED_WAR_SIDE", "$C$ joined the $WAR$ on $LEAD$'s side.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War)), ("LEAD", Prose(r, lead)))
+			// The side as it stood then (CWikiWarSide): its leader's faction, else who began the war on it while it was still in
+			// it, else the first of it still in it then.
+			var lead = CWikiWarSide.At(r, group.Key.War, group.Key.Attacking ? 1 : 2, group.Key.Hour, joiners);
+			entries.Add((group.Key.Hour, Capitalised(lead.Leader.Length > 0
+				? w.Runs("WIKI_DAY_JOINED_WAR_ON", "$C$ joined the $WAR$ on $SIDE$.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War)), ("SIDE", CWikiWarSide.Possessive(r, lead)))
 				: w.Runs("WIKI_DAY_JOINED_WAR", "$C$ joined the $WAR$.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War))))));
 		}
 		foreach (int row in Rows(surrender))

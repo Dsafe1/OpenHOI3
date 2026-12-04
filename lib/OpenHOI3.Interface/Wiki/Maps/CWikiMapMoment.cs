@@ -18,5 +18,23 @@ public sealed class CWikiMapMoment
 	/// </summary>
 	public string Name { get; set; } = "";
 
+	/// <summary>
+	/// The scene's sides named as they stood at this moment, the first side's first (<see cref="CWikiMapScene.Sides"/>) - a
+	/// war's, each by the country that led it then; null where the scene's own labels hold for every moment.
+	/// </summary>
+	public IReadOnlyList<string>? SideLabels { get; set; }
+
 	public List<CWikiMapLayer> Layers { get; } = new();
+
+	/// <summary>
+	/// A legend's label as this moment gives it: a side's - the first side's role (<see cref="EWikiMapRole.EncirclerSide"/>),
+	/// the second's (<see cref="EWikiMapRole.TrappedSide"/>) - by <see cref="SideLabels"/> where the moment names its sides;
+	/// any other as it is.
+	/// </summary>
+	public string Label(EWikiMapRole role, string label) => SideLabels switch
+	{
+		{ Count: > 0 } labels when role == EWikiMapRole.EncirclerSide => labels[0],
+		{ Count: > 1 } labels when role == EWikiMapRole.TrappedSide => labels[1],
+		_ => label,
+	};
 }

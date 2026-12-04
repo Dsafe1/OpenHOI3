@@ -504,15 +504,19 @@ public sealed class CWikiPaperWriter
 	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellWarJoined(CWikiPaperStory s)
 	{
 		List<string> joiners = s.Concerns;
-		// The sides as they stood at the hour it joined: named by who began the war on them while still in it, else by the
-		// first of them still in it - not by a country that had already gone.
-		string lead = CWikiWarPage.SideLeader(_r, s.Id, s.Detail, s.Hour, joiners), enemy = CWikiWarPage.SideLeader(_r, s.Id, 3 - s.Detail, s.Hour);
+		// The sides as they stood at the hour it joined (CWikiWarSide): by their leaders' factions, else by who began the war
+		// on them while still in it, else by the first of them still in it - not by a country that had already gone.
+		var leadSide = CWikiWarSide.At(_r, s.Id, s.Detail, s.Hour, joiners);
+		var enemySide = CWikiWarSide.At(_r, s.Id, 3 - s.Detail, s.Hour);
+		string lead = leadSide.Leader, enemy = enemySide.Leader;
+		// A headline names a country bare, and a faction with its article: "Turkey Joins the Allies in the War".
+		string Headed((string Leader, string Faction) side) => side.Faction.Length > 0 ? CWikiWarSide.Name(_r, side) : _r.Country(side.Leader);
 		List<CWikiRun> headline;
 		if (joiners.Count == 1)
 		{
 			string[] heads = enemy.Length > 0 ? new[] { "$J$ Enters the War", "$J$ at War With $E$", "$J$ Joins $L$ in the War" } : new[] { "$J$ Enters the War" };
-			headline = Say("JOINED_HEAD", heads, Pick("JOINED_HEAD", heads.Length, s.Id, s.Hour), ("J", P(_r.Country(joiners[0]))), ("E", P(_r.Country(enemy))),
-				("L", P(_r.Country(lead))));
+			headline = Say("JOINED_HEAD", heads, Pick("JOINED_HEAD", heads.Length, s.Id, s.Hour), ("J", P(_r.Country(joiners[0]))), ("E", P(Headed(enemySide))),
+				("L", P(Headed(leadSide))));
 		}
 		else
 		{
@@ -526,11 +530,11 @@ public sealed class CWikiPaperWriter
 			: new[] { "$J$ entered the $WAR$ on $DATE$." };
 		var body = Dateline(joiners.Count == 1 ? CapitalOf(joiners[0], s.Hour) : "", s.Hour);
 		body.AddRange(Capitalised(Say("JOINED_BODY", bodies, Pick("JOINED_BODY", bodies.Length, s.Id, s.Hour), ("J", who), ("WAR", War(_r, s.Id)), ("DATE", P(Day(s.Hour))),
-			("L", Prose(_r, lead)))));
+			("L", CWikiWarSide.NameRuns(_r, leadSide)))));
 		if (enemy.Length > 0 && !joiners.Contains(enemy))
 		{
 			body.AddRange(_w.Runs(joiners.Count == 1 ? "WIKI_PAPER_JOINED_AGAINST_ONE" : "WIKI_PAPER_JOINED_AGAINST", joiners.Count == 1
-				? " It is now at war with $E$." : " They are now at war with $E$.", ("E", Prose(_r, enemy))));
+				? " It is now at war with $E$." : " They are now at war with $E$.", ("E", CWikiWarSide.NameRuns(_r, enemySide))));
 		}
 		return (headline, body, MainLine(War(_r, s.Id)));
 	}

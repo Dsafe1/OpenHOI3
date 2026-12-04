@@ -549,7 +549,8 @@ internal static class CWikiCheck
 					}
 					var counts = roles.GroupBy(role => role).ToDictionary(g => g.Key, g => g.Count());
 					text.AppendLine($"{indent}  [map: {frame.Caption}; " + string.Join(", ", Enum.GetValues<EWikiMapRole>().Where(counts.ContainsKey)
-						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}]");
+						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}"
+						+ (frame.Moment?.SideLabels is { } sides ? "; sides then: " + string.Join(" · ", sides) : "") + "]");
 					if (strip.Scene is { } overlaid && frame.Moment is { } shownMoment)
 					{
 						text.Append(Overlays(overlaid, shownMoment, indent + "  "));
@@ -604,7 +605,8 @@ internal static class CWikiCheck
 					+ (markers.Any(m => m.Label.Length > 0) ? " (words: " + string.Join(", ", markers.Where(m => m.Label.Length > 0).Select(m => m.Label).Take(6)) + ")" : "") : "")
 				+ (arrows > 0 ? $"; arrows {arrows}" : "")
 				+ (labels.Count > 0 ? "; labels " + string.Join(" | ", labels.Select(l => l.Text)) : "")
-				+ (layers.OfType<CWikiMapBorders>().Sum(b => b.Stressed.Count) is > 0 and int stressed ? $"; front {stressed} lines" : "") + "]");
+				+ (layers.OfType<CWikiMapBorders>().Sum(b => b.Stressed.Count) is > 0 and int stressed ? $"; front {stressed} lines" : "")
+				+ (moment.SideLabels is { } sides ? "; sides then: " + string.Join(" · ", sides) : "") + "]");
 		}
 		text.AppendLine($"{indent}  [key: " + string.Join(" · ", scene.Legend.Select(l => l.Label)) + "; sides: " + string.Join(" · ", scene.Sides.Select(s => s.Label))
 			+ $"; {scene.Countries.Count} colours]");

@@ -541,14 +541,13 @@ public static class CWikiWarPage
 		foreach (var step in steps.GroupBy(x => (x.Hour, x.Side, x.Joined)))
 		{
 			List<string> tags = step.Select(x => x.Tag).Distinct().ToList();
-			string lead = step.Key.Side == 1 ? lead1 : lead2;
 			if (step.Key.Joined)
 			{
-				// The side named by the one the war began by or against while it was still in it, else by the first of the side
-				// still in it then (SideLeader), as the day's page and the papers name it.
-				string side = SideLeader(r, war, step.Key.Side, step.Key.Hour, tags);
-				entries.Add((step.Key.Hour, 1, side.Length > 0
-					? w.Runs("WIKI_COURSE_JOINED", "$LIST$ joined the war on $C$'s side", ("LIST", Countries(tags)), ("C", Named(r, side)))
+				// The side as it stood then (CWikiWarSide): its leader's faction, else the one the war began by or against while
+				// it was still in it, else the first of the side still in it then, as the day's page and the papers name it.
+				var side = CWikiWarSide.At(r, war, step.Key.Side, step.Key.Hour, tags);
+				entries.Add((step.Key.Hour, 1, side.Leader.Length > 0
+					? w.Runs("WIKI_COURSE_JOINED_ON", "$LIST$ joined the war on $SIDE$", ("LIST", Countries(tags)), ("SIDE", CWikiWarSide.Possessive(r, side)))
 					: w.Runs("WIKI_COURSE_JOINED_SIDE", "$LIST$ joined the war", ("LIST", Countries(tags)))));
 				continue;
 			}
@@ -645,9 +644,11 @@ public static class CWikiWarPage
 		{
 			hours.Add(month.DayNumber * Day);
 		}
-		if (hours[^1] < to)
+		// A war over is counted last at its last hour fought: as it ends every country has left it, and holds nothing for a side.
+		long lastFought = over ? Math.Max(from, to - 1) : to;
+		if (hours[^1] < lastFought)
 		{
-			hours.Add(to);
+			hours.Add(lastFought);
 		}
 		if (hours.Count < TurnMonths + 1 || land.Count < TurnBattles || contested.Count < TurnProvinces)
 		{
@@ -1388,8 +1389,10 @@ public static class CWikiWarPage
 	/// Who led a side of a war at an hour, as a side is named when a country joins it or is at war with it: the country
 	/// that began the war on it, or that it was begun against (<see cref="Openers"/>, the game's first of the side for a war
 	/// under way as the record began), while it was still in the war; once it had left - annexed, made a puppet, at peace -
-	/// the first of the side, in the order they joined, still in it then. Those passed over are the joiners themselves.
-	/// Empty where the record holds none of the side in the war then.
+	/// the first of the side, in the order they joined, still in it then. Those passed over are the joiners themselves. A
+	/// country holding no land then (<see cref="CWikiRecord.Extent"/>) - a government in exile - is passed over as one that
+	/// had left, unless none of the side in the war held any. Empty where the record holds none of the side in the war then.
+	/// The side is named by the leader's faction where it was in one (<see cref="CWikiWarSide"/>).
 	/// </summary>
 	public static string SideLeader(CWikiRecord r, int war, int side, long hour, ICollection<string>? passed = null)
 	{
@@ -1399,19 +1402,23 @@ public static class CWikiWarPage
 		string opener = side == 1 ? attacker : defender;
 		var members = r.WarSpans(war);
 		bool In(List<(long From, long To)> spans) => spans.Any(s => s.From <= hour && (s.To < 0 || hour < s.To));
-		bool Passed(string tag) => passed is not null && passed.Contains(tag);
-		// The opener while it was in it; one the record never told joining or leaving is taken to be.
-		if (opener.Length > 0 && !Passed(opener) && (!members.TryGetValue(opener, out var o) || In(o.Spans)))
+		string Find(bool holdingLand)
 		{
-			return opener;
-		}
-		foreach (var (tag, member) in members)
-		{
-			if (member.Side == side && !Passed(tag) && In(member.Spans))
+			bool Passed(string tag) => passed is not null && passed.Contains(tag) || holdingLand && r.Extent.At(tag, hour) == 0;
+			// The opener while it was in it; one the record never told joining or leaving is taken to be.
+			if (opener.Length > 0 && !Passed(opener) && (!members.TryGetValue(opener, out var o) || In(o.Spans)))
 			{
-				return tag;
+				return opener;
 			}
+			foreach (var (tag, member) in members)
+			{
+				if (member.Side == side && !Passed(tag) && In(member.Spans))
+				{
+					return tag;
+				}
+			}
+			return "";
 		}
-		return "";
+		return Find(holdingLand: true) is { Length: > 0 } leader ? leader : Find(holdingLand: false);
 	}
 }

@@ -380,8 +380,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   told the declaration - the game's side leader today only for a war under way as the record began - while it was still
   in the war; once it had left, annexed, a puppet or at peace, the first of the side, in the order they joined, still in
   it then - "Canada joined ... on the United Kingdom's side" two days after Poland's annexation, not "on Poland's side"
-  as until 4 December 2026. The war's course, the papers' "on the side of" and "now at war with", and the video's
-  captions name a side by the same rule); a country that joined a war again on the same side the same day - Siam, left
+  as until 4 December 2026. A leader holding no land then - a government in exile, every province of its own taken
+  (`CWikiRecord.Extent`) - is passed over as one that had left, unless none of the side in the war held any. **The side
+  is named by its leader's faction then** (`CWikiWarSide`, from 4 December 2026), where the leader was in one - its
+  last `faction` change by the hour, before any the first change's former faction, for a country never seen to change
+  the game's - in the faction's own name from the game's localisation, its key raw where none is given: "on the Allies'
+  side" (a name ending in s takes the apostrophe alone), "With the Allies", "against the Axis"; a leader in no faction
+  names it as before, "on Finland's side"; and two sides whose leaders were of one faction are named by their
+  countries. The war's course, the papers' "on the side of" and "now at war with", a country's wars' "With", the war's
+  map (section 5a) and the video's captions name a side by the same rule); a country that joined a war again on the same side the same day - Siam, left
   as Japan's puppet at 21:00 on 9 March 1940 and back at 22:00 - one entry, as the papers fold it within an issue - surrenders and
   annexations in bold, wars ended; from 4 December 2026 pacts made and ended - alliances, non-aggression pacts,
   guarantees, military access, embargoes, alignment, lend-lease, technology shared, not trade, influence or debts ("Germany
@@ -476,8 +483,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   since the start" where its most was the first day) - else the side that gained, if it gained as much; then where it
   stands, "Today A holds 1,436 and B 39 of the 1,707 provinces that have passed between the sides, with 228 and six of
   their 253 victory points" ("all 231" where one side holds it all; "When it ended ... held" for a war over). Two
-  charts: the provinces each side held on the war's first day, the first of each month and the day it ended or the
-  record was read; and the land battles each side won by the month each ended - a month only just begun as it ends
+  charts: the provinces each side held on the war's first day, the first of each month and its last hour fought - the
+  hour before it ended, every country leaving it as it ends (until 4 December 2026 the hour it ended, which gave vanilla's
+  war 6 "the Soviet Union's side held none and Finland none of the 35 provinces") - or the hour the record was read;
+  and the land battles each side won by the month each ended - a month only just begun as it ends
   left out. Its campaigns in a table -
   dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
   side), men lost in its battles; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
@@ -2520,8 +2529,16 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   joining); **each side's largest** - the most land provinces its countries in the war held between its start and its
   last hour, and the first hour they did (`Largest`: the counts by country through the record's changes of hands, summed
   over a side's members at each hour a count or a membership changed); and its **last hour fought** - the hour before it
-  ended, as every country leaves it as it ends - or **today**. One moment an hour, its captions joined: "At its start, 30
-  November 1939; Finland's side at its largest: 166 provinces". Its view about where it was fought: the provinces that
+  ended, as every country leaves it as it ends - or **today**; "As it ended" dated by the war's end, the date its page
+  gives (`war_ended`, told as the day turns: "12 January 1938", not the hour before's "11 January" as until 4 December
+  2026). One moment an hour, its captions joined: "At its start, 30 November 1939; Finland's side at its largest: 166
+  provinces". **Each side named as it stood at the moment** (`CWikiWarSide`, as the course names it, from 4 December
+  2026 - until then by the game's first attacker and defender for every moment, so that vanilla's war 5 keyed its start
+  "Germany's side · United Kingdom's side" on a day the United Kingdom was not in it): in a caption, a step's name and the
+  key (`CWikiMapMoment.SideLabels`, which `CWikiMapScene.LegendIn` and a saved page's legend under each frame follow; the
+  scene's own labels its last moment's). A faction's side at its largest is told without a pronoun, a faction's name
+  maybe plural: "the most land held by the Allies, 17 November 1943: 4,351 provinces", "Most land held by the Allies".
+  Its view about where it was fought: the provinces that
   passed between its sides while it was fought and its land battles' provinces, of those the main stretches (`Main`:
   pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
   fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about

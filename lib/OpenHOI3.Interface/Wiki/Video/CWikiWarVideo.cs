@@ -435,9 +435,10 @@ public sealed class CWikiWarVideo
 		}
 		foreach (((long hour, int war, bool attacking), List<string> tags) in joined)
 		{
-			// The enemy as the pages name the other side at the hour: the one the war began by or against while it was still in
-			// it, else the first of the side still in it - not a country already gone from the war.
-			string enemy = CWikiWarPage.SideLeader(_r, war, attacking ? 2 : 1, hour);
+			// The enemy as the pages name the other side at the hour (CWikiWarSide): its leader's faction, else the one the war
+			// began by or against while it was still in it, else the first of the side still in it - not a country already gone.
+			var against = CWikiWarSide.At(_r, war, attacking ? 2 : 1, hour);
+			string enemy = against.Leader;
 			List<string> shown = tags.Where(t => Relevant(t)).OrderByDescending(t => _held.GetValueOrDefault(t)).ToList();
 			if (shown.Count == 0)
 			{
@@ -453,8 +454,8 @@ public sealed class CWikiWarVideo
 			string text = enemy.Length == 0
 				? shown.Count == 1 ? _w.Text("WIKI_VIDEO_JOINS_THE_WAR", "$A$ joins the war", ("A", who)) : _w.Text("WIKI_VIDEO_JOIN_THE_WAR", "$A$ join the war", ("A", who))
 				: shown.Count == 1
-				? _w.Text("WIKI_VIDEO_JOINS_WAR", "$A$ joins the war against $B$", ("A", who), ("B", Name(enemy)))
-				: _w.Text("WIKI_VIDEO_JOIN_WAR", "$A$ join the war against $B$", ("A", who), ("B", Name(enemy)));
+				? _w.Text("WIKI_VIDEO_JOINS_WAR", "$A$ joins the war against $B$", ("A", who), ("B", CWikiWarSide.Name(_r, against)))
+				: _w.Text("WIKI_VIDEO_JOIN_WAR", "$A$ join the war against $B$", ("A", who), ("B", CWikiWarSide.Name(_r, against)));
 			captions.Add(new CWikiVideoCaption(hour, Weight(Joined, enemy.Length == 0 ? shown.ToArray() : shown.Append(enemy).ToArray()), text));
 		}
 		for (int row = surrender.FirstAtOrAfter(after + 1); row < surrender.Count && surrender.Hours[row] <= upTo; row++)

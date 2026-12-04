@@ -34,10 +34,15 @@ public sealed class CWikiMapScene
 	/// </summary>
 	public List<(CWikiMapShade Shade, string Label)> Sides { get; } = new();
 
-	/// <summary>The legend in a mode: the entries whose shades the mode shows (<see cref="CWikiMapColouring.InLegend"/>).</summary>
-	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode) => mode == EWikiMapMode.Factions && Sides.Count > 0
-		? FactionsLegend()
-		: Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode));
+	/// <summary>
+	/// The legend in a mode: the entries whose shades the mode shows (<see cref="CWikiMapColouring.InLegend"/>); the sides
+	/// named as the moment shown names them (<see cref="CWikiMapMoment.SideLabels"/>), where one is given.
+	/// </summary>
+	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode, CWikiMapMoment? moment = null) =>
+		mode == EWikiMapMode.Factions && Sides.Count > 0
+			? FactionsLegend(moment)
+			: Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode))
+				.Select(entry => moment is null || entry.Shade.Own ? entry : (entry.Shade, moment.Label(entry.Shade.Role, entry.Label)));
 
 	/// <summary>
 	/// Everything a moment shows, bottom first: the scene's layers, then its own - each as the moment's hour shows it, what is
@@ -72,11 +77,11 @@ public sealed class CWikiMapScene
 	/// toward, and every entry whose shade the mode keeps - the page's subject, a colour of the page's own; the sides' roles
 	/// are the sides' shades there, and not given twice.
 	/// </summary>
-	private IEnumerable<(CWikiMapShade Shade, string Label)> FactionsLegend()
+	private IEnumerable<(CWikiMapShade Shade, string Label)> FactionsLegend(CWikiMapMoment? moment)
 	{
-		foreach ((CWikiMapShade shade, string label) in Sides)
+		for (int i = 0; i < Sides.Count; i++)
 		{
-			yield return (shade, label);
+			yield return (Sides[i].Shade, moment?.SideLabels is { } labels && i < labels.Count ? labels[i] : Sides[i].Label);
 		}
 		foreach ((CWikiMapShade shade, string label) in Legend)
 		{

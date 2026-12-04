@@ -412,7 +412,7 @@ public sealed partial class CWikiHtml
 			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\">");
 			MapPicture(strip, strip.Frames[0]);
 			_out.Append("<div class=\"infobox-caption\">").Append(Escape(strip.Frames[0].Caption)).Append("</div>");
-			var legend = map.LegendIn(map.Mode ?? EWikiMapMode.Roles).ToList();
+			var legend = map.LegendIn(map.Mode ?? EWikiMapMode.Roles, map.Moments[0]).ToList();
 			if (legend.Count > 0)
 			{
 				_out.Append("<div class=\"legend\">");
@@ -762,22 +762,35 @@ public sealed partial class CWikiHtml
 			3 => "<div class=\"maps gallery gallery-3\">\n",
 			_ => "<div class=\"maps gallery\">\n",
 		});
-		foreach (CWikiMapFrame frame in strip.Frames)
-		{
-			_out.Append("<figure>");
-			MapPicture(strip, frame);
-			_out.Append("<figcaption>").Append(Escape(frame.Caption)).Append("</figcaption></figure>\n");
-		}
-		if (strip.Legend.Count > 0)
+		void Legend(CWikiMapMoment? moment)
 		{
 			_out.Append("<div class=\"legend\">");
 			foreach ((EWikiMapRole role, string label) in strip.Legend)
 			{
 				(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
 				_out.Append(string.Create(CultureInfo.InvariantCulture, $"<span class=\"swatch\" style=\"background:#{r:x2}{g:x2}{b:x2}\"></span>"))
-					.Append(Escape(label)).Append(' ');
+					.Append(Escape(moment?.Label(role, label) ?? label)).Append(' ');
 			}
-			_out.Append("</div>\n");
+			_out.Append("</div>");
+		}
+		// A legend under each frame where its moments name the sides apart - a war's, as each side's leader changed.
+		bool each = strip.Legend.Count > 0
+			&& strip.Frames.Any(frame => frame.Moment is { } moment && strip.Legend.Any(entry => moment.Label(entry.Role, entry.Label) != entry.Label));
+		foreach (CWikiMapFrame frame in strip.Frames)
+		{
+			_out.Append("<figure>");
+			MapPicture(strip, frame);
+			_out.Append("<figcaption>").Append(Escape(frame.Caption));
+			if (each)
+			{
+				Legend(frame.Moment);
+			}
+			_out.Append("</figcaption></figure>\n");
+		}
+		if (strip.Legend.Count > 0 && !each)
+		{
+			Legend(null);
+			_out.Append('\n');
 		}
 		_out.Append("</div>\n");
 	}

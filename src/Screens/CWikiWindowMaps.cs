@@ -283,7 +283,7 @@ public sealed partial class CWikiWindow
 			Coloured(Muted, moment.Caption);
 			ImGui.PopTextWrapPos();
 		}
-		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), width);
+		DrawMapLegend(scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), width);
 		ImGui.Spacing();
 	}
 
@@ -310,7 +310,8 @@ public sealed partial class CWikiWindow
 		if (picture is null)
 		{
 			// A card waits for its map's picture: painted again on a later frame, once the renderer has drawn it.
-			_cardMapMissing |= _carding;			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
+			_cardMapMissing |= _carding;
+			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
 			ImGui.Dummy(size);
 			return;
 		}
@@ -445,7 +446,7 @@ public sealed partial class CWikiWindow
 		state.Value = (index, playing, due);
 
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
-		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		DrawMapLegend(scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
 		ImGui.Spacing();
 	}
 
@@ -521,7 +522,7 @@ public sealed partial class CWikiWindow
 		ImGui.PopID();
 		state.Value = (index, false, 0);
 		ImGui.SetCursorScreenPos(new Vec2(at.X, ImGui.GetCursorScreenPos().Y + 4 * Em));
-		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		DrawMapLegend(scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
 		ImGui.Spacing();
 	}
 

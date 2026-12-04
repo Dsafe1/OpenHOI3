@@ -389,6 +389,10 @@ history: `git show 257ed568:CLAUDE.md`.
   stripped of its meshes and materials once drawn; the factions' wash filled at the picture's size; the province raster
   cut once a view on a thread of its own, by marking ids; the surface's uniforms read once a shader - `wiki.md`, section
   5a; `savecheck.md`, *The Wiki's maps in the client*
+- A war's sides named as they stood, 2026-12-04: by the leader's faction then, "the Allies", in the faction's own name -
+  else "Germany's side" - a leader holding no land passing the lead (`CWikiWarSide`); in a war's map, its captions, step
+  names and key a moment at a time, its course, a day's page, a country's wars, the papers and a video's captions; a war
+  map's "As it ended" dated as its page; how a war turned counted at its last hour fought - `wiki.md`, sections 4 and 5a
 
 ## The diary
 

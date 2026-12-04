@@ -340,10 +340,11 @@ public static class CWikiCountryPage
 			foreach ((int war, int side, long joined, long left) in wars)
 			{
 				// Its side: as one of the two the war began between, Attacker or Defender; else with the side's leader at the hour
-				// it joined (CWikiWarPage.SideLeader) - not the game's first of the side today.
+				// it joined, or its faction then (CWikiWarSide) - not the game's first of the side today.
 				var game = r.State.Wars[war - 1];
 				(string opener1, string opener2) = CWikiWarPage.Openers(r, war, game.Attackers.FirstOrDefault().Value ?? "", game.Defenders.FirstOrDefault().Value ?? "");
-				string leader = tag == (side == 1 ? opener1 : opener2) ? tag : CWikiWarPage.SideLeader(r, war, side, joined < 0 ? r.Began : joined, new[] { tag });
+				var with = tag == (side == 1 ? opener1 : opener2) ? (Leader: tag, Faction: "") : CWikiWarSide.At(r, war, side, joined < 0 ? r.Began : joined, new[] { tag });
+				string leader = with.Leader;
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
 				all.Add(lost);
 				// A war it was in as the record began is dated from the record's first day.
@@ -359,6 +360,7 @@ public static class CWikiCountryPage
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
 					War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender"))
+						: with.Faction.Length > 0 ? Plain(w.Text("WIKI_WITH_FACTION", "With $F$", ("F", CWikiWarSide.Name(r, with))))
 						: Join(Plain(w.Text("WIKI_WITH_SIDE", "With ")), Country(r, leader)),
 					Plain(to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to)), Plain(outcome),
 				}, false));

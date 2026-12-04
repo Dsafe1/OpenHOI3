@@ -93,7 +93,7 @@ public static class CWikiCountryMap
 	{
 		CWikiWords w = r.Words;
 		long now = r.Now;
-		var extent = CWikiMapExtent.Of(r).Of(tag, r.Began, now);
+		var extent = r.Extent.Of(tag, r.Began, now);
 		if (extent.LastHeld < 0)
 		{
 			return (null, null);

@@ -43,6 +43,8 @@ public class WikiLifetimeTests
 		"basic_mobilisation" => "Basic Mobilisation",
 		"war_economy" => "War Economy",
 		"head_of_state" => "Head of State",
+		"allies" => "Allies",
+		"axis" => "Axis",
 		_ => key,
 	};
 
@@ -270,6 +272,46 @@ public class WikiLifetimeTests
 		CWikiTable Wars(string tag) => Page(state, wiki, "wiki://country/" + tag).Sections.Single(s => s.Heading == "Wars").Blocks.Single(b => b.Table is not null).Table!;
 		Assert.Equal("Defender", Says(Wars("POL").Rows.Single().Cells[1]));
 		Assert.Equal("With France", Says(Wars("CAN").Rows.Single().Cells[1]));
+	}
+
+	[Fact]
+	public void A_side_is_named_by_its_leaders_faction_then_and_a_leader_holding_no_land_passes_the_lead()
+	{
+		(CGameState state, CWiki wiki) = World();
+		CPlaythrough record = state.Playthrough;
+		int Of(string text) => record.Texts.Of(text);
+		// Poland holds Warszawa until 20 September and joins the Allies in March 1939; France was always of them, Germany of the Axis.
+		record.TableNamed("province_controller")!.Add(Hour(1939, 9, 20), 2, Of("POL"), Of("GER"));
+		record.TableNamed("faction")!.Add(Hour(1939, 3, 31), Of("POL"), 0, Of("allies"));
+		state.Country(Fra)!.Faction = "allies";
+		state.Country(Ger)!.Faction = "axis";
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+
+		Assert.Equal("", CWikiWarSide.FactionAt(r, "POL", Hour(1939, 3, 1)));
+		Assert.Equal("allies", CWikiWarSide.FactionAt(r, "POL", Hour(1939, 4, 1)));
+		Assert.Equal("axis", CWikiWarSide.FactionAt(r, "GER", Hour(1936, 1, 1)));
+
+		// Poland leads its side while it holds land; with none, though still in the war, France does.
+		Assert.Equal("POL", CWikiWarPage.SideLeader(r, 1, 2, Hour(1939, 9, 10)));
+		Assert.Equal("FRA", CWikiWarPage.SideLeader(r, 1, 2, Hour(1939, 9, 25)));
+		var defenders = CWikiWarSide.At(r, 1, 2, Hour(1939, 9, 10));
+		Assert.Equal(("POL", "allies"), defenders);
+		Assert.Equal("the Allies", CWikiWarSide.Name(r, defenders));
+		Assert.Equal("the Allies", CWikiWarSide.Label(r, defenders));
+		Assert.Equal("the Allies' side", Says(CWikiWarSide.Possessive(r, defenders)));
+		Assert.Equal("the Axis' side", Says(CWikiWarSide.Possessive(r, CWikiWarSide.At(r, 1, 1, Hour(1939, 9, 10)))));
+
+		// Canada joins France's side, of the Allies: the day's page and its own wars say so.
+		var day = Page(state, wiki, "wiki://day/1939-10-06").Sections.SelectMany(s => s.Blocks).SelectMany(b => b.Timeline?.Entries ?? new()).Select(e => Says(e.Runs)).ToList();
+		Assert.Contains(day, e => e.StartsWith("Canada joined the", StringComparison.Ordinal) && e.EndsWith("on the Allies' side.", StringComparison.Ordinal));
+		CWikiTable wars = Page(state, wiki, "wiki://country/CAN").Sections.Single(s => s.Heading == "Wars").Blocks.Single(b => b.Table is not null).Table!;
+		Assert.Equal("With the Allies", Says(wars.Rows.Single().Cells[1]));
+
+		// Two sides led by countries of one faction are named by their countries.
+		state.Country(Ger)!.Faction = "allies";
+		var apart = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal(("POL", ""), CWikiWarSide.At(apart, 1, 2, Hour(1939, 9, 10)));
+		Assert.Equal("Poland's side", CWikiWarSide.Label(apart, ("POL", "")));
 	}
 
 	[Fact]

@@ -358,6 +358,38 @@ public class WikiPageMapTests
 	}
 
 	[Fact]
+	public void A_wars_map_names_each_side_as_it_stood_at_each_moment_and_dates_its_end_as_the_page_does()
+	{
+		CWikiRecord before = Record();
+		CPlaythrough record = before.State.Playthrough;
+		// Poland joins the Allies on day 35, after the war's start and before Germany's side is at its largest.
+		record.TableNamed("faction")!.Add(Day(35), record.Texts.Of("POL"), 0, record.Texts.Of("allies"));
+		var r = new CWikiRecord(before.State, new CWikiWords(key => key == "allies" ? "Allies" : Localise(key)));
+		CWikiMapScene scene = CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", Day(10), -1)!;
+		Assert.Equal(new[] { "Poland's side", "The Allies", "The Allies" }, scene.Moments.Select(m => m.SideLabels![1]));
+		Assert.All(scene.Moments, m => Assert.Equal("Germany's side", m.SideLabels![0]));
+		Assert.Equal("At its start, 11 January 1939; Poland's side at its largest: three provinces", scene.Moments[0].Caption);
+		// The key follows the moment shown; where none is, the last.
+		Assert.Contains("Poland's side", scene.LegendIn(EWikiMapMode.Factions, scene.Moments[0]).Select(entry => entry.Label));
+		Assert.Contains("The Allies", scene.LegendIn(EWikiMapMode.Factions, scene.Moments[^1]).Select(entry => entry.Label));
+		Assert.Contains("Poland's side", scene.LegendIn(EWikiMapMode.Roles, scene.Moments[0]).Select(entry => entry.Label));
+		Assert.Equal("The Allies", scene.Sides[1].Label);
+
+		// Of the Allies from before the war: the side at its largest is the most land they held.
+		CGameState fresh = Record().State;
+		fresh.Playthrough.TableNamed("faction")!.Add(Day(1), fresh.Playthrough.Texts.Of("POL"), 0, fresh.Playthrough.Texts.Of("allies"));
+		var early = new CWikiRecord(fresh, new CWikiWords(key => key == "allies" ? "Allies" : Localise(key)));
+		CWikiMapScene allies = CWikiWarMap.Scene(early, Places(), 1, "GER", "POL", Day(10), -1)!;
+		Assert.Equal("At its start, 11 January 1939; the most held by the Allies: three provinces", allies.Moments[0].Caption);
+		Assert.Equal("At its start; most land held by the Allies", allies.Moments[0].Name);
+
+		// "As it ended" is dated by the war's end, the day the page gives, its land the hour before.
+		CWikiMapMoment ended = CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", Day(10), Day(45))!.Moments[^1];
+		Assert.Equal("As it ended, 15 February 1939", ended.Caption);
+		Assert.Equal(Day(45) - 1, ended.Hour);
+	}
+
+	[Fact]
 	public void A_countrys_territory_is_one_map_switched_between_its_largest_and_today()
 	{
 		CWikiRecord r = Record();

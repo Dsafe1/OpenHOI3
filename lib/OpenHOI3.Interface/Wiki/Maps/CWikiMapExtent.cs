@@ -61,8 +61,19 @@ public sealed class CWikiMapExtent
 			}
 			holders[id] = now;
 		}
+		foreach ((long hour, string tag, int delta) in extent.Changes)
+		{
+			if (!extent._held.TryGetValue(tag, out var counts))
+			{
+				extent._held[tag] = counts = new List<(long, int)>();
+			}
+			counts.Add((hour, (counts.Count > 0 ? counts[^1].Held : extent.Start.GetValueOrDefault(tag)) + delta));
+		}
 		return extent;
 	}
+
+	/// <summary>Each country's count after each of its changes, in order.</summary>
+	private readonly Dictionary<string, List<(long Hour, int Held)>> _held = new();
 
 	/// <summary>
 	/// A country's land over the record: its count at the start, at its largest and the first hour it stood so - the
@@ -111,5 +122,29 @@ public sealed class CWikiMapExtent
 			lastHeld = now;
 		}
 		return (start, largest, largestAt, held, lastHeld);
+	}
+
+	/// <summary>How many land provinces a country held at an hour, the hour's own changes made.</summary>
+	public int At(string tag, long hour)
+	{
+		if (!_held.TryGetValue(tag, out var counts) || counts[0].Hour > hour)
+		{
+			return Start.GetValueOrDefault(tag);
+		}
+		// The last change by the hour.
+		int low = 0, high = counts.Count - 1;
+		while (low < high)
+		{
+			int mid = (low + high + 1) / 2;
+			if (counts[mid].Hour <= hour)
+			{
+				low = mid;
+			}
+			else
+			{
+				high = mid - 1;
+			}
+		}
+		return counts[low].Held;
 	}
 }

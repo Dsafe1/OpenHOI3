@@ -107,7 +107,7 @@ public static class CWikiWarMap
 	public static (int Count, long Hour)[] Largest(CWikiRecord r, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end,
 		long from, long to)
 	{
-		CWikiMapExtent extent = CWikiMapExtent.Of(r);
+		CWikiMapExtent extent = r.Extent;
 		var counts = new Dictionary<string, int>(extent.Start);
 		int i = 0;
 		for (; i < extent.Changes.Count && extent.Changes[i].Hour <= from; i++)
@@ -216,8 +216,25 @@ public static class CWikiWarMap
 		}
 		List<int> inView = places.InView(view);
 		(int Count, long Hour)[] largest = Largest(r, members, end, begun, last);
-		string side1 = w.Text("WIKI_WAR_MAP_SIDE", "$C$'s side", ("C", r.Country(lead1)));
-		string side2 = w.Text("WIKI_WAR_MAP_SIDE", "$C$'s side", ("C", r.Country(lead2)));
+		// Each side as it stood at an hour (CWikiWarSide), as the page's course names it: its leader's faction - "the Allies" -
+		// else its leader's side, "Germany's side"; the game's first of the side where the record holds none of it then.
+		(string Leader, string Faction) SideThen(int side, long hour) => CWikiWarSide.At(r, war, side, hour) is { Leader.Length: > 0 } then
+			? then : (side == 1 ? lead1 : lead2, "");
+		string Label(int side, long hour) => CWikiWarSide.Label(r, SideThen(side, hour));
+		// A side at its largest: "Germany's side at its largest", and a faction, whose name may be plural, "the most land held by the Allies".
+		string AtLargest(int side, long hour, bool first, bool step, int count)
+		{
+			var then = SideThen(side, hour);
+			string name = Label(side, hour);
+			string text = then.Faction.Length > 0
+				? step ? w.Text("WIKI_WAR_MAP_STEP_MOST", "most land held by $SIDE$", ("SIDE", name))
+				: first ? w.Text("WIKI_WAR_MAP_MOST", "the most land held by $SIDE$, $DATE$: $N$", ("SIDE", name), ("DATE", w.Date(hour)), ("N", Provinces(count)))
+				: w.Text("WIKI_WAR_MAP_ALSO_MOST", "the most held by $SIDE$: $N$", ("SIDE", name), ("N", Provinces(count)))
+				: step ? w.Text("WIKI_WAR_MAP_STEP_LARGEST", "$SIDE$ at its largest", ("SIDE", name))
+				: first ? w.Text("WIKI_WAR_MAP_LARGEST", "$SIDE$ at its largest, $DATE$: $N$", ("SIDE", name), ("DATE", w.Date(hour)), ("N", Provinces(count)))
+				: w.Text("WIKI_WAR_MAP_ALSO_LARGEST", "$SIDE$ at its largest: $N$", ("SIDE", name), ("N", Provinces(count)));
+			return first ? CWikiWords.Capital(text) : text;
+		}
 		string Provinces(int n) => w.Counted(n, "WIKI_N_PROVINCES", "province", "provinces");
 		// The moments: its start, each side's largest and its last; one an hour, its captions joined - a side at its largest as
 		// the war began told with its start.
@@ -243,7 +260,8 @@ public static class CWikiWarMap
 			}
 			else if (hour == last)
 			{
-				parts.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(hour)))
+				// The land as it stood in its last hour fought, dated as the page dates its end.
+				parts.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(Math.Max(ended, hour))))
 					: w.Text("WIKI_WAR_MAP_NOW", "As it stands, $DATE$", ("DATE", w.Date(hour))));
 				names.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_STEP_END", "As it ended") : w.Text("WIKI_WAR_MAP_STEP_NOW", "As it stands"));
 			}
@@ -251,20 +269,21 @@ public static class CWikiWarMap
 			{
 				if (largest[side].Count > 0 && largest[side].Hour == hour)
 				{
-					string name = side == 1 ? side1 : side2;
-					parts.Add(parts.Count == 0
-						? w.Text("WIKI_WAR_MAP_LARGEST", "$SIDE$ at its largest, $DATE$: $N$", ("SIDE", name), ("DATE", w.Date(hour)), ("N", Provinces(largest[side].Count)))
-						: w.Text("WIKI_WAR_MAP_ALSO_LARGEST", "$SIDE$ at its largest: $N$", ("SIDE", name), ("N", Provinces(largest[side].Count))));
-					names.Add(w.Text("WIKI_WAR_MAP_STEP_LARGEST", "$SIDE$ at its largest", ("SIDE", name)));
+					parts.Add(AtLargest(side, hour, parts.Count == 0, step: false, largest[side].Count));
+					names.Add(AtLargest(side, hour, names.Count == 0, step: true, largest[side].Count));
 				}
 			}
 			CWikiMapMoment moment = CWikiMapLand.Moment(r, places, inView, string.Join("; ", parts), hour, Side);
 			moment.Name = string.Join("; ", names);
+			// The key names the sides as they stood at the moment shown.
+			moment.SideLabels = new[] { CWikiWords.Capital(Label(1, hour)), CWikiWords.Capital(Label(2, hour)) };
 			CWikiMapLand.StressFronts(moment.Layers.OfType<CWikiMapBorders>().Single(), places);
 			scene.Moments.Add(moment);
 		}
-		// Each side in its leading country's faction's colour, as a video of the war draws it.
+		// Each side in its leading country's faction's colour, as a video of the war draws it; named, where no moment is
+		// shown, as it stood at the last.
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { last, begun });
+		string side1 = scene.Moments[^1].SideLabels![0], side2 = scene.Moments[^1].SideLabels![1];
 		scene.Sides.Add((shade1, side1));
 		scene.Sides.Add((shade2, side2));
 		CWikiMapLand.ColourHolders(scene, r);
