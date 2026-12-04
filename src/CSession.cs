@@ -3621,13 +3621,14 @@ public partial class CSession : Node
 	/// docs/mechanics/gameoptions.md, section 3),
 	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a day a frame, each
 	/// side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
-	/// stopped, nothing of the game run - <c>.mp4</c>, <c>.mkv</c>, <c>.mov</c>, <c>.avi</c> or <c>.webm</c> made by ffmpeg
-	/// with no sound, a folder (<c>frames/</c>) a PNG a frame; with <c>--video-from=1939-09-01</c> and
+	/// stopped, nothing of the game run - <c>.webm</c> written by the engine itself, <c>.mp4</c> by ffmpeg or else Windows'
+	/// own encoder (1 where neither is there), no sound, a folder (<c>frames/</c>, the slash written) a PNG a frame, and any
+	/// other name refused with 1; with <c>--video-from=1939-09-01</c> and
 	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
 	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
 	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-fps=8</c> its frames - days - a second,
 	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held and <c>--video-ffmpeg=</c>
-	/// the ffmpeg run (docs/mechanics/video.md), and
+	/// the ffmpeg an MP4 is made by (docs/mechanics/video.md), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits - with 3 and no picture where the
 	/// Wiki's steps or a video of its own still hold the game after five minutes.
 	/// </summary>
@@ -4306,17 +4307,26 @@ public partial class CSession : Node
 		try
 		{
 			_simulation.Pace.Stop();
+			// The format by the name's extension - .webm always, .mp4 by ffmpeg or Windows' encoder, a folder only where the
+			// name ends in a slash - and anything else refused (video.md, section 1).
+			OpenHOI3.Interface.Wiki.Video.CWikiVideoEncoders encoders = Screens.CWikiVideoDialog.Encoders(Argument("--video-ffmpeg="));
+			if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Target(output, null, encoders,
+				new OpenHOI3.Interface.Wiki.CWikiWords(_localisation.Localise), out string? refused) is not { } target)
+			{
+				GD.PrintErr($"--export-video: {output}: {refused}");
+				return;
+			}
 			// As the dialog's: never into the install, and never over what is there - " (2)" and on (video.md, section 1).
-			if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Switched(output, _directories.GameRoot, System.OperatingSystem.IsWindows()) is not { } free)
+			if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Switched(target.Path, _directories.GameRoot, System.OperatingSystem.IsWindows()) is not { } free)
 			{
 				GD.PrintErr($"--export-video: {output} is inside the game's install, which is never written to: choose another folder");
 				return;
 			}
-			if (free != output)
+			if (free != target.Path)
 			{
 				GD.Print($"--export-video: {output} is there already: writing {free}");
 			}
-			code = await ExportVideoTo(free) ? 0 : 1;
+			code = await ExportVideoTo(free, target.Format, encoders) ? 0 : 1;
 		}
 		catch (System.Exception failed)
 		{
@@ -4331,7 +4341,8 @@ public partial class CSession : Node
 	}
 
 	/// <summary><see cref="ExportVideo"/>'s making, to the path chosen; whether every frame was written.</summary>
-	private async System.Threading.Tasks.Task<bool> ExportVideoTo(string output)
+	private async System.Threading.Tasks.Task<bool> ExportVideoTo(string output, OpenHOI3.Interface.Wiki.Video.EWikiVideoFormat format,
+		OpenHOI3.Interface.Wiki.Video.CWikiVideoEncoders encoders)
 	{
 		Vector2I size = new(1920, 1080);
 		if (Argument("--video-size=") is { } asked && asked.Split('x') is { Length: 2 } parts
@@ -4354,7 +4365,8 @@ public partial class CSession : Node
 			Fps = int.TryParse(Argument("--video-fps="), NumberStyles.Integer, CultureInfo.InvariantCulture, out int fps) && fps > 0 ? fps : 8,
 			Size = size,
 			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
-			Ffmpeg = Argument("--video-ffmpeg=") ?? "ffmpeg",
+			Format = format,
+			Ffmpeg = encoders.Ffmpeg,
 			Busy = () => GameBusy,
 			Directories = _directories,
 		};

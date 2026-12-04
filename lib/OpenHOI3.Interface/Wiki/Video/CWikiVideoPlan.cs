@@ -58,6 +58,15 @@ public sealed class CWikiVideoPlan
 	/// <summary>The film's path, or a folder's for its frames.</summary>
 	public string Output { get; set; } = "";
 
+	/// <summary>What it is written as: chosen in the dialog, or by the extension typed (<see cref="Target"/>).</summary>
+	public EWikiVideoFormat Format { get; set; } = EWikiVideoFormat.Webm;
+
+	/// <summary>
+	/// A campaign's or a war's own days and speed, as the page fills them, for the dialog's button that puts them back; null
+	/// for any other page.
+	/// </summary>
+	public (string From, string To, int DaysPerSecond)? SubjectSpan { get; set; }
+
 	/// <summary>The record's first and last hour: the span any video is cut to.</summary>
 	public long RecordFrom { get; set; }
 
@@ -105,6 +114,7 @@ public sealed class CWikiVideoPlan
 			plan.From = DateText(from);
 			plan.To = DateText(to);
 			plan.DaysPerSecond = SpeedFor((int)CWikiRecord.Days(from, to));
+			plan.SubjectSpan = (plan.From, plan.To, plan.DaysPerSecond);
 		}
 		return plan;
 	}
@@ -267,30 +277,91 @@ public sealed class CWikiVideoPlan
 	}
 
 	/// <summary>
-	/// The path a film or its frames go to in a folder: the stem with <c>.mp4</c> where ffmpeg is there to make it, else a
-	/// folder of the stem's name for the PNGs; " (2)" and on where one of the name is there already, never written over.
+	/// The path a video or its pictures go to in a folder: the stem with the format's extension - <c>.webm</c> or
+	/// <c>.mp4</c> - or, for the pictures, a folder of the stem's name; " (2)" and on where one of the name is there already,
+	/// never written over.
 	/// </summary>
-	public static string OutputIn(string folder, string stem, bool film)
+	public static string OutputIn(string folder, string stem, EWikiVideoFormat format)
 	{
 		for (int n = 1; ; n++)
 		{
 			string name = n == 1 ? stem : string.Create(CultureInfo.InvariantCulture, $"{stem} ({n})");
-			string path = Path.Combine(folder, film ? name + ".mp4" : name);
+			string path = Path.Combine(folder, name + Extension(format));
 			if (!File.Exists(path) && !Directory.Exists(path))
 			{
-				return film ? path : path + Path.DirectorySeparatorChar;
+				return format == EWikiVideoFormat.Frames ? path + Path.DirectorySeparatorChar : path;
 			}
 		}
 	}
 
 	/// <summary>
-	/// Whether a path names a film - <c>.mp4</c>, <c>.mkv</c>, <c>.mov</c>, <c>.avi</c> or <c>.webm</c> - rather than a folder
-	/// for frames: a name ending in a slash, a folder already there, one with no extension or one with any other extension -
-	/// <c>war.gif</c>, <c>run.1939</c> - is a folder. The writer, the dialog and <see cref="Free"/> all ask this.
+	/// A path typed, made the format's when another is chosen: its <c>.webm</c> or <c>.mp4</c>, or the slash after a folder,
+	/// taken off and the format's put on - <c>war.webm</c> becomes <c>war.mp4</c>, or the folder <c>war/</c>.
 	/// </summary>
-	public static bool IsFilm(string path) =>
-		!path.EndsWith('/') && !path.EndsWith('\\') && !Directory.Exists(path)
-		&& Path.GetExtension(path).ToLowerInvariant() is ".mp4" or ".mkv" or ".mov" or ".avi" or ".webm";
+	public static string WithFormat(string path, EWikiVideoFormat format)
+	{
+		string trimmed = path.Trim().TrimEnd('/', '\\');
+		string extension = Path.GetExtension(trimmed).ToLowerInvariant();
+		string stem = extension is ".webm" or ".mp4" ? trimmed[..^extension.Length] : trimmed;
+		return format == EWikiVideoFormat.Frames ? stem + Path.DirectorySeparatorChar : stem + Extension(format);
+	}
+
+	/// <summary>A format's extension: <c>.webm</c>, <c>.mp4</c>, or none for a folder.</summary>
+	public static string Extension(EWikiVideoFormat format) => format switch
+	{
+		EWikiVideoFormat.Webm => ".webm",
+		EWikiVideoFormat.Mp4 => ".mp4",
+		_ => "",
+	};
+
+	/// <summary>
+	/// What a path names, by its own shape: a WebM for <c>.webm</c>, an MP4 for <c>.mp4</c>, a folder of pictures for a name
+	/// ending in a slash or a folder already there; null for any other - <c>war.gif</c>, <c>war.mkv</c>, <c>frames</c> -
+	/// which is never taken as a folder unasked (<see cref="Target"/>). The writer, the dialog, the switch and
+	/// <see cref="Free"/> all ask this.
+	/// </summary>
+	public static EWikiVideoFormat? FormatOf(string path)
+	{
+		if (path.EndsWith('/') || path.EndsWith('\\') || Directory.Exists(path))
+		{
+			return EWikiVideoFormat.Frames;
+		}
+		return Path.GetExtension(path).ToLowerInvariant() switch
+		{
+			".webm" => EWikiVideoFormat.Webm,
+			".mp4" => EWikiVideoFormat.Mp4,
+			_ => null,
+		};
+	}
+
+	/// <summary>
+	/// What a path typed is written as, or why it cannot be: its extension's format (<see cref="FormatOf"/>) - a name of no
+	/// extension a folder only where the pictures are <paramref name="chosen"/>, and then made one, a slash after it - and
+	/// refused where it is neither a video's nor a folder's, or an MP4 with no encoder here. <paramref name="chosen"/> is null
+	/// for the switch, where only the path says.
+	/// </summary>
+	public static (string Path, EWikiVideoFormat Format)? Target(string path, EWikiVideoFormat? chosen, CWikiVideoEncoders encoders,
+		CWikiWords w, out string? fault)
+	{
+		fault = null;
+		EWikiVideoFormat? format = FormatOf(path);
+		if (format is null && chosen == EWikiVideoFormat.Frames && Path.GetExtension(path).Length == 0)
+		{
+			path += Path.DirectorySeparatorChar;
+			format = EWikiVideoFormat.Frames;
+		}
+		if (format is not { } found)
+		{
+			fault = w.Text("WIKI_VIDEO_NOT_VIDEO", "A video's name ends in .webm or .mp4. For pictures in a folder, choose PNG under Format.");
+			return null;
+		}
+		if (!encoders.Can(found))
+		{
+			fault = w.Text("WIKI_VIDEO_NO_MP4", "No MP4 encoder here: choose WebM, or install ffmpeg.");
+			return null;
+		}
+		return (path, found);
+	}
 
 	/// <summary>
 	/// A program by its name as the system would find it: a path given whole, if it is there, else the first folder of
@@ -375,12 +446,12 @@ public sealed class CWikiVideoPlan
 	/// <summary>
 	/// A path the video may be written to without writing over anything: as given where nothing is there - or, for the
 	/// frames' folder, an empty folder - else with " (2)", " (3)" and on after its name, before a film's extension. A
-	/// folder is what the writer takes for one: any path that is no film (<see cref="IsFilm"/>).
+	/// folder is what the writer takes for one: a path ending in a slash, or a folder there (<see cref="FormatOf"/>).
 	/// </summary>
 	public static string Free(string path)
 	{
 		string trimmed = path.TrimEnd('/', '\\');
-		bool folder = !IsFilm(path);
+		bool folder = FormatOf(path) == EWikiVideoFormat.Frames;
 		bool Taken(string p) => File.Exists(p) || (Directory.Exists(p) && (!folder || Directory.EnumerateFileSystemEntries(p).Any()));
 		if (!Taken(trimmed))
 		{
@@ -400,28 +471,17 @@ public sealed class CWikiVideoPlan
 	}
 
 	/// <summary>
-	/// What ffmpeg is told for a film of frames piped to it raw, an argument each: never to write over a file there
-	/// (<c>-n</c>), the codec by the film's extension - H.264 for <c>.mp4</c>, <c>.mkv</c> and <c>.mov</c>, MJPEG for
-	/// <c>.avi</c>, VP9 for <c>.webm</c> - and no sound.
+	/// What ffmpeg is told for an MP4 of frames piped to it raw, an argument each: never to write over a file there
+	/// (<c>-n</c>), H.264 at CRF 19 with its index at the front, and no sound.
 	/// </summary>
-	public static List<string> FfmpegArguments(string output, int width, int height, int fps)
+	public static List<string> FfmpegArguments(string output, int width, int height, int fps) => new()
 	{
-		string[] codec = Path.GetExtension(output).ToLowerInvariant() switch
-		{
-			".avi" => new[] { "-c:v", "mjpeg", "-q:v", "2", "-pix_fmt", "yuvj420p" },
-			".webm" => new[] { "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-pix_fmt", "yuv420p" },
-			_ => new[] { "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart" },
-		};
-		var arguments = new List<string>
-		{
-			"-hide_banner", "-loglevel", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgba",
-			"-s", string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"),
-			"-r", fps.ToString(CultureInfo.InvariantCulture), "-i", "-", "-an",
-		};
-		arguments.AddRange(codec);
-		arguments.Add(output);
-		return arguments;
-	}
+		"-hide_banner", "-loglevel", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgba",
+		"-s", string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"),
+		"-r", fps.ToString(CultureInfo.InvariantCulture), "-i", "-", "-an",
+		"-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+		output,
+	};
 
 	/// <summary>
 	/// Where <c>--export-video=</c> writes, by the dialog's guards: null for a path inside the install, which is never

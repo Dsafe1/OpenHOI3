@@ -50,8 +50,9 @@ public sealed partial class CWikiWindow
 	public bool StepsLeft => _try.Count > 0;
 
 	/// <summary>
-	/// The Save menu's video items: a campaign's or a war's page exported as its own film, and a film of a region over any
-	/// days from any page - the dialog filled for the one and for the other (<see cref="CWikiVideoDialog"/>).
+	/// The Save menu's one video item, on every page: the dialog opened for the page (<see cref="CWikiVideoDialog"/>) - a
+	/// campaign's or a war's filled with its area and days, any other with Europe and the whole playthrough - its tooltip
+	/// saying which, or why it is greyed.
 	/// </summary>
 	private void DrawVideoItems(CWikiPage? page)
 	{
@@ -60,27 +61,24 @@ public sealed partial class CWikiWindow
 		string why = Video.HoldsClock ? w.Text("WIKI_VIDEO_BUSY", "A video is being made.")
 			: _simulation.Pace.Multiplayer ? w.Text("WIKI_VIDEO_SHARED", "A video is not made in a game between several machines: it would stop the game for everyone.")
 			: "";
-		ImGui.Separator();
-		string? subject = page?.Address.Kind switch
+		bool hasMap = page is not null && Interface.Wiki.Video.CWikiVideoPlan.ViewOf(page) is not null;
+		string tip = (hasMap ? page!.Address.Kind : (EWikiKind?)null) switch
 		{
-			EWikiKind.Campaign => w.Text("WIKI_VIDEO_EXPORT_CAMPAIGN", "Export this campaign as a video"),
-			EWikiKind.War => w.Text("WIKI_VIDEO_EXPORT_WAR", "Export this war as a video"),
-			_ => null,
+			EWikiKind.War => w.Text("WIKI_VIDEO_MENU_TIP_WAR", "The map, a day a frame, over this war's area and days, made from the record with the game paused. Region and days can be changed before saving."),
+			EWikiKind.Campaign => w.Text("WIKI_VIDEO_MENU_TIP_CAMPAIGN", "The map, a day a frame, over this campaign's area and days, made from the record with the game paused. Region and days can be changed before saving."),
+			not null => w.Text("WIKI_VIDEO_MENU_TIP_PAGE", "The map, a day a frame, over Europe and the whole playthrough, made from the record with the game paused; this page's map can be chosen as the region."),
+			null => w.Text("WIKI_VIDEO_MENU_TIP", "The map, a day a frame, over Europe and the whole playthrough, made from the record with the game paused."),
 		};
+		ImGui.Separator();
 		ImGui.BeginDisabled(!offered);
-		if (subject is not null && page is not null && Interface.Wiki.Video.CWikiVideoPlan.ViewOf(page) is not null
-			&& ImGui.Selectable(subject + "##videosubject") && offered)
+		if (ImGui.Selectable(w.Text("WIKI_VIDEO_MENU", "Save map video…") + "##video") && offered)
 		{
 			Video.Open(page);
-		}
-		if (ImGui.Selectable(w.Text("WIKI_VIDEO_EXPORT_REGION", "Export a video of a region…") + "##videoregion") && offered)
-		{
-			Video.Open(page, general: true);
 		}
 		ImGui.EndDisabled();
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 		{
-			Tooltip(why.Length > 0 ? why : w.Text("WIKI_VIDEO_EXPORT_TIP", "A film of the war over a region and a span of days, a frame a day, made from the record with the game paused"));
+			Tooltip(why.Length > 0 ? why : tip);
 		}
 	}
 

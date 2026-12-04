@@ -56,8 +56,10 @@ public sealed class CWikiExport
 		}
 		_at = ImGui.GetWindowPos();
 		_size = ImGui.GetWindowSize();
-		if (ImGui.Button(_words.Text("WIKI_BAR_SAVE", "Save") + "##save"))
+		if (ImGui.Button(_words.Text("WIKI_BAR_SAVE", "Save") + "##save") || MenuWanted)
 		{
+			// Or opened by --wikitry=savemenu, for a picture of it.
+			MenuWanted = false;
 			ImGui.OpenPopup("ohp_save");
 		}
 		if (ImGui.IsItemHovered() && ImGui.BeginTooltip())
@@ -199,6 +201,9 @@ public sealed class CWikiExport
 
 	/// <summary>What the menu offers after its two savings: a page's card and a war's squares, drawn by the window (<c>CWikiWindow.DrawShareItems</c>).</summary>
 	public Action<CWikiPage?>? ShareItems { get; set; }
+
+	/// <summary>The menu to be opened on the next frame as if its button were pressed: <c>--wikitry=savemenu</c>.</summary>
+	public bool MenuWanted { get; set; }
 
 	/// <summary>
 	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG beside the pages saved - named as the page is, with

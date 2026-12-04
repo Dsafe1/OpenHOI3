@@ -14,12 +14,13 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki's video export in a game being played (<c>docs/mechanics/video.md</c>, section 8): the dialog the Save menu
-/// opens - the region, a preset or the page's own map; the first and last day; the days a second; the file - filled for a
-/// campaign's or a war's page with its area and its days; then, once asked, the clock paused and held (<see cref="HoldsClock"/>),
-/// the video made off-screen by <see cref="CWikiVideoExport"/> frame by frame while no hours run, a window showing the
-/// frames done with a Cancel button, and at its end where it went. The game is left paused. Its windows are the Wiki's
-/// own, drawn with Dear ImGui; nothing here changes the game or writes into the install.
+/// The Wiki's map video in a game being played (<c>docs/mechanics/video.md</c>, section 8): the dialog the Save menu's
+/// one item opens - the region, a preset or the page's own map; the first and last day; the days a second; the format, a
+/// WebM, an MP4 or PNG pictures; the file - filled for a campaign's or a war's page with its area and its days; then, once
+/// asked, the clock paused and held (<see cref="HoldsClock"/>), the video made off-screen by <see cref="CWikiVideoExport"/>
+/// frame by frame while no hours run, a window showing the frames done with a Cancel button, and at its end what was
+/// written, its length and its size. The game is left paused. Its windows are the Wiki's own, drawn with Dear ImGui;
+/// nothing here changes the game or writes into the install.
 /// </summary>
 public sealed class CWikiVideoDialog
 {
@@ -44,13 +45,14 @@ public sealed class CWikiVideoDialog
 	public Func<string> InstallFolder { get; init; } = () => "";
 
 	private bool _open;
-	/// <summary>The dialog asked for while hours ran: opened once they are collected.</summary>
-	private (CWikiPage? Page, bool General)? _asked;
+	/// <summary>The dialog asked for while hours ran, and for which page: opened once they are collected.</summary>
+	private bool _asked;
+	private CWikiPage? _askedPage;
 	private CWikiVideoPlan? _plan;
 	/// <summary>The page's title, which a film of its region is called by; whether the file's name was typed, and is then kept.</summary>
 	private string _pageTitle = "";
 	private bool _outputTyped;
-	private string? _ffmpeg;
+	private CWikiVideoEncoders _encoders = new();
 	private string _fault = "";
 
 	/// <summary>The making: asked and waiting for the hours in flight to be collected, then running; and what it ended with.</summary>
@@ -60,6 +62,7 @@ public sealed class CWikiVideoDialog
 	private Task<bool>? _running;
 	private string _result = "";
 	private string _resultPath = "";
+	private EWikiVideoFormat _resultFormat;
 	private bool _resultShown;
 	private string _title = "";
 
@@ -79,16 +82,26 @@ public sealed class CWikiVideoDialog
 	public bool HoldsClock => _pending || _running is { IsCompleted: false };
 
 	/// <summary>
-	/// Whether the menu may offer an export: a game of one, the Wiki's map known. A game between several machines is not paused
+	/// Whether the menu may offer a video: a game of one, the Wiki's map known. A game between several machines is not paused
 	/// for one player's film.
 	/// </summary>
 	public bool Offered => _map() is not null && !_pace().Multiplayer;
 
 	/// <summary>
+	/// What this machine can write a video with: ffmpeg - <paramref name="ffmpeg"/>, or the one on the system's
+	/// <c>PATH</c> - and Windows' own encoder, where each is there.
+	/// </summary>
+	public static CWikiVideoEncoders Encoders(string? ffmpeg) => new()
+	{
+		Ffmpeg = CWikiVideoPlan.FindProgram(ffmpeg ?? "ffmpeg", System.Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows()),
+		MediaFoundation = CWikiVideoMediaFoundation.Available,
+	};
+
+	/// <summary>
 	/// The dialog opened for a page - a campaign's or a war's filled with its area and days, any other's with the whole
 	/// playthrough over Europe and its map offered - read while no hours run; not while a video is being made.
 	/// </summary>
-	public void Open(CWikiPage? page, bool general = false)
+	public void Open(CWikiPage? page)
 	{
 		if (HoldsClock || _map() is not { } map)
 		{
@@ -97,22 +110,17 @@ public sealed class CWikiVideoDialog
 		if (_gameBusy())
 		{
 			// Hours in flight: opened on the first frame they are collected.
-			_asked = (page, general);
+			_asked = true;
+			_askedPage = page;
 			return;
 		}
-		_asked = null;
+		_asked = false;
+		_askedPage = null;
 		var record = new CWikiRecord(_state(), _w) { Map = map };
 		_plan = CWikiVideoPlan.For(record, page, map.Width, map.Height, (double)FilmSize.X / FilmSize.Y);
-		if (general)
-		{
-			// The region and the days of the whole playthrough, the page's map still offered.
-			_plan.Region = CWikiVideoPlan.Presets[0];
-			_plan.From = CWikiVideoPlan.DateText(_plan.RecordFrom);
-			_plan.To = CWikiVideoPlan.DateText(_plan.RecordTo);
-			_plan.DaysPerSecond = CWikiVideoPlan.DefaultDaysPerSecond;
-		}
 		_pageTitle = page?.Title ?? "";
-		_ffmpeg = CWikiVideoPlan.FindProgram("ffmpeg", System.Environment.GetEnvironmentVariable("PATH"), OperatingSystem.IsWindows());
+		_encoders = Encoders(null);
+		_plan.Format = _encoders.Default;
 		_outputTyped = false;
 		_fault = "";
 		Rename();
@@ -123,9 +131,9 @@ public sealed class CWikiVideoDialog
 	/// <summary>The dialog's window and the making's, as the frame draws them.</summary>
 	public void Draw()
 	{
-		if (_asked is { } asked && !_gameBusy())
+		if (_asked && !_gameBusy())
 		{
-			Open(asked.Page, asked.General);
+			Open(_askedPage);
 		}
 		ImGui.PushFont(CImGuiTypeface.Wiki(EWikiFont.Body) ?? ImGui.GetFont());
 		if (_open && _plan is not null)
@@ -140,7 +148,7 @@ public sealed class CWikiVideoDialog
 		ImGui.PopFont();
 	}
 
-	/// <summary>The title and, where it was not typed, the file named again after the region or the days changed.</summary>
+	/// <summary>The title and, where it was not typed, the file named again after the region, the days or the format changed.</summary>
 	private void Rename()
 	{
 		if (_plan is null)
@@ -151,7 +159,7 @@ public sealed class CWikiVideoDialog
 		if (!_outputTyped)
 		{
 			string folder = Path.GetFullPath(Path.Combine(UserFolder(), CWikiExport.Folder));
-			_plan.Output = CWikiVideoPlan.OutputIn(folder, CWikiVideoPlan.FileStem(_plan.Title, _plan.From, _plan.To), _ffmpeg is not null);
+			_plan.Output = CWikiVideoPlan.OutputIn(folder, CWikiVideoPlan.FileStem(_plan.Title, _plan.From, _plan.To), _plan.Format);
 		}
 	}
 
@@ -172,11 +180,25 @@ public sealed class CWikiVideoDialog
 		_ => region,
 	};
 
+	/// <summary>A format as the Format list names it: the MP4 by what makes it here, or greyed with what it needs.</summary>
+	private string FormatName(EWikiVideoFormat format) => format switch
+	{
+		EWikiVideoFormat.Webm => _w.Text("WIKI_VIDEO_FORMAT_WEBM", "WebM video (built in; plays in browsers, Discord, YouTube, VLC)"),
+		EWikiVideoFormat.Mp4 when _encoders.Mp4ByFfmpeg => _w.Text("WIKI_VIDEO_FORMAT_MP4_FFMPEG", "MP4 video, H.264 (ffmpeg; smaller file)"),
+		EWikiVideoFormat.Mp4 when _encoders.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_WINDOWS", "MP4 video, H.264 (Windows' encoder; smaller file)"),
+		EWikiVideoFormat.Mp4 => _w.Text("WIKI_VIDEO_FORMAT_MP4_NONE", "MP4 video, H.264 (needs ffmpeg)"),
+		_ => _w.Text("WIKI_VIDEO_FORMAT_PNG", "PNG pictures in a folder, one a day (for editing; not a video)"),
+	};
+
+	/// <summary>A length of so many seconds as <c>m:ss</c>.</summary>
+	private static string Length(int seconds) =>
+		string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+
 	private void DrawDialog(CWikiVideoPlan plan)
 	{
 		bool open = true;
 		ImGui.SetNextWindowSize(new Vec2(640, 0), ImGuiCond.Appearing);
-		if (!ImGui.Begin(_w.Text("WIKI_VIDEO_TITLE", "Export a video") + "###ohp_video", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
+		if (!ImGui.Begin(_w.Text("WIKI_VIDEO_TITLE", "Map video") + "###ohp_video", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
 		{
 			ImGui.End();
 			_open = open;
@@ -184,6 +206,12 @@ public sealed class CWikiVideoDialog
 		}
 		bool changed = false;
 		float field = 22 * ImGui.GetFontSize();
+
+		// What the film is of, where the page's own subject is chosen.
+		if (plan.SubjectSpan is not null && plan.Region == CWikiVideoPlan.PageRegion && _pageTitle.Length > 0)
+		{
+			ImGui.TextUnformatted(_w.Text("WIKI_VIDEO_SUBJECT", "Of: $TITLE$", ("TITLE", _pageTitle)));
+		}
 
 		// The region: the page's own map first, where it has one, then the presets.
 		ImGui.SetNextItemWidth(field);
@@ -215,7 +243,19 @@ public sealed class CWikiVideoDialog
 			plan.To = to;
 			changed = true;
 		}
-		ImGui.SameLine();
+		// The page's own days and speed put back, beside the whole playthrough's.
+		if (plan.SubjectSpan is { } subject)
+		{
+			string days = plan.Subject == EWikiKind.Campaign
+				? _w.Text("WIKI_VIDEO_CAMPAIGN_DAYS", "This campaign's days")
+				: _w.Text("WIKI_VIDEO_WAR_DAYS", "This war's days");
+			if (ImGui.Button(days + "##subjectdays"))
+			{
+				(plan.From, plan.To, plan.DaysPerSecond) = subject;
+				changed = true;
+			}
+			ImGui.SameLine();
+		}
 		if (ImGui.Button(_w.Text("WIKI_VIDEO_WHOLE", "Whole playthrough") + "##whole"))
 		{
 			plan.From = CWikiVideoPlan.DateText(plan.RecordFrom);
@@ -232,26 +272,65 @@ public sealed class CWikiVideoDialog
 			plan.DaysPerSecond = Math.Clamp(speed, 1, CWikiVideoPlan.MostDaysPerSecond);
 		}
 		int frames = plan.Frames;
+		bool pictures = plan.Format == EWikiVideoFormat.Frames;
 		if (frames > 0)
 		{
 			int seconds = (int)Math.Ceiling(frames / (double)Math.Max(1, plan.DaysPerSecond));
-			Muted(_w.Text("WIKI_VIDEO_LENGTH", "A frame a day, $FRAMES$ in all: $MINUTES$:$SECONDS$ of film at $WIDTH$ by $HEIGHT$, without sound.",
-				("FRAMES", CWikiWords.Figure(frames)),
-				("MINUTES", (seconds / 60).ToString(CultureInfo.InvariantCulture)), ("SECONDS", (seconds % 60).ToString("00", CultureInfo.InvariantCulture)),
-				("WIDTH", FilmSize.X.ToString(CultureInfo.InvariantCulture)), ("HEIGHT", FilmSize.Y.ToString(CultureInfo.InvariantCulture))));
+			string width = FilmSize.X.ToString(CultureInfo.InvariantCulture), height = FilmSize.Y.ToString(CultureInfo.InvariantCulture);
+			Muted(pictures
+				? _w.Text("WIKI_VIDEO_LENGTH_FRAMES", "A picture a day, $FRAMES$ in all, $WIDTH$ by $HEIGHT$.",
+					("FRAMES", CWikiWords.Figure(frames)), ("WIDTH", width), ("HEIGHT", height))
+				: _w.Text("WIKI_VIDEO_LENGTH", "A frame a day, $FRAMES$ in all: $LENGTH$ of video at $SPEED$ days a second, $WIDTH$ by $HEIGHT$, without sound.",
+					("FRAMES", CWikiWords.Figure(frames)), ("LENGTH", Length(seconds)),
+					("SPEED", plan.DaysPerSecond.ToString(CultureInfo.InvariantCulture)), ("WIDTH", width), ("HEIGHT", height)));
 		}
 
-		// The file.
+		// The format, and about how large it comes out.
+		ImGui.SetNextItemWidth(field * 1.6f);
+		if (ImGui.BeginCombo(_w.Text("WIKI_VIDEO_FORMAT", "Format") + "##format", FormatName(plan.Format)))
+		{
+			foreach (EWikiVideoFormat format in new[] { EWikiVideoFormat.Webm, EWikiVideoFormat.Mp4, EWikiVideoFormat.Frames })
+			{
+				bool can = _encoders.Can(format);
+				ImGui.BeginDisabled(!can);
+				if (ImGui.Selectable(FormatName(format) + "##format" + format, plan.Format == format) && can && plan.Format != format)
+				{
+					plan.Format = format;
+					if (_outputTyped)
+					{
+						plan.Output = CWikiVideoPlan.WithFormat(plan.Output, format);
+					}
+					changed = true;
+				}
+				ImGui.EndDisabled();
+				if (!can && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+				{
+					ImGui.SetTooltip(_w.Text("WIKI_VIDEO_NO_MP4", "No MP4 encoder here: choose WebM, or install ffmpeg."));
+				}
+			}
+			ImGui.EndCombo();
+		}
+		if (frames > 0)
+		{
+			Muted(_w.Text("WIKI_VIDEO_ESTIMATE", "About $SIZE$.",
+				("SIZE", CWikiVideoEncoders.SizeText(_encoders.Estimate(plan.Format, frames, plan.DaysPerSecond)))));
+		}
+
+		// The file, or the pictures' folder.
 		string output = plan.Output;
 		ImGui.SetNextItemWidth(field * 1.6f);
-		if (ImGui.InputText(_w.Text("WIKI_VIDEO_FILE", "File") + "##file", ref output, 1024))
+		string fileLabel = pictures ? _w.Text("WIKI_VIDEO_FOLDER", "Folder") : _w.Text("WIKI_VIDEO_FILE", "File");
+		if (ImGui.InputText(fileLabel + "##file", ref output, 1024))
 		{
 			plan.Output = output;
 			_outputTyped = true;
-		}
-		if (_ffmpeg is null)
-		{
-			Muted(_w.Text("WIKI_VIDEO_NO_FFMPEG", "ffmpeg was not found, so the frames will be written as PNG pictures into a folder, one a day."));
+			// A video's extension typed chooses its format.
+			if (Path.GetExtension(output.Trim()).ToLowerInvariant() is ".webm" or ".mp4"
+				&& CWikiVideoPlan.FormatOf(output.Trim()) is { } typed && typed != plan.Format)
+			{
+				plan.Format = typed;
+				_fault = "";
+			}
 		}
 		if (changed)
 		{
@@ -269,7 +348,7 @@ public sealed class CWikiVideoDialog
 
 		ImGui.Separator();
 		ImGui.BeginDisabled(HoldsClock);
-		if (ImGui.Button(_w.Text("WIKI_VIDEO_EXPORT", "Export") + "##export"))
+		if (ImGui.Button(_w.Text("WIKI_VIDEO_EXPORT", "Save") + "##export"))
 		{
 			Start(plan);
 		}
@@ -280,7 +359,7 @@ public sealed class CWikiVideoDialog
 			open = false;
 		}
 		ImGui.SameLine();
-		Muted(_w.Text("WIKI_VIDEO_PAUSES", "The game is paused while the video is made, and left paused."));
+		Muted(_w.Text("WIKI_VIDEO_PAUSES", "The game is paused while it is made, and left paused."));
 		ImGui.End();
 		_open = open && _open;
 	}
@@ -304,9 +383,10 @@ public sealed class CWikiVideoDialog
 	}
 
 	/// <summary>
-	/// Export: the plan checked, the file made whole - below the Wiki's folder where it was given bare, a folder of PNGs where
-	/// there is no ffmpeg for a film, never in the install, its links followed, and never over a file or a folder of frames
-	/// already there - and the clock paused; the making begins once no hours run.
+	/// Save: the plan checked, the file made whole - below the Wiki's folder where it was given bare; a video's extension,
+	/// or a folder where the pictures are chosen, and an MP4 only where something here makes one (<see cref="CWikiVideoPlan.Target"/>);
+	/// never in the install, its links followed, and never over a file or a folder of pictures already there - and the
+	/// clock paused; the making begins once no hours run.
 	/// </summary>
 	private void Start(CWikiVideoPlan plan)
 	{
@@ -322,9 +402,16 @@ public sealed class CWikiVideoDialog
 		}
 		string folder = Path.GetFullPath(Path.Combine(UserFolder(), CWikiExport.Folder));
 		string output = plan.Output.Trim();
+		EWikiVideoFormat format;
 		try
 		{
 			output = Path.IsPathRooted(output) ? output : Path.Combine(folder, output);
+			if (CWikiVideoPlan.Target(output, plan.Format, _encoders, _w, out string? refused) is not { } target)
+			{
+				_fault = refused ?? "";
+				return;
+			}
+			(output, format) = target;
 			if (CWikiVideoPlan.Inside(output, InstallFolder(), OperatingSystem.IsWindows()))
 			{
 				_fault = _w.Text("WIKI_VIDEO_INSTALL", "The game's install is never written to: choose another folder.");
@@ -336,10 +423,6 @@ public sealed class CWikiVideoDialog
 			_fault = bad.Message;
 			return;
 		}
-		if (CWikiVideoPlan.IsFilm(output) && _ffmpeg is null)
-		{
-			output = Path.Combine(Path.GetDirectoryName(output) ?? folder, Path.GetFileNameWithoutExtension(output)) + Path.DirectorySeparatorChar;
-		}
 		// Typed or offered, never over what is there: " (2)" and on, as the name offered is chosen.
 		try
 		{
@@ -350,9 +433,11 @@ public sealed class CWikiVideoDialog
 			_fault = bad.Message;
 			return;
 		}
+		plan.Format = format;
 		_fault = "";
 		_title = plan.Title;
 		_resultPath = output;
+		_resultFormat = format;
 		_result = "";
 		_resultShown = false;
 		_pace().Pause();
@@ -381,7 +466,8 @@ public sealed class CWikiVideoDialog
 				To = plan.To,
 				Fps = plan.DaysPerSecond,
 				Size = FilmSize,
-				Ffmpeg = _ffmpeg ?? "ffmpeg",
+				Format = _resultFormat,
+				Ffmpeg = _encoders.Ffmpeg,
 				Busy = _gameBusy,
 				Directories = Directories(),
 			};
@@ -392,11 +478,16 @@ public sealed class CWikiVideoDialog
 		{
 			bool written = _running.Status == TaskStatus.RanToCompletion && _running.Result;
 			string path = _resultPath;
+			string size = CWikiVideoEncoders.SizeText(export.Bytes);
 			_result = written
-				? _w.Text("WIKI_VIDEO_WRITTEN", "The video is written: $PATH$", ("PATH", path))
+				? _resultFormat == EWikiVideoFormat.Frames
+					? _w.Text("WIKI_VIDEO_WRITTEN_FRAMES", "Saved $PICTURES$ in $PATH$ ($SIZE$)",
+						("PICTURES", _w.Counted(export.Written, "WIKI_VIDEO_PICTURES", "picture", "pictures")), ("PATH", path), ("SIZE", size))
+					: _w.Text("WIKI_VIDEO_WRITTEN", "Saved: $PATH$ ($LENGTH$, $SIZE$)",
+						("PATH", path), ("LENGTH", Length((int)Math.Ceiling(export.Written / (double)Math.Max(1, export.Fps)))), ("SIZE", size))
 				: export.Cancelled
 					? _w.Text("WIKI_VIDEO_CANCELLED", "Cancelled after $FRAMES$. What was made is in $PATH$", ("FRAMES", _w.Counted(export.Done, "WIKI_VIDEO_FRAMES", "frame", "frames")), ("PATH", path))
-					: _w.Text("WIKI_VIDEO_FAILED", "The video was not written: $REASON$", ("REASON", export.Failure ?? _running.Exception?.GetBaseException().Message ?? "?"));
+					: _w.Text("WIKI_VIDEO_FAILED", "Not saved: $REASON$", ("REASON", export.Failure ?? _running.Exception?.GetBaseException().Message ?? "?"));
 			GD.Print($"Wiki video: {_result}");
 			_resultShown = true;
 			export.QueueFree();
@@ -405,14 +496,17 @@ public sealed class CWikiVideoDialog
 		}
 	}
 
-	/// <summary>The making's window: the frames done of all, the day reached and Cancel; at its end, where the video went.</summary>
+	/// <summary>The making's window: the frames done of all, the day reached and Cancel; at its end, what was written.</summary>
 	private void DrawProgress()
 	{
 		ImGui.SetNextWindowSize(new Vec2(560, 0), ImGuiCond.Appearing);
 		Vec2 display = ImGui.GetIO().DisplaySize;
 		ImGui.SetNextWindowPos(new Vec2(display.X / 2, display.Y / 3), ImGuiCond.Appearing, new Vec2(0.5f, 0.5f));
 		bool keep = true;
-		if (!ImGui.Begin(_w.Text("WIKI_VIDEO_MAKING", "Making a video") + "###ohp_video_progress", ref keep, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
+		string making = _resultFormat == EWikiVideoFormat.Frames
+			? _w.Text("WIKI_VIDEO_MAKING_FRAMES", "Saving the pictures")
+			: _w.Text("WIKI_VIDEO_MAKING", "Making the video");
+		if (!ImGui.Begin(making + "###ohp_video_progress", ref keep, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse))
 		{
 			ImGui.End();
 			return;
@@ -457,7 +551,7 @@ public sealed class CWikiVideoDialog
 		{
 			Muted(_w.Text("WIKI_VIDEO_READING", "Reading the record…"));
 		}
-		Muted(_w.Text("WIKI_VIDEO_PAUSED", "The game is paused while the video is made."));
+		Muted(_w.Text("WIKI_VIDEO_PAUSED", "The game is paused while it is made."));
 		if (ImGui.Button(_w.Text("WIKI_VIDEO_CANCEL", "Cancel") + "##cancelvideo") || !keep)
 		{
 			Cancel();
@@ -479,9 +573,10 @@ public sealed class CWikiVideoDialog
 
 	/// <summary>
 	/// A step of <c>--wikitry=</c>'s <c>video</c> (<see cref="CWikiWindow"/>): with nothing, the dialog opened for the page
-	/// shown; <c>region=europe</c>, <c>from=1940-05-10</c>, <c>to=1940-06-25</c>, <c>speed=4</c> and <c>file=NAME</c> set its
-	/// boxes, several apart by ','; <c>export</c> presses Export, <c>cancel</c> Cancel, and <c>snap=PATH</c> saves a picture
-	/// of the screen - the only two the Wiki's steps play while a video is being made.
+	/// shown; <c>region=europe</c>, <c>from=1940-05-10</c>, <c>to=1940-06-25</c>, <c>speed=4</c>, <c>format=webm</c> (or
+	/// <c>mp4</c>, <c>png</c>) and <c>file=NAME</c> set its boxes, several apart by ','; <c>days</c> presses the page's own
+	/// days, <c>export</c> Save, <c>cancel</c> Cancel, and <c>snap=PATH</c> saves a picture of the screen - the only two the
+	/// Wiki's steps play while a video is being made.
 	/// </summary>
 	public void Try(string rest, CWikiPage? page)
 	{
@@ -562,12 +657,26 @@ public sealed class CWikiVideoDialog
 				case "to":
 					plan.To = value;
 					break;
+				case "days" when plan.SubjectSpan is { } subject:
+					(plan.From, plan.To, plan.DaysPerSecond) = subject;
+					break;
 				case "speed" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed):
 					plan.DaysPerSecond = speed;
+					break;
+				case "format":
+					plan.Format = value switch { "mp4" => EWikiVideoFormat.Mp4, "png" => EWikiVideoFormat.Frames, _ => EWikiVideoFormat.Webm };
+					if (_outputTyped)
+					{
+						plan.Output = CWikiVideoPlan.WithFormat(plan.Output, plan.Format);
+					}
 					break;
 				case "file":
 					plan.Output = value;
 					_outputTyped = true;
+					if (CWikiVideoPlan.FormatOf(value) is { } typed and not EWikiVideoFormat.Frames)
+					{
+						plan.Format = typed;
+					}
 					break;
 			}
 		}

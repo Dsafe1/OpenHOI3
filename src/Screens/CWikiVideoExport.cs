@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content.Map;
@@ -42,7 +44,14 @@ public sealed partial class CWikiVideoExport : Node
 	public int Fps { get; init; } = 8;
 	public Vector2I Size { get; init; } = new(1920, 1080);
 	public double CaptionSeconds { get; init; } = 2.6;
-	public string Ffmpeg { get; init; } = "ffmpeg";
+
+	/// <summary>What the video is written as; for an MP4, ffmpeg's path, or null for Windows' own encoder.</summary>
+	public EWikiVideoFormat Format { get; init; } = EWikiVideoFormat.Webm;
+
+	public string? Ffmpeg { get; init; }
+
+	/// <summary>The bytes written, once done: the film's, or the pictures' together.</summary>
+	public long Bytes { get; private set; }
 
 	/// <summary>Whether the game is held by hours or a page being made beside the frames: no frame is made until it is not.</summary>
 	public Func<bool> Busy { get; init; } = () => false;
@@ -165,7 +174,7 @@ public sealed partial class CWikiVideoExport : Node
 		CWikiVideoWriter writer;
 		try
 		{
-			writer = _writer = new CWikiVideoWriter(Output, Fps, Ffmpeg);
+			writer = _writer = new CWikiVideoWriter(Output, Fps, Format, Ffmpeg);
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
@@ -332,14 +341,35 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		bool written = finished && !Cancelled && Failure is null;
 		Seconds = clock.ElapsedMilliseconds / 1000.0;
+		Written = writer.Written;
+		Bytes = BytesOf(Output);
 		GD.Print(string.Create(CultureInfo.InvariantCulture,
-			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {number} frames, {number / (double)Fps:0.0} s of film at {Fps} a second, " +
+			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {Written} frames, {Written / (double)Fps:0.0} s of film at {Fps} a second, " +
+			$"{Bytes:#,0} bytes ({Bytes / Math.Max(1, Written):#,0} a frame), " +
 			$"in {Seconds:0.0} s ({1000 * Seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, read back {reading / Math.Max(1, number)} ms)"));
 		if (Failure is not null)
 		{
 			GD.PrintErr($"--export-video: {Failure}");
 		}
 		return written;
+	}
+
+	/// <summary>The frames in the film once it is closed - in a folder, the pictures saved.</summary>
+	public int Written { get; private set; }
+
+	/// <summary>A file's bytes, or a folder's files' together; 0 where it cannot be read.</summary>
+	private static long BytesOf(string path)
+	{
+		try
+		{
+			return Directory.Exists(path)
+				? new DirectoryInfo(path).EnumerateFiles().Sum(f => f.Length)
+				: File.Exists(path) ? new FileInfo(path).Length : 0;
+		}
+		catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+		{
+			return 0;
+		}
 	}
 
 	/// <summary>Why a making stopped whose copies from the GPU did not all come back.</summary>

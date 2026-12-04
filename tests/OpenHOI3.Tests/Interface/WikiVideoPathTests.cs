@@ -43,21 +43,20 @@ public sealed class WikiVideoPathTests : IDisposable
 	}
 
 	[Fact]
-	public void A_name_with_no_films_extension_is_a_folder_of_frames_as_the_writer_takes_it()
+	public void A_dotted_folder_of_pictures_is_a_folder_and_a_webm_is_given_the_next_free_name()
 	{
-		// The writer, the dialog and Free all ask IsFilm: a .gif or a dotted folder's name is a folder of frames, never a
-		// film ffmpeg would be sent H.264 for.
-		Assert.False(CWikiVideoPlan.IsFilm(Path.Combine(_root, "war.gif")));
-		Assert.False(CWikiVideoPlan.IsFilm(Path.Combine(_root, "run.1939")));
-		Assert.True(CWikiVideoPlan.IsFilm(Path.Combine(_root, "war.webm")));
-		string run = Path.Combine(_root, "run.1939");
+		// A folder of pictures is named with a slash after it, or is a folder there: a dot in its name is no extension.
+		string run = Path.Combine(_root, "run.1939") + Path.DirectorySeparatorChar;
+		Assert.Equal(EWikiVideoFormat.Frames, CWikiVideoPlan.FormatOf(run));
 		Assert.Equal(run, CWikiVideoPlan.Free(run));
 		Directory.CreateDirectory(run);
 		File.WriteAllBytes(Path.Combine(run, "frame-00000.png"), new byte[] { 1 });
 		Assert.Equal(Path.Combine(_root, "run.1939 (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Free(run));
-		// A file of the name there: the folder beside it is given the next free name, its extension kept in the name.
-		File.WriteAllBytes(Path.Combine(_root, "war.gif"), new byte[] { 1 });
-		Assert.Equal(Path.Combine(_root, "war.gif (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Free(Path.Combine(_root, "war.gif")));
+		Assert.Equal(Path.Combine(_root, "run.1939 (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Free(Path.Combine(_root, "run.1939")));
+		// A WebM there: " (2)" before its extension.
+		string film = Path.Combine(_root, "war.webm");
+		File.WriteAllBytes(film, new byte[] { 1 });
+		Assert.Equal(Path.Combine(_root, "war (2).webm"), CWikiVideoPlan.Free(film));
 	}
 
 	[Fact]
@@ -71,8 +70,7 @@ public sealed class WikiVideoPathTests : IDisposable
 		Assert.Equal("1920x1080", arguments[arguments.IndexOf("-s") + 1]);
 		Assert.Equal("8", arguments[arguments.IndexOf("-r") + 1]);
 		Assert.Equal("libx264", arguments[arguments.IndexOf("-c:v") + 1]);
-		Assert.Equal("libvpx-vp9", CWikiVideoPlan.FfmpegArguments("a.webm", 64, 64, 8).SkipWhile(a => a != "-c:v").ElementAt(1));
-		Assert.Equal("mjpeg", CWikiVideoPlan.FfmpegArguments("a.avi", 64, 64, 8).SkipWhile(a => a != "-c:v").ElementAt(1));
+		Assert.Equal("19", arguments[arguments.IndexOf("-crf") + 1]);
 	}
 
 	[Fact]

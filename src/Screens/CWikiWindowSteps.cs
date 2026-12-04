@@ -124,6 +124,9 @@ public sealed partial class CWikiWindow
 			case "save" when rest == "png" && Tab.Page is { } pictured:
 				Export.AskPicture(pictured, MadeOn(Tab));
 				break;
+			case "savemenu":
+				Export.MenuWanted = true;
+				break;
 			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
 				_mapMode = mode;
 				_mapModeChosen = true;

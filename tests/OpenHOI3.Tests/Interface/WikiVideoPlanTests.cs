@@ -83,6 +83,8 @@ public sealed class WikiVideoPlanTests : IDisposable
 		// 34 days: two a second, so that it lasts some seventeen seconds rather than four.
 		Assert.Equal(2, plan.DaysPerSecond);
 		Assert.Equal(new CWikiMapView(890, 435, 320, 180), plan.PageView);
+		// Kept for the dialog's "This war's days", which puts them back.
+		Assert.Equal(("1939-09-03", "1939-10-06", 2), plan.SubjectSpan);
 	}
 
 	[Fact]
@@ -108,6 +110,8 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal(CWikiVideoPlan.DefaultDaysPerSecond, plan.DaysPerSecond);
 		Assert.Equal(new CWikiMapView(10, 20, 30, 40), CWikiVideoPlan.ViewOf(page));
 		Assert.NotNull(plan.PageView);
+		// No days of its own to put back.
+		Assert.Null(plan.SubjectSpan);
 	}
 
 	[Fact]
@@ -175,16 +179,98 @@ public sealed class WikiVideoPlanTests : IDisposable
 		Assert.Equal("Polish campaign 1939-09-01 to 1939-10-06", CWikiVideoPlan.FileStem("Polish campaign", "1939-09-01", "1939-10-06"));
 		Assert.Equal("Fall _Weiss_ 1939-09-03 to 1939-10-06", CWikiVideoPlan.FileStem("Fall \"Weiss\"", "1939-09-03", "1939-10-06"));
 		Directory.CreateDirectory(_root);
-		string first = CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", film: true);
+		string first = CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", EWikiVideoFormat.Mp4);
 		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08.mp4"), first);
 		File.WriteAllBytes(first, new byte[] { 0 });
-		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08 (2).mp4"), CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", film: true));
-		// Without ffmpeg, a folder for the frames.
+		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08 (2).mp4"), CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", EWikiVideoFormat.Mp4));
+		// The WebM beside it is free under its own name.
+		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08.webm"), CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", EWikiVideoFormat.Webm));
+		// The pictures chosen: a folder for them.
 		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08") + Path.DirectorySeparatorChar,
-			CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", film: false));
-		Assert.True(CWikiVideoPlan.IsFilm("a.MKV"));
-		Assert.False(CWikiVideoPlan.IsFilm("frames/"));
-		Assert.False(CWikiVideoPlan.IsFilm("frames"));
+			CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", EWikiVideoFormat.Frames));
+	}
+
+	[Fact]
+	public void The_format_is_the_extensions_and_a_folder_is_only_ever_chosen()
+	{
+		Assert.Equal(EWikiVideoFormat.Webm, CWikiVideoPlan.FormatOf("war.WEBM"));
+		Assert.Equal(EWikiVideoFormat.Mp4, CWikiVideoPlan.FormatOf("war.mp4"));
+		Assert.Equal(EWikiVideoFormat.Frames, CWikiVideoPlan.FormatOf("frames/"));
+		// No longer films, and never a folder unasked: once, war.gif and a typed film's name with no ffmpeg became folders.
+		Assert.Null(CWikiVideoPlan.FormatOf("war.mkv"));
+		Assert.Null(CWikiVideoPlan.FormatOf("war.gif"));
+		Assert.Null(CWikiVideoPlan.FormatOf("frames"));
+
+		var w = new CWikiWords(Localise);
+		var webmOnly = new CWikiVideoEncoders();
+		var ffmpeg = new CWikiVideoEncoders { Ffmpeg = "/usr/bin/ffmpeg" };
+		var windows = new CWikiVideoEncoders { MediaFoundation = true };
+
+		// .webm always.
+		Assert.Equal(("war.webm", EWikiVideoFormat.Webm), CWikiVideoPlan.Target("war.webm", EWikiVideoFormat.Mp4, webmOnly, w, out string? fault));
+		Assert.Null(fault);
+		// .mp4 with nothing to make it: refused, with the reason - never made a folder.
+		Assert.Null(CWikiVideoPlan.Target("war.mp4", EWikiVideoFormat.Mp4, webmOnly, w, out fault));
+		Assert.Equal("No MP4 encoder here: choose WebM, or install ffmpeg.", fault);
+		Assert.Equal(("war.mp4", EWikiVideoFormat.Mp4), CWikiVideoPlan.Target("war.mp4", EWikiVideoFormat.Webm, ffmpeg, w, out _));
+		Assert.Equal(("war.mp4", EWikiVideoFormat.Mp4), CWikiVideoPlan.Target("war.mp4", null, windows, w, out _));
+		// Any other name is refused, whatever is chosen.
+		Assert.Null(CWikiVideoPlan.Target("war.gif", EWikiVideoFormat.Webm, ffmpeg, w, out fault));
+		Assert.Contains(".webm or .mp4", fault);
+		Assert.Null(CWikiVideoPlan.Target("war", EWikiVideoFormat.Webm, ffmpeg, w, out _));
+		// A name of no extension is a folder where the pictures are chosen, and made one; the switch takes a slash only.
+		Assert.Equal(("frames" + Path.DirectorySeparatorChar, EWikiVideoFormat.Frames), CWikiVideoPlan.Target("frames", EWikiVideoFormat.Frames, webmOnly, w, out _));
+		Assert.Null(CWikiVideoPlan.Target("frames", null, webmOnly, w, out _));
+		Assert.Equal(("frames/", EWikiVideoFormat.Frames), CWikiVideoPlan.Target("frames/", null, webmOnly, w, out _));
+		// A video's extension typed wins over the pictures chosen.
+		Assert.Equal(("war.webm", EWikiVideoFormat.Webm), CWikiVideoPlan.Target("war.webm", EWikiVideoFormat.Frames, webmOnly, w, out _));
+
+		// A typed path follows the format chosen after.
+		Assert.Equal("war.mp4", CWikiVideoPlan.WithFormat("war.webm", EWikiVideoFormat.Mp4));
+		Assert.Equal("war" + Path.DirectorySeparatorChar, CWikiVideoPlan.WithFormat("war.mp4", EWikiVideoFormat.Frames));
+		Assert.Equal("war.webm", CWikiVideoPlan.WithFormat("war/", EWikiVideoFormat.Webm));
+		Assert.Equal("St. Petersburg.webm", CWikiVideoPlan.WithFormat("St. Petersburg", EWikiVideoFormat.Webm));
+	}
+
+	[Fact]
+	public void The_mp4_is_made_by_ffmpeg_where_found_else_by_windows_and_the_dialog_starts_with_what_ffmpeg_makes()
+	{
+		var none = new CWikiVideoEncoders();
+		Assert.False(none.Mp4);
+		Assert.True(none.Can(EWikiVideoFormat.Webm));
+		Assert.True(none.Can(EWikiVideoFormat.Frames));
+		Assert.False(none.Can(EWikiVideoFormat.Mp4));
+		Assert.Equal(EWikiVideoFormat.Webm, none.Default);
+
+		var windows = new CWikiVideoEncoders { MediaFoundation = true };
+		Assert.True(windows.Can(EWikiVideoFormat.Mp4));
+		Assert.False(windows.Mp4ByFfmpeg);
+		// Windows' encoder is used where it is chosen, never by default.
+		Assert.Equal(EWikiVideoFormat.Webm, windows.Default);
+
+		var both = new CWikiVideoEncoders { Ffmpeg = "ffmpeg", MediaFoundation = true };
+		Assert.True(both.Mp4ByFfmpeg);
+		Assert.Equal(EWikiVideoFormat.Mp4, both.Default);
+	}
+
+	[Fact]
+	public void The_size_is_estimated_from_each_formats_measured_frame()
+	{
+		var ffmpeg = new CWikiVideoEncoders { Ffmpeg = "ffmpeg" };
+		var windows = new CWikiVideoEncoders { MediaFoundation = true };
+		Assert.Equal(2_000 * CWikiVideoEncoders.WebmBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Webm, 2_000, 8));
+		Assert.Equal(2_000 * CWikiVideoEncoders.FfmpegBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
+		Assert.Equal(2_000 * CWikiVideoEncoders.PngBytesAFrame, ffmpeg.Estimate(EWikiVideoFormat.Frames, 2_000, 8));
+		// Windows' encoder by its bit rate: 250 seconds at 2 megabits.
+		Assert.Equal(62_500_000, windows.Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
+		// With nothing to make it, the MP4 offered greyed is estimated as ffmpeg's would be.
+		Assert.Equal(2_000 * CWikiVideoEncoders.FfmpegBytesAFrame, new CWikiVideoEncoders().Estimate(EWikiVideoFormat.Mp4, 2_000, 8));
+
+		Assert.Equal("850 KB", CWikiVideoEncoders.SizeText(850_000));
+		Assert.Equal("3.4 MB", CWikiVideoEncoders.SizeText(3_400_000));
+		Assert.Equal("48 MB", CWikiVideoEncoders.SizeText(48_400_000));
+		Assert.Equal("230 MB", CWikiVideoEncoders.SizeText(233_000_000));
+		Assert.Equal("1.2 GB", CWikiVideoEncoders.SizeText(1_240_000_000));
 	}
 
 	[Fact]
