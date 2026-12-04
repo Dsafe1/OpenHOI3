@@ -120,8 +120,8 @@ public class WikiWarTests
 	{
 		(CGameState state, CWiki wiki) = Mlawa();
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"))!;
-		Assert.Equal("On 1 September 1939 German forces attacked the Polish positions and carried them. On 3 September they attacked again but were beaten off. "
-			+ "On 5, 7 and 9 September they attacked again and broke through each time. The battle ended on 9 September 1939, after nine days.",
+		Assert.Equal("On 1 September 1939 German forces attacked the Polish positions and had the better of it. On 3 September they attacked again but were beaten off. "
+			+ "On 5, 7 and 9 September they attacked again and prevailed each time. The battle ended on 9 September 1939, after nine days.",
 			Body(page.Sections.Single(s => s.Heading == "Battle")));
 		Assert.Contains("It ended in a German victory.", Says(page.Lead));
 

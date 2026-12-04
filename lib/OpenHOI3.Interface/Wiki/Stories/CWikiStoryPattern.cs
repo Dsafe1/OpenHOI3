@@ -31,4 +31,10 @@ public abstract class CWikiStoryPattern
 	/// it - <c>WikiStoriesTests</c> checks the engine's.
 	/// </summary>
 	public virtual IReadOnlyCollection<EWikiKind>? SubjectKinds => null;
+
+	/// <summary>
+	/// Whether its stories are trivia - a streak, a run - told in the Trivia chapter of the pages they are about rather than
+	/// in their body (<see cref="CWikiTrivia"/>): the user's rule that what reads as sport stays out of a page's body.
+	/// </summary>
+	public virtual bool Trivia => false;
 }

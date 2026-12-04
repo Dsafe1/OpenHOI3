@@ -2401,12 +2401,13 @@ public sealed partial class CWikiWindow : Node
 		{
 			draw.AddText(at + new Vec2(line + 14 + ImGui.CalcTextSize(fold.Label).X, 1), ImGui.GetColorU32(Muted), fold.Count);
 		}
-		// A fold that has a page of its own - a year's - links to it after its count; its heading still opens and shuts it.
+		// A fold that has a page of its own - a year's, a navbox row's - links to it after its count; its heading still opens
+		// and shuts it. The link does not say the heading's words again: "Polish campaign · main article".
 		if (fold.Link is { } foldPage)
 		{
 			Vec2 next = ImGui.GetCursorScreenPos();
 			ImGui.SetCursorScreenPos(at + new Vec2(wide + 14, 1));
-			string see = _wiki.Words.Text("WIKI_FOLD_PAGE", "· see $LABEL$", ("LABEL", fold.Label));
+			string see = _wiki.Words.Text("WIKI_FOLD_MAIN_ARTICLE", "· main article");
 			Coloured(LinkColour, see);
 			Clickable(foldPage, fold.Label);
 			ImGui.SetCursorScreenPos(next);
@@ -2623,7 +2624,7 @@ public sealed partial class CWikiWindow : Node
 			float widestLabel = page.Infobox.Where(r => !r.Band && r.Left is null && r.Label.Length > 0)
 				.Select(r => ImGui.CalcTextSize(r.Label).X).DefaultIfEmpty(0).Max();
 			ImGui.PopFont();
-			float labels = Math.Clamp((widestLabel + 12 * Em) / Math.Max(1, inner), 0.30f, 0.45f);
+			float labels = Math.Clamp((widestLabel + 12 * Em) / Math.Max(1, inner), 0.30f, 0.47f);
 			// Columns are placed from the box's inside edge, not its outer one: a value's column once began its padding short.
 			float left = ImGui.GetCursorPosX();
 			foreach (CWikiInfoRow row in page.Infobox)
@@ -2658,8 +2659,9 @@ public sealed partial class CWikiWindow : Node
 					float labelWide = ImGui.CalcTextSize(row.Label).X;
 					ImGui.PopFont();
 					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text], row, EWikiFindIn.InfoLabel);
-					// A label too long for its column - "Territorial changes" - has its value under it, indented.
-					if (labelWide + 8 * Em < inner * labels)
+					// A label too long for its column - "Territorial changes" - has its value under it, indented. A gap of
+					// a quarter of the text's size is enough: "Head of government" once went under at twice that.
+					if (labelWide + 4 * Em < inner * labels)
 					{
 						ImGui.SameLine(left + inner * labels);
 					}

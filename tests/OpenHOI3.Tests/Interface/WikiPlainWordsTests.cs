@@ -1,0 +1,176 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Stories;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Leaders;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>
+/// The second QA pass on the Wiki's words (<c>docs/mechanics/wiki.md</c>): a war's commanders of the air apart from those
+/// of the army and navy; a career that does not start every sentence with the name; a ship's type as the game words it;
+/// a streak told in the Trivia chapter.
+/// </summary>
+public class WikiPlainWordsTests
+{
+	private static readonly CCountryTag Ger = new("GER");
+	private static readonly CCountryTag Pol = new("POL");
+
+	private static string Localise(string key) => key switch
+	{
+		"GER" => "Germany",
+		"POL" => "Poland",
+		"GER_ADJ" => "German",
+		"POL_ADJ" => "Polish",
+		"BATTLE_OF" => "Battle of",
+		"bb_provence" => "Le Provence",
+		"destroyer" => "Destroyers",
+		_ => key,
+	};
+
+	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
+
+	[Fact]
+	public void A_career_names_the_commander_and_says_the_commander_in_turn()
+	{
+		var w = new CWikiWords(Localise);
+		Assert.Equal("Von Manstein", CWikiLeaderPage.CareerSubject(w, "von Manstein", 0, start: true));
+		Assert.Equal("The commander", CWikiLeaderPage.CareerSubject(w, "von Manstein", 1, start: true));
+		Assert.Equal("von Manstein", CWikiLeaderPage.CareerSubject(w, "von Manstein", 2, start: false));
+		Assert.Equal("the commander", CWikiLeaderPage.CareerSubject(w, "von Manstein", 3, start: false));
+	}
+
+	[Fact]
+	public void A_ships_type_is_the_games_word_never_put_in_lower_case()
+	{
+		var w = new CWikiWords(Localise);
+		// A mod's type named after a class, and a plural: as the game words them.
+		Assert.Equal("Le Provence", CWikiGiantKillerPattern.TypeWord(w, "bb_provence"));
+		Assert.Equal("Destroyers", CWikiGiantKillerPattern.TypeWord(w, "destroyer"));
+		// A key the localisation lacks, as it is; none at all, "ship".
+		Assert.Equal("BB_Unknown", CWikiGiantKillerPattern.TypeWord(w, "BB_Unknown"));
+		Assert.Equal("ship", CWikiGiantKillerPattern.TypeWord(w, ""));
+	}
+
+	/// <summary>A story pattern of streaks, for the test: its stories trivia.</summary>
+	private sealed class CStreaks : CWikiStoryPattern
+	{
+		public override string Key => "test-streaks";
+
+		public override string Name(CWikiWords w) => "Streaks";
+
+		public override string Definition(CWikiWords w) => "A run of victories.";
+
+		public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts) => new();
+
+		public override bool Trivia => true;
+	}
+
+	/// <summary>A story pattern told in a page's body, for the test.</summary>
+	private sealed class CReturns : CWikiStoryPattern
+	{
+		public override string Key => "test-returns";
+
+		public override string Name(CWikiWords w) => "Returns";
+
+		public override string Definition(CWikiWords w) => "A return.";
+
+		public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts) => new();
+	}
+
+	[Fact]
+	public void A_streak_is_told_in_the_trivia_chapter_and_another_story_in_the_body()
+	{
+		CGameState state = Mlawa(airBattles: 0, out _);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		var address = new CWikiAddress(EWikiKind.Unit, "4");
+		var page = new CWikiPage(address, "1. Infanterie-Division");
+		var run = new CWikiStory(new CStreaks(), "4", "Unbeaten run of the 1. Infanterie-Division");
+		run.Telling.Add(new List<CWikiRun> { CWikiRun.Plain("It has won every battle.") });
+		run.Subjects.Add(address);
+		var back = new CWikiStory(new CReturns(), "4", "Return of the 1. Infanterie-Division");
+		back.Telling.Add(new List<CWikiRun> { CWikiRun.Plain("It came back.") });
+		back.Subjects.Add(address);
+		CWikiStoryBoxes.AddTo(r, page, new[] { run, back });
+		Assert.Equal(new[] { "Return of the 1. Infanterie-Division" }, page.Sections.Select(s => s.Heading));
+		Assert.Equal(new[] { "Unbeaten run of the 1. Infanterie-Division" }, page.Trivia.Select(s => s.Heading));
+	}
+
+	[Fact]
+	public void A_wars_commanders_of_the_army_and_navy_are_tabled_apart_from_those_of_the_air()
+	{
+		CGameState state = Mlawa(airBattles: 4, out _);
+		CWikiPage page = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		CWikiSection section = page.Sections.Single(s => s.Heading == "Commanders");
+		var tables = section.Blocks.Where(b => b.Table is not null).Select(b => b.Table!).ToList();
+		Assert.Equal(2, tables.Count);
+		// The army's who led one battle stands in the first table, though the airman led four.
+		Assert.Equal(new[] { "Kluge", "Kutrzeba" }, tables[0].Rows.Select(row => Says(row.Cells[0])));
+		Assert.Equal("1–0", Says(tables[0].Rows[0].Cells[4]));
+		// The airmen below, under their own heading, with no record of won and lost.
+		Assert.Contains(section.Blocks, b => b.Subheading == "In the air");
+		Assert.Equal(new[] { "Kesselring", "Pawlikowski" }, tables[1].Rows.Select(row => Says(row.Cells[0])));
+		Assert.Equal("4", Says(tables[1].Rows[0].Cells[2]));
+		Assert.Equal(3, tables[1].Columns.Count);
+	}
+
+	/// <summary>A German division beating a Polish one at Mlawa once, and a German wing meeting a Polish one in the air.</summary>
+	private static CGameState Mlawa(int airBattles, out CWar war)
+	{
+		var state = new CGameState(new CDate(1939, 9, 1),
+			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol } },
+			new[] { new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" }, new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" } });
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		CLeader Leader(int id, string name, CCountryTag country, ELeaderType type)
+		{
+			var leader = new CLeader(id) { Name = name, Country = country, Type = type, Rank = 1, Skill = 3, MaxSkill = 9 };
+			state.Leaders[id] = leader;
+			state.Country(country)!.ActiveLeaders.Add(leader);
+			return leader;
+		}
+		CUnit Unit(CCountryTag owner, int id, EUnitKind kind, string type, EUnitBranch branch, string name, CLeader leader)
+		{
+			var unit = new CUnit(kind, owner) { Id = id, Location = 1, Name = name, Leader = leader };
+			unit.SubUnits.Add(new CSubUnit(new CSubUnitType(type, branch)) { Id = id * 10, Unit = unit, Strength = CFixedPoint.FromInt(30) });
+			state.Country(owner)!.Units.Add(unit);
+			return unit;
+		}
+		CUnit german = Unit(Ger, 4, EUnitKind.Division, "infantry_brigade", EUnitBranch.Land, "1. Infanterie-Division", Leader(104, "Kluge", Ger, ELeaderType.Land));
+		CUnit polish = Unit(Pol, 5, EUnitKind.Division, "infantry_brigade", EUnitBranch.Land, "8 Dywizja Piechoty", Leader(105, "Kutrzeba", Pol, ELeaderType.Land));
+		CUnit wing = Unit(Ger, 6, EUnitKind.Air, "interceptor", EUnitBranch.Air, "JG 1", Leader(106, "Kesselring", Ger, ELeaderType.Air));
+		CUnit polishWing = Unit(Pol, 7, EUnitKind.Air, "interceptor", EUnitBranch.Air, "Brygada Poscigowa", Leader(107, "Pawlikowski", Pol, ELeaderType.Air));
+		state.Playthrough.Start(state);
+		long start = state.TotalHours;
+		war = new CWar("Fall Weiss");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		state.Playthrough.RunHour(state, state.Date);
+		for (int i = 0; i <= airBattles; i++)
+		{
+			bool land = i == 0;
+			state.SetClock(start + i * 720 + 1);
+			var battle = new CCombat(1, land ? ECombatKind.Land : ECombatKind.Air);
+			battle.Attacker.Add(land ? german : wing);
+			battle.Defender.Add(land ? polish : polishWing);
+			state.Combats.Add(battle);
+			if (land)
+			{
+				CStrengthTrace.Lost(state, polish.SubUnits[0], 1_000, ELossCause.Combat, battle);
+			}
+			state.SetClock(start + i * 720 + 12);
+			battle.IsConcluded = true;
+			state.Playthrough.BattleEnded(state, battle);
+			state.Combats.Remove(battle);
+		}
+		return state;
+	}
+}

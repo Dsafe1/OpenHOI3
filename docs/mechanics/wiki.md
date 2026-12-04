@@ -218,8 +218,8 @@ was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbou
 also lines of the `From` (`CWiki.NotesInBody`), which is how the window shows them. **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
 commander, unit, ship, encirclement and country page is in some, a line of links at its foot - "Categories: Battles of
 the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics; it is
-in none of the page's sections. A year's fold (`CWikiFold.Link`) ends with a link, "· see 1940", its heading still opening and
-shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
+in none of the page's sections. A year's fold (`CWikiFold.Link`) - and a navbox's row - ends with a link, "· main article" (it once said "· see 1940",
+the heading's words again), its heading still opening and shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
 
 - **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
   one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
@@ -312,7 +312,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   by name - or, for more than eight, "For the 14 other battles at X, see X." with the province's page.
 
 - **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox: a welcome with the count of
-  wars, battles, commanders, units and countries. On the left: from today's featured battle - the bloodiest finished on
+  wars, battles, "commanders who led in battle" (those named as a side's leader in an engagement of the record - a
+  country's infobox counts every commander it has, so the two words once said one thing of two figures, QA 2026-12-04),
+  units and countries. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - ending in a link to
   its article; did you know, a list of at most five - the largest pocket, the longest battle, the commander and the unit
   in most engagements, the division that marched furthest, the deadliest convoy raider - each only where its figure is
@@ -397,8 +399,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   its provinces - and a table of what each country gained and lost, each province once by its owner before the war's
   first change and after its last (one that came back left out), with the most valuable gained and lost by victory
   points. A province counts where a country of the war lost it while in it to another of its countries, or to a
-  country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five who led most
-  battles - side, service, battles led, won–lost; statistics - the men under arms of each side, convoy ships lost a
+  country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
+  navy who led most battles - side, service, battles led, won–lost - and under *In the air* each side's three of the air
+  force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
+  airmen alone, "157 battles, 0–0" (QA, 2026-12-04); statistics - the men under arms of each side, convoy ships lost a
   month.
   Its **shape** (`CWikiWarShape`, 2026-12-04; section 5b), where it has *How the war turned*: after that section's
   paragraph, its high-water mark by the hour ("Counted hour by hour, Poland's side reached its high-water mark on 7 September 1939, when it
@@ -440,7 +444,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   "Chinese" - by their countries' names. Background (the ground, the weather of the first attack or clash, the forces);
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
-  attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and broke through each
+  attacked to the same end one sentence ("On 30 October, 15 and 25 November they attacked again and prevailed each
   time"), three days or more one after another as a span ("On 19 November – 7 December, 9–19 and 21–31 December they
   struck again"; a span across months names both, "28 September – 3 October, 5 and 7 October", where a long air attack had named forty days one by one - the maintainer's, 2026-12-03) and more than
   ten in more than ten runs counted ("On 95 days from 10 October 1940 to 28 December 1941 they struck again"), more
@@ -484,7 +488,11 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   Guderian commanded the ..."), more a table of unit, type, from, to (the unit's next leader, his next command, the
   unit's end or his leaving) and the battles his units fought in each - then one paragraph of promotions and
   reductions by rank name, skill ("Guderian's skill rose from 3 to 6: to 4 on X, 5 on Y and 6 on Z."), traits earned
-  with their dates, each a link to its page, and his leaving. His battles in one sortable table, the latest first, as a unit's are - dates, kind (only where
+  with their dates, each a link to its page, and his leaving. With no pronoun (the record does not know a leader's
+  sex), the sentences name him and say "the commander" in turn (`CWikiLeaderPage.CareerSubject`), and a single command
+  taken after he entered service joins that sentence: "Hube entered service on 1 January 1940, as Maj. General, and on
+  13 December 1940 took command of the 6th H Arm Division. The commander's skill rose from 3 to 5: ..." (QA,
+  2026-12-04; it once read "Hube ... Hube ... Hube's"). His battles in one sortable table, the latest first, as a unit's are - dates, kind (only where
   they are of more than one), side (attacking or defending), his command (only where more than one of his units
   fought, or a battle was his by leading alone), the engagements he was in, the result for his side; above it, what his
   side inflicted in his battles on land against what it lost (`CWikiRecord.LeaderInflicted`: every unit of his camp in
@@ -1371,7 +1379,9 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   commanders' battles, the holders of the siege record), a *Notes* section with the rule, and its pattern at its foot.
 - **On the pages it is about** - a unit's, a province's, a battle's, a ship's (and a mod's story on any page of
   `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule in a note;
-  after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`).
+  after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`). A pattern of streaks
+  (`CWikiStoryPattern.Trivia`: the undefeated divisions' runs and last battles) is told in the page's Trivia chapter
+  instead - the user's rule that streaks are trivia (QA, 2026-12-04).
 - **The lists**: `wiki://stories`, every pattern's stories in a table (ten shown) under its name with its rule, the
   developing ones first (five of a pattern, fifteen shown); `wiki://stories/<pattern>`, one pattern's in full with what
   each tells; `wiki://stories/unusual`, the unusual articles (below).
@@ -1390,9 +1400,13 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   battle has together: "the only one of the 1,427 land battles won by its attackers in the mountains, in a storm, at
   night". Ranked by how ordinary the facts are (the product of each fact's share of the battles), so a battle set apart
   by common facts comes first; **the rank is never shown** - a battle is "the only one", a count, never a score.
-- **What looks like a slip and is so**: vanilla's localisation names the destroyer `Destroyers`, so a hook reads "the
-  destroyers 16a Flottiglia Torpediniere sank the heavy cruiser Suffren" - a ship's type is written as a ship's page
-  writes it, the game's name in lower case; the count of a pair of types names the sinker's type by its label as the game
+- **A ship's type as the game words it** (QA, 2026-12-04): vanilla's localisation names the destroyer `Destroyers`, and
+  BlackICE names a ship's type after its class ("Le Provence"), so the type is never put in lower case or made a
+  common noun before the name - it once read "the destroyers 47th Destroyer Flotilla has been hit" and "sank the le
+  provence Provence (BB)". It stands after the ship's name in brackets, as the game words it, the ship the sentence's
+  subject so the verb agrees with it: "the 16a Flottiglia Torpediniere (Destroyers) sank the Suffren (Heavy Cruiser)",
+  "HMS Nelson (Battleship) has been hit in 26 battles" (`CWikiGiantKillerPattern.Typed`); a ship's page says "a French
+  ship of the type Le Provence", as its namesakes' hatnotes and disambiguation do. The count of a pair of types names the sinker's type by its label as the game
   gives it ("a ship of the type Destroyers"), so no plural is guessed.
 - **Left out**: *last out of the pocket*. The record keeps the divisions lost in a pocket (`pocket_unit`) and its land at
   three stages (`pocket_province`), not which divisions got out or when: telling the last out would need each division's

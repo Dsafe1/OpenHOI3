@@ -110,7 +110,15 @@ public static class CWikiStoryBoxes
 			}
 			section.Text(CWikiStoryPage.Paragraph(story));
 			section.Blocks.Add(new CWikiBlock { Note = story.Pattern.Definition(w) });
-			page.Sections.Add(section);
+			// A streak is trivia: told in the page's Trivia chapter, not its body.
+			if (story.Pattern.Trivia)
+			{
+				CWikiTrivia.Add(page, section);
+			}
+			else
+			{
+				page.Sections.Add(section);
+			}
 		}
 	}
 }

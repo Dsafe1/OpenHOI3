@@ -64,7 +64,7 @@ public static class CWikiMainPage
 		int countries = CWikiCountriesPage.Of(r).Count;
 		page.Lead.AddRange(w.Runs("WIKI_MAIN_LEAD", "The encyclopedia of this playthrough, written as it is played: $W$, $B$, $L$, $U$ and $C$, from $START$ to $DATE$.$PLAYER$",
 			("W", Plain(w.Counted(CWikiAsOf.Wars(r), "WIKI_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true))),
-			("L", Plain(w.Counted(leaders.Count, "WIKI_N_COMMANDERS", "commander", "commanders", none: true))),
+			("L", Plain(w.Counted(leaders.Count, "WIKI_N_COMMANDERS_IN_BATTLE", "commander who led in battle", "commanders who led in battle", none: true))),
 			("U", Plain(w.Counted(created.Count, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true))),
 			("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(r.Today))), ("PLAYER", player.Length > 0 ? Join(Plain(w.Text("WIKI_MAIN_YOU_PLAY", " You play ")), Country(r, player), Plain(".")) : new())));
 

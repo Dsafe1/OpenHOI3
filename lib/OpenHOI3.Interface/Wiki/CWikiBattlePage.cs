@@ -372,7 +372,8 @@ public static class CWikiBattlePage
 						: att == 1 ? (they ? w.Text("WIKI_ENG_AGAIN_THEY", "they attacked again") : w.Text("WIKI_ENG_RETURNED", "$ATT$ forces returned to the attack", ("ATT", attacker)))
 						: they ? w.Text("WIKI_ENG_COUNTER_THEY", "they counter-attacked again") : w.Text("WIKI_ENG_COUNTER", "$ATT$ forces counter-attacked", ("ATT", attacker));
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
-						? (opening ? w.Text("WIKI_ENG_CARRIED", "and carried them") : w.Text("WIKI_ENG_BROKE", "and broke through"))
+						// Won, and no more: an engagement won need not take the ground - the province may stay the defender's.
+						? (opening ? w.Text("WIKI_ENG_CARRIED", "and had the better of it") : w.Text("WIKI_ENG_BROKE", "and prevailed"))
 						: (opening ? w.Text("WIKI_ENG_THROWN", "and were thrown back") : w.Text("WIKI_ENG_BEATEN", "but were beaten off"));
 					break;
 				case ECombatKind.Naval:

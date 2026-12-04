@@ -122,4 +122,7 @@ public sealed class CWikiUndefeatedPattern : CWikiStoryPattern
 	}
 
 	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Unit, EWikiKind.Battle };
+
+	/// <summary>A run unbeaten is a streak: trivia (<see cref="CWikiStoryPattern.Trivia"/>).</summary>
+	public override bool Trivia => true;
 }

@@ -56,12 +56,13 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 				Province = battle != 0 ? r.Eng(battle).Province : 0,
 			};
 			var where = battle != 0 ? w.Runs("WIKI_STORY_GIANT_IN", " in the $BATTLE$", ("BATTLE", Battle(r, battle))) : new List<CWikiRun>();
-			story.Hook.AddRange(Join(w.Runs("WIKI_STORY_GIANT_HOOK", "the $BY_TYPE$ $BY$ $TOLD$ $SHIP$", ("BY_TYPE", Plain(byKind)), ("BY", Ship(r, by)),
-				("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_GIANT_TOLD", "sank the $TYPE$", ("TYPE", kind)))), ("SHIP", Ship(r, ship))), where));
+			// Each ship's type after its name, as the game words it: a class's name or a plural is never bent into a common noun.
+			story.Hook.AddRange(Join(w.Runs("WIKI_STORY_GIANT_HOOK", "$BY$ $TOLD$ $SHIP$", ("BY", Typed(r, by, byType, capital: false)),
+				("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_GIANT_TOLD", "sank"))), ("SHIP", Typed(r, ship, type, capital: false))), where));
 			int byFleet = r.UnitOfBrigadeAt(by, hour), fleet = r.UnitOfBrigadeAt(ship, hour);
 			string owner = r.Text(sunk[row, CWikiRecord.C(sunk, "owner")]);
-			story.Telling.Add(Join(w.Runs("WIKI_STORY_GIANT_1", "On $DATE$ the $TYPE$ $SHIP$ of $COUNTRY$ was sunk by the $BY_TYPE$ $BY$",
-					("DATE", Plain(w.Date(hour))), ("TYPE", Plain(kind)), ("SHIP", Ship(r, ship)), ("COUNTRY", Prose(r, owner)), ("BY", Ship(r, by)), ("BY_TYPE", Plain(byKind))),
+			story.Telling.Add(Join(w.Runs("WIKI_STORY_GIANT_1", "On $DATE$ $SHIP$ of $COUNTRY$ was sunk by $BY$",
+					("DATE", Plain(w.Date(hour))), ("SHIP", Typed(r, ship, type, capital: false)), ("COUNTRY", Prose(r, owner)), ("BY", Typed(r, by, byType, capital: false))),
 				byFleet != 0 ? w.Runs("WIKI_STORY_GIANT_FLEET", " of the $FLEET$", ("FLEET", Unit(r, byFleet))) : new(), where, Plain(".")));
 			// The pair of types counted, each type by its label as the game gives it - a label may be plural ("Destroyers").
 			int times = matches.Count(m => m.Type == type && m.ByType == byType);
@@ -88,8 +89,11 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 		return found;
 	}
 
-	/// <summary>A ship's type as a sentence names it: the game's name in lower case, as a ship's page writes it; a key the localisation lacks, as it is.</summary>
-	public static string TypeWord(CWikiWords w, string type) => type.Length == 0 ? w.Text("WIKI_SHIP_LOWER", "ship") : w.Has(type) ? w.Game(type).ToLowerInvariant() : type;
+	/// <summary>
+	/// A ship's type as the game words it, never put in lower case - a mod's type may be a class's name ("Le Provence") or a
+	/// plural ("Destroyers"); a key the localisation lacks, as it is; "ship" where it has none.
+	/// </summary>
+	public static string TypeWord(CWikiWords w, string type) => type.Length == 0 ? w.Text("WIKI_SHIP_LOWER", "ship") : w.Has(type) ? w.Game(type) : type;
 
 	/// <summary>A ship's name with "the" before it, but not one that carries its navy's prefix ("HMS Hood", "USS Arizona").</summary>
 	public static string TheShip(CWikiWords w, string name, bool capital)
@@ -105,4 +109,26 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 	}
 
 	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Ship, EWikiKind.Battle };
+
+	/// <summary>
+	/// A ship in running text with its type after it: "the Provence (BB) (Le Provence)", "HMS Hood (Battlecruiser)" - "the"
+	/// as <see cref="TheShip"/> puts it, the type as the game words it (<see cref="TypeWord"/>), none where it has none.
+	/// The ship is the sentence's subject, so its verb agrees with it whatever number the type's word is in.
+	/// </summary>
+	public static List<CWikiRun> Typed(CWikiRecord r, int ship, string type, bool capital)
+	{
+		CWikiWords w = r.Words;
+		string name = r.ShipName(ship), the = TheShip(w, name, capital);
+		var runs = new List<CWikiRun>();
+		if (the.Length > name.Length)
+		{
+			runs.Add(CWikiRun.Plain(the[..^name.Length]));
+		}
+		runs.AddRange(Ship(r, ship));
+		if (type.Length > 0)
+		{
+			runs.Add(CWikiRun.Plain(" (" + TypeWord(w, type) + ")"));
+		}
+		return runs;
+	}
 }

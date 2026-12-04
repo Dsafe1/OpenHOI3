@@ -279,13 +279,21 @@ public static class CWikiWarPage
 		CWikiSection? convoyChart = AddConvoys(r, page, war, members, side1, side2, lead1, lead2);
 		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
-		// Commanders: each side's five who led most, in a table.
+		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
+		// air battles far outnumber the rest and are seldom decided, so a table of all would be airmen with no record.
 		var commanders = new CWikiTable();
 		commanders.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
 			(w.Text("WIKI_COL_SERVICE", "Service"), false), (w.Text("WIKI_COL_BATTLES_LED", "Battles led"), true), (w.Text("WIKI_COL_WON_LOST", "Won–lost"), true) });
+		var airmen = new CWikiTable { Fit = true };
+		airmen.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
+			(w.Text("WIKI_COL_BATTLES_LED", "Battles led"), true) });
 		foreach ((int side, string lead) in new[] { (1, lead1), (2, lead2) })
 		{
-			foreach (int leader in Commanders(side).Take(5))
+			foreach (int leader in Commanders(side, ELeaderType.Air).Take(AirCommanders))
+			{
+				airmen.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), FlagCell(r, lead), Plain(CWikiWords.Figure(led[leader].Count)) }, false));
+			}
+			foreach (int leader in Commanders(side).Where(l => r.State.Leaders[l].Type != ELeaderType.Air).Take(5))
 			{
 				int won = led[leader].Count(b => VictorOf(b) != 0 && VictorOf(b) == ledCamp[(leader, b)]);
 				int lost = led[leader].Count(b => VictorOf(b) != 0 && VictorOf(b) != ledCamp[(leader, b)]);
@@ -296,10 +304,20 @@ public static class CWikiWarPage
 				}, false));
 			}
 		}
-		if (commanders.Rows.Count > 0)
+		if (commanders.Rows.Count + airmen.Rows.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_SECTION_COMMANDERS", "Commanders"));
-			section.Blocks.Add(new CWikiBlock { Table = commanders, Note = w.Text("WIKI_NOTE_COMMANDERS", "Each side's five who led most often in its battles; won–lost, the battles his side won and lost.") });
+			if (commanders.Rows.Count > 0)
+			{
+				section.Blocks.Add(new CWikiBlock { Table = commanders, Note = w.Text("WIKI_NOTE_COMMANDERS_LAND_SEA",
+					"Each side's five commanders of the army and navy who led most often in its battles; won–lost, the battles his side won and lost.") });
+			}
+			if (airmen.Rows.Count > 0)
+			{
+				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_IN_THE_AIR", "In the air") });
+				section.Blocks.Add(new CWikiBlock { Table = airmen, Note = w.Text("WIKI_NOTE_COMMANDERS_AIR",
+					"Each side's three commanders of the air force who led most often in its battles.") });
+			}
 			page.Sections.Add(section);
 		}
 
@@ -1233,4 +1251,7 @@ public static class CWikiWarPage
 		}
 		return new List<int>();
 	}
+
+	/// <summary>How many of each side's air force commanders the "Commanders" section lists apart, under "In the air".</summary>
+	public const int AirCommanders = 3;
 }

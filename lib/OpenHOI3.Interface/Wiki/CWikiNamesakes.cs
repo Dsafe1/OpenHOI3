@@ -117,7 +117,7 @@ public static class CWikiNamesakes
 		if (address.Kind == EWikiKind.Ship)
 		{
 			(long hour, string owner) = ShipMade(r, id);
-			string adjective = r.Adjective(owner), type = r.Brigade(id).Type is { Length: > 0 } t ? w.Game(t).ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship");
+			string adjective = r.Adjective(owner), type = ShipKind(w, r.Brigade(id).Type);
 			return (A(adjective) + w.Text("WIKI_DESCRIBE_SHIP_RAISED", "$ADJ$ $TYPE$, $RAISED$", ("ADJ", adjective), ("TYPE", type),
 				("RAISED", Raised(r, hour)))).Trim() + lost(r.Fallen.OfShip(id));
 		}
@@ -147,7 +147,7 @@ public static class CWikiNamesakes
 		string adjective = r.Adjective(owner);
 		var ours = all.Where(x => (ship ? ShipMade(r, x).Owner : OwnerOf(r, x)) == owner && (ship || r.UnitKind(x) == r.UnitKind(id))).ToList();
 		string what = ship
-			? r.Brigade(id).Type is { Length: > 0 } t ? w.Game(t).ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship")
+			? ShipKind(w, r.Brigade(id).Type)
 			: CWikiUnitPage.KindName(w, r.UnitKind(id));
 		// Its place among its own country's of the name - where they were raised one after another: two in service at the start
 		// have no order, and are told by when they were raised and, lost, who last led them.
@@ -163,4 +163,11 @@ public static class CWikiNamesakes
 			("ABOUT", Plain(about)), ("LINK", new List<CWikiRun> { new(w.Text("WIKI_DISAMBIGUATION_LINK", "$NAME$ (disambiguation)", ("NAME", name)),
 				new CWikiAddress(EWikiKind.Disambiguation, name)) })));
 	}
+
+	/// <summary>
+	/// A ship's kind after its country's adjective: "ship of the type Le Provence" - the type as the game words it, never put
+	/// in lower case, for a mod's may be a class's name or a plural - or "ship" where it has none.
+	/// </summary>
+	private static string ShipKind(CWikiWords w, string type) => type.Length == 0 ? w.Text("WIKI_SHIP_LOWER", "ship")
+		: w.Text("WIKI_SHIP_OF_TYPE", "ship of the type $TYPE$", ("TYPE", Stories.CWikiGiantKillerPattern.TypeWord(w, type)));
 }

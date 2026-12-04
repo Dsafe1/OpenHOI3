@@ -194,10 +194,10 @@ public class WikiStoriesTests
 		CGameState state = Game();
 		CWikiStory sunk = One(state, "giant-killers");
 		Assert.Equal("Sinking of the Marat", sunk.Title);
-		Assert.Equal("the submarine U-47 sank the battleship Marat", Says(sunk.Hook));
+		Assert.Equal("the U-47 (Submarine) sank the Marat (Battleship)", Says(sunk.Hook));
 		Assert.Contains("It is the only ship of its type the record has seen sunk by a ship of the type Submarine.", Says(CWikiStoryPage.Paragraph(sunk)));
 		CWikiStory afloat = One(state, "afloat");
-		Assert.Equal("the battleship Oktyabrskaya Revolutsiya was hit in 20 battles and never sunk", Says(afloat.Hook));
+		Assert.Equal("the Oktyabrskaya Revolutsiya (Battleship) was hit in 20 battles and never sunk", Says(afloat.Hook));
 	}
 
 	[Fact]

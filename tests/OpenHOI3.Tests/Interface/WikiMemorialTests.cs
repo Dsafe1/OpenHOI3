@@ -252,6 +252,6 @@ public class WikiMemorialTests
 		Assert.Equal("This article is about the second Polish ship named ORP Burza. For the other, see ORP Burza (disambiguation).", Says(page.Hatnotes.Single()));
 		CWikiPage several = Page(state, EWikiKind.Disambiguation, "ORP Burza");
 		var items = several.Sections[0].Blocks.First(b => b.List is not null).List!.Items.Select(Says).ToList();
-		Assert.Equal(new[] { "ORP Burza, a Polish transport ship, in service at the start, lost in 1939", "ORP Burza, a Polish destroyer, raised in 1939" }, items);
+		Assert.Equal(new[] { "ORP Burza, a Polish ship of the type Transport Ship, in service at the start, lost in 1939", "ORP Burza, a Polish ship of the type Destroyer, raised in 1939" }, items);
 	}
 }

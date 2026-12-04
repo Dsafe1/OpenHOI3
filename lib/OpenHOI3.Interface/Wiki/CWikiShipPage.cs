@@ -90,9 +90,11 @@ public static class CWikiShipPage
 				sunkIn != 0 && r.IsEngagement(sunkIn) ? Join(Plain("\n"), Battle(r, sunkIn)) : new()) });
 		}
 
-		// Told as an encyclopedia tells a ship: present while it sails, its class in lower case, its country as running text.
-		string cls = type.Length > 0 ? w.Game(type).ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship");
+		// Told as an encyclopedia tells a ship: present while it sails, its country as running text, its type as the game
+		// words it - a mod's type may be a class's name ("Le Provence") or a plural ("Destroyers"), never bent into a noun.
 		string adjective = r.Adjective(owner);
+		string cls = type.Length > 0
+			? w.Text("WIKI_SHIP_OF_TYPE", "ship of the type $TYPE$", ("TYPE", Stories.CWikiGiantKillerPattern.TypeWord(w, type))) : w.Text("WIKI_SHIP_LOWER", "ship");
 		page.Lead.AddRange(w.Runs(lost >= 0 ? "WIKI_SHIP_LEAD_WAS" : "WIKI_SHIP_LEAD", lost >= 0 ? "$NAME$ was $A$ $ADJ$ $CLASS$, $SINCE$. " : "$NAME$ is $A$ $ADJ$ $CLASS$, $SINCE$. ",
 			("NAME", Bold(name)), ("A", Plain(w.A(adjective))), ("ADJ", Plain(adjective)), ("CLASS", Plain(cls)),
 			("SINCE", Plain(fromStart ? w.Text("WIKI_SHIP_SINCE_START", "in service since the start") : w.Text("WIKI_SHIP_SINCE", "in service since $DATE$", ("DATE", w.Date(since)))))));

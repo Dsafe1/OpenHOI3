@@ -152,7 +152,7 @@ public class WikiTests
 		Assert.Contains("400 men900 men", infobox);
 		Assert.Contains("German victory", infobox);
 		// The battle told in words, its figures in the infobox and the statistics' table.
-		Assert.Contains("German forces attacked the Polish positions and carried them.", Body(page));
+		Assert.Contains("German forces attacked the Polish positions and had the better of it.", Body(page));
 		// A battle of one engagement has no table of its engagements: the infobox and the order of battle say it all.
 		Assert.DoesNotContain(page.Statistics, s => s.Heading == "Engagements");
 		CWikiSection order = page.Statistics.Single(s => s.Heading == "Order of battle");
@@ -172,7 +172,7 @@ public class WikiTests
 		Assert.Equal("wiki://main", CWikiAddress.Main.ToString());
 		Assert.Equal(CWikiAddress.Main, CWikiAddress.Parse("wiki://main"));
 		string body = Body(page);
-		Assert.Contains("one war, one battle, no commanders, two units and two countries", body);
+		Assert.Contains("one war, one battle, no commanders who led in battle, two units and two countries", body);
 		Assert.Contains("You play Germany.", body);
 		Assert.Contains("The Battle of Mlawa, fought 1 September 1939 between Germany and Poland, was the bloodiest battle of the playthrough: 1,300 men were lost", body);
 		// A game watched with nobody played: no "You play", no country of the player's in the box.

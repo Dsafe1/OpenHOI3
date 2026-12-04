@@ -60,7 +60,6 @@ public sealed class CWikiAfloatPattern : CWikiStoryPattern
 			// As of a past day, from the record: its fleet in service then and holding it.
 			bool serving = fleet != 0 && (r.Past ? r.Alive(fleet) && r.Holding(fleet).Contains(ship) : r.LiveUnit(fleet)?.SubUnits.Any(s => s.Id == ship) == true);
 			string type = TypeOf(r, ship);
-			string kind = CWikiGiantKillerPattern.TypeWord(w, type);
 			string named = r.ShipName(ship);
 			int firstBattle = list.MinBy(b => r.Eng(b.Battle).Start).Battle, lastBattle = list.MaxBy(b => b.Hour).Battle;
 			var story = new CWikiStory(this, ship.ToString(), w.Text("WIKI_STORY_AFLOAT_TITLE", "$SHIP$ under fire", ("SHIP", CWikiGiantKillerPattern.TheShip(w, named, capital: true))))
@@ -71,13 +70,14 @@ public sealed class CWikiAfloatPattern : CWikiStoryPattern
 				Developing = serving ? w.Runs("WIKI_STORY_AFLOAT_DEVELOPING", "$SHIP$: hit in $N$ and still afloat", ("SHIP", Ship(r, ship)),
 					("N", Plain(w.Counted(list.Count, "WIKI_N_BATTLES", "battle", "battles")))) : null,
 			};
-			story.Hook.AddRange(w.Runs("WIKI_STORY_AFLOAT_HOOK", "the $TYPE$ $SHIP$ $TOLD$", ("TYPE", Plain(kind)), ("SHIP", Ship(r, ship)),
+			// The ship the subject, its type after it as the game words it: a plural type ("Destroyers") no longer takes "has".
+			story.Hook.AddRange(w.Runs("WIKI_STORY_AFLOAT_HOOK", "$SHIP$ $TOLD$", ("SHIP", CWikiGiantKillerPattern.Typed(r, ship, type, capital: false)),
 				("TOLD", CWikiStoryFacts.Told(story, w.Text(serving ? "WIKI_STORY_AFLOAT_TOLD" : "WIKI_STORY_AFLOAT_TOLD_PAST",
 					serving ? "has been hit in $N$ and never sunk" : "was hit in $N$ and never sunk", ("N", w.Counted(list.Count, "WIKI_N_BATTLES", "battle", "battles")))))));
 			story.Telling.Add(w.Runs(serving ? "WIKI_STORY_AFLOAT_1" : "WIKI_STORY_AFLOAT_1_PAST",
-				serving ? "The $TYPE$ $SHIP$ has been hit in $N$, from the $FIRST$ to the $LAST$, and has never been sunk. It still serves with the $FLEET$."
-					: "The $TYPE$ $SHIP$ was hit in $N$, from the $FIRST$ to the $LAST$, and was never sunk.",
-				("TYPE", Plain(kind)), ("SHIP", Ship(r, ship)), ("N", Plain(w.Counted(list.Count, "WIKI_N_BATTLES", "battle", "battles"))),
+				serving ? "$SHIP$ has been hit in $N$, from the $FIRST$ to the $LAST$, and has never been sunk. It still serves with the $FLEET$."
+					: "$SHIP$ was hit in $N$, from the $FIRST$ to the $LAST$, and was never sunk.",
+				("SHIP", CWikiGiantKillerPattern.Typed(r, ship, type, capital: true)),("N", Plain(w.Counted(list.Count, "WIKI_N_BATTLES", "battle", "battles"))),
 				("FIRST", Battle(r, firstBattle)), ("LAST", Battle(r, lastBattle)), ("FLEET", fleet != 0 ? Unit(r, fleet) : Plain(""))));
 			int more = battles.Count(p => p.Value.Count > list.Count);
 			if (more == 0 && battles.Count(p => p.Value.Count == list.Count) == 1)
