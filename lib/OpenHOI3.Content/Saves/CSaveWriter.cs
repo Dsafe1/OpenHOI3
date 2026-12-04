@@ -60,7 +60,9 @@ public static class CSaveWriter
 		CSavePlaythrough.Write(writer, state);
 		CSaveTop.WriteVictoryConditions(writer, state);
 		writer.Int("seed", unchecked((int)state.Seed));
-		writer.Int("count", unchecked((int)state.Random.Draws));
+		// The draws whole: cut to 32 bits, a count past 2,147,483,647 came back negative and a load moved the generator on by
+		// nothing - a late BlackICE game passes it in 1943. The original throws count away (compatibility.md, entry 15).
+		writer.Int("count", state.Random.Draws);
 		// The last serial minted in play, after which the original goes on numbering: the game's own count, where the
 		// original gathers the highest of what it holds (savegame.md, section 9) - the rebels' numbers, which are on their own
 		// counter, passed over.

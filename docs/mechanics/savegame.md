@@ -658,8 +658,9 @@ marks every front's provinces again before anything asks (`weather.md`, section 
 not saved either, and start again at nought, as in the original.
 
 **Not held, so not written**: the player's `ai` list and `automate_sliders` and `automate_tech_sliders`;
-`gameplaysettings`; `count`, the draws made on the generator. (The three statistics and `strategic_warfare` are held
-and written since section 15.) And a faction's members are written in `common/countries.txt`'s order (*Not established*).
+`gameplaysettings`. (The three statistics and `strategic_warfare` are held and written since section 15; `count`, the
+draws made on the generator, after `seed`, **whole** since 2026-12-04 - cut to 32 bits, a count past 2,147,483,647 came
+back negative and a load moved the generator on by nothing; `performance.md`, section 9.) And a faction's members are written in `common/countries.txt`'s order (*Not established*).
 
 **Checked** on 2026-11-06 with each top-level block's text set beside the save's: in the eleven saves of section 12 and
 `olderautosave.hoi3` of July 1941, **every one of these the save's byte for byte**, and each faction's `progress`

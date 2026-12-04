@@ -160,7 +160,9 @@ history: `git show 257ed568:CLAUDE.md`.
 - A save loaded faster, 2026-12-04: the generator moved on by the save's count with its twists alone, one for each 624
   draws, the twist itself with no branch and eight words at a time - every draw the same (`RandomSkipTests`) - and the
   folders' rules read once by the technology reader, not again for each technology; a late BlackICE save from 38 s to
-  under 10 s, a new BlackICE game's world made in 2.3 s where it took 9.6 s - `performance.md`, section 9
+  under 10 s, a new BlackICE game's world made in 2.3 s where it took 9.6 s; and the save's `count` of draws written
+  whole, not cut to 32 bits, so a late game's load takes its generator on as far - `performance.md`, section 9;
+  `compatibility.md`, entry 15
 
 ## The diary
 

@@ -459,8 +459,8 @@ from that save and three of a new BlackICE game, on a build of the Wiki's branch
 largest first: the save's parse into a tree (2.1 s, 2.3 GB allocated), the world's making from the install (2.3 s), the
 statistics' packing and the record's unpacking, and the countries and units. Not yet looked into.
 
-**Found on the way, not mended**: the writer puts the draws in `count` cut to 32 bits (`CSaveWriter`), so a save made
-past 2,147,483,647 draws holds a negative count, and its load moves the generator on by nothing - a game saved and loaded
-then rolls otherwise than one played on. That BlackICE game passes it during 1943 (1.87 billion on 1 January, 0.79
-billion more in 1942). The original throws `count` away, so writing it whole would cost it nothing; whether to is the
-user's word, a key of the save written otherwise (the worklist's *Loose ends*).
+**Found on the way, and mended**: the writer put the draws in `count` cut to 32 bits (`CSaveWriter`), so a save made
+past 2,147,483,647 draws held a negative count, and its load moved the generator on by nothing - a game saved and loaded
+then rolled otherwise than one played on. That BlackICE game passes it during 1943 (1.87 billion on 1 January, 0.79
+billion more in 1942). Since 2026-12-04 `count` is written whole, on the user's word: the original throws it away, so
+a save with a larger figure loads there as any other (`compatibility.md`, entry 15).

@@ -61,6 +61,24 @@ public class SaveWriterTests
 	}
 
 	[Fact]
+	public void The_generators_draws_are_written_whole_and_a_load_takes_the_generator_on_as_far()
+	{
+		// Past 2,147,483,647 draws, which a late BlackICE game reaches in 1943: cut to 32 bits, the count came back negative.
+		var norway = new CCountry { Tag = new CCountryTag("NOR"), Name = "Norway", DefinitionFile = "" };
+		var state = new CGameState(new CDate(1943, 6, 1), new[] { new CProvince(0, "", isSea: false) }, new[] { norway });
+		const long draws = 3_000_000_123;
+		state.Random.Skip(draws);
+
+		string text = CSaveWriter.Write(state);
+
+		Assert.Contains("\r\ncount=3000000123\r\n", text);
+		var loaded = new CRandom(state.Seed);
+		loaded.Skip(CSaveValues.Whole(OpenHOI3.Content.Clausewitz.ClausewitzParser.Parse(text).Get("count")?.Value));
+		Assert.Equal(draws, loaded.Draws);
+		Assert.Equal(state.Random.Next(), loaded.Next());
+	}
+
+	[Fact]
 	public void A_game_with_no_sunk_ships_pacts_battles_or_wars_still_writes_their_blocks()
 	{
 		var norway = new CCountry { Tag = new CCountryTag("NOR"), Name = "Norway", DefinitionFile = "" };

@@ -2264,11 +2264,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **A save's `count` of draws is written cut to 32 bits** (2026-12-04; `performance.md`, section 9). Past
-  2,147,483,647 draws the save holds a negative count and its load moves the generator on by nothing, so a game saved
-  and loaded rolls otherwise than one played on. A BlackICE game run headless from 1936 passes it during 1943. The
-  original throws `count` away (`compatibility.md`, entry 15), so writing the whole figure would cost it nothing; not
-  done without the user's word, being a key of the save written otherwise.
 - **Which window stands over which is built for the event's window, the popup and the country screens only**
   (2026-12-03; `mechanics/events.md`, section 10; `messages.md`, section 4; `countryviews.md`, section 4). The
   original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two
