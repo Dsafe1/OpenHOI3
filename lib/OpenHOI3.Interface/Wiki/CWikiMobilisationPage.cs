@@ -11,7 +11,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// The mobilisation race (<c>docs/mechanics/wiki.md</c>, section 4, <i>Topics</i>), <c>wiki://topic/mobilisation</c>: when
 /// each country's economy reached each law of the economic group beyond the first, in the files' order, and when it first
 /// went to war. The group is the files' <c>economic_law</c>, the law it is told by <c>war_economy</c> where the group
-/// holds it - the base game's keys - else the group's last.
+/// holds it - the base game's keys - else the group's last. A country with no government (<see cref="CWikiRanking"/>) is
+/// not in the race, and the note says which was left out and why.
 /// </summary>
 public static class CWikiMobilisationPage
 {
@@ -43,10 +44,20 @@ public static class CWikiMobilisationPage
 		// Each country that has held land: the day it reached each step - -1 at the start, null never, long.MinValue not known.
 		CPlaythroughTable months = r.T("country_month");
 		var held = new HashSet<string>();
+		var unranked = new SortedSet<string>(StringComparer.Ordinal);
 		for (int row = 0; row < months.Count; row++)
 		{
-			held.Add(r.Text(months[row, CWikiRecord.C(months, "country")]));
+			string tag = r.Text(months[row, CWikiRecord.C(months, "country")]);
+			if (CWikiRanking.Ranked(r, tag))
+			{
+				held.Add(tag);
+			}
+			else
+			{
+				unranked.Add(tag);
+			}
 		}
+		string leftOut = CWikiRanking.NotCounted(r, unranked);
 		var rows = new List<(string Tag, long?[] Reached, long? War)>();
 		var forming = new Dictionary<string, long>();
 		// Whether a country reached a step by being formed with it.
@@ -159,7 +170,7 @@ public static class CWikiMobilisationPage
 		section.Blocks.Add(new CWikiBlock
 		{
 			Table = table,
-			Note = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; Formed, held from the day a country formed in play came into being; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)),
+			Note = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; Formed, held from the day a country formed in play came into being; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)) + leftOut,
 		});
 		page.Sections.Add(section);
 		return page;

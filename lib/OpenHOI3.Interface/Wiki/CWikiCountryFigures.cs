@@ -9,7 +9,9 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// A country's figures beside the world's (<c>docs/mechanics/wiki.md</c>, section 4, <i>A country's figures</i>): its
 /// industry, men under arms, manpower and national unity on the first of the record's last month counted, each with its
-/// rank among the countries that held land then and the highest and lowest of them - a section of its statistics.
+/// rank among the countries that held land then and the highest and lowest of them - a section of its statistics. A
+/// country with no government (<see cref="CWikiRanking"/>) is in none of the ranks, counts or extremes; on its own page its
+/// figures are given, "Not ranked" where its rank would be.
 /// </summary>
 public static class CWikiCountryFigures
 {
@@ -32,7 +34,11 @@ public static class CWikiCountryFigures
 		{
 			rows[r.Text(months[row, CWikiRecord.C(months, "country")])] = row;
 		}
-		if (!rows.ContainsKey(tag) || rows.Count < 2)
+		// The countries ranked: those that held land then and have a government.
+		var ranked = rows.Keys.Where(t => CWikiRanking.Ranked(r, t)).ToList();
+		var unranked = rows.Keys.Where(t => !CWikiRanking.Ranked(r, t)).OrderBy(r.Country, StringComparer.Ordinal).ToList();
+		bool mineRanked = ranked.Contains(tag);
+		if (!rows.ContainsKey(tag) || ranked.Count < (mineRanked ? 2 : 1))
 		{
 			return;
 		}
@@ -59,25 +65,33 @@ public static class CWikiCountryFigures
 			(w.Text("WIKI_COL_HIGHEST", "Highest"), false), (w.Text("WIKI_COL_LOWEST", "Lowest"), false) });
 		foreach (var (label, of, say) in figures)
 		{
-			var all = rows.Keys.Select(t => (Tag: t, Value: of(t))).OrderByDescending(x => x.Value).ThenBy(x => r.Country(x.Tag), StringComparer.Ordinal).ToList();
+			var all = ranked.Select(t => (Tag: t, Value: of(t))).OrderByDescending(x => x.Value).ThenBy(x => r.Country(x.Tag), StringComparer.Ordinal).ToList();
 			long mine = of(tag);
 			int rank = 1 + all.Count(x => x.Value > mine);
 			bool shared = all.Count(x => x.Value == mine) > 1;
-			string place = w.Text(shared ? "WIKI_RANK_SHARED" : "WIKI_RANK_OF", shared ? "$RANK$ of $N$, shared" : "$RANK$ of $N$",
-				("RANK", w.Numbered(rank)), ("N", CWikiWords.Figure(all.Count)));
+			string place = !mineRanked ? w.Text("WIKI_NOT_RANKED", "Not ranked")
+				: w.Text(shared ? "WIKI_RANK_SHARED" : "WIKI_RANK_OF", shared ? "$RANK$ of $N$, shared" : "$RANK$ of $N$",
+					("RANK", w.Numbered(rank)), ("N", CWikiWords.Figure(all.Count)));
 			var top = all[0];
 			// Of equals at the foot, too, the first by name.
 			var bottom = all.First(x => x.Value == all[^1].Value);
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(label), Plain(say(mine)), Plain(place),
 				Join(Country(r, top.Tag), Plain(" (" + say(top.Value) + ")")), Join(Country(r, bottom.Tag), Plain(" (" + say(bottom.Value) + ")")) }, false));
 		}
+		// What was left out is named, and why: a country with no government is not ranked.
+		string left = w.And(unranked.Select(r.Country));
+		string note = !mineRanked
+			? w.Text("WIKI_NOTE_FIGURES_NOT_RANKED", "On $DATE$, the record's last month counted. $C$ is not ranked: its files declare no minister, so it has no government. The other $N$ countries that held land then are, and the highest and lowest are theirs; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
+				("DATE", w.Date(hour)), ("C", r.Country(tag)), ("N", CWikiWords.Figure(ranked.Count)))
+			: unranked.Count > 0
+			? w.Text(unranked.Count == 1 ? "WIKI_NOTE_FIGURES_ONE_LEFT_OUT" : "WIKI_NOTE_FIGURES_LEFT_OUT", unranked.Count == 1
+					? "On $DATE$, the record's last month counted, among the $N$ countries that held land then and had a government; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point. $LEFT$ is not ranked: its files declare no minister, so it has no government."
+					: "On $DATE$, the record's last month counted, among the $N$ countries that held land then and had a government; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point. $LEFT$ are not ranked: their files declare no minister, so they have no government.",
+				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)), ("LEFT", left))
+			: w.Text("WIKI_NOTE_FIGURES", "On $DATE$, the record's last month counted, among the $N$ countries that held land then; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
+				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)));
 		var section = new CWikiSection(w.Text("WIKI_STAT_FIGURES", "Beside the world"));
-		section.Blocks.Add(new CWikiBlock
-		{
-			Table = table,
-			Note = w.Text("WIKI_NOTE_FIGURES", "On $DATE$, the record's last month counted, among the $N$ countries that held land then; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point. A country a mod keeps for its own workings is ranked with the rest where it holds land: the game marks none apart.",
-				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(rows.Count))),
-		});
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = note });
 		page.Statistics.Add(section);
 	}
 }

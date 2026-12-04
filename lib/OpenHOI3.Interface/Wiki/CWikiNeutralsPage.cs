@@ -11,7 +11,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// The neutrals (<c>docs/mechanics/wiki.md</c>, section 4, <i>Topics</i>), <c>wiki://topic/neutrals</c>: of the countries that
 /// have held land, those never at war - in no war's sides, as the record told them joining and the game holds them - with
 /// their alliance and their neutrality in the first and last month counted; the last still at peace; and the day each of the
-/// others first went to war.
+/// others first went to war. A country with no government (<see cref="CWikiRanking"/>) is not counted, and the note says
+/// which was left out and why.
 /// </summary>
 public static class CWikiNeutralsPage
 {
@@ -28,11 +29,19 @@ public static class CWikiNeutralsPage
 		CPlaythroughTable months = r.T("country_month");
 		// Each country that held land in a month counted: its first and last month's rows.
 		var span = new Dictionary<string, (int First, int Last)>(StringComparer.Ordinal);
+		var unranked = new SortedSet<string>(StringComparer.Ordinal);
 		for (int row = 0; row < months.Count; row++)
 		{
 			string tag = r.Text(months[row, CWikiRecord.C(months, "country")]);
+			if (!CWikiRanking.Ranked(r, tag))
+			{
+				unranked.Add(tag);
+				continue;
+			}
 			span[tag] = span.TryGetValue(tag, out var s) ? (s.First, row) : (row, row);
 		}
+		// Who was left out, and why.
+		string leftOut = CWikiRanking.NotCounted(r, unranked);
 		var peace = new List<string>();
 		var entered = new List<(string Tag, long Hour, int War)>();
 		foreach (string tag in span.Keys)
@@ -55,7 +64,9 @@ public static class CWikiNeutralsPage
 
 		// The lead: how many have kept out of every war, and the last at peace.
 		var lead = new List<CWikiRun>();
-		lead.AddRange(Plain(w.Text("WIKI_NEUTRALS_LEAD", "Of the $N$ that have held land in this playthrough, $P$ never been at war. ",
+		lead.AddRange(Plain(w.Text(unranked.Count == 0 ? "WIKI_NEUTRALS_LEAD" : "WIKI_NEUTRALS_LEAD_GOVERNED", unranked.Count == 0
+				? "Of the $N$ that have held land in this playthrough, $P$ never been at war. "
+				: "Of the $N$ that have held land and had a government in this playthrough, $P$ never been at war. ",
 			("N", w.Counted(span.Count, "WIKI_N_COUNTRIES", "country", "countries")),
 			("P", peace.Count == 1 ? w.Text("WIKI_NEUTRALS_ONE_HAS", "one has") : w.Text("WIKI_NEUTRALS_N_HAVE", "$N$ have", ("N", w.CountNone(peace.Count)))))));
 		if (standing.Count == 1)
@@ -91,7 +102,7 @@ public static class CWikiNeutralsPage
 				table.Keys.Add(new IComparable[] { r.Country(tag), alliance, fromFirst ? n0 : -1, n1, status });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_NEVER_AT_WAR", "Never at war"));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_NEUTRALS", "Never at war: in no war's sides, as the record told countries joining and the game holds them. Neutrality on the first of the month, to a tenth of a point.") });
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_NEUTRALS", "Never at war: in no war's sides, as the record told countries joining and the game holds them. Neutrality on the first of the month, to a tenth of a point.") + leftOut });
 			page.Sections.Add(section);
 		}
 
@@ -108,7 +119,7 @@ public static class CWikiNeutralsPage
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_ENDS_OF_NEUTRALITY", "Into the war"));
 			section.Text(Plain(w.Text("WIKI_ENDS_OF_NEUTRALITY", "The day each of the others first went to war, the earliest first.")));
-			section.Blocks.Add(new CWikiBlock { Table = table });
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = peace.Count == 0 && leftOut.Length > 0 ? leftOut.TrimStart() : null });
 			page.Sections.Add(section);
 		}
 		return page;

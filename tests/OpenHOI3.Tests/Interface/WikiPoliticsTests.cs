@@ -91,6 +91,9 @@ public class WikiPoliticsTests
 		germany.Government["head_of_government"] = germany.Ministers[2];
 		germany.Government["armament_minister"] = germany.Ministers[5];
 		germany.Laws["economic_law"] = economy.Laws[2];
+		// Poland's and Switzerland's files declare a minister each: one that declares none is not ranked (CWikiRanking).
+		state.Country(Pol)!.Ministers[11] = new CMinister(11, "Ignacy Mościcki");
+		state.Country(Swi)!.Ministers[21] = new CMinister(21, "Giuseppe Motta");
 		foreach (CCountry country in state.Countries.Where(c => c.Tag != Ger))
 		{
 			country.Laws["economic_law"] = economy.Laws[0];

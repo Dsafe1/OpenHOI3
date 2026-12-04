@@ -107,6 +107,11 @@ public class WikiLifetimeTests
 			slovakia.Ministers[id] = new CMinister(id, name);
 		}
 		slovakia.Government["head_of_state"] = slovakia.Ministers[32];
+		// Every other country's files declare a minister too: one that declares none is not ranked (CWikiRanking).
+		foreach (CCountry country in state.Countries.Where(c => c.Tag != Slo))
+		{
+			country.Ministers[1] = new CMinister(1, country.Name + " minister");
+		}
 		var fallWeiss = new CWar("Fall Weiss");
 		fallWeiss.Attackers.AddRange(new[] { Ger, Slo, Sia });
 		fallWeiss.Defenders.AddRange(new[] { Fra, Can });
