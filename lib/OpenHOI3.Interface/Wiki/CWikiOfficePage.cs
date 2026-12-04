@@ -30,7 +30,7 @@ public static class CWikiOfficePage
 			Flag = tag,
 		};
 		bool cabinets = string.Equals(post, CWikiCountryPage.HeadOfGovernmentPost, System.StringComparison.OrdinalIgnoreCase);
-		bool startKnown = terms.Count > 0 && terms[0].From < 0;
+		bool startKnown = terms.Count > 0 && CWikiOffices.FirstKnown(r, country, terms[0]);
 		int people = terms.Select(t => t.Minister).Distinct().Count();
 
 		// "The post of Armament Minister of Germany has had four holders in this playthrough, three of them since the record began.

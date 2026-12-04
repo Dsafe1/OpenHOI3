@@ -576,9 +576,10 @@ public static class CWikiCountryPage
 
 		// A post that changed hands more than three times in a year is one entry: who held it in turn, and how often. The
 		// other appointments of a day are one entry, a minister given several posts named once: "Appointed Franz Seldte
-		// (Armament Minister), Benito Mussolini (Foreign Minister, Minister of Security)".
+		// (Armament Minister), Benito Mussolini (Foreign Minister, Minister of Security)". None the game made after an annexation.
 		var appointed = new List<int>();
-		foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code)
+		var standing = r.State.Country(new CCountryTag(tag));
+		foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => standing is null || CWikiOffices.Stood(r, standing, ministers.Hours[row]))
 			.GroupBy(row => (Post: r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiRecord.DateOf(ministers.Hours[row]).Year)))
 		{
 			var rows = postYear.ToList();

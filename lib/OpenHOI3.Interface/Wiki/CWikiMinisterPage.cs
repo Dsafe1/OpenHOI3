@@ -32,38 +32,36 @@ public static class CWikiMinisterPage
 	/// <summary>The posts a minister held: each its post, from when, until when (-1 still), in order.</summary>
 	public static List<(string Post, long From, long To)> Offices(CWikiRecord r, CCountry country, CMinister minister)
 	{
-		CPlaythroughTable ministers = r.T("minister");
-		int code = r.Record.Texts.Find(country.Tag.Value);
-		var rows = code == 0 ? new List<int>() : ministers.Where(CWikiRecord.C(ministers, "country"), code);
+		// His terms as each post's list of holders has them (CWikiOffices.Holders): begun no earlier than the country was
+		// formed, and none after it was annexed.
 		var held = new List<(string Post, long From, long To)>();
-		foreach (int row in rows.Where(row => ministers[row, CWikiRecord.C(ministers, "minister")] == minister.Id))
+		foreach (string post in CWikiOffices.Posts(r, country))
 		{
-			string post = r.Text(ministers[row, CWikiRecord.C(ministers, "post")]);
-			// Until the next taking of the same post, or still.
-			int next = rows.FirstOrDefault(other => other > row && r.Text(ministers[other, CWikiRecord.C(ministers, "post")]) == post, -1);
-			held.Add((post, ministers.Hours[row], next >= 0 ? ministers.Hours[next] : -1));
-		}
-		// A post whose first taking was from him: he held it as the record began (the column from 4 December 2026).
-		foreach (var first in rows.GroupBy(row => r.Text(ministers[row, CWikiRecord.C(ministers, "post")])).Select(g => g.First()))
-		{
-			if (ministers[first, CWikiRecord.C(ministers, "from")] == minister.Id && minister.Id != 0)
-			{
-				held.Add((r.Text(ministers[first, CWikiRecord.C(ministers, "post")]), -1, ministers.Hours[first]));
-			}
-		}
-		// A post he holds that the record never told him taking: he held it as the record began.
-		foreach ((string post, CMinister holder) in country.Government)
-		{
-			if (holder == minister && !held.Any(h => h.Post == post && h.To < 0))
-			{
-				bool takenLater = rows.Any(row => r.Text(ministers[row, CWikiRecord.C(ministers, "post")]) == post);
-				if (!takenLater)
-				{
-					held.Insert(0, (post, -1, -1));
-				}
-			}
+			held.AddRange(CWikiOffices.Holders(r, country, post).Where(t => t.Minister == minister.Id).Select(t => (post, t.From, t.To)));
 		}
 		return held.OrderBy(h => h.From).ToList();
+	}
+
+	/// <summary>
+	/// A country's government as its page's table gives it: the game's as it stands, or for a country annexed each post's
+	/// holder as it went - the game keeps choosing a government for a country gone, which was none of its own.
+	/// </summary>
+	public static List<(string Post, int Minister)> Government(CWikiRecord r, CCountry country)
+	{
+		long end = CWikiOffices.Ended(r, country, r.Record.Texts.Find(country.Tag.Value));
+		if (end < 0)
+		{
+			return country.Government.Select(p => (p.Key, p.Value.Id)).ToList();
+		}
+		var government = new List<(string Post, int Minister)>();
+		foreach (string post in country.Government.Keys)
+		{
+			if (CWikiOffices.Holders(r, country, post).LastOrDefault() is { } last && last.To == end)
+			{
+				government.Add((post, last.Minister));
+			}
+		}
+		return government;
 	}
 
 	public static CWikiPage? Build(CWikiRecord r, string id)
@@ -158,15 +156,16 @@ public static class CWikiMinisterPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		// The government now, his own post in bold: who he sits with.
-		if (country.Government.Count > 1)
+		// The government now, or as it went for a country annexed, his own post in bold: who he sits with.
+		var government = Government(r, country);
+		if (government.Count > 1)
 		{
 			var table = new CWikiTable { Fit = true };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_POST", "Post"), false), (w.Text("WIKI_COL_HOLDER", "Holder"), false) });
-			foreach ((string post, CMinister holder) in country.Government)
+			foreach ((string post, int holder) in government)
 			{
 				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)),
-					holder == minister ? new List<CWikiRun> { new(holder.Name, Bold: true) } : Minister(r, tag, holder.Id) }, false));
+					holder == minister.Id ? new List<CWikiRun> { new(minister.Name, Bold: true) } : Minister(r, tag, holder) }, false));
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_GOVERNMENT", "Government"));
 			section.Blocks.Add(new CWikiBlock { Table = table });
@@ -184,15 +183,9 @@ public static class CWikiMinisterPage
 		{
 			return Plain("–");
 		}
-		CPlaythroughTable ministers = r.T("minister");
-		int code = r.Record.Texts.Find(country.Tag.Value);
-		var rows = ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => r.Text(ministers[row, CWikiRecord.C(ministers, "post")]) == post).ToList();
-		int at = before ? rows.LastOrDefault(row => ministers.Hours[row] < hour, -1) : rows.FirstOrDefault(row => ministers.Hours[row] >= hour, -1);
-		// Before the first taking: the one it was taken from, where the record says (from 4 December 2026).
-		if (at < 0 && before && rows.Count > 0 && ministers.Hours[rows[0]] == hour && ministers[rows[0], CWikiRecord.C(ministers, "from")] is int was and not 0)
-		{
-			return Minister(r, country.Tag.Value, was);
-		}
-		return at < 0 ? Plain("–") : Minister(r, country.Tag.Value, ministers[at, CWikiRecord.C(ministers, "minister")]);
+		// The post's terms as its list of holders has them: the one that ended as his began, or began as his ended.
+		var terms = CWikiOffices.Holders(r, country, post);
+		CWikiTerm? next = before ? terms.LastOrDefault(t => t.To == hour) : terms.FirstOrDefault(t => t.From == hour);
+		return next is null ? Plain("–") : Minister(r, country.Tag.Value, next.Minister);
 	}
 }

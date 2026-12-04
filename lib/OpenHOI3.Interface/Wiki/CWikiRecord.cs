@@ -2340,4 +2340,47 @@ public sealed class CWikiRecord
 		return _firstHolders.TryGetValue(province, out string? held) ? held
 			: province > 0 && province < State.Provinces.Count ? State.Province(province).Controller?.Value ?? "" : "";
 	}
+
+	private Dictionary<string, long>? _formed;
+
+	/// <summary>
+	/// The hour a country came into being in play: the first change of owner that gave it land, read from the whole
+	/// record, for a country that owned none as the record began - each province's owner then the first change's "from",
+	/// or its owner now where it never changed. -1 for a country that owned land as the record began, or never owned any.
+	/// </summary>
+	public long Formed(string tag)
+	{
+		if (_formed is null)
+		{
+			var formed = new Dictionary<string, long>();
+			CPlaythroughTable t = Full("province_owner");
+			int province = C(t, "province"), from = C(t, "from"), to = C(t, "to");
+			var changed = new HashSet<int>();
+			var atStart = new HashSet<string>();
+			for (int row = 0; row < t.Count; row++)
+			{
+				if (changed.Add(t[row, province]))
+				{
+					atStart.Add(Text(t[row, from]));
+				}
+			}
+			for (int id = 1; id < State.Provinces.Count; id++)
+			{
+				if (!changed.Contains(id) && State.Province(id).Owner is { } owner)
+				{
+					atStart.Add(owner.Value);
+				}
+			}
+			for (int row = 0; row < t.Count; row++)
+			{
+				string gainer = Text(t[row, to]);
+				if (gainer.Length > 0 && !atStart.Contains(gainer))
+				{
+					formed.TryAdd(gainer, t.Hours[row]);
+				}
+			}
+			_formed = formed;
+		}
+		return _formed.TryGetValue(tag, out long hour) ? hour : -1;
+	}
 }

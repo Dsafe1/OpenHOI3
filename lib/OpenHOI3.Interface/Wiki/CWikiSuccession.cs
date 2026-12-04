@@ -67,8 +67,8 @@ public static class CWikiSuccession
 					continue;
 				}
 				List<CWikiRun>? before = i > 0 ? Minister(r, tag, terms[i - 1].Minister) : null;
-				// A first term not held from the start follows a holder the record does not know.
-				if (i == 0 && !CWikiOffices.FromStart(r, terms[i].From))
+				// A first term not held from the start, nor from its country's forming, follows a holder the record does not know.
+				if (i == 0 && !CWikiOffices.FirstKnown(r, country, terms[i]))
 				{
 					before = new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) };
 				}
