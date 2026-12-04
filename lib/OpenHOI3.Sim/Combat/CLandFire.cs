@@ -93,6 +93,9 @@ public static class CLandFire
 			$"mod={owner.Modifier[CUnitTotals.SoftAttack].Raw}/{owner.Modifier[CUnitTotals.HardAttack].Raw} events={owner.EventModifiers.Count}");
 
 		CDefines defines = state.Defines;
+		// The target's two chances to avoid a hit, read once for all the shots at it: neither changes within the hour.
+		long avoidMet = ChanceToAvoidMet(state, target);
+		long avoidBeyond = defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw;
 		for (; shots > 0 && !CCombatDamage.IsOutOfTheFight(target); shots--)
 		{
 			long organisationDice = defines[CManpower.MilitarySection, OrganisationDice].Raw;
@@ -107,8 +110,8 @@ public static class CLandFire
 			long stand = CUnitTotals.Sum(target, side.IsAttacker ? CUnitTotals.Defensiveness : CSubUnitStats.Toughness).Raw;
 			long defence = target.CombatDefence.Raw * target.LandingDefence.Raw / CFixedPoint.Scale * stand / CFixedPoint.Scale;
 			long usedBefore = target.DefencesUsed;
-			bool landed = Hits(state, target, defence);
-			CBattleTrace.Shot(state, combat, side, target, defence, usedBefore, landed);
+			bool landed = Hits(state, target, defence, avoidMet, avoidBeyond);
+			CBattleTrace.Shot(state, combat, side, defence, usedBefore, landed, target.DefencesUsed > usedBefore, avoidMet, avoidBeyond);
 			if (!landed)
 			{
 				continue;
@@ -140,7 +143,14 @@ public static class CLandFire
 	/// one more; a shot it can meet is judged by the better chance to avoid a hit, and
 	/// every shot after by the worse. Two draws of the game's generator.
 	/// </summary>
-	public static bool Hits(CGameState state, CUnit target, long defence)
+	public static bool Hits(CGameState state, CUnit target, long defence) =>
+		Hits(state, target, defence, ChanceToAvoidMet(state, target), state.Defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw);
+
+	/// <summary>
+	/// <see cref="Hits"/> with the target's two chances to avoid a hit already read: <paramref name="met"/>, a shot its
+	/// defence meets (<see cref="ChanceToAvoidMet"/>), and <paramref name="beyond"/>, one beyond it.
+	/// </summary>
+	public static bool Hits(CGameState state, CUnit target, long defence, long met, long beyond)
 	{
 		long slots = defence / CFixedPoint.Scale;
 		long part = defence % CFixedPoint.Scale * 100 / CFixedPoint.Scale;
@@ -152,17 +162,11 @@ public static class CLandFire
 		long avoid;
 		if (slots <= target.DefencesUsed)
 		{
-			avoid = state.Defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw;
+			avoid = beyond;
 		}
 		else
 		{
-			avoid = state.Defines[CManpower.MilitarySection, ChanceToAvoid].Raw;
-			// A land target's owner's technologies add their ground_defence_effiency, the original's spelling, to the better
-			// chance alone (reversing/findings/FINDINGS-combat.md, RollToHit; read on the listing 2026-11-21).
-			if (CMovementRules.IsLandUnit(target) && state.Country(target.Owner) is { } owner)
-			{
-				avoid += owner.Technology[GroundDefenceEfficiency].Raw;
-			}
+			avoid = met;
 			target.DefencesUsed++;
 		}
 		if (avoid > MostChanceToAvoid)
@@ -170,6 +174,21 @@ public static class CLandFire
 			avoid = MostChanceToAvoid;
 		}
 		return avoid / CFixedPoint.Scale <= state.Random.Next(100);
+	}
+
+	/// <summary>
+	/// The better chance to avoid a hit, a shot the target's defence meets: the define, and a land target's owner's
+	/// technologies' ground_defence_effiency, the original's spelling, added to it alone
+	/// (reversing/findings/FINDINGS-combat.md, RollToHit; read on the listing 2026-11-21).
+	/// </summary>
+	public static long ChanceToAvoidMet(CGameState state, CUnit target)
+	{
+		long met = state.Defines[CManpower.MilitarySection, ChanceToAvoid].Raw;
+		if (CMovementRules.IsLandUnit(target) && state.Country(target.Owner) is { } owner)
+		{
+			met += owner.Technology[GroundDefenceEfficiency].Raw;
+		}
+		return met;
 	}
 
 	/// <summary>
@@ -196,16 +215,14 @@ public static class CLandFire
 	/// beyond. A shot lands on a roll of a hundred at or above its chance to be avoided, cut to a whole per cent. For the
 	/// playthrough record's dice average; reads, and rolls nothing.
 	/// </summary>
-	public static long LandingChance(CGameState state, CUnit target, long defence, long usedBefore)
+	public static long LandingChance(CGameState state, CUnit target, long defence, long usedBefore) =>
+		LandingChance(defence, usedBefore, ChanceToAvoidMet(state, target), state.Defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw);
+
+	/// <summary><see cref="LandingChance"/> from the target's two chances to avoid a hit, as <see cref="Hits"/> was given them.</summary>
+	public static long LandingChance(long defence, long usedBefore, long met, long beyond)
 	{
 		long slots = defence / CFixedPoint.Scale;
 		long part = defence % CFixedPoint.Scale * 100 / CFixedPoint.Scale;
-		long met = state.Defines[CManpower.MilitarySection, ChanceToAvoid].Raw;
-		if (CMovementRules.IsLandUnit(target) && state.Country(target.Owner) is { } owner)
-		{
-			met += owner.Technology[GroundDefenceEfficiency].Raw;
-		}
-		long beyond = state.Defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw;
 		long landsMet = 100 - Math.Clamp(Math.Min(met, MostChanceToAvoid) / CFixedPoint.Scale, 0, 100);
 		long landsBeyond = 100 - Math.Clamp(Math.Min(beyond, MostChanceToAvoid) / CFixedPoint.Scale, 0, 100);
 		if (slots > usedBefore)

@@ -190,6 +190,28 @@ public class PlaythroughBattleAnalysisTests
 		Assert.Equal(3000, CLandFire.LandingChance(state, target, 2500, 1));
 		Assert.Equal(50 * 30 + 50 * 52, CLandFire.LandingChance(state, target, 2500, 2));
 		Assert.Equal(5200, CLandFire.LandingChance(state, target, 2500, 3));
+		// The land fire reads the target's two chances once for all its shots and hands them on: the same chance each time.
+		long met = CLandFire.ChanceToAvoidMet(state, target);
+		long beyond = state.Defines[CManpower.MilitarySection, CLandFire.ChanceToAvoidUndefended].Raw;
+		for (int used = 0; used <= 3; used++)
+		{
+			Assert.Equal(CLandFire.LandingChance(state, target, 2500, used), CLandFire.LandingChance(2500, used, met, beyond));
+		}
+	}
+
+	[Fact]
+	public void A_shot_rolled_with_its_chances_read_before_lands_as_one_that_reads_them()
+	{
+		CGameState one = Game(recorded: false), other = Game(recorded: false);
+		CUnit a = one.Country(Pol)!.Units[0], b = other.Country(Pol)!.Units[0];
+		long met = CLandFire.ChanceToAvoidMet(other, b);
+		long beyond = other.Defines[CManpower.MilitarySection, CLandFire.ChanceToAvoidUndefended].Raw;
+		for (int shot = 0; shot < 40; shot++)
+		{
+			Assert.Equal(CLandFire.Hits(one, a, 2500), CLandFire.Hits(other, b, 2500, met, beyond));
+			Assert.Equal(a.DefencesUsed, b.DefencesUsed);
+		}
+		Assert.Equal(one.Random.Draws, other.Random.Draws);
 	}
 
 	/// <summary>An hour with no battle fought in it: the record's look alone.</summary>

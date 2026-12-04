@@ -33,6 +33,21 @@ public static class CBattleTrace
 		}
 	}
 
+	/// <summary>
+	/// <see cref="Shot(CGameState, CCombat, CCombatSide, CUnit, long, long, bool)"/> as the land fire calls it, with what it
+	/// has already read: whether the shot was <paramref name="met"/> by the target's defence, and the target's two chances
+	/// to avoid a hit that <see cref="CLandFire.Hits(CGameState, CUnit, long, long, long)"/> was given - not read again for
+	/// every shot.
+	/// </summary>
+	public static void Shot(CGameState state, CCombat combat, CCombatSide side, long defence, long usedBefore, bool landed, bool met,
+		long avoidMet, long avoidBeyond)
+	{
+		if (CPlaythrough.IsRecording(state))
+		{
+			state.Playthrough.Analysis.Shot(combat, side, CLandFire.LandingChance(defence, usedBefore, avoidMet, avoidBeyond), met, landed);
+		}
+	}
+
 	/// <summary>The top of a land battle's hour, before its tactics.</summary>
 	public static void Hour(CGameState state, CCombat combat)
 	{
