@@ -74,11 +74,18 @@ public static class CWikiPaperDesk
 		return liberated || name == r.Words.Text("WIKI_FALL_OF", "Fall of $PLACE$", ("PLACE", place));
 	}
 
+	/// <summary>
+	/// The battles on land that became over in the hours (<see cref="CWikiRecord.BattleOverAt"/>): a battle is news once
+	/// no engagement could join it any more - up to a week after its last fighting, a month at a city in its first ninety
+	/// days, or at once where its ground changed hands - and is told in the issue of the week that was known, its words
+	/// still giving the day it ended. So an issue of a week gone by never gains or loses a battle as the game goes on.
+	/// </summary>
 	private static void Battles(CWikiRecord r, long from, long to, List<CWikiPaperStory> stories)
 	{
 		CPlaythroughTable ended = r.T("battle_ended");
 		var seen = new HashSet<int>();
-		foreach (int row in Rows(ended, from, to))
+		// A battle is over at most a city's lull after its last engagement ended: that engagement's row is in these hours.
+		foreach (int row in Rows(ended, from - CWikiRecord.SameCityBattleHours, to))
 		{
 			int engagement = ended[row, C(ended, "battle")];
 			if (!r.IsEngagement(engagement))
@@ -90,15 +97,15 @@ public static class CWikiPaperDesk
 			{
 				continue;
 			}
-			long end = r.BattleEnd(battle);
-			if (end < from || end >= to)
+			long known = r.BattleOverAt(battle);
+			if (known < from || known >= to)
 			{
 				continue;
 			}
 			int victor = r.Victor(battle);
 			var story = new CWikiPaperStory
 			{
-				Kind = EWikiPaperStory.Battle, Hour = end, Id = battle, Province = r.Eng(battle).Province, War = r.Eng(battle).War,
+				Kind = EWikiPaperStory.Battle, Hour = known, Id = battle, Province = r.Eng(battle).Province, War = r.Eng(battle).War,
 				Tier = CityTakenIn(r, battle, out _) ? CityTaken : Battle, Size = r.LandMenLost(battle),
 			};
 			if (victor != 0)

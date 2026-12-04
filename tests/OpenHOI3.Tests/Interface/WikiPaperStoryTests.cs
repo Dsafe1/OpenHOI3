@@ -55,9 +55,10 @@ public class WikiPaperStoryTests
 	/// three wars - Germany's with Poland begun on the 4th and entered by the United Kingdom on the 5th, Italy's ended by a
 	/// peace and Finland's by a release on the 8th - Denmark's surrender, Czechoslovakia annexed and Slovakia made a puppet,
 	/// Hungary joining the Axis, a Polish pocket formed at Mlawa and another destroyed at Kutno, the land battle of Mlawa won
-	/// by Germany, a German heavy cruiser sunk off Danzig - a type whose unit file marks it a capital ship, though its key
-	/// holds none of the words that once decided it - and a British destroyer sunk in another battle, and a raid on a British
-	/// convoy. The record begins on 1 September and the game is read on 1 October, past every battle's lull.
+	/// by Germany and the province taken, a German heavy cruiser sunk off Danzig - a type whose unit file marks it a capital
+	/// ship, though its key holds none of the words that once decided it - and a British destroyer sunk in another battle,
+	/// and a raid on a British convoy. The record begins on 1 September and the game is read on 1 October, past every
+	/// battle's lull.
 	/// </summary>
 	private static CGameState Week()
 	{
@@ -109,6 +110,8 @@ public class WikiPaperStoryTests
 		Row("pocket_started", Hour(5, 1), 2, pol, ger, 1, 2, 1, 3, 30_000, 0, (int)Hour(4));
 		Row("pocket_ended", Hour(9), 2, (int)EPocketEnd.Destroyed, 1, 3, 30_000);
 		Battle(11, ECombatKind.Land, 1, Hour(4), Hour(5), new[] { (ger, 1), (pol, 2) });
+		// Mlawa taken as the battle ended: it is over at once, not a week on, and told this week.
+		Row("province_controller", Hour(5), 1, pol, ger);
 		Battle(12, ECombatKind.Naval, 3, Hour(6), Hour(6, 4), new[] { (eng, 1), (ger, 2) });
 		Battle(13, ECombatKind.Naval, 4, Hour(7), Hour(7, 4), new[] { (ger, 1), (eng, 2) });
 		Row("brigade_created", Hour(4), 900, 90, ger, Of("heavy_cruiser"), Of("Blücher"));

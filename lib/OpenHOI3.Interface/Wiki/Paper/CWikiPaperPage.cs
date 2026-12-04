@@ -223,7 +223,7 @@ public static class CWikiPaperPage
 	}
 
 	/// <summary>
-	/// "From the fronts": the battles on land the week saw end, a row a war. A paper at war prints, for each war of its, the
+	/// "From the fronts": the battles on land the week told - those that became over in it, as the stories are - a row a war. A paper at war prints, for each war of its, the
 	/// battles its side won and the men its enemies lost in them all; one at war with nobody, each war's battles, how many
 	/// each side won, and the men both lost.
 	/// </summary>
@@ -235,7 +235,9 @@ public static class CWikiPaperPage
 		{
 			return null;
 		}
-		bool atWar = battles.Any(s => slant.AtWar(s.Hour) && (r.CampCountries(s.Id, 1).Any(t => slant.Friend(t, s.Hour)) || r.CampCountries(s.Id, 2).Any(t => slant.Friend(t, s.Hour))));
+		// Sides as each battle ended, not as it was told a week or more later: its war may have ended in the lull.
+		long Fought(CWikiPaperStory s) => r.BattleEnd(s.Id);
+		bool atWar = battles.Any(s => slant.AtWar(Fought(s)) && (r.CampCountries(s.Id, 1).Any(t => slant.Friend(t, Fought(s))) || r.CampCountries(s.Id, 2).Any(t => slant.Friend(t, Fought(s)))));
 		var table = new CWikiTable { Fit = true };
 		var section = new CWikiSection(w.Text("WIKI_PAPER_FRONTS", "From the fronts"));
 		if (atWar)
@@ -249,7 +251,7 @@ public static class CWikiPaperPage
 				bool ours = false;
 				foreach (CWikiPaperStory s in war)
 				{
-					int friendCamp = r.CampCountries(s.Id, 1).Any(t => slant.Friend(t, s.Hour)) ? 1 : r.CampCountries(s.Id, 2).Any(t => slant.Friend(t, s.Hour)) ? 2 : 0;
+					int friendCamp = r.CampCountries(s.Id, 1).Any(t => slant.Friend(t, Fought(s))) ? 1 : r.CampCountries(s.Id, 2).Any(t => slant.Friend(t, Fought(s))) ? 2 : 0;
 					if (friendCamp == 0)
 					{
 						continue;
@@ -266,7 +268,7 @@ public static class CWikiPaperPage
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_FRONTS_NOTE_AT_WAR",
-				"The battles on land of its wars that ended in the week to $DATE$, as the Wiki counts them: those won by $C$'s side, and the men the other side lost in all of them, a point of strength a hundred men.",
+				"The battles on land of its wars told in the week to $DATE$, as the Wiki counts them - a battle once it was over, which may be a week after its last fighting, or a month at a city: those won by $C$'s side, and the men the other side lost in all of them, a point of strength a hundred men.",
 				("DATE", w.Date(issue.Date)), ("C", r.TakesThe(slant.Tag) ? w.Text("WIKI_THE", "the") + " " + r.Country(slant.Tag) : r.Country(slant.Tag))) });
 			return table.Rows.Count > 0 ? section : null;
 		}
@@ -280,7 +282,7 @@ public static class CWikiPaperPage
 				int victor = r.Victor(s.Id);
 				if (victor != 0 && r.CampCountries(s.Id, victor).FirstOrDefault() is { } first)
 				{
-					_ = r.SideAt(war.Key, first, s.Hour) == 1 ? won1++ : won2++;
+					_ = r.SideAt(war.Key, first, Fought(s)) == 1 ? won1++ : won2++;
 				}
 			}
 			table.Rows.Add((new List<List<CWikiRun>> { War(r, war.Key), Plain(CWikiWords.Figure(war.Count())), Plain($"{won1}–{won2}"),
@@ -288,7 +290,7 @@ public static class CWikiPaperPage
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table });
 		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_FRONTS_NOTE",
-			"The battles on land that ended in the week to $DATE$, as the Wiki counts them. Won: those won by the side that declared the war, then by the other. Men lost: both sides', a point of strength a hundred men.",
+			"The battles on land told in the week to $DATE$, as the Wiki counts them - a battle once it was over, which may be a week after its last fighting, or a month at a city. Won: those won by the side that declared the war, then by the other. Men lost: both sides', a point of strength a hundred men.",
 			("DATE", w.Date(issue.Date))) });
 		return section;
 	}

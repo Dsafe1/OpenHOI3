@@ -11,7 +11,7 @@ public sealed class CWikiPaperStory
 {
 	public required EWikiPaperStory Kind { get; init; }
 
-	/// <summary>The hour it happened, or was told: a pocket's after its first week.</summary>
+	/// <summary>The hour it happened, or was told: a pocket's after its first week, a battle's once it was over.</summary>
 	public required long Hour { get; init; }
 
 	/// <summary>Its rank by kind, 1 the greatest (<see cref="CWikiPaperDesk"/>).</summary>

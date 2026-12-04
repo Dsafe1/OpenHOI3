@@ -85,14 +85,23 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   a month at a city in its first ninety days), or, on land, its province changed hands since. Until then its result,
   grade, end and news wait, as an engagement there next week would make it the same battle. Before, a battle was over
   the hour its last engagement ended: the vanilla game's Siege of Punakha read "ended in a Bhutanese victory, 13–29
-  April 1941" on 1 May, and went on 21 days later.
+  April 1941" on 1 May, and went on 21 days later. The hour it became over (`CWikiRecord.BattleOverAt`) hangs on the
+  record's rows alone, not on the hour it is read at, and is kept with the record, so a battle whose lull passes in
+  hours that write no row is over all the same (until 4 December 2026 a cache kept "not over" until the next row).
+- **The paper tells a battle in the issue of the week it became over**, not the week its fighting ended, its words
+  still giving the day it ended, and "From the fronts" counts the same battles, each by the sides as it ended. An issue of a week gone by so never gains or loses a battle as the game goes on. For a few
+  hours on 4 December 2026 a battle was dated by its last engagement and told only once over, so the current issue
+  never carried one and a back issue gained it up to a month later: BlackICE's British paper of 26 December 1944 lost
+  "Caen Holds" until Caen's lull ran out in January.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
 - **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`, by `CWikiRecord.Days`, which an
   encirclement's days and a siege's share): from the day its first
   engagement began to the day its last ended, both counted - "1–9 September" is nine days, a battle within one day one
   - wherever a page says it: the battle's own ("The battle ended on 9 September 1939, after nine days."), its list's
-  days, the longest battles' list and the main page's longest battle. Until 2026-12-02 the main page took whole days
+  days, the longest battles' list and the main page's longest battle. One not yet over, still fought or in its lull,
+  counts to today, as its dates "18 Nov 1941 – present" do (until 4 December 2026 to its last engagement's end: the
+  vanilla game's Bombing of Admiralty Islands read "18 Nov 1941 – present" beside 43 days on 1 January 1942, not 45). Until 2026-12-02 the main page took whole days
   of hours, rounded down, and the rest hours rounded up: the vanilla game to 1940's Second air attack on Mallorca lasted
   30 days on the main page and 31 on its own.
 - **Its victor**: on land, the attackers if a country of theirs took the province during it or two days after; while it

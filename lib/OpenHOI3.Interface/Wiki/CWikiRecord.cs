@@ -484,35 +484,57 @@ public sealed class CWikiRecord
 		? (cell ? Words.ShortSpan(c.Engagements[0].Start, c.Engagements.Max(e => e.End)) : Words.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End)))
 		: Words.OpenSpan(c.Engagements[0].Start, cell);
 
-	private readonly Dictionary<int, bool> _over = new();
-
 	/// <summary>
 	/// Whether a battle is over: none of its engagements still being fought, and none begun now could join it any more as
 	/// the battles are grouped - its lull since the last one ended is past (<see cref="SameBattleHours"/>, a city's
 	/// <see cref="SameCityBattleHours"/> in its first <see cref="LongBattleHours"/>), or, on land, its ground has changed
 	/// hands since. Until then it is in a lull, still being fought: its result, its grade and its end are not yet told.
 	/// </summary>
-	public bool BattleOver(int battle)
+	public bool BattleOver(int battle) => BattleOverAt(battle) <= Now;
+
+	private readonly Dictionary<int, long> _overAt = new();
+
+	/// <summary>
+	/// The hour a battle became over (<see cref="BattleOver"/>): the first hour at which its lull since its last engagement
+	/// ended is past, or, on land, its ground changed hands since - <see cref="long.MaxValue"/> while an engagement of it is
+	/// still being fought. It hangs on the record's rows alone, not on the hour the record is read at, so it is kept with
+	/// the record and holds at any hour: a battle whose lull passes in hours that write no row is over all the same once
+	/// <see cref="Now"/> reaches it; and what was over at an hour stays so, as no engagement may join a battle that is over.
+	/// </summary>
+	public long BattleOverAt(int battle)
 	{
-		if (_over.TryGetValue(battle, out bool over))
+		if (_overAt.TryGetValue(battle, out long at))
 		{
-			return over;
+			return at;
 		}
 		var engagements = EngagementsOf(battle);
 		if (engagements.Any(n => Eng(n).Ongoing))
 		{
-			over = false;
+			at = long.MaxValue;
 		}
 		else
 		{
 			CEngagement first = Eng(engagements[0]);
 			long end = engagements.Max(n => Eng(n).End);
 			long lull = first.Kind == ECombatKind.Land && IsCity(first.Province) ? SameCityBattleHours : SameBattleHours;
-			long window = Now - first.Start <= LongBattleHours ? lull : SameBattleHours;
-			over = Now >= end + window || (first.Kind == ECombatKind.Land && ControlOf(first.Province).Any(c => c.Hour >= end && c.Hour <= Now));
+			// Its lull is the longer only while the hour is within the battle's first LongBattleHours, so the first hour past
+			// it is the earlier of the end of that lull, where it falls within them, and of the ordinary lull after them.
+			long late = Math.Max(end + SameBattleHours, first.Start + LongBattleHours + 1);
+			at = end + lull - first.Start <= LongBattleHours ? Math.Min(end + lull, late) : late;
+			if (first.Kind == ECombatKind.Land)
+			{
+				foreach (var c in ControlOf(first.Province))
+				{
+					if (c.Hour >= end)
+					{
+						at = Math.Min(at, c.Hour);
+						break;
+					}
+				}
+			}
 		}
-		_over[battle] = over;
-		return over;
+		_overAt[battle] = at;
+		return at;
 	}
 
 	private Dictionary<int, List<(long Hour, string From, string To)>>? _control;
@@ -1583,9 +1605,10 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// How many days a battle lasted, as its dates are given: from the day its first engagement began to the day its last
-	/// ended, both counted - "1–9 September" is nine days, one fought within a day one. One still fought, to its latest so far.
+	/// ended, both counted - "1–9 September" is nine days, one fought within a day one. One not yet over - still fought, or
+	/// in its lull - to today, as its dates "18 Nov 1941 – present" give it.
 	/// </summary>
-	public long BattleDays(int battle) => Days(Eng(battle).Start, BattleEnd(battle));
+	public long BattleDays(int battle) => Days(Eng(battle).Start, BattleOver(battle) ? BattleEnd(battle) : Math.Max(Now, BattleEnd(battle)));
 
 	/// <summary>
 	/// How many days something lasted, as its dates are given: from the day of its first hour to the day of its last, both
@@ -2256,9 +2279,25 @@ public sealed class CWikiRecord
 	/// <summary>Every division, air wing and ship the playthrough lost, as the memorial tells them: read on first use, kept with the record.</summary>
 	public CWikiFallen Fallen => _fallen ??= new CWikiFallen(this);
 	private CWikiRecordBook? _book;
+	private long _bookNow;
 
-	/// <summary>The record book: careers year by year, streaks, rivals and the year's leaders, made on first use (<see cref="CWikiRecordBook"/>).</summary>
-	public CWikiRecordBook Book => _book ??= new CWikiRecordBook(this);
+	/// <summary>
+	/// The record book: careers year by year, streaks, rivals and the year's leaders, made on first use
+	/// (<see cref="CWikiRecordBook"/>) - and again when the hour has moved since, as each of its bouts holds whether its
+	/// battle was over then.
+	/// </summary>
+	public CWikiRecordBook Book
+	{
+		get
+		{
+			if (_book is null || _bookNow != Now)
+			{
+				_book = new CWikiRecordBook(this);
+				_bookNow = Now;
+			}
+			return _book;
+		}
+	}
 
 	private Stories.CWikiStories? _stories;
 

@@ -37,8 +37,8 @@ public class WikiPaperTests
 
 	/// <summary>
 	/// Germany at war with Poland, Sweden with nobody; a German division's attack on a Polish one at Mlawa on 1 September
-	/// 1939, won, the German losing 400 men and the Pole 900; then the clock four days on, past the issue of 3 September and
-	/// short of the next.
+	/// 1939, won, the German losing 400 men and the Pole 900; then the clock a week on, to the end of the battle's lull, so
+	/// that it is over on 8 September and news in the issue of 10 September.
 	/// </summary>
 	private static CGameState Mlawa()
 	{
@@ -91,6 +91,20 @@ public class WikiPaperTests
 	private static CWikiPage Paper(CGameState state, string tag) =>
 		new CWiki(Localise).Page(state, CWikiAddress.Parse($"wiki://paper/{tag}/1939-09-02")!.Value)!;
 
+	/// <summary>
+	/// The issue of 10 September, the week the battle at Mlawa became over - the clock moved to its day first where it is
+	/// short of it, as an issue is printed on its day.
+	/// </summary>
+	private static CWikiPage News(CGameState state, string tag)
+	{
+		long printed = (long)new CDate(1939, 9, 10).DayNumber * CGameState.HoursPerDay;
+		if (state.TotalHours < printed)
+		{
+			state.SetClock(printed);
+		}
+		return new CWiki(Localise).Page(state, CWikiAddress.Parse($"wiki://paper/{tag}/1939-09-10")!.Value)!;
+	}
+
 	[Fact]
 	public void Issues_fall_every_seventh_day_from_4_January_1936_and_any_day_opens_the_one_that_covers_it()
 	{
@@ -130,7 +144,7 @@ public class WikiPaperTests
 	[Fact]
 	public void The_winners_paper_prints_the_victory_with_the_enemys_losses_alone()
 	{
-		string text = Text(Paper(Mlawa(), "GER"));
+		string text = Text(News(Mlawa(), "GER"));
 		Assert.Contains("== ", text);
 		Assert.Contains("Mlawa", text.Split('\n').First(l => l.StartsWith("== ", StringComparison.Ordinal)));
 		Assert.Contains("900 men", text);
@@ -143,14 +157,52 @@ public class WikiPaperTests
 	public void The_losers_paper_leaves_the_battle_out_and_a_neutral_paper_prints_both_sides()
 	{
 		CGameState state = Mlawa();
-		string polish = Text(Paper(state, "POL"));
+		string polish = Text(News(state, "POL"));
 		Assert.DoesNotContain("Mlawa", polish);
 		Assert.DoesNotContain("== ", polish);
 
-		string swedish = Text(Paper(state, "SWE"));
+		string swedish = Text(News(state, "SWE"));
 		Assert.Contains("400 men", swedish);
 		Assert.Contains("900 men", swedish);
 		Assert.Contains("at war with no one", swedish);
+	}
+
+	[Fact]
+	public void A_battle_in_its_lull_counts_its_days_to_today_and_is_over_once_the_lull_passes_though_no_row_is_written()
+	{
+		CGameState state = Mlawa();
+		long over = state.TotalHours;
+		// Five days into its week's lull: still being fought, its days to today as its open dates give them.
+		state.SetClock(over - 2 * CGameState.HoursPerDay);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		int battle = r.AllBattles().Single();
+		Assert.False(r.BattleOver(battle));
+		Assert.Equal(over, r.BattleOverAt(battle));
+		Assert.EndsWith("– present", r.BattleDates(battle));
+		Assert.Equal(6, r.BattleDays(battle));
+		Assert.Contains(r.Book.CountryBouts("GER"), b => !b.Over);
+		// The same record read when the lull has passed, no row written since: over, its days to its end.
+		state.SetClock(over);
+		Assert.True(r.BattleOver(battle));
+		Assert.Equal(1, r.BattleDays(battle));
+		Assert.DoesNotContain(r.Book.CountryBouts("GER"), b => !b.Over);
+	}
+
+	[Fact]
+	public void A_battle_is_told_in_the_issue_of_the_week_it_became_over_and_a_back_issue_never_changes()
+	{
+		CGameState state = Mlawa();
+		// Fought on 1 September, over a week later: not in the issue of 3 September, but in that of 10 September, which
+		// still gives the day it ended.
+		string third = Text(Paper(state, "SWE"));
+		Assert.DoesNotContain("900 men", third);
+		string tenth = Text(News(state, "SWE"));
+		Assert.Contains("900 men", tenth);
+		Assert.Contains("MLAWA, 1 September — ", tenth);
+		// A month on, both issues read as they did.
+		state.SetClock(state.TotalHours + 30 * CGameState.HoursPerDay);
+		Assert.Equal(third, Text(Paper(state, "SWE")));
+		Assert.Equal(tenth, Text(News(state, "SWE")));
 	}
 
 	[Fact]
