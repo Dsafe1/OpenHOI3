@@ -902,6 +902,16 @@ its side's and what the other side took; with `unit=-N`, engagement N's rows. It
 section 8 (*A land battle's damage, the record's own*): no engagement with more dealt than taken, land battles 99.93% and
 99.89% of what was taken credited to the units that caused it.
 
+Then each division's battle losses beside its strength (2026-12-04): its stints - a `battle_unit` row, from joining an
+engagement to leaving it or the end - against the most it ever held at a month's turn (`unit_month`), how many lost more,
+or over a tenth, a quarter or a half of it; and its months refilled - the next turn's strength less this one's, plus the
+month's losses of every cause - by more than 1.2 times that most, past what reinforcement can bring. A loss counted twice,
+or a whole unit counted at each engagement, would show in both. BlackICE master's game to 1 January 1945
+(`"mod=BlackICE GitHub"`): 374,889 stints, 44 losing more than the division held at a turn (partisans and units made
+since the last turn), 28,036 over a tenth, 12,797 a quarter, 3,278 a half; 386,698 months, 3 refilled faster. The base
+game's to 1940: 4,681 stints, none over a quarter and seven over a tenth; 50,899 months, none. `playthrough.md`,
+section 8 (*A battle's men lost against the units' strength*).
+
 It ends with each war's countries and what each lost in the war's battles - men in land battles, a strength point a
 hundred, ships sunk, air strength, strength lost to bombing - and three counts that say whether the losses found their
 battles: the land battles whose units' losses, a hundred men a point, are their sides' own counts; the battles and

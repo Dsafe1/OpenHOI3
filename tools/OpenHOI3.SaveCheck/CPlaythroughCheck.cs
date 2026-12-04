@@ -98,6 +98,8 @@ internal static class CPlaythroughCheck
 		Console.WriteLine();
 		Conservation(state.Playthrough, args.FirstOrDefault(a => a.StartsWith("unit=", StringComparison.Ordinal)) is { } u && int.TryParse(u[5..], out int unit) ? unit : 0);
 		Console.WriteLine();
+		LossesAgainstStrength(state.Playthrough);
+		Console.WriteLine();
 
 		Questions(state.Playthrough);
 		Console.WriteLine();
@@ -429,6 +431,88 @@ internal static class CPlaythroughCheck
 				+ $" its side dealt {e[s * 5] / 1e6:N3}; the other side took {e[(1 - s) * 5 + 1] / 1000.0:N3}, lost {e[(1 - s) * 5 + 4] / 1000.0:N3};"
 				+ $" units {others.Count(o => o.Side == s + 1)} against {others.Count(o => o.Side != s + 1)}");
 		}
+	}
+
+	/// <summary>
+	/// Whether a division's battle losses fit its strength (2026-12-04): each <c>battle_unit</c> row - one stint of a
+	/// division in an engagement, from joining to leaving or the end - set beside the most the division ever held at a
+	/// month's turn (<c>unit_month</c>), and each month's refill - the next turn's strength less this one's, plus the month's
+	/// losses of every cause (<c>losses</c>) - beside the same. A loss counted twice, or a whole unit counted at each
+	/// engagement, would show as stints losing more than the unit held, or months refilled faster than reinforcement can
+	/// (a sixtieth of a brigade a day, twice that mobilised: <c>upkeep.md</c>, section 4).
+	/// </summary>
+	private static void LossesAgainstStrength(CPlaythrough record)
+	{
+		CPlaythroughTable created = record.TableNamed("unit_created")!, months = record.TableNamed("unit_month")!;
+		CPlaythroughTable losses = record.TableNamed("losses")!, units = record.TableNamed("battle_unit")!;
+		var divisions = new HashSet<int>();
+		for (int row = 0; row < created.Count; row++)
+		{
+			if (created[row, created.ColumnOf("kind")] == (int)OpenHOI3.Sim.Units.EUnitKind.Division)
+			{
+				divisions.Add(created[row, created.ColumnOf("unit")]);
+			}
+		}
+		var most = new Dictionary<int, long>();
+		var turns = new Dictionary<int, List<(long Hour, long Strength)>>();
+		for (int row = 0; row < months.Count; row++)
+		{
+			int unit = months[row, months.ColumnOf("unit")];
+			long strength = months[row, months.ColumnOf("strength")];
+			most[unit] = Math.Max(most.GetValueOrDefault(unit), strength);
+			if (!turns.TryGetValue(unit, out var list))
+			{
+				turns[unit] = list = new List<(long, long)>();
+			}
+			list.Add((months.Hours[row], strength));
+		}
+		int stints = 0, over = 0;
+		var shares = new List<double>();
+		for (int row = 0; row < units.Count; row++)
+		{
+			int unit = units[row, units.ColumnOf("unit")];
+			if (!divisions.Contains(unit) || most.GetValueOrDefault(unit) <= 0)
+			{
+				continue;
+			}
+			double share = units[row, units.ColumnOf("strength_lost")] / (double)most[unit];
+			stints++;
+			shares.Add(share);
+			if (share > 1)
+			{
+				over++;
+			}
+		}
+		Console.WriteLine($"divisions' stints in battle: {stints:N0}; losing more than the division ever held at a month's turn {over:N0};"
+			+ $" over a tenth of it {shares.Count(s => s > 0.1):N0}, a quarter {shares.Count(s => s > 0.25):N0}, a half {shares.Count(s => s > 0.5):N0}");
+		var lost = new Dictionary<(int, long), long>();
+		for (int row = 0; row < losses.Count; row++)
+		{
+			var key = (losses[row, losses.ColumnOf("unit")], (long)losses.Hours[row]);
+			lost[key] = lost.GetValueOrDefault(key) + losses[row, losses.ColumnOf("strength")];
+		}
+		int pairs = 0, fast = 0;
+		foreach ((int unit, var list) in turns)
+		{
+			if (!divisions.Contains(unit))
+			{
+				continue;
+			}
+			for (int i = 0; i + 1 < list.Count; i++)
+			{
+				if (list[i + 1].Hour - list[i].Hour > 31 * CGameState.HoursPerDay)
+				{
+					continue;
+				}
+				long refill = list[i + 1].Strength - list[i].Strength + lost.GetValueOrDefault((unit, list[i + 1].Hour));
+				pairs++;
+				if (refill * 10 > most[unit] * 12)
+				{
+					fast++;
+				}
+			}
+		}
+		Console.WriteLine($"divisions' months: {pairs:N0}; refilled by more than 1.2 times the most the division held {fast:N0}");
 	}
 
 	/// <summary>An hour of the game as its date and hour: "1936.5.3 14h".</summary>

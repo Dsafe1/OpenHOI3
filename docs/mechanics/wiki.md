@@ -95,7 +95,10 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
 - **Its losses**, by what lost them, whatever the battle: men for an army's units (a strength point is a hundred men,
   the game's own rule) - men lost to an air attack too; ships for fleets (`ship_sunk.battle`), with the damage in
   strength where none sank; air strength for wings. An engagement still being fought counts what its units have lost so
-  far, the record's open count.
+  far, the record's open count. A unit refitted and sent in again counts what it lost each time, so a long battle may
+  cost a side more men than it ever had there at once; a land battle's note says so (2026-12-04, when BlackICE's game to
+  1945 gave single battles of half a million: `playthrough.md`, section 8, *A battle's men lost against the units'
+  strength* - nothing counted twice, the Battle of Cattenom 66 stints of 57 units).
 - **Its commanders**: the game names a side's highest-ranked leader, a general under an air attack too; a page counts a
   leader only in a battle of his service - a general on land, an admiral at sea, an airman in the air.
 - **Its name** is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle over X", "Bombing of X" (`BOMBING_OF`),
@@ -1111,7 +1114,10 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   battles, or battles won, of any commander of his service (any unit of its group - army units, fleets, air units) that
   year, a tie bold for each; a unit's enemy men lost too. A commander's enemy men lost are his **whole side's** - every
   unit in the engagements he was in - so they are never bold and no leaderboard ranks commanders by them: in BlackICE's
-  game to 1945 a Japanese division's commander's came to 2.2 million, his corps' every battle counted.
+  game to 1945 a Japanese division's commander's came to 2.2 million, his corps' every battle counted. So are his men
+  lost, and over the **whole** of each engagement, not only while he was in it: in BlackICE's game to 1945 Förster of the
+  345. Infanterie-Division (mot) has 912,311, 636,974 of them in three battles of 1939 at the Maginot Line, where his own
+  division lost 20,273. The table's note says both (2026-12-04).
 - **Streaks and milestones** (trivia of a commander's and a unit's page): runs of battles won and of battles lost, among
   the battles over, **in the order they ended** (the same hour by start, then number); a battle lost ends a run of
   victories, one won a run of defeats, one **undecided neither adds to a run nor ends it**. The longest of each is told

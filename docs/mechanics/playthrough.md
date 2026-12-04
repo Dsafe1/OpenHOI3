@@ -546,6 +546,27 @@ every read of the game (`modwindows.md`):
   save (13.1 MB) holds 494 sides of land battles, 65 kB of the four tables and the open tallies - `battle_unit` 37 kB;
   BlackICE's 1937 save 160 kB (652 sides) and its 1938 save 362 kB of 42.0 MB (1,672 sides), 0.9% - its
   second year some 200 kB, `battle_factor` and `battle_day` the most of it, `battle_unit` 116 kB beside them.
+- **A battle's men lost against the units' strength** (2026-12-04), when BlackICE master's game to 1945 gave a German
+  divisional commander, Förster of the 345. Infanterie-Division (mot), 636,974 men lost in his three battles of 1939 and
+  single battles of half a million. Nothing is counted twice; the figures are the game's. `battle_unit` writes a row a
+  stint - a unit's time in an engagement, from joining to leaving or the end - with what it lost in that stint alone
+  (`tests/.../PlaythroughReturnTests.cs`: a division sent back in writes 60 and 45 points, not 60 and 105), and a land
+  brigade is never reinforced while in a battle (`upkeep.md`, section 4). The playthrough check sets each division's
+  stints and months beside its strength (`savecheck.md`): of BlackICE's 374,889 stints to 1945, 44 lost more than the
+  division ever held at a month's turn - partisans and brigades made since the last turn, under their full strength
+  then - and of 386,698 months 3 refilled by more than 1.2 times it; the base game's to 1940, 0 of 4,681 and 0 of 50,899.
+  Every land battle's units add up to the side's own count, 26,647 of 26,647. What makes the scale is how BlackICE
+  fights, played out by the AI: its infantry brigade of 90 points against Their Finest Hour's 30, its
+  `LAND_COMBAT_ORG_DAMAGE_MODIFIER` 0.8 against 7.5 and `LAND_COMBAT_STR_DAMAGE_MODIFIER` 0.16 against 0.6 - organisation
+  lasting some nine times as long for a quarter of the strength an hour, so a stint costs a larger share of the unit -
+  and divisions sent in again once refitted. The Battle of Cattenom, 17 September 1939 - 10 January 1940, an engagement
+  on the Maginot Line: 66 stints of 57 German, Hungarian and Italian units, 45 of them losing 40 points or more, the
+  median 51 - the 32. Infanterie-Division (128.8 points at full strength) three times, 58, 66 and 57 points, refilled
+  between at up to 61 points a month - 274,886 men, the side's own count to the man; the French fortress sector and
+  divisions lost 414. Haguenau's engagement of 9 October 1939 - 22 February 1940: 487,407 men in 105 stints of 69 units,
+  against 596. In the base game no stint of a division's lost a quarter of it, seven a tenth. Whether the original sends
+  men at a fortress line at this rate, and loses them at this ratio, is a question for the combat and the AI, not the
+  record.
 
 ## Not established
 

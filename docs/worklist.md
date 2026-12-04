@@ -2279,6 +2279,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
   the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
   **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
+- **BlackICE's assaults on the Maginot Line cost some 650 to 800 men for each one of the defenders'** (found 2026-12-04,
+  `playthrough.md`, section 8, *A battle's men lost against the units' strength*): in BlackICE master's game to 1945,
+  Cattenom 274,886 German, Hungarian and Italian men against 414 French over 115 days, Haguenau 487,407 against 596 -
+  the AI sending divisions in again once refitted. The record and the Wiki count it right; whether the original's land
+  combat at a fortress line of BlackICE's and its AI's choice to keep attacking give the same is not checked - a run of
+  the original over September 1939 in BlackICE, or a save of one, would say.
 - **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
   `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
   borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302

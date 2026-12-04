@@ -86,7 +86,7 @@ public static class CWikiCareer
 		CWikiCareerYear whole = book.Whole(bouts, leader: true, men);
 		table.Rows.Add((Total(w, whole, 2, men), true));
 		AddTable(r, page, table, men
-			? w.Text("WIKI_NOTE_CAREER_LEADER", "A battle is counted in the year it began; rank and skill as at the year's end. Men lost and enemy men lost: those of every unit of the side the commander fought on, in the land engagements the commander was in - a point of a brigade's strength is a hundred men - each year rounded once and the total from the exact figures. Bold: the most battles, or battles won, of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group))
+			? w.Text("WIKI_NOTE_CAREER_LEADER", "A battle is counted in the year it began; rank and skill as at the year's end. Men lost and enemy men lost: those of every unit of the side the commander fought on, over the whole of each land engagement the commander was in, not only while the commander was there; a unit refitted and sent in again counts its losses each time. A point of a brigade's strength is a hundred men; each year is rounded once and the total taken from the exact figures. Bold: the most battles, or battles won, of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group))
 			: w.Text("WIKI_NOTE_CAREER_LEADER_SHORT", "A battle is counted in the year it began; rank and skill as at the year's end. Bold: the most of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group)));
 		AddStreaks(r, page, bouts, r.Leader(id), person: true);
 	}
