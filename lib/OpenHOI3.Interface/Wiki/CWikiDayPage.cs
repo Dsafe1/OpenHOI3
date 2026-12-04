@@ -262,6 +262,18 @@ public static class CWikiDayPage
 			page.Lead.Add(CWikiRun.Plain(" " + w.Text(today ? "WIKI_DAY_QUIET_TODAY" : "WIKI_DAY_QUIET", today ? "Nothing the record keeps has happened on it yet." : "Nothing the record keeps happened on it.")));
 		}
 
+		AddEvents(r, page, entries);
+		AddBattles(r, page, begun, over, menLost);
+		AddHands(r, page, hands, changed, today);
+		AddLost(r, page, lost, removed);
+		return page;
+	}
+
+	/// <summary>The day's events in a timeline, by the hour.</summary>
+	private static void AddEvents(CWikiRecord r, CWikiPage page, List<(long Hour, List<CWikiRun> Runs)> entries)
+	{
+		CWikiWords w = r.Words;
+		const long H = CGameState.HoursPerDay;
 		// Events, by the hour.
 		if (entries.Count > 0)
 		{
@@ -271,7 +283,12 @@ public static class CWikiDayPage
 			section.Blocks.Add(new CWikiBlock { Timeline = timeline });
 			page.Sections.Add(section);
 		}
+	}
 
+	/// <summary>The battles begun on the day and those ended on it, each a table.</summary>
+	private static void AddBattles(CWikiRecord r, CWikiPage page, List<int> begun, List<int> over, long menLost)
+	{
+		CWikiWords w = r.Words;
 		// Battles: begun, the bloodiest first, and ended.
 		if (begun.Count + over.Count > 0)
 		{
@@ -306,7 +323,12 @@ public static class CWikiDayPage
 			}
 			page.Sections.Add(section);
 		}
+	}
 
+	/// <summary>The provinces that changed hands on the day, by who took them from whom.</summary>
+	private static void AddHands(CWikiRecord r, CWikiPage page, List<(string To, string From, List<int> Provinces)> hands, int changed, bool today)
+	{
+		CWikiWords w = r.Words;
 		// The provinces that changed hands: a row a taker and a giver, its provinces, the most valuable named.
 		if (hands.Count > 0)
 		{
@@ -329,7 +351,12 @@ public static class CWikiDayPage
 				"Each change of control, by the country that took the province and the one that held it; a province taken twice that day counts in both rows. Foremost: its province of most victory points.") });
 			page.Sections.Add(section);
 		}
+	}
 
+	/// <summary>The divisions, wings and fleets lost on the day.</summary>
+	private static void AddLost(CWikiRecord r, CWikiPage page, List<int> lost, CPlaythroughTable removed)
+	{
+		CWikiWords w = r.Words;
 		// The units lost, divisions first.
 		if (lost.Count > 0)
 		{
@@ -347,7 +374,6 @@ public static class CWikiDayPage
 				"Losses as the memorial counts them: not units merged, disbanded or removed by an event, nor a rising's units as it ends.") });
 			page.Sections.Add(section);
 		}
-		return page;
 	}
 
 	/// <summary>The names a list gives before "and so many others".</summary>
