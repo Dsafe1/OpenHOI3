@@ -102,7 +102,13 @@ public static class CWikiNeutralsPage
 				table.Keys.Add(new IComparable[] { r.Country(tag), alliance, fromFirst ? n0 : -1, n1, status });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_NEVER_AT_WAR", "Never at war"));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_NEUTRALS", "Never at war: in no war's sides, as the record told countries joining and the game holds them. Neutrality on the first of the month, to a tenth of a point.") + leftOut });
+			// How it is counted, behind a "[?]"; a country left out, printed.
+			section.Blocks.Add(new CWikiBlock
+			{
+				Table = table,
+				Hint = w.Text("WIKI_NOTE_NEUTRALS", "Never at war: in no war's sides, as the record told countries joining and the game holds them. Neutrality on the first of the month, to a tenth of a point."),
+				Note = leftOut.Length > 0 ? leftOut.TrimStart() : null,
+			});
 			page.Sections.Add(section);
 		}
 

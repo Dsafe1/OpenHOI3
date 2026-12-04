@@ -111,9 +111,11 @@ public class WikiRankingTests
 		Assert.Equal(new[] { "50", "2nd of 2", "Germany (100)", "Poland (50)" }, ic.Skip(1).Select(Says));
 		var unity = block.Table!.Rows.Single(row => Says(row.Cells[0]) == "National unity").Cells;
 		Assert.Equal(new[] { "60.0%", "2nd of 2", "Germany (70.0%)", "Poland (60.0%)" }, unity.Skip(1).Select(Says));
+		// How it is counted behind a "[?]"; who is left out, printed.
 		Assert.Equal("On 1 February 1938, the record's last month counted, among the 2 countries that held land then and had a government; a figure several share, "
 			+ "they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; "
-			+ "national unity to a tenth of a point. Helper is not ranked: its files declare no minister, so it has no government.", block.Note);
+			+ "national unity to a tenth of a point.", block.Hint);
+		Assert.Equal("Helper is not ranked: its files declare no minister, so it has no government.", block.Note);
 	}
 
 	[Fact]
@@ -123,8 +125,9 @@ public class WikiRankingTests
 		CWikiBlock block = Page(state, wiki, "wiki://country/HLP").Statistics.Single(s => s.Heading == "Beside the world").Blocks[0];
 		var ic = block.Table!.Rows.Single(row => Says(row.Cells[0]) == "Industrial capacity").Cells;
 		Assert.Equal(new[] { "1", "Not ranked", "Germany (100)", "Poland (50)" }, ic.Skip(1).Select(Says));
-		Assert.StartsWith("On 1 February 1938, the record's last month counted. Helper is not ranked: its files declare no minister, so it has no government. "
-			+ "The other 2 countries that held land then are, and the highest and lowest are theirs;", block.Note);
+		Assert.Equal("Helper is not ranked: its files declare no minister, so it has no government.", block.Note);
+		Assert.StartsWith("On 1 February 1938, the record's last month counted. The other 2 countries that held land then are ranked, and the highest and lowest are theirs;",
+			block.Hint);
 	}
 
 	[Fact]
@@ -141,7 +144,8 @@ public class WikiRankingTests
 		CWikiPage race = Page(state, wiki, "wiki://topic/mobilisation");
 		CWikiBlock table = race.Sections.Single().Blocks[0];
 		Assert.Equal(new[] { "Germany" }, table.Table!.Rows.Select(row => Says(row.Cells[0])));
-		Assert.EndsWith(" Helper is not counted: its files declare no minister, so it has no government.", table.Note);
+		Assert.Equal("Helper is not counted: its files declare no minister, so it has no government.", table.Note);
+		Assert.StartsWith("The day each country first held each law", table.Hint);
 
 		CWikiTable countries = Page(state, wiki, "wiki://countries").Sections.Single().Blocks.Single().Table!;
 		Assert.Contains("Helper", countries.Keys.Select(k => (string)k[0]));

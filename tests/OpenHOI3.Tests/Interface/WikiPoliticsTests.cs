@@ -242,8 +242,12 @@ public class WikiPoliticsTests
 		CWikiPage page = Page(state, wiki, "wiki://topic/neutrals");
 		Assert.Equal("Of the three countries that have held land in this playthrough, one has never been at war. Switzerland is the last country still holding land that has never gone to war.",
 			Says(page.Lead));
-		var peace = page.Sections.Single(s => s.Heading == "Never at war").Blocks[0].Table!;
+		CWikiBlock never = page.Sections.Single(s => s.Heading == "Never at war").Blocks[0];
+		var peace = never.Table!;
 		Assert.Equal(new[] { "Switzerland", "–", "95.0", "95.0 (February 1938)", "Holds land" }, Assert.Single(peace.Rows).Cells.Select(Says));
+		// How it is counted behind a "[?]"; nothing left out, nothing printed.
+		Assert.StartsWith("Never at war: in no war's sides", never.Hint);
+		Assert.Null(never.Note);
 		var into = page.Sections.Single(s => s.Heading == "Into the war").Blocks.Single(b => b.Table is not null).Table!;
 		Assert.Equal(new[] { "Germany", "Poland" }, into.Rows.Select(row => Says(row.Cells[0])));
 	}

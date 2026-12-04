@@ -170,7 +170,9 @@ public static class CWikiMobilisationPage
 		section.Blocks.Add(new CWikiBlock
 		{
 			Table = table,
-			Note = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; Formed, held from the day a country formed in play came into being; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)) + leftOut,
+			// How the table reads, behind a "[?]"; a country left out, printed.
+			Hint = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; Formed, held from the day a country formed in play came into being; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)),
+			Note = leftOut.Length > 0 ? leftOut.TrimStart() : null,
 		});
 		page.Sections.Add(section);
 		return page;

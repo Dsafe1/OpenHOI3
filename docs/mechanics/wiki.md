@@ -288,8 +288,11 @@ divisions lost at sea now print it only where a division has no carrier; the win
 holds no ship hit, saying so without guessing why ("none was made, or the record was begun before the Wiki kept them");
 the aces, whose table is drawn only where some wing reached the mark, and the shipwrecks' trivia, whose "hit" is told
 only where a ship was, not at all. Wording that pointed at a note "below" or "above" was put right (an ungraded
-victory "meets none of the rules for a grade"). Left printed for another round, their pages being changed beside this:
-the mobilisation's, the neutrals' and a country's figures' notes, and the siege's and the paper's sections of rules.
+victory "meets none of the rules for a grade"). The mobilisation's, the neutrals' and a country's figures' notes,
+left printed at first as their pages were changed beside this, were split the same day: how each is counted a hint,
+"Helper is not ranked: its files declare no minister, so it has no government." (or "not counted") printed, and
+nothing printed where no country is left out. Left printed for another round: the siege's and the paper's sections of
+rules.
 
 **Where a hint shows.** The window (section 5, *Hints*) draws the marker and its text on hover; a click pins it,
 printed where its note stood - a section's after its blocks, a block's under it before its printed note, a run's under

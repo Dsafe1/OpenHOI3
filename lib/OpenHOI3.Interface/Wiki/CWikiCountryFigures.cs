@@ -80,18 +80,24 @@ public static class CWikiCountryFigures
 		}
 		// What was left out is named, and why: a country with no government is not ranked.
 		string left = w.And(unranked.Select(r.Country));
-		string note = !mineRanked
-			? w.Text("WIKI_NOTE_FIGURES_NOT_RANKED", "On $DATE$, the record's last month counted. $C$ is not ranked: its files declare no minister, so it has no government. The other $N$ countries that held land then are, and the highest and lowest are theirs; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
-				("DATE", w.Date(hour)), ("C", r.Country(tag)), ("N", CWikiWords.Figure(ranked.Count)))
+		// How it is counted, behind a "[?]"; who is not ranked, printed: a reader must see a country missing from the ranks.
+		string hint = !mineRanked
+			? w.Text("WIKI_HINT_FIGURES_NOT_RANKED", "On $DATE$, the record's last month counted. The other $N$ countries that held land then are ranked, and the highest and lowest are theirs; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
+				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)))
 			: unranked.Count > 0
-			? w.Text(unranked.Count == 1 ? "WIKI_NOTE_FIGURES_ONE_LEFT_OUT" : "WIKI_NOTE_FIGURES_LEFT_OUT", unranked.Count == 1
-					? "On $DATE$, the record's last month counted, among the $N$ countries that held land then and had a government; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point. $LEFT$ is not ranked: its files declare no minister, so it has no government."
-					: "On $DATE$, the record's last month counted, among the $N$ countries that held land then and had a government; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point. $LEFT$ are not ranked: their files declare no minister, so they have no government.",
-				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)), ("LEFT", left))
+			? w.Text("WIKI_HINT_FIGURES_LEFT_OUT", "On $DATE$, the record's last month counted, among the $N$ countries that held land then and had a government; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
+				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)))
 			: w.Text("WIKI_NOTE_FIGURES", "On $DATE$, the record's last month counted, among the $N$ countries that held land then; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
 				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)));
+		string? note = !mineRanked
+			? w.Text("WIKI_NOTE_FIGURES_NOT_RANKED", "$C$ is not ranked: its files declare no minister, so it has no government.", ("C", r.Country(tag)))
+			: unranked.Count == 1
+			? w.Text("WIKI_NOTE_FIGURES_ONE_LEFT_OUT", "$LEFT$ is not ranked: its files declare no minister, so it has no government.", ("LEFT", left))
+			: unranked.Count > 1
+			? w.Text("WIKI_NOTE_FIGURES_LEFT_OUT", "$LEFT$ are not ranked: their files declare no minister, so they have no government.", ("LEFT", left))
+			: null;
 		var section = new CWikiSection(w.Text("WIKI_STAT_FIGURES", "Beside the world"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = note });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = hint, Note = note });
 		page.Statistics.Add(section);
 	}
 }
