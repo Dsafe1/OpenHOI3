@@ -7,6 +7,7 @@ using OpenHOI3.Interface.Wiki.Stories;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
@@ -48,9 +49,12 @@ public class WikiStoriesTests
 	/// to 9,000 with its brigades unchanged, and retakes Kiev on day 102, 90 days later; Kiev changes hands twice more. The
 	/// 2. Panzer-Division (30) wins four battles at Minsk, loses the fifth and is destroyed two days after. A German
 	/// submarine sinks the battleship Marat; the battleship Oktyabrskaya Revolutsiya is hit in twenty battles and never
-	/// sunk. A Minsk pocket holds the last month of the year.
+	/// sunk. A Minsk pocket holds the last month of the year. With <paramref name="more"/>: two more campaigns of four battles
+	/// each at Minsk - from day 180 and from day 280 - the 1. Panzer-Division against the 7th Rifle Division, every one won by
+	/// Germany's Hoth against Kuznetsov; and Kiev, a place of victory points, held in a pocket from day 15 to
+	/// day 60 and destroyed, a siege of 46 days.
 	/// </summary>
-	private static CGameState Game(int returnDay = 102, long lowStrength = 8_000)
+	private static CGameState Game(int returnDay = 102, long lowStrength = 8_000, bool more = false)
 	{
 		var battleship = new CSubUnitType("battleship", EUnitBranch.Naval);
 		battleship.Flags["capital"] = true;
@@ -61,7 +65,7 @@ public class WikiStoriesTests
 			{
 				new CProvince(0, "", isSea: false),
 				new CProvince(1, "Berlin", isSea: false) { Owner = Ger, Controller = Ger },
-				new CProvince(2, "Kiev", isSea: false) { Owner = Sov, Controller = Sov },
+				new CProvince(2, "Kiev", isSea: false) { Owner = Sov, Controller = Sov, Points = more ? 10 : 0 },
 				new CProvince(3, "Minsk", isSea: false) { Owner = Sov, Controller = Sov },
 				new CProvince(4, "Black Sea", isSea: true),
 			},
@@ -85,7 +89,8 @@ public class WikiStoriesTests
 		var rows = new List<(string Table, long Hour, int[] Figures)>();
 		void Row(string table, long hour, params int[] figures) => rows.Add((table, hour, figures));
 		int ger = Of("GER"), sov = Of("SOV");
-		void Battle(int number, ECombatKind kind, int province, long from, long to, int winner, (int Unit, int Owner, int Side)[] units, int weather = 0, int night = 0)
+		void Battle(int number, ECombatKind kind, int province, long from, long to, int winner, (int Unit, int Owner, int Side)[] units, int weather = 0, int night = 0,
+			int attackerLeader = 0, int defenderLeader = 0)
 		{
 			Row("battle_started", from, number, (int)kind, province, 30_000, 20_000, weather, 0, 0, 0, night, 0, 100, 100);
 			foreach (int country in units.Select(u => u.Owner).Distinct())
@@ -96,7 +101,7 @@ public class WikiStoriesTests
 			{
 				Row("battle_unit", to, number, u.Unit, u.Owner, u.Side, 0, 0, 0, 0, 0, 100);
 			}
-			Row("battle_ended", to, number, (int)kind, province, 0, 0, winner, 0, 0, 1, weather, 0, night);
+			Row("battle_ended", to, number, (int)kind, province, attackerLeader, defenderLeader, winner, 0, 0, 1, weather, 0, night);
 		}
 
 		Row("unit_created", Day(0), 10, sov, (int)EUnitKind.Division, 2, Of("infantry_brigade"), Of("7th Rifle Division"), 0);
@@ -143,6 +148,23 @@ public class WikiStoriesTests
 
 		// The Minsk pocket, formed on day 330 and holding.
 		Row("pocket_started", Day(337), 1, sov, ger, 1, 3, 1, 2, 20_000, 0, (int)Day(330));
+
+		if (more)
+		{
+			state.Leaders[7001] = new CLeader(7001) { Name = "Hoth", Rank = 1, Type = ELeaderType.Land };
+			state.Leaders[7002] = new CLeader(7002) { Name = "Kuznetsov", Rank = 1, Type = ELeaderType.Land };
+			for (int campaign = 0; campaign < 2; campaign++)
+			{
+				for (int i = 0; i < 4; i++)
+				{
+					int start = 180 + 100 * campaign + 10 * i;
+					Battle(301 + 4 * campaign + i, ECombatKind.Land, 3, Day(start), Day(start + 1), 1, new[] { (20, ger, 1), (10, sov, 2) },
+						attackerLeader: 7001, defenderLeader: 7002);
+				}
+			}
+			Row("pocket_started", Day(20), 2, sov, ger, 1, 2, 1, 3, 30_000, 0, (int)Day(15));
+			Row("pocket_ended", Day(60), 2, (int)EPocketEnd.Destroyed, 1, 3, 30_000);
+		}
 
 		foreach (var row in rows.OrderBy(r => r.Hour))
 		{
@@ -198,6 +220,62 @@ public class WikiStoriesTests
 		Assert.Contains("It is the only ship of its type the record has seen sunk by a ship of the type Submarine.", Says(CWikiStoryPage.Paragraph(sunk)));
 		CWikiStory afloat = One(state, "afloat");
 		Assert.Equal("the Oktyabrskaya Revolutsiya (Battleship) was hit in 20 battles and never sunk", Says(afloat.Hook));
+	}
+
+	[Fact]
+	public void A_division_in_every_campaign_of_a_war_is_told_while_the_war_goes_on()
+	{
+		CGameState state = Game(more: true);
+		var found = Record(state).Stories.Found.Single(p => p.Key.Key == "campaigns").Value;
+		// The 1. Panzer-Division fought in each campaign too; the Minsk Rifles and the 2. Panzer-Division in the first alone.
+		Assert.Equal(new[] { "The 7th Rifle Division in the Barbarossa", "The 1. Panzer-Division in the Barbarossa" }, found.Select(s => s.Title).OrderByDescending(t => t));
+		CWikiStory story = found.Single(s => s.Title.StartsWith("The 7th", StringComparison.Ordinal));
+		Assert.True(story.Open);
+		Assert.Equal("the 7th Rifle Division has fought in all three campaigns of the Barbarossa", Says(story.Hook));
+		Assert.Contains("It is one of two divisions to have done so.", Says(CWikiStoryPage.Paragraph(story)));
+		// Without the later campaigns the war has one, and no division is told.
+		Assert.Empty(Record(Game()).Stories.Found.Single(p => p.Key.Key == "campaigns").Value);
+	}
+
+	[Fact]
+	public void A_commander_who_beat_one_opponent_in_every_meeting_is_a_sweep()
+	{
+		CWikiStory story = One(Game(more: true), "sweeps");
+		Assert.Equal("Hoth against Kuznetsov", story.Title);
+		Assert.Equal("Hoth beat Kuznetsov in all eight of their meetings in battle", Says(story.Hook));
+		Assert.Empty(Record(Game()).Stories.Found.Single(p => p.Key.Key == "sweeps").Value);
+	}
+
+	[Fact]
+	public void The_longest_siege_ended_is_told_and_a_pocket_still_holding_is_developing()
+	{
+		CGameState state = Game(more: true);
+		CWikiStory siege = One(state, "sieges");
+		Assert.Equal("Longest siege of the playthrough", siege.Title);
+		Assert.Contains("The only siege of the playthrough to have ended is the ", Says(CWikiStoryPage.Paragraph(siege)));
+		Assert.Contains("which lasted 46 days", Says(CWikiStoryPage.Paragraph(siege)));
+		// The Minsk pocket, at a place of no victory points, is a pocket holding and no siege; the longest ended is the siege's.
+		CWikiStory pocket = Record(state).Stories.Found.Single(p => p.Key.Key == "pockets").Value.Single();
+		Assert.True(pocket.Open);
+		long days = CWikiRecord.Days(Day(330), state.TotalHours);
+		Assert.Equal($"Minsk pocket: two divisions cut off for {days} days; the longest lasted 46", Says(pocket.Developing!));
+	}
+
+	[Fact]
+	public void The_stories_index_lists_each_pattern_and_a_patterns_page_its_stories()
+	{
+		CGameState state = Game(more: true);
+		CWiki wiki = Wiki();
+		CWikiPage index = wiki.Page(state, CWikiAddress.Parse("wiki://stories")!.Value)!;
+		Assert.Equal("Stories of the playthrough", index.Title);
+		Assert.EndsWith("match so far.", Says(index.Lead));
+		var headings = index.Sections.Select(s => s.Heading).ToList();
+		foreach (string name in new[] { "Divisions in every campaign of a war", "Commanders who beat one opponent every time", "The longest siege" })
+		{
+			Assert.Contains(name, headings);
+		}
+		CWikiPage sweeps = wiki.Page(state, CWikiAddress.Parse("wiki://stories/sweeps")!.Value)!;
+		Assert.Equal("Commanders who beat one opponent every time", sweeps.Title);
 	}
 
 	[Fact]
