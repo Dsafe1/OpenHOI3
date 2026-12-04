@@ -257,4 +257,14 @@ public class PlaythroughLandDealtTests
 		loaded.Playthrough.BattleEnded(loaded, open);
 		Assert.Equal(55 * CBattleDamage.Fine, Dealt(loaded).Single(p => p.Key.Unit == 1).Value);
 	}
+
+	[Fact]
+	public void A_save_made_with_the_record_turned_off_writes_no_block_to_claim_its_land_damage()
+	{
+		CGameState state = Game();
+		Assert.Contains("land_dealt", Save(state));
+		// The tool's noplaythrough: the record kept nothing, so the save claims nothing - no land_dealt, no tallies.
+		state.Playthrough.TurnedOff = true;
+		Assert.Equal("", Save(state));
+	}
 }

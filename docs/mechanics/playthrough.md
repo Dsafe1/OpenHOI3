@@ -379,7 +379,10 @@ every read of the game (`modwindows.md`):
   rows keep that. A land battle a save from before had open (no `land_dealt` in its open part) writes the game's count
   at its end, as it would have: what was dealt in it before the save only the game kept. So does every land battle
   open in a save with no record's block at all. A save made while such a battle is still fought lists it
-  (`legacy_land`, by number), so that a second save and load leaves it so.
+  (`legacy_land`, by number), so that a second save and load leaves it so. A save of a game whose record is turned off
+  (the tool's `noplaythrough`) writes no block (`CSavePlaythrough.Write`, 4 December 2026): before, it wrote one
+  claiming `land_dealt` and the battles' tallies it never kept, and a recording game loaded from it wrote part of each
+  open battle as if whole.
 - **Troops carried by a fleet merged into another**: the passengers go with it unseen (section 2); and a passenger
   aboard as the record began has no boarding.
 - **Tonnage**: not in the game; convoys are counted in ships.

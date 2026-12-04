@@ -60,9 +60,14 @@ public static class CSavePlaythrough
 	/// </summary>
 	private const string OpenShipsHitKey = "open_ships_hit";
 
+	/// <summary>
+	/// The record's block, in an enhanced game that records: none where the record is turned off (the tool's
+	/// <c>noplaythrough</c>), which kept no land damage and none of the tallies the block would claim - loaded into a
+	/// recording game, such a save's open battles are those of a save with no block (<c>playthrough.md</c>, section 7).
+	/// </summary>
 	public static void Write(CSaveTextWriter writer, CGameState state)
 	{
-		if (!state.Rules.Enhanced)
+		if (!CPlaythrough.IsRecording(state))
 		{
 			return;
 		}
