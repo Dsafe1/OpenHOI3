@@ -11,6 +11,9 @@ cheap in the meantime.
 port - the simulation alone, behind the replay's hashes - is worth keeping open, and is to be decided on a profile of the
 finished game, not now. Section 6 says what would decide it.
 
+**The larger gains are not in the language at all**, but in when work is done and what it reads - and they cost the
+game doing exactly what the original does. Section 8 lists them, as possibilities and no more.
+
 ## 2. Where an hour's time goes
 
 As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Release:
@@ -298,3 +301,134 @@ These make the C# version sturdier too, so they are worth keeping whether or not
 - **`CStateHash` covers every part of the state**, so a difference shows on the day it happens.
 - **A recording or two is kept at each finished milestone.** They lapse when the rules change, so each serves that
   milestone's comparison alone, and are kept outside the repository.
+
+## 8. Larger changes, were the original's order set aside
+
+Written 2026-12-04, on the user's question: could a change of architecture, or another large one, make the game
+faster, **leaving aside that it plays as the original does**. **Nothing here is decided and nothing is built.** Every
+gain below is a guess from the shares of section 2, not a measurement, and is marked so.
+
+Everything in section 2 was held to one rule: the state's hash the same every midnight. That rule is what made each
+of those changes safe, and it is also what rules out the ones here - each of them changes *when* something happens or
+*what it reads*, and so what the game does.
+
+### 8.1 What there is to gain from, by two profiles
+
+Two profiles of section 2 do not point the same way, which is the first thing to know: the base game's war of June
+1941 (2026-12-03, after that day's changes) and the user's BlackICE save of July 1939, with 3,007 divisions
+(2026-11-26, before them - its shares are as they were then).
+
+| | a war of June 1941, the base game (about 900 ms a day) | BlackICE in July 1939, a large world (about 2.3 s a day) |
+| --- | --- | --- |
+| the units' movement, with the supply network made again as provinces fall | about 29% | 6% |
+| the unit AI | about 25% | 13% |
+| the ministers' scripts | small | 14% (production 10, foreign 4) |
+| what countries know | about 10% | 4% |
+| the day's economy, country by country | about 1% | 10% |
+| the hourly organisation | - | 9% |
+| the orders drained, the AI's decisions with them | - | 7% |
+| what the hour that turns a day adds, all told | about 8% | - |
+
+A dash is a share not taken for that profile. In the base game's war three steps are two thirds of the day. Under
+BlackICE with a large world nothing is above a seventh, and a sample of the processor's time names no function above
+6%: there the time is everywhere, in work done once for each country, unit or brigade.
+
+### 8.2 The possibilities
+
+**1. The AI on a clock of its own.** The unit AI runs for every country every hour, and the hour waits for the longest
+pass - Germany's 77 ms in one hour of a day, the Soviet Union's 40 in another. It could instead think for each
+country every few hours, oftener for one at war, on threads that do not hold the hour up, its orders arriving some
+hours after the state they were made from.
+
+- *What makes it possible here*: the AI already changes the game only by commands, and a replay and a machine
+  following another's game play back what was posted and run no AI. So neither needs the AI to come out the same
+  twice.
+- *What it needs*: a state the AI can read while the hours go on - a copy made as it starts, or the parts it reads
+  kept from being written under it. How large that copy is was not measured, and it is the cost of the whole idea.
+  A decision of the AI's that one of the game's own passes calls (`CReplay.RunCalledStep`) cannot wait and stays
+  where it is.
+- *What it gives up*: the AI's order of thinking, which is the original's; a game saved and loaded playing on as it
+  would have, unless what the AI has in hand at a save is dropped or written; and the three-way check of the passes
+  (side by side, `inturn`, `firstlate`), which proves today that the threads change nothing.
+- *A tamer form*: orders made from the state of hour H always arrive at hour H + k. The same game twice gives the
+  same orders, so the checks hold; the copy is still needed.
+- *Guess*: most of the unit AI's share, so up to a fifth or a quarter of a war's day; less under BlackICE.
+
+**2. Every country reading yesterday's figures.** The day's pass, the hourly organisation and the triggered modifiers'
+test go country by country, and a country reads what the one before it has just written - a province's revolt risk
+reads its holder's modifier after that holder's rebuild, and a condition can write the state it asks about. That is
+why they were not run side by side (section 2). Were each step to read a frozen set of figures - last hour's, or
+yesterday's - and write only its own country's, every such step could go over all the cores.
+
+- *What it needs*: each step's reads and writes sorted out, and the writes across countries (a trade, a lend-lease
+  delivery, a convoy) gathered and applied afterwards in a fixed order. The game stays the same twice over, so the
+  hash still proves a later change; it only stops being the original's.
+- *What it gives up*: the original's order within a day, in every step it touches, and with it the save checks of
+  those steps to the thousandth - a figure that depends on who went first comes out a day apart.
+- *It does not fit a switch*: it changes the shape of the pass itself, so an engine with it and one without are two
+  passes to keep.
+- *Guess*: these steps are about a quarter of that BlackICE day and a tenth of the base game's war. On eight cores
+  perhaps three or four times on what is spread, the uneven countries and the gathering held against it.
+
+**3. Hand-overs gathered up.** Each province that changes hands makes the supply network again, whole, and what
+countries know with it - about twelve makings a day in the 1941 war, most hours in a hard one. What countries
+know is already made once for an hour's hand-overs, and the network is made when it is next read, about once in two
+hours there, so gathering by the hour gains little; they could be made once a day, or only the part around what
+changed.
+
+- *What it gives up*: a province taken joins its taker's supply at the next midnight and not at once, and a unit
+  that would have been in supply at once is not until then. Making only the part that changed keeps the original's
+  result, and is the harder work: the network is a walk out from each depot, and what a change reaches is not local.
+- *Guess*: perhaps half of the movement's and the knowledge's share in a war, so about a fifth of that day; little in
+  peace or under BlackICE's profile.
+
+**4. The scripts reading the state as data.** The ministers' scripts are the interpreter's own time, and LuaJIT's
+compiler loses to its interpreter because every call into our classes ends what it is compiling (section 2). Were
+what the scripts read - a country's figures, a unit's, a province's - laid out as plain memory the compiler can read
+through, with calls kept for what changes the game, the compiler could be turned on.
+
+- *What it needs*: the script API's objects made again over that memory, every script of the install and of every
+  mod still running unchanged - or it is not the original's modding API any more. The objects made anew at each
+  push (6% of that BlackICE day) would go with it.
+- *What it gives up*: nothing of the game's order. It is on this list for its size, not for parity.
+- *Guess*: up to twice on the scripts' share, so some 7% of that BlackICE day - and it may be less, since nobody
+  has seen these scripts compiled.
+
+**5. The state as arrays of plain values.** Units, brigades and provinces as rows of numbers found by index, where they
+are objects found by reference and often by name. Section 3 puts it at 1.3 to 2 times on the agents, the routes,
+supply and battles, and it is the one change that helps where the time is everywhere, as in BlackICE's large world.
+
+- *What it gives up*: nothing of the game's order; the hash would prove it a part at a time.
+- *What it costs*: most of `lib/OpenHOI3.Sim` touched. It is the rewrite of section 4 in all but the language.
+
+**Also thought of, and put lower.** *Routes found once for many*: units of one country bound for one place share a
+route, or the map is routed by region first - the routes are a sixth of the unit AI's time, and equal routes would
+be chosen differently. *A coarser game far from any war*: countries at peace run their AI and their day less often -
+it changes results most and saves least where it matters, since a war is where the time goes. *The day's pass spread
+over the hours* (section 3): no faster, only evener, and since the hours run beside the frame the map no longer stops
+for it.
+
+### 8.3 What they cost: the check
+
+The code is the smaller part. Every gain of section 2 was proven by the hash, day for day, and every rule by a save
+of the original's to the thousandth (`docs/savecheck.md`). A change that is allowed to play differently has neither
+for the parts it touches. What would stand in their place:
+
+- **many headless games set beside each other** - whether Germany is in Paris by the summer of 1940, when the Soviet
+  Union falls or holds, what each major's industry is in 1942 - over enough games to tell a change from chance;
+- **BlackICE's balance looked at again**, since the mod is tuned on the original's order;
+- **the faithful engine kept as it is**, to measure against and to play.
+
+### 8.4 Where they would live
+
+What goes beyond the original belongs to the enhanced mode (`docs/enhanced.md`). Possibilities 1 and 3 can be rules a
+mod switches on, the faithful game left as it is. Possibility 2 cannot be a switch. Possibilities 4 and 5 change no
+rule and would serve both.
+
+### 8.5 What would decide the order
+
+**What is to be faster**, which was asked and not yet answered: the top speed of the base game in a war - then 1 and 3
+first; BlackICE with a large world - then 2, 5 and 4, in that order of gain for cost; or the evenness of the clock,
+which the hours beside the frame have largely given already. And **a profile of the game that is to be faster**, taken
+first: the two above are a few days each, one of them older than the changes of 2026-12-03, and neither is a late war
+under BlackICE, which is likely the slowest game there is.
