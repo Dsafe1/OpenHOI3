@@ -60,9 +60,6 @@ public static class CWikiLifetime
 		return life.Formed >= 0 && hour >= life.Formed && hour <= life.Look;
 	}
 
-	/// <summary>Whether a span or term begins with its country: at the start, or at its forming in play.</summary>
-	public static bool FromItsBeginning(CWikiRecord r, string tag, long from) => CWikiOffices.FromStart(r, from) || (Formed(r, tag) is long formed and >= 0 && from == formed);
-
 	private static CLife Life(CWikiRecord r, string tag) => Lives.GetValue(r, _ => new ConcurrentDictionary<string, CLife>()).GetOrAdd(tag, t => Read(r, t));
 
 	private static CLife Read(CWikiRecord r, string tag)

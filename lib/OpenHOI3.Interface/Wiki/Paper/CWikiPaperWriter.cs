@@ -70,9 +70,6 @@ public sealed class CWikiPaperWriter
 	private List<CWikiRun> Say(string family, string[] ways, int way, params (string Name, IReadOnlyList<CWikiRun> Runs)[] values) =>
 		_w.Runs($"WIKI_PAPER_{family}_{way + 1}", ways[way], values);
 
-	private string SayText(string family, string[] ways, int way, params (string Name, string Value)[] values) =>
-		_w.Text($"WIKI_PAPER_{family}_{way + 1}", ways[way], values);
-
 	// ---- Words ---------------------------------------------------------------------------------------------------------
 
 	/// <summary>A day as a story names it: "14 September", with its year where the issue's is another.</summary>

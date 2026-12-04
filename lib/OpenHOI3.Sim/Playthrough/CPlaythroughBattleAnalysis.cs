@@ -151,9 +151,6 @@ public sealed class CPlaythroughBattleAnalysis
 	/// <summary>The tally of a battle being fought, or null - for a page, asked while no hours run.</summary>
 	public CTally? Open(CCombat combat) => _tallies.GetValueOrDefault(combat);
 
-	/// <summary>Whether a battle being fought was open in a save from before its tally was kept, and so has none.</summary>
-	public bool IsPartial(CCombat combat) => _partial.Contains(combat);
-
 	// ---- Told from the battle's hour --------------------------------------------------------------------------------
 
 	/// <summary>
@@ -378,7 +375,7 @@ public sealed class CPlaythroughBattleAnalysis
 		_kept = true;
 	}
 
-	/// <summary>The land battles being fought that have no tally (<see cref="IsPartial"/>), by the record's numbers in order: what a save keeps of them.</summary>
+	/// <summary>The land battles being fought that have no tally - open in a save from before their tallies were kept - by the record's numbers in order: what a save keeps of them.</summary>
 	public IReadOnlyList<int> PartialBattles(Func<CCombat, int> number) =>
 		_partial.Select(number).Where(n => n > 0).OrderBy(n => n).ToList();
 

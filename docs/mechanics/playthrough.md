@@ -163,8 +163,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   side's front, reserves, strength and organisation at the start of each day of fighting; after the tactics are picked,
   each side's (`landcombat.md`, section 11). Summed per battle, side and factor - never per unit or hour - kept in the save
   while it is fought (section 5) and written as `battle_fire`, `battle_factor`, `battle_tactic` and `battle_day` at its
-  end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out
-  (`IsPartial`), as is every land battle open in a save without the record. A save made while such a battle is still
+  end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out,
+  as is every land battle open in a save without the record. A save made while such a battle is still
   fought lists it (`partial_analysis`), so that it stays without one over any number of saves and loads.
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.

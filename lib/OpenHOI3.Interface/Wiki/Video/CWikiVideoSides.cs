@@ -164,9 +164,6 @@ public sealed class CWikiVideoSides
 		Hour = Math.Max(Hour, hour);
 	}
 
-	/// <summary>A country's faction now, "" for none.</summary>
-	public string FactionOf(string tag) => _faction.GetValueOrDefault(tag) ?? "";
-
 	/// <summary>A country's side now, numbered from 1 as <see cref="Factions"/> and then <see cref="Others"/>; 0 for none.</summary>
 	public int SideOf(string tag)
 	{

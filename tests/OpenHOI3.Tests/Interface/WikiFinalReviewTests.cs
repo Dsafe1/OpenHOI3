@@ -132,7 +132,7 @@ public class WikiFinalReviewTests
 		Assert.Equal(-1, r.Formed("GER"));
 		Assert.Equal(-1, r.Formed("POL"));
 		Assert.Equal(new[] { new CWikiTerm(10, Hour(1940, 3, 7), -1) }, CWikiOffices.Holders(r, state.Country(Vic)!, "head_of_state"));
-		Assert.True(CWikiOffices.StartKnown(r, state.Country(Vic)!, "head_of_state"));
+		Assert.True(CWikiOffices.FirstKnown(r, state.Country(Vic)!, CWikiOffices.Holders(r, state.Country(Vic)!, "head_of_state")[0]));
 
 		CWikiPage office = Page(state, wiki, "wiki://office/VIC-head_of_state");
 		Assert.Contains("Phillipe Petain has held it since 7 March 1940.", Says(office.Lead));

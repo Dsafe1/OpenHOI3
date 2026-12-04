@@ -363,7 +363,7 @@ public class PlaythroughBattleAnalysisTests
 		});
 		Assert.Equal(again, Save(twice));
 		CCombat kept = twice.Combats.Single();
-		Assert.True(twice.Playthrough.Analysis.IsPartial(kept));
+		Assert.Equal(new[] { 1 }, twice.Playthrough.Analysis.PartialBattles(combat => combat == kept ? 1 : 0));
 		Fire(twice, kept);
 		twice.Playthrough.BattleEnded(twice, kept);
 		foreach (string table in Analysis)

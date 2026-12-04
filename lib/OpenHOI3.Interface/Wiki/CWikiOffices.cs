@@ -122,13 +122,6 @@ public static class CWikiOffices
 	public static bool FirstKnown(CWikiRecord r, CCountry country, CWikiTerm term) =>
 		FromStart(r, term.From) || term.From == r.Formed(country.Tag.Value);
 
-	/// <summary>Whether the record knows who held a post as it began: the post never changed hands, or its first taking says from whom.</summary>
-	public static bool StartKnown(CWikiRecord r, CCountry country, string post)
-	{
-		var terms = Holders(r, country, post);
-		return terms.Count > 0 && FirstKnown(r, country, terms[0]);
-	}
-
 	/// <summary>The hour a country's government ended - its annexation, where it is gone - or -1 while it goes on (<see cref="CWikiLifetime.Ended"/>).</summary>
 	public static long Ended(CWikiRecord r, CCountry country) => CWikiLifetime.Ended(r, country.Tag.Value);
 
