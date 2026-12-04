@@ -274,7 +274,8 @@ internal static class CWikiCheck
 			{
 				case CWikiMapItems<CWikiMapMarker> markers when markers.Items.Count > 0:
 					text.AppendLine($"{indent}[counters: " + string.Join("; ", markers.Items.GroupBy(m => (m.At.Province, m.Shade))
-						.Select(g => $"#{g.Key.Province} x{g.Count()} {g.First().Type}{(g.Last().Label.Length > 0 ? " '" + g.Last().Label + "'" : "")}")) + "]");
+						.Select(g => $"#{g.Key.Province} x{g.Count()} {g.First().Type}{(g.Last().Label.Length > 0 ? " '" + g.Last().Label + "'" : "")}"
+							+ (g.Key.Shade.Own ? $" #{g.Key.Shade.R:x2}{g.Key.Shade.G:x2}{g.Key.Shade.B:x2}" : $" {g.Key.Shade.Role}"))) + "]");
 					break;
 				case CWikiMapItems<CWikiMapArrow> arrows when arrows.Items.Count > 0:
 					text.AppendLine($"{indent}[arrows: " + string.Join(", ", arrows.Items.Select(a => $"#{a.From.Province}->#{a.To.Province} {a.Style}")) + "]");

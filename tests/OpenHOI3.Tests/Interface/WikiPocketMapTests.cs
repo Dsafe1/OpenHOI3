@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
 
 namespace OpenHOI3.Tests.Interface;
 
@@ -37,6 +38,14 @@ public class WikiPocketMapTests
 		CWikiMapView kept = CWikiMapPainter.View(south, new[] { 1 }, 3000, 1000);
 		Assert.Equal(0, kept.Y);
 		Assert.Equal(133, kept.Height);
+	}
+
+	[Fact]
+	public void Two_sides_counters_coloured_near_alike_are_drawn_in_their_roles_shades()
+	{
+		// The United States' olive and Italy's green, 150 apart: too near. Germany's grey and the Soviet Union's red are not.
+		Assert.True(CWikiPocketMap.CloseColours(CWikiMapShade.Colour(0x6b, 0x8e, 0x23), CWikiMapShade.Colour(0x74, 0xc3, 0x65)));
+		Assert.False(CWikiPocketMap.CloseColours(CWikiMapShade.Colour(0x4d, 0x5d, 0x53), CWikiMapShade.Colour(0x7d, 0x0d, 0x18)));
 	}
 
 	[Fact]
