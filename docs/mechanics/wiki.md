@@ -80,6 +80,12 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   leaders, and what its units have lost so far. It is told in the present ("is being fought ... since"), its result
   "Ongoing"; it counts among its war's battles; the main page's featured battle, news and longest battle are of those
   over.
+- **One in its lull is still being fought** (`CWikiRecord.BattleOver`, 4 December 2026): with every engagement ended,
+  a battle is over only once no engagement begun now could still join it - its lull past since the last ended (a week;
+  a month at a city in its first ninety days), or, on land, its province changed hands since. Until then its result,
+  grade, end and news wait, as an engagement there next week would make it the same battle. Before, a battle was over
+  the hour its last engagement ended: the vanilla game's Siege of Punakha read "ended in a Bhutanese victory, 13–29
+  April 1941" on 1 May, and went on 21 days later.
 - **Its sides are two camps**: those who attacked first, and those they attacked - whichever side the game puts each in
   an engagement, a counter-attack being the defenders attacking.
 - **Its length** in days is counted as its dates are given (`CWikiRecord.BattleDays`, by `CWikiRecord.Days`, which an
@@ -330,7 +336,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   "Nothing of note in the last two months."; on this day, a timeline by year of the land battles begun on this day in
   earlier years that cost 500 men or more, at most five, no box where there are none; the great powers, the eight
   holding most industry in a narrow table - country, alliance, IC - a line "Every country · Your country" and one
-  "Lists of records · Years: 1936 · 1937 · …". The mods' pages are a box under them (section 6.2).
+  "Lists of records · Years: 1936 · 1937 · …"; a past day before any month was counted has no table, and the two lines
+  stand under "Countries and lists", not a "Great powers" over nothing. The mods' pages are a box under them (section 6.2).
 - **Countries**: every country that holds land now or that the record saw annexed or at war, in two sortable tables,
   25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
   overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles (as the
@@ -564,7 +571,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
   record's own count since 2026-12-04, each battle's whole however many it fought at once, the game's own before
   (`playthrough.md`, section 7); other battles' are the record's own, in thousandths, and told under *Damage dealt*
   (below). An "Inflicted" column before its losses, a battle of another kind a dash, men a hundred
-  to a strength point; in the infobox "Inflicted: 2,165 men, 3.8 times what it lost"; in the lead "On land it cost the
+  to a strength point; in the infobox "Inflicted: 2,165 men on land, 3.8 times what it lost there"; in the lead "On land it cost the
   enemy 2,165 men, 3.8 times what it lost there." - set against its losses in its land battles alone. A ratio is to a
   tenth ("3.2 times", "about as much as", "40% of what it lost") and left unsaid past twenty to one either way, where
   it says only that one side lost next to nothing (`CWikiRecord.Ratio`); and "Its fire took 5,274 points of
@@ -991,7 +998,9 @@ nothing was added to it. Each a section of its own, called with one line from it
   stay, the first week's shaping left out - `CWikiLineage.Assignments`); "Redesignated … as" (`unit_renamed`); "Passed
   … from A to B" (`unit_owner`); its end (`unit_removed`): "Consolidated … with the X" (merged, the unit its brigades
   went to), "Destroyed … in the Warszawa pocket" (`pocket_unit`), "Sunk … at X", "Disbanded …". 25 shown.
-- **Assignments** (`CWikiAssignments`), a division's: the same stays as a table - from, to, whole days - with the
+- **Assignments** (`CWikiAssignments`), a division's: the same stays as a table - from, to, the days between the two
+  dates in the game's calendar, which has no 29 February (3 September to 10 December is 98 whatever the hours; before
+  4 December 2026 whole spans of 24 hours, 97 where the stay began later in the day than it ended) - with the
   command above each as it stood the day it began, a column a level (corps, army, army group, theatre command), each
   headquarters' own by `CWikiLineage.ParentAt` (its last `unit_parent` by then, else the one it was made under).
 - **War diary** (`CWikiWarDiary.Add`; a fleet's "Log"), a unit's own record day by day, a month a fold - the last open,
@@ -1159,7 +1168,9 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
 - **Streaks and milestones** (trivia of a commander's and a unit's page): runs of battles won and of battles lost, among
   the battles over, **in the order they ended** (the same hour by start, then number); a battle lost ends a run of
   victories, one won a run of defeats, one **undecided neither adds to a run nor ends it**. The longest of each is told
-  from three, with what ended it or that it is the present one, and how many as long came after. **Milestones**: the
+  from three, with what ended it or that it is the present one, and how many as long came after - for a unit lost or a
+  commander out of service, a run still open is not "the present one" but ran to its last battle, and the record book's
+  runs tables name that battle, not "present" (a country annexed likewise). **Milestones**: the
   25th, 50th, 100th and each hundredth battle in the order begun, and victory in the order ended.
 - **Rivals** (trivia of a commander's, unit's and country's page, `CWikiRivals`): two **met** where they stood in
   opposing camps of one battle (a commander by his bouts, a unit by its rows, a country by its camp); a battle of many
@@ -1417,14 +1428,14 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
   | key | name | rule, in short |
   | --- | --- | --- |
-  | `rebuilt` | Divisions rebuilt from near destruction | on the first of a month at a hundred men or more but a tenth or less of its best on an earlier first; back to three quarters of that with the same brigades (no `brigade_moved` from the high point to the recovery); then in another land battle |
+  | `rebuilt` | Divisions rebuilt from near destruction | on the first of a month at a hundred men or more but a tenth or less of its best on an earlier first; back to three quarters of that with the same brigades (no `brigade_moved` from the high point to the recovery); then in another land battle. A low month that does not meet it is passed over for a later one (before 4 December 2026 the first collapse alone was looked at) |
   | `return` | Returns | on the losing side of a land battle whose province passed to the attackers during it or two days after; thirty days or more later among the divisions that took it back (`CWikiRecord.ProvincesTaken`); a division's first return to a place. The three longest waits ranked where three or more are told and none shares its wait |
   | `undefeated` | Undefeated until the last | five land battles or more, none lost until the last, which was lost, then destroyed (no retreat, shattered, cut off) before fighting again. Open: a division still serving with fifteen battles or more and none lost, an *unbeaten run*. A battle with no victor is no defeat |
   | `campaigns` | Divisions in every campaign of a war | a battle of every campaign of a war of three campaigns or more; open while the war goes on; "one of N divisions to have done so" |
   | `giant-killers` | Capital ships sunk by smaller ships | the ship sunk of a type its unit file marks `capital = yes`, the ship `ship_sunk.by` names of a naval type it does not - the game's own class, a mod's by its files. Counted by the pair of types: "the only ship of its type the record has seen sunk by a ship of the type Submarine" |
   | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before 4 December 2026 has no hits, and no story |
   | `capitals` | Capitals that changed hands | a country's capital today or as the game began, its control passing four times or more; its changes in a timeline |
-  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story |
+  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege of the playthrough that has ended", and its title is "Longest siege ended in the playthrough" while one still going has lasted as long |
   | `sweeps` | Commanders who beat one opponent every time | four meetings or more as the record book counts two commanders' meetings (`CWikiRivals.Opponents` - the Rivals of a commander's Trivia chapter and `wiki://versus/leader-…`, so the counts agree), one's camp winning all; told on no commander's page, its section linking the versus page |
   | `pockets` | Encirclements holding | an encirclement not ended, not one whose place is a siege still going (told as the siege): its divisions as it formed and its days, beside the longest of those ended; no page of its own - the pocket's page tells it |
 
@@ -1529,7 +1540,8 @@ while hours run holds as it is: the reader is the game's one reader while it run
   The page is the one made in one step (`CWiki.Page`, which the tools and tests call), as `WikiMakingTests` checks. The
   mods' own pages - their index, a mod window's page, an article, whose Lua is the frame's - are small and are made on
   the frame's thread at once, as before, while no hours run (`CWiki.MadeBeside`) - and so is the talk page of one of
-  them. A talk page is titled by its page's title, and an article's is taken from its entry (`CWikiModPages.ArticleTitle`),
+  them, and a mod's list of stories (`wiki://stories/mod-…`), which gathers the mods' stories by their Lua where no
+  page made before has. A talk page is titled by its page's title, and an article's is taken from its entry (`CWikiModPages.ArticleTitle`),
   never by running the article: built for its title on the worker, its Lua ran there, off the thread whose state it is.
 - **While it is made**, the page before stays, and after a moment - 150 ms, so that a quick page does not flicker - is
   drawn faded under a turning arc and "Loading…" at the top of the page's area, and the tab's title is faded after an
@@ -2633,7 +2645,8 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
 
 - **Built once for the record as last read**, on the frame's thread as a page is finished (`CWikiStoryMods`), and kept in
   the index beside the engine's patterns - not with every page. A page made before they were gathered has them added
-  as it is finished, as it would have had them.
+  as it is finished, as it would have had them. A mod's own list, `wiki://stories/mod-…`, gathers them as it is made,
+  on the frame's thread (before 4 December 2026 a typed one had no page until another page had gathered them).
 - **Where they show**: a hook in "Did you know", drawn among the engine's; the open ones' lines among the developing
   stories; a section on the stories' index with the rule; a section on the subject's page (any kind 6.5 names). A mod's
   story has **no page of its own**: its hook and line lead to its subject, or to the stories' index where it names none.
@@ -2993,24 +3006,31 @@ year's, a navbox row's) leads to the same day, as every other link of a past pag
 
 **The kinds kept for a past day** (`CWikiAsOf.Kept`): the main page, a country, war, battle, campaign, commander, unit,
 ship, encirclement, province (its owner and controller the record's then), siege, the war memorial, a war's battles, a
-year and a day. Their links in a past page
+year, a day and a story - sifted from the record cut at the day, so that a past page's hook or "Main article" leads to
+the story as it stood (before 4 December 2026 it led to today's of the same key, which may no longer exist: the vanilla
+game's `wiki://main@1937-12-01` linked an unbeaten run the unit later lost). Their links in a past page
 lead to the same day; links to other kinds lead to the page as it stands. Any other kind asked with a day - lists,
-categories, the record book, politics, the stories, the newspaper (dated by its own address already), the player's notes,
+categories, the record book, politics, the lists of stories, the newspaper (dated by its own address already), the player's notes,
 the mods' pages - is shown as it stands under a hatnote: "This page is not kept for past dates; it is shown as of 1
 January 1940." A subject the record held nothing of yet on the day - a battle before it began, a war before it broke
 out, a unit before it was raised, a year to come - has a short page with its name as it stands: "On 1 August 1939 the
 record held nothing of this subject yet, and the page did not exist. See the page as it stands."
 
 **View history**, `wiki://history/country/GER`: the months in which the record told something of the page's subject, the
-latest first, each with its count of entries - the record's rows naming the subject that month, the monthly counts
-(`*_month`) left out because every month has them - its month a link to the page as it read on the month's last day (the
+latest first, each with its count of entries - the record's rows naming the subject that month, the tables written at
+every month's turn (`*_month`, `losses`, `front_province`; `CWikiHistoryPage.Monthly`) left out because every month has
+them - its month a link to the page as it read on the month's last day (the
 current month's as it stands), and "prev" and "cur" links to what changed since the month listed before and up to today.
 A subject is named by the columns of its kind: a country by every indexed text column, a unit by `unit`, a commander by
 his leader columns, a war by `war`, a battle and a campaign by their engagements' `battle`, a province by `province`, an
-encirclement by `pocket` - a siege by its pocket's - a ship by `brigade` and `ship`; the main page, a year, a day, a war's
-battles and a memorial by every row.
+encirclement by `pocket` - a siege by its pocket's - a ship by `brigade` and `ship`; a war's battles and a campaign's by
+their engagements' `battle`; a memorial by the losses it lists; a story by the rows of the pages it is about, a row
+naming two of them once; a year and a day by every row in it, the main page by every row. Before 4 December 2026 a
+year, a day, a war's battles and a memorial counted every row of the record, and a unit's peacetime months showed one
+entry each, its month's `losses` row.
 
-**Compare**, `wiki://compare/1939-08-31/1939-09-30/country/GER`: the page made as of each day - the later, where not
+**Compare**, `wiki://compare/1939-08-31/1939-09-30/country/GER` (none for an earlier day before the record began, or
+a later day after today): the page made as of each day - the later, where not
 before today's, as it stands, but by a past page's rules (the record cut at the hour now): what a past page leaves out -
 a figure read from the game as it stands, a battle's open engagement - is left out of both sides, and never counted as
 a line new since the earlier day (before 4 December 2026 the later side was the page as it stands, and an order of

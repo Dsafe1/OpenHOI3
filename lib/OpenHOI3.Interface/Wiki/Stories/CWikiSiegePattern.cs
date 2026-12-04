@@ -39,7 +39,10 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 			}
 			var top = holders[^1];
 			bool alone = over.Count(s => s.Days == longest) == 1;
-			var story = new CWikiStory(this, "longest", w.Text("WIKI_STORY_SIEGE_TITLE", "Longest siege of the playthrough"))
+			// Reckoned among the sieges ended: where one still going has lasted as long already, the title says so.
+			bool passed = sieges.Any(s => s.End < 0 && s.Days >= longest);
+			var story = new CWikiStory(this, "longest", passed ? w.Text("WIKI_STORY_SIEGE_TITLE_ENDED", "Longest siege ended in the playthrough")
+				: w.Text("WIKI_STORY_SIEGE_TITLE", "Longest siege of the playthrough"))
 			{
 				Hour = top.End,
 				Province = top.Province,
@@ -48,7 +51,7 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 			if (alone && over.Count > 1)
 			{
 				story.Hook.AddRange(w.Runs("WIKI_STORY_SIEGE_HOOK", "the $SIEGE$ lasted $DAYS$, $TOLD$", ("SIEGE", Link(top)), ("DAYS", Plain(days)),
-					("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SIEGE_TOLD", "longer than any other siege of the playthrough")))));
+					("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SIEGE_TOLD", "longer than any other siege of the playthrough that has ended")))));
 			}
 			string span = w.Span(top.Formed, top.End);
 			story.Telling.Add(w.Runs(over.Count == 1 ? "WIKI_STORY_SIEGE_1_ONLY" : alone ? "WIKI_STORY_SIEGE_1" : "WIKI_STORY_SIEGE_1_SHARED",

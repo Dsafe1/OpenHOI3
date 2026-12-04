@@ -1000,6 +1000,18 @@ events most (two "buildings tech variable based event" 1,460 times each, "Whatev
 "HIDDEN TECHS" 122); "Pause Trading", fired 4,366 times for 67 countries, in 66 ms; the page of `OMG` itself, whose
 history worded every firing's effects from the game today, from some 18 s to 64 ms.
 
+The pages after the review of 4 December, on the base game's save of 1 January 1942: the Siege of Punakha as of 1 May
+1941 "13 April 1941 – present", "Ongoing" (it had read "ended in a Bhutanese victory", 21 days before it went on); the
+27th Air wing, lost in the third of its three defeats, "was three battles, from the First air battle over Dover … its
+last battle", not "the present one"; `wiki://compare/1900-01-01/1941-01-01/country/GER` and `…/2000-01-01/…` no page;
+the 35. Infanterie-Division's history 27 months, not 73, and its infobox "5,918 men on land, 1.2 times what it lost
+there" (its assignments' days were right already: 12 January to 26 April 1940 is 104 in a calendar of no 29 February); the memorial of war 5 28 months, from September 1939; the Squadrone Panigaglia's
+fourth patrol with the battle that sank it; November 1937's shipwrecks "Raids on convoys sank one convoy ship in the
+month - one transport, in one raid"; `wiki://main@1937-12-01`'s hook and the 14. Hoheishidan's "Main article" led to
+`wiki://story/undefeated/1874@1937-12-01`, a page; the main page of 1 January 1936 "Countries and lists" with no
+empty "Great powers"; the Kinu "the Kinu". BlackICE's save of 1945: the mobilisation race "The Spanish Republic was
+the first to reach it".
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to

@@ -77,9 +77,10 @@ public sealed class CWikiRebuiltPattern : CWikiStoryPattern
 						if (later.Count > 0)
 						{
 							found.Add(Tell(r, unit, rows[peak], rows[low], rows[back], later));
+							break;
 						}
 					}
-					break;
+					// Not rebuilt from this low month: a later one, after this collapse or another, may still meet the rule.
 				}
 				if (peak < 0 || rows[i].Strength > rows[peak].Strength)
 				{

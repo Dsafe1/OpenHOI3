@@ -62,10 +62,22 @@ public sealed class CWiki
 	/// Whether a page may be made beside the frame (<see cref="Make"/> on a worker; <c>docs/mechanics/wiki.md</c>, section 5):
 	/// every page but the mods' own - their index, a mod window's page and an article - which are made on the frame's
 	/// thread, an article's being its Lua's, and all of them small; and so is the talk page of one of them, its title the
-	/// mods' (that of an article taken from its entry, never by running it: <see cref="Build"/>).
+	/// mods' (that of an article taken from its entry, never by running it: <see cref="Build"/>). A mod's list of stories
+	/// is one too: its stories are gathered by running the mods' Lua where they were not yet (<see cref="ModStories"/>).
 	/// </summary>
-	public static bool MadeBeside(CWikiAddress address) => address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article)
-		&& !(address.Kind == EWikiKind.Talk && CWikiNotes.Subject(address)?.Kind is EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article);
+	public static bool MadeBeside(CWikiAddress address) => !ModsOwn(address) && !(address.Kind == EWikiKind.Talk && CWikiNotes.Subject(address) is { } subject && ModsOwn(subject));
+
+	private static bool ModsOwn(CWikiAddress address) => address.Kind is EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article || ModStories(address);
+
+	/// <summary>A mod's list of stories: the mods' stories gathered first where no page made before gathered them.</summary>
+	private static CWikiPage? ModStoriesPage(CWikiRecord r, OpenHOI3.Content.Windows.IModWiki? wiki, string id, string player)
+	{
+		Stories.CWikiStoryMods.Gather(r, wiki, player);
+		return Stories.CWikiStoriesPage.Build(r, id);
+	}
+
+	/// <summary>Whether an address is a mod's list of stories, <c>wiki://stories/mod-…</c>.</summary>
+	public static bool ModStories(CWikiAddress address) => address.Kind == EWikiKind.Stories && address.Id.StartsWith("mod-", StringComparison.Ordinal);
 
 	/// <summary>
 	/// A page's making begun, on the frame's thread: the mods' pages and articles gathered - asking for them may make the
@@ -291,6 +303,8 @@ public sealed class CWiki
 			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
 			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
 			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
+			// A mod's list: its stories gathered first, on the frame's thread (MadeBeside), where no page made before did.
+			EWikiKind.Stories when ModStories(address) => ModStoriesPage(r, wiki, address.Id, player),
 			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id),
 			EWikiKind.History => CWikiHistoryPage.Build(r, address.Id, subject => Build(state, r, subject, player)?.Title),
 			EWikiKind.Compare => ComparePage(state, address, player),

@@ -271,7 +271,10 @@ public sealed class CWikiRecord
 
 	private Dictionary<int, (string Name, string Type)>? _brigades;
 
-	/// <summary>A brigade's or ship's name and type key as the record told it made, or at the start.</summary>
+	/// <summary>
+	/// A brigade's or ship's name and type key as the record told it made, or at the start - the name without the spaces
+	/// around it a save may store (<c>name=" Kinu"</c>).
+	/// </summary>
 	public (string Name, string Type) Brigade(int id)
 	{
 		if (_brigades is null)
@@ -280,7 +283,7 @@ public sealed class CWikiRecord
 			CPlaythroughTable created = T("brigade_created");
 			for (int row = 0; row < created.Count; row++)
 			{
-				brigades.TryAdd(created[row, C(created, "brigade")], (Text(created[row, C(created, "name")]), Text(created[row, C(created, "type")])));
+				brigades.TryAdd(created[row, C(created, "brigade")], (Text(created[row, C(created, "name")]).Trim(), Text(created[row, C(created, "type")])));
 			}
 			CPlaythroughTable sunk = T("ship_sunk");
 			for (int row = 0; row < sunk.Count; row++)
