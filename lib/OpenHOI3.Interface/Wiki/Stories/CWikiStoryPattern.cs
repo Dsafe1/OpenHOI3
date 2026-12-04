@@ -24,4 +24,11 @@ public abstract class CWikiStoryPattern
 
 	/// <summary>Every match in the record, in the order they came to their point.</summary>
 	public abstract List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts);
+
+	/// <summary>
+	/// The kinds of page its stories are about (<see cref="CWikiStory.Subjects"/>), so that a page of another kind does not
+	/// sift it for the stories it tells; null for any kind. A story naming a page of a kind not listed would go untold on
+	/// it - <c>WikiStoriesTests</c> checks the engine's.
+	/// </summary>
+	public virtual IReadOnlyCollection<EWikiKind>? SubjectKinds => null;
 }

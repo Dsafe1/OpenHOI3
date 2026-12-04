@@ -130,7 +130,11 @@ public sealed class CWiki
 					CWikiNotes.AddMainBox(r, page);
 				}
 				CWikiTrivia.Tidy(page);
-				Stories.CWikiStoryBoxes.AddTo(r, page);
+				// A preview shows none of the stories told on the page: none sifted for it.
+				if (!making.Preview)
+				{
+					Stories.CWikiStoryBoxes.AddTo(r, page);
+				}
 				page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, player) : null;
 				if (NotesInBody)
 				{
@@ -173,7 +177,10 @@ public sealed class CWiki
 		{
 			CWikiMainPage.AddModBox(r, page, making.Pages, making.Wiki);
 		}
-		Stories.CWikiStoryMods.Finish(r, making.Wiki, page, making.Player);
+		if (!making.Preview)
+		{
+			Stories.CWikiStoryMods.Finish(r, making.Wiki, page, making.Player);
+		}
 		return page;
 	}
 

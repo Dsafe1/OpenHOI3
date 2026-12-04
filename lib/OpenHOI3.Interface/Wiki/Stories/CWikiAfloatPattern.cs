@@ -92,4 +92,6 @@ public sealed class CWikiAfloatPattern : CWikiStoryPattern
 	}
 
 	private static string TypeOf(CWikiRecord r, int ship) => r.Brigade(ship).Type;
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Ship };
 }

@@ -83,4 +83,6 @@ public sealed class CWikiCapitalPattern : CWikiStoryPattern
 		}
 		return copy;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Province };
 }

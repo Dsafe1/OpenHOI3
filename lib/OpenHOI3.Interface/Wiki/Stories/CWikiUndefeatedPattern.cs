@@ -120,4 +120,6 @@ public sealed class CWikiUndefeatedPattern : CWikiStoryPattern
 		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_UNBEATEN", "Unbeaten in"), Value = Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles")) });
 		return story;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Unit, EWikiKind.Battle };
 }

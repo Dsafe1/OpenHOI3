@@ -103,4 +103,6 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 		}
 		return found;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Siege };
 }

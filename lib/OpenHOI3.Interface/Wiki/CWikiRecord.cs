@@ -2300,4 +2300,7 @@ public sealed class CWikiRecord
 		var told = full.Where(C(full, "war"), war).Select(row => Text(full[row, C(full, "country")])).ToHashSet();
 		return now.Where(tag => !told.Contains(tag.Value)).ToList();
 	}
+
+	/// <summary>The sieges as last worked out from this reading, and the hour they were (<see cref="CWikiSiegePage.Sieges"/>).</summary>
+	internal (long Hour, List<CWikiSiegePage.CSiege> Sieges)? SiegesFound { get; set; }
 }

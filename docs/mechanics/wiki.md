@@ -2659,6 +2659,18 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   about 1.4 s where it was 1.7, its battles' ends asked once and the columns found once a table, not once a row.
   `WikiSpeedTests`: the rows by province as the table's own reading gives them, growing with it, and a war's campaigns
   and sideshows the same asked twice.
+- **The stories on a page read afresh** (the review of 2026-12-04). The record is read again whenever it has grown -
+  in BlackICE every hour - and with it the stories; a subject's page sifts only the patterns that can name a page of
+  its kind (`CWikiStoryPattern.SubjectKinds`): a commander's, a country's, a war's, an encirclement's or a campaign's
+  sifts none, a ship's the ships' two, a province's the returns and capitals, a battle's the unbeaten and giant-killers,
+  a unit's the four that name units. A link's preview, which shows no story, sifts none (`CWikiMaking.Preview`): the
+  page made for it is kept for previews alone, and the tab that opens it has it made whole. The sieges are worked out
+  once for a reading at an hour, the sieges' and encirclements' patterns, a province's history and the lists sharing
+  them. **Not done: keeping the sift from one reading to the next.** The stories read the hour as well as the rows - a
+  battle over a week after its last engagement, an open siege's or encirclement's days, a ship's fleet now - so stories
+  kept from an earlier reading could say what is no longer so beside the page's own figures; a sift kept for the day,
+  as the window keeps its pages, was left for the user to decide. `WikiStoriesTests`: each pattern's subjects of the
+  kinds it says, a page told what the whole sift tells it, and a preview's page without the story its whole page has.
 
 ## 8. The player's own notes
 

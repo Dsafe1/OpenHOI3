@@ -254,6 +254,41 @@ public class WikiStoriesTests
 	}
 
 	[Fact]
+	public void Each_pattern_names_pages_of_the_kinds_it_says_and_a_page_is_told_what_the_whole_sift_tells_it()
+	{
+		CGameState state = Game();
+		CWikiRecord whole = Record(state);
+		var stories = whole.Stories.Found.SelectMany(p => p.Value).Where(s => s.Pattern.OnSubjectPages).ToList();
+		Assert.NotEmpty(stories);
+		foreach (CWikiStory story in stories)
+		{
+			Assert.All(story.Subjects, subject => Assert.Contains(subject.Kind, story.Pattern.SubjectKinds ?? new[] { subject.Kind }));
+		}
+		// A page asks only the patterns that can name it, on a record read afresh: the same stories as the whole sift's.
+		foreach (CWikiAddress subject in stories.SelectMany(s => s.Subjects).Distinct())
+		{
+			Assert.Equal(stories.Where(s => s.Subjects.Contains(subject)).Select(s => s.Address),
+				Record(state).Stories.About(subject).Select(s => s.Address));
+		}
+	}
+
+	[Fact]
+	public void A_page_made_for_a_preview_sifts_no_stories_and_the_whole_page_tells_them()
+	{
+		CGameState state = Game();
+		CWiki wiki = Wiki();
+		CWikiStory story = One(state, "return");
+		var address = new CWikiAddress(EWikiKind.Unit, "10");
+		CWikiMaking preview = wiki.Prepare(state, address);
+		preview.Preview = true;
+		wiki.Make(preview);
+		Assert.DoesNotContain(wiki.Finish(preview)!.Sections, s => s.Heading == story.Title);
+		CWikiMaking whole = wiki.Prepare(state, address);
+		wiki.Make(whole);
+		Assert.Contains(wiki.Finish(whole)!.Sections, s => s.Heading == story.Title);
+	}
+
+	[Fact]
 	public void A_battle_no_other_matches_is_an_unusual_article_told_by_count()
 	{
 		CGameState state = Game();

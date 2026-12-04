@@ -110,4 +110,6 @@ public sealed class CWikiReturnPattern : CWikiStoryPattern
 		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_RETURNED", "Returned"), Value = Plain(w.ShortDate(backAt)) });
 		return story;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Unit, EWikiKind.Province };
 }

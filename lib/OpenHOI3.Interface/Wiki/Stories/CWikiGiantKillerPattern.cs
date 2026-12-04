@@ -103,4 +103,6 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 		string the = w.Text("WIKI_STORY_THE", "the ");
 		return (capital ? CWikiWords.Capital(the) : the) + name;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Ship, EWikiKind.Battle };
 }

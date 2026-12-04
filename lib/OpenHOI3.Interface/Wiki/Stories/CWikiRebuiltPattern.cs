@@ -117,4 +117,6 @@ public sealed class CWikiRebuiltPattern : CWikiStoryPattern
 		story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_RECOVERED", "Recovered"), Value = Plain(w.Text("WIKI_STORY_MEN_ON", "$MEN$ men, $DATE$", ("MEN", Men(back.Strength)), ("DATE", w.ShortDate(back.Hour)))) });
 		return story;
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Unit };
 }

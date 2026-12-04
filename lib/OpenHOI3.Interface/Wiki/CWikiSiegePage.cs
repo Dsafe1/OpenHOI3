@@ -27,8 +27,24 @@ public static class CWikiSiegePage
 	public sealed record CSiege(int Pocket, int Province, string Holder, string Encircler, int War, long Formed, long End, bool Fell, string FellTo,
 		int Battle, int Outcome, long Days);
 
-	/// <summary>Every siege the record holds, in the order the pockets formed.</summary>
+	/// <summary>
+	/// Every siege the record holds, in the order the pockets formed: worked out once for a reading of the record at an
+	/// hour, and shared - the sieges' and encirclements' stories, a province's history and the lists ask it of the same
+	/// record. Not to be changed by those who ask.
+	/// </summary>
 	public static List<CSiege> Sieges(CWikiRecord r)
+	{
+		long now = r.Now;
+		if (r.SiegesFound is { } kept && kept.Hour == now)
+		{
+			return kept.Sieges;
+		}
+		List<CSiege> sieges = Find(r);
+		r.SiegesFound = (now, sieges);
+		return sieges;
+	}
+
+	private static List<CSiege> Find(CWikiRecord r)
 	{
 		CPlaythroughTable started = r.T("pocket_started"), ended = r.T("pocket_ended"), wars = r.T("war_ended");
 		var sieges = new List<CSiege>();

@@ -84,8 +84,9 @@ public sealed class CWikiStories
 	/// <summary>The stories told on a page: those about it, of a pattern told on its subjects' pages.</summary>
 	public IEnumerable<CWikiStory> About(CWikiAddress page) =>
 		// Only the patterns told on their subjects' pages are sifted for it - the clean sweeps, the slowest, are not - in
-		// the order of all of them.
-		Patterns.Where(p => p.OnSubjectPages).SelectMany(Sifted)
+		// the order of all of them; and of those only the ones that can name a page of its kind: a commander's, a
+		// country's or a war's page sifts none.
+		Patterns.Where(p => p.OnSubjectPages && (p.SubjectKinds is not { } kinds || kinds.Contains(page.Kind))).SelectMany(Sifted)
 			.Concat((Mods ?? Enumerable.Empty<(CWikiStoryPattern, List<CWikiStory>)>()).SelectMany(p => p.Item2))
 			.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page));
 

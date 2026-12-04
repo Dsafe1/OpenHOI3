@@ -375,7 +375,7 @@ public sealed partial class CWikiWindow : Node
 	{
 		for (int i = 0; i < _built.Count; i++)
 		{
-			if (_built[i].Address.Equals(address) && _built[i].Day == _today)
+			if (_built[i].Address.Equals(address) && _built[i].Day == _today && !_previewOnly.Contains(address))
 			{
 				var kept = _built[i];
 				_built.RemoveAt(i);
@@ -401,6 +401,7 @@ public sealed partial class CWikiWindow : Node
 	{
 		_built.RemoveAll(b => b.Address.Equals(address));
 		_failures.Remove(address);
+		_previewOnly.Remove(address);
 		_built.Insert(0, (address, day, page));
 		int most = BuiltPerTab * (_tabs.Count + 1);
 		if (_built.Count > most)
@@ -410,7 +411,31 @@ public sealed partial class CWikiWindow : Node
 	}
 
 	/// <summary>Whether a page made today is kept, without putting it first.</summary>
-	private bool Has(CWikiAddress address) => _built.Any(b => b.Address.Equals(address) && b.Day == _today);
+	private bool Has(CWikiAddress address) => _built.Any(b => b.Address.Equals(address) && b.Day == _today) && !_previewOnly.Contains(address);
+
+	/// <summary>
+	/// The pages kept that were made for a link's preview alone, without the stories told on them (<see cref="CWikiMaking.Preview"/>):
+	/// a preview shows them, a tab does not - it has its page made whole.
+	/// </summary>
+	private readonly HashSet<CWikiAddress> _previewOnly = new();
+
+	/// <summary>A page kept today for a preview: one made whole, or made for a preview alone.</summary>
+	private bool KeptForPreview(CWikiAddress address, out CWikiPage? page)
+	{
+		if (Kept(address, out page))
+		{
+			return true;
+		}
+		foreach (var b in _built)
+		{
+			if (b.Address.Equals(address) && b.Day == _today)
+			{
+				page = b.Page;
+				return true;
+			}
+		}
+		return false;
+	}
 
 	/// <summary>Why the page at an address could not be made today, or null where it was not tried or was made.</summary>
 	private string? Failure(CWikiAddress address) =>
@@ -451,7 +476,7 @@ public sealed partial class CWikiWindow : Node
 		{
 			return Tab.Current;
 		}
-		return _previewWanted is { } preview && Beside(preview) ? preview : null;
+		return _previewWanted is { } preview && Beside(preview) && !KeptForPreview(preview, out _) ? preview : null;
 	}
 
 	/// <summary>Whether a page is to be made beside the frame: one of the Wiki's own, not kept or failed today.</summary>
@@ -474,6 +499,8 @@ public sealed partial class CWikiWindow : Node
 		try
 		{
 			making = _wiki.Prepare(_simulation.State, address, _player);
+			// Made for a preview alone unless it is the tab's page wanted: no stories sifted for it.
+			making.Preview = !(_tabs.Count > 0 && Tab.Stale && Tab.Current.Equals(address));
 		}
 		catch (Exception failed)
 		{
@@ -516,6 +543,10 @@ public sealed partial class CWikiWindow : Node
 			try
 			{
 				Keep(making.Address, _makingDay, _wiki.Finish(making));
+				if (making.Preview)
+				{
+					_previewOnly.Add(making.Address);
+				}
 				return;
 			}
 			catch (Exception failed)
@@ -1553,7 +1584,7 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawPreview(CWikiAddress address, string text)
 	{
-		bool known = Kept(address, out CWikiPage? page) || Failure(address) is not null;
+		bool known = KeptForPreview(address, out CWikiPage? page) || Failure(address) is not null;
 		if (!known && !CWiki.MadeBeside(address) && !_gameBusy())
 		{
 			// A mod's own page, made at once as a tab's is.

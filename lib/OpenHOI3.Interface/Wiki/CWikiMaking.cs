@@ -44,4 +44,10 @@ public sealed class CWikiMaking
 
 	/// <summary>Why the page could not be made - what was thrown making it - or null where it was.</summary>
 	public string? Failure { get; set; }
+
+	/// <summary>
+	/// Whether it is made only for a link's preview, which shows its kind, picture and lead: the stories told on its
+	/// subject's page are not sifted for it (the review of 2026-12-04), and the page is not to be shown in a tab.
+	/// </summary>
+	public bool Preview { get; set; }
 }

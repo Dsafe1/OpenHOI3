@@ -88,4 +88,6 @@ public sealed class CWikiCampaignsPattern : CWikiStoryPattern
 		}
 		return found.OrderBy(s => s.Hour).ToList();
 	}
+
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Unit };
 }
