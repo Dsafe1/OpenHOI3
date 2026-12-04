@@ -1058,6 +1058,11 @@ alike, its tally among them, and the open hour's 16; the games part in the first
 four new tables among them, the other five (`unit_moved`, `unit_parent`, `battle_started`, `battle_country`,
 `unit_mission`) parting with the games. Asked for a battle a full day old, both sides firing, it found none open at an hour's end in twenty
 days from 1 February; the tally kept over a save a day and more is the tests' (`PlaythroughBattleAnalysisTests`).
+Again that day after the open part came to list the land battles a save from before had open and those with no tally
+(`legacy_land`, `partial_analysis`; `playthrough.md`, section 5), the same command: 15 entries of the open damage alike,
+the open hour's 16 alike, 49 of 54 tables row for row and the same five parting with the games - the lists empty in a
+game made on this build, so this shows they change nothing else; their being kept over a second save and load is the
+tests' (`PlaythroughLandDealtTests`, `PlaythroughBattleAnalysisTests`).
 
 **`standin=TAG`** plays both games as that country, the AI in a person's place (`headless.md`, section 6), and
 `standin=none` as nobody's; with neither, the country the mod's `common/openhoi_headless.txt` names - no save holds it,
