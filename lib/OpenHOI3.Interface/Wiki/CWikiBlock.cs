@@ -31,4 +31,16 @@ public sealed class CWikiBlock
 
 	/// <summary>A newspaper story's headline, drawn larger than the body: a country's paper (section 4.2).</summary>
 	public CWikiHeadline? Headline { get; init; }
+
+	/// <summary>A rule across the page: a page of the player's notes, <c>----</c> (section 8.1).</summary>
+	public bool Rule { get; init; }
+
+	/// <summary>
+	/// A page's card as a picture in another page (section 8.1, <c>{{card|…}}</c>): its kind, infobox and the lead's first
+	/// sentence, under <see cref="CardFooter"/>, as <see cref="CWikiCard"/> has a card.
+	/// </summary>
+	public CWikiPage? Card { get; init; }
+
+	/// <summary>The card's footer: its page's address and the day it is of.</summary>
+	public string? CardFooter { get; init; }
 }

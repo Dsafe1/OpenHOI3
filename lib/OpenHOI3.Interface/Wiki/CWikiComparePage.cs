@@ -33,7 +33,12 @@ public static class CWikiComparePage
 		return from <= to ? (from, to, page.Present) : (to, from, page.Present);
 	}
 
-	public static CWikiPage Build(CWikiWords w, CWikiAddress self, CWikiPage before, CWikiPage after, int fromDay, int toDay, CDate today)
+	/// <summary>
+	/// The comparison's page. <paramref name="fromLabel"/> and <paramref name="toLabel"/> name its two sides where they are
+	/// no days - two revisions of a page of the player's notes (section 8.1), "Revision 2 (1 May 1940)" - else each is its day.
+	/// </summary>
+	public static CWikiPage Build(CWikiWords w, CWikiAddress self, CWikiPage before, CWikiPage after, int fromDay, int toDay, CDate today,
+		string? fromLabel = null, string? toLabel = null)
 	{
 		string name = after.Title;
 		long fromHour = (long)fromDay * CGameState.HoursPerDay, toHour = (long)toDay * CGameState.HoursPerDay;
@@ -46,14 +51,17 @@ public static class CWikiComparePage
 		var b = CWikiPageText.Lines(after, w);
 		var ops = Grouped(CWikiDiff.Lines(a.Select(x => x.Part + "\u0001" + x.Line).ToList(), b.Select(x => x.Part + "\u0001" + x.Line).ToList()), a, b);
 		int removed = ops.Count(o => o.Change < 0), added = ops.Count(o => o.Change > 0);
-		var older = new List<CWikiRun> { new(w.Date(fromHour), before.Address) };
-		var newer = new List<CWikiRun> { new(toDay >= today.DayNumber ? w.Text("WIKI_COMPARE_NOW", "today") : w.Date(toHour), after.Address) };
+		var older = new List<CWikiRun> { new(fromLabel ?? w.Date(fromHour), before.Address) };
+		var newer = new List<CWikiRun> { new(toLabel ?? (toDay >= today.DayNumber ? w.Text("WIKI_COMPARE_NOW", "today") : w.Date(toHour)), after.Address) };
 		// "one line it had is gone", "two lines it had are gone": the verb as the count asks.
 		string lost = w.Counted(removed, "WIKI_N_LINES", "line", "lines", none: true), news = w.Counted(added, "WIKI_N_LINES", "line", "lines", none: true);
 		string goneText = removed == 1 ? w.Text("WIKI_COMPARE_GONE_ONE", "$N$ it had is gone", ("N", lost)) : w.Text("WIKI_COMPARE_GONE", "$N$ it had are gone", ("N", lost));
 		string newText = added == 1 ? w.Text("WIKI_COMPARE_NEW_ONE", "$N$ is new", ("N", news)) : w.Text("WIKI_COMPARE_NEW", "$N$ are new", ("N", news));
-		page.Lead.AddRange(w.Runs("WIKI_COMPARE_LEAD_PARTS", "The page $PAGE$ as it read on $FROM$, against $TO$: $GONE$, and $NEW$.",
-			("PAGE", new List<CWikiRun> { new(name, after.Address) }), ("FROM", older), ("TO", newer), ("GONE", Plain(goneText)), ("NEW", Plain(newText))));
+		page.Lead.AddRange(fromLabel is null
+			? w.Runs("WIKI_COMPARE_LEAD_PARTS", "The page $PAGE$ as it read on $FROM$, against $TO$: $GONE$, and $NEW$.",
+				("PAGE", new List<CWikiRun> { new(name, after.Address) }), ("FROM", older), ("TO", newer), ("GONE", Plain(goneText)), ("NEW", Plain(newText)))
+			: w.Runs("WIKI_COMPARE_LEAD_REVISIONS", "The page $PAGE$, $FROM$ against $TO$: $GONE$, and $NEW$.",
+				("PAGE", new List<CWikiRun> { new(name, after.Address) }), ("FROM", older), ("TO", newer), ("GONE", Plain(goneText)), ("NEW", Plain(newText))));
 		if (removed + added == 0)
 		{
 			page.Lead.AddRange(Plain(" " + w.Text("WIKI_COMPARE_SAME", "The two read the same.")));
@@ -99,8 +107,8 @@ public static class CWikiComparePage
 			if (table is null)
 			{
 				table = new CWikiTable();
-				table.Columns.Add((w.Text("WIKI_COMPARE_BEFORE", "As of $DATE$", ("DATE", w.Date(fromHour))), false));
-				table.Columns.Add((toDay >= today.DayNumber ? w.Text("WIKI_COMPARE_AS_NOW", "As it stands") : w.Text("WIKI_COMPARE_BEFORE", "As of $DATE$", ("DATE", w.Date(toHour))), false));
+				table.Columns.Add((fromLabel ?? w.Text("WIKI_COMPARE_BEFORE", "As of $DATE$", ("DATE", w.Date(fromHour))), false));
+				table.Columns.Add((toLabel ?? (toDay >= today.DayNumber ? w.Text("WIKI_COMPARE_AS_NOW", "As it stands") : w.Text("WIKI_COMPARE_BEFORE", "As of $DATE$", ("DATE", w.Date(toHour)))), false));
 				section.Blocks.Add(new CWikiBlock { Table = table });
 			}
 			var (change, ia, ib) = ops[i];

@@ -192,6 +192,9 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
       Video/            a video of the war, a frame a day: each day's holders, sides and
                         front, the armies' men interpolated, the captions from the record's
                         events, the views (docs/mechanics/video.md)
+      Notes/            the player's pages: their markup read into a page, the templates and
+                        figures they pull from the record, revisions, the editor's draft and
+                        undo (docs/mechanics/wiki.md, section 8.1)
     Tooltips/           a tooltip, what the box shows of it, where it goes and when its
                         second half comes; the map's, the top bar's, the production and
                         technology screens', the sliders', the builder windows', the

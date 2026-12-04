@@ -50,4 +50,10 @@ public sealed class CWikiMaking
 	/// subject's page are not sifted for it, and the page is not to be shown in a tab.
 	/// </summary>
 	public bool Preview { get; set; }
+
+	/// <summary>
+	/// The text of a page of notes being edited, to be made as its page would be with it saved - the editor's preview
+	/// (<c>wiki.md</c>, section 8.1) - in the stead of the text kept; null for the page as it stands. Nothing is written.
+	/// </summary>
+	public string? Draft { get; set; }
 }

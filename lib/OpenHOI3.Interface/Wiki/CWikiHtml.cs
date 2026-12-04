@@ -207,7 +207,11 @@ public sealed class CWikiHtml
 		foreach (CWikiSection section in page.Sections)
 		{
 			heading++;
-			_out.Append("<h2 id=\"s").Append(heading).Append("\">").Append(Escape(section.Heading)).Append("</h2>\n");
+			// A page of notes' section with no heading - what stood before its first, after a list or a table - has none.
+			if (section.Heading.Length > 0)
+			{
+				_out.Append("<h2 id=\"s").Append(heading).Append("\">").Append(Escape(section.Heading)).Append("</h2>\n");
+			}
 			_linked.Clear();
 			Blocks(section.Blocks, box: false);
 		}
@@ -265,14 +269,19 @@ public sealed class CWikiHtml
 	/// <summary>The contents, open, each line leading to its heading: on a page of two sections and statistics or more.</summary>
 	private void Contents(CWikiPage page)
 	{
-		if (page.Sections.Count + page.Statistics.Count + page.Trivia.Count < 2)
+		if (page.Sections.Count(s => s.Heading.Length > 0) + page.Statistics.Count + page.Trivia.Count < 2)
 		{
 			return;
 		}
 		_out.Append("<nav class=\"toc\"><div class=\"toc-title\">").Append(Escape(_words.Text("WIKI_CONTENTS", "Contents"))).Append("</div>\n<ul>\n");
+		int number = 0;
 		for (int i = 0; i < page.Sections.Count; i++)
 		{
-			ContentsLine((i + 1).ToString(CultureInfo.InvariantCulture), "s" + (i + 1), page.Sections[i].Heading);
+			if (page.Sections[i].Heading.Length == 0)
+			{
+				continue;
+			}
+			ContentsLine((++number).ToString(CultureInfo.InvariantCulture), "s" + (i + 1), page.Sections[i].Heading);
 			_out.Append("</li>\n");
 		}
 		if (page.Statistics.Count > 0)
@@ -479,11 +488,36 @@ public sealed class CWikiHtml
 				}
 				MapStrip(CWikiMapStrip.Of(last));
 			}
+			if (block.Rule)
+			{
+				_out.Append("<hr>\n");
+			}
+			if (block.Card is { } card)
+			{
+				Card(card, block.CardFooter ?? "");
+			}
 			if (block.Note is not null)
 			{
 				_out.Append("<div class=\"note\">").Append(Lines(block.Note)).Append("</div>\n");
 			}
 		}
+	}
+
+	/// <summary>
+	/// A page's card in another page (<c>wiki.md</c>, section 8.1): its kind, its infobox, its lead's first sentence and its
+	/// footer in a box, as the window paints a card.
+	/// </summary>
+	private void Card(CWikiPage page, string footer)
+	{
+		_out.Append("<div class=\"card\">\n");
+		if (page.Kind.Length > 0)
+		{
+			_out.Append("<div class=\"kind\">").Append(Escape(page.Kind)).Append("</div>\n");
+		}
+		Infobox(page);
+		_out.Append("<div class=\"p\">");
+		Runs(CWikiCard.LeadSentence(page.Lead), prose: false);
+		_out.Append("</div>\n<div class=\"card-footer\">").Append(Escape(footer)).Append("</div>\n</div>\n");
 	}
 
 	/// <summary>Every entry, the date blank where the entry before gave it; an event's text behind its title.</summary>
@@ -539,14 +573,49 @@ public sealed class CWikiHtml
 			_out.Append("</div>\n");
 			return;
 		}
-		_out.Append("<ul>\n");
-		foreach (List<CWikiRun> item in list.Items)
+		if (list.Depths.Count == 0 && list.Numbers.Count == 0)
 		{
-			_out.Append("<li>");
-			Runs(item, prose: false);
-			_out.Append("</li>\n");
+			_out.Append("<ul>\n");
+			foreach (List<CWikiRun> item in list.Items)
+			{
+				_out.Append("<li>");
+				Runs(item, prose: false);
+				_out.Append("</li>\n");
+			}
+			_out.Append("</ul>\n");
+			return;
 		}
-		_out.Append("</ul>\n");
+		// A list of the player's notes: its items' depths and numbers as nested lists, each opened at its first item.
+		var open = new Stack<string>();
+		for (int i = 0; i < list.Items.Count; i++)
+		{
+			int depth = list.DepthOf(i);
+			string kind = i < list.Numbers.Count && list.Numbers[i] ? "ol" : "ul";
+			while (open.Count > depth + 1 || (open.Count == depth + 1 && open.Peek() != kind))
+			{
+				_out.Append("</li></").Append(open.Pop()).Append(">\n");
+			}
+			if (open.Count == depth + 1)
+			{
+				_out.Append("</li>\n");
+			}
+			while (open.Count < depth + 1)
+			{
+				string tag = open.Count == depth ? kind : "ul";
+				_out.Append('<').Append(tag).Append(">\n");
+				open.Push(tag);
+				if (open.Count < depth + 1)
+				{
+					_out.Append("<li class=\"bare\">");
+				}
+			}
+			_out.Append("<li>");
+			Runs(list.Items[i], prose: false);
+		}
+		while (open.Count > 0)
+		{
+			_out.Append("</li></").Append(open.Pop()).Append(">\n");
+		}
 	}
 
 	/// <summary>Every row, in the order the page made them, a total last; a figure's column at the right; none with no rows.</summary>
@@ -699,6 +768,16 @@ public sealed class CWikiHtml
 			}
 			CWikiAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
 			string text = Lines(run.Text);
+			if (run.Broken is { } why)
+			{
+				// Markup of the player's notes that could not be read: as typed, in red, why on hover.
+				_out.Append("<span class=\"broken\" title=\"").Append(Escape(why)).Append("\">").Append(text).Append("</span>");
+				continue;
+			}
+			if (run.Italic && link is null && run.Detail is null)
+			{
+				text = "<i>" + text + "</i>";
+			}
 			if (run.Detail is { } detail)
 			{
 				_out.Append("<details class=\"run\"><summary>");
@@ -798,6 +877,12 @@ public sealed class CWikiHtml
 		.p{margin:.4em 0 .6em}
 		.link{color:#3366cc}
 		.muted{color:#72777d}
+		.broken{color:#d73333}
+		hr{border:0;border-top:1px solid #a2a9b1;margin:.8em 0}
+		.card{display:inline-block;width:24em;border:1px solid #a2a9b1;background:#fff;padding:.6em .8em;margin:.4em 0;overflow:hidden}
+		.card .infobox{float:none;width:auto;margin:.3em 0}
+		.card-footer{color:#72777d;font-size:85%;border-top:1px solid #eaecf0;margin-top:.4em;padding-top:.2em}
+		li.bare{list-style:none}
 		.note{color:#54595d;font-size:90%;margin:.1em 0 .8em}
 		.flag{display:inline-block;width:22px;height:15px;margin-right:4px;vertical-align:-2px;background-size:100% 100%;border:1px solid #c8ccd1;box-sizing:border-box}
 		.infobox{float:right;clear:right;width:22em;margin:.3em 0 1em 1.4em;border:1px solid #a2a9b1;background:#f8f9fa;font-size:88%;line-height:1.5;border-spacing:3px;padding:.2em}

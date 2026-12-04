@@ -20,6 +20,12 @@ public sealed class CWikiMapStrip
 	public CWikiMapScene? Scene { get; init; }
 
 	/// <summary>
+	/// The mode the strip is drawn in, the reader not offered a choice: a map a page of the player's notes asks for in one
+	/// (<c>wiki.md</c>, section 8.1); null for the window's choice.
+	/// </summary>
+	public EWikiMapMode? Mode { get; init; }
+
+	/// <summary>
 	/// A strip of a scene: its view, a frame for each moment with the moment's caption and hour, and the legend's shades that
 	/// are roles' - a colour of a page's own has no role to stand for it in this legend, and is left out of it.
 	/// </summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using OpenHOI3.Content;
@@ -39,8 +40,16 @@ internal static class CWikiCheck
 		string? maps = args.FirstOrDefault(a => a.StartsWith("maps=", StringComparison.Ordinal))?["maps=".Length..];
 		string? html = args.FirstOrDefault(a => a.StartsWith("html=", StringComparison.Ordinal))?["html=".Length..];
 		string? charts = args.FirstOrDefault(a => a.StartsWith("charts=", StringComparison.Ordinal))?["charts=".Length..];
+		// note=FILE: an article of the player's written as the file's text, named as the file is, before any page is made
+		// (wiki.md, section 8.1) - the game's notes only, nothing of the save's changed.
+		foreach (string file in args.Where(a => a.StartsWith("note=", StringComparison.Ordinal)).Select(a => a["note=".Length..]))
+		{
+			string name = Path.GetFileNameWithoutExtension(file);
+			state.Notes.Write(CWikiNotes.Key(CWikiNotes.Article(name)), name, File.ReadAllText(file), true, state.Date.DayNumber);
+		}
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
-			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events")
+			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
+			&& a != "links" && a != "details" && a != "all" && a != "events")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0 && !args.Contains("events"))
 		{
@@ -358,7 +367,8 @@ internal static class CWikiCheck
 		r.Spark is { } spark ? $"[spark: {spark.Values.Length} points, {string.Join("/", spark.Values.Take(1).Concat(spark.Values.TakeLast(1)))}]" :
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
 		r.Muted ? "(" + r.Text + ")" :
-		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Text)
+		r.Broken is not null ? "[red: " + r.Text + " - " + r.Broken + "]" :
+		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Italic ? "_" + r.Text + "_" : r.Text)
 		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "")));
 
 	public static string Write(CWikiPage page)
@@ -463,9 +473,11 @@ internal static class CWikiCheck
 				}
 				else
 				{
+					int at = 0;
 					foreach (var item in list.Items.Take(shown))
 					{
-						text.AppendLine($"{indent}  • {Runs(item)}");
+						text.AppendLine($"{indent}  {new string(' ', 2 * list.DepthOf(at))}{list.Marker(at)} {Runs(item)}");
+						at++;
 					}
 					if (list.Items.Count > shown)
 					{
@@ -481,6 +493,14 @@ internal static class CWikiCheck
 			if (block.Chart is { } chart)
 			{
 				text.AppendLine(ChartLine(chart, indent));
+			}
+			if (block.Rule)
+			{
+				text.AppendLine($"{indent}----");
+			}
+			if (block.Card is { } card)
+			{
+				text.AppendLine($"{indent}[card: {card.Kind} / {card.InfoboxTitle}, {card.Infobox.Count} infobox rows / {Runs(CWikiCard.LeadSentence(card.Lead))} / {block.CardFooter}]");
 			}
 			if (block.Note is not null)
 			{

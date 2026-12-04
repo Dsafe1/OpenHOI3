@@ -24,4 +24,16 @@ public sealed record CWikiRun(string Text, CWikiAddress? Link = null, string? Fl
 	/// on red; +1 one the later has that the earlier had not, drawn on green; 0 every other run.
 	/// </summary>
 	public int Change { get; init; }
+
+	/// <summary>Words in italic: a page of the player's notes, <c>''like this''</c> (<c>wiki.md</c>, section 8.1).</summary>
+	public bool Italic { get; init; }
+
+	/// <summary>
+	/// Markup of the player's notes that could not be read - a template unknown, an address that names nothing - shown as it
+	/// was typed, in red, and why on hover (section 8.1); null for every other run.
+	/// </summary>
+	public string? Broken { get; init; }
+
+	/// <summary>The markup as typed, shown in red, and why.</summary>
+	public static CWikiRun Raw(string typed, string why) => new(typed) { Broken = why };
 }

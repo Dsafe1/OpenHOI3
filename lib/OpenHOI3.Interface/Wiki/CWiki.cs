@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Notes;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Notes;
 using OpenHOI3.Sim.Playthrough;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -165,6 +167,24 @@ public sealed class CWiki
 	/// keeps. It runs no Lua and asks no delegate: the mods' lists are those <see cref="Prepare"/> gathered.
 	/// </summary>
 	public void Make(CWikiMaking making)
+	{
+		// A preview's text of a page of notes, for this making alone: a page it pulls is made with none (section 8.1).
+		string? draft = _draft;
+		_draft = making.Draft;
+		try
+		{
+			MakeWithDraft(making);
+		}
+		finally
+		{
+			_draft = draft;
+		}
+	}
+
+	/// <summary>The text of a page of notes being previewed, for the making under way (<see cref="CWikiMaking.Draft"/>); null for none.</summary>
+	private string? _draft;
+
+	private void MakeWithDraft(CWikiMaking making)
 	{
 		if (making.Address.AsOfDay > 0)
 		{
@@ -354,6 +374,7 @@ public sealed class CWiki
 			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
+			EWikiKind.Category when CWikiNotes.PlayerCategoryName(address) is { } yours => CWikiNotes.PlayerCategoryPage(r, yours),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
 			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id) ?? CWikiListPage.Build(Categories(r), address.Id),
 			EWikiKind.Lists => CWikiModPage.AddToIndex(r, CWikiListPage.Index(Categories(r)), LaidMods),
@@ -361,10 +382,8 @@ public sealed class CWiki
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
-			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id),
-			// An article's title from its entry, its Lua not run for it: Make runs none.
-			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => subject.Kind == EWikiKind.Article
-				? CWikiModPages.ArticleTitle(_words, wiki, subject.Id) : Build(state, r, subject, player)?.Title),
+			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id, TextSource(state, player, 0), _draft),
+			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => TalkTitle(state, r, subject, player), TextSource(state, player, 0), _draft),
 			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
 			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
@@ -381,10 +400,79 @@ public sealed class CWiki
 			// A mod's list: its stories gathered first, on the frame's thread (MadeBeside), where no page made before did.
 			EWikiKind.Stories when ModStories(address) => ModStoriesPage(r, wiki, address.Id, player),
 			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id),
+			// A page of notes' revisions, one revision, two compared (section 8.1); every other page's history by months (section 9).
+			EWikiKind.History when CWikiNoteHistory.Revision(address.Id) is { } revision => NoteRevision(state, r, revision.Page, revision.Number, player),
+			EWikiKind.History when CWikiNoteHistory.Notes(address.Id) is { } notes => CWikiNoteHistory.HistoryPage(_words, state.Notes, notes, state.Date),
 			EWikiKind.History => CWikiHistoryPage.Build(r, address.Id, subject => Build(state, r, subject, player)?.Title),
+			EWikiKind.Compare when CWikiNoteHistory.Compared(address.Id) is { } compared => NoteCompare(state, r, address, compared, player),
 			EWikiKind.Compare => ComparePage(state, address, player),
 			_ => null,
 		};
+	}
+
+	/// <summary>The title of the page a talk page is of: a mod's article's from its entry, its Lua not run for it - Make runs none.</summary>
+	private string? TalkTitle(CGameState state, CWikiRecord r, CWikiAddress subject, string player) => subject.Kind == EWikiKind.Article
+		? CWikiModPages.ArticleTitle(_words, Mods().Wiki, subject.Id) : Build(state, r, subject, player)?.Title;
+
+	/// <summary>
+	/// What a page of the player's notes reads its markup with (section 8.1): the pages its templates pull, made here as any
+	/// page is, as of their day; the record of a day; the player's articles. <paramref name="day"/> is the day it is read as
+	/// of where a template gives none - an old revision's - 0 for as it stands.
+	/// </summary>
+	private CWikiTextSource TextSource(CGameState state, string player, int day) => new(_words, state.Notes, state.Date.DayNumber)
+	{
+		Day = day,
+		Page = address => Pulled(state, address, player),
+		Record = d => d > 0 && d < state.Date.DayNumber ? PastRecord(state, CWikiAsOf.Hour(d)) : Record(state),
+	};
+
+	/// <summary>A page a template pulls, made whole as a preview's is - no stories sifted for it - the mods' lists kept for the page being made.</summary>
+	private CWikiPage? Pulled(CGameState state, CWikiAddress address, string player)
+	{
+		var saved = _gathered;
+		try
+		{
+			var making = new CWikiMaking(state, address, player, saved?.Pages, saved?.Wiki) { Preview = true };
+			Make(making);
+			return making.Page;
+		}
+		finally
+		{
+			_gathered = saved;
+		}
+	}
+
+	/// <summary>
+	/// A revision of a page of notes as it read (section 8.1): its text made into the page, its templates as of the day it
+	/// was saved where that is before today. Null where the page or the revision is not kept.
+	/// </summary>
+	private CWikiPage? NoteRevision(CGameState state, CWikiRecord r, CWikiAddress notes, int number, string player)
+	{
+		if (CWikiNoteHistory.KeyOf(notes) is not { } key || state.Notes.Get(key) is not { } note
+			|| state.Notes.Revisions(key) is not { Count: > 0 } revisions || revisions.FirstOrDefault(x => x.Number == number) is not { } revision)
+		{
+			return null;
+		}
+		CWikiTextSource source = TextSource(state, player, revision.Day < state.Date.DayNumber ? revision.Day : 0);
+		CWikiPage? made = note.Article ? CWikiNotes.ArticlePage(r, note.Title, source, revision.Text)
+			: CWikiNotes.TalkPage(r, notes, subject => TalkTitle(state, r, subject, player), source, revision.Text);
+		return made is null ? null : CWikiNoteHistory.Revised(_words, made, notes, revision, revisions[^1]);
+	}
+
+	/// <summary>Two revisions of a page of notes set side by side, line by line, as two days of a page are (section 9).</summary>
+	private CWikiPage? NoteCompare(CGameState state, CWikiRecord r, CWikiAddress self, (int From, int To, CWikiAddress Page) compared, string player)
+	{
+		if (CWikiNoteHistory.KeyOf(compared.Page) is not { } key)
+		{
+			return null;
+		}
+		var revisions = state.Notes.Revisions(key);
+		if (revisions.FirstOrDefault(x => x.Number == compared.From) is not { } from || revisions.FirstOrDefault(x => x.Number == compared.To) is not { } to
+			|| NoteRevision(state, r, compared.Page, from.Number, player) is not { } before || NoteRevision(state, r, compared.Page, to.Number, player) is not { } after)
+		{
+			return null;
+		}
+		return CWikiComparePage.Build(_words, self, before, after, from.Day, to.Day, state.Date, CWikiNoteHistory.Label(_words, from), CWikiNoteHistory.Label(_words, to));
 	}
 
 	/// <summary>
@@ -494,6 +582,18 @@ public sealed class CWiki
 			else if (!e.Capped || found.Count < 2000)
 			{
 				Consider(e.Address, e.Name, e.Folded, e.Kind, e.Heading, e.Weight, e.Detail, e.DetailHeading);
+			}
+		}
+
+		// The player's notes by their text (section 8.1), after the pages whose names hold the words: a talk by its text alone.
+		foreach (CPlayerNote note in state.Notes.All())
+		{
+			CWikiAddress at = CWikiNotes.AddressOf(note);
+			if (words.All(Fold(note.Text).Contains) && !found.Any(f => f.Address == at))
+			{
+				found.Add((at, note.Article ? note.Title : w.Text("WIKI_TALK_TITLE", "Talk:$TITLE$", ("TITLE", note.Title)),
+					w.Text("WIKI_SEARCH_IN_NOTES", "Your notes, in the text"), w.ShortDate((long)note.Day * CGameState.HoursPerDay),
+					w.Text("WIKI_SEARCH_IN_NOTES", "Your notes, in the text"), w.Text("WIKI_COL_WRITTEN", "Last written"), 1, 10));
 			}
 		}
 

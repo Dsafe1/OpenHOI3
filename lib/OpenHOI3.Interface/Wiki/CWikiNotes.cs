@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Notes;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Notes;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
@@ -10,8 +11,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// The player's own notes in the Wiki (<c>docs/mechanics/wiki.md</c>, section 8): the talk of a page, <c>wiki://talk/</c>
 /// and the page's address (<c>wiki://talk/battle/2206</c>), and the player's own articles, <c>wiki://note/</c> and a name.
-/// Plain text, each <c>wiki://</c> address in it a link. Every page of them is marked as the player's own - "Your notes"
-/// above its title and a line under it saying so - so that nothing the player wrote is ever read as the Wiki's.
+/// Their text is markup (section 8.1, <see cref="CWikiText"/>). Every page of them is marked as the player's own - "Your
+/// notes" above its title and a line under it saying so - so that nothing the player wrote is ever read as the Wiki's.
 /// </summary>
 public static class CWikiNotes
 {
@@ -25,6 +26,14 @@ public static class CWikiNotes
 	public const int OnMainPage = 5;
 
 	public static CWikiAddress Category => new(EWikiKind.Category, CategoryKey);
+
+	/// <summary>A category of the player's own, which <c>[[Category:Name]]</c> puts a page in: <c>wiki://category/your-notes/Name</c>.</summary>
+	public static CWikiAddress PlayerCategory(string name) => new(EWikiKind.Category, CategoryKey + "/" + name.Trim());
+
+	/// <summary>The name of the player's category an address is of, an escaped space read as one; null for any other address.</summary>
+	public static string? PlayerCategoryName(CWikiAddress address) =>
+		address.Kind == EWikiKind.Category && address.Id.StartsWith(CategoryKey + "/", StringComparison.OrdinalIgnoreCase)
+			&& Uri.UnescapeDataString(address.Id[(CategoryKey.Length + 1)..]).Trim() is { Length: > 0 } name ? name : null;
 
 	/// <summary>An article's address by its name: <c>wiki://note/War plan</c>.</summary>
 	public static CWikiAddress Article(string name) => new(EWikiKind.Note, name);
@@ -42,7 +51,7 @@ public static class CWikiNotes
 	/// </summary>
 	public static bool HasTalk(CWikiAddress page) =>
 		page.Kind is not (EWikiKind.Talk or EWikiKind.Note or EWikiKind.Search or EWikiKind.Redirect or EWikiKind.Disambiguation or EWikiKind.History or EWikiKind.Compare)
-		&& !(page.Kind == EWikiKind.Category && string.Equals(page.Id, CategoryKey, StringComparison.OrdinalIgnoreCase));
+		&& !(page.Kind == EWikiKind.Category && (string.Equals(page.Id, CategoryKey, StringComparison.OrdinalIgnoreCase) || PlayerCategoryName(page) is not null));
 
 	/// <summary>What a note is kept under: the address of the page it is the talk of, or of the article.</summary>
 	public static string Key(CWikiAddress page) => page.ToString();
@@ -152,7 +161,7 @@ public static class CWikiNotes
 	}
 
 	/// <summary>Where an address that begins at <paramref name="start"/> ends.</summary>
-	private static int AddressEnd(string line, int start, IReadOnlyList<string> names)
+	internal static int AddressEnd(string line, int start, IReadOnlyList<string> names)
 	{
 		const string note = CWikiAddress.Scheme + "note/";
 		if (string.Compare(line, start, note, 0, note.Length, StringComparison.OrdinalIgnoreCase) == 0)
@@ -180,21 +189,6 @@ public static class CWikiNotes
 		return stop;
 	}
 
-	/// <summary>The paragraphs as one run of text, a line break between each: a page's lead, as the saved page writes it.</summary>
-	private static List<CWikiRun> Joined(List<List<CWikiRun>> paragraphs)
-	{
-		var runs = new List<CWikiRun>();
-		foreach (List<CWikiRun> paragraph in paragraphs)
-		{
-			if (runs.Count > 0)
-			{
-				runs.Add(CWikiRun.Plain("\n"));
-			}
-			runs.AddRange(paragraph);
-		}
-		return runs;
-	}
-
 	// ---- The pages ---------------------------------------------------------------------------------------------------
 
 	/// <summary>The line every page of notes has above its title, and the one under it saying whose words they are.</summary>
@@ -211,24 +205,34 @@ public static class CWikiNotes
 	}
 
 	/// <summary>
-	/// An article of the player's, <c>wiki://note/</c> and its name: its text, under a line saying it is the player's own,
-	/// in the category of the player's notes. Null where there is no article of that name.
+	/// An article of the player's, <c>wiki://note/</c> and its name: its markup made into a page (<see cref="CWikiText"/>),
+	/// under a line saying it is the player's own, in the category of the player's notes and those its text names. Made from
+	/// <paramref name="draft"/> where one is given - the editor's preview - else from the text kept. Null where there is no
+	/// article of that name.
 	/// </summary>
-	public static CWikiPage? ArticlePage(CWikiRecord r, string name)
+	public static CWikiPage? ArticlePage(CWikiRecord r, string name, CWikiTextSource source, string? draft = null)
 	{
 		CWikiWords w = r.Words;
 		if (r.State.Notes.Get(Key(Article(name))) is not { Article: true } note)
 		{
 			return null;
 		}
-		var page = new CWikiPage(Article(note.Title), note.Title)
+		string text = draft ?? note.Text;
+		CWikiPage page = CWikiText.Build(Article(note.Title), note.Title, Kind(w),
+			Whose(w, note, Plain(w.Text("WIKI_NOTE_FROM", "Your own article, written by you and kept in this save; not part of the Wiki's record."))), text, source);
+		if (CWikiText.Empty(page))
 		{
-			Kind = Kind(w),
-			From = Whose(w, note, Plain(w.Text("WIKI_NOTE_FROM", "Your own article, written by you and kept in this save; not part of the Wiki's record."))),
-		};
-		page.Lead.AddRange(Joined(Paragraphs(note.Text, r.State.Notes)));
-		page.Categories.Add(new CWikiRun(w.Text("WIKI_CAT_NOTES", "Your notes"), Category));
+			page.Lead.Add(new CWikiRun(w.Text("WIKI_NOTE_EMPTY", "This article is empty."), Muted: true));
+		}
+		AddCategories(w, page, text);
 		return page;
+	}
+
+	/// <summary>A page of notes' categories at its foot: the player's notes, then the player's own its text names.</summary>
+	internal static void AddCategories(CWikiWords w, CWikiPage page, string text)
+	{
+		page.Categories.Add(new CWikiRun(w.Text("WIKI_CAT_NOTES", "Your notes"), Category));
+		page.Categories.AddRange(CWikiText.CategoryLinks(text));
 	}
 
 	/// <summary>
@@ -236,7 +240,7 @@ public static class CWikiNotes
 	/// player's own, and the notes - none yet on a page nobody wrote on. <paramref name="subjectTitle"/> gives the title of
 	/// a page with no notes, which nothing kept says; null where the address names no page that has talk, or no page.
 	/// </summary>
-	public static CWikiPage? TalkPage(CWikiRecord r, CWikiAddress talk, Func<CWikiAddress, string?> subjectTitle)
+	public static CWikiPage? TalkPage(CWikiRecord r, CWikiAddress talk, Func<CWikiAddress, string?> subjectTitle, CWikiTextSource source, string? draft = null)
 	{
 		CWikiWords w = r.Words;
 		if (Subject(talk) is not { } subject)
@@ -248,21 +252,15 @@ public static class CWikiNotes
 		{
 			return null;
 		}
-		var page = new CWikiPage(TalkOf(subject), w.Text("WIKI_TALK_TITLE", "Talk:$TITLE$", ("TITLE", title)))
-		{
-			Kind = Kind(w),
-			From = Whose(w, note, w.Runs("WIKI_TALK_FROM", "Your own notes on $PAGE$, kept in this save; not part of the Wiki's record.",
-				("PAGE", new List<CWikiRun> { new(title, subject) }))),
-		};
-		if (note is not null)
-		{
-			page.Lead.AddRange(Joined(Paragraphs(note.Text, r.State.Notes)));
-		}
-		else
+		string text = draft ?? note?.Text ?? "";
+		CWikiPage page = CWikiText.Build(TalkOf(subject), w.Text("WIKI_TALK_TITLE", "Talk:$TITLE$", ("TITLE", title)), Kind(w),
+			Whose(w, note, w.Runs("WIKI_TALK_FROM", "Your own notes on $PAGE$, kept in this save; not part of the Wiki's record.",
+				("PAGE", new List<CWikiRun> { new(title, subject) }))), text, source);
+		if (CWikiText.Empty(page))
 		{
 			page.Lead.Add(new CWikiRun(w.Text("WIKI_TALK_EMPTY", "You have written nothing here yet."), Muted: true));
 		}
-		page.Categories.Add(new CWikiRun(w.Text("WIKI_CAT_NOTES", "Your notes"), Category));
+		AddCategories(w, page, text);
 		return page;
 	}
 
@@ -307,6 +305,60 @@ public static class CWikiNotes
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
+		// The player's own categories, each with how many pages are in it, named as the first page written in it names it.
+		var categories = notes.OrderBy(n => n.Order).SelectMany(n => CWikiText.Categories(n.Text)).GroupBy(c => c.ToLowerInvariant())
+			.Select(g => (Name: g.First(), Count: g.Count())).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+		if (categories.Count > 0)
+		{
+			var list = new CWikiList();
+			foreach ((string name, int count) in categories)
+			{
+				list.Items.Add(new List<CWikiRun> { new(name, PlayerCategory(name)), new(" (" + w.Counted(count, "WIKI_N_PAGES", "page", "pages") + ")", Muted: true) });
+			}
+			var section = new CWikiSection(w.Text("WIKI_CAT_YOURS", "Your categories"));
+			section.Blocks.Add(new CWikiBlock { List = list });
+			page.Sections.Add(section);
+		}
+		return page;
+	}
+
+	/// <summary>
+	/// A category of the player's own, <c>wiki://category/your-notes/</c> and its name (section 8.1): the articles and talk
+	/// whose text puts them in it, <c>[[Category:Name]]</c> - case aside - the last written first. A name no page names
+	/// has a page that says it is empty.
+	/// </summary>
+	public static CWikiPage PlayerCategoryPage(CWikiRecord r, string name)
+	{
+		CWikiWords w = r.Words;
+		var notes = r.State.Notes.All().Where(n => CWikiText.Categories(n.Text).Any(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase)))
+			.OrderByDescending(n => n.Order).ToList();
+		// Named as the first page written in it names it, as the category of the notes names it.
+		string title = notes.Count > 0 ? CWikiText.Categories(notes.MinBy(n => n.Order)!.Text).First(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase)) : name;
+		var page = new CWikiPage(PlayerCategory(title), title)
+		{
+			Kind = w.Text("WIKI_KIND_YOUR_CATEGORY", "Your category"),
+			From = w.Runs("WIKI_CAT_YOURS_FROM", "A category of your own, in $NOTES$; not part of the Wiki's record.",
+				("NOTES", new List<CWikiRun> { new(w.Text("WIKI_CAT_NOTES", "Your notes"), Category) })),
+		};
+		page.Lead.AddRange(Plain(notes.Count switch
+		{
+			0 => w.Text("WIKI_CAT_EMPTY", "No page is in it yet."),
+			1 => w.Text("WIKI_CAT_ONE", "One page is in it."),
+			_ => w.Text("WIKI_CAT_N", "$N$ pages are in it.", ("N", CWikiWords.Capital(w.Count(notes.Count)))),
+		}));
+		if (notes.Count > 0)
+		{
+			var list = new CWikiList();
+			foreach (CPlayerNote note in notes)
+			{
+				string named = note.Article ? note.Title : w.Text("WIKI_TALK_TITLE", "Talk:$TITLE$", ("TITLE", note.Title));
+				list.Items.Add(new List<CWikiRun> { new(named, AddressOf(note)) });
+			}
+			var section = new CWikiSection(w.Text("WIKI_CAT_PAGES", "Pages in this category"));
+			section.Blocks.Add(new CWikiBlock { List = list });
+			page.Sections.Add(section);
+		}
+		page.Categories.Add(new CWikiRun(w.Text("WIKI_CAT_NOTES", "Your notes"), Category));
 		return page;
 	}
 
@@ -351,9 +403,19 @@ public static class CWikiNotes
 			Note = w.Text("WIKI_TALK_SAVED", "Your own notes on this page, last written on $DATE$; not part of the Wiki's record.",
 				("DATE", w.Date(CDate.FromDayNumber(note.Day)))),
 		});
-		foreach (List<CWikiRun> paragraph in Paragraphs(note.Text, notes))
+		// The markup read with nothing to pull: a template written as its source, muted (section 8.1).
+		CWikiPage read = CWikiText.Build(page, "", "", new List<CWikiRun>(), note.Text, new CWikiTextSource(w, notes, note.Day));
+		if (read.Lead.Count > 0)
 		{
-			section.Blocks.Add(new CWikiBlock { Paragraph = paragraph });
+			section.Blocks.Add(new CWikiBlock { Paragraph = read.Lead });
+		}
+		foreach (CWikiSection part in read.Sections)
+		{
+			if (part.Heading.Length > 0)
+			{
+				section.Blocks.Add(new CWikiBlock { Subheading = part.Heading });
+			}
+			section.Blocks.AddRange(part.Blocks);
 		}
 		return section;
 	}

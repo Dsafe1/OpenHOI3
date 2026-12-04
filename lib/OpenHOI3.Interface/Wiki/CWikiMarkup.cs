@@ -45,7 +45,8 @@ public static class CWikiMarkup
 		return runs;
 	}
 
-	private static string? Named(CWikiRecord r, CWikiAddress address) => address.Kind switch
+	/// <summary>A page's own name where the record gives one: a country's, a commander's, a unit's, a province's, a war's, a battle's; else null.</summary>
+	internal static string? Named(CWikiRecord r, CWikiAddress address) => address.Kind switch
 	{
 		EWikiKind.Country => r.Country(address.Id),
 		EWikiKind.Leader when int.TryParse(address.Id, out int id) => r.Leader(id),
