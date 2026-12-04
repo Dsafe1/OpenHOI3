@@ -31,11 +31,12 @@ public static class CWikiBrigadeEnd
 			return (Plain(w.Text("WIKI_CAT_FATE", "$WHY$, $DATE$", ("WHY", CWikiUnitPage.Why(w, why)), ("DATE", w.ShortDate(removed.Hours[row])))),
 				removed.Hours[row]);
 		}
-		// Gone with its unit and told nowhere: the unit went before the record kept brigades' ends.
+		// Still in service: its unit is, and the record or the game shows the brigade in it - no end to tell.
 		if (goneAt < 0 && StillIn(r, unit, brigade, from))
 		{
 			return (Plain("–"), long.MaxValue);
 		}
+		// Not known to be in it, or gone with its unit and told nowhere: the unit went before the record kept brigades' ends.
 		return (Plain(w.Text("WIKI_NOT_RECORDED_CELL", "Not recorded")), long.MaxValue - 1);
 	}
 
