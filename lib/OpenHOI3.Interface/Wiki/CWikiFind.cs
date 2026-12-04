@@ -154,6 +154,8 @@ public static class CWikiFind
 			Text(section, EWikiFindIn.Heading, section.Heading);
 			Blocks(section.Blocks);
 		}
+		// The page's foot - its navigation boxes - last, as the window draws it.
+		Blocks(page.Footer);
 		return found;
 	}
 
@@ -238,6 +240,7 @@ public static class CWikiFind
 		{
 			Blocks(section.Blocks);
 		}
+		Blocks(page.Footer);
 		return parts;
 	}
 

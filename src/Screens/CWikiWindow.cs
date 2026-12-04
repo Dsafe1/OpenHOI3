@@ -3995,9 +3995,12 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>A line a comparison shows gone, and one it shows new: the backgrounds of their words.</summary>
 	private static readonly Vec4 DiffGone = new(0.78f, 0.22f, 0.22f, 0.40f), DiffNew = new(0.22f, 0.66f, 0.28f, 0.40f);
 
-	/// <summary>The day typed into a page's date field, and the page it was typed for.</summary>
+	/// <summary>
+	/// The day typed into a page's date field, and the page and day it was typed for: a page as it stands is shown under a
+	/// new day as the game goes on, and its field then shows that day.
+	/// </summary>
 	private string _asOfText = "";
-	private CWikiAddress? _asOfFor;
+	private (CWikiAddress Address, int Day)? _asOfFor;
 
 	/// <summary>
 	/// Under the line of a page kept for past days, its date as a control: back and on a month, the day as a field to type
@@ -4012,9 +4015,9 @@ public sealed partial class CWikiWindow : Node
 		}
 		CWikiWords w = _wiki.Words;
 		int day = address.AsOfDay > 0 ? address.AsOfDay : _today;
-		if (!Equals(_asOfFor, address))
+		if (!Equals(_asOfFor, (address, day)))
 		{
-			_asOfFor = address;
+			_asOfFor = (address, day);
 			_asOfText = CWikiAsOf.DayText(day);
 		}
 		CWikiAddress At(int wanted) => address.Present with { AsOfDay = wanted >= _today ? 0 : wanted };

@@ -43,8 +43,11 @@ public sealed partial class CWikiWindow
 
 	private CPlayerNotes Notes => _simulation.State.Notes;
 
-	/// <summary>The page's notes as a page saved writes them after the Wiki's own; none on a page of notes.</summary>
-	private CWikiSection? TalkOfPage(CWikiPage page) => CWikiNotes.TalkSection(_wiki.Words, Notes, page.Address);
+	/// <summary>
+	/// The page's notes as a page saved writes them after the Wiki's own; none on a page of notes. A page as of a past day
+	/// has the notes of the page as it stands, as its tabs show them (section 9).
+	/// </summary>
+	private CWikiSection? TalkOfPage(CWikiPage page) => CWikiNotes.TalkSection(_wiki.Words, Notes, page.Address.Present);
 
 	/// <summary>
 	/// A page of notes drawn whole - a talk page or an article of the player's - answering true; for any other page the
@@ -245,7 +248,9 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private void KeepNoteWritten()
 	{
-		if (_noteEditing is not null && (!_shown || _tabs.Count == 0 || !Tab.Current.Equals(_noteEditingAt)))
+		// The tab shows the note's page where its address was typed otherwise - an article's name in another case, a talk page
+		// with a day after it - as long as the page it made is the one the note is of.
+		if (_noteEditing is not null && (!_shown || _tabs.Count == 0 || !(Tab.Current.Equals(_noteEditingAt) || Tab.Page?.Address.Equals(_noteEditingAt) == true)))
 		{
 			WriteNoteNow();
 		}
@@ -290,7 +295,7 @@ public sealed partial class CWikiWindow
 	/// <summary>The title of the page a talk page is of, from the talk page as made: "Talk:" taken off.</summary>
 	private string? SubjectTitle(CWikiAddress talk)
 	{
-		if (_tabs.FirstOrDefault(t => t.Current.Equals(talk))?.Page is { } page && page.Address.Equals(talk))
+		if (_tabs.FirstOrDefault(t => t.Current.Equals(talk) || t.Page?.Address.Equals(talk) == true)?.Page is { } page && page.Address.Equals(talk))
 		{
 			string prefix = _wiki.Words.Text("WIKI_TALK_TITLE", "Talk:$TITLE$", ("TITLE", ""));
 			return page.Title.StartsWith(prefix, StringComparison.Ordinal) ? page.Title[prefix.Length..] : page.Title;
@@ -414,7 +419,8 @@ public sealed partial class CWikiWindow
 	{
 		int colon = step.IndexOf(':');
 		string verb = colon < 0 ? step : step[..colon], rest = colon < 0 ? "" : step[(colon + 1)..];
-		CWikiAddress at = Tab.Current;
+		// The page made, as the "Edit" button under it takes it: an address typed otherwise is its page's.
+		CWikiAddress at = Tab.Page?.Address ?? Tab.Current;
 		string? key = at.Kind == EWikiKind.Note ? CWikiNotes.Key(at) : CWikiNotes.Subject(at) is { } subject ? CWikiNotes.Key(subject) : null;
 		switch (verb)
 		{
