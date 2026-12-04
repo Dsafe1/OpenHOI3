@@ -246,11 +246,12 @@ public class WikiAgreementTests
 		var record = new CWikiRecord(state, new CWikiWords(Localise));
 		Assert.Equal(new[] { (At(8, 1), At(8, 31)), (At(10, 5), -1L) }, record.WarSpans(1)["ITA"].Spans.ToArray());
 
-		// Italy's attrition: August's 100 men and October's 400, each month whole where any of it was in a span; not
-		// September's 200, wholly between them.
-		CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
-		CWikiTable casualties = war.Sections.Single(s => s.Heading == "Casualties").Blocks.Single(b => b.Table is not null).Table!;
-		Assert.Equal("500", Says(casualties.Rows.Single(row => Says(row.Cells[0]) == "Italy").Cells[casualties.Columns.FindIndex(c => c.Header == "Attrition")]));
+		// In the war in each span alone, on the same side both times: out of it between them, and one row of the war's
+		// sides, not two.
+		Assert.Equal(new[] { (At(8, 1), At(8, 31), 1), (At(10, 5), -1L, 1) }, record.SideSpans(1)["ITA"].ToArray());
+		Assert.Equal(0, record.SideIn(1, "ITA", At(9, 15)));
+		Assert.Equal(1, record.SideIn(1, "ITA", At(10, 6)));
+		Assert.Equal(new[] { 1 }, record.SidesOf(1, "ITA"));
 	}
 
 	[Fact]

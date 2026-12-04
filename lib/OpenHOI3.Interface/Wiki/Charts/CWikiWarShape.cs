@@ -30,12 +30,12 @@ public static class CWikiWarShape
 	/// <summary>The longest battle shaded, in days.</summary>
 	public const int ShadedBattleDays = 90;
 
-	public static void Add(CWikiRecord r, CWikiPage page, int war, List<string> side1, List<string> side2, string lead1, string lead2, long from, long to, bool over)
+	public static void Add(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over)
 	{
 		CWikiWords w = r.Words;
 		const long Day = CGameState.HoursPerDay;
-		var spans = r.WarSpans(war);
-		int SideAt(string tag, long hour) => spans.TryGetValue(tag, out var m) && m.Spans.Any(s => (s.From < 0 || s.From <= hour) && (s.To < 0 || hour < s.To)) ? m.Side : 0;
+		// Each country on the side it was on at the hour, while in the war.
+		int SideAt(string tag, long hour) => r.SideIn(war, tag, hour);
 		int fromDay = (int)(from / Day), toDay = (int)(to / Day), days = toDay - fromDay + 1;
 		if (days < 2)
 		{
@@ -63,8 +63,9 @@ public static class CWikiWarShape
 			return;
 		}
 
-		List<CWikiRun> Name(int side, bool capital) => side == 1 ? CWikiWarPage.SideName(r, side1, lead1, capital) : CWikiWarPage.SideName(r, side2, lead2, capital);
-		string Label(int side) => side == 1 ? CWikiWarPage.SideLabel(r, side1, lead1) : CWikiWarPage.SideLabel(r, side2, lead2);
+		// Each side named for the whole war (CWikiBelligerents.Whole), as the page's lead names it.
+		List<CWikiRun> Name(int side, bool capital) => sides.Name(side, capital);
+		string Label(int side) => sides.Label(side);
 		var told = new List<CWikiRun>();
 		void Say(List<CWikiRun> sentence)
 		{

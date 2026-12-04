@@ -15,24 +15,27 @@ public sealed class CWikiMapAlignment
 	public const int Own = 1, Enemy = 2;
 
 	private readonly string _focal;
-	private readonly List<(Dictionary<string, (int Side, List<(long From, long To)> Spans)> Members, long End)> _wars = new();
+	private readonly CWikiRecord _r;
+	private readonly List<(int War, long End)> _wars = new();
 
 	public CWikiMapAlignment(CWikiRecord r, string focal)
 	{
 		_focal = focal;
+		_r = r;
 		var hours = new SortedSet<long>();
 		for (int war = 1; war <= r.State.Wars.Count; war++)
 		{
-			var members = r.WarSpans(war);
+			// Each span with its side (CWikiRecord.SideSpans): a country that changed sides is of each in its turn.
+			var members = r.SideSpans(war);
 			if (focal.Length == 0 || !members.ContainsKey(focal))
 			{
 				continue;
 			}
 			long end = CWikiMapLand.WarEnd(r, war);
-			_wars.Add((members, end));
-			foreach (var member in members.Values)
+			_wars.Add((war, end));
+			foreach (var spans in members.Values)
 			{
-				foreach ((long from, long to) in member.Spans)
+				foreach ((long from, long to, _) in spans)
 				{
 					if (from >= 0)
 					{
@@ -67,17 +70,17 @@ public sealed class CWikiMapAlignment
 			return Own;
 		}
 		bool ally = false;
-		foreach ((var members, long end) in _wars)
+		foreach ((int war, long end) in _wars)
 		{
 			if (end >= 0 && hour >= end)
 			{
 				continue;
 			}
-			if (!members.TryGetValue(_focal, out var focal) || !In(focal.Spans, hour) || !members.TryGetValue(holder, out var other) || !In(other.Spans, hour))
+			if (_r.SideIn(war, _focal, hour) is not (> 0 and int focal) || _r.SideIn(war, holder, hour) is not (> 0 and int other))
 			{
 				continue;
 			}
-			if (other.Side != focal.Side)
+			if (other != focal)
 			{
 				return Enemy;
 			}

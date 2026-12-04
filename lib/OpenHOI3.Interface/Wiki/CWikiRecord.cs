@@ -904,8 +904,10 @@ public sealed class CWikiRecord
 	}
 
 	/// <summary>
-	/// Each country's side in a war - 1 the attackers', 2 the defenders' - as the record told them joining, and the game's
-	/// own sides for one under way as the record began.
+	/// Each country's first side in a war - 1 the attackers', 2 the defenders' - as the record told them joining, and the
+	/// game's own sides for one under way as the record began: who was in it, for a list. A side at an hour - what a
+	/// figure, a map or a battle is credited by - is <see cref="SideAt"/> or <see cref="SideIn"/>, a country that changed
+	/// sides being on each in its turn.
 	/// </summary>
 	public Dictionary<string, int> WarSides(int war)
 	{
@@ -942,9 +944,36 @@ public sealed class CWikiRecord
 		{
 			return known;
 		}
-		CPlaythroughTable ended = T("battle_ended"), units = T("battle_unit"), sunk = T("ship_sunk"), raids = T("convoy_raid");
 		var losses = new Dictionary<string, CWikiLosses>();
-		CWikiLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : losses[tag] = new CWikiLosses();
+		foreach (var group in WarLossesBySide(war).GroupBy(p => p.Key.Tag))
+		{
+			losses[group.Key] = CWikiLosses.Sum(group.Select(p => p.Value));
+		}
+		_warLosses[war] = losses;
+		return losses;
+	}
+
+	private readonly Dictionary<int, Dictionary<(string Tag, int Side), CWikiLosses>> _warLossesBySide = new();
+
+	/// <summary>
+	/// <see cref="WarLosses"/> parted by the side of the war each country was on as each loss was suffered
+	/// (<see cref="SideAt"/>): an engagement's by the hour it began, a ship sunk by its engagement's, a convoy's by the raid's
+	/// hour - so that a country that changed sides counts for each with what it lost on it. A country of none of the war's
+	/// sides is under side 0.
+	/// </summary>
+	public Dictionary<(string Tag, int Side), CWikiLosses> WarLossesBySide(int war)
+	{
+		if (_warLossesBySide.TryGetValue(war, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable units = T("battle_unit"), sunk = T("ship_sunk"), raids = T("convoy_raid");
+		var losses = new Dictionary<(string Tag, int Side), CWikiLosses>();
+		CWikiLosses Of(string tag, long hour)
+		{
+			var key = (tag, SideAt(war, tag, hour));
+			return losses.TryGetValue(key, out var l) ? l : losses[key] = new CWikiLosses();
+		}
 		var inWar = new HashSet<int>();
 		foreach (int number in EngagementsOfWar(war))
 		{
@@ -961,9 +990,10 @@ public sealed class CWikiRecord
 			var lossRows = units.Where(C(units, "battle"), number)
 				.Select(u => (Owner: Text(units[u, C(units, "owner")]), Unit: units[u, C(units, "unit")], Lost: (long)units[u, C(units, "strength_lost")]))
 				.Concat(OpenLosses(number).Select(o => (o.Owner, o.Unit, o.Lost)));
+			long began = Eng(number).Start;
 			foreach ((string owner, int unitId, long lost) in lossRows)
 			{
-				CWikiLosses l = Of(owner);
+				CWikiLosses l = Of(owner, began);
 				switch (UnitKind(unitId))
 				{
 					case EUnitKind.Air:
@@ -984,15 +1014,15 @@ public sealed class CWikiRecord
 		{
 			if (inWar.Contains(sunk[row, C(sunk, "battle")]))
 			{
-				Of(Text(sunk[row, C(sunk, "owner")])).Ships++;
+				Of(Text(sunk[row, C(sunk, "owner")]), Eng(sunk[row, C(sunk, "battle")]).Start).Ships++;
 			}
 		}
 		foreach (int row in raids.Where(C(raids, "war"), war))
 		{
-			Of(Text(raids[row, C(raids, "convoy")])).Convoy += raids[row, C(raids, "escorts_before")] - raids[row, C(raids, "escorts_after")]
+			Of(Text(raids[row, C(raids, "convoy")]), raids.Hours[row]).Convoy += raids[row, C(raids, "escorts_before")] - raids[row, C(raids, "escorts_after")]
 				+ raids[row, C(raids, "transports_before")] - raids[row, C(raids, "transports_after")];
 		}
-		_warLosses[war] = losses;
+		_warLossesBySide[war] = losses;
 		return losses;
 	}
 
@@ -1474,11 +1504,12 @@ public sealed class CWikiRecord
 	{
 		var enemies = new Dictionary<string, CWikiEnemy>();
 		var atWar = new HashSet<string>();
-		foreach ((int war, int side, long _, long _) in CountryWars(tag))
+		foreach ((int war, int _, long _, long _) in CountryWars(tag))
 		{
-			foreach ((string other, int otherSide) in WarSides(war))
+			foreach (string other in SideSpans(war).Keys)
 			{
-				if (otherSide != side && other != tag)
+				// An enemy while both were in it on opposite sides: a country that changed sides has fought both.
+				if (other != tag && Opposed(war, tag, other))
 				{
 					atWar.Add(other);
 				}
@@ -1756,25 +1787,225 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// The side of a war a country was on at an hour - 1 attacking, 2 defending - by the last time it joined before then,
-	/// its side then kept after it left; where the record has no row of it by then, its side as the war's countries are
-	/// kept (<see cref="WarSpans"/>); 0 for one never in it. A country that changed sides is on each in its turn.
+	/// its side then kept after it left (<see cref="SideSpans"/>); before it first joined, the side it first joined; 0 for
+	/// one never in it. A country that changed sides is on each in its turn.
 	/// </summary>
 	public int SideAt(int war, string tag, long hour)
 	{
-		CPlaythroughTable sides = T("war_side");
-		int side = 0;
-		foreach (int row in sides.Where(C(sides, "war"), war))
+		if (!SideSpans(war).TryGetValue(tag, out var spans) || spans.Count == 0)
 		{
-			if (sides.Hours[row] > hour)
+			return 0;
+		}
+		int side = spans[0].Side;
+		foreach ((long from, _, int on) in spans)
+		{
+			if (from <= hour)
 			{
-				break;
-			}
-			if (sides[row, C(sides, "joined")] == 1 && Text(sides[row, C(sides, "country")]) == tag)
-			{
-				side = sides[row, C(sides, "attacking")] == 1 ? 1 : 2;
+				side = on;
 			}
 		}
-		return side != 0 ? side : WarSpans(war).TryGetValue(tag, out var member) ? member.Side : 0;
+		return side;
+	}
+
+	/// <summary>
+	/// The side of a war a country was on at an hour while it was in it - in a span of <see cref="SideSpans"/>, from the
+	/// hour it joined to the hour it left, that one not in it - and 0 outside them. What a figure of an hour is credited
+	/// by: a country that changed sides counts for each only while it was on it.
+	/// </summary>
+	public int SideIn(int war, string tag, long hour)
+	{
+		if (SideSpans(war).TryGetValue(tag, out var spans))
+		{
+			foreach ((long from, long to, int side) in spans)
+			{
+				if (from <= hour && (to < 0 || hour < to))
+				{
+					return side;
+				}
+			}
+		}
+		return 0;
+	}
+
+	/// <summary>Each country in a war at an hour (<see cref="SideIn"/>), with its side then.</summary>
+	public Dictionary<string, int> WarSidesAt(int war, long hour)
+	{
+		var sides = new Dictionary<string, int>();
+		foreach (string tag in SideSpans(war).Keys)
+		{
+			if (SideIn(war, tag, hour) is > 0 and int side)
+			{
+				sides[tag] = side;
+			}
+		}
+		return sides;
+	}
+
+	/// <summary>The sides of a war a country was on, in the order it first joined each: one for most, both for one that changed sides.</summary>
+	public List<int> SidesOf(int war, string tag) =>
+		SideSpans(war).TryGetValue(tag, out var spans) ? spans.Select(s => s.Side).Distinct().ToList() : new List<int>();
+
+	private readonly Dictionary<int, Dictionary<string, List<(long From, long To, int Side)>>> _sideSpans = new();
+
+	/// <summary>
+	/// A war's countries' spans in it, each with the side it was on - 1 the attackers', 2 the defenders' - from the hour it
+	/// joined to the hour it left, -1 for either not told: as <see cref="WarSpans"/> has them, but each span keeping its own
+	/// side, and a country told joining the other side while still in the war beginning a new span at that hour. A
+	/// country that changed sides - one that surrendered and joined the war again on its enemies' side - is in a span on
+	/// each; one of the game's own sides for a war under way as the record began is in one span, unbounded.
+	/// </summary>
+	public Dictionary<string, List<(long From, long To, int Side)>> SideSpans(int war)
+	{
+		if (_sideSpans.TryGetValue(war, out var known))
+		{
+			return known;
+		}
+		CPlaythroughTable sides = T("war_side");
+		var members = new Dictionary<string, List<(long From, long To, int Side)>>();
+		int country = C(sides, "country"), attacking = C(sides, "attacking"), joined = C(sides, "joined");
+		foreach (int row in sides.Where(C(sides, "war"), war))
+		{
+			string tag = Text(sides[row, country]);
+			int side = sides[row, attacking] == 1 ? 1 : 2;
+			long hour = sides.Hours[row];
+			if (!members.TryGetValue(tag, out var spans))
+			{
+				members[tag] = spans = new List<(long From, long To, int Side)>();
+			}
+			bool open = spans.Count > 0 && spans[^1].To < 0;
+			if (sides[row, joined] == 1)
+			{
+				if (open && spans[^1].Side == side)
+				{
+					continue;
+				}
+				if (open)
+				{
+					spans[^1] = (spans[^1].From, hour, spans[^1].Side);
+				}
+				spans.Add((hour, -1, side));
+			}
+			else if (open)
+			{
+				spans[^1] = (spans[^1].From, hour, spans[^1].Side);
+			}
+			else
+			{
+				spans.Add((-1, hour, side));
+			}
+		}
+		if (war >= 1 && war <= State.Wars.Count)
+		{
+			foreach (var tag in WarSide(war, 1))
+			{
+				members.TryAdd(tag.Value, new List<(long From, long To, int Side)> { (-1, -1, 1) });
+			}
+			foreach (var tag in WarSide(war, 2))
+			{
+				members.TryAdd(tag.Value, new List<(long From, long To, int Side)> { (-1, -1, 2) });
+			}
+		}
+		_sideSpans[war] = members;
+		return members;
+	}
+
+	private readonly Dictionary<int, CWikiBelligerents> _belligerents = new();
+
+	/// <summary>A war's sides as its pages list and name them, made once (<see cref="CWikiBelligerents.Of"/>).</summary>
+	internal CWikiBelligerents Belligerents(int war, Func<CWikiBelligerents> make) =>
+		_belligerents.TryGetValue(war, out var known) ? known : _belligerents[war] = make();
+
+	/// <summary>Whether two countries were in a war on opposite sides at some hour together (<see cref="SideSpans"/>).</summary>
+	public bool Opposed(int war, string one, string other)
+	{
+		var spans = SideSpans(war);
+		if (!spans.TryGetValue(one, out var a) || !spans.TryGetValue(other, out var b))
+		{
+			return false;
+		}
+		foreach (var x in a)
+		{
+			foreach (var y in b)
+			{
+				long from = Math.Max(x.From, y.From), to = x.To < 0 ? y.To : y.To < 0 ? x.To : Math.Min(x.To, y.To);
+				if (x.Side != y.Side && (to < 0 || to > from))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/// <summary>The hour a war ended, as the record told it; -1 for one not ended.</summary>
+	public long WarEndHour(int war)
+	{
+		CPlaythroughTable ended = T("war_ended");
+		int row = ended.Where(C(ended, "war"), war).FirstOrDefault(-1);
+		return row < 0 ? -1 : ended.Hours[row];
+	}
+
+	/// <summary>
+	/// The earlier wars that took battles between this war's countries (<c>playthrough.md</c>, section 2): a battle's war
+	/// is the first, by number, its two sides are opposed in, so where two countries on opposite sides of this war were at
+	/// the same hour on opposite sides of an earlier one not yet ended, their battles then went to that one. Those wars, in
+	/// order; none where no earlier war overlapped this one so.
+	/// </summary>
+	public List<int> WarsTakingBattles(int war)
+	{
+		var found = new List<int>();
+		if (war < 2 || war > State.Wars.Count)
+		{
+			return found;
+		}
+		var mine = SideSpans(war);
+		long myEnd = WarEndHour(war);
+		// The hours two spans share, -1 for an end not told; empty where it closes at or before it opens.
+		static (long From, long To) Shared((long From, long To) a, (long From, long To) b) =>
+			(Math.Max(a.From, b.From), a.To < 0 ? b.To : b.To < 0 ? a.To : Math.Min(a.To, b.To));
+		static bool Empty((long From, long To) s) => s.To >= 0 && s.To <= s.From;
+		for (int other = 1; other < war; other++)
+		{
+			var theirs = SideSpans(other);
+			(long, long) otherWar = (-1, WarEndHour(other)), myWar = (-1, myEnd);
+			var both = mine.Keys.Where(theirs.ContainsKey).ToList();
+			bool Overlap()
+			{
+				for (int i = 0; i < both.Count; i++)
+				{
+					for (int j = i + 1; j < both.Count; j++)
+					{
+						foreach (var a1 in mine[both[i]])
+						{
+							foreach (var b1 in mine[both[j]])
+							{
+								var here = Shared(Shared((a1.From, a1.To), (b1.From, b1.To)), myWar);
+								if (a1.Side == b1.Side || Empty(here))
+								{
+									continue;
+								}
+								foreach (var a2 in theirs[both[i]])
+								{
+									foreach (var b2 in theirs[both[j]])
+									{
+										if (a2.Side != b2.Side && !Empty(Shared(Shared(here, Shared((a2.From, a2.To), (b2.From, b2.To))), otherWar)))
+										{
+											return true;
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				return false;
+			}
+			if (Overlap())
+			{
+				found.Add(other);
+			}
+		}
+		return found;
 	}
 
 	/// <summary>
@@ -1842,12 +2073,11 @@ public sealed class CWikiRecord
 	{
 		CPlaythroughTable ended = T("war_ended");
 		// Its ends are not in it: a war ended, or a country gone from it, in an hour is no longer fought in that hour, as
-		// the record asked the game when it wrote the row (CPlaythroughPockets.OfTrappedSide).
-		bool In(List<(long From, long To)> spans) => spans.Any(s => hour >= s.From && (s.To < 0 || hour < s.To));
+		// the record asked the game when it wrote the row (CPlaythroughPockets.OfTrappedSide); each on the side it was on
+		// then (SideIn), a country that changed sides an enemy of its former allies only from then.
 		for (int war = 1; war <= State.Wars.Count; war++)
 		{
-			var members = WarSpans(war);
-			if (!members.TryGetValue(one, out var a) || !members.TryGetValue(other, out var b) || a.Side == b.Side || !In(a.Spans) || !In(b.Spans))
+			if (SideIn(war, one, hour) is not (> 0 and int a) || SideIn(war, other, hour) is not (> 0 and int b) || a == b)
 			{
 				continue;
 			}

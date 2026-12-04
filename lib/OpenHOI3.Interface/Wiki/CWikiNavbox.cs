@@ -74,16 +74,12 @@ public static class CWikiNavbox
 		}
 		CWikiWords w = r.Words;
 		var members = r.WarMembers(war);
-		var game = r.State.Wars[war - 1];
-		string Lead(int side, IEnumerable<OpenHOI3.Sim.Countries.CCountryTag> tags) => tags.FirstOrDefault().Value
-			?? members.Where(m => m.Value.Side == side).OrderBy(m => m.Value.Joined).Select(m => m.Key).FirstOrDefault() ?? "";
-		string lead1 = Lead(1, game.Attackers), lead2 = Lead(2, game.Defenders);
-		List<string> Side(int side, string lead) => members.Where(m => m.Value.Side == side).OrderBy(m => m.Key != lead).ThenBy(m => m.Value.Joined)
-			.ThenBy(m => m.Key, StringComparer.Ordinal).Select(m => m.Key).ToList();
-		List<string> side1 = Side(1, lead1), side2 = Side(2, lead2);
+		// The sides as the war's page lists and names them: a country that changed sides on both.
+		CWikiBelligerents sides = CWikiBelligerents.Of(r, war);
+		List<string> side1 = sides.Side1, side2 = sides.Side2;
 		var rows = new List<(string, List<CWikiRun>)>();
-		rows.Add((CWikiWarPage.SideLabel(r, side1, lead1), Dotted(side1.Select(t => Country(r, t)))));
-		rows.Add((CWikiWarPage.SideLabel(r, side2, lead2), Dotted(side2.Select(t => Country(r, t)))));
+		rows.Add((sides.Label(1), Dotted(side1.Select(t => Country(r, t)))));
+		rows.Add((sides.Label(2), Dotted(side2.Select(t => Country(r, t)))));
 
 		List<int> engagements = r.EngagementsOfWar(war);
 		var battles = engagements.Select(r.BattleOf).Distinct().ToList();
@@ -132,19 +128,20 @@ public static class CWikiNavbox
 			int battle = r.BattleOf(number);
 			foreach ((int leader, int gameSide) in new[] { (e.AttackerLeader, 1), (e.DefenderLeader, 2) })
 			{
+				// The side his camp's first country was on as the engagement began.
 				if (leader == 0 || !r.LeaderFits(leader, e.Kind)
-					|| !members.TryGetValue(r.CampCountries(battle, r.Camp(number, gameSide)).FirstOrDefault() ?? "", out var m))
+					|| r.SideAt(war, r.CampCountries(battle, r.Camp(number, gameSide)).FirstOrDefault() ?? "", e.Start) is not (> 0 and int on))
 				{
 					continue;
 				}
-				(led.TryGetValue((m.Side, leader), out var set) ? set : led[(m.Side, leader)] = new HashSet<int>()).Add(battle);
+				(led.TryGetValue((on, leader), out var set) ? set : led[(on, leader)] = new HashSet<int>()).Add(battle);
 			}
 		}
-		foreach ((int side, List<string> countries, string lead) in new[] { (1, side1, lead1), (2, side2, lead2) })
+		foreach (int side in new[] { 1, 2 })
 		{
 			var leaders = led.Where(p => p.Key.Side == side).OrderByDescending(p => p.Value.Count).ThenBy(p => p.Key.Leader).Take(RowCap)
 				.Select(p => Leader(r, p.Key.Leader)).ToList();
-			rows.Add((w.Text("WIKI_NAV_COMMANDERS_OF", "Commanders, $SIDE$", ("SIDE", CWikiWarPage.SideLabel(r, countries, lead))), Dotted(leaders)));
+			rows.Add((w.Text("WIKI_NAV_COMMANDERS_OF", "Commanders, $SIDE$", ("SIDE", sides.Label(side))), Dotted(leaders)));
 		}
 		page.Footer.Add(Box(r.WarName(war), new CWikiAddress(EWikiKind.War, war.ToString(CultureInfo.InvariantCulture)), rows));
 	}

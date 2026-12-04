@@ -79,7 +79,8 @@ public static class CWikiBattleMap
 		}
 		List<string> camp1 = r.CampCountries(battle, Attacker), camp2 = r.CampCountries(battle, Defender);
 		string lead1 = camp1.FirstOrDefault() ?? "", lead2 = camp2.FirstOrDefault() ?? "";
-		Dictionary<string, int> sides = first.War != 0 ? r.WarSides(first.War) : new();
+		// Each of the war's countries on the side it was on as the battle began.
+		Dictionary<string, int> sides = first.War != 0 ? r.SideSpans(first.War).Keys.ToDictionary(t => t, t => r.SideAt(first.War, t, first.Start)) : new();
 		foreach (string tag in camp1)
 		{
 			sides.TryAdd(tag, sides.GetValueOrDefault(lead1, Attacker));

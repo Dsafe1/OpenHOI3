@@ -96,15 +96,18 @@ public static class CWikiWarMap
 		return pieces.Where(p => p.Count * MainShare >= largest).SelectMany(p => p).ToList();
 	}
 
-	/// <summary>A country's side in the war at an hour - 1 the attackers', 2 the defenders' - while it was in it and the war fought; else 0.</summary>
-	public static int SideAt(Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end, string tag, long hour) =>
-		tag.Length > 0 && (end < 0 || hour < end) && members.TryGetValue(tag, out var member) && CWikiMapAlignment.In(member.Spans, hour) ? member.Side : 0;
+	/// <summary>
+	/// A country's side in the war at an hour - 1 the attackers', 2 the defenders' - while it was in it and the war fought,
+	/// the side it was on then (<see cref="CWikiRecord.SideIn"/>); else 0.
+	/// </summary>
+	public static int SideAt(CWikiRecord r, int war, long end, string tag, long hour) =>
+		tag.Length > 0 && (end < 0 || hour < end) ? r.SideIn(war, tag, hour) : 0;
 
 	/// <summary>
 	/// Each side's land at its largest over the war, from its start to its last hour: the most provinces its countries in the
 	/// war held, and the first hour they held so.
 	/// </summary>
-	public static (int Count, long Hour)[] Largest(CWikiRecord r, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end,
+	public static (int Count, long Hour)[] Largest(CWikiRecord r, int war, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end,
 		long from, long to)
 	{
 		CWikiMapExtent extent = r.Extent;
@@ -120,7 +123,7 @@ public static class CWikiWarMap
 			var sums = new int[3];
 			foreach ((string tag, _) in members)
 			{
-				int side = SideAt(members, end, tag, hour);
+				int side = SideAt(r, war, end, tag, hour);
 				if (side > 0)
 				{
 					sums[side] += counts.GetValueOrDefault(tag);
@@ -174,7 +177,7 @@ public static class CWikiWarMap
 		long end = CWikiMapLand.WarEnd(r, war);
 		// Its last hour fought: the hour before it ended, every country having left it as it ends; or today.
 		long last = ended >= 0 ? Math.Max(begun, ended - 1) : r.Now;
-		int Side(string tag, long hour) => SideAt(members, end, tag, hour);
+		int Side(string tag, long hour) => SideAt(r, war, end, tag, hour);
 		// A war the record does not see begin, whose countries it saw join later, is first shown as the first of them joined.
 		bool joined = false;
 		if (!members.Keys.Any(tag => Side(tag, begun) > 0)
@@ -215,7 +218,7 @@ public static class CWikiWarMap
 			return null;
 		}
 		List<int> inView = places.InView(view);
-		(int Count, long Hour)[] largest = Largest(r, members, end, begun, last);
+		(int Count, long Hour)[] largest = Largest(r, war, members, end, begun, last);
 		// Each side as it stood at an hour (CWikiWarSide), as the page's course names it: its leader's faction - "the Allies" -
 		// else its leader's side, "Germany's side"; the game's first of the side where the record holds none of it then.
 		(string Leader, string Faction) SideThen(int side, long hour) => CWikiWarSide.At(r, war, side, hour) is { Leader.Length: > 0 } then

@@ -38,25 +38,24 @@ public static class CWikiWarPage
 		CPlaythroughTable started = r.T("war_started"), endedWar = r.T("war_ended");
 		CWar game = r.State.Wars[war - 1];
 
-		// The sides: who joined which, and left; a war under way as the record began has its sides from the game.
+		// The sides: who joined which, and left; a war under way as the record began has its sides from the game. A country
+		// that changed sides is on both, each of its figures credited to the side it was on at the hour (CWikiBelligerents).
 		Dictionary<string, (int Side, long Joined, long Left)> members = r.WarMembers(war);
-		string lead1 = game.Attackers.Count > 0 ? game.Attackers[0].Value : members.Where(m => m.Value.Side == 1).OrderBy(m => m.Value.Joined).Select(m => m.Key).FirstOrDefault() ?? "";
-		string lead2 = game.Defenders.Count > 0 ? game.Defenders[0].Value : members.Where(m => m.Value.Side == 2).OrderBy(m => m.Value.Joined).Select(m => m.Key).FirstOrDefault() ?? "";
-		List<string> Side(int side, string lead) => members.Where(m => m.Value.Side == side).OrderBy(m => m.Key != lead).ThenBy(m => m.Value.Joined)
-			.Select(m => m.Key).ToList();
-		List<string> side1 = Side(1, lead1), side2 = Side(2, lead2);
+		CWikiBelligerents sides = CWikiBelligerents.Of(r, war);
+		string lead1 = sides.Lead1, lead2 = sides.Lead2;
+		List<string> side1 = sides.Side1, side2 = sides.Side2;
+		int SideAt(string tag, long hour) => members.ContainsKey(tag) ? r.SideAt(war, tag, hour) : 0;
 		int startRow = started.Where(CWikiRecord.C(started, "war"), war).FirstOrDefault(-1);
 		int endRow = endedWar.Where(CWikiRecord.C(endedWar, "war"), war).FirstOrDefault(-1);
 		bool known = startRow >= 0, over = endRow >= 0;
 		long begun = known ? started.Hours[startRow] : 0;
 		long warEnd = over ? endedWar.Hours[endRow] : r.Now;
 
-		// The war's engagements; each country's losses; who led most, on which side, and in which camp of each battle.
+		// The war's engagements; each country's losses on each side; who led most, on which side, and in which camp of each battle.
 		List<int> engagements = r.EngagementsOfWar(war);
-		var losses = r.WarLosses(war);
-		CWikiLosses Of(string tag) => losses.TryGetValue(tag, out var l) ? l : new CWikiLosses();
-		var led = new Dictionary<int, HashSet<int>>();
-		var ledSide = new Dictionary<int, int>();
+		var losses = r.WarLossesBySide(war);
+		CWikiLosses Of(string tag, int side) => losses.TryGetValue((tag, side), out var l) ? l : new CWikiLosses();
+		var led = new Dictionary<(int Leader, int Side), HashSet<int>>();
 		var ledCamp = new Dictionary<(int Leader, int Battle), int>();
 		foreach (int number in engagements)
 		{
@@ -68,29 +67,28 @@ public static class CWikiWarPage
 				{
 					continue;
 				}
-				(led.TryGetValue(leader, out var set) ? set : led[leader] = new HashSet<int>()).Add(battle);
 				int camp = r.Camp(number, gameSide);
 				ledCamp.TryAdd((leader, battle), camp);
-				// The war's side he fought on, by his camp's first country - not his country now, which may have changed.
-				string campCountry = r.CampCountries(battle, camp).FirstOrDefault() ?? "";
-				if (members.TryGetValue(campCountry, out var m))
+				// The war's side he fought on, by his camp's first country then - not his country now, which may have changed.
+				int on = SideAt(r.CampCountries(battle, camp).FirstOrDefault() ?? "", e.Start);
+				if (on != 0)
 				{
-					ledSide.TryAdd(leader, m.Side);
+					(led.TryGetValue((leader, on), out var set) ? set : led[(leader, on)] = new HashSet<int>()).Add(battle);
 				}
 			}
 		}
-		CWikiLosses total1 = CWikiLosses.Sum(side1.Select(Of)), total2 = CWikiLosses.Sum(side2.Select(Of));
+		CWikiLosses total1 = CWikiLosses.Sum(side1.Select(t => Of(t, 1))), total2 = CWikiLosses.Sum(side2.Select(t => Of(t, 2)));
 		var battles = engagements.Select(r.BattleOf).Distinct().ToList();
 		var victors = new Dictionary<int, int>();
 		int VictorOf(int battle) => victors.TryGetValue(battle, out int v) ? v : victors[battle] = r.Victor(battle);
-		// The war's side a battle's camp fought for, by its first country; 0 for a camp of none of the war's countries.
-		int SideOf(int battle, int camp) => members.TryGetValue(r.CampCountries(battle, camp).FirstOrDefault() ?? "", out var m) ? m.Side : 0;
+		// The war's side a battle's camp fought for, by its first country as the battle began; 0 for a camp of none of the war's countries.
+		int SideOf(int battle, int camp) => SideAt(r.CampCountries(battle, camp).FirstOrDefault() ?? "", r.Eng(battle).Start);
 		int WonBy(int battle) => VictorOf(battle) is int v and not 0 ? SideOf(battle, v) : 0;
 
-		// Commanders of a side, by battles led, of a service or of all.
+		// Commanders of a side, by battles led for it, of a service or of all.
 		List<int> Commanders(int side, ELeaderType? type = null) => led
-			.Where(pair => r.State.Leaders.TryGetValue(pair.Key, out var l) && ledSide.GetValueOrDefault(pair.Key) == side && (type is null || l.Type == type))
-			.OrderByDescending(pair => pair.Value.Count).ThenBy(pair => pair.Key).Select(pair => pair.Key).ToList();
+			.Where(pair => pair.Key.Side == side && r.State.Leaders.TryGetValue(pair.Key.Leader, out var l) && (type is null || l.Type == type))
+			.OrderByDescending(pair => pair.Value.Count).ThenBy(pair => pair.Key.Leader).Select(pair => pair.Key.Leader).ToList();
 
 		// The war's result where the record tells one: a side's leading country annexed while it was fought.
 		string annexedLead = "";
@@ -127,9 +125,14 @@ public static class CWikiWarPage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ENGAGEMENTS", "Engagements"), Value = Plain(CWikiWords.Figure(engagements.Count)) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
-		List<CWikiRun> Capped(List<string> side) => side.Count <= InfoboxCountries ? Lines(r, side)
-			: Join(Lines(r, side.Take(InfoboxCountries)), Plain("\n" + w.Text("WIKI_N_MORE", "+$N$ more", ("N", CWikiWords.Figure(side.Count - InfoboxCountries)))));
-		page.Infobox.Add(new CWikiInfoRow { Left = Capped(side1), Right = Capped(side2) });
+		// A country that changed sides is listed on both, with when it was on each.
+		List<CWikiRun> Capped(List<string> side, int number)
+		{
+			var runs = side.Take(InfoboxCountries).Select((tag, i) => i == 0 ? sides.Member(tag, number) : Join(Plain("\n"), sides.Member(tag, number))).SelectMany(x => x).ToList();
+			return side.Count <= InfoboxCountries ? runs
+				: Join(runs, Plain("\n" + w.Text("WIKI_N_MORE", "+$N$ more", ("N", CWikiWords.Figure(side.Count - InfoboxCountries)))));
+		}
+		page.Infobox.Add(new CWikiInfoRow { Left = Capped(side1, 1), Right = Capped(side2, 2) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
 		List<CWikiRun> LeaderLines(List<int> leaders) => leaders.Take(InfoboxCommanders).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
 		// Its leading countries' heads of state first, as an encyclopedia lists a war's leaders - the one in office as the war
@@ -157,7 +160,7 @@ public static class CWikiWarPage
 		// Then its foremost commanders: the leaders of its highest headquarters - its theatres where it had any - by rank
 		// (the maintainer's: battles led put the air commanders, who fight most, first); where the record saw none, the
 		// commander of each service who led most battles.
-		List<int> Foremost(int side) => HeadquartersLeaders(r, members, side, side == 1 ? lead1 : lead2, known ? begun : r.Began, warEnd) is { Count: > 0 } heads
+		List<int> Foremost(int side) => HeadquartersLeaders(r, members, side, side == 1 ? lead1 : lead2, known ? begun : r.Began, warEnd, war) is { Count: > 0 } heads
 			? heads
 			: new[] { ELeaderType.Land, ELeaderType.Sea, ELeaderType.Air }.SelectMany(t => Commanders(side, t).Take(1)).ToList();
 		List<CWikiRun> Leaders(string lead, int side)
@@ -166,8 +169,8 @@ public static class CWikiWarPage
 			return heads.Count == 0 ? commanders : commanders.Count == 0 ? heads : Join(heads, Plain("\n"), commanders);
 		}
 		page.Infobox.Add(new CWikiInfoRow { Left = Leaders(lead1, 1), Right = Leaders(lead2, 2) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		// A line for each loss there was: a war fought on land alone says nothing of warships.
+		// A line for each loss there was: a war fought on land alone says nothing of warships. A war whose battles were none
+		// of its own, or cost nothing, has no casualties band: the lead says where its battles were counted.
 		List<CWikiRun> Lost(CWikiLosses t)
 		{
 			var lines = new List<string>();
@@ -185,7 +188,11 @@ public static class CWikiWarPage
 			}
 			return Plain(lines.Count == 0 ? "–" : string.Join("\n", lines));
 		}
-		page.Infobox.Add(new CWikiInfoRow { Left = Lost(total1), Right = Lost(total2) });
+		if (total1.Men + total1.Ships + total1.Convoy + total2.Men + total2.Ships + total2.Convoy > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
+			page.Infobox.Add(new CWikiInfoRow { Left = Lost(total1), Right = Lost(total2) });
+		}
 
 		// The lead: how it began, how many took each side, how far it has gone.
 		// A war the record began in the middle of has no day it began: it is told as already being fought.
@@ -201,29 +208,50 @@ public static class CWikiWarPage
 		{
 			page.Lead.Add(CWikiRun.Plain(" "));
 			// A side of one country stood alone: "In all, three countries were on the Soviet Union's side; Finland stood alone."
+			// Each side named for the whole war (CWikiBelligerents.Whole): "the Allies' side" where a faction named it most of it.
 			page.Lead.AddRange(side1.Count == 1 || side2.Count == 1
-				? w.Runs("WIKI_WAR_LEAD_ALONE", "In all, $N$ were on $A$'s side; $B$ stood alone.",
+				? w.Runs("WIKI_WAR_LEAD_ALONE_ON", "In all, $N$ were on $A$; $B$ stood alone.",
 					("N", Plain(w.Counted(Math.Max(side1.Count, side2.Count), "WIKI_N_COUNTRIES", "country", "countries"))),
-					("A", Named(r, side1.Count == 1 ? lead2 : lead1)), ("B", Named(r, side1.Count == 1 ? lead1 : lead2)))
-				: w.Runs("WIKI_WAR_LEAD_SIDES", "In all, $N$ were on $A$'s side and $M$ on $B$'s.",
-					("N", Plain(w.Counted(side1.Count, "WIKI_N_COUNTRIES", "country", "countries"))), ("A", Named(r, lead1)),
-					("M", Plain(w.Count(side2.Count))), ("B", Named(r, lead2))));
+					("A", sides.On(side1.Count == 1 ? 2 : 1)), ("B", sides.Name(side1.Count == 1 ? 1 : 2)))
+				: w.Runs("WIKI_WAR_LEAD_SIDES_ON", "In all, $N$ were on $A$ and $M$ on $B$.",
+					("N", Plain(w.Counted(side1.Count, "WIKI_N_COUNTRIES", "country", "countries"))), ("A", sides.On(1)),
+					("M", Plain(w.Count(side2.Count))), ("B", sides.On(2))));
+			// One that changed sides is counted on both.
+			if (side1.Intersect(side2).ToList() is { Count: > 0 } changed)
+			{
+				page.Lead.Add(CWikiRun.Plain(" "));
+				page.Lead.AddRange(changed.Count == 1
+					? w.Runs("WIKI_WAR_LEAD_CHANGED_ONE", "$C$ changed sides in it and is counted on both.", ("C", Named(r, changed[0], capital: true)))
+					: w.Runs("WIKI_WAR_LEAD_CHANGED", "$C$ changed sides in it and are counted on both.", ("C", List(w, changed.Select((t, i) => Named(r, t, capital: i == 0))))));
+			}
 		}
 		page.Lead.Add(CWikiRun.Plain(" "));
 		string across = BattlesWhere(r, battles);
-		page.Lead.AddRange(Plain(over ? w.Text("WIKI_WAR_LEAD_ENDED", "It ended on $END$, after $N$.", ("END", w.Date(warEnd)), ("N", across))
-			: battles.Count == 0 ? w.Text("WIKI_WAR_LEAD_NONE_YET", "No battle of it has been fought yet.")
+		// A war whose battles went to an earlier one fought by the same countries (playthrough.md, section 2) says so, where
+		// "after no battles" would say what is not so.
+		List<CWikiRun> elsewhere = CountedElsewhere(r, war, battles.Count == 0);
+		page.Lead.AddRange(Plain(over ? (battles.Count == 0 && elsewhere.Count > 0 ? w.Text("WIKI_WAR_LEAD_ENDED_ON", "It ended on $END$.", ("END", w.Date(warEnd)))
+				: w.Text("WIKI_WAR_LEAD_ENDED", "It ended on $END$, after $N$.", ("END", w.Date(warEnd)), ("N", across)))
+			: battles.Count == 0 ? (elsewhere.Count > 0 ? "" : w.Text("WIKI_WAR_LEAD_NONE_YET", "No battle of it has been fought yet."))
 			: w.Text("WIKI_WAR_LEAD_GOING", "So far it has seen $N$.", ("N", across))));
+		if (elsewhere.Count > 0)
+		{
+			if (page.Lead.Count > 0 && page.Lead[^1].Text.Length > 0 && !page.Lead[^1].Text.EndsWith(' '))
+			{
+				page.Lead.Add(CWikiRun.Plain(" "));
+			}
+			page.Lead.AddRange(elsewhere);
+		}
 
 		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead);
-		AddTurn(r, page, war, members, side1, side2, lead1, lead2, known ? begun : r.Began, warEnd, over);
+		AddTurn(r, page, war, sides, known ? begun : r.Began, warEnd, over);
 		// Its fronts on maps: as it stands or ended in the infobox, and at its start and each side's largest (wiki.md, section 5a).
 		Maps.CWikiWarMap.AddTo(r, page, war, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
 		if (battles.Count > 0)
 		{
-			AddCampaigns(r, page, war, lead1, lead2, WonBy);
+			AddCampaigns(r, page, war, sides, WonBy);
 		}
 		if (CWikiBattlesPage.MajorBattles(r, battles, new CWikiAddress(EWikiKind.Battles, $"war-{war}"), battles.Count) is { } major)
 		{
@@ -231,27 +259,16 @@ public static class CWikiWarPage
 		}
 		CWikiPocketPage.AddPockets(r, page, war);
 
-		// Casualties: who lost the most, attrition, the sea told; each country's losses in a table. A country's attrition is
-		// counted while it was in the war: in each span, from when it joined, or the war's start, to when it left, or the
-		// war's end - a month whole where any of it falls in one.
-		long Attrition(string tag)
-		{
-			var spans = r.WarSpans(war).TryGetValue(tag, out var member) ? member.Spans : new List<(long From, long To)> { (-1, -1) };
-			var within = spans.Select(s => (From: Math.Max(begun, s.From), To: s.To >= 0 ? Math.Min(s.To, warEnd) : warEnd)).Where(s => s.To >= s.From).ToList();
-			return within.Count == 0 ? 0 : r.LossesByCause(new[] { tag }, within, r.IsDivision).GetValueOrDefault(ELossCause.Attrition) / 10;
-		}
-		var attrition = side1.Concat(side2).ToDictionary(t => t, Attrition);
-		long attrition1 = side1.Sum(t => attrition[t]), attrition2 = side2.Sum(t => attrition[t]);
+		// Casualties: who lost the most, the sea told; each country's losses on each side in a table. Attrition is not a war's:
+		// the record keeps a country's losses to it by the month, not by the war it was fighting, and a country in two wars at
+		// once would be counted in both - it is on the country's page alone.
 		var told = new List<List<CWikiRun>>();
-		var heaviest = side1.Concat(side2).OrderByDescending(t => Of(t).Men).FirstOrDefault();
-		if (heaviest is not null && Of(heaviest).Men > 0 && side1.Count + side2.Count > 2)
+		var whole = r.WarLosses(war);
+		long MenOf(string tag) => whole.TryGetValue(tag, out var l) ? l.Men : 0;
+		var heaviest = side1.Concat(side2).Distinct().OrderByDescending(MenOf).FirstOrDefault();
+		if (heaviest is not null && MenOf(heaviest) > 0 && side1.Count + side2.Count > 2)
 		{
-			told.Add(w.Runs("WIKI_WAR_HEAVIEST", "$C$ lost the most men in land battles, $N$.", ("C", Named(r, heaviest, capital: true)), ("N", Plain(CWikiWords.Figure(Of(heaviest).Men)))));
-		}
-		if (attrition1 + attrition2 > 0)
-		{
-			told.Add(w.Runs("WIKI_WAR_ATTRITION", "Away from the battles, attrition - the march, the cold, want of supply - cost $A$ $N$ men more and $B$ $M$.",
-				("A", SideName(r, side1, lead1)), ("N", Plain(CWikiWords.Figure(attrition1))), ("B", SideName(r, side2, lead2)), ("M", Plain(CWikiWords.Figure(attrition2)))));
+			told.Add(w.Runs("WIKI_WAR_HEAVIEST", "$C$ lost the most men in land battles, $N$.", ("C", Named(r, heaviest, capital: true)), ("N", Plain(CWikiWords.Figure(MenOf(heaviest))))));
 		}
 		int ships = total1.Ships + total2.Ships, convoy = total1.Convoy + total2.Convoy;
 		if (ships + convoy > 0)
@@ -265,14 +282,15 @@ public static class CWikiWarPage
 		{
 			casualties.Text(told.Select((t, i) => i == 0 ? t : Join(Plain(" "), t)).SelectMany(x => x).ToList());
 		}
-		if (total1.Men + total2.Men + ships + convoy + total1.Air + total2.Air + attrition1 + attrition2 > 0)
+		if (total1.Men + total2.Men + ships + convoy + total1.Air + total2.Air > 0)
 		{
 			var table = SideTable(r, new[] { (side1, lead1), (side2, lead2) },
-				new[] { w.Text("WIKI_COL_MEN", "Men"), w.Text("WIKI_COL_ATTRITION", "Attrition"), w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
+				new[] { w.Text("WIKI_COL_MEN", "Men"), w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
 					w.Text("WIKI_COL_CONVOY", "Convoy ships"), w.Text("WIKI_COL_AIR_LOST", "Air strength lost") },
-				t => new[] { Of(t).Men, attrition[t], Of(t).Ships, Of(t).Convoy, Of(t).Air / 1000 });
-			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = attrition1 + attrition2 > 0
-				? w.Text("WIKI_NOTE_MEN_ATTRITION", "Men lost in land battles, and to attrition away from them: a point of a brigade's strength is a hundred men, the game's own rule.")
+				(t, side) => new[] { Of(t, side).Men, Of(t, side).Ships, Of(t, side).Convoy, Of(t, side).Air / 1000 },
+				new[] { sides.Label(1), sides.Label(2) }, sides.Member);
+			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = side1.Intersect(side2).Any()
+				? w.Text("WIKI_NOTE_MEN_SIDES", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule. A country that changed sides is on each with what it lost while on it, a battle's by the hour it began.")
 				: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 		}
 		if (casualties.Blocks.Count > 0)
@@ -280,7 +298,7 @@ public static class CWikiWarPage
 			page.Sections.Add(casualties);
 		}
 		CWikiWallPage.AddLink(r, page, war);
-		CWikiSection? convoyChart = AddConvoys(r, page, war, members, side1, side2, lead1, lead2);
+		CWikiSection? convoyChart = AddConvoys(r, page, war, members, sides);
 		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
@@ -312,16 +330,16 @@ public static class CWikiWarPage
 		{
 			foreach (int leader in Commanders(side, ELeaderType.Air).Take(AirCommanders))
 			{
-				airmen.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), FlagCell(r, CountryOf(leader)), Plain(CWikiWords.Figure(led[leader].Count)) }, false));
+				airmen.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), FlagCell(r, CountryOf(leader)), Plain(CWikiWords.Figure(led[(leader, side)].Count)) }, false));
 			}
 			foreach (int leader in Commanders(side).Where(l => r.State.Leaders[l].Type != ELeaderType.Air).Take(5))
 			{
-				int won = led[leader].Count(b => VictorOf(b) != 0 && VictorOf(b) == ledCamp[(leader, b)]);
-				int lost = led[leader].Count(b => VictorOf(b) != 0 && VictorOf(b) != ledCamp[(leader, b)]);
+				int won = led[(leader, side)].Count(b => VictorOf(b) != 0 && VictorOf(b) == ledCamp[(leader, b)]);
+				int lost = led[(leader, side)].Count(b => VictorOf(b) != 0 && VictorOf(b) != ledCamp[(leader, b)]);
 				commanders.Rows.Add((new List<List<CWikiRun>>
 				{
 					Leader(r, leader), FlagCell(r, CountryOf(leader)), Plain(CWikiWords.Capital(Service(w, r.State.Leaders[leader].Type))),
-					Plain(CWikiWords.Figure(led[leader].Count)), Plain($"{won}–{lost}"),
+					Plain(CWikiWords.Figure(led[(leader, side)].Count)), Plain($"{won}–{lost}"),
 				}, false));
 			}
 		}
@@ -341,16 +359,16 @@ public static class CWikiWarPage
 			}
 			page.Sections.Add(section);
 		}
-		AddSeeAlso(r, page, battles, members);
+		AddSeeAlso(r, page, war, battles, members);
 
 		// Statistics: the men under arms, then the convoy ships lost.
-		AddFielded(r, page, r.WarSpans(war), side1, side2, lead1, lead2, begun, warEnd);
+		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd);
 		if (convoyChart is not null)
 		{
 			page.Statistics.Add(convoyChart);
 		}
 		CWikiNavbox.AddWar(r, page, war);
-		CWikiWarShape.Add(r, page, war, side1, side2, lead1, lead2, known ? begun : r.Began, warEnd, over);
+		CWikiWarShape.Add(r, page, war, sides, known ? begun : r.Began, warEnd, over);
 		return page;
 	}
 
@@ -445,21 +463,53 @@ public static class CWikiWarPage
 	}
 
 	/// <summary>
+	/// Where a war's battles were counted, where an earlier war took some or all of them (<see cref="CWikiRecord.WarsTakingBattles"/>):
+	/// "Its battles were counted in the War of German Aggression, which its countries were fighting against each other at
+	/// the same time: a battle goes to the first war its two sides are opposed in." <paramref name="none"/> for a war with
+	/// no battle of its own; else those between its countries at war in both. Empty where no earlier war took any.
+	/// </summary>
+	public static List<CWikiRun> CountedElsewhere(CWikiRecord r, int war, bool none)
+	{
+		List<int> takers = r.WarsTakingBattles(war);
+		if (takers.Count == 0)
+		{
+			return new List<CWikiRun>();
+		}
+		CWikiWords w = r.Words;
+		var named = List(w, takers.Select(t => Join(Plain(w.Text("WIKI_THE", "the") + " "), War(r, t))));
+		return none
+			? w.Runs("WIKI_WAR_COUNTED_IN", "Its battles were counted in $WARS$, which its countries were fighting against each other at the same time: a battle goes to the first war its two sides are opposed in.",
+				("WARS", named))
+			: w.Runs("WIKI_WAR_PARTLY_COUNTED_IN", "Battles between those of its countries also at war with each other in $WARS$ were counted there: a battle goes to the first war its two sides are opposed in.",
+				("WARS", named));
+	}
+
+	/// <summary>
 	/// Losses by country, a side at a time: the side's total in bold - "Germany and allies" - and its countries after it,
 	/// its leading country and each that lost something; a side of one country is one row; both sides' total last. A
 	/// column nobody lost anything in is left out, a nought shown as a dash.
 	/// </summary>
-	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, long[]> values)
+	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, long[]> values) =>
+		SideTable(r, sides, headers, (tag, _) => values(tag));
+
+	/// <summary>
+	/// <see cref="SideTable(CWikiRecord, IReadOnlyList{ValueTuple{List{string}, string}}, IReadOnlyList{string}, Func{string, long[]})"/>
+	/// with each country's figures on each side, the sides numbered from 1 in the order given - a country that changed sides
+	/// a row on each - and, where given, each side's total named by <paramref name="labels"/> and each country by
+	/// <paramref name="member"/>.
+	/// </summary>
+	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, int, long[]> values,
+		IReadOnlyList<string>? labels = null, Func<string, int, List<CWikiRun>>? member = null)
 	{
 		CWikiWords w = r.Words;
-		var known = new Dictionary<string, long[]>();
-		long[] Of(string tag) => known.TryGetValue(tag, out var v) ? v : known[tag] = values(tag);
-		long[] Sum(IEnumerable<string> tags)
+		var known = new Dictionary<(string, int), long[]>();
+		long[] Of(string tag, int side) => known.TryGetValue((tag, side), out var v) ? v : known[(tag, side)] = values(tag, side);
+		long[] Sum(IEnumerable<(string Tag, int Side)> rows)
 		{
 			var sum = new long[headers.Count];
-			foreach (string tag in tags)
+			foreach ((string tag, int side) in rows)
 			{
-				long[] v = Of(tag);
+				long[] v = Of(tag, side);
 				for (int i = 0; i < sum.Length; i++)
 				{
 					sum[i] += v[i];
@@ -467,8 +517,9 @@ public static class CWikiWarPage
 			}
 			return sum;
 		}
-		var all = sides.SelectMany(s => s.Countries).ToList();
-		var columns = Enumerable.Range(0, headers.Count).Where(i => all.Any(t => Of(t)[i] != 0)).DefaultIfEmpty(0).ToList();
+		List<CWikiRun> Name(string tag, int side) => member?.Invoke(tag, side) ?? Country(r, tag);
+		var all = sides.SelectMany((s, i) => s.Countries.Select(t => (Tag: t, Side: i + 1))).ToList();
+		var columns = Enumerable.Range(0, headers.Count).Where(i => all.Any(x => Of(x.Tag, x.Side)[i] != 0)).DefaultIfEmpty(0).ToList();
 		var table = new CWikiTable();
 		table.Columns.Add((w.Text("WIKI_COL_COUNTRY", "Country"), false));
 		table.Columns.AddRange(columns.Select(i => (headers[i], true)));
@@ -476,22 +527,25 @@ public static class CWikiWarPage
 		List<List<CWikiRun>> Cells(List<CWikiRun> first, long[] v, bool bold = false) => new[] { first }
 			.Concat(columns.Select(i => Plain(v[i] == 0 ? "–" : CWikiWords.Figure(v[i]))))
 			.Select(cell => bold ? cell.Select(run => run with { Bold = true }).ToList() : cell).ToList();
-		foreach ((List<string> countries, string lead) in sides)
+		for (int index = 0; index < sides.Count; index++)
 		{
+			(List<string> countries, string lead) = sides[index];
+			int side = index + 1;
 			if (countries.Count == 1)
 			{
-				table.Rows.Add((Cells(Country(r, countries[0]), Of(countries[0]), bold: true), false));
+				table.Rows.Add((Cells(Name(countries[0], side), Of(countries[0], side), bold: true), false));
 			}
 			else if (countries.Count > 1)
 			{
-				table.Rows.Add((Cells(Join(Country(r, lead), Plain(" " + w.Text("WIKI_AND_ALLIES", "and allies"))), Sum(countries), bold: true), false));
-				var shown = countries.Where(t => t == lead || Of(t).Any(x => x != 0)).OrderByDescending(t => Of(t)[columns[0]]).ThenBy(t => t != lead).ToList();
+				table.Rows.Add((Cells(labels is not null ? Plain(labels[index]) : Join(Country(r, lead), Plain(" " + w.Text("WIKI_AND_ALLIES", "and allies"))),
+					Sum(countries.Select(t => (t, side))), bold: true), false));
+				var shown = countries.Where(t => t == lead || Of(t, side).Any(x => x != 0)).OrderByDescending(t => Of(t, side)[columns[0]]).ThenBy(t => t != lead).ToList();
 				// Allies that lost nothing leave the leading country's row the side's again: it is not repeated.
 				if (shown.Count > 1)
 				{
 					foreach (string tag in shown)
 					{
-						table.Rows.Add((Cells(Country(r, tag), Of(tag)), false));
+						table.Rows.Add((Cells(Name(tag, side), Of(tag, side)), false));
 					}
 				}
 			}
@@ -518,7 +572,7 @@ public static class CWikiWarPage
 		{
 			entries.Add((begun, 0, w.Runs("WIKI_COURSE_BEGAN", "$A$ went to war with $B$", ("A", Named(r, opener1, true, true)), ("B", Named(r, opener2, flag: true)))));
 			// The pacts its outbreak ended between countries of its two sides: a non-aggression pact broken, access withdrawn.
-			foreach (var (kind, country, other) in CWikiPacts.EndedBetween(r, begun, tag => members.TryGetValue(tag, out var m) ? m.Side : 0))
+			foreach (var (kind, country, other) in CWikiPacts.EndedBetween(r, begun, tag => members.ContainsKey(tag) ? r.SideAt(war, tag, begun) : 0))
 			{
 				entries.Add((begun, 0, CWikiPacts.Unstopped(CWikiPacts.Sentence(r, kind, country, other, made: false))));
 			}
@@ -615,14 +669,13 @@ public static class CWikiWarPage
 	/// the turning point, the month a side held most ground before losing it again, with how fast it lost it after. Only for
 	/// a war of six months, twenty battles on land and ten provinces passed between the sides.
 	/// </summary>
-	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		List<string> side1, List<string> side2, string lead1, string lead2, long from, long to, bool over)
+	private static void AddTurn(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, long from, long to, bool over)
 	{
 		CWikiWords w = r.Words;
 		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
-		// Its side at an hour, in a span it was in the war: a country that left and joined again had none between.
-		var spans = r.WarSpans(war);
-		int SideAt(string tag, long hour) => spans.TryGetValue(tag, out var m) && m.Spans.Any(s => (s.From < 0 || s.From <= hour) && (s.To < 0 || hour < s.To)) ? m.Side : 0;
+		// Its side at an hour, in a span it was in the war: a country that left and joined again had none between, and one
+		// that changed sides is on each in its turn.
+		int SideAt(string tag, long hour) => r.SideIn(war, tag, hour);
 
 		// The ground fought over: every province that passed from one side to the other while the war was fought.
 		CPlaythroughTable control = r.T("province_controller");
@@ -677,8 +730,8 @@ public static class CWikiWarPage
 			}
 		}
 		var ground = new CWikiChart { Unit = w.Text("WIKI_CHART_PROVINCES", "Provinces") };
-		ground.Lines.Add((SideLabel(r, side1, lead1), 0));
-		ground.Lines.Add((SideLabel(r, side2, lead2), 1));
+		ground.Lines.Add((sides.Label(1), 0));
+		ground.Lines.Add((sides.Label(2), 1));
 		for (int i = 0; i < hours.Count; i++)
 		{
 			ground.Points.Add(((int)(hours[i] / Day), new[] { held[0][i], held[1][i] }));
@@ -699,7 +752,7 @@ public static class CWikiWarPage
 		foreach (int battle in land.Where(r.BattleOver))
 		{
 			int victor = r.Victor(battle);
-			int side = victor == 0 ? 0 : members.TryGetValue(r.CampCountries(battle, victor).FirstOrDefault() ?? "", out var m) ? m.Side : 0;
+			int side = victor == 0 ? 0 : r.SideAt(war, r.CampCountries(battle, victor).FirstOrDefault() ?? "", r.Eng(battle).Start);
 			var d = CWikiRecord.DateOf(r.BattleEnd(battle));
 			if (side != 0 && won.TryGetValue(new OpenHOI3.Sim.CDate(d.Year, d.Month, 1).DayNumber, out var month))
 			{
@@ -707,8 +760,8 @@ public static class CWikiWarPage
 			}
 		}
 		var battles = new CWikiChart { Unit = w.Text("WIKI_CHART_BATTLES_WON", "Battles won") };
-		battles.Lines.Add((SideLabel(r, side1, lead1), 0));
-		battles.Lines.Add((SideLabel(r, side2, lead2), 1));
+		battles.Lines.Add((sides.Label(1), 0));
+		battles.Lines.Add((sides.Label(2), 1));
 		foreach ((int day, long[] values) in won)
 		{
 			battles.Points.Add((day, values));
@@ -722,7 +775,7 @@ public static class CWikiWarPage
 		var turned = new[] { 1, 2 }.Select(s => (Side: s, Peak: Array.IndexOf(held[s - 1], held[s - 1].Max())))
 			.Select(x => (x.Side, x.Peak, Fall: held[x.Side - 1][x.Peak] - held[x.Side - 1][last]))
 			.Where(x => x.Fall >= enough).OrderByDescending(x => x.Fall).ToList();
-		List<CWikiRun> Name(int side, bool capital) => side == 1 ? SideName(r, side1, lead1, capital) : SideName(r, side2, lead2, capital);
+		List<CWikiRun> Name(int side, bool capital) => sides.Name(side, capital);
 		if (turned.Count > 0)
 		{
 			(int side, int peak, long fall) = turned[0];
@@ -785,7 +838,7 @@ public static class CWikiWarPage
 	/// The war's campaigns (<see cref="CWikiRecord.Campaigns"/>), a table of links to their pages: each one's dates, who
 	/// opened it, its battles, how many each side won, and the men lost in them.
 	/// </summary>
-	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, string lead1, string lead2, Func<int, int> wonBy)
+	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy)
 	{
 		CWikiWords w = r.Words;
 		var campaigns = r.Campaigns(war, out int smaller);
@@ -812,14 +865,14 @@ public static class CWikiWarPage
 				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(c.Battles.Sum(r.LandMenLost))),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON", "Won: the battles won by $A$'s side, then by $B$'s.",
-			("A", NameText(r, lead1)), ("B", NameText(r, lead2))) });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",
+			("A", sides.Text(1)), ("B", sides.Text(2))) });
 		page.Sections.Add(section);
 	}
 
 	/// <summary>The men each side of the war had in the field, all its land units wherever they stood, on the first of each month.</summary>
-	private static void AddFielded(CWikiRecord r, CWikiPage page, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members,
-		List<string> side1, List<string> side2, string lead1, string lead2, long from, long to)
+	private static void AddFielded(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members,
+		CWikiBelligerents sides, long from, long to)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable months = r.T("unit_month"), created = r.T("unit_created");
@@ -840,16 +893,18 @@ public static class CWikiWarPage
 			{
 				continue;
 			}
+			// Its side as of the month's row: one that changed sides counts for each in its turn.
+			int side = r.SideAt(war, r.Text(months[row, CWikiRecord.C(months, "owner")]), hour);
 			long[] at = fielded.TryGetValue(hour, out var s) ? s : fielded[hour] = new long[2];
-			at[m.Side - 1] += months[row, CWikiRecord.C(months, "strength")] / 10;
+			at[(side == 0 ? m.Side : side) - 1] += months[row, CWikiRecord.C(months, "strength")] / 10;
 		}
 		if (fielded.Count < 2)
 		{
 			return;
 		}
 		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_MEN", "Men") };
-		chart.Lines.Add((SideLabel(r, side1, lead1), 0));
-		chart.Lines.Add((SideLabel(r, side2, lead2), 1));
+		chart.Lines.Add((sides.Label(1), 0));
+		chart.Lines.Add((sides.Label(2), 1));
 		foreach ((long hour, long[] values) in fielded)
 		{
 			chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));
@@ -864,7 +919,7 @@ public static class CWikiWarPage
 	/// off, the deadliest raiders; and, returned for the statistics, each side's convoy ships lost month by month.
 	/// </summary>
 	private static CWikiSection? AddConvoys(CWikiRecord r, CWikiPage page, int war, Dictionary<string, (int Side, long Joined, long Left)> members,
-		List<string> side1, List<string> side2, string lead1, string lead2)
+		CWikiBelligerents sides)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable raids = r.T("convoy_raid");
@@ -875,14 +930,15 @@ public static class CWikiWarPage
 		}
 		int Lost(int row) => raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")]
 			+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")];
-		int SideOf(int row) => members.TryGetValue(r.Text(raids[row, CWikiRecord.C(raids, "convoy")]), out var m) ? m.Side : 0;
+		// The convoy's owner's side at the raid's hour.
+		int SideOf(int row) => members.ContainsKey(r.Text(raids[row, CWikiRecord.C(raids, "convoy")])) ? r.SideAt(war, r.Text(raids[row, CWikiRecord.C(raids, "convoy")]), raids.Hours[row]) : 0;
 		int lost1 = rows.Where(row => SideOf(row) == 1).Sum(Lost), lost2 = rows.Where(row => SideOf(row) == 2).Sum(Lost);
 		int beaten = rows.Count(row => raids[row, CWikiRecord.C(raids, "beaten_off")] == 1);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CONVOYS", "War on the convoys"));
 		section.Text(Join(
 			w.Runs("WIKI_CONVOYS_LEAD", "Raiders struck at convoys $N$; $A$ lost $L1$ from its convoys and $B$ $L2$. ",
-				("N", Plain(w.Times(rows.Count))), ("A", SideName(r, side1, lead1)), ("L1", Plain(w.Counted(lost1, "WIKI_N_SHIPS", "ship", "ships", none: true))),
-				("B", SideName(r, side2, lead2)), ("L2", Plain(w.Counted(lost2, "WIKI_N_SHIPS", "ship", "ships", none: true)))),
+				("N", Plain(w.Times(rows.Count))), ("A", sides.Name(1)), ("L1", Plain(w.Counted(lost1, "WIKI_N_SHIPS", "ship", "ships", none: true))),
+				("B", sides.Name(2)), ("L2", Plain(w.Counted(lost2, "WIKI_N_SHIPS", "ship", "ships", none: true)))),
 			Plain(beaten == 0 ? w.Text("WIKI_CONVOYS_NEVER_BEATEN", "The escorts never beat them off.")
 				: w.Text("WIKI_CONVOYS_BEATEN", "The escorts beat them off $N$.", ("N", w.Times(beaten))))));
 		var raiders = rows.GroupBy(row => raids[row, CWikiRecord.C(raids, "unit")]).Select(g => (Unit: g.Key, Raids: g.Count(), Sunk: g.Sum(Lost),
@@ -919,8 +975,8 @@ public static class CWikiWarPage
 			return null;
 		}
 		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_SHIPS", "Ships") };
-		chart.Lines.Add((SideLabel(r, side1, lead1), 0));
-		chart.Lines.Add((SideLabel(r, side2, lead2), 1));
+		chart.Lines.Add((sides.Label(1), 0));
+		chart.Lines.Add((sides.Label(2), 1));
 		foreach ((int day, long[] values) in monthly)
 		{
 			chart.Points.Add((day, values));
@@ -1257,8 +1313,31 @@ public static class CWikiWarPage
 	/// <paramref name="from"/> and <paramref name="to"/>. None where the record saw no headquarters led.
 	/// </summary>
 	public static List<int> HeadquartersLeaders(CWikiRecord r, IReadOnlyDictionary<string, (int Side, long Joined, long Left)> members, int side, string lead,
-		long from, long to)
+		long from, long to, int war = 0)
 	{
+		// Given the war, a headquarters counts for the side only while the country that raised it was on it (CWikiRecord.SideSpans):
+		// one that changed sides is of each in its turn.
+		var on = war > 0 ? r.SideSpans(war) : null;
+		bool OnSide(string owner) => on is not null ? on.TryGetValue(owner, out var spans) && spans.Any(s => s.Side == side)
+			: members.TryGetValue(owner, out var m) && m.Side == side;
+		long Within(string owner, long start, long end)
+		{
+			if (on is null || !on.TryGetValue(owner, out var spans))
+			{
+				return Math.Max(0, end - start);
+			}
+			long sum = 0;
+			foreach ((long a, long b, int s) in spans)
+			{
+				if (s == side)
+				{
+					sum += Math.Max(0, Math.Min(end, b < 0 ? end : b) - Math.Max(start, a));
+				}
+			}
+			return sum;
+		}
+		long Joined(string owner) => on is not null && on.TryGetValue(owner, out var list) && list.FindIndex(s => s.Side == side) is >= 0 and int i ? list[i].From
+			: members.TryGetValue(owner, out var m) ? m.Joined : long.MaxValue;
 		CPlaythroughTable created = r.T("unit_created"), given = r.T("unit_leader"), removed = r.T("unit_removed");
 		var kinds = new Dictionary<int, EUnitKind>();
 		var raisedBy = new Dictionary<int, string>();
@@ -1273,7 +1352,7 @@ public static class CWikiWarPage
 				continue;
 			}
 			string owner = r.Text(created[row, createdOwner]);
-			if (members.TryGetValue(owner, out var m) && m.Side == side && kinds.TryAdd(created[row, createdUnit], kind))
+			if (OnSide(owner) && kinds.TryAdd(created[row, createdUnit], kind))
 			{
 				raisedBy[created[row, createdUnit]] = owner;
 			}
@@ -1291,7 +1370,7 @@ public static class CWikiWarPage
 		{
 			if (since.Remove(unit, out var was) && was.Leader != 0)
 			{
-				long hours = Math.Min(hour, to) - Math.Max(was.Hour, from);
+				long hours = Within(raisedBy[unit], Math.Max(was.Hour, from), Math.Min(hour, to));
 				if (hours > 0)
 				{
 					held[(was.Leader, kinds[unit])] = held.GetValueOrDefault((was.Leader, kinds[unit])) + hours;
@@ -1317,9 +1396,8 @@ public static class CWikiWarPage
 			var leaders = held.Where(h => h.Key.Kind == kind && r.State.Leaders.ContainsKey(h.Key.Leader)).ToList();
 			if (leaders.Count > 0)
 			{
-				int Order(int leader) => serving[leader] == lead ? -1 : members.TryGetValue(serving[leader], out var m) ? 0 : 1;
-				long Joined(int leader) => members.TryGetValue(serving[leader], out var m) ? m.Joined : long.MaxValue;
-				return leaders.OrderBy(h => Order(h.Key.Leader)).ThenBy(h => Joined(h.Key.Leader)).ThenBy(h => serving[h.Key.Leader], StringComparer.Ordinal)
+				int Order(int leader) => serving[leader] == lead ? -1 : members.ContainsKey(serving[leader]) ? 0 : 1;
+				return leaders.OrderBy(h => Order(h.Key.Leader)).ThenBy(h => Joined(serving[h.Key.Leader])).ThenBy(h => serving[h.Key.Leader], StringComparer.Ordinal)
 					.ThenByDescending(h => r.State.Leaders[h.Key.Leader].Rank).ThenByDescending(h => h.Value).ThenBy(h => h.Key.Leader)
 					.Select(h => h.Key.Leader).ToList();
 			}
@@ -1340,21 +1418,24 @@ public static class CWikiWarPage
 	/// battle of coalitions counting for each pair. Each list holds all of the two's battles, not this war's alone, so the
 	/// section names no figure.
 	/// </summary>
-	private static void AddSeeAlso(CWikiRecord r, CWikiPage page, List<int> battles, Dictionary<string, (int Side, long Joined, long Left)> members)
+	private static void AddSeeAlso(CWikiRecord r, CWikiPage page, int war, List<int> battles, Dictionary<string, (int Side, long Joined, long Left)> members)
 	{
 		var met = new Dictionary<(string One, string Other), int>();
 		foreach (int battle in battles)
 		{
 			List<string> one = r.CampCountries(battle, 1), two = r.CampCountries(battle, 2);
+			long began = r.Eng(battle).Start;
 			foreach (string x in one.Where(t => !two.Contains(t)))
 			{
 				foreach (string y in two.Where(t => !one.Contains(t)))
 				{
-					if (!members.TryGetValue(x, out var mx) || !members.TryGetValue(y, out var my) || mx.Side == my.Side)
+					// Each on its side as the battle began.
+					int sx = members.ContainsKey(x) ? r.SideAt(war, x, began) : 0, sy = members.ContainsKey(y) ? r.SideAt(war, y, began) : 0;
+					if (sx == 0 || sy == 0 || sx == sy)
 					{
 						continue;
 					}
-					var pair = mx.Side == 1 ? (x, y) : (y, x);
+					var pair = sx == 1 ? (x, y) : (y, x);
 					met[pair] = met.GetValueOrDefault(pair) + 1;
 				}
 			}
@@ -1401,18 +1482,18 @@ public static class CWikiWarPage
 		(string attacker, string defender) = Openers(r, war, Lead(game?.Attackers), Lead(game?.Defenders));
 		string opener = side == 1 ? attacker : defender;
 		var members = r.WarSpans(war);
-		bool In(List<(long From, long To)> spans) => spans.Any(s => s.From <= hour && (s.To < 0 || hour < s.To));
 		string Find(bool holdingLand)
 		{
 			bool Passed(string tag) => passed is not null && passed.Contains(tag) || holdingLand && r.Extent.At(tag, hour) == 0;
-			// The opener while it was in it; one the record never told joining or leaving is taken to be.
-			if (opener.Length > 0 && !Passed(opener) && (!members.TryGetValue(opener, out var o) || In(o.Spans)))
+			// The opener while it was in it on this side; one the record never told joining or leaving is taken to be. Each on
+			// the side it was on then (CWikiRecord.SideIn): one that changed sides leads neither side it left.
+			if (opener.Length > 0 && !Passed(opener) && (!members.ContainsKey(opener) || r.SideIn(war, opener, hour) == side))
 			{
 				return opener;
 			}
-			foreach (var (tag, member) in members)
+			foreach (string tag in members.Keys)
 			{
-				if (member.Side == side && !Passed(tag) && In(member.Spans))
+				if (r.SideIn(war, tag, hour) == side && !Passed(tag))
 				{
 					return tag;
 				}

@@ -68,7 +68,11 @@ public static class CWikiBattlesPage
 		}
 		bool going = !battles.All(r.BattleOver);
 		long first = battles.Count == 0 ? 0 : battles.Min(b => r.Eng(b).Start), last = battles.Count == 0 ? 0 : battles.Max(r.BattleEnd);
-		page.Lead.AddRange(battles.Count == 0
+		// A war whose battles went to an earlier war says where they are counted, not that none was fought.
+		List<CWikiRun> elsewhere = battles.Count == 0 && id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(id[4..], out int of)
+			? CWikiWarPage.CountedElsewhere(r, of, none: true) : new List<CWikiRun>();
+		page.Lead.AddRange(battles.Count == 0 && elsewhere.Count > 0 ? Join(elsewhere, Plain(" "))
+			: battles.Count == 0
 			? w.Runs("WIKI_BATTLES_LEAD_NONE", "No battle of the $NAME$ has been fought yet.", ("NAME", name))
 			: w.Runs(going ? "WIKI_BATTLES_LEAD_GOING" : "WIKI_BATTLES_LEAD_EVERY", going ? "Every battle of the $NAME$, $N$ in all, since $FROM$. " : "Every battle of the $NAME$, $N$ in all, from $FROM$ to $TO$. ",
 				("NAME", name), ("N", Plain(w.Count(battles.Count))), ("FROM", Plain(w.Date(first))), ("TO", Plain(w.Date(last)))));

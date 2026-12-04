@@ -59,15 +59,17 @@ public static class CWikiCampaignMap
 			return null;
 		}
 		CWikiWords w = r.Words;
-		Dictionary<string, int> sides = r.WarSides(c.War);
+		// The campaign's first named the war's attackers' side, by their sides as it opened, as its page names them.
+		long opened = c.Engagements[0].Start;
 		string lead1 = c.First, lead2 = c.Second;
-		if (sides.GetValueOrDefault(lead1) == 2 || sides.GetValueOrDefault(lead2) == 1)
+		if (r.SideAt(c.War, lead1, opened) == 2 || r.SideAt(c.War, lead2, opened) == 1)
 		{
 			(lead1, lead2) = (lead2, lead1);
 		}
+		// Each holder on the side it was on at the hour, while in the war - from a month before it joined, as a month's row counts it.
 		var spans = r.WarSpans(c.War);
-		int SideAt(string holder, long hour) => holder.Length > 0 && sides.TryGetValue(holder, out int side)
-			&& (!spans.TryGetValue(holder, out var member) || CWikiRecord.InWarAt(member.Spans, hour)) ? side : 0;
+		int SideAt(string holder, long hour) => holder.Length > 0 && spans.TryGetValue(holder, out var member) && CWikiRecord.InWarAt(member.Spans, hour)
+			? r.SideAt(c.War, holder, hour) : 0;
 		bool going = !c.Battles.All(r.BattleOver);
 		long from = c.Engagements[0].Start, to = going ? r.Now : c.Engagements.Max(e => e.End);
 

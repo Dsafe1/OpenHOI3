@@ -267,7 +267,8 @@ public sealed class CWikiFallen
 		}
 		return wars.Where(m => (m.Joined < 0 || m.Joined <= hour) && (m.Left < 0 || m.Left >= hour)
 				&& (!_warEnds!.TryGetValue(m.War, out long end) || end >= hour) && (m.Joined >= 0 || WarBegan(m.War) <= hour))
-			.Select(m => (m.War, m.Side)).ToList();
+			// Its side at the hour: one that changed sides is the enemy of its former allies only from then.
+			.Select(m => (m.War, Record.SideAt(m.War, tag, hour) is > 0 and int side ? side : m.Side)).ToList();
 	}
 
 	/// <summary>When a war began as the record told it, or the record's start for one fought as it began.</summary>

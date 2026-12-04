@@ -49,15 +49,17 @@ public static class CWikiWallPage
 		byCountry.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
 			(w.Text("WIKI_COL_DIVISIONS", "Divisions"), true), (w.Text("WIKI_COL_AIR_WINGS", "Air wings"), true),
 			(w.Text("WIKI_COL_SHIPS", "Ships"), true), (w.Text("WIKI_TOTAL", "Total"), true) });
-		foreach (var country in losses.GroupBy(l => l.Owner).OrderBy(g => sides.GetValueOrDefault(g.Key, 3)).ThenByDescending(g => g.Count()).ThenBy(g => g.Key))
+		// Each loss on the side its country was on as it fell: a country that changed sides a row on each.
+		int SideOf(CWikiLoss loss) => sides.ContainsKey(loss.Owner) ? r.SideAt(war, loss.Owner, loss.Hour) : 0;
+		foreach (var country in losses.GroupBy(l => (l.Owner, Side: SideOf(l))).OrderBy(g => g.Key.Side == 0 ? 3 : g.Key.Side).ThenByDescending(g => g.Count()).ThenBy(g => g.Key.Owner))
 		{
-			int side = sides.GetValueOrDefault(country.Key, 0);
+			int side = country.Key.Side;
 			string sideName = side == 1 ? w.Text("WIKI_ATTACKERS", "Attackers") : side == 2 ? w.Text("WIKI_DEFENDERS", "Defenders") : "–";
 			long Of(EWikiLossKind kind) => country.Count(l => l.Kind == kind);
 			string Cell(long n) => n > 0 ? CWikiWords.Figure(n) : "–";
-			byCountry.Rows.Add((new List<List<CWikiRun>> { Country(r, country.Key), Plain(sideName), Plain(Cell(Of(EWikiLossKind.Division))), Plain(Cell(Of(EWikiLossKind.AirWing))),
+			byCountry.Rows.Add((new List<List<CWikiRun>> { Country(r, country.Key.Owner), Plain(sideName), Plain(Cell(Of(EWikiLossKind.Division))), Plain(Cell(Of(EWikiLossKind.AirWing))),
 				Plain(Cell(Of(EWikiLossKind.Ship))), Plain(CWikiWords.Figure(country.Count())) }, false));
-			byCountry.Keys.Add(new System.IComparable[] { r.Country(country.Key), sideName, Of(EWikiLossKind.Division), Of(EWikiLossKind.AirWing),
+			byCountry.Keys.Add(new System.IComparable[] { r.Country(country.Key.Owner), sideName, Of(EWikiLossKind.Division), Of(EWikiLossKind.AirWing),
 				Of(EWikiLossKind.Ship), (long)country.Count() });
 		}
 		var summary = new CWikiSection(w.Text("WIKI_WALL_BY_COUNTRY", "By country"));

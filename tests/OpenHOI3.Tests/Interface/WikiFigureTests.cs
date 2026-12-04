@@ -161,18 +161,19 @@ public class WikiFigureTests
 		Says(table.Rows.Single(row => Says(row.Cells[0]) == country).Cells[table.Columns.FindIndex(c => c.Header == column)]);
 
 	[Fact]
-	public void A_wars_attrition_counts_each_country_while_it_was_in_the_war()
+	public void A_wars_page_says_nothing_of_attrition_which_is_its_countries_own()
 	{
 		(CGameState state, CWiki wiki) = Poland();
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
 		CWikiTable casualties = Casualties(page);
 
-		// Poland was in it from its first hour: August's 200 and September's 100. The United Kingdom joined on 15 September:
-		// its 500 of August are not the war's, its 300 of September are.
-		Assert.Equal("300", Cell(casualties, "Poland", "Attrition"));
-		Assert.Equal("300", Cell(casualties, "United Kingdom", "Attrition"));
+		// The record keeps a country's attrition by the month, not by the war it was fighting: no column, no sentence, no
+		// infobox line of it on the war's page.
+		Assert.DoesNotContain(casualties.Columns, c => c.Header == "Attrition");
+		Assert.DoesNotContain(Texts(page).Append(Says(page.Lead)), text => text.Contains("attrition", StringComparison.OrdinalIgnoreCase));
+		Assert.DoesNotContain(page.Infobox, row => (row.Left is { } l && Says(l).Contains("attrition")) || (row.Right is { } r && Says(r).Contains("attrition")));
 
-		// Its whole game's attrition, on its own page, is both months'.
+		// Its whole game's attrition is the country's own, both months', on its page.
 		var record = new CWikiRecord(state, new CWikiWords(WarWords));
 		Assert.Equal(8_000, record.LossesByCause(new[] { "ENG" }, 0, state.TotalHours, record.IsDivision)[ELossCause.Attrition]);
 	}
@@ -185,9 +186,9 @@ public class WikiFigureTests
 		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!;
 
 		// Mlawa's five engagements cost each side 50 men, Warsaw Germany 1,200 and Poland 2,000; the 400 Poland lost to the
-		// bombers on 20 August are the air attack's.
+		// bombers on 20 August are the air attack's. The United Kingdom lost nothing in them, so Poland's side is one row.
 		Assert.Equal("1,250", Cell(casualties, "Germany", "Men"));
-		Assert.Equal("2,050", Cell(casualties, "Poland", "Men"));
+		Assert.Equal("2,050", Cell(casualties, "Poland and allies", "Men"));
 		Assert.Equal("3,300", Says(casualties.Rows[^1].Cells[1]));
 		Assert.Equal("3,300", Says(list.Infobox.Single(row => row.Label == "Men lost on land").Value!));
 

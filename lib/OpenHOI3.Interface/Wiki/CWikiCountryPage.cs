@@ -337,33 +337,59 @@ public static class CWikiCountryPage
 				(w.Text("WIKI_COL_CONVOY", "Convoy ships"), true), (w.Text("WIKI_COL_AIR", "Air strength"), true) });
 			var all = new List<CWikiLosses>();
 			bool fighting = false;
-			foreach ((int war, int side, long joined, long left) in wars)
+			foreach ((int war, int lastSide, long firstJoined, long lastLeft) in wars)
 			{
-				// Its side: as one of the two the war began between, Attacker or Defender; else with the side's leader at the hour
-				// it joined, or its faction then (CWikiWarSide) - not the game's first of the side today.
-				var game = r.State.Wars[war - 1];
-				(string opener1, string opener2) = CWikiWarPage.Openers(r, war, game.Attackers.FirstOrDefault().Value ?? "", game.Defenders.FirstOrDefault().Value ?? "");
-				var with = tag == (side == 1 ? opener1 : opener2) ? (Leader: tag, Faction: "") : CWikiWarSide.At(r, war, side, joined < 0 ? r.Began : joined, new[] { tag });
-				string leader = with.Leader;
+				// A row a side it was on: one that changed sides in the war (CWikiRecord.SideSpans) a row for each, in turn.
+				var turns = new List<(int Side, long Joined, long Left, bool Changed)>();
+				if (r.SideSpans(war).TryGetValue(tag, out var spans) && spans.Select(s => s.Side).Distinct().Count() > 1)
+				{
+					foreach ((long spanFrom, long spanTo, int spanSide) in spans)
+					{
+						if (turns.Count > 0 && turns[^1].Side == spanSide)
+						{
+							turns[^1] = (spanSide, turns[^1].Joined, spanTo, false);
+							continue;
+						}
+						if (turns.Count > 0)
+						{
+							turns[^1] = (turns[^1].Side, turns[^1].Joined, turns[^1].Left, true);
+						}
+						turns.Add((spanSide, spanFrom, spanTo, false));
+					}
+				}
+				else
+				{
+					turns.Add((lastSide, firstJoined, lastLeft, false));
+				}
+				foreach ((int side, long joined, long left, bool changed) in turns)
+				{
+					// Its side: as one of the two the war began between, Attacker or Defender; else with the side's leader at the hour
+					// it joined, or its faction then (CWikiWarSide) - not the game's first of the side today.
+					var game = r.State.Wars[war - 1];
+					(string opener1, string opener2) = CWikiWarPage.Openers(r, war, game.Attackers.FirstOrDefault().Value ?? "", game.Defenders.FirstOrDefault().Value ?? "");
+					var with = tag == (side == 1 ? opener1 : opener2) ? (Leader: tag, Faction: "") : CWikiWarSide.At(r, war, side, joined < 0 ? r.Began : joined, new[] { tag });
+					string leader = with.Leader;
+					// A war it was in as the record began is dated from the record's first day.
+					long from = joined < 0 ? r.Began : joined;
+					int warEnd = WarEnd(war);
+					bool annexedIn = !changed && !exists && annexedRow >= 0 && (warEnd < 0 || annexed.Hours[annexedRow] <= warEnds.Hours[warEnd]) && (joined < 0 || annexed.Hours[annexedRow] >= joined);
+					bool leftIt = left >= 0 && (warEnd < 0 || left < warEnds.Hours[warEnd]);
+					string outcome = changed ? w.Text("WIKI_OUTCOME_CHANGED_SIDES", "Changed sides")
+						: annexedIn ? w.Text("WIKI_OUTCOME_ANNEXED", "Annexed")
+						: leftIt ? w.Text("WIKI_OUTCOME_LEFT", "Left the war")
+						: warEnd >= 0 ? w.Text("WIKI_OUTCOME_ENDED", "War ended") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
+					long to = annexedIn ? annexed.Hours[annexedRow] : leftIt ? left : warEnd >= 0 ? warEnds.Hours[warEnd] : left;
+					fighting |= to < 0;
+					table.Rows.Add((new List<List<CWikiRun>>
+					{
+						War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender"))
+							: with.Faction.Length > 0 ? Plain(w.Text("WIKI_WITH_FACTION", "With $F$", ("F", CWikiWarSide.Name(r, with))))
+							: Join(Plain(w.Text("WIKI_WITH_SIDE", "With ")), Country(r, leader)),
+						Plain(to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to)), Plain(outcome),
+					}, false));
+				}
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
 				all.Add(lost);
-				// A war it was in as the record began is dated from the record's first day.
-				long from = joined < 0 ? r.Began : joined;
-				int warEnd = WarEnd(war);
-				bool annexedIn = !exists && annexedRow >= 0 && (warEnd < 0 || annexed.Hours[annexedRow] <= warEnds.Hours[warEnd]) && (joined < 0 || annexed.Hours[annexedRow] >= joined);
-				bool leftIt = left >= 0 && (warEnd < 0 || left < warEnds.Hours[warEnd]);
-				string outcome = annexedIn ? w.Text("WIKI_OUTCOME_ANNEXED", "Annexed")
-					: leftIt ? w.Text("WIKI_OUTCOME_LEFT", "Left the war")
-					: warEnd >= 0 ? w.Text("WIKI_OUTCOME_ENDED", "War ended") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
-				long to = annexedIn ? annexed.Hours[annexedRow] : leftIt ? left : warEnd >= 0 ? warEnds.Hours[warEnd] : left;
-				fighting |= to < 0;
-				table.Rows.Add((new List<List<CWikiRun>>
-				{
-					War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender"))
-						: with.Faction.Length > 0 ? Plain(w.Text("WIKI_WITH_FACTION", "With $F$", ("F", CWikiWarSide.Name(r, with))))
-						: Join(Plain(w.Text("WIKI_WITH_SIDE", "With ")), Country(r, leader)),
-					Plain(to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to)), Plain(outcome),
-				}, false));
 				losses.Rows.Add((new List<List<CWikiRun>> { War(r, war), Plain(CWikiWords.Figure(lost.Men)), Plain(CWikiWords.Figure(lost.Ships)),
 					Plain(CWikiWords.Figure(lost.Convoy)), Plain(CWikiWords.Figure(lost.Air / 1000)) }, false));
 			}

@@ -24,7 +24,8 @@ public static class CWikiCampaignPage
 		}
 		CWikiWords w = r.Words;
 		CPlaythroughTable units = r.T("battle_unit"), months = r.T("unit_month"), created = r.T("unit_created");
-		Dictionary<string, int> sides = r.WarSides(c.War);
+		// Each country's side as the campaign opened; a figure of an hour is credited to the side its country was on then.
+		Dictionary<string, int> sides = r.SideSpans(c.War).Keys.ToDictionary(t => t, t => r.SideAt(c.War, t, c.Engagements[0].Start));
 		string lead1 = c.First, lead2 = c.Second;
 		// The campaign's first named the war's attackers' side.
 		if (sides.GetValueOrDefault(lead1) == 2 || sides.GetValueOrDefault(lead2) == 1)
@@ -81,7 +82,7 @@ public static class CWikiCampaignPage
 		{
 			int unit = months[row, CWikiRecord.C(months, "unit")];
 			string owner = r.Text(months[row, CWikiRecord.C(months, "owner")]);
-			int side = sides.GetValueOrDefault(owner);
+			int side = sides.ContainsKey(owner) ? r.SideAt(c.War, owner, months.Hours[row]) : 0;
 			if (side == 0 || (members.TryGetValue(owner, out var m) && !CWikiRecord.InWarAt(m.Spans, months.Hours[row])) || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
 			{
 				continue;
@@ -138,7 +139,7 @@ public static class CWikiCampaignPage
 			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening))));
 
 		// Its course: where it opened, its bloodiest battle, each side's battles won, how it ended.
-		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? sides.GetValueOrDefault(r.CampCountries(battle, v).FirstOrDefault() ?? "") : 0;
+		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? r.SideAt(c.War, r.CampCountries(battle, v).FirstOrDefault() ?? "", r.Eng(battle).Start) : 0;
 		var course = new List<List<CWikiRun>>
 		{
 			w.Runs("WIKI_CAMPAIGN_OPENED", "It opened at $PLACE$ on $DATE$.", ("PLACE", Province(r, r.Eng(opening).Province)), ("DATE", Plain(w.Date(from)))),
