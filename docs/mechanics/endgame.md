@@ -76,6 +76,20 @@ none). The map is put away under the screen, so a page there has no "Show on map
 of the mod's (`interface/openhoi/endscreen.gui`, `localisation/openhoi/endscreen.csv`): a button in the Exit button's
 picture, right of it.
 
+**Checked** (2026-12-04, in the client with `--click`) on a BlackICE save of 1 January 1952 loaded as Germany, which
+no longer owns any land, so it opens on this screen. A test submod outside the install, laid over BlackICE with
+`-userdir=`, declared the window (`wiki.md`, section 6.8):
+- BlackICE alone shows Exit and nothing else (the control);
+- with the declaration, WIKI stands right of Exit in the same picture, under the Comintern's column;
+- the button's tooltip shows on hover, and a click opens the Wiki on `wiki://main` over the screen, the main page made
+  at once;
+- the Wiki's `close` step (`--wikitry=`) leaves the screen as it was, button and all. Escape pressed after that opened
+  no menu, but no run without the stop on the keys was made to compare.
+
+The click's run put the window in the screen's lower left corner (`UPPER_LEFT`), because `--click` points are on the
+canvas and the canvas width changes with the window the tiling gives the run. Not checked: a game whose record is off
+(the unit tests cover the gating), and Space under the screen.
+
 ## 4. Resign
 
 Goes through section 3 since 2026-11-08, where it had gone straight to the main menu.
