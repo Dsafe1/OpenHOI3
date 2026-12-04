@@ -208,13 +208,19 @@ public static class CWikiShipPage
 
 	/// <summary>
 	/// What sank a ship, as its page names it: another ship, a link to its page; an air wing's group, by its name and its
-	/// wing then, the wing a link - a group has no page of its own.
+	/// wing then, the wing a link - a group has no page of its own; the wing alone where the group bears its name ("the 18
+	/// Kaigunkugekiki no Hikodan", not "18 Kaigunkugekiki no Hikodan of the 18 Kaigunkugekiki no Hikodan").
 	/// </summary>
 	public static List<CWikiRun> Firer(CWikiRecord r, int by, long hour)
 	{
 		int unit = r.UnitOfBrigadeAt(by, hour);
-		return unit != 0 && r.UnitKind(unit) == OpenHOI3.Sim.Units.EUnitKind.Air
-			? r.Words.Runs("WIKI_GROUP_OF_WING", "$GROUP$ of the $WING$", ("GROUP", Plain(r.Brigade(by).Name is { Length: > 0 } name ? name : r.ShipName(by))), ("WING", Unit(r, unit)))
-			: Ship(r, by);
+		if (unit == 0 || r.UnitKind(unit) != OpenHOI3.Sim.Units.EUnitKind.Air)
+		{
+			return Ship(r, by);
+		}
+		string group = r.Brigade(by).Name is { Length: > 0 } name ? name : r.ShipName(by);
+		return string.Equals(group.Trim(), r.UnitName(unit).Trim(), System.StringComparison.Ordinal)
+			? Join(Plain(r.Words.Text("WIKI_THE", "the") + " "), Unit(r, unit))
+			: r.Words.Runs("WIKI_GROUP_OF_WING", "$GROUP$ of the $WING$", ("GROUP", Plain(group)), ("WING", Unit(r, unit)));
 	}
 }

@@ -1462,7 +1462,11 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   give them ("after a battle of nine days", "a siege of 16 days"); a commander is the one the winning camp was led by
   most often in it, of the army; "the Polish capital" only where the place is a losing country's capital or original
   capital now, as the Wiki's names judge a Fall; a share occupied at a surrender to a tenth of a per cent, as the record
-  keeps it in thousandths.
+  keeps it in thousandths. A ship sunk is "the heavy cruiser Blücher" only where the game's word for its type is the
+  common noun its key spells (`heavy_cruiser`, "Heavy Cruiser"); any other word - BlackICE's class names, the base
+  game's plural "Destroyers", "SH Battleship" - stands after the name in brackets as the game words it, as the stories
+  give it: "the RN Giulio Cesare (BB) (RM Giulio Cesare)" (`CWikiPaperWriter.TypedShip`; until 4 December 2026 every
+  type was put in lower case before the name, "the rm giulio cesare RN Giulio Cesare (BB)").
 - **Not built**: the censor's blank column (the idea was optional; a ruled-out slot did not read as well as leaving the
   story out); a map on the front page; obituaries; air battles and bombings, which are many and small in the record and
   would crowd out the rest; a paper's knowledge limited to what its country could see - the record knows everything.

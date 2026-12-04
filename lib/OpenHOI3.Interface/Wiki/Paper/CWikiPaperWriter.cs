@@ -675,6 +675,36 @@ public sealed class CWikiPaperWriter
 
 	// ---- At sea -------------------------------------------------------------------------------------------------------
 
+	/// <summary>
+	/// A ship by its type and name, as a story tells it. Where the game's word for the type is the common noun its key
+	/// spells - <c>heavy_cruiser</c>, "Heavy Cruiser" - it goes before the name in lower case: "the heavy cruiser Blücher".
+	/// Any other word - a class's name ("RM Giulio Cesare"), a plural ("Destroyers"), a short form ("SH Battleship"), a key
+	/// the localisation lacks - is never bent: it stands after the name in brackets as the game words it, as the stories
+	/// give it (<see cref="Stories.CWikiGiantKillerPattern.Typed"/>), "the RN Giulio Cesare (BB) (RM Giulio Cesare)". With
+	/// <paramref name="article"/>, "the" before it, but not before a name that carries its navy's prefix ("HMS Hood").
+	/// A ship the record has no name for is "a heavy cruiser", or "a ship (Destroyers)".
+	/// </summary>
+	public static List<CWikiRun> TypedShip(CWikiRecord r, int ship, string type, bool link, bool article)
+	{
+		CWikiWords w = r.Words;
+		string word = type.Length == 0 ? w.Text("WIKI_SHIP_LOWER", "ship") : w.Has(type) ? w.Game(type) : type;
+		bool common = type.Length == 0 || string.Equals(word, type.Replace('_', ' '), StringComparison.OrdinalIgnoreCase);
+		string name = r.Brigade(ship).Name;
+		if (name.Length == 0)
+		{
+			string lower = common ? word.ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship");
+			string a = w.Text("WIKI_PAPER_A_SHIP", "$A$ $TYPE$", ("A", w.A(lower)), ("TYPE", lower));
+			return P(common ? a : $"{a} ({word})");
+		}
+		List<CWikiRun> named = link ? Ship(r, ship) : P(name);
+		if (common)
+		{
+			return Join(P((article ? w.Text("WIKI_THE", "the") + " " : "") + word.ToLowerInvariant() + " "), named);
+		}
+		string the = article ? Stories.CWikiGiantKillerPattern.TheShip(w, name, capital: false) : name;
+		return the.Length > name.Length ? Join(P(the[..^name.Length]), named, P($" ({word})")) : Join(named, P($" ({word})"));
+	}
+
 	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellShipsSunk(CWikiPaperStory s)
 	{
 		CPlaythroughTable sunk = _r.T("ship_sunk");
@@ -682,18 +712,8 @@ public sealed class CWikiPaperWriter
 			By: sunk[row, CWikiRecord.C(sunk, "by")], Hour: (long)sunk.Hours[row])).ToList();
 		string owner = Adjectives(s.Losers);
 		string waters = Waters(s.Province);
-		// A ship by its type and name: "the battleship Hood", or its type alone where it has no name.
 		string TypeName(string type) => type.Length > 0 ? _w.Game(type) : _w.Text("WIKI_SHIP_LOWER", "ship");
-		List<CWikiRun> Named((int Ship, string Type, int By, long Hour) x, bool link)
-		{
-			string name = _r.Brigade(x.Ship).Name;
-			string type = TypeName(x.Type).ToLowerInvariant();
-			if (name.Length == 0)
-			{
-				return P(_w.Text("WIKI_PAPER_A_SHIP", "$A$ $TYPE$", ("A", _w.A(type)), ("TYPE", type)));
-			}
-			return Join(P(type + " "), link ? Ship(_r, x.Ship) : P(name));
-		}
+		List<CWikiRun> Named((int Ship, string Type, int By, long Hour) x, bool link) => TypedShip(_r, x.Ship, x.Type, link, article: false);
 		List<CWikiRun> headline, body = Dateline("", s.Hour);
 		if (ships.Count == 1)
 		{
@@ -720,7 +740,7 @@ public sealed class CWikiPaperWriter
 			: _w.Text("WIKI_PAPER_BETWEEN_DAYS", "between $A$ and $B$", ("A", Day(first)), ("B", Day(last)));
 		// The ships by name, the capital ships first, at most five; the rest counted.
 		var named = ships.OrderBy(x => CWikiPaperDesk.IsCapitalShip(_r, x.Type) ? 0 : 1).ThenBy(x => x.Hour).ThenBy(x => x.Ship).ToList();
-		var listed = named.Take(5).Select(x => Join(P(_w.Text("WIKI_THE", "the") + " "), Named(x, link: true))).ToList();
+		var listed = named.Take(5).Select(x => TypedShip(_r, x.Ship, x.Type, link: true, article: true)).ToList();
 		if (named.Count > 5)
 		{
 			listed.Add(P(_w.Counted(named.Count - 5, "WIKI_PAPER_N_OTHERS", "other", "others")));

@@ -43,6 +43,8 @@ public class WikiPaperStoryTests
 		"BATTLE_OF" => "Battle of",
 		"heavy_cruiser" => "Heavy Cruiser",
 		"destroyer" => "Destroyer",
+		"BB_Giulio_Cesare" => "RM Giulio Cesare",
+		"submarine" => "Submarines",
 		_ => key,
 	};
 
@@ -172,6 +174,21 @@ public class WikiPaperStoryTests
 		var ships = Stories(state).Where(s => s.Kind == EWikiPaperStory.ShipsSunk).ToDictionary(s => r.Text(state.Playthrough.TableNamed("ship_sunk")![s.Rows[0], 1]));
 		Assert.Equal(CWikiPaperDesk.CapitalShip, ships["GER"].Tier);
 		Assert.Equal(CWikiPaperDesk.ShipsSunk, ships["ENG"].Tier);
+	}
+
+	[Fact]
+	public void A_ships_type_goes_before_its_name_in_lower_case_only_where_it_is_the_common_noun_its_key_spells()
+	{
+		var r = new CWikiRecord(Week(), new CWikiWords(Localise));
+		Assert.Equal("the heavy cruiser Blücher", Says(CWikiPaperWriter.TypedShip(r, 900, "heavy_cruiser", link: false, article: true)));
+		Assert.Equal("heavy cruiser Blücher", Says(CWikiPaperWriter.TypedShip(r, 900, "heavy_cruiser", link: true, article: false)));
+		// A class's name, a plural and a key the localisation lacks: after the name as the game words them, never in lower case.
+		Assert.Equal("the Blücher (RM Giulio Cesare)", Says(CWikiPaperWriter.TypedShip(r, 900, "BB_Giulio_Cesare", link: false, article: true)));
+		Assert.Equal("HMS Glowworm (Submarines)", Says(CWikiPaperWriter.TypedShip(r, 901, "submarine", link: false, article: true)));
+		Assert.Equal("HMS Glowworm (BB_Unknown)", Says(CWikiPaperWriter.TypedShip(r, 901, "BB_Unknown", link: true, article: true)));
+		// One the record has no name for.
+		Assert.Equal("a heavy cruiser", Says(CWikiPaperWriter.TypedShip(r, 999, "heavy_cruiser", link: false, article: true)));
+		Assert.Equal("a ship (RM Giulio Cesare)", Says(CWikiPaperWriter.TypedShip(r, 999, "BB_Giulio_Cesare", link: false, article: true)));
 	}
 
 	[Fact]

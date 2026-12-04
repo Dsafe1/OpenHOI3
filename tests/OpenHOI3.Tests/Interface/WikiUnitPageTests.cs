@@ -382,6 +382,12 @@ public class WikiUnitPageTests
 		CWikiPage exmouth = wiki.Page(state, new CWikiAddress(EWikiKind.Ship, "210"))!;
 		Assert.Contains("by I./JG 1 of the 9th CAS Air wing.", Says(exmouth.Lead));
 		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "6"), exmouth.Lead.Single(r => r.Text == "9th CAS Air wing").Link);
+		// A wing named as its group is: the wing alone, not "I./JG 1 of the I./JG 1".
+		CPlaythrough playthrough = state.Playthrough;
+		playthrough.TableNamed("unit_renamed")!.Add(Day(200), 6, playthrough.Texts.Of("I./JG 1"));
+		var renamed = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal("the I./JG 1", Says(CWikiShipPage.Firer(renamed, 60, Day(121))));
+		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "6"), CWikiShipPage.Firer(renamed, 60, Day(121))[^1].Link);
 		Assert.Equal(new[] { "Berlin", "Wilhelmshaven" }, Column(Table(page, "Bases"), 0));
 		// No column of what the whole other side lost: not this wing's figure.
 		Assert.DoesNotContain(Table(page, "Battles").Columns, c => c.Header == "Enemy losses");
