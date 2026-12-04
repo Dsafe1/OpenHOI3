@@ -1090,6 +1090,20 @@ page's first chart - `rsvg-convert` makes a picture of one. On
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
 
+The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
+(`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name
+with "š" and no control of 0x80 to 0x9F, and `search=ustaska` finding it; the Fourth Battle of Zinkiv
+(`wiki://battle/68942`) "10,094 men at the start, 29,361 men at most | 5,898 men at the start, 28,726 men at most", the
+Defence of Zinkiv (`66836`) 9,989 and 17,689 against 18,250 and 29,868; `wiki://country/OMG`'s *Beside the world* "Not
+ranked" in every row, Germany's "3rd of 71" in industry with Bhutan the lowest, not BlackICE, its note "among the 71
+countries that held land then and had a government ... BlackICE is not ranked: its files declare no minister, so it
+has no government."; the neutrals "Of the 85 countries that have held land and had a government in this playthrough, 18
+have never been at war". A probe over the same build: Random article's pool 69,712 pages, where it had been 168,788,
+the 99,076 units left out every one an empty fleet; six units that held something are still titled "#id". Of every
+country of the two installs - 107 BlackICE tags on that save and 101 on the base game's 1942 save - only `OMG` and `REB`
+declare no minister, and `REB` holds no land; Luxembourg (41), Tannu Tuva (12), Bhutan (19) and BlackICE's Nanjing
+(10) are ranked.
+
 A country's life (4 December, `wiki.md`, section 4): the base game's 1936 game, its save of 1 January 1942 - Poland,
 annexed on 4 October 1939, "changed its laws 16 times" (20 with the four the game adopted for it the next day) and
 researched 51 levels to 1939, not 58 to 1940; Slovakia "has changed its laws ten times" (not 14), its laws held from its

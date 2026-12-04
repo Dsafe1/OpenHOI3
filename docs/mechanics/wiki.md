@@ -204,7 +204,7 @@ review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and a
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
 ("Order of battle of Germany"), battles, commanders, the commanders' traits by the game's names and their index,
-politicians (those the record saw take a post, and those in office), the events that have a page by their titles, provinces, units, ships, encirclements, the years, the list articles, the categories that
+politicians (those the record saw take a post, and those in office), the events that have a page by their titles, provinces, units - not one that never held a brigade, ship or air group (`CWikiRecord.HeldAny`), below - ships, encirclements, the years, the list articles, the categories that
 hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's before a later one at its
 place made it the First of its name ("Battle of Sotkamo", now the "First Battle of Sotkamo") - each leading to the page
 through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
@@ -506,8 +506,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
   "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
   did), victory points, weather in sentence case, the
-  temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land,
-  losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
+  temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land
+  (below), losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
   camp is named by its countries' adjectives, each once; where both camps' are the same - a civil war's, "Chinese" and
   "Chinese" - by their countries' names. Background (the ground, the weather of the first attack or clash, the forces -
   each side's "under" its commander in the first engagement, none named where it had none, not the one who led most);
@@ -1315,9 +1315,29 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   and not yet ended, the trait's page and the leader's career say "in the Battle of X"; else only the date.
 
 **Random article** (the bar, `CWiki.RandomArticle`, `CWikiRandom`): a page drawn on the window's own generator
-(`System.Random`, seeded by the runtime), never the game's, from the search's index: a war, campaign, battle, unit,
-ship, encirclement, country, event or politician, a commander who fought a battle, a province a battle was fought at -
-never a list, category, index or search. Pressed while hours run, it opens once they are collected.
+(`System.Random`, seeded by the runtime), never the game's, from the search's index: a war, campaign, battle, unit that
+held something, ship, encirclement, country, event or politician, a commander who fought a battle, a province a battle
+was fought at - never a list, category, index or search. Pressed while hours run, it opens once they are collected.
+
+**A unit that never held anything** - no brigade, ship or air group made in it or moved into it
+(`CWikiRecord.HeldAny`) - is neither drawn nor found by the search (4 December 2026), as the lists of units, a day's and
+a province's pages already leave it out. These are the AI's fleets made and removed empty within the hour (the
+worklist's *Loose ends*: `CFleetRegroup`), nameless - the game holds no name for a fleet no ship ever entered, so the
+page is titled by its number, "#241186" - and they had been 59% of every draw: on the BlackICE master game's 1944 save
+the pool went from 168,788 pages to 69,712, 99,076 such fleets left out (units 25,597, battles 24,655, commanders 7,173,
+ships 3,943, provinces 3,778, events 2,962, politicians 1,351). **Its page stays**, for a link that names it - a port's
+history, a headquarters' lineage, a day's units made. Six units of that save that did hold something still have no name
+and are drawn as "#id"; nothing more is ruled out (no rule of "fought or served a month", no draw by kind first).
+
+**A name held as its bytes** (4 December 2026). Every text of the game's files is read a byte a character (Latin-1),
+so BlackICE's "I. Ustaška divizija", written with the byte 0x9A, reaches the Wiki holding the control U+009A where its
+š is; the original's text is Windows-1252 and its fonts carry the glyph there. The Wiki reads such a text as the game's
+interface draws it (`CWindows1252.ToDisplay`, the 27 characters of 0x80 to 0x9F): the window's fonts and the cards'
+atlas map each of those codes to its character's glyph after each build (`CImGuiTypeface`, the first font loaded with
+Latin Extended-A and those characters too, so a mod's window and the AI debugger draw it as well); the search's fold
+reads a name so first, so "ustaska" and "ustaška" find it; and a saved page's text and file name, and SaveCheck's
+writing of a page, hold "š", not the control. A name the mod's files hold mis-encoded - Windows-1250's "Pe³czyñski" in
+Poland's, UTF-8's "AufklÃ¤rungs" in a Finnish order of battle - is drawn as the original draws it, garbled.
 
 ### Politics, the page's foot, and the topics (2026-12-04)
 
@@ -1424,7 +1444,9 @@ figure is exact for what its words say, and the rule behind it is a note under i
   - **Neutral countries** (`neutrals`): of the countries that held land in a month counted, those in no war's sides, with
     their alliance now, their neutrality in the record's first month and their last (to the nearest tenth, a half up),
     and whether they hold land; the last still holding land never to have gone to war, or, where none is, the last to go;
-    then the day each of the others first went to war.
+    then the day each of the others first went to war. A country with no government is not counted, here or in the
+    mobilisation race (*A country's figures*, below): "Of the 85 countries that have held land and had a government in
+    this playthrough, 18 have never been at war", the note naming the one left out (BlackICE 1944).
   - **Production of the war** (`production`): what each country's production delivered (`produced`) - by country with
     its alliance now and a total row, by alliance, and in the statistics by year and by type; and, for every record, what
     came into service after its first day (`brigade_created`) - built or given - which is all a record begun before 4
@@ -1432,11 +1454,23 @@ figure is exact for what its words say, and the rule behind it is a note under i
 - **A country's figures** (`CWikiCountryFigures`), the first section of its statistics, *Beside the world*: IC, men under
   arms (its divisions' strength in `unit_month`), manpower and national unity on the first of the record's last month
   counted, each with its rank among the countries that held land then (ties share it: "3rd of 76, shared"), and the
-  highest and lowest (of equals, the first by name). **A mod's technical country is ranked**: BlackICE's `OMG`
-  ("BlackICE"), its manager, holds two "OMG Island" provinces at the map's foot with a capital, touches a sea zone,
-  and has no division - as Poland had none in the base game's January 1940 while it held land - so no rule the game
-  holds tells it apart from a real country, and the note says so (2026-12-04: one is left out only by a
-  clear rule).
+  highest and lowest (of equals, the first by name). **A country whose files declare no minister is not ranked**
+  (`CWikiRanking`, 4 December 2026): it has no government - the original's politics screen shows "???" in every post of
+  one - and is a mod's helper, not a nation. The declared pool is asked, not the government of the day (a real
+  country's posts may stand empty a while, its pool never), so it is file data, the same on every past day and after a
+  load. Of every tag of the base game (101) and BlackICE (107), it catches BlackICE's `OMG` ("BlackICE") alone among
+  those that hold land - two "OMG Island" provinces at the map's foot, ordinary woods with a port and an air base, 16
+  units and no division - and `REB`, which never holds land; Luxembourg (41 ministers), Tannu Tuva (12), Bhutan (19) and
+  BlackICE's Nanjing (10, and no head of state) are kept. Such a country is in none of the ranks, counts or extremes of
+  *Beside the world*, the neutral countries or the mobilisation race; each note names it and says why ("BlackICE is
+  not ranked: its files declare no minister, so it has no government."), and "among the 71 countries that held land
+  then and had a government" says what was counted. It stays on the list of countries, and its own page gives its
+  figures with "Not ranked" where the rank would be, the highest and lowest the others'. Before this rule the helper was
+  ranked with the rest - 72nd of 72 in industry, first in unity - and on every other country's page as the lowest or
+  highest. *Not built*: a mod's own list of helper tags, `technical_countries = { OMG }` in its
+  `common/openhoi_enhanced.txt` (which the original never reads), for a later mod whose helper was copied from a real
+  country's file, ministers and all; a tag it names that no country has would be reported, as every reader here does.
+  No mod known needs it.
 - **A mod's page** (`CWikiModPage`), `wiki://mod/<name>`: each mod laid over the install (`CWiki.LaidMods`). Its infobox
   is its `.mod` file - descriptor, folder, archive, player's folder, dependencies, folders replaced, the engine it is
   made for, its place where several are laid. "In its own words" holds the first paragraph of the readme in its folder, a
@@ -1647,7 +1681,8 @@ the window.
 
 **Fonts and the text's size.** The library here (ImGui.NET 1.91) draws a font only at the sizes it was loaded at, and
 one scaled is blurred, so the Wiki has fonts of its own at fixed sizes (`EWikiFont`), after the atlas's first font -
-Liberation Sans at 16, which the mod windows and the AI debugger draw in and which is unchanged: the body in Liberation
+Liberation Sans at 16, which the mod windows and the AI debugger draw in and which is unchanged but for its letters
+(Latin-1, Latin Extended-A and Windows-1252's characters of 0x80 to 0x9F, section 5, *A name held as its bytes*): the body in Liberation
 Sans, regular and **bold** (`LiberationSans-Bold.ttf`, shipped with its licence), a bold 1.15 times the body for the
 infobox's title, a statistic's heading and a preview's title, 1.35 times for a section's heading and the statistics'
 chapter, and 1.7 times for the page's title. "Aa" chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
@@ -2388,6 +2423,22 @@ is left out.
   (section 2) - so a campaign's moment of most men is a month's turn, and its start and end show their land exactly
   with men only as of a month's turn named as such, or none.
 - **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`: exact.
+- **A battle's strength in its infobox** (`CWikiBattleStrength`, 4 December 2026) is two figures a side, each exact for
+  its words: "10,094 men at the start" - the first engagement's opening (`battle_started`), what the bare "Strength" had
+  given alone - and, where it is larger, "29,361 men at most": the most the side had at the start of any day of the
+  battle's fighting, over all its engagements - the largest of its `battle_day` rows (taken at each day's top on the same
+  basis as the opening, every brigade of `side.Units`, the first day's being the opening), a side's last row of an
+  engagement, taken as it ended, passed over; an engagement being fought, its tally's days so far. An engagement of one
+  battle is fought at one province, one at a time, so a row is the side's whole. The Background says the same after its
+  opening: "At the start of a day of fighting, the Soviet troops numbered at most 29,361, the Croatian and allied
+  28,726." Where any engagement of the battle has no day of it in the record - a save from before the days were kept, a
+  battle being fought as such a save was loaded, or, on a past day, one still being fought, whose rows are written as it
+  ends - there is no "at most": the start alone. A unit that came and went within one day is in neither; the two sides'
+  most may fall on different days (Zinkiv's on the 25th and the 30th), so the pair is not "the forces engaged at the
+  peak". What each unit had as it joined is not in the record (`battle_unit` keeps no joining strength), so no total
+  committed is given. Measured on the BlackICE master game's 1944 save: the Fourth Battle of Zinkiv 10,094 at the start
+  and 29,361 at most against 5,898 and 28,726; the Defence of Zinkiv 9,989 and 17,689 against 18,250 and 29,868. The
+  share card is the infobox, and the papers give a battle's losses, not its strength: neither has another wording.
 - Where a point, a marker or a label stands is drawing, not a figure.
 - **On the pages built so far** (4 December 2026), every figure and its table: a **count of battles** under a mark -
   battles of that outcome at that province, from `battle_unit` and the battles' ends (exact); a **count of provinces** in a
@@ -2403,7 +2454,7 @@ Each figure the built maps state, what it claims and where it comes from - every
 
 | map | figure | what it claims | from |
 | --- | --- | --- | --- |
-| battle | the caption's men attacking and defending | each side's men as the battle's first engagement began | `battle_started`'s `attacker_strength`, `defender_strength`, a tenth (the infobox's Strength row) |
+| battle | the caption's men attacking and defending | each side's men as the battle's first engagement began | `battle_started`'s `attacker_strength`, `defender_strength`, a tenth (the infobox's "at the start") |
 | battle | the caption's date | the first engagement's first day | `battle_started`'s hour |
 | battle | a stack's words | the men of its units at the month's turn the caption names, the last by the battle's hour | `unit_month`'s `strength` of that day, a tenth, summed; none where a unit of the stack has no row that day |
 | battle | a counter's province | where its unit stood in the battle's first hour | `unit_created` and `unit_moved` by that hour |

@@ -349,6 +349,14 @@ history: `git show 257ed568:CLAUDE.md`.
   Save and Cancel, a small bar and an undo of its own (`CWikiNoteDraft`); each save a revision, fifty kept in the
   save's notes block, with a history, a revision as it read and two compared (`CWikiNoteHistory`) - `wiki.md`, section
   8.1; `savegame.md`, section 27
+- The Wiki's data round, 2026-12-04: a name held as its bytes read as the game draws it - "I. Ustaška divizija", not
+  "Usta?ka", in the window, the cards, a mod's window and the AI debugger (the fonts' 0x80 to 0x9F mapped to Windows-1252's
+  characters, `CImGuiTypeface`), found by "ustaska", and saved with its š (`CWindows1252.ToDisplay` in the search's fold,
+  the saved page and its file name, and SaveCheck's writing); a unit that never held anything neither found nor drawn by
+  Random article, its page kept for a link (168,788 pages to draw from on the BlackICE master game's 1944 save, 69,712
+  after); a battle's strength as "men at the start" and, from its days, "men at most" (`CWikiBattleStrength`); and a
+  country whose files declare no minister - BlackICE's helper `OMG` - not ranked beside the world, among the neutrals or
+  in the mobilisation race, each note saying so (`CWikiRanking`) - `wiki.md`, sections 4 and 5
 
 ## The diary
 

@@ -2449,6 +2449,18 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   whose headquarters has an agent, passes over a unit whose nearest agent answers a question of its own and whose
   unit is not a theatre's. What that question asks was never read, so `CTheatreSort` has no such test
   (`reversing/findings/FINDINGS-agents.md`, section G).
+- **The AI makes and removes empty fleets every hour at a few ports** (4 December 2026, found from the Wiki's Random
+  article; `agents.md`, section 5.2): `CFleetRegroup` splits a fleet by making a new one (`CCreateUnitCommand`) and
+  moving a ship into it (`CTransferSubUnitCommand`), for a damaged ship or one over a fleet's caps; where the move is
+  refused - `CSubUnitTransfer.MayTake` false for a ship of a fleet lent by another country (Italy's submarines at
+  Stavanger, `lender ITA`), or for a type the mod marks `is_buildable = no` (BlackICE's `convoy_raider` at Ponape, its
+  `destroyer`) - the new fleet stays empty, the hourly pass removes it (`CEmptyUnits`), and the next hour the AI tries
+  again. On the BlackICE master game's record to 1 January 1944: **99,076 empty fleets**, at 51 (owner, port) places
+  hour after hour - Germany's Stavanger 20,794 from 19 December 1940 to 8 June 1943, Bergen 9,594, Japan's Hiroshima
+  7,000 - in 29,595 hours, at most 10 in one; Germany 61,639, Japan 16,466, Britain 12,733, Italy 4,650, the United
+  States 3,594; 79% of the record's `unit_created`. **Whether the original's regroup checks these before it makes the
+  fleet is not established** - a reading for the fact base. The Wiki leaves such units out of its search and Random
+  article (`wiki.md`, section 5); the churn itself, and the record's size it costs, are untouched.
 - **France's transport fleet under Beirut by April** (2026-11-29, `agents.md`, section 10.4): with the transports'
   gathering as the original's, the agents check to `Germany1936_04_20_03` puts the *Flotte générale de transport* under
   Beirut HQ, which then keeps a sealift (embark 9826, debark 5299), where the save and the build before have it under
