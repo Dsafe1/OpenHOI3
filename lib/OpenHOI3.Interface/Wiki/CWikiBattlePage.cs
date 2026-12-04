@@ -122,6 +122,9 @@ public static class CWikiBattlePage
 			.Where(l => l != 0 && r.LeaderFits(l, first.Kind)).GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
 		List<int> leaders1 = Leaders(1), leaders2 = Leaders(2);
 		long strength1 = first.AttackerStrength / 10, strength2 = first.DefenderStrength / 10;
+		// The most each camp had at the start of a day of fighting, where every engagement's days are known.
+		long[]? most = land ? CWikiBattleStrength.Most(r, list) : null;
+		long most1 = most is null ? 0 : most[0] / 10, most2 = most is null ? 0 : most[1] / 10;
 		var province = r.State.Province(first.Province);
 		string terrain = province.Terrain is { } t ? w.Game(t.Name) : "";
 		CWikiCampaign? campaign = r.CampaignOf(battle);
@@ -185,8 +188,18 @@ public static class CWikiBattlePage
 		if (land)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH", "Strength"), Band = true });
-			page.Infobox.Add(new CWikiInfoRow { Left = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(strength1)))),
-				Right = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(strength2)))) });
+			// Men as the first engagement began; below, where it was larger, the most at the start of any day of fighting.
+			List<CWikiRun> Strength(long start, long greatest)
+			{
+				List<CWikiRun> runs = Plain(w.Text("WIKI_N_MEN_AT_START", "$N$ men at the start", ("N", CWikiWords.Figure(start))));
+				if (greatest > start)
+				{
+					runs.AddRange(Plain("\n"));
+					runs.AddRange(Plain(w.Text("WIKI_N_MEN_AT_MOST", "$N$ men at most", ("N", CWikiWords.Figure(greatest)))));
+				}
+				return runs;
+			}
+			page.Infobox.Add(new CWikiInfoRow { Left = Strength(strength1, most1), Right = Strength(strength2, most2) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
@@ -248,6 +261,10 @@ public static class CWikiBattlePage
 				? w.Runs("WIKI_FORCES", "The $A$ attack opened with $N$ troops$UNDER1$; $M$ $B$ troops held the ground$UNDER2$.",
 					("A", Plain(a)), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(1)), ("M", Plain(CWikiWords.Figure(strength2))),
 					("B", Plain(f)), ("UNDER2", Under(2)))
+					.Concat(most1 > strength1 || most2 > strength2
+						? Plain(w.Text("WIKI_FORCES_MOST", " At the start of a day of fighting, the $A$ troops numbered at most $N$, the $B$ $M$.",
+							("A", a), ("N", CWikiWords.Figure(Math.Max(most1, strength1))), ("B", f), ("M", CWikiWords.Figure(Math.Max(most2, strength2)))))
+						: new()).ToList()
 				: w.Runs("WIKI_FORCES_OTHER", "The $A$ forces opened the fight$UNDER1$; the $B$ forces met it$UNDER2$.",
 					("A", Plain(a)), ("UNDER1", Under(1)), ("B", Plain(f)), ("UNDER2", Under(2)))));
 		page.Sections.Add(background);
