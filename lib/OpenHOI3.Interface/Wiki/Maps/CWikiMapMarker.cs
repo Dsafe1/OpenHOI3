@@ -14,4 +14,22 @@ public sealed class CWikiMapMarker
 	public CWikiMapShade Shade { get; init; }
 
 	public string Label { get; init; } = "";
+
+	/// <summary>
+	/// The hours it stands, where it is keyed by time - a unit's counter at a step of its road, a battle from its start: a
+	/// moment shows it where its hour is at or after <see cref="From"/> and before <see cref="To"/>
+	/// (<see cref="CWikiMapScene.LayersOf"/>). Unset, it stands at every moment.
+	/// </summary>
+	public long From { get; init; } = long.MinValue;
+
+	public long To { get; init; } = long.MaxValue;
+
+	/// <summary>Whether it stands only for a time.</summary>
+	public bool IsTimed => From != long.MinValue || To != long.MaxValue;
+
+	/// <summary>Whether a moment at an hour shows it.</summary>
+	public bool StandsAt(long hour) => hour >= From && hour < To;
+
+	/// <summary>The page it stands for - a battle's - for a renderer that opens it on a click; none for a mark of nothing.</summary>
+	public CWikiAddress? Link { get; init; }
 }

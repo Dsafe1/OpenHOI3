@@ -126,6 +126,8 @@ public static class CWikiLeaderPage
 				("NAME", Bold(Name)), ("ADJ", Plain(r.Adjective(tag))), ("SERVICE", Plain(service)), ("DATE", Plain(w.Date(leftAt))))
 			: IsLead(r, Name, tag, service, entered, active, enters));
 		page.Lead.AddRange(Plain(Record(r, name, byBattle.Keys.ToList(), won, lost)));
+		// Where he fought, on a map in the infobox (wiki.md, section 5a).
+		Maps.CWikiLeaderMap.AddTo(r, page, id, commands, leftAt);
 
 		// The career: the commands held, a table where there were more than one; then promotions, skill, traits and leaving.
 		var career = new CWikiSection(w.Text("WIKI_SECTION_CAREER", "Career"));

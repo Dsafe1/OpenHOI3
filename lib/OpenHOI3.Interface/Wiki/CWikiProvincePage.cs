@@ -44,6 +44,8 @@ public static class CWikiProvincePage
 			InfoboxTitle = name,
 			MapProvince = id,
 		};
+		// Where it is, on a map in the infobox (wiki.md, section 5a).
+		Maps.CWikiProvinceMap.AddTo(r, page, id);
 		if (owner.Length > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_OWNER", "Owner"), Value = Country(r, owner) });

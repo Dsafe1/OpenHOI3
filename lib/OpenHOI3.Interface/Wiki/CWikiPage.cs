@@ -80,4 +80,12 @@ public sealed class CWikiPage
 	/// at its foot - after its statistics - as one line, "Categories: A · B · C". Not in its sections: the window draws it.
 	/// </summary>
 	public List<CWikiRun> Categories { get; } = new();
+
+	/// <summary>
+	/// A map in the infobox, as an encyclopedia's location map or a battle's picture (<c>docs/mechanics/wiki.md</c>, section
+	/// 5a): a scene of one moment, drawn at the infobox's width under its picture or flag, the moment's caption under it, its
+	/// legend after. A unit's road and battles, a commander's battles, a province's place, a country's land, a war's fronts;
+	/// none for a page with no map.
+	/// </summary>
+	public Maps.CWikiMapScene? InfoboxMap { get; set; }
 }

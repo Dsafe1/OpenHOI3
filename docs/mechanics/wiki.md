@@ -376,6 +376,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five who led most
   battles - side, service, battles led, won–lost; statistics - the men under arms of each side, convoy ships lost a
   month.
+  - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
+    "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
   battle still being fought with them - foremost commanders, strength at its start, losses (a battle still being
   fought, what it has cost so far). The lead: between whom ("on one side ... on the other" for a coalition), of which
@@ -439,6 +441,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   (frozen first) where half of them began so, these last three not apart from the sky. Season: the season most began
   in (`CProvince.Climate`), in its order from late winter. A leader's sex is not in the record: the page names the
   leader where English would say "he" or "she".
+  - **Where he fought, on a map** in the infobox under the portrait (`CWikiLeaderMap`, section 5a, 4 December 2026).
 - **Politician**: the government screen's portrait, country, ideology - named, not described: a mod's ideology may be a
   noun ("National Socialism") - each post with its term ("Since the start", "3 May 1940 – present"), personality, and
   who held it before and after; the lead in one sentence, "Adolf Hitler (National Socialist) has been Germany's head of
@@ -587,6 +590,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     division sunk with its transports in the Tsushima Strait stayed "aboard" for good.
   - **Organisation and experience** in its statistics - a chart of the two on the first of each month (`unit_month`'s
     last two columns), its brigades' averages in points; months of an older record, nought in both, left out.
+  - **Its war on a map** (`CWikiUnitMap`, section 5a, 4 December 2026): its road, where it began and ended and its
+    battles in the infobox under its counter; and a section after its history, "Its service on the map", a slider
+    through it, a step at each change of its province (a wing's, of its base).
 - **Ship**: its class's symbol, country, type, in service (at the start, or since a day), its battles and ships sunk
   where any, its fate with the battle it was sunk in; the lead "It took part in 11 battles and sank four ships", a
   count of none left out; what sank it, a ship a link, an air group by its name and its wing then, the wing a link ("by
@@ -605,6 +611,7 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   history as a timeline under each year - passing from one country to another, pockets named after it, units lost
   there (not those merged or disbanded, nor gone without a reason: no loss) and events that named it, by title, each a
   link to its page (*Event* below), the option chosen after it, muted.
+  - **A location map** in the infobox (`CWikiProvinceMap`, section 5a, 4 December 2026).
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
   while it was fought or in the month after - who was trapped and by whom (no row, and a lead naming nobody, "were cut
   off from their homeland.", where the record could name no enemy beside it), when, how large, how many provinces, whether
@@ -713,6 +720,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
     reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
     that reached 5% in some month; losses by cause; casualties by war, only for two wars or more.
+  - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
+    flag; where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
 - **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
   993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
@@ -1166,6 +1175,30 @@ game's to be rounded:
 - A **point** (`CWikiMapPoint`) is a map pixel and the province it stands for, 0 for none; a province's own is where
   its units stand on the game's map (`CMap.Positions`), worked out as the scene is built, so that a renderer needs no
   map to place it.
+- **Changes** (`CWikiMapChanges`, built 4 December 2026): the land keyed by time - each a province's shade, holder and
+  side from an hour (`CWikiMapChange`), in hour order - laid over the fills and borders under it, so that one layer
+  serves every moment of a slider where a layer a moment would hold the whole land thousands of times. The colouring
+  applies them in order, a later one of a province over an earlier one.
+
+**Keyed by time** (built 4 December 2026, for the unit's slider and a video after it). An item may stand for a time: a
+path's points each with its hour (`CWikiMapPath.Hours`), a marker from an hour up to another (`From`, `To`, the second
+not included), the land's changes each at its hour. **A moment shows what is keyed by time cut at its hour**: the
+changes made at or before it, each timed path through its points of then, the timed markers standing then. The cut is
+made by `CWikiMapScene.LayersOf(moment)` (`CWikiMapTime`), which every renderer already reads a moment's layers through,
+so a renderer draws a slider's moment as it draws any other and needs nothing more; a layer with nothing keyed by time is
+itself, so the scenes before cost nothing more. A changes layer cut shares its items with the whole (a count of them
+applied, found by halving), so a moment's colouring costs its applied changes and no copy; a timed path cut is a copy of
+its points so far, a timed marker layer cut a copy of the markers standing. Arrows and labels are not keyed by time yet.
+A marker may also name the page it stands for (`Link`: a battle's, a province's for several there, a unit's), for a
+renderer that opens it on a click.
+
+**Where a page puts a map** (built 4 December 2026; the window draws neither yet - below):
+- **In the infobox** (`CWikiPage.InfoboxMap`): a scene of one moment, drawn at the infobox's width under its picture or
+  flag, the moment's caption under it, its legend after - an encyclopedia's location map, or a battle's picture. Set by
+  the unit's, the commander's, the province's, the country's and the war's pages.
+- **A slider** (`CWikiBlock.MapSlider`): a scene whose moments are drawn one at a time, a slider choosing which, its
+  caption over it - a unit's service, a step at each change of its province.
+- **A strip** (`CWikiBlock.MapStrip`, as before): a country's land at its largest and today, a war's fronts.
 
 **What a scene carries for its modes.** A map is drawn in one of several **modes** (`EWikiMapMode`), chosen when it is
 drawn and never when its page is built: a page does not know which is shown, so every scene carries what each mode needs.
@@ -1205,7 +1238,11 @@ or any other page's: the fills and borders go through the colouring, the overlay
   colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the roles' mode),
   the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every frame of a page's maps in every mode as PNGs. A
   frame of roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
-  (`CWikiMapPainter.Layers`), the same picture, in every mode.
+  (`CWikiMapPainter.Layers`), the same picture, in every mode. The tool writes an infobox's map too, and a slider's first,
+  quarter, middle and last moments (`unit-4067-infobox-1-mixed.png`, `unit-4067-slider-11-roles.png`), each with its
+  overlays **sketched** over it (`CWikiMapSketch`: paths as lines two pixels wide, faint ones at 45%, a counter a filled
+  square of its plate's shade, a mark a dot, edged near black, stacked upward; no words) - a sketch to see where a
+  scene's items stand, not the window's drawing; and it writes how long the page's scenes took to build.
 - **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapMirror`, `CWikiMapCanvas`, `CWikiMapOverlay`),
   below.
 
@@ -1285,10 +1322,79 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
   anyone else none); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
   roles shown.
-- **Unit** (to come): the view about every province it was raised in, passed through (`unit_moved`), fought at
-  (`battle_unit`, the battle's province) and lost in (`unit_removed`); a moment a step of its service on a slider, the
-  date over it the moment's hour; its road so far a path, faint behind; its province a marker of its counter; its
-  battles so far markers, shaded won or lost.
+- **The land, on every page below** (`CWikiMapLand`): each province in view - every province whose box reaches into the
+  view (`CWikiMapPlaces.InView`) - the sea's shade where it is sea; else its holder at the moment's hour
+  (`CWikiPocketMap.HolderAt`), its holder's side by the page's rule, and its shade by its side - side 1 the dark
+  `EncirclerSide`, side 2 the lighter `TrappedSide`, none `Other` (`RoleOf`) - or the page's own (its subject red). Over a
+  span (a slider): the land at its first hour as the scene's fills and borders, and a changes layer after it to its last
+  hour - each change of hands in view, and at each hour a side may move (below) every province whose side or shade moved;
+  a change written only where something of the province does change. Each holder's colour taken for the modes
+  (`ColourHolders`). Geometry comes through `CWikiMapPlaces` (the provinces' boxes, the sea, the points, the neighbours),
+  taken from the game's map, or written in a test.
+- **Toward a country** (`CWikiMapAlignment`; the unit's, the commander's and the country's pages): side 1 the country
+  itself and those on its side of a war both were in at the hour, side 2 those on the other side of one - an enemy in any
+  war counted so over an ally in another - none anyone else; a war's membership as the record keeps it
+  (`CWikiRecord.WarSpans`: from the hour a country joined up to the hour it left, that one not in it; a war ended no
+  longer fought from its end's hour), as `AtWarAt` reads it. A side moves only at a joining, a leaving or a war's end, the
+  hours the changes layer looks again.
+- **Unit** (`CWikiUnitMap`; built 4 December 2026): its **steps** - where it was made, then each province the record saw
+  it in (`CWikiRecord.Road`: `unit_created`, `unit_moved`), the same one twice running once; a **wing's bases** alone, a
+  stay of a day or more (as its Bases table), its flights on missions left out; a **fleet's** sea zones and ports as they
+  come. Its battles: every battle one of its `battle_unit` rows is in, with its camp. The view about its steps, its
+  battles' provinces and where it was lost (`unit_removed.province`). The land toward its country - its last owner, as the
+  page's infobox names it. Two scenes of one view:
+  - **The infobox's**, one moment at its service's end, or now: "Its road and battles, and the land as held on 1 January
+    1942" ("Its bases and battles" for a wing); its whole road a path in the subject's red; a white mark where it began; a
+    near-black mark where its service ended, or its counter (`CounterTypeNow`, on a plate of its country's colour) where it
+    stands now; its battles' marks (`CWikiMapBattles`).
+  - **The slider's**, where it stood in two places or more: a **moment at each step**, at the step's hour, captioned
+    "14 May 1940: Sedan" - the last, where it was lost then, with its fate ("Shattered at Sedan, 20 May 1940", the
+    infobox's words), or a moment more at its loss's hour where that came later. The land over its whole service as a
+    changes layer; its road a timed path, faint; its counter a timed marker at each step, from the step's hour to the
+    next's (to its loss, or always for the last); the white mark from its first hour, the near-black from its loss; its
+    battles timed (below).
+  - **A road across the map's seam** - a fleet sailing on across the Pacific - is broken there into two paths
+    (`CWikiMapPlaces.Paths`: a step of more than half the map's width), so that no line is drawn back across the map. A
+    view of land on both sides of the seam is not drawn across it: its box spans the map, as a pocket's (section 4).
+- **Battles as marks** (`CWikiMapBattles`): a plain mark at the battle's province (`CEngagement.Province`), shaded by
+  how it went for the camp - as the battles' table words it (`CWikiUnitPage.Result`): won green, lost orange, undecided
+  grey, still fought yellow (none a side's grey or the road's red). Untimed, the battles of one outcome at one province
+  are one mark, their count under it where more than one ("3": exact, battles of that outcome there), linked to the
+  battle's page, or the province's for several. Timed, each a yellow mark from its start until it ends; then for each
+  province and outcome a mark from each one's end until the next's, the count so far under it.
+- **Commander** (`CWikiLeaderMap`; built 4 December 2026), in the infobox: "Where Mannerheim fought, the roads of the
+  commands held, and the land as held on 1 January 1940" - his battles (`CWikiRecord.LeaderBattles`, each with his camp)
+  marked as above; each command's road (the commands as the page works them out: from the hour he was given the unit to
+  the hour he left it) - where the unit stood as he took it, then each step until he left it, a wing's bases alone - in
+  the subject's red; the counter of the unit he commands now where it stands; the land at his last day of service, or
+  today, toward his country. None where he has no battle, no road and no command on the map.
+- **Province** (`CWikiProvinceMap`; built 4 December 2026), a **location map** in the infobox: the view about the
+  province and two rings of its neighbours - a land province's by land alone, so that a sea zone beside it does not bring
+  in a far coast - grown 2.5 times about its middle, so that it shows where in its country it lies; the province in the
+  subject's red (a sea zone too, over the sea); its holder's land today side 1, dark; the rest none, light. "Location of
+  Berlin, and the land as held on 1 January 1942"; a sea zone's "Location of the Baltic Sea".
+- **Country** (`CWikiCountryMap`; built 4 December 2026): its land the subject's red, the rest toward it. Its count of land
+  provinces over the record (`CWikiMapExtent`: each land province's holder as the record began - whom its first change of
+  hands took it from, or its controller today where none is told - and every change of hands after, in order; an hour's
+  changes taken together): at its **largest**, the first hour it held the most - the record's first hour where it began
+  so - and **today**, or for one holding none its **last land**, the hour before its last province passed. The infobox's
+  map is its land today or its last: "Its land on 1 January 1942: 1,140 provinces", "Its last land, 16 June 1941: one
+  province"; where it once held more, a strip of two, "At its largest, 26 November 1941: 1,156 provinces" and today's. A
+  map is drawn about the **main body** of its land - the provinces joined by land to its capital where it holds it, else
+  its largest piece - so that a country with colonies over the world is drawn about its home; its count is of all of it.
+- **War** (`CWikiWarMap`; built 4 December 2026): a country's side in it at an hour - 1 the attackers', 2 the defenders'
+  - while it is in it (`WarSpans`) and the war is fought; the front stressed between each two land provinces that touch,
+  one side 1's and the other side 2's (`CWikiMapLand.StressFronts`). Its moments: its **start** (`war_started`'s hour; a
+  war the record does not see begin, whose countries it saw join later, "As its first countries joined", at the first
+  joining); **each side's largest** - the most land provinces its countries in the war held between its start and its
+  last hour, and the first hour they did (`Largest`: the counts by country through the record's changes of hands, summed
+  over a side's members at each hour a count or a membership changed); and its **last hour fought** - the hour before it
+  ended, as every country leaves it as it ends - or **today**. One moment an hour, its captions joined: "At its start, 30
+  November 1939; Finland's side at its largest: 166 provinces". Its view about where it was fought: the provinces that
+  passed between its sides while it was fought and its land battles' provinces, of those the main stretches (`Main`:
+  pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
+  fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about
+  the world. The infobox's map is its last moment (`Last`); the section "The fronts" a strip of them all.
 - **Campaign** (to come; first after this): the view about its battles' provinces; moments at its first battle's start,
   at the month's turn of its most men engaged, and at its last battle's end; fills, each province's holder's side in the
   campaign's war then (`province_controller`, `WarSides`); the front stressed where the sides' land meets; a label over
@@ -1311,6 +1417,15 @@ is left out.
 - **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`; an
   attacker's starting province its province the hour before the battle began: all exact.
 - Where a point, a marker or a label stands is drawing, not a figure.
+- **On the pages built so far** (4 December 2026), every figure and its table: a **count of battles** under a mark -
+  battles of that outcome at that province, from `battle_unit` and the battles' ends (exact); a **count of provinces** in a
+  country's or a war side's caption - land provinces held at that hour, `province_controller` from the record's first
+  hour (exact; a side's of all its countries then in the war, the whole world's, not the view's); a **date** - the
+  moment's hour (`unit_moved`, `province_controller`, `war_side`, `war_started`, `unit_removed`: exact). A **side** is the
+  record's war membership at the hour, exact for what it says - except that a unit's side is reckoned toward its last
+  owner over its whole service: a unit that changed hands (`unit_owner`) is shaded toward the country it ended with, even
+  for its steps under its first (*Not established*). No strength and no men are written on these maps: a counter's
+  strength between two months is not known (above), and is left out.
 
 **What a video asks of it** (the far goal: a campaign, a war or the playthrough as a video, a frame a day). A scene for
 any hour from the record alone - a moment is built for an hour, so it is; drawn off-screen at a fixed size by the same
@@ -1319,9 +1434,23 @@ renderer as the Wiki's, so that a frame and a page look alike; written out frame
 interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
 one at a time; labels turned along a front (the label's angle).
 
-**Later**, not built: the sides mode (above); the countries' names written over the political and mixed modes; items keyed by time (from and to an hour), so one layer serves every moment of a slider or a video
-instead of a layer a moment; a marker's page as a link; a legend of a page's own colours in the strip; labels placed
-inside a side's land by the renderer; the text dump writing a scene's other layers.
+**What the window still needs to draw them** (the renderer's side, not built 4 December 2026):
+- **The infobox's map** (`CWikiPage.InfoboxMap`): its one moment drawn as a frame is (`CWikiMapRenderer`), at the
+  infobox's width and 2:3 high, under the picture or the flag, its caption under it, then its legend - every entry a
+  swatch and words, a mark's shade a dot - and the mode buttons, or the window's mode.
+- **The slider** (`CWikiBlock.MapSlider`): one frame of the block's width; over it the moment's caption; under it a
+  slider over the moments' indices, 0 to `Moments.Count - 1` - not over hours, the steps being uneven in time - and
+  buttons for a step back and on, perhaps a play that steps a few a second; drawn through `LayersOf(moment)` as any
+  frame, which cuts what is keyed by time. A step costs a frame's colours and land borders anew (the mirror's 25 ms; its
+  junctions' passes once a moment) - a cache of a few moments either side, not every one: a unit may have 465.
+- **Overlays**: a path with no points or one point draws nothing; a marker's `Link` opened on a click; the battles'
+  marks, many at one province over a long service, are counted, not stacked (one mark of each outcome a province).
+- **The legend in the political mode** shows none (`InLegend`), the marks' shades with it: a renderer should show a
+  page's own colours - the marks' - in every mode.
+
+**Later**, not built: the sides mode (above); the countries' names written over the political and mixed modes; arrows
+and labels keyed by time; a legend of a page's own colours in the strip; labels placed inside a side's land by the
+renderer; the text dump writing a scene's labels' places.
 
 ## 6. Modding the Wiki
 
@@ -1657,10 +1786,37 @@ to it on the frame's thread after.
   picture checksummed at 960 by 640, 480 by 320 and 37 by 23 (a check of that day, not kept in the tool): every pocket of
   the vanilla 1940 save (3 frames) and of the 1942 save (9), and nine of BlackICE 15.1's 1942 save (27) - 39 frames, 39
   sums alike, the pages' text word for word the same.
+- `WikiPageMapTests` (section 5a, 4 December 2026), on a strip of eight provinces and a sea written in the test: a unit's
+  overview - its whole road, where it began, its counter now, its two battles won marked and linked - and its slider, a
+  moment a step, the road, counter, battles and land cut at each hour (Danzig its enemy's before the war's day 10, none's
+  before; taken by its side the hour it moved in; a battle still fought marked as such at that hour); a wing's bases,
+  its flight of three hours left out; a road across the seam broken in two; a commander's battles and a command's road;
+  several battles of one outcome one mark with their count; a province's location map, its rings by land alone, and a
+  sea zone's; a country's land counted at its largest, today and its last (Sweden's the hour before its last province
+  passed); a war's start, each side's largest and today, the front stressed, a war not seen to begin shown from its
+  first joining; a scene of nothing timed drawn from its own layers; a changes layer cut at an hour and applied in order.
+- `OpenHOI3.SaveCheck wiki ... maps=`, 4 December 2026, the scenes beside the pictures painted and sketched, looked at by
+  eye. Vanilla 1940 (`Wiki-1940.hoi3`): the 1a Escuadra Aérea (`wiki://unit/4067`, a wing - 20 bases, 81 battles, all
+  undecided, as 43 marks with their counts), von Richthofen (`leader/3493`, its road as his command's), Berlin
+  (`province/1861`), the Winter War (`war/6`: first shown as its countries joined on 30 November 1939, Finland's side at
+  its largest then with 166 provinces, the Soviet Union's on 24 December 1939 with 2,933) and Germany (`country/GER`: 511
+  provinces on 21 September 1939, 474 on 1 January 1940). BlackICE GitHub 1942 (`bice1950/saves/1942.hoi3`): the 1a
+  Brigada de Ejercito (`unit/14026`, a Cuban brigade from Havana round Africa to Hong Kong - 308 steps, 7,928 changes of
+  land; its road broken at the seam), the Dai-11 Shidan (`unit/31094`, 15 steps, shattered at Hangzhou), the 3rd L-SS
+  Navy (`unit/55540`, a fleet of 465 steps through the North Sea and Biscay), the second German-Soviet war (`war/12`,
+  drawn about Europe, Japan's Manchurian front left out of the view), the world war (`war/5`, drawn about the world),
+  Germany (1,156 provinces on 26 November 1941) and Poland (178 on 5 October 1938, its last province held to 16 June
+  1941). **Build times**, the scenes alone on a record read afresh (its tables' caches made in the build) and again: the
+  Cuban brigade 187 and 85 ms (the slider's changes of land over a view of the world), the fleet 77 and 7, the Japanese
+  division 71 and 1, the wars 76 and 82 (10 and 12 again; each side's largest walking every change of hands), Germany 7,
+  a province under 1. A page's build with them: the brigade's 420 ms, the wars' some 240.
 
 ## Not established
 
-- A unit's road drawn on the map.
+- A unit's side on its map is reckoned toward its last owner over its whole service (section 5a, *What is exact*): one
+  captured or given away is shaded toward the country it ended with, even for its steps under the first.
+
+- A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
 - Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event
   fired from, nor what a bombing destroyed.
 - English only, by this fork's choice: phrases are built of parts in English order, an article ("a", "an") chosen by

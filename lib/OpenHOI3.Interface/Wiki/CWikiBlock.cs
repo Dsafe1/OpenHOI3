@@ -21,4 +21,11 @@ public sealed class CWikiBlock
 
 	/// <summary>Small maps of one place side by side, with their legend: an encirclement's.</summary>
 	public CWikiMapStrip? MapStrip { get; init; }
+
+	/// <summary>
+	/// One map stepped through by a slider (<c>docs/mechanics/wiki.md</c>, section 5a): a scene whose moments are drawn one at
+	/// a time, the slider choosing which, its caption over it - a unit's service, a step at each change of its province.
+	/// What is keyed by time in it is cut at the moment's hour by <see cref="Maps.CWikiMapScene.LayersOf"/>.
+	/// </summary>
+	public Maps.CWikiMapScene? MapSlider { get; init; }
 }

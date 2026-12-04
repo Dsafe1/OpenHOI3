@@ -328,6 +328,8 @@ public static class CWikiCountryPage
 		{
 			page.Sections.Add(history);
 		}
+		// Its land on maps: today's in the infobox, at its largest after its history (wiki.md, section 5a).
+		Maps.CWikiCountryMap.AddTo(r, page, tag);
 		if (Research(r, tag, code, subject) is { } research)
 		{
 			page.Sections.Add(research);

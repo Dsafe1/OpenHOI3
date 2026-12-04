@@ -213,6 +213,8 @@ public static class CWikiWarPage
 
 		AddCourse(r, page, war, members, lead1, lead2, known ? begun : -1, over ? warEnd : -1, annexedLead);
 		AddTurn(r, page, war, members, side1, side2, lead1, lead2, known ? begun : r.Began, warEnd, over);
+		// Its fronts on maps: as it stands or ended in the infobox, and at its start and each side's largest (wiki.md, section 5a).
+		Maps.CWikiWarMap.AddTo(r, page, war, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 
 		// A war with no battle yet has no campaigns, battles or losses to tell: its sections wait for them.
 		if (battles.Count > 0)

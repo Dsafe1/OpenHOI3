@@ -311,6 +311,8 @@ public static class CWikiUnitPage
 			history.Blocks.Add(new CWikiBlock { Table = table });
 		}
 		page.Sections.Add(history);
+		// Its war on a map: the infobox's, and a slider through its service (wiki.md, section 5a).
+		Maps.CWikiUnitMap.AddTo(r, page, id);
 
 		// A fleet's ships, each stay a row: when it joined and how it left.
 		var listed = stays.Where(s => !Passing(r, s.From, s.To)).ToList();

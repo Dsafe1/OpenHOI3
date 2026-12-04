@@ -50,6 +50,7 @@ internal static class CWikiCheck
 			if (page is not null && maps is not null)
 			{
 				WriteMaps(map, page, address, maps);
+				TimeScenes(new CWikiRecord(state, wiki.Words) { Map = map }, address);
 			}
 		}
 		if (args.Contains("events"))
@@ -134,6 +135,67 @@ internal static class CWikiCheck
 				}
 			}
 		}
+		// The infobox's map, and a slider's first, middle and last moments, each in every mode, its overlays sketched over it.
+		var scenes = new List<(string Name, CWikiMapScene Scene, List<int> Moments)>();
+		if (page.InfoboxMap is { } infobox)
+		{
+			scenes.Add(("infobox", infobox, Enumerable.Range(0, infobox.Moments.Count).ToList()));
+		}
+		int sliders = 0;
+		foreach (CWikiMapScene slider in page.Sections.SelectMany(section => section.Blocks).Select(block => block.MapSlider).OfType<CWikiMapScene>())
+		{
+			int n = slider.Moments.Count;
+			scenes.Add(($"slider{(++sliders > 1 ? sliders.ToString() : "")}", slider, new[] { 0, n / 4, n / 2, n - 1 }.Where(i => i >= 0).Distinct().ToList()));
+		}
+		foreach ((string name, CWikiMapScene scene, List<int> moments) in scenes)
+		{
+			foreach (int index in moments)
+			{
+				foreach (EWikiMapMode mode in Enum.GetValues<EWikiMapMode>())
+				{
+					var clock = Stopwatch.StartNew();
+					byte[] pixels = CWikiMapPainter.Paint(map.ProvinceAt, scene, scene.Moments[index], mode, CWikiHtml.MapWidth, CWikiHtml.MapHeight);
+					CWikiMapSketch.Draw(pixels, CWikiHtml.MapWidth, CWikiHtml.MapHeight, scene, scene.Moments[index]);
+					string path = System.IO.Path.Combine(folder, $"{stem}-{name}-{index + 1}-{mode.ToString().ToLowerInvariant()}.png");
+					CPngFile.Write(path, pixels, CWikiHtml.MapWidth, CWikiHtml.MapHeight);
+					Console.WriteLine($"  [painted {path}, {clock.ElapsedMilliseconds} ms: {scene.Moments[index].Caption}]");
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// How long a page's map scenes take to build, alone: on a record read afresh - its tables' caches made in the build -
+	/// and again on the same record.
+	/// </summary>
+	private static void TimeScenes(CWikiRecord r, CWikiAddress address)
+	{
+		var places = CWikiMapPlaces.Of(r.Map!);
+		Action? build = address.Kind switch
+		{
+			EWikiKind.Unit when int.TryParse(address.Id, out int id) => () => CWikiUnitMap.Scenes(r, places, id),
+			EWikiKind.Province when int.TryParse(address.Id, out int id) => () => CWikiProvinceMap.Scene(r, places, id),
+			EWikiKind.Country => () => CWikiCountryMap.Scenes(r, places, address.Id),
+			EWikiKind.War when int.TryParse(address.Id, out int war) && war >= 1 && war <= r.State.Wars.Count => () =>
+			{
+				var t = r.T("war_started");
+				int row = t.Where(CWikiRecord.C(t, "war"), war).FirstOrDefault(-1);
+				var game = r.State.Wars[war - 1];
+				CWikiWarMap.Scene(r, places, war, game.Attackers.FirstOrDefault().Value ?? "", game.Defenders.FirstOrDefault().Value ?? "",
+					row >= 0 ? t.Hours[row] : r.Began, CWikiMapLand.WarEnd(r, war));
+			},
+			_ => null,
+		};
+		if (build is null)
+		{
+			return;
+		}
+		var clock = Stopwatch.StartNew();
+		build();
+		long cold = clock.ElapsedMilliseconds;
+		clock.Restart();
+		build();
+		Console.WriteLine($"  [scenes built in {cold} ms on a fresh record, {clock.ElapsedMilliseconds} ms again]");
 	}
 
 	private static IEnumerable<CWikiMapStrip> Strips(IEnumerable<CWikiBlock> blocks)
@@ -177,6 +239,10 @@ internal static class CWikiCheck
 		{
 			text.AppendLine(row.Band ? $"  -- {row.Label} --" : row.Left is not null ? $"  {Runs(row.Left).Replace("\n", ", ")} | {Runs(row.Right!).Replace("\n", ", ")}"
 				: $"  {row.Label}: {Runs(row.Value!).Replace("\n", ", ")}");
+		}
+		if (page.InfoboxMap is { } infoboxMap)
+		{
+			Scene(text, "infobox map", infoboxMap, "  ");
 		}
 		text.AppendLine().AppendLine(Runs(page.Lead));
 		foreach ((string chapter, List<CWikiSection> sections) in new[] { ("", page.Sections), ("STATISTICS", page.Statistics) })
@@ -305,6 +371,49 @@ internal static class CWikiCheck
 						string.Join(", ", shown.Countries.OrderBy(c => c.Key, StringComparer.Ordinal).Select(c => $"{c.Key} #{c.Value.R:x2}{c.Value.G:x2}{c.Value.B:x2}")) + "]");
 				}
 			}
+			if (block.MapSlider is { } slider)
+			{
+				Scene(text, "slider", slider, indent + "  ");
+			}
 		}
+	}
+
+	/// <summary>
+	/// A scene in words: its view, the changes of land it carries, and each moment - all of a few, the first three and the
+	/// last two of many - with its caption, the provinces of each role then, and its overlays: paths and their points,
+	/// markers by shade, arrows and labels; then its legend and sides.
+	/// </summary>
+	private static void Scene(StringBuilder text, string what, CWikiMapScene scene, string indent)
+	{
+		CWikiMapView v = scene.View;
+		int changes = scene.Layers.OfType<CWikiMapChanges>().Sum(c => c.Items.Count);
+		text.AppendLine($"{indent}[{what}: view {v.X},{v.Y} {v.Width}x{v.Height}; {scene.Moments.Count} moments" + (changes > 0 ? $"; {changes} changes of land" : "") + "]");
+		for (int i = 0; i < scene.Moments.Count; i++)
+		{
+			if (scene.Moments.Count > 6 && i == 3)
+			{
+				text.AppendLine($"{indent}  ... {scene.Moments.Count - 5} more moments");
+				i = scene.Moments.Count - 2;
+			}
+			CWikiMapMoment moment = scene.Moments[i];
+			var layers = scene.LayersOf(moment).ToList();
+			var colouring = CWikiMapColouring.Of(layers);
+			var provinces = layers.OfType<CWikiMapFills>().SelectMany(f => f.Shades.Keys).Distinct();
+			var roles = provinces.Select(colouring.Shade).Where(s => !s.Own).GroupBy(s => s.Role).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}");
+			var paths = layers.OfType<CWikiMapItems<CWikiMapPath>>().SelectMany(l => l.Items).ToList();
+			var markers = layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items).ToList();
+			int arrows = layers.OfType<CWikiMapItems<CWikiMapArrow>>().Sum(l => l.Items.Count);
+			var labels = layers.OfType<CWikiMapItems<CWikiMapLabel>>().SelectMany(l => l.Items).ToList();
+			string Marker(IGrouping<string, CWikiMapMarker> g) => $"{g.Count()} {g.Key}";
+			text.AppendLine($"{indent}  [{moment.Caption}; {string.Join(", ", roles)}"
+				+ (paths.Count > 0 ? $"; paths {string.Join("/", paths.Select(p => p.Points.Count))} points" : "")
+				+ (markers.Count > 0 ? "; markers " + string.Join(", ", markers.GroupBy(m => m.Type.Length > 0 ? m.Type : $"#{m.Shade.R:x2}{m.Shade.G:x2}{m.Shade.B:x2}").Select(Marker))
+					+ (markers.Any(m => m.Label.Length > 0) ? " (words: " + string.Join(", ", markers.Where(m => m.Label.Length > 0).Select(m => m.Label).Take(6)) + ")" : "") : "")
+				+ (arrows > 0 ? $"; arrows {arrows}" : "")
+				+ (labels.Count > 0 ? "; labels " + string.Join(" | ", labels.Select(l => l.Text)) : "")
+				+ (layers.OfType<CWikiMapBorders>().Sum(b => b.Stressed.Count) is > 0 and int stressed ? $"; front {stressed} lines" : "") + "]");
+		}
+		text.AppendLine($"{indent}  [key: " + string.Join(" · ", scene.Legend.Select(l => l.Label)) + "; sides: " + string.Join(" · ", scene.Sides.Select(s => s.Label))
+			+ $"; {scene.Countries.Count} colours]");
 	}
 }

@@ -67,6 +67,10 @@ public sealed class CWikiMapColouring
 				}
 				colouring._stressed.UnionWith(borders.Stressed);
 			}
+			else if (layer is CWikiMapChanges changes)
+			{
+				colouring.Apply(changes);
+			}
 		}
 		return colouring;
 	}
@@ -146,5 +150,26 @@ public sealed class CWikiMapColouring
 			return 0;
 		}
 		return sa != sb || Holder(a) != Holder(b) || _stressed.Contains((Math.Min(a, b), Math.Max(a, b))) ? 2 : _provinceLines ? 1 : 0;
+	}
+
+	/// <summary>
+	/// A layer of changes laid over what is read so far (<see cref="CWikiMapChanges"/>): those in force, in order, each
+	/// province's shade, holder and side from its change - a side of 0 none, a holder empty nobody.
+	/// </summary>
+	private void Apply(CWikiMapChanges changes)
+	{
+		foreach (CWikiMapChange change in changes.InForce)
+		{
+			_shades[change.Province] = change.Shade;
+			_holders[change.Province] = change.Holder;
+			if (change.Side > 0)
+			{
+				_sides[change.Province] = change.Side;
+			}
+			else
+			{
+				_sides.Remove(change.Province);
+			}
+		}
 	}
 }

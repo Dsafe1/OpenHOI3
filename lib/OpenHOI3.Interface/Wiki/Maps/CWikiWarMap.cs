@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Sim.Combat;
+
+namespace OpenHOI3.Interface.Wiki.Maps;
+
+/// <summary>
+/// A war's fronts on maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): each side's land shaded - a country's while it
+/// was in the war on that side (<see cref="CWikiRecord.WarSpans"/>) - and the front stressed where the two sides' land
+/// meets, at its start, at each side's largest and at its end or today; a strip of them in a section, the last in the
+/// infobox. The view is about where it was fought: the provinces that passed between its sides while it was fought and
+/// its land battles' provinces. A side's count of provinces is of all its land, exact (<see cref="CWikiMapExtent"/>).
+/// </summary>
+public static class CWikiWarMap
+{
+	/// <summary>The infobox's map and the section of the fronts; nothing where the Wiki has no map or the war no ground.</summary>
+	public static void AddTo(CWikiRecord r, CWikiPage page, int war, string lead1, string lead2, long begun, long ended)
+	{
+		if (r.Map is not { } map || Scene(r, CWikiMapPlaces.Of(map), war, lead1, lead2, begun, ended) is not { } scene)
+		{
+			return;
+		}
+		page.InfoboxMap = Last(scene);
+		if (scene.Moments.Count > 1)
+		{
+			var section = new CWikiSection(r.Words.Text("WIKI_SECTION_FRONTS", "The fronts"));
+			section.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene) });
+			page.Sections.Add(section);
+		}
+	}
+
+	/// <summary>A scene of its last moment alone, its view, sides, colours and legend the scene's.</summary>
+	public static CWikiMapScene Last(CWikiMapScene scene)
+	{
+		var last = new CWikiMapScene { View = scene.View };
+		last.Moments.Add(scene.Moments[^1]);
+		last.Sides.AddRange(scene.Sides);
+		last.Legend.AddRange(scene.Legend);
+		foreach ((string tag, CWikiMapShade colour) in scene.Countries)
+		{
+			last.Countries[tag] = colour;
+		}
+		return last;
+	}
+
+	/// <summary>How large a stretch of a war's ground the view keeps beside its largest: a quarter of it or more.</summary>
+	public const int MainShare = 4;
+
+	/// <summary>
+	/// The main stretches of a war's ground, where its view is drawn about: its pieces - provinces of it two steps apart or
+	/// nearer, by their neighbours, one piece - the largest, and every other at least <see cref="MainShare"/>th its size; so
+	/// that a war fought across Europe and in a corner of Asia is drawn about Europe.
+	/// </summary>
+	public static List<int> Main(CWikiMapPlaces places, IReadOnlyCollection<int> ground)
+	{
+		var set = ground.ToHashSet();
+		var done = new HashSet<int>();
+		var pieces = new List<List<int>>();
+		foreach (int start in ground.OrderBy(id => id))
+		{
+			if (!done.Add(start))
+			{
+				continue;
+			}
+			var piece = new List<int> { start };
+			for (int i = 0; i < piece.Count; i++)
+			{
+				foreach (int near in places.Neighbours(piece[i]))
+				{
+					foreach (int next in places.Neighbours(near).Append(near))
+					{
+						if (set.Contains(next) && done.Add(next))
+						{
+							piece.Add(next);
+						}
+					}
+				}
+			}
+			pieces.Add(piece);
+		}
+		int largest = pieces.Max(p => p.Count);
+		return pieces.Where(p => p.Count * MainShare >= largest).SelectMany(p => p).ToList();
+	}
+
+	/// <summary>A country's side in the war at an hour - 1 the attackers', 2 the defenders' - while it was in it and the war fought; else 0.</summary>
+	public static int SideAt(Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end, string tag, long hour) =>
+		tag.Length > 0 && (end < 0 || hour < end) && members.TryGetValue(tag, out var member) && CWikiMapAlignment.In(member.Spans, hour) ? member.Side : 0;
+
+	/// <summary>
+	/// Each side's land at its largest over the war, from its start to its last hour: the most provinces its countries in the
+	/// war held, and the first hour they held so.
+	/// </summary>
+	public static (int Count, long Hour)[] Largest(CWikiRecord r, Dictionary<string, (int Side, List<(long From, long To)> Spans)> members, long end,
+		long from, long to)
+	{
+		CWikiMapExtent extent = CWikiMapExtent.Of(r);
+		var counts = new Dictionary<string, int>(extent.Start);
+		int i = 0;
+		for (; i < extent.Changes.Count && extent.Changes[i].Hour <= from; i++)
+		{
+			counts[extent.Changes[i].Tag] = counts.GetValueOrDefault(extent.Changes[i].Tag) + extent.Changes[i].Delta;
+		}
+		var best = new (int Count, long Hour)[3];
+		void Look(long hour)
+		{
+			var sums = new int[3];
+			foreach ((string tag, _) in members)
+			{
+				int side = SideAt(members, end, tag, hour);
+				if (side > 0)
+				{
+					sums[side] += counts.GetValueOrDefault(tag);
+				}
+			}
+			for (int side = 1; side <= 2; side++)
+			{
+				if (sums[side] > best[side].Count)
+				{
+					best[side] = (sums[side], hour);
+				}
+			}
+		}
+		Look(from);
+		var joins = members.Values.SelectMany(m => m.Spans).SelectMany(s => new[] { s.From, s.To }).Where(h => h > from && h <= to).ToHashSet();
+		var hours = new SortedSet<long>(joins);
+		var hourChanges = new Dictionary<long, List<(string Tag, int Delta)>>();
+		for (; i < extent.Changes.Count && extent.Changes[i].Hour <= to; i++)
+		{
+			(long hour, string tag, int delta) = extent.Changes[i];
+			if (!members.ContainsKey(tag))
+			{
+				counts[tag] = counts.GetValueOrDefault(tag) + delta;
+				continue;
+			}
+			if (!hourChanges.TryGetValue(hour, out var list))
+			{
+				hourChanges[hour] = list = new List<(string, int)>();
+				hours.Add(hour);
+			}
+			list.Add((tag, delta));
+		}
+		foreach (long hour in hours)
+		{
+			if (hourChanges.TryGetValue(hour, out var list))
+			{
+				foreach ((string tag, int delta) in list)
+				{
+					counts[tag] = counts.GetValueOrDefault(tag) + delta;
+				}
+			}
+			Look(hour);
+		}
+		return best;
+	}
+
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiMapPlaces places, int war, string lead1, string lead2, long begun, long ended)
+	{
+		CWikiWords w = r.Words;
+		var members = r.WarSpans(war);
+		long end = CWikiMapLand.WarEnd(r, war);
+		// Its last hour fought: the hour before it ended, every country having left it as it ends; or today.
+		long last = ended >= 0 ? Math.Max(begun, ended - 1) : r.State.TotalHours;
+		int Side(string tag, long hour) => SideAt(members, end, tag, hour);
+		// A war the record does not see begin, whose countries it saw join later, is first shown as the first of them joined.
+		bool joined = false;
+		if (!members.Keys.Any(tag => Side(tag, begun) > 0)
+			&& members.Values.SelectMany(m => m.Spans).Select(s => s.From).Where(h => h > begun && h <= last).DefaultIfEmpty(-1).Min() is > 0 and long first)
+		{
+			begun = first;
+			joined = true;
+		}
+
+		// Where it was fought: what passed between its sides while it was fought, and its land battles.
+		var ground = new HashSet<int>();
+		foreach (int engagement in r.EngagementsOfWar(war))
+		{
+			if (r.Eng(engagement).Kind == ECombatKind.Land)
+			{
+				ground.Add(r.Eng(engagement).Province);
+			}
+		}
+		for (int id = 1; id < r.State.Provinces.Count; id++)
+		{
+			foreach ((long hour, string from, string to) in r.ControlOf(id))
+			{
+				if (hour >= begun && hour <= last && Side(from, hour) is > 0 and int a && Side(to, hour) is > 0 and int b && a != b)
+				{
+					ground.Add(id);
+					break;
+				}
+			}
+		}
+		ground.RemoveWhere(id => !places.Drawn(id));
+		if (ground.Count == 0)
+		{
+			return null;
+		}
+		CWikiMapView view = places.View(Main(places, ground));
+		if (view.Width == 0)
+		{
+			return null;
+		}
+		List<int> inView = places.InView(view);
+		(int Count, long Hour)[] largest = Largest(r, members, end, begun, last);
+		string side1 = w.Text("WIKI_WAR_MAP_SIDE", "$C$'s side", ("C", r.Country(lead1)));
+		string side2 = w.Text("WIKI_WAR_MAP_SIDE", "$C$'s side", ("C", r.Country(lead2)));
+		string Provinces(int n) => w.Counted(n, "WIKI_N_PROVINCES", "province", "provinces");
+		// The moments: its start, each side's largest and its last; one an hour, its captions joined - a side at its largest as
+		// the war began told with its start.
+		var hours = new SortedSet<long> { begun, last };
+		for (int side = 1; side <= 2; side++)
+		{
+			if (largest[side].Count > 0)
+			{
+				hours.Add(largest[side].Hour);
+			}
+		}
+		var scene = new CWikiMapScene { View = view };
+		foreach (long hour in hours)
+		{
+			var parts = new List<string>();
+			if (hour == begun)
+			{
+				parts.Add(joined ? w.Text("WIKI_WAR_MAP_JOINED", "As its first countries joined, $DATE$", ("DATE", w.Date(hour)))
+					: w.Text("WIKI_WAR_MAP_START", "At its start, $DATE$", ("DATE", w.Date(hour))));
+			}
+			else if (hour == last)
+			{
+				parts.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(hour)))
+					: w.Text("WIKI_WAR_MAP_NOW", "As it stands, $DATE$", ("DATE", w.Date(hour))));
+			}
+			for (int side = 1; side <= 2; side++)
+			{
+				if (largest[side].Count > 0 && largest[side].Hour == hour)
+				{
+					string name = side == 1 ? side1 : side2;
+					parts.Add(parts.Count == 0
+						? w.Text("WIKI_WAR_MAP_LARGEST", "$SIDE$ at its largest, $DATE$: $N$", ("SIDE", name), ("DATE", w.Date(hour)), ("N", Provinces(largest[side].Count)))
+						: w.Text("WIKI_WAR_MAP_ALSO_LARGEST", "$SIDE$ at its largest: $N$", ("SIDE", name), ("N", Provinces(largest[side].Count))));
+				}
+			}
+			CWikiMapMoment moment = CWikiMapLand.Moment(r, places, inView, string.Join("; ", parts), hour, Side);
+			CWikiMapLand.StressFronts(moment.Layers.OfType<CWikiMapBorders>().Single(), places);
+			scene.Moments.Add(moment);
+		}
+		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), side1));
+		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), side2));
+		CWikiMapLand.ColourHolders(scene, r);
+		CWikiUnitMap.Legend(scene, side1, side2, w);
+		return scene;
+	}
+}

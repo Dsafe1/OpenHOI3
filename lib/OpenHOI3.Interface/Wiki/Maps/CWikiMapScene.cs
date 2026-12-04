@@ -38,6 +38,9 @@ public sealed class CWikiMapScene
 	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode) =>
 		Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode));
 
-	/// <summary>Everything a moment shows, bottom first: the scene's layers, then its own.</summary>
-	public IEnumerable<CWikiMapLayer> LayersOf(CWikiMapMoment moment) => Layers.Concat(moment.Layers);
+	/// <summary>
+	/// Everything a moment shows, bottom first: the scene's layers, then its own - each as the moment's hour shows it, what is
+	/// keyed by time cut at it (<see cref="CWikiMapTime"/>): the land's changes made by then, a road so far, the markers then.
+	/// </summary>
+	public IEnumerable<CWikiMapLayer> LayersOf(CWikiMapMoment moment) => Layers.Concat(moment.Layers).Select(layer => CWikiMapTime.At(layer, moment.Hour));
 }
