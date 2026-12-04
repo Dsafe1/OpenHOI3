@@ -1152,6 +1152,11 @@ matched then to the game's own by kind and province. A faithful game writes none
 is reported and left out. Checked by tests and by `OpenHOI3.SaveCheck playthrough`, which writes a loaded save's record
 again and sets it beside the block it was read from - the same, word for word, on 2026-12-01 (`savecheck.md`).
 
+Since 2026-12-04 the block is written only where the game's rule to collect statistics is on (`openhoi_statistics`'
+`collect=yes`, `statisticsrecord.md`, section 5; `playthrough.md`, section 1), and **a save that holds it is read with that rule on**, whatever its
+`collect` says - a save from before may hold `collect=no` beside its record. `began_at_load=yes` in it marks a record
+begun at a load of a save that had none.
+
 ## 27. An enhanced save's notes of the player's
 
 **Ours** (`CSaveNotes`; `wiki.md`, section 8). An enhanced game whose player has written notes in the Wiki writes, at

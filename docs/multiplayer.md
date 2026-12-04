@@ -698,6 +698,16 @@ percentage was not seen, a sending between processes of one machine taking no ti
 **Since 2026-11-25 the bytes sent hold no place in the host's recording** (`CSession.NetGameBytes`; `replay.md`,
 section 14): a recorded game's save names one, which a client's game does not have.
 
+**The rule to collect statistics gates the Wiki's record too** (2026-12-04; `mechanics/playthrough.md`, section 1),
+so that a host may keep a game's saves small: off, no playthrough record and no Wiki on any machine, and every game
+sent the smaller by it - some 60 MB of a 156 MB BlackICE game in 1945. Nothing new travels: the rule was already the
+host's, in the lobby's `O` line and in the game sent (`collect=`), a client's button greyed. The host's game is taken
+up with it at Play - a save's record dropped, or begun there - before anything is sent, so every machine loads the
+same game, with a record's block or without one. **Neither the rule nor the record is in the state's hash** or in
+anything a client must match (`CStateHash` reads neither), and machines in step still write the same bytes. Checked
+by the base game to 1938 with `hash`, the rule on and off (`OpenHOI3.SaveCheck ... nostatistics`): see
+`savecheck.md`.
+
 ## 15. Other files: the host's rule, and which files differ - built 2026-11-25
 
 Asked for on 2026-11-24 - "Multiplayer enhanced checksum bypass (still check original checksum)", "maybe also show

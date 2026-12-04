@@ -2362,6 +2362,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   the AI sending divisions in again once refitted. The record and the Wiki count it right; whether the original's land
   combat at a fortress line of BlackICE's and its AI's choice to keep attacking give the same is not checked - a run of
   the original over September 1939 in BlackICE, or a save of one, would say.
+- **A record begun at a load before 4 December 2026 reads as begun with its game** (`playthrough.md`, section 5): the
+  mark `began_at_load` came with the rule to collect statistics gating the record, so such a record's pages still say
+  "when the game began" of its first day. Nothing in a save tells the game's own first day; a mark for those could only
+  be guessed, and is not. **The lobby's rule window** still says "Collect statistics" and its tooltip names the
+  statistics alone: the texts are the mod's (BlackICE's `localisation/openhoi/rules.csv`), to be worded there to say
+  that the Wiki goes with them, and the size a loaded save holds of both records could be shown as the replay rule's is.
 - **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
   lent, given or captured is told outside its battles' own rows as its last owner's - its page's lead, the record book's
   boards, a country's records (the Records of 1936 list Italian divisions given to Ethiopia under Ethiopia). The record

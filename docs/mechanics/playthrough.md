@@ -15,6 +15,30 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
 
 - **An enhanced game's only** (`CPlaythrough.IsRecording`: `Rules.Enhanced`). A faithful game records nothing and its
   save stays the original's key for key.
+- **Behind the lobby's rule to collect statistics** (from 4 December 2026): `IsRecording` also asks
+  `GamePlay.CollectStatistics`, the rule that already gated the daily statistics (`statisticsrecord.md`, section 6),
+  which is unchanged - turning it off drops the playthrough record, and with it the Wiki (`wiki.md`, section 1), on top
+  of what it already dropped. One rule, no second one: its control, its place in the lobby's `O` line, its save key
+  (`collect=`) and a client's greyed copy were all there. With it off nothing is recorded, a save writes no block, and
+  the player's notes (`openhoi_notes`) stay in the save untouched.
+  - **It changes in the lobby alone, never in play**, as it always has. A save chosen in the lobby brings its own value
+    into the panel, and the host may turn it before Play; `CPlaythrough.FollowRule`, called as Play makes the game (and
+    as a recording or a playback loads a save again and sets the lobby's options over it), then makes the record follow
+    it. **Off on a save that holds a record**: the record is dropped at Play (`Clear`) - the next save is small, the heap
+    freed, the file loaded untouched. **On for a save with none**: the record begins at the load, with the game as
+    loaded (`Start`), as a save from before the record began it; such a record is marked `BeganAtLoad`, kept in the
+    save (`began_at_load`), and its pages call its first day the chronicle's start, not the game's (`wiki.md`, section
+    4, *A chronicle begun at a load*). So the record is always continuous from its first hour to now.
+  - **A save that holds a record is read with the rule on** (`CSavePlaythrough.Read`, after the statistics' block, which
+    every save writes first): before the record followed the rule a game could say `collect=no` and still record, and
+    such a save keeps its Wiki. The statistics then are kept again from the load; a country's days between hold its last
+    day's figures, as a day it was not there does (`CStatistics.RunDaily`). A save written since never holds both.
+  - **Between machines** the rule is the host's, and reaches every machine twice: in the lobby's `O` line and in the
+    game sent (`collect=`, and the block or none). Neither the rule nor the record is in the state's hash or anything a
+    client must match (`multiplayer.md`, section 15), and in-step machines still write the same bytes, both with a block
+    or both without.
+  - The tool's `nostatistics` turns the rule off for a headless game as a host does (section 8); `noplaythrough` turns
+    off the record alone, the statistics kept.
 - **Read by no rule and no AI**: only what shows it - The Wiki (`wiki.md`) and a mod's pages (section 6) - reads
   it. So it is in neither the state's hash nor the play checksum, and recording it changes nothing - checked by the
   state's hash, every midnight the same in an enhanced game with it and without it (section 8).
@@ -337,6 +361,7 @@ openhoi_playthrough=
 	open_month_losses={ <unit> "<owner>" <cause> <strength> ... }   (an older save's open_losses={ <unit> <cause> <strength> } is still read)
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	land_dealt=yes
+	began_at_load=yes   (where the record began at a load, section 1)
 	legacy_land={ <battle> ... }   (where there are any)
 	open_battle_dealt={ <battle> <unit> "<owner>" <side> <strength dealt> <organisation dealt> <strength taken> <organisation taken> ... }
 	open_bombing={ <battle> <unit> "<owner>" <kind> "<target>" <damage> ... }
@@ -373,6 +398,11 @@ openhoi_playthrough=
 }
 ```
 
+- **Written only where the game records** (section 1): an enhanced game with the rule to collect statistics on. A save
+  that holds the block is read with that rule on, whatever its `collect` says (section 1). `began_at_load` marks a
+  record begun at a load of a save that had none; a save without it - every one from before 4 December 2026 - is read
+  as a record begun with its game, which a record begun at such a load before then was not: its pages call its first
+  day the game's start.
 - A table with rows is a block of its name, a `y` for each year: the year, how many rows, and the rows packed
   (`CPlaythroughBlock`) as the battle record's years are (`combatreports.md`): a version byte, then deflated at the
   smallest size - the rows and columns, the block's own list of texts, then column by column the hours as differences
@@ -475,7 +505,7 @@ every read of the game (`modwindows.md`):
   at its end, as it would have: what was dealt in it before the save only the game kept. So does every land battle
   open in a save with no record's block at all. A save made while such a battle is still fought lists it
   (`legacy_land`, by number), so that a second save and load leaves it so. A save of a game whose record is turned off
-  (the tool's `noplaythrough`) writes no block (`CSavePlaythrough.Write`, 4 December 2026): before, it wrote one
+  (the tool's `noplaythrough`, or the rule to collect statistics, section 1) writes no block (`CSavePlaythrough.Write`, 4 December 2026): before, it wrote one
   claiming `land_dealt` and the battles' tallies it never kept, and a recording game loaded from it wrote part of each
   open battle as if whole.
 - **Troops carried by a fleet merged into another**: the passengers go with it unseen (section 2); and a passenger
@@ -709,6 +739,12 @@ every read of the game (`modwindows.md`):
   base game's 1938 save 10 kB of `pact` (1,379 rows), BlackICE's of 1 January 1941 67 kB (10,088 rows) of a record of
   16.85 MB and a save of 85.28 MB, `war_goal` and `exile` under a kB each - `savecheck.md`, *After the record kept
   pacts*, has the counts by kind and the goals.
+- **The record behind the rule to collect statistics** (4 December 2026, section 1): `PlaythroughRuleTests` - the rule
+  off records and saves nothing and has no Wiki, a save's record dropped as the rule is turned off at Play and the notes
+  kept, a save with `collect=no` beside its record read with its Wiki, the rule turned on for a save with none beginning
+  the record at the load and its pages saying so, saved and loaded again. The base game to 1938 with `hash`, the rule on
+  and with `nostatistics`, 730 of 730 midnights the same; its 1942 save played a quarter, 23.4 MB with the rule on and
+  17.2 MB with it off and no block (`savecheck.md`, *`nostatistics`*).
 
 ## Not established
 

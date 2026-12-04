@@ -1138,6 +1138,17 @@ June 1936" and its laws changed once (until 17 July and five times before). On t
 Ruoff and von Kempski flagged German, not Italian; on its 1940 save, France's page of 1 January 1938, its capital "Not
 recorded" - a record from before the table.
 
+**`nostatistics`** turns the lobby's rule to collect statistics off for a game the tool plays - `headless`, `profile`,
+`reload` and the bombing trial - as a host turns it off before Play: the statistics and the playthrough record are not
+kept, and a save loaded with `load=` has its record dropped (`CPlaythrough.FollowRule`; `playthrough.md`, section 1).
+On 4 December, after the record came to follow the rule: `headless <install> 1938.1.1 enhanced hash` and the same with
+`nostatistics`, **730 of 730 midnights the same**, every part of the hash, so neither the rule nor the record reaches
+anything machines must match. The base game's save of 1 January 1942 loaded and played to 1 April with `saves=...
+quarterly=q`, with the rule on and with `nostatistics`: the 1 April save 23.4 MB with `collect=yes` and its
+`openhoi_playthrough` block, and 17.2 MB with `collect=no` and no block. The client loading each (`--load=`, with
+`--screen=wiki` asking for the Wiki): with the rule off no W in the screen's corner and no window; with it on, the W and
+the Wiki on its main page.
+
 The events' pages (4 December): on the base game's save of 1 January 1940, 70 events fired 563 times, none hidden;
 the Anschluss's pages (`wiki://event/1101`, `1102`) in 29 ms and 1 ms, the picture `gfx/pictures/events/anchsluss.tga`;
 search finds the two by "anschluss" and the three of Munich by "munich". BlackICE master's game of 1936-1940 (its 1940

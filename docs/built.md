@@ -357,6 +357,12 @@ history: `git show 257ed568:CLAUDE.md`.
   after); a battle's strength as "men at the start" and, from its days, "men at most" (`CWikiBattleStrength`); and a
   country whose files declare no minister - BlackICE's helper `OMG` - not ranked beside the world, among the neutrals or
   in the mobilisation race, each note saying so (`CWikiRanking`) - `wiki.md`, sections 4 and 5
+- The Wiki behind the lobby's rule to collect statistics, 2026-12-04: with the rule off no playthrough record, no
+  save block and no Wiki by any way in - its top-bar button put away, no Alt and a click, no video - the player's notes
+  kept in the save; a save's record dropped as the rule is turned off at Play, and begun at the load as it is turned on,
+  its pages then calling its first day the chronicle's (`CPlaythrough.FollowRule`, `BeganAtLoad`); a save that holds a
+  record read with the rule on; `nostatistics` for the savegame tool - `playthrough.md`, section 1; `wiki.md`, sections
+  1 and 4
 
 ## The diary
 

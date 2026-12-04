@@ -392,6 +392,11 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   lose it; nothing reads it in play.
 - **A loaded save played as another country**, or with other options, has its ministers made or dropped by who now does
   each country's work, and its modifiers made again, at Play.
+- **A loaded save's rule to collect statistics** (the mod's `openhoi_lobby_rules` window, `statisticsrecord.md`, section
+  6) **takes the Wiki's record with it at Play** (2026-12-04): turned off, the save's playthrough record is dropped and
+  the game has no Wiki; turned on for a save with none, the record begins then (`CPlaythrough.FollowRule`;
+  `playthrough.md`, section 1). A save holding a record shows the rule on in the panel whatever its `collect` says. The
+  rule's label and tooltip are the mod's, unchanged.
 - **The screens' arrows and the deployment box post a command**, where the original writes the player's record directly -
   every change to the game here is a command (`CLAUDE.md`). It runs as soon as it is drained, which a paused game does too.
 - ~~**A slider automation raised above nought sets the sliders at the next hour**, where the original's arrow sets them at

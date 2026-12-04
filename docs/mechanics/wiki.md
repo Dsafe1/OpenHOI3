@@ -28,6 +28,13 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
 
 - In an **enhanced game** - one that keeps the record - by its folders or by the save it was loaded from
   (`compatibility.md`, entry 43); for a country played and in a game watched with nobody played.
+- **Behind the lobby's rule to collect statistics** (from 4 December 2026; `playthrough.md`, section 1): with the rule
+  off the game keeps no record and **has no Wiki, by any way in** - `CWiki.Available` is false, so `CSession.MakeWiki`
+  makes no window: no top-bar button (the engine adds none, and a mod's declared `topbarbutton_openhoiwiki` is put away,
+  `CTopBar.HideWikiButton`, as a row of ours with nothing to do is - not greyed), no Alt and a click (it is the click it
+  was, as in a faithful game), no key, no `--screen=wiki`, no page a mod's Lua asks for, and no video (`video.md`). The
+  player's notes stay in the save untouched (section 8), to come back once the rule is on again. The rule is the host's,
+  in the lobby alone; a save's record is dropped at Play as it is turned off, and begun at the load as it is turned on.
 - A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
   declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read. The
   button's tooltip, the engine's own or a mod's declared one alike, tells of the Alt and a click below
@@ -228,6 +235,17 @@ page as it is named now - under a lead that counts them ("Seven pages match “b
 Each: an infobox (right), its kind and title, a lead, sections that tell, and **Statistics**, a chapter at the end. A
 list page - the countries', the mods' index, a search's results, a category, a list article, a year - has no infobox,
 its lead saying the counts one would repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
+
+**A chronicle begun at a load** (2026-12-04). "The start" on every page is the record's first day (`CWikiRecord.Began`,
+`AtStart`), which for a new game is the game's. A record begun at a load - the rule to collect statistics turned on for
+a save that had none (`playthrough.md`, section 1; `CWikiRecord.BeganLate`) - knows nothing before it, and the main page
+says so after its welcome: "This chronicle begins on 3 May 1941; what happened in the game before it is not recorded."
+The words that name the game's start take the chronicle's instead (`_LATE` keys, the same defaults with "the chronicle
+began"): a unit's history ("in service when the chronicle began"), its war diary and lineage, a ship's diary, a
+minister's offices ("since the chronicle began"), an office never changed hands ("since the chronicle began; it has not
+changed hands since"), and a year's lead ("the first year of the chronicle"). Those that say "the start", "Start" or "At
+the start" alone - a term's cell, a war's ground lost "since the start" - are left: they read as the chronicle's start,
+which the main page names. A record begun at a load before this was marked reads as begun with its game.
 
 **A sentence begins with a capital, but a name keeps its own spelling** (`CWikiLinks.Capitalised`): "The Spanish
 Republic was the first", but "von Förster beat Eliseev", as the commander's page and a table's title beside it write
@@ -3105,6 +3123,10 @@ talk page, and articles of the player's own, a war plan or a campaign diary. Wha
 Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's own but the main page's box below.
 `Sim/Notes/CPlayerNotes` holds them, `CWikiNotes` makes their pages, `CSaveNotes` keeps them in the save, and
 `src/Screens/CWikiWindowNotes.cs` draws and writes them. Tested in `WikiNotesTests` and `SaveNotesTests`.
+
+**In a game whose rule to collect statistics is off** there is no Wiki to write them in (section 1), but they are never
+dropped: `CSaveNotes` writes them in any enhanced game that has them, so a save keeps them untouched until the rule is
+on again (`PlaythroughRuleTests`).
 
 - **Talk.** Over every page of the Wiki's two tabs, as an encyclopedia's: "Article", the page, and "Talk", the player's
   notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small

@@ -767,7 +767,7 @@ did only for what was selected. Neither key does anything now; F9 is left free, 
 | | |
 | --- | --- |
 | the original | - |
-| here | the encyclopedia is made wherever the game being played is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries (`savegame.md`, `openhoi_rules`) - for a country played and for a game watched; the mod window is made only for a game enhanced by its folders and played |
+| here | the encyclopedia is made wherever the game being played is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries (`savegame.md`, `openhoi_rules`) - for a country played and for a game watched; the mod window is made only for a game enhanced by its folders and played. Since 2026-12-04 only where the lobby's rule to collect statistics is on: with it off there is no record and no Wiki, no button (a mod's declared one put away) and no Alt and a click (entry 44), as in a faithful game (`mechanics/wiki.md`, section 1) |
 | a mod loses | nothing |
 | why | a save played enhanced keeps its record wherever it is loaded; its pages should be readable there |
 | to undo | make the window under `_enhancedGame` in `CSession.MakeWiki`, as the mod window is |
