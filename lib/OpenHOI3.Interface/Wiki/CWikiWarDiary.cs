@@ -109,9 +109,10 @@ public static class CWikiWarDiary
 			AddPatrols(r, section, road, id, goneAt, gone >= 0 ? (EUnitRemoval)removed[gone, CWikiRecord.C(removed, "reason")] : EUnitRemoval.Unknown,
 				new[] { (id, madeAt, goneAt < 0 ? long.MaxValue : goneAt + 1) });
 		}
-		// A division's men on the first of each month head its month.
+		// A division's men on the first of each month head its month. Not a headquarters': its unit_month is its own brigade's
+		// alone, not the formation's under it, as its page's strength chart is left off.
 		var men = new Dictionary<int, long>();
-		if (kind is EUnitKind.Division or EUnitKind.Corps or EUnitKind.Army or EUnitKind.ArmyGroup or EUnitKind.Theatre)
+		if (kind == EUnitKind.Division)
 		{
 			CPlaythroughTable months = r.T("unit_month");
 			foreach (int row in months.Where(CWikiRecord.C(months, "unit"), id))

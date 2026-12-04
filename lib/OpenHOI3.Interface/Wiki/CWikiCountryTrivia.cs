@@ -119,14 +119,19 @@ public static class CWikiCountryTrivia
 				continue;
 			}
 			string owner = r.Text(sunk[row, CWikiRecord.C(sunk, "owner")]);
-			if (owner == tag)
-			{
-				shipsLost.Add(sunk.Hours[row], "");
-			}
 			int by = sunk[row, CWikiRecord.C(sunk, "by")];
 			if (by != 0 && owner != tag && OwnerAt(r, r.UnitOfBrigadeAt(by, sunk.Hours[row]), sunk.Hours[row]) == tag)
 			{
 				shipsSunk.Add(sunk.Hours[row], owner);
+			}
+		}
+		// Its ships lost as the memorial counts them, each once: not those an event took away, nor those of a fleet merged,
+		// disbanded or removed by an event, which ship_sunk lists with the rest.
+		foreach (CWikiLoss loss in r.Fallen.All)
+		{
+			if (loss.Kind == EWikiLossKind.Ship && loss.Owner == tag)
+			{
+				shipsLost.Add(loss.Hour, "");
 			}
 		}
 

@@ -297,7 +297,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
   men lost on land so far - and those ended, with the victor. **Changes of hands**: a row a country that took provinces
   and the country it took them from, how many, and the province of most victory points among them; a province taken
-  twice that day counts in both rows. **Units lost**: each unit lost that day (not merged or disbanded), divisions first,
+  twice that day counts in both rows. **Units lost**: each unit lost that day, by the memorial's rule (`CWikiFallen.Lost`
+  and `HeldAny`: not merged, disbanded or removed by an event, nor a rising's units as it ends), divisions first,
   where and how, as its order of battle words it. Every figure is the count of the record's rows that day, from its
   first hour to its last. A war's calendar opens it (section 5b).
 - **Disambiguation**, `wiki://disambiguation/<name>`: "Berlin may refer to:" and the pages named so exactly, a bullet
@@ -996,8 +997,8 @@ nothing was added to it. Each a section of its own, called with one line from it
   changed hands, else nothing - so a province taken by a division marching in a day after the fighting names none, and
   the column is left out where no row names one: in the base game to 1940 Daroca's 19 changes of hands name none;
   **Units** - every land unit and fleet the record saw there (made there or moved in; an air unit's flights not), first
-  there and last left, 500 at most, and **its worst day**: of the days units were lost there (a loss, not merged or
-  disbanded), the most, two or more; and a hatnote to each siege of it.
+  there and last left, 500 at most, and **its worst day**: of the days units were lost there (a loss by the memorial's
+  rule - not merged, disbanded or removed by an event, nor a rising's units as it ends), the most, two or more; and a hatnote to each siege of it.
 - **Trivia** (`CWikiProvinceHistory.Trivia`, one helper, a bullet a line of the section "Notes" in the page's Trivia
   chapter - *The Trivia chapter*, below): a province that changed hands four times or
   more within 30 days, the most such, "Between 11 and 23 October 1939 Warszawa changed hands five times - by
@@ -1054,7 +1055,8 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
   country and a line ("The destroyer of the Home Fleet was sunk in the Battle of … by Z 1."; the divisions aboard told
   on the last of its fleet's ships), the convoy ships of the month counted, not listed; their index
   `wiki://shipwrecks` with the **naval trivia** (`CWikiNavalTrivia`, a section "Trivia" through one helper to be moved
-  onto a shared trivia chapter): the ship hit in most battles and never sunk, the one sunk soonest after it entered
+  onto a shared trivia chapter): the ship hit in most battles and never sunk (on no row of `ship_sunk`, as the story of
+  ships hit and never sunk has it - not one taken away by an event or with its fleet either), the one sunk soonest after it entered
   service, the largest fleet that never fought - each only where one holds it alone.
 - **Lists at sea and in the air** (`CWikiSeaAirLists`, under `wiki://list/`, a section of their own in the lists'
   index): divisions lost at sea (reason "lost with the ships or aircraft carrying it", its carrier a fleet, or lost in
@@ -1155,7 +1157,8 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
 - **A country's trivia** (`CWikiCountryTrivia`): its rivals; then *Records* - a line to its records page, and its
   **black and finest days**, each a day of the calendar: most provinces lost to (taken from) a country it was at war
   with in that hour (`province_controller`, `AtWarAt`), most divisions destroyed (removed with no retreat, shattered, cut
-  off, or lost with what carried them), most warships of its fleets lost, and most sunk by its forces (the sinking
+  off, or lost with what carried them), most warships of its fleets lost (as the memorial counts them, each once: not
+  taken away by an event, nor with a fleet merged, disbanded or removed by one), and most sunk by its forces (the sinking
   brigade's unit's owner in that hour; not a convoy's ships). A day must count two or more; a tie goes to the first and
   says how many days had as many. Men are not told by day: `battle_unit` keeps an engagement's losses whole.
 - **How a trait was earned** (`CWikiTraitBattle`): a battle earns a trait as its hours are counted - when a unit leaves a
@@ -2681,7 +2684,10 @@ Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's
   its own: while it is typed into the window says it is typing (`IsTyping`), and the game, the map's keys and the other
   boxes stand aside as for the address box. **Leaving the box writes the note** - a click anywhere, the box's "Done",
   another page, another tab, the window hidden - and shows it; **Ctrl+S** writes it and keeps the box, taken by the
-  window only while the box is typed into, as Ctrl+F is taken (`_Input`). Talk left empty is taken away; an article
+  window only while the box is typed into, as Ctrl+F is taken (`_Input`). **Escape** is "Done": taken by the window
+  before the library sees it, whose box would put back the text it was entered with and then be left, writing that
+  over the note and over what Ctrl+S had written. The note being written is also written as the session is left for
+  a load or made again around the game (`WriteNoteNow`), so that a game between machines made again does not lose it. Talk left empty is taken away; an article
   stays, empty, until deleted. A note is written with the game's day; the notes may be written while hours run, as no
   part of the game, and every page that shows them is made again.
 - **Found.** Each article by its name in the search ("Your article", with the day it was last written), and the

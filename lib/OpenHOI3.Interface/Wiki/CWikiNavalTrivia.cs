@@ -52,13 +52,20 @@ public static class CWikiNavalTrivia
 	/// <summary>The ship hit in most battles that was never sunk: "… was hit in 14 battles and never sunk, more than any other ship."</summary>
 	private static List<CWikiRun>? MostHitNeverSunk(CWikiRecord r)
 	{
-		CPlaythroughTable hit = r.T("ship_hit");
+		CPlaythroughTable hit = r.T("ship_hit"), sunk = r.T("ship_sunk");
+		// "Stayed afloat": on no row of ship_sunk - not sunk, nor taken away by an event or with its fleet, which the
+		// memorial does not count lost - as the story of ships hit and never sunk ranks them (CWikiAfloatPattern).
+		var gone = new HashSet<int>();
+		for (int row = 0; row < sunk.Count; row++)
+		{
+			gone.Add(sunk[row, CWikiRecord.C(sunk, "brigade")]);
+		}
 		var battles = new Dictionary<int, HashSet<int>>();
 		for (int row = 0; row < hit.Count; row++)
 		{
 			int ship = hit[row, CWikiRecord.C(hit, "ship")];
 			int n = hit[row, CWikiRecord.C(hit, "battle")];
-			if (r.Fallen.OfShip(ship) is null && !r.IsConvoyShip(ship) && r.IsEngagement(n))
+			if (!gone.Contains(ship) && !r.IsConvoyShip(ship) && r.IsEngagement(n))
 			{
 				if (!battles.TryGetValue(ship, out var set))
 				{

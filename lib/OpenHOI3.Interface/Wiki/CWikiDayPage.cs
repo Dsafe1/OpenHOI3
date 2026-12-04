@@ -209,9 +209,11 @@ public static class CWikiDayPage
 			.OrderByDescending(x => x.Provinces.Count).ThenBy(x => x.To, StringComparer.Ordinal).ThenBy(x => x.From, StringComparer.Ordinal).ToList();
 		int changed = Rows(control).Select(row => control[row, CWikiRecord.C(control, "province")]).Distinct().Count();
 
-		// The divisions, wings and fleets lost.
+		// The divisions, wings and fleets lost, by the memorial's rule: not those an event removed or a rising's dispersing,
+		// nor the AI's units of nothing.
 		CPlaythroughTable removed = r.T("unit_removed");
-		var lost = Rows(removed).Where(row => CWikiCategories.IsLoss((EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")])).ToList();
+		var lost = Rows(removed).Where(row => CWikiFallen.Lost((EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")])
+			&& r.HeldAny(removed[row, CWikiRecord.C(removed, "unit")])).ToList();
 
 		// The lead: the day among the playthrough's, then what it saw - each clause only where it says something.
 		page.Lead.AddRange(Plain(today
@@ -331,7 +333,8 @@ public static class CWikiDayPage
 					Province(r, removed[row, CWikiRecord.C(removed, "province")]),
 					Plain(CWikiWords.Capital(CWikiOobPage.GoneWords(w, (EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")]))) }, false));
 			}
-			section.Blocks.Add(new CWikiBlock { Table = table });
+			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAY_LOST",
+				"Losses as the memorial counts them: not units merged, disbanded or removed by an event, nor a rising's units as it ends.") });
 			page.Sections.Add(section);
 		}
 		return page;

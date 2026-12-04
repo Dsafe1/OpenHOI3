@@ -156,12 +156,13 @@ public static class CWikiProvinceHistory
 		{
 			Saw(moved[row, movedUnit], moved.Hours[row]);
 		}
-		// The worst day: of the days units were lost there - destroyed, sunk, cut off; not merged or disbanded - the most.
+		// The worst day: of the days units were lost there - destroyed, sunk, cut off; not merged or disbanded, removed by an
+		// event or a rising's dispersing, as the memorial counts them - the most.
 		var lostOn = new Dictionary<long, List<int>>();
 		int removedProvince = CWikiRecord.C(removed, "province"), removedReason = CWikiRecord.C(removed, "reason"), removedUnit = CWikiRecord.C(removed, "unit");
 		for (int row = 0; row < removed.Count; row++)
 		{
-			if (removed[row, removedProvince] == id && CWikiCategories.IsLoss((EUnitRemoval)removed[row, removedReason]))
+			if (removed[row, removedProvince] == id && CWikiFallen.Lost((EUnitRemoval)removed[row, removedReason]) && r.HeldAny(removed[row, removedUnit]))
 			{
 				long day = removed.Hours[row] / CGameState.HoursPerDay;
 				(lostOn.TryGetValue(day, out var list) ? list : lostOn[day] = new()).Add(removed[row, removedUnit]);
