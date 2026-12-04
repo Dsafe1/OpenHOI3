@@ -3110,7 +3110,10 @@ way: but the host would hold a client's notes only if they were sent to it, whic
 a side file per player and game needs a name for the game that every save of it shares, which there is none of. **What
 this does not do**: a game between machines started again from the host's save in a lobby gives the host his notes
 and each client none - a client's are in the saves he wrote himself. The lobby's look at a save chosen (`multiplayer.md`,
-section 11) sends the file as it is, its writer's notes in it, to be looked at and not loaded.
+section 11) sends the file as it is, its writer's notes in it, to be looked at and not loaded. **A playback** loads
+its saves the same way (`docs/replay.md`, section 18): it begins with the notes of the first save it loads, and
+crossing into the next recording or seeking keeps the notes it has rather than taking each save's - by intent, the
+notes being the viewer's for the whole playback.
 
 **Checked**, 4 December 2026, on a copy of the vanilla 1940 save with three notes written into its block - the talk of
 the First Battle of Pinerolo and two articles. `OpenHOI3.SaveCheck wiki` gives the talk page, the article, the category

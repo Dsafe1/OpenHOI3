@@ -742,6 +742,10 @@ name a place are found by their tops' `openhoi_replay`, as the clearing finds th
   run: **the nearest start at or before the place is loaded** in the session's place - the recording's own, or for a
   recording made before that day the nearest before it that keeps one - and the playback runs on from it to the place.
   So any move costs at most one recording's length of running.
+- **The viewer's notes on the Wiki go along** (`wiki.md`, section 8): a crossing and a seek's reload each load a
+  save as a game sent is loaded (`Main.LoadNetGame`), keeping the notes of the session it replaces - the first save's,
+  and whatever the viewer has written since - and not those of the save on the way. By intent: a playback is watched
+  in one session, and its notes are the viewer's, not each recording's.
 - **What it costs**: a playback runs at about a game day and a half a second of BlackICE with no screen (section 10.4:
   52 days in about 37 s, the load included), at the top speed in the client much the same - the day's frame is the
   only work the screen adds.

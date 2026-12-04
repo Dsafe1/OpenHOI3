@@ -1375,6 +1375,9 @@ public partial class Main : Control
 			}
 			System.IO.File.Delete(path);
 			// The player's notes are this machine's, and stay as they were: a game sent carries none (docs/mechanics/wiki.md, section 8).
+			// So too in a playback, by intent: crossing into its next recording or seeking keeps the notes it has - the first save's
+			// and what the viewer wrote since - not those of the save loaded on the way. A replay is watched in one session, and
+			// its notes are the viewer's, not each recording's (docs/replay.md, section 18).
 			if (left?.Read.State.Notes is { } notes)
 			{
 				state.Notes = notes;
