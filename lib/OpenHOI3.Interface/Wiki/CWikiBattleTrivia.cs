@@ -176,4 +176,33 @@ public static class CWikiBattleTrivia
 			"Runs are counted among the battles over, in the order they ended, a battle not decided neither adding to a run nor ending it; those of five or more are told. Milestones: the 25th, 50th, 100th and each hundredth battle, in the order begun, and victory, in the order ended. A victory over a country is counted between the first countries of the two camps, and is told as the first since its last where that country had won the five or more battles between them since.") });
 		CWikiTrivia.Add(page, section);
 	}
+
+	/// <summary>
+	/// The two leading commanders' head-to-head: how many battles the first named of each side in the infobox met in, as
+	/// their list of battles counts them (<see cref="CWikiVersusPage"/>), the count a link to it. Told where they met in
+	/// this battle and in another besides.
+	/// </summary>
+	public static void AddCommanders(CWikiRecord r, CWikiPage page, int battle, List<int> leaders1, List<int> leaders2)
+	{
+		if (leaders1.Count == 0 || leaders2.Count == 0 || leaders1[0] == leaders2[0])
+		{
+			return;
+		}
+		CWikiWords w = r.Words;
+		string one = leaders1[0].ToString(CultureInfo.InvariantCulture), other = leaders2[0].ToString(CultureInfo.InvariantCulture);
+		List<CWikiBout> met = CWikiRivals.Between(r.Book, 'L', one, other);
+		if (met.Count < CWikiRivals.Told || !met.Any(b => b.Battle == battle))
+		{
+			return;
+		}
+		bool going = met.Any(b => !b.Over);
+		var section = new CWikiSection(w.Text("WIKI_TRIVIA_HEAD_TO_HEAD", "Head-to-head"));
+		section.Text(w.Runs(going ? "WIKI_BATTLE_COMMANDERS_MET_GOING" : "WIKI_BATTLE_COMMANDERS_MET",
+			going ? "Its leading commanders, $A$ and $B$, have met in $N$ so far." : "Its leading commanders, $A$ and $B$, met in $N$ in all.",
+			("A", Leader(r, leaders1[0])), ("B", Leader(r, leaders2[0])),
+			("N", CWikiRivals.Versus(r, 'L', one, other, w.Counted(met.Count, "WIKI_N_BATTLES", "battle", "battles")))));
+		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_BATTLE_COMMANDERS_MET",
+			"A side's leading commander is the one who led it in the most engagements, named first in the infobox. Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there.") });
+		CWikiTrivia.Add(page, section);
+	}
 }

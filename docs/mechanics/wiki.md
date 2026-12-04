@@ -402,8 +402,11 @@ the heading's words again), its heading still opening and shutting it; a timelin
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
   navy who led most battles - side, service, battles led, won–lost - and under *In the air* each side's three of the air
   force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
-  airmen alone, "157 battles, 0–0" (QA, 2026-12-04); statistics - the men under arms of each side, convoy ships lost a
-  month.
+  airmen alone, "157 battles, 0–0" (QA, 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, the user
+  finding the list of two countries' battles reachable only by typing its address): the lists of battles between the
+  five pairs of countries of opposing sides that met most often in its battles, as a country's list counts them - the
+  first side's country first, "Battles between Germany and the United Kingdom" - with no figure, each list holding the
+  two's battles in every war; statistics - the men under arms of each side, convoy ships lost a month.
   Its **shape** (`CWikiWarShape`, 2026-12-04; section 5b), where it has *How the war turned*: after that section's
   paragraph, its high-water mark by the hour ("Counted hour by hour, Poland's side reached its high-water mark on 7 September 1939, when it
   held 808 of the provinces that have passed between the sides; it has not held as many since"), the day the lead in
@@ -437,7 +440,9 @@ the heading's words again), its heading still opening and shutting it; a timelin
   (`CWikiPage.InfoboxMap`, `CWikiBattleMap`, section 5a): a close-up of its province as it began, the counters of its
   first engagement's units, arrows from where the attack came, and the sides' men in its caption. Then the infobox in an
   encyclopedia's order - part of which campaign of which war, date, location, result,
-  territorial changes, terrain with its effect on attack and defence, victory points, weather in sentence case, the
+  territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
+  "Hills (attack −15%, defence +20%)", which the user found out of place there: the analysis tells what the ground
+  did), victory points, weather in sentence case, the
   temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land,
   losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
   camp is named by its countries' adjectives, each once; where both camps' are the same - a civil war's, "Chinese" and
@@ -752,7 +757,10 @@ the heading's words again), its heading still opening and shutting it; a timelin
     the most battles against the United Kingdom, 503." - and a sortable table, the most battles first, 15 shown: the
     country with its flag, battles, won–lost, the men it and the enemy lost in them, provinces taken from the enemy and
     lost to it, convoy ships its raiders sank of the enemy's and the enemy's of its; a column of nothing left out. A
-    battle of coalitions counts for each enemy in it, the men lost in it with it.
+    battle of coalitions counts for each enemy in it, the men lost in it with it. The battles are a link to the list of
+    the two's battles (`wiki://versus/country-GER-ENG`; 2026-12-04). The two count alike but for a battle with the enemy
+    in both camps, which the list leaves out: every enemy of Germany's and the United Kingdom's in the vanilla game to
+    1942 came out the same.
   - **History**: a year a fold ("1939", "23 entries"; every year open for 80 entries or fewer, else only the latest),
     holding a timeline by day ("1 September"). In a day: wars entered and left, annexations, alliances, puppet and
     freed, in bold; events by title, worded for the country and the day as the event's page words them, each a link to
@@ -1142,7 +1150,13 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   (`CWikiVersusPage`): a sober list article - "Battles between Rommel and Montgomery" - its lead counting them and who
   won how many, then each battle, its dates and its victor, the latest first. Each side is read as the record writes
   it - a tag in capitals, a number without leading noughts - and an address naming one subject twice
-  (`country-ger-GER`, `unit-07-7`) names no page.
+  (`country-ger-GER`, `unit-07-7`) names no page. **Reached by** (2026-12-04, the user having found no way there but
+  typing the address): a commander's or a unit's nemesis and head-to-head table, its meetings the link; a country's
+  nemesis, and the battles of each row of its *Enemies*; a war's *See also*; and a battle's own trivia, *Head-to-head* -
+  "Its leading commanders, d'Astier de la Vigerie and Ricci, met in ten battles in all." - where the first named of
+  each side in its infobox met in it and in one more battle or more, the count as the list counts it and its link
+  (`CWikiBattleTrivia.AddCommanders`; "have met … so far" while one of theirs is still fought). Comrades have no link:
+  the list is of battles fought against one another, and theirs would be empty.
 - **The record book's pages** (`CWikiRecordsPage`): `wiki://records`, the index - the years, the playthrough's
   leaderboards (commanders by battles won; army units by battles won and by enemy men lost; the longest runs of
   victories) and each country's records page; `wiki://records/1941`, **Records of 1941** - a board each for army, naval
@@ -1416,7 +1430,11 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
 ## 5. The window
 
-**Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
+**The title** wraps at the body's right edge - beside a floating infobox, at its left - and **the infobox's title**
+inside the box, each line centred; until 2026-12-04 each was one line, and a long one ran past the box or under the
+button (the user's: "Return of the 371. Infanterie-Division to La Fleche").
+**Show on map**: a page with a place has a button at the body's right edge, beside its title's last line where that
+leaves room, else on a line of its own under it, never over the title; it centres the map there (`CMapView.CentreOn`,
 which only moves the camera and may while hours run) and steps the window aside to show it; the top bar's
 button brings the same page back. The place is a battle's province, a province, a pocket's, a campaign's first battle's, a country's capital, and a
 unit's last known place - where it was lost, else where the record last saw it move, else where it was made - a ship's

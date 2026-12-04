@@ -58,8 +58,7 @@ public static class CWikiVersusPage
 			return null;
 		}
 		string a = CWikiRivals.Name(r, kind, one), b = CWikiRivals.Name(r, kind, other);
-		var page = new CWikiPage(Address(kind, one, other), w.Text("WIKI_VERSUS_TITLE", "Battles between $A$ and $B$",
-			("A", kind == 'C' && r.TakesThe(one) ? w.Text("WIKI_THE", "the") + " " + a : a), ("B", kind == 'C' && r.TakesThe(other) ? w.Text("WIKI_THE", "the") + " " + b : b)))
+		var page = new CWikiPage(Address(kind, one, other), Title(r, kind, one, other))
 		{
 			Kind = w.Text("WIKI_KIND_VERSUS", "List of battles"),
 			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
@@ -134,5 +133,14 @@ public static class CWikiVersusPage
 		} });
 		page.Sections.Add(section);
 		return page;
+	}
+
+	/// <summary>The title of the list of two's battles: "Battles between Rommel and Montgomery", a country with "the" where it takes one.</summary>
+	public static string Title(CWikiRecord r, char kind, string one, string other)
+	{
+		CWikiWords w = r.Words;
+		string a = CWikiRivals.Name(r, kind, one), b = CWikiRivals.Name(r, kind, other);
+		return w.Text("WIKI_VERSUS_TITLE", "Battles between $A$ and $B$",
+			("A", kind == 'C' && r.TakesThe(one) ? w.Text("WIKI_THE", "the") + " " + a : a), ("B", kind == 'C' && r.TakesThe(other) ? w.Text("WIKI_THE", "the") + " " + b : b));
 	}
 }

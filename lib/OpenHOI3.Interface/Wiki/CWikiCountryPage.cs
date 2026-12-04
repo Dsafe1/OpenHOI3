@@ -682,8 +682,9 @@ public static class CWikiCountryPage
 			foreach (int i in shown)
 			{
 				long value = columns[i].Value(e);
-				// Won–lost is two figures; it sorts by the battles won.
-				cells.Add(Plain(i == 1 ? (e.Won + e.Lost > 0 ? $"{e.Won}–{e.Lost}" : "–") : value != 0 ? CWikiWords.Figure(value) : "–"));
+				// Won–lost is two figures; it sorts by the battles won. The battles lead to the list of the two's battles.
+				cells.Add(i == 0 && value != 0 ? CWikiRivals.Versus(r, 'C', tag, e.Country, CWikiWords.Figure(value))
+					: Plain(i == 1 ? (e.Won + e.Lost > 0 ? $"{e.Won}–{e.Lost}" : "–") : value != 0 ? CWikiWords.Figure(value) : "–"));
 				keys.Add(i == 1 ? e.Won : value);
 			}
 			table.Rows.Add((cells, false));

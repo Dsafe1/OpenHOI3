@@ -1876,14 +1876,8 @@ public sealed partial class CWikiWindow : Node
 		ImGui.EndTable();
 	}
 
-	/// <summary>A page's title, in its own font, marked where it was found.</summary>
-	private void Title(CWikiPage page)
-	{
-		PushFont(EWikiFont.Title);
-		MarkLine(page, EWikiFindIn.Title, page.Title, ImGui.GetCursorScreenPos());
-		ImGui.TextUnformatted(page.Title);
-		ImGui.PopFont();
-	}
+	/// <summary>A page's title, in its own font, marked where it was found, wrapped at the content region's right edge.</summary>
+	private void Title(CWikiPage page) => Title(page, ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X);
 
 	/// <summary>A box of a front page: its heading on an amber band, and every kind of block under it.</summary>
 	private void Box(CWikiSection section, float width)
@@ -2010,12 +2004,23 @@ public sealed partial class CWikiWindow : Node
 		{
 			ImGui.SameLine();
 		}
-		Title(page);
+		// The title wraps at the body's right edge; the map's button stands at that edge, beside the title's last line where
+		// that leaves room, else on a line of its own under it - never over the title.
+		float right = top.X + width;
+		float titleEnd = Title(page, right);
 		// A page with a place: the map centred on it, and the window stepped aside to show it; the top bar's button brings the page back.
 		if (page.MapProvince > 0 && ShowOnMap is not null)
 		{
 			string label = _wiki.Words.Text("WIKI_SHOW_ON_MAP", "Show on map");
-			ImGui.SameLine(Math.Max(ImGui.GetCursorPosX() + 12, width - ImGui.CalcTextSize(label).X - 8));
+			float buttonAt = Math.Max(top.X, right - ImGui.CalcTextSize(label).X - ImGui.GetStyle().FramePadding.X * 2);
+			if (titleEnd + 12 <= buttonAt)
+			{
+				ImGui.SameLine(buttonAt);
+			}
+			else
+			{
+				ImGui.SetCursorPosX(buttonAt);
+			}
 			if (ImGui.Button(label + "##map"))
 			{
 				_mapWanted = page.MapProvince;
@@ -2586,11 +2591,9 @@ public sealed partial class CWikiWindow : Node
 		if (ImGui.BeginChild("ohp_infobox", new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
+			// Its title wrapped inside the box, each line centred.
 			PushFont(EWikiFont.Minor);
-			float titleWide = ImGui.CalcTextSize(page.InfoboxTitle).X;
-			ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - titleWide) / 2));
-			MarkLine(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, ImGui.GetCursorScreenPos());
-			Coloured(Amber, page.InfoboxTitle);
+			WrappedLines(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, inner, centre: true, Amber);
 			ImGui.PopFont();
 			if (page.InfoboxFlag is { } flag)
 			{
@@ -4044,5 +4047,81 @@ public sealed partial class CWikiWindow : Node
 			}
 		}
 		ImGui.PopStyleVar();
+	}
+
+	/// <summary>
+	/// A page's title in its own font, marked where it was found, wrapped at a right edge in the window's coordinates;
+	/// where its last line ends, in the same coordinates.
+	/// </summary>
+	private float Title(CWikiPage page, float right)
+	{
+		PushFont(EWikiFont.Title);
+		float left = ImGui.GetCursorPosX();
+		float last = WrappedLines(page, EWikiFindIn.Title, page.Title, Math.Max(1f, right - left), centre: false, null);
+		ImGui.PopFont();
+		return left + last;
+	}
+
+	/// <summary>
+	/// A plain text of a part, in the font pushed, broken at its spaces into lines no wider than a width - a word wider
+	/// still alone on its line - each marked where it was found and drawn from where the cursor stands, or centred in the
+	/// width; the width of its last line.
+	/// </summary>
+	private float WrappedLines(object holder, EWikiFindIn @in, string text, float width, bool centre, Vec4? colour)
+	{
+		List<(int Start, int End, bool Current)>? marks = Marks(holder, @in);
+		float x = ImGui.GetCursorPosX(), last = 0;
+		foreach ((int start, int length) in Breaks(text, width))
+		{
+			string line = text.Substring(start, length);
+			last = ImGui.CalcTextSize(line).X;
+			ImGui.SetCursorPosX(x + (centre ? Math.Max(0, (width - last) / 2) : 0));
+			Mark(marks, line, start, ImGui.GetCursorScreenPos());
+			if (colour is { } ink)
+			{
+				Coloured(ink, line);
+			}
+			else
+			{
+				ImGui.TextUnformatted(line);
+			}
+		}
+		return last;
+	}
+
+	/// <summary>
+	/// A text broken at its spaces into lines no wider than a width in the font pushed, each its first character and its
+	/// length, the spaces between lines dropped; an empty text is one empty line.
+	/// </summary>
+	private static List<(int Start, int Length)> Breaks(string text, float width)
+	{
+		var lines = new List<(int Start, int Length)>();
+		int start = 0, end = 0, i = 0;
+		while (i < text.Length)
+		{
+			int wordStart = i;
+			while (wordStart < text.Length && text[wordStart] == ' ')
+			{
+				wordStart++;
+			}
+			int wordEnd = wordStart;
+			while (wordEnd < text.Length && text[wordEnd] != ' ')
+			{
+				wordEnd++;
+			}
+			if (wordStart == wordEnd)
+			{
+				break;
+			}
+			if (end > start && ImGui.CalcTextSize(text[start..wordEnd]).X > width)
+			{
+				lines.Add((start, end - start));
+				start = wordStart;
+			}
+			end = wordEnd;
+			i = wordEnd;
+		}
+		lines.Add((start, Math.Max(0, end - start)));
+		return lines;
 	}
 }

@@ -320,6 +320,7 @@ public static class CWikiWarPage
 			}
 			page.Sections.Add(section);
 		}
+		AddSeeAlso(r, page, battles, members);
 
 		// Statistics: the men under arms, then the convoy ships lost.
 		AddFielded(r, page, r.WarSpans(war), side1, side2, lead1, lead2, begun, warEnd);
@@ -1254,4 +1255,47 @@ public static class CWikiWarPage
 
 	/// <summary>How many of each side's air force commanders the "Commanders" section lists apart, under "In the air".</summary>
 	public const int AirCommanders = 3;
+
+	/// <summary>How many pairs of belligerents the war's "See also" leads to.</summary>
+	public const int PairsSeen = 5;
+
+	/// <summary>
+	/// The war's "See also": the lists of battles between the pairs of belligerents of opposing sides that met most often
+	/// in its battles - its side 1's country named first - up to <see cref="PairsSeen"/>, the most first. A pair is counted
+	/// as a country's list of battles counts it (<see cref="CWikiRivals"/>): the two in opposing camps of one battle, a
+	/// battle of coalitions counting for each pair. Each list holds all of the two's battles, not this war's alone, so the
+	/// section names no figure.
+	/// </summary>
+	private static void AddSeeAlso(CWikiRecord r, CWikiPage page, List<int> battles, Dictionary<string, (int Side, long Joined, long Left)> members)
+	{
+		var met = new Dictionary<(string One, string Other), int>();
+		foreach (int battle in battles)
+		{
+			List<string> one = r.CampCountries(battle, 1), two = r.CampCountries(battle, 2);
+			foreach (string x in one.Where(t => !two.Contains(t)))
+			{
+				foreach (string y in two.Where(t => !one.Contains(t)))
+				{
+					if (!members.TryGetValue(x, out var mx) || !members.TryGetValue(y, out var my) || mx.Side == my.Side)
+					{
+						continue;
+					}
+					var pair = mx.Side == 1 ? (x, y) : (y, x);
+					met[pair] = met.GetValueOrDefault(pair) + 1;
+				}
+			}
+		}
+		if (met.Count == 0)
+		{
+			return;
+		}
+		var see = new CWikiList();
+		foreach (var pair in met.OrderByDescending(p => p.Value).ThenBy(p => p.Key.One, StringComparer.Ordinal).ThenBy(p => p.Key.Other, StringComparer.Ordinal).Take(PairsSeen))
+		{
+			see.Items.Add(new List<CWikiRun> { new(CWikiVersusPage.Title(r, 'C', pair.Key.One, pair.Key.Other), CWikiVersusPage.Address('C', pair.Key.One, pair.Key.Other)) });
+		}
+		var section = new CWikiSection(r.Words.Text("WIKI_SECTION_SEE_ALSO", "See also"));
+		section.Blocks.Add(new CWikiBlock { List = see });
+		page.Sections.Add(section);
+	}
 }

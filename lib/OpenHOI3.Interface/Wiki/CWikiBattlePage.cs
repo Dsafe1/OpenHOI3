@@ -165,20 +165,11 @@ public static class CWikiBattlePage
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRITORY", "Territorial changes"),
 				Value = w.Runs("WIKI_TOOK", "$C$ took $PLACE$", ("C", CWikiWarPage.Named(r, taken[^1].To, capital: true)), ("PLACE", Plain(r.Province(first.Province)))) });
 		}
-		// The ground and the sky in figures: the terrain's effect on attack and defence, the place's worth, the cold or heat.
-		if (land && province.Terrain is { } ground && terrain.Length > 0)
+		// The ground and the sky as an encyclopedia's infobox names them: the terrain by its name alone, its effect on the
+		// fighting being the analysis's to tell; the place's worth; the cold or heat.
+		if (land && terrain.Length > 0)
 		{
-			var effects = new List<string>();
-			if (ground.Attack.Raw != 0)
-			{
-				effects.Add(w.Text("WIKI_TERRAIN_ATTACK", "attack $N$%", ("N", Signed(ground.Attack.Raw / 10))));
-			}
-			if (ground.Defence.Raw != 0)
-			{
-				effects.Add(w.Text("WIKI_TERRAIN_DEFENCE", "defence $N$%", ("N", Signed(ground.Defence.Raw / 10))));
-			}
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRAIN", "Terrain"),
-				Value = Plain(effects.Count == 0 ? terrain : $"{terrain} ({string.Join(", ", effects)})") });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRAIN", "Terrain"), Value = Plain(terrain) });
 		}
 		if (province.Points > 0)
 		{
@@ -552,6 +543,7 @@ public static class CWikiBattlePage
 		CWikiSkyOverBattle.Add(r, page, battle);
 		CWikiBattleGrade.Add(r, page, battle, a, f);
 		CWikiBattleTrivia.Add(r, page, battle, a, f);
+		CWikiBattleTrivia.AddCommanders(r, page, battle, leaders1, leaders2);
 		CWikiNavbox.AddBattle(r, page, battle);
 		return page;
 	}
