@@ -139,7 +139,4 @@ public sealed class CWikiStoryFacts
 		3 => w.Text("WIKI_STORY_PLACE_3", "third"),
 		_ => w.Ordinal(n).ToLowerInvariant(),
 	};
-
-	/// <summary>A count of days between two hours, as a calendar counts them: the days from the first's to the second's.</summary>
-	public static long DaysBetween(long from, long to) => to / OpenHOI3.Sim.CGameState.HoursPerDay - from / OpenHOI3.Sim.CGameState.HoursPerDay;
 }

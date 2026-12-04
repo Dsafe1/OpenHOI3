@@ -30,21 +30,16 @@ public static class CWikiReinforcements
 			return;
 		}
 		long madeAt = created.Hours[c];
-		static int MonthOf(long hour)
-		{
-			CDate d = CWikiRecord.DateOf(hour);
-			return d.Year * 12 + d.Month - 1;
-		}
 		var strength = new Dictionary<int, long>();
 		foreach (int row in months.Where(CWikiRecord.C(months, "unit"), id))
 		{
-			strength[MonthOf(months.Hours[row])] = months[row, CWikiRecord.C(months, "strength")];
+			strength[CWikiRecord.MonthOf(months.Hours[row])] = months[row, CWikiRecord.C(months, "strength")];
 		}
 		// A month's losses are written at its turn: the row an hour into the next month is the month before's.
 		var lost = new Dictionary<int, long>();
 		foreach (int row in losses.Where(CWikiRecord.C(losses, "unit"), id))
 		{
-			int month = MonthOf(losses.Hours[row] - 1);
+			int month = CWikiRecord.MonthOf(losses.Hours[row] - 1);
 			lost[month] = lost.GetValueOrDefault(month) + losses[row, CWikiRecord.C(losses, "strength")];
 		}
 		// Brigades in and out: made in it after its first day, moved in; moved out, to which unit.
@@ -52,17 +47,17 @@ public static class CWikiReinforcements
 		var left = new Dictionary<int, List<(int Brigade, int To)>>();
 		foreach (int row in made.Where(CWikiRecord.C(made, "unit"), id, madeAt + CGameState.HoursPerDay))
 		{
-			int month = MonthOf(made.Hours[row]);
+			int month = CWikiRecord.MonthOf(made.Hours[row]);
 			(joined.TryGetValue(month, out var list) ? list : joined[month] = new()).Add(made[row, CWikiRecord.C(made, "brigade")]);
 		}
 		foreach (int row in moved.Where(CWikiRecord.C(moved, "to"), id))
 		{
-			int month = MonthOf(moved.Hours[row]);
+			int month = CWikiRecord.MonthOf(moved.Hours[row]);
 			(joined.TryGetValue(month, out var list) ? list : joined[month] = new()).Add(moved[row, CWikiRecord.C(moved, "brigade")]);
 		}
 		foreach (int row in moved.Where(CWikiRecord.C(moved, "from"), id))
 		{
-			int month = MonthOf(moved.Hours[row]);
+			int month = CWikiRecord.MonthOf(moved.Hours[row]);
 			(left.TryGetValue(month, out var list) ? list : left[month] = new()).Add((moved[row, CWikiRecord.C(moved, "brigade")], moved[row, CWikiRecord.C(moved, "to")]));
 		}
 		var all = strength.Keys.Concat(lost.Keys).Concat(joined.Keys).Concat(left.Keys).Distinct().OrderBy(m => m).ToList();
@@ -77,7 +72,7 @@ public static class CWikiReinforcements
 			(w.Text("WIKI_COL_BRIGADES_JOINED", "Brigades joined"), false), (w.Text("WIKI_COL_BRIGADES_LEFT", "Brigades left"), false) });
 		foreach (int month in all)
 		{
-			long hour = (long)new CDate(month / 12, month % 12 + 1, 1).DayNumber * CGameState.HoursPerDay;
+			long hour = CWikiRecord.MonthStart(month);
 			string name = CWikiWords.MonthYear(w, hour);
 			long men = strength.TryGetValue(month, out long s) ? CWikiRecord.Men(s) : -1;
 			long gone = CWikiRecord.Men(lost.GetValueOrDefault(month));

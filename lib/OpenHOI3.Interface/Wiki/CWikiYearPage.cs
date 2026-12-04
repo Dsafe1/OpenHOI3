@@ -89,7 +89,6 @@ public static class CWikiYearPage
 
 		const int Standing = 0, Fighting = 1, Science = 2, Service = 3;
 		var entries = new List<(long Hour, int Order, List<CWikiRun> Runs)>();
-		static List<CWikiRun> Strong(List<CWikiRun> runs) => runs.Select(x => x with { Bold = true }).ToList();
 		static long Day(long hour) => hour / CGameState.HoursPerDay;
 
 		CPlaythroughTable started = r.T("war_started"), endedWars = r.T("war_ended"), annexed = r.T("annexed"), faction = r.T("faction");
@@ -177,7 +176,7 @@ public static class CWikiYearPage
 		{
 			var said = day.Select(f => f.Said).Distinct().ToList();
 			entries.Add((day.First().Hour, Science, Capitalised(w.Runs("WIKI_YEAR_FIRST_TECH", "$C$ was the first in the world to research $TECH$.",
-				("C", Prose(r, day.Key.Tag)), ("TECH", Plain(CWikiWarPage.AndList(w, said)))))));
+				("C", Prose(r, day.Key.Tag)), ("TECH", Plain(w.And(said)))))));
 		}
 
 		// Commanders promoted and gone, a day's one entry each.
@@ -237,7 +236,7 @@ public static class CWikiYearPage
 		if (clauses.Count > 0)
 		{
 			page.Lead.Add(CWikiRun.Plain(" " + CWikiWords.Capital(w.Text(now ? "WIKI_YEAR_SAW_NOW" : "WIKI_YEAR_SAW", now ? "So far it has seen $WHAT$." : "It saw $WHAT$.",
-				("WHAT", CWikiWarPage.AndList(w, clauses))))));
+				("WHAT", w.And(clauses))))));
 		}
 		if (bloodiest.Count > 0)
 		{
@@ -296,15 +295,5 @@ public static class CWikiYearPage
 		var shown = names.Take(Named).ToList();
 		shown.Add(Plain(w.Counted(names.Count - Named, "WIKI_N_OTHERS", "other", "others")));
 		return List(w, shown);
-	}
-
-	/// <summary>Runs that begin a sentence, their first letter a capital.</summary>
-	private static List<CWikiRun> Capitalised(List<CWikiRun> runs)
-	{
-		if (runs.Count > 0)
-		{
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
-		}
-		return runs;
 	}
 }

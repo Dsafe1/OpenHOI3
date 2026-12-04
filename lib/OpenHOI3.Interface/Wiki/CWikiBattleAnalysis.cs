@@ -285,7 +285,7 @@ public static class CWikiBattleAnalysis
 	{
 		string fired = w.Text("WIKI_ANALYSIS_FIRED_SHARE", "The $ADJ$ units fired $P$% of the attack they brought.",
 			("ADJ", adjective), ("P", Percent(c.Fired, c.Brought).ToString(CultureInfo.InvariantCulture)));
-		string cuts = CWikiWarPage.AndList(w, against), gains = CWikiWarPage.AndList(w, helped);
+		string cuts = w.And(against), gains = w.And(helped);
 		// "The largest cut came from the night (−50%)" where there is one, "cuts" where there are more.
 		string cutWords = against.Count == 1 ? w.Text("WIKI_ANALYSIS_CUT_ONE", "The largest cut came from $CUTS$", ("CUTS", cuts))
 			: w.Text("WIKI_ANALYSIS_CUT_MANY", "The largest cuts came from $CUTS$", ("CUTS", cuts));

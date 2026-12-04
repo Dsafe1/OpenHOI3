@@ -286,8 +286,8 @@ public class WikiLifetimeTests
 	[Fact]
 	public void National_unity_is_given_to_a_tenth_rounded_alike_in_the_home_front_and_beside_the_world()
 	{
-		Assert.Equal("91.7", CWikiCountryFigures.Tenths(91_650));
-		Assert.Equal("92.3", CWikiCountryFigures.Tenths(92_349));
-		Assert.Equal("0.0", CWikiCountryFigures.Tenths(-5));
+		Assert.Equal("91.7", CWikiWords.Tenths(91_650));
+		Assert.Equal("92.3", CWikiWords.Tenths(92_349));
+		Assert.Equal("0.0", CWikiWords.Tenths(-5));
 	}
 }

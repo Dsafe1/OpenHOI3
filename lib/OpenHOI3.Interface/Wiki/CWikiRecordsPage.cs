@@ -148,7 +148,7 @@ public static class CWikiRecordsPage
 	private static void Board(CWikiRecord r, CWikiSection section, char kind, string title, List<(string Id, long Figure, int Battles)> lines, string header)
 	{
 		CWikiWords w = r.Words;
-		var ranked = lines.Where(l => l.Figure > 0).OrderByDescending(l => l.Figure).ThenBy(l => Name(r, kind, l.Id), StringComparer.InvariantCulture).ToList();
+		var ranked = lines.Where(l => l.Figure > 0).OrderByDescending(l => l.Figure).ThenBy(l => CWikiRivals.Name(r, kind, l.Id), StringComparer.InvariantCulture).ToList();
 		if (ranked.Count == 0)
 		{
 			return;
@@ -173,7 +173,7 @@ public static class CWikiRecordsPage
 			{
 				break;
 			}
-			var cells = new List<List<CWikiRun>> { Plain(place.ToString(CultureInfo.InvariantCulture)), Link(r, kind, ranked[i].Id) };
+			var cells = new List<List<CWikiRun>> { Plain(place.ToString(CultureInfo.InvariantCulture)), CWikiRivals.Link(r, kind, ranked[i].Id) };
 			if (kind != 'C')
 			{
 				cells.Add(Flag(r, kind == 'L' ? LeaderCountry(r, int.Parse(ranked[i].Id, CultureInfo.InvariantCulture)) : UnitCountry(r, int.Parse(ranked[i].Id, CultureInfo.InvariantCulture))));
@@ -217,20 +217,6 @@ public static class CWikiRecordsPage
 		int made = created.Where(CWikiRecord.C(created, "unit"), unit).FirstOrDefault(-1);
 		return made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : "";
 	}
-
-	private static string Name(CWikiRecord r, char kind, string id) => kind switch
-	{
-		'L' => r.Leader(int.Parse(id, CultureInfo.InvariantCulture)),
-		'U' => r.UnitName(int.Parse(id, CultureInfo.InvariantCulture)),
-		_ => r.Country(id),
-	};
-
-	private static List<CWikiRun> Link(CWikiRecord r, char kind, string id) => kind switch
-	{
-		'L' => Leader(r, int.Parse(id, CultureInfo.InvariantCulture)),
-		'U' => Unit(r, int.Parse(id, CultureInfo.InvariantCulture)),
-		_ => CWikiLinks.Country(r, id),
-	};
 
 	// ---- The index ----------------------------------------------------------------------------------------------------
 
@@ -291,7 +277,7 @@ public static class CWikiRecordsPage
 				(char kind, int id, CWikiStreak s) = runs[i];
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					Plain(place.ToString(CultureInfo.InvariantCulture)), Link(r, kind, id.ToString(CultureInfo.InvariantCulture)),
+					Plain(place.ToString(CultureInfo.InvariantCulture)), CWikiRivals.Link(r, kind, id.ToString(CultureInfo.InvariantCulture)),
 					Flag(r, kind == 'L' ? LeaderCountry(r, id) : UnitCountry(r, id)), Plain(CWikiWords.Figure(s.Length)),
 					Battle(r, s.First),
 					s.EndedBy == 0 && !Gone(r, kind, id) ? new() { new CWikiRun(w.Text("WIKI_PRESENT", "present"), Muted: true) } : Battle(r, s.Last),
@@ -339,14 +325,13 @@ public static class CWikiRecordsPage
 		page.Hatnotes.Add(w.Runs("WIKI_RECORDS_COUNTRY_HATNOTE", "For the country, see $C$.", ("C", CWikiLinks.Country(r, tag))));
 		if (bouts.Count == 0)
 		{
-			page.Lead.AddRange(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_NONE", "has fought no battle in this playthrough."))));
+			page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_NONE", "has fought no battle in this playthrough.")))));
 			return page;
 		}
 		CWikiCareerYear whole = Whole(bouts);
-		page.Lead.AddRange(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_LEAD",
+		page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_LEAD",
 			"has fought $N$ in this playthrough, winning $W$ and losing $L$. Its records are those of the battles it stood in a camp of, a battle of coalitions counted for each country in it.",
-			("N", w.Counted(bouts.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", w.CountNone(whole.Won)), ("L", w.CountNone(whole.Lost))))));
-		page.Lead[0] = page.Lead[0] with { Text = CWikiWords.Capital(page.Lead[0].Text) };
+			("N", w.Counted(bouts.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", w.CountNone(whole.Won)), ("L", w.CountNone(whole.Lost)))))));
 
 		// Year by year, the year's most of any country in bold.
 		var table = new CWikiTable { Fit = true };

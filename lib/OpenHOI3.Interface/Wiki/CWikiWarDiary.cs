@@ -117,7 +117,7 @@ public static class CWikiWarDiary
 			CPlaythroughTable months = r.T("unit_month");
 			foreach (int row in months.Where(CWikiRecord.C(months, "unit"), id))
 			{
-				men[MonthOf(months.Hours[row])] = CWikiRecord.Men(months[row, CWikiRecord.C(months, "strength")]);
+				men[CWikiRecord.MonthOf(months.Hours[row])] = CWikiRecord.Men(months[row, CWikiRecord.C(months, "strength")]);
 			}
 		}
 		Fold(r, section, lines, road, madeAt, goneAt, fleet, kind == EUnitKind.Air, Line, men);
@@ -209,13 +209,6 @@ public static class CWikiWarDiary
 	/// <summary>"14:00": the hour of the day a row was told at.</summary>
 	private static string Time(long hour) => $"{hour % CGameState.HoursPerDay:00}:00";
 
-	private static int MonthOf(long hour)
-	{
-		CDate d = CWikiRecord.DateOf(hour);
-		return d.Year * 12 + d.Month - 1;
-	}
-
-	private static long FirstHourOf(int month) => (long)new CDate(month / 12, month % 12 + 1, 1).DayNumber * CGameState.HoursPerDay;
 
 	/// <summary>Where a road had a unit at an hour: its last step by then, else its first; 0 for an empty road.</summary>
 	private static int At(List<(long Hour, int Province)> road, long hour)
@@ -431,7 +424,7 @@ public static class CWikiWarDiary
 		var entries = new List<(long Day, int Month, CWikiEntry Entry)>();
 		foreach (CLine l in merged)
 		{
-			entries.Add((Day(l.Hour), MonthOf(l.Hour), new CWikiEntry(CWikiWords.DayMonth(w, l.Hour), l.Runs)));
+			entries.Add((Day(l.Hour), CWikiRecord.MonthOf(l.Hour), new CWikiEntry(CWikiWords.DayMonth(w, l.Hour), l.Runs)));
 		}
 		long previous = first - 1;
 		var quiet = new List<(int From, int To, int Province)>();
@@ -460,7 +453,7 @@ public static class CWikiWarDiary
 				if (to - from + 1 >= 2 && Still(from, to))
 				{
 					CDate df = CDate.FromDayNumber((int)from), dt = CDate.FromDayNumber((int)to);
-					entries.Add((from, MonthOf(from * CGameState.HoursPerDay), new CWikiEntry($"{df.Day}–{dt.Day} {w.Month(df.Month)}",
+					entries.Add((from, CWikiRecord.MonthOf(from * CGameState.HoursPerDay), new CWikiEntry($"{df.Day}–{dt.Day} {w.Month(df.Month)}",
 						w.Runs("WIKI_DIARY_QUIET", "at $PLACE$.", ("PLACE", Province(r, stood))))));
 				}
 			}
@@ -480,7 +473,7 @@ public static class CWikiWarDiary
 			}
 			if (Still(wholeFrom, wholeTo))
 			{
-				quiet.Add((MonthOf(wholeFrom * CGameState.HoursPerDay), MonthOf(wholeTo * CGameState.HoursPerDay), stood));
+				quiet.Add((CWikiRecord.MonthOf(wholeFrom * CGameState.HoursPerDay), CWikiRecord.MonthOf(wholeTo * CGameState.HoursPerDay), stood));
 			}
 			if (wholeTo < b)
 			{
@@ -498,7 +491,7 @@ public static class CWikiWarDiary
 			}
 			var fold = new CWikiFold
 			{
-				Label = CWikiWords.MonthYear(w, FirstHourOf(month.Key)),
+				Label = CWikiWords.MonthYear(w, CWikiRecord.MonthStart(month.Key)),
 				Count = men.TryGetValue(month.Key, out long m)
 					? w.Text("WIKI_DIARY_MEN_ON_FIRST", "$N$ on the 1st", ("N", w.Counted(m, "WIKI_N_MEN", "man", "men")))
 					: w.Counted(timeline.Entries.Count, "WIKI_N_ENTRIES", "entry", "entries"),
@@ -509,11 +502,11 @@ public static class CWikiWarDiary
 		// A run of whole months with nothing told: one fold, its one line where the unit stood through them.
 		foreach ((int fromMonth, int toMonth, int place) in quiet)
 		{
-			string label = fromMonth == toMonth ? CWikiWords.MonthYear(w, FirstHourOf(fromMonth))
-				: w.Text("WIKI_DIARY_MONTHS", "$FROM$ – $TO$", ("FROM", CWikiWords.MonthYear(w, FirstHourOf(fromMonth))), ("TO", CWikiWords.MonthYear(w, FirstHourOf(toMonth))));
+			string label = fromMonth == toMonth ? CWikiWords.MonthYear(w, CWikiRecord.MonthStart(fromMonth))
+				: w.Text("WIKI_DIARY_MONTHS", "$FROM$ – $TO$", ("FROM", CWikiWords.MonthYear(w, CWikiRecord.MonthStart(fromMonth))), ("TO", CWikiWords.MonthYear(w, CWikiRecord.MonthStart(toMonth))));
 			var timeline = new CWikiTimeline();
-			long lastDay = CDate.FromDayNumber((int)(FirstHourOf(toMonth) / CGameState.HoursPerDay)).AddMonths(1).DayNumber - 1;
-			timeline.Entries.Add(new CWikiEntry(w.Span(FirstHourOf(fromMonth), lastDay * CGameState.HoursPerDay),
+			long lastDay = CDate.FromDayNumber((int)(CWikiRecord.MonthStart(toMonth) / CGameState.HoursPerDay)).AddMonths(1).DayNumber - 1;
+			timeline.Entries.Add(new CWikiEntry(w.Span(CWikiRecord.MonthStart(fromMonth), lastDay * CGameState.HoursPerDay),
 				w.Runs("WIKI_DIARY_QUIET", "at $PLACE$.", ("PLACE", Province(r, place)))));
 			var fold = new CWikiFold { Label = label, Count = w.Text("WIKI_DIARY_NOTHING_TOLD", "nothing told") };
 			fold.Blocks.Add(new CWikiBlock { Timeline = timeline });

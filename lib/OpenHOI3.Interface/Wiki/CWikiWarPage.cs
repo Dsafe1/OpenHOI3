@@ -377,9 +377,9 @@ public static class CWikiWarPage
 		{
 			return runs;
 		}
-		if (capital && runs[0].Link is null)
+		if (capital)
 		{
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
+			runs = Capitalised(runs);
 		}
 		if (flag)
 		{
@@ -409,7 +409,6 @@ public static class CWikiWarPage
 		: w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men)));
 
 	/// <summary>Words in a list: "A, B and C".</summary>
-	public static string AndList(CWikiWords w, IReadOnlyList<string> items) => w.And(items);
 
 	/// <summary>
 	/// Battles counted by where they were fought, only the places there were any: "two battles on land", "23 battles, 16 of
@@ -437,7 +436,7 @@ public static class CWikiWarPage
 		}
 		var parts = where.Select((x, i) => i == 0 ? w.Text("WIKI_N_OF_THEM_WHERE", "$N$ of them $WHERE$", ("N", w.Count(x.Count)), ("WHERE", Place(x.Key)))
 			: $"{w.Count(x.Count)} {Place(x.Key)}").ToList();
-		return w.Text("WIKI_BATTLES_WHERE", "$N$, $LIST$", ("N", total), ("LIST", AndList(w, parts)));
+		return w.Text("WIKI_BATTLES_WHERE", "$N$, $LIST$", ("N", total), ("LIST", w.And(parts)));
 	}
 
 	/// <summary>

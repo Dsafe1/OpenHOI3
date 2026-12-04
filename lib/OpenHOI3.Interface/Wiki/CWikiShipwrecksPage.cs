@@ -82,8 +82,8 @@ public static class CWikiShipwrecksPage
 		CPlaythroughTable raids = r.T("convoy_raid");
 		long escorts = 0, transports = 0;
 		int struck = 0;
-		long from = new OpenHOI3.Sim.CDate(year, month, 1).DayNumber * (long)OpenHOI3.Sim.CGameState.HoursPerDay;
-		long to = (month == 12 ? new OpenHOI3.Sim.CDate(year + 1, 1, 1) : new OpenHOI3.Sim.CDate(year, month + 1, 1)).DayNumber * (long)OpenHOI3.Sim.CGameState.HoursPerDay;
+		long from = CWikiRecord.HourOf(new OpenHOI3.Sim.CDate(year, month, 1));
+		long to = CWikiRecord.HourOf(month == 12 ? new OpenHOI3.Sim.CDate(year + 1, 1, 1) : new OpenHOI3.Sim.CDate(year, month + 1, 1));
 		(int first, int end) = (raids.FirstAtOrAfter(from), raids.FirstAtOrAfter(to));
 		for (int row = first; row < end; row++)
 		{

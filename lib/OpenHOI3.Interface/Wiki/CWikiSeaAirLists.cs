@@ -88,7 +88,7 @@ public static class CWikiSeaAirLists
 				"air-wings-by-ships-sunk" when Killers(r) is { Count: > 0 } killers => w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(killers[0].Wing)),
 					("N", CWikiWords.Figure(killers[0].Sunk))),
 				"ace-air-wings" when ShotDown(r).Where(p => p.Value >= AceThousandths).OrderByDescending(p => p.Value).FirstOrDefault() is { Key: > 0 } ace =>
-					w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(ace.Key)), ("N", Tenths(ace.Value))),
+					w.Text("WIKI_LISTS_LEADER", "led by $NAME$ ($N$)", ("NAME", r.UnitName(ace.Key)), ("N", CWikiWords.TenthsDown(ace.Value))),
 				_ => null,
 			};
 			if (leader is not null)
@@ -99,8 +99,6 @@ public static class CWikiSeaAirLists
 		}
 		yield return new List<CWikiRun> { new(CWikiShipwrecksPage.IndexTitle(w), CWikiShipwrecksPage.Index) };
 	}
-
-	private static string Tenths(long thousandths) => $"{CWikiWords.Figure(thousandths / 1000)}.{thousandths % 1000 / 100}";
 
 	private static List<CWikiRun> FlagCell(CWikiRecord r, string tag) => tag.Length > 0
 		? new List<CWikiRun> { new(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag), Flag: tag, FlagOnly: true) }
@@ -360,7 +358,7 @@ public static class CWikiSeaAirLists
 		{
 			(int wing, long thousandths) = (aces[i].Key, aces[i].Value);
 			string owner = r.Fallen.OfUnit(wing)?.Owner ?? LastOwner(r, wing);
-			table.Rows.Add((new List<List<CWikiRun>> { Plain((i + 1).ToString(CultureInfo.InvariantCulture)), Unit(r, wing), FlagCell(r, owner), Plain(Tenths(thousandths)) }, false));
+			table.Rows.Add((new List<List<CWikiRun>> { Plain((i + 1).ToString(CultureInfo.InvariantCulture)), Unit(r, wing), FlagCell(r, owner), Plain(CWikiWords.TenthsDown(thousandths)) }, false));
 			table.Keys.Add(new IComparable[] { (long)i, r.UnitName(wing), r.Country(owner), thousandths });
 		}
 		var section = new CWikiSection(Title(w, "ace-air-wings")!);

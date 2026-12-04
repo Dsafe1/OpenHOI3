@@ -252,7 +252,7 @@ public static class CWikiAsOf
 		}
 		if (war <= r.State.Wars.Count && r.State.Wars[war - 1].Started != default)
 		{
-			return (long)r.State.Wars[war - 1].Started.DayNumber * CGameState.HoursPerDay <= r.Now;
+			return CWikiRecord.HourOf(r.State.Wars[war - 1].Started) <= r.Now;
 		}
 		// A record begun before it kept wars' starts tells none: there a war begun in play is known by its countries joining
 		// it, its first row of them a joining; one whose first is a leaving, or that has none, was under way as it began.

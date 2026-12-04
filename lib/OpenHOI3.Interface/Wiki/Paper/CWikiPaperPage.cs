@@ -367,7 +367,7 @@ public static class CWikiPaperPage
 			{
 				var adopted = day.Select(row => w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")]))).ToList();
 				entries.Add((laws.Hours[day.First()], 1, Plain(w.Text("WIKI_PAPER_HOME_LAWS", "The government adopted $LAWS$.",
-					("LAWS", string.Join(", ", adopted.Take(adopted.Count - 1)) + (adopted.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + adopted[^1])))));
+					("LAWS", w.And(adopted))))));
 			}
 			foreach (var day in ministers.Where(CWikiRecord.C(ministers, "country"), code, issue.From, issue.To).Where(row => CWikiLifetime.Own(r, tag, ministers.Hours[row]))
 				.GroupBy(row => ministers.Hours[row] / CGameState.HoursPerDay))

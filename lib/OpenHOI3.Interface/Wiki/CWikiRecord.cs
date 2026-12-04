@@ -1024,7 +1024,7 @@ public sealed class CWikiRecord
 			{
 				long closes = losses.Hours[row] - 1;
 				CDate month = DateOf(closes);
-				long opens = (long)new CDate(month.Year, month.Month, 1).DayNumber * CGameState.HoursPerDay;
+				long opens = HourOf(new CDate(month.Year, month.Month, 1));
 				if (spans.Any(s => closes >= s.From && opens <= s.To) && keep(losses[row, C(losses, "unit")]))
 				{
 					var cause = (ELossCause)losses[row, C(losses, "cause")];
@@ -1584,7 +1584,23 @@ public sealed class CWikiRecord
 	/// How many days something lasted, as its dates are given: from the day of its first hour to the day of its last, both
 	/// counted - "1–9 September" is nine days, within a day one. A battle's (<see cref="BattleDays"/>) and a pocket's.
 	/// </summary>
-	public static long Days(long from, long to) => to / CGameState.HoursPerDay - from / CGameState.HoursPerDay + 1;
+	public static long Days(long from, long to) => DaysBetween(from, to) + 1;
+
+	/// <summary>The days from one hour's day to another's, as a calendar counts them: from 1 to 9 September is eight.</summary>
+	public static long DaysBetween(long from, long to) => to / CGameState.HoursPerDay - from / CGameState.HoursPerDay;
+
+	/// <summary>The first hour of a day.</summary>
+	public static long HourOf(CDate day) => (long)day.DayNumber * CGameState.HoursPerDay;
+
+	/// <summary>An hour's month, counted from the year nought: a year's twelve months, then the next's.</summary>
+	public static int MonthOf(long hour)
+	{
+		CDate d = DateOf(hour);
+		return d.Year * 12 + d.Month - 1;
+	}
+
+	/// <summary>The first hour of a month counted as <see cref="MonthOf"/> counts it.</summary>
+	public static long MonthStart(int month) => HourOf(new CDate(month / 12, month % 12 + 1, 1));
 
 	/// <summary>
 	/// A war's countries, each with its side - 1 the attackers', 2 the defenders' - and when it joined and left, -1 for

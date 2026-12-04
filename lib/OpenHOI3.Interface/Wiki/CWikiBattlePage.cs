@@ -36,12 +36,7 @@ public static class CWikiBattlePage
 		List<string> camp1 = r.CampCountries(battle, 1), camp2 = r.CampCountries(battle, 2);
 		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"); where both camps are named
 		// alike - a civil war's - by their countries' names, which tell them apart.
-		string Adj(List<string> camp, Func<string, string> word)
-		{
-			List<string> words = camp.Select(word).Distinct().ToList();
-			return words.Count == 0 ? "" : words.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), words)
-				: w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", words[0]));
-		}
+		string Adj(List<string> camp, Func<string, string> word) => w.Side(camp.Select(word));
 		string a = Adj(camp1, r.Adjective), f = Adj(camp2, r.Adjective);
 		if (a == f)
 		{
@@ -354,7 +349,7 @@ public static class CWikiBattlePage
 				}
 				items.Add(item);
 			}
-			return CWikiWarPage.AndList(w, items);
+			return w.And(items);
 		}
 		// A group's sentence; "they" where the side attacking is the one the sentence before told of.
 		string Tell(List<int> group, bool they)

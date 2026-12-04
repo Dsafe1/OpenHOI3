@@ -21,7 +21,7 @@ public static class CWikiCareer
 	public const int StreakTold = 3;
 
 	/// <summary>The first hour of a year.</summary>
-	public static long YearStart(int year) => (long)new CDate(year, 1, 1).DayNumber * CGameState.HoursPerDay;
+	public static long YearStart(int year) => CWikiRecord.HourOf(new CDate(year, 1, 1));
 
 	/// <summary>A commander's figure in a table: his own key, or "–" muted where the record has none.</summary>
 	private static List<CWikiRun> Muted() => new() { new CWikiRun("–", Muted: true) };
@@ -294,9 +294,7 @@ public static class CWikiCareer
 		var list = new CWikiList();
 		foreach (var mark in marks.OrderBy(m => m.Hour))
 		{
-			var runs = mark.Runs;
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
-			list.Items.Add(runs);
+			list.Items.Add(Capitalised(mark.Runs));
 		}
 		return list;
 	}

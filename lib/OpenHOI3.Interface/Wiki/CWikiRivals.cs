@@ -170,11 +170,10 @@ public static class CWikiRivals
 		var closest = comrades.Where(c => c.Met == together).ToList();
 		if (together >= Told && closest.Count <= TieNamed)
 		{
-			var beside = w.Runs(closest.Count == 1 ? "WIKI_COMRADE_ONE" : "WIKI_COMRADES",
+			var beside = Capitalised(w.Runs(closest.Count == 1 ? "WIKI_COMRADE_ONE" : "WIKI_COMRADES",
 				closest.Count == 1 ? "$NAME$ fought most often beside $WHO$, in $N$." : "$NAME$ fought most often beside $WHO$, in $N$ each.",
 				("NAME", subject), ("WHO", List(w, closest.Select(c => Named(r, kind, c.Id)))),
-				("N", Plain(w.Counted(together, "WIKI_N_BATTLES", "battle", "battles"))));
-			beside[0] = beside[0] with { Text = CWikiWords.Capital(beside[0].Text) };
+				("N", Plain(w.Counted(together, "WIKI_N_BATTLES", "battle", "battles")))));
 			if (told.Count > 0)
 			{
 				told.Add(CWikiRun.Plain(" "));

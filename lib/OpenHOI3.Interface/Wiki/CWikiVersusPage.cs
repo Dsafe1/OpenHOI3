@@ -70,9 +70,7 @@ public static class CWikiVersusPage
 		var B = CWikiRivals.Named(r, kind, other);
 		if (met.Count == 0)
 		{
-			var none = w.Runs("WIKI_VERSUS_NONE", "$A$ and $B$ have not met in battle in this playthrough.", ("A", A), ("B", B));
-			none[0] = none[0] with { Text = CWikiWords.Capital(none[0].Text) };
-			page.Lead.AddRange(none);
+			page.Lead.AddRange(Capitalised(w.Runs("WIKI_VERSUS_NONE", "$A$ and $B$ have not met in battle in this playthrough.", ("A", A), ("B", B))));
 			return page;
 		}
 		int won = met.Count(x => x.Result > 0), lost = met.Count(x => x.Result < 0), open = met.Count(x => !x.Over && x.Result == 0);
@@ -83,8 +81,7 @@ public static class CWikiVersusPage
 			("A", A), ("B", B), ("N", Plain(w.Counted(met.Count, "WIKI_N_BATTLES", "battle", "battles"))),
 			("FROM", Plain(w.Date(first))), ("SPAN", Plain(CWikiRecord.DateOf(first) == CWikiRecord.DateOf(last) ? w.Text("WIKI_ON_DATE", "on $DATE$", ("DATE", w.Date(first)))
 				: w.Span(first, last))));
-		lead[0] = lead[0] with { Text = CWikiWords.Capital(lead[0].Text) };
-		page.Lead.AddRange(lead);
+		page.Lead.AddRange(Capitalised(lead));
 		var parts = new List<string>();
 		if (undecided > 0)
 		{

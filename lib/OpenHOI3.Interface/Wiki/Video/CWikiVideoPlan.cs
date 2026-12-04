@@ -104,7 +104,7 @@ public sealed class CWikiVideoPlan
 			long from = Math.Clamp(s.From, began, now), to = Math.Clamp(s.To, from, now);
 			plan.From = DateText(from);
 			plan.To = DateText(to);
-			plan.DaysPerSecond = SpeedFor(Days(from, to));
+			plan.DaysPerSecond = SpeedFor((int)CWikiRecord.Days(from, to));
 		}
 		return plan;
 	}
@@ -120,9 +120,6 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>The days a second for a film of so many days: the usual eight, slower for a short one so that it lasts about <see cref="ShortFilmSeconds"/> seconds.</summary>
 	public static int SpeedFor(int days) => Math.Clamp(days / ShortFilmSeconds, 2, DefaultDaysPerSecond);
-
-	/// <summary>The days from one hour's to another's, both counted.</summary>
-	public static int Days(long from, long to) => (int)(to / CGameState.HoursPerDay - from / CGameState.HoursPerDay) + 1;
 
 	/// <summary>The view of a page's first map: its infobox's, else the first strip's or slider's in its sections; null for none.</summary>
 	public static CWikiMapView? ViewOf(CWikiPage page)
@@ -196,7 +193,7 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>A day typed into a box - <c>1939-09-01</c> or <c>1939.9.1</c> - as its first hour; null where it is no date.</summary>
 	public static long? Hour(string text) =>
-		CDate.TryParse(text.Trim().Replace('-', '.'), out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : null;
+		CDate.TryParse(text.Trim().Replace('-', '.'), out CDate date) ? CWikiRecord.HourOf(date) : null;
 
 	/// <summary>The first day a video from a save begins on where none is given (<c>video.md</c>, section 1), unless the game's day is earlier.</summary>
 	public const string SwitchFrom = "1939.9.1";
@@ -254,7 +251,7 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>The days the plan's span holds, as cut to the record: the film's frames; 0 where its days are not dates.</summary>
 	public int Frames => Hour(From) is { } from && Hour(To) is { } to && to >= from
-		? Math.Max(0, Days(Math.Max(from, RecordFrom), Math.Min(to, RecordTo)))
+		? Math.Max(0, (int)CWikiRecord.Days(Math.Max(from, RecordFrom), Math.Min(to, RecordTo)))
 		: 0;
 
 	/// <summary>

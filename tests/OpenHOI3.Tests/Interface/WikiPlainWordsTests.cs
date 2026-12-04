@@ -49,6 +49,35 @@ public class WikiPlainWordsTests
 	}
 
 	[Fact]
+	public void The_shared_words_begin_a_sentence_name_a_side_and_count_as_one_helper_each()
+	{
+		var w = new CWikiWords(Localise);
+		// A sentence's first word a capital, a name's too, and the runs given left as they were.
+		var runs = new List<CWikiRun> { CWikiRun.Plain(""), new("von Manstein", new CWikiAddress(EWikiKind.Leader, "1")), CWikiRun.Plain(" fought") };
+		Assert.Equal("Von Manstein fought", Says(CWikiLinks.Capitalised(runs)));
+		Assert.Equal("von Manstein fought", Says(runs));
+		// A side by its countries' words, each once and none empty; three or more "and allied".
+		Assert.Equal("German", w.Side(new[] { "German", "German", "" }));
+		Assert.Equal("German and Polish", w.Side(new[] { "German", "Polish" }));
+		Assert.Equal("German and allied", w.Side(new[] { "German", "Polish", "Slovak" }));
+		Assert.Equal("German, Polish and Slovak", w.And(new[] { "German", "Polish", "Slovak" }));
+		// Ordinals: words to ten, then figures with their thousands marked.
+		Assert.Equal("Third", w.Ordinal(3));
+		Assert.Equal(new[] { "1st", "2nd", "3rd", "11th", "12th", "13th", "22nd", "111th", "1,339th" },
+			new[] { 1, 2, 3, 11, 12, 13, 22, 111, 1339 }.Select(w.Numbered));
+		Assert.Equal("1,339th", w.Ordinal(1339));
+		// Tenths rounded for a share, cut for a figure that may not be overstated.
+		Assert.Equal("91.7", CWikiWords.Tenths(91_650));
+		Assert.Equal("1,212.4", CWikiWords.TenthsDown(1_212_499));
+		// Days as a calendar counts them, and months counted from the year nought.
+		Assert.Equal(9, CWikiRecord.Days(CWikiRecord.HourOf(new CDate(1939, 9, 1)), CWikiRecord.HourOf(new CDate(1939, 9, 9)) + 23));
+		Assert.Equal(8, CWikiRecord.DaysBetween(CWikiRecord.HourOf(new CDate(1939, 9, 1)) + 23, CWikiRecord.HourOf(new CDate(1939, 9, 9))));
+		int september = CWikiRecord.MonthOf(CWikiRecord.HourOf(new CDate(1939, 9, 17)));
+		Assert.Equal(1939 * 12 + 8, september);
+		Assert.Equal(CWikiRecord.HourOf(new CDate(1939, 9, 1)), CWikiRecord.MonthStart(september));
+	}
+
+	[Fact]
 	public void A_ships_type_is_the_games_word_never_put_in_lower_case()
 	{
 		var w = new CWikiWords(Localise);

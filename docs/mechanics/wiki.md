@@ -836,7 +836,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
     unity from the first month to the last ("Germany's national unity rose from 70.0% in January 1936 to 85.0% in June
     1941"; "stood at" only where the two read the same), the month dissent was highest and the month war exhaustion
     was, each where it reached a point - these to a tenth of a point, rounded half up, as *Beside the world* gives them
-    (`CWikiCountryFigures.Tenths`; until 4 December 2026 the paragraph cut its tenths and said "stood at 92.3%" of two
+    (`CWikiWords.Tenths`; until 4 December 2026 the paragraph cut its tenths and said "stood at 92.3%" of two
     months of 92.3 and 91.7, beside the table's "91.7%") - the most IC
     given to lend-lease - then charts a month a point, in whole points, each only where a line has something: national
     unity, neutrality, the threat felt from the country feared most and the most threat any country felt from it;

@@ -188,15 +188,4 @@ public static class CWikiStoriesPage
 	/// <summary>A link to the unusual articles.</summary>
 	public static List<CWikiRun> UnusualLink(CWikiWords w) =>
 		new() { new CWikiRun(w.Text("WIKI_STORIES_UNUSUAL", "Unusual articles"), new CWikiAddress(EWikiKind.Stories, CWikiStories.UnusualKey)) };
-
-	private static List<CWikiRun> Capitalised(List<CWikiRun> runs)
-	{
-		// Words of ours begin with a capital; a name keeps its own ("von Briesen").
-		int first = runs.FindIndex(run => run.Text.Length > 0);
-		if (first >= 0 && runs[first].Link is null)
-		{
-			runs[first] = runs[first] with { Text = CWikiWords.Capital(runs[first].Text) };
-		}
-		return runs;
-	}
 }

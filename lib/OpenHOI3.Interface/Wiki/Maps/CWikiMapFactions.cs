@@ -19,7 +19,8 @@ public static class CWikiMapFactions
 	/// <summary>The colours a second side takes where the first has its own, in order.</summary>
 	private static readonly (byte R, byte G, byte B)[] Instead =
 	{
-		CWikiVideoSides.OthersColour, (32, 82, 200), (196, 32, 32), (132, 132, 138), (46, 140, 80), (130, 70, 160),
+		CWikiVideoSides.OthersColour, CWikiVideoSides.AlliesColour, CWikiVideoSides.CominternColour, CWikiVideoSides.AxisColour,
+		CWikiVideoSides.Spare[0], CWikiVideoSides.Spare[1],
 	};
 
 	/// <summary>

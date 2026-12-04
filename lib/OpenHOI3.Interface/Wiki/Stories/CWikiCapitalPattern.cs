@@ -74,16 +74,5 @@ public sealed class CWikiCapitalPattern : CWikiStoryPattern
 		return found.OrderBy(s => s.Hour).ToList();
 	}
 
-	private static List<CWikiRun> Capitalised(List<CWikiRun> runs)
-	{
-		var copy = runs.ToList();
-		int first = copy.FindIndex(run => run.Text.Length > 0);
-		if (first >= 0)
-		{
-			copy[first] = copy[first] with { Text = CWikiWords.Capital(copy[first].Text) };
-		}
-		return copy;
-	}
-
 	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Province };
 }

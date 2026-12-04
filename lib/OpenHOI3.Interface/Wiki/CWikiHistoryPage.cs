@@ -71,7 +71,7 @@ public static class CWikiHistoryPage
 				}
 				compare.Add(new CWikiRun(w.Text("WIKI_HISTORY_CUR", "cur"), CWikiComparePage.Address(end, today, subject)));
 			}
-			long first = (long)new CDate(list[i] / 12, list[i] % 12 + 1, 1).DayNumber * CGameState.HoursPerDay;
+			long first = CWikiRecord.MonthStart(list[i]);
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				new() { new CWikiRun(CWikiWords.MonthYear(w, first), at) },

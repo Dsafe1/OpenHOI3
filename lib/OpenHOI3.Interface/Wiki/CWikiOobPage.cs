@@ -149,9 +149,7 @@ public static class CWikiOobPage
 				default: headquarters++; break;
 			}
 		}
-		List<CWikiRun> named = r.TakesThe(tag)
-			? Join(Plain(CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " "), new() { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) })
-			: new() { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) };
+		List<CWikiRun> named = Capitalised(Prose(r, tag));
 		var now = Kinds(w, headquarters, divisions, fleets, wings);
 		int lentOut = Lent(country).Count;
 		string lent = lentOut > 0

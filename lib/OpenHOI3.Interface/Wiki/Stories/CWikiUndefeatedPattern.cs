@@ -65,7 +65,7 @@ public sealed class CWikiUndefeatedPattern : CWikiStoryPattern
 			Hour = goneAt,
 			Province = r.Eng(last).Province,
 		};
-		long after = CWikiStoryFacts.DaysBetween(r.BattleEnd(last), goneAt);
+		long after = CWikiRecord.DaysBetween(r.BattleEnd(last), goneAt);
 		story.Hook.AddRange(w.Runs(inIt ? "WIKI_STORY_UNDEFEATED_HOOK_IN" : "WIKI_STORY_UNDEFEATED_HOOK",
 			inIt ? "$UNIT$ $TOLD$ before the $BATTLE$, in which it was $WHY$"
 				: "$UNIT$ $TOLD$ before losing the $BATTLE$, and was $WHY$ $AFTER$",

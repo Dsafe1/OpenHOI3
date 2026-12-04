@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -200,21 +201,37 @@ public sealed class CWikiWords
 		return text.ToString();
 	}
 
+	/// <summary>
+	/// A side named by its countries' words - their adjectives, or their names where two sides' adjectives are alike - each
+	/// once and none empty: "German", "German and Slovak", "German and allied".
+	/// </summary>
+	public string Side(IEnumerable<string> words)
+	{
+		List<string> all = words.Where(word => word.Length > 0).Distinct().ToList();
+		return all.Count == 0 ? "" : all.Count <= 2 ? string.Join(Text("WIKI_LIST_AND", " and "), all)
+			: Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", all[0]));
+	}
+
 	/// <summary>The article before a word in English: "an" before a vowel's sound as its first letter shows it, else "a".</summary>
 	public string A(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? Text("WIKI_AN", "an") : Text("WIKI_A", "a");
 
 	private static readonly string[] Ordinals = { "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth" };
 
-	/// <summary>"First", "Second" ... "Tenth", then "11th".</summary>
-	public string Ordinal(int n)
+	/// <summary>"First", "Second" ... "Tenth", then "11th" (<see cref="Numbered"/>).</summary>
+	public string Ordinal(int n) => n >= 1 && n <= Ordinals.Length ? Text($"WIKI_ORDINAL_{n}", Ordinals[n - 1]) : Numbered(n);
+
+	/// <summary>An ordinal in figures, as a rank is written: "1st", "2nd", "11th", "23rd", "1,339th".</summary>
+	public string Numbered(int n)
 	{
-		if (n >= 1 && n <= Ordinals.Length)
-		{
-			return Text($"WIKI_ORDINAL_{n}", Ordinals[n - 1]);
-		}
 		string suffix = (n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
-		return Text("WIKI_ORDINAL_N", "$N$" + suffix, ("N", n.ToString(CultureInfo.InvariantCulture)));
+		return Text("WIKI_ORDINAL_N", "$N$" + suffix, ("N", Figure(n)));
 	}
+
+	/// <summary>Thousandths of a point to the nearest tenth, none below nought: "91.7" for 91,650.</summary>
+	public static string Tenths(long thousandths) => ((Math.Max(0, thousandths) + 50) / 100 / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
+
+	/// <summary>Thousandths of a point to the tenth below, in figures: "1,212.4" for 1,212,499.</summary>
+	public static string TenthsDown(long thousandths) => $"{Figure(thousandths / 1000)}.{thousandths % 1000 / 100}";
 
 	/// <summary>Men as a short figure, rounded to the nearest: 150,950 is "151k", 1,580,000 "1.6M", 2,000,000 "2M".</summary>
 	public static string Short(long value)

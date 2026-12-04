@@ -109,11 +109,7 @@ public static class CWikiBattleTrivia
 		List<CWikiRun> Whose((char Kind, string Id) s) => s.Kind == 'L'
 			? w.Runs("WIKI_POSSESSIVE_RUNS", "$NAME$'s", ("NAME", Leader(r, int.Parse(s.Id, CultureInfo.InvariantCulture))))
 			: Join(Plain(w.Text("WIKI_THE", "the") + " "), w.Runs("WIKI_POSSESSIVE_RUNS", "$NAME$'s", ("NAME", Unit(r, int.Parse(s.Id, CultureInfo.InvariantCulture)))));
-		void Item(List<CWikiRun> runs)
-		{
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
-			list.Items.Add(runs);
-		}
+		void Item(List<CWikiRun> runs) => list.Items.Add(Capitalised(runs));
 
 		// The runs it ended.
 		foreach (var s in subjects)

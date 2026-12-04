@@ -52,7 +52,7 @@ public sealed class CWikiReturnPattern : CWikiStoryPattern
 				{
 					continue;
 				}
-				long days = CWikiStoryFacts.DaysBetween(control[lost].Hour, taken[back].Hour);
+				long days = CWikiRecord.DaysBetween(control[lost].Hour, taken[back].Hour);
 				if (days < LeastDays)
 				{
 					continue;

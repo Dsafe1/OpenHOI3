@@ -87,12 +87,7 @@ public static class CWikiMainPage
 			List<string> one = r.CampCountries(featured, 1), other = r.CampCountries(featured, 2);
 			// The victory as the battle's own page words its result: the winning camp by its countries' adjectives, each once -
 			// by their names where both camps' are alike - and its grade, "Decisive" and "Close" lower-cased mid-sentence.
-			string Adj(List<string> camp, Func<string, string> word)
-			{
-				List<string> words = camp.Select(word).Distinct().ToList();
-				return words.Count == 0 ? "" : words.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), words)
-					: w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", words[0]));
-			}
+			string Adj(List<string> camp, Func<string, string> word) => w.Side(camp.Select(word));
 			bool alike = Adj(one, r.Adjective) == Adj(other, r.Adjective);
 			string winner = victor == 0 ? "" : Adj(victor == 1 ? one : other, alike ? r.Country : r.Adjective);
 			string result = victor == 0 ? "" : CWikiBattleGrade.Result(r, featured, winner);
@@ -314,16 +309,6 @@ public static class CWikiMainPage
 	{
 		var d = CWikiRecord.DateOf(hour);
 		return w.Text("WIKI_DAY_MON", "$DAY$ $MON$", ("DAY", d.Day.ToString()), ("MON", w.ShortMonth(d.Month)));
-	}
-
-	/// <summary>Runs that begin a sentence, their first letter a capital: "The United Kingdom was annexed…".</summary>
-	private static List<CWikiRun> Capitalised(List<CWikiRun> runs)
-	{
-		if (runs.Count > 0)
-		{
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
-		}
-		return runs;
 	}
 
 	/// <summary>

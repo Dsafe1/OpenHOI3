@@ -150,7 +150,7 @@ public static class CWikiLeadersPage
 			return;
 		}
 		CWikiWords w = r.Words;
-		command = new() { new CWikiRun(w.Text("WIKI_LEADER_FROM", "From $DATE$", ("DATE", w.ShortDate((long)day.DayNumber * CGameState.HoursPerDay))), Muted: true) };
+		command = new() { new CWikiRun(w.Text("WIKI_LEADER_FROM", "From $DATE$", ("DATE", w.ShortDate(CWikiRecord.HourOf(day)))), Muted: true) };
 		commandKey += $" 1{day.Year:D4}{day.Month:D2}{day.Day:D2}";
 	}
 }

@@ -305,7 +305,7 @@ public static class CWikiEventPage
 			if (e.Options.Count > 1 && f.Option >= 0 && f.Option < e.Options.Count)
 			{
 				List<CWikiRun> option = Plain("“" + OptionName(r, e, f.Option, firings) + "”");
-				List<CWikiRun> who = f.Country.Length > 0 ? Opening(Prose(r, f.Country)) : Plain(w.Text("WIKI_EVENT_ITS_COUNTRY", "Its country"));
+				List<CWikiRun> who = f.Country.Length > 0 ? Capitalised(Prose(r, f.Country)) : Plain(w.Text("WIKI_EVENT_ITS_COUNTRY", "Its country"));
 				page.Lead.AddRange(f.By switch
 				{
 					EEventAnswerer.Ai => w.Runs("WIKI_EVENT_CHOSE_AI", "$C$, run by the AI, chose $OPTION$.", ("C", who), ("OPTION", option)),
@@ -400,10 +400,6 @@ public static class CWikiEventPage
 		}
 		return sources;
 	}
-
-	/// <summary>Runs that open a sentence: "The United Kingdom", its "the" a capital.</summary>
-	private static List<CWikiRun> Opening(List<CWikiRun> runs) =>
-		runs.Count > 0 && runs[0].Link is null ? runs.Select((x, i) => i == 0 ? x with { Text = CWikiWords.Capital(x.Text) } : x).ToList() : runs;
 
 	private static List<CWikiRun> Quoted(List<CWikiRun> runs) => Join(Plain("“"), runs, Plain("”"));
 

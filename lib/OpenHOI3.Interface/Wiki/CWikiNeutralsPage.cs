@@ -74,7 +74,6 @@ public static class CWikiNeutralsPage
 		if (peace.Count > 0)
 		{
 			// Thousandths of a point to the nearest tenth, a half up.
-			static string Points(long thousandths) => ((Math.Max(0, thousandths) + 50) / 100 / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 			var table = new CWikiTable { Sortable = true, Cap = 25 };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_ALLIANCE", "Alliance"), false),
 				(w.Text("WIKI_COL_NEUTRALITY_FROM", "Neutrality, $DATE$", ("DATE", CWikiWords.MonthYear(w, months.Hours[0]))), true),
@@ -87,8 +86,8 @@ public static class CWikiNeutralsPage
 				bool fromFirst = months.Hours[first] == months.Hours[0];
 				long n0 = months[first, CWikiRecord.C(months, "neutrality")], n1 = months[last, CWikiRecord.C(months, "neutrality")];
 				string status = Holds(tag) ? w.Text("WIKI_STATUS_HOLDS_LAND", "Holds land") : w.Text("WIKI_STATUS_GONE", "Holds no land");
-				table.Rows.Add((new List<List<CWikiRun>> { Country(r, tag), Plain(alliance), Plain(fromFirst ? Points(n0) : "–"),
-					Plain(Points(n1) + " (" + CWikiWords.MonthYear(w, months.Hours[last]) + ")"), Plain(status) }, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Country(r, tag), Plain(alliance), Plain(fromFirst ? CWikiWords.Tenths(n0) : "–"),
+					Plain(CWikiWords.Tenths(n1) + " (" + CWikiWords.MonthYear(w, months.Hours[last]) + ")"), Plain(status) }, false));
 				table.Keys.Add(new IComparable[] { r.Country(tag), alliance, fromFirst ? n0 : -1, n1, status });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_NEVER_AT_WAR", "Never at war"));

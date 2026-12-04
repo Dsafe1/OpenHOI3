@@ -130,7 +130,7 @@ public static class CWikiOffices
 
 	/// <summary>A term's days, from the day it began to the day it ended or today; null for one held as the record began.</summary>
 	public static long? Days(CWikiRecord r, CWikiTerm term) => FromStart(r, term.From) ? null
-		: (term.To < 0 ? r.Now : term.To) / OpenHOI3.Sim.CGameState.HoursPerDay - term.From / OpenHOI3.Sim.CGameState.HoursPerDay;
+		: CWikiRecord.DaysBetween(term.From, term.To < 0 ? r.Now : term.To);
 
 	/// <summary>A term's start in a table's cell: "Start", or the day.</summary>
 	public static string FromCell(CWikiRecord r, long from) => FromStart(r, from) ? r.Words.Text("WIKI_START_CAP", "Start") : r.Words.ShortDate(from);

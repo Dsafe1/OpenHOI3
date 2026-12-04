@@ -129,12 +129,7 @@ public static class CWikiOpposingForces
 			}
 			cells.Add(lines.Count > 0 ? lines : Plain("–"));
 		}
-		string Camp(int camp)
-		{
-			var tags = r.CampCountries(battle, camp);
-			var words = tags.Select(r.Adjective).Distinct().ToList();
-			return words.Count == 0 ? "" : words.Count <= 2 ? string.Join(w.Text("WIKI_LIST_AND", " and "), words) : w.Text("WIKI_ADJ_AND_ALLIED", "$ADJ$ and allied", ("ADJ", words[0]));
-		}
+		string Camp(int camp) => w.Side(r.CampCountries(battle, camp).Select(r.Adjective));
 		string a = Camp(1), b = Camp(2);
 		if (a == b)
 		{

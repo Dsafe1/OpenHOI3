@@ -34,22 +34,32 @@ public static class CWikiLinks
 			? new() { new CWikiRun(m!.Name, CWikiMinisterPage.Address(tag, minister)) }
 			: new() { CWikiRun.Plain($"#{minister}") };
 
+	/// <summary>A country's name as a link with no flag, and no "the".</summary>
+	public static List<CWikiRun> CountryName(CWikiRecord r, string tag) => new() { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) };
+
 	/// <summary>A country as running text names it: a link with no flag, "the" before a name that takes one.</summary>
 	public static List<CWikiRun> Prose(CWikiRecord r, string tag) => string.IsNullOrEmpty(tag)
 		? new List<CWikiRun>()
-		: r.TakesThe(tag)
-			? new List<CWikiRun> { CWikiRun.Plain(r.Words.Text("WIKI_THE", "the") + " "), new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) }
-			: new List<CWikiRun> { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) };
+		: r.TakesThe(tag) ? Join(Plain(r.Words.Text("WIKI_THE", "the") + " "), CountryName(r, tag)) : CountryName(r, tag);
 
-	/// <summary>Runs that begin a sentence, their first letter a capital: "The Spanish Republic was the first".</summary>
+	/// <summary>
+	/// Runs that begin a sentence, the first letter of their first words a capital: "The Spanish Republic was the first" -
+	/// a name's too, as English begins a sentence with one: "Von Manstein fought most often beside Böhme". The runs given are
+	/// left as they were.
+	/// </summary>
 	public static List<CWikiRun> Capitalised(List<CWikiRun> runs)
 	{
-		if (runs.Count > 0)
+		var copy = runs.ToList();
+		int first = copy.FindIndex(run => run.Text.Length > 0);
+		if (first >= 0)
 		{
-			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
+			copy[first] = copy[first] with { Text = CWikiWords.Capital(copy[first].Text) };
 		}
-		return runs;
+		return copy;
 	}
+
+	/// <summary>Runs in bold, as a timeline marks what stands out.</summary>
+	public static List<CWikiRun> Strong(List<CWikiRun> runs) => runs.Select(x => x with { Bold = true }).ToList();
 
 	public static List<CWikiRun> Plain(string text) => new() { CWikiRun.Plain(text) };
 

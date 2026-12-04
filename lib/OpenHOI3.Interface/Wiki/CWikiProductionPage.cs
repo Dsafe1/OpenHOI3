@@ -75,12 +75,7 @@ public static class CWikiProductionPage
 			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_LEAD", "In this playthrough the world's factories have delivered $WHAT$, the first on $DATE$. ",
 				("DATE", Plain(w.Date(delivered[0].Hour))), ("WHAT", List(w, kinds))));
 			// A sentence's first word: "The Soviet Union built the most".
-			var builder = Prose(r, most);
-			if (builder.Count > 1 && builder[0].Link is null)
-			{
-				builder[0] = builder[0] with { Text = CWikiWords.Capital(builder[0].Text) };
-			}
-			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_MOST", "$C$ built the most, $N$ of them.", ("C", builder),
+			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_MOST", "$C$ built the most, $N$ of them.", ("C", Capitalised(Prose(r, most))),
 				("N", Plain(w.Count(delivered.Count(d => d.Tag == most))))));
 		}
 		else

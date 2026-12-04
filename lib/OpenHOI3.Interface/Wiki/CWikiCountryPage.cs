@@ -492,7 +492,6 @@ public static class CWikiCountryPage
 		CPlaythroughTable laws = r.T("law"), ministers = r.T("minister"), overlords = r.T("overlord");
 		const int Standing = 0, Event = 1, Decision = 2, Law = 3, Appointment = 4;
 		var history = new List<(long Hour, int Order, List<CWikiRun> Runs, string? Detail)>();
-		static List<CWikiRun> Strong(List<CWikiRun> runs) => runs.Select(x => x with { Bold = true }).ToList();
 		static long Day(long hour) => hour / OpenHOI3.Sim.CGameState.HoursPerDay;
 
 		foreach (int row in sides.Where(CWikiRecord.C(sides, "country"), code))
@@ -734,7 +733,6 @@ public static class CWikiCountryPage
 		long V(int row, string column) => months[row, C(column)];
 		static long Whole(long thousandths) => (thousandths + 500) / 1000;
 		// To a tenth of a point, rounded, as the table beside the world gives them.
-		static string Points(long thousandths) => CWikiCountryFigures.Tenths(thousandths);
 		int Day(int row) => (int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay);
 		var section = new CWikiSection(w.Text("WIKI_STAT_HOME_FRONT", "Home front"));
 
@@ -743,22 +741,22 @@ public static class CWikiCountryPage
 		var told = new List<string>();
 		long unity0 = V(rows[0], "unity"), unity1 = V(rows[^1], "unity");
 		string from = CWikiWords.MonthYear(w, months.Hours[rows[0]]), to = CWikiWords.MonthYear(w, months.Hours[rows[^1]]);
-		told.Add(Points(unity0) == Points(unity1)
-			? w.Text("WIKI_HOME_UNITY_HELD", "$NAME$'s national unity stood at $U$% from $FROM$ to $TO$.", ("NAME", subject), ("U", Points(unity0)), ("FROM", from), ("TO", to))
+		told.Add(CWikiWords.Tenths(unity0) == CWikiWords.Tenths(unity1)
+			? w.Text("WIKI_HOME_UNITY_HELD", "$NAME$'s national unity stood at $U$% from $FROM$ to $TO$.", ("NAME", subject), ("U", CWikiWords.Tenths(unity0)), ("FROM", from), ("TO", to))
 			: w.Text("WIKI_HOME_UNITY", "$NAME$'s national unity $MOVED$ from $U$% in $FROM$ to $U2$% in $TO$.", ("NAME", subject),
-				("MOVED", unity1 > unity0 ? w.Text("WIKI_ROSE", "rose") : w.Text("WIKI_FELL", "fell")), ("U", Points(unity0)), ("FROM", from),
-				("U2", Points(unity1)), ("TO", to)));
+				("MOVED", unity1 > unity0 ? w.Text("WIKI_ROSE", "rose") : w.Text("WIKI_FELL", "fell")), ("U", CWikiWords.Tenths(unity0)), ("FROM", from),
+				("U2", CWikiWords.Tenths(unity1)), ("TO", to)));
 		int Peak(string column) => rows.OrderByDescending(row => V(row, column)).ThenBy(row => row).First();
 		int dissent = Peak("dissent"), exhaustion = Peak("war_exhaustion"), lent = Peak("ic_lend_lease");
 		if (V(dissent, "dissent") >= 1000)
 		{
 			told.Add(w.Text("WIKI_HOME_DISSENT", "Dissent was highest in $MONTH$, at $D$%.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[dissent])),
-				("D", Points(V(dissent, "dissent")))));
+				("D", CWikiWords.Tenths(V(dissent, "dissent")))));
 		}
 		if (V(exhaustion, "war_exhaustion") >= 1000)
 		{
 			told.Add(w.Text("WIKI_HOME_EXHAUSTION", "War exhaustion was highest in $MONTH$, at $E$.", ("MONTH", CWikiWords.MonthYear(w, months.Hours[exhaustion])),
-				("E", Points(V(exhaustion, "war_exhaustion")))));
+				("E", CWikiWords.Tenths(V(exhaustion, "war_exhaustion")))));
 		}
 		long lentIc = V(lent, "ic_lend_lease") * V(lent, "ic") / 1000;
 		if (lentIc > 0)

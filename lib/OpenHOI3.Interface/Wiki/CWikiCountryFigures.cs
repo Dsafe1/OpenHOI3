@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
@@ -18,7 +17,6 @@ public static class CWikiCountryFigures
 	/// A figure kept in thousandths of a point - national unity, dissent, war exhaustion - to a tenth, rounded half up, as
 	/// both this table and the home front give it: 91.7.
 	/// </summary>
-	public static string Tenths(long thousandths) => ((Math.Max(0, thousandths) + 50) / 100 / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
 
 	public static void Add(CWikiRecord r, CWikiPage page, string tag)
 	{
@@ -48,7 +46,7 @@ public static class CWikiCountryFigures
 				men[owner] += units[row, CWikiRecord.C(units, "strength")];
 			}
 		}
-		static string Points(long thousandths) => Tenths(thousandths) + "%";
+		static string Points(long thousandths) => CWikiWords.Tenths(thousandths) + "%";
 		var figures = new List<(string Label, Func<string, long> Of, Func<long, string> Say)>
 		{
 			(w.Text("WIKI_FIGURE_IC", "Industrial capacity"), t => months[rows[t], CWikiRecord.C(months, "ic")], v => CWikiWords.Figure(v)),
@@ -66,7 +64,7 @@ public static class CWikiCountryFigures
 			int rank = 1 + all.Count(x => x.Value > mine);
 			bool shared = all.Count(x => x.Value == mine) > 1;
 			string place = w.Text(shared ? "WIKI_RANK_SHARED" : "WIKI_RANK_OF", shared ? "$RANK$ of $N$, shared" : "$RANK$ of $N$",
-				("RANK", Ranked(rank)), ("N", CWikiWords.Figure(all.Count)));
+				("RANK", w.Numbered(rank)), ("N", CWikiWords.Figure(all.Count)));
 			var top = all[0];
 			// Of equals at the foot, too, the first by name.
 			var bottom = all.First(x => x.Value == all[^1].Value);
@@ -81,12 +79,5 @@ public static class CWikiCountryFigures
 				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(rows.Count))),
 		});
 		page.Statistics.Add(section);
-	}
-
-	/// <summary>A rank as English writes it: "1st", "2nd", "11th", "23rd".</summary>
-	public static string Ranked(int n)
-	{
-		string suffix = (n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
-		return n.ToString(CultureInfo.InvariantCulture) + suffix;
 	}
 }

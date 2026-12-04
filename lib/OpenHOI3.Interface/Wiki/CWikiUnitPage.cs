@@ -1565,11 +1565,8 @@ public static class CWikiUnitPage
 	/// <summary>Whether all a fight's fire could hit is troops: a bomber's on land units (<c>CBomberFire.CollectTargets</c>).</summary>
 	private static bool AtTroops(ECombatKind kind, int side) => kind == ECombatKind.LandBombing && side == 1;
 
-	/// <summary>Thousandths of a point to a tenth of one: "212.4".</summary>
-	private static string Tenths(long thousandths) => $"{CWikiWords.Figure(thousandths / 1000)}.{thousandths % 1000 / 100}";
-
 	/// <summary>Points of strength to a tenth as a cell gives them, a dash for under a tenth.</summary>
-	private static string PointsCell(long thousandths) => thousandths >= 100 ? Tenths(thousandths) : "–";
+	private static string PointsCell(long thousandths) => thousandths >= 100 ? CWikiWords.TenthsDown(thousandths) : "–";
 
 	/// <summary>
 	/// What the unit's fire took off the enemy in air battles, bombings and naval battles (<c>battle_unit</c>'s dealt, which
@@ -1632,7 +1629,7 @@ public static class CWikiUnitPage
 		var said = new List<string>();
 		if (aircraft >= 100)
 		{
-			string shotDown = w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", Tenths(aircraft)));
+			string shotDown = w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.TenthsDown(aircraft)));
 			said.Add(w.Text("WIKI_DEALT_AIRCRAFT", "shot down $N$ in $B$", ("N", shotDown), ("B", w.Counted(aircraftBattles.Count, "WIKI_N_FIGHTS", "fight", "fights"))));
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SHOT_DOWN", "Shot down"), Value = Plain(shotDown) });
 		}
@@ -1844,7 +1841,7 @@ public static class CWikiUnitPage
 		foreach (var t in byTarget)
 		{
 			string amount = t.Kind == EBombingDamage.Building
-				? w.Text("WIKI_N_LEVELS", "$N$ levels", ("N", Tenths(t.Damage)))
+				? w.Text("WIKI_N_LEVELS", "$N$ levels", ("N", CWikiWords.TenthsDown(t.Damage)))
 				: CWikiWords.Figure(t.Damage / 1000);
 			targets.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(TargetName(w, t.Kind, t.Target))), Plain(amount) }, false));
 		}

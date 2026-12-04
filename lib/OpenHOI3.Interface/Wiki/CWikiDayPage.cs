@@ -78,9 +78,6 @@ public static class CWikiDayPage
 		page.Hatnotes.Add(near);
 
 		var entries = new List<(long Hour, List<CWikiRun> Runs)>();
-		static List<CWikiRun> Strong(List<CWikiRun> runs) => runs.Select(x => x with { Bold = true }).ToList();
-		static List<CWikiRun> Capital(List<CWikiRun> runs) => runs.Count > 0 && runs[0].Link is null && runs[0].Flag is null
-			? runs.Take(1).Select(x => x with { Text = CWikiWords.Capital(x.Text) }).Concat(runs.Skip(1)).ToList() : runs;
 		IEnumerable<int> Rows(CPlaythroughTable t)
 		{
 			for (int row = t.FirstAtOrAfter(from); row < t.Count && t.Hours[row] <= to; row++)
@@ -113,18 +110,18 @@ public static class CWikiDayPage
 			var countries = joiners.Select(t => Prose(r, t)).ToList();
 			// The side named by who began the war on it while it was still in it, else by the first of it still in it then.
 			string lead = CWikiWarPage.SideLeader(r, group.Key.War, group.Key.Attacking ? 1 : 2, group.Key.Hour, joiners);
-			entries.Add((group.Key.Hour, Capital(lead.Length > 0
+			entries.Add((group.Key.Hour, Capitalised(lead.Length > 0
 				? w.Runs("WIKI_DAY_JOINED_WAR_SIDE", "$C$ joined the $WAR$ on $LEAD$'s side.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War)), ("LEAD", Prose(r, lead)))
 				: w.Runs("WIKI_DAY_JOINED_WAR", "$C$ joined the $WAR$.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War))))));
 		}
 		foreach (int row in Rows(surrender))
 		{
-			entries.Add((surrender.Hours[row], Strong(Capital(w.Runs("WIKI_DAY_SURRENDERED", "$C$ surrendered to $BY$.",
+			entries.Add((surrender.Hours[row], Strong(Capitalised(w.Runs("WIKI_DAY_SURRENDERED", "$C$ surrendered to $BY$.",
 				("C", Prose(r, r.Text(surrender[row, CWikiRecord.C(surrender, "country")]))), ("BY", Prose(r, r.Text(surrender[row, CWikiRecord.C(surrender, "to")]))))))));
 		}
 		foreach (int row in Rows(annexed))
 		{
-			entries.Add((annexed.Hours[row], Strong(Capital(w.Runs("WIKI_NEWS_ANNEXED", "$C$ was annexed by $BY$.",
+			entries.Add((annexed.Hours[row], Strong(Capitalised(w.Runs("WIKI_NEWS_ANNEXED", "$C$ was annexed by $BY$.",
 				("C", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "country")]))), ("BY", Prose(r, r.Text(annexed[row, CWikiRecord.C(annexed, "by")]))))))));
 		}
 		foreach (int row in Rows(ended))
@@ -152,7 +149,7 @@ public static class CWikiDayPage
 				continue;
 			}
 			formed++;
-			entries.Add((at, Capital(w.Runs("WIKI_DAY_POCKET", "$N$ of $C$ were encircled in the $POCKET$.",
+			entries.Add((at, Capitalised(w.Runs("WIKI_DAY_POCKET", "$N$ of $C$ were encircled in the $POCKET$.",
 				("N", Plain(w.Counted(pockets[row, CWikiRecord.C(pockets, "men")], "WIKI_N_MEN", "man", "men"))), ("C", Prose(r, r.Text(pockets[row, CWikiRecord.C(pockets, "country")]))),
 				("POCKET", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pockets[row, CWikiRecord.C(pockets, "pocket")].ToString(CultureInfo.InvariantCulture))) })))));
 		}
@@ -164,7 +161,7 @@ public static class CWikiDayPage
 			{
 				continue;
 			}
-			entries.Add((pocketEnds.Hours[row], Capital(w.Runs("WIKI_DAY_POCKET_ENDED", "The $POCKET$ came to an end: $FATE$.",
+			entries.Add((pocketEnds.Hours[row], Capitalised(w.Runs("WIKI_DAY_POCKET_ENDED", "The $POCKET$ came to an end: $FATE$.",
 				("POCKET", new List<CWikiRun> { new(CWikiPocketPage.Name(r, start), new CWikiAddress(EWikiKind.Pocket, pocket.ToString(CultureInfo.InvariantCulture))) }),
 				("FATE", Plain(CWikiPocketPage.Fate(w, pocketEnds[row, CWikiRecord.C(pocketEnds, "outcome")])))))));
 		}
@@ -224,7 +221,7 @@ public static class CWikiDayPage
 			? w.Text("WIKI_DAY_LEAD_TODAY", "$DATE$ is the day the playthrough has reached.", ("DATE", w.Date(date)))
 			: day == first
 				? w.Text("WIKI_DAY_LEAD_FIRST", "$DATE$ was the first day of the playthrough.", ("DATE", w.Date(date)))
-				: w.Text("WIKI_DAY_LEAD", "$DATE$ was the $NTH$ day of the playthrough.", ("DATE", w.Date(date)), ("NTH", Nth(w, day - first + 1)))));
+				: w.Text("WIKI_DAY_LEAD", "$DATE$ was the $NTH$ day of the playthrough.", ("DATE", w.Date(date)), ("NTH", w.Ordinal(day - first + 1).ToLowerInvariant()))));
 		var clauses = new List<string>();
 		if (warsBegun > 0)
 		{
@@ -258,7 +255,7 @@ public static class CWikiDayPage
 		if (clauses.Count > 0)
 		{
 			page.Lead.Add(CWikiRun.Plain(" " + CWikiWords.Capital(w.Text(today ? "WIKI_DAY_SAW_TODAY" : "WIKI_YEAR_SAW", today ? "So far it has seen $WHAT$." : "It saw $WHAT$.",
-				("WHAT", CWikiWarPage.AndList(w, clauses))))));
+				("WHAT", w.And(clauses))))));
 		}
 		else if (entries.Count == 0 && over.Count == 0)
 		{
@@ -367,17 +364,5 @@ public static class CWikiDayPage
 		var shown = names.Take(Named).ToList();
 		shown.Add(Plain(w.Counted(names.Count - Named, "WIKI_N_OTHERS", "other", "others")));
 		return List(w, shown);
-	}
-
-	/// <summary>A day's place in the playthrough: "first" to "tenth", then "11th", "1,339th".</summary>
-	private static string Nth(CWikiWords w, int n)
-	{
-		if (n <= 10)
-		{
-			return w.Ordinal(n).ToLowerInvariant();
-		}
-		int last = n % 10, tens = n % 100;
-		string suffix = tens is >= 11 and <= 13 ? "th" : last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th";
-		return w.Text("WIKI_ORDINAL_N", "$N$" + suffix, ("N", CWikiWords.Figure(n)));
 	}
 }
