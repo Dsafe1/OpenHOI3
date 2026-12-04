@@ -80,7 +80,7 @@ public sealed partial class CWikiWindow
 		void TabWord(string word, bool shown, CWikiAddress target)
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
-			ImGui.TextColored(shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour, word);
+			Coloured(shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour, word);
 			if (shown)
 			{
 				Vec2 size = ImGui.GetItemRectSize();

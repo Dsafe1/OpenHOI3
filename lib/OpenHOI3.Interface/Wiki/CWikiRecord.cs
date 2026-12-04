@@ -295,7 +295,6 @@ public sealed class CWikiRecord
 		return _brigades.TryGetValue(id, out var b) ? b : ("", "");
 	}
 
-	/// <summary>A ship's name, or its type's where the record has no name.</summary>
 	/// <summary>
 	/// Whether a type is a ship's, and whether its unit file marks it a capital ship (<c>capital = yes</c>); null for a type
 	/// that is no ship's or that the game does not know.
@@ -303,6 +302,7 @@ public sealed class CWikiRecord
 	public bool? CapitalShip(string type) =>
 		State.SubUnitTypes.TryGetValue(type, out CSubUnitType? t) && t.Branch == EUnitBranch.Naval ? t.Flag("capital") : null;
 
+	/// <summary>A ship's name, or its type's where the record has no name.</summary>
 	public string ShipName(int id)
 	{
 		(string name, string type) = Brigade(id);
@@ -753,6 +753,9 @@ public sealed class CWikiRecord
 		}
 	}
 
+	/// <summary>Every country's capital and original capital, as the game holds them now: for <see cref="Name"/>, battle by battle.</summary>
+	private HashSet<int>? _capitals;
+
 	/// <summary>
 	/// A battle's name before it is numbered. Taken: the province passed to the attackers' camp during the battle or two
 	/// days after, and they won - a capital or a great city (10 victory points) falls, a province taken by a country with a
@@ -760,9 +763,6 @@ public sealed class CWikiRecord
 	/// attacking in three of four). A defence: a place held through most of five or more assaults. Thresholds judged on
 	/// the game's pace, whose engagements last days, not weeks.
 	/// </summary>
-	/// <summary>Every country's capital and original capital, as the game holds them now: for <see cref="Name"/>, battle by battle.</summary>
-	private HashSet<int>? _capitals;
-
 	private string Name(int battle)
 	{
 		CEngagement first = _engagements![battle];

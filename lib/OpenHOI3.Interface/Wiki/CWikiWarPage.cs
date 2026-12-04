@@ -408,8 +408,6 @@ public static class CWikiWarPage
 	public static string MenText(CWikiWords w, long men) => men == 1 ? w.Text("WIKI_N_MEN_ONE", "$N$ man", ("N", "1"))
 		: w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men)));
 
-	/// <summary>Words in a list: "A, B and C".</summary>
-
 	/// <summary>
 	/// Battles counted by where they were fought, only the places there were any: "two battles on land", "23 battles, 16 of
 	/// them on land and 7 in the air". At sea is a naval battle; an air battle or any bombing is in the air.

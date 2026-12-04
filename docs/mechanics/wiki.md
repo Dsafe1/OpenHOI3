@@ -1780,7 +1780,8 @@ and what is typed into the address box - any of which may hold a `%`: a tab's ca
 arguments never passed and took the program down, and an order of battle's "strength 85%, organisation 62" was a
 format too. So the window calls none of the four: every text goes through four helpers of its own - coloured,
 disabled, wrapped and a tooltip - that draw it with `TextUnformatted`, which a search of the window's files, `CWikiWindow*.cs`, confirms (found in
-review, 2026-12-02). `TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
+review, 2026-12-02; the talk tabs' "Article" and "Talk", a mod's localisation, went through `TextColored` until 4
+December 2026). `TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
 mod's page draws through, so that there is no escape to forget. Checked with `--wikitry=address:%s%s%s;tabtip` beside
 `address:zzplain`: the card says `wiki://search/%s%s%s` as typed; the same run with the tab's card drawn by `SetTooltip`
 again crashed.

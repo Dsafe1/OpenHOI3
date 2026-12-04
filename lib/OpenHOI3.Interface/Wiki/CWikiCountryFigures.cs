@@ -14,10 +14,10 @@ namespace OpenHOI3.Interface.Wiki;
 public static class CWikiCountryFigures
 {
 	/// <summary>
-	/// A figure kept in thousandths of a point - national unity, dissent, war exhaustion - to a tenth, rounded half up, as
-	/// both this table and the home front give it: 91.7.
+	/// The country's figures beside the world's, a section of its statistics; nothing where the record has no month or the
+	/// country held no land that month. A figure kept in thousandths of a point - national unity - is given to a tenth,
+	/// rounded half up, as the home front gives it (<see cref="CWikiWords.Tenths"/>): 91.7.
 	/// </summary>
-
 	public static void Add(CWikiRecord r, CWikiPage page, string tag)
 	{
 		CWikiWords w = r.Words;
