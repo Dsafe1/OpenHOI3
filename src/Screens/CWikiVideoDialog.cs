@@ -305,7 +305,8 @@ public sealed class CWikiVideoDialog
 
 	/// <summary>
 	/// Export: the plan checked, the file made whole - below the Wiki's folder where it was given bare, a folder of PNGs where
-	/// there is no ffmpeg for a film, never in the install - and the clock paused; the making begins once no hours run.
+	/// there is no ffmpeg for a film, never in the install, its links followed, and never over a file or a folder of frames
+	/// already there - and the clock paused; the making begins once no hours run.
 	/// </summary>
 	private void Start(CWikiVideoPlan plan)
 	{
@@ -338,6 +339,16 @@ public sealed class CWikiVideoDialog
 		if (CWikiVideoPlan.IsFilm(output) && _ffmpeg is null)
 		{
 			output = Path.Combine(Path.GetDirectoryName(output) ?? folder, Path.GetFileNameWithoutExtension(output)) + Path.DirectorySeparatorChar;
+		}
+		// Typed or offered, never over what is there: " (2)" and on, as the name offered is chosen.
+		try
+		{
+			output = CWikiVideoPlan.Free(output);
+		}
+		catch (Exception bad) when (bad is IOException or UnauthorizedAccessException)
+		{
+			_fault = bad.Message;
+			return;
 		}
 		_fault = "";
 		_title = plan.Title;
@@ -490,6 +501,19 @@ public sealed class CWikiVideoDialog
 		if (rest == "cancel")
 		{
 			Cancel();
+			return;
+		}
+		if (rest == "leave")
+		{
+			// The making's node freed mid-way, as leaving the game frees it: what it leaves behind - vsync, ffmpeg, the film -
+			// is to be looked at after. The dialog forgets it, as it would be gone with the game.
+			if (_export is { } export)
+			{
+				GD.Print($"Wiki try: video: left after {export.Done} frames, the making's node freed");
+				export.QueueFree();
+				_export = null;
+				_running = null;
+			}
 			return;
 		}
 		if (rest.StartsWith("snap=", StringComparison.Ordinal))

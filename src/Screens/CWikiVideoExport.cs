@@ -125,69 +125,115 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		SceneTree tree = GetTree();
 		var size = new Vector2(Size.X, Size.Y);
-		// As fast as the frames can be drawn; the player's own choice given back after.
-		DisplayServer.VSyncMode vsync = DisplayServer.WindowGetVsyncMode();
+		// As fast as the frames can be drawn; the player's own choice given back after, or as the game is left.
+		_vsync = DisplayServer.WindowGetVsyncMode();
+		_vsyncHeld = true;
 		DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
 
 		clock.Restart();
 		long walking = 0, reading = 0;
 		int number = 0;
-		while (!Cancelled)
+		// After every wait, whether to stop: cancelled, the game left - this node out of the tree or freed with it, its
+		// pictures with it - or the map's surface given back.
+		bool Stop()
 		{
-			// Never while hours run or a page is made beside the frames: the game is theirs until they are collected.
-			while (Busy() && !Cancelled)
+			if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
 			{
-				await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			}
-			if (Cancelled)
-			{
-				break;
+				return true;
 			}
 			if (!picture.Alive)
 			{
 				Failure = "the map's surface was given back";
-				break;
+				return true;
 			}
-			var step = Stopwatch.StartNew();
-			if (video.Next() is not { } frame)
+			return false;
+		}
+		try
+		{
+			while (!Stop())
 			{
-				break;
-			}
-			walking += step.ElapsedMilliseconds;
-			// The first waits for the surface's copy of the borders' corners.
-			for (int tries = 0; ; tries++)
-			{
-				picture.Show(video.Scene, frame.Moment, EWikiMapMode.Factions, Size);
-				if (picture.Drawn || tries > 600)
+				// Never while hours run or a page is made beside the frames: the game is theirs until they are collected.
+				while (Busy() && !Cancelled)
+				{
+					await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+					if (Stop())
+					{
+						break;
+					}
+				}
+				if (Stop())
 				{
 					break;
 				}
-				await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+				var step = Stopwatch.StartNew();
+				if (video.Next() is not { } frame)
+				{
+					break;
+				}
+				walking += step.ElapsedMilliseconds;
+				// The first waits for the surface's copy of the borders' corners.
+				bool stopped = false;
+				for (int tries = 0; ; tries++)
+				{
+					picture.Show(video.Scene, frame.Moment, EWikiMapMode.Factions, Size);
+					if (picture.Drawn || tries > 600)
+					{
+						break;
+					}
+					await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+					if (stopped = Stop())
+					{
+						break;
+					}
+				}
+				if (stopped)
+				{
+					break;
+				}
+				wash?.Show(CWikiMapColouring.Of(video.Scene, frame.Moment, EWikiMapMode.Factions), picture.Visible, size);
+				fronts.Show(frame.Moment, picture.Visible, size);
+				overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);
+				titles.Show(frame, video.Scene.Legend, size);
+				await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+				// The game left while the frame was drawn: its picture is gone with it, and nothing is read back.
+				if (Stop())
+				{
+					break;
+				}
+				step.Restart();
+				Image image = picture.Texture.GetImage();
+				reading += step.ElapsedMilliseconds;
+				writer.Write(number++, image);
+				Done = number;
+				Day = frame.Date;
+				if (writer.Failure is { } failure)
+				{
+					Failure = failure;
+					break;
+				}
+				if (number % 100 == 0)
+				{
+					GD.Print($"--export-video: {number} of {video.Frames} frames, {frame.Date}, {clock.ElapsedMilliseconds / 1000.0:0.0} s");
+				}
 			}
-			wash?.Show(CWikiMapColouring.Of(video.Scene, frame.Moment, EWikiMapMode.Factions), picture.Visible, size);
-			fronts.Show(frame.Moment, picture.Visible, size);
-			overlay.Show(video.Scene, frame.Moment, picture.Visible, size, size.Y / 1080f);
-			titles.Show(frame, video.Scene.Legend, size);
-			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-			step.Restart();
-			Image image = picture.Texture.GetImage();
-			reading += step.ElapsedMilliseconds;
-			writer.Write(number++, image);
-			Done = number;
-			Day = frame.Date;
-			if (writer.Failure is { } failure)
+		}
+		finally
+		{
+			GiveVsyncBack();
+			if (_left)
 			{
-				Failure = failure;
-				break;
+				// Nobody waits for it: what is in hand written, the film closed as far as it got (_ExitTree did the same).
+				writer.Abandon();
 			}
-			if (number % 100 == 0)
-			{
-				GD.Print($"--export-video: {number} of {video.Frames} frames, {frame.Date}, {clock.ElapsedMilliseconds / 1000.0:0.0} s");
-			}
+		}
+		if (_left || !IsInstanceValid(this))
+		{
+			_writer = null;
+			Cancelled = true;
+			return false;
 		}
 		bool finished = await writer.Finish();
 		_writer = null;
-		DisplayServer.WindowSetVsyncMode(vsync);
 		picture.Free();
 		if (writer.Failure is { } why)
 		{
@@ -205,11 +251,33 @@ public sealed partial class CWikiVideoExport : Node
 		return written;
 	}
 
-	/// <summary>Leaving the tree - the game left, another loaded - stops the making and closes what was written so far.</summary>
+	/// <summary>
+	/// Leaving the tree - the game left, another loaded - stops the making, closes what was written so far and gives vsync
+	/// back: here and not after the making's next wait, which a node freed with the game never comes back from.
+	/// </summary>
 	public override void _ExitTree()
 	{
 		Cancelled = true;
+		_left = true;
+		GiveVsyncBack();
 		_writer?.Abandon();
+	}
+
+	/// <summary>Whether the tree was left while the video was made: nothing of the game or the pictures is touched after.</summary>
+	private bool _left;
+
+	/// <summary>The player's vsync, held off while the frames are made.</summary>
+	private DisplayServer.VSyncMode _vsync;
+	private bool _vsyncHeld;
+
+	/// <summary>The player's vsync given back, once.</summary>
+	private void GiveVsyncBack()
+	{
+		if (_vsyncHeld)
+		{
+			_vsyncHeld = false;
+			DisplayServer.WindowSetVsyncMode(_vsync);
+		}
 	}
 
 	private bool Fail(string why)

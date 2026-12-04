@@ -321,7 +321,8 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// Whether a path is inside a folder - the install, which is never written to: both made whole, compared without the
-	/// case on Windows.
+	/// case on Windows; and both again with their links followed, so that neither a link to the install nor the install's
+	/// own path through a link leads in.
 	/// </summary>
 	public static bool Inside(string path, string folder, bool windows)
 	{
@@ -329,8 +330,95 @@ public sealed class CWikiVideoPlan
 		{
 			return false;
 		}
-		string whole = Path.GetFullPath(path).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
-		string root = Path.GetFullPath(folder).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
-		return whole.StartsWith(root, windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+		static string Whole(string p) => Path.GetFullPath(p).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
+		StringComparison compare = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+		string[] paths = { Whole(path), Whole(Real(path)) }, roots = { Whole(folder), Whole(Real(folder)) };
+		return paths.Any(p => roots.Any(root => p.StartsWith(root, compare)));
+	}
+
+	/// <summary>
+	/// A path with every link along it followed, as far as it exists - the rest, not made yet, after it as written; the path
+	/// as written where a link cannot be read.
+	/// </summary>
+	public static string Real(string path)
+	{
+		try
+		{
+			string whole = Path.GetFullPath(path);
+			string? root = Path.GetPathRoot(whole);
+			if (string.IsNullOrEmpty(root))
+			{
+				return whole;
+			}
+			string real = root;
+			string[] parts = whole[root.Length..].Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+			for (int i = 0; i < parts.Length; i++)
+			{
+				string next = Path.Combine(real, parts[i]);
+				FileSystemInfo info = Directory.Exists(next) ? new DirectoryInfo(next) : new FileInfo(next);
+				if (!info.Exists)
+				{
+					return Path.Combine(new[] { next }.Concat(parts.Skip(i + 1)).ToArray());
+				}
+				real = info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target ? Path.GetFullPath(target.FullName) : next;
+			}
+			return real;
+		}
+		catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			return path;
+		}
+	}
+
+	/// <summary>
+	/// A path the video may be written to without writing over anything: as given where nothing is there - or, for the
+	/// frames' folder, an empty folder - else with " (2)", " (3)" and on after its name, before a film's extension. A
+	/// folder is what the writer takes for one: a path ending in a slash, a folder already there, or a name with no
+	/// extension.
+	/// </summary>
+	public static string Free(string path)
+	{
+		string trimmed = path.TrimEnd('/', '\\');
+		bool folder = trimmed.Length < path.Length || Directory.Exists(trimmed) || Path.GetExtension(trimmed).Length == 0;
+		bool Taken(string p) => File.Exists(p) || (Directory.Exists(p) && (!folder || Directory.EnumerateFileSystemEntries(p).Any()));
+		if (!Taken(trimmed))
+		{
+			return path;
+		}
+		string directory = Path.GetDirectoryName(trimmed) ?? "";
+		string stem = folder ? Path.GetFileName(trimmed) : Path.GetFileNameWithoutExtension(trimmed);
+		string extension = folder ? "" : Path.GetExtension(trimmed);
+		for (int n = 2; ; n++)
+		{
+			string candidate = Path.Combine(directory, string.Create(CultureInfo.InvariantCulture, $"{stem} ({n}){extension}"));
+			if (!File.Exists(candidate) && !Directory.Exists(candidate))
+			{
+				return folder ? candidate + Path.DirectorySeparatorChar : candidate;
+			}
+		}
+	}
+
+	/// <summary>
+	/// What ffmpeg is told for a film of frames piped to it raw, an argument each: never to write over a file there
+	/// (<c>-n</c>), the codec by the film's extension - H.264 for <c>.mp4</c>, <c>.mkv</c> and <c>.mov</c>, MJPEG for
+	/// <c>.avi</c>, VP9 for <c>.webm</c> - and no sound.
+	/// </summary>
+	public static List<string> FfmpegArguments(string output, int width, int height, int fps)
+	{
+		string[] codec = Path.GetExtension(output).ToLowerInvariant() switch
+		{
+			".avi" => new[] { "-c:v", "mjpeg", "-q:v", "2", "-pix_fmt", "yuvj420p" },
+			".webm" => new[] { "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-pix_fmt", "yuv420p" },
+			_ => new[] { "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart" },
+		};
+		var arguments = new List<string>
+		{
+			"-hide_banner", "-loglevel", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgba",
+			"-s", string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"),
+			"-r", fps.ToString(CultureInfo.InvariantCulture), "-i", "-", "-an",
+		};
+		arguments.AddRange(codec);
+		arguments.Add(output);
+		return arguments;
 	}
 }

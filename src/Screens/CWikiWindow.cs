@@ -1722,7 +1722,7 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		// While a video is made the next step waits for it, but those that look at or stop the making.
-		if (HoldsClock && !(_try.Peek().StartsWith("video:snap=", StringComparison.Ordinal) || _try.Peek() == "video:cancel"))
+		if (HoldsClock && !(_try.Peek().StartsWith("video:snap=", StringComparison.Ordinal) || _try.Peek() is "video:cancel" or "video:leave"))
 		{
 			return;
 		}

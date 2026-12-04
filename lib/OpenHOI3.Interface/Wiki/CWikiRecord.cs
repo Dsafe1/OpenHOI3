@@ -1375,7 +1375,8 @@ public sealed class CWikiRecord
 			}
 			int victor = Victor(battle);
 			long mine = EngagementsOf(battle).Sum(n => MenLostIn(n, tag));
-			foreach (string other in camp == 1 ? two : one)
+			// One in both camps is no enemy of the battle, as CWikiRivals.In leaves it out.
+			foreach (string other in (camp == 1 ? two : one).Where(o => !(one.Contains(o) && two.Contains(o))))
 			{
 				CWikiEnemy e = Of(other);
 				e.Battles++;

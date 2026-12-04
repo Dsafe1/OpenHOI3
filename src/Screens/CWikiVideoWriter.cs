@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using OpenHOI3.Interface.Wiki.Video;
 
 namespace OpenHOI3.Screens;
 
@@ -12,8 +13,8 @@ namespace OpenHOI3.Screens;
 /// Where a video of the war's frames go (<c>docs/mechanics/video.md</c>, section 7): a folder of PNGs, a frame a file -
 /// for a path ending in a slash, a folder already there, or a name with no extension - or else a film made by ffmpeg from
 /// the frames piped to it raw: H.264 for <c>.mp4</c>, <c>.mkv</c> and <c>.mov</c>, MJPEG for <c>.avi</c>, VP9 for
-/// <c>.webm</c>, and never a sound track. The frames are handed over on the main thread and written on others, a few
-/// held at most.
+/// <c>.webm</c>, and never a sound track - and never over a film already there (<see cref="CWikiVideoPlan.FfmpegArguments"/>).
+/// The frames are handed over on the main thread and written on others, a few held at most.
 /// </summary>
 public sealed class CWikiVideoWriter
 {
@@ -137,18 +138,17 @@ public sealed class CWikiVideoWriter
 			{
 				return _pipe;
 			}
-			string codec = Path.GetExtension(_output).ToLowerInvariant() switch
-			{
-				".avi" => "-c:v mjpeg -q:v 2 -pix_fmt yuvj420p",
-				".webm" => "-c:v libvpx-vp9 -b:v 0 -crf 32 -pix_fmt yuv420p",
-				_ => "-c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -movflags +faststart",
-			};
+			// An argument each, never a line to be split again: a path with quotes or spaces in it stays one. Never over a file
+			// already there (-n): ffmpeg stops instead, and the failure is told.
 			var start = new ProcessStartInfo(_ffmpeg)
 			{
-				Arguments = $"-hide_banner -loglevel error -y -f rawvideo -pix_fmt rgba -s {width}x{height} -r {_fps} -i - -an {codec} \"{_output}\"",
 				RedirectStandardInput = true,
 				UseShellExecute = false,
 			};
+			foreach (string argument in CWikiVideoPlan.FfmpegArguments(_output, width, height, _fps))
+			{
+				start.ArgumentList.Add(argument);
+			}
 			_process = Process.Start(start) ?? throw new InvalidOperationException($"could not start {_ffmpeg}");
 			_pipe = _process.StandardInput.BaseStream;
 			return _pipe;

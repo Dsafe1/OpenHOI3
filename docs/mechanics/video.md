@@ -29,7 +29,10 @@ every frame was written. Only an enhanced game keeps a record (`wiki.md`, sectio
   At 30 they are 70 seconds, too fast to read a caption.
 - **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
   `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); a name ending
-  in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on.
+  in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on. **ffmpeg
+  never writes over a film there** (`-n`, where it once had `-y`): it stops, and the export says it failed - remove the
+  file first. Its arguments are given one by one (`CWikiVideoPlan.FfmpegArguments`, `ProcessStartInfo.ArgumentList`),
+  never as a line split again, so a path with quotes or spaces in it is one path.
 
 ## 2. Why not Godot's Movie Maker
 
@@ -205,7 +208,11 @@ between several machines, which a film would stop for everyone; the tooltip says
   `Polish campaign 1939-09-01 to 1939-09-29.mp4`, " (2)" and on where one of the name is there already, so that nothing
   is written over. Where ffmpeg is not found on the system's `PATH` it is a folder of that name for the PNGs, and the
   dialog says so; a film's name typed with no ffmpeg is made that folder. A name typed with no folder goes into
-  `openhoi_wiki/`; one inside the install is refused.
+  `openhoi_wiki/`; one inside the install is refused, its links followed both ways - a link to the install from outside
+  it, or the install's path reached through one (`CWikiVideoPlan.Inside`, `Real`). **A name typed is never written over
+  either** (`CWikiVideoPlan.Free`, the review of 2026-12-04): a film there, or a folder of frames with anything in it, is
+  given " (2)" and on as the name offered is, before a film's extension - `war (2).mp4`, `frames (2)/` - and the window
+  says where it went; an empty folder is used as it is.
 
 **Filled for the page.** A campaign: its area, from its first battle's start to its last's end, or to the game's day
 while one is still fought - its page's dates. A war: its area, from its declaration (`war_started`), or the record's
@@ -229,19 +236,31 @@ game's own window draws on. A window shows the title and the path, a bar of the 
 *Cancel*; at the end it says *The video is written: …*, or *Cancelled after 12 frames. What was made is in …* - a film
 cancelled is closed as far as it got - or *The video was not written:* and why, with *Open folder*, *Copy path* and
 *Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
-stops it, the film closed as far as it got. Nothing of the game is changed and nothing is written into the install: the
+stops it, the film closed as far as it got: the export's `_ExitTree` gives vsync back and lets ffmpeg finish what it was
+handed then and there, since a node freed with the game never comes back from the wait it was in; and after every wait
+the making asks whether it was cancelled, left the tree or freed before it touches a picture again - it once read a
+freed picture back, left vsync off and ffmpeg waiting. Nothing of the game is changed and nothing is written into the install: the
 record and the game are read, the map's surface lent to an off-screen view of its own.
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,file=PATH`
-sets its boxes; `video:export` presses Export and `video:cancel` Cancel; `video:snap=PATH` saves a picture of the screen;
-`shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=` and `video:cancel`; a
+sets its boxes; `video:export` presses Export and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
+leaving the game does, for what it leaves behind to be looked at; `video:snap=PATH` saves a picture of the screen;
+`shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=`, `video:cancel` and
+`video:leave`; a
 `--screenshot=` waits for the video too.
 
 **Checked.**
 - `tests/OpenHOI3.Tests/Interface/WikiVideoPlanTests.cs`: a war's page filled with its own map framed, its declaration
   to its end, slowed as it is short, and to today while it is fought; any other page with Europe and the whole
   playthrough, its map found in a fold; the framing's margin, floor and shape; the checks on what was typed; a film's
-  name and " (2)"; ffmpeg found on a path; the install refused.
+  name and " (2)"; ffmpeg found on a path; the install refused. `WikiVideoPathTests.cs`: a film typed over one there
+  given " (2)" and " (3)"; a folder of frames used while empty and given " (2)/" once it holds one; ffmpeg's arguments
+  with `-n` and no `-y`, a path of quotes, spaces and a `-y` of its own its last argument whole; the install refused
+  through a link to it and when named through a link of its own.
+- **Tried** (4 December 2026, the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
+  there - written as `east (2).mp4`, the file left as it was; `video:leave` after 20 of 122 frames - `east (2).mp4`
+  closed playable at 20 frames, no ffmpeg left running, the game and the Wiki drawing on; `east.mp4` typed again -
+  written whole as `east (3).mp4`, 45 frames.
 - **Looked at** (4 December 2026), the BlackICE master game's 1945 save in the client: the dialog on the Polish
   campaign's page filled with *This campaign's area*, 1939-09-01 to 1939-09-29, 2 days a second; the making's window at
   11 and at 29 of 29 frames with the game paused; the film's frames framed on Poland with Germany, France and Britain
