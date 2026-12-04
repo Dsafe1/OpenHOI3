@@ -1180,7 +1180,9 @@ public static class CWikiWarPage
 		}
 		// A capitulation before the record kept war goals: what they gave is not known, and said so.
 		long kept = CWikiPacts.RecordedSince(r);
-		var capitulations = CWikiSettlement.Steps(r, war).Where(s => s.How == OpenHOI3.Sim.Playthrough.ESettlement.Capitulation).Select(s => s.Hour).ToList();
+		// A capitulation follows each surrender; one told without it (a script's surrender mode) is a leaving by capitulation.
+		var capitulations = surrenders.Select(s => s.Hour)
+			.Concat(CWikiSettlement.Steps(r, war).Where(s => s.How == OpenHOI3.Sim.Playthrough.ESettlement.Capitulation).Select(s => s.Hour)).ToList();
 		if (capitulations.Count > 0 && (kept < 0 || capitulations.Min() < kept))
 		{
 			section.Text(new List<CWikiRun> { new(w.Text("WIKI_AFTERMATH_GOALS_NOT_RECORDED",
