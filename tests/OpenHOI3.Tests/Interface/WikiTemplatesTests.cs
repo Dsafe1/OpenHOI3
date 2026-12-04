@@ -194,6 +194,26 @@ public class WikiTemplatesTests
 	}
 
 	[Fact]
+	public void A_mode_is_one_name_an_empty_caption_none_and_a_bare_address_to_no_page_red()
+	{
+		(CGameState state, CWiki wiki, _, int second) = Game();
+		string mode = wiki.Words.Text("WIKI_TEXT_MAP_MODE", "There is no map mode of this name: roles, political, mixed or factions.");
+		// A list of modes is none, though the enum's parsing takes one; so is a number.
+		foreach (string asked in new[] { "roles,political", "1", "Roles, Political" })
+		{
+			Assert.Equal(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|{asked}}}}}"))).Broken);
+		}
+		Assert.NotEqual(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|FACTIONS}}}}"))).Broken);
+
+		CWikiPage card = Article(state, wiki, $"{{{{card|wiki://battle/{second}|caption=}}}}");
+		Assert.Null(card.Sections.Single().Blocks.Single().Note);
+
+		CWikiPage bare = Article(state, wiki, $"See wiki://battle/99999, wiki://country/GER@1940-13-45 and (wiki://battle/{second}).");
+		Assert.Equal(new[] { "wiki://battle/99999", "wiki://country/GER@1940-13-45" }, Broken(bare).Select(r => r.Text));
+		Assert.Equal(new CWikiAddress(EWikiKind.Battle, second.ToString()), bare.Lead.Single(r => r.Link is not null).Link);
+	}
+
+	[Fact]
 	public void A_page_pulls_twenty_pages_at_most_and_each_once()
 	{
 		(CGameState state, CWiki wiki, _, _) = Game();

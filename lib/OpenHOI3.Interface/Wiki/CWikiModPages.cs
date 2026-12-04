@@ -169,8 +169,9 @@ public static class CWikiModPages
 			if (given.Columns.Count > 0)
 			{
 				var table = new CWikiTable();
-				// A column of figures is right-aligned: one whose every cell reads as a number.
-				for (int c = 0; c < given.Columns.Count; c++)
+				// A column of figures is right-aligned: one whose every cell reads as a number. A table shows its first
+				// columns up to the most a table has, and no cell past them.
+				for (int c = 0; c < Math.Min(given.Columns.Count, CWikiTable.MostColumns); c++)
 				{
 					int column = c;
 					bool figure = given.Rows.Count > 0 && given.Rows.All(row => column < row.Count
@@ -179,7 +180,7 @@ public static class CWikiModPages
 				}
 				foreach (List<string> row in given.Rows)
 				{
-					table.Rows.Add((row.Select(cell => CWikiMarkup.Runs(cell, r)).ToList(), false));
+					table.Rows.Add((row.Take(CWikiTable.MostColumns).Select(cell => CWikiMarkup.Runs(cell, r)).ToList(), false));
 				}
 				section.Blocks.Add(new CWikiBlock { Table = table });
 			}

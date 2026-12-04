@@ -160,7 +160,13 @@ public static class CWikiNotes
 		return runs;
 	}
 
-	/// <summary>Where an address that begins at <paramref name="start"/> ends.</summary>
+	/// <summary>
+	/// The longest bare address read: a run with no space longer than this is words. A line of thousands of addresses one
+	/// in another, <c>(wiki://(wiki://...</c>, was each tried to its end - the square of its length.
+	/// </summary>
+	public const int LongestAddress = 1024;
+
+	/// <summary>Where an address that begins at <paramref name="start"/> ends: <paramref name="start"/> itself where it is none.</summary>
 	internal static int AddressEnd(string line, int start, IReadOnlyList<string> names)
 	{
 		const string note = CWikiAddress.Scheme + "note/";
@@ -180,6 +186,10 @@ public static class CWikiNotes
 		int stop = start;
 		while (stop < line.Length && !char.IsWhiteSpace(line[stop]))
 		{
+			if (stop - start == LongestAddress)
+			{
+				return start;
+			}
 			stop++;
 		}
 		while (stop > start && line[stop - 1] is '.' or ',' or ';' or ':' or '!' or '?' or ')' or ']' or '"' or '\'' or '”')

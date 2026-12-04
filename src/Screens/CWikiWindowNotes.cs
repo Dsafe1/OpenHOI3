@@ -614,7 +614,8 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// The preview wanted, made beside the frame in the hours' place as a page is - the page of notes made with the draft's
-	/// text in the stead of the text kept - or null with none wanted.
+	/// text in the stead of the text kept - or null with none wanted, or where it is made at once: one not made beside the
+	/// frame (<see cref="CWiki.MadeBeside"/>) is made here, called as this is with no hour running.
 	/// </summary>
 	private Action? TakePreviewMaking()
 	{
@@ -636,6 +637,21 @@ public sealed partial class CWikiWindow
 			return null;
 		}
 		_draftKey = wanted.Key;
+		if (!CWiki.MadeBeside(wanted.Page))
+		{
+			// The talk of a mod's page is made here, on the frame's thread with no hour running, as the mods' pages are: its
+			// subject's title may run the mods' Lua, which is this thread's.
+			try
+			{
+				_wiki.Make(making);
+			}
+			catch (Exception failed)
+			{
+				making.Failure = failed.ToString();
+			}
+			TakePreviewMade(making);
+			return null;
+		}
 		_making = making;
 		_makingDay = _today;
 		CWiki wiki = _wiki;

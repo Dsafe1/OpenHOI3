@@ -6,6 +6,12 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>A table on a page: its columns, a figure's right-aligned, and its rows, each cell some runs; a row may be a total.</summary>
 public sealed class CWikiTable
 {
+	/// <summary>
+	/// The most columns a table has: what is made past it is not a column - a note's cells are shown as typed, in red - and
+	/// the window draws no more. The drawing library takes fewer than 512, and stops the program at 512.
+	/// </summary>
+	public const int MostColumns = 64;
+
 	public List<(string Header, bool Figure)> Columns { get; } = new();
 
 	public List<(List<List<CWikiRun>> Cells, bool Total)> Rows { get; } = new();

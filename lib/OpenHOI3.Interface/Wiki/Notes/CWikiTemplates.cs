@@ -75,7 +75,8 @@ public sealed class CWikiTemplates
 			}
 			else if (Regex.Match(trimmed, @"^caption\s*=(.*)$", RegexOptions.Singleline | RegexOptions.IgnoreCase) is { Success: true } m)
 			{
-				caption = m.Groups[1].Value.Trim();
+				// An empty caption - the form the bar's menu writes, not yet filled in - is none: the page's own note stands.
+				caption = m.Groups[1].Value.Trim() is { Length: > 0 } given ? given : null;
 			}
 			else
 			{
@@ -115,7 +116,9 @@ public sealed class CWikiTemplates
 				EWikiMapMode? mode = null;
 				if (Arg(1).Length > 0)
 				{
-					if (!Enum.TryParse(Arg(1), ignoreCase: true, out EWikiMapMode chosen) || !Enum.IsDefined(chosen) || int.TryParse(Arg(1), out _))
+					// A mode by its one name, case aside: not a number, and not a list of names, which the enum's parsing takes.
+					if (Enum.GetValues<EWikiMapMode>().Where(each => string.Equals(each.ToString(), Arg(1), StringComparison.OrdinalIgnoreCase))
+						.Select(each => (EWikiMapMode?)each).FirstOrDefault() is not { } chosen)
 					{
 						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODE", "There is no map mode of this name: roles, political, mixed or factions."));
 					}

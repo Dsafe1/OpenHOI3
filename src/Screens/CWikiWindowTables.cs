@@ -73,8 +73,10 @@ public sealed partial class CWikiWindow
 
 	private unsafe void DrawTable(CWikiTable table, float width)
 	{
-		// A table with no rows says nothing: not drawn, not even its headings.
-		if (table.Rows.Count == 0)
+		// A table with no rows says nothing: not drawn, not even its headings. One of no columns is not drawn either: the
+		// library stops the program on a table of none, as on one of 512.
+		int columns = Drawn(table);
+		if (table.Rows.Count == 0 || columns == 0)
 		{
 			return;
 		}
@@ -89,7 +91,7 @@ public sealed partial class CWikiWindow
 		bool clipped = count > ClipRowsOver;
 		ImGuiTableFlags flags = ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.SizingFixedFit
 			| (clipped ? ImGuiTableFlags.None : ImGuiTableFlags.RowBg) | (table.Fit ? ImGuiTableFlags.NoHostExtendX : ImGuiTableFlags.None);
-		if (ImGui.BeginTable("t", table.Columns.Count, flags, new Vec2(table.Fit ? 0 : width, 0)))
+		if (ImGui.BeginTable("t", columns, flags, new Vec2(table.Fit ? 0 : width, 0)))
 		{
 			// Every column's width worked out here from every row, and set fixed each frame - a fixed column of a table that
 			// cannot be resized keeps the width asked - not left to the library, which fits a column to the rows drawn: a
@@ -102,7 +104,7 @@ public sealed partial class CWikiWindow
 				_widths.AddOrUpdate(table, natural);
 			}
 			float[] widths = ColumnWidths(table, natural, width);
-			for (int c = 0; c < table.Columns.Count; c++)
+			for (int c = 0; c < columns; c++)
 			{
 				ImGui.TableSetupColumn(table.Columns[c].Header, ImGuiTableColumnFlags.WidthFixed, widths[c]);
 			}
@@ -115,7 +117,7 @@ public sealed partial class CWikiWindow
 				// The headings drawn here, so that a column of figures has its heading at its right as its figures are, and a
 				// sorted one an arrow; a click sorts by its column, a second the other way.
 				ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
-				for (int c = 0; c < table.Columns.Count; c++)
+				for (int c = 0; c < columns; c++)
 				{
 					ImGui.TableSetColumnIndex(c);
 					(string header, bool figure) = table.Columns[c];
@@ -226,6 +228,12 @@ public sealed partial class CWikiWindow
 		}
 	}
 
+	/// <summary>
+	/// How many of a table's columns are drawn: all, up to <see cref="CWikiTable.MostColumns"/>. Whatever made the page, no
+	/// table reaches the library's 512, at which it stops the program.
+	/// </summary>
+	private static int Drawn(CWikiTable table) => Math.Min(table.Columns.Count, CWikiTable.MostColumns);
+
 	/// <summary>A table shown with more rows than this draws only those in sight.</summary>
 	private const int ClipRowsOver = 100;
 
@@ -322,7 +330,7 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private static float[] ColumnWidths(CWikiTable table, float[] natural, float width)
 	{
-		int n = table.Columns.Count;
+		int n = Drawn(table);
 		float pad = ImGui.GetStyle().CellPadding.X * 2;
 		float left = Math.Max(0, width - pad * (n + 1) - 4);
 		var widths = new float[n];
@@ -396,7 +404,7 @@ public sealed partial class CWikiWindow
 		{
 			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, shade);
 		}
-		for (int i = 0; i < cells.Count && i < table.Columns.Count; i++)
+		for (int i = 0; i < cells.Count && i < Drawn(table); i++)
 		{
 			ImGui.TableSetColumnIndex(i);
 			if (table.Columns[i].Figure)

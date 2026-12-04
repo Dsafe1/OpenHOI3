@@ -72,7 +72,11 @@ public sealed class CWikiText
 	/// <summary>Whether a page made from markup says nothing: no lead, no section, no infobox.</summary>
 	public static bool Empty(CWikiPage page) => page.Lead.Count == 0 && page.Sections.Count == 0 && !page.HasInfobox;
 
-	private static readonly Regex CategoryLink = new(@"\[\[\s*[Cc]ategory\s*:([^\]|]+)(?:\|[^\]]*)?\]\]", RegexOptions.Compiled);
+	/// <summary>
+	/// A category's link. Its name and words stop at a line's end and at a <c>[</c>, so that a try from an unclosed link
+	/// ends at the next one: a line of thousands of <c>[[Category:x</c> is read in its length's time, not its square's.
+	/// </summary>
+	private static readonly Regex CategoryLink = new(@"\[\[\s*[Cc]ategory\s*:([^\]|\[\r\n]+)(?:\|[^\]\[\r\n]*)?\]\]", RegexOptions.Compiled);
 
 	/// <summary>The categories of the player's a text puts its page in, <c>[[Category:Name]]</c>, each once, case aside, in order.</summary>
 	public static List<string> Categories(string text) => CategoryLink.Matches(text).Select(m => m.Groups[1].Value.Trim())
@@ -80,7 +84,30 @@ public sealed class CWikiText
 
 	// ---- The lines -------------------------------------------------------------------------------------------------
 
-	private static readonly Regex HeadingLine = new(@"^(=+)\s*(.*?)\s*(=+)\s*$", RegexOptions.Compiled);
+	/// <summary>
+	/// A line's marks of a heading, counted by hand - the run of <c>=</c> it begins with, the run it ends with, the words
+	/// between - or null where it is none: a line that does not end in <c>=</c>, or a lone <c>=</c>. A line of nothing but
+	/// marks has one at its end and the rest at its start. (A pattern tried every split of a long run of marks that did
+	/// not end in one: a line of 60,000 never finished.)
+	/// </summary>
+	private static (int Open, string Words, int Close)? HeadingMarks(string trimmed)
+	{
+		int open = 0;
+		while (open < trimmed.Length && trimmed[open] == '=')
+		{
+			open++;
+		}
+		if (open == trimmed.Length)
+		{
+			return open >= 2 ? (open - 1, "", 1) : null;
+		}
+		int close = 0;
+		while (trimmed[^(close + 1)] == '=')
+		{
+			close++;
+		}
+		return close == 0 ? null : (open, trimmed[open..^close].Trim(), close);
+	}
 
 	private void Read(string text)
 	{
@@ -110,9 +137,9 @@ public sealed class CWikiText
 				Emit(new CWikiBlock { Rule = true });
 				continue;
 			}
-			if (trimmed[0] == '=' && HeadingLine.Match(trimmed) is { Success: true } heading)
+			if (trimmed[0] == '=' && HeadingMarks(trimmed) is { } heading)
 			{
-				Heading(trimmed, heading);
+				Heading(trimmed, heading.Open, heading.Words, heading.Close);
 				continue;
 			}
 			Paragraph(Inline(trimmed));
@@ -123,11 +150,10 @@ public sealed class CWikiText
 	/// A heading: <c>==</c> a section, <c>===</c> a subheading, <c>====</c> a bold line; its marks the same count on both
 	/// sides. Any other is shown as typed, in red.
 	/// </summary>
-	private void Heading(string typed, Match match)
+	private void Heading(string typed, int level, string between, int close)
 	{
-		int level = match.Groups[1].Length;
-		string words = PlainOf(Inline(match.Groups[2].Value));
-		if (level != match.Groups[3].Length || level < 2 || level > 4 || words.Length == 0)
+		string words = level == close && level is >= 2 and <= 4 ? PlainOf(Inline(between)) : "";
+		if (words.Length == 0)
 		{
 			Paragraph(new List<object> { CWikiRun.Raw(typed, _w.Text("WIKI_TEXT_BAD_HEADING", "A heading is == Heading ==, === Heading === or ==== Heading ====.")) });
 			return;
@@ -241,10 +267,28 @@ public sealed class CWikiText
 		string? caption = null;
 		var rows = new List<(List<string> Cells, bool Headings)>();
 		(List<string> Cells, bool Headings)? row = null;
+		// The lines that go on with a cell, gathered and put in it once the next line is not one of them: a cell grown a
+		// line at a time took the square of its length.
+		StringBuilder? more = null;
+		void Close()
+		{
+			if (more is not null && row is { } growing)
+			{
+				growing.Cells[^1] += more.ToString();
+			}
+			more = null;
+		}
 		int i = start + 1;
 		for (; i < lines.Length; i++)
 		{
 			string line = lines[i].Trim();
+			if (line.Length > 0 && !line.StartsWith('!') && !line.StartsWith('|') && row is { Cells.Count: > 0 })
+			{
+				// A line that begins no cell goes on with the cell before.
+				(more ??= new StringBuilder()).Append(' ').Append(line);
+				continue;
+			}
+			Close();
 			if (line.StartsWith("|}", StringComparison.Ordinal))
 			{
 				break;
@@ -272,11 +316,15 @@ public sealed class CWikiText
 				}
 				row.Value.Cells.AddRange(Cells(line[1..], headings));
 			}
-			else if (line.Length > 0 && row is { Cells.Count: > 0 } open)
-			{
-				// A line that begins no cell goes on with the cell before.
-				open.Cells[^1] += " " + line;
-			}
+		}
+		Close();
+		// A row's cells past the most a table has are no columns: shown after it as typed, in red.
+		var past = new List<string>();
+		foreach ((List<string> Cells, bool Headings) r in rows.Where(r => r.Cells.Count > CWikiTable.MostColumns))
+		{
+			string mark = r.Headings ? "!!" : "||";
+			past.Add(mark + " " + string.Join(" " + mark + " ", r.Cells.Skip(CWikiTable.MostColumns).Select(c => c.Trim())));
+			r.Cells.RemoveRange(CWikiTable.MostColumns, r.Cells.Count - CWikiTable.MostColumns);
 		}
 		int columns = rows.Count == 0 ? 0 : rows.Max(r => r.Cells.Count);
 		if (columns == 0)
@@ -295,13 +343,19 @@ public sealed class CWikiText
 		}
 		foreach (List<string> r in cells)
 		{
-			table.Rows.Add((r.Select(CellRuns).ToList(), false));
+			// A cell made up to the row's width says nothing, and is not read.
+			table.Rows.Add((r.Select(text => text.Length == 0 ? new List<CWikiRun>() : CellRuns(text)).ToList(), false));
 			if (sortable)
 			{
 				table.Keys.Add(r.Select((text, c) => figures[c] ? (IComparable)(Number(text) ?? decimal.MinValue) : CWiki.Fold(text)).ToArray());
 			}
 		}
 		Emit(new CWikiBlock { Table = table, Note = caption is null ? null : PlainOf(Inline(caption)) });
+		if (past.Count > 0)
+		{
+			Paragraph(new List<object> { CWikiRun.Raw(string.Join(" ", past), _w.Text("WIKI_TEXT_WIDE_TABLE", "A table has at most $N$ columns: the cells past them are not shown in it.",
+				("N", CWikiTable.MostColumns.ToString(CultureInfo.InvariantCulture)))) });
+		}
 		return i;
 	}
 
@@ -362,6 +416,8 @@ public sealed class CWikiText
 	{
 		var pieces = new List<object>();
 		var quotes = Quotes(line);
+		// The next run of apostrophes not yet passed: they are in the line's order, so a step past each is all the looking.
+		int nextQuote = 0;
 		bool bold = false, italic = false;
 		var plain = new StringBuilder();
 		void Flush()
@@ -423,8 +479,13 @@ public sealed class CWikiText
 				i = end;
 				continue;
 			}
-			if (quotes.FirstOrDefault(q => q.At == i) is { } quote)
+			while (nextQuote < quotes.Count && quotes[nextQuote].At < i)
 			{
+				nextQuote++;
+			}
+			if (nextQuote < quotes.Count && quotes[nextQuote].At == i)
+			{
+				Quote quote = quotes[nextQuote];
 				Flush();
 				if (quote.Literal > 0)
 				{
@@ -458,14 +519,14 @@ public sealed class CWikiText
 				i = quote.At + quote.Length;
 				continue;
 			}
-			// A bare address that begins a word is a link, as the plain notes had it.
+			// A bare address that begins a word is a link, as the plain notes had it; one to no page red, as in [[...]].
 			if (Starts(line, i, CWikiAddress.Scheme) && (i == 0 || char.IsWhiteSpace(line[i - 1]) || line[i - 1] is '(' or '"' or '“'))
 			{
 				int end = CWikiNotes.AddressEnd(line, i, _names);
 				if (end > i && CWikiAddress.Parse(line[i..end]) is { } bare)
 				{
 					Flush();
-					pieces.Add(new CWikiRun(line[i..end], bare));
+					pieces.Add(Missing(bare) is { } why ? CWikiRun.Raw(line[i..end], why) : new CWikiRun(line[i..end], bare));
 					i = end;
 					continue;
 				}

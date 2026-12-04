@@ -204,11 +204,18 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void SetTooltip(string text) => ImGui.SetTooltip(Plain(text));
 
-	/// <summary>The tables open, the innermost on top: whether each is a sorted one, which alone has a sort to ask the library for.</summary>
-	private readonly Stack<bool> _tables = new();
+	/// <summary>
+	/// The tables open, the innermost last: whether each is a sorted one, which alone has a sort to ask the library for; its
+	/// columns; and how many of them a page has set up.
+	/// </summary>
+	private readonly List<(bool Sorted, int Columns, int SetUp)> _tables = new();
 
 	public bool BeginTable(string id, int columns, ETableKind kind)
 	{
+		// The library stops the program on a table of no columns or of 512, and on a column set up past its count: a page's
+		// table has one column at least and OpenHOI3.Interface.Wiki.CWikiTable.MostColumns at most, and a column past them
+		// is not set up.
+		columns = System.Math.Clamp(columns, 1, OpenHOI3.Interface.Wiki.CWikiTable.MostColumns);
 		const ImGuiTableFlags rows = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.Resizable;
 		bool open = ImGui.BeginTable(id, columns, kind switch
 		{
@@ -218,13 +225,18 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 		});
 		if (open)
 		{
-			_tables.Push(kind == ETableKind.Sorted);
+			_tables.Add((kind == ETableKind.Sorted, columns, 0));
 		}
 		return open;
 	}
 
 	public void TableSetupColumn(string label, float width, ETableColumnSort sort)
 	{
+		if (_tables.Count == 0 || _tables[^1].SetUp >= _tables[^1].Columns)
+		{
+			return;
+		}
+		_tables[^1] = _tables[^1] with { SetUp = _tables[^1].SetUp + 1 };
 		ImGuiTableColumnFlags flags = width > 0f ? ImGuiTableColumnFlags.WidthFixed : ImGuiTableColumnFlags.None;
 		if (sort.HasFlag(ETableColumnSort.LargestFirst))
 		{
@@ -244,7 +256,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	public (int Column, bool Descending) TableSort()
 	{
 		// The library answers nothing for a table that is not sorted, so it is asked only in one that is.
-		if (_tables.Count == 0 || !_tables.Peek())
+		if (_tables.Count == 0 || !_tables[^1].Sorted)
 		{
 			return (-1, false);
 		}
@@ -289,7 +301,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	{
 		if (_tables.Count != 0)
 		{
-			_tables.Pop();
+			_tables.RemoveAt(_tables.Count - 1);
 		}
 		ImGui.EndTable();
 	}

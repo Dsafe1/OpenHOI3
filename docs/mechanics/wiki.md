@@ -607,7 +607,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   "Taken out to be rebuilt as another type, ...") from `brigade_removed` (`CWikiBrigadeEnd`, 2026-12-04; until then the
   record kept no brigade's end, and one gone with its unit had none). A stay with no end recorded is still in the unit
   only where that is known: begun after brigades' ends were kept (from the first row of `brigade_removed`, or the first
-  month `country_reinforced` wrote, which began together), or shown in the unit since by the whole record or by the
+  month `country_reinforced` wrote, which began together - read from the whole record, so a page as of a day before
+  either is written knows it too), or shown in the unit since by the whole record or by the
   game now; otherwise, and for a brigade of a unit gone with no end of its own - a game recorded before - "Not
   recorded", never a dash that would say it served on. The units ever under it as a table, each stay of a week or more with its dates, a unit back within a week
   one stay - the AI moves units in and out from day to day (`CWikiUnitPage.Subordinates`; until 3 December 2026 every
@@ -2665,7 +2666,7 @@ and each section:
 | --- | --- |
 | `heading` | its heading |
 | `text` | a paragraph, or a list of paragraphs |
-| `table` | `{ columns = { "A", "B" }, rows = { { "1", "x" }, ... } }`: a column whose every cell is a number is right-aligned |
+| `table` | `{ columns = { "A", "B" }, rows = { { "1", "x" }, ... } }`: a column whose every cell is a number is right-aligned; the first 64 columns are shown, and no cell past them |
 | `statistics` | `true` to put the section in the page's statistics chapter, at the end, rather than in its body |
 
 **Links.** Any text - lead, infobox, paragraph, table cell - may link to a page as an encyclopedia's source does:
@@ -3151,10 +3152,10 @@ revisions compared, and `CWikiNoteDraft` is the text being edited, with its undo
 - `[[wiki://battle/8079|Battle of Kiev]]` links a page of the Wiki's by its address, with the words given;
   `[[wiki://country/GER]]` with the page's own name where the record gives one (a country, a commander, a unit, a
   province, a war, a battle), else the address. `[[War plan]]` and `[[War plan|the plan]]` link an article of the
-  player's by its name. A bare `wiki://` address that begins a word is still a link, as in the plain notes. An address
-  that names no kind of page, a number the record does not hold - a battle, a war, a commander, a unit, a province, a
-  ship - a country with no page and an article the player has not written are shown as typed, in red, and say why on
-  hover.
+  player's by its name. A bare `wiki://` address that begins a word is still a link, as in the plain notes - up to
+  1,024 characters with no space; a longer run is words. An address that names no kind of page, a number the record
+  does not hold - a battle, a war, a commander, a unit, a province, a ship - a country with no page and an article the
+  player has not written are shown as typed, in red, written bare or in a link, and say why on hover.
 - `[[Category:Campaign diaries]]` puts the page in a category of the player's own (below) and shows nothing where it
   stands; `[[:Category:Campaign diaries]]` links that category.
 - `*` begins an item of a bulleted list, `#` of a numbered one, `**`, `##` and `*#` an item a step in, three steps at
@@ -3163,7 +3164,9 @@ revisions compared, and `CWikiNoteDraft` is the text being edited, with its undo
   a heading cell and `|` a cell, each line one or several apart by `!!` or `||`; `|-` begins a row. A first row all of
   headings is the table's columns; a column whose every cell is a figure is set right. `{| class="wikitable sortable"`
   makes it sortable by its headings, a figure's column by its value. Nothing else of a line opening a table, or of a
-  cell, is read: no attributes, spans or tables within tables.
+  cell, is read: no attributes, spans or tables within tables. A table has **64 columns** at most: a row's cells past
+  them are shown after the table as typed, in red - the window's drawing library stops the program on a table of 512,
+  and no table the Wiki draws, its own or a mod's, has more than 64.
 - `----` alone on a line is a rule across the page.
 - `{{template|...}}` (below): an infobox is the page's wherever it is written; a map, a chart or a card is a picture
   that stands on its own, so a line holding one is parted around it; a figure is words in the line.
@@ -3182,10 +3185,12 @@ old revision (below), as of the day the revision was saved.
 - **Map** - `{{map|wiki://war/5}}`, with a mode, `{{map|wiki://war/5|factions}}` (`roles`, `political`, `mixed`,
   `factions`), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
   first strip or slider of its body (a slider's last moment) - framed and captioned as the page frames it, the
-  caption given under it. With no mode the reader's choice of the window's.
+  caption given under it. With no mode the reader's choice of the window's. A mode is one of the four names, case
+  aside: a number or a list of them is none. An empty `|caption=`, as the bar's menu writes it, is none.
 - **Chart** - `{{chart|wiki://country/GER}}` the page's first chart, `{{chart|wiki://country/GER|2}}` its second (its
   sections in order, then its statistics and trivia, the folds' charts where they stand), `{{chart|wiki://country/GER|Losses by cause}}`
-  the first under that heading; `|caption=` stands under it in the stead of the page's own note.
+  the first under that heading; `|caption=` stands under it in the stead of the page's own note, which an empty one
+  leaves.
 - **Card** - `{{card|wiki://battle/8079}}`: the page's card (section 5, *Cards and squares*) - its kind, infobox, the
   lead's first sentence and its address and day - as a picture in the page. A page with no infobox has no card.
 - **Figure** - one figure from the record, in the words of the page that states it:
@@ -3218,7 +3223,8 @@ address with a day is the note as it stands, under the hatnote of a kind not kep
 **Editing**, in the window (`CWikiWindowNotes`): **Edit** opens the source in a box the page's width, a multiline box of
 the library's, over **Save**, **Show preview** and **Cancel**, as an encyclopedia's editor; "Edit" and "Show preview" over
 the box switch between the source and the page it makes, made beside the frame as any page is (section 5) from the text
-as it stands - nothing is written. A small bar over the box writes the markup at the caret or around what is selected:
+as it stands - nothing is written; the talk of a mod's page is made on the frame's thread with no hour running, as the
+mods' pages are, its subject's title being theirs. A small bar over the box writes the markup at the caret or around what is selected:
 bold, italic, a link, a heading, and a template from a menu (each a form to fill in, `{{figure|losses|TAG|YEAR}}`).
 **Save** writes the text as a revision and shows the page; **Ctrl+S** does so and keeps the box. **Cancel** throws the
 text away, asking first where it changed. **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** redoes, by the editor's own
