@@ -9,7 +9,7 @@ using OpenHOI3.Sim.Countries;
 namespace OpenHOI3.Interface.Wiki.Video;
 
 /// <summary>
-/// The part of the map a video shows (<c>docs/mechanics/video.md</c>, section 2), by a preset's name or as
+/// The part of the map a video shows (<c>docs/mechanics/video.md</c>, section 1), by a preset's name or as
 /// <c>x,y,width,height</c> in map pixels (y counting north): a preset is the box of some countries' capitals, grown on each
 /// side by a share of it - so that it fits a mod whose map is drawn otherwise, as BlackICE's is - and every view widened or
 /// heightened about its middle to the picture's shape.

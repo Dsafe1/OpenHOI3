@@ -306,6 +306,21 @@ history: `git show 257ed568:CLAUDE.md`.
   what has no past left out or read back from the record, and a hatnote saying so; a subject not yet recorded a page that
   says so; a page's history by month and two days compared line by line on red and green; the day as a control under
   every kept page's title - `wiki.md`, section 9
+- The Wiki's round of fixes, 2026-12-04: a country told only while it stood - its laws, posts and research its own
+  from the start or its forming to its annexation, one rule for every page (`CWikiLifetime`), and a paper's run with it -
+  `wiki.md`, section 4, *A country's life*, and 4.2; a side named as it stood at the hour, by the country that began the
+  war on it (`CWikiWarPage.SideLeader`), in the day's, the year's and the papers' lines and in a video's captions -
+  `wiki.md`, section 4; `video.md`, section 5; the record's indexes warmed a step at a time ahead of the pages while the
+  window is shown and the clock stopped, and a battle's camps and a war's engagements kept, so that a war's page, the
+  first page after an hour and a comparison are made faster - `wiki.md`, section 5, *The record warmed ahead of the
+  pages*, and section 7; the record's columns cut to their rows once a save is read and grown by a quarter past 65,536
+  rows (`CPlaythroughTable.TrimExcess`) - `playthrough.md`, section 4; a video's export waiting for the hours in flight,
+  reading each frame back while the next is drawn (`CWikiVideoReadback`), the game's map not drawn behind it, and
+  leaving by the ordinary quit - `video.md`, sections 6 and 7, *The quit*; the world preset the map's whole width,
+  letterboxed on the world's rows (`CWikiVideoArea.Bands`) - `video.md`, section 1; and the open window making no new
+  arrays a frame - ImGui's staging kept and grown, a chart's shapes kept and one out of sight not painted - `wiki.md`,
+  section 5, *What the open window costs a frame*; and a paper's capital ships those their unit files mark `capital`,
+  not those whose key holds a word - `wiki.md`, section 4.2
 
 ## The diary
 
