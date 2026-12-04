@@ -24,7 +24,7 @@ public static class CWikiBattlesPage
 		List<int> battles;
 		string title;
 		List<CWikiRun> from, name;
-		if (id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(id[4..], out int war) && war >= 1 && war <= r.State.Wars.Count)
+		if (id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(id[4..], out int war) && war >= 1 && war <= r.State.Wars.Count && CWikiAsOf.WarBegun(r, war))
 		{
 			battles = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().ToList();
 			title = w.Text("WIKI_BATTLES_OF", "Battles of the $NAME$", ("NAME", r.WarName(war)));
@@ -186,7 +186,7 @@ public static class CWikiBattlesPage
 		{
 			long men = r.LandMenLost(battle);
 			table.Rows.Add((new List<List<CWikiRun>> { Battle(r, battle), Plain(r.BattleDates(battle)), VictorCell(r, battle),
-				Plain(men == 0 ? "–" : CWikiWords.Figure(men)) }, false));
+				Plain(men == 0 || r.LossesOpen(battle) ? "–" : CWikiWords.Figure(men)) }, false));
 		}
 		return table;
 	}

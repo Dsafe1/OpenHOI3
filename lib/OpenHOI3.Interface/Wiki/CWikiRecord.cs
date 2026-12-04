@@ -193,6 +193,12 @@ public sealed class CWikiRecord
 	private readonly Dictionary<int, long> _landMen = new();
 
 	/// <summary>The men a battle cost both sides on land: its units' strength lost, a point a hundred men.</summary>
+	/// <summary>
+	/// Whether a battle's losses are not known as of the past day read: an engagement of it was still being fought, and the
+	/// record writes what an engagement cost as it ends (<c>wiki.md</c>, section 9). Never as the record stands.
+	/// </summary>
+	public bool LossesOpen(int battle) => Past && EngagementsOf(battle).Any(n => Eng(n).Ongoing);
+
 	public long LandMenLost(int battle)
 	{
 		if (!_landMen.TryGetValue(battle, out long men))

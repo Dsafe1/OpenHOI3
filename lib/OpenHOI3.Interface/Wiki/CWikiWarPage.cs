@@ -759,7 +759,7 @@ public static class CWikiWarPage
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
-				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(CWikiWords.Figure(c.Battles.Sum(r.LandMenLost))),
+				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(c.Battles.Sum(r.LandMenLost))),
 			}, false));
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_CAMPAIGNS_WON", "Won: the battles won by $A$'s side, then by $B$'s.",

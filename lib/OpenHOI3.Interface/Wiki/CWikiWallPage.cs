@@ -22,7 +22,7 @@ public static class CWikiWallPage
 	public static CWikiPage? Build(CWikiRecord r, int war)
 	{
 		CWikiWords w = r.Words;
-		if (war < 1 || war > r.State.Wars.Count)
+		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
 		{
 			return null;
 		}

@@ -57,7 +57,7 @@ public static class CWikiAsOf
 
 	/// <summary>The hatnote of a past page: its day, a link to the page as it stands, and what is left out.</summary>
 	public static List<CWikiRun> Note(CWikiWords w, CWikiAddress present, long hour) =>
-		w.Runs("WIKI_ASOF_NOTE", "As of $DATE$ ($NOW$). Some figures, taken from the game as it stands, are not shown for past dates.",
+		w.Runs("WIKI_ASOF_NOTE", "As of $DATE$ ($NOW$). Some figures, taken from the game as it stands, are not shown for past dates, nor what the battles still being fought that day had cost.",
 			("DATE", CWikiLinks.Plain(w.Date(hour))), ("NOW", new List<CWikiRun> { new(w.Text("WIKI_ASOF_NOW", "see the page as it stands"), present) }));
 
 	/// <summary>The hatnote of a kind not kept for past days, shown as it stands.</summary>
@@ -73,6 +73,7 @@ public static class CWikiAsOf
 		var page = new CWikiPage(address, title)
 		{
 			Kind = w.Text("WIKI_KIND_NOT_YET", "Not yet written"),
+			NotYet = true,
 			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(hour)))),
 		};
 		page.Lead.AddRange(w.Runs("WIKI_ASOF_NOT_YET", "On $DATE$ the record held nothing of this subject yet, and the page did not exist. $NOW$.",

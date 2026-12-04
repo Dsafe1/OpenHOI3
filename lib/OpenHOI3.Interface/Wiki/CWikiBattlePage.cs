@@ -202,7 +202,8 @@ public static class CWikiBattlePage
 				Right = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(strength2)))) });
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		page.Infobox.Add(new CWikiInfoRow { Left = Plain(Losses(list, 1)), Right = Plain(Losses(list, 2)) });
+		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
+			: new CWikiInfoRow { Left = Plain(Losses(list, 1)), Right = Plain(Losses(list, 2)) });
 		// The campaign's battles about this one, as an encyclopedia's campaign box: this one bold, the list behind a link.
 		if (campaign is not null)
 		{

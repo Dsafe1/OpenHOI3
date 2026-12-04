@@ -32,6 +32,12 @@ public static class CWikiProvincePage
 		var province = r.State.Province(id);
 		string name = r.Province(id);
 		string owner = province.Owner?.Value ?? "", controller = province.Controller?.Value ?? "";
+		// As of a past day its owner and controller are the record's then (wiki.md, section 9).
+		if (r.Past)
+		{
+			owner = CWikiAsOf.Held(r, "province_owner", "province", id, "to", "from") is { } heldBy ? r.Text(heldBy) : owner;
+			controller = CWikiAsOf.Held(r, "province_controller", "province", id, "to", "from") is { } controlledBy ? r.Text(controlledBy) : controller;
+		}
 		var battles = r.AllBattles().Where(b => r.Eng(b).Province == id).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var control = r.ControlOf(id);
 		CPlaythroughTable removed = r.T("unit_removed"), pockets = r.T("pocket_started");
@@ -62,7 +68,7 @@ public static class CWikiProvincePage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_POINTS", "Victory points"), Value = Plain(province.Points.ToString()) });
 		}
-		if (province.Cores.Count > 0)
+		if (province.Cores.Count > 0 && !r.Past)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CORES", "Core of"),
 				Value = province.Cores.SelectMany((c, i) => i == 0 ? Country(r, c.Value) : Join(Plain("\n"), Country(r, c.Value))).ToList() });
@@ -77,24 +83,24 @@ public static class CWikiProvincePage
 		string[] infobox = { "industry", "infra", "air_base", "naval_base", "land_fort", "coastal_fort", "anti_air", "radar_station" };
 		foreach (string key in infobox)
 		{
-			if (CBuildingRoles.Find(r.State, key) is { } building && shown.Add(building) && province.BuildingMaxLevel(building) > CFixedPoint.Zero
+			if (!r.Past && CBuildingRoles.Find(r.State, key) is { } building && shown.Add(building) && province.BuildingMaxLevel(building) > CFixedPoint.Zero
 				&& (w.Has(building.Key) || w.Has(key)))
 			{
 				page.Infobox.Add(new CWikiInfoRow { Label = w.Game(w.Has(building.Key) ? building.Key : key), Value = Plain(Level(building)) });
 			}
 		}
-		var others =r.State.Buildings.Where(b => !shown.Contains(b) && !infobox.Contains(b.Key) && b.ShowForProvince && w.Has(b.Key) && province.BuildingMaxLevel(b) > CFixedPoint.Zero).ToList();
+		var others = r.Past ? new List<CBuilding>() : r.State.Buildings.Where(b => !shown.Contains(b) && !infobox.Contains(b.Key) && b.ShowForProvince && w.Has(b.Key) && province.BuildingMaxLevel(b) > CFixedPoint.Zero).ToList();
 		var resources = Screens.CProvinceViewText.Resources.Where(g => province.MaxProducing[g.Goods] > CFixedPoint.Zero)
 			.Select(g => w.Text("WIKI_RESOURCE", "$NAME$ $N$", ("NAME", w.Game(g.Name)), ("N", CNumberText.Trimmed(province.MaxProducing[g.Goods])))).ToList();
 		if (resources.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESOURCES", "Resources"), Value = Plain(string.Join("\n", resources)) });
 		}
-		if (!province.IsSea && province.Manpower > CFixedPoint.Zero)
+		if (!province.IsSea && province.Manpower > CFixedPoint.Zero && !r.Past)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MANPOWER", "Manpower"), Value = Plain(CNumberText.Format(CManpower.OfProvince(r.State, province), 2)) });
 		}
-		if (!province.IsSea && province.Leadership > CFixedPoint.Zero)
+		if (!province.IsSea && province.Leadership > CFixedPoint.Zero && !r.Past)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LEADERSHIP", "Leadership"), Value = Plain(CNumberText.Format(CLeadership.OfProvince(province), 2)) });
 		}
@@ -154,7 +160,7 @@ public static class CWikiProvincePage
 				if (land)
 				{
 					long men = r.LandMenLost(battle);
-					cells.Add(Plain(r.Eng(battle).Kind == ECombatKind.Land ? CWikiWords.Figure(men) : "–"));
+					cells.Add(Plain(r.Eng(battle).Kind == ECombatKind.Land && !r.LossesOpen(battle) ? CWikiWords.Figure(men) : "–"));
 					keys.Add(men);
 				}
 				table.Rows.Add((cells, false));

@@ -141,6 +141,7 @@ public class WikiAsOfTests
 
 		CWikiPage before = wiki.Page(state, On(battle, 9, 20))!;
 		Assert.Equal("Not yet written", before.Kind);
+		Assert.True(before.NotYet);
 		Assert.StartsWith("On 20 September 1939 the record held nothing of this subject yet", Says(before.Lead));
 		Assert.Contains(before.Lead, run => run.Link == battle);
 

@@ -109,4 +109,10 @@ public sealed class CWikiPage
 	/// coloured by the rule printed under it - made with the page, so that copying it never reads the game.
 	/// </summary>
 	public string? Squares { get; set; }
+
+	/// <summary>
+	/// Whether the page is of a subject the record held nothing of yet on its day (<c>wiki.md</c>, section 9): a line saying
+	/// so under its name as it stands, which a reader cut to that day is not shown.
+	/// </summary>
+	public bool NotYet { get; init; }
 }

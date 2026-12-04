@@ -277,7 +277,7 @@ public static class CWikiDayPage
 				{
 					table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(CWikiWords.Capital(CWikiWarPage.KindName(w, r.Eng(b).Kind))),
 						CWikiWarPage.FlagCell(r, r.CampCountries(b, 1).FirstOrDefault() ?? ""), CWikiWarPage.FlagCell(r, r.CampCountries(b, 2).FirstOrDefault() ?? ""),
-						Plain(r.BattleDates(b)), Plain(r.LandMenLost(b) > 0 ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
+						Plain(r.BattleDates(b)), Plain(r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
 				}
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_DAY_BEGUN", "Begun ($N$)", ("N", CWikiWords.Figure(begun.Count))), Table = table,
 					Note = menLost > 0 ? w.Text("WIKI_NOTE_DAY_BEGUN", "Men lost: on land, in all the battle's engagements to date; a point of a brigade's strength is a hundred men.") : null });
@@ -292,7 +292,7 @@ public static class CWikiDayPage
 					int victor = r.Victor(b);
 					table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(r.BattleDates(b)),
 						victor == 0 ? Plain(w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : CWikiWarPage.FlagCell(r, r.CampCountries(b, victor).FirstOrDefault() ?? ""),
-						Plain(r.LandMenLost(b) > 0 ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
+						Plain(r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
 				}
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_DAY_ENDED", "Ended ($N$)", ("N", CWikiWords.Figure(over.Count))), Table = table });
 			}

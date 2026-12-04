@@ -2775,10 +2775,15 @@ tables - is built again for the cut record, as for any record read. The window's
   lead's "between ... and ..." are the record's last month counted by the day, with that month's date - "205 IC (1 March
   1938)" - never today's figure and never between two months.
 - *left out*: a country's form of government, its order of battle's and commanders' rows in the infobox, a country in
-  exile or with units in the field, an engagement's losses still being fought (held by the record until it ends), the
-  mods' articles and Lua story patterns (they read the game as it stands), the player's notes' box on the main page.
+  exile or with units in the field, a province's cores, buildings, manpower and leadership, the mods' articles and Lua
+  story patterns (they read the game as it stands), the player's notes' box on the main page.
+- *what a battle still being fought on the day had cost*: the record writes an engagement's losses as it ends, and holds
+  them in the game until then, so a past day has none of them. The battle's casualties, and its row's men lost in the
+  lists of a war's, a campaign's, a province's, a siege's and a day's battles, read "–" (`CWikiRecord.LossesOpen`), and a
+  total over battles counts only those over by the day.
 - *a hatnote says so* under the title of every past page: "As of 9 March 1938 (see the page as it stands). Some figures,
-  taken from the game as it stands, are not shown for past dates."
+  taken from the game as it stands, are not shown for past dates, nor what the battles still being fought that day had
+  cost."
 
 An engagement still being fought on the day has the countries and the war its end's rows wrote later - who fought it, and
 in which war, were so from its first hour - and no winner, end or losses. A war's start is its `war_started` row; a war
@@ -2786,7 +2791,8 @@ the record never told starting is begun on the game's own day for it where the g
 record told of it (a country joining, a battle of it), else as the record began.
 
 **The kinds kept for a past day** (`CWikiAsOf.Kept`): the main page, a country, war, battle, campaign, commander, unit,
-ship, encirclement, province, siege, the war memorial, a war's battles, a year and a day. Their links in a past page
+ship, encirclement, province (its owner and controller the record's then), siege, the war memorial, a war's battles, a
+year and a day. Their links in a past page
 lead to the same day; links to other kinds lead to the page as it stands. Any other kind asked with a day - lists,
 categories, the record book, politics, the stories, the newspaper (dated by its own address already), the player's notes,
 the mods' pages - is shown as it stands under a hatnote: "This page is not kept for past dates; it is shown as of 1
@@ -2839,7 +2845,9 @@ stands and the record does not is left out, never guessed back.
   1939, a new day, 113 ms. On the BlackICE 1941 save Germany today 1,033 ms then 70 ms, as of 15 June 1940 576 ms then
   51 ms; the main page 198 ms, as of that day 111 ms; England as of 10 September 1939, a new day, 219 ms. A past page
   costs no more than the page as it stands: the first page of a new day reads its cut record as the first page of the
-  game reads the whole.
+  game reads the whole. Memory: the BlackICE save's main page and Germany alone held at most 3,057 MB; with Germany as
+  of four more days besides, three past records kept, 3,138 MB.
+- The BlackICE save's 89 addresses as of 15 June 1940: all made, none raising, three not yet written.
 - `WikiAsOfTests`: an address's day read and written back; a table cut at an hour, its index cut with it and read only;
   lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
   of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
@@ -2850,6 +2858,8 @@ stands and the record does not is left out, never guessed back.
 - A commander's rank sorts the commanders of a war's infobox by their rank today; a past war page sorts them so too.
 - A war's sides for a war under way as the record began are the game's sides today, less those the record told joining
   or leaving: a country that left without the record telling it is shown on its side.
+- A page "not yet written" is titled with its subject's name as it stands - "First Battle of Pinerolo" on a day before
+  the first, let alone the second, was fought. The window's reader came from today.
 - "Previously on…", a card on loading a save summing up the span since the last, is not built.
 
 ## Not established

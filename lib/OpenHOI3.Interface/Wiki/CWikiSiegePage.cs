@@ -190,7 +190,7 @@ public static class CWikiSiegePage
 			foreach (int b in battles)
 			{
 				long men = r.LandMenLost(b);
-				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(r.BattleDates(b)), CWikiBattlesPage.VictorCell(r, b), Plain(men > 0 ? CWikiWords.Figure(men) : "–") }, false));
+				table.Rows.Add((new List<List<CWikiRun>> { Battle(r, b), Plain(r.BattleDates(b)), CWikiBattlesPage.VictorCell(r, b), Plain(men > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(men) : "–") }, false));
 				table.Keys.Add(new IComparable[] { r.BattleName(b), r.Eng(b).Start, CWikiBattlesPage.VictorName(r, b), men });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
