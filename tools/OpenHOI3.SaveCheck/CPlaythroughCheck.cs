@@ -637,5 +637,24 @@ internal static class CPlaythroughCheck
 			+ $"provinces {Enumerable.Range(0, peace.Count).Sum(row => peace[row, peace.ColumnOf("provinces")])}; exiles (exile) "
 			+ $"{Enumerable.Range(0, exile.Count).Count(row => exile[row, exile.ColumnOf("entered")] == 1)} in, "
 			+ $"{Enumerable.Range(0, exile.Count).Count(row => exile[row, exile.ColumnOf("entered")] == 0)} home");
+		// Each goal enforced, a line, the first 40: when, its war, who on whom, its type and what it did.
+		string T(CPlaythroughTable t, int row, string column) => record.Texts.Text(t[row, t.ColumnOf(column)]);
+		int F(CPlaythroughTable t, int row, string column) => t[row, t.ColumnOf(column)];
+		for (int row = 0; row < goals.Count && row < 40; row++)
+		{
+			var did = new[] { "annexed", "exiled", "puppet" }.Where(c => F(goals, row, c) == 1).ToList();
+			Console.WriteLine($"  {OpenHOI3.Interface.Wiki.CWikiRecord.DateOf(goals.Hours[row])} war {F(goals, row, "war")}: {T(goals, row, "actor")} on "
+				+ $"{T(goals, row, "country")}, {T(goals, row, "type")}{(F(goals, row, "unasked") == 1 ? " (made up)" : "")}, "
+				+ $"{(did.Count > 0 ? string.Join(" ", did) : "-")}, {F(goals, row, "provinces")} provinces{(F(goals, row, "peace") == 1 ? ", peace" : "")}");
+		}
+		for (int row = 0; row < peace.Count && row < 40; row++)
+		{
+			Console.WriteLine($"  {OpenHOI3.Interface.Wiki.CWikiRecord.DateOf(peace.Hours[row])} war {F(peace, row, "war")}: peace offered by "
+				+ $"{T(peace, row, "actor")}, accepted by {T(peace, row, "recipient")}, {F(peace, row, "provinces")} provinces");
+		}
+		for (int row = 0; row < exile.Count && row < 40; row++)
+		{
+			Console.WriteLine($"  {OpenHOI3.Interface.Wiki.CWikiRecord.DateOf(exile.Hours[row])} {T(exile, row, "country")} {(F(exile, row, "entered") == 1 ? "into exile" : "home")}");
+		}
 	}
 }
