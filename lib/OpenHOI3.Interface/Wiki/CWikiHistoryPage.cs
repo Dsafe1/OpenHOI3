@@ -80,21 +80,35 @@ public static class CWikiHistoryPage
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_REVISIONS", "Revisions"));
 		section.Blocks.Add(new CWikiBlock { Table = table });
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_HISTORY_NOTE", "Entries: the record's rows naming the page's subject that month, those of the monthly counts left out. A month's page is as it read on its last day, the current month's as it stands.") });
+		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_HISTORY_NOTE", "Entries: the record's rows naming the page's subject that month, those written at every month's turn - the monthly counts and losses - left out. A month's page is as it read on its last day, the current month's as it stands.") });
 		page.Sections.Add(section);
 		return page;
 	}
+
+	/// <summary>
+	/// A table written at every month's turn whatever happened: the monthly counts (<c>_month</c>), a month's losses and the
+	/// fronts' provinces. Its rows tell nothing of a month a page changed in.
+	/// </summary>
+	public static bool Monthly(CPlaythroughTable table) =>
+		table.Name.EndsWith("_month", StringComparison.Ordinal) || table.Name is "losses" or "front_province";
 
 	/// <summary>The last day of a month counted from year 0 (year × 12 + month - 1).</summary>
 	private static int EndOf(int month) => new CDate((month + 1) / 12, (month + 1) % 12 + 1, 1).DayNumber - 1;
 
 	/// <summary>
 	/// The hours of the rows naming a page's subject: a country's in every column of a country, a unit's, a commander's, a
-	/// war's, a battle's engagements', a campaign's battles', a province's, an encirclement's - a siege's, its pocket's - or a
-	/// ship's; the main page's every row.
-	/// The monthly counts are left out.
+	/// war's, a battle's engagements', a campaign's battles' or a list of battles' engagements', a province's, an
+	/// encirclement's - a siege's, its pocket's - or a ship's; a memorial wall's losses; a year's or a day's every row in
+	/// it; the main page's every row.
+	/// The monthly counts are left out (<see cref="Monthly"/>).
 	/// </summary>
-	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject)
+	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject) => Rows(r, subject).Select(x => x.Hour);
+
+	/// <summary>
+	/// The rows <see cref="Hours"/> counts, each once: its table (a wall's: none) and its place in it - a story's those of
+	/// the pages it is about, a row naming two of them counted once.
+	/// </summary>
+	private static IEnumerable<(object? Table, int Row, long Hour)> Rows(CWikiRecord r, CWikiAddress subject)
 	{
 		int.TryParse(subject.Id, out int id);
 		var values = new HashSet<int>();
@@ -140,15 +154,55 @@ public static class CWikiHistoryPage
 				values.Add(id);
 				columns = new[] { "brigade", "ship" };
 				break;
-			case EWikiKind.Main or EWikiKind.Year or EWikiKind.Day or EWikiKind.Battles or EWikiKind.Wall:
-				foreach (CPlaythroughTable table in r.Record.Tables.Where(t => !t.Name.EndsWith("_month", StringComparison.Ordinal)))
+			// A list of a war's battles: its battles' engagements, as a battle's page; a campaign's, as the campaign's.
+			case EWikiKind.Battles when subject.Id.StartsWith("war-", StringComparison.Ordinal) && int.TryParse(subject.Id[4..], out int war):
+				values.UnionWith(r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().SelectMany(r.EngagementsOf));
+				columns = new[] { "battle" };
+				break;
+			case EWikiKind.Battles when subject.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(subject.Id[9..], out int c)
+				&& r.Campaign(c) is { } listed:
+				values.UnionWith(listed.Battles.SelectMany(r.EngagementsOf));
+				columns = new[] { "battle" };
+				break;
+			// A story: the rows of the pages it is about.
+			case EWikiKind.Story:
+				if (r.Stories.Story(subject.Id) is { } story)
 				{
-					for (int row = 0; row < table.Count; row++)
+					foreach (var row in story.Subjects.Where(s => s.Kind != EWikiKind.Story).Distinct().SelectMany(s => Rows(r, s)).DistinctBy(x => (x.Table, x.Row)))
 					{
-						yield return table.Hours[row];
+						yield return row;
 					}
 				}
 				yield break;
+			// A war's memorial wall: the losses it lists, as they went.
+			case EWikiKind.Wall:
+			{
+				var losses = r.Fallen.OfWar(id);
+				for (int i = 0; i < losses.Count; i++)
+				{
+					yield return (null, i, losses[i].Hour);
+				}
+				yield break;
+			}
+			// The main page: every row. A year's and a day's: the rows of that year or day.
+			case EWikiKind.Main or EWikiKind.Year or EWikiKind.Day:
+			{
+				(long from, long to) = subject.Kind switch
+				{
+					EWikiKind.Year when int.TryParse(subject.Id, out int year) && year is >= 1 and < 9999 => (CWikiCareer.YearStart(year), CWikiCareer.YearStart(year + 1)),
+					EWikiKind.Day when CWikiDayPage.DayOf(subject.Id) is int day => ((long)day * CGameState.HoursPerDay, (long)(day + 1) * CGameState.HoursPerDay),
+					EWikiKind.Main => (long.MinValue, long.MaxValue),
+					_ => (0L, 0L),
+				};
+				foreach (CPlaythroughTable table in r.Record.Tables.Where(t => !Monthly(t)))
+				{
+					for (int row = table.FirstAtOrAfter(from); row < table.Count && table.Hours[row] < to; row++)
+					{
+						yield return (table, row, table.Hours[row]);
+					}
+				}
+				yield break;
+			}
 			default:
 				yield break;
 		}
@@ -157,7 +211,7 @@ public static class CWikiHistoryPage
 		{
 			yield break;
 		}
-		foreach (CPlaythroughTable table in r.Record.Tables.Where(t => !t.Name.EndsWith("_month", StringComparison.Ordinal)))
+		foreach (CPlaythroughTable table in r.Record.Tables.Where(t => !Monthly(t)))
 		{
 			var rows = new HashSet<int>();
 			for (int column = 0; column < table.Columns.Length; column++)
@@ -176,7 +230,7 @@ public static class CWikiHistoryPage
 			}
 			foreach (int row in rows)
 			{
-				yield return table.Hours[row];
+				yield return (table, row, table.Hours[row]);
 			}
 		}
 	}

@@ -191,6 +191,20 @@ public static class CWikiRecordsPage
 	/// <summary>A commander's country, as the game holds him; none for one it no longer holds.</summary>
 	public static string LeaderCountry(CWikiRecord r, int leader) => r.State.Leaders.TryGetValue(leader, out CLeader? l) ? l.Country?.Value ?? "" : "";
 
+	/// <summary>
+	/// Whether a commander ('L') has left service, a unit ('U') is gone or a country ('C') was annexed, as the record
+	/// read holds it: a run still open at its end is then not "present" but over with its last battle.
+	/// </summary>
+	public static bool Gone(CWikiRecord r, char kind, int id)
+	{
+		CPlaythroughTable table = r.T(kind == 'L' ? "leader_left" : "unit_removed");
+		return table.Where(CWikiRecord.C(table, kind == 'L' ? "leader" : "unit"), id).Any();
+	}
+
+	/// <summary>Whether a country is gone, annexed: as <see cref="Gone(CWikiRecord, char, int)"/> for a country.</summary>
+	public static bool Gone(CWikiRecord r, string tag) => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is { } country
+		&& CWikiOffices.Ended(r, country, r.Record.Texts.Find(tag)) >= 0;
+
 	/// <summary>A unit's country: the last the record told it passing to, else the one it was made for.</summary>
 	public static string UnitCountry(CWikiRecord r, int unit)
 	{
@@ -280,7 +294,7 @@ public static class CWikiRecordsPage
 					Plain(place.ToString(CultureInfo.InvariantCulture)), Link(r, kind, id.ToString(CultureInfo.InvariantCulture)),
 					Flag(r, kind == 'L' ? LeaderCountry(r, id) : UnitCountry(r, id)), Plain(CWikiWords.Figure(s.Length)),
 					Battle(r, s.First),
-					s.EndedBy == 0 ? new() { new CWikiRun(w.Text("WIKI_PRESENT", "present"), Muted: true) } : Battle(r, s.Last),
+					s.EndedBy == 0 && !Gone(r, kind, id) ? new() { new CWikiRun(w.Text("WIKI_PRESENT", "present"), Muted: true) } : Battle(r, s.Last),
 				}, false));
 			}
 			careers.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_RECORDS_STREAKS", "Longest runs of victories"), Table = table });
@@ -386,13 +400,14 @@ public static class CWikiRecordsPage
 				Of(r.BattleDays(longest.Battle), "WIKI_N_DAYS", "day", "days"), r.BattleDates(longest.Battle));
 		}
 		var streaks = CWikiRecordBook.Streaks(bouts);
+		bool gone = Gone(r, tag);
 		foreach (bool winning in new[] { true, false })
 		{
 			if (streaks.Where(s => s.Winning == winning).OrderByDescending(s => s.Length).FirstOrDefault() is { Length: >= CWikiCareer.StreakTold } s)
 			{
 				Row(winning ? w.Text("WIKI_RECORD_RUN_WON", "Longest run of victories") : w.Text("WIKI_RECORD_RUN_LOST", "Longest run of defeats"),
 					Join(Battle(r, s.First), Plain(" – "), Battle(r, s.Last)), Of(s.Length, "WIKI_N_BATTLES", "battle", "battles"),
-					s.EndedBy == 0 ? w.OpenSpan(r.Eng(s.First).Start, cell: true) : w.ShortSpan(r.Eng(s.First).Start, r.BattleEnd(s.Last)));
+					s.EndedBy == 0 && !gone ? w.OpenSpan(r.Eng(s.First).Start, cell: true) : w.ShortSpan(r.Eng(s.First).Start, r.BattleEnd(s.Last)));
 			}
 		}
 		var leaders = book.Leaders().Where(id => LeaderCountry(r, id) == tag).Select(id => (Id: id, Whole: book.Whole(book.LeaderBouts(id), leader: true, men: true))).ToList();

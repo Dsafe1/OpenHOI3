@@ -271,7 +271,6 @@ public static class CWikiMainPage
 		}
 
 		// The great powers by industry, then the way to every country and the player's.
-		var powers = new CWikiSection(w.Text("WIKI_MAIN_POWERS", "Great powers"));
 		var table = new CWikiTable { Fit = true };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_ALLIANCE", "Alliance"), false), (w.Text("WIKI_COL_IC", "IC"), true) });
 		foreach (var c in r.Past ? Enumerable.Empty<OpenHOI3.Sim.Countries.CCountry>() : r.State.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
@@ -282,9 +281,12 @@ public static class CWikiMainPage
 				Country(r, c.Tag.Value), c.Faction.Length > 0 ? Plain(w.Game(c.Faction)) : new() { new CWikiRun("–", Muted: true) }, Plain(CWikiWords.Figure(c.TotalIc)),
 			}, false));
 		}
-		if (r.Past)
+		string? counted = r.Past ? PastPowers(r, table) : null;
+		// A past day before any month was counted has no powers to rank: the links alone, under a heading that says so.
+		var powers = new CWikiSection(table.Rows.Count > 0 ? w.Text("WIKI_MAIN_POWERS", "Great powers") : w.Text("WIKI_MAIN_COUNTRIES_LISTS", "Countries and lists"));
+		if (counted is not null)
 		{
-			PastPowers(r, table, powers);
+			powers.Blocks.Add(new CWikiBlock { Note = counted });
 		}
 		if (table.Rows.Count > 0)
 		{
@@ -354,15 +356,16 @@ public static class CWikiMainPage
 
 	/// <summary>
 	/// The great powers as of a past day: by the industry of the record's last month counted by then, each with its
-	/// alliance then, and a note naming the month - nothing of the day itself is read.
+	/// alliance then, and the note naming the month, returned - nothing of the day itself is read. None before any month
+	/// was counted.
 	/// </summary>
-	private static void PastPowers(CWikiRecord r, CWikiTable table, CWikiSection powers)
+	private static string? PastPowers(CWikiRecord r, CWikiTable table)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable months = r.T("country_month");
 		if (months.Count == 0)
 		{
-			return;
+			return null;
 		}
 		long last = months.Hours[months.Count - 1];
 		var rows = new List<(string Tag, int Ic)>();
@@ -378,6 +381,6 @@ public static class CWikiMainPage
 				Country(r, tag), alliance.Length > 0 ? Plain(w.Game(alliance)) : new() { new CWikiRun("–", Muted: true) }, Plain(CWikiWords.Figure(ic)),
 			}, false));
 		}
-		powers.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_MAIN_POWERS_MONTH", "Industrial capacity on $DATE$, the record's last month counted by then.", ("DATE", w.Date(last))) });
+		return w.Text("WIKI_MAIN_POWERS_MONTH", "Industrial capacity on $DATE$, the record's last month counted by then.", ("DATE", w.Date(last)));
 	}
 }

@@ -817,11 +817,13 @@ public sealed class CWiki
 
 	/// <summary>
 	/// A comparison's page (<see cref="CWikiComparePage"/>): the page made as of each of its days - the later, where not
-	/// before today's, as it stands by a past page's rules - and set side by side.
+	/// before today's, as it stands by a past page's rules - and set side by side. None for a day the record does not
+	/// hold: the earlier before it began, or the later after today.
 	/// </summary>
 	private CWikiPage? ComparePage(CGameState state, CWikiAddress address, string player)
 	{
-		if (CWikiComparePage.Parse(address.Id) is not (int from, int to, CWikiAddress subject))
+		if (CWikiComparePage.Parse(address.Id) is not (int from, int to, CWikiAddress subject)
+			|| to > state.Date.DayNumber || CWikiAsOf.Hour(from) < PastRecord(state, CWikiAsOf.Hour(from)).Began)
 		{
 			return null;
 		}

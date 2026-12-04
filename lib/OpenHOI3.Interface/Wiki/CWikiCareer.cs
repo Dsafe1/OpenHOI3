@@ -91,7 +91,7 @@ public static class CWikiCareer
 		AddTable(r, page, table, men
 			? w.Text("WIKI_NOTE_CAREER_LEADER", "A battle is counted in the year it began; rank and skill as at the year's end. Men lost and enemy men lost: those of every unit of the side the commander fought on, over the whole of each land engagement the commander was in, not only while the commander was there; a unit refitted and sent in again counts its losses each time. A point of a brigade's strength is a hundred men; each year is rounded once and the total taken from the exact figures. Bold: the most battles, or battles won, of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group))
 			: w.Text("WIKI_NOTE_CAREER_LEADER_SHORT", "A battle is counted in the year it began; rank and skill as at the year's end. Bold: the most of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group)));
-		AddStreaks(r, page, bouts, r.Leader(id), person: true);
+		AddStreaks(r, page, bouts, r.Leader(id), person: true, gone: gone >= 0);
 	}
 
 	/// <summary>A unit's career, a line a year, in its page's statistics; and its streaks and milestones in its trivia.</summary>
@@ -126,7 +126,7 @@ public static class CWikiCareer
 		AddTable(r, page, table, men
 			? w.Text("WIKI_NOTE_CAREER_UNIT", "A battle is counted in the year it began. Men lost: in its battles of every kind; enemy men lost: the men the enemy lost to its fire, in land battles alone - a point of a brigade's strength is a hundred men - each year rounded once and the total from the exact figures. Bold: the most of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group))
 			: w.Text("WIKI_NOTE_CAREER_UNIT_SHORT", "A battle is counted in the year it began. Bold: the most of any $GROUP$ that year; a tie is bold for each.", ("GROUP", group)));
-		AddStreaks(r, page, bouts, r.UnitName(id), person: false);
+		AddStreaks(r, page, bouts, r.UnitName(id), person: false, gone: gone >= 0);
 	}
 
 	/// <summary>The years from the first with a battle to the last, those with none filled with a line of nothing.</summary>
@@ -198,9 +198,10 @@ public static class CWikiCareer
 
 	/// <summary>
 	/// The trivia's streaks and milestones: the longest run of victories and of defeats where one reached
-	/// <see cref="StreakTold"/>, how each ended or that it goes on; then the milestones, a list.
+	/// <see cref="StreakTold"/>, how each ended or that it goes on - or, for a subject <paramref name="gone"/> (a unit lost,
+	/// a commander out of service), that it lasted to its last battle; then the milestones, a list.
 	/// </summary>
-	private static void AddStreaks(CWikiRecord r, CWikiPage page, IReadOnlyList<CWikiBout> bouts, string name, bool person)
+	private static void AddStreaks(CWikiRecord r, CWikiPage page, IReadOnlyList<CWikiBout> bouts, string name, bool person, bool gone)
 	{
 		CWikiWords w = r.Words;
 		var section = new CWikiSection(w.Text("WIKI_TRIVIA_STREAKS", "Streaks and milestones"));
@@ -221,7 +222,15 @@ public static class CWikiCareer
 			string n = w.Counted(longest, "WIKI_N_BATTLES", "battle", "battles");
 			var first = Join(Battle(r, s.First), Plain(" (" + w.Date(r.Eng(s.First).Start) + ")"));
 			var lastBattle = Join(Battle(r, s.Last), Plain(" (" + w.Date(r.BattleEnd(s.Last)) + ")"));
-			if (s.EndedBy == 0)
+			if (s.EndedBy == 0 && gone)
+			{
+				// A unit lost or a commander out of service: the run went on to the last battle there was, not to today.
+				told.AddRange(w.Runs(winning ? "WIKI_STREAK_WON_LAST" : "WIKI_STREAK_LOST_LAST",
+					winning ? "The longest run of victories in $WHOSE$ career was $N$, from the $FIRST$ to the $LAST$, $WHOSE$ last battle. "
+						: "The longest run of defeats in $WHOSE$ career was $N$, from the $FIRST$ to the $LAST$, $WHOSE$ last battle. ",
+					("WHOSE", Plain(whose)), ("N", Plain(n)), ("FIRST", first), ("LAST", lastBattle)));
+			}
+			else if (s.EndedBy == 0)
 			{
 				told.AddRange(w.Runs(winning ? "WIKI_STREAK_WON_GOING" : "WIKI_STREAK_LOST_GOING",
 					winning ? "The longest run of victories in $WHOSE$ career is the present one: $N$ won in a row since the $FIRST$. "

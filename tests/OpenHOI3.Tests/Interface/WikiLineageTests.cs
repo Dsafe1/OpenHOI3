@@ -189,7 +189,8 @@ public class WikiLineageTests
 		CWikiTable table = assignments.Blocks[0].Table!;
 		Assert.Equal(new[] { "From", "To", "Days", "Corps", "Army" }, table.Columns.Select(c => c.Header));
 		var row = table.Rows.Single().Cells.Select(Says).ToList();
-		Assert.Equal(new[] { "3 Sep 1939", "10 Dec 1939", "97", "II. Armeekorps", "4. Armee" }, row);
+		// The days between the two dates shown, 3 September to 10 December: 98, not whole spans of 24 hours (97).
+		Assert.Equal(new[] { "3 Sep 1939", "10 Dec 1939", "98", "II. Armeekorps", "4. Armee" }, row);
 	}
 
 	[Fact]

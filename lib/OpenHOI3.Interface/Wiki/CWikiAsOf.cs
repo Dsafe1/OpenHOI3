@@ -55,12 +55,14 @@ public static class CWikiAsOf
 
 	/// <summary>
 	/// The kinds kept for a past day: those made from the record, whose reads of the game as it stands are left out of a
-	/// past page. The rest - lists and categories, the record book, politics, the stories, the player's notes, the mods'
-	/// pages - are shown as they stand.
+	/// past page. A story's page is one, sifted from the record cut at the day, so that a past page's hook or "Main
+	/// article" leads to the story as it stood on that day, which today's record may no longer hold or may tell otherwise.
+	/// The rest - lists and categories, the record book, politics, the lists of stories, the player's notes,
+	/// the mods' pages - are shown as they stand.
 	/// </summary>
 	public static bool Kept(EWikiKind kind) => kind is EWikiKind.Main or EWikiKind.Country or EWikiKind.War or EWikiKind.Battle
 		or EWikiKind.Campaign or EWikiKind.Leader or EWikiKind.Unit or EWikiKind.Ship or EWikiKind.Pocket or EWikiKind.Province
-		or EWikiKind.Battles or EWikiKind.Year or EWikiKind.Day or EWikiKind.Siege or EWikiKind.Wall or EWikiKind.Redirect;
+		or EWikiKind.Battles or EWikiKind.Year or EWikiKind.Day or EWikiKind.Siege or EWikiKind.Wall or EWikiKind.Story or EWikiKind.Redirect;
 
 	/// <summary>The hatnote of a past page: its day, a link to the page as it stands, and what is left out.</summary>
 	public static List<CWikiRun> Note(CWikiWords w, CWikiAddress present, long hour) =>

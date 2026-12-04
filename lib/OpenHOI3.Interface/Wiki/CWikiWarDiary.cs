@@ -567,14 +567,15 @@ public static class CWikiWarDiary
 		}
 		CPlaythroughTable units = r.T("battle_unit");
 		var fought = new List<(long Hour, int Battle)>();
+		// An engagement goes in the patrol it began in: its row is written as it is settled, after the window of a ship it sank.
 		foreach ((int unit, long from, long to) in windows)
 		{
-			foreach (int row in units.Where(CWikiRecord.C(units, "unit"), unit, from, to))
+			foreach (int row in units.Where(CWikiRecord.C(units, "unit"), unit, from))
 			{
 				int engagement = units[row, CWikiRecord.C(units, "battle")];
-				if (r.IsEngagement(engagement))
+				if (r.IsEngagement(engagement) && r.Eng(engagement).Start < to)
 				{
-					fought.Add((units.Hours[row], r.BattleOf(engagement)));
+					fought.Add((r.Eng(engagement).Start, r.BattleOf(engagement)));
 				}
 			}
 		}

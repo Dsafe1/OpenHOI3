@@ -51,7 +51,9 @@ public static class CWikiAssignments
 		foreach ((long from, long to, var chain) in rows)
 		{
 			long until = to >= 0 ? to : r.Now;
-			long days = (until - from) / OpenHOI3.Sim.CGameState.HoursPerDay;
+			// The days between the two dates shown, not whole spans of 24 hours: 3 Sep to 10 Dec is 98, even where the stay
+			// began later in the day than it ended.
+			long days = until / OpenHOI3.Sim.CGameState.HoursPerDay - from / OpenHOI3.Sim.CGameState.HoursPerDay;
 			var cells = new List<List<CWikiRun>> { Plain(CWikiUnitPage.Begun(r, from)), Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")),
 				Plain(CWikiWords.Figure(days)) };
 			var keys = new List<System.IComparable> { from, to < 0 ? long.MaxValue : to, days };
@@ -65,7 +67,7 @@ public static class CWikiAssignments
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_ASSIGNMENTS", "Assignments"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ASSIGNMENTS",
-			"Each stay of a week or more under a headquarters, a return within a week one stay; the command above it as it stood the day the stay began. Days: whole days, to today for the present one.") });
+			"Each stay of a week or more under a headquarters, a return within a week one stay; the command above it as it stood the day the stay began. Days: the days from the first date to the second, to today for the present one.") });
 		page.Sections.Add(section);
 	}
 }
