@@ -55,6 +55,25 @@ public partial class CGuiTextBox : CGuiObject
 	/// </summary>
 	private Control? _clip;
 
+	/// <summary>The font the text is drawn in: its file's, or another a page gave it; null where it could not be loaded.</summary>
+	public CGuiFont? Font => _font;
+
+	/// <summary>
+	/// The text drawn in another font from now on, and laid out again in it - an edit box's typing too, its text kept: for
+	/// a page that inspects the interface (<c>docs/mechanics/modwindows.md</c>, section 6.9). The screen's alone; the box
+	/// made again is in its file's font.
+	/// </summary>
+	public void ChangeFont(CGuiFont font)
+	{
+		_font = font;
+		if (Editor is not null)
+		{
+			Editor = null;
+			MakeEditable();
+		}
+		Relayout();
+	}
+
 	/// <summary>Draws the text again, wherever it is drawn.</summary>
 	private void Redraw()
 	{

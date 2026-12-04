@@ -613,6 +613,61 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageInspectsTheInterfaceAsItDrawsChangesAnElementsFontAndPicksOne()
+	{
+		Page("uifonts", "local ImGui = OpenHOI3.ImGui local UI = OpenHOI3.Interface return { Draw = function() "
+			+ "local under = UI.UnderMouse() if under == nil then ImGui.Text('nothing inspects') return end "
+			+ "ImGui.Text('held ' .. tostring(under.held) .. ', ' .. #under.elements) "
+			+ "for _, e in ipairs(under.elements) do ImGui.Text(e.id .. ' ' .. e.name .. ' ' .. e.kind .. ' ' .. e.file .. ':' .. e.line "
+			+ ".. ' ' .. tostring(e.takes_mouse) .. ' ' .. tostring(e.shown) .. ' ' .. tostring(e.has_font) .. ' [' .. e.font .. '/' .. e.declared_font .. '] ' .. e.text) end "
+			+ "for _, f in ipairs(UI.Fonts()) do ImGui.Text('font ' .. f.name .. ' ' .. tostring(f.true_type) .. ' ' .. f.file) end "
+			+ "ImGui.Text('set ' .. tostring(UI.SetFont(2, 'vic_22', false)) .. ' ' .. tostring(UI.SetFont(1, 'vic_22', true)) .. ' ' .. tostring(UI.SetFont(2, 'nothing'))) "
+			+ "ImGui.Text('now ' .. UI.Element(2).font .. ', changed ' .. UI.Changed()) "
+			+ "ImGui.Text('restored ' .. UI.Restore() .. ', ' .. UI.Element(2).font .. ', gone ' .. tostring(UI.Element(9))) "
+			+ "UI.Pick() ImGui.Text('picking ' .. tostring(UI.Picking()) .. ', picked ' .. tostring(UI.TakePicked())) "
+			+ "UI.CancelPick() ImGui.Text('picking ' .. tostring(UI.Picking())) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			// No screen, nothing to inspect: a tool's.
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text nothing inspects" }, canvas.Calls);
+
+			// Drawn, not gathered: the interface is the screen's and not the game's.
+			var inspector = new CFakeInterfaceInspector();
+			windows.Inspector = inspector;
+			canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[]
+			{
+				"Text held false, 2",
+				"Text 1 topbar windowType interface/topbar.gui:3 true true false [/] ",
+				// A line break in the text crosses as a space; a tab and the colour escapes as they are.
+				"Text 2 ic_number instantTextBoxType interface/topbar.gui:40 false true true [Arial12/Arial12] §G21§W/21\tand more",
+				"Text font Arial12 false interface/core.gfx",
+				"Text font vic_22 true ",
+				// A window draws no text and is changed nowhere; a font no file declares is nil.
+				"Text set 1 0 nil",
+				"Text now vic_22, changed 1",
+				"Text restored 1, Arial12, gone nil",
+				"Text picking true, picked nil",
+				"Text picking false",
+			}, canvas.Calls);
+
+			// Held while the mouse is over a page, and an element picked on the interface is taken once.
+			inspector.Held = true;
+			inspector.Picked = 2;
+			canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal("Text held true, 2", canvas.Calls[0]);
+			Assert.Equal("Text picking true, picked 2", canvas.Calls[^2]);
+			Assert.Null(inspector.Picked);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageDrawsOnlyTheRowsOfALongListInViewAndALoopLeftEarlyIsEnded()
 	{
 		Page("clipped", "local ImGui = OpenHOI3.ImGui return { Draw = function() "

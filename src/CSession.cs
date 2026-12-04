@@ -1127,6 +1127,17 @@ public partial class CSession : Node
 			if (_enhancedGame)
 			{
 				_modWindowsView = new CModWindows();
+				// What a page inspects the interface through: the session's elements and the fonts their files declare,
+				// held while the mouse is over a window of the drawing library, which keeps its own clicks.
+				_interfaceInspector = new Gui.CInterfaceInspector(this, gui.Fonts)
+				{
+					MouseElsewhere = () => ImGuiNET.ImGui.GetIO().WantCaptureMouse,
+				};
+				_modWindowsView.Inspector = _interfaceInspector;
+				if (_modWindows is CLuaWindows built)
+				{
+					built.Inspector = _interfaceInspector;
+				}
 				_modWindowsView.Setup(_localisation.Localise, ModWindows, () => GameBusy, _simulation, Player.Tag);
 				// The console's and the chat's arrows stay theirs, as the Wiki's window leaves them (MakeWiki).
 				_modWindowsView.KeysElsewhere = KeysElsewhere();
@@ -2123,6 +2134,9 @@ public partial class CSession : Node
 	private bool _debugSavesSaid;
 
 	private CModWindows? _modWindowsView;
+
+	/// <summary>The interface on screen as a page inspects it (modwindows.md, section 6.9); an enhanced game's only.</summary>
+	private Gui.CInterfaceInspector? _interfaceInspector;
 	private CWikiWindow? _wikiView;
 	private Content.Windows.IModPages? _modWindows;
 	private bool _modWindowsFailed;
@@ -2188,6 +2202,7 @@ public partial class CSession : Node
 					EngineFigures = EngineFigures,
 					// Between machines only the host changes the game's rules (docs/multiplayer.md, section 4.1).
 					MayGiveHostOrders = () => Net is null or { IsHost: true },
+					Inspector = _interfaceInspector,
 				};
 			}
 			else

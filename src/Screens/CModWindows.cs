@@ -97,6 +97,9 @@ public sealed partial class CModWindows : Node
 	/// </summary>
 	public Func<bool> KeysElsewhere { get; set; } = () => false;
 
+	/// <summary>What a page inspects the interface through, whose picking takes a click before the game sees it.</summary>
+	public Gui.CInterfaceInspector? Inspector { get; set; }
+
 	/// <summary>A picture by its path below the install, for a page that draws one.</summary>
 	public Func<string, Texture2D?>? Texture
 	{
@@ -311,6 +314,8 @@ public sealed partial class CModWindows : Node
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		// Where the mouse is, for a page that asks what is under it: the events say, shown or not.
+		Inspector?.NoteMouse(@event);
 		if (@event is InputEventKey { Pressed: false, Keycode: Key.Left or Key.Right or Key.Up or Key.Down })
 		{
 			ImGuiController.WindowInputCallback(@event);
@@ -330,6 +335,14 @@ public sealed partial class CModWindows : Node
 				ToggleKey = pressed.Keycode;
 				SettingsChanged?.Invoke(OS.GetKeycodeString(ToggleKey), Theme);
 			}
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		// A page picking an element of the interface (modwindows.md, section 6.9): the next press on the interface picks
+		// and presses nothing, nor does its release, wherever that falls. A press on the window is the window's.
+		if (Inspector is { } inspector && (!ImGui.GetIO().WantCaptureMouse || @event is InputEventMouseButton { Pressed: false })
+			&& inspector.TakePick(@event))
+		{
 			GetViewport().SetInputAsHandled();
 			return;
 		}

@@ -152,6 +152,34 @@ public sealed class CGuiFonts
 		return font;
 	}
 
+	/// <summary>
+	/// Every font the interface files declare - each <c>bitmapfont</c> entry, with the file it came from, and each
+	/// <c>font = { }</c> entry, whose file is not kept - by name: what a page that changes an element's font offers
+	/// (<c>docs/mechanics/modwindows.md</c>, section 6.9). A name a file uses with no entry, which <see cref="Find"/> takes
+	/// for a descriptor's, is not among them.
+	/// </summary>
+	public List<Content.Windows.CInterfaceFont> Declared()
+	{
+		var list = new List<Content.Windows.CInterfaceFont>();
+		foreach (CGuiFont font in _fonts.Values)
+		{
+			if (font.File.Length > 0 && !font.TrueType)
+			{
+				list.Add(new Content.Windows.CInterfaceFont(font.Name, false, font.File));
+			}
+		}
+		foreach (string name in _trueType.Keys)
+		{
+			// A name with both entries is the bitmap font's, as Find answers it.
+			if (!_fonts.TryGetValue(name, out CGuiFont? bitmap) || bitmap.TrueType)
+			{
+				list.Add(new Content.Windows.CInterfaceFont(name, true, ""));
+			}
+		}
+		list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+		return list;
+	}
+
 	/// <summary>The install and mods, as their layers, whose fonts the log has had - one report a process each.</summary>
 	private static readonly HashSet<string> Reported = new(StringComparer.Ordinal);
 

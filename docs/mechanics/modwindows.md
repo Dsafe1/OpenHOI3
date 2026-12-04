@@ -205,7 +205,8 @@ Under the global `OpenHOI3`, beside `Files`, `Enhanced` and `Fixes` (`mods.md`, 
 - `OpenHOI3.SetConversion(tag, which, own, per_day, keep, target)` - **an order**, section 6.1: `which` is `energy`
   or `crude_oil`. Answers whether it was understood;
 - `OpenHOI3.Profile` - the engine's own timing, section 6.5;
-- `OpenHOI3.Rules()` and `OpenHOI3.SetFix(name, on)` - an enhanced game's fixes, read and switched, section 6.6.
+- `OpenHOI3.Rules()` and `OpenHOI3.SetFix(name, on)` - an enhanced game's fixes, read and switched, section 6.6;
+- `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9.
 
 ### 6.1 A page that changes the game
 
@@ -395,6 +396,65 @@ typed by the keyboard or ticked by the mouse** - a scripted click does not reach
 Every page here is a page of the Wiki's too, at `wiki://page/` and its name, drawn by the same Lua the same way
 (`wiki.md`, section 6). `OpenHOI3.Wiki.Open(address)`, called as a page draws, shows the Wiki at a page of its own -
 `wiki://leader/272`, `wiki://country/GER`, `wiki://battle/2206`, any address it knows.
+
+### 6.9 The interface on screen: `OpenHOI3.Interface`
+
+For a page that says which element of the interface is under the mouse and draws an element's text in another font -
+asked for on 2026-12-04, "a page in the debug category of the utility to switch out the font used by a UI element,
+and also make it show which UI element is under the cursor when that page is open". BlackICE's is UI Fonts, under
+its Debug tab. Nothing like it is in the original.
+
+**It reads the screen and not the game**, so every call is made as a page draws - also while hours run beside the
+frame. The client answers (`CInterfaceInspector`, through `IInterfaceInspector`); in a tool with no screen
+`UnderMouse()` is nil and the rest answer nothing.
+
+- **`UnderMouse()`** - `{ held, elements }`: **every element shown whose box holds the mouse**, the furthest back
+  first as drawn - by canvas layer, then a parent before what it holds and a later sibling over an earlier - each
+  `{ id, name, kind, file, line, takes_mouse, shown, has_font, font, declared_font, text }`: `kind` the keyword
+  it was declared with, `file` and `line` where; `takes_mouse` marks the one element a click goes to, Godot's own
+  hovered control or what holds it; `has_font` an element that draws text in a font the page may change, `font`
+  the one it draws in now and `declared_font` its file's; `text` what it shows, colour escapes and all, a line break
+  as a space. **Not only the element that takes the mouse**: a text box lets the mouse through to the button under
+  it and is still what the words on screen are. **`held`**: while the mouse is over a window of the drawing
+  library the answer is the last one taken over the interface, its fonts and texts brought up to date - so that it
+  does not follow the mouse across the interface on its way to the page.
+- **`Element(id)`** - one of them by its number, nil once it is gone: its window closed or made again.
+- **`Fonts()`** - every font the interface files declare, `{ name, true_type, file }`, by name without case: each
+  `bitmapfont` entry with its file, each `font = { }` entry (`true_type`) with none - `CTrueTypeFont` keeps no file.
+  A name a file uses with no entry, which the engine takes for a descriptor's (`interface.md`, section 6), is not
+  among them; a name with both entries is the bitmap font's, as the engine finds it.
+- **`SetFont(id, font, every)`** - the element's text in that font from now on, laid out again in it - with
+  `every`, each element shown of the element's name, without case - answering how many changed, and nil for a font
+  that could not be loaded. A text box of either kind and an edit box (its typing kept) are changed, and a button's
+  words where it draws them; a button on a plain picture or with blank words draws none and is not changed, nor is
+  anything else.
+- **`Restore()`**, **`Changed()`** - every element changed and still there given its file's font back, answering
+  how many; how many are changed now.
+- **`Pick()`**, **`CancelPick()`**, **`Picking()`**, **`TakePicked()`** - **the next press of the left button on
+  the interface picks** the element under it and presses nothing: neither it nor its release goes further
+  (`CModWindows._Input`, which is asked first). A right press or Escape gives the picking up; a press on the window
+  is the window's. `TakePicked()` answers the element picked, once. **What a pick takes of all under the mouse**:
+  the frontmost with `has_font`, else the one that takes the mouse, else the frontmost - BlackICE's page marks the
+  same one and names it at the mouse.
+
+**The mouse is taken from the events**, the last of the mouse's that `CModWindows` saw, and not from the system:
+a run a script drives clicks without moving the pointer, and in play the two agree. Godot's hovered control, behind
+`takes_mouse`, is Godot's own and follows the system's pointer.
+
+**A change of font is the screen's alone**, as a page's own look is: no order, no part of the game, not in the hash,
+not saved, not sent to the other machines - and gone when the element is made again, which is why a page shows what
+its file names beside what it draws in. A text box keeps its file's size and cuts what does not fit, as it would in
+that font in its file: the top bar's date in `Garamond_40` shows the top of "0:00 1" in a box 32 high.
+
+Checked by `LuaPagesTests` - a page reading what is under the mouse, the fonts and an element again, changing a font
+and restoring it, a font no file declares, a pick taken once, held, and nothing to inspect - and on 2026-12-04 in the
+client, on BlackICE's working copy with `--screen=modwindows:uifonts` and a line put into the page for the run and
+taken out again that started a pick: a scripted click at (150, 40) picked `DateText` (`textBoxType`, `topbar.gui`
+line 463, `Arial14`) out of `menubar`, `topbar`, `topbar_bg`, `topbar_overlay`, `DateText` and `pause_bg` - the one
+that takes the mouse - with 68 fonts declared; and with the line also changing what it picked to `Garamond_40`, the
+date was drawn in it, set beside a control run without. **The page's own buttons and list were pressed by nobody**
+- a scripted click does not reach the library's window (section 8) - so picking by the button, choosing a font,
+Every element of this name and Restore all are to be tried by hand.
 
 ## 7. How it is drawn
 

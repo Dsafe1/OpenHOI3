@@ -148,6 +148,34 @@ public sealed class CLuaWindows : IModPages
 		"local number, time, kind, text = string.match(record, '^(%d+)\\31([^\\31]*)\\31(%d)\\31(.*)$') " +
 		"if number ~= nil then lines[#lines + 1] = { number = tonumber(number), time = time, kind = logkinds[tonumber(kind) + 1], text = text } end end " +
 		"return { first = first, last = last, lines = lines } end } " +
+		// The interface on screen (modwindows.md, section 6.9): what is under the mouse, an element by its number, the
+		// fonts, and an element's font changed - the screen's own and not the game's, so a page asks as it draws. Nil
+		// where nothing inspects: a tool with no screen.
+		"local ui_under, ui_element, ui_fonts, ui_setfont, ui_do = __ohoi_w_ui_under, __ohoi_w_ui_element, __ohoi_w_ui_fonts, __ohoi_w_ui_setfont, __ohoi_w_ui_do " +
+		"__ohoi_w_ui_under, __ohoi_w_ui_element, __ohoi_w_ui_fonts, __ohoi_w_ui_setfont, __ohoi_w_ui_do = nil, nil, nil, nil, nil " +
+		"local function ui_record(record) " +
+		"local p = {} for part in string.gmatch(record .. '\\31', '([^\\31]*)\\31') do p[#p + 1] = part end " +
+		"if #p < 11 then return nil end " +
+		"return { id = tonumber(p[1]), name = p[2], kind = p[3], file = p[4], line = tonumber(p[5]), takes_mouse = p[6] == '1', " +
+		"shown = p[7] == '1', has_font = p[8] == '1', font = p[9], declared_font = p[10], text = p[11] } end " +
+		"OpenHOI3.Interface = { " +
+		"UnderMouse = function() local held, joined = ui_under() if held == nil then return nil end local elements = {} " +
+		"for record in string.gmatch(joined, '[^\\30]+') do local element = ui_record(record) " +
+		"if element ~= nil then elements[#elements + 1] = element end end " +
+		"return { held = held, elements = elements } end, " +
+		"Element = function(id) local record = ui_element(tonumber(id) or -1) if record == nil then return nil end " +
+		"return ui_record(string.gsub(record, '\\30', '')) end, " +
+		"Fonts = function() local list = {} for line in string.gmatch(ui_fonts() or '', '[^\\n]+') do " +
+		"local name, truetype, file = string.match(line, '^(.*)\\t(.*)\\t(.*)$') " +
+		"if name ~= nil then list[#list + 1] = { name = name, true_type = truetype == '1', file = file } end end return list end, " +
+		// Each answers one value, nil included, and not none: a page's tostring(...) of none is an error.
+		"SetFont = function(id, font, every) local changed = ui_setfont(tonumber(id) or -1, tostring(font), every and true or false) return changed end, " +
+		"Restore = function() return ui_do('restore') or 0 end, " +
+		"Changed = function() return ui_do('changed') or 0 end, " +
+		"Pick = function() ui_do('pick') end, " +
+		"CancelPick = function() ui_do('cancel') end, " +
+		"Picking = function() return ui_do('picking') == true end, " +
+		"TakePicked = function() local picked = ui_do('picked') return picked end } " +
 		// The game's date, and a date as the number of its day and back: years of 365 days, as the game counts.
 		"local today, daynumber, dateof = __ohoi_w_today, __ohoi_w_daynumber, __ohoi_w_dateof " +
 		"__ohoi_w_today, __ohoi_w_daynumber, __ohoi_w_dateof = nil, nil, nil " +
@@ -316,6 +344,11 @@ public sealed class CLuaWindows : IModPages
 		lua.SetGlobal("__ohoi_w_combattally", (CLuaFunction)CombatTally);
 		lua.SetGlobal("__ohoi_w_lastcombats", (CLuaFunction)LastCombats);
 		lua.SetGlobal("__ohoi_w_logs", (CLuaFunction)Logs);
+		lua.SetGlobal("__ohoi_w_ui_under", (CLuaFunction)InterfaceUnderMouse);
+		lua.SetGlobal("__ohoi_w_ui_element", (CLuaFunction)InterfaceElement);
+		lua.SetGlobal("__ohoi_w_ui_fonts", (CLuaFunction)InterfaceFonts);
+		lua.SetGlobal("__ohoi_w_ui_setfont", (CLuaFunction)InterfaceSetFont);
+		lua.SetGlobal("__ohoi_w_ui_do", (CLuaFunction)InterfaceDo);
 		lua.SetGlobal("__ohoi_w_profile", (CLuaFunction)Profile);
 		lua.SetGlobal("__ohoi_w_profile_reset", (CLuaFunction)(call => { _state?.Profile?.Clear(); return 0; }));
 		lua.SetGlobal("__ohoi_w_profile_stop", (CLuaFunction)(call =>
@@ -940,6 +973,111 @@ public sealed class CLuaWindows : IModPages
 	private const char FieldMark = '\x1f';
 
 	private const char RecordMark = '\x1e';
+
+	/// <summary>
+	/// The interface on screen, for a page that inspects it through <c>OpenHOI3.Interface</c>
+	/// (<c>docs/mechanics/modwindows.md</c>, section 6.9): given by the screen, which holds the elements; none in a tool,
+	/// where every read answers nothing.
+	/// </summary>
+	public IInterfaceInspector? Inspector { get; set; }
+
+	/// <summary>An element as one record, its fields between marks no text holds, for the glue to split.</summary>
+	private static void AppendElement(StringBuilder text, CInterfaceElement element)
+	{
+		static string Clean(string value) => value.Replace(FieldMark, ' ').Replace(RecordMark, ' ').Replace('\n', ' ');
+		text.Append(element.Id).Append(FieldMark)
+			.Append(Clean(element.Name)).Append(FieldMark)
+			.Append(Clean(element.Kind)).Append(FieldMark)
+			.Append(Clean(element.File)).Append(FieldMark)
+			.Append(element.Line).Append(FieldMark)
+			.Append(element.TakesMouse ? '1' : '0').Append(FieldMark)
+			.Append(element.Shown ? '1' : '0').Append(FieldMark)
+			.Append(element.HasFont ? '1' : '0').Append(FieldMark)
+			.Append(Clean(element.Font)).Append(FieldMark)
+			.Append(Clean(element.DeclaredFont)).Append(FieldMark)
+			.Append(Clean(element.Text)).Append(RecordMark);
+	}
+
+	/// <summary>
+	/// What is under the mouse, as a page reads it: whether it is held, and every element there from the furthest back,
+	/// a record each. Nothing where no screen inspects. Asks no game.
+	/// </summary>
+	private int InterfaceUnderMouse(CLuaCall call)
+	{
+		if (Inspector is not { } inspector)
+		{
+			return 0;
+		}
+		CInterfaceUnderMouse under = inspector.UnderMouse();
+		var text = new StringBuilder();
+		foreach (CInterfaceElement element in under.Elements)
+		{
+			AppendElement(text, element);
+		}
+		return call.ReturnMany(under.Held, text.ToString());
+	}
+
+	/// <summary>One element by its number, as a record; nothing where it is gone or no screen inspects.</summary>
+	private int InterfaceElement(CLuaCall call)
+	{
+		if (Inspector?.Element(call.Integer(1)) is not { } element)
+		{
+			return 0;
+		}
+		var text = new StringBuilder();
+		AppendElement(text, element);
+		return call.Return(text.ToString());
+	}
+
+	/// <summary>The fonts the interface files declare, a line each of name, whether it is a typeface's, and its file.</summary>
+	private int InterfaceFonts(CLuaCall call)
+	{
+		var text = new StringBuilder();
+		foreach (CInterfaceFont font in Inspector?.Fonts() ?? Array.Empty<CInterfaceFont>())
+		{
+			text.Append(font.Name).Append('\t').Append(font.TrueType ? '1' : '0').Append('\t').Append(font.File).Append('\n');
+		}
+		return call.Return(text.ToString());
+	}
+
+	/// <summary>An element's font changed - and every element of its name, where asked: how many, nil for no such font.</summary>
+	private int InterfaceSetFont(CLuaCall call)
+	{
+		if (Inspector is not { } inspector)
+		{
+			return call.Return(0.0);
+		}
+		int changed = inspector.SetFont(call.Integer(1), call.String(2), call.Boolean(3));
+		return changed < 0 ? 0 : call.Return((double)changed);
+	}
+
+	/// <summary>The four smaller calls of <c>OpenHOI3.Interface</c>, by a word: none of them asks the game.</summary>
+	private int InterfaceDo(CLuaCall call)
+	{
+		if (Inspector is not { } inspector)
+		{
+			return 0;
+		}
+		switch (call.String(1))
+		{
+			case "restore":
+				return call.Return((double)inspector.Restore());
+			case "changed":
+				return call.Return((double)inspector.Changed);
+			case "pick":
+				inspector.StartPick();
+				return 0;
+			case "cancel":
+				inspector.CancelPick();
+				return 0;
+			case "picking":
+				return call.Return(inspector.Picking);
+			case "picked":
+				return inspector.TakePicked() is { } picked ? call.Return((double)picked) : 0;
+			default:
+				return 0;
+		}
+	}
 
 	/// <summary>
 	/// What the program that shows the pages says of itself - frames a second, a frame's time, memory, what is drawn -

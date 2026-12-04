@@ -2441,6 +2441,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   and `OpenHOI3.Logs.Read` for a page, with `ImGui.ListClipper` and the scroll's two figures for a long list;
   BlackICE's page, Logs under Debug, is in its working copy. Seen in the client with all of a start's 32,091 lines,
   and with a filter set in the page's file for the run; the boxes, Clear and Copy are to be tried by hand.
+- **The interface on screen for a mod's page is built and its buttons not pressed by hand** (2026-12-04,
+  `modwindows.md`, section 6.9): `OpenHOI3.Interface` - every element under the mouse, the one that takes it marked,
+  the declared fonts, an element's font changed and given back, and a pick by the next click on the interface;
+  BlackICE's page, UI Fonts under Debug, is in its working copy. Seen in the client picking the top bar's date by a
+  scripted click and drawing it in `Garamond_40`; the page's Pick button, the font list, Every element of this name
+  and Restore all are to be tried by hand, and so is the name at the mouse over a window of the game's.
 - **The display lines after BiceLib's are built and not reviewed in play** (2026-11-26, `enhanced.md`, *What is
   built*): the leader window's skill, Ctrl on "remove all leaders", a scrolling tooltip, `kill_leader`'s and
   `load_oob`'s texts, the manpower tooltip's breakdown, a unit's figures and damage in a battle's tooltip, and the

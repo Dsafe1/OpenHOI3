@@ -370,6 +370,28 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>The words last asked for, which a new sprite lays out again or, a plain one, hides.</summary>
 	private string _captionText = "";
 
+	/// <summary>The font its words are drawn in: its file's, or another a page gave it; null where there is none.</summary>
+	public CGuiFont? Font => _font;
+
+	/// <summary>The words that would be shown, whether or not this button draws them - a plain picture draws none.</summary>
+	public string CaptionText => _captionText;
+
+	/// <summary>
+	/// Whether the button draws words of its own now: a caption laid out. A button on a plain picture, or with blank words,
+	/// draws none, whatever its file names as its font.
+	/// </summary>
+	public bool DrawsCaption => _caption is not null;
+
+	/// <summary>
+	/// The words drawn in another font from now on, and laid out again in it: for a page that inspects the interface
+	/// (<c>docs/mechanics/modwindows.md</c>, section 6.9). The screen's alone; the button made again is in its file's font.
+	/// </summary>
+	public void ChangeFont(CGuiFont font)
+	{
+		_font = font;
+		RemakeCaption();
+	}
+
 	/// <summary>The caption laid out again, for a picture of another size or kind.</summary>
 	private void RemakeCaption()
 	{
