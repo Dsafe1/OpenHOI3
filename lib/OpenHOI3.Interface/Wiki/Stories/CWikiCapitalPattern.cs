@@ -37,7 +37,8 @@ public sealed class CWikiCapitalPattern : CWikiStoryPattern
 		foreach ((int province, string country) in capitals.Where(p => counts[p.Key] >= LeastChanges).OrderBy(p => p.Key))
 		{
 			var changes = r.ControlOf(province);
-			string holder = r.State.Province(province).Controller?.Value ?? changes[^1].To;
+			// As of a past day, the last change's by then: the game's controller now may have taken it after.
+			string holder = r.Past ? changes[^1].To : r.State.Province(province).Controller?.Value ?? changes[^1].To;
 			var story = new CWikiStory(this, province.ToString(), w.Text("WIKI_STORY_CAPITAL_TITLE", "Changes of hands at $PLACE$", ("PLACE", r.Province(province))))
 			{
 				Hour = changes[^1].Hour,

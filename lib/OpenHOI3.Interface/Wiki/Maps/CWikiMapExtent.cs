@@ -31,7 +31,7 @@ public sealed class CWikiMapExtent
 			}
 			land[id] = true;
 			var changes = r.ControlOf(id);
-			holders[id] = changes.Count > 0 ? changes[0].From : r.State.Province(id).Controller?.Value ?? "";
+			holders[id] = changes.Count > 0 ? changes[0].From : r.FirstHolder(id);
 			if (holders[id].Length > 0)
 			{
 				extent.Start[holders[id]] = extent.Start.GetValueOrDefault(holders[id]) + 1;

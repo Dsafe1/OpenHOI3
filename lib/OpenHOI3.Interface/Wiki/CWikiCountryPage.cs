@@ -38,8 +38,9 @@ public static class CWikiCountryPage
 		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
 		// A country is while it owns a province, as the game's own "exists" asks; one that no longer does is told in the
 		// past, with its end - its annexation's day and by whom, where the record has it.
-		// As of a past day, while it was not annexed and its month was counted: the land it held then is not read.
-		bool exists = r.Past ? annexedRow < 0 && monthly.Count > 0 : CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		// As of a past day, while it was not annexed and its month was counted - or, in a month not yet counted, such as the
+		// record's first, while it owned land on the day.
+		bool exists = r.Past ? annexedRow < 0 && (monthly.Count > 0 || CWikiAsOf.OwnedLand(r, tag)) : CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
 		if (annexedRow >= 0 && !exists)
 		{
 			monthly = monthly.Where(row => months.Hours[row] <= annexed.Hours[annexedRow]).ToList();
@@ -107,11 +108,14 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLIANCE", "Alliance"), Value = Plain(w.Game(alliance)) });
 		}
-		// As of a past day, its industry is its last month's, dated.
+		// As of a past day, its industry is its last month's, dated; none before its first month is counted.
 		if (exists && r.Past)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC_ON", "$N$ IC ($DATE$)",
-				("N", months[monthly[^1], CWikiRecord.C(months, "ic")].ToString()), ("DATE", w.Date(months.Hours[monthly[^1]])))) });
+			if (monthly.Count > 0)
+			{
+				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC_ON", "$N$ IC ($DATE$)",
+					("N", months[monthly[^1], CWikiRecord.C(months, "ic")].ToString()), ("DATE", w.Date(months.Hours[monthly[^1]])))) });
+			}
 		}
 		else if (exists)
 		{
@@ -263,21 +267,35 @@ public static class CWikiCountryPage
 				("MEN", Plain(CWikiWords.Figure(men0))), ("MEN2", Plain(CWikiWords.Figure(armyNow))), ("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));
 		}
 
-		// Its government now, each post its holder, a link.
-		if (exists && cabinetNow.Count > 0)
+		// Its government now, each post its holder, a link. As of a past day, a post whose holder then is not recorded says so.
+		var unrecorded = CWikiAsOf.Unrecorded(r, country);
+		if (exists && (cabinetNow.Count > 0 || unrecorded.Count > 0))
 		{
 			var cabinet = new CWikiTable();
 			cabinet.Columns.AddRange(new[] { (w.Text("WIKI_COL_POST", "Post"), false), (w.Text("WIKI_COL_HOLDER", "Holder"), false),
 				(w.Text("WIKI_COL_PERSONALITY", "Personality"), false), (w.Text("WIKI_COL_SINCE", "Since"), false) });
-			foreach ((string post, var holder) in cabinetNow)
+			foreach (string post in r.Past ? country.Government.Keys : cabinetNow.Keys)
 			{
+				if (!cabinetNow.TryGetValue(post, out var holder))
+				{
+					if (unrecorded.Contains(post))
+					{
+						cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), new() { new CWikiRun(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) },
+							Plain("–"), Plain(w.Text("WIKI_START_CAP", "Start")) }, false));
+					}
+					continue;
+				}
 				long since = CWikiMinisterPage.Offices(r, country, holder).Where(o => o.Post == post && o.To < 0).Select(o => o.From).DefaultIfEmpty(-1).Last();
 				cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), Minister(r, tag, holder.Id),
 					Plain(Screens.CPoliticsScreenText.Personality(w.Game, holder, post)),
 					Plain(since < 0 ? w.Text("WIKI_START_CAP", "Start") : w.ShortDate(since)) }, false));
 			}
 			var government = new CWikiSection(w.Text("WIKI_SECTION_GOVERNMENT", "Government"));
-			government.Blocks.Add(new CWikiBlock { Table = cabinet });
+			government.Blocks.Add(new CWikiBlock
+			{
+				Table = cabinet,
+				Note = unrecorded.Count > 0 ? w.Text("WIKI_NOTE_GOVERNMENT_UNRECORDED", "Not recorded: the record holds no appointment to the post by this day, and the first after it does not say whom it replaced - the record having been begun before it kept that.") : null,
+			});
 			page.Sections.Add(government);
 		}
 		CWikiCabinetPage.AddToCountry(r, page, country);

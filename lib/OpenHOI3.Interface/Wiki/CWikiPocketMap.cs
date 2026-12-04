@@ -45,7 +45,8 @@ public static class CWikiPocketMap
 
 	/// <summary>
 	/// Who held a land province at an hour, as the record's changes of control tell it: the last change at or before the
-	/// hour; before the first, whom that took it from; with none recorded, who holds it now.
+	/// hour; before the first, whom that took it from; with none recorded, who held it before the whole record's first
+	/// change of it - as of a past day, one the cut record has not reached - else who holds it now.
 	/// </summary>
 	public static string HolderAt(CWikiRecord r, int province, long hour)
 	{
@@ -61,7 +62,7 @@ public static class CWikiPocketMap
 		{
 			return changes[0].From;
 		}
-		return province > 0 && province < r.State.Provinces.Count ? r.State.Province(province).Controller?.Value ?? "" : "";
+		return r.FirstHolder(province);
 	}
 
 	/// <summary>

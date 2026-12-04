@@ -57,7 +57,8 @@ public sealed class CWikiAfloatPattern : CWikiStoryPattern
 		foreach ((int ship, var list) in battles.Where(p => p.Value.Count >= LeastBattles).OrderByDescending(p => p.Value.Count))
 		{
 			int fleet = r.UnitOfBrigadeAt(ship, r.Now);
-			bool serving = fleet != 0 && r.LiveUnit(fleet)?.SubUnits.Any(s => s.Id == ship) == true;
+			// As of a past day, from the record: its fleet in service then and holding it.
+			bool serving = fleet != 0 && (r.Past ? r.Alive(fleet) && r.Holding(fleet).Contains(ship) : r.LiveUnit(fleet)?.SubUnits.Any(s => s.Id == ship) == true);
 			string type = TypeOf(r, ship);
 			string kind = CWikiGiantKillerPattern.TypeWord(w, type);
 			string named = r.ShipName(ship);

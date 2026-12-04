@@ -906,7 +906,11 @@ public sealed class CWiki
 			string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
 		page.Categories.AddRange(Categories(r).Line(page.Address));
 		CWikiTrivia.Tidy(page);
-		Stories.CWikiStoryBoxes.AddTo(r, page);
+		// A preview shows none of the stories told on the page: none sifted for it, as for a page as it stands.
+		if (!making.Preview)
+		{
+			Stories.CWikiStoryBoxes.AddTo(r, page);
+		}
 		page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, making.Player) : null;
 		page.Address = page.Address with { AsOfDay = address.AsOfDay };
 		CWikiAsOf.Date(page, address.AsOfDay);

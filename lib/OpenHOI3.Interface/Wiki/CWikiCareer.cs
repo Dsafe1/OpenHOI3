@@ -68,12 +68,15 @@ public static class CWikiCareer
 		var years = book.LeaderYears(id);
 		bool men = years.Any(y => y.MenLost > 0 || y.EnemyMen > 0);
 		var table = Table(w, rank: true, men);
+		// Where the record read holds no change of them: his now, or as of a past day what the first change after it changed.
+		int rankNow = r.Past ? CWikiAsOf.Held(r, "leader_rank", "leader", id, "to", "from") ?? leader.Rank : leader.Rank;
+		int skillNow = r.Past ? CWikiAsOf.Held(r, "leader_skill", "leader", id, "to", "from") ?? leader.Skill : leader.Skill;
 		foreach (CWikiCareerYear y in Fill(years, last))
 		{
 			// His enemy men are his whole side's: never bold, as no board ranks commanders by them.
 			var best = book.Best('L', (int)service, y.Year) with { EnemyMen = -1 };
 			long end = Math.Min(YearStart(y.Year + 1), r.Now + 1);
-			int rank = ValueAt(ranks, id, end, leader.Rank), skill = ValueAt(skills, id, end, leader.Skill);
+			int rank = ValueAt(ranks, id, end, rankNow), skill = ValueAt(skills, id, end, skillNow);
 			var cells = new List<List<CWikiRun>>
 			{
 				YearCell(r, y.Year),

@@ -442,7 +442,7 @@ public static class CWikiBattlePage
 		{
 			var changes = r.ControlOf(first.Province);
 			string? holder = changes.LastOrDefault(c => c.Hour <= end + 48).To ?? changes.FirstOrDefault(c => c.Hour > end + 48).From;
-			holder ??= province.Controller?.Value;
+			holder ??= r.FirstHolder(first.Province);
 			if (!string.IsNullOrEmpty(holder))
 			{
 				after.AddRange(w.Runs("WIKI_AFTER_HELD", "After the battle $PLACE$ was held by $C$. ", ("PLACE", Plain(r.Province(first.Province))), ("C", Prose(r, holder))));

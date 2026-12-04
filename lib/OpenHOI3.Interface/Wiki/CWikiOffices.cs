@@ -80,7 +80,16 @@ public static class CWikiOffices
 		long end = Ended(r, country, code);
 		if (rows.Count == 0)
 		{
-			if (country.Government.TryGetValue(post, out CMinister? holder))
+			// As of a past day with no taking by then: the one the first taking after it replaced, none where it keeps none.
+			if (CWikiAsOf.Unchanged(r, "minister", "country", code, "from",
+				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "post")]), post, StringComparison.OrdinalIgnoreCase)) is { } then)
+			{
+				if (then != 0)
+				{
+					terms.Add(new CWikiTerm(then, -1, end));
+				}
+			}
+			else if (country.Government.TryGetValue(post, out CMinister? holder))
 			{
 				terms.Add(new CWikiTerm(holder.Id, -1, end));
 			}

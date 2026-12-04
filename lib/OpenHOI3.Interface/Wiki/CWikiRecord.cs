@@ -2282,8 +2282,9 @@ public sealed class CWikiRecord
 
 	/// <summary>
 	/// A war's side in the game: its attackers (1) or defenders (2) as they stand, which the record's sides are filled from
-	/// for a war under way as it began. As of a past day, only for a war begun by then, and only those the record never told
-	/// joining or leaving it - there from its start.
+	/// for a war under way as it began. As of a past day, only for a war begun by then: those the record never told joining
+	/// or leaving it, and those whose first row of it is their leaving after the day, on that row's side - there from its
+	/// start and still in it on the day, the cut record holding no row of them.
 	/// </summary>
 	private IEnumerable<CCountryTag> WarSide(int war, int side)
 	{
@@ -2297,10 +2298,45 @@ public sealed class CWikiRecord
 			return Array.Empty<CCountryTag>();
 		}
 		CPlaythroughTable full = Full("war_side");
-		var told = full.Where(C(full, "war"), war).Select(row => Text(full[row, C(full, "country")])).ToHashSet();
-		return now.Where(tag => !told.Contains(tag.Value)).ToList();
+		var rows = full.Where(C(full, "war"), war);
+		var told = rows.Select(row => Text(full[row, C(full, "country")])).ToHashSet();
+		var members = now.Where(tag => !told.Contains(tag.Value)).ToList();
+		var seen = new HashSet<string>();
+		foreach (int row in rows)
+		{
+			string tag = Text(full[row, C(full, "country")]);
+			if (seen.Add(tag) && full[row, C(full, "joined")] == 0 && full.Hours[row] > Now && (full[row, C(full, "attacking")] == 1 ? 1 : 2) == side)
+			{
+				members.Add(new CCountryTag(tag));
+			}
+		}
+		return members;
 	}
 
 	/// <summary>The sieges as last worked out from this reading, and the hour they were (<see cref="CWikiSiegePage.Sieges"/>).</summary>
 	internal (long Hour, List<CWikiSiegePage.CSiege> Sieges)? SiegesFound { get; set; }
+
+	private Dictionary<int, string>? _firstHolders;
+
+	/// <summary>
+	/// Who held a province before the record's first change of its control: that change's "from", read from the whole
+	/// record, so that as of a past day a province the cut record has seen no change of yet is held by whom it was taken
+	/// from later - not by who holds it in the game now (<see cref="CWikiAsOf.Held"/>). Who holds it now where the whole
+	/// record has no change of it either.
+	/// </summary>
+	public string FirstHolder(int province)
+	{
+		if (_firstHolders is null)
+		{
+			var first = new Dictionary<int, string>();
+			CPlaythroughTable t = Full("province_controller");
+			for (int row = 0; row < t.Count; row++)
+			{
+				first.TryAdd(t[row, C(t, "province")], Text(t[row, C(t, "from")]));
+			}
+			_firstHolders = first;
+		}
+		return _firstHolders.TryGetValue(province, out string? held) ? held
+			: province > 0 && province < State.Provinces.Count ? State.Province(province).Controller?.Value ?? "" : "";
+	}
 }

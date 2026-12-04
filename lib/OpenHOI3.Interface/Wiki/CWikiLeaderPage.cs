@@ -432,12 +432,5 @@ public static class CWikiLeaderPage
 	}
 
 	/// <summary>His traits as of a past day: those he has now, but for one the record tells him earning after it.</summary>
-	private static List<OpenHOI3.Sim.Leaders.CTrait> TraitsThen(CWikiRecord r, CLeader leader)
-	{
-		CPlaythroughTable cut = r.T("leader_trait"), full = r.Full("leader_trait");
-		var earned = cut.Where(CWikiRecord.C(cut, "leader"), leader.Id).Select(row => r.Text(cut[row, CWikiRecord.C(cut, "trait")])).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-		var later = full.Where(CWikiRecord.C(full, "leader"), leader.Id).Select(row => r.Text(full[row, CWikiRecord.C(full, "trait")]))
-			.Where(t => !earned.Contains(t)).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
-		return leader.Traits.Where(t => !later.Contains(t.Key)).ToList();
-	}
+	private static List<OpenHOI3.Sim.Leaders.CTrait> TraitsThen(CWikiRecord r, CLeader leader) => CWikiAsOf.Traits(r, leader);
 }

@@ -442,8 +442,8 @@ public sealed class CWikiCategories
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), $"commanders-{tag.Value}-{ServiceKey(leader.Type)}"));
 			}
-			// The traits he has now, each a category of the commanders with it.
-			foreach (var trait in leader.Traits)
+			// The traits he has now, each a category of the commanders with it; as of a past day, those he had then.
+			foreach (var trait in Record.Past ? CWikiAsOf.Traits(Record, leader) : leader.Traits)
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), CWikiTraitPage.CategoryKey(trait.Key)));
 			}

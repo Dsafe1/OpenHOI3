@@ -2791,8 +2791,23 @@ tables - is built again for the cut record, as for any record read. The window's
   last given him by then), whether he was in service (his rank then), a unit's brigades and counter (the record's, never
   the game's units), whether a unit was in service (raised and not removed by then), a war's sides (`war_side`, and the
   game's own sides only for a war under way as the record began, only for the countries the record never told joining
-  or leaving it). Where the record never changed a figure, the game's own held all along and is shown. Each is the last
-  change by the day, else what the first change after it changed from (`CWikiAsOf.Held`).
+  or leaving it - and, on the side of its row, a country whose first row of the war is its leaving after the day, in it
+  from the start and still on the day), a country's laws in force (`law`) and the terms of its posts (`minister`), who
+  controlled a province where a page's maps colour it, a battle's aftermath names its holder and a war's or country's
+  map counts its land at the start (`province_controller`), a commander's rank and skill year by year in his career, a
+  commander's traits in the categories, whether a ship hit in battle still served (its fleet in service and holding it
+  then), and who held a capital in its story. Where the record never changed a figure, the game's own held all along and
+  is shown. Each is the last change by the day, else what the first change after it changed from (`CWikiAsOf.Held`;
+  the fallback alone, `CWikiAsOf.Unchanged`, and for a province's controller `CWikiRecord.FirstHolder`).
+- *not recorded*: where the first change after the day keeps no "from" - the `minister` and `law` tables had none before
+  4 December 2026, and an older save's rows read 0 - the post's holder or the law in force on the day is not known. The
+  government's table reads "Not recorded" for the post, the laws' "Not recorded" for the law, each with a note; the
+  head of state or government so unknown is left out of the infobox and the lead, a post so unknown has no term in the
+  offices' and cabinets' lists. Never the game's holder or law now.
+- *whether a country existed*: while not annexed by the day and its month counted, or - in a month not yet counted, the
+  record's first or the one it was released in - while it owned land on the day, each province's owner the last
+  `province_owner` change by the day, else what the first after it took it from (`CWikiAsOf.Existed`). The country page
+  and its newspaper's row ask it so; the industry of a month not yet counted is not given.
 - *labelled with its month*: a country's industry and army in its infobox, the great powers on the main page, and the
   lead's "between ... and ..." are the record's last month counted by the day, with that month's date - "205 IC (1 March
   1938)" - never today's figure and never between two months.
@@ -2875,6 +2890,17 @@ stands and the record does not is left out, never guessed back.
   lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
   of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
   before today's the page as it stands; a country's history by month and two days compared, each changed line marked.
+- **The second review's fixes** (4 December 2026): the pages as they stand byte for byte what they were before, 111
+  addresses each on the vanilla 1940 save and on the final vanilla run's 1942 save, dumped with `links`, "Did you know"
+  taken out. The war of 1936 as of 1 February 1936 names Ethiopia again, whose only row of it is its leaving after that
+  day: "between Italy and Ethiopia", its casualties, commanders and navigation box. Von Richthofen as of 1 June
+  1937 has skill 3 in his career's 1937 line, as in his infobox, where it read 5, reached in 1938. Germany as of 1 March
+  1936 reads its Economic and Industrial Policy laws "Not recorded" (adopted on 2 September 1939 from a law the older
+  record does not keep), and as of 2 January 1936 exists, with its government, where it read "Not formed in this
+  playthrough". The countries' land on past maps fell where today's controllers had been counted: Germany's on 1 March
+  1936, 263 provinces where it read 474. `WikiAsOfFallbackTests`: a war's side left after the day, laws and offices from
+  the first change after the day and "not recorded", a province's controller then, a country in the record's first month
+  and its paper, a commander's traits and categories then, and his career's skill then.
 
 **Not established.**
 
@@ -2884,6 +2910,14 @@ stands and the record does not is left out, never guessed back.
 - A page "not yet written" is titled with its subject's name as it stands - "First Battle of Pinerolo" on a day before
   the first, let alone the second, was fought. The window's reader came from today.
 - "Previously on…", a card on loading a save summing up the span since the last, is not built.
+- A country's capital on a past page - its infobox's row, its lead's "governed from", its paper's masthead - is its
+  capital now, and a capital story's capitals are today's and the first declared in play: the record keeps no change of
+  capital, and a save keeps no capital declared in play. Vanilla capitals seldom move; a moved one is named on a page of
+  a day before the move.
+- A commander's country in his category of commanders ("Commanders of the German army") is his country now: the record
+  keeps no change of a commander's country.
+- A "from" of 0 in a record that has the column is a post empty or a law group unheld before the change; an older
+  save's 0 is a "from" not kept. The two cannot be told apart, and both read "Not recorded".
 
 ## Not established
 

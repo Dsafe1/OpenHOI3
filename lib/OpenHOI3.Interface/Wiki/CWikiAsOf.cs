@@ -164,9 +164,7 @@ public static class CWikiAsOf
 		{
 			return cut[last, CWikiRecord.C(cut, to)];
 		}
-		CPlaythroughTable full = r.Full(table);
-		int first = full.Where(CWikiRecord.C(full, keyColumn), key).Where(row => also?.Invoke(full, row) ?? true).FirstOrDefault(-1);
-		return first >= 0 ? full[first, CWikiRecord.C(full, from)] : null;
+		return Unchanged(r, table, keyColumn, key, from, also);
 	}
 
 	/// <summary>A country's government by post: the game's now, or as of a past record from the record's appointments.</summary>
@@ -256,4 +254,96 @@ public static class CWikiAsOf
 
 	/// <summary>How many wars had begun as of the record read.</summary>
 	public static int Wars(CWikiRecord r) => r.Past ? Enumerable.Range(1, r.State.Wars.Count).Count(war => WarBegun(r, war)) : r.State.Wars.Count;
+
+	/// <summary>
+	/// What a subject held where the record read holds no change of it yet: as of a past record, what the first change after
+	/// the day changed it from, read from the whole record - 0 where that change keeps none, as a record begun before the
+	/// column was added; null as the record stands, or where the whole record never changed it, the game's own value then
+	/// held all along. Every past page's fallback for a figure the cut record has not reached, never the game's value now.
+	/// </summary>
+	public static int? Unchanged(CWikiRecord r, string table, string keyColumn, int key, string from, Func<CPlaythroughTable, int, bool>? also = null)
+	{
+		if (!r.Past || key == 0)
+		{
+			return null;
+		}
+		CPlaythroughTable full = r.Full(table);
+		int first = full.Where(CWikiRecord.C(full, keyColumn), key).Where(row => also?.Invoke(full, row) ?? true).FirstOrDefault(-1);
+		return first >= 0 ? full[first, CWikiRecord.C(full, from)] : null;
+	}
+
+	/// <summary>
+	/// Whether a country owned any land as of a past record: each province's owner the last change by the day, else what the
+	/// first change after it took it from, else the game's owner now.
+	/// </summary>
+	public static bool OwnedLand(CWikiRecord r, string tag)
+	{
+		for (int id = 1; id < r.State.Provinces.Count; id++)
+		{
+			var province = r.State.Province(id);
+			if (province.IsSea)
+			{
+				continue;
+			}
+			string owner = Held(r, "province_owner", "province", id, "to", "from") is { } held ? r.Text(held) : province.Owner?.Value ?? "";
+			if (owner == tag)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Whether a country existed as of a past record: not annexed by then, and its month counted by then or, in a month
+	/// not yet counted - the record's first, or the one it was released in - owning land on the day.
+	/// </summary>
+	public static bool Existed(CWikiRecord r, string tag)
+	{
+		int code = r.Record.Texts.Find(tag);
+		CPlaythroughTable annexed = r.T("annexed"), months = r.T("country_month");
+		if (code != 0 && annexed.Where(CWikiRecord.C(annexed, "country"), code).Count > 0)
+		{
+			return false;
+		}
+		return code != 0 && months.Where(CWikiRecord.C(months, "country"), code).Count > 0 || OwnedLand(r, tag);
+	}
+
+	/// <summary>
+	/// The posts of a country's government whose holder as of a past record is not recorded: the cut record holds no
+	/// appointment to it, and the first after the day keeps no "from" - a record begun before the column was added, or a
+	/// post empty before it. None as the record stands.
+	/// </summary>
+	public static List<string> Unrecorded(CWikiRecord r, CCountry country)
+	{
+		var posts = new List<string>();
+		if (!r.Past)
+		{
+			return posts;
+		}
+		int code = r.Record.Texts.Find(country.Tag.Value);
+		foreach (string post in country.Government.Keys)
+		{
+			if (Held(r, "minister", "country", code, "minister", "from",
+				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "post")]), post, StringComparison.OrdinalIgnoreCase)) == 0)
+			{
+				posts.Add(post);
+			}
+		}
+		return posts;
+	}
+
+	/// <summary>A commander's traits: the game's now, or as of a past record those less the ones the record tells him earning after the day.</summary>
+	public static List<OpenHOI3.Sim.Leaders.CTrait> Traits(CWikiRecord r, OpenHOI3.Sim.Leaders.CLeader leader)
+	{
+		if (!r.Past)
+		{
+			return leader.Traits.ToList();
+		}
+		CPlaythroughTable cut = r.T("leader_trait"), full = r.Full("leader_trait");
+		var earned = cut.Where(CWikiRecord.C(cut, "leader"), leader.Id).Select(row => r.Text(cut[row, CWikiRecord.C(cut, "trait")])).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var later = full.Where(CWikiRecord.C(full, "leader"), leader.Id).Select(row => r.Text(full[row, CWikiRecord.C(full, "trait")]))
+			.Where(t => !earned.Contains(t)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		return leader.Traits.Where(t => !later.Contains(t.Key)).ToList();
+	}
 }

@@ -52,7 +52,8 @@ public static class CWikiPaperPage
 			return null;
 		}
 		int code = r.Record.Texts.Find(tag);
-		bool exists = CCountryLists.OwnedCount(r.State, country.Tag) > 0;
+		// As of a past day, as the country page has it then: the land it owns now is not read.
+		bool exists = r.Past ? CWikiAsOf.Existed(r, tag) : CCountryLists.OwnedCount(r.State, country.Tag) > 0;
 		CPlaythroughTable annexed = r.T("annexed");
 		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
 		if (!exists && annexedRow < 0)

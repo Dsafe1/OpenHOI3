@@ -28,7 +28,13 @@ public static class CWikiLaws
 		var spans = new List<CSpan>();
 		if (rows.Count == 0)
 		{
-			if (country.Laws.TryGetValue(group, out CLaw? law))
+			// As of a past day with no adoption by then: what the first adoption after it replaced, not known where it keeps none.
+			if (CWikiAsOf.Unchanged(r, "law", "country", code, "from",
+				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "group")]), group, StringComparison.OrdinalIgnoreCase)) is { } then)
+			{
+				spans.Add(new CSpan(then != 0 ? r.Text(then) : "", -1, -1));
+			}
+			else if (country.Laws.TryGetValue(group, out CLaw? law))
 			{
 				spans.Add(new CSpan(law.Name, -1, -1));
 			}
@@ -89,7 +95,11 @@ public static class CWikiLaws
 				}
 				before.Add(new CWikiRun(" " + w.Text("WIKI_LAW_UNTIL", "(to $DATE$)", ("DATE", w.ShortDate(spans[i].To))), Muted: true));
 			}
-			table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(group.Name)), Plain(w.Game(now.Law)), Plain(CWikiOffices.FromCell(r, now.From)),
+			// As of a past day, the law in force before an adoption that kept none it replaced is not known.
+			unknown |= now.Law.Length == 0;
+			table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(group.Name)),
+				now.Law.Length == 0 ? new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) } : Plain(w.Game(now.Law)),
+				Plain(CWikiOffices.FromCell(r, now.From)),
 				before.Count > 0 ? before : Plain("–") }, false));
 		}
 		if (table.Rows.Count == 0)
