@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
 namespace OpenHOI3.Sim;
 
 /// <summary>
@@ -62,12 +65,41 @@ public sealed class CRandom
 		return y;
 	}
 
-	/// <summary>Moves on by that many draws, as if they had been made: where a replay stands in for what drew them.</summary>
+	/// <summary>
+	/// Moves on by that many draws, as if they had been made: where a replay stands in for what drew them, and a load for
+	/// the draws a save counts. Only the twists are made - one for each 624 draws, as <see cref="Next()"/> would make them
+	/// - so the state is the one the draws would have left, at a 624th of the work: a late game's save counts billions
+	/// (performance.md, "Loading a save"). It cannot jump further: the twist's test of two bits makes it no linear map,
+	/// so the usual Mersenne Twister jump does not hold for this generator.
+	/// </summary>
 	public void Skip(long draws)
 	{
-		for (long i = 0; i < draws; i++)
+		if (draws <= 0)
 		{
-			Next();
+			return;
+		}
+		Draws += draws;
+		// _index 0 is a twist due before the next draw; each twist is followed by a block of Size draws.
+		if (_index != 0)
+		{
+			int leftInBlock = Size - _index;
+			if (draws < leftInBlock)
+			{
+				_index += (int)draws;
+				return;
+			}
+			draws -= leftInBlock;
+			_index = 0;
+		}
+		for (long twists = draws / Size; twists > 0; twists--)
+		{
+			Twist();
+		}
+		int rest = (int)(draws % Size);
+		if (rest > 0)
+		{
+			Twist();
+			_index = rest;
 		}
 	}
 
@@ -120,18 +152,64 @@ public sealed class CRandom
 		return sides <= 0 ? 0 : Next(who, kind) % sides;
 	}
 
+	/// <summary>
+	/// The twist: each word in turn made from itself, the word after it and the word <see cref="Offset"/> on, in place - so
+	/// past the first Size - Offset words the word on is one already made, and the last word's next is the first, made.
+	/// Written as those three ranges, so no index needs a remainder, and eight words at a time where the processor can:
+	/// a word reads only words after it not yet made or words made at least Size - Offset before it, never one of the
+	/// eight beside it, so the words come out as made one by one.
+	/// </summary>
 	private void Twist()
 	{
-		for (int i = 0; i < Size; i++)
+		uint[] w = _words;
+		int i = 0;
+		if (Vector256.IsHardwareAccelerated)
 		{
-			uint next = _words[(i + 1) % Size];
-			uint y = ((next ^ _words[i]) & 0x7FFFFFFF) ^ _words[i];
-			uint word = _words[(i + Offset) % Size] ^ (uint)((int)y >> 1);
-			if ((y & 0x80000001) == 1)
+			ref uint words = ref MemoryMarshal.GetArrayDataReference(w);
+			for (; i + Vector256<uint>.Count <= Size - Offset; i += Vector256<uint>.Count)
 			{
-				word ^= TwistConstant;
+				TwistEight(ref words, i, i + Offset);
 			}
-			_words[i] = word;
+			for (; i < Size - Offset; i++)
+			{
+				w[i] = Mix(w[i], w[i + 1], w[i + Offset]);
+			}
+			for (; i + Vector256<uint>.Count <= Size - 1; i += Vector256<uint>.Count)
+			{
+				TwistEight(ref words, i, i + Offset - Size);
+			}
 		}
+		for (; i < Size - Offset; i++)
+		{
+			w[i] = Mix(w[i], w[i + 1], w[i + Offset]);
+		}
+		for (; i < Size - 1; i++)
+		{
+			w[i] = Mix(w[i], w[i + 1], w[i + Offset - Size]);
+		}
+		w[Size - 1] = Mix(w[Size - 1], w[0], w[Offset - 1]);
+	}
+
+	/// <summary>One word of the twist from the word itself, the word after it and the word on.</summary>
+	private static uint Mix(uint current, uint next, uint far)
+	{
+		uint y = ((next ^ current) & 0x7FFFFFFF) ^ current;
+		// The constant where the low bit is set and the top bit is not - the original's (y & 0x80000001) == 1, its signed
+		// remainder - with no branch: it holds for about one word in four, at random, which a branch is guessed wrong for.
+		uint taken = y & ~(y >> 31) & 1;
+		return far ^ (uint)((int)y >> 1) ^ (TwistConstant & (0u - taken));
+	}
+
+	/// <summary><see cref="Mix"/> for the eight words from <paramref name="at"/>, their words on from <paramref name="farAt"/>.</summary>
+	private static void TwistEight(ref uint words, int at, int farAt)
+	{
+		Vector256<uint> current = Vector256.LoadUnsafe(ref words, (nuint)at);
+		Vector256<uint> next = Vector256.LoadUnsafe(ref words, (nuint)(at + 1));
+		Vector256<uint> far = Vector256.LoadUnsafe(ref words, (nuint)farAt);
+		Vector256<uint> y = ((next ^ current) & Vector256.Create(0x7FFFFFFFu)) ^ current;
+		Vector256<uint> taken = y & ~Vector256.ShiftRightLogical(y, 31) & Vector256<uint>.One;
+		Vector256<uint> word = far ^ Vector256.ShiftRightArithmetic(y.AsInt32(), 1).AsUInt32()
+			^ (Vector256.Create(TwistConstant) & (Vector256<uint>.Zero - taken));
+		word.StoreUnsafe(ref words, (nuint)at);
 	}
 }
