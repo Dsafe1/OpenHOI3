@@ -85,7 +85,9 @@ box and wrote it), and a client's notes in a game between machines started again
 of his. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
 Save menu - a campaign's, a war's, or a region over any days - with the clock held while it is made (section 8). Left:
 the Save menu's items and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
-size, fixed at 1920 by 1080; a video in a game between machines, refused; **the caption's band over the date**: a
+size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
+(`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
+`/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
 caption too long for the room right of the date moves its band left (`CWikiVideoTitles`) until it runs over the date in
 the top left corner - a long caption to be wrapped, or the band held clear of the date. **The round of 4 December
 2026** - events, lineage and places, the memorial, the record book and Trivia, a land battle's Analysis, politics,

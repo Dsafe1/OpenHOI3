@@ -13,38 +13,49 @@ Wiki's Save menu in a game being played (section 8), or by a developer's switch 
         [--video-area=europe] [--video-fps=8] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
-as `--load=` loads one; the clock is stopped for good (`CPace.Stop`); the video is written and the game quits, 0 where
-every frame was written, else 1 - a path refused, a failure, or the making thrown out of, which is printed; the quit is
-backed by an exit 20 seconds after, so the client is never left running. Only an enhanced game keeps a record
-(`wiki.md`, section 1); another is refused.
+as `--load=` loads one; the clock is stopped for good (`CPace.Stop`), and the making reads nothing of the game until
+hours already running beside the frames are collected (`CWikiVideoExport.Busy`, waited for before the record is read);
+the video is written and the game quits, 0 where every frame was written, else 1 - a path refused, a failure, or the
+making thrown out of, which is printed. The quit is the ordinary one (section 7, *The quit*). While a film is made from
+a save the game's own map is not drawn: the window's 3D is off and the map's 2D layers hidden, given back after (section
+6). Only an enhanced game keeps a record (`wiki.md`, section 1); another is refused.
 
-- **From and to**: the first and last day (`1939-09-01` or `1939.9.1`). By default 1 September 1939, or the record's
-  first day where it began later, and the game's day; neither earlier than the record nor later than the game.
+- **From and to**: the first and last day (`1939-09-01` or `1939.9.1`). By default 1 September 1939 - or the game's
+  day, for a save from before it - and the game's day; neither earlier than the record nor later than the game
+  (`CWikiVideoPlan.SwitchSpan`).
 - **The area** (`CWikiVideoArea`): a preset, or `x,y,width,height` in map pixels with y counting north. A preset is the
   box of some countries' capitals grown on each side by a share of it, so that a mod whose map is drawn otherwise - as
   BlackICE's own `provinces.bmp` is - still gets Europe: `europe` (the United Kingdom, Portugal, Norway, Finland, the
   Soviet Union, Turkey and Egypt; grown 10% west, 32% east, 12% south and 32% north), `east`, `mediterranean`, `asia`,
   `pacific`, and `world` (the whole map less the poles' rows). Every view is widened or heightened about its middle to
-  the picture's shape.
+  the picture's shape. **A preset's view is no taller than the world's rows** (10% to 93% of the map's height;
+  `CWikiVideoArea.KeptToRows`), as a page's is (section 8): where shaping would run past them it is cut to them, and its
+  sides with them, about its middle. The world's whole width at 16:9 would be 3,159 rows of the base game's 2,160 - bands
+  of no map above and below - so `world` shows the middle 3,187 columns of those rows: on the base game's map, from the
+  Americas' east coast to India (looked at, the vanilla 1938 save). East Asia and the Pacific have their own presets, and
+  a box typed is kept as typed, bands and all.
 - **The frames a second** are days a second: 8 by default, so 1939-1945's some 2,080 days are four and a half minutes.
   At 30 they are 70 seconds, too fast to read a caption.
 - **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
-  `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); a name ending
-  in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on. **The
+  `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); **any other
+  name is a folder of PNGs**, `frame-00000.png` on - one ending in a slash, a folder already there, one with no
+  extension, and one with any other, `war.gif` or `run.1939`. The writer, the dialog and the " (2)" below all ask the
+  one rule (`CWikiVideoPlan.IsFilm`); a `.gif` was once handed to ffmpeg as H.264, and a dotted folder failed. **The
   switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
   install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
   anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is
   still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile. Its arguments are
   given one by one (`CWikiVideoPlan.FfmpegArguments`, `ProcessStartInfo.ArgumentList`), never as a line split again, so
-  a path with quotes or spaces in it is one path. Each frame's picture is disposed of once written.
+  a path with quotes or spaces in it is one path. Each frame's picture is disposed of once written, as is the wash's
+  picture once in its texture and ffmpeg's process once the film is closed - native memory is not left to the collector.
 
 ## 2. Why not Godot's Movie Maker
 
 Godot 4.7.1's Movie Maker (`--write-movie`) writes what the window shows, at the window's size and at a fixed step of
 the engine's clock. A video here is not the window: it is one off-screen view the size of the film, made a frame at a
 time as fast as it can be drawn and read back, and a tiling window manager sets the window's size whatever is
-asked. So each frame is drawn off-screen and read back (`Texture.GetImage`) by the export itself, and handed to the
-writer on other threads (`CWikiVideoWriter`: four PNG packers, or one pipe to ffmpeg, six frames held at most).
+asked. So each frame is drawn off-screen and read back by the export itself, and handed to the writer on other threads
+(`CWikiVideoWriter`: four PNG packers, or one pipe to ffmpeg, six frames held at most).
 
 ## 3. Sides
 
@@ -168,6 +179,20 @@ where the map has none (`CWikiMapCanvas`) - with four layers drawn into its own 
 only), the lines, the Wiki's overlay (the labels) and the titles. Each frame: the next day's moment shown in the factions' mode (its colours and the
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
+- **Read back without a stall** (`CWikiVideoReadback`): where the renderer has a rendering device and the view's texture
+  is eight-bit RGBA at the film's size, each frame is copied back with `RenderingDevice.TextureGetDataAsync` as soon as it
+  is drawn - the copy ordered before anything drawn into the texture after it - and handed to the writer when it comes,
+  a few frames later and in order, while the next frames are drawn; those still coming are waited for before the film is
+  closed, cancelled or not. Otherwise - the compatibility renderer - `Texture.GetImage`, which waits for the GPU to
+  finish everything it was given, as every frame once did.
+- **The land borders kept on a quiet day** (`CWikiMapMirror.Border`): the mirror's border lookup hangs only on which
+  provinces are alike in shade and holder and on the pairs stressed (`CWikiMapColouring.LinesAsIn`); a day on which
+  neither changed keeps the lookup it has, and the corners are not worked out again over the whole map.
+- **The game's own map not drawn** from a save (section 1): the window's 3D off and the map's 2D layers hidden while the
+  switch makes its film, given back after. The film's view has a world of its own and is drawn as before. In the game
+  (section 8) the window draws on, the player looking at it.
+- None of the three changes a frame: the BlackICE film of 1 September 1939 to 31 December 1944 below came out byte for
+  byte the same MP4 before and after them, and six PNG frames of June 1941 the same to the byte.
 
 **The credit** (`CWikiVideoCredit`), proposed here on 4 December 2026 so that a film shared tells what made it - the
 engine, its version and the main mod - and credits OpenHOI3: one line in every frame's bottom right corner, the same from the switch (section 1) and
@@ -225,8 +250,19 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   1939 to 28 February 1946 (the Axis's last land in view gone in late January 1946): 2,371 frames, 4 minutes 56 seconds,
   28 MB, 77 ms a frame; the east, 1941 to 1945: 1,825 frames, 3 minutes 48 seconds, 66 ms a frame. Placing the labels
   costs nothing measurable: the record's walk is still 7 ms a frame.
-- **The game did not leave** after its quit once a BlackICE film was written (the vanilla one did): what holds it is not
-  found, so 20 seconds after the quit the export ends the process itself, the film being whole by then.
+- **Measured, the frame's time** (4 December 2026, the debug build, the BlackICE master game's 1945 save, Europe, 1
+  September 1939 to 31 December 1944, 1,947 frames to MP4): **68 ms a frame** before section 6's three changes, of which
+  the record's walk 6 ms and the read back 13 ms; **61 ms** with the frames read back without a stall and the borders
+  kept on quiet days; **50 ms** with the game's own map not drawn as well - 133 s for the film, then 98 s. The same
+  film to the byte each time.
+- **The quit.** A BlackICE game was once seen not to leave after its quit, and the switch then ended the process itself
+  20 seconds after it, from a thread of the pool while the engine might still be closing - which could crash at the exit
+  and lose its code. That is gone: the quit is the ordinary one. The hang was not seen again in seven BlackICE and vanilla
+  exports of 1 to 1,947 frames (4 December 2026), each leaving 0.6 to 0.8 s after the film was written, with that exit
+  in place and without it. What once held the process is not established. Since then ffmpeg's process is disposed of
+  once the film is closed, and the wash's picture, 5 MB a frame, is let go at once rather than left by the thousand to
+  the collector, which runs their finalizers into the engine as it closes. Should it come back, the worklist's *Loose
+  ends* says how to look.
 
 ## 8. In the game
 
@@ -269,7 +305,9 @@ The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by 
 **Making it.** *Export* checks what was typed (a day that is no date, the last before the first, days outside the record,
 a speed out of bounds, no file) and pauses the clock as a player's pause does. From then until the video is done or
 cancelled the Wiki **holds the clock** (`CWikiWindow.HoldsClock`): the session starts no hour and runs no order
-(`CSession.StartHours`), and a player's resume is taken back at once. The making begins on the first frame no hours run,
+(`CSession.StartHours`), and a player's resume is taken back at once - in a game of one machine only, the one a video is
+made in: the hold is asked after no network, so that between machines it could neither stop a client's hours, which
+are the host's, nor pause every player from the host. The making begins on the first frame no hours run,
 those in flight collected, and each frame is made only while `CSession.GameBusy` is false - a page the Wiki makes
 meanwhile, beside the frames, is waited for. It draws as section 6 does, off-screen through `CWikiMapMirror`, while the
 game's own window draws on. A window shows the title and the path, a bar of the frames done of all, the day reached, and
