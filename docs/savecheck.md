@@ -1103,6 +1103,15 @@ the 99,076 units left out every one an empty fleet; six units that held somethin
 country of the two installs - 107 BlackICE tags on that save and 101 on the base game's 1942 save - only `OMG` and `REB`
 declare no minister, and `REB` holds no land; Luxembourg (41), Tannu Tuva (12), Bhutan (19) and BlackICE's Nanjing
 (10) are ranked.
+A hint, the text behind a "[?]" (`wiki.md`, section 4, *Notes and hints*), is written `[?: …]` where the window prints
+it pinned - after its section's blocks, after its block - or inline after its run, paragraphs apart by " / "; a printed
+note stays `(…)`. When the notes became hints (4 December 2026), the pages before and after were set side by side on
+the base game's 1942 save (299 pages: every list and record page, four of each other kind) and BlackICE's 1944 save of
+the 1952 run (341): every line but the notes the same - but an ungraded victory's "rules below", now "rules for a
+grade", and the main page's "Did you know", drawn afresh each time - and of the notes, 352 and 382 whole in a hint or
+printed, the rest the sentences meant to go ("A heading sorts by its column.", "A day's square opens its page.") and
+the splits; the divisions lost at sea of both records print that a division with no carrier is from an older record,
+and BlackICE's `wiki://province/1861`, more than 500 units through it, "The first 500 by when they came."
 
 A country's life (4 December, `wiki.md`, section 4): the base game's 1936 game, its save of 1 January 1942 - Poland,
 annexed on 4 October 1939, "changed its laws 16 times" (20 with the four the game adopted for it the next day) and

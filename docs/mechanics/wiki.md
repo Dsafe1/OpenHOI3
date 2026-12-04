@@ -262,6 +262,44 @@ the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the
 in none of the page's sections. A year's fold (`CWikiFold.Link`) - and a navbox's row - ends with a link, "· main article" (it once said "· see 1940",
 the heading's words again), its heading still opening and shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
 
+**Notes and hints** (4 December 2026). The rule behind a figure - how it was counted - was a muted line under every
+table and chart, a fifth to a quarter of a page's words. It is now a **hint**, behind a small raised "[?]" in the link's
+colour (`WIKI_HINT_MARK`), as an encyclopedia marks its footnotes; what a reader must see to read the page right stays
+**printed**. The page's model holds three places for a hint and one for a printed note:
+- `CWikiSection.Hint`, beside the heading: the rule of the whole section - a grade's rules, a trivia section's, a war
+  diary's, a story's in a box. `Explain(text)` sets it, a second rule a paragraph after the first, so that two builders
+  may share a section; nothing for none;
+- `CWikiBlock.Hint`: one table's or chart's rule where a section holds several, after the block's subheading where it
+  has one, else at its top right;
+- `CWikiRun.Hint`: a "[?]" in running text after the run's words; `CWikiRun.HintMark(text)` is one alone, the player's
+  `{{note|…}}` (section 8.1);
+- `CWikiBlock.Note`, printed under the block: a "Not recorded" or an older record explained (the government's, the
+  laws', a cabinet's or an office's first holders, a mod's units with no production, a division lost at sea with no
+  carrier, a stay of a brigade not followed), a battle still being fought, a list or a chart cut short ("The first 25
+  by when they came.", "The 15 largest of its battles.", replacements drawn from a month on), a caption (an event's
+  "As worded on …", a mod's readme, the great powers' month), the player's notes and captions, and a story's rule on its
+  own page, where the rule is the subject.
+
+Of the 118 notes the engine wrote, about a hundred became hints; those mixed were split into a printed part and a hint;
+"A heading sorts by its column.", "Hover a stream for its month's figure.", "A day's square opens its page.", "Losses
+over its service, by cause." and the order of battle's "Fleets and air wings attached to a headquarters are listed
+under it." went. Three notes said "a record begun before the Wiki kept them has none" whatever the record's age: the
+divisions lost at sea now print it only where a division has no carrier; the wings by ships sunk only where the record
+holds no ship hit, saying so without guessing why ("none was made, or the record was begun before the Wiki kept them");
+the aces, whose table is drawn only where some wing reached the mark, and the shipwrecks' trivia, whose "hit" is told
+only where a ship was, not at all. Wording that pointed at a note "below" or "above" was put right (an ungraded
+victory "meets none of the rules for a grade"). Left printed for another round, their pages being changed beside this:
+the mobilisation's, the neutrals' and a country's figures' notes, and the siege's and the paper's sections of rules.
+
+**Where a hint shows.** The window (section 5, *Hints*) draws the marker and its text on hover; a click pins it,
+printed where its note stood - a section's after its blocks, a block's under it before its printed note, a run's under
+its paragraph. A saved page (*Saving a page*) writes each marker as a footnote's: `<sup class="hint">` linking to a
+numbered list headed "Notes" at the page's foot, before the categories, each item linking back, the text on hover as
+the marker's `title`; the player's own markers in their box of notes are listed at its end. `OpenHOI3.SaveCheck wiki`
+writes a hint `[?: …]` where the window prints it pinned, or inline after its run, paragraphs apart by " / ". Find in
+page searches it (`EWikiFindIn.Hint`) in that order. The comparison of two days (section 9) reads the printed notes and
+not the hints: a rule does not change between two days. A card draws no marker. Tested in `WikiHintsTests`.
+
 - **Categories** (`CWikiCategories`, one registry): each a key, a title, its members and what it holds, filled from
   one pass over the record a kind of member at a time, made on first use and kept while the record does not grow - so a
   page's line and a category's members always agree. Eighteen kinds, each only where the record answers it:
@@ -714,7 +752,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
     that comes to nothing as shown - under a tenth, under a man - is left out, not said as nought. A narrow table by
     fight, by the battle's kind and the unit's side alone - air battles, naval battles, attacks on troops, attacks on
     ships, raids on the ground, air defence (its guns under a bombing) - with its battles, its ships hit where any, its
-    damage in points of strength whatever it hit (a note says a brigade's point is a hundred men, an aircraft's or a
+    damage in points of strength whatever it hit (its "[?]" says a brigade's point is a hundred men, an aircraft's or a
     ship's a share of its type's pool), its own losses there, and a total row where there are two fights or more. Until
     2026-12-04 a fight's damage was shared out by kind in the proportion of what the other side lost of each - a guess
     for a raid that hit ships and aircraft, or two units hitting different kinds - and told as "Attacks on ships in
@@ -989,7 +1027,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
     (`docs/mechanics/oobbrowser.md`): its roots - every unit nothing commands - in the order the country keeps them
     (`CCountry.UnitsInOrder`), each unit's own in its `Children` order. Under "Army" the headquarters and the divisions
     under none; under "Navy" and "Air force" the fleets and wings under none - one attached to a headquarters is under
-    it, as the browser shows it, and a note says so. A headquarters is a fold - its name, and muted what is under it at
+    it, as the browser shows it (the note that said so went on 4 December 2026: the tree shows it). A headquarters is a fold - its name, and muted what is under it at
     every level ("49 divisions, three fleets and 13 air wings"; nothing for an empty one) - holding first itself as a
     link with its kind, its commander and where it stands, then its units in order: the next headquarters each a fold,
     the units between them one bulleted list (15 shown). A unit's bullet: its name, a link; its brigades, ships or
@@ -1107,7 +1145,7 @@ nothing was added to it. Each a section of its own, called with one line from it
   ("War of German Aggression: **Copenhagen 1939**, Valence 1939, ..."). In bold - "Honours in bold are emblazoned", as
   Wikipedia lists a regiment's - at most ten: those in which its fire took most strength off the enemy
   (`battle_unit.strength_dealt`, a land battle's made thousandths by `CWikiRecord.Dealt`), none where it dealt nothing.
-  A plain section: no flag or scrolls drawn, to keep the Wikipedia look. The rule in a note.
+  A plain section: no flag or scrolls drawn, to keep the Wikipedia look. The rule behind its heading's "[?]".
 - **Lineage** (`CWikiLineage.Lineage`), a unit's, bullets in the terse form of a US Army lineage, each verb from one table
   alone: "Constituted 23 September 1939 at Berlin as the 14. Panzer-Division, under the IX. Armeekorps" (`unit_created`;
   a unit of the record's first day "In service at the start of the game as the …", never constituted); "Assigned … to"
@@ -1209,7 +1247,7 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
 - **A lost unit's page** (`CWikiObituary`): a section "Loss" saying what the lead's end does not - the battle it fell in,
   its place among its battles and the day it joined it, the others of its country lost in that battle, the fleet that
   carried it, its last commander where the page names more than two - and nothing where the record ties no more.
-  **"Last stand"** instead, its rule in a note, only for a division destroyed with no way to retreat in a land battle it
+  **"Last stand"** instead, its rule behind its heading's "[?]", only for a division destroyed with no way to retreat in a land battle it
   was defending, in the province it stood in, having defended in two of that battle's engagements or more and attacked
   in none. A sunk ship's: its fleetmates sunk beside it, the divisions lost aboard, its fleet's commander then.
 - **Lists of shipwrecks**, `wiki://shipwrecks/1941-05` (`CWikiShipwrecksPage`): a section a day, each ship with its
@@ -1250,7 +1288,7 @@ the text tool (`=== TRIVIA ===`) and searched by Ctrl+F (`CWikiFind`).
 **Adding to it** (`CWikiTrivia`, for any page and any group): a section is a subject, built as any section is and given
 with `CWikiTrivia.Add(page, section)`, which drops it where it holds nothing; or written into by its heading with
 `CWikiTrivia.Section(page, heading)` / `Say(page, heading, runs)`, so that two builders share one section. Every
-section ends with a note giving the rule behind each figure. `CWiki.Make` drops the sections left empty
+section has a "[?]" by its heading giving the rule behind each figure (`CWikiSection.Explain`). `CWiki.Make` drops the sections left empty
 (`CWikiTrivia.Tidy`). A section is its own method, called with one line at the end of a page's `Build`. A mod's Lua
 article cannot add to it yet (`CWikiModPages.Extend` knows sections and statistics alone).
 
@@ -1368,7 +1406,8 @@ Poland's, UTF-8's "AufklÃ¤rungs" in a Finnish order of battle - is drawn as th
 ### Politics, the page's foot, and the topics (2026-12-04)
 
 The furniture an encyclopedia's politics and war pages end in, and articles on one subject across every country. Every
-figure is exact for what its words say, and the rule behind it is a note under its table.
+figure is exact for what its words say, and the rule behind it is a note under its table - since 4 December 2026 behind
+the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed.
 
 - **The page's foot** (`CWikiPage.Footer`): blocks drawn after the statistics and the trivia and before the categories, under no
   heading and in none of the contents - the window, the saved web page and the tool's text (`=== FOOT ===`) alike.
@@ -1622,8 +1661,8 @@ sifter that looks through the record for the kinds of thing people retell about 
 story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
 - **A pattern** (`CWikiStoryPattern`) is a query over the record with roles - a unit, a province, two commanders - and
-  limits in time. Each prints its **rule** wherever a story of it is told: a note at its page's foot, under its list, and
-  under its section on the page it is about. Every figure a story gives is one the record holds by that rule. A
+  limits in time. Each gives its **rule** wherever a story of it is told: printed at its page's foot, and behind the
+  "[?]" of its list's heading and of its section on the page it is about. Every figure a story gives is one the record holds by that rule. A
   pattern's name is our English, defined by its rule, never put in place of the game's names.
 - **The index** (`CWikiStories`) is made from the record the first time a page asks - the main page, a story, a unit's
   page - and kept with it (`CWikiRecord.Stories`), made again as the record is read again. **Nothing is saved**: a
@@ -1650,7 +1689,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   infobox, the story told as its lead, what else it shows under a heading (a capital's changes of hands, two
   commanders' battles, the holders of the siege record), a *Notes* section with the rule, and its pattern at its foot.
 - **On the pages it is about** - a unit's, a province's, a battle's, a ship's (and a mod's story on any page of
-  `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule in a note;
+  `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule behind its heading's "[?]";
   after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`). A pattern of streaks
   (`CWikiStoryPattern.Trivia`: the undefeated divisions' runs and last battles) is told in the page's Trivia chapter
   instead - streaks are trivia (2026-12-04).
@@ -1832,7 +1871,7 @@ or an entry read as one text, so a phrase over a link is found. Every text a rea
 fold's blocks, a capped table's, list's or timeline's rest, an event's text - and the place gone to opens what hides it
 (a table's rest only where the row is past the cap in the order shown) and is scrolled to where it is not in sight.
 What is found is marked amber behind the words, the place gone to stronger. Searched: the title, the line under it, the
-infobox's title, labels and values, the lead, the headings, subheadings, paragraphs, notes, timelines, lists, tables'
+infobox's title, labels and values, the lead, the headings, subheadings, paragraphs, notes, hints (pinned when gone to), timelines, lists, tables'
 cells, folds' labels and events' texts, the page's foot - its succession and navigation boxes - last; not the dates of a
 timeline, a table's headings, the contents, a chart. A part that opens and shuts is known by its number in that walk
 (`CWikiFind.Parts`), the foot's folds too, so that one opened stays open when the page is made again. The
@@ -1948,6 +1987,22 @@ mod's page draws through, so that there is no escape to forget. Checked with `--
 `address:zzplain`: the card says `wiki://search/%s%s%s` as typed; the same run with the tab's card drawn by `SetTooltip`
 again crashed.
 
+**Hints** (section 4, *Notes and hints*; `src/Screens/CWikiWindowHints.cs`). A hint's marker is "[?]" in the link's
+colour at three quarters of the body's size, drawn on the draw list from the body's face at the top of its line, so it
+stands raised: after a section's heading, after a block's subheading, on a short line of its own at the top right of a
+block with none (at the right of a fitted table as last drawn), and after a run's words, glued to them. Hovered, the
+hand cursor and its text in a tooltip, in the body's face whatever heading it stands in, with a muted last line "Click
+to keep it open" ("Click to put it away" once pinned). A click pins it: the marker on a faint ground of the link's
+colour and its text printed, muted, where its note stood. Pins are kept by the tab by the page's address and the
+hint's holder's number among the parts (`CWikiFind.Parts`, the key `p<n>?`), as a fold's state is, so a page made
+again keeps them. Going to a find in a hint pins it. **"Show explanations"**, first in the bar's "Aa" menu, prints every
+hint, the old look, and is kept for the program's run as the text's size is. Every tooltip of the window now wraps at
+some 36 of the font's sizes (`Tooltip`), so a long hint is a paragraph and not a line across the screen. Checked
+2026-12-04 on the base game's 1942 save, the First Battle of Mega (`wiki://battle/46`): the Result's marker hovered
+with the library's pointer held on it (a local change to its backend, not kept - `--click=` does not reach the window)
+gave the grading rule wrapped, a click there pinned it under the section's paragraph, `find:hundred men` went to the
+first of four places, each in a hint, and pinned it, and "Show explanations" printed them all.
+
 **Trying it.** `--click=` cannot reach the library's window, whose pointer is the real one; its keys it can -
 `--click=w2;ckf;type:danzig;enter` opens find, types and goes to the second place. For the rest the window reads a
 developer's switch of its own, `--wikitry=`, steps apart by ';' played one each twelve frames once the page is made:
@@ -1956,7 +2011,8 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
 took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below), `savemenu` opens that menu,
-`mapmode:political` shows the maps in that mode (section 5a). With
+`mapmode:political` shows the maps in that mode (section 5a), `hint:N` shows the Nth "[?]" drawn as if hovered,
+`hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
@@ -3334,6 +3390,11 @@ old revision (below), as of the day the revision was saved.
   - `{{figure|days|8079}}`: how many days a battle was fought, first day and last counted; none for one going on.
   A figure the record cannot give - a country it never named, a year it holds nothing of, a battle it does not hold - is
   shown as typed, in red. No other figure is offered: each new one is a rule written here first.
+- **Note** - `{{note|Counted from the war's first day.}}`, or `{{efn|…}}` as an encyclopedia writes it: a "[?]" where it
+  is written, its text behind it as the Wiki's own rules are (section 4, *Notes and hints*) - on hover, pinned by a
+  click, in a saved page a footnote. The text is everything after the first bar, as typed; markup in it is not read.
+  It pulls nothing, so it is read in a saved page's box of notes too; an empty one is shown in red. The editor's
+  template menu offers it, "A note behind a [?]".
 - A template of another name, a kind of page that has no infobox, an address that names nothing, a page with no map,
   chart or card to give, a mode that is none, a day that is no date, are shown as typed, in red, and say why on hover.
   So is a template pulling a page of the mods' (their Lua is the frame's, section 5), a search, a history, another

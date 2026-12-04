@@ -2378,6 +2378,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   the government's gallery and the politics screen draw `empty_position` for a minister with no portrait or a missing
   file; his own page's infobox draws nothing. Giving it the same is a line in `CWikiMinisterPage.Build`, left for the
   pages' own round.
+- **Some of the Wiki's rules are still printed, not behind a "[?]"** (2026-12-04, `wiki.md`, section 4, *Notes and
+  hints*): the mobilisation's, the neutrals' and a country's figures' notes - their pages were being changed beside the
+  move, and each now names what is left out, which stays printed while the rule goes behind a hint - and the siege's
+  *How a siege is counted* and the paper's *How the news is chosen*, whole sections of rule. Not done either: a hint on
+  one column's heading for the long legends ("Inflicted: …"), one shared hint or help page for "a point of a brigade's
+  strength is a hundred men", said in some twenty hints, and a `hint` field for a mod's Lua article.
 - **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
   lent, given or captured is told outside its battles' own rows as its last owner's - its page's lead, the record book's
   boards, a country's records (the Records of 1936 list Italian divisions given to Ethiopia under Ethiopia). The record

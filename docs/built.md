@@ -376,6 +376,12 @@ history: `git show 257ed568:CLAUDE.md`.
   when, the law it replaced and the whole chain on hover - the oldest first, ties in the files' order
   (`CWikiGalleries`); the saved page's gallery, centred, each portrait once in its style; and the window's switch to the
   tables, the player's `wiki_galleries` - `wiki.md`, sections 4 and 5, *Galleries*
+- The Wiki's explanations behind a "[?]", 2026-12-04: a hint beside a section's heading, on a block and after a run's
+  words (`CWikiSection.Hint`/`Explain`, `CWikiBlock.Hint`, `CWikiRun.Hint`), its text on hover in a wrapped tooltip and
+  pinned by a click (`CWikiWindowHints`), "Show explanations" under "Aa" printing them all, find in page reaching and
+  pinning them; a saved page's footnotes and its list of notes at the foot; the player's `{{note|…}}`; about a hundred
+  of the engine's notes moved into hints, the mixed ones split, what a reader must see left printed, and three older-record
+  clauses printed only where the record is old - `wiki.md`, sections 4 (*Notes and hints*), 5 (*Hints*) and 8.1
 
 ## The diary
 
