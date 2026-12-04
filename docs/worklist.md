@@ -64,6 +64,13 @@ the same view, the game's own counters through `counter.fx`, arrows, paths and f
 infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
 opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
 pressed. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (beside `wiki_galleries`, the Wiki's one setting kept in a file); **the keys after the
+pressed. **One picture a section since the war pages lagged** (4 December 2026): a war's fronts and a campaign's
+course a slider, a country's territory a switch, a pocket's stages a row, pictures kept while their page is shown and
+stripped once drawn (`wiki.md`, section 5a) - **to be looked at in play**, and with it whether a section still wants
+folding shut until asked (a spoiler, `CWikiFold`), put off until then. Not done from the same research: a far view drawn
+lighter - no rivers, surf or sea zones' borders where a map pixel is under half a screen pixel, or the flat picture
+under the wash - which changes the look and waits for a word on it; one shared mirror rendered into textures; the
+colours, lookups and junctions worked out off the main thread. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
 merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
 Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
 shown a click on the map then on the Wiki's address box and its arrows (`wiki.md`, section 5); a sort kept across a

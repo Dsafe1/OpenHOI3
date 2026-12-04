@@ -2011,8 +2011,9 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
 took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below), `savemenu` opens that menu,
-`mapmode:political` shows the maps in that mode (section 5a), `hint:N` shows the Nth "[?]" drawn as if hovered,
-`hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
+`mapmode:political` shows the maps in that mode, `mapstep:2` and `mapstep:play` step the page's first map slider or
+switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
+hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.
 The checks of 2 December 2026 that needed the mouse in the window (sections 1 and 5) were run with a change not kept:
@@ -2207,7 +2208,15 @@ renderer that opens it on a click.
   the unit's, the commander's, the province's, the country's and the war's pages.
 - **A slider** (`CWikiBlock.MapSlider`): a scene whose moments are drawn one at a time, a slider choosing which, its
   caption over it - a unit's service, a step at each change of its province.
-- **A strip** (`CWikiBlock.MapStrip`, as before): a country's land at its largest and today, a war's fronts.
+- **A strip** (`CWikiBlock.MapStrip`, as before): a country's land at its largest and today, a war's fronts. Since 4
+  December 2026 a strip says how the window lays it out (`CWikiMapStrip.Layout`, `EWikiMapLayout`), **one picture a
+  section** where its moments are one place changing (below, *How the window draws them*): a war's fronts and a
+  campaign's course **a slider**, a country's territory **a switch** between its two moments, an encirclement's stages
+  **a row** of small ones; a strip of no layout named a column, as before. A moment stepped through by name carries a
+  short one (`CWikiMapMoment.Name`: "At its start", "Germany's side at its largest", "As it stands"; "At its largest",
+  "Today" or "Its last land"; "As it opened", "With the most men", "As it ended" or "As it stands"). **A saved page
+  shows every frame whatever the layout**, as an encyclopedia's gallery - two a row, three for three - so that nothing
+  of the window's slider is lost on export; a frame alone stays a large picture.
 
 **What a scene carries for its modes.** A map is drawn in one of several **modes** (`EWikiMapMode`), chosen when it is
 drawn and never when its page is built: a page does not know which is shown, so every scene carries what each mode needs.
@@ -2324,12 +2333,18 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   of itself, as the picture's do. The provinces' edges are the raster's steps there.
 - **In the factions' mode, as the video** (4 December 2026; `CWikiMapRenderer.Wash`): the far map's paper leaves a
   side's colour half lost at a continent's size - the washed-out grey-pink of the first campaign maps - so a frame
-  through the surface drawn in the factions' mode is given the video's **wash** (`CWikiVideoWash`: each land texel its
-  colour in the mode at 0.88, the sea a muted dark blue at 0.78) and its **lines** (`CWikiVideoFronts.Show` with the
-  colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
+  through the surface drawn in the factions' mode is given the video's **wash** (each land province its colour in the
+  mode at 0.88, the sea a muted dark blue at 0.78, as `CWikiVideoWash`) and its **lines** (`CWikiVideoFronts.Show` with
+  the colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
   keeps, a pocket's - dark on a light edge, each country's border thin, along the raster's edges as the view cuts them;
   their widths for a picture 600 high, a page's map being smaller than a film. In any other mode, or drawn flat,
-  neither.
+  neither. **The wash is filled at the picture's own size** (`CWikiMapWash`, `CWikiMapWashFill`; 4 December 2026), each
+  pixel the mean of four samples of the view's texels it covers, weighted by their alpha, a sample off the view adding
+  nothing - not a texel a map pixel as a video's: a world's view is 3,240 by 2,160 map pixels in a block of some 900 by
+  600, and the 28 MB picture it was, shrunk four times over into a texture with no mipmaps, cost 11 to 12 ms a moment and
+  stepped at the coasts anyway. A close view - a campaign's 260 map pixels in 915 - is filled a texel a map pixel as
+  before and stretched smoothly, which at the picture's size would step a map pixel at a time. It is let go with the
+  view's meshes once the picture stands (below).
 - **Over the land**, either way, the **overlays** (`CWikiMapOverlay`), drawn **into the frame's own off-screen view** with
   the land - a node of canvas items in it, made again as the frame is - so that they are in the picture the window shows,
   sharp at its size, and in a picture of the window (the Save menu's PNG); since 4 December 2026, when the first were
@@ -2353,10 +2368,33 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   (`CSession.GameBusy`, section 5): while they do, a frame shows its last picture as it stands, and a frame never drawn
   before shows an empty block until they stop. It reads the scene, the map and the surface, never the game; the
   surface's meshes and materials are the main thread's alone, which the hours' worker never touches. **One frame is drawn
-  anew a frame of the game**, the others waiting their turn, and only a frame in sight; one not shown for ten seconds is
-  let go. A view of the surface waits, the first time, for its copy of the corners, made on a thread of its own (some
-  0.1 s). A surface given back - a game left - lets its views go, and a frame shown again is made through the new one.
-  `--screenshot=` waits for the frames in sight to be drawn.
+  anew a frame of the game**, the others waiting their turn, and only a frame in sight. A view of the surface waits, the
+  first time, for its copy of the corners, made on a thread of its own (some 0.1 s). A surface given back - a game left -
+  lets its views go, and a frame shown again is made through the new one. `--screenshot=` waits for the frames in sight
+  to be drawn.
+- **How long a picture is kept** (4 December 2026; until then one not shown for 600 frames - three or four seconds at the
+  window's rate - was let go and made again as it came back into sight, a freeze of a third of a second for each world
+  map scrolled back to). **A picture is kept for as long as its page is the one shown**, in sight or not
+  (`CWikiMapRenderer.Keep`, told by the window each frame which page it shows and which its tabs hold); **a page left**
+  - another page in its tab, its tab closed - **lets its pictures go**; the pages of the other tabs, and the shown one
+  while the window is shut, keep theirs within **256 MB** (`KeptBytes`, each picture's size as its picture, depth and
+  lookups, and its meshes while it holds them), the most lately shown first. A picture of no page - a card's, a note's
+  preview - is let go ten seconds after it was last shown, as before.
+- **Stripped once drawn** (4 December 2026): two seconds after a picture through the surface was last drawn, its meshes
+  and materials are let go (`CMapMirror.Strip`) and its wash's picture with them, its own picture, lookups and view kept -
+  the view draws nothing again until asked, so the picture stands. A view of a whole world held some 10,000 objects and
+  5,000 nodes, 100 MB of the engine's memory, for a picture that only stands. Drawn again - another moment, mode or size
+  - it is aimed again, a tenth to a fifth of a second for a world's view; so a slider's or a switch's one picture, which a
+  reader steps through, is stripped twenty seconds after its last step, not two, time to read a caption and step on.
+- **The province raster** a view is cut to (`CWikiMapRaster`, for the flat pictures, the wash and the lines) **is cut
+  once a view**, not once a scene - a war's infobox and its fronts are two scenes of one view - **on a thread of its
+  own**, from the map alone, which never changes, as is the edges' list after it; a picture that needs them waits,
+  shown empty or as it was, until they are cut, and they are let go once no picture shows the view. The provinces in it
+  are marked by id in an array rather than kept in a sorted set: a world's seven million texels took the set a third of a
+  second.
+- **The surface's uniforms** are read once a shader (`CMapSurface.MirrorUniforms`), and the view's camera, the lookups'
+  and the border pictures' ids once an aim, not once a mesh: asking the engine for a shader's list of uniforms for each of
+  a world's thousands of meshes was most of an aim.
 - **The mode** is chosen by four buttons over a map's frames - *Roles*, *Political*, *Mixed*, *Factions* - and holds for
   every map in the window for as long as it lasts (not a setting kept between games); until one is pressed, a map is
   drawn in its scene's preferred mode (`Prefers`: a campaign's and a war's the factions'), else the mixed, and its
@@ -2368,6 +2406,16 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   lookups alone; 200 draw calls, once, against the game's map's some 1,600 a frame. Memory: the corners' copy, 14 MB
   once for every view; for each frame some 3 MB of materials and instances, its lookups 1.5 MB and its picture the
   block's size (some 4 MB at 868 by 579 with its depth). The meshes and the install's textures are the game's own.
+  **A world's view** (measured 4 December 2026, the optimised build, BlackICE's 1944 save, the War of German
+  Aggression, 3,240 by 2,160 map pixels; `savecheck.md`, *The Wiki's maps in the client*): before this round each of
+  its pictures cost 290 to 490 ms on the main thread (the first 812 ms), was made again each time it came back into
+  sight after three or four seconds away, and held some 75 to 100 MB of the engine's memory, 9,600 objects and 4,800
+  nodes; the page's infobox and fronts made up to five. After it: a picture 87 to 103 ms (the first 160 to 210 ms), a step of
+  the slider 22 ms, nothing made again on scrolling back, two pictures on the page, and once stripped each holds its
+  render target and lookups alone.
+- **The meshes a strip lets go** are freed a thousand a frame from a list kept of them (`CMapSurface.FreeMirrorsLetGo`),
+  each view's meshes left under the node that held them, which the view does not draw until asked: freed at once they
+  held the next frame 55 ms. A view aimed again, or let go, drops its meshes at once.
 
 **Drawing, in steps:**
 1. **At the screen's resolution** (built, chosen on 4 December 2026 among three ways: a shader over the
@@ -2380,7 +2428,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   with its date and divisions; fills, each province's role then; borders, each land province's holder then and its side
   (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
   anyone else none); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
-  roles shown.
+  roles shown. Its stages **in a row of small frames** (`EWikiMapLayout.Row`, 4 December 2026), each with its caption
+  under it, as an encyclopedia's gallery: its views are small, so three side by side cost little.
   **Its counters and its men** (built 4 December 2026, as the pocket maps showed neither counters nor figures;
   `CWikiPocketMap.Overlays`), each stage:
   - **the trapped divisions**, as counters where each stood at the stage's hour (`CWikiMapMen.StandingIn`, below): every
@@ -2459,7 +2508,9 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   changes taken together): at its **largest**, the first hour it held the most - the record's first hour where it began
   so - and **today**, or for one holding none its **last land**, the hour before its last province passed. The infobox's
   map is its land today or its last: "Its land on 1 January 1942: 1,140 provinces", "Its last land, 16 June 1941: one
-  province"; where it once held more, a strip of two, "At its largest, 26 November 1941: 1,156 provinces" and today's. A
+  province"; where it once held more, **one map switched between two moments** by buttons named "At its largest" and
+  "Today" (`EWikiMapLayout.Switch`, 4 December 2026; a strip of two frames until then), "At its largest, 26 November 1941:
+  1,156 provinces" and today's. A
   map is drawn about the **main body** of its land - the provinces joined by land to its capital where it holds it, else
   its largest piece - so that a country with colonies over the world is drawn about its home; its count is of all of it.
 - **War** (`CWikiWarMap`; built 4 December 2026): a country's side in it at an hour - 1 the attackers', 2 the defenders'
@@ -2474,11 +2525,14 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   passed between its sides while it was fought and its land battles' provinces, of those the main stretches (`Main`:
   pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
   fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about
-  the world. The infobox's map is its last moment (`Last`); the section "The fronts" a strip of them all. **Its sides in their
+  the world. The infobox's map is its last moment (`Last`); the section "The fronts" **one map stepped through by the
+  unit's slider** (`EWikiMapLayout.Slider`, 4 December 2026; a column of up to four frames until then), each moment's
+  short name on its bar - "Germany's side at its largest · 2 / 4" - and its caption over it. **Its sides in their
   factions' colours** (`CWikiMapFactions`, at its last moment, else its first) and **drawn in the factions' mode**
   (`Prefers`, kept by `Last`), as the video draws a war (4 December 2026). No figures of men on it: a war's men by front
   would be the video's armies, worked out day by day from its start - a visualisation's figure, and too slow for a page.
-- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course; **redrawn the same day to look like
+- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, since the same day **one map stepped
+  through by the slider with *Play***; **redrawn the same day to look like
   the war's video**, the first showing its figures over a poor picture - a whole Europe in the mixed
   mode, washed out, two huge figures): its **fields** are the provinces of its land engagements; the **main stretches**
   of them, as a war's ground is cut (`CWikiWarMap.Main`: pieces two steps apart or nearer, the largest and every other a
@@ -2611,6 +2665,16 @@ drawn through this renderer and the overlay, the frames read back by the export 
   step through `LayersOf(moment)` - which cuts what is keyed by time - so that a unit's 465 moments cost one frame's
   memory, a step its colours and land borders (the mirror's 25 ms). Playing steps on every 0.6 s while no hours run, and
   stops at the last; *Play* at the last starts again from the first. Where it stands is kept for as long as its page.
+- **One picture a section** (4 December 2026, asked for as the war pages lagged, their fronts a column of four
+  world-sized pictures: `CWikiMapStrip.Layout`). A strip laid out as **a slider** - a war's fronts, a campaign's course -
+  is drawn by the slider above, the strip's mode, where it names one, standing for the buttons; where every moment has
+  a name, the bar says it before its place ("Germany's side at its largest · 2 / 4"), and playing steps every 1.5 s. As
+  **a switch** - a country's territory - the modes, a button a moment with its name, the one shown marked and its caption
+  the button's tooltip, then one frame as the slider's and its caption under it, muted, then the legend; it opens on the
+  first. As **a row** - an encirclement's stages - its frames side by side, each its share of the width less a gap of 10
+  units, 3:2, its caption under it wrapped at its width, the legend under the row. A slider's and a switch's one picture
+  is kept by the scene, as a unit's; a row's a picture a frame. `--wikitry=mapstep:2` sets the page's first slider or
+  switch to its second moment, `mapstep:play` plays it.
 - **Clicking a marker** with a `Link` opens its page; under the mouse it shows the page's card, as a link's in the text.
   Its area the counter or dot drawn, a little more.
 - **The legend** shows a colour of a page's own - a battle's mark, won or lost - **in every mode** (`InLegend`), as the

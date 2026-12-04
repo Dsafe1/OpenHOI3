@@ -1112,6 +1112,45 @@ grade", and the main page's "Did you know", drawn afresh each time - and of the 
 printed, the rest the sentences meant to go ("A heading sorts by its column.", "A day's square opens its page.") and
 the splits; the divisions lost at sea of both records print that a division with no carrier is from an older record,
 and BlackICE's `wiki://province/1861`, more than 500 units through it, "The first 500 by when they came."
+A strip of maps laid out otherwise than one frame under another says so, `[shown as: slider; steps: At its start ·
+Germany's side at its largest · …]` - its layout and its moments' short names - over its frames, which are written as
+before (`wiki.md`, section 5a). **One picture a section** (2026-12-04), set beside the pages before it on the vanilla
+1942 save: 59 pages - the seven wars, eight countries, a unit, a province, 19 campaigns and 23 pockets - the same text
+line for line but the 56 `[shown as: …]` lines (seven wars a slider, the countries that once held more a switch, the
+campaigns a slider, the pockets a row); saved with `html=`, every frame still in the page, as a gallery
+(`<div class="maps gallery">`) where there are two or more.
+
+**The Wiki's maps in the client** (2026-12-04; not a SaveCheck command: `--perf=` with `--screen=wiki:` and
+`--wikitry=`, steps `wait:`, `contents:`, `end`, `home`, `go:`, `back` and `mapstep:`, the optimised build). Under
+`--perf=` the renderer writes each picture drawn, its time on the main thread, each let go and each strip, and the
+`--perf` line the memory - the managed heap and its full collections, the engine's, video and textures, objects and
+nodes - and each frame's length by the wall clock (the engine's delta, smoothed, had shown a frame of a third of a second
+as a tenth). BlackICE's 1944 save at `wiki://war/5`, the War of German Aggression, its view the world (3,240 by 2,160
+map pixels), in a window of 1,040 by 760: the infobox's map 324 by 216, the fronts' 915 by 610, all in the factions' mode.
+Before, with its fronts a column of four:
+- the page opened: the infobox's map 812 ms on the main thread, a frame of 960 ms;
+- scrolled to the fronts: two pictures, 487 and 403 ms, a frame of 632;
+- twelve seconds at the page's end and back: both let go and made again, 301 and 439 ms, a frame of 604; the infobox's
+  again on the way up, 327;
+- fifteen seconds on Germany's page and back: the infobox's 290 ms, the fronts' 358 and 397, a frame of 549;
+- held, with the infobox's and two fronts' pictures: the engine's memory 702 to 714 MB against 476 to 483 with none, video
+  memory 852 to 896 MB against 767, 75,004 objects against 46,114 and 33,669 nodes against 19,236 - each world-sized
+  picture some 75 to 100 MB of the engine's, 9,600 objects and 4,800 nodes.
+After (the fronts one slider, pictures kept with their page and stripped once drawn, the raster cut on its own thread):
+- the page opened: the infobox's map 159 to 211 ms (its effects' shaders made the first time), its raster cut beside
+  the frames in 20 ms;
+- scrolled to the fronts: one picture, 98 to 103 ms;
+- twelve seconds at the end and back: nothing drawn again;
+- fifteen seconds on Germany's page and back: the infobox's 86 to 92 ms, the fronts' 87 to 90;
+- a step of the slider 22 to 29 ms; a step more than twenty seconds after the last, the picture stripped and aimed again,
+  90 to 116 ms;
+- a picture stripped: under a millisecond on the main thread, the frame after it 16 to 19 ms, its meshes and materials
+  freed a thousand a frame. Freed at once they held the next frame 55 ms; freed by asking the node for each child by
+  its place, each ask went over all the children left, 32 ms a frame of 400 falling to nothing;
+- held: with both pictures stripped, the engine's memory 489 MB, 46,146 objects and 19,248 nodes - each picture its
+  render target and lookups alone.
+Frames of 500 ms or so come about once in ten seconds in both runs whatever the Wiki does, the clock stopped and no full
+collection among them - not the maps'; not looked into here.
 
 A country's life (4 December, `wiki.md`, section 4): the base game's 1936 game, its save of 1 January 1942 - Poland,
 annexed on 4 October 1939, "changed its laws 16 times" (20 with the four the game adopted for it the next day) and

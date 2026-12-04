@@ -382,6 +382,13 @@ history: `git show 257ed568:CLAUDE.md`.
   pinning them; a saved page's footnotes and its list of notes at the foot; the player's `{{note|…}}`; about a hundred
   of the engine's notes moved into hints, the mixed ones split, what a reader must see left printed, and three older-record
   clauses printed only where the record is old - `wiki.md`, sections 4 (*Notes and hints*), 5 (*Hints*) and 8.1
+- The Wiki's maps made light, 2026-12-04: one picture a section - a war's fronts and a campaign's course one map stepped
+  through by the slider, each moment named on it, a country's territory one map switched between its largest and today,
+  an encirclement's stages a row of small ones; a saved page every moment, as a gallery (`EWikiMapLayout`); a page's
+  pictures kept while it is shown and let go as it is left, other tabs' within 256 MB; a picture through the map's surface
+  stripped of its meshes and materials once drawn; the factions' wash filled at the picture's size; the province raster
+  cut once a view on a thread of its own, by marking ids; the surface's uniforms read once a shader - `wiki.md`, section
+  5a; `savecheck.md`, *The Wiki's maps in the client*
 
 ## The diary
 
