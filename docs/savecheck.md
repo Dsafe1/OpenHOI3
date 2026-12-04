@@ -1024,8 +1024,29 @@ Germany's and the United Kingdom's); the mobilisation race seven countries at Wa
 Slovakia and Nationalist Spain "Formed"; Germany's page of 9 March 1938 "fell from 92.4% ... to 91.7%" beside its table's
 91.7%; Canada joining on the United Kingdom's side, Siam against the United Kingdom and once, its puppet made on 9 March
 on its page and in the papers; war 5's commanders flagged Italian, Japanese and, on its page of 1 January 1940, French.
-BlackICE master's 1945 save: Lebanon "Formed 8 Nov 1943" in the race, not "Start". The video's walk of the base game
+BlackICE master's 1945 save: Lebanon "Formed 8 Nov 1943" in the race, not "Start" - but that cell was still wrong, Basic
+Mobilisation told held from its forming: Lebanon, formed by an event's answer at midnight, had what it was formed with
+written at the next midnight and counted as its own (corrected the same day, below). The video's walk of the base game
 from September 1939 to December 1941: "Finland joins the war against the United Kingdom", not Poland.
+
+The record's capitals, commanders' countries and start levels (4 December, `playthrough.md`, sections 2 and 3):
+`headless <install> 1938.1.1 enhanced hash saves=...` and the same with `noplaythrough`, 730 of 730 midnights the
+same, 146 s recorded and 140 s not; the 1938 save 13.1 MB, its record 0.99 MB, 262,307 rows - `capital_moved` 100,
+`technology_start` 2,186 in 5 kB - read back and written again the same, word for word. BlackICE (`mod="BlackICE
+GitHub" player=BOL setup=...`): a new game to 11 January 1936, its first save's record 106 capitals as it began and
+5,189 levels in `technology_start` (12 kB of a 29.3 MB save); a new game to 2 October 1936 (192 s), past the Spanish
+Civil War's events, which declare both Spains' capitals: `capital_moved` 108 rows, the 106 and the two moves, the 1
+October save's record read back and written again the same; the Republic's page "governed from Madrid" to 13 July and
+Valencia from 20 July and today, its paper "The Madrid Chronicle" for the week of 5 July and "The Valencia Chronicle"
+for that of 13-19 July, the Spanish State "Not formed" on 15 July and governed from Burgos on 20 July; the 1939 save of the master game, recorded before the
+tables, loaded and played to 2 April 1939 in 108 s - its 1 April save's record 1,551,092 rows, `capital_moved` the 106
+written as it was loaded and no `technology_start`, read back and written again the same. With the lifetime's two
+fixes, on the master game's 1945 save: Lebanon "researched 91 technology levels between 1943 and 1944" (453 before),
+its laws "changed nine times", Basic Mobilisation from 20 November, the first cabinet Riad as-Solh's from 8 November
+1943 to 1 January 1944 (the tag's old ministers' one day before), the race's cell "20 Nov 1943"; Abyssinia "until 27
+June 1936" and its laws changed once (until 17 July and five times before). On the base game's 1942 save, war 5's
+Ruoff and von Kempski flagged German, not Italian; on its 1940 save, France's page of 1 January 1938, its capital "Not
+recorded" - a record from before the table.
 
 The events' pages (4 December): on the base game's save of 1 January 1940, 70 events fired 563 times, none hidden;
 the Anschluss's pages (`wiki://event/1101`, `1102`) in 29 ms and 1 ms, the picture `gfx/pictures/events/anchsluss.tga`;
