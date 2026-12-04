@@ -466,15 +466,20 @@ public sealed class CWikiPaperWriter
 			.Select(row => (Tag: _r.Text(sides[row, CWikiRecord.C(sides, "country")]), Side: sides[row, CWikiRecord.C(sides, "attacking")] == 1 ? 1 : 2))
 			.Where(x => x.Tag != a && x.Tag != b).Distinct().ToList();
 		List<List<CWikiRun>> with1 = joined.Where(x => x.Side == 1).Select(x => Prose(_r, x.Tag)).ToList(), with2 = joined.Where(x => x.Side == 2).Select(x => Prose(_r, x.Tag)).ToList();
+		// Each side as it stood that hour (CWikiWarSide), as the war's map, its course and the day's page name it: its leader's
+		// faction - "the Allies' side" - else its leader's, "Germany's side".
+		var joiners = joined.Select(x => x.Tag).ToList();
+		List<CWikiRun> On(int side) => CWikiWarSide.Possessive(_r, CWikiWarSide.At(_r, s.Id, side, s.Hour, joiners) is { Leader.Length: > 0 } then
+			? then : (side == 1 ? a : b, ""));
 		if (with1.Count > 0 && with2.Count > 0)
 		{
-			body.AddRange(Capitalised(_w.Runs("WIKI_PAPER_WAR_JOINED_BOTH", " $X$ entered the war beside $A$ the same day, and $Y$ beside $B$.",
-				("X", List(_w, with1)), ("A", Prose(_r, a)), ("Y", List(_w, with2)), ("B", Prose(_r, b)))));
+			body.AddRange(Capitalised(_w.Runs("WIKI_PAPER_WAR_JOINED_BOTH_ON", " $X$ entered the war on $A$ the same day, and $Y$ on $B$.",
+				("X", List(_w, with1)), ("A", On(1)), ("Y", List(_w, with2)), ("B", On(2)))));
 		}
 		else if (with1.Count > 0 || with2.Count > 0)
 		{
-			body.AddRange(_w.Runs("WIKI_PAPER_WAR_JOINED_ONE", " $X$ entered the war beside $A$ the same day.",
-				("X", Capitalised(List(_w, with1.Count > 0 ? with1 : with2))), ("A", Prose(_r, with1.Count > 0 ? a : b))));
+			body.AddRange(_w.Runs("WIKI_PAPER_WAR_JOINED_ONE_ON", " $X$ entered the war on $A$ the same day.",
+				("X", Capitalised(List(_w, with1.Count > 0 ? with1 : with2))), ("A", On(with1.Count > 0 ? 1 : 2))));
 		}
 		return (headline, body, MainLine(War(_r, s.Id)));
 	}
