@@ -948,7 +948,8 @@ After a pocket's divisions were counted where they fall back to, its losses by t
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a fold is written open or shut with all it holds, a timeline a line an entry, a
-capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`; `details` writes
+capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`, then a page's
+card sentence, `[card: …]`, and a war's squares, `[squares]` (`wiki.md`, section 5, *Cards and squares*); `details` writes
 an entry's text to open whole (an event's, with the option chosen and what it did), not its first words; `all` writes
 a table's every row, not as many as its cap shows; `events` the record's events fired by whether each has a page
 (`wiki.md`, section 4, *Event*): how many events and firings are left out as hidden, and the most fired of each, with

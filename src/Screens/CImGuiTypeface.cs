@@ -110,4 +110,45 @@ public static class CImGuiTypeface
 		}
 		ImGuiGD.RebuildFontAtlas();
 	}
+
+	/// <summary>
+	/// An atlas of its own for the Wiki's cards (<see cref="CWikiCardPainter"/>), laid out as the library's is - the first
+	/// font, then the Wiki's faces - so that <see cref="Wiki"/>, asked while a card's context is current, finds them; each at
+	/// the normal text size times <paramref name="scale"/>, sharp in a picture larger than the window draws. Its texture is
+	/// made here and is the caller's to keep while the atlas is used; null where the typefaces did not load.
+	/// </summary>
+	public static unsafe (ImFontAtlasPtr Atlas, ImageTexture Texture)? CardAtlas(float scale)
+	{
+		if (GD.Load<FontFile>(TypefacePath) is not { } typeface || GD.Load<FontFile>(BoldPath) is not { } bold || _wikiFirst != 1)
+		{
+			return null;
+		}
+		var atlas = new ImFontAtlasPtr(ImGuiNative.ImFontAtlas_ImFontAtlas());
+		void Add(FontFile file, int size, ushort[]? letters)
+		{
+			ImFontConfig* config = ImGuiNative.ImFontConfig_ImFontConfig();
+			int length = file.Data.Length;
+			// The library's to free with the atlas.
+			IntPtr data = ImGui.MemAlloc((uint)length);
+			System.Runtime.InteropServices.Marshal.Copy(file.Data, 0, data, length);
+			fixed (ushort* ranges = letters)
+			{
+				atlas.AddFontFromMemoryTTF(data, length, size, new ImFontConfigPtr(config), letters is null ? atlas.GetGlyphRangesDefault() : (IntPtr)ranges);
+			}
+			ImGuiNative.ImFontConfig_destroy(config);
+		}
+		Add(typeface, (int)MathF.Round(TypefaceSize * scale), null);
+		int body = (int)MathF.Round(WikiSizes[1] * scale);
+		foreach ((float faceScale, bool isBold) in WikiFaces)
+		{
+			Add(isBold ? bold : typeface, (int)MathF.Round(body * faceScale), WikiLetters);
+		}
+		atlas.GetTexDataAsRGBA32(out byte* pixels, out int width, out int height, out int bytesPerPixel);
+		byte[] copied = new byte[width * height * bytesPerPixel];
+		System.Runtime.InteropServices.Marshal.Copy((IntPtr)pixels, copied, 0, copied.Length);
+		ImageTexture texture = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, copied));
+		atlas.SetTexID((IntPtr)texture.GetRid().Id);
+		atlas.ClearTexData();
+		return (atlas, texture);
+	}
 }

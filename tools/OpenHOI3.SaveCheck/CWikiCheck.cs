@@ -397,6 +397,14 @@ internal static class CWikiCheck
 		{
 			text.AppendLine($"\n[categories: {Runs(page.Categories)}]");
 		}
+		if (CWikiCard.Has(page))
+		{
+			text.AppendLine($"\n[card: {Runs(CWikiCard.LeadSentence(page.Lead))}]");
+		}
+		if (page.Squares is { } squares)
+		{
+			text.AppendLine($"\n[squares]\n{squares}");
+		}
 		return text.ToString();
 	}
 

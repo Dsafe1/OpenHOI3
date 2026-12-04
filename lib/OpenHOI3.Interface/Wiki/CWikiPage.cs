@@ -102,4 +102,10 @@ public sealed class CWikiPage
 	/// none of its contents: succession boxes and navigation boxes - a war's, a campaign's - each a table or a fold of one.
 	/// </summary>
 	public List<CWikiBlock> Footer { get; } = new();
+
+	/// <summary>
+	/// A war's page only: the war in squares (<see cref="CWikiWarSquares"/>), a plain text to copy - one square a month,
+	/// coloured by the rule printed under it - made with the page, so that copying it never reads the game.
+	/// </summary>
+	public string? Squares { get; set; }
 }

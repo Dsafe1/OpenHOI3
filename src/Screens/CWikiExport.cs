@@ -77,6 +77,11 @@ public sealed class CWikiExport
 				AskPicture(page, date);
 			}
 			ImGui.EndDisabled();
+			if (ShareItems is { } share)
+			{
+				ImGui.Separator();
+				share(page);
+			}
 			ImGui.EndPopup();
 		}
 	}
@@ -191,4 +196,166 @@ public sealed class CWikiExport
 
 	/// <summary>The player's notes on a page, which a page saved writes after the Wiki's own (<c>docs/mechanics/wiki.md</c>, section 8); null for none.</summary>
 	public Func<CWikiPage, CWikiSection?>? TalkOf { get; set; }
+
+	/// <summary>What the menu offers after its two savings: a page's card and a war's squares, drawn by the window (<c>CWikiWindow.DrawShareItems</c>).</summary>
+	public Action<CWikiPage?>? ShareItems { get; set; }
+
+	/// <summary>
+	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG beside the pages saved - named as the page is, with
+	/// " card" after, " card (no pictures)" for one <paramref name="bare"/>, so the two do not write over each other - and
+	/// put on the clipboard where the system lets the game (<see cref="CopyPicture"/>); the bar says which, and where it
+	/// was saved.
+	/// </summary>
+	public void SaveCard(Image? picture, CWikiPage page, CDate date, bool bare)
+	{
+		if (picture is null || picture.IsEmpty())
+		{
+			Failed(_words.Text("WIKI_CARD_NOT_PAINTED", "the card could not be painted"));
+			return;
+		}
+		try
+		{
+			picture.Convert(Image.Format.Rgb8);
+			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address)
+				+ (bare ? _words.Text("WIKI_CARD_FILE_BARE", " card (no pictures)") : _words.Text("WIKI_CARD_FILE", " card")) + ".png");
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			Error error = picture.SavePng(path);
+			if (error != Error.Ok)
+			{
+				Failed(error.ToString());
+				return;
+			}
+			bool copied = CopyPicture(path);
+			GD.Print($"Wiki card saved: {path}{(copied ? ", and copied to the clipboard" : "")}");
+			_say(copied
+				? _words.Text("WIKI_CARD_COPIED", "Card copied to the clipboard, and saved as $PATH$", ("PATH", path))
+				: _words.Text("WIKI_CARD_SAVED", "Card saved as $PATH$ (the game cannot put a picture on this system's clipboard)", ("PATH", path)));
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			Failed(failed.Message);
+		}
+	}
+
+	/// <summary>
+	/// A PNG put on the system's clipboard, where the game can: Godot reads a picture from the clipboard but has no call to
+	/// put one there, so on Linux it is handed to <c>wl-copy</c> under Wayland or <c>xclip</c> under X11, where either is
+	/// installed; elsewhere, and without them, nothing - the card is saved alone. Whether it was taken.
+	///
+	/// Either leaves a copy of itself behind, serving the clipboard until something else takes it, and that copy holds
+	/// every descriptor it was born with: one the game was started holding - a lock a launcher or a script took with
+	/// <c>flock</c>, a pipe a log is read from - stays open, the lock held and the pipe never ending, while the copy lives
+	/// (found on 2026-12-04, a lock of the client's runs held for good). Neither .NET's <c>Process</c> nor Godot's
+	/// <c>OS.CreateProcess</c> closes what the game inherited, so each descriptor of the game's past the three standard
+	/// ones is marked to close on a program's start first (<see cref="CloseOnExec"/>), and the child's input and output are
+	/// pipes of its own, not the game's.
+	/// </summary>
+	private static bool CopyPicture(string path)
+	{
+		if (!OperatingSystem.IsLinux())
+		{
+			return false;
+		}
+		bool wayland = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
+		bool x11 = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("DISPLAY"));
+		(string Tool, string[] Arguments, bool Piped)? how = wayland && Found("wl-copy") is { } wl ? (wl, new[] { "--type", "image/png" }, true)
+			: x11 && Found("xclip") is { } xclip ? (xclip, new[] { "-selection", "clipboard", "-t", "image/png", "-i", path }, false)
+			: null;
+		if (how is not { } tool)
+		{
+			return false;
+		}
+		try
+		{
+			if (!CloseOnExec())
+			{
+				return false;
+			}
+			var start = new System.Diagnostics.ProcessStartInfo(tool.Tool)
+			{
+				UseShellExecute = false,
+				RedirectStandardInput = true,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+			};
+			foreach (string argument in tool.Arguments)
+			{
+				start.ArgumentList.Add(argument);
+			}
+			using var process = System.Diagnostics.Process.Start(start);
+			if (process is null)
+			{
+				return false;
+			}
+			// Its input a pipe of its own, the picture written into it for wl-copy, and shut.
+			using (Stream input = process.StandardInput.BaseStream)
+			{
+				if (tool.Piped)
+				{
+					input.Write(File.ReadAllBytes(path));
+				}
+			}
+			// Both leave a copy of themselves behind to serve the clipboard, and return.
+			return process.WaitForExit(3000) && process.ExitCode == 0;
+		}
+		catch (Exception failed) when (failed is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+		{
+			GD.PrintErr($"The Wiki's card was not put on the clipboard: {failed.Message}");
+			return false;
+		}
+	}
+
+	[System.Runtime.InteropServices.DllImport("libc.so.6", EntryPoint = "fcntl", SetLastError = true)]
+	private static extern int Fcntl(int descriptor, int command, int argument);
+
+	private const int GetDescriptorFlags = 1, SetDescriptorFlags = 2, CloseOnExecFlag = 1;
+
+	/// <summary>
+	/// Every descriptor of the game's past the standard three marked to close when a program is started from it, so that a
+	/// child keeps none it was not given; whether all were - false where one could not be, and nothing is started.
+	/// </summary>
+	private static bool CloseOnExec()
+	{
+		try
+		{
+			foreach (string entry in Directory.EnumerateFileSystemEntries("/proc/self/fd"))
+			{
+				if (!int.TryParse(Path.GetFileName(entry), out int descriptor) || descriptor <= 2)
+				{
+					continue;
+				}
+				int flags = Fcntl(descriptor, GetDescriptorFlags, 0);
+				// One closed since the folder was read - the listing's own among them - has nothing to mark.
+				if (flags < 0 || (flags & CloseOnExecFlag) != 0)
+				{
+					continue;
+				}
+				if (Fcntl(descriptor, SetDescriptorFlags, flags | CloseOnExecFlag) < 0)
+				{
+					GD.PrintErr($"The Wiki's card was not put on the clipboard: descriptor {descriptor} could not be marked to close");
+					return false;
+				}
+			}
+			return true;
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or DllNotFoundException or EntryPointNotFoundException)
+		{
+			GD.PrintErr($"The Wiki's card was not put on the clipboard: {failed.Message}");
+			return false;
+		}
+	}
+
+	/// <summary>A program's whole path on the search path, or null.</summary>
+	private static string? Found(string program)
+	{
+		foreach (string folder in (System.Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+		{
+			string candidate = Path.Combine(folder, program);
+			if (File.Exists(candidate))
+			{
+				return candidate;
+			}
+		}
+		return null;
+	}
 }

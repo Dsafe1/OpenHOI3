@@ -111,6 +111,7 @@ public sealed class CWiki
 				}
 				CWikiTrivia.Tidy(page);
 				Stories.CWikiStoryBoxes.AddTo(r, page);
+				page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, player) : null;
 				if (NotesInBody)
 				{
 					Fold(page);

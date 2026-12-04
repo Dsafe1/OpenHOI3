@@ -77,7 +77,7 @@ public sealed partial class CWikiWindow : Node
 	public Func<bool> KeysElsewhere { get; set; } = () => false;
 
 	private CWikiExport? _export;
-	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast) { TalkOf = TalkOfPage };
+	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast) { TalkOf = TalkOfPage, ShareItems = DrawShareItems };
 
 	/// <summary>The game's day a tab's page was made on, as a date: what a saved page is dated and named by.</summary>
 	private static CDate MadeOn(CWikiTab tab) => CDate.FromDayNumber(Math.Max(0, tab.Day));
@@ -215,7 +215,7 @@ public sealed partial class CWikiWindow : Node
 	private const double ModCollectEvery = 2.0;
 
 	/// <summary>The text size against the normal one: what the window's own measures - the infobox's width, a flag's - grow by.</summary>
-	private static float Em => CImGuiTypeface.WikiSizes[CImGuiTypeface.WikiSize] / 16f;
+	private static float Em => _cardEm ?? CImGuiTypeface.WikiSizes[CImGuiTypeface.WikiSize] / 16f;
 
 	/// <summary>
 	/// The mods' pages and articles - the pages made when first asked, and as they stand, which a frame's poll asks without
@@ -716,6 +716,7 @@ public sealed partial class CWikiWindow : Node
 		_previewWanted = null;
 		Frame();
 		KeepNoteWritten();
+		MakeCard();
 		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).
 		_queue.Want(Wanted());
 	}
@@ -865,6 +866,7 @@ public sealed partial class CWikiWindow : Node
 			// Over the page, so drawn after it.
 			DrawFound();
 			DrawHoverPreview();
+			DrawCardMenu();
 			ImGui.PopFont();
 		}
 		else
@@ -1466,7 +1468,7 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The places found in a text of a part, as ranges of its characters, and whether each is the one gone to; null with none.</summary>
 	private List<(int Start, int End, bool Current)>? Marks(object holder, EWikiFindIn @in)
 	{
-		if (!_finding || _matches.Count == 0 || !_matchesAt.TryGetValue((holder, @in), out List<int>? found))
+		if (_carding || !_finding || _matches.Count == 0 || !_matchesAt.TryGetValue((holder, @in), out List<int>? found))
 		{
 			return null;
 		}
@@ -1758,6 +1760,18 @@ public sealed partial class CWikiWindow : Node
 				break;
 			case "note":
 				TryNote(rest);
+				break;
+			case "card" when Tab.Page is { } carded && CWikiCard.Has(carded):
+				// A card as the menus make it; "card:bare" without pictures.
+				_cardsBare = rest == "bare";
+				_cardWanted = (carded, MadeOn(Tab), _cardsBare);
+				break;
+			case "cardmenu":
+				_cardMenuWanted = true;
+				break;
+			case "squares" when Tab.Page?.Squares is { } squares:
+				DisplayServer.ClipboardSet(squares);
+				GD.Print($"Wiki squares copied:\n{squares}");
 				break;
 		}
 	}
@@ -2561,7 +2575,7 @@ public sealed partial class CWikiWindow : Node
 				Widgets.Image(texture, shown, uv0, uv1);
 			}
 			// Its map under the picture or the flag, as an encyclopedia's location map comes under its image.
-			if (page.InfoboxMap is { } map)
+			if (page.InfoboxMap is { } map && !(_carding && _cardMapLeft))
 			{
 				DrawInfoboxMap(map, inner);
 			}
@@ -2571,7 +2585,9 @@ public sealed partial class CWikiWindow : Node
 			float widestLabel = page.Infobox.Where(r => !r.Band && r.Left is null && r.Label.Length > 0)
 				.Select(r => ImGui.CalcTextSize(r.Label).X).DefaultIfEmpty(0).Max();
 			ImGui.PopFont();
-			float labels = Math.Clamp((widestLabel + 12) / Math.Max(1, inner), 0.30f, 0.45f);
+			float labels = Math.Clamp((widestLabel + 12 * Em) / Math.Max(1, inner), 0.30f, 0.45f);
+			// Columns are placed from the box's inside edge, not its outer one: a value's column once began its padding short.
+			float left = ImGui.GetCursorPosX();
 			foreach (CWikiInfoRow row in page.Infobox)
 			{
 				if (row.Band)
@@ -2589,11 +2605,11 @@ public sealed partial class CWikiWindow : Node
 				}
 				else if (row.Left is not null)
 				{
-					float half = inner / 2 - 6;
+					float half = inner / 2 - 6 * Em;
 					ImGui.BeginGroup();
 					DrawRuns(row.Left, half);
 					ImGui.EndGroup();
-					ImGui.SameLine(inner / 2 + 6);
+					ImGui.SameLine(left + inner / 2 + 6 * Em);
 					ImGui.BeginGroup();
 					DrawRuns(row.Right!, half);
 					ImGui.EndGroup();
@@ -2605,9 +2621,9 @@ public sealed partial class CWikiWindow : Node
 					ImGui.PopFont();
 					BoldText(row.Label, ImGui.GetStyle().Colors[(int)ImGuiCol.Text], row, EWikiFindIn.InfoLabel);
 					// A label too long for its column - "Territorial changes" - has its value under it, indented.
-					if (labelWide + 8 < inner * labels)
+					if (labelWide + 8 * Em < inner * labels)
 					{
-						ImGui.SameLine(inner * labels);
+						ImGui.SameLine(left + inner * labels);
 					}
 					else
 					{
@@ -2617,6 +2633,11 @@ public sealed partial class CWikiWindow : Node
 					DrawRuns(row.Value!, inner * (1 - labels));
 					ImGui.EndGroup();
 				}
+			}
+			// A right click on it offers its card.
+			if (!_carding && ImGui.IsMouseClicked(ImGuiMouseButton.Right) && ImGui.IsWindowHovered(ImGuiHoveredFlags.ChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
+			{
+				_cardMenuWanted = true;
 			}
 		}
 		ImGui.EndChild();
@@ -3500,7 +3521,8 @@ public sealed partial class CWikiWindow : Node
 		EWikiMapMode mode = scene.Mode ?? _mapMode;
 		var size = new Vec2(width, MathF.Round(width / (float)CWikiMapPainter.Aspect));
 		Vec2 at = ImGui.GetCursorScreenPos();
-		DrawMapFrame(scene, moment, mode, size, _gameBusy());
+		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it.
+		DrawMapFrame(scene, moment, mode, size, _gameBusy(), _carding ? ("card", scene) : null);
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
 		if (moment.Caption.Length > 0)
 		{
@@ -3531,7 +3553,8 @@ public sealed partial class CWikiWindow : Node
 			: null;
 		if (picture is null)
 		{
-			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
+			// A card waits for its map's picture: painted again on a later frame, once the renderer has drawn it.
+			_cardMapMissing |= _carding;			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
 			ImGui.Dummy(size);
 			return;
 		}
@@ -3687,6 +3710,207 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
+	// Cards and squares (wiki.md, section 5, "Cards and squares"): a page's infobox, its lead's first sentence and a footer
+	// painted off the screen by the window's own drawing, saved and, where the system lets the game, put on the clipboard;
+	// a war's squares copied as text.
+
+	/// <summary>A card's width in the window's units at the normal text size; it is painted <see cref="CWikiCardPainter.Scale"/> times that.</summary>
+	private const float CardWidth = 400;
+
+	/// <summary>The text size's measure while a card is drawn, in place of the window's; null while the window is.</summary>
+	private static float? _cardEm;
+
+	/// <summary>Whether a card is being drawn: find's marks and the infobox's right click are the window's alone.</summary>
+	private bool _carding;
+
+	/// <summary>Whether cards are painted with no pictures - no flag, portrait or event picture: kept for the program's run, as the text's size is.</summary>
+	private static bool _cardsBare;
+
+	/// <summary>A card asked for in the frame, with the day its page was made on, painted once the frame is done; and the infobox's menu to open.</summary>
+	private (CWikiPage Page, CDate Day, bool Bare)? _cardWanted;
+	private bool _cardMenuWanted;
+
+	private CWikiCardPainter? _cardPainter;
+
+	private CWikiCardPainter CardPainter
+	{
+		get
+		{
+			if (_cardPainter is null)
+			{
+				_cardPainter = new CWikiCardPainter();
+				AddChild(_cardPainter);
+			}
+			return _cardPainter;
+		}
+	}
+
+	/// <summary>
+	/// What a page shares: its card, the choice of cards without pictures, and a war's squares - in the bar's Save menu and in
+	/// the menu a right click on the infobox opens.
+	/// </summary>
+	private void DrawShareItems(CWikiPage? page)
+	{
+		CWikiWords w = _wiki.Words;
+		bool card = page is not null && CWikiCard.Has(page) && !Tab.Stale;
+		ImGui.BeginDisabled(!card || _cardPainter?.Busy == true);
+		if (ImGui.Selectable(w.Text("WIKI_CARD_COPY", "Copy as card") + "##card") && card)
+		{
+			_cardWanted = (page!, MadeOn(Tab), _cardsBare);
+		}
+		ImGui.EndDisabled();
+		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+		{
+			Tooltip(card
+				? w.Text("WIKI_CARD_COPY_TIP", "A picture of the infobox, the lead's first sentence and the page's address and day, saved beside the Wiki's other saves and put on the clipboard where the system lets the game")
+				: w.Text("WIKI_CARD_NONE", "This page has no infobox to make a card of"));
+		}
+		if (ImGui.MenuItem(w.Text("WIKI_CARD_BARE", "Cards without pictures") + "##cardbare", "", _cardsBare))
+		{
+			_cardsBare = !_cardsBare;
+		}
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(w.Text("WIKI_CARD_BARE_TIP", "No flag, portrait or event picture on a card: a country is named where its flag would be"));
+		}
+		if (page?.Squares is { } squares)
+		{
+			if (ImGui.Selectable(w.Text("WIKI_SQUARES_COPY", "Copy the war in squares") + "##squares"))
+			{
+				DisplayServer.ClipboardSet(squares);
+				Toast(w.Text("WIKI_SQUARES_COPIED", "Copied the war in squares"));
+			}
+			if (ImGui.IsItemHovered())
+			{
+				Tooltip(squares);
+			}
+		}
+	}
+
 	/// <summary>The mods laid over the install, each a page of the Wiki's (<c>wiki://mod/</c>): given when the window is made, after its setup.</summary>
 	public void SetLaidMods(IReadOnlyList<OpenHOI3.Content.Mods.CMod> mods) => _wiki.LaidMods = mods;
+
+	/// <summary>The menu a right click on the infobox opens, at the window's level so that it outlives the infobox's child.</summary>
+	private void DrawCardMenu()
+	{
+		if (_cardMenuWanted)
+		{
+			_cardMenuWanted = false;
+			ImGui.OpenPopup("ohp_card_menu");
+		}
+		if (ImGui.BeginPopup("ohp_card_menu"))
+		{
+			DrawShareItems(Tab.Stale ? null : Tab.Page);
+			ImGui.EndPopup();
+		}
+	}
+
+	/// <summary>
+	/// The card asked for, painted once the window's frame is done, in a context of the card's own: the window's drawing of
+	/// the page's model and pictures alone, so it reads nothing of the game and may be made while hours run.
+	/// </summary>
+	private void MakeCard()
+	{
+		if (_cardWanted is not { } wanted || _cardPainter?.Busy == true)
+		{
+			return;
+		}
+		(CWikiPage page, CDate day, bool bare) = wanted;
+		ulong now = Engine.GetProcessFrames();
+		if (!_cardAsked.Equals(wanted))
+		{
+			// A new card: its map, where its infobox has one, not yet seen drawn. A card with no pictures has none - the map is
+			// drawn from the install's.
+			_cardAsked = wanted;
+			_cardSince = now;
+			_cardMapSince = null;
+			_cardMapLeft = bare;
+		}
+		string footer = CWikiCard.Footer(_wiki.Words, page.Address, day);
+		Vec4 ground = ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg];
+		bool? painting = CardPainter.Paint(CardWidth * CWikiCardPainter.Scale, 4000 * CWikiCardPainter.Scale, new Color(ground.X, ground.Y, ground.Z),
+			() =>
+			{
+				Func<string, Texture2D?> pictures = _texture;
+				_carding = true;
+				_cardEm = CWikiCardPainter.Scale;
+				_cardMapMissing = false;
+				if (bare)
+				{
+					_texture = _ => null;
+				}
+				try
+				{
+					float end = DrawCard(page, footer);
+					// Its map's picture drawn, and rendered since - two frames after it was first found - else painted again
+					// later. Only the context's last frame counts: on its first the infobox's child is still hidden, its map not
+					// asked for. The picture, once drawn, is kept under the card's key.
+					bool mapped = page.InfoboxMap is not null && !_cardMapLeft;
+					if (mapped && !_cardMapMissing)
+					{
+						_cardMapSince ??= now;
+					}
+					return !mapped || (!_cardMapMissing && now - _cardMapSince >= 2) ? end : null;
+				}
+				finally
+				{
+					_texture = pictures;
+					_cardEm = null;
+					_carding = false;
+				}
+			},
+			picture => Export.SaveCard(picture, page, day, bare));
+		if (painting is null)
+		{
+			// Its map not drawn after three seconds - no map to draw it from, or hours running all the while: left out.
+			if (now - _cardSince > CardMapWaitFrames)
+			{
+				_cardMapLeft = true;
+			}
+			return;
+		}
+		_cardWanted = null;
+		_cardAsked = null;
+		if (painting == false)
+		{
+			Toast(_wiki.Words.Text("WIKI_CARD_FAILED", "The card could not be made"));
+		}
+	}
+
+	/// <summary>
+	/// The card being waited for, the frame it was first tried on, and its map: the frame its picture was first seen drawn,
+	/// whether a paint found it missing, and whether it is left out - a card with no pictures, or one waited for too long.
+	/// </summary>
+	private (CWikiPage Page, CDate Day, bool Bare)? _cardAsked;
+	private ulong _cardSince;
+	private ulong? _cardMapSince;
+	private bool _cardMapMissing, _cardMapLeft;
+
+	/// <summary>How long a card waits for its map's picture before it is painted without it: three seconds.</summary>
+	private const ulong CardMapWaitFrames = 180;
+
+	/// <summary>The card's face, in the card's context: the page's kind, its infobox, its lead's first sentence, a rule and the footer. Where it ends.</summary>
+	private float DrawCard(CWikiPage page, string footer)
+	{
+		float pad = 14 * Em, inner = CardWidth * Em - 2 * pad;
+		PushFont(EWikiFont.Body);
+		ImGui.SetCursorPos(new Vec2(pad, pad));
+		ImGui.BeginGroup();
+		if (page.Kind.Length > 0)
+		{
+			Coloured(Muted, page.Kind);
+		}
+		DrawInfobox(page, inner);
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		_linked.Clear();
+		DrawRuns(CWikiCard.LeadSentence(page.Lead), inner, prose: true);
+		_linked.Clear();
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		Rule(inner, 0.2f);
+		Coloured(Muted, footer);
+		ImGui.EndGroup();
+		float end = ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y + pad;
+		ImGui.PopFont();
+		return end;
+	}
 }

@@ -1650,6 +1650,80 @@ same day is written over, and two of one title - the province Berlin and the com
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
 it the page shown and its pictures.
 
+**Cards and squares** (approved on 2026-12-04, the ideas round's T8: "Copy as card, and the war in squares"). Under the
+two savings the Save menu offers three more, and a right click on the infobox opens a menu of the same three
+(`CWikiWindow.DrawShareItems`, `DrawCardMenu`):
+
+- **Copy as card** - a picture of the page's infobox as the window draws it (its title, flag, portrait, event picture or
+  counter, its rows and bands), its kind muted above it, the lead's first sentence under it and a footer, the page's
+  address and the game's day the page was made on (`wiki://war/5 · 1 January 1940`, `CWikiCard.Footer`), on the
+  window's own ground. Only a page with an infobox has one (`CWikiCard.Has`); the item is greyed on another, and while the
+  page is being made. **A card says only what its page says**: it is the page's own infobox and sentence, drawn from the
+  page's model, nothing worked out for it. The sentence (`CWikiCard.LeadSentence`) is the lead's runs to the first stop,
+  question or exclamation mark followed by a space and a capital, or by the lead's end - cut only in a plain run, so a
+  name's stop ("12. Panzer-Division", "St. Vith", a link or the bold title) never ends it; the whole lead where none does.
+  - *Drawn off the screen by the window's own code* (`CWikiCardPainter`): after the window's frame, a Dear ImGui context
+    of the card's own is made, the window's look copied into it and its sizes doubled, with an atlas of its own - the
+    window's typefaces at twice the normal text size (`CImGuiTypeface.CardAtlas`), laid out as the library's so the
+    window's fonts are found in it - and the window's infobox and runs (`DrawInfobox`, `DrawRuns`) are run in it, the
+    window's measure (`Em`) at 2, for three frames, a child sized to its contents needing a frame or two to know them.
+    Its draw lists are then drawn by the rendering server, as the library's canvas renderer draws the screen's, into a
+    viewport of the card's size off the screen, 800 pixels across and as high as it is (at most 8,000), and that picture
+    is taken two frames later. The window's context is current again before any of it is drawn; nothing of the window's
+    frame changes, and find's marks and the infobox's right click are the window's alone (`_carding`). Not a picture of
+    the window: a card is the same whatever the window's size, place or text size.
+  - *Its map*: an infobox's map (`CWikiPage.InfoboxMap`, section 5a) is drawn on the card as the window draws it, by the
+    window's renderer, but as a picture of its own at the card's size (keyed by the card and the scene, so the window's
+    is not drawn again under it). The renderer draws a picture only while no hours run and one a frame, so a card with a
+    map is tried again each frame until its picture has been drawn and has stood two frames - the viewport it is drawn
+    into renders on the frame after - and only then painted (`CWikiCardPainter.Paint` answering null meanwhile). Where it
+    is not drawn within three seconds - no map to draw it from, or hours run all the while - the card is painted without
+    it, as one without pictures is.
+  - *It reads nothing of the game*: the page's model and the pictures the window draws, so it may be made while hours
+    run, as a saved web page may.
+  - *Where it goes*: always saved as a PNG beside the pages saved, named as the page is with " card" after
+    (`Germany 1940-01-01 country-GER card.png`), " card (no pictures)" for one without pictures, so the two do not
+    write over each other (a card made again the same day is written over); and put on the
+    clipboard where the game can. **Godot 4.7 cannot put a picture on the clipboard on any system** - `DisplayServer`
+    reads one (`ClipboardGetImage`) but writes only text - so on Linux the PNG is handed to `wl-copy` under Wayland or
+    `xclip` under X11, whichever is installed (`CWikiExport.CopyPicture`); on Windows and macOS, and on Linux without
+    them, it is saved alone. The bar says which: "Card copied to the clipboard, and saved as …", or "Card saved as …
+    (the game cannot put a picture on this system's clipboard)". Checked on Linux under X11 with `xclip`.
+    Either tool leaves a copy of itself behind to serve the clipboard until something else takes it, and that copy holds
+    every descriptor it was born with. Neither .NET's `Process` nor Godot's `OS.CreateProcess` closes what the game was
+    started holding, so the first card copied held a lock its runs were started under with `flock` for as long as the
+    copy lived, and every other run waited on it (found on 2026-12-04). So before either tool is started, each of the
+    game's descriptors past the standard three is marked to close on a program's start (`CWikiExport.CloseOnExec`,
+    `fcntl` over `/proc/self/fd`; nothing is started where one cannot be), and the tool's input and output are pipes of its
+    own; a script that holds a lock over the client should still take it with `flock -o`.
+  - *Pictures*: the install's pictures - flags, portraits, event pictures, counters - end up only in the player's own
+    picture, as in a screenshot; nothing is shipped. **Cards without pictures**, a choice in both menus kept for the
+    program's run as the text's size is, paints a card with none: a country is named where its flag would be, as a
+    narrow column names one whose flag did not load, and the infobox's map - drawn from the install's map - is left out.
+- **Copy the war in squares** - on a war's page only: a plain text to paste anywhere, one square a month and a line a
+  year, the shape of a war without what happened in it, for players who began from the same start to set side by side
+  (`CWikiWarSquares`, made with the page - `CWikiPage.Squares` - so copying it reads nothing of the game). Its hover
+  shows the text whole. Seen by one side: the player's country's where it fought in the war, else the side that began
+  it (a game watched, or a war the player has no part in). **A month's square**: 🟩 where more provinces passed to that
+  side from the other than from it to the other in the month, 🟥 where fewer, ⬜ where as many or none - a province's
+  controller changing (`province_controller`) between two countries each of a side, each in a span it was in the war,
+  the rule the war's page counts the ground fought over by (*How the war turned*). The months run from the war's first
+  to its end, or today - a month only just begun, less than a day of it, has none yet; a war under way as the record
+  began runs from the month the record first saw a country join it, before which nothing could pass between the sides,
+  and its second line says so. Under the grid **two figures its page's infobox states**: its battles, and the men the
+  side lost in land battles - left out where none - each counted by the page's own calls; then the rule. The vanilla game
+  to 1940, as Germany:
+
+      War of German Aggression, in squares
+      Since the start; the squares from September 1939, when the record first saw a country join it
+      1939 🟩🟩🟩🟩
+      579 battles · Germany's side lost 36,376 men in land battles
+      A square a month: 🟩 more provinces passed to Germany's side from the other side than from it, 🟥 fewer, ⬜ as many or none.
+
+`OpenHOI3.SaveCheck wiki` writes a page's card sentence, `[card: …]`, and a war's squares, `[squares]`, after its
+categories. `--wikitry=` takes `card` (and `card:bare`, with no pictures), `cardmenu` (the infobox's menu) and `squares`.
+Tested in `WikiCardTests`.
+
 ## 5a. A map scene
 
 **Ours**, at the user's word of 3 December 2026: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
