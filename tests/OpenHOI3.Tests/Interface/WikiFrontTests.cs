@@ -76,6 +76,8 @@ public class WikiFrontTests
 			state.Province(1).Controller = Ger;
 			state.Playthrough.Annexed(state, state.Country(Pol)!, state.Country(Ger)!);
 		}
+		// Past the battle's lull, in which another engagement there would still be the same battle: it is over.
+		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
 		return (state, new CWiki(Localise));
 	}
 
@@ -89,7 +91,7 @@ public class WikiFrontTests
 		(CGameState state, CWiki wiki) = Mlawa(annexed: true);
 		CWikiPage page = wiki.Page(state, CWikiAddress.Main, "GER")!;
 
-		Assert.Equal("The chronicle of this playthrough, as of 1 September 1939", Says(page.From));
+		Assert.Equal("The chronicle of this playthrough, as of 8 September 1939", Says(page.From));
 		// One engagement is counted once: "in one engagement", never "one engagement engagements".
 		CWikiSection featured = Section(page, "From today's featured battle");
 		Assert.EndsWith("1,300 men were lost in one engagement, and it ended in a German victory.", Says(featured.Blocks[0].Paragraph!));

@@ -112,7 +112,23 @@ public class WikiRecordBookTests
 		CStrengthTrace.Lost(state, target, strength, ELossCause.Combat, fight);
 	}
 
-	private static CWikiPage Page(CGameState state, EWikiKind kind, string id) => new CWiki(Localise).Page(state, new CWikiAddress(kind, id))!;
+	/// <summary>A page, the clock first moved past the last battle's lull (<see cref="PastLull"/>).</summary>
+	private static CWikiPage Page(CGameState state, EWikiKind kind, string id)
+	{
+		PastLull(state);
+		return new CWiki(Localise).Page(state, new CWikiAddress(kind, id))!;
+	}
+
+	/// <summary>The clock moved past the last battle's lull, in which an engagement at its place would still be the same battle: every battle over.</summary>
+	private static void PastLull(CGameState state)
+	{
+		var ended = state.Playthrough.TableNamed("battle_ended")!;
+		long over = ended.Count > 0 ? ended.Hours[ended.Count - 1] + CWikiRecord.SameBattleHours : 0;
+		if (state.TotalHours < over)
+		{
+			To(state, over);
+		}
+	}
 
 	private static CWikiBout Bout(int battle, int result, long end) => new() { Battle = battle, Camp = 1, Start = end - 1, End = end, Over = true, Result = result };
 

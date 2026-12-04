@@ -91,6 +91,8 @@ public class WikiWarTests
 			state.Playthrough.BattleEnded(state, battle);
 			state.Combats.Remove(battle);
 		}
+		// Past the battle's lull, in which another engagement there would still be the same battle: it is over.
+		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
 		return (state, new CWiki(Localise));
 	}
 

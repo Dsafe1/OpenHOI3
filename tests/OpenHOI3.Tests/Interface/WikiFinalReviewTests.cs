@@ -304,6 +304,8 @@ public class WikiFinalReviewTests
 		CGameState state = Front();
 		Fight(state, 1, 1, won: true, germanLost: 0, polishLost: 0);
 		Fight(state, 10, 2, won: true, germanLost: 5_000, polishLost: 5_400);
+		// Past the second battle's lull: until then another engagement there would be the same battle, not yet graded.
+		To(state, state.TotalHours + CWikiRecord.SameBattleHours);
 		var r = new CWikiRecord(state, new CWikiWords(Localise));
 		var battles = r.AllBattles().OrderBy(b => r.Eng(b).Start).ToList();
 		Assert.Equal(new[] { EWikiGrade.None, EWikiGrade.Close }, battles.Select(b => CWikiBattleGrade.Of(r, b)));

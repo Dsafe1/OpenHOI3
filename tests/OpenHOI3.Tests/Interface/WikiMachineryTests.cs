@@ -82,6 +82,8 @@ public class WikiMachineryTests
 			state.Combats.Remove(battle);
 		}
 		state.Playthrough.TableNamed("unit_renamed")!.Add(state.TotalHours, 1, state.Playthrough.Texts.Of("Panzer-Lehr-Division"));
+		// Past the last battle's lull, in which another engagement there would still be the same battle: it is over.
+		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
 		return (state, new CWiki(Localise));
 	}
 
@@ -221,7 +223,7 @@ public class WikiMachineryTests
 		Assert.Equal("1939", page.Title);
 		// No neighbours in a playthrough of one year: only the line to the year's records.
 		Assert.Equal("For the year's leading commanders, units and countries, see Records of 1939.", Says(page.Hatnotes.Single()));
-		Assert.Equal("1939 is the year the playthrough has reached, as of 22 September 1939. So far it has seen the outbreak of one war and two battles begun "
+		Assert.Equal("1939 is the year the playthrough has reached, as of 29 September 1939. So far it has seen the outbreak of one war and two battles begun "
 			+ "(1,800 men lost on land). Its bloodiest battle was the First Battle of Mlawa.", Says(page.Lead));
 		CWikiFold september = page.Sections.Single(s => s.Heading == "Events").Blocks.Single().Fold!;
 		Assert.Equal("September", september.Label);

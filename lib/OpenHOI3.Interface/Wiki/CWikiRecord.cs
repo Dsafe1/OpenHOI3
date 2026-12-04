@@ -445,8 +445,36 @@ public sealed class CWikiRecord
 		? (cell ? Words.ShortSpan(c.Engagements[0].Start, c.Engagements.Max(e => e.End)) : Words.Span(c.Engagements[0].Start, c.Engagements.Max(e => e.End)))
 		: Words.OpenSpan(c.Engagements[0].Start, cell);
 
-	/// <summary>Whether none of a battle's engagements is still being fought.</summary>
-	public bool BattleOver(int battle) => EngagementsOf(battle).All(n => !Eng(n).Ongoing);
+	private readonly Dictionary<int, bool> _over = new();
+
+	/// <summary>
+	/// Whether a battle is over: none of its engagements still being fought, and none begun now could join it any more as
+	/// the battles are grouped - its lull since the last one ended is past (<see cref="SameBattleHours"/>, a city's
+	/// <see cref="SameCityBattleHours"/> in its first <see cref="LongBattleHours"/>), or, on land, its ground has changed
+	/// hands since. Until then it is in a lull, still being fought: its result, its grade and its end are not yet told.
+	/// </summary>
+	public bool BattleOver(int battle)
+	{
+		if (_over.TryGetValue(battle, out bool over))
+		{
+			return over;
+		}
+		var engagements = EngagementsOf(battle);
+		if (engagements.Any(n => Eng(n).Ongoing))
+		{
+			over = false;
+		}
+		else
+		{
+			CEngagement first = Eng(engagements[0]);
+			long end = engagements.Max(n => Eng(n).End);
+			long lull = first.Kind == ECombatKind.Land && IsCity(first.Province) ? SameCityBattleHours : SameBattleHours;
+			long window = Now - first.Start <= LongBattleHours ? lull : SameBattleHours;
+			over = Now >= end + window || (first.Kind == ECombatKind.Land && ControlOf(first.Province).Any(c => c.Hour >= end && c.Hour <= Now));
+		}
+		_over[battle] = over;
+		return over;
+	}
 
 	private Dictionary<int, List<(long Hour, string From, string To)>>? _control;
 

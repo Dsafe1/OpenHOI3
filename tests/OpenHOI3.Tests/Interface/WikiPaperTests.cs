@@ -78,7 +78,8 @@ public class WikiPaperTests
 		CStrengthTrace.Lost(state, polish.SubUnits[0], 9_000, ELossCause.Combat, battle);
 		battle.IsConcluded = true;
 		state.Playthrough.BattleEnded(state, battle);
-		state.SetClock(state.TotalHours + 4 * CGameState.HoursPerDay);
+		// Past the battle's lull, in which another engagement there would still be the same battle: it is over.
+		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
 		return state;
 	}
 
