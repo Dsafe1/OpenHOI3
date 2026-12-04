@@ -189,7 +189,7 @@ public static class CWikiRecordsPage
 		tag.Length == 0 ? Plain("–") : new() { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag), Flag: tag, FlagOnly: true) };
 
 	/// <summary>A commander's country, as the game holds him; none for one it no longer holds.</summary>
-	public static string LeaderCountry(CWikiRecord r, int leader) => r.State.Leaders.TryGetValue(leader, out CLeader? l) ? l.Country?.Value ?? "" : "";
+	public static string LeaderCountry(CWikiRecord r, int leader) => CWikiAsOf.LeaderCountry(r, leader);
 
 	/// <summary>
 	/// Whether a commander ('L') has left service, a unit ('U') is gone or a country ('C') was annexed, as the record

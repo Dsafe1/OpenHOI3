@@ -98,8 +98,9 @@ public class WikiLifetimeTests
 		state.Country(Ger)!.Laws["economic_law"] = war;
 		state.Country(Pol)!.Laws["economic_law"] = war;
 		state.Country(Slo)!.Laws["economic_law"] = war;
-		// Germany held Jet Engine 1 from the start and never changed it.
+		// Germany held Jet Engine 1 from the start and never changed it; France held Radar 1 (technology_start).
 		state.Country(Ger)!.TechnologyLevels["jet_engine"] = 1;
+		state.Country(Fra)!.TechnologyLevels["radar"] = 1;
 		CCountry slovakia = state.Country(Slo)!;
 		foreach (var (id, name) in new[] { (30, "Vojtech Tuka"), (31, "Jozef Tiso"), (32, "Karol Sidor") })
 		{

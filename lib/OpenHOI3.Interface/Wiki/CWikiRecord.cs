@@ -789,7 +789,8 @@ public sealed class CWikiRecord
 		var attackers = new HashSet<string>(CampCountries(battle, 1));
 		var taken = ControlOf(first.Province).Where(c => c.Hour >= first.Start && c.Hour <= all.Max(x => x.End) + 48 && attackers.Contains(c.To)).ToList();
 		_capitals ??= State.Countries.SelectMany(c => new[] { c.Capital, c.OriginalCapital }).ToHashSet();
-		bool capital = _capitals.Contains(first.Province);
+		// Today's capitals and the first declared in play, and - where the record kept capitals - one as the battle began.
+		bool capital = _capitals.Contains(first.Province) || CWikiCapitals.WasCapital(this, first.Province, first.Start);
 		bool liberated = taken.Any(c => province.Cores.Any(core => core.Value == c.To) && !province.Cores.Any(core => core.Value == c.From));
 		if (taken.Count > 0 && liberated && province.Points >= 1)
 		{
@@ -2488,6 +2489,15 @@ public sealed class CWikiRecord
 	}
 
 	private Dictionary<string, long>? _formed;
+
+	/// <summary>Each country's life as this record tells it, read once a country (<see cref="CWikiLifetime"/>).</summary>
+	internal System.Collections.Concurrent.ConcurrentDictionary<string, CWikiLifetime.CLife> Lives { get; } = new(StringComparer.Ordinal);
+
+	private List<CWikiFirsts.CFirst>? _firsts;
+
+	/// <summary>The firsts in the world of this record (<see cref="CWikiFirsts"/>), read once.</summary>
+	internal List<CWikiFirsts.CFirst> Firsts(Func<CWikiRecord, List<CWikiFirsts.CFirst>> read) =>
+		System.Threading.LazyInitializer.EnsureInitialized(ref _firsts, () => read(this));
 
 	/// <summary>
 	/// The hour a country came into being in play: the first change of owner that gave it land, read from the whole

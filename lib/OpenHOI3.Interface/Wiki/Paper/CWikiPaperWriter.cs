@@ -87,7 +87,8 @@ public sealed class CWikiPaperWriter
 			: _w.Text("WIKI_PAPER_DATELINE_DAY", "$DATE$ — ", ("DATE", Day(hour))), Bold: true),
 	};
 
-	private string CapitalOf(string tag) => _r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is { Capital: > 0 } c ? _r.Province(c.Capital) : "";
+	/// <summary>A country's capital at a story's hour, for its dateline: none where it had none, or the record does not know it.</summary>
+	private string CapitalOf(string tag, long hour) => CWikiCapitals.At(_r, tag, hour) is > 0 and int capital ? _r.Province(capital) : "";
 
 	/// <summary>A side named by its countries' adjectives, each once: "German", "German and Slovak", "German and allied".</summary>
 	private string Adjectives(IEnumerable<string> tags) => _w.Side(tags.Select(_r.Adjective));
@@ -233,8 +234,8 @@ public sealed class CWikiPaperWriter
 		List<CWikiRun> under = leader != 0 ? Join(P(_w.Text("WIKI_PAPER_UNDER", " under ")), Leader(_r, leader)) : new();
 		string forces(List<string> camp) => _w.Text("WIKI_PAPER_TROOPS", "$ADJ$ troops", ("ADJ", Adjectives(camp)));
 		// The place, with what it was where it was the losers' capital: "Warsaw, the Polish capital,".
-		string capitalOf = lose.FirstOrDefault(t => _r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(t)) is { } c
-			&& (c.Capital == first.Province || c.OriginalCapital == first.Province)) ?? "";
+		// Its capital as the battle began, by the record; said of none where the record does not know.
+		string capitalOf = lose.FirstOrDefault(t => CWikiCapitals.At(_r, t, first.Start) == first.Province) ?? "";
 		List<CWikiRun> placeRuns = victor == 1 && taken && capitalOf.Length > 0
 			? P(_w.Text("WIKI_PAPER_PLACE_CAPITAL", "$PLACE$, the $ADJ$ capital,", ("PLACE", place), ("ADJ", _r.Adjective(capitalOf))))
 			: P(place);
@@ -457,7 +458,7 @@ public sealed class CWikiPaperWriter
 		(string a, string b) = Parties(s);
 		var headline = Say("WAR_HEAD", WarHeads, Pick("WAR_HEAD", WarHeads.Length, s.Id), ("A", P(_r.Country(a))), ("B", P(_r.Country(b))));
 		int way = Pick("WAR_BODY", WarBodies.Length, s.Id, s.Hour);
-		var body = Dateline(CapitalOf(a), s.Hour);
+		var body = Dateline(CapitalOf(a, s.Hour), s.Hour);
 		body.AddRange(Capitalised(Say("WAR_BODY", WarBodies, way, ("A", Prose(_r, a)), ("B", Prose(_r, b)), ("DATE", P(Day(s.Hour))), ("ADJ", P(_r.Adjective(a))))));
 		// Those who came in with each side as it was declared.
 		var joined = sides.Where(CWikiRecord.C(sides, "war"), s.Id).Where(row => sides.Hours[row] == s.Hour && sides[row, CWikiRecord.C(sides, "joined")] == 1)
@@ -522,7 +523,7 @@ public sealed class CWikiPaperWriter
 		string[] bodies = lead.Length > 0
 			? new[] { "$J$ entered the $WAR$ on $DATE$ on the side of $L$.", "$J$ joined $L$ in the $WAR$ on $DATE$." }
 			: new[] { "$J$ entered the $WAR$ on $DATE$." };
-		var body = Dateline(joiners.Count == 1 ? CapitalOf(joiners[0]) : "", s.Hour);
+		var body = Dateline(joiners.Count == 1 ? CapitalOf(joiners[0], s.Hour) : "", s.Hour);
 		body.AddRange(Capitalised(Say("JOINED_BODY", bodies, Pick("JOINED_BODY", bodies.Length, s.Id, s.Hour), ("J", who), ("WAR", War(_r, s.Id)), ("DATE", P(Day(s.Hour))),
 			("L", Prose(_r, lead)))));
 		if (enemy.Length > 0 && !joiners.Contains(enemy))
@@ -551,7 +552,7 @@ public sealed class CWikiPaperWriter
 			string[] heads = { "Peace Between $A$ and $B$", "$A$ and $B$ Make Peace", "War Between $A$ and $B$ Ends" };
 			headline = Say("PEACE_HEAD", heads, Pick("PEACE_HEAD", heads.Length, s.Id), ("A", P(_r.Country(a))), ("B", P(_r.Country(b))));
 			string[] bodies = { "The war between $A$ and $B$ ended on $DATE$ with a peace.", "$A$ and $B$ made peace on $DATE$, ending the $WAR$." };
-			body = Dateline(CapitalOf(b), s.Hour);
+			body = Dateline(CapitalOf(b, s.Hour), s.Hour);
 			body.AddRange(Capitalised(Say("PEACE_BODY", bodies, Pick("PEACE_BODY", bodies.Length, s.Id, s.Hour), ("A", Prose(_r, a)), ("B", Prose(_r, b)), ("DATE", P(Day(s.Hour))),
 				("WAR", War(_r, s.Id)))));
 			// What the peace moved: the provinces whose owner changed by it in its hour.
@@ -608,7 +609,7 @@ public sealed class CWikiPaperWriter
 			? new[] { "$C$ surrendered to $TO$ on $DATE$, with $SHARE$ of its victory points in enemy hands.",
 				"$C$ capitulated to $TO$ on $DATE$, when the enemy held $SHARE$ of its victory points." }
 			: new[] { "$C$ surrendered on $DATE$, with $SHARE$ of its victory points in enemy hands." };
-		var body = Dateline(CapitalOf(c), s.Hour);
+		var body = Dateline(CapitalOf(c, s.Hour), s.Hour);
 		body.AddRange(Capitalised(Say("SURRENDER_BODY", bodies, Pick("SURRENDER_BODY", bodies.Length, s.Row, s.Hour), ("C", Prose(_r, c)), ("TO", Prose(_r, to)), ("DATE", P(Day(s.Hour))),
 			("SHARE", P(share)))));
 		body.AddRange(EndedTheWar(c, s.Hour, "WIKI_PAPER_SURRENDER_ENDED", " The surrender ended the $WAR$."));
@@ -623,7 +624,7 @@ public sealed class CWikiPaperWriter
 		string[] heads = { "$BY$ Annexes $C$", "$C$ Annexed by $BY$", "$C$ Passes to $BY$" };
 		var headline = Say("ANNEXED_HEAD", heads, Pick("ANNEXED_HEAD", heads.Length, s.Row), ("C", P(_r.Country(c))), ("BY", P(_r.Country(by))));
 		string[] bodies = { "$C$ was annexed by $BY$ on $DATE$.", "$BY$ annexed $C$ on $DATE$." };
-		var body = Dateline(CapitalOf(by), s.Hour);
+		var body = Dateline(CapitalOf(by, s.Hour), s.Hour);
 		var surrendered = Surrendered(c, s.Hour);
 		body.AddRange(Capitalised(surrendered is { } gave
 			? _w.Runs("WIKI_PAPER_SURRENDERED_ANNEXED", "$C$ surrendered to $TO$ on $SDATE$ and was annexed by $BY$ $THEN$.", ("C", Prose(_r, c)), ("TO", Prose(_r, gave.To)),
@@ -646,7 +647,7 @@ public sealed class CWikiPaperWriter
 		string c = _r.Text(overlords[s.Row, CWikiRecord.C(overlords, "country")]), by = _r.Text(overlords[s.Row, CWikiRecord.C(overlords, "to")]);
 		string[] heads = { "$C$ Becomes a Puppet of $BY$", "$C$ Under $ADJ$ Control" };
 		var headline = Say("PUPPET_HEAD", heads, Pick("PUPPET_HEAD", heads.Length, s.Row), ("C", P(_r.Country(c))), ("BY", P(_r.Country(by))), ("ADJ", P(_r.Adjective(by))));
-		var body = Dateline(CapitalOf(c), s.Hour);
+		var body = Dateline(CapitalOf(c, s.Hour), s.Hour);
 		var surrendered = Surrendered(c, s.Hour);
 		body.AddRange(Capitalised(surrendered is { } gave
 			? gave.To == by
@@ -668,7 +669,7 @@ public sealed class CWikiPaperWriter
 		string[] heads = { "$C$ Joins the $F$", "$C$ in the $F$" };
 		var headline = Say("ALLIANCE_HEAD", heads, Pick("ALLIANCE_HEAD", heads.Length, s.Row), ("C", P(_r.Country(c))), ("F", P(f)));
 		string[] bodies = { "$C$ joined the $F$ on $DATE$.", "$C$ became a member of the $F$ on $DATE$." };
-		var body = Dateline(CapitalOf(c), s.Hour);
+		var body = Dateline(CapitalOf(c, s.Hour), s.Hour);
 		body.AddRange(Capitalised(Say("ALLIANCE_BODY", bodies, Pick("ALLIANCE_BODY", bodies.Length, s.Row, s.Hour), ("C", Prose(_r, c)), ("F", P(f)), ("DATE", P(Day(s.Hour))))));
 		return (headline, body, MainLine(CountryName(_r, c)));
 	}

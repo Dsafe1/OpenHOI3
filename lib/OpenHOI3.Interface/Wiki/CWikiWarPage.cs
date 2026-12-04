@@ -285,15 +285,22 @@ public static class CWikiWarPage
 
 		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
 		// air battles far outnumber the rest and are seldom decided, so a table of all would be airmen with no record.
-		// Each by the flag of the country he led for in this war - the owner of most of the units he led in its battles - not
-		// his side's leader's, which would read as his own; his country in the game where the record holds none of them.
+		// Each by the flag of his own country as he last led in the war (CWikiAsOf.LeaderCountryAt, leader_country), as his
+		// page and the records name him - not the owner of the units he led, which may be another's (German divisions lent to
+		// Italy), nor his side's leader's; the owner of most of the units he led in its battles only for a commander the game
+		// no longer holds.
 		var engaged = engagements.ToHashSet();
 		CPlaythroughTable ledUnits = r.T("battle_unit");
 		string CountryOf(int leader)
 		{
-			var owners = ledUnits.Where(CWikiRecord.C(ledUnits, "leader"), leader).Where(row => engaged.Contains(ledUnits[row, CWikiRecord.C(ledUnits, "battle")]))
+			List<int> led = ledUnits.Where(CWikiRecord.C(ledUnits, "leader"), leader).Where(row => engaged.Contains(ledUnits[row, CWikiRecord.C(ledUnits, "battle")])).ToList();
+			if (r.State.Leaders.ContainsKey(leader))
+			{
+				return led.Count > 0 ? CWikiAsOf.LeaderCountryAt(r, leader, ledUnits.Hours[led[^1]]) : CWikiAsOf.LeaderCountry(r, leader);
+			}
+			var owners = led
 				.GroupBy(row => ledUnits[row, CWikiRecord.C(ledUnits, "owner")]).OrderByDescending(g => g.Count()).ThenBy(g => g.First()).FirstOrDefault();
-			return owners is not null ? r.Text(owners.Key) : r.State.Leaders.TryGetValue(leader, out var l) ? l.Country?.Value ?? "" : "";
+			return owners is not null ? r.Text(owners.Key) : "";
 		}
 		var commanders = new CWikiTable();
 		commanders.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),

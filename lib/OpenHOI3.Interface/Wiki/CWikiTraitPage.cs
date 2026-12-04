@@ -230,7 +230,7 @@ public static class CWikiTraitPage
 		// The most skilled first, then the highest ranked, then by name.
 		foreach (CLeader leader in holders.OrderByDescending(l => l.Skill).ThenByDescending(l => l.Rank).ThenBy(l => r.Leader(l.Id), StringComparer.InvariantCulture))
 		{
-			string tag = leader.Country?.Value ?? "";
+			string tag = CWikiAsOf.LeaderCountry(r, leader);
 			string service = CWikiWords.Capital(CWikiWarPage.Service(w, leader.Type));
 			var cells = new List<List<CWikiRun>> { Leader(r, leader.Id), Country(r, tag) };
 			var keys = new List<IComparable> { r.Leader(leader.Id), tag.Length > 0 ? r.Country(tag) : "" };
@@ -272,7 +272,7 @@ public static class CWikiTraitPage
 			foreach (int row in year)
 			{
 				int leader = table[row, CWikiRecord.C(table, "leader")];
-				string tag = r.State.Leaders.TryGetValue(leader, out CLeader? who) ? who.Country?.Value ?? "" : "";
+				string tag = CWikiAsOf.LeaderCountry(r, leader);
 				// The battle it was earned in, where the record ties it to one (CWikiTraitBattle).
 				var how = CWikiTraitBattle.In(r, leader, r.Text(table[row, CWikiRecord.C(table, "trait")]), table.Hours[row]);
 				timeline.Entries.Add(new CWikiEntry(CWikiWords.DayMonth(w, table.Hours[row]), tag.Length > 0 ? Join(Country(r, tag), Plain(": "), Leader(r, leader), how) : Join(Leader(r, leader), how)));

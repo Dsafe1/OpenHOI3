@@ -29,13 +29,14 @@ public static class CWikiPaperPage
 	private static bool Skirmish(CWikiPaperStory s) => s.Kind == EWikiPaperStory.Battle && s.Tier == CWikiPaperDesk.Battle && s.Size < SkirmishMen;
 
 	/// <summary>
-	/// The paper's name: its capital's, as the game names the province - "The Berlin Chronicle" - else its country's adjective
-	/// for one with no capital. Real papers' names are a mod's to give, by the key.
+	/// The paper's name as of an issue's last hour: its capital's then, as the game names the province - "The Berlin
+	/// Chronicle" - else its country's adjective, for one with no capital or a day the record does not know it for
+	/// (<see cref="CWikiCapitals.At"/>). Real papers' names are a mod's to give, by the key.
 	/// </summary>
-	public static string Masthead(CWikiRecord r, string tag)
+	public static string Masthead(CWikiRecord r, string tag, long hour)
 	{
 		CWikiWords w = r.Words;
-		string place = r.State.Country(new CCountryTag(tag)) is { Capital: > 0 } c ? r.Province(c.Capital) : r.Adjective(tag);
+		string place = CWikiCapitals.At(r, tag, hour) is > 0 and int capital ? r.Province(capital) : r.Adjective(tag);
 		return w.Has($"WIKI_PAPER_MASTHEAD_{tag}") ? w.Game($"WIKI_PAPER_MASTHEAD_{tag}")
 			: w.Text("WIKI_PAPER_MASTHEAD", "The $PLACE$ Chronicle", ("PLACE", place));
 	}
@@ -55,7 +56,7 @@ public static class CWikiPaperPage
 		// As of a past day, as the country page has it then: the land it owns now is not read.
 		bool exists = r.Past ? CWikiAsOf.Existed(r, tag) : CCountryLists.OwnedCount(r.State, country.Tag) > 0;
 		CPlaythroughTable annexed = r.T("annexed");
-		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
+		int annexedRow = code == 0 ? -1 : CWikiLifetime.EndRow(r, tag) is >= 0 and var ended ? ended : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
 		if (!exists && annexedRow < 0)
 		{
 			return null;
@@ -86,7 +87,7 @@ public static class CWikiPaperPage
 		return new CWikiInfoRow
 		{
 			Label = r.Words.Text("WIKI_INFO_PAPER", "Newspaper"),
-			Value = new List<CWikiRun> { new(Masthead(r, tag), new CWikiPaperIssue(tag, run.Last).Address) },
+			Value = new List<CWikiRun> { new(Masthead(r, tag, new CWikiPaperIssue(tag, run.Last).To - 1), new CWikiPaperIssue(tag, run.Last).Address) },
 		};
 	}
 
@@ -104,10 +105,9 @@ public static class CWikiPaperPage
 		{
 			return null;
 		}
-		string masthead = Masthead(r, tag);
 		if (run.Last < run.First)
 		{
-			var waiting = new CWikiPage(new CWikiAddress(EWikiKind.Paper, tag), masthead)
+			var waiting = new CWikiPage(new CWikiAddress(EWikiKind.Paper, tag), Masthead(r, tag, r.Now))
 			{
 				Kind = w.Text("WIKI_KIND_PAPER", "Newspaper"), Flag = tag, From = Country(r, tag),
 			};
@@ -116,6 +116,7 @@ public static class CWikiPaperPage
 		}
 		int day = slash < 0 ? run.Last : Math.Clamp(CWikiPaperIssue.Covering(asked.DayNumber), run.First, run.Last);
 		var issue = new CWikiPaperIssue(tag, day);
+		string masthead = Masthead(r, tag, issue.To - 1);
 		int number = (day - run.First) / CWikiPaperIssue.DaysCovered + 1;
 		// The first issue covers its week from the day the record began, or its country was formed, not before.
 		long since = Math.Max(issue.From, (long)FirstDay(r, tag) * CGameState.HoursPerDay);

@@ -61,7 +61,7 @@ public static class CWikiCampaignPage
 		List<string> Side(int side, string lead) => fought.Keys.Where(t => sides.GetValueOrDefault(t) == side)
 			.OrderBy(t => t != lead).ThenByDescending(t => fought[t]).ThenBy(t => t).ToList();
 		List<string> side1 = Side(1, lead1), side2 = Side(2, lead2);
-		List<int> Leaders(List<string> side) => led.Where(p => r.State.Leaders.TryGetValue(p.Key, out var l) && l.Country is { } t && side.Contains(t.Value))
+		List<int> Leaders(List<string> side) => led.Where(p => side.Contains(CWikiAsOf.LeaderCountry(r, p.Key)))
 			.OrderByDescending(p => p.Value).Select(p => p.Key).Take(3).ToList();
 
 		// The men in the field, a side a line: the land units in the theatres of its battles, on the first of each month, of

@@ -141,9 +141,9 @@ public class WikiFinalReviewTests
 		CWikiPage first = Page(state, wiki, "wiki://paper/VIC/1936-02-01");
 		Assert.Equal("wiki://paper/VIC/1940-03-11", first.Address.ToString());
 		Assert.Contains("No. 1 · 7–11 March 1940", Says(first.From));
-		// A paper of the record's start covers its days from the record's first - its first row, the battle of 3 January
-		// here - not before it.
-		Assert.Contains("No. 1 · 3–4 January 1936", Says(Page(state, wiki, "wiki://paper/GER/1936-01-01").From));
+		// A paper of the record's start covers its days from the record's first - its first row, each country's capital as
+		// the record began on 1 January - not before it.
+		Assert.Contains("No. 1 · 1–4 January 1936", Says(Page(state, wiki, "wiki://paper/GER/1936-01-01").From));
 	}
 
 	[Fact]

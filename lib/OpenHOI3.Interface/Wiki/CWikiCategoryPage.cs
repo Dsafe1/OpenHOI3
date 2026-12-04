@@ -163,7 +163,7 @@ public static class CWikiCategoryPage
 			case EWikiKind.Leader:
 			{
 				r.State.Leaders.TryGetValue(id, out var leader);
-				string tag = leader?.Country?.Value ?? "";
+				string tag = leader is null ? "" : CWikiAsOf.LeaderCountry(r, leader);
 				int led = categories.Led(id).Count;
 				var cells = new List<List<CWikiRun>> { Leader(r, id), CWikiWarPage.FlagCell(r, tag) };
 				var keys = new List<IComparable> { r.Leader(id), r.Country(tag) };

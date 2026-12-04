@@ -53,7 +53,7 @@ public static class CWikiLeaderMap
 			return null;
 		}
 		CWikiWords w = r.Words;
-		string tag = leader.Country?.Value ?? "";
+		string tag = CWikiAsOf.LeaderCountry(r, leader);
 		long end = leftAt >= 0 ? leftAt : r.Now;
 		var battles = r.LeaderBattles(id).Select(p => (Battle: p.Key, p.Value.Camp)).OrderBy(b => r.Eng(b.Battle).Start).ThenBy(b => b.Battle).ToList();
 		var roads = commands.Select(c => Road(r, c.Unit, c.From, c.To, end).Where(places.Drawn).ToList()).Where(road => road.Count > 1).ToList();

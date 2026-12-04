@@ -451,9 +451,10 @@ public sealed class CWikiCategories
 	{
 		foreach (var leader in Record.State.Leaders.Values.OrderBy(l => l.Id))
 		{
-			if (leader.Country is { } tag)
+			// His country as of the record read: as it stands, or on a past day (leader_country).
+			if (CWikiAsOf.LeaderCountry(Record, leader) is { Length: > 0 } tag)
 			{
-				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), $"commanders-{tag.Value}-{ServiceKey(leader.Type)}"));
+				pairs.Add((new CWikiAddress(EWikiKind.Leader, leader.Id.ToString(CultureInfo.InvariantCulture)), $"commanders-{tag}-{ServiceKey(leader.Type)}"));
 			}
 			// The traits he has now, each a category of the commanders with it; as of a past day, those he had then.
 			foreach (var trait in Record.Past ? CWikiAsOf.Traits(Record, leader) : leader.Traits)

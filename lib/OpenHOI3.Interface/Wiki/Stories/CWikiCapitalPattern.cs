@@ -5,8 +5,10 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki.Stories;
 
 /// <summary>
-/// A capital that changed hands again and again: a province the game holds as a country's capital, today's or the one it
-/// began with, whose control passed four times or more (<c>province_controller</c>).
+/// A capital that changed hands again and again: a province that was a country's capital in the record
+/// (<see cref="CWikiCapitals.Ever"/>) - or, in a record that did not keep capitals, today's or the first declared in play -
+/// whose control passed four times or more (<c>province_controller</c>). One that is its country's capital no longer, as of
+/// the record read, is told as "once" its capital.
 /// </summary>
 public sealed class CWikiCapitalPattern : CWikiStoryPattern
 {
@@ -18,17 +20,24 @@ public sealed class CWikiCapitalPattern : CWikiStoryPattern
 	public override string Name(CWikiWords w) => w.Text("WIKI_STORIES_CAPITALS", "Capitals that changed hands");
 
 	public override string Definition(CWikiWords w) => w.Text("WIKI_STORIES_CAPITALS_DEF",
-		"A province the game holds as a country's capital - today's, or the one it had as the game began - whose control changed hands four times or more in the record, by battle, by treaty or by any other way.");
+		"A province that has been a country's capital in the record - or, in a record from before capitals were kept, today's capital or the first declared in play - whose control changed hands four times or more in the record, by battle, by treaty or by any other way.");
 
 	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
 	{
 		CWikiWords w = r.Words;
 		var capitals = new Dictionary<int, string>();
-		foreach (var c in r.State.Countries.Where(c => c.Capital > 0))
+		bool kept = CWikiCapitals.KeptSince(r) >= 0;
+		foreach ((int province, string tag) in CWikiCapitals.Ever(r))
+		{
+			capitals.TryAdd(province, tag);
+		}
+		// The game's own as it stands: today's, which the record writes as the day turns, and in a record that kept no
+		// capitals the first declared in play.
+		foreach (var c in r.State.Countries.Where(c => !r.Past && c.Capital > 0))
 		{
 			capitals.TryAdd(c.Capital, c.Tag.Value);
 		}
-		foreach (var c in r.State.Countries.Where(c => c.OriginalCapital > 0))
+		foreach (var c in r.State.Countries.Where(c => !kept && c.OriginalCapital > 0))
 		{
 			capitals.TryAdd(c.OriginalCapital, c.Tag.Value);
 		}
@@ -45,9 +54,13 @@ public sealed class CWikiCapitalPattern : CWikiStoryPattern
 				Province = province,
 			};
 			string times = w.Times(changes.Count);
-			story.Hook.AddRange(w.Runs("WIKI_STORY_CAPITAL_HOOK", "$PLACE$, the capital of $COUNTRY$, $TOLD$", ("PLACE", Province(r, province)),
+			// Its country's capital no longer, as of the record read, where the record kept capitals: "once the capital of".
+			bool once = kept && r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(country)) is { } of && CWikiCapitals.Of(r, of) != province;
+			string capitalOf = once ? w.Text("WIKI_STORY_CAPITAL_ONCE", "once the capital of") : w.Text("WIKI_STORY_CAPITAL_OF", "the capital of");
+			story.Hook.AddRange(w.Runs("WIKI_STORY_CAPITAL_HOOK", "$PLACE$, $OF$ $COUNTRY$, $TOLD$", ("PLACE", Province(r, province)), ("OF", Plain(capitalOf)),
 				("COUNTRY", Prose(r, country)), ("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_CAPITAL_TOLD", "has changed hands $N$", ("N", times))))));
-			story.Telling.Add(w.Runs("WIKI_STORY_CAPITAL_1", "$PLACE$, the capital of $COUNTRY$, has changed hands $N$ in the record, first on $FIRST$ and most recently on $LAST$. $HOLDER$ holds it today.",
+			story.Telling.Add(w.Runs("WIKI_STORY_CAPITAL_1", "$PLACE$, $OF$ $COUNTRY$, has changed hands $N$ in the record, first on $FIRST$ and most recently on $LAST$. $HOLDER$ holds it today.",
+				("OF", Plain(capitalOf)),
 				("PLACE", Province(r, province)), ("COUNTRY", Prose(r, country)), ("N", Plain(times)), ("FIRST", Plain(w.Date(changes[0].Hour))),
 				("LAST", Plain(w.Date(changes[^1].Hour))), ("HOLDER", Capitalised(Prose(r, holder)))));
 			if (counts.Values.Count(n => n >= changes.Count) == 1)

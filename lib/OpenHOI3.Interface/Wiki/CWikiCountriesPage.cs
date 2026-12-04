@@ -88,7 +88,7 @@ public static class CWikiCountriesPage
 		var rows = fallen.Select(c =>
 		{
 			int code = r.Record.Texts.Find(c.Tag.Value);
-			int row = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
+			int row = code == 0 ? -1 : CWikiLifetime.EndRow(r, c.Tag.Value) is >= 0 and var ended ? ended : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
 			return (Country: c, Row: row, Code: code);
 		}).OrderBy(x => x.Row < 0 ? long.MaxValue : annexed.Hours[x.Row]).ThenBy(x => r.Country(x.Country.Tag.Value));
 		foreach ((CCountry country, int row, int code) in rows)

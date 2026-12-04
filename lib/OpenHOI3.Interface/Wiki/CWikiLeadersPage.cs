@@ -25,7 +25,7 @@ public static class CWikiLeadersPage
 
 	/// <summary>The country's leaders, by service, its own and not another's.</summary>
 	private static List<CLeader> Of(CWikiRecord r, string tag) =>
-		r.State.Leaders.Values.Where(l => l.Country?.Value == tag).OrderBy(l => l.Id).ToList();
+		r.State.Leaders.Values.Where(l => CWikiAsOf.LeaderCountry(r, l) == tag).OrderBy(l => l.Id).ToList();
 
 	/// <summary>The country page's infobox row: "Commanders: 312", a link to this page; none for a country with none.</summary>
 	public static CWikiInfoRow? InfoboxRow(CWikiRecord r, CCountry country)

@@ -31,7 +31,7 @@ public static class CWikiLeaderPage
 		long leftAt = left >= 0 ? leftTable.Hours[left] : -1;
 		(long entered, int enteredRank, bool active, CDate? enters) = Service(r, leader, left >= 0);
 		string service = leader.Type switch { ELeaderType.Land => w.Text("WIKI_SERVICE_ARMY", "army"), ELeaderType.Sea => w.Text("WIKI_SERVICE_NAVY", "navy"), _ => w.Text("WIKI_SERVICE_AIR", "air force") };
-		string tag = leader.Country?.Value ?? "";
+		string tag = CWikiAsOf.LeaderCountry(r, leader);
 
 		// The battles fought: by battle, the camp he fought for, the engagements he was in and his units that fought.
 		var byBattle = r.LeaderBattles(id);

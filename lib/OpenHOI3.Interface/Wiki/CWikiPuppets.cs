@@ -12,7 +12,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiPuppets
 {
-	/// <summary>The hour an <c>overlord</c> row's change was made: its settling's hour in the day before the row, else the row's own.</summary>
+	/// <summary>The hour an <c>overlord</c> row's change was made: its settling's hour in the day before the row, its first hour too, else the row's own.</summary>
 	public static long Hour(CWikiRecord r, int row)
 	{
 		CPlaythroughTable overlords = r.T("overlord");
@@ -22,7 +22,9 @@ public static class CWikiPuppets
 		{
 			return at;
 		}
-		long from = at - CGameState.HoursPerDay + 1;
+		// The day before the row, its first hour too: a making by a command drained after a midnight's look - an event's
+		// answer - is written that midnight, and its overlord's row at the next.
+		long from = at - CGameState.HoursPerDay;
 		CPlaythroughTable sides = r.T("war_side");
 		foreach (int side in sides.Where(CWikiRecord.C(sides, "country"), country, from, at + 1))
 		{

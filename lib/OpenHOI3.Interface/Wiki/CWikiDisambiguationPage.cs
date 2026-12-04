@@ -96,7 +96,7 @@ public static class CWikiDisambiguationPage
 					: w.Text("WIKI_DESCRIBE_ATTACK", "$A$ $KIND$ of $YEAR$, $RESULT$", ("A", w.A(kindName)), ("KIND", kindName), ("YEAR", year), ("RESULT", result));
 			}
 			case EWikiKind.Leader when r.State.Leaders.TryGetValue(id, out var leader):
-				return w.Text("WIKI_DESCRIBE_LEADER", "a commander of the $ADJ$ $SERVICE$", ("ADJ", r.Adjective(leader.Country?.Value ?? "")),
+				return w.Text("WIKI_DESCRIBE_LEADER", "a commander of the $ADJ$ $SERVICE$", ("ADJ", r.Adjective(CWikiAsOf.LeaderCountry(r, leader))),
 					("SERVICE", CWikiWarPage.Service(w, leader.Type)));
 			case EWikiKind.Unit:
 			{

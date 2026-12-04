@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -214,6 +215,47 @@ public static class CWikiAsOf
 		}
 		int? held = Held(r, "faction", "country", r.Record.Texts.Find(country.Tag.Value), "to", "from");
 		return held is null ? country.Faction : r.Text(held.Value);
+	}
+
+	/// <summary>
+	/// A commander's country: the game's now, or as of a past record from the record's changes of it (<c>leader_country</c>,
+	/// from 4 December 2026). Nothing in the game moves a commander to another country, so a record from before, which kept
+	/// none, holds his country now all along.
+	/// </summary>
+	public static string LeaderCountry(CWikiRecord r, CLeader leader)
+	{
+		string now = leader.Country?.Value ?? "";
+		if (!r.Past)
+		{
+			return now;
+		}
+		int? held = Held(r, "leader_country", "leader", leader.Id, "to", "from");
+		return held is null ? now : r.Text(held.Value);
+	}
+
+	/// <summary>A commander's country by his id, as <see cref="LeaderCountry(CWikiRecord, CLeader)"/>; "" for one the game does not hold.</summary>
+	public static string LeaderCountry(CWikiRecord r, int leader) =>
+		r.State.Leaders.TryGetValue(leader, out CLeader? held) ? LeaderCountry(r, held) : "";
+
+	/// <summary>
+	/// A commander's country at an hour, by the whole record: the last change of it by then, else the first after's "from",
+	/// else his country now. "" for one the game does not hold.
+	/// </summary>
+	public static string LeaderCountryAt(CWikiRecord r, int leader, long hour)
+	{
+		if (!r.State.Leaders.TryGetValue(leader, out CLeader? held))
+		{
+			return "";
+		}
+		CPlaythroughTable changes = r.Full("leader_country");
+		int column = CWikiRecord.C(changes, "leader");
+		int last = changes.Where(column, leader, 0, hour + 1).LastOrDefault(-1);
+		if (last >= 0)
+		{
+			return r.Text(changes[last, CWikiRecord.C(changes, "to")]);
+		}
+		int next = changes.Where(column, leader, hour + 1).FirstOrDefault(-1);
+		return next >= 0 ? r.Text(changes[next, CWikiRecord.C(changes, "from")]) : held.Country?.Value ?? "";
 	}
 
 	/// <summary>A country's overlord: the game's now, or as of a past record.</summary>

@@ -14,8 +14,9 @@ using OpenHOI3.Sim.Wars;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// A war's commanders (<c>docs/mechanics/wiki.md</c>, section 4, <i>War</i>): each flagged by the country he led for in
-/// the war's battles - the owner of the units he led - not by his side's leader, and not by his country in the game today.
+/// A war's commanders (<c>docs/mechanics/wiki.md</c>, section 4, <i>War</i>): each flagged by his own country as he last
+/// led in the war - the record's <c>leader_country</c> where he changed it, his country in the game otherwise - not by the
+/// owner of the units he led, nor by his side's leader.
 /// </summary>
 public class WikiWarCommanderFlagTests
 {
@@ -33,10 +34,11 @@ public class WikiWarCommanderFlagTests
 	};
 
 	/// <summary>
-	/// Fall Weiss, Germany on Poland, Hungary with Germany; a Hungarian division under Szombathelyi attacking a Polish one
-	/// at Mlawa - Szombathelyi since gone over to Germany in the game.
+	/// Fall Weiss, Germany on Poland, Hungary with Germany; a Hungarian division under Szombathelyi, a German commander,
+	/// attacking a Polish one at Mlawa - or, where <paramref name="wentOver"/>, a Hungarian one who went over to Germany
+	/// after the battle.
 	/// </summary>
-	private static (CGameState State, CWiki Wiki) Mlawa()
+	private static (CGameState State, CWiki Wiki) Mlawa(bool wentOver = false)
 	{
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
@@ -80,19 +82,34 @@ public class WikiWarCommanderFlagTests
 		battle.IsConcluded = true;
 		state.Playthrough.BattleEnded(state, battle);
 		state.Combats.Remove(battle);
+		if (wentOver)
+		{
+			state.Playthrough.TableNamed("leader_country")!.Add(start + 48, 5, state.Playthrough.Texts.Of("HUN"), state.Playthrough.Texts.Of("GER"));
+		}
 		return (state, new CWiki(Localise));
 	}
 
 	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
 
-	[Fact]
-	public void A_commander_is_flagged_by_the_country_whose_units_he_led_in_the_war()
+	private static string Flag(CGameState state, CWiki wiki)
 	{
-		(CGameState state, CWiki wiki) = Mlawa();
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
 		CWikiTable table = page.Sections.Single(s => s.Heading == "Commanders").Blocks.First(b => b.Table is not null).Table!;
 		Assert.Equal("Country", table.Columns[1].Header);
-		var row = table.Rows.Single(x => Says(x.Cells[0]) == "Szombathelyi");
-		Assert.Equal("HUN", row.Cells[1].Single().Flag);
+		return table.Rows.Single(x => Says(x.Cells[0]) == "Szombathelyi").Cells[1].Single().Flag!;
+	}
+
+	[Fact]
+	public void A_commander_is_flagged_by_his_own_country_not_by_the_owner_of_the_units_he_led()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		Assert.Equal("GER", Flag(state, wiki));
+	}
+
+	[Fact]
+	public void A_commander_who_went_over_after_the_war_is_flagged_by_the_country_he_had_as_he_led_in_it()
+	{
+		(CGameState state, CWiki wiki) = Mlawa(wentOver: true);
+		Assert.Equal("HUN", Flag(state, wiki));
 	}
 }
