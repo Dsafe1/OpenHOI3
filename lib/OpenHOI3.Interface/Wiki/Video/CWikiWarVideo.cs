@@ -1,0 +1,553 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
+
+namespace OpenHOI3.Interface.Wiki.Video;
+
+/// <summary>
+/// A video of the war, a frame a day (<c>docs/mechanics/video.md</c>): the scene - a view of the map, its sides the factions
+/// and the others at war, each holder's colour - and, walked forward a day at a time, each day's moment: every province's
+/// holder at the day's end and its side (exact, <c>province_controller</c> and <see cref="CWikiVideoSides"/>), the front
+/// stressed where enemies' land meets, each army's men written large over its land (a visualisation figure,
+/// <see cref="CWikiVideoArmies"/>), and the caption the record's events give. Read from the record and the map alone; the
+/// game is never changed or run.
+/// </summary>
+public sealed class CWikiWarVideo
+{
+	/// <summary>An army of fewer men is not written on the map.</summary>
+	public const long LeastMen = 30_000;
+
+	/// <summary>An army facing no enemy - at peace, or on land no enemy's meets - is written from this many men.</summary>
+	public const long LeastMenAway = 250_000;
+
+	/// <summary>The most armies written at once, the largest first.</summary>
+	public const int MostLabels = 9;
+
+	/// <summary>How far a label moves toward where it belongs each frame, so that it glides; and how far it may jump and still be the same.</summary>
+	private const double Glide = 0.18, SameLabel = 160;
+
+	private readonly CWikiRecord _r;
+	private readonly CWikiWords _w;
+	private readonly CMap _map;
+	private readonly CWikiVideoSides _sides;
+	private readonly CWikiVideoArmies _armies;
+	private readonly CWikiVideoCaptioner _captioner;
+	private readonly string[] _holder;
+	private readonly Dictionary<string, int> _held = new(StringComparer.Ordinal);
+	private readonly List<int> _inView;
+	private readonly HashSet<int> _inViewSet;
+	private readonly Dictionary<int, string> _capitals = new();
+	private readonly Dictionary<int, (string Attacker, string Defender)> _warLeads = new();
+	private readonly CPlaythroughTable _controller;
+	private readonly int _cProvince, _cFrom, _cTo;
+	private int _controllerRow;
+	private long _hour;
+	private int _frame;
+	private readonly List<(int Side, int Enemy, double X, double Y)> _labels = new();
+
+	public CWikiMapScene Scene { get; }
+
+	public long From { get; }
+
+	public long To { get; }
+
+	/// <summary>The frames: a day each, from the day of <see cref="From"/> to the day of <see cref="To"/>.</summary>
+	public int Frames => (int)(To / CGameState.HoursPerDay - From / CGameState.HoursPerDay) + 1;
+
+	/// <param name="from">The first day's hour; <paramref name="to"/> the last's, at most the game's hour now.</param>
+	/// <param name="fps">The frames a second, which the captions' times are counted in.</param>
+	public CWikiWarVideo(CWikiRecord r, CMap map, CWikiMapView view, long from, long to, int fps, double captionSeconds = 2.6)
+	{
+		_r = r;
+		_w = r.Words;
+		_map = map;
+		From = from - from % CGameState.HoursPerDay;
+		To = Math.Min(to, r.State.TotalHours);
+		// A caption held some seconds, one waiting half as long dropped: a day a frame, the war moves on fast.
+		int hold = Math.Max(1, (int)Math.Round(captionSeconds * fps));
+		_captioner = new CWikiVideoCaptioner(hold, Math.Max(1, hold * 2 / 3), Math.Max(1, hold / 2));
+		long before = From - 1;
+		_sides = new CWikiVideoSides(r, before);
+		_armies = new CWikiVideoArmies(r);
+		_armies.AdvanceTo(before);
+
+		// Each province's holder now, every later change undone.
+		CGameState state = r.State;
+		_holder = new string[map.ProvinceCount];
+		for (int id = 1; id < _holder.Length && id < state.Provinces.Count; id++)
+		{
+			_holder[id] = state.Province(id).Controller?.Value ?? "";
+		}
+		_controller = r.T("province_controller");
+		_cProvince = CWikiRecord.C(_controller, "province");
+		_cFrom = CWikiRecord.C(_controller, "from");
+		_cTo = CWikiRecord.C(_controller, "to");
+		_controllerRow = _controller.FirstAtOrAfter(before + 1);
+		for (int row = _controller.Count - 1; row >= _controllerRow; row--)
+		{
+			int p = _controller[row, _cProvince];
+			if (p > 0 && p < _holder.Length)
+			{
+				_holder[p] = r.Text(_controller[row, _cFrom]);
+			}
+		}
+		for (int id = 1; id < _holder.Length; id++)
+		{
+			_holder[id] ??= "";
+			if (!map.IsSea(id) && _holder[id].Length > 0)
+			{
+				_held[_holder[id]] = _held.GetValueOrDefault(_holder[id]) + 1;
+			}
+		}
+		foreach (CCountry country in state.Countries)
+		{
+			if (country.Capital > 0 && !map.IsSea(country.Capital))
+			{
+				_capitals.TryAdd(country.Capital, country.Tag.Value);
+			}
+		}
+		CPlaythroughTable started = r.T("war_started");
+		for (int row = 0; row < started.Count; row++)
+		{
+			_warLeads[started[row, CWikiRecord.C(started, "war")]] = (r.Text(started[row, CWikiRecord.C(started, "attacker")]),
+				r.Text(started[row, CWikiRecord.C(started, "defender")]));
+		}
+		for (int war = 1; war <= state.Wars.Count; war++)
+		{
+			if (state.Wars[war - 1].Attackers.Count > 0 && state.Wars[war - 1].Defenders.Count > 0)
+			{
+				_warLeads.TryAdd(war, (state.Wars[war - 1].Attackers[0].Value, state.Wars[war - 1].Defenders[0].Value));
+			}
+		}
+
+		_inView = CWikiMapMen.InView(map, view);
+		_inViewSet = _inView.ToHashSet();
+		Scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Factions };
+		var seas = new CWikiMapFills();
+		foreach (int id in _inView.Where(map.IsSea))
+		{
+			seas.Shades[id] = CWikiMapShade.Of(EWikiMapRole.Sea);
+		}
+		Scene.Layers.Add(seas);
+		foreach ((CWikiMapShade shade, string label) in _sides.Legend(_w))
+		{
+			Scene.Sides.Add((shade, label));
+			Scene.Legend.Add((shade, label));
+		}
+		Scene.Legend.Add((CWikiMapShade.Colour(CWikiMapColouring.Pale.R, CWikiMapColouring.Pale.G, CWikiMapColouring.Pale.B),
+			_w.Text("WIKI_VIDEO_NEUTRAL", "Neutral")));
+		foreach (CCountry country in state.Countries)
+		{
+			if (CWikiPocketMap.CountryColour(r, country.Tag.Value) is { } colour)
+			{
+				Scene.Countries[country.Tag.Value] = colour;
+			}
+		}
+		_hour = before;
+	}
+
+	/// <summary>The next day's frame; null past the last.</summary>
+	public CWikiVideoFrame? Next()
+	{
+		if (_frame >= Frames)
+		{
+			return null;
+		}
+		long end = Math.Min(From + (_frame + 1L) * CGameState.HoursPerDay - 1, To);
+		var captions = new List<CWikiVideoCaption>();
+		// The wars' sides first, so that a capital taken on a war's first day is told as taken by an enemy.
+		Events(_hour, end, captions);
+		_sides.AdvanceTo(end);
+		for (; _controllerRow < _controller.Count && _controller.Hours[_controllerRow] <= end; _controllerRow++)
+		{
+			int p = _controller[_controllerRow, _cProvince];
+			if (p <= 0 || p >= _holder.Length)
+			{
+				continue;
+			}
+			string from = _r.Text(_controller[_controllerRow, _cFrom]), to = _r.Text(_controller[_controllerRow, _cTo]);
+			if (!_map.IsSea(p))
+			{
+				if (_holder[p].Length > 0)
+				{
+					_held[_holder[p]] = _held.GetValueOrDefault(_holder[p]) - 1;
+				}
+				if (to.Length > 0)
+				{
+					_held[to] = _held.GetValueOrDefault(to) + 1;
+				}
+			}
+			_holder[p] = to;
+			// A capital of a country that holds land then: not of one the game may release, which BlackICE has many of.
+			if (_capitals.TryGetValue(p, out string? capitalOf) && _held.GetValueOrDefault(capitalOf) > 0 && _inViewSet.Contains(p)
+				&& _sides.Enemies(from, to))
+			{
+				captions.Add(new CWikiVideoCaption(_controller.Hours[_controllerRow], Weight(4, to, from),
+					_w.Text("WIKI_VIDEO_TAKES", "$A$ takes $P$", ("A", Start(to)), ("P", _r.Province(p)))));
+			}
+		}
+		_armies.AdvanceTo(end);
+		_hour = end;
+
+		foreach (CWikiVideoCaption caption in captions.OrderBy(c => c.Hour))
+		{
+			_captioner.Add(caption, _frame);
+		}
+		CWikiVideoCaption? shown = _captioner.At(_frame);
+		CWikiMapMoment moment = Moment(end);
+		_frame++;
+		return new CWikiVideoFrame(end, _w.Date(end), moment, shown?.Text ?? "", shown is null ? "" : _w.Date(shown.Hour));
+	}
+
+	/// <summary>Each province's holder in view and its side, the front stressed, and the armies' labels.</summary>
+	private CWikiMapMoment Moment(long hour)
+	{
+		var moment = new CWikiMapMoment { Hour = hour };
+		var borders = new CWikiMapBorders { ProvinceLines = false };
+		foreach (int id in _inView)
+		{
+			if (_map.IsSea(id) || _holder[id].Length == 0)
+			{
+				continue;
+			}
+			borders.Holders[id] = _holder[id];
+			int side = _sides.SideOf(_holder[id]);
+			if (side > 0)
+			{
+				borders.Sides[id] = side;
+			}
+		}
+		foreach (int id in _inView)
+		{
+			if (!borders.Holders.TryGetValue(id, out string? holder))
+			{
+				continue;
+			}
+			foreach (int other in _map.Neighbours[id])
+			{
+				if (other > id && borders.Holders.TryGetValue(other, out string? across) && _sides.Enemies(holder, across))
+				{
+					borders.Stress(id, other);
+				}
+			}
+		}
+		moment.Layers.Add(borders);
+		moment.Layers.Add(Labels());
+		return moment;
+	}
+
+	/// <summary>
+	/// The armies: each side's divisions grouped by the stretch of its land they stand on - land of one side joined by land,
+	/// each of the others at war a side of its own here - and, where that land meets enemies, by the enemy whose front is nearest; a group's men summed, written large at
+	/// the middle of its divisions, gliding there from day to day.
+	/// </summary>
+	private CWikiMapItems<CWikiMapLabel> Labels()
+	{
+		int count = _holder.Length;
+		// A province's camp: its holder's side, or for the others at war - who may be one another's enemies - its holder alone.
+		var side = new int[count];
+		for (int id = 1; id < count; id++)
+		{
+			side[id] = _map.IsSea(id) ? 0 : Camp(_holder[id]);
+		}
+		// Each side's stretches of land, and the enemy side nearest each province within its stretch.
+		var stretch = new int[count];
+		var facing = new int[count];
+		var queue = new Queue<int>();
+		int stretches = 0;
+		for (int id = 1; id < count; id++)
+		{
+			if (side[id] == 0 || stretch[id] != 0)
+			{
+				continue;
+			}
+			stretches++;
+			var members = new List<int>();
+			stretch[id] = stretches;
+			queue.Enqueue(id);
+			while (queue.Count > 0)
+			{
+				int at = queue.Dequeue();
+				members.Add(at);
+				foreach (int next in _map.Neighbours[at])
+				{
+					if (next > 0 && next < count && stretch[next] == 0 && side[next] == side[id])
+					{
+						stretch[next] = stretches;
+						queue.Enqueue(next);
+					}
+				}
+			}
+			// The front provinces, each facing the side across it, spread through the stretch nearest first.
+			foreach (int at in members)
+			{
+				foreach (int across in _map.Neighbours[at])
+				{
+					if (across > 0 && across < count && side[across] != 0 && _sides.Enemies(_holder[at], _holder[across]))
+					{
+						facing[at] = side[across];
+						queue.Enqueue(at);
+						break;
+					}
+				}
+			}
+			while (queue.Count > 0)
+			{
+				int at = queue.Dequeue();
+				foreach (int next in _map.Neighbours[at])
+				{
+					if (next > 0 && next < count && stretch[next] == stretches && facing[next] == 0)
+					{
+						facing[next] = facing[at];
+						queue.Enqueue(next);
+					}
+				}
+			}
+		}
+
+		var groups = new Dictionary<(int Side, int Stretch, int Enemy), (long Men, double X, double Y)>();
+		foreach ((CWikiVideoArmies.CDivision division, long men) in _armies.InService())
+		{
+			int own = Camp(division.Owner);
+			int p = division.Province;
+			if (own == 0 || p <= 0 || p >= count)
+			{
+				continue;
+			}
+			if (side[p] != own)
+			{
+				// Stepping into enemy land, or at sea beside its own: counted with the land of its side beside it.
+				p = _map.Neighbours[p].FirstOrDefault(n => n > 0 && n < count && side[n] == own);
+				if (p == 0)
+				{
+					continue;
+				}
+			}
+			CMapPosition at = _map.Positions[division.Province];
+			var key = (own, stretch[p], facing[p]);
+			(long m, double x, double y) = groups.GetValueOrDefault(key);
+			groups[key] = (m + men, x + at.X * (double)men, y + at.Y * (double)men);
+		}
+
+		CWikiMapView view = Scene.View;
+		var placed = new List<(int Side, int Enemy, double X, double Y, long Men)>();
+		var taken = new HashSet<int>();
+		foreach (((int s, int _, int enemy), (long men, double sx, double sy)) in groups.OrderByDescending(g => g.Value.Men))
+		{
+			if (men < (enemy == 0 ? LeastMenAway : LeastMen) || placed.Count >= MostLabels)
+			{
+				continue;
+			}
+			double x = sx / men, y = sy / men;
+			if (x < view.X || x > view.X + view.Width || y < view.Y || y > view.Y + view.Height)
+			{
+				continue;
+			}
+			// Glide from the same army's place yesterday: the nearest of its side and front not yet taken.
+			int best = -1;
+			double bestDistance = SameLabel;
+			for (int i = 0; i < _labels.Count; i++)
+			{
+				if (!taken.Contains(i) && _labels[i].Side == s && _labels[i].Enemy == enemy)
+				{
+					double d = Math.Sqrt((_labels[i].X - x) * (_labels[i].X - x) + (_labels[i].Y - y) * (_labels[i].Y - y));
+					if (d < bestDistance)
+					{
+						best = i;
+						bestDistance = d;
+					}
+				}
+			}
+			if (best >= 0)
+			{
+				taken.Add(best);
+				x = _labels[best].X + (x - _labels[best].X) * Glide;
+				y = _labels[best].Y + (y - _labels[best].Y) * Glide;
+			}
+			placed.Add((s, enemy, x, y, men));
+		}
+		_labels.Clear();
+		_labels.AddRange(placed.Select(p => (p.Side, p.Enemy, p.X, p.Y)));
+
+		// Written apart where two would cover each other: the smaller moved north or south of the larger.
+		int baseHeight = Math.Max(6, view.Height / 38);
+		var labels = new CWikiMapItems<CWikiMapLabel>();
+		var boxes = new List<(double X, double Y, double W, double H)>();
+		foreach (var (_, _, x0, y0, men) in placed)
+		{
+			int height = (int)Math.Round(baseHeight * Math.Clamp(Math.Pow(men / 1_000_000.0, 0.2), 0.75, 1.3));
+			string text = CWikiWords.Figure(men);
+			double width = height * (0.8 * text.Count(char.IsDigit) + 0.4 * text.Count(c => !char.IsDigit(c))), tall = height * 1.6;
+			// Kept off the top's band, where the date and the caption are written, and off the edges.
+			double x = Math.Clamp(x0, view.X + 0.06 * view.Width, view.X + 0.94 * view.Width);
+			double y = Math.Clamp(y0, view.Y + 0.06 * view.Height, view.Y + 0.84 * view.Height);
+			for (int tries = 0; tries < 12; tries++)
+			{
+				var hit = boxes.FirstOrDefault(b => Math.Abs(b.X - x) < (b.W + width) / 2 && Math.Abs(b.Y - y) < (b.H + tall) / 2);
+				if (hit.W == 0)
+				{
+					break;
+				}
+				double north = hit.Y + (hit.H + tall) / 2 + 1, south = hit.Y - (hit.H + tall) / 2 - 1;
+				// The side it stands on, unless that leaves it under the top's band.
+				y = y >= hit.Y && north <= view.Y + 0.84 * view.Height ? north : south;
+			}
+			boxes.Add((x, y, width, tall));
+			labels.Items.Add(new CWikiMapLabel
+			{
+				At = CWikiMapPoint.At((int)Math.Round(x), (int)Math.Round(y)),
+				Text = text,
+				Height = height,
+			});
+		}
+		return labels;
+	}
+
+	private readonly Dictionary<string, int> _camps = new(StringComparer.Ordinal);
+
+	/// <summary>A country's camp for the armies' labels: its side's number, or for one of the others at war a number of its own; 0 for none.</summary>
+	private int Camp(string tag)
+	{
+		int side = _sides.SideOf(tag);
+		if (side != _sides.Others)
+		{
+			return side;
+		}
+		if (!_camps.TryGetValue(tag, out int camp))
+		{
+			_camps[tag] = camp = _sides.Others + 1 + _camps.Count;
+		}
+		return camp;
+	}
+
+	/// <summary>The record's events after one hour and up to another, as captions: wars, joinings, surrenders, annexations, factions, encirclements.</summary>
+	private void Events(long after, long upTo, List<CWikiVideoCaption> captions)
+	{
+		CPlaythroughTable started = _r.T("war_started"), sides = _r.T("war_side"), surrender = _r.T("surrender"), annexed = _r.T("annexed"),
+			faction = _r.T("faction"), pockets = _r.T("pocket_started");
+		var opened = new HashSet<(int War, long Hour)>();
+		for (int row = started.FirstAtOrAfter(after + 1); row < started.Count && started.Hours[row] <= upTo; row++)
+		{
+			int war = started[row, CWikiRecord.C(started, "war")];
+			string a = _r.Text(started[row, CWikiRecord.C(started, "attacker")]), d = _r.Text(started[row, CWikiRecord.C(started, "defender")]);
+			opened.Add((war, started.Hours[row]));
+			if (Relevant(a, d))
+			{
+				captions.Add(new CWikiVideoCaption(started.Hours[row], Weight(5, a, d),
+					_w.Text("WIKI_VIDEO_DECLARES", "$A$ declares war on $B$", ("A", Start(a)), ("B", Name(d)))));
+			}
+		}
+		// Those joining a war at one hour on one side told together, the war's opening two left to its declaration.
+		var joined = new Dictionary<(long Hour, int War, bool Attacking), List<string>>();
+		for (int row = sides.FirstAtOrAfter(after + 1); row < sides.Count && sides.Hours[row] <= upTo; row++)
+		{
+			if (sides[row, CWikiRecord.C(sides, "joined")] != 1)
+			{
+				continue;
+			}
+			int war = sides[row, CWikiRecord.C(sides, "war")];
+			string tag = _r.Text(sides[row, CWikiRecord.C(sides, "country")]);
+			if (!_warLeads.TryGetValue(war, out var leads) || (opened.Contains((war, sides.Hours[row])) && (tag == leads.Attacker || tag == leads.Defender)))
+			{
+				continue;
+			}
+			var key = (sides.Hours[row], war, sides[row, CWikiRecord.C(sides, "attacking")] == 1);
+			if (!joined.TryGetValue(key, out var list))
+			{
+				joined[key] = list = new List<string>();
+			}
+			list.Add(tag);
+		}
+		foreach (((long hour, int war, bool attacking), List<string> tags) in joined)
+		{
+			var leads = _warLeads[war];
+			string enemy = attacking ? leads.Defender : leads.Attacker;
+			List<string> shown = tags.Where(t => Relevant(t)).OrderByDescending(t => _held.GetValueOrDefault(t)).ToList();
+			if (shown.Count == 0)
+			{
+				continue;
+			}
+			string who = shown.Count switch
+			{
+				1 => Start(shown[0]),
+				2 => _w.Text("WIKI_VIDEO_TWO", "$A$ and $B$", ("A", Start(shown[0])), ("B", Name(shown[1]))),
+				3 => _w.Text("WIKI_VIDEO_THREE", "$A$, $B$ and $C$", ("A", Start(shown[0])), ("B", Name(shown[1])), ("C", Name(shown[2]))),
+				_ => _w.Text("WIKI_VIDEO_MANY", "$A$, $B$ and $N$ others", ("A", Start(shown[0])), ("B", Name(shown[1])), ("N", _w.Count(shown.Count - 2))),
+			};
+			string text = shown.Count == 1
+				? _w.Text("WIKI_VIDEO_JOINS_WAR", "$A$ joins the war against $B$", ("A", who), ("B", Name(enemy)))
+				: _w.Text("WIKI_VIDEO_JOIN_WAR", "$A$ join the war against $B$", ("A", who), ("B", Name(enemy)));
+			captions.Add(new CWikiVideoCaption(hour, Weight(4, shown.Append(enemy).ToArray()), text));
+		}
+		for (int row = surrender.FirstAtOrAfter(after + 1); row < surrender.Count && surrender.Hours[row] <= upTo; row++)
+		{
+			string c = _r.Text(surrender[row, CWikiRecord.C(surrender, "country")]), to = _r.Text(surrender[row, CWikiRecord.C(surrender, "to")]);
+			if (Relevant(c))
+			{
+				captions.Add(new CWikiVideoCaption(surrender.Hours[row], Weight(6, c, to),
+					to.Length > 0 ? _w.Text("WIKI_VIDEO_SURRENDERS_TO", "$A$ surrenders to $B$", ("A", Start(c)), ("B", Name(to)))
+						: _w.Text("WIKI_VIDEO_SURRENDERS", "$A$ surrenders", ("A", Start(c)))));
+			}
+		}
+		for (int row = annexed.FirstAtOrAfter(after + 1); row < annexed.Count && annexed.Hours[row] <= upTo; row++)
+		{
+			string c = _r.Text(annexed[row, CWikiRecord.C(annexed, "country")]), by = _r.Text(annexed[row, CWikiRecord.C(annexed, "by")]);
+			if (by.Length > 0 && Relevant(c, by))
+			{
+				captions.Add(new CWikiVideoCaption(annexed.Hours[row], Weight(3, c, by),
+					_w.Text("WIKI_VIDEO_ANNEXES", "$A$ annexes $B$", ("A", Start(by)), ("B", Name(c)))));
+			}
+		}
+		for (int row = faction.FirstAtOrAfter(after + 1); row < faction.Count && faction.Hours[row] <= upTo; row++)
+		{
+			string c = _r.Text(faction[row, CWikiRecord.C(faction, "country")]);
+			string from = _r.Text(faction[row, CWikiRecord.C(faction, "from")]), to = _r.Text(faction[row, CWikiRecord.C(faction, "to")]);
+			if (!Relevant(c))
+			{
+				continue;
+			}
+			if (to.Length > 0)
+			{
+				captions.Add(new CWikiVideoCaption(faction.Hours[row], Weight(3, c),
+					_w.Text("WIKI_VIDEO_JOINS_FACTION", "$A$ joins the $F$", ("A", Start(c)), ("F", FactionName(to)))));
+			}
+			else if (from.Length > 0)
+			{
+				captions.Add(new CWikiVideoCaption(faction.Hours[row], Weight(3, c),
+					_w.Text("WIKI_VIDEO_LEAVES_FACTION", "$A$ leaves the $F$", ("A", Start(c)), ("F", FactionName(from)))));
+			}
+		}
+		for (int row = pockets.FirstAtOrAfter(after + 1); row < pockets.Count && pockets.Hours[row] <= upTo; row++)
+		{
+			string c = _r.Text(pockets[row, CWikiRecord.C(pockets, "country")]);
+			int divisions = pockets[row, CWikiRecord.C(pockets, "divisions")], p = pockets[row, CWikiRecord.C(pockets, "province")];
+			if (divisions >= 3 && _inViewSet.Contains(p))
+			{
+				captions.Add(new CWikiVideoCaption(pockets.Hours[row], Weight(divisions >= 10 ? 4 : 2.5, c),
+					_w.Text("WIKI_VIDEO_POCKET", "$N$ $ADJ$ divisions are encircled near $P$",
+						("N", CWikiWords.Figure(divisions)), ("ADJ", _r.Adjective(c)), ("P", _r.Province(p)))));
+			}
+		}
+	}
+
+	/// <summary>Whether any of the countries has its capital in view: an event far off is not told.</summary>
+	private bool Relevant(params string[] tags) => tags.Any(tag =>
+		tag.Length > 0 && _r.State.Country(new CCountryTag(tag)) is { Capital: > 0 } country && _inViewSet.Contains(country.Capital));
+
+	/// <summary>A kind's weight grown with the land of the largest country in it: a tenfold country half again as weighty.</summary>
+	private double Weight(double kind, params string[] tags) =>
+		kind * (1 + Math.Log10(1 + tags.Select(t => (double)_held.GetValueOrDefault(t)).DefaultIfEmpty(0).Max()) / 2);
+
+	/// <summary>A country as running English writes it: "the United Kingdom", "Germany".</summary>
+	private string Name(string tag) => tag.Length == 0 ? "" : (_r.TakesThe(tag) ? _w.Text("WIKI_THE", "the") + " " : "") + _r.Country(tag);
+
+	/// <summary>A country's name opening a sentence.</summary>
+	private string Start(string tag) => CWikiWords.Capital(Name(tag));
+
+	private string FactionName(string faction) => _w.Has(faction) ? _w.Game(faction) : faction;
+}

@@ -3599,7 +3599,16 @@ public partial class CSession : Node
 	/// the session's own work, the drawing - and quits after sixty seconds with the sums,
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
-	/// docs/mechanics/gameoptions.md, section 3), and
+	/// docs/mechanics/gameoptions.md, section 3),
+	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a day a frame, each
+	/// side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
+	/// stopped, nothing of the game run - <c>.mp4</c>, <c>.mkv</c>, <c>.mov</c>, <c>.avi</c> or <c>.webm</c> made by ffmpeg
+	/// with no sound, a folder (<c>frames/</c>) a PNG a frame; with <c>--video-from=1939-09-01</c> and
+	/// <c>--video-to=1945-05-08</c> its first and last day (by default 1 September 1939, or the record's first day, and the
+	/// game's day), <c>--video-area=europe</c> its view (<c>world</c>, <c>east</c>, <c>mediterranean</c>, <c>asia</c>,
+	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-fps=8</c> its frames - days - a second,
+	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held and <c>--video-ffmpeg=</c>
+	/// the ffmpeg run (docs/mechanics/video.md), and
 	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits.
 	/// </summary>
 	/// <summary>The developer switches a game between several machines takes: those that only look at it.</summary>
@@ -3614,6 +3623,7 @@ public partial class CSession : Node
 		string? clicks = null;
 		string? select = null;
 		string? aiDebug = null;
+		string? exportVideo = null;
 		int centre = 0;
 		float? zoom = null;
 		foreach (string argument in UserArguments())
@@ -3690,6 +3700,11 @@ public partial class CSession : Node
 			else if (argument == "--screen=victory")
 			{
 				_victoryConditions?.Toggle();
+			}
+			else if (argument.StartsWith("--export-video=", System.StringComparison.Ordinal))
+			{
+				// A video of the war from the record, then quit (docs/mechanics/video.md); its --video-* switches read by ExportVideo.
+				exportVideo = argument["--export-video=".Length..];
 			}
 			else if (argument == "--screen=wiki")
 			{
@@ -4203,6 +4218,11 @@ public partial class CSession : Node
 		Node host = GetParent();
 		SceneTree tree = GetTree();
 		Viewport viewport = GetViewport();
+		if (exportVideo is not null)
+		{
+			await ExportVideo(exportVideo);
+			return;
+		}
 		if (clicks is not null && PlaysClicks)
 		{
 			await Click(clicks);
@@ -4222,6 +4242,45 @@ public partial class CSession : Node
 		Error error = viewport.GetTexture().GetImage().SavePng(screenshot);
 		GD.Print(error == Error.Ok ? $"Saved {screenshot}" : $"Could not save {screenshot}: {error}");
 		tree.Quit();
+	}
+
+	/// <summary>
+	/// <c>--export-video=</c>'s video of the war, written with the clock stopped for good - nothing of the game runs while
+	/// the record is read - and then the game quits (docs/mechanics/video.md).
+	/// </summary>
+	private async System.Threading.Tasks.Task ExportVideo(string output)
+	{
+		_simulation.Pace.Stop();
+		SceneTree tree = GetTree();
+		Vector2I size = new(1920, 1080);
+		if (Argument("--video-size=") is { } asked && asked.Split('x') is { Length: 2 } parts
+			&& int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
+			&& int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) && width >= 64 && height >= 64)
+		{
+			// Even, as H.264's colours ask.
+			size = new Vector2I(width & ~1, height & ~1);
+		}
+		var export = new Screens.CWikiVideoExport
+		{
+			State = State,
+			Map = Map,
+			Localise = _localisation.Localise,
+			Surface = _mapView?.Surface3D,
+			Output = output,
+			Area = Argument("--video-area=") ?? "europe",
+			From = Argument("--video-from=") ?? "",
+			To = Argument("--video-to=") ?? "",
+			Fps = int.TryParse(Argument("--video-fps="), NumberStyles.Integer, CultureInfo.InvariantCulture, out int fps) && fps > 0 ? fps : 8,
+			Size = size,
+			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
+			Ffmpeg = Argument("--video-ffmpeg=") ?? "ffmpeg",
+		};
+		AddChild(export);
+		bool written = await export.Run();
+		int code = written ? 0 : 1;
+		tree.Quit(code);
+		// A BlackICE game was seen not to leave after the quit, holding the window: the film is written, so it is ended.
+		_ = System.Threading.Tasks.Task.Delay(20_000).ContinueWith(_ => System.Environment.Exit(code));
 	}
 
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>

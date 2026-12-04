@@ -1822,6 +1822,9 @@ does not.
 - **A new mode** is a value at the end of `EWikiMapMode` and a case in `CWikiMapColouring.Colour` (and `InLegend`); the
   first wanted next is **sides**, each side its faction's colour (Axis grey, Allies blue, Comintern red) for the video
   (below), from the scene's `Sides` and each province's side.
+- **Factions** (built 4 December 2026 for the video, `video.md`, section 4): land of a side its side's shade
+  (`CWikiMapScene.Sides`) with 0.18 of its holder's colour through it; land of no side its holder's colour faded 0.72
+  toward a light paper. Not among the window's buttons: a page's scene has no factions as sides.
 - **A scene's own mode** (`CWikiMapScene.Mode`): where a page shows a map with no buttons to choose by - an infobox's - it
   is drawn in the mode its scene names, a battle's mixed; a scene naming none is drawn in the window's choice.
 
@@ -2090,7 +2093,8 @@ any hour from the record alone - a moment is built for an hour, so it is; drawn 
 renderer as the Wiki's, so that a frame and a page look alike; written out frame by frame (Godot's Movie Maker,
 `--write-movie`, to be tried in 4.7.1 first). A video is not a stated figure: men a side between monthly points may be
 interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
-one at a time; labels turned along a front (the label's angle).
+one at a time; labels turned along a front (the label's angle). **Built** 4 December 2026 for a war: `video.md` -
+drawn through this renderer and the overlay, the frames read back by the export itself rather than by the Movie Maker.
 
 **How the window draws them** (built 4 December 2026):
 - **The infobox's map** (`CWikiPage.InfoboxMap`, `CWikiWindow.DrawInfoboxMap`): its first moment drawn as a frame is
@@ -2111,7 +2115,7 @@ one at a time; labels turned along a front (the label's angle).
   marks are drawn so in every one; the roles' shades as before.
 - A path of one point draws nothing.
 
-**Later**, not built: the sides mode (above); the countries' names written over the political and mixed modes; arrows
+**Later**, not built: the countries' names written over the political and mixed modes; arrows
 and labels keyed by time; labels placed inside a side's land by the renderer; a battle's engagements as frames; a
 campaign's advances as arrows; the saved page's counters with their sprites, and its slider (a saved page shows a
 slider's last moment, a strip of one).

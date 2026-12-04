@@ -390,6 +390,12 @@ if (args.Length > 0 && args[0] == "joinmachines")
 	return CReplayCheck.RunJoin(args);
 }
 
+// A video of the war walked through as text, without the client (docs/mechanics/video.md).
+if (args.Length > 0 && args[0] == "video")
+{
+	return CVideoCheck.Run(args);
+}
+
 // the Wiki's pages from an enhanced save, as plain text (docs/mechanics/wiki.md).
 if (args.Length > 0 && args[0] == "wiki")
 {

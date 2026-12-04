@@ -943,6 +943,13 @@ table on; the wars named as the game names them ("War of Spanish Aggression", "2
 
 After a pocket's divisions were counted where they fall back to, its losses by the divisions it held at the last look and risings left out (2 December): BlackICE 15.1's headless game of 1936, its record to 1945 read for its 776 pockets - 756 of them risings, and of the other 20 the Khartoum pocket of 1942 "overrun" with six divisions falling back into its last province, where all six were destroyed in the nine days after, and 15 of its divisions lost uncounted; the two other overrun pockets each with its one division on enemy land and destroyed within days. Its 1942 save loaded and played to 1943 on the fix - a game that parts from the recorded one after the load - formed no rising's pocket, and an Italian pocket of 30 divisions in Somalia ended destroyed, its last land dated by the last look, 23 of its divisions told lost in it and the other seven lost in a part cut off from it, which the record does not follow (a pocket cut in two goes on as its larger part); its record written again the same, word for word.
 
+`OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [frames=FOLDER] [mod=NAME]`
+walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,
+the front's pairs and the armies written with their places, each caption as it comes, and the walk's time; `frames=`
+paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE master game's 1945 save (4 December
+2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
+war on Poland" to "107 Soviet divisions are encircled near Netyshin".
+
 `OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [mod=NAME]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.

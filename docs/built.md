@@ -187,6 +187,11 @@ history: `git show 257ed568:CLAUDE.md`.
   text as links; the category "Your notes", the main page's box and the search; a saved page ending with its notes;
   kept in the save (`openhoi_notes`), but no game state, and a game sent between machines carries none -
   `wiki.md`, section 8; `savegame.md`, section 27
+- A video of the war, 2026-12-04: `--export-video=` writes an enhanced game's record as a film, a frame a day - each
+  side's land in its faction's colour (the maps' new factions mode), the front, each army's men interpolated between the
+  months and written large over its land, the date, a caption from the record's events, no sound - drawn off-screen
+  through the map's own surface and piped to ffmpeg, or as PNGs; the `video` command of the savegame tool walks one as
+  text (`Interface/Wiki/Video`) - `video.md`
 
 ## The diary
 
