@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Charts;
 
 /// <summary>
 /// The shape of a war (<c>wiki.md</c>, section 4, *War*): to its *How the war turned*, the day each side held most of the

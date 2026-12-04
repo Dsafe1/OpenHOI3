@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
-using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Units;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// A land battle's map, the picture at the top of its infobox (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): a

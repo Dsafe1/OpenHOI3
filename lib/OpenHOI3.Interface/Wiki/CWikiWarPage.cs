@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Playthrough;

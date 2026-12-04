@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
-using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Units;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Charts;
 
 /// <summary>
 /// A country's losses by cause as Florence Nightingale drew the army's deaths in the Crimea (<c>wiki.md</c>, section 4,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;

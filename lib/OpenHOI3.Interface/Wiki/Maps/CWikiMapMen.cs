@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
-using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim.Playthrough;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// What the pages' maps share (<c>docs/mechanics/wiki.md</c>, section 5a): the men the record counted in each unit at a

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Charts;
 
 /// <summary>
 /// The world's industry as a river of nations (<c>wiki.md</c>, section 4, *Countries*): a streamgraph of every country's

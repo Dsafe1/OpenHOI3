@@ -4,9 +4,8 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using OpenHOI3.Interface.Wiki.Maps;
 
-namespace OpenHOI3.Interface.Wiki;
+namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// A moment's overlays as an SVG laid over a saved page's painted map (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a):
