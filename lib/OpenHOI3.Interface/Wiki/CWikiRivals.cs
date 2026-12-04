@@ -55,6 +55,10 @@ public static class CWikiRivals
 
 	private static List<CWikiRival> Tally(CWikiRecordBook book, char kind, string id, bool enemies)
 	{
+		if (kind is 'L' or 'U')
+		{
+			return TallyByNumber(book, kind, id, enemies);
+		}
 		var met = new Dictionary<string, (int Met, int Won, int Lost)>();
 		foreach (CWikiBout b in Bouts(book, kind, id))
 		{
@@ -221,4 +225,33 @@ public static class CWikiRivals
 	/// <summary>Words that lead to the list of two subjects' battles.</summary>
 	public static List<CWikiRun> Versus(CWikiRecord r, char kind, string one, string other, string text) =>
 		new() { new CWikiRun(text, CWikiVersusPage.Address(kind, one, other)) };
+
+	/// <summary>
+	/// <see cref="Tally"/> for a commander or a unit, counted by number and named once at the end: a battle of many is met
+	/// by each of its own, so naming each one each time was most of the stories' sifting. The subject is left out as the
+	/// words of its address name it - "0508" names Keppler's bouts but not Keppler, as before.
+	/// </summary>
+	private static List<CWikiRival> TallyByNumber(CWikiRecordBook book, char kind, string id, bool enemies)
+	{
+		int self = int.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n.ToString(CultureInfo.InvariantCulture) == id ? n : 0;
+		bool selfNamed = self != 0 || id == "0";
+		var met = new Dictionary<int, (int Met, int Won, int Lost)>();
+		foreach (CWikiBout b in Bouts(book, kind, id))
+		{
+			// The book's own dictionary walked as itself, not through its interface: a battle of a corps has scores in it.
+			var them = kind == 'L' ? book.LeadersIn(b.Battle) : book.UnitsIn(b.Battle);
+			int won = b.Result > 0 ? 1 : 0, lost = b.Result < 0 ? 1 : 0;
+			foreach ((int other, int camp) in them as Dictionary<int, int> ?? new Dictionary<int, int>(them))
+			{
+				if (selfNamed && other == self || (camp != b.Camp) != enemies)
+				{
+					continue;
+				}
+				ref var tally = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(met, other, out _);
+				tally = (tally.Met + 1, tally.Won + won, tally.Lost + lost);
+			}
+		}
+		return met.Select(p => new CWikiRival(p.Key.ToString(CultureInfo.InvariantCulture), p.Value.Met, p.Value.Won, p.Value.Lost))
+			.OrderByDescending(x => x.Met).ThenByDescending(x => x.Won).ThenBy(x => x.Id, StringComparer.Ordinal).ToList();
+	}
 }

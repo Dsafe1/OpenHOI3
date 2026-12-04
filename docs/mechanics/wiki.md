@@ -2635,6 +2635,23 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   siege of 45 days with its hatnotes, and the lists of places. `OpenHOI3.SaveCheck wiki`, 4 December 2026, on the base
   game to 1940 and BlackICE to 1945: the 14. Panzer-Division's and the 21. Panzer-Division's diaries, honours (47) and
   lineage, the II. Unterseebootsflotte's six patrols, the First Battle of Pinerolo's opposing forces, Pinerolo's rulers.
+- **Build times of a commander's and a province's page** (2026-12-04, `OpenHOI3.SaveCheck wiki` on BlackICE GitHub's
+  1945, the pages dumped before and after and the same to the byte, and on the base game's 1940): a commander's page took
+  10 to 12 seconds, the game held behind the spinner all the while - the infobox's campaigns asked a war's campaigns
+  once for each of his battles, and `CWikiRecord.Campaigns` worked the war's land battles out again every time, its cache
+  read only after, with each group's end found by going through the group again at each of its engagements. The
+  campaigns and the sideshows left out are now made once a war for a reading of the record, and a group's end is kept as
+  it grows. Keppler's page (86 battles) is 0.2 to 0.3 s on a record another page has read, Hube's and von Weichs's after
+  it under 15 ms, and about 1.4 s on a record read afresh - the reading, the record book, the categories and the stories
+  made in it, which a battle's page read first pays the same. The stories told on a subject's page (section 4b) are
+  sifted for it alone: the clean sweeps, told on no subject's page and a third of a second on BlackICE, wait for the
+  stories' own pages, and a commander's or a unit's opponents are counted by number and named once. A province's
+  units seen there read every row of `unit_moved`, whose province column has no index, and its airfield every air
+  wing's road: the record now keeps the rows by province, read once (`CWikiRecord.MovedTo`), and reads only the roads of
+  wings made or moved there - 150 ms a province became about 40. The record book's first build (`wiki://records`) is
+  about 1.4 s where it was 1.7, its battles' ends asked once and the columns found once a table, not once a row.
+  `WikiSpeedTests`: the rows by province as the table's own reading gives them, growing with it, and a war's campaigns
+  and sideshows the same asked twice.
 
 ## 8. The player's own notes
 

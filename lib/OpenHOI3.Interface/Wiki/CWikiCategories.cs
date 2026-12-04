@@ -620,7 +620,13 @@ public sealed class CWikiCategories
 								_led[l] = list = new();
 							}
 							int camp = r.Camp(n, side);
-							if (!list.Contains((battle, camp)))
+							// The battles come one at a time, so only this battle's own, at the list's end, can hold it already.
+							bool held = false;
+							for (int i = list.Count - 1; i >= 0 && list[i].Battle == battle && !held; i--)
+							{
+								held = list[i].Camp == camp;
+							}
+							if (!held)
 							{
 								list.Add((battle, camp));
 							}

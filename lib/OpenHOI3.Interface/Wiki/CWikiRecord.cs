@@ -494,18 +494,20 @@ public sealed class CWikiRecord
 		_engagements = new Dictionary<int, CEngagement>();
 		CPlaythroughTable started = T("battle_started"), ended = T("battle_ended"), countries = T("battle_country");
 		var ends = new Dictionary<int, int>();
+		int endedBattle = C(ended, "battle");
 		for (int row = 0; row < ended.Count; row++)
 		{
-			ends[ended[row, C(ended, "battle")]] = row;
+			ends[ended[row, endedBattle]] = row;
 		}
+		int countriesBattle = C(countries, "battle"), countriesCountry = C(countries, "country"), countriesSide = C(countries, "side");
 		for (int row = 0; row < countries.Count; row++)
 		{
-			int engagement = countries[row, C(countries, "battle")];
+			int engagement = countries[row, countriesBattle];
 			if (!_countries.TryGetValue(engagement, out var list))
 			{
 				_countries[engagement] = list = new List<(string, int)>();
 			}
-			list.Add((Text(countries[row, C(countries, "country")]), countries[row, C(countries, "side")]));
+			list.Add((Text(countries[row, countriesCountry]), countries[row, countriesSide]));
 		}
 		// An engagement still being fought has no rows of its end yet: its countries, war and leaders are the game's now.
 		var open = Record.OpenBattles(State).ToDictionary(b => b.Battle);
@@ -518,22 +520,29 @@ public sealed class CWikiRecord
 		}
 		var lastOfPlace = new Dictionary<string, (int Battle, long End)>();
 		var battlesOfPlace = new Dictionary<string, List<int>>();
+		// The columns found once, not for each row.
+		int sBattle = C(started, "battle"), sKind = C(started, "kind"), sProvince = C(started, "province"), sAttackerStrength = C(started, "attacker_strength"),
+			sDefenderStrength = C(started, "defender_strength"), sWeather = C(started, "weather"), sTemperature = C(started, "temperature"),
+			sFrozen = C(started, "frozen"), sMud = C(started, "mud"), sNight = C(started, "night"), sSeason = C(started, "season"),
+			sAttackerTheatre = C(started, "attacker_theatre"), sDefenderTheatre = C(started, "defender_theatre");
+		int eWinner = C(ended, "winner"), eWar = C(ended, "war"), eAttackerLeader = C(ended, "attacker_leader"), eDefenderLeader = C(ended, "defender_leader"),
+			eWeather = C(ended, "weather");
 		for (int row = 0; row < started.Count; row++)
 		{
-			int number = started[row, C(started, "battle")];
-			var kind = (ECombatKind)started[row, C(started, "kind")];
-			int province = started[row, C(started, "province")];
+			int number = started[row, sBattle];
+			var kind = (ECombatKind)started[row, sKind];
+			int province = started[row, sProvince];
 			bool over = ends.TryGetValue(number, out int e);
 			var live = over ? null : open.GetValueOrDefault(number);
 			var engagement = new CEngagement(number, kind, province, started.Hours[row], over ? ended.Hours[e] : State.TotalHours,
-				over ? ended[e, C(ended, "winner")] : 0, over ? ended[e, C(ended, "war")] : live?.War ?? 0,
-				over ? ended[e, C(ended, "attacker_leader")] : live?.AttackerLeader ?? 0, over ? ended[e, C(ended, "defender_leader")] : live?.DefenderLeader ?? 0,
-				started[row, C(started, "attacker_strength")], started[row, C(started, "defender_strength")])
+				over ? ended[e, eWinner] : 0, over ? ended[e, eWar] : live?.War ?? 0,
+				over ? ended[e, eAttackerLeader] : live?.AttackerLeader ?? 0, over ? ended[e, eDefenderLeader] : live?.DefenderLeader ?? 0,
+				started[row, sAttackerStrength], started[row, sDefenderStrength])
 			{
-				Weather = started[row, C(started, "weather")], Temperature = started[row, C(started, "temperature")],
-				Frozen = started[row, C(started, "frozen")], Mud = started[row, C(started, "mud")], Night = started[row, C(started, "night")],
-				Season = started[row, C(started, "season")], AttackerTheatre = started[row, C(started, "attacker_theatre")],
-				DefenderTheatre = started[row, C(started, "defender_theatre")], EndWeather = over ? ended[e, C(ended, "weather")] : 0,
+				Weather = started[row, sWeather], Temperature = started[row, sTemperature],
+				Frozen = started[row, sFrozen], Mud = started[row, sMud], Night = started[row, sNight],
+				Season = started[row, sSeason], AttackerTheatre = started[row, sAttackerTheatre],
+				DefenderTheatre = started[row, sDefenderTheatre], EndWeather = over ? ended[e, eWeather] : 0,
 				Ongoing = !over,
 			};
 			_engagements[number] = engagement;
@@ -679,26 +688,40 @@ public sealed class CWikiRecord
 	/// </summary>
 	public List<CWikiCampaign> Campaigns(int war, out int smaller)
 	{
-		CPlaythroughTable ended = T("battle_ended");
+		// Made once a war for a reading of the record: a commander's page asks for each of his battles.
+		if (_campaigns.TryGetValue(war, out var known))
+		{
+			smaller = _smallerCampaigns[war];
+			return known;
+		}
 		var land = EngagementsOfWar(war).Select(Eng).Where(e => e.Kind == ECombatKind.Land).OrderBy(e => e.Start).ToList();
+		// A battle's pair worked out once, not for each of its engagements.
+		var pairs = new Dictionary<int, (string, string)>();
 		(string, string) Pair(CEngagement e)
 		{
 			int battle = BattleOf(e.Number);
+			if (pairs.TryGetValue(battle, out var pair))
+			{
+				return pair;
+			}
 			string x = CampCountries(battle, 1).FirstOrDefault() ?? "", y = CampCountries(battle, 2).FirstOrDefault() ?? "";
-			return string.CompareOrdinal(x, y) < 0 ? (x, y) : (y, x);
+			return pairs[battle] = string.CompareOrdinal(x, y) < 0 ? (x, y) : (y, x);
 		}
 		var groups = new List<(string, string, List<CEngagement>)>();
 		foreach (var group in land.GroupBy(Pair))
 		{
 			var current = new List<CEngagement>();
+			long lastEnd = long.MinValue;
 			foreach (var e in group.OrderBy(e => e.Start))
 			{
-				if (current.Count > 0 && e.Start - current.Max(c => c.End) > 60 * 24)
+				if (current.Count > 0 && e.Start - lastEnd > 60 * 24)
 				{
 					groups.Add((group.Key.Item1, group.Key.Item2, current));
 					current = new();
+					lastEnd = long.MinValue;
 				}
 				current.Add(e);
+				lastEnd = Math.Max(lastEnd, e.End);
 			}
 			groups.Add((group.Key.Item1, group.Key.Item2, current));
 		}
@@ -708,10 +731,6 @@ public sealed class CWikiRecord
 		int all = land.Select(e => BattleOf(e.Number)).Distinct().Count();
 		bool Counts(List<CEngagement> c) => Battles(c) >= 10 || Battles(c) * 4 >= all;
 		smaller = groups.Count(g => !Counts(g.Item3));
-		if (_campaigns.TryGetValue(war, out var known))
-		{
-			return known;
-		}
 		var kept = groups.Where(g => Counts(g.Item3)).OrderBy(g => g.Item3[0].Start).ToList();
 		// Named after whose land it was fought on - the country with most cores among its battles' provinces, an engagement
 		// a vote - else the country that defended most of them.
@@ -735,6 +754,7 @@ public sealed class CWikiRecord
 			});
 		}
 		_campaigns[war] = list;
+		_smallerCampaigns[war] = smaller;
 		return list;
 	}
 
@@ -1128,23 +1148,37 @@ public sealed class CWikiRecord
 				was.Units.Add(unit);
 			}
 		}
+		int endedBattle = C(ended, "battle");
 		foreach ((string column, int side) in new[] { ("attacker_leader", 1), ("defender_leader", 2) })
 		{
 			foreach (int row in ended.Where(C(ended, column), leader))
 			{
-				var e = Eng(ended[row, C(ended, "battle")]);
+				var e = Eng(ended[row, endedBattle]);
 				if (LeaderFits(leader, e.Kind))
 				{
 					Count(e.Number, Camp(e.Number, side), 0);
 				}
 			}
 		}
+		int foughtBattle = C(fought, "battle"), foughtSide = C(fought, "side"), foughtUnit = C(fought, "unit");
+		// Whether he fits a kind, asked again only where the kind changes from the row before: a commander's rows are many.
+		ECombatKind? fitKind = null;
+		bool fit = false;
+		Build();
 		foreach (int row in fought.Where(C(fought, "leader"), leader))
 		{
-			int engagement = fought[row, C(fought, "battle")];
-			if (IsEngagement(engagement) && LeaderFits(leader, Eng(engagement).Kind))
+			int engagement = fought[row, foughtBattle];
+			if (!_engagements!.TryGetValue(engagement, out CEngagement? found))
 			{
-				Count(engagement, Camp(engagement, fought[row, C(fought, "side")]), fought[row, C(fought, "unit")]);
+				continue;
+			}
+			if (fitKind != found.Kind)
+			{
+				(fitKind, fit) = (found.Kind, LeaderFits(leader, found.Kind));
+			}
+			if (fit)
+			{
+				Count(engagement, Camp(engagement, fought[row, foughtSide]), fought[row, foughtUnit]);
 			}
 		}
 		_leaderBattles[leader] = byBattle;
@@ -1270,9 +1304,10 @@ public sealed class CWikiRecord
 				}
 				byOwner[owner] = byOwner.GetValueOrDefault(owner) + Men(lost);
 			}
+			int battleColumn = C(units, "battle"), ownerColumn = C(units, "owner"), unitColumn = C(units, "unit"), lostColumn = C(units, "strength_lost");
 			for (int row = 0; row < units.Count; row++)
 			{
-				Add(units[row, C(units, "battle")], Text(units[row, C(units, "owner")]), units[row, C(units, "unit")], units[row, C(units, "strength_lost")]);
+				Add(units[row, battleColumn], Text(units[row, ownerColumn]), units[row, unitColumn], units[row, lostColumn]);
 			}
 			foreach (var open in Record.OpenBattleLosses())
 			{
@@ -2099,4 +2134,54 @@ public sealed class CWikiRecord
 	/// the game's: null draws none by chance, the first of each pattern shown.
 	/// </summary>
 	public Random? Rotation { get; set; }
+
+	/// <summary>How many sideshows <see cref="Campaigns"/> left out of each war it has made the campaigns of.</summary>
+	private readonly Dictionary<int, int> _smallerCampaigns = new();
+
+	private int[]? _movedToStart, _movedToRows;
+	private int _movedToCount;
+
+	/// <summary>
+	/// The rows of <c>unit_moved</c> that moved a unit to a province, in order: what <c>Where</c> on its province column
+	/// gives, which the table keeps no index of - read once for a reading of the record, as a province's page asks it.
+	/// </summary>
+	public ArraySegment<int> MovedTo(int province)
+	{
+		CPlaythroughTable moved = T("unit_moved");
+		if (_movedToStart is null || _movedToRows is null || _movedToCount != moved.Count)
+		{
+			// Counted, then placed: each province's rows side by side in one array, in the table's order.
+			int column = C(moved, "province");
+			int most = 0;
+			for (int row = 0; row < moved.Count; row++)
+			{
+				most = Math.Max(most, moved[row, column]);
+			}
+			var start = new int[most + 2];
+			for (int row = 0; row < moved.Count; row++)
+			{
+				if (moved[row, column] >= 0)
+				{
+					start[moved[row, column] + 1]++;
+				}
+			}
+			for (int p = 1; p < start.Length; p++)
+			{
+				start[p] += start[p - 1];
+			}
+			var rows = new int[start[^1]];
+			var next = (int[])start.Clone();
+			for (int row = 0; row < moved.Count; row++)
+			{
+				if (moved[row, column] >= 0)
+				{
+					rows[next[moved[row, column]]++] = row;
+				}
+			}
+			(_movedToStart, _movedToRows, _movedToCount) = (start, rows, moved.Count);
+		}
+		return province >= 0 && province + 1 < _movedToStart.Length
+			? new ArraySegment<int>(_movedToRows, _movedToStart[province], _movedToStart[province + 1] - _movedToStart[province])
+			: ArraySegment<int>.Empty;
+	}
 }

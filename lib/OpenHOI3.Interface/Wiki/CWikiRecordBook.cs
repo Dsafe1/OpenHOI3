@@ -46,9 +46,14 @@ public sealed class CWikiRecordBook
 	private CWikiBout Bout(int battle, int camp)
 	{
 		int victor = Victor(battle);
+		// A battle's end and whether it is over, asked once: a battle has a bout for each unit and commander in it.
+		if (!_ends.TryGetValue(battle, out var end))
+		{
+			_ends[battle] = end = (R.BattleEnd(battle), R.BattleOver(battle));
+		}
 		return new CWikiBout
 		{
-			Battle = battle, Camp = camp, Start = R.Eng(battle).Start, End = R.BattleEnd(battle), Over = R.BattleOver(battle),
+			Battle = battle, Camp = camp, Start = R.Eng(battle).Start, End = end.End, Over = end.Over,
 			Result = victor == 0 ? 0 : victor == camp ? 1 : -1,
 		};
 	}
@@ -70,7 +75,8 @@ public sealed class CWikiRecordBook
 			return;
 		}
 		CPlaythroughTable ended = R.T("battle_ended"), fought = R.T("battle_unit");
-		var ids = new SortedSet<int>();
+		// Gathered, then taken in the order of their ids.
+		var ids = new HashSet<int>();
 		foreach (string column in new[] { "attacker_leader", "defender_leader" })
 		{
 			int c = CWikiRecord.C(ended, column);
@@ -92,20 +98,22 @@ public sealed class CWikiRecordBook
 		}
 		// Each land engagement's camps' strength dealt and lost, summed once for every commander in it.
 		var sums = new Dictionary<(int Engagement, int Camp), (long Dealt, long Lost)>();
+		int battleColumn = CWikiRecord.C(fought, "battle"), sideColumn = CWikiRecord.C(fought, "side");
+		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
 		for (int row = 0; row < fought.Count; row++)
 		{
-			int engagement = fought[row, CWikiRecord.C(fought, "battle")];
+			int engagement = fought[row, battleColumn];
 			if (!R.IsEngagement(engagement) || R.Eng(engagement).Kind != ECombatKind.Land)
 			{
 				continue;
 			}
-			var key = (engagement, R.Camp(engagement, fought[row, CWikiRecord.C(fought, "side")]));
+			var key = (engagement, R.Camp(engagement, fought[row, sideColumn]));
 			(long dealt, long lost) = sums.GetValueOrDefault(key);
-			sums[key] = (dealt + fought[row, CWikiRecord.C(fought, "strength_dealt")], lost + fought[row, CWikiRecord.C(fought, "strength_lost")]);
+			sums[key] = (dealt + fought[row, dealtColumn], lost + fought[row, lostColumn]);
 		}
 		var leaders = new Dictionary<int, List<CWikiBout>>();
 		var leadersIn = new Dictionary<int, Dictionary<int, int>>();
-		foreach (int id in ids)
+		foreach (int id in ids.Order())
 		{
 			var bouts = new List<CWikiBout>();
 			foreach ((int battle, var b) in R.LeaderBattles(id))
@@ -177,14 +185,16 @@ public sealed class CWikiRecordBook
 		CPlaythroughTable fought = R.T("battle_unit");
 		var units = new Dictionary<int, Dictionary<int, CWikiBout>>();
 		var unitsIn = new Dictionary<int, Dictionary<int, int>>();
+		int battleColumn = CWikiRecord.C(fought, "battle"), unitColumn = CWikiRecord.C(fought, "unit"), sideColumn = CWikiRecord.C(fought, "side");
+		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
 		for (int row = 0; row < fought.Count; row++)
 		{
-			int engagement = fought[row, CWikiRecord.C(fought, "battle")];
+			int engagement = fought[row, battleColumn];
 			if (!R.IsEngagement(engagement))
 			{
 				continue;
 			}
-			int unit = fought[row, CWikiRecord.C(fought, "unit")];
+			int unit = fought[row, unitColumn];
 			int battle = R.BattleOf(engagement);
 			if (!units.TryGetValue(unit, out var mine))
 			{
@@ -192,17 +202,17 @@ public sealed class CWikiRecordBook
 			}
 			if (!mine.TryGetValue(battle, out CWikiBout? bout))
 			{
-				mine[battle] = bout = Bout(battle, R.Camp(engagement, fought[row, CWikiRecord.C(fought, "side")]));
+				mine[battle] = bout = Bout(battle, R.Camp(engagement, fought[row, sideColumn]));
 				if (!unitsIn.TryGetValue(battle, out var camps))
 				{
 					unitsIn[battle] = camps = new Dictionary<int, int>();
 				}
 				camps[unit] = bout.Camp;
 			}
-			bout.LostRaw += fought[row, CWikiRecord.C(fought, "strength_lost")];
+			bout.LostRaw += fought[row, lostColumn];
 			if (R.Eng(engagement).Kind == ECombatKind.Land)
 			{
-				bout.DealtRaw += fought[row, CWikiRecord.C(fought, "strength_dealt")];
+				bout.DealtRaw += fought[row, dealtColumn];
 			}
 		}
 		_unitsIn = unitsIn;
@@ -490,4 +500,7 @@ public sealed class CWikiRecordBook
 		var asked = string.CompareOrdinal(one, other) < 0 ? (one, other) : (other, one);
 		return _pairs.TryGetValue(asked, out var found) ? found : new List<(int, string)>();
 	}
+
+	/// <summary>Each battle's end and whether it is over, as its bouts take them.</summary>
+	private readonly Dictionary<int, (long End, bool Over)> _ends = new();
 }

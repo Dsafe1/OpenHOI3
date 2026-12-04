@@ -151,18 +151,20 @@ public static class CWikiProvinceHistory
 		{
 			Saw(created[row, CWikiRecord.C(created, "unit")], created.Hours[row]);
 		}
-		foreach (int row in moved.Where(CWikiRecord.C(moved, "province"), id))
+		int movedUnit = CWikiRecord.C(moved, "unit");
+		foreach (int row in r.MovedTo(id))
 		{
-			Saw(moved[row, CWikiRecord.C(moved, "unit")], moved.Hours[row]);
+			Saw(moved[row, movedUnit], moved.Hours[row]);
 		}
 		// The worst day: of the days units were lost there - destroyed, sunk, cut off; not merged or disbanded - the most.
 		var lostOn = new Dictionary<long, List<int>>();
+		int removedProvince = CWikiRecord.C(removed, "province"), removedReason = CWikiRecord.C(removed, "reason"), removedUnit = CWikiRecord.C(removed, "unit");
 		for (int row = 0; row < removed.Count; row++)
 		{
-			if (removed[row, CWikiRecord.C(removed, "province")] == id && CWikiCategories.IsLoss((EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")]))
+			if (removed[row, removedProvince] == id && CWikiCategories.IsLoss((EUnitRemoval)removed[row, removedReason]))
 			{
 				long day = removed.Hours[row] / CGameState.HoursPerDay;
-				(lostOn.TryGetValue(day, out var list) ? list : lostOn[day] = new()).Add(removed[row, CWikiRecord.C(removed, "unit")]);
+				(lostOn.TryGetValue(day, out var list) ? list : lostOn[day] = new()).Add(removed[row, removedUnit]);
 			}
 		}
 		var units = seen.Where(p => r.HeldAny(p.Key)).OrderBy(p => p.Value.First).ThenBy(p => p.Key).ToList();

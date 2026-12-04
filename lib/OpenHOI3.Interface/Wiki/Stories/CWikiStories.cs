@@ -42,7 +42,7 @@ public sealed class CWikiStories
 				var found = new Dictionary<CWikiStoryPattern, List<CWikiStory>>();
 				foreach (CWikiStoryPattern pattern in Patterns)
 				{
-					found[pattern] = pattern.Find(_r, Facts);
+					found[pattern] = Sifted(pattern);
 				}
 				_found = found;
 			}
@@ -83,8 +83,24 @@ public sealed class CWikiStories
 
 	/// <summary>The stories told on a page: those about it, of a pattern told on its subjects' pages.</summary>
 	public IEnumerable<CWikiStory> About(CWikiAddress page) =>
-		Stories.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page));
+		// Only the patterns told on their subjects' pages are sifted for it - the clean sweeps, the slowest, are not - in
+		// the order of all of them.
+		Patterns.Where(p => p.OnSubjectPages).SelectMany(Sifted)
+			.Concat((Mods ?? Enumerable.Empty<(CWikiStoryPattern, List<CWikiStory>)>()).SelectMany(p => p.Item2))
+			.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page));
 
 	/// <summary>The unusual battles, sifted on first asking (<see cref="CWikiUnusual"/>).</summary>
 	public List<(int Battle, List<CWikiRun> Words, int Of)> Unusual => _unusual ??= CWikiUnusual.Find(_r, Facts);
+
+	private readonly Dictionary<CWikiStoryPattern, List<CWikiStory>> _sifted = new();
+
+	/// <summary>One of the engine's patterns' stories, sifted on first asking - alone, where a page needs only some.</summary>
+	private List<CWikiStory> Sifted(CWikiStoryPattern pattern)
+	{
+		if (!_sifted.TryGetValue(pattern, out var stories))
+		{
+			_sifted[pattern] = stories = pattern.Find(_r, Facts);
+		}
+		return stories;
+	}
 }

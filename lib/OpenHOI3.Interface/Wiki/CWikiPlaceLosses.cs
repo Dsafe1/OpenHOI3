@@ -80,10 +80,26 @@ public static class CWikiPlaceLosses
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("unit_created"), removed = r.T("unit_removed");
 		var based = new List<(int Wing, long From, long To, long Days, bool Now)>();
+		int unitColumn = CWikiRecord.C(created, "unit"), kindColumn = CWikiRecord.C(created, "kind"), provinceColumn = CWikiRecord.C(created, "province");
+		// The units ever made or moved here: no road but theirs can come here, so no other is read.
+		CPlaythroughTable moved = r.T("unit_moved");
+		int movedUnit = CWikiRecord.C(moved, "unit");
+		var cameHere = new HashSet<int>();
+		foreach (int row in r.MovedTo(province))
+		{
+			cameHere.Add(moved[row, movedUnit]);
+		}
 		for (int row = 0; row < created.Count; row++)
 		{
-			int wing = created[row, CWikiRecord.C(created, "unit")];
-			if ((EUnitKind)created[row, CWikiRecord.C(created, "kind")] != EUnitKind.Air || !r.HeldAny(wing))
+			if (created[row, provinceColumn] == province)
+			{
+				cameHere.Add(created[row, unitColumn]);
+			}
+		}
+		for (int row = 0; row < created.Count; row++)
+		{
+			int wing = created[row, unitColumn];
+			if ((EUnitKind)created[row, kindColumn] != EUnitKind.Air || !cameHere.Contains(wing) || !r.HeldAny(wing))
 			{
 				continue;
 			}

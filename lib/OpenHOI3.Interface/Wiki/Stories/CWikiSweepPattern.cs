@@ -33,6 +33,11 @@ public sealed class CWikiSweepPattern : CWikiStoryPattern
 		var found = new List<CWikiStory>();
 		foreach (int winner in book.Leaders().OrderBy(l => l))
 		{
+			// One who won fewer battles than a sweep's meetings has none: his opponents are not counted.
+			if (book.LeaderBouts(winner).Count(b => b.Result > 0) < LeastMeetings)
+			{
+				continue;
+			}
 			string id = winner.ToString(CultureInfo.InvariantCulture);
 			foreach (CWikiRival o in CWikiRivals.Opponents(book, 'L', id).Where(o => o.Met >= LeastMeetings && o.Won == o.Met))
 			{
