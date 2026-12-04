@@ -101,7 +101,7 @@ public static class CWikiMobilisationPage
 		{
 			var (tag, reached, war) = first[0];
 			long day = reached[mark]!.Value;
-			lead.AddRange(w.Runs("WIKI_MOBILISATION_FIRST", "$C$ was the first to reach it in this playthrough, on $DATE$$WAR$. ", ("C", Prose(r, tag)), ("DATE", Plain(w.Date(day))),
+			lead.AddRange(w.Runs("WIKI_MOBILISATION_FIRST", "$C$ was the first to reach it in this playthrough, on $DATE$$WAR$. ", ("C", Capitalised(Prose(r, tag))), ("DATE", Plain(w.Date(day))),
 				("WAR", Plain(Against(w, day, war, prose: true)))));
 			// Before its first war, at war, or never at war at all - three counts, not the last counted as the first. Where the
 			// day is not known for some, the whole is "at least".

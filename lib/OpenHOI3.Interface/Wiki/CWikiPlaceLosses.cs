@@ -42,9 +42,9 @@ public static class CWikiPlaceLosses
 				("R", w.Counted(zone.Raids, "WIKI_N_RAIDS", "raid", "raids"))));
 		}
 		said.AddRange(Plain(zone.Warships + zone.Convoy == 1
-			? w.Text("WIKI_SEA_LOSSES_LEAD_ONE", "One ship has gone down in this sea zone: $PARTS$. ", ("PARTS", string.Join(w.Text("WIKI_LIST_AND", " and "), parts)))
+			? w.Text("WIKI_SEA_LOSSES_LEAD_ONE", "One ship has gone down in this sea zone: $PARTS$. ", ("PARTS", w.And(parts)))
 			: w.Text("WIKI_SEA_LOSSES_LEAD", "$N$ have gone down in this sea zone: $PARTS$. ", ("N", CWikiWords.Capital(w.Counted(zone.Warships + zone.Convoy, "WIKI_N_SHIPS", "ship", "ships"))),
-				("PARTS", string.Join(w.Text("WIKI_LIST_AND", " and "), parts)))));
+				("PARTS", w.And(parts)))));
 		said.AddRange(w.Runs("WIKI_SEA_LOSSES_RANK", "It ranks $RANK$ among the sea zones by ships sunk.", ("RANK", new List<CWikiRun>
 			{ new(w.Ordinal(rank + 1).ToLowerInvariant(), new CWikiAddress(EWikiKind.List, "sea-zones-by-ships-sunk")) })));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LOSSES_AT_SEA", "Losses at sea"));
@@ -146,10 +146,15 @@ public static class CWikiPlaceLosses
 		}
 		int here = based.Count(b => b.Now);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_AIRFIELD", "Airfield"));
-		section.Text(Plain(here > 0
-			? w.Text("WIKI_AIRFIELD_LEAD_NOW", "$N$ have been based here in the playthrough; $M$ still are.", ("N", CWikiWords.Capital(w.Counted(based.Count, "WIKI_N_AIR_WINGS", "air wing", "air wings"))),
-				("M", w.Count(here)))
-			: w.Text("WIKI_AIRFIELD_LEAD", "$N$ have been based here in the playthrough.", ("N", CWikiWords.Capital(w.Counted(based.Count, "WIKI_N_AIR_WINGS", "air wing", "air wings"))))));
+		// One wing "has been" and "still is"; a phrase for each count of one, as the verbs agree.
+		string n = CWikiWords.Capital(w.Counted(based.Count, "WIKI_N_AIR_WINGS", "air wing", "air wings"));
+		section.Text(Plain(based.Count == 1
+			? here > 0
+				? w.Text("WIKI_AIRFIELD_LEAD_ONE_NOW", "$N$ has been based here in the playthrough, and it still is.", ("N", n))
+				: w.Text("WIKI_AIRFIELD_LEAD_ONE", "$N$ has been based here in the playthrough.", ("N", n))
+			: here == 1 ? w.Text("WIKI_AIRFIELD_LEAD_NOW_ONE", "$N$ have been based here in the playthrough; one still is.", ("N", n))
+			: here > 0 ? w.Text("WIKI_AIRFIELD_LEAD_NOW", "$N$ have been based here in the playthrough; $M$ still are.", ("N", n), ("M", w.Count(here)))
+			: w.Text("WIKI_AIRFIELD_LEAD", "$N$ have been based here in the playthrough.", ("N", n))));
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_AIRFIELD",
 			"Each air wing that stood here a day or more at a time, as a wing's page counts its bases - its flights through on missions left out - with when it first came, last left and its days here in all.") });
 		page.Sections.Add(section);

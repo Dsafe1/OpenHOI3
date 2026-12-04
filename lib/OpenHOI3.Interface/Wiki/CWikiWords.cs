@@ -184,6 +184,22 @@ public sealed class CWikiWords
 	/// <summary>A text with its first letter a capital, for the start of a sentence.</summary>
 	public static string Capital(string text) => text.Length > 0 ? char.ToUpperInvariant(text[0]) + text[1..] : text;
 
+	/// <summary>Words in a list: "A", "A and B", "A, B and C" - a comma between all but the last two, never "A and B and C".</summary>
+	public string And(IEnumerable<string> items)
+	{
+		var all = items as IReadOnlyList<string> ?? new List<string>(items);
+		if (all.Count <= 1)
+		{
+			return all.Count == 0 ? "" : all[0];
+		}
+		var text = new System.Text.StringBuilder();
+		for (int i = 0; i < all.Count; i++)
+		{
+			text.Append(i == 0 ? "" : i == all.Count - 1 ? Text("WIKI_LIST_AND", " and ") : ", ").Append(all[i]);
+		}
+		return text.ToString();
+	}
+
 	/// <summary>The article before a word in English: "an" before a vowel's sound as its first letter shows it, else "a".</summary>
 	public string A(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? Text("WIKI_AN", "an") : Text("WIKI_A", "a");
 

@@ -197,8 +197,7 @@ public static class CWikiOobPage
 		{
 			parts.Add(w.Counted(wings, "WIKI_N_AIR_WINGS", "air wing", "air wings"));
 		}
-		return parts.Count == 0 ? "" : parts.Count == 1 ? parts[0]
-			: string.Join(", ", parts.Take(parts.Count - 1)) + w.Text("WIKI_LIST_AND", " and ") + parts[^1];
+		return w.And(parts);
 	}
 
 	/// <summary>

@@ -48,9 +48,12 @@ public static class CWikiComparePage
 		int removed = ops.Count(o => o.Change < 0), added = ops.Count(o => o.Change > 0);
 		var older = new List<CWikiRun> { new(w.Date(fromHour), before.Address) };
 		var newer = new List<CWikiRun> { new(toDay >= today.DayNumber ? w.Text("WIKI_COMPARE_NOW", "today") : w.Date(toHour), after.Address) };
-		page.Lead.AddRange(w.Runs("WIKI_COMPARE_LEAD", "The page $PAGE$ as it read on $FROM$, against $TO$: $REMOVED$ it had are gone, and $ADDED$ are new.",
-			("PAGE", new List<CWikiRun> { new(name, after.Address) }), ("FROM", older), ("TO", newer),
-			("REMOVED", Plain(w.Counted(removed, "WIKI_N_LINES", "line", "lines", none: true))), ("ADDED", Plain(w.Counted(added, "WIKI_N_LINES", "line", "lines", none: true)))));
+		// "one line it had is gone", "two lines it had are gone": the verb as the count asks.
+		string lost = w.Counted(removed, "WIKI_N_LINES", "line", "lines", none: true), news = w.Counted(added, "WIKI_N_LINES", "line", "lines", none: true);
+		string goneText = removed == 1 ? w.Text("WIKI_COMPARE_GONE_ONE", "$N$ it had is gone", ("N", lost)) : w.Text("WIKI_COMPARE_GONE", "$N$ it had are gone", ("N", lost));
+		string newText = added == 1 ? w.Text("WIKI_COMPARE_NEW_ONE", "$N$ is new", ("N", news)) : w.Text("WIKI_COMPARE_NEW", "$N$ are new", ("N", news));
+		page.Lead.AddRange(w.Runs("WIKI_COMPARE_LEAD_PARTS", "The page $PAGE$ as it read on $FROM$, against $TO$: $GONE$, and $NEW$.",
+			("PAGE", new List<CWikiRun> { new(name, after.Address) }), ("FROM", older), ("TO", newer), ("GONE", Plain(goneText)), ("NEW", Plain(newText))));
 		if (removed + added == 0)
 		{
 			page.Lead.AddRange(Plain(" " + w.Text("WIKI_COMPARE_SAME", "The two read the same.")));

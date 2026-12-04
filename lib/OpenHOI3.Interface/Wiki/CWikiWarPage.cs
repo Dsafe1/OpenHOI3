@@ -398,8 +398,7 @@ public static class CWikiWarPage
 		: w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men)));
 
 	/// <summary>Words in a list: "A, B and C".</summary>
-	public static string AndList(CWikiWords w, IReadOnlyList<string> items) => items.Count <= 1 ? string.Concat(items)
-		: string.Join(", ", items.Take(items.Count - 1)) + w.Text("WIKI_LIST_AND", " and ") + items[^1];
+	public static string AndList(CWikiWords w, IReadOnlyList<string> items) => w.And(items);
 
 	/// <summary>
 	/// Battles counted by where they were fought, only the places there were any: "two battles on land", "23 battles, 16 of

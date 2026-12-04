@@ -99,7 +99,7 @@ public static class CWikiVersusPage
 		page.Lead.Add(CWikiRun.Plain(" "));
 		page.Lead.AddRange(w.Runs("WIKI_VERSUS_RESULT", "Of these, $A$ won $W$ and $B$ $L$$REST$.", ("A", A), ("B", B),
 			("W", Plain(w.CountNone(won))), ("L", Plain(w.CountNone(lost))),
-			("REST", Plain(parts.Count == 0 ? "" : "; " + string.Join(w.Text("WIKI_LIST_AND", " and "), parts)))));
+			("REST", Plain(parts.Count == 0 ? "" : "; " + w.And(parts)))));
 
 		bool kinds = met.Select(x => r.Eng(x.Battle).Kind).Distinct().Count() > 1;
 		var table = new CWikiTable { Sortable = true, Cap = 15 };

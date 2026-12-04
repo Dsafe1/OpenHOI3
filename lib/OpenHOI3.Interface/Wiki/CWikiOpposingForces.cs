@@ -138,8 +138,8 @@ public static class CWikiOpposingForces
 		string a = Camp(1), b = Camp(2);
 		if (a == b)
 		{
-			a = string.Join(w.Text("WIKI_LIST_AND", " and "), r.CampCountries(battle, 1).Select(r.Country).Distinct());
-			b = string.Join(w.Text("WIKI_LIST_AND", " and "), r.CampCountries(battle, 2).Select(r.Country).Distinct());
+			a = w.And(r.CampCountries(battle, 1).Select(r.Country).Distinct());
+			b = w.And(r.CampCountries(battle, 2).Select(r.Country).Distinct());
 		}
 		var table = new CWikiTable();
 		table.Columns.Add((a, false));

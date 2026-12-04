@@ -768,7 +768,7 @@ public sealed class CWikiPaperWriter
 		}
 		var body = Dateline("", s.Hour);
 		body.AddRange(P(_w.Text("WIKI_PAPER_CONVOY_BODY", "$R$ raiders sank $SHIPS$ of $C$ convoys in the week to $DATE$.", ("R", CWikiWords.Capital(_r.Adjective(raider))),
-			("SHIPS", string.Join(_w.Text("WIKI_LIST_AND", " and "), parts)), ("C", _r.Adjective(convoy)), ("DATE", Day(_issue.To - 1)))));
+			("SHIPS", _w.And(parts)), ("C", _r.Adjective(convoy)), ("DATE", Day(_issue.To - 1)))));
 		// Who sank them: the one raider that did, or the one that sank most where several did.
 		var byUnit = s.Rows.GroupBy(row => raids[row, C("unit")]).Select(g => (Unit: g.Key, Sunk: g.Sum(row => (long)CWikiPaperDesk.SunkIn(raids, row))))
 			.Where(x => x.Sunk > 0).OrderByDescending(x => x.Sunk).ThenBy(x => x.Unit).ToList();

@@ -161,9 +161,10 @@ public static class CWikiUnitPage
 		}
 		if (dealt && inflictedShown > 0)
 		{
+			// On land, as the lead says it: the ratio is against its losses on land, not in all its battles.
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INFLICTED", "Inflicted"), Value = Plain(CWikiWords.Capital(r.Ratio(inflictedShown, landLost) is { } ratio
-				? w.Text("WIKI_INFLICTED_RATIO", "$N$, $RATIO$", ("N", CWikiWarPage.MenText(w, inflictedShown)), ("RATIO", ratio))
-				: CWikiWarPage.MenText(w, inflictedShown))) });
+				? w.Text("WIKI_INFLICTED_RATIO_LAND", "$N$ on land, $RATIO$ there", ("N", CWikiWarPage.MenText(w, inflictedShown)), ("RATIO", ratio))
+				: w.Text("WIKI_INFLICTED_LAND", "$N$ on land", ("N", CWikiWarPage.MenText(w, inflictedShown))))) });
 		}
 
 		string adjective = r.Adjective(owner);
@@ -242,7 +243,7 @@ public static class CWikiUnitPage
 		string began = atStart
 			? w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
 			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(madeAt)), ("PLACE", place));
-		string list = types.Count == 0 ? "" : string.Join(", ", types.Take(types.Count - 1)) + (types.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + types[^1];
+		string list = w.And(types);
 		// Made up of what it was made with; where brigades came later - made in it after its first day, or moved in - what it
 		// held over its service.
 		bool changed = served.Count > brigades.Where(CWikiRecord.C(brigades, "unit"), id, 0, madeAt + OpenHOI3.Sim.CGameState.HoursPerDay).Count;
@@ -652,8 +653,7 @@ public static class CWikiUnitPage
 	public static bool Passing(CWikiRecord r, long from, long to) => to >= 0 && r.AtStart(from) && to < r.Began + 7 * OpenHOI3.Sim.CGameState.HoursPerDay;
 
 	/// <summary>Phrases as English lists them: "a", "a and b", "a, b and c".</summary>
-	private static string ListOf(CWikiWords w, List<string> parts) => parts.Count == 0 ? ""
-		: string.Join(", ", parts.Take(parts.Count - 1)) + (parts.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + parts[^1];
+	private static string ListOf(CWikiWords w, List<string> parts) => w.And(parts);
 
 	/// <summary>
 	/// The different enemy ships a unit's fire hit (<c>ship_hit</c>, from 2026-12-04): each ship once, however often and in
@@ -803,7 +803,7 @@ public static class CWikiUnitPage
 			ECombatKind.Naval => w.Counted(g.Count(), "WIKI_N_SEA_BATTLES", "battle at sea", "battles at sea"),
 			_ => w.Counted(g.Count(), "WIKI_N_LAND_BATTLES", "battle on land", "battles on land"),
 		}).ToList();
-		string list = string.Join(", ", parts.Take(parts.Count - 1)) + (parts.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + parts[^1];
+		string list = w.And(parts);
 		return parts.Count == 1
 			? w.Text("WIKI_WING_FLEW_ONE_KIND", "It flew in $LIST$. ", ("LIST", list))
 			: w.Text("WIKI_WING_FLEW", "It flew in $N$: $LIST$. ", ("N", w.Counted(all.Count, "WIKI_N_BATTLES", "battle", "battles")), ("LIST", list));
@@ -967,7 +967,7 @@ public static class CWikiUnitPage
 		string now = r.UnitName(id);
 		var former = names.Where(n => n.Name != now).Select(n => w.Text("WIKI_FORMER_NAME", "the $NAME$ (until $DATE$)", ("NAME", n.Name), ("DATE", w.Date(n.Until)))).ToList();
 		return former.Count == 0 ? "" : w.Text("WIKI_UNIT_FORMERLY", "It was formerly $LIST$. ",
-			("LIST", string.Join(", ", former.Take(former.Count - 1)) + (former.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + former[^1]));
+			("LIST", w.And(former)));
 	}
 
 	/// <summary>
@@ -1249,7 +1249,7 @@ public static class CWikiUnitPage
 			figures.Add(w.Text("WIKI_COMMAND_COSTING", "costing the enemy $N$", ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men"))));
 		}
 		section.Text(Plain(w.Text("WIKI_COMMAND_FOUGHT_LAND", "Under its command $D$ $VERB$ $B$ on land$FIGURES$.", ("D", d), ("VERB", verb), ("B", b),
-			("FIGURES", figures.Count == 0 ? "" : ", " + string.Join(w.Text("WIKI_LIST_AND", " and "), figures)))));
+			("FIGURES", figures.Count == 0 ? "" : ", " + w.And(figures)))));
 		const int Most = 100;
 		var largest = byBattle.OrderByDescending(p => r.LandMenLost(p.Key)).ThenBy(p => p.Key).Take(Most).ToList();
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
@@ -1769,7 +1769,7 @@ public static class CWikiUnitPage
 		if (counted.Count > 0)
 		{
 			var most = counted.Take(3).Select(g => w.Text("WIKI_MISSION_TIMES", "$NAME$ ($N$)", ("NAME", g.Key.ToLowerInvariant()), ("N", CWikiWords.Figure(g.Count())))).ToList();
-			string list = string.Join(", ", most.Take(most.Count - 1)) + (most.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + most[^1];
+			string list = w.And(most);
 			int all = counted.Sum(g => g.Count());
 			string named = counted[0].Key.ToLowerInvariant();
 			section.Text(Plain(all == 1 ? w.Text("WIKI_MISSIONS_ONE", "It was sent on one mission, $NAME$.", ("NAME", named))

@@ -114,7 +114,7 @@ public static class CWikiShipPage
 			("N", w.Counted(kills.Count, "WIKI_N_SHIPS", "ship", "ships"))) : "";
 		if (took.Length + sank.Length > 0)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_DID", "It $WHAT$. ", ("WHAT", string.Join(w.Text("WIKI_LIST_AND", " and "), new[] { took, sank }.Where(x => x.Length > 0))))));
+			page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_DID", "It $WHAT$. ", ("WHAT", w.And(new[] { took, sank }.Where(x => x.Length > 0))))));
 		}
 		if (lost >= 0)
 		{

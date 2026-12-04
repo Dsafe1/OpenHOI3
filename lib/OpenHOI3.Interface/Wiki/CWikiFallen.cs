@@ -395,7 +395,7 @@ public sealed class CWikiFallen
 		Part(EWikiLossKind.Division, "WIKI_N_DIVISIONS", "division", "divisions");
 		Part(EWikiLossKind.AirWing, "WIKI_N_AIR_WINGS", "air wing", "air wings");
 		Part(EWikiLossKind.Ship, "WIKI_N_SHIPS", "ship", "ships");
-		return parts.Count == 0 ? "" : string.Join(", ", parts.Take(parts.Count - 1)) + (parts.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + parts[^1];
+		return w.And(parts);
 	}
 
 	/// <summary>The note under a table of losses: what each column is from, and the rules that tie a loss to a battle and a war.</summary>

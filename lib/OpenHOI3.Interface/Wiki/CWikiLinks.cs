@@ -41,6 +41,16 @@ public static class CWikiLinks
 			? new List<CWikiRun> { CWikiRun.Plain(r.Words.Text("WIKI_THE", "the") + " "), new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) }
 			: new List<CWikiRun> { new CWikiRun(r.Country(tag), new CWikiAddress(EWikiKind.Country, tag)) };
 
+	/// <summary>Runs that begin a sentence, their first letter a capital: "The Spanish Republic was the first".</summary>
+	public static List<CWikiRun> Capitalised(List<CWikiRun> runs)
+	{
+		if (runs.Count > 0)
+		{
+			runs[0] = runs[0] with { Text = CWikiWords.Capital(runs[0].Text) };
+		}
+		return runs;
+	}
+
 	public static List<CWikiRun> Plain(string text) => new() { CWikiRun.Plain(text) };
 
 	public static List<CWikiRun> Bold(string text) => new() { new CWikiRun(text, Bold: true) };

@@ -106,7 +106,7 @@ public static class CWikiBattlePage
 			{
 				parts.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(air))));
 			}
-			return parts.Count == 0 ? w.Text("WIKI_NOTHING", "nothing") : string.Join(w.Text("WIKI_LIST_AND", " and "), parts);
+			return parts.Count == 0 ? w.Text("WIKI_NOTHING", "nothing") : w.And(parts);
 		}
 		// A camp's losses as one figure, in the battle's own terms: men on land and under ground attack, ships sunk at sea and
 		// in attacks on shipping, air strength in the air.

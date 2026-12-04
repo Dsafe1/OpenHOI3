@@ -95,10 +95,21 @@ public static class CWikiShipwrecksPage
 		}
 		if (escorts + transports > 0)
 		{
-			page.Lead.AddRange(Plain(" " + w.Text("WIKI_SHIPWRECKS_CONVOYS",
-				"Raids on convoys sank another $N$ in the month - $E$ and $T$, in $R$; the game counts these and does not name them, so they are not listed.",
-				("N", w.Counted(escorts + transports, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships")), ("E", w.Counted(escorts, "WIKI_N_ESCORTS", "escort", "escorts")),
-				("T", w.Counted(transports, "WIKI_N_TRANSPORTS", "transport", "transports")), ("R", w.Counted(struck, "WIKI_N_RAIDS", "raid", "raids")))));
+			// "Another" only after warships sunk; a kind none of which was sunk is left out.
+			var kinds = new List<string>();
+			if (escorts > 0)
+			{
+				kinds.Add(w.Counted(escorts, "WIKI_N_ESCORTS", "escort", "escorts"));
+			}
+			if (transports > 0)
+			{
+				kinds.Add(w.Counted(transports, "WIKI_N_TRANSPORTS", "transport", "transports"));
+			}
+			page.Lead.AddRange(Plain(" " + w.Text(sunk.Count > 0 ? "WIKI_SHIPWRECKS_CONVOYS_MORE" : "WIKI_SHIPWRECKS_CONVOYS_ONLY", sunk.Count > 0
+					? "Raids on convoys sank another $N$ in the month - $KINDS$, in $R$; the game counts such ships and does not name them, so they are not listed."
+					: "Raids on convoys sank $N$ in the month - $KINDS$, in $R$; the game counts such ships and does not name them, so they are not listed.",
+				("N", w.Counted(escorts + transports, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships")), ("KINDS", w.And(kinds)),
+				("R", w.Counted(struck, "WIKI_N_RAIDS", "raid", "raids")))));
 		}
 
 		foreach (var day in sunk.GroupBy(l => l.Hour / OpenHOI3.Sim.CGameState.HoursPerDay))

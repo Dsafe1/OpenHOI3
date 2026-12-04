@@ -145,7 +145,8 @@ public class WikiContentTests
 
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, "1"))!;
 		Assert.Contains("It fought in 20 battles, losing 1,000 men in them. On land it cost the enemy 4,000 men, 4 times what it lost there.", Says(page.Lead));
-		Assert.Equal("4,000 men, 4 times what it lost", Info(page, "Inflicted"));
+		// On land, as the lead says it: the ratio is against its land losses.
+		Assert.Equal("4,000 men on land, 4 times what it lost there", Info(page, "Inflicted"));
 		CWikiBlock block = page.Sections.Single(s => s.Heading == "Battles").Blocks.Single();
 		CWikiTable battles = block.Table!;
 		Assert.Equal(new[] { "Battle", "Dates", "Side", "Result", "Inflicted", "Men lost" }, battles.Columns.Select(c => c.Header));

@@ -77,7 +77,7 @@ public static class CWikiSkyOverBattle
 			parts.Add(w.Counted(attacks, "WIKI_N_TROOP_ATTACKS", "attack on troops", "attacks on troops"));
 		}
 		string place = r.Province(first.Province);
-		string fought = string.Join(w.Text("WIKI_LIST_AND", " and "), parts);
+		string fought = w.And(parts);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_IN_THE_AIR", "In the air"));
 		section.Text(Plain(wings.Count > 0
 			? w.Text(r.BattleOver(battle) ? "WIKI_SKY_LEAD" : "WIKI_SKY_LEAD_NOW", r.BattleOver(battle)
