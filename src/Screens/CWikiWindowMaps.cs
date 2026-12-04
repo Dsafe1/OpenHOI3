@@ -94,12 +94,10 @@ public sealed partial class CWikiWindow
 				Widgets.Image(picture, size);
 			}
 			draw.AddRect(at, at + size, edge);
-			// Its caption under it, centred.
+			// Its caption under it, centred, marked where find found it.
 			float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(frame.Caption).X);
 			ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, frameHeight + 4));
-			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
-			Coloured(Muted, frame.Caption);
-			ImGui.PopTextWrapPos();
+			DrawRuns(PlainText(frame, frame.Caption), (frameWidth + captionWide) / 2, holder: frame, @in: EWikiFindIn.Caption);
 			y = ImGui.GetCursorScreenPos().Y + 10 * Em;
 		}
 		ImGui.PopID();
@@ -279,9 +277,8 @@ public sealed partial class CWikiWindow
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
 		if (moment.Caption.Length > 0)
 		{
-			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
-			Coloured(Muted, moment.Caption);
-			ImGui.PopTextWrapPos();
+			// Held by its scene where find found it: its moment may be a strip's too.
+			DrawRuns(PlainText(scene, moment.Caption), width, holder: scene, @in: EWikiFindIn.Caption);
 		}
 		DrawMapLegend(scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), width);
 		ImGui.Spacing();
@@ -329,6 +326,29 @@ public sealed partial class CWikiWindow
 					Navigate(link, remember: true);
 				}
 			}
+		}
+	}
+
+	/// <summary>Each slider's moment's caption as one bold run, made once, to be drawn and marked as runs are.</summary>
+	private readonly ConditionalWeakTable<CWikiMapMoment, List<CWikiRun>> _boldCaptions = new();
+
+	/// <summary>
+	/// The item just drawn - a slider's bar, a switch's button - marked behind as a whole where find found something in a
+	/// text of a part it shows that cannot be marked word by word, a step's name; noted for the scroll where it is the one
+	/// gone to.
+	/// </summary>
+	private void MarkItem(object holder, EWikiFindIn @in)
+	{
+		if (Marks(holder, @in) is not { } marks)
+		{
+			return;
+		}
+		bool current = marks.Any(m => m.Current);
+		Vec2 min = ImGui.GetItemRectMin(), max = ImGui.GetItemRectMax();
+		ImGui.GetWindowDrawList().AddRectFilled(min, max, current ? CurrentInk : FoundInk, 2f);
+		if (current)
+		{
+			_matchY = min.Y - _pageScreenTop;
 		}
 	}
 
@@ -387,11 +407,15 @@ public sealed partial class CWikiWindow
 		}
 		CWikiMapMoment moment = scene.Moments[index];
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
-		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
-		PushFont(EWikiFont.Bold);
-		ImGui.TextUnformatted(moment.Caption.Length > 0 ? moment.Caption : " ");
-		ImGui.PopFont();
-		ImGui.PopTextWrapPos();
+		if (moment.Caption.Length > 0)
+		{
+			// In bold, marked where find found it.
+			DrawRuns(_boldCaptions.GetValue(moment, m => new List<CWikiRun> { new(m.Caption, Bold: true) }), frameWidth, holder: moment, @in: EWikiFindIn.Caption);
+		}
+		else
+		{
+			ImGui.TextUnformatted(" ");
+		}
 		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
@@ -436,7 +460,9 @@ public sealed partial class CWikiWindow
 		int chosen = index + 1;
 		// The moment's name on the bar where each has one, a mod's '%' written as itself.
 		string shown = named ? moment.Name.Replace("%", "%%", StringComparison.Ordinal) + $"  ·  %d / {count}" : $"%d / {count}";
-		if (ImGui.SliderInt("##step", ref chosen, 1, count, shown))
+		bool changed = ImGui.SliderInt("##step", ref chosen, 1, count, shown);
+		MarkItem(moment, EWikiFindIn.StepName);
+		if (changed)
 		{
 			index = Math.Clamp(chosen - 1, 0, count - 1);
 			playing = false;
@@ -498,6 +524,7 @@ public sealed partial class CWikiWindow
 			{
 				ImGui.PopStyleColor();
 			}
+			MarkItem(each, EWikiFindIn.StepName);
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNormal) && each.Caption.Length > 0)
 			{
 				Tooltip(each.Caption);
@@ -513,12 +540,10 @@ public sealed partial class CWikiWindow
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, _gameBusy(), key: scene);
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
-		// Its caption under it, centred, as a strip's.
+		// Its caption under it, centred, as a strip's, marked where find found it.
 		float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(moment.Caption).X);
 		ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, size.Y + 4));
-		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
-		Coloured(Muted, moment.Caption);
-		ImGui.PopTextWrapPos();
+		DrawRuns(PlainText(moment, moment.Caption), (frameWidth + captionWide) / 2, holder: moment, @in: EWikiFindIn.Caption);
 		ImGui.PopID();
 		state.Value = (index, false, 0);
 		ImGui.SetCursorScreenPos(new Vec2(at.X, ImGui.GetCursorScreenPos().Y + 4 * Em));
@@ -561,9 +586,7 @@ public sealed partial class CWikiWindow
 			DrawMapFrame(scene, frame.Moment!, mode, size, busy);
 			ImGui.GetWindowDrawList().AddRect(at, at + size, edge);
 			ImGui.SetCursorScreenPos(at + new Vec2(0, size.Y + 4));
-			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
-			Coloured(Muted, frame.Caption);
-			ImGui.PopTextWrapPos();
+			DrawRuns(PlainText(frame, frame.Caption), frameWidth, holder: frame, @in: EWikiFindIn.Caption);
 			bottom = Math.Max(bottom, ImGui.GetCursorScreenPos().Y);
 		}
 		ImGui.PopID();

@@ -98,12 +98,22 @@ public sealed partial class CWikiWindow
 		_matchedPage = null;
 	}
 
+	/// <summary>The places found again where find is open: the tables drawn as galleries, or no longer, read as now drawn.</summary>
+	private void RefindShown()
+	{
+		if (_finding)
+		{
+			Refind(go: false);
+		}
+	}
+
 	/// <summary>The places found on the page shown, again: as the text changes, going to the first; as the page changes, staying.</summary>
 	private void Refind(bool go)
 	{
 		CWikiPage? page = Tab.Page;
 		_matchedPage = page;
-		_matches = page is null ? new() : CWikiFind.Find(page, _findText);
+		// A table drawn as its gallery read as its boxes show it.
+		_matches = page is null ? new() : CWikiFind.Find(page, _findText, _galleries);
 		_matchesAt = new Dictionary<(object Holder, EWikiFindIn In), List<int>>(EqualityComparer<(object Holder, EWikiFindIn In)>.Create(
 			(a, b) => ReferenceEquals(a.Holder, b.Holder) && a.In == b.In, k => HashCode.Combine(RuntimeHelpers.GetHashCode(k.Holder), k.In)));
 		for (int i = 0; i < _matches.Count; i++)
@@ -144,6 +154,15 @@ public sealed partial class CWikiWindow
 		_drawing = page;
 		foreach (object part in match.Opens)
 		{
+			if (part is CWikiMapScene scene)
+			{
+				// A map shown a moment at a time stepped to the moment found, and stopped.
+				if (match.Holder is CWikiMapMoment moment && scene.Moments.IndexOf(moment) is >= 0 and int index)
+				{
+					_sliders.GetValue(scene, _ => new((0, false, 0))).Value = (index, false, 0);
+				}
+				continue;
+			}
 			string key = PartKey(part);
 			switch (part)
 			{

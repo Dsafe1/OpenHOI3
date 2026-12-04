@@ -228,6 +228,33 @@ public class WikiGalleryTests
 	}
 
 	[Fact]
+	public void Find_in_page_over_galleries_finds_a_boxs_own_lines_in_the_order_the_boxes_are_shown()
+	{
+		(CGameState state, CWiki wiki) = World();
+		CWikiPage page = Page(state, wiki, "wiki://country/GER");
+		CWikiTable government = Table(page, "Government");
+		int todt = RowOf(government, "Armament Minister");
+		List<CWikiRun> ideology = government.Gallery!.Boxes[todt].Lines[1].Runs!;
+		// The minister's party, "Since 1 Mar 1938 · N days": words of the box's own, found only where the window draws boxes.
+		Assert.DoesNotContain(CWikiFind.Find(page, "National Socialist"), m => ReferenceEquals(m.Holder, ideology));
+		Assert.Contains(CWikiFind.Find(page, "National Socialist", galleries: true), m => ReferenceEquals(m.Holder, ideology) && m.Row == todt);
+		Assert.NotEmpty(CWikiFind.Find(page, "Since 1 Mar 1938", galleries: true));
+
+		// Box by box in the order shown - the head of government's of 1939 last - not the table's.
+		var since = CWikiFind.Find(page, "Since", galleries: true).Where(m => m.Row >= 0 && m.Opens.Count > 0 && ReferenceEquals(m.Opens[^1], government))
+			.Select(m => m.Row).Distinct();
+		Assert.Equal(government.Gallery.Shown(government), since);
+		Assert.NotEqual(Enumerable.Range(0, government.Rows.Count), since);
+
+		// A law's box: what it replaced, and how often the group changed.
+		CWikiTable laws = Table(page, "Laws");
+		int economy = RowOf(laws, "Economic Laws");
+		Assert.Contains(CWikiFind.Find(page, "Before: War Economy", galleries: true), m => m.Row == economy);
+		Assert.Contains(CWikiFind.Find(page, "changed twice", galleries: true), m => m.Row == economy);
+		Assert.DoesNotContain(CWikiFind.Find(page, "changed twice"), m => m.Row == economy);
+	}
+
+	[Fact]
 	public void A_row_of_boxes_holds_as_many_as_fit_in_the_width_at_its_top_and_is_centred_in_it()
 	{
 		const float box = CWikiGallery.BoxWidth, gap = CWikiGallery.Gap;

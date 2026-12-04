@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
+using OpenHOI3.Interface.Wiki.Maps;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -10,14 +12,21 @@ namespace OpenHOI3.Interface.Wiki;
 /// draws it - the title, the line under it, the infobox, the lead, the sections, the statistics - every text a reader
 /// can open included, whatever is open now: a fold's blocks, a capped table's, list's or timeline's rest, an event's
 /// text, the text behind a "[?]" (a hint's match is in <see cref="EWikiFindIn.Hint"/>, its holder the section, block or
-/// run, which the window pins open to show it). Case and accents aside, as the search folds them (<see cref="CWiki.Fold"/>): "lodz" finds "Łódź". And the
+/// run, which the window pins open to show it), a map's captions and the names of a slider's steps (going to one steps the
+/// map to its moment), and a table shown as a gallery read as its boxes show it, their own lines too. Case and accents
+/// aside, as the search folds them (<see cref="CWiki.Fold"/>): "lodz" finds "Łódź". And the
 /// parts of a page that open and shut, each numbered in that order (<see cref="Parts"/>), which the window keeps what
 /// is open by, so that a part keeps its number however much else is open and when the page is made again.
 /// </summary>
 public static class CWikiFind
 {
-	/// <summary>Every place <paramref name="text"/> stands on the page, in its order; none for a text of spaces.</summary>
-	public static List<CWikiFindMatch> Find(CWikiPage page, string text)
+	/// <summary>
+	/// Every place <paramref name="text"/> stands on the page, in its order; none for a text of spaces. With
+	/// <paramref name="galleries"/>, a table with a gallery is read as the window draws its gallery: box by box in the order
+	/// shown, each box's band, its lines - a cell of the row or the box's own words, "Since 12 May 1941 · 964 days" - then
+	/// the cells it does not draw. A table's column headings are not read: in a gallery there is nothing to go to.
+	/// </summary>
+	public static List<CWikiFindMatch> Find(CWikiPage page, string text, bool galleries = false)
 	{
 		var found = new List<CWikiFindMatch>();
 		string needle = Fold(text.Trim(), out _);
@@ -56,6 +65,14 @@ public static class CWikiFind
 				}
 				Text(run, EWikiFindIn.Hint, run.Hint);
 			}
+		}
+		// A moment of a map shown a moment at a time: its caption, then its step's name; the scene to be stepped to it.
+		void Moment(CWikiMapScene scene, CWikiMapMoment moment)
+		{
+			opens.Add(scene);
+			Text(moment, EWikiFindIn.Caption, moment.Caption);
+			Text(moment, EWikiFindIn.StepName, moment.Name);
+			opens.RemoveAt(opens.Count - 1);
 		}
 		void Blocks(List<CWikiBlock> blocks)
 		{
@@ -106,12 +123,52 @@ public static class CWikiFind
 				if (block.Table is { } table)
 				{
 					opens.Add(table);
-					for (int i = 0; i < table.Rows.Count; i++)
+					if (galleries && table.Gallery is { } gallery)
 					{
-						row = i;
-						foreach (List<CWikiRun> cell in table.Rows[i].Cells)
+						// As its gallery shows it: box by box in the order shown, each box's band, then its lines - a cell of
+						// its row or the box's own words - then the cells it does not draw; a row with no box after them all.
+						var shown = gallery.Shown(table).ToList();
+						foreach (int i in shown.Concat(Enumerable.Range(0, table.Rows.Count).Except(shown)))
 						{
-							Runs(cell);
+							row = i;
+							List<List<CWikiRun>> cells = table.Rows[i].Cells;
+							var drawn = new HashSet<int>();
+							if (shown.Contains(i))
+							{
+								if (gallery.Band >= 0 && gallery.Band < cells.Count && drawn.Add(gallery.Band))
+								{
+									Runs(cells[gallery.Band]);
+								}
+								foreach (CWikiGalleryLine line in gallery.Boxes[i].Lines)
+								{
+									if (line.Column < 0)
+									{
+										Runs(line.Runs);
+									}
+									else if (line.Column < cells.Count && drawn.Add(line.Column))
+									{
+										Runs(cells[line.Column]);
+									}
+								}
+							}
+							for (int c = 0; c < cells.Count; c++)
+							{
+								if (!drawn.Contains(c))
+								{
+									Runs(cells[c]);
+								}
+							}
+						}
+					}
+					else
+					{
+						for (int i = 0; i < table.Rows.Count; i++)
+						{
+							row = i;
+							foreach (List<CWikiRun> cell in table.Rows[i].Cells)
+							{
+								Runs(cell);
+							}
 						}
 					}
 					row = -1;
@@ -123,6 +180,29 @@ public static class CWikiFind
 					opens.Add(fold);
 					Blocks(fold.Blocks);
 					opens.RemoveAt(opens.Count - 1);
+				}
+				if (block.MapStrip is { } strip)
+				{
+					// A strip stepped through or switched shows a moment at a time: going to one steps its scene to it.
+					bool stepped = strip.Scene is not null && strip.Layout is EWikiMapLayout.Slider or EWikiMapLayout.Switch;
+					foreach (CWikiMapFrame frame in strip.Frames)
+					{
+						if (stepped && frame.Moment is { } moment)
+						{
+							Moment(strip.Scene!, moment);
+						}
+						else
+						{
+							Text(frame, EWikiFindIn.Caption, frame.Caption);
+						}
+					}
+				}
+				if (block.MapSlider is { } slider)
+				{
+					foreach (CWikiMapMoment moment in slider.Moments)
+					{
+						Moment(slider, moment);
+					}
 				}
 				// A pinned hint is drawn under the block, before its printed note.
 				Text(block, EWikiFindIn.Hint, block.Hint);
@@ -139,6 +219,11 @@ public static class CWikiFind
 		Text(page, EWikiFindIn.Title, page.Title);
 		Runs(page.From);
 		Text(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle);
+		// The infobox's map's caption, held by its scene: its moment may be a strip's too, drawn and found there again.
+		if (page.InfoboxMap is { Moments.Count: > 0 } map)
+		{
+			Text(map, EWikiFindIn.Caption, map.Moments[0].Caption);
+		}
 		foreach (CWikiInfoRow info in page.Infobox)
 		{
 			if (info.Band || (info.Left is null && info.Value is not null))

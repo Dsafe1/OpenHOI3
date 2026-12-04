@@ -358,6 +358,25 @@ public class WikiPageMapTests
 	}
 
 	[Fact]
+	public void Find_in_page_finds_a_maps_captions_and_its_steps_names_the_scene_to_be_stepped_to()
+	{
+		CWikiRecord r = Record();
+		CWikiMapScene scene = CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", Day(10), -1)!;
+		var page = new CWikiPage(new CWikiAddress(EWikiKind.War, "1"), "Fall Weiss");
+		page.InfoboxMap = CWikiWarMap.Last(scene);
+		page.Sections.Add(CWikiWarMap.Fronts(r.Words, scene)!);
+		// A moment's caption and its step's name, each with the scene to step to it.
+		var largest = CWikiFind.Find(page, "Germany's side at its largest");
+		Assert.Contains(largest, m => ReferenceEquals(m.Holder, scene.Moments[1]) && m.In == EWikiFindIn.Caption && ReferenceEquals(m.Opens[^1], scene));
+		Assert.Contains(largest, m => ReferenceEquals(m.Holder, scene.Moments[1]) && m.In == EWikiFindIn.StepName && ReferenceEquals(m.Opens[^1], scene));
+		// The infobox's caption first, held by its own scene, then the same moment's in the fronts.
+		var stands = CWikiFind.Find(page, "As it stands, 20 February").Where(m => m.In == EWikiFindIn.Caption).ToList();
+		Assert.Equal(2, stands.Count);
+		Assert.Same(page.InfoboxMap, stands[0].Holder);
+		Assert.Same(scene.Moments[^1], stands[1].Holder);
+	}
+
+	[Fact]
 	public void A_wars_map_names_each_side_as_it_stood_at_each_moment_and_dates_its_end_as_the_page_does()
 	{
 		CWikiRecord before = Record();

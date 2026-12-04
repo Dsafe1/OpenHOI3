@@ -26,4 +26,11 @@ public enum EWikiFindIn
 	Detail,
 	/// <summary>The text behind a "[?]" - a section's, a block's or a run's hint - which going to it pins open.</summary>
 	Hint,
+	/// <summary>
+	/// A map's caption: a strip's frame's, a moment's of a map shown a moment at a time - which going to it steps the map
+	/// to - or the infobox's map's, held by its scene.
+	/// </summary>
+	Caption,
+	/// <summary>A moment's short name on a slider's bar or a switch's button, which going to it steps the map to.</summary>
+	StepName,
 }

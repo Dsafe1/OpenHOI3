@@ -51,11 +51,13 @@ public sealed partial class CWikiWindow
 		{
 			_galleries = true;
 			GalleriesChanged?.Invoke(true);
+			RefindShown();
 		}
 		if (ImGui.Selectable(w.Text("WIKI_GALLERY_TABLE", "Table") + "##tables", !_galleries) && _galleries)
 		{
 			_galleries = false;
 			GalleriesChanged?.Invoke(false);
+			RefindShown();
 		}
 	}
 

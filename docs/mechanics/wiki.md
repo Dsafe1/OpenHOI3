@@ -1855,8 +1855,12 @@ and as its reader left it after; none on a page of fewer than two, a main page o
 **Galleries** (4 December 2026). A table may carry a gallery (`CWikiTable.Gallery`, `CWikiGallery`): its rows drawn as
 boxes, an encyclopedia's gallery of small officeholders' infoboxes - a country's government and its laws (section 4). Called
 a gallery, never a card: "card" is the share card's. The rows stay the table's - a box draws its row's own cells, and
-lines of its own beside them - so what reads a table reads a gallery unchanged: find in page, a past page's dated links,
-the text a comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). A box is 160 units of the
+lines of its own beside them - so what reads a table reads a gallery unchanged: a past page's dated links, the text a
+comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). Find in page, while the window draws
+galleries, reads each as it is drawn (`CWikiFind.Find`'s `galleries`, from 4 December 2026): box by box in the order
+shown, a box's band, its lines - a cell of its row or its own words, "National Socialist", "Since 12 May 1941 · 964
+days", "Before: …", "changed twice" - then the cells it does not draw; a row with no box after them all. Until then a
+box's own words were not found and the places found went in the table's order, so that Next jumped about. A box is 160 units of the
 text's size wide (`CWikiGallery.BoxWidth`), with gaps of 8, so that it grows with the text; under its band - the row's
 first cell, bold, on a tan ground - a picture at 100 high by its own shape (a texture of any size drawn so), or a row of
 pips, then its lines, each centred and wrapped at its spaces. **Each row of boxes asks the width at its own top**, as a
@@ -1884,8 +1888,10 @@ fold's blocks, a capped table's, list's or timeline's rest, an event's text - an
 (a table's rest only where the row is past the cap in the order shown) and is scrolled to where it is not in sight.
 What is found is marked amber behind the words, the place gone to stronger. Searched: the title, the line under it, the
 infobox's title, labels and values, the lead, the headings, subheadings, paragraphs, notes, hints (pinned when gone to), timelines, lists, tables'
-cells, folds' labels and events' texts, the page's foot - its succession and navigation boxes - last; not the dates of a
-timeline, a table's headings, the contents, a chart. A part that opens and shuts is known by its number in that walk
+cells, folds' labels and events' texts, a map's captions - the infobox's, held by its scene, and each frame's - and a
+slider's or a switch's names of its steps (from 4 December 2026: going to one steps the map to its moment; a step's name,
+on a slider's bar or a button, is marked as a whole), the page's foot - its succession and navigation boxes - last; not
+the dates of a timeline, a table's headings (a gallery would have nothing to go to), a map's key, the contents, a chart. A part that opens and shuts is known by its number in that walk
 (`CWikiFind.Parts`), the foot's folds too, so that one opened stays open when the page is made again. The
 walk is `CWikiFind`, in the interface library, tested (`WikiFindTests`). Ctrl+F, Ctrl+W, Home, End and Escape over the
 find bar are the window's own while it has the keyboard - it was clicked last, and nothing outside it since - and reach
