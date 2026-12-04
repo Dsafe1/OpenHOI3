@@ -18,14 +18,14 @@ namespace OpenHOI3.Interface.Wiki.Video;
 public sealed class CWikiVideoSides
 {
 	/// <summary>
-	/// The factions' colours by their usual keys: the Axis grey, the Allies blue, the Comintern red - strong, as the map's far
-	/// view lays its paper over them.
+	/// The factions' colours by their usual keys: the Axis a clear mid grey, lighter than the sea's dark blue and darker than
+	/// the neutrals' paper; the Allies blue and the Comintern red, full but not glaring, as they are laid nearly solid.
 	/// </summary>
 	private static readonly Dictionary<string, (byte R, byte G, byte B)> Known = new(StringComparer.OrdinalIgnoreCase)
 	{
-		["axis"] = (128, 128, 134),
-		["allies"] = (22, 74, 214),
-		["comintern"] = (208, 18, 18),
+		["axis"] = (132, 132, 138),
+		["allies"] = (32, 82, 200),
+		["comintern"] = (196, 32, 32),
 	};
 
 	/// <summary>A faction of a mod's own, in the order met.</summary>

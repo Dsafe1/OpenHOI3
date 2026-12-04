@@ -49,4 +49,13 @@ public sealed class CWikiMapScene
 	/// for the window's choice.
 	/// </summary>
 	public EWikiMapMode? Mode { get; init; }
+
+	/// <summary>
+	/// How much of a holder's own colour the factions' mode lets through its side's, and how far it fades the land of no side
+	/// toward the paper (<see cref="CWikiMapColouring.FactionTint"/>, <see cref="CWikiMapColouring.NeutralFade"/>): a video
+	/// wants a side to read as one colour, and the neutrals quieter.
+	/// </summary>
+	public double FactionTint { get; init; } = CWikiMapColouring.FactionTint;
+
+	public double NeutralFade { get; init; } = CWikiMapColouring.NeutralFade;
 }

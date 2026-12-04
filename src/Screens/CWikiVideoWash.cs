@@ -8,13 +8,19 @@ namespace OpenHOI3.Screens;
 /// The sides' colours laid over the land of a video of the war (<c>docs/mechanics/video.md</c>, section 4): the game's far
 /// map lays its paper over the political colours, so that at a continent's size a faction's colour is half lost - and in
 /// BlackICE the Axis grey nearly the sea's. So each land texel of the view is given its province's colour in the factions'
-/// mode again, at <see cref="Strength"/>, the sea left clear: a picture a texel a map pixel, filtered as it is stretched
-/// over the picture, under the lines and the labels.
+/// mode again, at <see cref="Strength"/> - nearly solid, so that a side reads as one colour and a little of the map's
+/// relief still shows - and the sea a muted dark blue at <see cref="SeaStrength"/>, so that it reads as sea beside the
+/// Axis grey: a picture a texel a map pixel, filtered as it is stretched over the picture, under the lines and the labels.
 /// </summary>
 public sealed partial class CWikiVideoWash : Node2D
 {
 	/// <summary>How much of the colour is laid over the map's own.</summary>
-	public const float Strength = 0.6f;
+	public const float Strength = 0.88f;
+
+	/// <summary>The sea's colour, and how much of it is laid over the map's water.</summary>
+	public static readonly (byte R, byte G, byte B) Sea = (36, 54, 80);
+
+	public const float SeaStrength = 0.78f;
 
 	private readonly CWikiMapRaster _raster;
 	private readonly Func<int, bool> _isSea;
@@ -40,13 +46,18 @@ public sealed partial class CWikiVideoWash : Node2D
 			most = Math.Max(most, id);
 		}
 		var palette = new uint[most + 1];
-		byte alpha = (byte)Math.Round(Strength * 255);
+		byte alpha = (byte)Math.Round(Strength * 255), seaAlpha = (byte)Math.Round(SeaStrength * 255);
+		uint sea = Sea.R | (uint)Sea.G << 8 | (uint)Sea.B << 16 | (uint)seaAlpha << 24;
 		foreach (int id in _raster.Provinces)
 		{
 			if (id > 0 && !_isSea(id))
 			{
 				(byte r, byte g, byte b) = colouring.Colour(id);
 				palette[id] = (uint)r | (uint)g << 8 | (uint)b << 16 | (uint)alpha << 24;
+			}
+			else if (id > 0)
+			{
+				palette[id] = sea;
 			}
 		}
 		int[] ids = _raster.Ids;

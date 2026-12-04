@@ -44,9 +44,9 @@ writer on other threads (`CWikiVideoWriter`: four PNG packers, or one pipe to ff
 later change the record tells undone, the latest first - each country's faction (`faction`'s from) and each war's sides
 (`war_side`: a joining undone takes the country off its side, a leaving puts it back) - and each change is made again
 as its hour passes.
-- **The sides** are the factions, the usual three first - Axis grey (128, 128, 134), Allies blue (22, 74, 214),
-  Comintern red (208, 18, 18) - then any a mod's ideology groups name, in a spare colour; and last **the others at
-  war**, amber (232, 140, 16). The grey is a mid one: BlackICE's sea is a dark grey at a continent's size.
+- **The sides** are the factions, the usual three first - Axis grey (132, 132, 138), Allies blue (32, 82, 200),
+  Comintern red (196, 32, 32) - then any a mod's ideology groups name, in a spare colour; and last **the others at
+  war**, amber (232, 140, 16). The grey is a clear mid one, between the sea's dark blue and the neutrals' paper.
 - **A country's side**: its faction's; in no faction but in a war, the faction most of its fellows on its wars' sides are
   in (the first of the list where as many) - a country at war in no faction is with the Allies where the United Kingdom
   is on its side; with none in a faction beside it, the others at war; at peace and in no faction, none - **neutral**.
@@ -64,12 +64,16 @@ as its hour passes.
 - **The factions' mode** (`EWikiMapMode.Factions`, built for the video and offered to every scene; `CWikiMapColouring`):
   land of a side its side's shade with 0.18 of its holder's own colour through it, so that Germany and Italy are told
   apart in the Axis grey; land of no side its holder's colour faded 0.72 toward a light paper (236, 232, 222). The
-  sea, as ever, the map's water.
+  sea, as ever, the map's water. A scene may give its own tint and fade (`CWikiMapScene.FactionTint`, `NeutralFade`):
+  **the video's are 0.05 and 0.86**, so that a side reads as one flat colour, as in the reference, the countries told
+  apart by their borders alone, and the neutrals stay a pale, quiet paper with a hint of their own colour.
 - **The wash** (`src/Screens/CWikiVideoWash`): the game's far map lays its paper over the political colours, which at a
   continent's size leaves a faction's colour half lost (the Allies' blue measured at (107, 114, 151) in a BlackICE frame,
   its sea (81, 81, 81)). So each land texel of the view is given its province's colour in the factions' mode again, at
-  0.6, the sea left clear - a picture a texel a map pixel, filtered as it is stretched, under the lines. Not where the
-  map is drawn flat.
+  **0.88** - nearly solid, a little of the map's relief still showing through - and each sea texel a muted dark blue
+  (36, 54, 80) at 0.78, so that the sea reads as sea beside the Axis grey (at 0.6, with BlackICE's grey sea left clear,
+  Italy showed green through the grey, the Balkans mixed, and the Axis was hard to tell from the sea). A picture a texel
+  a map pixel, filtered as it is stretched, under the lines. Not where the map is drawn flat.
 - **The lines** (`CWikiVideoEdges`, `src/Screens/CWikiVideoFronts`): the game's far map draws no land borders, so the
   video draws its own along the edges of the province raster as the view cuts it, cut once a view - runs along a row or
   a column between one pair joined: the **front** dark, 2.8 pixels of 1080 on a light edge of 5.5; **each country's
@@ -97,11 +101,26 @@ smooth what it draws (the user, 4 December 2026: "it's not like the data in the 
   first). So the Axis in Europe facing the Soviet Union and facing the Allies are two armies, the Axis in Africa another,
   and the British at home a fourth. A division in an enemy's province or at sea is counted with its side's land beside
   it, or not at all.
-- **Written**: a group facing an enemy from 30,000 men, one facing none from 250,000; at most nine, the largest first;
-  at the middle of its divisions weighted by their men, gliding there from yesterday's place 0.18 of the way a day (the
-  same army: the nearest of its side and front within 160 map pixels); kept off the top 16% of the view, where the date
-  and the caption are, and 6% from its other edges; one that would cover another moved north or south of it. Not
-  written where its divisions' middle is outside the view.
+- **Written** (`CWikiVideoLabels`): a group facing an enemy from 30,000 men, one facing none from 250,000, and only where
+  its divisions' middle is in the view; at the middle of its divisions weighted by their men, gliding there from
+  yesterday's place 0.18 of the way a day (the same army: the nearest of its side and front within 160 map pixels); kept
+  off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
+  legend's corner. **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
+  capitals' height, a comma 0.4, and 0.7 more for the dark edge, 1.6 capitals high. In turn:
+  - a **garrison** - an army facing no enemy - near a larger one of its side also facing none, their figures within a
+    capital's height of each other across or one and a half up, is written with the nearest such, the smallest first: so
+    the British in Ulster are written with those in Britain, not over Ireland, and Britain's home army is still not the
+    army in France;
+  - two of a side whose figures would cover each other where they stand are **one army**: their men summed, at their
+    middle weighted by their men, the larger's front;
+  - the largest first, each where it would be if that is free, or else **nudged** to the nearest free place on its own
+    stretch of land - steps of 0.6 of its capitals' height across and 0.4 up, seven each way, the nearest first;
+  - one with no such place that would cover an army of its side is **merged** into it, and the day's placing begun
+    again;
+  - else nudged to the nearest free place over the sea or its side's other land - never over an enemy's or a
+    neutral's, where it would read as theirs;
+  - and only else **left out**; then at most nine, the largest first.
+  A nudged place is where it glides from the next day, so that a figure stays where it was put rather than jumping.
 
 ## 5. Captions
 
@@ -119,11 +138,13 @@ as `TakesThe` writes it, capitalised at a sentence's start):
   - not one of the countries the game may release, which BlackICE has many of): "Germany takes Warsaw".
 
 An event is told only where one of its countries has its capital in view, or its province is in view.
-**Weight**: surrender 6, war 5, joining and capital 4, annexation and faction 3, encirclement 2.5 (4 from ten
-divisions), each times 1 + log10(1 + the largest country's provinces held) / 2. **One at a time** (`CWikiVideoCaptioner`):
-held the caption seconds (2.6 by default), the weightiest waiting next and the earliest of as weighty; one waiting longer
-than half the caption seconds dropped, the war having moved on; one held two thirds of its time giving way to one half again
-as weighty. So a caption may come some days after its event, and says the day it tells of.
+**Weight**: surrender 8, war declared 7, joining 5, encirclement of ten divisions or more 4.5, capital, annexation and
+faction 4, a smaller encirclement 3, each times 1 + log10(1 + the largest country's provinces held) / 4 - so that among
+a kind the great powers' come first, and a war declared or a surrender comes before a capital taken whoever took it.
+**One at a time** (`CWikiVideoCaptioner`): held the caption seconds (2.6 by default), the weightiest waiting next and
+the earliest of as weighty; one waiting longer than half the caption seconds, and never more than ten days, dropped, the
+war having moved on; one held two thirds of its time giving way to one half again as weighty. So a caption may come up
+to ten days after its event, the weightiest of those days, and says the day it tells of.
 
 ## 6. Drawing
 
@@ -139,6 +160,14 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
 - `tests/OpenHOI3.Tests/Interface/WikiVideoTests.cs`: each day's holders with later changes undone; the front only
   between enemies; the captions of a war and a capital, with their days; a division's men at its month, stepped at its
   battle and spread; the captioner's turns; the factions' mode's colours; the lines cut from a raster; a view's shape.
+- `tests/OpenHOI3.Tests/Interface/WikiVideoLabelsTests.cs`: two of a side over each other written as one at their
+  weighted middle; a garrison written with a larger army facing none, and not with a front; one of another side nudged
+  onto its own land; one with no room there put over the sea, never over another's land; however crowded, no figure
+  over another or over the legend.
+- **Looked at** (4 December 2026): the BlackICE film's frames before and after - "994,330" written over "2,048,863" in
+  the Low Countries, the British in Ulster written over Ireland, Italy green through the Axis grey and the Axis hard to
+  tell from BlackICE's grey sea at the wash's 0.6; after, the figures apart day after day, one side one colour, the sea
+  blue.
 - `OpenHOI3.SaveCheck video <install> <save> [from=] [to=] [area=] [every=7] [fps=] [frames=FOLDER]`: the walk as text
   without the client - every so many days the provinces a side, the front's pairs and the armies written, each caption
   as it comes, the walk's time - and with `frames=` those days painted flat.
@@ -147,7 +176,10 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
   January 1946: 2,313 frames, 4 minutes 49 seconds at 8 a second, 30 MB of H.264 at 1920 by 1080 with no sound track,
   rendered in 180 s after the save's load - 78 ms a frame, of which the record's walk 7 ms and the read back 17 ms, the
   rest the mirror's colours and land borders, the wash and the drawing. The vanilla 1940 save's September 1939 as PNGs:
-  148 ms a frame, the PNGs' packing the most of it.
+  148 ms a frame, the PNGs' packing the most of it. After the polish, the same game's 1950 save, Europe, 1 September
+  1939 to 28 February 1946 (the Axis's last land in view gone in late January 1946): 2,371 frames, 4 minutes 56 seconds,
+  28 MB, 77 ms a frame; the east, 1941 to 1945: 1,825 frames, 3 minutes 48 seconds, 66 ms a frame. Placing the labels
+  costs nothing measurable: the record's walk is still 7 ms a frame.
 - **The game did not leave** after its quit once a BlackICE film was written (the vanilla one did): what holds it is not
   found, so 20 seconds after the quit the export ends the process itself, the film being whole by then.
 

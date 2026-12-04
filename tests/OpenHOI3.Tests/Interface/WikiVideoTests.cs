@@ -110,15 +110,20 @@ public sealed class WikiVideoTests : IDisposable
 		return new CWikiRecord(state, new CWikiWords(Localise)) { Map = map };
 	}
 
-	private static List<CWikiVideoFrame> Walk(CWikiRecord r, CMap map, int fps = 2)
+	private static List<CWikiVideoFrame> Walk(CWikiRecord r, CMap map, int fps = 2) => WalkWithArmies(r, map, fps).Frames;
+
+	/// <summary>The frames, and each frame's armies' men before they are placed: in a view six pixels wide no two figures fit.</summary>
+	private static (List<CWikiVideoFrame> Frames, List<List<string>> Armies) WalkWithArmies(CWikiRecord r, CMap map, int fps = 2)
 	{
 		var video = new CWikiWarVideo(r, map, new CWikiMapView(0, 0, 6, 4), Day(1), Day(8) + 23, fps, captionSeconds: 1);
 		var frames = new List<CWikiVideoFrame>();
+		var armies = new List<List<string>>();
 		while (video.Next() is { } frame)
 		{
 			frames.Add(frame);
+			armies.Add(video.Armies.Select(a => CWikiWords.Figure(a.Men)).ToList());
 		}
-		return frames;
+		return (frames, armies);
 	}
 
 	private static CWikiMapBorders Borders(CWikiVideoFrame frame) => frame.Moment.Layers.OfType<CWikiMapBorders>().Single();
@@ -166,14 +171,17 @@ public sealed class WikiVideoTests : IDisposable
 	public void An_armys_men_are_written_over_its_land_falling_at_its_battle_and_between_the_months_evenly()
 	{
 		CMap map = Map();
-		List<CWikiVideoFrame> frames = Walk(Record(map), map);
+		(List<CWikiVideoFrame> frames, List<List<string>> armies) = WalkWithArmies(Record(map), map);
 		// The 1st, at peace: an army facing no enemy is written only from 250,000 men.
+		Assert.Empty(armies[0]);
 		Assert.Empty(Labels(frames[0]));
 		// The 3rd, at war: the German division at its months' 400,000 points, a point a hundred men; the Polish one between its
 		// months' 500,000 and 440,000, the 40,000 its battle's 100,000 leave given back spread over the eight days - 71 hours of 192.
-		Assert.Equal(new[] { "51,479", "40,000" }, Labels(frames[2]));
+		Assert.Equal(new[] { "51,479", "40,000" }, armies[2]);
+		// In a view six pixels wide no figure fits clear of the legend's corner: left out rather than written over it.
+		Assert.Empty(Labels(frames[2]));
 		// The 5th: the battle has taken its 100,000 off, and 119 hours of the 40,000 are given back.
-		Assert.Contains("42,479", Labels(frames[4]));
+		Assert.Contains("42,479", armies[4]);
 	}
 
 	[Fact]

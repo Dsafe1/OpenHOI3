@@ -191,7 +191,10 @@ history: `git show 257ed568:CLAUDE.md`.
   side's land in its faction's colour (the maps' new factions mode), the front, each army's men interpolated between the
   months and written large over its land, the date, a caption from the record's events, no sound - drawn off-screen
   through the map's own surface and piped to ffmpeg, or as PNGs; the `video` command of the savegame tool walks one as
-  text (`Interface/Wiki/Video`) - `video.md`
+  text (`Interface/Wiki/Video`) - `video.md`; polished the same day: no figure ever over another (a garrison written
+  with its neighbour, two over each other merged, one nudged onto its own land or over the sea, the last left out), each
+  side one flat colour nearly solid, the sea a muted blue, and a war or a surrender captioned before a capital taken
+  (`CWikiVideoLabels`) - `video.md`, sections 4 and 5
 - The Wiki on any date, 2026-12-04: any page kept for past days as it read on a day, `wiki://country/GER@1938-03-09`,
   made from the record cut at the day's last hour (`CPlaythroughTable.Upto`, a view sharing the table's columns) with
   what has no past left out or read back from the record, and a hatnote saying so; a subject not yet recorded a page that

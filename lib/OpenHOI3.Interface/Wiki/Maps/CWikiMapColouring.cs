@@ -80,6 +80,8 @@ public sealed class CWikiMapColouring
 	{
 		CWikiMapColouring colouring = Of(scene.LayersOf(moment), mode, scene.Countries);
 		colouring._sideShades = scene.Sides.ConvertAll(side => side.Shade);
+		colouring._tint = scene.FactionTint;
+		colouring._fade = scene.NeutralFade;
 		return colouring;
 	}
 
@@ -200,15 +202,18 @@ public sealed class CWikiMapColouring
 	/// <summary>
 	/// A land province's colour in the factions' mode: its side's shade with <see cref="FactionTint"/> of its holder's colour
 	/// through it, where its side is one of the scene's; else its holder's colour faded <see cref="NeutralFade"/> toward
-	/// <see cref="Pale"/>.
+	/// <see cref="Pale"/> - each the scene's own where it gives one (<see cref="CWikiMapScene.FactionTint"/>).
 	/// </summary>
 	private (byte R, byte G, byte B) FactionColour(int side, (byte R, byte G, byte B) holder)
 	{
 		if (side >= 1 && side <= _sideShades.Count)
 		{
 			(byte r, byte g, byte b) = CWikiMapPainter.Colour(_sideShades[side - 1]);
-			return (Mix(r, holder.R, FactionTint), Mix(g, holder.G, FactionTint), Mix(b, holder.B, FactionTint));
+			return (Mix(r, holder.R, _tint), Mix(g, holder.G, _tint), Mix(b, holder.B, _tint));
 		}
-		return (Mix(holder.R, Pale.R, NeutralFade), Mix(holder.G, Pale.G, NeutralFade), Mix(holder.B, Pale.B, NeutralFade));
+		return (Mix(holder.R, Pale.R, _fade), Mix(holder.G, Pale.G, _fade), Mix(holder.B, Pale.B, _fade));
 	}
+
+	/// <summary>The factions' mode's tint and fade as the scene gives them (<see cref="FactionColour"/>).</summary>
+	private double _tint = FactionTint, _fade = NeutralFade;
 }
