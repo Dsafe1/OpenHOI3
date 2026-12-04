@@ -150,7 +150,10 @@ public static class CWikiRivals
 			if (nemeses.Count == 1)
 			{
 				CWikiRival o = nemeses[0];
-				told.AddRange(w.Runs("WIKI_NEMESIS_ONE", "$WHO$, in $LOST$ of their $MET$.", ("WHO", Named(r, kind, o.Id)),
+				// Every meeting lost reads as such, not "in two of their two meetings".
+				(string oneKey, string oneEnglish) = o.Lost != o.Met || o.Met < 2 ? ("WIKI_NEMESIS_ONE", "$WHO$, in $LOST$ of their $MET$.")
+					: o.Met == 2 ? ("WIKI_NEMESIS_ONE_BOTH", "$WHO$, in both of their $MET$.") : ("WIKI_NEMESIS_ONE_ALL", "$WHO$, in every one of their $MET$.");
+				told.AddRange(w.Runs(oneKey, oneEnglish, ("WHO", Named(r, kind, o.Id)),
 					("LOST", Plain(w.Count(o.Lost))), ("MET", Versus(r, kind, id, o.Id, w.Counted(o.Met, kind == 'C' ? "WIKI_N_BATTLES" : "WIKI_N_MEETINGS",
 						kind == 'C' ? "battle" : "meeting", kind == 'C' ? "battles" : "meetings")))));
 			}

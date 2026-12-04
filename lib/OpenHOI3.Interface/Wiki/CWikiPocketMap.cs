@@ -141,8 +141,18 @@ public static class CWikiPocketMap
 		Dictionary<string, int> sides = war != 0 ? r.WarSides(war) : new();
 		var scene = new CWikiMapScene { View = view };
 		var shown = new HashSet<EWikiMapRole>();
+		(long Hour, HashSet<int> Land)? formed = null;
 		foreach ((int stage, HashSet<int> land, long hour, int divisions) in stages)
 		{
+			// A pocket at its largest as it formed is one frame, not the same picture twice.
+			if (stage == CPlaythroughPockets.StageFormed)
+			{
+				formed = (hour, land);
+			}
+			else if (stage == CPlaythroughPockets.StageLargest && formed is { } first && first.Hour == hour && first.Land.SetEquals(land))
+			{
+				continue;
+			}
 			string date = w.ShortDate(hour), held = w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions");
 			string caption = stage switch
 			{

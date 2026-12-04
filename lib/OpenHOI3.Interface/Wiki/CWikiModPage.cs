@@ -334,7 +334,7 @@ public static class CWikiModPage
 		var section = new CWikiSection(w.Text("WIKI_SECTION_MOD_UNITS", "Its unit types in this playthrough"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = told
 			? w.Text("WIKI_NOTE_MOD_UNITS", "Brigades, ships and air groups of the types whose files are in the mod's folder. Came into service: first seen on the map after the record's first day, built or given by an event. Built: delivered by a country's production.")
-			: w.Text("WIKI_NOTE_MOD_UNITS_SERVICE", "Brigades, ships and air groups of the types whose files are in the mod's folder, first seen on the map after the record's first day, built or given by an event. What production delivered has been recorded only since 4 December 2026, after this record was begun.") });
+			: w.Text("WIKI_NOTE_MOD_UNITS_SERVICE", "Brigades, ships and air groups of the types whose files are in the mod's folder, first seen on the map after the record's first day, built or given by an event. This record was begun before the Wiki kept what production delivered, so it has none of it.") });
 		page.Sections.Add(section);
 	}
 }

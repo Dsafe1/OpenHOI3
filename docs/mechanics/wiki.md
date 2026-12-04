@@ -272,8 +272,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   main page's great powers box ends with a line to it and to every year.
 - **Year**, `wiki://year/1940`, the playthrough's first to its present: the years either side as a hatnote ("← 1939 ·
   1941 →"); a lead - "1940 was the fifth year of the playthrough.", or "… is the year the playthrough has reached, as of
-  …", then what it saw ("It saw the outbreak of two wars, the end of one, 1,365 battles begun, costing 179,215 men on
-  land, four countries annexed and ten encirclements formed." - "So far it has seen" for the present year; a clause of
+  …", then what it saw ("It saw the outbreak of two wars, the end of one, 1,365 battles begun (179,215 men lost on
+  land), four countries annexed and ten encirclements formed." - "So far it has seen" for the present year; a clause of
   nothing left out), and its bloodiest battle. **Events**: a month a fold ("March", "20 entries"; every month open for 80
   entries or fewer), a timeline by day: wars broken out (who went to war with whom) and ended, annexations, in bold;
   alliances joined (not the record's first day's, which are where it began); campaigns opened, with their first battle;
@@ -2853,7 +2853,10 @@ by the longest common subsequence of lines (`CWikiDiff`; lines alike at both end
 lines a side told as removed and added whole). Each part of the page that changed is a section of two columns, the
 earlier day's and the later's: a line gone on red with a "−", a new one on green with a "+", gone and new lines side by
 side in their order, and the line before and after each change, muted, for its place. The lead counts the lines gone and
-new.
+new. A part is a section, or a subheading named with its section's heading, "Order of battle: German": two sections may
+hold a subheading of one name (a battle's analysis and its order of battle each a "German"), and a part is known by its
+name alone; a part met again further down goes on under its one heading, so the contents list none twice. An infobox row
+across the box ("Part of ...") is its words alone, with no divider after it.
 
 **The window.** Under the line under a kept page's title: "< Month" and "Month >" (the same day a month back or on, as
 the original's calendar counts a month; on to today's page at the latest), the day as a field - typed and Enter opens

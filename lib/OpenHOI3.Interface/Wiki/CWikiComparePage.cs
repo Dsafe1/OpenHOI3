@@ -70,6 +70,7 @@ public static class CWikiComparePage
 			}
 		}
 		CWikiSection? section = null;
+		var sections = new Dictionary<string, CWikiSection>();
 		CWikiTable? table = null;
 		string part = "";
 		for (int i = 0; i < ops.Count; i++)
@@ -81,9 +82,14 @@ public static class CWikiComparePage
 			}
 			if (section is null || PartOf(i) != part)
 			{
+				// A part met again further down goes on under its own heading, never under a second one of the same name.
 				part = PartOf(i);
-				section = new CWikiSection(part);
-				page.Sections.Add(section);
+				if (!sections.TryGetValue(part, out section))
+				{
+					section = new CWikiSection(part);
+					sections.Add(part, section);
+					page.Sections.Add(section);
+				}
 				table = null;
 			}
 			if (table is null)

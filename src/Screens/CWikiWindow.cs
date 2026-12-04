@@ -2761,7 +2761,8 @@ public sealed partial class CWikiWindow : Node
 			if (run.Spark is { } spark)
 			{
 				float wide = (float)CWikiSpark.Width * Em, high = ImGui.GetTextLineHeight();
-				At(wide + 6 * Em, glued: true);
+				// On the figure's line where it fits; else the next line, never out past the column into the infobox.
+				At(wide + 6 * Em);
 				CWikiChartPainter.Spark(spark, ImGui.GetCursorScreenPos() + new Vec2(3 * Em, high * 0.15f), wide, high * 0.75f);
 				ImGui.Dummy(new Vec2(wide + 6 * Em, high));
 				if (ImGui.IsItemHovered())
@@ -2849,8 +2850,8 @@ public sealed partial class CWikiWindow : Node
 				foreach (string word in lines[l])
 				{
 					float wide = ImGui.CalcTextSize(word).X;
-					// A stop or a comma after a link stays on the link's line.
-					At(wide, glued: first && ".,;:)!?".Contains(word[0]));
+					// A stop or a comma after a link stays on the link's line, and so does a possessive: "Germany's".
+					At(wide, glued: first && ".,;:)!?'’".Contains(word[0]));
 					first = false;
 					if (counted)
 					{

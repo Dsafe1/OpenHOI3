@@ -103,8 +103,9 @@ public class WikiPeopleTests
 			Assert.Equal(new[] { "Battle of Mlawa", "1 Sep 1939", "Attacking", "1", "Victory" }, battles.Rows.Single().Cells.Select(Says));
 			Assert.Equal(15, battles.Cap);
 		}
-		// A command held from the start is told so, by name: the record does not know a leader's sex.
-		Assert.Equal("At the start Leader 2 commanded the 2. Infanterie-Division. ", Says(under.Sections.Single(s => s.Heading == "Career").Blocks.Single().Paragraph!));
+		// A command held from the start is told so, by name: the record does not know a leader's sex. The name is
+		// mid-sentence, so written as the record has it ("von Manstein", not "Von Manstein").
+		Assert.Equal("At the start leader 2 commanded the 2. Infanterie-Division. ", Says(under.Sections.Single(s => s.Heading == "Career").Blocks.Single().Paragraph!));
 		Assert.Equal("2. Infanterie-Division", Info(under, "Command"));
 	}
 

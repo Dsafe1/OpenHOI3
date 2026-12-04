@@ -21,9 +21,10 @@ public static class CWikiPageText
 		string infobox = w.Text("WIKI_COMPARE_INFOBOX", "Infobox"), lead = w.Text("WIKI_COMPARE_LEAD", "Lead");
 		foreach (CWikiInfoRow row in page.Infobox)
 		{
-			string value = row.Value is null ? "" : Text(row.Value);
+			string value = row.Value is null ? "" : Text(row.Value), right = row.Right is null ? "" : Text(row.Right);
+			// A row across the box, "Part of the ...", has no right-hand part: no divider left hanging after it.
 			string text = row.Band ? $"— {row.Label} —"
-				: row.Left is not null ? $"{Text(row.Left)} | {(row.Right is null ? "" : Text(row.Right))}"
+				: row.Left is not null ? (right.Trim().Length > 0 ? $"{Text(row.Left)} | {right}" : Text(row.Left))
 				: $"{row.Label}: {value}";
 			Add(lines, infobox, text);
 		}
@@ -33,18 +34,23 @@ public static class CWikiPageText
 		}
 		foreach (CWikiSection section in page.Sections.Concat(page.Statistics).Concat(page.Trivia))
 		{
-			Blocks(lines, section.Heading, section.Blocks);
+			Blocks(lines, section.Heading, section.Heading, section.Blocks);
 		}
 		return lines;
 	}
 
-	private static void Blocks(List<(string Part, string Line)> lines, string part, IEnumerable<CWikiBlock> blocks)
+	/// <summary>
+	/// A section's blocks as lines; a subheading's part is named with its section's, "Order of battle: German", since two
+	/// sections may hold subheadings of one name - a battle's analysis and its order of battle each a "German" - and a
+	/// part is known by its name alone.
+	/// </summary>
+	private static void Blocks(List<(string Part, string Line)> lines, string section, string part, IEnumerable<CWikiBlock> blocks)
 	{
 		foreach (CWikiBlock block in blocks)
 		{
 			if (block.Subheading is { } sub)
 			{
-				part = sub;
+				part = $"{section}: {sub}";
 			}
 			if (block.Paragraph is { } paragraph)
 			{
@@ -80,7 +86,7 @@ public static class CWikiPageText
 			}
 			if (block.Fold is { } fold)
 			{
-				Blocks(lines, part, fold.Blocks);
+				Blocks(lines, section, part, fold.Blocks);
 			}
 		}
 	}

@@ -149,7 +149,7 @@ public static class CWikiLeaderPage
 			(int unit, long from, long to) = commands[0];
 			string until = to >= 0 ? w.Text("WIKI_UNTIL_DATE", ", until $DATE$", ("DATE", w.Date(to))) : "";
 			told.AddRange(r.AtStart(from)
-				? w.Runs("WIKI_COMMANDED_AT_START", "At the start $NAME$ commanded the $UNIT$$UNTIL$. ", ("NAME", Plain(Name)), ("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
+				? w.Runs("WIKI_COMMANDED_AT_START", "At the start $NAME$ commanded the $UNIT$$UNTIL$. ", ("NAME", Plain(name)), ("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
 				: w.Runs("WIKI_TOOK_COMMAND", "On $DATE$ $NAME$ took command of the $UNIT$$UNTIL$. ", ("DATE", Plain(w.Date(from))), ("NAME", Plain(name)),
 					("UNIT", Unit(r, unit)), ("UNTIL", Plain(until))));
 		}
@@ -305,9 +305,10 @@ public static class CWikiLeaderPage
 	}
 
 	/// <summary>
-	/// What his sides inflicted in his land battles against what they lost, a sentence: "In Rommel's battles on land, the
-	/// side Rommel fought on cost the enemy 52,000 men and lost 31,000, 1.7 times what it lost." Null where the record has
-	/// nothing dealt to tell (<see cref="CWikiRecord.LeaderInflicted"/>).
+	/// What his sides inflicted in his land battles against what they lost, a sentence: "In battles on land, the side
+	/// Rommel fought on cost the enemy 52,000 men and lost 31,000, 1.7 times what it lost" - the name once, and no pronoun:
+	/// the record does not know a leader's sex. Null where the record has nothing dealt to tell
+	/// (<see cref="CWikiRecord.LeaderInflicted"/>).
 	/// </summary>
 	private static string? Inflicted(CWikiRecord r, int id, string name)
 	{
@@ -319,9 +320,9 @@ public static class CWikiLeaderPage
 			return null;
 		}
 		return r.Ratio(inflicted, men) is { } ratio
-			? w.Text("WIKI_LEADER_INFLICTED_RATIO", "In $NAME$'s battles on land, the side $NAME$ fought on cost the enemy $N$ and lost $M$: it inflicted $RATIO$.",
+			? w.Text("WIKI_LEADER_INFLICTED_RATIO", "In battles on land, the side $NAME$ fought on cost the enemy $N$ and lost $M$: it inflicted $RATIO$.",
 				("NAME", name), ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men")), ("M", CWikiWords.Figure(men)), ("RATIO", ratio))
-			: w.Text("WIKI_LEADER_INFLICTED", "In $NAME$'s battles on land, the side $NAME$ fought on cost the enemy $N$.",
+			: w.Text("WIKI_LEADER_INFLICTED", "In battles on land, the side $NAME$ fought on cost the enemy $N$.",
 				("NAME", name), ("N", w.Counted(inflicted, "WIKI_N_MEN", "man", "men")));
 	}
 

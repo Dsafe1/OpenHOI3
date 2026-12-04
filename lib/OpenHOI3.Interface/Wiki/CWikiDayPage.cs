@@ -234,6 +234,11 @@ public static class CWikiDayPage
 		{
 			clauses.Add(w.Text("WIKI_YEAR_BATTLES", "$N$ begun", ("N", w.Counted(begun.Count, "WIKI_N_BATTLES", "battle", "battles"))));
 		}
+		if (over.Count > 0)
+		{
+			// The battles its table lists as ended, which the lead once left unsaid.
+			clauses.Add(w.Text("WIKI_DAY_BATTLES_ENDED", "$N$ ended", ("N", w.Counted(over.Count, "WIKI_N_BATTLES", "battle", "battles"))));
+		}
 		if (changed > 0)
 		{
 			clauses.Add(w.Text("WIKI_DAY_CHANGED", "$N$ change hands", ("N", w.Counted(changed, "WIKI_N_PROVINCES", "province", "provinces"))));

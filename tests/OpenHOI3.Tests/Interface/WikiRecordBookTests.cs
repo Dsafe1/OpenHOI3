@@ -254,4 +254,18 @@ public class WikiRecordBookTests
 			Assert.Contains(address.Kind, new[] { EWikiKind.War, EWikiKind.Battle, EWikiKind.Leader, EWikiKind.Unit, EWikiKind.Country, EWikiKind.Province, EWikiKind.Campaign });
 		}
 	}
+
+	[Fact]
+	public void An_enemy_who_won_every_meeting_is_told_so_not_as_two_of_two()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: false, germanLost: 1_000, polishLost: 500);
+		Fight(state, 10, 2, won: false, germanLost: 1_000, polishLost: 500);
+		CWikiSection rivals = Page(state, EWikiKind.Leader, "1").Trivia.Single(s => s.Heading == "Rivals");
+		Assert.Equal("The enemy commander who beat Rommel most often was Kutrzeba, in both of their two meetings.", Says(rivals.Blocks[0].Paragraph!));
+
+		Fight(state, 20, 3, won: false, germanLost: 1_000, polishLost: 500);
+		rivals = Page(state, EWikiKind.Leader, "1").Trivia.Single(s => s.Heading == "Rivals");
+		Assert.Equal("The enemy commander who beat Rommel most often was Kutrzeba, in every one of their three meetings.", Says(rivals.Blocks[0].Paragraph!));
+	}
 }

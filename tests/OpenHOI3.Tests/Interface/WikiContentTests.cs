@@ -191,7 +191,7 @@ public class WikiContentTests
 		Assert.True(rows.IndexOf(Row("Autumn")) < rows.IndexOf(Row("Winter")));
 
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Leader, "101"))!;
-		Assert.Equal("In leader 1's battles on land, the side leader 1 fought on cost the enemy 4,000 men and lost 1,000: it inflicted 4 times what it lost.",
+		Assert.Equal("In battles on land, the side leader 1 fought on cost the enemy 4,000 men and lost 1,000: it inflicted 4 times what it lost.",
 			Says(page.Sections.Single(s => s.Heading == "Battles").Blocks[0].Paragraph!));
 		CWikiSection stat = page.Statistics.Single(s => s.Heading == "Record by circumstance");
 		var tables = stat.Blocks.Where(b => b.Table is not null).Select(b => b.Table!).ToList();

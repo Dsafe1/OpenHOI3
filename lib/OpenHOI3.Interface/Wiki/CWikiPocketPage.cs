@@ -246,7 +246,7 @@ public static class CWikiPocketPage
 			("MEN", Plain(CWikiWords.Figure(started[biggest, CWikiRecord.C(started, "men")]))),
 			// A campaign's pocket may form in the month after its last battle: the encirclement it fought for.
 			("DATE", Plain(bigFormed > campaignEnd ? w.Text("WIKI_POCKET_SOON_AFTER", "$DATE$, soon after the campaign's last battle", ("DATE", w.Date(bigFormed))) : w.Date(bigFormed))),
-			("FATE", Plain(bigEnd < 0 ? w.Text("WIKI_POCKET_STILL", "it was still holding out")
+			("FATE", Plain(bigEnd < 0 ? w.Text("WIKI_POCKET_STILL", "it is still holding out")
 				: Clause(Told(w, bigOutcome, w.Counted(CWikiRecord.Days(bigFormed, bigEnd), "WIKI_N_DAYS", "day", "days")))))));
 		var table = new CWikiTable { Cap = 10 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_POCKET", "Pocket"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_TRAPPED", "Trapped"), false),

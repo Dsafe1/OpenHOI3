@@ -29,7 +29,7 @@ public static class CWikiNavalTrivia
 			items.Add(never);
 		}
 		Trivia(r.Words, page, items, r.Words.Text("WIKI_NOTE_NAVAL_TRIVIA",
-			"Hit: in a battle where an enemy's fire took strength off it (ship_hit, kept from 4 December 2026). Service: from the day the record told it made; ships of the start left out. A fleet that never fought: in no battle and no convoy raid, ranked by the ships that ever served in it. Each told only where one ship or fleet holds it alone."));
+			"Hit: in a battle where an enemy's fire took strength off it; a record begun before the Wiki kept the ships hit counts none. Service: from the day the record told it made; ships of the start left out. A fleet that never fought: in no battle and no convoy raid, ranked by the ships that ever served in it. Each told only where one ship or fleet holds it alone."));
 	}
 
 	/// <summary>

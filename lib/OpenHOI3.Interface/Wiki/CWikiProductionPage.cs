@@ -79,7 +79,7 @@ public static class CWikiProductionPage
 		}
 		else
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_PRODUCTION_NONE", "The record holds no production yet: what a country's factories deliver has been told only since 4 December 2026, and a game recorded before then has none of it. Below is what came into service, built or given.")));
+			page.Lead.AddRange(Plain(w.Text("WIKI_PRODUCTION_NONE", "The record holds no production yet; a game recorded before the Wiki kept what a country's factories deliver has none of it. Below is what came into service, built or given.")));
 		}
 
 		if (delivered.Count > 0)

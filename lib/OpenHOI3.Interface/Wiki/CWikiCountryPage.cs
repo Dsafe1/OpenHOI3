@@ -261,10 +261,15 @@ public static class CWikiCountryPage
 				w.Text("WIKI_SPARK_IC", "Industrial capacity on the first of each month, and today"));
 			var menSpark = r.Past ? new CWikiSpark(army.Select(a => a.Men), w.Text("WIKI_SPARK_ARMY_PAST", "Men under arms on the first of each month"))
 				: new CWikiSpark(army.Select(a => a.Men).Append(armyNow), w.Text("WIKI_SPARK_ARMY", "Men under arms on the first of each month, and today"));
-			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_MOVED$ from $IC$ to $IC2$ IC$IC_SPARK$ and its army $MEN_MOVED$ from $MEN$ to $MEN2$ men$MEN_SPARK$.",
-				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(r.Past ? w.Date(months.Hours[monthly[^1]]) : w.Date(r.Today))), ("IC_MOVED", Plain(Moved(ic0, ic1))), ("IC", Plain(ic0.ToString())),
-				("IC2", Plain(ic1.ToString())), ("IC_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(icSpark) }), ("MEN_MOVED", Plain(Moved(men0, armyNow))),
-				("MEN", Plain(CWikiWords.Figure(men0))), ("MEN2", Plain(CWikiWords.Figure(armyNow))), ("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));
+			// A figure that ends where it began did not grow: "its industry ended where it began, at 201 IC".
+			List<CWikiRun> Course(long from, long to, string fromText, string toText, string unit) => from == to
+				? Plain(w.Text("WIKI_COUNTRY_SAME", "ended where it began, at $N$ $UNIT$", ("N", fromText), ("UNIT", unit)))
+				: Plain(w.Text("WIKI_COUNTRY_MOVED", "$MOVED$ from $N$ to $N2$ $UNIT$", ("MOVED", Moved(from, to)), ("N", fromText), ("N2", toText), ("UNIT", unit)));
+			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_COURSE$$IC_SPARK$ and its army $MEN_COURSE$$MEN_SPARK$.",
+				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(r.Past ? w.Date(months.Hours[monthly[^1]]) : w.Date(r.Today))),
+				("IC_COURSE", Course(ic0, ic1, ic0.ToString(), ic1.ToString(), "IC")), ("IC_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(icSpark) }),
+				("MEN_COURSE", Course(men0, armyNow, CWikiWords.Figure(men0), CWikiWords.Figure(armyNow), w.Text("WIKI_MEN", "men"))),
+				("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));
 		}
 
 		// Its government now, each post its holder, a link. As of a past day, a post whose holder then is not recorded says so.

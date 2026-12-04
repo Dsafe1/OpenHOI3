@@ -165,7 +165,7 @@ public static class CWikiSeaAirLists
 		}
 		var section = new CWikiSection(w.Text("WIKI_LOST_AT_SEA_SECTION", "Divisions"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_LOST_AT_SEA",
-			"A division lost with the ships carrying it, as the game gave the reason it removed it; carried by: the fleet it last boarded and never left, gone from the game in the same hour (unit_carried, kept from 3 December 2026 - a record from before names none, and a division of it is listed where it was lost in a sea zone); battle: the one the fleet lost its last ship in, where it was one. The game keeps no crews and no men aboard a ship: a division's men are not counted here.") });
+			"A division lost with the ships carrying it, as the game gave the reason it removed it; carried by: the fleet it last boarded and never left, gone from the game in the same hour (a record begun before the Wiki kept what carried a division names none, and lists a division of it where it was lost in a sea zone); battle: the one the fleet lost its last ship in, where it was one. The game keeps no crews and no men aboard a ship: a division's men are not counted here.") });
 		page.Sections.Add(section);
 	}
 
@@ -292,7 +292,7 @@ public static class CWikiSeaAirLists
 		}
 		var section = new CWikiSection(Title(w, "air-wings-by-ships-sunk")!);
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SHIP_KILLERS",
-			"Warships sunk: those whose sinking the record credits to a group of the wing's, as its page counts them. Ships hit: the different enemy ships its fire took strength off, each once (ship_hit, kept from 4 December 2026).") });
+			"Warships sunk: those whose sinking the record credits to a group of the wing's, as its page counts them. Ships hit: the different enemy ships its fire took strength off, each once; a record begun before the Wiki kept the ships hit counts none.") });
 		page.Sections.Add(section);
 	}
 
@@ -362,7 +362,7 @@ public static class CWikiSeaAirLists
 		}
 		var section = new CWikiSection(Title(w, "ace-air-wings")!);
 		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ACES",
-			"An ace, as the Wiki counts one: a wing whose fire has shot down $T$ points of air strength or more - in air battles, and its guns under a bombing, where all it could hit was aircraft - as its page's \"Shot down\" counts it, to a tenth. A point is a share of an air group's strength, no count of aircraft: the game keeps none. Kept from 3 December 2026; a record from before has none.",
+			"An ace, as the Wiki counts one: a wing whose fire has shot down $T$ points of air strength or more - in air battles, and its guns under a bombing, where all it could hit was aircraft - as its page's \"Shot down\" counts it, to a tenth. A point is a share of an air group's strength, no count of aircraft: the game keeps none. A record begun before the Wiki kept them has none.",
 			("T", threshold)) });
 		page.Sections.Add(section);
 	}

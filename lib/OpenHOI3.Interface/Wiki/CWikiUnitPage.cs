@@ -1006,8 +1006,9 @@ public static class CWikiUnitPage
 		int count = taken.Select(t => t.Province).Distinct().Count();
 		var from = taken.GroupBy(t => t.From).Where(g => g.Key.Length > 0).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).ToList();
 		var countries = from.Count == 0 ? new List<CWikiRun>()
-			: Join(Plain(w.Text("WIKI_FROM_COUNTRIES", " from ")), List(w, from.Take(3).Select(t => Prose(r, t))),
-				from.Count > 3 ? Plain(w.Text("WIKI_AND_OTHERS", " and others")) : new());
+			// Past three, the rest as the list's last item: "the United Kingdom, Yugoslavia, Greece and others".
+			: Join(Plain(w.Text("WIKI_FROM_COUNTRIES", " from ")), List(w, from.Take(3).Select(t => Prose(r, t))
+				.Concat(from.Count > 3 ? new[] { Plain(w.Text("WIKI_OTHERS", "others")) } : Array.Empty<List<CWikiRun>>())));
 		if (count == 1)
 		{
 			return w.Runs("WIKI_UNIT_TOOK_ONE", "It took one province$FROM$, $PROVINCE$, on $DATE$.", ("FROM", countries), ("PROVINCE", Province(r, taken[0].Province)),

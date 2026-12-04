@@ -228,8 +228,10 @@ public static class CWikiYearPage
 		}
 		if (battles.Count > 0)
 		{
+			// The cost in brackets: in a list, "costing 274,179 men on land and seven encirclements formed" read as if the
+			// battles had cost the encirclements.
 			clauses.Add(menLost > 0
-				? w.Text("WIKI_YEAR_BATTLES_MEN", "$N$ begun, costing $M$ on land",
+				? w.Text("WIKI_YEAR_BATTLES_MEN", "$N$ begun ($M$ lost on land)",
 					("N", w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles")), ("M", w.Counted(menLost, "WIKI_N_MEN", "man", "men")))
 				: w.Text("WIKI_YEAR_BATTLES", "$N$ begun", ("N", w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles"))));
 		}
