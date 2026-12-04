@@ -412,6 +412,9 @@ public partial class CSession : Node
 	{
 		CReplayLink? place = State.ReplayLink;
 		State.ReplayLink = null;
+		// Nor the player's notes, which are this machine's own and go to no other (docs/mechanics/wiki.md, section 8).
+		Sim.Notes.CPlayerNotes notes = State.Notes;
+		State.Notes = new Sim.Notes.CPlayerNotes();
 		try
 		{
 			return System.Text.Encoding.Latin1.GetBytes(Content.Saves.CSaveWriter.Write(State, _localisation.Localise));
@@ -419,6 +422,7 @@ public partial class CSession : Node
 		finally
 		{
 			State.ReplayLink = place;
+			State.Notes = notes;
 		}
 	}
 

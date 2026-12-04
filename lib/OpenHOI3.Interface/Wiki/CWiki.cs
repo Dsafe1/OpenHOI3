@@ -104,6 +104,10 @@ public sealed class CWiki
 				page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
 					string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
 				page.Categories.AddRange(Categories(r).Line(page.Address));
+				if (page.Address.Kind == EWikiKind.Main)
+				{
+					CWikiNotes.AddMainBox(r, page);
+				}
 				if (NotesInBody)
 				{
 					Fold(page);
@@ -217,6 +221,7 @@ public sealed class CWiki
 			EWikiKind.Oob => CWikiOobPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Leaders => CWikiLeadersPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
+			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
 			EWikiKind.List => CWikiListPage.Build(Categories(r), address.Id),
 			EWikiKind.Lists => CWikiListPage.Index(Categories(r)),
@@ -224,6 +229,8 @@ public sealed class CWiki
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
+			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id),
+			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => Build(state, r, subject, player)?.Title),
 			_ => null,
 		};
 	}
@@ -512,6 +519,9 @@ public sealed class CWiki
 			}
 		}
 
+		// The player's own articles, and the category of the player's notes where there are any (section 8).
+		AddNotes(state, w, Add);
+
 		// Former names: a unit's before it was renamed, a battle's before a later one made it the First of its name - each
 		// leading to the page as it is named now.
 		string formerHeading = w.Text("WIKI_SEARCH_FORMER_NAMES", "Former names"), nowHeading = w.Text("WIKI_COL_NOW", "Now");
@@ -569,7 +579,7 @@ public sealed class CWiki
 	/// </summary>
 	private static long Live(CGameState state)
 	{
-		long live = state.Wars.Count * 1_000_003L + state.Leaders.Count;
+		long live = state.Wars.Count * 1_000_003L + state.Leaders.Count + state.Notes.Version * 7_919L;
 		foreach (var country in state.Countries)
 		{
 			live = live * 31 + (country.Units.Count > 0 ? 1 : 0);
@@ -647,5 +657,24 @@ public sealed class CWiki
 			page.Sections.Add(section);
 		}
 		return page;
+	}
+
+	/// <summary>
+	/// What a search finds of the player's notes (section 8): each article by its name, with the day it was last written, and
+	/// the category of them all where there are any. The talk of a page is found by its page.
+	/// </summary>
+	private static void AddNotes(CGameState state, CWikiWords w, Action<CWikiAddress, string, string, string, int, string, string, bool> add)
+	{
+		var notes = state.Notes.All();
+		foreach (var note in notes.Where(n => n.Article))
+		{
+			add(CWikiNotes.Article(note.Title), note.Title, w.Text("WIKI_SEARCH_NOTE", "Your article"), w.Text("WIKI_SEARCH_NOTES", "Your articles"), 6,
+				w.ShortDate((long)note.Day * CGameState.HoursPerDay), w.Text("WIKI_COL_WRITTEN", "Last written"), false);
+		}
+		if (notes.Count > 0)
+		{
+			add(CWikiNotes.Category, w.Text("WIKI_CAT_NOTES", "Your notes"), w.Text("WIKI_SEARCH_CATEGORY", "Category"), w.Text("WIKI_SEARCH_CATEGORIES", "Categories"), 2,
+				w.Counted(notes.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_COL_PAGES", "Pages"), false);
+		}
 	}
 }

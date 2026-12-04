@@ -399,6 +399,9 @@ the snapshot. **The allied objectives** were lost at every such load until 2026-
 them (`savegame.md`, section 25); since, a load gives each asker's list back in the save's order and drops a record
 the original's slip left empty - alike on every machine, all loading the same save.
 
+**The player's notes in the Wiki go nowhere** (2026-12-04; `mechanics/wiki.md`, section 8): the game sent is written
+without them, and every machine loading it keeps its own. A save holds the notes of the machine that wrote it alone.
+
 **Built since**: the lobby with a name and an address entered on screen (section 7), a country chosen by a player
 joining a game that runs (section 10), the reason a game ended said on screen, a client's own Lua for an offer's
 chance (section 12). A client in step being sent nothing, and a sending that holds up no frame, are section 14. **The chat in play** is

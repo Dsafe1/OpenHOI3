@@ -88,4 +88,10 @@ public enum EWikiKind
 	/// and every time it fired. A hidden event, one whose window would show no words, has none.
 	/// </summary>
 	Event,
+
+	/// <summary>An article the player wrote, by its name: <c>wiki://note/War plan</c> (section 8). The player's own, never the Wiki's.</summary>
+	Note,
+
+	/// <summary>The player's notes on a page, by the page's address: <c>wiki://talk/battle/2206</c> (section 8).</summary>
+	Talk,
 }

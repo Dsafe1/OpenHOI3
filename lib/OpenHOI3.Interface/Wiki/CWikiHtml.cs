@@ -126,6 +126,7 @@ public sealed class CWikiHtml
 		_flagClasses.Clear();
 		_flagStyles.Clear();
 		Body(page);
+		WriteTalk();
 		_out.Append("<div class=\"saved\">")
 			.Append(Escape(_words.Text("WIKI_SAVED_FOOTER", "Saved from the Wiki of this playthrough, $ADDRESS$, on $DATE$.",
 				("ADDRESS", page.Address.ToString()), ("DATE", savedOn))))
@@ -859,4 +860,23 @@ public sealed class CWikiHtml
 		@media print{body{background:#fff}.page{border:0;max-width:none;padding:0}}
 
 		""";
+
+	/// <summary>
+	/// The player's own notes on the page, written after everything of the Wiki's and before the line it was saved on, in a
+	/// box of their own headed as the player's (<c>docs/mechanics/wiki.md</c>, section 8); null for none.
+	/// </summary>
+	public CWikiSection? Talk { get; set; }
+
+	private void WriteTalk()
+	{
+		if (Talk is not { } talk)
+		{
+			return;
+		}
+		_out.Append("<div class=\"talk\" style=\"margin-top:1.6em;padding:.4em 1em .6em;border:1px solid #a2a9b1;background:#fef6e7\">\n")
+			.Append("<h2 id=\"talk\">").Append(Escape(talk.Heading)).Append("</h2>\n");
+		_linked.Clear();
+		Blocks(talk.Blocks, box: false);
+		_out.Append("</div>\n");
+	}
 }

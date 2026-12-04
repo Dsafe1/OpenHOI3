@@ -1374,6 +1374,11 @@ public partial class Main : Control
 				}
 			}
 			System.IO.File.Delete(path);
+			// The player's notes are this machine's, and stay as they were: a game sent carries none (docs/mechanics/wiki.md, section 8).
+			if (left?.Read.State.Notes is { } notes)
+			{
+				state.Notes = notes;
+			}
 			takenFile = taken?.Invoke(state);
 			return (state, map, scripts);
 		}, steps: 2);

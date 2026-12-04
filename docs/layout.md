@@ -43,6 +43,8 @@ lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, t
                         year packed (docs/mechanics/statisticsrecord.md)
     Playthrough/        ours: an enhanced game's record of what happened in it - units, battles, leaders,
                         wars, countries - as tables with indexes, for a mod's pages (docs/mechanics/playthrough.md)
+    Notes/              ours: the player's own notes on the Wiki's pages and articles, kept in the save but no
+                        part of the game (docs/mechanics/wiki.md, section 8)
     Politics/           the parties and their drift, the cabinet, elections, national unity
                         and strategic warfare, the pool of ministers and the filling of
                         posts, a law changed, and the AI's politics

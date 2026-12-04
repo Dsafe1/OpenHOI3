@@ -76,6 +76,9 @@ public static class CSaveTop
 			case CSavePlaythrough.Key when node.IsBlock:
 				CSavePlaythrough.Read(state, node, report);
 				return true;
+			case CSaveNotes.Key when node.IsBlock:
+				CSaveNotes.Read(state, node, report);
+				return true;
 			case CSaveCombatReports.Key when node.IsBlock:
 				CSaveCombatReports.Read(state, node, report);
 				return true;

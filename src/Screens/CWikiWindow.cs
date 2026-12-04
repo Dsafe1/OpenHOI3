@@ -76,7 +76,7 @@ public sealed partial class CWikiWindow : Node
 	public Func<bool> KeysElsewhere { get; set; } = () => false;
 
 	private CWikiExport? _export;
-	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast);
+	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast) { TalkOf = TalkOfPage };
 
 	/// <summary>The game's day a tab's page was made on, as a date: what a saved page is dated and named by.</summary>
 	private static CDate MadeOn(CWikiTab tab) => CDate.FromDayNumber(Math.Max(0, tab.Day));
@@ -301,10 +301,10 @@ public sealed partial class CWikiWindow : Node
 	public bool IsShown => _shown;
 
 	/// <summary>
-	/// Whether the window is shown and its tab's page is still to be made, or a map on it still to be drawn: a picture of it
-	/// waits (<c>--screenshot=</c>).
+	/// Whether the window is shown and its tab's page is still to be made, a map on it still to be drawn, or a step of
+	/// <c>--wikitry=</c> still to be played: a picture of it waits (<c>--screenshot=</c>).
 	/// </summary>
-	public bool PageWaits => _shown && _tabs.Count > 0 && (Tab.Stale || _mapRenderer?.Waits == true);
+	public bool PageWaits => _shown && _tabs.Count > 0 && (Tab.Stale || _mapRenderer?.Waits == true || _try.Count > 0);
 
 	/// <summary>Whether its address box or its find box is being typed into: the keys are then its own.</summary>
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
@@ -659,6 +659,10 @@ public sealed partial class CWikiWindow : Node
 			{
 				_keyNewTab |= !key.Echo;
 			}
+			else if (ctrl && key.Keycode == Key.S && typing && _noteEditing is not null)
+			{
+				_keySaveNote |= !key.Echo;
+			}
 			else if (!typing && !ctrl && key.Keycode == Key.Home)
 			{
 				_keyHome = true;
@@ -712,6 +716,7 @@ public sealed partial class CWikiWindow : Node
 		TakeMade();
 		_previewWanted = null;
 		Frame();
+		KeepNoteWritten();
 		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).
 		_queue.Want(Wanted());
 	}
@@ -1082,7 +1087,7 @@ public sealed partial class CWikiWindow : Node
 		}
 		ImGui.SameLine();
 		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa"
-			+ w.Text("WIKI_BAR_SAVE", "Save")).X + 10 * ImGui.GetStyle().FramePadding.X + 5 * ImGui.GetStyle().ItemSpacing.X + 4;
+			+ w.Text("WIKI_BAR_SAVE", "Save") + w.Text("WIKI_BAR_NEW_NOTE", "New article")).X + 12 * ImGui.GetStyle().FramePadding.X + 6 * ImGui.GetStyle().ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
@@ -1142,6 +1147,8 @@ public sealed partial class CWikiWindow : Node
 		// Save: the page as a web page, or a picture of the window (CWikiExport) - not the page before while one is made.
 		ImGui.SameLine();
 		Export.Draw(tab.Stale ? null : tab.Page, MadeOn(tab));
+		ImGui.SameLine();
+		DrawNewArticle();
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -1662,7 +1669,7 @@ public sealed partial class CWikiWindow : Node
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
 	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
-	/// <c>mapmode:political</c> shows the maps in that mode.
+	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>).
 	/// </summary>
 	private void Try()
 	{
@@ -1747,6 +1754,9 @@ public sealed partial class CWikiWindow : Node
 				break;
 			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
 				_mapMode = mode;
+				break;
+			case "note":
+				TryNote(rest);
 				break;
 		}
 	}
@@ -1908,6 +1918,11 @@ public sealed partial class CWikiWindow : Node
 
 	private void DrawPage(CWikiPage page)
 	{
+		// The "Article" and "Talk" tabs over the page; a page of the player's notes drawn whole (CWikiWindowNotes).
+		if (DrawNotes(page))
+		{
+			return;
+		}
 		if (page.ModPage is { } modPage)
 		{
 			DrawModPage(page, modPage);

@@ -86,7 +86,7 @@ public sealed class CWikiExport
 	{
 		try
 		{
-			var writer = new CWikiHtml(_words, Png, MapFrame);
+			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page) };
 			string html = writer.Write(page, _words.Date(date));
 			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address) + ".html");
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -188,4 +188,7 @@ public sealed class CWikiExport
 			CWikiMapPainter.Paint(map, strip, frame, strip.Scene?.Mode ?? Interface.Wiki.Maps.EWikiMapMode.Roles, CWikiHtml.MapWidth, CWikiHtml.MapHeight));
 		return image.SavePngToBuffer();
 	}
+
+	/// <summary>The player's notes on a page, which a page saved writes after the Wiki's own (<c>docs/mechanics/wiki.md</c>, section 8); null for none.</summary>
+	public Func<CWikiPage, CWikiSection?>? TalkOf { get; set; }
 }

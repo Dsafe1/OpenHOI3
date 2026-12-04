@@ -1151,3 +1151,21 @@ Read back as the save is read; the record starts telling again only once the who
 matched then to the game's own by kind and province. A faithful game writes none. A table not known or a year not read
 is reported and left out. Checked by tests and by `OpenHOI3.SaveCheck playthrough`, which writes a loaded save's record
 again and sets it beside the block it was read from - the same, word for word, on 2026-12-01 (`savecheck.md`).
+
+## 27. An enhanced save's notes of the player's
+
+**Ours** (`CSaveNotes`; `wiki.md`, section 8). An enhanced game whose player has written notes in the Wiki writes, at
+the top after `openhoi_playthrough`, one block, a line a note:
+
+    openhoi_notes=
+    {
+    n={ 708098 1 0 td2lraTovL2JhdHRsZS8yMjA2 tRmlyc3QgQmF0dGxlIG9mIFBpbmVyb2xv tVGhl... }
+    }
+
+the game's day it was last written (`CDate.DayNumber`), its place in the order written, `1` for an article of the
+player's and `0` for the talk of a page, then the page it is kept under (`wiki://battle/2206`, `wiki://note/Alpine
+plan`), its title and its text, each a `t` and its UTF-8 as a bare word of letters (`CSaveStatistics.Letters`), so that
+whatever was typed - quotes, braces, line breaks, any alphabet - goes through the save's Latin-1 as it was. A game with
+no notes and a faithful game write none. A line that is no note is reported (`CSaveReport.Unread`) and left out. Not
+game state: the game sent between machines is written without it (`multiplayer.md`; `wiki.md`, section 8). Read and
+written again, the block is the same, word for word (`SaveNotesTests`).

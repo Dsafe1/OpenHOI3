@@ -1508,4 +1508,11 @@ public sealed class CGameState
 		}
 		return _countries.TryGetValue(known.Value, out CCountry? country) ? country : null;
 	}
+
+	/// <summary>
+	/// The player's own notes on the Wiki's pages and articles (<c>docs/mechanics/wiki.md</c>, section 8): kept in an
+	/// enhanced save, but no part of the game - nothing in play reads them, no command writes them, and the state's hash
+	/// leaves them out. A game loaded to bring machines into step is given the notes of the game it replaces.
+	/// </summary>
+	public Notes.CPlayerNotes Notes { get; set; } = new();
 }

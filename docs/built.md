@@ -182,6 +182,11 @@ history: `git show 257ed568:CLAUDE.md`.
   forced, and the options its events are answered with; `setup=FILE` reads such a file from anywhere in its place, and
   `decision=` and `answer=` give over it, in `headless` and `reload` (`CHeadlessSetup`, `CListedDecisions`) -
   `headless.md`, section 6
+- The player's own notes in the Wiki, 2026-12-04: an "Article" and a "Talk" tab over every page, the talk the player's
+  notes on it, written in place; articles of the player's own (`wiki://note/`), renamed and deleted; addresses in the
+  text as links; the category "Your notes", the main page's box and the search; a saved page ending with its notes;
+  kept in the save (`openhoi_notes`), but no game state, and a game sent between machines carries none -
+  `wiki.md`, section 8; `savegame.md`, section 27
 
 ## The diary
 

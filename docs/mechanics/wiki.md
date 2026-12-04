@@ -1889,6 +1889,78 @@ to it on the frame's thread after.
   division 71 and 1, the wars 76 and 82 (10 and 12 again; each side's largest walking every change of hands), Germany 7,
   a province under 1. A page's build with them: the brigade's 420 ms, the wars' some 240.
 
+## 8. The player's own notes
+
+**Ours**, the user's idea (4 December 2026): the player may write on the Wiki - notes on any page, as an encyclopedia's
+talk page, and articles of the player's own, a war plan or a campaign diary. What the player writes is never the
+Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's own but the main page's box below.
+`Sim/Notes/CPlayerNotes` holds them, `CWikiNotes` makes their pages, `CSaveNotes` keeps them in the save, and
+`src/Screens/CWikiWindowNotes.cs` draws and writes them. Tested in `WikiNotesTests` and `SaveNotesTests`.
+
+- **Talk.** Over every page of the Wiki's two tabs, as an encyclopedia's: "Article", the page, and "Talk", the player's
+  notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small
+  amber mark beside "Talk", which tells on hover when they were last written. A search's results, a redirect, a
+  disambiguation page and the pages of notes themselves have no talk. The talk page is titled "Talk:" and the page's
+  title, "Your notes" above it, and under it "Your own notes on *page*, kept in this save; not part of the Wiki's record.
+  Last written on *day*." A page with no notes says "You have written nothing here yet."
+- **Articles.** The bar's **New article** asks for a name and opens the new article, empty, its box ready to type in.
+  `wiki://note/` and the name, which may hold spaces (`%20` in an address typed is read as one) but no slash, at most 80
+  letters, one name to an article case aside. Its page is the name, "Your notes" above it, "Your own article, written
+  by you and kept in this save; not part of the Wiki's record." under it, then the text. **Rename** asks for the new
+  name and moves the tab to it; **Delete** asks again, then goes to the main page. A link to an article's old name opens
+  no page: nothing is left behind it.
+- **The text** is plain: a line is a paragraph, empty lines are dropped, and each `wiki://` address that begins a word is
+  a link, reading as typed. An address runs to the next space, without a stop, a comma or a bracket at its end; after
+  `wiki://note/` the longest name of an article the player has is taken first, so `wiki://note/Alpine plan` links whole.
+  A word that names no kind of page stays words.
+- **Writing.** "Edit" under the text puts it in a box the page's width (a multiline box of the library's), its keys
+  its own: while it is typed into the window says it is typing (`IsTyping`), and the game, the map's keys and the other
+  boxes stand aside as for the address box. **Leaving the box writes the note** - a click anywhere, the box's "Done",
+  another page, another tab, the window hidden - and shows it; **Ctrl+S** writes it and keeps the box, taken by the
+  window only while the box is typed into, as Ctrl+F is taken (`_Input`). Talk left empty is taken away; an article
+  stays, empty, until deleted. A note is written with the game's day; the notes may be written while hours run, as no
+  part of the game, and every page that shows them is made again.
+- **Found.** Each article by its name in the search ("Your article", with the day it was last written), and the
+  category **Your notes**, `wiki://category/your-notes`, of every article and every page with notes, the last written
+  first: its name ("Talk:" and the page's title for talk), its kind, the day last written. A page's talk is found by its
+  page. The **main page** has a box "Your notes" at the foot of its right column, the five last written with their days
+  ("Notes on *page*" for talk) and "All your notes (*n*)" - none where there are no notes.
+- **A page saved** (section 5, *Saving a page*) writes the page's notes after everything of the Wiki's, before the line
+  it was saved on, in a box of their own headed "Your notes" with "Your own notes on this page, last written on *day*;
+  not part of the Wiki's record." A talk page or an article saved is its own page, marked as above. A picture of the
+  window is what the window shows.
+
+**Where they are kept, and why.** In the save, so that they go where the game goes - `openhoi_notes`, a block of ours
+at the top (`savegame.md`, section 27), written in an enhanced game that has notes. **They are not game state**: no
+command writes them, the state's hash leaves them out (tested), a recording neither records nor plays them, and the
+replay of a game saved and loaded goes on as it would have - they sit on the game's state (`CGameState.Notes`), as its
+place in its recording does, because a save is written from it, but nothing in play reads them. An old save loads with
+none; a build without notes reports the block unread and loads the rest.
+
+**Between machines each player's notes are his own, and the simplest design that keeps them so is that a game sent
+carries none.** The game that goes between machines (`CSession.NetGameBytes`) is written with the notes set aside, as
+its place in the host's recording is; every machine loading a game sent - the host too, at a join or a resync - keeps
+the notes of the game it replaces (`Main.LoadNetGame`). So nothing of one player's reaches another's machine, nothing
+of them needs the network, a client in step still writes the same bytes as the host and is sent nothing, and a save
+holds the notes of the machine that wrote it alone: the host's saves and autosaves the host's, a client's own save -
+the save dialog's, or the one written as the host is lost - the client's. Keyed by player in one save was the other
+way: but the host would hold a client's notes only if they were sent to it, which the network would have to carry, and
+a side file per player and game needs a name for the game that every save of it shares, which there is none of. **What
+this does not do**: a game between machines started again from the host's save in a lobby gives the host his notes
+and each client none - a client's are in the saves he wrote himself. The lobby's look at a save chosen (`multiplayer.md`,
+section 11) sends the file as it is, its writer's notes in it, to be looked at and not loaded.
+
+**Checked**, 4 December 2026, on a copy of the vanilla 1940 save with three notes written into its block - the talk of
+the First Battle of Pinerolo and two articles. `OpenHOI3.SaveCheck wiki` gives the talk page, the article, the category
+(newest first, "Three pages are in it."), the main page's box and the search ("alpine" finds the article after the
+province of that name). In the client (`--screen=wiki:` and `--wikitry=`; `note:edit`, `note:write` and the rest are
+the window's `TryNote`): the battle's page with "Article", "Talk" and the amber mark; its talk page; an article, its
+Edit, Rename and Delete; its box open with the caret in it; a line added and written by the Ctrl+S path ("Notes saved"),
+the article shown again with it, "Last written on 1 January 1940" and `wiki://note/Alpine plan` linked whole, its stop
+left out; the main page's box; and the battle's page saved, its notes in their box after the Wiki's text. Not tried
+by hand: typing, the keys, a click away and the popups (`--click=` does not reach the library's window). A picture
+now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before them.
+
 ## Not established
 
 - A unit's side on its map is reckoned toward its last owner over its whole service (section 5a, *What is exact*): one

@@ -79,7 +79,10 @@ most divisions, is a change of the rule to be decided. English only, by this for
 reverses the fork's first "no export" on 2026-12-02 at the user's word; both tried on a country of the 1940 save and an
 encirclement with its maps, the web page rendered in a headless Chromium and printed to PDF. Left there: the Save menu
 clicked by hand (only `--wikitry=save:html;save:png` drove it); a table saved in its reader's sort; links between pages
-saved together; a picture of the whole page rather than the window's part of it.
+saved together; a picture of the whole page rather than the window's part of it. **The player's own notes**, talk
+and articles, 2026-12-04 (`wiki.md`, section 8): left, typing, Ctrl+S and the popups tried by hand (a script opened the
+box and wrote it), and a client's notes in a game between machines started again from the host's save, which has none
+of his.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
