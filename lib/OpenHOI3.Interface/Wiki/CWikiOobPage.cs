@@ -330,8 +330,11 @@ public static class CWikiOobPage
 		}
 	}
 
-	/// <summary>Whether a unit went in war - destroyed, sunk, cut off, lost with its country - and not merged, disbanded or by a script.</summary>
-	private static bool IsLoss(EUnitRemoval reason) => reason is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Script or EUnitRemoval.Unknown);
+	/// <summary>
+	/// Whether a unit went in war - destroyed, sunk, cut off, lost with its country - and not merged, disbanded, upgraded
+	/// into another or by a script.
+	/// </summary>
+	private static bool IsLoss(EUnitRemoval reason) => reason is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Script or EUnitRemoval.Unknown or EUnitRemoval.Upgraded);
 
 	/// <summary>
 	/// Every unit of a country's that is gone: removed while it was the country's, or handed to another for good (a unit

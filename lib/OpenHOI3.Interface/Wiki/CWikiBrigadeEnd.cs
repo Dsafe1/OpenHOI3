@@ -42,11 +42,13 @@ public static class CWikiBrigadeEnd
 	/// <summary>
 	/// The hour from which every brigade's end is surely recorded: the first row of <c>brigade_removed</c>, or the first
 	/// month <c>country_reinforced</c> wrote, which were begun together - long.MaxValue for a record that kept neither.
+	/// Read from the whole record, not the tables cut at a past page's day: on a day before their first row the record
+	/// still kept brigades' ends from then, so a stay with none by that day is in its unit, not unrecorded.
 	/// </summary>
 	public static long KeptFrom(CWikiRecord r)
 	{
 		long kept = long.MaxValue;
-		CPlaythroughTable reinforced = r.T("country_reinforced"), removed = r.T("brigade_removed");
+		CPlaythroughTable reinforced = r.Full("country_reinforced"), removed = r.Full("brigade_removed");
 		if (reinforced.Count > 0)
 		{
 			kept = Math.Max(r.Began, CWikiRecord.MonthStart(CWikiRecord.MonthOf(reinforced.Hours[0] - 1)));
