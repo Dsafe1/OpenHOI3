@@ -26,6 +26,12 @@ public sealed partial class CWikiWindow
 	/// <summary>Ctrl+S taken while the note's box is typed into: written at once, the box kept.</summary>
 	private bool _keySaveNote;
 
+	/// <summary>
+	/// Escape taken while the note's box is typed into, before the library sees it - whose box would put back the text it
+	/// held as it was entered and then be left, writing that over the note: taken as "Done", the note written as it stands.
+	/// </summary>
+	private bool _keyNoteDone;
+
 	/// <summary>The name typed into the bar's "New article" and the article page's "Rename", and what is wrong with it.</summary>
 	private string _noteName = "";
 	private string? _noteNameProblem;
@@ -197,6 +203,15 @@ public sealed partial class CWikiWindow
 	private void DrawNoteBox(string key, float width)
 	{
 		CWikiWords w = _wiki.Words;
+		if (_keyNoteDone)
+		{
+			// Escape: the box not drawn again, so that the library never reverts it - its active box gone, it lets it go.
+			_keyNoteDone = false;
+			_keySaveNote = false;
+			WriteNote();
+			_noteEditing = null;
+			return;
+		}
 		if (_noteFocus)
 		{
 			ImGui.SetKeyboardFocusHere();
@@ -213,7 +228,7 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(CWikiLinks.Plain(w.Text("WIKI_NOTE_HINT",
-			"Plain text, for your eyes only. A wiki:// address becomes a link. Saved when you click away, or with Ctrl+S.")), width);
+			"Plain text, for your eyes only. A wiki:// address becomes a link. Saved when you click away, with Done or Escape, or with Ctrl+S.")), width);
 		ImGui.PopStyleColor();
 		// "Done" is a click away from the box: what it does is the box being left.
 		ImGui.Button(w.Text("WIKI_NOTE_DONE", "Done") + "##notedone");
@@ -232,10 +247,23 @@ public sealed partial class CWikiWindow
 	{
 		if (_noteEditing is not null && (!_shown || _tabs.Count == 0 || !Tab.Current.Equals(_noteEditingAt)))
 		{
+			WriteNoteNow();
+		}
+	}
+
+	/// <summary>
+	/// The note being written kept as it stands, the box closed: as the session is left or made again around the game, before
+	/// its notes go on to the next (<c>CSession.LeaveForLoad</c>, <c>HandOver</c>) - text typed and not yet written is not lost.
+	/// </summary>
+	public void WriteNoteNow()
+	{
+		if (_noteEditing is not null)
+		{
 			WriteNote();
 			_noteEditing = null;
-			_keySaveNote = false;
 		}
+		_keySaveNote = false;
+		_keyNoteDone = false;
 	}
 
 	/// <summary>The note in the box written into the notes - nothing changed where it says what it said - and the pages it shows on made again.</summary>
@@ -379,7 +407,8 @@ public sealed partial class CWikiWindow
 	/// <c>--wikitry=note:...</c>, for a check by a script: <c>note:edit</c> opens the box of the page of notes shown, its
 	/// text as it stands, and <c>note:edit:text</c> with the text added at its end (<c>\n</c> a line break) - added before the
 	/// box takes the keys, as the library keeps its own copy of a box being typed into; <c>note:write</c> writes it as
-	/// Ctrl+S does; <c>note:new:name</c> makes an article as the bar's "New article" does.
+	/// Ctrl+S does; <c>note:new:name</c> makes an article as the bar's "New article" does; <c>note:type:text</c> types into
+	/// the box as keys, through the engine's input, and <c>note:escape</c> presses Escape so.
 	/// </summary>
 	private void TryNote(string step)
 	{
@@ -394,6 +423,17 @@ public sealed partial class CWikiWindow
 				break;
 			case "write":
 				_keySaveNote = _noteEditing is not null;
+				break;
+			case "type":
+				// Typed into the box as keys are, through the engine's input: after the box took them.
+				foreach (char c in rest)
+				{
+					Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Unicode = c });
+				}
+				break;
+			case "escape":
+				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Keycode = Godot.Key.Escape });
+				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = false, Keycode = Godot.Key.Escape });
 				break;
 			case "new" when CWikiNotes.NameProblem(_wiki.Words, Notes, rest) is null:
 				string name = rest.Trim();

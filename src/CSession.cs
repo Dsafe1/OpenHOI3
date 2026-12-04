@@ -622,6 +622,8 @@ public partial class CSession : Node
 	/// </summary>
 	public (FrontEnd.CPreparedGame Read, Debug.CSessionCarry Carry) LeaveForLoad()
 	{
+		// A note being typed in the Wiki is written into the notes the next session takes over (they take a lock of their own).
+		_wikiView?.WriteNoteNow();
 		(Vector2 centre, float zoom) = _mapView.View;
 		var carried = new Debug.CSessionCarry(_console?.Lines.ToList() ?? new List<string>(), _console?.History.ToList() ?? new List<string>(),
 			_console?.IsOpen == true, centre, zoom, _mapView.RenderLayers, _simulation.Clock.Paused, _simulation.Clock.Speed, null, _wireframe,
@@ -652,6 +654,7 @@ public partial class CSession : Node
 		_handedOver = true;
 		// Hours running beside the frame finish before the game is handed to the session made around it.
 		CollectHours(finish: true);
+		_wikiView?.WriteNoteNow();
 		State.ForgetListeners();
 		CGuiContext gui = _readInterfaceAgain ? CGuiContext.Load(_directories, _localisation) : _gui;
 		(Vector2 centre, float zoom) = _mapView.View;

@@ -662,6 +662,11 @@ public sealed partial class CWikiWindow : Node
 			{
 				_keySaveNote |= !key.Echo;
 			}
+			else if (typing && _noteEditing is not null && key.Keycode == Key.Escape)
+			{
+				// Taken from the library, whose box would put back the text it was entered with: "Done" (_keyNoteDone).
+				_keyNoteDone |= !key.Echo;
+			}
 			else if (!typing && !ctrl && key.Keycode == Key.Home)
 			{
 				_keyHome = true;
@@ -3529,8 +3534,9 @@ public sealed partial class CWikiWindow : Node
 		EWikiMapMode mode = scene.Mode ?? _mapMode;
 		var size = new Vec2(width, MathF.Round(width / (float)CWikiMapPainter.Aspect));
 		Vec2 at = ImGui.GetCursorScreenPos();
-		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it.
-		DrawMapFrame(scene, moment, mode, size, _gameBusy(), _carding ? ("card", scene) : null);
+		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it; and the infobox's is
+		// its own too, not keyed by its moment - a war's is the last of its fronts strip's, drawn at another size.
+		DrawMapFrame(scene, moment, mode, size, _gameBusy(), _carding ? ("card", scene) : ("infobox", scene));
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
 		if (moment.Caption.Length > 0)
 		{
