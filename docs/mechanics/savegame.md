@@ -1169,3 +1169,10 @@ whatever was typed - quotes, braces, line breaks, any alphabet - goes through th
 no notes and a faithful game write none. A line that is no note is reported (`CSaveReport.Unread`) and left out. Not
 game state: the game sent between machines is written without it (`multiplayer.md`; `wiki.md`, section 8). Read and
 written again, the block is the same, word for word (`SaveNotesTests`).
+
+**Revisions** (4 December 2026; `wiki.md`, section 8.1): after each note's line, a line for each of its earlier
+revisions kept, the oldest first, `r={ 3 708090 td2lraTovL25vdGUvUGxhbg tPT0gT25l... }` - its number, the game's day it
+was saved, the page it is of and its text, each a `t` and its letters. The note's own text is its latest revision, whose
+number is the last of these and one, 1 where there are none; a note of a save written before revisions is its own
+first revision, saved on the day it was last written. A build without revisions reports the `r` lines unread and loads
+the notes; a line that is no revision is reported and left out.

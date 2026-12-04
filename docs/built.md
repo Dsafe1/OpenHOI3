@@ -334,6 +334,14 @@ history: `git show 257ed568:CLAUDE.md`.
   kept - `wiki.md`, sections 4, 4.2 and 9 (`CWikiCapitals`); a country formed at a day's first hour by an event's answer
   starting from the next midnight's look, one annexed twice ending at the first, and a war's commanders flagged by
   their own country - `wiki.md`, section 4, *A country's life* and *War*
+- The player's pages as the Wiki's own, 2026-12-04: the notes written in a small part of an encyclopedia's markup -
+  headings, bold and italic, links to pages and to the player's articles, nested and numbered lists, tables, rules,
+  categories of the player's own - read into the page model every page is drawn from (`CWikiText`), what cannot be read
+  shown as typed in red with why; templates that pull an infobox, a map, a chart, a card and a small set of figures from
+  the record, as of a day where one is given (`CWikiTemplates`, `CWikiFigures`); an editor of source and preview with
+  Save and Cancel, a small bar and an undo of its own (`CWikiNoteDraft`); each save a revision, fifty kept in the
+  save's notes block, with a history, a revision as it read and two compared (`CWikiNoteHistory`) - `wiki.md`, section
+  8.1; `savegame.md`, section 27
 
 ## The diary
 

@@ -3017,20 +3017,19 @@ Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's
   by you and kept in this save; not part of the Wiki's record." under it, then the text. **Rename** asks for the new
   name and moves the tab to it; **Delete** asks again, then goes to the main page. A link to an article's old name opens
   no page: nothing is left behind it.
-- **The text** is plain: a line is a paragraph, empty lines are dropped, and each `wiki://` address that begins a word is
-  a link, reading as typed. An address runs to the next space, without a stop, a comma or a bracket at its end; after
-  `wiki://note/` the longest name of an article the player has is taken first, so `wiki://note/Alpine plan` links whole.
-  A word that names no kind of page stays words.
-- **Writing.** "Edit" under the text puts it in a box the page's width (a multiline box of the library's), its keys
-  its own: while it is typed into the window says it is typing (`IsTyping`), and the game, the map's keys and the other
-  boxes stand aside as for the address box. **Leaving the box writes the note** - a click anywhere, the box's "Done",
-  another page, another tab, the window hidden - and shows it; **Ctrl+S** writes it and keeps the box, taken by the
-  window only while the box is typed into, as Ctrl+F is taken (`_Input`). **Escape** is "Done": taken by the window
-  before the library sees it, whose box would put back the text it was entered with and then be left, writing that
-  over the note and over what Ctrl+S had written. The note being written is also written as the session is left for
-  a load or made again around the game (`WriteNoteNow`), so that a game between machines made again does not lose it. Talk left empty is taken away; an article
-  stays, empty, until deleted. A note is written with the game's day; the notes may be written while hours run, as no
-  part of the game, and every page that shows them is made again.
+- **The text** is markup since 4 December 2026 (section 8.1): a line is still a paragraph and an empty line none, and each
+  `wiki://` address that begins a word is still a link, reading as typed - an address runs to the next space, without a
+  stop, a comma or a bracket at its end, and after `wiki://note/` the longest name of an article the player has is taken
+  first, so `wiki://note/Alpine plan` links whole; a word that names no kind of page stays words. A plain note written
+  before reads as it did, but for a line that now begins a list or a heading.
+- **Writing** is the editor of section 8.1: "Edit" over the page opens its source in a box, Save writes it as a
+  revision. Before 4 December 2026 the box stood under the text and leaving it wrote the note; now a page being edited
+  stays so while other pages are read, and only Save, Ctrl+S or the session left (`WriteNoteNow`) writes it. The box's
+  keys are its own: while it is typed into the window says it is typing (`IsTyping`), and the game, the map's keys and
+  the other boxes stand aside as for the address box; Ctrl+S, Ctrl+Z and Escape are taken by the window only while the
+  box is typed into, as Ctrl+F is taken (`_Input`). Talk left empty is taken away; an article stays, empty, until
+  deleted. A note is written with the game's day; the notes may be written while hours run, as no part of the game, and
+  every page that shows them is made again.
 - **Found.** Each article by its name in the search ("Your article", with the day it was last written), and the
   category **Your notes**, `wiki://category/your-notes`, of every article and every page with notes, the last written
   first: its name ("Talk:" and the page's title for talk), its kind, the day last written. A page's talk is found by its
@@ -3088,6 +3087,167 @@ now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before
   campaign), the main page 1.5 s the first time where it was 0.8 and 0.09 s after, each
   pattern 0 to 0.1 s but the campaigns' 0.6 s (a division's every campaign first scanned war by war over every division,
   0.85 s, then only the first campaign's divisions).
+
+### 8.1 The editor: markup, templates and revisions (2026-12-04)
+
+**Ours**, proposed here: the notes grow from plain text into pages that look like the Wiki's own - written as source in a
+small part of an encyclopedia's markup, shown through the same page model as every page of the Wiki's, their figures
+pulled from the record and never typed. `Interface/Wiki/Notes` holds it: `CWikiText` reads the markup into a page,
+`CWikiTemplates` and `CWikiFigures` answer the templates, `CWikiNoteHistory` makes the history, a revision and two
+revisions compared, and `CWikiNoteDraft` is the text being edited, with its undo. Tested in `WikiTextTests`,
+`WikiTemplatesTests`, `WikiNoteHistoryTests` and `SaveNotesTests`.
+
+**The markup.** An article's text and a talk page's are read alike, a line at a time:
+
+- **A line is a paragraph**, as the plain notes had it - lines are not joined into one paragraph as an encyclopedia's
+  source joins them - and an empty line is none. So a note written before the markup reads as it did, but for a line
+  that now begins a list or a heading.
+- `== Heading ==` begins a section, `=== Heading ===` is a subheading in it and `==== Heading ====` a bold line. The
+  first section's heading ends the lead: the paragraphs before it are the page's lead, as an article's; anything else
+  before it - a list, a table, a map - opens a section with no heading, and what follows goes on in it. Any other count
+  of `=` is shown as typed, in red.
+- `'''bold'''`, `''italic''`, `'''''both'''''`, as an encyclopedia's source writes them, each closed on its line; a mark
+  left open is shown as typed, in red.
+- `[[wiki://battle/8079|Battle of Kiev]]` links a page of the Wiki's by its address, with the words given;
+  `[[wiki://country/GER]]` with the page's own name where the record gives one (a country, a commander, a unit, a
+  province, a war, a battle), else the address. `[[War plan]]` and `[[War plan|the plan]]` link an article of the
+  player's by its name. A bare `wiki://` address that begins a word is still a link, as in the plain notes. An address
+  that names no kind of page, a number the record does not hold - a battle, a war, a commander, a unit, a province, a
+  ship - a country with no page and an article the player has not written are shown as typed, in red, and say why on
+  hover.
+- `[[Category:Campaign diaries]]` puts the page in a category of the player's own (below) and shows nothing where it
+  stands; `[[:Category:Campaign diaries]]` links that category.
+- `*` begins an item of a bulleted list, `#` of a numbered one, `**`, `##` and `*#` an item a step in, three steps at
+  most; the lines of a list follow each other, and a numbered list counts at each depth from where it began.
+- `{|` begins a table and `|}` ends it - one left open ends with the text. `|+` is its caption, written under it; `!`
+  a heading cell and `|` a cell, each line one or several apart by `!!` or `||`; `|-` begins a row. A first row all of
+  headings is the table's columns; a column whose every cell is a figure is set right. `{| class="wikitable sortable"`
+  makes it sortable by its headings, a figure's column by its value. Nothing else of a line opening a table, or of a
+  cell, is read: no attributes, spans or tables within tables.
+- `----` alone on a line is a rule across the page.
+- `{{template|...}}` (below): an infobox is the page's wherever it is written; a map, a chart or a card is a picture
+  that stands on its own, so a line holding one is parted around it; a figure is words in the line.
+
+**Templates** pull from the Wiki: what they show is what the Wiki's own pages show, made by the same code from the
+same record, so a figure is exact for what its words claim or it is not shown. Their names are read case and spaces
+aside (`{{Infobox country|GER}}`, `{{infobox_country|GER}}`). An address may be written with or without `wiki://`.
+**Any template takes a day**, `|@1941-06-22`, or an address with one (`wiki://war/5@1941-06-22`): what it shows as of
+that day, as the page of that day shows it (section 9). With none it shows what the page shows as it stands - or, in an
+old revision (below), as of the day the revision was saved.
+
+- **Infobox** - `{{infobox country|GER}}`, `{{infobox battle|8079}}`, `{{infobox commander|230}}`, `{{infobox unit|512}}`,
+  and `war`, `province`, `ship`, `campaign` and `encirclement` alike, or `{{infobox|wiki://battle/8079}}`: that page's
+  infobox - its title, flag, picture, map and rows - as the page's own, at the top right. One a page: a second is shown
+  as typed, in red.
+- **Map** - `{{map|wiki://war/5}}`, with a mode, `{{map|wiki://war/5|factions}}` (`roles`, `political`, `mixed`,
+  `factions`), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
+  first strip or slider of its body (a slider's last moment) - framed and captioned as the page frames it, the
+  caption given under it. With no mode the reader's choice of the window's.
+- **Chart** - `{{chart|wiki://country/GER}}` the page's first chart, `{{chart|wiki://country/GER|2}}` its second (its
+  sections in order, then its statistics and trivia, the folds' charts where they stand), `{{chart|wiki://country/GER|Losses by cause}}`
+  the first under that heading; `|caption=` stands under it in the stead of the page's own note.
+- **Card** - `{{card|wiki://battle/8079}}`: the page's card (section 5, *Cards and squares*) - its kind, infobox, the
+  lead's first sentence and its address and day - as a picture in the page. A page with no infobox has no card.
+- **Figure** - one figure from the record, in the words of the page that states it:
+  - `{{figure|losses|GER|1941}}`: the men the country's divisions lost in the year, war and peace, every cause - its
+    page's *Losses by cause*, the year's months alone; a year not yet over says the months counted, "(to the end of
+    May)";
+  - `{{figure|casualties|8079}}`: the men lost on land in a battle, both sides, as its lists of battles count them;
+    `{{figure|casualties|8079|GER}}` one country's; a battle still being fought on a past day has no figure ("–");
+  - `{{figure|war losses|5|GER}}`: the men a country lost in a war's land engagements, as the war's casualties give it;
+  - `{{figure|ic|GER}}` and `{{figure|manpower|GER}}`: the country's industrial capacity and manpower pool on the first
+    of the record's last month counted, with that month's date, as its figures beside the world's give them;
+  - `{{figure|days|8079}}`: how many days a battle was fought, first day and last counted; none for one going on.
+  A figure the record cannot give - a country it never named, a year it holds nothing of, a battle it does not hold - is
+  shown as typed, in red. No other figure is offered: each new one is a rule written here first.
+- A template of another name, a kind of page that has no infobox, an address that names nothing, a page with no map,
+  chart or card to give, a mode that is none, a day that is no date, are shown as typed, in red, and say why on hover.
+  So is a template pulling a page of the mods' (their Lua is the frame's, section 5), a search, a history, another
+  of the player's pages, or one past the **twentieth** page a page pulls - each pulled page is made whole, and twenty
+  keep a page of them under a few seconds where the record is large. A page pulled twice is made once.
+
+**Pictures come only from the Wiki**: a map, a chart and a card, each with its caption. There is no image of a file and
+nothing of the install's but what the Wiki's own pages draw.
+
+**What is shown, and how.** The page a note makes is a `CWikiPage` like any other - its infobox floats at the right, its
+sections have their headings and contents, its tables, lists, maps and charts are drawn by the same code - so a page of
+the player's looks like one of the Wiki's, its kind ("Your notes") over its title and the line under it saying it is the
+player's own. An empty article says "This article is empty." A page made from notes as of a day is not kept: a note's
+address with a day is the note as it stands, under the hatnote of a kind not kept.
+
+**Editing**, in the window (`CWikiWindowNotes`): **Edit** opens the source in a box the page's width, a multiline box of
+the library's, over **Save**, **Show preview** and **Cancel**, as an encyclopedia's editor; "Edit" and "Show preview" over
+the box switch between the source and the page it makes, made beside the frame as any page is (section 5) from the text
+as it stands - nothing is written. A small bar over the box writes the markup at the caret or around what is selected:
+bold, italic, a link, a heading, and a template from a menu (each a form to fill in, `{{figure|losses|TAG|YEAR}}`).
+**Save** writes the text as a revision and shows the page; **Ctrl+S** does so and keeps the box. **Cancel** throws the
+text away, asking first where it changed. **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** redoes, by the editor's own
+steps (`CWikiNoteDraft`), not the library's - whose undo is lost each time the box is left, for the preview or the bar:
+typing is one step until it stops for a second, and each insertion of the bar's is one; two hundred steps are kept.
+**Escape** leaves the box with the text kept. A page being edited stays so while other pages and tabs are read - the
+text is the window's until saved or cancelled - and is written as a revision where the session is left for a load or
+made again around the game (`WriteNoteNow`), as the plain notes were. Every word of the editor is the window's own,
+through `w.Text`, and drawn with `TextUnformatted`.
+
+**Revisions.** Each save that changes the text is a revision, numbered from 1, with the game's day it was saved on; a
+save that changes nothing is none. A page keeps its last **fifty**: the fifty-first drops the oldest, and the numbers go
+on. A text holds at most **65,536 bytes**, the box's own bound. Talk emptied is taken away with its revisions, as before;
+an article deleted goes with its; an article renamed keeps them.
+- `wiki://history/note/War plan` and `wiki://history/talk/battle/2206` (the window's **View history** on a page of
+  notes): every revision kept, the latest first - its number, the day it was saved, its size in characters and the
+  change from the one before, a link to it and "prev" and "cur", the difference from the revision before and from the
+  latest. Where older ones were dropped it says so.
+- `wiki://history/rev-3/note/War plan`: revision 3 as it read - its templates as of the day it was saved, where that is
+  before today - under a line saying which revision it is, when it was saved and which is the latest.
+- `wiki://compare/rev-2/rev-5/note/War plan`: two revisions set side by side line by line as section 9 compares two
+  days (`CWikiComparePage`), each column headed by its revision and day. A day's address (`wiki://compare/1940-05-01/...`)
+  compares no notes: the revisions are counted by saves, not days, and two of one day would be one.
+
+**Kept in the save** - the block of section 8, `savegame.md` section 27: the note's line as before, its text the latest
+revision's, and a line for each earlier revision kept, `r={ 3 708098 tPAGE tTEXT }` - its number, its day, the page it
+is of and its text, each text a `t` and its letters as the note's are. The latest revision's number is the last earlier
+one's and one, or 1 where there is none. **A save written before revisions** has no `r` lines: each note is its own
+first revision, saved on the day it was last written. A build without revisions reports the `r` lines unread and loads
+the notes as they stand. A game saved and loaded has its pages and revisions as they were, line for line.
+
+**Found and listed.**
+- **Categories.** `[[Category:Name]]` puts the page in the player's category of that name, `wiki://category/your-notes/Name`,
+  case aside: its pages the latest written first, under the line that it is the player's own. The category of the notes
+  lists the player's categories after its pages, and every page of notes has its categories at its foot after "Your
+  notes". A category of the player's is never one of the Wiki's: the Wiki's are counted from the record.
+- **Search.** An article by its name, as before; and an article or a page's talk by its text - every word typed found
+  in it, its markup as typed - after the pages whose names hold them, as "Your notes, in the text".
+- **A page saved** as a web page (section 5) is the page drawn: its infobox, maps, charts, cards and lists, italic,
+  bold, and a red mark where the markup was broken. A page's notes written in the box after the Wiki's text are their
+  markup read without templates: a template there is its source, muted - the talk page saved on its own has them.
+- **A card** of a page of notes with an infobox is made as any card is, from the infobox and the first sentence of
+  its lead.
+
+**Not game state, as before.** No command writes a note or a revision, the state's hash leaves them out, a game sent
+between machines carries none, and nothing in play reads them. Making a page of notes reads the record as any page does;
+a preview is made in the hours' place as a page is.
+
+**Checked**, 4 December 2026, on the vanilla run's 1942 save:
+- `OpenHOI3.SaveCheck wiki … note=FILE` (an article written from a file's text before the pages are made; `savecheck.md`):
+  a page of a lead with links, bold and italic, `{{infobox country|GER}}`, two sections, three figures, a map of the
+  war in the factions' mode with a caption, a nested and a numbered list, a table of two pulled figures, a rule, two
+  broken templates and a category. Made in 584 ms: Germany's infobox, its map; "In 1941 the German divisions lost
+  167,744 men. At Molodeczno the Germans lost 3,346 men, in a battle of 20 days."; "346 IC (1 January 1942)" - the
+  month counted, beside the infobox's "343 IC (today)"; 37,156 men lost in the war; `{{figure|losses|GER|1850}}` and
+  `{{nope}}` red, each with why. Its category lists it; a search for "panzers" finds it by its text; saved as a web page,
+  italic, the nested lists, the rule and the red spans are in it.
+- In the client (`--wikitry=note:new:…;note:edit:…;note:preview;…;note:save;…;note:history;go:wiki://compare/rev-1/rev-2/…`):
+  the editor with its bar, box and hint; the preview made beside the frame, its infobox floating and its map drawn in the
+  factions' mode; the page saved, drawn as the Wiki's own pages are, "Read", "Edit", "View history", "Rename" and
+  "Delete" over it; a second line saved as revision 3, the history listing three revisions with their sizes and
+  changes; and revisions 1 and 2 compared, the empty article's line gone and the new lines on green. The pictures are
+  kept outside the repository. Not tried by hand: typing, the bar's buttons, Ctrl+Z and the Cancel popup with a mouse
+  (`--click=` does not reach the library's window); the undo is tested as data (`WikiNoteHistoryTests`).
+
+**Not established.**
+- A template's page is made whole to take its infobox, map, chart or card from it: a page of twenty templates on a
+  large record costs what twenty first pages cost.
+- An article linked by `[[Name]]` and renamed since is a red link: the old name is not followed, as section 8 has it.
 
 ## 9. The Wiki on any date (2026-12-04)
 
