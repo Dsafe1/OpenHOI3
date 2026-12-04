@@ -40,7 +40,10 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   not seen. The rows of an hour are told in a fixed order - by kind, then the two tags - so that a load tells them alike.
   **The pacts standing as the record begins** - a new game's, or a save's recorded before pacts were kept, at its load -
   are told then, `made` 2, with their own start where the game keeps one (`since`): the history's guarantees and
-  alliances dated as their files date them. A look reads seven of the state's lists, each country's lend-lease and
+  alliances dated as their files date them. The hour they began to be kept is the record's own, `pacts_kept` in the save
+  (`CPlaythroughPacts.KeptFrom`), not read from the rows: a game with no pact standing as it began has an empty table and
+  still keeps them, its pages saying none rather than "Not recorded", and a load does not tell its pacts standing again. A
+  save written before the key reads it from its first pact told standing. A look reads seven of the state's lists, each country's lend-lease and
   shares and every country's status towards every other, and sets them beside the last by key: 0.24 ms an hour on the
   base game's 1938 save of 101 countries and 0.40 ms on BlackICE's of 1 January 1941, 107 countries - half a percent
   of the 77 ms an hour of BlackICE's 1940 (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
@@ -343,6 +346,7 @@ openhoi_playthrough=
 	open_battle_analysis={ b={ battle=<battle> fire={ <12 figures a side, battle_fire's, in millionths of a shot and ten-thousandths of a hit> }
 		factors={ <side> "<key>" <unit-hours> <figure> <attack> <defence> ... } tactics={ <side> "<tactic>" <at> <round> <first> <countered> <skill> ... }
 		days={ <side> <at> <round> <front> <reserves> <strength> <organisation> <brigades> ... } } ... }
+	pacts_kept=<hour>   (from when pacts and wars' ends are kept; none in a save from before, read from its first pact told standing)
 	reinforced=yes   (partial: the month being tallied began before the tally did; none in a save from before 2026-12-04)
 	open_reinforced={ "<country>" <kind> <strength> <manpower> <delivered> ... }   (where there are any)
 	next_pocket=4
@@ -698,7 +702,7 @@ every read of the game (`modwindows.md`):
   start - and nothing more while nothing changes; a NAP and military access made, then broken by a declaration of war,
   each at the hour it happened in; a pact made and one ended while paused, saved and loaded, the open hour read back
   and written again the same, and the next hour told row for row as without the load; a save with no pact rows - an
-  older engine's - telling its standing pacts at the load; a capitulation's made-up `conquer` annexing, told unasked with
+  older engine's - telling its standing pacts at the load, and one of this engine's without `pacts_kept` reading it from its rows; a record with no pact standing as it began keeping them from then over a save, a load telling none standing; a capitulation's made-up `conquer` annexing, told unasked with
   its province, and a war's own `puppet` told asked; a peace by who offered it and the province it gave; an exile and a
   homecoming, a second exile of one in exile not told; and a faithful game telling none. Recording changes nothing: the
   base game to 1938 with `hash`, recorded and with `noplaythrough`, 730 of 730 midnights the same. **Its size**: the

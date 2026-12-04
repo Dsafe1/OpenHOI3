@@ -69,6 +69,12 @@ public static class CSavePlaythrough
 	/// </summary>
 	private const string ReinforcedKey = "reinforced";
 
+	/// <summary>
+	/// The hour from which the record keeps pacts and what wars' ends gave (<c>CPlaythroughPacts.KeptFrom</c>, 2026-12-04),
+	/// written once it does: a save without it is read from its rows - its first pact told standing - as before.
+	/// </summary>
+	private const string PactsKeptKey = "pacts_kept";
+
 	/// <summary>The month's replacements not yet written: each country, kind of unit, strength, manpower and strength delivered.</summary>
 	private const string OpenReinforcedKey = "open_reinforced";
 
@@ -149,6 +155,11 @@ public static class CSavePlaythrough
 			writer.Numbers(OpenShipsHitKey, shipsHit.SelectMany(s => new[] { (long)s.Battle, s.Unit, s.Ship }));
 		}
 		CSaveBattleAnalysis.Write(writer, playthrough);
+		// The hour pacts are kept from, once they are.
+		if (playthrough.Pacts.KeptFrom >= 0)
+		{
+			writer.Int(PactsKeptKey, playthrough.Pacts.KeptFrom);
+		}
 		// The month's replacements so far, and whether the month is whole.
 		writer.Word(ReinforcedKey, playthrough.ReinforcedPartial ? "partial" : "yes");
 		var reinforced = playthrough.OpenReinforced();
@@ -414,12 +425,23 @@ public static class CSavePlaythrough
 		var analysis = new List<(int, CPlaythroughBattleAnalysis.CTally)>();
 		bool reinforcedWhole = false;
 		var reinforced = new List<(string, int, long, long, long)>();
+		long? pactsKept = null;
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
 			{
 				case ReinforcedKey when !child.IsBlock:
 					reinforcedWhole = child.Value == "yes";
+					break;
+				case PactsKeptKey when !child.IsBlock:
+					if (long.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long kept) && kept >= 0)
+					{
+						pactsKept = kept;
+					}
+					else
+					{
+						report.Unread(Key, PactsKeptKey);
+					}
 					break;
 				case OpenReinforcedKey when child.IsBlock:
 					List<string> rw = child.Children.Select(entry => entry.Value ?? "").ToList();
@@ -666,6 +688,9 @@ public static class CSavePlaythrough
 		playthrough.Analysis.Reopen(analysis, analysisKept);
 		playthrough.Analysis.ReopenPartial(partial);
 		playthrough.ReopenReinforced(reinforced, partial: !reinforcedWhole);
+		// A save from before the hour was kept: read from its rows, its record's first hour where it kept pacts but told none standing.
+		long began = playthrough.Tables.Where(t => t.Count > 0).Select(t => (long)t.Hours[0]).DefaultIfEmpty(-1).Min();
+		playthrough.Pacts.Reopen(pactsKept ?? playthrough.Pacts.KeptFromRows(began));
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

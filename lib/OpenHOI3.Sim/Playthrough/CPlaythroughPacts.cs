@@ -31,6 +31,32 @@ public sealed class CPlaythroughPacts
 	/// <summary>A pact standing as the record began keeping pacts, told then: <c>made</c> 2.</summary>
 	public const int Standing = 2;
 
+	/// <summary>
+	/// The hour from which the record keeps pacts and what wars' ends gave - its first look, a new game's start or the load
+	/// of a save recorded before they were kept - or -1 where it has not begun to. Kept in the save
+	/// (<c>pacts_kept</c>): a record with no pact standing as it began has an empty table and still keeps them.
+	/// </summary>
+	public long KeptFrom { get; private set; } = -1;
+
+	/// <summary>A save's hour from which pacts are kept (<see cref="KeptFrom"/>), -1 where it kept none.</summary>
+	public void Reopen(long keptFrom) => KeptFrom = keptFrom;
+
+	/// <summary>
+	/// The hour pacts were kept from, as a save written before it kept the hour shows it: its first pact told standing,
+	/// else - where it holds a row of pacts or wars' ends - the record's first hour, else -1, a save that kept none.
+	/// </summary>
+	public long KeptFromRows(long recordBegan)
+	{
+		for (int row = 0; row < _pact.Count; row++)
+		{
+			if (_pact[row, _pact.ColumnOf("made")] == Standing)
+			{
+				return _pact.Hours[row];
+			}
+		}
+		return _pact.Count == 0 && _warGoal.Count == 0 && _peace.Count == 0 && _exile.Count == 0 ? -1 : recordBegan;
+	}
+
 	public CPlaythroughPacts(Func<string, string, CPlaythroughTable> table, Func<string?, int> text, CPlaythroughTable provinceOwner,
 		CPlaythroughTable annexed)
 	{
@@ -58,20 +84,23 @@ public sealed class CPlaythroughPacts
 		_pacts.Clear();
 		_pactsNow.Clear();
 		_begun = false;
+		KeptFrom = -1;
 	}
 
 	// ---- Pacts, at each hour's look ------------------------------------------------------------------------------------
 
 	/// <summary>
 	/// The first look: the pacts standing now set aside - and told as standing (<see cref="Standing"/>) where the record has
-	/// told none, a new game's or a save's recorded before pacts were kept - then a save's open hour set back over them.
+	/// not begun keeping them, a new game's or a save's recorded before pacts were kept - then a save's open hour set back
+	/// over them.
 	/// </summary>
 	public void Begin(CGameState state, CPlaythroughOpenHour? open)
 	{
 		Look(state, _pacts);
-		if (_pact.Count == 0)
+		if (KeptFrom < 0)
 		{
 			long hour = state.TotalHours;
+			KeptFrom = hour;
 			foreach ((CKey key, int since) in Ordered(_pacts))
 			{
 				_pact.Add(hour, _text(key.Country), _text(key.Other), (int)key.Kind, Standing, since);

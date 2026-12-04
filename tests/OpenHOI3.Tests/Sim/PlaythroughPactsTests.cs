@@ -178,17 +178,69 @@ public class PlaythroughPactsTests
 	{
 		CGameState straight = Recorded();
 		Hour(straight);
-		// The block as an older engine wrote it: no pact rows.
+		// The block as an older engine wrote it: no pact rows, and no hour they were kept from.
 		CGameState trimmed = Load(Save(straight), straight.TotalHours, _ => { });
 		Assert.NotEmpty(Pacts(trimmed));
 		T(trimmed, "pact").Clear();
+		trimmed.Playthrough.Pacts.Reopen(-1);
 		string without = Save(trimmed);
 		Assert.DoesNotContain("pact=", without, StringComparison.Ordinal);
+		Assert.DoesNotContain("pacts_kept=", without, StringComparison.Ordinal);
 
 		CGameState loaded = Load(without, straight.TotalHours, _ => { });
 		Assert.Equal(new[] { (EPact.Alliance, CPlaythroughPacts.Standing), (EPact.Guarantee, CPlaythroughPacts.Standing) },
 			Pacts(loaded).Select(p => (p.Kind, p.Made)));
 		Assert.All(Pacts(loaded), p => Assert.Equal(loaded.TotalHours, p.Hour));
+		Assert.Equal(loaded.TotalHours, loaded.Playthrough.Pacts.KeptFrom);
+
+		// A save of this engine's from before the hour was written: read from its first pact told standing.
+		string written = Save(straight).Replace("pacts_kept=", "unused_kept=", StringComparison.Ordinal);
+		Assert.Equal(straight.Playthrough.Pacts.KeptFrom, LoadUnchecked(written, straight.TotalHours).Playthrough.Pacts.KeptFrom);
+	}
+
+	[Fact]
+	public void A_record_with_no_pact_standing_as_it_began_keeps_them_from_then_over_a_save()
+	{
+		CGameState state = Recorded(s =>
+		{
+			s.Alliances.Clear();
+			s.Guarantees.Clear();
+			s.Country(new CCountryTag("LIT"))!.Overlord = null;
+		});
+		long began = state.TotalHours;
+		Hour(state);
+		Assert.Empty(Pacts(state));
+		Assert.Equal(began, state.Playthrough.Pacts.KeptFrom);
+		string saved = Save(state);
+		Assert.Contains("pacts_kept=" + began, saved, StringComparison.Ordinal);
+
+		// Loaded, nothing is told standing at the load, and a pact made after is told made.
+		CGameState loaded = Load(saved, state.TotalHours, s =>
+		{
+			s.Alliances.Clear();
+			s.Guarantees.Clear();
+			s.Country(new CCountryTag("LIT"))!.Overlord = null;
+		});
+		Assert.Equal(began, loaded.Playthrough.Pacts.KeptFrom);
+		Hour(loaded);
+		Assert.Empty(Pacts(loaded));
+		loaded.Guarantees.Add(new CGuarantee(Fra, Pol, loaded.TotalHours));
+		Hour(loaded);
+		Assert.Equal(new[] { (EPact.Guarantee, 1) }, Pacts(loaded).Select(p => (p.Kind, p.Made)));
+	}
+
+	/// <summary>The save read as <see cref="Load"/> reads it, a key it does not know allowed.</summary>
+	private static CGameState LoadUnchecked(string save, long hour)
+	{
+		CGameState loaded = WarTests.World();
+		loaded.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		while (loaded.TotalHours < hour)
+		{
+			loaded.AdvanceOneHour();
+		}
+		loaded.Playthrough.Clear();
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(save).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
+		return loaded;
 	}
 
 	/// <summary>Poland attacking France, the two alone.</summary>
