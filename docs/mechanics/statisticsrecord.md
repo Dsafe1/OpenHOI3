@@ -112,8 +112,9 @@ A game with the rule off keeps nothing and writes `collect=no`. The rule is not 
 
 **From 4 December 2026 the rule gates the playthrough record too**, and with it the Wiki (`playthrough.md`, section
 1; `wiki.md`, section 1): off, no record, no `openhoi_playthrough` block and no Wiki, on top of what it dropped
-before. What it does to these statistics is unchanged. The rule's label and its tooltip are the mod's and were left as
-they are. A save that holds a record's block is read with the rule on whatever its `collect` says - one written before
+before. What it does to these statistics is unchanged. The rule's label and its tooltip are the mod's: BlackICE's
+label still says "Collect statistics", and its tooltip says since 4 December 2026 that the Wiki goes with them - no
+Wiki with the rule off, a loaded save's record dropped, and what each adds to a save. A save that holds a record's block is read with the rule on whatever its `collect` says - one written before
 then may hold `collect=no` beside a record, and keeps its Wiki; its statistics are then kept again from the load.
 
 ## 7. `OpenHOI3.Statistics`
