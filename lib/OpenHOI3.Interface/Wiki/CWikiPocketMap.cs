@@ -23,7 +23,7 @@ public static class CWikiPocketMap
 	public static List<(int Stage, HashSet<int> Land, long Hour, int Divisions)> Stages(CWikiRecord r, int pocket)
 	{
 		var stages = new List<(int, HashSet<int>, long, int)>();
-		if (r.Record.TableNamed("pocket_province") is { } t)
+		if (r.Record.TableNamed("pocket_province") is not null && r.T("pocket_province") is { } t)
 		{
 			int stage = CWikiRecord.C(t, "stage"), province = CWikiRecord.C(t, "province"), at = CWikiRecord.C(t, "at"), divisions = CWikiRecord.C(t, "divisions");
 			foreach (var group in t.Where(CWikiRecord.C(t, "pocket"), pocket).GroupBy(row => t[row, stage]).OrderBy(g => g.Key))
@@ -32,7 +32,7 @@ public static class CWikiPocketMap
 				stages.Add((group.Key, group.Select(row => t[row, province]).ToHashSet(), t[first, at], t[first, divisions]));
 			}
 		}
-		if (stages.Count == 0 && r.Record.Pockets.Open.FirstOrDefault(p => p.Number == pocket) is { } open)
+		if (stages.Count == 0 && !r.Past && r.Record.Pockets.Open.FirstOrDefault(p => p.Number == pocket) is { } open)
 		{
 			for (int s = CPlaythroughPockets.StageFormed; s <= CPlaythroughPockets.StageLast; s++)
 			{

@@ -43,7 +43,7 @@ public static class CWikiBattleAnalysis
 	/// <summary>Adds the section to a land battle's page, after its aftermath: one line in <see cref="CWikiBattlePage.Build"/>.</summary>
 	public static void Add(CWikiRecord r, CWikiPage page, IReadOnlyList<int> engagements, string adjective1, string adjective2)
 	{
-		if (r.Record.TableNamed("battle_fire") is not { } fire)
+		if (r.Record.TableNamed("battle_fire") is null || r.T("battle_fire") is not { } fire)
 		{
 			return;
 		}
@@ -86,7 +86,7 @@ public static class CWikiBattleAnalysis
 				}
 				continue;
 			}
-			if (r.Record.OpenAnalysisOf(n) is not { } open)
+			if (r.Past || r.Record.OpenAnalysisOf(n) is not { } open)
 			{
 				continue;
 			}

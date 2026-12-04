@@ -2833,8 +2833,9 @@ stands and the record does not is left out, never guessed back.
 - **The pages as they stand are byte-for-byte what they were before**: 104 addresses of every kind on the vanilla 1940
   save and 89 on the BlackICE master 1941 save, dumped with `links` by the tool built before the change and after it,
   the main page's "Did you know" (drawn by the window's generator, different each run) taken out - no difference.
-- The same 104 addresses as of 1 June 1938 and 10 September 1939: all made, none raising; 18 and 10 of them "not yet
-  written" - the wars, battles, campaigns, units, ship, encirclement, years and day after the day - and the 48 of kinds
+- The same 104 addresses as of 1 June 1938 and 10 September 1939: all made, none raising; 20 and 10 of them "not yet
+  written" - the wars, their battles' list and memorial, battles, campaigns, units, ship, encirclement, years and day
+  after the day - and the 48 of kinds
   not kept shown as they stand under their hatnote.
 - Germany as of 9 March 1938 on the vanilla save: its government then (the Chief of Staff Fritz Bayerlein, where today's
   is Alfred Jodl, appointed 13 September 1939), no war (the War of German Aggression broke out on 1 September 1939),
