@@ -48,7 +48,10 @@ internal static class CWikiCheck
 			string name = Path.GetFileNameWithoutExtension(file);
 			state.Notes.Write(CWikiNotes.Key(CWikiNotes.Article(name)), name, File.ReadAllText(file), true, state.Date.DayNumber);
 		}
+		// find=TEXT: find in page on each page, as the window finds it with its galleries shown (wiki.md, section 5).
+		string? find = args.FirstOrDefault(a => a.StartsWith("find=", StringComparison.Ordinal))?["find=".Length..];
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
+			&& !a.StartsWith("find=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
 			&& a != "links" && a != "details" && a != "all" && a != "events")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
@@ -62,6 +65,10 @@ internal static class CWikiCheck
 			CWikiPage? page = wiki.Page(state, address, state.Played.FirstOrDefault().Value ?? "GER");
 			Console.WriteLine($"==== {address} ({clock.ElapsedMilliseconds} ms)");
 			Console.WriteLine(page is null ? "(no such page)" : Write(page));
+			if (page is not null && find is not null)
+			{
+				Find(page, find);
+			}
 			if (page is not null && maps is not null)
 			{
 				WriteMaps(map, page, address, maps);
@@ -97,6 +104,33 @@ internal static class CWikiCheck
 			}
 		}
 		return 0;
+	}
+
+	/// <summary>
+	/// Find in page with <c>find=</c>: every place the text stands, in the order Next goes to them with the galleries shown -
+	/// which text of which part, a table's row, and the words around it.
+	/// </summary>
+	private static void Find(CWikiPage page, string text)
+	{
+		List<CWikiFindMatch> found = CWikiFind.Find(page, text, galleries: true);
+		Console.WriteLine($"  [find '{text}': {found.Count} places, galleries shown]");
+		foreach (CWikiFindMatch match in found)
+		{
+			string said = match.Holder switch
+			{
+				List<CWikiRun> runs => CWikiFind.RunsText(runs),
+				CWikiMapMoment moment => match.In == EWikiFindIn.StepName ? moment.Name : moment.Caption,
+				CWikiMapScene scene => scene.Moments[0].Caption,
+				CWikiMapFrame frame => frame.Caption,
+				CWikiBlock block => (match.In == EWikiFindIn.Hint ? block.Hint : match.In == EWikiFindIn.Note ? block.Note : block.Subheading) ?? "",
+				CWikiSection section => (match.In == EWikiFindIn.Hint ? section.Hint : section.Heading) ?? "",
+				_ => "",
+			};
+			int from = Math.Max(0, match.Start - 30), to = Math.Min(said.Length, match.Start + match.Length + 30);
+			string around = said.Length == 0 ? "" : said[from..to];
+			string opens = string.Join(" > ", match.Opens.Select(part => part.GetType().Name[1..]));
+			Console.WriteLine($"    {match.In}{(match.Row >= 0 ? $" row {match.Row}" : "")}{(opens.Length > 0 ? $" in {opens}" : "")}: …{CWindows1252.ToDisplay(around)}…");
+		}
 	}
 
 	/// <summary>

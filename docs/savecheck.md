@@ -1060,7 +1060,7 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [mod=NAME] [note=FILE]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [mod=NAME] [note=FILE]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
@@ -1119,6 +1119,22 @@ before (`wiki.md`, section 5a). **One picture a section** (2026-12-04), set besi
 line for line but the 56 `[shown as: …]` lines (seven wars a slider, the countries that once held more a switch, the
 campaigns a slider, the pockets a row); saved with `html=`, every frame still in the page, as a gallery
 (`<div class="maps gallery">`) where there are two or more.
+A war's map frame writes the sides as they stood at its moment, `[map: …; sides then: The Axis · The Allies]`, the
+infobox's moment too (`wiki.md`, section 5a). `find=TEXT` runs find in page on each page given, as the window finds it
+with its galleries shown: `[find 'X': N places, galleries shown]`, then a line a place in the order Next goes to them -
+which text of which part (`Runs`, `Caption`, `StepName`, …), a table's row, what it is inside, and the words around it.
+On 2026-12-04, the sides named as they stood: on the vanilla 1942 save, war 5's moments all "The Axis · The Allies" and
+its course "… joined the war on the Allies' side", no longer "Germany's side · United Kingdom's side" at its start;
+war 2's start "Japan's side · Nationalist China's side", then "The most land held by the Axis, 11 January 1938: 666
+provinces", its end "As it ended, 12 January 1938" as the page dates it (11 January until then); war 6 "When it
+ended, the Soviet Union's side held all 35 provinces that passed between the sides", where it had said "held none and
+Finland none". On BlackICE's 1944 save of the 1952 run, war 5 "The most land held by the Allies, 17 November 1943:
+4,351 provinces", Poland's government in exile no longer naming the side; the day of 3 September 1939 "Canada joined
+the War of German Aggression on the Allies' side.", and of the 6th Australia; Germany's *Beside the world* hint "… among the 71 countries
+that held land then and had a government …" and printed "(BlackICE is not ranked: …)", the mobilisation race and the
+neutrals likewise "(BlackICE is not counted: …)"; `find=Since 1` on Germany's page the two boxes' "Since 12 May 1941 ·
+964 days" and "Since 10 Jan 1941 · 1,086 days", and `find=National Socialist` on the vanilla Germany seven places,
+rows 0, 1, 8, 3, 4, 7 and 6 - the boxes' order, not the table's.
 
 **The Wiki's maps in the client** (2026-12-04; not a SaveCheck command: `--perf=` with `--screen=wiki:` and
 `--wikitry=`, steps `wait:`, `contents:`, `end`, `home`, `go:`, `back` and `mapstep:`, the optimised build). Under
