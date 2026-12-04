@@ -441,14 +441,20 @@ the answer posted as it opens and closing it as it runs - the chain ends by itse
 **Its answers.** The file's `answers` and `answer=EVENT:OPTION` answer that event of the stand-in's with that option -
 its name, the case not minded, or its place counted from 1 (`CEventFiring.StandInOption`, `OptionTold`) - without the
 AI's roll, as a person's answer draws none. **Only the stand-in's events**: another country's are its AI's, as in any
-game, and a person could answer none of them either. An answer is checked as the game is made - an event of no file,
-or a word naming none of its options, is reported, and the event is left to the AI. BlackICE's 48957 needs none: its
+game, and a person could answer none of them either. **The answers are given to the game as it is made, beside the
+stand-in** (`CGameStateLoader.LoadStart`'s and `CSaveLoader.Load`'s `standInAnswers`), so a new game holds them from
+its two days before the first hour on: no event is a candidate before the month's pass that ends them (`events.md`,
+section 2), but one an on_action or a script's effect fires within them is answered as listed. Until 2026-12-04 the
+tool put them in after the game was made, the days already run, and its line "played as ... its events ... answered"
+read the set-up's list rather than the game's; now it reads what the game holds. An answer is checked once the game
+is made - an event of no file, or a word naming none of its options, is reported, and the event is left to the AI. BlackICE's 48957 needs none: its
 "Normal" alone has an `ai_chance` above nought (100). The follow-ups, unless listed, are the mod's own defaults by
 `ai_chance`: 50179-50181 Normal for the minors, 50163 Very Easy or Easy Soviets by the roll, 50165 Hard Allies, 50166
 Hard Germany, 50168 Hard Italy, 50169 Hard Japan, 50178 Hard China.
 
 **Its set-up decisions.** The listed decisions are taken by the stand-in **before the new game's first hour**, after
-entering, in the order listed (`CListedDecisions`), each asked as it comes - so that one may be offered by what the one
+entering and its two days - unlike the answers, since a person's first chance to take one is the first screen, which
+comes after them - in the order listed (`CListedDecisions`), each asked as it comes - so that one may be offered by what the one
 before it did - and run before the next is asked, as a paused person takes one after another from the diplomacy
 screen; what they set going, the events they fire and the answers to them, is run to its end before the first hour too,
 and before the save of the start. Each is taken only as a person could take it: a diplomatic decision, the only kind
@@ -463,7 +469,7 @@ start - BlackICE's `Black_ICE` was taken by `ai_will_do` at 15h on the first day
 **Saved and loaded.** No save holds the stand-in: the original's keys have no place for an AI playing a person's
 country, and a save written by the tool must load in the client as a game nobody has chosen yet. The tool gives it
 again to a game it loads - the mod's file, `setup=` or `player=` (`reload` takes `standin=TAG` or `standin=none`, its
-`player=` being a person's) - and the answers with it. **`headless` with `load=` plays the save on as the stand-in's**,
+`player=` being a person's) - and the answers with it, as the save is loaded. **`headless` with `load=` plays the save on as the stand-in's**,
 its events answered as listed, but **takes no set-up decision**: the game took them when it was new, and its save holds
 what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless save loaded in
 the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done.

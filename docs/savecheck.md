@@ -815,6 +815,16 @@ file, played as Bolivia, its events answered, `Black_ICE` not taken again. `relo
 GitHub" setup=bice-setup.txt`: the set-up taken in the first game, the stand-in given to both, 1,349 paths as loaded and
 1,822 as entered, 36 of 48 tables row for row - not set beside a run without the set-up.
 
+**The answers in place before the two days** (2026-12-04, `headless.md`, section 6): the tool gave a new game its
+answers only once `LoadStart` had run the two days before the first hour, and its line `played as ... its events ...
+answered` read the set-up's list; now they are given to `LoadStart` (and to the save loader) beside the stand-in, and
+the line reads what the game holds. `MapLoadingTests` fires a stand-in's event within the days and finds it answered
+as told, and by the AI's roll with no answer given. Before and after, Their Finest Hour's `headless <install> 1938
+hash` with nobody playing gave **730 of 730 midnights the same**, and `headless <install> 1936.1.11 player=GER
+answer=1101:2 answer=99999:1 hash` the same 10 of 10, 99999 warned of as answering no event - none of Germany's events
+fires in its first days. BlackICE's set-up was not run again: its ten listed events are all fired by `Black_ICE`,
+taken after the days.
+
 **BlackICE set up, to 1950** (2026-12-04, on this branch's build of that day): `headless <install> 1950 "mod=BlackICE
 GitHub" setup=bice-setup.txt saves=<folder>`, the file the mod's set-up list as above - Bolivia in the chair,
 `Black_ICE` taken, Normal for 48957 and every per-side follow-up. 1 January 1936 to 1 January 1950 in 12,215.5 s, from

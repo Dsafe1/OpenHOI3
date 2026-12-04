@@ -102,7 +102,8 @@ internal static class CHeadlessTrial
 		// player=TAG, player=none, decision=NAME, answer=EVENT:OPTION, over the mod's common/openhoi_headless.txt or the
 		// file setup= names: the country the AI plays in a person's place, what a person would set up by hand set up
 		// (headless.md, section 6). No save holds it, so a game loaded is given it again, its answers with it - its set-up
-		// decisions are not taken twice.
+		// decisions are not taken twice. The answers go in as the game is made, beside the stand-in, so that a new game's
+		// two days before its first hour have them.
 		if (CToolStandIn.Choose(directories, args) is not { } setup)
 		{
 			return 2;
@@ -110,16 +111,16 @@ internal static class CHeadlessTrial
 		CCountryTag? standIn = setup.Player;
 		CGameState state = loadFrom is null
 			? CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add, aiScripts: scripts, date: from,
-				standIns: CToolStandIn.Of(setup))
+				standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup))
 			: OpenHOI3.Content.Saves.CSaveLoader.Load(directories, map, localisation, countries, loadFrom, played: null, scripts,
-				warnings.Add, standIns: CToolStandIn.Of(setup)).State;
+				warnings.Add, standIns: CToolStandIn.Of(setup), standInAnswers: CToolStandIn.Answers(setup)).State;
 		if (end <= state.Date)
 		{
 			Console.Error.WriteLine($"the run would end on {end}, not after its start on {state.Date}: give an end after it");
 			return 2;
 		}
 		state.Played.Clear();
-		if (!CToolStandIn.Apply(state, setup))
+		if (!CToolStandIn.Check(state, setup))
 		{
 			return 2;
 		}

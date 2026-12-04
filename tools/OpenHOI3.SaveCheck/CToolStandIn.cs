@@ -44,15 +44,22 @@ internal static class CToolStandIn
 		setup.Player is { } tag ? new[] { tag } : Array.Empty<CCountryTag>();
 
 	/// <summary>
-	/// The answers put in the game, each checked against its events - an event no file declares, or an answer naming none
-	/// of its options, reported - and the stand-in checked against its countries; says in a line what the game is played
-	/// as. Answers false where the stand-in is no country of the game.
+	/// The answers to give the game as it is made, beside <see cref="Of"/> - <c>LoadStart</c>'s and the save loader's
+	/// <c>standInAnswers</c> - so that they hold from its first days on; none where nobody plays.
 	/// </summary>
-	public static bool Apply(CGameState state, CHeadlessSetup setup)
+	public static IReadOnlyList<KeyValuePair<int, string>> Answers(CHeadlessSetup setup) =>
+		setup.Player is null ? Array.Empty<KeyValuePair<int, string>>() : setup.Answers;
+
+	/// <summary>
+	/// The answers the game was made with (<see cref="Answers"/>), each checked against its events - an event no file
+	/// declares, or an answer naming none of its options, reported - and the stand-in checked against its countries; says
+	/// in a line what the game is played as, and the answers it holds. Answers false where the stand-in is no country of
+	/// the game.
+	/// </summary>
+	public static bool Check(CGameState state, CHeadlessSetup setup)
 	{
-		foreach ((int id, string option) in setup.Answers)
+		foreach ((int id, string option) in state.StandInAnswers)
 		{
-			state.StandInAnswers[id] = option;
 			if (state.Events.FirstOrDefault(made => made.Id == id) is not { } answered)
 			{
 				Console.WriteLine($"  warning: the answer to event {id} answers no event of this game");
@@ -76,8 +83,10 @@ internal static class CToolStandIn
 			return false;
 		}
 		string decisions = setup.Decisions.Count == 0 ? "" : "; to take " + string.Join(", ", setup.Decisions);
-		string answers = setup.Answers.Count == 0 ? ""
-			: "; its events " + string.Join(", ", setup.Answers.Select(pair => $"{pair.Key} answered '{pair.Value}'"));
+		// The answers the game holds, put in as it was made - not the set-up's list, which a game made without them would
+		// still have.
+		string answers = state.StandInAnswers.Count == 0 ? ""
+			: "; its events " + string.Join(", ", state.StandInAnswers.Select(pair => $"{pair.Key} answered '{pair.Value}'"));
 		Console.WriteLine($"played as {tag} by the AI in a person's place, by {setup.PlayerFrom}{decisions}{answers}");
 		return true;
 	}

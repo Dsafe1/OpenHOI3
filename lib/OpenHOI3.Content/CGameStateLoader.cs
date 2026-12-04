@@ -73,11 +73,15 @@ public static class CGameStateLoader
 	/// The countries the AI plays in a person's place, a headless game's (<see cref="CGameState.StandIns"/>), put in as the
 	/// played countries are; none in a client's game.
 	/// </param>
+	/// <param name="standInAnswers">
+	/// The options the stand-ins' events are answered with, by event id (<see cref="CGameState.StandInAnswers"/>), put in
+	/// with the stand-ins - before the two days, so that an event fired within them is answered as told.
+	/// </param>
 	public static CGameState LoadStart(CDirectorySettings directories, CMap map,
 		CLocalisation localisation, CCountries countries, Action<string>? warn = null, bool fill = true,
 		bool firstDays = true, IAiScripts? aiScripts = null, IEnumerable<CCountryTag>? played = null,
 		Action<CGameState>? beforeFirstDays = null, CDate? date = null, uint? seed = null,
-		IEnumerable<CCountryTag>? standIns = null)
+		IEnumerable<CCountryTag>? standIns = null, IEnumerable<KeyValuePair<int, string>>? standInAnswers = null)
 	{
 		warn ??= CDiagnostics.Problem;
 		CGameState state = BuildWorld(directories, map, localisation, countries, warn, aiScripts, date);
@@ -87,7 +91,7 @@ public static class CGameStateLoader
 		}
 		IReadOnlyDictionary<string, CSubUnitType> unitTypes = state.SubUnitTypes;
 		return SetUpNewGame(directories, state, countries, unitTypes, warn, fill, firstDays, played, beforeFirstDays,
-			standIns: standIns);
+			standIns: standIns, standInAnswers: standInAnswers);
 	}
 
 	/// <summary>
@@ -324,7 +328,7 @@ public static class CGameStateLoader
 	private static CGameState SetUpNewGame(CDirectorySettings directories, CGameState state, CCountries countries,
 		IReadOnlyDictionary<string, CSubUnitType> unitTypes, Action<string> warn, bool fill, bool firstDays,
 		IEnumerable<CCountryTag>? played, Action<CGameState>? beforeFirstDays, bool chooseVictoryConditions = true,
-		IEnumerable<CCountryTag>? standIns = null)
+		IEnumerable<CCountryTag>? standIns = null, IEnumerable<KeyValuePair<int, string>>? standInAnswers = null)
 	{
 		// Making the game's screen first gives every country that does not own its history's capital a capital of its own,
 		// as each day's head does - BlackICE's Shanxi, whose history names China's Beiping, gets Taiyuan; the government stays
@@ -438,10 +442,18 @@ public static class CGameStateLoader
 			state.Played.UnionWith(played);
 		}
 		// A headless game's stand-ins, where a person's country would be known: the AI makes their ministers as any other's
-		// (docs/mechanics/headless.md, section 6).
+		// (docs/mechanics/headless.md, section 6). Their answers with them, so that an event of theirs fired in the two days
+		// below is answered as told.
 		if (standIns is not null)
 		{
 			state.StandIns.UnionWith(standIns);
+		}
+		if (standInAnswers is not null)
+		{
+			foreach ((int id, string option) in standInAnswers)
+			{
+				state.StandInAnswers[id] = option;
+			}
 		}
 		// Every country's five ministers are made first, as the original makes them before a game is entered: the
 		// placeholder country's five draws, then each country's foreign, production, intelligence, tech and politics

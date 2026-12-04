@@ -8,8 +8,10 @@ using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.History;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Occupation;
 using OpenHOI3.Sim.Provinces;
@@ -926,6 +928,74 @@ public class MapLoadingTests : IDisposable
 		CProvinceHands.SetController(state, state.Province(2), new CCountryTag("FRA"));
 		CProvinceHands.SetController(state, state.Province(2), germany);
 		Assert.Equal(new[] { 3, 1, 2 }, CCountryLists.Controlled(state, germany).Select(province => province.Id));
+	}
+
+	// --- a headless game's stand-in ---
+
+	/// <summary>
+	/// The option each firing of event 90001 for Germany within a new game's two days is answered with, the event fired at
+	/// the end of the first - as an on_action fires one there - and the stand-in's answers as they stood when the days began.
+	/// </summary>
+	private (List<int> Options, Dictionary<int, string> AtFirstDays) FirstDaysAnswers(
+		IEnumerable<KeyValuePair<int, string>>? answers)
+	{
+		WriteStartFiles();
+		Write("history/provinces/west/1 - Alpha.txt", "owner = GER\ncontroller = GER");
+		// The AI's roll would always take the first option; the set-up names the second.
+		Write("events/standin.txt", @"
+			country_event = {
+				id = 90001
+				is_triggered_only = yes
+				title = ""EVTNAME90001""
+				desc = ""EVTDESC90001""
+				option = { name = ""Asked"" ai_chance = { factor = 100 } set_country_flag = asked }
+				option = { name = ""Told"" ai_chance = { factor = 0 } set_country_flag = told }
+			}");
+		CDirectorySettings directories = CDirectorySettings.At(_root);
+		CLocalisation localisation = CLocalisation.Load(directories, warn: _warnings.Add);
+		CCountryTag germany = new("GER");
+		var options = new List<int>();
+		var atFirstDays = new Dictionary<int, string>();
+		CGameStateLoader.LoadStart(directories, Load(), localisation, CCountries.Load(directories, localisation, _warnings.Add),
+			_warnings.Add, standIns: new[] { germany }, standInAnswers: answers,
+			beforeFirstDays: made =>
+			{
+				foreach ((int id, string option) in made.StandInAnswers)
+				{
+					atFirstDays[id] = option;
+				}
+				made.FirstDaysLook = where =>
+				{
+					if (where != "after day 1")
+					{
+						return;
+					}
+					CEventFiring.Fire(made, made.Events.Single(each => each.Id == 90001), CEventScope.Start(germany));
+					options.AddRange(made.Outbox.OfType<CSelectEventOptionCommand>().Where(answer => answer.Event.Id == 90001)
+						.Select(answer => answer.Option));
+				};
+			});
+		return (options, atFirstDays);
+	}
+
+	[Fact]
+	public void AStandInsAnswersAreInPlaceForAnEventFiredInItsTwoFirstDays()
+	{
+		(List<int> options, Dictionary<int, string> atFirstDays) =
+			FirstDaysAnswers(new[] { new KeyValuePair<int, string>(90001, "told") });
+
+		// Given to the game as it is made, beside the stand-in, and so there before the days run (headless.md, section 6).
+		Assert.Equal("told", Assert.Single(atFirstDays).Value);
+		Assert.Equal(1, Assert.Single(options));
+	}
+
+	[Fact]
+	public void AStandInGivenNoAnswersHasItsEventInItsTwoFirstDaysAnsweredByTheAisRoll()
+	{
+		(List<int> options, Dictionary<int, string> atFirstDays) = FirstDaysAnswers(answers: null);
+
+		Assert.Empty(atFirstDays);
+		Assert.Equal(0, Assert.Single(options));
 	}
 
 	// --- laws and governments ---
