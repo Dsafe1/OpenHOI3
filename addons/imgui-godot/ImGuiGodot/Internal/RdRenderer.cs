@@ -2,7 +2,6 @@
 using Godot;
 using ImGuiNET;
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
@@ -24,7 +23,10 @@ internal class RdRenderer : IRenderer
     private readonly float[] _scale = new float[2];
     private readonly float[] _translate = new float[2];
     private readonly byte[] _pcbuf = new byte[16];
-    private readonly ArrayPool<byte> _bufPool = ArrayPool<byte>.Create();
+    // OpenHOI3: the staging arrays kept and grown to the largest draw seen, where they were rented from a pool whose
+    // largest array is 1 MB - a draw list larger than that made new arrays on the large-object heap every frame.
+    private byte[] _idxStaging = [];
+    private byte[] _vtxStaging = [];
 
     private Rid _idxBuffer;
     /// <summary>
@@ -180,10 +182,14 @@ internal class RdRenderer : IRenderer
         int globalVtxOffset = 0;
 
         int idxBufSize = drawData.TotalIdxCount * sizeof(ushort);
-        byte[] idxBuf = _bufPool.Rent(idxBufSize);
+        if (_idxStaging.Length < idxBufSize)
+            _idxStaging = new byte[idxBufSize];
+        byte[] idxBuf = _idxStaging;
 
         int vertBufSize = drawData.TotalVtxCount * vertSize;
-        byte[] vertBuf = _bufPool.Rent(vertBufSize);
+        if (_vtxStaging.Length < vertBufSize)
+            _vtxStaging = new byte[vertBufSize];
+        byte[] vertBuf = _vtxStaging;
 
         for (int i = 0; i < drawData.CmdLists.Size; ++i)
         {
@@ -224,9 +230,7 @@ internal class RdRenderer : IRenderer
             }
         }
         RD.BufferUpdate(_idxBuffer, 0, (uint)idxBufSize, idxBuf);
-        _bufPool.Return(idxBuf);
         RD.BufferUpdate(_vtxBuffer, 0, (uint)vertBufSize, vertBuf);
-        _bufPool.Return(vertBuf);
     }
 
     protected static void ReplaceTextureRids(ImDrawDataPtr drawData)

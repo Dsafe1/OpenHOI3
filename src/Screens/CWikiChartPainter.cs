@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using ImGuiNET;
 using OpenHOI3.Interface.Wiki.Charts;
 using Vec2 = System.Numerics.Vector2;
@@ -25,24 +27,83 @@ public static class CWikiChartPainter
 	/// <summary>The charts' text against the body's: as the saved page's 12 pixels against its 16.</summary>
 	public const float TextScale = 0.8f;
 
+	/// <summary>
+	/// A drawing's shapes as worked out for a scale and the window's colours: each point scaled to pixels from the chart's
+	/// corner, a shape's colour and its line's width. Kept between frames, so that a frame only moves the points to where
+	/// the chart stands and hands them to the draw list, making nothing new for the collector.
+	/// </summary>
+	private sealed class Painted
+	{
+		public required float Scale { get; init; }
+		public required Vec4 Text { get; init; }
+		public required Vec4 Muted { get; init; }
+		public required int Shapes { get; init; }
+
+		/// <summary>Every shape's points, one after another, in pixels from the chart's corner.</summary>
+		public required Vec2[] Points { get; init; }
+
+		/// <summary>Each shape's first point and how many, its colour and its line's width, in the drawing's order.</summary>
+		public required (int From, int Count, uint Colour, float Thick)[] Pieces { get; init; }
+	}
+
+	/// <summary>Each drawing's shapes worked out at the scale and in the colours it was last painted with.</summary>
+	private static readonly ConditionalWeakTable<CWikiChartDrawing, Painted> Kept = new();
+
+	/// <summary>The points of the polygon being handed over, moved to the screen: one array, grown as needed.</summary>
+	private static Vec2[] _moved = new Vec2[16];
+
+	/// <summary>The shapes worked out at a scale and in the window's colours: the kept ones where nothing has changed.</summary>
+	private static Painted Prepared(CWikiChartDrawing d, float scale, Vec4 muted)
+	{
+		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+		if (Kept.TryGetValue(d, out Painted? kept) && kept.Scale == scale && kept.Text == text && kept.Muted == muted && kept.Shapes == d.Shapes.Count)
+		{
+			return kept;
+		}
+		var points = new List<Vec2>();
+		var pieces = new (int, int, uint, float)[d.Shapes.Count];
+		for (int k = 0; k < d.Shapes.Count; k++)
+		{
+			CWikiShape s = d.Shapes[k];
+			double[] p = s.Points;
+			int from = points.Count;
+			if (s.Kind == EWikiShapeKind.Rect)
+			{
+				points.Add(new Vec2((float)p[0] * scale, (float)p[1] * scale));
+				points.Add(new Vec2((float)(p[0] + p[2]) * scale, (float)(p[1] + p[3]) * scale));
+			}
+			else
+			{
+				for (int i = 0; i + 1 < p.Length; i += 2)
+				{
+					points.Add(new Vec2((float)p[i] * scale, (float)p[i + 1] * scale));
+				}
+			}
+			pieces[k] = (from, points.Count - from, Colour(s, muted), Math.Max(1f, (float)s.Stroke * scale));
+		}
+		kept = new Painted { Scale = scale, Text = text, Muted = muted, Shapes = d.Shapes.Count, Points = points.ToArray(), Pieces = pieces };
+		Kept.AddOrUpdate(d, kept);
+		return kept;
+	}
+
 	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted)
 	{
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		ImFontPtr font = ImGui.GetFont();
 		float size = ImGui.GetFontSize() * TextScale;
-		Vec2 P(double x, double y) => new(origin.X + (float)x * scale, origin.Y + (float)y * scale);
-		foreach (CWikiShape s in d.Shapes)
+		Painted painted = Prepared(d, scale, muted);
+		Vec2[] q = painted.Points;
+		for (int k = 0; k < d.Shapes.Count; k++)
 		{
-			double[] p = s.Points;
+			CWikiShape s = d.Shapes[k];
+			(int from, int count, uint colour, float thick) = painted.Pieces[k];
 			switch (s.Kind)
 			{
 				case EWikiShapeKind.Line:
 				{
-					uint colour = Colour(s, muted);
-					float thick = Math.Max(1f, (float)s.Stroke * scale);
-					for (int i = 0; i + 3 < p.Length; i += 2)
+					for (int i = from; i + 1 < from + count; i++)
 					{
-						Vec2 a = P(p[i], p[i + 1]), b = P(p[i + 2], p[i + 3]);
+						Vec2 a = origin + q[i], b = origin + q[i + 1];
 						if (s.Dashed)
 						{
 							Dashes(draw, a, b, colour, thick, 3 * scale);
@@ -56,40 +117,45 @@ public static class CWikiChartPainter
 				}
 				case EWikiShapeKind.Rect:
 				{
-					Vec2 min = P(p[0], p[1]), max = P(p[0] + p[2], p[1] + p[3]);
+					Vec2 min = origin + q[from], max = origin + q[from + 1];
 					// A bar thinner than a pixel is drawn one wide, so that a day's figure is never lost between pixels.
 					if (max.X - min.X < 1)
 					{
 						max.X = min.X + 1;
 					}
-					draw.AddRectFilled(min, max, Colour(s, muted));
+					draw.AddRectFilled(min, max, colour);
 					break;
 				}
 				case EWikiShapeKind.Polygon:
 				{
-					uint colour = Colour(s, muted);
 					if (s.Strip)
 					{
 						// Its pieces meet edge to edge: without the library's soft edges, which would leave a faint seam between them.
 						ImDrawListFlags flags = draw.Flags;
 						draw.Flags = flags & ~ImDrawListFlags.AntiAliasedFill;
-						int n = p.Length / 4;
+						int n = s.Points.Length / 4;
 						for (int i = 0; i + 1 < n; i++)
 						{
 							int j = 2 * n - 1 - i;
-							var quad = new[] { P(p[2 * i], p[2 * i + 1]), P(p[2 * i + 2], p[2 * i + 3]), P(p[2 * (j - 1)], p[2 * (j - 1) + 1]), P(p[2 * j], p[2 * j + 1]) };
-							draw.AddConvexPolyFilled(ref quad[0], 4, colour);
+							_moved[0] = origin + q[from + i];
+							_moved[1] = origin + q[from + i + 1];
+							_moved[2] = origin + q[from + j - 1];
+							_moved[3] = origin + q[from + j];
+							draw.AddConvexPolyFilled(ref _moved[0], 4, colour);
 						}
 						draw.Flags = flags;
 					}
-					else
+					else if (count > 0)
 					{
-						var points = new Vec2[p.Length / 2];
-						for (int i = 0; i < points.Length; i++)
+						if (_moved.Length < count)
 						{
-							points[i] = P(p[2 * i], p[2 * i + 1]);
+							_moved = new Vec2[Math.Max(count, 2 * _moved.Length)];
 						}
-						draw.AddConvexPolyFilled(ref points[0], points.Length, colour);
+						for (int i = 0; i < count; i++)
+						{
+							_moved[i] = origin + q[from + i];
+						}
+						draw.AddConvexPolyFilled(ref _moved[0], count, colour);
 					}
 					break;
 				}
@@ -98,11 +164,11 @@ public static class CWikiChartPainter
 					string text = s.Text ?? "";
 					ImFontPtr face = s.Bold && CImGuiTypeface.Wiki(EWikiFont.Bold) is { } bold ? bold : font;
 					float wide = face.CalcTextSizeA(size, float.MaxValue, 0, text).X;
-					Vec2 at = P(p[0], p[1]);
+					Vec2 at = origin + q[from];
 					at.X -= s.Anchor switch { EWikiAnchor.Middle => wide / 2, EWikiAnchor.End => wide, _ => 0 };
 					// The point is the baseline's; a line's top is some four-fifths of its size above it.
 					at.Y -= size * 0.8f;
-					draw.AddText(face, size, at, Colour(s, muted), text);
+					draw.AddText(face, size, at, colour, text);
 					break;
 				}
 			}

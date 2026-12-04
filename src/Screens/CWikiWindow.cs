@@ -3590,8 +3590,13 @@ public sealed partial class CWikiWindow : Node
 		}
 		CWikiChartDrawing drawing = laid.Item2;
 		Vec2 origin = ImGui.GetCursorScreenPos();
-		CWikiChartPainter.Paint(drawing, origin, scale, Muted);
-		ImGui.Dummy(new Vec2(width, (float)drawing.Height * scale));
+		var chartSize = new Vec2(width, (float)drawing.Height * scale);
+		// Painted only in sight: a chart scrolled out of the window adds nothing to the frame's draw list.
+		if (ImGui.IsRectVisible(origin, origin + chartSize))
+		{
+			CWikiChartPainter.Paint(drawing, origin, scale, Muted);
+		}
+		ImGui.Dummy(chartSize);
 		if (!ImGui.IsItemHovered())
 		{
 			return;

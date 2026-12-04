@@ -1542,6 +1542,16 @@ bar - back, forward, Home (the main page), Random article, the address box, Go, 
 size, and Save (below, *Saving a page*) - over
 the tabs, the find bar and the page.
 
+**What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
+staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the
+large-object heap; it now keeps them, grown to the largest draw seen (`addons/imgui-godot/third-party.txt` records the
+change), and the charts keep their worked-out shapes (section 5b). *Measured* on the BlackICE 1950 save, Germany's page,
+paused, the optimised build, a run of 45 seconds each (4 December 2026): the game allocated 408 MB a second with the
+Wiki open before and 69 after - what it allocates with the Wiki closed, the map's building lookup most of it
+(`worklist.md`, *Loose ends*) - a full collection every 5 seconds before and none after, and the frame went from 7.3 ms
+(138 a second) to 6.2 (160). The page's pixels are the same to within one step of 255, which is the map moving behind
+the window.
+
 **Fonts and the text's size.** The library here (ImGui.NET 1.91) draws a font only at the sizes it was loaded at, and
 one scaled is blurred, so the Wiki has fonts of its own at fixed sizes (`EWikiFont`), after the atlas's first font -
 Liberation Sans at 16, which the mod windows and the AI debugger draw in and which is unchanged: the body in Liberation
@@ -2372,7 +2382,11 @@ colours, scaled from the chart's units by the text's size, the shape under the m
 opening its link on a click (middle or Ctrl, a new tab); the saved page's (`CWikiChartSvg`) as SVG at 760 wide, a tip a
 `<title>` a browser shows on hover, a link not followed (the saved page is one page). A band - a stream, a rose's wedge, a
 flow - is a **strip** (its two edges, as many points each), which the window fills a four-sided piece at a time, its
-draw list filling only convex shapes. The window lays a chart out once a width (`_chartLayouts`). Nothing in a layout
+draw list filling only convex shapes. The window lays a chart out once a width (`_chartLayouts`), and the painter works
+its shapes out once a scale and the window's colours - each point in pixels from the chart's corner, each colour and
+line's width - so that a frame only moves them to where the chart stands, making nothing new; a chart out of sight is
+not painted at all. Painting every chart anew each frame had been a twelfth of what the open Wiki gave the collector
+(the BlackICE 1950 save, Germany's page). Nothing in a layout
 measures text: words are placed by an anchor, and room for them judged by an estimate (`CharWidth`). Tested as data
 (`tests/.../Interface/WikiChartTests.cs`).
 
