@@ -227,6 +227,12 @@ Each: an infobox (right), its kind and title, a lead, sections that tell, and **
 list page - the countries', the mods' index, a search's results, a category, a list article, a year - has no infobox,
 its lead saying the counts one would repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
 
+**A sentence begins with a capital, but a name keeps its own spelling** (`CWikiLinks.Capitalised`): "The Spanish
+Republic was the first", but "von Förster beat Eliseev", as the commander's page and a table's title beside it write
+him. A sentence whose first words are a link - a commander, a unit, a country - is left as the link reads. For a few
+hours on 4 December 2026 the helper shared by every page capitalised a name too, and the stories' sweeps read "Von
+Förster beat Eliseev" under a row of "von Förster against Eliseev".
+
 **Hatnotes** (`CWikiPage.Hatnotes`) are muted lines under the title, each its own: what a reader may have meant instead
 ("For other battles at El Mansûra, see the First, Second, Fourth and Fifth Battles of El Mansûra."), the name a redirect
 was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours. Until the window draws them they are

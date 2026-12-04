@@ -52,10 +52,12 @@ public class WikiPlainWordsTests
 	public void The_shared_words_begin_a_sentence_name_a_side_and_count_as_one_helper_each()
 	{
 		var w = new CWikiWords(Localise);
-		// A sentence's first word a capital, a name's too, and the runs given left as they were.
+		// A sentence's first word a capital, but a link's name keeps its own spelling, and the runs given left as they were.
 		var runs = new List<CWikiRun> { CWikiRun.Plain(""), new("von Manstein", new CWikiAddress(EWikiKind.Leader, "1")), CWikiRun.Plain(" fought") };
-		Assert.Equal("Von Manstein fought", Says(CWikiLinks.Capitalised(runs)));
-		Assert.Equal("von Manstein fought", Says(runs));
+		Assert.Equal("von Manstein fought", Says(CWikiLinks.Capitalised(runs)));
+		var the = new List<CWikiRun> { CWikiRun.Plain("the "), new("Netherlands", new CWikiAddress(EWikiKind.Country, "HOL")) };
+		Assert.Equal("The Netherlands", Says(CWikiLinks.Capitalised(the)));
+		Assert.Equal("the Netherlands", Says(the));
 		// A side by its countries' words, each once and none empty; three or more "and allied".
 		Assert.Equal("German", w.Side(new[] { "German", "German", "" }));
 		Assert.Equal("German and Polish", w.Side(new[] { "German", "Polish" }));

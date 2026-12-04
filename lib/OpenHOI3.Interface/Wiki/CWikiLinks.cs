@@ -43,15 +43,16 @@ public static class CWikiLinks
 		: r.TakesThe(tag) ? Join(Plain(r.Words.Text("WIKI_THE", "the") + " "), CountryName(r, tag)) : CountryName(r, tag);
 
 	/// <summary>
-	/// Runs that begin a sentence, the first letter of their first words a capital: "The Spanish Republic was the first" -
-	/// a name's too, as English begins a sentence with one: "Von Manstein fought most often beside Böhme". The runs given are
-	/// left as they were.
+	/// Runs that begin a sentence, the first letter of their first words a capital: "The Spanish Republic was the first".
+	/// A link's text is a name - a commander's, a unit's, a country's - and keeps its own spelling, as the page it links to
+	/// and a table's title give it: "von Manstein fought most often beside Böhme", never "Von Manstein" beside a row of "von
+	/// Manstein against Böhme". The runs given are left as they were.
 	/// </summary>
 	public static List<CWikiRun> Capitalised(List<CWikiRun> runs)
 	{
 		var copy = runs.ToList();
 		int first = copy.FindIndex(run => run.Text.Length > 0);
-		if (first >= 0)
+		if (first >= 0 && copy[first].Link is null)
 		{
 			copy[first] = copy[first] with { Text = CWikiWords.Capital(copy[first].Text) };
 		}
