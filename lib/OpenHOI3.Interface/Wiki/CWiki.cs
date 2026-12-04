@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Wiki.Notes;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Notes;
@@ -514,11 +515,15 @@ public sealed class CWiki
 	public List<(CWikiAddress Address, string Name, string Kind)> Search(CGameState state, string text, int most = 20) =>
 		Find(state, text).Take(most).Select(f => (f.Address, f.Name, f.Detail.Length > 0 ? f.Kind + ", " + f.Detail : f.Kind)).ToList();
 
-	/// <summary>A text folded for search: lower case, without accents, and Ł, Ø, ß and the like as their plain letters.</summary>
+	/// <summary>
+	/// A text folded for search: lower case, without accents, and Ł, Ø, ß and the like as their plain letters. A name of
+	/// the game's is first read as it is drawn (<see cref="CWindows1252.ToDisplay"/>), so the š of "Ustaška", held as
+	/// its byte, is found by "ustaska" and by "ustaška".
+	/// </summary>
 	public static string Fold(string text)
 	{
 		var plain = new System.Text.StringBuilder(text.Length);
-		foreach (char c in text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
+		foreach (char c in CWindows1252.ToDisplay(text).ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD))
 		{
 			if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark)
 			{

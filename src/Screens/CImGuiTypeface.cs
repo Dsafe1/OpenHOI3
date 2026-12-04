@@ -2,6 +2,7 @@ using System;
 using Godot;
 using ImGuiGodot;
 using ImGuiNET;
+using OpenHOI3.Interface.Text;
 
 namespace OpenHOI3.Screens;
 
@@ -49,8 +50,36 @@ public static class CImGuiTypeface
 	/// atlas, after the call that is handed it has returned.
 	/// </summary>
 	private static readonly ushort[] WikiLetters = Pinned(
-		0x0020, 0x024F, 0x0370, 0x03FF, 0x0400, 0x052F, 0x1E00, 0x1EFF, 0x2000, 0x206F, 0x20A0, 0x20CF, 0x2100, 0x215F,
+		0x0020, 0x02FF, 0x0370, 0x03FF, 0x0400, 0x052F, 0x1E00, 0x1EFF, 0x2000, 0x206F, 0x20A0, 0x20CF, 0x2100, 0x215F,
 		0x2190, 0x21FF, 0x2212, 0x2212, 0x25A0, 0x25FF, 0);
+
+	/// <summary>
+	/// The first font's letters: the library's own default, Latin-1, with the rest of Latin Extended-A and the characters
+	/// Windows-1252 gives 0x80 to 0x9F (<see cref="Remap"/>), so that a name of the game's drawn in a mod's window or the AI
+	/// debugger finds its š or its curly quote. Pinned, as <see cref="WikiLetters"/> is.
+	/// </summary>
+	private static readonly ushort[] FirstLetters = Pinned(
+		0x0020, 0x017F, 0x0192, 0x0192, 0x02C6, 0x02C6, 0x02DC, 0x02DC, 0x2013, 0x2014, 0x2018, 0x201E, 0x2020, 0x2022,
+		0x2026, 0x2026, 0x2030, 0x2030, 0x2039, 0x203A, 0x20AC, 0x20AC, 0x2122, 0x2122, 0);
+
+	/// <summary>
+	/// Every font of a built atlas drawing each of 0x80 to 0x9F as the character Windows-1252 gives it - as the game's
+	/// interface draws a text (<see cref="CWindows1252.ToDisplay"/>). The game's texts are held as their bytes, so "I.
+	/// Ustaška divizija" reaches a window with the control U+009A where its š is, and the typeface has no glyph there:
+	/// the library would draw its fallback, a question mark. Remapped in the font itself, a text keeps its length and
+	/// what is measured of it is what is drawn. To be done after each build, which clears it.
+	/// </summary>
+	private static void Remap(ImFontAtlasPtr atlas)
+	{
+		for (int i = 0; i < atlas.Fonts.Size; i++)
+		{
+			ImFontPtr font = atlas.Fonts[i];
+			foreach ((char code, char shown) in CWindows1252.Displayed)
+			{
+				font.AddRemapChar(code, shown);
+			}
+		}
+	}
 
 	private static ushort[] Pinned(params ushort[] values)
 	{
@@ -109,7 +138,7 @@ public static class CImGuiTypeface
 			return;
 		}
 		ImGuiGD.ResetFonts();
-		ImGuiGD.AddFont(typeface, TypefaceSize);
+		ImGuiGD.AddFont(typeface, TypefaceSize, false, FirstLetters);
 		_wikiFirst = -1;
 		if (WikiFiles() is { } faces)
 		{
@@ -121,6 +150,7 @@ public static class CImGuiTypeface
 			}
 		}
 		ImGuiGD.RebuildFontAtlas();
+		Remap(ImGui.GetIO().Fonts);
 	}
 
 	/// <summary>
@@ -149,13 +179,14 @@ public static class CImGuiTypeface
 			}
 			ImGuiNative.ImFontConfig_destroy(config);
 		}
-		Add(typeface, (int)MathF.Round(TypefaceSize * scale), null);
+		Add(typeface, (int)MathF.Round(TypefaceSize * scale), FirstLetters);
 		int body = (int)MathF.Round(WikiSizes[1] * scale);
 		foreach ((float faceScale, int face) in WikiFaces)
 		{
 			Add(faces[face], (int)MathF.Round(body * faceScale), WikiLetters);
 		}
 		atlas.GetTexDataAsRGBA32(out byte* pixels, out int width, out int height, out int bytesPerPixel);
+		Remap(atlas);
 		byte[] copied = new byte[width * height * bytesPerPixel];
 		System.Runtime.InteropServices.Marshal.Copy((IntPtr)pixels, copied, 0, copied.Length);
 		ImageTexture texture = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, copied));

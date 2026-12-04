@@ -82,11 +82,14 @@ public sealed class CWikiHtml
 		return FileStem(title, date) + " " + (id.Length == 0 ? kind : kind + "-" + id);
 	}
 
-	/// <summary>A text with what a file name may not hold made '_', its spaces closed up, and no longer than <paramref name="most"/> letters.</summary>
+	/// <summary>
+	/// A text with what a file name may not hold made '_', its spaces closed up, and no longer than <paramref name="most"/>
+	/// letters; a name of the game's as it is drawn, its š a š (<see cref="CWindows1252.ToDisplay"/>).
+	/// </summary>
 	private static string SafeName(string text, int most)
 	{
 		var name = new StringBuilder();
-		foreach (char c in text)
+		foreach (char c in CWindows1252.ToDisplay(text))
 		{
 			name.Append(c < 32 || "<>:\"/\\|?*".Contains(c) ? '_' : c);
 		}
@@ -98,7 +101,7 @@ public sealed class CWikiHtml
 	public static string Escape(string text)
 	{
 		var escaped = new StringBuilder(text.Length + 16);
-		foreach (char c in text)
+		foreach (char c in CWindows1252.ToDisplay(text))
 		{
 			escaped.Append(c switch
 			{

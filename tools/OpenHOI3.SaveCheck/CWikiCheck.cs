@@ -8,6 +8,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.Saves;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
@@ -92,7 +93,7 @@ internal static class CWikiCheck
 			Console.WriteLine($"==== search '{search["search=".Length..]}' ({clock.ElapsedMilliseconds} ms)");
 			foreach ((CWikiAddress address, string name, string kind) in found)
 			{
-				Console.WriteLine($"  {address}  {name}  ({kind})");
+				Console.WriteLine($"  {address}  {CWindows1252.ToDisplay(name)}  ({kind})");
 			}
 		}
 		return 0;
@@ -415,7 +416,8 @@ internal static class CWikiCheck
 		{
 			text.AppendLine($"\n[squares]\n{squares}");
 		}
-		return text.ToString();
+		// The game's names are held as their bytes: written as they are drawn, the š of "Ustaška" a š, not a control.
+		return CWindows1252.ToDisplay(text.ToString());
 	}
 
 	/// <summary>A section's blocks; a fold's are written under its label, indented, whether it opens shut or not.</summary>

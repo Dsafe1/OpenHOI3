@@ -20,6 +20,12 @@ public static class CWindows1252
 
 	private static readonly Dictionary<char, char> Shown = Invert();
 
+	/// <summary>
+	/// Each of the 27 codes of 0x80 to 0x9F Windows-1252 gives a character, and that character: what a typeface built
+	/// from Unicode has to draw in the code's place (<see cref="ToDisplay"/>).
+	/// </summary>
+	public static IReadOnlyDictionary<char, char> Displayed => Shown;
+
 	private static Dictionary<char, char> Invert()
 	{
 		var shown = new Dictionary<char, char>();
