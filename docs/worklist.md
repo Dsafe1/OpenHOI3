@@ -2285,6 +2285,46 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A late game's lag, older than the Wiki, left for a pull request of its own** (measured 4 December 2026 on BlackICE's
+  1950 save as Germany: 7,384 divisions, 2,887 headquarters, 1,158 fleets, 1,872 air units, 50,700 brigades, ships and
+  wings; a heap of 5.2 GB after loading. The Wiki's own share, ImGui's staging arrays and the charts, was fixed the same
+  day: `wiki.md`, section 5, *What the open window costs a frame*). In order of what a player feels:
+  - *Slow hours.* Headless in Release, a day is 6,491 ms: an ordinary hour's median 178 ms, an hour that turns a day
+    1,320 ms on average and 1,740 at most. Of the day, `CAlignment.RunDaily` and `CSurrender.RunDaily` take 511 ms,
+    **474 of them making "who stands where" again** - it could check, as `CUnitUpkeep`'s checked path does in 1.3 ms a
+    run. The first hour took 1,151 ms, **918 of them the unit AI's sea targets** (8 ms a run otherwise), worth a
+    profile of its own; then the research AI's 526 ms and the foreign AI's 487. Running the countries' unit AI side by
+    side (`enhanced.md`, *AI*) is the large lever. The Debug build doubles the hour (about 400 ms).
+  - *Judder from allocation every frame.* Paused, with the Wiki shut, the game allocates 69 to 87 MB a second, and a
+    young collection on a heap this size pauses 8 to 18 ms - one every half-second paused, two to six a second
+    running. **`CBuildingIcons.At`, 79% of it**: called twice a frame (`CMapView.ChooseCursor` and the tooltip's
+    `HoveredBase`), it walks every building on the map, making `CMapBuildings.PicturePrefix + building` for each and
+    reading `Visible` through the engine's interop for each - the picture could be found once per building and
+    `Visible` read once, the hovered building worked out once a frame or only when the pointer or camera moves.
+    **The outliner, about 17%**: `COutliner._Process` gathers every row again each frame (`COutlinerContents.Gather`)
+    and updates each, and `CGuiButton.Disabled` has no early return, so each set makes a new `AtlasTexture`
+    (`CGuiObject.Frame`) and sets the button's shader. **`CSession.Leaders()`** allocates nothing but hashes some
+    13,300 units every frame while `show_unit_names=no`: under 0.3 ms optimised, 0.6 in Debug; it could be worked out
+    only when an hour or a command has run.
+  - *The large-object heap's fragmentation*: 0.9 to 2.0 GB of a 3.0 to 3.4 GB large-object heap in every run, most
+    likely the record's columns doubling as a save is read. Since measured, the columns are cut to their size after a
+    save is read and grow by a quarter past 65,536 rows (`CPlaythroughTable.TrimExcess`; the record of BlackICE's 1945
+    save 709 MB to 484); whether that ends the fragmentation on the 1950 save is not measured.
+  - *Frames of 30 to 146 ms* at the top speed: one of 30 to 60 ms most seconds and one of 125 to 146 every few
+    seconds, in both builds. One of 120 ms was the message popup's making (`CMessagePopup._Ready`, 60 ms of it in
+    `CGuiTextBox.Relayout` and `Font.GetStringSize`) with `CollectHours` and `ProcessAfterHours`; the rest coincide
+    with the hours collected and the day's refresh, which the sampler could not split. A `Stopwatch` round
+    `CollectHours`, `ProcessAfterHours`'s day branch and `HoldInterface`, written in the `--perf` line, would.
+  - *Quitting hangs*: the live client on this save ignored SIGTERM - its log showing Godot's shutdown error, its .NET
+    runtime already gone - and sat at 100% of a core in Godot's native teardown for over two minutes before it was
+    killed. `--perf`'s own quit ended clients on the same save without that hang; the teardown after a signal is not
+    read.
+  - *The clock stops after 48 hours* in every run from this save (3 January 1950, 00:00): a `WESURRENDER` message -
+    "$AGRESSOR$ enforced $WARGOAL$ on us", raised when a war goal is enforced on the player's country
+    (`war.md`, *A goal enforced*) - and the install's `interface/messagetypes.txt`, TFH's and BlackICE's alike, gives
+    that type `pausepopup = yes`, which stops a one-player game's clock as the original's does (`messages.md`,
+    section 1). So the stop is the original's rule; whether the original would enforce that goal on that day is not
+    checked.
 - **The Wiki's indexes are made again from the whole record whenever it grows** (2026-12-04; `mechanics/wiki.md`,
   sections 5 and 7). Warmed ahead of the pages while the window is shown and the clock stopped, they still cost some
   1.3 s of steps on BlackICE's 1945 save, each holding the game and the interface up to 0.3 s; a page made while the
