@@ -125,8 +125,12 @@ public sealed class CWikiMapColouring
 	public static bool KeepsShade(CWikiMapShade shade) =>
 		shade.Own || shade.Role is not (EWikiMapRole.Other or EWikiMapRole.TrappedSide or EWikiMapRole.EncirclerSide);
 
-	/// <summary>Whether a legend's shade stands for what the mode shows: every one in the roles' mode, none in the political, the kept in the mixed.</summary>
-	public static bool InLegend(CWikiMapShade shade, EWikiMapMode mode) => mode switch
+	/// <summary>
+	/// Whether a legend's shade stands for what the mode shows: a colour of the page's own - a battle's mark, won or lost -
+	/// in every mode, as the marks are drawn so in every one; of the roles, every one in the roles' mode, none in the
+	/// political, the kept in the mixed.
+	/// </summary>
+	public static bool InLegend(CWikiMapShade shade, EWikiMapMode mode) => shade.Own || mode switch
 	{
 		EWikiMapMode.Roles => true,
 		EWikiMapMode.Mixed => KeepsShade(shade),

@@ -66,7 +66,7 @@ public sealed class CWikiPage
 	/// Whether the page has an infobox to draw: a title, a row, a flag or a picture. A list page - the countries', the
 	/// mods' index, a search's results - has none, and its tables take the page's width.
 	/// </summary>
-	public bool HasInfobox => InfoboxTitle.Length > 0 || Infobox.Count > 0 || InfoboxFlag is not null || Picture is not null;
+	public bool HasInfobox => InfoboxTitle.Length > 0 || Infobox.Count > 0 || InfoboxFlag is not null || Picture is not null || InfoboxMap is not null;
 
 	/// <summary>
 	/// Muted lines under the title, each its own: what a reader may have meant instead ("For other battles at X, see …"),
@@ -83,9 +83,9 @@ public sealed class CWikiPage
 
 	/// <summary>
 	/// A map in the infobox, as an encyclopedia's location map or a battle's picture (<c>docs/mechanics/wiki.md</c>, section
-	/// 5a): a scene of one moment, drawn at the infobox's width under its picture or flag, the moment's caption under it, its
-	/// legend after. A unit's road and battles, a commander's battles, a province's place, a country's land, a war's fronts;
-	/// none for a page with no map.
+	/// 5a): a scene of one moment, drawn at the infobox's width under its picture or flag - in the scene's own mode where it
+	/// names one - the moment's caption under it, its legend after. A battle's close-up, a unit's road and battles, a
+	/// commander's battles, a province's place, a country's land, a war's fronts; none for a page with no map.
 	/// </summary>
 	public Maps.CWikiMapScene? InfoboxMap { get; set; }
 }

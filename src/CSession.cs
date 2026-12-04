@@ -798,6 +798,8 @@ public partial class CSession : Node
 		_wikiView.ShowOnMap = province => _mapView?.CentreOn(province);
 		// The maps of scenes drawn through the map's own surface, in a view of their own (wiki.md, section 5a).
 		_wikiView.MapSurface = () => _mapView?.Surface3D;
+		// And their counters as the map draws its own.
+		_wikiView.MapCounters = () => _mapView?.Counters?.WikiCounters;
 		// The console's and the chat's keys stay theirs while either is open, the Wiki asked for input first.
 		_wikiView.KeysElsewhere = KeysElsewhere();
 		// Alt and a click on the map: the battle's marker, the unit's counter, the province (wiki.md, section 1).

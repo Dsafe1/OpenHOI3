@@ -46,6 +46,8 @@ public sealed class CWikiMapMirror : IWikiMapPicture
 
 	public Texture2D Texture => _mirror.Texture;
 
+	public Node Canvas => _mirror.Viewport;
+
 	public bool Owes(CWikiMapMoment moment, EWikiMapMode mode, Vector2I size) =>
 		!Drawn || _size != Clamp(size) || _paintedOf != (moment, mode);
 

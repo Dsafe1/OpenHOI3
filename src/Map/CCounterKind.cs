@@ -134,9 +134,19 @@ public sealed class CCounterKind
 	/// The material a counter is drawn with: made the first time its look is asked for and kept. Every parameter of the
 	/// effect but the pulse is a counter's own and set here (<c>reversing/findings/FINDINGS-counters.md</c>, section 10.4).
 	/// </summary>
-	public ShaderMaterial Material(CGuiContext gui, CMapCounter counter, ECounterMark mark, ECounterRing ring)
+	public ShaderMaterial Material(CGuiContext gui, CMapCounter counter, ECounterMark mark, ECounterRing ring) =>
+		Material(gui, counter.Colour, counter.TypeKey, counter.Size, mark, ring);
+
+	/// <summary>
+	/// The material of a counter of no unit of the game's now - a Wiki map's, of a unit as it was (<c>wiki.md</c>, section
+	/// 5a): a plate in a colour, a unit type's picture and a size, with no mark and no ring.
+	/// </summary>
+	public ShaderMaterial Material(CGuiContext gui, CColor colour, string typeKey, int size) =>
+		Material(gui, colour, typeKey, size, ECounterMark.None, ECounterRing.None);
+
+	private ShaderMaterial Material(CGuiContext gui, CColor colour, string typeKey, int size, ECounterMark mark, ECounterRing ring)
 	{
-		var key = (Pack(counter.Colour), counter.TypeKey, counter.Size, mark, ring);
+		var key = (Pack(colour), typeKey, size, mark, ring);
 		if (_materials.TryGetValue(key, out ShaderMaterial? material))
 		{
 			return material;
@@ -144,10 +154,10 @@ public sealed class CCounterKind
 		material = new ShaderMaterial { Shader = _shader };
 		SetTexture(material, "MaskTex", _mask);
 		SetTexture(material, "SizeTex", _sizes);
-		SetTexture(material, "CounterTex", Picture(gui, counter.TypeKey));
+		SetTexture(material, "CounterTex", Picture(gui, typeKey));
 		Set(material, "SizeOffset", _sizeOffset);
-		Set(material, "SizeFrame", (float)counter.Size);
-		Set(material, "CountryColor", Colour(counter.Colour));
+		Set(material, "SizeFrame", (float)size);
+		Set(material, "CountryColor", Colour(colour));
 		Set(material, "vOtherColor", Colour(CCounterShading.ColourOf(mark)));
 		// The selected unit's ring white, a unit's under it the type's second colour; with none the colour is left alone.
 		if (ring != ECounterRing.None)

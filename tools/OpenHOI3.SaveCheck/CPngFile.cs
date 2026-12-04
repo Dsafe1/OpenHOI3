@@ -12,6 +12,19 @@ internal static class CPngFile
 	public static void Write(string path, byte[] rgba, int width, int height)
 	{
 		using var file = File.Create(path);
+		Write(file, rgba, width, height);
+	}
+
+	/// <summary>The PNG's bytes: what a saved page carries in itself.</summary>
+	public static byte[] Bytes(byte[] rgba, int width, int height)
+	{
+		using var bytes = new MemoryStream();
+		Write(bytes, rgba, width, height);
+		return bytes.ToArray();
+	}
+
+	private static void Write(Stream file, byte[] rgba, int width, int height)
+	{
 		file.Write(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A });
 		var header = new byte[13];
 		BigEndian(header, 0, (uint)width);

@@ -159,6 +159,7 @@ public static class CWikiCampaignPage
 			: new());
 		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
 		told.Text(course.Where(x => x.Count > 0).Select((x, i) => i == 0 ? x : Join(Plain(" "), x)).SelectMany(x => x).ToList());
+		AddMaps(r, told, c);
 		page.Sections.Add(told);
 
 		// Its bloodiest battles and its pockets, as the war's page has them; each country's losses.
@@ -193,5 +194,17 @@ public static class CWikiCampaignPage
 			page.Statistics.Add(stat);
 		}
 		return page;
+	}
+
+	/// <summary>
+	/// The campaign's maps under its course (<c>wiki.md</c>, section 5a): its land at its start, at its most men and at its
+	/// end, each side's men written over its land (<see cref="CWikiCampaignMap"/>); nothing where it has none.
+	/// </summary>
+	private static void AddMaps(CWikiRecord r, CWikiSection course, CWikiCampaign c)
+	{
+		if (CWikiCampaignMap.Scene(r, c) is { } scene)
+		{
+			course.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene) });
+		}
 	}
 }

@@ -43,4 +43,10 @@ public sealed class CWikiMapScene
 	/// keyed by time cut at it (<see cref="CWikiMapTime"/>): the land's changes made by then, a road so far, the markers then.
 	/// </summary>
 	public IEnumerable<CWikiMapLayer> LayersOf(CWikiMapMoment moment) => Layers.Concat(moment.Layers).Select(layer => CWikiMapTime.At(layer, moment.Hour));
+
+	/// <summary>
+	/// The mode a picture of the scene is drawn in where its page offers no choice of modes - a map in an infobox; null
+	/// for the window's choice.
+	/// </summary>
+	public EWikiMapMode? Mode { get; init; }
 }

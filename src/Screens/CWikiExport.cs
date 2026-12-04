@@ -174,7 +174,10 @@ public sealed class CWikiExport
 		return image.SavePngToBuffer();
 	}
 
-	/// <summary>A small map's frame painted from the map as the window paints it, as a PNG; null with no map.</summary>
+	/// <summary>
+	/// A small map's frame painted from the map, as a PNG: in its scene's own mode where it has one - an infobox's map -
+	/// else in the roles'; null with no map.
+	/// </summary>
 	private byte[]? MapFrame(CWikiMapStrip strip, CWikiMapFrame frame)
 	{
 		if (_map() is not { } map)
@@ -182,7 +185,7 @@ public sealed class CWikiExport
 			return null;
 		}
 		using Image image = Image.CreateFromData(CWikiHtml.MapWidth, CWikiHtml.MapHeight, false, Image.Format.Rgba8,
-			CWikiMapPainter.Paint(map, strip, frame, CWikiHtml.MapWidth, CWikiHtml.MapHeight));
+			CWikiMapPainter.Paint(map, strip, frame, strip.Scene?.Mode ?? Interface.Wiki.Maps.EWikiMapMode.Roles, CWikiHtml.MapWidth, CWikiHtml.MapHeight));
 		return image.SavePngToBuffer();
 	}
 }

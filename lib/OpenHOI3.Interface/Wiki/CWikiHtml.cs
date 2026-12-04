@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -313,6 +314,27 @@ public sealed class CWikiHtml
 			}
 			_out.Append("</td></tr>\n");
 		}
+		if (page.InfoboxMap is { Moments.Count: > 0 } map)
+		{
+			// The map under the picture, its caption under it, then the legend of its scene's own mode.
+			CWikiMapStrip strip = CWikiMapStrip.Of(map);
+			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\">");
+			MapPicture(strip, strip.Frames[0]);
+			_out.Append("<div class=\"infobox-caption\">").Append(Escape(strip.Frames[0].Caption)).Append("</div>");
+			var legend = map.LegendIn(map.Mode ?? EWikiMapMode.Roles).ToList();
+			if (legend.Count > 0)
+			{
+				_out.Append("<div class=\"legend\">");
+				foreach ((CWikiMapShade shade, string label) in legend)
+				{
+					(byte r, byte g, byte b) = CWikiMapPainter.Colour(shade);
+					_out.Append(string.Create(CultureInfo.InvariantCulture, $"<span class=\"swatch\" style=\"background:#{r:x2}{g:x2}{b:x2}\"></span>"))
+						.Append(Escape(label)).Append(' ');
+				}
+				_out.Append("</div>");
+			}
+			_out.Append("</td></tr>\n");
+		}
 		foreach (CWikiInfoRow row in page.Infobox)
 		{
 			if (row.Band)
@@ -403,6 +425,20 @@ public sealed class CWikiHtml
 			if (block.MapStrip is { } strip)
 			{
 				MapStrip(strip);
+			}
+			if (block.MapSlider is { Moments.Count: > 0 } slider)
+			{
+				// A page holds no slider: its last moment, as a strip of one.
+				var last = new CWikiMapScene { View = slider.View, Mode = slider.Mode };
+				last.Layers.AddRange(slider.Layers);
+				last.Moments.Add(slider.Moments[^1]);
+				last.Legend.AddRange(slider.Legend);
+				last.Sides.AddRange(slider.Sides);
+				foreach ((string tag, CWikiMapShade colour) in slider.Countries)
+				{
+					last.Countries[tag] = colour;
+				}
+				MapStrip(CWikiMapStrip.Of(last));
 			}
 			if (block.Note is not null)
 			{
@@ -523,6 +559,21 @@ public sealed class CWikiHtml
 		_out.Append("</tbody></table>\n");
 	}
 
+	/// <summary>
+	/// A map's frame painted, and where its moment has overlays, they over it as an SVG of the picture's size
+	/// (<see cref="CWikiMapSvg"/>), the two in a box of the picture's: nothing where it paints none.
+	/// </summary>
+	private void MapPicture(CWikiMapStrip strip, CWikiMapFrame frame)
+	{
+		if (_mapFrame?.Invoke(strip, frame) is not { Length: > 0 } png)
+		{
+			return;
+		}
+		string image = "<img alt=\"\" src=\"data:image/png;base64," + Convert.ToBase64String(png) + "\">";
+		string svg = strip.Scene is { } scene && frame.Moment is { } moment ? CWikiMapSvg.Overlay(scene, moment, MapWidth, MapHeight) : "";
+		_out.Append(svg.Length == 0 ? image : "<div class=\"mapbox\">" + image + svg + "</div>");
+	}
+
 	/// <summary>A strip's frames one under another, each with its caption, and the legend of its shades.</summary>
 	private void MapStrip(CWikiMapStrip strip)
 	{
@@ -534,10 +585,7 @@ public sealed class CWikiHtml
 		foreach (CWikiMapFrame frame in strip.Frames)
 		{
 			_out.Append("<figure>");
-			if (_mapFrame(strip, frame) is { Length: > 0 } png)
-			{
-				_out.Append("<img alt=\"\" src=\"data:image/png;base64,").Append(Convert.ToBase64String(png)).Append("\">");
-			}
+			MapPicture(strip, frame);
 			_out.Append("<figcaption>").Append(Escape(frame.Caption)).Append("</figcaption></figure>\n");
 		}
 		if (strip.Legend.Count > 0)
@@ -789,6 +837,10 @@ public sealed class CWikiHtml
 		.maps figure{width:80%;margin:0 auto 1em;text-align:center}
 		.maps img{width:100%;border:1px solid #a2a9b1;display:block}
 		.maps figcaption{color:#54595d;font-size:90%;margin-top:.2em}
+		.mapbox{position:relative}
+		.mapbox img{width:100%;display:block;border:1px solid #a2a9b1;box-sizing:border-box}
+		.mapbox svg{position:absolute;left:0;top:0;width:100%;height:100%}
+		.infobox-caption{color:#54595d;font-size:90%;text-align:left;margin-top:.2em}
 		.legend{text-align:center;color:#54595d;font-size:90%}
 		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid #a2a9b1;margin:0 .3em 0 .9em;vertical-align:-1px}
 		svg.chart{display:block;width:100%;max-width:760px;height:auto;margin:.4em 0 .2em;font-family:inherit;overflow:visible}

@@ -59,8 +59,11 @@ battle, how wars end and the home front, and Alt and a click from the game's own
 Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
 and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. **Its maps
 are drawn through the game's own map surface** since 2026-12-04, in a view of their own with the scene's colours, no
-pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **for the user to look at in play**. Left: a unit's
-road drawn on the map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
+pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **for the user to look at in play**; over them, drawn into
+the same view, the game's own counters through `counter.fx`, arrows, paths and figures: a battle's close-up in its
+infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
+opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
+pressed. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
 merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
 Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
 shown a click on the map then on the Wiki's address box and its arrows (`wiki.md`, section 5); a sort kept across a

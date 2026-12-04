@@ -30,9 +30,21 @@ public sealed partial class CWikiMapRenderer : Node
 	/// <summary>The map's surface, where the install has one and the game's map view holds it; null draws the scenes flat.</summary>
 	public System.Func<CMapSurface?> Surface { get; set; } = () => null;
 
+	/// <summary>The counter the map draws its units with, and the interface its pictures are in: what the overlays' counters are drawn as.</summary>
+	public System.Func<(CCounterKind Kind, Gui.CGuiContext Gui)?> Counters { get; set; } = () => null;
+
+	/// <summary>A sprite of the interface's by name, for a counter drawn plainly where the map has none to draw it as.</summary>
+	public System.Func<string, Texture2D?> Picture { get; set; } = _ => null;
+
+	/// <summary>The window's scale, which the overlays' counters and words are sized by.</summary>
+	public float Em { get; set; } = 1f;
+
+	/// <summary>Each picture's overlays, drawn into its view with it.</summary>
+	private readonly Dictionary<IWikiMapPicture, CWikiMapOverlay> _overlays = new();
+
 	private Shader? _shader;
 	private readonly ConditionalWeakTable<CWikiMapScene, CWikiMapRaster> _rasters = new();
-	private readonly Dictionary<CWikiMapMoment, IWikiMapPicture> _pictures = new();
+	private readonly Dictionary<object, IWikiMapPicture> _pictures = new();
 
 	/// <summary>The frame a picture was last drawn anew on: one a frame, so that three maps shown at once do not stall one frame.</summary>
 	private ulong _drewOn = ulong.MaxValue;
@@ -42,20 +54,21 @@ public sealed partial class CWikiMapRenderer : Node
 	/// <summary>
 	/// The picture of a moment of a scene in a mode at a size, drawn anew where anything it shows has changed - or, while
 	/// the game runs hours or another picture was drawn anew this frame, the last one drawn as it stands; null where none
-	/// has been drawn yet.
+	/// has been drawn yet. A picture is kept for each moment, or for each <paramref name="key"/> where one is given: a
+	/// slider's one picture, which shows the moment chosen, drawn anew at each step - not one a moment of hundreds.
 	/// </summary>
-	public IWikiMapPicture? Draw(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size, bool busy)
+	public IWikiMapPicture? Draw(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size, bool busy, object? key = null)
 	{
 		if (Map is not { } map || scene.View.Width <= 0 || scene.View.Height <= 0)
 		{
 			return null;
 		}
 		ulong now = Engine.GetProcessFrames();
-		if (_pictures.TryGetValue(moment, out IWikiMapPicture? picture) && !picture.Alive)
+		if (_pictures.TryGetValue(key ??= moment, out IWikiMapPicture? picture) && !picture.Alive)
 		{
 			// Its surface given back - a game left - so made anew through the one there is now.
-			picture.Free();
-			_pictures.Remove(moment);
+			Free(picture);
+			_pictures.Remove(key);
 			picture = null;
 		}
 		if (picture is null)
@@ -75,7 +88,7 @@ public sealed partial class CWikiMapRenderer : Node
 				CWikiMapRaster raster = _rasters.GetValue(scene, s => CWikiMapRaster.Of(map.ProvinceAt, s.View));
 				picture = new CWikiMapCanvas(this, _shader, raster);
 			}
-			_pictures[moment] = picture;
+			_pictures[key] = picture;
 		}
 		picture.LastShown = now;
 		if (!busy && _drewOn != now && picture.Owes(moment, mode, size))
@@ -84,6 +97,14 @@ public sealed partial class CWikiMapRenderer : Node
 			if (picture.Drawn)
 			{
 				_drewOn = now;
+				// Its overlays, into its view, drawn with it.
+				if (!_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay))
+				{
+					overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture };
+					picture.Canvas.AddChild(overlay);
+					_overlays[picture] = overlay;
+				}
+				overlay.Show(scene, moment, picture.Visible, new Vector2(size.X, size.Y), Em);
 			}
 		}
 		if (_drewOn == now || !picture.Drawn || picture.Owes(moment, mode, size))
@@ -105,10 +126,10 @@ public sealed partial class CWikiMapRenderer : Node
 	public override void _Process(double delta)
 	{
 		ulong now = Engine.GetProcessFrames();
-		foreach ((CWikiMapMoment moment, IWikiMapPicture picture) in _pictures.Where(c => now - c.Value.LastShown > KeptFrames).ToList())
+		foreach ((object key, IWikiMapPicture picture) in _pictures.Where(c => now - c.Value.LastShown > KeptFrames).ToList())
 		{
-			picture.Free();
-			_pictures.Remove(moment);
+			Free(picture);
+			_pictures.Remove(key);
 		}
 	}
 
@@ -116,8 +137,19 @@ public sealed partial class CWikiMapRenderer : Node
 	{
 		foreach (IWikiMapPicture picture in _pictures.Values)
 		{
-			picture.Free();
+			Free(picture);
 		}
 		_pictures.Clear();
+	}
+
+	/// <summary>The page of the marker under a point of a picture, in its pixels from its top left corner; none where none is.</summary>
+	public Interface.Wiki.CWikiAddress? LinkAt(IWikiMapPicture picture, Vector2 point) =>
+		_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay) ? overlay.LinkAt(point) : null;
+
+	/// <summary>Lets a picture go, and its overlays with its view.</summary>
+	private void Free(IWikiMapPicture picture)
+	{
+		_overlays.Remove(picture);
+		picture.Free();
 	}
 }

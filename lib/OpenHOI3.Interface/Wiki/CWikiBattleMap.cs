@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Units;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// A land battle's map, the picture at the top of its infobox (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): a
+/// close-up of its province and its neighbours as its first engagement began - each side's land shaded, each unit of
+/// that engagement as its counter in the province it stood in as it began, the defenders in the battle's province
+/// and the attackers beside it, an arrow from each province the attack came from, and each side's men in the caption.
+/// </summary>
+public static class CWikiBattleMap
+{
+	/// <summary>The sides as the scene numbers them: the attacker's, the battle's first camp, and the defender's.</summary>
+	public const int Attacker = 1, Defender = 2;
+
+	/// <summary>
+	/// The close-up: the box of the battle's province and its land neighbours, a tenth of it more on each side, 3:2, and at
+	/// least 60 map pixels wide - near enough for a stack of counters to stand clear in a province.
+	/// </summary>
+	public const double ViewMargin = 0.1;
+	public const int ViewMinWidth = 60;
+
+	/// <summary>
+	/// The scene of a battle, by its number or one of its engagements', or null for one that is not on land, or where the
+	/// Wiki has no map: one moment, its first engagement's first hour.
+	/// </summary>
+	public static CWikiMapScene? Scene(CWikiRecord r, int battle)
+	{
+		if (r.Map is not { } map || !r.IsEngagement(battle))
+		{
+			return null;
+		}
+		battle = r.BattleOf(battle);
+		int engagement = r.EngagementsOf(battle)[0];
+		CWikiRecord.CEngagement first = r.Eng(engagement);
+		int place = first.Province;
+		if (first.Kind != ECombatKind.Land || place <= 0 || place >= map.Shapes.Count || map.Shapes[place].IsEmpty || map.IsSea(place))
+		{
+			return null;
+		}
+		CWikiWords w = r.Words;
+		long hour = first.Start;
+		var beside = new HashSet<int>(map.Neighbours[place].Where(n => n > 0 && n < map.Shapes.Count && !map.IsSea(n)));
+
+		// The units of the first engagement, each where it stood as it began: a defender in the battle's
+		// province, an attacker beside it. One elsewhere then joined it later, from a place the record does not tie to it.
+		var stacks = new List<(int Province, int Camp, List<int> Units)>();
+		foreach ((int unit, int camp) in Fought(r, engagement))
+		{
+			if (r.UnitKind(unit) is EUnitKind.Air or EUnitKind.Navy)
+			{
+				continue;
+			}
+			int stood = PlaceAt(r, unit, hour);
+			if (camp == Defender ? stood != place : !beside.Contains(stood))
+			{
+				continue;
+			}
+			int index = stacks.FindIndex(s => s.Province == stood && s.Camp == camp);
+			if (index < 0)
+			{
+				stacks.Add((stood, camp, new List<int> { unit }));
+			}
+			else
+			{
+				stacks[index].Units.Add(unit);
+			}
+		}
+
+		CWikiMapView view = CWikiMapPainter.View(map.Shapes, new[] { place }.Concat(beside), map.Width, map.Height, ViewMargin, ViewMinWidth);
+		if (view.Width == 0)
+		{
+			return null;
+		}
+		List<string> camp1 = r.CampCountries(battle, Attacker), camp2 = r.CampCountries(battle, Defender);
+		string lead1 = camp1.FirstOrDefault() ?? "", lead2 = camp2.FirstOrDefault() ?? "";
+		Dictionary<string, int> sides = first.War != 0 ? r.WarSides(first.War) : new();
+		foreach (string tag in camp1)
+		{
+			sides.TryAdd(tag, sides.GetValueOrDefault(lead1, Attacker));
+		}
+		foreach (string tag in camp2)
+		{
+			sides.TryAdd(tag, sides.GetValueOrDefault(lead2, Defender));
+		}
+		int Side(string holder) => CWikiPocketMap.Side(holder, lead2, lead1, sides) switch
+		{
+			CWikiPocketMap.EncirclerSide => Attacker,
+			CWikiPocketMap.TrappedSide => Defender,
+			_ => 0,
+		};
+		EWikiMapRole Role(int province, string holder) => Side(holder) switch
+		{
+			Attacker => EWikiMapRole.EncirclerSide,
+			Defender => EWikiMapRole.TrappedSide,
+			_ => EWikiMapRole.Other,
+		};
+		CWikiMapShade Shade(string lead, EWikiMapRole role) => lead.Length > 0 && CWikiPocketMap.CountryColour(r, lead) is { } colour ? colour : CWikiMapShade.Of(role);
+		CWikiMapShade shade1 = Shade(lead1, EWikiMapRole.EncirclerSide), shade2 = Shade(lead2, EWikiMapRole.TrappedSide);
+
+		// The men under each stack, a hundred a strength point, as the record last counted them before the battle - at the
+		// month's turn - where it counted every unit of the stack then.
+		(long turn, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
+		string adj1 = r.Adjective(lead1), adj2 = r.Adjective(lead2);
+		if (adj1 == adj2)
+		{
+			(adj1, adj2) = (r.Country(lead1), r.Country(lead2));
+		}
+		string caption = w.Text("WIKI_BATTLE_MAP_CAPTION", "As it began, $DATE$: $A$ $ADJ_A$ men attacking, $D$ $ADJ_D$ defending",
+			("DATE", w.ShortDate(hour)), ("A", CWikiWords.Figure(first.AttackerStrength / 10)), ("ADJ_A", adj1),
+			("D", CWikiWords.Figure(first.DefenderStrength / 10)), ("ADJ_D", adj2));
+		var markers = new CWikiMapItems<CWikiMapMarker>();
+		var arrows = new CWikiMapItems<CWikiMapArrow>();
+		bool labelled = false;
+		foreach ((int province, int camp, List<int> units) in stacks)
+		{
+			CWikiMapPoint at = CWikiMapPoint.Of(map, province);
+			long? men = units.All(month.ContainsKey) ? units.Sum(u => month[u]) : null;
+			labelled |= men is not null;
+			for (int i = 0; i < units.Count; i++)
+			{
+				markers.Items.Add(new CWikiMapMarker
+				{
+					At = at,
+					Type = r.CounterTypeNow(units[i]),
+					Shade = camp == Attacker ? shade1 : shade2,
+					Size = CounterSize(r, units[i]),
+					Label = i == units.Count - 1 && men is { } sum ? CWikiWords.Figure(sum) : "",
+				});
+			}
+			if (camp == Attacker && !arrows.Items.Any(a => a.From.Province == province))
+			{
+				arrows.Items.Add(new CWikiMapArrow { From = at, To = CWikiMapPoint.Of(map, place), Style = EWikiMapArrowStyle.Attack, Shade = shade1 });
+			}
+		}
+		if (stacks.Count > 0)
+		{
+			caption += labelled
+				? w.Text("WIKI_BATTLE_MAP_UNITS_MEN", ". The counters: every unit of its first engagement where it stood then, each stack's men as of $DATE$",
+					("DATE", w.ShortDate(turn)))
+				: w.Text("WIKI_BATTLE_MAP_UNITS", ". The counters: every unit of its first engagement where it stood then");
+		}
+
+		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed };
+		CWikiMapMoment moment = CWikiPocketMap.Moment(caption, hour, CWikiMapMen.InView(map, view), map.IsSea,
+			province => CWikiPocketMap.HolderAt(r, province, hour), Role, Side);
+		moment.Layers.Add(arrows);
+		moment.Layers.Add(markers);
+		scene.Moments.Add(moment);
+		CWikiMapMen.AddCountries(r, scene);
+		scene.Sides.Add((shade1, r.Country(lead1)));
+		scene.Sides.Add((shade2, r.Country(lead2)));
+		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1)))));
+		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)))));
+		return scene;
+	}
+
+	/// <summary>
+	/// The units of an engagement and their camps, in the record's order: its <c>battle_unit</c> rows once it has ended,
+	/// the losses kept for it while it is fought; a unit on neither side passed over.
+	/// </summary>
+	public static List<(int Unit, int Camp)> Fought(CWikiRecord r, int engagement)
+	{
+		var fought = new List<(int, int)>();
+		var seen = new HashSet<int>();
+		CPlaythroughTable units = r.T("battle_unit");
+		int unitColumn = CWikiRecord.C(units, "unit"), sideColumn = CWikiRecord.C(units, "side");
+		foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
+		{
+			int side = units[row, sideColumn], unit = units[row, unitColumn];
+			if (side is Attacker or Defender && seen.Add(unit))
+			{
+				fought.Add((unit, r.Camp(engagement, side)));
+			}
+		}
+		foreach ((int unit, _, int side, _) in r.OpenLosses(engagement))
+		{
+			if (side is Attacker or Defender && seen.Add(unit))
+			{
+				fought.Add((unit, r.Camp(engagement, side)));
+			}
+		}
+		return fought;
+	}
+
+	/// <summary>
+	/// Where a unit stood in an hour, as its road tells it: the last province it was made in or moved to by that hour - a
+	/// defender that marched in as the battle began is in it - and 0 where it did not yet stand anywhere.
+	/// </summary>
+	public static int PlaceAt(CWikiRecord r, int unit, long hour)
+	{
+		int at = 0;
+		foreach ((long when, int province) in r.Road(unit))
+		{
+			if (when > hour)
+			{
+				break;
+			}
+			at = province;
+		}
+		return at;
+	}
+
+	/// <summary>
+	/// A unit's counter's size mark, as the game's map gives it (<c>CCounterText.Size</c>), from its kind as the record made it
+	/// and, for a division, the brigades it holds now or last held.
+	/// </summary>
+	public static int CounterSize(CWikiRecord r, int unit) => r.UnitKind(unit) switch
+	{
+		EUnitKind.Theatre => 5,
+		EUnitKind.ArmyGroup => 4,
+		EUnitKind.Army => 3,
+		EUnitKind.Corps => 2,
+		EUnitKind.Division => r.Holding(unit).Count == 1 ? 0 : 1,
+		EUnitKind.Navy => 1,
+		_ => 0,
+	};
+}

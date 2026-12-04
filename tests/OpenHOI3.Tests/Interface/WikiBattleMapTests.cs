@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using OpenHOI3.Content;
+using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+using OpenHOI3.Sim.Wars;
+using OpenHOI3.Tests.Content;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>
+/// The maps of battles and campaigns (<c>docs/mechanics/wiki.md</c>, section 5a): a battle's close-up in its infobox - its
+/// units as counters where each stood as it began, arrows from where the attack came, the sides' men in the caption - and
+/// a campaign's figures over each side's land and its front.
+/// </summary>
+public sealed class WikiBattleMapTests : IDisposable
+{
+	private static readonly CCountryTag Ger = new("GER");
+	private static readonly CCountryTag Pol = new("POL");
+
+	private static string Localise(string key) => key switch
+	{
+		"GER" => "Germany",
+		"POL" => "Poland",
+		"GER_ADJ" => "German",
+		"POL_ADJ" => "Polish",
+		"BATTLE_OF" => "Battle of",
+		_ => key,
+	};
+
+	private readonly string _root = Path.Combine(Path.GetTempPath(), "openhoi3-wikimap-" + Guid.NewGuid().ToString("N"));
+
+	public void Dispose()
+	{
+		if (Directory.Exists(_root))
+		{
+			Directory.Delete(_root, recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// A map of three land provinces in a row, four pixels high: Soldau (2) in the west, Mlawa (1) in the middle, Ciechanow
+	/// (3) in the east - each two pixels wide, so that Soldau and Ciechanow both border Mlawa and not each other.
+	/// </summary>
+	private CMap Map()
+	{
+		void Write(string relative, byte[] content)
+		{
+			string path = Path.Combine(_root, relative.Replace('/', Path.DirectorySeparatorChar));
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllBytes(path, content);
+		}
+		Write("map/default.map", Encoding.Latin1.GetBytes("max_provinces = 4\ndefinitions = \"definition.csv\"\nprovinces = \"provinces.bmp\"\n"));
+		Write("map/definition.csv", Encoding.Latin1.GetBytes("province;red;green;blue;x;x\n1;10;0;0;Mlawa;x\n2;20;0;0;Soldau;x\n3;30;0;0;Ciechanow;x\n"));
+		Write("map/adjacencies.csv", Encoding.Latin1.GetBytes("From;To;Type;Through;Comment\n-1;-1;;-1;-1\n"));
+		(byte, byte, byte) a = (10, 0, 0), b = (20, 0, 0), c = (30, 0, 0);
+		var row = new[] { b, b, a, a, c, c };
+		Write("map/provinces.bmp", TestBitmap.Rgb24(6, new[] { row, row, row, row }));
+		return CMap.Load(CDirectorySettings.At(_root), _ => { });
+	}
+
+	/// <summary>A German division in Soldau attacking Mlawa, held by two Polish ones; a third Polish one in Ciechanow, in no battle.</summary>
+	private static (CGameState State, CWiki Wiki) Mlawa(CMap map)
+	{
+		var state = new CGameState(new CDate(1939, 9, 1),
+			new[]
+			{
+				new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
+				new CProvince(2, "Soldau", isSea: false) { Owner = Ger, Controller = Ger },
+				new CProvince(3, "Ciechanow", isSea: false) { Owner = Pol, Controller = Pol },
+			},
+			new[]
+			{
+				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Color = new CColor(0.4f, 0.4f, 0.4f, 1f) },
+				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Color = new CColor(0.8f, 0.3f, 0.3f, 1f) },
+			});
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		var war = new CWar("Fall Weiss");
+		war.Attackers.Add(Ger);
+		war.Defenders.Add(Pol);
+		state.Wars.Add(war);
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		CUnit Division(CCountryTag owner, int id, int location, string name)
+		{
+			var unit = new CUnit(EUnitKind.Division, owner) { Id = id, Location = location, Name = name };
+			for (int i = 0; i < 2; i++)
+			{
+				unit.SubUnits.Add(new CSubUnit(infantry) { Id = id * 10 + i, Unit = unit, Strength = CFixedPoint.FromInt(30) });
+			}
+			state.Country(owner)!.Units.Add(unit);
+			return unit;
+		}
+		CUnit german = Division(Ger, 1, 2, "1. Infanterie-Division");
+		CUnit first = Division(Pol, 2, 1, "8 Dywizja Piechoty"), second = Division(Pol, 3, 1, "20 Dywizja Piechoty");
+		Division(Pol, 4, 3, "Armia Modlin");
+		state.Playthrough.Start(state);
+		var battle = new CCombat(1, ECombatKind.Land);
+		battle.Attacker.Add(german);
+		battle.Defender.Add(first);
+		battle.Defender.Add(second);
+		state.Combats.Add(battle);
+		CStrengthTrace.Lost(state, german.SubUnits[0], 4_000, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, first.SubUnits[0], 9_000, ELossCause.Combat, battle);
+		battle.IsConcluded = true;
+		state.Playthrough.BattleEnded(state, battle);
+		return (state, new CWiki(Localise) { Map = map });
+	}
+
+	[Fact]
+	public void A_land_battles_infobox_has_a_close_up_of_its_units_where_each_stood_and_an_arrow_from_where_the_attack_came()
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"))!;
+
+		CWikiMapScene scene = page.InfoboxMap!;
+		Assert.True(page.HasInfobox);
+		Assert.Equal(EWikiMapMode.Mixed, scene.Mode);
+		CWikiMapMoment moment = Assert.Single(scene.Moments);
+		// The figures of the battle's start, as the infobox has them.
+		Assert.StartsWith("As it began, 1 Sep 1939: ", moment.Caption);
+		Assert.Contains("German men attacking", moment.Caption);
+		Assert.Contains("Polish defending", moment.Caption);
+		Assert.Contains("The counters: every unit of its first engagement where it stood then", moment.Caption);
+
+		// The defenders stacked in the battle's province, in their order, the attacker beside it; the division in no battle
+		// is not drawn. Each a division of two brigades: XX. No month's turn yet, so no stack has figures.
+		List<CWikiMapMarker> counters = moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items;
+		Assert.Equal(new[] { 2, 1, 1 }, counters.Select(m => m.At.Province));
+		Assert.All(counters, m => Assert.Equal("infantry_brigade", m.Type));
+		Assert.All(counters, m => Assert.Equal(1, m.Size));
+		Assert.All(counters, m => Assert.Equal("", m.Label));
+		// Each side's counters in its leading country's colour.
+		Assert.Equal(CWikiPocketMap.CountryColour(new CWikiRecord(state, wiki.Words), "GER"), counters[0].Shade);
+		Assert.Equal(CWikiPocketMap.CountryColour(new CWikiRecord(state, wiki.Words), "POL"), counters[1].Shade);
+		Assert.Equal(map.Positions[1], new CMapPosition(counters[1].At.X, counters[1].At.Y));
+
+		// One attack, from Soldau into Mlawa, in the attacker's colour.
+		CWikiMapArrow arrow = moment.Layers.OfType<CWikiMapItems<CWikiMapArrow>>().Single().Items.Single();
+		Assert.Equal((2, 1, EWikiMapArrowStyle.Attack), (arrow.From.Province, arrow.To.Province, arrow.Style));
+		Assert.Equal(counters[0].Shade, arrow.Shade);
+
+		// Each province shaded by its holder's side, and its holder for the political colours.
+		var fills = moment.Layers.OfType<CWikiMapFills>().Single().Shades;
+		Assert.Equal(EWikiMapRole.TrappedSide, fills[1].Role);
+		Assert.Equal(EWikiMapRole.EncirclerSide, fills[2].Role);
+		Assert.Equal(EWikiMapRole.TrappedSide, fills[3].Role);
+		Assert.Equal("GER", moment.Layers.OfType<CWikiMapBorders>().Single().Holders[2]);
+		Assert.True(scene.Countries.ContainsKey("POL"));
+	}
+
+	[Fact]
+	public void A_stacks_men_are_its_units_at_the_months_turn_written_on_its_last_counter_and_its_date_in_the_caption()
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map);
+		var r = new CWikiRecord(state, wiki.Words) { Map = map };
+		// The month's turn the record wrote before the battle: 2,500 and 3,000 men in the two Polish divisions.
+		var months = state.Playthrough.TableNamed("unit_month")!;
+		long turn = new CDate(1939, 9, 1).DayNumber * 24L;
+		int pol = state.Playthrough.Texts.Of("POL");
+		foreach ((int unit, int strength) in new[] { (2, 25_000), (3, 30_000) })
+		{
+			months.Add(turn, unit, pol, strength, 1, 0, -1, 0, 0);
+		}
+		CWikiMapMoment moment = CWikiBattleMap.Scene(r, 1)!.Moments[0];
+
+		List<CWikiMapMarker> counters = moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items;
+		// The German stack has no row that day, so no figure; the Polish stack's sum on its top counter alone.
+		Assert.Equal(new[] { "", "", "5,500" }, counters.Select(m => m.Label));
+		Assert.EndsWith("each stack's men as of 1 Sep 1939", moment.Caption);
+	}
+
+	[Fact]
+	public void A_unit_stood_where_its_road_last_took_it_by_the_hour()
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map);
+		var r = new CWikiRecord(state, wiki.Words) { Map = map };
+		long start = r.Eng(1).Start;
+		// Made at Soldau as the record began, the battle's own hour: there.
+		Assert.Equal(2, CWikiBattleMap.PlaceAt(r, 1, start));
+		var moved = state.Playthrough.TableNamed("unit_moved")!;
+		moved.Add(start + 5, 1, 1);
+		// A move in a later hour is not where it stood before; in its own hour it is - a defender marching in as a battle begins.
+		Assert.Equal(2, CWikiBattleMap.PlaceAt(r, 1, start + 4));
+		Assert.Equal(1, CWikiBattleMap.PlaceAt(r, 1, start + 5));
+		// A unit the record never saw stood nowhere.
+		Assert.Equal(0, CWikiBattleMap.PlaceAt(r, 99, start));
+	}
+
+	[Fact]
+	public void A_campaigns_front_is_stressed_where_the_two_sides_land_meets()
+	{
+		// 1 and 2 the first side's, 3 the second's, 4 nobody's: 2 meets 3, 1 meets 4.
+		var neighbours = new[] { Array.Empty<int>(), new[] { 2, 4 }, new[] { 1, 3 }, new[] { 2, 4 }, new[] { 1, 3 } };
+		var borders = new CWikiMapBorders();
+		borders.Sides[1] = 1;
+		borders.Sides[2] = 1;
+		borders.Sides[3] = 2;
+		CWikiCampaignMap.Front(neighbours, new[] { 1, 2, 3, 4 }, borders);
+		Assert.Equal(new[] { (2, 3) }, borders.Stressed.ToArray());
+	}
+
+	[Fact]
+	public void A_campaigns_figures_stand_over_each_sides_land_apart_inside_the_view_and_none_for_a_side_of_no_men()
+	{
+		var view = new CWikiMapView(0, 0, 600, 400);
+		// Each side's land: 1 and 2 in the west, 3 in the east, at one height - and 5, the first side's, out of the area.
+		var positions = new[] { default, new CMapPosition(100, 200), new CMapPosition(180, 200), new CMapPosition(300, 200), default, new CMapPosition(590, 10) };
+		var borders = new CWikiMapBorders();
+		borders.Sides[1] = 1;
+		borders.Sides[2] = 1;
+		borders.Sides[3] = 2;
+		borders.Sides[5] = 1;
+		var area = new HashSet<int> { 1, 2, 3 };
+		List<CWikiMapLabel> labels = CWikiCampaignMap.Labels(positions, view, area, borders, new long[] { 3_137_624, 6_119_398 }).Items;
+
+		Assert.Equal(new[] { "3,137,624", "6,119,398" }, labels.Select(l => l.Text));
+		Assert.All(labels, l => Assert.Equal(400 / CWikiCampaignMap.LabelShare, l.Height));
+		// Over the middle of each side's provinces in the area, moved apart: a figure is some seven capitals wide.
+		Assert.True(labels[0].At.X < 140 && labels[1].At.X > 300, $"{labels[0].At.X} {labels[1].At.X}");
+		Assert.True(labels[1].At.X - labels[0].At.X >= 7.5 * labels[0].Height - 1);
+		Assert.All(labels, l => Assert.Equal(200, l.At.Y));
+
+		// A side with no men has no figure.
+		Assert.Single(CWikiCampaignMap.Labels(positions, view, area, borders, new long[] { 0, 10 }).Items);
+	}
+
+	[Fact]
+	public void A_saved_page_carries_its_infobox_map_painted_with_its_overlays_over_it_and_its_caption()
+	{
+		var scene = new CWikiMapScene { View = new CWikiMapView(0, 0, 60, 40), Mode = EWikiMapMode.Mixed };
+		var moment = new CWikiMapMoment { Caption = "As it began, 1 Sep 1939" };
+		var arrows = new CWikiMapItems<CWikiMapArrow>();
+		arrows.Items.Add(new CWikiMapArrow { From = CWikiMapPoint.At(10, 20), To = CWikiMapPoint.At(40, 20), Style = EWikiMapArrowStyle.Attack,
+			Shade = CWikiMapShade.Colour(0x66, 0x66, 0x66) });
+		var markers = new CWikiMapItems<CWikiMapMarker>();
+		markers.Items.Add(new CWikiMapMarker { At = CWikiMapPoint.At(10, 20), Type = "infantry_brigade", Shade = CWikiMapShade.Colour(0x66, 0x66, 0x66) });
+		markers.Items.Add(new CWikiMapMarker { At = CWikiMapPoint.At(10, 20), Type = "infantry_brigade", Shade = CWikiMapShade.Colour(0x66, 0x66, 0x66), Label = "18,000" });
+		var labels = new CWikiMapItems<CWikiMapLabel>();
+		labels.Items.Add(new CWikiMapLabel { At = CWikiMapPoint.At(30, 10), Text = "3,137,624", Height = 5 });
+		moment.Layers.Add(arrows);
+		moment.Layers.Add(markers);
+		moment.Layers.Add(labels);
+		scene.Moments.Add(moment);
+		var page = new CWikiPage(new CWikiAddress(EWikiKind.Battle, "1"), "Battle of Mlawa") { InfoboxTitle = "Battle of Mlawa", InfoboxMap = scene };
+		var painted = new List<EWikiMapMode?>();
+		string html = new CWikiHtml(new CWikiWords(Localise), _ => null, (strip, frame) =>
+		{
+			painted.Add(strip.Scene?.Mode);
+			return new byte[] { 1, 2, 3 };
+		}).Write(page, "1 January 1940");
+
+		// Painted once, in the scene's own mode; the overlays an SVG of the picture's size over it.
+		Assert.Equal(new EWikiMapMode?[] { EWikiMapMode.Mixed }, painted);
+		Assert.Contains("<div class=\"mapbox\"><img alt=\"\" src=\"data:image/png;base64,AQID\"><svg viewBox=\"0 0 960 640\"", html);
+		Assert.Contains("<polygon fill=\"#666666\"", html);
+		// Two counters fanned, the stack's words its top one's, once.
+		Assert.Equal(2, html.Split("<rect ").Length - 1);
+		Assert.Equal(1, html.Split(">18,000</text>").Length - 1);
+		Assert.Contains(">3,137,624</text>", html);
+		Assert.Contains("<div class=\"infobox-caption\">As it began, 1 Sep 1939</div>", html);
+	}
+
+	[Fact]
+	public void The_months_turn_nearest_a_moment_is_taken_the_earlier_of_two_as_near()
+	{
+		Assert.Null(CWikiMapMen.Nearest(Array.Empty<long>(), 100));
+		Assert.Equal(720, CWikiMapMen.Nearest(new long[] { 0, 720, 1464 }, 800));
+		Assert.Equal(0, CWikiMapMen.Nearest(new long[] { 0, 720 }, 360));
+	}
+}

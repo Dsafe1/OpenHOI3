@@ -245,6 +245,12 @@ public partial class CUnitCounters : Node2D
 	/// <summary>What the air map mode draws over the map.</summary>
 	public CAirMapLayer AirMap => _airMap;
 
+	/// <summary>
+	/// The far counter - the near one where there is no far one - and the interface it finds its pictures in: what a Wiki
+	/// map draws a unit's counter with as the map does (<c>docs/mechanics/wiki.md</c>, section 5a); null where neither is drawn.
+	/// </summary>
+	public (CCounterKind Kind, CGuiContext Gui)? WikiCounters => (_far ?? _near) is { } kind ? (kind, _gui) : null;
+
 	/// <summary>The map's surface, which draws the hierarchy's lines and the air bases' rings where there is one.</summary>
 	public CMapSurface? Surface
 	{

@@ -2,158 +2,281 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using ImGuiNET;
+using OpenHOI3.Gui;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
-using Vec2 = System.Numerics.Vector2;
-using Vec4 = System.Numerics.Vector4;
+using OpenHOI3.Map;
+using OpenHOI3.Sim;
 
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// What a Wiki map scene draws over its land, on ImGui's draw list over the picture of its fills and borders
-/// (<c>docs/mechanics/wiki.md</c>, section 5a): paths as lines, arrows as lines with heads, markers as the game's counter
-/// sprites stacked at their point, labels as words - sized in map pixels, so that they grow with the block - every layer of
-/// those kinds in order, and nothing for a layer of a kind it does not know. Sharp at any size; clipped to the block.
+/// What a Wiki map scene draws over its land (<c>docs/mechanics/wiki.md</c>, section 5a), drawn into the picture's own
+/// off-screen view with the land, so that it is in the picture the window shows and in a picture of the window: paths and
+/// arrows under the counters, the counters - the game's own, through <c>counter.fx</c> as the map draws them, in their
+/// side's colour, fanned in a stack with the stack's words under it - and over all the labels, their capitals a height in
+/// map pixels, edged dark. Every layer of those kinds in order, and nothing for a layer of a kind it does not know.
 /// </summary>
-public static class CWikiMapOverlay
+public sealed partial class CWikiMapOverlay : Node2D
 {
-	/// <summary>
-	/// Draws a moment's overlays over its picture at <paramref name="at"/>, <paramref name="size"/> on the screen, of which
-	/// <paramref name="visible"/> is the part of the scene's view in sight, in its texels from its north-western corner. A
-	/// marker's counter is found by <paramref name="picture"/> (<c>GFX_counter_</c> and its unit type); a sprite not found is
-	/// a plain mark.
-	/// </summary>
-	public static void Draw(ImDrawListPtr draw, CWikiMapScene scene, CWikiMapMoment moment, Vec2 at, Vec2 size, Rect2 visible, float em,
-		Func<string, Texture2D?> picture)
+	private const string FontPath = "res://fonts/LiberationSans-Bold.ttf";
+
+	/// <summary>A capital's height over a font's size: Liberation Sans's, near enough.</summary>
+	private const float CapitalShare = 0.7f;
+
+	/// <summary>The dark the overlays are edged in.</summary>
+	private static readonly Color Ink = new(0.06f, 0.06f, 0.07f, 0.92f);
+
+	/// <summary>The far counter and the interface its pictures are found in, or null to draw a counter plainly.</summary>
+	public Func<(CCounterKind Kind, CGuiContext Gui)?> Counters { get; set; } = () => null;
+
+	/// <summary>A sprite of the interface's by name - <c>GFX_counter_</c> and a unit type - for a counter drawn plainly.</summary>
+	public Func<string, Texture2D?> Picture { get; set; } = _ => null;
+
+	private readonly List<Rid> _items = new();
+	private int _used;
+	private Font? _font;
+
+	/// <summary>Where each marker with a page stands in the picture, the one drawn last first.</summary>
+	private readonly List<(Rect2 Area, CWikiAddress Link)> _links = new();
+
+	/// <summary>The page of the marker under a point of the picture, in its pixels - the one drawn over the others - or none.</summary>
+	public CWikiAddress? LinkAt(Vector2 point)
 	{
-		CWikiMapView view = scene.View;
-		Vec2 Screen(CWikiMapPoint point)
+		foreach ((Rect2 area, CWikiAddress link) in _links)
 		{
-			// The point's map pixel's centre, y counting north, as the view's texels count from its north-western corner.
-			float x = point.X - view.X + 0.5f, y = view.Y + view.Height - 1 - point.Y + 0.5f;
-			return at + new Vec2((x - visible.Position.X) / visible.Size.X * size.X, (y - visible.Position.Y) / visible.Size.Y * size.Y);
-		}
-		float pixelsPerMap = size.X / Math.Max(visible.Size.X, 1e-3f);
-		draw.PushClipRect(at, at + size, true);
-		var stacks = new Dictionary<(int, int), int>();
-		foreach (CWikiMapLayer layer in scene.LayersOf(moment))
-		{
-			switch (layer)
+			if (area.HasPoint(point))
 			{
-				case CWikiMapItems<CWikiMapPath> paths:
-					foreach (CWikiMapPath path in paths.Items.Where(p => p.Points.Count > 1))
-					{
-						uint colour = Colour(path.Shade, path.Faint ? 0.45f : 0.95f);
-						Vec2[] points = path.Points.Select(Screen).ToArray();
-						draw.AddPolyline(ref points[0], points.Length, colour, ImDrawFlags.None, 2.5f * em);
-					}
-					break;
-				case CWikiMapItems<CWikiMapArrow> arrows:
-					foreach (CWikiMapArrow arrow in arrows.Items)
-					{
-						Arrow(draw, Screen(arrow.From), Screen(arrow.To), arrow.Style, Colour(arrow.Shade, 0.95f), em);
-					}
-					break;
-				case CWikiMapItems<CWikiMapMarker> markers:
-					foreach (CWikiMapMarker marker in markers.Items)
-					{
-						var key = (marker.At.X, marker.At.Y);
-						int below = stacks.TryGetValue(key, out int n) ? n : 0;
-						stacks[key] = below + 1;
-						Marker(draw, Screen(marker.At) - new Vec2(0, 3 * em * below), marker, em, picture);
-					}
-					break;
-				case CWikiMapItems<CWikiMapLabel> labels:
-					foreach (CWikiMapLabel label in labels.Items.Where(l => l.Text.Length > 0))
-					{
-						Label(draw, Screen(label.At), label, pixelsPerMap);
-					}
-					break;
+				return link;
 			}
 		}
-		draw.PopClipRect();
+		return null;
 	}
 
-	private static uint Colour(CWikiMapShade shade, float alpha)
+	public override void _Ready()
+	{
+		Name = "Overlays";
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+	}
+
+	public override void _ExitTree()
+	{
+		foreach (Rid item in _items)
+		{
+			RenderingServer.FreeRid(item);
+		}
+		_items.Clear();
+	}
+
+	/// <summary>
+	/// Draws a moment's overlays into a picture <paramref name="size"/> pixels large showing <paramref name="visible"/>, the
+	/// part of the scene's view in its texels from its north-western corner; <paramref name="em"/> the window's scale.
+	/// Drawn as the picture is next drawn.
+	/// </summary>
+	public void Show(CWikiMapScene scene, CWikiMapMoment moment, Rect2 visible, Vector2 size, float em)
+	{
+		foreach (Rid item in _items)
+		{
+			RenderingServer.CanvasItemClear(item);
+			RenderingServer.CanvasItemSetMaterial(item, new Rid());
+		}
+		_used = 0;
+		_links.Clear();
+		_font ??= GD.Load<FontFile>(FontPath);
+		CWikiMapView view = scene.View;
+		float perMap = size.X / Math.Max(visible.Size.X, 1e-3f);
+		Vector2 Place(CWikiMapPoint point)
+		{
+			// The point's map pixel's centre, its row counted from the view's northern edge.
+			float x = point.X - view.X + 0.5f, y = view.Y + view.Height - 1 - point.Y + 0.5f;
+			return new Vector2((x - visible.Position.X) * perMap, (y - visible.Position.Y) / visible.Size.Y * size.Y);
+		}
+		List<CWikiMapLayer> layers = scene.LayersOf(moment).ToList();
+		// A counter's height: legible in an infobox, two stacks side by side standing clear where they can.
+		List<System.Numerics.Vector2> stacks = layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items)
+			.Select(m => Place(m.At)).Distinct().Select(p => new System.Numerics.Vector2(p.X, p.Y)).ToList();
+		float counter = CWikiMapShapes.CounterHeight(stacks, perMap, 13f * em, 24f * em);
+
+		// Under the counters: the paths and the arrows, each kept clear of the stacks at its ends.
+		Rid under = Next();
+		foreach (CWikiMapLayer layer in layers)
+		{
+			if (layer is CWikiMapItems<CWikiMapPath> paths)
+			{
+				foreach (CWikiMapPath path in paths.Items.Where(p => p.Points.Count > 1))
+				{
+					Vector2[] points = path.Points.Select(Place).ToArray();
+					float width = Math.Max(2f, 2.5f * em);
+					RenderingServer.CanvasItemAddPolyline(under, points, new[] { Ink with { A = path.Faint ? 0.35f : 0.8f } }, width + 2f, true);
+					RenderingServer.CanvasItemAddPolyline(under, points, new[] { Colour(path.Shade, path.Faint ? 0.45f : 1f) }, width, true);
+				}
+			}
+			else if (layer is CWikiMapItems<CWikiMapArrow> arrows)
+			{
+				foreach (CWikiMapArrow arrow in arrows.Items)
+				{
+					Arrow(under, Place(arrow.From), Place(arrow.To), arrow.Style, Colour(arrow.Shade, 1f), counter, em);
+				}
+			}
+		}
+
+		// The counters, a stack at each point, the first at the bottom; a stack's words its top one's, under its base.
+		var words = new List<(Vector2 At, string Text)>();
+		foreach (CWikiMapItems<CWikiMapMarker> markers in layers.OfType<CWikiMapItems<CWikiMapMarker>>())
+		{
+			foreach (var stack in markers.Items.GroupBy(m => (m.At.X, m.At.Y, m.Shade)))
+			{
+				List<CWikiMapMarker> all = stack.ToList();
+				List<CWikiMapMarker> drawn = all.Skip(Math.Max(0, all.Count - CWikiMapShapes.MostFanned)).ToList();
+				Vector2 place = Place(all[0].At);
+				System.Numerics.Vector2[] middles = CWikiMapShapes.Fan(new System.Numerics.Vector2(place.X, place.Y), drawn.Count, counter);
+				Rect2 bottom = default;
+				for (int i = 0; i < drawn.Count; i++)
+				{
+					Rect2 rect = Counter(drawn[i], new Vector2(middles[i].X, middles[i].Y), counter);
+					if (i == 0)
+					{
+						bottom = rect;
+					}
+					if (drawn[i].Link is { } link)
+					{
+						// A little more than it covers, so that a dot is easy to hit; a later one over an earlier.
+						_links.Insert(0, (rect.Grow(Math.Max(3f, 0.15f * counter)), link));
+					}
+				}
+				if (all[^1].Label.Length > 0)
+				{
+					words.Add((new Vector2(place.X, bottom.End.Y), all[^1].Label));
+				}
+			}
+		}
+
+		// Over all: the stacks' words, then the labels.
+		Rid over = Next();
+		float small = Math.Max(10f, 0.62f * counter);
+		foreach ((Vector2 at, string text) in words)
+		{
+			Vector2 wide = _font.GetStringSize(text, HorizontalAlignment.Left, -1, (int)small);
+			var box = new Rect2(at.X - wide.X / 2 - 3, at.Y + 1, wide.X + 6, small * 1.15f);
+			RenderingServer.CanvasItemAddRect(over, box, new Color(0.05f, 0.05f, 0.06f, 0.78f));
+			_font.DrawString(over, new Vector2(box.Position.X + 3, box.Position.Y + small * 0.92f), text, HorizontalAlignment.Left, -1,
+				(int)small, Colors.White);
+		}
+		foreach (CWikiMapItems<CWikiMapLabel> labels in layers.OfType<CWikiMapItems<CWikiMapLabel>>())
+		{
+			foreach (CWikiMapLabel label in labels.Items.Where(l => l.Text.Length > 0))
+			{
+				Label(over, Place(label.At), label, perMap, em);
+			}
+		}
+	}
+
+	/// <summary>A canvas item under this node, drawn after the ones before it: taken from those made, or made.</summary>
+	private Rid Next()
+	{
+		if (_used == _items.Count)
+		{
+			Rid made = RenderingServer.CanvasItemCreate();
+			RenderingServer.CanvasItemSetParent(made, GetCanvasItem());
+			RenderingServer.CanvasItemSetDefaultTextureFilter(made, RenderingServer.CanvasItemTextureFilter.LinearWithMipmaps);
+			_items.Add(made);
+		}
+		Rid item = _items[_used];
+		RenderingServer.CanvasItemSetDrawIndex(item, _used);
+		_used++;
+		return item;
+	}
+
+	private static Color Colour(CWikiMapShade shade, float alpha)
 	{
 		(byte r, byte g, byte b) = CWikiMapPainter.Colour(shade);
-		return ImGui.GetColorU32(new Vec4(r / 255f, g / 255f, b / 255f, alpha));
+		return new Color(r / 255f, g / 255f, b / 255f, alpha);
 	}
 
-	private static readonly uint Ink = 0xFF101010;
-
-	/// <summary>An advance a broad line, a retreat a broken one, an attack a short sharp one; each with a head at its end.</summary>
-	private static void Arrow(ImDrawListPtr draw, Vec2 from, Vec2 to, EWikiMapArrowStyle style, uint colour, float em)
+	/// <summary>
+	/// An arrow from a place to another, a shaft widening to a head, in its shade, a shadow under it and edged dark: an
+	/// attack from the edge of the stack it leaves to the edge of the one it strikes; an advance broader; a retreat narrow,
+	/// its shaft broken.
+	/// </summary>
+	private static void Arrow(Rid item, Vector2 from, Vector2 to, EWikiMapArrowStyle style, Color colour, float counter, float em)
 	{
-		Vec2 along = to - from;
-		float length = along.Length();
-		if (length < 1)
+		List<Vector2[]> shapes = CWikiMapShapes.Arrow(new System.Numerics.Vector2(from.X, from.Y), new System.Numerics.Vector2(to.X, to.Y), style, counter)
+			.Select(shape => shape.Select(p => new Vector2(p.X, p.Y)).ToArray()).ToList();
+		var shadow = new Color(0f, 0f, 0f, 0.35f);
+		var shift = new Vector2(1.2f, 1.6f) * Math.Max(1f, em);
+		foreach (Vector2[] shape in shapes)
+		{
+			RenderingServer.CanvasItemAddPolygon(item, shape.Select(p => p + shift).ToArray(), new[] { shadow });
+		}
+		foreach (Vector2[] shape in shapes)
+		{
+			RenderingServer.CanvasItemAddPolygon(item, shape, new[] { colour });
+			Vector2[] closed = shape.Append(shape[0]).ToArray();
+			RenderingServer.CanvasItemAddPolyline(item, closed, new[] { Ink }, Math.Max(1.2f, 1.1f * em), true);
+		}
+	}
+
+	/// <summary>
+	/// A counter with its middle at a place, so high: the game's own through <c>counter.fx</c> - the plate in its shade, the
+	/// unit type's picture and its size mark - or, with no counter to draw it as, a plate in its shade with the type's
+	/// sprite on it; a plain mark a dot. Answers the rectangle it covers.
+	/// </summary>
+	private Rect2 Counter(CWikiMapMarker marker, Vector2 middle, float height)
+	{
+		Rid item = Next();
+		(byte r, byte g, byte b) = CWikiMapPainter.Colour(marker.Shade);
+		var colour = new Color(r / 255f, g / 255f, b / 255f);
+		if (marker.Type.Length > 0 && Counters() is { } counters)
+		{
+			float width = height * counters.Kind.Aspect;
+			var rect = new Rect2(middle - new Vector2(width, height) / 2, new Vector2(width, height));
+			// A thin dark edge under it, as a stack's counters part on the map by their own edges.
+			RenderingServer.CanvasItemAddRect(item, rect.Grow(1f), Ink with { A = 0.55f });
+			Rid plate = Next();
+			ShaderMaterial material = counters.Kind.Material(counters.Gui, new CColor(colour.R, colour.G, colour.B, 1f), marker.Type, marker.Size);
+			RenderingServer.CanvasItemSetMaterial(plate, material.GetRid());
+			counters.Kind.Plate.DrawRect(plate, rect, false);
+			return rect;
+		}
+		if (marker.Type.Length > 0 && Picture(CCounterText.ListSprite + marker.Type) is { } sprite)
+		{
+			float width = height * sprite.GetWidth() / Math.Max(1, sprite.GetHeight());
+			var rect = new Rect2(middle - new Vector2(width, height) / 2, new Vector2(width, height));
+			RenderingServer.CanvasItemAddRect(item, rect.Grow(1f), Ink);
+			RenderingServer.CanvasItemAddRect(item, rect, colour);
+			sprite.DrawRect(item, rect, false);
+			return rect;
+		}
+		float radius = height * 0.25f;
+		RenderingServer.CanvasItemAddCircle(item, middle, radius + 1.2f, Ink);
+		RenderingServer.CanvasItemAddCircle(item, middle, radius, colour);
+		return new Rect2(middle - Vector2.One * radius, Vector2.One * radius * 2);
+	}
+
+	/// <summary>
+	/// Words centred on their place, a capital <see cref="CWikiMapLabel.Height"/> map pixels high - a line of the window's
+	/// text's size at 0 - turned by their angle, white edged broad in dark so that they read on any land.
+	/// </summary>
+	private void Label(Rid item, Vector2 centre, CWikiMapLabel label, float perMap, float em)
+	{
+		if (_font is null)
 		{
 			return;
 		}
-		Vec2 unit = along / length, across = new(-unit.Y, unit.X);
-		float thick = (style == EWikiMapArrowStyle.Advance ? 4f : 2.5f) * em, head = (style == EWikiMapArrowStyle.Attack ? 8f : 11f) * em;
-		Vec2 neck = to - unit * Math.Min(head, length);
-		if (style == EWikiMapArrowStyle.Retreat)
+		int size = (int)Math.Round(label.Height > 0 ? label.Height * perMap / CapitalShare : 15f * em);
+		if (size < 6)
 		{
-			float dash = 6 * em;
-			for (float s = 0; s < length - head; s += dash * 2)
-			{
-				draw.AddLine(from + unit * s, from + unit * Math.Min(s + dash, length - head), colour, thick);
-			}
+			return;
 		}
-		else
-		{
-			draw.AddLine(from, neck, colour, thick);
-		}
-		draw.AddTriangleFilled(to, neck + across * head * 0.55f, neck - across * head * 0.55f, colour);
-		draw.AddTriangle(to, neck + across * head * 0.55f, neck - across * head * 0.55f, Ink, 1f);
-	}
-
-	/// <summary>A counter: a plate in its side's shade with the unit type's sprite on it, or a dot for a plain mark; its words under it.</summary>
-	private static void Marker(ImDrawListPtr draw, Vec2 centre, CWikiMapMarker marker, float em, Func<string, Texture2D?> picture)
-	{
-		uint shade = Colour(marker.Shade, 1f);
-		Vec2 bottom = centre;
-		if (marker.Type.Length > 0 && picture(CCounterText.ListSprite + marker.Type) is { } sprite)
-		{
-			float height = 16 * em, width = height * sprite.GetWidth() / Math.Max(1, sprite.GetHeight());
-			Vec2 min = centre - new Vec2(width, height) / 2, max = centre + new Vec2(width, height) / 2;
-			draw.AddRectFilled(min, max, shade);
-			draw.AddImage(ImGuiGodot.ImGuiGD.BindTexture(sprite), min, max);
-			draw.AddRect(min, max, Ink);
-			bottom = new Vec2(centre.X, max.Y);
-		}
-		else
-		{
-			float radius = 4 * em;
-			draw.AddCircleFilled(centre, radius, shade);
-			draw.AddCircle(centre, radius, Ink);
-			bottom = centre + new Vec2(0, radius);
-		}
-		if (marker.Label.Length > 0)
-		{
-			Vec2 wide = ImGui.CalcTextSize(marker.Label);
-			Vec2 corner = bottom + new Vec2(-wide.X / 2, 1);
-			draw.AddRectFilled(corner - new Vec2(2, 0), corner + wide + new Vec2(2, 0), 0xC0101010);
-			draw.AddText(corner, 0xFFFFFFFF, marker.Label);
-		}
-	}
-
-	/// <summary>Words centred on their point, a capital letter <see cref="CWikiMapLabel.Height"/> map pixels high - the window's text at 0 - level, edged dark.</summary>
-	private static void Label(ImDrawListPtr draw, Vec2 centre, CWikiMapLabel label, float pixelsPerMap)
-	{
-		ImFontPtr font = ImGui.GetFont();
-		// A capital stands about seven tenths of the font's size.
-		float fontSize = label.Height > 0 ? label.Height * pixelsPerMap / 0.7f : ImGui.GetFontSize();
-		Vec2 wide = font.CalcTextSizeA(fontSize, float.MaxValue, 0, label.Text);
-		Vec2 corner = centre - wide / 2;
-		foreach (Vec2 by in new[] { new Vec2(-1, 0), new Vec2(1, 0), new Vec2(0, -1), new Vec2(0, 1) })
-		{
-			draw.AddText(font, fontSize, corner + by, 0xE0101010, label.Text);
-		}
-		draw.AddText(font, fontSize, corner, 0xFFFFFFFF, label.Text);
+		Vector2 wide = _font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size);
+		// The line's baseline a capital's half under the middle, so that the capitals stand centred on the place.
+		var start = new Vector2(-wide.X / 2, size * CapitalShare / 2);
+		RenderingServer.CanvasItemAddSetTransform(item, new Transform2D(-Mathf.DegToRad(label.Angle), centre));
+		int edge = Math.Max(2, (int)Math.Round(size * 0.16f));
+		_font.DrawStringOutline(item, start + new Vector2(1, 2), label.Text, HorizontalAlignment.Left, -1, size, edge + 2, new Color(0, 0, 0, 0.35f));
+		_font.DrawStringOutline(item, start, label.Text, HorizontalAlignment.Left, -1, size, edge, Ink);
+		_font.DrawString(item, start, label.Text, HorizontalAlignment.Left, -1, size, Colors.White);
+		RenderingServer.CanvasItemAddSetTransform(item, Transform2D.Identity);
 	}
 }

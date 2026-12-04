@@ -36,7 +36,10 @@ internal static class CWikiCheck
 		ShowDetails = args.Contains("details");
 		ShowAll = args.Contains("all");
 		string? maps = args.FirstOrDefault(a => a.StartsWith("maps=", StringComparison.Ordinal))?["maps=".Length..];
-		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events").Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
+		string? html = args.FirstOrDefault(a => a.StartsWith("html=", StringComparison.Ordinal))?["html=".Length..];
+		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
+			&& !a.StartsWith("html=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events")
+			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0 && !args.Contains("events"))
 		{
 			addresses.Add(CWiki.Home);
@@ -51,6 +54,16 @@ internal static class CWikiCheck
 			{
 				WriteMaps(map, page, address, maps);
 				TimeScenes(new CWikiRecord(state, wiki.Words) { Map = map }, address);
+			}
+			if (page is not null && html is not null)
+			{
+				// The page saved as the window's Save menu saves it, its maps painted in their scenes' modes; no pictures of the install's.
+				var writer = new CWikiHtml(wiki.Words, _ => null, (strip, frame) => CPngFile.Bytes(CWikiMapPainter.Paint(map, strip, frame,
+					strip.Scene?.Mode ?? EWikiMapMode.Roles, CWikiHtml.MapWidth, CWikiHtml.MapHeight), CWikiHtml.MapWidth, CWikiHtml.MapHeight));
+				System.IO.Directory.CreateDirectory(html);
+				string path = System.IO.Path.Combine(html, CWikiHtml.FileStem(page.Title, state.Date, address) + ".html");
+				System.IO.File.WriteAllText(path, writer.Write(page, wiki.Words.Date(state.Date)));
+				Console.WriteLine($"  [saved {path}]");
 			}
 		}
 		if (args.Contains("events"))
@@ -196,6 +209,35 @@ internal static class CWikiCheck
 		clock.Restart();
 		build();
 		Console.WriteLine($"  [scenes built in {cold} ms on a fresh record, {clock.ElapsedMilliseconds} ms again]");
+	}
+
+	/// <summary>
+	/// A moment's overlays a line a kind: each stack of counters - its province, how many, its type and its words - each arrow
+	/// from province to province, each label and where it stands.
+	/// </summary>
+	private static string Overlays(CWikiMapScene scene, CWikiMapMoment moment, string indent)
+	{
+		var text = new StringBuilder();
+		foreach (CWikiMapLayer layer in scene.LayersOf(moment))
+		{
+			switch (layer)
+			{
+				case CWikiMapItems<CWikiMapMarker> markers when markers.Items.Count > 0:
+					text.AppendLine($"{indent}[counters: " + string.Join("; ", markers.Items.GroupBy(m => (m.At.Province, m.Shade))
+						.Select(g => $"#{g.Key.Province} x{g.Count()} {g.First().Type}{(g.Last().Label.Length > 0 ? " '" + g.Last().Label + "'" : "")}")) + "]");
+					break;
+				case CWikiMapItems<CWikiMapArrow> arrows when arrows.Items.Count > 0:
+					text.AppendLine($"{indent}[arrows: " + string.Join(", ", arrows.Items.Select(a => $"#{a.From.Province}->#{a.To.Province} {a.Style}")) + "]");
+					break;
+				case CWikiMapItems<CWikiMapLabel> labels when labels.Items.Count > 0:
+					text.AppendLine($"{indent}[labels: " + string.Join(", ", labels.Items.Select(l => $"'{l.Text}' at {l.At.X},{l.At.Y} h{l.Height}")) + "]");
+					break;
+				case CWikiMapItems<CWikiMapPath> paths when paths.Items.Count > 0:
+					text.AppendLine($"{indent}[paths: " + string.Join(", ", paths.Items.Select(p => $"{p.Points.Count} points{(p.Faint ? " faint" : "")}")) + "]");
+					break;
+			}
+		}
+		return text.ToString();
 	}
 
 	private static IEnumerable<CWikiMapStrip> Strips(IEnumerable<CWikiBlock> blocks)
@@ -362,6 +404,10 @@ internal static class CWikiCheck
 					var counts = roles.GroupBy(role => role).ToDictionary(g => g.Key, g => g.Count());
 					text.AppendLine($"{indent}  [map: {frame.Caption}; " + string.Join(", ", Enum.GetValues<EWikiMapRole>().Where(counts.ContainsKey)
 						.Select(role => $"{role} {counts[role]}")) + $"; view {v.X},{v.Y} {v.Width}x{v.Height}]");
+					if (strip.Scene is { } overlaid && frame.Moment is { } shownMoment)
+					{
+						text.Append(Overlays(overlaid, shownMoment, indent + "  "));
+					}
 				}
 				text.AppendLine($"{indent}  [key: " + string.Join(" · ", strip.Legend.Select(l => l.Label)) + "]");
 				if (strip.Scene is { } shown)
@@ -387,7 +433,8 @@ internal static class CWikiCheck
 	{
 		CWikiMapView v = scene.View;
 		int changes = scene.Layers.OfType<CWikiMapChanges>().Sum(c => c.Items.Count);
-		text.AppendLine($"{indent}[{what}: view {v.X},{v.Y} {v.Width}x{v.Height}; {scene.Moments.Count} moments" + (changes > 0 ? $"; {changes} changes of land" : "") + "]");
+		text.AppendLine($"{indent}[{what}: view {v.X},{v.Y} {v.Width}x{v.Height}; {scene.Moments.Count} moments" + (changes > 0 ? $"; {changes} changes of land" : "")
+			+ (scene.Mode is { } mode ? $"; mode {mode}" : "") + "]");
 		for (int i = 0; i < scene.Moments.Count; i++)
 		{
 			if (scene.Moments.Count > 6 && i == 3)

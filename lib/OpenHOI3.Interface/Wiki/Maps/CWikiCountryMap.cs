@@ -110,7 +110,7 @@ public static class CWikiCountryMap
 			{
 				return null;
 			}
-			var scene = new CWikiMapScene { View = view };
+			var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Political };
 			List<int> inView = places.InView(view);
 			foreach ((string caption, long hour) in moments)
 			{

@@ -953,7 +953,11 @@ an entry's text to open whole (an event's, with the option chosen and what it di
 a table's every row, not as many as its cap shows; `events` the record's events fired by whether each has a page
 (`wiki.md`, section 4, *Event*): how many events and firings are left out as hidden, and the most fired of each, with
 the title as written and as localised, the text, the options, the picture and the countries it fired for (with `all`,
-every one). On
+every one). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the window's Save menu
+saves it, its maps painted in their scenes' modes with their overlays as an SVG over them (`wiki.md`, section 5a): on
+2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
+of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on
+1 July 1941. On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.

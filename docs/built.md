@@ -166,6 +166,12 @@ history: `git show 257ed568:CLAUDE.md`.
 - The Wiki without F9, 2026-12-03: the key and Shift+F9 taken away on the user's word, the top bar's W and an Alt and a
   click doing their work, and the W's tooltip telling of the Alt and a click (`compatibility.md`, entry 42 struck
   through) - `wiki.md`, section 1
+- The Wiki's maps' overlays, 2026-12-04: counters, arrows, paths and labels drawn into a map's own off-screen view with
+  its land, the counters the game's far counter through `counter.fx`; a land battle's close-up as the picture of its
+  infobox - its first engagement's units where each stood, an attack arrow from each province the attack came from, each
+  stack's men at the month's turn, the sides' men in the caption; a campaign's land at its start, its most men and its end
+  with each side's men in and beside its battles' provinces written large; a slider's frame, buttons and play; a
+  marker's click opening its page; a saved page's overlays as an SVG - `wiki.md`, section 5a
 - A headless game played as a country, 2026-12-03: the savegame tool's `player=TAG`, or the mod's
   `common/openhoi_headless.txt`, makes the AI play that country in a person's place - the script's `ai = no` and the
   rules that ask who plays take it as a person's, its decisions, events, ministers and armies the AI's, its events

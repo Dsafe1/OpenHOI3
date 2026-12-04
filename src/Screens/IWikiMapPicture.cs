@@ -25,6 +25,9 @@ public interface IWikiMapPicture
 
 	Texture2D Texture { get; }
 
+	/// <summary>Its off-screen view, which what is drawn over its land is drawn into with it (<see cref="CWikiMapOverlay"/>).</summary>
+	Node Canvas { get; }
+
 	/// <summary>Whether showing the moment in the mode at the size would draw it anew.</summary>
 	bool Owes(CWikiMapMoment moment, EWikiMapMode mode, Vector2I size);
 

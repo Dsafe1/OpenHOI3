@@ -3,7 +3,9 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 /// <summary>
 /// A unit's counter, or a mark, at a place: the unit type whose counter sprite it draws, as the game's map chooses one
 /// (<c>CCounterText.TypeKey</c>; empty for a plain mark), its shade - its side's - and the words under it, a strength or a
-/// name, already written. Markers at one place are drawn stacked, in their order, the first at the bottom.
+/// name, already written. Markers at one place are drawn stacked, in their order, the first at the bottom, and a stack's
+/// words are its top marker's, as only the top counter of the game's stacks carries its figures: a page that sums a
+/// stack writes the sum on its last.
 /// </summary>
 public sealed class CWikiMapMarker
 {
@@ -32,4 +34,10 @@ public sealed class CWikiMapMarker
 
 	/// <summary>The page it stands for - a battle's - for a renderer that opens it on a click; none for a mark of nothing.</summary>
 	public CWikiAddress? Link { get; init; }
+
+	/// <summary>
+	/// The counter's size mark, as the game's map gives a unit's (<c>CCounterText.Size</c>; <c>mapunits.md</c>, section 2):
+	/// 0 a division of one brigade (X), 1 a division (XX), up to 5 a theatre (XXXXXX).
+	/// </summary>
+	public int Size { get; init; } = 1;
 }

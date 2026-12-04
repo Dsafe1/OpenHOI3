@@ -385,13 +385,18 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
   country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month,
-  each country while it was in the war (a chart).
+  each country while it was in the war (a chart). Under its course, **its maps** (`CWikiCampaignMap`, section 5a): the
+  land about its battles as it opened, at the month's turn of its most men about them and as it ended (or stands), each
+  side's men written large over its land.
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
   battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
   cost in its kind's terms - men on land and under ground attack, ships sunk at sea and in attacks on shipping, air
   strength in the air and in bombing raids.
-- **Battle**: the infobox in an encyclopedia's order - part of which campaign of which war, date, location, result,
+- **Battle**: at the top of the infobox, for a battle on land, **its map**, where an encyclopedia's battle has its picture
+  (`CWikiPage.InfoboxMap`, `CWikiBattleMap`, section 5a): a close-up of its province as it began, the counters of its
+  first engagement's units, arrows from where the attack came, and the sides' men in its caption. Then the infobox in an
+  encyclopedia's order - part of which campaign of which war, date, location, result,
   territorial changes, terrain with its effect on attack and defence, victory points, weather in sentence case, the
   temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land,
   losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
@@ -1166,9 +1171,11 @@ game's to be rounded:
 - **Arrows** (`CWikiMapItems<CWikiMapArrow>`): from a point to another, a style - an advance, a retreat, an attack across
   a line (`EWikiMapArrowStyle`) - and a shade.
 - **Markers** (`CWikiMapItems<CWikiMapMarker>`): at a point, the unit type whose counter sprite is drawn, as the game's
-  map chooses one (`CCounterText.TypeKey`; the record's `CWikiRecord.CounterType`), or none for a plain mark; a shade, its
-  side's; and the words under it, a strength or a name, already written. Markers at one point are stacked in their order,
-  the first at the bottom.
+  map chooses one (`CCounterText.TypeKey`; the record's `CWikiRecord.CounterTypeNow`), or none for a plain mark; a shade,
+  its side's; its **size mark** (`Size`, 0 a division of one brigade to 5 a theatre, as `CCounterText.Size`); and the words
+  under it, a strength or a name, already written. Markers at one point and of one shade are a **stack**, drawn in their
+  order, the first at the bottom; **a stack's words are its top marker's**, as only the top counter of the game's stacks
+  carries its figures - a page that sums a stack writes the sum on its last.
 - **Labels** (`CWikiMapItems<CWikiMapLabel>`): words centred on a point - "3,137,624" over a side's land - the height of
   a capital letter in map pixels (0: the window's text), and an **angle**, in degrees counter-clockwise, for the labels
   laid along a front a video wants; a renderer that cannot turn text writes it level.
@@ -1228,6 +1235,8 @@ does not.
 - **A new mode** is a value at the end of `EWikiMapMode` and a case in `CWikiMapColouring.Colour` (and `InLegend`); the
   first wanted next is **sides**, each side its faction's colour (Axis grey, Allies blue, Comintern red) for the video
   (below), from the scene's `Sides` and each province's side.
+- **A scene's own mode** (`CWikiMapScene.Mode`): where a page shows a map with no buttons to choose by - an infobox's - it
+  is drawn in the mode its scene names, a battle's mixed; a scene naming none is drawn in the window's choice.
 
 **The renderer's contract.** A renderer draws the kinds of layer it knows, in order, and **skips any other**: a page may
 add a layer of a new kind before every renderer draws it, and a page that has none is drawn as before. It reads the scene
@@ -1235,14 +1244,20 @@ and the map alone, never the game; the scene is built with its page, as every pa
 or any other page's: the fills and borders go through the colouring, the overlays are drawn by kind. There are two:
 - **The painted picture** (`CWikiMapPainter`), of fills and borders alone: a moment painted to RGBA bytes at a fixed size,
   the province raster sampled nearest-neighbour, a line darkening the pixel on its western or northern side to 0.55 of its
-  colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the roles' mode),
-  the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every frame of a page's maps in every mode as PNGs. A
-  frame of roles alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
+  colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the scene's own
+  mode where it names one, else the roles'), the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every
+  frame of a page's maps in every mode as PNGs, and `html=FOLDER` saves each page as the Save menu does. A frame of roles
+  alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
   (`CWikiMapPainter.Layers`), the same picture, in every mode. The tool writes an infobox's map too, and a slider's first,
   quarter, middle and last moments (`unit-4067-infobox-1-mixed.png`, `unit-4067-slider-11-roles.png`), each with its
   overlays **sketched** over it (`CWikiMapSketch`: paths as lines two pixels wide, faint ones at 45%, a counter a filled
   square of its plate's shade, a mark a dot, edged near black, stacked upward; no words) - a sketch to see where a
-  scene's items stand, not the window's drawing; and it writes how long the page's scenes took to build.
+  scene's items stand, not the window's drawing; and it writes how long the page's scenes took to build. **On a saved
+  page the overlays are an SVG** of the picture's size laid over it (`CWikiMapSvg`): the arrows the window's shapes
+  (`CWikiMapShapes`), each counter a plate in its side's shade with no sprite - a page carries none of the install's
+  pictures - fanned as the window fans them with the stack's words under it, a mark a dot, the labels white edged dark,
+  their capitals their height in map pixels; a counter at most a sixteenth of the picture's width high. A frame with no
+  overlays is the picture alone, as before.
 - **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapMirror`, `CWikiMapCanvas`, `CWikiMapOverlay`),
   below.
 
@@ -1285,11 +1300,24 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   neighbour as the colouring gives them (once a moment), and a palette of each province's colour (once a moment and
   mode); a line 1.8 screen pixels strong and 1 thin, never more than a map pixel, leaving the colour under it 0.55 and 0.8
   of itself, as the picture's do. The provinces' edges are the raster's steps there.
-- **Over the picture**, either way, the **overlays** on ImGui's draw list, clipped to the block: paths as lines (faint at
-  45%), arrows as lines with heads (an advance broad, a retreat broken, an attack short), markers as the game's counter
-  sprites (`GFX_counter_` and the unit type) on a plate of their side's shade, stacked upward at a point, their words
-  under them, or a dot for a plain mark; labels centred on their point, level, their capital letter their height **in map
-  pixels**. A scene with none, as a pocket's today, draws none.
+- **Over the land**, either way, the **overlays** (`CWikiMapOverlay`), drawn **into the frame's own off-screen view** with
+  the land - a node of canvas items in it, made again as the frame is - so that they are in the picture the window shows,
+  sharp at its size, and in a picture of the window (the Save menu's PNG); since 4 December 2026, when the first were
+  drawn (before, on ImGui's draw list, they had never been seen: no page made any). Under the counters the **paths**, a
+  line in their shade edged dark (faint at 45%), and the **arrows**: a shaft narrow at its tail and full at its neck, then
+  a head, one outline in its side's colour edged dark with a soft shadow under it (`CWikiMapShapes.Arrow`) - an advance
+  broader, a retreat narrower with its shaft in dashes - kept clear of the stacks at its two ends (half a counter from its
+  tail's, three quarters from its tip's). Then the **counters**, **the game's own as the map draws them**: the map's far
+  counter (`unit_counter`; the near one where there is no far one) through `counter.fx` (`CCounterKind.Material` with a
+  colour, a unit type and a size, no mark and no ring; `mapunits.md`, section 2) - the plate in the marker's shade, the
+  unit type's `GFX_small_counter_` picture and its size mark - each on a thin dark edge; a stack's top four fanned up and
+  west a fifth of a counter each, about its point. A counter is nine map pixels high at the frame's scale, but no more than
+  half the way to the nearest other stack, and between 13 and 24 of the window's units (`CWikiMapShapes.CounterHeight`).
+  Where the map draws no counters, a plate of the shade with the type's `GFX_counter_` sprite on it; a plain mark, a dot.
+  Over all, a **stack's words** under its bottom counter, white on a dark box, at 0.62 of a counter's height; and the
+  **labels**, Liberation Sans Bold, white edged broad in dark with a shadow, centred on their point - their capitals their
+  height **in map pixels** (0: 15 of the window's units), turned by their angle. A scene with none, as a pocket's, draws
+  none.
 - **When it is drawn.** Shown through the library's image (`Widgets.Image`, its `ViewportTexture`), a frame is drawn
   again only when what it shows changes - its size, the moment, the mode - and **only while no hours run**
   (`CSession.GameBusy`, section 5): while they do, a frame shows its last picture as it stands, and a frame never drawn
@@ -1313,8 +1341,8 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
 **Drawing, in steps:**
 1. **At the screen's resolution** (built, the user's choice of 4 December 2026 among three ways: a shader over the
    province ids and a palette, drawn into an off-screen view the block shows) - now the flat fallback above.
-2. **Mirroring the game's map** (built the same day): the map's own surface in a small off-screen view, above. The
-   counters, when markers are drawn, are still the overlays' sprites, not the map's own counters.
+2. **Mirroring the game's map** (built the same day): the map's own surface in a small off-screen view, above; its
+   overlays drawn into that view, the counters the map's own through `counter.fx` (built the same day).
 
 **How each page fills a scene:**
 - **Encirclement** (built; section 4): the view about its three stages' land; a moment a stage at its hour, captioned
@@ -1395,13 +1423,38 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
   fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about
   the world. The infobox's map is its last moment (`Last`); the section "The fronts" a strip of them all.
-- **Campaign** (to come; first after this): the view about its battles' provinces; moments at its first battle's start,
-  at the month's turn of its most men engaged, and at its last battle's end; fills, each province's holder's side in the
-  campaign's war then (`province_controller`, `WarSides`); the front stressed where the sides' land meets; a label over
-  each side's land, its men there.
-- **Battle** (to come): a close-up of its province and its neighbours (`CMap.Neighbours`); a moment an engagement, or
-  its start and end; each unit's counter by side with its strength (`battle_unit`); arrows from each attacker's province
-  the hour before into the battle's; men a side at the start, and lost.
+- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, drawn in the window's mode): its
+  **fields** are the provinces of its land engagements, and its **area** those and the land beside them, where their
+  attackers stood. The view is about its fields (as a pocket's: half their box more on each side, 3:2). Up to three
+  moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the month's turn
+  between its start and its end at which both sides' men in its area were most, where that is neither the start's turn nor
+  the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still being fought.
+  Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a holder counts
+  for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the other 2,
+  anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring provinces
+  in view held by the two sides. Over each side's land a **label**, its **men in the area at a month's turn**: the land
+  units (no fleets, no wings) of its countries in the war whose `unit_month` row that day stands in the area, a strength
+  point a hundred men - the turn nearest the moment's hour, the earlier of two as near, and none further than 32 days
+  (then no label, and the caption says nothing of men). A label stands at the middle of its side's provinces of the area
+  (its land in view where it holds none of it), inside the view by its half width, the two pushed apart along the line
+  between them until they clear each other or the view's edges stop both; its capitals a twelfth of the view's height.
+  The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside them on 1 Jul 1941" - "then" where
+  the turn is the moment's day. The legend: the two sides' shades, "Germany's side", and others'. No counters: a front
+  of hundreds of divisions is told by its sums.
+- **Battle** (built 4 December 2026, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
+  alone: a **close-up** of its province and its land neighbours (`CMap.Neighbours`) - their box a tenth more on each side,
+  3:2, at least 60 map pixels wide (`CWikiMapPainter.View` with a margin and a least width of its own). One moment, **as it
+  began**: its first engagement's first hour. Fills and borders as a campaign's, the sides its two camps (the war's sides
+  of each camp's first country, the camps' countries with them). The **counters**: every land unit of the first
+  engagement (`battle_unit`, or for one still being fought the losses kept for it), in the province it stood in at that
+  hour (`CWikiBattleMap.PlaceAt`: its road, `unit_moved`, by the hour - a defender that marched in as it began is in it) -
+  a defender drawn only in the battle's province, an attacker only beside it, a unit elsewhere then not drawn; a stack a
+  province and camp, in the record's order; each counter its unit's type (`CounterTypeNow`) and size, in its camp's first
+  country's colour; a stack's words its men at the last month's turn by the battle's hour, where `unit_month` counted
+  every unit of it that day. An **attack arrow** from each province an attacking stack stood in into the battle's, in the
+  attacker's colour. The caption: "As it began, 17 Aug 1941: 26,975 Soviet men attacking, 17,496 German defending. The
+  counters: every unit of its first engagement where it stood then, each stack's men as of 1 Aug 1941". A battle of
+  several engagements has its first's alone: the frames stepping through them are for later.
 
 **What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it
 is left out.
@@ -1414,8 +1467,7 @@ is left out.
 - **Men a side** are summed from `unit_month` at a month's turn - a strength point a hundred men, the game's rule
   (section 2) - so a campaign's moment of most men is a month's turn, and its start and end show their land exactly
   with men only as of a month's turn named as such, or none.
-- **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`; an
-  attacker's starting province its province the hour before the battle began: all exact.
+- **A battle's sides** at its start are `battle_started`'s strengths, and its losses each unit's `strength_lost`: exact.
 - Where a point, a marker or a label stands is drawing, not a figure.
 - **On the pages built so far** (4 December 2026), every figure and its table: a **count of battles** under a mark -
   battles of that outcome at that province, from `battle_unit` and the battles' ends (exact); a **count of provinces** in a
@@ -1427,6 +1479,25 @@ is left out.
   for its steps under its first (*Not established*). No strength and no men are written on these maps: a counter's
   strength between two months is not known (above), and is left out.
 
+Each figure the built maps state, what it claims and where it comes from - every one exact for what its words claim:
+
+| map | figure | what it claims | from |
+| --- | --- | --- | --- |
+| battle | the caption's men attacking and defending | each side's men as the battle's first engagement began | `battle_started`'s `attacker_strength`, `defender_strength`, a tenth (the infobox's Strength row) |
+| battle | the caption's date | the first engagement's first day | `battle_started`'s hour |
+| battle | a stack's words | the men of its units at the month's turn the caption names, the last by the battle's hour | `unit_month`'s `strength` of that day, a tenth, summed; none where a unit of the stack has no row that day |
+| battle | a counter's province | where its unit stood in the battle's first hour | `unit_created` and `unit_moved` by that hour |
+| battle | which counters | every land unit of the first engagement standing in or beside its province then | `battle_unit` (and a fought engagement's kept losses) |
+| campaign | a side's label | the men of its countries' land units in its battles' provinces and beside them, at the month's turn the caption names | `unit_month` of that day, a tenth, summed by `WarSides` while in the war (`WarSpans`) |
+| campaign | the shading and the front | who held each province at the moment's hour, and on which side | `province_controller` (`HolderAt`), `war_side` |
+| campaign | the caption's dates | its first engagement's start; the turn of its most men; its last engagement's end, or now | `battle_started`, `battle_ended`, `unit_month`'s hours |
+
+What the counters do **not** claim: that every unit counted was fighting in the first hour - the record tells which units
+fought in an engagement, not when each joined it, so a stack beside the battle may hold a unit that joined later, and the
+counters' men may pass the caption's attackers (the First Battle of Pinerolo: three French divisions beside it, 26,982 men
+at the month's turn, against 17,988 French men attacking as it began). The caption says "every unit of its first
+engagement where it stood then", which is so.
+
 **What a video asks of it** (the far goal: a campaign, a war or the playthrough as a video, a frame a day). A scene for
 any hour from the record alone - a moment is built for an hour, so it is; drawn off-screen at a fixed size by the same
 renderer as the Wiki's, so that a frame and a page look alike; written out frame by frame (Godot's Movie Maker,
@@ -1434,23 +1505,29 @@ renderer as the Wiki's, so that a frame and a page look alike; written out frame
 interpolated there, stepped at a battle's losses, which the Wiki's maps never are. Captions from the record's own events,
 one at a time; labels turned along a front (the label's angle).
 
-**What the window still needs to draw them** (the renderer's side, not built 4 December 2026):
-- **The infobox's map** (`CWikiPage.InfoboxMap`): its one moment drawn as a frame is (`CWikiMapRenderer`), at the
-  infobox's width and 2:3 high, under the picture or the flag, its caption under it, then its legend - every entry a
-  swatch and words, a mark's shade a dot - and the mode buttons, or the window's mode.
-- **The slider** (`CWikiBlock.MapSlider`): one frame of the block's width; over it the moment's caption; under it a
-  slider over the moments' indices, 0 to `Moments.Count - 1` - not over hours, the steps being uneven in time - and
-  buttons for a step back and on, perhaps a play that steps a few a second; drawn through `LayersOf(moment)` as any
-  frame, which cuts what is keyed by time. A step costs a frame's colours and land borders anew (the mirror's 25 ms; its
-  junctions' passes once a moment) - a cache of a few moments either side, not every one: a unit may have 465.
-- **Overlays**: a path with no points or one point draws nothing; a marker's `Link` opened on a click; the battles'
-  marks, many at one province over a long service, are counted, not stacked (one mark of each outcome a province).
-- **The legend in the political mode** shows none (`InLegend`), the marks' shades with it: a renderer should show a
-  page's own colours - the marks' - in every mode.
+**How the window draws them** (built 4 December 2026):
+- **The infobox's map** (`CWikiPage.InfoboxMap`, `CWikiWindow.DrawInfoboxMap`): its first moment drawn as a frame is
+  (`CWikiMapRenderer`), at the infobox's width and 2:3 high, **under the picture or the flag** - a unit's counter, a
+  commander's portrait stay on top, as an encyclopedia puts an image and then a location map - edged; its caption under
+  it, muted; then its legend. No mode buttons: it is drawn in its scene's own mode (`CWikiMapScene.Mode`) - a battle's
+  and a province's **mixed**, a country's **political** - else the window's.
+- **The slider** (`CWikiBlock.MapSlider`, `DrawMapSlider`): the modes over it and the moment's caption, bold; one frame
+  four fifths of the block's width, as a strip's; under it the buttons - first, back, *Play* or *Pause*, on, last - and a
+  slider over the moments' places, 1 to their count ("12 / 465") - not over hours, the steps being uneven in time; then
+  the legend. **One picture a slider** (the renderer's pictures are kept by a key, the slider's scene), drawn anew at each
+  step through `LayersOf(moment)` - which cuts what is keyed by time - so that a unit's 465 moments cost one frame's
+  memory, a step its colours and land borders (the mirror's 25 ms). Playing steps on every 0.6 s while no hours run, and
+  stops at the last; *Play* at the last starts again from the first. Where it stands is kept for as long as its page.
+- **Clicking a marker** with a `Link` opens its page; under the mouse it shows the page's card, as a link's in the text.
+  Its area the counter or dot drawn, a little more.
+- **The legend** shows a colour of a page's own - a battle's mark, won or lost - **in every mode** (`InLegend`), as the
+  marks are drawn so in every one; the roles' shades as before.
+- A path of one point draws nothing.
 
 **Later**, not built: the sides mode (above); the countries' names written over the political and mixed modes; arrows
-and labels keyed by time; a legend of a page's own colours in the strip; labels placed inside a side's land by the
-renderer; the text dump writing a scene's labels' places.
+and labels keyed by time; labels placed inside a side's land by the renderer; a battle's engagements as frames; a
+campaign's advances as arrows; the saved page's counters with their sprites, and its slider (a saved page shows a
+slider's last moment, a strip of one).
 
 ## 6. Modding the Wiki
 

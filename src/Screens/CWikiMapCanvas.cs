@@ -30,6 +30,8 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 
 	public Texture2D Texture => _viewport.GetTexture();
 
+	public Node Canvas => _viewport;
+
 	public CWikiMapCanvas(Node parent, Shader shader, CWikiMapRaster raster)
 	{
 		_raster = raster;

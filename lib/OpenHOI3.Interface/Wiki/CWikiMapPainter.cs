@@ -30,7 +30,14 @@ public static class CWikiMapPainter
 	/// at least <see cref="MinWidth"/> by <see cref="MinHeight"/>, then moved inside the map. Empty where none of the
 	/// provinces is on the raster. A pocket across the map's seam is not drawn across it: its box spans the map.
 	/// </summary>
-	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight)
+	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight) =>
+		View(shapes, provinces, mapWidth, mapHeight, Margin, MinWidth);
+
+	/// <summary>
+	/// A view as <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int)"/> with a margin and a least
+	/// width of its own - a battle's close-up, nearer than a pocket's - its least height two thirds of that.
+	/// </summary>
+	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight, double margin, int minWidth)
 	{
 		int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
 		foreach (int province in provinces)
@@ -50,7 +57,7 @@ public static class CWikiMapPainter
 			return default;
 		}
 		double centreX = (minX + maxX + 1) / 2.0, centreY = (minY + maxY + 1) / 2.0;
-		double width = (maxX - minX + 1) * (1 + 2 * Margin), height = (maxY - minY + 1) * (1 + 2 * Margin);
+		double width = (maxX - minX + 1) * (1 + 2 * margin), height = (maxY - minY + 1) * (1 + 2 * margin);
 		if (width < height * Aspect)
 		{
 			width = height * Aspect;
@@ -59,10 +66,10 @@ public static class CWikiMapPainter
 		{
 			height = width / Aspect;
 		}
-		if (width < MinWidth)
+		if (width < minWidth)
 		{
-			width = MinWidth;
-			height = MinHeight;
+			width = minWidth;
+			height = minWidth == MinWidth ? MinHeight : minWidth / Aspect;
 		}
 		if (height > mapHeight)
 		{

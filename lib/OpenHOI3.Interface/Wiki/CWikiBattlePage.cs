@@ -138,6 +138,7 @@ public static class CWikiBattlePage
 			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
 			InfoboxTitle = r.BattleName(battle),
 			MapProvince = first.Province,
+			InfoboxMap = CWikiBattleMap.Scene(r, battle),
 		};
 		if (CWikiHatnotes.OtherBattles(r, battle) is { } namesakes)
 		{
