@@ -287,7 +287,7 @@ internal static class CWikiCheck
 			Scene(text, "infobox map", infoboxMap, "  ");
 		}
 		text.AppendLine().AppendLine(Runs(page.Lead));
-		foreach ((string chapter, List<CWikiSection> sections) in new[] { ("", page.Sections), ("STATISTICS", page.Statistics) })
+		foreach ((string chapter, List<CWikiSection> sections) in new[] { ("", page.Sections), ("STATISTICS", page.Statistics), ("TRIVIA", page.Trivia) })
 		{
 			if (chapter.Length > 0 && sections.Count > 0)
 			{

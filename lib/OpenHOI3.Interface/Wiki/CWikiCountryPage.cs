@@ -407,6 +407,7 @@ public static class CWikiCountryPage
 		{
 			page.Statistics.Add(casualties);
 		}
+		CWikiCountryTrivia.Add(r, page, tag);
 		return page;
 	}
 

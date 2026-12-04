@@ -164,7 +164,9 @@ Every page has one, `wiki://<kind>/<id>`: `wiki://main`; a war's number (`wiki:/
 province's id; an encirclement's number (`wiki://pocket/1`); a politician's country and number (`wiki://minister/GER-1`,
 the number being his country's alone); a country's tag; a country's order of battle, by its tag (`wiki://oob/GER`); its commanders (`wiki://leaders/GER`);
 a leader's trait by its key in `common/traits.txt` (`wiki://trait/desert_fox`, the key as written, or else case aside)
-and their index, `wiki://traits`; an event the record saw fire, by its id (`wiki://event/1101`); `wiki://countries`; a year (`wiki://year/1940`); a category by
+and their index, `wiki://traits`; an event the record saw fire, by its id (`wiki://event/1101`); the record book, `wiki://records`, a year's
+records (`wiki://records/1941`) and a country's (`wiki://records/GER`); the battles between two commanders, units or
+countries (`wiki://versus/leader-230-501`, section 4, *The record book*); `wiki://countries`; a year (`wiki://year/1940`); a category by
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
 their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
 `wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
@@ -954,8 +956,8 @@ nothing was added to it. Each a section of its own, called with one line from it
   **Units** - every land unit and fleet the record saw there (made there or moved in; an air unit's flights not), first
   there and last left, 500 at most, and **its worst day**: of the days units were lost there (a loss, not merged or
   disbanded), the most, two or more; and a hatnote to each siege of it.
-- **Trivia** (`CWikiProvinceHistory.Trivia`, one helper, a section titled "Trivia" at the end of the page's sections, a
-  bullet a line - for the lead to switch to the records group's chapter): a province that changed hands four times or
+- **Trivia** (`CWikiProvinceHistory.Trivia`, one helper, a bullet a line of the section "Notes" in the page's Trivia
+  chapter - *The Trivia chapter*, below): a province that changed hands four times or
   more within 30 days, the most such, "Between 11 and 23 October 1939 Warszawa changed hands five times - by
   Wikipedia's lights, an edit war." Never in the lead or infobox (the user's word: the Wiki must look serious).
 - **Siege**, `wiki://siege/<pocket>` (`CWikiSiegePage`, `EWikiKind.Siege`): the province an encirclement is named after
@@ -1030,6 +1032,97 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
   in service at the start, lost in 1937, last led by Chen Jihuan".
 - Checked: `tests/.../Interface/WikiMemorialTests.cs`; the base game to 1940 on this branch and BlackICE to 1942.
 
+### The Trivia chapter
+
+A page's last chapter, after **Statistics** and before its categories (`CWikiPage.Trivia`): what a reader may enjoy and
+the encyclopedia does not lean on - rivalries, streaks, box scores, a country's black and finest days. The user's word
+(2026-12-04): "the Wiki has to look serious at first glance", so none of it is ever in an infobox or a lead. Drawn as the
+statistics are - its heading "Trivia" with a rule, each section a small bold heading, numbered in the contents after
+the statistics' (`CWikiWindow.DrawContents`); written by the web page (`CWikiHtml`, anchors `trivia` and `v1`, `v2`...),
+the text tool (`=== TRIVIA ===`) and searched by Ctrl+F (`CWikiFind`).
+
+**Adding to it** (`CWikiTrivia`, for any page and any group): a section is a subject, built as any section is and given
+with `CWikiTrivia.Add(page, section)`, which drops it where it holds nothing; or written into by its heading with
+`CWikiTrivia.Section(page, heading)` / `Say(page, heading, runs)`, so that two builders share one section. Every
+section ends with a note giving the rule behind each figure. `CWiki.Make` drops the sections left empty
+(`CWikiTrivia.Tidy`). A section is its own method, called with one line at the end of a page's `Build`. A mod's Lua
+article cannot add to it yet (`CWikiModPages.Extend` knows sections and statistics alone).
+
+### The record book
+
+Built 2026-12-04 from the round of ideas (the brainstorm's T6, T1, Q1, Q2, Q3, Q18 and Q24). Derived from the record
+alone - **nothing was added to the record or the save** - and made once for a reading of it (`CWikiRecord.Book`,
+`CWikiRecordBook`): every commander's, unit's and country's battles as **bouts** (`CWikiBout`), counted by their own
+pages' rules so a page's figures agree with the book's:
+
+- a **commander's** are `CWikiRecord.LeaderBattles` - led a side, or a unit under him fought, in his service - with
+  his camp's strength lost and dealt in the land engagements he was in (`LeaderInflicted`);
+- a **unit's** are its rows of `battle_unit`, its camp its first row's, its strength lost of every kind and dealt on land
+  (`InflictedByBattle`, a battle's dealt rounded to thousandths before it is summed);
+- a **country's** are the battles it stood in one camp of (one in both left out, as its enemies' table leaves it), the
+  men it lost and the men the other camp lost (`MenLostIn`), a battle still fought counting what it has cost so far.
+
+A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A battle is counted in the year it began.**
+
+- **Year by year** (statistics of a commander's and a unit's page, `CWikiCareer`): a line a year from the first year
+  with a battle to the year he left service, it was lost, or today; a commander's rank and skill at the year's end (the
+  last change of `leader_rank` / `leader_skill` before it, else the value before the first change, else now); battles,
+  won, lost, men lost and enemy men lost (an army's unit's; a fleet's or a wing's none). Each year rounded once from the
+  exact, and the total from the exact - so a column's years may not add to its total by a man. **Bold**: the most
+  battles, or battles won, of any commander of his service (any unit of its group - army units, fleets, air units) that
+  year, a tie bold for each; a unit's enemy men lost too. A commander's enemy men lost are his **whole side's** - every
+  unit in the engagements he was in - so they are never bold and no leaderboard ranks commanders by them: in BlackICE's
+  game to 1945 a Japanese division's commander's came to 2.2 million, his corps' every battle counted.
+- **Streaks and milestones** (trivia of a commander's and a unit's page): runs of battles won and of battles lost, among
+  the battles over, **in the order they ended** (the same hour by start, then number); a battle lost ends a run of
+  victories, one won a run of defeats, one **undecided neither adds to a run nor ends it**. The longest of each is told
+  from three, with what ended it or that it is the present one, and how many as long came after. **Milestones**: the
+  25th, 50th, 100th and each hundredth battle in the order begun, and victory in the order ended.
+- **Rivals** (trivia of a commander's, unit's and country's page, `CWikiRivals`): two **met** where they stood in
+  opposing camps of one battle (a commander by his bouts, a unit by its rows, a country by its camp); a battle of many
+  counts for each pair; fighting beside is counted the same way in one camp. The enemy that beat it most often (two or
+  more; up to three tied are named together, more say nothing), whom it fought beside most, and - a commander's or a
+  unit's - a head-to-head table of those met twice or more, each figure a link to the list of their battles.
+- **The list of two's battles**, `wiki://versus/leader-230-501`, `unit-12-345`, `country-GER-FRA`
+  (`CWikiVersusPage`): a sober list article - "Battles between Rommel and Montgomery" - its lead counting them and who
+  won how many, then each battle, its dates and its victor, the latest first.
+- **The record book's pages** (`CWikiRecordsPage`): `wiki://records`, the index - the years, the playthrough's
+  leaderboards (commanders by battles won; army units by battles won and by enemy men lost; the longest runs of
+  victories) and each country's records page; `wiki://records/1941`, **Records of 1941** - a board each for army, naval
+  and air commanders, army units, fleets, air units and countries, by battles won and, for army units and countries,
+  by enemy men lost; and `wiki://records/GER`, **Records of Germany** - its year by year (bold the year's most of any
+  country) and its records: largest victory (the other camp's men), costliest battle (its army's men), longest battle,
+  longest runs of victories and defeats, its commander with most battles won and its unit with most enemy men lost to
+  its fire. A board ranks the first ten places, ties sharing a place ("1, 2, 2, 4") and those tied for the tenth listed
+  too, to 25 rows. A year's page links to its records under its title; the search finds the book and the years.
+- **A battle's grade** (`CWikiBattleGrade`, `EWikiGrade`), in its infobox's result line as an encyclopedia's -
+  "Decisive German victory" - on land alone, over, with a victor; the first rule that holds: **Pyrrhic**, the victors
+  lost more men than the vanquished; **decisive**, the vanquished lost three times the victors' men or more, more than
+  none, and won no engagement; **close**, the vanquished lost no more than a tenth more men than the victors. Men are the
+  page's own (a camp's army units, a row at a time). The figures and the rules are printed in the statistics' *Result*.
+  At sea the losses are a few ships and in the air strength, too coarse to grade.
+- **A battle's trivia** (`CWikiBattleTrivia`, a battle over): its **box score** on land - each unit's men inflicted
+  (`Dealt` rounded once) and lost, the most first, and "man of the match", the unit that inflicted most (ties up to three
+  named together); and **In the record book** - the runs of five or more it ended, of its commanders and units; the
+  milestones reached in it; and "the first German victory over Poland since the Battle of X on DATE, after N defeats",
+  counted between the first countries of the two camps among the battles over and decided between them, said where the
+  loser had won five or more in a row since - or "since the record began" where there was none before.
+- **A country's trivia** (`CWikiCountryTrivia`): its rivals; then *Records* - a line to its records page, and its
+  **black and finest days**, each a day of the calendar: most provinces lost to (taken from) a country it was at war
+  with in that hour (`province_controller`, `AtWarAt`), most divisions destroyed (removed with no retreat, shattered, cut
+  off, or lost with what carried them), most warships of its fleets lost, and most sunk by its forces (the sinking
+  brigade's unit's owner in that hour; not a convoy's ships). A day must count two or more; a tie goes to the first and
+  says how many days had as many. Men are not told by day: `battle_unit` keeps an engagement's losses whole.
+- **How a trait was earned** (`CWikiTraitBattle`): a battle earns a trait as its hours are counted - when a unit leaves a
+  side, and as the battle ends (`leaders.md`, section 11) - so the hour `leader_trait` told it in is an hour of one of
+  his battles of a kind `gainable_traits.txt` earns it in. Where exactly one such battle had an engagement begun by then
+  and not yet ended, the trait's page and the leader's career say "in the Battle of X"; else only the date.
+
+**Random article** (the bar, `CWiki.RandomArticle`, `CWikiRandom`): a page drawn on the window's own generator
+(`System.Random`, seeded by the runtime), never the game's, from the search's index: a war, campaign, battle, unit,
+ship, encirclement, country, event or politician, a commander who fought a battle, a province a battle was fought at -
+never a list, category, index or search. Pressed while hours run, it opens once they are collected.
+
 ## 5. The window
 
 **Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
@@ -1039,8 +1132,8 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back, forward, Home (the main page), the address box, Go, Copy link, Refresh, "Aa" for the text's size, and Save
-(below, *Saving a page*) - over
+bar - back, forward, Home (the main page), Random article, the address box, Go, Copy link, Refresh, "Aa" for the text's
+size, and Save (below, *Saving a page*) - over
 the tabs, the find bar and the page.
 
 **Fonts and the text's size.** The library here (ImGui.NET 1.91) draws a font only at the sizes it was loaded at, and

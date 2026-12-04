@@ -222,6 +222,18 @@ public sealed class CWikiHtml
 				Blocks(section.Blocks, box: false);
 			}
 		}
+		if (page.Trivia.Count > 0)
+		{
+			_out.Append("<h2 id=\"trivia\">").Append(Escape(CWikiTrivia.Heading(_words))).Append("</h2>\n");
+			int trivium = 0;
+			foreach (CWikiSection section in page.Trivia)
+			{
+				trivium++;
+				_out.Append("<h3 id=\"v").Append(trivium).Append("\">").Append(Escape(section.Heading)).Append("</h3>\n");
+				_linked.Clear();
+				Blocks(section.Blocks, box: false);
+			}
+		}
 		Categories(page);
 	}
 
@@ -246,7 +258,7 @@ public sealed class CWikiHtml
 	/// <summary>The contents, open, each line leading to its heading: on a page of two sections and statistics or more.</summary>
 	private void Contents(CWikiPage page)
 	{
-		if (page.Sections.Count + page.Statistics.Count < 2)
+		if (page.Sections.Count + page.Statistics.Count + page.Trivia.Count < 2)
 		{
 			return;
 		}
@@ -264,6 +276,18 @@ public sealed class CWikiHtml
 			for (int i = 0; i < page.Statistics.Count; i++)
 			{
 				ContentsLine($"{chapter}.{i + 1}", "t" + (i + 1), page.Statistics[i].Heading);
+				_out.Append("</li>\n");
+			}
+			_out.Append("</ul></li>\n");
+		}
+		if (page.Trivia.Count > 0)
+		{
+			string chapter = (page.Sections.Count + (page.Statistics.Count > 0 ? 2 : 1)).ToString(CultureInfo.InvariantCulture);
+			ContentsLine(chapter, "trivia", CWikiTrivia.Heading(_words));
+			_out.Append("\n<ul>\n");
+			for (int i = 0; i < page.Trivia.Count; i++)
+			{
+				ContentsLine($"{chapter}.{i + 1}", "v" + (i + 1), page.Trivia[i].Heading);
 				_out.Append("</li>\n");
 			}
 			_out.Append("</ul></li>\n");

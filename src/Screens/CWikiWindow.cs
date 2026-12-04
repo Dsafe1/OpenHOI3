@@ -1086,6 +1086,8 @@ public sealed partial class CWikiWindow : Node
 			Navigate(CWiki.Home, remember: true);
 		}
 		ImGui.SameLine();
+		DrawRandom();
+		ImGui.SameLine();
 		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa"
 			+ w.Text("WIKI_BAR_SAVE", "Save") + w.Text("WIKI_BAR_NEW_NOTE", "New article")).X + 12 * ImGui.GetStyle().FramePadding.X + 6 * ImGui.GetStyle().ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
@@ -2002,6 +2004,16 @@ public sealed partial class CWikiWindow : Node
 				DrawSection(section, heading++, statistic: true);
 			}
 		}
+		// The Trivia chapter, after the statistics and drawn as they are (CWikiPage.Trivia).
+		if (page.Trivia.Count > 0)
+		{
+			ImGui.Dummy(new Vec2(0, 6));
+			Heading(CWikiTrivia.Heading(_wiki.Words), EWikiFont.Section, BodyWidth(), rule: true, null, heading++);
+			foreach (CWikiSection section in page.Trivia)
+			{
+				DrawSection(section, heading++, statistic: true);
+			}
+		}
 		// Its categories, a line at its foot under a faint rule, as an encyclopedia's (CWikiPage.Categories).
 		if (page.Categories.Count > 0)
 		{
@@ -2044,7 +2056,7 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawContents(CWikiPage page)
 	{
-		int count = page.Sections.Count + page.Statistics.Count;
+		int count = page.Sections.Count + page.Statistics.Count + page.Trivia.Count;
 		if (count < 2)
 		{
 			return;
@@ -2053,7 +2065,7 @@ public sealed partial class CWikiWindow : Node
 		bool open = (count >= 5) != Expanded("contents");
 		ImGui.Dummy(new Vec2(0, 6));
 		string label = w.Text("WIKI_CONTENTS", "Contents");
-		float wide = Math.Min(BodyWidth(), Math.Max(260 * Em, page.Sections.Concat(page.Statistics)
+		float wide = Math.Min(BodyWidth(), Math.Max(260 * Em, page.Sections.Concat(page.Statistics).Concat(page.Trivia)
 			.Select(s => ImGui.CalcTextSize(s.Heading).X).DefaultIfEmpty(0).Max() + 70 * Em));
 		ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
 		if (ImGui.BeginChild("ohp_contents", new Vec2(wide, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
@@ -2106,6 +2118,15 @@ public sealed partial class CWikiWindow : Node
 					for (int i = 0; i < page.Statistics.Count; i++)
 					{
 						Entry($"{chapter}.{i + 1}", page.Statistics[i].Heading, 16 * Em);
+					}
+				}
+				if (page.Trivia.Count > 0)
+				{
+					int chapter = page.Sections.Count + (page.Statistics.Count > 0 ? 2 : 1);
+					Entry(chapter.ToString(), CWikiTrivia.Heading(w), 0);
+					for (int i = 0; i < page.Trivia.Count; i++)
+					{
+						Entry($"{chapter}.{i + 1}", page.Trivia[i].Heading, 16 * Em);
 					}
 				}
 			}
@@ -3626,5 +3647,31 @@ public sealed partial class CWikiWindow : Node
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		DrawMapLegend(scene.LegendIn(_mapMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
 		ImGui.Spacing();
+	}
+
+	/// <summary>
+	/// The window's own generator for "Random article", seeded by the runtime: never the game's, whose draws a replay and
+	/// every machine of a game must share (<c>wiki.md</c>, section 5).
+	/// </summary>
+	private readonly Random _random = new();
+
+	/// <summary>Whether "Random article" was pressed while the game was held: its page is drawn once it is not.</summary>
+	private bool _randomOwed;
+
+	/// <summary>"Random article" in the bar: a random article opened, now or on the first frame the game is free.</summary>
+	private void DrawRandom()
+	{
+		if (ImGui.Button(_wiki.Words.Text("WIKI_BAR_RANDOM", "Random article") + "##random"))
+		{
+			_randomOwed = true;
+		}
+		if (_randomOwed && !_gameBusy())
+		{
+			_randomOwed = false;
+			if (_wiki.RandomArticle(_simulation.State, _random) is { } address)
+			{
+				Navigate(address, remember: true);
+			}
+		}
 	}
 }

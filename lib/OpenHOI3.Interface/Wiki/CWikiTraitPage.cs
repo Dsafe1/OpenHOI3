@@ -273,7 +273,9 @@ public static class CWikiTraitPage
 			{
 				int leader = table[row, CWikiRecord.C(table, "leader")];
 				string tag = r.State.Leaders.TryGetValue(leader, out CLeader? who) ? who.Country?.Value ?? "" : "";
-				timeline.Entries.Add(new CWikiEntry(CWikiWords.DayMonth(w, table.Hours[row]), tag.Length > 0 ? Join(Country(r, tag), Plain(": "), Leader(r, leader)) : Leader(r, leader)));
+				// The battle it was earned in, where the record ties it to one (CWikiTraitBattle).
+				var how = CWikiTraitBattle.In(r, leader, r.Text(table[row, CWikiRecord.C(table, "trait")]), table.Hours[row]);
+				timeline.Entries.Add(new CWikiEntry(CWikiWords.DayMonth(w, table.Hours[row]), tag.Length > 0 ? Join(Country(r, tag), Plain(": "), Leader(r, leader), how) : Join(Leader(r, leader), how)));
 			}
 			var fold = new CWikiFold
 			{

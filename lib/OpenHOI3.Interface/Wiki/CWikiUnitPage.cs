@@ -487,6 +487,8 @@ public static class CWikiUnitPage
 		CWikiReinforcements.Add(r, page, id);
 		CWikiObituary.AddUnit(r, page, id);
 		CWikiNamesakes.AddHatnote(r, page);
+		CWikiRivals.Add(r, page, 'U', id.ToString());
+		CWikiCareer.AddUnit(r, page, id);
 		return page;
 	}
 

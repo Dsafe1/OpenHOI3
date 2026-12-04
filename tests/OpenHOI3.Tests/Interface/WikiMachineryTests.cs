@@ -219,7 +219,8 @@ public class WikiMachineryTests
 		Assert.Null(wiki.Page(state, CWikiAddress.OfYear(1938)));
 		CWikiPage page = wiki.Page(state, CWikiAddress.OfYear(1939))!;
 		Assert.Equal("1939", page.Title);
-		Assert.Empty(page.Hatnotes);
+		// No neighbours in a playthrough of one year: only the line to the year's records.
+		Assert.Equal("For the year's leading commanders, units and countries, see Records of 1939.", Says(page.Hatnotes.Single()));
 		Assert.Equal("1939 is the year the playthrough has reached, as of 22 September 1939. So far it has seen the outbreak of one war and two battles begun, "
 			+ "costing 1,800 men on land. Its bloodiest battle was the First Battle of Mlawa.", Says(page.Lead));
 		CWikiFold september = page.Sections.Single(s => s.Heading == "Events").Blocks.Single().Fold!;

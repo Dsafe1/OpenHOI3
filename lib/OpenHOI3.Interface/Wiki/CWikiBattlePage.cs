@@ -159,7 +159,7 @@ public static class CWikiBattlePage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Province(r, first.Province) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = Plain(victor == 0
 			? (over ? w.Text("WIKI_INCONCLUSIVE", "Inconclusive") : w.Text("WIKI_ONGOING_CAP", "Ongoing"))
-			: w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", victor == 1 ? a : f))) });
+			: CWikiBattleGrade.Result(r, battle, victor == 1 ? a : f)) });
 		if (taken.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TERRITORY", "Territorial changes"),
@@ -548,6 +548,8 @@ public static class CWikiBattlePage
 			page.Statistics.Add(order);
 		}
 		CWikiSkyOverBattle.Add(r, page, battle);
+		CWikiBattleGrade.Add(r, page, battle, a, f);
+		CWikiBattleTrivia.Add(r, page, battle, a, f);
 		return page;
 	}
 

@@ -262,19 +262,17 @@ public static class CWikiProvinceHistory
 	}
 
 	/// <summary>
-	/// A line of a page's trivia: a section at its end, "Trivia", a bullet a line - where the lighter facts go, never in the
-	/// lead or the infobox (the user's word, 2026-12-04).
+	/// A line of a page's trivia: a bullet of the section "Notes" in its Trivia chapter (<see cref="CWikiTrivia"/>) - where
+	/// the lighter facts go, never in the lead or the infobox (the user's word, 2026-12-04).
 	/// </summary>
 	public static void Trivia(CWikiWords w, CWikiPage page, List<CWikiRun> line)
 	{
-		string heading = w.Text("WIKI_SECTION_TRIVIA", "Trivia");
-		CWikiSection? section = page.Sections.FirstOrDefault(s => s.Heading == heading);
-		if (section is null)
+		CWikiSection section = CWikiTrivia.Section(page, w.Text("WIKI_TRIVIA_NOTES", "Notes"));
+		if (section.Blocks.FirstOrDefault(b => b.List is not null) is not { } list)
 		{
-			section = new CWikiSection(heading);
-			section.Blocks.Add(new CWikiBlock { List = new CWikiList() });
-			page.Sections.Add(section);
+			list = new CWikiBlock { List = new CWikiList() };
+			section.Blocks.Add(list);
 		}
-		section.Blocks.First(b => b.List is not null).List!.Items.Add(line);
+		list.List!.Items.Add(line);
 	}
 }

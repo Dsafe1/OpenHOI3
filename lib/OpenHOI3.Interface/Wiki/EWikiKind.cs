@@ -108,4 +108,16 @@ public enum EWikiKind
 
 	/// <summary>The ships sunk in a month, a section a day: <c>wiki://shipwrecks/1941-05</c>; their index, <c>wiki://shipwrecks</c>.</summary>
 	Shipwrecks,
+
+	/// <summary>
+	/// The record book: its index, <c>wiki://records</c>; a year's leaders, <c>wiki://records/1941</c>; a country's
+	/// records, <c>wiki://records/GER</c>.
+	/// </summary>
+	Records,
+
+	/// <summary>
+	/// The battles between two commanders, units or countries, a list: <c>wiki://versus/leader-230-501</c>,
+	/// <c>wiki://versus/unit-12-345</c>, <c>wiki://versus/country-GER-FRA</c>.
+	/// </summary>
+	Versus,
 }

@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Commands;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Leaders;
+using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
+
+namespace OpenHOI3.Tests.Interface;
+
+/// <summary>
+/// The record book (<c>docs/mechanics/wiki.md</c>, section 4, *The record book*) and the Trivia chapter: streaks, the
+/// grades of a victory, careers year by year, rivals, the year's leaders, a battle's box score, and the random article.
+/// </summary>
+public class WikiRecordBookTests
+{
+	private static readonly CCountryTag Ger = new("GER");
+	private static readonly CCountryTag Pol = new("POL");
+
+	private static string Localise(string key) => key switch
+	{
+		"GER" => "Germany",
+		"GER_ADJ" => "German",
+		"POL" => "Poland",
+		"POL_ADJ" => "Polish",
+		"BATTLE_OF" => "Battle of",
+		"LAND_RANK1" => "Maj. General",
+		_ => key,
+	};
+
+	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
+
+	private static string Text(CWikiSection section) => string.Join("\n", section.Blocks.Select(b => Says(b.Paragraph ?? new())
+		+ (b.List is { } list ? string.Join("\n", list.Items.Select(Says)) : "")));
+
+	/// <summary>
+	/// Germany at war with Poland from 1 September 1939, in ten provinces: a German division (1) under Rommel (1) and a
+	/// Polish one (2) under Kutrzeba (2). The record begun.
+	/// </summary>
+	private static CGameState Game()
+	{
+		var provinces = new List<CProvince> { new(0, "", isSea: false) };
+		for (int i = 1; i <= 10; i++)
+		{
+			provinces.Add(new CProvince(i, "Place " + i, isSea: false) { Owner = Pol, Controller = Pol });
+		}
+		var state = new CGameState(new CDate(1939, 9, 1), provinces.ToArray(),
+			new[] { new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" }, new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" } });
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
+		foreach ((int id, string name, CCountryTag tag) in new[] { (1, "Rommel", Ger), (2, "Kutrzeba", Pol) })
+		{
+			var leader = new CLeader(id) { Name = name, Country = tag, Type = ELeaderType.Land, Rank = 1, Skill = 3, MaxSkill = 5 };
+			state.Leaders[id] = leader;
+			state.Country(tag)!.ActiveLeaders.Add(leader);
+			var unit = new CUnit(EUnitKind.Division, tag) { Id = id, Location = 1, Name = tag == Ger ? "1. Panzer-Division" : "8 Dywizja Piechoty", Leader = leader };
+			unit.SubUnits.Add(new CSubUnit(new CSubUnitType("infantry_brigade", EUnitBranch.Land)) { Id = id * 10, Unit = unit,
+				Strength = new CFixedPoint(3_000_000), Organisation = new CFixedPoint(30000) });
+			state.Country(tag)!.Units.Add(unit);
+		}
+		new CStartWarCommand(Ger, Pol).Execute(state);
+		state.Playthrough.Start(state);
+		To(state, state.TotalHours + 1);
+		return state;
+	}
+
+	private static void To(CGameState state, long hour)
+	{
+		CDate before = state.Date;
+		state.SetClock(hour);
+		state.Playthrough.RunHour(state, before);
+	}
+
+	private static CUnit U(CGameState state, int id) => state.Countries.SelectMany(c => c.Units).Single(u => u.Id == id);
+
+	/// <summary>
+	/// A German attack at a place, so many days after the day of the last, the Germans and Poles each losing so much strength in
+	/// thousandths to the other's fire; won by the attackers or beaten off.
+	/// </summary>
+	private static void Fight(CGameState state, int day, int place, bool won, long germanLost, long polishLost)
+	{
+		long start = state.TotalHours - state.TotalHours % 24 + day * 24L + 1;
+		To(state, start);
+		var fight = new CCombat(place, ECombatKind.Land);
+		fight.Attacker.Add(U(state, 1));
+		fight.Defender.Add(U(state, 2));
+		state.Combats.Add(fight);
+		Hit(state, fight, U(state, 2), U(state, 1).SubUnits[0], germanLost);
+		Hit(state, fight, U(state, 1), U(state, 2).SubUnits[0], polishLost);
+		To(state, start + 5);
+		fight.IsConcluded = true;
+		fight.AttackerLost = !won;
+		state.Playthrough.BattleEnded(state, fight);
+		state.Combats.Remove(fight);
+		To(state, start + 6);
+	}
+
+	private static void Hit(CGameState state, CCombat fight, CUnit firing, CSubUnit target, long strength)
+	{
+		if (strength == 0)
+		{
+			return;
+		}
+		CUnit unit = target.Unit!;
+		CDamageTrace.ShotAtUnit(state, fight, firing, unit, strength, 1000);
+		target.Strength = new CFixedPoint(target.Strength.Raw - strength);
+		CDamageTrace.SettledUnit(state, fight, unit, strength, 1000, target.Strength.Raw + strength, target.Organisation.Raw, target.Strength.Raw, target.Organisation.Raw);
+		CStrengthTrace.Lost(state, target, strength, ELossCause.Combat, fight);
+	}
+
+	private static CWikiPage Page(CGameState state, EWikiKind kind, string id) => new CWiki(Localise).Page(state, new CWikiAddress(kind, id))!;
+
+	private static CWikiBout Bout(int battle, int result, long end) => new() { Battle = battle, Camp = 1, Start = end - 1, End = end, Over = true, Result = result };
+
+	[Fact]
+	public void A_streak_is_counted_in_the_order_battles_ended_an_undecided_one_neither_adding_nor_ending_it()
+	{
+		var bouts = new[] { Bout(1, 1, 10), Bout(2, 1, 20), Bout(3, 0, 30), Bout(4, 1, 40), Bout(5, -1, 50), Bout(6, 1, 60) };
+		var streaks = CWikiRecordBook.Streaks(bouts.Reverse());
+		Assert.Equal(new CWikiStreak(true, 3, 1, 4, 5), streaks[0]);
+		Assert.Equal(new CWikiStreak(false, 1, 5, 5, 6), streaks[1]);
+		// The last still going: ended by nothing.
+		Assert.Equal(new CWikiStreak(true, 1, 6, 6, 0), streaks[2]);
+		Assert.True(CWikiRecordBook.IsMilestone(25));
+		Assert.True(CWikiRecordBook.IsMilestone(300));
+		Assert.False(CWikiRecordBook.IsMilestone(150));
+	}
+
+	[Fact]
+	public void A_land_victory_is_graded_by_the_first_of_its_printed_rules()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 2_000, polishLost: 9_000);   // Decisive: 900 men to 200.
+		Fight(state, 10, 2, won: true, germanLost: 5_000, polishLost: 4_000);  // Pyrrhic: 500 to 400.
+		Fight(state, 20, 3, won: true, germanLost: 5_000, polishLost: 5_400);  // Close: 540 to 500.
+		Fight(state, 30, 4, won: true, germanLost: 5_000, polishLost: 8_000);  // None: 800 to 500.
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		var battles = r.AllBattles().OrderBy(b => r.Eng(b).Start).ToList();
+		Assert.Equal(new[] { EWikiGrade.Decisive, EWikiGrade.Pyrrhic, EWikiGrade.Close, EWikiGrade.None }, battles.Select(b => CWikiBattleGrade.Of(r, b)));
+
+		CWikiPage page = Page(state, EWikiKind.Battle, battles[1].ToString());
+		Assert.Equal("Pyrrhic German victory", Says(page.Infobox.Single(x => x.Label == "Result").Value!));
+		CWikiSection result = page.Statistics.Single(s => s.Heading == "Result");
+		Assert.StartsWith("The German side lost 500 men and the Polish side 400 men;", Says(result.Blocks[0].Paragraph!));
+		Assert.NotNull(result.Blocks[1].Note);
+	}
+
+	[Fact]
+	public void A_commanders_career_is_a_line_a_year_with_its_total_and_the_years_most_in_bold()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 1_000, polishLost: 3_000);
+		Fight(state, 10, 2, won: true, germanLost: 1_000, polishLost: 3_000);
+		Fight(state, 130, 3, won: false, germanLost: 2_000, polishLost: 1_000);
+		CWikiPage page = Page(state, EWikiKind.Leader, "1");
+		CWikiTable table = page.Statistics.Single(s => s.Heading == "Year by year").Blocks.Single().Table!;
+		Assert.Equal(new[] { "Year", "Rank", "Skill", "Battles", "Won", "Lost", "Men lost", "Enemy men lost" }, table.Columns.Select(c => c.Header));
+		Assert.Equal(new[] { "1939", "Maj. General", "3", "2", "2", "–", "200", "600" }, table.Rows[0].Cells.Select(Says));
+		Assert.Equal(new[] { "1940", "Maj. General", "3", "1", "–", "1", "200", "100" }, table.Rows[1].Cells.Select(Says));
+		Assert.True(table.Rows[2].Total);
+		Assert.Equal(new[] { "Total", "", "", "3", "2", "1", "400", "700" }, table.Rows[2].Cells.Select(Says));
+		// The year's most battles and victories of any army commander in bold; enemy men, his side's, never.
+		Assert.True(table.Rows[0].Cells[3].Single().Bold);
+		Assert.True(table.Rows[0].Cells[4].Single().Bold);
+		Assert.False(table.Rows[0].Cells[7].Single().Bold);
+	}
+
+	[Fact]
+	public void Rivals_name_the_enemy_who_beat_one_most_and_lead_to_the_list_of_their_battles()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: false, germanLost: 1_000, polishLost: 500);
+		Fight(state, 10, 2, won: false, germanLost: 1_000, polishLost: 500);
+		Fight(state, 20, 3, won: true, germanLost: 500, polishLost: 1_000);
+		CWikiPage page = Page(state, EWikiKind.Leader, "1");
+		CWikiSection rivals = page.Trivia.Single(s => s.Heading == "Rivals");
+		Assert.Equal("The enemy commander who beat Rommel most often was Kutrzeba, in two of their three meetings.", Says(rivals.Blocks[0].Paragraph!));
+		CWikiRun link = rivals.Blocks[0].Paragraph!.Single(x => x.Text == "three meetings");
+		Assert.Equal(new CWikiAddress(EWikiKind.Versus, "leader-1-2"), link.Link);
+		// Rivals are trivia, never the lead's or the infobox's.
+		Assert.DoesNotContain("Kutrzeba", Says(page.Lead));
+
+		CWikiPage versus = Page(state, EWikiKind.Versus, "leader-1-2");
+		Assert.Equal("Battles between Rommel and Kutrzeba", versus.Title);
+		Assert.Equal("Rommel and Kutrzeba met in three battles, 2 September – 2 October 1939. Of these, Rommel won one and Kutrzeba two.", Says(versus.Lead));
+		Assert.Equal(3, versus.Sections.Single().Blocks.Single().Table!.Rows.Count);
+		Assert.Null(CWikiVersusPage.Parse("leader-1"));
+		Assert.Null(CWikiVersusPage.Parse("unit-a-2"));
+	}
+
+	[Fact]
+	public void A_battle_that_ends_a_run_of_five_victories_says_so_and_its_box_score_names_who_inflicted_most()
+	{
+		CGameState state = Game();
+		for (int i = 0; i < 5; i++)
+		{
+			Fight(state, 1 + i * 10, 1 + i, won: true, germanLost: 500, polishLost: 1_000);
+		}
+		Fight(state, 60, 7, won: false, germanLost: 2_000, polishLost: 300);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		int last = r.AllBattles().OrderBy(b => r.Eng(b).Start).Last();
+		CWikiPage page = Page(state, EWikiKind.Battle, last.ToString());
+		string book = Text(page.Trivia.Single(s => s.Heading == "In the record book"));
+		Assert.Contains("It ended Rommel's run of 5 victories, begun at the Battle of Place 1.", book);
+		Assert.Contains("It ended the 1. Panzer-Division's run of 5 victories", book);
+		CWikiSection box = page.Trivia.Single(s => s.Heading == "Box score");
+		Assert.Equal("Man of the match: the 8 Dywizja Piechoty, whose fire cost the enemy 200 men, the most of any unit in the battle.", Says(box.Blocks[0].Paragraph!));
+		Assert.Equal(new[] { "8 Dywizja Piechoty", "Poland", "Polish", "200", "30" }, box.Blocks[1].Table!.Rows[0].Cells.Select(Says));
+		// The chapter comes after the statistics, and a search of the page finds its words.
+		Assert.NotEmpty(CWikiFind.Find(page, "man of the match"));
+	}
+
+	[Fact]
+	public void The_years_leaders_rank_with_shared_places_and_the_record_book_parses_alone()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 500, polishLost: 1_000);
+		CWikiPage page = Page(state, EWikiKind.Records, "1939");
+		Assert.Equal("Records of 1939", page.Title);
+		CWikiTable won = page.Sections.Single(s => s.Heading == "Army commanders").Blocks.Single(b => b.Subheading == "Most battles won").Table!;
+		Assert.Equal(new[] { "1", "Rommel", "Germany", "1", "1" }, won.Rows.Single().Cells.Select(Says));
+		Assert.Equal(new CWikiAddress(EWikiKind.Records, ""), CWikiAddress.Parse("wiki://records"));
+		Assert.NotNull(Page(state, EWikiKind.Records, ""));
+		Assert.Equal("Records of Germany", Page(state, EWikiKind.Records, "GER").Title);
+	}
+
+	[Fact]
+	public void An_empty_trivia_section_is_dropped_and_a_random_article_is_never_a_list()
+	{
+		var page = new CWikiPage(CWikiAddress.Main, "x");
+		CWikiTrivia.Section(page, "Empty");
+		CWikiTrivia.Say(page, "Said", new List<CWikiRun> { CWikiRun.Plain("Something.") });
+		CWikiTrivia.Tidy(page);
+		Assert.Equal(new[] { "Said" }, page.Trivia.Select(s => s.Heading));
+
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 500, polishLost: 1_000);
+		var wiki = new CWiki(Localise);
+		var random = new Random(7);
+		for (int i = 0; i < 30; i++)
+		{
+			CWikiAddress address = wiki.RandomArticle(state, random)!.Value;
+			Assert.Contains(address.Kind, new[] { EWikiKind.War, EWikiKind.Battle, EWikiKind.Leader, EWikiKind.Unit, EWikiKind.Country, EWikiKind.Province, EWikiKind.Campaign });
+		}
+	}
+}

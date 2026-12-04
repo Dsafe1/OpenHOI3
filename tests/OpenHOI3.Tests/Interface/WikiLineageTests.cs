@@ -264,7 +264,7 @@ public class WikiLineageTests
 		Assert.Equal("The record saw three units at Warszawa. Its worst day was 10 December 1939, when two divisions were lost there. ", Says(units.Blocks[0].Paragraph!));
 		Assert.Equal(new[] { "1 Dywizja", "3. Panzer-Division", "Wachtruppe" }, units.Blocks[1].Table!.Rows.Select(r => Says(r.Cells[0])));
 		// The edit war, in its trivia alone.
-		var trivia = page.Sections.Single(s => s.Heading == "Trivia");
+		var trivia = page.Trivia.Single(s => s.Heading == "Notes");
 		Assert.Equal("Between 11 October 1939 and 23 October 1939 Warszawa changed hands five times - by Wikipedia's lights, an edit war.",
 			Says(trivia.Blocks[0].List!.Items.Single()));
 		Assert.DoesNotContain("edit war", Says(page.Lead));

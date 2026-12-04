@@ -84,6 +84,8 @@ public static class CWikiYearPage
 		{
 			page.Hatnotes.Add(near);
 		}
+		page.Hatnotes.Add(w.Runs("WIKI_YEAR_RECORDS_HATNOTE", "For the year's leading commanders, units and countries, see $LINK$.",
+			("LINK", new List<CWikiRun> { new(CWikiRecordsPage.YearTitle(w, year), CWikiRecordsPage.Address(label)) })));
 
 		const int Standing = 0, Fighting = 1, Science = 2, Service = 3;
 		var entries = new List<(long Hour, int Order, List<CWikiRun> Runs)>();

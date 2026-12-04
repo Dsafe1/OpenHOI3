@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using OpenHOI3.Sim.Countries;
+using static OpenHOI3.Interface.Wiki.CWikiLinks;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// The battles between two commanders, two units or two countries, a list article (<c>docs/mechanics/wiki.md</c>,
+/// section 4, *The record book*): <c>wiki://versus/leader-230-501</c>, <c>wiki://versus/unit-12-345</c>,
+/// <c>wiki://versus/country-GER-FRA</c>. A lead that counts them and says who won how many, then every battle they met
+/// in - where they stood in opposing camps (<see cref="CWikiRivals"/>) - with its result, the latest first.
+/// </summary>
+public static class CWikiVersusPage
+{
+	public static CWikiAddress Address(char kind, string one, string other) =>
+		new(EWikiKind.Versus, $"{(kind == 'L' ? "leader" : kind == 'U' ? "unit" : "country")}-{one}-{other}");
+
+	/// <summary>What an address names: the kind and the two subjects; null where it names none.</summary>
+	public static (char Kind, string One, string Other)? Parse(string id)
+	{
+		string[] parts = id.Split('-');
+		if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0 || parts[1] == parts[2])
+		{
+			return null;
+		}
+		char kind = parts[0].ToLowerInvariant() switch { "leader" => 'L', "unit" => 'U', "country" => 'C', _ => ' ' };
+		if (kind == ' ' || kind != 'C' && (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _)
+			|| !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out _)))
+		{
+			return null;
+		}
+		return kind == 'C' ? (kind, parts[1].ToUpperInvariant(), parts[2].ToUpperInvariant()) : (kind, parts[1], parts[2]);
+	}
+
+	public static CWikiPage? Build(CWikiRecord r, string id)
+	{
+		if (Parse(id) is not (char kind, string one, string other))
+		{
+			return null;
+		}
+		if (kind == 'L' && (!r.State.Leaders.ContainsKey(int.Parse(one, CultureInfo.InvariantCulture)) || !r.State.Leaders.ContainsKey(int.Parse(other, CultureInfo.InvariantCulture)))
+			|| kind == 'C' && (r.State.Country(new CCountryTag(one)) is null || r.State.Country(new CCountryTag(other)) is null))
+		{
+			return null;
+		}
+		CWikiWords w = r.Words;
+		CWikiRecordBook book = r.Book;
+		List<CWikiBout> met = CWikiRivals.Between(book, kind, one, other);
+		if (kind == 'U' && met.Count == 0 && book.UnitBouts(int.Parse(one, CultureInfo.InvariantCulture)).Count == 0)
+		{
+			return null;
+		}
+		string a = CWikiRivals.Name(r, kind, one), b = CWikiRivals.Name(r, kind, other);
+		var page = new CWikiPage(Address(kind, one, other), w.Text("WIKI_VERSUS_TITLE", "Battles between $A$ and $B$",
+			("A", kind == 'C' && r.TakesThe(one) ? w.Text("WIKI_THE", "the") + " " + a : a), ("B", kind == 'C' && r.TakesThe(other) ? w.Text("WIKI_THE", "the") + " " + b : b)))
+		{
+			Kind = w.Text("WIKI_KIND_VERSUS", "List of battles"),
+			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))),
+				new List<CWikiRun> { new(CWikiRecordsPage.IndexTitle(w), CWikiRecordsPage.Address("")) }),
+		};
+		var A = CWikiRivals.Named(r, kind, one);
+		var B = CWikiRivals.Named(r, kind, other);
+		if (met.Count == 0)
+		{
+			var none = w.Runs("WIKI_VERSUS_NONE", "$A$ and $B$ have not met in battle in this playthrough.", ("A", A), ("B", B));
+			none[0] = none[0] with { Text = CWikiWords.Capital(none[0].Text) };
+			page.Lead.AddRange(none);
+			return page;
+		}
+		int won = met.Count(x => x.Result > 0), lost = met.Count(x => x.Result < 0), open = met.Count(x => !x.Over && x.Result == 0);
+		int undecided = met.Count - won - lost - open;
+		bool going = met.Any(x => !x.Over);
+		long first = met.Min(x => x.Start), last = met.Max(x => x.End);
+		var lead = w.Runs(going ? "WIKI_VERSUS_LEAD_GOING" : "WIKI_VERSUS_LEAD", going ? "$A$ and $B$ have met in $N$, since $FROM$." : "$A$ and $B$ met in $N$, $SPAN$.",
+			("A", A), ("B", B), ("N", Plain(w.Counted(met.Count, "WIKI_N_BATTLES", "battle", "battles"))),
+			("FROM", Plain(w.Date(first))), ("SPAN", Plain(CWikiRecord.DateOf(first) == CWikiRecord.DateOf(last) ? w.Text("WIKI_ON_DATE", "on $DATE$", ("DATE", w.Date(first)))
+				: w.Span(first, last))));
+		lead[0] = lead[0] with { Text = CWikiWords.Capital(lead[0].Text) };
+		page.Lead.AddRange(lead);
+		var parts = new List<string>();
+		if (undecided > 0)
+		{
+			parts.Add(undecided == 1 ? w.Text("WIKI_VERSUS_UNDECIDED_ONE", "one was not decided")
+				: w.Text("WIKI_VERSUS_UNDECIDED", "$N$ were not decided", ("N", w.Count(undecided))));
+		}
+		if (open > 0)
+		{
+			parts.Add(open == 1 ? w.Text("WIKI_VERSUS_OPEN_ONE", "one is still being fought")
+				: w.Text("WIKI_VERSUS_OPEN", "$N$ are still being fought", ("N", w.Count(open))));
+		}
+		page.Lead.Add(CWikiRun.Plain(" "));
+		page.Lead.AddRange(w.Runs("WIKI_VERSUS_RESULT", "Of these, $A$ won $W$ and $B$ $L$$REST$.", ("A", A), ("B", B),
+			("W", Plain(w.CountNone(won))), ("L", Plain(w.CountNone(lost))),
+			("REST", Plain(parts.Count == 0 ? "" : "; " + string.Join(w.Text("WIKI_LIST_AND", " and "), parts)))));
+
+		bool kinds = met.Select(x => r.Eng(x.Battle).Kind).Distinct().Count() > 1;
+		var table = new CWikiTable { Sortable = true, Cap = 15 };
+		table.Columns.Add((w.Text("WIKI_COL_BATTLE", "Battle"), false));
+		table.Columns.Add((w.Text("WIKI_COL_DATES", "Dates"), false));
+		if (kinds)
+		{
+			table.Columns.Add((w.Text("WIKI_COL_KIND", "Kind"), false));
+		}
+		table.Columns.Add((w.Text("WIKI_COL_VICTOR", "Victor"), false));
+		foreach (CWikiBout x in met.OrderByDescending(x => x.Start).ThenByDescending(x => x.Battle))
+		{
+			string victor = x.Result > 0 ? a : x.Result < 0 ? b : x.Over ? w.Text("WIKI_INCONCLUSIVE", "Inconclusive") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
+			var cells = new List<List<CWikiRun>> { Battle(r, x.Battle), Plain(CWikiUnitPage.Dates(r, x.Battle)) };
+			var keys = new List<IComparable> { r.BattleName(x.Battle), x.Start };
+			if (kinds)
+			{
+				string kindName = CWikiWords.Capital(CWikiWarPage.KindName(w, r.Eng(x.Battle).Kind));
+				cells.Add(Plain(kindName));
+				keys.Add(kindName);
+			}
+			cells.Add(x.Result == 0 ? new() { new CWikiRun(victor, Muted: true) } : x.Result > 0 ? CWikiRivals.Link(r, kind, one) : CWikiRivals.Link(r, kind, other));
+			keys.Add(victor);
+			table.Rows.Add((cells, false));
+			table.Keys.Add(keys.ToArray());
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = kind switch
+		{
+			'L' => w.Text("WIKI_NOTE_VERSUS_LEADER", "The battles the two fought in opposing camps, each having led a side in it or a unit under each having fought there; the victor is the commander whose side won it."),
+			'U' => w.Text("WIKI_NOTE_VERSUS_UNIT", "The battles both units fought in, in opposing camps; the victor is the unit whose side won it."),
+			_ => w.Text("WIKI_NOTE_VERSUS_COUNTRY", "The battles in which the two stood in opposing camps, a battle of coalitions counted for each pair; the victor is the country whose camp won it."),
+		} });
+		page.Sections.Add(section);
+		return page;
+	}
+}

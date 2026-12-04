@@ -194,7 +194,7 @@ public static class CWikiLeaderPage
 			told.AddRange(w.Runs("WIKI_EARNED_TRAITS", "$NAME$ earned $TRAITS$. ", ("NAME", Plain(Name)),
 				// Each trait a link to its page, as in the infobox.
 				("TRAITS", List(w, earned.Select(row => w.Runs("WIKI_TRAIT_ON", "$TRAIT$ ($DATE$)", ("TRAIT", Trait(r, r.Text(traits[row, CWikiRecord.C(traits, "trait")]))),
-					("DATE", Plain(w.Date(traits.Hours[row])))))))));
+					("DATE", CWikiTraitBattle.When(r, id, r.Text(traits[row, CWikiRecord.C(traits, "trait")]), traits.Hours[row]))))))));
 		}
 		if (left >= 0)
 		{
@@ -266,6 +266,8 @@ public static class CWikiLeaderPage
 			page.Sections.Add(battles);
 		}
 		AddCircumstances(r, page, id);
+		CWikiRivals.Add(r, page, 'L', id.ToString());
+		CWikiCareer.AddLeader(r, page, id);
 		return page;
 	}
 

@@ -108,6 +108,7 @@ public sealed class CWiki
 				{
 					CWikiNotes.AddMainBox(r, page);
 				}
+				CWikiTrivia.Tidy(page);
 				if (NotesInBody)
 				{
 					Fold(page);
@@ -235,6 +236,8 @@ public sealed class CWiki
 			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
 			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id),
+			EWikiKind.Records => CWikiRecordsPage.Build(r, address.Id),
+			EWikiKind.Versus => CWikiVersusPage.Build(r, address.Id),
 			_ => null,
 		};
 	}
@@ -453,6 +456,13 @@ public sealed class CWiki
 				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
 		}
 		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		// The record book and its years' pages, as lists.
+		Add(CWikiRecordsPage.Address(""), CWikiRecordsPage.IndexTitle(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		for (int year = CWikiYearPage.Years(r).First; year <= CWikiYearPage.Years(r).Last; year++)
+		{
+			Add(CWikiRecordsPage.Address(year.ToString(System.Globalization.CultureInfo.InvariantCulture)), CWikiRecordsPage.YearTitle(w, year),
+				w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		}
 		// The events that have a page, by their titles, with the year each first fired.
 		foreach ((int id, var fired) in r.EventFirings())
 		{
@@ -684,5 +694,17 @@ public sealed class CWiki
 			add(CWikiNotes.Category, w.Text("WIKI_CAT_NOTES", "Your notes"), w.Text("WIKI_SEARCH_CATEGORY", "Category"), w.Text("WIKI_SEARCH_CATEGORIES", "Categories"), 2,
 				w.Counted(notes.Count, "WIKI_N_PAGES", "page", "pages"), w.Text("WIKI_COL_PAGES", "Pages"), false);
 		}
+	}
+
+	/// <summary>
+	/// A random article, as an encyclopedia's "Random article" leads to one (<c>docs/mechanics/wiki.md</c>, section 5): one of
+	/// the search's index that <see cref="CWikiRandom.Takes"/> - drawn on <paramref name="random"/>, the window's own
+	/// generator, never the game's. Null where there is none. Reads the game: only while no hours run.
+	/// </summary>
+	public CWikiAddress? RandomArticle(CGameState state, Random random)
+	{
+		CWikiRecord r = Record(state, fresh: false);
+		var pool = SearchIndex(state, refresh: true).Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address)).Select(e => e.Address).Distinct().ToList();
+		return pool.Count == 0 ? null : pool[random.Next(pool.Count)];
 	}
 }

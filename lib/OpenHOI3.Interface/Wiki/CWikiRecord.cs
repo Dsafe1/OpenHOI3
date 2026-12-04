@@ -2084,4 +2084,8 @@ public sealed class CWikiRecord
 
 	/// <summary>Every division, air wing and ship the playthrough lost, as the memorial tells them: read on first use, kept with the record.</summary>
 	public CWikiFallen Fallen => _fallen ??= new CWikiFallen(this);
+	private CWikiRecordBook? _book;
+
+	/// <summary>The record book: careers year by year, streaks, rivals and the year's leaders, made on first use (<see cref="CWikiRecordBook"/>).</summary>
+	public CWikiRecordBook Book => _book ??= new CWikiRecordBook(this);
 }

@@ -148,6 +148,11 @@ public static class CWikiFind
 			Text(section, EWikiFindIn.Heading, section.Heading);
 			Blocks(section.Blocks);
 		}
+		foreach (CWikiSection section in page.Trivia)
+		{
+			Text(section, EWikiFindIn.Heading, section.Heading);
+			Blocks(section.Blocks);
+		}
 		return found;
 	}
 
@@ -225,6 +230,10 @@ public static class CWikiFind
 			Blocks(section.Blocks);
 		}
 		foreach (CWikiSection section in page.Statistics)
+		{
+			Blocks(section.Blocks);
+		}
+		foreach (CWikiSection section in page.Trivia)
 		{
 			Blocks(section.Blocks);
 		}
