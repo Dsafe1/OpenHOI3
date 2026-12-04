@@ -244,6 +244,11 @@ public sealed class CWikiVideoWriter
 			_file.Dispose();
 			_file = null;
 			_packed.Clear();
+			// Stopped before its first frame: no film began, and the empty file is let go.
+			if (_webm is null)
+			{
+				CWikiVideoPlan.DropEmpty(_output);
+			}
 		}
 	}
 

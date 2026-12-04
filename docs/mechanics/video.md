@@ -18,7 +18,8 @@ hours already running beside the frames are collected (`CWikiVideoExport.Busy`, 
 the video is written and the game quits, 0 where every frame was written, else 1 - a path refused, a failure, or the
 making thrown out of, which is printed. The quit is the ordinary one (section 7, *The quit*). While a film is made from
 a save the game's own map is not drawn: the window's 3D is off and the map's 2D layers hidden, given back after (section
-6). Only an enhanced game keeps a record (`wiki.md`, section 1); another is refused.
+6). Only an enhanced game with the rule to collect statistics on keeps a record (`wiki.md`, section 1); another is
+refused, the refusal naming both.
 
 - **From and to**: the first and last day (`1939-09-01` or `1939.9.1`). By default 1 September 1939 - or the game's
   day, for a save from before it - and the game's day; neither earlier than the record nor later than the game
@@ -60,10 +61,18 @@ a save the game's own map is not drawn: the window's 3D is off and the map's 2D 
     Foundation's sink writer (`CWikiVideoMediaFoundation`), the frames made NV12 here (`CNv12`, BT.601's limited range
     as ffmpeg's `yuv420p` makes it, so that nothing hangs on which converter a machine has) and the encoder asked for 2
     megabits a second. It is looked for once: `mfplat.dll` and `mfreadwrite.dll` loaded, `MFStartup`, and an H.264
-    encoder listed by `MFTEnumEx`; a Windows N edition, which lacks Media Foundation until its Media Feature Pack is
-    installed, has none. Its interfaces are called through their tables of methods in the SDK's order, with no package.
-    **It has not been run on Windows** (the worklist's *Loose ends*). With neither, a `.mp4` is refused and the game
-    quits with 1.
+    encoder listed by `MFTEnumEx` - only a software one that works synchronously (`MFT_ENUM_FLAG_SYNCMFT`, sorted), the
+    one a sink writer made with no attributes uses: until 4 December 2026 hardware and asynchronous encoders were listed
+    too, and a machine with only those was told MP4 was there; a Windows N edition, which lacks Media Foundation until
+    its Media Feature Pack is installed, has none. Its interfaces are called through their tables of methods in the
+    SDK's order, with no package. The frames handed in and the film are declared BT.601 limited range
+    (`MF_MT_YUV_MATRIX`, `MF_MT_VIDEO_NOMINAL_RANGE`), as `CNv12` makes them - untagged 1080-line H.264 is commonly read
+    as BT.709; each frame's time is worked out from its number, its length to the next's (`frames × 10,000,000 / fps`,
+    no rounded step added up); the path is taken as a new file first, never over one there, as the WebM's and ffmpeg's
+    `-n`; and `MFStartup` is undone, and COM with it, where any step fails. **It has not been run on Windows** (the
+    worklist's *Loose ends*): the five points just named were settled from the SDK's declarations alone, and the first
+    run on Windows should compare a frame of it with the WebM's. With neither, a `.mp4` is refused and the game quits
+    with 1.
   - **A folder of PNGs**, `frame-00000.png` on, for a name ending in a slash or a folder already there - no video, and
     only where it is asked for.
   - **Any other name is refused**, with 1: `war.mkv`, `war.gif`, `frames` with no slash. Until 4 December 2026 `.mkv`,
@@ -389,7 +398,10 @@ meanwhile, beside the frames, is waited for. It draws as section 6 does, off-scr
 game's own window draws on. A window, *Making the video* (*Saving the pictures*), shows the title and the path, a bar
 of the frames done of all, the day reached, and *Cancel*; at the end it names what was written, its length and its
 size - *Saved: …/Europe 1939-09-01 to 1939-10-31.webm (0:08, 6.3 MB)*, or *Saved 61 pictures in … (67 MB)* - or
-*Cancelled after 12 frames. What was made is in …* - a film cancelled is closed as far as it got - or *Not saved:* and
+*Cancelled after 12 frames. What was made is in …* - a film cancelled is closed as far as it got; one cancelled or
+failed before its first frame leaves no empty file (`CWikiVideoPlan.DropEmpty`), and says *Cancelled before its first
+frame: nothing was made.*, naming no path (`CWikiVideoPlan.Made`; until 4 December 2026 a 0-byte WebM was left, named
+as what was made, and the next was " (2)") - or *Not saved:* and
 why, with *Open folder*, *Copy path* and *Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
 stops it, the film closed as far as it got: the export's `_ExitTree` gives vsync back and lets ffmpeg finish what it was
 handed then and there, since a node freed with the game never comes back from the wait it was in; and after every wait

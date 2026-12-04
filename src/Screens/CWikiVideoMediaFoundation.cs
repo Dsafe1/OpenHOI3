@@ -30,6 +30,11 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 	private static readonly Guid H264 = new("34363248-0000-0010-8000-00aa00389b71");
 	private static readonly Guid Nv12 = new("3231564e-0000-0010-8000-00aa00389b71");
 	private static readonly Guid VideoEncoders = new("f79eac7d-e545-4387-bdee-d647d7bde42a");
+	private static readonly Guid YuvMatrix = new("3e23d450-2c75-4d25-a00e-b91670d12327");
+	private static readonly Guid NominalRange = new("c21b8ee5-b956-4071-8daf-325edf5cab11");
+
+	/// <summary>MFVideoTransferMatrix_BT601 and MFNominalRange_16_235.</summary>
+	private const uint MatrixBt601 = 2, Range16To235 = 2;
 
 	// The places in the tables of methods: IUnknown's three, then IMFAttributes' thirty, then each interface's own.
 	private const int Release = 2;
@@ -109,8 +114,10 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 			try
 			{
 				var output = new TypeInfo { Major = Video, Sub = H264 };
-				// Synchronous, asynchronous and hardware encoders, sorted as the system prefers them.
-				if (MFTEnumEx(VideoEncoders, 0x1 | 0x2 | 0x4 | 0x40, null, &output, out IntPtr activates, out uint count) < 0)
+				// Only what the sink writer, made with no attributes, will use: software encoders that work synchronously
+				// (MFT_ENUM_FLAG_SYNCMFT), sorted as the system prefers them (MFT_ENUM_FLAG_SORTANDFILTER). A machine with a
+				// hardware or an asynchronous encoder alone is not told MP4 is there.
+				if (MFTEnumEx(VideoEncoders, 0x1 | 0x40, null, &output, out IntPtr activates, out uint count) < 0)
 				{
 					return false;
 				}
@@ -139,32 +146,39 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 		}
 	}
 
-	private readonly long _frameTicks;
-	private readonly int _width, _height;
+	private readonly int _width, _height, _fps;
 	private readonly byte[] _nv12;
 	private IntPtr _writer;
 	private uint _stream;
 	private bool _started, _comHeld;
 	private long _frames;
 
-	/// <summary>The writer opened on <paramref name="path"/> for frames of the size, <paramref name="fps"/> a second; throws where it cannot be.</summary>
+	/// <summary>
+	/// The writer opened on <paramref name="path"/> for frames of the size, <paramref name="fps"/> a second; throws where it
+	/// cannot be. Never over a file there, as the WebM and ffmpeg: the path is taken first as a new, empty file - one
+	/// appearing since it was made free stops the making - which the sink writer then writes, and let go again where the
+	/// writer cannot be opened.
+	/// </summary>
 	public CWikiVideoMediaFoundation(string path, int width, int height, int fps)
 	{
 		_width = width;
 		_height = height;
-		_frameTicks = 10_000_000L / fps;
+		_fps = fps;
 		_nv12 = new byte[CNv12.Length(width, height)];
+		new System.IO.FileStream(path, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write).Dispose();
 		int hr = CoInitializeEx(IntPtr.Zero, 0);
 		_comHeld = hr >= 0;
-		Check(MFStartup(MfVersion, StartupLite), "MFStartup");
-		_started = true;
 		try
 		{
+			// Inside the try, so that COM is let go where Media Foundation will not start.
+			Check(MFStartup(MfVersion, StartupLite), "MFStartup");
+			_started = true;
 			Check(MFCreateSinkWriterFromURL(path, IntPtr.Zero, IntPtr.Zero, out _writer), "MFCreateSinkWriterFromURL");
 			IntPtr output = MediaType(H264, width, height, fps);
 			try
 			{
 				Check(Call(output, SetUInt32, AverageBitRate, (uint)CWikiVideoEncoders.MediaFoundationBitRate), "MF_MT_AVG_BITRATE");
+				Colours(output);
 				uint stream;
 				Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint*, int>)Method(_writer, AddStream))(_writer, output, &stream), "AddStream");
 				_stream = stream;
@@ -177,6 +191,7 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 			try
 			{
 				Check(Call(input, SetUInt32, DefaultStride, (uint)width), "MF_MT_DEFAULT_STRIDE");
+				Colours(input);
 				Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, IntPtr, int>)Method(_writer, SetInputMediaType))(_writer, _stream, input, IntPtr.Zero), "SetInputMediaType");
 			}
 			finally
@@ -188,8 +203,21 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 		catch
 		{
 			Dispose();
+			// The path taken for it let go, where nothing was written in it.
+			CWikiVideoPlan.DropEmpty(path);
 			throw;
 		}
+	}
+
+	/// <summary>
+	/// The colours the frames are made in (<see cref="CNv12"/>): BT.601's matrix, limited range - so that a player does not
+	/// take a film of 1080 lines for BT.709, whose reds and greens differ a little. Declared on the frames handed in and on
+	/// the film, matching.
+	/// </summary>
+	private static void Colours(IntPtr type)
+	{
+		Check(Call(type, SetUInt32, YuvMatrix, MatrixBt601), "MF_MT_YUV_MATRIX");
+		Check(Call(type, SetUInt32, NominalRange, Range16To235), "MF_MT_VIDEO_NOMINAL_RANGE");
 	}
 
 	/// <summary>A media type of video: its kind, its size, its frames a second, progressive and of square pixels.</summary>
@@ -240,8 +268,11 @@ public sealed unsafe class CWikiVideoMediaFoundation : IDisposable
 			Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, int>)Method(buffer, SetCurrentLength))(buffer, (uint)_nv12.Length), "SetCurrentLength");
 			Check(MFCreateSample(out sample), "MFCreateSample");
 			Check(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Method(sample, AddBuffer))(sample, buffer), "AddBuffer");
-			Check(((delegate* unmanaged[Stdcall]<IntPtr, long, int>)Method(sample, SetSampleTime))(sample, _frames * _frameTicks), "SetSampleTime");
-			Check(((delegate* unmanaged[Stdcall]<IntPtr, long, int>)Method(sample, SetSampleDuration))(sample, _frameTicks), "SetSampleDuration");
+			// Each frame's time from its number, in tenths of a microsecond, its length to the next's: no step rounded down
+			// and added up, which at 3 frames a second lost a tick a frame.
+			long time = _frames * 10_000_000L / _fps, next = (_frames + 1) * 10_000_000L / _fps;
+			Check(((delegate* unmanaged[Stdcall]<IntPtr, long, int>)Method(sample, SetSampleTime))(sample, time), "SetSampleTime");
+			Check(((delegate* unmanaged[Stdcall]<IntPtr, long, int>)Method(sample, SetSampleDuration))(sample, next - time), "SetSampleDuration");
 			Check(((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, int>)Method(_writer, WriteSample))(_writer, _stream, sample), "WriteSample");
 			_frames++;
 		}

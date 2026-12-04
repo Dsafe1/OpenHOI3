@@ -485,6 +485,9 @@ public sealed class CWikiVideoDialog
 						("PICTURES", _w.Counted(export.Written, "WIKI_VIDEO_PICTURES", "picture", "pictures")), ("PATH", path), ("SIZE", size))
 					: _w.Text("WIKI_VIDEO_WRITTEN", "Saved: $PATH$ ($LENGTH$, $SIZE$)",
 						("PATH", path), ("LENGTH", Length((int)Math.Ceiling(export.Written / (double)Math.Max(1, export.Fps)))), ("SIZE", size))
+				// Cancelled before a frame was written, nothing is there to name.
+				: export.Cancelled && !CWikiVideoPlan.Made(path)
+					? _w.Text("WIKI_VIDEO_CANCELLED_NOTHING", "Cancelled before its first frame: nothing was made.")
 				: export.Cancelled
 					? _w.Text("WIKI_VIDEO_CANCELLED", "Cancelled after $FRAMES$. What was made is in $PATH$", ("FRAMES", _w.Counted(export.Done, "WIKI_VIDEO_FRAMES", "frame", "frames")), ("PATH", path))
 					: _w.Text("WIKI_VIDEO_FAILED", "Not saved: $REASON$", ("REASON", export.Failure ?? _running.Exception?.GetBaseException().Message ?? "?"));

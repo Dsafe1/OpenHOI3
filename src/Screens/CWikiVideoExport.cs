@@ -94,7 +94,7 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		if (!CWiki.Available(State))
 		{
-			return Fail("the game keeps no record - only an enhanced game's does (wiki.md, section 1)");
+			return Fail("the game keeps no record - only an enhanced game's does, with the rule to collect statistics on (wiki.md, section 1)");
 		}
 		var clock = Stopwatch.StartNew();
 		var words = new CWikiWords(Localise);

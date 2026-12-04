@@ -471,6 +471,36 @@ public sealed class CWikiVideoPlan
 	}
 
 	/// <summary>
+	/// Whether anything was made at a path the video was written to: a file of some bytes, or a folder with something in
+	/// it. A making cancelled or failed before its first frame made nothing, and says so, naming no path.
+	/// </summary>
+	public static bool Made(string path)
+	{
+		string trimmed = path.TrimEnd('/', '\\');
+		return File.Exists(trimmed) ? new FileInfo(trimmed).Length > 0
+			: Directory.Exists(trimmed) && Directory.EnumerateFileSystemEntries(trimmed).Any();
+	}
+
+	/// <summary>
+	/// A film's file let go where it holds nothing - its making stopped before its first frame - so that no empty file is
+	/// left and the next is not named " (2)" for it. A file with anything in it is kept.
+	/// </summary>
+	public static void DropEmpty(string path)
+	{
+		try
+		{
+			if (File.Exists(path) && new FileInfo(path).Length == 0)
+			{
+				File.Delete(path);
+			}
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			// Left where it is: an empty file, said as nothing made all the same.
+		}
+	}
+
+	/// <summary>
 	/// What ffmpeg is told for an MP4 of frames piped to it raw, an argument each: never to write over a file there
 	/// (<c>-n</c>), H.264 at CRF 19 with its index at the front, and no sound.
 	/// </summary>

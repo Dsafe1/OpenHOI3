@@ -60,6 +60,31 @@ public sealed class WikiVideoPathTests : IDisposable
 	}
 
 	[Fact]
+	public void A_film_stopped_before_its_first_frame_leaves_no_empty_file_and_says_nothing_was_made()
+	{
+		// The WebM's file, made as the writer starts and empty where no frame came.
+		string film = Path.Combine(_root, "war.webm");
+		File.WriteAllBytes(film, Array.Empty<byte>());
+		Assert.False(CWikiVideoPlan.Made(film));
+		CWikiVideoPlan.DropEmpty(film);
+		Assert.False(File.Exists(film));
+		// So the next one takes the name, not " (2)".
+		Assert.Equal(film, CWikiVideoPlan.Free(film));
+		// A film with anything in it is kept and was made; nothing at all there was not.
+		File.WriteAllBytes(film, new byte[] { 0x1A });
+		CWikiVideoPlan.DropEmpty(film);
+		Assert.True(File.Exists(film));
+		Assert.True(CWikiVideoPlan.Made(film));
+		Assert.False(CWikiVideoPlan.Made(Path.Combine(_root, "none.webm")));
+		// A folder of frames: made once it holds a picture.
+		string frames = Path.Combine(_root, "frames") + Path.DirectorySeparatorChar;
+		Directory.CreateDirectory(frames);
+		Assert.False(CWikiVideoPlan.Made(frames));
+		File.WriteAllBytes(Path.Combine(frames, "frame-00000.png"), new byte[] { 1 });
+		Assert.True(CWikiVideoPlan.Made(frames));
+	}
+
+	[Fact]
 	public void Ffmpeg_never_writes_over_a_film_and_takes_a_path_whole()
 	{
 		string film = Path.Combine(_root, "Fall \"Weiss\" -y 1939.mp4");
