@@ -61,9 +61,11 @@ public sealed class CWiki
 	/// <summary>
 	/// Whether a page may be made beside the frame (<see cref="Make"/> on a worker; <c>docs/mechanics/wiki.md</c>, section 5):
 	/// every page but the mods' own - their index, a mod window's page and an article - which are made on the frame's
-	/// thread, an article's being its Lua's, and all of them small.
+	/// thread, an article's being its Lua's, and all of them small; and so is the talk page of one of them, its title the
+	/// mods' (that of an article taken from its entry, never by running it: <see cref="Build"/>).
 	/// </summary>
-	public static bool MadeBeside(CWikiAddress address) => address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article);
+	public static bool MadeBeside(CWikiAddress address) => address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article)
+		&& !(address.Kind == EWikiKind.Talk && CWikiNotes.Subject(address)?.Kind is EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article);
 
 	/// <summary>
 	/// A page's making begun, on the frame's thread: the mods' pages and articles gathered - asking for them may make the
@@ -266,7 +268,9 @@ public sealed class CWiki
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id),
-			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => Build(state, r, subject, player)?.Title),
+			// An article's title from its entry, its Lua not run for it: Make runs none.
+			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => subject.Kind == EWikiKind.Article
+				? CWikiModPages.ArticleTitle(_words, wiki, subject.Id) : Build(state, r, subject, player)?.Title),
 			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
 			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
@@ -355,7 +359,6 @@ public sealed class CWiki
 			return found;
 		}
 		string whole = string.Join(' ', words);
-		CWikiRecord r = Record(state, fresh: false);
 		CWikiWords w = _words;
 		void Consider(CWikiAddress address, string name, string folded, string kind, string heading, int weight, string detail, string detailHeading)
 		{
@@ -367,7 +370,10 @@ public sealed class CWiki
 					weight * 10 + (folded.StartsWith(words[0], StringComparison.Ordinal) ? 5 : 0) + (exact ? Exact : 0)));
 			}
 		}
-		foreach (var e in SearchIndex(state))
+		// The record after the index: the one it was made from, where making it read the record again.
+		var index = SearchIndex(state);
+		CWikiRecord r = Record(state, fresh: false);
+		foreach (var e in index)
 		{
 			if (e.Weight == ModPagesHere)
 			{
@@ -753,8 +759,9 @@ public sealed class CWiki
 	/// </summary>
 	public CWikiAddress? RandomArticle(CGameState state, Random random)
 	{
+		var index = SearchIndex(state, refresh: true);
 		CWikiRecord r = Record(state, fresh: false);
-		var pool = SearchIndex(state, refresh: true).Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address)).Select(e => e.Address).Distinct().ToList();
+		var pool = index.Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address)).Select(e => e.Address).Distinct().ToList();
 		return pool.Count == 0 ? null : pool[random.Next(pool.Count)];
 	}
 

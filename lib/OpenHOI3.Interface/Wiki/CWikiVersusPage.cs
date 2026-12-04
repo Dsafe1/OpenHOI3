@@ -18,21 +18,25 @@ public static class CWikiVersusPage
 	public static CWikiAddress Address(char kind, string one, string other) =>
 		new(EWikiKind.Versus, $"{(kind == 'L' ? "leader" : kind == 'U' ? "unit" : "country")}-{one}-{other}");
 
-	/// <summary>What an address names: the kind and the two subjects; null where it names none.</summary>
+	/// <summary>
+	/// What an address names: the kind and the two subjects, each as the record writes it - a tag in capitals, a number
+	/// without leading noughts - and two others; null where it names none, or the same twice ("country-ger-GER", "unit-07-7").
+	/// </summary>
 	public static (char Kind, string One, string Other)? Parse(string id)
 	{
 		string[] parts = id.Split('-');
-		if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0 || parts[1] == parts[2])
+		if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0)
 		{
 			return null;
 		}
 		char kind = parts[0].ToLowerInvariant() switch { "leader" => 'L', "unit" => 'U', "country" => 'C', _ => ' ' };
-		if (kind == ' ' || kind != 'C' && (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _)
-			|| !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out _)))
+		string? Standard(string part) => kind == 'C' ? part.ToUpperInvariant()
+			: int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n.ToString(CultureInfo.InvariantCulture) : null;
+		if (kind == ' ' || Standard(parts[1]) is not { } one || Standard(parts[2]) is not { } other || one == other)
 		{
 			return null;
 		}
-		return kind == 'C' ? (kind, parts[1].ToUpperInvariant(), parts[2].ToUpperInvariant()) : (kind, parts[1], parts[2]);
+		return (kind, one, other);
 	}
 
 	public static CWikiPage? Build(CWikiRecord r, string id)

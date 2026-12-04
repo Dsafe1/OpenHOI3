@@ -190,6 +190,13 @@ public class WikiRecordBookTests
 		Assert.Equal(3, versus.Sections.Single().Blocks.Single().Table!.Rows.Count);
 		Assert.Null(CWikiVersusPage.Parse("leader-1"));
 		Assert.Null(CWikiVersusPage.Parse("unit-a-2"));
+		// The same subject twice, however written; and each side as the record writes it.
+		Assert.Null(CWikiVersusPage.Parse("country-ger-GER"));
+		Assert.Null(CWikiVersusPage.Parse("unit-07-7"));
+		Assert.Null(CWikiVersusPage.Parse("leader-0230-230"));
+		Assert.Equal(('L', "230", "501"), CWikiVersusPage.Parse("leader-230-0501"));
+		Assert.Equal(('C', "GER", "POL"), CWikiVersusPage.Parse("country-ger-pol"));
+		Assert.Equal("Battles between Rommel and Kutrzeba", Page(state, EWikiKind.Versus, "leader-01-2").Title);
 	}
 
 	[Fact]

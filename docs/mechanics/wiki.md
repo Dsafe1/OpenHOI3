@@ -1132,7 +1132,9 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   unit's - a head-to-head table of those met twice or more, each figure a link to the list of their battles.
 - **The list of two's battles**, `wiki://versus/leader-230-501`, `unit-12-345`, `country-GER-FRA`
   (`CWikiVersusPage`): a sober list article - "Battles between Rommel and Montgomery" - its lead counting them and who
-  won how many, then each battle, its dates and its victor, the latest first.
+  won how many, then each battle, its dates and its victor, the latest first. Each side is read as the record writes
+  it - a tag in capitals, a number without leading noughts - and an address naming one subject twice
+  (`country-ger-GER`, `unit-07-7`) names no page.
 - **The record book's pages** (`CWikiRecordsPage`): `wiki://records`, the index - the years, the playthrough's
   leaderboards (commanders by battles won; army units by battles won and by enemy men lost; the longest runs of
   victories) and each country's records page; `wiki://records/1941`, **Records of 1941** - a board each for army, naval
@@ -1454,7 +1456,9 @@ while hours run holds as it is: the reader is the game's one reader while it run
   mods' box on the main page, are added on the frame's thread once the reader is collected, the game still unchanged.
   The page is the one made in one step (`CWiki.Page`, which the tools and tests call), as `WikiMakingTests` checks. The
   mods' own pages - their index, a mod window's page, an article, whose Lua is the frame's - are small and are made on
-  the frame's thread at once, as before, while no hours run (`CWiki.MadeBeside`).
+  the frame's thread at once, as before, while no hours run (`CWiki.MadeBeside`) - and so is the talk page of one of
+  them. A talk page is titled by its page's title, and an article's is taken from its entry (`CWikiModPages.ArticleTitle`),
+  never by running the article: built for its title on the worker, its Lua ran there, off the thread whose state it is.
 - **While it is made**, the page before stays, and after a moment - 150 ms, so that a quick page does not flicker - is
   drawn faded under a turning arc and "Loading…" at the top of the page's area, and the tab's title is faded after an
   ellipsis, its card saying "Loading…" too; the bar's Save is greyed, not to save the page before under the new

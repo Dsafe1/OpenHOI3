@@ -186,4 +186,11 @@ public static class CWikiModPages
 			(given.Statistics ? page.Statistics : page.Sections).Add(section);
 		}
 	}
+
+	/// <summary>
+	/// A mod's article's title as <see cref="Article"/> words it, from its entry alone - its Lua not run - or null where the
+	/// mods have no such article: what its talk page is titled by, made where no Lua may run.
+	/// </summary>
+	public static string? ArticleTitle(CWikiWords w, IModWiki? wiki, string name) =>
+		wiki?.Entries.FirstOrDefault(e => e.Name == name && e.IsArticle) is { } entry ? Title(w, entry.Title, entry.Name) : null;
 }

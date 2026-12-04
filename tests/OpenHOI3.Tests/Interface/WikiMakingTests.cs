@@ -91,6 +91,23 @@ public class WikiMakingTests
 		Assert.False(CWiki.MadeBeside(new CWikiAddress(EWikiKind.Pages, "")));
 		Assert.False(CWiki.MadeBeside(new CWikiAddress(EWikiKind.Page, "country_info/conversion")));
 		Assert.False(CWiki.MadeBeside(new CWikiAddress(EWikiKind.Article, "help/fuel")));
+		// A talk page of a mod's article too; one of the Wiki's own pages beside it.
+		Assert.False(CWiki.MadeBeside(CWikiNotes.TalkOf(new CWikiAddress(EWikiKind.Article, "help/fuel"))));
+		Assert.True(CWiki.MadeBeside(CWikiNotes.TalkOf(Battle)));
+	}
+
+	[Fact]
+	public void The_talk_page_of_a_mods_article_is_titled_without_running_its_lua()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		var mods = new CModWikiStandIn();
+		wiki.ModWiki = () => mods;
+		CWikiMaking making = wiki.Prepare(state, CWikiNotes.TalkOf(new CWikiAddress(EWikiKind.Article, "help/fuel")), "GER");
+		Task.Run(() => wiki.Make(making)).Wait();
+		Assert.Null(making.Failure);
+		Assert.NotNull(making.Page);
+		Assert.Contains("BICE_WIKI_FUEL", making.Page!.Title, StringComparison.Ordinal);
+		Assert.Empty(mods.BuiltOn);
 	}
 
 	[Fact]
