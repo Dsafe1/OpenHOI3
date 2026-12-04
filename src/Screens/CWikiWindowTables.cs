@@ -297,11 +297,11 @@ public sealed partial class CWikiWindow
 		bool HasFlag(string tag) => _texture($"gfx/flags/{tag}.tga") is not null;
 		float Words(CWikiRun r)
 		{
-			if (!r.Bold || r.Link is not null || r.Detail is not null)
+			if (r.Link is not null || r.Detail is not null || FaceOf(r) is not { } face)
 			{
 				return ImGui.CalcTextSize(r.Text).X;
 			}
-			PushFont(EWikiFont.Bold);
+			PushFont(face);
 			float wide = ImGui.CalcTextSize(r.Text).X;
 			ImGui.PopFont();
 			return wide;

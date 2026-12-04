@@ -13,4 +13,8 @@ public enum EWikiFont
 	Section,
 	/// <summary>The page's title.</summary>
 	Title,
+	/// <summary>The body's text, italic: a page of the player's notes (<c>wiki.md</c>, section 8.1).</summary>
+	Italic,
+	/// <summary>The body's text, bold and italic.</summary>
+	BoldItalic,
 }

@@ -22,13 +22,25 @@ public static class CImGuiTypeface
 {
 	private const string TypefacePath = "res://fonts/LiberationSans-Regular.ttf";
 	private const string BoldPath = "res://fonts/LiberationSans-Bold.ttf";
+	private const string ItalicPath = "res://fonts/LiberationSans-Italic.ttf";
+	private const string BoldItalicPath = "res://fonts/LiberationSans-BoldItalic.ttf";
 	private const int TypefaceSize = 16;
 
 	/// <summary>The Wiki's text sizes, small, normal and large: its body's pixels.</summary>
 	public static readonly int[] WikiSizes = { 14, 16, 19 };
 
-	/// <summary>Each of <see cref="EWikiFont"/>'s size against the body's, and whether bold.</summary>
-	private static readonly (float Scale, bool Bold)[] WikiFaces = { (1f, false), (1f, true), (1.15f, true), (1.35f, false), (1.7f, false) };
+	/// <summary>Each of <see cref="EWikiFont"/>'s size against the body's, and its face: 0 regular, 1 bold, 2 italic, 3 both.</summary>
+	private static readonly (float Scale, int Face)[] WikiFaces = { (1f, 0), (1f, 1), (1.15f, 1), (1.35f, 0), (1.7f, 0), (1f, 2), (1f, 3) };
+
+	/// <summary>The Wiki's four faces, regular, bold, italic and both, the regular standing in for one that did not load; null without the first two.</summary>
+	private static FontFile[]? WikiFiles()
+	{
+		if (GD.Load<FontFile>(TypefacePath) is not { } typeface || GD.Load<FontFile>(BoldPath) is not { } bold)
+		{
+			return null;
+		}
+		return new[] { typeface, bold, GD.Load<FontFile>(ItalicPath) ?? typeface, GD.Load<FontFile>(BoldItalicPath) ?? bold };
+	}
 
 	/// <summary>
 	/// The letters the Wiki's fonts hold: Latin with its extensions, Greek, Cyrillic, punctuation, currency, arrows and the
@@ -99,13 +111,13 @@ public static class CImGuiTypeface
 		ImGuiGD.ResetFonts();
 		ImGuiGD.AddFont(typeface, TypefaceSize);
 		_wikiFirst = -1;
-		if (GD.Load<FontFile>(BoldPath) is { } bold)
+		if (WikiFiles() is { } faces)
 		{
 			_wikiFirst = 1;
 			int body = WikiSizes[WikiSize];
-			foreach ((float scale, bool isBold) in WikiFaces)
+			foreach ((float scale, int face) in WikiFaces)
 			{
-				ImGuiGD.AddFont(isBold ? bold : typeface, (int)MathF.Round(body * scale), false, WikiLetters);
+				ImGuiGD.AddFont(faces[face], (int)MathF.Round(body * scale), false, WikiLetters);
 			}
 		}
 		ImGuiGD.RebuildFontAtlas();
@@ -119,7 +131,7 @@ public static class CImGuiTypeface
 	/// </summary>
 	public static unsafe (ImFontAtlasPtr Atlas, ImageTexture Texture)? CardAtlas(float scale)
 	{
-		if (GD.Load<FontFile>(TypefacePath) is not { } typeface || GD.Load<FontFile>(BoldPath) is not { } bold || _wikiFirst != 1)
+		if (GD.Load<FontFile>(TypefacePath) is not { } typeface || WikiFiles() is not { } faces || _wikiFirst != 1)
 		{
 			return null;
 		}
@@ -139,9 +151,9 @@ public static class CImGuiTypeface
 		}
 		Add(typeface, (int)MathF.Round(TypefaceSize * scale), null);
 		int body = (int)MathF.Round(WikiSizes[1] * scale);
-		foreach ((float faceScale, bool isBold) in WikiFaces)
+		foreach ((float faceScale, int face) in WikiFaces)
 		{
-			Add(isBold ? bold : typeface, (int)MathF.Round(body * faceScale), WikiLetters);
+			Add(faces[face], (int)MathF.Round(body * faceScale), WikiLetters);
 		}
 		atlas.GetTexDataAsRGBA32(out byte* pixels, out int width, out int height, out int bytesPerPixel);
 		byte[] copied = new byte[width * height * bytesPerPixel];

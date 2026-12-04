@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using ImGuiNET;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Notes;
 using OpenHOI3.Sim.Notes;
 using Vec2 = System.Numerics.Vector2;
 using Vec4 = System.Numerics.Vector4;
@@ -10,34 +12,55 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The player's own notes in the Wiki's window (<c>docs/mechanics/wiki.md</c>, section 8): the "Article" and "Talk" tabs
-/// over every page, the talk page and the player's articles drawn and written in place, and the bar's "New article". What
-/// the player writes goes into the game's notes (<see cref="CPlayerNotes"/>) - no command, the game untouched - as the box
-/// is left or on Ctrl+S, and may be written while hours run: the notes are no part of the game and take a lock.
+/// The player's own notes in the Wiki's window (<c>docs/mechanics/wiki.md</c>, sections 8 and 8.1): the "Article" and
+/// "Talk" tabs over every page; a page of notes drawn as any page is, with "Read", "Edit" and "View history" over it; and
+/// the editor - the markup in a box, its preview made as a page is, Save and Cancel, a small bar and an undo of its own.
+/// What the player saves goes into the game's notes (<see cref="CPlayerNotes"/>) as a revision - no command, the game
+/// untouched - and may be saved while hours run: the notes are no part of the game and take a lock.
 /// </summary>
 public sealed partial class CWikiWindow
 {
-	/// <summary>The note being written - the key of the page it is kept under - and its text as typed; null while none is.</summary>
-	private string? _noteEditing;
-	private CWikiAddress _noteEditingAt;
-	private string _noteBuffer = "";
-	private bool _noteFocus;
+	/// <summary>The pages being edited, by the key their note is kept under: each the window's until saved or cancelled.</summary>
+	private readonly Dictionary<string, CWikiNoteDraft> _drafts = new(StringComparer.OrdinalIgnoreCase);
 
-	/// <summary>Ctrl+S taken while the note's box is typed into: written at once, the box kept.</summary>
+	/// <summary>The box to be given the keys next frame, and where its caret is to stand then, in letters of its text.</summary>
+	private string? _noteFocus;
+	private int? _noteCaret;
+
+	/// <summary>A text to put in the box while it is typed into - an undo, a redo - and where its caret goes.</summary>
+	private (string Text, int Caret)? _noteReplace;
+
+	/// <summary>Where the box's selection stood as last typed into, in letters of its text: the bar writes around it.</summary>
+	private (int Start, int End) _noteSelection;
+
+	/// <summary>Whether a note's box was typed into last frame: its keys - Ctrl+S, Ctrl+Z, Escape - are the window's then.</summary>
+	private bool _noteTyping;
+
+	/// <summary>Ctrl+S taken while the note's box is typed into: saved at once, the box kept.</summary>
 	private bool _keySaveNote;
 
 	/// <summary>
 	/// Escape taken while the note's box is typed into, before the library sees it - whose box would put back the text it
-	/// held as it was entered and then be left, writing that over the note: taken as "Done", the note written as it stands.
+	/// held as it was entered: the box left for a frame, the text kept as typed.
 	/// </summary>
 	private bool _keyNoteDone;
+
+	/// <summary>Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, taken from the library while the box is typed into: the editor's own undo.</summary>
+	private bool _keyUndo, _keyRedo;
 
 	/// <summary>The name typed into the bar's "New article" and the article page's "Rename", and what is wrong with it.</summary>
 	private string _noteName = "";
 	private string? _noteNameProblem;
 
-	/// <summary>A note's paragraphs as last made, by its key and the notes' version: made again only when a note changes.</summary>
-	private (string Key, int Version, List<List<CWikiRun>> Paragraphs)? _noteParagraphs;
+	/// <summary>A preview wanted made beside the frame - the draft's key, its page and its text - and the last made.</summary>
+	private (string Key, CWikiAddress Page, string Text)? _draftWanted;
+	private (string Key, string Text, CWikiPage? Page, string? Failure)? _draftMade;
+
+	/// <summary>The key of the draft whose preview is being made.</summary>
+	private string _draftKey = "";
+
+	/// <summary>The library's box calls this each frame it is typed into: kept, so the collector never takes it mid-call.</summary>
+	private ImGuiInputTextCallback? _noteCallback;
 
 	private const uint NoteLongest = 1 << 16;
 
@@ -50,23 +73,63 @@ public sealed partial class CWikiWindow
 	private CWikiSection? TalkOfPage(CWikiPage page) => CWikiNotes.TalkSection(_wiki.Words, Notes, page.Address.Present);
 
 	/// <summary>
-	/// A page of notes drawn whole - a talk page or an article of the player's - answering true; for any other page the
-	/// "Article" and "Talk" tabs over it, answering false for the page to be drawn under them.
+	/// Over a page: the "Article" and "Talk" tabs; over a page of notes, "Read", "Edit" and "View history". A page of notes
+	/// being edited is drawn whole here - its editor or its preview - answering true; any other page is drawn under them.
 	/// </summary>
 	private bool DrawNotes(CWikiPage page)
 	{
 		// A page as of a past day has the talk of the page as it stands (section 9).
 		CWikiAddress address = page.Address.Present;
-		if (address.Kind is EWikiKind.Talk or EWikiKind.Note)
+		if (address.Kind is not (EWikiKind.Talk or EWikiKind.Note))
 		{
-			DrawNotePage(page);
+			if (CWikiNotes.HasTalk(address))
+			{
+				DrawTalkTabs(address, CWikiNotes.TalkOf(address), onTalk: false, Notes.Get(CWikiNotes.Key(address)));
+			}
+			return false;
+		}
+		bool article = address.Kind == EWikiKind.Note;
+		string? key = CWikiNoteHistory.KeyOf(address);
+		CPlayerNote? note = key is null ? null : Notes.Get(key);
+		if (!article && CWikiNotes.Subject(address) is { } subject)
+		{
+			DrawTalkTabs(subject, address, onTalk: true, note);
+		}
+		if (article && note is null)
+		{
+			// Deleted or renamed since the page was made: it is made again.
+			Disabled(_wiki.Words.Text("WIKI_NO_PAGE", "There is no page at $ADDRESS$.", ("ADDRESS", address.ToString())));
 			return true;
 		}
-		if (CWikiNotes.HasTalk(address))
+		if (key is null)
 		{
-			DrawTalkTabs(address, CWikiNotes.TalkOf(address), onTalk: false, Notes.Get(CWikiNotes.Key(address)));
+			return false;
 		}
+		if (_drafts.TryGetValue(key, out CWikiNoteDraft? draft))
+		{
+			DrawEditor(page, draft);
+			return true;
+		}
+		DrawNoteActions(address, key, note);
 		return false;
+	}
+
+	/// <summary>A tab's word over a page: the one shown in the text's colour and underlined, the others a link's colour. Answers a click.</summary>
+	private bool NoteTab(string word, bool shown)
+	{
+		Vec2 at = ImGui.GetCursorScreenPos();
+		Coloured(shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour, word);
+		if (shown)
+		{
+			Vec2 size = ImGui.GetItemRectSize();
+			ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(Amber), 2f);
+			return false;
+		}
+		if (ImGui.IsItemHovered())
+		{
+			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+		}
+		return ImGui.IsItemClicked(ImGuiMouseButton.Left);
 	}
 
 	/// <summary>
@@ -109,187 +172,414 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// A talk page or an article of the player's: "Your notes" over its title, the line saying whose words they are, then
-	/// the text - each address a link - or the box it is written in, and what may be done with it.
+	/// Over a page of notes as it stands: "Read", the page, "Edit", its source in the editor, and "View history" where it has
+	/// any; an article's "Rename" and "Delete" beside them.
 	/// </summary>
-	private void DrawNotePage(CWikiPage page)
+	private void DrawNoteActions(CWikiAddress address, string key, CPlayerNote? note)
 	{
 		CWikiWords w = _wiki.Words;
-		float width = ImGui.GetContentRegionAvail().X - 12;
-		CWikiAddress address = page.Address;
-		bool article = address.Kind == EWikiKind.Note;
-		CWikiAddress? subject = CWikiNotes.Subject(address);
-		CPlayerNote? note = CWikiNotes.Of(Notes, address);
-		string key = article ? CWikiNotes.Key(address) : subject is { } of ? CWikiNotes.Key(of) : "";
-		if (!article && subject is { } s)
+		NoteTab(w.Text("WIKI_NOTE_READ", "Read"), shown: true);
+		ImGui.SameLine(0, 14 * Em);
+		if (NoteTab(w.Text("WIKI_NOTE_EDIT", "Edit"), shown: false))
 		{
-			DrawTalkTabs(s, address, onTalk: true, note);
+			BeginNote(key, address, note?.Text ?? "");
 		}
-		Coloured(Amber, page.Kind);
-		Title(page);
-		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-		DrawRuns(page.From, width);
-		ImGui.PopStyleColor();
-		Rule(width, 0.35f);
-		ImGui.Dummy(new Vec2(0, 4));
-		if (article && note is null)
+		if (note is not null)
 		{
-			// Deleted or renamed since the page was made: it is made again.
-			Disabled(w.Text("WIKI_NO_PAGE", "There is no page at $ADDRESS$.", ("ADDRESS", address.ToString())));
-			return;
-		}
-		if (_noteEditing == key && key.Length > 0)
-		{
-			DrawNoteBox(key, width);
-		}
-		else
-		{
-			var paragraphs = Paragraphs(key, note);
-			if (paragraphs.Count == 0)
+			ImGui.SameLine(0, 14 * Em);
+			if (NoteTab(w.Text("WIKI_NOTE_VIEW_HISTORY", "View history"), shown: false))
 			{
-				Disabled(article ? w.Text("WIKI_NOTE_EMPTY", "This article is empty.") : w.Text("WIKI_TALK_EMPTY", "You have written nothing here yet."));
+				_go = CWikiNoteHistory.HistoryOf(address);
 			}
-			foreach (List<CWikiRun> paragraph in paragraphs)
+			if (note.Article)
 			{
-				_linked.Clear();
-				DrawRuns(paragraph, width);
-				ImGui.Dummy(new Vec2(0, 3 * Em));
-			}
-			ImGui.Dummy(new Vec2(0, 4 * Em));
-			if (ImGui.Button(w.Text("WIKI_NOTE_EDIT", "Edit") + "##noteedit") && key.Length > 0)
-			{
-				BeginNote(key, address, note?.Text ?? "");
-			}
-			if (article && note is not null)
-			{
-				ImGui.SameLine();
+				ImGui.SameLine(0, 24 * Em);
 				DrawRename(note);
 				ImGui.SameLine();
 				DrawDelete(note);
 			}
 		}
-		if (page.Categories.Count > 0)
-		{
-			ImGui.Dummy(new Vec2(0, 10));
-			Rule(width, 0.25f);
-			var line = new List<CWikiRun> { new(w.Text("WIKI_CATEGORIES", "Categories: "), Muted: true) };
-			line.AddRange(page.Categories);
-			DrawRuns(line, width);
-		}
+		ImGui.Dummy(new Vec2(0, 2 * Em));
 	}
 
-	/// <summary>A note's text as paragraphs, made again only when the notes have changed.</summary>
-	private List<List<CWikiRun>> Paragraphs(string key, CPlayerNote? note)
-	{
-		int version = Notes.Version;
-		if (_noteParagraphs is not { } made || made.Key != key || made.Version != version)
-		{
-			made = (key, version, note is null ? new List<List<CWikiRun>>() : CWikiNotes.Paragraphs(note.Text, Notes));
-			_noteParagraphs = made;
-		}
-		return made.Paragraphs;
-	}
-
-	/// <summary>The box a note is written in, given the keys at once.</summary>
+	/// <summary>The editor opened on a page of notes, its text as given, the keys given to its box at once.</summary>
 	private void BeginNote(string key, CWikiAddress at, string text)
 	{
-		_noteEditing = key;
-		_noteEditingAt = at;
-		_noteBuffer = text;
-		_noteFocus = true;
+		if (!_drafts.TryGetValue(key, out CWikiNoteDraft? draft))
+		{
+			draft = new CWikiNoteDraft(key, at.Present, text);
+			_drafts[key] = draft;
+		}
+		else if (draft.Text != text)
+		{
+			draft.Typed(text, Environment.TickCount64);
+			// The box may be typed into, the library holding its own copy of the text: put there too.
+			_noteReplace = (text, text.Length);
+		}
+		draft.Previewing = false;
+		_noteFocus = key;
+		_noteCaret = text.Length;
+		_noteSelection = (text.Length, text.Length);
 	}
 
 	/// <summary>
-	/// The note's box: the page's width, a good height, the keys its own while it is typed into. Leaving it - a click
-	/// anywhere else - writes the note and shows it; Ctrl+S writes it and keeps the box.
+	/// The editor: "Editing" and the page's title, "Edit" and "Show preview" over it; then the bar, the box and its hint,
+	/// or the preview - the page the text makes, drawn as every page is - and Save and Cancel.
 	/// </summary>
-	private void DrawNoteBox(string key, float width)
+	private void DrawEditor(CWikiPage page, CWikiNoteDraft draft)
+	{
+		CWikiWords w = _wiki.Words;
+		float width = ImGui.GetContentRegionAvail().X - 12;
+		Coloured(Amber, page.Kind);
+		PushFont(EWikiFont.Title);
+		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
+		ImGui.TextUnformatted(w.Text("WIKI_NOTE_EDITING", "Editing $TITLE$", ("TITLE", page.Title)));
+		ImGui.PopTextWrapPos();
+		ImGui.PopFont();
+		Rule(width, 0.35f);
+		if (NoteTab(w.Text("WIKI_NOTE_SOURCE", "Edit"), !draft.Previewing))
+		{
+			draft.Previewing = false;
+			_noteFocus = draft.Key;
+			_noteCaret = _noteSelection.End;
+		}
+		ImGui.SameLine(0, 14 * Em);
+		if (NoteTab(w.Text("WIKI_NOTE_PREVIEW", "Show preview"), draft.Previewing))
+		{
+			ShowPreview(draft);
+		}
+		ImGui.Dummy(new Vec2(0, 3 * Em));
+		if (!draft.Previewing)
+		{
+			DrawNoteBar(draft);
+			DrawNoteBox(draft, width);
+			ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+			DrawRuns(CWikiLinks.Plain(w.Text("WIKI_NOTE_HINT_MARKUP",
+				"'''Bold''', ''italic'', [[wiki://country/GER|a link]], [[an article of yours]], == A heading ==, * a list, # a numbered list, {| a table |}, ---- a rule, {{infobox country|GER}}, {{map|wiki://war/1}}, {{figure|losses|GER|1941}}. Ctrl+S saves and keeps editing, Ctrl+Z undoes, Escape leaves the box.")), width);
+			ImGui.PopStyleColor();
+			ImGui.Dummy(new Vec2(0, 2 * Em));
+			DrawNoteButtons(draft, previewButton: true);
+			return;
+		}
+		Coloured(Amber, w.Text("WIKI_NOTE_PREVIEW_SAYS", "This is a preview of your changes: they are not saved yet."));
+		DrawNoteButtons(draft, previewButton: false);
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		Rule(width, 0.25f);
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		if (_draftMade is { } made && made.Key == draft.Key && made.Text == draft.Text)
+		{
+			if (made.Page is { } preview)
+			{
+				CWikiPage? drawing = _drawing;
+				_drawing = preview;
+				DrawArticle(preview);
+				_drawing = drawing;
+			}
+			else
+			{
+				Disabled(w.Text("WIKI_NOTE_PREVIEW_FAILED", "The preview could not be made: $WHY$", ("WHY", made.Failure ?? "")));
+			}
+		}
+		else
+		{
+			if (!PreviewPending)
+			{
+				ShowPreview(draft);
+			}
+			Disabled(w.Text("WIKI_NOTE_PREVIEW_MAKING", "Making the preview…"));
+		}
+	}
+
+	/// <summary>The preview of the text as it stands wanted, made beside the frame as a page is (<see cref="TakeMaking"/>).</summary>
+	private void ShowPreview(CWikiNoteDraft draft)
+	{
+		draft.Previewing = true;
+		_noteTyping = false;
+		if (_draftMade is not { } made || made.Key != draft.Key || made.Text != draft.Text)
+		{
+			_draftWanted = (draft.Key, draft.Page, draft.Text);
+		}
+	}
+
+	/// <summary>Save, the preview or the source, and Cancel - which asks first where the text changed.</summary>
+	private void DrawNoteButtons(CWikiNoteDraft draft, bool previewButton)
+	{
+		CWikiWords w = _wiki.Words;
+		if (ImGui.Button(w.Text("WIKI_NOTE_SAVE", "Save") + "##notesave"))
+		{
+			SaveDraft(draft, close: true);
+			Toast(w.Text("WIKI_NOTE_SAVED", "Notes saved"));
+			return;
+		}
+		ImGui.SameLine();
+		if (previewButton ? ImGui.Button(w.Text("WIKI_NOTE_PREVIEW", "Show preview") + "##notepreview")
+			: ImGui.Button(w.Text("WIKI_NOTE_BACK", "Back to the source") + "##notesource"))
+		{
+			if (previewButton)
+			{
+				ShowPreview(draft);
+			}
+			else
+			{
+				draft.Previewing = false;
+				_noteFocus = draft.Key;
+				_noteCaret = _noteSelection.End;
+			}
+		}
+		ImGui.SameLine();
+		if (ImGui.Button(w.Text("WIKI_NOTE_CANCEL", "Cancel") + "##notecancel"))
+		{
+			if (draft.Changed)
+			{
+				ImGui.OpenPopup("ohp_notediscard");
+			}
+			else
+			{
+				_drafts.Remove(draft.Key);
+				_noteTyping = false;
+			}
+		}
+		if (ImGui.BeginPopup("ohp_notediscard"))
+		{
+			ImGui.TextUnformatted(w.Text("WIKI_NOTE_DISCARD_ASK", "Throw away your changes? They cannot be brought back."));
+			if (ImGui.Button(w.Text("WIKI_NOTE_DISCARD", "Throw them away") + "##notediscardyes"))
+			{
+				_drafts.Remove(draft.Key);
+				_noteTyping = false;
+				ImGui.CloseCurrentPopup();
+			}
+			ImGui.SameLine();
+			if (ImGui.Button(w.Text("WIKI_NOTE_KEEP_EDITING", "Keep editing") + "##notediscardno"))
+			{
+				ImGui.CloseCurrentPopup();
+			}
+			ImGui.EndPopup();
+		}
+	}
+
+	/// <summary>
+	/// The editor's bar: bold, italic, a link and a heading written around what is selected, and a template's form from a
+	/// menu, each a step of the editor's undo - the box given the keys again after, its caret inside what was written.
+	/// </summary>
+	private void DrawNoteBar(CWikiNoteDraft draft)
+	{
+		CWikiWords w = _wiki.Words;
+		void Wrap(string before, string after, string placeholder)
+		{
+			int caret = draft.Wrap(_noteSelection.Start, _noteSelection.End, before, after, placeholder);
+			_noteFocus = draft.Key;
+			_noteCaret = caret;
+			_noteSelection = (caret, caret);
+			_noteReplace = (draft.Text, caret);
+		}
+		bool Tool(string label, string id, string tip)
+		{
+			bool pressed = ImGui.Button(label + "##" + id);
+			if (ImGui.IsItemHovered())
+			{
+				Tooltip(tip);
+			}
+			return pressed;
+		}
+		if (Tool(w.Text("WIKI_NOTE_BAR_BOLD", "Bold"), "notebold", w.Text("WIKI_NOTE_BAR_BOLD_TIP", "'''Bold''': the words selected, or new ones")))
+		{
+			Wrap("'''", "'''", w.Text("WIKI_NOTE_BAR_BOLD_WORDS", "bold words"));
+		}
+		ImGui.SameLine();
+		if (Tool(w.Text("WIKI_NOTE_BAR_ITALIC", "Italic"), "noteitalic", w.Text("WIKI_NOTE_BAR_ITALIC_TIP", "''Italic'': the words selected, or new ones")))
+		{
+			Wrap("''", "''", w.Text("WIKI_NOTE_BAR_ITALIC_WORDS", "italic words"));
+		}
+		ImGui.SameLine();
+		if (Tool(w.Text("WIKI_NOTE_BAR_LINK", "Link"), "notelink", w.Text("WIKI_NOTE_BAR_LINK_TIP", "A link to a page of the Wiki's: put its address after wiki://")))
+		{
+			Wrap("[[wiki://country/GER|", "]]", w.Text("WIKI_NOTE_BAR_LINK_WORDS", "words"));
+		}
+		ImGui.SameLine();
+		if (Tool(w.Text("WIKI_NOTE_BAR_HEADING", "Heading"), "noteheading", w.Text("WIKI_NOTE_BAR_HEADING_TIP", "A section's heading, on a line of its own")))
+		{
+			Wrap("\n== ", " ==\n", w.Text("WIKI_NOTE_BAR_HEADING_WORDS", "Heading"));
+		}
+		ImGui.SameLine();
+		if (Tool(w.Text("WIKI_NOTE_BAR_TEMPLATE", "Template…"), "notetemplate", w.Text("WIKI_NOTE_BAR_TEMPLATE_TIP", "An infobox, a map, a chart, a card or a figure, pulled from the Wiki")))
+		{
+			ImGui.OpenPopup("ohp_notetemplate");
+		}
+		if (ImGui.BeginPopup("ohp_notetemplate"))
+		{
+			(string Label, string Form)[] forms =
+			{
+				(w.Text("WIKI_NOTE_FORM_INFOBOX_COUNTRY", "Infobox of a country"), "{{infobox country|GER}}"),
+				(w.Text("WIKI_NOTE_FORM_INFOBOX_BATTLE", "Infobox of a battle"), "{{infobox battle|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_INFOBOX_COMMANDER", "Infobox of a commander"), "{{infobox commander|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_INFOBOX_UNIT", "Infobox of a unit"), "{{infobox unit|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_MAP", "Map of a page"), "{{map|wiki://war/1|factions|caption=}}"),
+				(w.Text("WIKI_NOTE_FORM_CHART", "Chart of a page"), "{{chart|wiki://country/GER|1|caption=}}"),
+				(w.Text("WIKI_NOTE_FORM_CARD", "Card of a page"), "{{card|wiki://country/GER}}"),
+				(w.Text("WIKI_NOTE_FORM_LOSSES", "Figure: a country's losses in a year"), "{{figure|losses|GER|1941}}"),
+				(w.Text("WIKI_NOTE_FORM_CASUALTIES", "Figure: a battle's casualties"), "{{figure|casualties|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_WAR_LOSSES", "Figure: a country's losses in a war"), "{{figure|war losses|1|GER}}"),
+				(w.Text("WIKI_NOTE_FORM_IC", "Figure: a country's industry"), "{{figure|ic|GER}}"),
+				(w.Text("WIKI_NOTE_FORM_DAYS", "Figure: how long a battle lasted"), "{{figure|days|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_TABLE", "A table"), "\n{| class=\"wikitable\"\n! Heading !! Heading\n|-\n| cell || cell\n|}\n"),
+			};
+			foreach ((string label, string form) in forms)
+			{
+				if (ImGui.Selectable(label + "##" + form))
+				{
+					Wrap(form, "", "");
+				}
+			}
+			ImGui.EndPopup();
+		}
+		ImGui.SameLine(0, 14 * Em);
+		ImGui.BeginDisabled(!draft.CanUndo);
+		if (Tool(w.Text("WIKI_NOTE_UNDO", "Undo"), "noteundo", w.Text("WIKI_NOTE_UNDO_TIP", "Ctrl+Z")) && draft.Undo())
+		{
+			_noteFocus = draft.Key;
+			_noteCaret = Math.Min(_noteSelection.Start, draft.Text.Length);
+			_noteReplace = (draft.Text, _noteCaret.Value);
+		}
+		ImGui.EndDisabled();
+		ImGui.SameLine();
+		ImGui.BeginDisabled(!draft.CanRedo);
+		if (Tool(w.Text("WIKI_NOTE_REDO", "Redo"), "noteredo", w.Text("WIKI_NOTE_REDO_TIP", "Ctrl+Y or Ctrl+Shift+Z")) && draft.Redo())
+		{
+			_noteFocus = draft.Key;
+			_noteCaret = Math.Min(_noteSelection.Start, draft.Text.Length);
+			_noteReplace = (draft.Text, _noteCaret.Value);
+		}
+		ImGui.EndDisabled();
+	}
+
+	/// <summary>
+	/// The box the source is written in: the page's width, a good height, the keys its own while it is typed into; Ctrl+S,
+	/// Ctrl+Z and Escape taken by the window first. What is typed goes into the draft and its undo.
+	/// </summary>
+	private unsafe void DrawNoteBox(CWikiNoteDraft draft, float width)
 	{
 		CWikiWords w = _wiki.Words;
 		if (_keyNoteDone)
 		{
-			// Escape: the box not drawn again, so that the library never reverts it - its active box gone, it lets it go.
+			// Escape: the box not drawn this frame, so that the library never reverts it - its active box gone, it lets it go.
 			_keyNoteDone = false;
-			_keySaveNote = false;
-			WriteNote();
-			_noteEditing = null;
+			_noteTyping = false;
+			ImGui.Dummy(new Vec2(width, NoteBoxHeight()));
 			return;
 		}
-		if (_noteFocus)
-		{
-			ImGui.SetKeyboardFocusHere();
-			_noteFocus = false;
-		}
-		float height = Math.Max(200 * Em, Math.Min(480 * Em, ImGui.GetContentRegionAvail().Y - 70 * Em));
-		ImGui.InputTextMultiline("##note" + key, ref _noteBuffer, NoteLongest, new Vec2(width, height));
-		bool left = ImGui.IsItemDeactivated();
 		if (_keySaveNote)
 		{
 			_keySaveNote = false;
-			WriteNote();
+			SaveDraft(draft, close: false);
 			Toast(w.Text("WIKI_NOTE_SAVED", "Notes saved"));
 		}
-		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-		DrawRuns(CWikiLinks.Plain(w.Text("WIKI_NOTE_HINT",
-			"Plain text, for your eyes only. A wiki:// address becomes a link. Saved when you click away, with Done or Escape, or with Ctrl+S.")), width);
-		ImGui.PopStyleColor();
-		// "Done" is a click away from the box: what it does is the box being left.
-		ImGui.Button(w.Text("WIKI_NOTE_DONE", "Done") + "##notedone");
-		if (left)
+		if (_keyUndo || _keyRedo)
 		{
-			WriteNote();
-			_noteEditing = null;
+			bool done = _keyUndo ? draft.Undo() : draft.Redo();
+			_keyUndo = _keyRedo = false;
+			if (done)
+			{
+				_noteReplace = (draft.Text, Math.Min(_noteSelection.Start, draft.Text.Length));
+			}
 		}
+		if (_noteFocus == draft.Key)
+		{
+			ImGui.SetKeyboardFocusHere();
+			_noteFocus = null;
+		}
+		_noteCallback ??= NoteBoxCalled;
+		string text = draft.Text;
+		ImGui.InputTextMultiline("##notebox" + draft.Key, ref text, NoteLongest, new Vec2(width, NoteBoxHeight()),
+			ImGuiInputTextFlags.CallbackAlways, _noteCallback);
+		_noteTyping = ImGui.IsItemActive();
+		if (!_noteTyping)
+		{
+			_noteReplace = null;
+		}
+		draft.Typed(text, Environment.TickCount64);
+		Coloured(Muted, w.Text("WIKI_NOTE_SIZE", "$N$ of $MOST$ bytes", ("N", CWikiWords.Figure(Encoding.UTF8.GetByteCount(draft.Text))),
+			("MOST", CWikiWords.Figure(NoteLongest))));
+	}
+
+	/// <summary>The box's height: most of what the page shows, at least a few lines.</summary>
+	private float NoteBoxHeight() => Math.Max(220 * Em, Math.Min(560 * Em, ImGui.GetContentRegionAvail().Y - 90 * Em));
+
+	/// <summary>
+	/// Each frame the box is typed into: a text to put in it - an undo's - with its caret, or a caret to place as it is
+	/// given the keys; and where its selection stands, in letters, for the bar to write around.
+	/// </summary>
+	private unsafe int NoteBoxCalled(ImGuiInputTextCallbackData* raw)
+	{
+		var data = new ImGuiInputTextCallbackDataPtr(raw);
+		if (_noteReplace is { } replace)
+		{
+			_noteReplace = null;
+			data.DeleteChars(0, data.BufTextLen);
+			data.InsertChars(0, replace.Text);
+			_noteCaret = replace.Caret;
+		}
+		byte* buffer = (byte*)data.Buf;
+		if (_noteCaret is { } caret)
+		{
+			_noteCaret = null;
+			string now = Encoding.UTF8.GetString(buffer, data.BufTextLen);
+			int bytes = Encoding.UTF8.GetByteCount(now.AsSpan(0, Math.Clamp(caret, 0, now.Length)));
+			data.CursorPos = data.SelectionStart = data.SelectionEnd = bytes;
+		}
+		int start = Math.Min(data.SelectionStart, data.SelectionEnd), end = Math.Max(data.SelectionStart, data.SelectionEnd);
+		if (start == end)
+		{
+			start = end = data.CursorPos;
+		}
+		_noteSelection = (Encoding.UTF8.GetCharCount(buffer, Math.Clamp(start, 0, data.BufTextLen)), Encoding.UTF8.GetCharCount(buffer, Math.Clamp(end, 0, data.BufTextLen)));
+		return 0;
 	}
 
 	/// <summary>
-	/// The note being written kept as it stands, where it is no longer drawn: the window hidden, or another page or tab
-	/// shown - a box the library no longer draws is never told it was left. After each frame.
+	/// The draft saved into the notes as a revision - nothing changed where it says what it said - and the pages it shows on
+	/// made again; the editor closed, or kept for Ctrl+S.
 	/// </summary>
-	private void KeepNoteWritten()
+	private void SaveDraft(CWikiNoteDraft draft, bool close)
 	{
-		// The tab shows the note's page where its address was typed otherwise - an article's name in another case, a talk page
-		// with a day after it - as long as the page it made is the one the note is of.
-		if (_noteEditing is not null && (!_shown || _tabs.Count == 0 || !(Tab.Current.Equals(_noteEditingAt) || Tab.Page?.Address.Equals(_noteEditingAt) == true)))
-		{
-			WriteNoteNow();
-		}
-	}
-
-	/// <summary>
-	/// The note being written kept as it stands, the box closed: as the session is left or made again around the game, before
-	/// its notes go on to the next (<c>CSession.LeaveForLoad</c>, <c>HandOver</c>) - text typed and not yet written is not lost.
-	/// </summary>
-	public void WriteNoteNow()
-	{
-		if (_noteEditing is not null)
-		{
-			WriteNote();
-			_noteEditing = null;
-		}
-		_keySaveNote = false;
-		_keyNoteDone = false;
-	}
-
-	/// <summary>The note in the box written into the notes - nothing changed where it says what it said - and the pages it shows on made again.</summary>
-	private void WriteNote()
-	{
-		if (_noteEditing is not { } key)
-		{
-			return;
-		}
-		bool article = _noteEditingAt.Kind == EWikiKind.Note;
-		CPlayerNote? was = Notes.Get(key);
-		string title = article ? was?.Title ?? _noteEditingAt.Id : was?.Title ?? SubjectTitle(_noteEditingAt) ?? key;
+		bool article = draft.Page.Kind == EWikiKind.Note;
+		CPlayerNote? was = Notes.Get(draft.Key);
+		string title = article ? was?.Title ?? draft.Page.Id : was?.Title ?? SubjectTitle(draft.Page) ?? draft.Key;
 		// The talk's title is the page's as it stands now, where the page is shown in a tab.
-		if (!article && SubjectTitle(_noteEditingAt) is { } now)
+		if (!article && SubjectTitle(draft.Page) is { } now)
 		{
 			title = now;
 		}
-		if (Notes.Write(key, title, _noteBuffer, article, Math.Max(0, _today)))
+		if (Notes.Write(draft.Key, title, draft.Text, article, Math.Max(0, _today)))
 		{
 			NotesChanged();
 		}
+		draft.MarkSaved();
+		if (close)
+		{
+			_drafts.Remove(draft.Key);
+			_noteTyping = false;
+		}
+	}
+
+	/// <summary>
+	/// The pages being edited saved as they stand and their editors closed: as the session is left or made again around the
+	/// game, before its notes go on to the next (<c>CSession.LeaveForLoad</c>, <c>HandOver</c>) - text typed and not yet
+	/// saved is not lost.
+	/// </summary>
+	public void WriteNoteNow()
+	{
+		foreach (CWikiNoteDraft draft in _drafts.Values.ToList())
+		{
+			if (draft.Changed)
+			{
+				SaveDraft(draft, close: true);
+			}
+		}
+		_drafts.Clear();
+		_keySaveNote = _keyNoteDone = _keyUndo = _keyRedo = false;
+		_noteTyping = false;
+		_draftWanted = null;
+		_draftMade = null;
 	}
 
 	/// <summary>The title of the page a talk page is of, from the talk page as made: "Talk:" taken off.</summary>
@@ -304,19 +594,91 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// The notes changed: every page made that shows them - the main page's box, the pages of notes, the category, the
-	/// search's results - made again where shown, and dropped where kept.
+	/// The notes changed: every page made that shows them - the main page's box, the pages of notes, their histories and
+	/// comparisons, the categories, the search's results - made again where shown, and dropped where kept.
 	/// </summary>
 	private void NotesChanged()
 	{
 		static bool Shows(CWikiAddress a) => a.Kind is EWikiKind.Main or EWikiKind.Note or EWikiKind.Talk or EWikiKind.Search
-			|| (a.Kind == EWikiKind.Category && string.Equals(a.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase));
+			|| (a.Kind == EWikiKind.Category && (string.Equals(a.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) || CWikiNotes.PlayerCategoryName(a) is not null))
+			|| (a.Kind == EWikiKind.History && (CWikiNoteHistory.Notes(a.Id) is not null || CWikiNoteHistory.Revision(a.Id) is not null))
+			|| (a.Kind == EWikiKind.Compare && CWikiNoteHistory.Compared(a.Id) is not null);
 		_built.RemoveAll(b => Shows(b.Address));
 		foreach (CWikiTab tab in _tabs.Where(t => Shows(t.Current)))
 		{
 			tab.Want();
 		}
 	}
+
+	// ---- The preview, made beside the frame (section 5) ---------------------------------------------------------------
+
+	/// <summary>
+	/// The preview wanted, made beside the frame in the hours' place as a page is - the page of notes made with the draft's
+	/// text in the stead of the text kept - or null with none wanted.
+	/// </summary>
+	private Action? TakePreviewMaking()
+	{
+		if (!_shown || _draftWanted is not { } wanted)
+		{
+			return null;
+		}
+		_draftWanted = null;
+		CWikiMaking making;
+		try
+		{
+			making = _wiki.Prepare(_simulation.State, wanted.Page, _player);
+			making.Preview = true;
+			making.Draft = wanted.Text;
+		}
+		catch (Exception failed)
+		{
+			_draftMade = (wanted.Key, wanted.Text, null, failed.Message);
+			return null;
+		}
+		_draftKey = wanted.Key;
+		_making = making;
+		_makingDay = _today;
+		CWiki wiki = _wiki;
+		return () =>
+		{
+			try
+			{
+				wiki.Make(making);
+			}
+			catch (Exception failed)
+			{
+				making.Failure = failed.ToString();
+			}
+		};
+	}
+
+	/// <summary>A preview made beside the frame taken, once the game is no longer held: finished here and kept for its draft's text.</summary>
+	private void TakePreviewMade(CWikiMaking making)
+	{
+		CWikiPage? page = null;
+		string? failure = making.Failure;
+		if (failure is null)
+		{
+			try
+			{
+				page = _wiki.Finish(making);
+			}
+			catch (Exception failed)
+			{
+				failure = failed.ToString();
+			}
+		}
+		if (failure is not null)
+		{
+			Godot.GD.PushError($"Wiki: the preview of {making.Address} could not be made: {failure}");
+		}
+		_draftMade = (_draftKey, making.Draft!, page, failure is null ? null : FailureText(failure));
+	}
+
+	/// <summary>Whether a preview is wanted or being made: a script's next step waits for it.</summary>
+	private bool PreviewPending => _draftWanted is not null || _making?.Draft is not null;
+
+	// ---- New, Rename, Delete ------------------------------------------------------------------------------------------
 
 	/// <summary>The bar's "New article": a name asked for, and the article made empty and opened to be written.</summary>
 	private void DrawNewArticle()
@@ -336,14 +698,20 @@ public sealed partial class CWikiWindow
 		{
 			if (NameBox(w.Text("WIKI_NOTE_NEW_NAME", "Name of the new article"), w.Text("WIKI_NOTE_CREATE", "Create"), null) is { } name)
 			{
-				Notes.Write(CWikiNotes.Key(CWikiNotes.Article(name)), name, "", article: true, Math.Max(0, _today));
-				NotesChanged();
-				CWikiAddress at = CWikiNotes.Article(name);
-				Navigate(at, remember: true);
-				BeginNote(CWikiNotes.Key(at), at, "");
+				NewArticle(name);
 			}
 			ImGui.EndPopup();
 		}
+	}
+
+	/// <summary>An article made empty, opened in its tab and its editor.</summary>
+	private void NewArticle(string name)
+	{
+		CWikiAddress at = CWikiNotes.Article(name);
+		Notes.Write(CWikiNotes.Key(at), name, "", article: true, Math.Max(0, _today));
+		NotesChanged();
+		Navigate(at, remember: true);
+		BeginNote(CWikiNotes.Key(at), at, "");
 	}
 
 	/// <summary>
@@ -383,7 +751,7 @@ public sealed partial class CWikiWindow
 		return _noteName.Trim();
 	}
 
-	/// <summary>An article's "Rename": its new name asked for, its notes kept under it, and its tab moved to its new address.</summary>
+	/// <summary>An article's "Rename": its new name asked for, its notes and revisions kept under it, and its tab moved to its new address.</summary>
 	private void DrawRename(CPlayerNote note)
 	{
 		CWikiWords w = _wiki.Words;
@@ -408,48 +776,6 @@ public sealed partial class CWikiWindow
 		}
 	}
 
-	/// <summary>
-	/// <c>--wikitry=note:...</c>, for a check by a script: <c>note:edit</c> opens the box of the page of notes shown, its
-	/// text as it stands, and <c>note:edit:text</c> with the text added at its end (<c>\n</c> a line break) - added before the
-	/// box takes the keys, as the library keeps its own copy of a box being typed into; <c>note:write</c> writes it as
-	/// Ctrl+S does; <c>note:new:name</c> makes an article as the bar's "New article" does; <c>note:type:text</c> types into
-	/// the box as keys, through the engine's input, and <c>note:escape</c> presses Escape so.
-	/// </summary>
-	private void TryNote(string step)
-	{
-		int colon = step.IndexOf(':');
-		string verb = colon < 0 ? step : step[..colon], rest = colon < 0 ? "" : step[(colon + 1)..];
-		// The page made, as the "Edit" button under it takes it: an address typed otherwise is its page's.
-		CWikiAddress at = Tab.Page?.Address ?? Tab.Current;
-		string? key = at.Kind == EWikiKind.Note ? CWikiNotes.Key(at) : CWikiNotes.Subject(at) is { } subject ? CWikiNotes.Key(subject) : null;
-		switch (verb)
-		{
-			case "edit" when key is not null:
-				BeginNote(key, at, (Notes.Get(key)?.Text ?? "") + rest.Replace("\\n", "\n", StringComparison.Ordinal));
-				break;
-			case "write":
-				_keySaveNote = _noteEditing is not null;
-				break;
-			case "type":
-				// Typed into the box as keys are, through the engine's input: after the box took them.
-				foreach (char c in rest)
-				{
-					Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Unicode = c });
-				}
-				break;
-			case "escape":
-				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Keycode = Godot.Key.Escape });
-				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = false, Keycode = Godot.Key.Escape });
-				break;
-			case "new" when CWikiNotes.NameProblem(_wiki.Words, Notes, rest) is null:
-				string name = rest.Trim();
-				Notes.Write(CWikiNotes.Key(CWikiNotes.Article(name)), name, "", article: true, Math.Max(0, _today));
-				NotesChanged();
-				Navigate(CWikiNotes.Article(name), remember: true);
-				break;
-		}
-	}
-
 	/// <summary>An article's "Delete", asked again before it is done; the tab goes to the main page.</summary>
 	private void DrawDelete(CPlayerNote note)
 	{
@@ -465,6 +791,7 @@ public sealed partial class CWikiWindow
 			{
 				if (Notes.Remove(note.Page))
 				{
+					_drafts.Remove(note.Page);
 					NotesChanged();
 					Navigate(CWiki.Home, remember: true);
 				}
@@ -476,6 +803,108 @@ public sealed partial class CWikiWindow
 				ImGui.CloseCurrentPopup();
 			}
 			ImGui.EndPopup();
+		}
+	}
+
+	// ---- A card in a page (section 8.1) -------------------------------------------------------------------------------
+
+	/// <summary>
+	/// A page's card where a page of notes puts it (<c>{{card|…}}</c>): its kind, its infobox, its lead's first sentence, a
+	/// rule and its footer, in a frame at most a card's width - drawn as the card is painted, in the page.
+	/// </summary>
+	private void DrawCardBlock(CWikiPage card, string footer, float width)
+	{
+		float pad = 10 * Em, outer = Math.Min(width, CardWidth * Em), inner = outer - 2 * pad;
+		Vec2 corner = ImGui.GetCursorScreenPos();
+		float left = ImGui.GetCursorPosX();
+		ImGui.SetCursorPos(new Vec2(left + pad, ImGui.GetCursorPosY() + pad));
+		ImGui.BeginGroup();
+		if (card.Kind.Length > 0)
+		{
+			Coloured(Muted, card.Kind);
+		}
+		DrawInfobox(card, inner);
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		_linked.Clear();
+		DrawRuns(CWikiCard.LeadSentence(card.Lead), inner, prose: true);
+		_linked.Clear();
+		ImGui.Dummy(new Vec2(0, 4 * Em));
+		Rule(inner, 0.2f);
+		Coloured(Muted, footer);
+		ImGui.EndGroup();
+		float bottom = ImGui.GetItemRectMax().Y + pad;
+		ImGui.GetWindowDrawList().AddRect(corner, new Vec2(corner.X + outer, bottom), ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.3f)));
+		ImGui.SetCursorScreenPos(new Vec2(corner.X, bottom + 4 * Em));
+		ImGui.Dummy(Vec2.Zero);
+		ImGui.SetCursorPosX(left);
+	}
+
+	// ---- Steps for a script (--wikitry=note:...) ----------------------------------------------------------------------
+
+	/// <summary>
+	/// <c>--wikitry=note:...</c>, for a check by a script: <c>note:edit</c> opens the editor of the page of notes shown, its
+	/// text as it stands, and <c>note:edit:text</c> with the text added at its end (<c>\n</c> a line break, <c>\s</c> a
+	/// semicolon, which parts the steps); <c>note:preview</c> and <c>note:source</c> switch the editor; <c>note:write</c>
+	/// saves as Ctrl+S does and <c>note:save</c> as Save does; <c>note:cancel</c> throws the text away unasked;
+	/// <c>note:undo</c> and <c>note:redo</c> step the editor's undo; <c>note:bold</c> is the bar's Bold on the selection;
+	/// <c>note:history</c> opens the page's history; <c>note:new:name</c> makes an article as the bar's "New article"
+	/// does; <c>note:type:text</c> types into the box as keys, through the engine's input, and <c>note:escape</c> presses
+	/// Escape so.
+	/// </summary>
+	private void TryNote(string step)
+	{
+		int colon = step.IndexOf(':');
+		string verb = colon < 0 ? step : step[..colon], rest = colon < 0 ? "" : step[(colon + 1)..];
+		// The page made, as the "Edit" over it takes it: an address typed otherwise is its page's.
+		CWikiAddress at = (Tab.Page?.Address ?? Tab.Current).Present;
+		string? key = CWikiNoteHistory.KeyOf(at);
+		CWikiNoteDraft? draft = key is null ? null : _drafts.GetValueOrDefault(key);
+		switch (verb)
+		{
+			case "edit" when key is not null:
+				BeginNote(key, at, (draft?.Text ?? Notes.Get(key)?.Text ?? "")
+					+ rest.Replace("\\n", "\n", StringComparison.Ordinal).Replace("\\s", ";", StringComparison.Ordinal));
+				break;
+			case "preview" when draft is not null:
+				ShowPreview(draft);
+				break;
+			case "source" when draft is not null:
+				draft.Previewing = false;
+				break;
+			case "write":
+				_keySaveNote = draft is not null && !draft.Previewing;
+				break;
+			case "save" when draft is not null:
+				SaveDraft(draft, close: true);
+				break;
+			case "cancel" when draft is not null:
+				_drafts.Remove(draft.Key);
+				break;
+			case "undo" when draft is not null && draft.Undo():
+			case "redo" when draft is not null && draft.Redo():
+				_noteReplace = (draft.Text, draft.Text.Length);
+				break;
+			case "bold" when draft is not null:
+				int boldCaret = draft.Wrap(_noteSelection.Start, _noteSelection.End, "'''", "'''", _wiki.Words.Text("WIKI_NOTE_BAR_BOLD_WORDS", "bold words"));
+				_noteReplace = (draft.Text, boldCaret);
+				break;
+			case "history":
+				Navigate(CWikiNoteHistory.HistoryOf(at), remember: true);
+				break;
+			case "type":
+				// Typed into the box as keys are, through the engine's input: after the box took them.
+				foreach (char c in rest)
+				{
+					Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Unicode = c });
+				}
+				break;
+			case "escape":
+				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = true, Keycode = Godot.Key.Escape });
+				Godot.Input.ParseInputEvent(new Godot.InputEventKey { Pressed = false, Keycode = Godot.Key.Escape });
+				break;
+			case "new" when CWikiNotes.NameProblem(_wiki.Words, Notes, rest) is null:
+				NewArticle(rest.Trim());
+				break;
 		}
 	}
 }

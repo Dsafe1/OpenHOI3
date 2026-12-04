@@ -49,8 +49,9 @@ public sealed partial class CWikiWindow
 		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
 		float indent = (width - frameWidth) / 2;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
-		EWikiMapMode shownMode = ModeOf(strip.Scene);
-		if (strip.Scene is not null)
+		// A map a page of notes asks for in a mode is drawn in it, with no choice of modes over it (section 8.1).
+		EWikiMapMode shownMode = strip.Mode ?? ModeOf(strip.Scene);
+		if (strip.Scene is not null && strip.Mode is null)
 		{
 			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
 			DrawMapModes(shownMode);

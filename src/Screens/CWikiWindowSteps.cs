@@ -40,7 +40,7 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private void Try()
 	{
-		if (_try.Count == 0 || Tab.Stale || _gameBusy() || ++_tryWait < 12)
+		if (_try.Count == 0 || Tab.Stale || PreviewPending || _gameBusy() || ++_tryWait < 12)
 		{
 			return;
 		}

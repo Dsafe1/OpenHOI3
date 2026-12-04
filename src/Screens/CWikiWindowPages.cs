@@ -128,6 +128,11 @@ public sealed partial class CWikiWindow
 		{
 			return null;
 		}
+		// A page of notes' preview first: the reader waits on it, having asked (section 8.1).
+		if (TakePreviewMaking() is { } preview)
+		{
+			return preview;
+		}
 		if (_queue.Start() is not { } address)
 		{
 			return TakeWarming();
@@ -174,6 +179,11 @@ public sealed partial class CWikiWindow
 			return;
 		}
 		_making = null;
+		if (making.Draft is not null)
+		{
+			TakePreviewMade(making);
+			return;
+		}
 		_queue.Done(making.Address);
 		if (making.Failure is null)
 		{
@@ -326,13 +336,22 @@ public sealed partial class CWikiWindow
 			{
 				_keyNewTab |= !key.Echo;
 			}
-			else if (ctrl && key.Keycode == Key.S && typing && _noteEditing is not null)
+			else if (ctrl && key.Keycode == Key.S && typing && _noteTyping)
 			{
 				_keySaveNote |= !key.Echo;
 			}
-			else if (typing && _noteEditing is not null && key.Keycode == Key.Escape)
+			else if (ctrl && typing && _noteTyping && (key.Keycode == Key.Y || (key.Keycode == Key.Z && key.ShiftPressed)))
 			{
-				// Taken from the library, whose box would put back the text it was entered with: "Done" (_keyNoteDone).
+				// The editor's own undo, not the library's, which is lost each time its box is left (section 8.1).
+				_keyRedo = true;
+			}
+			else if (ctrl && typing && _noteTyping && key.Keycode == Key.Z)
+			{
+				_keyUndo = true;
+			}
+			else if (typing && _noteTyping && key.Keycode == Key.Escape)
+			{
+				// Taken from the library, whose box would put back the text it was entered with: the box left, the text kept.
 				_keyNoteDone |= !key.Echo;
 			}
 			else if (!typing && !ctrl && key.Keycode == Key.Home)
@@ -388,8 +407,9 @@ public sealed partial class CWikiWindow
 		TakeMade();
 		TakeWarmed();
 		_previewWanted = null;
+		// Set again as a note's box is drawn and typed into: one no longer drawn takes no keys.
+		_noteTyping = false;
 		Frame();
-		KeepNoteWritten();
 		MakeCard();
 		_video?.Draw();
 		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).

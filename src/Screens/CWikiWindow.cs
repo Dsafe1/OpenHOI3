@@ -162,6 +162,9 @@ public sealed partial class CWikiWindow : Node
 	private static readonly Vec4 Amber = new(0.886f, 0.635f, 0.149f, 1f);
 	private static readonly Vec4 LinkColour = new(0.60f, 0.76f, 1f, 1f);
 	private static readonly Vec4 Muted = new(0.62f, 0.64f, 0.52f, 1f);
+
+	/// <summary>Markup of the player's notes that could not be read, shown as typed (<c>wiki.md</c>, section 8.1).</summary>
+	private static readonly Vec4 BrokenColour = new(1f, 0.42f, 0.38f, 1f);
 	/// <summary>A place found, and the one gone to, as the draw list takes them: amber, faint and strong.</summary>
 	private const uint FoundInk = 0x5526A2E2u, CurrentInk = 0xB026A2E2u;
 	/// <summary>How far a fold inside another is drawn in, at the normal text size.</summary>
@@ -579,11 +582,17 @@ public sealed partial class CWikiWindow : Node
 
 	private void DrawPage(CWikiPage page)
 	{
-		// The "Article" and "Talk" tabs over the page; a page of the player's notes drawn whole (CWikiWindowNotes).
+		// The "Article" and "Talk" tabs over the page; a page of the player's notes being edited drawn whole (CWikiWindowNotes).
 		if (DrawNotes(page))
 		{
 			return;
 		}
+		DrawArticle(page);
+	}
+
+	/// <summary>A page's body as every page of the Wiki's is drawn: a page of notes and its preview too (section 8.1).</summary>
+	private void DrawArticle(CWikiPage page)
+	{
 		if (page.ModPage is { } modPage)
 		{
 			DrawModPage(page, modPage);
@@ -614,7 +623,8 @@ public sealed partial class CWikiWindow : Node
 		}
 		float width = BodyWidth();
 
-		Coloured(Muted, page.Kind);
+		// A page of the player's notes says so in amber over its title, the Wiki's in grey (section 8).
+		Coloured(page.Address.Kind is EWikiKind.Note or EWikiKind.Talk ? Amber : Muted, page.Kind);
 		if (page.Flag is { } titleFlag && Flag(titleFlag, 36 * Em, 25 * Em))
 		{
 			ImGui.SameLine();
@@ -733,7 +743,7 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	private void DrawContents(CWikiPage page)
 	{
-		int count = page.Sections.Count + page.Statistics.Count + page.Trivia.Count;
+		int count = page.Sections.Count(s => s.Heading.Length > 0) + page.Statistics.Count + page.Trivia.Count;
 		if (count < 2)
 		{
 			return;
@@ -784,9 +794,15 @@ public sealed partial class CWikiWindow : Node
 						Tab.ScrollWanted = Math.Max(0, Tab.HeadingY[index] - 4);
 					}
 				}
+				int number = 0;
 				for (int i = 0; i < page.Sections.Count; i++)
 				{
-					Entry((i + 1).ToString(), page.Sections[i].Heading, 0);
+					if (page.Sections[i].Heading.Length == 0)
+					{
+						heading++;
+						continue;
+					}
+					Entry((++number).ToString(), page.Sections[i].Heading, 0);
 				}
 				if (page.Statistics.Count > 0)
 				{
@@ -826,6 +842,11 @@ public sealed partial class CWikiWindow : Node
 			headings.Add(0);
 		}
 		headings[index] = y;
+		// A section of a page of notes with no heading - what stood before its first - has none drawn (section 8.1).
+		if (text.Length == 0)
+		{
+			return;
+		}
 		PushFont(font);
 		if (section is not null)
 		{
@@ -943,6 +964,15 @@ public sealed partial class CWikiWindow : Node
 			if (block.MapSlider is { } slider)
 			{
 				DrawMapSlider(slider, width());
+			}
+			if (block.Rule)
+			{
+				ImGui.Dummy(new Vec2(0, 4));
+				Rule(width(), 0.35f);
+			}
+			if (block.Card is { } card)
+			{
+				DrawCardBlock(card, block.CardFooter ?? "", width());
 			}
 			if (block.Note is not null)
 			{
@@ -1177,13 +1207,17 @@ public sealed partial class CWikiWindow : Node
 			ImGui.Dummy(Vec2.Zero);
 			return;
 		}
-		float bullet = 14 * Em;
-		foreach (List<CWikiRun> item in items)
+		float bullet = 14 * Em, step = 18 * Em;
+		for (int i = 0; i < items.Count; i++)
 		{
+			// A list of the player's notes: an item a step in at each depth, a number where it is numbered (section 8.1).
+			string marker = list.Marker(i);
+			float indent = list.DepthOf(i) * step, room = Math.Max(bullet, ImGui.CalcTextSize(marker).X + 5 * Em);
 			float y = ImGui.GetCursorPosY();
-			Coloured(Muted, "•");
-			ImGui.SetCursorPos(new Vec2(left + bullet, y));
-			DrawRuns(item, width - bullet);
+			ImGui.SetCursorPosX(left + indent);
+			Coloured(Muted, marker);
+			ImGui.SetCursorPos(new Vec2(left + indent + room, y));
+			DrawRuns(items[i], width - indent - room);
 			ImGui.SetCursorPosX(left);
 		}
 		if (capped)
@@ -1311,6 +1345,15 @@ public sealed partial class CWikiWindow : Node
 		}
 		return false;
 	}
+
+	/// <summary>The face a run's words are drawn in where it is no link: bold, italic or both; null for the body's.</summary>
+	private static EWikiFont? FaceOf(CWikiRun run) => (run.Bold, run.Italic) switch
+	{
+		(true, true) => EWikiFont.BoldItalic,
+		(true, false) => EWikiFont.Bold,
+		(false, true) => EWikiFont.Italic,
+		_ => null,
+	};
 
 	/// <summary>
 	/// The pages linked so far in the paragraph group being drawn: in running text a page is linked the first time it is
@@ -1452,10 +1495,11 @@ public sealed partial class CWikiWindow : Node
 			CWikiAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
 			var wordRects = new List<(Vec2 Min, Vec2 Max)>();
 			bool hovered = false, clicked = false, middle = false;
-			bool bold = run.Bold && link is null && detailKey is null;
+			EWikiFont? face = link is null && detailKey is null ? FaceOf(run) : null;
+			bool bold = face is not null;
 			if (bold)
 			{
-				PushFont(EWikiFont.Bold);
+				PushFont(face!.Value);
 			}
 			string[][] lines = Words(run);
 			int at = offset;
@@ -1493,7 +1537,15 @@ public sealed partial class CWikiWindow : Node
 							Vec2 corner = ImGui.GetCursorScreenPos();
 							ImGui.GetWindowDrawList().AddRectFilled(corner, corner + ImGui.CalcTextSize(word), ImGui.GetColorU32(run.Change < 0 ? DiffGone : DiffNew));
 						}
-						if (run.Muted)
+						if (run.Broken is { } why)
+						{
+							Coloured(BrokenColour, word);
+							if (ImGui.IsItemHovered())
+							{
+								Tooltip(why);
+							}
+						}
+						else if (run.Muted)
 						{
 							Coloured(Muted, word);
 						}
