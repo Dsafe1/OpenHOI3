@@ -21,7 +21,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// pages are not in it. Reads the page's model alone, never the game, so it may be written while hours run. Every word
 /// of the game's is escaped.
 /// </summary>
-public sealed partial class CWikiHtml
+public sealed class CWikiHtml
 {
 	private readonly CWikiWords _words;
 	private readonly Func<string, byte[]?> _picture;
@@ -33,6 +33,9 @@ public sealed partial class CWikiHtml
 	/// <summary>Each country's flag that a run draws, by its tag, and the class its picture is given once in the style.</summary>
 	private readonly Dictionary<string, string?> _flagClasses = new(StringComparer.Ordinal);
 	private readonly List<(string Class, string Uri)> _flagStyles = new();
+
+	/// <summary>The page's galleries, written as the window shows them, into the same text as the rest.</summary>
+	private readonly CWikiHtmlGallery _gallery;
 
 	/// <summary>The pages linked so far in the running text being written: linked the first time each is named, as the window does.</summary>
 	private readonly HashSet<CWikiAddress> _linked = new();
@@ -53,7 +56,11 @@ public sealed partial class CWikiHtml
 		_words = words;
 		_picture = picture;
 		_mapFrame = mapFrame;
+		_gallery = new CWikiHtmlGallery(Picture, PictureClass, runs => Runs(runs, prose: false));
 	}
+
+	/// <summary>Whether a table with a gallery is written as its gallery, as the window shows it; else as its table.</summary>
+	public bool Galleries { get; init; } = true;
 
 	/// <summary>The flag of a country, by its tag, as the window finds it.</summary>
 	public static string FlagPath(string tag) => $"gfx/flags/{tag}.tga";
@@ -136,7 +143,7 @@ public sealed partial class CWikiHtml
 		_linked.Clear();
 		_flagClasses.Clear();
 		_flagStyles.Clear();
-		_galleryPictures.Clear();
+		_gallery.Clear();
 		Body(page);
 		WriteTalk();
 		_out.Append("<div class=\"saved\">")
@@ -149,7 +156,7 @@ public sealed partial class CWikiHtml
 		html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
 			.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 			.Append("<title>").Append(Escape(page.Title)).Append(" - ").Append(Escape(_words.Text("WIKI_SAVED_SITE", "the Wiki"))).Append("</title>\n")
-			.Append("<style>\n").Append(Style).Append(GalleryStyle);
+			.Append("<style>\n").Append(Style).Append(CWikiHtmlGallery.Style);
 		foreach ((string @class, string uri) in _flagStyles)
 		{
 			html.Append('.').Append(@class).Append("{background-image:url(").Append(uri).Append(")}\n");
@@ -685,7 +692,7 @@ public sealed partial class CWikiHtml
 		}
 		if (Galleries && table.Gallery is { } gallery)
 		{
-			Gallery(table, gallery);
+			_gallery.Write(_out, table, gallery);
 			return;
 		}
 		_out.Append(table.Fit ? "<table class=\"wikitable\">\n" : "<table class=\"wikitable wide\">\n");
@@ -915,10 +922,17 @@ public sealed partial class CWikiHtml
 		string? @class = null;
 		if (Picture(FlagPath(tag)) is { } picture)
 		{
-			@class = "f" + _flagStyles.Count.ToString(CultureInfo.InvariantCulture);
-			_flagStyles.Add((@class, picture.Uri));
+			@class = PictureClass("f", picture.Uri);
 		}
 		_flagClasses[tag] = @class;
+		return @class;
+	}
+
+	/// <summary>A picture's <c>data:</c> address given once in the style, under a class of <paramref name="prefix"/> and a number.</summary>
+	private string PictureClass(string prefix, string uri)
+	{
+		string @class = prefix + _flagStyles.Count.ToString(CultureInfo.InvariantCulture);
+		_flagStyles.Add((@class, uri));
 		return @class;
 	}
 
