@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content.Map;
@@ -68,6 +69,8 @@ public partial class CMapSurface
 		Texture2D? borderPicture = File(picture == 0 ? "borders.tga" : $"borders{picture + 1}.tga");
 		uint layers = BaseLayer | WayLayer(way) | (far ? SurfFarLayer : SurfNearLayer);
 		float aspect = (float)size.X / size.Y;
+		BeginAim(camera, borderPicture);
+		mirror.Stripped = false;
 		foreach ((MeshInstance3D instance, float middleX, uint _) in _culling.Seen(camera, aspect, layers))
 		{
 			if (instance.Mesh is { } mesh && instance.MaterialOverride is ShaderMaterial game && game.Shader is not null)
@@ -137,15 +140,14 @@ public partial class CMapSurface
 		float shift = camera.Shift(middleX);
 		// How far the view's copy of the map lies from the one the game's camera has the mesh drawn at.
 		float moved = shift - (_camera?.Shift(middleX) ?? 0f);
-		foreach (Godot.Collections.Dictionary uniform in shader.GetShaderUniformList())
+		foreach ((string name, StringName key) in MirrorUniforms(shader))
 		{
-			string name = uniform["name"].AsString();
 			Variant value = name switch
 			{
-				SharedView => Matrix(camera.ViewAt),
-				SharedProjection => Matrix(camera.Projection),
+				SharedView => _aimView,
+				SharedProjection => _aimProjection,
 				SharedTime => 0f,
-				_ => game.GetShaderParameter(name),
+				_ => game.GetShaderParameter(key),
 			};
 			if (value.VariantType == Variant.Type.Projection && name == "WorldMatrix")
 			{
@@ -164,42 +166,83 @@ public partial class CMapSurface
 			}
 			if (value.VariantType != Variant.Type.Nil)
 			{
-				made.SetShaderParameter(name, value);
+				made.SetShaderParameter(key, value);
 			}
 		}
 		mirror.Materials.Add(made);
 		return made;
 	}
 
-	/// <summary>A texture of the surface's as a view takes it: its own in place of the lookups and the fog, the border picture of its height.</summary>
-	private Texture2D MirroredTexture(CMapMirror mirror, Texture2D texture, Texture2D? borderPicture)
+	/// <summary>
+	/// Each shader's uniforms, by name, read once from the engine: a view of a whole world takes some thousands of meshes, and
+	/// the engine's list of a shader's uniforms, asked for each, was most of an aim's time.
+	/// </summary>
+	private readonly Dictionary<Shader, (string Name, StringName Key)[]> _mirrorUniforms = new();
+
+	private (string Name, StringName Key)[] MirrorUniforms(Shader shader)
 	{
-		Rid rid = texture.GetRid();
-		if (rid == _lookup0Texture.GetRid())
+		if (!_mirrorUniforms.TryGetValue(shader, out var uniforms))
 		{
-			return mirror.Lookup0;
+			var list = new List<(string, StringName)>();
+			foreach (Godot.Collections.Dictionary uniform in shader.GetShaderUniformList())
+			{
+				string name = uniform["name"].AsString();
+				list.Add((name, new StringName(name)));
+			}
+			_mirrorUniforms[shader] = uniforms = list.ToArray();
 		}
-		if (rid == _lookup1Texture.GetRid())
-		{
-			return mirror.Lookup1;
-		}
-		if (rid == _borderLookupTexture.GetRid())
-		{
-			return mirror.BorderLookup;
-		}
-		if (rid == _fogTexture.GetRid())
-		{
-			return mirror.Fog;
-		}
+		return uniforms;
+	}
+
+	/// <summary>The view's camera and the textures a view swaps for its own, worked out once an aim rather than once a mesh.</summary>
+	private Variant _aimView, _aimProjection;
+	private Rid _aimLookup0, _aimLookup1, _aimBorderLookup, _aimFog;
+	private readonly List<Rid> _aimBorderPictures = new();
+
+	private void BeginAim(CMapSurfaceCamera camera, Texture2D? borderPicture)
+	{
+		_aimView = Matrix(camera.ViewAt);
+		_aimProjection = Matrix(camera.Projection);
+		_aimLookup0 = _lookup0Texture.GetRid();
+		_aimLookup1 = _lookup1Texture.GetRid();
+		_aimBorderLookup = _borderLookupTexture.GetRid();
+		_aimFog = _fogTexture.GetRid();
+		_aimBorderPictures.Clear();
 		if (borderPicture is not null)
 		{
 			foreach (string name in new[] { "borders.tga", "borders2.tga", "borders3.tga" })
 			{
-				if (File(name) is { } picture && picture.GetRid() == rid)
+				if (File(name) is { } picture)
 				{
-					return borderPicture;
+					_aimBorderPictures.Add(picture.GetRid());
 				}
 			}
+		}
+	}
+
+	/// <summary>A texture of the surface's as a view takes it: its own in place of the lookups and the fog, the border picture of its height.</summary>
+	private Texture2D MirroredTexture(CMapMirror mirror, Texture2D texture, Texture2D? borderPicture)
+	{
+		Rid rid = texture.GetRid();
+		if (rid == _aimLookup0)
+		{
+			return mirror.Lookup0;
+		}
+		if (rid == _aimLookup1)
+		{
+			return mirror.Lookup1;
+		}
+		if (rid == _aimBorderLookup)
+		{
+			return mirror.BorderLookup;
+		}
+		if (rid == _aimFog)
+		{
+			return mirror.Fog;
+		}
+		if (borderPicture is not null && _aimBorderPictures.Contains(rid))
+		{
+			return borderPicture;
 		}
 		return texture;
 	}
@@ -226,6 +269,7 @@ public partial class CMapSurface
 		// Drawn in the order the surface draws them, its transparent meshes sorted by the order they were made (CMapCulling).
 		instance.SortingOffset = sortingOffset;
 		mirror.Root.AddChild(instance);
+		mirror.Instances.Add(instance);
 	}
 
 	/// <summary>
@@ -271,24 +315,113 @@ public partial class CMapSurface
 		}
 	}
 
-	/// <summary>The meshes a view draws let go, with their materials.</summary>
-	private static void ClearMirror(CMapMirror mirror)
+	/// <summary>
+	/// The meshes a view draws let go, with their materials, an empty node put in place of the one that held them. Stripped
+	/// (<paramref name="gradually"/>), the node stays in the view, which draws nothing until asked, and its meshes are
+	/// taken out a thousand a frame (<see cref="FreeMirrorsLetGo"/>): a world's view holds some thousands, which taken out
+	/// at once cost a frame of 55 ms. Aimed again or let go, the view's meshes still held - this aim's and any a strip left -
+	/// go at once.
+	/// </summary>
+	private void ClearMirror(CMapMirror mirror, bool gradually = false)
 	{
-		foreach (Node node in mirror.Root.GetChildren())
+		for (int i = _mirrorsLetGo.Count - 1; i >= 0; i--)
 		{
-			if (node is MeshInstance3D instance)
+			if (_mirrorsLetGo[i].Mirror == mirror)
 			{
-				instance.Mesh = null;
-				instance.MaterialOverride = null;
+				Drop(_mirrorsLetGo[i].Held, _mirrorsLetGo[i].Materials);
+				_mirrorsLetGo.RemoveAt(i);
 			}
-			mirror.Root.RemoveChild(node);
-			node.QueueFree();
 		}
-		foreach (ShaderMaterial material in mirror.Materials)
+		var materials = new List<ShaderMaterial>(mirror.Materials);
+		var instances = new List<MeshInstance3D>(mirror.Instances);
+		mirror.Materials.Clear();
+		mirror.Instances.Clear();
+		if (instances.Count > 0 || materials.Count > 0)
+		{
+			Node3D held = mirror.Root;
+			mirror.Root = new Node3D { Name = "Surface" };
+			mirror.Viewport.AddChild(mirror.Root);
+			if (gradually)
+			{
+				_mirrorsLetGo.Add((held, mirror, instances, materials));
+			}
+			else
+			{
+				Drop(held, materials);
+			}
+		}
+	}
+
+	/// <summary>A node of a view's meshes taken out of the view and freed, with them and their materials.</summary>
+	private static void Drop(Node3D held, List<ShaderMaterial> materials)
+	{
+		if (GodotObject.IsInstanceValid(held))
+		{
+			held.GetParent()?.RemoveChild(held);
+			held.QueueFree();
+		}
+		foreach (ShaderMaterial material in materials)
 		{
 			material.Dispose();
 		}
-		mirror.Materials.Clear();
+		materials.Clear();
+	}
+
+	/// <summary>
+	/// The meshes stripped views have let go, still in each view under the node that held them, and their materials: freed
+	/// together a thousand a frame, as freeing a world's thousands at once held a frame 55 ms. Each taken from the list
+	/// kept of them, not asked of the node by its place, which made each ask go over all that were left.
+	/// </summary>
+	private readonly List<(Node3D Held, CMapMirror Mirror, List<MeshInstance3D> Instances, List<ShaderMaterial> Materials)> _mirrorsLetGo = new();
+
+	/// <summary>How many of the meshes stripped views have let go are taken out a frame.</summary>
+	private const int MirrorMeshesFreedAFrame = 1000;
+
+	/// <summary>Each frame, some of the meshes stripped views have let go taken out of their views and freed.</summary>
+	private void FreeMirrorsLetGo()
+	{
+		int left = MirrorMeshesFreedAFrame;
+		while (left > 0 && _mirrorsLetGo.Count > 0)
+		{
+			(Node3D held, _, List<MeshInstance3D> instances, List<ShaderMaterial> materials) = _mirrorsLetGo[0];
+			if (!GodotObject.IsInstanceValid(held))
+			{
+				instances.Clear();
+			}
+			if (instances.Count == 0 && materials.Count == 0)
+			{
+				Drop(held, materials);
+				_mirrorsLetGo.RemoveAt(0);
+				continue;
+			}
+			int taken = Math.Min(instances.Count, left);
+			for (int i = instances.Count - 1; i >= instances.Count - taken; i--)
+			{
+				held.RemoveChild(instances[i]);
+				instances[i].QueueFree();
+			}
+			instances.RemoveRange(instances.Count - taken, taken);
+			int disposed = Math.Min(materials.Count, Math.Max(taken, left - taken));
+			for (int i = materials.Count - 1; i >= materials.Count - disposed; i--)
+			{
+				materials[i].Dispose();
+			}
+			materials.RemoveRange(materials.Count - disposed, disposed);
+			left -= Math.Max(taken, disposed);
+		}
+	}
+
+	/// <summary>
+	/// A view drawn stripped of its meshes and materials (<see cref="CMapMirror.Strip"/>), its picture, lookups and viewport
+	/// kept: the next aim takes them again.
+	/// </summary>
+	internal void StripMirror(CMapMirror mirror)
+	{
+		if (mirror.Alive && !mirror.Stripped && GodotObject.IsInstanceValid(mirror.Viewport))
+		{
+			ClearMirror(mirror, gradually: true);
+			mirror.Stripped = true;
+		}
 	}
 
 	/// <summary>A view let go: its meshes, materials, textures and viewport.</summary>
@@ -327,6 +460,11 @@ public partial class CMapSurface
 			}
 		}
 		_mirrorShaders.Clear();
+		foreach ((string _, StringName key) in _mirrorUniforms.Values.SelectMany(uniforms => uniforms))
+		{
+			key.Dispose();
+		}
+		_mirrorUniforms.Clear();
 		_mirrorCorners = null;
 	}
 

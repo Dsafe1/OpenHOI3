@@ -29,13 +29,30 @@ public sealed partial class CWikiWindow
 	/// marked; its frames one under another, 3:2, each with its caption under it, muted; then the legend of the mode, a
 	/// swatch and a label for each shade. A frame of a scene is drawn by the renderer at its size on the screen - through
 	/// the map's own surface where there is one - framed on the scene's view, the scene's overlays over it; a frame of roles
-	/// alone is painted once, from the map alone, and kept with its page.
+	/// alone is painted once, from the map alone, and kept with its page. A strip of a scene laid out otherwise
+	/// (<see cref="CWikiMapStrip.Layout"/>) is one picture stepped by the slider or switched by its moments' names, or a row
+	/// of small ones.
 	/// </summary>
 	private void DrawMapStrip(CWikiMapStrip strip, float width)
 	{
 		if (_map is null || strip.Frames.Count == 0)
 		{
 			return;
+		}
+		if (strip.Scene is { } laid && _mapRenderer is not null && strip.Frames.All(frame => frame.Moment is not null))
+		{
+			switch (strip.Layout)
+			{
+				case EWikiMapLayout.Slider:
+					DrawMapSlider(laid, width, strip.Mode);
+					return;
+				case EWikiMapLayout.Switch:
+					DrawMapSwitch(laid, width, strip.Mode);
+					return;
+				case EWikiMapLayout.Row:
+					DrawMapRow(strip, laid, width);
+					return;
+			}
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		// Below the floating infobox, as an encyclopedia's large picture clears it, so that it has the page's width.
@@ -284,8 +301,11 @@ public sealed partial class CWikiWindow
 		}
 		Vec2 at = ImGui.GetCursorScreenPos();
 		renderer.Em = Em;
+		// Kept with the tab's page while it is shown (CWikiMapRenderer.Keep); a preview's or a card's map is let go a while
+		// after it was last shown.
+		object? owner = _drawing is { } page && ReferenceEquals(page, Tab.Page) ? page : null;
 		IWikiMapPicture? picture = ImGui.IsRectVisible(at, at + size)
-			? renderer.Draw(scene, moment, mode, new Vector2I((int)MathF.Round(size.X), (int)MathF.Round(size.Y)), busy, key)
+			? renderer.Draw(scene, moment, mode, new Vector2I((int)MathF.Round(size.X), (int)MathF.Round(size.Y)), busy, key, owner)
 			: null;
 		if (picture is null)
 		{
@@ -314,23 +334,27 @@ public sealed partial class CWikiWindow
 	/// <summary>Where each slider stands: its moment, whether it plays, and the time of its next step.</summary>
 	private readonly ConditionalWeakTable<CWikiMapScene, StrongBox<(int Index, bool Playing, double Due)>> _sliders = new();
 
-	/// <summary>How long a slider that plays shows each moment, in seconds.</summary>
-	private const double SliderStep = 0.6;
+	/// <summary>How long a slider that plays shows each moment, in seconds: a unit's many steps, and a few named ones - a war's fronts.</summary>
+	private const double SliderStep = 0.6, NamedSliderStep = 1.5;
 
 	/// <summary>
-	/// A map stepped through by a slider (<see cref="CWikiBlock.MapSlider"/>; <c>wiki.md</c>, section 5a): over it the map's
-	/// modes and the moment's caption; one frame of four fifths of the width, centred, through one picture that shows the
-	/// moment chosen, drawn anew at each step; under it the buttons - first, back, play or pause, on, last - and a slider
-	/// over the moments' places, not hours, their steps being uneven in time; then the legend. Playing steps on every
-	/// <see cref="SliderStep"/> seconds while no hours run, and stops at the last.
+	/// A map stepped through by a slider (<see cref="CWikiBlock.MapSlider"/>, or a strip laid out as one: <c>wiki.md</c>,
+	/// section 5a): over it the map's modes - none where the strip names its mode - and the moment's caption; one frame of
+	/// four fifths of the width, centred, through one picture that shows the moment chosen, drawn anew at each step; under it
+	/// the buttons - first, back, play or pause, on, last - and a slider over the moments' places, not hours, their steps
+	/// being uneven in time, the moment's name on it where each has one ("Germany's side at its largest · 2 / 4"); then the
+	/// legend. Playing steps on every <see cref="SliderStep"/> seconds - <see cref="NamedSliderStep"/> for named moments -
+	/// while no hours run, and stops at the last.
 	/// </summary>
-	private void DrawMapSlider(CWikiMapScene scene, float width)
+	private void DrawMapSlider(CWikiMapScene scene, float width, EWikiMapMode? fixedMode = null)
 	{
 		int count = scene.Moments.Count;
 		if (_map is null || count == 0)
 		{
 			return;
 		}
+		bool named = scene.Moments.All(each => each.Name.Length > 0);
+		EWikiMapMode mode = fixedMode ?? ModeOf(scene);
 		if (ImGui.GetCursorPosY() < _floatBottom)
 		{
 			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
@@ -346,7 +370,7 @@ public sealed partial class CWikiWindow
 			if (index < count - 1)
 			{
 				index++;
-				due = now + SliderStep;
+				due = now + (named ? NamedSliderStep : SliderStep);
 			}
 			else
 			{
@@ -355,8 +379,11 @@ public sealed partial class CWikiWindow
 		}
 		float frameWidth = width * 0.8f, indent = (width - frameWidth) / 2;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(scene));
-		ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
-		DrawMapModes(ModeOf(scene));
+		if (fixedMode is null)
+		{
+			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
+			DrawMapModes(mode);
+		}
 		CWikiMapMoment moment = scene.Moments[index];
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
@@ -367,7 +394,7 @@ public sealed partial class CWikiWindow
 		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
-		DrawMapFrame(scene, moment, ModeOf(scene), size, busy, key: scene);
+		DrawMapFrame(scene, moment, mode, size, busy, key: scene);
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
 
 		// The buttons and the slider, one row the frame's width.
@@ -399,14 +426,16 @@ public sealed partial class CWikiWindow
 			{
 				index = 0;
 			}
-			due = now + SliderStep;
+			due = now + (named ? NamedSliderStep : SliderStep);
 		}
 		ImGui.SameLine(0, 4 * Em);
 		Step(">##on", _wiki.Words.Text("WIKI_MAP_SLIDER_ON", "A step on"), index + 1);
 		Step(">|##last", _wiki.Words.Text("WIKI_MAP_SLIDER_LAST", "The last step"), count - 1);
 		ImGui.SetNextItemWidth(Math.Max(60 * Em, frameWidth - (ImGui.GetCursorPosX() - rowStart)));
 		int chosen = index + 1;
-		if (ImGui.SliderInt("##step", ref chosen, 1, count, $"%d / {count}"))
+		// The moment's name on the bar where each has one, a mod's '%' written as itself.
+		string shown = named ? moment.Name.Replace("%", "%%", StringComparison.Ordinal) + $"  ·  %d / {count}" : $"%d / {count}";
+		if (ImGui.SliderInt("##step", ref chosen, 1, count, shown))
 		{
 			index = Math.Clamp(chosen - 1, 0, count - 1);
 			playing = false;
@@ -416,7 +445,129 @@ public sealed partial class CWikiWindow
 		state.Value = (index, playing, due);
 
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
-		DrawMapLegend(scene.LegendIn(ModeOf(scene)).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		ImGui.Spacing();
+	}
+
+	/// <summary>
+	/// A map switched between its moments by name (a strip laid out as <see cref="EWikiMapLayout.Switch"/>; <c>wiki.md</c>,
+	/// section 5a) - a country's land at its largest and today: over it the map's modes, where the strip names none, and a
+	/// button a moment, its name on it, the one shown marked; one frame of four fifths of the width, centred, through one
+	/// picture that shows the moment chosen; its caption under it, muted; then the legend. Which is shown is kept with the
+	/// scene, the first at first.
+	/// </summary>
+	private void DrawMapSwitch(CWikiMapScene scene, float width, EWikiMapMode? fixedMode)
+	{
+		int count = scene.Moments.Count;
+		if (_map is null || count == 0)
+		{
+			return;
+		}
+		if (ImGui.GetCursorPosY() < _floatBottom)
+		{
+			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
+			width = _fullWidth;
+		}
+		EWikiMapMode mode = fixedMode ?? ModeOf(scene);
+		StrongBox<(int Index, bool Playing, double Due)> state = _sliders.GetValue(scene, _ => new((0, false, 0)));
+		int index = Math.Clamp(state.Value.Index, 0, count - 1);
+		float frameWidth = width * 0.8f, indent = (width - frameWidth) / 2;
+		ImGui.PushID(RuntimeHelpers.GetHashCode(scene));
+		if (fixedMode is null)
+		{
+			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
+			DrawMapModes(mode);
+		}
+		// A button a moment, marked as the modes' are.
+		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
+		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(8, 2) * Em);
+		for (int i = 0; i < count; i++)
+		{
+			CWikiMapMoment each = scene.Moments[i];
+			bool on = i == index;
+			if (on)
+			{
+				ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+			}
+			if (ImGui.Button($"{(each.Name.Length > 0 ? each.Name : (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))}##moment{i}"))
+			{
+				index = i;
+			}
+			if (on)
+			{
+				ImGui.PopStyleColor();
+			}
+			if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNormal) && each.Caption.Length > 0)
+			{
+				Tooltip(each.Caption);
+			}
+			ImGui.SameLine(0, 4 * Em);
+		}
+		ImGui.NewLine();
+		ImGui.PopStyleVar();
+		ImGui.Dummy(new Vec2(0, 2 * Em));
+		CWikiMapMoment moment = scene.Moments[index];
+		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
+		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
+		Vec2 at = ImGui.GetCursorScreenPos();
+		DrawMapFrame(scene, moment, mode, size, _gameBusy(), key: scene);
+		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
+		// Its caption under it, centred, as a strip's.
+		float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(moment.Caption).X);
+		ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, size.Y + 4));
+		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
+		Coloured(Muted, moment.Caption);
+		ImGui.PopTextWrapPos();
+		ImGui.PopID();
+		state.Value = (index, false, 0);
+		ImGui.SetCursorScreenPos(new Vec2(at.X, ImGui.GetCursorScreenPos().Y + 4 * Em));
+		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		ImGui.Spacing();
+	}
+
+	/// <summary>
+	/// A strip's frames side by side in a row, as an encyclopedia's gallery (<see cref="EWikiMapLayout.Row"/>; <c>wiki.md</c>,
+	/// section 5a) - an encirclement's: over them the map's modes, where the strip names none; each frame its share of the
+	/// page's width less the gaps, 3:2, edged, drawn by the renderer as a strip's are, its caption under it, muted and
+	/// wrapped at its width; then the legend under the row.
+	/// </summary>
+	private void DrawMapRow(CWikiMapStrip strip, CWikiMapScene scene, float width)
+	{
+		if (ImGui.GetCursorPosY() < _floatBottom)
+		{
+			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
+			width = _fullWidth;
+		}
+		int count = strip.Frames.Count;
+		EWikiMapMode mode = strip.Mode ?? ModeOf(scene);
+		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
+		if (strip.Mode is null)
+		{
+			DrawMapModes(mode);
+		}
+		float gap = 10 * Em;
+		float frameWidth = (width - gap * (count - 1)) / count;
+		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
+		Vec2 origin = ImGui.GetCursorScreenPos();
+		float bottom = origin.Y + size.Y;
+		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		bool busy = _gameBusy();
+		for (int index = 0; index < count; index++)
+		{
+			CWikiMapFrame frame = strip.Frames[index];
+			var at = new Vec2(origin.X + index * (frameWidth + gap), origin.Y);
+			ImGui.SetCursorScreenPos(at);
+			DrawMapFrame(scene, frame.Moment!, mode, size, busy);
+			ImGui.GetWindowDrawList().AddRect(at, at + size, edge);
+			ImGui.SetCursorScreenPos(at + new Vec2(0, size.Y + 4));
+			ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
+			Coloured(Muted, frame.Caption);
+			ImGui.PopTextWrapPos();
+			bottom = Math.Max(bottom, ImGui.GetCursorScreenPos().Y);
+		}
+		ImGui.PopID();
+		ImGui.SetCursorScreenPos(new Vec2(origin.X, bottom + 4 * Em));
+		DrawMapLegend(scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), width);
 		ImGui.Spacing();
 	}
 }

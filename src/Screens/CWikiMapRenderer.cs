@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
-using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Map;
@@ -13,17 +15,28 @@ namespace OpenHOI3.Screens;
 /// The Wiki window's map renderer (<c>docs/mechanics/wiki.md</c>, section 5a): a moment of a scene, any page's, drawn
 /// off-screen at its block's size on the screen in the mode chosen - through the map's own surface where the install has
 /// one (<see cref="CWikiMapMirror"/>), else flat over the province ids (<see cref="CWikiMapCanvas"/>) - a picture a moment
-/// shown, let go once it has not been shown for a while. Nothing in it is a pocket's or any other page's: a scene's fills
-/// and borders go through the colouring, its overlays through <see cref="CWikiMapOverlay"/>. It reads the scene, the map
-/// and the surface, never the game, and still draws only while no hours run, keeping the last picture while they do; one
-/// picture is drawn anew a frame.
+/// shown. A picture is kept for as long as the page it is on is shown, in sight or not, and stripped once drawn of what it
+/// drew with; let go as its page is left, a page in another tab keeping its pictures within <see cref="KeptBytes"/>. Nothing
+/// in it is a pocket's or any other page's: a scene's fills and borders go through the colouring, its overlays through
+/// <see cref="CWikiMapOverlay"/>. It reads the scene, the map and the surface, never the game, and still draws only while
+/// no hours run, keeping the last picture while they do; one picture is drawn anew a frame.
 /// </summary>
 public sealed partial class CWikiMapRenderer : Node
 {
 	private const string ShaderPath = "res://src/Screens/WikiMap.gdshader";
 
-	/// <summary>Frames a picture is kept without being shown: ten seconds or so.</summary>
-	private const ulong KeptFrames = 600;
+	/// <summary>How long a picture of no page's - a card's - is kept without being shown, in ms of real time.</summary>
+	private const ulong LooseMs = 10_000;
+
+	/// <summary>
+	/// How long after it was last drawn a picture is stripped of its meshes and materials, in ms of real time: long enough
+	/// for the view to have drawn; and a slider's or a switch's, which a reader steps through, long enough for a caption to
+	/// be read before the next step - taking a world's meshes again costs a tenth to a fifth of a second.
+	/// </summary>
+	private const ulong StripAfterMs = 2_000, SteppedStripAfterMs = 20_000;
+
+	/// <summary>How much the pictures of the pages in other tabs may hold, the most lately shown kept first: 256 MB.</summary>
+	public const long KeptBytes = 256L * 1024 * 1024;
 
 	/// <summary>The map the scenes are of: its provinces, which never change.</summary>
 	public CMap? Map { get; set; }
@@ -40,12 +53,36 @@ public sealed partial class CWikiMapRenderer : Node
 	/// <summary>The window's scale, which the overlays' counters and words are sized by.</summary>
 	public float Em { get; set; } = 1f;
 
+	/// <summary>A picture kept: the page it is on, the view it shows, and when it was last shown and drawn, in ms.</summary>
+	private sealed class Kept
+	{
+		public required IWikiMapPicture Picture { get; init; }
+		public required CWikiMapView View { get; init; }
+		public object? Owner { get; set; }
+		public ulong ShownMs { get; set; }
+		public ulong DrawnMs { get; set; }
+		public bool Stripped { get; set; }
+
+		/// <summary>Whether it is stepped through - a slider's or a switch's one picture, kept by its scene.</summary>
+		public bool Stepped { get; init; }
+	}
+
 	/// <summary>Each picture's overlays, drawn into its view with it.</summary>
 	private readonly Dictionary<IWikiMapPicture, CWikiMapOverlay> _overlays = new();
 
 	private Shader? _shader;
-	private readonly ConditionalWeakTable<CWikiMapScene, CWikiMapRaster> _rasters = new();
-	private readonly Dictionary<object, IWikiMapPicture> _pictures = new();
+	private readonly Dictionary<object, Kept> _pictures = new();
+
+	/// <summary>
+	/// Each view's province raster and the edges between its provinces, cut once a view - a war's infobox and its fronts
+	/// share one - on a thread of their own, from the map alone; let go once no picture shows the view.
+	/// </summary>
+	private readonly Dictionary<CWikiMapView, Task<CWikiMapRaster>> _rasters = new();
+	private readonly Dictionary<CWikiMapView, Task<CWikiVideoEdges>> _edges = new();
+
+	/// <summary>The page the window shows, and those its tabs hold: what the pictures are kept by (<see cref="Keep"/>).</summary>
+	private object? _shownPage;
+	private readonly HashSet<object> _openPages = new(ReferenceEqualityComparer.Instance);
 
 	/// <summary>The frame a picture was last drawn anew on: one a frame, so that three maps shown at once do not stall one frame.</summary>
 	private ulong _drewOn = ulong.MaxValue;
@@ -59,68 +96,118 @@ public sealed partial class CWikiMapRenderer : Node
 	/// <summary>Whether each picture drawn and let go is written to the log, with how long it took: under <c>--perf=</c>.</summary>
 	private bool _log;
 
+	/// <summary>When a picture was last stripped and how long it took, for the log: the frame after it frees its nodes.</summary>
+	private ulong _strippedAt;
+	private double _stripTook;
+
+	/// <summary>
+	/// The pages the window holds, told each frame: the one shown, whose pictures are all kept, in sight or not - none while
+	/// the window is shut - and those of its tabs, whose pictures are kept within <see cref="KeptBytes"/>. A picture of any
+	/// other page is let go.
+	/// </summary>
+	public void Keep(object? shown, IEnumerable<object?> open)
+	{
+		_shownPage = shown;
+		_openPages.Clear();
+		foreach (object? page in open)
+		{
+			if (page is not null)
+			{
+				_openPages.Add(page);
+			}
+		}
+	}
+
 	/// <summary>
 	/// The picture of a moment of a scene in a mode at a size, drawn anew where anything it shows has changed - or, while
 	/// the game runs hours or another picture was drawn anew this frame, the last one drawn as it stands; null where none
 	/// has been drawn yet. A picture is kept for each moment, or for each <paramref name="key"/> where one is given: a
-	/// slider's one picture, which shows the moment chosen, drawn anew at each step - not one a moment of hundreds.
+	/// slider's one picture, which shows the moment chosen, drawn anew at each step - not one a moment of hundreds. It is
+	/// kept with <paramref name="owner"/>, the page it is on (<see cref="Keep"/>); one of no page is let go when it has not
+	/// been shown for a while.
 	/// </summary>
-	public IWikiMapPicture? Draw(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size, bool busy, object? key = null)
+	public IWikiMapPicture? Draw(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size, bool busy, object? key = null,
+		object? owner = null)
 	{
 		if (Map is not { } map || scene.View.Width <= 0 || scene.View.Height <= 0)
 		{
 			return null;
 		}
 		ulong now = Engine.GetProcessFrames();
-		if (_pictures.TryGetValue(key ??= moment, out IWikiMapPicture? picture) && !picture.Alive)
+		ulong ms = Time.GetTicksMsec();
+		if (_pictures.TryGetValue(key ??= moment, out Kept? kept) && !kept.Picture.Alive)
 		{
 			// Its surface given back - a game left - so made anew through the one there is now.
-			Free(picture);
+			Free(kept.Picture);
 			_pictures.Remove(key);
-			picture = null;
+			kept = null;
 		}
-		if (picture is null)
+		if (kept is null)
 		{
 			if (busy || _drewOn == now)
 			{
 				_waitedOn = now;
 				return null;
 			}
+			IWikiMapPicture made;
 			if (Surface() is { } surface)
 			{
-				picture = new CWikiMapMirror(surface.Mirror(this), map, scene.View);
+				made = new CWikiMapMirror(surface.Mirror(this), map, scene.View);
+			}
+			else if (Raster(scene.View) is { IsCompleted: true } raster)
+			{
+				if (!raster.IsCompletedSuccessfully)
+				{
+					return null;
+				}
+				_shader ??= GD.Load<Shader>(ShaderPath);
+				made = new CWikiMapCanvas(this, _shader, raster.Result);
 			}
 			else
 			{
-				_shader ??= GD.Load<Shader>(ShaderPath);
-				CWikiMapRaster raster = _rasters.GetValue(scene, s => CWikiMapRaster.Of(map.ProvinceAt, s.View));
-				picture = new CWikiMapCanvas(this, _shader, raster);
+				// Its raster still being cut beside the frames.
+				_waitedOn = now;
+				return null;
 			}
-			_pictures[key] = picture;
+			_pictures[key] = kept = new Kept { Picture = made, View = scene.View, Stepped = key is CWikiMapScene };
 		}
+		IWikiMapPicture picture = kept.Picture;
+		kept.Owner = owner ?? kept.Owner;
+		kept.ShownMs = ms;
 		picture.LastShown = now;
 		if (!busy && _drewOn != now && picture.Owes(moment, mode, size))
 		{
-			long started = System.Diagnostics.Stopwatch.GetTimestamp();
-			picture.Show(scene, moment, mode, size);
-			if (picture.Drawn)
+			// The factions' wash waits for the view's raster and edges, cut beside the frames.
+			bool washed = Washed(picture, mode);
+			if (washed && !(Raster(scene.View).IsCompleted && Edges(scene.View).IsCompleted))
 			{
-				_drewOn = now;
-				// The factions' look of a video, over the land and under the overlays.
-				Wash(picture, scene, moment, mode, new Vector2(size.X, size.Y));
-				// Its overlays, into its view, drawn with it.
-				if (!_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay))
+				_waitedOn = now;
+			}
+			else
+			{
+				long started = Stopwatch.GetTimestamp();
+				picture.Show(scene, moment, mode, size);
+				if (picture.Drawn)
 				{
-					overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture };
-					picture.Canvas.AddChild(overlay);
-					_overlays[picture] = overlay;
-				}
-				picture.Canvas.MoveChild(overlay, -1);
-				overlay.Show(scene, moment, picture.Visible, new Vector2(size.X, size.Y), Em);
-				if (_log)
-				{
-					GD.Print($"Wiki map: drawn in {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms (at {Time.GetTicksMsec()} ms), "
-						+ $"view {scene.View.Width}x{scene.View.Height}, picture {size.X}x{size.Y}, {mode}; {_pictures.Count} pictures kept");
+					_drewOn = now;
+					kept.DrawnMs = ms;
+					kept.Stripped = false;
+					// The factions' look of a video, over the land and under the overlays.
+					Wash(kept, scene, moment, mode, size);
+					// Its overlays, into its view, drawn with it.
+					if (!_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay))
+					{
+						overlay = new CWikiMapOverlay { Counters = Counters, Picture = Picture };
+						picture.Canvas.AddChild(overlay);
+						_overlays[picture] = overlay;
+					}
+					picture.Canvas.MoveChild(overlay, -1);
+					overlay.Show(scene, moment, picture.Visible, new Vector2(size.X, size.Y), Em);
+					if (_log)
+					{
+						GD.Print($"Wiki map: drawn in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms (at {Time.GetTicksMsec()} ms), "
+							+ $"view {scene.View.Width}x{scene.View.Height}, picture {size.X}x{size.Y}, {mode}; {_pictures.Count} pictures kept");
+					}
 				}
 			}
 		}
@@ -140,31 +227,100 @@ public sealed partial class CWikiMapRenderer : Node
 	/// </summary>
 	public bool Waits => _waitedOn != ulong.MaxValue && Engine.GetProcessFrames() - _waitedOn <= 2;
 
+	/// <summary>
+	/// Each frame: a picture drawn a while ago stripped of what it drew with, its picture kept; a picture let go whose page
+	/// is no longer the window's or any tab's, or past the bytes the other tabs' may hold, or of no page and unseen for a
+	/// while; and a view's raster let go once no picture shows it.
+	/// </summary>
 	public override void _Process(double delta)
 	{
-		ulong now = Engine.GetProcessFrames();
-		foreach ((object key, IWikiMapPicture picture) in _pictures.Where(c => now - c.Value.LastShown > KeptFrames).ToList())
+		ulong ms = Time.GetTicksMsec();
+		if (_strippedAt > 0 && _log)
 		{
-			Free(picture);
+			GD.Print($"Wiki map: stripped in {_stripTook:0.0} ms, the frame after it {ms - _strippedAt} ms");
+			_strippedAt = 0;
+		}
+		foreach (Kept kept in _pictures.Values)
+		{
+			if (!kept.Stripped && kept.Picture.Drawn && ms - kept.DrawnMs > (kept.Stepped ? SteppedStripAfterMs : StripAfterMs))
+			{
+				long started = Stopwatch.GetTimestamp();
+				kept.Picture.Strip();
+				if (_washes.TryGetValue(kept.Picture, out var made))
+				{
+					made.Wash.Release();
+				}
+				kept.Stripped = true;
+				_stripTook = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+				_strippedAt = ms;
+			}
+		}
+		var others = new List<(object Key, Kept Kept)>();
+		var gone = new List<object>();
+		foreach ((object key, Kept kept) in _pictures)
+		{
+			if (kept.Owner is null)
+			{
+				if (ms - kept.ShownMs > LooseMs)
+				{
+					gone.Add(key);
+				}
+			}
+			else if (ReferenceEquals(kept.Owner, _shownPage))
+			{
+				continue;
+			}
+			else if (_openPages.Contains(kept.Owner))
+			{
+				others.Add((key, kept));
+			}
+			else
+			{
+				gone.Add(key);
+			}
+		}
+		long held = 0;
+		foreach ((object key, Kept kept) in others.OrderByDescending(other => other.Kept.ShownMs))
+		{
+			held += kept.Picture.Bytes;
+			if (held > KeptBytes)
+			{
+				gone.Add(key);
+			}
+		}
+		foreach (object key in gone)
+		{
+			Free(_pictures[key].Picture);
 			_pictures.Remove(key);
 			if (_log)
 			{
-				GD.Print($"Wiki map: let go (at {Time.GetTicksMsec()} ms); {_pictures.Count} pictures kept");
+				GD.Print($"Wiki map: let go (at {ms} ms); {_pictures.Count} pictures kept");
+			}
+		}
+		if (gone.Count > 0)
+		{
+			var shown = _pictures.Values.Select(kept => kept.View).ToHashSet();
+			foreach (CWikiMapView view in _rasters.Keys.Where(view => !shown.Contains(view)).ToList())
+			{
+				_rasters.Remove(view);
+				_edges.Remove(view);
 			}
 		}
 	}
 
 	public override void _ExitTree()
 	{
-		foreach (IWikiMapPicture picture in _pictures.Values)
+		foreach (Kept kept in _pictures.Values)
 		{
-			Free(picture);
+			Free(kept.Picture);
 		}
 		_pictures.Clear();
+		_rasters.Clear();
+		_edges.Clear();
 	}
 
 	/// <summary>The page of the marker under a point of a picture, in its pixels from its top left corner; none where none is.</summary>
-	public Interface.Wiki.CWikiAddress? LinkAt(IWikiMapPicture picture, Vector2 point) =>
+	public CWikiAddress? LinkAt(IWikiMapPicture picture, Vector2 point) =>
 		_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay) ? overlay.LinkAt(point) : null;
 
 	/// <summary>Lets a picture go, and its overlays with its view.</summary>
@@ -175,29 +331,66 @@ public sealed partial class CWikiMapRenderer : Node
 		picture.Free();
 	}
 
-	/// <summary>Each picture's wash and lines, where it has been drawn in the factions' mode.</summary>
-	private readonly Dictionary<IWikiMapPicture, (CWikiVideoWash Wash, CWikiVideoFronts Lines)> _washes = new();
+	/// <summary>
+	/// A view's province raster, cut on a thread of its own the first time it is asked for - the map's provinces never
+	/// change, and nothing of the game is read - and shared by every picture of the view.
+	/// </summary>
+	private Task<CWikiMapRaster> Raster(CWikiMapView view)
+	{
+		if (!_rasters.TryGetValue(view, out Task<CWikiMapRaster>? raster))
+		{
+			CMap map = Map!;
+			bool log = _log;
+			raster = Task.Run(() =>
+			{
+				long started = Stopwatch.GetTimestamp();
+				CWikiMapRaster cut = CWikiMapRaster.Of(map.ProvinceAt, view);
+				if (log)
+				{
+					GD.Print($"Wiki map: raster of {view.Width}x{view.Height} cut beside the frames in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
+				}
+				return cut;
+			});
+			_rasters[view] = raster;
+		}
+		return raster;
+	}
 
-	private readonly ConditionalWeakTable<CWikiMapScene, CWikiVideoEdges> _edges = new();
+	/// <summary>The edges between a view's provinces, worked out from its raster on a thread of their own.</summary>
+	private Task<CWikiVideoEdges> Edges(CWikiMapView view)
+	{
+		if (!_edges.TryGetValue(view, out Task<CWikiVideoEdges>? edges))
+		{
+			edges = Raster(view).ContinueWith(raster => CWikiVideoEdges.Of(raster.Result), TaskScheduler.Default);
+			_edges[view] = edges;
+		}
+		return edges;
+	}
+
+	/// <summary>Each picture's wash and lines, where it has been drawn in the factions' mode.</summary>
+	private readonly Dictionary<IWikiMapPicture, (CWikiMapWash Wash, CWikiVideoFronts Lines)> _washes = new();
+
+	/// <summary>Whether a picture in a mode is given the factions' wash: one through the map's surface, in the factions' mode.</summary>
+	private bool Washed(IWikiMapPicture picture, EWikiMapMode mode) => mode == EWikiMapMode.Factions && picture is CWikiMapMirror && Map is not null;
 
 	/// <summary>
 	/// A picture through the map's surface drawn in the factions' mode is drawn as a video of the war is
 	/// (<c>wiki.md</c>, section 5a; <c>video.md</c>, section 4): each side's colour laid nearly solid over the far map's paper,
-	/// which would leave it half lost (<see cref="CWikiVideoWash"/>), and the front and the countries' borders drawn over it,
-	/// as the far map draws no land borders (<see cref="CWikiVideoFronts"/>). In any other mode, or drawn flat, neither.
+	/// which would leave it half lost (<see cref="CWikiMapWash"/>, at the picture's size), and the front and the countries'
+	/// borders drawn over it, as the far map draws no land borders (<see cref="CWikiVideoFronts"/>). In any other mode, or
+	/// drawn flat, neither.
 	/// </summary>
-	private void Wash(IWikiMapPicture picture, CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2 size)
+	private void Wash(Kept kept, CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size)
 	{
-		bool washed = mode == EWikiMapMode.Factions && picture is CWikiMapMirror && Map is not null;
+		IWikiMapPicture picture = kept.Picture;
+		bool washed = Washed(picture, mode);
 		if (!_washes.TryGetValue(picture, out var made))
 		{
-			if (!washed)
+			if (!washed || !Raster(kept.View).IsCompletedSuccessfully || !Edges(kept.View).IsCompletedSuccessfully)
 			{
 				return;
 			}
-			CMap map = Map!;
-			CWikiMapRaster raster = _rasters.GetValue(scene, s => CWikiMapRaster.Of(map.ProvinceAt, s.View));
-			made = (new CWikiVideoWash(raster, map.IsSea), new CWikiVideoFronts(_edges.GetValue(scene, _ => CWikiVideoEdges.Of(raster))));
+			made = (new CWikiMapWash(Raster(kept.View).Result, Map!.IsSea), new CWikiVideoFronts(Edges(kept.View).Result));
 			picture.Canvas.AddChild(made.Wash);
 			picture.Canvas.AddChild(made.Lines);
 			_washes[picture] = made;
@@ -207,7 +400,7 @@ public sealed partial class CWikiMapRenderer : Node
 		{
 			CWikiMapColouring colouring = CWikiMapColouring.Of(scene, moment, mode);
 			made.Wash.Show(colouring, picture.Visible, size);
-			made.Lines.Show(colouring, picture.Visible, size);
+			made.Lines.Show(colouring, picture.Visible, new Vector2(size.X, size.Y));
 		}
 	}
 }

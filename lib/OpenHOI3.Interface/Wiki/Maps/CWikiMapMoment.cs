@@ -12,5 +12,11 @@ public sealed class CWikiMapMoment
 
 	public string Caption { get; init; } = "";
 
+	/// <summary>
+	/// Its short name, where a page steps through its moments by name - "At its start", "Germany's side at its largest",
+	/// "Today" - on a slider's bar or a switch's button (<see cref="EWikiMapLayout"/>); empty where it has none.
+	/// </summary>
+	public string Name { get; set; } = "";
+
 	public List<CWikiMapLayer> Layers { get; } = new();
 }

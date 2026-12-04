@@ -105,9 +105,12 @@ public static class CWikiPocketMap
 		return 0;
 	}
 
-	/// <summary>The strip of a pocket, or null where the Wiki has no map or the record no land of it: its scene, a frame a moment.</summary>
+	/// <summary>
+	/// The strip of a pocket, or null where the Wiki has no map or the record no land of it: its scene, a frame a moment, in a
+	/// row of small ones - its views are small, so three side by side cost little and read best.
+	/// </summary>
 	public static CWikiMapStrip? Strip(CWikiRecord r, int pocket, string trapped, string encircler, int war, bool holding) =>
-		Scene(r, pocket, trapped, encircler, war, holding) is { } scene ? CWikiMapStrip.Of(scene) : null;
+		Scene(r, pocket, trapped, encircler, war, holding) is { } scene ? CWikiMapStrip.Of(scene, EWikiMapLayout.Row) : null;
 
 	/// <summary>
 	/// The scene of a pocket (<c>wiki.md</c>, section 5a), or null where the Wiki has no map or the record no land of it: one

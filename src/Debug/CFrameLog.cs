@@ -70,7 +70,7 @@ public sealed class CFrameLog
 		double textures = Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / Mb;
 		double objects = Performance.GetMonitor(Performance.Monitor.ObjectCount);
 		double nodes = Performance.GetMonitor(Performance.Monitor.ObjectNodeCount);
-		return $"memory: managed {managed:0} MB, engine {engine:0} MB, video {video:0} MB (textures {textures:0}), {objects:0} objects, {nodes:0} nodes";
+		return $"memory: managed {managed:0} MB ({System.GC.CollectionCount(2)} full collections), engine {engine:0} MB, video {video:0} MB (textures {textures:0}), {objects:0} objects, {nodes:0} nodes";
 	}
 
 	/// <summary>The whole run's sums.</summary>

@@ -272,7 +272,8 @@ public sealed class CWikiTemplates
 		{
 			return null;
 		}
-		var shown = new CWikiMapStrip { View = found.View, Scene = found.Scene, Mode = found.Scene is null ? null : mode ?? found.Scene.Mode ?? found.Mode };
+		// Laid out as on its page: a slider's moments stepped through, a pocket's in a row.
+		var shown = new CWikiMapStrip { View = found.View, Scene = found.Scene, Mode = found.Scene is null ? null : mode ?? found.Scene.Mode ?? found.Mode, Layout = found.Layout };
 		shown.Frames.AddRange(found.Frames);
 		shown.Legend.AddRange(found.Legend);
 		return shown;

@@ -66,7 +66,8 @@ public sealed class CWikiMapMirror : IWikiMapPicture
 			return;
 		}
 		size = Clamp(size);
-		if (_size != size)
+		// A view stripped once drawn takes its meshes again: aimed as at a new size.
+		if (_size != size || _mirror.Stripped)
 		{
 			_size = size;
 			float zoom = MathF.Min((float)size.X / _view.Width, (float)size.Y / _view.Height);
@@ -145,6 +146,16 @@ public sealed class CWikiMapMirror : IWikiMapPicture
 
 	/// <summary>The colouring the land borders were last worked out for, and which provinces were alike in shade and holder in it.</summary>
 	private (CWikiMapColouring Colouring, int[] Alike)? _bordered;
+
+	/// <summary>Its meshes and materials let go once its picture stands (<see cref="CMapMirror.Strip"/>); its lookups and picture kept.</summary>
+	public void Strip() => _mirror.Strip();
+
+	/// <summary>
+	/// Its picture and depth, four bytes a pixel each; its three lookups, 1.5 MB; and while it holds them, its meshes'
+	/// materials, some 16 KB each with their instances.
+	/// </summary>
+	public long Bytes => (long)_size.X * _size.Y * 8 + (2L * CMapMirror.LookupSize * CMapMirror.LookupSize + (long)CMapMirror.BorderLookupSize * CMapMirror.BorderLookupSize) * 4
+		+ _mirror.MeshCount * 16L * 1024;
 
 	public void Free() => _mirror.Free();
 }

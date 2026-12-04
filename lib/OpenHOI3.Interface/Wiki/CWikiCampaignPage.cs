@@ -204,13 +204,14 @@ public static class CWikiCampaignPage
 
 	/// <summary>
 	/// The campaign's maps under its course (<c>wiki.md</c>, section 5a): its land at its start, at its most men and at its
-	/// end, each side's men written over its land (<see cref="CWikiCampaignMap"/>); nothing where it has none.
+	/// end, each side's men written over its land (<see cref="CWikiCampaignMap"/>), one picture stepped through by a slider
+	/// that plays; nothing where it has none.
 	/// </summary>
 	private static void AddMaps(CWikiRecord r, CWikiSection course, CWikiCampaign c)
 	{
 		if (CWikiCampaignMap.Scene(r, c) is { } scene)
 		{
-			course.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene) });
+			course.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene, EWikiMapLayout.Slider) });
 		}
 	}
 }

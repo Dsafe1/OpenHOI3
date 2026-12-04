@@ -768,6 +768,8 @@ public partial class CMapSurface : Node3D
 		RenderingServer.GlobalShaderParameterSet(SharedTime, (float)_clock);
 		_culling.Frame();
 		StepMarks();
+		// The meshes the off-screen views have let go, freed a thousand a frame.
+		FreeMirrorsLetGo();
 		// The trees shown the frame their planting is done, where the camera already wants them.
 		if (_planting is { IsCompleted: true } && !_plantingSeen)
 		{

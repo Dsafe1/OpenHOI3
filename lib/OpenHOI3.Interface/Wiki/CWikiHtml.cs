@@ -745,14 +745,23 @@ public sealed partial class CWikiHtml
 		_out.Append(svg.Length == 0 ? image : "<div class=\"mapbox\">" + image + svg + "</div>");
 	}
 
-	/// <summary>A strip's frames one under another, each with its caption, and the legend of its shades.</summary>
+	/// <summary>
+	/// A strip's frames, each with its caption, and the legend of its shades: one alone as a large picture, several as an
+	/// encyclopedia's gallery - side by side in a row, two or three, whatever the window lays them out as (a slider, a
+	/// switch), so that a saved page keeps every moment.
+	/// </summary>
 	private void MapStrip(CWikiMapStrip strip)
 	{
 		if (_mapFrame is null || strip.Frames.Count == 0)
 		{
 			return;
 		}
-		_out.Append("<div class=\"maps\">\n");
+		_out.Append(strip.Frames.Count switch
+		{
+			1 => "<div class=\"maps\">\n",
+			3 => "<div class=\"maps gallery gallery-3\">\n",
+			_ => "<div class=\"maps gallery\">\n",
+		});
 		foreach (CWikiMapFrame frame in strip.Frames)
 		{
 			_out.Append("<figure>");
@@ -998,6 +1007,11 @@ public sealed partial class CWikiHtml
 		.maps figure{width:80%;margin:0 auto 1em;text-align:center}
 		.maps img{width:100%;border:1px solid #a2a9b1;display:block}
 		.maps figcaption{color:#54595d;font-size:90%;margin-top:.2em}
+		.maps.gallery{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
+		.maps.gallery figure{flex:0 0 calc(50% - .5em);margin:0;padding:4px;box-sizing:border-box;background:#f8f9fa;border:1px solid #eaecf0}
+		.maps.gallery-3 figure{flex-basis:calc(33.3% - .5em)}
+		.maps.gallery figcaption{text-align:left;font-size:85%}
+		.maps.gallery .legend{flex-basis:100%}
 		.mapbox{position:relative}
 		.mapbox img{width:100%;display:block;border:1px solid #a2a9b1;box-sizing:border-box}
 		.mapbox svg{position:absolute;left:0;top:0;width:100%;height:100%}

@@ -132,6 +132,14 @@ public static class CWikiCampaignMap
 					2 => EWikiMapRole.TrappedSide,
 					_ => EWikiMapRole.Other,
 				}, holder => SideAt(holder, hour));
+			// Its short name, on the slider its moments are stepped through by.
+			moment.Name = stage switch
+			{
+				"start" => w.Text("WIKI_CAMPAIGN_MAP_STEP_START", "As it opened"),
+				"most" => w.Text("WIKI_CAMPAIGN_MAP_STEP_MOST", "With the most men"),
+				_ when going => w.Text("WIKI_CAMPAIGN_MAP_STEP_NOW", "As it stands"),
+				_ => w.Text("WIKI_CAMPAIGN_MAP_STEP_END", "As it ended"),
+			};
 			CWikiMapBorders borders = moment.Layers.OfType<CWikiMapBorders>().First();
 			Front(map.Neighbours, inView, borders);
 			if (counted is { } m)

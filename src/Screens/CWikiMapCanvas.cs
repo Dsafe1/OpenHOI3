@@ -97,5 +97,13 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 		Drawn = true;
 	}
 
+	/// <summary>Nothing to let go: one rectangle, its ids, lines and palette, which another moment or mode draws with again.</summary>
+	public void Strip()
+	{
+	}
+
+	/// <summary>Its picture, four bytes a pixel; its ids and lines, two bytes a texel each.</summary>
+	public long Bytes => (long)_viewport.Size.X * _viewport.Size.Y * 4 + (long)_raster.Width * _raster.Height * 4;
+
 	public void Free() => _viewport.QueueFree();
 }

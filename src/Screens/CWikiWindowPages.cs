@@ -412,6 +412,8 @@ public sealed partial class CWikiWindow
 		Frame();
 		MakeCard();
 		_video?.Draw();
+		// The maps of the page shown kept, those of the other tabs' pages within a bound, any other page's let go.
+		_mapRenderer?.Keep(_shown ? Tab.Page : null, _tabs.Select(tab => tab.Page));
 		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).
 		_queue.Want(Wanted());
 	}

@@ -525,8 +525,13 @@ internal static class CWikiCheck
 			if (block.MapStrip is { } strip)
 			{
 				// Each frame: its caption, how many provinces of each role its view holds - its moment's fills where it has one -
-				// and the view.
+				// and the view. How the window lays them out, where not one under another, and the moments' names it steps by.
 				CWikiMapView v = strip.View;
+				if (strip.Layout != EWikiMapLayout.Column)
+				{
+					string names = string.Join(" · ", strip.Frames.Select(frame => frame.Moment?.Name ?? "").Where(name => name.Length > 0));
+					text.AppendLine($"{indent}  [shown as: {strip.Layout.ToString().ToLowerInvariant()}{(names.Length > 0 ? "; steps: " + names : "")}]");
+				}
 				foreach (CWikiMapFrame frame in strip.Frames)
 				{
 					IEnumerable<EWikiMapRole> roles = frame.Roles.Values;

@@ -34,5 +34,14 @@ public interface IWikiMapPicture
 	/// <summary>Shows a moment of the scene in a mode at a size in screen pixels, drawn on the next frame where anything has changed.</summary>
 	void Show(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2I size);
 
+	/// <summary>
+	/// Lets go what it drew with once its picture stands, keeping the picture: a view of the map's surface its meshes and
+	/// materials; a flat one nothing. Drawing it again takes them again.
+	/// </summary>
+	void Strip();
+
+	/// <summary>About how much memory it holds now, in bytes: what the renderer keeps pictures within (<c>wiki.md</c>, section 5a).</summary>
+	long Bytes { get; }
+
 	void Free();
 }

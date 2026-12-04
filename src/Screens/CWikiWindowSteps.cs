@@ -37,8 +37,9 @@ public sealed partial class CWikiWindow
 	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
 	/// <c>video</c> opens the video export's dialog for the page and <c>video:region=east,from=1941-06-22</c>,
 	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
-	/// <c>shot:PATH</c> saves a picture of the screen as it stands, and <c>wait:10</c> holds the next step ten seconds of real
-	/// time - a map scrolled out of sight for a while, for <c>--perf=</c>.
+	/// <c>shot:PATH</c> saves a picture of the screen as it stands, <c>wait:10</c> holds the next step ten seconds of real
+	/// time - a map scrolled out of sight for a while, for <c>--perf=</c> - and <c>mapstep:2</c> sets the page's first map
+	/// stepped through, a slider's or a switch's, to its second moment, <c>mapstep:play</c> playing it from the first.
 	/// </summary>
 	private void Try()
 	{
@@ -164,7 +165,29 @@ public sealed partial class CWikiWindow
 			case "wait" when double.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out double seconds):
 				_tryUntil = Time.GetTicksMsec() + (ulong)Math.Max(0, seconds * 1000);
 				break;
+			case "mapstep" when Tab.Page is { } stepped && SteppedMap(stepped) is { } scene:
+				// The page's first map stepped through - a slider's or a switch's - set to a moment, from 1, or played.
+				StrongBox<(int Index, bool Playing, double Due)> state = _sliders.GetValue(scene, _ => new((0, false, 0)));
+				state.Value = rest == "play" ? (0, true, 0) : (int.TryParse(rest, out int to) ? to - 1 : 0, false, 0);
+				break;
 		}
+	}
+
+	/// <summary>The scene of a page's first map stepped through: a slider's, or a strip laid out as a slider or a switch.</summary>
+	private static CWikiMapScene? SteppedMap(CWikiPage page)
+	{
+		foreach (CWikiBlock block in page.Sections.SelectMany(section => section.Blocks))
+		{
+			if (block.MapSlider is { } slider)
+			{
+				return slider;
+			}
+			if (block.MapStrip is { Scene: { } scene, Layout: EWikiMapLayout.Slider or EWikiMapLayout.Switch })
+			{
+				return scene;
+			}
+		}
+		return null;
 	}
 
 	/// <summary>How long the page took to draw, written once over the frames <c>perf</c> asked for.</summary>

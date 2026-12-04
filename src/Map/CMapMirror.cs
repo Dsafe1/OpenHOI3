@@ -51,9 +51,12 @@ public sealed class CMapMirror
 	internal SubViewport Viewport { get; }
 
 	/// <summary>The meshes drawn, each an instance of the surface's mesh through a material of this view's.</summary>
-	internal Node3D Root { get; } = new() { Name = "Surface" };
+	internal Node3D Root { get; set; } = new() { Name = "Surface" };
 
 	internal List<ShaderMaterial> Materials { get; } = new();
+
+	/// <summary>The instances of the meshes drawn, as made, under <see cref="Root"/>.</summary>
+	internal List<MeshInstance3D> Instances { get; } = new();
 
 	/// <summary>This view's province colour lookups, its border lookup and its fog, in place of the surface's.</summary>
 	internal ImageTexture Lookup0 { get; }
@@ -63,6 +66,22 @@ public sealed class CMapMirror
 
 	/// <summary>False once let go, or once its surface has been given back: then it draws nothing again.</summary>
 	public bool Alive { get; internal set; } = true;
+
+	/// <summary>
+	/// Whether its meshes and materials have been let go once drawn (<see cref="Strip"/>): its picture stands, and drawing
+	/// it again needs an aim.
+	/// </summary>
+	public bool Stripped { get; internal set; }
+
+	/// <summary>
+	/// Lets its meshes and materials go once it has drawn, keeping its picture, its lookups and its view: a view of a whole
+	/// world holds some thousands of each, which a picture that only stands has no use for. The next <see cref="Aim"/> takes
+	/// them again.
+	/// </summary>
+	public void Strip() => Surface.StripMirror(this);
+
+	/// <summary>The meshes it draws now, each through a material of its own: none once stripped.</summary>
+	public int MeshCount => Materials.Count;
 
 	/// <summary>
 	/// Whether it can be painted whole: the junctions of the land borders are worked out on a copy of the map cache's

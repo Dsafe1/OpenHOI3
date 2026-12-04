@@ -333,6 +333,47 @@ public class WikiPageMapTests
 	}
 
 	[Fact]
+	public void A_wars_fronts_are_one_slider_its_moments_named_and_the_infobox_keeps_its_own_map()
+	{
+		CWikiRecord r = Record();
+		CWikiMapScene scene = CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", Day(10), -1)!;
+		// Each moment's short name, a side at its largest as the war began told with its start.
+		Assert.Equal(new[] { "At its start; Poland's side at its largest", "Germany's side at its largest", "As it stands" },
+			scene.Moments.Select(m => m.Name));
+		CWikiSection fronts = CWikiWarMap.Fronts(r.Words, scene)!;
+		Assert.Equal("The fronts", fronts.Heading);
+		CWikiMapStrip strip = Assert.Single(fronts.Blocks).MapStrip!;
+		// One picture stepped through by the slider, every moment still a frame - a saved page shows them all.
+		Assert.Equal(EWikiMapLayout.Slider, strip.Layout);
+		Assert.Same(scene, strip.Scene);
+		Assert.Equal(scene.Moments, strip.Frames.Select(frame => frame.Moment));
+		Assert.Equal(scene.Moments.Select(m => m.Caption), strip.Frames.Select(frame => frame.Caption));
+		// A war of one moment has no section of fronts; its infobox's map is its last moment alone.
+		var one = CWikiWarMap.Last(scene);
+		Assert.Null(CWikiWarMap.Fronts(r.Words, one));
+		Assert.Same(scene.Moments[^1], Assert.Single(one.Moments));
+		// The other dates' names: a war not seen to begin, one that ended.
+		Assert.Equal("As its first countries joined", CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", r.Began, -1)!.Moments[0].Name.Split(';')[0]);
+		Assert.Equal("As it ended", CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", Day(10), Day(45))!.Moments[^1].Name);
+	}
+
+	[Fact]
+	public void A_countrys_territory_is_one_map_switched_between_its_largest_and_today()
+	{
+		CWikiRecord r = Record();
+		(_, CWikiMapScene? poland) = CWikiCountryMap.Scenes(r, Places(), "POL");
+		Assert.Equal(new[] { "At its largest", "Today" }, poland!.Moments.Select(m => m.Name));
+		CWikiSection territory = CWikiCountryMap.Territory(r.Words, poland);
+		Assert.Equal("Territory", territory.Heading);
+		CWikiMapStrip strip = Assert.Single(territory.Blocks).MapStrip!;
+		Assert.Equal(EWikiMapLayout.Switch, strip.Layout);
+		Assert.Equal(new[] { "At its largest, 1 January 1939: three provinces", "Its land on 20 February 1939: one province" }, strip.Frames.Select(f => f.Caption));
+		// Sweden, holding nothing: its last land is named so.
+		(CWikiMapScene? sweden, _) = CWikiCountryMap.Scenes(r, Places(), "SWE");
+		Assert.Equal("Its last land", sweden!.Moments[0].Name);
+	}
+
+	[Fact]
 	public void A_layer_of_changes_is_cut_at_an_hour_and_applied_in_order()
 	{
 		var changes = new CWikiMapChanges();

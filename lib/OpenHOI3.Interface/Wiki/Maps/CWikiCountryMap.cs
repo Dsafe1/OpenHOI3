@@ -6,8 +6,8 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// A country's land on maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): in its infobox, the land it holds today -
-/// or its last, for one that holds none - as an encyclopedia's location map; and, where it once held more, a strip of its
-/// land at its largest beside today's. Its land is the page's subject, red; the rest shaded by each holder's side toward it
+/// or its last, for one that holds none - as an encyclopedia's location map; and, where it once held more, one map
+/// switched between its land at its largest and today's. Its land is the page's subject, red; the rest shaded by each holder's side toward it
 /// then. Each count of provinces is exact, every change of hands being told (<see cref="CWikiMapExtent"/>). A map shows the
 /// main body of its land - that about its capital, or its largest piece - where its land lies scattered over the world; its
 /// count is of all of it.
@@ -25,10 +25,16 @@ public static class CWikiCountryMap
 		page.InfoboxMap = infobox;
 		if (largest is not null)
 		{
-			var section = new CWikiSection(r.Words.Text("WIKI_SECTION_TERRITORY", "Territory"));
-			section.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(largest) });
-			page.Sections.Add(section);
+			page.Sections.Add(Territory(r.Words, largest));
 		}
+	}
+
+	/// <summary>The section of its land at its largest and today: one picture switched between the two by name (<c>wiki.md</c>, section 5a).</summary>
+	public static CWikiSection Territory(CWikiWords w, CWikiMapScene largest)
+	{
+		var section = new CWikiSection(w.Text("WIKI_SECTION_TERRITORY", "Territory"));
+		section.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(largest, EWikiMapLayout.Switch) });
+		return section;
 	}
 
 	/// <summary>A country's land provinces at an hour, each its holder then.</summary>
@@ -103,7 +109,10 @@ public static class CWikiCountryMap
 			? w.Text("WIKI_COUNTRY_MAP_NOW", "Its land on $DATE$: $N$", ("DATE", w.Date(lastHour)), ("N", Provinces(last.Count)))
 			: w.Text("WIKI_COUNTRY_MAP_LAST", "Its last land, $DATE$: $N$", ("DATE", w.Date(lastHour)), ("N", Provinces(last.Count)));
 
-		CWikiMapScene? Scene(IEnumerable<int> body, params (string Caption, long Hour)[] moments)
+		// Each moment's short name, for the switch between them: "At its largest", "Today".
+		string lastName = holding ? w.Text("WIKI_COUNTRY_MAP_STEP_NOW", "Today") : w.Text("WIKI_COUNTRY_MAP_STEP_LAST", "Its last land");
+
+		CWikiMapScene? Scene(IEnumerable<int> body, params (string Caption, string Name, long Hour)[] moments)
 		{
 			CWikiMapView view = places.View(body.Where(places.Drawn));
 			if (view.Width == 0)
@@ -112,9 +121,11 @@ public static class CWikiCountryMap
 			}
 			var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Political };
 			List<int> inView = places.InView(view);
-			foreach ((string caption, long hour) in moments)
+			foreach ((string caption, string shortName, long hour) in moments)
 			{
-				scene.Moments.Add(CWikiMapLand.Moment(r, places, inView, caption, hour, alignment.Side, Shade));
+				CWikiMapMoment moment = CWikiMapLand.Moment(r, places, inView, caption, hour, alignment.Side, Shade);
+				moment.Name = shortName;
+				scene.Moments.Add(moment);
 			}
 			string name = r.Country(tag);
 			scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), w.Text("WIKI_MAP_KEY_OWN_SIDE", "$C$ and allies", ("C", name))));
@@ -125,15 +136,16 @@ public static class CWikiCountryMap
 			return scene;
 		}
 
-		CWikiMapScene? infobox = Scene(Body(places, last, capital), (lastCaption, lastHour));
+		CWikiMapScene? infobox = Scene(Body(places, last, capital), (lastCaption, lastName, lastHour));
 		// At its largest, beside its last, where it once held more than it does at the end.
 		CWikiMapScene? largest = null;
 		if (extent.Largest > last.Count)
 		{
 			List<int> most = LandAt(r, tag, extent.LargestAt);
 			largest = Scene(Body(places, most, capital).Concat(Body(places, last, capital)),
-				(w.Text("WIKI_COUNTRY_MAP_LARGEST", "At its largest, $DATE$: $N$", ("DATE", w.Date(extent.LargestAt)), ("N", Provinces(most.Count))), extent.LargestAt),
-				(lastCaption, lastHour));
+				(w.Text("WIKI_COUNTRY_MAP_LARGEST", "At its largest, $DATE$: $N$", ("DATE", w.Date(extent.LargestAt)), ("N", Provinces(most.Count))),
+					w.Text("WIKI_COUNTRY_MAP_STEP_LARGEST", "At its largest"), extent.LargestAt),
+				(lastCaption, lastName, lastHour));
 		}
 		return (infobox, largest);
 	}

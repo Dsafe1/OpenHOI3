@@ -8,8 +8,8 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 /// <summary>
 /// A war's fronts on maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): each side's land shaded - a country's while it
 /// was in the war on that side (<see cref="CWikiRecord.WarSpans"/>) - and the front stressed where the two sides' land
-/// meets, at its start, at each side's largest and at its end or today; a strip of them in a section, the last in the
-/// infobox. The view is about where it was fought: the provinces that passed between its sides while it was fought and
+/// meets, at its start, at each side's largest and at its end or today; a slider through them in a section, each named, the
+/// last in the infobox. The view is about where it was fought: the provinces that passed between its sides while it was fought and
 /// its land battles' provinces. A side's count of provinces is of all its land, exact (<see cref="CWikiMapExtent"/>).
 /// </summary>
 public static class CWikiWarMap
@@ -22,12 +22,25 @@ public static class CWikiWarMap
 			return;
 		}
 		page.InfoboxMap = Last(scene);
-		if (scene.Moments.Count > 1)
+		if (Fronts(r.Words, scene) is { } section)
 		{
-			var section = new CWikiSection(r.Words.Text("WIKI_SECTION_FRONTS", "The fronts"));
-			section.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene) });
 			page.Sections.Add(section);
 		}
+	}
+
+	/// <summary>
+	/// The section of the fronts, where the war has more than one moment: one picture stepped through by the slider, each
+	/// moment named on it, not a column of world-sized pictures held at once (<c>wiki.md</c>, section 5a).
+	/// </summary>
+	public static CWikiSection? Fronts(CWikiWords w, CWikiMapScene scene)
+	{
+		if (scene.Moments.Count < 2)
+		{
+			return null;
+		}
+		var section = new CWikiSection(w.Text("WIKI_SECTION_FRONTS", "The fronts"));
+		section.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene, EWikiMapLayout.Slider) });
+		return section;
 	}
 
 	/// <summary>A scene of its last moment alone, its view, sides, colours and legend the scene's.</summary>
@@ -220,15 +233,19 @@ public static class CWikiWarMap
 		foreach (long hour in hours)
 		{
 			var parts = new List<string>();
+			// Its short name, for the slider the fronts are stepped through by: "At its start", "Germany's side at its largest".
+			var names = new List<string>();
 			if (hour == begun)
 			{
 				parts.Add(joined ? w.Text("WIKI_WAR_MAP_JOINED", "As its first countries joined, $DATE$", ("DATE", w.Date(hour)))
 					: w.Text("WIKI_WAR_MAP_START", "At its start, $DATE$", ("DATE", w.Date(hour))));
+				names.Add(joined ? w.Text("WIKI_WAR_MAP_STEP_JOINED", "As its first countries joined") : w.Text("WIKI_WAR_MAP_STEP_START", "At its start"));
 			}
 			else if (hour == last)
 			{
 				parts.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(hour)))
 					: w.Text("WIKI_WAR_MAP_NOW", "As it stands, $DATE$", ("DATE", w.Date(hour))));
+				names.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_STEP_END", "As it ended") : w.Text("WIKI_WAR_MAP_STEP_NOW", "As it stands"));
 			}
 			for (int side = 1; side <= 2; side++)
 			{
@@ -238,9 +255,11 @@ public static class CWikiWarMap
 					parts.Add(parts.Count == 0
 						? w.Text("WIKI_WAR_MAP_LARGEST", "$SIDE$ at its largest, $DATE$: $N$", ("SIDE", name), ("DATE", w.Date(hour)), ("N", Provinces(largest[side].Count)))
 						: w.Text("WIKI_WAR_MAP_ALSO_LARGEST", "$SIDE$ at its largest: $N$", ("SIDE", name), ("N", Provinces(largest[side].Count))));
+					names.Add(w.Text("WIKI_WAR_MAP_STEP_LARGEST", "$SIDE$ at its largest", ("SIDE", name)));
 				}
 			}
 			CWikiMapMoment moment = CWikiMapLand.Moment(r, places, inView, string.Join("; ", parts), hour, Side);
+			moment.Name = string.Join("; ", names);
 			CWikiMapLand.StressFronts(moment.Layers.OfType<CWikiMapBorders>().Single(), places);
 			scene.Moments.Add(moment);
 		}

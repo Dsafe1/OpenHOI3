@@ -38,7 +38,10 @@ public sealed class CWikiMapRaster
 	{
 		int width = Math.Max(0, view.Width), height = Math.Max(0, view.Height);
 		var ids = new int[width * height];
-		var seen = new SortedSet<int>();
+		// The provinces seen marked by id, not kept in a sorted set: a world's view is seven million texels, which a tree
+		// took a third of a second over. A negative id, which no map gives, is kept apart.
+		var seen = new bool[4096];
+		SortedSet<int>? negative = null;
 		for (int y = 0; y < height; y++)
 		{
 			int row = view.Y + view.Height - 1 - y;
@@ -46,10 +49,30 @@ public sealed class CWikiMapRaster
 			{
 				int id = provinceAt(view.X + x, row);
 				ids[y * width + x] = id;
-				seen.Add(id);
+				if ((uint)id < (uint)seen.Length)
+				{
+					seen[id] = true;
+				}
+				else if (id >= 0)
+				{
+					Array.Resize(ref seen, Math.Max(id + 1, seen.Length * 2));
+					seen[id] = true;
+				}
+				else
+				{
+					(negative ??= new SortedSet<int>()).Add(id);
+				}
 			}
 		}
-		return new CWikiMapRaster(view, ids, new List<int>(seen));
+		var provinces = negative is null ? new List<int>() : new List<int>(negative);
+		for (int id = 0; id < seen.Length; id++)
+		{
+			if (seen[id])
+			{
+				provinces.Add(id);
+			}
+		}
+		return new CWikiMapRaster(view, ids, provinces);
 	}
 
 	/// <summary>The ids as two bytes a texel, the low first: red + 256 * green, as the flat map's province texture.</summary>
