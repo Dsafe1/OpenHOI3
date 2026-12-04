@@ -202,8 +202,8 @@ public static class CWikiRecordsPage
 	}
 
 	/// <summary>Whether a country is gone, annexed: as <see cref="Gone(CWikiRecord, char, int)"/> for a country.</summary>
-	public static bool Gone(CWikiRecord r, string tag) => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is { } country
-		&& CWikiOffices.Ended(r, country, r.Record.Texts.Find(tag)) >= 0;
+	public static bool Gone(CWikiRecord r, string tag) => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is not null
+		&& CWikiLifetime.Ended(r, tag) >= 0;
 
 	/// <summary>A unit's country: the last the record told it passing to, else the one it was made for.</summary>
 	public static string UnitCountry(CWikiRecord r, int unit)
