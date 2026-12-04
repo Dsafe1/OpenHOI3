@@ -264,8 +264,15 @@ public sealed partial class CWikiVideoExport : Node
 				{
 					if (readback is not null)
 					{
-						await CopiesBack(readback, tree);
+						bool back = await CopiesBack(readback, tree);
+						string? lostCopy = readback.Failure;
 						readback = null;
+						// Copies that never came back: no frame after them, the film stops where they are missing.
+						if (!back && !Stop() || lostCopy is not null)
+						{
+							Failure ??= lostCopy ?? CopiesLost;
+							break;
+						}
 					}
 					if (Stop())
 					{
@@ -295,8 +302,8 @@ public sealed partial class CWikiVideoExport : Node
 			// closed and the picture let go.
 			if (readback is not null)
 			{
-				await CopiesBack(readback, tree);
-				Failure ??= readback.Failure;
+				bool back = await CopiesBack(readback, tree);
+				Failure ??= readback.Failure ?? (back || _left ? null : CopiesLost);
 			}
 		}
 		finally
@@ -335,20 +342,31 @@ public sealed partial class CWikiVideoExport : Node
 		return written;
 	}
 
+	/// <summary>Why a making stopped whose copies from the GPU did not all come back.</summary>
+	private const string CopiesLost = "frames copied back from the GPU did not come back within 600 frames";
+
 	/// <summary>
 	/// Frames drawn until the copies asked of the GPU have come back and been handed to the writer - a few frames' worth, ten
-	/// seconds at most - or the game is left, which lets the picture go and the writer take no more.
+	/// seconds at most - or the game is left, which lets the picture go and the writer take no more. True where all came
+	/// back; else those still to come are dropped (<see cref="CWikiVideoReadback.Drop"/>), so that none reaches the film
+	/// after a frame read back since, and the making stops.
 	/// </summary>
-	private async Task CopiesBack(CWikiVideoReadback readback, SceneTree tree)
+	private async Task<bool> CopiesBack(CWikiVideoReadback readback, SceneTree tree)
 	{
 		for (int tries = 0; readback.Copying > 0 && tries < 600; tries++)
 		{
 			await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			if (_left || !IsInstanceValid(this) || !IsInsideTree())
 			{
-				return;
+				break;
 			}
 		}
+		if (readback.Copying == 0)
+		{
+			return true;
+		}
+		readback.Drop();
+		return false;
 	}
 
 	/// <summary>

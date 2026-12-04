@@ -189,7 +189,9 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
   is eight-bit RGBA at the film's size, each frame is copied back with `RenderingDevice.TextureGetDataAsync` as soon as it
   is drawn - the copy ordered before anything drawn into the texture after it - and handed to the writer when it comes,
   a few frames later and in order, while the next frames are drawn; those still coming are waited for before the film is
-  closed, cancelled or not. Otherwise - the compatibility renderer - `Texture.GetImage`, which waits for the GPU to
+  closed, cancelled or not. The wait is 600 frames at most: copies still not back then are dropped as they come and the
+  making fails, the film ending at the last frame in order - never a late frame after a newer one (until 4 December 2026
+  a late copy was still handed over). Otherwise - the compatibility renderer - `Texture.GetImage`, which waits for the GPU to
   finish everything it was given, as every frame once did.
 - **The land borders kept on a quiet day** (`CWikiMapMirror.Border`): the mirror's border lookup hangs only on which
   provinces are alike in shade and holder and on the pairs stressed (`CWikiMapColouring.LinesAsIn`); a day on which

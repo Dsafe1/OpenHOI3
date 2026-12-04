@@ -53,6 +53,14 @@ public sealed class CWikiVideoReadback
 	/// <summary>Why a copy came back unusable, or null.</summary>
 	public string? Failure { get; private set; }
 
+	private volatile bool _dropped;
+
+	/// <summary>
+	/// Hands no copy to the writer from now on, those still to come let go as they come: for a making that gave up waiting
+	/// for them, so that no late frame reaches the film after a newer one.
+	/// </summary>
+	public void Drop() => _dropped = true;
+
 	/// <summary>
 	/// The picture as it was last drawn copied back as frame <paramref name="number"/>, and handed to the writer when it
 	/// comes; false where the copy could not be asked for, and nothing is handed over.
@@ -75,6 +83,10 @@ public sealed class CWikiVideoReadback
 	{
 		try
 		{
+			if (_dropped)
+			{
+				return;
+			}
 			if (data.Length != _size.X * _size.Y * 4)
 			{
 				Failure ??= $"frame {number} came back as {data.Length} bytes, not {_size.X * _size.Y * 4}";
