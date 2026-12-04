@@ -151,12 +151,14 @@ public static class CPeace
 		(CCountryTag attacking, CCountryTag defending) = Parties(war, actor.Tag, recipient.Tag);
 		// Read by an enhanced game's playthrough record alone: how the war was left and the land changed owner.
 		using var settling = state.Playthrough.Settling(state, Playthrough.ESettlement.Peace, attacking, defending);
+		int told = state.Playthrough.Pacts.PeaceMaking(state);
 		var transfers = DefendersLose(state, war, attacking);
 		transfers.AddRange(AttackersLose(state, war, defending));
 		foreach (CPeaceTransfer transfer in transfers)
 		{
 			CProvinceHands.ChangeOwner(state, state.Province(transfer.Province), transfer.Gainer, consequences: true);
 		}
+		state.Playthrough.Pacts.PeaceMade(state, war, actor.Tag, recipient.Tag, told);
 		var attackers = new List<CCountryTag>(war.Attackers);
 		var defenders = new List<CCountryTag>(war.Defenders);
 		if (attackers.Count > 0)

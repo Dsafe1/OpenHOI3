@@ -42,13 +42,19 @@ public sealed class CPlaythroughOpenHour
 	/// <summary>Nothing to keep: the game now is the next hour's baseline.</summary>
 	public bool IsEmpty => NewUnits.Count == 0 && Units.Count == 0 && RemovedTold.Count == 0 && NewBrigades.Count == 0
 		&& Brigades.Count == 0 && Wars < 0 && WarSides.Count == 0 && UnseenSunk == 0 && Missions.Count == 0
-		&& RemovedBrigadesTold.Count == 0;
+		&& RemovedBrigadesTold.Count == 0 && Pacts.Count == 0;
 
 	/// <summary>
 	/// The brigades whose leaving was told as they left since the last look (<c>brigade_removed</c>), so not told again
 	/// at the next as gone unexplained (2026-12-04).
 	/// </summary>
 	public List<int> RemovedBrigadesTold { get; } = new();
+
+	/// <summary>
+	/// Each pact the last look saw that is gone now (seen), and each standing now it did not see - its kind, its two
+	/// countries and its own start (<see cref="CPlaythroughPacts"/>): told at the next hour (<c>pact</c>).
+	/// </summary>
+	public List<(EPact Kind, string Country, string Other, bool Seen, int Since)> Pacts { get; } = new();
 
 	/// <summary>
 	/// Each air unit's and fleet's order as the last look saw it - its kind (<c>EUnitOrder</c>) and province - where it

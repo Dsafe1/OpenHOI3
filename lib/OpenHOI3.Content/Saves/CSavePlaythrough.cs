@@ -287,6 +287,11 @@ public static class CSavePlaythrough
 		{
 			writer.Numbers(RemovedBrigadesToldKey, open.RemovedBrigadesTold.Select(b => (long)b));
 		}
+		if (open.Pacts.Count > 0)
+		{
+			// Each pact the last hour saw and gone since (1), or standing now and unseen (0): kind, countries, seen, start.
+			writer.Words("pacts", open.Pacts.SelectMany(p => new[] { Whole((int)p.Kind), Quote(p.Country), Quote(p.Other), p.Seen ? "1" : "0", Whole(p.Since) }));
+		}
 		writer.End();
 	}
 
@@ -362,6 +367,20 @@ public static class CSavePlaythrough
 					break;
 				case RemovedBrigadesToldKey when child.IsBlock:
 					open.RemovedBrigadesTold.AddRange(Numbers(child).Select(b => (int)b));
+					break;
+				case "pacts" when child.IsBlock:
+					for (int i = 0; i + 4 < w.Count; i += 5)
+					{
+						if (int.TryParse(w[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int kind) && System.Enum.IsDefined(typeof(EPact), kind)
+							&& int.TryParse(w[i + 4], NumberStyles.Integer, CultureInfo.InvariantCulture, out int since))
+						{
+							open.Pacts.Add(((EPact)kind, w[i + 1], w[i + 2], w[i + 3] != "0", since));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenHourKey}, a pact");
+						}
+					}
 					break;
 				default:
 					report.Unread(Key, $"{OpenHourKey}, {child.Key}");

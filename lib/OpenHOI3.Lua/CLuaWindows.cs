@@ -549,7 +549,7 @@ public sealed class CLuaWindows : IModPages
 	{
 		static string Line(string name, Type codes) => name + "\t" + string.Join(",", Enum.GetNames(codes));
 		return call.Return(string.Join("\n", Line("reason", typeof(Sim.Units.EUnitRemoval)), Line("cause", typeof(Sim.Units.ELossCause)),
-			Line("kind", typeof(Sim.Combat.ECombatKind)), Line("how", typeof(Sim.Playthrough.ESettlement))));
+			Line("kind", typeof(Sim.Combat.ECombatKind)), Line("how", typeof(Sim.Playthrough.ESettlement)), Line("pact", typeof(Sim.Playthrough.EPact))));
 	}
 
 	/// <summary>

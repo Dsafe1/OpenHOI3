@@ -39,6 +39,15 @@ public static class CWarGoalEnforcement
 	/// </summary>
 	public static bool Enforce(CGameState state, CWarGoal goal)
 	{
+		// Read by an enhanced game's playthrough record alone: the goal and what it did (war_goal).
+		var told = state.Playthrough.Pacts.Enforcing(state, goal);
+		bool madePeace = Apply(state, goal);
+		state.Playthrough.Pacts.Enforced(state, goal, told, madePeace);
+		return madePeace;
+	}
+
+	private static bool Apply(CGameState state, CWarGoal goal)
+	{
 		CCasusBelliType type = goal.Type;
 		bool madePeace = !type.HandlesPeace;
 		if (state.Country(goal.Actor) is not { } actor || state.Country(goal.Recipient) is not { } recipient)

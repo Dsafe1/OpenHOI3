@@ -103,7 +103,11 @@ public sealed class CPlaythrough
 		_capitalMoved = Table("capital_moved", "*$country *from *to");
 		_leaderCountry = Table("leader_country", "*leader *$from *$to");
 		_technologyStart = Table("technology_start", "*$country $technology level");
+		Pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
 	}
+
+	/// <summary>The pacts, looked at each hour, and what a war's end gave, told by the game (<see cref="CPlaythroughPacts"/>).</summary>
+	public CPlaythroughPacts Pacts { get; }
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
 	public CPlaythroughPockets Pockets { get; }
@@ -187,6 +191,7 @@ public sealed class CPlaythrough
 		_removedTold.Clear();
 		_reopenedHour = null;
 		Pockets.Clear();
+		Pacts.Clear();
 		_brigades.Clear();
 		NextBattle = 1;
 		ClearDealtAndMissions();
@@ -222,6 +227,7 @@ public sealed class CPlaythrough
 		LookAtBattles(state);
 		LookAtWars(state, first: false);
 		LookAtSunk(state);
+		Pacts.Hour(state);
 		if (state.Date != before)
 		{
 			LookAtLeaders(state, first: false);
@@ -256,6 +262,7 @@ public sealed class CPlaythrough
 		LookAtCountries(state, first: true);
 		TellStart(state, empty);
 		_sunkSeen = state.SunkShips.Count;
+		Pacts.Begin(state, _reopenedHour);
 		SetHourBack(state);
 		// The battles a loaded save had open keep their numbers; one not found is told as starting now.
 		foreach (CCombat combat in state.Combats)
@@ -1412,6 +1419,7 @@ public sealed class CPlaythrough
 			}
 		}
 		open.UnseenSunk = Math.Max(0, state.SunkShips.Count - _sunkSeen);
+		Pacts.Open(state, open);
 		return open;
 	}
 

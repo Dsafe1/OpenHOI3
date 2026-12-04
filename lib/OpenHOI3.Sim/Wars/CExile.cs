@@ -35,6 +35,8 @@ public static class CExile
 		{
 			return;
 		}
+		// Read by an enhanced game's playthrough record alone (exile).
+		state.Playthrough.Pacts.Exiled(state, country, entered: true);
 		country.PoolInExile[EGoods.Money] = CFixedPoint.Zero;
 		country.InExile = true;
 		country.Manpower = new CFixedPoint(country.Manpower.Raw * Kept / 1000);
@@ -114,6 +116,7 @@ public static class CExile
 		{
 			return;
 		}
+		state.Playthrough.Pacts.Exiled(state, country, entered: false);
 		ConvertPartisans(state, country);
 		country.ActingCapital = country.Capital;
 		country.InExile = false;
