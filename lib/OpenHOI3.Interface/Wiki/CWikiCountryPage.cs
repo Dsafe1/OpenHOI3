@@ -253,6 +253,8 @@ public static class CWikiCountryPage
 			government.Blocks.Add(new CWikiBlock { Table = cabinet });
 			page.Sections.Add(government);
 		}
+		CWikiCabinetPage.AddToCountry(r, page, country);
+		CWikiLaws.Add(r, page, country);
 
 		// Its wars, each a link: its side, when it joined and left, and what it lost.
 		CWikiSection? casualties = null;
@@ -349,6 +351,7 @@ public static class CWikiCountryPage
 				page.Statistics.Add(stat);
 			}
 		}
+		CWikiCountryFigures.Add(r, page, tag);
 		Chart("WIKI_STAT_IC", "Industrial capacity", "IC", monthly.Select(row => ((int)(months.Hours[row] / 24), (long)months[row, CWikiRecord.C(months, "ic")])), 0);
 		Chart("WIKI_STAT_ARMY", "Men under arms", w.Text("WIKI_CHART_MEN", "Men"), army.Select(a => ((int)(a.Hour / 24), a.Men)), 0);
 		Chart("WIKI_STAT_MANPOWER", "Manpower pool", w.Text("WIKI_CHART_MEN_AVAILABLE", "Men available"),
@@ -408,6 +411,10 @@ public static class CWikiCountryPage
 			page.Statistics.Add(casualties);
 		}
 		CWikiCountryTrivia.Add(r, page, tag);
+		if (CWikiLaws.HeldLand(r, country))
+		{
+			CWikiOfficePage.AddNavbox(r, page, country, null);
+		}
 		return page;
 	}
 

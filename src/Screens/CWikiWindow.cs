@@ -2014,6 +2014,12 @@ public sealed partial class CWikiWindow : Node
 				DrawSection(section, heading++, statistic: true);
 			}
 		}
+		// Its succession and navigation boxes, under no heading, after the trivia (CWikiPage.Footer).
+		if (page.Footer.Count > 0)
+		{
+			ImGui.Dummy(new Vec2(0, 10));
+			DrawBlocks(page.Footer, BodyWidth);
+		}
 		// Its categories, a line at its foot under a faint rule, as an encyclopedia's (CWikiPage.Categories).
 		if (page.Categories.Count > 0)
 		{
@@ -3674,4 +3680,7 @@ public sealed partial class CWikiWindow : Node
 			}
 		}
 	}
+
+	/// <summary>The mods laid over the install, each a page of the Wiki's (<c>wiki://mod/</c>): given when the window is made, after its setup.</summary>
+	public void SetLaidMods(IReadOnlyList<OpenHOI3.Content.Mods.CMod> mods) => _wiki.LaidMods = mods;
 }

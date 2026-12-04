@@ -120,4 +120,19 @@ public enum EWikiKind
 	/// <c>wiki://versus/unit-12-345</c>, <c>wiki://versus/country-GER-FRA</c>.
 	/// </summary>
 	Versus,
+
+	/// <summary>A country's post and everyone who held it, by its tag and the post's key: <c>wiki://office/GER-armament_minister</c>.</summary>
+	Office,
+
+	/// <summary>A government, from one head of government's taking office to the next's, by its tag and number: <c>wiki://cabinet/GER-2</c>.</summary>
+	Cabinet,
+
+	/// <summary>
+	/// An article on one subject across every country, by its key: <c>wiki://topic/mobilisation</c>, <c>wiki://topic/neutrals</c>,
+	/// <c>wiki://topic/production</c>.
+	/// </summary>
+	Topic,
+
+	/// <summary>A mod laid over the install, by its name as its <c>.mod</c> file gives it: <c>wiki://mod/BlackICE 15.1</c>.</summary>
+	Mod,
 }

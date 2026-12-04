@@ -225,7 +225,7 @@ public sealed class CWiki
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
 			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id) ?? CWikiListPage.Build(Categories(r), address.Id),
-			EWikiKind.Lists => CWikiListPage.Index(Categories(r)),
+			EWikiKind.Lists => CWikiModPage.AddToIndex(r, CWikiListPage.Index(Categories(r)), LaidMods),
 			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
@@ -238,6 +238,10 @@ public sealed class CWiki
 			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id),
 			EWikiKind.Records => CWikiRecordsPage.Build(r, address.Id),
 			EWikiKind.Versus => CWikiVersusPage.Build(r, address.Id),
+			EWikiKind.Office => CWikiOfficePage.Build(r, address.Id),
+			EWikiKind.Cabinet => CWikiCabinetPage.Build(r, address.Id),
+			EWikiKind.Topic => CWikiTopics.Build(r, address.Id),
+			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
 			_ => null,
 		};
 	}
@@ -471,6 +475,11 @@ public sealed class CWiki
 				Add(CWikiEventPage.Address(id), CWikiEventPage.Name(r, id), w.Text("WIKI_SEARCH_EVENT", "Event"), w.Text("WIKI_SEARCH_EVENTS", "Events"), 3,
 					CWikiRecord.DateOf(fired[0].Hour).Year.ToString(), w.Text("WIKI_COL_YEAR", "Year"));
 			}
+		}
+		// The offices, cabinets, topics and mods laid over the install.
+		foreach (var e in CWikiPoliticsSearch.Entries(r, LaidMods))
+		{
+			Add(e.Address, e.Name, e.Kind, e.Heading, e.Weight, e.Detail, e.DetailHeading);
 		}
 		// The mods' pages, which come and go with the mods' windows: asked as the search is, at this place in the order.
 		Add(CWikiAddress.Main, "", "", "", ModPagesHere);
@@ -707,4 +716,7 @@ public sealed class CWiki
 		var pool = SearchIndex(state, refresh: true).Where(e => e.Weight >= 0 && CWikiRandom.Takes(r, e.Address)).Select(e => e.Address).Distinct().ToList();
 		return pool.Count == 0 ? null : pool[random.Next(pool.Count)];
 	}
+
+	/// <summary>The mods laid over the install, in their order, each with a page of its own (<c>wiki://mod/</c>); none in the base game.</summary>
+	public IReadOnlyList<OpenHOI3.Content.Mods.CMod> LaidMods { get; set; } = Array.Empty<OpenHOI3.Content.Mods.CMod>();
 }

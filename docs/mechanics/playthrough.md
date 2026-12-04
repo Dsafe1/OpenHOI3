@@ -208,8 +208,8 @@ stockpile's goods are whole units.
 | `province_owner` | `*province *$from *$to how` | every change of owner (`CProvinceHands.ChangeOwner`), told after it is made; how: `ESettlement` |
 | `country_month` | `*$country ic manpower supplies fuel money crude_oil metal energy rare_materials unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades` | the home front in thousandths of a point - threat the one felt from `feared`, threat_posed the most any country feels from it; officers the ratio, 1000 all; the IC's shares in thousandths of the whole |
 | `party_month` | `*$country $party popularity` | each party's popularity a month, in thousandths of a point, by its ideology's name; none, no row |
-| `minister` | `*$country $post *minister` | |
-| `law` | `*$country $group $law` | |
+| `minister` | `*$country $post *minister from` | from: the minister the post was taken from, 0 for none - so that who held it as the record began is known. From 4 December 2026: an older save's rows read 0, not known |
+| `law` | `*$country $group $law $from` | from: the law it replaced, 0 for none. From 4 December 2026, an older save's 0 |
 | `technology` | `*$country $technology level` | |
 | `faction` | `*$country $from $to` | |
 | `overlord` | `*$country *$from *$to` | |
@@ -227,6 +227,7 @@ stockpile's goods are whole units.
 | `battle_factor` | `*battle side $factor unit_hours figure attack defence` | each thing the hour multiplied in on that side, by the original's name (`BM_TERRAIN`; the engine's own name for one it has none for): the unit-hours it was on a firing unit's list; its figure summed over them, in thousandths (−500 is half off); what it changed of the side's attack and of its defence, in hundredths of a shot - each unit's own step as the hour multiplied it in, in the game's order. So `brought` + every `attack` + `landing` = `fired`, each rounded on its own. From 2026-12-04 |
 | `battle_tactic` | `*battle side $tactic at round first countered skill` | each side's tactic as picked, where both sides picked: at the start of each day of fighting, and where a pick in between gave a side another; at: the hour; round: the battle's rounds by then; first 1 where that side picked first (its leader the less skilled, the attacker of two alike); countered 1 where the other side's tactic counters it, so that it adds nothing; skill: its highest ranked leader's. From 2026-12-04 |
 | `battle_day` | `*battle side at round front reserves strength organisation brigades` | each side at the start of each day of fighting (rounds 0, 24, 48...) and at the battle's end: its units on the front and in reserve, its brigades' strength and organisation summed in thousandths, its brigades. From 2026-12-04 |
+| `produced` | `*$country $type *unit *brigade` | a brigade, ship or air group a production line delivered to its country's deployment queue (`CBuildQueue`, as it delivers a unit - `CPlaythrough.Produced`), a row each, by type: what a country built, told apart from what came into service by an event or stood at the start. From 2026-12-04 |
 
 ## 4. In memory
 

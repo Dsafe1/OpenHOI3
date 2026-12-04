@@ -193,6 +193,8 @@ public static class CWikiCampaignPage
 			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
 			page.Statistics.Add(stat);
 		}
+		CWikiNavbox.AddCampaign(r, page, c);
+		CWikiNavbox.AddWar(r, page, c.War);
 		return page;
 	}
 

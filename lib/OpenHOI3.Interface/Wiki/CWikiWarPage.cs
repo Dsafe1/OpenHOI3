@@ -309,6 +309,7 @@ public static class CWikiWarPage
 		{
 			page.Statistics.Add(convoyChart);
 		}
+		CWikiNavbox.AddWar(r, page, war);
 		return page;
 	}
 

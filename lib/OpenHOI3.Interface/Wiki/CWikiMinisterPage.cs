@@ -43,6 +43,14 @@ public static class CWikiMinisterPage
 			int next = rows.FirstOrDefault(other => other > row && r.Text(ministers[other, CWikiRecord.C(ministers, "post")]) == post, -1);
 			held.Add((post, ministers.Hours[row], next >= 0 ? ministers.Hours[next] : -1));
 		}
+		// A post whose first taking was from him: he held it as the record began (the column from 4 December 2026).
+		foreach (var first in rows.GroupBy(row => r.Text(ministers[row, CWikiRecord.C(ministers, "post")])).Select(g => g.First()))
+		{
+			if (ministers[first, CWikiRecord.C(ministers, "from")] == minister.Id && minister.Id != 0)
+			{
+				held.Add((r.Text(ministers[first, CWikiRecord.C(ministers, "post")]), -1, ministers.Hours[first]));
+			}
+		}
 		// A post he holds that the record never told him taking: he held it as the record began.
 		foreach ((string post, CMinister holder) in country.Government)
 		{
@@ -164,6 +172,8 @@ public static class CWikiMinisterPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
+		CWikiArmaments.AddToMinister(r, page, country, minister);
+		CWikiSuccession.AddMinister(r, page, country, minister);
 		return page;
 	}
 
@@ -178,6 +188,11 @@ public static class CWikiMinisterPage
 		int code = r.Record.Texts.Find(country.Tag.Value);
 		var rows = ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => r.Text(ministers[row, CWikiRecord.C(ministers, "post")]) == post).ToList();
 		int at = before ? rows.LastOrDefault(row => ministers.Hours[row] < hour, -1) : rows.FirstOrDefault(row => ministers.Hours[row] >= hour, -1);
+		// Before the first taking: the one it was taken from, where the record says (from 4 December 2026).
+		if (at < 0 && before && rows.Count > 0 && ministers.Hours[rows[0]] == hour && ministers[rows[0], CWikiRecord.C(ministers, "from")] is int was and not 0)
+		{
+			return Minister(r, country.Tag.Value, was);
+		}
 		return at < 0 ? Plain("–") : Minister(r, country.Tag.Value, ministers[at, CWikiRecord.C(ministers, "minister")]);
 	}
 }

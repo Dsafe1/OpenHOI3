@@ -793,6 +793,8 @@ public partial class CSession : Node
 		_wikiView.SetMap(Map);
 		// Its bar's "Save" writes below the player's folder, as F11's pictures are (wiki.md, section 5).
 		_wikiView.UserFolder = _directories.UserFolder;
+		// Each mod laid over the install has a page (wiki.md, section 4, A mod's page).
+		_wikiView.SetLaidMods(_directories.Mods);
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
 		// A page's ask to open the Wiki is taken from the screens' Lua state only where one was made - a page drew and made
 		// it - never making one for the asking (wiki.md, section 6.3).

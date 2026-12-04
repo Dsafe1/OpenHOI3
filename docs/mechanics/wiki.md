@@ -1123,6 +1123,92 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
 ship, encirclement, country, event or politician, a commander who fought a battle, a province a battle was fought at -
 never a list, category, index or search. Pressed while hours run, it opens once they are collected.
 
+### Politics, the page's foot, and the topics (2026-12-04)
+
+The furniture an encyclopedia's politics and war pages end in, and articles on one subject across every country. Every
+figure is exact for what its words say, and the rule behind it is a note under its table.
+
+- **The page's foot** (`CWikiPage.Footer`): blocks drawn after the statistics and the trivia and before the categories, under no
+  heading and in none of the contents - the window, the saved web page and the tool's text (`=== FOOT ===`) alike.
+- **Succession boxes** (`CWikiSuccession`): a table with no headings, a row each - "Preceded by" over a name, what was
+  held in bold over its term ("Start – 9 May 1940", "3 May 1940 – present"), "Succeeded by" over a name. "Start" for one
+  in office as the record began, "Incumbent" for one who holds it still.
+  - A **politician's**: a row for each term of each post held, posts in the files' order
+    (`common/government_positions.txt`), the post a link to its office; then the box of the country's offices. A first
+    term that did not begin at the start follows a holder the record does not know ("Not recorded").
+  - A **commander's**: a row for each command his career's table counts (a stay begun at the start and ended in the
+    first week left out, `CWikiUnitPage.Passing`) - whom the unit was taken from (`unit_leader`'s `from`; "Start" for a
+    unit led as the record began, "None" for one given empty), "Commander of the …" and its term, and the next to lead
+    the unit while it served, or "Unit out of service" where it went with him at its head. Ten rows shown where there are
+    more than twelve.
+  - A **cabinet's**: the cabinets before and after it, "Government of Germany" and its term.
+- **Offices** (`CWikiOffices`, `CWikiOfficePage`), `wiki://office/GER-armament_minister`, "Armament Minister of Germany":
+  each post's terms from the record's `minister` rows, each a taking with the one it was taken from (`from`, from 4
+  December 2026). The holder as the record began is the first taking's `from`; a post that never changed hands is its
+  holder's since the start. A save recorded before keeps no `from`: there the start's holder of a post that changed hands
+  is not known and left out, a note saying so. The page: no infobox; a lead counting holders and terms and naming the
+  last ("Franz Seldte has held it since 4 January 1936."); a sortable table - number, holder, ideology, took office,
+  left office, days (from the day taken to the day left, or today; none for the start's holder, whose taking is not in
+  the record) - and for the head of government each term's cabinet. A country's posts are each a link from its page's
+  foot (*Government of Germany*: offices, cabinets), and the search finds each ("Office", the country beside it).
+  - **An Armament Minister's record** (`CWikiArmaments`, `armament_minister`): on the office's table, the country's IC
+    on the first of the first and the last month counted in each term (`country_month`) and, where the record has
+    `produced`, the brigades, ships and air groups delivered in it; on the minister's page a "Record in office"
+    paragraph a term. Told beside the term, never as the minister's doing.
+- **Cabinets** (`CWikiCabinetPage`), `wiki://cabinet/GER-2`: a term of the head of government's post, numbered in the
+  country's order. Named "Cabinet of " and the head's name as the game gives it whole - never a surname cut out of it -
+  with "(first)", "(second)" where he headed more than one. Infobox: country, formed, dissolved ("In office"), the heads
+  of state while it sat, its head, the ideologies of its members (most first), predecessor and successor. Lead: "The
+  Cabinet of Franz von Papen was the government of Germany from 1 January 1938 to 1 January 1939, with Franz von Papen
+  at its head. It sat for 365 days. Its posts changed hands once while it sat." Composition: every post's holders while
+  it sat, each with his own term. Changes: a timeline of takings while it sat ("Fritz Todt succeeded Hermann Göring as
+  Armament Minister."). In office: wars entered and left, laws adopted ("Adopted War Economy (Economic Laws), in place of
+  Basic Mobilisation."). Statistics: IC, men under arms and manpower on the first of the first and the last month counted
+  while it sat, only where there are two. The country page lists its cabinets in a table where it has had two or more;
+  one is the government its section already tells, linked from the foot.
+- **Laws** (`CWikiLaws`): a country that has held land has a *Laws* section after its government - a row a group in the
+  files' order: the law in force, since when, and those before it with the day each gave way (`law`'s `from`, from 4
+  December 2026; "not recorded" where an older save does not say).
+- **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
+  page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
+  war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
+  its campaigns; its battles, a row a year where they are more than twelve, each row the year's twelve bloodiest on land
+  in the order they began and "and N more" linking to the war's list of battles; its encirclements, the twelve largest by
+  men in the order they formed; each side's twelve commanders who led most of its battles. **The campaign's**, on a
+  campaign's and a battle's page above the war's: its battles in order, the 24 bloodiest where there are more.
+- **Topics** (`CWikiTopics`), `wiki://topic/<key>`, each a page of its own, linked from the lists' index:
+  - **Mobilisation race** (`mobilisation`): for each country that held land and stood beyond the first law of the files'
+    `economic_law`, the day it first held each later law or one after it ("Start", "–" never, "?" not known - an older
+    save's first adoption keeps no law it replaced, so the start is not known), its first war, and how many days before
+    or after it the country reached the group's `war_economy` (the base game's key; else the group's last law). Lead: how
+    many stood there from the start, the first to reach it and how many did so before going to war.
+  - **Neutral countries** (`neutrals`): of the countries that held land in a month counted, those in no war's sides, with
+    their alliance now, their neutrality in the record's first month and their last (to the nearest tenth, a half up),
+    and whether they hold land; the last still holding land never to have gone to war, or, where none is, the last to go;
+    then the day each of the others first went to war.
+  - **Production of the war** (`production`): what each country's production delivered (`produced`) - by country with
+    its alliance now and a total row, by alliance, and in the statistics by year and by type; and, for every record, what
+    came into service after its first day (`brigade_created`) - built or given - which is all a record begun before 4
+    December 2026 has.
+- **A country's figures** (`CWikiCountryFigures`), the first section of its statistics, *Beside the world*: IC, men under
+  arms (its divisions' strength in `unit_month`), manpower and national unity on the first of the record's last month
+  counted, each with its rank among the countries that held land then (ties share it: "3rd of 76, shared"), and the
+  highest and lowest (of equals, the first by name). **A mod's technical country is ranked**: BlackICE's `OMG`
+  ("BlackICE"), its manager, holds two "OMG Island" provinces at the map's foot with a capital, touches a sea zone,
+  and has no division - as Poland had none in the base game's January 1940 while it held land - so no rule the game
+  holds tells it apart from a real country, and the note says so (the user's word, 2026-12-04: leave it out only by a
+  clear rule).
+- **A mod's page** (`CWikiModPage`), `wiki://mod/<name>`: each mod laid over the install (`CWiki.LaidMods`). Its infobox
+  is its `.mod` file - descriptor, folder, archive, player's folder, dependencies, folders replaced, the engine it is
+  made for, its place where several are laid. "In its own words" holds the first paragraph of the readme in its folder, a
+  heading's marks taken off, the file named - the only description: nothing is said of a mod that it does not say. Then
+  what of it the record saw: its events fired (an event is the mod's where its file is in the mod's folder; a hidden one
+  greyed, with no link), its decisions taken (likewise; those with no `_title` - the mod's bookkeeping - one line under
+  the table, "And 412 decisions with no title, taken 30,112 times in all.", not a row of raw keys each, the user's word of
+  2026-12-04), and the brigades, ships and air groups of its unit types (a type
+  is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
+  has a section of the mods; the search finds each.
+
 ## 5. The window
 
 **Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,

@@ -550,6 +550,7 @@ public static class CWikiBattlePage
 		CWikiSkyOverBattle.Add(r, page, battle);
 		CWikiBattleGrade.Add(r, page, battle, a, f);
 		CWikiBattleTrivia.Add(r, page, battle, a, f);
+		CWikiNavbox.AddBattle(r, page, battle);
 		return page;
 	}
 

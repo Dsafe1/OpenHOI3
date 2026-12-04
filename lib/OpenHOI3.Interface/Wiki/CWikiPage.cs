@@ -96,4 +96,10 @@ public sealed class CWikiPage
 	/// Any page may add to it, through <see cref="CWikiTrivia"/>. Drawn under its own heading, as the statistics are.
 	/// </summary>
 	public List<CWikiSection> Trivia { get; } = new();
+
+	/// <summary>
+	/// What an encyclopedia puts at a page's foot, after its statistics and its trivia and before its categories, under no heading and in
+	/// none of its contents: succession boxes and navigation boxes - a war's, a campaign's - each a table or a fold of one.
+	/// </summary>
+	public List<CWikiBlock> Footer { get; } = new();
 }

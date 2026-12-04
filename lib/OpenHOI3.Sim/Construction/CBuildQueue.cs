@@ -588,6 +588,7 @@ public static class CBuildQueue
 		// Its deployment takes the number after the unit's, which the line passed over for it (buildqueue.md, section 4).
 		unit.DeploymentId = construction.UnitId + 1;
 		country.Deployments.Add(unit);
+		state.Playthrough.Produced(state, country, unit);
 
 		// A line ordered for a unit joins it where it may, and otherwise waits to be placed like any other (upgrades.md, section 4).
 		if (construction.Target != 0 && CUnitFinder.Find(state, country.Tag, construction.Target) is { } target)

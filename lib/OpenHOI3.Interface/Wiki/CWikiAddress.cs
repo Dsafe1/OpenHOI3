@@ -47,7 +47,7 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		string id = t[(slash + 1)..].Trim('/');
 		// A search's text is kept as typed, its spaces too, and the name a disambiguation or a redirect is of; one escaped as
 		// a link escapes it is read the same.
-		return new CWikiAddress(kind, kind is EWikiKind.Search or EWikiKind.Disambiguation or EWikiKind.Redirect or EWikiKind.Note ?Uri.UnescapeDataString(id).Trim() : id);
+		return new CWikiAddress(kind, kind is EWikiKind.Search or EWikiKind.Disambiguation or EWikiKind.Redirect or EWikiKind.Note or EWikiKind.Mod ? Uri.UnescapeDataString(id).Trim() : id);
 	}
 
 	/// <summary>A year's page: <c>wiki://year/1940</c>.</summary>

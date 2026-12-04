@@ -234,6 +234,12 @@ public sealed class CWikiHtml
 				Blocks(section.Blocks, box: false);
 			}
 		}
+		// The succession and navigation boxes, under no heading, after the trivia.
+		if (page.Footer.Count > 0)
+		{
+			_linked.Clear();
+			Blocks(page.Footer, box: false);
+		}
 		Categories(page);
 	}
 

@@ -268,6 +268,7 @@ public static class CWikiLeaderPage
 		AddCircumstances(r, page, id);
 		CWikiRivals.Add(r, page, 'L', id.ToString());
 		CWikiCareer.AddLeader(r, page, id);
+		CWikiSuccession.AddLeader(r, page, id);
 		return page;
 	}
 

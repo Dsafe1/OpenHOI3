@@ -157,6 +157,7 @@ public static class CWikiPocketPage
 			page.Sections.Add(section);
 		}
 		CWikiSiegePage.Hatnote(r, page, pocket);
+		CWikiNavbox.AddWar(r, page, war);
 		return page;
 	}
 

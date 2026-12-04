@@ -78,8 +78,9 @@ public sealed class CPlaythrough
 			+ " unity dissent war_exhaustion neutrality effective_neutrality threat $feared threat_posed officers"
 			+ " ic_lend_lease ic_consumer ic_production ic_supplies ic_reinforcement ic_upgrades");
 		_partyMonth = Table("party_month", "*$country $party popularity");
-		_minister = Table("minister", "*$country $post *minister");
-		_law = Table("law", "*$country $group $law");
+		// from: the one before - the minister, the law - nought where there was none (columns at the end, playthrough.md, section 3).
+		_minister = Table("minister", "*$country $post *minister from");
+		_law = Table("law", "*$country $group $law $from");
 		_technology = Table("technology", "*$country $technology level");
 		_faction = Table("faction", "*$country $from $to");
 		_overlord = Table("overlord", "*$country *$from *$to");
@@ -96,6 +97,7 @@ public sealed class CPlaythrough
 		_unitCarried = Table("unit_carried", "*unit *carrier boarded *province landing");
 		_shipHit = Table("ship_hit", "*battle *unit *ship");
 		Analysis = new CPlaythroughBattleAnalysis(Table, Texts.Of);
+		_produced = Table("produced", "*$country $type *unit *brigade");
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -863,10 +865,10 @@ public sealed class CPlaythrough
 				switch (kind)
 				{
 					case EFact.Minister:
-						_minister.Add(hour, tag, Texts.Of(key), now);
+						_minister.Add(hour, tag, Texts.Of(key), now, was);
 						break;
 					case EFact.Law:
-						_law.Add(hour, tag, Texts.Of(key), now);
+						_law.Add(hour, tag, Texts.Of(key), now, was);
 						break;
 					case EFact.Technology when now > 0:
 						_technology.Add(hour, tag, Texts.Of(key), now);
@@ -1855,4 +1857,24 @@ public sealed class CPlaythrough
 	/// <summary>The tally of the engagement of a number being fought, or null: for a page, asked while no hours run.</summary>
 	public CPlaythroughBattleAnalysis.CTally? OpenAnalysisOf(int battle) =>
 		_battles.FirstOrDefault(pair => pair.Value == battle).Key is { } combat ? Analysis.Open(combat) : null;
+
+	// ---- Production (2026-12-04) ------------------------------------------------------------------------------------
+
+	private readonly CPlaythroughTable _produced;
+
+	/// <summary>
+	/// Told by the production queue as a line delivers a unit to the deployment queue (<c>CBuildQueue</c>): every brigade,
+	/// ship or air group of it, by its type, with the unit's id and its own - so that what a country built in its factories is
+	/// told apart from what came into service by an event or stood at the start.
+	/// </summary>
+	public void Produced(CGameState state, CCountry country, CUnit unit)
+	{
+		if (_begun && IsRecording(state))
+		{
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				_produced.Add(state.TotalHours, Tag(country.Tag), Texts.Of(brigade.Type.Key), unit.Id, brigade.Id);
+			}
+		}
+	}
 }

@@ -31,7 +31,7 @@ internal static class CWikiCheck
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
-		var wiki = new CWiki(localisation.Localise) { Map = map };
+		var wiki = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods };
 		ShowLinks = args.Contains("links");
 		ShowDetails = args.Contains("details");
 		ShowAll = args.Contains("all");
@@ -298,6 +298,11 @@ internal static class CWikiCheck
 				text.AppendLine($"\n## {section.Heading}");
 				Blocks(text, section.Blocks, "");
 			}
+		}
+		if (page.Footer.Count > 0)
+		{
+			text.AppendLine("\n=== FOOT ===");
+			Blocks(text, page.Footer, "");
 		}
 		if (page.Categories.Count > 0)
 		{
