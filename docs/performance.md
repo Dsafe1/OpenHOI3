@@ -432,3 +432,35 @@ first; BlackICE with a large world - then 2, 5 and 4, in that order of gain for 
 which the hours beside the frame have largely given already. And **a profile of the game that is to be faster**, taken
 first: the two above are a few days each, one of them older than the changes of 2026-12-03, and neither is a late war
 under BlackICE, which is likely the slowest game there is.
+
+## 9. Loading a save
+
+Profiled 2026-12-04 on a BlackICE game run headless from 1936 with a quarterly save, on the user's question whether a
+load could be faster: `CSaveLoader.Load` of the 1 January 1943 save, 120 MB, took **38 s**, and the 1 January 1942 save,
+98 MB, 19.6 s - a save a fifth larger taking twice as long. Two causes held more than half of it, and both are mended
+with nothing in the game changed:
+
+- **The generator was moved on draw by draw.** A load seeds the game's generator with the save's `seed` and moves it on
+  by the save's `count` (`compatibility.md`, entry 15), and `CRandom.Skip` made every one of those draws: 1.87 billion
+  for the 1943 save, 1.08 billion for 1942, 8,315 for the start - **16 s** of the 38, and growing with every year played,
+  faster as the war spreads. Now it makes only the twists, one for each 624 draws, which leave the state the draws would
+  have; and the twist, which every draw uses too, is written with no branch and eight words at a time where the processor
+  can. The skip of the 1943 count takes 0.28 s. It cannot jump further: the original's twist tests two bits of a word
+  together (`CRandom`), which makes it no linear map, so the Mersenne Twister's jump-ahead does not hold for it. The
+  draws are those of the twist written plainly (`RandomSkipTests`, against a copy of the old code).
+- **The rules were read again for each technology.** `CTechnologyReader` asked `CRulesReader.Has` twice for every block
+  a technology gives a unit type, and each asking found, read and parsed `common/openhoi_enhanced.txt` again: **5.7 s**
+  by the profile, and the world's making - which a new game does as well - went from 9.6 s to 2.3 s once the two were
+  read once. Only an enhanced mod paid it: with no such file the asking ends at the file's not being there.
+
+After both, on the same build of everything else: the 1943 save in **9.8 s** and the 1942 save in **8.5 s**. Nothing in
+the game changes: every midnight's hash, the generator's among its parts, the same without and with the two - two days
+from that save and three of a new BlackICE game, on a build of the Wiki's branch with the same two commits. What is left,
+largest first: the save's parse into a tree (2.1 s, 2.3 GB allocated), the world's making from the install (2.3 s), the
+statistics' packing and the record's unpacking, and the countries and units. Not yet looked into.
+
+**Found on the way, not mended**: the writer puts the draws in `count` cut to 32 bits (`CSaveWriter`), so a save made
+past 2,147,483,647 draws holds a negative count, and its load moves the generator on by nothing - a game saved and loaded
+then rolls otherwise than one played on. That BlackICE game passes it during 1943 (1.87 billion on 1 January, 0.79
+billion more in 1942). The original throws `count` away, so writing it whole would cost it nothing; whether to is the
+user's word, a key of the save written otherwise (the worklist's *Loose ends*).

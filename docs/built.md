@@ -157,6 +157,10 @@ history: `git show 257ed568:CLAUDE.md`.
   province (`bombing`); an air unit's and a fleet's orders (`unit_mission`); land units boarding, getting off and landing
   on an enemy's ground (`unit_carried`); a unit's organisation and experience a month (`unit_month`) - each kept over a
   save while open; and the Wiki's unit page telling them, sections of their own - `playthrough.md`, `wiki.md`, section 4
+- A save loaded faster, 2026-12-04: the generator moved on by the save's count with its twists alone, one for each 624
+  draws, the twist itself with no branch and eight words at a time - every draw the same (`RandomSkipTests`) - and the
+  folders' rules read once by the technology reader, not again for each technology; a late BlackICE save from 38 s to
+  under 10 s, a new BlackICE game's world made in 2.3 s where it took 9.6 s - `performance.md`, section 9
 
 ## The diary
 
