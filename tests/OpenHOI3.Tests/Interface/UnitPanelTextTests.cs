@@ -457,6 +457,26 @@ public class UnitPanelTextTests
 	}
 
 	[Fact]
+	public void AHeadquartersListsTheUnitsUnderItByLevelLowestFirstEqualsAsAttached()
+	{
+		State(out CCountry country);
+		CUnit theatre = Unit(country, EUnitKind.Theatre, Berlin, Type("hq_brigade"));
+		CUnit firstWing = Unit(country, EUnitKind.Air, Berlin, Type("cag"));
+		CUnit secondWing = Unit(country, EUnitKind.Air, Berlin, Type("cag"));
+		CUnit group = Unit(country, EUnitKind.ArmyGroup, Berlin, Type("hq_brigade"));
+		CUnit division = Unit(country, EUnitKind.Division, Berlin, Infantry());
+		CUnit fleet = Unit(country, EUnitKind.Navy, Berlin, Type("carrier"));
+		CUnit army = Unit(country, EUnitKind.Army, Berlin, Type("hq_brigade"));
+		CUnit secondGroup = Unit(country, EUnitKind.ArmyGroup, Berlin, Type("hq_brigade"));
+		theatre.Children.AddRange(new[] { firstWing, group, secondWing, division, fleet, army, secondGroup });
+
+		// As the original's panel shows a theatre's: army groups, armies, corps, divisions, fleets, air - the two army
+		// groups and the two wings each in the order they are under it, and the theatre's own list left as it was.
+		Assert.Equal(new[] { group, secondGroup, army, division, fleet, firstWing, secondWing }, CUnitPanelText.Children(theatre));
+		Assert.Equal(new[] { firstWing, group, secondWing, division, fleet, army, secondGroup }, theatre.Children);
+	}
+
+	[Fact]
 	public void AFleetsListOfUnitsUnderItLeavesOutTheGroupsBasedOnItsCarriers()
 	{
 		State(out CCountry country);

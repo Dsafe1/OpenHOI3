@@ -404,6 +404,9 @@ history: `git show 257ed568:CLAUDE.md`.
   its wars - Italy's 1,657,019 as 4,741,495; a pocket's counters named and coloured by side honestly, its sides at the
   stage's hour; the paper's outbreak story naming sides as the war's map does; a country's enemies and the war
   squares' side read at the page's hour - `wiki.md`, sections 4, 5 and 5a; `playthrough.md`, section 2
+- The unit panel's units under a headquarters sorted by level, 2026-12-04: army groups, armies, corps, divisions,
+  fleets, air, each level in the order it is under the unit, as the original's insert does; they were in attach
+  order, so a theatre's wings stood above its army groups - `unitpanel.md`, section 8
 
 ## The diary
 

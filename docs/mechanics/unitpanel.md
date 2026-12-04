@@ -389,6 +389,15 @@ window is there: the groups aboard a fleet's carriers are under the fleet in the
 fleet's list of what it carries shows them instead (`transport.md`, section 12). A group under a fleet whose carrier
 sank is no longer based on it, and is listed. `confirmed`
 
+**The rows are sorted by level, lowest first**: army groups, armies, corps, divisions, fleets, air. Units of one level
+keep the order the unit holds them in, which is the order they were attached in, or the save's order after a load.
+The original builds the list through an insert. It puts each unit after the last one whose level is not above its
+own, walking back from the end, and the rows are made from the result. Nothing else is compared: not the name, not
+the strength, not the kind of division. So a theatre's wings come after its army groups, however they were attached.
+The unit's own list is left as it is. Only the panel's rows are sorted. `confirmed`, off the listing
+(`reversing/findings/FINDINGS-unitpanel.md`, section 8; read 2026-12-04, after the maintainer's screenshot of the
+OKH showed its wings above an army group). *Hardcoded*: the order and the tie rule.
+
 ## 9. A headquarters' row
 
 The window `sup_objectives`, for a corps, an army, an army group and a theatre, between

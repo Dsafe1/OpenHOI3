@@ -747,18 +747,27 @@ public static class CUnitPanelText
 	// ---- the units under it
 
 	/// <summary>
-	/// The units directly under one that the panel lists, in the order it holds them: all but an air group based on a
-	/// carrier, which its fleet's list of what it carries shows instead (unitpanel.md, section 2).
+	/// The units directly under one that the panel lists: all but an air group based on a carrier, which its fleet's
+	/// list of what it carries shows instead (unitpanel.md, section 2). They are sorted by level, lowest first: army
+	/// groups, armies, corps, divisions, fleets, air. Units of one level keep the order the unit holds them in. Each is
+	/// put in after the last one whose level is not above its own, walking back from the end, as the original's insert
+	/// does (unitpanel.md, section 8).
 	/// </summary>
 	public static IReadOnlyList<CUnit> Children(CUnit unit)
 	{
 		var shown = new List<CUnit>(unit.Children.Count);
 		foreach (CUnit child in unit.Children)
 		{
-			if (child.Kind != EUnitKind.Air || child.CarriedBy is null)
+			if (child.Kind == EUnitKind.Air && child.CarriedBy is not null)
 			{
-				shown.Add(child);
+				continue;
 			}
+			int after = shown.Count - 1;
+			while (after >= 0 && shown[after].Kind > child.Kind)
+			{
+				after--;
+			}
+			shown.Insert(after + 1, child);
 		}
 		return shown;
 	}
