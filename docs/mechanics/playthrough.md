@@ -31,7 +31,18 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   leader, and an air unit or a fleet given another order (its kind or its province; from 2026-12-03) - and every
   brigade (made, moved to another unit); the battles being fought (a battle's start, with each side's
   strength, the first hour it is seen); the wars' sides (a war's start, a country joining or leaving, a war's end - one
-  side empty); the ships sunk (`SunkShips`).
+  side empty); the ships sunk (`SunkShips`); and **every pact between two countries** (`CPlaythroughPacts`, from 4
+  December 2026; `EPact`): alliances, non-aggression pacts, guarantees, military access, embargoes, influence, alignment,
+  trade (a pair of countries sending goods one way on one route or more), lend-lease, technology shared and leave to run
+  a debt - each made or ended told at the hour it happened in, whatever made or ended it: an offer, a script's effect, a
+  declaration of war, a call to arms, an annexation, a puppet made, an exile. Set beside the hour before rather than told
+  by each of the seventy-odd places that change a pact, so that none is missed. A pact begun and ended within one hour is
+  not seen. The rows of an hour are told in a fixed order - by kind, then the two tags - so that a load tells them alike.
+  **The pacts standing as the record begins** - a new game's, or a save's recorded before pacts were kept, at its load -
+  are told then, `made` 2, with their own start where the game keeps one (`since`): the history's guarantees and
+  alliances dated as their files date them. A look reads seven of the state's lists, each country's lend-lease and
+  shares and every country's status towards every other, and sets them beside the last by key: 0.25 ms an hour on the
+  base game's 1938 save of 101 countries (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
 - **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country - from 2026-12-04) and
   every country (ministers, laws, technology levels, faction, overlord, and its capital - from 2026-12-04). A capital is
   moved by the `capital` effect, by a country losing its own (`CActingCapital`, which declares another) and by a release
@@ -169,7 +180,19 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   - **a surrender** (`CSurrender.RunDaily`), before its capitulation: to whom, in which war, the share of its cores'
     victory points occupied and its national unity;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
-    `RaiseDecisionTaken`).
+    `RaiseDecisionTaken`);
+  - **what a war's end gave** (from 4 December 2026, `CPlaythroughPacts`): **each war goal enforced**
+    (`CWarGoalEnforcement.Enforce`, at a capitulation - `war.md`, section 13): its war, actor, the country it was
+    enforced on and its type, whether the capitulation made it up - a `conquer` of the victor's where none of the war's
+    passed, a `puppet` for a vassal - which the record tells by its not being among the war's goals; whether its actor
+    made peace by it; whether the country was annexed, went into exile or was made the actor's puppet by it; the changes
+    of owner of the country's provinces while it was enforced, which are `province_owner`'s rows of that hour; and the
+    region and third country it names. **Each peace accepted** (`CPeace.Apply`): its war, who offered it, who accepted
+    and how many provinces changed owner by it - again `province_owner`'s rows of that hour, `how` Peace. **Each
+    government going into exile or coming home** (`CExile.Enter`, `CExile.Leave`), whatever sent it: a goal, a script's
+    `government_in_exile`, a liberation. A puppet made and an annexation are `overlord` and `annexed`, and each country's
+    leaving `war_side`, as before: the new rows say what brought them, and link to them by hour and country rather than
+    copy them.
 - **Why a land battle went as it did** (`CPlaythroughBattleAnalysis`, told by `CBattleTrace`; 2026-12-04): from inside
   the battle's hour, read and never changed - nothing drawn, nothing set. As each front unit fires (`CLandFire.Fire`), the
   shots it brings against the target it drew and the list the hour made for it (`landcombat.md`, section 4): each thing on
@@ -269,6 +292,10 @@ stockpile's goods are whole units.
 | `produced` | `*$country $type *unit *brigade` | a brigade, ship or air group a production line delivered to its country's deployment queue (`CBuildQueue`, as it delivers a unit - `CPlaythrough.Produced`), a row each, by type: what a country built, told apart from what came into service by an event or stood at the start. From 2026-12-04 |
 | `country_reinforced` | `*$country kind strength manpower delivered` | a month's replacements (section 2), by the paying country and the kind of unit (`EUnitKind`: 4 divisions, 5 fleets, 6 air units, 0-3 headquarters): strength brought back by reinforcement and the manpower it took, in thousandths (manpower's thousandths are men), and the strength of the units production delivered, a line building a brigade again as another type left out. Written at the month's turn, a row the month before's; a divisions' row of noughts for a country holding land that put nothing back. Strength in the unit `losses` is in, so that the two set beside each other say whether a country kept up. From 2026-12-04 |
 | `brigade_removed` | `*brigade unit reason` | a brigade, ship or air wing leaving the game (section 2): the unit it was in, and why (`EUnitRemoval`: its unit's reason where it went with its unit; script, upgraded or passenger lost where it went alone; 0 told nowhere). A ship on the list of the sunk has none - `ship_sunk` tells it. From 2026-12-04 |
+| `pact` | `*$country *$other pact made since` | a pact made (1) or ended (0) at the hour's look, or standing as the record began keeping pacts (2) (section 2); pact: `EPact` - 0 alliance, 1 non-aggression pact, 2 guarantee, 3 military access, 4 embargo, 5 influence, 6 alignment, 7 trade, 8 lend-lease, 9 technology shared, 10 leave to run a debt; country the one that holds it - the guarantor, the one whose units may enter the other's land, the embargoer, the influencer, the one aligning towards the other's faction, the sender of goods, the giver of lend-lease or technology, the one that may run a debt with the other - and an alliance's and a NAP's two in tag order; since: its own start as the game keeps it, an hour - an alliance's, a NAP's, a guarantee's, an embargo's, an influence's, an alignment's, the first trade route's of a pair - else 0. From 2026-12-04 |
+| `war_goal` | `*war *$actor *$country $type unasked peace annexed exiled puppet provinces $region *$third` | a war goal enforced at a capitulation (section 2): unasked 1 where the capitulation made it up; peace 1 where its actor made peace by it; annexed, exiled, puppet 1 where it did so to the country; provinces the changes of owner of the country's provinces while it was enforced (`province_owner`, that hour). From 2026-12-04 |
+| `peace` | `*war *$actor *$recipient provinces` | a peace accepted: who offered it, who accepted it, and the provinces that changed owner by it (`province_owner`, that hour, how Peace). From 2026-12-04 |
+| `exile` | `*$country entered` | a government gone into exile (1) or come home (0). From 2026-12-04 |
 
 ## 4. In memory
 
@@ -334,6 +361,7 @@ openhoi_playthrough=
 		sunk=<ships sunk unseen>
 		missions={ <unit> <order> <province> ... }
 		removed_brigades_told={ <brigade> ... }
+		pacts={ <pact> "<country>" "<other>" <seen> <since> ... }
 	}
 }
 ```
@@ -384,8 +412,10 @@ openhoi_playthrough=
   whose leaving was told as they left, not to be told again as gone unexplained; the brigades it did not see, and each
   brigade's unit where it is in another or gone; how many wars it knew, where some were begun since, and a known war's
   sides and end as it saw them where they are other; how many ships were sunk since; and each air unit's and fleet's
-  order as it saw it, where it is other now (`missions`, from 2026-12-03); and the brigades whose leaving was told as
-  they left (`removed_brigades_told`, from 2026-12-04), not to be told again as gone unexplained. Set back over the baseline the
+  order as it saw it, where it is other now (`missions`, from 2026-12-03); the brigades whose leaving was told as
+  they left (`removed_brigades_told`, from 2026-12-04), not to be told again as gone unexplained; and each pact it saw
+  that is gone now (seen 1) and each standing now it did not see (seen 0), with its own start (`pacts`, from
+  2026-12-04), so that a pact an offer made or ended while paused is told at the next hour after a load. Set back over the baseline the
   loaded game makes as the record starts, so that a war declared, a unit renamed, deployed, moved, attached or given a
   leader, or a fleet disbanded while paused and saved is told at the next hour after the load as without it - by a
   client that joined from the host's save as by the host. Written only where there is any: a save made on the hour has
@@ -446,9 +476,15 @@ every read of the game (`modwindows.md`):
 - **Tonnage**: not in the game; convoys are counted in ships.
 - **Retirement**: the leaders' histories hold dates of retirement (`rank = 0`), but the original applies a leader's first
   rank alone (`leaders.md`), and so here; a leader leaves service only by `kill_leader`.
-- **Pacts** - alliances, guarantees, non-aggression: not yet.
-- **What a peace gave beyond land**: a war goal's threat, its `on_completion`'s effects, a puppet's government - only
-  what they changed that the record keeps otherwise (a law, a minister, an overlord). The land is `province_owner`.
+- **Pacts before 4 December 2026**: a save recorded before has no `pact` rows; loaded, its standing pacts are told at
+  the load (section 2), and what was made and ended before is not known. Nor are the war goals enforced, the peaces'
+  offers and the exiles before then. A pact made and ended within one hour is not seen.
+- **A pact's terms**: a trade route's goods, an alignment's or an influence's faction, the categories of technology
+  shared - the record keeps that two countries had the pact, not its terms; a pair's several trade routes are one pact.
+- **Peace offers declined**, and calls to arms refused: an offer is kept only where it took effect.
+- **What a peace gave beyond land and a goal's own rows**: a war goal's threat, its `on_completion`'s effects, a
+  puppet's government - only what they changed that the record keeps otherwise (a law, a minister, an overlord). The
+  land is `province_owner`.
 - **The home front day by day**: a month's figures alone; the statistics record, where a lobby turns it on, has the
   neutrality, the IC's shares and the parties a day (`statisticsrecord.md`).
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its

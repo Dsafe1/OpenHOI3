@@ -1117,17 +1117,17 @@ public static class CWikiWarPage
 					("C", Named(r, country, true, true)), ("BY", Named(r, to, flag: true)), ("P", Plain((occupied / 10).ToString())))
 				: w.Runs("WIKI_AFTERMATH_SURRENDERED_PLAIN", "$C$ surrendered to $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, to, flag: true)))));
 		}
-		foreach (var (hour, country, by) in Annexations(r, members, from, end))
+		// The war goals enforced at each capitulation, and what each did: an annexation or a puppet made by one is its entry.
+		var goals = CWikiPacts.Goals(r, war);
+		foreach (CWikiPacts.CGoal goal in goals)
+		{
+			entries.Add((goal.Hour, CWikiPacts.GoalSentence(r, goal, period: false, (tag, first) => Named(r, tag, first, true))));
+		}
+		foreach (var (hour, country, by) in Annexations(r, members, from, end).Where(a => !goals.Any(g => g.Annexed && g.Country == a.Country && g.Hour == a.Hour)))
 		{
 			entries.Add((hour, w.Runs("WIKI_COURSE_ANNEXED", "$C$ was annexed by $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, by, flag: true)))));
 		}
 		static long Day(long hour) => hour / OpenHOI3.Sim.CGameState.HoursPerDay;
-		// The war goals enforced at each capitulation, and what each did.
-		var goals = CWikiPacts.Goals(r, war);
-		foreach (CWikiPacts.CGoal goal in goals)
-		{
-			entries.Add((goal.Hour, CWikiPacts.GoalSentence(r, goal, period: false)));
-		}
 		// Each peace accepted, by who offered it: what the record tells of it in place of each side's leaving.
 		var peaces = CWikiPacts.Peaces(r, war);
 		foreach (var (hour, actor, recipient, provinces) in peaces)
@@ -1155,6 +1155,8 @@ public static class CWikiWarPage
 				// A capitulation of a country that surrendered that day is its surrender's entry.
 				case OpenHOI3.Sim.Playthrough.ESettlement.Capitulation when !step.All(s => surrenders.Any(x => x.Country == s.Country && Day(x.Hour) == Day(s.Hour))):
 					entries.Add((hour, w.Runs("WIKI_AFTERMATH_CAPITULATED", "$C$ capitulated to $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))));
+					break;
+				case OpenHOI3.Sim.Playthrough.ESettlement.Puppet when step.All(s => goals.Any(g => g.Puppet && g.Country == s.Country && g.Hour == s.Hour)):
 					break;
 				case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
 					entries.Add((hour, w.Runs("WIKI_AFTERMATH_PUPPET", "$C$ was made a puppet of $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))));

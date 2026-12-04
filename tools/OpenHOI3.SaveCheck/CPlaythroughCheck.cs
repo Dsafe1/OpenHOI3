@@ -93,6 +93,14 @@ internal static class CPlaythroughCheck
 			Console.WriteLine($"written again: DIFFERENT, {written.Length} against {original.Length} characters, first at {at}: " +
 				$"'{Excerpt(original, at)}' became '{Excerpt(written, at)}'");
 		}
+		// What the hour's look at the pacts costs on this game: the look and its setting beside the last, as each hour makes it.
+		var looking = Stopwatch.StartNew();
+		const int Looks = 200;
+		for (int i = 0; i < Looks; i++)
+		{
+			state.Playthrough.Pacts.Open(state, new CPlaythroughOpenHour());
+		}
+		Console.WriteLine($"the pacts' look of an hour: {looking.Elapsed.TotalMilliseconds / Looks:N3} ms on average over {Looks}, {state.Countries.Count} countries");
 		Console.WriteLine();
 		Steps(state);
 		Console.WriteLine();

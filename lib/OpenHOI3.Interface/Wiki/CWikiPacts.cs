@@ -188,11 +188,12 @@ public static class CWikiPacts
 	/// A goal enforced, a sentence of what it did: "Germany enforced its war goal “Conquer” on Poland, which was annexed." A
 	/// goal the capitulation made up, none of the war's passing, is imposed: "Germany imposed the war goal “Conquer” on Poland".
 	/// </summary>
-	public static List<CWikiRun> GoalSentence(CWikiRecord r, CGoal goal, bool period = true)
+	public static List<CWikiRun> GoalSentence(CWikiRecord r, CGoal goal, bool period = true, Func<string, bool, List<CWikiRun>>? named = null)
 	{
 		CWikiWords w = r.Words;
-		var actor = ("A", (IReadOnlyList<CWikiRun>)Prose(r, goal.Actor));
-		var country = ("C", (IReadOnlyList<CWikiRun>)Prose(r, goal.Country));
+		named ??= (tag, _) => Prose(r, tag);
+		var actor = ("A", (IReadOnlyList<CWikiRun>)named(goal.Actor, true));
+		var country = ("C", (IReadOnlyList<CWikiRun>)named(goal.Country, false));
 		var type = ("G", (IReadOnlyList<CWikiRun>)Plain(GoalName(w, goal.Type)));
 		List<CWikiRun> head = goal.Unasked
 			? w.Runs("WIKI_GOAL_IMPOSED", "$A$ imposed the war goal “$G$” on $C$", actor, type, country)
@@ -255,14 +256,8 @@ public static class CWikiPacts
 	/// </summary>
 	public static List<(long Hour, List<CWikiRun> Runs)> Happenings(CWikiRecord r, long from, long to, bool year)
 	{
+		// Within an hour, what a goal did before the pacts it made or ended: a puppet's alliance after the goal that made it.
 		var found = new List<(long Hour, List<CWikiRun> Runs)>();
-		foreach (var (hour, kind, country, other, made) in Between(r, from, to))
-		{
-			if (!year || kind is EPact.Alliance or EPact.NonAggression or EPact.Guarantee)
-			{
-				found.Add((hour, Sentence(r, kind, country, other, made)));
-			}
-		}
 		foreach (CGoal goal in Goals(r).Where(g => g.Hour >= from && g.Hour <= to))
 		{
 			found.Add((goal.Hour, GoalSentence(r, goal)));
@@ -271,6 +266,13 @@ public static class CWikiPacts
 		for (int row = exile.FirstAtOrAfter(from); row < exile.Count && exile.Hours[row] <= to; row++)
 		{
 			found.Add((exile.Hours[row], ExileSentence(r, r.Text(exile[row, CWikiRecord.C(exile, "country")]), exile[row, CWikiRecord.C(exile, "entered")] == 1)));
+		}
+		foreach (var (hour, kind, country, other, made) in Between(r, from, to))
+		{
+			if (!year || kind is EPact.Alliance or EPact.NonAggression or EPact.Guarantee)
+			{
+				found.Add((hour, Sentence(r, kind, country, other, made)));
+			}
 		}
 		return found.OrderBy(f => f.Hour).ToList();
 	}

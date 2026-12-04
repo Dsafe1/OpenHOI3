@@ -301,7 +301,10 @@ the heading's words again), its heading still opening and shutting it; a timelin
   land), four countries annexed and ten encirclements formed." - "So far it has seen" for the present year; a clause of
   nothing left out), and its bloodiest battle. **Events**: a month a fold ("March", "20 entries"; every month open for 80
   entries or fewer), a timeline by day: wars broken out (who went to war with whom) and ended, annexations, in bold;
-  alliances joined (not the record's first day's, which are where it began); campaigns opened, with their first battle;
+  alliances joined (not the record's first day's, which are where it began); from 4 December 2026 alliances,
+  non-aggression pacts and guarantees made and ended, war goals enforced and governments gone into exile or home
+  (`CWikiPacts.Happenings`; not military access, embargoes, trade or influence, which come and go by the hundred in a
+  year); campaigns opened, with their first battle;
   its ten bloodiest land battles at the day each began ("it cost 2,187 men", "it has cost … so far" while fought); its
   five largest encirclements as each formed; firsts in technology - a level no country had reached, of what the
   research screen shows (`CWikiCountryPage.Shown`), a country's of a day one entry; commanders promoted (a rank up, not
@@ -324,7 +327,11 @@ the heading's words again), its heading still opening and shutting it; a timelin
   as until 4 December 2026. The war's course, the papers' "on the side of" and "now at war with", and the video's
   captions name a side by the same rule); a country that joined a war again on the same side the same day - Siam, left
   as Japan's puppet at 21:00 on 9 March 1940 and back at 22:00 - one entry, as the papers fold it within an issue - surrenders and
-  annexations in bold, wars ended; campaigns opened; encirclements formed and ended, with their fate; events that fired
+  annexations in bold, wars ended; from 4 December 2026 pacts made and ended - alliances, non-aggression pacts,
+  guarantees, military access, embargoes, alignment, lend-lease, technology shared, not trade, influence or debts ("Germany
+  and the Soviet Union signed a non-aggression pact.", "France's military access to Belgium ended.") - war goals enforced
+  and governments gone into exile or home, what a goal did before the pacts it made in the same hour; campaigns opened;
+  encirclements formed and ended, with their fate; events that fired
   and have pages, one entry an event, the countries it fired for; commanders who entered service (not the record's first
   day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
   men lost on land so far - and those ended, with the victor. **Changes of hands**: a row a country that took provinces
@@ -395,8 +402,9 @@ the heading's words again), its heading still opening and shutting it; a timelin
   and the papers name the same two ("Germany went to war with Poland", where the game's defenders are led by the United
   Kingdom today); the sides' leaders now name the sides elsewhere on it - how many countries each
   side had ("Finland stood alone"), its battles by where they were fought, only the places there were any ("23 battles,
-  16 of them on land and 7 in the air"). Its **course** as a timeline (short dates, ten shown): its start, the
-  countries that joined each side on a day together (four named, "and three others"), one that left or was annexed,
+  16 of them on land and 7 in the air"). Its **course** as a timeline (short dates, ten shown): its start, with the pacts
+  its outbreak ended between countries of its two sides (from 4 December 2026: "The non-aggression pact between Germany
+  and Poland ended"; `CWikiPacts.EndedBetween`), the countries that joined each side on a day together (four named, "and three others"), one that left or was annexed,
   each campaign opened with its first battle, each pocket of more than 50,000 men, its end. **How the war turned**,
   only for a war of six months, twenty battles on land and ten provinces passed between the sides
   (`CWikiWarPage.TurnMonths`...): the ground fought over is every province whose control passed from one side's country
@@ -434,7 +442,16 @@ the heading's words again), its heading still opening and shutting it; a timelin
   on), a timeline of its settling (short dates, ten shown) - each surrender with the share of the victory points
   occupied where there was any, each annexation, peace ("Hungary and Romania made peace with the Soviet Union"),
   capitulation not told as a surrender that day, puppet made, country leaving by an event, and country released with
-  its provinces - and a table of what each country gained and lost, each province once by its owner before the war's
+  its provinces; from 4 December 2026 **each war goal enforced** at a capitulation and what it did (`war_goal`,
+  `CWikiPacts.GoalSentence`: "Italy enforced its war goal “Puppet” on Ethiopia, which was made its puppet"; "Japan imposed
+  the war goal “Conquer” on Shanxi, which was annexed" where the capitulation made it up; "..., whose government went into
+  exile"; "..., which ceded 6 provinces"; the type by the game's name for it, its key where it has none), an annexation
+  or a puppet made by a goal being that goal's entry; and **a peace by who offered it** (`peace`: "Finland offered peace
+  and the Soviet Union accepted it, 12 provinces changing owner by it"; "..., nothing changing owner by it"), in place of
+  each side's making peace. A war with a capitulation before the record kept goals says so, "Which war goals were
+  enforced at its capitulations is not recorded", and guesses none. The infobox's **Result** adds "Government of Poland
+  in exile" for a government a goal sent into exile and still in exile as the war ended. Then a table of what each
+  country gained and lost, each province once by its owner before the war's
   first change and after its last (one that came back left out), with the most valuable gained and lost by victory
   points. A province counts where a country of the war lost it while in it to another of its countries, or to a
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
@@ -808,6 +825,16 @@ the heading's words again), its heading still opening and shutting it; a timelin
   to be today's, since the statistics' *Beside the world* gives the month's count of the same day, which may differ (346
   on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
+  - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
+    traded with on trade routes, either way ("It traded with 36 countries on trade routes, one way or the other."), its
+    government's exiles and homecomings by date, then a table of its pacts - alliances, non-aggression pacts, guarantees
+    ("Guarantee given", "Guaranteed by"), military access ("Military access in", "... granted to"), embargoes, alignment,
+    lend-lease, technology shared and leave to run a debt, each as it holds it or another holds it of it - with whom
+    (a flag), when it began and ended ("In force"); those in force first, the latest begun first, then the rest, the
+    latest ended first; 20 shown. Trade and influence are not rows, coming and going by the hundred. A pact standing as
+    the record began is dated by its own start where the game kept one - the history's guarantees and alliances - else
+    "by" the record's first day. Where the record began before it kept pacts, a note says from which day they are
+    recorded; a save made before has "Not recorded: this game was saved before the record kept pacts." and nothing else.
   - **Wars**: one sentence - "has fought in" while a war of its goes on, "fought in" after; a loss of none left out of
     it - and a table of each war's side, dates (a war still fought "1 Sep 1939 – present", one fought as the record
     began dated from its first day) and outcome. The side is "Attacker" or "Defender" for the two the war began between
@@ -1442,7 +1469,10 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   its first week), one ended - destroyed, overrun, relieved or broken out of, not one that ended with its war or joined
   another; countries of 10 IC or more entering a war under way, those of a side in one hour a story; a capital ship
   sunk (a type its unit file marks `capital = yes`: in the base game a battleship, battlecruiser, heavy cruiser or carrier
-  of either size); a country joining an alliance; a puppet made; another
+  of either size); a country joining an alliance; a puppet made; from 4 December 2026 a pact made where a country of it
+  has 10 IC or more that month - an alliance, a non-aggression pact, a guarantee, lend-lease - and a non-aggression pact
+  ended other than by a war's outbreak, whose war's story tells it (`EWikiPaperStory.Pact`: "Germany and the Soviet Union
+  Sign Non-Aggression Pact", its sentence under the first country's capital; of an alliance's rank); another
   battle on land; other ships sunk in battle, a story for each battle and each side that lost them; the convoy ships one
   country's raiders sank of another's in the week; smaller countries entering a war. A surrender followed in the week by
   an annexation or a puppet made is told in that story, in one sentence ("Ethiopia surrendered to Italy on 20 April and
@@ -2843,6 +2873,12 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   land battles over four months), `wiki://country/GER`, `ENG`, `wiki://leader/272` and `101349` (an airman, no record by
   circumstance), `wiki://unit/8599` and `20500`; of the nine-day BlackICE game `wiki://country/ITA`, `wiki://war/2` (too
   short for a turn) and the divisions of the Battle of Hancheng (a ratio past twenty to one unsaid).
+- `WikiPactsTests` (2026-12-04): a country's foreign relations - a guarantee by its own date, an alliance "by" the
+  record's first day, a NAP a declaration ended - a war's course with that NAP's end at its outbreak, a day's events with
+  its signing, a war's aftermath with the war's own goal enforced and an annexation told by it, a peace told by who
+  offered it in place of each side's making peace, a pact's story only where a country of it has industry enough, and a
+  record without pact rows saying "Not recorded" on the country's page and of the war's capitulation, guessing nothing.
+  `WikiPaperStoryTests` gathers a pact's story among every kind.
 - `WikiSettlementTests`: a war ended by an annexation - its result, territorial changes, the aftermath's sentence, a
   surrender with no share occupied told without one, and each country's gains with the most valuable province; a peace
   named after the gainer's capital, and a white peace; a country's home front, its paragraph and its charts, a party
@@ -3453,8 +3489,10 @@ stands and the record does not is left out, never guessed back.
   never claimed wrongly. A record begun since counts from the levels it kept.
 
 - A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
-- Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event
-  fired from, nor what a bombing destroyed.
+- Pacts, the war goals enforced, the peaces' offers and the exiles are in the record from 4 December 2026 alone: a save
+  recorded before has none, and its pages say "Not recorded" (`playthrough.md`, section 7). A pact's terms - a trade's
+  goods, an alignment's faction - are not kept, nor peace offers declined. Who an event fired from is not in the record,
+  nor what a bombing destroyed.
 - English only, by this fork's choice: phrases are built of parts in English order, an article ("a", "an") chosen by
   its word's first letter, "the" before a country by its name.
 - A page is made from the record as it stands when the page is asked for: opening one in a running game reads what the
