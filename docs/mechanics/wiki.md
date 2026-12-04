@@ -20,7 +20,7 @@ cause, roads, the events fired and their answers), `CWikiWords` the words, the p
 title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 (`CWikiPage`, `CWikiSection`, `CWikiBlock`, `CWikiTable`, `CWikiChart`, `CWikiInfoRow`, `CWikiRun`,
 `CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`); in `Wiki/Maps/` a map's scene and its layers (section
-5a). `src/Screens/CWikiWindow.cs` - the window.
+5a). `src/Screens/CWikiWindow.cs` - the window, its parts by subject in the partial files `CWikiWindow*.cs` beside it.
 `OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`). `CWikiHtml` writes a page as a web page
 to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, section 5).
 
@@ -1760,7 +1760,7 @@ Their Finest Hour (`OpenHOI3.SaveCheck wiki`), 0.3 to 1 second and more from a B
 and what is typed into the address box - any of which may hold a `%`: a tab's card at `wiki://search/%s%s%s` read
 arguments never passed and took the program down, and an order of battle's "strength 85%, organisation 62" was a
 format too. So the window calls none of the four: every text goes through four helpers of its own - coloured,
-disabled, wrapped and a tooltip - that draw it with `TextUnformatted`, which a search of `CWikiWindow.cs` confirms (found in
+disabled, wrapped and a tooltip - that draw it with `TextUnformatted`, which a search of the window's files, `CWikiWindow*.cs`, confirms (found in
 review, 2026-12-02). `TextUnformatted` and not the `%%` escape of `CImGuiCanvas.Plain`, which a
 mod's page draws through, so that there is no escape to forget. Checked with `--wikitry=address:%s%s%s;tabtip` beside
 `address:zzplain`: the card says `wiki://search/%s%s%s` as typed; the same run with the tab's card drawn by `SetTooltip`

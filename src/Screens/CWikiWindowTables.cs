@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using Godot;
+using ImGuiGodot;
+using ImGuiNET;
+using OpenHOI3.Content.Windows;
+using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
+using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Text;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Countries;
+using Vec2 = System.Numerics.Vector2;
+using Vec4 = System.Numerics.Vector4;
+
+namespace OpenHOI3.Screens;
+
+/// <summary>
+/// A page's tables in the Wiki's window: their rows, their sort, their columns' widths, and the rows drawn - those out of
+/// sight estimated, not laid out.
+/// </summary>
+public sealed partial class CWikiWindow
+{
+	/// <summary>A table's rows that are no total, in its order: the rows shown first, and sorted.</summary>
+	private int[] Body(CWikiTable table) =>
+		_bodies.GetValue(table, t => Enumerable.Range(0, t.Rows.Count).Where(i => !t.Rows[i].Total).ToArray());
+
+	/// <summary>
+	/// Where a table's sort is kept: the page, the table's place on it and its headings - so that a sort left on one table
+	/// is not taken up by another that comes to stand in its place, as when the page gains a part before it.
+	/// </summary>
+	private string SortKey(CWikiTable table, string what) =>
+		(_drawing is { } page ? page.Address + "#" : "") + what + "#" + _headings.GetValue(table, t => string.Join("|", t.Columns.Select(c => c.Header)));
+
+	/// <summary>Each sortable table's headings joined, made once a table and not at each frame's draw.</summary>
+	private readonly System.Runtime.CompilerServices.ConditionalWeakTable<CWikiTable, string> _headings = new();
+
+	/// <summary>A table's body rows in the order shown: as its reader sorted it, kept by the page and the table's place, else as made.</summary>
+	private int[] Order(CWikiTable table, string key)
+	{
+		int[] body = Body(table);
+		bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
+		if (!sortable || _drawing is null || !Tab.Sorted.TryGetValue(SortKey(table, key), out var sorted))
+		{
+			return body;
+		}
+		if (_orders.TryGetValue(table, out Tuple<int, bool, int[]>? kept) && kept.Item1 == sorted.Column && kept.Item2 == sorted.Down)
+		{
+			return kept.Item3;
+		}
+		int column = sorted.Column;
+		// A kept sort by a column the table does not have sorts nothing: never a key read past a row's end.
+		if (column < 0 || column >= table.Columns.Count || body.Any(i => column >= table.Keys[i].Length))
+		{
+			return body;
+		}
+		int[] order = body
+			.OrderBy(i => table.Keys[i][column], Comparer<IComparable>.Create((a, b) => a is string x && b is string y
+				? string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase) : a.CompareTo(b))).ToArray();
+		if (sorted.Down)
+		{
+			Array.Reverse(order);
+		}
+		_orders.AddOrUpdate(table, Tuple.Create(sorted.Column, sorted.Down, order));
+		return order;
+	}
+
+	/// <summary>A cell's text as one string, made once a page: a figure's.</summary>
+	private string CellText(List<CWikiRun> cell) => _cellTexts.GetValue(cell, c => string.Concat(c.Select(r => r.Text)));
+
+	private unsafe void DrawTable(CWikiTable table, float width)
+	{
+		// A table with no rows says nothing: not drawn, not even its headings.
+		if (table.Rows.Count == 0)
+		{
+			return;
+		}
+		bool headers = table.Columns.Any(c => c.Header.Length > 0);
+		string what = PartKey(table);
+		ImGui.PushID(_id++);
+		int[] body = Body(table);
+		bool capped = table.Cap > 0 && body.Length > table.Cap;
+		bool all = !capped || Expanded(what);
+		int count = all ? body.Length : Math.Min(body.Length, table.Cap);
+		// A long table draws only the rows in sight (below), striped by its own hand so that a row keeps its shade.
+		bool clipped = count > ClipRowsOver;
+		ImGuiTableFlags flags = ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.SizingFixedFit
+			| (clipped ? ImGuiTableFlags.None : ImGuiTableFlags.RowBg) | (table.Fit ? ImGuiTableFlags.NoHostExtendX : ImGuiTableFlags.None);
+		if (ImGui.BeginTable("t", table.Columns.Count, flags, new Vec2(table.Fit ? 0 : width, 0)))
+		{
+			// Every column's width worked out here from every row, and set fixed each frame - a fixed column of a table that
+			// cannot be resized keeps the width asked - not left to the library, which fits a column to the rows drawn: a
+			// long table's columns moved as it scrolled, and a table took the widths of the one drawn in its place before.
+			// Figures as wide as their widest; words as wide as theirs while the page has room, else sharing what is left
+			// and wrapping; a table not fitted fills the page.
+			if (!_widths.TryGetValue(table, out float[]? natural))
+			{
+				natural = NaturalWidths(table);
+				_widths.AddOrUpdate(table, natural);
+			}
+			float[] widths = ColumnWidths(table, natural, width);
+			for (int c = 0; c < table.Columns.Count; c++)
+			{
+				ImGui.TableSetupColumn(table.Columns[c].Header, ImGuiTableColumnFlags.WidthFixed, widths[c]);
+			}
+			float bodyTop = ImGui.GetCursorPosY() + (headers ? RowEstimate : 0);
+			bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
+			string sortKey = SortKey(table, what);
+			(int Column, bool Down) sorted = Tab.Sorted.TryGetValue(sortKey, out var chosen) ? chosen : (-1, false);
+			if (headers)
+			{
+				// The headings drawn here, so that a column of figures has its heading at its right as its figures are, and a
+				// sorted one an arrow; a click sorts by its column, a second the other way.
+				ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
+				for (int c = 0; c < table.Columns.Count; c++)
+				{
+					ImGui.TableSetColumnIndex(c);
+					(string header, bool figure) = table.Columns[c];
+					bool arrow = sortable && sorted.Column == c;
+					float labelWide = ImGui.CalcTextSize(header).X + (arrow ? 14 : 0);
+					if (figure)
+					{
+						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, ImGui.GetContentRegionAvail().X - labelWide));
+					}
+					Vec2 at = ImGui.GetCursorScreenPos();
+					ImGui.TableHeader(header + "##h" + c);
+					if (arrow)
+					{
+						float size = ImGui.GetTextLineHeight() * 0.5f;
+						Vec2 a = at + new Vec2(ImGui.CalcTextSize(header).X + 5, ImGui.GetTextLineHeight() * 0.25f);
+						uint ink = ImGui.GetColorU32(ImGuiCol.Text);
+						if (sorted.Down)
+						{
+							ImGui.GetWindowDrawList().AddTriangleFilled(a, a + new Vec2(size, 0), a + new Vec2(size / 2, size), ink);
+						}
+						else
+						{
+							ImGui.GetWindowDrawList().AddTriangleFilled(a + new Vec2(0, size), a + new Vec2(size, size), a + new Vec2(size / 2, 0), ink);
+						}
+					}
+					if (sortable && ImGui.IsItemClicked())
+					{
+						bool down = sorted.Column == c ? !sorted.Down : figure;
+						sorted = (c, down);
+						Tab.Sorted[sortKey] = sorted;
+					}
+				}
+			}
+			int[] order = Order(table, what);
+			if (clipped)
+			{
+				// A long table shown in full - a war's every battle - draws only the rows in sight, wrapped as any other: a
+				// row's height as last drawn is kept (one line's where it has not been drawn yet), and the rows out of sight
+				// above and below stand as one empty row each of their heights together. The row of the place found gone to
+				// is drawn wherever it is, for the page to scroll to it.
+				int found = _findScroll && _match >= 0 && ReferenceEquals(_matches[_match].Opens.LastOrDefault(), table)
+					? Array.IndexOf(order, _matches[_match].Row, 0, count) : -1;
+				float[] heights = RowHeights(table, width);
+				float[][] cellWide = _cellWidths.GetValue(table, t => MeasureCells(t).Cells);
+				float seenTop = ImGui.GetScrollY() - RowEstimate * 3, seenBottom = ImGui.GetScrollY() + ImGui.GetWindowHeight() + RowEstimate * 3;
+				float at = bodyTop, gap = 0, lastTop = 0;
+				int last = -1;
+				uint stripe = ImGui.GetColorU32(ImGuiCol.TableRowBgAlt);
+				for (int i = 0; i < count; i++)
+				{
+					int row = order[i];
+					float high = heights[row] > 0 ? heights[row] : EstimateRow(table, cellWide[row], widths);
+					if (at + high >= seenTop && at <= seenBottom || i == found)
+					{
+						// A row drawn is as high as from its top to the top of what follows it, a row or a gap.
+						if (gap > 0)
+						{
+							float gapTop = Gap(gap);
+							if (last >= 0)
+							{
+								heights[last] = gapTop - lastTop;
+							}
+							last = -1;
+							gap = 0;
+						}
+						float top = DrawRow(table, row, oneLine: false, i % 2 == 1 ? stripe : 0);
+						if (last >= 0)
+						{
+							heights[last] = top - lastTop;
+						}
+						(last, lastTop) = (row, top);
+					}
+					else
+					{
+						gap += high;
+					}
+					at += high;
+				}
+				if (gap > 0)
+				{
+					float gapTop = Gap(gap);
+					if (last >= 0)
+					{
+						heights[last] = gapTop - lastTop;
+					}
+				}
+			}
+			else
+			{
+				for (int i = 0; i < count; i++)
+				{
+					DrawRow(table, order[i], oneLine: false);
+				}
+			}
+			for (int r = 0; r < table.Rows.Count; r++)
+			{
+				if (table.Rows[r].Total)
+				{
+					DrawRow(table, r, oneLine: false);
+				}
+			}
+			ImGui.EndTable();
+		}
+		ImGui.PopID();
+		if (capped)
+		{
+			ShowMore(what, body.Length, all);
+		}
+	}
+
+	/// <summary>A table shown with more rows than this draws only those in sight.</summary>
+	private const int ClipRowsOver = 100;
+
+	/// <summary>A row of one line, its padding with it, as a cell's runs end it: a line and its spacing.</summary>
+	private static float RowEstimate => ImGui.GetTextLineHeightWithSpacing() + ImGui.GetStyle().CellPadding.Y * 2;
+
+	/// <summary>
+	/// A row not yet drawn, as high as its widest-wrapping cell's lines at its column's width: so that a long table's
+	/// rows in sight stand where they will once drawn, and its height does not grow as it is scrolled.
+	/// </summary>
+	private static float EstimateRow(CWikiTable table, float[] cells, float[] widths)
+	{
+		int lines = 1;
+		for (int c = 0; c < cells.Length && c < widths.Length; c++)
+		{
+			if (!table.Columns[c].Figure && widths[c] > 1)
+			{
+				lines = Math.Max(lines, (int)Math.Ceiling(cells[c] / widths[c]));
+			}
+		}
+		return lines * ImGui.GetTextLineHeightWithSpacing() + ImGui.GetStyle().CellPadding.Y * 2;
+	}
+
+	/// <summary>An empty row standing for rows out of sight, <paramref name="height"/> high; its top, in the window's content.</summary>
+	private static float Gap(float height)
+	{
+		// The row's least height is the whole row's, its padding in it.
+		ImGui.TableNextRow(ImGuiTableRowFlags.None, Math.Max(0, height));
+		ImGui.TableSetColumnIndex(0);
+		return ImGui.GetCursorPosY();
+	}
+
+	/// <summary>A long table's rows' heights as last drawn, for a page's width: none known again at another.</summary>
+	private float[] RowHeights(CWikiTable table, float width)
+	{
+		if (!_rowHeights.TryGetValue(table, out Tuple<float, float[]>? kept) || Math.Abs(kept.Item1 - width) > 0.5f
+			|| kept.Item2.Length != table.Rows.Count)
+		{
+			kept = Tuple.Create(width, new float[table.Rows.Count]);
+			_rowHeights.AddOrUpdate(table, kept);
+		}
+		return kept.Item2;
+	}
+
+	private ConditionalWeakTable<CWikiTable, Tuple<float, float[]>> _rowHeights = new();
+
+	/// <summary>Each row's cells' widths on one line, once a page and a text size: a long table's rows not yet drawn are estimated by them.</summary>
+	private ConditionalWeakTable<CWikiTable, float[][]> _cellWidths = new();
+
+	/// <summary>
+	/// Each column's width as its widest cell or its heading asks, from every row, once a page and a text size; and each
+	/// cell's own (<see cref="MeasureCells"/>).
+	/// </summary>
+	private float[] NaturalWidths(CWikiTable table)
+	{
+		(float[] natural, float[][] cells) = MeasureCells(table);
+		_cellWidths.AddOrUpdate(table, cells);
+		return natural;
+	}
+
+	/// <summary>
+	/// Every cell's width on one line as <see cref="DrawRuns"/> lays it: a run's words in its own face (bold where it is
+	/// drawn bold), a flag's width where the flag's picture is there - a flag alone with none shows its name - and an
+	/// entry's triangle; a figure as its text. And each column's widest, or its heading's, with a little to spare.
+	/// </summary>
+	private (float[] Natural, float[][] Cells) MeasureCells(CWikiTable table)
+	{
+		float flag = 26 * Em, triangle = ImGui.GetTextLineHeight() + 2;
+		bool HasFlag(string tag) => _texture($"gfx/flags/{tag}.tga") is not null;
+		float Words(CWikiRun r)
+		{
+			if (!r.Bold || r.Link is not null || r.Detail is not null)
+			{
+				return ImGui.CalcTextSize(r.Text).X;
+			}
+			PushFont(EWikiFont.Bold);
+			float wide = ImGui.CalcTextSize(r.Text).X;
+			ImGui.PopFont();
+			return wide;
+		}
+		float Run(CWikiRun r) => r.FlagOnly && r.Flag is { } only && HasFlag(only) ? flag
+			: Words(r) + (r.Flag is { } tag && HasFlag(tag) ? flag : 0) + (r.Detail is not null ? triangle : 0);
+		float[][] cells = table.Rows.Select(row => table.Columns.Select((c, i) => i >= row.Cells.Count ? 0
+			: c.Figure ? ImGui.CalcTextSize(CellText(row.Cells[i])).X : row.Cells[i].Sum(Run)).ToArray()).ToArray();
+		float[] natural = table.Columns.Select((c, i) => Math.Max(ImGui.CalcTextSize(c.Header).X + (c.Figure ? 12 : 18),
+			cells.Where((_, r) => !table.Rows[r].Total || c.Figure).Select(row => row[i]).DefaultIfEmpty(0).Max()) + (c.Figure ? 14 : 8)).ToArray();
+		return (natural, cells);
+	}
+
+	/// <summary>
+	/// The columns' widths at a page's width: figures as they ask; each word column but the widest its own width up to
+	/// three tenths of the room, the widest what is left (a third of the room at least, the others giving way), wrapping
+	/// where it must; a table not fitted then gives what is still left to its word columns by their widths.
+	/// </summary>
+	private static float[] ColumnWidths(CWikiTable table, float[] natural, float width)
+	{
+		int n = table.Columns.Count;
+		float pad = ImGui.GetStyle().CellPadding.X * 2;
+		float left = Math.Max(0, width - pad * (n + 1) - 4);
+		var widths = new float[n];
+		var words = new List<int>();
+		for (int c = 0; c < n; c++)
+		{
+			if (table.Columns[c].Figure)
+			{
+				widths[c] = natural[c];
+				left -= natural[c];
+			}
+			else
+			{
+				words.Add(c);
+			}
+		}
+		left = Math.Max(0, left);
+		words.Sort((a, b) => natural[a].CompareTo(natural[b]));
+		// The widest word column - a trait's effects, an event's text - takes what the others leave; each other is as
+		// wide as its words up to three tenths of the room, so that a name or a date does not wrap beside a column of
+		// long text with room to spare. Where that would leave the widest less than a third of the room, the others give
+		// way by their widths.
+		if (words.Count > 0)
+		{
+			int widest = words[^1];
+			var others = words.Take(words.Count - 1).ToList();
+			foreach (int c in others)
+			{
+				widths[c] = Math.Max(1, Math.Min(natural[c], left * 0.3f));
+			}
+			float theirs = others.Sum(c => widths[c]);
+			float least = Math.Min(natural[widest], left * 0.35f);
+			if (others.Count > 0 && left - theirs < least && theirs > 0)
+			{
+				float scale = Math.Max(0, left - least) / theirs;
+				foreach (int c in others)
+				{
+					widths[c] = Math.Max(1, widths[c] * scale);
+				}
+				theirs = others.Sum(c => widths[c]);
+			}
+			widths[widest] = Math.Max(1, Math.Min(natural[widest], left - theirs));
+		}
+		float room = Math.Max(0, left - words.Sum(c => widths[c]));
+		float asked = words.Sum(c => widths[c]);
+		if (!table.Fit && room > 0 && asked > 0)
+		{
+			foreach (int c in words)
+			{
+				widths[c] += room * widths[c] / asked;
+			}
+		}
+		return widths;
+	}
+
+	/// <summary>
+	/// A table's row: its figures at the right of their columns, its other cells as runs, wrapped unless
+	/// <paramref name="oneLine"/>; shaded where <paramref name="shade"/> is given. Its top, in the window's content.
+	/// </summary>
+	private float DrawRow(CWikiTable table, int index, bool oneLine, uint shade = 0)
+	{
+		(List<List<CWikiRun>> cells, bool total) = table.Rows[index];
+		ImGui.TableNextRow();
+		ImGui.TableSetColumnIndex(0);
+		float top = ImGui.GetCursorPosY();
+		if (total)
+		{
+			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.07f)));
+		}
+		else if (shade != 0)
+		{
+			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, shade);
+		}
+		for (int i = 0; i < cells.Count && i < table.Columns.Count; i++)
+		{
+			ImGui.TableSetColumnIndex(i);
+			if (table.Columns[i].Figure)
+			{
+				string text = CellText(cells[i]);
+				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(text).X);
+				MarkLine(cells[i], EWikiFindIn.Runs, text, ImGui.GetCursorScreenPos());
+				if (total)
+				{
+					Coloured(Amber, text);
+				}
+				else if (cells[i].All(r => r.Muted))
+				{
+					Coloured(Muted, text);
+				}
+				else
+				{
+					ImGui.TextUnformatted(text);
+				}
+			}
+			else
+			{
+				// Wrapped at its column, whose width is set from every row (ColumnWidths): a fitted table's words wrap too
+				// where the page has not the room for them.
+				DrawRuns(cells[i], oneLine ? 4000f : ImGui.GetContentRegionAvail().X);
+			}
+		}
+		return top;
+	}
+}
