@@ -243,6 +243,7 @@ public static class CWikiProvincePage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Statistics.Add(section);
 		}
+		CWikiProvinceHistory.Add(r, page, id);
 		return page;
 	}
 }

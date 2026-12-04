@@ -15,6 +15,10 @@ public static class CWikiListPage
 	{
 		CWikiRecord r = categories.Record;
 		CWikiWords w = r.Words;
+		if (CWikiPlaceLists.Build(categories, key) is { } places)
+		{
+			return places;
+		}
 		if (categories.ListTitle(key) is not { } title)
 		{
 			return null;
@@ -66,6 +70,7 @@ public static class CWikiListPage
 			}
 			list.Items.Add(item);
 		}
+		CWikiPlaceLists.AddToIndex(categories, list);
 		var section = new CWikiSection(w.Text("WIKI_LISTS_SECTION", "Lists"));
 		section.Blocks.Add(new CWikiBlock { List = list });
 		page.Sections.Add(section);

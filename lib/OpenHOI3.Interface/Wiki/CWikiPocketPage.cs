@@ -156,6 +156,7 @@ public static class CWikiPocketPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
+		CWikiSiegePage.Hatnote(r, page, pocket);
 		return page;
 	}
 

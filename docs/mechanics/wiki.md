@@ -877,6 +877,86 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   - **Next**: a decision (the record's `decision` table) could have the same page - its picture, its text, what it did
     as written - linked from the events it fires; not built.
 
+### 4.1 Lineage, war diaries and the places' history (2026-12-04)
+
+From the Wiki's ideas round (the user's approved items T5, T7, T14, Q15-Q17), all from tables the record already kept -
+nothing was added to it. Each a section of its own, called with one line from its page's `Build`.
+
+- **Battle honours** (`CWikiLineage.Honours`), a unit's: every battle over that its camp won and it fought in, named by
+  place and year ("Pinerolo 1939", "Qara 1941–42"), a place and year once, linked to its first battle, a paragraph a war
+  ("War of German Aggression: **Copenhagen 1939**, Valence 1939, ..."). In bold - "Honours in bold are emblazoned", as
+  Wikipedia lists a regiment's - at most ten: those in which its fire took most strength off the enemy
+  (`battle_unit.strength_dealt`, a land battle's made thousandths by `CWikiRecord.Dealt`), none where it dealt nothing.
+  A plain section: no flag or scrolls drawn (the user's word, keep the Wikipedia look). The rule in a note.
+- **Lineage** (`CWikiLineage.Lineage`), a unit's, bullets in the terse form of a US Army lineage, each verb from one table
+  alone: "Constituted 23 September 1939 at Berlin as the 14. Panzer-Division, under the IX. Armeekorps" (`unit_created`;
+  a unit of the record's first day "In service at the start of the game as the …", never constituted); "Assigned … to"
+  and "Relieved … from assignment to" (`unit_parent`: stays of a week or more, a return to the same within a week one
+  stay, the first week's shaping left out - `CWikiLineage.Assignments`); "Redesignated … as" (`unit_renamed`); "Passed
+  … from A to B" (`unit_owner`); its end (`unit_removed`): "Consolidated … with the X" (merged, the unit its brigades
+  went to), "Destroyed … in the Warszawa pocket" (`pocket_unit`), "Sunk … at X", "Disbanded …". 25 shown.
+- **Assignments** (`CWikiAssignments`), a division's: the same stays as a table - from, to, whole days - with the
+  command above each as it stood the day it began, a column a level (corps, army, army group, theatre command), each
+  headquarters' own by `CWikiLineage.ParentAt` (its last `unit_parent` by then, else the one it was made under).
+- **War diary** (`CWikiWarDiary.Add`; a fleet's "Log"), a unit's own record day by day, a month a fold - the last open,
+  a division's men on the 1st beside its label - each row one fixed sentence with the hour it was told and where the
+  unit stood then: "14:00, Briançon: attacked the Italian positions in the First Battle of Pinerolo; thrown back."
+  - its making ("raised", "in service as the game began"); its moves (`unit_moved`) - a day's moves with nothing between
+    them one line from where the first began, "moved to Vercelli." ("sailed to" a fleet's); a wing's flights none, its
+    changes of base its orders;
+  - its fights (`battle_unit`), at the hour its part ended - the record keeps no hour a unit joined one - by the
+    engagement's side and winner: attacked the X positions; broke through / thrown back; held against the X attack /
+    driven back by it; at sea and in the air "fought the X fleet / X aircraft; won / lost the engagement"; struck X
+    troops, shipping, ground targets; came under X air attack; a part ended before the engagement did, the unit not gone
+    then, "left the fighting";
+  - orders (`unit_mission`, a wing's and a fleet's - a fleet's moves aside), passages (`unit_carried`, both ends),
+    commanders (`unit_leader`), hands (`unit_owner`), names (`unit_renamed`), a fleet's ships sunk and those it sank
+    (`ship_sunk`), and its end, as its fate says it;
+  - days with nothing told, two or more, one line - "18–30 September: at Vercelli." - where it stood all through them
+    (a wing whose flights took it elsewhere, none); whole months with nothing told one fold of their own, "February
+    1936 – August 1939", nothing told, at Kiel.
+- **Patrols**, a fleet's and a ship's (a ship's through each fleet it sailed in, its fleets' roads while it was in them):
+  each from leaving a port - a land province - for the sea to entering one, numbered, with its port out and back, its
+  days counted as a battle's (both ends), its fleet's battles on it, and one not ended in port "Sunk 3 May 1941",
+  "Merged … into X" or "At sea". A sentence: "It has put to sea six times. The longest patrol, the first, lasted 25
+  days, …". A **ship's page** has the same and a log of its own: joining each fleet, its fleets' moves and battles
+  while it was in them, its sinking.
+- **Strength, losses and brigades by month** (`CWikiReinforcements`), in a division's statistics: its men on the first
+  of each month (`unit_month`), the men it lost in the month by every cause (`losses`, the row written at the next
+  month's turn), the brigades made in it after its first day or moved in, and moved out to which unit
+  (`brigade_created`, `brigade_moved`). The replacements a month brought are not kept, nor any brigade's loss, and not
+  worked out from the others: a brigade joining brings its own men.
+- **Opposing forces** (`CWikiOpposingForces`), a battle's, after its background: each camp's units that fought, under
+  the headquarters each stood under at the battle's first hour and theirs above as they stood then, two columns of one
+  row, a line a unit indented by its depth (no-break spaces, so the indent is kept drawn and saved); 40 lines a camp,
+  then "and N more units". None where no unit had a headquarters: the order of battle says it all.
+- **A province** (`CWikiProvinceHistory`): "Changed hands" in the infobox (`province_controller` rows, every change,
+  peaceful or not); **Rulers**, before its history - each holder from the record's start and from each change, to the
+  next, whole days, whom it was taken from, and **taken in** the battle of an engagement there that ended in the hour it
+  changed hands, else nothing - so a province taken by a division marching in a day after the fighting names none, and
+  the column is left out where no row names one: in the base game to 1940 Daroca's 19 changes of hands name none;
+  **Units** - every land unit and fleet the record saw there (made there or moved in; an air unit's flights not), first
+  there and last left, 500 at most, and **its worst day**: of the days units were lost there (a loss, not merged or
+  disbanded), the most, two or more; and a hatnote to each siege of it.
+- **Trivia** (`CWikiProvinceHistory.Trivia`, one helper, a section titled "Trivia" at the end of the page's sections, a
+  bullet a line - for the lead to switch to the records group's chapter): a province that changed hands four times or
+  more within 30 days, the most such, "Between 11 and 23 October 1939 Warszawa changed hands five times - by
+  Wikipedia's lights, an edit war." Never in the lead or infobox (the user's word: the Wiki must look serious).
+- **Siege**, `wiki://siege/<pocket>` (`CWikiSiegePage`, `EWikiKind.Siege`): the province an encirclement is named after
+  (`pocket_started.province`, its most victory points as it formed), where it has victory points and was held inside the
+  pocket 30 days or more (`SiegeDays`, both ends counted): from the day it formed to the day the place changed hands, the
+  pocket ended, or today. Titled "Siege of X" - with its years where another siege of the place or a battle of the
+  game's ("Siege of X", section 2) shares the name. Infobox: war, dates, place, result ("Fell to" with a battle there
+  ended in the hour, else "Passed to"; else how the pocket ended), duration, encirclement, belligerents; a lead of the
+  same and the units lost there meanwhile; the battles fought there while cut off; the rule in its statistics. The
+  pocket's page and the province's carry a hatnote to it. The base game to 1940 holds one (La Coruña, 69 days); BlackICE
+  to 1945 three (Petrozadovsk 36, Gaza 33, Madrid 30). Not searched, as the pockets are not.
+- **Lists** (`CWikiPlaceLists`, at `wiki://list/<key>` beside the registry's, and on its index): the most fought-over
+  places (`most-fought-over`: provinces by land battles, with how often each changed hands - the bombing raids that put
+  Leer and Köln first in BlackICE's count of every battle left out), capitals that never fell (`capitals-never-fell`:
+  today's capitals of the countries holding land, never changed hands since the record began and held by their country,
+  by land battles there and then victory points), and the longest sieges (`longest-sieges`).
+
 ## 5. The window
 
 **Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
@@ -1888,6 +1968,13 @@ to it on the frame's thread after.
   Cuban brigade 187 and 85 ms (the slider's changes of land over a view of the world), the fleet 77 and 7, the Japanese
   division 71 and 1, the wars 76 and 82 (10 and 12 again; each side's largest walking every change of hands), Germany 7,
   a province under 1. A page's build with them: the brigade's 420 ms, the wars' some 240.
+- `tests/OpenHOI3.Tests/Interface/WikiLineageTests.cs` (section 4.1): a division's lineage - three days under an army no
+  assignment, the corps' stay going on through them - its honours and which is bold, its assignments with the army above,
+  its war diary line by line with its quiet days, a fleet's patrol, the month by month, a battle's opposing forces, a
+  province's rulers taken in the battle ended in the hour, its units and worst day, the edit war in trivia alone, a
+  siege of 45 days with its hatnotes, and the lists of places. `OpenHOI3.SaveCheck wiki`, 4 December 2026, on the base
+  game to 1940 and BlackICE to 1945: the 14. Panzer-Division's and the 21. Panzer-Division's diaries, honours (47) and
+  lineage, the II. Unterseebootsflotte's six patrols, the First Battle of Pinerolo's opposing forces, Pinerolo's rulers.
 
 ## 8. The player's own notes
 

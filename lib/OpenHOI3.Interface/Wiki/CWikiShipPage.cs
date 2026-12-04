@@ -198,6 +198,7 @@ public static class CWikiShipPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
+		CWikiWarDiary.AddToShip(r, page, id);
 		return page;
 	}
 

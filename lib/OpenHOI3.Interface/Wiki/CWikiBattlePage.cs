@@ -257,6 +257,7 @@ public static class CWikiBattlePage
 				: w.Runs("WIKI_FORCES_OTHER", "The $A$ forces opened the fight$UNDER1$; the $B$ forces met it$UNDER2$.",
 					("A", Plain(a)), ("UNDER1", Under(leaders1)), ("B", Plain(f)), ("UNDER2", Under(leaders2)))));
 		page.Sections.Add(background);
+		CWikiOpposingForces.Add(r, page, battle);
 
 		// The battle in words, engagement by engagement - its figures are in the statistics' table. After the first sentence the
 		// side that attacked before is "they"; a run of engagements in which the same side attacked to the same end is one

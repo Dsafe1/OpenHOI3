@@ -94,4 +94,10 @@ public enum EWikiKind
 
 	/// <summary>The player's notes on a page, by the page's address: <c>wiki://talk/battle/2206</c> (section 8).</summary>
 	Talk,
+
+	/// <summary>
+	/// A place of victory points held inside an encirclement for a month or more, by the pocket's number:
+	/// <c>wiki://siege/12</c> - "Siege of Leningrad" (<see cref="CWikiSiegePage"/>).
+	/// </summary>
+	Siege,
 }

@@ -231,6 +231,7 @@ public sealed class CWiki
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id),
 			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => Build(state, r, subject, player)?.Title),
+			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
 			_ => null,
 		};
 	}

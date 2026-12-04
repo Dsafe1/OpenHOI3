@@ -480,6 +480,11 @@ public static class CWikiUnitPage
 		Bombing(r, page, id);
 		Carried(r, page, id, kind);
 		Readiness(r, page, id);
+		CWikiAssignments.Add(r, page, id);
+		CWikiWarDiary.Add(r, page, id);
+		CWikiLineage.Honours(r, page, id);
+		CWikiLineage.Lineage(r, page, id);
+		CWikiReinforcements.Add(r, page, id);
 		return page;
 	}
 

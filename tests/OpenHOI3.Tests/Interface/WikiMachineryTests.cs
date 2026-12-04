@@ -203,7 +203,7 @@ public class WikiMachineryTests
 
 		CWikiPage index = wiki.Page(state, new CWikiAddress(EWikiKind.Lists, ""))!;
 		var lists = index.Sections[0].Blocks[0].List!.Items;
-		Assert.Equal(CWikiCategories.ListKeys.Length, lists.Count);
+		Assert.Equal(CWikiCategories.ListKeys.Length + CWikiPlaceLists.Keys.Length, lists.Count);
 		Assert.Equal("List of the bloodiest battles — led by First Battle of Mlawa (1,300)", Says(lists[0]));
 		Assert.Contains(wiki.Search(state, "bloodiest"), f => f.Address == new CWikiAddress(EWikiKind.List, "bloodiest-battles"));
 		// The main page leads to them, and to the years.
