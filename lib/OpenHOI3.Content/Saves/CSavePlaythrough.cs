@@ -61,6 +61,18 @@ public static class CSavePlaythrough
 	private const string OpenShipsHitKey = "open_ships_hit";
 
 	/// <summary>
+	/// That the month being tallied for <c>country_reinforced</c> is kept whole (<c>yes</c>) or began before the tally did
+	/// (<c>partial</c>), its turn writing nothing (2026-12-04): a save without it is one from before, read as partial.
+	/// </summary>
+	private const string ReinforcedKey = "reinforced";
+
+	/// <summary>The month's replacements not yet written: each country, kind of unit, strength, manpower and strength delivered.</summary>
+	private const string OpenReinforcedKey = "open_reinforced";
+
+	/// <summary>In the open hour: the brigades told gone since the last look (2026-12-04).</summary>
+	private const string RemovedBrigadesToldKey = "removed_brigades_told";
+
+	/// <summary>
 	/// The record's block, in an enhanced game that records: none where the record is turned off (the tool's
 	/// <c>noplaythrough</c>), which kept no land damage and none of the tallies the block would claim - loaded into a
 	/// recording game, such a save's open battles are those of a save with no block (<c>playthrough.md</c>, section 7).
@@ -134,6 +146,14 @@ public static class CSavePlaythrough
 			writer.Numbers(OpenShipsHitKey, shipsHit.SelectMany(s => new[] { (long)s.Battle, s.Unit, s.Ship }));
 		}
 		CSaveBattleAnalysis.Write(writer, playthrough);
+		// The month's replacements so far, and whether the month is whole.
+		writer.Word(ReinforcedKey, playthrough.ReinforcedPartial ? "partial" : "yes");
+		var reinforced = playthrough.OpenReinforced();
+		if (reinforced.Count > 0)
+		{
+			writer.Words(OpenReinforcedKey, reinforced.SelectMany(t => new[] { Quote(t.Country), Whole(t.Kind), Whole(t.Strength),
+				Whole(t.Manpower), Whole(t.Delivered) }));
+		}
 		// The encirclements followed, and the land that was home at the last look, a bit a province.
 		CPlaythroughPockets pockets = playthrough.Pockets;
 		writer.Int(NextPocketKey, pockets.NextPocket);
@@ -255,6 +275,10 @@ public static class CSavePlaythrough
 			// Each air unit's and fleet's order as the last hour saw it: id, order and province.
 			writer.Numbers("missions", open.Missions.SelectMany(m => new[] { (long)m.Unit, m.Order, m.Province }));
 		}
+		if (open.RemovedBrigadesTold.Count > 0)
+		{
+			writer.Numbers(RemovedBrigadesToldKey, open.RemovedBrigadesTold.Select(b => (long)b));
+		}
 		writer.End();
 	}
 
@@ -328,6 +352,9 @@ public static class CSavePlaythrough
 						open.Missions.Add(((int)m[i], (int)m[i + 1], (int)m[i + 2]));
 					}
 					break;
+				case RemovedBrigadesToldKey when child.IsBlock:
+					open.RemovedBrigadesTold.AddRange(Numbers(child).Select(b => (int)b));
+					break;
 				default:
 					report.Unread(Key, $"{OpenHourKey}, {child.Key}");
 					break;
@@ -357,10 +384,32 @@ public static class CSavePlaythrough
 		var bombed = new List<(int, int, string, int, string, long)>();
 		bool analysisKept = false;
 		var analysis = new List<(int, CPlaythroughBattleAnalysis.CTally)>();
+		bool reinforcedWhole = false;
+		var reinforced = new List<(string, int, long, long, long)>();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
 			{
+				case ReinforcedKey when !child.IsBlock:
+					reinforcedWhole = child.Value == "yes";
+					break;
+				case OpenReinforcedKey when child.IsBlock:
+					List<string> rw = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 4 < rw.Count; i += 5)
+					{
+						if (int.TryParse(rw[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int kind)
+							&& long.TryParse(rw[i + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out long strength)
+							&& long.TryParse(rw[i + 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out long manpower)
+							&& long.TryParse(rw[i + 4], NumberStyles.Integer, CultureInfo.InvariantCulture, out long delivered))
+						{
+							reinforced.Add((rw[i], kind, strength, manpower, delivered));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenReinforcedKey}, a country");
+						}
+					}
+					break;
 				case CSaveBattleAnalysis.KeptKey when !child.IsBlock:
 					analysisKept = child.Value == "yes";
 					break;
@@ -573,6 +622,7 @@ public static class CSavePlaythrough
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 		playthrough.Analysis.Reopen(analysis, analysisKept);
 		playthrough.Analysis.ReopenPartial(partial);
+		playthrough.ReopenReinforced(reinforced, partial: !reinforcedWhole);
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

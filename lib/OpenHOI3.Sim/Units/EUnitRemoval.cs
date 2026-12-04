@@ -39,4 +39,9 @@ public enum EUnitRemoval
 	Script,
 	/// <summary>Left standing at sea with nothing to carry it: the enhanced fix <c>stranded_at_sea</c>.</summary>
 	Stranded,
+	/// <summary>
+	/// A brigade taken out of its unit to be built again as another type, by an upgrade order: told in the record's
+	/// <c>brigade_removed</c> alone, no unit going so (2026-12-04).
+	/// </summary>
+	Upgraded,
 }

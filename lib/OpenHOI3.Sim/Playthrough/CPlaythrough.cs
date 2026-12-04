@@ -98,6 +98,8 @@ public sealed class CPlaythrough
 		_shipHit = Table("ship_hit", "*battle *unit *ship");
 		Analysis = new CPlaythroughBattleAnalysis(Table, Texts.Of);
 		_produced = Table("produced", "*$country $type *unit *brigade");
+		_countryReinforced = Table("country_reinforced", "*$country kind strength manpower delivered");
+		_brigadeRemoved = Table("brigade_removed", "*brigade unit reason");
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -187,6 +189,10 @@ public sealed class CPlaythrough
 		// land battle's damage of the record's own, until its block says otherwise (land_dealt).
 		ReopenedLandDealt = false;
 		Analysis.Clear();
+		_monthReinforced.Clear();
+		// As the land damage: a save with no record's block kept no month's replacements, until its block says otherwise.
+		ReinforcedPartial = true;
+		_brigadesRemovedTold.Clear();
 	}
 
 	private int Tag(CCountryTag? tag) => Texts.Of(tag?.Value);
@@ -283,6 +289,8 @@ public sealed class CPlaythrough
 		long hour = state.TotalHours;
 		_unitsNow.Clear();
 		_brigadesNow.Clear();
+		// The brigades the last look saw that are still here: fewer than it saw, and some are gone.
+		int stillHere = 0;
 		foreach (CCountry country in state.Countries)
 		{
 			foreach (CUnit unit in country.AllUnits())
@@ -293,7 +301,12 @@ public sealed class CPlaythrough
 				foreach (CSubUnit brigade in unit.SubUnits)
 				{
 					_brigadesNow[brigade.Id] = unit.Id;
-					if ((!first || tellStart) && !_brigades.ContainsKey(brigade.Id))
+					bool seen = _brigades.ContainsKey(brigade.Id);
+					if (seen)
+					{
+						stillHere++;
+					}
+					if ((!first || tellStart) && !seen)
 					{
 						_brigadeCreated.Add(hour, brigade.Id, unit.Id, look.Owner, Texts.Of(brigade.Type.Key), Texts.Of(brigade.Name));
 					}
@@ -352,8 +365,13 @@ public sealed class CPlaythrough
 					_brigadeMoved.Add(hour, brigade, was, unit);
 				}
 			}
+			if (stillHere < _brigades.Count)
+			{
+				BrigadesGoneUntold(state, hour);
+			}
 		}
 		_removedTold.Clear();
+		_brigadesRemovedTold.Clear();
 		(_units, _unitsNow) = (_unitsNow, _units);
 		(_brigades, _brigadesNow) = (_brigadesNow, _brigades);
 		(_missions, _missionsNow) = (_missionsNow, _missions);
@@ -366,7 +384,19 @@ public sealed class CPlaythrough
 	/// </summary>
 	public void UnitRemoved(CGameState state, CUnit unit, EUnitRemoval reason)
 	{
-		if (!_begun || !IsRecording(state) || !_units.ContainsKey(unit.Id) || !_removedTold.Add(unit.Id))
+		if (!_begun || !IsRecording(state))
+		{
+			return;
+		}
+		// Its brigades go with it, each told - a fleet's ships but, which go on the list of the sunk (ship_sunk).
+		if (unit.Kind != EUnitKind.Navy)
+		{
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				TellBrigadeGone(state, unit, brigade, reason);
+			}
+		}
+		if (!_units.ContainsKey(unit.Id) || !_removedTold.Add(unit.Id))
 		{
 			return;
 		}
@@ -1003,6 +1033,7 @@ public sealed class CPlaythrough
 			_losses.Add(hour, unit, owner, (int)cause, Whole(strength));
 		}
 		_monthLosses.Clear();
+		WriteReinforced(state, hour);
 
 		var onFront = new Dictionary<(int Country, int Province), int>();
 		foreach (Theatres.CTheatre theatre in state.Theatres.Values)
@@ -1341,6 +1372,7 @@ public sealed class CPlaythrough
 			}
 		}
 		open.RemovedTold.AddRange(_removedTold.OrderBy(id => id));
+		open.RemovedBrigadesTold.AddRange(_brigadesRemovedTold.OrderBy(id => id));
 		foreach ((int brigade, int unit) in _brigades)
 		{
 			if (!brigadesInGame.Contains(brigade))
@@ -1415,6 +1447,7 @@ public sealed class CPlaythrough
 			_units = units;
 		}
 		_removedTold.UnionWith(open.RemovedTold);
+		_brigadesRemovedTold.UnionWith(open.RemovedBrigadesTold);
 		// A unit's order as the last look saw it; one it did not see is told with its order as made at the next hour.
 		foreach (int unit in open.NewUnits)
 		{
@@ -1894,14 +1927,171 @@ public sealed class CPlaythrough
 	/// ship or air group of it, by its type, with the unit's id and its own - so that what a country built in its factories is
 	/// told apart from what came into service by an event or stood at the start.
 	/// </summary>
-	public void Produced(CGameState state, CCountry country, CUnit unit)
+	/// <param name="upgrade">
+	/// A line that builds a brigade again as another type (<c>CBrigadeUpgrades.IsUpgrade</c>): told in <c>produced</c> as
+	/// any, but no strength delivered in <c>country_reinforced</c>, the brigade it replaces having left with none lost.
+	/// </param>
+	public void Produced(CGameState state, CCountry country, CUnit unit, bool upgrade = false)
 	{
 		if (_begun && IsRecording(state))
 		{
+			long delivered = 0;
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
 				_produced.Add(state.TotalHours, Tag(country.Tag), Texts.Of(brigade.Type.Key), unit.Id, brigade.Id);
+				delivered += brigade.Strength.Raw;
+			}
+			if (!upgrade && delivered > 0)
+			{
+				Tally(country, unit.Kind, 0, 0, delivered);
 			}
 		}
+	}
+
+	// ---- What a country put back into its units, and every brigade's end (2026-12-04) --------------------------------
+
+	private readonly CPlaythroughTable _countryReinforced, _brigadeRemoved;
+
+	/// <summary>
+	/// The month's replacements, by the country that paid for them and the kind of unit they went to: strength brought
+	/// back by reinforcement, the manpower it took, and the strength of the units its production lines delivered - written
+	/// at the month's turn as <c>country_reinforced</c>, and kept in the save until then.
+	/// </summary>
+	private readonly Dictionary<(string Country, EUnitKind Kind), (long Strength, long Manpower, long Delivered)> _monthReinforced = new();
+
+	/// <summary>
+	/// Whether the month being tallied began before the tally did - a save with no record's block, or one written before
+	/// the table was kept, loaded within it - so that its turn writes nothing rather than a part of a month: the Wiki then
+	/// reads it as not recorded. Kept in the save while it holds.
+	/// </summary>
+	public bool ReinforcedPartial { get; private set; }
+
+	/// <summary>The brigades whose leaving was told as they left, since the last look: not told again as gone unexplained.</summary>
+	private readonly HashSet<int> _brigadesRemovedTold = new();
+
+	private void Tally(CCountry country, EUnitKind kind, long strength, long manpower, long delivered)
+	{
+		var key = (country.Tag.Value, kind);
+		var was = _monthReinforced.GetValueOrDefault(key);
+		_monthReinforced[key] = (was.Strength + strength, was.Manpower + manpower, was.Delivered + delivered);
+	}
+
+	/// <summary>
+	/// Told by <see cref="CReinforcement.Run"/> once a unit's brigades have been brought back for the day, in the day's
+	/// production pass alone (never its count of the need, which a loaded game's entry runs): the strength they gained and
+	/// the manpower it took, the game's own <c>ReinforcementManpowerUsed</c> by unit.
+	/// </summary>
+	public void Reinforced(CGameState state, CCountry country, CUnit unit, long strength, long manpower)
+	{
+		if (_begun && IsRecording(state))
+		{
+			Tally(country, unit.Kind, strength, manpower, 0);
+		}
+	}
+
+	/// <summary>
+	/// Told where a brigade, ship or wing is taken out of a unit that stays - a script's <c>remove_brigade</c>, an upgrade
+	/// order, a passenger losing a brigade at sea - while it is still in it. A ship the game puts on the list of the sunk is
+	/// told there (<c>ship_sunk</c>) and not here.
+	/// </summary>
+	public void BrigadeRemoved(CGameState state, CUnit unit, CSubUnit brigade, EUnitRemoval reason)
+	{
+		if (_begun && IsRecording(state))
+		{
+			TellBrigadeGone(state, unit, brigade, reason);
+		}
+	}
+
+	/// <summary>A brigade the last look saw, told gone once: one made since and gone in the same hour is passed over, as a unit is.</summary>
+	private void TellBrigadeGone(CGameState state, CUnit unit, CSubUnit brigade, EUnitRemoval reason)
+	{
+		if (_brigades.ContainsKey(brigade.Id) && _brigadesRemovedTold.Add(brigade.Id))
+		{
+			_brigadeRemoved.Add(state.TotalHours, brigade.Id, unit.Id, (int)reason);
+		}
+	}
+
+	/// <summary>
+	/// The brigades the last look saw that are in no unit now and were not told going: gone without the game saying why,
+	/// by their id - a ship sunk since the last look is the sunk list's (<c>ship_sunk</c>).
+	/// </summary>
+	private void BrigadesGoneUntold(CGameState state, long hour)
+	{
+		var gone = new List<(int Brigade, int Unit)>();
+		foreach ((int brigade, int unit) in _brigades)
+		{
+			if (!_brigadesNow.ContainsKey(brigade) && !_brigadesRemovedTold.Contains(brigade))
+			{
+				gone.Add((brigade, unit));
+			}
+		}
+		if (gone.Count == 0)
+		{
+			return;
+		}
+		var sunk = new HashSet<int>();
+		for (int i = Math.Max(0, _sunkSeen); i < state.SunkShips.Count; i++)
+		{
+			sunk.Add(state.SunkShips[i].Ship.Id);
+		}
+		foreach ((int brigade, int unit) in gone.OrderBy(g => g.Brigade))
+		{
+			if (!sunk.Contains(brigade))
+			{
+				_brigadeRemoved.Add(hour, brigade, unit, (int)EUnitRemoval.Unknown);
+			}
+		}
+	}
+
+	/// <summary>
+	/// The month's replacements written at its turn, the month before's as <c>losses</c>' are: every country in the game's
+	/// order, a row a kind of unit it put anything into, and a row for its divisions - nought where none - for every country
+	/// holding land, so that a month recorded always has rows and a country with none in it replaced nothing.
+	/// </summary>
+	private void WriteReinforced(CGameState state, long hour)
+	{
+		if (ReinforcedPartial)
+		{
+			_monthReinforced.Clear();
+			ReinforcedPartial = false;
+			return;
+		}
+		foreach (CCountry country in state.Countries)
+		{
+			bool holdsLand = Countries.CCountryLists.OwnedCount(state, country.Tag) > 0;
+			foreach (EUnitKind kind in Kinds)
+			{
+				bool kept = _monthReinforced.TryGetValue((country.Tag.Value, kind), out var month);
+				if (kept || (kind == EUnitKind.Division && holdsLand))
+				{
+					_countryReinforced.Add(hour, Tag(country.Tag), (int)kind, Whole(month.Strength), Whole(month.Manpower), Whole(month.Delivered));
+				}
+			}
+		}
+		_monthReinforced.Clear();
+	}
+
+	private static readonly EUnitKind[] Kinds = Enum.GetValues<EUnitKind>();
+
+	/// <summary>
+	/// The month's replacements not yet written, by country and kind, in the tags' order: what a save keeps, so that a month
+	/// saved half way writes the whole of it at its turn after a load.
+	/// </summary>
+	public IReadOnlyList<(string Country, int Kind, long Strength, long Manpower, long Delivered)> OpenReinforced() =>
+		_monthReinforced.OrderBy(pair => pair.Key.Country, StringComparer.Ordinal).ThenBy(pair => pair.Key.Kind)
+			.Select(pair => (pair.Key.Country, (int)pair.Key.Kind, pair.Value.Strength, pair.Value.Manpower, pair.Value.Delivered)).ToList();
+
+	/// <summary>A save's open replacements (<see cref="OpenReinforced"/>), and whether its month began before the tally did.</summary>
+	public void ReopenReinforced(IEnumerable<(string Country, int Kind, long Strength, long Manpower, long Delivered)> open, bool partial)
+	{
+		_monthReinforced.Clear();
+		foreach ((string country, int kind, long strength, long manpower, long delivered) in open)
+		{
+			if (Enum.IsDefined((EUnitKind)kind))
+			{
+				_monthReinforced[(country, (EUnitKind)kind)] = (strength, manpower, delivered);
+			}
+		}
+		ReinforcedPartial = partial;
 	}
 }

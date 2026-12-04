@@ -24,6 +24,11 @@ public static class CRemoveBrigade
 			CPendingUnitRemovals.Queue(state, unit, Units.EUnitRemoval.Script);
 			return;
 		}
+		// A ship is told on the list of the sunk (ship_sunk), as below; anything else here.
+		if (unit.Kind != EUnitKind.Navy)
+		{
+			state.Playthrough.BrigadeRemoved(state, unit, brigade, EUnitRemoval.Script);
+		}
 		unit.SubUnits.Remove(brigade);
 		brigade.Unit = null;
 		if (unit.Kind == EUnitKind.Navy)

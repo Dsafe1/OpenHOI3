@@ -107,6 +107,8 @@ public static class CReinforcement
 			// base is, which counts every unit in the game once a pass, and most days most countries have none short.
 			long speed = 0;
 			bool speedKnown = false;
+			// What the unit's brigades gained and took, for an enhanced game's playthrough record: nothing here reads it.
+			long unitGained = 0, unitUsed = 0;
 			foreach (CSubUnit subUnit in unit.SubUnits)
 			{
 				if (!CanBeReinforced(state, country, unit, subUnit))
@@ -176,7 +178,9 @@ public static class CReinforcement
 						spent += paid;
 					}
 
+					long before = subUnit.Strength.Raw;
 					subUnit.Strength = new CFixedPoint(Math.Max(0, Math.Min(subUnit.Strength.Raw + gain, most)));
+					unitGained += subUnit.Strength.Raw - before;
 					if (subUnit.Strength > subUnit.Highest)
 					{
 						subUnit.Highest = subUnit.Strength;
@@ -196,11 +200,16 @@ public static class CReinforcement
 					country.Manpower = new CFixedPoint(Math.Max(0, country.Manpower.Raw - used));
 					budget -= ic;
 					manpowerUsed += used;
+					unitUsed += used;
 				}
 
 				cost += ic;
 				manpowerNeeded += needed;
 				record?.AddNeed(subUnit.Type.Branch, needed);
+			}
+			if (unitGained != 0 || unitUsed != 0)
+			{
+				state.Playthrough.Reinforced(state, country, unit, unitGained, unitUsed);
 			}
 		}
 

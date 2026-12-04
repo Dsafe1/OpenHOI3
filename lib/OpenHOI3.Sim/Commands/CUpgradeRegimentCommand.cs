@@ -73,6 +73,7 @@ public sealed class CUpgradeRegimentCommand : CCommand
 		Economy.CSpareManpower.Update(state, owner);
 
 		unit.UpgradeLines.Add(line);
+		state.Playthrough.BrigadeRemoved(state, unit, brigade, EUnitRemoval.Upgraded);
 		unit.SubUnits.Remove(brigade);
 		brigade.Unit = null;
 		state.ForgetPositions();
