@@ -330,7 +330,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   annexations in bold, wars ended; from 4 December 2026 pacts made and ended - alliances, non-aggression pacts,
   guarantees, military access, embargoes, alignment, lend-lease, technology shared, not trade, influence or debts ("Germany
   and the Soviet Union signed a non-aggression pact.", "France's military access to Belgium ended.") - war goals enforced
-  and governments gone into exile or home, what a goal did before the pacts it made in the same hour; campaigns opened;
+  and governments gone into exile or home - an exile a goal sent it into being that goal's sentence - what a goal did
+  before the pacts it made in the same hour; campaigns opened;
   encirclements formed and ended, with their fate; events that fired
   and have pages, one entry an event, the countries it fired for; commanders who entered service (not the record's first
   day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
@@ -826,12 +827,15 @@ the heading's words again), its heading still opening and shutting it; a timelin
   on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
   - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
-    traded with on trade routes, either way ("It traded with 36 countries on trade routes, one way or the other."), its
-    government's exiles and homecomings by date, then a table of its pacts - alliances, non-aggression pacts, guarantees
-    ("Guarantee given", "Guaranteed by"), military access ("Military access in", "... granted to"), embargoes, alignment,
-    lend-lease, technology shared and leave to run a debt, each as it holds it or another holds it of it - with whom
-    (a flag), when it began and ended ("In force"); those in force first, the latest begun first, then the rest, the
-    latest ended first; 20 shown. Trade and influence are not rows, coming and going by the hundred. A pact standing as
+    traded with on trade routes, either way ("It traded with 36 countries on trade routes, one way or the other."), the
+    factions it aligned towards by their leaders and how many countries aligned towards its ("Nine countries aligned
+    towards its faction at one time or another."), its government's exiles and homecomings by date, then a table of its
+    pacts - alliances, non-aggression pacts, guarantees ("Guarantee given", "Guaranteed by"), military access ("Military
+    access in", "... granted to"), lend-lease, technology shared, embargoes and leave to run a debt, each as it holds it
+    or another holds it of it - with whom (a flag), when it began and ended ("In force"); those in force first, then the
+    rest, each in that order of kinds, and of a kind the latest begun first, or the latest ended; 20 shown. Trade,
+    influence and alignment are not rows: on BlackICE's Germany to 1941 the sliders' alignments alone were a screen of
+    them, ahead of its pact with the Soviet Union. A pact standing as
     the record began is dated by its own start where the game kept one - the history's guarantees and alliances - else
     "by" the record's first day. Where the record began before it kept pacts, a note says from which day they are
     recorded; a save made before has "Not recorded: this game was saved before the record kept pacts." and nothing else.

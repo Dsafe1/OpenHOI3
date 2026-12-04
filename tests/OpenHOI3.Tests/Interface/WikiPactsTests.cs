@@ -160,6 +160,34 @@ public class WikiPactsTests
 	}
 
 	[Fact]
+	public void An_exile_a_goal_sent_a_country_into_is_told_once_and_alignment_in_a_sentence()
+	{
+		CGameState state = Played();
+		CPlaythrough record = state.Playthrough;
+		long hour = state.TotalHours;
+		int Of(string text) => record.Texts.Of(text);
+		record.TableNamed("war_goal")!.Add(hour, 1, Of("GER"), Of("POL"), Of("conquer"), 1, 0, 0, 1, 0, 0, 0, 0);
+		record.TableNamed("exile")!.Add(hour, Of("POL"), 1);
+		record.TableNamed("exile")!.Add(hour, Of("FRA"), 1);
+		record.TableNamed("pact")!.Add(hour, Of("ITA"), Of("POL"), (int)EPact.Align, 1, 0);
+		var wiki = new CWiki(Localise);
+		var said = CWikiPacts.Happenings(new CWikiRecord(state, new CWikiWords(Localise)), hour, hour, year: false).Select(h => Says(h.Runs)).ToList();
+		Assert.Equal(new[]
+		{
+			"Germany imposed the war goal “conquer” on Poland, whose government went into exile.",
+			"The government of France went into exile.",
+			"The non-aggression pact between Germany and Poland ended.",
+			"Italy began to align towards Poland's faction.",
+		}, said);
+
+		CWikiSection relations = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "POL"))!.Sections.Single(s => s.Heading == "Foreign relations");
+		Assert.Equal("One country aligned towards its faction at one time or another. Its government went into exile on 3 June 1936.",
+			Says(relations.Blocks[0].Paragraph!));
+		// Alignment is no row of the table.
+		Assert.DoesNotContain(relations.Blocks.Single(b => b.Table is not null).Table!.Rows, row => Says(row.Cells[0]).StartsWith("Align", StringComparison.Ordinal));
+	}
+
+	[Fact]
 	public void A_pact_of_a_country_of_some_industry_is_news()
 	{
 		CGameState state = Played();

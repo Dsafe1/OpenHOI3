@@ -258,14 +258,21 @@ public static class CWikiPacts
 	{
 		// Within an hour, what a goal did before the pacts it made or ended: a puppet's alliance after the goal that made it.
 		var found = new List<(long Hour, List<CWikiRun> Runs)>();
-		foreach (CGoal goal in Goals(r).Where(g => g.Hour >= from && g.Hour <= to))
+		var goals = Goals(r).Where(g => g.Hour >= from && g.Hour <= to).ToList();
+		foreach (CGoal goal in goals)
 		{
 			found.Add((goal.Hour, GoalSentence(r, goal)));
 		}
+		// An exile a goal sent it into is that goal's sentence.
 		CPlaythroughTable exile = r.T("exile");
 		for (int row = exile.FirstAtOrAfter(from); row < exile.Count && exile.Hours[row] <= to; row++)
 		{
-			found.Add((exile.Hours[row], ExileSentence(r, r.Text(exile[row, CWikiRecord.C(exile, "country")]), exile[row, CWikiRecord.C(exile, "entered")] == 1)));
+			string tag = r.Text(exile[row, CWikiRecord.C(exile, "country")]);
+			bool entered = exile[row, CWikiRecord.C(exile, "entered")] == 1;
+			if (!(entered && goals.Any(g => g.Exiled && g.Country == tag && g.Hour == exile.Hours[row])))
+			{
+				found.Add((exile.Hours[row], ExileSentence(r, tag, entered)));
+			}
 		}
 		foreach (var (hour, kind, country, other, made) in Between(r, from, to))
 		{

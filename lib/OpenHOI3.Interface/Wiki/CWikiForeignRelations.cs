@@ -30,27 +30,43 @@ public static class CWikiForeignRelations
 			return;
 		}
 		List<CWikiPacts.CSpan> spans = CWikiPacts.Spans(r, tag);
-		var shown = spans.Where(s => s.Kind is not (EPact.Trade or EPact.Influence)).ToList();
+		var shown = spans.Where(s => s.Kind is not (EPact.Trade or EPact.Influence or EPact.Align)).ToList();
 		var exiles = CWikiPacts.Exiles(r, tag);
 		var partners = spans.Where(s => s.Kind == EPact.Trade).Select(s => s.Country == tag ? s.Other : s.Country).Distinct().Count();
-		if (shown.Count == 0 && partners == 0 && exiles.Count == 0)
+		// Alignment comes and goes as the sliders move: who it aligned towards, and how many towards it, in a sentence.
+		var alignedTowards = spans.Where(s => s.Kind == EPact.Align && s.Country == tag).Select(s => s.Other).Distinct().ToList();
+		int aligners = spans.Where(s => s.Kind == EPact.Align && s.Other == tag).Select(s => s.Country).Distinct().Count();
+		if (shown.Count == 0 && partners == 0 && exiles.Count == 0 && alignedTowards.Count == 0 && aligners == 0)
 		{
 			return;
 		}
 
 		var told = new List<CWikiRun>();
-		if (partners > 0)
-		{
-			told.AddRange(Plain(w.Text("WIKI_PACTS_TRADED", "It traded with $N$ on trade routes, one way or the other.",
-				("N", w.Counted(partners, "WIKI_N_COUNTRIES", "country", "countries")))));
-		}
-		foreach (var (hour, entered) in exiles)
+		void Sentence(List<CWikiRun> runs)
 		{
 			if (told.Count > 0)
 			{
 				told.Add(CWikiRun.Plain(" "));
 			}
-			told.AddRange(Plain(entered
+			told.AddRange(runs);
+		}
+		if (partners > 0)
+		{
+			Sentence(Plain(w.Text("WIKI_PACTS_TRADED", "It traded with $N$ on trade routes, one way or the other.",
+				("N", w.Counted(partners, "WIKI_N_COUNTRIES", "country", "countries")))));
+		}
+		if (alignedTowards.Count > 0)
+		{
+			Sentence(w.Runs("WIKI_PACTS_ALIGNED", "It aligned towards the faction of $LIST$.", ("LIST", List(w, alignedTowards.Select(t => Prose(r, t))))));
+		}
+		if (aligners > 0)
+		{
+			Sentence(Plain(w.Text("WIKI_PACTS_ALIGNERS", "$N$ aligned towards its faction at one time or another.",
+				("N", CWikiWords.Capital(w.Counted(aligners, "WIKI_N_COUNTRIES", "country", "countries"))))));
+		}
+		foreach (var (hour, entered) in exiles)
+		{
+			Sentence(Plain(entered
 				? w.Text("WIKI_PACTS_EXILED", "Its government went into exile on $DATE$.", ("DATE", w.Date(hour)))
 				: w.Text("WIKI_PACTS_HOME", "Its government came home from exile on $DATE$.", ("DATE", w.Date(hour)))));
 		}
@@ -64,8 +80,11 @@ public static class CWikiForeignRelations
 			var table = new CWikiTable { Cap = Shown };
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_PACT", "Pact"), false), (w.Text("WIKI_COL_WITH", "With"), false),
 				(w.Text("WIKI_COL_BEGAN", "Began"), false), (w.Text("WIKI_COL_ENDED", "Ended"), false) });
-			// Those in force first, the latest begun first - a standing one by its own start where it has one - then the rest, the latest ended first.
-			foreach (CWikiPacts.CSpan s in shown.OrderBy(s => s.To < 0 ? 0 : 1).ThenByDescending(s => s.To >= 0 ? s.To : s.Standing && s.Since > 0 ? s.Since : s.From))
+			// Those in force first, then the rest; within each the weightier kinds first - alliances, non-aggression pacts,
+			// guarantees, access, lend-lease, technology, embargoes, debts - and of a kind the latest begun first (a standing
+			// one by its own start where it has one), or the latest ended.
+			foreach (CWikiPacts.CSpan s in shown.OrderBy(s => s.To < 0 ? 0 : 1).ThenBy(s => Weight(s.Kind))
+				.ThenByDescending(s => s.To >= 0 ? s.To : s.Standing && s.Since > 0 ? s.Since : s.From))
 			{
 				bool holds = s.Country == tag;
 				string began = !s.Standing ? w.ShortDate(s.From)
@@ -87,6 +106,19 @@ public static class CWikiForeignRelations
 		}
 		page.Sections.Add(section);
 	}
+
+	/// <summary>The order of kinds in the table: alliances first, leave to run a debt last.</summary>
+	private static int Weight(EPact kind) => kind switch
+	{
+		EPact.Alliance => 0,
+		EPact.NonAggression => 1,
+		EPact.Guarantee => 2,
+		EPact.MilitaryAccess => 3,
+		EPact.LendLease => 4,
+		EPact.TechnologySharing => 5,
+		EPact.Embargo => 6,
+		_ => 7,
+	};
 
 	/// <summary>A pact's kind as the country holds it, or as the other holds it of the country: "Guarantee given", "Guaranteed by".</summary>
 	public static string Role(CWikiWords w, EPact kind, bool holds) => kind switch
