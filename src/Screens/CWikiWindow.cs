@@ -4169,6 +4169,7 @@ public sealed partial class CWikiWindow : Node
 		Surface = () => MapSurface?.Invoke(),
 		UserFolder = () => UserFolder,
 		InstallFolder = () => InstallFolder,
+		Directories = () => VideoDirectories,
 	};
 
 	/// <summary>Whether a video is asked for or being made: the session starts no hour meanwhile, and the clock stays paused.</summary>
@@ -4227,4 +4228,7 @@ public sealed partial class CWikiWindow : Node
 	/// scene's own preference - a campaign's and a war's the factions' - else the window's.
 	/// </summary>
 	private EWikiMapMode ModeOf(CWikiMapScene? scene) => _mapModeChosen ? _mapMode : scene?.Prefers ?? _mapMode;
+
+	/// <summary>The session's folders, which a video's credit names the engine's files and the mod by (<c>video.md</c>, section 6).</summary>
+	public OpenHOI3.Content.CDirectorySettings? VideoDirectories { get; set; }
 }

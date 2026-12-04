@@ -520,4 +520,20 @@ public sealed class CWikiWarVideo
 	private string Start(string tag) => CWikiWords.Capital(Name(tag));
 
 	private string FactionName(string faction) => _w.Has(faction) ? _w.Game(faction) : faction;
+
+	/// <summary>
+	/// The credit written in the bottom right corner (<see cref="CWikiVideoCredit"/>), its corner kept clear of the armies'
+	/// figures from the next frame placed. Empty, none.
+	/// </summary>
+	public string Credit
+	{
+		get => _credit;
+		set
+		{
+			_credit = value;
+			_placer.CreditCorner = CWikiVideoCredit.Corner(value);
+		}
+	}
+
+	private string _credit = "";
 }

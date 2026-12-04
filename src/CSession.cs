@@ -798,6 +798,8 @@ public partial class CSession : Node
 		_wikiView.UserFolder = _directories.UserFolder;
 		// A video it makes is never written into the install (video.md, section 8).
 		_wikiView.InstallFolder = _directories.GameRoot;
+		// And its credit names the engine's files and the mod played (video.md, section 6).
+		_wikiView.VideoDirectories = _directories;
 		// Each mod laid over the install has a page (wiki.md, section 4, A mod's page).
 		_wikiView.SetLaidMods(_directories.Mods);
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
@@ -4324,6 +4326,7 @@ public partial class CSession : Node
 			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
 			Ffmpeg = Argument("--video-ffmpeg=") ?? "ffmpeg",
 			Busy = () => GameBusy,
+			Directories = _directories,
 		};
 		AddChild(export);
 		return await export.Run();

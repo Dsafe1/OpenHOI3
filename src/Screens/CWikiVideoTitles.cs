@@ -9,8 +9,9 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// What a video of the war writes over all (<c>docs/mechanics/video.md</c>, section 6): the date in the top left corner,
-/// large; the caption at the bottom's middle on a dark band, the day it tells of over it; and the legend in the bottom
-/// left corner, a swatch and a name for each side. Sized to the picture, 1080 rows a unit.
+/// large; the caption at the bottom's middle on a dark band, the day it tells of over it; the legend in the bottom
+/// left corner, a swatch and a name for each side; and the credit, small, in the bottom right. Sized to the picture, 1080 rows
+/// a unit.
 /// </summary>
 public sealed partial class CWikiVideoTitles : Node2D
 {
@@ -82,6 +83,19 @@ public sealed partial class CWikiVideoTitles : Node2D
 			Outlined(_bold, new Vector2(44 * s + swatch + 12 * s, y + swatch * 0.82f), label, legendSize, Colors.White);
 			y += line;
 		}
+
+		// The credit, bottom right: small, light and half seen through, on a soft dark edge.
+		if (Credit.Length > 0)
+		{
+			int creditSize = Math.Max(8, (int)Math.Round(CWikiVideoCredit.Size * s));
+			float margin = CWikiVideoCredit.Margin * s;
+			float wide = _regular.GetStringSize(Credit, HorizontalAlignment.Left, -1, creditSize).X;
+			var at = new Vector2(_size.X - margin - wide, _size.Y - margin - _regular.GetDescent(creditSize));
+			int edge = Math.Max(2, (int)Math.Round(creditSize * 0.25f));
+			DrawStringOutline(_regular, at + new Vector2(0, 1), Credit, HorizontalAlignment.Left, -1, creditSize, edge + 2, new Color(0, 0, 0, 0.22f));
+			DrawStringOutline(_regular, at, Credit, HorizontalAlignment.Left, -1, creditSize, edge, new Color(Ink, 0.62f));
+			DrawString(_regular, at, Credit, HorizontalAlignment.Left, -1, creditSize, new Color(1, 1, 1, 0.86f));
+		}
 	}
 
 	private void Outlined(Font font, Vector2 at, string text, int size, Color colour)
@@ -91,4 +105,7 @@ public sealed partial class CWikiVideoTitles : Node2D
 		DrawStringOutline(font, at, text, HorizontalAlignment.Left, -1, size, edge, Ink);
 		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, colour);
 	}
+
+	/// <summary>What made the film, written small in the bottom right corner (<see cref="CWikiVideoCredit"/>); empty, nothing.</summary>
+	public string Credit { get; set; } = "";
 }

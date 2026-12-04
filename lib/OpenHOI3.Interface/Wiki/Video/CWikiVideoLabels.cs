@@ -11,7 +11,7 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// side, and two of a side whose figures would cover each other where they stand, are written as one army; one that would
 /// cover another is nudged to the nearest place free on its own land; one with none there is merged into an army of its
 /// side it would cover; failing that it is nudged to a free place nearby over the sea or its side's other land; and only
-/// failing that left out. The date's and the caption's band at the top and the legend's corner are kept clear. All in map
+/// failing that left out. The date's and the caption's band at the top, the legend's corner and the credit's are kept clear. All in map
 /// pixels, y counting north.
 /// </summary>
 public sealed class CWikiVideoLabels
@@ -148,6 +148,10 @@ public sealed class CWikiVideoLabels
 			if (_legend.W > 0)
 			{
 				boxes.Add((_legend.X, _legend.Y, _legend.W, _legend.H, -1));
+			}
+			if (Credited() is { W: > 0 } credit)
+			{
+				boxes.Add((credit.X, credit.Y, credit.W, credit.H, -1));
 			}
 			var written = new List<(int Army, double X, double Y)>();
 			int from = -1, into = -1;
@@ -286,4 +290,18 @@ public sealed class CWikiVideoLabels
 
 	/// <summary>The share of the view at its top kept clear of labels: a video's date and caption, 16%; a page's map has neither.</summary>
 	public double TopBand { get; init; } = 0.16;
+
+	/// <summary>
+	/// The credit's corner at the bottom right, on a picture 1,080 high (<see cref="CWikiVideoCredit.Corner"/>): kept clear as
+	/// the legend's is. Nothing where none is written.
+	/// </summary>
+	public (double W, double H) CreditCorner { get; set; }
+
+	/// <summary>The credit's corner in map pixels, y counting north: its box's middle and size.</summary>
+	private (double X, double Y, double W, double H) Credited()
+	{
+		double per1080 = _view.Height / 1080.0;
+		double w = CreditCorner.W * per1080, h = CreditCorner.H * per1080;
+		return (_view.X + _view.Width - w / 2, _view.Y + h / 2, w, h);
+	}
 }

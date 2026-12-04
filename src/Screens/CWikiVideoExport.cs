@@ -79,6 +79,12 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		var clock = Stopwatch.StartNew();
 		var words = new CWikiWords(Localise);
+		// The credit's play checksum worked out beside the record's reading: some seconds' hashing of the game's files. The
+		// engine's version asked here, the engine's calls being the main thread's.
+		string engineVersion = Directories is null ? "" : Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath());
+		Task<string?> play = Directories is { } directories
+			? Task.Run(() => PlayLabel(directories, engineVersion))
+			: Task.FromResult<string?>(null);
 		var record = new CWikiRecord(State, words) { Map = Map };
 		if ((View ?? CWikiVideoArea.View(Area, State, Map, (double)Size.X / Size.Y)) is not { } view)
 		{
@@ -93,6 +99,15 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds);
 		Frames = video.Frames;
+		// What made the film, in its bottom right corner: the engine as the main menu names it and the mod played.
+		video.Credit = CWikiVideoCredit.Text(words, engineVersion, await play,
+			Directories is { Mods.Count: > 0 } laid ? Localise(laid.Mods[0].Name) : null);
+		GD.Print($"--export-video: credit \"{video.Credit}\"");
+		// Cancelled, or the game left, while the files were hashed: nothing made.
+		if (Cancelled || _left || !IsInstanceValid(this) || !IsInsideTree())
+		{
+			return false;
+		}
 		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
 		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
@@ -130,7 +145,7 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		var fronts = new CWikiVideoFronts(edges);
 		var overlay = new CWikiMapOverlay();
-		var titles = new CWikiVideoTitles();
+		var titles = new CWikiVideoTitles { Credit = video.Credit };
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
 		picture.Canvas.AddChild(titles);
@@ -327,5 +342,27 @@ public sealed partial class CWikiVideoExport : Node
 		Failure = why;
 		GD.PrintErr($"--export-video: {why}");
 		return false;
+	}
+
+	/// <summary>
+	/// The game's folders, for the credit in the bottom right corner (video.md, section 6): the play checksum worked out from
+	/// them as the main menu does, and the frontmost mod's name. Without them the credit names the engine and the base game.
+	/// </summary>
+	public Content.CDirectorySettings? Directories { get; init; }
+
+	/// <summary>The play checksum as the main menu shows it, worked out beside the record's reading; null where it cannot be.</summary>
+	private static string? PlayLabel(Content.CDirectorySettings directories, string engineVersion)
+	{
+		try
+		{
+			string rules = Content.Rules.CRulesReader.Read(directories, _ => { }).Text;
+			(byte[] hash, _) = Content.Checksum.CPlayChecksum.Compute(Content.Checksum.CChecksumSearchPath.ForPlay(directories),
+				engineVersion, rules);
+			return Content.Checksum.CPlayChecksum.Label(hash);
+		}
+		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			return null;
+		}
 	}
 }

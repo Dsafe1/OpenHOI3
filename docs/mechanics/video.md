@@ -92,7 +92,7 @@ as its hour passes.
   from fewer to more than a million (the fifth root).
 - **Over all** (`CWikiVideoTitles`): the date in the top left corner, large; the caption on a dark band at the top's
   middle, clear of the date, the day it tells of over it in small; the legend in the bottom left corner, a swatch and a
-  name for each side and for the neutral.
+  name for each side and for the neutral; and **the credit** in the bottom right corner (section 6, *The credit*).
 
 **The armies** (`CWikiVideoArmies`, `CWikiWarVideo.Labels`) - **a visualisation figure, not a Wiki figure**. The
 Wiki's rule that a figure stated is exact (`wiki.md`, section 5a, *What is exact*) holds for its pages; a video may
@@ -114,7 +114,7 @@ smooth what it draws (the user, 4 December 2026: "it's not like the data in the 
   its divisions' middle is in the view; at the middle of its divisions weighted by their men, gliding there from
   yesterday's place 0.18 of the way a day (the same army: the nearest of its side and front within 160 map pixels); kept
   off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
-  legend's corner. **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
+  legend's corner and the credit's (`CWikiVideoLabels.CreditCorner`, section 6). **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
   capitals' height, a comma 0.4, and 0.7 more for the dark edge, 1.6 capitals high. In turn:
   - a **garrison** - an army facing no enemy - near a larger one of its side also facing none, their figures within a
     capital's height of each other across or one and a half up, is written with the nearest such, the smallest first: so
@@ -164,6 +164,32 @@ only), the lines, the Wiki's overlay (the labels) and the titles. Each frame: th
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
 
+**The credit** (`CWikiVideoCredit`), at the user's word of 4 December 2026 ("the title of the game and the main mod
+active to be present in the lower right of the screen in a small font in a video export. So we know even what version it
+was, and it credits OpenHOI3"): one line in every frame's bottom right corner, the same from the switch (section 1) and
+from the dialog (section 8). Its words are the main menu's version label's parts (`CVersionText`;
+`checksum.md`, section 5): our name, then the **play checksum** as the menu shows it (`checksum.md`, section 8), then a
+middle dot and the **frontmost mod's localised name**, as the label's `Mod:` names it, or, with no mod, **"Hearts of
+Iron III: Their Finest Hour"** - nothing in the install's localisation names the game plainly, so this is the game's own
+title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_VIDEO_CREDIT`, `$ENGINE$ · $GAME$`.
+- "OpenHOI3 CE28-F00E · Hearts of Iron III: Their Finest Hour", and "OpenHOI3 007D-3AF1 · BlackICE GitHub".
+- An engine whose `engine.txt` names its version (`launcher.md`, section 2; an export, not a run from the sources) says
+  it before the checksum, without the file's `openhoi3-`: "OpenHOI3 2026.12.01-28611e83 3F9A-01C7 · ...". The checksum
+  itself hashes that version, the rules and every file a game reads, so two films with one figure were made by the same
+  engine from the same files.
+- **Left out**: the original's four letters in brackets, `(GSKH)`, which the menu writes between the name and the
+  checksum - they guard less (`checksum.md`, section 7) and say nothing the play checksum does not.
+- **Worked out** as the main menu does, with the rules and the engine's version, on a worker beside the record's reading
+  (`CWikiVideoExport.Directories`). *Measured* (4 December 2026): the record read, the video made and the checksum
+  worked out in 0.6 s for the vanilla save and 1.6 s for BlackICE master's, the files in the system's cache. Where it
+  cannot be worked out, the name alone, as the menu's label is before it.
+- A mod's name longer than 40 letters is cut, its 40th an ellipsis (`CWikiVideoCredit.MostModLetters`).
+- **Drawn** in Liberation Sans Regular, 16 pixels of 1080, 20 from the corner, white at 0.86 on a dark edge of 0.25 of
+  its size at 0.62 and a fainter shadow under it - small and quiet, and still read over the pale paper of the neutrals.
+- **Kept clear**: its corner - the margin, 0.6 of its size a letter, 1.3 of its size high and a gap - is a box the armies'
+  figures are kept off as they are off the legend's (`CWikiVideoLabels.CreditCorner`). The caption's band is at the top
+  and the legend at the left, so neither meets it.
+
 ## 7. Checked
 
 - `tests/OpenHOI3.Tests/Interface/WikiVideoTests.cs`: each day's holders with later changes undone; the front only
@@ -173,6 +199,12 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
   weighted middle; a garrison written with a larger army facing none, and not with a front; one of another side nudged
   onto its own land; one with no room there put over the sea, never over another's land; however crowded, no figure
   over another or over the legend.
+- `tests/OpenHOI3.Tests/Interface/WikiVideoCreditTests.cs`: the credit with a mod, with none, with the checksum not
+  worked out, with an exported engine's version, a long mod's name cut, the localisation's words where it has them; and
+  armies standing in the bottom right corner written over the credit without its corner and clear of it with.
+- **Looked at** (4 December 2026, the credit): ten days of the vanilla 1940 save from 1 September 1939 and of the
+  BlackICE master 1945 save from 22 June 1941 (`--mod=BlackICE GitHub`), a frame of each: the line small and read over
+  the Middle East's pale neutral land and its sea, clear of the legend, the caption and the figures.
 - **Looked at** (4 December 2026): the BlackICE film's frames before and after - "994,330" written over "2,048,863" in
   the Low Countries, the British in Ulster written over Ireland, Italy green through the Axis grey and the Axis hard to
   tell from BlackICE's grey sea at the wash's 0.6; after, the figures apart day after day, one side one colour, the sea

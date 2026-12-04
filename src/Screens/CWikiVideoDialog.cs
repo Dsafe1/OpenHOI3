@@ -383,6 +383,7 @@ public sealed class CWikiVideoDialog
 				Size = FilmSize,
 				Ffmpeg = _ffmpeg ?? "ffmpeg",
 				Busy = _gameBusy,
+				Directories = Directories(),
 			};
 			_owner.AddChild(_export);
 			_running = _export.Run();
@@ -572,4 +573,7 @@ public sealed class CWikiVideoDialog
 		}
 		Rename();
 	}
+
+	/// <summary>The session's folders, for the film's credit (<see cref="CWikiVideoExport.Directories"/>).</summary>
+	public Func<OpenHOI3.Content.CDirectorySettings?> Directories { get; init; } = () => null;
 }
