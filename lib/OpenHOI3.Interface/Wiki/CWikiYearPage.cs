@@ -31,7 +31,7 @@ public static class CWikiYearPage
 	private const int Named = 4;
 
 	/// <summary>The first and last years of the playthrough: the record's first day's, and today's.</summary>
-	public static (int First, int Last) Years(CWikiRecord r) => (CWikiRecord.DateOf(r.Began).Year, r.State.Date.Year);
+	public static (int First, int Last) Years(CWikiRecord r) => (CWikiRecord.DateOf(r.Began).Year, r.Today.Year);
 
 	/// <summary>Every year of the playthrough, each a link to its page: "1936 · 1937 · 1938".</summary>
 	public static List<CWikiRun> YearLinks(CWikiRecord r)
@@ -64,7 +64,7 @@ public static class CWikiYearPage
 		var page = new CWikiPage(CWikiAddress.OfYear(year), label)
 		{
 			Kind = w.Text("WIKI_KIND_YEAR", "Year"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		// The years either side, as an encyclopedia's year has them under its title.
 		var near = new List<CWikiRun>();
@@ -212,7 +212,7 @@ public static class CWikiYearPage
 
 		// The lead: what kind of year, then its sum - each clause only where it says something.
 		page.Lead.AddRange(Plain(now
-			? w.Text("WIKI_YEAR_LEAD_NOW", "$YEAR$ is the year the playthrough has reached, as of $DATE$.", ("YEAR", label), ("DATE", w.Date(r.State.Date)))
+			? w.Text("WIKI_YEAR_LEAD_NOW", "$YEAR$ is the year the playthrough has reached, as of $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Today)))
 			: year == first
 				? w.Text("WIKI_YEAR_LEAD_FIRST", "$YEAR$ was the first year of the playthrough, which began on $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Began)))
 				: w.Text("WIKI_YEAR_LEAD", "$YEAR$ was the $NTH$ year of the playthrough.", ("YEAR", label), ("NTH", w.Ordinal(year - first + 1).ToLowerInvariant()))));

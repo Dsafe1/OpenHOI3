@@ -124,7 +124,7 @@ public static class CWikiModPages
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Article, name), title)
 		{
 			Kind = w.Text("WIKI_KIND_ARTICLE", "Article · $CATEGORY$", ("CATEGORY", GroupName(w, entry.Category))),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = title,
 		};
 		foreach ((string label, string value) in content.Infobox)

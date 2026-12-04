@@ -24,7 +24,7 @@ public static class CWikiTraitsPage
 		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TRAITS", "Index"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		// Who has each now, and how often each was earned: one pass over the leaders and one over the record.
 		var held = new Dictionary<string, int>();

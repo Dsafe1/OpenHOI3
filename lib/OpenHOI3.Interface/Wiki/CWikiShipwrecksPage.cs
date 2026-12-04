@@ -41,7 +41,7 @@ public static class CWikiShipwrecksPage
 		var page = new CWikiPage(Month(year, month), MonthTitle(w, year, month))
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))),
+			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
 				new List<CWikiRun> { new(IndexTitle(w), Index) }),
 		};
 		// The months either side that lost any ship, as a year's page names its neighbours.
@@ -157,7 +157,7 @@ public static class CWikiShipwrecksPage
 		var page = new CWikiPage(Index, IndexTitle(w))
 		{
 			Kind = w.Text("WIKI_KIND_LISTS", "Index"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))),
+			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
 				new List<CWikiRun> { new(w.Text("WIKI_LISTS_ALL", "All lists"), new CWikiAddress(EWikiKind.Lists, "")) }),
 		};
 		page.Lead.AddRange(Plain(ships.Count == 0

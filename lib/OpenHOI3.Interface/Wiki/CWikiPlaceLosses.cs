@@ -109,7 +109,7 @@ public static class CWikiPlaceLosses
 				continue;
 			}
 			int gone = removed.Where(CWikiRecord.C(removed, "unit"), wing).FirstOrDefault(-1);
-			long end = gone >= 0 ? removed.Hours[gone] : r.State.TotalHours;
+			long end = gone >= 0 ? removed.Hours[gone] : r.Now;
 			long first = -1, last = -1, hours = 0;
 			bool now = false;
 			for (int i = 0; i < road.Count; i++)

@@ -31,7 +31,7 @@ public static class CWikiWallPage
 		var page = new CWikiPage(Address(war), Title(r, war))
 		{
 			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))), War(r, war)),
+			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))), War(r, war)),
 		};
 		if (losses.Count == 0)
 		{

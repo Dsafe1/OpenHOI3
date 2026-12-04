@@ -160,7 +160,7 @@ public static class CWikiWarMap
 		var members = r.WarSpans(war);
 		long end = CWikiMapLand.WarEnd(r, war);
 		// Its last hour fought: the hour before it ended, every country having left it as it ends; or today.
-		long last = ended >= 0 ? Math.Max(begun, ended - 1) : r.State.TotalHours;
+		long last = ended >= 0 ? Math.Max(begun, ended - 1) : r.Now;
 		int Side(string tag, long hour) => SideAt(members, end, tag, hour);
 		// A war the record does not see begin, whose countries it saw join later, is first shown as the first of them joined.
 		bool joined = false;

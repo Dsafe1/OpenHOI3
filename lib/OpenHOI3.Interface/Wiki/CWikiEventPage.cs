@@ -193,7 +193,7 @@ public static class CWikiEventPage
 		var page = new CWikiPage(Address(id), title)
 		{
 			Kind = w.Text("WIKI_KIND_EVENT", "Event"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = title,
 			Picture = CEventWindowLayout.PicturePath(e),
 			MapProvince = provinces.Count == 1 ? provinces[0] : 0,

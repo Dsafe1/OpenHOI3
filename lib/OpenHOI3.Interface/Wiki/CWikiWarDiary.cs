@@ -425,7 +425,7 @@ public static class CWikiWarDiary
 				("PLACE", Province(r, end))))));
 		}
 		// The days told, and the spells between them with nothing told.
-		long first = Day(from), last = Day(goneAt >= 0 ? goneAt : r.State.TotalHours);
+		long first = Day(from), last = Day(goneAt >= 0 ? goneAt : r.Now);
 		var days = merged.Select(l => Day(l.Hour)).Distinct().OrderBy(d => d).ToList();
 		var entries = new List<(long Day, int Month, CWikiEntry Entry)>();
 		foreach (CLine l in merged)
@@ -580,7 +580,7 @@ public static class CWikiWarDiary
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_NUMBER", "No."), true), (w.Text("WIKI_COL_DEPARTED", "Departed"), false), (w.Text("WIKI_COL_FROM", "From"), false),
 			(w.Text("WIKI_COL_RETURNED", "Returned"), false), (w.Text("WIKI_COL_TO", "To"), false), (w.Text("WIKI_COL_DAYS", "Days"), true), (w.Text("WIKI_COL_BATTLES", "Battles"), true) });
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		for (int i = 0; i < patrols.Count; i++)
 		{
 			(long o, int from, long back, int to) = patrols[i];

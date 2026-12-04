@@ -151,4 +151,16 @@ public enum EWikiKind
 	/// <c>wiki://stories/unusual</c> the unusual articles.
 	/// </summary>
 	Stories,
+
+	/// <summary>
+	/// A page's history (section 9): <c>wiki://history/country/GER</c>, the months in which the record told something of its
+	/// subject, each a link to the page as it read at the month's end and to what changed in it.
+	/// </summary>
+	History,
+
+	/// <summary>
+	/// A page compared between two days (section 9): <c>wiki://compare/1939-09-01/1940-09-01/country/GER</c>, the lines of the
+	/// page as it read on the first that the second has not, and those the second has that the first had not.
+	/// </summary>
+	Compare,
 }

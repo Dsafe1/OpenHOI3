@@ -44,7 +44,7 @@ public static class CWikiProductionPage
 		var page = new CWikiPage(CWikiTopics.Address("production"), Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		var delivered = Delivered(r);
 		CPlaythroughTable created = r.T("brigade_created");

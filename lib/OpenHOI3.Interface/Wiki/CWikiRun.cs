@@ -18,4 +18,10 @@ public sealed record CWikiRun(string Text, CWikiAddress? Link = null, string? Fl
 
 	/// <summary>A sparkline alone, set after the figure it draws.</summary>
 	public static CWikiRun Sparkline(Charts.CWikiSpark spark) => new("") { Spark = spark };
+
+	/// <summary>
+	/// A line a comparison of two days shows as changed (section 9): -1 one the earlier page had and the later has not, drawn
+	/// on red; +1 one the later has that the earlier had not, drawn on green; 0 every other run.
+	/// </summary>
+	public int Change { get; init; }
 }

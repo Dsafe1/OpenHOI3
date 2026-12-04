@@ -57,7 +57,7 @@ public static class CWikiCareer
 		CWikiWords w = r.Words;
 		CPlaythroughTable left = r.T("leader_left"), ranks = r.T("leader_rank"), skills = r.T("leader_skill");
 		int gone = left.Where(CWikiRecord.C(left, "leader"), id).LastOrDefault(-1);
-		int last = gone >= 0 ? CWikiRecord.DateOf(left.Hours[gone]).Year : r.State.Date.Year;
+		int last = gone >= 0 ? CWikiRecord.DateOf(left.Hours[gone]).Year : r.Today.Year;
 		ELeaderType service = leader.Type;
 		string group = service switch
 		{
@@ -72,7 +72,7 @@ public static class CWikiCareer
 		{
 			// His enemy men are his whole side's: never bold, as no board ranks commanders by them.
 			var best = book.Best('L', (int)service, y.Year) with { EnemyMen = -1 };
-			long end = Math.Min(YearStart(y.Year + 1), r.State.TotalHours + 1);
+			long end = Math.Min(YearStart(y.Year + 1), r.Now + 1);
 			int rank = ValueAt(ranks, id, end, leader.Rank), skill = ValueAt(skills, id, end, leader.Skill);
 			var cells = new List<List<CWikiRun>>
 			{
@@ -103,7 +103,7 @@ public static class CWikiCareer
 		CWikiWords w = r.Words;
 		CPlaythroughTable removed = r.T("unit_removed");
 		int gone = removed.Where(CWikiRecord.C(removed, "unit"), id).FirstOrDefault(-1);
-		int last = gone >= 0 ? CWikiRecord.DateOf(removed.Hours[gone]).Year : r.State.Date.Year;
+		int last = gone >= 0 ? CWikiRecord.DateOf(removed.Hours[gone]).Year : r.Today.Year;
 		int unitGroup = book.GroupOf(id);
 		bool men = unitGroup == CWikiRecordBook.LandUnits;
 		string group = unitGroup switch

@@ -48,7 +48,7 @@ public static class CWikiDayPage
 	{
 		CWikiWords w = r.Words;
 		const long H = CGameState.HoursPerDay;
-		int first = (int)(r.Began / H), last = r.State.Date.DayNumber;
+		int first = (int)(r.Began / H), last = r.Today.DayNumber;
 		if (DayOf(id) is not int day || day < first || day > last)
 		{
 			return null;
@@ -60,7 +60,7 @@ public static class CWikiDayPage
 		var page = new CWikiPage(AddressOf(day), w.Date(date))
 		{
 			Kind = w.Text("WIKI_KIND_DAY", "Day"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		// Its neighbours and its year, as an encyclopedia's date page has them under its title.
 		var near = new List<CWikiRun>();

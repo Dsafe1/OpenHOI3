@@ -59,7 +59,7 @@ public static class CWikiPaperPage
 		{
 			return null;
 		}
-		int today = (int)(r.State.TotalHours / CGameState.HoursPerDay);
+		int today = (int)(r.Now / CGameState.HoursPerDay);
 		int first = CWikiPaperIssue.Covering((int)(r.Began / CGameState.HoursPerDay));
 		int last = CWikiPaperIssue.Covering(today);
 		if (last > today)

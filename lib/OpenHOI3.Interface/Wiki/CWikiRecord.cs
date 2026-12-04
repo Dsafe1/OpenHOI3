@@ -61,7 +61,7 @@ public sealed class CWikiRecord
 	/// <summary>The record's rows when this was made: made again once the record has grown.</summary>
 	public long Rows { get; }
 
-	public CPlaythroughTable T(string name) => name.StartsWith("pocket_", StringComparison.Ordinal) ? PocketTable(name) : Record.TableNamed(name)!;
+	public CPlaythroughTable T(string name) => name.StartsWith("pocket_", StringComparison.Ordinal) ? PocketTable(name) : Whole(name);
 
 	public static int C(CPlaythroughTable table, string column) => table.ColumnOf(column);
 
@@ -151,7 +151,7 @@ public sealed class CWikiRecord
 	/// </summary>
 	public IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> OpenLosses(int engagement)
 	{
-		_openLosses ??= Record.OpenBattleLosses().ToDictionary(b => b.Battle, b => b.Units);
+		_openLosses ??= Past ? new() : Record.OpenBattleLosses().ToDictionary(b => b.Battle, b => b.Units);
 		return _openLosses.TryGetValue(engagement, out var units) ? units : Array.Empty<(int, string, int, long)>();
 	}
 
@@ -510,12 +510,29 @@ public sealed class CWikiRecord
 			list.Add((Text(countries[row, countriesCountry]), countries[row, countriesSide]));
 		}
 		// An engagement still being fought has no rows of its end yet: its countries, war and leaders are the game's now.
-		var open = Record.OpenBattles(State).ToDictionary(b => b.Battle);
+		var open = Past ? new() : Record.OpenBattles(State).ToDictionary(b => b.Battle);
 		foreach (var battle in open.Values)
 		{
 			if (!_countries.ContainsKey(battle.Battle))
 			{
 				_countries[battle.Battle] = battle.Countries.ToList();
+			}
+		}
+		// As of a past day, an engagement then still being fought has its countries and its war from the rows its end wrote
+		// later: who fought it and in which war were so from its first hour. Its winner, end and losses are not read.
+		var openWars = new Dictionary<int, int>();
+		if (Past)
+		{
+			CPlaythroughTable fullEnded = Full("battle_ended"), fullCountries = Full("battle_country");
+			for (int row = 0; row < started.Count; row++)
+			{
+				int number = started[row, C(started, "battle")];
+				if (!ends.ContainsKey(number) && fullEnded.Where(C(fullEnded, "battle"), number).FirstOrDefault(-1) is int e and >= 0)
+				{
+					openWars[number] = fullEnded[e, C(fullEnded, "war")];
+					_countries[number] = fullCountries.Where(C(fullCountries, "battle"), number)
+						.Select(c => (Text(fullCountries[c, C(fullCountries, "country")]), fullCountries[c, C(fullCountries, "side")])).ToList();
+				}
 			}
 		}
 		var lastOfPlace = new Dictionary<string, (int Battle, long End)>();
@@ -534,8 +551,8 @@ public sealed class CWikiRecord
 			int province = started[row, sProvince];
 			bool over = ends.TryGetValue(number, out int e);
 			var live = over ? null : open.GetValueOrDefault(number);
-			var engagement = new CEngagement(number, kind, province, started.Hours[row], over ? ended.Hours[e] : State.TotalHours,
-				over ? ended[e, eWinner] : 0, over ? ended[e, eWar] : live?.War ?? 0,
+			var engagement = new CEngagement(number, kind, province, started.Hours[row], over ? ended.Hours[e] : Now,
+				over ? ended[e, eWinner] : 0, over ? ended[e, eWar] : live?.War ?? openWars.GetValueOrDefault(number),
 				over ? ended[e, eAttackerLeader] : live?.AttackerLeader ?? 0, over ? ended[e, eDefenderLeader] : live?.DefenderLeader ?? 0,
 				started[row, sAttackerStrength], started[row, sDefenderStrength])
 			{
@@ -772,11 +789,11 @@ public sealed class CWikiRecord
 		}
 		if (war >= 1 && war <= State.Wars.Count)
 		{
-			foreach (var tag in State.Wars[war - 1].Attackers)
+			foreach (var tag in WarSide(war, 1))
 			{
 				sides.TryAdd(tag.Value, 1);
 			}
-			foreach (var tag in State.Wars[war - 1].Defenders)
+			foreach (var tag in WarSide(war, 2))
 			{
 				sides.TryAdd(tag.Value, 2);
 			}
@@ -868,11 +885,11 @@ public sealed class CWikiRecord
 		}
 		for (int war = 1; war <= State.Wars.Count; war++)
 		{
-			if (State.Wars[war - 1].Attackers.Any(t => t.Value == tag))
+			if (WarSide(war, 1).Any(t => t.Value == tag))
 			{
 				wars.TryAdd(war, (1, -1, -1));
 			}
-			else if (State.Wars[war - 1].Defenders.Any(t => t.Value == tag))
+			else if (WarSide(war, 2).Any(t => t.Value == tag))
 			{
 				wars.TryAdd(war, (2, -1, -1));
 			}
@@ -1309,7 +1326,7 @@ public sealed class CWikiRecord
 			{
 				Add(units[row, battleColumn], Text(units[row, ownerColumn]), units[row, unitColumn], units[row, lostColumn]);
 			}
-			foreach (var open in Record.OpenBattleLosses())
+			foreach (var open in Record.OpenBattleLosses().Where(_ => !Past))
 			{
 				foreach (var u in open.Units)
 				{
@@ -1497,11 +1514,11 @@ public sealed class CWikiRecord
 		}
 		if (war >= 1 && war <= State.Wars.Count)
 		{
-			foreach (var tag in State.Wars[war - 1].Attackers)
+			foreach (var tag in WarSide(war, 1))
 			{
 				members.TryAdd(tag.Value, (1, -1, -1));
 			}
-			foreach (var tag in State.Wars[war - 1].Defenders)
+			foreach (var tag in WarSide(war, 2))
 			{
 				members.TryAdd(tag.Value, (2, -1, -1));
 			}
@@ -1532,7 +1549,7 @@ public sealed class CWikiRecord
 		if (_pocketTables is null)
 		{
 			var pocketTables = new Dictionary<string, CPlaythroughTable>();
-			CPlaythroughTable started = Record.TableNamed("pocket_started")!;
+			CPlaythroughTable started = Whole("pocket_started");
 			var risings = new HashSet<int>();
 			var holders = new Dictionary<int, string>();
 			for (int row = 0; row < started.Count; row++)
@@ -1544,7 +1561,7 @@ public sealed class CWikiRecord
 					risings.Add(started[row, C(started, "pocket")]);
 				}
 			}
-			foreach (CPlaythroughTable table in Record.Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
+			foreach (CPlaythroughTable table in Tables.Where(t => t.Name.StartsWith("pocket_", StringComparison.Ordinal)))
 			{
 				int pocket = C(table, "pocket"), owner = table.Name == "pocket_unit" ? C(table, "owner") : -1;
 				int lost = table.Name == "pocket_unit" ? C(table, "lost") : -1;
@@ -1588,7 +1605,7 @@ public sealed class CWikiRecord
 			}
 			_pocketTables = pocketTables;
 		}
-		return _pocketTables.TryGetValue(name, out var only) ? only : Record.TableNamed(name)!;
+		return _pocketTables.TryGetValue(name, out var only) ? only : Whole(name);
 	}
 
 	private readonly Dictionary<int, Dictionary<string, (int Side, List<(long From, long To)> Spans)>> _warSpans = new();
@@ -1660,11 +1677,11 @@ public sealed class CWikiRecord
 		}
 		if (war >= 1 && war <= State.Wars.Count)
 		{
-			foreach (var tag in State.Wars[war - 1].Attackers)
+			foreach (var tag in WarSide(war, 1))
 			{
 				members.TryAdd(tag.Value, (1, new List<(long From, long To)> { (-1, -1) }));
 			}
-			foreach (var tag in State.Wars[war - 1].Defenders)
+			foreach (var tag in WarSide(war, 2))
 			{
 				members.TryAdd(tag.Value, (2, new List<(long From, long To)> { (-1, -1) }));
 			}
@@ -1783,6 +1800,11 @@ public sealed class CWikiRecord
 	/// <summary>A unit of the game's now, by its id, or null for one gone or never seen.</summary>
 	public CUnit? LiveUnit(int unit)
 	{
+		// As of a past day the game's units are not read: what a unit held is the record's then.
+		if (Past)
+		{
+			return null;
+		}
 		if (_live is null)
 		{
 			var live = new Dictionary<int, CUnit>();
@@ -2055,11 +2077,11 @@ public sealed class CWikiRecord
 			return _firings;
 		}
 		var firings = new Dictionary<int, List<CWikiEventFiring>>();
-		if (Record.TableNamed("event") is not { } events)
+		if (Record.TableNamed("event") is null || Whole("event") is not { } events)
 		{
 			return _firings = firings;
 		}
-		CPlaythroughTable? answers = Record.TableNamed("event_answer");
+		CPlaythroughTable? answers = Record.TableNamed("event_answer") is null ? null : Whole("event_answer");
 		int eventId = C(events, "event"), eventCountry = C(events, "country"), eventProvince = C(events, "province");
 		int answerId = answers is null ? 0 : C(answers, "event"), answerCountry = answers is null ? 0 : C(answers, "country");
 		int answerOption = answers is null ? 0 : C(answers, "option"), answerBy = answers is null ? -1 : answers.ColumnOf("by");
@@ -2183,5 +2205,93 @@ public sealed class CWikiRecord
 		return province >= 0 && province + 1 < _movedToStart.Length
 			? new ArraySegment<int>(_movedToRows, _movedToStart[province], _movedToStart[province + 1] - _movedToStart[province])
 			: ArraySegment<int>.Empty;
+	}
+
+	// ---- The record as of a past day (docs/mechanics/wiki.md, section 9) ----------------------------------------------
+
+	/// <summary>
+	/// The record as it stood at an hour before now: its tables cut there, so that every page reads only the rows recorded
+	/// at or before it, and "now" is that hour (<see cref="Now"/>). What the record keeps of its own built from it - the
+	/// battles, the book, the fallen, the stories - is built again for it, as for any record read.
+	/// </summary>
+	public CWikiRecord(CGameState state, CWikiWords words, long asOf) : this(state, words)
+	{
+		AsOf = asOf;
+	}
+
+	/// <summary>The hour the record is read as of where it is a past one; null for the record as it stands.</summary>
+	public long? AsOf { get; }
+
+	/// <summary>Whether the record is read as of a past hour: what the pages read of the game as it stands has no past, and is left out.</summary>
+	public bool Past => AsOf is not null;
+
+	/// <summary>The hour the pages are written as of: the game's own, or the past hour read.</summary>
+	public long Now => AsOf ?? State.TotalHours;
+
+	/// <summary>The day the pages are written as of.</summary>
+	public CDate Today => AsOf is { } hour ? DateOf(hour) : State.Date;
+
+	private readonly Dictionary<string, CPlaythroughTable> _cut = new();
+
+	/// <summary>A table of the record whole, or as cut at the past hour read.</summary>
+	private CPlaythroughTable Whole(string name)
+	{
+		CPlaythroughTable table = Record.TableNamed(name)!;
+		if (AsOf is not { } hour)
+		{
+			return table;
+		}
+		lock (_cut)
+		{
+			if (!_cut.TryGetValue(name, out CPlaythroughTable? cut))
+			{
+				_cut[name] = cut = table.Upto(hour);
+			}
+			return cut;
+		}
+	}
+
+	/// <summary>The record's tables, cut at the past hour where one is read.</summary>
+	private IEnumerable<CPlaythroughTable> Tables => AsOf is null ? Record.Tables : Record.Tables.Select(t => Whole(t.Name));
+
+	/// <summary>
+	/// A table of the record whole, not cut at the past hour read: asked only for what held before a change the cut
+	/// record has not reached yet - a change's "from" (<see cref="CWikiAsOf.Held"/>).
+	/// </summary>
+	public CPlaythroughTable Full(string name) => Record.TableNamed(name)!;
+
+	/// <summary>
+	/// Whether a unit is in service as the pages are written: the game's now, or as of a past day, raised and not yet
+	/// removed by its last hour.
+	/// </summary>
+	public bool Alive(int unit)
+	{
+		if (!Past)
+		{
+			return LiveUnit(unit) is not null;
+		}
+		CPlaythroughTable created = T("unit_created"), removed = T("unit_removed");
+		return created.Where(C(created, "unit"), unit).Count > 0 && removed.Where(C(removed, "unit"), unit).Count == 0;
+	}
+
+	/// <summary>
+	/// A war's side in the game: its attackers (1) or defenders (2) as they stand, which the record's sides are filled from
+	/// for a war under way as it began. As of a past day, only for a war begun by then, and only those the record never told
+	/// joining or leaving it - there from its start.
+	/// </summary>
+	private IEnumerable<CCountryTag> WarSide(int war, int side)
+	{
+		List<CCountryTag> now = side == 1 ? State.Wars[war - 1].Attackers : State.Wars[war - 1].Defenders;
+		if (!Past)
+		{
+			return now;
+		}
+		if (!CWikiAsOf.WarBegun(this, war))
+		{
+			return Array.Empty<CCountryTag>();
+		}
+		CPlaythroughTable full = Full("war_side");
+		var told = full.Where(C(full, "war"), war).Select(row => Text(full[row, C(full, "country")])).ToHashSet();
+		return now.Where(tag => !told.Contains(tag.Value)).ToList();
 	}
 }

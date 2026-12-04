@@ -41,7 +41,7 @@ public static class CWikiNotes
 	/// disambiguation or the category of the notes themselves.
 	/// </summary>
 	public static bool HasTalk(CWikiAddress page) =>
-		page.Kind is not (EWikiKind.Talk or EWikiKind.Note or EWikiKind.Search or EWikiKind.Redirect or EWikiKind.Disambiguation)
+		page.Kind is not (EWikiKind.Talk or EWikiKind.Note or EWikiKind.Search or EWikiKind.Redirect or EWikiKind.Disambiguation or EWikiKind.History or EWikiKind.Compare)
 		&& !(page.Kind == EWikiKind.Category && string.Equals(page.Id, CategoryKey, StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>What a note is kept under: the address of the page it is the talk of, or of the article.</summary>

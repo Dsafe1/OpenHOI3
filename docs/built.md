@@ -192,6 +192,11 @@ history: `git show 257ed568:CLAUDE.md`.
   months and written large over its land, the date, a caption from the record's events, no sound - drawn off-screen
   through the map's own surface and piped to ffmpeg, or as PNGs; the `video` command of the savegame tool walks one as
   text (`Interface/Wiki/Video`) - `video.md`
+- The Wiki on any date, 2026-12-04: any page kept for past days as it read on a day, `wiki://country/GER@1938-03-09`,
+  made from the record cut at the day's last hour (`CPlaythroughTable.Upto`, a view sharing the table's columns) with
+  what has no past left out or read back from the record, and a hatnote saying so; a subject not yet recorded a page that
+  says so; a page's history by month and two days compared line by line on red and green; the day as a control under
+  every kept page's title - `wiki.md`, section 9
 
 ## The diary
 

@@ -86,7 +86,7 @@ public static class CWikiCountryMap
 	public static (CWikiMapScene? Infobox, CWikiMapScene? Largest) Scenes(CWikiRecord r, CWikiMapPlaces places, string tag)
 	{
 		CWikiWords w = r.Words;
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		var extent = CWikiMapExtent.Of(r).Of(tag, r.Began, now);
 		if (extent.LastHeld < 0)
 		{

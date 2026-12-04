@@ -88,7 +88,7 @@ public static class CWikiProvinceHistory
 			(long hour, string from, string to) = control[i];
 			spans.Add((to, hour, i + 1 < control.Count ? control[i + 1].Hour : -1, from, endedAt.GetValueOrDefault(hour)));
 		}
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_HELD_BY", "Held by"), false), (w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false),
 			(w.Text("WIKI_COL_DAYS", "Days"), true), (w.Text("WIKI_COL_TAKEN_FROM", "Taken from"), false), (w.Text("WIKI_COL_TAKEN_IN", "Taken in"), false) });

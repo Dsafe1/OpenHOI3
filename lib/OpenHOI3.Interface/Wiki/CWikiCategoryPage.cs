@@ -32,7 +32,7 @@ public static class CWikiCategoryPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Category, key), title)
 		{
 			Kind = w.Text("WIKI_KIND_CATEGORY", "Category"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		page.Lead.AddRange(says);
 		page.Lead.Add(CWikiRun.Plain(" " + (members.Count switch

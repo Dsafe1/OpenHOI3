@@ -52,7 +52,7 @@ public sealed class CPlaythroughTable
 		}
 	}
 
-	public int Count => Hours.Count;
+	public int Count => _cut >= 0 ? _cut : Hours.Count;
 
 	/// <summary>The place of a column by its name, or -1.</summary>
 	public int ColumnOf(string name) => Array.IndexOf(Columns, name);
@@ -66,6 +66,10 @@ public sealed class CPlaythroughTable
 	/// </summary>
 	public void Add(long hour, params int[] figures)
 	{
+		if (_cut >= 0)
+		{
+			throw new InvalidOperationException($"{Name}: a table cut at an hour is read only");
+		}
 		if (figures.Length > Columns.Length)
 		{
 			throw new ArgumentException($"{Name}: {figures.Length} figures for {Columns.Length} columns");
@@ -128,6 +132,10 @@ public sealed class CPlaythroughTable
 			for (int i = 0; i < rows.Count; i++)
 			{
 				int row = rows[i];
+				if (row >= Count)
+				{
+					break;
+				}
 				long hour = Hours[row];
 				if (hour >= toHour)
 				{
@@ -158,6 +166,10 @@ public sealed class CPlaythroughTable
 
 	public void Clear()
 	{
+		if (_cut >= 0)
+		{
+			throw new InvalidOperationException($"{Name}: a table cut at an hour is read only");
+		}
 		Hours.Clear();
 		for (int column = 0; column < _columns.Length; column++)
 		{
@@ -183,4 +195,26 @@ public sealed class CPlaythroughTable
 		}
 		return bytes;
 	}
+
+	/// <summary>The rows a table cut at an hour shows (<see cref="Upto"/>); -1 for a table of its own, which shows all of them.</summary>
+	private readonly int _cut = -1;
+
+	private CPlaythroughTable(CPlaythroughTable whole, int rows)
+	{
+		Name = whole.Name;
+		Columns = whole.Columns;
+		IsText = whole.IsText;
+		IsIndexed = whole.IsIndexed;
+		Hours = whole.Hours;
+		_columns = whole._columns;
+		_indexes = whole._indexes;
+		_cut = rows;
+	}
+
+	/// <summary>
+	/// The table as it stood at an hour: a view of the rows recorded at or before it, sharing this table's columns and
+	/// indexes, nothing copied - for the Wiki's pages as of a past day (<c>docs/mechanics/wiki.md</c>). Read only; it does
+	/// not follow rows added to the table after it was made beyond those it showed.
+	/// </summary>
+	public CPlaythroughTable Upto(long hour) => new(this, FirstAtOrAfter(hour + 1));
 }

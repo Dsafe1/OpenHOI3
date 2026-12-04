@@ -50,7 +50,7 @@ public static class CWikiAssignments
 		}
 		foreach ((long from, long to, var chain) in rows)
 		{
-			long until = to >= 0 ? to : r.State.TotalHours;
+			long until = to >= 0 ? to : r.Now;
 			long days = (until - from) / OpenHOI3.Sim.CGameState.HoursPerDay;
 			var cells = new List<List<CWikiRun>> { Plain(CWikiUnitPage.Begun(r, from)), Plain(to >= 0 ? w.ShortDate(to) : w.Text("WIKI_PRESENT", "present")),
 				Plain(CWikiWords.Figure(days)) };

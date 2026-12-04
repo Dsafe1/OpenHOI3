@@ -43,7 +43,7 @@ public static class CWikiCountriesPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Countries, ""), w.Text("WIKI_COUNTRIES_TITLE", "Countries of the playthrough"))
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		bool Exists(CCountry c) => CCountryLists.OwnedCount(r.State, c.Tag) > 0;
 		var standing = countries.Where(Exists).ToList();

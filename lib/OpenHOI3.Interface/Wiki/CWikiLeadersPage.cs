@@ -52,7 +52,7 @@ public static class CWikiLeadersPage
 		var page = new CWikiPage(Address(tag), Title(r, tag))
 		{
 			Kind = w.Text("WIKI_KIND_LEADERS", "List of commanders"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			Flag = tag,
 		};
 		int commanding = leaders.Count(l => l.Unit is not null);
@@ -144,7 +144,7 @@ public static class CWikiLeadersPage
 		{
 			return;
 		}
-		if (leader.FirstRankDate is not { } day || day <= r.State.Date)
+		if (leader.FirstRankDate is not { } day || day <= r.Today)
 		{
 			commandKey += " 2";
 			return;

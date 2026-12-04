@@ -65,7 +65,7 @@ public static class CWikiProvinceMap
 		{
 			return null;
 		}
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		string holder = places.IsSea(id) ? "" : CWikiPocketMap.HolderAt(r, id, now);
 		int Side(string tag, long hour) => holder.Length > 0 && tag == holder ? 1 : 0;
 		CWikiMapShade Shade(int province, string tag, int side) => province == id ? CWikiMapShade.Of(EWikiMapRole.Encircled) : CWikiMapLand.BySide(province, tag, side);

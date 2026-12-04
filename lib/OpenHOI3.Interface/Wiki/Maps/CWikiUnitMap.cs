@@ -96,7 +96,7 @@ public static class CWikiUnitMap
 		var kind = (EUnitKind)created[c, CWikiRecord.C(created, "kind")];
 		int gone = removed.Where(CWikiRecord.C(removed, "unit"), id).FirstOrDefault(-1);
 		long goneAt = gone >= 0 ? removed.Hours[gone] : -1;
-		long end = goneAt >= 0 ? goneAt : r.State.TotalHours;
+		long end = goneAt >= 0 ? goneAt : r.Now;
 		int lostAt = gone >= 0 ? removed[gone, CWikiRecord.C(removed, "province")] : 0;
 		var reason = gone >= 0 ? (EUnitRemoval)removed[gone, CWikiRecord.C(removed, "reason")] : EUnitRemoval.Unknown;
 		int handed = owners.Where(CWikiRecord.C(owners, "unit"), id).LastOrDefault(-1);

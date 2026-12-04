@@ -1806,6 +1806,7 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
+		DateBar(page);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
 		_linked.Clear();
@@ -1991,6 +1992,7 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
+		DateBar(page);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
 		_linked.Clear();
@@ -2828,6 +2830,12 @@ public sealed partial class CWikiWindow : Node
 					}
 					else
 					{
+						if (run.Change != 0)
+						{
+							// A line a comparison shows changed, on red where gone and on green where new (section 9).
+							Vec2 corner = ImGui.GetCursorScreenPos();
+							ImGui.GetWindowDrawList().AddRectFilled(corner, corner + ImGui.CalcTextSize(word), ImGui.GetColorU32(run.Change < 0 ? DiffGone : DiffNew));
+						}
 						if (run.Muted)
 						{
 							Coloured(Muted, word);
@@ -3912,5 +3920,89 @@ public sealed partial class CWikiWindow : Node
 		float end = ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y + pad;
 		ImGui.PopFont();
 		return end;
+	}
+
+	// ---- The Wiki on any date (wiki.md, section 9) -------------------------------------------------------------------
+
+	/// <summary>A line a comparison shows gone, and one it shows new: the backgrounds of their words.</summary>
+	private static readonly Vec4 DiffGone = new(0.78f, 0.22f, 0.22f, 0.40f), DiffNew = new(0.22f, 0.66f, 0.28f, 0.40f);
+
+	/// <summary>The day typed into a page's date field, and the page it was typed for.</summary>
+	private string _asOfText = "";
+	private CWikiAddress? _asOfFor;
+
+	/// <summary>
+	/// Under the line of a page kept for past days, its date as a control: back and on a month, the day as a field to type
+	/// another into, "Today" for a past page, then "View history" and, for a past page, "Compare with today".
+	/// </summary>
+	private void DateBar(CWikiPage page)
+	{
+		CWikiAddress address = page.Address;
+		if (!CWikiAsOf.Kept(address.Kind) || address.Kind == EWikiKind.Redirect || _today <= 0)
+		{
+			return;
+		}
+		CWikiWords w = _wiki.Words;
+		int day = address.AsOfDay > 0 ? address.AsOfDay : _today;
+		if (!Equals(_asOfFor, address))
+		{
+			_asOfFor = address;
+			_asOfText = CWikiAsOf.DayText(day);
+		}
+		CWikiAddress At(int wanted) => address.Present with { AsOfDay = wanted >= _today ? 0 : wanted };
+		CDate date = CDate.FromDayNumber(day);
+		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(4, 1));
+		if (ImGui.SmallButton("< " + w.Text("WIKI_ASOF_MONTH_BACK", "Month") + "##asofback"))
+		{
+			Navigate(At(date.AddMonths(-1).DayNumber), remember: true);
+		}
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(w.Text("WIKI_ASOF_BACK_TIP", "This page as it read a month earlier"));
+		}
+		ImGui.SameLine();
+		ImGui.SetNextItemWidth(ImGui.CalcTextSize("0000-00-00").X + 12);
+		if (ImGui.InputText("##asof", ref _asOfText, 32, ImGuiInputTextFlags.EnterReturnsTrue))
+		{
+			if (CDate.TryParse(_asOfText.Trim().Replace('-', '.'), out CDate typed))
+			{
+				Navigate(At(typed.DayNumber), remember: true);
+			}
+			else
+			{
+				Toast(w.Text("WIKI_ASOF_BAD_DATE", "\"$TEXT$\" is not a date: write 1938-03-09.", ("TEXT", _asOfText)));
+			}
+		}
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(w.Text("WIKI_ASOF_FIELD_TIP", "The day this page is read as of: type another and press Enter"));
+		}
+		ImGui.SameLine();
+		bool past = address.AsOfDay > 0;
+		ImGui.BeginDisabled(!past);
+		if (ImGui.SmallButton(w.Text("WIKI_ASOF_MONTH_ON", "Month") + " >##asofon"))
+		{
+			Navigate(At(date.AddMonths(1).DayNumber), remember: true);
+		}
+		ImGui.SameLine();
+		if (ImGui.SmallButton(w.Text("WIKI_ASOF_TODAY", "Today") + "##asoftoday"))
+		{
+			Navigate(address.Present, remember: true);
+		}
+		ImGui.EndDisabled();
+		ImGui.SameLine();
+		if (ImGui.SmallButton(w.Text("WIKI_ASOF_HISTORY", "View history") + "##asofhistory"))
+		{
+			Navigate(CWikiHistoryPage.Address(address), remember: true);
+		}
+		if (past)
+		{
+			ImGui.SameLine();
+			if (ImGui.SmallButton(w.Text("WIKI_ASOF_COMPARE", "Compare with today") + "##asofcompare"))
+			{
+				Navigate(CWikiComparePage.Address(day, _today, address), remember: true);
+			}
+		}
+		ImGui.PopStyleVar();
 	}
 }

@@ -57,7 +57,7 @@ public static class CWikiCampaignMap
 		int SideAt(string holder, long hour) => holder.Length > 0 && sides.TryGetValue(holder, out int side)
 			&& (!spans.TryGetValue(holder, out var member) || CWikiRecord.InWarAt(member.Spans, hour)) ? side : 0;
 		bool going = !c.Battles.All(r.BattleOver);
-		long from = c.Engagements[0].Start, to = going ? r.State.TotalHours : c.Engagements.Max(e => e.End);
+		long from = c.Engagements[0].Start, to = going ? r.Now : c.Engagements.Max(e => e.End);
 
 		// The men a side at each month's turn about the campaign, its land units in the area.
 		List<long> turns = CWikiMapMen.Turns(r, from - TurnReach, to + TurnReach);

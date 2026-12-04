@@ -79,11 +79,29 @@ public sealed class CWiki
 	/// </summary>
 	public void Make(CWikiMaking making)
 	{
+		if (making.Address.AsOfDay > 0)
+		{
+			_gathered = (making.Pages, making.Wiki);
+			try
+			{
+				MakePast(making);
+			}
+			finally
+			{
+				_gathered = null;
+			}
+			return;
+		}
+		MakeAt(making, making.Address);
+	}
+
+	/// <summary><see cref="Make"/> of a page as it stands, at an address that may be other than the one asked for (section 9).</summary>
+	private void MakeAt(CWikiMaking making, CWikiAddress address)
+	{
 		_gathered = (making.Pages, making.Wiki);
 		try
 		{
 			CGameState state = making.State;
-			CWikiAddress address = making.Address;
 			string player = making.Player;
 			CWikiRecord r = Record(state);
 			making.Record = r;
@@ -140,6 +158,11 @@ public sealed class CWiki
 			return page;
 		}
 		CWikiAddress address = making.Built;
+		// A past page has nothing of the mods' articles, which read the game as it stands.
+		if (r.Past)
+		{
+			return page;
+		}
 		if (address.Kind is not (EWikiKind.Pages or EWikiKind.Page or EWikiKind.Article or EWikiKind.Search))
 		{
 			CWikiModPages.Extend(r, making.Wiki, page, making.Player);
@@ -180,6 +203,14 @@ public sealed class CWiki
 	/// <summary>The categories and lists of the record as last read: made again with it.</summary>
 	private CWikiCategories Categories(CWikiRecord r)
 	{
+		if (r.Past)
+		{
+			if (_pastCategories is null || !ReferenceEquals(_pastCategories.Record, r))
+			{
+				_pastCategories = new CWikiCategories(r);
+			}
+			return _pastCategories;
+		}
 		if (_categories is null || !ReferenceEquals(_categories.Record, r))
 		{
 			_categories = new CWikiCategories(r);
@@ -250,6 +281,8 @@ public sealed class CWiki
 			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
 			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
 			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id),
+			EWikiKind.History => CWikiHistoryPage.Build(r, address.Id, subject => Build(state, r, subject, player)?.Title),
+			EWikiKind.Compare => ComparePage(state, address, player),
 			_ => null,
 		};
 	}
@@ -645,7 +678,7 @@ public sealed class CWiki
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Search, typed), w.Text("WIKI_SEARCH_TITLE", "Search results"))
 		{
 			Kind = w.Text("WIKI_KIND_SEARCH", "Search"),
-			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		// A name several pages have exactly: the page that tells them apart, under the title, not among the results.
 		if (found.FirstOrDefault(f => f.Address.Kind == EWikiKind.Disambiguation) is { Name: not null } several)
@@ -734,4 +767,140 @@ public sealed class CWiki
 	/// chance: each pattern's latest story, the patterns in their order.
 	/// </summary>
 	public Random? Rotation { get; set; } = new();
+
+	// ---- The Wiki on any date (section 9) ------------------------------------------------------------------------------
+
+	/// <summary>The records as of the past hours last read, the latest last, and the categories made from the last one: kept apart from the present's.</summary>
+	private readonly List<CWikiRecord> _past = new();
+	private CWikiCategories? _pastCategories;
+
+	/// <summary>The most past records kept at once: a comparison's two days and the page last read.</summary>
+	private const int PastKept = 3;
+
+	/// <summary>
+	/// The record cut at a past hour: kept for the last few hours read, and made again where the record as it stands has
+	/// grown, as the present's is (<see cref="Record"/>).
+	/// </summary>
+	private CWikiRecord PastRecord(CGameState state, long hour)
+	{
+		_past.RemoveAll(p => !ReferenceEquals(p.State, state) || p.Rows != state.Playthrough.Rows);
+		CWikiRecord? kept = _past.FirstOrDefault(p => p.AsOf == hour);
+		if (kept is not null)
+		{
+			_past.Remove(kept);
+		}
+		else
+		{
+			kept = new CWikiRecord(state, _words, hour) { Map = Map };
+			if (_past.Count >= PastKept)
+			{
+				_past.RemoveAt(0);
+			}
+		}
+		_past.Add(kept);
+		return kept;
+	}
+
+	/// <summary>
+	/// A comparison's page (<see cref="CWikiComparePage"/>): the page made as of each of its days - the later, where not
+	/// before today's, as it stands - and set side by side.
+	/// </summary>
+	private CWikiPage? ComparePage(CGameState state, CWikiAddress address, string player)
+	{
+		if (CWikiComparePage.Parse(address.Id) is not (int from, int to, CWikiAddress subject))
+		{
+			return null;
+		}
+		var saved = _gathered;
+		try
+		{
+			CWikiPage? Made(int day)
+			{
+				var making = new CWikiMaking(state, subject with { AsOfDay = day }, player, saved?.Pages, saved?.Wiki);
+				Make(making);
+				return making.Page;
+			}
+			if (Made(to) is not { } after || Made(from) is not { } before)
+			{
+				return null;
+			}
+			return CWikiComparePage.Build(_words, address, before, after, from, to, state.Date);
+		}
+		finally
+		{
+			_gathered = saved;
+		}
+	}
+
+	/// <summary>
+	/// A page as it read on a past day (<see cref="CWikiAddress.AsOfDay"/>): made from the record cut at the day's last hour,
+	/// its links to kept kinds led to the same day, and a hatnote saying so. A day not before today's is the page as it
+	/// stands; a kind not kept for past days is shown as it stands and says so; a subject the record held nothing of yet
+	/// has a page that says that.
+	/// </summary>
+	private void MakePast(CWikiMaking making)
+	{
+		CGameState state = making.State;
+		CWikiAddress address = making.Address;
+		CWikiAddress present = address.Present;
+		long hour = CWikiAsOf.Hour(address.AsOfDay);
+		if (hour >= state.TotalHours || !CWikiAsOf.Kept(address.Kind))
+		{
+			bool kept = CWikiAsOf.Kept(address.Kind);
+			making.Built = present;
+			MakeAt(making, present);
+			if (!kept && hour < state.TotalHours && making.Page is { } now)
+			{
+				now.Hatnotes.Insert(0, CWikiAsOf.NotKept(_words, state.Date));
+				if (NotesInBody)
+				{
+					now.From.Add(CWikiRun.Plain("\n"));
+					now.From.AddRange(now.Hatnotes[0]);
+				}
+			}
+			return;
+		}
+		CWikiRecord r = PastRecord(state, hour);
+		making.Record = r;
+		r.Rotation = Rotation;
+		CWikiAddress built = present.Redirected() is { } redirect ? redirect.Target : present;
+		making.Built = built with { AsOfDay = address.AsOfDay };
+		CWikiPage? page;
+		try
+		{
+			page = hour < r.Began ? null : Build(state, r, built, making.Player);
+		}
+		catch (Exception e) when (e is KeyNotFoundException or ArgumentOutOfRangeException or IndexOutOfRangeException or InvalidOperationException)
+		{
+			OpenHOI3.Content.CDiagnostics.Warn($"Wiki: {address} could not be made as of its day: {e.Message}");
+			page = null;
+		}
+		if (page is null)
+		{
+			// The record held nothing of it yet: its title as the page stands now, where there is one.
+			making.Built = built;
+			MakeAt(making, built);
+			if (making.Page is not { } now)
+			{
+				return;
+			}
+			making.Record = r;
+			making.Page = CWikiAsOf.NotYet(_words, address with { Id = built.Id, Kind = built.Kind }, now.Title, hour);
+			return;
+		}
+		page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
+			string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
+		page.Categories.AddRange(Categories(r).Line(page.Address));
+		CWikiTrivia.Tidy(page);
+		Stories.CWikiStoryBoxes.AddTo(r, page);
+		page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, making.Player) : null;
+		page.Address = page.Address with { AsOfDay = address.AsOfDay };
+		CWikiAsOf.Date(page, address.AsOfDay);
+		page.Hatnotes.Insert(0, CWikiAsOf.Note(_words, page.Address.Present, hour));
+		if (NotesInBody)
+		{
+			Fold(page);
+		}
+		making.Page = page;
+	}
 }

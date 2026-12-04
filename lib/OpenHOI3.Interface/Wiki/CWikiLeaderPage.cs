@@ -73,22 +73,28 @@ public static class CWikiLeaderPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Leader, id.ToString()), name)
 		{
 			Kind = w.Text("WIKI_KIND_PERSON", "Military person · $SERVICE$", ("SERVICE", service)),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = name,
 			// The portrait the unit panel shows, a file named for the leader's picture; the window draws nothing where none is.
 			Picture = leader.Picture.Length > 0 ? Screens.CUnitPanelText.Portrait(leader) : null,
 		};
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLEGIANCE", "Allegiance"), Value = Country(r, tag) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SERVICE", "Service"), Value = Plain(char.ToUpperInvariant(service[0]) + service[1..]) });
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RANK", "Rank"), Value = Plain(Tooltips.CLeaderTooltip.RankName(w.Game, leader)) });
+		// As of a past day, his rank, skill, command and traits are the record's then: the last change by then, else what the
+		// first change after it changed from.
+		int rankThen = r.Past ? CWikiAsOf.Held(r, "leader_rank", "leader", id, "to", "from") ?? leader.Rank : leader.Rank;
+		int skillThen = r.Past ? CWikiAsOf.Held(r, "leader_skill", "leader", id, "to", "from") ?? leader.Skill : leader.Skill;
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RANK", "Rank"), Value = Plain(r.Past ? Tooltips.CLeaderTooltip.RankName(w.Game, leader, rankThen)
+			: Tooltips.CLeaderTooltip.RankName(w.Game, leader)) });
 		page.Infobox.Add(ServiceRow(r, entered, leftAt, active, enters));
 		var skillRows = skill.Where(CWikiRecord.C(skill, "leader"), id);
-		int firstSkill = skillRows.Count > 0 ? skill[skillRows[0], CWikiRecord.C(skill, "from")] : leader.Skill;
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(firstSkill != leader.Skill
-			? w.Text("WIKI_SKILL_FROM", "$N$ (from $FROM$)", ("N", leader.Skill.ToString()), ("FROM", firstSkill.ToString())) : leader.Skill.ToString()) });
-		if (leader.Unit is { } now && left < 0)
+		int firstSkill = skillRows.Count > 0 ? skill[skillRows[0], CWikiRecord.C(skill, "from")] : skillThen;
+		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SKILL", "Skill"), Value = Plain(firstSkill != skillThen
+			? w.Text("WIKI_SKILL_FROM", "$N$ (from $FROM$)", ("N", skillThen.ToString()), ("FROM", firstSkill.ToString())) : skillThen.ToString()) });
+		int? commanding = r.Past ? commands.Where(c => c.To < 0).Select(c => (int?)c.Unit).LastOrDefault() : leader.Unit?.Id;
+		if (commanding is { } now && left < 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMAND", "Command"), Value = Unit(r, now.Id) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMAND", "Command"), Value = Unit(r, now) });
 		}
 		if (byBattle.Count > 0)
 		{
@@ -116,9 +122,10 @@ public static class CWikiLeaderPage
 			}
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WARS", "Battles/wars"), Value = runs });
 		}
-		if (leader.Traits.Count > 0)
+		var traitsThen = r.Past ? TraitsThen(r, leader) : leader.Traits;
+		if (traitsThen.Count > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Traits(r, leader.Traits, "\n") });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_TRAITS", "Traits"), Value = Traits(r, traitsThen, "\n") });
 		}
 
 		page.Lead.AddRange(left >= 0
@@ -379,9 +386,10 @@ public static class CWikiLeaderPage
 		int row = rank.Where(CWikiRecord.C(rank, "leader"), leader.Id)
 			.FirstOrDefault(x => rank[x, CWikiRecord.C(rank, "from")] == 0 && rank[x, CWikiRecord.C(rank, "to")] > 0, -1);
 		bool entered = row >= 0 && !r.AtStart(rank.Hours[row]);
-		bool active = leader.Unit is not null
-			|| leader.Country is { } tag && r.State.Country(tag) is { } country && country.ActiveLeaders.Contains(leader);
-		CDate? enters = !active && !left && leader.FirstRankDate is { } first && first > r.State.Date ? first : null;
+		// As of a past day, in service while his rank then was one.
+		bool active = r.Past ? !left && (CWikiAsOf.Held(r, "leader_rank", "leader", leader.Id, "to", "from") ?? leader.Rank) > 0
+			: leader.Unit is not null || leader.Country is { } tag && r.State.Country(tag) is { } country && country.ActiveLeaders.Contains(leader);
+		CDate? enters = !active && !left && leader.FirstRankDate is { } first && first > r.Today ? first : null;
 		return (entered ? rank.Hours[row] : -1, entered ? rank[row, CWikiRecord.C(rank, "to")] : 0, active, enters);
 	}
 
@@ -421,5 +429,15 @@ public static class CWikiLeaderPage
 			? w.Runs("WIKI_LEADER_WILL_ENTER", "$NAME$ is a commander of the $ADJ$ $SERVICE$ who will enter service on $DATE$. ", name, adjective, what,
 				("DATE", Plain(w.Date(day))))
 			: w.Runs("WIKI_LEADER_IS_RESERVE", "$NAME$ is a commander of the $ADJ$ $SERVICE$, not in service. ", name, adjective, what);
+	}
+
+	/// <summary>His traits as of a past day: those he has now, but for one the record tells him earning after it.</summary>
+	private static List<OpenHOI3.Sim.Leaders.CTrait> TraitsThen(CWikiRecord r, CLeader leader)
+	{
+		CPlaythroughTable cut = r.T("leader_trait"), full = r.Full("leader_trait");
+		var earned = cut.Where(CWikiRecord.C(cut, "leader"), leader.Id).Select(row => r.Text(cut[row, CWikiRecord.C(cut, "trait")])).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+		var later = full.Where(CWikiRecord.C(full, "leader"), leader.Id).Select(row => r.Text(full[row, CWikiRecord.C(full, "trait")]))
+			.Where(t => !earned.Contains(t)).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+		return leader.Traits.Where(t => !later.Contains(t.Key)).ToList();
 	}
 }

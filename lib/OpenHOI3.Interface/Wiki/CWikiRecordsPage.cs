@@ -53,8 +53,8 @@ public static class CWikiRecordsPage
 		{
 			Kind = w.Text("WIKI_KIND_RECORDS", "List"),
 			From = id.Length == 0
-				? Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date))))
-				: Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))),
+				? Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today))))
+				: Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
 					new List<CWikiRun> { new(IndexTitle(w), Address("")) }),
 		};
 		return page;

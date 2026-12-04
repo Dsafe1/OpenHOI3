@@ -59,14 +59,14 @@ public static class CWikiMainPage
 		var page = new CWikiPage(CWikiAddress.Main, w.Text("WIKI_MAIN_TITLE", "Welcome to the Wiki"))
 		{
 			Kind = w.Text("WIKI_KIND_MAIN", "Main page"),
-			From = Plain(w.Text("WIKI_MAIN_FROM", "The chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_MAIN_FROM", "The chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		int countries = CWikiCountriesPage.Of(r).Count;
 		page.Lead.AddRange(w.Runs("WIKI_MAIN_LEAD", "The encyclopedia of this playthrough, written as it is played: $W$, $B$, $L$, $U$ and $C$, from $START$ to $DATE$.$PLAYER$",
-			("W", Plain(w.Counted(r.State.Wars.Count, "WIKI_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true))),
+			("W", Plain(w.Counted(CWikiAsOf.Wars(r), "WIKI_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true))),
 			("L", Plain(w.Counted(leaders.Count, "WIKI_N_COMMANDERS", "commander", "commanders", none: true))),
 			("U", Plain(w.Counted(created.Count, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true))),
-			("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(r.State.Date))), ("PLAYER", player.Length > 0 ? Join(Plain(w.Text("WIKI_MAIN_YOU_PLAY", " You play ")), Country(r, player), Plain(".")) : new())));
+			("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(r.Today))), ("PLAYER", player.Length > 0 ? Join(Plain(w.Text("WIKI_MAIN_YOU_PLAY", " You play ")), Country(r, player), Plain(".")) : new())));
 
 		var left = new List<CWikiSection>();
 		var right = new List<CWikiSection>();
@@ -178,6 +178,10 @@ public static class CWikiMainPage
 		warList.Columns.AddRange(new[] { ("", false), ("", false) });
 		for (int war = r.State.Wars.Count; war >= 1; war--)
 		{
+			if (!CWikiAsOf.WarBegun(r, war))
+			{
+				continue;
+			}
 			int begun = wars.Where(CWikiRecord.C(wars, "war"), war).FirstOrDefault(-1), over = warsEnded.Where(CWikiRecord.C(warsEnded, "war"), war).FirstOrDefault(-1);
 			string from = begun >= 0 ? CWikiRecord.DateOf(wars.Hours[begun]).Year.ToString() : "", to = over >= 0 ? CWikiRecord.DateOf(warsEnded.Hours[over]).Year.ToString() : "";
 			string years = (begun >= 0, over >= 0) switch
@@ -199,7 +203,7 @@ public static class CWikiMainPage
 		// In the news: the bloodiest land battles of the last two months, not every air raid of the last day; the wars
 		// broken out and the countries annexed in the same two months.
 		var news = new List<(long Hour, List<CWikiRun> Runs)>();
-		long since = r.State.TotalHours - NewsHours;
+		long since = r.Now - NewsHours;
 		long Ended(int b) => r.EngagementsOf(b).Max(e => r.Eng(e).End);
 		foreach (int b in finished.Where(b => r.Eng(b).Kind == ECombatKind.Land && Ended(b) >= since).OrderByDescending(r.LandMenLost).Take(6))
 		{
@@ -235,7 +239,7 @@ public static class CWikiMainPage
 		}
 
 		// On this day, in the years before: the battles on land begun on this day that cost 500 men or more.
-		var today = r.State.Date;
+		var today = r.Today;
 		var onThisDay = battles.Where(b =>
 			{
 				var d = CWikiRecord.DateOf(r.Eng(b).Start);
@@ -256,13 +260,17 @@ public static class CWikiMainPage
 		var powers = new CWikiSection(w.Text("WIKI_MAIN_POWERS", "Great powers"));
 		var table = new CWikiTable { Fit = true };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_ALLIANCE", "Alliance"), false), (w.Text("WIKI_COL_IC", "IC"), true) });
-		foreach (var c in r.State.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
+		foreach (var c in r.Past ? Enumerable.Empty<OpenHOI3.Sim.Countries.CCountry>() : r.State.Countries.Where(c => OpenHOI3.Sim.Countries.CCountryLists.OwnedCount(r.State, c.Tag) > 0)
 			.OrderByDescending(c => c.TotalIc).Take(8))
 		{
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				Country(r, c.Tag.Value), c.Faction.Length > 0 ? Plain(w.Game(c.Faction)) : new() { new CWikiRun("–", Muted: true) }, Plain(CWikiWords.Figure(c.TotalIc)),
 			}, false));
+		}
+		if (r.Past)
+		{
+			PastPowers(r, table, powers);
 		}
 		if (table.Rows.Count > 0)
 		{
@@ -329,4 +337,33 @@ public static class CWikiMainPage
 
 	/// <summary>How many of "Did you know"'s items are the stories' hooks, before the records of the playthrough.</summary>
 	private const int StoryHooks = 3;
+
+	/// <summary>
+	/// The great powers as of a past day: by the industry of the record's last month counted by then, each with its
+	/// alliance then, and a note naming the month - nothing of the day itself is read.
+	/// </summary>
+	private static void PastPowers(CWikiRecord r, CWikiTable table, CWikiSection powers)
+	{
+		CWikiWords w = r.Words;
+		CPlaythroughTable months = r.T("country_month");
+		if (months.Count == 0)
+		{
+			return;
+		}
+		long last = months.Hours[months.Count - 1];
+		var rows = new List<(string Tag, int Ic)>();
+		for (int row = months.FirstAtOrAfter(last); row < months.Count; row++)
+		{
+			rows.Add((r.Text(months[row, CWikiRecord.C(months, "country")]), months[row, CWikiRecord.C(months, "ic")]));
+		}
+		foreach ((string tag, int ic) in rows.OrderByDescending(x => x.Ic).Take(8))
+		{
+			string alliance = r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is { } c ? CWikiAsOf.Faction(r, c) : "";
+			table.Rows.Add((new List<List<CWikiRun>>
+			{
+				Country(r, tag), alliance.Length > 0 ? Plain(w.Game(alliance)) : new() { new CWikiRun("–", Muted: true) }, Plain(CWikiWords.Figure(ic)),
+			}, false));
+		}
+		powers.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_MAIN_POWERS_MONTH", "Industrial capacity on $DATE$, the record's last month counted by then.", ("DATE", w.Date(last))) });
+	}
 }

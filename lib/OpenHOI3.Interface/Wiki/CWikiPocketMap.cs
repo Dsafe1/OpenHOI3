@@ -36,7 +36,7 @@ public static class CWikiPocketMap
 		{
 			for (int s = CPlaythroughPockets.StageFormed; s <= CPlaythroughPockets.StageLast; s++)
 			{
-				(IReadOnlyCollection<int> land, long hour, int divisions) = open.Stage(s, r.State.TotalHours);
+				(IReadOnlyCollection<int> land, long hour, int divisions) = open.Stage(s, r.Now);
 				stages.Add((s, land.ToHashSet(), hour, divisions));
 			}
 		}

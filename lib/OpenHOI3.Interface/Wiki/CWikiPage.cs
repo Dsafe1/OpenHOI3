@@ -15,7 +15,8 @@ public sealed class CWikiPage
 		Title = title;
 	}
 
-	public CWikiAddress Address { get; }
+	/// <summary>The page's address; a past page's carries its day (<c>wiki.md</c>, section 9).</summary>
+	public CWikiAddress Address { get; set; }
 
 	public string Title { get; }
 

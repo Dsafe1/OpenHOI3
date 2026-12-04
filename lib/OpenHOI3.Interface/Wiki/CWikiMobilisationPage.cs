@@ -29,7 +29,7 @@ public static class CWikiMobilisationPage
 		var page = new CWikiPage(CWikiTopics.Address("mobilisation"), Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
 		CLawGroup? group = r.State.LawGroups.FirstOrDefault(g => string.Equals(g.Name, Group, StringComparison.OrdinalIgnoreCase));
 		if (group is null || group.Laws.Count < 2)

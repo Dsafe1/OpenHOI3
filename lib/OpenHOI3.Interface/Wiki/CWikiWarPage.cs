@@ -29,7 +29,7 @@ public static class CWikiWarPage
 
 	public static CWikiPage? Build(CWikiRecord r, int war)
 	{
-		if (war < 1 || war > r.State.Wars.Count)
+		if (war < 1 || war > r.State.Wars.Count || !CWikiAsOf.WarBegun(r, war))
 		{
 			return null;
 		}
@@ -48,7 +48,7 @@ public static class CWikiWarPage
 		int endRow = endedWar.Where(CWikiRecord.C(endedWar, "war"), war).FirstOrDefault(-1);
 		bool known = startRow >= 0, over = endRow >= 0;
 		long begun = known ? started.Hours[startRow] : 0;
-		long warEnd = over ? endedWar.Hours[endRow] : r.State.TotalHours;
+		long warEnd = over ? endedWar.Hours[endRow] : r.Now;
 
 		// The war's engagements; each country's losses; who led most, on which side, and in which camp of each battle.
 		List<int> engagements = r.EngagementsOfWar(war);
@@ -111,7 +111,7 @@ public static class CWikiWarPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war))
 		{
 			Kind = w.Text("WIKI_KIND_WAR", "War"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = r.WarName(war),
 		};
 		string dates = known
@@ -151,7 +151,7 @@ public static class CWikiWarPage
 					return Minister(r, lead, ministers[at, CWikiRecord.C(ministers, "minister")]);
 				}
 			}
-			return country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var head) ? Minister(r, lead, head.Id) : new();
+			return CWikiAsOf.Government(r, country).TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var head) ? Minister(r, lead, head.Id) : new();
 		}
 		// Then its foremost commanders: the leaders of its highest headquarters - its theatres where it had any - by rank
 		// (the maintainer's: battles led put the air commanders, who fight most, first); where the record saw none, the

@@ -142,4 +142,11 @@ public static class CLeaderTooltip
 		// A stable sort: a trait the file does not have last, each trait's definitions in the order he began them.
 		return leader.TraitProgress.Progress.OrderBy(entry => order.GetValueOrDefault(entry.Key.Trait, int.MaxValue));
 	}
+
+	/// <summary>A leader's rank's name at a rank other than his own now: the Wiki's page of him as of a past day.</summary>
+	public static string RankName(Func<string, string> localise, CLeader leader, int rank)
+	{
+		string prefix = RankPrefixes[Math.Clamp((int)leader.Type, 0, RankPrefixes.Length - 1)];
+		return localise(rank <= 0 ? "INACTIVE" : prefix + rank.ToString(CultureInfo.InvariantCulture));
+	}
 }

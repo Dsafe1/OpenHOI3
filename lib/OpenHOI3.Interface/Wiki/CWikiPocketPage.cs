@@ -76,7 +76,7 @@ public static class CWikiPocketPage
 		int divisions = started[row, CWikiRecord.C(started, "divisions")];
 		long men = started[row, CWikiRecord.C(started, "men")];
 		bool bySea = started[row, CWikiRecord.C(started, "by_sea")] == 1;
-		long days = CWikiRecord.Days(formed, end < 0 ? r.State.TotalHours : end);
+		long days = CWikiRecord.Days(formed, end < 0 ? r.Now : end);
 		int province = started[row, CWikiRecord.C(started, "province")];
 		// The divisions lost in it, the trapped side's: the record's rule, which an older save's rows are read by
 		// (CWikiRecord.T) - an encircler's division lost there was not in the pocket.
@@ -132,7 +132,7 @@ public static class CWikiPocketPage
 		}
 
 		// The battles fought at its place while it held: those that made it, broke it or ended it.
-		long until = end < 0 ? r.State.TotalHours : end;
+		long until = end < 0 ? r.Now : end;
 		var fought = r.AllBattles().Where(b => r.Eng(b).Kind == OpenHOI3.Sim.Combat.ECombatKind.Land && r.Eng(b).Province == province
 			&& r.Eng(b).Start >= formed && r.Eng(b).Start <= until).OrderBy(b => r.Eng(b).Start).ToList();
 		if (fought.Count > 0)

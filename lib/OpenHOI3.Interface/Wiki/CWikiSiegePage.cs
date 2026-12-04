@@ -32,7 +32,7 @@ public static class CWikiSiegePage
 	{
 		CPlaythroughTable started = r.T("pocket_started"), ended = r.T("pocket_ended"), wars = r.T("war_ended");
 		var sieges = new List<CSiege>();
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		for (int row = 0; row < started.Count; row++)
 		{
 			int province = started[row, CWikiRecord.C(started, "province")];
@@ -127,14 +127,14 @@ public static class CWikiSiegePage
 		CWikiWords w = r.Words;
 		string title = Title(r, s, sieges), place = r.Province(s.Province);
 		bool still = s.End < 0;
-		long until = still ? r.State.TotalHours : s.End;
+		long until = still ? r.Now : s.End;
 		CPlaythroughTable started = r.T("pocket_started");
 		int row = started.Where(CWikiRecord.C(started, "pocket"), pocket).FirstOrDefault(-1);
 		var pocketLink = new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocket.ToString(CultureInfo.InvariantCulture))) };
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Siege, pocket.ToString(CultureInfo.InvariantCulture)), title)
 		{
 			Kind = w.Text("WIKI_KIND_SIEGE", "Siege"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = title,
 			MapProvince = s.Province,
 		};

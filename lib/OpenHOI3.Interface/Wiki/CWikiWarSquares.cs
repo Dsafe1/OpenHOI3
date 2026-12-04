@@ -82,7 +82,7 @@ public static class CWikiWarSquares
 		int endRow = endedWar.Where(CWikiRecord.C(endedWar, "war"), war).FirstOrDefault(-1);
 		bool known = startRow >= 0, over = endRow >= 0;
 		long from = known ? started.Hours[startRow] : r.Began;
-		long to = over ? endedWar.Hours[endRow] : r.State.TotalHours;
+		long to = over ? endedWar.Hours[endRow] : r.Now;
 
 		// Each month the war was fought in, from its first to its last or today, and the net of the provinces passed. A war
 		// under way as the record began is drawn from the month the record first saw a country join it: before that no

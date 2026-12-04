@@ -24,12 +24,18 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	private static readonly Dictionary<string, EWikiKind> Kinds =
 		Enum.GetNames<EWikiKind>().ToDictionary(name => name, Enum.Parse<EWikiKind>, StringComparer.OrdinalIgnoreCase);
 
-	public override string ToString() => Id.Length == 0 ? $"{Scheme}{Kind.ToString().ToLowerInvariant()}" : $"{Scheme}{Kind.ToString().ToLowerInvariant()}/{Id}";
+	public override string ToString() => (Id.Length == 0 ? $"{Scheme}{Kind.ToString().ToLowerInvariant()}" : $"{Scheme}{Kind.ToString().ToLowerInvariant()}/{Id}")
+		+ (AsOfDay > 0 ? "@" + CWikiAsOf.DayText(AsOfDay) : "");
 
 	/// <summary>An address typed or pasted - with or without its scheme - or null where it names no kind.</summary>
 	public static CWikiAddress? Parse(string text)
 	{
 		string t = text.Trim();
+		// A page as it read on a day: wiki://country/GER@1938-03-09 (section 9).
+		if (CWikiAsOf.Split(t) is ({ } plain, int day))
+		{
+			return Parse(plain) is { } present ? present with { AsOfDay = day } : null;
+		}
 		if (t.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase))
 		{
 			t = t[Scheme.Length..];
@@ -77,4 +83,13 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		}
 		return (new CWikiAddress(kind, Id[(dash + 1)..slash]), Id[(slash + 1)..].Trim());
 	}
+
+	/// <summary>
+	/// The day the page is read as of, a day number of the calendar (<c>CDate.DayNumber</c>); 0 for the page as it stands
+	/// (<c>docs/mechanics/wiki.md</c>, section 9).
+	/// </summary>
+	public int AsOfDay { get; init; }
+
+	/// <summary>The same page as it stands, without a day.</summary>
+	public CWikiAddress Present => this with { AsOfDay = 0 };
 }

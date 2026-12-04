@@ -49,7 +49,7 @@ public sealed class CWikiPocketPattern : CWikiStoryPattern
 				continue;
 			}
 			long formed = started[row, cFormed];
-			long days = CWikiRecord.Days(formed, r.State.TotalHours);
+			long days = CWikiRecord.Days(formed, r.Now);
 			int divisions = started[row, CWikiRecord.C(started, "divisions")];
 			var line = Join(new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocket.ToString())) },
 				w.Runs("WIKI_STORY_POCKET_DEVELOPING", ": $D$ cut off for $DAYS$", ("D", Plain(w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"))),

@@ -46,7 +46,8 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private bool DrawNotes(CWikiPage page)
 	{
-		CWikiAddress address = page.Address;
+		// A page as of a past day has the talk of the page as it stands (section 9).
+		CWikiAddress address = page.Address.Present;
 		if (address.Kind is EWikiKind.Talk or EWikiKind.Note)
 		{
 			DrawNotePage(page);

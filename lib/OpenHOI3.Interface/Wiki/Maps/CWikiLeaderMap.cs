@@ -29,7 +29,7 @@ public static class CWikiLeaderMap
 	public static List<int> Road(CWikiRecord r, int unit, long from, long to, long end)
 	{
 		long until = to >= 0 ? to : end;
-		var road = CWikiUnitMap.Steps(r, unit, r.UnitKind(unit) == OpenHOI3.Sim.Units.EUnitKind.Air, r.State.TotalHours);
+		var road = CWikiUnitMap.Steps(r, unit, r.UnitKind(unit) == OpenHOI3.Sim.Units.EUnitKind.Air, r.Now);
 		var provinces = new List<int>();
 		int at = road.LastOrDefault(step => step.Hour <= from).Province;
 		if (at > 0)
@@ -54,7 +54,7 @@ public static class CWikiLeaderMap
 		}
 		CWikiWords w = r.Words;
 		string tag = leader.Country?.Value ?? "";
-		long end = leftAt >= 0 ? leftAt : r.State.TotalHours;
+		long end = leftAt >= 0 ? leftAt : r.Now;
 		var battles = r.LeaderBattles(id).Select(p => (Battle: p.Key, p.Value.Camp)).OrderBy(b => r.Eng(b.Battle).Start).ThenBy(b => b.Battle).ToList();
 		var roads = commands.Select(c => Road(r, c.Unit, c.From, c.To, end).Where(places.Drawn).ToList()).Where(road => road.Count > 1).ToList();
 		// The unit he commands now, where it stands.

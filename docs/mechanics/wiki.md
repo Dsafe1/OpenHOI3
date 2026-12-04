@@ -2742,6 +2742,116 @@ now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before
   pattern 0 to 0.1 s but the campaigns' 0.6 s (a division's every campaign first scanned war by war over every division,
   0.85 s, then only the first campaign's divisions).
 
+## 9. The Wiki on any date (2026-12-04)
+
+**Asked for**: the brainstorm's idea 4, approved by the user - any page as it read on a day, its history and two
+days compared.
+
+**The address.** `wiki://country/GER@1938-03-09` is the page as it read on 9 March 1938: an address's day, written
+`@` and the day in `yyyy-mm-dd` after its id (`CWikiAddress.AsOfDay`, a day number of the calendar; 0 for the page as it
+stands). A text that is not a day after the `@` is no day, so `--screen=wiki:ADDRESS@900`'s scroll still works, and
+`ADDRESS@1938-03-09@900` scrolls a past page. A day not before today's is the page as it stands, the same page.
+
+**The record cut at the day's last hour.** A past page is made from a second `CWikiRecord` read as of the day's last
+hour (`CWikiRecord(state, words, asOf)`): every table it reads through `T` is a view of the rows recorded at or before
+that hour (`CPlaythroughTable.Upto` - the rows are in time order, so the cut is one binary search; the view shares the
+table's columns and indexes and copies nothing), and "now" is that hour (`CWikiRecord.Now`, `Today`). Every page
+builder reads `r.Now` and `r.Today` where it read the game's clock, so most builders need no change. What a record
+builds of its own once - the battles, the campaigns, the book, the fallen, the stories, the categories, the pocket
+tables - is built again for the cut record, as for any record read. The window's last three past records are kept
+(`CWiki.PastRecord`), a comparison's two days and the page last read, and made again when the record grows.
+
+**What has no past is left out.** A fact a page reads from the game as it stands rather than the record:
+
+- *read back from the record instead*: a government's holders by post
+  (`minister`), a country's alliance (`faction`) and overlord (`overlord`), a commander's rank and skill (`leader_rank`,
+  `leader_skill`), his traits (today's, less those `leader_trait` tells him earning after the day), his command (the
+  last given him by then), whether he was in service (his rank then), a unit's brigades and counter (the record's, never
+  the game's units), whether a unit was in service (raised and not removed by then), a war's sides (`war_side`, and the
+  game's own sides only for a war under way as the record began, only for the countries the record never told joining
+  or leaving it). Where the record never changed a figure, the game's own held all along and is shown. Each is the last
+  change by the day, else what the first change after it changed from (`CWikiAsOf.Held`).
+- *labelled with its month*: a country's industry and army in its infobox, the great powers on the main page, and the
+  lead's "between ... and ..." are the record's last month counted by the day, with that month's date - "205 IC (1 March
+  1938)" - never today's figure and never between two months.
+- *left out*: a country's form of government, its order of battle's and commanders' rows in the infobox, a country in
+  exile or with units in the field, an engagement's losses still being fought (held by the record until it ends), the
+  mods' articles and Lua story patterns (they read the game as it stands), the player's notes' box on the main page.
+- *a hatnote says so* under the title of every past page: "As of 9 March 1938 (see the page as it stands). Some figures,
+  taken from the game as it stands, are not shown for past dates."
+
+An engagement still being fought on the day has the countries and the war its end's rows wrote later - who fought it, and
+in which war, were so from its first hour - and no winner, end or losses. A war's start is its `war_started` row; a war
+the record never told starting is begun on the game's own day for it where the game keeps one, else on the first row the
+record told of it (a country joining, a battle of it), else as the record began.
+
+**The kinds kept for a past day** (`CWikiAsOf.Kept`): the main page, a country, war, battle, campaign, commander, unit,
+ship, encirclement, province, siege, the war memorial, a war's battles, a year and a day. Their links in a past page
+lead to the same day; links to other kinds lead to the page as it stands. Any other kind asked with a day - lists,
+categories, the record book, politics, the stories, the newspaper (dated by its own address already), the player's notes,
+the mods' pages - is shown as it stands under a hatnote: "This page is not kept for past dates; it is shown as of 1
+January 1940." A subject the record held nothing of yet on the day - a battle before it began, a war before it broke
+out, a unit before it was raised, a year to come - has a short page with its name as it stands: "On 1 August 1939 the
+record held nothing of this subject yet, and the page did not exist. See the page as it stands."
+
+**View history**, `wiki://history/country/GER`: the months in which the record told something of the page's subject, the
+latest first, each with its count of entries - the record's rows naming the subject that month, the monthly counts
+(`*_month`) left out because every month has them - its month a link to the page as it read on the month's last day (the
+current month's as it stands), and "prev" and "cur" links to what changed since the month listed before and up to today.
+A subject is named by the columns of its kind: a country by every indexed text column, a unit by `unit`, a commander by
+his leader columns, a war by `war`, a battle and a campaign by their engagements' `battle`, a province by `province`, an
+encirclement by `pocket`, a ship by `brigade` and `ship`; the main page, a year, a day, a war's battles and a memorial by
+every row.
+
+**Compare**, `wiki://compare/1939-08-31/1939-09-30/country/GER`: the page made as of each day - the later, where not
+before today's, as it stands - each laid out as lines (`CWikiPageText`: an infobox row, a sentence of the lead or a
+paragraph, a table's row, a timeline's entry, a list's item; charts and maps are not lines), and set against each other
+by the longest common subsequence of lines (`CWikiDiff`; lines alike at both ends matched first, a middle beyond 4,000
+lines a side told as removed and added whole). Each part of the page that changed is a section of two columns, the
+earlier day's and the later's: a line gone on red with a "−", a new one on green with a "+", gone and new lines side by
+side in their order, and the line before and after each change, muted, for its place. The lead counts the lines gone and
+new.
+
+**The window.** Under the line under a kept page's title: "< Month" and "Month >" (the same day a month back or on, as
+the original's calendar counts a month; on to today's page at the latest), the day as a field - typed and Enter opens
+the page of that day, `1938-03-09` - "Today" back to the page as it stands, "View history", and on a
+past page "Compare with today". A past page's "Talk" is the talk of the page as it stands. A comparison's lines are drawn
+on red and green behind their words (`CWikiRun.Change`).
+
+**What is exact.** A past page is the record's rows up to the day's last hour, read by the same rules as today's page:
+its figures are exact for what they claim as of that hour. A monthly figure names its month. What the game holds as it
+stands and the record does not is left out, never guessed back.
+
+**Checked** (4 December 2026, `OpenHOI3.SaveCheck wiki`):
+
+- **The pages as they stand are byte-for-byte what they were before**: 104 addresses of every kind on the vanilla 1940
+  save and 89 on the BlackICE master 1941 save, dumped with `links` by the tool built before the change and after it,
+  the main page's "Did you know" (drawn by the window's generator, different each run) taken out - no difference.
+- The same 104 addresses as of 1 June 1938 and 10 September 1939: all made, none raising; 18 and 10 of them "not yet
+  written" - the wars, battles, campaigns, units, ship, encirclement, years and day after the day - and the 48 of kinds
+  not kept shown as they stand under their hatnote.
+- Germany as of 9 March 1938 on the vanilla save: its government then (the Chief of Staff Fritz Bayerlein, where today's
+  is Alfred Jodl, appointed 13 September 1939), no war (the War of German Aggression broke out on 1 September 1939),
+  205 IC and 462,466 men on 1 March 1938, the annexation of Austria that day in its history. The First Battle of
+  Pinerolo is "the Battle of Pinerolo" on 8 September 1939, before the second; on 1 August 1939 it was not yet written.
+- **Speed**, one process each, the first page of a kind and the next: on the vanilla save Germany today 295 ms then
+  25 ms, as of 15 June 1939 107 ms then 14 ms; the main page 67 ms, as of that day 16 ms; England as of 10 September
+  1939, a new day, 113 ms. On the BlackICE 1941 save Germany today 1,033 ms then 70 ms, as of 15 June 1940 576 ms then
+  51 ms; the main page 198 ms, as of that day 111 ms; England as of 10 September 1939, a new day, 219 ms. A past page
+  costs no more than the page as it stands: the first page of a new day reads its cut record as the first page of the
+  game reads the whole.
+- `WikiAsOfTests`: an address's day read and written back; a table cut at an hour, its index cut with it and read only;
+  lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
+  of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
+  before today's the page as it stands; a country's history by month and two days compared, each changed line marked.
+
+**Not established.**
+
+- A commander's rank sorts the commanders of a war's infobox by their rank today; a past war page sorts them so too.
+- A war's sides for a war under way as the record began are the game's sides today, less those the record told joining
+  or leaving: a country that left without the record telling it is shown on its side.
+- "Previously on…", a card on loading a save summing up the span since the last, is not built.
+
 ## Not established
 
 - A unit's side on its map is reckoned toward its last owner over its whole service (section 5a, *What is exact*): one

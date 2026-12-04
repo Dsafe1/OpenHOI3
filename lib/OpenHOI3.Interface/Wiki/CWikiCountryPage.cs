@@ -38,7 +38,8 @@ public static class CWikiCountryPage
 		int annexedRow = code == 0 ? -1 : annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
 		// A country is while it owns a province, as the game's own "exists" asks; one that no longer does is told in the
 		// past, with its end - its annexation's day and by whom, where the record has it.
-		bool exists = CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		// As of a past day, while it was not annexed and its month was counted: the land it held then is not read.
+		bool exists = r.Past ? annexedRow < 0 && monthly.Count > 0 : CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
 		if (annexedRow >= 0 && !exists)
 		{
 			monthly = monthly.Where(row => months.Hours[row] <= annexed.Hours[annexedRow]).ToList();
@@ -54,7 +55,7 @@ public static class CWikiCountryPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, tag), name)
 		{
 			Kind = w.Text("WIKI_KIND_COUNTRY", "Country"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			Flag = tag,
 			InfoboxTitle = name,
 			InfoboxFlag = tag,
@@ -63,8 +64,8 @@ public static class CWikiCountryPage
 		// One that holds no land is not always gone: the rebels never hold any of their own, and a country in exile, or with
 		// units still in the field, is still in the game.
 		bool rebels = OpenHOI3.Sim.Revolts.CRebelFactions.IsRebels(country.Tag);
-		string? inField = exists ? null : InField(w, country);
-		bool landless = !exists && !rebels && annexedRow < 0 && (country.InExile || inField is not null);
+		string? inField = exists || r.Past ? null : InField(w, country);
+		bool landless = !exists && !rebels && annexedRow < 0 && !r.Past && (country.InExile || inField is not null);
 		// And one that has held none in the whole playthrough - Iceland or India waiting to be released, a country a mod's
 		// event may form - never was one of it: no month of its, no province ever its, no annexation.
 		bool never = !exists && !rebels && !landless && annexedRow < 0 && monthly.Count == 0 && !HeldLand(r, code);
@@ -86,12 +87,14 @@ public static class CWikiCountryPage
 				: landless ? Plain(country.InExile ? w.Text("WIKI_IN_EXILE", "Government in exile") : w.Text("WIKI_HOLDS_NO_LAND", "Holds no land"))
 				: Plain(w.Text("WIKI_NO_LONGER", "No longer exists")) });
 		}
-		if (exists && country.GovernmentType.Length > 0 && w.Has(country.GovernmentType))
+		var cabinetNow = CWikiAsOf.Government(r, country);
+		string alliance = CWikiAsOf.Faction(r, country);
+		if (exists && !r.Past && country.GovernmentType.Length > 0 && w.Has(country.GovernmentType))
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_GOVERNMENT", "Government"), Value = Plain(w.Game(country.GovernmentType)) });
 		}
-		var headOfState = exists && country.Government.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var heading) ? heading : null;
-		var headOfGovernment = exists && country.Government.TryGetValue(HeadOfGovernmentPost, out var governing) ? governing : null;
+		var headOfState = exists && cabinetNow.TryGetValue(Screens.CLobbyText.HeadOfStatePost, out var heading) ? heading : null;
+		var headOfGovernment = exists && cabinetNow.TryGetValue(HeadOfGovernmentPost, out var governing) ? governing : null;
 		if (headOfState is not null)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HEAD", "Head of state"), Value = Minister(r, tag, headOfState.Id) });
@@ -100,11 +103,17 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HEAD_OF_GOVERNMENT", "Head of government"), Value = Minister(r, tag, headOfGovernment.Id) });
 		}
-		if (exists && country.Faction.Length > 0)
+		if (exists && alliance.Length > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLIANCE", "Alliance"), Value = Plain(w.Game(country.Faction)) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ALLIANCE", "Alliance"), Value = Plain(w.Game(alliance)) });
 		}
-		if (exists)
+		// As of a past day, its industry is its last month's, dated.
+		if (exists && r.Past)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC_ON", "$N$ IC ($DATE$)",
+				("N", months[monthly[^1], CWikiRecord.C(months, "ic")].ToString()), ("DATE", w.Date(months.Hours[monthly[^1]])))) });
+		}
+		else if (exists)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC", "$N$ IC", ("N", country.TotalIc.ToString()))) });
 		}
@@ -114,13 +123,15 @@ public static class CWikiCountryPage
 		long armyNow = army.Count > 0 && army[^1].Hour == lastMonth ? army[^1].Men : 0;
 		if (exists && armyNow > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = Plain(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(armyNow)))) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_ARMY", "Army"), Value = Plain(r.Past
+				? w.Text("WIKI_N_MEN_ON", "$N$ men ($DATE$)", ("N", CWikiWords.Figure(armyNow)), ("DATE", w.Date(lastMonth)))
+				: w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(armyNow)))) });
 		}
-		if (CWikiOobPage.InfoboxRow(r, country) is { } oob)
+		if (!r.Past && CWikiOobPage.InfoboxRow(r, country) is { } oob)
 		{
 			page.Infobox.Add(oob);
 		}
-		if (CWikiLeadersPage.InfoboxRow(r, country) is { } commanders)
+		if (!r.Past && CWikiLeadersPage.InfoboxRow(r, country) is { } commanders)
 		{
 			page.Infobox.Add(commanders);
 		}
@@ -129,7 +140,7 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(paper);
 		}
-		if (country.Overlord is { } overlord && exists)
+		if (CWikiAsOf.Overlord(r, country) is { } overlord && exists)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_OVERLORD", "Overlord"), Value = Country(r, overlord.Value) });
 		}
@@ -195,7 +206,7 @@ public static class CWikiCountryPage
 			{
 				head = w.Runs("WIKI_WITH_HEAD_OF_GOVERNMENT", " with $HOG$ as head of government", ("HOG", Minister(r, tag, headOfGovernment.Id)));
 			}
-			List<CWikiRun> faction = Plain(country.Faction.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(country.Faction))) : "");
+			List<CWikiRun> faction = Plain(alliance.Length > 0 ? w.Text("WIKI_A_MEMBER_OF", ", a member of the $F$,", ("F", w.Game(alliance))) : "");
 			page.Lead.AddRange(hasCapital
 				? w.Runs("WIKI_COUNTRY_LEAD", "$NAME$$FACTION$ is governed from $CAPITAL$$HEAD$. ",
 					("NAME", named), ("FACTION", faction), ("CAPITAL", Province(r, country.Capital)), ("HEAD", head))
@@ -210,9 +221,12 @@ public static class CWikiCountryPage
 					continue;
 				}
 				var game = r.State.Wars[war - 1];
-				foreach (var enemy in side == 1 ? game.Defenders : game.Attackers)
+				// As of a past day, its enemies are the record's members of the other side then in the war.
+				var others = r.Past ? r.WarMembers(war).Where(m => m.Value.Side != side && m.Value.Left < 0).Select(m => new CCountryTag(m.Key)).ToList()
+					: side == 1 ? game.Defenders : game.Attackers;
+				foreach (var enemy in others)
 				{
-					if (!enemies.Contains(enemy.Value) && CCountryLists.OwnedCount(r.State, enemy) > 0)
+					if (!enemies.Contains(enemy.Value) && (r.Past || CCountryLists.OwnedCount(r.State, enemy) > 0))
 					{
 						enemies.Add(enemy.Value);
 					}
@@ -233,26 +247,29 @@ public static class CWikiCountryPage
 		{
 			// From the first month counted to today, its industry and its army: grew or fell, each as it went. Its
 			// industry ends at today's, the infobox's; its army at the last month counted.
-			long ic0 = months[monthly[0], CWikiRecord.C(months, "ic")], ic1 = country.TotalIc;
+			long ic0 = months[monthly[0], CWikiRecord.C(months, "ic")], ic1 = r.Past ? months[monthly[^1], CWikiRecord.C(months, "ic")] : country.TotalIc;
 			long men0 = army[0].Men;
 			string Moved(long from, long to) => to >= from ? w.Text("WIKI_GREW", "grew") : w.Text("WIKI_FELL", "fell");
 			// Beside each figure it ends at, its course as a sparkline: each month's figure of the statistics' charts, then today's.
-			var icSpark = new CWikiSpark(monthly.Select(row => (long)months[row, CWikiRecord.C(months, "ic")]).Append(ic1),
+			// As of a past day both end at its last month counted, which the sentence then names: nothing of the day itself is read.
+			var icSpark = r.Past ? new CWikiSpark(monthly.Select(row => (long)months[row, CWikiRecord.C(months, "ic")]), w.Text("WIKI_SPARK_IC_PAST", "Industrial capacity on the first of each month"))
+				: new CWikiSpark(monthly.Select(row => (long)months[row, CWikiRecord.C(months, "ic")]).Append(ic1),
 				w.Text("WIKI_SPARK_IC", "Industrial capacity on the first of each month, and today"));
-			var menSpark = new CWikiSpark(army.Select(a => a.Men).Append(armyNow), w.Text("WIKI_SPARK_ARMY", "Men under arms on the first of each month, and today"));
+			var menSpark = r.Past ? new CWikiSpark(army.Select(a => a.Men), w.Text("WIKI_SPARK_ARMY_PAST", "Men under arms on the first of each month"))
+				: new CWikiSpark(army.Select(a => a.Men).Append(armyNow), w.Text("WIKI_SPARK_ARMY", "Men under arms on the first of each month, and today"));
 			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_MOVED$ from $IC$ to $IC2$ IC$IC_SPARK$ and its army $MEN_MOVED$ from $MEN$ to $MEN2$ men$MEN_SPARK$.",
-				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(w.Date(r.State.Date))), ("IC_MOVED", Plain(Moved(ic0, ic1))), ("IC", Plain(ic0.ToString())),
+				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(r.Past ? w.Date(months.Hours[monthly[^1]]) : w.Date(r.Today))), ("IC_MOVED", Plain(Moved(ic0, ic1))), ("IC", Plain(ic0.ToString())),
 				("IC2", Plain(ic1.ToString())), ("IC_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(icSpark) }), ("MEN_MOVED", Plain(Moved(men0, armyNow))),
 				("MEN", Plain(CWikiWords.Figure(men0))), ("MEN2", Plain(CWikiWords.Figure(armyNow))), ("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));
 		}
 
 		// Its government now, each post its holder, a link.
-		if (exists && country.Government.Count > 0)
+		if (exists && cabinetNow.Count > 0)
 		{
 			var cabinet = new CWikiTable();
 			cabinet.Columns.AddRange(new[] { (w.Text("WIKI_COL_POST", "Post"), false), (w.Text("WIKI_COL_HOLDER", "Holder"), false),
 				(w.Text("WIKI_COL_PERSONALITY", "Personality"), false), (w.Text("WIKI_COL_SINCE", "Since"), false) });
-			foreach ((string post, var holder) in country.Government)
+			foreach ((string post, var holder) in cabinetNow)
 			{
 				long since = CWikiMinisterPage.Offices(r, country, holder).Where(o => o.Post == post && o.To < 0).Select(o => o.From).DefaultIfEmpty(-1).Last();
 				cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), Minister(r, tag, holder.Id),
@@ -402,7 +419,7 @@ public static class CWikiCountryPage
 		AddHomeFront(r, page, code, subject);
 
 		// Its losses by cause, its army's men, over the game.
-		var byCause = r.LossesByCause(new[] { tag }, 0, r.State.TotalHours, r.IsDivision);
+		var byCause = r.LossesByCause(new[] { tag }, 0, r.Now, r.IsDivision);
 		if (byCause.Count > 0)
 		{
 			var causes = new CWikiTable { Fit = true };

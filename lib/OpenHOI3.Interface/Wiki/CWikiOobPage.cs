@@ -77,7 +77,7 @@ public static class CWikiOobPage
 		var page = new CWikiPage(Address(tag), Title(r, tag))
 		{
 			Kind = w.Text("WIKI_KIND_OOB", "Order of battle"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			Flag = tag,
 		};
 		Lead(r, tag, country, gone, page.Lead);

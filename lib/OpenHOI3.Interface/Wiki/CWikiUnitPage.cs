@@ -106,7 +106,7 @@ public static class CWikiUnitPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Unit, id.ToString()), name)
 		{
 			Kind = w.Text("WIKI_KIND_UNIT", "Military unit · $KIND$", ("KIND", kindName)),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = name,
 			// Its counter's symbol, as the map draws it now: the sprite of its first brigade's, ship's or wing's type.
 			Picture = r.CounterTypeNow(id) is { Length: > 0 } counter ? "GFX_counter_" + counter : null,
@@ -976,7 +976,7 @@ public static class CWikiUnitPage
 	/// </summary>
 	public static List<CWikiRun> Ports(CWikiRecord r, List<(long Hour, int Province)> road, long goneAt)
 	{
-		long end = goneAt >= 0 ? goneAt : r.State.TotalHours;
+		long end = goneAt >= 0 ? goneAt : r.Now;
 		var time = new Dictionary<int, long>();
 		for (int i = 0; i < road.Count; i++)
 		{
@@ -1069,7 +1069,7 @@ public static class CWikiUnitPage
 			return;
 		}
 		var road = r.Road(id);
-		long end = goneAt >= 0 ? goneAt : r.State.TotalHours;
+		long end = goneAt >= 0 ? goneAt : r.Now;
 		var bases = new List<(int Province, long From, long To)>();
 		for (int i = 0; i < road.Count; i++)
 		{
@@ -1229,7 +1229,7 @@ public static class CWikiUnitPage
 			return;
 		}
 		CWikiWords w = r.Words;
-		bool still = r.LiveUnit(id) is not null;
+		bool still = r.Alive(id);
 		int divisions = byBattle.Values.SelectMany(b => b.Divisions).Distinct().Count();
 		// Totals of the exact figures, rounded once (2026-12-04).
 		long lost = CWikiRecord.Men(byBattle.Values.Sum(b => b.Lost)), inflicted = CWikiRecord.Men(byBattle.Values.Sum(b => CWikiRecord.Dealt(b.Dealt)));
@@ -1304,7 +1304,7 @@ public static class CWikiUnitPage
 		int last = rows[^1];
 		int Provinces(int row) => months[row, CWikiRecord.C(months, "provinces")];
 		int largest = rows.OrderByDescending(Provinces).ThenBy(row => row).First();
-		bool now = months.Hours[last] == months.Hours[months.Count - 1] && r.LiveUnit(id) is not null;
+		bool now = months.Hours[last] == months.Hours[months.Count - 1] && r.Alive(id);
 		var runs = now
 			? w.Runs("WIKI_THEATRE_HOLDS", "Its theatre holds $N$, around $PLACE$", ("N", Plain(w.Counted(Provinces(last), "WIKI_N_PROVINCES", "province", "provinces"))),
 				("PLACE", Province(r, months[last, CWikiRecord.C(months, "province")])))
@@ -1779,7 +1779,7 @@ public static class CWikiUnitPage
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_MISSION", "Mission"), false), (w.Text("WIKI_COL_WHERE", "Where"), false),
 			(w.Text("WIKI_COL_FROM", "From"), false), (w.Text("WIKI_COL_TO", "To"), false), (w.Text("WIKI_COL_DAYS", "Days"), true) });
-		long now = r.State.TotalHours;
+		long now = r.Now;
 		foreach (var stay in stays.OrderByDescending(s => s.From))
 		{
 			string name = OrderName(w, stay.Order);

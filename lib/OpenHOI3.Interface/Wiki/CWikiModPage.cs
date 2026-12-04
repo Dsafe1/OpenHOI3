@@ -60,7 +60,7 @@ public static class CWikiModPage
 		var page = new CWikiPage(Address(mod), mod.Name)
 		{
 			Kind = w.Text("WIKI_KIND_MOD", "Modification"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.State.Date)))),
+			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 			InfoboxTitle = mod.Name,
 		};
 		// The infobox: what its descriptor says, as written.
