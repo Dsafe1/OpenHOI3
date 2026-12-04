@@ -920,6 +920,11 @@ since the last turn), 28,036 over a tenth, 12,797 a quarter, 3,278 a half; 386,6
 game's to 1940: 4,681 stints, none over a quarter and seven over a tenth; 50,899 months, none. `playthrough.md`,
 section 8 (*A battle's men lost against the units' strength*).
 
+After the units' record it tells (2026-12-04) the pacts by kind - standing as the record began, made and ended - the
+war goals enforced by type with what they did, then each goal a line (its date, war, who on whom, its type, "made up"
+where the capitulation made it, annexed, exiled or puppet, its provinces), each peace by who offered it, and each
+exile; and after the load, *the pacts' look of an hour*, the hour's look at the pacts timed over 200 on the loaded game.
+
 It ends with each war's countries and what each lost in the war's battles - men in land battles, a strength point a
 hundred, ships sunk, air strength, strength lost to bombing - and three counts that say whether the losses found their
 battles: the land battles whose units' losses, a hundred men a point, are their sides' own counts; the battles and
@@ -982,6 +987,40 @@ year unread - `war_started`'s, 0 rows of it - the rest of the record read, and w
 table on; the wars named as the game names them ("War of Spanish Aggression", "2nd War of Japanese Aggression").
 
 After a pocket's divisions were counted where they fall back to, its losses by the divisions it held at the last look and risings left out (2 December): BlackICE 15.1's headless game of 1936, its record to 1945 read for its 776 pockets - 756 of them risings, and of the other 20 the Khartoum pocket of 1942 "overrun" with six divisions falling back into its last province, where all six were destroyed in the nine days after, and 15 of its divisions lost uncounted; the two other overrun pockets each with its one division on enemy land and destroyed within days. Its 1942 save loaded and played to 1943 on the fix - a game that parts from the recorded one after the load - formed no rising's pocket, and an Italian pocket of 30 divisions in Somalia ended destroyed, its last land dated by the last look, 23 of its divisions told lost in it and the other seven lost in a part cut off from it, which the record does not follow (a pocket cut in two goes on as its larger part); its record written again the same, word for word.
+
+After the record kept pacts, the war goals enforced, the peaces' offers and the exiles (4 December; `playthrough.md`,
+sections 2 and 3). **Recording changes nothing**: `headless <install> 1938 enhanced hash`, recorded and with
+`noplaythrough`, 730 of 730 midnights the same, every part of the hash - twice, on the build that first recorded them and
+on the branch's last, the same hashes in all four runs. **Over a save**: `reload <install> 1936.3.1 3 enhanced between`
+(Germany at war with Poland, a division renamed and a fleet disbanded while paused): the open hour 17 entries, the same
+after the load entry for entry, and `pact` among the 54 of 58 tables the same row for row - the other four parting
+with the games, as before; `reload <install> 1936.6.1 3 "mod=BlackICE GitHub" setup=bice-setup.txt between`: `pact`
+the same up to the hour after the games part (a trade between the United Kingdom and Lithuania ended in the loaded
+game alone), 50 of 58 tables alike. **The base game's 1938 save** (13.1 MB): `pact` 1,379 rows in 10 kB - alliances 9
+standing, 1 made, 1 ended; guarantees 22 standing, 1 ended; military access 4 made; influence 87 and 85; alignment 11
+and 8; trade 795 and 352; debts 3 - two goals enforced, Italy's `puppet` on Ethiopia on 3 May 1936 and a `conquer` made
+up for Japan on Shanxi, annexing it with its 42 provinces; written again the same, word for word. **BlackICE**
+(`headless <install> 1941.1.1 "mod=BlackICE GitHub" setup=bice-setup.txt saves=<folder>`, the set-up above; 2,040 s,
+the Lua's errors 0): its save of 1 January 1941, 85.28 MB, the record 16.85 MB; `pact` 10,088 rows in 67 kB -
+standing/made/ended: alliances 12/22/20, non-aggression pacts 0/16/8, guarantees 39/5/17, military access 0/10/5,
+embargoes 0/20/0, influence 0/1,229/1,190, alignment 0/110/102, trade 0/3,753/3,176, lend-lease 0/2/0, debts
+0/199/153 - and `war_goal` 12 rows and `exile` 7, under a kB each. **Trade measured first and kept**: to 1 July 1936
+1,217 of 1,482 pact rows were trade's, 8 kB; to 1941, 6,929 of 10,088, some 46 kB of an 85 MB save - few bytes
+for which country traded with which, so kept, and shown on a country's page in one sentence, never row by row. The
+goals: Italy's `conquer` on Ethiopia (21 provinces annexed), Nationalist Spain's `civil_war` on the Republic, Germany's
+`poland_war_goal` on Poland and five `conquer` made up for Norway, Denmark, the Netherlands, Luxemburg and Belgium,
+each sending its government into exile, its `vichy_war_goal` on France, and the Soviet Union's three on the Baltic
+states, each annexed; seven governments gone into exile, none home; no peace accepted. Written again the same, word
+for word, read back in 762 ms. **The look's cost**, `playthrough`'s *the pacts' look of an hour*: 0.239 ms on the base
+game's 1938 save (101 countries) and 0.401 ms on BlackICE's 1941 (107), against some 77 ms an hour BlackICE's 1940
+took to play - half a percent. `wiki` on that save: the War of German Aggression's aftermath "Germany enforced its war
+goal “Fall Weiss” on Poland, whose government went into exile" and five goals "imposed"; Germany's and the Soviet Union's
+foreign relations each with their non-aggression pact of 20 August 1939, the Soviet Union's seven with the Chinese
+factions of 21 August 1937 ended on 22 May 1939; that day's page "Germany and the Soviet Union signed a non-aggression
+pact." under the event of the Molotov-Ribbentrop Pact; and the Soviet and German papers of the week leading with "Pact
+of Non-Aggression Between Germany and Soviet Union". A 1938 save of the base game recorded before, read on this build:
+its standing pacts told at the load, its country pages "by 1 Jan 1938" where the game kept no date and a note from
+which day pacts are recorded, and Shanxi's war "Which war goals were enforced at its capitulations is not recorded".
 
 `OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [frames=FOLDER] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,

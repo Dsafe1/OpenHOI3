@@ -41,8 +41,11 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   **The pacts standing as the record begins** - a new game's, or a save's recorded before pacts were kept, at its load -
   are told then, `made` 2, with their own start where the game keeps one (`since`): the history's guarantees and
   alliances dated as their files date them. A look reads seven of the state's lists, each country's lend-lease and
-  shares and every country's status towards every other, and sets them beside the last by key: 0.25 ms an hour on the
-  base game's 1938 save of 101 countries (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
+  shares and every country's status towards every other, and sets them beside the last by key: 0.24 ms an hour on the
+  base game's 1938 save of 101 countries and 0.40 ms on BlackICE's of 1 January 1941, 107 countries - half a percent
+  of the 77 ms an hour of BlackICE's 1940 (`OpenHOI3.SaveCheck playthrough`, *the pacts' look of an hour*; section 8).
+  **Trade is kept** after measuring it first: two thirds of the rows - 6,929 of 10,088 on BlackICE to 1941 - but some
+  46 kB of an 85 MB save; a page shows it as one sentence (`wiki.md`, section 4, *Country*).
 - **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country - from 2026-12-04) and
   every country (ministers, laws, technology levels, faction, overlord, and its capital - from 2026-12-04). A capital is
   moved by the `capital` effect, by a country losing its own (`CActingCapital`, which declares another) and by a release
@@ -690,6 +693,18 @@ every read of the game (`modwindows.md`):
   against 596. In the base game no stint of a division's lost a quarter of it, seven a tenth. Whether the original sends
   men at a fortress line at this rate, and loses them at this ratio, is a question for the combat and the AI, not the
   record.
+- **Pacts, war goals, peaces and exiles** (2026-12-04). `tests/OpenHOI3.Tests/Sim/PlaythroughPactsTests.cs`: the pacts
+  standing as the record begins told as standing - an alliance's and a NAP's two in tag order, a NAP with its own
+  start - and nothing more while nothing changes; a NAP and military access made, then broken by a declaration of war,
+  each at the hour it happened in; a pact made and one ended while paused, saved and loaded, the open hour read back
+  and written again the same, and the next hour told row for row as without the load; a save with no pact rows - an
+  older engine's - telling its standing pacts at the load; a capitulation's made-up `conquer` annexing, told unasked with
+  its province, and a war's own `puppet` told asked; a peace by who offered it and the province it gave; an exile and a
+  homecoming, a second exile of one in exile not told; and a faithful game telling none. Recording changes nothing: the
+  base game to 1938 with `hash`, recorded and with `noplaythrough`, 730 of 730 midnights the same. **Its size**: the
+  base game's 1938 save 10 kB of `pact` (1,379 rows), BlackICE's of 1 January 1941 67 kB (10,088 rows) of a record of
+  16.85 MB and a save of 85.28 MB, `war_goal` and `exile` under a kB each - `savecheck.md`, *After the record kept
+  pacts*, has the counts by kind and the goals.
 
 ## Not established
 
