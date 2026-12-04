@@ -2987,8 +2987,9 @@ public partial class CSession : Node
 			return;
 		}
 		// A video the Wiki makes holds the clock: no hour and no order runs, and a player's resume is taken back, until it is
-		// done or cancelled (docs/mechanics/video.md, section 8).
-		if (_wikiView?.HoldsClock == true)
+		// done or cancelled (docs/mechanics/video.md, section 8). Only in a game of one machine, as the dialog makes one only
+		// there: between machines a client's hours are the host's, and a host's pause would stop every player's.
+		if (Net is null && _wikiView?.HoldsClock == true)
 		{
 			_owedSeconds = 0;
 			_simulation.Pace.Pause();
@@ -4294,9 +4295,9 @@ public partial class CSession : Node
 		}
 		finally
 		{
+			// The ordinary quit, the tree let go as any game's is: the film is closed and ffmpeg has finished by now
+			// (video.md, section 7, on why no exit is forced after it).
 			tree.Quit(code);
-			// A BlackICE game was seen not to leave after the quit, holding the window: the making is over, so it is ended.
-			_ = System.Threading.Tasks.Task.Delay(20_000).ContinueWith(_ => System.Environment.Exit(code));
 		}
 	}
 
@@ -4329,7 +4330,31 @@ public partial class CSession : Node
 			Directories = _directories,
 		};
 		AddChild(export);
-		return await export.Run();
+		// Nobody plays while a film is made from a save: the game's own map is not drawn beside each frame, its 3D world
+		// nor its 2D layers. The film's off-screen view has a world of its own and draws on (video.md, section 6).
+		Viewport window = GetViewport();
+		bool drew3D = !window.Disable3D;
+		window.Disable3D = true;
+		bool mapShown = _mapView?.Visible == true;
+		if (_mapView is not null)
+		{
+			_mapView.Visible = false;
+		}
+		try
+		{
+			return await export.Run();
+		}
+		finally
+		{
+			if (IsInstanceValid(window))
+			{
+				window.Disable3D = !drew3D;
+			}
+			if (_mapView is not null && IsInstanceValid(_mapView))
+			{
+				_mapView.Visible = mapShown;
+			}
+		}
 	}
 
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>

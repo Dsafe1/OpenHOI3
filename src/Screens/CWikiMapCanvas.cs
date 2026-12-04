@@ -81,14 +81,16 @@ public sealed class CWikiMapCanvas : IWikiMapPicture
 		if (_linesOf != moment || _paletteOf != (moment, mode))
 		{
 			CWikiMapColouring colouring = CWikiMapColouring.Of(scene, moment, mode);
+			// Each picture's pixels let go once in its texture, not left to the collector: a frame of a film paints both.
 			if (_linesOf != moment)
 			{
-				_material.SetShaderParameter("lines", ImageTexture.CreateFromImage(Image.CreateFromData(_raster.Width, _raster.Height, false,
-					Image.Format.Rg8, _raster.Lines(colouring))));
+				using Image lines = Image.CreateFromData(_raster.Width, _raster.Height, false, Image.Format.Rg8, _raster.Lines(colouring));
+				_material.SetShaderParameter("lines", ImageTexture.CreateFromImage(lines));
 				_linesOf = moment;
 			}
-			_material.SetShaderParameter("palette", ImageTexture.CreateFromImage(Image.CreateFromData(CWikiMapRaster.PaletteWidth,
-				_raster.PaletteRows, false, Image.Format.Rgba8, _raster.Palette(colouring))));
+			using Image palette = Image.CreateFromData(CWikiMapRaster.PaletteWidth, _raster.PaletteRows, false, Image.Format.Rgba8,
+				_raster.Palette(colouring));
+			_material.SetShaderParameter("palette", ImageTexture.CreateFromImage(palette));
 			_paletteOf = (moment, mode);
 		}
 		_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
