@@ -254,4 +254,19 @@ public sealed class WikiVideoTests : IDisposable
 		CWikiMapView view = CWikiVideoArea.Shape(100, 100, 200, 300, 16.0 / 9, 2000);
 		Assert.Equal(new CWikiMapView(-28, 100, 356, 200), view);
 	}
+
+	[Fact]
+	public void The_worlds_view_is_cut_to_its_rows_rather_than_run_past_the_map()
+	{
+		// The base game's map, 5,616 by 2,160: its whole width at 16:9 would be 3,159 rows, from -467, past both edges. Cut to
+		// the world's rows, 10% to 93% - 216 to 2,009 - and its sides with them about the map's middle.
+		const int width = 5616, height = 2160;
+		CWikiMapView shaped = CWikiVideoArea.Shape(0, height * CWikiVideoArea.WorldSouth, width, height * CWikiVideoArea.WorldNorth, 16.0 / 9, height);
+		Assert.Equal(new CWikiMapView(0, -467, 5616, 3159), shaped);
+		CWikiMapView kept = CWikiVideoArea.KeptToRows(shaped, 16.0 / 9, height);
+		Assert.Equal(new CWikiMapView(1214, 216, 3187, 1793), kept);
+		// A view inside the rows is left as it is.
+		var europe = new CWikiMapView(1800, 1200, 1600, 900);
+		Assert.Equal(europe, CWikiVideoArea.KeptToRows(europe, 16.0 / 9, height));
+	}
 }

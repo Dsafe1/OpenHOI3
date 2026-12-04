@@ -182,22 +182,10 @@ public sealed class CWikiVideoPlan
 		{
 			(minY, maxY) = (0, mapHeight);
 		}
-		CWikiMapView shaped = CWikiVideoArea.Shape(minX, minY, maxX, maxY, aspect, mapHeight);
 		// A view grown past the map's rows to the picture's shape - a war fought across the world - would show bands of no
 		// map above and below: it is cut to the rows the world's preset shows instead, its sides cut with it.
-		double most = mapHeight * (WorldNorth - WorldSouth);
-		if (mapHeight > 0 && shaped.Height > most)
-		{
-			double h = most, w = h * aspect;
-			double cx = shaped.X + shaped.Width / 2.0, cy = shaped.Y + shaped.Height / 2.0;
-			double y = Math.Max(mapHeight * WorldSouth, Math.Min(cy - h / 2, mapHeight * WorldNorth - h));
-			return new CWikiMapView((int)Math.Round(cx - w / 2), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h));
-		}
-		return shaped;
+		return CWikiVideoArea.KeptToRows(CWikiVideoArea.Shape(minX, minY, maxX, maxY, aspect, mapHeight), aspect, mapHeight);
 	}
-
-	/// <summary>The rows of the map a film shows at most, as shares of its height from the south: the world's preset's, the poles' empty rows left out.</summary>
-	private const double WorldSouth = 0.10, WorldNorth = 0.93;
 
 	/// <summary>A day as the dialog's boxes and a file's name write it: <c>1939-09-01</c>.</summary>
 	public static string DateText(long hour)
@@ -209,6 +197,22 @@ public sealed class CWikiVideoPlan
 	/// <summary>A day typed into a box - <c>1939-09-01</c> or <c>1939.9.1</c> - as its first hour; null where it is no date.</summary>
 	public static long? Hour(string text) =>
 		CDate.TryParse(text.Trim().Replace('-', '.'), out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : null;
+
+	/// <summary>The first day a video from a save begins on where none is given (<c>video.md</c>, section 1), unless the game's day is earlier.</summary>
+	public const string SwitchFrom = "1939.9.1";
+
+	/// <summary>
+	/// <c>--export-video=</c>'s first and last hour: the days given - a first day's first hour, a last day's last - or by
+	/// default <see cref="SwitchFrom"/>, or the game's day where that is earlier, and the game's hour; the first never before
+	/// the record's first hour, the last never after the game's. A day that is no date is taken as not given.
+	/// </summary>
+	public static (long From, long To) SwitchSpan(string from, string to, long began, long now)
+	{
+		long today = now - now % CGameState.HoursPerDay;
+		long first = Hour(from) ?? Math.Min(Hour(SwitchFrom)!.Value, today);
+		long last = Hour(to) is { } day ? day + CGameState.HoursPerDay - 1 : now;
+		return (Math.Max(began, first), Math.Min(now, last));
+	}
 
 	/// <summary>
 	/// What is wrong with the plan, as the dialog says it, or null where it may be made: a day that is no date, the last
@@ -284,7 +288,8 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// Whether a path names a film - <c>.mp4</c>, <c>.mkv</c>, <c>.mov</c>, <c>.avi</c> or <c>.webm</c> - rather than a folder
-	/// for frames: a name ending in a slash, a folder already there or one with no extension is a folder.
+	/// for frames: a name ending in a slash, a folder already there, one with no extension or one with any other extension -
+	/// <c>war.gif</c>, <c>run.1939</c> - is a folder. The writer, the dialog and <see cref="Free"/> all ask this.
 	/// </summary>
 	public static bool IsFilm(string path) =>
 		!path.EndsWith('/') && !path.EndsWith('\\') && !Directory.Exists(path)
@@ -373,13 +378,12 @@ public sealed class CWikiVideoPlan
 	/// <summary>
 	/// A path the video may be written to without writing over anything: as given where nothing is there - or, for the
 	/// frames' folder, an empty folder - else with " (2)", " (3)" and on after its name, before a film's extension. A
-	/// folder is what the writer takes for one: a path ending in a slash, a folder already there, or a name with no
-	/// extension.
+	/// folder is what the writer takes for one: any path that is no film (<see cref="IsFilm"/>).
 	/// </summary>
 	public static string Free(string path)
 	{
 		string trimmed = path.TrimEnd('/', '\\');
-		bool folder = trimmed.Length < path.Length || Directory.Exists(trimmed) || Path.GetExtension(trimmed).Length == 0;
+		bool folder = !IsFilm(path);
 		bool Taken(string p) => File.Exists(p) || (Directory.Exists(p) && (!folder || Directory.EnumerateFileSystemEntries(p).Any()));
 		if (!Taken(trimmed))
 		{

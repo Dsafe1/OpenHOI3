@@ -30,21 +30,24 @@ public static class CWikiVideoArea
 
 	/// <summary>
 	/// The view of a preset or an explicit box, shaped to <paramref name="aspect"/> (width over height) and kept on the map's
-	/// rows; null where the name is no preset and no box, or no country of the preset has a capital on the map.
+	/// rows - a preset's, the world's among them, no taller than the world's rows (<see cref="KeptToRows"/>), a box as typed;
+	/// null where the name is no preset and no box, or no country of the preset has a capital on the map.
 	/// </summary>
 	public static CWikiMapView? View(string area, CGameState state, CMap map, double aspect)
 	{
 		double minX, minY, maxX, maxY;
 		string[] parts = area.Split(',');
-		if (parts.Length == 4 && parts.All(p => int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)))
+		bool typed = parts.Length == 4 && parts.All(p => int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out _));
+		if (typed)
 		{
 			int[] box = parts.Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
 			(minX, minY, maxX, maxY) = (box[0], box[1], box[0] + box[2], box[1] + box[3]);
 		}
 		else if (area.Equals("world", StringComparison.OrdinalIgnoreCase))
 		{
-			// The poles' empty rows left out.
-			(minX, minY, maxX, maxY) = (0, map.Height * 0.10, map.Width, map.Height * 0.93);
+			// The poles' empty rows left out. Shaped to the picture the whole map's width would run past them, so it is cut to
+			// them and its sides with them, about the map's middle (KeptToRows).
+			(minX, minY, maxX, maxY) = (0, map.Height * WorldSouth, map.Width, map.Height * WorldNorth);
 		}
 		else if (Presets.TryGetValue(area, out var preset))
 		{
@@ -65,7 +68,29 @@ public static class CWikiVideoArea
 		{
 			return null;
 		}
-		return Shape(minX, minY, maxX, maxY, aspect, map.Height);
+		CWikiMapView shaped = Shape(minX, minY, maxX, maxY, aspect, map.Height);
+		return typed ? shaped : KeptToRows(shaped, aspect, map.Height);
+	}
+
+	/// <summary>The rows of the map a film shows at most, as shares of its height from the south: the world's, the poles' empty rows left out.</summary>
+	public const double WorldSouth = 0.10, WorldNorth = 0.93;
+
+	/// <summary>
+	/// A view shaped to the picture that would run past <see cref="WorldSouth"/> and <see cref="WorldNorth"/> - the world's, a
+	/// war fought across it - cut to those rows and its sides with them, about its middle, rather than show bands of no map
+	/// above and below; any other as it is.
+	/// </summary>
+	public static CWikiMapView KeptToRows(CWikiMapView shaped, double aspect, int mapHeight)
+	{
+		double most = mapHeight * (WorldNorth - WorldSouth);
+		if (mapHeight <= 0 || shaped.Height <= most)
+		{
+			return shaped;
+		}
+		double h = most, w = h * aspect;
+		double cx = shaped.X + shaped.Width / 2.0, cy = shaped.Y + shaped.Height / 2.0;
+		double y = Math.Max(mapHeight * WorldSouth, Math.Min(cy - h / 2, mapHeight * WorldNorth - h));
+		return new CWikiMapView((int)Math.Round(cx - w / 2), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h));
 	}
 
 	/// <summary>A box widened or heightened about its middle to a shape, moved back onto the map's rows where it can be.</summary>

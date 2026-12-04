@@ -43,6 +43,24 @@ public sealed class WikiVideoPathTests : IDisposable
 	}
 
 	[Fact]
+	public void A_name_with_no_films_extension_is_a_folder_of_frames_as_the_writer_takes_it()
+	{
+		// The writer, the dialog and Free all ask IsFilm: a .gif or a dotted folder's name is a folder of frames, never a
+		// film ffmpeg would be sent H.264 for.
+		Assert.False(CWikiVideoPlan.IsFilm(Path.Combine(_root, "war.gif")));
+		Assert.False(CWikiVideoPlan.IsFilm(Path.Combine(_root, "run.1939")));
+		Assert.True(CWikiVideoPlan.IsFilm(Path.Combine(_root, "war.webm")));
+		string run = Path.Combine(_root, "run.1939");
+		Assert.Equal(run, CWikiVideoPlan.Free(run));
+		Directory.CreateDirectory(run);
+		File.WriteAllBytes(Path.Combine(run, "frame-00000.png"), new byte[] { 1 });
+		Assert.Equal(Path.Combine(_root, "run.1939 (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Free(run));
+		// A file of the name there: the folder beside it is given the next free name, its extension kept in the name.
+		File.WriteAllBytes(Path.Combine(_root, "war.gif"), new byte[] { 1 });
+		Assert.Equal(Path.Combine(_root, "war.gif (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Free(Path.Combine(_root, "war.gif")));
+	}
+
+	[Fact]
 	public void Ffmpeg_never_writes_over_a_film_and_takes_a_path_whole()
 	{
 		string film = Path.Combine(_root, "Fall \"Weiss\" -y 1939.mp4");

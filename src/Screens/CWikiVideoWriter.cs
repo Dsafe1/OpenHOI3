@@ -10,10 +10,10 @@ using OpenHOI3.Interface.Wiki.Video;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// Where a video of the war's frames go (<c>docs/mechanics/video.md</c>, section 7): a folder of PNGs, a frame a file -
-/// for a path ending in a slash, a folder already there, or a name with no extension - or else a film made by ffmpeg from
-/// the frames piped to it raw: H.264 for <c>.mp4</c>, <c>.mkv</c> and <c>.mov</c>, MJPEG for <c>.avi</c>, VP9 for
-/// <c>.webm</c>, and never a sound track - and never over a film already there (<see cref="CWikiVideoPlan.FfmpegArguments"/>).
+/// Where a video of the war's frames go (<c>docs/mechanics/video.md</c>, section 1): a film made by ffmpeg from the frames
+/// piped to it raw for a name ending in a film's extension (<see cref="CWikiVideoPlan.IsFilm"/>) - H.264 for <c>.mp4</c>,
+/// <c>.mkv</c> and <c>.mov</c>, MJPEG for <c>.avi</c>, VP9 for <c>.webm</c>, never a sound track, and never over a film
+/// already there (<see cref="CWikiVideoPlan.FfmpegArguments"/>) - or else a folder of PNGs, a frame a file.
 /// The frames are handed over on the main thread and written on others, a few held at most.
 /// </summary>
 public sealed class CWikiVideoWriter
@@ -34,7 +34,8 @@ public sealed class CWikiVideoWriter
 		_output = output;
 		_fps = fps;
 		_ffmpeg = ffmpeg;
-		_folder = output.EndsWith('/') || output.EndsWith('\\') || Directory.Exists(output) || Path.GetExtension(output).Length == 0;
+		// A film only by a film's extension, as the dialog and CWikiVideoPlan.Free take it: any other name is a folder.
+		_folder = !CWikiVideoPlan.IsFilm(output);
 		if (_folder)
 		{
 			Directory.CreateDirectory(output);
@@ -77,7 +78,12 @@ public sealed class CWikiVideoWriter
 	public void Abandon()
 	{
 		_queue.CompleteAdding();
-		_ = Task.WhenAll(_workers).ContinueWith(_ => _pipe?.Close());
+		_ = Task.WhenAll(_workers).ContinueWith(_ =>
+		{
+			_pipe?.Close();
+			// ffmpeg goes on closing the film; only this side's handles on it are let go.
+			_process?.Dispose();
+		});
 	}
 
 	/// <summary>Writes what is left, and for a film waits for ffmpeg to finish it.</summary>
@@ -89,13 +95,14 @@ public sealed class CWikiVideoWriter
 		{
 			_pipe.Close();
 		}
-		if (_process is not null)
+		if (_process is { } process)
 		{
-			await _process.WaitForExitAsync();
-			if (_process.ExitCode != 0)
+			await process.WaitForExitAsync();
+			if (process.ExitCode != 0)
 			{
-				_failure ??= $"ffmpeg ended with {_process.ExitCode}";
+				_failure ??= $"ffmpeg ended with {process.ExitCode}";
 			}
+			process.Dispose();
 		}
 		return _failure is null;
 	}

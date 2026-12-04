@@ -121,6 +121,24 @@ public sealed class WikiVideoPlanTests : IDisposable
 	}
 
 	[Fact]
+	public void The_switchs_days_are_held_to_the_record_and_the_game()
+	{
+		long Hour(string day) => CWikiVideoPlan.Hour(day)!.Value;
+		long began = Hour("1936-01-01"), war = Hour("1939-09-01");
+		// A game past the war's start: 1 September 1939 to the game's hour.
+		long late = Hour("1941-06-22") + 13;
+		Assert.Equal((war, late), CWikiVideoPlan.SwitchSpan("", "", began, late));
+		// A game from before it, with no first day given: the game's day, not "nothing between 1 September 1939 and ...".
+		long early = Hour("1938-03-12") + 5;
+		Assert.Equal((Hour("1938-03-12"), early), CWikiVideoPlan.SwitchSpan("", "", began, early));
+		// The days given: a first day's first hour, a last day's last, held to the record and the game.
+		Assert.Equal((Hour("1937-05-01"), Hour("1937-06-30") + 23), CWikiVideoPlan.SwitchSpan("1937-05-01", "1937.6.30", began, early));
+		Assert.Equal((began, early), CWikiVideoPlan.SwitchSpan("1930-01-01", "1950-01-01", began, early));
+		// A record begun after the default day: its first hour.
+		Assert.Equal((Hour("1940-05-10") + 7, late), CWikiVideoPlan.SwitchSpan("", "", Hour("1940-05-10") + 7, late));
+	}
+
+	[Fact]
 	public void What_was_typed_is_checked_before_a_video_is_made()
 	{
 		var w = new CWikiWords(Localise);

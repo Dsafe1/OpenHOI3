@@ -69,7 +69,8 @@ public sealed partial class CWikiVideoWash : Node2D
 			_bytes[4 * i + 2] = (byte)(colour >> 16);
 			_bytes[4 * i + 3] = (byte)(colour >> 24);
 		}
-		Image image = Image.CreateFromData(_raster.Width, _raster.Height, false, Image.Format.Rgba8, _bytes);
+		// The picture's pixels let go once in the texture, not left to the collector: some 5 MB a frame over Europe.
+		using Image image = Image.CreateFromData(_raster.Width, _raster.Height, false, Image.Format.Rgba8, _bytes);
 		if (_texture is null)
 		{
 			_texture = ImageTexture.CreateFromImage(image);
