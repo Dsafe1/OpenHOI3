@@ -795,6 +795,20 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// Government and laws as galleries or tables, kept with this engine's other settings and written as the switch is
+		// turned (wiki.md, section 5, Galleries). A game whose folders are not an enhanced one's - its save carrying the rules -
+		// read none of the file: what it holds is kept, the one key changed.
+		string ownSettings = Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories);
+		_wikiView.Galleries = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)).WikiGalleries;
+		_wikiView.GalleriesChanged += galleries =>
+		{
+			var kept = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)) with { WikiGalleries = galleries };
+			if (_enhancedGame)
+			{
+				EnhancedSettings = kept;
+			}
+			Content.Settings.CEnhancedSettingsFile.WriteFile(kept, ownSettings);
+		};
 		// The map an encirclement's small maps are framed and painted from (wiki.md, section 5).
 		_wikiView.SetMap(Map);
 		// Its bar's "Save" writes below the player's folder, as F11's pictures are (wiki.md, section 5).

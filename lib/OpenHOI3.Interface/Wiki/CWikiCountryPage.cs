@@ -286,7 +286,10 @@ public static class CWikiCountryPage
 		var unrecorded = CWikiAsOf.Unrecorded(r, country);
 		if (exists && (cabinetNow.Count > 0 || unrecorded.Count > 0))
 		{
-			var cabinet = new CWikiTable();
+			// And as a gallery of the offices, the window's switch choosing which: a box a post, the oldest term first.
+			CWikiGallery offices = CWikiGalleries.Government();
+			var held = new List<long>();
+			var cabinet = new CWikiTable { Gallery = offices };
 			cabinet.Columns.AddRange(new[] { (w.Text("WIKI_COL_POST", "Post"), false), (w.Text("WIKI_COL_HOLDER", "Holder"), false),
 				(w.Text("WIKI_COL_PERSONALITY", "Personality"), false), (w.Text("WIKI_COL_SINCE", "Since"), false) });
 			foreach (string post in r.Past ? country.Government.Keys : cabinetNow.Keys)
@@ -297,6 +300,8 @@ public static class CWikiCountryPage
 					{
 						cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), new() { new CWikiRun(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) },
 							Plain("–"), Plain(w.Text("WIKI_START_CAP", "Start")) }, false));
+						offices.Boxes.Add(CWikiGalleries.NotRecorded(r));
+						held.Add(-1);
 					}
 					continue;
 				}
@@ -304,7 +309,10 @@ public static class CWikiCountryPage
 				cabinet.Rows.Add((new List<List<CWikiRun>> { Plain(w.Game(post)), Minister(r, tag, holder.Id),
 					Plain(Screens.CPoliticsScreenText.Personality(w.Game, holder, post)),
 					Plain(since < 0 ? w.Text("WIKI_START_CAP", "Start") : w.ShortDate(since)) }, false));
+				offices.Boxes.Add(CWikiGalleries.Minister(r, holder, since));
+				held.Add(CWikiGalleries.Key(r, since));
 			}
+			offices.OrderBy(held);
 			var government = new CWikiSection(w.Text("WIKI_SECTION_GOVERNMENT", "Government"));
 			government.Blocks.Add(new CWikiBlock
 			{

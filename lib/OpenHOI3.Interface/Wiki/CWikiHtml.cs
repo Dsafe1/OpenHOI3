@@ -20,7 +20,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// pages are not in it. Reads the page's model alone, never the game, so it may be written while hours run. Every word
 /// of the game's is escaped.
 /// </summary>
-public sealed class CWikiHtml
+public sealed partial class CWikiHtml
 {
 	private readonly CWikiWords _words;
 	private readonly Func<string, byte[]?> _picture;
@@ -129,6 +129,7 @@ public sealed class CWikiHtml
 		_linked.Clear();
 		_flagClasses.Clear();
 		_flagStyles.Clear();
+		_galleryPictures.Clear();
 		Body(page);
 		WriteTalk();
 		_out.Append("<div class=\"saved\">")
@@ -141,7 +142,7 @@ public sealed class CWikiHtml
 		html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
 			.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 			.Append("<title>").Append(Escape(page.Title)).Append(" - ").Append(Escape(_words.Text("WIKI_SAVED_SITE", "the Wiki"))).Append("</title>\n")
-			.Append("<style>\n").Append(Style);
+			.Append("<style>\n").Append(Style).Append(GalleryStyle);
 		foreach ((string @class, string uri) in _flagStyles)
 		{
 			html.Append('.').Append(@class).Append("{background-image:url(").Append(uri).Append(")}\n");
@@ -621,11 +622,19 @@ public sealed class CWikiHtml
 		}
 	}
 
-	/// <summary>Every row, in the order the page made them, a total last; a figure's column at the right; none with no rows.</summary>
+	/// <summary>
+	/// Every row, in the order the page made them, a total last; a figure's column at the right; none with no rows. A table
+	/// with a gallery is written as one where <see cref="Galleries"/> says so.
+	/// </summary>
 	private void Table(CWikiTable table)
 	{
 		if (table.Rows.Count == 0)
 		{
+			return;
+		}
+		if (Galleries && table.Gallery is { } gallery)
+		{
+			Gallery(table, gallery);
 			return;
 		}
 		_out.Append(table.Fit ? "<table class=\"wikitable\">\n" : "<table class=\"wikitable wide\">\n");

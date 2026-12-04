@@ -93,7 +93,7 @@ public sealed class CWikiExport
 	{
 		try
 		{
-			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page) };
+			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page), Galleries = Galleries?.Invoke() ?? true };
 			string html = writer.Write(page, _words.Date(date));
 			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address) + ".html");
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -198,6 +198,9 @@ public sealed class CWikiExport
 
 	/// <summary>The player's notes on a page, which a page saved writes after the Wiki's own (<c>docs/mechanics/wiki.md</c>, section 8); null for none.</summary>
 	public Func<CWikiPage, CWikiSection?>? TalkOf { get; set; }
+
+	/// <summary>Whether a page is saved with its galleries, as the window shows them, or their tables (<c>docs/mechanics/wiki.md</c>, section 5).</summary>
+	public Func<bool>? Galleries { get; set; }
 
 	/// <summary>What the menu offers after its two savings: a page's card and a war's squares, drawn by the window (<c>CWikiWindow.DrawShareItems</c>).</summary>
 	public Action<CWikiPage?>? ShareItems { get; set; }

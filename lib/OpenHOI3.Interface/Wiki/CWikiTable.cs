@@ -30,4 +30,7 @@ public sealed class CWikiTable
 
 	/// <summary>Drawn as wide as its contents ask, not across the page: a short table of few columns.</summary>
 	public bool Fit { get; init; }
+
+	/// <summary>Its rows as a gallery's boxes, where the window's switch shows galleries; null for a table always.</summary>
+	public CWikiGallery? Gallery { get; init; }
 }

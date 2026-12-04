@@ -440,7 +440,7 @@ internal static class CWikiCheck
 			if (block.Table is { } table)
 			{
 				int shown = ShowAll ? int.MaxValue : table.Cap > 0 ? table.Cap : 12;
-				text.AppendLine($"{indent}  | " + string.Join(" | ", table.Columns.Select(c => c.Header)) + " |" + (table.Cap > 0 ? $"  [cap {table.Cap}]" : "") + (table.Fit ? "  [fit]" : ""));
+				text.AppendLine($"{indent}  | " + string.Join(" | ", table.Columns.Select(c => c.Header)) + " |" + (table.Cap > 0 ? $"  [cap {table.Cap}]" : "") + (table.Fit ? "  [fit]" : "") + (table.Gallery is not null ? "  [gallery]" : ""));
 				foreach (var (cells, total) in table.Rows.Where(r => !r.Total).Take(shown).Concat(table.Rows.Where(r => r.Total)))
 				{
 					text.AppendLine((total ? $"{indent}  |*" : $"{indent}  | ") + string.Join(" | ", cells.Select(Runs)) + " |");

@@ -171,7 +171,10 @@ public sealed partial class CWikiWindow
 		}
 	}
 
-	/// <summary>"Aa": the text's size, small, normal or large, for every page; kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>).</summary>
+	/// <summary>
+	/// "Aa": the text's size, small, normal or large, for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>);
+	/// and galleries or tables, kept with the player's settings (<see cref="Galleries"/>).
+	/// </summary>
 	private void DrawSizeMenu()
 	{
 		CWikiWords w = _wiki.Words;
@@ -181,7 +184,7 @@ public sealed partial class CWikiWindow
 		}
 		if (ImGui.IsItemHovered())
 		{
-			Tooltip(w.Text("WIKI_BAR_TEXT_SIZE", "The text's size"));
+			Tooltip(w.Text("WIKI_BAR_TEXT_SIZE_GALLERY", "The text's size, and government and laws as a gallery or a table"));
 		}
 		if (ImGui.BeginPopup("ohp_textsize"))
 		{
@@ -196,6 +199,8 @@ public sealed partial class CWikiWindow
 					CImGuiTypeface.SetWikiSize(i);
 				}
 			}
+			// And, for every page, government and laws as galleries or as tables (CWikiWindowGallery).
+			DrawGallerySwitch();
 			ImGui.EndPopup();
 		}
 	}

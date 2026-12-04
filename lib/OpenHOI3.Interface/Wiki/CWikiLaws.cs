@@ -74,7 +74,11 @@ public static class CWikiLaws
 		{
 			return;
 		}
-		var table = new CWikiTable();
+		// And as a gallery, the window's switch choosing which: a box a group, the law longest in force first.
+		CWikiGallery gallery = CWikiGalleries.Laws();
+		var since = new List<long>();
+		long ended = CWikiLifetime.Ended(r, country.Tag.Value);
+		var table = new CWikiTable { Gallery = gallery };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_LAW_GROUP", "Group"), false), (w.Text("WIKI_COL_LAW_NOW", "In force"), false), (w.Text("WIKI_COL_SINCE", "Since"), false),
 			(w.Text("WIKI_COL_LAW_BEFORE", "Before it"), false) });
 		bool unknown = false;
@@ -112,11 +116,14 @@ public static class CWikiLaws
 				now.Law.Length == 0 ? new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED", "Not recorded"), Muted: true) } : Plain(w.Game(now.Law)),
 				Plain(CWikiOffices.FromCell(r, now.From)),
 				before.Count > 0 ? before : Plain("–") }, false));
+			gallery.Boxes.Add(CWikiGalleries.Law(r, group, spans, ended));
+			since.Add(CWikiGalleries.Key(r, now.From));
 		}
 		if (table.Rows.Count == 0)
 		{
 			return;
 		}
+		gallery.OrderBy(since);
 		string subject = r.TakesThe(country.Tag.Value) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(country.Tag.Value) : r.Country(country.Tag.Value);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LAWS", "Laws"));
 		// A country no longer in being is told in the past: "Poland changed its laws 20 times".
