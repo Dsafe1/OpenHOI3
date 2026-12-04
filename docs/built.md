@@ -300,7 +300,12 @@ history: `git show 257ed568:CLAUDE.md`.
   (`CWikiVideoLabels`) - `video.md`, sections 4 and 5; made in the game the same day from the Wiki's Save menu - a
   campaign's or a war's page as its own film, framed on its map from its first day to its last, or any region over any
   days - with the clock paused and held, a window of the frames done with Cancel, the file beside the Wiki's saved pages
-  (`CWikiVideoDialog`, `CWikiVideoPlan`) - `video.md`, section 8
+  (`CWikiVideoDialog`, `CWikiVideoPlan`) - `video.md`, section 8; a video without ffmpeg the same day: a WebM written by
+  the engine itself, each frame a VP8 key frame lifted out of Godot's own lossy WebP (`CWebpVp8`) and put in a WebM of
+  our own (`CWebmWriter`, `CEbml`), always there; an MP4 by ffmpeg, or else by Windows' own H.264 encoder through Media
+  Foundation (`CWikiVideoMediaFoundation`, not yet run on Windows); PNGs only where chosen and any other name refused,
+  never a folder unasked; the Save menu's two items made one, *Save map video…*, its dialog with a Format, a size
+  estimate, *This war's days*, and an end that says the file's length and size - `video.md`, sections 1 and 8
 - The Wiki on any date, 2026-12-04: any page kept for past days as it read on a day, `wiki://country/GER@1938-03-09`,
   made from the record cut at the day's last hour (`CPlaythroughTable.Upto`, a view sharing the table's columns) with
   what has no past left out or read back from the record, and a hatnote saying so; a subject not yet recorded a page that

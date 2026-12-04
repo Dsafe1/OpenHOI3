@@ -9,7 +9,7 @@ Wiki's Save menu in a game being played (section 8), or by a developer's switch 
 
 ## 1. Making one from a save
 
-    Godot --path . -- --load=<save.hoi3> --export-video=<war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
+    Godot --path . -- --load=<save.hoi3> --export-video=<war.webm | war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
         [--video-area=europe] [--video-fps=8] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
@@ -41,15 +41,41 @@ a save the game's own map is not drawn: the window's 3D is off and the map's 2D 
   all, with no letterbox.
 - **The frames a second** are days a second: 8 by default, so 1939-1945's some 2,080 days are four and a half minutes.
   At 30 they are 70 seconds, too fast to read a caption.
-- **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
-  `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); **any other
-  name is a folder of PNGs**, `frame-00000.png` on - one ending in a slash, a folder already there, one with no
-  extension, and one with any other, `war.gif` or `run.1939`. The writer, the dialog and the " (2)" below all ask the
-  one rule (`CWikiVideoPlan.IsFilm`); a `.gif` was once handed to ffmpeg as H.264, and a dotted folder failed. **The
+- **The output**, by the name's extension (`CWikiVideoPlan.FormatOf`, `Target`), with **no sound track at all**. Two
+  video formats and the pictures (decided 4 December 2026, from the research into a video without ffmpeg):
+  - **`.webm`: a WebM the engine writes itself, always** - nothing installed and nothing shipped. Each frame is packed
+    as a lossy WebP by Godot's own encoder (`Image.SaveWebpToBuffer`, quality 0.8, the frame made RGB first so that the
+    WebP is the plain kind, one chunk); a lossy WebP's `VP8 ` chunk is a whole VP8 key frame (`CWebpVp8`, RFC 6386),
+    and `CWebmWriter`, plain .NET under `lib/`, puts each in the film as it is: the EBML header (DocType `webm`); a
+    Segment whose size is written as unknown until the end; room for the SeekHead; the Info, a millisecond a tick, with
+    room for the Duration; the Tracks, one track `V_VP8` of the picture's size and a frame's duration; a Cluster a
+    second, each frame a SimpleBlock marked a key frame at its time to the millisecond; and at the end the Cues, a point
+    to each Cluster, then the Segment's size, the Duration and the SeekHead written into their room. **Every frame is a
+    key frame**, so a WebM is several times an MP4's size (section 7, *Measured*). A film never finished - the game left,
+    the process ended - still plays to its last whole second: each Cluster is written whole and flushed. Godot's encoder
+    always turns libwebp's sharp YUV on, which costs most of a frame's packing; four threads pack at once, and the frames
+    go into the film in their order. VP8 is BT.601 by definition.
+  - **`.mp4`: H.264** (CRF 19, `yuv420p`, `+faststart`) **by ffmpeg** where it is found - `--video-ffmpeg=`, else on
+    the system's `PATH` - the frames piped to it raw; **else, on Windows, by Windows' own H.264 encoder** through Media
+    Foundation's sink writer (`CWikiVideoMediaFoundation`), the frames made NV12 here (`CNv12`, BT.601's limited range
+    as ffmpeg's `yuv420p` makes it, so that nothing hangs on which converter a machine has) and the encoder asked for 2
+    megabits a second. It is looked for once: `mfplat.dll` and `mfreadwrite.dll` loaded, `MFStartup`, and an H.264
+    encoder listed by `MFTEnumEx`; a Windows N edition, which lacks Media Foundation until its Media Feature Pack is
+    installed, has none. Its interfaces are called through their tables of methods in the SDK's order, with no package.
+    **It has not been run on Windows** (the worklist's *Loose ends*). With neither, a `.mp4` is refused and the game
+    quits with 1.
+  - **A folder of PNGs**, `frame-00000.png` on, for a name ending in a slash or a folder already there - no video, and
+    only where it is asked for.
+  - **Any other name is refused**, with 1: `war.mkv`, `war.gif`, `frames` with no slash. Until 4 December 2026 `.mkv`,
+    `.mov`, `.avi` and a VP9 `.webm` were made by ffmpeg and any other name became a folder of PNGs - a film's name
+    typed with no ffmpeg among them, silently.
+
+  The writer, the dialog, the switch and the " (2)" below all ask the one rule (`CWikiVideoPlan.FormatOf`). **The
   switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
   install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
   anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is
-  still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile. Its arguments are
+  still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile, and a WebM's file
+  is made only where none is (`FileMode.CreateNew`). Its arguments are
   given one by one (`CWikiVideoPlan.FfmpegArguments`, `ProcessStartInfo.ArgumentList`), never as a line split again, so
   a path with quotes or spaces in it is one path. Each frame's picture is disposed of once written, as is the wash's
   picture once in its texture and ffmpeg's process once the film is closed - native memory is not left to the collector.
@@ -60,7 +86,10 @@ Godot 4.7.1's Movie Maker (`--write-movie`) writes what the window shows, at the
 the engine's clock. A video here is not the window: it is one off-screen view the size of the film, made a frame at a
 time as fast as it can be drawn and read back, and a tiling window manager sets the window's size whatever is
 asked. So each frame is drawn off-screen and read back by the export itself, and handed to the writer on other threads
-(`CWikiVideoWriter`: four PNG packers, or one pipe to ffmpeg, six frames held at most).
+(`CWikiVideoWriter`: four WebP or PNG packers, the WebM's frames put in the film in their order; or one thread feeding
+ffmpeg's pipe or Windows' encoder; six frames held at most). Its encoders are no help either: the MJPEG one makes AVIs
+that browsers do not play, and the Theora one is in the editor's builds only, not in a player's export - but Godot's
+WebP encoder is libwebp's, and a lossy WebP is a VP8 key frame (section 1).
 
 ## 3. Sides
 
@@ -270,6 +299,17 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
   the record's walk 6 ms and the read back 13 ms; **61 ms** with the frames read back without a stall and the borders
   kept on quiet days; **50 ms** with the game's own map not drawn as well - 133 s for the film, then 98 s. The same
   film to the byte each time.
+- **The three formats, measured** (4 December 2026, the debug build, the vanilla 1942 save, Europe, 1 September to 31
+  October 1939, 61 frames at 8 a second, 7.6 s): the **WebM** 6,338,799 bytes, **104 KB a frame**, 47 ms a frame -
+  the four threads packing the WebPs beside the drawing, which is what a frame costs anyway; the **MP4** by ffmpeg
+  689,928 bytes, **11 KB a frame**, 51 ms; the **PNGs** 66.9 MB, **1.1 MB a frame**, 57 ms. A minute of WebM at 8 a
+  second is so some 50 MB, of ffmpeg's MP4 about 5 MB (12 to 13 KB a frame over a whole war, above). The dialog's
+  estimate is these figures times the frames (`CWikiVideoEncoders`).
+- **The WebM played** (4 December 2026, that file): ffprobe reads it as `matroska,webm`, VP8, 1920 by 1080, 8 frames a
+  second, 7.625 s; `ffmpeg -v error -i x.webm -f null -` decodes its 61 frames with no error, and a frame sought at 5 s
+  decodes; mpv plays it through and from 4 s; headless Chromium 158 says `canPlayType` "probably", loads it at 1920 by
+  1080 and 7.625 s, seeks to its middle and plays on from there. The MP4 of the same days the same in all four. A frame
+  of the WebM looked at: the colours as the MP4's and the PNGs', not turned about. `mkvalidator` is not on this machine.
 - **The quit.** A BlackICE game was once seen not to leave after its quit, and the switch then ended the process itself
   20 seconds after it, from a thread of the pool while the engine might still be closing - which could crash at the exit
   and lose its code. That is gone: the quit is the ordinary one. The hang was not seen again in seven BlackICE and vanilla
@@ -284,21 +324,40 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 Proposed here on 4 December 2026, for a campaign, a region or the whole war: the same film, made from the Wiki while a
 game is played. The windows are the Wiki's own, drawn with Dear ImGui, their words through `w.Text` (`WIKI_VIDEO_...`).
 
-**Where.** The Wiki's Save menu, after the cards (`CWikiWindow.DrawVideoItems`): on a campaign's page *Export this
-campaign as a video*, on a war's *Export this war as a video* - each where the page has a map to frame it by - and on
-every page, the main page among them, *Export a video of a region…*. Greyed while a video is being made, and in a game
-between several machines, which a film would stop for everyone; the tooltip says which.
+**Where.** The Wiki's Save menu, after the cards (`CWikiWindow.DrawVideoItems`): **one item on every page**, *Save map
+video…* (`WIKI_VIDEO_MENU`), which opens the dialog filled for the page (*Filled for the page*, below). Its tooltip
+says what it opens with - "The map, a day a frame, over this war's area and days, made from the record with the game
+paused. Region and days can be changed before saving." on a war's page with a map, the same with "this campaign's" on
+a campaign's, "over Europe and the whole playthrough … ; this page's map can be chosen as the region" on another page
+with a map, and the plain Europe sentence on the rest - and while it is greyed, why: a video being made, or a game
+between several machines, which a film would stop for everyone. Until 4 December 2026 there were two items, *Export
+this war (or campaign) as a video* and *Export a video of a region…*, opening the same dialog filled two ways, the
+tooltip read by the last item only.
 
-**The dialog** (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
+**The dialog**, *Map video* (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
+- **Of:** the page's title, on a war's or a campaign's page while its own area is the region;
 - **the region**: the page's own map - *This campaign's area*, *This war's area*, or *Around this page's map* - where it
   has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world);
-- **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *Whole playthrough* putting back the record's
-  first day and the game's; the record's span is said under them, and a film is cut to it;
-- **the days a second**, 1 to 30 on the slider (to 60 typed), and the film's length worked out under it;
-- **the file**, below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages: the title and the days,
-  `Polish campaign 1939-09-01 to 1939-09-29.mp4`, " (2)" and on where one of the name is there already, so that nothing
-  is written over. Where ffmpeg is not found on the system's `PATH` it is a folder of that name for the PNGs, and the
-  dialog says so; a film's name typed with no ffmpeg is made that folder. A name typed with no folder goes into
+- **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *This war's days* (or *This campaign's
+  days*), on such a page, putting back its own span and speed (`CWikiVideoPlan.SubjectSpan`), and *Whole playthrough*
+  the record's first day and the game's; the record's span is said under them, and a film is cut to it;
+- **the days a second**, 1 to 30 on the slider (to 60 typed), and the length worked out under it: "A frame a day, 61 in
+  all: 0:08 of video at 8 days a second, 1920 by 1080, without sound.";
+- **the format**: *WebM video (built in; plays in browsers, Discord, YouTube, VLC)*; *MP4 video, H.264 (ffmpeg;
+  smaller file)*, or *(Windows' encoder; smaller file)*, or, with neither, greyed as *MP4 video, H.264 (needs ffmpeg)*;
+  and *PNG pictures in a folder, one a day (for editing; not a video)*. It starts on the MP4 where ffmpeg makes it,
+  else on the WebM - Windows' encoder, not yet run on Windows, only where it is chosen (`CWikiVideoEncoders.Default`).
+  Under it **about how large it comes out** - "About 6.3 MB." for the WebM of 61 days - from the frames and each format's bytes a frame
+  measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures;
+- **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
+  the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm`, " (2)" and on
+  where one of the name is there already, so that nothing is written over. A format chosen puts its extension on the
+  name, typed or not; a `.webm` or `.mp4` typed chooses its format. On *Save* a name of neither is refused - "A video's
+  name ends in .webm or .mp4. For pictures in a folder, choose PNG under Format." - but a name of no extension where
+  the pictures are chosen, which is made their folder; and a `.mp4` with no encoder here is refused, "No MP4 encoder
+  here: choose WebM, or install ffmpeg." **Nothing becomes a folder unasked**: until 4 December 2026, with no ffmpeg,
+  the dialog offered a folder of PNGs, said "ffmpeg was not found, so the frames will be written as PNG pictures into
+  a folder", and made a film's name typed that folder. A name typed with no folder goes into
   `openhoi_wiki/`; one inside the install is refused, its links followed both ways - a link to the install from outside
   it, or the install's path reached through one (`CWikiVideoPlan.Inside`, `Real`). **A name typed is never written over
   either** (`CWikiVideoPlan.Free`, 2026-12-04): a film there, or a folder of frames with anything in it, is
@@ -317,18 +376,20 @@ rather than show bands of no map above and below. The speed is 8 days a second, 
 lasts about 12 seconds - the days over 12, two at the least: the Polish campaign's 29 days at 2 a second, 14.5 seconds.
 The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by default.
 
-**Making it.** *Export* checks what was typed (a day that is no date, the last before the first, days outside the record,
-a speed out of bounds, no file) and pauses the clock as a player's pause does. From then until the video is done or
+**Making it.** *Save* checks what was typed (a day that is no date, the last before the first, days outside the record,
+a speed out of bounds, no file, a name of no format or one nothing here writes) and pauses the clock as a player's pause
+does. From then until the video is done or
 cancelled the Wiki **holds the clock** (`CWikiWindow.HoldsClock`): the session starts no hour and runs no order
 (`CSession.StartHours`), and a player's resume is taken back at once - in a game of one machine only, the one a video is
 made in: the hold is asked after no network, so that between machines it could neither stop a client's hours, which
 are the host's, nor pause every player from the host. The making begins on the first frame no hours run,
 those in flight collected, and each frame is made only while `CSession.GameBusy` is false - a page the Wiki makes
 meanwhile, beside the frames, is waited for. It draws as section 6 does, off-screen through `CWikiMapMirror`, while the
-game's own window draws on. A window shows the title and the path, a bar of the frames done of all, the day reached, and
-*Cancel*; at the end it says *The video is written: …*, or *Cancelled after 12 frames. What was made is in …* - a film
-cancelled is closed as far as it got - or *The video was not written:* and why, with *Open folder*, *Copy path* and
-*Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
+game's own window draws on. A window, *Making the video* (*Saving the pictures*), shows the title and the path, a bar
+of the frames done of all, the day reached, and *Cancel*; at the end it names what was written, its length and its
+size - *Saved: …/Europe 1939-09-01 to 1939-10-31.webm (0:08, 6.3 MB)*, or *Saved 61 pictures in … (67 MB)* - or
+*Cancelled after 12 frames. What was made is in …* - a film cancelled is closed as far as it got - or *Not saved:* and
+why, with *Open folder*, *Copy path* and *Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
 stops it, the film closed as far as it got: the export's `_ExitTree` gives vsync back and lets ffmpeg finish what it was
 handed then and there, since a node freed with the game never comes back from the wait it was in; and after every wait
 the making asks whether it was cancelled, left the tree or freed before it touches a picture again - it once read a
@@ -338,8 +399,9 @@ in the surface's list, with its lookups, fog and materials, until it is freed, a
 surface was made again (until 2026-12-04). Nothing of the game is changed and nothing is written into the
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
-**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,file=PATH`
-sets its boxes; `video:export` presses Export and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
+**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,format=webm,file=PATH`
+sets its boxes (`format=` is `webm`, `mp4` or `png`), and `video:days` presses *This war's days*; `video:export`
+presses Save and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
 leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;
 `shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=`, `video:cancel` and
@@ -356,7 +418,28 @@ picture written.
   given " (2)" and " (3)"; a folder of frames used while empty and given " (2)/" once it holds one; ffmpeg's arguments
   with `-n` and no `-y`, a path of quotes, spaces and a `-y` of its own its last argument whole; the install refused
   through a link to it and when named through a link of its own; the switch's path (`Switched`) refused in the install
-  and below it, kept while free, and given " (2)" over a film and " (2)/" over a folder holding a frame.
+  and below it, kept while free, and given " (2)" over a film and " (2)/" over a folder holding a frame. The formats
+  (`WikiVideoPlanTests.cs`): `.webm` and `.mp4` by their extensions, a folder only with a slash or where the pictures
+  are chosen, `.mkv`, `.gif` and a bare name refused; a `.mp4` with no encoder refused with its reason, made by ffmpeg
+  or by Windows' encoder; the dialog starting on the MP4 only where ffmpeg makes it; a typed path given the format
+  chosen after; the estimates and the sizes' words; a war's own days kept for *This war's days*.
+  `WikiWebmTests.cs`: a film of 20 frames read back element by element - the header's DocType, the Segment's size to
+  the file's end, the SeekHead's three places, a Duration of 2,500 ms, the one `V_VP8` track of the frames' size, three
+  Clusters of 8, 8 and 4 key frames at their times with the data as handed over, a cue to each; a film never finished
+  holding its whole seconds with the Segment's size unknown; frames of another size or not key frames refused; the
+  VP8 frame lifted out of a plain WebP and an extended one past an odd chunk, none out of a lossless one or a cut one;
+  sizes in the fewest bytes and a Void filling its room; NV12 of white, black, red and blue in BT.601's limited range.
+- **Tried, the formats** (4 December 2026, the vanilla 1942 save in the client, `--screen=wiki:wiki://war/1` and
+  `--wikitry=` steps; pictures looked at): the Second Italo-Abyssinian War's dialog opened as *Map video*, "Of:" the
+  war, its area, 1936-01-01 to 1936-05-03, *This war's days* beside *Whole playthrough*, "0:16 of video at 8 days a
+  second", the MP4 by ffmpeg chosen and "About 1.5 MB."; `x.gif` typed and saved - refused with "A video's name ends
+  in .webm or .mp4 …", nothing written; the WebM chosen and saved - 123 frames, 39 ms a frame, 7.9 MB (64 KB a frame:
+  the Horn of Africa packs smaller than Europe, so the estimate of 104 KB a frame said 13 MB), decoded cleanly, and the
+  end "Saved: …dlg.webm (0:16, 7.9 MB)"; the Save menu (`--wikitry=savemenu`) with *Save map video…* its one video
+  item. Run again with ffmpeg off the `PATH`: the MP4 chosen shows "MP4 video, H.264 (needs ffmpeg)" and Save says "No
+  MP4 encoder here: choose WebM, or install ffmpeg." `--export-video=x.mkv` from the save: refused with the same
+  sentence as `x.gif`, exit 1. The hover tooltips and the greyed item in the open list were not seen: the library's
+  window does not take `--click=`'s pointer (`wiki.md`, *Trying it*).
 - **Tried** (4 December 2026, the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
   there - written as `east (2).mp4`, the file left as it was; `video:leave` after 20 of 122 frames - `east (2).mp4`
   closed playable at 20 frames, no ffmpeg left running, the game and the Wiki drawing on; `east.mp4` typed again -

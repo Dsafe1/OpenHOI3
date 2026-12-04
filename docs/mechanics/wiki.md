@@ -1919,7 +1919,7 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 `find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `address:TEXT` types the text into the
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
-took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below),
+took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below), `savemenu` opens that menu,
 `mapmode:political` shows the maps in that mode (section 5a). With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
 mouse does - a link's Ctrl-click and middle click, the hover that shows a preview, the tabs' crosses - is tried by hand.

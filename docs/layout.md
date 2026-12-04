@@ -191,7 +191,8 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
                         unusual battles and where they show (docs/mechanics/wiki.md, 4b)
       Video/            a video of the war, a frame a day: each day's holders, sides and
                         front, the armies' men interpolated, the captions from the record's
-                        events, the views (docs/mechanics/video.md)
+                        events, the views; the WebM it is written as (VP8 key frames in
+                        Matroska), the formats and what writes each (docs/mechanics/video.md)
       Notes/            the player's pages: their markup read into a page, the templates and
                         figures they pull from the record, revisions, the editor's draft and
                         undo (docs/mechanics/wiki.md, section 8.1)

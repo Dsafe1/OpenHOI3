@@ -86,8 +86,14 @@ of his. Their editor, 2026-12-04 (`wiki.md`, section 8.1): markup, templates pul
 revisions. Left: typing, the bar, Ctrl+Z and Cancel's popup tried by hand (scripts drove the editor); a template's page
 is made whole, so a page of twenty templates on a BlackICE record is slow to make (not timed); a link to an article
 renamed since is red; more figures, each a rule written first. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
-Save menu - a campaign's, a war's, or a region over any days - with the clock held while it is made (section 8). Left:
-the Save menu's items and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
+Save menu's one item, *Save map video…*, filled for the page - with the clock held while it is made (section 8); a
+WebM the engine writes itself always, an MP4 by ffmpeg or Windows' encoder, PNGs only where chosen (section 1). Left:
+**Windows' H.264 encoder (`CWikiVideoMediaFoundation`) never run** - written to the SDK's declarations and compiled
+on Linux, its choice tested; to try on Windows 10 and 11, and an N edition without the Media Feature Pack (offered
+greyed, as "needs ffmpeg"), that the film plays and the colours are right; **the WebM's size**, every frame a key
+frame, some 100 KB a frame - inter frames of our own, a small VP8 encoder in C# that skips the unchanged blocks (1 to
+3% change a day), would bring it near the MP4's (the research's phase B); the WebM in Windows' own player, untried;
+the Save menu's item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
