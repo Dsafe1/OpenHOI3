@@ -1073,30 +1073,8 @@ public sealed class CWikiRecord
 		_ => Words.Text("WIKI_CAUSE_OTHER", "otherwise"),
 	};
 
-	private Dictionary<(string Technology, int Level), string>? _firstTo;
-
-	/// <summary>
-	/// The technology levels a country was the first in the world to research, in the order it did: the first row the
-	/// record holds for each technology and level, a country's starting levels aside (they are not research).
-	/// </summary>
-	public List<(string Technology, int Level)> FirstsOf(string tag)
-	{
-		if (_firstTo is null)
-		{
-			var firstTo = new Dictionary<(string Technology, int Level), string>();
-			CPlaythroughTable tech = T("technology");
-			long start = Began + CGameState.HoursPerDay;
-			for (int row = 0; row < tech.Count; row++)
-			{
-				if (tech.Hours[row] >= start)
-				{
-					firstTo.TryAdd((Text(tech[row, C(tech, "technology")]), tech[row, C(tech, "level")]), Text(tech[row, C(tech, "country")]));
-				}
-			}
-			_firstTo = firstTo;
-		}
-		return _firstTo.Where(p => p.Value == tag).Select(p => p.Key).ToList();
-	}
+	/// <summary>The technology levels a country was the first in the world to research, in the order it did (<see cref="CWikiFirsts"/>).</summary>
+	public List<(string Technology, int Level)> FirstsOf(string tag) => CWikiFirsts.Of(this, tag);
 
 	/// <summary>A war's engagements, those still being fought among them, in the order they began.</summary>
 	public List<int> EngagementsOfWar(int war)

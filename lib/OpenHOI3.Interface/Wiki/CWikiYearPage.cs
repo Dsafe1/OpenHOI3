@@ -165,22 +165,13 @@ public static class CWikiYearPage
 				("POCKET", new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), pocket) })))));
 		}
 
-		// Firsts in technology: a level no country had reached before, of what the research screen shows; a country's firsts
-		// of a day one entry.
-		CPlaythroughTable technology = r.T("technology");
-		var reached = new HashSet<(string, int)>();
+		// Firsts in technology: a level no country held at the start or had reached before (CWikiFirsts), of what the research
+		// screen shows; a country's firsts of a day one entry.
 		var firsts = new List<(long Hour, string Tag, string Said)>();
-		long research = r.Began + CGameState.HoursPerDay;
-		for (int row = 0; row < technology.Count; row++)
+		foreach (CWikiFirsts.CFirst made in CWikiFirsts.All(r).Where(f => In(f.Hour) && CWikiCountryPage.Shown(r, f.Technology)))
 		{
-			string tech = r.Text(technology[row, CWikiRecord.C(technology, "technology")]);
-			int level = technology[row, CWikiRecord.C(technology, "level")];
-			if (technology.Hours[row] < research || !reached.Add((tech, level)) || !In(technology.Hours[row]) || !CWikiCountryPage.Shown(r, tech))
-			{
-				continue;
-			}
-			var declared = r.State.Technologies[tech];
-			firsts.Add((technology.Hours[row], r.Text(technology[row, CWikiRecord.C(technology, "country")]), w.Game(declared.Name) + (declared.MaxLevel == 1 ? "" : " " + level)));
+			var declared = r.State.Technologies[made.Technology];
+			firsts.Add((made.Hour, made.Tag, w.Game(declared.Name) + (declared.MaxLevel == 1 ? "" : " " + made.Level)));
 		}
 		foreach (var day in firsts.GroupBy(f => (Day(f.Hour), f.Tag)))
 		{

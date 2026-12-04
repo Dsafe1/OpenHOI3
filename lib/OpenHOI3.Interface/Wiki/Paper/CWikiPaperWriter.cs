@@ -519,7 +519,9 @@ public sealed class CWikiPaperWriter
 	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellWarJoined(CWikiPaperStory s)
 	{
 		List<string> joiners = s.Concerns;
-		string lead = Leading(s.Id, s.Detail), enemy = Leading(s.Id, 3 - s.Detail);
+		// The sides as they stood at the hour it joined: named by who began the war on them while still in it, else by the
+		// first of them still in it - not by a country that had already gone.
+		string lead = CWikiWarPage.SideLeader(_r, s.Id, s.Detail, s.Hour, joiners), enemy = CWikiWarPage.SideLeader(_r, s.Id, 3 - s.Detail, s.Hour);
 		List<CWikiRun> headline;
 		if (joiners.Count == 1)
 		{

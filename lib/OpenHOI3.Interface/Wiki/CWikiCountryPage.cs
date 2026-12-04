@@ -322,8 +322,11 @@ public static class CWikiCountryPage
 			bool fighting = false;
 			foreach ((int war, int side, long joined, long left) in wars)
 			{
+				// Its side: as one of the two the war began between, Attacker or Defender; else with the side's leader at the hour
+				// it joined (CWikiWarPage.SideLeader) - not the game's first of the side today.
 				var game = r.State.Wars[war - 1];
-				string leader = side == 1 ? game.Attackers.FirstOrDefault().Value ?? "" : game.Defenders.FirstOrDefault().Value ?? "";
+				(string opener1, string opener2) = CWikiWarPage.Openers(r, war, game.Attackers.FirstOrDefault().Value ?? "", game.Defenders.FirstOrDefault().Value ?? "");
+				string leader = tag == (side == 1 ? opener1 : opener2) ? tag : CWikiWarPage.SideLeader(r, war, side, joined < 0 ? r.Began : joined, new[] { tag });
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
 				all.Add(lost);
 				// A war it was in as the record began is dated from the record's first day.
@@ -515,7 +518,7 @@ public static class CWikiCountryPage
 		foreach (int row in overlords.Where(CWikiRecord.C(overlords, "country"), code))
 		{
 			string from = r.Text(overlords[row, CWikiRecord.C(overlords, "from")]), to = r.Text(overlords[row, CWikiRecord.C(overlords, "to")]);
-			history.Add((overlords.Hours[row], Standing, Strong(to.Length > 0
+			history.Add((CWikiPuppets.Hour(r, row), Standing, Strong(to.Length > 0
 				? w.Runs("WIKI_BECAME_PUPPET", "Became a puppet of $C$", ("C", Prose(r, to)))
 				: w.Runs("WIKI_RELEASED", "Freed from $C$", ("C", Prose(r, from)))), null));
 		}
@@ -569,7 +572,8 @@ public static class CWikiCountryPage
 		Once(taken, d => d.Hour, d => d.Key, Decision, d => Plain(w.Text("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", d.Title))), _ => null);
 
 		// The laws of a day, one entry: "Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)".
-		foreach (var day in laws.Where(CWikiRecord.C(laws, "country"), code).GroupBy(row => Day(laws.Hours[row])))
+		// Only its own: none the game made before its forming or after its annexation, nor what it was formed with.
+		foreach (var day in laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => CWikiLifetime.Own(r, tag, laws.Hours[row])).GroupBy(row => Day(laws.Hours[row])))
 		{
 			string adopted = string.Join(", ", day.Select(row => w.Text("WIKI_LAW_OF_GROUP", "$LAW$ ($GROUP$)",
 				("LAW", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")]))), ("GROUP", w.Game(r.Text(laws[row, CWikiRecord.C(laws, "group")]))))));
@@ -578,10 +582,10 @@ public static class CWikiCountryPage
 
 		// A post that changed hands more than three times in a year is one entry: who held it in turn, and how often. The
 		// other appointments of a day are one entry, a minister given several posts named once: "Appointed Franz Seldte
-		// (Armament Minister), Benito Mussolini (Foreign Minister, Minister of Security)". None the game made after an annexation.
+		// (Armament Minister), Benito Mussolini (Foreign Minister, Minister of Security)". None the game made after an annexation,
+		// nor the government a country formed in play was formed with.
 		var appointed = new List<int>();
-		var standing = r.State.Country(new CCountryTag(tag));
-		foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => standing is null || CWikiOffices.Stood(r, standing, ministers.Hours[row]))
+		foreach (var postYear in ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => CWikiLifetime.Own(r, tag, ministers.Hours[row]))
 			.GroupBy(row => (Post: r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiRecord.DateOf(ministers.Hours[row]).Year)))
 		{
 			var rows = postYear.ToList();
@@ -729,15 +733,17 @@ public static class CWikiCountryPage
 		}
 		long V(int row, string column) => months[row, C(column)];
 		static long Whole(long thousandths) => (thousandths + 500) / 1000;
-		static string Points(long thousandths) => (thousandths / 100 / 10.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+		// To a tenth of a point, rounded, as the table beside the world gives them.
+		static string Points(long thousandths) => CWikiCountryFigures.Tenths(thousandths);
 		int Day(int row) => (int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay);
 		var section = new CWikiSection(w.Text("WIKI_STAT_HOME_FRONT", "Home front"));
 
-		// The paragraph: unity from first to last; dissent's and war exhaustion's highest; lend-lease's most.
+		// The paragraph: unity from first to last - "stood at" only where the two read the same to the tenth; dissent's and
+		// war exhaustion's highest; lend-lease's most.
 		var told = new List<string>();
 		long unity0 = V(rows[0], "unity"), unity1 = V(rows[^1], "unity");
 		string from = CWikiWords.MonthYear(w, months.Hours[rows[0]]), to = CWikiWords.MonthYear(w, months.Hours[rows[^1]]);
-		told.Add(Whole(unity0) == Whole(unity1)
+		told.Add(Points(unity0) == Points(unity1)
 			? w.Text("WIKI_HOME_UNITY_HELD", "$NAME$'s national unity stood at $U$% from $FROM$ to $TO$.", ("NAME", subject), ("U", Points(unity0)), ("FROM", from), ("TO", to))
 			: w.Text("WIKI_HOME_UNITY", "$NAME$'s national unity $MOVED$ from $U$% in $FROM$ to $U2$% in $TO$.", ("NAME", subject),
 				("MOVED", unity1 > unity0 ? w.Text("WIKI_ROSE", "rose") : w.Text("WIKI_FELL", "fell")), ("U", Points(unity0)), ("FROM", from),
@@ -849,7 +855,9 @@ public static class CWikiCountryPage
 		}
 		CWikiWords w = r.Words;
 		CPlaythroughTable technology = r.T("technology");
-		var rows = technology.Where(CWikiRecord.C(technology, "country"), code)
+		// Only its own research: not the levels a country formed in play was formed with, nor what the game went on researching
+		// for it once it was annexed.
+		var rows = technology.Where(CWikiRecord.C(technology, "country"), code).Where(row => CWikiLifetime.Own(r, tag, technology.Hours[row]))
 			.Select(row => (Hour: (long)technology.Hours[row], Name: r.Text(technology[row, CWikiRecord.C(technology, "technology")]), Level: technology[row, CWikiRecord.C(technology, "level")]))
 			.Where(t => Shown(r, t.Name)).ToList();
 		if (rows.Count == 0)

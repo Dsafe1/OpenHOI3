@@ -18,30 +18,41 @@ public static class CWikiLaws
 	/// <summary>A law in force: its key (empty where not known), from when (-1 the start), until when (-1 still).</summary>
 	public sealed record CSpan(string Law, long From, long To);
 
-	/// <summary>A group's laws in turn for a country, the first held from the start; empty where it holds none of the group.</summary>
+	/// <summary>
+	/// A group's laws in turn for a country, the first held from the start - or from its forming, for a country formed in
+	/// play (<see cref="CWikiLifetime"/>) - then those it adopted while it stood; empty where it holds none of the group.
+	/// What a country formed in play was formed with is its first law, not an adoption; and the game's changes of the tag's
+	/// laws before its forming or after its annexation are none of its own.
+	/// </summary>
 	public static List<CSpan> Spans(CWikiRecord r, CCountry country, string group)
 	{
 		CPlaythroughTable laws = r.T("law");
-		int code = r.Record.Texts.Find(country.Tag.Value);
-		var rows = code == 0 ? new List<int>()
+		string tag = country.Tag.Value;
+		int code = r.Record.Texts.Find(tag);
+		var all = code == 0 ? new List<int>()
 			: laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => string.Equals(r.Text(laws[row, CWikiRecord.C(laws, "group")]), group, StringComparison.OrdinalIgnoreCase)).ToList();
+		var rows = all.Where(row => CWikiLifetime.Own(r, tag, laws.Hours[row])).ToList();
+		long formed = CWikiLifetime.Formed(r, tag), look = CWikiLifetime.FormingLook(r, tag);
 		var spans = new List<CSpan>();
-		if (rows.Count == 0)
+		// The first law: for a country formed in play, the one it was formed with - the last written by its forming's look;
+		// else what its first adoption replaced; with none, what the first change after its annexation replaced; as of a past
+		// day with no change by then, what the first change after it replaced, not known where it keeps none; else the law in
+		// force.
+		int formedWith = formed < 0 ? -1 : all.LastOrDefault(row => laws.Hours[row] <= look, -1);
+		int after = all.FirstOrDefault(row => laws.Hours[row] > look && !CWikiLifetime.Own(r, tag, laws.Hours[row]), -1);
+		int? first = formedWith >= 0 ? laws[formedWith, CWikiRecord.C(laws, "law")] : rows.Count > 0 ? laws[rows[0], CWikiRecord.C(laws, "from")]
+			: after >= 0 ? laws[after, CWikiRecord.C(laws, "from")]
+			: CWikiAsOf.Unchanged(r, "law", "country", code, "from",
+				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "group")]), group, StringComparison.OrdinalIgnoreCase));
+		long firstTo = rows.Count > 0 ? laws.Hours[rows[0]] : -1;
+		if (first is { } then)
 		{
-			// As of a past day with no adoption by then: what the first adoption after it replaced, not known where it keeps none.
-			if (CWikiAsOf.Unchanged(r, "law", "country", code, "from",
-				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "group")]), group, StringComparison.OrdinalIgnoreCase)) is { } then)
-			{
-				spans.Add(new CSpan(then != 0 ? r.Text(then) : "", -1, -1));
-			}
-			else if (country.Laws.TryGetValue(group, out CLaw? law))
-			{
-				spans.Add(new CSpan(law.Name, -1, -1));
-			}
-			return spans;
+			spans.Add(new CSpan(then != 0 ? r.Text(then) : "", formed, firstTo));
 		}
-		int before = laws[rows[0], CWikiRecord.C(laws, "from")];
-		spans.Add(new CSpan(before != 0 ? r.Text(before) : "", -1, laws.Hours[rows[0]]));
+		else if (country.Laws.TryGetValue(group, out CLaw? law))
+		{
+			spans.Add(new CSpan(law.Name, formed, firstTo));
+		}
 		for (int i = 0; i < rows.Count; i++)
 		{
 			spans.Add(new CSpan(r.Text(laws[rows[i], CWikiRecord.C(laws, "law")]), laws.Hours[rows[i]], i + 1 < rows.Count ? laws.Hours[rows[i + 1]] : -1));
@@ -109,9 +120,12 @@ public static class CWikiLaws
 		string subject = r.TakesThe(country.Tag.Value) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(country.Tag.Value) : r.Country(country.Tag.Value);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LAWS", "Laws"));
 		// A country no longer in being is told in the past: "Poland changed its laws 20 times".
-		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value);
+		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value), formed = CWikiLifetime.Formed(r, country.Tag.Value) >= 0;
 		section.Text(Join(Plain(changed == 0
-				? exists ? w.Text("WIKI_LAWS_NONE_CHANGED", "$NAME$ has kept the laws it held at the start. ", ("NAME", subject))
+				? formed
+					? exists ? w.Text("WIKI_LAWS_NONE_CHANGED_FORMED", "$NAME$ has kept the laws it was formed with. ", ("NAME", subject))
+						: w.Text("WIKI_LAWS_NONE_CHANGED_FORMED_PAST", "$NAME$ kept the laws it was formed with. ", ("NAME", subject))
+					: exists ? w.Text("WIKI_LAWS_NONE_CHANGED", "$NAME$ has kept the laws it held at the start. ", ("NAME", subject))
 					: w.Text("WIKI_LAWS_NONE_CHANGED_PAST", "$NAME$ kept the laws it held at the start. ", ("NAME", subject))
 				: exists ? w.Text("WIKI_LAWS_CHANGED", "$NAME$ has changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))
 					: w.Text("WIKI_LAWS_CHANGED_PAST", "$NAME$ changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))),
@@ -125,10 +139,13 @@ public static class CWikiLaws
 		page.Sections.Add(section);
 	}
 
-	/// <summary>Whether a country holds land, or held some in a month the record counted: one never formed has no laws or cabinets to tell.</summary>
+	/// <summary>
+	/// Whether a country holds land, or held some in a month the record counted: one never formed has no laws or cabinets to
+	/// tell. As of a past day, from the record cut there alone: the land it owned on the day, or a month counted by then.
+	/// </summary>
 	public static bool HeldLand(CWikiRecord r, CCountry country)
 	{
-		if (CCountryLists.OwnedCount(r.State, country.Tag) > 0)
+		if (r.Past ? CWikiAsOf.OwnedLand(r, country.Tag.Value) : CCountryLists.OwnedCount(r.State, country.Tag) > 0)
 		{
 			return true;
 		}

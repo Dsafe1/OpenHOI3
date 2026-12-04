@@ -196,10 +196,14 @@ public static class CWikiPaperDesk
 
 		// Countries entering a war after it began, those of one side in one hour a story; those joining as it was declared are
 		// the declaration's.
+		// A country that joined a war again on the same side within the issue - it left and came back within hours - entered it
+		// once, at its first joining.
 		var joins = new Dictionary<(int War, long Hour, int Side), List<int>>();
+		var entered = new HashSet<(int War, string Tag, int Attacking)>();
 		foreach (int row in Rows(sides, from, to))
 		{
-			if (sides[row, C(sides, "joined")] != 1)
+			if (sides[row, C(sides, "joined")] != 1
+				|| !entered.Add((sides[row, C(sides, "war")], r.Text(sides[row, C(sides, "country")]), sides[row, C(sides, "attacking")])))
 			{
 				continue;
 			}
@@ -258,7 +262,9 @@ public static class CWikiPaperDesk
 
 		var surrendered = Rows(surrenders, from, to).ToList();
 		var annexations = Rows(annexed, from, to).ToList();
-		var puppets = Rows(overlords, from, to).Where(row => r.Text(overlords[row, C(overlords, "to")]).Length > 0).ToList();
+		// A puppet made in the issue's days, dated by its making (CWikiPuppets), the overlord's row written as the next day turns.
+		var puppets = Rows(overlords, from, to + CGameState.HoursPerDay).Where(row => r.Text(overlords[row, C(overlords, "to")]).Length > 0)
+			.Where(row => CWikiPuppets.Hour(r, row) is long made && made >= from && made < to).ToList();
 		var annexedTags = annexations.Select(row => r.Text(annexed[row, C(annexed, "country")])).ToHashSet();
 		var puppetTags = puppets.Select(row => r.Text(overlords[row, C(overlords, "country")])).ToHashSet();
 		foreach (int row in annexations)
@@ -276,7 +282,8 @@ public static class CWikiPaperDesk
 			{
 				continue;
 			}
-			var story = new CWikiPaperStory { Kind = EWikiPaperStory.Puppet, Hour = overlords.Hours[row], Row = row, Tier = Puppet, Size = Ic(new[] { country }, overlords.Hours[row]) };
+			long made = CWikiPuppets.Hour(r, row);
+			var story = new CWikiPaperStory { Kind = EWikiPaperStory.Puppet, Hour = made, Row = row, Tier = Puppet, Size = Ic(new[] { country }, made) };
 			story.Losers.Add(country);
 			story.Winners.Add(by);
 			stories.Add(story);

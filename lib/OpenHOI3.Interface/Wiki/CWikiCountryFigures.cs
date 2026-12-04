@@ -14,6 +14,12 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiCountryFigures
 {
+	/// <summary>
+	/// A figure kept in thousandths of a point - national unity, dissent, war exhaustion - to a tenth, rounded half up, as
+	/// both this table and the home front give it: 91.7.
+	/// </summary>
+	public static string Tenths(long thousandths) => ((Math.Max(0, thousandths) + 50) / 100 / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
+
 	public static void Add(CWikiRecord r, CWikiPage page, string tag)
 	{
 		CWikiWords w = r.Words;
@@ -42,7 +48,7 @@ public static class CWikiCountryFigures
 				men[owner] += units[row, CWikiRecord.C(units, "strength")];
 			}
 		}
-		static string Points(long thousandths) => ((Math.Max(0, thousandths) + 50) / 100 / 10.0).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+		static string Points(long thousandths) => Tenths(thousandths) + "%";
 		var figures = new List<(string Label, Func<string, long> Of, Func<long, string> Say)>
 		{
 			(w.Text("WIKI_FIGURE_IC", "Industrial capacity"), t => months[rows[t], CWikiRecord.C(months, "ic")], v => CWikiWords.Figure(v)),

@@ -146,7 +146,7 @@ public class WikiSettlementTests
 
 		CWikiPage page = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
 		CWikiSection home = page.Statistics.Single(s => s.Heading == "Home front");
-		Assert.Equal("Germany's national unity rose from 70% in July 1936 to 75% in September 1936. Dissent was highest in August 1936, at 12.5%.",
+		Assert.Equal("Germany's national unity rose from 70.0% in July 1936 to 75.0% in September 1936. Dissent was highest in August 1936, at 12.5%.",
 			Says(home.Blocks[0].Paragraph!));
 		Assert.Equal(new[] { "National unity, neutrality and threat", "Dissent and war exhaustion", "Officer ratio", "Industry by use", "Party popularity" },
 			home.Blocks.Where(b => b.Chart is not null).Select(b => b.Subheading));

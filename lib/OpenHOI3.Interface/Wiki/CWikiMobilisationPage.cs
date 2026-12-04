@@ -48,6 +48,9 @@ public static class CWikiMobilisationPage
 			held.Add(r.Text(months[row, CWikiRecord.C(months, "country")]));
 		}
 		var rows = new List<(string Tag, long?[] Reached, long? War)>();
+		var forming = new Dictionary<string, long>();
+		// Whether a country reached a step by being formed with it.
+		bool AtForming(string tag, long? reached) => reached is long v && forming.TryGetValue(tag, out long at) && v == at;
 		foreach (CCountry country in r.State.Countries.Where(c => held.Contains(c.Tag.Value)))
 		{
 			var spans = CWikiLaws.Spans(r, country, group.Name);
@@ -69,6 +72,12 @@ public static class CWikiMobilisationPage
 					reached[step] = CWikiOffices.FromStart(r, span.From) ? -1 : span.From;
 				}
 			}
+			// A country formed in play held its first law from its forming: one beyond the first it reached by being formed with
+			// it, not by mobilising, nor from the start.
+			if (CWikiLifetime.Formed(r, country.Tag.Value) is long formedAt and >= 0)
+			{
+				forming[country.Tag.Value] = formedAt;
+			}
 			var wars = r.CountryWars(country.Tag.Value);
 			long? war = wars.Count == 0 ? null : wars.Min(x => x.Joined < 0 ? -1 : x.Joined);
 			if (reached.Skip(1).Any(x => x is not null))
@@ -87,7 +96,7 @@ public static class CWikiMobilisationPage
 			.ThenBy(x => x.Tag, StringComparer.Ordinal).ToList();
 
 		// The lead: how many moved, who was first to the mark, and how many got there before going to war.
-		var first = rows.Where(x => x.Reached[mark] is long v && v >= 0 && v != long.MinValue).ToList();
+		var first = rows.Where(x => x.Reached[mark] is long v && v >= 0 && v != long.MinValue && !AtForming(x.Tag, v)).ToList();
 		var atStart = rows.Where(x => x.Reached[mark] == -1).ToList();
 		var lead = new List<CWikiRun>();
 		lead.AddRange(Plain(w.Text("WIKI_MOBILISATION_LEAD", "This article sets the day each country's economy reached each of the economic laws beyond the first - $LAWS$ - beside the day it first went to war. ",
@@ -135,14 +144,14 @@ public static class CWikiMobilisationPage
 			var keys = new List<IComparable> { r.Country(tag) };
 			for (int step = 1; step < group.Laws.Count; step++)
 			{
-				cells.Add(Plain(Cell(r, reached[step])));
+				cells.Add(Plain(AtForming(tag, reached[step]) ? w.Text("WIKI_MOBILISATION_FORMED_CELL", "Formed $DATE$", ("DATE", w.ShortDate(reached[step]!.Value))) : Cell(r, reached[step])));
 				keys.Add(Key(reached[step]));
 			}
 			cells.Add(Plain(war is null ? "–" : war < 0 ? w.Text("WIKI_START_CAP", "Start") : w.ShortDate(war.Value)));
 			keys.Add(war ?? long.MaxValue);
-			string gap = reached[mark] is long v && v >= 0 && v != long.MinValue && war is long d && d >= 0 && !CWikiOffices.FromStart(r, d) ? Against(w, v, d, prose: false) : "–";
+			string gap = reached[mark] is long v && v >= 0 && v != long.MinValue && !AtForming(tag, v) && war is long d && d >= 0 && !CWikiOffices.FromStart(r, d) ? Against(w, v, d, prose: false) : "–";
 			cells.Add(Plain(gap));
-			keys.Add(reached[mark] is long v2 && v2 >= 0 && v2 != long.MinValue && war is long d2 && d2 >= 0 ? (d2 - v2) / OpenHOI3.Sim.CGameState.HoursPerDay : long.MinValue);
+			keys.Add(reached[mark] is long v2 && v2 >= 0 && v2 != long.MinValue && !AtForming(tag, v2) && war is long d2 && d2 >= 0 ? (d2 - v2) / OpenHOI3.Sim.CGameState.HoursPerDay : long.MinValue);
 			table.Rows.Add((cells, false));
 			table.Keys.Add(keys.ToArray());
 		}
@@ -150,7 +159,7 @@ public static class CWikiMobilisationPage
 		section.Blocks.Add(new CWikiBlock
 		{
 			Table = table,
-			Note = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)),
+			Note = w.Text("WIKI_NOTE_MOBILISATION", "The day each country first held each law or one after it in the group's order; Start, held as the record began; Formed, held from the day a country formed in play came into being; a dash, never; \"?\", not known, the record having been begun before it kept which law an adoption replaced. The last column: how many days before its first war it reached $LAW$, or after it.", ("LAW", markName)),
 		});
 		page.Sections.Add(section);
 		return page;

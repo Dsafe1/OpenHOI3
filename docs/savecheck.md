@@ -992,6 +992,19 @@ page's first chart - `rsvg-convert` makes a picture of one. On
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
 
+A country's life (4 December, `wiki.md`, section 4): the base game's 1936 game, its save of 1 January 1942 - Poland,
+annexed on 4 October 1939, "changed its laws 16 times" (20 with the four the game adopted for it the next day) and
+researched 51 levels to 1939, not 58 to 1940; Slovakia "has changed its laws ten times" (not 14), its laws held from its
+forming on 26 March 1939, its research 22 levels (not 192, 170 of them what it was formed with) and no first in the
+world; the year 1939's firsts lose Slovakia's 31 and ten more that some country held as the record began (the history
+files agree: Basic Four Engine Airframe in Germany's, Japan's and four others', Trade Interdiction Submarine Doctrine in
+Germany's and the United Kingdom's); the mobilisation race seven countries at War Economy from the start, not nine,
+Slovakia and Nationalist Spain "Formed"; Germany's page of 9 March 1938 "fell from 92.4% ... to 91.7%" beside its table's
+91.7%; Canada joining on the United Kingdom's side, Siam against the United Kingdom and once, its puppet made on 9 March
+on its page and in the papers; war 5's commanders flagged Italian, Japanese and, on its page of 1 January 1940, French.
+BlackICE master's 1945 save: Lebanon "Formed 8 Nov 1943" in the race, not "Start". The video's walk of the base game
+from September 1939 to December 1941: "Finland joins the war against the United Kingdom", not Poland.
+
 The events' pages (4 December): on the base game's save of 1 January 1940, 70 events fired 563 times, none hidden;
 the Anschluss's pages (`wiki://event/1101`, `1102`) in 29 ms and 1 ms, the picture `gfx/pictures/events/anchsluss.tga`;
 search finds the two by "anschluss" and the three of Munich by "munich". BlackICE master's game of 1936-1940 (its 1940

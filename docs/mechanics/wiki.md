@@ -299,9 +299,14 @@ the heading's words again), its heading still opening and shutting it; a timelin
   first day", "is the day the playthrough has reached") - then what it saw, each clause only where there is one ("It saw
   the outbreak of one war, 21 battles begun, four provinces change hands and two units lost"; nothing at all, "Nothing
   the record keeps happened on it."). **Events** by the hour ("18:00"): wars broken out, countries that joined a war -
-  those of one side in one hour one entry, four named and "and N others", "on Poland's side" (the side named by the
-  country that began the war on it or had it begun against it, as the record told the declaration - the war's page and
-  the year's agree; the game's side leader today only for a war under way as the record began) - surrenders and
+  those of one side in one hour one entry, four named and "and N others", "on Poland's side" (the side as it stood at
+  that hour, `CWikiWarPage.SideLeader`: the country that began the war on it or had it begun against it, as the record
+  told the declaration - the game's side leader today only for a war under way as the record began - while it was still
+  in the war; once it had left, annexed, a puppet or at peace, the first of the side, in the order they joined, still in
+  it then - "Canada joined ... on the United Kingdom's side" two days after Poland's annexation, not "on Poland's side"
+  as until 4 December 2026. The war's course, the papers' "on the side of" and "now at war with", and the video's
+  captions name a side by the same rule); a country that joined a war again on the same side the same day - Siam, left
+  as Japan's puppet at 21:00 on 9 March 1940 and back at 22:00 - one entry, as the papers fold it within an issue - surrenders and
   annexations in bold, wars ended; campaigns opened; encirclements formed and ended, with their fate; events that fired
   and have pages, one entry an event, the countries it fired for; commanders who entered service (not the record's first
   day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
@@ -416,7 +421,9 @@ the heading's words again), its heading still opening and shutting it; a timelin
   first change and after its last (one that came back left out), with the most valuable gained and lost by victory
   points. A province counts where a country of the war lost it while in it to another of its countries, or to a
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
-  navy who led most battles - side, service, battles led, won–lost - and under *In the air* each side's three of the air
+  navy who led most battles - his country, service, battles led, won–lost; his country's flag the owner of most of the
+  units he led in the war's battles (`battle_unit`'s leader), else his country in the game, not his side's leader's,
+  which read as his own ("Infante | [GER]") until 4 December 2026 - and under *In the air* each side's three of the air
   force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
   airmen alone, "157 battles, 0–0" (until 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, as the list
   of two countries' battles was reachable only by typing its address): the lists of battles between the
@@ -778,7 +785,10 @@ the heading's words again), its heading still opening and shutting it; a timelin
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
   - **Wars**: one sentence - "has fought in" while a war of its goes on, "fought in" after; a loss of none left out of
     it - and a table of each war's side, dates (a war still fought "1 Sep 1939 – present", one fought as the record
-    began dated from its first day) and outcome.
+    began dated from its first day) and outcome. The side is "Attacker" or "Defender" for the two the war began between
+    (`CWikiWarPage.Openers`), else "With" the side's leader at the hour it joined (`CWikiWarPage.SideLeader`, *Day*
+    below) - not the game's first of the side today, which named Poland's side "With United Kingdom" on its own page, a
+    past one too, until 4 December 2026.
   - **Enemies** (`CWikiRecord.Enemies`): every country an enemy of it in a war of theirs with which it stood in opposing
     camps of a battle, passed a province (`province_controller`) or raided convoys - "Germany has fought 16 countries;
     the most battles against the United Kingdom, 503." - and a sortable table, the most battles first, 15 shown: the
@@ -810,12 +820,24 @@ the heading's words again), its heading still opening and shutting it; a timelin
     technology the game declares, in a folder the files list, that the localisation names. All 284 of the base game's
     have a folder; of BlackICE's 1,585 only 855 do - the rest hidden (`zDD-invisible_techs.txt` and the like, often
     `allow = { has_country_flag = impossible }`) and handed out by events, so a BlackICE game of a few days has no
-    research to tell.
+    research to tell. Only its own levels (*A country's life*, section 4 below): not those a country formed in play was
+    formed with, nor those the game went on researching for it once annexed. **First in the world** (`CWikiFirsts`): of
+    a technology and level, the first own row of a level **no country held as the record began**. The record has no row
+    of a level held at the start, so what each country that held land then had is read from its first row of the
+    technology after the first day - the level before it - else its last of the first day, which the head start fills,
+    else its level as it stands for a technology it never changed. A level a country gained two at a time would be read
+    as held from the start one too high, and lose a first it had - a claim left out, never one made wrongly. Until 4
+    December 2026 the first row the record held was the first in the world: Slovakia "the first in the world to
+    research" 31 levels on its forming day - Destroyer 1, Battleship Construction 1 - that the powers had held since 1936,
+    and Germany 62 levels in 1936-1938 where 24 stand.
   - **Statistics**: IC, men under arms and manpower, stockpiles (supplies, fuel, money) and resources a month - each
     chart's figure "Amount held" - and when its fuel ran out (in the lead); its **home front** (`country_month`,
     `party_month`; months recorded before it was kept, of a national unity of nought, left out): a paragraph - national
-    unity from the first month to the last ("Germany's national unity rose from 70% in January 1936 to 85% in June
-    1941"), the month dissent was highest and the month war exhaustion was, each where it reached a point, the most IC
+    unity from the first month to the last ("Germany's national unity rose from 70.0% in January 1936 to 85.0% in June
+    1941"; "stood at" only where the two read the same), the month dissent was highest and the month war exhaustion
+    was, each where it reached a point - these to a tenth of a point, rounded half up, as *Beside the world* gives them
+    (`CWikiCountryFigures.Tenths`; until 4 December 2026 the paragraph cut its tenths and said "stood at 92.3%" of two
+    months of 92.3 and 91.7, beside the table's "91.7%") - the most IC
     given to lend-lease - then charts a month a point, in whole points, each only where a line has something: national
     unity, neutrality, the threat felt from the country feared most and the most threat any country felt from it;
     dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
@@ -1247,6 +1269,23 @@ figure is exact for what its words say, and the rule behind it is a note under i
     the unit while it served, or "Unit out of service" where it went with him at its head. Ten rows shown where there are
     more than twelve.
   - A **cabinet's**: the cabinets before and after it, "Government of Germany" and its term.
+- **A country's life** (`CWikiLifetime`, 4 December 2026): the one rule every page that tells a country's laws, posts or
+  research asks. A country stood from the start, or from its **forming in play** (`CWikiRecord.Formed`), to its
+  **annexation** - its last `annexed` row, where no land came to it after (a country formed again stands). The record
+  sets a country's laws, posts and technologies beside the day before only as a day turns (`LookAtCountries`), so the
+  first look at or after a forming writes what the country was formed with - Slovakia's four laws, five ministers and
+  176 technology levels on 27 March 1939, its forming the evening before - and that look is its **starting state**: not
+  adoptions, appointments or research (`CWikiLifetime.Own`; `AtForming`). And the game goes on changing laws, choosing
+  ministers and researching for a country annexed - Poland "adopted" four laws the day after its annexation and
+  researched into 1940 - none of which is its own. So the Laws table and the race (`CWikiLaws.Spans`: a formed
+  country's first law is the one it was formed with, held from its forming, nothing before it), the History's laws and
+  appointments, the Research, the firsts in the world, a cabinet's changes and laws, and the paper's *At home* read only
+  a country's own rows; and a post's first holder for a country formed in play is the one it was formed with, from its
+  forming (until 4 December 2026 the tag's default held it for the hours between). **A puppet made** is dated by its
+  making (`CWikiPuppets`): the `overlord` row is written as the next day turns, so where the day before it holds the
+  making's own row - its country leaving a war as a puppet (`war_side`, `how`) or given land as one (`province_owner`) -
+  the country's History and the papers take that hour, the day the war's page tells (Siam, made Japan's puppet on 9 March
+  1940, until then "10 March" on its page and in the papers).
 - **Offices** (`CWikiOffices`, `CWikiOfficePage`), `wiki://office/GER-armament_minister`, "Armament Minister of Germany":
   each post's terms from the record's `minister` rows, each a taking with the one it was taken from (`from`, from 4
   December 2026). The holder as the record began is the first taking's `from`; a post that never changed hands is its
@@ -1259,7 +1298,7 @@ figure is exact for what its words say, and the rule behind it is a note under i
   terms (until 4 December 2026 they were, and a term ran "from 6 November 1941 to 4 October 1939 ... -763 days"). Every
   page of the country's politics reads its terms so: the office's list, the cabinets, the politician's offices and
   "Preceded by"/"Succeeded by", his government table (an annexed country's as it went), and the country's history of
-  appointments (`CWikiOffices.Stood`). The page: no infobox; a lead counting holders and terms and naming the
+  appointments (`CWikiLifetime.Own`). The page: no infobox; a lead counting holders and terms and naming the
   last ("Franz Seldte has held it since 4 January 1936."); a sortable table - number, holder, ideology, took office,
   left office, days (from the day taken to the day left, or today; none for the start's holder, whose taking is not in
   the record) - and for the head of government each term's cabinet. A country's posts are each a link from its page's
@@ -1281,7 +1320,11 @@ figure is exact for what its words say, and the rule behind it is a note under i
   one is the government its section already tells, linked from the foot.
 - **Laws** (`CWikiLaws`): a country that has held land has a *Laws* section after its government - a row a group in the
   files' order: the law in force, since when, and those before it with the day each gave way (`law`'s `from`, from 4
-  December 2026; "not recorded" where an older save does not say).
+  December 2026; "not recorded" where an older save does not say). Only its own (*A country's life* above): a country
+  formed in play holds the laws it was formed with from its forming ("Since" its day, nothing before it; "kept the laws it
+  was formed with"), and an annexed one's last law is the one in force at its annexation. On a past day, whether it
+  held land is the cut record's alone (`CWikiAsOf.OwnedLand`), so a country not yet formed has no Laws section and no
+  *Government of* box - `wiki://country/SLO@1938-01-01` had both, from the game as it stands, until 4 December 2026.
 - **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
   page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
   war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
@@ -1296,7 +1339,10 @@ figure is exact for what its words say, and the rule behind it is a note under i
     or after it the country reached the group's `war_economy` (the base game's key; else the group's last law). Lead: how
     many stood there from the start, the first to reach it and how many did so before going to war, at war, and without
     having been at war at all - three counts, not the last told as "before going to war" - the whole "at least" where
-    some countries' day is not known.
+    some countries' day is not known. A country formed in play holding a law from its forming is "Formed 27 Mar 1939":
+    it was formed with it, so it is neither "from the start" nor among those who reached it, nor first (Slovakia was
+    "Start" three times, and counted as at War Economy from the start, until 4 December 2026; it was formed with Full
+    Civilian Economy and reached War Economy on 22 September 1939).
   - **Neutral countries** (`neutrals`): of the countries that held land in a month counted, those in no war's sides, with
     their alliance now, their neutrality in the record's first month and their last (to the nearest tenth, a half up),
     and whether they hold land; the last still holding land never to have gone to war, or, where none is, the last to go;
@@ -3123,6 +3169,12 @@ stands and the record does not is left out, never guessed back.
   record book keeps one row a unit for its whole service; crediting each owner its own part means splitting every unit's
   bouts by owner across the boards, the country records, the rivalries and the unit page. Left as it is (4 December 2026,
   to be taken up on its own).
+- **A country's life is one span** (`CWikiLifetime`): from the start or its first forming to its last annexation. One
+  annexed and formed again - land coming to it after its annexation - is told as standing throughout, the game's changes
+  of its laws and posts while it was gone counted as its own, and what it was formed with the second time as adopted.
+  Nothing in the test games does this; telling each life apart means a span a forming.
+- A level a country gained two at a time in one day is read, for the firsts in the world, as held from the start one too
+  high (`CWikiFirsts`): a first is then left out, never claimed wrongly.
 
 - A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
 - Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event

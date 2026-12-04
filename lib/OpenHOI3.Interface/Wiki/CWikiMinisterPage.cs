@@ -48,7 +48,7 @@ public static class CWikiMinisterPage
 	/// </summary>
 	public static List<(string Post, int Minister)> Government(CWikiRecord r, CCountry country)
 	{
-		long end = CWikiOffices.Ended(r, country, r.Record.Texts.Find(country.Tag.Value));
+		long end = CWikiOffices.Ended(r, country);
 		if (end < 0)
 		{
 			return country.Government.Select(p => (p.Key, p.Value.Id)).ToList();

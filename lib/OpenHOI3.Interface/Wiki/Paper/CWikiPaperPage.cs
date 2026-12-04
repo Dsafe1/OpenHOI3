@@ -359,14 +359,18 @@ public static class CWikiPaperPage
 					entries.Add((f.Hour, 0, new List<CWikiRun> { new(CWikiEventPage.TitleAt(r, shown, f), CWikiEventPage.Address(id)) }));
 				}
 			}
+			// Only the country's own acts (CWikiLifetime.Own): none the game made of its tag before its forming or after its
+			// annexation, nor what it was formed with.
 			CPlaythroughTable laws = r.T("law"), ministers = r.T("minister");
-			foreach (var day in laws.Where(CWikiRecord.C(laws, "country"), code, issue.From, issue.To).GroupBy(row => laws.Hours[row] / CGameState.HoursPerDay))
+			foreach (var day in laws.Where(CWikiRecord.C(laws, "country"), code, issue.From, issue.To).Where(row => CWikiLifetime.Own(r, tag, laws.Hours[row]))
+				.GroupBy(row => laws.Hours[row] / CGameState.HoursPerDay))
 			{
 				var adopted = day.Select(row => w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")]))).ToList();
 				entries.Add((laws.Hours[day.First()], 1, Plain(w.Text("WIKI_PAPER_HOME_LAWS", "The government adopted $LAWS$.",
 					("LAWS", string.Join(", ", adopted.Take(adopted.Count - 1)) + (adopted.Count > 1 ? w.Text("WIKI_LIST_AND", " and ") : "") + adopted[^1])))));
 			}
-			foreach (var day in ministers.Where(CWikiRecord.C(ministers, "country"), code, issue.From, issue.To).GroupBy(row => ministers.Hours[row] / CGameState.HoursPerDay))
+			foreach (var day in ministers.Where(CWikiRecord.C(ministers, "country"), code, issue.From, issue.To).Where(row => CWikiLifetime.Own(r, tag, ministers.Hours[row]))
+				.GroupBy(row => ministers.Hours[row] / CGameState.HoursPerDay))
 			{
 				var rows = day.ToList();
 				List<CWikiRun> Who(int row) => Minister(r, tag, ministers[row, CWikiRecord.C(ministers, "minister")]);

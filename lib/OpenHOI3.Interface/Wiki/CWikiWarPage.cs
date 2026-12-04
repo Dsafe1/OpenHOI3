@@ -284,17 +284,27 @@ public static class CWikiWarPage
 
 		// Commanders: each side's five of the army and navy who led most, in a table; those of the air force apart, below it -
 		// air battles far outnumber the rest and are seldom decided, so a table of all would be airmen with no record.
+		// Each by the flag of the country he led for in this war - the owner of most of the units he led in its battles - not
+		// his side's leader's, which would read as his own; his country in the game where the record holds none of them.
+		var engaged = engagements.ToHashSet();
+		CPlaythroughTable ledUnits = r.T("battle_unit");
+		string CountryOf(int leader)
+		{
+			var owners = ledUnits.Where(CWikiRecord.C(ledUnits, "leader"), leader).Where(row => engaged.Contains(ledUnits[row, CWikiRecord.C(ledUnits, "battle")]))
+				.GroupBy(row => ledUnits[row, CWikiRecord.C(ledUnits, "owner")]).OrderByDescending(g => g.Count()).ThenBy(g => g.First()).FirstOrDefault();
+			return owners is not null ? r.Text(owners.Key) : r.State.Leaders.TryGetValue(leader, out var l) ? l.Country?.Value ?? "" : "";
+		}
 		var commanders = new CWikiTable();
-		commanders.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
+		commanders.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),
 			(w.Text("WIKI_COL_SERVICE", "Service"), false), (w.Text("WIKI_COL_BATTLES_LED", "Battles led"), true), (w.Text("WIKI_COL_WON_LOST", "Won–lost"), true) });
 		var airmen = new CWikiTable { Fit = true };
-		airmen.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_SIDE", "Side"), false),
+		airmen.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false),
 			(w.Text("WIKI_COL_BATTLES_LED", "Battles led"), true) });
-		foreach ((int side, string lead) in new[] { (1, lead1), (2, lead2) })
+		foreach (int side in new[] { 1, 2 })
 		{
 			foreach (int leader in Commanders(side, ELeaderType.Air).Take(AirCommanders))
 			{
-				airmen.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), FlagCell(r, lead), Plain(CWikiWords.Figure(led[leader].Count)) }, false));
+				airmen.Rows.Add((new List<List<CWikiRun>> { Leader(r, leader), FlagCell(r, CountryOf(leader)), Plain(CWikiWords.Figure(led[leader].Count)) }, false));
 			}
 			foreach (int leader in Commanders(side).Where(l => r.State.Leaders[l].Type != ELeaderType.Air).Take(5))
 			{
@@ -302,7 +312,7 @@ public static class CWikiWarPage
 				int lost = led[leader].Count(b => VictorOf(b) != 0 && VictorOf(b) != ledCamp[(leader, b)]);
 				commanders.Rows.Add((new List<List<CWikiRun>>
 				{
-					Leader(r, leader), FlagCell(r, lead), Plain(CWikiWords.Capital(Service(w, r.State.Leaders[leader].Type))),
+					Leader(r, leader), FlagCell(r, CountryOf(leader)), Plain(CWikiWords.Capital(Service(w, r.State.Leaders[leader].Type))),
 					Plain(CWikiWords.Figure(led[leader].Count)), Plain($"{won}–{lost}"),
 				}, false));
 			}
@@ -524,9 +534,12 @@ public static class CWikiWarPage
 			string lead = step.Key.Side == 1 ? lead1 : lead2;
 			if (step.Key.Joined)
 			{
-				// The side named by the one the war began by or against, as its first entry and the day's page name it.
-				entries.Add((step.Key.Hour, 1, w.Runs("WIKI_COURSE_JOINED", "$LIST$ joined the war on $C$'s side", ("LIST", Countries(tags)),
-					("C", Named(r, step.Key.Side == 1 ? opener1 : opener2)))));
+				// The side named by the one the war began by or against while it was still in it, else by the first of the side
+				// still in it then (SideLeader), as the day's page and the papers name it.
+				string side = SideLeader(r, war, step.Key.Side, step.Key.Hour, tags);
+				entries.Add((step.Key.Hour, 1, side.Length > 0
+					? w.Runs("WIKI_COURSE_JOINED", "$LIST$ joined the war on $C$'s side", ("LIST", Countries(tags)), ("C", Named(r, side)))
+					: w.Runs("WIKI_COURSE_JOINED_SIDE", "$LIST$ joined the war", ("LIST", Countries(tags)))));
 				continue;
 			}
 			// One that left as it was annexed is told so.
@@ -1315,5 +1328,36 @@ public static class CWikiWarPage
 		int row = started.Where(CWikiRecord.C(started, "war"), war).FirstOrDefault(-1);
 		return row < 0 ? (lead1, lead2)
 			: (r.Text(started[row, CWikiRecord.C(started, "attacker")]), r.Text(started[row, CWikiRecord.C(started, "defender")]));
+	}
+
+	/// <summary>
+	/// Who led a side of a war at an hour, as a side is named when a country joins it or is at war with it: the country
+	/// that began the war on it, or that it was begun against (<see cref="Openers"/>, the game's first of the side for a war
+	/// under way as the record began), while it was still in the war; once it had left - annexed, made a puppet, at peace -
+	/// the first of the side, in the order they joined, still in it then. Those passed over are the joiners themselves.
+	/// Empty where the record holds none of the side in the war then.
+	/// </summary>
+	public static string SideLeader(CWikiRecord r, int war, int side, long hour, ICollection<string>? passed = null)
+	{
+		var game = war >= 1 && war <= r.State.Wars.Count ? r.State.Wars[war - 1] : null;
+		static string Lead(List<OpenHOI3.Sim.Countries.CCountryTag>? leads) => leads is { Count: > 0 } ? leads[0].Value : "";
+		(string attacker, string defender) = Openers(r, war, Lead(game?.Attackers), Lead(game?.Defenders));
+		string opener = side == 1 ? attacker : defender;
+		var members = r.WarSpans(war);
+		bool In(List<(long From, long To)> spans) => spans.Any(s => s.From <= hour && (s.To < 0 || hour < s.To));
+		bool Passed(string tag) => passed is not null && passed.Contains(tag);
+		// The opener while it was in it; one the record never told joining or leaving is taken to be.
+		if (opener.Length > 0 && !Passed(opener) && (!members.TryGetValue(opener, out var o) || In(o.Spans)))
+		{
+			return opener;
+		}
+		foreach (var (tag, member) in members)
+		{
+			if (member.Side == side && !Passed(tag) && In(member.Spans))
+			{
+				return tag;
+			}
+		}
+		return "";
 	}
 }

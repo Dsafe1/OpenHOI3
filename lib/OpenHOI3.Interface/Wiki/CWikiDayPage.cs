@@ -103,15 +103,16 @@ public static class CWikiDayPage
 		}
 		// The countries that joined a war, those of one side in one hour together; the countries of a war broken out that day
 		// joined as it began, which the war's own line tells.
-		foreach (var group in Rows(sides).Where(row => sides[row, CWikiRecord.C(sides, "joined")] == 1 && !opened.Contains(sides[row, CWikiRecord.C(sides, "war")]))
-			.GroupBy(row => (Hour: sides.Hours[row], War: sides[row, CWikiRecord.C(sides, "war")], Attacking: sides[row, CWikiRecord.C(sides, "attacking")] == 1)))
+		// A country that joined a war again on the same side the same day - it left and came back within hours - joined it once.
+		var joinedWar = new HashSet<(int War, string Tag, bool Attacking)>();
+		bool Again(int row) => !joinedWar.Add((sides[row, CWikiRecord.C(sides, "war")], r.Text(sides[row, CWikiRecord.C(sides, "country")]), sides[row, CWikiRecord.C(sides, "attacking")] == 1));
+		foreach (var group in Rows(sides).Where(row => sides[row, CWikiRecord.C(sides, "joined")] == 1 && !opened.Contains(sides[row, CWikiRecord.C(sides, "war")])).Where(row => !Again(row))
+			.ToList().GroupBy(row => (Hour: sides.Hours[row], War: sides[row, CWikiRecord.C(sides, "war")], Attacking: sides[row, CWikiRecord.C(sides, "attacking")] == 1)))
 		{
-			var countries = group.Select(row => Prose(r, r.Text(sides[row, CWikiRecord.C(sides, "country")]))).ToList();
-			// The side named by who began the war on it, as the record told the declaration, else by its leader in the game.
-			var game = group.Key.War <= r.State.Wars.Count ? r.State.Wars[group.Key.War - 1] : null;
-			string Leader(List<OpenHOI3.Sim.Countries.CCountryTag>? leads) => leads is { Count: > 0 } ? leads[0].Value : "";
-			(string attacker, string defender) = CWikiWarPage.Openers(r, group.Key.War, Leader(game?.Attackers), Leader(game?.Defenders));
-			string lead = group.Key.Attacking ? attacker : defender;
+			var joiners = group.Select(row => r.Text(sides[row, CWikiRecord.C(sides, "country")])).ToList();
+			var countries = joiners.Select(t => Prose(r, t)).ToList();
+			// The side named by who began the war on it while it was still in it, else by the first of it still in it then.
+			string lead = CWikiWarPage.SideLeader(r, group.Key.War, group.Key.Attacking ? 1 : 2, group.Key.Hour, joiners);
 			entries.Add((group.Key.Hour, Capital(lead.Length > 0
 				? w.Runs("WIKI_DAY_JOINED_WAR_SIDE", "$C$ joined the $WAR$ on $LEAD$'s side.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War)), ("LEAD", Prose(r, lead)))
 				: w.Runs("WIKI_DAY_JOINED_WAR", "$C$ joined the $WAR$.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War))))));

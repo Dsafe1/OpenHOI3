@@ -78,36 +78,31 @@ public static class CWikiOffices
 			: ministers.Where(CWikiRecord.C(ministers, "country"), code).Where(row => string.Equals(r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), post,
 				StringComparison.OrdinalIgnoreCase)).ToList();
 		var terms = new List<CWikiTerm>();
-		long end = Ended(r, country, code), formed = r.Formed(country.Tag.Value);
-		// Only the takings while the country stood.
-		var rows = all.Where(row => (formed < 0 || ministers.Hours[row] >= formed) && (end < 0 || ministers.Hours[row] < end)).ToList();
+		string tag = country.Tag.Value;
+		long end = CWikiLifetime.Ended(r, tag), formed = CWikiLifetime.Formed(r, tag), look = CWikiLifetime.FormingLook(r, tag);
+		// Only the takings that were the country's own: while it stood, and after the government it was formed with was written.
+		var rows = all.Where(row => CWikiLifetime.Own(r, tag, ministers.Hours[row])).ToList();
 		int minister = CWikiRecord.C(ministers, "minister"), fromColumn = CWikiRecord.C(ministers, "from");
-		if (rows.Count == 0)
+		// The first holder: for a country formed in play, the one it was formed with - the last taken by its forming's look;
+		// else the one the first taking of its own replaced; with none, the one the first taking after its annexation
+		// replaced; as of a past day with no taking by then, the one the first taking after it replaced; else the
+		// government's own, none where the record keeps none.
+		int formedWith = formed < 0 ? -1 : all.LastOrDefault(row => ministers.Hours[row] <= look, -1);
+		int after = all.FirstOrDefault(row => end >= 0 && ministers.Hours[row] >= end, -1);
+		int? held = formedWith >= 0 ? ministers[formedWith, minister] : rows.Count > 0 ? ministers[rows[0], fromColumn] : after >= 0 ? ministers[after, fromColumn]
+			: CWikiAsOf.Unchanged(r, "minister", "country", code, "from",
+				(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "post")]), post, StringComparison.OrdinalIgnoreCase));
+		long firstTo = rows.Count > 0 ? ministers.Hours[rows[0]] : end;
+		if (held is { } then)
 		{
-			// The holder through the whole of it: the last taken before it was formed, else the one the first taking after its
-			// annexation replaced; as of a past day with no taking by then, the one the first taking after it replaced; else
-			// the government's own, none where the record keeps none.
-			int before = all.LastOrDefault(row => formed >= 0 && ministers.Hours[row] < formed, -1), after = all.FirstOrDefault(row => end >= 0 && ministers.Hours[row] >= end, -1);
-			int? held = before >= 0 ? ministers[before, minister] : after >= 0 ? ministers[after, fromColumn]
-				: CWikiAsOf.Unchanged(r, "minister", "country", code, "from",
-					(t, row) => string.Equals(r.Text(t[row, CWikiRecord.C(t, "post")]), post, StringComparison.OrdinalIgnoreCase));
-			if (held is { } then)
+			if (then != 0)
 			{
-				if (then != 0)
-				{
-					terms.Add(new CWikiTerm(then, formed, end));
-				}
+				terms.Add(new CWikiTerm(then, formed, firstTo));
 			}
-			else if (country.Government.TryGetValue(post, out CMinister? holder))
-			{
-				terms.Add(new CWikiTerm(holder.Id, formed, end));
-			}
-			return terms;
 		}
-		int first = ministers[rows[0], fromColumn];
-		if (first != 0 && (formed < 0 || ministers.Hours[rows[0]] > formed))
+		else if (country.Government.TryGetValue(post, out CMinister? holder))
 		{
-			terms.Add(new CWikiTerm(first, formed, ministers.Hours[rows[0]]));
+			terms.Add(new CWikiTerm(holder.Id, formed, firstTo));
 		}
 		for (int i = 0; i < rows.Count; i++)
 		{
@@ -134,17 +129,8 @@ public static class CWikiOffices
 		return terms.Count > 0 && FirstKnown(r, country, terms[0]);
 	}
 
-	/// <summary>The hour a country's government ended - its annexation, where it is gone - or -1 while it goes on.</summary>
-	public static long Ended(CWikiRecord r, CCountry country, int code)
-	{
-		if (code == 0 || CCountryLists.OwnedCount(r.State, country.Tag) > 0)
-		{
-			return -1;
-		}
-		CPlaythroughTable annexed = r.T("annexed");
-		int row = annexed.Where(CWikiRecord.C(annexed, "country"), code).LastOrDefault(-1);
-		return row >= 0 ? annexed.Hours[row] : -1;
-	}
+	/// <summary>The hour a country's government ended - its annexation, where it is gone - or -1 while it goes on (<see cref="CWikiLifetime.Ended"/>).</summary>
+	public static long Ended(CWikiRecord r, CCountry country) => CWikiLifetime.Ended(r, country.Tag.Value);
 
 	/// <summary>Whether a term began as the record began, or in its first day, which the game's own first days fill.</summary>
 	public static bool FromStart(CWikiRecord r, long from) => from < 0 || r.AtStart(from);
@@ -173,13 +159,4 @@ public static class CWikiOffices
 	public static string Title(CWikiRecord r, string tag, string post) => r.Words.Text("WIKI_OFFICE_TITLE", "$POST$ of $COUNTRY$", ("POST", r.Words.Game(post)),
 		("COUNTRY", (r.TakesThe(tag) ? r.Words.Text("WIKI_THE", "the") + " " : "") + r.Country(tag)));
 
-	/// <summary>
-	/// Whether a taking of a post at an hour was the country's own: made once it was formed and before it was annexed - the
-	/// game goes on choosing a government for a country gone.
-	/// </summary>
-	public static bool Stood(CWikiRecord r, CCountry country, long hour)
-	{
-		long formed = r.Formed(country.Tag.Value), end = Ended(r, country, r.Record.Texts.Find(country.Tag.Value));
-		return (formed < 0 || hour >= formed) && (end < 0 || hour < end);
-	}
 }

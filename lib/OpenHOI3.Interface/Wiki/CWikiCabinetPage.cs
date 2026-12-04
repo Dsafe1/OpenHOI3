@@ -245,6 +245,7 @@ public static class CWikiCabinetPage
 		}
 		var rows = ministers.Where(CWikiRecord.C(ministers, "country"), code)
 			.Where(row => ministers.Hours[row] > from && (to < 0 || ministers.Hours[row] < to) && !CWikiOffices.FromStart(r, ministers.Hours[row])
+				&& CWikiLifetime.Own(r, tag, ministers.Hours[row])
 				&& !string.Equals(r.Text(ministers[row, CWikiRecord.C(ministers, "post")]), CWikiCountryPage.HeadOfGovernmentPost, StringComparison.OrdinalIgnoreCase)
 				&& ministers[row, CWikiRecord.C(ministers, "minister")] != 0)
 			.ToList();
@@ -297,7 +298,7 @@ public static class CWikiCabinetPage
 			}
 		}
 		CPlaythroughTable laws = r.T("law");
-		foreach (int row in laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => Within(laws.Hours[row])))
+		foreach (int row in laws.Where(CWikiRecord.C(laws, "country"), code).Where(row => Within(laws.Hours[row]) && CWikiLifetime.Own(r, tag, laws.Hours[row])))
 		{
 			string law = w.Game(r.Text(laws[row, CWikiRecord.C(laws, "law")])), group = w.Game(r.Text(laws[row, CWikiRecord.C(laws, "group")]));
 			int was = laws[row, CWikiRecord.C(laws, "from")];
