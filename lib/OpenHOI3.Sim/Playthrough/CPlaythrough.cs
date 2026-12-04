@@ -100,6 +100,9 @@ public sealed class CPlaythrough
 		_produced = Table("produced", "*$country $type *unit *brigade");
 		_countryReinforced = Table("country_reinforced", "*$country kind strength manpower delivered");
 		_brigadeRemoved = Table("brigade_removed", "*brigade unit reason");
+		_capitalMoved = Table("capital_moved", "*$country *from *to");
+		_leaderCountry = Table("leader_country", "*leader *$from *$to");
+		_technologyStart = Table("technology_start", "*$country $technology level");
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -174,6 +177,8 @@ public sealed class CPlaythrough
 		_countryFacts.Clear();
 		_reopenedLeaders.Clear();
 		_reopenedFacts.Clear();
+		_leaderCountries.Clear();
+		_reopenedLeaderCountries.Clear();
 		_reopenedLosses.Clear();
 		_battleLosses.Clear();
 		_battleWars.Clear();
@@ -244,10 +249,12 @@ public sealed class CPlaythrough
 
 	private void Begin(CGameState state)
 	{
-		LookAtUnits(state, first: true, tellStart: Rows == 0);
+		bool empty = Rows == 0;
+		LookAtUnits(state, first: true, tellStart: empty);
 		LookAtLeaders(state, first: true);
 		LookAtWars(state, first: true);
 		LookAtCountries(state, first: true);
+		TellStart(state, empty);
 		_sunkSeen = state.SunkShips.Count;
 		SetHourBack(state);
 		// The battles a loaded save had open keep their numbers; one not found is told as starting now.
@@ -727,6 +734,7 @@ public sealed class CPlaythrough
 				}
 			}
 			_leaders[leader.Id] = now;
+			LookAtLeaderCountry(leader, hour, first);
 		}
 	}
 
@@ -885,6 +893,7 @@ public sealed class CPlaythrough
 	// The facts kept per country, by a key that is a text's number: a post, a law's group, a technology, or one of these.
 	private const string FactionKey = " faction";
 	private const string OverlordKey = " overlord";
+	private const string CapitalKey = " capital";
 
 	private void LookAtCountries(CGameState state, bool first)
 	{
@@ -915,6 +924,9 @@ public sealed class CPlaythrough
 					case EFact.Overlord:
 						_overlord.Add(hour, tag, was, now);
 						break;
+					case EFact.Capital:
+						_capitalMoved.Add(hour, tag, was, now);
+						break;
 				}
 			}
 		}
@@ -927,6 +939,7 @@ public sealed class CPlaythrough
 		Technology,
 		Faction,
 		Overlord,
+		Capital,
 	}
 
 	/// <summary>
@@ -949,6 +962,7 @@ public sealed class CPlaythrough
 		}
 		yield return (EFact.Faction, FactionKey, Texts.Of(country.Faction));
 		yield return (EFact.Overlord, OverlordKey, Tag(country.Overlord));
+		yield return (EFact.Capital, CapitalKey, country.Capital);
 	}
 
 	/// <summary>Whether a country's fact is other than it was, kept as it is now; what it was, 0 where none.</summary>
@@ -1299,6 +1313,7 @@ public sealed class CPlaythrough
 		}
 		_reopenedLeaders.Clear();
 		_reopenedFacts.Clear();
+		SetLeaderCountriesBack();
 	}
 
 	/// <summary>An open day's fact: not known at the last turn, held as a text, held as a number.</summary>
@@ -2093,5 +2108,102 @@ public sealed class CPlaythrough
 			}
 		}
 		ReinforcedPartial = partial;
+	}
+
+	// ---- Capitals, commanders' countries and the start's technology (2026-12-04) ------------------------------------
+
+	private readonly CPlaythroughTable _capitalMoved, _leaderCountry, _technologyStart;
+
+	/// <summary>Each commander's country as the last day's turn saw it, a text's number: what the next turn sets him beside.</summary>
+	private readonly Dictionary<int, int> _leaderCountries = new();
+
+	/// <summary>
+	/// What is written as the record begins (<see cref="Begin"/>): where <c>capital_moved</c> holds nothing - a new game, or
+	/// the first load of a save from before it was kept - each country's capital as it stands, a row whose <c>from</c> and
+	/// <c>to</c> are both it, so that a page knows from which hour the table speaks for every capital; and where the whole
+	/// record is empty, each country's technology levels as the record begins (<c>technology_start</c>), what the
+	/// <c>technology</c> table's changes are counted from.
+	/// </summary>
+	private void TellStart(CGameState state, bool empty)
+	{
+		long hour = state.TotalHours;
+		if (_capitalMoved.Count == 0)
+		{
+			foreach (CCountry country in state.Countries)
+			{
+				if (country.Capital > 0)
+				{
+					_capitalMoved.Add(hour, Tag(country.Tag), country.Capital, country.Capital);
+				}
+			}
+		}
+		if (!empty)
+		{
+			return;
+		}
+		foreach (CCountry country in state.Countries)
+		{
+			int tag = Tag(country.Tag);
+			foreach ((string technology, int level) in country.TechnologyLevels.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+			{
+				if (level > 0)
+				{
+					_technologyStart.Add(hour, tag, Texts.Of(technology), level);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// A commander's country set beside the last day's turn: a change told in <c>leader_country</c>. Nothing in the game
+	/// moves a commander to another country today; this keeps the pages exact should anything come to.
+	/// </summary>
+	private void LookAtLeaderCountry(CLeader leader, long hour, bool first)
+	{
+		int now = Tag(leader.Country);
+		if (!first && _leaderCountries.TryGetValue(leader.Id, out int was) && was != now)
+		{
+			_leaderCountry.Add(hour, leader.Id, was, now);
+		}
+		_leaderCountries[leader.Id] = now;
+	}
+
+	/// <summary>
+	/// The commanders whose country is other now than at the last day's turn, with the country they had then: a save keeps
+	/// them, as it keeps the open day's other facts (<see cref="OpenDay"/>).
+	/// </summary>
+	public IReadOnlyList<(int Leader, string Country)> OpenLeaderCountries(CGameState state)
+	{
+		var open = new List<(int, string)>();
+		if (!_begun)
+		{
+			return open;
+		}
+		foreach (CLeader leader in state.Leaders.Values)
+		{
+			if (_leaderCountries.TryGetValue(leader.Id, out int was) && was != Texts.Find(leader.Country?.Value ?? ""))
+			{
+				open.Add((leader.Id, Texts.Text(was)));
+			}
+		}
+		return open;
+	}
+
+	/// <summary>A save's open commanders' countries, set back over the loaded game's own as the record starts.</summary>
+	public void ReopenLeaderCountries(IEnumerable<(int Leader, string Country)> leaders)
+	{
+		_reopenedLeaderCountries.Clear();
+		_reopenedLeaderCountries.AddRange(leaders);
+	}
+
+	private readonly List<(int Leader, string Country)> _reopenedLeaderCountries = new();
+
+	private void SetLeaderCountriesBack()
+	{
+		foreach ((int leader, string country) in _reopenedLeaderCountries)
+		{
+			_leaderCountries[leader] = Texts.Of(country);
+		}
+		_reopenedLeaderCountries.Clear();
 	}
 }

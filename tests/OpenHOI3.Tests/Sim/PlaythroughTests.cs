@@ -117,11 +117,13 @@ public class PlaythroughTests
 		CGameState state = State();
 		CUnit first = Division(state, 1, 1);
 		state.Playthrough.Start(state);
-		// A new record tells the units in service as it begins, and nothing more until something changes.
+		// A new record tells the units in service as it begins, and each country's capital, and nothing more until something
+		// changes.
 		Assert.Equal(1, Rows(state, "unit_created"));
 		Assert.Equal(1, Rows(state, "brigade_created"));
+		Assert.Equal(1, Rows(state, "capital_moved"));
 		Hour(state);
-		Assert.Equal(2, state.Playthrough.Rows);
+		Assert.Equal(3, state.Playthrough.Rows);
 
 		CUnit second = Division(state, 2, 2);
 		first.Location = 2;

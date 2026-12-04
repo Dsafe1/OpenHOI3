@@ -60,6 +60,9 @@ public static class CSavePlaythrough
 	/// </summary>
 	private const string OpenShipsHitKey = "open_ships_hit";
 
+	/// <summary>Each commander whose country changed since the last day's turn, and the one he had then (2026-12-04).</summary>
+	private const string OpenLeaderCountriesKey = "open_leader_countries";
+
 	/// <summary>
 	/// That the month being tallied for <c>country_reinforced</c> is kept whole (<c>yes</c>) or began before the tally did
 	/// (<c>partial</c>), its turn writing nothing (2026-12-04): a save without it is one from before, read as partial.
@@ -217,6 +220,11 @@ public static class CSavePlaythrough
 			// Quoted: a key of the record's own begins with a space, so that no post, law group or technology is named so.
 			writer.Words(OpenFactsKey, facts.SelectMany(f => new[] { Quote(f.Country), Quote(f.Key), Quote(f.Kind.ToString()), Quote(f.Was) }));
 		}
+		var leaderCountries = playthrough.OpenLeaderCountries(state);
+		if (leaderCountries.Count > 0)
+		{
+			writer.Words(OpenLeaderCountriesKey, leaderCountries.SelectMany(l => new[] { Whole(l.Leader), Quote(l.Country) }));
+		}
 		WriteOpenHour(writer, playthrough.OpenHour(state));
 		writer.End();
 	}
@@ -372,6 +380,7 @@ public static class CSavePlaythrough
 		var losses = new List<(int, string, int, long)>();
 		var leaders = new List<(int, int, int, int, bool)>();
 		var facts = new List<(string, string, char, string)>();
+		var leaderCountries = new List<(int, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
 		var shipsHit = new List<(int, int, int)>();
 		bool landDealt = false;
@@ -582,6 +591,20 @@ public static class CSavePlaythrough
 				case OpenHourKey when child.IsBlock:
 					playthrough.ReopenHour(ReadOpenHour(child, report));
 					break;
+				case OpenLeaderCountriesKey when child.IsBlock:
+					List<string> lc = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 1 < lc.Count; i += 2)
+					{
+						if (int.TryParse(lc[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int leader))
+						{
+							leaderCountries.Add((leader, lc[i + 1]));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenLeaderCountriesKey}, a commander");
+						}
+					}
+					break;
 				case OpenFactsKey when child.IsBlock:
 					List<string> f = child.Children.Select(entry => entry.Value ?? "").ToList();
 					for (int i = 0; i + 3 < f.Count; i += 4)
@@ -614,6 +637,7 @@ public static class CSavePlaythrough
 		}
 		playthrough.Reopen(nextBattle, battles, losses);
 		playthrough.ReopenDay(leaders, facts);
+		playthrough.ReopenLeaderCountries(leaderCountries);
 		playthrough.ReopenBattleLosses(battleLosses);
 		playthrough.ReopenDealt(dealt, bombed);
 		playthrough.ReopenShipsHit(shipsHit);
