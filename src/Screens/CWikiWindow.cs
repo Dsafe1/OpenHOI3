@@ -154,6 +154,8 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The steps of the developer's <c>--wikitry=</c>, played one at a time once the page is drawn; a preview it holds open.</summary>
 	private readonly Queue<string> _try = new();
 	private int _tryWait;
+	/// <summary>The real time, in ms, before which no step of <c>--wikitry=</c> is played: <c>wait:</c>.</summary>
+	private ulong _tryUntil;
 	private CWikiAddress? _forcedPreview;
 	private bool _forcedTabTip;
 	private int _perfFrames;

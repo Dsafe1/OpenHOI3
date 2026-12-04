@@ -16,6 +16,7 @@ public sealed class CFrameLog
 	private readonly Part _second = new();
 	private readonly Part _whole = new();
 	private double _lastWritten;
+	private double _lastFrameAt = -1;
 
 	public CFrameLog(double seconds, Rid viewport)
 	{
@@ -33,9 +34,14 @@ public sealed class CFrameLog
 		double renderCpu = RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewport)
 			+ RenderingServer.GetFrameSetupTimeCpu();
 		double renderGpu = RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewport);
+		// The frame's length by the wall clock since the last, not the engine's delta, which it smooths: a frame held a third
+		// of a second showed as a tenth.
+		double at = _wall.Elapsed.TotalMilliseconds;
+		double length = _lastFrameAt < 0 ? delta * 1000 : at - _lastFrameAt;
+		_lastFrameAt = at;
 		foreach (Part part in new[] { _second, _whole })
 		{
-			part.Add(delta * 1000, simulation, session, renderCpu, renderGpu, hours);
+			part.Add(length, simulation, session, renderCpu, renderGpu, hours);
 		}
 		double now = _wall.Elapsed.TotalSeconds;
 		if (now - _lastWritten >= 1)
@@ -45,10 +51,26 @@ public sealed class CFrameLog
 			ulong objects = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalObjectsInFrame);
 			ulong primitives = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame);
 			GD.Print("--perf " + _second.Line(now - _lastWritten)
-				+ $"; last frame {calls} draw calls, {objects} objects, {primitives} primitives");
+				+ $"; last frame {calls} draw calls, {objects} objects, {primitives} primitives; " + Memory());
 			_second.Clear();
 			_lastWritten = now;
 		}
+	}
+
+	/// <summary>
+	/// Memory as it stands: the managed heap, the engine's own, its video memory and textures, and its objects and nodes -
+	/// what a window's pictures hold.
+	/// </summary>
+	private static string Memory()
+	{
+		const double Mb = 1024 * 1024;
+		double managed = System.GC.GetTotalMemory(false) / Mb;
+		double engine = Performance.GetMonitor(Performance.Monitor.MemoryStatic) / Mb;
+		double video = Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / Mb;
+		double textures = Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / Mb;
+		double objects = Performance.GetMonitor(Performance.Monitor.ObjectCount);
+		double nodes = Performance.GetMonitor(Performance.Monitor.ObjectNodeCount);
+		return $"memory: managed {managed:0} MB, engine {engine:0} MB, video {video:0} MB (textures {textures:0}), {objects:0} objects, {nodes:0} nodes";
 	}
 
 	/// <summary>The whole run's sums.</summary>

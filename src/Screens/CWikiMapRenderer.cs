@@ -50,7 +50,14 @@ public sealed partial class CWikiMapRenderer : Node
 	/// <summary>The frame a picture was last drawn anew on: one a frame, so that three maps shown at once do not stall one frame.</summary>
 	private ulong _drewOn = ulong.MaxValue;
 
-	public override void _Ready() => Name = "WikiMaps";
+	public override void _Ready()
+	{
+		Name = "WikiMaps";
+		_log = OS.GetCmdlineUserArgs().Any(argument => argument.StartsWith("--perf=", System.StringComparison.Ordinal));
+	}
+
+	/// <summary>Whether each picture drawn and let go is written to the log, with how long it took: under <c>--perf=</c>.</summary>
+	private bool _log;
 
 	/// <summary>
 	/// The picture of a moment of a scene in a mode at a size, drawn anew where anything it shows has changed - or, while
@@ -94,6 +101,7 @@ public sealed partial class CWikiMapRenderer : Node
 		picture.LastShown = now;
 		if (!busy && _drewOn != now && picture.Owes(moment, mode, size))
 		{
+			long started = System.Diagnostics.Stopwatch.GetTimestamp();
 			picture.Show(scene, moment, mode, size);
 			if (picture.Drawn)
 			{
@@ -109,6 +117,11 @@ public sealed partial class CWikiMapRenderer : Node
 				}
 				picture.Canvas.MoveChild(overlay, -1);
 				overlay.Show(scene, moment, picture.Visible, new Vector2(size.X, size.Y), Em);
+				if (_log)
+				{
+					GD.Print($"Wiki map: drawn in {System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms (at {Time.GetTicksMsec()} ms), "
+						+ $"view {scene.View.Width}x{scene.View.Height}, picture {size.X}x{size.Y}, {mode}; {_pictures.Count} pictures kept");
+				}
 			}
 		}
 		if (_drewOn == now || !picture.Drawn || picture.Owes(moment, mode, size))
@@ -134,6 +147,10 @@ public sealed partial class CWikiMapRenderer : Node
 		{
 			Free(picture);
 			_pictures.Remove(key);
+			if (_log)
+			{
+				GD.Print($"Wiki map: let go (at {Time.GetTicksMsec()} ms); {_pictures.Count} pictures kept");
+			}
 		}
 	}
 

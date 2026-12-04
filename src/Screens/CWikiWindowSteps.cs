@@ -37,11 +37,12 @@ public sealed partial class CWikiWindow
 	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
 	/// <c>video</c> opens the video export's dialog for the page and <c>video:region=east,from=1941-06-22</c>,
 	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
-	/// <c>shot:PATH</c> saves a picture of the screen as it stands.
+	/// <c>shot:PATH</c> saves a picture of the screen as it stands, and <c>wait:10</c> holds the next step ten seconds of real
+	/// time - a map scrolled out of sight for a while, for <c>--perf=</c>.
 	/// </summary>
 	private void Try()
 	{
-		if (_try.Count == 0 || Tab.Stale || PreviewPending || _gameBusy() || ++_tryWait < 12)
+		if (_try.Count == 0 || Tab.Stale || PreviewPending || _gameBusy() || ++_tryWait < 12 || Time.GetTicksMsec() < _tryUntil)
 		{
 			return;
 		}
@@ -54,7 +55,7 @@ public sealed partial class CWikiWindow
 		string step = _try.Dequeue();
 		int colon = step.IndexOf(':');
 		string verb = colon < 0 ? step : step[..colon], rest = colon < 0 ? "" : step[(colon + 1)..];
-		GD.Print($"Wiki try: {step}");
+		GD.Print($"Wiki try: {step} (at {Time.GetTicksMsec()} ms)");
 		switch (verb)
 		{
 			case "tab" or "front" when CWikiAddress.Parse(rest) is { } address:
@@ -159,6 +160,9 @@ public sealed partial class CWikiWindow
 				break;
 			case "shot":
 				TryShot(rest);
+				break;
+			case "wait" when double.TryParse(rest, System.Globalization.CultureInfo.InvariantCulture, out double seconds):
+				_tryUntil = Time.GetTicksMsec() + (ulong)Math.Max(0, seconds * 1000);
 				break;
 		}
 	}
