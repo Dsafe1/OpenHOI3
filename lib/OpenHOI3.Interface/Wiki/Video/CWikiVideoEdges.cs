@@ -20,6 +20,12 @@ public sealed class CWikiVideoEdges
 	/// <summary>Every pair of provinces that meet in the view, the lower id first.</summary>
 	public IEnumerable<(int A, int B)> Pairs => _pairs.Keys;
 
+	/// <summary>How many edges it holds, every pair's.</summary>
+	private long _count;
+
+	/// <summary>About how much memory it holds, in bytes: sixteen an edge, and some 80 a pair - its entry, its list and the list's spare room.</summary>
+	public long Bytes => _count * 16 + _pairs.Count * 80L;
+
 	/// <summary>
 	/// The edges of a view's raster: between a texel and its eastern neighbour a vertical edge on their shared side, between a
 	/// texel and its southern one a horizontal edge, where their provinces differ; edges in a row along one column, or along
@@ -94,5 +100,6 @@ public sealed class CWikiVideoEdges
 			_pairs[pair] = list = new List<(int, int, int, int)>();
 		}
 		list.Add(edge);
+		_count++;
 	}
 }

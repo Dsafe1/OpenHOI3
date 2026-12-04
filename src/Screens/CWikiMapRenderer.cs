@@ -35,7 +35,10 @@ public sealed partial class CWikiMapRenderer : Node
 	/// </summary>
 	private const ulong StripAfterMs = 2_000, SteppedStripAfterMs = 20_000;
 
-	/// <summary>How much the pictures of the pages in other tabs may hold, the most lately shown kept first: 256 MB.</summary>
+	/// <summary>
+	/// How much the pictures of the pages in other tabs may hold, the most lately shown kept first: 256 MB, a view's raster
+	/// and edges counted once with the first of them to show it.
+	/// </summary>
 	public const long KeptBytes = 256L * 1024 * 1024;
 
 	/// <summary>The map the scenes are of: its provinces, which never change.</summary>
@@ -279,15 +282,19 @@ public sealed partial class CWikiMapRenderer : Node
 				gone.Add(key);
 			}
 		}
+		// The other tabs' pictures within the bound, each view's raster and edges counted with the first of them to show it -
+		// once, however many share it - and not at all where the page shown or a loose picture keeps the view anyway.
+		var counted = _pictures.Values.Where(kept => kept.Owner is null || ReferenceEquals(kept.Owner, _shownPage)).Select(kept => kept.View).ToHashSet();
 		long held = 0;
 		foreach ((object key, Kept kept) in others.OrderByDescending(other => other.Kept.ShownMs))
 		{
-			held += kept.Picture.Bytes;
+			held += kept.Picture.Bytes + (counted.Add(kept.View) ? ViewBytes(kept.View) : 0);
 			if (held > KeptBytes)
 			{
 				gone.Add(key);
 			}
 		}
+		var goneViews = gone.Select(key => _pictures[key].View).ToHashSet();
 		foreach (object key in gone)
 		{
 			Free(_pictures[key].Picture);
@@ -297,16 +304,25 @@ public sealed partial class CWikiMapRenderer : Node
 				GD.Print($"Wiki map: let go (at {ms} ms); {_pictures.Count} pictures kept");
 			}
 		}
-		if (gone.Count > 0)
+		// A view's raster and edges let go once no picture shows it: at once as its last picture goes, and a while after it
+		// was last asked for where no picture of it was ever made.
+		var shows = _pictures.Values.Select(kept => kept.View).ToHashSet();
+		foreach (CWikiMapView view in _rasters.Keys.Where(view => !shows.Contains(view)
+			&& (goneViews.Contains(view) || !_rasterAsked.TryGetValue(view, out ulong asked) || ms - asked > LooseMs)).ToList())
 		{
-			var shown = _pictures.Values.Select(kept => kept.View).ToHashSet();
-			foreach (CWikiMapView view in _rasters.Keys.Where(view => !shown.Contains(view)).ToList())
-			{
-				_rasters.Remove(view);
-				_edges.Remove(view);
-			}
+			_rasters.Remove(view);
+			_edges.Remove(view);
+			_rasterAsked.Remove(view);
 		}
 	}
+
+	/// <summary>When each view's raster was last asked for, in ms: one asked for and never drawn is let go a while after.</summary>
+	private readonly Dictionary<CWikiMapView, ulong> _rasterAsked = new();
+
+	/// <summary>What a view's raster and edges hold, those of them cut: counted once a view against <see cref="KeptBytes"/>.</summary>
+	private long ViewBytes(CWikiMapView view) =>
+		(_rasters.TryGetValue(view, out Task<CWikiMapRaster>? raster) && raster.IsCompletedSuccessfully ? raster.Result.Bytes : 0)
+		+ (_edges.TryGetValue(view, out Task<CWikiVideoEdges>? edges) && edges.IsCompletedSuccessfully ? edges.Result.Bytes : 0);
 
 	public override void _ExitTree()
 	{
@@ -317,6 +333,7 @@ public sealed partial class CWikiMapRenderer : Node
 		_pictures.Clear();
 		_rasters.Clear();
 		_edges.Clear();
+		_rasterAsked.Clear();
 	}
 
 	/// <summary>The page of the marker under a point of a picture, in its pixels from its top left corner; none where none is.</summary>
@@ -337,6 +354,7 @@ public sealed partial class CWikiMapRenderer : Node
 	/// </summary>
 	private Task<CWikiMapRaster> Raster(CWikiMapView view)
 	{
+		_rasterAsked[view] = Time.GetTicksMsec();
 		if (!_rasters.TryGetValue(view, out Task<CWikiMapRaster>? raster))
 		{
 			CMap map = Map!;

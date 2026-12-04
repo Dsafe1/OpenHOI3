@@ -26,6 +26,9 @@ public sealed class CWikiMapRaster
 
 	public int Height => View.Height;
 
+	/// <summary>About how much memory it holds, in bytes: four a texel and four a province.</summary>
+	public long Bytes => Ids.LongLength * 4 + Provinces.Count * 4L;
+
 	private CWikiMapRaster(CWikiMapView view, int[] ids, IReadOnlyList<int> provinces)
 	{
 		View = view;

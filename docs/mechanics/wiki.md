@@ -2396,7 +2396,10 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   (`CWikiMapRenderer.Keep`, told by the window each frame which page it shows and which its tabs hold); **a page left**
   - another page in its tab, its tab closed - **lets its pictures go**; the pages of the other tabs, and the shown one
   while the window is shut, keep theirs within **256 MB** (`KeptBytes`, each picture's size as its picture, depth and
-  lookups, and its meshes while it holds them), the most lately shown first. A picture of no page - a card's, a note's
+  lookups, and its meshes while it holds them; and with the first of them to show a view, that view's raster and edges -
+  four bytes a texel, 28 MB for a world war's 3240 by 2160 - counted once however many pictures share it, and not at all
+  where the page shown or a loose picture keeps the view anyway, as from 4 December 2026, when ten tabs of world wars
+  held some 280 MB of rasters the bound did not see), the most lately shown first. A picture of no page - a card's, a note's
   preview - is let go ten seconds after it was last shown, as before.
 - **Stripped once drawn** (4 December 2026): two seconds after a picture through the surface was last drawn, its meshes
   and materials are let go (`CMapMirror.Strip`) and its wash's picture with them, its own picture, lookups and view kept -
@@ -2407,7 +2410,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
 - **The province raster** a view is cut to (`CWikiMapRaster`, for the flat pictures, the wash and the lines) **is cut
   once a view**, not once a scene - a war's infobox and its fronts are two scenes of one view - **on a thread of its
   own**, from the map alone, which never changes, as is the edges' list after it; a picture that needs them waits,
-  shown empty or as it was, until they are cut, and they are let go once no picture shows the view. The provinces in it
+  shown empty or as it was, until they are cut, and they are let go as the last picture showing the view goes - or, for
+  a view asked for whose picture was never made, ten seconds after it was last asked for. The provinces in it
   are marked by id in an array rather than kept in a sorted set: a world's seven million texels took the set a third of a
   second.
 - **The surface's uniforms** are read once a shader (`CMapSurface.MirrorUniforms`), and the view's camera, the lookups'
