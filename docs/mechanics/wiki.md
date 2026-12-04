@@ -581,8 +581,13 @@ the heading's words again), its heading still opening and shutting it; a timelin
   2026-12-04 those counts could come out short; where it first and last fought; a fleet's home ports, the three land provinces it lay in longest, a week at least each), and a division's
   provinces taken (below). A fleet's ships as a table - each stay in it, when it joined and how it left (to which
   fleet, or sunk). A division's brigades or a wing's groups as a table where they changed after it was made - each stay
-  of a day or more, when it joined and where it left for; the record keeps no brigade's loss, so one gone with its unit
-  has no end. The units ever under it as a table, each stay of a week or more with its dates, a unit back within a week
+  of a day or more, when it joined and where it left for, or when it left the game and why ("Shattered, 2 Mar 1940",
+  "Taken out to be rebuilt as another type, ...") from `brigade_removed` (`CWikiBrigadeEnd`, 2026-12-04; until then the
+  record kept no brigade's end, and one gone with its unit had none). A stay with no end recorded is still in the unit
+  only where that is known: begun after brigades' ends were kept (from the first row of `brigade_removed`, or the first
+  month `country_reinforced` wrote, which began together), or shown in the unit since by the whole record or by the
+  game now; otherwise, and for a brigade of a unit gone with no end of its own - a game recorded before - "Not
+  recorded", never a dash that would say it served on. The units ever under it as a table, each stay of a week or more with its dates, a unit back within a week
   one stay - the AI moves units in and out from day to day (`CWikiUnitPage.Subordinates`; until 3 December 2026 every
   stay a row, 74,569 under the O.K.H. of the BlackICE game of 1936-1948, 1,517 now) - a unit that never held anything
   left out (*Categories* above). Its battles in one sortable table, the latest first (until 2026-12-03 the first first; the maintainer's) - dates, side,
@@ -859,7 +864,10 @@ the heading's words again), its heading still opening and shutting it; a timelin
     reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
     that reached 5% in some month; losses by cause, and under the table a Nightingale rose of them, a rose a year and a
     wedge a month, for a country that lost men in two months or more (`CWikiLossRose`, 2026-12-04, section 5b);
-    casualties by war, only for two wars or more. The lead's industry and army each end in a sparkline of the months'
+    **losses and replacements**, a line chart of the men its divisions lost each month against the men put back into
+    them, its **crossover** marked where it has one (`CWikiCrossover`, 2026-12-04, section 5b) - and where it lost men
+    in a record that kept no replacements, a line saying they are not recorded; casualties by war, only for two wars or
+    more. The lead's industry and army each end in a sparkline of the months'
     figures and today's (2026-12-04).
   - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
     flag; where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
@@ -2419,7 +2427,7 @@ measures text: words are placed by an anchor, and room for them judged by an est
   Poland and allies: 30"), or the words a page gives (`Tips`). **Spans** shade days behind the plot - a battle from its
   first day to its last - with a darker rail along the foot that answers with the battle and opens its page. **Marks**
   are days: a dashed line down the plot and a symbol above it (`EWikiMarkSymbol`: a triangle a pocket, a ring a
-  surrender, a square a war), its short label where it runs into no other label or symbol; a mark's region lies over
+  surrender, a square a war, a diamond a crossover), its short label where it runs into no other label or symbol; a mark's region lies over
   the columns (`CWikiChartDrawing.Over`).
 - **Bars** - cricket's Manhattan and worm, for two sides: on the upper panel a bar a span of `BinDays` days, the first
   side's figure up from the middle and the second's down, the scale the larger side's; on the lower, the first side's
@@ -2451,7 +2459,8 @@ its own and says what it is on hover. Find, a cell's sort and the text dump read
 **What the pages draw with it** (section 4 has each page): a war's **shape** - its high-water mark, the lead in ground
 taken, its largest swing, and the Manhattan and worm with its pockets and surrenders marked - and its **calendar**
 (`CWikiWarShape`); battles **shaded** on a campaign's men in the field and a unit's strength; a country's losses as a
-**rose** (`CWikiLossRose`) and its industry and army as **sparklines** in its lead; the world's industry as a **river of
+**rose** (`CWikiLossRose`), its losses against its replacements with its **crossover** marked (`CWikiCrossover`), and
+its industry and army as **sparklines** in its lead; the world's industry as a **river of
 nations** on the list of countries (`CWikiIndustryRiver`); where a country's divisions went as a **flow** on its order
 of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
 
@@ -2475,6 +2484,18 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
 - *A rose's month* - the record's `losses` rows of the country's divisions whose month it closes, by cause, a point of
   strength a hundred men, each month's figure rounded down once. The table above it rounds its totals once over the
   whole service, so twelve months' figures may add to a few men fewer.
+- *Losses and replacements* (`CWikiCrossover`, 2026-12-04) - a month's lost the rose's, every cause; its replaced the
+  country's `country_reinforced` row for its divisions (kind 4) whose month it closes: strength regained by
+  reinforcement and strength delivered new, each a point a hundred men rounded down once, the two added - a point's
+  words give both parts. Only months the record kept replacements in are drawn, from the first in which the country
+  lost or put back anything; a month recorded with no row of the country's is nought. Reinforcement is the paying
+  country's, so a lender's divisions lent abroad are on its side of the line and their losses on the borrower's.
+- *A crossover* - the first month of the last run of months, reaching the last month recorded, in each of which the
+  men lost were more than the men put back, where a month before the run was not so and the run is **three months or
+  more** (`LeastRun`): a diamond mark at its month, the run shaded, its words "From March 1942 its divisions lost more
+  men than were put back into them, every month to December 1944". A country losing more from its first month has
+  none - there was nothing to cross - nor one whose last month put back as many as it lost. Before 4 December 2026 the
+  record kept no replacements, and the chart was left out.
 - *A stream's month* - `country_month`'s industrial capacity on the first of the month, whole IC; the river's "Other
   countries" the sum of the rest.
 - *A sparkline's last point* - the figure the sentence states: the country page's appends today's IC and men to the
@@ -2484,9 +2505,6 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
 - **Capitals on the bars.** A capital that fell would be a mark, but the record does not keep where a country's capital
   was over time (`capital_moved`, a table not yet kept); today's capital would mark the wrong province for a
   country that moved it. Exact or left out.
-- **A country's crossover** - the month from which it lost more men than it raised in every month after. The record keeps
-  losses a month, not the men sent as replacements or put into new brigades: it needs a `country_reinforced` table
-  (per country and month, replacements and new brigades' men), which reads the game's reinforcement pass. Not built.
 - **Acts** - the playthrough cut at war starts, surrenders and long lulls. Every cut is exact, but the acts made of
   them read as a list of the course timeline's own entries; left for a page that has more to say of each.
 - **Minard's march** needs the map: a band as wide as a formation's men along its headquarters' road, on the map scene

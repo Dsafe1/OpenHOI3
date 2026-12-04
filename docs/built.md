@@ -320,7 +320,12 @@ history: `git show 257ed568:CLAUDE.md`.
   letterboxed on the world's rows (`CWikiVideoArea.Bands`) - `video.md`, section 1; and the open window making no new
   arrays a frame - ImGui's staging kept and grown, a chart's shapes kept and one out of sight not painted - `wiki.md`,
   section 5, *What the open window costs a frame*; and a paper's capital ships those their unit files mark `capital`,
-  not those whose key holds a word - `wiki.md`, section 4.2
+  not those whose key holds a word - `wiki.md`, section 4.2; two tables in the record before the final game - a
+  country's month of replacements, strength brought back, the manpower it took and strength delivered new, by kind of
+  unit (`country_reinforced`, its tally in the save), and every brigade's end with why (`brigade_removed`, told where a
+  brigade leaves) - `playthrough.md`, sections 2, 3 and 5; on them a country's losses against its replacements with its
+  crossover month (`CWikiCrossover`) and a brigade's end in its unit's table (`CWikiBrigadeEnd`), "not recorded" in an
+  older game - `wiki.md`, sections 4 and 5b
 
 ## The diary
 

@@ -79,12 +79,29 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   and its home front - national unity, dissent, war exhaustion, neutrality as it is and as threat leaves it, the threat
   it feels from the country it fears most (`MostThreatening`) and that country, the most threat any country feels from
   it, its officer ratio and its IC's six shares - and each party's popularity (`party_month`, a party of none no row);
-  every theatre's fronts with the enemy each faces and their provinces; and the month's strength lost, by unit and cause.
+  every theatre's fronts with the enemy each faces and their provinces; the month's strength lost, by unit and cause;
+  and the month's replacements, by country and kind of unit (`country_reinforced`, below).
 - **Where the game tells it**, because reading once an hour cannot see it:
   - a unit taken out of the game, and **why** - every caller of `CCombatRetreat.RemoveFromGame` and
     `CPendingUnitRemovals` passes an `EUnitRemoval` (merged, disbanded, no retreat, shattered, sunk, passenger lost, cut
     off, landless, base lost, air unit lost away from base, annexed, exiled, rebels gone, script); a unit the record
-    never saw - made and removed within one hour, a convoy's fleet for a raid - is passed over;
+    never saw - made and removed within one hour, a convoy's fleet for a raid - is passed over. **Its brigades go with
+    it** (`brigade_removed`, from 2026-12-04), each with the unit's reason - a fleet's ships but, which the game puts on
+    the list of the sunk and `ship_sunk` tells;
+  - **a brigade taken out of a unit that stays** (`CPlaythrough.BrigadeRemoved`, from 2026-12-04): a script's
+    `remove_brigade` (script - a ship so taken goes on the sunk list, as above), an upgrade order taking it out to be
+    built again as another type (`CUpgradeRegimentCommand`; upgraded, a reason of `brigade_removed` alone), a passenger
+    losing its first brigade at sea to an overloaded fleet (`CTransport.CheckOverload`; passenger lost). A brigade the
+    last look saw, in no unit at the next and told nowhere, is told then as gone unexplained (reason 0), by its id - a
+    ship sunk since but, `ship_sunk`'s. A brigade made and gone within one hour is passed over, as a unit is;
+  - **a country's replacements** (`country_reinforced`, from 2026-12-04): the reinforcement pass, once a unit's
+    brigades have been brought back for the day (`CReinforcement.Run` spending, never its count of the need - which a
+    loaded game's entry runs, `CProduction.RunNeedsAtLoad`, setting the game's own figure of the day to nought), tells
+    the strength they gained and the manpower it took - the game's `ReinforcementManpowerUsed`, unit by unit; and a
+    production line delivering a unit (`CBuildQueue`, as `produced`) tells its brigades' strength, but not a line that
+    builds a brigade again as another type, the brigade it replaces having left with nothing lost. Summed by the paying
+    country and the kind of unit (`EUnitKind`) - a unit lent to another country is reinforced by its lender, and
+    counted for it - until the month's turn, with `losses`;
   - **strength lost and why** - `CStrengthTrace.Lost` where strength is taken off a brigade, ship or air wing: a battle's
     settling, a bombing's, a nuclear bomb's, passengers of a hit transport, the day's attrition and rotation, a shattered
     retreat (`ELossCause`); summed per unit, cause and month, as one row a loss would be some 12 million rows in 1936-1944;
@@ -170,6 +187,13 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
 - **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
   unseen, and were written on (2026-12-02).
+- **A month's replacements** (`country_reinforced`, 2026-12-04): written at the month's turn as `losses` is, so a row is
+  the month before's - the day's passes of the hour the month turns in among them, as that hour's losses are. Every
+  country in the game's order, a row for each kind of unit it put anything into, and a row for its divisions, noughts
+  where nothing, for every country holding land: a month recorded always has rows, and a country with none in it put
+  nothing back. **A month the tally began part way through writes nothing**: a save with no record's block, or one
+  written before the table was kept (no `reinforced=yes`), loaded within a month - the Wiki reads that month as not
+  recorded rather than as a part of one. The tally and whether its month is whole are in the save (section 5).
 
 ## 3. The tables
 
@@ -233,6 +257,8 @@ stockpile's goods are whole units.
 | `battle_tactic` | `*battle side $tactic at round first countered skill` | each side's tactic as picked, where both sides picked: at the start of each day of fighting, and where a pick in between gave a side another; at: the hour; round: the battle's rounds by then; first 1 where that side picked first (its leader the less skilled, the attacker of two alike); countered 1 where the other side's tactic counters it, so that it adds nothing; skill: its highest ranked leader's. From 2026-12-04 |
 | `battle_day` | `*battle side at round front reserves strength organisation brigades` | each side at the start of each day of fighting (rounds 0, 24, 48...) and at the battle's end: its units on the front and in reserve, its brigades' strength and organisation summed in thousandths, its brigades. From 2026-12-04 |
 | `produced` | `*$country $type *unit *brigade` | a brigade, ship or air group a production line delivered to its country's deployment queue (`CBuildQueue`, as it delivers a unit - `CPlaythrough.Produced`), a row each, by type: what a country built, told apart from what came into service by an event or stood at the start. From 2026-12-04 |
+| `country_reinforced` | `*$country kind strength manpower delivered` | a month's replacements (section 2), by the paying country and the kind of unit (`EUnitKind`: 4 divisions, 5 fleets, 6 air units, 0-3 headquarters): strength brought back by reinforcement and the manpower it took, in thousandths (manpower's thousandths are men), and the strength of the units production delivered, a line building a brigade again as another type left out. Written at the month's turn, a row the month before's; a divisions' row of noughts for a country holding land that put nothing back. Strength in the unit `losses` is in, so that the two set beside each other say whether a country kept up. From 2026-12-04 |
+| `brigade_removed` | `*brigade unit reason` | a brigade, ship or air wing leaving the game (section 2): the unit it was in, and why (`EUnitRemoval`: its unit's reason where it went with its unit; script, upgraded or passenger lost where it went alone; 0 told nowhere). A ship on the list of the sunk has none - `ship_sunk` tells it. From 2026-12-04 |
 
 ## 4. In memory
 
@@ -277,6 +303,8 @@ openhoi_playthrough=
 	open_battle_analysis={ b={ battle=<battle> fire={ <12 figures a side, battle_fire's, in millionths of a shot and ten-thousandths of a hit> }
 		factors={ <side> "<key>" <unit-hours> <figure> <attack> <defence> ... } tactics={ <side> "<tactic>" <at> <round> <first> <countered> <skill> ... }
 		days={ <side> <at> <round> <front> <reserves> <strength> <organisation> <brigades> ... } } ... }
+	reinforced=yes   (partial: the month being tallied began before the tally did; none in a save from before 2026-12-04)
+	open_reinforced={ "<country>" <kind> <strength> <manpower> <delivered> ... }   (where there are any)
 	next_pocket=4
 	open_pockets={ p={ number=<pocket> country="<tag>" started=<hour> men=... encircler="<tag>" war=... named=<province>
 		first_provinces=... first_divisions=... first_men=... by_sea=yes provinces={ ... } units={ ... }
@@ -295,6 +323,7 @@ openhoi_playthrough=
 		war={ <war> <ended> <attackers> "<tag>" ... }
 		sunk=<ships sunk unseen>
 		missions={ <unit> <order> <province> ... }
+		removed_brigades_told={ <brigade> ... }
 	}
 }
 ```
@@ -326,7 +355,10 @@ openhoi_playthrough=
   2026-12-04, marked `land_dealt=yes` - a save from before has none: such a battle saved writes what was dealt after the
   load alone, but a land battle the game's own count, as before; section 7), and the ships each unit's fire has hit in
   each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`, from 2026-12-04), so that a ship hit before the
-  save and again after is told no second time, the month's losses not yet written, and **the
+  save and again after is told no second time, the month's losses not yet written, the month's replacements not yet
+  written (`OpenReinforced`; `open_reinforced`, from 2026-12-04) with whether the month is tallied whole
+  (`reinforced=yes`, or `partial` - section 2; a save without it reads as partial), so that a month saved half way
+  writes the whole of it at its turn after a load, and **the
   open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
   last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
@@ -341,7 +373,8 @@ openhoi_playthrough=
   whose leaving was told as they left, not to be told again as gone unexplained; the brigades it did not see, and each
   brigade's unit where it is in another or gone; how many wars it knew, where some were begun since, and a known war's
   sides and end as it saw them where they are other; how many ships were sunk since; and each air unit's and fleet's
-  order as it saw it, where it is other now (`missions`, from 2026-12-03). Set back over the baseline the
+  order as it saw it, where it is other now (`missions`, from 2026-12-03); and the brigades whose leaving was told as
+  they left (`removed_brigades_told`, from 2026-12-04), not to be told again as gone unexplained. Set back over the baseline the
   loaded game makes as the record starts, so that a war declared, a unit renamed, deployed, moved, attached or given a
   leader, or a fleet disbanded while paused and saved is told at the next hour after the load as without it - by a
   client that joined from the host's save as by the host. Written only where there is any: a save made on the hour has
@@ -379,7 +412,8 @@ every read of the game (`modwindows.md`):
   `name`, which the record does not keep: the engine answers it from the war itself, as the Wiki's war page names it -
   the history's name, or a declaration's written out in the localisation played; nil for no such war. Like every read
   here it is answered while the page collects, and nil as the page draws: a page that shows it keeps it from collecting),
-  `Country(tag, from, to)` (with its parties' months, its surrenders, the provinces it gained and lost),
+  `Country(tag, from, to)` (with its parties' months, its surrenders, the provinces it gained and lost, and its
+  months of replacements, `reinforced`); a brigade's end is `Brigade(id).removed`,
   `Province(p, from, to)` (with its owners), `Minister(id)`.
 
 ## 7. What it does not record, and why
@@ -412,6 +446,14 @@ every read of the game (`modwindows.md`):
   its battles' (`battle_ended.war`), its attrition its countries' over its dates.
 - **Men** are a strength point's hundred, the game's own rule for every kind of brigade (`CCombatDamage.MenPerStrength`);
   an air wing's strength and a ship are not men. The manpower a country pays for a brigade is another figure.
+- **Replacements by unit, or by day**: `country_reinforced` sums a month's by country and kind of unit; a unit's own
+  months are its `unit_month` strengths and its `losses`. A unit lent to another country is reinforced and counted by its
+  lender, its losses by the country it serves. **The manpower paid to build a brigade** - taken as it is ordered,
+  given back if the line is cancelled, taken again for an upgrade - is not kept: `delivered` is the strength a line
+  delivered, the figure `losses` is in.
+- **A brigade's end before 2026-12-04**: a save recorded before has no `brigade_removed` rows; a brigade gone with its
+  unit then has only its unit's end, and one gone alone none. The Wiki says "not recorded" where it cannot tell
+  (`wiki.md`, section 4, *Unit*).
 
 ## 8. Checked
 
