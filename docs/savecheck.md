@@ -1022,6 +1022,19 @@ of Non-Aggression Between Germany and Soviet Union". A 1938 save of the base gam
 its standing pacts told at the load, its country pages "by 1 Jan 1938" where the game kept no date and a note from
 which day pacts are recorded, and Shanxi's war "Which war goals were enforced at its capitulations is not recorded".
 
+With the other record tables of that day beside these (`country_reinforced`, `brigade_removed`, `capital_moved`,
+`leader_country`, `technology_start`, all 63 tables together; 4 December): `headless <install> 1938 enhanced hash`,
+recorded and with `noplaythrough`, 730 of 730 midnights the same, and the same hashes as the runs above. `reload`
+now sets the whole record's block written by the game played straight on beside the one the loaded game writes, before
+either plays on, word for word, and names the keys it held; and `between` also has the United Kingdom embargo Germany,
+a law of Germany's changed and a German commander in service promoted while paused. `reload <install> 1936.3.1 3
+enhanced between`: the open hour 20 entries alike entry for entry - the embargo among them - and the block the same,
+250,662 characters, with `open_leaders`, `open_facts` and the open hour's `units`, `removed_told`, `brigades`, `wars`,
+`war`, `sunk`, `missions`, `removed_brigades_told` and `pacts` in it (`open_leader_countries` none: no order changes a
+commander's country); 59 of 63 tables the same after the three hours, the four others parting with the games. A
+commander out of service promoted while paused is no test of it: the save keeps no rank for one, so the loaded game has
+him at nought again and the record, following the game, has nothing open for him.
+
 `OpenHOI3.SaveCheck video <install> <save.hoi3> [from=Y.M.D] [to=Y.M.D] [area=europe] [every=7] [fps=10] [frames=FOLDER] [mod=NAME]`
 walks a video of the war (`mechanics/video.md`) without the client: every so many days the provinces in view a side,
 the front's pairs and the armies written with their places, each caption as it comes, and the walk's time; `frames=`

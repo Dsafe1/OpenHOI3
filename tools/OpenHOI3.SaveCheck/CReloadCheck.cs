@@ -152,6 +152,32 @@ internal static class CReloadCheck
 					Console.WriteLine($"    after the load only: {entry}");
 				}
 			}
+			// The whole record's block - its tables and every key of its open part, the open hour's and the open day's among
+			// them - written by the game played straight on and by the one loaded, before either plays on: the same word for
+			// word, or the load lost or changed some of it, named by the first key that parts.
+			var writtenA = new CSaveTextWriter();
+			var writtenB = new CSaveTextWriter();
+			CSavePlaythrough.Write(writtenA, a);
+			CSavePlaythrough.Write(writtenB, b);
+			if (writtenA.Text == writtenB.Text)
+			{
+				// The open part's keys it holds, and the open hour's, to say what the comparison covered.
+				var keys = writtenA.Text.Split('\n').Select(line => line.Trim()).Where(line => line.Contains('='))
+					.Select(line => line[..line.IndexOf('=')]).Where(key => key.Length > 0 && key != "y" && key != "b" && key != "p").Distinct().ToList();
+				Console.WriteLine($"the record's block written by both: the same, word for word, {writtenA.Text.Length:N0} characters; its keys: {string.Join(" ", keys)}");
+			}
+			else
+			{
+				string[] linesA = writtenA.Text.Split('\n'), linesB = writtenB.Text.Split('\n');
+				int at = Enumerable.Range(0, Math.Min(linesA.Length, linesB.Length)).FirstOrDefault(i => linesA[i] != linesB[i], Math.Min(linesA.Length, linesB.Length));
+				string Line(string[] lines) => at < lines.Length ? lines[at].Trim() : "(none)";
+				static string Excerpt(string line) => line.Length <= 160 ? line : line[..160] + "...";
+				Console.WriteLine($"the record's block written by both: DIFFERENT at line {at}: straight on '{Excerpt(Line(linesA))}', after the load '{Excerpt(Line(linesB))}'");
+				// Both written out beside the save, to be set side by side.
+				File.WriteAllText(savePath + ".straight.txt", writtenA.Text);
+				File.WriteAllText(savePath + ".loaded.txt", writtenB.Text);
+				Console.WriteLine($"  both written to {savePath}.straight.txt and .loaded.txt");
+			}
 			// The damage dealt and the bombs of the battles of other kinds than land being fought, as the save kept them.
 			List<string> dealtA = OpenDealtEntries(a), dealtB = OpenDealtEntries(b);
 			Console.WriteLine(dealtA.SequenceEqual(dealtB)
@@ -308,6 +334,27 @@ internal static class CReloadCheck
 		{
 			commands.Add(new OpenHOI3.Sim.Commands.CSetUnitOrderCommand(wing.Owner, wing.Id, OpenHOI3.Sim.Units.EUnitOrder.AirSuperiority, wing.Location));
 		}
+		// A pact made while paused, which the next hour's look tells (pact): the United Kingdom's embargo on Germany.
+		commands.Add(new OpenHOI3.Sim.Commands.COfferCommand(new OpenHOI3.Sim.Agreements.COffer(OpenHOI3.Sim.Agreements.EOfferKind.Embargo,
+			new CCountryTag("ENG"), new CCountryTag("GER"), OpenHOI3.Sim.Agreements.EOfferStage.Proposed, true, state.TotalHours)));
+		// A law and a commander's rank changed while paused, which the next day's turn tells (the open day).
+		if (state.Country(new CCountryTag("GER")) is { } germany)
+		{
+			foreach (OpenHOI3.Sim.Countries.CLawGroup group in state.LawGroups)
+			{
+				if (germany.Laws.TryGetValue(group.Name, out var held) && group.Laws.FirstOrDefault(law => law.Name != held.Name) is { } other)
+				{
+					commands.Add(new OpenHOI3.Sim.Commands.CChangeLawCommand(germany.Tag, other.Name, group.Name, payCost: false, postMessage: false));
+					break;
+				}
+			}
+			// One in service: a leader out of service keeps no rank in a save.
+			if (germany.ActiveLeaders.OrderBy(leader => leader.Id)
+				.FirstOrDefault(leader => new OpenHOI3.Sim.Commands.CPromoteLeaderCommand(leader.Id, false).MayExecute(state)) is { } general)
+			{
+				commands.Add(new OpenHOI3.Sim.Commands.CPromoteLeaderCommand(general.Id, false));
+			}
+		}
 		foreach (OpenHOI3.Sim.Commands.CCommand command in commands)
 		{
 			bool may = command.MayExecute(state);
@@ -342,6 +389,8 @@ internal static class CReloadCheck
 		entries.AddRange(open.WarSides.Select(w => $"war {w.War}{(w.Ended ? ", over" : "")}: attackers {string.Join(" ", w.Attackers)}; defenders {string.Join(" ", w.Defenders)}"));
 		entries.Add($"ships sunk unseen {open.UnseenSunk}");
 		entries.AddRange(open.Missions.Select(m => $"unit {m.Unit}'s order {(OpenHOI3.Sim.Units.EUnitOrder)m.Order} at {m.Province}"));
+		entries.AddRange(open.RemovedBrigadesTold.Select(brigade => $"brigade told gone {brigade}"));
+		entries.AddRange(open.Pacts.Select(p => $"pact {p.Kind} {p.Country} {p.Other}: {(p.Seen ? "seen, gone now" : "unseen")}, since {p.Since}"));
 		return entries;
 	}
 
