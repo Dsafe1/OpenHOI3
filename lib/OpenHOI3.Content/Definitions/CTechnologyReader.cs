@@ -146,6 +146,10 @@ public static class CTechnologyReader
 		var adjusters = new HashSet<string>(CSubUnitTypeReader.Circumstances, StringComparer.OrdinalIgnoreCase);
 		adjusters.UnionWith(terrains ?? Array.Empty<string>());
 		var technologies = new List<CTechnology>();
+		// The folders' rules, read once: asked for each technology's block for a unit type, they were the file read again
+		// and parsed each time - some 5.7 s of a BlackICE game's making (performance.md, "Loading a save").
+		bool addsRepairCost = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.TechRepairCost);
+		bool cutToThree = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.UnitFigureDecimals);
 
 		// Each fault said once at its file and line, in the files' order (logs.md, section 4).
 		var reported = new HashSet<string>(StringComparer.Ordinal);
@@ -309,7 +313,7 @@ public static class CTechnologyReader
 				{
 					technology.UnitEffects[type.Key] = stats = new CSubUnitStats
 					{
-						AddsRepairCost = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.TechRepairCost),
+						AddsRepairCost = addsRepairCost,
 					};
 					type.Technologies.Add(technology);
 				}
@@ -317,7 +321,7 @@ public static class CTechnologyReader
 					other => Report(file, other.Line, $"{block.Key}: {entry.Key}: '{(other.IsBlock ? other.Key + " { }" : other.Key)}' " +
 						"is a key a technology gives a unit type that is not understood"),
 					(figure, text) => Report(file, figure.Line, $"{block.Key}: {text} is no number and was ignored"),
-					Rules.CRulesReader.Has(directories, Sim.Rules.EFix.UnitFigureDecimals));
+					cutToThree);
 			}
 
 			// Said, where it was passed over (clausewitz.md, section 3): a block that is no unit type, mission or block of a
