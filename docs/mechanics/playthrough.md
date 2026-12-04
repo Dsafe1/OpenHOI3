@@ -32,8 +32,15 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   brigade (made, moved to another unit); the battles being fought (a battle's start, with each side's
   strength, the first hour it is seen); the wars' sides (a war's start, a country joining or leaving, a war's end - one
   side empty); the ships sunk (`SunkShips`).
-- **At a day's turn**: every leader (rank, skill, traits gained, leaving service) and every country (ministers, laws,
-  technology levels, faction, overlord).
+- **At a day's turn**: every leader (rank, skill, traits gained, leaving service, his country - from 2026-12-04) and
+  every country (ministers, laws, technology levels, faction, overlord, and its capital - from 2026-12-04). A capital is
+  moved by the `capital` effect, by a country losing its own (`CActingCapital`, which declares another) and by a release
+  (`CRelease`, its first capital given back); the day's look catches every one of them, the row dated by the turn after
+  the move, as a law's or a minister's is - two moves in one day are one row, from the first capital to the last.
+- **As the record begins** (`TellStart`): where `capital_moved` holds nothing - a new game's first hour, or the first
+  load of a save from before it was kept - every country's capital as it stands, a row whose `from` and `to` are both it,
+  so that a page knows from which hour the table speaks for every capital; and where the whole record is empty, every
+  country's technology levels (`technology_start`), the head start already bought.
 - **Encirclements, at a day's turn** (`CPlaythroughPockets`): the supply network's region groups - the land a country
   and those fighting beside it hold in one piece (`supply.md`, section 3.1) - make a holder's land home where its group
   holds that holder's own acting capital; an ally's land beside it is not, so a colony joined for a while to an ally's
@@ -230,6 +237,7 @@ stockpile's goods are whole units.
 | `leader_skill` | `*leader from to` | |
 | `leader_trait` | `*leader $trait` | |
 | `leader_left` | `*leader *$country` | out of service: `kill_leader` |
+| `leader_country` | `*leader *$from *$to` | a commander's country changed, as the day turns. Nothing in the game moves one today - not an annexation, a release or an effect - so the table is empty; it keeps a page exact should anything come to. From 2026-12-04 |
 | `war_started` | `*war *$attacker *$defender` | a war's number: its place in `CGameState.Wars`, from 1, which it never leaves. No name: the war keeps its own in the save, and a declared war's is a key, two adjectives and an order the simulation cannot write out in any one language - a page asks the war (`CWarText.Name`; `War(n).name`, section 6). Until 2 December 2026 a `$name` column stood second, the war's debug string; dropped before the record was merged (below) |
 | `war_side` | `*war *$country attacking joined how *$by` | joined 1, left 0; how (`ESettlement`) and to whom it left, 0 for a joining and where not known |
 | `war_ended` | `*war how *$country *$by` | a side empty: how, the country whose leaving emptied it, and to whom - who annexed it, the other party of a peace |
@@ -239,10 +247,12 @@ stockpile's goods are whole units.
 | `party_month` | `*$country $party popularity` | each party's popularity a month, in thousandths of a point, by its ideology's name; none, no row |
 | `minister` | `*$country $post *minister from` | from: the minister the post was taken from, 0 for none - so that who held it as the record began is known. From 4 December 2026: an older save's rows read 0, not known |
 | `law` | `*$country $group $law $from` | from: the law it replaced, 0 for none. From 4 December 2026, an older save's 0 |
-| `technology` | `*$country $technology level` | |
+| `technology` | `*$country $technology level` | a level changed, as the day turns; a level only ever rises, and one raised two at once (a release raising a country to its oppressor's, an effect) is one row |
+| `technology_start` | `*$country $technology level` | every level above nought each country holds as the record begins, written only where the whole record is empty then (`TellStart`): what the `technology` rows are counted from, so that a country's levels at any hour - a formed country's at its forming too - are this and its rows. An older save's record, begun before, has none. From 2026-12-04 |
 | `faction` | `*$country $from $to` | |
 | `overlord` | `*$country *$from *$to` | |
 | `annexed` | `*$country *$by` | |
+| `capital_moved` | `*$country *from *to` | a country's declared capital (`CCountry.Capital`, not the acting one) changed, as the day turns: the provinces, 0 for none. The first rows, written as the record begins to keep it (section 2), have `from` and `to` alike: each capital as it stood then. From 2026-12-04 |
 | `event` | `*$country event *province` | |
 | `event_answer` | `*$country event option by` | the option chosen, by its place in the event's list, as the answer is executed - a person's, the AI's, or one made when time ran out; by: who (`EEventAnswerer`) - 1 the AI (a country nobody plays, a headless game's stand-in, or a person's whose windows are not shown), 2 a person by the window, 3 time ran out; read from the game as the answer runs, before the event leaves the open ones: open for a person, his; open for a stand-in, the AI's; not open, for a country a person plays whose windows are shown, time ran out (the hourly pass takes it off as it answers); else the AI's. From 4 December 2026 - an older save's answers read 0, not known |
 | `decision` | `*$country $decision` | |
@@ -359,8 +369,9 @@ openhoi_playthrough=
   written (`OpenReinforced`; `open_reinforced`, from 2026-12-04) with whether the month is tallied whole
   (`reinforced=yes`, or `partial` - section 2; a save without it reads as partial), so that a month saved half way
   writes the whole of it at its turn after a load, and **the
-  open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord - as the
-  last day's turn saw it, where the game now holds another, so that a minister changed or a faction joined in the
+  open day** (`OpenDay`): each leader and each country's fact - minister, law, technology, faction, overlord, capital
+  (from 2026-12-04, its key ` capital`) - as the last day's turn saw it, and each commander's country
+  (`OpenLeaderCountries`; `open_leader_countries`, from 2026-12-04), where the game now holds another, so that a minister changed or a faction joined in the
   morning of a day saved at noon is still told at its midnight after a load; and the encirclements being followed with
   the land that was home at the last look, so that a pocket keeps its number and a new one is still known as cut out
   of a home after a load - each with its land as it formed and at its largest (section 2), which a save made before 2
@@ -647,6 +658,9 @@ every read of the game (`modwindows.md`):
 ## Not established
 
 - Whether a lobby rule turns it off, as the statistics record's does.
+- The hour within its day a capital moved, and a capital moved and moved back the same day: the day's look keeps the
+  capital at each turn alone (`capital_moved`, section 2). A record begun before the table keeps capitals from its first
+  load in a build that has it; before that hour no page knows a country's capital.
 - Which pages a mod will want, and so which tables to keep, drop or make smaller - the point of building the pages first.
 - The moves' size: kept as each unit's path of neighbours, a measurement packed them 71% smaller; not done yet. They
   are half the record of a 1945 save.

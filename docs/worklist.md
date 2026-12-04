@@ -2357,10 +2357,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   has what an exact telling needs, `unit_owner` and `battle_unit.owner`; the record book keeps one row a unit, so
   crediting each owner its part means splitting every unit's bouts by owner across the boards, the country records, the
   rivalries and the unit page. To be taken up on its own.
-- **A past page of the Wiki shows today's capital** (2026-12-04, `wiki.md`, section 9, *Not established*): a country's
-  infobox row, its lead's "governed from" and its paper's masthead as of a past day name its capital now, and a capital
-  story's capitals are today's - the record keeps no change of capital (`capital_moved`, not kept) and a save keeps no
-  capital declared in play. A table of capitals moved would make them exact.
+- **A war's "Peace of X" is named after the gainer's capital now** (2026-12-04): the record keeps capitals moved from
+  4 December (`capital_moved`, `playthrough.md`, section 3), so the name could take the capital at the war's end, as a
+  battle's Fall counts a capital as the battle began (`CWikiCapitals`). Left while a war's end and its peace terms are
+  added to the record beside it; a name, judged by today's capitals as the battles' names are.
 - **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
   `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
   borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302

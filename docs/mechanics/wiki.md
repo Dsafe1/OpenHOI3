@@ -122,7 +122,9 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   land battle, where the record says more:
   - **Liberation of X**: the province passed during the battle or two days after to a country with a core there, from
     one without, and has victory points;
-  - **Fall of X**: the attackers won and took it, and it is a capital or holds 10 victory points or more;
+  - **Fall of X**: the attackers won and took it, and it is a capital - today's, the first declared in play, or, where
+    the record kept capitals (`capital_moved`, from 4 December 2026), one as the battle began (`CWikiCapitals.WasCapital`)
+    - or holds 10 victory points or more;
   - **Siege of X**: a city assaulted over 14 days or more in three engagements or more, the first camp attacking in
     three of four - its days as its dates give them, as every page counts a battle's ("1–14 March" is 14). Until
     2026-12-02 they were whole days of hours, rounded down, so a battle a page said lasted 14 or 15 days could miss the
@@ -436,9 +438,11 @@ the heading's words again), its heading still opening and shutting it; a timelin
   first change and after its last (one that came back left out), with the most valuable gained and lost by victory
   points. A province counts where a country of the war lost it while in it to another of its countries, or to a
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
-  navy who led most battles - his country, service, battles led, won–lost; his country's flag the owner of most of the
-  units he led in the war's battles (`battle_unit`'s leader), else his country in the game, not his side's leader's,
-  which read as his own ("Infante | [GER]") until 4 December 2026 - and under *In the air* each side's three of the air
+  navy who led most battles - his country, service, battles led, won–lost; his country's flag his own country as he last
+  led in the war (`CWikiAsOf.LeaderCountryAt`: the record's `leader_country` by then, else his country in the game), as
+  his page and the records flag him - not the owner of the units he led, which flagged Ruoff and von Kempski, German
+  commanders of divisions lent to Italy, "[ITA]" on the base game's 1939 war until 4 December 2026, nor his side's
+  leader's ("Infante | [GER]" before that); the units' owner only for a commander the game no longer holds - and under *In the air* each side's three of the air
   force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
   airmen alone, "157 battles, 0–0" (until 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, as the list
   of two countries' battles was reachable only by typing its address): the lists of battles between the
@@ -779,7 +783,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
     of 1936, its rebels "cut off from their homeland by ." beside an empty "Encircled by:"; it has nine.
   - **No infobox row is drawn empty**, on any page: one whose value says nothing - a country the record could not
     name - is left out (`CWiki.Page`).
-- **Country**: a large flag; capital (none - the rebels: no row, and the lead names none), its fate where it holds no
+- **Country**: a large flag; capital - as of a past day the one it had then (`CWikiCapitals`), "Not recorded" where the
+  record does not know (none - the rebels: no row, and the lead names none), its fate where it holds no
   land, government (its type), head of state, head of government, alliance (none: no
   row), IC today, army now (the record's last month; no row before a month is counted or with none), its order of
   battle (its divisions now, else its units, else "Former units" - a link to its page; no row for a country that has
@@ -842,11 +847,12 @@ the heading's words again), its heading still opening and shutting it; a timelin
     `allow = { has_country_flag = impossible }`) and handed out by events, so a BlackICE game of a few days has no
     research to tell. Only its own levels (*A country's life*, section 4 below): not those a country formed in play was
     formed with, nor those the game went on researching for it once annexed. **First in the world** (`CWikiFirsts`): of
-    a technology and level, the first own row of a level **no country held as the record began**. The record has no row
-    of a level held at the start, so what each country that held land then had is read from its first row of the
-    technology after the first day - the level before it - else its last of the first day, which the head start fills,
-    else its level as it stands for a technology it never changed. A level a country gained two at a time would be read
-    as held from the start one too high, and lose a first it had - a claim left out, never one made wrongly. Until 4
+    a technology and level, the first own row of a level **no country held as the record began**: what each country that
+    held land then had is the record's `technology_start` (from 4 December 2026), raised by its rows of the first day,
+    which the head start fills. A record begun before that table has no row of a level held at the start, so there it is
+    read from a country's first row of the technology after the first day - the level before it - else its last of the
+    first day, else its level as it stands for a technology it never changed; a level a country gained two at a time is
+    then read as held from the start one too high, and loses a first it had - a claim left out, never one made wrongly. Until 4
     December 2026 the first row the record held was the first in the world: Slovakia "the first in the world to
     research" 31 levels on its forming day - Destroyer 1, Battleship Construction 1 - that the powers had held since 1936,
     and Germany 62 levels in 1936-1938 where 24 stand.
@@ -1294,19 +1300,28 @@ figure is exact for what its words say, and the rule behind it is a note under i
   - A **cabinet's**: the cabinets before and after it, "Government of Germany" and its term.
 - **A country's life** (`CWikiLifetime`, 4 December 2026): the one rule every page that tells a country's laws, posts or
   research asks. A country stood from the start, or from its **forming in play** (`CWikiRecord.Formed`), to its
-  **annexation** - its last `annexed` row, where no land came to it after (a country formed again stands). The record
-  sets a country's laws, posts and technologies beside the day before only as a day turns (`LookAtCountries`), so the
-  first look at or after a forming writes what the country was formed with - Slovakia's four laws, five ministers and
-  176 technology levels on 27 March 1939, its forming the evening before - and that look is its **starting state**: not
-  adoptions, appointments or research (`CWikiLifetime.Own`; `AtForming`). And the game goes on changing laws, choosing
+  **annexation** - its first `annexed` row with no land coming to it after (a country formed again stands; one annexed
+  again while it held nothing ended at the first: BlackICE's Abyssinia, annexed on 27 June 1936 and again on 17 July, was
+  until 4 December 2026 told standing to the second, "adopting" four laws the day after its end; `CWikiLifetime.EndRow`
+  is the row the country's page, the list of countries and the paper's last issue tell). The record
+  sets a country's laws, posts, technologies and capital beside the day before only as a day turns (`LookAtCountries`),
+  so the first look after a forming writes what the country was formed with - for a forming in a day's first hour, that
+  hour's own look where it wrote any of the country's laws, posts, levels or capital (a forming in the hour's passes),
+  else the next midnight's: an event's answer is a command drained after the hour's look, so Lebanon, formed by "The
+  Independence Of Lebanon" at midnight on 8 November 1943 in BlackICE's game, was written with what it was formed with on
+  the 9th, and until 4 December 2026 told 374 levels "researched" in 1943, Basic Mobilisation, a law it never held, and
+  a one-day first cabinet of the tag's old ministers (`CWikiLifetime.Look`). Slovakia's
+  look wrote four laws, five ministers and 176 technology levels on 27 March 1939, its forming the evening before. That
+  look is a formed country's **starting state**: not adoptions, appointments or research (`CWikiLifetime.Own`; `AtForming`). And the game goes on changing laws, choosing
   ministers and researching for a country annexed - Poland "adopted" four laws the day after its annexation and
   researched into 1940 - none of which is its own. So the Laws table and the race (`CWikiLaws.Spans`: a formed
   country's first law is the one it was formed with, held from its forming, nothing before it), the History's laws and
   appointments, the Research, the firsts in the world, a cabinet's changes and laws, and the paper's *At home* read only
   a country's own rows; and a post's first holder for a country formed in play is the one it was formed with, from its
   forming (until 4 December 2026 the tag's default held it for the hours between). **A puppet made** is dated by its
-  making (`CWikiPuppets`): the `overlord` row is written as the next day turns, so where the day before it holds the
-  making's own row - its country leaving a war as a puppet (`war_side`, `how`) or given land as one (`province_owner`) -
+  making (`CWikiPuppets`): the `overlord` row is written as the next day turns, so where the day before it - its first
+  hour too, as a making by an event's answer at midnight is written that midnight and its overlord's row at the next -
+  holds the making's own row - its country leaving a war as a puppet (`war_side`, `how`) or given land as one (`province_owner`) -
   the country's History and the papers take that hour, the day the war's page tells (Siam, made Japan's puppet on 9 March
   1940, until then "10 March" on its page and in the papers).
 - **Offices** (`CWikiOffices`, `CWikiOfficePage`), `wiki://office/GER-armament_minister`, "Armament Minister of Germany":
@@ -1410,7 +1425,9 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   "No. 1 · 7–11 March 1940"), not before; the latest the last dated by today; a country annexed and gone has its last
   issue the one covering its annexation; one never formed, and the rebels, have none.
 - **Masthead**: "The Berlin Chronicle" - the capital's province name as the game gives it (`WIKI_PAPER_MASTHEAD`), the
-  country's adjective for one with no capital; a mod may give a paper its own name by `WIKI_PAPER_MASTHEAD_<TAG>`. Under
+  capital as of the issue's last hour (`CWikiCapitals.At`, from the record's `capital_moved`: "The Vichy Chronicle" once
+  France's capital moved), the country's adjective for one with no capital; a name, so for an issue of a day the record
+  does not know the capital for - one before it kept capitals - today's capital, as a battle's name is judged by today's; a mod may give a paper its own name by `WIKI_PAPER_MASTHEAD_<TAG>`. Under
   it: the country, "No. 210", the week's days; then a line to the previous, next, latest and first issues. The country's
   page has a **Newspaper** row in its infobox, a link to the latest.
 - **Layout**: the main page's two columns of boxes. *Front page* (left): the lead under a headline in a section
@@ -1468,8 +1485,9 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   translation to reword. Nationalities are the countries' `_ADJ` only, never made into a plural noun ("Polish troops",
   never "Poles"); counts to ten in words, in a headline capitalised ("Three"); a battle's length its days as its dates
   give them ("after a battle of nine days", "a siege of 16 days"); a commander is the one the winning camp was led by
-  most often in it, of the army; "the Polish capital" only where the place is a losing country's capital or original
-  capital now, as the Wiki's names judge a Fall; a share occupied at a surrender to a tenth of a per cent, as the record
+  most often in it, of the army; "the Polish capital" only where the place was a losing country's capital as the battle
+  began, by the record (`CWikiCapitals.At`) - none said where the record does not know; a dateline's place a country's
+  capital at the story's hour, by the same rule, none where not known; a share occupied at a surrender to a tenth of a per cent, as the record
   keeps it in thousandths. A ship sunk is "the heavy cruiser Blücher" only where the game's word for its type is the
   common noun its key spells, or its key's first words (`heavy_cruiser`, "Heavy Cruiser"; BlackICE's `destroyer_actual`,
   "Destroyer"); any other word - BlackICE's class names, the base game's plural "Destroyers", "SH Battleship" - stands
@@ -1509,7 +1527,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   | `campaigns` | Divisions in every campaign of a war | a battle of every campaign of a war of three campaigns or more; open while the war goes on; "one of N divisions to have done so" |
   | `giant-killers` | Capital ships sunk by smaller ships | the ship sunk of a type its unit file marks `capital = yes`, the ship `ship_sunk.by` names of a naval type it does not - the game's own class, a mod's by its files. Counted by the pair of types: "the only ship of its type the record has seen sunk by a ship of the type Submarine" |
   | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before 4 December 2026 has no hits, and no story |
-  | `capitals` | Capitals that changed hands | a country's capital today or as the game began, its control passing four times or more; its changes in a timeline |
+  | `capitals` | Capitals that changed hands | a province that was a country's capital in the record (`capital_moved`, `CWikiCapitals.Ever`, and today's) - in a record that kept no capitals, today's or the first declared in play - its control passing four times or more; its changes in a timeline; "once the capital of" where it is its country's no longer as of the record read |
   | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege of the playthrough that has ended", and its title is "Longest siege ended in the playthrough" while one still going has lasted as long |
   | `sweeps` | Commanders who beat one opponent every time | four meetings or more as the record book counts two commanders' meetings (`CWikiRivals.Opponents` - the Rivals of a commander's Trivia chapter and `wiki://versus/leader-…`, so the counts agree), one's camp winning all; told on no commander's page, its section linking the versus page |
   | `pockets` | Encirclements holding | an encirclement not ended, not one whose place is a siege still going (told as the siege): its divisions as it formed and its days, beside the longest of those ended; no page of its own - the pocket's page tells it |
@@ -2502,9 +2520,9 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
   months' figures, so its dot is the lead's.
 
 **Left out, and why:**
-- **Capitals on the bars.** A capital that fell would be a mark, but the record does not keep where a country's capital
-  was over time (`capital_moved`, a table not yet kept); today's capital would mark the wrong province for a
-  country that moved it. Exact or left out.
+- **Capitals on the bars.** A capital that fell would be a mark. The record keeps where a country's capital was from 4
+  December 2026 (`capital_moved`, `CWikiCapitals.At`), so a mark could be exact for a record that kept it - and left out
+  of one that did not, where today's capital would mark the wrong province for a country that moved it. Not drawn yet.
 - **Acts** - the playthrough cut at war starts, surrenders and long lulls. Every cut is exact, but the acts made of
   them read as a list of the course timeline's own entries; left for a page that has more to say of each.
 - **Minard's march** needs the map: a band as wide as a formation's men along its headquarters' road, on the map scene
@@ -3242,12 +3260,15 @@ stands and the record does not is left out, never guessed back.
 - A page "not yet written" is titled with its subject's name as it stands - "First Battle of Pinerolo" on a day before
   the first, let alone the second, was fought. The window's reader came from today.
 - "Previously on…", a card on loading a save summing up the span since the last, is not built.
-- A country's capital on a past page - its infobox's row, its lead's "governed from", its paper's masthead - is its
-  capital now, and a capital story's capitals are today's and the first declared in play: the record keeps no change of
-  capital, and a save keeps no capital declared in play. Vanilla capitals seldom move; a moved one is named on a page of
-  a day before the move.
-- A commander's country in his category of commanders ("Commanders of the German army") is his country now: the record
-  keeps no change of a commander's country.
+- A country's capital on a past page - its infobox's row, its lead's "governed from", its paper's masthead and its
+  stories' datelines and "the Polish capital" - is its capital as it stood (`CWikiCapitals`, from the record's
+  `capital_moved`, 4 December 2026), a move read from the day's turn after it, as the record writes it. A record that
+  kept no capitals, or a day before it began to - a save from before, loaded since - does not know: the infobox says
+  "Not recorded", the lead names no capital, a dateline no place and "the Polish capital" is not said; the masthead, a
+  name, is today's capital's. A war's "Peace of X" is still named after the gainer's capital now (the worklist).
+- A commander's country on a past page is his country as it stood (`CWikiAsOf.LeaderCountry`, `leader_country`, 4
+  December 2026); nothing in the game moves one, so a record from before is exact with his country now. His category
+  of commanders ("Commanders of the German army") is shown as it stands, as every category is.
 - A "from" of 0 in a record that has the column is a post empty or a law group unheld before the change; an older
   save's 0 is a "from" not kept. The two cannot be told apart, and both read "Not recorded".
 
@@ -3267,8 +3288,9 @@ stands and the record does not is left out, never guessed back.
   annexed and formed again - land coming to it after its annexation - is told as standing throughout, the game's changes
   of its laws and posts while it was gone counted as its own, and what it was formed with the second time as adopted.
   Nothing in the test games does this; telling each life apart means a span a forming.
-- A level a country gained two at a time in one day is read, for the firsts in the world, as held from the start one too
-  high (`CWikiFirsts`): a first is then left out, never claimed wrongly.
+- In a record begun before `technology_start` (4 December 2026), a level a country gained two at a time in one day is
+  read, for the firsts in the world, as held from the start one too high (`CWikiFirsts`): a first is then left out,
+  never claimed wrongly. A record begun since counts from the levels it kept.
 
 - A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
 - Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event

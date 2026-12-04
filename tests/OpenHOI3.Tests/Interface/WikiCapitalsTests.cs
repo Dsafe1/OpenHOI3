@@ -144,8 +144,8 @@ public class WikiCapitalsTests
 		CWikiPage past = Page(state, wiki, "wiki://country/FRA@1939-01-01");
 		Assert.Equal("Not recorded", Capital(past));
 		Assert.DoesNotContain("governed from", Says(past.Lead));
-		// The paper's name, its country's adjective; today's page, the game's own capital.
-		Assert.Equal("The French Chronicle", CWikiPaperPage.Masthead(r, "FRA", Hour(1939, 1, 1)));
+		// The paper's name, a name, after today's capital; today's page, the game's own capital.
+		Assert.Equal("The Vichy Chronicle", CWikiPaperPage.Masthead(r, "FRA", Hour(1939, 1, 1)));
 		Assert.Equal("Vichy", Capital(Page(state, wiki, "wiki://country/FRA")));
 	}
 

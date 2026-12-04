@@ -30,13 +30,15 @@ public static class CWikiPaperPage
 
 	/// <summary>
 	/// The paper's name as of an issue's last hour: its capital's then, as the game names the province - "The Berlin
-	/// Chronicle" - else its country's adjective, for one with no capital or a day the record does not know it for
-	/// (<see cref="CWikiCapitals.At"/>). Real papers' names are a mod's to give, by the key.
+	/// Chronicle" - else its country's adjective, for one with no capital (<see cref="CWikiCapitals.At"/>). A name, so on a
+	/// day the record does not know the capital for - one before it kept capitals - it is named after today's, as a battle's
+	/// name is judged by today's capitals. Real papers' names are a mod's to give, by the key.
 	/// </summary>
 	public static string Masthead(CWikiRecord r, string tag, long hour)
 	{
 		CWikiWords w = r.Words;
-		string place = CWikiCapitals.At(r, tag, hour) is > 0 and int capital ? r.Province(capital) : r.Adjective(tag);
+		int capital = CWikiCapitals.At(r, tag, hour) ?? r.State.Country(new CCountryTag(tag))?.Capital ?? 0;
+		string place = capital > 0 ? r.Province(capital) : r.Adjective(tag);
 		return w.Has($"WIKI_PAPER_MASTHEAD_{tag}") ? w.Game($"WIKI_PAPER_MASTHEAD_{tag}")
 			: w.Text("WIKI_PAPER_MASTHEAD", "The $PLACE$ Chronicle", ("PLACE", place));
 	}

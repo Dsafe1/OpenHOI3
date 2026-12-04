@@ -325,7 +325,15 @@ history: `git show 257ed568:CLAUDE.md`.
   unit (`country_reinforced`, its tally in the save), and every brigade's end with why (`brigade_removed`, told where a
   brigade leaves) - `playthrough.md`, sections 2, 3 and 5; on them a country's losses against its replacements with its
   crossover month (`CWikiCrossover`) and a brigade's end in its unit's table (`CWikiBrigadeEnd`), "not recorded" in an
-  older game - `wiki.md`, sections 4 and 5b
+  older game - `wiki.md`, sections 4 and 5b;
+  the record keeping each country's capital as it begins and
+  every move after (`capital_moved`), a commander's change of country (`leader_country`) and every level held as it
+  begins (`technology_start`) - `playthrough.md`, sections 2, 3 and 5 - and the Wiki naming a capital and a commander's
+  country on a past page, in a paper's masthead, datelines and "the Polish capital", a Fall and the capitals' story as
+  they stood, "Not recorded" where an older record does not know, and counting the firsts in the world from the levels
+  kept - `wiki.md`, sections 4, 4.2 and 9 (`CWikiCapitals`); a country formed at a day's first hour by an event's answer
+  starting from the next midnight's look, one annexed twice ending at the first, and a war's commanders flagged by
+  their own country - `wiki.md`, section 4, *A country's life* and *War*
 
 ## The diary
 
