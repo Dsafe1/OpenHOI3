@@ -115,7 +115,8 @@ public class WikiPaperTests
 		CGameState state = Mlawa();
 		CWikiPage paper = Paper(state, "GER");
 		Assert.Equal("The Berlin Chronicle", paper.Title);
-		Assert.Equal("Germany · No. 1 · 28 August – 3 September 1939", Says(paper.From.TakeWhile(r => r.Text != "\n")));
+		// The first issue covers its week from the record's first day, not before it (the review of 4 December 2026).
+		Assert.Equal("Germany · No. 1 · 1–3 September 1939", Says(paper.From.TakeWhile(r => r.Text != "\n")));
 		CWikiPage country = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
 		CWikiInfoRow row = country.Infobox.Single(x => x.Label == "Newspaper");
 		Assert.Equal("The Berlin Chronicle", Says(row.Value!));

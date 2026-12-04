@@ -98,11 +98,12 @@ public sealed class CWikiPaperSlant
 	/// <summary>
 	/// The stories a paper prints, in its order: a war begun or ended, a surrender or an annexation first; then its side's
 	/// successes; then its own country's news, then its allies' and enemies', then the rest's; then by kind; then by size;
-	/// the latest first, then by what they are of. Its side's losses are left out.
+	/// the latest first, then by what they are of. Its side's losses are left out, but for its own country's surrender or
+	/// annexation, which no paper of it could leave out.
 	/// </summary>
 	public List<CWikiPaperStory> Edit(IEnumerable<CWikiPaperStory> stories) => stories
 		.Select(s => (Story: s, Verdict: Judge(s)))
-		.Where(x => x.Verdict != EWikiPaperVerdict.Loss)
+		.Where(x => x.Verdict != EWikiPaperVerdict.Loss || Own(x.Story))
 		.OrderBy(x => x.Story.Tier <= CWikiPaperDesk.Gravest ? 0 : 1)
 		.ThenBy(x => x.Verdict == EWikiPaperVerdict.Success ? 0 : 1)
 		.ThenBy(x => Nearness(x.Story))
@@ -114,4 +115,8 @@ public sealed class CWikiPaperSlant
 		.ThenBy(x => x.Story.Row)
 		.Select(x => x.Story)
 		.ToList();
+
+	/// <summary>Whether a story is the paper's own country's surrender or annexation: printed, though its side lost by it.</summary>
+	public bool Own(CWikiPaperStory story) =>
+		story.Kind is EWikiPaperStory.Surrender or EWikiPaperStory.Annexed && story.Losers.Contains(Tag);
 }

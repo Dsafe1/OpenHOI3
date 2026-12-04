@@ -230,8 +230,8 @@ public class WikiMemorialTests
 		Assert.StartsWith("The list of shipwrecks in September 1939 includes the two warships sunk or otherwise lost", Says(page.Lead));
 		CWikiTable day = page.Sections.Single().Blocks[0].Table!;
 		// The division aboard told once, on the last of the fleet's ships.
-		Assert.Equal("The transport ship of the Unit 21 was sunk in the Battle of the Baltic Sea by Z 1.", Column(day, 2)[0]);
-		Assert.Equal("The transport ship of the Unit 21 was sunk in the Battle of the Baltic Sea by Z 1. The Unit 13, aboard, was lost with it.", Column(day, 2)[1]);
+		Assert.Equal("The ship of the Unit 21 (Transport Ship) was sunk in the Battle of the Baltic Sea by Z 1.", Column(day, 2)[0]);
+		Assert.Equal("The ship of the Unit 21 (Transport Ship) was sunk in the Battle of the Baltic Sea by Z 1. The Unit 13, aboard, was lost with it.", Column(day, 2)[1]);
 	}
 
 	[Fact]

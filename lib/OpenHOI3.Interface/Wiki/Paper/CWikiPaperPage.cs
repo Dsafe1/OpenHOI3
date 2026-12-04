@@ -61,7 +61,8 @@ public static class CWikiPaperPage
 			return null;
 		}
 		int today = (int)(r.Now / CGameState.HoursPerDay);
-		int first = CWikiPaperIssue.Covering((int)(r.Began / CGameState.HoursPerDay));
+		// From the record's first week, or the week a country formed in play came into being.
+		int first = CWikiPaperIssue.Covering(FirstDay(r, tag));
 		int last = CWikiPaperIssue.Covering(today);
 		if (last > today)
 		{
@@ -116,19 +117,21 @@ public static class CWikiPaperPage
 		int day = slash < 0 ? run.Last : Math.Clamp(CWikiPaperIssue.Covering(asked.DayNumber), run.First, run.Last);
 		var issue = new CWikiPaperIssue(tag, day);
 		int number = (day - run.First) / CWikiPaperIssue.DaysCovered + 1;
+		// The first issue covers its week from the day the record began, or its country was formed, not before.
+		long since = Math.Max(issue.From, (long)FirstDay(r, tag) * CGameState.HoursPerDay);
 
 		var page = new CWikiPage(issue.Address, masthead)
 		{
 			Kind = w.Text("WIKI_KIND_PAPER", "Newspaper"),
 			Flag = tag,
 			From = Join(Country(r, tag), Plain(w.Text("WIKI_PAPER_FROM", " · No. $N$ · $DAYS$", ("N", CWikiWords.Figure(number)),
-				("DAYS", w.Span(issue.From, issue.To - 1))))),
+				("DAYS", since >= issue.To - CGameState.HoursPerDay ? w.Date(since) : w.Span(since, issue.To - 1))))),
 		};
 		page.Hatnotes.Add(Navigation(w, issue, run));
 
 		var slant = new CWikiPaperSlant(r, tag);
 		var writer = new CWikiPaperWriter(r, slant, issue);
-		List<CWikiPaperStory> all = CWikiPaperDesk.Gather(r, issue.From, issue.To);
+		List<CWikiPaperStory> all = CWikiPaperDesk.Gather(r, since, issue.To);
 		List<CWikiPaperStory> printed = slant.Edit(all);
 
 		// A week of skirmishes alone is led by the first of them.
@@ -144,7 +147,11 @@ public static class CWikiPaperPage
 		}
 		if (headed.Count == 0)
 		{
-			front.Text(Plain(w.Text("WIKI_PAPER_NO_NEWS", "No news of the fighting or of the powers was recorded in the week to $DATE$.", ("DATE", w.Date(issue.Date)))));
+			// Nothing printed: nothing happened, or all that did was its side's losses, which it leaves out.
+			front.Text(Plain(all.Count == 0
+				? w.Text("WIKI_PAPER_NO_NEWS", "No news of the fighting or of the powers was recorded in the week to $DATE$.", ("DATE", w.Date(issue.Date)))
+				: w.Text("WIKI_PAPER_NO_NEWS_PRINTED", "The paper printed no news of the fighting or of the powers in the week to $DATE$: all of it was its side's losses, which it leaves out.",
+					("DATE", w.Date(issue.Date)))));
 		}
 		page.Sections.Add(front);
 		page.SplitAt = 1;
@@ -167,7 +174,7 @@ public static class CWikiPaperPage
 		{
 			page.Sections.Add(brief);
 		}
-		page.Sections.Add(Rule(r, slant, issue));
+		page.Sections.Add(Rule(r, slant, issue, all));
 		return page;
 	}
 
@@ -385,17 +392,27 @@ public static class CWikiPaperPage
 	}
 
 	/// <summary>The box at the foot: how this paper chooses and orders its news, and whose side it is on this week.</summary>
-	private static CWikiSection Rule(CWikiRecord r, CWikiPaperSlant slant, CWikiPaperIssue issue)
+	private static CWikiSection Rule(CWikiRecord r, CWikiPaperSlant slant, CWikiPaperIssue issue, List<CWikiPaperStory> all)
 	{
 		CWikiWords w = r.Words;
 		var section = new CWikiSection(w.Text("WIKI_PAPER_RULE", "How the news is chosen"));
 		string country = r.TakesThe(slant.Tag) ? w.Text("WIKI_THE", "the") + " " + r.Country(slant.Tag) : r.Country(slant.Tag);
-		section.Text(Plain(slant.AtWar(issue.To - 1)
+		// At war as the week ends; else at war when one of the week's stories happened - as the fronts' table is laid out
+		// for a paper at war - and so slanted then, though at peace, or gone, by its end.
+		bool atEnd = slant.AtWar(issue.To - 1), inWeek = atEnd || all.Any(s => slant.AtWar(s.Hour));
+		section.Text(Plain(atEnd
 			? w.Text("WIKI_PAPER_RULE_AT_WAR", "$C$ is at war. Its paper prints its side's successes first, and leaves out what its side lost: battles, men cut off, ships, its own losses in the battles it won. It never prints a figure that is not the record's.",
+				("C", CWikiWords.Capital(country)))
+			: inWeek
+			? w.Text("WIKI_PAPER_RULE_WAS_AT_WAR", "$C$ was at war this week. Its paper printed its side's successes first, and left out what its side lost: battles, men cut off, ships, its own losses in the battles it won. It never prints a figure that is not the record's.",
 				("C", CWikiWords.Capital(country)))
 			: w.Text("WIKI_PAPER_RULE_NEUTRAL", "$C$ is at war with no one this week. Its paper prints every side's news, and both sides' losses.", ("C", CWikiWords.Capital(country)))));
 		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_RULE_NOTE",
 			"The stories are ranked, each rule deciding only where the ones before it tie: a war declared or ended, a surrender or an annexation first; then the paper's side's successes, and its enemies' losses; then its own country's news, then its allies' and enemies', then the rest; then by kind - the fall or liberation of a capital or a city of 10 victory points, an encirclement formed, one ended, a country of 10 IC or more entering a war, a battleship, battlecruiser or carrier sunk, an alliance joined, a puppet made, another battle on land, other ships sunk, convoys raided, a smaller country entering a war; then by size - men lost or trapped, ships sunk, the industry of the countries concerned. The first is the lead. A battle on land that took no capital or great city and cost both sides fewer than 100 men is told in brief, unless the week has nothing else to lead with. Each story is worded in one of several ways, chosen by its own facts, so an issue reads the same each time it is opened.") });
 		return section;
 	}
+
+	/// <summary>The first day a country's paper covers: the record's first, or the day a country formed in play came into being.</summary>
+	public static int FirstDay(CWikiRecord r, string tag) =>
+		(int)(Math.Max(r.Began, r.Formed(tag)) / CGameState.HoursPerDay);
 }

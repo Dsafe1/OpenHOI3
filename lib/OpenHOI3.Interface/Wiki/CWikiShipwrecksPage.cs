@@ -112,16 +112,20 @@ public static class CWikiShipwrecksPage
 	}
 
 	/// <summary>
-	/// A sunk ship's line, as an encyclopedia's list of shipwrecks gives it: "The destroyer of the Home Fleet was sunk in the
-	/// Battle of the North Sea by Z 1." - and the divisions lost aboard its fleet, where it was the fleet's last ship.
+	/// A sunk ship's line, as an encyclopedia's list of shipwrecks gives it: "The ship of the Home Fleet (Destroyers) was sunk
+	/// in the Battle of the North Sea by Z 1." - and the divisions lost aboard its fleet, where it was the fleet's last ship.
 	/// </summary>
 	public static List<CWikiRun> Description(CWikiRecord r, CWikiLoss loss)
 	{
 		CWikiWords w = r.Words;
-		string type = loss.Type.Length > 0 ? w.Game(loss.Type).ToLowerInvariant() : w.Text("WIKI_SHIP_LOWER", "ship");
+		// The type as the game names it, in brackets: a name of the files' may be plural ("Destroyers"), which a verb after it
+		// would not agree with.
+		string type = loss.Type.Length > 0 ? w.Game(loss.Type) : "";
 		var what = loss.Fleet != 0
-			? w.Runs("WIKI_WRECK_OF_FLEET", "The $TYPE$ of the $FLEET$", ("TYPE", Plain(type)), ("FLEET", Unit(r, loss.Fleet)))
-			: Plain(w.Text("WIKI_WRECK_TYPE", "The $TYPE$", ("TYPE", type)));
+			? type.Length > 0
+				? w.Runs("WIKI_WRECK_OF_FLEET_TYPED", "The ship of the $FLEET$ ($TYPE$)", ("TYPE", Plain(type)), ("FLEET", Unit(r, loss.Fleet)))
+				: w.Runs("WIKI_WRECK_OF_FLEET_SHIP", "The ship of the $FLEET$", ("FLEET", Unit(r, loss.Fleet)))
+			: Plain(type.Length > 0 ? w.Text("WIKI_WRECK_TYPED", "The ship ($TYPE$)", ("TYPE", type)) : w.Text("WIKI_WRECK_SHIP", "The ship"));
 		// Sunk, or gone with its fleet as the fleet was lost: "was lost with its base at Copenhagen".
 		string why = loss.Reason == OpenHOI3.Sim.Units.EUnitRemoval.Sunk ? w.Text("WIKI_WRECK_SUNK_WORD", "sunk")
 			: CWikiUnitPage.Why(w, loss.Reason) is { Length: > 0 } said ? char.ToLowerInvariant(said[0]) + said[1..] : "";

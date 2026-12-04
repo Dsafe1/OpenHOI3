@@ -337,6 +337,12 @@ public sealed class CWikiPaperWriter
 					("MW", P(Men(menWin))), ("ML", P(Men(menLose))))
 				: _w.Runs("WIKI_PAPER_LOSSES_THEIRS_ZERO", " The $L$ forces lost $ML$.", ("L", P(Adjectives(lose))), ("ML", P(Men(menLose)))));
 		}
+		else if (showWin && showLose && Adjectives(win) == Adjectives(lose))
+		{
+			// Two sides named alike - a civil war's, "Spanish" both - are told apart by their countries' names.
+			body.AddRange(_w.Runs("WIKI_PAPER_LOSSES_NAMED", " $W$ lost $MW$ and $L$ $ML$.", ("W", P(CWikiWords.Capital(Names(win)))), ("L", P(Names(lose))),
+				("MW", P(Men(menWin))), ("ML", P(Men(menLose)))));
+		}
 		else if (showWin && showLose)
 		{
 			int l = Pick("LOSSES_BOTH", 2, b);
@@ -916,8 +922,10 @@ public sealed class CWikiPaperWriter
 				string type = _r.Text(sunk[s.Rows[0], CWikiRecord.C(sunk, "type")]);
 				if (s.Rows.Count == 1 && _r.Brigade(ship).Name.Length > 0)
 				{
-					return _w.Runs("WIKI_PAPER_BRIEF_SHIP", "The $O$ $TYPE$ $SHIP$ was sunk.", ("O", P(Adjectives(s.Losers))),
-						("TYPE", P(type.Length > 0 ? _w.Game(type).ToLowerInvariant() : _w.Text("WIKI_SHIP_LOWER", "ship"))), ("SHIP", Ship(_r, ship)));
+					// The type in brackets, as the game names it: a plural one ("Destroyers") would not agree with the verb.
+					return type.Length > 0
+						? _w.Runs("WIKI_PAPER_BRIEF_SHIP_TYPED", "The $O$ $SHIP$ ($TYPE$) was sunk.", ("O", P(Adjectives(s.Losers))), ("TYPE", P(_w.Game(type))), ("SHIP", Ship(_r, ship)))
+						: _w.Runs("WIKI_PAPER_BRIEF_SHIP_UNTYPED", "The $O$ ship $SHIP$ was sunk.", ("O", P(Adjectives(s.Losers))), ("SHIP", Ship(_r, ship)));
 				}
 				return _w.Runs("WIKI_PAPER_BRIEF_SHIPS", "$N$ lost $SHIPS$ in the $B$.", ("N", P(CWikiWords.Capital(Adjectives(s.Losers)) + " " + _w.Text("WIKI_PAPER_FORCES", "forces"))),
 					("SHIPS", P(_w.Counted(s.Rows.Count, "WIKI_N_SHIPS", "ship", "ships"))), ("B", Battle(_r, s.Id)));
@@ -926,5 +934,13 @@ public sealed class CWikiPaperWriter
 				return _w.Runs("WIKI_PAPER_BRIEF_CONVOYS", "$R$ raiders sank $N$ of $C$ convoys.", ("R", P(CWikiWords.Capital(_r.Adjective(s.Winners[0])))),
 					("N", P(_w.Counted(s.Size, "WIKI_N_SHIPS", "ship", "ships"))), ("C", P(_r.Adjective(s.Losers[0]))));
 		}
+	}
+
+	/// <summary>A side named by its countries' names, each once, for two sides whose adjectives are alike: "Nationalist Spain", "Republican Spain and allies".</summary>
+	private string Names(IEnumerable<string> tags)
+	{
+		List<string> names = tags.Select(t => (_r.TakesThe(t) ? _w.Text("WIKI_THE", "the") + " " : "") + _r.Country(t)).Distinct().ToList();
+		return names.Count == 0 ? "" : names.Count <= 2 ? string.Join(_w.Text("WIKI_LIST_AND", " and "), names)
+			: _w.Text("WIKI_NAME_AND_ALLIES", "$NAME$ and allies", ("NAME", names[0]));
 	}
 }
