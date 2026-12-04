@@ -59,7 +59,7 @@ battle, how wars end and the home front, and Alt and a click from the game's own
 Ctrl and middle clicks into tabs, previews on hover, a tab's cross - a scripted click does not move ImGui's pointer -
 and an Alt click on a battle (its marker, the combat window, its message), which no scripted game reached. **Its maps
 are drawn through the game's own map surface** since 2026-12-04, in a view of their own with the scene's colours, no
-pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **for the user to look at in play**; over them, drawn into
+pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **still to be looked at in play**; over them, drawn into
 the same view, the game's own counters through `counter.fx`, arrows, paths and figures: a battle's close-up in its
 infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
 opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
@@ -85,7 +85,15 @@ box and wrote it), and a client's notes in a game between machines started again
 of his. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
 Save menu - a campaign's, a war's, or a region over any days - with the clock held while it is made (section 8). Left:
 the Save menu's items and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
-size, fixed at 1920 by 1080; a video in a game between machines, refused.
+size, fixed at 1920 by 1080; a video in a game between machines, refused; **the caption's band over the date**: a
+caption too long for the room right of the date moves its band left (`CWikiVideoTitles`) until it runs over the date in
+the top left corner - a long caption to be wrapped, or the band held clear of the date. **The round of 4 December
+2026** - events, lineage and places, the memorial, the record book and Trivia, a land battle's Analysis, politics,
+newspapers, the stories, charts, cards and squares, the Wiki on any date (`built.md`) - is checked through
+`OpenHOI3.SaveCheck wiki` and the tests, and in the client only through `--screen=wiki:` and `--wikitry=` steps.
+**To try by hand**, none of it clicked yet: the bar under a page's title - "< Month", "Month >", a day typed, "Today",
+"View history", "Compare with today"; the Save menu's card items and the infobox's right-click menu; the map's mode
+buttons, *Factions* among them; a paper's issues before and after; the stories' links and "Did you know".
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
@@ -2282,12 +2290,22 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
   the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
   **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
-- **BlackICE's assaults on the Maginot Line cost some 650 to 800 men for each one of the defenders'** (found 2026-12-04,
+- **BlackICE's assaults on the Maginot Line cost some 660 to 820 men for each one of the defenders'** (found 2026-12-04,
   `playthrough.md`, section 8, *A battle's men lost against the units' strength*): in BlackICE master's game to 1945,
   Cattenom 274,886 German, Hungarian and Italian men against 414 French over 115 days, Haguenau 487,407 against 596 -
   the AI sending divisions in again once refitted. The record and the Wiki count it right; whether the original's land
   combat at a fortress line of BlackICE's and its AI's choice to keep attacking give the same is not checked - a run of
   the original over September 1939 in BlackICE, or a save of one, would say.
+- **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
+  lent, given or captured is told outside its battles' own rows as its last owner's - its page's lead, the record book's
+  boards, a country's records (the Records of 1936 list Italian divisions given to Ethiopia under Ethiopia). The record
+  has what an exact telling needs, `unit_owner` and `battle_unit.owner`; the record book keeps one row a unit, so
+  crediting each owner its part means splitting every unit's bouts by owner across the boards, the country records, the
+  rivalries and the unit page. To be taken up on its own.
+- **A past page of the Wiki shows today's capital** (2026-12-04, `wiki.md`, section 9, *Not established*): a country's
+  infobox row, its lead's "governed from" and its paper's masthead as of a past day name its capital now, and a capital
+  story's capitals are today's - the record keeps no change of capital (`capital_moved`, not kept) and a save keeps no
+  capital declared in play. A table of capitals moved would make them exact.
 - **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
   `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
   borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302

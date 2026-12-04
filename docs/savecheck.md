@@ -815,6 +815,14 @@ file, played as Bolivia, its events answered, `Black_ICE` not taken again. `relo
 GitHub" setup=bice-setup.txt`: the set-up taken in the first game, the stand-in given to both, 1,349 paths as loaded and
 1,822 as entered, 36 of 48 tables row for row - not set beside a run without the set-up.
 
+**BlackICE set up, to 1950** (2026-12-04, on this branch's build of that day): `headless <install> 1950 "mod=BlackICE
+GitHub" setup=bice-setup.txt saves=<folder>`, the file the mod's set-up list as above - Bolivia in the chair,
+`Black_ICE` taken, Normal for 48957 and every per-side follow-up. 1 January 1936 to 1 January 1950 in 12,215.5 s, from
+237 s for 1936 to 1,394 s for 1949, a save each 1 January: **the Lua's errors 0** at every year's end and "the Lua: 0
+errors in all" at the run's; 4,022 to 4,897 events fired and 6,918 to 7,849 decisions taken a year. The United States in
+the run's table of the great powers: 2,894 IC on 1 January 1940, 3,799 on 1 January 1942, 3,528 on 1 January 1943 and
+4,128 on 1 January 1950.
+
 **Two builds set beside each other with `hash`**: on 2026-12-01, for the named unit types put in one place
 (`mechanics/units.md`, section 10), `headless <install> 1940.1.1 from=1939.9.1 hash` gave the same 122 midnights before
 and after - Poland's fall and the Winter War's start in them - and `headless <install> 1936.2.10 hash

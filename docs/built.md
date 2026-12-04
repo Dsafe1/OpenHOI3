@@ -165,7 +165,29 @@ history: `git show 257ed568:CLAUDE.md`.
   `compatibility.md`, entry 15
 - The Wiki without F9, 2026-12-03: the key and Shift+F9 taken away on the user's word, the top bar's W and an Alt and a
   click doing their work, and the W's tooltip telling of the Alt and a click (`compatibility.md`, entry 42 struck
+- The record's own damage dealt, 2026-12-03: each enemy ship a unit's fire hits, once a battle (`ship_hit`), and what a
+  unit dealt in a land battle shared out from what each hour's settling took off its targets (`CDamageTrace.ShotAtUnit`,
+  `SettledUnit`), so that a division in two battles at once is told what it dealt in each - both kept over a save while
+  the battle is fought (`open_ships_hit`, `land_dealt=yes`), a land battle a save from before had open writing the game's
+  count as before, and listed again over a second save and load from 2026-12-04 (`legacy_land`); the Wiki's unit page
+  telling only exact figures - a fight's damage as one total, air strength shot down and men only where all its fire
+  could hit was aircraft or troops, the different ships it hit beside those it sank, no column of the enemy's whole
+  losses - and how every unit's service ended in words of its own; the savegame tool's record check setting each
+  engagement's damage dealt beside what was taken in it - `playthrough.md`, sections 2, 3, 5 and 8 (*Ships hit*, *A land
+  battle's damage, the record's own*); `wiki.md`, section 4, *Unit*
+- The Wiki without F9, 2026-12-03: the key and Shift+F9 taken away, proposed here as nobody needs them beside the top
+  bar's W and an Alt and a click doing their work, and the W's tooltip telling of the Alt and a click (`compatibility.md`, entry 42 struck
   through) - `wiki.md`, section 1
+- The Wiki's maps as scenes, 2026-12-03 and 2026-12-04: what a map says built as plain data - a view, its moments and
+  layers of fills, borders, paths, arrows, markers and labels (`CWikiMapScene`, `Interface/Wiki/Maps`) - drawn by a
+  renderer that skips a kind of layer it does not know, an encirclement's strip painted to the very bytes it was before;
+  four modes, roles, political, mixed and factions (`EWikiMapMode`, `CWikiMapColouring`), the mixed first and the
+  factions' first for a campaign and a war; drawn through the game's own map surface, an off-screen view of it with a
+  camera and a world of its own, its land, beaches, rivers, borders, sea and surf as the map draws them while the game's
+  map never changes (`CWikiMapMirror`, `CMapMirror`), and flat by a shader over the province ids where a map has no quad
+  cache (`CWikiMapCanvas`); and maps built for more pages - a unit's road and a slider through its service, a
+  commander's battles and his commands' roads, a province's location, a country's land today and at its largest, a
+  war's fronts at its start, at each side's largest and now - `wiki.md`, section 5a; `mapdraw.md`, section 7
 - The Wiki's maps' overlays, 2026-12-04: counters, arrows, paths and labels drawn into a map's own off-screen view with
   its land, the counters the game's far counter through `counter.fx`; a land battle's close-up as the picture of its
   infobox - its first engagement's units where each stood, an attack arrow from each province the attack came from, each
@@ -188,6 +210,81 @@ history: `git show 257ed568:CLAUDE.md`.
   forced, and the options its events are answered with; `setup=FILE` reads such a file from anywhere in its place, and
   `decision=` and `answer=` give over it, in `headless` and `reload` (`CHeadlessSetup`, `CListedDecisions`) -
   `headless.md`, section 6
+- The Wiki's events, 2026-12-04: a page for every event the record saw fire that is not hidden, `wiki://event/<id>`
+  (`CWikiEventPage`), laid out as an encyclopedia's article on a historical event - its picture, firings, countries,
+  place and who answered in the infobox, what in the files fires it, its text and its options, what the option chosen
+  did told as its script writes it and never reckoned against the game today (`CScriptWords.AsWritten`), and a table of
+  its firings; the countries' and provinces' histories linking to it, and a year's and a country's events as
+  categories - `wiki.md`, section 4, *Event*; `scripttext.md`, section 4, *Told as written*
+- The Wiki's lineage and places, 2026-12-04: a unit's battle honours, and its lineage in a US Army lineage's terse
+  form, each verb from one table of the record (`CWikiLineage`); a division's assignments, and its strength, losses and
+  brigades by month; a war diary, a month a fold; a fleet's and a ship's log with numbered patrols; a battle's opposing
+  forces as two trees at its first hour; a province's changes of hands, rulers, units seen and worst day
+  (`CWikiProvinceHistory`); a page for the siege of a place held in a pocket a month or more (`wiki://siege/<pocket>`);
+  and lists of the most fought-over places, the capitals that never fell and the longest sieges - nothing added to the
+  record - `wiki.md`, section 4.1
+- The Wiki's memorial, 2026-12-04: every division, air wing and ship the playthrough lost, read from `unit_removed` and
+  `ship_sunk` - an event's removal and a rising's dispersing no loss - each tied to a battle, an encirclement, a war or
+  the fleet carrying it only where the record ties it in the hour; a country's roll of honour (`wiki://memorial/GER`), a
+  war's memorial wall (`wiki://wall/5`), the lists of shipwrecks by month (`wiki://shipwrecks/1941-05`) and the naval
+  and air lists beside them; the day page's and a province's losses counted by the same rule - `wiki.md`, section 4,
+  *The memorial*
+- The Wiki's record book and its Trivia chapter, 2026-12-04: a chapter after the statistics that any page adds to
+  (`CWikiTrivia`), so that what reads as sport stays out of a page's lead and infobox; careers year by year, the year's
+  leaders (`wiki://records/1941`), the book's index and each country's records; runs, milestones, rivals and
+  head-to-heads, with the list of two's battles (`wiki://versus/`); a land victory graded Pyrrhic, decisive or close by
+  printed rules; a battle's box score; a country's black and finest days; a random article on the window's own
+  generator - all derived from the record, which gains nothing (`CWikiRecordBook`) - `wiki.md`, section 4, *The Trivia
+  chapter* and *The record book*
+- Why a land battle went as it did, 2026-12-04: the record keeps, for each side of a land battle, the attack its units
+  brought and what each thing the hour multiplied in changed of it and of their defence, in the game's order, down to
+  what they fired (`battle_fire`, `battle_factor`); the shots fired, met, beyond the defence and landed beside the
+  dice's average; the tactics picked (`battle_tactic`); and the sides at each day's start (`battle_day`) - read from
+  inside the hour, drawing no roll and setting nothing (`CBattleTrace`, `CPlaythroughBattleAnalysis`,
+  `CLandFire.LandingChance`), summed per battle, side and factor, kept in the save while the battle is fought
+  (`open_battle_analysis`), and none for a battle a save from before had open (`partial_analysis`); a land battle's
+  page telling it as factors, shots and the dice, tactics and strength by day (`CWikiBattleAnalysis`). The base game to
+  1938 hashes the same at 730 of 730 midnights with the record and without it - `playthrough.md`, sections 2, 3, 5 and
+  8; `wiki.md`, section 4, *Battle*
+- The Wiki's politics and a page's foot, 2026-12-04: succession boxes on politicians' and commanders' pages; a page for
+  each post (`wiki://office/GER-armament_minister`) with its holders and an Armament Minister's figures, and one for each
+  cabinet; a country's laws over time and its figures beside the world's; folded navigation boxes at the foot of a
+  war's, a campaign's, a battle's and an encirclement's pages; the mobilisation race, the neutrals, the production of
+  the war, and a page for each mod laid over the install (`wiki://mod/<name>`); the record keeping whom a post and which
+  law each change replaced (`from`), and each brigade, ship and air group a production line delivered (`produced`) -
+  `wiki.md`, section 4, *Politics, the page's foot, and the topics*; `playthrough.md`, section 3
+- The Wiki's newspaper, 2026-12-04: each country's weekly paper, `wiki://paper/GER/1940-05-18`, made from the record
+  as it is opened - a masthead after its capital, the week's stories ranked by a printed rule, headlines in the words of
+  a period wire report chosen by a hash of each story's own facts, "From the fronts" and "In brief"; slanted by
+  selection and order alone, a country at war leaving out what its side lost and one at peace printing both sides; its
+  run from its country's forming (`Interface/Wiki/Paper`) - `wiki.md`, section 4.2
+- The Wiki's stories, 2026-12-04: a sifter of ten patterns over the record - divisions rebuilt from near destruction,
+  returns, unbeaten runs, divisions in every campaign of a war, capital ships sunk by smaller ships, ships hit and never
+  sunk, capitals that changed hands, the longest siege, a commander who beat one opponent every time, encirclements
+  holding - each with its rule printed wherever a story of it is told; a story's page, a section on each page it is
+  about, the lists and the unusual battles; the main page's "Did you know" and a box of developing stories; a mod's own
+  patterns in Lua (`extends = "stories"`); made from the record as it is read, nothing saved (`Interface/Wiki/Stories`)
+  - `wiki.md`, sections 4b and 6.10
+- The Wiki's charts, 2026-12-04: one system laid out once as shapes, painted by the window and written as SVG for a
+  saved page - lines, a war's bars and running total, a calendar, a streamgraph, Nightingale's rose and a flow - every
+  figure written or shown on hover exact (`Interface/Wiki/Charts`); a war's shape and its calendar of engagements; a
+  page for every day of the playthrough (`wiki://day/1941-06-22`); battles shaded on a campaign's and a unit's charts; a
+  country's losses as a rose, its industry and army as sparklines in its lead, where its divisions went as a flow; the
+  world's industry as a river of nations - `wiki.md`, section 5b; section 4, *Day*
+- Cards and squares, 2026-12-04: a page's infobox with its map, its lead's first sentence and a footer of its address
+  and day painted off the screen as a picture by the window's own drawing (`CWikiCardPainter`), saved beside the pages
+  saved and put on the clipboard; a war's squares, one a month, copied as text; offered in the Save menu and on a right
+  click on the infobox - `wiki.md`, section 5, *Cards and squares*
+- The Wiki's pages made quick on a large record, 2026-12-04: a war's campaigns and its sideshows made once for a
+  reading of the record and a group's end kept as it grows - a BlackICE commander's page of 86 battles from 10 to 12 s
+  to 0.2 s on a record another page has read, about 1.4 s on one read afresh; the moves to a province kept by province
+  once read, a province's page from 150 ms to about 40; the stories sifted for a subject's page alone; the record book's
+  first build from 1.7 s to 1.4 - every page the same to the byte (`WikiSpeedTests`) - `wiki.md`, section 7, *Build
+  times of a commander's and a province's page*
+- A battle's men lost checked against the units' strength, 2026-12-04: BlackICE's battles of half a million men are the
+  game's own count and nothing is counted twice - a stint a row, a division refitted and sent in again counting what it
+  lost each time; the savegame tool's playthrough check setting each division's stints and months beside its strength -
+  `playthrough.md`, section 8; `savecheck.md`
 - The player's own notes in the Wiki, 2026-12-04: an "Article" and a "Talk" tab over every page, the talk the player's
   notes on it, written in place; articles of the player's own (`wiki://note/`), renamed and deleted; addresses in the
   text as links; the category "Your notes", the main page's box and the search; a saved page ending with its notes;
