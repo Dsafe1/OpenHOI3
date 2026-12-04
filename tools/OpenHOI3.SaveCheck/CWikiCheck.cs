@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -50,8 +50,11 @@ internal static class CWikiCheck
 		}
 		// find=TEXT: find in page on each page, as the window finds it with its galleries shown (wiki.md, section 5).
 		string? find = args.FirstOrDefault(a => a.StartsWith("find=", StringComparison.Ordinal))?["find=".Length..];
+		// player=TAG: the pages as that country's player reads them - the war squares' side among them - not the save's.
+		string player = args.FirstOrDefault(a => a.StartsWith("player=", StringComparison.Ordinal))?["player=".Length..]
+			?? state.Played.FirstOrDefault().Value ?? "GER";
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
-			&& !a.StartsWith("find=", StringComparison.Ordinal)
+			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
 			&& a != "links" && a != "details" && a != "all" && a != "events")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
@@ -62,7 +65,7 @@ internal static class CWikiCheck
 		foreach (CWikiAddress address in addresses)
 		{
 			var clock = Stopwatch.StartNew();
-			CWikiPage? page = wiki.Page(state, address, state.Played.FirstOrDefault().Value ?? "GER");
+			CWikiPage? page = wiki.Page(state, address, player);
 			Console.WriteLine($"==== {address} ({clock.ElapsedMilliseconds} ms)");
 			Console.WriteLine(page is null ? "(no such page)" : Write(page));
 			if (page is not null && find is not null)
