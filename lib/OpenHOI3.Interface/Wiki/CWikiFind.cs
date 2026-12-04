@@ -9,7 +9,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// Find in page (<c>docs/mechanics/wiki.md</c>, section 5): where a text stands on a page, walked in the order the window
 /// draws it - the title, the line under it, the infobox, the lead, the sections, the statistics - every text a reader
 /// can open included, whatever is open now: a fold's blocks, a capped table's, list's or timeline's rest, an event's
-/// text. Case and accents aside, as the search folds them (<see cref="CWiki.Fold"/>): "lodz" finds "Łódź". And the
+/// text, the text behind a "[?]" (a hint's match is in <see cref="EWikiFindIn.Hint"/>, its holder the section, block or
+/// run, which the window pins open to show it). Case and accents aside, as the search folds them (<see cref="CWiki.Fold"/>): "lodz" finds "Łódź". And the
 /// parts of a page that open and shut, each numbered in that order (<see cref="Parts"/>), which the window keeps what
 /// is open by, so that a part keeps its number however much else is open and when the page is made again.
 /// </summary>
@@ -53,6 +54,7 @@ public static class CWikiFind
 					Text(run, EWikiFindIn.Detail, detail);
 					opens.RemoveAt(opens.Count - 1);
 				}
+				Text(run, EWikiFindIn.Hint, run.Hint);
 			}
 		}
 		void Blocks(List<CWikiBlock> blocks)
@@ -122,8 +124,17 @@ public static class CWikiFind
 					Blocks(fold.Blocks);
 					opens.RemoveAt(opens.Count - 1);
 				}
+				// A pinned hint is drawn under the block, before its printed note.
+				Text(block, EWikiFindIn.Hint, block.Hint);
 				Text(block, EWikiFindIn.Note, block.Note);
 			}
+		}
+		void Section(CWikiSection section)
+		{
+			Text(section, EWikiFindIn.Heading, section.Heading);
+			Blocks(section.Blocks);
+			// A section's hint is drawn pinned after its blocks, where its note stood.
+			Text(section, EWikiFindIn.Hint, section.Hint);
 		}
 		Text(page, EWikiFindIn.Title, page.Title);
 		Runs(page.From);
@@ -141,18 +152,15 @@ public static class CWikiFind
 		Runs(page.Lead);
 		foreach (CWikiSection section in page.Sections)
 		{
-			Text(section, EWikiFindIn.Heading, section.Heading);
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		foreach (CWikiSection section in page.Statistics)
 		{
-			Text(section, EWikiFindIn.Heading, section.Heading);
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		foreach (CWikiSection section in page.Trivia)
 		{
-			Text(section, EWikiFindIn.Heading, section.Heading);
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		// The page's foot - its navigation boxes - last, as the window draws it.
 		Blocks(page.Footer);
@@ -160,8 +168,8 @@ public static class CWikiFind
 	}
 
 	/// <summary>
-	/// The parts of a page that open and shut - folds, tables, timelines and lists, and the entries and runs with a longer
-	/// text behind them - each by reference, numbered from 0 in the order <see cref="Find"/> walks the page.
+	/// The parts of a page that open and shut - folds, tables, timelines and lists, the entries and runs with a longer
+	/// text behind them, and the sections, blocks and runs with a hint, which is pinned open - each by reference, numbered from 0 in the order <see cref="Find"/> walks the page.
 	/// </summary>
 	public static Dictionary<object, int> Parts(CWikiPage page)
 	{
@@ -171,7 +179,7 @@ public static class CWikiFind
 		{
 			foreach (CWikiRun run in runs ?? new List<CWikiRun>())
 			{
-				if (run.Detail is not null)
+				if (run.Detail is not null || run.Hint is not null)
 				{
 					Add(run);
 				}
@@ -218,7 +226,19 @@ public static class CWikiFind
 					Add(fold);
 					Blocks(fold.Blocks);
 				}
+				if (block.Hint is not null)
+				{
+					Add(block);
+				}
 			}
+		}
+		void Section(CWikiSection section)
+		{
+			if (section.Hint is not null)
+			{
+				Add(section);
+			}
+			Blocks(section.Blocks);
 		}
 		Runs(page.From);
 		foreach (CWikiInfoRow info in page.Infobox)
@@ -230,15 +250,15 @@ public static class CWikiFind
 		Runs(page.Lead);
 		foreach (CWikiSection section in page.Sections)
 		{
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		foreach (CWikiSection section in page.Statistics)
 		{
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		foreach (CWikiSection section in page.Trivia)
 		{
-			Blocks(section.Blocks);
+			Section(section);
 		}
 		Blocks(page.Footer);
 		return parts;

@@ -29,7 +29,8 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// <c>--wikitry=</c>: steps apart by ';', one each few frames once the page is drawn - <c>tab:ADDRESS</c> opens a tab
 	/// behind, <c>front:ADDRESS</c> one in front, <c>go:ADDRESS</c> follows a link, <c>back</c>, <c>forward</c>,
-	/// <c>close</c> closes the tab shown, <c>find:TEXT</c>, <c>next</c>, <c>previous</c>, <c>preview:ADDRESS</c> holds a
+	/// <c>close</c> closes the tab shown, <c>find:TEXT</c>, <c>next</c>, <c>previous</c>, <c>hint:N</c> and the rest the
+	/// hints' "[?]" (<see cref="TryHint"/>), <c>preview:ADDRESS</c> holds a
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
 	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
@@ -96,6 +97,9 @@ public sealed partial class CWikiWindow
 				break;
 			case "size" when int.TryParse(rest, out int size):
 				CImGuiTypeface.SetWikiSize(size);
+				break;
+			case "hint":
+				TryHint(rest);
 				break;
 			case "contents" when int.TryParse(rest, out int heading) && heading >= 0 && heading < Tab.HeadingY.Count:
 				Tab.ScrollWanted = Math.Max(0, Tab.HeadingY[heading] - 4);

@@ -194,12 +194,21 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopTextWrapPos();
 	}
 
-	/// <summary>A tooltip of one text, for the item just drawn.</summary>
-	private static void Tooltip(string text)
+	/// <summary>
+	/// A tooltip of one text, for the item just drawn, wrapped at some 36 of the font's sizes; a muted line under it where
+	/// one is given (a hint's "Click to keep it open").
+	/// </summary>
+	private static void Tooltip(string text, string? foot = null)
 	{
 		if (ImGui.BeginTooltip())
 		{
+			ImGui.PushTextWrapPos(ImGui.GetFontSize() * 36);
 			ImGui.TextUnformatted(text);
+			if (foot is not null)
+			{
+				Coloured(Muted, foot);
+			}
+			ImGui.PopTextWrapPos();
 			ImGui.EndTooltip();
 		}
 	}
@@ -582,6 +591,7 @@ public sealed partial class CWikiWindow : Node
 
 	private void DrawPage(CWikiPage page)
 	{
+		_hintsDrawn = 0;
 		// The "Article" and "Talk" tabs over the page; a page of the player's notes being edited drawn whole (CWikiWindowNotes).
 		if (DrawNotes(page))
 		{
@@ -853,6 +863,11 @@ public sealed partial class CWikiWindow : Node
 			MarkLine(section, EWikiFindIn.Heading, text, ImGui.GetCursorScreenPos());
 		}
 		ImGui.TextUnformatted(text);
+		if (section?.Hint is { } hint)
+		{
+			ImGui.SameLine(0, 0);
+			HintMarker(section, hint);
+		}
 		ImGui.PopFont();
 		if (rule)
 		{
@@ -868,12 +883,20 @@ public sealed partial class CWikiWindow : Node
 		ImGui.Dummy(new Vec2(0, 3));
 	}
 
-	/// <summary>A section: a heading with a rule under it, or a statistic's, smaller and bold with none; its blocks under it.</summary>
+	/// <summary>
+	/// A section: a heading with a rule under it, or a statistic's, smaller and bold with none; its blocks under it; its
+	/// hint, where pinned, last, where its note stood.
+	/// </summary>
 	private void DrawSection(CWikiSection section, int index, bool statistic)
 	{
 		Heading(section.Heading, statistic ? EWikiFont.Minor : EWikiFont.Section, BodyWidth(), rule: !statistic, section, index);
 		_linked.Clear();
 		DrawBlocks(section.Blocks, BodyWidth);
+		if (section.Hint is { } hint && HintPinned(section))
+		{
+			DrawHintText(section, hint, BodyWidth());
+			ImGui.Dummy(new Vec2(0, 3));
+		}
 	}
 
 	/// <summary>The width of the body where the next block starts: narrower beside the floating infobox.</summary>
@@ -923,6 +946,15 @@ public sealed partial class CWikiWindow : Node
 				ImGui.Dummy(new Vec2(0, 2));
 				MarkLine(block, EWikiFindIn.Subheading, block.Subheading, ImGui.GetCursorScreenPos());
 				Coloured(Amber, block.Subheading);
+				if (block.Hint is { } subHint)
+				{
+					ImGui.SameLine(0, 0);
+					HintMarker(block, subHint);
+				}
+			}
+			else if (block.Hint is { } topHint)
+			{
+				BlockHintMarker(block, topHint, width());
 			}
 			if (block.Headline is { } headline)
 			{
@@ -977,6 +1009,10 @@ public sealed partial class CWikiWindow : Node
 			if (block.Card is { } card)
 			{
 				DrawCardBlock(card, block.CardFooter ?? "", width());
+			}
+			if (block.Hint is { } pinnedHint && HintPinned(block))
+			{
+				DrawHintText(block, pinnedHint, width());
 			}
 			if (block.Note is not null)
 			{
@@ -1405,6 +1441,7 @@ public sealed partial class CWikiWindow : Node
 		_plainClicked = false;
 		List<string>? opened = null;
 		List<object>? openedBy = null;
+		List<CWikiRun>? hinted = null;
 		List<(int Start, int End, bool Current)>? marks = Marks(holder ?? runs, @in);
 		bool ctrl = ImGui.GetIO().KeyCtrl;
 		int offset = 0;
@@ -1593,6 +1630,18 @@ public sealed partial class CWikiWindow : Node
 				(opened ??= new()).Add(run.Detail!);
 				(openedBy ??= new()).Add(run);
 			}
+			// A "[?]" after the run's words, glued to the last; pinned, its text is printed under the paragraph.
+			if (run.Hint is { } runHint && !_carding)
+			{
+				float markWide = HintWidth();
+				At(markWide, glued: true);
+				HintMarker(run, runHint);
+				x += markWide;
+				if (HintPinned(run))
+				{
+					(hinted ??= new()).Add(run);
+				}
+			}
 			if (hovered)
 			{
 				ImDrawListPtr draw = ImGui.GetWindowDrawList();
@@ -1617,6 +1666,11 @@ public sealed partial class CWikiWindow : Node
 		{
 			DrawDetail(openedBy![i], opened![i], left + 8, right);
 			ImGui.SetCursorPosX(left);
+		}
+		foreach (CWikiRun pinned in hinted ?? new List<CWikiRun>())
+		{
+			ImGui.SetCursorPosX(left);
+			DrawHintText(pinned, pinned.Hint!, right - left);
 		}
 	}
 }

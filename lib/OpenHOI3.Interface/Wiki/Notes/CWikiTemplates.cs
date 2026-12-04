@@ -10,8 +10,9 @@ namespace OpenHOI3.Interface.Wiki.Notes;
 /// <summary>
 /// The templates of a page of the player's notes (<c>docs/mechanics/wiki.md</c>, section 8.1): <c>{{infobox …}}</c>,
 /// <c>{{map|…}}</c>, <c>{{chart|…}}</c>, <c>{{card|…}}</c> and <c>{{figure|…}}</c>, each answered from the pages of the
-/// Wiki's own as they are made - never a figure typed - or shown as typed, in red, with why. One a page being made: the
-/// pages it pulls are made once each, at most <see cref="MostPages"/>.
+/// Wiki's own as they are made - never a figure typed - or shown as typed, in red, with why; and <c>{{note|…}}</c> (or
+/// <c>{{efn|…}}</c>), the player's own "[?]", its text as typed behind it. One a page being made: the pages it pulls are
+/// made once each, at most <see cref="MostPages"/>.
 /// </summary>
 public sealed class CWikiTemplates
 {
@@ -52,13 +53,21 @@ public sealed class CWikiTemplates
 	public (List<CWikiRun>? Runs, CWikiBlock? Block, CWikiPage? Infobox) Expand(string typed)
 	{
 		CWikiWords w = _source.Words;
+		List<string> parts = Split(typed[2..^2]);
+		string name = Name(parts[0]);
+		if (name is "note" or "efn")
+		{
+			// A "[?]" where it is written, the rest of the template - bars and all - the text behind it. It pulls nothing, so
+			// it is read in a saved page's box of notes too.
+			string hint = string.Join("|", parts.Skip(1)).Trim();
+			return hint.Length == 0 ? Raw(typed, w.Text("WIKI_TEXT_NOTE_EMPTY", "A note has its text after a bar: {{note|Counted from the war's first day.}}"))
+				: (new List<CWikiRun> { CWikiRun.HintMark(hint) }, null, null);
+		}
 		if (!_source.Pulls)
 		{
 			// Read without the Wiki to pull from (a saved page's box of notes): the template as it was written, muted.
 			return (new List<CWikiRun> { new(typed, Muted: true) }, null, null);
 		}
-		List<string> parts = Split(typed[2..^2]);
-		string name = Name(parts[0]);
 		var positional = new List<string>();
 		string? caption = null;
 		int day = 0;
@@ -147,7 +156,7 @@ public sealed class CWikiTemplates
 					return Raw(typed, Arg(1).Length == 0 ? w.Text("WIKI_TEXT_NO_CHART", "That page has no chart.")
 						: w.Text("WIKI_TEXT_NO_SUCH_CHART", "That page has no chart of that number or under that heading."));
 				}
-				return (null, new CWikiBlock { Chart = found.Chart, Note = caption ?? found.Note }, null);
+				return (null, new CWikiBlock { Chart = found.Chart, Note = caption ?? found.Note, Hint = found.Hint }, null);
 			}
 			case "card":
 			{
@@ -170,7 +179,7 @@ public sealed class CWikiTemplates
 				return runs is null ? Raw(typed, why!) : (runs, null, null);
 			}
 			default:
-				return Raw(typed, w.Text("WIKI_TEXT_NO_TEMPLATE", "There is no template of this name: infobox, map, chart, card or figure."));
+				return Raw(typed, w.Text("WIKI_TEXT_NO_TEMPLATE", "There is no template of this name: infobox, map, chart, card, figure or note."));
 		}
 	}
 

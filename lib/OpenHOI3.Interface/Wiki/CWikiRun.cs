@@ -36,4 +36,14 @@ public sealed record CWikiRun(string Text, CWikiAddress? Link = null, string? Fl
 
 	/// <summary>The markup as typed, shown in red, and why.</summary>
 	public static CWikiRun Raw(string typed, string why) => new(typed) { Broken = why };
+
+	/// <summary>
+	/// A rule or an aside behind a "[?]" drawn after this run's words (<c>wiki.md</c>, section 4, <i>Notes and hints</i>):
+	/// on hover, printed under the paragraph where it is pinned. Find in page reads it; a cell's sort and a card's sentence
+	/// do not.
+	/// </summary>
+	public string? Hint { get; init; }
+
+	/// <summary>A "[?]" alone, set after the words it explains: the player's <c>{{note|…}}</c>.</summary>
+	public static CWikiRun HintMark(string hint) => new("") { Hint = hint };
 }

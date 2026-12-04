@@ -188,6 +188,7 @@ public sealed partial class CWikiWindow
 		}
 		if (ImGui.BeginPopup("ohp_textsize"))
 		{
+			DrawHintsSwitch();
 			string[] names =
 			{
 				w.Text("WIKI_TEXT_SMALL", "Small"), w.Text("WIKI_TEXT_NORMAL", "Normal"), w.Text("WIKI_TEXT_LARGE", "Large"),

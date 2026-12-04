@@ -9,8 +9,18 @@ public sealed class CWikiBlock
 
 	public List<CWikiRun>? Paragraph { get; init; }
 
-	/// <summary>A small grey line under a table or chart, saying what its figures are.</summary>
+	/// <summary>
+	/// A small grey line under the block, printed: what a reader must see to read it right - a "Not recorded" explained, a
+	/// list cut short, a battle still being fought, a caption. A rule for its figures is a <see cref="Hint"/>.
+	/// </summary>
 	public string? Note { get; init; }
+
+	/// <summary>
+	/// The rule behind this block's figures, behind a "[?]" (<c>wiki.md</c>, section 4, <i>Notes and hints</i>): after its
+	/// subheading where it has one, else at its top right; its text on hover, printed where it is pinned. Paragraphs apart
+	/// by a line break.
+	/// </summary>
+	public string? Hint { get; init; }
 
 	public CWikiTable? Table { get; init; }
 

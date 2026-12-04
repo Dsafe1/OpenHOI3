@@ -364,13 +364,18 @@ internal static class CWikiCheck
 	/// <summary>With <c>all</c> given, a table's every row is written, not as many as its cap shows.</summary>
 	private static bool ShowAll;
 
-	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r =>
+	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => Run(r) + (r.Hint is { } hint ? Hint(hint) : "")));
+
+	/// <summary>A hint, the text behind a "[?]", on one line: <c>[?: …]</c>.</summary>
+	private static string Hint(string hint) => "[?: " + hint.Replace("\n\n", " / ").Replace("\n", " / ") + "]";
+
+	private static string Run(CWikiRun r) =>
 		r.Spark is { } spark ? $"[spark: {spark.Values.Length} points, {string.Join("/", spark.Values.Take(1).Concat(spark.Values.TakeLast(1)))}]" :
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
 		r.Muted ? "(" + r.Text + ")" :
 		r.Broken is not null ? "[red: " + r.Text + " - " + r.Broken + "]" :
 		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Italic ? "_" + r.Text + "_" : r.Text)
-		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "")));
+		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "");
 
 	public static string Write(CWikiPage page)
 	{
@@ -397,6 +402,11 @@ internal static class CWikiCheck
 			{
 				text.AppendLine($"\n## {section.Heading}");
 				Blocks(text, section.Blocks, "");
+				// A section's hint where the window prints it pinned: after its blocks.
+				if (section.Hint is { } hint)
+				{
+					text.AppendLine("  " + Hint(hint));
+				}
 			}
 		}
 		if (page.Footer.Count > 0)
@@ -503,6 +513,10 @@ internal static class CWikiCheck
 			if (block.Card is { } card)
 			{
 				text.AppendLine($"{indent}[card: {card.Kind} / {card.InfoboxTitle}, {card.Infobox.Count} infobox rows / {Runs(CWikiCard.LeadSentence(card.Lead))} / {block.CardFooter}]");
+			}
+			if (block.Hint is { } hint)
+			{
+				text.AppendLine($"{indent}  {Hint(hint)}");
 			}
 			if (block.Note is not null)
 			{

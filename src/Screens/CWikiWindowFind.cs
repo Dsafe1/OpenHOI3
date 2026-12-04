@@ -132,7 +132,7 @@ public sealed partial class CWikiWindow
 		GoToMatch();
 	}
 
-	/// <summary>The place found gone to: what hides it opened - its folds, its timeline's, list's or table's rest, its event's text - and the page scrolled to it once drawn.</summary>
+	/// <summary>The place found gone to: what hides it opened - its folds, its timeline's, list's or table's rest, its event's text, its hint pinned - and the page scrolled to it once drawn.</summary>
 	private void GoToMatch()
 	{
 		CWikiFindMatch match = _matches[_match];
@@ -169,6 +169,11 @@ public sealed partial class CWikiWindow
 					}
 					break;
 			}
+		}
+		// A hint found is pinned open, as a fold is opened, to be drawn and marked.
+		if (match.In == EWikiFindIn.Hint && !HintPinned(match.Holder))
+		{
+			Flip(HintKey(match.Holder));
 		}
 		_drawing = null;
 		_findScroll = true;

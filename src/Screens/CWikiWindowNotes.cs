@@ -421,6 +421,7 @@ public sealed partial class CWikiWindow
 				(w.Text("WIKI_NOTE_FORM_WAR_LOSSES", "Figure: a country's losses in a war"), "{{figure|war losses|1|GER}}"),
 				(w.Text("WIKI_NOTE_FORM_IC", "Figure: a country's industry"), "{{figure|ic|GER}}"),
 				(w.Text("WIKI_NOTE_FORM_DAYS", "Figure: how long a battle lasted"), "{{figure|days|NUMBER}}"),
+				(w.Text("WIKI_NOTE_FORM_HINT", "A note behind a [?]"), "{{note|TEXT}}"),
 				(w.Text("WIKI_NOTE_FORM_TABLE", "A table"), "\n{| class=\"wikitable\"\n! Heading !! Heading\n|-\n| cell || cell\n|}\n"),
 			};
 			foreach ((string label, string form) in forms)

@@ -15,7 +15,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// 5, "Saving a page"): styled as an encyclopedia's article - its kind, its title, the line under it, its infobox floating
 /// on the right, its lead, its contents, its sections, its statistics' chapter, its categories at the foot - with every
 /// fold open, a capped table, list or timeline in full, an event's text behind a <c>&lt;details&gt;</c> the reader opens,
-/// muted words greyed, flags and pictures as <c>data:</c> pictures, charts as drawings of their own. A link to another
+/// muted words greyed, flags and pictures as <c>data:</c> pictures, charts as drawings of their own, a hint's "[?]" a
+/// footnote's marker with its text on hover and in a list of notes at the foot. A link to another
 /// page of the Wiki is coloured as a link and holds its address in its hover text: the file stands alone, and the other
 /// pages are not in it. Reads the page's model alone, never the game, so it may be written while hours run. Every word
 /// of the game's is escaped.
@@ -37,6 +38,10 @@ public sealed partial class CWikiHtml
 	private readonly HashSet<CWikiAddress> _linked = new();
 
 	private StringBuilder _out = new();
+
+	/// <summary>The texts behind the page's "[?]" markers, in the order written: the list of notes at its foot.</summary>
+	private readonly List<string> _hints = new();
+	private int _hintsListed;
 
 	/// <summary>
 	/// <paramref name="picture"/> gives a picture's PNG by what the page names it by - a flag's path
@@ -126,6 +131,8 @@ public sealed partial class CWikiHtml
 	public string Write(CWikiPage page, string savedOn)
 	{
 		_out = new StringBuilder();
+		_hints.Clear();
+		_hintsListed = 0;
 		_linked.Clear();
 		_flagClasses.Clear();
 		_flagStyles.Clear();
@@ -214,7 +221,7 @@ public sealed partial class CWikiHtml
 			// A page of notes' section with no heading - what stood before its first, after a list or a table - has none.
 			if (section.Heading.Length > 0)
 			{
-				_out.Append("<h2 id=\"s").Append(heading).Append("\">").Append(Escape(section.Heading)).Append("</h2>\n");
+				_out.Append("<h2 id=\"s").Append(heading).Append("\">").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h2>\n");
 			}
 			_linked.Clear();
 			Blocks(section.Blocks, box: false);
@@ -226,7 +233,7 @@ public sealed partial class CWikiHtml
 			foreach (CWikiSection section in page.Statistics)
 			{
 				statistic++;
-				_out.Append("<h3 id=\"t").Append(statistic).Append("\">").Append(Escape(section.Heading)).Append("</h3>\n");
+				_out.Append("<h3 id=\"t").Append(statistic).Append("\">").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h3>\n");
 				_linked.Clear();
 				Blocks(section.Blocks, box: false);
 			}
@@ -238,7 +245,7 @@ public sealed partial class CWikiHtml
 			foreach (CWikiSection section in page.Trivia)
 			{
 				trivium++;
-				_out.Append("<h3 id=\"v").Append(trivium).Append("\">").Append(Escape(section.Heading)).Append("</h3>\n");
+				_out.Append("<h3 id=\"v").Append(trivium).Append("\">").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h3>\n");
 				_linked.Clear();
 				Blocks(section.Blocks, box: false);
 			}
@@ -261,7 +268,7 @@ public sealed partial class CWikiHtml
 			_out.Append("<div class=\"column\">\n");
 			foreach (CWikiSection section in column)
 			{
-				_out.Append("<div class=\"box\"><h2>").Append(Escape(section.Heading)).Append("</h2>\n");
+				_out.Append("<div class=\"box\"><h2>").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h2>\n");
 				Blocks(section.Blocks, box: true);
 				_out.Append("</div>\n");
 			}
@@ -319,8 +326,47 @@ public sealed partial class CWikiHtml
 		_out.Append("<li><a href=\"#").Append(anchor).Append("\"><span class=\"toc-number\">").Append(number).Append("</span>")
 			.Append(Escape(heading)).Append("</a>");
 
+	/// <summary>
+	/// A "[?]" as a footnote's marker, as an encyclopedia's article writes one: raised, its text on hover and in the list
+	/// of notes at the page's foot (<see cref="Hints"/>), which it links to and which links back; nothing for no hint.
+	/// </summary>
+	private string HintMark(string? hint)
+	{
+		if (hint is null)
+		{
+			return "";
+		}
+		_hints.Add(hint);
+		string n = _hints.Count.ToString(CultureInfo.InvariantCulture);
+		return "<sup class=\"hint\" id=\"hint-ref-" + n + "\"><a href=\"#hint-" + n + "\" title=\"" + Escape(hint) + "\">"
+			+ Escape(_words.Text("WIKI_HINT_MARK", "[?]")) + "</a></sup>";
+	}
+
+	/// <summary>
+	/// The texts behind the page's markers not yet listed, numbered, each linking back to its marker: under "Notes" before
+	/// the categories, and after the player's own notes those their <c>{{note|…}}</c> made.
+	/// </summary>
+	private void Hints()
+	{
+		if (_hintsListed == _hints.Count)
+		{
+			return;
+		}
+		_out.Append(_hintsListed == 0 ? "<h2 id=\"notes\">" + Escape(_words.Text("WIKI_HINTS_HEADING", "Notes")) + "</h2>\n" : "")
+			.Append("<ol class=\"hints\" start=\"").Append(_hintsListed + 1).Append("\">\n");
+		for (int i = _hintsListed; i < _hints.Count; i++)
+		{
+			string n = (i + 1).ToString(CultureInfo.InvariantCulture);
+			_out.Append("<li id=\"hint-").Append(n).Append("\"><a href=\"#hint-ref-").Append(n).Append("\">^</a> ").Append(Lines(_hints[i])).Append("</li>\n");
+		}
+		_out.Append("</ol>\n");
+		_hintsListed = _hints.Count;
+	}
+
+	/// <summary>The list of notes, then the categories: the page's foot.</summary>
 	private void Categories(CWikiPage page)
 	{
+		Hints();
 		if (page.Categories.Count == 0)
 		{
 			return;
@@ -424,7 +470,12 @@ public sealed partial class CWikiHtml
 			}
 			if (block.Subheading is not null)
 			{
-				_out.Append("<h4>").Append(Escape(block.Subheading)).Append("</h4>\n");
+				_out.Append("<h4>").Append(Escape(block.Subheading)).Append(HintMark(block.Hint)).Append("</h4>\n");
+			}
+			else if (block.Hint is not null)
+			{
+				// A block with no subheading has its marker at its top right.
+				_out.Append("<div class=\"hint-at\">").Append(HintMark(block.Hint)).Append("</div>\n");
 			}
 			if (block.Headline is { } headline)
 			{
@@ -664,7 +715,7 @@ public sealed partial class CWikiHtml
 					{
 						bool muted = !total && cell.Count > 0 && cell.All(r => r.Muted);
 						_out.Append(muted ? "<td class=\"figure muted\">" : "<td class=\"figure\">")
-							.Append(Escape(string.Concat(cell.Select(r => r.Text)))).Append("</td>");
+							.Append(Escape(string.Concat(cell.Select(r => r.Text)))).Append(string.Concat(cell.Select(r => HintMark(r.Hint)))).Append("</td>");
 					}
 					else
 					{
@@ -760,8 +811,12 @@ public sealed partial class CWikiHtml
 	/// </summary>
 	private void Runs(IReadOnlyList<CWikiRun> runs, bool prose)
 	{
+		// A run's "[?]" is written after its words, as the next run begins or as the runs end.
+		string? hint = null;
 		foreach (CWikiRun run in runs)
 		{
+			_out.Append(HintMark(hint));
+			hint = run.Hint;
 			if (run.Spark is { } spark)
 			{
 				Spark(spark);
@@ -821,6 +876,7 @@ public sealed partial class CWikiHtml
 				_out.Append(text);
 			}
 		}
+		_out.Append(HintMark(hint));
 	}
 
 	/// <summary>A link to another page of the Wiki: coloured as one, its address its hover text; not followed, the page not being in the file.</summary>
@@ -896,6 +952,11 @@ public sealed partial class CWikiHtml
 		.card-footer{color:#72777d;font-size:85%;border-top:1px solid #eaecf0;margin-top:.4em;padding-top:.2em}
 		li.bare{list-style:none}
 		.note{color:#54595d;font-size:90%;margin:.1em 0 .8em}
+		sup.hint{font-size:75%;font-family:"Liberation Sans",Arial,sans-serif;font-weight:normal;line-height:1;margin-left:.15em}
+		sup.hint a{color:#3366cc;text-decoration:none}
+		.hint-at{text-align:right;line-height:1;margin-bottom:-.2em}
+		ol.hints{font-size:90%;color:#202122}
+		ol.hints a{color:#3366cc;text-decoration:none;margin-right:.3em}
 		.flag{display:inline-block;width:22px;height:15px;margin-right:4px;vertical-align:-2px;background-size:100% 100%;border:1px solid #c8ccd1;box-sizing:border-box}
 		.infobox{float:right;clear:right;width:22em;margin:.3em 0 1em 1.4em;border:1px solid #a2a9b1;background:#f8f9fa;font-size:88%;line-height:1.5;border-spacing:3px;padding:.2em}
 		.infobox th,.infobox td{vertical-align:top;padding:.15em .3em;text-align:left}
@@ -978,6 +1039,8 @@ public sealed partial class CWikiHtml
 			.Append("<h2 id=\"talk\">").Append(Escape(talk.Heading)).Append("</h2>\n");
 		_linked.Clear();
 		Blocks(talk.Blocks, box: false);
+		// The player's own "[?]" listed in their box, after the Wiki's.
+		Hints();
 		_out.Append("</div>\n");
 	}
 }

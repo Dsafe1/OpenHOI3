@@ -220,6 +220,7 @@ public sealed partial class CWikiWindow
 				}
 			}
 			ImGui.EndTable();
+			_tableWidths.GetValue(table, _ => new StrongBox<float>()).Value = ImGui.GetItemRectSize().X;
 		}
 		ImGui.PopID();
 		if (capped)

@@ -24,4 +24,6 @@ public enum EWikiFindIn
 	Label,
 	/// <summary>The longer text behind an entry or a run - an event's.</summary>
 	Detail,
+	/// <summary>The text behind a "[?]" - a section's, a block's or a run's hint - which going to it pins open.</summary>
+	Hint,
 }
