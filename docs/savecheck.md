@@ -1034,6 +1034,15 @@ month - one transport, in one raid"; `wiki://main@1937-12-01`'s hook and the 14.
 empty "Great powers"; the Kinu "the Kinu". BlackICE's save of 1945: the mobilisation race "The Spanish Republic was
 the first to reach it".
 
+The papers and lists after the final review of 4 December, set beside the build before it. The base game's save of
+1 January 1942: `wiki://list/longest-battles` "Bombing of Admiralty Islands | 18 Nov 1941 – present | Ongoing | 45"
+(43 before, to its last raid); the German paper of 29 December 1941 leads with the Fourth Battle of Krzywicze, "ended on
+21 December" and over on the 28th, which the issue of 22 December no longer carries; the Slovak paper's HMAS Canberra
+"sunk by the 18 Kaigunkugekiki no Hikodan"; the sweeps "von Förster beat Eliseev". BlackICE's 1945 save: the British
+paper of 26 December 1944 leads with the Fourth Battle of Cherbourg, a city's battle ended on 21 November and over a
+month later, its "From the fronts" 15 battles won; Caen, ended on 21 December, waits for an issue of January; the
+British paper of 18 March 1940 "RN Giulio Cesare (BB) (RM Giulio Cesare)", not "the rm giulio cesare".
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to

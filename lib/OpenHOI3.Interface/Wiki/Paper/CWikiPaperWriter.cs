@@ -677,10 +677,11 @@ public sealed class CWikiPaperWriter
 
 	/// <summary>
 	/// A ship by its type and name, as a story tells it. Where the game's word for the type is the common noun its key
-	/// spells - <c>heavy_cruiser</c>, "Heavy Cruiser" - it goes before the name in lower case: "the heavy cruiser Blücher".
-	/// Any other word - a class's name ("RM Giulio Cesare"), a plural ("Destroyers"), a short form ("SH Battleship"), a key
-	/// the localisation lacks - is never bent: it stands after the name in brackets as the game words it, as the stories
-	/// give it (<see cref="Stories.CWikiGiantKillerPattern.Typed"/>), "the RN Giulio Cesare (BB) (RM Giulio Cesare)". With
+	/// spells, or the key's first words - <c>heavy_cruiser</c> "Heavy Cruiser", BlackICE's <c>destroyer_actual</c>
+	/// "Destroyer" - it goes before the name in lower case: "the heavy cruiser Blücher". Any other word - a class's name
+	/// ("RM Giulio Cesare"), a plural ("Destroyers"), a short form ("SH Battleship"), a key the localisation lacks - is
+	/// never bent: it stands after the name in brackets as the game words it, as the stories give it
+	/// (<see cref="Stories.CWikiGiantKillerPattern.Typed"/>), "RN Giulio Cesare (BB) (RM Giulio Cesare)". With
 	/// <paramref name="article"/>, "the" before it, but not before a name that carries its navy's prefix ("HMS Hood").
 	/// A ship the record has no name for is "a heavy cruiser", or "a ship (Destroyers)".
 	/// </summary>
@@ -688,7 +689,8 @@ public sealed class CWikiPaperWriter
 	{
 		CWikiWords w = r.Words;
 		string word = type.Length == 0 ? w.Text("WIKI_SHIP_LOWER", "ship") : w.Has(type) ? w.Game(type) : type;
-		bool common = type.Length == 0 || string.Equals(word, type.Replace('_', ' '), StringComparison.OrdinalIgnoreCase);
+		string[] said = word.ToLowerInvariant().Split(' '), keyed = type.ToLowerInvariant().Split('_');
+		bool common = type.Length == 0 || said.Length <= keyed.Length && said.Select((x, i) => x == keyed[i]).All(x => x);
 		string name = r.Brigade(ship).Name;
 		if (name.Length == 0)
 		{

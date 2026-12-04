@@ -45,6 +45,7 @@ public class WikiPaperStoryTests
 		"destroyer" => "Destroyer",
 		"BB_Giulio_Cesare" => "RM Giulio Cesare",
 		"submarine" => "Submarines",
+		"destroyer_actual" => "Destroyer",
 		_ => key,
 	};
 
@@ -182,6 +183,8 @@ public class WikiPaperStoryTests
 		var r = new CWikiRecord(Week(), new CWikiWords(Localise));
 		Assert.Equal("the heavy cruiser Blücher", Says(CWikiPaperWriter.TypedShip(r, 900, "heavy_cruiser", link: false, article: true)));
 		Assert.Equal("heavy cruiser Blücher", Says(CWikiPaperWriter.TypedShip(r, 900, "heavy_cruiser", link: true, article: false)));
+		// The key's first words are a common noun too: BlackICE's destroyer_actual, "Destroyer".
+		Assert.Equal("the destroyer HMS Glowworm", Says(CWikiPaperWriter.TypedShip(r, 901, "destroyer_actual", link: false, article: true)));
 		// A class's name, a plural and a key the localisation lacks: after the name as the game words them, never in lower case.
 		Assert.Equal("the Blücher (RM Giulio Cesare)", Says(CWikiPaperWriter.TypedShip(r, 900, "BB_Giulio_Cesare", link: false, article: true)));
 		Assert.Equal("HMS Glowworm (Submarines)", Says(CWikiPaperWriter.TypedShip(r, 901, "submarine", link: false, article: true)));
