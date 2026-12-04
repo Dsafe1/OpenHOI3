@@ -183,8 +183,12 @@ public static class CWikiCabinetPage
 		string tag = country.Tag.Value;
 		string subject = r.TakesThe(tag) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(tag) : r.Country(tag);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CABINETS", "Cabinets"));
-		section.Text(Plain(w.Text("WIKI_CABINETS_N", "$NAME$ has had $N$ in this playthrough, one for each head of government's term; the posts of each are on its page.",
-			("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")))));
+		// A country no longer in being is told in the past.
+		section.Text(Plain(CWikiCountryPage.Exists(r, tag)
+			? w.Text("WIKI_CABINETS_N", "$NAME$ has had $N$ in this playthrough, one for each head of government's term; the posts of each are on its page.",
+				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")))
+			: w.Text("WIKI_CABINETS_N_PAST", "$NAME$ had $N$ in this playthrough, one for each head of government's term; the posts of each are on its page.",
+				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")))));
 		var table = new CWikiTable { Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CABINET", "Cabinet"), false), (w.Text("WIKI_COL_FORMED", "Formed"), false),
 			(w.Text("WIKI_COL_DISSOLVED", "Dissolved"), false), (w.Text("WIKI_COL_DAYS", "Days"), true) });

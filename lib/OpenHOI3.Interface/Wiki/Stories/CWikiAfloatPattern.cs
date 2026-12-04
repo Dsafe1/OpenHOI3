@@ -19,7 +19,7 @@ public sealed class CWikiAfloatPattern : CWikiStoryPattern
 	public override string Name(CWikiWords w) => w.Text("WIKI_STORIES_AFLOAT", "Ships hit and never sunk");
 
 	public override string Definition(CWikiWords w) => w.Text("WIKI_STORIES_AFLOAT_DEF",
-		"A ship the record saw hit by enemy fire in twenty battles or more - a battle counted once however often it was hit in it - and never sunk. Hits are kept by the record from December 2026; a game recorded before then has none.");
+		"A ship the record saw hit by enemy fire in twenty battles or more - a battle counted once however often it was hit in it - and never sunk. A game recorded before the Wiki kept the ships hit has none.");
 
 	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
 	{

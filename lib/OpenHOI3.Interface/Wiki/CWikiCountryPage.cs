@@ -937,4 +937,25 @@ public static class CWikiCountryPage
 		return divisions > 0 ? w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions")
 			: units > 0 ? w.Counted(units, "WIKI_N_UNITS", "unit", "units") : null;
 	}
+
+	/// <summary>
+	/// Whether a country is, as its page tells it (<see cref="Build"/>'s rule): while it owns a province; as of a past day,
+	/// while not annexed and its month was counted, or in a month not yet counted while it owned land on the day. Its
+	/// sections tell one that is not in the past ("Poland changed its laws 20 times"), not the present perfect.
+	/// </summary>
+	public static bool Exists(CWikiRecord r, string tag)
+	{
+		if (!r.Past)
+		{
+			return CCountryLists.OwnedCount(r.State, new CCountryTag(tag)) > 0;
+		}
+		int code = r.Record.Texts.Find(tag);
+		if (code == 0)
+		{
+			return CWikiAsOf.OwnedLand(r, tag);
+		}
+		CPlaythroughTable annexed = r.T("annexed"), months = r.T("country_month");
+		return annexed.Where(CWikiRecord.C(annexed, "country"), code).Count == 0
+			&& (months.Where(CWikiRecord.C(months, "country"), code).Count > 0 || CWikiAsOf.OwnedLand(r, tag));
+	}
 }

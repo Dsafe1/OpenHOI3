@@ -108,9 +108,13 @@ public static class CWikiLaws
 		}
 		string subject = r.TakesThe(country.Tag.Value) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(country.Tag.Value) : r.Country(country.Tag.Value);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LAWS", "Laws"));
+		// A country no longer in being is told in the past: "Poland changed its laws 20 times".
+		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value);
 		section.Text(Join(Plain(changed == 0
-				? w.Text("WIKI_LAWS_NONE_CHANGED", "$NAME$ has kept the laws it held at the start. ", ("NAME", subject))
-				: w.Text("WIKI_LAWS_CHANGED", "$NAME$ has changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))),
+				? exists ? w.Text("WIKI_LAWS_NONE_CHANGED", "$NAME$ has kept the laws it held at the start. ", ("NAME", subject))
+					: w.Text("WIKI_LAWS_NONE_CHANGED_PAST", "$NAME$ kept the laws it held at the start. ", ("NAME", subject))
+				: exists ? w.Text("WIKI_LAWS_CHANGED", "$NAME$ has changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))
+					: w.Text("WIKI_LAWS_CHANGED_PAST", "$NAME$ changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))),
 			Plain(w.Text("WIKI_LAWS_SEE_RACE", "How its economy's mobilisation stood beside the world's is in ")),
 			new List<CWikiRun> { new(CWikiMobilisationPage.Title(w), CWikiTopics.Address("mobilisation")) }, Plain(".")));
 		section.Blocks.Add(new CWikiBlock
