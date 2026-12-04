@@ -37,8 +37,14 @@ public sealed partial class CWikiVideoTitles : Node2D
 
 	public void Show(CWikiVideoFrame frame, IEnumerable<(CWikiMapShade Shade, string Label)> legend, Vector2 size)
 	{
-		_frame = frame;
-		_legend = new List<(CWikiMapShade, string)>(legend);
+		// Names held as their bytes drawn as the game draws them: "Ustaška", not a missing glyph.
+		static string Shown(string text) => Interface.Text.CWindows1252.ToDisplay(text);
+		_frame = frame with { Date = Shown(frame.Date), Caption = Shown(frame.Caption), CaptionDate = Shown(frame.CaptionDate) };
+		_legend = new List<(CWikiMapShade, string)>();
+		foreach ((CWikiMapShade shade, string label) in legend)
+		{
+			_legend.Add((shade, Shown(label)));
+		}
 		_size = size;
 		QueueRedraw();
 	}

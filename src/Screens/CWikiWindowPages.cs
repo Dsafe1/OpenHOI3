@@ -266,8 +266,8 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// The mouse over the window is the window's alone, as the mod window has it (<see cref="CModWindows._Input"/>), which
-	/// the user's hand tried on 2026-11-22. A scripted click (<c>--click=</c>) does not reach the library's window
+	/// The mouse over the window is the window's alone, as the mod window has it (<see cref="CModWindows._Input"/>), as
+	/// tried by hand on 2026-11-22. A scripted click (<c>--click=</c>) does not reach the library's window
 	/// (<c>modwindows.md</c>, section 8): what is clicked inside it is tried by hand. While the window has the keyboard -
 	/// it was clicked last, and nothing outside it since - Ctrl+F, Ctrl+W, and Home and End where nothing is typed, are
 	/// its own and reach neither the library nor the game: the game is not to scroll its map on Home while the page does -

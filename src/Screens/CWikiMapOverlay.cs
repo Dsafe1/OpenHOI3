@@ -147,7 +147,8 @@ public sealed partial class CWikiMapOverlay : Node2D
 				}
 				if (all[^1].Label.Length > 0)
 				{
-					words.Add((new Vector2(place.X, bottom.End.Y), all[^1].Label));
+					// As the game draws a name held as its bytes: "Ustaška", not a missing glyph.
+					words.Add((new Vector2(place.X, bottom.End.Y), Interface.Text.CWindows1252.ToDisplay(all[^1].Label)));
 				}
 			}
 		}
@@ -269,14 +270,16 @@ public sealed partial class CWikiMapOverlay : Node2D
 		{
 			return;
 		}
-		Vector2 wide = _font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size);
+		// A name held as its bytes drawn as the game draws it.
+		string text = Interface.Text.CWindows1252.ToDisplay(label.Text);
+		Vector2 wide = _font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
 		// The line's baseline a capital's half under the middle, so that the capitals stand centred on the place.
 		var start = new Vector2(-wide.X / 2, size * CapitalShare / 2);
 		RenderingServer.CanvasItemAddSetTransform(item, new Transform2D(-Mathf.DegToRad(label.Angle), centre));
 		int edge = Math.Max(2, (int)Math.Round(size * 0.16f));
-		_font.DrawStringOutline(item, start + new Vector2(1, 2), label.Text, HorizontalAlignment.Left, -1, size, edge + 2, new Color(0, 0, 0, 0.35f));
-		_font.DrawStringOutline(item, start, label.Text, HorizontalAlignment.Left, -1, size, edge, Ink);
-		_font.DrawString(item, start, label.Text, HorizontalAlignment.Left, -1, size, Colors.White);
+		_font.DrawStringOutline(item, start + new Vector2(1, 2), text, HorizontalAlignment.Left, -1, size, edge + 2, new Color(0, 0, 0, 0.35f));
+		_font.DrawStringOutline(item, start, text, HorizontalAlignment.Left, -1, size, edge, Ink);
+		_font.DrawString(item, start, text, HorizontalAlignment.Left, -1, size, Colors.White);
 		RenderingServer.CanvasItemAddSetTransform(item, Transform2D.Identity);
 	}
 }
