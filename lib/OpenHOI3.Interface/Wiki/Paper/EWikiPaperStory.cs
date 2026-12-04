@@ -39,4 +39,7 @@ public enum EWikiPaperStory
 
 	/// <summary>The convoy ships one country's raiders sank of another's in the week.</summary>
 	Convoys,
+
+	/// <summary>A pact made or ended between two countries: an alliance, a non-aggression pact, a guarantee, lend-lease.</summary>
+	Pact,
 }

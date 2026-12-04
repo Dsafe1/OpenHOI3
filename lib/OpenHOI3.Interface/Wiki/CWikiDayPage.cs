@@ -129,6 +129,8 @@ public static class CWikiDayPage
 			warsEnded++;
 			entries.Add((ended.Hours[row], Strong(w.Runs("WIKI_YEAR_WAR_ENDED", "The $WAR$ ended.", ("WAR", War(r, ended[row, CWikiRecord.C(ended, "war")]))))));
 		}
+		// Pacts made and ended, war goals enforced, governments gone into exile or home.
+		entries.AddRange(CWikiPacts.Happenings(r, from, to, year: false));
 
 		// Campaigns opened, encirclements formed and ended.
 		for (int war = 1; war <= r.State.Wars.Count; war++)

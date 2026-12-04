@@ -130,6 +130,12 @@ public static class CWikiYearPage
 					("C", Prose(r, r.Text(faction[row, CWikiRecord.C(faction, "country")]))), ("F", Plain(w.Game(to)))))));
 			}
 		}
+		// Alliances, non-aggression pacts and guarantees made and ended, war goals enforced, governments in exile.
+		var yearStart = new CDate(year, 1, 1).DayNumber * (long)CGameState.HoursPerDay;
+		foreach (var (hour, runs) in CWikiPacts.Happenings(r, yearStart, new CDate(year + 1, 1, 1).DayNumber * (long)CGameState.HoursPerDay - 1, year: true))
+		{
+			entries.Add((hour, Standing, runs));
+		}
 
 		// The campaigns opened, each with its first battle.
 		for (int war = 1; war <= r.State.Wars.Count; war++)

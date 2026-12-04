@@ -315,6 +315,7 @@ public static class CWikiCountryPage
 		}
 		CWikiCabinetPage.AddToCountry(r, page, country);
 		CWikiLaws.Add(r, page, country);
+		CWikiForeignRelations.Add(r, page, tag);
 
 		// Its wars, each a link: its side, when it joined and left, and what it lost.
 		CWikiSection? casualties = null;

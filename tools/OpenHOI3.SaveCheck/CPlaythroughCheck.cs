@@ -611,5 +611,23 @@ internal static class CPlaythroughCheck
 		int boarded = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("boarded")] == 1);
 		int landings = Enumerable.Range(0, carried.Count).Count(row => carried[row, carried.ColumnOf("landing")] == 1);
 		Console.WriteLine($"passengers (unit_carried): {boarded:N0} boardings, {carried.Count - boarded:N0} gettings off, {landings:N0} of them landings on an enemy's ground");
+		// The pacts (pact) by kind: standing as the record began, made, ended; and what wars' ends gave.
+		CPlaythroughTable pact = record.TableNamed("pact")!;
+		var pactKinds = Enumerable.Range(0, pact.Count).GroupBy(row => (EPact)pact[row, pact.ColumnOf("pact")]).OrderBy(g => g.Key)
+			.Select(g => $"{g.Key} {g.Count(row => pact[row, pact.ColumnOf("made")] == CPlaythroughPacts.Standing):N0}/"
+				+ $"{g.Count(row => pact[row, pact.ColumnOf("made")] == 1):N0}/{g.Count(row => pact[row, pact.ColumnOf("made")] == 0):N0}");
+		Console.WriteLine($"pacts (pact), standing/made/ended: {string.Join("; ", pactKinds)}");
+		CPlaythroughTable goals = record.TableNamed("war_goal")!, peace = record.TableNamed("peace")!, exile = record.TableNamed("exile")!;
+		var types = Enumerable.Range(0, goals.Count).GroupBy(row => record.Texts.Text(goals[row, goals.ColumnOf("type")]))
+			.OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}");
+		Console.WriteLine($"war goals enforced (war_goal): {goals.Count:N0} - {string.Join(", ", types)}; annexed "
+			+ $"{Enumerable.Range(0, goals.Count).Count(row => goals[row, goals.ColumnOf("annexed")] == 1)}, exiled "
+			+ $"{Enumerable.Range(0, goals.Count).Count(row => goals[row, goals.ColumnOf("exiled")] == 1)}, puppets "
+			+ $"{Enumerable.Range(0, goals.Count).Count(row => goals[row, goals.ColumnOf("puppet")] == 1)}, unasked "
+			+ $"{Enumerable.Range(0, goals.Count).Count(row => goals[row, goals.ColumnOf("unasked")] == 1)}, provinces "
+			+ $"{Enumerable.Range(0, goals.Count).Sum(row => goals[row, goals.ColumnOf("provinces")])}; peaces (peace) {peace.Count:N0}, "
+			+ $"provinces {Enumerable.Range(0, peace.Count).Sum(row => peace[row, peace.ColumnOf("provinces")])}; exiles (exile) "
+			+ $"{Enumerable.Range(0, exile.Count).Count(row => exile[row, exile.ColumnOf("entered")] == 1)} in, "
+			+ $"{Enumerable.Range(0, exile.Count).Count(row => exile[row, exile.ColumnOf("entered")] == 0)} home");
 	}
 }

@@ -36,7 +36,40 @@ public static class CWikiPaperDesk
 		Wars(r, from, to, stories);
 		Ships(r, from, to, stories);
 		Convoy(r, from, to, stories);
+		Pacts(r, from, to, stories);
 		return stories;
+	}
+
+	/// <summary>
+	/// The pacts made in the hours - an alliance, a non-aggression pact, a guarantee, lend-lease - and a non-aggression pact
+	/// ended, where a country of them has <see cref="MajorIc"/> or more; none the record told standing as it began, nor one
+	/// a war's outbreak ended, which the war's own story tells.
+	/// </summary>
+	private static void Pacts(CWikiRecord r, long from, long to, List<CWikiPaperStory> stories)
+	{
+		CPlaythroughTable pact = r.T("pact"), started = r.T("war_started");
+		(int first, int end) = pact.Between(from, to);
+		for (int row = first; row < end; row++)
+		{
+			var kind = (EPact)pact[row, C(pact, "pact")];
+			int made = pact[row, C(pact, "made")];
+			long hour = pact.Hours[row];
+			(int warsFrom, int warsTo) = started.Between(hour, hour + 1);
+			bool told = made == 1 ? kind is EPact.Alliance or EPact.NonAggression or EPact.Guarantee or EPact.LendLease
+				: made == 0 && kind == EPact.NonAggression && warsFrom == warsTo;
+			if (!told)
+			{
+				continue;
+			}
+			string a = r.Text(pact[row, C(pact, "country")]), b = r.Text(pact[row, C(pact, "other")]);
+			if (IcAt(r, a, hour) < MajorIc && IcAt(r, b, hour) < MajorIc)
+			{
+				continue;
+			}
+			var story = new CWikiPaperStory { Kind = EWikiPaperStory.Pact, Hour = hour, Row = row, Tier = Alliance, Size = IcAt(r, a, hour) + IcAt(r, b, hour) };
+			story.Concerns.AddRange(new[] { a, b });
+			stories.Add(story);
+		}
 	}
 
 	private static int C(CPlaythroughTable t, string column) => CWikiRecord.C(t, column);

@@ -517,6 +517,11 @@ public static class CWikiWarPage
 		if (begun >= 0)
 		{
 			entries.Add((begun, 0, w.Runs("WIKI_COURSE_BEGAN", "$A$ went to war with $B$", ("A", Named(r, opener1, true, true)), ("B", Named(r, opener2, flag: true)))));
+			// The pacts its outbreak ended between countries of its two sides: a non-aggression pact broken, access withdrawn.
+			foreach (var (kind, country, other) in CWikiPacts.EndedBetween(r, begun, tag => members.TryGetValue(tag, out var m) ? m.Side : 0))
+			{
+				entries.Add((begun, 0, CWikiPacts.Unstopped(CWikiPacts.Sentence(r, kind, country, other, made: false))));
+			}
 		}
 		// Countries named in a step: four, and how many more.
 		List<CWikiRun> Countries(List<string> tags)
@@ -962,6 +967,12 @@ public static class CWikiWarPage
 				lines.Add(w.Runs("WIKI_WAR_RESULT_ALSO_ANNEXED", "$C$ annexed by $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, by))));
 			}
 		}
+		// A government sent into exile by a war goal enforced, and still in exile as the war ended: "Government of Poland in exile".
+		bool StillExiled(string tag) => CWikiPacts.Exiles(r, tag).Where(x => x.Hour <= end).Select(x => x.Entered).DefaultIfEmpty(false).Last();
+		foreach (string exiled in CWikiPacts.Goals(r, war).Where(g => g.Exiled && end >= 0).Select(g => g.Country).Distinct().Where(StillExiled).Take(InfoboxChanges))
+		{
+			lines.Add(w.Runs("WIKI_WAR_RESULT_EXILED", "Government of $C$ in exile", ("C", Named(r, exiled, flag: true))));
+		}
 		if (lines.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"),
@@ -1111,12 +1122,31 @@ public static class CWikiWarPage
 			entries.Add((hour, w.Runs("WIKI_COURSE_ANNEXED", "$C$ was annexed by $BY$", ("C", Named(r, country, true, true)), ("BY", Named(r, by, flag: true)))));
 		}
 		static long Day(long hour) => hour / OpenHOI3.Sim.CGameState.HoursPerDay;
+		// The war goals enforced at each capitulation, and what each did.
+		var goals = CWikiPacts.Goals(r, war);
+		foreach (CWikiPacts.CGoal goal in goals)
+		{
+			entries.Add((goal.Hour, CWikiPacts.GoalSentence(r, goal, period: false)));
+		}
+		// Each peace accepted, by who offered it: what the record tells of it in place of each side's leaving.
+		var peaces = CWikiPacts.Peaces(r, war);
+		foreach (var (hour, actor, recipient, provinces) in peaces)
+		{
+			entries.Add((hour, provinces > 0
+				? w.Runs("WIKI_AFTERMATH_PEACE_OFFERED", "$A$ offered peace and $B$ accepted it, $N$ changing owner by it",
+					("A", Named(r, actor, true, true)), ("B", Named(r, recipient, flag: true)), ("N", Plain(w.Counted(provinces, "WIKI_N_PROVINCES", "province", "provinces"))))
+				: w.Runs("WIKI_AFTERMATH_PEACE_OFFERED_WHITE", "$A$ offered peace and $B$ accepted it, nothing changing owner by it",
+					("A", Named(r, actor, true, true)), ("B", Named(r, recipient, flag: true)))));
+		}
 		foreach (var step in CWikiSettlement.Steps(r, war).GroupBy(s => (Day(s.Hour), s.How, s.By)))
 		{
 			List<CWikiRun> who = List(w, step.Select(s => s.Country).Distinct().Select((t, i) => Named(r, t, i == 0, true)));
 			long hour = step.First().Hour;
 			switch (step.Key.How)
 			{
+				// A peace the record tells by who offered it is that entry.
+				case OpenHOI3.Sim.Playthrough.ESettlement.Peace when peaces.Any(p => p.Hour == hour):
+					break;
 				case OpenHOI3.Sim.Playthrough.ESettlement.Peace:
 					entries.Add((hour, step.Key.By.Length > 0
 						? w.Runs("WIKI_AFTERMATH_PEACE", "$C$ made peace with $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))
@@ -1145,6 +1175,14 @@ public static class CWikiWarPage
 			var timeline = new CWikiTimeline { Cap = 10 };
 			timeline.Entries.AddRange(entries.OrderBy(e => e.Hour).Select(e => new CWikiEntry(w.ShortDate(e.Hour), e.Runs)));
 			section.Blocks.Add(new CWikiBlock { Timeline = timeline });
+		}
+		// A capitulation before the record kept war goals: what they gave is not known, and said so.
+		long kept = CWikiPacts.RecordedSince(r);
+		var capitulations = CWikiSettlement.Steps(r, war).Where(s => s.How == OpenHOI3.Sim.Playthrough.ESettlement.Capitulation).Select(s => s.Hour).ToList();
+		if (capitulations.Count > 0 && (kept < 0 || capitulations.Min() < kept))
+		{
+			section.Text(new List<CWikiRun> { new(w.Text("WIKI_AFTERMATH_GOALS_NOT_RECORDED",
+				"Which war goals were enforced at its capitulations is not recorded: the record did not keep them then."), Muted: true) });
 		}
 
 		// What each country gained and lost.

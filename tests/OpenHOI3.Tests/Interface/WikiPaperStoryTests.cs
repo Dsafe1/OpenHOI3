@@ -122,6 +122,13 @@ public class WikiPaperStoryTests
 		Row("ship_sunk", Hour(6, 4), 900, ger, Of("heavy_cruiser"), 0, 12);
 		Row("ship_sunk", Hour(7, 4), 901, eng, Of("destroyer"), 0, 13);
 		Row("convoy_raid", Hour(8), 50, ger, eng, 4, (int)Hour(8), (int)Hour(8), 2, 1, 5, 3, 0, 0, 1);
+		// Romania, of 20 IC that month, and Bulgaria sign a non-aggression pact; and two small countries their own, no news.
+		var month = new int[25];
+		month[0] = Of("ROM");
+		month[1] = 20;
+		Row("country_month", Hour(1), month);
+		Row("pact", Hour(9, 2), Of("BUL"), Of("ROM"), (int)EPact.NonAggression, 1, (int)Hour(9, 2));
+		Row("pact", Hour(9, 3), Of("ALB"), Of("BUL"), (int)EPact.NonAggression, 1, (int)Hour(9, 3));
 
 		foreach (var row in rows.OrderBy(r => r.Hour))
 		{

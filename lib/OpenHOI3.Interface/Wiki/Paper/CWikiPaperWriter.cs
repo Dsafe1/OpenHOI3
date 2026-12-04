@@ -147,6 +147,7 @@ public sealed class CWikiPaperWriter
 		EWikiPaperStory.Puppet => TellPuppet(s),
 		EWikiPaperStory.Alliance => TellAlliance(s),
 		EWikiPaperStory.ShipsSunk => TellShipsSunk(s),
+		EWikiPaperStory.Pact => TellPact(s),
 		_ => TellConvoys(s),
 	};
 
@@ -662,6 +663,28 @@ public sealed class CWikiPaperWriter
 		return (headline, body, MainLine(CountryName(_r, c)));
 	}
 
+	/// <summary>A pact made or a non-aggression pact ended (<see cref="CWikiPacts"/>): its headline, and its sentence under the first country's capital.</summary>
+	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellPact(CWikiPaperStory s)
+	{
+		CPlaythroughTable pact = _r.T("pact");
+		var kind = (EPact)pact[s.Row, CWikiRecord.C(pact, "pact")];
+		bool made = pact[s.Row, CWikiRecord.C(pact, "made")] == 1;
+		string a = _r.Text(pact[s.Row, CWikiRecord.C(pact, "country")]), b = _r.Text(pact[s.Row, CWikiRecord.C(pact, "other")]);
+		string[] heads = (kind, made) switch
+		{
+			(EPact.Alliance, _) => new[] { "$A$ and $B$ in Alliance", "Alliance Between $A$ and $B$" },
+			(EPact.NonAggression, true) => new[] { "$A$ and $B$ Sign Non-Aggression Pact", "Pact of Non-Aggression Between $A$ and $B$" },
+			(EPact.NonAggression, false) => new[] { "Pact Between $A$ and $B$ at an End", "$A$ and $B$: Non-Aggression Pact Ends" },
+			(EPact.Guarantee, _) => new[] { "$A$ Guarantees $B$", "$A$ Pledges to Defend $B$" },
+			_ => new[] { "$A$ to Send Lend-Lease to $B$", "Lend-Lease for $B$" },
+		};
+		string family = "PACT_HEAD_" + kind.ToString().ToUpperInvariant() + (made ? "" : "_ENDED");
+		var headline = Say(family, heads, Pick(family, heads.Length, s.Row), ("A", P(_r.Country(a))), ("B", P(_r.Country(b))));
+		var body = Dateline(CapitalOf(a, s.Hour), s.Hour);
+		body.AddRange(CWikiPacts.Sentence(_r, kind, a, b, made));
+		return (headline, body, MainLine(CountryName(_r, a)));
+	}
+
 	private (List<CWikiRun>, List<CWikiRun>, List<CWikiRun>) TellAlliance(CWikiPaperStory s)
 	{
 		CPlaythroughTable factions = _r.T("faction");
@@ -921,6 +944,12 @@ public sealed class CWikiPaperWriter
 				CPlaythroughTable factions = _r.T("faction");
 				return Capitalised(_w.Runs("WIKI_PAPER_BRIEF_ALLIANCE", "$C$ joined the $F$.", ("C", Prose(_r, s.Concerns[0])),
 					("F", P(_w.Game(_r.Text(factions[s.Row, CWikiRecord.C(factions, "to")]))))));
+			}
+			case EWikiPaperStory.Pact:
+			{
+				CPlaythroughTable pact = _r.T("pact");
+				return CWikiPacts.Sentence(_r, (EPact)pact[s.Row, CWikiRecord.C(pact, "pact")], _r.Text(pact[s.Row, CWikiRecord.C(pact, "country")]),
+					_r.Text(pact[s.Row, CWikiRecord.C(pact, "other")]), pact[s.Row, CWikiRecord.C(pact, "made")] == 1);
 			}
 			case EWikiPaperStory.ShipsSunk:
 			{
