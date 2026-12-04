@@ -118,6 +118,7 @@ public static class CSavePlaythrough
 		{
 			writer.Numbers(OpenShipsHitKey, shipsHit.SelectMany(s => new[] { (long)s.Battle, s.Unit, s.Ship }));
 		}
+		CSaveBattleAnalysis.Write(writer, playthrough);
 		// The encirclements followed, and the land that was home at the last look, a bit a province.
 		CPlaythroughPockets pockets = playthrough.Pockets;
 		writer.Int(NextPocketKey, pockets.NextPocket);
@@ -337,10 +338,18 @@ public static class CSavePlaythrough
 		var home = new List<int>();
 		var dealt = new List<(int, int, string, int, long, long, long, long)>();
 		var bombed = new List<(int, int, string, int, string, long)>();
+		bool analysisKept = false;
+		var analysis = new List<(int, CPlaythroughBattleAnalysis.CTally)>();
 		foreach (ClausewitzNode child in node.Children)
 		{
 			switch (child.Key)
 			{
+				case CSaveBattleAnalysis.KeptKey when !child.IsBlock:
+					analysisKept = child.Value == "yes";
+					break;
+				case CSaveBattleAnalysis.OpenKey when child.IsBlock:
+					analysis.AddRange(CSaveBattleAnalysis.Read(child, report));
+					break;
 				case LandDealtKey when !child.IsBlock:
 					landDealt = child.Value == "yes";
 					break;
@@ -533,6 +542,7 @@ public static class CSavePlaythrough
 		playthrough.ReopenShipsHit(shipsHit);
 		playthrough.ReopenedLandDealt = landDealt;
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
+		playthrough.Analysis.Reopen(analysis, analysisKept);
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

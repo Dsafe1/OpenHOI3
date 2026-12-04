@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle] [midland]");
 			return 2;
 		}
 		string install = args[1];
@@ -84,6 +84,20 @@ internal static class CReloadCheck
 			Console.WriteLine(a.Playthrough.OpenDealt().Dealt.Count > 0
 				? $"on to {a.Date} {a.Hour}:00, a battle of another kind than land being fought"
 				: $"NO BATTLE: on to {a.Date} {a.Hour}:00 and no battle of another kind than land with damage dealt - the open damage is not checked");
+		}
+		// midland: on, the same way, until a land battle is being fought whose tally - its factors, shots, tactics and days
+		// (playthrough.md, section 5) - holds both sides having fired and a tactic picked: something for the save to keep.
+		if (rest.Contains("midland"))
+		{
+			bool Fought() => a.Playthrough.OpenAnalysis().Any(t => t.Tally.Sides.All(s => s.Shots > 0) && t.Tally.Tactics.Count > 0);
+			for (int more = 0; more < 480 && !Fought(); more++)
+			{
+				runA.RunHours(1);
+				runA.Pump();
+			}
+			Console.WriteLine(Fought()
+				? $"on to {a.Date} {a.Hour}:00, {a.Playthrough.OpenAnalysis().Count} land battles with a tally being fought"
+				: $"NO BATTLE: on to {a.Date} {a.Hour}:00 and no land battle with both sides firing - the open tallies are not checked");
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();
@@ -341,7 +355,34 @@ internal static class CReloadCheck
 		return dealt.Select(d => $"battle {d.Battle} unit {d.Unit} ({d.Owner}, side {d.Side}): dealt {d.StrengthDealt}/{d.OrganisationDealt}, taken {d.StrengthTaken}/{d.OrganisationTaken}")
 			.Concat(bombing.Select(b => $"battle {b.Battle} unit {b.Unit} ({b.Owner}) bombed {(OpenHOI3.Sim.Playthrough.EBombingDamage)b.Kind} {b.Target}: {b.Damage}"))
 			.Concat(state.Playthrough.OpenShipsHit().Select(s => $"battle {s.Battle} unit {s.Unit} hit ship {s.Ship}"))
+			.Concat(OpenAnalysisEntries(state))
 			.ToList();
+	}
+
+	/// <summary>The record's tallies of the land battles being fought (<c>playthrough.md</c>, section 5), an entry a side, a thing multiplied in, a tactic and a day.</summary>
+	private static IEnumerable<string> OpenAnalysisEntries(CGameState state)
+	{
+		foreach ((int battle, var tally) in state.Playthrough.OpenAnalysis())
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				var s = tally.Sides[i];
+				yield return $"battle {battle} side {i + 1}: {s.UnitHours} unit-hours, brought {s.Brought}, fired {s.Fired}, landing {s.Landing}, " +
+					$"defence {s.StandBrought}/{s.StandHad}/{s.StandLanding}, shots {s.Shots} met {s.Met} beyond {s.Beyond} hits {s.Hits} expected {s.Expected}";
+				foreach (var (kind, f) in s.Factors)
+				{
+					yield return $"battle {battle} side {i + 1} {kind}: {f.UnitHours} unit-hours, figure {f.Figure}, attack {f.Attack}, defence {f.Defence}";
+				}
+			}
+			foreach (var t in tally.Tactics)
+			{
+				yield return $"battle {battle} tactic: {t}";
+			}
+			foreach (var d in tally.Days)
+			{
+				yield return $"battle {battle} day: {d}";
+			}
+		}
 	}
 
 	private static string? Option(string[] args, string prefix)

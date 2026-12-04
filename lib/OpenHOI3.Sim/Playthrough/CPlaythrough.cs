@@ -95,6 +95,7 @@ public sealed class CPlaythrough
 		_unitMission = Table("unit_mission", "*unit order *province");
 		_unitCarried = Table("unit_carried", "*unit *carrier boarded *province landing");
 		_shipHit = Table("ship_hit", "*battle *unit *ship");
+		Analysis = new CPlaythroughBattleAnalysis(Table, Texts.Of);
 	}
 
 	/// <summary>The encirclements, looked at once a day (<see cref="CPlaythroughPockets"/>).</summary>
@@ -180,6 +181,7 @@ public sealed class CPlaythrough
 		_brigades.Clear();
 		NextBattle = 1;
 		ClearDealtAndMissions();
+		Analysis.Clear();
 	}
 
 	private int Tag(CCountryTag? tag) => Texts.Of(tag?.Value);
@@ -249,6 +251,7 @@ public sealed class CPlaythrough
 		}
 		_reopened.Clear();
 		SetBattlesBack();
+		Analysis.SetBack(_battles);
 		// A save from before the record kept land battles' damage: those it had open write the game's count, as then.
 		if (!ReopenedLandDealt)
 		{
@@ -626,6 +629,7 @@ public sealed class CPlaythrough
 		_battleEnded.Add(hour, battle, (int)combat.Kind, combat.Province,
 			CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0,
 			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw), war, end.Picture, end.Temperature, end.Night);
+		Analysis.Ended(state, combat, battle);
 	}
 
 	/// <summary>
@@ -1841,4 +1845,14 @@ public sealed class CPlaythrough
 		_reopenedBombing.Clear();
 		_reopenedShips.Clear();
 	}
+
+	/// <summary>Why each land battle went as it did: its factors, shots, tactics and days (<see cref="CPlaythroughBattleAnalysis"/>; 2026-12-04).</summary>
+	public CPlaythroughBattleAnalysis Analysis { get; }
+
+	/// <summary>The land battles being fought and their tallies, by the record's numbers: what a save keeps of them.</summary>
+	public IReadOnlyList<(int Battle, CPlaythroughBattleAnalysis.CTally Tally)> OpenAnalysis() => Analysis.OpenTallies(EngagementOf);
+
+	/// <summary>The tally of the engagement of a number being fought, or null: for a page, asked while no hours run.</summary>
+	public CPlaythroughBattleAnalysis.CTally? OpenAnalysisOf(int battle) =>
+		_battles.FirstOrDefault(pair => pair.Value == battle).Key is { } combat ? Analysis.Open(combat) : null;
 }

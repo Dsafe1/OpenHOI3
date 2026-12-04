@@ -979,7 +979,7 @@ to enter service on 1 January 1942.
 
 ## `reload`
 
-`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle]` is the
+`OpenHOI3.SaveCheck reload <install> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle] [midland]` is the
 check of the rule on a whole game's replay below: a new game with the install's Lua run to the date (1 February 1936
 by default), written as a save, the save loaded as a second game, and the two set beside each other field by field -
 every object either holds walked by reflection, the AI's own state with the rest, each path that differs told once
@@ -1027,6 +1027,15 @@ the first hour, the bombing ending in it told by each with its own hour's damage
 none was fought at an hour's end in ten days. `"mod=BlackICE GitHub"` at 1936.6.1 with `between`: 18 entries of the open
 hour alike, 44 of 48 tables, the four parting with the games (`unit_moved`, `unit_parent`, `battle_started`,
 `unit_mission` - an AI's air unit sent an hour sooner after the load).
+
+Since 2026-12-04 the open damage set beside each other includes the record's tallies of the land battles being fought -
+each side's sums, each factor, each tactic and day (`playthrough.md`, section 5) - and **`midland`** plays on, as
+`midbattle` does, until a land battle is being fought whose tally has both sides firing and a tactic picked. That day:
+`reload <install> 1936.2.1 3 enhanced between midland`, on to 11 February 3:00 with a battle in Ethiopia open: 15 entries
+alike, its tally among them, and the open hour's 16; the games part in the first hour, 48 of 53 tables row for row, the
+four new tables among them, the other five (`unit_moved`, `unit_parent`, `battle_started`, `battle_country`,
+`unit_mission`) parting with the games. Asked for a battle a full day old, both sides firing, it found none open at an hour's end in twenty
+days from 1 February; the tally kept over a save a day and more is the tests' (`PlaythroughBattleAnalysisTests`).
 
 **`standin=TAG`** plays both games as that country, the AI in a person's place (`headless.md`, section 6), and
 `standin=none` as nobody's; with neither, the country the mod's `common/openhoi_headless.txt` names - no save holds it,

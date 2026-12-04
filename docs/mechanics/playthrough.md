@@ -146,6 +146,21 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
     victory points occupied and its national unity;
   - an annexation (`CAnnexation.Annex`), an event fired, a decision taken (`CGameState.RaiseEventFired`,
     `RaiseDecisionTaken`).
+- **Why a land battle went as it did** (`CPlaythroughBattleAnalysis`, told by `CBattleTrace`; 2026-12-04): from inside
+  the battle's hour, read and never changed - nothing drawn, nothing set. As each front unit fires (`CLandFire.Fire`), the
+  shots it brings against the target it drew and the list the hour made for it (`landcombat.md`, section 4): each thing on
+  the list is multiplied in again, as `CCombatModifiers` did, and what each step changed of the unit's attack - weighted by
+  the shots it brought - and of its defence - weighted by its defensiveness or toughness - is added to that thing's line;
+  so the lines take what was brought to what was fired, exactly, in the game's order. As each shot is rolled for
+  (`CLandFire.Hits`), whether the target met it with its defence, whether it landed, and its chance of landing as it stood
+  before its rolls (`CLandFire.LandingChance`: the better chance while the defence's whole part lasts, the worse after,
+  and between them for the shot the defence's fraction may still meet) - their sum is the dice's average, its
+  expectation exact; the roll that picks a unit's target and the damage dice are left out. At the top of the hour, each
+  side's front, reserves, strength and organisation at the start of each day of fighting; after the tactics are picked,
+  each side's (`landcombat.md`, section 11). Summed per battle, side and factor - never per unit or hour - kept in the save
+  while it is fought (section 5) and written as `battle_fire`, `battle_factor`, `battle_tactic` and `battle_day` at its
+  end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out
+  (`IsPartial`), as is every land battle open in a save without the record.
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
 - **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
@@ -208,6 +223,10 @@ stockpile's goods are whole units.
 | `unit_mission` | `*unit order *province` | an air unit's or a fleet's order each time its kind or its province changes, at the hour's look: order `EUnitOrder`, 0 none - its end; the province it is for. A land unit's orders are its moves, which `unit_moved` keeps, and are not here (section 8). A unit made or in service as the record begins is told with its order where it has one. From 2026-12-03 |
 | `unit_carried` | `*unit *carrier boarded *province landing` | a land unit boarding (1) or getting off (0) a fleet or an air unit (section 2): the province it boarded from or came ashore in; landing 1 where it got off onto an enemy's ground - from the sea, or dropped. From 2026-12-03 |
 | `ship_hit` | `*battle *unit *ship` | an enemy ship a unit's fire took strength off in a battle beyond land (`CDamageTrace`), the ship by its brigade id: a row the first time it is hit in that battle - the record's battle, an engagement - however often after, told as the hit lands; the battle's pairs kept until it ends, and in the save while it is fought (section 5). What the Wiki counts ships hit from, each ship once over a battle or a unit's service: a ship's strength is its type's own pool - 100 in the base game, 110 to 200 by type in BlackICE - so no sum of points says how many ships. From 2026-12-04 |
+| `battle_fire` | `*battle side unit_hours brought fired landing stand_brought stand_had stand_landing shots met beyond hits expected` | a land battle's side (1 attacker, 2 defender) summed over the battle (section 2, *why a land battle went as it did*): the hours of a unit on the front firing at a target; the shots they brought against the targets each drew, before the hour's factors; what they fired; what a landing's progress changed of it after the factors; the same three for the shots they could meet with their defence (defensiveness where defending, toughness - counted twice, the original's - where attacking); the shots rolled for, met by the target's defence, beyond it, and landed; the dice's average of those landed. Shot figures in hundredths of a shot, the average in hundredths of a hit. Written at the battle's end. From 2026-12-04 |
+| `battle_factor` | `*battle side $factor unit_hours figure attack defence` | each thing the hour multiplied in on that side, by the original's name (`BM_TERRAIN`; the engine's own name for one it has none for): the unit-hours it was on a firing unit's list; its figure summed over them, in thousandths (−500 is half off); what it changed of the side's attack and of its defence, in hundredths of a shot - each unit's own step as the hour multiplied it in, in the game's order. So `brought` + every `attack` + `landing` = `fired`, each rounded on its own. From 2026-12-04 |
+| `battle_tactic` | `*battle side $tactic at round first countered skill` | each side's tactic as picked, where both sides picked: at the start of each day of fighting, and where a pick in between gave a side another; at: the hour; round: the battle's rounds by then; first 1 where that side picked first (its leader the less skilled, the attacker of two alike); countered 1 where the other side's tactic counters it, so that it adds nothing; skill: its highest ranked leader's. From 2026-12-04 |
+| `battle_day` | `*battle side at round front reserves strength organisation brigades` | each side at the start of each day of fighting (rounds 0, 24, 48...) and at the battle's end: its units on the front and in reserve, its brigades' strength and organisation summed in thousandths, its brigades. From 2026-12-04 |
 
 ## 4. In memory
 
@@ -237,6 +256,10 @@ openhoi_playthrough=
 	open_battle_dealt={ <battle> <unit> "<owner>" <side> <strength dealt> <organisation dealt> <strength taken> <organisation taken> ... }
 	open_bombing={ <battle> <unit> "<owner>" <kind> "<target>" <damage> ... }
 	open_ships_hit={ <battle> <unit> <ship> ... }
+	battle_analysis=yes
+	open_battle_analysis={ b={ battle=<battle> fire={ <12 figures a side, battle_fire's, in millionths of a shot and ten-thousandths of a hit> }
+		factors={ <side> "<key>" <unit-hours> <figure> <attack> <defence> ... } tactics={ <side> "<tactic>" <at> <round> <first> <countered> <skill> ... }
+		days={ <side> <at> <round> <front> <reserves> <strength> <organisation> <brigades> ... } } ... }
 	next_pocket=4
 	open_pockets={ p={ number=<pocket> country="<tag>" started=<hour> men=... encircler="<tag>" war=... named=<province>
 		first_provinces=... first_divisions=... first_men=... by_sea=yes provinces={ ... } units={ ... }
@@ -511,6 +534,17 @@ every read of the game (`modwindows.md`):
     a fleet may change sides within one engagement (a fleet changing hands), so a side's dealt and the other's taken part
     there though the engagement's whole does not. Organisation is not set so: dealt is kept as each target unit's
     average, taken summed over its brigades, and the record keeps no count of the brigades to set the two beside.
+- **Why a land battle went as it did** (2026-12-04). `tests/OpenHOI3.Tests/Sim/PlaythroughBattleAnalysisTests.cs`: a
+  battle fought to its end hour by hour in a game recording and in one not, every brigade's strength and organisation and
+  the generator's draws the same each hour; brought, every factor's line and the landing's adding to what was fired to the
+  millionth of a shot; a shot's chance to land at a defence of 2.5 (30, 30, 41 and 52 in a hundred); a battle saved half
+  fought writing its rows after a load as without it, the save written again the same; and one open in a save from before
+  writing none. Recording changes nothing: `headless <install> 1938 enhanced hash`, recorded and with `noplaythrough`,
+  730 of 730 midnights the same; BlackICE master (`"mod=BlackICE GitHub"`) to 1937, 365 of 365. The reload check with
+  `midland` (`savecheck.md`): the open tally the same after the load, entry for entry. **Its size**: the base game's 1938
+  save (13.1 MB) holds 494 sides of land battles, 65 kB of the four tables and the open tallies - `battle_unit` 37 kB;
+  BlackICE's 1937 save 160 kB (652 sides) and its 1938 save 362 kB of 42.0 MB (1,672 sides), 0.9% - its
+  second year some 200 kB, `battle_factor` and `battle_day` the most of it, `battle_unit` 116 kB beside them.
 
 ## Not established
 

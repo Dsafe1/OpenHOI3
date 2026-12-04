@@ -469,6 +469,7 @@ public static class CWikiBattlePage
 		{
 			page.Sections.Add(new CWikiSection(w.Text("WIKI_SECTION_AFTERMATH", "Aftermath")).Text(after));
 		}
+		CWikiBattleAnalysis.Add(r, page, list, a, f);
 
 		// Statistics: each engagement - a battle of more than one - and each side's order of battle. The ground and the
 		// weather are the infobox's.

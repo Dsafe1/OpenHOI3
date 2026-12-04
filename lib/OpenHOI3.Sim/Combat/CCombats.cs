@@ -428,9 +428,11 @@ public static class CCombats
 	public static bool RunHour(CGameState state, CCombat combat)
 	{
 		CCombatWarStamp.Stamp(state, combat);
+		CBattleTrace.Hour(state, combat);
 		if (CCombatTactics.IsDue(state, combat))
 		{
 			CCombatTactics.Pick(state, combat);
+			CBattleTrace.Picked(state, combat);
 		}
 		combat.Duration++;
 		if (combat.Hour == CCombat.NotStarted)

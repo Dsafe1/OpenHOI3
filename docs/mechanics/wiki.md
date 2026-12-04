@@ -414,6 +414,22 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
   coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
   engagements where there were several.
+- **A land battle's Analysis** (`CWikiBattleAnalysis`, 2026-12-04), after the aftermath: why it went as it did, from the
+  record's tallies (`playthrough.md`, `battle_fire`, `battle_factor`, `battle_tactic`, `battle_day`; an engagement still
+  being fought from its open tally), each camp's summed over its engagements. *Factors*: a sentence a camp - the share of
+  the attack its units brought that they fired, the three factors that cut the most of it and the two that added the
+  most (each a whole per cent of what was brought or more), named in our words ("the river crossing", "the night") with
+  their figure, an average over the hours each applied in and said so, and the hours where it did not apply in all
+  ("the night (−70%, in 6,865 of 11,482 unit-hours)"); then a table a camp, a waterfall in shots - brought by its units,
+  each factor by the game's own name (`BM_RIVER_PENALTY` through localisation, raw where it has no text) in the order the
+  game multiplies them in with its unit-hours, its average figure and what it changed of the attack and of the defence,
+  a landing's progress where there was one, and what was fired and could be met as the total row. *Shots and the dice*:
+  each camp's shots, met by defence, beyond it, hits and the dice average, and a sentence "landed 6,910 of their 55,656
+  shots where the dice average 6,834, 1% more" - never "should have"; within half a per cent said so. *Tactics*: how often
+  each side's choice was countered, and a table of each pick's date and both camps' tactics by their localised names,
+  "(countered)" marked. *Strength by day*: two charts of three days or more - each camp's men and its brigades' average
+  organisation at the start of each day of fighting and at the end. A battle of which no engagement has a tally - one
+  recorded before 2026-12-04, at sea or in the air, or open in a save from before - has no section.
 - **Commander**: the portrait the unit panel shows (`gfx/pictures/portraits/`), allegiance, service, rank by the game's
   own names (`LAND_RANK1`...), in service ("Since the start"; "Since 3 May 1940", the day of the record's `leader_rank`
   row from no rank, one in the record's first day counted as the start; for one not in service who has not left,

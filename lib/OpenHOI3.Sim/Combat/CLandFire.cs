@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -87,6 +88,7 @@ public static class CLandFire
 		{
 			shots++;
 		}
+		CBattleTrace.Fired(state, combat, side, attacker, soft + hard, figure);
 		state.CombatTrace?.Invoke($"SHOTS u={attacker.Id} target={target.Id} shots={shots} attack={attack} soft={soft} hard={hard} " +
 			$"mod={owner.Modifier[CUnitTotals.SoftAttack].Raw}/{owner.Modifier[CUnitTotals.HardAttack].Raw} events={owner.EventModifiers.Count}");
 
@@ -104,7 +106,10 @@ public static class CLandFire
 			// An attacker is met with toughness, a defender with defensiveness.
 			long stand = CUnitTotals.Sum(target, side.IsAttacker ? CUnitTotals.Defensiveness : CSubUnitStats.Toughness).Raw;
 			long defence = target.CombatDefence.Raw * target.LandingDefence.Raw / CFixedPoint.Scale * stand / CFixedPoint.Scale;
-			if (!Hits(state, target, defence))
+			long usedBefore = target.DefencesUsed;
+			bool landed = Hits(state, target, defence);
+			CBattleTrace.Shot(state, combat, side, target, defence, usedBefore, landed);
+			if (!landed)
 			{
 				continue;
 			}
@@ -182,5 +187,31 @@ public static class CLandFire
 			tenths = 1;
 		}
 		return tenths * DamagePerTenthOfStrength;
+	}
+
+	/// <summary>
+	/// A shot's chance of landing as it stands before <see cref="Hits"/> rolls for it, in ten-thousandths: the target has
+	/// spent <paramref name="usedBefore"/> of its defence; where the whole part of its defence is more than that, the shot is
+	/// met at the better chance; where it is that, the part left over is the chance it is met still; and otherwise it is
+	/// beyond. A shot lands on a roll of a hundred at or above its chance to be avoided, cut to a whole per cent. For the
+	/// playthrough record's dice average; reads, and rolls nothing.
+	/// </summary>
+	public static long LandingChance(CGameState state, CUnit target, long defence, long usedBefore)
+	{
+		long slots = defence / CFixedPoint.Scale;
+		long part = defence % CFixedPoint.Scale * 100 / CFixedPoint.Scale;
+		long met = state.Defines[CManpower.MilitarySection, ChanceToAvoid].Raw;
+		if (CMovementRules.IsLandUnit(target) && state.Country(target.Owner) is { } owner)
+		{
+			met += owner.Technology[GroundDefenceEfficiency].Raw;
+		}
+		long beyond = state.Defines[CManpower.MilitarySection, ChanceToAvoidUndefended].Raw;
+		long landsMet = 100 - Math.Clamp(Math.Min(met, MostChanceToAvoid) / CFixedPoint.Scale, 0, 100);
+		long landsBeyond = 100 - Math.Clamp(Math.Min(beyond, MostChanceToAvoid) / CFixedPoint.Scale, 0, 100);
+		if (slots > usedBefore)
+		{
+			return landsMet * 100;
+		}
+		return slots == usedBefore ? part * landsMet + (100 - part) * landsBeyond : landsBeyond * 100;
 	}
 }
