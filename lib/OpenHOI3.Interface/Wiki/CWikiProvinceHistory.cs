@@ -124,7 +124,7 @@ public static class CWikiProvinceHistory
 			}
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_RULERS", "Rulers"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = takenIn
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = takenIn
 			? w.Text("WIKI_NOTE_RULERS", "Who held it - its occupier, where another owned it - from each change of hands. Days: whole days, to today for the holder now. Taken in: the battle of an engagement there that ended in the hour it changed hands; none is named otherwise.")
 			: w.Text("WIKI_NOTE_RULERS_PLAIN", "Who held it - its occupier, where another owned it - from each change of hands. Days: whole days, to today for the holder now.") });
 		return section;
@@ -230,9 +230,9 @@ public static class CWikiProvinceHistory
 			}, false));
 			table.Keys.Add(new IComparable[] { r.UnitName(unit), r.Country(owner), first, left < 0 ? long.MaxValue : left });
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = units.Count > MostUnits
-			? w.Text("WIKI_NOTE_UNITS_THERE_MOST", "The first $N$ by when they came. Land units and fleets, as the record sees them once an hour - one that crossed it within an hour is not seen; an air unit's flights are not counted.", ("N", CWikiWords.Figure(MostUnits)))
-			: w.Text("WIKI_NOTE_UNITS_THERE", "Land units and fleets, as the record sees them once an hour - one that crossed it within an hour is not seen; an air unit's flights are not counted.") });
+		section.Blocks.Add(new CWikiBlock { Table = table,
+			Note = units.Count > MostUnits ? w.Text("WIKI_NOTE_UNITS_THERE_CUT", "The first $N$ by when they came.", ("N", CWikiWords.Figure(MostUnits))) : null,
+			Hint = w.Text("WIKI_NOTE_UNITS_THERE", "Land units and fleets, as the record sees them once an hour - one that crossed it within an hour is not seen; an air unit's flights are not counted.") });
 		return section;
 	}
 

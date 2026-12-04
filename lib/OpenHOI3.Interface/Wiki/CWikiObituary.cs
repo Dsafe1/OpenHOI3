@@ -87,7 +87,8 @@ public static class CWikiObituary
 			return;
 		}
 		var section = new CWikiSection(stand ? w.Text("WIKI_SECTION_LAST_STAND", "Last stand") : w.Text("WIKI_SECTION_LOSS", "Loss"));
-		section.Blocks.Add(new CWikiBlock { Paragraph = said, Note = stand ? fallen.LastStandRule() : null });
+		section.Blocks.Add(new CWikiBlock { Paragraph = said });
+		section.Explain(stand ? fallen.LastStandRule() : null);
 		page.Sections.Add(section);
 	}
 

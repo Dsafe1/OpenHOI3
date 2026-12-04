@@ -124,7 +124,7 @@ public static class CWikiVersusPage
 			table.Keys.Add(keys.ToArray());
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = kind switch
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = kind switch
 		{
 			'L' => w.Text("WIKI_NOTE_VERSUS_LEADER", "The battles the two fought in opposing camps, each having led a side in it or a unit under each having fought there; the victor is the commander whose side won it."),
 			'U' => w.Text("WIKI_NOTE_VERSUS_UNIT", "The battles both units fought in, in opposing camps; the victor is the unit whose side won it."),

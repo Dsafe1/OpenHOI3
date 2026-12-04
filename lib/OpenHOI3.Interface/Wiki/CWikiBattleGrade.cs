@@ -108,7 +108,7 @@ public static class CWikiBattleGrade
 	}
 
 	/// <summary>
-	/// The statistics' "Result": the grade and the figures it was read from, a sentence, and the rules in a note - on a land
+	/// The statistics' "Result": the grade and the figures it was read from, a sentence, and the rules behind a "[?]" - on a land
 	/// battle with a victor, over. <paramref name="a"/> and <paramref name="f"/> are the camps' adjectives.
 	/// </summary>
 	public static void Add(CWikiRecord r, CWikiPage page, int battle, string a, string f)
@@ -131,12 +131,12 @@ public static class CWikiBattleGrade
 			EWikiGrade.Pyrrhic => w.Text("WIKI_GRADE_PYRRHIC", "The victory is graded Pyrrhic: the victors lost more men than the vanquished."),
 			EWikiGrade.Decisive => w.Text("WIKI_GRADE_DECISIVE", "The victory is graded decisive: the vanquished lost three times as many men or more, and won no engagement."),
 			EWikiGrade.Close => w.Text("WIKI_GRADE_CLOSE", "The victory is graded close: the vanquished lost some men, and no more than a tenth more than the victors."),
-			_ => w.Text("WIKI_GRADE_NONE", "The victory is not graded: it meets none of the rules below."),
+			_ => w.Text("WIKI_GRADE_NONE", "The victory is not graded: it meets none of the rules for a grade."),
 		};
 		var section = new CWikiSection(w.Text("WIKI_STAT_RESULT", "Result"));
 		section.Text(Plain(figures + " " + says));
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_GRADE",
-			"A land battle's victory is graded by the first rule that holds: Pyrrhic, where the victors lost more men than the vanquished; decisive, where the vanquished lost three times the victors' men or more and won no engagement; close, where the vanquished lost some men, and no more than a tenth more than the victors. Men are its army's units', a point of a brigade's strength a hundred men.") });
+		section.Explain(w.Text("WIKI_NOTE_GRADE",
+			"A land battle's victory is graded by the first rule that holds: Pyrrhic, where the victors lost more men than the vanquished; decisive, where the vanquished lost three times the victors' men or more and won no engagement; close, where the vanquished lost some men, and no more than a tenth more than the victors. Men are its army's units', a point of a brigade's strength a hundred men."));
 		page.Statistics.Add(section);
 	}
 }

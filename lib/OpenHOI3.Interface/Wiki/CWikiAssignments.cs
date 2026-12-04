@@ -66,7 +66,7 @@ public static class CWikiAssignments
 			table.Keys.Add(keys.ToArray());
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_ASSIGNMENTS", "Assignments"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ASSIGNMENTS",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_ASSIGNMENTS",
 			"Each stay of a week or more under a headquarters, a return within a week one stay; the command above it as it stood the day the stay began. Days: the days from the first date to the second, to today for the present one.") });
 		page.Sections.Add(section);
 	}

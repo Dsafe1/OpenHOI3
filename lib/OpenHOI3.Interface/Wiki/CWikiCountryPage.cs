@@ -395,7 +395,7 @@ public static class CWikiCountryPage
 				losses.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(total.Men)), Plain(CWikiWords.Figure(total.Ships)),
 					Plain(CWikiWords.Figure(total.Convoy)), Plain(CWikiWords.Figure(total.Air / 1000)) }, true));
 				casualties = new CWikiSection(w.Text("WIKI_STAT_CASUALTIES_BY_WAR", "Casualties by war"));
-				casualties.Blocks.Add(new CWikiBlock { Table = losses, Note = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
+				casualties.Blocks.Add(new CWikiBlock { Table = losses, Hint = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 			}
 		}
 
@@ -475,7 +475,7 @@ public static class CWikiCountryPage
 			}
 			causes.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(byCause.Values.Sum(CWikiRecord.Men))) }, true));
 			var stat = new CWikiSection(w.Text("WIKI_STAT_LOSSES_BY_CAUSE", "Losses by cause"));
-			stat.Blocks.Add(new CWikiBlock { Table = causes, Note = w.Text("WIKI_NOTE_COUNTRY_CAUSES", "Its divisions' men, war and peace alike.") });
+			stat.Blocks.Add(new CWikiBlock { Table = causes, Hint = w.Text("WIKI_NOTE_COUNTRY_CAUSES", "Its divisions' men, war and peace alike.") });
 			CWikiLossRose.Add(r, stat, tag);
 			page.Statistics.Add(stat);
 		}
@@ -718,7 +718,7 @@ public static class CWikiCountryPage
 			table.Rows.Add((cells, false));
 			table.Keys.Add(keys.ToArray());
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ENEMIES",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_ENEMIES",
 			"Battles in which the two stood in opposing camps, a battle of coalitions counted for each enemy in it, and the men each lost in them (a point of a brigade's strength is a hundred men); provinces whose control passed between them; convoy ships their raiders sank.") });
 		page.Sections.Add(section);
 	}
@@ -802,7 +802,7 @@ public static class CWikiCountryPage
 				chart.Lines.Add((shown[i].Label, i));
 			}
 			chart.Points.AddRange(rows.Select(row => (Day(row), shown.Select(l => l.Value(row)).ToArray())));
-			section.Blocks.Add(new CWikiBlock { Subheading = subheading, Chart = chart, Note = note });
+			section.Blocks.Add(new CWikiBlock { Subheading = subheading, Chart = chart, Hint = note });
 		}
 		string points = w.Text("WIKI_CHART_POINTS", "Points");
 		Chart(w.Text("WIKI_HOME_CHART_UNITY", "National unity, neutrality and threat"), points,

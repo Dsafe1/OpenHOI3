@@ -326,7 +326,9 @@ public class WikiStoriesTests
 		CWikiPage unit = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, "10"))!;
 		var section = unit.Sections.Single(s => s.Heading == story.Title);
 		Assert.Equal("Main article: Return of the 7th Rifle Division to Kiev", Says(section.Blocks[0].Paragraph!));
-		Assert.NotNull(section.Blocks.Last().Note);
+		// Its rule behind the section heading's "[?]", not printed.
+		Assert.NotNull(section.Hint);
+		Assert.DoesNotContain(section.Blocks, b => b.Note is not null);
 		Assert.Null(wiki.Page(state, new CWikiAddress(EWikiKind.Story, "return/nothing")));
 		Assert.Equal(new CWikiAddress(EWikiKind.Stories, ""), CWikiAddress.Parse("wiki://stories"));
 	}
@@ -409,7 +411,7 @@ public class WikiStoriesTests
 		Assert.Contains("7th Rifle Division: guards since 1941", main.Sections.Single(s => s.Heading == "Developing stories").Blocks.Single().List!.Items.Select(Says));
 		CWikiPage unit = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, "10"))!;
 		var section = unit.Sections.Single(s => s.Heading == "Guards status of the 7th Rifle Division");
-		Assert.Equal("A division made a guards division.", section.Blocks.Last().Note);
+		Assert.Equal("A division made a guards division.", section.Hint);
 		Assert.Equal(1, mods.Built);
 	}
 }

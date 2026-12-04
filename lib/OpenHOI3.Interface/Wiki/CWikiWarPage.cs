@@ -271,7 +271,7 @@ public static class CWikiWarPage
 				new[] { w.Text("WIKI_COL_MEN", "Men"), w.Text("WIKI_COL_ATTRITION", "Attrition"), w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
 					w.Text("WIKI_COL_CONVOY", "Convoy ships"), w.Text("WIKI_COL_AIR_LOST", "Air strength lost") },
 				t => new[] { Of(t).Men, attrition[t], Of(t).Ships, Of(t).Convoy, Of(t).Air / 1000 });
-			casualties.Blocks.Add(new CWikiBlock { Table = table, Note = attrition1 + attrition2 > 0
+			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = attrition1 + attrition2 > 0
 				? w.Text("WIKI_NOTE_MEN_ATTRITION", "Men lost in land battles, and to attrition away from them: a point of a brigade's strength is a hundred men, the game's own rule.")
 				: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 		}
@@ -330,13 +330,13 @@ public static class CWikiWarPage
 			var section = new CWikiSection(w.Text("WIKI_SECTION_COMMANDERS", "Commanders"));
 			if (commanders.Rows.Count > 0)
 			{
-				section.Blocks.Add(new CWikiBlock { Table = commanders, Note = w.Text("WIKI_NOTE_COMMANDERS_LAND_SEA",
+				section.Blocks.Add(new CWikiBlock { Table = commanders, Hint = w.Text("WIKI_NOTE_COMMANDERS_LAND_SEA",
 					"Each side's five commanders of the army and navy who led most often in its battles; won–lost, the battles his side won and lost.") });
 			}
 			if (airmen.Rows.Count > 0)
 			{
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_IN_THE_AIR", "In the air") });
-				section.Blocks.Add(new CWikiBlock { Table = airmen, Note = w.Text("WIKI_NOTE_COMMANDERS_AIR",
+				section.Blocks.Add(new CWikiBlock { Table = airmen, Hint = w.Text("WIKI_NOTE_COMMANDERS_AIR",
 					"Each side's three commanders of the air force who led most often in its battles.") });
 			}
 			page.Sections.Add(section);
@@ -774,9 +774,9 @@ public static class CWikiWarPage
 					("V1", w.CountNone(points[0][last])), ("V2", w.CountNone(points[1][last])), ("V", CWikiWords.Figure(allPoints))) : ""))));
 		}
 		section.Text(told);
-		section.Blocks.Add(new CWikiBlock { Chart = ground, Note = w.Text("WIKI_NOTE_TURN_GROUND",
+		section.Blocks.Add(new CWikiBlock { Chart = ground, Hint = w.Text("WIKI_NOTE_TURN_GROUND",
 			"On the first of each month, the provinces each side controlled of those whose control passed between the two sides in the war; a country's while it was in the war.") });
-		section.Blocks.Add(new CWikiBlock { Chart = battles, Note = w.Text("WIKI_NOTE_TURN_BATTLES", "The battles on land each side won, by the month each ended.") });
+		section.Blocks.Add(new CWikiBlock { Chart = battles, Hint = w.Text("WIKI_NOTE_TURN_BATTLES", "The battles on land each side won, by the month each ended.") });
 		page.Sections.Add(section);
 	}
 
@@ -811,7 +811,7 @@ public static class CWikiWarPage
 				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(c.Battles.Sum(r.LandMenLost))),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_CAMPAIGNS_WON", "Won: the battles won by $A$'s side, then by $B$'s.",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON", "Won: the battles won by $A$'s side, then by $B$'s.",
 			("A", NameText(r, lead1)), ("B", NameText(r, lead2))) });
 		page.Sections.Add(section);
 	}
@@ -854,7 +854,7 @@ public static class CWikiWarPage
 			chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));
 		}
 		var stat = new CWikiSection(w.Text("WIKI_STAT_FIELDED_WAR", "Men under arms"));
-		stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED_WAR", "On the first of each month, every division of each side's countries while at war, wherever it stood. Each campaign's page has the men in its own theatres.") });
+		stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_FIELDED_WAR", "On the first of each month, every division of each side's countries while at war, wherever it stood. Each campaign's page has the men in its own theatres.") });
 		page.Statistics.Add(stat);
 	}
 
@@ -925,7 +925,7 @@ public static class CWikiWarPage
 			chart.Points.Add((day, values));
 		}
 		var stat = new CWikiSection(w.Text("WIKI_STAT_CONVOY_LOSSES", "Convoy ships lost"));
-		stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_CONVOYS", "Escorts and transports lost to raids, by the month they were lost in.") });
+		stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_CONVOYS", "Escorts and transports lost to raids, by the month they were lost in.") });
 		return stat;
 	}
 
@@ -1206,7 +1206,7 @@ public static class CWikiWarPage
 				table.Rows.Add((new List<List<CWikiRun>> { Country(r, x.Tag), Figure(x.Gained.Count), Figure(x.Lost.Count), Valuable(x.Gained), Valuable(x.Lost) }, false));
 			}
 			section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_TERRITORIAL_CHANGES", "Territorial changes"), Table = table,
-				Note = w.Text("WIKI_NOTE_TERRITORIAL_CHANGES", "Provinces that changed owner between the war's countries, or went to a country released, while it was fought and as it ended - each counted once, by its owner before and after; the most valuable by victory points.") });
+				Hint = w.Text("WIKI_NOTE_TERRITORIAL_CHANGES", "Provinces that changed owner between the war's countries, or went to a country released, while it was fought and as it ended - each counted once, by its owner before and after; the most valuable by victory points.") });
 		}
 		if (section.Blocks.Count > 0)
 		{

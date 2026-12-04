@@ -80,7 +80,7 @@ public static class CWikiHistoryPage
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_REVISIONS", "Revisions"));
 		section.Blocks.Add(new CWikiBlock { Table = table });
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_HISTORY_NOTE", "Entries: the record's rows naming the page's subject that month, those written at every month's turn - the monthly counts and losses - left out. A month's page is as it read on its last day, the current month's as it stands.") });
+		section.Explain(w.Text("WIKI_HISTORY_NOTE", "Entries: the record's rows naming the page's subject that month, those written at every month's turn - the monthly counts and losses - left out. A month's page is as it read on its last day, the current month's as it stands."));
 		page.Sections.Add(section);
 		return page;
 	}

@@ -215,7 +215,10 @@ public static class CWikiBattleAnalysis
 
 	private static void Factors(CWikiWords w, CWikiSection section, CCamp[] camps, string[] adjectives)
 	{
-		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_ANALYSIS_FACTORS", "Factors") });
+		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_ANALYSIS_FACTORS", "Factors"), Hint = w.Text("WIKI_NOTE_FACTORS",
+			"Attack: each unit's shots against the unit it drew, summed over every hour it fired. Defence: the shots each could meet at the better " +
+			"chance to avoid a hit. Each factor's line is what it changed of them, in the order the game multiplies the factors in, so the lines add " +
+			"up to the total, each rounded on its own. Average: the factor's figure over the unit-hours it was applied in.") });
 		var sentences = new List<string>();
 		for (int i = 0; i < 2; i++)
 		{
@@ -263,10 +266,6 @@ public static class CWikiBattleAnalysis
 				Plain(Whole(c.Fired)), Plain(Whole(c.StandHad)) }, true));
 			section.Blocks.Add(new CWikiBlock { Subheading = adjectives[i], Table = table });
 		}
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_FACTORS",
-			"Attack: each unit's shots against the unit it drew, summed over every hour it fired. Defence: the shots each could meet at the better " +
-			"chance to avoid a hit. Each factor's line is what it changed of them, in the order the game multiplies the factors in, so the lines add " +
-			"up to the total, each rounded on its own. Average: the factor's figure over the unit-hours it was applied in.") });
 	}
 
 	/// <summary>A factor as a sentence names it: "the night (−50%, in 31 of 72 unit-hours)", the hours only where it did not apply in all.</summary>
@@ -359,7 +358,7 @@ public static class CWikiBattleAnalysis
 					("N", Math.Abs(off).ToString(CultureInfo.InvariantCulture))));
 		}
 		section.Text(Plain(string.Join(" ", sentences)));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DICE",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_DICE",
 			"Met by defence: shots the unit fired on could still meet with its defence, avoided at the better chance; beyond it, the rest. " +
 			"Dice average: each shot's chance of landing as it stood before its roll, summed - the hits the dice give on average. " +
 			"It leaves out the roll that picks each unit's target and the dice for damage.") });
@@ -416,9 +415,9 @@ public static class CWikiBattleAnalysis
 			organisation.Points.Add((number, both.Select(b => b.Brigades == 0 ? 0 : CPlaythroughBattleAnalysis.Round(b.Organisation, b.Brigades * 1000L)).ToArray()));
 		}
 		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_ANALYSIS_COURSE", "Strength by day") });
-		section.Blocks.Add(new CWikiBlock { Chart = men, Note = w.Text("WIKI_NOTE_DAY_MEN",
+		section.Blocks.Add(new CWikiBlock { Chart = men, Hint = w.Text("WIKI_NOTE_DAY_MEN",
 			"Each side's units in the fight, front and reserve, at the start of each day of fighting and at its end: a point of a brigade's strength is a hundred men.") });
-		section.Blocks.Add(new CWikiBlock { Chart = organisation, Note = w.Text("WIKI_NOTE_DAY_ORG",
+		section.Blocks.Add(new CWikiBlock { Chart = organisation, Hint = w.Text("WIKI_NOTE_DAY_ORG",
 			"The same days: the organisation of the side's brigades, averaged and rounded to a whole point.") });
 	}
 }

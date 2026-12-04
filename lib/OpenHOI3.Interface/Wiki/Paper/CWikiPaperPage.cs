@@ -270,9 +270,9 @@ public static class CWikiPaperPage
 				}
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
-			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_FRONTS_NOTE_AT_WAR",
+			section.Explain(w.Text("WIKI_PAPER_FRONTS_NOTE_AT_WAR",
 				"The battles on land of its wars told in the week to $DATE$, as the Wiki counts them - a battle once it was over, which may be a week after its last fighting, or a month at a city: those won by $C$'s side, and the men the other side lost in all of them, a point of strength a hundred men.",
-				("DATE", w.Date(issue.Date)), ("C", r.TakesThe(slant.Tag) ? w.Text("WIKI_THE", "the") + " " + r.Country(slant.Tag) : r.Country(slant.Tag))) });
+				("DATE", w.Date(issue.Date)), ("C", r.TakesThe(slant.Tag) ? w.Text("WIKI_THE", "the") + " " + r.Country(slant.Tag) : r.Country(slant.Tag))));
 			return table.Rows.Count > 0 ? section : null;
 		}
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_WAR", "War"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_PAPER_COL_WON", "Won"), false),
@@ -292,9 +292,9 @@ public static class CWikiPaperPage
 				Plain(CWikiWords.Figure(war.Sum(s => s.Size))) }, false));
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table });
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_FRONTS_NOTE",
+		section.Explain(w.Text("WIKI_PAPER_FRONTS_NOTE",
 			"The battles on land told in the week to $DATE$, as the Wiki counts them - a battle once it was over, which may be a week after its last fighting, or a month at a city. Won: those won by the side that declared the war, then by the other. Men lost: both sides', a point of strength a hundred men.",
-			("DATE", w.Date(issue.Date))) });
+			("DATE", w.Date(issue.Date))));
 		return section;
 	}
 
@@ -416,8 +416,8 @@ public static class CWikiPaperPage
 			? w.Text("WIKI_PAPER_RULE_WAS_AT_WAR", "$C$ was at war this week. Its paper printed its side's successes first, and left out what its side lost: battles, men cut off, ships, its own losses in the battles it won. It never prints a figure that is not the record's.",
 				("C", CWikiWords.Capital(country)))
 			: w.Text("WIKI_PAPER_RULE_NEUTRAL", "$C$ is at war with no one this week. Its paper prints every side's news, and both sides' losses.", ("C", CWikiWords.Capital(country)))));
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_PAPER_RULE_NOTE",
-			"The stories are ranked, each rule deciding only where the ones before it tie: a war declared or ended, a surrender or an annexation first; then the paper's side's successes, and its enemies' losses; then its own country's news, then its allies' and enemies', then the rest; then by kind - the fall or liberation of a capital or a city of 10 victory points, an encirclement formed, one ended, a country of 10 IC or more entering a war, a battleship, battlecruiser or carrier sunk, a faction joined, a pact made or a non-aggression pact ended where a country of the two has 10 IC or more, a puppet made, another battle on land, other ships sunk, convoys raided, a smaller country entering a war; then by size - men lost or trapped, ships sunk, the industry of the countries concerned. The first is the lead. A battle on land that took no capital or great city and cost both sides fewer than 100 men is told in brief, unless the week has nothing else to lead with. Each story is worded in one of several ways, chosen by its own facts, so an issue reads the same each time it is opened.") });
+		section.Explain(w.Text("WIKI_PAPER_RULE_NOTE",
+			"The stories are ranked, each rule deciding only where the ones before it tie: a war declared or ended, a surrender or an annexation first; then the paper's side's successes, and its enemies' losses; then its own country's news, then its allies' and enemies', then the rest; then by kind - the fall or liberation of a capital or a city of 10 victory points, an encirclement formed, one ended, a country of 10 IC or more entering a war, a battleship, battlecruiser or carrier sunk, a faction joined, a pact made or a non-aggression pact ended where a country of the two has 10 IC or more, a puppet made, another battle on land, other ships sunk, convoys raided, a smaller country entering a war; then by size - men lost or trapped, ships sunk, the industry of the countries concerned. The first is the lead. A battle on land that took no capital or great city and cost both sides fewer than 100 men is told in brief, unless the week has nothing else to lead with. Each story is worded in one of several ways, chosen by its own facts, so an issue reads the same each time it is opened."));
 		return section;
 	}
 

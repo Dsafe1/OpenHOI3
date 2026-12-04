@@ -509,7 +509,7 @@ public static class CWikiBattlePage
 					Plain(Conditions(w, e)), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 1))), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 2))),
 				}, false));
 			}
-			engagements.Blocks.Add(new CWikiBlock { Table = table, Note = first.Kind switch
+			engagements.Blocks.Add(new CWikiBlock { Table = table, Hint = first.Kind switch
 			{
 				ECombatKind.Land or ECombatKind.LandBombing => w.Text("WIKI_NOTE_LOSSES_MEN", "Losses in men: a point of a brigade's strength is a hundred men. A unit refitted and sent in again counts its losses each time."),
 				ECombatKind.Naval or ECombatKind.NavalBombing => w.Text("WIKI_NOTE_LOSSES_SHIPS", "Losses in ships sunk."),

@@ -190,11 +190,8 @@ public static class CWikiTraitPage
 			list.Items.AddRange(gainable.Select(g => CWikiTraitEarning.Says(r, g)));
 			section.Blocks.Add(new CWikiBlock { List = list });
 		}
-		section.Blocks.Add(new CWikiBlock
-		{
-			Note = w.Text("WIKI_NOTE_TRAIT_EARNING",
-				"Each hour a commander's units fight in such a battle is banked. When a unit leaves the battle, or the battle ends, his hours count towards the trait where the condition then holds - as a share of the hours wanted - and are spent either way. A commander given another unit loses the hours banked. Only commanders of its services earn it."),
-		});
+		section.Explain(w.Text("WIKI_NOTE_TRAIT_EARNING",
+			"Each hour a commander's units fight in such a battle is banked. When a unit leaves the battle, or the battle ends, his hours count towards the trait where the condition then holds - as a share of the hours wanted - and are spent either way. A commander given another unit loses the hours banked. Only commanders of its services earn it."));
 		page.Sections.Add(section);
 	}
 

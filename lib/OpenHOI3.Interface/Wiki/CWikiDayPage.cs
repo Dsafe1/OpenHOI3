@@ -315,7 +315,7 @@ public static class CWikiDayPage
 						Plain(r.BattleDates(b)), Plain(r.LandMenLost(b) > 0 && !r.LossesOpen(b) ? CWikiWords.Figure(r.LandMenLost(b)) : "–") }, false));
 				}
 				section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_DAY_BEGUN", "Begun ($N$)", ("N", CWikiWords.Figure(begun.Count))), Table = table,
-					Note = menLost > 0 ? w.Text("WIKI_NOTE_DAY_BEGUN", "Men lost: on land, in all the battle's engagements to date; a point of a brigade's strength is a hundred men.") : null });
+					Hint = menLost > 0 ? w.Text("WIKI_NOTE_DAY_BEGUN", "Men lost: on land, in all the battle's engagements to date; a point of a brigade's strength is a hundred men.") : null });
 			}
 			if (over.Count > 0)
 			{
@@ -357,7 +357,7 @@ public static class CWikiDayPage
 				? w.Runs(changed == 1 ? "WIKI_DAY_HANDS_TODAY_ONE" : "WIKI_DAY_HANDS_TODAY", changed == 1 ? "So far today $N$ has changed hands." : "So far today $N$ have changed hands.",
 					("N", Plain(counted)))
 				: w.Runs("WIKI_DAY_HANDS", "$N$ changed hands that day.", ("N", Plain(CWikiWords.Capital(counted)))));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAY_HANDS",
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_DAY_HANDS",
 				"Each change of control, by the country that took the province and the one that held it; a province taken twice that day counts in both rows. Foremost: its province of most victory points.") });
 			page.Sections.Add(section);
 		}
@@ -380,7 +380,7 @@ public static class CWikiDayPage
 					Province(r, removed[row, CWikiRecord.C(removed, "province")]),
 					Plain(CWikiWords.Capital(CWikiOobPage.GoneWords(w, (EUnitRemoval)removed[row, CWikiRecord.C(removed, "reason")]))) }, false));
 			}
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAY_LOST",
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_DAY_LOST",
 				"Losses as the memorial counts them: not units merged, disbanded or removed by an event, nor a rising's units as it ends.") });
 			page.Sections.Add(section);
 		}

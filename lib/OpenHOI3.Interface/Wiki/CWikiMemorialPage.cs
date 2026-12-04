@@ -60,7 +60,7 @@ public static class CWikiMemorialPage
 			{
 				section.Text(Plain(w.Text("WIKI_MEMORIAL_NO_WAR_SAYS", "Losses the record ties to no war, or to more than one: $COUNTS$.", ("COUNTS", fallen.Counts(mine)))));
 			}
-			section.Blocks.Add(new CWikiBlock { Table = fallen.Table(mine, country: false, cap: 25), Note = noted ? null : fallen.Note() + " " + fallen.WarRule() });
+			section.Blocks.Add(new CWikiBlock { Table = fallen.Table(mine, country: false, cap: 25), Hint = noted ? null : fallen.Note() + " " + fallen.WarRule() });
 			noted = true;
 			page.Sections.Add(section);
 		}

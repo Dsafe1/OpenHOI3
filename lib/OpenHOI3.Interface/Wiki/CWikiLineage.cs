@@ -158,8 +158,8 @@ public static class CWikiLineage
 			line.Add(CWikiRun.Plain("."));
 			section.Text(line);
 		}
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_HONOURS",
-			"An honour is a battle over that its side won and it fought in, named by the place and the year; battles of one place in one year are one honour, linked to the first. In bold, at most ten: those in which its fire took most strength off the enemy, in points of strength whatever it hit.") });
+		section.Explain(w.Text("WIKI_NOTE_HONOURS",
+			"An honour is a battle over that its side won and it fought in, named by the place and the year; battles of one place in one year are one honour, linked to the first. In bold, at most ten: those in which its fire took most strength off the enemy, in points of strength whatever it hit."));
 		page.Sections.Add(section);
 	}
 
@@ -245,8 +245,8 @@ public static class CWikiLineage
 		section.Blocks.Add(new CWikiBlock { List = list });
 		if (stays.Count > 0 || lines.Count > 1)
 		{
-			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_LINEAGE",
-				"Each line from one table of the record. Assignments of a week or more; a return to the same headquarters within a week is one assignment.") });
+			section.Explain(w.Text("WIKI_NOTE_LINEAGE",
+				"Each line from one table of the record. Assignments of a week or more; a return to the same headquarters within a week is one assignment."));
 		}
 		page.Sections.Add(section);
 	}

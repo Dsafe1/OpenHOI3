@@ -162,7 +162,8 @@ public class WikiRecordBookTests
 		Assert.Equal("Pyrrhic German victory", Says(page.Infobox.Single(x => x.Label == "Result").Value!));
 		CWikiSection result = page.Statistics.Single(s => s.Heading == "Result");
 		Assert.StartsWith("The German side lost 500 men and the Polish side 400 men;", Says(result.Blocks[0].Paragraph!));
-		Assert.NotNull(result.Blocks[1].Note);
+		Assert.StartsWith("A land battle's victory is graded by the first rule that holds", result.Hint);
+		Assert.Single(result.Blocks);
 	}
 
 	[Fact]

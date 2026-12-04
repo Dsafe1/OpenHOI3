@@ -77,7 +77,7 @@ public static class CWikiArmaments
 		}
 		if (section.Blocks.Count > 0)
 		{
-			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_ARMAMENTS", "Industry on the first of the month, as the record counted it; what was delivered, from the day the post was taken to the day it was left, or to today. Told beside the term, not as the minister's doing.") });
+			section.Explain(w.Text("WIKI_NOTE_ARMAMENTS", "Industry on the first of the month, as the record counted it; what was delivered, from the day the post was taken to the day it was left, or to today. Told beside the term, not as the minister's doing."));
 			page.Sections.Add(section);
 		}
 	}

@@ -226,8 +226,8 @@ public static class CWikiCabinetPage
 		section.Blocks.Add(new CWikiBlock
 		{
 			Table = table,
-			Note = unknown ? w.Text("WIKI_NOTE_CABINET_UNKNOWN", "Each minister's own term in the post. Who held a post as the record began is not in this record where the post changed hands, the record having been begun before it kept whom a post was taken from.")
-				: w.Text("WIKI_NOTE_CABINET", "Each minister's own term in the post, which may begin before the cabinet or end after it."),
+			Hint = w.Text("WIKI_NOTE_CABINET", "Each minister's own term in the post, which may begin before the cabinet or end after it."),
+			Note = unknown ? w.Text("WIKI_NOTE_CABINET_UNKNOWN", "Who held a post as the record began is not in this record where the post changed hands, the record having been begun before it kept whom a post was taken from.") : null,
 		});
 		page.Sections.Add(section);
 	}
@@ -352,7 +352,7 @@ public static class CWikiCabinetPage
 			Plain(CWikiWords.Figure(months[first, CWikiRecord.C(months, "manpower")])), Plain(CWikiWords.Figure(months[last, CWikiRecord.C(months, "manpower")])) }, false));
 		var section = new CWikiSection(w.Text("WIKI_STAT_CABINET_FIGURES", "The country under it"));
 		section.Blocks.Add(new CWikiBlock { Table = table,
-			Note = w.Text("WIKI_NOTE_CABINET_FIGURES", "On the first of the first and the last month counted while it sat; men under arms are its divisions' strength, a point of a brigade's strength a hundred men.") });
+			Hint = w.Text("WIKI_NOTE_CABINET_FIGURES", "On the first of the first and the last month counted while it sat; men under arms are its divisions' strength, a point of a brigade's strength a hundred men.") });
 		page.Statistics.Add(section);
 	}
 }

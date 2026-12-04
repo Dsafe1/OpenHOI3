@@ -95,7 +95,7 @@ public static class CWikiReinforcements
 			table.Keys.Add(new System.IComparable[] { month, men, gone, came, went.Count });
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_MONTH_BY_MONTH", "Strength, losses and brigades by month"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_MONTH_BY_MONTH",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_MONTH_BY_MONTH",
 			"Men on the first of the month; men lost in the month, every cause; brigades made in it after its first day or moved in, and moved out to another unit. A point of a brigade's strength is a hundred men. The record keeps no brigade's loss, nor the men a month's replacements brought.") });
 		page.Statistics.Add(section);
 	}

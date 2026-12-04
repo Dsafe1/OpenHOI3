@@ -126,7 +126,7 @@ public static class CWikiLeadersPage
 			section.Blocks.Add(new CWikiBlock
 			{
 				Table = table,
-				Note = w.Text("WIKI_NOTE_LEADERS", "A heading sorts by its column. Skill as it is now and the most it may reach; \"to next\", his experience on the way to the next skill."),
+				Hint = w.Text("WIKI_NOTE_LEADERS", "Skill as it is now and the most it may reach; \"to next\", his experience on the way to the next skill."),
 			});
 			page.Sections.Add(section);
 		}

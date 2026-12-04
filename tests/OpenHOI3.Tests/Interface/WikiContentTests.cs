@@ -153,7 +153,8 @@ public class WikiContentTests
 		Assert.Equal(new[] { "200", "50" }, battles.Rows[0].Cells.Skip(4).Select(Says));
 		Assert.Equal(new[] { "4,000", "1,000" }, battles.Rows[^1].Cells.Skip(4).Select(Says));
 		Assert.Equal(battles.Rows.Count, battles.Keys.Count);
-		Assert.Contains("Inflicted", block.Note);
+		Assert.Contains("Inflicted", block.Hint);
+		Assert.Null(block.Note);
 
 		// The Poles' division inflicted a quarter of what it lost.
 		CWikiPage polish = wiki.Page(state, new CWikiAddress(EWikiKind.Unit, "2"))!;

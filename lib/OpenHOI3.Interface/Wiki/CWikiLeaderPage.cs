@@ -383,8 +383,8 @@ public static class CWikiLeaderPage
 		{
 			return;
 		}
-		stat.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_CIRCUMSTANCE",
-			"A battle is counted by the ground of its province, on land; by the sky and the season most of his engagements in it began in, and at night, on frozen ground or in mud where half of them did. Win rate: of the battles decided.") });
+		stat.Explain(w.Text("WIKI_NOTE_CIRCUMSTANCE",
+			"A battle is counted by the ground of its province, on land; by the sky and the season most of his engagements in it began in, and at night, on frozen ground or in mud where half of them did. Win rate: of the battles decided."));
 		page.Statistics.Add(stat);
 	}
 

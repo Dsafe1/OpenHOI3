@@ -201,7 +201,7 @@ public class WikiMemorialTests
 		string said = Says(stand.Blocks[0].Paragraph!);
 		Assert.Contains("It fell in the Battle of Warszawa, its first battle, which it had joined on", said);
 		Assert.Contains("It held Warszawa to the last: it had defended it in two engagements of the battle before it was destroyed there with no way to retreat.", said);
-		Assert.StartsWith("A last stand, as the Wiki counts one:", stand.Blocks[0].Note);
+		Assert.StartsWith("A last stand, as the Wiki counts one:", stand.Hint);
 	}
 
 	[Fact]
@@ -213,7 +213,9 @@ public class WikiMemorialTests
 		CWikiTable table = list.Sections[0].Blocks[0].Table!;
 		Assert.Equal(new[] { "Unit 21" }, Column(table, 3));
 		Assert.Equal(new[] { "Battle of the Baltic Sea" }, Column(table, 5));
-		Assert.DoesNotContain("all hands", Says(list.Lead) + list.Sections[0].Blocks[0].Note);
+		Assert.DoesNotContain("all hands", Says(list.Lead) + list.Sections[0].Blocks[0].Hint);
+		// A carrier is named, so no word of a record from before carriers were kept is printed.
+		Assert.Null(list.Sections[0].Blocks[0].Note);
 
 		CWikiSection loss = Page(state, EWikiKind.Ship, "210").Sections.Single(s => s.Heading == "Loss");
 		Assert.Equal("It went down with one other ship of the Unit 21: ORP Wicher. The Unit 13, which the fleet was carrying, was lost with it.",

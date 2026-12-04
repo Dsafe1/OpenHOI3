@@ -184,8 +184,8 @@ public static class CWikiCountryTrivia
 		}
 		if (black.Count + finest.Count > 0)
 		{
-			section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_DAYS",
-				"A day of the game's calendar. Provinces: those whose control passed between it and a country it was at war with in that hour. Divisions: those destroyed - beaten with no retreat, shattered, cut off, or lost with what carried them. Ships: warships of its fleets, not a convoy's; sunk by its forces, where the unit that sank one was its in that hour. A day must count two or more; a tie goes to the first.") });
+			section.Explain(w.Text("WIKI_NOTE_DAYS",
+				"A day of the game's calendar. Provinces: those whose control passed between it and a country it was at war with in that hour. Divisions: those destroyed - beaten with no retreat, shattered, cut off, or lost with what carried them. Ships: warships of its fleets, not a convoy's; sunk by its forces, where the unit that sank one was its in that hour. A day must count two or more; a tie goes to the first."));
 		}
 		CWikiTrivia.Add(page, section);
 	}

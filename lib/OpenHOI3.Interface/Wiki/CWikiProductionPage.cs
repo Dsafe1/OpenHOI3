@@ -87,7 +87,7 @@ public static class CWikiProductionPage
 		{
 			var byCountry = new CWikiSection(w.Text("WIKI_SECTION_PRODUCTION_BY_COUNTRY", "By country"));
 			byCountry.Blocks.Add(new CWikiBlock { Table = ByCountry(r, delivered, alliance: true),
-				Note = w.Text("WIKI_NOTE_PRODUCED", "What each country's production delivered to its deployment queue, a brigade, ship or air group each; the alliance as it stands today.") });
+				Hint = w.Text("WIKI_NOTE_PRODUCED", "What each country's production delivered to its deployment queue, a brigade, ship or air group each; the alliance as it stands today.") });
 			page.Sections.Add(byCountry);
 			AddByAlliance(r, page, delivered);
 			AddByYear(r, page, delivered);
@@ -97,7 +97,7 @@ public static class CWikiProductionPage
 		{
 			var section = new CWikiSection(w.Text("WIKI_SECTION_INTO_SERVICE", "Came into service"));
 			section.Blocks.Add(new CWikiBlock { Table = ByCountry(r, service, alliance: false),
-				Note = w.Text("WIKI_NOTE_INTO_SERVICE", "Brigades, ships and air groups first seen on the map after the record's first day: built, or given by an event.") });
+				Hint = w.Text("WIKI_NOTE_INTO_SERVICE", "Brigades, ships and air groups first seen on the map after the record's first day: built, or given by an event.") });
 			(delivered.Count > 0 ? page.Statistics : page.Sections).Add(section);
 		}
 		return page;
@@ -174,7 +174,7 @@ public static class CWikiProductionPage
 				Plain(CWikiWords.Figure(s.Sum())) }, false));
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_PRODUCTION_BY_ALLIANCE", "By alliance"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BY_ALLIANCE", "Each alliance's members as they stand today, whenever they built; a country in none is left out.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_BY_ALLIANCE", "Each alliance's members as they stand today, whenever they built; a country in none is left out.") });
 		page.Sections.Add(section);
 	}
 

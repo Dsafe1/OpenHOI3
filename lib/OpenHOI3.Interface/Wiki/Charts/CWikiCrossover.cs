@@ -168,12 +168,14 @@ public static class CWikiCrossover
 		}
 		var recorded = RecordedMonths(r);
 		CPlaythroughTable lossRows = r.T("losses");
+		// The rule behind a "[?]"; a chart cut short says so, printed.
+		string? cut = null;
 		if (lossRows.Count > 0 && CWikiRecord.MonthOf(lossRows.Hours[0] - 1) < recorded.Min)
 		{
-			note += " " + w.Text("WIKI_NOTE_REPLACEMENTS_FROM", "Replacements are recorded from $MONTH$ on; the months before are not drawn.",
+			cut = w.Text("WIKI_NOTE_REPLACEMENTS_FROM", "Replacements are recorded from $MONTH$ on; the months before are not drawn.",
 				("MONTH", CWikiWords.MonthYear(w, CWikiRecord.MonthStart(recorded.Min))));
 		}
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = note });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = note, Note = cut });
 		return section;
 	}
 }

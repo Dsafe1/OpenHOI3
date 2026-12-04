@@ -193,7 +193,7 @@ public static class CWikiWarShape
 		turn.Blocks.Insert(at, new CWikiBlock
 		{
 			Chart = chart,
-			Note = w.Text(bin == 1 ? "WIKI_NOTE_SHAPE_DAYS" : "WIKI_NOTE_SHAPE_WEEKS",
+			Hint = w.Text(bin == 1 ? "WIKI_NOTE_SHAPE_DAYS" : "WIKI_NOTE_SHAPE_WEEKS",
 				bin == 1 ? "A bar a day: the provinces each side took from the other, of those whose control passed between the sides, a country's while it was in the war. Below, the first side's provinces taken less the second's since the war began: ahead, more taken than lost. Triangles mark pockets of more than 50,000 men as they formed, rings surrenders."
 					: "A bar a week: the provinces each side took from the other, of those whose control passed between the sides, a country's while it was in the war. Below, the first side's provinces taken less the second's since the war began: ahead, more taken than lost. Triangles mark pockets of more than 50,000 men as they formed, rings surrenders."),
 		});
@@ -368,8 +368,8 @@ public static class CWikiWarShape
 		if (spans.Count > 0)
 		{
 			chart.Spans.AddRange(spans);
-			section.Blocks.Add(new CWikiBlock { Note = r.Words.Text("WIKI_NOTE_SHADED_CAMPAIGN",
-				"Shaded: the campaign's five bloodiest battles on land of ninety days or fewer, each from its first day to its last.") });
+			section.Explain(r.Words.Text("WIKI_NOTE_SHADED_CAMPAIGN",
+				"Shaded: the campaign's five bloodiest battles on land of ninety days or fewer, each from its first day to its last."));
 		}
 	}
 
@@ -380,9 +380,9 @@ public static class CWikiWarShape
 		if (battles.Count > 0)
 		{
 			chart.Spans.AddRange(BattleSpans(r, battles));
-			section.Blocks.Add(new CWikiBlock { Note = battles.Count == lost.Count
+			section.Explain(battles.Count == lost.Count
 				? r.Words.Text("WIKI_NOTE_SHADED_UNIT_ALL", "Shaded: the battles it lost strength in, each from its first day to its last.")
-				: r.Words.Text("WIKI_NOTE_SHADED_UNIT", "Shaded: the battles of ninety days or fewer it lost most in, as many as twelve, each from its first day to its last.") });
+				: r.Words.Text("WIKI_NOTE_SHADED_UNIT", "Shaded: the battles of ninety days or fewer it lost most in, as many as twelve, each from its first day to its last."));
 		}
 	}
 
@@ -452,8 +452,8 @@ public static class CWikiWarShape
 			chart.Tips.Add(string.Join("\n", lines));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_CALENDAR", "The war day by day"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_CALENDAR",
-			"A square a day, shaded by the war's engagements on land under way that day - an engagement counts on every day it was fought, in part or whole. A day's square opens its page.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_CALENDAR",
+			"A square a day, shaded by the war's engagements on land under way that day - an engagement counts on every day it was fought, in part or whole.") });
 		page.Statistics.Add(section);
 	}
 

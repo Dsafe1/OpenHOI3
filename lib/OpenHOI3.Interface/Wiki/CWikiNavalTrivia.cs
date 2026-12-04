@@ -29,11 +29,11 @@ public static class CWikiNavalTrivia
 			items.Add(never);
 		}
 		Trivia(r.Words, page, items, r.Words.Text("WIKI_NOTE_NAVAL_TRIVIA",
-			"Hit: in a battle where an enemy's fire took strength off it; a record begun before the Wiki kept the ships hit counts none. Service: from the day the record told it made; ships of the start left out. A fleet that never fought: in no battle and no convoy raid, ranked by the ships that ever served in it. Each told only where one ship or fleet holds it alone."));
+			"Hit: in a battle where an enemy's fire took strength off it. Service: from the day the record told it made; ships of the start left out. A fleet that never fought: in no battle and no convoy raid, ranked by the ships that ever served in it. Each told only where one ship or fleet holds it alone."));
 	}
 
 	/// <summary>
-	/// A page's trivia: a section titled "Trivia" at its end, a bullet each, and its rules in a note - written through this
+	/// A page's trivia: a section titled "Trivia" at its end, a bullet each, and its rules behind a "[?]" - written through this
 	/// one helper so that it may be moved onto a shared trivia chapter. Nothing where there is nothing to tell.
 	/// </summary>
 	private static void Trivia(CWikiWords w, CWikiPage page, List<List<CWikiRun>> items, string note)
@@ -45,7 +45,8 @@ public static class CWikiNavalTrivia
 		var list = new CWikiList();
 		list.Items.AddRange(items);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_TRIVIA", "Trivia"));
-		section.Blocks.Add(new CWikiBlock { List = list, Note = note });
+		section.Blocks.Add(new CWikiBlock { List = list });
+		section.Explain(note);
 		page.Sections.Add(section);
 	}
 

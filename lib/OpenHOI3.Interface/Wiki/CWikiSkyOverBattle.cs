@@ -117,7 +117,7 @@ public static class CWikiSkyOverBattle
 				table.Rows.Add((cells, false));
 				table.Keys.Add(keys.ToArray());
 			}
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SKY",
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_SKY",
 				"The air battles and air attacks on troops fought over the province while the battle was - an engagement of theirs begun before it ended and ended after it began - and the wings in them, each battle counted once. An air unit ordered to cover the province but in no fight there is not counted.") });
 		}
 		page.Sections.Add(section);

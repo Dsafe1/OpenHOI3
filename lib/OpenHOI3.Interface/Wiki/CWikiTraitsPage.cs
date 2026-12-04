@@ -78,7 +78,7 @@ public static class CWikiTraitsPage
 		section.Blocks.Add(new CWikiBlock
 		{
 			Table = grid,
-			Note = w.Text("WIKI_NOTE_TRAITS", "A heading sorts by its column. Services: the commanders it is meant for, which only a battle's earning asks; effects as the trait's tooltip words them."),
+			Hint = w.Text("WIKI_NOTE_TRAITS", "Services: the commanders it is meant for, which only a battle's earning asks; effects as the trait's tooltip words them."),
 		});
 		page.Sections.Add(section);
 		return page;

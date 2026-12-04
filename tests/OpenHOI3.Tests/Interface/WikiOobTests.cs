@@ -176,11 +176,12 @@ public class WikiOobTests
 		Assert.Equal("1. Infanterie-Division (Infantry ×3, Artillery), led by Kempski — strength 100%, organisation 100", Says(division));
 		Assert.True(division[^1].Muted);
 		Assert.Equal(new CWikiAddress(EWikiKind.Leader, "104"), division.Single(run => run.Text == "Kempski").Link);
-		// The division under nothing after the theatre; the note for the wing under it; the fleet under its own heading.
+		// The division under nothing after the theatre; the fleet under its own heading - the wing under the theatre needs
+		// no note saying so, the tree shows it.
 		Assert.Equal("Grenzwacht (Infantry) — strength 100%, organisation 100", Says(current.Blocks[2].List!.Items.Single()));
-		Assert.NotNull(current.Blocks[3].Note);
-		Assert.Equal("Navy", current.Blocks[4].Subheading);
-		Assert.Equal("Kriegsmarine (Destroyers ×2) — strength 100%, organisation 100", Says(current.Blocks[5].List!.Items.Single()));
+		Assert.Equal("Navy", current.Blocks[3].Subheading);
+		Assert.Equal("Kriegsmarine (Destroyers ×2) — strength 100%, organisation 100", Says(current.Blocks[4].List!.Items.Single()));
+		Assert.DoesNotContain(current.Blocks, b => b.Note is not null);
 	}
 
 	[Fact]

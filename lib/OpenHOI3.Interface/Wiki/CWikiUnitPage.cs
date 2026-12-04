@@ -356,7 +356,7 @@ public static class CWikiUnitPage
 				table.Keys.Add(new IComparable[] { r.UnitName(unit), type, from, to < 0 ? long.MaxValue : to });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_SUBORDINATE", "Subordinate units"));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SUBORDINATE",
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_SUBORDINATE",
 				"Each stay of a week or more under it; a unit back within a week is one stay.") });
 			page.Sections.Add(section);
 		}
@@ -427,7 +427,7 @@ public static class CWikiUnitPage
 			// A total row is drawn last however the table is sorted: its keys only need to be of its columns' kinds.
 			table.Keys.Add(table.Keys[0]);
 			var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = dealt
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = dealt
 				? w.Text("WIKI_NOTE_INFLICTED_SHARED", "Inflicted: the men the enemy lost to its fire, in land battles alone, as the record shares out each hour's losses by the shots that caused them; a point of a brigade's strength is a hundred men. A total is of the exact figures, rounded once.")
 				: null });
 			page.Sections.Add(section);
@@ -445,7 +445,7 @@ public static class CWikiUnitPage
 				long strength = months[row, CWikiRecord.C(months, "strength")];
 				chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay), new[] { men ? strength / 10 : strength / 1000 }));
 			}
-			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = kind == EUnitKind.Division
+			stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = kind == EUnitKind.Division
 				? w.Text("WIKI_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.")
 				: w.Text("WIKI_NOTE_STRENGTH_ONLY", "On the first of each month.") });
 			CWikiWarShape.ShadeUnitBattles(r, stat, chart, byBattle.Where(p => p.Value.Lost > 0).ToDictionary(p => p.Key, p => p.Value.Lost));
@@ -471,7 +471,7 @@ public static class CWikiUnitPage
 			{
 				table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(Figure(Shown(causes.Sum(p => rawByCause[p.Key])))) }, true));
 			}
-			stat.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_LOSSES_OVER_SERVICE", "Losses over its service, by cause.") });
+			stat.Blocks.Add(new CWikiBlock { Table = table });
 		}
 		if (stat.Blocks.Count > 0)
 		{
@@ -1047,6 +1047,7 @@ public static class CWikiUnitPage
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
 		table.Columns.AddRange(new[] { (air ? w.Text("WIKI_COL_GROUP", "Group") : w.Text("WIKI_COL_BRIGADE", "Brigade"), false), (w.Text("WIKI_COL_TYPE", "Type"), false),
 			(w.Text("WIKI_COL_JOINED", "Joined"), false), (w.Text("WIKI_COL_LEFT", "Left"), false) });
+		bool unrecorded = false;
 		foreach (var stay in stays.OrderBy(s => s.From).ThenBy(s => s.Ship))
 		{
 			(string brigadeName, string typeKey) = r.Brigade(stay.Ship);
@@ -1058,10 +1059,13 @@ public static class CWikiUnitPage
 				: CWikiBrigadeEnd.Left(r, id, stay.Ship, stay.From, goneAt);
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(label), Plain(type), Plain(Begun(r, stay.From)), left }, false));
 			table.Keys.Add(new IComparable[] { label, type, stay.From, key });
+			// The sort key CWikiBrigadeEnd gives a stay it could not follow to its end.
+			unrecorded |= key == long.MaxValue - 1;
 		}
 		var section = new CWikiSection(air ? w.Text("WIKI_SECTION_GROUPS", "Groups") : w.Text("WIKI_SECTION_BRIGADES", "Brigades"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BRIGADES",
-			"Each stay in it, and how it ended: moved to another unit, or gone from the game and why. A stay the record could not follow to its end, in a game recorded before brigades' ends were kept, is marked not recorded.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_BRIGADES",
+			"Each stay in it, and how it ended: moved to another unit, or gone from the game and why."),
+			Note = unrecorded ? w.Text("WIKI_NOTE_BRIGADES_UNRECORDED", "A stay marked not recorded is one the record could not follow to its end, in a game recorded before brigades' ends were kept.") : null });
 		page.Sections.Add(section);
 	}
 
@@ -1113,7 +1117,7 @@ public static class CWikiUnitPage
 			table.Keys.Add(new IComparable[] { r.Province(group.Province), group.From, group.Province == now ? long.MaxValue : group.To, group.Days });
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_BASES", "Bases"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BASES",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_BASES",
 			"Each base it stood at a day or more at a time - its flights on missions left out - with when it first came and last left, and its days there in all.") });
 		page.Sections.Add(section);
 	}
@@ -1170,7 +1174,7 @@ public static class CWikiUnitPage
 				Plain(span.To >= 0 ? w.ShortDate(span.To) : w.Text("WIKI_PRESENT", "present")) }, false));
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_THEATRES", "Theatres and fronts"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_THEATRES",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_THEATRES",
 			"Where it stood on the first of each month: the command of its theatre, and the enemy across its front.") });
 		page.Sections.Add(section);
 	}
@@ -1269,9 +1273,9 @@ public static class CWikiUnitPage
 				Plain(given > 0 ? CWikiWords.Figure(given) : "–"), Plain(men > 0 ? CWikiWords.Figure(men) : "–") }, false));
 			table.Keys.Add(new IComparable[] { r.BattleName(battle), r.Eng(battle).Start, result, x.Divisions.Count, given, men });
 		}
-		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_LARGEST_BATTLES", "Largest battles"), Table = table, Note = byBattle.Count > Most
-			? w.Text("WIKI_NOTE_LARGEST_OF", "The $N$ largest of its battles, by the men both sides lost in them; the figures its divisions'.", ("N", w.Count(Most)))
-			: w.Text("WIKI_NOTE_LARGEST", "Its battles, the largest first by the men both sides lost in them; the figures its divisions'.") });
+		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_LARGEST_BATTLES", "Largest battles"), Table = table,
+			Note = byBattle.Count > Most ? w.Text("WIKI_NOTE_LARGEST_CUT", "The $N$ largest of its battles.", ("N", w.Count(Most))) : null,
+			Hint = w.Text("WIKI_NOTE_LARGEST", "Its battles, the largest first by the men both sides lost in them; the figures its divisions'.") });
 		page.Sections.Add(section);
 	}
 
@@ -1290,7 +1294,7 @@ public static class CWikiUnitPage
 			chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), new[] { strength / 10 }));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_UNDER_COMMAND", "Men under its command"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_UNDER_COMMAND", "The divisions under it at any depth, on the first of each month.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_UNDER_COMMAND", "The divisions under it at any depth, on the first of each month.") });
 		page.Statistics.Add(section);
 	}
 
@@ -1361,7 +1365,7 @@ public static class CWikiUnitPage
 			chart.Points.Add(((int)(months.Hours[row] / OpenHOI3.Sim.CGameState.HoursPerDay), new long[] { months[row, CWikiRecord.C(months, "provinces")] }));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_THEATRE", "Its theatre"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_THEATRE", "The provinces of its theatre on the first of each month.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_THEATRE", "The provinces of its theatre on the first of each month.") });
 		page.Statistics.Add(section);
 	}
 
@@ -1414,7 +1418,7 @@ public static class CWikiUnitPage
 			grid.Keys.Add(grid.Keys[0]);
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_CONVOY_RAIDING", "Convoy raiding"));
-		section.Blocks.Add(new CWikiBlock { Table = grid, Note = w.Text("WIKI_NOTE_CONVOY_RAIDING",
+		section.Blocks.Add(new CWikiBlock { Table = grid, Hint = w.Text("WIKI_NOTE_CONVOY_RAIDING",
 			"A convoy's escorts and transports as the game counts them for each raid - it names none of them; its raids by the country whose convoys they were.") });
 		page.Sections.Add(section);
 	}
@@ -1453,7 +1457,7 @@ public static class CWikiUnitPage
 			chart.Points.Add((d.DayNumber, new[] { monthly.GetValueOrDefault(d.DayNumber) }));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_CONVOY_SHIPS_SUNK", "Convoy ships sunk"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_CONVOY_SHIPS_SUNK", "Escorts and transports it sank of convoys, by the month of the raid.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_CONVOY_SHIPS_SUNK", "Escorts and transports it sank of convoys, by the month of the raid.") });
 		page.Statistics.Add(section);
 	}
 
@@ -1693,7 +1697,7 @@ public static class CWikiUnitPage
 			total.Add(Plain(LostCell(ShownLost(fights.Values.Sum(f => f.Lost.Values.Sum())))));
 			table.Rows.Add((total, true));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAMAGE_POINTS",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_DAMAGE_POINTS",
 			"Damage: what the enemy lost to its fire, as the record shares out each hour's losses by the shots that caused them, in points of strength - a brigade's point a hundred men; an aircraft's and a ship's a share of its type's own pool, no count of either. A total is of the exact figures, rounded once.") });
 		page.Sections.Add(section);
 	}
@@ -1852,7 +1856,7 @@ public static class CWikiUnitPage
 		}
 		if (targets.Rows.Count > 0)
 		{
-			section.Blocks.Add(new CWikiBlock { Table = targets, Note = w.Text("WIKI_NOTE_BOMBED", "A building's levels to a tenth; goods in whole units.") });
+			section.Blocks.Add(new CWikiBlock { Table = targets, Hint = w.Text("WIKI_NOTE_BOMBED", "A building's levels to a tenth; goods in whole units.") });
 		}
 		var provinces = new CWikiTable { Sortable = true, Cap = 15 };
 		provinces.Columns.AddRange(new[] { (w.Text("WIKI_COL_PROVINCE", "Province"), false), (w.Text("WIKI_COL_RAIDS", "Raids"), true),
@@ -2026,7 +2030,7 @@ public static class CWikiUnitPage
 				new[] { (long)months[row, CWikiRecord.C(months, "organisation")] / 1000, (long)months[row, CWikiRecord.C(months, "experience")] / 1000 }));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_READINESS", "Organisation and experience"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_READINESS", "On the first of each month, its brigades' averages.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_READINESS", "On the first of each month, its brigades' averages.") });
 		page.Statistics.Add(section);
 	}
 }

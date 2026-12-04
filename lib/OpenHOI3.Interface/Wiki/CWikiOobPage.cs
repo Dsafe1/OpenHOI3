@@ -91,10 +91,6 @@ public static class CWikiOobPage
 		{
 			current.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_OOB_ARMY", "Army") });
 			AddUnits(r, current.Blocks, land, 0, allOpen);
-			if (land.Any(u => IsHeadquarters(u.Kind) && Below(u).Any(b => b.Kind is EUnitKind.Navy or EUnitKind.Air)))
-			{
-				current.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_OOB_NOTE_ATTACHED", "Fleets and air wings attached to a headquarters are listed under it.") });
-			}
 		}
 		foreach ((EUnitKind kind, string heading) in new[] { (EUnitKind.Navy, w.Text("WIKI_OOB_NAVY", "Navy")), (EUnitKind.Air, w.Text("WIKI_OOB_AIR", "Air force")) })
 		{
@@ -666,8 +662,8 @@ public static class CWikiOobPage
 				w.Text("WIKI_FLOW_TIP", "$FROM$, $TO$: $N$", ("FROM", from), ("TO", fates[fate].Label.ToLowerInvariant()), ("N", w.Counted(count, "WIKI_N_DIVISIONS", "division", "divisions")))));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_DIVISION_FLOW", "Where its divisions went"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_DIVISION_FLOW",
-			"Every division of the record, by when it was raised and what became of it; a band as wide as its divisions. Destroyed: lost in the field however it fell; lost at sea: sunk with its transports; lost with its country: as it was annexed or went into exile; merged or disbanded, by its country or an event. Those gone in the record's first week, or that never held a brigade, are not counted, as in the history above.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_DIVISION_FLOW",
+			"Every division of the record, by when it was raised and what became of it; a band as wide as its divisions. Destroyed: lost in the field however it fell; lost at sea: sunk with its transports; lost with its country: as it was annexed or went into exile; merged or disbanded, by its country or an event. Those gone in the record's first week, or that never held a brigade, are not counted, as in the page's history.") });
 		page.Statistics.Add(section);
 	}
 }

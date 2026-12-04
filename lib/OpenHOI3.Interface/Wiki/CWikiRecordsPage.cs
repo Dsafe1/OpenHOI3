@@ -135,8 +135,9 @@ public static class CWikiRecordsPage
 		}
 		if (page.Sections.Count > 0)
 		{
-			page.Sections[^1].Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_RECORDS_YEAR",
-				"A battle is counted in the year it began. A commander's battles are those he led a side in or a unit under him fought in; commanders are not ranked by enemy men lost, which are their whole side's. A unit's enemy men lost are the men the enemy lost to its fire in land battles; a country's, the men the other camp lost in the battles it fought. A point of a brigade's strength is a hundred men. Places are shared by ties, and those tied for the tenth are listed too.") });
+			// The rule of every ranking on the page, beside the first one's heading.
+			page.Sections[0].Explain(w.Text("WIKI_NOTE_RECORDS_YEAR",
+				"A battle is counted in the year it began. A commander's battles are those he led a side in or a unit under him fought in; commanders are not ranked by enemy men lost, which are their whole side's. A unit's enemy men lost are the men the enemy lost to its fire in land battles; a country's, the men the other camp lost in the battles it fought. A point of a brigade's strength is a hundred men. Places are shared by ties, and those tied for the tenth are listed too."));
 		}
 		return page;
 	}
@@ -287,8 +288,8 @@ public static class CWikiRecordsPage
 		}
 		if (careers.Blocks.Count > 0)
 		{
-			careers.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_RECORDS_CAREERS",
-				"Each career whole, as its page counts it. A run of victories is counted among the battles over, in the order they ended: a defeat ends it, and a battle not decided neither adds to it nor ends it. Places are shared by ties, and those tied for the tenth are listed too.") });
+			careers.Explain(w.Text("WIKI_NOTE_RECORDS_CAREERS",
+				"Each career whole, as its page counts it. A run of victories is counted among the battles over, in the order they ended: a defeat ends it, and a battle not decided neither adds to it nor ends it. Places are shared by ties, and those tied for the tenth are listed too."));
 			page.Sections.Add(careers);
 		}
 
@@ -353,7 +354,7 @@ public static class CWikiRecordsPage
 			CWikiCareer.Cell(whole.MenLost, -1), CWikiCareer.Cell(whole.EnemyMen, -1),
 		}, true));
 		var years = new CWikiSection(w.Text("WIKI_STAT_YEAR_BY_YEAR", "Year by year"));
-		years.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_RECORDS_COUNTRY_YEARS",
+		years.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_RECORDS_COUNTRY_YEARS",
 			"A battle is counted in the year it began. Men lost: its army's, in battle and under air attack; enemy men lost: those of the countries of the other camp in the same battles. A point of a brigade's strength is a hundred men. Bold: the most of any country that year; a tie is bold for each.") });
 		page.Sections.Add(years);
 
@@ -411,7 +412,7 @@ public static class CWikiRecordsPage
 		if (records.Rows.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_SECTION_RECORDS", "Records"));
-			section.Blocks.Add(new CWikiBlock { Table = records, Note = w.Text("WIKI_NOTE_RECORDS_COUNTRY",
+			section.Blocks.Add(new CWikiBlock { Table = records, Hint = w.Text("WIKI_NOTE_RECORDS_COUNTRY",
 				"Of the battles over. Largest victory: by the men the other camp lost; costliest battle: by the men its army lost; a battle's days are counted as its dates give them. A run is counted in the order the battles ended: a battle lost ends a run of victories, one won a run of defeats, and one not decided neither adds to a run nor ends it. A commander is the country's as the game holds him now, a unit as the record last told its owner; their figures are their pages'. A tie goes to the first.") });
 			page.Sections.Add(section);
 		}

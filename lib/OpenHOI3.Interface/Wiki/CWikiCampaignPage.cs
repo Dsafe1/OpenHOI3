@@ -177,7 +177,7 @@ public static class CWikiCampaignPage
 			losses.Blocks.Add(new CWikiBlock
 			{
 				Table = CWikiWarPage.SideTable(r, new[] { (side1, lead1), (side2, lead2) }, new[] { w.Text("WIKI_COL_MEN_LOST", "Men lost") }, t => new[] { fought[t] }),
-				Note = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule."),
+				Hint = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule."),
 			});
 			page.Sections.Add(losses);
 		}
@@ -193,7 +193,7 @@ public static class CWikiCampaignPage
 				chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));
 			}
 			var stat = new CWikiSection(w.Text("WIKI_STAT_FIELDED_ONLY", "Men in the field"));
-			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
+			stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
 			CWikiWarShape.ShadeCampaignBattles(r, stat, chart, c.Battles);
 			page.Statistics.Add(stat);
 		}

@@ -155,7 +155,7 @@ public static class CWikiPlaceLosses
 			: here == 1 ? w.Text("WIKI_AIRFIELD_LEAD_NOW_ONE", "$N$ have been based here in the playthrough; one still is.", ("N", n))
 			: here > 0 ? w.Text("WIKI_AIRFIELD_LEAD_NOW", "$N$ have been based here in the playthrough; $M$ still are.", ("N", n), ("M", w.Count(here)))
 			: w.Text("WIKI_AIRFIELD_LEAD", "$N$ have been based here in the playthrough.", ("N", n))));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_AIRFIELD",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_AIRFIELD",
 			"Each air wing that stood here a day or more at a time, as a wing's page counts its bases - its flights through on missions left out - with when it first came, last left and its days here in all.") });
 		page.Sections.Add(section);
 	}

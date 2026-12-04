@@ -147,7 +147,7 @@ public static class CWikiStoriesPage
 				table.Keys.Add(new IComparable[] { r.BattleName(battle), r.Eng(battle).Start, i });
 			}
 			var section = new CWikiSection(w.Text("WIKI_STORIES_LIST", "List"));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_STORIES_UNUSUAL_NOTE",
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_STORIES_UNUSUAL_NOTE",
 				"Told of each land battle fought to its end: who won, as the Wiki judges its victor; the ground of its province; rain, storm, snow or blizzard; and night - the weather and the hour as its first engagement began. Each battle is given by the fewest of those facts, two or more, that no other battle has together.") });
 			page.Sections.Add(section);
 		}
@@ -180,7 +180,7 @@ public static class CWikiStoriesPage
 		}
 		if (pattern.Definition(w).Length > 0)
 		{
-			section.Blocks.Add(new CWikiBlock { Note = pattern.Definition(w) });
+			section.Explain(pattern.Definition(w));
 		}
 		return section;
 	}

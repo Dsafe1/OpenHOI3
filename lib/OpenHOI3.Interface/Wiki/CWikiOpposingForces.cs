@@ -141,7 +141,7 @@ public static class CWikiOpposingForces
 		table.Columns.Add((b, false));
 		table.Rows.Add((cells, false));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_OPPOSING_FORCES", "Opposing forces"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_OPPOSING_FORCES",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_OPPOSING_FORCES",
 			"The units that fought, under the headquarters each stood under at the battle's first hour, and those above them as they stood then.") });
 		page.Sections.Add(section);
 	}

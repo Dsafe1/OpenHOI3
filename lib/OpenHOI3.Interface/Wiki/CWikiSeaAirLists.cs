@@ -162,8 +162,11 @@ public static class CWikiSeaAirLists
 				loss.Province > 0 ? r.Province(loss.Province) : "", loss.Engagement != 0 ? r.BattleName(loss.Engagement) : "" });
 		}
 		var section = new CWikiSection(w.Text("WIKI_LOST_AT_SEA_SECTION", "Divisions"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_LOST_AT_SEA",
-			"A division lost with the ships carrying it, as the game gave the reason it removed it; carried by: the fleet it last boarded and never left, gone from the game in the same hour (a record begun before the Wiki kept what carried a division names none, and lists a division of it where it was lost in a sea zone); battle: the one the fleet lost its last ship in, where it was one. The game keeps no crews and no men aboard a ship: a division's men are not counted here.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_LOST_AT_SEA",
+			"A division lost with the ships carrying it, as the game gave the reason it removed it; carried by: the fleet it last boarded and never left, gone from the game in the same hour; battle: the one the fleet lost its last ship in, where it was one. The game keeps no crews and no men aboard a ship: a division's men are not counted here."),
+			// Only a record begun before passages were kept names no carrier (AtSea).
+			Note = lost.Any(l => l.Carrier == 0) ? w.Text("WIKI_NOTE_LOST_AT_SEA_OLD",
+				"A division with no carrier is from before the Wiki kept what carried a division: it is listed where it was lost, in a sea zone.") : null });
 		page.Sections.Add(section);
 	}
 
@@ -230,7 +233,7 @@ public static class CWikiSeaAirLists
 			table.Keys.Add(new IComparable[] { (long)i, r.Province(z.Zone), z.Warships, z.Convoy, z.Warships + z.Convoy, (long)z.Raids, (long)z.Battles });
 		}
 		var section = new CWikiSection(Title(w, "sea-zones-by-ships-sunk")!);
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SEA_ZONES",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_SEA_ZONES",
 			"Warships sunk: in a battle fought in the zone, or a raider's ship sunk by a convoy's escorts as it raided there. Convoy ships: the escorts and transports a raid there sank, as the convoy counted them before and after. Raids: every strike at a convoy there, beaten off or not. Battles: every battle fought there, at sea or from the air.") });
 		page.Sections.Add(section);
 	}
@@ -289,8 +292,11 @@ public static class CWikiSeaAirLists
 			table.Keys.Add(keys.ToArray());
 		}
 		var section = new CWikiSection(Title(w, "air-wings-by-ships-sunk")!);
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_SHIP_KILLERS",
-			"Warships sunk: those whose sinking the record credits to a group of the wing's, as its page counts them. Ships hit: the different enemy ships its fire took strength off, each once; a record begun before the Wiki kept the ships hit counts none.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = hits ? w.Text("WIKI_NOTE_SHIP_KILLERS",
+			"Warships sunk: those whose sinking the record credits to a group of the wing's, as its page counts them. Ships hit: the different enemy ships its fire took strength off, each once.")
+			: w.Text("WIKI_NOTE_SHIP_KILLERS_SUNK", "Warships sunk: those whose sinking the record credits to a group of the wing's, as its page counts them."),
+			Note = hits ? null : w.Text("WIKI_NOTE_SHIPS_HIT_NONE",
+				"The ships each wing hit are not shown: this record holds no hit on a ship - none was made, or the record was begun before the Wiki kept them.") });
 		page.Sections.Add(section);
 	}
 
@@ -362,8 +368,9 @@ public static class CWikiSeaAirLists
 			table.Keys.Add(new IComparable[] { (long)i, r.UnitName(wing), r.Country(owner), thousandths });
 		}
 		var section = new CWikiSection(Title(w, "ace-air-wings")!);
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_ACES",
-			"An ace, as the Wiki counts one: a wing whose fire has shot down $T$ points of air strength or more - in air battles, and its guns under a bombing, where all it could hit was aircraft - as its page's \"Shot down\" counts it, to a tenth. A point is a share of an air group's strength, no count of aircraft: the game keeps none. A record begun before the Wiki kept them has none.",
+		// The table is drawn only where some wing reached the mark, so the record holds what was shot down: no word of an older record here.
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_ACES",
+			"An ace, as the Wiki counts one: a wing whose fire has shot down $T$ points of air strength or more - in air battles, and its guns under a bombing, where all it could hit was aircraft - as its page's \"Shot down\" counts it, to a tenth. A point is a share of an air group's strength, no count of aircraft: the game keeps none.",
 			("T", threshold)) });
 		page.Sections.Add(section);
 	}

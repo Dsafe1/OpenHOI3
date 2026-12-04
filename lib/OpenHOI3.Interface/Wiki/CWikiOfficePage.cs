@@ -115,15 +115,17 @@ public static class CWikiOfficePage
 			section.Blocks.Add(new CWikiBlock
 			{
 				Table = table,
-				Note = startKnown
+				Hint = startKnown
 					? w.Text("WIKI_NOTE_OFFICE_DAYS", "Days in office are counted from the day the post was taken to the day it was left, or to today; a holder in office as the record began has none, the day the post was taken not being in it.")
-					: w.Text("WIKI_NOTE_OFFICE_DAYS_UNKNOWN", "Days in office are counted from the day the post was taken to the day it was left, or to today. Who held it as the record began is not in this record, which was begun before the record kept whom a post was taken from."),
+					: w.Text("WIKI_NOTE_OFFICE_DAYS_COUNTED", "Days in office are counted from the day the post was taken to the day it was left, or to today."),
+				Note = startKnown ? null
+					: w.Text("WIKI_NOTE_OFFICE_START_UNKNOWN", "Who held it as the record began is not in this record, which was begun before the record kept whom a post was taken from."),
 			});
 			if (armaments)
 			{
-				section.Blocks.Add(new CWikiBlock { Note = delivered
+				section.Explain(delivered
 					? w.Text("WIKI_NOTE_OFFICE_ARMAMENTS", "IC: the country's industry on the first of the first and the last month counted in the term. Delivered: brigades, ships and air groups its production delivered in the term. Told beside each term, not as its holder's doing.")
-					: w.Text("WIKI_NOTE_OFFICE_ARMAMENTS_IC", "IC: the country's industry on the first of the first and the last month counted in the term, told beside it and not as its holder's doing.") });
+					: w.Text("WIKI_NOTE_OFFICE_ARMAMENTS_IC", "IC: the country's industry on the first of the first and the last month counted in the term, told beside it and not as its holder's doing."));
 			}
 			page.Sections.Add(section);
 		}

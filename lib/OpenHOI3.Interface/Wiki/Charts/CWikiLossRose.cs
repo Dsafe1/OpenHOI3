@@ -63,7 +63,7 @@ public static class CWikiLossRose
 		{
 			chart.Points.Add((day, order.Select(cause => CWikiRecord.Men(causes.GetValueOrDefault(cause))).ToArray()));
 		}
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_ROSE",
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_ROSE",
 			"After Nightingale: a rose a year, a wedge a month from January at the top, clockwise. A wedge's area is the men its divisions lost that month, each cause a band of it; the radius is the square root, so a month twice as costly is not twice as long. A month's men are its strength lost, a point a hundred men, rounded down once.") });
 	}
 }

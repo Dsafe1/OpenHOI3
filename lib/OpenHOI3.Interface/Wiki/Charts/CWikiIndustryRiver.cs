@@ -69,9 +69,9 @@ public static class CWikiIndustryRiver
 			chart.Points.Add(((int)(hour / CGameState.HoursPerDay), values.ToArray()));
 		}
 		var section = new CWikiSection(w.Text("WIKI_STAT_RIVER", "Industry of the world"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = rest
-			? w.Text("WIKI_NOTE_RIVER", "On the first of each month, each country's industrial capacity, stacked about a middle line and smoothed between the months. The forty with the most at their peak are streams of their own, in their map colours; the others run together in grey. Hover a stream for its month's figure.")
-			: w.Text("WIKI_NOTE_RIVER_ALL", "On the first of each month, each country's industrial capacity, stacked about a middle line and smoothed between the months, in their map colours. Hover a stream for its month's figure.") });
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = rest
+			? w.Text("WIKI_NOTE_RIVER", "On the first of each month, each country's industrial capacity, stacked about a middle line and smoothed between the months. The forty with the most at their peak are streams of their own, in their map colours; the others run together in grey.")
+			: w.Text("WIKI_NOTE_RIVER_ALL", "On the first of each month, each country's industrial capacity, stacked about a middle line and smoothed between the months, in their map colours.") });
 		page.Statistics.Add(section);
 	}
 

@@ -89,8 +89,9 @@ public static class CWikiBattleTrivia
 			}, false));
 			table.Keys.Add(new IComparable[] { r.UnitName(x.Unit), r.Country(x.Owner), side, x.Inflicted, x.Men });
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BOX_SCORE",
-			"Inflicted: the men the enemy lost to the unit's fire, as the record shares out each hour's losses by the shots that caused them, rounded once - so a unit's may differ by a man or so from the enemy's losses rounded a row at a time; men lost: its own, as the order of battle counts them. A point of a brigade's strength is a hundred men. Man of the match: the unit that inflicted the most, ties named together.") });
+		section.Blocks.Add(new CWikiBlock { Table = table });
+		section.Explain(w.Text("WIKI_NOTE_BOX_SCORE",
+			"Inflicted: the men the enemy lost to the unit's fire, as the record shares out each hour's losses by the shots that caused them, rounded once - so a unit's may differ by a man or so from the enemy's losses rounded a row at a time; men lost: its own, as the order of battle counts them. A point of a brigade's strength is a hundred men. Man of the match: the unit that inflicted the most, ties named together."));
 		CWikiTrivia.Add(page, section);
 	}
 
@@ -168,8 +169,8 @@ public static class CWikiBattleTrivia
 		}
 		var section = new CWikiSection(w.Text("WIKI_TRIVIA_RECORD_BOOK", "In the record book"));
 		section.Blocks.Add(new CWikiBlock { List = list });
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_BATTLE_RECORD_BOOK",
-			"Runs are counted among the battles over, in the order they ended, a battle not decided neither adding to a run nor ending it; those of five or more are told. Milestones: the 25th, 50th, 100th and each hundredth battle, in the order begun, and victory, in the order ended. A victory over a country is counted between the first countries of the two camps, and is told as the first since its last where that country had won the five or more battles between them since.") });
+		section.Explain(w.Text("WIKI_NOTE_BATTLE_RECORD_BOOK",
+			"Runs are counted among the battles over, in the order they ended, a battle not decided neither adding to a run nor ending it; those of five or more are told. Milestones: the 25th, 50th, 100th and each hundredth battle, in the order begun, and victory, in the order ended. A victory over a country is counted between the first countries of the two camps, and is told as the first since its last where that country had won the five or more battles between them since."));
 		CWikiTrivia.Add(page, section);
 	}
 
@@ -197,8 +198,8 @@ public static class CWikiBattleTrivia
 			going ? "Its leading commanders, $A$ and $B$, have met in $N$ so far." : "Its leading commanders, $A$ and $B$, met in $N$ in all.",
 			("A", Leader(r, leaders1[0])), ("B", Leader(r, leaders2[0])),
 			("N", CWikiRivals.Versus(r, 'L', one, other, w.Counted(met.Count, "WIKI_N_BATTLES", "battle", "battles")))));
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_BATTLE_COMMANDERS_MET",
-			"A side's leading commander is the one who led it in the most engagements, named first in the infobox. Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there.") });
+		section.Explain(w.Text("WIKI_NOTE_BATTLE_COMMANDERS_MET",
+			"A side's leading commander is the one who led it in the most engagements, named first in the infobox. Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there."));
 		CWikiTrivia.Add(page, section);
 	}
 }

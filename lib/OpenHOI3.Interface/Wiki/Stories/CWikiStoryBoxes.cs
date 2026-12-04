@@ -109,7 +109,7 @@ public static class CWikiStoryBoxes
 				section.Text(new List<CWikiRun> { new(w.Text("WIKI_STORY_MAIN_ARTICLE", "Main article: "), Muted: true), new(story.Title, story.Address) });
 			}
 			section.Text(CWikiStoryPage.Paragraph(story));
-			section.Blocks.Add(new CWikiBlock { Note = story.Pattern.Definition(w) });
+			section.Explain(story.Pattern.Definition(w));
 			// A streak is trivia: told in the page's Trivia chapter, not its body.
 			if (story.Pattern.Trivia)
 			{

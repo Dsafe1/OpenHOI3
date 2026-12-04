@@ -215,12 +215,12 @@ public static class CWikiRivals
 		{
 			return;
 		}
-		section.Blocks.Add(new CWikiBlock { Note = kind switch
+		section.Explain(kind switch
 		{
 			'L' => w.Text("WIKI_NOTE_RIVALS_LEADER", "Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there; won and lost are the battle's results for this commander's side. A battle of many commanders counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
 			'U' => w.Text("WIKI_NOTE_RIVALS_UNIT", "Two units met where both fought in one battle in opposing camps; won and lost are the battle's results for this unit's side. A battle of many units counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
 			_ => w.Text("WIKI_NOTE_RIVALS_COUNTRY", "Two countries met where they stood in opposing camps of one battle; a battle of coalitions counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
-		} });
+		});
 		CWikiTrivia.Add(page, section);
 	}
 

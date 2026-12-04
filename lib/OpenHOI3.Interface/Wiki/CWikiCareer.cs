@@ -192,7 +192,7 @@ public static class CWikiCareer
 	private static void AddTable(CWikiRecord r, CWikiPage page, CWikiTable table, string note)
 	{
 		var section = new CWikiSection(r.Words.Text("WIKI_STAT_YEAR_BY_YEAR", "Year by year"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = note });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = note });
 		page.Statistics.Add(section);
 	}
 
@@ -263,8 +263,8 @@ public static class CWikiCareer
 		{
 			return;
 		}
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_STREAKS",
-			"A run is counted among the battles over, in the order they ended: a battle lost ends a run of victories, one won a run of defeats, and one not decided neither adds to a run nor ends it. Milestones: the 25th, 50th, 100th and each hundredth battle in the order the battles began, and victory in the order they ended.") });
+		section.Explain(w.Text("WIKI_NOTE_STREAKS",
+			"A run is counted among the battles over, in the order they ended: a battle lost ends a run of victories, one won a run of defeats, and one not decided neither adds to a run nor ends it. Milestones: the 25th, 50th, 100th and each hundredth battle in the order the battles began, and victory in the order they ended."));
 		CWikiTrivia.Add(page, section);
 	}
 

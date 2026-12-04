@@ -173,6 +173,6 @@ public class WikiVersusLinksTests
 		List<CWikiRun> said = meetings.Blocks[0].Paragraph!;
 		Assert.Equal("Its leading commanders, Rommel and Kutrzeba, met in three battles in all.", Says(said));
 		Assert.Equal(new CWikiAddress(EWikiKind.Versus, "leader-1-2"), said.Single(x => x.Text == "three battles").Link);
-		Assert.NotNull(meetings.Blocks[1].Note);
+		Assert.NotNull(meetings.Hint);
 	}
 }

@@ -252,7 +252,7 @@ public static class CWikiModPage
 			table.Keys.Add(new IComparable[] { title, id, count });
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_MOD_EVENTS", "Its events in this playthrough"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_MOD_EVENTS", "Every event read from a file in the mod's folder that fired, and how often; a hidden event, which shows no window, is greyed and has no page.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_MOD_EVENTS", "Every event read from a file in the mod's folder that fired, and how often; a hidden event, which shows no window, is greyed and has no page.") });
 		page.Sections.Add(section);
 	}
 
@@ -297,7 +297,7 @@ public static class CWikiModPage
 					: w.Text("WIKI_MOD_UNTITLED_DECISIONS", "$N$ with no title were taken, $TIMES$ in all.", ("N", CWikiWords.Capital(w.Counted(untitled, "WIKI_N_DECISIONS", "decision", "decisions"))),
 						("TIMES", w.Times(untitledTimes)))));
 		}
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_MOD_DECISIONS", "Every decision read from a file in the mod's folder that a country took, and how often; those the mod gives no title, its own bookkeeping, are counted together.") });
+		section.Explain(w.Text("WIKI_NOTE_MOD_DECISIONS", "Every decision read from a file in the mod's folder that a country took, and how often; those the mod gives no title, its own bookkeeping, are counted together."));
 		page.Sections.Add(section);
 	}
 
@@ -332,9 +332,10 @@ public static class CWikiModPage
 			table.Keys.Add(keys.ToArray());
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_MOD_UNITS", "Its unit types in this playthrough"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = told
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = told
 			? w.Text("WIKI_NOTE_MOD_UNITS", "Brigades, ships and air groups of the types whose files are in the mod's folder. Came into service: first seen on the map after the record's first day, built or given by an event. Built: delivered by a country's production.")
-			: w.Text("WIKI_NOTE_MOD_UNITS_SERVICE", "Brigades, ships and air groups of the types whose files are in the mod's folder, first seen on the map after the record's first day, built or given by an event. This record was begun before the Wiki kept what production delivered, so it has none of it.") });
+			: w.Text("WIKI_NOTE_MOD_UNITS_SERVICE", "Brigades, ships and air groups of the types whose files are in the mod's folder, first seen on the map after the record's first day, built or given by an event."),
+			Note = told ? null : w.Text("WIKI_NOTE_MOD_UNITS_NOT_BUILT", "This record was begun before the Wiki kept what production delivered, so it has none of it.") });
 		page.Sections.Add(section);
 	}
 }

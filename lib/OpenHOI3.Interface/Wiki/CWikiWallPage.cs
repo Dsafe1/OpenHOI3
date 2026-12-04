@@ -61,13 +61,13 @@ public static class CWikiWallPage
 				Of(EWikiLossKind.Ship), (long)country.Count() });
 		}
 		var summary = new CWikiSection(w.Text("WIKI_WALL_BY_COUNTRY", "By country"));
-		summary.Blocks.Add(new CWikiBlock { Table = byCountry, Note = fallen.WarRule() });
+		summary.Blocks.Add(new CWikiBlock { Table = byCountry, Hint = fallen.WarRule() });
 		page.Sections.Add(summary);
 
 		var wall = new CWikiSection(w.Text("WIKI_WALL_SECTION", "The wall"));
 		if (losses.Count <= OneTableAtMost)
 		{
-			wall.Blocks.Add(new CWikiBlock { Table = fallen.Table(losses, country: true, cap: 0), Note = fallen.Note() });
+			wall.Blocks.Add(new CWikiBlock { Table = fallen.Table(losses, country: true, cap: 0), Hint = fallen.Note() });
 		}
 		else
 		{
@@ -85,7 +85,7 @@ public static class CWikiWallPage
 				fold.Blocks.Add(new CWikiBlock { Table = fallen.Table(month, country: true, cap: 25) });
 				wall.Blocks.Add(new CWikiBlock { Fold = fold });
 			}
-			wall.Blocks.Add(new CWikiBlock { Note = fallen.Note() });
+			wall.Explain(fallen.Note());
 		}
 		page.Sections.Add(wall);
 		return page;

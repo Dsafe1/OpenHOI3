@@ -121,7 +121,7 @@ public static class CWikiBattlesPage
 				table.Keys.Add(new IComparable[] { r.BattleName(battle), start, days, r.Country(attacker), r.Country(defender), won, cost });
 			}
 			var section = new CWikiSection(w.Text("WIKI_SECTION_KIND_COUNT", "$KIND$ ($N$)", ("KIND", KindHeading(w, kind.Key)), ("N", CWikiWords.Figure(kind.Count()))));
-			section.Blocks.Add(new CWikiBlock { Table = table, Note = kind.Key == ECombatKind.Land
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = kind.Key == ECombatKind.Land
 				? w.Text("WIKI_NOTE_MEN_LAND", "Men lost in land battles only: a point of a brigade's strength is a hundred men.") : null });
 			page.Sections.Add(section);
 		}

@@ -122,8 +122,8 @@ public static class CWikiWarDiary
 			}
 		}
 		Fold(r, section, lines, road, madeAt, goneAt, fleet, kind == EUnitKind.Air, Line, men);
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_WAR_DIARY",
-			"Each line a row of the record, at the hour it was told and where the unit then stood; a fight's line when its part in it ended, the record keeping no hour it joined one. A day's moves are one line; days with nothing told, one.") });
+		section.Explain(w.Text("WIKI_NOTE_WAR_DIARY",
+			"Each line a row of the record, at the hour it was told and where the unit then stood; a fight's line when its part in it ended, the record keeping no hour it joined one. A day's moves are one line; days with nothing told, one."));
 		page.Sections.Add(section);
 	}
 
@@ -204,8 +204,8 @@ public static class CWikiWarDiary
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LOG", "Log"));
 		AddPatrols(r, section, road, 0, end, lost >= 0 ? EUnitRemoval.Sunk : EUnitRemoval.Unknown, windows);
 		Fold(r, section, lines, road, windows[0].From, end, fleet: true, air: false, Line, new());
-		section.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_SHIP_LOG",
-			"Each line a row of the record, at the hour it was told and where its fleet then stood; a day's moves are one line, and days with nothing told one.") });
+		section.Explain(w.Text("WIKI_NOTE_SHIP_LOG",
+			"Each line a row of the record, at the hour it was told and where its fleet then stood; a day's moves are one line, and days with nothing told one."));
 		page.Sections.Add(section);
 	}
 
@@ -611,7 +611,7 @@ public static class CWikiWarDiary
 		}
 		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_PATROLS", "Patrols") });
 		section.Text(Plain(lead));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_PATROLS",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_PATROLS",
 			"A patrol: from leaving a port for the sea to entering a port, as the record sees the fleet once an hour. Days are counted as a battle's, both ends included. Battles: those its fleet fought in on it.") });
 		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_MOVEMENTS", "Day by day") });
 	}
