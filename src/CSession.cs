@@ -4264,12 +4264,43 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// <c>--export-video=</c>'s video of the war, written with the clock stopped for good - nothing of the game runs while
-	/// the record is read - and then the game quits (docs/mechanics/video.md).
+	/// the record is read - and then the game quits (docs/mechanics/video.md): with 1 where it was not written, the install
+	/// refused or the making thrown out of, and never left running.
 	/// </summary>
 	private async System.Threading.Tasks.Task ExportVideo(string output)
 	{
-		_simulation.Pace.Stop();
 		SceneTree tree = GetTree();
+		int code = 1;
+		try
+		{
+			_simulation.Pace.Stop();
+			// As the dialog's: never into the install, and never over what is there - " (2)" and on (video.md, section 1).
+			if (OpenHOI3.Interface.Wiki.Video.CWikiVideoPlan.Switched(output, _directories.GameRoot, System.OperatingSystem.IsWindows()) is not { } free)
+			{
+				GD.PrintErr($"--export-video: {output} is inside the game's install, which is never written to: choose another folder");
+				return;
+			}
+			if (free != output)
+			{
+				GD.Print($"--export-video: {output} is there already: writing {free}");
+			}
+			code = await ExportVideoTo(free) ? 0 : 1;
+		}
+		catch (System.Exception failed)
+		{
+			GD.PrintErr($"--export-video: FAILED: {failed}");
+		}
+		finally
+		{
+			tree.Quit(code);
+			// A BlackICE game was seen not to leave after the quit, holding the window: the making is over, so it is ended.
+			_ = System.Threading.Tasks.Task.Delay(20_000).ContinueWith(_ => System.Environment.Exit(code));
+		}
+	}
+
+	/// <summary><see cref="ExportVideo"/>'s making, to the path chosen; whether every frame was written.</summary>
+	private async System.Threading.Tasks.Task<bool> ExportVideoTo(string output)
+	{
 		Vector2I size = new(1920, 1080);
 		if (Argument("--video-size=") is { } asked && asked.Split('x') is { Length: 2 } parts
 			&& int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width)
@@ -4295,11 +4326,7 @@ public partial class CSession : Node
 			Busy = () => GameBusy,
 		};
 		AddChild(export);
-		bool written = await export.Run();
-		int code = written ? 0 : 1;
-		tree.Quit(code);
-		// A BlackICE game was seen not to leave after the quit, holding the window: the film is written, so it is ended.
-		_ = System.Threading.Tasks.Task.Delay(20_000).ContinueWith(_ => System.Environment.Exit(code));
+		return await export.Run();
 	}
 
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>

@@ -421,4 +421,11 @@ public sealed class CWikiVideoPlan
 		arguments.Add(output);
 		return arguments;
 	}
+
+	/// <summary>
+	/// Where <c>--export-video=</c> writes, by the dialog's guards: null for a path inside the install, which is never
+	/// written to (<see cref="Inside"/>); else the path, or " (2)" and on where something is there (<see cref="Free"/>).
+	/// </summary>
+	public static string? Switched(string output, string install, bool windows) =>
+		Inside(output, install, windows) ? null : Free(output);
 }

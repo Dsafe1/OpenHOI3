@@ -15,7 +15,9 @@ Wiki's Save menu in a game being played (section 8), or by a developer's switch 
 
 A developer switch (`src/CSession.cs`, above `RunDeveloperArguments`), with `--mod=` for a mod's game. The save is loaded
 as `--load=` loads one; the clock is stopped for good (`CPace.Stop`); the video is written and the game quits, 0 where
-every frame was written. Only an enhanced game keeps a record (`wiki.md`, section 1); another is refused.
+every frame was written, else 1 - a path refused, a failure, or the making thrown out of, which is printed; the quit is
+backed by an exit 20 seconds after, so the client is never left running. Only an enhanced game keeps a record
+(`wiki.md`, section 1); another is refused.
 
 - **From and to**: the first and last day (`1939-09-01` or `1939.9.1`). By default 1 September 1939, or the record's
   first day where it began later, and the game's day; neither earlier than the record nor later than the game.
@@ -29,10 +31,13 @@ every frame was written. Only an enhanced game keeps a record (`wiki.md`, sectio
   At 30 they are 70 seconds, too fast to read a caption.
 - **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
   `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); a name ending
-  in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on. **ffmpeg
-  never writes over a film there** (`-n`, where it once had `-y`): it stops, and the export says it failed - remove the
-  file first. Its arguments are given one by one (`CWikiVideoPlan.FfmpegArguments`, `ProcessStartInfo.ArgumentList`),
-  never as a line split again, so a path with quotes or spaces in it is one path.
+  in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on. **The
+  switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, the review of 2026-12-04): a path inside the
+  install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
+  anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is
+  still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile. Its arguments are
+  given one by one (`CWikiVideoPlan.FfmpegArguments`, `ProcessStartInfo.ArgumentList`), never as a line split again, so
+  a path with quotes or spaces in it is one path. Each frame's picture is disposed of once written.
 
 ## 2. Why not Godot's Movie Maker
 
@@ -239,12 +244,16 @@ cancelled is closed as far as it got - or *The video was not written:* and why, 
 stops it, the film closed as far as it got: the export's `_ExitTree` gives vsync back and lets ffmpeg finish what it was
 handed then and there, since a node freed with the game never comes back from the wait it was in; and after every wait
 the making asks whether it was cancelled, left the tree or freed before it touches a picture again - it once read a
-freed picture back, left vsync off and ffmpeg waiting. Nothing of the game is changed and nothing is written into the install: the
-record and the game are read, the map's surface lent to an off-screen view of its own.
+freed picture back, left vsync off and ffmpeg waiting. **The off-screen view is let go however the making ends** -
+written, cancelled, failed, the game left (in `_ExitTree` too) or an exception thrown out of it: a `CMapMirror` stays
+in the surface's list, with its lookups, fog and materials, until it is freed, and one left there was held until the
+surface was made again (the review of 2026-12-04). Nothing of the game is changed and nothing is written into the
+install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,file=PATH`
 sets its boxes; `video:export` presses Export and `video:cancel` Cancel; `video:leave` frees the making's node mid-way, as
-leaving the game does, for what it leaves behind to be looked at; `video:snap=PATH` saves a picture of the screen;
+leaving the game does, for what it leaves behind to be looked at - it tells how many off-screen views the map's
+surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;
 `shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=`, `video:cancel` and
 `video:leave`; a
 `--screenshot=` waits for the video too.
@@ -256,11 +265,16 @@ leaving the game does, for what it leaves behind to be looked at; `video:snap=PA
   name and " (2)"; ffmpeg found on a path; the install refused. `WikiVideoPathTests.cs`: a film typed over one there
   given " (2)" and " (3)"; a folder of frames used while empty and given " (2)/" once it holds one; ffmpeg's arguments
   with `-n` and no `-y`, a path of quotes, spaces and a `-y` of its own its last argument whole; the install refused
-  through a link to it and when named through a link of its own.
+  through a link to it and when named through a link of its own; the switch's path (`Switched`) refused in the install
+  and below it, kept while free, and given " (2)" over a film and " (2)/" over a folder holding a frame.
 - **Tried** (4 December 2026, the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
   there - written as `east (2).mp4`, the file left as it was; `video:leave` after 20 of 122 frames - `east (2).mp4`
   closed playable at 20 frames, no ffmpeg left running, the game and the Wiki drawing on; `east.mp4` typed again -
-  written whole as `east (3).mp4`, 45 frames.
+  written whole as `east (3).mp4`, 45 frames. After the final review's fixes (the same save): `--export-video=war.mp4`
+  over a file of that name - written as `war (2).mp4`, 20 frames, the file left as it was, exit 0; a film named in the
+  install - refused before anything was written, exit 1; `video:leave` on Germany's page after 24 of 122 frames - the
+  map's surface held 2 off-screen views as it was left and 1 after, the infobox's map's, `east.mp4` closed playable at
+  24 frames.
 - **Looked at** (4 December 2026), the BlackICE master game's 1945 save in the client: the dialog on the Polish
   campaign's page filled with *This campaign's area*, 1939-09-01 to 1939-09-29, 2 days a second; the making's window at
   11 and at 29 of 29 frames with the game paused; the film's frames framed on Poland with Germany, France and Britain

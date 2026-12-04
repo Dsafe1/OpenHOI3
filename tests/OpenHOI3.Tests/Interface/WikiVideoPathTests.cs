@@ -79,4 +79,27 @@ public sealed class WikiVideoPathTests : IDisposable
 		Assert.False(CWikiVideoPlan.Inside(Path.Combine(_root, "war.mp4"), named, windows: false));
 		Assert.Equal(Path.Combine(install, "tfh", "new", "war.mp4"), CWikiVideoPlan.Real(Path.Combine(link, "tfh", "new", "war.mp4")));
 	}
+
+	[Fact]
+	public void The_switch_keeps_the_dialogs_guards()
+	{
+		bool windows = OperatingSystem.IsWindows();
+		string install = Path.Combine(_root, "Hearts of Iron 3");
+		Directory.CreateDirectory(install);
+		// Into the install: refused, there or below.
+		Assert.Null(CWikiVideoPlan.Switched(Path.Combine(install, "war.mp4"), install, windows));
+		Assert.Null(CWikiVideoPlan.Switched(Path.Combine(install, "tfh", "frames") + Path.DirectorySeparatorChar, install, windows));
+		// Beside it: as typed while nothing is there, then " (2)" - never over the film, where ffmpeg's -n once failed it.
+		string film = Path.Combine(_root, "war.mp4");
+		Assert.Equal(film, CWikiVideoPlan.Switched(film, install, windows));
+		File.WriteAllBytes(film, new byte[] { 1 });
+		Assert.Equal(Path.Combine(_root, "war (2).mp4"), CWikiVideoPlan.Switched(film, install, windows));
+		// A folder of frames holding one: " (2)/".
+		string frames = Path.Combine(_root, "frames");
+		Directory.CreateDirectory(frames);
+		File.WriteAllBytes(Path.Combine(frames, "frame-00000.png"), new byte[] { 1 });
+		Assert.Equal(Path.Combine(_root, "frames (2)") + Path.DirectorySeparatorChar, CWikiVideoPlan.Switched(frames, install, windows));
+		// No install known: nothing refused.
+		Assert.Equal(Path.Combine(_root, "war (2).mp4"), CWikiVideoPlan.Switched(film, "", windows));
+	}
 }

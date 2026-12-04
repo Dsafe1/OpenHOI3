@@ -509,10 +509,23 @@ public sealed class CWikiVideoDialog
 			// is to be looked at after. The dialog forgets it, as it would be gone with the game.
 			if (_export is { } export)
 			{
-				GD.Print($"Wiki try: video: left after {export.Done} frames, the making's node freed");
+				OpenHOI3.Map.CMapSurface? surface = export.Surface;
+				GD.Print($"Wiki try: video: left after {export.Done} frames, the making's node freed; the map's surface holds " +
+					$"{surface?.MirrorCount.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "no"} off-screen views");
 				export.QueueFree();
 				_export = null;
 				_running = null;
+				// Its view of the surface let go with it (_ExitTree): told once the node is gone.
+				if (surface is not null)
+				{
+					_owner.GetTree().CreateTimer(0.25).Timeout += () =>
+					{
+						if (GodotObject.IsInstanceValid(surface))
+						{
+							GD.Print($"Wiki try: video: the making's node gone, the map's surface holds {surface.MirrorCount} off-screen views");
+						}
+					};
+				}
 			}
 			return;
 		}

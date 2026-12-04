@@ -98,9 +98,30 @@ public sealed partial class CWikiVideoExport : Node
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
 			$"{(Surface is null ? "flat" : "through the map's surface")}, made in {clock.ElapsedMilliseconds} ms");
 
-		IWikiMapPicture picture = Surface is not null
+		IWikiMapPicture picture = _picture = Surface is not null
 			? new CWikiMapMirror(Surface.Mirror(this), Map, view)
 			: new CWikiMapCanvas(this, GD.Load<Shader>(ShaderPath), raster);
+		// The picture let go however the making ends - written, failed, the game left or an exception thrown - since a view
+		// of the map's surface stays in the surface's list, with its lookups, fog and materials, until it is.
+		try
+		{
+			return await Make(picture, video, raster, edges, clock);
+		}
+		finally
+		{
+			// Thrown out of mid-way: the film closed as far as it got, as where the game is left.
+			if (_writer is { } writer)
+			{
+				_writer = null;
+				writer.Abandon();
+			}
+			FreePicture();
+		}
+	}
+
+	/// <summary>The frames drawn through the picture and written, from the writer's start to the film's close.</summary>
+	private async Task<bool> Make(IWikiMapPicture picture, CWikiWarVideo video, CWikiMapRaster raster, CWikiVideoEdges edges, Stopwatch clock)
+	{
 		// Through the surface the far map's paper mutes the colours: they are laid over again. Flat, they are as given.
 		CWikiVideoWash? wash = Surface is not null ? new CWikiVideoWash(raster, Map.IsSea) : null;
 		if (wash is not null)
@@ -120,7 +141,6 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
-			picture.Free();
 			return Fail(failed.Message);
 		}
 		SceneTree tree = GetTree();
@@ -230,11 +250,13 @@ public sealed partial class CWikiVideoExport : Node
 		{
 			_writer = null;
 			Cancelled = true;
+			// Let go in _ExitTree already, where it ran; else here.
+			FreePicture();
 			return false;
 		}
 		bool finished = await writer.Finish();
 		_writer = null;
-		picture.Free();
+		FreePicture();
 		if (writer.Failure is { } why)
 		{
 			Failure ??= why;
@@ -261,10 +283,30 @@ public sealed partial class CWikiVideoExport : Node
 		_left = true;
 		GiveVsyncBack();
 		_writer?.Abandon();
+		FreePicture();
 	}
 
 	/// <summary>Whether the tree was left while the video was made: nothing of the game or the pictures is touched after.</summary>
 	private bool _left;
+
+	/// <summary>What the frames are drawn through, from its making until it is let go (<see cref="FreePicture"/>).</summary>
+	private IWikiMapPicture? _picture;
+
+	/// <summary>
+	/// The picture let go, once: a view of the map's surface taken out of the surface's list with its lookups, fog and
+	/// materials - its viewport too where it is still there - or the flat canvas's viewport freed where it still stands.
+	/// </summary>
+	private void FreePicture()
+	{
+		IWikiMapPicture? picture = _picture;
+		_picture = null;
+		if (picture is CWikiMapCanvas && !IsInstanceValid(this))
+		{
+			// Its viewport was this node's child, and is gone with it.
+			return;
+		}
+		picture?.Free();
+	}
 
 	/// <summary>The player's vsync, held off while the frames are made.</summary>
 	private DisplayServer.VSyncMode _vsync;

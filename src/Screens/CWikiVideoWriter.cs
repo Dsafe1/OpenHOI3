@@ -54,12 +54,19 @@ public sealed class CWikiVideoWriter
 	/// <summary>Why the writing stopped, or null while it goes on.</summary>
 	public string? Failure => _failure;
 
-	/// <summary>Hands a frame over, waiting while too many are still to be written.</summary>
+	/// <summary>
+	/// Hands a frame over, waiting while too many are still to be written; the writer owns it from then, and disposes of it
+	/// once written - or at once where it takes no more.
+	/// </summary>
 	public void Write(int number, Image picture)
 	{
 		if (_failure is null && !_queue.IsAddingCompleted)
 		{
 			_queue.Add((number, picture));
+		}
+		else
+		{
+			picture.Dispose();
 		}
 	}
 
@@ -97,6 +104,8 @@ public sealed class CWikiVideoWriter
 	{
 		foreach ((int number, Image picture) in _queue.GetConsumingEnumerable())
 		{
+			// Each frame's pixels let go once written, not left to the collector: some 8 MB a frame at 1920 by 1080.
+			using Image held = picture;
 			if (_failure is not null)
 			{
 				continue;

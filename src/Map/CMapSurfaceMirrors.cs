@@ -329,4 +329,7 @@ public partial class CMapSurface
 		_mirrorShaders.Clear();
 		_mirrorCorners = null;
 	}
+
+	/// <summary>The off-screen views held: a check that each is let go, as <c>video:leave</c> tells.</summary>
+	public int MirrorCount => _mirrors.Count;
 }
