@@ -37,7 +37,7 @@ public static class CWikiCountriesPage
 	public static CWikiPage Build(CWikiRecord r, string player)
 	{
 		CWikiWords w = r.Words;
-		CPlaythroughTable annexed = r.T("annexed"), fought = r.T("battle_country");
+		CPlaythroughTable annexed = r.T("annexed");
 		var countries = Of(r);
 		// A list page: its lead says the counts, so no infobox repeats them and the tables have the page's width.
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Countries, ""), w.Text("WIKI_COUNTRIES_TITLE", "Countries of the playthrough"))
@@ -53,8 +53,8 @@ public static class CWikiCountriesPage
 
 		static List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
 		static List<CWikiRun> Figure(long value) => value == 0 ? Dash() : Plain(CWikiWords.Figure(value));
-		int Battles(int code) => code == 0 ? 0 : fought.Where(CWikiRecord.C(fought, "country"), code).Select(row => fought[row, CWikiRecord.C(fought, "battle")])
-			.Where(r.IsEngagement).Select(r.BattleOf).Distinct().Count();
+		// A country's battles as the record book and its own records count them: those still being fought too.
+		int Battles(string tag) => r.Book.CountryBouts(tag).Count;
 
 		var held = new CWikiTable { Sortable = true, Cap = 25 };
 		held.Columns.AddRange(new[] { (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_CAPITAL", "Capital"), false),
@@ -63,7 +63,7 @@ public static class CWikiCountriesPage
 		foreach (CCountry country in standing.OrderByDescending(c => c.TotalIc).ThenBy(c => r.Country(c.Tag.Value)))
 		{
 			string tag = country.Tag.Value;
-			int wars = r.CountryWars(tag).Count, battles = Battles(r.Record.Texts.Find(tag));
+			int wars = r.CountryWars(tag).Count, battles = Battles(tag);
 			string master = country.Overlord?.Value ?? "";
 			string alliance = country.Faction.Length > 0 ? w.Game(country.Faction) : "";
 			held.Rows.Add((new List<List<CWikiRun>>
@@ -93,7 +93,7 @@ public static class CWikiCountriesPage
 		foreach ((CCountry country, int row, int code) in rows)
 		{
 			string tag = country.Tag.Value;
-			int wars = r.CountryWars(tag).Count, battles = Battles(code);
+			int wars = r.CountryWars(tag).Count, battles = Battles(tag);
 			string by = row >= 0 ? r.Text(annexed[row, CWikiRecord.C(annexed, "by")]) : "";
 			gone.Rows.Add((new List<List<CWikiRun>>
 			{

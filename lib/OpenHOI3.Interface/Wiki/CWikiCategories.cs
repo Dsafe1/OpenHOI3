@@ -65,7 +65,20 @@ public sealed class CWikiCategories
 		};
 	}
 
-	private static bool IsYear(string text, out int year) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out year) && text.Length == 4;
+	/// <summary>
+	/// A year of the playthrough's, from the record's first to today's or its last row's: no category - and no dead link to
+	/// a year's page - for 9999.
+	/// </summary>
+	private bool IsYear(string text, out int year)
+	{
+		if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out year) || text.Length != 4)
+		{
+			return false;
+		}
+		(int first, int last) = CWikiYearPage.Years(Record);
+		long latest = Record.Record.Tables.Where(t => t.Count > 0).Select(t => (long)t.Hours[t.Count - 1]).DefaultIfEmpty(0).Max();
+		return year >= first && year <= Math.Max(last, CWikiRecord.DateOf(latest).Year);
+	}
 
 	/// <summary>The war a key's last word numbers, <c>battles-war-5</c>; 0 where it names none.</summary>
 	private int WarOf(string key)
@@ -682,7 +695,9 @@ public sealed class CWikiCategories
 			"bloodiest-battles" => w.Text("WIKI_LIST_BLOODIEST", "List of the bloodiest battles"),
 			"longest-battles" => w.Text("WIKI_LIST_LONGEST", "List of the longest battles"),
 			"largest-encirclements" => w.Text("WIKI_LIST_POCKETS", "List of the largest encirclements"),
-			"commanders-by-victories" => w.Text("WIKI_LIST_VICTORIES", "List of commanders by battles won"),
+			// Not the record book's "most battles won", which counts a commander's whole career: here only the battles in which
+			// the game named him a side's leader.
+			"commanders-by-victories" => w.Text("WIKI_LIST_VICTORIES_LEADING", "List of commanders by battles won leading a side"),
 			"order-of-merit" => w.Text("WIKI_LIST_MERIT", "Order of merit"),
 			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_RAIDERS", "List of raiders by convoy ships sunk"),
 			"countries-by-men-lost" => w.Text("WIKI_LIST_MEN_LOST", "List of countries by men lost"),
@@ -714,7 +729,7 @@ public sealed class CWikiCategories
 			"bloodiest-battles" => w.Text("WIKI_LIST_SAYS_BLOODIEST", "The battles on land that cost most men, both sides' losses together - a point of a brigade's strength a hundred men."),
 			"longest-battles" => w.Text("WIKI_LIST_SAYS_LONGEST", "The battles fought longest, from their first engagement to their last, those still being fought counted to today."),
 			"largest-encirclements" => w.Text("WIKI_LIST_SAYS_POCKETS", "The encirclements that trapped most men, counted as each formed."),
-			"commanders-by-victories" => w.Text("WIKI_LIST_SAYS_VICTORIES", "The commanders who led a side in most battles won - battles of their own service, as the game names a side's leader."),
+			"commanders-by-victories" => w.Text("WIKI_LIST_SAYS_VICTORIES_LEADING", "The commanders named as a side's leader in most battles won - battles of their own service, as the game names a side's leader, its highest-ranked. The record book counts a commander's battles won otherwise, with those his own units fought under another's lead."),
 			"order-of-merit" => w.Text("WIKI_LIST_SAYS_MERIT", "The units that cost the enemy most men in land battles, by the strength their attacks and defence took off the units they fought."),
 			"raiders-by-ships-sunk" => w.Text("WIKI_LIST_SAYS_RAIDERS", "The fleets and wings that sank most convoy ships - a convoy's escorts and transports together, which the game counts and does not name; warships sunk in battle are not in it."),
 			_ => w.Text("WIKI_LIST_SAYS_MEN_LOST", "The countries that lost most men in battle, their divisions' losses in every engagement."),

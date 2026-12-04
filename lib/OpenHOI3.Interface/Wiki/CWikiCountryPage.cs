@@ -119,7 +119,8 @@ public static class CWikiCountryPage
 		}
 		else if (exists)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC", "$N$ IC", ("N", country.TotalIc.ToString()))) });
+			// The game's figure at this hour, said to be today's: the statistics' is the one counted at the month's turn, which may differ.
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_INDUSTRY", "Industry"), Value = Plain(w.Text("WIKI_N_IC_TODAY", "$N$ IC (today)", ("N", country.TotalIc.ToString()))) });
 		}
 		// The army now is the last month's count, where that month is the record's last: none in it is no army, and a
 		// record that has counted no month yet says nothing of it.
@@ -266,7 +267,8 @@ public static class CWikiCountryPage
 				? Plain(w.Text("WIKI_COUNTRY_SAME", "ended where it began, at $N$ $UNIT$", ("N", fromText), ("UNIT", unit)))
 				: Plain(w.Text("WIKI_COUNTRY_MOVED", "$MOVED$ from $N$ to $N2$ $UNIT$", ("MOVED", Moved(from, to)), ("N", fromText), ("N2", toText), ("UNIT", unit)));
 			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_COURSE$$IC_SPARK$ and its army $MEN_COURSE$$MEN_SPARK$.",
-				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(r.Past ? w.Date(months.Hours[monthly[^1]]) : w.Date(r.Today))),
+				// To today's figures as they stand, said so: not the month's count of the same day, the statistics'.
+				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(r.Past ? w.Date(months.Hours[monthly[^1]]) : w.Text("WIKI_TODAY_LOWER", "today"))),
 				("IC_COURSE", Course(ic0, ic1, ic0.ToString(), ic1.ToString(), "IC")), ("IC_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(icSpark) }),
 				("MEN_COURSE", Course(men0, armyNow, CWikiWords.Figure(men0), CWikiWords.Figure(armyNow), w.Text("WIKI_MEN", "men"))),
 				("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));

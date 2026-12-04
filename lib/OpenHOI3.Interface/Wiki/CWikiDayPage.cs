@@ -321,8 +321,12 @@ public static class CWikiDayPage
 				int best = provinces.OrderByDescending(p => p < r.State.Provinces.Count ? r.State.Province(p).Points : 0).ThenBy(p => p).First();
 				table.Rows.Add((new List<List<CWikiRun>> { CWikiWarPage.FlagCell(r, taker), CWikiWarPage.FlagCell(r, giver), Plain(CWikiWords.Figure(provinces.Count)), Province(r, best) }, false));
 			}
-			section.Text(w.Runs(today ? "WIKI_DAY_HANDS_TODAY" : "WIKI_DAY_HANDS", today ? "So far today $N$ have changed hands." : "$N$ changed hands that day.",
-				("N", Plain(CWikiWords.Capital(w.Counted(changed, "WIKI_N_PROVINCES", "province", "provinces"))))));
+			// Mid-sentence today's count is not capitalised, and one province has changed hands, not have.
+			string counted = w.Counted(changed, "WIKI_N_PROVINCES", "province", "provinces");
+			section.Text(today
+				? w.Runs(changed == 1 ? "WIKI_DAY_HANDS_TODAY_ONE" : "WIKI_DAY_HANDS_TODAY", changed == 1 ? "So far today $N$ has changed hands." : "So far today $N$ have changed hands.",
+					("N", Plain(counted)))
+				: w.Runs("WIKI_DAY_HANDS", "$N$ changed hands that day.", ("N", Plain(CWikiWords.Capital(counted)))));
 			section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_DAY_HANDS",
 				"Each change of control, by the country that took the province and the one that held it; a province taken twice that day counts in both rows. Foremost: its province of most victory points.") });
 			page.Sections.Add(section);

@@ -35,6 +35,12 @@ public static class CWikiShipwrecksPage
 		{
 			return null;
 		}
+		// A month of the playthrough's only, from the record's first to today's: none for 2000-01.
+		(int Year, int Month) Of(OpenHOI3.Sim.CDate d) => (d.Year, d.Month);
+		if ((year, month).CompareTo(Of(CWikiRecord.DateOf(r.Began))) < 0 || (year, month).CompareTo(Of(r.Today)) > 0)
+		{
+			return null;
+		}
 		CWikiWords w = r.Words;
 		CWikiFallen fallen = r.Fallen;
 		var sunk = Ships(r).Where(l => CWikiRecord.DateOf(l.Hour) is var d && d.Year == year && d.Month == month).ToList();

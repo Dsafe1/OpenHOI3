@@ -103,9 +103,21 @@ public static class CWikiMobilisationPage
 			long day = reached[mark]!.Value;
 			lead.AddRange(w.Runs("WIKI_MOBILISATION_FIRST", "$C$ was the first to reach it in this playthrough, on $DATE$$WAR$. ", ("C", Prose(r, tag)), ("DATE", Plain(w.Date(day))),
 				("WAR", Plain(Against(w, day, war, prose: true)))));
-			int beforeWar = first.Count(x => x.War is not long wday || wday > x.Reached[mark]!.Value), afterWar = first.Count - beforeWar;
-			lead.AddRange(Plain(w.Text("WIKI_MOBILISATION_COUNT", "Since the start $N$ reached it, $B$ before going to war and $A$ at war.",
-				("N", w.Counted(first.Count, "WIKI_N_COUNTRIES", "country", "countries")), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)))));
+			// Before its first war, at war, or never at war at all - three counts, not the last counted as the first. Where the
+			// day is not known for some, the whole is "at least".
+			int never = first.Count(x => x.War is null);
+			int beforeWar = first.Count(x => x.War is long wday && wday > x.Reached[mark]!.Value), afterWar = first.Count - beforeWar - never;
+			int unknown = rows.Count(x => x.Reached[mark] == long.MinValue);
+			string reachedIt = w.Counted(first.Count, "WIKI_N_COUNTRIES", "country", "countries");
+			if (unknown > 0)
+			{
+				reachedIt = w.Text("WIKI_AT_LEAST", "at least $N$", ("N", reachedIt));
+			}
+			lead.AddRange(Plain(never > 0
+				? w.Text("WIKI_MOBILISATION_COUNT_NEVER", "Since the start $N$ reached it: $B$ before going to war, $A$ at war, and $P$ without having been at war in this playthrough.",
+					("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)), ("P", w.CountNone(never)))
+				: w.Text("WIKI_MOBILISATION_COUNT", "Since the start $N$ reached it, $B$ before going to war and $A$ at war.",
+					("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)))));
 		}
 		page.Lead.AddRange(lead);
 

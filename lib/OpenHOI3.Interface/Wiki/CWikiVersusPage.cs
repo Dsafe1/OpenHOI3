@@ -53,7 +53,9 @@ public static class CWikiVersusPage
 		CWikiWords w = r.Words;
 		CWikiRecordBook book = r.Book;
 		List<CWikiBout> met = CWikiRivals.Between(book, kind, one, other);
-		if (kind == 'U' && met.Count == 0 && book.UnitBouts(int.Parse(one, CultureInfo.InvariantCulture)).Count == 0)
+		// Two units that never met: a page only where each has fought, both being units the record knows.
+		if (kind == 'U' && met.Count == 0 && (book.UnitBouts(int.Parse(one, CultureInfo.InvariantCulture)).Count == 0
+			|| book.UnitBouts(int.Parse(other, CultureInfo.InvariantCulture)).Count == 0))
 		{
 			return null;
 		}
