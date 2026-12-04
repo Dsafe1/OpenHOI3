@@ -1400,8 +1400,9 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   it, both sides' leaders among them), a surrender, an annexation, a peace, another end of a war; the fall or liberation
   of a capital or city of 10 victory points (a battle the Wiki names a Fall or a Liberation); an encirclement told (after
   its first week), one ended - destroyed, overrun, relieved or broken out of, not one that ended with its war or joined
-  another; countries of 10 IC or more entering a war under way, those of a side in one hour a story; a battleship,
-  battlecruiser or carrier sunk (its type's key holds the word); a country joining an alliance; a puppet made; another
+  another; countries of 10 IC or more entering a war under way, those of a side in one hour a story; a capital ship
+  sunk (a type its unit file marks `capital = yes`: in the base game a battleship, battlecruiser, heavy cruiser or carrier
+  of either size); a country joining an alliance; a puppet made; another
   battle on land; other ships sunk in battle, a story for each battle and each side that lost them; the convoy ships one
   country's raiders sank of another's in the week; smaller countries entering a war. A surrender followed in the week by
   an annexation or a puppet made is told in that story, in one sentence ("Ethiopia surrendered to Italy on 20 April and

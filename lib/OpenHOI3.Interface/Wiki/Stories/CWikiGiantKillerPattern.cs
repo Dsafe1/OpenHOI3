@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Playthrough;
-using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki.Stories;
@@ -19,10 +18,6 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 	public override string Definition(CWikiWords w) => w.Text("WIKI_STORIES_GIANT_DEF",
 		"A ship of a type its unit file marks a capital ship, sunk by a ship of a naval type it does not - a destroyer, a submarine or a light cruiser in the base game. The ship that sank it is the one the record names.");
 
-	/// <summary>Whether a type is a ship's, and whether its file marks it a capital ship; null for a type that is no ship's or that the game does not know.</summary>
-	public static bool? Capital(CWikiRecord r, string type) =>
-		r.State.SubUnitTypes.TryGetValue(type, out CSubUnitType? t) && t.Branch == EUnitBranch.Naval ? t.Flag("capital") : null;
-
 	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
 	{
 		CWikiWords w = r.Words;
@@ -33,12 +28,12 @@ public sealed class CWikiGiantKillerPattern : CWikiStoryPattern
 		{
 			int by = sunk[row, cBy];
 			string type = r.Text(sunk[row, cType]);
-			if (by == 0 || Capital(r, type) != true)
+			if (by == 0 || r.CapitalShip(type) != true)
 			{
 				continue;
 			}
 			string byType = r.Brigade(by).Type;
-			if (Capital(r, byType) == false)
+			if (r.CapitalShip(byType) == false)
 			{
 				matches.Add((row, type, byType));
 			}

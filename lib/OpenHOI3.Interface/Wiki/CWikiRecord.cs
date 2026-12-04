@@ -296,6 +296,13 @@ public sealed class CWikiRecord
 	}
 
 	/// <summary>A ship's name, or its type's where the record has no name.</summary>
+	/// <summary>
+	/// Whether a type is a ship's, and whether its unit file marks it a capital ship (<c>capital = yes</c>); null for a type
+	/// that is no ship's or that the game does not know.
+	/// </summary>
+	public bool? CapitalShip(string type) =>
+		State.SubUnitTypes.TryGetValue(type, out CSubUnitType? t) && t.Branch == EUnitBranch.Naval ? t.Flag("capital") : null;
+
 	public string ShipName(int id)
 	{
 		(string name, string type) = Brigade(id);

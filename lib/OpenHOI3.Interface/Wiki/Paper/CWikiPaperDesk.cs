@@ -24,10 +24,8 @@ public static class CWikiPaperDesk
 	/// <summary>A country of this much industry entering a war is news of the first page; a smaller one is in brief.</summary>
 	public const int MajorIc = 10;
 
-	/// <summary>The ships whose loss is news of the first page: their type's key holds one of these.</summary>
-	private static readonly string[] CapitalShips = { "battleship", "battlecruiser", "carrier" };
-
-	public static bool IsCapitalShip(string type) => CapitalShips.Any(t => type.Contains(t, StringComparison.OrdinalIgnoreCase));
+	/// <summary>Whether a ship's loss is news of the first page: its type's unit file marks it a capital ship.</summary>
+	public static bool IsCapitalShip(CWikiRecord r, string type) => r.CapitalShip(type) == true;
 
 	/// <summary>Every story of the hours from <paramref name="from"/> up to <paramref name="to"/>, not ordered.</summary>
 	public static List<CWikiPaperStory> Gather(CWikiRecord r, long from, long to)
@@ -365,7 +363,7 @@ public static class CWikiPaperDesk
 		}
 		foreach (((int battle, int camp), List<int> rows) in lost)
 		{
-			bool capital = rows.Any(row => IsCapitalShip(r.Text(sunk[row, C(sunk, "type")])));
+			bool capital = rows.Any(row => IsCapitalShip(r, r.Text(sunk[row, C(sunk, "type")])));
 			var story = new CWikiPaperStory
 			{
 				Kind = EWikiPaperStory.ShipsSunk, Hour = rows.Max(row => (long)sunk.Hours[row]), Id = battle, Detail = camp, Province = r.Eng(battle).Province,

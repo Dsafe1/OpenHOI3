@@ -719,7 +719,7 @@ public sealed class CWikiPaperWriter
 		string when = first / CGameState.HoursPerDay == last / CGameState.HoursPerDay ? _w.Text("WIKI_PAPER_ON_DAY", "on $DATE$", ("DATE", Day(last)))
 			: _w.Text("WIKI_PAPER_BETWEEN_DAYS", "between $A$ and $B$", ("A", Day(first)), ("B", Day(last)));
 		// The ships by name, the capital ships first, at most five; the rest counted.
-		var named = ships.OrderBy(x => CWikiPaperDesk.IsCapitalShip(x.Type) ? 0 : 1).ThenBy(x => x.Hour).ThenBy(x => x.Ship).ToList();
+		var named = ships.OrderBy(x => CWikiPaperDesk.IsCapitalShip(_r, x.Type) ? 0 : 1).ThenBy(x => x.Hour).ThenBy(x => x.Ship).ToList();
 		var listed = named.Take(5).Select(x => Join(P(_w.Text("WIKI_THE", "the") + " "), Named(x, link: true))).ToList();
 		if (named.Count > 5)
 		{
