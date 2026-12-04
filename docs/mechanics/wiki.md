@@ -559,7 +559,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     Kingdom at 00:00 on 19 June 1950 and joined the War of German Aggression on Poland's side at 01:00 - **is on both
     sides, and every figure is credited to the side it was on at the hour**. `CWikiRecord.SideSpans` keeps each span of
     a country in the war with its own side; a country told joining the other side while still in it begins a new span
-    at that hour. `SideAt` gives the side of the last span begun by an hour, kept after it left, and before its first
+    at that hour, and a leaving of the side it was on told after that closes nothing more - the record's hourly look
+    tells the attackers before the defenders, so one gone from the defenders to the attackers within an hour, its
+    leaving not told as it left, is told joining and then leaving, and until 4 December 2026 that leaving closed the
+    span just begun and left it on no side from then on. `SideAt` gives the side of the last span begun by an hour, kept after it left, and before its first
     span the first one's side; `SideIn` gives the side only while in a span, else none. By that hour:
     - its losses: an engagement's by the hour the engagement began, a ship sunk by its engagement's, a convoy's by the
       raid's hour (`CWikiRecord.WarLossesBySide`);
@@ -3398,6 +3401,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   `WikiRecordWarmTests`: a battle's camps when the second engagement's attackers are the first's defenders, each list the
   caller's own, and the pages the same made warm or not.
 - `WikiWarSidesTests` (4 December 2026, section 4): a country that changed sides - its spans, `SideAt` and `SideIn`,
+  one gone to the other side within an hour keeping the side it joined,
   `AtWarAt`, its losses by side, the casualties table's two rows for it and the side totals, the lead and the infobox,
   its own page's two rows of the war, "It is at war with" its enemies of the page's hour, today and as of a day on the
   other side, and the squares seen from the side the player was on then (the side that began it for a game watched); a

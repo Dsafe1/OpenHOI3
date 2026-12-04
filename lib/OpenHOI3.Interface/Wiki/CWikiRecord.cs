@@ -1850,7 +1850,8 @@ public sealed class CWikiRecord
 	/// <summary>
 	/// A war's countries' spans in it, each with the side it was on - 1 the attackers', 2 the defenders' - from the hour it
 	/// joined to the hour it left, -1 for either not told: as <see cref="WarSpans"/> has them, but each span keeping its own
-	/// side, and a country told joining the other side while still in the war beginning a new span at that hour. A
+	/// side, and a country told joining the other side while still in the war beginning a new span at that hour, its
+	/// leaving of the side it was on told after that closing nothing more. A
 	/// country that changed sides - one that surrendered and joined the war again on its enemies' side - is in a span on
 	/// each; one of the game's own sides for a war under way as the record began is in one span, unbounded.
 	/// </summary>
@@ -1887,7 +1888,14 @@ public sealed class CWikiRecord
 			}
 			else if (open)
 			{
-				spans[^1] = (spans[^1].From, hour, spans[^1].Side);
+				// Leaving the side it is on closes its span. Leaving the other is the side it left by joining this one: the
+				// hourly look tells the attackers before the defenders, so a country gone from the defenders to the attackers
+				// within an hour, its leaving never told as it left, is told joining one and then leaving the other - which
+				// closed nothing that the joining had not.
+				if (spans[^1].Side == side)
+				{
+					spans[^1] = (spans[^1].From, hour, spans[^1].Side);
+				}
 			}
 			else
 			{

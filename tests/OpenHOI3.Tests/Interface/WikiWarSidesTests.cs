@@ -170,6 +170,22 @@ public class WikiWarSidesTests
 		Assert.Equal(new[] { "Changed sides", "Ongoing" }, ofWar1);
 	}
 
+	[Fact]
+	public void A_country_gone_to_the_other_side_within_an_hour_keeps_the_side_it_joined()
+	{
+		(CGameState state, _) = Game();
+		CPlaythrough record = state.Playthrough;
+		// The United Kingdom, a defender from day 0, among the attackers on day 55, its leaving never told as it left: the
+		// hourly look tells the attackers first, so it is told joining them and then leaving the defenders, the same hour.
+		record.TableNamed("war_side")!.Add(Day(55), 1, record.Texts.Of("ENG"), 1, 1, 0, 0);
+		record.TableNamed("war_side")!.Add(Day(55), 1, record.Texts.Of("ENG"), 0, 0, 0, 0);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+
+		Assert.Equal(new[] { (Day(0), Day(55), 2), (Day(55), -1L, 1) }, r.SideSpans(1)["ENG"].ToArray());
+		Assert.Equal(1, r.SideIn(1, "ENG", Day(58)));
+		Assert.Equal(2, r.SideIn(1, "ENG", Day(54)));
+	}
+
 	/// <summary>The sentence of a country page's lead that names whom it is at war with.</summary>
 	private static string AtWarWith(CWikiPage page) =>
 		Says(page.Lead).Split(". ").Single(s => s.StartsWith("It is at war with", StringComparison.Ordinal));
