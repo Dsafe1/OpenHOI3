@@ -135,4 +135,9 @@ public enum EWikiKind
 
 	/// <summary>A mod laid over the install, by its name as its <c>.mod</c> file gives it: <c>wiki://mod/BlackICE 15.1</c>.</summary>
 	Mod,
+	/// <summary>
+	/// A country's weekly newspaper, an issue by its tag and the day it is dated: <c>wiki://paper/GER/1940-05-18</c> - any
+	/// day opens the issue that covers it; the tag alone, the latest.
+	/// </summary>
+	Paper,
 }

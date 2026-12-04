@@ -1208,6 +1208,82 @@ figure is exact for what its words say, and the rule behind it is a note under i
   2026-12-04), and the brigades, ships and air groups of its unit types (a type
   is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
   has a section of the mods; the search finds each.
+### 4.2 A country's newspaper
+
+**Ours**, proposed 2026-12-04 in the Wiki's ideas round (the user: "it has to read nice, human friendly, not AI-like").
+`lib/OpenHOI3.Interface/Wiki/Paper/`: `CWikiPaperPage` the page, `CWikiPaperIssue` its days, `CWikiPaperDesk` the
+week's stories, `CWikiPaperSlant` what a country prints, `CWikiPaperWriter` the words; tested in `WikiPaperTests.cs`.
+Nothing new is recorded: an issue is made from the record each time it is opened, so the whole archive is there.
+
+- **Address**: `wiki://paper/GER/1940-05-18`, a country's tag and a day - any day opens the issue that covers it, a
+  day before the first or after the latest that one - and `wiki://paper/GER`, the latest.
+- **Weekly**, not daily: a day of 1936-1938 has nothing for most countries, and a week of war a front page's worth.
+  Issues are dated every seventh day of the game's calendar counted from 4 January 1936, the same days in every
+  playthrough; each covers the seven days up to and including its date. The game's years have no 29 February, so no
+  weekday is ever named. The first issue is the first dated on or after the record began, numbered 1; the latest the
+  last dated by today; a country annexed and gone has its last issue the one covering its annexation; one never formed,
+  and the rebels, have none.
+- **Masthead**: "The Berlin Gazette" - the capital's province name as the game gives it (`WIKI_PAPER_MASTHEAD`), the
+  country's adjective for one with no capital; a mod may give a paper its own name by `WIKI_PAPER_MASTHEAD_<TAG>`. Under
+  it: the country, "No. 210", the week's days; then a line to the previous, next, latest and first issues. The country's
+  page has a **Newspaper** row in its infobox, a link to the latest.
+- **Layout**: the main page's two columns of boxes. *Front page* (left): the lead under a headline in a section
+  heading's face, then the second story under a smaller one; *Also reported*: two more; *From the fronts*: a row a war;
+  *In brief*: the rest, a line each, then *At home*; *How the news is chosen*. A headline is a block of its own
+  (`CWikiHeadline`), drawn by the window, the web page (`h3`/`h4`) and the tool (`== … ==`). Each story ends "Main
+  article:" and the page it is of: the battle, the pocket, the war, the country, the ship or the raider.
+- **The stories** (`CWikiPaperDesk`), each with a rank by kind, the order the paper's note prints: a war declared (or,
+  where a save written before `war_started` kept its present columns lacks the row, the hour its countries first joined
+  it, both sides' leaders among them), a surrender, an annexation, a peace, another end of a war; the fall or liberation
+  of a capital or city of 10 victory points (a battle the Wiki names a Fall or a Liberation); an encirclement told (after
+  its first week), one ended - destroyed, overrun, relieved or broken out of, not one that ended with its war or joined
+  another; countries of 10 IC or more entering a war under way, those of a side in one hour a story; a battleship,
+  battlecruiser or carrier sunk (its type's key holds the word); a country joining an alliance; a puppet made; another
+  battle on land; other ships sunk in battle, a story for each battle and each side that lost them; the convoy ships one
+  country's raiders sank of another's in the week; smaller countries entering a war. A surrender followed in the week by
+  an annexation or a puppet made is told in that story, in one sentence ("Ethiopia surrendered to Italy on 20 April and
+  was made its puppet the same day."), and a war ended by either in it ("Its surrender ended the …").
+- **The slant** (`CWikiPaperSlant`) is in selection and order only, never in a figure or a verb. A paper's **side** at
+  a story's hour is its country and those on its side of each war it was in then, as the record's spans give them; its
+  enemies those on the other side. A story its side lost by - a battle its camp lost, its men cut off, its ships sunk, a
+  surrender or an annexation of one of its side - is **left out**; one its side won, or its enemies lost by to anyone,
+  is a **success**. A country at war with nobody has no side but itself: it prints every story, and both sides' figures.
+  So Berlin leads with its battles won and never prints a German pocket; the enemy's paper leads with that pocket; a
+  Swedish paper prints both. Within a story, the figures of the paper's own side are left out ("Polish losses came to 863
+  men.", the German 444 not said); never made smaller.
+- **The order**: a war declared or ended, a surrender or an annexation first; then the side's successes; then its own
+  country's news, then its allies' and enemies', then the rest's; then by rank; then by size - men lost (both sides, a
+  battle), men trapped, ships sunk, the countries' industry in the month (`country_month`); then the latest. The first is
+  the lead. A battle on land of rank *another battle* that cost both sides fewer than 100 men is told in brief unless the
+  week has nothing else. The rule is printed in the box at the foot, and whether the country is at war that week.
+- **From the fronts**: the week's battles on land by war. A paper at war: for each of its wars, the battles its side won
+  (a dash for none) and the men the other side lost in all of them; at war with nobody: each war's battles, those won by
+  the declaring side and by the other ("21–5"), and the men both lost. Men as the battle's page counts them, a camp's
+  army units a row at a time, a point of strength a hundred men.
+- **In brief**: up to eight lines - the battles one side won, or held, together in one ("German forces won at Grojec,
+  Miechow, … and three other places.", each place a link to its battle), one country's raiders' week against several
+  countries' convoys in one ("Italian raiders sank five convoy ships: two French, two Polish and one British."), else a
+  line a story. *At home*: the paper's country's events (titles, links to their pages), laws adopted, a day's line, and
+  ministers appointed - up to three a line each, more as one line naming each once with his posts.
+- **The words** (`CWikiPaperWriter`): a 1940s wire report's - a short headline in title case, present tense, no
+  article ("Warszawa Falls", "German Troops Take Katowice", "Nine Polish Divisions Cut Off at Kutno"); a bold dateline,
+  the place in capitals where the story has one ("KATOWICE, 8 September — "); then two or three plain sentences with the
+  names, the place, the commander and the figures. Every kind has two to four headlines and two or three bodies; which is
+  chosen by an FNV-1a hash of the story's own facts - its battle's or pocket's number, its place, its hour - never the
+  game's generator or the clock, so an issue reads the same each time; a second story of the same kind in one issue takes
+  the next way not yet used. Each way is a key, `WIKI_PAPER_<FAMILY>_<N>`, with its English beside it, for a mod or a
+  translation to reword. Nationalities are the countries' `_ADJ` only, never made into a plural noun ("Polish troops",
+  never "Poles"); counts to ten in words, in a headline capitalised ("Three"); a battle's length its days as its dates
+  give them ("after a battle of nine days", "a siege of 16 days"); a commander is the one the winning camp was led by
+  most often in it, of the army; "the Polish capital" only where the place is a losing country's capital or original
+  capital now, as the Wiki's names judge a Fall; a share occupied at a surrender to a tenth of a per cent, as the record
+  keeps it in thousandths.
+- **Not built**: the censor's blank column (the idea was optional; a ruled-out slot did not read as well as leaving the
+  story out); a map on the front page; obituaries; air battles and bombings, which are many and small in the record and
+  would crowd out the rest; a paper's knowledge limited to what its country could see - the record knows everything.
+- **Checked** on the base game to 1940 and BlackICE (`ideas/wiki-paper` outputs, not committed): the issues of 3, 10
+  and 24 September 1939 for Germany, Poland, the United Kingdom, Sweden and the USA - Berlin leading with the war and
+  its battles won, Warsaw with the French at Aosta, Washington with Poland's capitulation and the fall of Warszawa.
 
 ## 5. The window
 

@@ -28,4 +28,7 @@ public sealed class CWikiBlock
 	/// What is keyed by time in it is cut at the moment's hour by <see cref="Maps.CWikiMapScene.LayersOf"/>.
 	/// </summary>
 	public Maps.CWikiMapScene? MapSlider { get; init; }
+
+	/// <summary>A newspaper story's headline, drawn larger than the body: a country's paper (section 4.2).</summary>
+	public CWikiHeadline? Headline { get; init; }
 }

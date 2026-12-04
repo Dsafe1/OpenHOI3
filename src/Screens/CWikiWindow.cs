@@ -2232,6 +2232,15 @@ public sealed partial class CWikiWindow : Node
 				MarkLine(block, EWikiFindIn.Subheading, block.Subheading, ImGui.GetCursorScreenPos());
 				Coloured(Amber, block.Subheading);
 			}
+			if (block.Headline is { } headline)
+			{
+				// A paper's headline: the lead's in a section heading's face, the others' a size below.
+				ImGui.Dummy(new Vec2(0, headline.Lead ? 2 : 6));
+				PushFont(headline.Lead ? EWikiFont.Section : EWikiFont.Minor);
+				DrawRuns(headline.Runs, width());
+				ImGui.PopFont();
+				ImGui.Dummy(new Vec2(0, 1));
+			}
 			if (block.Paragraph is not null)
 			{
 				DrawRuns(block.Paragraph, width(), prose: true);

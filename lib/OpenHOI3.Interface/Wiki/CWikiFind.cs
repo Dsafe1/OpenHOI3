@@ -60,6 +60,7 @@ public static class CWikiFind
 			foreach (CWikiBlock block in blocks)
 			{
 				Text(block, EWikiFindIn.Subheading, block.Subheading);
+				Runs(block.Headline?.Runs);
 				Runs(block.Paragraph);
 				if (block.Timeline is { } timeline)
 				{

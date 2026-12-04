@@ -242,6 +242,7 @@ public sealed class CWiki
 			EWikiKind.Cabinet => CWikiCabinetPage.Build(r, address.Id),
 			EWikiKind.Topic => CWikiTopics.Build(r, address.Id),
 			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
+			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
 			_ => null,
 		};
 	}

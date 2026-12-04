@@ -320,6 +320,10 @@ internal static class CWikiCheck
 			{
 				text.AppendLine($"{indent}### {block.Subheading}");
 			}
+			if (block.Headline is { } headline)
+			{
+				text.AppendLine(headline.Lead ? $"{indent}== {Runs(headline.Runs)} ==" : $"{indent}= {Runs(headline.Runs)} =");
+			}
 			if (block.Paragraph is not null)
 			{
 				text.AppendLine(indent + Runs(block.Paragraph));

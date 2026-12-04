@@ -412,6 +412,13 @@ public sealed class CWikiHtml
 			{
 				_out.Append("<h4>").Append(Escape(block.Subheading)).Append("</h4>\n");
 			}
+			if (block.Headline is { } headline)
+			{
+				// A paper's headline: the lead's as large as a section's heading, the others as a subheading.
+				_out.Append(headline.Lead ? "<h3 class=\"headline\">" : "<h4 class=\"headline\">");
+				Runs(headline.Runs, prose: false);
+				_out.Append(headline.Lead ? "</h3>\n" : "</h4>\n");
+			}
 			if (block.Paragraph is not null)
 			{
 				_out.Append("<div class=\"p\">");
