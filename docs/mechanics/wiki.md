@@ -848,6 +848,14 @@ the heading's words again), its heading still opening and shutting it; a timelin
   to be today's, since the statistics' *Beside the world* gives the month's count of the same day, which may differ (346
   on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
+    Shown as a **gallery of offices** (section 5, *Galleries*; from 4 December 2026), the table behind the window's
+    switch: a box a post - a minister holding two is in two, as the cabinet screen lists him twice - the post in a tan
+    band, his portrait (`gfx/pictures/portraits/<picture>.tga`) at twice the files' 36 by 50, by its own shape, or the
+    politics screen's own `empty_position` where he has no picture or the file is not there; his name, a link, as is the
+    portrait; his party's colour (`CIdeology.Colour`) and name; his personality in that post; and "Since 12 May 1941 ·
+    964 days", counted to the page's day, or "Since the start" with no figure for a term held as the record began, which
+    the record does not date. The oldest term first, those from the start first, ties in the files' post order
+    (`CWikiGalleries`). A past day's post not recorded is the empty post, "Not recorded", since the start.
   - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
     had trade routes with, either way ("It had trade routes with 36 countries."), the factions it aligned towards by
     their leaders and how many countries aligned towards its ("Nine countries aligned towards its faction at one time or
@@ -1441,6 +1449,14 @@ figure is exact for what its words say, and the rule behind it is a note under i
   was formed with"), and an annexed one's last law is the one in force at its annexation. On a past day, whether it
   held land is the cut record's alone (`CWikiAsOf.OwnedLand`), so a country not yet formed has no Laws section and no
   *Government of* box - `wiki://country/SLO@1938-01-01` had both, from the game as it stands, until 4 December 2026.
+  Shown as a **gallery** too (section 5, *Galleries*; from 4 December 2026): a box a group - its name in the band; in a
+  picture's place a pip a law of the group, in the files' order (the order the politics screen lists them), the one in
+  force filled (`CWikiLaws.Step`) and none where it is not known, the laws named on hover; the law; "Since 3 Jan 1941 ·
+  1,093 days" or "Since the start", an annexed country's days ending at its annexation ("· 412 days, to its
+  annexation"); the law it replaced, "Before: War Economy (to 3 Jan 1941)", with "changed 3 times" where the group
+  changed more than once, and the whole chain on hover. The oldest first, ties in the files' order. No law or group has a
+  picture in the files - `country_politics.gfx` holds only rows' grounds and a button - so the pips are drawn from the
+  game's data, not art of ours. The table keeps the whole chain in its cell.
 - **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
   page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
   war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
@@ -1706,8 +1722,9 @@ infobox's title, a statistic's heading and a preview's title, 1.35 times for a s
 chapter, and 1.7 times for the page's title. "Aa" chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
 the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
 scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept **for the
-program's run, not in a file**: the window has no way to keep a setting of its own - the mod window's are written by
-the session into `openhoi_settings.txt` - and giving it one is a change to the session and the settings' reader. The
+program's run, not in a file**: the mod window's settings are written by the session into `openhoi_settings.txt`, and
+since 4 December 2026 the Wiki's switch between galleries and tables is too (*Galleries* below); the text size could be
+kept beside it the same way. The
 window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
 
 **Tabs** (`CWikiTab`). Ctrl and a click, or the middle button, on a link - a flag alone too - opens its page in a new
@@ -1783,6 +1800,25 @@ lacks - that sorts nothing. Home and End, where nothing is typed, go to the page
 sections numbered, then the statistics' chapter and its sections under it, 8.1, 8.2; a click scrolls to the heading,
 where it stood when last drawn. Shut on a page of fewer than five sections and statistics, open on one of five or more,
 and as its reader left it after; none on a page of fewer than two, a main page or a mod's page.
+
+**Galleries** (4 December 2026). A table may carry a gallery (`CWikiTable.Gallery`, `CWikiGallery`): its rows drawn as
+boxes, an encyclopedia's gallery of small officeholders' infoboxes - a country's government and its laws (section 4). Called
+a gallery, never a card: "card" is the share card's. The rows stay the table's - a box draws its row's own cells, and
+lines of its own beside them - so what reads a table reads a gallery unchanged: find in page, a past page's dated links,
+the text a comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). A box is 160 units of the
+text's size wide (`CWikiGallery.BoxWidth`), with gaps of 8, so that it grows with the text; under its band - the row's
+first cell, bold, on a tan ground - a picture at 100 high by its own shape (a texture of any size drawn so), or a row of
+pips, then its lines, each centred and wrapped at its spaces. **Each row of boxes asks the width at its own top**, as a
+paragraph does: beside the floating infobox the narrow width, below it the page's; it holds as many boxes as fit, at least
+one (`CWikiGallery.Across`), **centred in that width** (`CWikiGallery.Left`), and is as high as its highest box. The
+boxes' contents are drawn first and their grounds after, behind them (the draw list's two channels), so a box is laid out
+once a frame; a line's breaks are kept by its runs, its width and the font's size. What find in page found in a cell a
+box draws is marked in it; in a cell it does not - a term's day as the table gives it, a law's earlier chain - the whole
+box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A window-wide switch in the
+"Aa" menu - "Government and laws as: Gallery | Table" - draws every gallery as its table instead; it is the player's,
+`wiki_galleries` in `openhoi_settings.txt` (`CEnhancedSettingsFile`), read as the Wiki is made and written as it is turned,
+only that key changed in a game that read none of the file; a page saved holds what the window shows. `--wikitry=`
+takes `gallery:on` and `gallery:off`, which turn it for a picture without writing it.
 
 **Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
 title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
@@ -1949,6 +1985,12 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   painted as the window paints it, 960 by 640 - and charts are drawn as SVG at 760 wide, as the window draws them, a
   side's lines in darker shades of its red, blue, green and amber for a white page. A mod's page drawn by its script is
   its title, line and lead, and a note that a saved page cannot run the script. Every text of the game's is escaped.
+  A gallery (above) is written as an encyclopedia's: a `<ul class="gallery">` of `<li class="gallerybox">` standing
+  inline, 12em wide, each line of them centred - inline boxes flow beside the floating infobox line by line and take the
+  page's width below it, as the window's rows do, where a flex or grid box would stand narrowed beside the float its
+  whole height - each portrait given once in the style as a class, as a flag is, however many boxes show it; the party's
+  swatch a coloured square, the pips small circles, a line's longer text its hover text. With the switch on tables, the
+  tables (`CWikiHtml.Galleries`).
   The page's model is all it reads, so it may be saved while hours run. Germany's page of the 1940 save came to 93 KB,
   an encirclement's with its three maps to 84 KB.
 - **Save picture (PNG)** writes a picture of the window as drawn - the screen's own picture, cut to the window's place

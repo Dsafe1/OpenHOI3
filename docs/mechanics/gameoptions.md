@@ -333,7 +333,9 @@ original would draw, its contents never hidden.
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And since
   2026-11-30 **`game_cursors`**, the original's own mouse cursors or the system's arrow, in any game, read as the
-  program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). Back drops what was not applied. The front end's Settings window has the rows too.
+  program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). And since
+  2026-12-04 **`wiki_galleries`**, the Wiki's government and laws as galleries or tables, set by the switch in its
+  window and written as it is turned; Apply writes it back as the file had it (`wiki.md`, section 5, *Galleries*). Back drops what was not applied. The front end's Settings window has the rows too.
 - **Checked on 2026-11-21 with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same

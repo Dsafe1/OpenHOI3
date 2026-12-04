@@ -368,6 +368,14 @@ history: `git show 257ed568:CLAUDE.md`.
   its pages then calling its first day the chronicle's (`CPlaythrough.FollowRule`, `BeganAtLoad`); a save that holds a
   record read with the rule on; `nostatistics` for the savegame tool - `playthrough.md`, section 1; `wiki.md`, sections
   1 and 4
+- A country's government and laws as galleries, 2026-12-04: a table's rows drawn as boxes of one width, each row of them
+  as many as fit in the width at its top - beside the infobox or below it - and centred there (`CWikiGallery`), the rows
+  still the table's, so that find, a past page, a comparison and SaveCheck's dump read them unchanged; a box an office -
+  the post, the minister's portrait at twice its size or the politics screen's empty post, his name, party's colour,
+  personality and "Since … · N days" - and a box a law group - a pip a law with the one in force filled, the law, since
+  when, the law it replaced and the whole chain on hover - the oldest first, ties in the files' order
+  (`CWikiGalleries`); the saved page's gallery, centred, each portrait once in its style; and the window's switch to the
+  tables, the player's `wiki_galleries` - `wiki.md`, sections 4 and 5, *Galleries*
 
 ## The diary
 

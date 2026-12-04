@@ -63,7 +63,7 @@ pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **still to be loo
 the same view, the game's own counters through `counter.fx`, arrows, paths and figures: a battle's close-up in its
 infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
 opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
-pressed. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
+pressed. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (beside `wiki_galleries`, the Wiki's one setting kept in a file); **the keys after the
 merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
 Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
 shown a click on the map then on the Wiki's address box and its arrows (`wiki.md`, section 5); a sort kept across a
@@ -2374,6 +2374,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   be guessed, and is not. **The lobby's rule window** still says "Collect statistics" and its tooltip names the
   statistics alone: the texts are the mod's (BlackICE's `localisation/openhoi/rules.csv`), to be worded there to say
   that the Wiki goes with them, and the size a loaded save holds of both records could be shown as the replay rule's is.
+- **A minister's page draws no picture where the galleries draw the empty post** (2026-12-04, `wiki.md`, section 4):
+  the government's gallery and the politics screen draw `empty_position` for a minister with no portrait or a missing
+  file; his own page's infobox draws nothing. Giving it the same is a line in `CWikiMinisterPage.Build`, left for the
+  pages' own round.
 - **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
   lent, given or captured is told outside its battles' own rows as its last owner's - its page's lead, the record book's
   boards, a country's records (the Records of 1936 list Italian divisions given to Ethiopia under Ethiopia). The record

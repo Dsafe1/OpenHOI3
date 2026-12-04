@@ -1178,6 +1178,16 @@ paper of 26 December 1944 leads with the Fourth Battle of Cherbourg, a city's ba
 month later, its "From the fronts" 15 battles won; Caen, ended on 21 December, waits for an issue of January; the
 British paper of 18 March 1940 "RN Giulio Cesare (BB) (RM Giulio Cesare)", not "the rm giulio cesare".
 
+The galleries (4 December, `wiki.md`, sections 4 and 5, *Galleries*): a table with a gallery is written with `[gallery]`
+after its headings, its rows as before. Set beside the build before them, with `links all`, the base game's save of 1
+January 1942 - Germany, Luxembourg, Tannu Tuva and Germany as of 1 June 1939 - and BlackICE's of 1 January 1944 -
+Germany, Tannu Tuva, the helper OMG and Germany as of 1 June 1940: every line the same but the Government's and the
+Laws' headings, which gain the mark. The saved Luxembourg of 1942: its ten offices from the start first - the head of
+state, the head of government, the army's, the navy's and the air force's chiefs - then the five filled on 12 July 1940
+in the files' order, Pierre Krier and Emile Speller each in two boxes; its laws Civil, Education and Training from the
+start, then the four changed on 15 March 1940, Economic Laws "Before: War Economy (to 15 Mar 1940)", "changed four
+times", the chain of four on hover.
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to
