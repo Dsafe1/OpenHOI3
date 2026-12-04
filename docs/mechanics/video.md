@@ -379,6 +379,9 @@ surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); 
 ## Not established
 
 - The capitals are the game's now: a capital moved during the war is the new one's for the whole film.
+- The presets and the factions' colours are the base game's: a preset names base-game tags (a mod's map is followed
+  through the capitals, but not its tags), and the colours are keyed on `axis`, `allies` and `comintern`. Nothing in the
+  game's files gives a faction a colour or a region a name; a data file of a mod's own would (`worklist.md`, *Loose ends*).
 - Labels are level; the scene's label carries an angle for text laid along a front, which the overlay draws, but
   nothing yet works one out.
 - Men a day are interpolated; a daily record table (`wiki.md`, section 5a) would be needed only if it looks wrong.

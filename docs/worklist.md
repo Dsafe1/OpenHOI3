@@ -2325,6 +2325,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     that type `pausepopup = yes`, which stops a one-player game's clock as the original's does (`messages.md`,
     section 1). So the stop is the original's rule; whether the original would enforce that goal on that day is not
     checked.
+- **A video's regions and colours are the base game's** (2026-12-04; `mechanics/video.md`, sections 1 and 3). The
+  presets (`CWikiVideoArea`) frame the capitals of base-game tags - a mod's map is followed, its tags are not: a preset
+  none of whose countries exists offers no view - and the sides' colours (`CWikiVideoSides`, which the Wiki's maps share)
+  are keyed on `axis`, `allies` and `comintern`, a mod's own factions taking spare colours in the order met. Neither the
+  game's files nor a mod's say either: an `openhoi` data file a mod could give, read beside its map, would let it name
+  its own regions and colour its own factions.
 - **The Wiki's indexes are made again from the whole record whenever it grows** (2026-12-04; `mechanics/wiki.md`,
   sections 5 and 7). Warmed ahead of the pages while the window is shown and the clock stopped, they still cost some
   1.3 s of steps on BlackICE's 1945 save, each holding the game and the interface up to 0.3 s; a page made while the
