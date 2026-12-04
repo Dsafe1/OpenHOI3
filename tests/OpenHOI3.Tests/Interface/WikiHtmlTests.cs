@@ -207,9 +207,12 @@ public class WikiHtmlTests
 		var frames = new int[1];
 		string html = Write(Page(out _, out _), frames: frames);
 		Assert.Equal(1, frames[0]);
-		Assert.Contains("<svg class=\"chart\" viewBox=\"0 0 760 230\" role=\"img\" aria-label=\"Men\">", html);
-		Assert.Equal(2, html.Split("<polyline").Length - 1);
-		Assert.Contains("fill=\"#d33a2c\">Germany</text>", html);
+		// Laid out as the window lays it out (wiki.md, section 5b): its unit and its lines' names over the plot, each name
+		// after a stroke of its colour, and a line a side; each point's figures a title on hover.
+		Assert.Contains("<svg class=\"chart\" viewBox=\"0 0 760 216\" role=\"img\" aria-label=\"Men\">", html);
+		Assert.Equal(4, html.Split("stroke=\"#d33a2c\" stroke-width=\"2.5\"").Length + html.Split("stroke=\"#3366cc\" stroke-width=\"2.5\"").Length - 2);
+		Assert.Contains(">Germany</text>", html);
+		Assert.Contains("<polygon fill=\"transparent\"", html);
 		Assert.Contains("<figure><img alt=\"\" src=\"data:image/png;base64,", html);
 		Assert.Contains("<figcaption>As it formed, 13 Sep 1939</figcaption>", html);
 		Assert.Contains("<span class=\"swatch\" style=\"background:#c42824\"></span>Encircled", html);

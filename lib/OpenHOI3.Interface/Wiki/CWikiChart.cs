@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Charts;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -39,4 +40,39 @@ public sealed class CWikiChart
 			: value >= 1e4 ? (value / 1e3).ToString("0.#", c) + "k"
 			: value.ToString("0.##", c);
 	}
+
+	/// <summary>How it is drawn (<c>wiki.md</c>, section 5b): lines, unless a page asks for another style.</summary>
+	public EWikiChartStyle Style { get; init; }
+
+	/// <summary>
+	/// What each point says on hover, by its place in <see cref="Points"/>, every figure in it exact; where a page gives none,
+	/// the point's date and each line's value.
+	/// </summary>
+	public List<string?> Tips { get; } = new();
+
+	/// <summary>The days each bar of a bar chart spans, from its point's day.</summary>
+	public int BinDays { get; init; } = 1;
+
+	/// <summary>A bar chart's lower panel: what its running total is, its unit's words.</summary>
+	public string NetUnit { get; init; } = "";
+
+	/// <summary>Spans of days shaded behind a time chart's lines: battles.</summary>
+	public List<CWikiChartSpan> Spans { get; } = new();
+
+	/// <summary>Days marked on a time chart: pockets, surrenders.</summary>
+	public List<CWikiChartMark> Marks { get; } = new();
+
+	/// <summary>
+	/// A calendar's printed rule: each step's least value and its words in the legend, the first step's nothing, at most
+	/// five; a day takes the last step whose least value it reaches.
+	/// </summary>
+	public List<(long From, string Label)> Bins { get; } = new();
+
+	/// <summary>A line's colour of its own, <c>0xRRGGBB</c>, by its place in <see cref="Lines"/>: a country's.</summary>
+	public Dictionary<int, int> LineRgb { get; } = new();
+
+	/// <summary>A flow chart's nodes, and its bands between them.</summary>
+	public List<CWikiChartNode> Nodes { get; } = new();
+
+	public List<CWikiChartFlow> Flows { get; } = new();
 }

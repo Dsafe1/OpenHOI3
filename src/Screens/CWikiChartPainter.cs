@@ -1,0 +1,164 @@
+using System;
+using ImGuiNET;
+using OpenHOI3.Interface.Wiki.Charts;
+using Vec2 = System.Numerics.Vector2;
+using Vec4 = System.Numerics.Vector4;
+
+namespace OpenHOI3.Screens;
+
+/// <summary>
+/// A laid-out chart painted on the Wiki window's draw list (<c>wiki.md</c>, section 5b), in the window's colours on its
+/// dark page: each shape scaled from the chart's units to the screen, a band filled a four-sided piece at a time, words at
+/// the window's text a little smaller than its body. The window answers the mouse with <see cref="CWikiChartDrawing.At"/>.
+/// </summary>
+public static class CWikiChartPainter
+{
+	/// <summary>The sides' colours, as the window's charts drew them (ABGR).</summary>
+	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u, 0xFF73D98Cu, 0xFF52C2F2u };
+
+	/// <summary>A calendar's steps on the dark page, from nothing to most: a faint square, then blues brightening.</summary>
+	private static readonly Vec4[] Levels =
+	{
+		new(1f, 1f, 1f, 0.07f), new(0.20f, 0.30f, 0.50f, 1f), new(0.26f, 0.42f, 0.72f, 1f), new(0.39f, 0.58f, 0.90f, 1f), new(0.66f, 0.80f, 1f, 1f),
+	};
+
+	/// <summary>The charts' text against the body's: as the saved page's 12 pixels against its 16.</summary>
+	public const float TextScale = 0.8f;
+
+	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted)
+	{
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		ImFontPtr font = ImGui.GetFont();
+		float size = ImGui.GetFontSize() * TextScale;
+		Vec2 P(double x, double y) => new(origin.X + (float)x * scale, origin.Y + (float)y * scale);
+		foreach (CWikiShape s in d.Shapes)
+		{
+			double[] p = s.Points;
+			switch (s.Kind)
+			{
+				case EWikiShapeKind.Line:
+				{
+					uint colour = Colour(s, muted);
+					float thick = Math.Max(1f, (float)s.Stroke * scale);
+					for (int i = 0; i + 3 < p.Length; i += 2)
+					{
+						Vec2 a = P(p[i], p[i + 1]), b = P(p[i + 2], p[i + 3]);
+						if (s.Dashed)
+						{
+							Dashes(draw, a, b, colour, thick, 3 * scale);
+						}
+						else
+						{
+							draw.AddLine(a, b, colour, thick);
+						}
+					}
+					break;
+				}
+				case EWikiShapeKind.Rect:
+				{
+					Vec2 min = P(p[0], p[1]), max = P(p[0] + p[2], p[1] + p[3]);
+					// A bar thinner than a pixel is drawn one wide, so that a day's figure is never lost between pixels.
+					if (max.X - min.X < 1)
+					{
+						max.X = min.X + 1;
+					}
+					draw.AddRectFilled(min, max, Colour(s, muted));
+					break;
+				}
+				case EWikiShapeKind.Polygon:
+				{
+					uint colour = Colour(s, muted);
+					if (s.Strip)
+					{
+						// Its pieces meet edge to edge: without the library's soft edges, which would leave a faint seam between them.
+						ImDrawListFlags flags = draw.Flags;
+						draw.Flags = flags & ~ImDrawListFlags.AntiAliasedFill;
+						int n = p.Length / 4;
+						for (int i = 0; i + 1 < n; i++)
+						{
+							int j = 2 * n - 1 - i;
+							var quad = new[] { P(p[2 * i], p[2 * i + 1]), P(p[2 * i + 2], p[2 * i + 3]), P(p[2 * (j - 1)], p[2 * (j - 1) + 1]), P(p[2 * j], p[2 * j + 1]) };
+							draw.AddConvexPolyFilled(ref quad[0], 4, colour);
+						}
+						draw.Flags = flags;
+					}
+					else
+					{
+						var points = new Vec2[p.Length / 2];
+						for (int i = 0; i < points.Length; i++)
+						{
+							points[i] = P(p[2 * i], p[2 * i + 1]);
+						}
+						draw.AddConvexPolyFilled(ref points[0], points.Length, colour);
+					}
+					break;
+				}
+				case EWikiShapeKind.Text:
+				{
+					string text = s.Text ?? "";
+					ImFontPtr face = s.Bold && CImGuiTypeface.Wiki(EWikiFont.Bold) is { } bold ? bold : font;
+					float wide = face.CalcTextSizeA(size, float.MaxValue, 0, text).X;
+					Vec2 at = P(p[0], p[1]);
+					at.X -= s.Anchor switch { EWikiAnchor.Middle => wide / 2, EWikiAnchor.End => wide, _ => 0 };
+					// The point is the baseline's; a line's top is some four-fifths of its size above it.
+					at.Y -= size * 0.8f;
+					draw.AddText(face, size, at, Colour(s, muted), text);
+					break;
+				}
+			}
+		}
+	}
+
+	/// <summary>A sparkline in a box at a point: its line in the text's colour, a little faint, its last point a red dot.</summary>
+	public static void Spark(CWikiSpark spark, Vec2 at, float width, float height)
+	{
+		double[] p = spark.Points(width, height);
+		if (p.Length < 2)
+		{
+			return;
+		}
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+		uint line = ImGui.ColorConvertFloat4ToU32(text with { W = 0.75f });
+		for (int i = 0; i + 3 < p.Length; i += 2)
+		{
+			draw.AddLine(at + new Vec2((float)p[i], (float)p[i + 1]), at + new Vec2((float)p[i + 2], (float)p[i + 3]), line, 1.2f);
+		}
+		draw.AddCircleFilled(at + new Vec2((float)p[^2], (float)p[^1]), 2.2f, ImGui.ColorConvertFloat4ToU32(ImGui.ColorConvertU32ToFloat4(Sides[0])));
+	}
+
+	/// <summary>A dashed line, dashes and gaps of one length.</summary>
+	private static void Dashes(ImDrawListPtr draw, Vec2 a, Vec2 b, uint colour, float thick, float dash)
+	{
+		float length = Vec2.Distance(a, b);
+		if (length < 0.5f)
+		{
+			return;
+		}
+		Vec2 step = (b - a) / length;
+		for (float t = 0; t < length; t += 2 * dash)
+		{
+			draw.AddLine(a + step * t, a + step * Math.Min(length, t + dash), colour, thick);
+		}
+	}
+
+	/// <summary>A shape's colour on the window's dark page.</summary>
+	private static uint Colour(CWikiShape s, Vec4 muted)
+	{
+		float alpha = (float)Math.Clamp(s.Alpha, 0, 1);
+		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+		Vec4 colour = s.Ink switch
+		{
+			EWikiInk.Grid => new Vec4(1f, 1f, 1f, 0.12f * alpha),
+			EWikiInk.Base => new Vec4(text.X, text.Y, text.Z, 0.75f * alpha),
+			EWikiInk.Axis => muted with { W = alpha },
+			EWikiInk.Ink => text with { W = alpha },
+			EWikiInk.Side => ImGui.ColorConvertU32ToFloat4(Sides[Math.Abs(s.Colour) % Sides.Length]) with { W = alpha },
+			EWikiInk.Rgb => new Vec4((s.Colour >> 16 & 0xFF) / 255f, (s.Colour >> 8 & 0xFF) / 255f, (s.Colour & 0xFF) / 255f, alpha),
+			EWikiInk.Shade => new Vec4(1f, 1f, 1f, Math.Min(1f, 0.07f * (float)s.Alpha)),
+			EWikiInk.Level => Levels[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
+			_ => text,
+		};
+		return ImGui.ColorConvertFloat4ToU32(colour);
+	}
+}

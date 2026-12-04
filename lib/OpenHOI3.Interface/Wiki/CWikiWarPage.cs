@@ -310,6 +310,7 @@ public static class CWikiWarPage
 			page.Statistics.Add(convoyChart);
 		}
 		CWikiNavbox.AddWar(r, page, war);
+		CWikiWarShape.Add(r, page, war, side1, side2, lead1, lead2, known ? begun : r.Began, warEnd, over);
 		return page;
 	}
 

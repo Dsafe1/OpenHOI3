@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 
@@ -640,76 +641,35 @@ public sealed class CWikiHtml
 		_out.Append("</div>\n");
 	}
 
-	/// <summary>The lines' colours on the page's white: the window's red, blue, green and amber, darker.</summary>
-	private static readonly string[] Sides = { "#d33a2c", "#3366cc", "#2f9e44", "#d99b0b" };
-
 	/// <summary>
-	/// A chart as a drawing, as the window draws it: its value axis with gridlines on round steps, its time axis by
-	/// months or years as its span suits, a line a side, the lines' names at the top right, its unit at the top left.
+	/// A chart as a drawing, as the window draws it: laid out once (<see cref="CWikiChartLayout"/>) at the saved page's
+	/// width and written as SVG, its figures on hover as the shapes' titles.
 	/// </summary>
 	private void Chart(CWikiChart chart)
 	{
-		if (chart.Points.Count < 2)
+		if (CWikiChartLayout.Drawable(chart))
+		{
+			_out.Append(CWikiChartSvg.Write(CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, _words), chart.Unit));
+		}
+	}
+
+	/// <summary>A sparkline in the text: a small drawing a word's size, its last point a red dot, what it is as its title.</summary>
+	private void Spark(CWikiSpark spark)
+	{
+		double[] p = spark.Points();
+		if (p.Length < 2)
 		{
 			return;
 		}
-		const double width = 760, height = 230, L = 64, R = 28, T = 16, B = 28;
 		var c = CultureInfo.InvariantCulture;
-		int x0 = chart.Points[0].Day, x1 = chart.Points[^1].Day;
-		(double step, double top) = chart.ValueAxis();
-		double X(int day) => L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
-		double Y(double v) => T + (height - T - B) * (1 - v / top);
-		var svg = new StringBuilder();
-		svg.Append(string.Create(c, $"<svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{Escape(chart.Unit)}\">\n"));
-		for (double v = 0; v <= top + 1e-9; v += step)
+		var points = new StringBuilder();
+		for (int i = 0; i + 1 < p.Length; i += 2)
 		{
-			string text = CWikiChart.AxisLabel(v);
-			svg.Append(string.Create(c, $"<line class=\"grid\" x1=\"{L}\" y1=\"{Y(v):0.#}\" x2=\"{width - R}\" y2=\"{Y(v):0.#}\"/>"))
-				.Append(string.Create(c, $"<text class=\"axis\" x=\"{L - 8}\" y=\"{Y(v) + 4:0.#}\" text-anchor=\"end\">{text}</text>\n"));
+			points.Append(string.Create(c, $"{p[i]:0.#},{p[i + 1]:0.#} "));
 		}
-		double months = (x1 - x0) / 30.44;
-		int room = Math.Max(1, (int)((width - L - R) / 70));
-		int every = new[] { 1, 2, 3, 6, 12, 24 }.FirstOrDefault(n => months / n <= room, 48);
-		CDate first = CDate.FromDayNumber(x0);
-		int lastYear = -1;
-		for (int m = first.Year * 12 + first.Month - 1; ; m++)
-		{
-			var tick = new CDate(m / 12, m % 12 + 1, 1);
-			if (tick.DayNumber > x1)
-			{
-				break;
-			}
-			if (tick.DayNumber < x0 || m % every != 0)
-			{
-				continue;
-			}
-			string month = _words.Month(tick.Month) is { Length: > 3 } named ? named[..3] : _words.Month(tick.Month);
-			string text = every >= 12 ? tick.Year.ToString(c) : lastYear != tick.Year ? $"{month} {tick.Year.ToString(c)}" : month;
-			lastYear = tick.Year;
-			double x = X(tick.DayNumber);
-			svg.Append(string.Create(c, $"<line class=\"grid\" x1=\"{x:0.#}\" y1=\"{T}\" x2=\"{x:0.#}\" y2=\"{height - B}\"/>"))
-				.Append(string.Create(c, $"<text class=\"axis\" x=\"{x:0.#}\" y=\"{height - B + 18}\" text-anchor=\"middle\">{Escape(text)}</text>\n"));
-		}
-		svg.Append(string.Create(c, $"<line class=\"base\" x1=\"{L}\" y1=\"{height - B}\" x2=\"{width - R}\" y2=\"{height - B}\"/>\n"));
-		for (int line = 0; line < chart.Lines.Count; line++)
-		{
-			string colour = Sides[Math.Abs(chart.Lines[line].Colour) % Sides.Length];
-			svg.Append("<polyline fill=\"none\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke=\"").Append(colour).Append("\" points=\"");
-			foreach ((int day, long[] values) in chart.Points)
-			{
-				double value = line < values.Length ? values[line] : 0;
-				svg.Append(string.Create(c, $"{X(day):0.#},{Y(value):0.#} "));
-			}
-			svg.Append("\"/>\n");
-			if (chart.Lines.Count > 1)
-			{
-				svg.Append(string.Create(c, $"<text class=\"label\" x=\"{width - R - 4}\" y=\"{T + 12 + line * 16}\" text-anchor=\"end\" fill=\"{colour}\">"))
-					.Append(Escape(chart.Lines[line].Label)).Append("</text>\n");
-			}
-		}
-		svg.Append(string.Create(c, $"<text class=\"unit\" x=\"{L + 6}\" y=\"{T + 12}\">")).Append(Escape(chart.Unit)).Append("</text>\n");
-		svg.Append("</svg>\n");
-		_out.Append(svg);
+		_out.Append(string.Create(c, $"<svg class=\"spark\" viewBox=\"-2 -1 {CWikiSpark.Width + 4} {CWikiSpark.Height + 2}\" width=\"{CWikiSpark.Width + 4}\" height=\"{CWikiSpark.Height + 2}\" role=\"img\"><title>"))
+			.Append(Escape(spark.Tip)).Append("</title><polyline fill=\"none\" stroke=\"#54595d\" stroke-width=\"1.2\" points=\"").Append(points.ToString().TrimEnd())
+			.Append(string.Create(c, $"\"/><circle r=\"2\" fill=\"{CWikiChartSvg.Sides[0]}\" cx=\"{p[^2]:0.#}\" cy=\"{p[^1]:0.#}\"/></svg>"));
 	}
 
 	/// <summary>
@@ -721,6 +681,11 @@ public sealed class CWikiHtml
 	{
 		foreach (CWikiRun run in runs)
 		{
+			if (run.Spark is { } spark)
+			{
+				Spark(spark);
+				continue;
+			}
 			if (run.FlagOnly && run.Flag is { } only && FlagClass(only) is { } onlyClass)
 			{
 				string tip = run.Link is { } onlyLink ? $"{run.Text} ({onlyLink})" : run.Text;
@@ -882,7 +847,9 @@ public sealed class CWikiHtml
 		.legend{text-align:center;color:#54595d;font-size:90%}
 		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid #a2a9b1;margin:0 .3em 0 .9em;vertical-align:-1px}
 		svg.chart{display:block;width:100%;max-width:760px;height:auto;margin:.4em 0 .2em;font-family:inherit;overflow:visible}
+		svg.spark{display:inline-block;vertical-align:-2px;margin:0 .15em}
 		svg.chart .label,svg.chart .unit{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+		svg.chart .name{font-size:11px}
 		svg.chart .grid{stroke:#e2e4e8;stroke-width:1}
 		svg.chart .base{stroke:#54595d;stroke-width:1}
 		svg.chart text{font-size:12px}

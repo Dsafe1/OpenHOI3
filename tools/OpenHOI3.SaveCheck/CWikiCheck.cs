@@ -8,14 +8,15 @@ using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.Saves;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 
 /// <summary>
-/// <c>OpenHOI3.SaveCheck wiki &lt;install&gt; &lt;save.hoi3&gt; [address ...] [search=TEXT] [maps=FOLDER]</c>: the Wiki's pages
+/// <c>OpenHOI3.SaveCheck wiki &lt;install&gt; &lt;save.hoi3&gt; [address ...] [search=TEXT] [maps=FOLDER] [charts=FOLDER]</c>: the Wiki's pages
 /// from an enhanced save, written out as plain text - each page given by its address (<c>wiki://battle/2206</c>), or the
 /// player's country's where none is - with the time each took; and a search. What the window shows, without the window
-/// (<c>docs/mechanics/wiki.md</c>). With <c>maps=</c>, each map's frames painted as PNGs into the folder, one in each mode.
+/// (<c>docs/mechanics/wiki.md</c>). With <c>maps=</c>, each map's frames painted as PNGs into the folder, one in each mode; with <c>charts=</c>, each chart as SVG.
 /// </summary>
 internal static class CWikiCheck
 {
@@ -23,7 +24,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [maps=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -37,8 +38,9 @@ internal static class CWikiCheck
 		ShowAll = args.Contains("all");
 		string? maps = args.FirstOrDefault(a => a.StartsWith("maps=", StringComparison.Ordinal))?["maps=".Length..];
 		string? html = args.FirstOrDefault(a => a.StartsWith("html=", StringComparison.Ordinal))?["html=".Length..];
+		string? charts = args.FirstOrDefault(a => a.StartsWith("charts=", StringComparison.Ordinal))?["charts=".Length..];
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
-			&& !a.StartsWith("html=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events")
+			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && a != "links" && a != "details" && a != "all" && a != "events")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
 		if (addresses.Count == 0 && !args.Contains("events"))
 		{
@@ -64,6 +66,10 @@ internal static class CWikiCheck
 				string path = System.IO.Path.Combine(html, CWikiHtml.FileStem(page.Title, state.Date, address) + ".html");
 				System.IO.File.WriteAllText(path, writer.Write(page, wiki.Words.Date(state.Date)));
 				Console.WriteLine($"  [saved {path}]");
+			}
+			if (page is not null && charts is not null)
+			{
+				WriteCharts(wiki, page, address, charts);
 			}
 		}
 		if (args.Contains("events"))
@@ -240,6 +246,88 @@ internal static class CWikiCheck
 		return text.ToString();
 	}
 
+	/// <summary>
+	/// A chart as a line of text: its style where it is not lines, its unit and lines, its points with the first's and the
+	/// last's figures; and what else it carries - spans shaded, days marked, a calendar's steps, a flow's nodes and bands.
+	/// </summary>
+	private static string ChartLine(CWikiChart chart, string indent)
+	{
+		var line = new StringBuilder($"{indent}  [chart{(chart.Style == EWikiChartStyle.Lines ? "" : " " + chart.Style.ToString().ToLowerInvariant())}: {chart.Unit}; ");
+		line.Append(string.Join(", ", chart.Lines.Select(l => l.Label))).Append("; ").Append(chart.Points.Count).Append(" points");
+		if (chart.Points.Count > 0)
+		{
+			line.Append($", first {string.Join("/", chart.Points[0].Values)}, last {string.Join("/", chart.Points[^1].Values)}");
+		}
+		if (chart.Style == EWikiChartStyle.Bars)
+		{
+			line.Append($", a bar {chart.BinDays} days, sums {chart.Points.Sum(p => p.Values.ElementAtOrDefault(0))}/{chart.Points.Sum(p => p.Values.ElementAtOrDefault(1))}");
+		}
+		if (chart.Bins.Count > 0)
+		{
+			line.Append("; steps ").Append(string.Join(" | ", chart.Bins.Select(b => b.Label)));
+		}
+		if (chart.Spans.Count > 0)
+		{
+			line.Append("; shaded ").Append(string.Join(" | ", chart.Spans.Select(s => s.Tip.Split('\n')[0])));
+		}
+		if (chart.Marks.Count > 0)
+		{
+			line.Append("; marked ").Append(string.Join(" | ", chart.Marks.Select(m => $"{m.Symbol} {m.Label} {CDate.FromDayNumber(m.Day)}")));
+		}
+		if (chart.Flows.Count > 0)
+		{
+			line.Append($"; {chart.Nodes.Count} nodes, {chart.Flows.Count} bands: ").Append(string.Join(" | ", chart.Flows.Select(f => $"{chart.Nodes[f.From].Label} > {chart.Nodes[f.To].Label} {f.Value}")));
+		}
+		return line.Append(']').ToString();
+	}
+
+	/// <summary>
+	/// With <c>charts=</c>: each chart of a page laid out at the saved page's width and written as SVG standing alone - the
+	/// saved page's style inside it, on white - <c>war-12-3.svg</c>, the third chart of the page.
+	/// </summary>
+	private static void WriteCharts(CWiki wiki, CWikiPage page, CWikiAddress address, string folder)
+	{
+		System.IO.Directory.CreateDirectory(folder);
+		string stem = address.ToString().Replace(CWikiAddress.Scheme, "").Replace('/', '-').Trim('-');
+		const string Style = "<style>text{font-family:sans-serif;font-size:12px}.axis{fill:#72777d}.unit{fill:#202122}.name{font-size:11px}"
+			+ ".label,.unit{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}</style>";
+		int n = 0;
+		foreach (CWikiChart chart in page.Sections.Concat(page.Statistics).SelectMany(s => Charts(s.Blocks)))
+		{
+			if (!CWikiChartLayout.Drawable(chart))
+			{
+				continue;
+			}
+			n++;
+			CWikiChartDrawing d = CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, wiki.Words);
+			string svg = CWikiChartSvg.Write(d, chart.Unit);
+			string head = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+				$"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{d.Width:0}\" height=\"{d.Height + 20:0}\" viewBox=\"-10 -10 {d.Width + 20:0} {d.Height + 20:0}\">{Style}<rect x=\"-10\" y=\"-10\" width=\"100%\" height=\"100%\" fill=\"#fff\"/>");
+			svg = head + svg[(svg.IndexOf('>') + 1)..];
+			string path = System.IO.Path.Combine(folder, $"{stem}-{n}.svg");
+			System.IO.File.WriteAllText(path, svg);
+			Console.WriteLine($"  [drawn {path}]");
+		}
+	}
+
+	private static IEnumerable<CWikiChart> Charts(IEnumerable<CWikiBlock> blocks)
+	{
+		foreach (CWikiBlock block in blocks)
+		{
+			if (block.Chart is { } chart)
+			{
+				yield return chart;
+			}
+			if (block.Fold is { } fold)
+			{
+				foreach (CWikiChart inner in Charts(fold.Blocks))
+				{
+					yield return inner;
+				}
+			}
+		}
+	}
+
 	private static IEnumerable<CWikiMapStrip> Strips(IEnumerable<CWikiBlock> blocks)
 	{
 		foreach (CWikiBlock block in blocks)
@@ -267,6 +355,7 @@ internal static class CWikiCheck
 	private static bool ShowAll;
 
 	private static string Runs(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r =>
+		r.Spark is { } spark ? $"[spark: {spark.Values.Length} points, {string.Join("/", spark.Values.Take(1).Concat(spark.Values.TakeLast(1)))}]" :
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
 		r.Muted ? "(" + r.Text + ")" :
 		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Text)
@@ -383,8 +472,7 @@ internal static class CWikiCheck
 			}
 			if (block.Chart is { } chart)
 			{
-				text.AppendLine($"{indent}  [chart: {chart.Unit}; {string.Join(", ", chart.Lines.Select(l => l.Label))}; {chart.Points.Count} points, " +
-					$"first {string.Join("/", chart.Points[0].Values)}, last {string.Join("/", chart.Points[^1].Values)}]");
+				text.AppendLine(ChartLine(chart, indent));
 			}
 			if (block.Note is not null)
 			{

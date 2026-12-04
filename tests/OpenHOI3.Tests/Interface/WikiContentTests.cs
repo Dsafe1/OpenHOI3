@@ -241,7 +241,7 @@ public class WikiContentTests
 		Assert.Equal("Germany held most ground in January 1940; since then it has lost an average of two provinces a month. "
 			+ "Today Germany holds five and Poland six of the 11 provinces that have passed between the sides.", Says(turn.Blocks[0].Paragraph!));
 
-		CWikiChart ground = turn.Blocks[1].Chart!;
+		CWikiChart ground = turn.Blocks.First(b => b.Chart?.Unit == "Provinces").Chart!;
 		Assert.Equal(new[] { "Germany", "Poland" }, ground.Lines.Select(l => l.Label));
 		// The war's first day, the first of each month after, and the day the record was read.
 		Assert.Equal(new CDate(1939, 9, 1).DayNumber, ground.Points[0].Day);
@@ -250,7 +250,7 @@ public class WikiContentTests
 		Assert.Equal(new long[] { 5, 6 }, ground.Points[^1].Values);
 		Assert.Equal(8, ground.Points.Count);
 
-		CWikiChart won = turn.Blocks[2].Chart!;
+		CWikiChart won = turn.Blocks.First(b => b.Chart?.Unit == "Battles won").Chart!;
 		Assert.Equal(20, won.Points.Sum(p => p.Values[0] + p.Values[1]));
 		Assert.Equal(12, won.Points.Sum(p => p.Values[0]));
 		Assert.Equal(new CDate(1939, 9, 1).DayNumber, won.Points[0].Day);

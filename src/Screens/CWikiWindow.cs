@@ -8,6 +8,7 @@ using ImGuiGodot;
 using ImGuiNET;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
@@ -161,8 +162,6 @@ public sealed partial class CWikiWindow : Node
 	private static readonly Vec4 Amber = new(0.886f, 0.635f, 0.149f, 1f);
 	private static readonly Vec4 LinkColour = new(0.60f, 0.76f, 1f, 1f);
 	private static readonly Vec4 Muted = new(0.62f, 0.64f, 0.52f, 1f);
-	/// <summary>The two sides' colours, red and blue, as the draw list takes them (ABGR); worked out with no library context.</summary>
-	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u, 0xFF73D98Cu, 0xFF52C2F2u };
 	/// <summary>A place found, and the one gone to, as the draw list takes them: amber, faint and strong.</summary>
 	private const uint FoundInk = 0x5526A2E2u, CurrentInk = 0xB026A2E2u;
 	/// <summary>How far a fold inside another is drawn in, at the normal text size.</summary>
@@ -2699,6 +2698,20 @@ public sealed partial class CWikiWindow : Node
 		}
 		foreach (CWikiRun run in runs)
 		{
+			// A sparkline: the figure before it over time, a word's size, what it is on hover.
+			if (run.Spark is { } spark)
+			{
+				float wide = (float)CWikiSpark.Width * Em, high = ImGui.GetTextLineHeight();
+				At(wide + 6 * Em, glued: true);
+				CWikiChartPainter.Spark(spark, ImGui.GetCursorScreenPos() + new Vec2(3 * Em, high * 0.15f), wide, high * 0.75f);
+				ImGui.Dummy(new Vec2(wide + 6 * Em, high));
+				if (ImGui.IsItemHovered())
+				{
+					Tooltip(spark.Tip);
+				}
+				x += wide + 6 * Em;
+				continue;
+			}
 			// A country as its flag alone, its name on hover: for a narrow column. It counts for nothing in what find reads.
 			if (run.FlagOnly && run.Flag is { } only && _texture($"gfx/flags/{only}.tga") is not null)
 			{
@@ -3410,71 +3423,55 @@ public sealed partial class CWikiWindow : Node
 		ImGui.Dummy(new Vec2(0, 2 * Em));
 	}
 
-	/// <summary>A chart at the page's width: its value axis with gridlines, its time axis by months or years as its span suits, a line a side.</summary>
+	/// <summary>
+	/// A chart at the page's width, laid out once a width (<see cref="CWikiChartLayout"/>) and painted
+	/// (<see cref="CWikiChartPainter"/>); the shape under the mouse tells its figures, and one with a page opens it.
+	/// </summary>
 	private void DrawChart(CWikiChart chart, float width)
 	{
-		if (chart.Points.Count < 2)
+		if (!CWikiChartLayout.Drawable(chart))
 		{
 			return;
 		}
-		float height = 210f * Em;
-		const float R = 12, T = 14;
-		float L = 64 * Em, B = 26 * Em;
+		float scale = Em;
+		if (!_chartLayouts.TryGetValue(chart, out var laid) || laid.Item1 != width)
+		{
+			laid = Tuple.Create(width, CWikiChartLayout.Lay(chart, width / scale, _wiki.Words));
+			_chartLayouts.AddOrUpdate(chart, laid);
+		}
+		CWikiChartDrawing drawing = laid.Item2;
 		Vec2 origin = ImGui.GetCursorScreenPos();
-		ImDrawListPtr draw = ImGui.GetWindowDrawList();
-		uint grid = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.12f)), label = ImGui.GetColorU32(Muted), ink = ImGui.GetColorU32(ImGuiCol.Text);
-		int x0 = chart.Points[0].Day, x1 = chart.Points[^1].Day;
-		(double step, double top) = chart.ValueAxis();
-		float half = ImGui.GetTextLineHeight() / 2;
-		float X(int day) => origin.X + L + (width - L - R) * (day - x0) / Math.Max(1, x1 - x0);
-		float Y(double v) => origin.Y + T + (height - T - B) * (float)(1 - v / top);
-		for (double v = 0; v <= top + 1e-9; v += step)
+		CWikiChartPainter.Paint(drawing, origin, scale, Muted);
+		ImGui.Dummy(new Vec2(width, (float)drawing.Height * scale));
+		if (!ImGui.IsItemHovered())
 		{
-			draw.AddLine(new Vec2(origin.X + L, Y(v)), new Vec2(origin.X + width - R, Y(v)), grid);
-			string text = CWikiChart.AxisLabel(v);
-			draw.AddText(new Vec2(origin.X + L - 8 - ImGui.CalcTextSize(text).X, Y(v) - half), label, text);
+			return;
 		}
-		// Time ticks: every month, every three or six, or every year, as many as the width takes.
-		double months = (x1 - x0) / 30.44;
-		int room = Math.Max(1, (int)((width - L - R) / (70 * Em)));
-		int every = new[] { 1, 2, 3, 6, 12, 24 }.FirstOrDefault(n => months / n <= room, 48);
-		CDate first = CDate.FromDayNumber(x0);
-		int lastYear = -1;
-		for (int m = first.Year * 12 + first.Month - 1; ; m++)
+		Vec2 mouse = ImGui.GetMousePos() - origin;
+		if (drawing.At(mouse.X / scale, mouse.Y / scale) is not { } shape)
 		{
-			var tick = new CDate(m / 12, m % 12 + 1, 1);
-			if (tick.DayNumber > x1)
-			{
-				break;
-			}
-			if (tick.DayNumber < x0 || m % every != 0)
-			{
-				continue;
-			}
-			// A month by its first three letters, or whole where it has fewer.
-			string month = _wiki.Words.Month(tick.Month) is { Length: > 3 } named ? named[..3] : _wiki.Words.Month(tick.Month);
-			string text = every >= 12 ? tick.Year.ToString() : lastYear != tick.Year ? $"{month} {tick.Year}" : month;
-			lastYear = tick.Year;
-			draw.AddLine(new Vec2(X(tick.DayNumber), origin.Y + T), new Vec2(X(tick.DayNumber), origin.Y + height - B), grid);
-			draw.AddText(new Vec2(X(tick.DayNumber) - ImGui.CalcTextSize(text).X / 2, origin.Y + height - B + 6), label, text);
+			return;
 		}
-		draw.AddLine(new Vec2(origin.X + L, origin.Y + height - B), new Vec2(origin.X + width - R, origin.Y + height - B), ink);
-		for (int line = 0; line < chart.Lines.Count; line++)
+		if (shape.Tip is { } tip)
 		{
-			uint colour = Sides[chart.Lines[line].Colour % Sides.Length];
-			for (int i = 1; i < chart.Points.Count; i++)
+			Tooltip(tip);
+		}
+		if (shape.Link is { } link)
+		{
+			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+			if (ImGui.IsMouseClicked(ImGuiMouseButton.Middle) || (ImGui.GetIO().KeyCtrl && ImGui.IsMouseClicked(ImGuiMouseButton.Left)))
 			{
-				draw.AddLine(new Vec2(X(chart.Points[i - 1].Day), Y(chart.Points[i - 1].Values[line])), new Vec2(X(chart.Points[i].Day), Y(chart.Points[i].Values[line])), colour, 2.5f);
+				_goNew = (link, shape.Tip?.Split('\n')[0] ?? link.ToString(), ImGui.GetIO().KeyShift);
 			}
-			if (chart.Lines.Count > 1)
+			else if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
 			{
-				string name = chart.Lines[line].Label;
-				draw.AddText(new Vec2(origin.X + width - R - 4 - ImGui.CalcTextSize(name).X, origin.Y + T + line * (half * 2 + 1)), colour, name);
+				_go = link;
 			}
 		}
-		draw.AddText(new Vec2(origin.X + L + 6, origin.Y + T), ink, chart.Unit);
-		ImGui.Dummy(new Vec2(width, height));
 	}
+
+	/// <summary>Each chart laid out at the width it was last drawn at.</summary>
+	private readonly ConditionalWeakTable<CWikiChart, Tuple<float, CWikiChartDrawing>> _chartLayouts = new();
 
 	/// <summary>
 	/// The map's surface, where the install has one and the game's map view holds it, which the maps of scenes are drawn

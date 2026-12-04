@@ -260,7 +260,8 @@ public static class CWikiYearPage
 			foreach (var month in ordered.GroupBy(e => CWikiRecord.DateOf(e.Hour).Month))
 			{
 				var timeline = new CWikiTimeline();
-				timeline.Entries.AddRange(month.Select(e => new CWikiEntry(CWikiWords.DayMonth(w, e.Hour), e.Runs)));
+				timeline.Entries.AddRange(month.Select(e => new CWikiEntry(CWikiWords.DayMonth(w, e.Hour), e.Runs)
+					{ WhenLink = CWikiDayPage.AddressOf((int)(e.Hour / CGameState.HoursPerDay)) }));
 				var fold = new CWikiFold
 				{
 					Label = w.Month(month.Key),

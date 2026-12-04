@@ -444,6 +444,7 @@ public static class CWikiUnitPage
 			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = kind == EUnitKind.Division
 				? w.Text("WIKI_NOTE_STRENGTH", "On the first of each month. A reserve division is held at half strength until mobilised.")
 				: w.Text("WIKI_NOTE_STRENGTH_ONLY", "On the first of each month.") });
+			CWikiWarShape.ShadeUnitBattles(r, stat, chart, byBattle.Where(p => p.Value.Lost > 0).ToDictionary(p => p.Key, p => p.Value.Lost));
 		}
 		// In battle is the battles' own exact sum, air attacks aside; each cause and the total rounded once from the exact.
 		var rawByCause = new Dictionary<ELossCause, long>(byCause);

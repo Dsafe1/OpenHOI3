@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
@@ -235,9 +236,14 @@ public static class CWikiCountryPage
 			long ic0 = months[monthly[0], CWikiRecord.C(months, "ic")], ic1 = country.TotalIc;
 			long men0 = army[0].Men;
 			string Moved(long from, long to) => to >= from ? w.Text("WIKI_GREW", "grew") : w.Text("WIKI_FELL", "fell");
-			page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_MOVED$ from $IC$ to $IC2$ IC and its army $MEN_MOVED$ from $MEN$ to $MEN2$ men.",
-				("FROM", w.Date(months.Hours[monthly[0]])), ("TO", w.Date(r.State.Date)), ("IC_MOVED", Moved(ic0, ic1)), ("IC", ic0.ToString()),
-				("IC2", ic1.ToString()), ("MEN_MOVED", Moved(men0, armyNow)), ("MEN", CWikiWords.Figure(men0)), ("MEN2", CWikiWords.Figure(armyNow)))));
+			// Beside each figure it ends at, its course as a sparkline: each month's figure of the statistics' charts, then today's.
+			var icSpark = new CWikiSpark(monthly.Select(row => (long)months[row, CWikiRecord.C(months, "ic")]).Append(ic1),
+				w.Text("WIKI_SPARK_IC", "Industrial capacity on the first of each month, and today"));
+			var menSpark = new CWikiSpark(army.Select(a => a.Men).Append(armyNow), w.Text("WIKI_SPARK_ARMY", "Men under arms on the first of each month, and today"));
+			page.Lead.AddRange(w.Runs("WIKI_COUNTRY_GREW", "Between $FROM$ and $TO$ its industry $IC_MOVED$ from $IC$ to $IC2$ IC$IC_SPARK$ and its army $MEN_MOVED$ from $MEN$ to $MEN2$ men$MEN_SPARK$.",
+				("FROM", Plain(w.Date(months.Hours[monthly[0]]))), ("TO", Plain(w.Date(r.State.Date))), ("IC_MOVED", Plain(Moved(ic0, ic1))), ("IC", Plain(ic0.ToString())),
+				("IC2", Plain(ic1.ToString())), ("IC_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(icSpark) }), ("MEN_MOVED", Plain(Moved(men0, armyNow))),
+				("MEN", Plain(CWikiWords.Figure(men0))), ("MEN2", Plain(CWikiWords.Figure(armyNow))), ("MEN_SPARK", new List<CWikiRun> { CWikiRun.Sparkline(menSpark) })));
 		}
 
 		// Its government now, each post its holder, a link.
@@ -408,6 +414,7 @@ public static class CWikiCountryPage
 			causes.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(byCause.Values.Sum(CWikiRecord.Men))) }, true));
 			var stat = new CWikiSection(w.Text("WIKI_STAT_LOSSES_BY_CAUSE", "Losses by cause"));
 			stat.Blocks.Add(new CWikiBlock { Table = causes, Note = w.Text("WIKI_NOTE_COUNTRY_CAUSES", "Its divisions' men, war and peace alike.") });
+			CWikiLossRose.Add(r, stat, tag);
 			page.Statistics.Add(stat);
 		}
 		if (casualties is not null)

@@ -107,6 +107,7 @@ public static class CWikiCountriesPage
 			section.Blocks.Add(new CWikiBlock { Table = gone });
 			page.Sections.Add(section);
 		}
+		CWikiIndustryRiver.Add(r, page);
 		return page;
 	}
 }

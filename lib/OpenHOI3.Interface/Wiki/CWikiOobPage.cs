@@ -128,6 +128,7 @@ public static class CWikiOobPage
 		{
 			page.Sections.Add(History(r, gone, order));
 		}
+		AddDivisionFlow(r, page, country, gone);
 		return page;
 	}
 
@@ -592,5 +593,81 @@ public static class CWikiOobPage
 			Label = w.Text("WIKI_INFO_OOB", "Order of battle"),
 			Value = new() { new CWikiRun(text, Address(tag)) },
 		};
+	}
+
+	/// <summary>Why a unit went, as the order of battle words it: for another page's table (a day's units lost).</summary>
+	public static string GoneWords(CWikiWords w, EUnitRemoval reason) => GoneWord(w, reason);
+
+	/// <summary>
+	/// Where its divisions went (<c>wiki.md</c>, section 5b), a Sankey diagram in its statistics: on the left its divisions
+	/// by when they were raised - in service as the record began, or the year raised - and on the right their fate: in
+	/// service today (lent ones too), destroyed, lost at sea, lost with their country, merged or disbanded, or handed to
+	/// another country; a band each pair, as wide as its divisions. Its counts are those of the history above: a division
+	/// gone in the record's first week, or one that never held a brigade, is in neither. Only where some division is gone.
+	/// </summary>
+	private static void AddDivisionFlow(CWikiRecord r, CWikiPage page, CCountry country, List<Gone> gone)
+	{
+		CWikiWords w = r.Words;
+		var divisions = gone.Where(g => g.Kind == EUnitKind.Division).ToList();
+		if (divisions.Count == 0)
+		{
+			return;
+		}
+		CPlaythroughTable created = r.T("unit_created");
+		string Raised(int unit)
+		{
+			int row = created.Where(CWikiRecord.C(created, "unit"), unit).FirstOrDefault(-1);
+			return row < 0 || r.AtStart(created.Hours[row]) ? w.Text("WIKI_FLOW_AT_START", "In service at the start")
+				: w.Text("WIKI_FLOW_RAISED", "Raised in $YEAR$", ("YEAR", CWikiRecord.DateOf(created.Hours[row]).Year.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+		}
+		// The fates, each with its colour: in service blue, destroyed red, the rest quieter.
+		var fates = new (string Label, int Colour)[]
+		{
+			(w.Text("WIKI_FLOW_IN_SERVICE", "In service"), 1), (w.Text("WIKI_FLOW_DESTROYED", "Destroyed"), 0), (w.Text("WIKI_FLOW_SEA", "Lost at sea"), 3),
+			(w.Text("WIKI_FLOW_WITH_COUNTRY", "Lost with its country"), 0), (w.Text("WIKI_FLOW_MERGED", "Merged or disbanded"), 2), (w.Text("WIKI_FLOW_HANDED", "Handed over"), 3),
+		};
+		int Fate(Gone g) => g.HandedTo.Length > 0 ? 5 : g.Reason switch
+		{
+			EUnitRemoval.Sunk or EUnitRemoval.PassengerLost => 2,
+			EUnitRemoval.Annexed or EUnitRemoval.Exiled => 3,
+			EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Script or EUnitRemoval.RebelsGone or EUnitRemoval.Unknown => 4,
+			_ => 1,
+		};
+		var pairs = new Dictionary<(string Raised, int Fate), int>();
+		foreach (Gone g in divisions)
+		{
+			var key = (Raised(g.Unit), Fate(g));
+			pairs[key] = pairs.GetValueOrDefault(key) + 1;
+		}
+		foreach (CUnit unit in country.AllUnits().Concat(country.LentUnits).Where(u => u.Kind == EUnitKind.Division).DistinctBy(u => u.Id))
+		{
+			var key = (Raised(unit.Id), 0);
+			pairs[key] = pairs.GetValueOrDefault(key) + 1;
+		}
+		string start = w.Text("WIKI_FLOW_AT_START", "In service at the start");
+		var raised = pairs.Keys.Select(k => k.Raised).Distinct().OrderBy(k => k == start ? "" : k, StringComparer.Ordinal).ToList();
+		var chart = new CWikiChart { Style = Charts.EWikiChartStyle.Flow, Unit = w.Text("WIKI_CHART_DIVISIONS", "Divisions") };
+		foreach (string label in raised)
+		{
+			chart.Nodes.Add(new Charts.CWikiChartNode(label, 0, 1));
+		}
+		var fateNode = new Dictionary<int, int>();
+		for (int f = 0; f < fates.Length; f++)
+		{
+			if (pairs.Keys.Any(k => k.Fate == f))
+			{
+				fateNode[f] = chart.Nodes.Count;
+				chart.Nodes.Add(new Charts.CWikiChartNode(fates[f].Label, 1, fates[f].Colour));
+			}
+		}
+		foreach (((string from, int fate), int count) in pairs.OrderBy(p => raised.IndexOf(p.Key.Raised)).ThenBy(p => p.Key.Fate))
+		{
+			chart.Flows.Add(new Charts.CWikiChartFlow(raised.IndexOf(from), fateNode[fate], count,
+				w.Text("WIKI_FLOW_TIP", "$FROM$, $TO$: $N$", ("FROM", from), ("TO", fates[fate].Label.ToLowerInvariant()), ("N", w.Counted(count, "WIKI_N_DIVISIONS", "division", "divisions")))));
+		}
+		var section = new CWikiSection(w.Text("WIKI_STAT_DIVISION_FLOW", "Where its divisions went"));
+		section.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_DIVISION_FLOW",
+			"Every division of the record, by when it was raised and what became of it; a band as wide as its divisions. Destroyed: lost in the field however it fell; lost at sea: sunk with its transports; lost with its country: as it was annexed or went into exile; merged or disbanded, by its country or an event. Those gone in the record's first week, or that never held a brigade, are not counted, as in the history above.") });
+		page.Statistics.Add(section);
 	}
 }

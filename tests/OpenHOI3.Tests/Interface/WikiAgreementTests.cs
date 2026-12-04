@@ -220,7 +220,7 @@ public class WikiAgreementTests
 	{
 		(CGameState state, CWiki wiki) = Game();
 		CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "101"))!;
-		CWikiChart chart = campaign.Statistics.Single(s => s.Heading == "Men in the field").Blocks.Single().Chart!;
+		CWikiChart chart = campaign.Statistics.Single(s => s.Heading == "Men in the field").Blocks.First().Chart!;
 		int Day(int month) => (int)(At(month, 1) / CGameState.HoursPerDay);
 
 		// 1 September: Germany's 10,000 and Hungary's 2,000; Poland's 8,000, not the United Kingdom's 5,000 - it joined on

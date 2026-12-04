@@ -957,7 +957,11 @@ every one). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves 
 saves it, its maps painted in their scenes' modes with their overlays as an SVG over them (`wiki.md`, section 5a): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on
-1 July 1941. On
+1 July 1941. A chart is a line, `[chart: …]`, its style where it is not lines (`[chart bars: …]`), its points with the
+first's and last's figures, and what else it carries - a bar's days and each side's sum, a calendar's steps, the spans
+shaded and days marked; a sparkline in running text `[spark: 49 points, 201/316]`. `charts=FOLDER` writes each chart
+of a page as SVG standing alone, laid out as the saved page lays it out (`wiki.md`, section 5b): `war-12-1.svg`, the
+page's first chart - `rsvg-convert` makes a picture of one. On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.

@@ -9,4 +9,13 @@ public sealed record CWikiRun(string Text, CWikiAddress? Link = null, string? Fl
 	bool FlagOnly = false, bool Muted = false)
 {
 	public static CWikiRun Plain(string text) => new(text);
+
+	/// <summary>
+	/// A sparkline drawn in the text where this run stands, after its words (none, as a rule): the figure beside it over
+	/// time (<c>wiki.md</c>, section 5b). Text that reads the page - find, a cell's sort, the text dump - reads its words alone.
+	/// </summary>
+	public Charts.CWikiSpark? Spark { get; init; }
+
+	/// <summary>A sparkline alone, set after the figure it draws.</summary>
+	public static CWikiRun Sparkline(Charts.CWikiSpark spark) => new("") { Spark = spark };
 }

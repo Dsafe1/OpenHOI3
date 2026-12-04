@@ -280,7 +280,23 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   the ranks of the record's first week, which the game's first days set) and gone, a day's one entry, four named and
   "and N others". A battle is its year's by the day it began. **See also**: the year's categories that hold anything,
   each with its count. A year's fold of a country's history and research, and a year of the main page's "On this day",
-  name the year's page (`CWikiFold.Link`, `CWikiEntry.WhenLink`), for the window to make a link of.
+  name the year's page (`CWikiFold.Link`, `CWikiEntry.WhenLink`), for the window to make a link of. A day of a year's
+  timeline names its day's page (2026-12-04).
+- **Day**, `wiki://day/1941-06-22` (`CWikiDayPage`, 2026-12-04; *ours*), as an encyclopedia's date pages are written:
+  any day from the record's first to today, no other (a date past its month's end - 31 June - is none). Under the title
+  the day before, its year and the day after; a lead - "1 September 1939 was the 1,339th day of the playthrough." ("the
+  first day", "is the day the playthrough has reached") - then what it saw, each clause only where there is one ("It saw
+  the outbreak of one war, 21 battles begun, four provinces change hands and two units lost"; nothing at all, "Nothing
+  the record keeps happened on it."). **Events** by the hour ("18:00"): wars broken out, countries that joined a war -
+  those of one side in one hour one entry, four named and "and N others", "on Germany's side" - surrenders and
+  annexations in bold, wars ended; campaigns opened; encirclements formed and ended, with their fate; events that fired
+  and have pages, one entry an event, the countries it fired for; commanders who entered service (not the record's first
+  day's) and left it. **Battles**: those begun that day, the bloodiest first - kind, attacker and defender by flag, dates,
+  men lost on land so far - and those ended, with the victor. **Changes of hands**: a row a country that took provinces
+  and the country it took them from, how many, and the province of most victory points among them; a province taken
+  twice that day counts in both rows. **Units lost**: each unit lost that day (not merged or disbanded), divisions first,
+  where and how, as its order of battle words it. Every figure is the count of the record's rows that day, from its
+  first hour to its last. A war's calendar opens it (section 5b).
 - **Disambiguation**, `wiki://disambiguation/<name>`: "Berlin may refer to:" and the pages named so exactly, a bullet
   each under a heading of its kind where there are several - its link and what tells it apart: a province's owner ("a
   province of the USA") or "a sea zone", a battle's kind, year and result ("a land battle of 1940, Soviet victory"), a
@@ -307,7 +323,9 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
 - **Countries**: every country that holds land now or that the record saw annexed or at war, in two sortable tables,
   25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
   overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles. A
-  figure of nothing is a muted dash.
+  figure of nothing is a muted dash. In its statistics, **Industry of the world** (`CWikiIndustryRiver`, 2026-12-04):
+  a river of nations, every country's IC on the first of each month as a streamgraph in its map colour, the forty
+  with the most at their peak streams of their own and the rest together in grey (section 5b).
 - **War**: dates ("since the start" for one already being fought as the record began, "– present" for one going on);
   a result only where the record shows it - how it ended (`war_ended.how`; `CWikiSettlement`): a peace named after the
   capital of the country that gained most provinces by it ("Peace of Moscow"), or "White peace" where nothing changed
@@ -378,6 +396,17 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five who led most
   battles - side, service, battles led, won–lost; statistics - the men under arms of each side, convoy ships lost a
   month.
+  Its **shape** (`CWikiWarShape`, 2026-12-04; section 5b), where it has *How the war turned*: after that section's
+  paragraph, its high-water mark by the hour ("Counted hour by hour, Poland's side reached its high-water mark on 7 September 1939, when it
+  held 808 of the provinces that have passed between the sides; it has not held as many since"), the day the lead in
+  ground taken changed hands, one change told whole and more counted ("The lead in ground taken has changed hands
+  three times; …"), and its largest swing in thirty days ("… between 22 July and 20 August 1941, when Germany's side
+  took 157 provinces more than it lost"), each sentence only where it has something; then the Manhattan and worm - the
+  provinces each side took a day, or a week for a war of more than 240 days, and the running total under them - its
+  pockets of more than 50,000 men and its surrenders marked. A war already being fought as the record began has its bars
+  from the first day either side took ground. And in its statistics, **the war day by day**: a calendar of its
+  engagements on land under way, from its first day (from its first day of fighting where the record began in it),
+  each day's square opening its page.
   - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
@@ -387,7 +416,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
   country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month,
-  each country while it was in the war (a chart). Under its course, **its maps** (`CWikiCampaignMap`, section 5a): the
+  each country while it was in the war (a chart), its five bloodiest battles on land of ninety days or fewer shaded on
+  it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section 5a): the
   land about its battles as it opened, at the month's turn of its most men about them and as it ended (or stands), each
   side's men written large over its land.
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
@@ -512,7 +542,8 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
   organisation off the units it fought." (`battle_unit.organisation_dealt`, their units' averages, `Fine` times finer
   than thousandths). A stay that began at the start and ended in
   the record's first week, as the AI's first days shape its forces, is no row. Statistics: strength and losses - its
-  strength each month, then its losses over its service by cause, "in battle" the battles' own sum (the month rows
+  strength each month, the battles of ninety days or fewer it lost most in shaded on it, as many as twelve (2026-12-04,
+  section 5b), then its losses over its service by cause, "in battle" the battles' own sum (the month rows
   round once a month, the battles' once a battle), air attacks aside - for a wing what the game counts as lost to air
   attack is what it lost on the attacks it flew, "On its air attacks" (`CWikiRecord.UnitCausePhrase`; nothing bombs a
   wing, and until 3 December 2026 a bomber's page said "To air attack"). The lead's "Attrition cost it another …" says
@@ -742,7 +773,10 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     unity, neutrality, the threat felt from the country feared most and the most threat any country felt from it;
     dissent and war exhaustion; the officer ratio in per cent; the IC by use - production, consumer goods, supplies,
     reinforcement and upgrades together, as the charts have four colours; and the four parties that reached most of those
-    that reached 5% in some month; losses by cause; casualties by war, only for two wars or more.
+    that reached 5% in some month; losses by cause, and under the table a Nightingale rose of them, a rose a year and a
+    wedge a month, for a country that lost men in two months or more (`CWikiLossRose`, 2026-12-04, section 5b);
+    casualties by war, only for two wars or more. The lead's industry and army each end in a sparkline of the months'
+    figures and today's (2026-12-04).
   - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
     flag; where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
 - **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
@@ -817,6 +851,11 @@ shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a li
     Battle of the Bab al Mandab", "cut off and lost at Mombasa". Those under no headquarters are a fold a kind
     ("Headquarters under no other", "Divisions under no headquarters", "Fleets", "Air wings"), a year a fold inside
     for more than 15. Every fold open for 25 units gone or fewer, else every one shut.
+  - **Where its divisions went** (2026-12-04, section 5b), in its statistics where some division is gone: a Sankey
+    diagram of every division of the history above and every one in service today, lent ones too - on the left by when
+    it was raised (in service as the record began, or the year), on the right by its fate: in service, destroyed (lost
+    in the field however it fell), lost at sea (`Sunk`, `PassengerLost`), lost with its country (`Annexed`, `Exiled`),
+    merged or disbanded (by its country or an event), handed over; a band each pair, its count on hover.
   - Names are shown without the colour escapes a mod writes in them (`§Y2. Infanterie-Division§W`). It reads the
     game's units once and the record's tables by their indexes: the base game's 1942 Germany (266 units, 134 gone)
     builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
@@ -1937,6 +1976,116 @@ one at a time; labels turned along a front (the label's angle).
 and labels keyed by time; labels placed inside a side's land by the renderer; a battle's engagements as frames; a
 campaign's advances as arrows; the saved page's counters with their sprites, and its slider (a saved page shows a
 slider's last moment, a strip of one).
+
+## 5b. Charts
+
+**Ours**, the round of 4 December 2026 (the brainstorm's items 10 and 15, and its quick wins of sparklines, a war's
+calendar and battles shaded): the Wiki's charts grow from one style, a line a series, to a set of the classic data
+pictures, **every figure written or shown on hover exact** - "drawn smooth is fine, but any written or hovered figure is
+exact" - and nothing that needs the map drawn without it.
+
+**One system, laid out once.** A chart is a `CWikiChart` block as before, with a **style** (`EWikiChartStyle`, new
+styles at its end). `CWikiChartLayout.Lay` lays it out at a width in its own units into **shapes** (`CWikiShape`:
+lines, polygons, rectangles, words, and regions that draw nothing and answer the mouse), each with a colour *role*
+(`EWikiInk`: grid, base, axis words, ink, a side's palette colour, a colour of its own, a shade, a step of a sequential
+scale) and, where it has one, its **tip** - what it says on hover - and its **link**. Two renderers paint the shapes,
+neither laying anything out: the window's (`src/Screens/CWikiChartPainter`) on ImGui's draw list in its dark page's
+colours, scaled from the chart's units by the text's size, the shape under the mouse telling its tip in a tooltip and
+opening its link on a click (middle or Ctrl, a new tab); the saved page's (`CWikiChartSvg`) as SVG at 760 wide, a tip a
+`<title>` a browser shows on hover, a link not followed (the saved page is one page). A band - a stream, a rose's wedge, a
+flow - is a **strip** (its two edges, as many points each), which the window fills a four-sided piece at a time, its
+draw list filling only convex shapes. The window lays a chart out once a width (`_chartLayouts`). Nothing in a layout
+measures text: words are placed by an anchor, and room for them judged by an estimate (`CharWidth`). Tested as data
+(`tests/.../Interface/WikiChartTests.cs`).
+
+**The styles:**
+- **Lines** - the first charts, laid out as before (value axis on round steps, time axis by months or years), with the
+  unit and the lines' names over the plot rather than on it, each name after a stroke of its colour; and now **a column
+  a point** that answers with the point's date and every line's figure ("1 March 1941 / Germany and allies: 264 /
+  Poland and allies: 30"), or the words a page gives (`Tips`). **Spans** shade days behind the plot - a battle from its
+  first day to its last - with a darker rail along the foot that answers with the battle and opens its page. **Marks**
+  are days: a dashed line down the plot and a symbol above it (`EWikiMarkSymbol`: a triangle a pocket, a ring a
+  surrender, a square a war), its short label where it runs into no other label or symbol; a mark's region lies over
+  the columns (`CWikiChartDrawing.Over`).
+- **Bars** - cricket's Manhattan and worm, for two sides: on the upper panel a bar a span of `BinDays` days, the first
+  side's figure up from the middle and the second's down, the scale the larger side's; on the lower, the first side's
+  running total less the second's, shaded toward whichever is ahead, cut where it crosses nought, the side the total
+  never went far toward given the room it needs rather than a whole step. A column a bar answers down both panels.
+- **Calendar** - a contributions calendar: a band a year, a column a week **from 1 January** (the game's years have no
+  weekdays: a week is seven days from the year's first) and a square a day, the months named over the columns they
+  begin in - a span of a year or less one band from its own first day, named for its years ("1939–40"); a square
+  shaded by the **printed rule** (`Bins`: each step's least value and its words, which the legend
+  under the bands prints), its point's words on hover, its **day's page** on a click.
+- **Stream** - a streamgraph: the lines stacked about a middle line (the silhouette), the first in the middle and the
+  rest set about it by turns, each as thick as its value and smoothed between its points by **monotone cubic
+  interpolation** (Fritsch and Carlson), which passes through every point and never leaves the range of two
+  neighbours - a stream never thins below nought nor swells past its figures - a scale bar at the left in place of an
+  axis, a stream's name in it where it is thick enough along the name's width, each stream a point at a time answering
+  with its exact figure.
+- **Rose** - Nightingale's: a rose a year side by side, its twelve wedges the months from January at the top,
+  clockwise; a wedge's **area** its month's value - its radius the square root, on one scale for every rose - the lines
+  stacked out from the middle so each band's area is its line's figure; faint rings at a round step, said in the legend
+  ("Rings: every 2,500 men"); each band answers with its exact figure.
+- **Flow** - a Sankey diagram: nodes in columns, each as tall as the larger of what flows in and out, bands between them
+  curved and in the colour of the node they flow into: where a country's divisions went, on its order of battle.
+
+**Sparklines** (`CWikiSpark`, `CWikiRun.Spark`): a word-sized line set in running text after the figure a sentence
+states, its last point a red dot - the figure beside it - from nought or its least to its most; it writes no figure of
+its own and says what it is on hover. Find, a cell's sort and the text dump read a run's words alone; the dump writes
+`[spark: 49 points, 201/316]`.
+
+**What the pages draw with it** (section 4 has each page): a war's **shape** - its high-water mark, the lead in ground
+taken, its largest swing, and the Manhattan and worm with its pockets and surrenders marked - and its **calendar**
+(`CWikiWarShape`); battles **shaded** on a campaign's men in the field and a unit's strength; a country's losses as a
+**rose** (`CWikiLossRose`) and its industry and army as **sparklines** in its lead; the world's industry as a **river of
+nations** on the list of countries (`CWikiIndustryRiver`); where a country's divisions went as a **flow** on its order
+of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
+
+**What is exact, and by what rule:**
+- *Provinces taken* - a row of `province_controller` from a country on one side of the war to one on the other, each
+  counted for the side of the country it went to, as the turn section's ground is (section 4, *War*); a day the
+  game's, from its first hour to its last. A bar's figure is the sum of its days'.
+- *The high-water mark* - the ground each side held, counted after every change of hands and every joining and leaving
+  of the war, by the hour (`CWikiWarShape.HighWater`): the side whose most stands furthest above what it holds at the
+  end, where it gave back at least five provinces or a tenth of the ground; the day it first held that most, and - where
+  it held as many again after falling below - the day it last did. "Never held as many again" is said of a war over,
+  "has not held as many since" of one going on: as of the page's date.
+- *The lead* - the first side's provinces taken less the second's since the war began, at each day's end; a day even
+  changes nothing. *The largest swing* - of every thirty days in a row, those over which the total moved most, either
+  way.
+- *A calendar's day* - the war's engagements on land under way that day, an engagement counting on every day it was
+  fought in part or whole; the steps are the **quartiles** of the days with any, rounded to two figures, printed in the
+  legend (`CWikiWarShape.Steps`).
+- *A battle shaded* - the bloodiest on land of **ninety days or fewer** (a battle of months shaded half the chart and
+  explained no dip): a campaign's five; a unit's twelve it lost most strength in, all where it fought in fewer.
+- *A rose's month* - the record's `losses` rows of the country's divisions whose month it closes, by cause, a point of
+  strength a hundred men, each month's figure rounded down once. The table above it rounds its totals once over the
+  whole service, so twelve months' figures may add to a few men fewer.
+- *A stream's month* - `country_month`'s industrial capacity on the first of the month, whole IC; the river's "Other
+  countries" the sum of the rest.
+- *A sparkline's last point* - the figure the sentence states: the country page's appends today's IC and men to the
+  months' figures, so its dot is the lead's.
+
+**Left out, and why:**
+- **Capitals on the bars.** A capital that fell would be a mark, but the record does not keep where a country's capital
+  was over time (`capital_moved`, the brainstorm's long tail); today's capital would mark the wrong province for a
+  country that moved it. Exact or left out.
+- **A country's crossover** - the month from which it lost more men than it raised in every month after. The record keeps
+  losses a month, not the men sent as replacements or put into new brigades: it needs a `country_reinforced` table
+  (per country and month, replacements and new brigades' men), which reads the game's reinforcement pass. Not built.
+- **Acts** - the playthrough cut at war starts, surrenders and long lulls. Every cut is exact, but the acts made of
+  them read as a list of the course timeline's own entries; left for a page that has more to say of each.
+- **Minard's march** needs the map: a band as wide as a formation's men along its headquarters' road, on the map scene
+  (section 5a) as a **band** layer - points each with a width, drawn by the window's overlay as a strip and skipped by
+  any renderer that does not know it - built from `unit_moved` of the headquarters and the men under it at each month's
+  turn (`unit_parent` for who was under it, `unit_month` for their strength), its widths exact at the month's turns alone
+  and drawn smooth between; a temperature strip under it needs a daily `hq_day` table (province, men, temperature).
+  Nothing was asked of the map scene in this round; this is what it would need.
+- **Daily-loss ridgelines** - the losses are a month's figure in the record; a day's would be the engagements that ended
+  that day, which lumps a long engagement's losses on its last day. Not drawn until a daily figure is kept.
+- **A theatre in the Sankey** - the brainstorm's middle column, the theatre each division served most in, needs a rule
+  printed first (most months at a month's turn, ties to the earlier): left for a later round.
+- **Commander lifelines** - left for the commanders' list.
 
 ## 6. Modding the Wiki
 

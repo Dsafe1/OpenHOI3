@@ -191,6 +191,7 @@ public static class CWikiCampaignPage
 			}
 			var stat = new CWikiSection(w.Text("WIKI_STAT_FIELDED_ONLY", "Men in the field"));
 			stat.Blocks.Add(new CWikiBlock { Chart = chart, Note = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
+			CWikiWarShape.ShadeCampaignBattles(r, stat, chart, c.Battles);
 			page.Statistics.Add(stat);
 		}
 		CWikiNavbox.AddCampaign(r, page, c);

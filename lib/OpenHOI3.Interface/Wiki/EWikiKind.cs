@@ -140,4 +140,6 @@ public enum EWikiKind
 	/// day opens the issue that covers it; the tag alone, the latest.
 	/// </summary>
 	Paper,
+	/// <summary>A day of the playthrough, what happened on it, by its date: <c>wiki://day/1941-06-22</c>.</summary>
+	Day,
 }
