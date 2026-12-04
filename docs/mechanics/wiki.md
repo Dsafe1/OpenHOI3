@@ -1218,11 +1218,12 @@ map halves a colour where the player knows the province below intelligence 2; a 
 does not.
 
 **The modes** (`CWikiMapColouring`, the one place both renderers take a province's colour and a line from):
-- **Roles** - the encirclement's look, and the default: each province its role's shade - the sea near black, others'
+- **Roles** - the encirclement's look: each province its role's shade - the sea near black, others'
   land light grey, the trapped side's a little darker, the encircler's dark, the page's subject (the pocket) red.
 - **Political** - each land province its holder's colour; land of no holder, or of a holder with no country, the
   political map's grey (0x99); the sea its shade.
-- **Mixed** - the political map with the page's roles over it, by one rule: a shade that is no side's and not others' -
+- **Mixed** - the window's default (decided 2026-12-04: it reads best at first sight) - the political map with the page's
+  roles over it, by one rule: a shade that is no side's and not others' -
   the page's **subject**, a pocket - keeps its role's colour, as do the sea and a colour of the page's own; land of a
   side's role takes its holder's colour **faded 0.4** of the way toward the others' light grey, and land of others' role
   its holder's colour **faded 0.75**. So the subject stands out whatever a holder's colour - a pocket of red in British

@@ -114,7 +114,8 @@ public sealed partial class CWikiWindow : Node
 	private readonly ConditionalWeakTable<CWikiMapFrame, ImageTexture> _mapPictures = new();
 	/// <summary>The renderer of a page's maps that are scenes, and the mode they are shown in, for as long as the window lasts.</summary>
 	private CWikiMapRenderer? _mapRenderer;
-	private EWikiMapMode _mapMode = EWikiMapMode.Roles;
+	// Mixed first: the holders' colours read at once, the page's roles laid over them (wiki.md, section 5a).
+	private EWikiMapMode _mapMode = EWikiMapMode.Mixed;
 	/// <summary>A small map's picture in pixels, 3:2: about twice its width at the normal text size, so it stays sharp when larger.</summary>
 	private const int MapPictureWidth = 960, MapPictureHeight = 640;
 	/// <summary>The parts of a page that open and shut, numbered (<see cref="CWikiFind.Parts"/>).</summary>
