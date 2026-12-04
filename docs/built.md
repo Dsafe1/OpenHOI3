@@ -314,7 +314,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - The Wiki's round of fixes, 2026-12-04: a country told only while it stood - its laws, posts and research its own
   from the start or its forming to its annexation, one rule for every page (`CWikiLifetime`), and a paper's run with it -
   `wiki.md`, section 4, *A country's life*, and 4.2; a side named as it stood at the hour, by the country that began the
-  war on it (`CWikiWarPage.SideLeader`), in the day's, the year's and the papers' lines and in a video's captions -
+  war on it (`CWikiWarPage.SideLeader`; named by that leader's faction from later the same day, below), in the day's, the year's and the papers' lines and in a video's captions -
   `wiki.md`, section 4; `video.md`, section 5; the record's indexes warmed a step at a time ahead of the pages while the
   window is shown and the clock stopped, and a battle's camps and a war's engagements kept, so that a war's page, the
   first page after an hour and a comparison are made faster - `wiki.md`, section 5, *The record warmed ahead of the
@@ -396,6 +396,16 @@ history: `git show 257ed568:CLAUDE.md`.
 - The Wiki from the end-of-game screen, 2026-12-04: a mod's window `openhoi_endscreen_wiki` put into `back_end`, its
   button `wiki` opening the Wiki over the screen on its main page, none where nothing is declared or the game has no
   Wiki (`CEndGameWiki`); the session's keys stopped under the screen - `endgame.md`, section 3a; `wiki.md`, section 1
+- A war's sides at the hour, 2026-12-04: a country that changed sides on both, each figure credited to the side it was
+  on at the hour (`CWikiRecord.SideSpans`, `SideAt`, `SideIn`) - BlackICE's Italy of 1940-1950 with 6,371,912 men lost
+  for the Axis and 27,134 for the Allies in the War of German Aggression, where all 6,399,046 went to "Poland and
+  allies", its campaigns' "Won" the right way round (Roma 12–154, not 0–166), its own page a row a side; a side named
+  for the whole war by the faction that named it most months, else by its opener (`CWikiBelligerents.Whole`); a war
+  whose battles went to an earlier one saying so, where war 11 said "after no battles" of nine and a half years
+  (`WarsTakingBattles`, `CountedElsewhere`); attrition off a war's page, which counted a country's men once in each of
+  its wars - Italy's 1,657,019 as 4,741,495; a pocket's counters named and coloured by side honestly, its sides at the
+  stage's hour; the paper's outbreak story naming sides as the war's map does; a country's enemies and the war
+  squares' side read at the page's hour - `wiki.md`, sections 4, 5 and 5a; `playthrough.md`, section 2
 
 ## The diary
 

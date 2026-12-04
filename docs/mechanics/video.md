@@ -194,8 +194,8 @@ as `TakesThe` writes it, capitalised at a sentence's start):
   United Kingdom and France join the war against Germany" - three named at most, then "and 4 others"; the enemy is the
   other side as it stood at that hour (`CWikiWarSide`, as the Wiki's pages and papers name a side): its leader's
   faction then, "against the Allies", where it was in one; else the country the war began by or against while it was
-  still in it and held land, else the first of that side still in it - so "Finland joins the war against the United
-  Kingdom" after Poland has gone, not "against Poland" (until 4 December 2026 the declaration's country was named for
+  still in it and held land, else the first of that side still in it - never "against Poland" after Poland has gone
+  (until 4 December 2026 the declaration's country was named for
   the whole war); "joins the war" alone where the record holds none of the side;
 - a surrender (`surrender`): "Poland surrenders to Germany";
 - an annexation (`annexed`): "Germany annexes Austria";

@@ -157,7 +157,11 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
     what that battle's settling takes - summed per battle and unit too, so that a battle's losses are each country's
     own whatever its kind. A land battle's units' losses, a hundred men a point, are its sides' own counts;
   - a battle's **war**, found as it is first seen - the war its two leading countries are on opposite sides of, else
-    the first any two of its countries are (`CWarSides.Between`) - and again at its end if none was;
+    the first any two of its countries are (`CWarSides.Between`) - and again at its end if none was. Where two wars
+    hold the pair on opposite sides at once, `Between` gives the one first in `CGameState.Wars`, so the lower-numbered
+    war takes the battle. This is kept; the later war's page says where its battles were counted (`wiki.md`, section
+    4). In BlackICE's 1952 game the War of Italian Aggression has none of its own: Italy joined the War of German
+    Aggression on Germany's side the same hour it declared war on France;
   - **a unit leaving a battle** (`CCombatSide.Remove`), with its damage dealt and taken before it is forgotten, and **a
     battle's end** (`CCombats.Finish`), with every unit still on each side, its damage, every country of each side and
     each side's commander, before the units are let go - a convoy raid's fight passed over, being no battle of the
@@ -527,7 +531,8 @@ every read of the game (`modwindows.md`):
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
   sinking (`ship_sunk`) but not its damage before.
 - **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's battle losses are
-  its battles' (`battle_ended.war`), its attrition its countries' over its dates.
+  its battles' (`battle_ended.war`). Attrition is kept by country, unit and month, not by war, so a war's page has
+  none: a country in two wars at once would count the same men in both (`wiki.md`, section 4).
 - **Men** are a strength point's hundred, the game's own rule for every kind of brigade (`CCombatDamage.MenPerStrength`);
   an air wing's strength and a ship are not men. The manpower a country pays for a brigade is another figure.
 - **Replacements by unit, or by day**: `country_reinforced` sums a month's by country and kind of unit; a unit's own
@@ -748,7 +753,6 @@ every read of the game (`modwindows.md`):
 
 ## Not established
 
-- Whether a lobby rule turns it off, as the statistics record's does.
 - The hour within its day a capital moved, and a capital moved and moved back the same day: the day's look keeps the
   capital at each turn alone (`capital_moved`, section 2). A record begun before the table keeps capitals from its first
   load in a build that has it; before that hour no page knows a country's capital.

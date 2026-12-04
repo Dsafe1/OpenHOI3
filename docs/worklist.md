@@ -63,14 +63,13 @@ pan or zoom (`wiki.md`, section 5a; `mapdraw.md`, section 7) - **still to be loo
 the same view, the game's own counters through `counter.fx`, arrows, paths and figures: a battle's close-up in its
 infobox, a campaign's men a side at its start, most and end, a unit's slider with play and steps, a marker's click
 opening its page (4 December 2026). **To try by hand**: the slider's buttons and a marker's click, which no scripted run
-pressed. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (beside `wiki_galleries`, the Wiki's one setting kept in a file); **the keys after the
 pressed. **One picture a section since the war pages lagged** (4 December 2026): a war's fronts and a campaign's
 course a slider, a country's territory a switch, a pocket's stages a row, pictures kept while their page is shown and
 stripped once drawn (`wiki.md`, section 5a) - **to be looked at in play**, and with it whether a section still wants
 folding shut until asked (a spoiler, `CWikiFold`), put off until then. Not done from the same research: a far view drawn
 lighter - no rivers, surf or sea zones' borders where a map pixel is under half a screen pixel, or the flat picture
 under the wash - which changes the look and waits for a word on it; one shared mirror rendered into textures; the
-colours, lookups and junctions worked out off the main thread. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (the Wiki has no setting of its own yet); **the keys after the
+colours, lookups and junctions worked out off the main thread. Left: a battle's engagements as frames; a unit's road drawn on the game's map; the text size kept between runs (beside `wiki_galleries`, the Wiki's one setting kept in a file); **the keys after the
 merge's review, to be tried by hand** (no scripted key reaches the library's windows): Up and Home in the console and
 Ctrl+W in the chat with the Wiki clicked last, a box of the Wiki typed into with the chat open, and with the mod window
 shown a click on the map then on the Wiki's address box and its arrows (`wiki.md`, section 5); a sort kept across a
@@ -117,7 +116,7 @@ buttons, *Factions* among them; a paper's issues before and after; the stories' 
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
 and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be
 built and its shape found before anything is made smaller. Left: the pages themselves; whether a lobby rule turns it
-off; the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave - **done 2026-12-04**
+off - **done 2026-12-04**, the rule to collect statistics (`playthrough.md`, section 1); the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave - **done 2026-12-04**
 (`pact`, `war_goal`, `peace`, `exile`; left: a pact's terms and peace offers declined, `playthrough.md`, section 7); a save loaded and
 played on set beside the same game played straight through, its record compared - **done 2026-12-02** with the
 reload check's `between` (`savecheck.md`): the open hour is kept in the save, and the record reads the same after a
@@ -2399,6 +2398,18 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   4 December (`capital_moved`, `playthrough.md`, section 3), so the name could take the capital at the war's end, as a
   battle's Fall counts a capital as the battle began (`CWikiCapitals`). Left while a war's end and its peace terms are
   added to the record beside it; a name, judged by today's capitals as the battles' names are.
+- **A war whose battles went to another says which war, not how many** (2026-12-04, `wiki.md`, section 4):
+  `CWikiRecord.WarsTakingBattles` names the earlier wars that overlapped it, side against side; the record keeps only
+  each battle's chosen war, not the others it could have gone to, so a count would have to be worked out again from
+  the sides at each battle's hour.
+- **A pocket's trapped counters are always "the divisions in it"** (2026-12-04, `wiki.md`, section 5a): the caption's
+  test of owners is made only for the counters beside the pocket, and the trapped stacks are drawn in the trapped
+  country's colour though they may be of several owners.
+- **The last-joined side is still in two of the record's lists** (2026-12-04): `WarMembers` and `CountryWars` carry
+  the side each country joined last, which no page reads any more - every side is now read at the hour (`SideSpans`,
+  `SideAt`, `SideIn`). The field could be dropped from both in a tidy. `CWikiSettlement.Changes` and
+  `CWikiWarPage.Annexations` take a country's first joining to its last leaving, so for one that left and joined again
+  the window takes in the gap between; a question of membership, left as it is.
 - **The land borders' culling rectangles are a thousand pixels too wide** (found 2026-12-04, `mapdraw.md`, section 7):
   `CMapCulling.AddTile` takes a border vertex's x and z with their corner flags of ±1000 still on, so a tile's land
   borders are drawn wherever the camera is within some thousand pixels - 976 border meshes for a view of 453 by 302

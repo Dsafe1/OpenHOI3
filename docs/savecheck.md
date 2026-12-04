@@ -1060,9 +1060,11 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [mod=NAME] [note=FILE]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
+`player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
+save's played country, else Germany.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
 date names (`1940|wiki://year/1940`); a fold is written open or shut with all it holds, a timeline a line an entry, a
 capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`, then a page's
@@ -1113,7 +1115,7 @@ printed, the rest the sentences meant to go ("A heading sorts by its column.", "
 the splits; the divisions lost at sea of both records print that a division with no carrier is from an older record,
 and BlackICE's `wiki://province/1861`, more than 500 units through it, "The first 500 by when they came."
 A strip of maps laid out otherwise than one frame under another says so, `[shown as: slider; steps: At its start ·
-Germany's side at its largest · …]` - its layout and its moments' short names - over its frames, which are written as
+Most land held by the Axis · …]` - its layout and its moments' short names - over its frames, which are written as
 before (`wiki.md`, section 5a). **One picture a section** (2026-12-04), set beside the pages before it on the vanilla
 1942 save: 59 pages - the seven wars, eight countries, a unit, a province, 19 campaigns and 23 pockets - the same text
 line for line but the 56 `[shown as: …]` lines (seven wars a slider, the countries that once held more a switch, the
@@ -1251,6 +1253,47 @@ state, the head of government, the army's, the navy's and the air force's chiefs
 in the files' order, Pierre Krier and Emile Speller each in two boxes; its laws Civil, Education and Training from the
 start, then the four changed on 15 March 1940, Economic Laws "Before: War Economy (to 15 Mar 1940)", "changed four
 times", the chain of four on hover.
+
+A war's sides at the hour (4 December, `wiki.md`, sections 4 and 5a), on BlackICE's `final1952` save of 1952, set
+beside the build before. War 5, the War of German Aggression:
+- the infobox's casualties "28,332,133 men, 1,333 warships, 8,449 convoy ships | 15,551,002 men, 1,163 warships, 17,042
+  convoy ships", where they were "19,837,691 men | 24,045,444 men"; both sides' total the same, 43,883,135;
+- Italy's 6,399,046 men lost in land battles, all under "Poland and allies" before, now 6,371,912 under "Axis" (3 Aug
+  1940 – 19 Jun 1950) and 27,134 under "Allies" (from 19 Jun 1950); Hungary, Romania, Slovakia, Manchuria, Bulgaria,
+  Croatia, Saudi Arabia and Yemen split the same way;
+- the lead "14 countries were on the Axis' side and 58 on the Allies' side. Slovakia, Hungary, ... changed sides in it
+  and are counted on both", where it said "five countries were on Japan's side and 58 on Poland's";
+- the campaigns' "Won" the right way round - Roma 12–154, Rethymno 133–285, Koprivica 16–1 - where almost every one
+  read "0–N";
+- the map's step "The most land held by the Axis, 10 March 1943: 3,278 provinces; sides then: The Axis · The Allies",
+  where it was "Germany's side at its largest ... sides then: Germany's side · Slovakia's side";
+- Croatia's gain from Yugoslavia 57 provinces, not 56: a country's side before it first joined is now the side it
+  first took, not its last.
+
+War 11, the War of Italian Aggression: its lead "... In all, 46 countries were on the Allies' side; Italy stood alone.
+It ended on 19 February 1950. Its battles were counted in the War of German Aggression, ...", where it said "after no
+battles"; no casualties band and no attrition; `battles/war-11` leading with the same sentence, its squares "Its battles
+counted in the War of German Aggression". Pocket 93: its first frame "Counters: the divisions of Italy's side beside it
+on 5 Nov 1946, each stack's men as of the month's turn before, 1 Nov 1946. The trapped are not drawn: 135 divisions
+were found in its land at that hour, not the 137 the record counted", the mixed stack at 4868 in the encircler's side's
+shade; in its second, 4917 (9 German divisions, 2 Italian) in the shade, 4962 (the USA's 79) in #6b8e23. Italy's page:
+"War of German Aggression | With Germany | 3 Aug 1940 – 19 Jun 1950 | Changed sides", then "With the Allies | 19 Jun
+1950 – present | Ongoing"; its attrition, 1,657,019, on its page alone. The base game's save of 1 January 1942, wars 1
+to 8: no country changed sides, so every figure of men, ships, convoys and the air the same as before; the Attrition
+column and sentence gone; sides of more than one country named by faction ("12 countries were on the Axis' side and 22
+on the Allies' side"; "Comintern" in the Winter War and the 2nd War of German Aggression), one country's by itself ("won
+by Italy, then by Ethiopia"); the navbox's rows "Axis" and "Allies"; the paper of 2 September 1939 "entered the war on
+the Axis' side ... and ... on the Allies' side".
+
+Then the country page's enemies and the squares' side read at the page's hour, with `player=ITA` on the 1952 save:
+`country/ITA` today "It is at war with Japan and Finland."; as of 1 January 1945, on the Axis' side, "with Poland, the
+United Kingdom, France and 41 other countries"; as of 1 July 1950 "with Hungary, Japan, Romania and two other
+countries"; war 5's squares the Allies' today ("23,395 battles · The Allies' side lost 15,551,002 men in land battles"),
+the Axis' as of 1 January 1945 ("12,404 battles · The Axis' side lost 11,837,370 men in land battles"), the Allies' as
+of 1 July 1950 ("23,051 battles · ... 15,152,387 men"). Every page the same before and after - those, `links`, and
+`country/ITA`, `war/1` to `war/8`, `country/ITA@1940-01-01` and `war/5@1941-06-01` of the base game's 1942 save: a
+past day's page reads a record cut at that day, so the side joined last was already the side at the hour, and today's
+is the side now. The change makes the page ask for the side at the hour rather than lean on the cut.
 
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
