@@ -41,6 +41,11 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   (`WIKI_TOPBAR_TOOLTIP`): "The Wiki: the chronicle of this playthrough. Alt+click a unit, a province, a battle, a
   commander, a flag or a message to open its page." The window is hidden as well by its title bar's cross and by closing
   its last tab, and stepped aside by *Show on map* (section 5).
+- **The end-of-game screen** (`endgame.md`, section 3a): a mod's window `openhoi_endscreen_wiki`, declared in its
+  `interface/openhoi/` and put into `back_end`, whose button `wiki` opens the window over the screen on the main page;
+  its cross closes it back to the screen, the game stopped behind. Nothing declared, nothing added - the engine has no
+  button of its own there - and a game with no Wiki puts the declared one in neither. Its tooltip is
+  `WIKI_ENDSCREEN_TOOLTIP`. The way in when the player's country is gone, when the chronicle is most wanted.
 - **No key.** F9 showed and hid it until 2026-12-03, and Shift+F9 opened the page of what was selected on the map; both
   were taken away, proposed here as nobody needs them, the button and the Alt and a click doing their work (entry 42, struck through).
 - **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,

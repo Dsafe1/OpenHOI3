@@ -393,6 +393,9 @@ history: `git show 257ed568:CLAUDE.md`.
   else "Germany's side" - a leader holding no land passing the lead (`CWikiWarSide`); in a war's map, its captions, step
   names and key a moment at a time, its course, a day's page, a country's wars, the papers and a video's captions; a war
   map's "As it ended" dated as its page; how a war turned counted at its last hour fought - `wiki.md`, sections 4 and 5a
+- The Wiki from the end-of-game screen, 2026-12-04: a mod's window `openhoi_endscreen_wiki` put into `back_end`, its
+  button `wiki` opening the Wiki over the screen on its main page, none where nothing is declared or the game has no
+  Wiki (`CEndGameWiki`); the session's keys stopped under the screen - `endgame.md`, section 3a; `wiki.md`, section 1
 
 ## The diary
 

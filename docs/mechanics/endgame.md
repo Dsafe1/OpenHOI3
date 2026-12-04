@@ -47,6 +47,35 @@ So the dialog's "Victory!" and the screen's result can disagree, and a condition
 
 Exit puts the front end back. The music - `victorymarchverdi.mp3` for the player's own winner and `diesiraeintro.mp3` otherwise - is built since 2026-11-12 (`music.md`, section 4).
 
+**No key does anything under the screen** (*Ours*, from 2026-12-04): Space and Pause would have started the clock behind
+it, Escape opened the in-game menu and a screen's key its screen, all under a picture that hides them. The session's
+keys stop while it is up (`CSession._UnhandledInput`); the developer's, the console's and the mod window's keys stay.
+
+### 3a. The way into the Wiki (enhanced)
+
+An enhanced game's end is where its chronicle is most wanted, so a mod may put a button for the Wiki
+(`wiki.md`) on the screen. It is declared, as every control of this engine's own is, by the mod's interface files:
+
+- **a window `openhoi_endscreen_wiki`** in `interface/openhoi/`, which the original never opens - never in
+  `back_end`'s own declaration, which the original reads too and would draw a button there that does nothing. The
+  screen makes it as a child of `back_end`, at the place and from the `Orientation` its declaration gives
+  (`CEndGameWiki`, as the decisions' tick is put into their rows);
+- **its button `wiki`** opens the Wiki over the screen, on its main page (`wiki://main`), whatever page it last showed.
+  Its text is the declaration's `buttonText`, the mod's localisation; its tooltip one of the Wiki's words,
+  `WIKI_ENDSCREEN_TOOLTIP`, "The Wiki: the chronicle of this playthrough, from its first day to its last.", which a mod's
+  localisation may give. Anything else the window holds is drawn and nothing is bound to it.
+
+**With nothing declared nothing is added**: the engine has no button of its own here, as it has for the top bar.
+**A game with no Wiki puts none in** though a mod declares it - a faithful game, and an enhanced one whose rule to
+collect statistics is off (`wiki.md`, section 1): the window is not made, as the top bar's declared button is put away.
+
+The Wiki is the session's window, drawn over every screen, so it stands over this one and its title bar's cross, or
+the last tab closed, leaves the screen as it was; the HUD under the screen is hidden and the Wiki is not part of it. The
+game is stopped behind the screen, so the Wiki makes its pages at once and reads nothing while hours run (there are
+none). The map is put away under the screen, so a page there has no "Show on map". BlackICE's declaration is a patch
+of the mod's (`interface/openhoi/endscreen.gui`, `localisation/openhoi/endscreen.csv`): a button in the Exit button's
+picture, right of it.
+
 ## 4. Resign
 
 Goes through section 3 since 2026-11-08, where it had gone straight to the main menu.

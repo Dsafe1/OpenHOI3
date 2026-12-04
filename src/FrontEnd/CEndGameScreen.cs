@@ -3,6 +3,7 @@ using System.Globalization;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Wars;
@@ -18,15 +19,21 @@ public sealed partial class CEndGameScreen : Control
 	private CGuiContext _context = null!;
 	private CGameState _state = null!;
 	private CCountry _player = null!;
+	private Action? _openWiki;
 
 	/// <summary>Raised by Exit: the game is over and the front end is to come back.</summary>
 	public event Action? Exited;
 
-	public void Setup(CGuiContext context, CGameState state, CCountry player)
+	/// <summary>
+	/// Has to be called before the node enters the tree. <paramref name="openWiki"/> shows the Wiki on its main page, null
+	/// where the game has no Wiki: then a mod's declared way into it is not put in (<see cref="CEndGameWiki"/>).
+	/// </summary>
+	public void Setup(CGuiContext context, CGameState state, CCountry player, Action? openWiki = null)
 	{
 		_context = context;
 		_state = state;
 		_player = player;
+		_openWiki = openWiki;
 	}
 
 	public override void _Ready()
@@ -60,6 +67,27 @@ public sealed partial class CEndGameScreen : Control
 		if (window.TryFindButton("Exit") is { } exit)
 		{
 			exit.Pressed += () => Exited?.Invoke();
+		}
+		AddWiki(window, localise);
+	}
+
+	/// <summary>
+	/// An enhanced game's way into the Wiki: a window of the mod's own put into the screen where its interface declares
+	/// one and the game keeps a record (<see cref="CEndGameWiki"/>) - never in <c>back_end</c>'s own declaration, which
+	/// the original reads too. Its button shows the Wiki over the screen, on its main page; the screen stays under it.
+	/// </summary>
+	private void AddWiki(CGuiWindow window, Func<string, string> localise)
+	{
+		if (_openWiki is not { } openWiki || CEndGameWiki.Declared(_context.Types, wiki: true) is null
+			|| CGuiWindow.Create(_context, CEndGameWiki.WindowName) is not { } declared)
+		{
+			return;
+		}
+		window.AddChild(declared);
+		if (declared.TryFindButton(CEndGameWiki.ButtonName) is { } button)
+		{
+			button.Pressed += openWiki;
+			button.Tooltip = () => new CTooltip { Text = CEndGameWiki.Tooltip(localise) };
 		}
 	}
 
