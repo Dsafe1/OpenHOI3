@@ -344,7 +344,9 @@ leaving the game does, for what it leaves behind to be looked at - it tells how 
 surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); `video:snap=PATH` saves a picture of the screen;
 `shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=`, `video:cancel` and
 `video:leave`; a
-`--screenshot=` waits for the video too.
+`--screenshot=` waits for the video too - its ten seconds of settling counted from the last frame the steps or the
+video held the game - and gives up after five minutes in all, telling what still held it and quitting with 3, no
+picture written.
 
 **Checked.**
 - `tests/OpenHOI3.Tests/Interface/WikiVideoPlanTests.cs`: a war's page filled with its own map framed, its declaration

@@ -3625,7 +3625,8 @@ public partial class CSession : Node
 	/// <c>pacific</c>, or <c>x,y,width,height</c> in map pixels), <c>--video-fps=8</c> its frames - days - a second,
 	/// <c>--video-size=1920x1080</c>, <c>--video-caption=2.6</c> the seconds a caption is held and <c>--video-ffmpeg=</c>
 	/// the ffmpeg run (docs/mechanics/video.md), and
-	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits.
+	/// <c>--screenshot=path.png</c> saves what is on screen after a few frames and quits - with 3 and no picture where the
+	/// Wiki's steps or a video of its own still hold the game after five minutes.
 	/// </summary>
 	/// <summary>The developer switches a game between several machines takes: those that only look at it.</summary>
 	private static readonly string[] NetSwitches =
@@ -4248,13 +4249,38 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		// Eight frames - after a page of the Wiki's shown is made, beside the frames (wiki.md, section 5), ten seconds at most
-		// once the Wiki's steps are played and no video it makes holds the game (video.md, section 8).
+		// Eight settled frames - none of them waiting on a page of the Wiki's being made beside the frames (wiki.md,
+		// section 5) - and at most 600 frames, about ten seconds, counted from the last frame on which the Wiki still had
+		// steps to play or a video it makes held the game (video.md, section 8): those restart the count, so it bounds the
+		// settling after them, not the run. The run as a whole is bounded by the clock: a step that never ends, or a clock
+		// held for good, is told after five minutes and the game quits with 3, writing no picture.
+		var waited = Stopwatch.StartNew();
 		for (int frame = 0, settled = 0; settled < 8 && frame < 600; frame++)
 		{
-			if (_wikiView?.HoldsClock == true || _wikiView?.StepsLeft == true)
+			bool holds = _wikiView?.HoldsClock == true, steps = _wikiView?.StepsLeft == true;
+			if (holds || steps)
 			{
 				frame = 0;
+			}
+			if (waited.Elapsed > System.TimeSpan.FromMinutes(5))
+			{
+				var still = new List<string>();
+				if (steps)
+				{
+					still.Add("the Wiki's steps not all played");
+				}
+				if (holds)
+				{
+					still.Add("a video of the Wiki's holding the clock");
+				}
+				if (_wikiView?.PageWaits == true)
+				{
+					still.Add("a page of the Wiki's still being made");
+				}
+				GD.PrintErr($"--screenshot: gave up after five minutes, with {(still.Count == 0 ? "nothing holding at the end" : string.Join(", ", still))}; " +
+					$"{screenshot} not written");
+				tree.Quit(3);
+				return;
 			}
 			await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			settled = _wikiView?.PageWaits == true ? 0 : settled + 1;
