@@ -637,6 +637,7 @@ public static class CWikiUnitPage
 		EUnitRemoval.AirLostAwayFromBase => w.Text("WIKI_WHY_AWAY", "Lost away from any base"),
 		EUnitRemoval.RebelsGone => w.Text("WIKI_WHY_REBELS", "Dispersed as its rising ended"),
 		EUnitRemoval.Script => w.Text("WIKI_WHY_SCRIPT", "Removed by an event"),
+		EUnitRemoval.Upgraded => w.Text("WIKI_WHY_UPGRADED", "Taken out to be rebuilt as another type"),
 		_ => w.Text("WIKI_WHY_OTHER", "Out of service"),
 	};
 
@@ -1025,7 +1026,7 @@ public static class CWikiUnitPage
 
 	/// <summary>
 	/// A division's brigades or a wing's groups where they changed after it was made, each stay a row: its name, type, when
-	/// it joined and where it left for - the record keeps no brigade's loss, so one gone with its unit has no end.
+	/// it joined and where it left for, or when it left the game and why (<see cref="CWikiBrigadeEnd"/>).
 	/// </summary>
 	public static void AddBrigades(CWikiRecord r, CWikiPage page, int id, EUnitKind kind, long madeAt, long goneAt, List<int> served)
 	{
@@ -1049,14 +1050,16 @@ public static class CWikiUnitPage
 			(string brigadeName, string typeKey) = r.Brigade(stay.Ship);
 			string type = typeKey.Length > 0 ? w.Game(typeKey) : "–";
 			string label = brigadeName.Length > 0 ? (brigadeName.Contains('§') ? CWikiRecord.Clean(brigadeName) : brigadeName) : type;
-			List<CWikiRun> left = stay.To < 0 ? Plain("–")
-				: stay.MovedTo != 0 ? Join(Plain(w.ShortDate(stay.To) + " → "), Unit(r, stay.MovedTo))
-				: Plain(w.ShortDate(stay.To));
+			// A stay with no move out ended with the brigade leaving the game (brigade_removed), or has not ended.
+			(List<CWikiRun> left, long key) = stay.To >= 0
+				? (stay.MovedTo != 0 ? Join(Plain(w.ShortDate(stay.To) + " → "), Unit(r, stay.MovedTo)) : Plain(w.ShortDate(stay.To)), stay.To)
+				: CWikiBrigadeEnd.Left(r, id, stay.Ship, stay.From, goneAt);
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(label), Plain(type), Plain(Begun(r, stay.From)), left }, false));
-			table.Keys.Add(new IComparable[] { label, type, stay.From, stay.To < 0 ? long.MaxValue : stay.To });
+			table.Keys.Add(new IComparable[] { label, type, stay.From, key });
 		}
 		var section = new CWikiSection(air ? w.Text("WIKI_SECTION_GROUPS", "Groups") : w.Text("WIKI_SECTION_BRIGADES", "Brigades"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BRIGADES", "Each stay in it; the record keeps no brigade's loss, so one gone with the unit has no end.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Note = w.Text("WIKI_NOTE_BRIGADES",
+			"Each stay in it, and how it ended: moved to another unit, or gone from the game and why. A stay the record could not follow to its end, in a game recorded before brigades' ends were kept, is marked not recorded.") });
 		page.Sections.Add(section);
 	}
 

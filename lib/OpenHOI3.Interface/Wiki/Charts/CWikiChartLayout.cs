@@ -168,6 +168,7 @@ public static class CWikiChartLayout
 		{
 			EWikiMarkSymbol.Pocket => new[] { x - 5, y - 4, x + 5, y - 4, x, y + 4 },
 			EWikiMarkSymbol.War => new[] { x - 4, y - 4, x + 4, y - 4, x + 4, y + 4, x - 4, y + 4 },
+			EWikiMarkSymbol.Crossover => new[] { x, y - 5, x + 5, y, x, y + 5, x - 5, y },
 			_ => Ring(x, y, 4.5, 12),
 		};
 		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Polygon, Points = points, Ink = EWikiInk.Ink });

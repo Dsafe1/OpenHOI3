@@ -462,6 +462,11 @@ public static class CWikiCountryPage
 			CWikiLossRose.Add(r, stat, tag);
 			page.Statistics.Add(stat);
 		}
+		// Its losses against what was put back, and the month the one outran the other (country_reinforced).
+		if (CWikiCrossover.Section(r, tag) is { } replacements)
+		{
+			page.Statistics.Add(replacements);
+		}
 		if (casualties is not null)
 		{
 			page.Statistics.Add(casualties);

@@ -245,7 +245,8 @@ public sealed class CLuaWindows : IModPages
 		"convoy_raids = P.Find('convoy_raid', 'unit', id) } end " +
 		"P.UnitMoves = function(id, from, to, most) return P.Find('unit_moved', 'unit', tonumber(id), from, to, most) end " +
 		"P.Brigade = function(id) id = tonumber(id) return { created = pt_first(P.Find('brigade_created', 'brigade', id)), " +
-		"moves = P.Find('brigade_moved', 'brigade', id), sunk = pt_first(P.Find('ship_sunk', 'brigade', id)), sank = P.Find('ship_sunk', 'by', id) } end " +
+		"moves = P.Find('brigade_moved', 'brigade', id), sunk = pt_first(P.Find('ship_sunk', 'brigade', id)), sank = P.Find('ship_sunk', 'by', id), " +
+		"removed = pt_first(P.Find('brigade_removed', 'brigade', id)) } end " +
 		"P.Battle = function(n) n = tonumber(n) return { started = pt_first(P.Find('battle_started', 'battle', n)), " +
 		"ended = pt_first(P.Find('battle_ended', 'battle', n)), countries = P.Find('battle_country', 'battle', n), units = P.Find('battle_unit', 'battle', n) } end " +
 		"P.Leader = function(id) id = tonumber(id) return { ranks = P.Find('leader_rank', 'leader', id), skills = P.Find('leader_skill', 'leader', id), " +
@@ -262,6 +263,7 @@ public sealed class CLuaWindows : IModPages
 		"annexed = pt_first(P.Find('annexed', 'country', tag)), annexations = f('annexed', 'by'), events = f('event', 'country'), " +
 		"decisions = f('decision', 'country'), wars = f('war_side', 'country'), battles = f('battle_country', 'country'), " +
 		"units_created = f('unit_created', 'owner'), units_removed = f('unit_removed', 'owner'), losses = f('losses', 'owner'), " +
+		"reinforced = f('country_reinforced', 'country'), " +
 		"fronts = f('front_month', 'country'), raids = f('convoy_raid', 'raider'), raided = f('convoy_raid', 'convoy'), " +
 		"parties = f('party_month', 'country'), surrenders = f('surrender', 'country'), gained = f('province_owner', 'to'), " +
 		"lost = f('province_owner', 'from') } end " +

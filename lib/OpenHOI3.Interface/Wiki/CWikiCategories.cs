@@ -468,8 +468,12 @@ public sealed class CWikiCategories
 		}
 	}
 
-	/// <summary>Whether a unit's removal is a loss: not merged, disbanded, or gone without a reason - as a province's page counts them.</summary>
-	public static bool IsLoss(EUnitRemoval reason) => reason is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Unknown);
+	/// <summary>
+	/// Whether a unit's or a brigade's removal is a loss: not merged, disbanded, rebuilt as another type, or gone without a
+	/// reason - as a province's page counts them.
+	/// </summary>
+	public static bool IsLoss(EUnitRemoval reason) =>
+		reason is not (EUnitRemoval.Merged or EUnitRemoval.Disbanded or EUnitRemoval.Unknown or EUnitRemoval.Upgraded);
 
 	private Dictionary<int, string>? _owners;
 
