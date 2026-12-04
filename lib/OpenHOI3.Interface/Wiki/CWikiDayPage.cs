@@ -107,8 +107,11 @@ public static class CWikiDayPage
 			.GroupBy(row => (Hour: sides.Hours[row], War: sides[row, CWikiRecord.C(sides, "war")], Attacking: sides[row, CWikiRecord.C(sides, "attacking")] == 1)))
 		{
 			var countries = group.Select(row => Prose(r, r.Text(sides[row, CWikiRecord.C(sides, "country")]))).ToList();
+			// The side named by who began the war on it, as the record told the declaration, else by its leader in the game.
 			var game = group.Key.War <= r.State.Wars.Count ? r.State.Wars[group.Key.War - 1] : null;
-			string lead = (group.Key.Attacking ? game?.Attackers : game?.Defenders) is { Count: > 0 } leads ? leads[0].Value : "";
+			string Leader(List<OpenHOI3.Sim.Countries.CCountryTag>? leads) => leads is { Count: > 0 } ? leads[0].Value : "";
+			(string attacker, string defender) = CWikiWarPage.Openers(r, group.Key.War, Leader(game?.Attackers), Leader(game?.Defenders));
+			string lead = group.Key.Attacking ? attacker : defender;
 			entries.Add((group.Key.Hour, Capital(lead.Length > 0
 				? w.Runs("WIKI_DAY_JOINED_WAR_SIDE", "$C$ joined the $WAR$ on $LEAD$'s side.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War)), ("LEAD", Prose(r, lead)))
 				: w.Runs("WIKI_DAY_JOINED_WAR", "$C$ joined the $WAR$.", ("C", Some(w, countries)), ("WAR", War(r, group.Key.War))))));

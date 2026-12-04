@@ -188,9 +188,12 @@ public static class CWikiWarPage
 
 		// The lead: how it began, how many took each side, how far it has gone.
 		// A war the record began in the middle of has no day it began: it is told as already being fought.
+		// Who began it against whom, as the record told the declaration - the year's page and the papers tell it so - not the
+		// sides' leaders today, which may have changed.
+		(string opener1, string opener2) = Openers(r, war, lead1, lead2);
 		page.Lead.AddRange(known
 			? w.Runs("WIKI_WAR_LEAD", "The $WAR$ began on $DATE$, when $A$ went to war with $B$.",
-				("WAR", Bold(r.WarName(war))), ("DATE", Plain(w.Date(begun))), ("A", Named(r, lead1)), ("B", Named(r, lead2)))
+				("WAR", Bold(r.WarName(war))), ("DATE", Plain(w.Date(begun))), ("A", Named(r, opener1)), ("B", Named(r, opener2)))
 			: w.Runs("WIKI_WAR_LEAD_BEFORE", "The $WAR$, between $A$ and $B$, was already being fought when this playthrough's record began on $DATE$.",
 				("WAR", Bold(r.WarName(war))), ("DATE", Plain(w.Date(r.Began))), ("A", Named(r, lead1)), ("B", Named(r, lead2))));
 		if (side1.Count + side2.Count > 2)
@@ -496,9 +499,10 @@ public static class CWikiWarPage
 		CWikiWords w = r.Words;
 		CPlaythroughTable sides = r.T("war_side"), annexed = r.T("annexed"), pockets = r.T("pocket_started");
 		var entries = new List<(long Hour, int Order, List<CWikiRun> Runs)>();
+		(string opener1, string opener2) = Openers(r, war, lead1, lead2);
 		if (begun >= 0)
 		{
-			entries.Add((begun, 0, w.Runs("WIKI_COURSE_BEGAN", "$A$ went to war with $B$", ("A", Named(r, lead1, true, true)), ("B", Named(r, lead2, flag: true)))));
+			entries.Add((begun, 0, w.Runs("WIKI_COURSE_BEGAN", "$A$ went to war with $B$", ("A", Named(r, opener1, true, true)), ("B", Named(r, opener2, flag: true)))));
 		}
 		// Countries named in a step: four, and how many more.
 		List<CWikiRun> Countries(List<string> tags)
@@ -514,14 +518,16 @@ public static class CWikiWarPage
 		var steps = sides.Where(CWikiRecord.C(sides, "war"), war).Select(row => (Hour: (long)sides.Hours[row], Tag: r.Text(sides[row, CWikiRecord.C(sides, "country")]),
 			Side: sides[row, CWikiRecord.C(sides, "attacking")] == 1 ? 1 : 2, Joined: sides[row, CWikiRecord.C(sides, "joined")] == 1))
 			// The two who began it are its start; all who left as it ended, its end.
-			.Where(x => !(x.Joined && x.Hour == begun && (x.Tag == lead1 || x.Tag == lead2)) && !(!x.Joined && ended >= 0 && x.Hour >= ended - OpenHOI3.Sim.CGameState.HoursPerDay));
+			.Where(x => !(x.Joined && x.Hour == begun && (x.Tag == opener1 || x.Tag == opener2)) && !(!x.Joined && ended >= 0 && x.Hour >= ended - OpenHOI3.Sim.CGameState.HoursPerDay));
 		foreach (var step in steps.GroupBy(x => (x.Hour, x.Side, x.Joined)))
 		{
 			List<string> tags = step.Select(x => x.Tag).Distinct().ToList();
 			string lead = step.Key.Side == 1 ? lead1 : lead2;
 			if (step.Key.Joined)
 			{
-				entries.Add((step.Key.Hour, 1, w.Runs("WIKI_COURSE_JOINED", "$LIST$ joined the war on $C$'s side", ("LIST", Countries(tags)), ("C", Named(r, lead)))));
+				// The side named by the one the war began by or against, as its first entry and the day's page name it.
+				entries.Add((step.Key.Hour, 1, w.Runs("WIKI_COURSE_JOINED", "$LIST$ joined the war on $C$'s side", ("LIST", Countries(tags)),
+					("C", Named(r, step.Key.Side == 1 ? opener1 : opener2)))));
 				continue;
 			}
 			// One that left as it was annexed is told so.
@@ -1298,5 +1304,17 @@ public static class CWikiWarPage
 		var section = new CWikiSection(r.Words.Text("WIKI_SECTION_SEE_ALSO", "See also"));
 		section.Blocks.Add(new CWikiBlock { List = see });
 		page.Sections.Add(section);
+	}
+
+	/// <summary>
+	/// Who began a war and against whom: the record's declaration (<c>war_started</c>), where it told one; else the sides'
+	/// leaders given - a war under way as the record began.
+	/// </summary>
+	public static (string Attacker, string Defender) Openers(CWikiRecord r, int war, string lead1, string lead2)
+	{
+		CPlaythroughTable started = r.T("war_started");
+		int row = started.Where(CWikiRecord.C(started, "war"), war).FirstOrDefault(-1);
+		return row < 0 ? (lead1, lead2)
+			: (r.Text(started[row, CWikiRecord.C(started, "attacker")]), r.Text(started[row, CWikiRecord.C(started, "defender")]));
 	}
 }

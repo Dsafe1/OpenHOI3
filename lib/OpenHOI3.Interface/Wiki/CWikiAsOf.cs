@@ -40,7 +40,14 @@ public static class CWikiAsOf
 		{
 			return null;
 		}
-		return (m.Groups[1].Value, Math.Max(1, new CDate(year, month, day).DayNumber));
+		// A day the calendar does not have - 31 February, or 29 February, the game's years having no leap day - is no date,
+		// not the day it would run on into.
+		var date = new CDate(year, month, day);
+		if (CDate.FromDayNumber(date.DayNumber) != date)
+		{
+			return null;
+		}
+		return (m.Groups[1].Value, Math.Max(1, date.DayNumber));
 	}
 
 	/// <summary>The hour a page of a day is read as of: the day's last, so that what the day itself recorded is in it.</summary>
@@ -127,6 +134,10 @@ public static class CWikiAsOf
 				}
 				if (block.Fold is { } fold)
 				{
+					if (fold.Link is { AsOfDay: 0 } heading && Kept(heading.Kind))
+					{
+						fold.Link = heading with { AsOfDay = day };
+					}
 					Blocks(fold.Blocks);
 				}
 			}
@@ -230,7 +241,8 @@ public static class CWikiAsOf
 			return true;
 		}
 		// Never told: under way as the record began, or begun where the record missed it - then by the game's own day of it,
-		// and where the game keeps none, by the first the record told of it: a country joining it, or a battle of it.
+		// and where the game keeps none, as the record began: a war the record never saw start was under way before it,
+		// however late its first battle was told.
 		CPlaythroughTable full = r.Full("war_started");
 		if (full.Where(CWikiRecord.C(full, "war"), war).Count > 0)
 		{
@@ -240,16 +252,15 @@ public static class CWikiAsOf
 		{
 			return (long)r.State.Wars[war - 1].Started.DayNumber * CGameState.HoursPerDay <= r.Now;
 		}
-		long first = long.MaxValue;
-		foreach (string name in new[] { "war_side", "battle_ended" })
+		// A record begun before it kept wars' starts tells none: there a war begun in play is known by its countries joining
+		// it, its first row of them a joining; one whose first is a leaving, or that has none, was under way as it began.
+		CPlaythroughTable sides = r.Full("war_side");
+		int first = sides.Where(CWikiRecord.C(sides, "war"), war).FirstOrDefault(-1);
+		if (full.Count > 0 || first < 0 || sides[first, CWikiRecord.C(sides, "joined")] == 0)
 		{
-			CPlaythroughTable table = r.Full(name);
-			if (table.Where(CWikiRecord.C(table, "war"), war).FirstOrDefault(-1) is int row and >= 0)
-			{
-				first = Math.Min(first, table.Hours[row]);
-			}
+			return true;
 		}
-		return first == long.MaxValue || r.AtStart(first) || first <= r.Now;
+		return r.AtStart(sides.Hours[first]) || sides.Hours[first] <= r.Now;
 	}
 
 	/// <summary>How many wars had begun as of the record read.</summary>

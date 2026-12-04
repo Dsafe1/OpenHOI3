@@ -90,7 +90,8 @@ public static class CWikiHistoryPage
 
 	/// <summary>
 	/// The hours of the rows naming a page's subject: a country's in every column of a country, a unit's, a commander's, a
-	/// war's, a battle's engagements', a campaign's battles', a province's, an encirclement's or a ship's; the main page's every row.
+	/// war's, a battle's engagements', a campaign's battles', a province's, an encirclement's - a siege's, its pocket's - or a
+	/// ship's; the main page's every row.
 	/// The monthly counts are left out.
 	/// </summary>
 	public static IEnumerable<long> Hours(CWikiRecord r, CWikiAddress subject)
@@ -130,7 +131,8 @@ public static class CWikiHistoryPage
 				values.Add(id);
 				columns = new[] { "province" };
 				break;
-			case EWikiKind.Pocket:
+			// A siege is numbered by its pocket: the pocket's rows.
+			case EWikiKind.Pocket or EWikiKind.Siege:
 				values.Add(id);
 				columns = new[] { "pocket" };
 				break;

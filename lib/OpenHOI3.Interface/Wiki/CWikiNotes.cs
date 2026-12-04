@@ -59,8 +59,8 @@ public static class CWikiNotes
 		note.Article ? Article(note.Title) : CWikiAddress.Parse(note.Page) is { } page ? TalkOf(page) : CWikiAddress.Main;
 
 	/// <summary>
-	/// Why a name will not do for an article, or null where it will: empty, too long, holding a slash or a line break, or
-	/// another article's already, case aside - <paramref name="renaming"/> the article's own name, which it may keep.
+	/// Why a name will not do for an article, or null where it will: empty, too long, holding a slash or a line break, ending
+	/// in @ and a date, or another article's already, case aside - <paramref name="renaming"/> the article's own name, which it may keep.
 	/// </summary>
 	public static string? NameProblem(CWikiWords w, CPlayerNotes notes, string name, string? renaming = null)
 	{
@@ -76,6 +76,11 @@ public static class CWikiNotes
 		if (trimmed.IndexOfAny(new[] { '/', '\n', '\r', '\t' }) >= 0)
 		{
 			return w.Text("WIKI_NOTE_NAME_SLASH", "A name may not hold a slash.");
+		}
+		// "Diary@1940-05-10": an address would read the end as the day a page is shown as of (section 9), not as the name.
+		if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"@\d{4}-\d{1,2}-\d{1,2}$"))
+		{
+			return w.Text("WIKI_NOTE_NAME_DATED", "A name may not end in @ and a date, which an address reads as a past day.");
 		}
 		if (notes.Get(Key(Article(trimmed))) is not null && !string.Equals(trimmed, renaming, StringComparison.OrdinalIgnoreCase))
 		{

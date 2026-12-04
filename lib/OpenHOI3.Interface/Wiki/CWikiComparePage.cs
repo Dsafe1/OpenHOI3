@@ -10,7 +10,8 @@ namespace OpenHOI3.Interface.Wiki;
 /// <c>wiki://compare/1939-09-01/1940-09-01/country/GER</c>: its lines as an encyclopedia's difference between revisions
 /// shows them, side by side - a line the earlier page had and the later has not on red, one the later has that the
 /// earlier had not on green, a line of each part kept around them for its place - part by part, and how many of each.
-/// A later day not before today's is the page as it stands.
+/// A later day not before today's is the page as it stands, made by a past page's rules, so that what those leave out is
+/// left out of both sides and not counted as new.
 /// </summary>
 public static class CWikiComparePage
 {

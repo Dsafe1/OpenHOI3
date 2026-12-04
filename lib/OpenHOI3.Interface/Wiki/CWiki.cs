@@ -817,7 +817,7 @@ public sealed class CWiki
 
 	/// <summary>
 	/// A comparison's page (<see cref="CWikiComparePage"/>): the page made as of each of its days - the later, where not
-	/// before today's, as it stands - and set side by side.
+	/// before today's, as it stands by a past page's rules - and set side by side.
 	/// </summary>
 	private CWikiPage? ComparePage(CGameState state, CWikiAddress address, string player)
 	{
@@ -834,7 +834,19 @@ public sealed class CWiki
 				Make(making);
 				return making.Page;
 			}
-			if (Made(to) is not { } after || Made(from) is not { } before)
+			// Today's side made by a past page's rules, read at the hour now: what a past page leaves out - the figures read
+			// from the game as it stands, an order of battle, a commander's - is left out of both, not shown as new.
+			_todayAsPast = true;
+			CWikiPage? after;
+			try
+			{
+				after = Made(to);
+			}
+			finally
+			{
+				_todayAsPast = false;
+			}
+			if (after is null || Made(from) is not { } before)
 			{
 				return null;
 			}
@@ -858,7 +870,12 @@ public sealed class CWiki
 		CWikiAddress address = making.Address;
 		CWikiAddress present = address.Present;
 		long hour = CWikiAsOf.Hour(address.AsOfDay);
-		if (hour >= state.TotalHours || !CWikiAsOf.Kept(address.Kind))
+		if (_todayAsPast && hour >= state.TotalHours && CWikiAsOf.Kept(address.Kind))
+		{
+			// A comparison's today: the record cut at the hour now, a past page's rules.
+			hour = state.TotalHours;
+		}
+		else if (hour >= state.TotalHours || !CWikiAsOf.Kept(address.Kind))
 		{
 			bool kept = CWikiAsOf.Kept(address.Kind);
 			making.Built = present;
@@ -921,4 +938,7 @@ public sealed class CWiki
 		}
 		making.Page = page;
 	}
+
+	/// <summary>While a comparison makes its later side, today's: made by a past page's rules (<see cref="ComparePage"/>).</summary>
+	private bool _todayAsPast;
 }

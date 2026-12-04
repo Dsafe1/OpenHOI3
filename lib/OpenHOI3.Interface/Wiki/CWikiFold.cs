@@ -17,6 +17,9 @@ public sealed class CWikiFold
 
 	public List<CWikiBlock> Blocks { get; } = new();
 
-	/// <summary>The page its label names, where it has one: a year's fold, the year's page (<c>wiki://year/1940</c>).</summary>
-	public CWikiAddress? Link { get; init; }
+	/// <summary>
+	/// The page its label names, where it has one: a year's fold, the year's page (<c>wiki://year/1940</c>). Set again where a
+	/// past page's links are led to their own day (<see cref="CWikiAsOf.Date"/>).
+	/// </summary>
+	public CWikiAddress? Link { get; set; }
 }
