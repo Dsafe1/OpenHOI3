@@ -104,7 +104,8 @@ buttons, *Factions* among them; a paper's issues before and after; the stories' 
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
 and its save, with `OpenHOI3.Playthrough` for a mod's pages. Proposed so that a mod's wiki of the playthrough can be
 built and its shape found before anything is made smaller. Left: the pages themselves; whether a lobby rule turns it
-off; the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave; a save loaded and
+off; the moves kept as paths of neighbours (measured 71% smaller); pacts and what a peace gave - **done 2026-12-04**
+(`pact`, `war_goal`, `peace`, `exile`; left: a pact's terms and peace offers declined, `playthrough.md`, section 7); a save loaded and
 played on set beside the same game played straight through, its record compared - **done 2026-12-02** with the
 reload check's `between` (`savecheck.md`): the open hour is kept in the save, and the record reads the same after a
 load but for the games' own parting. Left from it: a unit's orphan mark, which no save holds, and whether the original's

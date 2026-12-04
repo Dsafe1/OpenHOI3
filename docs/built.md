@@ -333,7 +333,14 @@ history: `git show 257ed568:CLAUDE.md`.
   they stood, "Not recorded" where an older record does not know, and counting the firsts in the world from the levels
   kept - `wiki.md`, sections 4, 4.2 and 9 (`CWikiCapitals`); a country formed at a day's first hour by an event's answer
   starting from the next midnight's look, one annexed twice ending at the first, and a war's commanders flagged by
-  their own country - `wiki.md`, section 4, *A country's life* and *War*
+  their own country - `wiki.md`, section 4, *A country's life* and *War*; the record's pacts - every alliance,
+  non-aggression pact, guarantee, military access, embargo, influence, alignment, trade, lend-lease, technology shared
+  and leave to run a debt made or ended, at the hour's look, and those standing as it began with their own start
+  (`pact`, `CPlaythroughPacts`) - and what a war's end gave: each war goal enforced at a capitulation and what it did
+  (`war_goal`), each peace by who offered it (`peace`), each government gone into exile or home (`exile`) -
+  `playthrough.md`, sections 2 and 3; and the Wiki's telling of them: a country's foreign relations, a war's aftermath
+  with its goals and peace offers and its result's government in exile, its course with the pacts its outbreak broke, a
+  day's and a year's events and the papers' pact stories, a save from before saying "Not recorded" - `wiki.md`, section 4
 - The player's pages as the Wiki's own, 2026-12-04: the notes written in a small part of an encyclopedia's markup -
   headings, bold and italic, links to pages and to the player's articles, nested and numbered lists, tables, rules,
   categories of the player's own - read into the page model every page is drawn from (`CWikiText`), what cannot be read
