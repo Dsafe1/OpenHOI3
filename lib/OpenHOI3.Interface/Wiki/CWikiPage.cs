@@ -92,8 +92,8 @@ public sealed class CWikiPage
 
 	/// <summary>
 	/// The Trivia chapter, after the statistics: what a reader may enjoy and the encyclopedia does not lean on - rivalries,
-	/// streaks, box scores, a country's black and finest days - so that the page looks serious at first glance (the
-	/// user's word, 2026-12-04). Never the infobox's or the lead's; each section a subject, its rules in a note under it.
+	/// streaks, box scores, a country's black and finest days - so that the page looks serious at first glance.
+	/// Never the infobox's or the lead's; each section a subject, its rules in a note under it.
 	/// Any page may add to it, through <see cref="CWikiTrivia"/>. Drawn under its own heading, as the statistics are.
 	/// </summary>
 	public List<CWikiSection> Trivia { get; } = new();

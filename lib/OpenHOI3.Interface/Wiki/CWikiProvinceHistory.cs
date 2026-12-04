@@ -266,7 +266,7 @@ public static class CWikiProvinceHistory
 
 	/// <summary>
 	/// A line of a page's trivia: a bullet of the section "Notes" in its Trivia chapter (<see cref="CWikiTrivia"/>) - where
-	/// the lighter facts go, never in the lead or the infobox (the user's word, 2026-12-04).
+	/// the lighter facts go, never in the lead or the infobox, so that the page reads as an encyclopedia's.
 	/// </summary>
 	public static void Trivia(CWikiWords w, CWikiPage page, List<CWikiRun> line)
 	{

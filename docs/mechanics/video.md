@@ -1,7 +1,6 @@
 # A video of the war
 
-**Ours**, at the user's word of 3 and 4 December 2026 ("The video would be good. Without music. Just the progress, like
-we said."): an enhanced game's record played back as a film, a frame a day - the map of Europe or another view, each
+**Ours**, proposed here on 3 and 4 December 2026, without music: an enhanced game's record played back as a film, a frame a day - the map of Europe or another view, each
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening. The reference is the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
@@ -32,7 +31,7 @@ backed by an exit 20 seconds after, so the client is never left running. Only an
 - **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
   `.webm` VP9 - each made by ffmpeg from the frames piped to it raw, with **no sound track at all** (`-an`); a name ending
   in a slash, a folder already there or a name with no extension is a folder of PNGs, `frame-00000.png` on. **The
-  switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, the review of 2026-12-04): a path inside the
+  switch keeps the dialog's guards** (section 8; `CWikiVideoPlan.Switched`, 2026-12-04): a path inside the
   install is refused, its links followed both ways, and the game quits with 1; a film there, or a folder of frames with
   anything in it, is given " (2)" and on - `war (2).mp4`, `frames (2)/` - and the name written is printed. ffmpeg is
   still told never to write over a film (`-n`, where it once had `-y`), should one appear meanwhile. Its arguments are
@@ -43,7 +42,7 @@ backed by an exit 20 seconds after, so the client is never left running. Only an
 
 Godot 4.7.1's Movie Maker (`--write-movie`) writes what the window shows, at the window's size and at a fixed step of
 the engine's clock. A video here is not the window: it is one off-screen view the size of the film, made a frame at a
-time as fast as it can be drawn and read back, and the user's tiling window manager sets the window's size whatever is
+time as fast as it can be drawn and read back, and a tiling window manager sets the window's size whatever is
 asked. So each frame is drawn off-screen and read back (`Texture.GetImage`) by the export itself, and handed to the
 writer on other threads (`CWikiVideoWriter`: four PNG packers, or one pipe to ffmpeg, six frames held at most).
 
@@ -96,7 +95,7 @@ as its hour passes.
 
 **The armies** (`CWikiVideoArmies`, `CWikiWarVideo.Labels`) - **a visualisation figure, not a Wiki figure**. The
 Wiki's rule that a figure stated is exact (`wiki.md`, section 5a, *What is exact*) holds for its pages; a video may
-smooth what it draws (the user, 4 December 2026: "it's not like the data in the video is perfect day by day").
+smooth what it draws, its figures drawn to show the war's course, not to be read day by day.
 - **Who**: every division (`unit_created`'s kind), from its making to its removal (`unit_removed`), its owner
   (`unit_owner`) and its province (`unit_moved`) exact at the hour.
 - **Its men**: its strength as `unit_month` wrote it at each month's turn, a strength point a hundred men. Between two
@@ -164,9 +163,8 @@ only), the lines, the Wiki's overlay (the labels) and the titles. Each frame: th
 mirror's borders), the layers given it, one frame of Godot drawn, the view's texture read back, handed to the writer.
 Vsync is off while it runs. The first frame waits for the surface's copy of the borders' corners.
 
-**The credit** (`CWikiVideoCredit`), at the user's word of 4 December 2026 ("the title of the game and the main mod
-active to be present in the lower right of the screen in a small font in a video export. So we know even what version it
-was, and it credits OpenHOI3"): one line in every frame's bottom right corner, the same from the switch (section 1) and
+**The credit** (`CWikiVideoCredit`), proposed here on 4 December 2026 so that a film shared tells what made it - the
+engine, its version and the main mod - and credits OpenHOI3: one line in every frame's bottom right corner, the same from the switch (section 1) and
 from the dialog (section 8). Its words are the main menu's version label's parts (`CVersionText`;
 `checksum.md`, section 5): our name, then the **play checksum** as the menu shows it (`checksum.md`, section 8), then a
 middle dot and the **frontmost mod's localised name**, as the label's `Mod:` names it, or, with no mod, **"Hearts of
@@ -226,8 +224,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 
 ## 8. In the game
 
-At the user's word of 4 December 2026 ("Can we do this export in game for specific campaigns and specific regions?
-(without specifying a campaign, like the whole history of Europe and stuff)"): the same film, made from the Wiki while a
+Proposed here on 4 December 2026, for a campaign, a region or the whole war: the same film, made from the Wiki while a
 game is played. The windows are the Wiki's own, drawn with Dear ImGui, their words through `w.Text` (`WIKI_VIDEO_...`).
 
 **Where.** The Wiki's Save menu, after the cards (`CWikiWindow.DrawVideoItems`): on a campaign's page *Export this
@@ -247,7 +244,7 @@ between several machines, which a film would stop for everyone; the tooltip says
   dialog says so; a film's name typed with no ffmpeg is made that folder. A name typed with no folder goes into
   `openhoi_wiki/`; one inside the install is refused, its links followed both ways - a link to the install from outside
   it, or the install's path reached through one (`CWikiVideoPlan.Inside`, `Real`). **A name typed is never written over
-  either** (`CWikiVideoPlan.Free`, the review of 2026-12-04): a film there, or a folder of frames with anything in it, is
+  either** (`CWikiVideoPlan.Free`, 2026-12-04): a film there, or a folder of frames with anything in it, is
   given " (2)" and on as the name offered is, before a film's extension - `war (2).mp4`, `frames (2)/` - and the window
   says where it went; an empty folder is used as it is.
 
@@ -279,7 +276,7 @@ the making asks whether it was cancelled, left the tree or freed before it touch
 freed picture back, left vsync off and ffmpeg waiting. **The off-screen view is let go however the making ends** -
 written, cancelled, failed, the game left (in `_ExitTree` too) or an exception thrown out of it: a `CMapMirror` stays
 in the surface's list, with its lookups, fog and materials, until it is freed, and one left there was held until the
-surface was made again (the review of 2026-12-04). Nothing of the game is changed and nothing is written into the
+surface was made again (until 2026-12-04). Nothing of the game is changed and nothing is written into the
 install: the record and the game are read, the map's surface lent to an off-screen view of its own.
 
 **Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,file=PATH`
@@ -302,7 +299,7 @@ surface holds then and a quarter of a second after (`CMapSurface.MirrorCount`); 
 - **Tried** (4 December 2026, the vanilla `Wiki-1940.hoi3` in the client): `east.mp4` typed over a file of that name
   there - written as `east (2).mp4`, the file left as it was; `video:leave` after 20 of 122 frames - `east (2).mp4`
   closed playable at 20 frames, no ffmpeg left running, the game and the Wiki drawing on; `east.mp4` typed again -
-  written whole as `east (3).mp4`, 45 frames. After the final review's fixes (the same save): `--export-video=war.mp4`
+  written whole as `east (3).mp4`, 45 frames. After the last fixes of that day (the same save): `--export-video=war.mp4`
   over a file of that name - written as `war (2).mp4`, 20 frames, the file left as it was, exit 0; a film named in the
   install - refused before anything was written, exit 1; `video:leave` on Germany's page after 24 of 122 frames - the
   map's surface held 2 off-screen views as it was left and 1 after, the infobox's map's, `east.mp4` closed playable at

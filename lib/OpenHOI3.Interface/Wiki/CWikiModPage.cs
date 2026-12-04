@@ -265,7 +265,7 @@ public static class CWikiModPage
 			return;
 		}
 		// Those with a title, each a row; those with none - a mod's bookkeeping, keys and no words - one line under them, not a
-		// row of keys each (the user's word, 2026-12-04).
+		// row of keys each, which would read as a dump of the mod's script.
 		var table = new CWikiTable { Sortable = true, Cap = Cap };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DECISION", "Decision"), false), (w.Text("WIKI_COL_TAKEN", "Taken"), true) });
 		int untitled = 0;

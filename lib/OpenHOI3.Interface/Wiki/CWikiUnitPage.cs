@@ -1575,7 +1575,7 @@ public static class CWikiUnitPage
 	/// the record keeps for those since 2026-12-03; a land battle's is its "Inflicted"), told only where exact: air strength
 	/// shot down where all the fire could hit was aircraft (<see cref="AtAircraft"/>), men where it was troops
 	/// (<see cref="AtTroops"/>), and the different ships it hit (<c>ship_hit</c>) - never a share of a fight's damage
-	/// guessed by kind (the user, 2026-12-04). A narrow table by fight: its battles, the ships hit where any, its damage in
+	/// guessed by kind, which would be a figure no rule makes. A narrow table by fight: its battles, the ships hit where any, its damage in
 	/// points of strength whatever it hit, and its own losses, with a total row; the infobox's "Shot down" where exact.
 	/// </summary>
 	public static void DamageDealt(CWikiRecord r, CWikiPage page, int id, EUnitKind kind)

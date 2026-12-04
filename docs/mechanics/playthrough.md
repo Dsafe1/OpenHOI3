@@ -502,8 +502,8 @@ every read of the game (`modwindows.md`):
     and fuel lying; 345 boardings and 344 gettings off, five of them landings on an enemy's ground. Written again the
     same, word for word. The 1938 save of the build before read on this one: every table read, `unit_month`'s months
     nought in the two new columns, and written again longer by them.
-- **Ships hit** (`ship_hit`, 2026-12-04). The Wiki counts different ships from its rows, never a sum: the user's word,
-  "we'd rather remove numbers than show wrong ones". `tests/OpenHOI3.Tests/Sim/PlaythroughShipsHitTests.cs`: a ship told once in a battle however often hit, aircraft not
+- **Ships hit** (`ship_hit`, 2026-12-04). The Wiki counts different ships from its rows, never a sum: a figure is
+  exact for what it claims, or it is left out. `tests/OpenHOI3.Tests/Sim/PlaythroughShipsHitTests.cs`: a ship told once in a battle however often hit, aircraft not
   at all; a naval battle and a port strike each saved half fought - the ship hit before the save hit again after, and
   another - told as without the load, row for row, the save written again the same. BlackICE (`"mod=BlackICE GitHub"`)
   to 1 July 1937 with `hash`: 546 of 546 midnights the same as with `noplaythrough`, and as on the build of 3 December

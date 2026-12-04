@@ -15,7 +15,7 @@ using OpenHOI3.Sim.Wars;
 namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
-/// The second QA pass on the Wiki's words (<c>docs/mechanics/wiki.md</c>): a war's commanders of the air apart from those
+/// The second pass on the Wiki's words (<c>docs/mechanics/wiki.md</c>): a war's commanders of the air apart from those
 /// of the army and navy; a career that does not start every sentence with the name; a ship's type as the game words it;
 /// a streak told in the Trivia chapter.
 /// </summary>

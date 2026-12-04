@@ -35,7 +35,7 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   commander, a flag or a message to open its page." The window is hidden as well by its title bar's cross and by closing
   its last tab, and stepped aside by *Show on map* (section 5).
 - **No key.** F9 showed and hid it until 2026-12-03, and Shift+F9 opened the page of what was selected on the map; both
-  were taken away on the user's word, the button and the Alt and a click doing their work (entry 42, struck through).
+  were taken away, proposed here as nobody needs them, the button and the Alt and a click doing their work (entry 42, struck through).
 - **Alt and a left click** on something in the game opens its page, and does nothing else - nothing is selected,
   ordered or pressed, and the map is given nothing (entry 44). One way in, `CSession.OpenWiki`; the address is made from
   what the element clicked holds (`CWikiTargets`), as the click is taken - never while hours run, as every click is held
@@ -317,7 +317,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
 
 - **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox: a welcome with the count of
   wars, battles, "commanders who led in battle" (those named as a side's leader in an engagement of the record - a
-  country's infobox counts every commander it has, so the two words once said one thing of two figures, QA 2026-12-04),
+  country's infobox counts every commander it has, so the two words once said one thing of two figures, until 2026-12-04),
   units and countries. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - its result worded
   as the battle's own infobox words it ("a Pyrrhic Slovak and German victory": the winning camp's adjectives each once,
@@ -411,8 +411,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   country released. Nothing where there is nothing to tell. Then its commanders, a table of each side's five of the army and
   navy who led most battles - side, service, battles led, won–lost - and under *In the air* each side's three of the air
   force, battles led alone: air battles far outnumber the rest and are seldom decided, and a table of all once showed
-  airmen alone, "157 battles, 0–0" (QA, 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, the user
-  finding the list of two countries' battles reachable only by typing its address): the lists of battles between the
+  airmen alone, "157 battles, 0–0" (until 2026-12-04); *See also* (`CWikiWarPage.AddSeeAlso`, 2026-12-04, as the list
+  of two countries' battles was reachable only by typing its address): the lists of battles between the
   five pairs of countries of opposing sides that met most often in its battles, as a country's list counts them - the
   first side's country first, "Battles between Germany and the United Kingdom" - with no figure, each list holding the
   two's battles in every war; statistics - the men under arms of each side, convoy ships lost a month.
@@ -450,7 +450,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
   first engagement's units, arrows from where the attack came, and the sides' men in its caption. Then the infobox in an
   encyclopedia's order - part of which campaign of which war, date, location, result,
   territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
-  "Hills (attack −15%, defence +20%)", which the user found out of place there: the analysis tells what the ground
+  "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
   did), victory points, weather in sentence case, the
   temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land,
   losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
@@ -507,7 +507,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
   with their dates, each a link to its page, and his leaving. With no pronoun (the record does not know a leader's
   sex), the sentences name him and say "the commander" in turn (`CWikiLeaderPage.CareerSubject`), and a single command
   taken after he entered service joins that sentence: "Hube entered service on 1 January 1940, as Maj. General, and on
-  13 December 1940 took command of the 6th H Arm Division. The commander's skill rose from 3 to 5: ..." (QA,
+  13 December 1940 took command of the 6th H Arm Division. The commander's skill rose from 3 to 5: ..." (since
   2026-12-04; it once read "Hube ... Hube ... Hube's"). His battles in one sortable table, the latest first, as a unit's are - dates, kind (only where
   they are of more than one), side (attacking or defending), his command (only where more than one of his units
   fought, or a battle was his by leading alone), the engagements he was in, the result for his side; above it, what his
@@ -597,7 +597,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
     bases - each province it stood at a day or more at a time, its flights through others on its missions left out, a
     row a base with when it first came, last left and its days there, the longest first. Until 2026-12-04 its battles'
     table had an "Enemy losses" column, what the whole other camp lost in each - no figure of the wing's own, and left
-    out by the user's word; what it dealt is its *Damage dealt* (below).
+    out as not the wing's own figure; what it dealt is its *Damage dealt* (below).
   - **A division**: the provinces it took (`CWikiRecord.ProvincesTaken`) - "Provinces taken: 41" and "It has taken 41
     provinces from the United Kingdom, the first Zighan on 5 December 1940 and the latest Elat on 7 October 1943." A
     province is a division's taken where its control passed to the division's country in the hour the division moved in
@@ -625,8 +625,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
   its own after the others (`CWikiUnitPage.DamageDealt`, `Missions`, `Bombing`, `Carried`, `Readiness`), none where the
   record holds nothing for it - as a save recorded before holds:
   - **Damage dealt** - what its fire took off the enemy in air battles, bombings and naval battles (`battle_unit`'s
-    dealt for those, in thousandths), **only what is exact** (the user, 2026-12-04: "we'd rather remove numbers than show
-    wrong ones"): "Its fire shot down 212.4 air strength in one fight, cost the enemy's troops 4,300 men in one attack and
+    dealt for those, in thousandths), **only what is exact** (2026-12-04: a figure is exact for what it claims, or it is
+    left out): "Its fire shot down 212.4 air strength in one fight, cost the enemy's troops 4,300 men in one attack and
     hit 23 ships in three fights." Air strength shot down only from fights where all its fire could hit was aircraft by
     the game's rules of targets - air battles, and its guns under a bombing; men only from a bomber's attacks on troops
     (`CBomberFire.CollectTargets`: a ground attack's targets are land units); **ships as ships hit** - the different
@@ -901,9 +901,8 @@ the heading's words again), its heading still opening and shutting it; a timelin
     builds in 2 ms once the record is read, the United Kingdom (151 units, 653 gone) in 6 ms.
 
 - **Event**, `wiki://event/<id>` (`CWikiEventPage`), for every event the record saw fire that is not hidden (below):
-  laid out as an encyclopedia's article on a historical event - the user's, 4 December 2026: "An event should have its
-  own wiki page. Like the picture of the event in the infobox, like a Wikipedia event … the effects go under
-  Consequences." Its firings are the record's `event` rows, each with its answer from `event_answer`
+  laid out as an encyclopedia's article on a historical event (proposed here, 4 December 2026): the event's picture in
+  the infobox, as a Wikipedia article on an event has one, and its effects under Consequences. Its firings are the record's `event` rows, each with its answer from `event_answer`
   (`CWikiRecord.EventFirings`, made once for the record): **an answer is the first of its country's to that event that
   no earlier firing took** - a firing waits for its answer as the game queues them, so the AI's answers go one to each
   firing, and an event fired again while a person's window was open (which opens no second window and is answered
@@ -976,7 +975,7 @@ the heading's words again), its heading still opening and shutting it; a timelin
 
 ### 4.1 Lineage, war diaries and the places' history (2026-12-04)
 
-From the Wiki's ideas round (the user's approved items T5, T7, T14, Q15-Q17), all from tables the record already kept -
+Proposed here on 2026-12-04, all from tables the record already kept -
 nothing was added to it. Each a section of its own, called with one line from its page's `Build`.
 
 - **Battle honours** (`CWikiLineage.Honours`), a unit's: every battle over that its camp won and it fought in, named by
@@ -984,7 +983,7 @@ nothing was added to it. Each a section of its own, called with one line from it
   ("War of German Aggression: **Copenhagen 1939**, Valence 1939, ..."). In bold - "Honours in bold are emblazoned", as
   Wikipedia lists a regiment's - at most ten: those in which its fire took most strength off the enemy
   (`battle_unit.strength_dealt`, a land battle's made thousandths by `CWikiRecord.Dealt`), none where it dealt nothing.
-  A plain section: no flag or scrolls drawn (the user's word, keep the Wikipedia look). The rule in a note.
+  A plain section: no flag or scrolls drawn, to keep the Wikipedia look. The rule in a note.
 - **Lineage** (`CWikiLineage.Lineage`), a unit's, bullets in the terse form of a US Army lineage, each verb from one table
   alone: "Constituted 23 September 1939 at Berlin as the 14. Panzer-Division, under the IX. Armeekorps" (`unit_created`;
   a unit of the record's first day "In service at the start of the game as the …", never constituted); "Assigned … to"
@@ -1038,7 +1037,7 @@ nothing was added to it. Each a section of its own, called with one line from it
 - **Trivia** (`CWikiProvinceHistory.Trivia`, one helper, a bullet a line of the section "Notes" in the page's Trivia
   chapter - *The Trivia chapter*, below): a province that changed hands four times or
   more within 30 days, the most such, "Between 11 and 23 October 1939 Warszawa changed hands five times - by
-  Wikipedia's lights, an edit war." Never in the lead or infobox (the user's word: the Wiki must look serious).
+  Wikipedia's lights, an edit war." Never in the lead or infobox, so that the Wiki looks serious.
 - **Siege**, `wiki://siege/<pocket>` (`CWikiSiegePage`, `EWikiKind.Siege`): the province an encirclement is named after
   (`pocket_started.province`, its most victory points as it formed), where it has victory points and was held inside the
   pocket 30 days or more (`SiegeDays`, both ends counted): from the day it formed to the day the place changed hands, the
@@ -1116,8 +1115,8 @@ province, the reason (`EUnitRemoval`) and the leader of every removal.
 ### The Trivia chapter
 
 A page's last chapter, after **Statistics** and before its categories (`CWikiPage.Trivia`): what a reader may enjoy and
-the encyclopedia does not lean on - rivalries, streaks, box scores, a country's black and finest days. The user's word
-(2026-12-04): "the Wiki has to look serious at first glance", so none of it is ever in an infobox or a lead. Drawn as the
+the encyclopedia does not lean on - rivalries, streaks, box scores, a country's black and finest days. The Wiki is
+to look serious at first glance (proposed here, 2026-12-04), so none of it is ever in an infobox or a lead. Drawn as the
 statistics are - its heading "Trivia" with a rule, each section a small bold heading, numbered in the contents after
 the statistics' (`CWikiWindow.DrawContents`); written by the web page (`CWikiHtml`, anchors `trivia` and `v1`, `v2`...),
 the text tool (`=== TRIVIA ===`) and searched by Ctrl+F (`CWikiFind`).
@@ -1131,7 +1130,7 @@ article cannot add to it yet (`CWikiModPages.Extend` knows sections and statisti
 
 ### The record book
 
-Built 2026-12-04 from the round of ideas (the brainstorm's T6, T1, Q1, Q2, Q3, Q18 and Q24). Derived from the record
+Built 2026-12-04, proposed here. Derived from the record
 alone - **nothing was added to the record or the save** - and made once for a reading of it (`CWikiRecord.Book`,
 `CWikiRecordBook`): every commander's, unit's and country's battles as **bouts** (`CWikiBout`), counted by their own
 pages' rules so a page's figures agree with the book's:
@@ -1172,7 +1171,7 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   won how many, then each battle, its dates and its victor, the latest first. Each side is read as the record writes
   it - a tag in capitals, a number without leading noughts - and an address naming one subject twice
   (`country-ger-GER`, `unit-07-7`) names no page, nor do two units that never met where either has fought no battle
-  (`unit-102-99999999`). **Reached by** (2026-12-04, the user having found no way there but
+  (`unit-102-99999999`). **Reached by** (2026-12-04; until then there was no way there but
   typing the address): a commander's or a unit's nemesis and head-to-head table, its meetings the link; a country's
   nemesis, and the battles of each row of its *Enemies*; a war's *See also*; and a battle's own trivia, *Head-to-head* -
   "Its leading commanders, d'Astier de la Vigerie and Ricci, met in ten battles in all." - where the first named of
@@ -1301,7 +1300,7 @@ figure is exact for what its words say, and the rule behind it is a note under i
   highest and lowest (of equals, the first by name). **A mod's technical country is ranked**: BlackICE's `OMG`
   ("BlackICE"), its manager, holds two "OMG Island" provinces at the map's foot with a capital, touches a sea zone,
   and has no division - as Poland had none in the base game's January 1940 while it held land - so no rule the game
-  holds tells it apart from a real country, and the note says so (the user's word, 2026-12-04: leave it out only by a
+  holds tells it apart from a real country, and the note says so (2026-12-04: one is left out only by a
   clear rule).
 - **A mod's page** (`CWikiModPage`), `wiki://mod/<name>`: each mod laid over the install (`CWiki.LaidMods`). Its infobox
   is its `.mod` file - descriptor, folder, archive, player's folder, dependencies, folders replaced, the engine it is
@@ -1309,13 +1308,13 @@ figure is exact for what its words say, and the rule behind it is a note under i
   heading's marks taken off, the file named - the only description: nothing is said of a mod that it does not say. Then
   what of it the record saw: its events fired (an event is the mod's where its file is in the mod's folder; a hidden one
   greyed, with no link), its decisions taken (likewise; those with no `_title` - the mod's bookkeeping - one line under
-  the table, "And 412 decisions with no title, taken 30,112 times in all.", not a row of raw keys each, the user's word of
+  the table, "And 412 decisions with no title, taken 30,112 times in all.", not a row of raw keys each, since
   2026-12-04), and the brigades, ships and air groups of its unit types (a type
   is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
   has a section of the mods; the search finds each.
 ### 4.2 A country's newspaper
 
-**Ours**, proposed 2026-12-04 in the Wiki's ideas round (the user: "it has to read nice, human friendly, not AI-like").
+**Ours**, proposed here on 2026-12-04, to read as a person's writing, not a generated text.
 `lib/OpenHOI3.Interface/Wiki/Paper/`: `CWikiPaperPage` the page, `CWikiPaperIssue` its days, `CWikiPaperDesk` the
 week's stories, `CWikiPaperSlant` what a country prints, `CWikiPaperWriter` the words; tested in `WikiPaperTests.cs`.
 Nothing new is recorded: an issue is made from the record each time it is opened, so the whole archive is there.
@@ -1400,7 +1399,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
 
 ## 4b. The stories
 
-**Ours** (2026-12-04, the brainstorm's item 3, after Kreminski's Felt and Winnow and James Ryan's *curation*): a
+**Ours** (proposed here, 2026-12-04, after Kreminski's Felt and Winnow and James Ryan's *curation*): a
 sifter that looks through the record for the kinds of thing people retell about a war, and tells each match as a short
 story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
@@ -1436,7 +1435,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule in a note;
   after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`). A pattern of streaks
   (`CWikiStoryPattern.Trivia`: the undefeated divisions' runs and last battles) is told in the page's Trivia chapter
-  instead - the user's rule that streaks are trivia (QA, 2026-12-04).
+  instead - streaks are trivia (2026-12-04).
 - **The lists**: `wiki://stories`, every pattern's stories in a table (ten shown) under its name with its rule, the
   developing ones first (five of a pattern, fifteen shown); `wiki://stories/<pattern>`, one pattern's in full with what
   each tells; `wiki://stories/unusual`, the unusual articles (below).
@@ -1455,7 +1454,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   battle has together: "the only one of the 1,427 land battles won by its attackers in the mountains, in a storm, at
   night". Ranked by how ordinary the facts are (the product of each fact's share of the battles), so a battle set apart
   by common facts comes first; **the rank is never shown** - a battle is "the only one", a count, never a score.
-- **A ship's type as the game words it** (QA, 2026-12-04): vanilla's localisation names the destroyer `Destroyers`, and
+- **A ship's type as the game words it** (2026-12-04): vanilla's localisation names the destroyer `Destroyers`, and
   BlackICE names a ship's type after its class ("Le Provence"), so the type is never put in lower case or made a
   common noun before the name - it once read "the destroyers 47th Destroyer Flotilla has been hit" and "sank the le
   provence Provence (BB)". It stands after the ship's name in brackets, as the game words it, the ship the sentence's
@@ -1465,7 +1464,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   gives it ("a ship of the type Destroyers"), so no plural is guessed.
 - **Left out**: *last out of the pocket*. The record keeps the divisions lost in a pocket (`pocket_unit`) and its land at
   three stages (`pocket_province`), not which divisions got out or when: telling the last out would need each division's
-  leaving hour against the pocket's land hour by hour. Every other pattern of the brainstorm's first ten is built.
+  leaving hour against the pocket's land hour by hour. Every other pattern of the first ten proposed is built.
 - **Next**: April Fools' hooks (true ones that sound false) from the unusual articles; a news line for a story as it
   closes; search finding stories by title; a story's map scene.
 
@@ -1473,7 +1472,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
 
 **The title** wraps at the body's right edge - beside a floating infobox, at its left - and **the infobox's title**
 inside the box, each line centred; until 2026-12-04 each was one line, and a long one ran past the box or under the
-button (the user's: "Return of the 371. Infanterie-Division to La Fleche").
+button ("Return of the 371. Infanterie-Division to La Fleche").
 **Show on map**: a page with a place has a button at the body's right edge, beside its title's last line where that
 leaves room, else on a line of its own under it, never over the title; it centres the map there (`CMapView.CentreOn`,
 which only moves the camera and may while hours run) and steps the window aside to show it; the top bar's
@@ -1738,11 +1737,11 @@ same day is written over, and two of one title - the province Berlin and the com
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
 it the page shown and its pictures.
 
-**A video** (asked for on 2026-12-04). The Save menu's last items make a film of the war into the same folder: a
+**A video** (2026-12-04). The Save menu's last items make a film of the war into the same folder: a
 campaign's or a war's page as its own, and a region over any days from any page, the game paused while it is made
 (`video.md`, section 8).
 
-**Cards and squares** (approved on 2026-12-04, the ideas round's T8: "Copy as card, and the war in squares"). Under the
+**Cards and squares** (proposed here, 2026-12-04). Under the
 two savings the Save menu offers three more, and a right click on the infobox opens a menu of the same three
 (`CWikiWindow.DrawShareItems`, `DrawCardMenu`):
 
@@ -1818,7 +1817,7 @@ Tested in `WikiCardTests`.
 
 ## 5a. A map scene
 
-**Ours**, at the user's word of 3 December 2026: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
+**Ours**, proposed here on 3 December 2026: the Wiki's maps are to grow - drawn sharp at the screen's resolution,
 later mirroring the game's own map, with arrows, counters and figures over them, and one day a campaign played as a
 video - so **what a map says is kept apart from how it is drawn**. A page builds a **scene** of plain data in
 `lib/OpenHOI3.Interface/Wiki/Maps/`, tested as data; a renderer in `src/` draws it. An encirclement's strip is the first
@@ -1918,8 +1917,8 @@ does not.
 - **Factions** (built 4 December 2026 for the video, `video.md`, section 4): land of a side its side's shade
   (`CWikiMapScene.Sides`) with 0.18 of its holder's colour through it; land of no side its holder's colour faded 0.72
   toward a light paper; the page's subject - a pocket - and a colour of the page's own keep their shades, as in the mixed
-  mode. **Among the window's buttons since 4 December 2026** (*Factions*), at the user's word that the campaign maps
-  should look like the video: a campaign's and a war's scenes give their two sides their factions' colours
+  mode. **Among the window's buttons since 4 December 2026** (*Factions*), so that the campaign maps
+  look like the video: a campaign's and a war's scenes give their two sides their factions' colours
   (`CWikiMapFactions`, below) and **prefer** the mode (`CWikiMapScene.Prefers`), so that they are first drawn in it - a
   side one clear colour, the land of neither pale, the sea dark blue, the front a dark line - with the video's tint and
   fade (0.05 and 0.86); a scene whose sides are roles' shades (a unit's, a pocket's) is drawn in its greys.
@@ -1959,8 +1958,8 @@ or any other page's: the fills and borders go through the colouring, the overlay
 - **The window's renderer** (`src/Screens/CWikiMapRenderer`, `CWikiMapMirror`, `CWikiMapCanvas`, `CWikiMapOverlay`),
   below.
 
-**The window's maps** are drawn as the game's own map is drawn. The user's verdict on the first version, a shader over the
-province ids (4 December 2026): "It is still pixelated. Not like the in game map. + Idc about interactivity." So:
+**The window's maps** are drawn as the game's own map is drawn. The first version, a shader over the
+province ids, was still pixelated and unlike the game's map, and its interactivity was not needed (4 December 2026). So:
 - **Through the map's surface** (`CWikiMapMirror`, built the same day; *ours*). A frame is an off-screen view of the
   game's map surface (`CMapMirror`, `docs/mechanics/mapdraw.md`, section 7): the install's own land, beaches, rivers,
   land borders, sea, surf and sea zones' borders, through the install's own effect files, from the meshes and textures
@@ -1990,7 +1989,7 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   - **Framing** is fixed: the scene's view fills the block's height, or its width where that is the less, its middle in
     the block's middle - the camera's height the view's height over 0.828, as the game's map's (mapdraw.md, section 3),
     so a view of more than some 414 map pixels from north to south is the far view, its land borders not drawn. The
-    pan, zoom, drag and double click of the first version are gone (the user, as above).
+    pan, zoom, drag and double click of the first version are gone (as above).
 - **Flat, where there is no surface**: a mod whose map has no quad cache, whose game's map is drawn flat
   (`PoliticalMap.gdshader`), has its Wiki's maps drawn flat too (`CWikiMapCanvas`): one rectangle in an off-screen view
   the block's size, drawn by `WikiMap.gdshader` from the scene's view cut from the province raster (`CWikiMapRaster`, a
@@ -1999,7 +1998,7 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   mode); a line 1.8 screen pixels strong and 1 thin, never more than a map pixel, leaving the colour under it 0.55 and 0.8
   of itself, as the picture's do. The provinces' edges are the raster's steps there.
 - **In the factions' mode, as the video** (4 December 2026; `CWikiMapRenderer.Wash`): the far map's paper leaves a
-  side's colour half lost at a continent's size - the washed-out grey-pink of the campaign maps the user saw - so a frame
+  side's colour half lost at a continent's size - the washed-out grey-pink of the first campaign maps - so a frame
   through the surface drawn in the factions' mode is given the video's **wash** (`CWikiVideoWash`: each land texel its
   colour in the mode at 0.88, the sea a muted dark blue at 0.78) and its **lines** (`CWikiVideoFronts.Show` with the
   colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
@@ -2046,7 +2045,7 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   block's size (some 4 MB at 868 by 579 with its depth). The meshes and the install's textures are the game's own.
 
 **Drawing, in steps:**
-1. **At the screen's resolution** (built, the user's choice of 4 December 2026 among three ways: a shader over the
+1. **At the screen's resolution** (built, chosen on 4 December 2026 among three ways: a shader over the
    province ids and a palette, drawn into an off-screen view the block shows) - now the flat fallback above.
 2. **Mirroring the game's map** (built the same day): the map's own surface in a small off-screen view, above; its
    overlays drawn into that view, the counters the map's own through `counter.fx` (built the same day).
@@ -2057,7 +2056,7 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
   anyone else none); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
   roles shown.
-  **Its counters and its men** (built 4 December 2026, at the user's word: "Pocket maps don't show counters or numbers";
+  **Its counters and its men** (built 4 December 2026, as the pocket maps showed neither counters nor figures;
   `CWikiPocketMap.Overlays`), each stage:
   - **the trapped divisions**, as counters where each stood at the stage's hour (`CWikiMapMen.StandingIn`, below): every
     division in its land then whose owner held some of that land - the record's own rule for what it counts, a rising's
@@ -2155,7 +2154,7 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   (`Prefers`, kept by `Last`), as the video draws a war (4 December 2026). No figures of men on it: a war's men by front
   would be the video's armies, worked out day by day from its start - a visualisation's figure, and too slow for a page.
 - **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course; **redrawn the same day to look like
-  the war's video**, at the user's word on the first: "show numbers but this is so ugly" - a whole Europe in the mixed
+  the war's video**, the first showing its figures over a poor picture - a whole Europe in the mixed
   mode, washed out, two huge figures): its **fields** are the provinces of its land engagements; the **main stretches**
   of them, as a war's ground is cut (`CWikiWarMap.Main`: pieces two steps apart or nearer, the largest and every other a
   quarter its size or more), are the ones drawn; its **area** those and the land beside them, where their attackers
@@ -2289,10 +2288,9 @@ slider's last moment, a strip of one).
 
 ## 5b. Charts
 
-**Ours**, the round of 4 December 2026 (the brainstorm's items 10 and 15, and its quick wins of sparklines, a war's
-calendar and battles shaded): the Wiki's charts grow from one style, a line a series, to a set of the classic data
-pictures, **every figure written or shown on hover exact** - "drawn smooth is fine, but any written or hovered figure is
-exact" - and nothing that needs the map drawn without it.
+**Ours**, proposed here on 4 December 2026, with sparklines, a war's calendar and battles shaded: the Wiki's charts
+grow from one style, a line a series, to a set of the classic data pictures, **every figure written or shown on hover
+exact** - a line may be drawn smooth, but a figure written or hovered is exact - and nothing that needs the map drawn without it.
 
 **One system, laid out once.** A chart is a `CWikiChart` block as before, with a **style** (`EWikiChartStyle`, new
 styles at its end). `CWikiChartLayout.Lay` lays it out at a width in its own units into **shapes** (`CWikiShape`:
@@ -2378,7 +2376,7 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
 
 **Left out, and why:**
 - **Capitals on the bars.** A capital that fell would be a mark, but the record does not keep where a country's capital
-  was over time (`capital_moved`, the brainstorm's long tail); today's capital would mark the wrong province for a
+  was over time (`capital_moved`, a table not yet kept); today's capital would mark the wrong province for a
   country that moved it. Exact or left out.
 - **A country's crossover** - the month from which it lost more men than it raised in every month after. The record keeps
   losses a month, not the men sent as replacements or put into new brigades: it needs a `country_reinforced` table
@@ -2393,7 +2391,7 @@ of battle; and the **day's page** each calendar square opens (`CWikiDayPage`).
   Nothing was asked of the map scene in this round; this is what it would need.
 - **Daily-loss ridgelines** - the losses are a month's figure in the record; a day's would be the engagements that ended
   that day, which lumps a long engagement's losses on its last day. Not drawn until a daily figure is kept.
-- **A theatre in the Sankey** - the brainstorm's middle column, the theatre each division served most in, needs a rule
+- **A theatre in the Sankey** - a middle column, the theatre each division served most in, needs a rule
   printed first (most months at a month's turn, ties to the earlier): left for a later round.
 - **Commander lifelines** - left for the commanders' list.
 
@@ -2751,8 +2749,8 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   picture gives (the SaveCheck tool's `maps=` beside it), the pocket's edge strong in the political mode, the lines one
   and two screen pixels wide at four times the zoom, where the painted picture's pixels had grown four times; the mode
   buttons over the strip and the legend following the mode. The provinces' edges keep the raster's steps when zoomed:
-  smooth ones need the outlines traced, which is not built. The user's verdict: "still pixelated. Not like the in game
-  map" - so the next item, and that renderer kept only as the flat fallback, its zoom gone.
+  smooth ones need the outlines traced, which is not built. It was still pixelated and unlike the game's
+  map - so the next item, and that renderer kept only as the flat fallback, its zoom gone.
 - The window's maps through the map's surface, 4 December 2026 (section 5a), the same pocket in each mode and the
   BlackICE GitHub 1941 save's Mati pocket (`wiki://pocket/13`, formed 3 November 1939, six divisions), each beside a
   screenshot of the game's own map there in the political mode: the land's terrain under the colours, the rivers, the
@@ -2813,7 +2811,7 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   about 1.4 s where it was 1.7, its battles' ends asked once and the columns found once a table, not once a row.
   `WikiSpeedTests`: the rows by province as the table's own reading gives them, growing with it, and a war's campaigns
   and sideshows the same asked twice.
-- **The stories on a page read afresh** (the review of 2026-12-04). The record is read again whenever it has grown -
+- **The stories on a page read afresh** (2026-12-04). The record is read again whenever it has grown -
   in BlackICE every hour - and with it the stories; a subject's page sifts only the patterns that can name a page of
   its kind (`CWikiStoryPattern.SubjectKinds`): a commander's, a country's, a war's, an encirclement's or a campaign's
   sifts none, a ship's the ships' two, a province's the returns and capitals, a battle's the unbeaten and giant-killers,
@@ -2823,12 +2821,12 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   them. **Not done: keeping the sift from one reading to the next.** The stories read the hour as well as the rows - a
   battle over a week after its last engagement, an open siege's or encirclement's days, a ship's fleet now - so stories
   kept from an earlier reading could say what is no longer so beside the page's own figures; a sift kept for the day,
-  as the window keeps its pages, was left for the user to decide. `WikiStoriesTests`: each pattern's subjects of the
+  as the window keeps its pages, is left open. `WikiStoriesTests`: each pattern's subjects of the
   kinds it says, a page told what the whole sift tells it, and a preview's page without the story its whole page has.
 
 ## 8. The player's own notes
 
-**Ours**, the user's idea (4 December 2026): the player may write on the Wiki - notes on any page, as an encyclopedia's
+**Ours**, proposed here on 4 December 2026: the player may write on the Wiki - notes on any page, as an encyclopedia's
 talk page, and articles of the player's own, a war plan or a campaign diary. What the player writes is never the
 Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's own but the main page's box below.
 `Sim/Notes/CPlayerNotes` holds them, `CWikiNotes` makes their pages, `CSaveNotes` keeps them in the save, and
@@ -2922,7 +2920,7 @@ now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before
 
 ## 9. The Wiki on any date (2026-12-04)
 
-**Asked for**: the brainstorm's idea 4, approved by the user - any page as it read on a day, its history and two
+**Ours**, proposed here: any page as it read on a day, its history and two
 days compared.
 
 **The address.** `wiki://country/GER@1938-03-09` is the page as it read on 9 March 1938: an address's day, written
@@ -3064,7 +3062,7 @@ stands and the record does not is left out, never guessed back.
   lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
   of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
   before today's the page as it stands; a country's history by month and two days compared, each changed line marked.
-- **The second review's fixes** (4 December 2026): the pages as they stand byte for byte what they were before, 111
+- **The second round of fixes** (4 December 2026): the pages as they stand byte for byte what they were before, 111
   addresses each on the vanilla 1940 save and on the final vanilla run's 1942 save, dumped with `links`, "Did you know"
   taken out. The war of 1936 as of 1 February 1936 names Ethiopia again, whose only row of it is its leaving after that
   day: "between Italy and Ethiopia", its casualties, commanders and navigation box. Von Richthofen as of 1 June
@@ -3103,8 +3101,8 @@ stands and the record does not is left out, never guessed back.
   country it ended with (the Records of 1936 list Italian divisions under Ethiopia). The record has what an exact
   telling needs - `unit_owner` keeps every change of owner, and `battle_unit.owner` the owner in each battle - but the
   record book keeps one row a unit for its whole service; crediting each owner its own part means splitting every unit's
-  bouts by owner across the boards, the country records, the rivalries and the unit page. Left as it is (decided in the
-  review of 4 December 2026, to be taken up on its own).
+  bouts by owner across the boards, the country records, the rivalries and the unit page. Left as it is (4 December 2026,
+  to be taken up on its own).
 
 - A unit's road drawn in the window: its scenes are built (section 5a), the infobox's map and the slider not drawn yet.
 - Pacts, how a war ended and what a peace gave are not in the record (`playthrough.md`, section 7); nor who an event

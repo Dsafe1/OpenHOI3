@@ -383,7 +383,7 @@ public class WikiUnitPageTests
 		Assert.Contains("by I./JG 1 of the 9th CAS Air wing.", Says(exmouth.Lead));
 		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "6"), exmouth.Lead.Single(r => r.Text == "9th CAS Air wing").Link);
 		Assert.Equal(new[] { "Berlin", "Wilhelmshaven" }, Column(Table(page, "Bases"), 0));
-		// No column of what the whole other side lost: not this wing's figure (the user, 2026-12-04).
+		// No column of what the whole other side lost: not this wing's figure.
 		Assert.DoesNotContain(Table(page, "Battles").Columns, c => c.Header == "Enemy losses");
 		// A wing's losses on its attacks are not air attacks on it.
 		Assert.Equal("on its air attacks", new CWikiRecord(state, new CWikiWords(Localise)).UnitCausePhrase(ELossCause.Bombing, EUnitKind.Air));

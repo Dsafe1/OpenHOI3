@@ -47,7 +47,7 @@ public sealed class CWikiMaking
 
 	/// <summary>
 	/// Whether it is made only for a link's preview, which shows its kind, picture and lead: the stories told on its
-	/// subject's page are not sifted for it (the review of 2026-12-04), and the page is not to be shown in a tab.
+	/// subject's page are not sifted for it, and the page is not to be shown in a tab.
 	/// </summary>
 	public bool Preview { get; set; }
 }

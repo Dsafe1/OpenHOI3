@@ -34,7 +34,7 @@ public abstract class CWikiStoryPattern
 
 	/// <summary>
 	/// Whether its stories are trivia - a streak, a run - told in the Trivia chapter of the pages they are about rather than
-	/// in their body (<see cref="CWikiTrivia"/>): the user's rule that what reads as sport stays out of a page's body.
+	/// in their body (<see cref="CWikiTrivia"/>): what reads as sport stays out of a page's body.
 	/// </summary>
 	public virtual bool Trivia => false;
 }

@@ -66,7 +66,7 @@ public sealed class WikiVideoPathTests : IDisposable
 		}
 		string install = Path.Combine(_root, "Hearts of Iron 3");
 		Directory.CreateDirectory(Path.Combine(install, "tfh"));
-		// A link to the install from outside it: the review's case, once let through.
+		// A link to the install from outside it, once let through.
 		string link = Path.Combine(_root, "videos");
 		Directory.CreateSymbolicLink(link, install);
 		Assert.True(CWikiVideoPlan.Inside(Path.Combine(link, "tfh", "war.mp4"), install, windows: false));

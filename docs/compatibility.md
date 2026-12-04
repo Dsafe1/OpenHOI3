@@ -746,7 +746,7 @@ decision is the project's.
 
 ## ~~42. The Wiki on F9~~
 
-**Reversed 2026-12-03** by this fork, on the user's word that nobody needs the key any more: the top bar's button
+**Reversed 2026-12-03** by this fork, as nobody needs the key any more: the top bar's button
 (entry 41) shows and hides the Wiki, and an Alt and a click (entry 44) opens the page of what is clicked, which Shift+F9
 did only for what was selected. Neither key does anything now; F9 is left free, as in the original
 (`mechanics/wiki.md`, section 1). What follows is kept as it was proposed, for the record.

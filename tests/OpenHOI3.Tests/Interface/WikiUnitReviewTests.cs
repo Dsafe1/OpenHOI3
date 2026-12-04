@@ -134,7 +134,7 @@ public class WikiUnitReviewTests
 		CWikiSection dealt = page.Sections.Single(s => s.Heading == "Damage dealt");
 		Assert.Equal("Its fire hit one ship in one fight.", Says(dealt.Blocks[0].Paragraph!));
 		// The points stay in the table, beside the ships.
-		// A raid on a province's ground by its kind, not by a share of what it hit (the user, 2026-12-04).
+		// A raid on a province's ground by its kind, not by a share of what it hit.
 		Assert.Equal(new[] { "Raids on the ground", "1", "1", "154.4" }, Cells(dealt.Blocks[1].Table!, 0).Take(4));
 	}
 
