@@ -227,15 +227,17 @@ public static class CWikiCountryPage
 					("NAME", named), ("FACTION", faction), ("HEAD", head)));
 			// The wars it is fighting now: its enemies in them, the first few by name.
 			var enemies = new List<string>();
-			foreach ((int war, int side, long _, long left) in wars)
+			foreach ((int war, int lastSide, long _, long left) in wars)
 			{
 				if (left >= 0 || WarEnd(war) >= 0)
 				{
 					continue;
 				}
 				var game = r.State.Wars[war - 1];
-				// As of a past day, its enemies are the record's members of the other side then in the war.
-				var others = r.Past ? r.WarMembers(war).Where(m => m.Value.Side != side && m.Value.Left < 0).Select(m => new CCountryTag(m.Key)).ToList()
+				// Its side at the page's hour (CWikiRecord.SideIn): one that changed sides is at war with its enemies of then.
+				int side = r.SideIn(war, tag, r.Now) is > 0 and int now ? now : lastSide;
+				// As of a past day, its enemies are the record's countries on the other side then in the war.
+				var others = r.Past ? r.WarSidesAt(war, r.Now).Where(m => m.Value != side).Select(m => new CCountryTag(m.Key)).ToList()
 					: side == 1 ? game.Defenders : game.Attackers;
 				foreach (var enemy in others)
 				{

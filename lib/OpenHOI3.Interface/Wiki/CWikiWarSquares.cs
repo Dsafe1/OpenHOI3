@@ -65,10 +65,10 @@ public static class CWikiWarSquares
 		}
 		CWikiWords w = r.Words;
 		const long Day = CGameState.HoursPerDay;
-		Dictionary<string, (int Side, long Joined, long Left)> members = r.WarMembers(war);
-		// The sides as the war's page has them and names them (CWikiBelligerents); the player's the side it was on last.
+		// The sides as the war's page has them and names them (CWikiBelligerents); the player's the side it was on at the
+		// page's hour (CWikiRecord.SideAt), kept after it left - one that changed sides seen from the side it was on then.
 		CWikiBelligerents sides = CWikiBelligerents.Of(r, war);
-		int seen = members.TryGetValue(player, out var played) ? played.Side : 1;
+		int seen = player.Length > 0 && r.SideAt(war, player, r.Now) is > 0 and int played ? played : 1;
 		List<string> ours = sides.Side(seen);
 
 		CPlaythroughTable started = r.T("war_started"), endedWar = r.T("war_ended");

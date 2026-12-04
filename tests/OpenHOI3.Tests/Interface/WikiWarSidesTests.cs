@@ -170,6 +170,50 @@ public class WikiWarSidesTests
 		Assert.Equal(new[] { "Changed sides", "Ongoing" }, ofWar1);
 	}
 
+	/// <summary>The sentence of a country page's lead that names whom it is at war with.</summary>
+	private static string AtWarWith(CWikiPage page) =>
+		Says(page.Lead).Split(". ").Single(s => s.StartsWith("It is at war with", StringComparison.Ordinal));
+
+	/// <summary>The record as it stood on a day from 1 September 1939, cut at that day's last hour.</summary>
+	private static CWikiRecord AsOf(CGameState state, int day) =>
+		new(state, new CWikiWords(Localise), CWikiAsOf.Hour((int)(Day(day) / CGameState.HoursPerDay)));
+
+	[Fact]
+	public void A_country_that_changed_sides_is_at_war_with_its_enemies_of_the_page_s_hour()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		// Today, on Poland's side: at war with Germany alone.
+		CWikiPage today = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "ITA"))!;
+		Assert.Equal("It is at war with Germany", AtWarWith(today));
+
+		// On day 30 it was on Germany's side, in both wars: at war with Poland's side and France, never with Germany.
+		Assert.Equal(1, AsOf(state, 30).SideIn(1, "ITA", AsOf(state, 30).Now));
+		var then = new CWikiAddress(EWikiKind.Country, "ITA") with { AsOfDay = (int)(Day(30) / CGameState.HoursPerDay) };
+		string past = AtWarWith(wiki.Page(state, then)!);
+		Assert.Contains("Poland", past);
+		Assert.Contains("United Kingdom", past);
+		Assert.Contains("France", past);
+		Assert.DoesNotContain("Germany", past);
+	}
+
+	[Fact]
+	public void The_squares_are_seen_from_the_side_the_player_was_on_at_the_page_s_hour()
+	{
+		(CGameState state, _) = Game();
+		// Today Italy is on the Allies' side, and the squares are theirs.
+		string today = CWikiWarSquares.Text(new CWikiRecord(state, new CWikiWords(Localise)), 1, "ITA")!;
+		Assert.Contains("Allies", today);
+		Assert.DoesNotContain("Axis", today);
+
+		// As of day 30 it was on the Axis' side: the squares are the Axis', though it joined the Allies later.
+		string past = CWikiWarSquares.Text(AsOf(state, 30), 1, "ITA")!;
+		Assert.Contains("Axis", past);
+		Assert.DoesNotContain("Allies", past);
+
+		// A game watched sees it from the side that began it.
+		Assert.Contains("Axis", CWikiWarSquares.Text(new CWikiRecord(state, new CWikiWords(Localise)), 1, "")!);
+	}
+
 	[Fact]
 	public void A_war_whose_battles_went_to_an_earlier_war_says_where_they_were_counted()
 	{

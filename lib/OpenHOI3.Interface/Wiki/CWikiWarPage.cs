@@ -1313,16 +1313,15 @@ public static class CWikiWarPage
 	/// <paramref name="from"/> and <paramref name="to"/>. None where the record saw no headquarters led.
 	/// </summary>
 	public static List<int> HeadquartersLeaders(CWikiRecord r, IReadOnlyDictionary<string, (int Side, long Joined, long Left)> members, int side, string lead,
-		long from, long to, int war = 0)
+		long from, long to, int war)
 	{
-		// Given the war, a headquarters counts for the side only while the country that raised it was on it (CWikiRecord.SideSpans):
-		// one that changed sides is of each in its turn.
-		var on = war > 0 ? r.SideSpans(war) : null;
-		bool OnSide(string owner) => on is not null ? on.TryGetValue(owner, out var spans) && spans.Any(s => s.Side == side)
-			: members.TryGetValue(owner, out var m) && m.Side == side;
+		// A headquarters counts for the side only while the country that raised it was on it (CWikiRecord.SideSpans): one
+		// that changed sides is of each in its turn.
+		var on = r.SideSpans(war);
+		bool OnSide(string owner) => on.TryGetValue(owner, out var spans) && spans.Any(s => s.Side == side);
 		long Within(string owner, long start, long end)
 		{
-			if (on is null || !on.TryGetValue(owner, out var spans))
+			if (!on.TryGetValue(owner, out var spans))
 			{
 				return Math.Max(0, end - start);
 			}
@@ -1336,7 +1335,7 @@ public static class CWikiWarPage
 			}
 			return sum;
 		}
-		long Joined(string owner) => on is not null && on.TryGetValue(owner, out var list) && list.FindIndex(s => s.Side == side) is >= 0 and int i ? list[i].From
+		long Joined(string owner) => on.TryGetValue(owner, out var list) && list.FindIndex(s => s.Side == side) is >= 0 and int i ? list[i].From
 			: members.TryGetValue(owner, out var m) ? m.Joined : long.MaxValue;
 		CPlaythroughTable created = r.T("unit_created"), given = r.T("unit_leader"), removed = r.T("unit_removed");
 		var kinds = new Dictionary<int, EUnitKind>();
