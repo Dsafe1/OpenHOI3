@@ -484,8 +484,9 @@ public static class CWikiWarPage
 		// Countries named in a step: four, and how many more.
 		List<CWikiRun> Countries(List<string> tags)
 		{
-			var named = tags.Take(4).Select((t, i) => Named(r, t, i == 0, true)).ToList();
-			if (tags.Count > 4)
+			// One more than four is named too: never "and one others".
+			var named = tags.Take(tags.Count == 5 ? 5 : 4).Select((t, i) => Named(r, t, i == 0, true)).ToList();
+			if (tags.Count > 5)
 			{
 				named.Add(Plain(w.Text("WIKI_N_OTHERS", "$N$ others", ("N", w.Count(tags.Count - 4)))));
 			}

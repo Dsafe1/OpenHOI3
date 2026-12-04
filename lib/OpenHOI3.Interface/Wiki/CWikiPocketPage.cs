@@ -119,7 +119,9 @@ public static class CWikiPocketPage
 			("M", Plain(CWikiWords.Figure(men))), ("E", Prose(r, encircler)), ("SEA", Plain(bySea ? w.Text("WIKI_POCKET_SEA", ", though a port still supplied them by sea") : ""))));
 		string after = w.Counted(days, "WIKI_N_DAYS", "day", "days");
 		page.Lead.AddRange(Plain(end < 0 ? w.Text("WIKI_POCKET_LEAD_HOLDING", "It has held out for $N$ so far.", ("N", after)) : Told(w, outcome, after)));
+		// Every division trapped lost: "All 72 were lost in it.", not a sentence begun with a figure.
 		page.Lead.AddRange(Plain(end < 0 ? "" : " " + (losses.Count == 0 ? w.Text("WIKI_POCKET_NONE_LOST", "No division was lost in it.")
+			: losses.Count > 1 && losses.Count == divisions ? w.Text("WIKI_POCKET_ALL_LOST", "All $N$ were lost in it.", ("N", w.Count(losses.Count)))
 			: w.Text("WIKI_POCKET_LOST", "$N$ lost in it.", ("N", CWikiWords.Capital(losses.Count == 1 ? w.Text("WIKI_ONE_DIVISION_WAS", "one division was")
 				: w.Text("WIKI_N_DIVISIONS_WERE", "$N$ divisions were", ("N", w.Count(losses.Count)))))))));
 

@@ -118,8 +118,9 @@ public static class CWikiCampaignPage
 		string opener = r.CampCountries(opening, 1).FirstOrDefault() ?? "";
 		List<CWikiRun> Names(List<string> side)
 		{
-			var named = side.Take(3).Select(t => Prose(r, t)).ToList();
-			if (side.Count > 3)
+			// One more than three is named too: never "and one others".
+			var named = side.Take(side.Count == 4 ? 4 : 3).Select(t => Prose(r, t)).ToList();
+			if (side.Count > 4)
 			{
 				named.Add(Plain(w.Text("WIKI_N_OTHERS", "$N$ others", ("N", w.Count(side.Count - 3)))));
 			}

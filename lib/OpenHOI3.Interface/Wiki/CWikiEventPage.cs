@@ -362,8 +362,9 @@ public static class CWikiEventPage
 			: w.Text("WIKI_EVENT_BY_CHANCE", "It may fire of its own accord on any day its conditions hold.")));
 		if (sources.Count > 0)
 		{
-			List<List<CWikiRun>> named = sources.Take(Named).ToList();
-			if (sources.Count > Named)
+			// One more than those named is named too: never "and one others".
+			List<List<CWikiRun>> named = sources.Take(sources.Count == Named + 1 ? Named + 1 : Named).ToList();
+			if (sources.Count > Named + 1)
 			{
 				named.Add(Plain(w.Text("WIKI_N_OTHERS", "$N$ others", ("N", w.Count(sources.Count - Named)))));
 			}
