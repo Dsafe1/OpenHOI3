@@ -256,10 +256,10 @@ public sealed class WikiVideoTests : IDisposable
 	}
 
 	[Fact]
-	public void The_worlds_view_is_cut_to_its_rows_rather_than_run_past_the_map()
+	public void A_view_past_the_worlds_rows_is_cut_to_them()
 	{
-		// The base game's map, 5,616 by 2,160: its whole width at 16:9 would be 3,159 rows, from -467, past both edges. Cut to
-		// the world's rows, 10% to 93% - 216 to 2,009 - and its sides with them about the map's middle.
+		// The base game's map, 5,616 by 2,160: its whole width at 16:9 would be 3,159 rows, from -467, past both edges. A war's
+		// view as large is cut to the world's rows, 10% to 93% - 216 to 2,009 - and its sides with them about its middle.
 		const int width = 5616, height = 2160;
 		CWikiMapView shaped = CWikiVideoArea.Shape(0, height * CWikiVideoArea.WorldSouth, width, height * CWikiVideoArea.WorldNorth, 16.0 / 9, height);
 		Assert.Equal(new CWikiMapView(0, -467, 5616, 3159), shaped);
@@ -268,5 +268,42 @@ public sealed class WikiVideoTests : IDisposable
 		// A view inside the rows is left as it is.
 		var europe = new CWikiMapView(1800, 1200, 1600, 900);
 		Assert.Equal(europe, CWikiVideoArea.KeptToRows(europe, 16.0 / 9, height));
+	}
+
+	[Fact]
+	public void The_world_keeps_its_whole_width_letterboxed_on_its_rows()
+	{
+		// The world preset's view is the whole width shaped to 16:9, not cut: the rows outside 216 to 2,008.8 - 683 above
+		// and as many below, of 3,159 - are the film's bands, some 234 rows of 1,080 each.
+		const int width = 5616, height = 2160;
+		var world = new CWikiMapView(0, -467, 5616, 3159);
+		Assert.Equal(world, CWikiVideoArea.Shape(0, height * CWikiVideoArea.WorldSouth, width, height * CWikiVideoArea.WorldNorth, 16.0 / 9, height));
+		CWikiVideoBands bands = CWikiVideoArea.Bands("world", world, height);
+		Assert.True(bands.Any);
+		Assert.Equal(683.2 / 3159, bands.Top, 6);
+		Assert.Equal(683.0 / 3159, bands.Bottom, 6);
+		Assert.Equal(234, Math.Round(bands.Top * 1080));
+		Assert.Equal(bands, CWikiVideoArea.Bands("WORLD", world, height));
+		// Any other area has none, a box typed past the rows too.
+		Assert.False(CWikiVideoArea.Bands("europe", new CWikiMapView(1800, 1200, 1600, 900), height).Any);
+		Assert.False(CWikiVideoArea.Bands("0,-467,5616,3159", world, height).Any);
+		// A view inside the rows would have none.
+		Assert.Equal(CWikiVideoBands.None, CWikiVideoBands.Outside(new CWikiMapView(1800, 1200, 1600, 600), 216, 2008.8));
+	}
+
+	[Fact]
+	public void The_world_preset_is_the_maps_whole_width_and_a_country_preset_is_still_cut_to_the_rows()
+	{
+		CMap map = Map();
+		CWikiRecord r = Record(map);
+		// The map of three provinces is 6 by 4: the world is its 6 columns, 3 or 4 rows high at 16:9, past the map's rows.
+		CWikiMapView world = CWikiVideoArea.View("world", r.State, map, 16.0 / 9)!.Value;
+		Assert.Equal((0, 6), (world.X, world.Width));
+		CWikiVideoBands bands = CWikiVideoArea.Bands("world", world, map.Height);
+		Assert.True(bands.Any);
+		// A preset grown past the rows is cut to them as before: no band, never taller than the rows.
+		CWikiMapView east = CWikiVideoArea.View("east", r.State, map, 16.0 / 9)!.Value;
+		Assert.True(east.Height <= map.Height * (CWikiVideoArea.WorldNorth - CWikiVideoArea.WorldSouth) + 1, east.ToString());
+		Assert.False(CWikiVideoArea.Bands("east", east, map.Height).Any);
 	}
 }

@@ -30,10 +30,15 @@ a save the game's own map is not drawn: the window's 3D is off and the map's 2D 
   `pacific`, and `world` (the whole map less the poles' rows). Every view is widened or heightened about its middle to
   the picture's shape. **A preset's view is no taller than the world's rows** (10% to 93% of the map's height;
   `CWikiVideoArea.KeptToRows`), as a page's is (section 8): where shaping would run past them it is cut to them, and its
-  sides with them, about its middle. The world's whole width at 16:9 would be 3,159 rows of the base game's 2,160 - bands
-  of no map above and below - so `world` shows the middle 3,187 columns of those rows: on the base game's map, from the
-  Americas' east coast to India (looked at, the vanilla 1938 save). East Asia and the Pacific have their own presets, and
-  a box typed is kept as typed, bands and all.
+  sides with them, about its middle. **`world` keeps the map's whole width instead, letterboxed** (4 December 2026;
+  `CWikiVideoArea.Bands`, `CWikiVideoBands`): its view is the whole width shaped to 16:9 - on the base game's map 5,616
+  columns by 3,159 rows, from row -467 - and what of it lies outside the world's rows, the poles' and past the map's
+  edges, is covered by a nearly black band at the top and at the foot, 683 rows of the view each, some 234 rows of a
+  1080 picture; the map stands in the 613 between. The date and the caption stand in the top band and the legend and
+  the credit in the foot's; the armies' figures are kept on the map, a hundredth of the view clear of each band
+  (section 4, *Written*). Until that day `world` was cut to the middle 3,187 columns of its rows, from the Americas'
+  east coast to India, and East Asia and the Pacific fell outside it. A box typed is kept as typed, bands of no map and
+  all, with no letterbox.
 - **The frames a second** are days a second: 8 by default, so 1939-1945's some 2,080 days are four and a half minutes.
   At 30 they are 70 seconds, too fast to read a caption.
 - **The output**: a name ending `.mp4`, `.mkv` or `.mov` is H.264 (CRF 19, `yuv420p`, `+faststart`), `.avi` MJPEG,
@@ -124,7 +129,8 @@ smooth what it draws, its figures drawn to show the war's course, not to be read
   its divisions' middle is in the view; at the middle of its divisions weighted by their men, gliding there from
   yesterday's place 0.18 of the way a day (the same army: the nearest of its side and front within 160 map pixels); kept
   off the top 16% of the view, where the date and the caption are, 2% from its sides and 4% from its foot, and off the
-  legend's corner and the credit's (`CWikiVideoLabels.CreditCorner`, section 6). **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
+  legend's corner and the credit's (`CWikiVideoLabels.CreditCorner`, section 6); in a letterboxed film, on the map
+  between the bands, a hundredth of the view clear of each (`CWikiVideoLabels.Bands`, section 1). **No two figures are ever written over each other**, each figure's box its digits at 0.8 of its
   capitals' height, a comma 0.4, and 0.7 more for the dark edge, 1.6 capitals high. In turn:
   - a **garrison** - an army facing no enemy - near a larger one of its side also facing none, their figures within a
     capital's height of each other across or one and a half up, is written with the nearest such, the smallest first: so
@@ -223,11 +229,18 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 
 - `tests/OpenHOI3.Tests/Interface/WikiVideoTests.cs`: each day's holders with later changes undone; the front only
   between enemies; the captions of a war and a capital, with their days; a division's men at its month, stepped at its
-  battle and spread; the captioner's turns; the factions' mode's colours; the lines cut from a raster; a view's shape.
+  battle and spread; the captioner's turns; the factions' mode's colours; the lines cut from a raster; a view's shape;
+  a war's view past the world's rows cut to them; the world's whole width kept, its bands 683 rows of 3,159 above and
+  below on the base game's map, and no band for another preset or a box typed.
 - `tests/OpenHOI3.Tests/Interface/WikiVideoLabelsTests.cs`: two of a side over each other written as one at their
   weighted middle; a garrison written with a larger army facing none, and not with a front; one of another side nudged
   onto its own land; one with no room there put over the sea, never over another's land; however crowded, no figure
-  over another or over the legend.
+  over another or over the legend; armies standing in a letterboxed film's bands written on the map between them.
+- **Looked at** (4 December 2026, the world letterboxed): `--video-area=world` on the vanilla 1938 save, 5 to 16 July
+  1937, and on the vanilla 1940 save, 30 August to 6 September 1939, frames read as PNGs: the map's whole width on its rows,
+  the Americas to Japan, Australia and New Zealand, the bands 234 rows each; the date and "Germany declares war on Poland" with its day in the
+  top band, the legend's five lines and the credit in the foot's, every army's figure on the map. 200 to 256 ms a frame
+  in the optimised build, the record walked in 5 to 16.
 - `tests/OpenHOI3.Tests/Interface/WikiVideoCreditTests.cs`: the credit with a mod, with none, with the checksum not
   worked out, with an exported engine's version, a long mod's name cut, the localisation's words where it has them; and
   armies standing in the bottom right corner written over the credit without its corner and clear of it with.

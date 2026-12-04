@@ -542,4 +542,14 @@ public sealed class CWikiWarVideo
 	}
 
 	private string _credit = "";
+
+	/// <summary>
+	/// The bands the film is letterboxed with (<see cref="CWikiVideoArea.Bands"/>), the armies' figures kept off them from the
+	/// next frame placed. None, by default.
+	/// </summary>
+	public CWikiVideoBands Bands
+	{
+		get => _placer.Bands;
+		set => _placer.Bands = value;
+	}
 }

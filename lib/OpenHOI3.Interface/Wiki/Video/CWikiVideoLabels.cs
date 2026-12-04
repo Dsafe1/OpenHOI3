@@ -249,10 +249,17 @@ public sealed class CWikiVideoLabels
 	private static bool Overlap((double X, double Y, double W, double H) a, (double X, double Y, double W, double H) b) =>
 		Math.Abs(a.X - b.X) < (a.W + b.W) / 2 && Math.Abs(a.Y - b.Y) < (a.H + b.H) / 2;
 
-	/// <summary>The room a label's middle has: off the view's edges, and below the top's band where the date and the caption are.</summary>
+	/// <summary>
+	/// The room a label's middle has: off the view's edges, below the top's band where the date and the caption are, and on
+	/// the map between a letterboxed film's bands, a hundredth of the view clear of each.
+	/// </summary>
 	private (double XLo, double XHi, double YLo, double YHi) Room(double w, double t) =>
 		(_view.X + 0.02 * _view.Width + w / 2, _view.X + 0.98 * _view.Width - w / 2,
-			_view.Y + 0.04 * _view.Height + t / 2, _view.Y + (1 - TopBand) * _view.Height - t / 2);
+			_view.Y + Math.Max(0.04, Bands.Bottom > 0 ? Bands.Bottom + 0.01 : 0) * _view.Height + t / 2,
+			_view.Y + (1 - Math.Max(TopBand, Bands.Top > 0 ? Bands.Top + 0.01 : 0)) * _view.Height - t / 2);
+
+	/// <summary>A letterboxed film's bands (<see cref="CWikiVideoBands"/>): no figure is written on them.</summary>
+	public CWikiVideoBands Bands { get; set; }
 
 	/// <summary>A place brought into the room; to its middle where the label is larger than the room.</summary>
 	private (double X, double Y) Inside(double x, double y, double w, double t)

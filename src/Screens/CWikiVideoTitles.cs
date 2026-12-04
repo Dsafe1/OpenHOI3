@@ -10,14 +10,20 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// What a video of the war writes over all (<c>docs/mechanics/video.md</c>, section 6): the date in the top left corner,
 /// large; the caption at the bottom's middle on a dark band, the day it tells of over it; the legend in the bottom
-/// left corner, a swatch and a name for each side; and the credit, small, in the bottom right. Sized to the picture, 1080 rows
-/// a unit.
+/// left corner, a swatch and a name for each side; and the credit, small, in the bottom right; under them, the bands of a
+/// letterboxed film. Sized to the picture, 1080 rows a unit.
 /// </summary>
 public sealed partial class CWikiVideoTitles : Node2D
 {
 	private const string BoldPath = "res://fonts/LiberationSans-Bold.ttf", RegularPath = "res://fonts/LiberationSans-Regular.ttf";
 
 	private static readonly Color Ink = new(0.04f, 0.04f, 0.05f, 0.95f);
+
+	/// <summary>A letterboxed film's bands: nearly black.</summary>
+	private static readonly Color BandColour = new(0.07f, 0.07f, 0.075f);
+
+	/// <summary>The bands the film is letterboxed with (<see cref="CWikiVideoArea.Bands"/>); none, by default.</summary>
+	public CWikiVideoBands Bands { get; set; }
 
 	private Font? _bold, _regular;
 	private CWikiVideoFrame? _frame;
@@ -46,6 +52,18 @@ public sealed partial class CWikiVideoTitles : Node2D
 		_bold ??= GD.Load<FontFile>(BoldPath);
 		_regular ??= GD.Load<FontFile>(RegularPath);
 		float s = _size.Y / 1080f;
+
+		// A letterboxed film's bands, under all the rest: the date and the caption stand in the top one, the legend and the
+		// credit in the foot's, where they are tall enough - the world's are some 234 rows of 1080 each.
+		if (Bands.Top > 0)
+		{
+			DrawRect(new Rect2(0, 0, _size.X, MathF.Round((float)Bands.Top * _size.Y)), BandColour);
+		}
+		if (Bands.Bottom > 0)
+		{
+			float foot = MathF.Round((float)Bands.Bottom * _size.Y);
+			DrawRect(new Rect2(0, _size.Y - foot, _size.X, foot), BandColour);
+		}
 
 		// The date, top left.
 		int dateSize = (int)Math.Round(58 * s);

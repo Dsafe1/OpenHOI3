@@ -29,9 +29,10 @@ public static class CWikiVideoArea
 	public static IEnumerable<string> Names => Presets.Keys.Append("world");
 
 	/// <summary>
-	/// The view of a preset or an explicit box, shaped to <paramref name="aspect"/> (width over height) and kept on the map's
-	/// rows - a preset's, the world's among them, no taller than the world's rows (<see cref="KeptToRows"/>), a box as typed;
-	/// null where the name is no preset and no box, or no country of the preset has a capital on the map.
+	/// The view of a preset or an explicit box, shaped to <paramref name="aspect"/> (width over height): a preset's no taller
+	/// than the world's rows (<see cref="KeptToRows"/>); the world's the map's whole width, shown on those rows with bands
+	/// above and below (<see cref="Bands"/>); a box as typed. Null where the name is no preset and no box, or no country of
+	/// the preset has a capital on the map.
 	/// </summary>
 	public static CWikiMapView? View(string area, CGameState state, CMap map, double aspect)
 	{
@@ -43,10 +44,10 @@ public static class CWikiVideoArea
 			int[] box = parts.Select(p => int.Parse(p, CultureInfo.InvariantCulture)).ToArray();
 			(minX, minY, maxX, maxY) = (box[0], box[1], box[0] + box[2], box[1] + box[3]);
 		}
-		else if (area.Equals("world", StringComparison.OrdinalIgnoreCase))
+		else if (IsWorld(area))
 		{
-			// The poles' empty rows left out. Shaped to the picture the whole map's width would run past them, so it is cut to
-			// them and its sides with them, about the map's middle (KeptToRows).
+			// The poles' empty rows left out, and the whole width kept: shaped to the picture it runs past those rows, which
+			// the film covers with bands (Bands) rather than cut East Asia and the Pacific off its sides.
 			(minX, minY, maxX, maxY) = (0, map.Height * WorldSouth, map.Width, map.Height * WorldNorth);
 		}
 		else if (Presets.TryGetValue(area, out var preset))
@@ -69,16 +70,25 @@ public static class CWikiVideoArea
 			return null;
 		}
 		CWikiMapView shaped = Shape(minX, minY, maxX, maxY, aspect, map.Height);
-		return typed ? shaped : KeptToRows(shaped, aspect, map.Height);
+		return typed || IsWorld(area) ? shaped : KeptToRows(shaped, aspect, map.Height);
 	}
+
+	private static bool IsWorld(string area) => area.Equals("world", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>The rows of the map a film shows at most, as shares of its height from the south: the world's, the poles' empty rows left out.</summary>
 	public const double WorldSouth = 0.10, WorldNorth = 0.93;
 
 	/// <summary>
-	/// A view shaped to the picture that would run past <see cref="WorldSouth"/> and <see cref="WorldNorth"/> - the world's, a
-	/// war fought across it - cut to those rows and its sides with them, about its middle, rather than show bands of no map
-	/// above and below; any other as it is.
+	/// The bands a film of an area is letterboxed with: the world's, its whole width shown on <see cref="WorldSouth"/> to
+	/// <see cref="WorldNorth"/>, the rest of the picture's height above and below; none for any other area.
+	/// </summary>
+	public static CWikiVideoBands Bands(string area, CWikiMapView view, int mapHeight) =>
+		IsWorld(area) && mapHeight > 0 ? CWikiVideoBands.Outside(view, mapHeight * WorldSouth, mapHeight * WorldNorth) : CWikiVideoBands.None;
+
+	/// <summary>
+	/// A view shaped to the picture that would run past <see cref="WorldSouth"/> and <see cref="WorldNorth"/> - a preset's, a
+	/// war fought across the world - cut to those rows and its sides with them, about its middle, rather than show bands of
+	/// no map above and below; any other as it is. The world's own preset is not cut (<see cref="Bands"/>).
 	/// </summary>
 	public static CWikiMapView KeptToRows(CWikiMapView shaped, double aspect, int mapHeight)
 	{

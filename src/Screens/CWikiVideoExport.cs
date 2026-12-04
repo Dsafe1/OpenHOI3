@@ -106,6 +106,11 @@ public sealed partial class CWikiVideoExport : Node
 			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
 		}
 		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds);
+		// The world's whole width, letterboxed: its bands kept clear of the armies' figures and drawn by the titles.
+		if (View is null)
+		{
+			video.Bands = CWikiVideoArea.Bands(Area, view, Map.Height);
+		}
 		Frames = video.Frames;
 		// What made the film, in its bottom right corner: the engine as the main menu names it and the mod played.
 		video.Credit = CWikiVideoCredit.Text(words, engineVersion, await play,
@@ -153,7 +158,7 @@ public sealed partial class CWikiVideoExport : Node
 		}
 		var fronts = new CWikiVideoFronts(edges);
 		var overlay = new CWikiMapOverlay();
-		var titles = new CWikiVideoTitles { Credit = video.Credit };
+		var titles = new CWikiVideoTitles { Credit = video.Credit, Bands = video.Bands };
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
 		picture.Canvas.AddChild(titles);

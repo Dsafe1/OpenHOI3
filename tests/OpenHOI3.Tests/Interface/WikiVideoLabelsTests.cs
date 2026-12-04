@@ -109,4 +109,23 @@ public sealed class WikiVideoLabelsTests
 			Assert.All(labels, label => Assert.False(Overlap(Box(label), legend), label.Text));
 		}
 	}
+
+	[Fact]
+	public void A_letterboxed_films_figures_stay_on_the_map_between_its_bands()
+	{
+		// Bands of a fifth at the top and the foot: an army standing in either is written on the map, a hundredth clear (to the pixel a figure is put at).
+		var placer = new CWikiVideoLabels(View) { Bands = new CWikiVideoBands(0.2, 0.2) };
+		List<CWikiMapLabel> labels = placer.Place(new[] { Army(1, 900_000, 400, 1060, 1), Army(2, 900_000, 1400, 20, 2) }, (x, _) => x < 960 ? 1 : 2);
+		Assert.Equal(2, labels.Count);
+		Assert.All(labels, label =>
+		{
+			(_, double y, _, double h) = Box(label);
+			Assert.InRange(y - h / 2, 0.21 * 1080 - 1, 0.79 * 1080 + 1);
+			Assert.InRange(y + h / 2, 0.21 * 1080 - 1, 0.79 * 1080 + 1);
+		});
+		// Without bands the same armies are written nearer the edges: below the top's 16% and above the foot's 4%.
+		List<CWikiMapLabel> plain = new CWikiVideoLabels(View).Place(new[] { Army(1, 900_000, 400, 1060, 1), Army(2, 900_000, 1400, 20, 2) }, (x, _) => x < 960 ? 1 : 2);
+		Assert.True(plain.Max(l => l.At.Y) > labels.Max(l => l.At.Y));
+		Assert.True(plain.Min(l => l.At.Y) < labels.Min(l => l.At.Y));
+	}
 }
