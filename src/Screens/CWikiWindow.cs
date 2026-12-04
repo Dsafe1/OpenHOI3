@@ -1803,6 +1803,7 @@ public sealed partial class CWikiWindow : Node
 				break;
 			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
 				_mapMode = mode;
+				_mapModeChosen = true;
 				break;
 			case "note":
 				TryNote(rest);
@@ -3393,10 +3394,11 @@ public sealed partial class CWikiWindow : Node
 		float frameHeight = frameWidth / (float)CWikiMapPainter.Aspect;
 		float indent = (width - frameWidth) / 2;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
+		EWikiMapMode shownMode = ModeOf(strip.Scene);
 		if (strip.Scene is not null)
 		{
 			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
-			DrawMapModes();
+			DrawMapModes(shownMode);
 		}
 		Vec2 origin = ImGui.GetCursorScreenPos();
 		float y = origin.Y;
@@ -3410,7 +3412,7 @@ public sealed partial class CWikiWindow : Node
 			ImGui.SetCursorScreenPos(at);
 			if (strip.Scene is { } scene && frame.Moment is { } moment && _mapRenderer is not null)
 			{
-				DrawMapFrame(scene, moment, _mapMode, size, busy);
+				DrawMapFrame(scene, moment, shownMode, size, busy);
 			}
 			else
 			{
@@ -3430,7 +3432,7 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopID();
 		ImGui.SetCursorScreenPos(new Vec2(origin.X + indent, y - 6 * Em));
 		DrawMapLegend(strip.Scene is { } shown
-			? shown.LegendIn(_mapMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList()
+			? shown.LegendIn(shownMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList()
 			: strip.Legend.Select(entry => (CWikiMapPainter.Colour(entry.Role), entry.Label)).ToList(), frameWidth);
 	}
 
@@ -3472,7 +3474,10 @@ public sealed partial class CWikiWindow : Node
 	/// The map's modes over a strip, the one shown marked (<c>wiki.md</c>, section 5a): a click on another shows every map
 	/// of the window in it, for as long as the window lasts.
 	/// </summary>
-	private void DrawMapModes()
+	private void DrawMapModes() => DrawMapModes(_mapMode);
+
+	/// <summary>The map's modes as <see cref="DrawMapModes()"/>, <paramref name="shown"/> the one marked: the mode the map under them is drawn in.</summary>
+	private void DrawMapModes(EWikiMapMode shown)
 	{
 		(EWikiMapMode Mode, string Label, string Tip)[] modes =
 		{
@@ -3482,11 +3487,13 @@ public sealed partial class CWikiWindow : Node
 				_wiki.Words.Text("WIKI_MAP_MODE_POLITICAL_TIP", "Each province in the colour of the country that held it.")),
 			(EWikiMapMode.Mixed, _wiki.Words.Text("WIKI_MAP_MODE_MIXED", "Mixed"),
 				_wiki.Words.Text("WIKI_MAP_MODE_MIXED_TIP", "The political colours, paler, with the page's own in red over them.")),
+			(EWikiMapMode.Factions, _wiki.Words.Text("WIKI_MAP_MODE_FACTIONS", "Factions"),
+				_wiki.Words.Text("WIKI_MAP_MODE_FACTIONS_TIP", "Each side in one clear colour, as the war's video draws it: its leading country's alliance's, the Axis grey, the Allies blue, the Comintern red.")),
 		};
 		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(6, 1) * Em);
 		foreach ((EWikiMapMode mode, string label, string tip) in modes)
 		{
-			bool on = mode == _mapMode;
+			bool on = mode == shown;
 			if (on)
 			{
 				ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
@@ -3494,6 +3501,7 @@ public sealed partial class CWikiWindow : Node
 			if (ImGui.Button($"{label}##mapmode{(int)mode}"))
 			{
 				_mapMode = mode;
+				_mapModeChosen = true;
 			}
 			if (on)
 			{
@@ -3584,7 +3592,7 @@ public sealed partial class CWikiWindow : Node
 			return;
 		}
 		CWikiMapMoment moment = scene.Moments[0];
-		EWikiMapMode mode = scene.Mode ?? _mapMode;
+		EWikiMapMode mode = scene.Mode ?? ModeOf(scene);
 		var size = new Vec2(width, MathF.Round(width / (float)CWikiMapPainter.Aspect));
 		Vec2 at = ImGui.GetCursorScreenPos();
 		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it; and the infobox's is
@@ -3687,7 +3695,7 @@ public sealed partial class CWikiWindow : Node
 		float frameWidth = width * 0.8f, indent = (width - frameWidth) / 2;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(scene));
 		ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
-		DrawMapModes();
+		DrawMapModes(ModeOf(scene));
 		CWikiMapMoment moment = scene.Moments[index];
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + frameWidth);
@@ -3698,7 +3706,7 @@ public sealed partial class CWikiWindow : Node
 		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
-		DrawMapFrame(scene, moment, _mapMode, size, busy, key: scene);
+		DrawMapFrame(scene, moment, ModeOf(scene), size, busy, key: scene);
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
 
 		// The buttons and the slider, one row the frame's width.
@@ -3747,7 +3755,7 @@ public sealed partial class CWikiWindow : Node
 		state.Value = (index, playing, due);
 
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
-		DrawMapLegend(scene.LegendIn(_mapMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
+		DrawMapLegend(scene.LegendIn(ModeOf(scene)).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth);
 		ImGui.Spacing();
 	}
 
@@ -4208,4 +4216,12 @@ public sealed partial class CWikiWindow : Node
 		Error error = screen is null ? Error.Unavailable : screen.SavePng(path);
 		GD.Print(error == Error.Ok ? $"Wiki try: saved {path}" : $"Wiki try: could not save {path}: {error}");
 	}
+	/// <summary>Whether the reader has chosen a map mode - a button over a map, or <c>--wikitry=mapmode:</c> - which every map then takes.</summary>
+	private bool _mapModeChosen;
+
+	/// <summary>
+	/// The mode a map offering a choice is drawn in (<c>wiki.md</c>, section 5a): the reader's, once one is chosen; else the
+	/// scene's own preference - a campaign's and a war's the factions' - else the window's.
+	/// </summary>
+	private EWikiMapMode ModeOf(CWikiMapScene? scene) => _mapModeChosen ? _mapMode : scene?.Prefers ?? _mapMode;
 }

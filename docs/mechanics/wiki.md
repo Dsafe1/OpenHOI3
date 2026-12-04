@@ -1867,15 +1867,31 @@ does not.
   stressed; thin between provinces of one shade and holder where province lines are on; none between two seas. So the
   pocket's edge is drawn in the political mode too, though one country holds both sides of it.
 - **The legend** shows what the mode draws (`LegendIn`): every entry in the roles' mode, none in the political (the
-  countries' names on the map come later), in the mixed only the shades kept - the pocket.
+  countries' names on the map come later), in the mixed only the shades kept - the pocket; in the factions' mode the
+  scene's sides in their shades, then the land of no side in the paper it fades toward, then the shades kept.
 - **A new mode** is a value at the end of `EWikiMapMode` and a case in `CWikiMapColouring.Colour` (and `InLegend`); the
   first wanted next is **sides**, each side its faction's colour (Axis grey, Allies blue, Comintern red) for the video
   (below), from the scene's `Sides` and each province's side.
 - **Factions** (built 4 December 2026 for the video, `video.md`, section 4): land of a side its side's shade
   (`CWikiMapScene.Sides`) with 0.18 of its holder's colour through it; land of no side its holder's colour faded 0.72
-  toward a light paper. Not among the window's buttons: a page's scene has no factions as sides.
+  toward a light paper; the page's subject - a pocket - and a colour of the page's own keep their shades, as in the mixed
+  mode. **Among the window's buttons since 4 December 2026** (*Factions*), at the user's word that the campaign maps
+  should look like the video: a campaign's and a war's scenes give their two sides their factions' colours
+  (`CWikiMapFactions`, below) and **prefer** the mode (`CWikiMapScene.Prefers`), so that they are first drawn in it - a
+  side one clear colour, the land of neither pale, the sea dark blue, the front a dark line - with the video's tint and
+  fade (0.05 and 0.86); a scene whose sides are roles' shades (a unit's, a pocket's) is drawn in its greys.
+- **A side's faction colour** (`CWikiMapFactions.Of`): its leading country's side as the video works it out
+  (`CWikiVideoSides`, `video.md`, section 3) - its faction's, or for one in no faction at war the faction most of its
+  fellows are in, else the others' at war amber - at the scene's last moment, else its first (a country annexed by a
+  war's end stands on none then). Two sides of one colour - two of the Axis at war, or neither in a faction - are told
+  apart, the second taking the first of amber, the Allies' blue, the Comintern's red, the Axis grey, green, purple not
+  taken. A colour, not a figure.
 - **A scene's own mode** (`CWikiMapScene.Mode`): where a page shows a map with no buttons to choose by - an infobox's - it
   is drawn in the mode its scene names, a battle's mixed; a scene naming none is drawn in the window's choice.
+- **A scene's preferred mode** (`CWikiMapScene.Prefers`, 4 December 2026): the mode a map is drawn in - with buttons or
+  in an infobox naming no mode of its own - until the reader chooses one; once a button is pressed (or
+  `--wikitry=mapmode:`), every map of the window is drawn in the reader's choice, as before. A campaign's and a war's
+  prefer the factions'.
 
 **The renderer's contract.** A renderer draws the kinds of layer it knows, in order, and **skips any other**: a page may
 add a layer of a new kind before every renderer draws it, and a page that has none is drawn as before. It reads the scene
@@ -1939,6 +1955,14 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   neighbour as the colouring gives them (once a moment), and a palette of each province's colour (once a moment and
   mode); a line 1.8 screen pixels strong and 1 thin, never more than a map pixel, leaving the colour under it 0.55 and 0.8
   of itself, as the picture's do. The provinces' edges are the raster's steps there.
+- **In the factions' mode, as the video** (4 December 2026; `CWikiMapRenderer.Wash`): the far map's paper leaves a
+  side's colour half lost at a continent's size - the washed-out grey-pink of the campaign maps the user saw - so a frame
+  through the surface drawn in the factions' mode is given the video's **wash** (`CWikiVideoWash`: each land texel its
+  colour in the mode at 0.88, the sea a muted dark blue at 0.78) and its **lines** (`CWikiVideoFronts.Show` with the
+  colouring): the front - a pair the colouring stresses (`CWikiMapColouring.Stressed`), or the edge of a shade the mode
+  keeps, a pocket's - dark on a light edge, each country's border thin, along the raster's edges as the view cuts them;
+  their widths for a picture 600 high, a page's map being smaller than a film. In any other mode, or drawn flat,
+  neither.
 - **Over the land**, either way, the **overlays** (`CWikiMapOverlay`), drawn **into the frame's own off-screen view** with
   the land - a node of canvas items in it, made again as the frame is - so that they are in the picture the window shows,
   sharp at its size, and in a picture of the window (the Save menu's PNG); since 4 December 2026, when the first were
@@ -1966,9 +1990,10 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   let go. A view of the surface waits, the first time, for its copy of the corners, made on a thread of its own (some
   0.1 s). A surface given back - a game left - lets its views go, and a frame shown again is made through the new one.
   `--screenshot=` waits for the frames in sight to be drawn.
-- **The mode** is chosen by three buttons over a map's frames - *Roles*, *Political*, *Mixed* - and holds for every map
-  in the window for as long as it lasts (not a setting kept between games). `--wikitry=mapmode:political` does the same
-  for a picture (section 5).
+- **The mode** is chosen by four buttons over a map's frames - *Roles*, *Political*, *Mixed*, *Factions* - and holds for
+  every map in the window for as long as it lasts (not a setting kept between games); until one is pressed, a map is
+  drawn in its scene's preferred mode (`Prefers`: a campaign's and a war's the factions'), else the mixed, and its
+  button is the one marked. `--wikitry=mapmode:political` does the same as a press, for a picture (section 5).
 - **What it costs** (measured 4 December 2026, the debug build, the vanilla 1940 save's Kassala pocket, a 453 by 302 view
   in blocks of 868 by 579 pixels, the camera at height 365): a frame's first drawing some 40 ms on the main thread - its
   camera aimed and 200 meshes taken, 15 ms; its colours and land borders, 25 ms, nearly all the junctions' passes over
@@ -1989,6 +2014,27 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   (`CWikiPocketMap.Moment`, `Side`: the encircler's or one on its side in the war 1, the trapped country's likewise 2,
   anyone else none); the sides, "Ethiopia and allies" and "United Kingdom's side"; each holder's colour; the legend, the
   roles shown.
+  **Its counters and its men** (built 4 December 2026, at the user's word: "Pocket maps don't show counters or numbers";
+  `CWikiPocketMap.Overlays`), each stage:
+  - **the trapped divisions**, as counters where each stood at the stage's hour (`CWikiMapMen.StandingIn`, below): every
+    division in its land then whose owner held some of that land - the record's own rule for what it counts, a rising's
+    aside - in the trapped country's colour, a stack a province. **Drawn only where they are as many as the record
+    counted for the stage** (`pocket_province.divisions`): the record counts a division making its way out of the
+    enemy's land at the next province of its move, which no table keeps, and a count that differs is no picture of the
+    stage. On the vanilla 1942 save 25 of 30 stages agree;
+  - **the enemy's divisions beside it**: those of the encircler's side standing then in the land provinces that touch its
+    land and are in view, in the encircler's colour - their places exact, as every unit's is;
+  - **each stack's words** its men at the last month's turn by the stage's hour, where `unit_month` counted every unit
+    of it that day, as a battle's;
+  - **its men, large, over it**: as it formed, the record's own count (`pocket_started.men`); at its last, the record's
+    count at the look its last land is of (`pocket_ended.men`, only where that look's divisions are the stage's; for one
+    still holding, the pocket as it is followed now); at its largest, which no table counts, the sum of the trapped
+    divisions drawn at the last month's turn, where every one was counted then - else none. The figure's capitals a
+    thirteenth of the view's height, white edged dark as a video's, just north of its land's box where the view has room
+    (else south, else on it), moved to the nearest place clear of the counters' stacks (`CWikiPocketMap.Label`);
+  - **the caption** says each: "As it formed, 28 Oct 1941: four divisions, 30,162 men. Counters: the divisions in it and
+    the German ones beside it then, each stack's men as of 1 Oct 1941"; at its largest "six divisions (41,000 men on 1
+    Nov 1941)".
 - **The land, on every page below** (`CWikiMapLand`): each province in view - every province whose box reaches into the
   view (`CWikiMapPlaces.InView`) - the sea's shade where it is sea; else its holder at the moment's hour
   (`CWikiPocketMap.HolderAt`), its holder's side by the page's rule, and its shade by its side - side 1 the dark
@@ -2061,25 +2107,38 @@ province ids (4 December 2026): "It is still pixelated. Not like the in game map
   passed between its sides while it was fought and its land battles' provinces, of those the main stretches (`Main`:
   pieces of provinces two steps apart or nearer, the largest and every other a quarter its size or more) - so that a war
   fought across Europe and in a corner of Manchuria is drawn about Europe; a war fought on every continent is drawn about
-  the world. The infobox's map is its last moment (`Last`); the section "The fronts" a strip of them all.
-- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, drawn in the window's mode): its
-  **fields** are the provinces of its land engagements, and its **area** those and the land beside them, where their
-  attackers stood. The view is about its fields (as a pocket's: half their box more on each side, 3:2). Up to three
-  moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the month's turn
-  between its start and its end at which both sides' men in its area were most, where that is neither the start's turn nor
-  the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still being fought.
-  Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a holder counts
-  for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the other 2,
-  anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring provinces
-  in view held by the two sides. Over each side's land a **label**, its **men in the area at a month's turn**: the land
-  units (no fleets, no wings) of its countries in the war whose `unit_month` row that day stands in the area, a strength
-  point a hundred men - the turn nearest the moment's hour, the earlier of two as near, and none further than 32 days
-  (then no label, and the caption says nothing of men). A label stands at the middle of its side's provinces of the area
-  (its land in view where it holds none of it), inside the view by its half width, the two pushed apart along the line
-  between them until they clear each other or the view's edges stop both; its capitals a twelfth of the view's height.
-  The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside them on 1 Jul 1941" - "then" where
-  the turn is the moment's day. The legend: the two sides' shades, "Germany's side", and others'. No counters: a front
-  of hundreds of divisions is told by its sums.
+  the world. The infobox's map is its last moment (`Last`); the section "The fronts" a strip of them all. **Its sides in their
+  factions' colours** (`CWikiMapFactions`, at its last moment, else its first) and **drawn in the factions' mode**
+  (`Prefers`, kept by `Last`), as the video draws a war (4 December 2026). No figures of men on it: a war's men by front
+  would be the video's armies, worked out day by day from its start - a visualisation's figure, and too slow for a page.
+- **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course; **redrawn the same day to look like
+  the war's video**, at the user's word on the first: "show numbers but this is so ugly" - a whole Europe in the mixed
+  mode, washed out, two huge figures): its **fields** are the provinces of its land engagements; the **main stretches**
+  of them, as a war's ground is cut (`CWikiWarMap.Main`: pieces two steps apart or nearer, the largest and every other a
+  quarter its size or more), are the ones drawn; its **area** those and the land beside them, where their attackers
+  stood. The view is about the area, an eighth more on each side, 3:2, at least 165 map pixels wide - the campaign's own
+  ground, not a margin of half again about it (until then a front-long campaign was drawn as all of Europe). Up to
+  three moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the
+  month's turn between its start and its end at which both sides' men in its area were most, where that is neither the
+  start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
+  being fought. Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a
+  holder counts for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the
+  other 2, anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring
+  provinces in view held by the two sides. **Its sides in their factions' colours** (`CWikiMapFactions`) and **drawn in
+  the factions' mode** (`Prefers`): each side one clear colour, the front a dark line, as in the video.
+  Over each side's land a **label**, its **men in the area at a month's turn**: the land units (no fleets, no wings) of
+  its countries in the war whose `unit_month` row that day stands in the area, a strength point a hundred men - the turn
+  nearest the moment's hour, the earlier of two as near, and none further than 32 days (then no label, and the caption
+  says nothing of men). **Written as the video writes its armies** (`CWikiVideoLabels`): sized by its men, its capitals
+  1/22 of the view's height for a million men, from 0.75 to 1.3 times that by the fifth root (a video's are 1/38, its
+  picture larger); **near the front** - from its side's province on the front, in the area, nearest the middle of them
+  all (a front bent like a bow has its middle off it), else the middle of its men - and **on its own land**: nudged to
+  the nearest place where its middle and a little past both its ends are its side's (0.6 of the widest figure's width
+  each way), so that it never straddles the front; **never over the other's figure**; nothing kept clear at the top, a
+  page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
+  them on 1 Jul 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
+  provinces of its battles on this map and beside them", the count being of those alone. The legend: the two sides,
+  "Germany's side", and others'. No counters: a front of hundreds of divisions is told by its sums.
 - **Battle** (built 4 December 2026, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
   alone: a **close-up** of its province and its land neighbours (`CMap.Neighbours`) - their box a tenth more on each side,
   3:2, at least 60 map pixels wide (`CWikiMapPainter.View` with a margin and a least width of its own). One moment, **as it
@@ -2127,7 +2186,12 @@ Each figure the built maps state, what it claims and where it comes from - every
 | battle | a stack's words | the men of its units at the month's turn the caption names, the last by the battle's hour | `unit_month`'s `strength` of that day, a tenth, summed; none where a unit of the stack has no row that day |
 | battle | a counter's province | where its unit stood in the battle's first hour | `unit_created` and `unit_moved` by that hour |
 | battle | which counters | every land unit of the first engagement standing in or beside its province then | `battle_unit` (and a fought engagement's kept losses) |
-| campaign | a side's label | the men of its countries' land units in its battles' provinces and beside them, at the month's turn the caption names | `unit_month` of that day, a tenth, summed by `WarSides` while in the war (`WarSpans`) |
+| campaign | a side's label | the men of its countries' land units in its battles' provinces drawn and beside them, at the month's turn the caption names | `unit_month` of that day, a tenth, summed by `WarSides` while in the war (`WarSpans`) |
+| encirclement | the figure over it, as it formed | its men as it formed | `pocket_started.men` |
+| encirclement | the figure over it, at its last | its men at the look its last land is of | `pocket_ended.men`, where its `divisions` are the stage's; for one still holding, the pocket followed now |
+| encirclement | the figure over it, at its largest | the men of the trapped divisions drawn, at the month's turn the caption names | `unit_month` of that day, a tenth, summed; none where a division has no row that day, or none is drawn |
+| encirclement | which counters, and where | the trapped divisions in its land at the stage's hour, and the encircler's side's in the land beside it | `unit_created`, `unit_moved`, `unit_owner`, `unit_removed` by that hour; the trapped drawn only as many as `pocket_province.divisions` |
+| encirclement | a stack's words | the men of its units at the month's turn the caption names | as a battle's |
 | campaign | the shading and the front | who held each province at the moment's hour, and on which side | `province_controller` (`HolderAt`), `war_side` |
 | campaign | the caption's dates | its first engagement's start; the turn of its most men; its last engagement's end, or now | `battle_started`, `battle_ended`, `unit_month`'s hours |
 
@@ -2163,6 +2227,11 @@ drawn through this renderer and the overlay, the frames read back by the export 
 - **The legend** shows a colour of a page's own - a battle's mark, won or lost - **in every mode** (`InLegend`), as the
   marks are drawn so in every one; the roles' shades as before.
 - A path of one point draws nothing.
+
+**`CWikiMapMen.StandingIn`** (4 December 2026): every unit standing in one of some provinces at an hour, with its owner
+then - where its road last put it by the hour, raised and not yet removed, its owner the last it passed to - found from the
+units the last month's turn counted there and those made in or moved into them since (from a day before the turn), each
+read again along its road. Exact.
 
 **Later**, not built: the countries' names written over the political and mixed modes; arrows
 and labels keyed by time; labels placed inside a side's land by the renderer; a battle's engagements as frames; a

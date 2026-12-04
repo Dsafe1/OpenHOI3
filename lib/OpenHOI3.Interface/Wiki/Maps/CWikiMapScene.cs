@@ -35,8 +35,9 @@ public sealed class CWikiMapScene
 	public List<(CWikiMapShade Shade, string Label)> Sides { get; } = new();
 
 	/// <summary>The legend in a mode: the entries whose shades the mode shows (<see cref="CWikiMapColouring.InLegend"/>).</summary>
-	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode) =>
-		Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode));
+	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode) => mode == EWikiMapMode.Factions && Sides.Count > 0
+		? FactionsLegend()
+		: Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode));
 
 	/// <summary>
 	/// Everything a moment shows, bottom first: the scene's layers, then its own - each as the moment's hour shows it, what is
@@ -58,4 +59,36 @@ public sealed class CWikiMapScene
 	public double FactionTint { get; init; } = CWikiMapColouring.FactionTint;
 
 	public double NeutralFade { get; init; } = CWikiMapColouring.NeutralFade;
+
+	/// <summary>
+	/// The mode a window that offers a choice of modes first draws the scene in, until the reader chooses one
+	/// (<c>wiki.md</c>, section 5a): a campaign's and a war's the factions', as a video of the war is drawn; null for the
+	/// window's own. <see cref="Mode"/>, where a scene names one, stands over it.
+	/// </summary>
+	public EWikiMapMode? Prefers { get; init; }
+
+	/// <summary>
+	/// The legend in the factions' mode: each side in its own shade, then the land of no side in the paper it is faded
+	/// toward, and every entry whose shade the mode keeps - the page's subject, a colour of the page's own; the sides' roles
+	/// are the sides' shades there, and not given twice.
+	/// </summary>
+	private IEnumerable<(CWikiMapShade Shade, string Label)> FactionsLegend()
+	{
+		foreach ((CWikiMapShade shade, string label) in Sides)
+		{
+			yield return (shade, label);
+		}
+		foreach ((CWikiMapShade shade, string label) in Legend)
+		{
+			if (!shade.Own && shade.Role == EWikiMapRole.Other)
+			{
+				(byte r, byte g, byte b) = CWikiMapColouring.Pale;
+				yield return (CWikiMapShade.Colour(r, g, b), label);
+			}
+			else if (shade.Own || !shade.IsSea && CWikiMapColouring.KeepsShade(shade))
+			{
+				yield return (shade, label);
+			}
+		}
+	}
 }

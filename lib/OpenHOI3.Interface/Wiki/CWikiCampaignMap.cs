@@ -3,21 +3,29 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A campaign's maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a): the land about its battles at its start, at the
-/// month's turn of its most men and at its end - each province shaded by its holder's side in the campaign's war then,
-/// the front stressed where the sides' land meets - and over each side's land its men in the provinces of the campaign's
-/// battles and beside them, as the record counted them at a month's turn, whose date the caption gives.
+/// A campaign's maps (<c>docs/mechanics/wiki.md</c>, sections 4 and 5a), drawn as the war's video is: the land about its
+/// battles' main stretches at its start, at the month's turn of its most men and at its end - each side in its faction's
+/// colour, the front stressed where the sides' land meets - and over each side's land, near the front, its men in the
+/// provinces of the campaign's battles drawn and beside them, as the record counted them at a month's turn, whose date the
+/// caption gives; written as the video writes its armies, on its own land and never over the other's.
 /// </summary>
 public static class CWikiCampaignMap
 {
-	/// <summary>How high a side's figure's capitals stand, in the view's height: a twelfth.</summary>
-	public const int LabelShare = 12;
+	/// <summary>
+	/// How large a side's figure is written: its capitals 1/<see cref="LabelShare"/> of the view's height for a million men,
+	/// as a video's armies are sized (<see cref="CWikiVideoLabels.HeightOf"/>), larger than a video's for a smaller picture.
+	/// </summary>
+	public const int LabelShare = 22;
+
+	/// <summary>How far the view reaches past the campaign's area, on each side, in the area's own width and height.</summary>
+	public const double ViewMargin = 0.12;
 
 	/// <summary>A month's turn further than this from a moment counts no men for it: a month and a day.</summary>
 	private const long TurnReach = 32 * Sim.CGameState.HoursPerDay;
@@ -35,13 +43,18 @@ public static class CWikiCampaignMap
 		{
 			return null;
 		}
-		// Where the men are counted: the battles' provinces and the land beside them, where their attackers stood.
-		var area = new HashSet<int>(fields);
-		foreach (int field in fields)
+		// Its own ground: the main stretches of its battles' provinces, as a war's view is drawn about its main ground - so that
+		// a campaign fought in Karelia and one battle by the Baltic is drawn about Karelia.
+		CWikiMapPlaces places = CWikiMapPlaces.Of(map);
+		var shown = CWikiWarMap.Main(places, fields).ToHashSet();
+		bool partial = shown.Count < fields.Count;
+		// Where the men are counted: those battles' provinces and the land beside them, where their attackers stood.
+		var area = new HashSet<int>(shown);
+		foreach (int field in shown)
 		{
 			area.UnionWith(map.Neighbours[field].Where(n => n > 0 && n < map.Shapes.Count && !map.IsSea(n)));
 		}
-		CWikiMapView view = CWikiMapPainter.View(map, fields);
+		CWikiMapView view = CWikiMapPainter.View(map.Shapes, area, map.Width, map.Height, ViewMargin, CWikiMapPainter.MinWidth);
 		if (view.Width == 0)
 		{
 			return null;
@@ -59,31 +72,36 @@ public static class CWikiCampaignMap
 		bool going = !c.Battles.All(r.BattleOver);
 		long from = c.Engagements[0].Start, to = going ? r.Now : c.Engagements.Max(e => e.End);
 
-		// The men a side at each month's turn about the campaign, its land units in the area.
+		// The men a side at each month's turn about the campaign, its land units in the area, and where they stood - the
+		// middle of their provinces weighted by their men, where its figure is written.
 		List<long> turns = CWikiMapMen.Turns(r, from - TurnReach, to + TurnReach);
-		var men = new Dictionary<long, long[]>();
+		var men = new Dictionary<long, (long[] Men, double[] X, double[] Y)>();
 		foreach (long turn in turns)
 		{
-			var at = new long[2];
+			var at = (new long[2], new double[2], new double[2]);
 			foreach ((int unit, string owner, int province, long count) in CWikiMapMen.At(r, turn))
 			{
 				int side = SideAt(owner, turn);
 				if (side != 0 && area.Contains(province) && r.UnitKind(unit) is not (EUnitKind.Air or EUnitKind.Navy))
 				{
-					at[side - 1] += count;
+					at.Item1[side - 1] += count;
+					at.Item2[side - 1] += map.Positions[province].X * (double)count;
+					at.Item3[side - 1] += map.Positions[province].Y * (double)count;
 				}
 			}
 			men[turn] = at;
 		}
+		long Total(long turn) => men[turn].Men[0] + men[turn].Men[1];
 		long? Near(long hour) => CWikiMapMen.Nearest(turns, hour) is long t && Math.Abs(t - hour) <= TurnReach ? t : null;
 		long? startTurn = Near(from), endTurn = Near(to);
-		long? mostTurn = turns.Where(t => t >= from && t <= to).OrderByDescending(t => men[t][0] + men[t][1]).ThenBy(t => t).Cast<long?>().FirstOrDefault();
+		long? mostTurn = turns.Where(t => t >= from && t <= to).OrderByDescending(Total).ThenBy(t => t).Cast<long?>().FirstOrDefault();
 		if (mostTurn == startTurn || mostTurn == endTurn)
 		{
 			mostTurn = null;
 		}
 
-		var scene = new CWikiMapScene { View = view };
+		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { to, from });
+		var scene = new CWikiMapScene { View = view, Prefers = EWikiMapMode.Factions, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		List<int> inView = CWikiMapMen.InView(map, view);
 		string sideName1 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1))), sideName2 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)));
 		void Add(string stage, long hour, long? turn)
@@ -96,12 +114,17 @@ public static class CWikiCampaignMap
 				_ when going => w.Text("WIKI_CAMPAIGN_MAP_NOW", "As it stands, $DATE$", ("DATE", date)),
 				_ => w.Text("WIKI_CAMPAIGN_MAP_END", "As it ended, $DATE$", ("DATE", date)),
 			};
-			long[]? counted = turn is long t && men[t][0] + men[t][1] > 0 ? men[t] : null;
+			(long[] Men, double[] X, double[] Y)? counted = turn is long t && Total(t) > 0 ? men[t] : null;
 			if (counted is not null)
 			{
-				caption += turn == hour
-					? w.Text("WIKI_CAMPAIGN_MAP_MEN_THEN", "; men in its battles' provinces and beside them then")
-					: w.Text("WIKI_CAMPAIGN_MAP_MEN_ON", "; men in its battles' provinces and beside them on $DATE$", ("DATE", w.ShortDate(turn!.Value)));
+				caption += (turn == hour, partial) switch
+				{
+					(true, false) => w.Text("WIKI_CAMPAIGN_MAP_MEN_THEN", "; men in its battles' provinces and beside them then"),
+					(false, false) => w.Text("WIKI_CAMPAIGN_MAP_MEN_ON", "; men in its battles' provinces and beside them on $DATE$", ("DATE", w.ShortDate(turn!.Value))),
+					(true, true) => w.Text("WIKI_CAMPAIGN_MAP_MEN_THEN_SHOWN", "; men in the provinces of its battles on this map and beside them then"),
+					(false, true) => w.Text("WIKI_CAMPAIGN_MAP_MEN_ON_SHOWN", "; men in the provinces of its battles on this map and beside them on $DATE$",
+						("DATE", w.ShortDate(turn!.Value))),
+				};
 			}
 			CWikiMapMoment moment = CWikiPocketMap.Moment(caption, hour, inView, map.IsSea, province => CWikiPocketMap.HolderAt(r, province, hour),
 				(province, holder) => SideAt(holder, hour) switch
@@ -112,9 +135,44 @@ public static class CWikiCampaignMap
 				}, holder => SideAt(holder, hour));
 			CWikiMapBorders borders = moment.Layers.OfType<CWikiMapBorders>().First();
 			Front(map.Neighbours, inView, borders);
-			if (counted is not null)
+			if (counted is { } m)
 			{
-				moment.Layers.Add(Labels(map.Positions, view, area, borders, counted));
+				// Written near the front: at its side's province on it in the area nearest the middle of them all - a front bent
+				// like a bow has its middle off it - else at the middle of its men.
+				var front = new List<int>[] { new(), new() };
+				foreach ((int a, int b) in borders.Stressed)
+				{
+					foreach (int p in new[] { a, b })
+					{
+						if (area.Contains(p) && borders.Sides.GetValueOrDefault(p) is int side and (1 or 2) && !front[side - 1].Contains(p))
+						{
+							front[side - 1].Add(p);
+						}
+					}
+				}
+				var onFront = new (double X, double Y, int N)[2];
+				for (int side = 0; side < 2; side++)
+				{
+					if (front[side].Count > 0)
+					{
+						double mx = front[side].Average(p => (double)map.Positions[p].X), my = front[side].Average(p => (double)map.Positions[p].Y);
+						int nearest = front[side].OrderBy(p => (map.Positions[p].X - mx) * (map.Positions[p].X - mx) + (map.Positions[p].Y - my) * (map.Positions[p].Y - my))
+							.ThenBy(p => p).First();
+						onFront[side] = (map.Positions[nearest].X, map.Positions[nearest].Y, 1);
+					}
+				}
+				var armies = new List<CWikiVideoArmy>();
+				for (int side = 1; side <= 2; side++)
+				{
+					long count = m.Men[side - 1];
+					if (count > 0)
+					{
+						(double fx, double fy, int n) = onFront[side - 1];
+						(double x, double y) = n > 0 ? (fx / n, fy / n) : (m.X[side - 1] / count, m.Y[side - 1] / count);
+						armies.Add(new CWikiVideoArmy(side, 3 - side, count, x, y, new HashSet<int> { side }));
+					}
+				}
+				moment.Layers.Add(Labels(map, view, borders, armies));
 			}
 			scene.Moments.Add(moment);
 		}
@@ -125,8 +183,8 @@ public static class CWikiCampaignMap
 		}
 		Add("end", to, endTurn);
 		CWikiMapMen.AddCountries(r, scene);
-		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), sideName1));
-		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), sideName2));
+		scene.Sides.Add((shade1, sideName1));
+		scene.Sides.Add((shade2, sideName2));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), sideName1));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), sideName2));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Other), w.Text("WIKI_POCKET_MAP_KEY_OTHER", "Others")));
@@ -153,65 +211,30 @@ public static class CWikiCampaignMap
 	}
 
 	/// <summary>
-	/// Each side's men written large over its land: at the middle of the provinces of the area its side held - or of its
-	/// land in view, where it held none of the area - and moved apart where the two would cover each other.
+	/// Each side's men written over its land as a video writes its armies (<see cref="CWikiVideoLabels"/>), from where each
+	/// army stands - near the front, its side's province on it nearest their middle: sized by its men, kept on its own land, its middle and both its ends - nudged
+	/// there where it would straddle the front - and never over the other's figure. Nothing is kept clear at the top: a page's map has no title band.
 	/// </summary>
-	public static CWikiMapItems<CWikiMapLabel> Labels(IReadOnlyList<CMapPosition> positions, CWikiMapView view, IReadOnlySet<int> area, CWikiMapBorders borders, long[] men)
+	public static CWikiMapItems<CWikiMapLabel> Labels(CMap map, CWikiMapView view, CWikiMapBorders borders, IEnumerable<CWikiVideoArmy> armies) =>
+		Labels(view, map.ProvinceAt, map.IsSea, borders, armies);
+
+	/// <summary>The labels as <see cref="Labels(CMap, CWikiMapView, CWikiMapBorders, IEnumerable{CWikiVideoArmy})"/>, the map's provinces by a map pixel (y counting north) and its sea given.</summary>
+	public static CWikiMapItems<CWikiMapLabel> Labels(CWikiMapView view, Func<int, int, int> provinceAt, Func<int, bool> isSea, CWikiMapBorders borders,
+		IEnumerable<CWikiVideoArmy> armies)
 	{
-		int height = Math.Max(4, view.Height / LabelShare);
-		var places = new (double X, double Y)?[2];
-		for (int side = 1; side <= 2; side++)
-		{
-			List<int> held = area.Where(p => borders.Sides.GetValueOrDefault(p) == side).ToList();
-			if (held.Count == 0)
-			{
-				held = borders.Sides.Where(p => p.Value == side).Select(p => p.Key).ToList();
-			}
-			if (held.Count > 0)
-			{
-				places[side - 1] = (held.Average(p => (double)positions[p].X), held.Average(p => (double)positions[p].Y));
-			}
-		}
-		// Kept inside the view, a figure's half width from its edges.
-		double left = view.X + 3.8 * height, right = Math.Max(left, view.X + view.Width - 3.8 * height);
-		double bottom = view.Y + 1.2 * height, top = Math.Max(bottom, view.Y + view.Height - 1.2 * height);
-		(double X, double Y) Inside((double X, double Y) p) => (Math.Clamp(p.X, left, right), Math.Clamp(p.Y, bottom, top));
-		places[0] = places[0] is { } p0 ? Inside(p0) : null;
-		places[1] = places[1] is { } p1 ? Inside(p1) : null;
-		// Apart, where both are written: a figure is some seven capitals wide and two high, so each is pushed a quarter of a
-		// capital at a time along the line between them - north and south where they stand on one point - one stopped by the
-		// view's edge leaving the other to go on, until they clear each other or neither can move.
-		if (places[0] is { } a && places[1] is { } b && men[0] > 0 && men[1] > 0)
-		{
-			double dx = b.X - a.X, dy = b.Y - a.Y;
-			double length = Math.Sqrt(dx * dx + dy * dy);
-			(double ux, double uy) = length < 1e-6 ? (0.0, -1.0) : (dx / length, dy / length);
-			double step = height * 0.25;
-			for (int n = 0; n < 200 && Math.Abs(b.X - a.X) < 7.5 * height && Math.Abs(b.Y - a.Y) < 2.2 * height; n++)
-			{
-				(double X, double Y) na = Inside((a.X - ux * step, a.Y - uy * step)), nb = Inside((b.X + ux * step, b.Y + uy * step));
-				if (na == a && nb == b)
-				{
-					break;
-				}
-				(a, b) = (na, nb);
-			}
-			places[0] = a;
-			places[1] = b;
-		}
+		var placer = new CWikiVideoLabels(view) { HeightShare = LabelShare, TopBand = 0 };
+		List<CWikiVideoArmy> given = armies.ToList();
+		// A figure is on its side's land where its middle and both its ends are - so that it reads as that side's, not
+		// straddling the front: a little past the widest figure's ends.
+		double half = given.Select(a => CWikiVideoLabels.SizeOf(CWikiWords.Figure(a.Men), placer.HeightOf(a.Men)).W).DefaultIfEmpty(0).Max() * 0.6;
+		int SideAt(double x, double y) => borders.Sides.GetValueOrDefault(provinceAt((int)Math.Round(x), (int)Math.Round(y)));
 		var labels = new CWikiMapItems<CWikiMapLabel>();
-		for (int side = 0; side < 2; side++)
+		labels.Items.AddRange(placer.Place(given, (x, y) => SideAt(x, y) is var side && SideAt(x - half, y) == side && SideAt(x + half, y) == side ? side : 0, (x, y) =>
 		{
-			if (places[side] is { } place && men[side] > 0)
-			{
-				labels.Items.Add(new CWikiMapLabel
-				{
-					At = CWikiMapPoint.At((int)Math.Round(place.X), (int)Math.Round(place.Y)),
-					Text = CWikiWords.Figure(men[side]),
-					Height = height,
-				});
-			}
-		}
+			// The sea 0, a side's land its side, land of none -1.
+			int id = provinceAt(x, y);
+			return id <= 0 || isSea(id) ? 0 : borders.Sides.TryGetValue(id, out int side) ? side : -1;
+		}));
 		return labels;
 	}
 }

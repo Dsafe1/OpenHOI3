@@ -33,7 +33,7 @@ public static class CWikiWarMap
 	/// <summary>A scene of its last moment alone, its view, sides, colours and legend the scene's.</summary>
 	public static CWikiMapScene Last(CWikiMapScene scene)
 	{
-		var last = new CWikiMapScene { View = scene.View };
+		var last = new CWikiMapScene { View = scene.View, Mode = scene.Mode, Prefers = scene.Prefers, FactionTint = scene.FactionTint, NeutralFade = scene.NeutralFade };
 		last.Moments.Add(scene.Moments[^1]);
 		last.Sides.AddRange(scene.Sides);
 		last.Legend.AddRange(scene.Legend);
@@ -216,7 +216,7 @@ public static class CWikiWarMap
 				hours.Add(largest[side].Hour);
 			}
 		}
-		var scene = new CWikiMapScene { View = view };
+		var scene = new CWikiMapScene { View = view, Prefers = EWikiMapMode.Factions, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		foreach (long hour in hours)
 		{
 			var parts = new List<string>();
@@ -244,8 +244,10 @@ public static class CWikiWarMap
 			CWikiMapLand.StressFronts(moment.Layers.OfType<CWikiMapBorders>().Single(), places);
 			scene.Moments.Add(moment);
 		}
-		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), side1));
-		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), side2));
+		// Each side in its leading country's faction's colour, as a video of the war draws it.
+		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { last, begun });
+		scene.Sides.Add((shade1, side1));
+		scene.Sides.Add((shade2, side2));
 		CWikiMapLand.ColourHolders(scene, r);
 		CWikiUnitMap.Legend(scene, side1, side2, w);
 		return scene;

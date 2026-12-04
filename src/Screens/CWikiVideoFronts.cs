@@ -83,4 +83,49 @@ public sealed partial class CWikiVideoFronts : Node2D
 			DrawMultiline(front, Front, Math.Max(1.5f, 2.8f * _scale), true);
 		}
 	}
+
+	/// <summary>
+	/// A Wiki map's lines in the factions' mode (<c>wiki.md</c>, section 5a), drawn as a video's over the wash: the front -
+	/// a pair the colouring stresses, or the edge of a shade the mode keeps, a pocket's - dark and broad, each country's
+	/// border thin; the coast left to the map. Their widths for a picture <see cref="WikiHeight"/> high, as a page's map is
+	/// smaller than a film and its lines would be lost at a film's.
+	/// </summary>
+	public void Show(CWikiMapColouring colouring, Rect2 visible, Vector2 size)
+	{
+		_front.Clear();
+		_borders.Clear();
+		_scale = size.Y / WikiHeight;
+		var perTexel = new Vector2(size.X / Math.Max(visible.Size.X, 1e-3f), size.Y / Math.Max(visible.Size.Y, 1e-3f));
+		Vector2 Place(int x, int y) => (new Vector2(x, y) - visible.Position) * perTexel;
+		foreach ((int a, int b) in _edges.Pairs)
+		{
+			CWikiMapShade sa = colouring.Shade(a), sb = colouring.Shade(b);
+			if (sa.IsSea || sb.IsSea || a == 0 || b == 0)
+			{
+				continue;
+			}
+			List<Vector2> into;
+			if (colouring.Stressed(a, b) || (sa != sb && (CWikiMapColouring.KeepsShade(sa) || CWikiMapColouring.KeepsShade(sb))))
+			{
+				into = _front;
+			}
+			else if (colouring.Holder(a) != colouring.Holder(b))
+			{
+				into = _borders;
+			}
+			else
+			{
+				continue;
+			}
+			foreach ((int x0, int y0, int x1, int y1) in _edges.Between(a, b))
+			{
+				into.Add(Place(x0, y0));
+				into.Add(Place(x1, y1));
+			}
+		}
+		QueueRedraw();
+	}
+
+	/// <summary>The height of picture a page's map's lines are drawn for at a film's widths: some 600 pixels.</summary>
+	public const float WikiHeight = 600f;
 }

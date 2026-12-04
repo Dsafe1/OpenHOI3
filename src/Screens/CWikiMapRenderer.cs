@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Godot;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Map;
 
 namespace OpenHOI3.Screens;
@@ -97,6 +98,8 @@ public sealed partial class CWikiMapRenderer : Node
 			if (picture.Drawn)
 			{
 				_drewOn = now;
+				// The factions' look of a video, over the land and under the overlays.
+				Wash(picture, scene, moment, mode, new Vector2(size.X, size.Y));
 				// Its overlays, into its view, drawn with it.
 				if (!_overlays.TryGetValue(picture, out CWikiMapOverlay? overlay))
 				{
@@ -104,6 +107,7 @@ public sealed partial class CWikiMapRenderer : Node
 					picture.Canvas.AddChild(overlay);
 					_overlays[picture] = overlay;
 				}
+				picture.Canvas.MoveChild(overlay, -1);
 				overlay.Show(scene, moment, picture.Visible, new Vector2(size.X, size.Y), Em);
 			}
 		}
@@ -150,6 +154,43 @@ public sealed partial class CWikiMapRenderer : Node
 	private void Free(IWikiMapPicture picture)
 	{
 		_overlays.Remove(picture);
+		_washes.Remove(picture);
 		picture.Free();
+	}
+
+	/// <summary>Each picture's wash and lines, where it has been drawn in the factions' mode.</summary>
+	private readonly Dictionary<IWikiMapPicture, (CWikiVideoWash Wash, CWikiVideoFronts Lines)> _washes = new();
+
+	private readonly ConditionalWeakTable<CWikiMapScene, CWikiVideoEdges> _edges = new();
+
+	/// <summary>
+	/// A picture through the map's surface drawn in the factions' mode is drawn as a video of the war is
+	/// (<c>wiki.md</c>, section 5a; <c>video.md</c>, section 4): each side's colour laid nearly solid over the far map's paper,
+	/// which would leave it half lost (<see cref="CWikiVideoWash"/>), and the front and the countries' borders drawn over it,
+	/// as the far map draws no land borders (<see cref="CWikiVideoFronts"/>). In any other mode, or drawn flat, neither.
+	/// </summary>
+	private void Wash(IWikiMapPicture picture, CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode, Vector2 size)
+	{
+		bool washed = mode == EWikiMapMode.Factions && picture is CWikiMapMirror && Map is not null;
+		if (!_washes.TryGetValue(picture, out var made))
+		{
+			if (!washed)
+			{
+				return;
+			}
+			CMap map = Map!;
+			CWikiMapRaster raster = _rasters.GetValue(scene, s => CWikiMapRaster.Of(map.ProvinceAt, s.View));
+			made = (new CWikiVideoWash(raster, map.IsSea), new CWikiVideoFronts(_edges.GetValue(scene, _ => CWikiVideoEdges.Of(raster))));
+			picture.Canvas.AddChild(made.Wash);
+			picture.Canvas.AddChild(made.Lines);
+			_washes[picture] = made;
+		}
+		made.Wash.Visible = made.Lines.Visible = washed;
+		if (washed)
+		{
+			CWikiMapColouring colouring = CWikiMapColouring.Of(scene, moment, mode);
+			made.Wash.Show(colouring, picture.Visible, size);
+			made.Lines.Show(colouring, picture.Visible, size);
+		}
 	}
 }

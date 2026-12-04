@@ -171,7 +171,13 @@ history: `git show 257ed568:CLAUDE.md`.
   infobox - its first engagement's units where each stood, an attack arrow from each province the attack came from, each
   stack's men at the month's turn, the sides' men in the caption; a campaign's land at its start, its most men and its end
   with each side's men in and beside its battles' provinces written large; a slider's frame, buttons and play; a
-  marker's click opening its page; a saved page's overlays as an SVG - `wiki.md`, section 5a
+  marker's click opening its page; a saved page's overlays as an SVG - `wiki.md`, section 5a; **the same day, as the
+  video looks**: a campaign's and a war's maps drawn first in the factions' mode, now among the window's buttons - each
+  side its leading country's faction's colour, laid over the far map's paper as the video's wash, the front a dark line -
+  a campaign framed on its own ground, its men written as the video's armies are, near the front, on their own land and
+  never over each other; and an encirclement's each stage with its trapped divisions as counters where they stood (only
+  where as many as the record counted), the enemy's beside it, and its men large over it, the record's own figures where
+  it has them - `wiki.md`, section 5a
 - A headless game played as a country, 2026-12-03: the savegame tool's `player=TAG`, or the mod's
   `common/openhoi_headless.txt`, makes the AI play that country in a person's place - the script's `ai = no` and the
   rules that ask who plays take it as a person's, its decisions, events, ministers and armies the AI's, its events

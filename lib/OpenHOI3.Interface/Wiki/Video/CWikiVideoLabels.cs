@@ -49,8 +49,8 @@ public sealed class CWikiVideoLabels
 		_legend = (view.X + w / 2, view.Y + h / 2, w, h);
 	}
 
-	/// <summary>A label's capitals, in map pixels, for an army of a million men: 1/38 of the view's height.</summary>
-	public int BaseHeight => Math.Max(6, _view.Height / 38);
+	/// <summary>A label's capitals, in map pixels, for an army of a million men: 1/<see cref="HeightShare"/> of the view's height.</summary>
+	public int BaseHeight => Math.Max(6, _view.Height / HeightShare);
 
 	/// <summary>An army's capitals: from 0.75 to 1.3 times <see cref="BaseHeight"/> as its men go from fewer to more than a million (the fifth root).</summary>
 	public int HeightOf(long men) => (int)Math.Round(BaseHeight * Math.Clamp(Math.Pow(men / 1_000_000.0, 0.2), 0.75, 1.3));
@@ -248,7 +248,7 @@ public sealed class CWikiVideoLabels
 	/// <summary>The room a label's middle has: off the view's edges, and below the top's band where the date and the caption are.</summary>
 	private (double XLo, double XHi, double YLo, double YHi) Room(double w, double t) =>
 		(_view.X + 0.02 * _view.Width + w / 2, _view.X + 0.98 * _view.Width - w / 2,
-			_view.Y + 0.04 * _view.Height + t / 2, _view.Y + 0.84 * _view.Height - t / 2);
+			_view.Y + 0.04 * _view.Height + t / 2, _view.Y + (1 - TopBand) * _view.Height - t / 2);
 
 	/// <summary>A place brought into the room; to its middle where the label is larger than the room.</summary>
 	private (double X, double Y) Inside(double x, double y, double w, double t)
@@ -277,4 +277,13 @@ public sealed class CWikiVideoLabels
 		}
 		return null;
 	}
+
+	/// <summary>
+	/// The view's height over a million men's capitals: 38 in a video; a page's map, a smaller picture, writes its figures a
+	/// little larger (<c>wiki.md</c>, section 5a).
+	/// </summary>
+	public int HeightShare { get; init; } = 38;
+
+	/// <summary>The share of the view at its top kept clear of labels: a video's date and caption, 16%; a page's map has neither.</summary>
+	public double TopBand { get; init; } = 0.16;
 }

@@ -100,12 +100,13 @@ public sealed class CWikiMapColouring
 	/// its shade's; land its holder's colour, or <see cref="Unheld"/> grey where it has none. <b>Mixed</b>: a shade of the
 	/// page's own colour, the sea's, or a role that is no side's - the page's subject, a pocket - its shade's; land of a
 	/// side's role its holder's colour faded by <see cref="SideFade"/> toward the others' shade, land of others' role by
-	/// <see cref="OtherFade"/>.
+	/// <see cref="OtherFade"/>. <b>Factions</b>: the sea's and a kept shade as the mixed mode's; land of a side its side's
+	/// shade with a little of its holder's colour, land of no side its holder's, pale (<see cref="FactionColour"/>).
 	/// </summary>
 	public (byte R, byte G, byte B) Colour(int id)
 	{
 		CWikiMapShade shade = Shade(id);
-		if (Mode == EWikiMapMode.Roles || shade.IsSea || (Mode == EWikiMapMode.Mixed && KeepsShade(shade)))
+		if (Mode == EWikiMapMode.Roles || shade.IsSea || (Mode is EWikiMapMode.Mixed or EWikiMapMode.Factions && KeepsShade(shade)))
 		{
 			return CWikiMapPainter.Colour(shade);
 		}
@@ -216,4 +217,7 @@ public sealed class CWikiMapColouring
 
 	/// <summary>The factions' mode's tint and fade as the scene gives them (<see cref="FactionColour"/>).</summary>
 	private double _tint = FactionTint, _fade = NeutralFade;
+
+	/// <summary>Whether the line between two provinces is stressed, a front, in either order.</summary>
+	public bool Stressed(int a, int b) => _stressed.Contains((Math.Min(a, b), Math.Max(a, b)));
 }

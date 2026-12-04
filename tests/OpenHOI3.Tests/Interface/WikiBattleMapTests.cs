@@ -7,6 +7,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -213,28 +214,32 @@ public sealed class WikiBattleMapTests : IDisposable
 	}
 
 	[Fact]
-	public void A_campaigns_figures_stand_over_each_sides_land_apart_inside_the_view_and_none_for_a_side_of_no_men()
+	public void A_campaigns_figures_are_written_as_a_videos_armies_each_on_its_own_land_and_never_over_the_other()
 	{
 		var view = new CWikiMapView(0, 0, 600, 400);
-		// Each side's land: 1 and 2 in the west, 3 in the east, at one height - and 5, the first side's, out of the area.
-		var positions = new[] { default, new CMapPosition(100, 200), new CMapPosition(180, 200), new CMapPosition(300, 200), default, new CMapPosition(590, 10) };
+		// The first side's land west of x 200, the second's to x 400, the sea east of it.
+		int ProvinceAt(int x, int y) => x < 200 ? 1 : x < 400 ? 3 : 4;
 		var borders = new CWikiMapBorders();
 		borders.Sides[1] = 1;
-		borders.Sides[2] = 1;
 		borders.Sides[3] = 2;
-		borders.Sides[5] = 1;
-		var area = new HashSet<int> { 1, 2, 3 };
-		List<CWikiMapLabel> labels = CWikiCampaignMap.Labels(positions, view, area, borders, new long[] { 3_137_624, 6_119_398 }).Items;
+		// Both armies' middles just east of the front, the first's on the enemy's land.
+		var armies = new[]
+		{
+			new CWikiVideoArmy(1, 2, 3_137_624, 205, 200, new HashSet<int> { 1 }),
+			new CWikiVideoArmy(2, 1, 6_119_398, 215, 200, new HashSet<int> { 2 }),
+		};
+		List<CWikiMapLabel> labels = CWikiCampaignMap.Labels(view, ProvinceAt, id => id == 4, borders, armies).Items;
 
-		Assert.Equal(new[] { "3,137,624", "6,119,398" }, labels.Select(l => l.Text));
-		Assert.All(labels, l => Assert.Equal(400 / CWikiCampaignMap.LabelShare, l.Height));
-		// Over the middle of each side's provinces in the area, moved apart: a figure is some seven capitals wide.
-		Assert.True(labels[0].At.X < 140 && labels[1].At.X > 300, $"{labels[0].At.X} {labels[1].At.X}");
-		Assert.True(labels[1].At.X - labels[0].At.X >= 7.5 * labels[0].Height - 1);
-		Assert.All(labels, l => Assert.Equal(200, l.At.Y));
-
-		// A side with no men has no figure.
-		Assert.Single(CWikiCampaignMap.Labels(positions, view, area, borders, new long[] { 0, 10 }).Items);
+		Assert.Equal(new[] { "6,119,398", "3,137,624" }, labels.Select(l => l.Text));
+		// Sized as a video's, a million men's capitals 1/26 of the view's height, by the fifth root of the men.
+		var placer = new CWikiVideoLabels(view) { HeightShare = CWikiCampaignMap.LabelShare };
+		Assert.Equal(new[] { placer.HeightOf(6_119_398), placer.HeightOf(3_137_624) }, labels.Select(l => l.Height));
+		// Each on its own side's land, and the two clear of each other.
+		Assert.Equal(2, borders.Sides[ProvinceAt(labels[0].At.X, labels[0].At.Y)]);
+		Assert.Equal(1, borders.Sides[ProvinceAt(labels[1].At.X, labels[1].At.Y)]);
+		(double w0, double h0) = CWikiVideoLabels.SizeOf(labels[0].Text, labels[0].Height);
+		(double w1, double h1) = CWikiVideoLabels.SizeOf(labels[1].Text, labels[1].Height);
+		Assert.True(Math.Abs(labels[0].At.X - labels[1].At.X) >= (w0 + w1) / 2 - 1 || Math.Abs(labels[0].At.Y - labels[1].At.Y) >= (h0 + h1) / 2 - 1);
 	}
 
 	[Fact]

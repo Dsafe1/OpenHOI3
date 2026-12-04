@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
+using OpenHOI3.Sim.Playthrough;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -98,5 +99,64 @@ public static class CWikiMapMen
 				}
 			}
 		}
+	}
+
+	/// <summary>
+	/// Every unit standing in one of some provinces at an hour, with its owner then, in the order of its id: where its road
+	/// (<c>unit_created</c>, <c>unit_moved</c>) last put it by that hour, raised by then and not yet removed
+	/// (<c>unit_removed</c>), its owner the last it passed to by then (<c>unit_owner</c>), else the one it was made under.
+	/// Exact, as a unit's province and owner at any hour are. Found from the units the last month's turn before the hour
+	/// counted there and those made in or moved into them since, each read again along its road.
+	/// </summary>
+	public static List<(int Unit, string Owner, int Province)> StandingIn(CWikiRecord r, IReadOnlySet<int> provinces, long hour)
+	{
+		var candidates = new SortedSet<int>();
+		CPlaythroughTable months = r.T("unit_month"), moved = r.T("unit_moved"), created = r.T("unit_created"), removed = r.T("unit_removed"),
+			owners = r.T("unit_owner");
+		(long turn, _) = Month(r, hour);
+		// Moves from a day before the turn, so that one at the turn's own hour, read beside its month, is not missed.
+		long since = turn > 0 ? Math.Max(0, turn - Sim.CGameState.HoursPerDay) : 0;
+		if (turn > 0)
+		{
+			foreach ((int unit, _, int province, _) in At(r, turn))
+			{
+				if (provinces.Contains(province))
+				{
+					candidates.Add(unit);
+				}
+			}
+		}
+		int movedUnit = CWikiRecord.C(moved, "unit"), movedProvince = CWikiRecord.C(moved, "province");
+		(int first, int end) = moved.Between(since, hour + 1);
+		for (int row = first; row < end; row++)
+		{
+			if (provinces.Contains(moved[row, movedProvince]))
+			{
+				candidates.Add(moved[row, movedUnit]);
+			}
+		}
+		int createdUnit = CWikiRecord.C(created, "unit"), createdProvince = CWikiRecord.C(created, "province");
+		(first, end) = created.Between(since, hour + 1);
+		for (int row = first; row < end; row++)
+		{
+			if (provinces.Contains(created[row, createdProvince]))
+			{
+				candidates.Add(created[row, createdUnit]);
+			}
+		}
+		var standing = new List<(int, string, int)>();
+		foreach (int unit in candidates)
+		{
+			int at = CWikiBattleMap.PlaceAt(r, unit, hour);
+			if (!provinces.Contains(at) || removed.Where(CWikiRecord.C(removed, "unit"), unit, 0, hour + 1).Count > 0)
+			{
+				continue;
+			}
+			int handed = owners.Where(CWikiRecord.C(owners, "unit"), unit, 0, hour + 1).LastOrDefault(-1);
+			int made = created.Where(createdUnit, unit).FirstOrDefault(-1);
+			string owner = handed >= 0 ? r.Text(owners[handed, CWikiRecord.C(owners, "to")]) : made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : "";
+			standing.Add((unit, owner, at));
+		}
+		return standing;
 	}
 }

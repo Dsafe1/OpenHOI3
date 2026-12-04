@@ -18,8 +18,8 @@ public enum EWikiMapMode
 
 	/// <summary>
 	/// Each land province its holder's side's colour - the scene's <see cref="CWikiMapScene.Sides"/>, a faction's for a video
-	/// (Axis grey, Allies blue, Comintern red) - a little of its holder's own through it; the land of no side its holder's
-	/// colour, pale.
+	/// (Axis grey, Allies blue, Comintern red), and a campaign's and a war's - a little of its holder's own through it; the
+	/// land of no side its holder's colour, pale; the page's subject in its own shade.
 	/// </summary>
 	Factions,
 }
