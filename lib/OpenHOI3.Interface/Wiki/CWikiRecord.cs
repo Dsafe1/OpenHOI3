@@ -361,12 +361,41 @@ public sealed class CWikiRecord
 		return _camp.GetValueOrDefault((engagement, side), side);
 	}
 
+	/// <summary>Each battle's camps' countries, kept by <see cref="CampCountries"/>: a war's pages ask for them once an engagement.</summary>
+	private readonly Dictionary<long, string[]> _campCountries = new();
+
+	/// <summary>The countries of a battle's camp, in the order they first fought in it: a list of the caller's own.</summary>
 	public List<string> CampCountries(int battle, int camp)
+	{
+		Build();
+		if (camp is not (1 or 2))
+		{
+			return CampCountriesOf(battle, camp);
+		}
+		long key = (long)battle << 2 | (long)camp;
+		if (!_campCountries.TryGetValue(key, out string[]? kept))
+		{
+			_campCountries[key] = kept = CampCountriesOf(battle, camp).ToArray();
+		}
+		// Copied a country at a time: a list made from an array goes through a slow cast of the array to a collection.
+		var copy = new List<string>(kept.Length);
+		foreach (string country in kept)
+		{
+			copy.Add(country);
+		}
+		return copy;
+	}
+
+	private List<string> CampCountriesOf(int battle, int camp)
 	{
 		var list = new List<string>();
 		foreach (int engagement in EngagementsOf(battle))
 		{
-			foreach ((string country, int side) in _countries.GetValueOrDefault(engagement) ?? new())
+			if (_countries.GetValueOrDefault(engagement) is not { } sides)
+			{
+				continue;
+			}
+			foreach ((string country, int side) in sides)
 			{
 				if (Camp(engagement, side) == camp && !list.Contains(country))
 				{
@@ -522,6 +551,7 @@ public sealed class CWikiRecord
 			_names.Clear();
 			_numbered.Clear();
 			_countries.Clear();
+			_campCountries.Clear();
 			throw;
 		}
 	}
@@ -572,8 +602,9 @@ public sealed class CWikiRecord
 				}
 			}
 		}
-		var lastOfPlace = new Dictionary<string, (int Battle, long End)>();
-		var battlesOfPlace = new Dictionary<string, List<int>>();
+		// A place is a kind of fighting at a province: the kind in the high half of the key, the province in the low.
+		var lastOfPlace = new Dictionary<long, (int Battle, long End)>();
+		var battlesOfPlace = new Dictionary<long, List<int>>();
 		// The columns found once, not for each row.
 		int sBattle = C(started, "battle"), sKind = C(started, "kind"), sProvince = C(started, "province"), sAttackerStrength = C(started, "attacker_strength"),
 			sDefenderStrength = C(started, "defender_strength"), sWeather = C(started, "weather"), sTemperature = C(started, "temperature"),
@@ -601,7 +632,7 @@ public sealed class CWikiRecord
 			};
 			_engagements[number] = engagement;
 
-			string place = $"{(int)kind}:{province}";
+			long place = (long)kind << 32 | (uint)province;
 			long lull = kind == ECombatKind.Land && IsCity(province) ? SameCityBattleHours : SameBattleHours;
 			int battle;
 			// A city's month-long lull holds for a battle's first ninety days only, so a front that stands still at a city is
@@ -630,20 +661,40 @@ public sealed class CWikiRecord
 
 		// The camps: those on the first engagement's attacking side and the others; a later engagement's attackers are
 		// whichever camp any of them already fought in.
+		var camps = new[] { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
+		var noSides = new List<(string Country, int Side)>();
 		foreach ((int battle, List<int> engagements) in _battles)
 		{
-			var camps = new[] { new HashSet<string>(), new HashSet<string>(), new HashSet<string>() };
+			camps[1].Clear();
+			camps[2].Clear();
 			foreach (int engagement in engagements)
 			{
-				var sides = _countries.GetValueOrDefault(engagement) ?? new();
-				List<string> attackers = sides.Where(s => s.Side == 1).Select(s => s.Country).ToList();
-				List<string> defenders = sides.Where(s => s.Side == 2).Select(s => s.Country).ToList();
-				bool swapped = !attackers.Any(camps[1].Contains) && (attackers.Any(camps[2].Contains) || defenders.Any(camps[1].Contains));
+				List<(string Country, int Side)> sides = _countries.GetValueOrDefault(engagement) ?? noSides;
+				// Whether any attacker already fought in the first camp or the second, and any defender in the first.
+				bool attackerIn1 = false, attackerIn2 = false, defenderIn1 = false;
+				foreach ((string country, int side) in sides)
+				{
+					if (side == 1)
+					{
+						attackerIn1 |= camps[1].Contains(country);
+						attackerIn2 |= camps[2].Contains(country);
+					}
+					else if (side == 2)
+					{
+						defenderIn1 |= camps[1].Contains(country);
+					}
+				}
+				bool swapped = !attackerIn1 && (attackerIn2 || defenderIn1);
 				int attackingCamp = swapped ? 2 : 1;
 				_camp[(engagement, 1)] = attackingCamp;
 				_camp[(engagement, 2)] = 3 - attackingCamp;
-				camps[attackingCamp].UnionWith(attackers);
-				camps[3 - attackingCamp].UnionWith(defenders);
+				foreach ((string country, int side) in sides)
+				{
+					if (side is 1 or 2)
+					{
+						camps[side == 1 ? attackingCamp : 3 - attackingCamp].Add(country);
+					}
+				}
 			}
 		}
 
@@ -680,6 +731,9 @@ public sealed class CWikiRecord
 	/// attacking in three of four). A defence: a place held through most of five or more assaults. Thresholds judged on
 	/// the game's pace, whose engagements last days, not weeks.
 	/// </summary>
+	/// <summary>Every country's capital and original capital, as the game holds them now: for <see cref="Name"/>, battle by battle.</summary>
+	private HashSet<int>? _capitals;
+
 	private string Name(int battle)
 	{
 		CEngagement first = _engagements![battle];
@@ -705,7 +759,8 @@ public sealed class CWikiRecord
 		var province = State.Province(first.Province);
 		var attackers = new HashSet<string>(CampCountries(battle, 1));
 		var taken = ControlOf(first.Province).Where(c => c.Hour >= first.Start && c.Hour <= all.Max(x => x.End) + 48 && attackers.Contains(c.To)).ToList();
-		bool capital = State.Countries.Any(c => c.Capital == first.Province || c.OriginalCapital == first.Province);
+		_capitals ??= State.Countries.SelectMany(c => new[] { c.Capital, c.OriginalCapital }).ToHashSet();
+		bool capital = _capitals.Contains(first.Province);
 		bool liberated = taken.Any(c => province.Cores.Any(core => core.Value == c.To) && !province.Cores.Any(core => core.Value == c.From));
 		if (taken.Count > 0 && liberated && province.Points >= 1)
 		{
@@ -1080,8 +1135,22 @@ public sealed class CWikiRecord
 	public List<int> EngagementsOfWar(int war)
 	{
 		Build();
-		return _engagements!.Values.Where(e => e.War == war).OrderBy(e => e.Start).Select(e => e.Number).ToList();
+		if (_warEngagements is null)
+		{
+			// Every war's at once, in one pass: the record's engagements in the order they were filled in, then each war's in
+			// the order they began - a sort that keeps equals in that order.
+			var wars = new Dictionary<int, List<CEngagement>>();
+			foreach (CEngagement e in _engagements!.Values)
+			{
+				(wars.TryGetValue(e.War, out var list) ? list : wars[e.War] = new List<CEngagement>()).Add(e);
+			}
+			_warEngagements = wars.ToDictionary(p => p.Key, p => p.Value.OrderBy(e => e.Start).Select(e => e.Number).ToArray());
+		}
+		return _warEngagements.TryGetValue(war, out int[]? numbers) ? new List<int>(numbers) : new List<int>();
 	}
+
+	/// <summary>Each war's engagements in the order they began, for <see cref="EngagementsOfWar"/>.</summary>
+	private Dictionary<int, int[]>? _warEngagements;
 
 	/// <summary>The campaign a battle was fought in, or null for one of no campaign's.</summary>
 	public CWikiCampaign? CampaignOf(int battle)

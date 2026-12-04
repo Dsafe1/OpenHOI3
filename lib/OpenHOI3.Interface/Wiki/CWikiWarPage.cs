@@ -1214,19 +1214,26 @@ public static class CWikiWarPage
 		CPlaythroughTable created = r.T("unit_created"), given = r.T("unit_leader"), removed = r.T("unit_removed");
 		var kinds = new Dictionary<int, EUnitKind>();
 		var raisedBy = new Dictionary<int, string>();
+		// The columns found once, not for each of millions of rows.
+		int createdKind = CWikiRecord.C(created, "kind"), createdOwner = CWikiRecord.C(created, "owner"), createdUnit = CWikiRecord.C(created, "unit");
+		int removedUnit = CWikiRecord.C(removed, "unit"), givenUnit = CWikiRecord.C(given, "unit"), givenTo = CWikiRecord.C(given, "to");
 		for (int row = 0; row < created.Count; row++)
 		{
-			var kind = (EUnitKind)created[row, CWikiRecord.C(created, "kind")];
-			string owner = r.Text(created[row, CWikiRecord.C(created, "owner")]);
-			if (kind <= EUnitKind.Corps && members.TryGetValue(owner, out var m) && m.Side == side && kinds.TryAdd(created[row, CWikiRecord.C(created, "unit")], kind))
+			var kind = (EUnitKind)created[row, createdKind];
+			if (kind > EUnitKind.Corps)
 			{
-				raisedBy[created[row, CWikiRecord.C(created, "unit")]] = owner;
+				continue;
+			}
+			string owner = r.Text(created[row, createdOwner]);
+			if (members.TryGetValue(owner, out var m) && m.Side == side && kinds.TryAdd(created[row, createdUnit], kind))
+			{
+				raisedBy[created[row, createdUnit]] = owner;
 			}
 		}
 		var gone = new Dictionary<int, long>();
 		for (int row = 0; row < removed.Count; row++)
 		{
-			gone.TryAdd(removed[row, CWikiRecord.C(removed, "unit")], removed.Hours[row]);
+			gone.TryAdd(removed[row, removedUnit], removed.Hours[row]);
 		}
 		// Each leader's hours at the head of a headquarters of each kind, within the war.
 		var held = new Dictionary<(int Leader, EUnitKind Kind), long>();
@@ -1246,11 +1253,11 @@ public static class CWikiWarPage
 		}
 		for (int row = 0; row < given.Count && given.Hours[row] <= to; row++)
 		{
-			int unit = given[row, CWikiRecord.C(given, "unit")];
+			int unit = given[row, givenUnit];
 			if (kinds.ContainsKey(unit))
 			{
 				Close(unit, given.Hours[row]);
-				since[unit] = (given[row, CWikiRecord.C(given, "to")], given.Hours[row]);
+				since[unit] = (given[row, givenTo], given.Hours[row]);
 			}
 		}
 		foreach (int unit in since.Keys.ToList())

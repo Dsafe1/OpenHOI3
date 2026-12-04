@@ -47,6 +47,79 @@ public sealed class CWiki
 		return _record;
 	}
 
+	/// <summary>The record <see cref="Warm"/> last worked on, how many of its steps are done, and whether all are.</summary>
+	private CWikiRecord? _warmed;
+	private int _warmSteps;
+	private bool _warmDone;
+
+	/// <summary>
+	/// Whether the record as it stands has indexes that <see cref="Warm"/> would make before a page asks for them: read
+	/// afresh since the record grew, or not all of its steps done. Reads the game: asked only while no hours run.
+	/// </summary>
+	public bool WarmWanted(CGameState state) => Available(state)
+		&& (_record is null || !ReferenceEquals(_record.State, state) || _record.Rows != state.Playthrough.Rows
+			|| !ReferenceEquals(_warmed, _record) || !_warmDone);
+
+	/// <summary>
+	/// One step of making, before any page asks, what every page made after the record grew would make first
+	/// (<c>docs/mechanics/wiki.md</c>, section 5): the record read afresh and its battles worked out; the record book's
+	/// commanders, units and countries; the divisions' roads; the stories, a pattern a step; then the categories and the
+	/// fallen. Run as a page is made - on any
+	/// thread, the game held for it and nothing else asking this Wiki meanwhile - a step at a time, so that a page asked
+	/// for waits for one step at most. What the pages say is the same made warm or not.
+	/// </summary>
+	public void Warm(CGameState state)
+	{
+		CWikiRecord r = Record(state);
+		if (!ReferenceEquals(_warmed, r))
+		{
+			_warmed = r;
+			_warmSteps = 0;
+			_warmDone = false;
+		}
+		// Counted done before it runs: a step that throws is not tried again for this record.
+		switch (_warmSteps++)
+		{
+			case 0:
+				r.AllBattles();
+				return;
+			case 1:
+				r.Book.Leaders();
+				return;
+			case 2:
+				r.Book.Units();
+				return;
+			case 3:
+				r.Book.Countries();
+				return;
+			case 4:
+				r.DivisionKm();
+				return;
+			case 5:
+				// The stories, one pattern a step, this step again until every one is sifted.
+				if (r.Stories.SiftNext())
+				{
+					_warmSteps--;
+				}
+				else
+				{
+					_warmDone = WarmLast(r);
+				}
+				return;
+			default:
+				_warmDone = true;
+				return;
+		}
+	}
+
+	/// <summary><see cref="Warm"/>'s last step: the categories and the fallen.</summary>
+	private bool WarmLast(CWikiRecord r)
+	{
+		Categories(r).Line(Home);
+		_ = r.Fallen;
+		return true;
+	}
+
 	/// <summary>
 	/// The page at an address, or null where the address names nothing the record holds. <paramref name="player"/> is the
 	/// country played, which the main page names.
@@ -226,11 +299,13 @@ public sealed class CWiki
 	{
 		if (r.Past)
 		{
-			if (_pastCategories is null || !ReferenceEquals(_pastCategories.Record, r))
+			// Each past record kept has its own: a comparison's two days are read in turn, page after page.
+			_pastCategories.RemoveAll(c => !ReferenceEquals(c.Record, r) && !_past.Any(p => ReferenceEquals(p, c.Record)));
+			if (_pastCategories.FirstOrDefault(c => ReferenceEquals(c.Record, r)) is not { } kept)
 			{
-				_pastCategories = new CWikiCategories(r);
+				_pastCategories.Add(kept = new CWikiCategories(r));
 			}
-			return _pastCategories;
+			return kept;
 		}
 		if (_categories is null || !ReferenceEquals(_categories.Record, r))
 		{
@@ -798,9 +873,9 @@ public sealed class CWiki
 
 	// ---- The Wiki on any date (section 9) ------------------------------------------------------------------------------
 
-	/// <summary>The records as of the past hours last read, the latest last, and the categories made from the last one: kept apart from the present's.</summary>
+	/// <summary>The records as of the past hours last read, the latest last, and the categories made from each: kept apart from the present's.</summary>
 	private readonly List<CWikiRecord> _past = new();
-	private CWikiCategories? _pastCategories;
+	private readonly List<CWikiCategories> _pastCategories = new();
 
 	/// <summary>The most past records kept at once: a comparison's two days and the page last read.</summary>
 	private const int PastKept = 3;

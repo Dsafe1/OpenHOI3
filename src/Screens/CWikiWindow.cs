@@ -463,6 +463,55 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>Whether the address box was clicked into while the game was held, its search's index still to be made afresh.</summary>
 	private bool _warmOwed;
 
+	/// <summary>Whether a step of the record's warming runs beside the frame (<see cref="TakeWarming"/>), and what it threw.</summary>
+	private bool _warming;
+	private string? _warmingFailure;
+
+	/// <summary>
+	/// With no page to make: a step of making the record's indexes ahead of the pages (<see cref="CWiki.Warm"/>), as the
+	/// reader the session runs beside the frames in the hours' place, the game held for it as for a page - only while the
+	/// window is shown and the clock stopped, so that the first page after the hours played costs what one made warm does.
+	/// Shown and stopped only: a hidden window's warming would hold the game, the interface with it, just as the player
+	/// stops the clock to give orders; and with the clock running the record grows each hour and what was made is thrown
+	/// away. Null with none to make.
+	/// </summary>
+	private Action? TakeWarming()
+	{
+		if (!_shown || HoldsClock || !_simulation.Pace.Paused || !_wiki.WarmWanted(_simulation.State))
+		{
+			return null;
+		}
+		_warming = true;
+		CWiki wiki = _wiki;
+		CGameState state = _simulation.State;
+		return () =>
+		{
+			try
+			{
+				wiki.Warm(state);
+			}
+			catch (Exception failed)
+			{
+				_warmingFailure = failed.ToString();
+			}
+		};
+	}
+
+	/// <summary>A step of warming collected, once the game is no longer held for it: what it threw said here, on the frame's thread.</summary>
+	private void TakeWarmed()
+	{
+		if (!_warming || _gameBusy())
+		{
+			return;
+		}
+		_warming = false;
+		if (_warmingFailure is { } failure)
+		{
+			_warmingFailure = null;
+			GD.PushError($"Wiki: the record's indexes could not be made ahead of the pages: {failure}");
+		}
+	}
+
 	/// <summary>
 	/// The page the window wants made beside the frame now, or null: its tab's, where that is still to be made, else a
 	/// link's preview held under the mouse - neither where it is kept or failed today, or is one of the mods' own.
@@ -492,9 +541,13 @@ public sealed partial class CWikiWindow : Node
 	/// </summary>
 	public Action? TakeMaking()
 	{
-		if (_making is not null || _queue.Start() is not { } address)
+		if (_making is not null || _warming)
 		{
 			return null;
+		}
+		if (_queue.Start() is not { } address)
+		{
+			return TakeWarming();
 		}
 		CWikiMaking making;
 		try
@@ -750,6 +803,7 @@ public sealed partial class CWikiWindow : Node
 	{
 		// A page made beside the frames before, its reader collected: taken first, shown or not.
 		TakeMade();
+		TakeWarmed();
 		_previewWanted = null;
 		Frame();
 		KeepNoteWritten();

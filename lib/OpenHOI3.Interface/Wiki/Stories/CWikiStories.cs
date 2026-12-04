@@ -104,4 +104,21 @@ public sealed class CWikiStories
 		}
 		return stories;
 	}
+
+	/// <summary>
+	/// The next of the engine's patterns not yet sifted, sifted ahead of the pages (<see cref="CWiki.Warm"/>): false, sifting
+	/// nothing, once every one is. What each finds is what it finds asked for by a page.
+	/// </summary>
+	public bool SiftNext()
+	{
+		foreach (CWikiStoryPattern pattern in Patterns)
+		{
+			if (!_sifted.ContainsKey(pattern))
+			{
+				Sifted(pattern);
+				return true;
+			}
+		}
+		return false;
+	}
 }

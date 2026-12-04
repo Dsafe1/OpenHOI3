@@ -160,11 +160,14 @@ public static class CWikiNavbox
 		{
 			return new List<CWikiRun>();
 		}
-		// The month rows' hours, to find the one at or before an engagement's start.
-		var hours = new SortedSet<long>();
+		// The month rows' hours, to find the one at or before an engagement's start: the rows are in time order.
+		var hours = new List<long>();
 		for (int row = 0; row < months.Count; row++)
 		{
-			hours.Add(months.Hours[row]);
+			if (hours.Count == 0 || months.Hours[row] != hours[^1])
+			{
+				hours.Add(months.Hours[row]);
+			}
 		}
 		var codes = members.Keys.Select(t => r.Record.Texts.Find(t)).Where(c => c != 0).ToList();
 		var counts = new Dictionary<int, int>();
@@ -172,7 +175,8 @@ public static class CWikiNavbox
 		foreach (int number in engagements)
 		{
 			var e = r.Eng(number);
-			long month = hours.GetViewBetween(long.MinValue, e.Start).DefaultIfEmpty(-1).Max();
+			int at = hours.BinarySearch(e.Start);
+			long month = at >= 0 ? hours[at] : ~at > 0 ? hours[~at - 1] : -1;
 			if (month < 0)
 			{
 				continue;
