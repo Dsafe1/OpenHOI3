@@ -74,6 +74,7 @@ public static class CWikiListPage
 		var section = new CWikiSection(w.Text("WIKI_LISTS_SECTION", "Lists"));
 		section.Blocks.Add(new CWikiBlock { List = list });
 		page.Sections.Add(section);
+		CWikiSeaAirLists.AddIndexSection(r, page);
 		var years = new CWikiSection(w.Text("WIKI_LISTS_YEARS", "Years"));
 		years.Text(CWikiYearPage.YearLinks(r));
 		page.Sections.Add(years);

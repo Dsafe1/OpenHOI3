@@ -42,7 +42,13 @@ public static class CWikiDisambiguationPage
 				section.Blocks.Add(new CWikiBlock { Subheading = kind.Key });
 			}
 			var list = new CWikiList();
-			foreach (var p in kind)
+			// Units and ships of one name in the order they were raised, as an encyclopedia lists the bearers of a ship's name.
+			foreach (var p in kind.OrderBy(p => p.Address.Kind switch
+			{
+				EWikiKind.Unit when int.TryParse(p.Address.Id, out int u) => CWikiNamesakes.Made(r, u),
+				EWikiKind.Ship when int.TryParse(p.Address.Id, out int s) => CWikiNamesakes.ShipMade(r, s).Hour,
+				_ => 0,
+			}))
 			{
 				var item = new List<CWikiRun> { new(p.Name, p.Address) };
 				string about = Describe(r, p.Address, p.Kind);
@@ -65,6 +71,11 @@ public static class CWikiDisambiguationPage
 	{
 		CWikiWords w = r.Words;
 		int.TryParse(address.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id);
+		// A unit or a ship by its country and the year it was raised, and lost (bearers of a name, the memorial's).
+		if (CWikiNamesakes.Describe(r, address) is { } bearer)
+		{
+			return bearer;
+		}
 		switch (address.Kind)
 		{
 			case EWikiKind.Province when id > 0 && id < r.State.Provinces.Count:

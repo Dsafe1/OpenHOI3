@@ -223,7 +223,7 @@ public sealed class CWiki
 			EWikiKind.Disambiguation => CWikiDisambiguationPage.Build(r, address.Id, Namesakes(state, address.Id)),
 			EWikiKind.Category when string.Equals(address.Id, CWikiNotes.CategoryKey, StringComparison.OrdinalIgnoreCase) => CWikiNotes.CategoryPage(r),
 			EWikiKind.Category => CWikiCategoryPage.Build(Categories(r), address.Id),
-			EWikiKind.List => CWikiListPage.Build(Categories(r), address.Id),
+			EWikiKind.List => CWikiSeaAirLists.Build(r, address.Id) ?? CWikiListPage.Build(Categories(r), address.Id),
 			EWikiKind.Lists => CWikiListPage.Index(Categories(r)),
 			EWikiKind.Year => CWikiYearPage.Build(Categories(r), address.Id),
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
@@ -232,6 +232,9 @@ public sealed class CWiki
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id),
 			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => Build(state, r, subject, player)?.Title),
 			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
+			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
+			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
+			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id),
 			_ => null,
 		};
 	}
@@ -507,6 +510,10 @@ public sealed class CWiki
 		foreach (string key in CWikiCategories.ListKeys)
 		{
 			Add(new CWikiAddress(EWikiKind.List, key), categories.ListTitle(key)!, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		}
+		foreach ((CWikiAddress page, string title) in CWikiMemorialPage.Searchable(r))
+		{
+			Add(page, title, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		}
 		// A category only where something is in it, which is asked only of the titles a search matches: each its title
 		// here, its members counted as the search is.

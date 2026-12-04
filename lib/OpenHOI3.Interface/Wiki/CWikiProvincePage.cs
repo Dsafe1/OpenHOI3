@@ -244,6 +244,8 @@ public static class CWikiProvincePage
 			page.Statistics.Add(section);
 		}
 		CWikiProvinceHistory.Add(r, page, id);
+		CWikiPlaceLosses.AddSeaLosses(r, page, id);
+		CWikiPlaceLosses.AddAirfield(r, page, id);
 		return page;
 	}
 }

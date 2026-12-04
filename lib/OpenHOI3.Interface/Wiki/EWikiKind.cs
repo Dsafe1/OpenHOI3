@@ -100,4 +100,12 @@ public enum EWikiKind
 	/// <c>wiki://siege/12</c> - "Siege of Leningrad" (<see cref="CWikiSiegePage"/>).
 	/// </summary>
 	Siege,
+	/// <summary>A country's roll of honour: every division, air wing and ship it lost, war by war, by its tag: <c>wiki://memorial/GER</c>.</summary>
+	Memorial,
+
+	/// <summary>A war's memorial wall: every loss of both sides in the order they fell, by the war's number: <c>wiki://wall/5</c>.</summary>
+	Wall,
+
+	/// <summary>The ships sunk in a month, a section a day: <c>wiki://shipwrecks/1941-05</c>; their index, <c>wiki://shipwrecks</c>.</summary>
+	Shipwrecks,
 }

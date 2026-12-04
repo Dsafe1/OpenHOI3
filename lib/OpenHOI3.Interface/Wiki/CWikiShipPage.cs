@@ -199,6 +199,8 @@ public static class CWikiShipPage
 			page.Sections.Add(section);
 		}
 		CWikiWarDiary.AddToShip(r, page, id);
+		CWikiObituary.AddShip(r, page, id);
+		CWikiNamesakes.AddHatnote(r, page);
 		return page;
 	}
 

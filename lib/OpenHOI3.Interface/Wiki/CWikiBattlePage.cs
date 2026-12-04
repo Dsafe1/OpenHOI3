@@ -546,6 +546,7 @@ public static class CWikiBattlePage
 		{
 			page.Statistics.Add(order);
 		}
+		CWikiSkyOverBattle.Add(r, page, battle);
 		return page;
 	}
 

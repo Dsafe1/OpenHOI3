@@ -275,6 +275,7 @@ public static class CWikiWarPage
 		{
 			page.Sections.Add(casualties);
 		}
+		CWikiWallPage.AddLink(r, page, war);
 		CWikiSection? convoyChart = AddConvoys(r, page, war, members, side1, side2, lead1, lead2);
 		AddAftermath(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1);
 

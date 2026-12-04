@@ -485,6 +485,8 @@ public static class CWikiUnitPage
 		CWikiLineage.Honours(r, page, id);
 		CWikiLineage.Lineage(r, page, id);
 		CWikiReinforcements.Add(r, page, id);
+		CWikiObituary.AddUnit(r, page, id);
+		CWikiNamesakes.AddHatnote(r, page);
 		return page;
 	}
 

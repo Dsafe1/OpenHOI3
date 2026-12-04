@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.Linq;
+using static OpenHOI3.Interface.Wiki.CWikiLinks;
+
+namespace OpenHOI3.Interface.Wiki;
+
+/// <summary>
+/// A country's roll of honour, <c>wiki://memorial/GER</c> (<c>docs/mechanics/wiki.md</c>, section 4, *The memorial*):
+/// every division, air wing and ship it lost, a section a war - each a table in the order they fell, with the date, the
+/// place, the cause and the last commander - then those tied to no one war, and the commanders who left service as the
+/// record tells it (<c>leader_left</c>). No commander is among the lost: the game kills none in battle.
+/// </summary>
+public static class CWikiMemorialPage
+{
+	public static CWikiAddress Address(string tag) => new(EWikiKind.Memorial, tag);
+
+	public static string Title(CWikiRecord r, string tag) =>
+		r.Words.Text("WIKI_MEMORIAL_TITLE", "Roll of honour of $COUNTRY$", ("COUNTRY", CWikiWarPage.NameText(r, tag)));
+
+	public static CWikiPage? Build(CWikiRecord r, string tag)
+	{
+		CWikiWords w = r.Words;
+		if (r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(tag)) is null && r.Fallen.OfCountry(tag).Count == 0)
+		{
+			return null;
+		}
+		CWikiFallen fallen = r.Fallen;
+		var losses = fallen.OfCountry(tag);
+		var page = new CWikiPage(Address(tag), Title(r, tag))
+		{
+			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),
+			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.State.Date)))), Country(r, tag)),
+			Flag = tag,
+		};
+		var name = CWikiWarPage.Named(r, tag, capital: true);
+		if (losses.Count == 0)
+		{
+			page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_NONE", "$COUNTRY$ has lost no division, air wing or ship in the playthrough.", ("COUNTRY", name)));
+			AddLeft(r, page, tag);
+			return page;
+		}
+		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_LEAD", "The roll of honour of $COUNTRY$ lists every division, air wing and ship it has lost in the playthrough, war by war, in the order they fell: $COUNTS$. ",
+			("COUNTRY", Plain(CWikiWarPage.NameText(r, tag))), ("COUNTS", Plain(fallen.Counts(losses)))));
+		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_FIRST_LAST", losses.Count == 1 ? "It was lost on $FIRST$." : "The first was lost on $FIRST$, the latest on $LAST$.",
+			("FIRST", Plain(w.Date(losses[0].Hour))), ("LAST", Plain(w.Date(losses[^1].Hour)))));
+
+		bool noted = false;
+		foreach (var group in losses.GroupBy(l => l.War).OrderBy(g => g.Key == 0 ? int.MaxValue : g.Key))
+		{
+			var mine = group.ToList();
+			var section = new CWikiSection(group.Key == 0 ? w.Text("WIKI_MEMORIAL_NO_WAR", "Not tied to one war") : r.WarName(group.Key));
+			if (group.Key != 0)
+			{
+				bool oneDay = mine[0].Hour / OpenHOI3.Sim.CGameState.HoursPerDay == mine[^1].Hour / OpenHOI3.Sim.CGameState.HoursPerDay;
+				section.Text(w.Runs(oneDay ? "WIKI_MEMORIAL_WAR_ONE_DAY" : "WIKI_MEMORIAL_WAR", oneDay ? "In the $WAR$ $COUNTRY$ lost $COUNTS$, on $FIRST$." : "In the $WAR$ $COUNTRY$ lost $COUNTS$, from $FIRST$ to $LAST$.",
+					("WAR", War(r, group.Key)), ("COUNTRY", Plain(CWikiWarPage.NameText(r, tag))), ("COUNTS", Plain(fallen.Counts(mine))), ("FIRST", Plain(w.Date(mine[0].Hour))),
+					("LAST", Plain(w.Date(mine[^1].Hour)))));
+			}
+			else
+			{
+				section.Text(Plain(w.Text("WIKI_MEMORIAL_NO_WAR_SAYS", "Losses the record ties to no war, or to more than one: $COUNTS$.", ("COUNTS", fallen.Counts(mine)))));
+			}
+			section.Blocks.Add(new CWikiBlock { Table = fallen.Table(mine, country: false, cap: 25), Note = noted ? null : fallen.Note() + " " + fallen.WarRule() });
+			noted = true;
+			page.Sections.Add(section);
+		}
+		AddLeft(r, page, tag);
+		return page;
+	}
+
+	/// <summary>
+	/// The commanders of the country the record tells leaving service (<c>leader_left</c>, a script's <c>kill_leader</c>):
+	/// in its own words, "left service", never a death.
+	/// </summary>
+	private static void AddLeft(CWikiRecord r, CWikiPage page, string tag)
+	{
+		CWikiWords w = r.Words;
+		var left = r.T("leader_left");
+		int code = r.Record.Texts.Find(tag);
+		var rows = code == 0 ? new List<int>() : left.Where(CWikiRecord.C(left, "country"), code);
+		if (rows.Count == 0)
+		{
+			return;
+		}
+		var table = new CWikiTable { Fit = true, Cap = 25 };
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_COMMANDER", "Commander"), false), (w.Text("WIKI_COL_LEFT_SERVICE", "Left service"), false) });
+		foreach (int row in rows)
+		{
+			table.Rows.Add((new List<List<CWikiRun>> { Leader(r, left[row, CWikiRecord.C(left, "leader")]), Plain(w.ShortDate(left.Hours[row])) }, false));
+		}
+		var section = new CWikiSection(w.Text("WIKI_MEMORIAL_LEFT", "Commanders who left service"));
+		section.Text(Plain(w.Text("WIKI_MEMORIAL_LEFT_SAYS", "$N$ of $COUNTRY$ left service in the playthrough, as the record tells it.",
+			("N", CWikiWords.Capital(w.Counted(rows.Count, "WIKI_N_COMMANDERS", "commander", "commanders"))), ("COUNTRY", CWikiWarPage.NameText(r, tag)))));
+		section.Blocks.Add(new CWikiBlock { Table = table });
+		page.Sections.Add(section);
+	}
+
+	/// <summary>
+	/// The memorial pages and lists a search finds by their titles: each country's roll of honour and each war's wall where
+	/// it lost anything, the lists of losses at sea and in the air, and the lists of shipwrecks.
+	/// </summary>
+	public static IEnumerable<(CWikiAddress Page, string Title)> Searchable(CWikiRecord r)
+	{
+		CWikiFallen fallen = r.Fallen;
+		foreach (string tag in fallen.All.Select(l => l.Owner).Where(t => t.Length > 0).Distinct())
+		{
+			yield return (Address(tag), Title(r, tag));
+		}
+		foreach (int war in fallen.All.Select(l => l.War).Where(x => x >= 1 && x <= r.State.Wars.Count).Distinct())
+		{
+			yield return (CWikiWallPage.Address(war), CWikiWallPage.Title(r, war));
+		}
+		foreach (string key in CWikiSeaAirLists.Keys)
+		{
+			yield return (new CWikiAddress(EWikiKind.List, key), CWikiSeaAirLists.Title(r.Words, key)!);
+		}
+		yield return (CWikiShipwrecksPage.Index, CWikiShipwrecksPage.IndexTitle(r.Words));
+		foreach ((int year, int month) in CWikiShipwrecksPage.Months(r))
+		{
+			yield return (CWikiShipwrecksPage.Month(year, month), CWikiShipwrecksPage.MonthTitle(r.Words, year, month));
+		}
+	}
+
+	/// <summary>The country's infobox row leading to its roll of honour, where it has lost anything: "Roll of honour: 412 lost".</summary>
+	public static void AddInfoboxRow(CWikiRecord r, CWikiPage page, string tag)
+	{
+		int lost = r.Fallen.OfCountry(tag).Count;
+		if (lost > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = r.Words.Text("WIKI_INFO_ROLL_OF_HONOUR", "Roll of honour"),
+				Value = new List<CWikiRun> { new(r.Words.Text("WIKI_N_LOST", "$N$ lost", ("N", CWikiWords.Figure(lost))), Address(tag)) } });
+		}
+	}
+}

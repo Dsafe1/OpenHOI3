@@ -2079,4 +2079,9 @@ public sealed class CWikiRecord
 
 	/// <summary>Whether a name is words to show: localised, or written out in words in the file rather than a key such as <c>EVTNAME990000</c>.</summary>
 	public bool IsWorded(string name) => Worded(name);
+
+	private CWikiFallen? _fallen;
+
+	/// <summary>Every division, air wing and ship the playthrough lost, as the memorial tells them: read on first use, kept with the record.</summary>
+	public CWikiFallen Fallen => _fallen ??= new CWikiFallen(this);
 }

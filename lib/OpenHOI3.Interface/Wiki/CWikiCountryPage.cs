@@ -123,6 +123,7 @@ public static class CWikiCountryPage
 		{
 			page.Infobox.Add(commanders);
 		}
+		CWikiMemorialPage.AddInfoboxRow(r, page, tag);
 		if (country.Overlord is { } overlord && exists)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_OVERLORD", "Overlord"), Value = Country(r, overlord.Value) });

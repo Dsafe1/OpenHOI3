@@ -956,6 +956,63 @@ nothing was added to it. Each a section of its own, called with one line from it
   Leer and Köln first in BlackICE's count of every battle left out), capitals that never fell (`capitals-never-fell`:
   today's capitals of the countries holding land, never changed hands since the record began and held by their country,
   by land battles there and then victory points), and the longest sieges (`longest-sieges`).
+### The memorial (2026-12-04)
+
+The playthrough's losses of units, ships and air wings (`CWikiFallen`, read once a record, `CWikiRecord.Fallen`). **No
+commander is among them**: the game kills none in battle, and a commander appears only as a unit's last commander or as
+the record's `leader_left` tells, "left service". Nothing was added to the record: `unit_removed` already carries the
+province, the reason (`EUnitRemoval`) and the leader of every removal.
+
+- **What is a loss**: a division or an air wing removed for a reason that is a loss - not merged, disbanded or gone
+  unexplained (as every page counts one), nor removed by an event (`Script`: BlackICE's events take divisions away by
+  the hundred as they reorganise an army - 58 of Germany's 59 "lost" divisions by 1942) nor a rising's dispersing; and
+  every warship on `ship_sunk`, a convoy's made for a raid aside. **A fleet is told by its ships**: a fleet leaving the
+  game lists every ship still in it as sunk (`CCombatRetreat.RemoveFromGame`), so a ship told sunk with neither a battle
+  nor a firer is lost as its fleet was, in the same hour - with its base, with no way to retreat - and a fleet merged,
+  disbanded or removed by an event loses none; one gone with no fleet leaving was an event's `remove_brigade`, no loss.
+- **Tied only where the record ties it** - every tie the same hour, as the tick removes and records in one hour: the
+  engagement a unit left in the hour it went (`battle_unit`, written as a unit leaves a battle; of two, the one at the
+  province it went in), a ship's `ship_sunk.battle`, the encirclement (`pocket_unit`), and a passenger's carrier - the
+  fleet or air unit it last boarded and never left (`unit_carried`), gone in the same hour - with the battle that fleet
+  lost a ship in. **Its war**: the battle's, else the encirclement's, else a raid's (a raider's ship sunk by escorts),
+  else the one war its country was fighting then - against the sinker's country where the record names one; else none,
+  "Not tied to one war". Its cause is the reason worded as the unit's page words it ("Destroyed with no way to retreat in
+  the Battle of Mega", "Lost with the 1st Fleet, which was carrying it"; a ship "Sunk in the Battle of …").
+- **Roll of honour**, `wiki://memorial/GER` (`CWikiMemorialPage`; the country's infobox "Roll of honour: 412 lost"):
+  a section a war, its losses in a sortable table in the order they fell - date, name, type, place, cause, last
+  commander - the losses of no one war after, then the commanders who left service.
+- **Memorial wall**, `wiki://wall/5` (`CWikiWallPage`; "Main article:" at the head of the war's casualties): each
+  country's divisions, air wings and ships lost, then both sides' losses in the order they fell, a fold a month (the
+  latest open) past forty.
+- **A lost unit's page** (`CWikiObituary`): a section "Loss" saying what the lead's end does not - the battle it fell in,
+  its place among its battles and the day it joined it, the others of its country lost in that battle, the fleet that
+  carried it, its last commander where the page names more than two - and nothing where the record ties no more.
+  **"Last stand"** instead, its rule in a note, only for a division destroyed with no way to retreat in a land battle it
+  was defending, in the province it stood in, having defended in two of that battle's engagements or more and attacked
+  in none. A sunk ship's: its fleetmates sunk beside it, the divisions lost aboard, its fleet's commander then.
+- **Lists of shipwrecks**, `wiki://shipwrecks/1941-05` (`CWikiShipwrecksPage`): a section a day, each ship with its
+  country and a line ("The destroyer of the Home Fleet was sunk in the Battle of … by Z 1."; the divisions aboard told
+  on the last of its fleet's ships), the convoy ships of the month counted, not listed; their index
+  `wiki://shipwrecks` with the **naval trivia** (`CWikiNavalTrivia`, a section "Trivia" through one helper to be moved
+  onto a shared trivia chapter): the ship hit in most battles and never sunk, the one sunk soonest after it entered
+  service, the largest fleet that never fought - each only where one holds it alone.
+- **Lists at sea and in the air** (`CWikiSeaAirLists`, under `wiki://list/`, a section of their own in the lists'
+  index): divisions lost at sea (reason "lost with the ships or aircraft carrying it", its carrier a fleet, or lost in
+  a sea zone where no carrier is told; no "all hands" - the game keeps no crews); sea zones by ships sunk (warships sunk
+  there, convoy ships its raids sank, raids, battles; a sea zone's page "Losses at sea" and its rank); air wings by
+  warships sunk (credited to a group of the wing's, as its page counts them); and ace air wings - **500 points of air
+  strength shot down or more**, as a wing's page's "Shot down" counts it (air battles, and its guns under a bombing),
+  never aircraft or kills.
+- **A province's airfield** (`CWikiPlaceLosses`): every wing that stood there a day or more at a time, as a wing's page
+  counts its bases. **A land battle's "In the air"** (`CWikiSkyOverBattle`): the air battles and air attacks on troops
+  fought over its province while it was fought - an engagement begun before it ended and ended after it began - and the
+  wings in them; an order to cover the province with no fight there is no flight over it.
+- **Bearers of a name** (`CWikiNamesakes`): a unit or ship sharing its name has a hatnote, "This article is about the
+  second Polish ship named ORP Burza. For the other, see ORP Burza (disambiguation)." - its place among its own
+  country's of the name where they were raised one after another; two in service at the start are told by when raised
+  and, lost, who last led them. The disambiguation page lists units and ships in the order raised, "a Chinese division,
+  in service at the start, lost in 1937, last led by Chen Jihuan".
+- Checked: `tests/.../Interface/WikiMemorialTests.cs`; the base game to 1940 on this branch and BlackICE to 1942.
 
 ## 5. The window
 
