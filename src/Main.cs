@@ -678,6 +678,8 @@ public partial class Main : Control
 		{
 			FrontEnd.CFrontEnd.TakeUpLoaded(state, chosen);
 		}
+		// The save read again carries the rule it was written with: the record follows the lobby's, as Play made it.
+		state.Playthrough.FollowRule(state);
 		game.AiScripts.Dispose();
 		state.ReplayLink = parent;
 		(CReplayFile file, CReplay recording) = Content.Replays.CReplayStore.Begin(store,
@@ -973,6 +975,8 @@ public partial class Main : Control
 				Sim.Settings.CAutomation.SetMinisters(state);
 				Sim.Modifiers.CCountryModifiers.Rebuild(state);
 			}
+			// The record as the lobby's rule to collect statistics had it, as the game recorded did (playthrough.md, section 1).
+			state.Playthrough.FollowRule(state);
 			CReplayFile file = CReplayFile.Open(segment.Path, state);
 			state.Replay = CReplay.Replaying(file, segment.Until);
 			return file;

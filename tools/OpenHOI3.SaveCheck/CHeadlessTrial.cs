@@ -37,7 +37,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).

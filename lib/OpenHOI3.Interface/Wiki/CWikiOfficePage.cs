@@ -52,7 +52,9 @@ public static class CWikiOfficePage
 			lead.AddRange(last.To >= 0
 				? Plain(w.Text("WIKI_OFFICE_LAST", "$NAME$ was the last to hold it, $TERM$.", ("NAME", name), ("TERM", CWikiOffices.Term(r, last.From, last.To))))
 				: Plain(terms.Count == 1 && last.From < 0
-					? w.Text("WIKI_OFFICE_UNCHANGED", "$NAME$ has held it since the start of the game; it has not changed hands.", ("NAME", name))
+					? r.BeganLate
+						? w.Text("WIKI_OFFICE_UNCHANGED_LATE", "$NAME$ has held it since the chronicle began; it has not changed hands since.", ("NAME", name))
+						: w.Text("WIKI_OFFICE_UNCHANGED", "$NAME$ has held it since the start of the game; it has not changed hands.", ("NAME", name))
 					: w.Text("WIKI_OFFICE_NOW", "$NAME$ has held it $TERM$.", ("NAME", name), ("TERM", CWikiOffices.Term(r, last.From, last.To)))));
 		}
 		page.Lead.AddRange(lead);

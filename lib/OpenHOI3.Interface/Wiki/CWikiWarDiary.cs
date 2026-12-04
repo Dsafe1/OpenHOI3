@@ -48,7 +48,8 @@ public static class CWikiWarDiary
 
 		int madeIn = created[c, CWikiRecord.C(created, "province")];
 		lines.Add(new CLine(madeAt, 0, Line(madeAt, madeIn, Plain(r.AtStart(madeAt)
-			? w.Text("WIKI_DIARY_AT_START", "in service as the game began.") : w.Text("WIKI_DIARY_RAISED", "raised.")))));
+			? r.BeganLate ? w.Text("WIKI_DIARY_AT_START_LATE", "in service as the chronicle began.") : w.Text("WIKI_DIARY_AT_START", "in service as the game began.")
+			: w.Text("WIKI_DIARY_RAISED", "raised.")))));
 		// Its moves - a wing's flights are its missions' and no move of its own, its changes of base its orders.
 		if (kind != EUnitKind.Air)
 		{
@@ -179,7 +180,9 @@ public static class CWikiWarDiary
 		{
 			long hour = windows[i].From;
 			lines.Add(new CLine(hour, 0, Line(hour, Place(hour), i == 0 && r.AtStart(hour)
-				? w.Runs("WIKI_DIARY_SHIP_AT_START", "in service with the $FLEET$ as the game began.", ("FLEET", Unit(r, windows[i].Unit)))
+				? r.BeganLate
+					? w.Runs("WIKI_DIARY_SHIP_AT_START_LATE", "in service with the $FLEET$ as the chronicle began.", ("FLEET", Unit(r, windows[i].Unit)))
+					: w.Runs("WIKI_DIARY_SHIP_AT_START", "in service with the $FLEET$ as the game began.", ("FLEET", Unit(r, windows[i].Unit)))
 				: i == 0 ? w.Runs("WIKI_DIARY_SHIP_COMMISSIONED", "commissioned into the $FLEET$.", ("FLEET", Unit(r, windows[i].Unit)))
 				: w.Runs("WIKI_DIARY_SHIP_JOINED", "joined the $FLEET$.", ("FLEET", Unit(r, windows[i].Unit))))));
 		}

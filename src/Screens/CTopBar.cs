@@ -70,6 +70,21 @@ public partial class CTopBar : Control
 	/// <summary>the Wiki's button pressed (<c>docs/mechanics/wiki.md</c>, section 5).</summary>
 	public event System.Action? WikiPressed;
 
+	/// <summary>The button a mod's interface may declare in the top bar's window for the Wiki.</summary>
+	public const string WikiButtonName = "topbarbutton_openhoiwiki";
+
+	/// <summary>
+	/// In a game with no Wiki - a faithful one, or one whose rule to collect statistics is off - a mod's declared button
+	/// put away, as a row of ours with nothing to do is (wiki.md, section 1); the engine adds none of its own.
+	/// </summary>
+	public void HideWikiButton()
+	{
+		if (_window?.FindButton(WikiButtonName) is { } declared)
+		{
+			declared.Visible = false;
+		}
+	}
+
 	/// <summary>
 	/// the Wiki's button: a mod's own where its interface declares <c>topbarbutton_openhoiwiki</c> in the top bar's
 	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 41),
@@ -82,7 +97,7 @@ public partial class CTopBar : Control
 		{
 			return;
 		}
-		if (_window.FindButton("topbarbutton_openhoiwiki") is { } declared)
+		if (_window.FindButton(WikiButtonName) is { } declared)
 		{
 			Bind(declared, () => WikiPressed?.Invoke());
 			// Its tooltip is the engine's, as every tooltip is a screen's own (tooltips.md): the same words as the engine's

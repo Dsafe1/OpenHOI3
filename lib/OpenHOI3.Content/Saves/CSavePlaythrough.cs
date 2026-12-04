@@ -32,6 +32,12 @@ public static class CSavePlaythrough
 	/// game's count at their end, and a save made since keeps which they are. Written where there are any.
 	/// </summary>
 	private const string LegacyLandKey = "legacy_land";
+
+	/// <summary>
+	/// That the record began at a load, the game before it unrecorded (<c>CPlaythrough.BeganAtLoad</c>, 2026-12-04): written
+	/// where it did; a save without it is read as a record begun with its game.
+	/// </summary>
+	private const string BeganAtLoadKey = "began_at_load";
 	private const string OpenBattlesKey = "open_battles";
 	/// <summary>The month's losses as an older save wrote them, with no owner: still read.</summary>
 	private const string OpenLossesKey = "open_losses";
@@ -96,6 +102,10 @@ public static class CSavePlaythrough
 		writer.Begin(Key);
 		writer.Int(NextBattleKey, playthrough.NextBattle);
 		writer.Bool(LandDealtKey, true);
+		if (playthrough.BeganAtLoad)
+		{
+			writer.Bool(BeganAtLoadKey, true);
+		}
 		var legacy = playthrough.OpenLegacyLand();
 		if (legacy.Count > 0)
 		{
@@ -404,6 +414,10 @@ public static class CSavePlaythrough
 	/// <summary>The block read back: a year whose letters are no block of its table, or a table not known, is reported and left out.</summary>
 	public static void Read(CGameState state, ClausewitzNode node, CSaveReport report)
 	{
+		// A save that holds a record is a game with the rule on: one written before the record followed the rule
+		// (2026-12-04) may say collect=no beside its record, and keeps its Wiki - read after the statistics' block, which
+		// the save writes first (playthrough.md, section 7).
+		state.GamePlay.CollectStatistics = true;
 		CPlaythrough playthrough = state.Playthrough;
 		int nextBattle = 1;
 		var battles = new List<(int, int, int)>();
@@ -468,6 +482,9 @@ public static class CSavePlaythrough
 					break;
 				case LandDealtKey when !child.IsBlock:
 					landDealt = child.Value == "yes";
+					break;
+				case BeganAtLoadKey when !child.IsBlock:
+					playthrough.BeganAtLoad = child.Value == "yes";
 					break;
 				case LegacyLandKey when child.IsBlock:
 					legacyLand.AddRange(Numbers(child).Select(n => (int)n));

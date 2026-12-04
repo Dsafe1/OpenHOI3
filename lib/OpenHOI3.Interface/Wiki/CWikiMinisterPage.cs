@@ -124,7 +124,9 @@ public static class CWikiMinisterPage
 		var whose = Join(Prose(r, tag), Plain(w.Text("WIKI_POSSESSIVE", "'s")));
 		var now = offices.Where(o => o.To < 0).ToList();
 		string Since((string Post, long From, long To) o) => w.Text("WIKI_POST_SINCE_WHEN", "$POST$ $SINCE$", ("POST", w.Game(o.Post).ToLowerInvariant()),
-			("SINCE", FromStart(o.From) ? w.Text("WIKI_SINCE_THE_START_OF_THE_GAME", "since the start of the game") : w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(o.From)))));
+			("SINCE", FromStart(o.From)
+				? r.BeganLate ? w.Text("WIKI_SINCE_THE_CHRONICLE_BEGAN", "since the chronicle began") : w.Text("WIKI_SINCE_THE_START_OF_THE_GAME", "since the start of the game")
+				: w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(o.From)))));
 		if (now.Count > 0)
 		{
 			page.Lead.AddRange(w.Runs("WIKI_MINISTER_HAS_BEEN", "$NAME$ has been $WHOSE$ $POSTS$.", ("NAME", name), ("WHOSE", whose),

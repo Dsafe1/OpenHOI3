@@ -781,13 +781,16 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// the Wiki, the encyclopedia of the playthrough, on a button of the top bar and an Alt and a click (wiki.md), wherever the game
-	/// is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries - for a country
-	/// played or a game watched. Drawn with Dear ImGui as the mod window is; it reads the record only while no hours run.
+	/// is an enhanced one - by its folders, or by the save it was loaded from, whose rules it carries - and its rule to
+	/// collect statistics is on, for a country played or a game watched. Drawn with Dear ImGui as the mod window is; it
+	/// reads the record only while no hours run. A game with no record has no Wiki and no way to it: no window, no Alt and
+	/// a click, no video, and a mod's declared button put away (wiki.md, section 1).
 	/// </summary>
 	private void MakeWiki(CGuiContext gui, System.Func<string, Texture2D?> pictureOf)
 	{
 		if (!Interface.Wiki.CWiki.Available(_simulation.State))
 		{
+			_topBar?.HideWikiButton();
 			return;
 		}
 		_wikiView = new CWikiWindow();

@@ -217,8 +217,12 @@ public static class CWikiYearPage
 		page.Lead.AddRange(Plain(now
 			? w.Text("WIKI_YEAR_LEAD_NOW", "$YEAR$ is the year the playthrough has reached, as of $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Today)))
 			: year == first
-				? w.Text("WIKI_YEAR_LEAD_FIRST", "$YEAR$ was the first year of the playthrough, which began on $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Began)))
-				: w.Text("WIKI_YEAR_LEAD", "$YEAR$ was the $NTH$ year of the playthrough.", ("YEAR", label), ("NTH", w.Ordinal(year - first + 1).ToLowerInvariant()))));
+				? r.BeganLate
+					? w.Text("WIKI_YEAR_LEAD_FIRST_LATE", "$YEAR$ was the first year of the chronicle, which began on $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Began)))
+					: w.Text("WIKI_YEAR_LEAD_FIRST", "$YEAR$ was the first year of the playthrough, which began on $DATE$.", ("YEAR", label), ("DATE", w.Date(r.Began)))
+				: r.BeganLate
+					? w.Text("WIKI_YEAR_LEAD_LATE", "$YEAR$ was the $NTH$ year of the chronicle.", ("YEAR", label), ("NTH", w.Ordinal(year - first + 1).ToLowerInvariant()))
+					: w.Text("WIKI_YEAR_LEAD", "$YEAR$ was the $NTH$ year of the playthrough.", ("YEAR", label), ("NTH", w.Ordinal(year - first + 1).ToLowerInvariant()))));
 		var clauses = new List<string>();
 		// Noun phrases, which "It saw" and "So far it has seen" both take.
 		if (warsBegun > 0)

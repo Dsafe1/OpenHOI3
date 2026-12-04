@@ -913,6 +913,9 @@ public partial class CFrontEnd : Node
 		if (SaveLoaded)
 		{
 			TakeUpLoaded(state, chosen);
+			// The rule to collect statistics as the lobby left it: the save's record dropped where it was turned off, or
+			// begun now where it was turned on (playthrough.md, section 1).
+			state.Playthrough.FollowRule(state);
 		}
 		else
 		{

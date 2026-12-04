@@ -242,7 +242,9 @@ public static class CWikiUnitPage
 		var history = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
 		string place = r.Province(created[c, CWikiRecord.C(created, "province")]);
 		string began = atStart
-			? w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
+			? r.BeganLate
+				? w.Text("WIKI_UNIT_AT_START_LATE", "The $NAME$ was in service when the chronicle began, at $PLACE$", ("NAME", name), ("PLACE", place))
+				: w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
 			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(madeAt)), ("PLACE", place));
 		string list = w.And(types);
 		// Made up of what it was made with; where brigades came later - made in it after its first day, or moved in - what it

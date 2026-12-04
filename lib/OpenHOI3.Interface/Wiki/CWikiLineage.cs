@@ -189,8 +189,11 @@ public static class CWikiLineage
 		List<CWikiRun> under = madeUnder != 0 ? Join(Plain(w.Text("WIKI_LINEAGE_UNDER", ", under the ")), Unit(r, madeUnder)) : new();
 		int place = created[made, CWikiRecord.C(created, "province")];
 		lines.Add((madeAt, 0, r.AtStart(madeAt)
-			? w.Runs("WIKI_LINEAGE_AT_START", "In service at the start of the game as the $NAME$, at $PLACE$$UNDER$",
-				("NAME", Plain(firstName)), ("PLACE", Province(r, place)), ("UNDER", under))
+			? r.BeganLate
+				? w.Runs("WIKI_LINEAGE_AT_START_LATE", "In service as the chronicle began, as the $NAME$, at $PLACE$$UNDER$",
+					("NAME", Plain(firstName)), ("PLACE", Province(r, place)), ("UNDER", under))
+				: w.Runs("WIKI_LINEAGE_AT_START", "In service at the start of the game as the $NAME$, at $PLACE$$UNDER$",
+					("NAME", Plain(firstName)), ("PLACE", Province(r, place)), ("UNDER", under))
 			: w.Runs("WIKI_LINEAGE_CONSTITUTED", "Constituted $DATE$ at $PLACE$ as the $NAME$$UNDER$",
 				("DATE", Plain(w.Date(madeAt))), ("PLACE", Province(r, place)), ("NAME", Plain(firstName)), ("UNDER", under))));
 		var stays = Assignments(r, id);

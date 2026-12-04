@@ -21,6 +21,12 @@ internal static class CToolRules
 	/// <summary>An enhanced game made to record no playthrough, to check that recording changes nothing (playthrough.md).</summary>
 	public const string NoPlaythroughSwitch = "noplaythrough";
 
+	/// <summary>
+	/// The lobby's rule to collect statistics turned off, as a host turns it off before Play: no statistics and no
+	/// playthrough record, a save's dropped (statisticsrecord.md, section 6; playthrough.md, section 1).
+	/// </summary>
+	public const string NoStatisticsSwitch = "nostatistics";
+
 	/// <summary>Sets the game's rules by the arguments, and says in a line what they then are where it changed them.</summary>
 	public static void Apply(CGameState state, IReadOnlyList<string> args)
 	{
@@ -29,6 +35,12 @@ internal static class CToolRules
 		{
 			state.Playthrough.TurnedOff = true;
 			Console.WriteLine("the playthrough record: off");
+		}
+		if (args.Contains(NoStatisticsSwitch))
+		{
+			state.GamePlay.CollectStatistics = false;
+			state.Playthrough.FollowRule(state);
+			Console.WriteLine("the rule to collect statistics: off");
 		}
 		if (args.Contains(EnhancedSwitch) && !state.Rules.Enhanced)
 		{

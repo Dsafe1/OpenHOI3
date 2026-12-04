@@ -187,6 +187,12 @@ public sealed class CWikiRecord
 	/// <summary>The hour the record began: its earliest row in any table, or now for an empty one.</summary>
 	public long Began => Record.Tables.Where(t => t.Count > 0).Select(t => (long)t.Hours[0]).DefaultIfEmpty(State.TotalHours).Min();
 
+	/// <summary>
+	/// That the record began at a load, the game before it unrecorded (<c>CPlaythrough.BeganAtLoad</c>): its first day is
+	/// the chronicle's start, not the game's, and the pages say so where they would name the game's start.
+	/// </summary>
+	public bool BeganLate => Record.BeganAtLoad;
+
 	/// <summary>A date from an hour of the game.</summary>
 	public static CDate DateOf(long hour) => CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay));
 

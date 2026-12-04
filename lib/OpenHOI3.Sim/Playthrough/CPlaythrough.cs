@@ -122,8 +122,37 @@ public sealed class CPlaythrough
 	/// <summary>A table by its name, or null.</summary>
 	public CPlaythroughTable? TableNamed(string name) => _tables.FirstOrDefault(table => table.Name == name);
 
-	/// <summary>Whether the game records: an enhanced game's only (docs/mechanics/playthrough.md, section 1).</summary>
-	public static bool IsRecording(CGameState state) => state.Rules.Enhanced && !state.Playthrough.TurnedOff;
+	/// <summary>
+	/// Whether the game records: an enhanced game's only, and only where the lobby's rule to collect statistics is on
+	/// (<c>CGamePlaySettings.CollectStatistics</c>; docs/mechanics/playthrough.md, section 1).
+	/// </summary>
+	public static bool IsRecording(CGameState state) =>
+		state.Rules.Enhanced && state.GamePlay.CollectStatistics && !state.Playthrough.TurnedOff;
+
+	/// <summary>
+	/// The record made to follow the game's rule as play begins on a game the lobby set, after its options are the game's
+	/// (playthrough.md, section 1): a record the game does not keep is dropped - a save's, its rule turned off - and one it
+	/// keeps and has not begun begins now, at the load, as a save with no record's block begins it.
+	/// </summary>
+	public void FollowRule(CGameState state)
+	{
+		if (!IsRecording(state))
+		{
+			if (_begun || Rows > 0)
+			{
+				Clear();
+			}
+			return;
+		}
+		Start(state);
+	}
+
+	/// <summary>
+	/// That the record began at a load, the game played before it unrecorded - a save with no record's block loaded into a
+	/// game that records - rather than as the game was made: kept in the save (<c>began_at_load</c>), so that its pages
+	/// call its first day the chronicle's and not the game's start. A save from before 2026-12-04 has no such word.
+	/// </summary>
+	public bool BeganAtLoad { get; set; }
 
 	/// <summary>
 	/// Set by a tool alone (<c>OpenHOI3.SaveCheck ... noplaythrough</c>): an enhanced game that records nothing, to be set
@@ -173,6 +202,7 @@ public sealed class CPlaythrough
 		}
 		Texts.Clear();
 		_begun = false;
+		BeganAtLoad = false;
 		_battles.Clear();
 		_monthLosses.Clear();
 		_reopened.Clear();
@@ -256,6 +286,10 @@ public sealed class CPlaythrough
 	private void Begin(CGameState state)
 	{
 		bool empty = Rows == 0;
+		if (empty)
+		{
+			BeganAtLoad = state.LoadedFromSave;
+		}
 		LookAtUnits(state, first: true, tellStart: empty);
 		LookAtLeaders(state, first: true);
 		LookAtWars(state, first: true);
