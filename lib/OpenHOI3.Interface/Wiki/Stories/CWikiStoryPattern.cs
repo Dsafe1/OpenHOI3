@@ -1,0 +1,27 @@
+using System.Collections.Generic;
+
+namespace OpenHOI3.Interface.Wiki.Stories;
+
+/// <summary>
+/// A story pattern (<c>docs/mechanics/wiki.md</c>, section 4b): a query over the record, with roles - a unit, a province,
+/// two commanders - and limits in time, every match a <see cref="CWikiStory"/>. Its definition is printed wherever a story
+/// of it is told, so a word like "return" says exactly what it means. The engine's are each a class; a mod's are Lua
+/// (<see cref="CWikiModStoryPattern"/>).
+/// </summary>
+public abstract class CWikiStoryPattern
+{
+	/// <summary>Its word in an address, <c>wiki://stories/return</c>: letters, digits and dashes.</summary>
+	public abstract string Key { get; }
+
+	/// <summary>Its list's title: "Returns".</summary>
+	public abstract string Name(CWikiWords w);
+
+	/// <summary>What a match is, in a sentence or two: the rule its stories are found by, printed with each.</summary>
+	public abstract string Definition(CWikiWords w);
+
+	/// <summary>Whether its stories are told on the pages they are about, a section each; false where another chapter tells them.</summary>
+	public virtual bool OnSubjectPages => true;
+
+	/// <summary>Every match in the record, in the order they came to their point.</summary>
+	public abstract List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts);
+}

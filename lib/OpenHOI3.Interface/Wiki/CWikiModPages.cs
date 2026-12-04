@@ -147,7 +147,8 @@ public static class CWikiModPages
 			return;
 		}
 		string kind = page.Address.Kind.ToString().ToLowerInvariant();
-		foreach (CModWikiEntry entry in wiki.Entries.Where(e => e.Extends == kind))
+		// A story pattern (extends = "stories") is no addition to the stories' index: its stories are gathered once (section 6.10).
+		foreach (CModWikiEntry entry in wiki.Entries.Where(e => e.Extends == kind && kind != Stories.CWikiStoryMods.Extends))
 		{
 			if (wiki.Build(r.State, entry, player, page.Address.Id) is { } content)
 			{

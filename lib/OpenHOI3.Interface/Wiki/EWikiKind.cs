@@ -142,4 +142,13 @@ public enum EWikiKind
 	Paper,
 	/// <summary>A day of the playthrough, what happened on it, by its date: <c>wiki://day/1941-06-22</c>.</summary>
 	Day,
+
+	/// <summary>A story the sifter found in the record, by its pattern and key: <c>wiki://story/return/1204-3051-512</c>.</summary>
+	Story,
+
+	/// <summary>
+	/// The stories: <c>wiki://stories</c> every pattern's, <c>wiki://stories/return</c> one pattern's, and
+	/// <c>wiki://stories/unusual</c> the unusual articles.
+	/// </summary>
+	Stories,
 }

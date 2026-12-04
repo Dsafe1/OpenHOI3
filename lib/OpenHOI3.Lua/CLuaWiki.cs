@@ -44,6 +44,12 @@ function __ohoi_wiki_build(name, player, id)
 		if type(row) == 'table' then out[#out + 1] = 'I\t' .. esc(row[1] or row.label) .. '\t' .. esc(row[2] or row.value or '')
 		else out[#out + 1] = 'I\t' .. esc(row) .. '\t' end
 	end
+	if c.definition then out[#out + 1] = 'D\t' .. esc(c.definition) end
+	for _, s in ipairs(c.stories or {}) do
+		local text = type(s.text) == 'table' and table.concat(s.text, ' ') or s.text
+		out[#out + 1] = 'S\t' .. esc(s.key) .. '\t' .. esc(s.title) .. '\t' .. esc(s.hook) .. '\t' .. esc(text) .. '\t' .. (s.open and '1' or '0')
+			.. '\t' .. esc(s.subject) .. '\t' .. esc(s.developing)
+	end
 	for _, s in ipairs(c.sections or {}) do
 		out[#out + 1] = 'H\t' .. esc(s.heading) .. '\t' .. (s.statistics and '1' or '0')
 		if type(s.text) == 'table' then for _, p in ipairs(s.text) do out[#out + 1] = 'P\t' .. esc(p) end
@@ -175,6 +181,17 @@ end";
 					break;
 				case "R" when section is not null:
 					section.Rows.Add(parts.Skip(1).ToList());
+					break;
+				case "D":
+					content.Definition = parts.ElementAtOrDefault(1) ?? "";
+					break;
+				case "S":
+					content.Stories.Add(new CModWikiStory
+					{
+						Key = parts.ElementAtOrDefault(1) ?? "", Title = parts.ElementAtOrDefault(2) ?? "", Hook = parts.ElementAtOrDefault(3) ?? "",
+						Text = parts.ElementAtOrDefault(4) ?? "", Open = parts.ElementAtOrDefault(5) == "1", Subject = parts.ElementAtOrDefault(6) ?? "",
+						Developing = parts.ElementAtOrDefault(7) ?? "",
+					});
 					break;
 			}
 		}

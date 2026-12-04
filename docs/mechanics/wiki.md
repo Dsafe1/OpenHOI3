@@ -1324,6 +1324,71 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   and 24 September 1939 for Germany, Poland, the United Kingdom, Sweden and the USA - Berlin leading with the war and
   its battles won, Warsaw with the French at Aosta, Washington with Poland's capitulation and the fall of Warszawa.
 
+## 4b. The stories
+
+**Ours** (2026-12-04, the brainstorm's item 3, after Kreminski's Felt and Winnow and James Ryan's *curation*): a
+sifter that looks through the record for the kinds of thing people retell about a war, and tells each match as a short
+story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
+
+- **A pattern** (`CWikiStoryPattern`) is a query over the record with roles - a unit, a province, two commanders - and
+  limits in time. Each prints its **rule** wherever a story of it is told: a note at its page's foot, under its list, and
+  under its section on the page it is about. Every figure a story gives is one the record holds by that rule. A
+  pattern's name is our English, defined by its rule, never put in place of the game's names.
+- **The index** (`CWikiStories`) is made from the record the first time a page asks - the main page, a story, a unit's
+  page - and kept with it (`CWikiRecord.Stories`), made again as the record is read again. **Nothing is saved**: a
+  load makes the same index from the same record. A story's key is made of the roles it binds (a unit, a province, a
+  day), so its address holds as the record grows. Sifting the BlackICE game to 1945 (31,644 battles) takes a
+  second the first time, 0.6 s of it the wars' campaigns, which a war's page reads too and the record keeps (see
+  *Checked*). It runs where the page is made, beside the frame.
+- **The patterns** (each its own class):
+
+  | key | name | rule, in short |
+  | --- | --- | --- |
+  | `rebuilt` | Divisions rebuilt from near destruction | on the first of a month at a hundred men or more but a tenth or less of its best on an earlier first; back to three quarters of that with the same brigades (no `brigade_moved` from the high point to the recovery); then in another land battle |
+  | `return` | Returns | on the losing side of a land battle whose province passed to the attackers during it or two days after; thirty days or more later among the divisions that took it back (`CWikiRecord.ProvincesTaken`); a division's first return to a place. The three longest waits ranked where three or more are told and none shares its wait |
+  | `undefeated` | Undefeated until the last | five land battles or more, none lost until the last, which was lost, then destroyed (no retreat, shattered, cut off) before fighting again. Open: a division still serving with fifteen battles or more and none lost, an *unbeaten run*. A battle with no victor is no defeat |
+  | `campaigns` | Divisions in every campaign of a war | a battle of every campaign of a war of three campaigns or more; open while the war goes on; "one of N divisions to have done so" |
+  | `giant-killers` | Capital ships sunk by smaller ships | the ship sunk of a type its unit file marks `capital = yes`, the ship `ship_sunk.by` names of a naval type it does not - the game's own class, a mod's by its files. Counted by the pair of types: "the only ship of its type the record has seen sunk by a ship of the type Submarine" |
+  | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before 4 December 2026 has no hits, and no story |
+  | `capitals` | Capitals that changed hands | a country's capital today or as the game began, its control passing four times or more; its changes in a timeline |
+  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story |
+  | `sweeps` | Commanders who beat one opponent every time | four meetings or more as the record book counts two commanders' meetings (`CWikiRivals.Opponents` - the Rivals of a commander's Trivia chapter and `wiki://versus/leader-…`, so the counts agree), one's camp winning all; told on no commander's page, its section linking the versus page |
+  | `pockets` | Encirclements holding | an encirclement not ended, not one whose place is a siege still going (told as the siege): its divisions as it formed and its days, beside the longest of those ended; no page of its own - the pocket's page tells it |
+
+- **A story's page**, `wiki://story/<pattern>/<key>`: kind "Story", a line naming its pattern (a link to its list), an
+  infobox, the story told as its lead, what else it shows under a heading (a capital's changes of hands, two
+  commanders' battles, the holders of the siege record), a *Notes* section with the rule, and its pattern at its foot.
+- **On the pages it is about** - a unit's, a province's, a battle's, a ship's (and a mod's story on any page of
+  `extends`'s kinds): a section headed by its title, "Main article: …" to its page, the story told, the rule in a note;
+  after the page's own sections (`CWikiStoryBoxes.AddTo`, one line in `CWiki.Make`).
+- **The lists**: `wiki://stories`, every pattern's stories in a table (ten shown) under its name with its rule, the
+  developing ones first (five of a pattern, fifteen shown); `wiki://stories/<pattern>`, one pattern's in full with what
+  each tells; `wiki://stories/unusual`, the unusual articles (below).
+- **Did you know** on the main page: the stories' hooks first, three, each of another pattern - the unusual battles one
+  of them - then the playthrough's records as before. A hook is "… that " and the story's own words, "?" after; the words
+  that lead to its page are in bold, a link, as Wikipedia marks the article a hook is from. **Which hooks is drawn each
+  time the page is made** by `CWiki.Rotation`, the window's own generator - never the game's, so reading the Wiki changes
+  nothing a replay plays (`CWikiRecord.Rotation`; null, as the tests set it, draws nothing by chance: each pattern's
+  latest story, the patterns in order). Under the list, "More stories · Unusual articles".
+- **Developing stories**, a box under *In the news*: open stories with a line - encirclements holding, sieges being
+  fought, unbeaten runs, ships still afloat - two of a pattern, five in all, the greatest first: "Kassala pocket: four
+  divisions cut off for 98 days; the longest lasted 126". Told only as it stands today; nothing is foretold.
+- **Unusual articles** (`CWikiUnusual`, after Kreminski's *Select the Unexpected*): of the land battles fought to their
+  end, those no other matches in what is told of them - the Wiki's victor, the ground (`TerrainPhrase`), rain, storm,
+  snow or blizzard, night, as the first engagement began - each by the fewest of those facts, two or more, that no other
+  battle has together: "the only one of the 1,427 land battles won by its attackers in the mountains, in a storm, at
+  night". Ranked by how ordinary the facts are (the product of each fact's share of the battles), so a battle set apart
+  by common facts comes first; **the rank is never shown** - a battle is "the only one", a count, never a score.
+- **What looks like a slip and is so**: vanilla's localisation names the destroyer `Destroyers`, so a hook reads "the
+  destroyers 16a Flottiglia Torpediniere sank the heavy cruiser Suffren" - a ship's type is written as a ship's page
+  writes it, the game's name in lower case; the count of a pair of types names the sinker's type by its label as the game
+  gives it ("a ship of the type Destroyers"), so no plural is guessed.
+- **Left out**: *last out of the pocket*. The record keeps the divisions lost in a pocket (`pocket_unit`) and its land at
+  three stages (`pocket_province`), not which divisions got out or when: telling the last out would need each division's
+  leaving hour against the pocket's land hour by hour. Every other pattern of the brainstorm's first ten is built.
+- **Next**: April Fools' hooks (true ones that sound false) from the unusual articles; a news line for a story as it
+  closes; search finding stories by title; a story's map scene.
+
 ## 5. The window
 
 **Show on map**: a page with a place has a button beside its title that centres the map there (`CMapView.CentreOn`,
@@ -2298,6 +2363,40 @@ the mod window's canvas, `CImGuiCanvas`. Both are asked on the frame's thread on
 the Wiki's own made on a worker (section 5) is given the lists gathered before it, and an article's sections are added
 to it on the frame's thread after.
 
+### 6.10 Story patterns
+
+A mod adds a story pattern (section 4b) as an article with `extends = "stories"`. Its Lua does the sifting - it reads
+the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answers its rule and its stories:
+
+    -- script/openhoi/wiki/stories/guards.lua
+    return {
+        extends = "stories",
+        title = "BICE_STORIES_GUARDS",        -- the pattern's name, a localisation key
+        Build = function(player, id)
+            local stories = {}
+            -- ... find them in the record ...
+            stories[#stories + 1] = {
+                key = "1204",                                       -- tells it from the pattern's other stories
+                title = "Guards status of the 7th Rifle Division",
+                hook = "the [[wiki://unit/1204]] was made a guards division in its 30th battle",  -- after "… that "
+                text = "It was made a guards division on 3 March 1942.",                       -- or a list of sentences
+                subject = "wiki://unit/1204",                       -- the page it is told on, and its hook leads to
+                open = false,                                       -- still going: shown among the developing stories
+                developing = "",                                    -- its line there
+            }
+            return { definition = "A division made a guards division by the mod's decision.", stories = stories }
+        end,
+    }
+
+- **Built once for the record as last read**, on the frame's thread as a page is finished (`CWikiStoryMods`), and kept in
+  the index beside the engine's patterns - not with every page. A page made before they were gathered has them added
+  as it is finished, as it would have had them.
+- **Where they show**: a hook in "Did you know", drawn among the engine's; the open ones' lines among the developing
+  stories; a section on the stories' index with the rule; a section on the subject's page (any kind 6.5 names). A mod's
+  story has **no page of its own**: its hook and line lead to its subject, or to the stories' index where it names none.
+- **The rule is the mod's to print**: `definition` is shown with every story of it, as the engine's are. The same rules
+  hold (6.7): every figure exact, an untranslated key shown as it is, nothing changed in the game.
+
 ## 7. Checked
 
 - `WikiTests`: an address read and written; a phrase from a localisation key over its English; counts and their
@@ -2524,6 +2623,23 @@ the article shown again with it, "Last written on 1 January 1940" and `wiki://no
 left out; the main page's box; and the battle's page saved, its notes in their box after the Wiki's text. Not tried
 by hand: typing, the keys, a click away and the popups (`--click=` does not reach the library's window). A picture
 now waits for the steps of `--wikitry=` (`PageWaits`), which it had taken before them.
+- `WikiStoriesTests` (section 4b, 4 December 2026), a record written for it: a return told with its 90 days and a
+  return within the month none; a division rebuilt from 800 men of 10,000, and one at a little more than a tenth none;
+  undefeated until the last, destroyed two days after its one defeat; a submarine sinking a battleship, counted by the
+  pair of types; a battleship hit in twenty battles; a capital's four changes of hands; the main page's hooks with no
+  generator, the first patterns' in order with their bold links, and with one three of three patterns; the developing
+  box's pocket; a story's page with its rule, and its section on the unit's page; the unusual battle "won by its
+  attackers in snow" by the fewest facts; a mod's story gathered once, shown in "Did you know", the developing box and
+  its subject's page. `LuaWikiStoriesTests`: a pattern's rule and stories read back from the Lua whole.
+- `OpenHOI3.SaveCheck wiki`, 4 December 2026, `wiki://main`, `wiki://stories` and `wiki://stories/unusual`: the vanilla
+  1940 save - 15 stories, 11 unusual battles, the main page 214 ms where it was 89; a vanilla game played headless to
+  1942 on this branch (its record holding `ship_hit`) - 132 stories before the thresholds were raised (twenty hits,
+  fifteen battles unbeaten), four capital ships sunk by smaller ships, 14 unusual battles of 1,427; and the BlackICE
+  GitHub game to 1945, before the sweeps were counted by the record book and the sieges were those of section 4.1 - 643
+  stories (285 rebuilt, 124 returns, 98 sweeps, 78 ships afloat, 20 capital ships sunk by smaller ships, none in every
+  campaign), the main page 1.5 s the first time where it was 0.8 and 0.09 s after, each
+  pattern 0 to 0.1 s but the campaigns' 0.6 s (a division's every campaign first scanned war by war over every division,
+  0.85 s, then only the first campaign's divisions).
 
 ## Not established
 

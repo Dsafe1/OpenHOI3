@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace OpenHOI3.Interface.Wiki.Stories;
+
+/// <summary>
+/// The story index (<c>docs/mechanics/wiki.md</c>, section 4b): every pattern's matches in the record, sifted once as the
+/// record is read and kept with it - so it is made again as the record grows, and nothing of it is saved - with the
+/// unusual battles beside them, and the stories the mods' Lua tells, gathered on the frame's thread.
+/// </summary>
+public sealed class CWikiStories
+{
+	/// <summary>The engine's patterns, in the order their lists are shown. They hold nothing of a game.</summary>
+	public static readonly IReadOnlyList<CWikiStoryPattern> Patterns = new CWikiStoryPattern[]
+	{
+		new CWikiRebuiltPattern(), new CWikiReturnPattern(), new CWikiUndefeatedPattern(), new CWikiCampaignsPattern(), new CWikiGiantKillerPattern(),
+		new CWikiAfloatPattern(), new CWikiCapitalPattern(), new CWikiSiegePattern(), new CWikiSweepPattern(), new CWikiPocketPattern(),
+	};
+
+	/// <summary>The address word of the unusual battles' page, <c>wiki://stories/unusual</c>: no pattern's.</summary>
+	public const string UnusualKey = "unusual";
+
+	private readonly CWikiRecord _r;
+	private CWikiStoryFacts? _facts;
+	private Dictionary<CWikiStoryPattern, List<CWikiStory>>? _found;
+	private List<(int Battle, List<CWikiRun> Words, int Of)>? _unusual;
+
+	public CWikiStories(CWikiRecord r)
+	{
+		_r = r;
+	}
+
+	private CWikiStoryFacts Facts => _facts ??= new CWikiStoryFacts(_r);
+
+	/// <summary>Each of the engine's patterns with its stories, sifted on first asking.</summary>
+	public IReadOnlyDictionary<CWikiStoryPattern, List<CWikiStory>> Found
+	{
+		get
+		{
+			if (_found is null)
+			{
+				var found = new Dictionary<CWikiStoryPattern, List<CWikiStory>>();
+				foreach (CWikiStoryPattern pattern in Patterns)
+				{
+					found[pattern] = pattern.Find(_r, Facts);
+				}
+				_found = found;
+			}
+			return _found;
+		}
+	}
+
+	/// <summary>
+	/// The mods' patterns and their stories (<see cref="CWikiStoryMods"/>), null until gathered - on the frame's thread, as
+	/// a page is finished, their Lua being that thread's.
+	/// </summary>
+	public List<(CWikiStoryPattern Pattern, List<CWikiStory> Stories)>? Mods { get; set; }
+
+	/// <summary>Every pattern with its stories: the engine's, then the mods' gathered.</summary>
+	public IEnumerable<(CWikiStoryPattern Pattern, List<CWikiStory> Stories)> All =>
+		Found.Select(p => (p.Key, p.Value)).Concat(Mods ?? Enumerable.Empty<(CWikiStoryPattern, List<CWikiStory>)>());
+
+	/// <summary>Every story, every pattern's.</summary>
+	public IEnumerable<CWikiStory> Stories => All.SelectMany(p => p.Stories);
+
+	/// <summary>A pattern by its address word, the engine's or a mod's gathered.</summary>
+	public CWikiStoryPattern? Pattern(string key) => All.Select(p => p.Pattern).FirstOrDefault(p => p.Key == key);
+
+	/// <summary>A pattern's stories.</summary>
+	public List<CWikiStory> Of(CWikiStoryPattern pattern) => All.Where(p => p.Pattern == pattern).Select(p => p.Stories).FirstOrDefault() ?? new();
+
+	/// <summary>A story by its page's id, its pattern's word and its key: <c>return/1204-3051-512</c>.</summary>
+	public CWikiStory? Story(string id)
+	{
+		int slash = id.IndexOf('/');
+		if (slash <= 0 || Pattern(id[..slash]) is not { } pattern)
+		{
+			return null;
+		}
+		string key = id[(slash + 1)..];
+		return Of(pattern).FirstOrDefault(s => s.Key == key && s.HasPage);
+	}
+
+	/// <summary>The stories told on a page: those about it, of a pattern told on its subjects' pages.</summary>
+	public IEnumerable<CWikiStory> About(CWikiAddress page) =>
+		Stories.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page));
+
+	/// <summary>The unusual battles, sifted on first asking (<see cref="CWikiUnusual"/>).</summary>
+	public List<(int Battle, List<CWikiRun> Words, int Of)> Unusual => _unusual ??= CWikiUnusual.Find(_r, Facts);
+}

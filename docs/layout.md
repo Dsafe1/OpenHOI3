@@ -187,6 +187,8 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
       Charts/           a chart laid out as shapes for both renderers - lines, bars, calendars,
                         streams, roses, flows - and its SVG; sparklines (docs/mechanics/wiki.md,
                         section 5b)
+      Stories/          the story sifter: patterns over the record, their stories, the
+                        unusual battles and where they show (docs/mechanics/wiki.md, 4b)
     Tooltips/           a tooltip, what the box shows of it, where it goes and when its
                         second half comes; the map's, the top bar's, the production and
                         technology screens', the sliders', the builder windows', the

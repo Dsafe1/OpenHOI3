@@ -14,4 +14,10 @@ public sealed class CModWikiContent
 	public List<(string Label, string Value)> Infobox { get; } = new();
 
 	public List<CModWikiSection> Sections { get; } = new();
+
+	/// <summary>A story pattern's rule, printed with each of its stories: an article with <c>extends = "stories"</c>.</summary>
+	public string Definition { get; set; } = "";
+
+	/// <summary>A story pattern's matches: an article with <c>extends = "stories"</c>.</summary>
+	public List<CModWikiStory> Stories { get; } = new();
 }

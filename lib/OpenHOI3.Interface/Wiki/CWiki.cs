@@ -87,6 +87,7 @@ public sealed class CWiki
 			string player = making.Player;
 			CWikiRecord r = Record(state);
 			making.Record = r;
+			r.Rotation = Rotation;
 			CWikiPage? page = Build(state, r, address, player);
 			// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
 			if (address.Redirected() is { } redirect)
@@ -109,6 +110,7 @@ public sealed class CWiki
 					CWikiNotes.AddMainBox(r, page);
 				}
 				CWikiTrivia.Tidy(page);
+				Stories.CWikiStoryBoxes.AddTo(r, page);
 				if (NotesInBody)
 				{
 					Fold(page);
@@ -145,6 +147,7 @@ public sealed class CWiki
 		{
 			CWikiMainPage.AddModBox(r, page, making.Pages, making.Wiki);
 		}
+		Stories.CWikiStoryMods.Finish(r, making.Wiki, page, making.Player);
 		return page;
 	}
 
@@ -244,6 +247,8 @@ public sealed class CWiki
 			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
 			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
 			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
+			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
+			EWikiKind.Stories => Stories.CWikiStoriesPage.Build(r, address.Id),
 			_ => null,
 		};
 	}
@@ -721,4 +726,11 @@ public sealed class CWiki
 
 	/// <summary>The mods laid over the install, in their order, each with a page of its own (<c>wiki://mod/</c>); none in the base game.</summary>
 	public IReadOnlyList<OpenHOI3.Content.Mods.CMod> LaidMods { get; set; } = Array.Empty<OpenHOI3.Content.Mods.CMod>();
+
+	/// <summary>
+	/// The window's own generator, which draws the main page's "Did you know" from the stories each time it is made (section
+	/// 4b): never the game's, so reading the Wiki changes nothing a replay or another machine plays. Null draws nothing by
+	/// chance: each pattern's latest story, the patterns in their order.
+	/// </summary>
+	public Random? Rotation { get; set; } = new();
 }

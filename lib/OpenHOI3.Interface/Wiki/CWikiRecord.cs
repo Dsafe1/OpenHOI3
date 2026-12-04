@@ -2088,4 +2088,15 @@ public sealed class CWikiRecord
 
 	/// <summary>The record book: careers year by year, streaks, rivals and the year's leaders, made on first use (<see cref="CWikiRecordBook"/>).</summary>
 	public CWikiRecordBook Book => _book ??= new CWikiRecordBook(this);
+
+	private Stories.CWikiStories? _stories;
+
+	/// <summary>The stories sifted from the record (section 4b), on first asking, and kept with it - made again as the record is read again.</summary>
+	public Stories.CWikiStories Stories => _stories ??= new Stories.CWikiStories(this);
+
+	/// <summary>
+	/// What draws the stories a page shows by chance - the main page's "Did you know" - a generator of the window's, never
+	/// the game's: null draws none by chance, the first of each pattern shown.
+	/// </summary>
+	public Random? Rotation { get; set; }
 }

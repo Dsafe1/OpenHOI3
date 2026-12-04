@@ -163,10 +163,13 @@ public static class CWikiMainPage
 			Know(raider.Sunk, Second(raiders.Select(x => x.Sunk)), Join(Plain("… " + that + " "), Unit(r, raider.Unit),
 				Plain(w.Text("WIKI_DYK_RAIDER", " sank $N$, escorts and transports, more than any other raider?", ("N", w.Counted(raider.Sunk, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships"))))));
 		}
+		// The stories' hooks first, drawn afresh each time the page is made (section 4b).
+		know.Items.InsertRange(0, Stories.CWikiStoryBoxes.Hooks(r, StoryHooks));
 		if (know.Items.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_MAIN_DID_YOU_KNOW", "Did you know…"));
 			section.Blocks.Add(new CWikiBlock { List = know });
+			section.Text(Stories.CWikiStoryBoxes.More(w));
 			left.Add(section);
 		}
 
@@ -226,6 +229,10 @@ public static class CWikiMainPage
 			inTheNews.Text(Plain(w.Text("WIKI_MAIN_NO_NEWS", "Nothing of note in the last two months.")));
 		}
 		right.Add(inTheNews);
+		if (Stories.CWikiStoryBoxes.Developing(r) is { } developing)
+		{
+			right.Add(developing);
+		}
 
 		// On this day, in the years before: the battles on land begun on this day that cost 500 men or more.
 		var today = r.State.Date;
@@ -319,4 +326,7 @@ public static class CWikiMainPage
 		box.Text(new List<CWikiRun> { new(w.Text("WIKI_MOD_ALL_PAGES", "All the mods' pages"), new CWikiAddress(EWikiKind.Pages, "")) });
 		page.Sections.Add(box);
 	}
+
+	/// <summary>How many of "Did you know"'s items are the stories' hooks, before the records of the playthrough.</summary>
+	private const int StoryHooks = 3;
 }
