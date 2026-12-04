@@ -23,11 +23,19 @@ public static class CSaveBattleAnalysis
 
 	public const string OpenKey = "open_battle_analysis";
 
+	/// <summary>The land battles being fought that have no tally, a save from before having had them open (2026-12-04): written where there are any.</summary>
+	public const string PartialKey = "partial_analysis";
+
 	private const string BattleKey = "b";
 
 	public static void Write(CSaveTextWriter writer, CPlaythrough playthrough)
 	{
 		writer.Bool(KeptKey, true);
+		var partial = playthrough.OpenPartialAnalysis();
+		if (partial.Count > 0)
+		{
+			writer.Numbers(PartialKey, partial.Select(n => (long)n));
+		}
 		var open = playthrough.OpenAnalysis();
 		if (open.Count == 0)
 		{

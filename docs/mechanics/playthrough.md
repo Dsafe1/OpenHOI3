@@ -160,7 +160,8 @@ the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveChe
   each side's (`landcombat.md`, section 11). Summed per battle, side and factor - never per unit or hour - kept in the save
   while it is fought (section 5) and written as `battle_fire`, `battle_factor`, `battle_tactic` and `battle_day` at its
   end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out
-  (`IsPartial`), as is every land battle open in a save without the record.
+  (`IsPartial`), as is every land battle open in a save without the record. A save made while such a battle is still
+  fought lists it (`partial_analysis`), so that it stays without one over any number of saves and loads.
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
 - **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
@@ -254,10 +255,12 @@ openhoi_playthrough=
 	open_month_losses={ <unit> "<owner>" <cause> <strength> ... }   (an older save's open_losses={ <unit> <cause> <strength> } is still read)
 	open_battle_losses={ b={ <battle> <war> <unit> "<owner>" <side> <lost> ... } ... }
 	land_dealt=yes
+	legacy_land={ <battle> ... }   (where there are any)
 	open_battle_dealt={ <battle> <unit> "<owner>" <side> <strength dealt> <organisation dealt> <strength taken> <organisation taken> ... }
 	open_bombing={ <battle> <unit> "<owner>" <kind> "<target>" <damage> ... }
 	open_ships_hit={ <battle> <unit> <ship> ... }
 	battle_analysis=yes
+	partial_analysis={ <battle> ... }   (where there are any)
 	open_battle_analysis={ b={ battle=<battle> fire={ <12 figures a side, battle_fire's, in millionths of a shot and ten-thousandths of a hit> }
 		factors={ <side> "<key>" <unit-hours> <figure> <attack> <defence> ... } tactics={ <side> "<tactic>" <at> <round> <first> <countered> <skill> ... }
 		days={ <side> <at> <round> <front> <reserves> <strength> <organisation> <brigades> ... } } ... }
@@ -374,7 +377,9 @@ every read of the game (`modwindows.md`):
   2026-12-04 the game's count (`CBattleDamage`), which keeps one battle a unit and starts again at a shot from another,
   so that a division in two land battles at once lost what it had dealt in the first up to then - an older save's land
   rows keep that. A land battle a save from before had open (no `land_dealt` in its open part) writes the game's count
-  at its end, as it would have: what was dealt in it before the save only the game kept.
+  at its end, as it would have: what was dealt in it before the save only the game kept. So does every land battle
+  open in a save with no record's block at all. A save made while such a battle is still fought lists it
+  (`legacy_land`, by number), so that a second save and load leaves it so.
 - **Troops carried by a fleet merged into another**: the passengers go with it unseen (section 2); and a passenger
   aboard as the record began has no boarding.
 - **Tonnage**: not in the game; convoys are counted in ships.
@@ -509,7 +514,9 @@ every read of the game (`modwindows.md`):
 - **A land battle's damage, the record's own** (2026-12-04). `tests/OpenHOI3.Tests/Sim/PlaythroughLandDealtTests.cs`: a
   division attacking out of its province while defending it, told what it dealt in each battle - the game's own count
   keeping one; a land battle saved half fought writing its whole damage at its end after a load, row for row as without
-  it, the save written again the same; and a save without `land_dealt`, its open land battle writing the game's count as
+  it, the save written again the same; a save without `land_dealt` saved and loaded again, its open land battle still
+  writing the game's count, row for row as with one load (and `PlaythroughBattleAnalysisTests`: still without a tally);
+  a save with no record's block, the game's count; and a save without `land_dealt`, its open land battle writing the game's count as
   then. Recording changes nothing: the base game to 1938 with `hash`, recorded and with `noplaythrough`, 730 of 730
   midnights the same; BlackICE to 1 July 1937, 546 of 546 the same as the same game's with `noplaythrough`. Its saves of
   1 January and 1 July 1937 1,828 and 1,934 bytes longer than on the build before. The order of merit of 1 July 1937 set

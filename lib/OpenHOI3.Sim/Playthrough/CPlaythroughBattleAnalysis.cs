@@ -128,6 +128,7 @@ public sealed class CPlaythroughBattleAnalysis
 		_tallies.Clear();
 		_partial.Clear();
 		_reopened.Clear();
+		_reopenedPartial.Clear();
 		// As a save is loaded: one whose record kept no tallies - or no record at all - has every land battle it had open
 		// begun before what is kept here, until its block says otherwise (Reopen).
 		_kept = false;
@@ -369,7 +370,24 @@ public sealed class CPlaythroughBattleAnalysis
 		{
 			_partial.UnionWith(battles.Keys.Where(combat => combat.Kind == ECombatKind.Land && !_tallies.ContainsKey(combat)));
 		}
+		// And those a save made since kept as partial, so that a second save and load starts no tally part way.
+		_partial.UnionWith(battles.Where(pair => pair.Key.Kind == ECombatKind.Land && _reopenedPartial.Contains(pair.Value)
+			&& !_tallies.ContainsKey(pair.Key)).Select(pair => pair.Key));
 		_reopened.Clear();
+		_reopenedPartial.Clear();
 		_kept = true;
 	}
+
+	/// <summary>The land battles being fought that have no tally (<see cref="IsPartial"/>), by the record's numbers in order: what a save keeps of them.</summary>
+	public IReadOnlyList<int> PartialBattles(Func<CCombat, int> number) =>
+		_partial.Select(number).Where(n => n > 0).OrderBy(n => n).ToList();
+
+	/// <summary>A save's partial battles (<see cref="PartialBattles"/>), set back by number with its tallies (<see cref="SetBack"/>).</summary>
+	public void ReopenPartial(IEnumerable<int> battles)
+	{
+		_reopenedPartial.Clear();
+		_reopenedPartial.AddRange(battles);
+	}
+
+	private readonly List<int> _reopenedPartial = new();
 }

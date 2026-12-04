@@ -203,4 +203,58 @@ public class PlaythroughLandDealtTests
 		// As then: what the game kept, the record's own not added to it.
 		Assert.Equal(55 * CBattleDamage.Fine, Dealt(loaded).Single(p => p.Key.Unit == 1).Value);
 	}
+
+	/// <summary>The battle a save of 3 December 2026 had open, as the game is made again around it with the game's count kept.</summary>
+	private static void Kept(CGameState state)
+	{
+		var kept = new CCombat(2, ECombatKind.Land);
+		kept.Attacker.Add(U(state, 1));
+		kept.Defender.Add(U(state, 3));
+		state.Combats.Add(kept);
+		U(state, 1).BattleDamage = new CBattleDamage { Combat = kept, StrengthDealt = 55 * CBattleDamage.Fine };
+		state.AdvanceOneHour();
+		state.AdvanceOneHour();
+	}
+
+	[Fact]
+	public void A_land_battle_open_in_a_save_from_before_stays_so_over_a_second_save_and_load()
+	{
+		CGameState straight = Game();
+		var battle = new CCombat(2, ECombatKind.Land);
+		battle.Attacker.Add(U(straight, 1));
+		battle.Defender.Add(U(straight, 3));
+		straight.Combats.Add(battle);
+		Hour(straight);
+		string before = Save(straight).Replace("land_dealt=yes", "", StringComparison.Ordinal);
+
+		// Played on from the first load; and saved after a shot, loaded again and played on the same.
+		CGameState once = Load(before, Kept);
+		Fire(once, once.Combats.Single(), 1, 3, 400, 30);
+		string again = Save(once);
+		Assert.Contains("legacy_land", again, StringComparison.Ordinal);
+		CGameState twice = Load(again, Kept);
+		Assert.Equal(again, Save(twice));
+		foreach (CGameState state in new[] { once, twice })
+		{
+			CCombat open = state.Combats.Single();
+			Fire(state, open, 1, 3, 400, 20);
+			state.Playthrough.BattleEnded(state, open);
+		}
+		Assert.Equal(55 * CBattleDamage.Fine, Dealt(twice).Single(p => p.Key.Unit == 1).Value);
+		Assert.Equal(Rows(once), Rows(twice));
+	}
+
+	[Fact]
+	public void A_land_battle_open_in_a_save_with_no_record_writes_the_games_count()
+	{
+		CGameState loaded = Game(recorded: false);
+		Kept(loaded);
+		// No openhoi_playthrough block: nothing read, as a save older than the record or made with it off.
+		loaded.Playthrough.Clear();
+		loaded.Playthrough.Start(loaded);
+		CCombat open = loaded.Combats.Single();
+		Fire(loaded, open, 1, 3, 400, 30);
+		loaded.Playthrough.BattleEnded(loaded, open);
+		Assert.Equal(55 * CBattleDamage.Fine, Dealt(loaded).Single(p => p.Key.Unit == 1).Value);
+	}
 }

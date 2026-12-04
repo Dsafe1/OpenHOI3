@@ -27,6 +27,11 @@ public static class CSavePlaythrough
 	/// alone for its open land battles (<c>CBattleDamage</c>), which they then write as before.
 	/// </summary>
 	private const string LandDealtKey = "land_dealt";
+	/// <summary>
+	/// The land battles being fought that a save from before <see cref="LandDealtKey"/> had open (2026-12-04): they write the
+	/// game's count at their end, and a save made since keeps which they are. Written where there are any.
+	/// </summary>
+	private const string LegacyLandKey = "legacy_land";
 	private const string OpenBattlesKey = "open_battles";
 	/// <summary>The month's losses as an older save wrote them, with no owner: still read.</summary>
 	private const string OpenLossesKey = "open_losses";
@@ -65,6 +70,11 @@ public static class CSavePlaythrough
 		writer.Begin(Key);
 		writer.Int(NextBattleKey, playthrough.NextBattle);
 		writer.Bool(LandDealtKey, true);
+		var legacy = playthrough.OpenLegacyLand();
+		if (legacy.Count > 0)
+		{
+			writer.Numbers(LegacyLandKey, legacy.Select(n => (long)n));
+		}
 		foreach (CPlaythroughTable table in playthrough.Tables.Where(table => table.Count > 0))
 		{
 			writer.Begin(table.Name);
@@ -333,6 +343,8 @@ public static class CSavePlaythrough
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
 		var shipsHit = new List<(int, int, int)>();
 		bool landDealt = false;
+		var legacyLand = new List<int>();
+		var partial = new List<int>();
 		int nextPocket = 1;
 		var pockets = new List<CPlaythroughPockets.CPocket>();
 		var home = new List<int>();
@@ -352,6 +364,12 @@ public static class CSavePlaythrough
 					break;
 				case LandDealtKey when !child.IsBlock:
 					landDealt = child.Value == "yes";
+					break;
+				case LegacyLandKey when child.IsBlock:
+					legacyLand.AddRange(Numbers(child).Select(n => (int)n));
+					break;
+				case CSaveBattleAnalysis.PartialKey when child.IsBlock:
+					partial.AddRange(Numbers(child).Select(n => (int)n));
 					break;
 				case NextBattleKey when !child.IsBlock:
 					int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextBattle);
@@ -541,8 +559,10 @@ public static class CSavePlaythrough
 		playthrough.ReopenDealt(dealt, bombed);
 		playthrough.ReopenShipsHit(shipsHit);
 		playthrough.ReopenedLandDealt = landDealt;
+		playthrough.ReopenLegacyLand(legacyLand);
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 		playthrough.Analysis.Reopen(analysis, analysisKept);
+		playthrough.Analysis.ReopenPartial(partial);
 	}
 
 	private static List<long> Numbers(ClausewitzNode node)

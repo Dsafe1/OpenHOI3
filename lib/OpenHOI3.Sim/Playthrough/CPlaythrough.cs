@@ -183,6 +183,9 @@ public sealed class CPlaythrough
 		_brigades.Clear();
 		NextBattle = 1;
 		ClearDealtAndMissions();
+		// As the analysis does: a save with no record's block - one older than the record, or made with it off - kept no
+		// land battle's damage of the record's own, until its block says otherwise (land_dealt).
+		ReopenedLandDealt = false;
 		Analysis.Clear();
 	}
 
@@ -259,6 +262,9 @@ public sealed class CPlaythrough
 		{
 			_legacyLand.UnionWith(_battles.Keys.Where(combat => combat.Kind == ECombatKind.Land));
 		}
+		// And those a save made since kept as such (legacy_land), so that a second save and load changes nothing.
+		_legacyLand.UnionWith(_battles.Where(pair => pair.Key.Kind == ECombatKind.Land && _reopenedLegacy.Contains(pair.Value)).Select(pair => pair.Key));
+		_reopenedLegacy.Clear();
 		ReopenedLandDealt = true;
 		Pockets.Begin(state);
 		SetDayBack();
@@ -1476,6 +1482,7 @@ public sealed class CPlaythrough
 	{
 		_battleDealt.Clear();
 		_legacyLand.Clear();
+		_reopenedLegacy.Clear();
 		ReopenedLandDealt = true;
 		_shipsHit.Clear();
 		_shots.Clear();
@@ -1853,6 +1860,26 @@ public sealed class CPlaythrough
 
 	/// <summary>The land battles being fought and their tallies, by the record's numbers: what a save keeps of them.</summary>
 	public IReadOnlyList<(int Battle, CPlaythroughBattleAnalysis.CTally Tally)> OpenAnalysis() => Analysis.OpenTallies(EngagementOf);
+
+	/// <summary>
+	/// The land battles being fought that a save from before had open, by the record's numbers in order (<see cref="_legacyLand"/>):
+	/// what a save keeps of them (<c>legacy_land</c>), so that they write the game's count at their end however often the game
+	/// is saved and loaded before it.
+	/// </summary>
+	public IReadOnlyList<int> OpenLegacyLand() =>
+		_battles.Where(pair => _legacyLand.Contains(pair.Key)).Select(pair => pair.Value).OrderBy(n => n).ToList();
+
+	/// <summary>A save's legacy land battles (<see cref="OpenLegacyLand"/>), matched by number to the game's as the record starts.</summary>
+	public void ReopenLegacyLand(IEnumerable<int> battles)
+	{
+		_reopenedLegacy.Clear();
+		_reopenedLegacy.AddRange(battles);
+	}
+
+	private readonly List<int> _reopenedLegacy = new();
+
+	/// <summary>The land battles being fought that have no tally, a save from before having had them open, by the record's numbers.</summary>
+	public IReadOnlyList<int> OpenPartialAnalysis() => Analysis.PartialBattles(EngagementOf);
 
 	/// <summary>The tally of the engagement of a number being fought, or null: for a page, asked while no hours run.</summary>
 	public CPlaythroughBattleAnalysis.CTally? OpenAnalysisOf(int battle) =>

@@ -317,4 +317,36 @@ public class PlaythroughBattleAnalysisTests
 		}
 		Assert.True(T(loaded, "battle_ended").Count > 0);
 	}
+
+	[Fact]
+	public void A_land_battle_open_in_a_save_from_before_stays_without_an_account_over_a_second_save_and_load()
+	{
+		CGameState straight = Game(recorded: true);
+		CCombat battle = Battle(straight);
+		Tick(straight);
+		Fire(straight, battle);
+		CGameState once = Load(Save(straight), state =>
+		{
+			Battle(state);
+			state.AdvanceOneHour();
+		}, fromBefore: true);
+		Fire(once, once.Combats.Single());
+		string again = Save(once);
+		Assert.Contains("partial_analysis", again, StringComparison.Ordinal);
+
+		CGameState twice = Load(again, state =>
+		{
+			Battle(state);
+			state.AdvanceOneHour();
+		});
+		Assert.Equal(again, Save(twice));
+		CCombat kept = twice.Combats.Single();
+		Assert.True(twice.Playthrough.Analysis.IsPartial(kept));
+		Fire(twice, kept);
+		twice.Playthrough.BattleEnded(twice, kept);
+		foreach (string table in Analysis)
+		{
+			Assert.Equal(0, T(twice, table).Count);
+		}
+	}
 }
