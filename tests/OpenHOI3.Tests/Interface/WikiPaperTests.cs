@@ -114,11 +114,11 @@ public class WikiPaperTests
 	{
 		CGameState state = Mlawa();
 		CWikiPage paper = Paper(state, "GER");
-		Assert.Equal("The Berlin Gazette", paper.Title);
+		Assert.Equal("The Berlin Chronicle", paper.Title);
 		Assert.Equal("Germany · No. 1 · 28 August – 3 September 1939", Says(paper.From.TakeWhile(r => r.Text != "\n")));
 		CWikiPage country = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Country, "GER"))!;
 		CWikiInfoRow row = country.Infobox.Single(x => x.Label == "Newspaper");
-		Assert.Equal("The Berlin Gazette", Says(row.Value!));
+		Assert.Equal("The Berlin Chronicle", Says(row.Value!));
 		Assert.Equal("wiki://paper/GER/1939-09-03", row.Value![0].Link.ToString());
 		// The tag alone opens the latest issue; a day after it the same, the record having nothing later.
 		Assert.Equal(paper.Title, new CWiki(Localise).Page(state, CWikiAddress.Parse("wiki://paper/GER")!.Value)!.Title);

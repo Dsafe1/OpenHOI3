@@ -1223,7 +1223,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
   weekday is ever named. The first issue is the first dated on or after the record began, numbered 1; the latest the
   last dated by today; a country annexed and gone has its last issue the one covering its annexation; one never formed,
   and the rebels, have none.
-- **Masthead**: "The Berlin Gazette" - the capital's province name as the game gives it (`WIKI_PAPER_MASTHEAD`), the
+- **Masthead**: "The Berlin Chronicle" - the capital's province name as the game gives it (`WIKI_PAPER_MASTHEAD`), the
   country's adjective for one with no capital; a mod may give a paper its own name by `WIKI_PAPER_MASTHEAD_<TAG>`. Under
   it: the country, "No. 210", the week's days; then a line to the previous, next, latest and first issues. The country's
   page has a **Newspaper** row in its infobox, a link to the latest.

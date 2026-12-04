@@ -29,7 +29,7 @@ public static class CWikiPaperPage
 	private static bool Skirmish(CWikiPaperStory s) => s.Kind == EWikiPaperStory.Battle && s.Tier == CWikiPaperDesk.Battle && s.Size < SkirmishMen;
 
 	/// <summary>
-	/// The paper's name: its capital's, as the game names the province - "The Berlin Gazette" - else its country's adjective
+	/// The paper's name: its capital's, as the game names the province - "The Berlin Chronicle" - else its country's adjective
 	/// for one with no capital. Real papers' names are a mod's to give, by the key.
 	/// </summary>
 	public static string Masthead(CWikiRecord r, string tag)
@@ -37,7 +37,7 @@ public static class CWikiPaperPage
 		CWikiWords w = r.Words;
 		string place = r.State.Country(new CCountryTag(tag)) is { Capital: > 0 } c ? r.Province(c.Capital) : r.Adjective(tag);
 		return w.Has($"WIKI_PAPER_MASTHEAD_{tag}") ? w.Game($"WIKI_PAPER_MASTHEAD_{tag}")
-			: w.Text("WIKI_PAPER_MASTHEAD", "The $PLACE$ Gazette", ("PLACE", place));
+			: w.Text("WIKI_PAPER_MASTHEAD", "The $PLACE$ Chronicle", ("PLACE", place));
 	}
 
 	/// <summary>
