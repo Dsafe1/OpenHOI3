@@ -796,6 +796,8 @@ public partial class CSession : Node
 		_wikiView.SetMap(Map);
 		// Its bar's "Save" writes below the player's folder, as F11's pictures are (wiki.md, section 5).
 		_wikiView.UserFolder = _directories.UserFolder;
+		// A video it makes is never written into the install (video.md, section 8).
+		_wikiView.InstallFolder = _directories.GameRoot;
 		// Each mod laid over the install has a page (wiki.md, section 4, A mod's page).
 		_wikiView.SetLaidMods(_directories.Mods);
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
@@ -2982,6 +2984,14 @@ public partial class CSession : Node
 			_heldAutosaves.FrameDrawn();
 			return;
 		}
+		// A video the Wiki makes holds the clock: no hour and no order runs, and a player's resume is taken back, until it is
+		// done or cancelled (docs/mechanics/video.md, section 8).
+		if (_wikiView?.HoldsClock == true)
+		{
+			_owedSeconds = 0;
+			_simulation.Pace.Pause();
+			return;
+		}
 		// A client's hours are the host's, started as they have come; and a game another is being loaded in place of runs none.
 		if (Net is { IsHost: false } or { Loading: true })
 		{
@@ -4235,9 +4245,14 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		// Eight frames - after a page of the Wiki's shown is made, beside the frames (wiki.md, section 5), ten seconds at most.
+		// Eight frames - after a page of the Wiki's shown is made, beside the frames (wiki.md, section 5), ten seconds at most
+		// once the Wiki's steps are played and no video it makes holds the game (video.md, section 8).
 		for (int frame = 0, settled = 0; settled < 8 && frame < 600; frame++)
 		{
+			if (_wikiView?.HoldsClock == true || _wikiView?.StepsLeft == true)
+			{
+				frame = 0;
+			}
 			await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			settled = _wikiView?.PageWaits == true ? 0 : settled + 1;
 		}
@@ -4277,6 +4292,7 @@ public partial class CSession : Node
 			Size = size,
 			CaptionSeconds = double.TryParse(Argument("--video-caption="), NumberStyles.Float, CultureInfo.InvariantCulture, out double held) && held > 0 ? held : 2.6,
 			Ffmpeg = Argument("--video-ffmpeg=") ?? "ffmpeg",
+			Busy = () => GameBusy,
 		};
 		AddChild(export);
 		bool written = await export.Run();

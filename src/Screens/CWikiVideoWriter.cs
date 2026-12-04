@@ -56,10 +56,20 @@ public sealed class CWikiVideoWriter
 	/// <summary>Hands a frame over, waiting while too many are still to be written.</summary>
 	public void Write(int number, Image picture)
 	{
-		if (_failure is null)
+		if (_failure is null && !_queue.IsAddingCompleted)
 		{
 			_queue.Add((number, picture));
 		}
+	}
+
+	/// <summary>
+	/// Takes no more frames, and closes the film once those in hand are written, ffmpeg left to finish it as far as it got:
+	/// the making stopped with nobody to wait for it - the game left while a video was being made.
+	/// </summary>
+	public void Abandon()
+	{
+		_queue.CompleteAdding();
+		_ = Task.WhenAll(_workers).ContinueWith(_ => _pipe?.Close());
 	}
 
 	/// <summary>Writes what is left, and for a film waits for ffmpeg to finish it.</summary>

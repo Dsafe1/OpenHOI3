@@ -1695,6 +1695,10 @@ same day is written over, and two of one title - the province Berlin and the com
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
 it the page shown and its pictures.
 
+**A video** (asked for on 2026-12-04). The Save menu's last items make a film of the war into the same folder: a
+campaign's or a war's page as its own, and a region over any days from any page, the game paused while it is made
+(`video.md`, section 8).
+
 **Cards and squares** (approved on 2026-12-04, the ideas round's T8: "Copy as card, and the war in squares"). Under the
 two savings the Save menu offers three more, and a right click on the infobox opens a menu of the same three
 (`CWikiWindow.DrawShareItems`, `DrawCardMenu`):

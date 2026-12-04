@@ -82,7 +82,10 @@ clicked by hand (only `--wikitry=save:html;save:png` drove it); a table saved in
 saved together; a picture of the whole page rather than the window's part of it. **The player's own notes**, talk
 and articles, 2026-12-04 (`wiki.md`, section 8): left, typing, Ctrl+S and the popups tried by hand (a script opened the
 box and wrote it), and a client's notes in a game between machines started again from the host's save, which has none
-of his.
+of his. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
+Save menu - a campaign's, a war's, or a region over any days - with the clock held while it is made (section 8). Left:
+the Save menu's items and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
+size, fixed at 1920 by 1080; a video in a game between machines, refused.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

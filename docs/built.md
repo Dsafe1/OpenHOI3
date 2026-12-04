@@ -194,7 +194,10 @@ history: `git show 257ed568:CLAUDE.md`.
   text (`Interface/Wiki/Video`) - `video.md`; polished the same day: no figure ever over another (a garrison written
   with its neighbour, two over each other merged, one nudged onto its own land or over the sea, the last left out), each
   side one flat colour nearly solid, the sea a muted blue, and a war or a surrender captioned before a capital taken
-  (`CWikiVideoLabels`) - `video.md`, sections 4 and 5
+  (`CWikiVideoLabels`) - `video.md`, sections 4 and 5; made in the game the same day from the Wiki's Save menu - a
+  campaign's or a war's page as its own film, framed on its map from its first day to its last, or any region over any
+  days - with the clock paused and held, a window of the frames done with Cancel, the file beside the Wiki's saved pages
+  (`CWikiVideoDialog`, `CWikiVideoPlan`) - `video.md`, section 8
 - The Wiki on any date, 2026-12-04: any page kept for past days as it read on a day, `wiki://country/GER@1938-03-09`,
   made from the record cut at the day's last hour (`CPlaythroughTable.Upto`, a view sharing the table's columns) with
   what has no past left out or read back from the record, and a hatnote saying so; a subject not yet recorded a page that

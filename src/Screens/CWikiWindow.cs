@@ -256,6 +256,7 @@ public sealed partial class CWikiWindow : Node
 		_simulation = simulation;
 		_player = player;
 		_wiki = new CWiki(localise);
+		_videoLocalise = localise;
 		_texture = texture;
 		_canvas.Texture = texture;
 		_tabs.Add(new CWikiTab(_nextTab++, CWiki.Home));
@@ -303,7 +304,7 @@ public sealed partial class CWikiWindow : Node
 	/// Whether the window is shown and its tab's page is still to be made, a map on it still to be drawn, or a step of
 	/// <c>--wikitry=</c> still to be played: a picture of it waits (<c>--screenshot=</c>).
 	/// </summary>
-	public bool PageWaits => _shown && _tabs.Count > 0 && (Tab.Stale || _mapRenderer?.Waits == true || _try.Count > 0);
+	public bool PageWaits => _shown && _tabs.Count > 0 && (Tab.Stale || _mapRenderer?.Waits == true || _try.Count > 0) || HoldsClock;
 
 	/// <summary>Whether its address box or its find box is being typed into: the keys are then its own.</summary>
 	public bool IsTyping => _shown && ImGui.GetIO().WantTextInput;
@@ -753,6 +754,7 @@ public sealed partial class CWikiWindow : Node
 		Frame();
 		KeepNoteWritten();
 		MakeCard();
+		_video?.Draw();
 		// The page wanted now, the tab's or a preview's as this frame asked: begun after the frame is drawn (TakeMaking).
 		_queue.Want(Wanted());
 	}
@@ -1708,11 +1710,19 @@ public sealed partial class CWikiWindow : Node
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
 	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
-	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>).
+	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
+	/// <c>video</c> opens the video export's dialog for the page and <c>video:region=east,from=1941-06-22</c>,
+	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
+	/// <c>shot:PATH</c> saves a picture of the screen as it stands.
 	/// </summary>
 	private void Try()
 	{
 		if (_try.Count == 0 || Tab.Stale || _gameBusy() || ++_tryWait < 12)
+		{
+			return;
+		}
+		// While a video is made the next step waits for it, but those that look at or stop the making.
+		if (HoldsClock && !(_try.Peek().StartsWith("video:snap=", StringComparison.Ordinal) || _try.Peek() == "video:cancel"))
 		{
 			return;
 		}
@@ -1808,6 +1818,12 @@ public sealed partial class CWikiWindow : Node
 			case "squares" when Tab.Page?.Squares is { } squares:
 				DisplayServer.ClipboardSet(squares);
 				GD.Print($"Wiki squares copied:\n{squares}");
+				break;
+			case "video":
+				Video.Try(rest, Tab.Page);
+				break;
+			case "shot":
+				TryShot(rest);
 				break;
 		}
 	}
@@ -3836,6 +3852,7 @@ public sealed partial class CWikiWindow : Node
 				Tooltip(squares);
 			}
 		}
+		DrawVideoItems(page);
 	}
 
 	/// <summary>The mods laid over the install, each a page of the Wiki's (<c>wiki://mod/</c>): given when the window is made, after its setup.</summary>
@@ -4123,5 +4140,72 @@ public sealed partial class CWikiWindow : Node
 		}
 		lines.Add((start, Math.Max(0, end - start)));
 		return lines;
+	}
+
+	// ---- A video ------------------------------------------------------------------------------------------------------
+
+	/// <summary>The install, which a video is never written into: the session's, given when the window is made.</summary>
+	public string InstallFolder { get; set; } = "";
+
+	/// <summary>The localisation the window was set up with, which a video's words are read through.</summary>
+	private Func<string, string> _videoLocalise = key => key;
+
+	/// <summary>The video export's dialog and its making (<c>docs/mechanics/video.md</c>, section 8), made when first asked for.</summary>
+	private CWikiVideoDialog? _video;
+
+	private CWikiVideoDialog Video => _video ??= new CWikiVideoDialog(this, _wiki.Words, _videoLocalise, () => _simulation.State, () => _map, _gameBusy, () => _simulation.Pace)
+	{
+		Surface = () => MapSurface?.Invoke(),
+		UserFolder = () => UserFolder,
+		InstallFolder = () => InstallFolder,
+	};
+
+	/// <summary>Whether a video is asked for or being made: the session starts no hour meanwhile, and the clock stays paused.</summary>
+	public bool HoldsClock => _video?.HoldsClock == true;
+
+	/// <summary>Whether steps of <c>--wikitry=</c> are still to be played: a picture of the end waits for them however long a page takes.</summary>
+	public bool StepsLeft => _try.Count > 0;
+
+	/// <summary>
+	/// The Save menu's video items: a campaign's or a war's page exported as its own film, and a film of a region over any
+	/// days from any page - the dialog filled for the one and for the other (<see cref="CWikiVideoDialog"/>).
+	/// </summary>
+	private void DrawVideoItems(CWikiPage? page)
+	{
+		CWikiWords w = _wiki.Words;
+		bool offered = Video.Offered && !Video.HoldsClock && !Tab.Stale;
+		string why = Video.HoldsClock ? w.Text("WIKI_VIDEO_BUSY", "A video is being made.")
+			: _simulation.Pace.Multiplayer ? w.Text("WIKI_VIDEO_SHARED", "A video is not made in a game between several machines: it would stop the game for everyone.")
+			: "";
+		ImGui.Separator();
+		string? subject = page?.Address.Kind switch
+		{
+			EWikiKind.Campaign => w.Text("WIKI_VIDEO_EXPORT_CAMPAIGN", "Export this campaign as a video"),
+			EWikiKind.War => w.Text("WIKI_VIDEO_EXPORT_WAR", "Export this war as a video"),
+			_ => null,
+		};
+		ImGui.BeginDisabled(!offered);
+		if (subject is not null && page is not null && Interface.Wiki.Video.CWikiVideoPlan.ViewOf(page) is not null
+			&& ImGui.Selectable(subject + "##videosubject") && offered)
+		{
+			Video.Open(page);
+		}
+		if (ImGui.Selectable(w.Text("WIKI_VIDEO_EXPORT_REGION", "Export a video of a region…") + "##videoregion") && offered)
+		{
+			Video.Open(page, general: true);
+		}
+		ImGui.EndDisabled();
+		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+		{
+			Tooltip(why.Length > 0 ? why : w.Text("WIKI_VIDEO_EXPORT_TIP", "A film of the war over a region and a span of days, a frame a day, made from the record with the game paused"));
+		}
+	}
+
+	/// <summary><c>--wikitry=</c>'s <c>shot:PATH</c>: a picture of the screen as it was last drawn, saved there - the making of a video seen half way.</summary>
+	private void TryShot(string path)
+	{
+		using Image? screen = GetViewport()?.GetTexture()?.GetImage();
+		Error error = screen is null ? Error.Unavailable : screen.SavePng(path);
+		GD.Print(error == Error.Ok ? $"Wiki try: saved {path}" : $"Wiki try: could not save {path}: {error}");
 	}
 }

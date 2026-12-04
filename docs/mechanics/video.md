@@ -5,9 +5,10 @@ we said."): an enhanced game's record played back as a film, a frame a day - the
 side's land in its faction's colour, the front, the men of each army written large over its land, the date in a corner
 and a caption of what is happening. The reference is the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
-map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps.
+map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
+Wiki's Save menu in a game being played (section 8), or by a developer's switch from a save (section 1).
 
-## 1. Making one
+## 1. Making one from a save
 
     Godot --path . -- --load=<save.hoi3> --export-video=<war.mp4 | frames/> [--video-from=1939-09-01] [--video-to=1945-05-08]
         [--video-area=europe] [--video-fps=8] [--video-size=1920x1080] [--video-caption=2.6] [--video-ffmpeg=ffmpeg]
@@ -182,6 +183,79 @@ Vsync is off while it runs. The first frame waits for the surface's copy of the 
   costs nothing measurable: the record's walk is still 7 ms a frame.
 - **The game did not leave** after its quit once a BlackICE film was written (the vanilla one did): what holds it is not
   found, so 20 seconds after the quit the export ends the process itself, the film being whole by then.
+
+## 8. In the game
+
+At the user's word of 4 December 2026 ("Can we do this export in game for specific campaigns and specific regions?
+(without specifying a campaign, like the whole history of Europe and stuff)"): the same film, made from the Wiki while a
+game is played. The windows are the Wiki's own, drawn with Dear ImGui, their words through `w.Text` (`WIKI_VIDEO_...`).
+
+**Where.** The Wiki's Save menu, after the cards (`CWikiWindow.DrawVideoItems`): on a campaign's page *Export this
+campaign as a video*, on a war's *Export this war as a video* - each where the page has a map to frame it by - and on
+every page, the main page among them, *Export a video of a region…*. Greyed while a video is being made, and in a game
+between several machines, which a film would stop for everyone; the tooltip says which.
+
+**The dialog** (`src/Screens/CWikiVideoDialog`; what it holds and checks, `CWikiVideoPlan`):
+- **the region**: the page's own map - *This campaign's area*, *This war's area*, or *Around this page's map* - where it
+  has one, then the presets of section 1 (Europe, Eastern Europe, the Mediterranean, Asia, the Pacific, the world);
+- **the first and last day**, written `1939-09-01` (or `1939.9.1`), with *Whole playthrough* putting back the record's
+  first day and the game's; the record's span is said under them, and a film is cut to it;
+- **the days a second**, 1 to 30 on the slider (to 60 typed), and the film's length worked out under it;
+- **the file**, below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages: the title and the days,
+  `Polish campaign 1939-09-01 to 1939-09-29.mp4`, " (2)" and on where one of the name is there already, so that nothing
+  is written over. Where ffmpeg is not found on the system's `PATH` it is a folder of that name for the PNGs, and the
+  dialog says so; a film's name typed with no ffmpeg is made that folder. A name typed with no folder goes into
+  `openhoi_wiki/`; one inside the install is refused.
+
+**Filled for the page.** A campaign: its area, from its first battle's start to its last's end, or to the game's day
+while one is still fought - its page's dates. A war: its area, from its declaration (`war_started`), or the record's
+first day where it was under way before, to its end (`war_ended`) or the game's day - its page's. Any other page: Europe,
+the whole playthrough, its map offered. The area is the view of the page's first map - its infobox's, else the first
+strip's or slider's in its sections - grown by **a quarter of its larger side** on each side, at least **9% of the map's
+height**, no larger than the map, and shaped to 16:9 about its middle: a campaign's map is drawn tight about its battles,
+and a film wants the land about them. A view that shaping would make taller than the world preset's rows (10% to 93% of
+the map's height) - a war fought across the world - is cut to those rows and its sides with them, about its middle,
+rather than show bands of no map above and below. The speed is 8 days a second, but a film of fewer than 96 days is slowed so that it
+lasts about 12 seconds - the days over 12, two at the least: the Polish campaign's 29 days at 2 a second, 14.5 seconds.
+The film is 1920 by 1080 with captions held 2.6 seconds, as the switch's are by default.
+
+**Making it.** *Export* checks what was typed (a day that is no date, the last before the first, days outside the record,
+a speed out of bounds, no file) and pauses the clock as a player's pause does. From then until the video is done or
+cancelled the Wiki **holds the clock** (`CWikiWindow.HoldsClock`): the session starts no hour and runs no order
+(`CSession.StartHours`), and a player's resume is taken back at once. The making begins on the first frame no hours run,
+those in flight collected, and each frame is made only while `CSession.GameBusy` is false - a page the Wiki makes
+meanwhile, beside the frames, is waited for. It draws as section 6 does, off-screen through `CWikiMapMirror`, while the
+game's own window draws on. A window shows the title and the path, a bar of the frames done of all, the day reached, and
+*Cancel*; at the end it says *The video is written: …*, or *Cancelled after 12 frames. What was made is in …* - a film
+cancelled is closed as far as it got - or *The video was not written:* and why, with *Open folder*, *Copy path* and
+*Close*. **The game is left paused.** Vsync is given back as the player had it. The game left while a video is being made
+stops it, the film closed as far as it got. Nothing of the game is changed and nothing is written into the install: the
+record and the game are read, the map's surface lent to an off-screen view of its own.
+
+**Scripted** (`--wikitry=`, `CWikiWindow.Try`): `video` opens the dialog for the page shown; `video:region=east,from=1941-06-22,to=1941-09-30,speed=8,file=PATH`
+sets its boxes; `video:export` presses Export and `video:cancel` Cancel; `video:snap=PATH` saves a picture of the screen;
+`shot:PATH` does so as an ordinary step. While a video is made the steps wait, but `video:snap=` and `video:cancel`; a
+`--screenshot=` waits for the video too.
+
+**Checked.**
+- `tests/OpenHOI3.Tests/Interface/WikiVideoPlanTests.cs`: a war's page filled with its own map framed, its declaration
+  to its end, slowed as it is short, and to today while it is fought; any other page with Europe and the whole
+  playthrough, its map found in a fold; the framing's margin, floor and shape; the checks on what was typed; a film's
+  name and " (2)"; ffmpeg found on a path; the install refused.
+- **Looked at** (4 December 2026), the BlackICE master game's 1945 save in the client: the dialog on the Polish
+  campaign's page filled with *This campaign's area*, 1939-09-01 to 1939-09-29, 2 days a second; the making's window at
+  11 and at 29 of 29 frames with the game paused; the film's frames framed on Poland with Germany, France and Britain
+  about it, "Germany declares war on Poland" and "Hungary joins the war against Poland" captioned, Poland's armies
+  shrinking to 497,712 and 80,750 east of the Vistula by 21 September. The War of German Aggression's page filled with
+  *This war's area*, 1939-09-01 to 1945-01-01, 1,948 frames; cancelled at 25, the film closed playable at 3.1 seconds and
+  the window saying so. Its first film had grey bands of no map above and below - the war's map, shaped to 16:9, ran
+  past the map's rows - and after the cut to the world's rows it runs from the Atlantic to Japan with none. A film of
+  the east from the main page's *Export a video of a region…*, 22 June to 30 September 1941, 101 frames: "Germany
+  declares war on the Soviet Union", the front carried east from the border by September. Through every run the
+  game stayed at 0:00 on 1 January 1945, paused, and was left so.
+- **Measured** (the debug build, the game's window drawing beside): the Polish campaign, 29 frames, 14.5 s of film,
+  made in 2.2 s - 76 ms a frame - after 190 ms reading the record; the east, 101 frames in 5.7 s, 56 ms a frame; the
+  world war's view, 122 ms a frame.
 
 ## Not established
 

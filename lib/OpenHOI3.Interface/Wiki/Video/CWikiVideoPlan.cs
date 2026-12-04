@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Playthrough;
+
+namespace OpenHOI3.Interface.Wiki.Video;
+
+/// <summary>
+/// What a video made in the game is to show (<c>docs/mechanics/video.md</c>, section 8): the Wiki's export dialog's
+/// choices - the region, a preset or the page's own map; the first and last day; the days a second; the file - and what
+/// they are filled with for a page: a campaign's or a war's area and span, or the whole playthrough. Read from the record
+/// and the page alone; nothing here draws or writes.
+/// </summary>
+public sealed class CWikiVideoPlan
+{
+	/// <summary>The region that is the page's own map's view (<see cref="PageView"/>), framed for a film.</summary>
+	public const string PageRegion = "page";
+
+	/// <summary>The presets offered, in the dialog's order (<see cref="CWikiVideoArea"/>).</summary>
+	public static readonly string[] Presets = { "europe", "east", "mediterranean", "asia", "pacific", "world" };
+
+	/// <summary>
+	/// How far a page's view is grown on each side for a film, as a share of its larger side: a campaign's view is drawn
+	/// tight about its battles, and a film wants the land about them.
+	/// </summary>
+	public const double Margin = 0.25;
+
+	/// <summary>A page's view is at least this share of the map's height: a campaign of one battle is not a close-up of one province.</summary>
+	public const double LeastShare = 0.09;
+
+	/// <summary>A film of fewer days than this many seconds at the usual speed is slowed to last about so long, two days a second at the slowest.</summary>
+	public const int ShortFilmSeconds = 12;
+
+	public const int DefaultDaysPerSecond = 8, MostDaysPerSecond = 60;
+
+	/// <summary>What the film is called: the campaign's or the war's name, or the region's; the file is named after it.</summary>
+	public string Title { get; set; } = "";
+
+	/// <summary>A preset's name (<see cref="Presets"/>) or <see cref="PageRegion"/>.</summary>
+	public string Region { get; set; } = "europe";
+
+	/// <summary>The page's own map's view, framed for a film; null where the page has no map.</summary>
+	public CWikiMapView? PageView { get; set; }
+
+	/// <summary>What the page is - a campaign, a war or another - for the page region's name in the dialog.</summary>
+	public EWikiKind? Subject { get; set; }
+
+	/// <summary>The first and last day, as the dialog's boxes hold them: <c>1939-09-01</c>.</summary>
+	public string From { get; set; } = "";
+
+	public string To { get; set; } = "";
+
+	public int DaysPerSecond { get; set; } = DefaultDaysPerSecond;
+
+	/// <summary>The film's path, or a folder's for its frames.</summary>
+	public string Output { get; set; } = "";
+
+	/// <summary>The record's first and last hour: the span any video is cut to.</summary>
+	public long RecordFrom { get; set; }
+
+	public long RecordTo { get; set; }
+
+	/// <summary>
+	/// The plan for a page: a campaign's - its area, its first battle's start to its last's end, or today while one is still
+	/// fought - a war's - its area, its declaration to its end, or today - and for any other page the whole playthrough over
+	/// Europe, its map offered as a region where it has one. <paramref name="mapHeight"/> and <paramref name="aspect"/> frame
+	/// the page's view; a map of no height frames none.
+	/// </summary>
+	public static CWikiVideoPlan For(CWikiRecord r, CWikiPage? page, int mapWidth, int mapHeight, double aspect)
+	{
+		long began = r.Began - r.Began % CGameState.HoursPerDay, now = r.State.TotalHours;
+		var plan = new CWikiVideoPlan
+		{
+			RecordFrom = began,
+			RecordTo = now,
+			From = DateText(began),
+			To = DateText(now),
+			Title = r.Words.Text("WIKI_VIDEO_AREA_EUROPE", "Europe"),
+		};
+		if (page is null)
+		{
+			return plan;
+		}
+		if (ViewOf(page) is { } view && mapHeight > 0)
+		{
+			plan.PageView = Frame(view, mapWidth, mapHeight, aspect);
+		}
+		plan.Subject = page.Address.Kind;
+		(long From, long To)? span = page.Address.Kind switch
+		{
+			EWikiKind.Campaign when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+				&& r.Campaign(id) is { Engagements.Count: > 0 } c => (c.Engagements[0].Start, c.Battles.All(r.BattleOver) ? c.Engagements.Max(e => e.End) : now),
+			EWikiKind.War when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int war) && war >= 1
+				&& war <= r.State.Wars.Count => WarSpan(r, war),
+			_ => null,
+		};
+		if (span is { } s && plan.PageView is not null)
+		{
+			plan.Region = PageRegion;
+			plan.Title = page.Title;
+			long from = Math.Clamp(s.From, began, now), to = Math.Clamp(s.To, from, now);
+			plan.From = DateText(from);
+			plan.To = DateText(to);
+			plan.DaysPerSecond = SpeedFor(Days(from, to));
+		}
+		return plan;
+	}
+
+	/// <summary>A war's span as its page tells it: its declaration, or the record's first hour where it was under way before; its end, or now.</summary>
+	public static (long From, long To) WarSpan(CWikiRecord r, int war)
+	{
+		CPlaythroughTable started = r.T("war_started"), ended = r.T("war_ended");
+		int startRow = started.Where(CWikiRecord.C(started, "war"), war).FirstOrDefault(-1);
+		int endRow = ended.Where(CWikiRecord.C(ended, "war"), war).FirstOrDefault(-1);
+		return (startRow >= 0 ? started.Hours[startRow] : r.Began, endRow >= 0 ? ended.Hours[endRow] : r.State.TotalHours);
+	}
+
+	/// <summary>The days a second for a film of so many days: the usual eight, slower for a short one so that it lasts about <see cref="ShortFilmSeconds"/> seconds.</summary>
+	public static int SpeedFor(int days) => Math.Clamp(days / ShortFilmSeconds, 2, DefaultDaysPerSecond);
+
+	/// <summary>The days from one hour's to another's, both counted.</summary>
+	public static int Days(long from, long to) => (int)(to / CGameState.HoursPerDay - from / CGameState.HoursPerDay) + 1;
+
+	/// <summary>The view of a page's first map: its infobox's, else the first strip's or slider's in its sections; null for none.</summary>
+	public static CWikiMapView? ViewOf(CWikiPage page)
+	{
+		if (page.InfoboxMap is { } infobox && infobox.View.Width > 0)
+		{
+			return infobox.View;
+		}
+		foreach (CWikiBlock block in page.Sections.Concat(page.Statistics).SelectMany(s => Blocks(s.Blocks)))
+		{
+			if (block.MapStrip is { View.Width: > 0 } strip)
+			{
+				return strip.View;
+			}
+			if (block.MapSlider is { View.Width: > 0 } slider)
+			{
+				return slider.View;
+			}
+		}
+		return null;
+	}
+
+	private static IEnumerable<CWikiBlock> Blocks(IEnumerable<CWikiBlock> blocks)
+	{
+		foreach (CWikiBlock block in blocks)
+		{
+			yield return block;
+			if (block.Fold is { } fold)
+			{
+				foreach (CWikiBlock inner in Blocks(fold.Blocks))
+				{
+					yield return inner;
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// A page's view framed for a film: grown by <see cref="Margin"/> of its larger side on each side, at least
+	/// <see cref="LeastShare"/> of the map's height and no larger than the map, then shaped to the picture about its middle.
+	/// </summary>
+	public static CWikiMapView Frame(CWikiMapView view, int mapWidth, int mapHeight, double aspect)
+	{
+		double grow = Math.Max(view.Width, view.Height) * Margin;
+		double minX = view.X - grow, maxX = view.X + view.Width + grow, minY = view.Y - grow, maxY = view.Y + view.Height + grow;
+		double least = mapHeight * LeastShare;
+		if (maxY - minY < least)
+		{
+			double cy = (minY + maxY) / 2;
+			(minY, maxY) = (cy - least / 2, cy + least / 2);
+		}
+		if (mapWidth > 0 && maxX - minX > mapWidth)
+		{
+			(minX, maxX) = (0, mapWidth);
+		}
+		if (maxY - minY > mapHeight)
+		{
+			(minY, maxY) = (0, mapHeight);
+		}
+		CWikiMapView shaped = CWikiVideoArea.Shape(minX, minY, maxX, maxY, aspect, mapHeight);
+		// A view grown past the map's rows to the picture's shape - a war fought across the world - would show bands of no
+		// map above and below: it is cut to the rows the world's preset shows instead, its sides cut with it.
+		double most = mapHeight * (WorldNorth - WorldSouth);
+		if (mapHeight > 0 && shaped.Height > most)
+		{
+			double h = most, w = h * aspect;
+			double cx = shaped.X + shaped.Width / 2.0, cy = shaped.Y + shaped.Height / 2.0;
+			double y = Math.Max(mapHeight * WorldSouth, Math.Min(cy - h / 2, mapHeight * WorldNorth - h));
+			return new CWikiMapView((int)Math.Round(cx - w / 2), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h));
+		}
+		return shaped;
+	}
+
+	/// <summary>The rows of the map a film shows at most, as shares of its height from the south: the world's preset's, the poles' empty rows left out.</summary>
+	private const double WorldSouth = 0.10, WorldNorth = 0.93;
+
+	/// <summary>A day as the dialog's boxes and a file's name write it: <c>1939-09-01</c>.</summary>
+	public static string DateText(long hour)
+	{
+		CDate date = CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay));
+		return string.Create(CultureInfo.InvariantCulture, $"{date.Year:0000}-{date.Month:00}-{date.Day:00}");
+	}
+
+	/// <summary>A day typed into a box - <c>1939-09-01</c> or <c>1939.9.1</c> - as its first hour; null where it is no date.</summary>
+	public static long? Hour(string text) =>
+		CDate.TryParse(text.Trim().Replace('-', '.'), out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : null;
+
+	/// <summary>
+	/// What is wrong with the plan, as the dialog says it, or null where it may be made: a day that is no date, the last
+	/// before the first, a span outside the record, a speed out of bounds, no file named.
+	/// </summary>
+	public string? Fault(CWikiWords w)
+	{
+		if (Hour(From) is not { } from)
+		{
+			return w.Text("WIKI_VIDEO_BAD_FROM", "The first day is not a date: write it as 1939-09-01.");
+		}
+		if (Hour(To) is not { } to)
+		{
+			return w.Text("WIKI_VIDEO_BAD_TO", "The last day is not a date: write it as 1945-05-08.");
+		}
+		if (to < from)
+		{
+			return w.Text("WIKI_VIDEO_BACKWARDS", "The last day comes before the first.");
+		}
+		if (to < RecordFrom || from > RecordTo)
+		{
+			return w.Text("WIKI_VIDEO_OUTSIDE", "The record runs from $FROM$ to $TO$: the days chosen are outside it.",
+				("FROM", w.Date(RecordFrom)), ("TO", w.Date(RecordTo)));
+		}
+		if (DaysPerSecond < 1 || DaysPerSecond > MostDaysPerSecond)
+		{
+			return w.Text("WIKI_VIDEO_BAD_SPEED", "The speed is from 1 to $MOST$ days a second.", ("MOST", MostDaysPerSecond.ToString(CultureInfo.InvariantCulture)));
+		}
+		if (Region == PageRegion && PageView is null)
+		{
+			return w.Text("WIKI_VIDEO_NO_PAGE_MAP", "This page has no map to frame the video by.");
+		}
+		if (Output.Trim().Length == 0)
+		{
+			return w.Text("WIKI_VIDEO_NO_FILE", "Name the file to write.");
+		}
+		return null;
+	}
+
+	/// <summary>The days the plan's span holds, as cut to the record: the film's frames; 0 where its days are not dates.</summary>
+	public int Frames => Hour(From) is { } from && Hour(To) is { } to && to >= from
+		? Math.Max(0, Days(Math.Max(from, RecordFrom), Math.Min(to, RecordTo)))
+		: 0;
+
+	/// <summary>
+	/// A file's name for a film: its title and its first and last day, <c>Polish campaign 1939-09-01 to 1939-10-06</c>, what a
+	/// file name may not hold made '_'.
+	/// </summary>
+	public static string FileStem(string title, string from, string to)
+	{
+		string stem = CWikiHtml.FileStem(title.Length > 0 ? title : "Video", CDate.TryParse(from.Replace('-', '.'), out CDate first) ? first : CDate.FromDayNumber(0));
+		return CDate.TryParse(to.Replace('-', '.'), out CDate last)
+			? string.Create(CultureInfo.InvariantCulture, $"{stem} to {last.Year:0000}-{last.Month:00}-{last.Day:00}")
+			: stem;
+	}
+
+	/// <summary>
+	/// The path a film or its frames go to in a folder: the stem with <c>.mp4</c> where ffmpeg is there to make it, else a
+	/// folder of the stem's name for the PNGs; " (2)" and on where one of the name is there already, never written over.
+	/// </summary>
+	public static string OutputIn(string folder, string stem, bool film)
+	{
+		for (int n = 1; ; n++)
+		{
+			string name = n == 1 ? stem : string.Create(CultureInfo.InvariantCulture, $"{stem} ({n})");
+			string path = Path.Combine(folder, film ? name + ".mp4" : name);
+			if (!File.Exists(path) && !Directory.Exists(path))
+			{
+				return film ? path : path + Path.DirectorySeparatorChar;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Whether a path names a film - <c>.mp4</c>, <c>.mkv</c>, <c>.mov</c>, <c>.avi</c> or <c>.webm</c> - rather than a folder
+	/// for frames: a name ending in a slash, a folder already there or one with no extension is a folder.
+	/// </summary>
+	public static bool IsFilm(string path) =>
+		!path.EndsWith('/') && !path.EndsWith('\\') && !Directory.Exists(path)
+		&& Path.GetExtension(path).ToLowerInvariant() is ".mp4" or ".mkv" or ".mov" or ".avi" or ".webm";
+
+	/// <summary>
+	/// A program by its name as the system would find it: a path given whole, if it is there, else the first folder of
+	/// <paramref name="searchPath"/> (the system's <c>PATH</c>) that holds it, with <c>.exe</c> after it on Windows; null for none.
+	/// </summary>
+	public static string? FindProgram(string name, string? searchPath, bool windows)
+	{
+		if (name.Length == 0)
+		{
+			return null;
+		}
+		if (Path.IsPathRooted(name) || name.Contains('/') || name.Contains('\\'))
+		{
+			return File.Exists(name) ? name : windows && File.Exists(name + ".exe") ? name + ".exe" : null;
+		}
+		foreach (string folder in (searchPath ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+		{
+			string path = Path.Combine(folder.Trim('"'), name);
+			if (File.Exists(path))
+			{
+				return path;
+			}
+			if (windows && File.Exists(path + ".exe"))
+			{
+				return path + ".exe";
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// Whether a path is inside a folder - the install, which is never written to: both made whole, compared without the
+	/// case on Windows.
+	/// </summary>
+	public static bool Inside(string path, string folder, bool windows)
+	{
+		if (folder.Length == 0)
+		{
+			return false;
+		}
+		string whole = Path.GetFullPath(path).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
+		string root = Path.GetFullPath(folder).TrimEnd('/', '\\') + Path.DirectorySeparatorChar;
+		return whole.StartsWith(root, windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+	}
+}

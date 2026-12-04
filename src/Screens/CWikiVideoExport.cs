@@ -13,11 +13,12 @@ using OpenHOI3.Sim;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// A video of the war written from a loaded game's record (<c>docs/mechanics/video.md</c>): <c>--export-video=</c>'s. A
-/// day a frame, each drawn off-screen at the video's size through the map's own surface - or flat, where the map has none
-/// - as the Wiki's maps are drawn: the land in the factions' mode, the front and the countries' borders over it, the
-/// armies' men, the date, the caption and the legend; each frame read back and handed to the writer. It reads the record
-/// and the map, and the game runs no hour while it does.
+/// A video of the war written from a loaded game's record (<c>docs/mechanics/video.md</c>): <c>--export-video=</c>'s, and
+/// the Wiki's export dialog's in a game being played (section 8). A day a frame, each drawn off-screen at the video's size
+/// through the map's own surface - or flat, where the map has none - as the Wiki's maps are drawn: the land in the factions'
+/// mode, the front and the countries' borders over it, the armies' men, the date, the caption and the legend; each frame
+/// read back and handed to the writer. It reads the record and the map, and only while no hours run
+/// (<see cref="Busy"/>): its caller holds the clock for it.
 /// </summary>
 public sealed partial class CWikiVideoExport : Node
 {
@@ -32,6 +33,10 @@ public sealed partial class CWikiVideoExport : Node
 	public required string Output { get; init; }
 
 	public string Area { get; init; } = "europe";
+
+	/// <summary>A view of the map's own, in the area's stead: a campaign's or a war's, framed (<see cref="CWikiVideoPlan.Frame"/>).</summary>
+	public CWikiMapView? View { get; init; }
+
 	public string From { get; init; } = "";
 	public string To { get; init; } = "";
 	public int Fps { get; init; } = 8;
@@ -39,32 +44,55 @@ public sealed partial class CWikiVideoExport : Node
 	public double CaptionSeconds { get; init; } = 2.6;
 	public string Ffmpeg { get; init; } = "ffmpeg";
 
+	/// <summary>Whether the game is held by hours or a page being made beside the frames: no frame is made until it is not.</summary>
+	public Func<bool> Busy { get; init; } = () => false;
+
+	/// <summary>The frames to make, known once the record is read; and those handed to the writer so far.</summary>
+	public int Frames { get; private set; }
+
+	public int Done { get; private set; }
+
+	/// <summary>The day of the frame made last, as the corner writes it.</summary>
+	public string Day { get; private set; } = "";
+
+	/// <summary>Why it stopped short, or null: a game with no record, an area that is none, the writer's or ffmpeg's failure.</summary>
+	public string? Failure { get; private set; }
+
+	/// <summary>Whether the making was cancelled (<see cref="Cancel"/>): what was written so far is kept.</summary>
+	public bool Cancelled { get; private set; }
+
+	/// <summary>How long it took, once done.</summary>
+	public double Seconds { get; private set; }
+
+	private CWikiVideoWriter? _writer;
+
+	/// <summary>Stops the making after the frame in hand; what was written stays, a film closed as far as it got.</summary>
+	public void Cancel() => Cancelled = true;
+
 	/// <summary>Writes the video; true where every frame was written.</summary>
 	public async Task<bool> Run()
 	{
 		Name = "WikiVideo";
 		if (!CWiki.Available(State))
 		{
-			GD.PrintErr("--export-video: the game keeps no record - only an enhanced game's does (wiki.md, section 1)");
-			return false;
+			return Fail("the game keeps no record - only an enhanced game's does (wiki.md, section 1)");
 		}
 		var clock = Stopwatch.StartNew();
 		var words = new CWikiWords(Localise);
 		var record = new CWikiRecord(State, words) { Map = Map };
-		if (CWikiVideoArea.View(Area, State, Map, (double)Size.X / Size.Y) is not { } view)
+		if ((View ?? CWikiVideoArea.View(Area, State, Map, (double)Size.X / Size.Y)) is not { } view)
 		{
-			GD.PrintErr($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height in map pixels");
-			return false;
+			return Fail($"--video-area={Area}: no such area - {string.Join(", ", CWikiVideoArea.Names)}, or x,y,width,height in map pixels");
 		}
 		long Hour(string text, long fallback) => CDate.TryParse(text.Replace('-', '.'), out CDate date) ? (long)date.DayNumber * CGameState.HoursPerDay : fallback;
 		long from = Math.Max(record.Began, Hour(From, Hour("1939.9.1", record.Began)));
 		long to = Math.Min(State.TotalHours, Hour(To, State.TotalHours) + CGameState.HoursPerDay - 1);
 		if (to < from)
 		{
-			GD.PrintErr($"--export-video: nothing between {words.Date(from)} and {words.Date(to)}");
-			return false;
+			return Fail($"nothing between {words.Date(from)} and {words.Date(to)}");
 		}
 		var video = new CWikiWarVideo(record, Map, view, from, to, Fps, CaptionSeconds);
+		Frames = video.Frames;
 		CWikiMapRaster raster = CWikiMapRaster.Of(Map.ProvinceAt, view);
 		CWikiVideoEdges edges = CWikiVideoEdges.Of(raster);
 		GD.Print($"--export-video: {video.Frames} frames, {words.Date(video.From)} to {words.Date(video.To)}, view {view}, " +
@@ -85,16 +113,41 @@ public sealed partial class CWikiVideoExport : Node
 		picture.Canvas.AddChild(fronts);
 		picture.Canvas.AddChild(overlay);
 		picture.Canvas.AddChild(titles);
-		var writer = new CWikiVideoWriter(Output, Fps, Ffmpeg);
+		CWikiVideoWriter writer;
+		try
+		{
+			writer = _writer = new CWikiVideoWriter(Output, Fps, Ffmpeg);
+		}
+		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			picture.Free();
+			return Fail(failed.Message);
+		}
 		SceneTree tree = GetTree();
 		var size = new Vector2(Size.X, Size.Y);
+		// As fast as the frames can be drawn; the player's own choice given back after.
+		DisplayServer.VSyncMode vsync = DisplayServer.WindowGetVsyncMode();
 		DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
 
 		clock.Restart();
 		long walking = 0, reading = 0;
 		int number = 0;
-		while (true)
+		while (!Cancelled)
 		{
+			// Never while hours run or a page is made beside the frames: the game is theirs until they are collected.
+			while (Busy() && !Cancelled)
+			{
+				await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+			}
+			if (Cancelled)
+			{
+				break;
+			}
+			if (!picture.Alive)
+			{
+				Failure = "the map's surface was given back";
+				break;
+			}
 			var step = Stopwatch.StartNew();
 			if (video.Next() is not { } frame)
 			{
@@ -120,9 +173,11 @@ public sealed partial class CWikiVideoExport : Node
 			Image image = picture.Texture.GetImage();
 			reading += step.ElapsedMilliseconds;
 			writer.Write(number++, image);
+			Done = number;
+			Day = frame.Date;
 			if (writer.Failure is { } failure)
 			{
-				GD.PrintErr($"--export-video: {failure}");
+				Failure = failure;
 				break;
 			}
 			if (number % 100 == 0)
@@ -130,16 +185,37 @@ public sealed partial class CWikiVideoExport : Node
 				GD.Print($"--export-video: {number} of {video.Frames} frames, {frame.Date}, {clock.ElapsedMilliseconds / 1000.0:0.0} s");
 			}
 		}
-		bool written = await writer.Finish();
+		bool finished = await writer.Finish();
+		_writer = null;
+		DisplayServer.WindowSetVsyncMode(vsync);
 		picture.Free();
-		double seconds = clock.ElapsedMilliseconds / 1000.0;
-		GD.Print(string.Create(CultureInfo.InvariantCulture,
-			$"--export-video: {(written ? "wrote" : "FAILED")} {Output}: {number} frames, {number / (double)Fps:0.0} s of film at {Fps} a second, " +
-			$"in {seconds:0.0} s ({1000 * seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, read back {reading / Math.Max(1, number)} ms)"));
 		if (writer.Failure is { } why)
 		{
-			GD.PrintErr($"--export-video: {why}");
+			Failure ??= why;
+		}
+		bool written = finished && !Cancelled && Failure is null;
+		Seconds = clock.ElapsedMilliseconds / 1000.0;
+		GD.Print(string.Create(CultureInfo.InvariantCulture,
+			$"--export-video: {(written ? "wrote" : Cancelled ? "cancelled" : "FAILED")} {Output}: {number} frames, {number / (double)Fps:0.0} s of film at {Fps} a second, " +
+			$"in {Seconds:0.0} s ({1000 * Seconds / Math.Max(1, number):0} ms a frame: the record walked {walking / Math.Max(1, number)} ms, read back {reading / Math.Max(1, number)} ms)"));
+		if (Failure is not null)
+		{
+			GD.PrintErr($"--export-video: {Failure}");
 		}
 		return written;
+	}
+
+	/// <summary>Leaving the tree - the game left, another loaded - stops the making and closes what was written so far.</summary>
+	public override void _ExitTree()
+	{
+		Cancelled = true;
+		_writer?.Abandon();
+	}
+
+	private bool Fail(string why)
+	{
+		Failure = why;
+		GD.PrintErr($"--export-video: {why}");
+		return false;
 	}
 }
