@@ -112,6 +112,8 @@ public sealed class CPlaythroughPacts
 			}
 		}
 		(_pacts, _pactsNow) = (_pactsNow, _pacts);
+		// Nothing kept between hours but the last look: a game loaded holds the same.
+		_pactsNow.Clear();
 	}
 
 	/// <summary>
