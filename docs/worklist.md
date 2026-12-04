@@ -2289,6 +2289,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The open hour's units come back in another order after a BlackICE load** (reload check, 4 December 2026): a rebel
+  division renamed between hours (unit 18086) stands at another place in the open hour's list of units after the load
+  than in the game played straight on. It is the open hour's unit part, kept in the save (`playthrough.md`), not the
+  new tables; the order it is written and read in wants finding.
+- **A promotion while paused is lost over a save and load for a commander not in service** (the same day's reload
+  diff: `Leaders[Id=1].Rank: 1 / 0`). The game's save of leaders, not the record: where the rank of a leader with no
+  command goes between writing and reading is not yet found.
 - **A late game's lag, older than the Wiki, left for a pull request of its own** (measured 4 December 2026 on BlackICE's
   1950 save as Germany: 7,384 divisions, 2,887 headquarters, 1,158 fleets, 1,872 air units, 50,700 brigades, ships and
   wings; a heap of 5.2 GB after loading. The Wiki's own share, ImGui's staging arrays and the charts, was fixed the same
