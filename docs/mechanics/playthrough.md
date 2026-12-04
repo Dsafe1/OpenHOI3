@@ -611,6 +611,17 @@ every read of the game (`modwindows.md`):
   save (13.1 MB) holds 494 sides of land battles, 65 kB of the four tables and the open tallies - `battle_unit` 37 kB;
   BlackICE's 1937 save 160 kB (652 sides) and its 1938 save 362 kB of 42.0 MB (1,672 sides), 0.9% - its
   second year some 200 kB, `battle_factor` and `battle_day` the most of it, `battle_unit` 116 kB beside them.
+- **Replacements and brigades' ends** (2026-12-04): `tests/.../PlaythroughReinforcedTests.cs` - a day's reinforcement
+  tallied as the game counts its manpower (`ReinforcementManpowerUsed`) and its look ahead tallying nothing, written at
+  the month's turn, a month of nothing still a divisions' row; units delivered counted by strength and an upgrade's
+  brigade not; a month saved after ten days and loaded writing the same rows as the game unsaved, the open part
+  written again word for word; a save without `reinforced` writing nothing for its month and every month after; a
+  faithful game tallying nothing; a division's brigades told gone with its reason and a fleet's ships left to
+  `ship_sunk`; a brigade taken by `remove_brigade` told as a script's and one taken untold found at the hour's look;
+  an upgrade's brigade told upgraded; and one told gone between hours, saved and loaded, told once. The vanilla game to
+  1938, 730 of 730 midnights the same recorded and not, and BlackICE's to October 1936, 273 of 273 (`savecheck.md`):
+  `country_reinforced` some 4,100 rows a year in the base game and 4,000 in BlackICE (a row a kind of unit a country
+  put anything into, and one for its divisions), `brigade_removed` 65 and some 640.
 - **A battle's men lost against the units' strength** (2026-12-04), when BlackICE master's game to 1945 gave a German
   divisional commander, Förster of the 345. Infanterie-Division (mot), 636,974 men lost in his three battles of 1939 and
   single battles of half a million. Nothing is counted twice; the figures are the game's. `battle_unit` writes a row a

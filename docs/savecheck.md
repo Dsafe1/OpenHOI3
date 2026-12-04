@@ -963,6 +963,19 @@ and 19 to 21 after (two runs of each, the machine shared). After the record's co
 page of a crawl of 254 on BlackICE's 1945 save and 244 on the base game's 1942 save, written with its links and every
 row, the same to the byte before and after.
 
+After the record kept a country's month of replacements (`country_reinforced`) and every brigade's end
+(`brigade_removed`) (4 December; `playthrough.md`, sections 2 and 3): `headless <install> 1938.1.1 enhanced hash`
+recorded with `saves=` and with `noplaythrough`, 730 of 730 midnights the same, 75 and 77 s a year recorded against 69
+and 79; the 1938 save 13.1 MB, its record 1.00 MB, 268,350 rows - `country_reinforced` 8,199 (21 kB), `brigade_removed`
+130 (1 kB) - read back in 119 ms and written again the same, word for word. BlackICE master (`"mod=BlackICE GitHub"`,
+the install's copy as updated that day) to 1 October 1936 with `hash`, recorded and with `noplaythrough`, 273 of 273
+midnights the same; its October save 36.5 MB, the record 1.45 MB and 333,346 rows - `country_reinforced` 2,977 (12 kB)
+for nine months, `brigade_removed` 479 (2 kB), beside `unit_removed`'s 854 and `ship_sunk`'s 8 - written again the
+same. `wiki` drew the new chart on both: Republican Spain's divisions losing 7,407, 18,677 and 26,681 men in July to
+September 1936 against 14,919, 26,196 and 27,976 put back, no crossover yet; Germany's peacetime months lost 2,000-odd
+against tens of thousands of new and refilled men. The base game's Germany in peace lost 350-550 men a month to
+rotation and attrition against some 250-650 put back by reinforcement, new units aside.
+
 After `war_started` lost its name column (2 December; `playthrough.md`, section 5), the wars' table names each war
 from the game (`CWarText.Name`), not from the record. Run on a 1938 save written before, with the four columns: one
 year unread - `war_started`'s, 0 rows of it - the rest of the record read, and written again different only from that

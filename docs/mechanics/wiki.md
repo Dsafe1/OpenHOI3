@@ -2788,6 +2788,13 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
 - `OpenHOI3.SaveCheck wiki`, 2026-12-02, after the country page's pass: `wiki://country/GER`, `ENG`, `ITA` of the 1942
   save, and `GER`, `ITA` of a nine-day BlackICE 15.1 game (its daily events one entry each; no research section - every
   technology it gained in those days is a hidden one).
+- `WikiReplacementsTests` (4 December 2026): a brigade's end from `brigade_removed` with its reason - rebuilt as another
+  type, shattered with its unit - and none for one still in its unit; "Not recorded" for a brigade of a unit gone and
+  one gone untold in a record begun before the table, a dash for one the game still holds; a country's months lost
+  against put back, its crossover the first of the last run of three or more, none for a shorter run or one from the
+  first month, its tips and mark; months before replacements were kept left off and said so; a record with none saying
+  they are not recorded; the chart in the country page's statistics. `OpenHOI3.SaveCheck wiki` drew it on the base
+  game's 1938 save and BlackICE's of October 1936 (`savecheck.md`).
 - `WikiPeopleTests`: a general credited with the battle his division fought under a higher-ranked one, his command at
   the start told; a division's losses the same in its lead, its battles' total and its losses by cause, "one man" not
   "1 men"; a province's history a timeline under its year, its lead's counts; a sea zone's page and a battle in The
