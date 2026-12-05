@@ -732,7 +732,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. The lead says the
   victory with the infobox's grade, lower-cased within the sentence where it is not Pyrrhic: "It ended in a decisive
   Axis victory." (`CWikiBattleGrade.Phrase`), as do the main page's featured battle, a paper's brief and a namesake's
-  line on a disambiguation page. A paper names a side so at its issue's last hour. Background (the ground, the weather of the first attack or clash, the forces -
+  line on a disambiguation page. **One rule on every page** (`CWikiCampName.OfBattle`): at the battle's first hour,
+  each camp against the other, so that the two are never named by one faction - the battle's page and its opposing
+  forces, its map's key, the main page, a campaign's lead, a disambiguation line, and a paper's stories and briefs
+  (until 5 December 2026 a paper named a side at its issue's last hour and against nothing: a country that joined the
+  Axis in between made the battle's page's "German and Hungarian" the paper's "Axis", and two camps all of the Axis were
+  both "Axis"). The ships a paper tells sunk are named by their owners alone, by the same rule at the battle's first
+  hour, against the whole other camp. Background (the ground, the weather of the first attack or clash, the forces -
   each side's "under" its commander in the first engagement, none named where it had none, not the one who led most);
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side
@@ -3121,7 +3127,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   counters: every unit of its first engagement where it stood then, each stack's men as of 1 Aug 1941". A battle of
   several engagements has its first's alone: the frames stepping through them are for later. The camps are named as the
   page names them (`CWikiCampName`, its `_NOUN` keys where a faction has no adjective): the key the whole camp's ("the
-  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`), the caption the first engagement's countries by the same rule, or the whole
+  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`), the caption the first engagement's countries by the same rule, each against
+  the whole of the other camp (until 5 December 2026 against the other's first engagement's countries alone), or the whole
   camp where that is one faction - as true of any of its countries ("16,995 men of the Axis attacking", Slovaks alone).
 
 **What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it

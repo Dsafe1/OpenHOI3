@@ -101,7 +101,7 @@ public static class CWikiMainPage
 			List<string> one = r.CampCountries(featured, 1), other = r.CampCountries(featured, 2);
 			// The victory as the battle's own page words its result: the winning camp as the page names it - its countries'
 			// adjectives each once, its faction's, or their names where both camps' are alike - and its grade.
-			(CWikiCamp a, CWikiCamp b) = CWikiCampName.Pair(r, one, other, r.Eng(list[0]).Start);
+			(CWikiCamp a, CWikiCamp b) = CWikiCampName.OfBattle(r, featured);
 			string result = victor == 0 ? "" : CWikiBattleGrade.Phrase(r, featured, victor == 1 ? a : b);
 			section.Text(w.Runs(one.Count > 1 || other.Count > 1 ? "WIKI_MAIN_FEATURED_SIDES_SINCE" : "WIKI_MAIN_FEATURED_TEXT_SINCE",
 				one.Count > 1 || other.Count > 1

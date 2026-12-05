@@ -93,7 +93,7 @@ public static class CWikiDisambiguationPage
 				string result = CWikiBattlesPage.VictorName(r, id).ToLowerInvariant();
 				if (victor != 0)
 				{
-					(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, r.CampCountries(battle, 1), r.CampCountries(battle, 2), r.Eng(battle).Start);
+					(CWikiCamp one, CWikiCamp other) = CWikiCampName.OfBattle(r, battle);
 					result = CWikiBattleGrade.Phrase(r, battle, victor == 1 ? one : other);
 				}
 				return e.Kind is OpenHOI3.Sim.Combat.ECombatKind.Land or OpenHOI3.Sim.Combat.ECombatKind.Naval or OpenHOI3.Sim.Combat.ECombatKind.Air

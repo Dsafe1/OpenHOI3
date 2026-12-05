@@ -107,14 +107,15 @@ public static class CWikiBattleMap
 		// The men under each stack, a hundred a strength point, as the record last counted them before the battle - at the
 		// month's turn - where it counted every unit of the stack then.
 		(long turn, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
-		// The camps as the battle's page names them (CWikiCampName), for the key. The caption's figures are its first
-		// engagement's alone, so it names the countries of that engagement by the same rule - or the whole camp where that is
-		// one faction's, which is as true of any of its countries: "16,995 men of the Axis attacking" where the Slovaks began it.
-		(CWikiCamp key1, CWikiCamp key2) = CWikiCampName.Pair(r, camp1, camp2, hour);
+		// The camps as the battle's page names them (CWikiCampName.OfBattle), for the key. The caption's figures are its first
+		// engagement's alone, so it names the countries of that engagement by the same rule, each against the whole of the
+		// other camp - or the whole camp where that is one faction's, which is as true of any of its countries: "16,995 men of
+		// the Axis attacking" where the Slovaks began it.
+		(CWikiCamp key1, CWikiCamp key2) = CWikiCampName.OfBattle(r, battle);
 		List<string> began1 = r.EngagementCountries(engagement, Attacker), began2 = r.EngagementCountries(engagement, Defender);
 		List<string> Named(List<string> camp, List<string> other, List<string> began) =>
 			began.Count == 0 || CWikiCampName.Faction(r, camp, hour, other).Length > 0 ? camp : began;
-		(CWikiCamp men1, CWikiCamp men2) = CWikiCampName.Pair(r, Named(camp1, camp2, began1), Named(camp2, camp1, began2), hour);
+		(CWikiCamp men1, CWikiCamp men2) = CWikiCampName.Pair(r, Named(camp1, camp2, began1), Named(camp2, camp1, began2), hour, camp1, camp2);
 		bool nouns = CWikiCamp.Nouns(key1, key2, men1, men2);
 		string caption = CWikiCamp.Text(w, nouns, "WIKI_BATTLE_MAP_CAPTION", "As it began, $DATE$: $A$ $ADJ_A$ men attacking, $D$ $ADJ_D$ defending",
 			"As it began, $DATE$: $A$ men of $N_A$ attacking, $D$ men of $N_D$ defending",
