@@ -53,16 +53,24 @@ public sealed partial class CWikiWindow
 	/// <summary>A right click on the chart just drawn, laid out at <paramref name="width"/> on the page, offers it as a picture.</summary>
 	private void OfferChart(CWikiChart chart, CWikiChartDrawing drawing, float width)
 	{
-		if (_carding || !ImGui.IsItemClicked(ImGuiMouseButton.Right))
+		// The chart a URL command waits for is taken for it as it is drawn (CWikiWindowCommands).
+		bool commanded = !_carding && ReferenceEquals(chart, _commandChart);
+		if (_carding || !commanded && !ImGui.IsItemClicked(ImGuiMouseButton.Right))
 		{
 			return;
 		}
-		_pictureOffered = new SharedPicture(chart, _wiki.Words.Text("WIKI_PICTURE_CHART", "chart"), "", width / Em, false, wide =>
+		var picture = new SharedPicture(chart, _wiki.Words.Text("WIKI_PICTURE_CHART", "chart"), "", width / Em, false, wide =>
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
 			CWikiChartPainter.Paint(drawing, at, Em, Muted, Look.LightPage);
 			ImGui.Dummy(new Vec2(wide, (float)drawing.Height * Em));
 		});
+		if (commanded)
+		{
+			TakeCommanded(picture);
+			return;
+		}
+		_pictureOffered = picture;
 		_pictureMenuWanted = true;
 	}
 
@@ -70,12 +78,13 @@ public sealed partial class CWikiWindow
 	/// A right click on the map just drawn - a moment of a scene, or a strip's frame of roles alone - offers it as a picture,
 	/// at its width on the page, with its caption and its legend; <paramref name="step"/> names the step a slider or a
 	/// switch shows, or a frame's place among several, for the file's name. Called where <see cref="MapClicked"/>, so that
-	/// nothing is made on a frame with no click.
+	/// nothing is made on a frame with no click - or where <see cref="MapCommanded"/>, a URL command's map, which is taken for
+	/// it and not offered.
 	/// </summary>
 	private void OfferMap(object part, CWikiMapScene? scene, CWikiMapMoment? moment, (CWikiMapStrip Strip, CWikiMapFrame Frame)? roles, EWikiMapMode mode,
 		object holder, string caption, List<((byte R, byte G, byte B) Colour, string Label)> legend, float width, string step = "")
 	{
-		_pictureOffered = new SharedPicture(part, _wiki.Words.Text("WIKI_PICTURE_MAP", "map"), step, width / Em, true, wide =>
+		var picture = new SharedPicture(part, _wiki.Words.Text("WIKI_PICTURE_MAP", "map"), step, width / Em, true, wide =>
 		{
 			var size = new Vec2(wide, MathF.Round(wide / (float)CWikiMapPainter.Aspect));
 			Vec2 at = ImGui.GetCursorScreenPos();
@@ -104,6 +113,12 @@ public sealed partial class CWikiWindow
 			ImGui.Dummy(new Vec2(0, 2 * Em));
 			DrawMapLegend(legend, wide);
 		});
+		if (_commandTaking)
+		{
+			TakeCommanded(picture);
+			return;
+		}
+		_pictureOffered = picture;
 		_pictureMenuWanted = true;
 	}
 
@@ -143,18 +158,27 @@ public sealed partial class CWikiWindow
 		if (ImGui.Selectable(w.Text("WIKI_SHARE_AS_PNG", "as PNG") + "##picturepng") && ready)
 		{
 			SharedPicture offered = _pictureOffered!;
-			string heading = CWikiPictureName.HeadingOf(page!, offered.Part);
-			string title = (heading.Length == 0 ? offered.Untitled : heading) + (offered.Step.Length > 0 ? " " + offered.Step : "");
-			_pictureWanted = (offered, CWikiPictureName.Stem(page!, MadeOn(Tab), title));
+			_pictureWanted = (offered, PictureStem(page!, offered));
 		}
 		ImGui.EndDisabled();
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 		{
 			Tooltip(_pictureOffered?.Map == true
-				? w.Text("WIKI_SHARE_MAP_PNG_TIP", "Save this map as a picture, as it is shown, with its caption and legend, beside the Wiki's other saves")
-				: w.Text("WIKI_SHARE_CHART_PNG_TIP", "Save this chart as a picture beside the Wiki's other saves"));
+				? w.Text("WIKI_SHARE_MAP_PNG_TIP", "Save this map as a picture, as it is shown, with its caption and legend")
+				: w.Text("WIKI_SHARE_CHART_PNG_TIP", "Save this chart as a picture"));
 		}
 		ImGui.EndMenu();
+	}
+
+	/// <summary>
+	/// The name a chart's or a map's picture is offered under: the page's, then the heading it stands under, else "chart" or
+	/// "map", and the step shown where there are several (<see cref="CWikiPictureName.Stem"/>).
+	/// </summary>
+	private string PictureStem(CWikiPage page, SharedPicture picture)
+	{
+		string heading = CWikiPictureName.HeadingOf(page, picture.Part);
+		string title = (heading.Length == 0 ? picture.Untitled : heading) + (picture.Step.Length > 0 ? " " + picture.Step : "");
+		return CWikiPictureName.Stem(page, MadeOn(Tab), title);
 	}
 
 	/// <summary>

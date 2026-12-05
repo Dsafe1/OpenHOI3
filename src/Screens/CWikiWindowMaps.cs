@@ -86,7 +86,7 @@ public sealed partial class CWikiWindow
 			if (strip.Scene is { } scene && frame.Moment is { } moment && _mapRenderer is not null)
 			{
 				DrawMapFrame(scene, moment, shownMode, size, busy);
-				if (MapClicked())
+				if (MapClicked() || MapCommanded(strip, index))
 				{
 					OfferMap(strip, scene, moment, null, shownMode, frame, frame.Caption, Legend(), frameWidth, Step(index));
 				}
@@ -96,7 +96,7 @@ public sealed partial class CWikiWindow
 				ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
 					false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, strip, f, MapPictureWidth, MapPictureHeight))));
 				Widgets.Image(picture, size);
-				if (MapClicked())
+				if (MapClicked() || MapCommanded(strip, index))
 				{
 					OfferMap(strip, null, null, (strip, frame), shownMode, frame, frame.Caption, Legend(), frameWidth, Step(index));
 				}
@@ -434,7 +434,7 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, busy, key: scene);
-		if (MapClicked())
+		if (MapClicked() || MapCommanded(scene, index))
 		{
 			OfferMap(scene, scene, moment, null, mode, moment, moment.Caption,
 				scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,
@@ -559,7 +559,7 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, _gameBusy(), key: scene);
-		if (MapClicked())
+		if (MapClicked() || MapCommanded(scene, index))
 		{
 			OfferMap(scene, scene, moment, null, mode, moment, moment.Caption,
 				scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,
@@ -610,7 +610,7 @@ public sealed partial class CWikiWindow
 			var at = new Vec2(origin.X + index * (frameWidth + gap), origin.Y);
 			ImGui.SetCursorScreenPos(at);
 			DrawMapFrame(scene, frame.Moment!, mode, size, busy);
-			if (MapClicked())
+			if (MapClicked() || MapCommanded(strip, index))
 			{
 				OfferMap(strip, scene, frame.Moment!, null, mode, frame, frame.Caption,
 					scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,

@@ -111,6 +111,8 @@ public sealed partial class CWikiWindow
 			float bodyTop = ImGui.GetCursorPosY() + (headers ? RowEstimate : 0);
 			bool sortable = table.Sortable && table.Keys.Count == table.Rows.Count;
 			string sortKey = SortKey(table, what);
+			// A URL command's table: its sort kept first, as a click would keep it (CWikiWindowCommands).
+			bool commanded = TableCommanded(table, sortKey);
 			(int Column, bool Down) sorted = Tab.Sorted.TryGetValue(sortKey, out var chosen) ? chosen : (-1, false);
 			if (headers)
 			{
@@ -222,6 +224,10 @@ public sealed partial class CWikiWindow
 			{
 				_tableMenuWanted = (page, table, order, MadeOn(Tab));
 			}
+			if (commanded && _drawing is { } shown)
+			{
+				TakeCommandedTable(shown, table, order);
+			}
 		}
 		ImGui.PopID();
 		if (capped)
@@ -316,8 +322,7 @@ public sealed partial class CWikiWindow
 	private void SaveTableCsv(CWikiPage page, CWikiTable table, int[] order, CDate day)
 	{
 		CWikiWords w = _wiki.Words;
-		Dictionary<CWikiTable, string> captions = CWikiTableCsv.Captions(page,
-			n => w.Text("WIKI_TABLE_N", "table $N$", ("N", n.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+		Dictionary<CWikiTable, string> captions = CWikiTableCsv.Captions(page, CWikiCommandParts.TableNumbered(w));
 		string caption = captions.TryGetValue(table, out string? named) ? named : w.Text("WIKI_TABLE", "table");
 		Export.SaveTable(CWikiTableCsv.Write(table, order), CWikiTableCsv.FileStem(CWikiHtml.FileStem(page.Title, day, page.Address), caption));
 	}
