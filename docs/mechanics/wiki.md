@@ -1875,7 +1875,7 @@ on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
-it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Material (below, *Themes*); and *Show
+it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Light, Dark (below, *Themes*); and *Show
 explanations*. The menu also held "Government
 and laws as: Gallery | Table" until it was dropped the same day: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
@@ -1889,31 +1889,80 @@ the menu's bars on whole pixels (5 December 2026; until then back, forward and H
 the Wiki's atlas for it). The revision header's ← and → (section 9) are the font's own and read well in running
 text.
 
-**Themes** (5 December 2026). The window's own controls - the frame and its title, the bar, the menu and its submenus,
-the new article's name box, the copied address's toast, the tabs, the page's *Article* and *Talk*, *View page history*
-and the page's scrollbar - are drawn in one of two looks, chosen in the menu's *Theme* (`WIKI_MENU_THEME` "Theme",
-`WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_MATERIAL` "Material") and kept as **`wiki_theme`** in `openhoi_settings.txt`
-(`classic` or `material`; `gameoptions.md`, section 5), written as it is chosen, in any game. **Material is the default**,
-the look being tried. *Classic* is the window as it was before: the mod windows' look (`CModWindows`), square buttons,
-the menu's check mark. *Material* is Material Design 3's shapes in a dark browser's neutral greys with one blue
-accent, made with the library's own colours, measures and draw list - no font, icon or picture of its own
-(`CWikiWindowTheme`): the window and its title `#202124`; the bar and the tab strip `#35363a`, a tab
-on it the strip's colour, `#3c4043` under the pointer and the selected one `#202124`; text and icons `#e8eaed`, muted
-`#9aa0a6`, disabled `#5f6368`; hover `#3c4043`, pressed `#4a4d51`; menus `#292a2d` with `#3c4043` under the pointer and
-between their sections; and the accent `#8ab4f8` alone for the underline of *Article* or *Talk*, the notes' mark, *View
-page history*, the switch's track when on and the address box's ring while it is typed into. The buttons are round
-icons with no box until hovered or pressed, Go among them; the address box a `#202124` pill with the lens and its hint
-in the muted grey, Go at its right end; the menu's button keeps the hover circle while the menu is open; the menus and
-their submenus rounded 8 pixels with 6 above and below their items, each item 30 pixels high with 12 at its sides, the
-dividers 4 from the items, a faint shadow under them, the new article's popup 16 by 12 inside, and *Show explanations*
-a switch of about 32 by 18 in place of the check mark, its knob `#202124` on the accent when on; *Article* and *Talk*
-words over a 3-pixel accent bar under the one shown, the other muted; the scrollbar narrower and round. The sizes are
-at the normal text size and grow with it. **The pages are the same in both**: what the look pushes is popped before the
-page is begun, and the page keeps the window's background as it was in the mod windows' look, so an infobox, a
-section's box, a table, a link and every colour a page draws are untouched. The font size is still kept only for the
-program's run. A menu's item height comes from the library widening an item's highlight by half the spacing between
-items, so the spacing makes the 30 pixels; the bar's backdrop is as tall as the bar and the tabs were the frame before.
-Before a second pass the same day the look was olive, with 48-pixel menu items and a filled Go.
+**Themes** (5 December 2026). The window and its pages are drawn in one of three looks, chosen in the menu's *Theme*
+(`WIKI_MENU_THEME` "Theme", `WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_LIGHT` "Light", `WIKI_THEME_DARK` "Dark") and
+kept as **`wiki_theme`** in `openhoi_settings.txt` (`classic`, `light` or `dark`; `gameoptions.md`, section 5), written
+as it is chosen, in any game. **Dark is the default.** Every colour of a look is in one place, `CWikiPalette`; the
+window reads a page's colours from it, never a literal. The look was first written `material`, when Dark's window was
+the only other look and its pages were Classic's: that name is read as `dark`, unreported.
+
+- **Classic** is the window and its pages as they were first drawn, exactly: the mod windows' look (`CModWindows`) for
+  the controls - square buttons, the menu's check mark - and for the page the window's background in that look, its
+  text and borders the style's, the Wiki's amber (0.886, 0.635, 0.149) for headings in colour, marks and warnings, links
+  (0.60, 0.76, 1), muted words (0.62, 0.64, 0.52), boxes white at 4 per cent under a band of amber at 16, rules and
+  map edges white at the share each asks. Nothing is pushed for it.
+- **Dark** and **Light** draw the window's own controls - the frame and its title, the bar, the menu and its submenus,
+  the new article's name box, the copied address's toast, the tabs, the page's *Article* and *Talk*, *View page
+  history*, the scrollbar, the names found under the address box and the infobox's right-click menu - in Material
+  Design 3's shapes, made with the library's own colours, measures and draw list - no font, icon or picture of its own
+  (`CWikiWindowTheme`), and the page in an encyclopedia's own colours, pushed inside the page's window (and around a
+  page's preview) and popped before it ends.
+
+The controls' shapes are one for both: the buttons round icons with no box until hovered or pressed, Go among them; the
+address box a pill with the lens and its hint in the muted colour, Go at its right end, ringed in the accent while it
+is typed into; the menu's button keeps the hover circle while the menu is open; the menus and their submenus rounded 8
+pixels with 6 above and below their items, each item 30 pixels high with 12 at its sides, the dividers 4 from the
+items, a faint shadow under them, the new article's popup 16 by 12 inside, and *Show explanations* a switch of about
+32 by 18 in place of the check mark, its knob the window's colour on the accent when on; *Article* and *Talk* words over
+a 3-pixel accent bar under the one shown, the other muted; the scrollbar narrower and round. The accent is alone for the
+underline of *Article* or *Talk*, the notes' mark, *View page history*, the switch's track and the address box's ring.
+The sizes are at the normal text size and grow with it. A menu's item height comes from the library widening an item's
+highlight by half the spacing between items, so the spacing makes the 30 pixels; the bar's backdrop is as tall as the
+bar and the tabs were the frame before.
+
+| the controls | Dark | Light |
+| --- | --- | --- |
+| window, title, the tab shown, a switch's knob | `#202124` | `#ffffff` |
+| bar and tab strip, a tab on it | `#35363a` | `#f1f3f4` |
+| words and icons; muted; disabled | `#e8eaed`; `#9aa0a6`; `#5f6368` | `#202124`; `#5f6368`; `#bdc1c6` |
+| address pill and the find bar's box; under the pointer | `#202124`; `#292a2d` | `#ffffff`; `#f8f9fa` |
+| the new article's name box | `#202124` | `#f1f3f4` |
+| menus and popups | `#292a2d` | `#ffffff` |
+| hover; pressed; outline and dividers | `#3c4043`; `#4a4d51`; `#3c4043` | `#e8eaed`; `#dadce0`; `#dadce0` |
+| accent | `#8ab4f8` | `#1a73e8` |
+| a menu's shadow | black at 30, 16 and 7 per cent | half as dark |
+
+Light's address pill is white, not the strip's `#f1f3f4`: on a strip of that grey a pill of it would not show.
+
+| the page | Dark | Light |
+| --- | --- | --- |
+| background | `#101418` | `#ffffff` |
+| text; muted (a kind, a source, a note, a count) | `#eaecf0`; `#a2a9b1` | `#202122`; `#54595d` |
+| links, a "[?]", *Show all*, a fold's triangle, the spinner, the law in force, a page of notes' kind | `#88a3e8` | `#3366cc` |
+| unreadable markup of the notes (section 8.1), as a red link | `#fd7865` | `#d73333` |
+| a warning: a preview not saved, a name not taken | `#e5b25d` | `#886425` |
+| headings in colour (a box's, the infobox's title and bands, a fold's, a gallery box's name, a table's total) | `#eaecf0` | `#202122` |
+| infobox, boxes, contents, gallery boxes | `#27292d` | `#f8f9fa` |
+| a box's header strip (*In the news*...), a gallery box's band, a table's header | `#27292d`, over a `#54595d` rule | `#eaecf0`, over a `#a2a9b1` rule |
+| borders, heading rules, map, legend and card edges | `#54595d` | `#a2a9b1` |
+| a table's alternate rows; its total row | white at 3.5 per cent; white at 7 | `#f8f9fa`; black at 5 per cent |
+| tooltips and a page's preview | `#27292d` | `#ffffff` |
+| buttons on a page, hovered, pressed | `#27292d`, `#404244`, `#54595d` | `#eaecf0`, `#dadde3`, `#c8ccd1` |
+| fields, sliders, boxes to tick (edged a pixel in the borders' colour) | `#101418` | `#ffffff` |
+| a map's place while it is drawn | `#27292d` | `#eaecf0` |
+| a flag's edge | none | `#c8ccd1` |
+
+There are no visited links. A rule fainter than a heading's (Classic's white at under 35 per cent) is the borders' colour
+at that share of 35. A chart (section 5b) keeps its sides' colours in every look; its words and axes take the page's
+text and muted colours, and on Light's white page its grid and shades are black where they are white on a dark one and a
+calendar's steps deepen from a pale blue rather than brighten from a dark one.
+
+Left in Classic's colours whatever the look: a **share card** (`CWikiCardPainter`) is painted in the Classic look, its
+ground the mod windows' background; a **mod's page** (section 6.2) is drawn in the mod window's colours on its
+background, as in its own window, its Lua having chosen its colours for those; and the map pictures, the saved web page
+(`CWikiHtml`) and the map video are not themed. The diff's red and green (section 9) and what find marks (amber) are
+translucent and read on either page. The font size is still kept only for the program's run. Before a second pass the
+same day the dark controls were olive, with 48-pixel menu items and a filled Go.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
 staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the
