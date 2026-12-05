@@ -11,7 +11,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// industry, men under arms, manpower and national unity on the first of the record's last month counted, each with its
 /// rank among the countries that held land then and the highest and lowest of them - a section of its statistics. A
 /// country with no government (<see cref="CWikiRanking"/>) is in none of the ranks, counts or extremes; on its own page its
-/// figures are given, "Not ranked" where its rank would be.
+/// figures are given, "Not ranked" where its rank would be, and why it is not ranked behind the section's "[?]".
 /// </summary>
 public static class CWikiCountryFigures
 {
@@ -80,7 +80,7 @@ public static class CWikiCountryFigures
 		}
 		// What was left out is named, and why: a country with no government is not ranked.
 		string left = w.And(unranked.Select(r.Country));
-		// How it is counted, behind a "[?]"; who is not ranked, printed: a reader must see a country missing from the ranks.
+		// How it is counted, and who is not ranked and why, behind the "[?]".
 		string hint = !mineRanked
 			? w.Text("WIKI_HINT_FIGURES_NOT_RANKED", "On $DATE$, the record's last month counted. The other $N$ countries that held land then are ranked, and the highest and lowest are theirs; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
 				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)))
@@ -89,7 +89,7 @@ public static class CWikiCountryFigures
 				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)))
 			: w.Text("WIKI_NOTE_FIGURES", "On $DATE$, the record's last month counted, among the $N$ countries that held land then; a figure several share, they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; national unity to a tenth of a point.",
 				("DATE", w.Date(hour)), ("N", CWikiWords.Figure(ranked.Count)));
-		string? note = !mineRanked
+		string? unrankedWhy = !mineRanked
 			? w.Text("WIKI_NOTE_FIGURES_NOT_RANKED", "$C$ is not ranked: its files declare no minister, so it has no government.", ("C", r.Country(tag)))
 			: unranked.Count == 1
 			? w.Text("WIKI_NOTE_FIGURES_ONE_LEFT_OUT", "$LEFT$ is not ranked: its files declare no minister, so it has no government.", ("LEFT", left))
@@ -97,7 +97,7 @@ public static class CWikiCountryFigures
 			? w.Text("WIKI_NOTE_FIGURES_LEFT_OUT", "$LEFT$ are not ranked: their files declare no minister, so they have no government.", ("LEFT", left))
 			: null;
 		var section = new CWikiSection(w.Text("WIKI_STAT_FIGURES", "Beside the world"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = hint, Note = note });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = unrankedWhy is null ? hint : hint + "\n\n" + unrankedWhy });
 		page.Statistics.Add(section);
 	}
 }

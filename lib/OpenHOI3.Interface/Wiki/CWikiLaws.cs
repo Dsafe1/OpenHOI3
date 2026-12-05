@@ -126,17 +126,22 @@ public static class CWikiLaws
 		gallery.OrderBy(since);
 		string subject = r.TakesThe(country.Tag.Value) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(country.Tag.Value) : r.Country(country.Tag.Value);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LAWS", "Laws"));
-		// A country no longer in being is told in the past: "Poland changed its laws 20 times".
+		// From the record's first day to the page's: "Between 1 January 1936 and today, Germany has changed its laws four
+		// times." A country no longer in being, or a past day's page, is told in the past: "Between 1 January 1936 and 1 June
+		// 1940, France changed its laws twice." The count is of its adoptions while it stood, every group's together.
 		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value), formed = CWikiLifetime.Formed(r, country.Tag.Value) >= 0;
-		section.Text(Join(Plain(changed == 0
-				? formed
-					? exists ? w.Text("WIKI_LAWS_NONE_CHANGED_FORMED", "$NAME$ has kept the laws it was formed with. ", ("NAME", subject))
-						: w.Text("WIKI_LAWS_NONE_CHANGED_FORMED_PAST", "$NAME$ kept the laws it was formed with. ", ("NAME", subject))
-					: exists ? w.Text("WIKI_LAWS_NONE_CHANGED", "$NAME$ has kept the laws it held at the start. ", ("NAME", subject))
-					: w.Text("WIKI_LAWS_NONE_CHANGED_PAST", "$NAME$ kept the laws it held at the start. ", ("NAME", subject))
-				: exists ? w.Text("WIKI_LAWS_CHANGED", "$NAME$ has changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))
-					: w.Text("WIKI_LAWS_CHANGED_PAST", "$NAME$ changed its laws $N$ in this playthrough. ", ("NAME", subject), ("N", w.Times(changed)))),
-			Plain(w.Text("WIKI_LAWS_SEE_RACE", "How its economy's mobilisation stood beside the world's is in ")),
+		bool present = exists && !r.Past;
+		string began = w.Date(r.Began), until = r.Past ? w.Date(r.Now) : w.Text("WIKI_TODAY_LOWER", "today");
+		(string Key, string English) lead = changed == 0
+			? formed
+				? present ? ("WIKI_LAWS_NONE_CHANGED_FORMED", "Between $FROM$ and $TO$, $NAME$ has not changed the laws it was formed with. ")
+					: ("WIKI_LAWS_NONE_CHANGED_FORMED_PAST", "Between $FROM$ and $TO$, $NAME$ did not change the laws it was formed with. ")
+				: present ? ("WIKI_LAWS_NONE_CHANGED", "Between $FROM$ and $TO$, $NAME$ has not changed its laws. ")
+				: ("WIKI_LAWS_NONE_CHANGED_PAST", "Between $FROM$ and $TO$, $NAME$ did not change its laws. ")
+			: present ? ("WIKI_LAWS_CHANGED", "Between $FROM$ and $TO$, $NAME$ has changed its laws $N$. ")
+			: ("WIKI_LAWS_CHANGED_PAST", "Between $FROM$ and $TO$, $NAME$ changed its laws $N$. ");
+		section.Text(Join(Plain(w.Text(lead.Key, lead.English, ("FROM", began), ("TO", until), ("NAME", subject), ("N", w.Times(changed)))),
+			Plain(w.Text("WIKI_LAWS_SEE_RACE", "For how its economy's mobilisation stood beside the world's, see ")),
 			new List<CWikiRun> { new(CWikiMobilisationPage.Title(w), CWikiTopics.Address("mobilisation")) }, Plain(".")));
 		section.Blocks.Add(new CWikiBlock
 		{
