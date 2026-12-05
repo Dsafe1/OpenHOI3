@@ -20,7 +20,7 @@ public sealed class CWikiPage
 
 	public string Title { get; }
 
-	/// <summary>What the page is of, above its title: "Battle · land".</summary>
+	/// <summary>What the page is of, "Battle · land": over the page's card and its preview, never over its title.</summary>
 	public string Kind { get; init; } = "";
 
 	/// <summary>The line under the title: where it is from, or what it is part of.</summary>

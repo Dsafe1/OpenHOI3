@@ -114,6 +114,8 @@ public class WikiHtmlTests
 		string html = Write(new CWikiPage(new CWikiAddress(EWikiKind.Country, "GER"), "Germany") { Kind = "Country" });
 		Assert.Contains("<h1>Germany</h1>\n", html);
 		Assert.DoesNotContain("class=\"from\"", html);
+		// The page's kind is not written over its title.
+		Assert.DoesNotContain("<div class=\"kind\">", html);
 	}
 
 	[Fact]
@@ -124,7 +126,7 @@ public class WikiHtmlTests
 		Assert.EndsWith("</html>\n", html);
 		string[] order =
 		{
-			"<title>Germany &lt;&amp; &quot;Reich&quot;&gt; - the Wiki</title>", "<div class=\"kind\">Country</div>",
+			"<title>Germany &lt;&amp; &quot;Reich&quot;&gt; - the Wiki</title>",
 			"<h1><img class=\"title-flag\"", "<div class=\"from\">A country of Europe<br>(Redirected from Reich)</div>",
 			"<table class=\"infobox\">", "<div class=\"p lead\">", "<nav class=\"toc\">", "<h2 id=\"s1\">History</h2>",
 			"<h2 id=\"s2\">Battles</h2>", "<h2 id=\"statistics\">Statistics</h2>", "<h3 id=\"t1\">Men in the field</h3>",

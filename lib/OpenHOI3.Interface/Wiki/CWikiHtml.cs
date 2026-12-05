@@ -164,10 +164,6 @@ public sealed class CWikiHtml
 
 	private void Body(CWikiPage page)
 	{
-		if (page.Kind.Length > 0)
-		{
-			_out.Append("<div class=\"kind\">").Append(Escape(page.Kind)).Append("</div>\n");
-		}
 		string centred = page.TitleCentred ? " style=\"text-align:center\"" : "";
 		_out.Append("<h1").Append(centred).Append('>');
 		if (page.Flag is { } flag && Picture(FlagPath(flag)) is { } titleFlag)

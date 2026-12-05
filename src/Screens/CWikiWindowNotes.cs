@@ -245,7 +245,6 @@ public sealed partial class CWikiWindow
 	{
 		CWikiWords w = _wiki.Words;
 		float width = ImGui.GetContentRegionAvail().X - 12;
-		Coloured(MarkInk, page.Kind);
 		PushFont(EWikiFont.Title);
 		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
 		ImGui.TextUnformatted(w.Text("WIKI_NOTE_EDITING", "Editing $TITLE$", ("TITLE", page.Title)));
