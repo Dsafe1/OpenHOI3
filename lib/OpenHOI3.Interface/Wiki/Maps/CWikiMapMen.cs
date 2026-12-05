@@ -56,6 +56,28 @@ public static class CWikiMapMen
 	public static long? Nearest(IReadOnlyList<long> turns, long hour) =>
 		turns.Count == 0 ? null : turns.OrderBy(t => Math.Abs(t - hour)).ThenBy(t => t).First();
 
+	/// <summary>
+	/// The month's turn of a list (in order) whose men are a span's strength as it opened: the last at or before its
+	/// opening, if no further before it than a reach; else the first after its opening, if not after its end - never a turn
+	/// counted once it was over; null for none.
+	/// </summary>
+	public static long? Opening(IReadOnlyList<long> turns, long from, long to, long reach)
+	{
+		long? before = null, after = null;
+		foreach (long turn in turns)
+		{
+			if (turn <= from)
+			{
+				before = turn;
+			}
+			else
+			{
+				after ??= turn;
+			}
+		}
+		return before is long b && from - b <= reach ? b : after is long a && a <= to ? a : null;
+	}
+
 	/// <summary>Each unit's men at a month's turn, its owner and its province, as <c>unit_month</c> wrote them that day.</summary>
 	public static List<(int Unit, string Owner, int Province, long Men)> At(CWikiRecord r, long turn)
 	{

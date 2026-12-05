@@ -69,8 +69,9 @@ public static class CWikiCampaignPage
 		// provinces and beside them, as its maps count them - never every unit of the theatres it touched.
 		var fieldedAt = Maps.CWikiCampaignMap.Fielded(r, c);
 		SortedDictionary<long, long[]> fielded = fieldedAt?.Men ?? new();
-		// Its strength at the start: at the month's turn nearest its opening, as its first map counts it - dated, as that turn
-		// may fall a few days before or after its first battle.
+		// Its strength at the start: at the last month's turn at or before its opening, else the first after it while it was
+		// still fought, as its first map counts it - dated, as that turn may fall some days from its first battle - and no row
+		// where neither is.
 		long startTurn = fieldedAt?.Start ?? -1;
 		long[]? atStart = startTurn >= 0 && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
 

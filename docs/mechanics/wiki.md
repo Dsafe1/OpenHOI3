@@ -685,8 +685,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     at each month's turn the land units in the provinces of all its land battles and beside them, each holder on the
     side it was on at the turn while it was in the war (`CWikiRecord.WarSpans`, `InWarAt`), from a month and a day
     before its opening to as long after its end. The strength row names the turn it was counted at, "Strength (at
-    start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the month's turn nearest its opening within a month and a
-    day, the one its first map ("As it opened") counts. There is no row where that turn counts no men, where there is
+    start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the last month's turn at or before its opening, if within a
+    month and a day of it; else the first turn after its opening, if that is not after its end (or today, while it is
+    fought) - never the nearer turn after it, which for a campaign opened late in a month counted the men after it had
+    ended, until 5 December 2026 (`CWikiMapMen.Opening`). Its first map ("As it opened") counts the same turn; its last
+    ("As it ended") the turn nearest its end. There is no row where that turn counts no men, where there is
     no such turn, or where the Wiki has no map; the chart is drawn only with two turns or more and some men. Its hint
     (`WIKI_NOTE_FIELDED_AREA`): "On the first of each month, the men of each side's land units in the provinces of the
     campaign's battles and beside them, each country counted on its side while it was in the war." One difference from
@@ -3097,7 +3100,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   of the widest figure's width each way), and a front bending in between those points ran under the glyphs -
   BlackICE's "9,657,497" over the Soviet front of 1944. **Never over the other's figure**; nothing kept clear at the
   top, a page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
-  them on 1 Jul 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
+  them on 1 Jun 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
   provinces of its battles on this map and beside them", the count being of those alone. The legend: the two sides,
   "Germany's side", and others'. No counters: a front of hundreds of divisions is told by its sums.
 - **Battle** (built 4 December 2026, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
