@@ -7,7 +7,8 @@ using OpenHOI3.Content;
 /// <summary>
 /// The directory settings every command reads an install through. <c>mod=&lt;name&gt;</c> anywhere among the tool's
 /// arguments lays the mod of <c>tfh/mod/&lt;name&gt;.mod</c> over the install for whatever command runs, as the client's
-/// <c>--mod=</c> does (<c>docs/mechanics/mods.md</c>, section 4): <c>Program</c> takes it out before a command sees its
+/// <c>--mod=</c> does (<c>docs/mechanics/mods.md</c>, section 4) - <c>mod=A|B</c> several, a mod and what it depends on:
+/// <c>Program</c> takes it out before a command sees its
 /// arguments, so a command's own arguments keep their places, and <see cref="At"/> lays it over. Under a mod the tool then
 /// works in the install, as the original's process does, so that the mod's Lua finds the files it names by paths written
 /// against it (<c>mods.md</c>, section 6) - or in the folder <c>OPENHOI3_WORKDIR</c> names, one whose <c>tfh</c> is a link to
@@ -119,7 +120,21 @@ internal static class CToolDirectories
 	public static CDirectorySettings? WithMod(CDirectorySettings directories, string name)
 	{
 		var problems = new List<string>();
-		CDirectorySettings? modded = directories.WithMod(name, problems.Add);
+		// Several mods, as a mod and what it depends on: their names with | between them, each selected as the client's
+		// several --mod= are (mods.md, section 3).
+		string[] names = name.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		CDirectorySettings? modded;
+		if (names.Length > 1)
+		{
+			IReadOnlyList<OpenHOI3.Content.Mods.CMod> mods = OpenHOI3.Content.Mods.CModReader.Select(directories.GameRoot,
+				directories.DocumentsFolder, names.Select(one => OpenHOI3.Content.Mods.CModReader.VirtualPathFor(
+					directories.GameRoot, directories.DocumentsFolder, one)).ToList(), problems.Add);
+			modded = mods.Count > 0 ? directories.WithMods(mods) : null;
+		}
+		else
+		{
+			modded = directories.WithMod(name, problems.Add);
+		}
 		foreach (string problem in problems)
 		{
 			Console.Error.WriteLine("mod: " + problem);
