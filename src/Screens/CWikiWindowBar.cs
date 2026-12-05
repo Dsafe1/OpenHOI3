@@ -19,8 +19,8 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki window's bar: back and forward, refresh, home and a random article, the address box with its lens and what it
-/// finds, go, and the menu - share, a new article, the text's size and the pages' switches - and the toast a copied address
+/// The Wiki window's bar: back and forward, refresh, home, the address box with its lens and what it finds, go, and the
+/// menu - share, a new article, a random article, the text's size and the pages' switches - and the toast a copied address
 /// raises.
 /// </summary>
 public sealed partial class CWikiWindow
@@ -67,8 +67,6 @@ public sealed partial class CWikiWindow
 		{
 			Tooltip(w.Text("WIKI_BAR_HOME", "Home"));
 		}
-		ImGui.SameLine();
-		DrawRandom();
 		ImGui.SameLine();
 		ImGuiStylePtr style = ImGui.GetStyle();
 		float buttons = 2 * ImGui.GetFrameHeight() + 2 * style.ItemSpacing.X + 4;
@@ -122,6 +120,7 @@ public sealed partial class CWikiWindow
 		ImGui.SameLine();
 		DrawMenu();
 		DrawNewArticle();
+		OpenRandom();
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
 			_toast = "";
@@ -182,7 +181,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
-	/// "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
+	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
 	/// - the explanations shown, and government and laws as galleries or tables, kept with the player's settings
 	/// (<see cref="Galleries"/>).
 	/// </summary>
@@ -214,6 +213,7 @@ public sealed partial class CWikiWindow
 			ImGui.EndMenu();
 		}
 		DrawNewArticleItem();
+		DrawRandomItem();
 		if (ImGui.BeginMenu(w.Text("WIKI_MENU_FONT_SIZE", "Font size") + "##textsize"))
 		{
 			string[] names =

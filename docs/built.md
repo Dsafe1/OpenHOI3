@@ -440,8 +440,8 @@ history: `git show 257ed568:CLAUDE.md`.
   1942-1949 352,542 | 431,125 men at its start where it read 9,067,697 | 10,033,260 - and its encirclements those of
   that area - `wiki.md`, sections 2, 4 and 7
 - The Wiki's bar and a past page's header, 2026-12-05: the bar's buttons as icons, a menu holding *Share*, *New
-  article*, *Font size* and the two switches (`CWikiWindow.DrawMenu`, `DrawBarIcon`); "View page history" a link at the
-  tabs' right; a past page's "Revision as of 9 March 1938" with its older, latest and newer revisions - those its
+  article*, *Random article*, *Font size* and the two switches (`CWikiWindow.DrawMenu`, `DrawBarIcon`); "View page
+  history" a link at the tabs' right; a past page's "Revision as of 9 March 1938" with its older, latest and newer revisions - those its
   history lists - in place of the month buttons and the day field - `wiki.md`, sections 5 and 9
 
 ## The diary
