@@ -71,7 +71,8 @@ public sealed partial class CWikiWindow
 		string word = _wiki.Words.Text("WIKI_VIEW_PAGE_HISTORY", "View page history");
 		float after = ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + ImGui.GetScrollX() + 14 * Em;
 		ImGui.SameLine(Math.Max(after, right - ImGui.CalcTextSize(word).X));
-		Coloured(LinkColour, word);
+		// In the primary colour in the Material look, a link's in the Classic.
+		Coloured(Material ? MdPrimary : LinkColour, word);
 		Clickable(CWikiHistoryPage.Address(page), word);
 	}
 

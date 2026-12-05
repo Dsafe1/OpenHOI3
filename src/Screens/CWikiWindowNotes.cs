@@ -135,7 +135,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The two tabs over a page, as an encyclopedia's: "Article", the page, and "Talk", the player's notes on it - the one
 	/// shown underlined, the other a link; a small amber mark beside "Talk" where the page has notes, saying when they were
-	/// last written.
+	/// last written. In the Material look the underline and the mark in its primary colour (<see cref="Material"/>).
 	/// </summary>
 	private void DrawTalkTabs(CWikiAddress article, CWikiAddress talk, bool onTalk, CPlayerNote? note)
 	{
@@ -145,15 +145,24 @@ public sealed partial class CWikiWindow
 		void TabWord(string word, bool shown, CWikiAddress target)
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
-			Coloured(shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour, word);
-			if (shown)
+			// In the Material look the one shown in the primary colour over a 3-pixel bar of it, rounded at its top, and
+			// the other in the muted colour.
+			Vec4 ink = Material ? (shown ? MdPrimary : MdMuted) : (shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour);
+			Coloured(ink, word);
+			if (!shown)
 			{
-				Vec2 size = ImGui.GetItemRectSize();
-				ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(Amber), 2f);
+				Clickable(target, word);
+				return;
+			}
+			Vec2 size = ImGui.GetItemRectSize();
+			if (Material)
+			{
+				ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 4), ImGui.GetColorU32(MdPrimary),
+					1.5f, ImDrawFlags.RoundCornersTop);
 			}
 			else
 			{
-				Clickable(target, word);
+				ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(Amber), 2f);
 			}
 		}
 		TabWord(w.Text("WIKI_TAB_ARTICLE", "Article"), !onTalk, article);
@@ -163,7 +172,7 @@ public sealed partial class CWikiWindow
 		{
 			Vec2 min = ImGui.GetItemRectMin(), max = ImGui.GetItemRectMax();
 			float radius = 3.5f * Em;
-			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Amber));
+			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Material ? MdPrimary : Amber));
 			if (ImGui.IsItemHovered())
 			{
 				Tooltip(w.Text("WIKI_TALK_MARK", "You have notes on this page, last written on $DATE$.",
@@ -731,9 +740,13 @@ public sealed partial class CWikiWindow
 			_noteNameProblem = null;
 			ImGui.OpenPopup("ohp_newnote");
 		}
-		if (ImGui.BeginPopup("ohp_newnote"))
+		if (BeginChromePopup("ohp_newnote", dialog: true))
 		{
-			if (NameBox(w.Text("WIKI_NOTE_NEW_NAME", "Name of the new article"), w.Text("WIKI_NOTE_CREATE", "Create"), null) is { } name)
+			// Material's field and buttons in the Material look.
+			(int, int) controls = PushDialogControls();
+			string? name = NameBox(w.Text("WIKI_NOTE_NEW_NAME", "Name of the new article"), w.Text("WIKI_NOTE_CREATE", "Create"), null);
+			Pop(controls);
+			if (name is not null)
 			{
 				NewArticle(name);
 			}

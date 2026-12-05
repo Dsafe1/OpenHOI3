@@ -1875,7 +1875,8 @@ on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
-it in its main menu; *Font size* ▸ - Small, Normal, Large; and *Show explanations*. The menu also held "Government
+it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Material (below, *Themes*); and *Show
+explanations*. The menu also held "Government
 and laws as: Gallery | Table" until it was dropped the same day: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
 size and the two switches, and a Save menu.
@@ -1887,6 +1888,28 @@ came out thin beside the rest. So all six buttons' icons and the lens are drawn 
 the menu's bars on whole pixels (5 December 2026; until then back, forward and Home were the font's letters, ⌂ added to
 the Wiki's atlas for it). The revision header's ← and → (section 9) are the font's own and read well in running
 text.
+
+**Themes** (5 December 2026). The window's own controls - the frame and its title, the bar, the menu and its submenus,
+the new article's name box, the copied address's toast, the tabs, the page's *Article* and *Talk*, *View page history*
+and the page's scrollbar - are drawn in one of two looks, chosen in the menu's *Theme* (`WIKI_MENU_THEME` "Theme",
+`WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_MATERIAL` "Material") and kept as **`wiki_theme`** in `openhoi_settings.txt`
+(`classic` or `material`; `gameoptions.md`, section 5), written as it is chosen, in any game. **Material is the default**,
+the look being tried. *Classic* is the window as it was before: the mod windows' look (`CModWindows`), square buttons,
+the menu's check mark. *Material* is a dark look after Material Design 3's, from an olive seed, made with the library's
+own colours, measures and draw list - no font, icon or picture of its own (`CWikiWindowTheme`): the bar's surface
+`#1a1c15` under the title and across the bar and the tabs, the window `#12140e`, text `#e3e4d8`, muted `#c5c8b9`,
+disabled `#6f7266`, the address box and menus `#2a2d23`, hover `#2e3127` and `#33362c`, outlines `#45483c`, primary
+`#b9d27e` on `#263500`, its container `#3a4c12` on `#d5ee98`. The buttons are round icons with no box until hovered or
+pressed; the address box a pill with the lens inside and Go a filled primary circle at its right end; the menu's button
+in the primary container while the menu is open; the menus rounded 12 pixels with 8 above and below their items, each
+item 48 pixels high with 16 at its sides, a faint shadow under them, and *Show explanations* a switch of about 44 by 24 in
+place of the check mark; *Article* and *Talk* words over a 3-pixel primary bar under the one shown, the other muted, the
+notes' mark and *View page history* in the primary colour; the scrollbar narrower and round. The sizes grow with the
+text's size. **The pages are the same in both**: what the look pushes is popped before the page is begun, and the page
+keeps the window's background as it was in the mod windows' look, so an infobox, a section's box, a table, a link and
+every colour a page draws are untouched. The font size is still kept only for the program's run. A menu's item height
+comes from the library widening an item's highlight by half the spacing between items, so the spacing makes the 48
+pixels; the bar's backdrop is as tall as the bar and the tabs were the frame before.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
 staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the
