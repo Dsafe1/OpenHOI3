@@ -77,16 +77,32 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// A page's title in its own font, marked where it was found, wrapped at a right edge in the window's coordinates;
+	/// A page's title in its own font, marked where it was found, wrapped at a right edge in the window's coordinates -
+	/// each line centred between the cursor and that edge on a page that asks for it (<see cref="CWikiPage.TitleCentred"/>);
 	/// where its last line ends, in the same coordinates.
 	/// </summary>
 	private float Title(CWikiPage page, float right)
 	{
 		PushFont(EWikiFont.Title);
-		float left = ImGui.GetCursorPosX();
-		float last = WrappedLines(page, EWikiFindIn.Title, page.Title, Math.Max(1f, right - left), centre: false, null);
+		float left = ImGui.GetCursorPosX(), width = Math.Max(1f, right - left);
+		float last = WrappedLines(page, EWikiFindIn.Title, page.Title, width, centre: page.TitleCentred, null);
 		ImGui.PopFont();
-		return left + last;
+		return left + (page.TitleCentred ? Math.Max(last, (width + last) / 2) : last);
+	}
+
+	/// <summary>The muted line under a page's title (<see cref="CWikiPage.From"/>): centred under a centred title, else from the left.</summary>
+	private void DrawFrom(CWikiPage page, float width)
+	{
+		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+		if (page.TitleCentred && page.From.Count > 0)
+		{
+			CentredRuns(page.From, ImGui.GetCursorPosX(), width);
+		}
+		else
+		{
+			DrawRuns(page.From, width);
+		}
+		ImGui.PopStyleColor();
 	}
 
 	/// <summary>
