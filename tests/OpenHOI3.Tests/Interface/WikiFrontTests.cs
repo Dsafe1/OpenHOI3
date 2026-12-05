@@ -131,6 +131,8 @@ public class WikiFrontTests
 		// The left column: the featured battle and the wars; the right: the news and the powers.
 		Assert.Equal(2, page.SplitAt);
 		Assert.Equal(new[] { "From today's featured battle", "Wars", "In the news", "Great powers" }, page.Sections.Select(s => s.Heading));
+		// The featured battle is a box of the featured kind, drawn green in the Light and Dark looks; the rest are blue.
+		Assert.Equal(new[] { true, false, false, false }, page.Sections.Select(s => s.Featured));
 	}
 
 	[Fact]

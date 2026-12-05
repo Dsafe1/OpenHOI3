@@ -84,6 +84,24 @@ public sealed record CWikiPalette
 	/// <summary>Whether a line is drawn under the strip, in the borders' colour.</summary>
 	public bool BandRule { get; init; }
 
+	/// <summary>
+	/// A front page's box of the blue kind - the news, this day, every box but the featured ones - and of the green kind
+	/// (<see cref="OpenHOI3.Interface.Wiki.CWikiSection.Featured"/>): each a tinted body, its own edge, a header band of its
+	/// hue and the header's words. Null for a box in <see cref="BoxGround"/> under <see cref="Band"/> (Classic).
+	/// </summary>
+	public CBoxLook? FrontBox { get; init; }
+	public CBoxLook? FeaturedBox { get; init; }
+
+	/// <summary>A front page's box's colours: its body, its edge and the rule under its band, the band, the band's words.</summary>
+	public sealed record CBoxLook(Vec4 Ground, Vec4 Border, Vec4 Band, Vec4 Ink);
+
+	/// <summary>
+	/// Whether the infobox's title and its bands are drawn on the <see cref="Band"/>, over the box's lighter body, and a
+	/// fold's label and a subheading are bold: Light and Dark, whose headings' ink is near the text's. Classic tells them
+	/// apart by its amber alone.
+	/// </summary>
+	public bool HeaderBands { get; init; }
+
 	/// <summary>A mark: a fold's triangle, the spinner, the law in force, the tab of a note's page shown, the kind of a page of notes.</summary>
 	public required Vec4 Mark { get; init; }
 
@@ -99,7 +117,7 @@ public sealed record CWikiPalette
 	/// </summary>
 	public Vec4? Border { get; init; }
 
-	/// <summary>A table's header row; a table's alternate rows; and a total row's shade, over its stripe.</summary>
+	/// <summary>A table's header row; a table's alternate rows; and a total row's ground, in place of its stripe - a shade in Classic.</summary>
 	public Vec4? TableHeader { get; init; }
 	public Vec4? Stripe { get; init; }
 	public required Vec4 Total { get; init; }
@@ -134,7 +152,8 @@ public sealed record CWikiPalette
 
 	/// <summary>
 	/// Dark: the window in a dark browser's neutral greys with one light blue accent, and the page in the encyclopedia's
-	/// own dark colours - #101418 under #eaecf0, links #88a3e8, boxes and headers #27292d edged #54595d.
+	/// own dark colours - #101418 under #eaecf0, links #88a3e8, boxes #1b1d21 under #27292d bands, edged #54595d, and
+	/// the main page's boxes in its dark green and blue.
 	/// </summary>
 	public static readonly CWikiPalette Dark = new()
 	{
@@ -159,16 +178,19 @@ public sealed record CWikiPalette
 		Muted = Hex(0xa2a9b1),
 		Link = Hex(0x88a3e8),
 		Broken = Hex(0xfd7865),
-		Heading = Hex(0xeaecf0),
+		Heading = Hex(0xf8f9fa),
 		Band = Hex(0x27292d),
 		BandRule = true,
+		FrontBox = new(Hex(0x141a22), Hex(0x3e4a5a), Hex(0x1f2d40), Hex(0xeaecf0)),
+		FeaturedBox = new(Hex(0x14201a), Hex(0x3e5a4c), Hex(0x1f3a2d), Hex(0xeaecf0)),
+		HeaderBands = true,
 		Mark = Hex(0x88a3e8),
 		Warning = Hex(0xe5b25d),
-		BoxGround = Hex(0x27292d),
+		BoxGround = Hex(0x1b1d21),
 		Border = Hex(0x54595d),
 		TableHeader = Hex(0x27292d),
 		Stripe = Hex(0xffffff, 0.035f),
-		Total = Hex(0xffffff, 0.07f),
+		Total = Hex(0x27292d),
 		Popup = Hex(0x27292d),
 		Control = Hex(0x27292d),
 		ControlHover = Hex(0x404244),
@@ -180,7 +202,7 @@ public sealed record CWikiPalette
 	/// <summary>
 	/// Light: the window in a light browser's - a light grey strip, white for the tab shown and the fields, a blue accent -
 	/// and the page in the encyclopedia's light colours: #202122 on white, links #3366cc, boxes #f8f9fa under #eaecf0
-	/// headers, edged #a2a9b1.
+	/// bands, edged #a2a9b1, and the main page's boxes in its green and blue.
 	/// </summary>
 	public static readonly CWikiPalette Light = new()
 	{
@@ -206,16 +228,19 @@ public sealed record CWikiPalette
 		Muted = Hex(0x54595d),
 		Link = Hex(0x3366cc),
 		Broken = Hex(0xd73333),
-		Heading = Hex(0x202122),
+		Heading = Hex(0x101418),
 		Band = Hex(0xeaecf0),
 		BandRule = true,
+		FrontBox = new(Hex(0xf5faff), Hex(0xa3b0bf), Hex(0xcedff2), Hex(0x202122)),
+		FeaturedBox = new(Hex(0xf5fffa), Hex(0xa3bfb1), Hex(0xcef2e0), Hex(0x202122)),
+		HeaderBands = true,
 		Mark = Hex(0x3366cc),
 		Warning = Hex(0x886425),
 		BoxGround = Hex(0xf8f9fa),
 		Border = Hex(0xa2a9b1),
 		TableHeader = Hex(0xeaecf0),
 		Stripe = Hex(0xf8f9fa),
-		Total = Hex(0x000000, 0.05f),
+		Total = Hex(0xeaecf0),
 		Popup = Hex(0xffffff),
 		Control = Hex(0xeaecf0),
 		ControlHover = Hex(0xdadde3),
@@ -242,6 +267,9 @@ public sealed record CWikiPalette
 		Heading = Amber,
 		Band = Amber with { W = 0.16f },
 		BandRule = false,
+		FrontBox = null,
+		FeaturedBox = null,
+		HeaderBands = false,
 		Mark = Amber,
 		Warning = Amber,
 		BoxGround = new Vec4(1f, 1f, 1f, 0.04f),
