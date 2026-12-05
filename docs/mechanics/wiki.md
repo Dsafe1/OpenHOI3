@@ -22,7 +22,7 @@ title `CWikiHatnotes` (tested in `WikiMachineryTests.cs`), and the page's model
 `CWikiAddress`, `CWikiCampaign`, `CWikiLosses`, `EWikiKind`); in `Wiki/Maps/` a map's scene and its layers (section
 5a). `src/Screens/CWikiWindow.cs` - the window, its parts by subject in the partial files `CWikiWindow*.cs` beside it.
 `OpenHOI3.SaveCheck wiki` - any page of a save as plain text (`savecheck.md`). `CWikiHtml` writes a page as a web page
-to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, section 5).
+to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 5).
 
 ## 1. Where it is
 
@@ -155,8 +155,13 @@ to share, which the window's Save menu saves (`src/Screens/CWikiExport.cs`, sect
   told apart by the province fought over most where two share a name. A campaign has ten battles or a quarter of
   its war's land battles: a big war's sideshows are counted and not listed, and a small war's fighting is a campaign
   too. One still being fought is dated from its start, "1 January 1936 –", and told in the present. A campaign's id is its first battle's.
-- **Men in the field**: a campaign's, each side's land units in the theatres of its battles on the first of each month;
-  a war's, every division of each side's countries, wherever it stood. Both count a country while it was at war
+- **Men in the field**: a campaign's, each side's land units - every unit not air or navy (`r.UnitKind`) - standing in
+  the provinces of all its land battles and the land beside them at each month's turn (`CWikiCampaignMap.Area`,
+  `Fielded`), as its maps count, from a month and a day before its opening to as long after its end (today while it is
+  fought); a war's, every division of each side's countries, wherever it stood. Until 5 December 2026 a campaign counted
+  every land unit whose *theatre* was a theatre of any of its battles - nearly whole armies: the BlackICE 1952 save's
+  "Italian campaign (Gioia Tauro)" (`wiki://campaign/37248`) read 9,067,697 against 10,033,260 men at its start, and its
+  chart ended with the USA's side at 16.7M. Both count a country while it was at war
   (`CWikiRecord.InWarAt`), in each **span** it was in it (`CWikiRecord.WarSpans`: a country that left and joined again
   has two, and nothing between): from the first of the month it joined in to the day it left - the month's row is a
   look on its first day, so the row of the month it joined in counts even where it joined on the 30th. Until
@@ -427,10 +432,23 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   numbers, each a link ("the Second and Third Battles of Sotkamo", the name made plural in its first noun), the others
   by name - or, for more than eight, "For the 14 other battles at X, see X." with the province's page.
 
-- **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox: a welcome with the count of
-  wars, battles, "commanders who led in battle" (those named as a side's leader in an engagement of the record - a
-  country's infobox counts every commander it has, so the two words once said one thing of two figures, until 2026-12-04),
-  units and countries. On the left: from today's featured battle - the bloodiest finished on
+- **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox. The line under its title is
+  "The encyclopedia of *your* playthrough." (`WIKI_MAIN_FROM`, its "your" a run of its own in italic, `WIKI_MAIN_YOUR`),
+  which no longer gives the day. The welcome is two **centred** lines, not a sentence - on the vanilla 1942 save:
+
+      seven wars · 4,091 battles · 913 commanders who led in battle · 5,856 units · 82 countries
+      1 January 1942 · Player: [flag] Germany
+
+  the count of wars, battles, "commanders who led in battle" (those named as a side's leader in an engagement of the
+  record - a country's infobox counts every commander it has, so the two words once said one thing of two figures,
+  until 2026-12-04), units and countries (`WIKI_MAIN_LEAD`, `"$W$ · $B$ · $L$ · $U$ · $C$"`, "no" for none); then
+  today's date and `WIKI_MAIN_PLAYER`, " · Player: $COUNTRY$", the country with its flag and a link - left out in a game
+  watched, with no player. The record's first day is said only by `WIKI_MAIN_BEGINS_LATE`, a third centred line of its
+  own; `WIKI_MAIN_YOU_PLAY` and the "from ... to ..." of the record's days are gone (5 December 2026). The lead is
+  drawn centred where the page says so (`CWikiPage.LeadCentred`): a line at each line break, flags before countries and
+  every link a link, not prose. The window draws it with the gallery's `CentredRuns`, which breaks a line at a `\n` in
+  the runs and leaves room for a country's flag (`CWikiWindowGallery.LayCentred`); the saved page writes it
+  `style="text-align:center"`; the SaveCheck tool writes the two lines as before. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - its result worded
   as the battle's own infobox words it ("a Pyrrhic Slovak and German victory": the winning camp's adjectives each once,
   and its grade), ending in a link to its article; did you know, a list of at most five - the largest pocket, the longest battle, the commander and the unit
@@ -623,11 +641,33 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   war, how many battles, who opened it with which. Its **course**: where and when it opened, its bloodiest battle, each
   side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
-  country's losses a side at a time, as the war's; statistics - the men each side fielded in its theatres month by month,
-  each country while it was in the war (a chart), its five bloodiest battles on land of ninety days or fewer shaded on
-  it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section 5a): the
-  land about its battles as it opened, at the month's turn of its most men about them and as it ended (or stands), each
-  side's men written large over its land.
+  country's losses a side at a time, as the war's; statistics - the men each side fielded about its battles month by
+  month (*Men in the field*, section 2), each country while it was in the war (a chart), its five bloodiest battles on
+  land of ninety days or fewer shaded on it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section
+  5a): the land about its battles as it opened, at the month's turn of its most men about them and as it ended (or
+  stands), each side's men written large over its land.
+  - **Its men are counted as its maps count them** (5 December 2026): *Strength (at start)* and *Men in the field* take
+    at each month's turn the land units in the provinces of all its land battles and beside them, each holder on the
+    side it was on at the turn while it was in the war (`CWikiRecord.WarSpans`, `InWarAt`), from a month and a day
+    before its opening to as long after its end. The strength row names the turn it was counted at, "Strength (at
+    start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the month's turn nearest its opening within a month and a
+    day, the one its first map ("As it opened") counts. There is no row where that turn counts no men, where there is
+    no such turn, or where the Wiki has no map; the chart is drawn only with two turns or more and some men. Its hint
+    (`WIKI_NOTE_FIELDED_AREA`): "On the first of each month, the men of each side's land units in the provinces of the
+    campaign's battles and beside them, each country counted on its side while it was in the war." One difference from
+    the map: the page counts about **all** its land battles' provinces, and a map drawn about its main stretches alone
+    ("on this map", partial) counts about those - the vanilla 1942 save's Chinese campaign (`wiki://campaign/62`) has
+    11,243 | 205,326 men at the start on the page and 8,995 | 205,326 on its map, captioned "on this map". Until then
+    it counted every land unit whose theatre was one of its battles' (section 2).
+  - **Its encirclements are those of its area** (5 December 2026): a pocket counts where its own province, or any
+    province the record wrote for it at any stage (`pocket_province`), is among its battles' provinces or beside them
+    (`CWikiCampaignMap.Area`; with no map, its battles' provinces alone). The list's hint says so
+    (`WIKI_NOTE_CAMPAIGN_POCKETS`: "The pockets of the campaign's countries formed while it was fought or in the month
+    after it, with a province in the provinces of its battles or beside them."). `CWikiPocketPage.AddPockets` takes an
+    optional `where` and `hint`; a war's page lists every pocket, as before. On the BlackICE 1952 save's Italian
+    campaign the Egyptian (El Uqsur, Bawiti) and Somali (Zeila) pockets are gone from its list.
+  - How battles are grouped into campaigns is unchanged (*Loose ends* in the worklist: a campaign reaching far-apart
+    fronts).
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
   battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
@@ -1826,9 +1866,25 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back, forward, Home (the main page), Random article, the address box, Go, Copy link, Refresh, "Aa" for the text's
-size, and Save (below, *Saving a page*) - over
-the tabs, the find bar and the page.
+bar - back (`<`), forward (`>`), Refresh (a drawn clockwise arrow), Home (`⌂`, U+2302, the main page), Random article,
+the address box with a drawn lens at its left, Go (a drawn right arrow; Enter does the same) and, at its right, the menu
+(`☰`, drawn as three bars) - over the tabs, the find bar and the page. Home, Go, Refresh and the menu say what they do
+on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "Menu").
+
+**The menu** (`CWikiWindow.DrawMenu`, 5 December 2026), opening under its button with their right edges matching:
+*Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
+(*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
+in a popup at the bar (section 8); *Font size* ▸ - Small, Normal, Large; *Show explanations*; and "Government and laws
+as: Gallery | Table". New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
+`WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
+size and the two switches, and a Save menu.
+
+**The bar's glyphs.** The Wiki's fonts are Liberation Sans. It has ⌂ (U+2302), which was added to the letters the
+Wiki's atlas holds (`CImGuiTypeface.WikiLetters`), and the Home button is that letter. Its → (U+2192) is there but too
+small to read on a button, so Go's arrow is drawn; it has no ↻ or ⟳ (U+21BB, U+27F3), no ☰ (U+2630) and no lens
+(U+1F50D, U+2315), so Refresh, Go, the menu and the lens are drawn on the draw list (`CWikiWindow.DrawBarIcon`), the
+menu's bars on whole pixels. The revision header's ← and → (section 9) are the font's own and read well in running
+text.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
 staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the
@@ -1846,7 +1902,7 @@ Liberation Sans at 16, which the mod windows and the AI debugger draw in and whi
 (Latin-1, Latin Extended-A and Windows-1252's characters of 0x80 to 0x9F, section 4, *A name held as its bytes*): the body in Liberation
 Sans, regular and **bold** (`LiberationSans-Bold.ttf`, shipped with its licence), a bold 1.15 times the body for the
 infobox's title, a statistic's heading and a preview's title, 1.35 times for a section's heading and the statistics'
-chapter, and 1.7 times for the page's title. "Aa" chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
+chapter, and 1.7 times for the page's title. The menu's *Font size* chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
 the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
 scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept **for the
 program's run, not in a file**: the mod window's settings are written by the session into `openhoi_settings.txt`, and
@@ -1891,7 +1947,7 @@ while hours run holds as it is: the reader is the game's one reader while it run
   never by running the article: built for its title on the worker, its Lua ran there, off the thread whose state it is.
 - **While it is made**, the page before stays, and after a moment - 150 ms, so that a quick page does not flicker - is
   drawn faded under a turning arc and "Loading…" at the top of the page's area, and the tab's title is faded after an
-  ellipsis, its card saying "Loading…" too; the bar's Save is greyed, not to save the page before under the new
+  ellipsis, its card saying "Loading…" too; *Share*'s two savings are greyed, not to save the page before under the new
   address. A search typed meanwhile is run once it is done, and a link's card says "Loading…".
 - **A page that cannot be made** - what was thrown making it caught on the worker, or on the frame's thread - is said
   on its tab, "The page could not be made:" and the first line of it, the whole in the log; it is not tried again that
@@ -1946,7 +2002,7 @@ boxes' contents are drawn first and their grounds after, behind them (the draw l
 once a frame; a line's breaks are kept by its runs, its width and the font's size. What find in page found in a cell a
 box draws is marked in it; in a cell it does not - a term's day as the table gives it, a law's earlier chain - the whole
 box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A window-wide switch in the
-"Aa" menu - "Government and laws as: Gallery | Table" - draws every gallery as its table instead; it is the player's,
+bar's menu - "Government and laws as: Gallery | Table" - draws every gallery as its table instead; it is the player's,
 `wiki_galleries` in `openhoi_settings.txt` (`CEnhancedSettingsFile`), read as the Wiki is made and written as it is turned,
 only that key changed in a game that read none of the file; a page saved holds what the window shows. `--wikitry=`
 takes `gallery:on` and `gallery:off`, which turn it for a picture without writing it.
@@ -2089,7 +2145,7 @@ hand cursor and its text in a tooltip, in the body's face whatever heading it st
 to keep it open" ("Click to put it away" once pinned). A click pins it: the marker on a faint ground of the link's
 colour and its text printed, muted, where its note stood. Pins are kept by the tab by the page's address and the
 hint's holder's number among the parts (`CWikiFind.Parts`, the key `p<n>?`), as a fold's state is, so a page made
-again keeps them. Going to a find in a hint pins it. **"Show explanations"**, first in the bar's "Aa" menu, prints every
+again keeps them. Going to a find in a hint pins it. **"Show explanations"**, in the bar's menu after *Font size*, prints every
 hint, the old look, and is kept for the program's run as the text's size is. Every tooltip of the window now wraps at
 some 36 of the font's sizes (`Tooltip`), so a long hint is a paragraph and not a line across the screen. Checked
 2026-12-04 on the base game's 1942 save, the First Battle of Mega (`wiki://battle/46`): the Result's marker hovered
@@ -2104,7 +2160,7 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 `find:TEXT`, `next`, `previous`, `preview:ADDRESS` holds a link's card open, `address:TEXT` types the text into the
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
-took to draw over the next 60 frames, `save:html` and `save:png` save the page as the bar's Save does (below), `savemenu` opens that menu,
+took to draw over the next 60 frames, `save:html` and `save:png` save the page as the menu's *Share* does (below), `savemenu` (or `menu`) opens the bar's menu,
 `mapmode:political` shows the maps in that mode, `mapstep:2` and `mapstep:play` step the page's first map slider or
 switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
 hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
@@ -2155,15 +2211,15 @@ not today's, where its page has stood since an earlier day) and its address, `Ge
 what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most; one page saved again the
 same day is written over, and two of one title - the province Berlin and the commander Berlin - are two files
 (`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
-and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds the menu and both savings; the window gives
+and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds both savings and the window's place (`Frame`, `DrawItems`), the menu being the window's; the window gives
 it the page shown and its pictures.
 
-**A video** (2026-12-04). The Save menu's last item, *Save map video…*, makes a film of the war into the same folder:
+**A video** (2026-12-04). *Share*'s last item, *Save map video…*, makes a film of the war into the same folder:
 its dialog filled for the page - a campaign's or a war's own area and days, else Europe over the whole playthrough -
 and a region over any days chosen there, the game paused while it is made (`video.md`, section 8).
 
 **Cards and squares** (proposed here, 2026-12-04). Under the
-two savings the Save menu offers three more, and a right click on the infobox opens a menu of the same three
+two savings *Share* offers three more, and a right click on the infobox opens a menu of the same three
 (`CWikiWindow.DrawShareItems`, `DrawCardMenu`):
 
 - **Copy as card** - a picture of the page's infobox as the window draws it (its title, flag, portrait, event picture or
@@ -2377,7 +2433,7 @@ or any other page's: the fills and borders go through the colouring, the overlay
   the province raster sampled nearest-neighbour, a line darkening the pixel on its western or northern side to 0.55 of its
   colour (strong) or 0.8 (thin). It is the saved page's picture (`CWikiHtml.MapWidth` by `MapHeight`, in the scene's own
   mode where it names one, else the roles'), the tests', and the SaveCheck tool's: `wiki ... maps=FOLDER` writes every
-  frame of a page's maps in every mode as PNGs, and `html=FOLDER` saves each page as the Save menu does. A frame of roles
+  frame of a page's maps in every mode as PNGs, and `html=FOLDER` saves each page as the menu's *Share* does. A frame of roles
   alone, with no moment (a strip made before scenes), is painted as the layers its roles stand for
   (`CWikiMapPainter.Layers`), the same picture, in every mode. The tool writes an infobox's map too, and a slider's first,
   quarter, middle and last moments (`unit-4067-infobox-1-mixed.png`, `unit-4067-slider-11-roles.png`), each with its
@@ -2447,7 +2503,7 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   view's meshes once the picture stands (below).
 - **Over the land**, either way, the **overlays** (`CWikiMapOverlay`), drawn **into the frame's own off-screen view** with
   the land - a node of canvas items in it, made again as the frame is - so that they are in the picture the window shows,
-  sharp at its size, and in a picture of the window (the Save menu's PNG); since 4 December 2026, when the first were
+  sharp at its size, and in a picture of the window (*Share*'s PNG); since 4 December 2026, when the first were
   drawn (before, on ImGui's draw list, they had never been seen: no page made any). Under the counters the **paths**, a
   line in their shade edged dark (faint at 45%), and the **arrows**: a shaft narrow at its tail and full at its neck, then
   a head, one outline in its side's colour edged dark with a soft shadow under it (`CWikiMapShapes.Arrow`) - an advance
@@ -3409,6 +3465,22 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   whole war, by its faction and by its opener where it has none. `WikiFigureTests`: no attrition anywhere on a war's
   page. `WikiAgreementTests`: the spans of a country that left a war and joined again. `WikiPocketMapTests`:
   `CloseColours`.
+- **The main page's lead and a campaign's men and pockets** (5 December 2026, section 4). `OpenHOI3.SaveCheck wiki`:
+  on BlackICE GitHub's 1952 save as the USA's player, the Italian campaign (Gioia Tauro, `wiki://campaign/37248`) has
+  **352,542 | 431,125 men** at its start, 1 April 1942 (9,067,697 | 10,033,260 before); *Men in the field* 87 turns,
+  the first (1 March 1942) 319,714 | 46, the last 938,255 | 2,516,786 (it had ended with the USA's side at 16.7M); its
+  map's most, 1 February 1945, 4,612,402 | 2,150,716. Ten encirclements, the largest the Galatina pocket (518,732 men,
+  the USA's, by Italy), then Lauria; the Egyptian and Somali pockets gone. Those in France and the Netherlands remain
+  (Hazebrouck, Tilburg, Le Puy en Velay, Manosque, Marignane, Albertville, 's Hertogenbosch twice) because the
+  campaign's own battles reach there - the Fourth Battle of Brest among its five bloodiest - a matter of grouping, not
+  of this rule. On the vanilla 1942 save the Ethiopian campaign (`wiki://campaign/1`) has 119,980 | 59,759 at its start
+  and the Chinese (`wiki://campaign/62`) 11,243 | 205,326 and one pocket, Yangyuan. Tests: `WikiFrontTests`' main page
+  - the line under the title with its "your" italic, the centred two-line lead, the player's flag and link, none in a
+  game watched; `WikiTests`' main page counts, its strings updated; `WikiAgreementTests`, a campaign's men in the field
+  now with a map (Warszawa beside Berlin, London and Lodz only), the same figures, Italy's men in Roma - in the war again
+  on 1 October - not counted as not beside it, and the dated strength label; and the new
+  `A_campaigns_encirclements_are_those_of_its_area` - a pocket beside its battles' province kept, one away from it left
+  out, one formed away that the record wrote reaching beside it kept, the war's page listing all.
 
 ## 8. The player's own notes
 
@@ -3428,7 +3500,7 @@ on again (`PlaythroughRuleTests`).
   disambiguation page and the pages of notes themselves have no talk. The talk page is titled "Talk:" and the page's
   title, "Your notes" above it, and under it "Your own notes on *page*, kept in this save; not part of the Wiki's record.
   Last written on *day*." A page with no notes says "You have written nothing here yet."
-- **Articles.** The bar's **New article** asks for a name and opens the new article, empty, its box ready to type in.
+- **Articles.** The menu's **New article** asks for a name and opens the new article, empty, its box ready to type in.
   `wiki://note/` and the name, which may hold spaces (`%20` in an address typed is read as one) but no slash, nor end in
   @ and a date (`Diary@1940-05-10`, which an address reads as a past day), at most 80 letters, one name to an article
   case aside. An article's address typed in another case than its name, or a talk page's typed with a day, still keeps
@@ -3735,9 +3807,10 @@ tables - is built again for the cut record, as for any record read. The window's
   them in the game until then, so a past day has none of them. The battle's casualties, and its row's men lost in the
   lists of a war's, a campaign's, a province's, a siege's and a day's battles, read "–" (`CWikiRecord.LossesOpen`), and a
   total over battles counts only those over by the day.
-- *a hatnote says so* under the title of every past page: "As of 9 March 1938 (see the page as it stands). Some figures,
-  taken from the game as it stands, are not shown for past dates, nor what the battles still being fought that day had
-  cost."
+- *a hatnote says so* under the title of every past page: "Some figures, taken from the game as it stands, are not
+  shown for past dates, nor what the battles still being fought that day had cost." (`WIKI_ASOF_CAVEAT`); the page's
+  revision header (*The window*, below) gives its day and the way back. Until 5 December 2026 the hatnote began "As of
+  9 March 1938 (see the page as it stands)." (`WIKI_ASOF_NOTE`, `WIKI_ASOF_NOW`, no longer used).
 
 An engagement still being fought on the day has the countries and the war its end's rows wrote later - who fought it, and
 in which war, were so from its first hour - and no winner, end or losses. A war's start is its `war_started` row; a war
@@ -3795,12 +3868,31 @@ hold a subheading of one name (a battle's analysis and its order of battle each 
 name alone; a part met again further down goes on under its one heading, so the contents list none twice. An infobox row
 across the box ("Part of ...") is its words alone, with no divider after it.
 
-**The window.** Under the line under a kept page's title: "< Month" and "Month >" (the same day a month back or on, as
-the original's calendar counts a month; on to today's page at the latest), the day as a field - typed and Enter opens
-the page of that day, `1938-03-09` - "Today" back to the page as it stands, "View history", and on a
-past page "Compare with today". A past page's "Talk" is the talk of the page as it stands, and a past page saved as a
-web page carries the notes of the page as it stands. The day in the field is kept for the page and day it was set for: a
-page as it stands, shown under a new day as the game goes on, shows that day. A comparison's lines are drawn on red and
+**The window** (5 December 2026). At the right of the row of tabs over a kept page ("Article", "Talk"), **View page
+history** (`WIKI_VIEW_PAGE_HISTORY`), a link to its history. Under the line under a past page's title, centred, its
+header (`CWikiPage.Revision`, `CWikiAsOf.Revision`): **Revision as of 9 March 1938** in bold, and under it "← Older
+revision (28 February 1938) | Latest revision (5 December 1942) | Newer revision (31 March 1938) →". The older and
+newer are the revisions the page's history lists (`CWikiHistoryPage.Revisions`): the last day of each month the record
+told something of the subject in, the current month's being today - the older the last before the day, the newer the
+first after it, and a revision on today the page as it stands. The latest is the page as it stands, under today's date.
+With no revision before the day, "← Older revision" is plain and names no day; a past day always has a newer, the page
+as it stands at the latest. A step is the history's revisions, not a calendar month: what the history lists is what
+"revision" means there. The header is also written into a past page saved as a web page (`.revision`, centred). The
+revision days are worked out from the record as it stands as a past page is made, kept per page until the record is
+read again (`CWiki.Revisions`), and not for a comparison's later side. Keys: `WIKI_REVISION_TITLE` "Revision as of
+$DATE$", `WIKI_REVISION_OLDER` "← Older revision ($DATE$)", `WIKI_REVISION_OLDEST` "← Older revision",
+`WIKI_REVISION_LATEST` "Latest revision ($DATE$)", `WIKI_REVISION_NEWER` "Newer revision ($DATE$) →",
+`WIKI_REVISION_BAR` " | ".
+
+Until then the line under a kept page's title held "< Month" and "Month >" (the same day a month back or on), the day
+as a field, "Today", "View history" and, on a past page, "Compare with today". What they did is still reached: a month
+back or on by the older and newer revisions or the history's months; a typed day by the address box
+(`wiki://country/GER@1938-03-09`); "Today" by *Latest revision*; "Compare with today" by the history's "cur" link. The
+day field and its state are gone, and with them `WIKI_ASOF_MONTH_BACK`, `WIKI_ASOF_BACK_TIP`, `WIKI_ASOF_MONTH_ON`,
+`WIKI_ASOF_TODAY`, `WIKI_ASOF_HISTORY`, `WIKI_ASOF_COMPARE`, `WIKI_ASOF_FIELD_TIP` and `WIKI_ASOF_BAD_DATE`.
+
+A past page's "Talk" is the talk of the page as it stands, and a past page saved as a web page carries the notes of the
+page as it stands. A comparison's lines are drawn on red and
 green behind their words (`CWikiRun.Change`).
 
 **What is exact.** A past page is the record's rows up to the day's last hour, read by the same rules as today's page:
@@ -3832,6 +3924,9 @@ stands and the record does not is left out, never guessed back.
   lines compared; a battle before it began "not yet written", after it its hatnote and links of the day, the main page
   of a past day counting the battles then; the pages as they stand the same after past ones were made, and a day not
   before today's the page as it stands; a country's history by month and two days compared, each changed line marked.
+  Since 5 December 2026 a battle's past page asserts the caveat hatnote and its revision header, and
+  `A_past_page_steps_to_the_revisions_its_history_lists` takes Poland's page: its older revision 30 September, its newer
+  the page as it stands; before the first revision no older, and the newer 30 September.
 - **The second round of fixes** (4 December 2026): the pages as they stand byte for byte what they were before, 111
   addresses each on the vanilla 1940 save and on the final vanilla run's 1942 save, dumped with `links`, "Did you know"
   taken out. The war of 1936 as of 1 February 1936 names Ethiopia again, whose only row of it is its leaving after that

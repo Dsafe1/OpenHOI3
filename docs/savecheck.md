@@ -1154,7 +1154,7 @@ an entry's text to open whole (an event's, with the option chosen and what it di
 a table's every row, not as many as its cap shows; `events` the record's events fired by whether each has a page
 (`wiki.md`, section 4, *Event*): how many events and firings are left out as hidden, and the most fired of each, with
 the title as written and as localised, the text, the options, the picture and the countries it fired for (with `all`,
-every one). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the window's Save menu
+every one). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the Wiki menu's *Share*
 saves it, its maps painted in their scenes' modes with their overlays as an SVG over them (`wiki.md`, section 5a): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on

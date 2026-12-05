@@ -80,10 +80,10 @@ reads around; a pocket's encircler, the holder of the first enemy land beside it
 pocket of 1942, which Britain fought - where the enemy holding most of the land around it would read better; a pocket
 cut in two goes on as its larger part by provinces, and the divisions of the other part are lost to it - seven of the 30
 of a BlackICE game's Somalia pocket of 1942 (`savecheck.md`, `playthrough`): following every part, or the part with the
-most divisions, is a change of the rule to be decided. English only, by this fork's choice. **A page is saved to share** - the bar's Save, as a web page
+most divisions, is a change of the rule to be decided. English only, by this fork's choice. **A page is saved to share** - the menu's *Share*, as a web page
 (`CWikiHtml`) or a picture of the window, into `openhoi_wiki/` below the player's folder (`wiki.md`, section 5) - which
 reverses the fork's first "no export" on 2026-12-02 at the user's word; both tried on a country of the 1940 save and an
-encirclement with its maps, the web page rendered in a headless Chromium and printed to PDF. Left there: the Save menu
+encirclement with its maps, the web page rendered in a headless Chromium and printed to PDF. Left there: *Share*
 clicked by hand (only `--wikitry=save:html;save:png` drove it); a table saved in its reader's sort; links between pages
 saved together; a picture of the whole page rather than the window's part of it. **The player's own notes**, talk
 and articles, 2026-12-04 (`wiki.md`, section 8): left, typing, Ctrl+S and the popups tried by hand (a script opened the
@@ -92,14 +92,14 @@ of his. Their editor, 2026-12-04 (`wiki.md`, section 8.1): markup, templates pul
 revisions. Left: typing, the bar, Ctrl+Z and Cancel's popup tried by hand (scripts drove the editor); a template's page
 is made whole, so a page of twenty templates on a BlackICE record is slow to make (not timed); a link to an article
 renamed since is red; more figures, each a rule written first. **A video of the war**, 2026-12-04 (`video.md`): from a save by `--export-video=`, and in the game from the
-Save menu's one item, *Save map video…*, filled for the page - with the clock held while it is made (section 8); a
+*Share*'s one video item, *Save map video…*, filled for the page - with the clock held while it is made (section 8); a
 WebM the engine writes itself always, an MP4 by ffmpeg or Windows' encoder, PNGs only where chosen (section 1). Left:
 **Windows' H.264 encoder (`CWikiVideoMediaFoundation`) never run** - written to the SDK's declarations and compiled
 on Linux, its choice tested; to try on Windows 10 and 11, and an N edition without the Media Feature Pack (offered
 greyed, as "needs ffmpeg"), that the film plays and the colours are right; **the WebM's size**, every frame a key
 frame, some 100 KB a frame - inter frames of our own, a small VP8 encoder in C# that skips the unchanged blocks (1 to
 3% change a day), would bring it near the MP4's (the research's phase B); the WebM in Windows' own player, untried;
-the Save menu's item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
+*Share*'s item and the dialog's boxes clicked and typed by hand (`--wikitry=video...` drove them); the film's
 size, fixed at 1920 by 1080; a video in a game between machines, refused; the hang once seen at a BlackICE export's quit, not seen again since the forced exit after it was taken out
 (`video.md`, section 7, *The quit*) - should a film's game not leave, its threads' names and states under
 `/proc/<pid>/task` while it hangs say what holds it; **the caption's band over the date**: a
@@ -108,8 +108,8 @@ the top left corner - a long caption to be wrapped, or the band held clear of th
 2026** - events, lineage and places, the memorial, the record book and Trivia, a land battle's Analysis, politics,
 newspapers, the stories, charts, cards and squares, the Wiki on any date (`built.md`) - is checked through
 `OpenHOI3.SaveCheck wiki` and the tests, and in the client only through `--screen=wiki:` and `--wikitry=` steps.
-**To try by hand**, none of it clicked yet: the bar under a page's title - "< Month", "Month >", a day typed, "Today",
-"View history", "Compare with today"; the Save menu's card items and the infobox's right-click menu; the map's mode
+**To try by hand**, none of it clicked yet: a past page's revision header - its older, latest and newer revisions -
+and "View page history" at the tabs' right; the bar's menu and *Share*'s card items and the infobox's right-click menu; the map's mode
 buttons, *Factions* among them; a paper's issues before and after; the stories' links and "Did you know".
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
@@ -2446,6 +2446,14 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A pocket's trapped counters are always "the divisions in it"** (2026-12-04, `wiki.md`, section 5a): the caption's
   test of owners is made only for the counters beside the pocket, and the trapped stacks are drawn in the trapped
   country's colour though they may be of several owners.
+- **A campaign is grouped by its two leading enemies and sixty quiet days only** (2026-12-05, `wiki.md`, sections 2
+  and 4): nothing about place splits one, so a long campaign reaching far-apart fronts counts its men and pockets about
+  all of them. BlackICE's "Italian campaign (Gioia Tauro)" of 1942-1949 (`wiki://campaign/37248` on the 1952 save)
+  also holds the Brittany battles of 1944-45 - the Fourth Battle of Brest among its five bloodiest - and lists pockets
+  in France and the Netherlands. Splitting campaigns by place was set aside for now.
+- **A campaign's opening map writes one side's figure only** (2026-12-05, `wiki.md`, section 5a): on that save its
+  "As it opened" (21 March 1942, counted on 1 April) writes 352,542; the USA's side's 431,125 is counted but its label
+  was not placed. Not looked into.
 - **The last-joined side is still in two of the record's lists** (2026-12-04): `WarMembers` and `CountryWars` carry
   the side each country joined last, which no page reads any more - every side is now read at the hour (`SideSpans`,
   `SideAt`, `SideIn`). The field could be dropped from both in a tidy. `CWikiSettlement.Changes` and

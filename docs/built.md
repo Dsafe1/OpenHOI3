@@ -429,6 +429,16 @@ history: `git show 257ed568:CLAUDE.md`.
   classes were debug code in every export until then, Godot's `ExportRelease` being no configuration the plain .NET
   SDK optimises for - an export's base game 98 to 108 days a minute at the top speed before, 172 after, the
   original's 118 - `docs/performance.md`, section 2
+- The Wiki's main page and a campaign's figures, 2026-12-05: "The encyclopedia of *your* playthrough" under the title,
+  the welcome two centred lines - the counts, then today and the player's country with its flag (`CWikiPage.LeadCentred`);
+  a campaign's strength at its start and men in the field counted as its maps count, the land units in its battles'
+  provinces and beside them at each month's turn, the strength row dated by that turn - BlackICE's Italian campaign of
+  1942-1949 352,542 | 431,125 men at its start where it read 9,067,697 | 10,033,260 - and its encirclements those of
+  that area - `wiki.md`, sections 2, 4 and 7
+- The Wiki's bar and a past page's header, 2026-12-05: the bar's buttons as icons, a menu holding *Share*, *New
+  article*, *Font size* and the two switches (`CWikiWindow.DrawMenu`, `DrawBarIcon`); "View page history" a link at the
+  tabs' right; a past page's "Revision as of 9 March 1938" with its older, latest and newer revisions - those its
+  history lists - in place of the month buttons and the day field - `wiki.md`, sections 5 and 9
 
 ## The diary
 

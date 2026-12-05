@@ -5,7 +5,7 @@ side's land in its faction's colour, the front, the men of each army written lar
 and a caption of what is happening. The reference is the film "World War II Every Day with Army Sizes". Nothing of the
 original's; nothing here changes the game, and the game runs no hour while a video is made. The far goal of the Wiki's
 map work (`wiki.md`, section 5a, *What a video asks of it*), drawn by the same renderer as the Wiki's maps. Made from the
-Wiki's Save menu in a game being played (section 8), or by a developer's switch from a save (section 1).
+Wiki menu's *Share* in a game being played (section 8), or by a developer's switch from a save (section 1).
 
 ## 1. Making one from a save
 
@@ -334,7 +334,7 @@ title in the Wiki's words (`WIKI_VIDEO_CREDIT_BASE`); the line itself is `WIKI_V
 Proposed here on 4 December 2026, for a campaign, a region or the whole war: the same film, made from the Wiki while a
 game is played. The windows are the Wiki's own, drawn with Dear ImGui, their words through `w.Text` (`WIKI_VIDEO_...`).
 
-**Where.** The Wiki's Save menu, after the cards (`CWikiWindow.DrawVideoItems`): **one item on every page**, *Save map
+**Where.** *Share* in the Wiki's menu, after the cards (`CWikiWindow.DrawVideoItems`): **one item on every page**, *Save map
 video…* (`WIKI_VIDEO_MENU`), which opens the dialog filled for the page (*Filled for the page*, below). Its tooltip
 says what it opens with - "The map, a day a frame, over this war's area and days, made from the record with the game
 paused. Region and days can be changed before saving." on a war's page with a map, the same with "this campaign's" on
