@@ -1180,7 +1180,7 @@ public partial class Main : Control
 				host.Length > "--host=".Length && int.TryParse(host["--host=".Length..], out int named) ? named
 					: SettingsPort);
 		}
-		var prepared = new FrontEnd.CPreparedGame(made.State, made.Map, made.Localisation, gui, made.AiScripts);
+		var prepared = new FrontEnd.CPreparedGame(made.State, made.Map, made.Localisation, gui, made.AiScripts, WikiTabs: made.WikiTabs);
 		CReplayFile? file = made.ReplayFile;
 		// --recordreplay: the game recorded beside its saves, as the lobby's rule has it (docs/replay.md, section 10).
 		if (_net is Multiplayer.CNetHost switchedHost && CSession.UserArguments().Contains("--recordreplay") && made.State.Rules.Enhanced)

@@ -36,13 +36,14 @@ public static class CAutosave
 	/// The autosave written: the oldest of the three files gone, the other two shifted along, and the game written to the
 	/// first. Answers the path written.
 	/// </summary>
-	public static string Write(CGameState state, Func<string, string> localise, string folder)
+	public static string Write(CGameState state, Func<string, string> localise, string folder, CSavedWikiTabs? wikiTabs = null)
 	{
-		return Write(state, localise, folder, Files);
+		return Write(state, localise, folder, Files, wikiTabs);
 	}
 
 	/// <summary>The same rotation over another set of files, the newest first: an enhanced game's extra autosaves' (<see cref="CExtraAutosaves"/>).</summary>
-	public static string Write(CGameState state, Func<string, string> localise, string folder, string[] files)
+	public static string Write(CGameState state, Func<string, string> localise, string folder, string[] files,
+		CSavedWikiTabs? wikiTabs = null)
 	{
 		Directory.CreateDirectory(folder);
 		string Path(int index) => System.IO.Path.Combine(folder, files[index]);
@@ -54,7 +55,7 @@ public static class CAutosave
 				File.Move(Path(index), Path(index + 1));
 			}
 		}
-		CSaveFiles.Write(state, localise, Path(0));
+		CSaveFiles.Write(state, localise, Path(0), wikiTabs);
 		return Path(0);
 	}
 }

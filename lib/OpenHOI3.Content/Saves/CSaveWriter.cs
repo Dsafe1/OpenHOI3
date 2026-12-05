@@ -31,9 +31,10 @@ public static class CSaveWriter
 
 	/// <summary>
 	/// The game as a save's text. A war made in play is written under its name written out, which needs the
-	/// localisation; with none given, its text's key stands for it.
+	/// localisation; with none given, its text's key stands for it. The Wiki window's tabs, where the client gives them,
+	/// are written in a block of their own (<see cref="CSaveWikiTabs"/>); they are not the game's.
 	/// </summary>
-	public static string Write(CGameState state, Func<string, string>? localise = null)
+	public static string Write(CGameState state, Func<string, string>? localise = null, CSavedWikiTabs? wikiTabs = null)
 	{
 		localise ??= key => key;
 		var writer = new CSaveTextWriter();
@@ -59,6 +60,7 @@ public static class CSaveWriter
 		CSaveStatistics.Write(writer, state);
 		CSavePlaythrough.Write(writer, state);
 		CSaveNotes.Write(writer, state);
+		CSaveWikiTabs.Write(writer, state, wikiTabs);
 		CSaveTop.WriteVictoryConditions(writer, state);
 		writer.Int("seed", unchecked((int)state.Seed));
 		// The draws whole: cut to 32 bits, a count past 2,147,483,647 came back negative and a load moved the generator on by
