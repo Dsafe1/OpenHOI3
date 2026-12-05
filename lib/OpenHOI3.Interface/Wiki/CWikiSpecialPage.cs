@@ -10,7 +10,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// The Wiki's page about itself, <c>wiki://special</c>, as an encyclopedia's Special:Version (<c>docs/mechanics/wiki.md</c>,
 /// section 4, <i>About the Wiki</i>): the software it runs on as the engine knows it (<see cref="CWikiEngineFacts"/>), the
-/// mods laid over the install as their <c>.mod</c> files give them, and its credits. Every word a key a mod may give.
+/// mods laid over the install as their <c>.mod</c> files give them, the URL commands, and its credits. Every word a key a mod may give.
 /// A section is a method of its own, called in its place from <see cref="Build"/>: one more is one more call there.
 /// </summary>
 public static class CWikiSpecialPage
@@ -29,10 +29,7 @@ public static class CWikiSpecialPage
 		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_SPECIAL", "Special page"),
-			From = Plain(w.Text("WIKI_SPECIAL_FROM", "From the Wiki, the chronicle of this playthrough")),
 		};
-		page.Lead.AddRange(Plain(w.Text("WIKI_SPECIAL_LEAD",
-			"What this Wiki runs on: the engine and the game it reads, the modifications laid over the game, and the people it thanks.")));
 		AddVersion(r, page, facts);
 		AddMods(r, page, mods);
 		AddUrlCommands(r, page);
@@ -120,8 +117,8 @@ public static class CWikiSpecialPage
 	}
 
 	/// <summary>
-	/// The mods laid over the install, front first - the order a file is looked for in them - each as its <c>.mod</c> file
-	/// gives it, a link to its page; the base game alone where there is none.
+	/// The mods laid over the install, front first - the order a file is looked for in them, numbered in the column
+	/// "Order" - each as its <c>.mod</c> file gives it, a link to its page; the base game alone where there is none.
 	/// </summary>
 	private static void AddMods(CWikiRecord r, CWikiPage page, IReadOnlyList<CMod> mods)
 	{
@@ -133,11 +130,10 @@ public static class CWikiSpecialPage
 			section.Text(Plain(w.Text("WIKI_SPECIAL_NO_MODS", "None: the game is played as installed.")));
 			return;
 		}
-		section.Text(Plain(w.Text("WIKI_SPECIAL_MODS_ORDER", "Front first, the order a file is looked for in them.")));
 		bool folders = mods.Any(m => m.PathAsWritten is { Length: > 0 }), archives = mods.Any(m => m.Archive is { Length: > 0 }),
 			engines = mods.Any(m => m.Engine is { Length: > 0 });
 		var table = new CWikiTable();
-		table.Columns.Add(("#", true));
+		table.Columns.Add((w.Text("WIKI_SPECIAL_COL_ORDER", "Order"), true));
 		table.Columns.Add((w.Text("WIKI_SPECIAL_COL_MOD", "Name"), false));
 		table.Columns.Add((w.Text("WIKI_INFO_MOD_FILE", "Descriptor"), false));
 		if (folders)
@@ -178,14 +174,14 @@ public static class CWikiSpecialPage
 		section.Blocks.Add(new CWikiBlock { Table = table });
 	}
 
-	/// <summary>The Wiki's thanks, and where to report what goes wrong with it: the forum a link that opens in the browser.</summary>
+	/// <summary>Who built the Wiki, and where to report what goes wrong with it: the forum a link that opens in the browser.</summary>
 	private static void AddCredits(CWikiRecord r, CWikiPage page)
 	{
 		CWikiWords w = r.Words;
 		var section = new CWikiSection(w.Text("WIKI_SPECIAL_CREDITS", "Credits"));
 		var forum = new List<CWikiRun> { CWikiRun.WebLink(w.Text("WIKI_SPECIAL_FORUM", "the BlackICE forum"), w.Text("WIKI_SPECIAL_FORUM_URL", ForumUrl)) };
-		section.Text(w.Runs("WIKI_SPECIAL_THANKS",
-			"The Wiki was built with and for BlackICE: thanks to the BlackICE team for their mod and their help. Problems with the Wiki can be reported on $FORUM$.",
+		section.Text(w.Runs("WIKI_SPECIAL_BUILT_BY",
+			"The Wiki was built by the BlackICE team. Problems with it can be reported on $FORUM$.",
 			("FORUM", forum)));
 		page.Sections.Add(section);
 	}

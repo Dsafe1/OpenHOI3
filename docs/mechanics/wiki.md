@@ -1702,19 +1702,22 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
   has a section of the mods; the search finds each.
 - **About the Wiki** (`CWikiSpecialPage`), `wiki://special` (2026-12-05), as an encyclopedia's Special:Version: the last
-  item of the bar's menu, and found by search as "About the Wiki" and "Special:Version". *Version*, a table of what
+  item of the bar's menu, and found by search as "About the Wiki" and "Special:Version". No line under its title and
+  no lead (until 5 December 2026 a sentence, "What this Wiki runs on: …", listed the sections). *Version*, a table of what
   made the Wiki tells it (`CWiki.EngineFacts`, a `CWikiEngineFacts`), a row left out where it was not told: the engine's
   version as its `engine.txt` names it ("Run from its sources" without one), the play checksum the main menu last
   showed, Godot's version, the Lua interpreter (`CLuaInterpreter.Description`), the original's own label for the files
   - its version name and the file checksum's four letters, `HoI3 v4.02 (GSKH)`, which is what its main menu shows: the
   engine reads no version from an install - and the rules, enhanced and the fixes gone without. *Modifications*, every
-  mod laid over the install front first, the order a file is looked for in them: its name a link to its page, its
-  descriptor, and its folder, archive and `engine` line as written where any mod has one (a `.mod` file has no version
-  key). *URL commands*, every command of the registry (`CWikiCommands.All`; section 5, *URL commands*) under its name:
+  mod laid over the install front first, the order a file is looked for in them, a table and nothing over it: its first
+  column, "Order" (`WIKI_SPECIAL_COL_ORDER`; it was "#", under a sentence that said what the order is, until 5 December
+  2026), numbers them, then its name a link to its page, its descriptor, and its folder, archive and `engine` line as
+  written where any mod has one (a `.mod` file has no version key). *URL commands*, every command of the registry (`CWikiCommands.All`; section 5, *URL commands*) under its name:
   what it saves, how it is written (`wiki://export/table?page=…&n=…&caption=…&sort=…&desc=…`), a table of its parameters
   and what each means - "(needed)" after those it cannot go without - and its example as a link, which runs it; a
-  sentence over them says what they are for. *Credits*, the Wiki's thanks to the BlackICE team and the BlackICE forum where its problems are reported, a web
-  link (`CWikiRun.Url`): the window draws it as a link with its address on hover and opens it in the system's browser
+  sentence over them says what they are for. *Credits*, one sentence (`WIKI_SPECIAL_BUILT_BY`): "The Wiki was
+  built by the BlackICE team. Problems with it can be reported on the BlackICE forum." - until 5 December 2026 a
+  thanks, `WIKI_SPECIAL_THANKS` - the forum a web link (`CWikiRun.Url`): the window draws it as a link with its address on hover and opens it in the system's browser
   (`OS.ShellOpen`), an `http` or `https` address alone (`CWikiRun.IsWebAddress`); the web page export writes it as an
   `<a href>`. Every word a `WIKI_SPECIAL_...` key, the forum's address too (`WIKI_SPECIAL_FORUM_URL`). A section is a
   method of the page's, called in its place from `Build`. The savegame tool gives the page its Lua and, asked for
