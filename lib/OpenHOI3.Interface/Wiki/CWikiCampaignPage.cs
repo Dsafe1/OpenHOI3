@@ -130,7 +130,7 @@ public static class CWikiCampaignPage
 			string result = "";
 			if (victor != 0)
 			{
-				(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, r.CampCountries(last, 1), r.CampCountries(last, 2), r.Eng(last).Start);
+				(CWikiCamp one, CWikiCamp other) = CWikiCampName.OfBattle(r, last);
 				result = CWikiBattleGrade.Phrase(r, last, victor == 1 ? one : other);
 			}
 			(string, IReadOnlyList<CWikiRun>)[] values =

@@ -91,11 +91,22 @@ public sealed class CWikiPaperWriter
 	private string CapitalOf(string tag, long hour) => CWikiCapitals.At(_r, tag, hour) is > 0 and int capital ? _r.Province(capital) : "";
 
 	/// <summary>
-	/// A side named as a battle's page names a camp (<see cref="CWikiCampName"/>): "German", "German and Slovak", "Axis"
-	/// where every country of it was in that faction as the issue closed, "German and allied"; a faction with no adjective
-	/// by its name, a sentence about it phrased around it ("the forces of the Allies").
+	/// A battle's camp - 1 its attackers', 2 its defenders' - named as its page names it (<see cref="CWikiCampName.OfBattle"/>):
+	/// "German", "German and Slovak", "Axis" where every country of it was in that faction as the battle began and none of the
+	/// other camp's, "German and allied"; a faction with no adjective by its name, a sentence about it phrased around it
+	/// ("the forces of the Allies"); the two told apart by their countries' names where they would come out alike.
 	/// </summary>
-	private CWikiCamp Side(IEnumerable<string> tags) => CWikiCampName.Of(_r, tags, _issue.To - 1);
+	private CWikiCamp Camp(int battle, int camp)
+	{
+		(CWikiCamp one, CWikiCamp other) = CWikiCampName.OfBattle(_r, battle);
+		return camp == 2 ? other : one;
+	}
+
+	/// <summary>
+	/// The owners of the ships a story tells sunk in a battle, by the same rule at its start (<see cref="CWikiCampName.Of"/>),
+	/// against the whole other camp: "the British ships" where the British alone lost ships in a British and French camp.
+	/// </summary>
+	private CWikiCamp Owners(CWikiPaperStory s) => CWikiCampName.Of(_r, s.Losers, _r.Eng(s.Id).Start, s.Winners);
 
 	/// <summary>A side with no adjective as the owner of what it lost, to begin a sentence: "The Allies'".</summary>
 	private string Owner(CWikiCamp side) => CWikiWords.Capital(side.Possessive(_w));
@@ -259,7 +270,8 @@ public sealed class CWikiPaperWriter
 		int leader = victor == 0 ? 0 : Commander(b, victor);
 		List<CWikiRun> under = leader != 0 ? Join(P(_w.Text("WIKI_PAPER_UNDER", " under ")), Leader(_r, leader)) : new();
 		// "German troops", or for a side with no adjective "the troops of the Allies".
-		CWikiCamp winner = Side(win), loser = Side(lose);
+		(CWikiCamp attackers, CWikiCamp defenders) = CWikiCampName.OfBattle(_r, b);
+		CWikiCamp winner = victor == 2 ? defenders : attackers, loser = victor == 2 ? attackers : defenders;
 		string forces = CWikiCamp.Text(_w, winner.NounOnly, "WIKI_PAPER_TROOPS", "$ADJ$ troops", "the troops of $ADJ$", ("ADJ", winner.Word(winner.NounOnly)));
 		// The place, with what it was where it was the losers' capital: "Warsaw, the Polish capital,".
 		// Its capital as the battle began, by the record; said of none where the record does not know.
@@ -299,7 +311,6 @@ public sealed class CWikiPaperWriter
 		long days = _r.BattleDays(b);
 		bool took = family is "TAKEN" or "FALL" or "FREED";
 		// A side with no adjective has the sentences that name it as an adjective phrased around its name.
-		CWikiCamp attackers = Side(camp1), defenders = Side(camp2);
 		bool nouns = family == "DRAWN" ? CWikiCamp.Nouns(attackers, defenders) : family is "HELD" or "WON" && loser.NounOnly;
 		if (nouns)
 		{
@@ -345,7 +356,7 @@ public sealed class CWikiPaperWriter
 			}
 			else if (showWin || showLose)
 			{
-				CWikiCamp one = Side(showWin ? camp1 : camp2);
+				CWikiCamp one = showWin ? attackers : defenders;
 				body.AddRange(CWikiCamp.Runs(_w, one.NounOnly, "WIKI_PAPER_LOSSES_ONE", " The $ADJ$ forces lost $M$.", " The forces of $ADJ$ lost $M$.",
 					("ADJ", P(one.Word(one.NounOnly))), ("M", P(Men(showWin ? menWin : menLose)))));
 			}
@@ -821,7 +832,7 @@ public sealed class CWikiPaperWriter
 		CPlaythroughTable sunk = _r.T("ship_sunk");
 		var ships = s.Rows.Select(row => (Ship: sunk[row, CWikiRecord.C(sunk, "brigade")], Type: _r.Text(sunk[row, CWikiRecord.C(sunk, "type")]),
 			By: sunk[row, CWikiRecord.C(sunk, "by")], Hour: (long)sunk.Hours[row])).ToList();
-		CWikiCamp owner = Side(s.Losers);
+		CWikiCamp owner = Owners(s);
 		string waters = Waters(s.Province);
 		string TypeName(string type) => type.Length > 0 ? _w.Game(type) : _w.Text("WIKI_SHIP_LOWER", "ship");
 		List<CWikiRun> Named((int Ship, string Type, int By, long Hour) x, bool link) => TypedShip(_r, x.Ship, x.Type, link, article: false);
@@ -940,7 +951,7 @@ public sealed class CWikiPaperWriter
 		{
 			return null;
 		}
-		return (_r.Victor(s.Id) == 2 ? "held:" : "won:") + Side(s.Winners).Adjective;
+		return (_r.Victor(s.Id) == 2 ? "held:" : "won:") + Camp(s.Id, _r.Victor(s.Id)).Adjective;
 	}
 
 	/// <summary>
@@ -960,7 +971,7 @@ public sealed class CWikiPaperWriter
 		{
 			places.Add(P(_w.Counted(group.Count - PlacesALine, "WIKI_PAPER_N_OTHER_PLACES", "other place", "other places")));
 		}
-		CWikiCamp side = Side(group[0].Winners);
+		CWikiCamp side = Camp(group[0].Id, held ? 2 : 1);
 		string who = CWikiWords.Capital(side.Adjective);
 		string[] ways = side.NounOnly
 			? held
@@ -984,11 +995,11 @@ public sealed class CWikiPaperWriter
 				int b = s.Id, victor = _r.Victor(b);
 				string place = _r.Province(_r.Eng(b).Province);
 				var link = new List<CWikiRun> { new(place, new CWikiAddress(EWikiKind.Battle, b.ToString())) };
-				CWikiCamp side = Side(_r.CampCountries(b, victor == 0 ? 1 : victor));
+				CWikiCamp side = Camp(b, victor == 0 ? 1 : victor);
 				string winners = CWikiWords.Capital(side.Adjective);
 				if (CWikiPaperDesk.CityTakenIn(_r, b, out bool liberated))
 				{
-					CWikiCamp freer = Side(s.Winners);
+					CWikiCamp freer = Camp(b, victor == 2 ? 2 : 1);
 					return liberated
 						? CWikiCamp.Runs(_w, freer.NounOnly, "WIKI_PAPER_BRIEF_FREED", "$PLACE$ was liberated by $W$ forces.", "$PLACE$ was liberated by the forces of $W$.",
 							("PLACE", link), ("W", P(freer.Word(freer.NounOnly))))
@@ -997,7 +1008,7 @@ public sealed class CWikiPaperWriter
 				}
 				// The victory graded as the battle's infobox grades it: "The Battle of Kiev ended in a decisive Axis victory."
 				string victory = CWikiBattleGrade.Phrase(_r, b, side);
-				CWikiCamp attackers = Side(_r.CampCountries(b, 1));
+				CWikiCamp attackers = Camp(b, 1);
 				bool nouns = victor == 2 ? CWikiCamp.Nouns(side, attackers) : side.NounOnly;
 				string[] won = nouns ? new[] { "The forces of $W$ won the $B$.", "The $B$ ended in $A$ $RESULT$." } : new[] { "$W$ forces won the $B$.", "The $B$ ended in $A$ $RESULT$." };
 				string[] held = nouns ? new[] { "The forces of $W$ held their ground in the $B$.", "The $B$ ended with the attack by $L$ thrown back." }
@@ -1062,7 +1073,7 @@ public sealed class CWikiPaperWriter
 				CPlaythroughTable sunk = _r.T("ship_sunk");
 				int ship = sunk[s.Rows[0], CWikiRecord.C(sunk, "brigade")];
 				string type = _r.Text(sunk[s.Rows[0], CWikiRecord.C(sunk, "type")]);
-				CWikiCamp lost = Side(s.Losers);
+				CWikiCamp lost = Owners(s);
 				if (s.Rows.Count == 1 && _r.Brigade(ship).Name.Length > 0)
 				{
 					// The type in brackets, as the game names it: a plural one ("Destroyers") would not agree with the verb.

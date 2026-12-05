@@ -38,13 +38,25 @@ public static class CWikiCampName
 	}
 
 	/// <summary>
-	/// Both camps of a battle at an hour (<see cref="Of"/>); where the two come out alike - a civil war's "Chinese" and
-	/// "Chinese" - by their countries' names, which tell them apart.
+	/// A battle's two camps, its attackers' and its defenders', as every page names them - its own, the lists', the main
+	/// page's, the paper's stories and briefs: at its first engagement's start, each against the other (<see cref="Pair"/>).
 	/// </summary>
-	public static (CWikiCamp One, CWikiCamp Other) Pair(CWikiRecord r, List<string> one, List<string> other, long hour)
+	public static (CWikiCamp One, CWikiCamp Other) OfBattle(CWikiRecord r, int battle) =>
+		Pair(r, r.CampCountries(battle, 1), r.CampCountries(battle, 2), r.Eng(battle).Start);
+
+	/// <summary>
+	/// Both camps of a battle at an hour (<see cref="Of"/>), each against the other, so that the two are never named by one
+	/// faction; where the two come out alike - a civil war's "Chinese" and "Chinese" - by their countries' names, which tell
+	/// them apart. <paramref name="wholeOne"/> and <paramref name="wholeOther"/>, where given, are the whole camps of which
+	/// <paramref name="one"/> and <paramref name="other"/> are a part - a map caption's figures being of some of them alone -
+	/// each part named against the whole of the other camp.
+	/// </summary>
+	public static (CWikiCamp One, CWikiCamp Other) Pair(CWikiRecord r, List<string> one, List<string> other, long hour,
+		List<string>? wholeOne = null, List<string>? wholeOther = null)
 	{
-		CWikiCamp a = Of(r, one, hour, other), b = Of(r, other, hour, one);
-		return a.Adjective != b.Adjective ? (a, b) : (Of(r, one, hour, other, r.Country), Of(r, other, hour, one, r.Country));
+		List<string> vsOne = wholeOther ?? other, vsOther = wholeOne ?? one;
+		CWikiCamp a = Of(r, one, hour, vsOne), b = Of(r, other, hour, vsOther);
+		return a.Adjective != b.Adjective ? (a, b) : (Of(r, one, hour, vsOne, r.Country), Of(r, other, hour, vsOther, r.Country));
 	}
 
 	/// <summary>

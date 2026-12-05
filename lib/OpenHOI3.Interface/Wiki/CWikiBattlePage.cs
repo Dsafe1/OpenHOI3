@@ -37,7 +37,7 @@ public static class CWikiBattlePage
 		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"), or by the faction all of
 		// them were in as it began ("Axis"); where both camps are named alike - a civil war's - by their countries' names.
 		// Where a camp is a faction with no adjective, the page's sentences are phrased around the camps' names (`nouns`).
-		(CWikiCamp a, CWikiCamp f) = CWikiCampName.Pair(r, camp1, camp2, first.Start);
+		(CWikiCamp a, CWikiCamp f) = CWikiCampName.OfBattle(r, battle);
 		bool nouns = CWikiCamp.Nouns(a, f);
 		var campOf = camp1.ToDictionary(tag => tag, _ => 1);
 		foreach (string tag in camp2)
