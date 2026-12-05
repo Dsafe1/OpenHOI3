@@ -433,8 +433,9 @@ history: `git show 257ed568:CLAUDE.md`.
   the welcome two centred lines - the counts, then today and the player's country with its flag (`CWikiPage.LeadCentred`);
   a campaign's strength at its start and men in the field counted as its maps count, the land units in its battles'
   provinces and beside them at each month's turn, the strength row dated by that turn - BlackICE's Italian campaign of
-  1942-1949 352,542 | 431,125 men at its start where it read 9,067,697 | 10,033,260 - and its encirclements those of
-  that area - `wiki.md`, sections 2, 4 and 7
+  1942-1949 352,542 | 431,125 men at its start where it read 9,067,697 | 10,033,260, that turn the last at or before
+  its opening, never one after it ended (`CWikiMapMen.Opening`) - and its encirclements those of that area - `wiki.md`,
+  sections 2, 4 and 7
 - The Wiki's bar and a past page's header, 2026-12-05: the bar's buttons as icons, a menu holding *Share*, *New
   article*, *Random article*, *Font size* and *Show explanations* (`CWikiWindow.DrawMenu`, `DrawBarIcon`); "View page
   history" a link at the tabs' right; a past page's "Revision as of 9 March 1938" with its older, latest and newer revisions - those its
@@ -459,21 +460,28 @@ history: `git show 257ed568:CLAUDE.md`.
   heading over it (`CWikiPictureName`); every saving asking where with the system's own save dialog; and the URL
   commands, `wiki://export/<command>?…`, each saving a menu offers asked for by an address typed or followed as a link,
   what is wrong said on the bar with the right choices (`CWikiCommands`, `CWikiWindowCommands`) - not looked at in the
-  client - `wiki.md`, section 5
+  client; the CSV with a byte-order mark, for Excel, and words that begin as a formula does kept words by an
+  apostrophe before them; one save dialog at a time, a saving asked for while one is open refused with a word on
+  the bar; a saving a mod's page asks for made only through the save dialog, never straight into `openhoi_wiki/`; a
+  name with a dot of its own given the type's extension, only an extension the dialog listed kept; and a film with no
+  title saved as `Video`, a key - `wiki.md`, section 5; `video.md`
 - About the Wiki, 2026-12-05: `wiki://special`, the menu's last item, as an encyclopedia's Special:Version - the
   versions and checksums that made it, the mods laid over the install in the order a file is looked for in them, every
   URL command with its parameters and an example to click, and the credit "The Wiki was built by the BlackICE team",
   the forum a web link opened in the system's browser (`CWikiSpecialPage`, `CWikiRun.Url`) - `wiki.md`, section 4
 - A country's page in fewer words, 2026-12-05: its map captioned "Germany on 1 January 1942.", a minister's card with
   his day in office and no count of days, the laws' lead "Between 1 January 1936 and today, Germany has changed its laws
-  four times.", why a country is not ranked behind the "[?]" of *Beside the world*, and its trivia one bulleted list
+  four times." counted over the country's own life (from its forming, to its annexation), why a country is not ranked behind the "[?]" of *Beside the world*, and its trivia one bulleted list
   with no subheadings and no contents line - `wiki.md`, sections 4 and 5a
 - A battle's camps by their faction, 2026-12-05: a camp of one faction named by it - "Axis", or where a faction has no
   adjective a noun, "a decisive victory for the Allies" (`CWikiCampName`, `CWikiCamp`, the `_NOUN` keys) - where any
   three countries had been "German and allied"; the lead saying the infobox's grade; the battle's map's caption and key
   naming the camps the same ("17,958 men of the Allies attacking"); and a campaign's lead saying how it closed, "and the
-  Battle of Vitteaux, a victory for the Axis, closed it on 7 March 1940", or that it is still being fought - `wiki.md`,
-  sections 4 and 5a
+  Battle of Vitteaux, a victory for the Axis, closed it on 7 March 1940", or that it is still being fought; every page
+  and the papers naming the camps by one rule, at the battle's first hour and each against the other
+  (`CWikiCampName.OfBattle`), so two camps of the Axis are never both "Axis"; and the possessive, "the Allies' side",
+  made of the localisation's keys alone (`CWikiWords.Possessive`, `WIKI_POSSESSIVE_S_ENDINGS`) - `wiki.md`, sections
+  4 and 5a
 - The Wiki's consequences in its own words, 2026-12-05: an event's or a decision's effects, told as written, worded by
   the Wiki where the original's words leave a reader guessing (`CScriptWords.Prose`, `CEffectProse`) - a loss by how
   much, "Germany loses 10 in neutrality" for "loses -10"; a country's own figure with it named, "Germany gains 5
@@ -484,7 +492,11 @@ history: `git show 257ed568:CLAUDE.md`.
   after the side its owner fought as, not the defenders' (`CPlaythrough.SideOf`); the Wiki reads every unit's side by
   its owner where the battle's countries put it on one side alone (`CWikiRecord.UnitSide`, `UnitCamp`), so a record
   written before reads right - BlackICE's 1952 battle 96377's Axis order of battle 20 rows, where 24 Soviet attackers
-  had stood at its foot - `playthrough.md`, section 3; `wiki.md`, section 4, *Battle*; `savecheck.md`
+  had stood at its foot; the record keeping each open battle's countries by side itself and in a save
+  (`open_battle_countries`), so a country whose units had all left a battle before a save is still on its side at its
+  end after a load; and each row's side worked out once for the whole table, BlackICE's 1952 warm-up 3,516 ms to
+  3,364 - `playthrough.md`, sections 3 and 5; `savegame.md`, section 26; `wiki.md`, section 4, *Battle*;
+  `savecheck.md`; `performance.md`, section 2
 - The Wiki's decisions, 2026-12-05: the record's `decision` rows tell who took each - the AI, a person, or not known
   where a person's diplomacy is handed to the AI - read from the game as the order runs (`EDecisionTaker`); a page for
   each decision taken with a title in words, the flag of the country that took it in its infobox, its text, what it did

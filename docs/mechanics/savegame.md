@@ -1157,6 +1157,14 @@ Since 2026-12-04 the block is written only where the game's rule to collect stat
 `collect` says - a save from before may hold `collect=no` beside its record. `began_at_load=yes` in it marks a record
 begun at a load of a save that had none.
 
+Since 2026-12-05 the block keeps each open battle's countries by side as the record holds them,
+`open_battle_countries={ 49 1 "GER" 49 1 "ITA" 49 2 "ENG" }` - battle, side (1 the attackers, 2 the defenders),
+country. The original's save keeps no side's countries, and a load makes them again from the units still on each side
+(`CSaveCombats`), so a country whose units had all left a battle before the save
+would be missing from the battle's `battle_country` rows at its end. Read back, the list is set again and only a
+country that joins the side after the load is added to it; a save without the key reads the countries as the load
+makes them (`playthrough.md`, sections 3 and 5).
+
 ## 27. An enhanced save's notes of the player's
 
 **Ours** (`CSaveNotes`; `wiki.md`, section 8). An enhanced game whose player has written notes in the Wiki writes, at
