@@ -274,6 +274,26 @@ public class WikiLineageTests
 	}
 
 	[Fact]
+	public void A_units_side_is_its_owners_for_a_row_apart_from_its_engagements_others_and_for_one_added_later()
+	{
+		// The sides are worked out for the whole table at once, an engagement's rows taken together where they follow one
+		// another: a late row of engagement 3 written after engagement 4's, and one written after the sides were kept.
+		Game g = Poland();
+		g.Land(3, 3, g.Day(70), g.Day(71), 2, (20, "GER", 1, 5, 200), (30, "POL", 2, 4, 100));
+		g.Land(4, 3, g.Day(72), g.Day(73), 1, (30, "POL", 1, 4, 100), (20, "GER", 2, 5, 200));
+		g.Row("battle_unit", g.Day(73), 3, 20, g.Of("GER"), 2, 0, 0, 0, 0, 0, 0);
+		var record = new CWikiRecord(g.State, new CWikiWords(Localise));
+		CPlaythroughTable units = record.T("battle_unit");
+		int battle = CWikiRecord.C(units, "battle"), unit = CWikiRecord.C(units, "unit");
+		List<int> Rows(int engagement) => units.Where(battle, engagement).Where(row => units[row, unit] == 20).ToList();
+		Assert.All(Rows(3), row => Assert.Equal(1, record.UnitSide(units, row)));
+		Assert.All(Rows(4), row => Assert.Equal(2, record.UnitSide(units, row)));
+		g.Row("battle_unit", g.Day(74), 3, 20, g.Of("GER"), 2, 0, 0, 0, 0, 0, 0);
+		Assert.Equal(3, Rows(3).Count);
+		Assert.All(Rows(3), row => Assert.Equal((1, 1), (record.UnitSide(units, row), record.UnitCamp(units, row))));
+	}
+
+	[Fact]
 	public void A_province_has_its_rulers_the_units_seen_there_and_its_worst_day()
 	{
 		CWikiPage page = Poland().Page(EWikiKind.Province, "2");
