@@ -67,6 +67,11 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private void DrawPreview(CWikiAddress address, string text)
 	{
+		if (address.Kind == EWikiKind.Export)
+		{
+			CommandPreview(address);
+			return;
+		}
 		bool known = KeptForPreview(address, out CWikiPage? page) || Failure(address) is not null;
 		if (!known && !CWiki.MadeBeside(address) && !_gameBusy())
 		{

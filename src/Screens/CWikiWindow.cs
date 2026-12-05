@@ -353,6 +353,12 @@ public sealed partial class CWikiWindow : Node
 
 	private void Navigate(CWikiAddress address, bool remember)
 	{
+		// A command is run, not shown (CWikiWindowCommands).
+		if (address.Kind == EWikiKind.Export)
+		{
+			RunCommand(address);
+			return;
+		}
 		CWikiTab tab = Tab;
 		if (remember && !address.Equals(tab.Current))
 		{

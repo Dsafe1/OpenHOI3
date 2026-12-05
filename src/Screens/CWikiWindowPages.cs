@@ -409,7 +409,10 @@ public sealed partial class CWikiWindow
 		_previewWanted = null;
 		// Set again as a note's box is drawn and typed into: one no longer drawn takes no keys.
 		_noteTyping = false;
+		// The save dialogs answered since the last frame: what they saved written, on this thread.
+		_export?.TakeAnswers();
 		Frame();
+		AdvanceCommand();
 		MakeCard();
 		MakeSharedPicture();
 		_video?.Draw();

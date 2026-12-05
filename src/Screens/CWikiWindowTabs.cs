@@ -28,6 +28,12 @@ public sealed partial class CWikiWindow
 	/// <summary>A tab opened after the one shown, at a link; shown at once with <paramref name="front"/>, else left behind it as a browser does.</summary>
 	private void OpenTab(CWikiAddress address, string text, bool front)
 	{
+		// A command has no page to open a tab for: it is run.
+		if (address.Kind == EWikiKind.Export)
+		{
+			RunCommand(address);
+			return;
+		}
 		var tab = new CWikiTab(_nextTab++, address) { Named = text, ScrollWanted = 0 };
 		Load(tab);
 		_tabs.Insert(_active + 1, tab);
