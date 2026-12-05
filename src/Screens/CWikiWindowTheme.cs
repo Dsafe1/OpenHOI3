@@ -8,8 +8,8 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki window's three looks (<see cref="CWikiPalette"/>): <b>Classic</b>, the mod windows' look it was first drawn
-/// in, window and pages alike; and <b>Light</b> and <b>Dark</b>, the window's own controls - the frame and its title, the
+/// The Wiki window's four looks (<see cref="CWikiPalette"/>): <b>Classic</b>, the mod windows' look it was first drawn
+/// in, window and pages alike; and <b>Light</b>, <b>Dark</b> and <b>Army</b>, the window's own controls - the frame and its title, the
 /// bar, the menu and its popups, the tabs, Article and Talk, the scrollbar - as a browser's in Material Design 3's
 /// shapes, made with the library's own colours, measures and draw list, no font, icon or picture of its own, round a page
 /// in an encyclopedia's colours. What is pushed for the controls is popped before the page is begun, and the page's
@@ -25,7 +25,7 @@ public sealed partial class CWikiWindow
 	/// <summary>The look's name, as it is chosen in the menu: for the session to write it down.</summary>
 	public event Action<string>? LookChanged;
 
-	/// <summary>Whether the window's controls are drawn as a browser's (Light and Dark), else as the library's (Classic).</summary>
+	/// <summary>Whether the window's controls are drawn as a browser's (Light, Dark and Army), else as the library's (Classic).</summary>
 	private bool Browser => Look.Browser;
 
 	/// <summary>A look chosen in the menu, taken at the next frame's start, so that what a frame pushed it pops.</summary>
@@ -429,7 +429,7 @@ public sealed partial class CWikiWindow
 		return clicked;
 	}
 
-	/// <summary>The menu's "Theme": Classic, Light or Dark, the one drawn marked; kept in the player's settings.</summary>
+	/// <summary>The menu's "Theme": Classic, Light, Dark or Army, the one drawn marked; kept in the player's settings.</summary>
 	private void DrawThemeMenu()
 	{
 		CWikiWords w = _wiki.Words;
@@ -442,6 +442,7 @@ public sealed partial class CWikiWindow
 			(CWikiPalette.Classic, w.Text("WIKI_THEME_CLASSIC", "Classic")),
 			(CWikiPalette.Light, w.Text("WIKI_THEME_LIGHT", "Light")),
 			(CWikiPalette.Dark, w.Text("WIKI_THEME_DARK", "Dark")),
+			(CWikiPalette.Army, w.Text("WIKI_THEME_ARMY", "Army")),
 		};
 		foreach ((CWikiPalette look, string word) in looks)
 		{

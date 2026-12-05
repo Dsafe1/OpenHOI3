@@ -71,10 +71,10 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 
 	/// <summary>
 	/// The Wiki's looks: <c>classic</c>, the window and its pages in the mod windows' look, as they were first drawn;
-	/// <c>light</c>, a light browser's window round an encyclopedia's light pages; and <c>dark</c>, the same in their dark
-	/// colours, the default.
+	/// <c>light</c>, a light browser's window round an encyclopedia's light pages; <c>dark</c>, the same in their dark
+	/// colours, the default; and <c>army</c>, the same in the mod windows' <c>army_green</c> olives, khaki and amber.
 	/// </summary>
-	public static readonly string[] WikiThemes = { "classic", "light", "dark" };
+	public static readonly string[] WikiThemes = { "classic", "light", "dark", "army" };
 
 	/// <summary>
 	/// The name the dark look was first written under, from 5 December 2026 until it had a light one beside it: read as

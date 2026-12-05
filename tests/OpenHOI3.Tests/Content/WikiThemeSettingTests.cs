@@ -5,8 +5,9 @@ namespace OpenHOI3.Tests.Content;
 
 /// <summary>
 /// The Wiki's look, <c>wiki_theme</c> in <c>openhoi_settings.txt</c> (<c>docs/mechanics/wiki.md</c>, section 5,
-/// <i>Themes</i>): Dark with no file, each of the three looks read and written back, the dark look's first name read as
-/// it unreported, and a look the file cannot hold reported and left at the default.
+/// <i>Themes</i>): Dark with no file, each of the four looks read and written back, the dark look's first name read as
+/// it unreported, and a look the file cannot hold - the mod windows' <c>army_green</c>, whose Wiki look is <c>army</c>,
+/// among them - reported and left at the default.
 /// </summary>
 public class WikiThemeSettingTests
 {
@@ -21,6 +22,7 @@ public class WikiThemeSettingTests
 	[InlineData("classic")]
 	[InlineData("light")]
 	[InlineData("dark")]
+	[InlineData("army")]
 	public void Each_look_is_read_and_written_back_as_it_was(string look)
 	{
 		var warned = new List<string>();

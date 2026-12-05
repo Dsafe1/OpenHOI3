@@ -1939,7 +1939,7 @@ on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
-it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Light, Dark (below, *Themes*); and *Show
+it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Light, Dark, Army (below, *Themes*); and *Show
 explanations*. The menu also held "Government
 and laws as: Gallery | Table" until it was dropped the same day: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
@@ -1953,9 +1953,10 @@ the menu's bars on whole pixels (5 December 2026; until then back, forward and H
 the Wiki's atlas for it). The revision header's ← and → (section 9) are the font's own and read well in running
 text.
 
-**Themes** (5 December 2026). The window and its pages are drawn in one of three looks, chosen in the menu's *Theme*
-(`WIKI_MENU_THEME` "Theme", `WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_LIGHT` "Light", `WIKI_THEME_DARK` "Dark") and
-kept as **`wiki_theme`** in `openhoi_settings.txt` (`classic`, `light` or `dark`; `gameoptions.md`, section 5), written
+**Themes** (5 December 2026). The window and its pages are drawn in one of four looks, chosen in the menu's *Theme*
+(`WIKI_MENU_THEME` "Theme", `WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_LIGHT` "Light", `WIKI_THEME_DARK` "Dark",
+`WIKI_THEME_ARMY` "Army") and kept as **`wiki_theme`** in `openhoi_settings.txt` (`classic`, `light`, `dark` or `army`;
+`gameoptions.md`, section 5), written
 as it is chosen, in any game. **Dark is the default.** Every colour of a look is in one place, `CWikiPalette`; the
 window reads a page's colours from it, never a literal. The look was first written `material`, when Dark's window was
 the only other look and its pages were Classic's: that name is read as `dark`, unreported.
@@ -1964,15 +1965,20 @@ the only other look and its pages were Classic's: that name is read as `dark`, u
   the controls - square buttons, the menu's check mark - and for the page the window's background in that look, its
   text and borders the style's, the Wiki's amber (0.886, 0.635, 0.149) for headings in colour, marks and warnings, links
   (0.60, 0.76, 1), muted words (0.62, 0.64, 0.52), boxes white at 4 per cent under a band of amber at 16, rules and
-  map edges white at the share each asks. Nothing is pushed for it.
-- **Dark** and **Light** draw the window's own controls - the frame and its title, the bar, the menu and its submenus,
+  map edges white at the share each asks. Nothing is pushed for it. So Classic is whatever the mod windows' look is at
+  the time - their `window_theme` (`modwindows.md`, section 6.4) - which is why it is olive and amber where that is
+  `army_green` and the library's blue where it is `dark`: the page's own amber, link blue and olive grey are the same
+  in both, the window round them is not.
+- **Dark**, **Light** and **Army** draw the window's own controls - the frame and its title, the bar, the menu and its submenus,
   the new article's name box, the copied address's toast, the tabs, the page's *Article* and *Talk*, *View page
   history*, the scrollbar, the names found under the address box and the infobox's right-click menu - in Material
   Design 3's shapes, made with the library's own colours, measures and draw list - no font, icon or picture of its own
   (`CWikiWindowTheme`), and the page in an encyclopedia's own colours, pushed inside the page's window (and around a
-  page's preview) and popped before it ends.
+  page's preview) and popped before it ends. Army is Dark's window and page made from the mod windows' `army_green`
+  colours (`CModWindows.ArmyGreen`) - its olive back, panel, frame and border, its khaki text and muted khaki, its
+  amber - fixed in the palette, so that it does not change with the mod windows' own look as Classic does.
 
-The controls' shapes are one for both: the buttons round icons with no box until hovered or pressed, Go among them; the
+The controls' shapes are one for all three: the buttons round icons with no box until hovered or pressed, Go among them; the
 address box a pill with the lens and its hint in the muted colour, Go at its right end, ringed in the accent while it
 is typed into; the menu's button keeps the hover circle while the menu is open; the menus and their submenus rounded 8
 pixels with 6 above and below their items, each item 30 pixels high with 12 at its sides, the dividers 4 from the
@@ -2017,6 +2023,38 @@ Light's address pill is white, not the strip's `#f1f3f4`: on a strip of that gre
 | fields, sliders, boxes to tick (edged a pixel in the borders' colour) | `#101418` | `#ffffff` |
 | a map's place while it is drawn | `#27292d` | `#eaecf0` |
 | a flag's edge | none | `#c8ccd1` |
+
+**Army** (5 December 2026), from `army_green`'s back `#1e2216` (made opaque), panel `#262c1c`, frame `#3a4228`, frame
+under the pointer `#4c5634`, olive `#58643a`, border `#606842` (made solid), text `#e2dec4`, muted `#8c8e70` and amber
+`#e2a226`. Its strip is a step between the panel and the frame, so that the back's pill shows on it. Its page's muted
+words are a lighter khaki-grey than the controls', to read in a box as on the page; its links a muted sky blue, which
+no olive or amber in it is near; its marks amber, with the headings, where Dark's and Light's are the links' blue.
+
+| Army: the controls | |
+| --- | --- |
+| window, title, the tab shown, a switch's knob; menus and popups | `#262c1c` |
+| bar and tab strip, a tab on it | `#303722` |
+| words and icons; muted; disabled | `#e2dec4`; `#8c8e70`; `#62644c` |
+| address pill, the find bar's box and the new article's name box; the pill under the pointer | `#1e2216`; `#222618` |
+| hover; pressed; outline and dividers | `#3a4228`; `#58643a`; `#606842` |
+| accent | `#e2a226` |
+| a menu's shadow | as Dark's |
+
+| Army: the page | |
+| --- | --- |
+| background; fields, sliders, boxes to tick | `#1e2216` |
+| text; muted | `#e2dec4` (11.9:1 on the page); `#a4a688` (6.5:1, 4.2:1 in a box) |
+| links, a "[?]", *Show all* | `#9cc3e6` (8.8:1 on the page, 5.7:1 in a box) |
+| headings in colour, a fold's triangle, the spinner, the law in force, a page of notes' kind | `#e2a226` (7.3:1) |
+| unreadable markup of the notes; a warning | `#f0876e`; `#f08a4b` |
+| infobox, contents, gallery boxes; a table's header; its total row; a map's place while it is drawn; buttons on a page | `#3a4228` |
+| the infobox's title and bands, a gallery box's band (over a `#606842` rule); a button hovered, pressed | `#4c5634`; `#4c5634`, `#58643a` |
+| a front page's box of the cool olive kind (every box but the two below): body; edge and the rule under its band; header band; header words, bold | `#2f3a2c`; `#5a6a52`; `#3f4d3a`; `#e2dec4` |
+| a front page's featured box, a warm olive-brown (*From today's featured battle*, *Did you know…*) | `#3a3420`; `#75663c`; `#52482a`; `#e2dec4` |
+| borders, heading rules, map, legend and card edges | `#606842` |
+| a table's alternate rows | `#58643a` at 30 per cent |
+| tooltips and a page's preview | `#303722` |
+| a flag's edge | none |
 
 **Each role of Classic's kept apart** (5 December 2026). Classic tells a heading from the text by its amber, and a box's
 band from its body by amber at 16 per cent over white at 4; the first Light and Dark drew both in one colour - a front
