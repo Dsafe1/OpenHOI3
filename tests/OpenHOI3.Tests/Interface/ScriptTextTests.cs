@@ -246,4 +246,63 @@ public class ScriptTextTests
 	{
 		Assert.Equal("", Effects("set_country_flag = done"));
 	}
+
+	private static readonly Dictionary<string, string> Original = new()
+	{
+		["ADD_DISSENT_EFFECT"] = "Gain §R$VALUE$§W in dissent§W.\n",
+		["REMOVE_NEUTRALITY_EFFECT"] = "§Y$COUNTRY$§W loses §G$VALUE$§W in neutrality§W.\n",
+		["ADD_THREAT_EFFECT"] = "§Y$COUNTRY$§W gains §R$VALUE$§W threat on §Y$TARGET_COUNTRY$§W.\n",
+		["REMOVE_UNITY_EFFECT"] = "Lose §R$VALUE$§W unity§W.\n",
+		["REMOVE_MONEY_EFFECT"] = "Lose §R$VALUE$§W money§W.\n",
+		["ADD_MANPOWER_EFFECT"] = "Gain §G$VALUE$§W manpower§W.\n",
+		["NEW_CORE_EFFECT"] = "Gain core on §Y$NEW$§W.\n",
+		["sudetenland"] = "Sudetenland",
+	};
+
+	/// <summary>Effects as the Wiki tells them: as written, and in its own words where it has them.</summary>
+	private static string Told(string text, bool prose)
+	{
+		CGameState state = ScriptWorld.State();
+		var words = new CScriptWords(key => Original.GetValueOrDefault(key, key), state, null)
+		{
+			AsWritten = true,
+			Prose = prose ? (key, english) => english : null,
+		};
+		return CEffectText.For(words, ScriptWorld.Effects(text), CEventScope.Start(ScriptWorld.Ger));
+	}
+
+	private const string Munich = "dissent = 5 sudetenland = { add_core = THIS } threat = { who = all value = 8 } neutrality = -10 "
+		+ "national_unity = -1 money = -5 manpower = 2 add_core = 4";
+
+	[Fact]
+	public void The_game_keeps_the_originals_words_a_loss_with_its_minus_and_the_threat_on_all()
+	{
+		Assert.Equal("Gain §R5§W in dissent§W.\nSudetenland: add_core = THIS\n§YGER§W gains §R8§W threat on §YALL§W.\n"
+			+ "§YGER§W loses §G-10§W in neutrality§W.\nLose §R-1§W unity§W.\nLose §R-5§W money§W.\nGain §G§G2.0§W§W manpower§W.\n"
+			+ "Gain core on §Y§YPROV4§W§W.", Told(Munich, prose: false));
+	}
+
+	[Fact]
+	public void The_wiki_names_the_country_tells_a_loss_by_how_much_and_words_a_regions_cores()
+	{
+		Assert.Equal("GER gains 5 dissent.\nSudetenland becomes core territory of GER.\n§YGER§W gains §R8§W threat on §Yevery country§W.\n"
+			+ "§YGER§W loses §G10§W in neutrality§W.\nGER loses 1 national unity.\nGER loses 5 money.\nGER gains 2.0 manpower.\n"
+			+ "GER gains a core on PROV4.", Told(Munich, prose: true));
+	}
+
+	[Fact]
+	public void The_wiki_words_a_regions_provinces_ceded_and_made_cores_naming_the_country_once()
+	{
+		Assert.Equal("Sudetenland passes to POL and becomes its core territory.",
+			Told("sudetenland = { secede_province = POL add_core = POL }", prose: true));
+		Assert.Equal("Sudetenland passes to POL and comes under the control of ITA.",
+			Told("sudetenland = { secede_province = POL change_controller = ITA }", prose: true));
+	}
+
+	[Fact]
+	public void The_wiki_leaves_a_regions_effects_as_written_where_it_has_no_words_for_one()
+	{
+		Assert.Equal("Sudetenland: add_core = FROM", Told("sudetenland = { add_core = FROM }", prose: true));
+		Assert.Equal("Sudetenland: secede_province = POL, money = 5", Told("sudetenland = { secede_province = POL money = 5 }", prose: true));
+	}
 }

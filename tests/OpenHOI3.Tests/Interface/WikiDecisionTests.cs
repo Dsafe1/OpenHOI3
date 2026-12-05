@@ -180,7 +180,7 @@ public class WikiDecisionTests
 		Assert.Equal(new[] { "1 Feb 1936|Germany|A player", "1 May 1936|Poland|The AI", "1 Jan 1937|Germany|The AI" }, Rows(table));
 		// Worded for the first that took it.
 		CWikiBlock effects = Section(page, "Consequences").Blocks.Single(b => b.List is not null);
-		Assert.Equal(new[] { "Gain 10.0 manpower." }, effects.List!.Items.Select(Says));
+		Assert.Equal(new[] { "Germany gains 10.0 manpower." }, effects.List!.Items.Select(Says));
 		Assert.Equal("As worded for Germany on 1 February 1936, the first time.", effects.Note);
 	}
 

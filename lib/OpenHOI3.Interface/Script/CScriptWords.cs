@@ -126,4 +126,17 @@ public sealed class CScriptWords
 
 	/// <summary>The hour of <see cref="Today"/>, for a modifier's "until": the game's hour where none is given.</summary>
 	public int? TodayHour { get; init; }
+
+	/// <summary>
+	/// The Wiki's own phrases, for the lines whose original words leave a reader guessing (<see cref="CEffectProse"/>): a
+	/// key and its English, the localisation's text where it has the key, its places unfilled. Null for every text the game
+	/// shows, which keeps the original's words.
+	/// </summary>
+	public Func<string, string, string>? Prose { get; init; }
+
+	/// <summary>One of <see cref="Prose"/>'s phrases with its places filled.</summary>
+	public string P(string key, string english, params (string Key, string Value)[] values)
+	{
+		return CTextTemplate.Fill(Prose is null ? english : Prose(key, english), values);
+	}
 }

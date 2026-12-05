@@ -561,6 +561,8 @@ public static class CWikiEventPage
 			Today = CWikiRecord.DateOf(hour),
 			TodayHour = (int)(hour % CGameState.HoursPerDay),
 			AsWritten = true,
+			// The Wiki's own words where the original's leave a reader guessing: "Germany loses 10 in neutrality."
+			Prose = (key, english) => r.Words.Text(key, english),
 		};
 		var scope = CEventScope.Start(firing.Country.Length > 0 ? new CCountryTag(firing.Country) : null, firing.Province);
 		string text = CWikiRecord.Clean(CEffectText.For(words, effects, scope));

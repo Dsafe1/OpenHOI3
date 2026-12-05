@@ -253,6 +253,11 @@ public static class CEffectText
 		// province's effect names none.
 		if (words.AsWritten)
 		{
+			// The Wiki's words where it has them for each: "Sudetenland becomes core territory of Germany."
+			if (words.Prose is not null && CEffectProse.Region(words, effect, scope, CConditionText.RegionName(words, named)) is { } prose)
+			{
+				return prose;
+			}
 			return CConditionText.RegionName(words, named) + ": " + string.Join(", ", effect.Children.Select(CEffectScript.Written)) + "\n";
 		}
 		string inner = Base(words, "", effect.Children, scope.With(scope.Country, 0), depth + 1, "");
