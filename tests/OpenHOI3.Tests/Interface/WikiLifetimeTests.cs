@@ -208,8 +208,8 @@ public class WikiLifetimeTests
 
 		CWikiPage poland = Page(state, wiki, "wiki://country/POL");
 		Assert.Equal("Basic Mobilisation", Says(LawTable(poland).Rows.Single().Cells[1]));
-		// Between the record's first day and the page's, told in the past for a country no longer in being.
-		Assert.StartsWith("Between 1 January 1936 and today, Poland changed its laws once. For how its economy's mobilisation stood beside the world's, see ", Says(poland.Sections.Single(s => s.Heading == "Laws").Blocks[0].Paragraph!));
+		// Between the record's first day and its annexation, told in the past for a country no longer in being.
+		Assert.StartsWith("Between 1 January 1936 and 4 October 1939, Poland changed its laws once. For how its economy's mobilisation stood beside the world's, see ", Says(poland.Sections.Single(s => s.Heading == "Laws").Blocks[0].Paragraph!));
 		Assert.DoesNotContain(poland.Sections.Where(s => s.Heading == "History").SelectMany(s => s.Blocks).SelectMany(b => b.Fold?.Blocks ?? new())
 			.SelectMany(b => b.Timeline?.Entries ?? new()), e => Says(e.Runs).Contains("War Economy"));
 
@@ -217,7 +217,8 @@ public class WikiLifetimeTests
 		var row = LawTable(slovakia).Rows.Single();
 		Assert.Equal("War Economy", Says(row.Cells[1]));
 		Assert.Equal("Full Civilian Economy (to 22 Sep 1939)", Says(row.Cells[3]));
-		Assert.StartsWith("Between 1 January 1936 and today, Slovakia has changed its laws once.", Says(slovakia.Sections.Single(s => s.Heading == "Laws").Blocks[0].Paragraph!));
+		// From its forming, not the record's first day.
+		Assert.StartsWith("Between 26 March 1939 and today, Slovakia has changed its laws once.", Says(slovakia.Sections.Single(s => s.Heading == "Laws").Blocks[0].Paragraph!));
 		var history = slovakia.Sections.Single(s => s.Heading == "History").Blocks.SelectMany(b => b.Fold!.Blocks).SelectMany(b => b.Timeline!.Entries).Select(e => Says(e.Runs)).ToList();
 		Assert.DoesNotContain(history, e => e.Contains("Full Civilian Economy") || e.Contains("Jozef Tiso"));
 		Assert.Contains(history, e => e.Contains("Adopted War Economy"));

@@ -1751,9 +1751,12 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   changed more than once, and the whole chain on hover. The oldest first, ties in the files' order. No law or group has a
   picture in the files - `country_politics.gfx` holds only rows' grounds and a button - so the pips are drawn from the
   game's data, not art of ours. The table keeps the whole chain in its cell. The section opens with how often it changed
-  them - every group's adoptions while it stood, together - between the record's first day and the page's: "Between 1
-  January 1936 and today, Germany has changed its laws four times." (5 December 2026; "... in this playthrough" until
-  then), "has not changed its laws" (or "the laws it was formed with") for none, in the past ("changed", "did not
+  them - every group's adoptions while it stood, together - over its own life in the record: from the record's first day,
+  or its forming for one formed in play, to the page's day, or its annexation for one annexed: "Between 1 January 1936
+  and today, Germany has changed its laws four times." (5 December 2026; "... in this playthrough" until then),
+  "Between 26 March 1939 and today, Slovakia has not changed the laws it was formed with.", "Between 1 January 1936 and
+  4 October 1939, Poland changed its laws once." (until 5 December 2026 every country's span ran from the record's
+  first day to the page's, formed or annexed); "has not changed its laws" for none, in the past ("changed", "did not
   change") for a country no longer in being and on a past day's page, which names its day for "today"; then "For how
   its economy's mobilisation stood beside the world's, see Mobilisation race.", the link.
 - **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
