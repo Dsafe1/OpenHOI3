@@ -482,7 +482,7 @@ public sealed class CPlaythrough
 		{
 			_battleLosses[battle] = units = new Dictionary<int, (int Owner, int Side, long Lost)>();
 		}
-		(int Owner, int Side, long Lost) was = units.GetValueOrDefault(lost.Id, (Tag(lost.Owner), battle.Attacker.Units.Contains(lost) ? 1 : 2, 0L));
+		(int Owner, int Side, long Lost) was = units.GetValueOrDefault(lost.Id, (Tag(lost.Owner), SideOf(battle, lost), 0L));
 		units[lost.Id] = (was.Owner, was.Side, was.Lost + strength);
 		if (brigade.Type.Branch == EUnitBranch.Naval)
 		{
@@ -1714,10 +1714,20 @@ public sealed class CPlaythrough
 		}
 		if (!units.TryGetValue(unit.Id, out Dealt was))
 		{
-			was = new Dealt(Tag(unit.Owner), battle.Attacker.Units.Contains(unit) ? 1 : 2, 0, 0, 0, 0);
+			was = new Dealt(Tag(unit.Owner), SideOf(battle, unit), 0, 0, 0, 0);
 		}
 		units[unit.Id] = change(was);
 	}
+
+	/// <summary>
+	/// The side a unit fought on in a battle, 1 the attackers', 2 the defenders': the side it is on, or - one that has left
+	/// it, its fire or its losses of the hour settled after - the side its owner fought as. Taken as the defenders' for any
+	/// unit not on the attackers' list until 2026-12-05, which gave one that left the attackers a second row on the other side.
+	/// </summary>
+	private static int SideOf(CCombat battle, CUnit unit) =>
+		battle.Attacker.Units.Contains(unit) ? 1
+		: battle.Defender.Units.Contains(unit) ? 2
+		: battle.Attacker.Countries.Contains(unit.Owner) && !battle.Defender.Countries.Contains(unit.Owner) ? 1 : 2;
 
 	/// <summary>A ship a unit's fire hit in a battle, told in <c>ship_hit</c> the first time it is in that battle.</summary>
 	private void HitShip(CGameState state, CCombat battle, CUnit attacker, CSubUnit ship)
