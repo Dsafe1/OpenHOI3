@@ -87,7 +87,7 @@ public sealed class CPlaythrough
 		_annexed = Table("annexed", "*$country *$by");
 		_event = Table("event", "*$country event *province");
 		_eventAnswer = Table("event_answer", "*$country event option by");
-		_decision = Table("decision", "*$country $decision");
+		_decision = Table("decision", "*$country $decision by");
 		_frontMonth = Table("front_month", "*$country theatre front *$enemy hot provinces");
 		_frontProvince = Table("front_province", "*$country theatre front *province");
 		Pockets = new CPlaythroughPockets(Table, Tag);
@@ -1053,12 +1053,15 @@ public sealed class CPlaythrough
 		}
 	}
 
-	/// <summary>Told as a decision is taken (<see cref="CGameState.RaiseDecisionTaken"/>).</summary>
-	public void DecisionTaken(CGameState state, Script.CDecision taken, Script.CEventScope scope)
+	/// <summary>
+	/// Told as a decision is taken (<see cref="CGameState.RaiseDecisionTaken"/>), with who took it (<see cref="EDecisionTaker"/>):
+	/// the column <c>by</c>, from 5 December 2026.
+	/// </summary>
+	public void DecisionTaken(CGameState state, Script.CDecision taken, Script.CEventScope scope, EDecisionTaker by)
 	{
 		if (_begun && IsRecording(state))
 		{
-			_decision.Add(state.TotalHours, Tag(scope.Country), Texts.Of(taken.Name));
+			_decision.Add(state.TotalHours, Tag(scope.Country), Texts.Of(taken.Name), (int)by);
 		}
 	}
 

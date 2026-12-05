@@ -33,7 +33,7 @@ public sealed class CExecuteDecisionCommand : CCommand
 			return;
 		}
 		// Its message goes out before its effects run.
-		state.RaiseDecisionTaken(decision, Scope);
+		state.RaiseDecisionTaken(decision, Scope, Taker(state));
 		Scope.ResetToSeed();
 		CEffects.Run(state, decision.Effects, Scope);
 		// The scope's province, where it has one, made again: no other (modifiers.md, section 3).
@@ -45,5 +45,20 @@ public sealed class CExecuteDecisionCommand : CCommand
 		{
 			CCountryModifiers.RebuildOne(state, country);
 		}
+	}
+
+	/// <summary>
+	/// Who took it, for the playthrough record, read from the game as the order runs, which every machine and a replay hold
+	/// alike: the AI for a country nobody plays or a stand-in; a person for a country he plays whose diplomacy he keeps - the
+	/// AI's foreign minister works for a played country only where it is handed over (<see cref="Settings.CAutomation.AiRuns"/>);
+	/// and not known where it is, the minister and the person both able to take one.
+	/// </summary>
+	private Playthrough.EDecisionTaker Taker(CGameState state)
+	{
+		if (Scope.Country is not { } country || !state.Played.Contains(country) || state.StandIns.Contains(country))
+		{
+			return Playthrough.EDecisionTaker.Ai;
+		}
+		return Settings.CAutomation.HandedOver(state, Settings.EAutomation.Diplomacy) ? Playthrough.EDecisionTaker.Unknown : Playthrough.EDecisionTaker.Person;
 	}
 }

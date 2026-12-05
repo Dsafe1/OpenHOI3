@@ -1049,9 +1049,10 @@ public sealed class CGameState
 	/// <summary>Raised as a decision is taken, before its effects, for its message.</summary>
 	public event Action<Script.CDecision, Script.CEventScope>? DecisionTaken;
 
-	internal void RaiseDecisionTaken(Script.CDecision taken, Script.CEventScope scope)
+	/// <summary>With who took it, for the playthrough record (<c>decision</c>'s <c>by</c>).</summary>
+	internal void RaiseDecisionTaken(Script.CDecision taken, Script.CEventScope scope, OpenHOI3.Sim.Playthrough.EDecisionTaker by)
 	{
-		Playthrough.DecisionTaken(this, taken, scope);
+		Playthrough.DecisionTaken(this, taken, scope, by);
 		DecisionTaken?.Invoke(taken, scope);
 	}
 
