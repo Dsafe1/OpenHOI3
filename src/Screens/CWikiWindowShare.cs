@@ -115,7 +115,7 @@ public sealed partial class CWikiWindow
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 		{
 			Tooltip(card
-				? w.Text("WIKI_CARD_COPY_TIP", "A picture of the infobox, the lead's first sentence and the page's address and day, saved beside the Wiki's other saves and put on the clipboard where the system lets the game")
+				? w.Text("WIKI_CARD_COPY_TIP", "A picture of the infobox, the lead's first sentence and the page's address and day, saved where you choose and put on the clipboard where the system lets the game")
 				: w.Text("WIKI_CARD_NONE", "This page has no infobox to make a card of"));
 		}
 		if (ImGui.MenuItem(w.Text("WIKI_CARD_BARE", "Cards without pictures") + "##cardbare", "", _cardsBare))
