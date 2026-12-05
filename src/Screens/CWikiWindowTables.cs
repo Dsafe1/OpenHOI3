@@ -114,34 +114,27 @@ public sealed partial class CWikiWindow
 			(int Column, bool Down) sorted = Tab.Sorted.TryGetValue(sortKey, out var chosen) ? chosen : (-1, false);
 			if (headers)
 			{
-				// The headings drawn here, so that a column of figures has its heading at its right as its figures are, and a
-				// sorted one an arrow; a click sorts by its column, a second the other way.
+				// The headings drawn here, so that a column of figures has its heading at its right as its figures are; each of
+				// a sortable table's has its mark after it (SortMark). A click sorts by its column, a second the other way.
 				ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
 				for (int c = 0; c < columns; c++)
 				{
 					ImGui.TableSetColumnIndex(c);
 					(string header, bool figure) = table.Columns[c];
-					bool arrow = sortable && sorted.Column == c;
-					float labelWide = ImGui.CalcTextSize(header).X + (arrow ? 14 : 0);
+					float textWide = ImGui.CalcTextSize(header).X;
+					float labelWide = textWide + (sortable ? SortMarkRoom : 0);
 					if (figure)
 					{
 						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, ImGui.GetContentRegionAvail().X - labelWide));
 					}
 					Vec2 at = ImGui.GetCursorScreenPos();
+					float right = at.X + ImGui.GetContentRegionAvail().X;
 					ImGui.TableHeader(header + "##h" + c);
-					if (arrow)
+					if (sortable)
 					{
-						float size = ImGui.GetTextLineHeight() * 0.5f;
-						Vec2 a = at + new Vec2(ImGui.CalcTextSize(header).X + 5, ImGui.GetTextLineHeight() * 0.25f);
-						uint ink = ImGui.GetColorU32(ImGuiCol.Text);
-						if (sorted.Down)
-						{
-							ImGui.GetWindowDrawList().AddTriangleFilled(a, a + new Vec2(size, 0), a + new Vec2(size / 2, size), ink);
-						}
-						else
-						{
-							ImGui.GetWindowDrawList().AddTriangleFilled(a + new Vec2(0, size), a + new Vec2(size, size), a + new Vec2(size / 2, 0), ink);
-						}
+						// After the heading, kept inside its cell where the column is narrower than the heading asks.
+						float markAt = Math.Min(at.X + labelWide - SortMarkWide, right - SortMarkWide);
+						SortMark(new Vec2(Math.Max(at.X, markAt), at.Y), sorted.Column != c ? 0 : sorted.Down ? 1 : -1);
 					}
 					if (sortable && ImGui.IsItemClicked())
 					{
@@ -238,6 +231,42 @@ public sealed partial class CWikiWindow
 	/// <summary>A table shown with more rows than this draws only those in sight.</summary>
 	private const int ClipRowsOver = 100;
 
+	/// <summary>A sortable table's mark after a heading: as wide as half the text is high, and the gap before it.</summary>
+	private static float SortMarkWide => ImGui.GetTextLineHeight() * 0.5f;
+
+	private static float SortMarkRoom => SortMarkWide + ImGui.GetTextLineHeight() * 0.3f;
+
+	/// <summary>
+	/// The mark after a sortable table's heading, drawn - the typeface has no glyph for either: a short bar in the muted ink
+	/// where the table is not sorted by the column (━), a solid arrow in the heading's ink where it is, up for ascending
+	/// (🡅, <paramref name="way"/> -1) and down for descending (🡇, 1). <paramref name="at"/> is the line's top left.
+	/// </summary>
+	private void SortMark(Vec2 at, int way)
+	{
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		float high = ImGui.GetTextLineHeight(), wide = SortMarkWide;
+		if (way == 0)
+		{
+			float thick = Math.Max(1, MathF.Round(high * 0.12f)), middle = at.Y + MathF.Round(high * 0.5f);
+			draw.AddRectFilled(new Vec2(at.X, middle - thick / 2), new Vec2(at.X + wide, middle + thick / 2), ImGui.GetColorU32(Muted));
+			return;
+		}
+		// A head as wide as the mark over a shaft two fifths of it, from a sixth of the line to a sixth from its foot.
+		uint ink = ImGui.GetColorU32(ImGuiCol.Text);
+		float top = at.Y + high / 6, foot = at.Y + high * 5 / 6, head = wide * 0.6f, shaft = MathF.Max(1, MathF.Round(wide * 0.4f));
+		float centre = at.X + wide / 2;
+		if (way < 0)
+		{
+			draw.AddTriangleFilled(new Vec2(centre, top), new Vec2(at.X + wide, top + head), new Vec2(at.X, top + head), ink);
+			draw.AddRectFilled(new Vec2(centre - shaft / 2, top + head - 0.5f), new Vec2(centre + shaft / 2, foot), ink);
+		}
+		else
+		{
+			draw.AddTriangleFilled(new Vec2(at.X, foot - head), new Vec2(at.X + wide, foot - head), new Vec2(centre, foot), ink);
+			draw.AddRectFilled(new Vec2(centre - shaft / 2, top), new Vec2(centre + shaft / 2, foot - head + 0.5f), ink);
+		}
+	}
+
 	/// <summary>A row of one line, its padding with it, as a cell's runs end it: a line and its spacing.</summary>
 	private static float RowEstimate => ImGui.GetTextLineHeightWithSpacing() + ImGui.GetStyle().CellPadding.Y * 2;
 
@@ -298,7 +327,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// Every cell's width on one line as <see cref="DrawRuns"/> lays it: a run's words in its own face (bold where it is
 	/// drawn bold), a flag's width where the flag's picture is there - a flag alone with none shows its name - and an
-	/// entry's triangle; a figure as its text. And each column's widest, or its heading's, with a little to spare.
+	/// entry's triangle; a figure as its text. And each column's widest, or its heading's - a sortable table's sort mark with it - with a little to spare.
 	/// </summary>
 	private (float[] Natural, float[][] Cells) MeasureCells(CWikiTable table)
 	{
@@ -319,7 +348,8 @@ public sealed partial class CWikiWindow
 			: Words(r) + (r.Flag is { } tag && HasFlag(tag) ? flag : 0) + (r.Detail is not null ? triangle : 0);
 		float[][] cells = table.Rows.Select(row => table.Columns.Select((c, i) => i >= row.Cells.Count ? 0
 			: c.Figure ? ImGui.CalcTextSize(CellText(row.Cells[i])).X : row.Cells[i].Sum(Run)).ToArray()).ToArray();
-		float[] natural = table.Columns.Select((c, i) => Math.Max(ImGui.CalcTextSize(c.Header).X + (c.Figure ? 12 : 18),
+		float mark = table.Sortable && table.Keys.Count == table.Rows.Count ? SortMarkRoom : 0;
+		float[] natural = table.Columns.Select((c, i) => Math.Max(ImGui.CalcTextSize(c.Header).X + mark + (c.Figure ? 12 : 18),
 			cells.Where((_, r) => !table.Rows[r].Total || c.Figure).Select(row => row[i]).DefaultIfEmpty(0).Max()) + (c.Figure ? 14 : 8)).ToArray();
 		return (natural, cells);
 	}
