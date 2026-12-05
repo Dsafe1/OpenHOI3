@@ -352,7 +352,9 @@ section 10; until 2026-11-29 the decay was not written, as of BlackICE's Ludwig 
 none); with no holder, "???" twice, nothing for what it does, the colour hidden and **the last portrait left**. **A
 row is drawn again only when the post's holder changes**, and its Replace button is worked out then: pressable where
 the post is changeable and some minister of the pool other than the holder is of an ideology the government accepts
-and has a posting for it. Replace hides the cabinet and lists **every minister of the pool the government accepts
+and has a posting for it. **The row words the button itself**, `REPLACE_MINISTER_B`, whatever the file wrote on it
+[exe] - the files write "Replace", which is no key, so until 2026-12-05 a game in any language but English read
+"Replace" there. Replace hides the cabinet and lists **every minister of the pool the government accepts
 who has a posting for the post, in the pool's order, the holder among them**; a choice's SELECT is greyed where the
 post is not changeable, and posts `CChangeMinisterCommand` (section 9) with nothing asked. `cancel` brings the cabinet
 back.

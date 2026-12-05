@@ -52,6 +52,9 @@ public sealed class CMinisterEntry
 			}
 			if (_button is not null)
 			{
+				// The row words its button itself, whatever the file wrote on it: REPLACE_MINISTER_B, as a choice's row
+				// words its own SELECT (politics.md, section 11; reversing/findings/FINDINGS-government.md).
+				_button.SetText(localise("REPLACE_MINISTER_B"));
 				_button.Pressed += () => ReplacePressed?.Invoke(_post);
 				// Only while it cannot be pressed.
 				_button.Tooltip = () => _button.Disabled
