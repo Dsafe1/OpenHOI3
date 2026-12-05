@@ -74,6 +74,39 @@ public class WikiTableCsvTests
 	}
 
 	[Fact]
+	public void The_file_is_utf8_after_a_byte_order_mark()
+	{
+		byte[] bytes = CWikiTableCsv.Bytes("Brašov,–\r\n");
+		Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+		Assert.Equal("Brašov,–\r\n", System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3));
+		Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, CWikiTableCsv.Bytes(""));
+	}
+
+	[Fact]
+	public void Words_that_begin_as_a_formula_does_are_kept_words_and_a_figure_stays_a_figure()
+	{
+		Assert.Equal("\"'=HYPERLINK(\"\"http://x\"\",\"\"3. Panzer\"\")\"", CWikiTableCsv.Escape("=HYPERLINK(\"http://x\",\"3. Panzer\")"));
+		Assert.Equal("'+Panzer", CWikiTableCsv.Escape("+Panzer"));
+		Assert.Equal("'-cmd", CWikiTableCsv.Escape("-cmd"));
+		Assert.Equal("'@SUM(A1)", CWikiTableCsv.Escape("@SUM(A1)"));
+		Assert.Equal("'\tx", CWikiTableCsv.Escape("\tx"));
+		Assert.Equal("\"'\rx\"", CWikiTableCsv.Escape("\rx"));
+		Assert.Equal("'-", CWikiTableCsv.Escape("-"));
+		// Figures as printed are numbers, not words.
+		Assert.Equal("-20", CWikiTableCsv.Escape("-20"));
+		Assert.Equal("\"-1,234\"", CWikiTableCsv.Escape("-1,234"));
+		Assert.Equal("+3.5", CWikiTableCsv.Escape("+3.5"));
+		Assert.Equal("-12%", CWikiTableCsv.Escape("-12%"));
+		Assert.Equal("\"+1,234,567.25\"", CWikiTableCsv.Escape("+1,234,567.25"));
+		// Not a figure: grouped wrongly, or words after.
+		Assert.Equal("\"'-12,34\"", CWikiTableCsv.Escape("-12,34"));
+		Assert.Equal("'+5 (3 days)", CWikiTableCsv.Escape("+5 (3 days)"));
+		// Words beginning otherwise are left alone; the en dash of an empty cell is no minus.
+		Assert.Equal("–", CWikiTableCsv.Escape("–"));
+		Assert.Equal("3. Panzer-Division", CWikiTableCsv.Escape("3. Panzer-Division"));
+	}
+
+	[Fact]
 	public void Each_table_is_named_by_its_subheading_fold_or_section_and_a_shared_name_numbered()
 	{
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, "GER"), "Germany");
