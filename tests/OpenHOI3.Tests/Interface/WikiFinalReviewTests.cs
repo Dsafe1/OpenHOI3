@@ -309,6 +309,6 @@ public class WikiFinalReviewTests
 		var r = new CWikiRecord(state, new CWikiWords(Localise));
 		var battles = r.AllBattles().OrderBy(b => r.Eng(b).Start).ToList();
 		Assert.Equal(new[] { EWikiGrade.None, EWikiGrade.Close }, battles.Select(b => CWikiBattleGrade.Of(r, b)));
-		Assert.Equal("German victory", CWikiBattleGrade.Result(r, battles[0], "German"));
+		Assert.Equal("German victory", CWikiBattleGrade.Result(r, battles[0], new CWikiCamp("German", "Germany", "Germany", false)));
 	}
 }

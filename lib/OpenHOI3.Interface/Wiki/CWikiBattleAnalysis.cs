@@ -41,7 +41,7 @@ public static class CWikiBattleAnalysis
 	}
 
 	/// <summary>Adds the section to a land battle's page, after its aftermath: one line in <see cref="CWikiBattlePage.Build"/>.</summary>
-	public static void Add(CWikiRecord r, CWikiPage page, IReadOnlyList<int> engagements, string adjective1, string adjective2)
+	public static void Add(CWikiRecord r, CWikiPage page, IReadOnlyList<int> engagements, CWikiCamp camp1, CWikiCamp camp2)
 	{
 		if (r.Record.TableNamed("battle_fire") is null || r.T("battle_fire") is not { } fire)
 		{
@@ -115,7 +115,9 @@ public static class CWikiBattleAnalysis
 		{
 			return;
 		}
-		string[] adjectives = { adjective1, adjective2 };
+		// Each camp in a sentence by its adjective, or the sentence phrased around its name; in a heading, a column or a line by its label.
+		CWikiCamp[] sides = { camp1, camp2 };
+		bool nouns = CWikiCamp.Nouns(sides);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_ANALYSIS", "Analysis"));
 		// As of a past day, an engagement still being fought is written only as it ends: the figures are those of the ones over.
 		int stillFought = r.Past ? engagements.Count(n => r.Eng(n).Ongoing) : 0;
@@ -126,10 +128,10 @@ public static class CWikiBattleAnalysis
 				: w.Text("WIKI_NOTE_ANALYSIS_OPEN_MANY", "As of this day, the figures are those of the engagements already over; the $N$ still being fought are not in them.",
 					("N", w.Counted(stillFought, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))) });
 		}
-		Factors(w, section, camps, adjectives);
-		Dice(w, section, camps, adjectives);
-		Tactics(w, section, tactics, adjectives);
-		Course(w, section, dayCounts, adjectives);
+		Factors(w, section, camps, sides, nouns);
+		Dice(w, section, camps, sides, nouns);
+		Tactics(w, section, tactics, sides, nouns);
+		Course(w, section, dayCounts, sides, nouns);
 		page.Sections.Add(section);
 	}
 
@@ -213,7 +215,7 @@ public static class CWikiBattleAnalysis
 	/// <summary>A share of a whole, in whole per cent, rounded to the nearest.</summary>
 	private static long Percent(long part, long whole) => whole == 0 ? 0 : CPlaythroughBattleAnalysis.Round(part * 100, whole);
 
-	private static void Factors(CWikiWords w, CWikiSection section, CCamp[] camps, string[] adjectives)
+	private static void Factors(CWikiWords w, CWikiSection section, CCamp[] camps, CWikiCamp[] sides, bool nouns)
 	{
 		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_ANALYSIS_FACTORS", "Factors"), Hint = w.Text("WIKI_NOTE_FACTORS",
 			"Attack: each unit's shots against the unit it drew, summed over every hour it fired. Defence: the shots each could meet at the better " +
@@ -233,7 +235,7 @@ public static class CWikiBattleAnalysis
 				.Select(pair => (pair.Value.Attack, Words: Told(w, pair.Key, pair.Value.Figure, pair.Value.Hours, c.UnitHours))).ToList();
 			var against = told.Where(t => t.Attack < 0).OrderBy(t => t.Attack).Take(3).Select(t => t.Words).ToList();
 			var helped = told.Where(t => t.Attack > 0).OrderByDescending(t => t.Attack).Take(2).Select(t => t.Words).ToList();
-			sentences.Add(Compose(w, adjectives[i], c, against, helped));
+			sentences.Add(Compose(w, sides[i].Word(nouns), nouns, c, against, helped));
 		}
 		if (sentences.Count > 0)
 		{
@@ -264,7 +266,7 @@ public static class CWikiBattleAnalysis
 			}
 			table.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_FACTOR_FIRED", "Fired, and could meet")), Plain(""), Plain(""),
 				Plain(Whole(c.Fired)), Plain(Whole(c.StandHad)) }, true));
-			section.Blocks.Add(new CWikiBlock { Subheading = adjectives[i], Table = table });
+			section.Blocks.Add(new CWikiBlock { Subheading = sides[i].Label(nouns), Table = table });
 		}
 	}
 
@@ -280,9 +282,10 @@ public static class CWikiBattleAnalysis
 	/// the lack of supplies (−30.1%, in 306 of 780 unit-hours) and the night (−50%, in 346 of 780 unit-hours), and the largest
 	/// additions from experience (+17.2%) and their leaders (+12%, in 538 of 780 unit-hours)."
 	/// </summary>
-	private static string Compose(CWikiWords w, string adjective, CCamp c, List<string> against, List<string> helped)
+	private static string Compose(CWikiWords w, string adjective, bool nouns, CCamp c, List<string> against, List<string> helped)
 	{
-		string fired = w.Text("WIKI_ANALYSIS_FIRED_SHARE", "The $ADJ$ units fired $P$% of the attack they brought.",
+		string fired = CWikiCamp.Text(w, nouns, "WIKI_ANALYSIS_FIRED_SHARE", "The $ADJ$ units fired $P$% of the attack they brought.",
+			"The units of $ADJ$ fired $P$% of the attack they brought.",
 			("ADJ", adjective), ("P", Percent(c.Fired, c.Brought).ToString(CultureInfo.InvariantCulture)));
 		string cuts = w.And(against), gains = w.And(helped);
 		// "The largest cut came from the night (−50%)" where there is one, "cuts" where there are more.
@@ -325,7 +328,7 @@ public static class CWikiBattleAnalysis
 
 	// ---- The dice ------------------------------------------------------------------------------------------------------
 
-	private static void Dice(CWikiWords w, CWikiSection section, CCamp[] camps, string[] adjectives)
+	private static void Dice(CWikiWords w, CWikiSection section, CCamp[] camps, CWikiCamp[] sides, bool nouns)
 	{
 		if (camps.All(c => c.Shots == 0))
 		{
@@ -344,17 +347,20 @@ public static class CWikiBattleAnalysis
 			{
 				continue;
 			}
-			table.Rows.Add((new List<List<CWikiRun>> { Plain(adjectives[i]), Plain(CWikiWords.Figure(c.Shots)), Plain(CWikiWords.Figure(c.Met)),
+			table.Rows.Add((new List<List<CWikiRun>> { Plain(sides[i].Label(nouns)), Plain(CWikiWords.Figure(c.Shots)), Plain(CWikiWords.Figure(c.Met)),
 				Plain(CWikiWords.Figure(c.Beyond)), Plain(CWikiWords.Figure(c.Hits)), Plain(Whole(c.Expected)) }, false));
 			// Hits against the dice's average, in whole per cent of it.
 			long off = c.Expected == 0 ? 0 : CPlaythroughBattleAnalysis.Round((c.Hits * 100 - c.Expected) * 100, c.Expected);
 			sentences.Add(off == 0
-				? w.Text("WIKI_DICE_EVEN", "The $ADJ$ units landed $H$ of their $S$ shots where the dice average $E$, within half a per cent of it.",
-					("ADJ", adjectives[i]), ("H", CWikiWords.Figure(c.Hits)), ("S", CWikiWords.Figure(c.Shots)), ("E", Whole(c.Expected)))
-				: w.Text(off > 0 ? "WIKI_DICE_ABOVE" : "WIKI_DICE_BELOW",
+				? CWikiCamp.Text(w, nouns, "WIKI_DICE_EVEN", "The $ADJ$ units landed $H$ of their $S$ shots where the dice average $E$, within half a per cent of it.",
+					"The units of $ADJ$ landed $H$ of their $S$ shots where the dice average $E$, within half a per cent of it.",
+					("ADJ", sides[i].Word(nouns)), ("H", CWikiWords.Figure(c.Hits)), ("S", CWikiWords.Figure(c.Shots)), ("E", Whole(c.Expected)))
+				: CWikiCamp.Text(w, nouns, off > 0 ? "WIKI_DICE_ABOVE" : "WIKI_DICE_BELOW",
 					off > 0 ? "The $ADJ$ units landed $H$ of their $S$ shots where the dice average $E$, $N$% more."
 						: "The $ADJ$ units landed $H$ of their $S$ shots where the dice average $E$, $N$% fewer.",
-					("ADJ", adjectives[i]), ("H", CWikiWords.Figure(c.Hits)), ("S", CWikiWords.Figure(c.Shots)), ("E", Whole(c.Expected)),
+					off > 0 ? "The units of $ADJ$ landed $H$ of their $S$ shots where the dice average $E$, $N$% more."
+						: "The units of $ADJ$ landed $H$ of their $S$ shots where the dice average $E$, $N$% fewer.",
+					("ADJ", sides[i].Word(nouns)), ("H", CWikiWords.Figure(c.Hits)), ("S", CWikiWords.Figure(c.Shots)), ("E", Whole(c.Expected)),
 					("N", Math.Abs(off).ToString(CultureInfo.InvariantCulture))));
 		}
 		section.Text(Plain(string.Join(" ", sentences)));
@@ -366,7 +372,7 @@ public static class CWikiBattleAnalysis
 
 	// ---- The tactics ---------------------------------------------------------------------------------------------------
 
-	private static void Tactics(CWikiWords w, CWikiSection section, SortedDictionary<(long At, int Engagement), string?[]> tactics, string[] adjectives)
+	private static void Tactics(CWikiWords w, CWikiSection section, SortedDictionary<(long At, int Engagement), string?[]> tactics, CWikiCamp[] sides, bool nouns)
 	{
 		var picks = tactics.Where(pair => pair.Value[0] is not null || pair.Value[1] is not null).ToList();
 		if (picks.Count == 0)
@@ -380,11 +386,12 @@ public static class CWikiBattleAnalysis
 			("N", w.Count(picks.Count)));
 		lead += " " + (Countered(0) + Countered(1) == 0
 			? w.Text("WIKI_TACTICS_NONE_COUNTERED", "Neither side's choice ever countered the other's.")
-			: w.Text("WIKI_TACTICS_COUNTERED", "The $ADJ1$ tactic was countered $N1$ and the $ADJ2$ tactic $N2$; a countered tactic adds nothing to the battle.",
-				("ADJ1", adjectives[0]), ("N1", Times(Countered(0))), ("ADJ2", adjectives[1]), ("N2", Times(Countered(1)))));
+			: CWikiCamp.Text(w, nouns, "WIKI_TACTICS_COUNTERED", "The $ADJ1$ tactic was countered $N1$ and the $ADJ2$ tactic $N2$; a countered tactic adds nothing to the battle.",
+				"The tactic of $ADJ1$ was countered $N1$ and that of $ADJ2$ $N2$; a countered tactic adds nothing to the battle.",
+				("ADJ1", sides[0].Word(nouns)), ("N1", Times(Countered(0))), ("ADJ2", sides[1].Word(nouns)), ("N2", Times(Countered(1)))));
 		section.Text(Plain(lead));
 		var table = new CWikiTable { Fit = true, Cap = 15 };
-		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATE", "Date"), false), (adjectives[0], false), (adjectives[1], false) });
+		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATE", "Date"), false), (sides[0].Label(nouns), false), (sides[1].Label(nouns), false) });
 		foreach (var pair in picks)
 		{
 			string Cell(int camp) => pair.Value[camp] is not { Length: > 0 } name ? "–"
@@ -396,7 +403,7 @@ public static class CWikiBattleAnalysis
 
 	// ---- The course ----------------------------------------------------------------------------------------------------
 
-	private static void Course(CWikiWords w, CWikiSection section, SortedDictionary<int, (long Strength, long Organisation, long Brigades)[]> days, string[] adjectives)
+	private static void Course(CWikiWords w, CWikiSection section, SortedDictionary<int, (long Strength, long Organisation, long Brigades)[]> days, CWikiCamp[] sides, bool nouns)
 	{
 		if (days.Count < 3)
 		{
@@ -406,8 +413,8 @@ public static class CWikiBattleAnalysis
 		var organisation = new CWikiChart { Unit = w.Text("WIKI_CHART_ORGANISATION", "Average organisation") };
 		for (int i = 0; i < 2; i++)
 		{
-			men.Lines.Add((adjectives[i], i));
-			organisation.Lines.Add((adjectives[i], i));
+			men.Lines.Add((sides[i].Label(nouns), i));
+			organisation.Lines.Add((sides[i].Label(nouns), i));
 		}
 		foreach ((int number, var both) in days)
 		{

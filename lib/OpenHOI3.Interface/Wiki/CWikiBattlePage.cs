@@ -36,7 +36,9 @@ public static class CWikiBattlePage
 		List<string> camp1 = r.CampCountries(battle, 1), camp2 = r.CampCountries(battle, 2);
 		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"), or by the faction all of
 		// them were in as it began ("Axis"); where both camps are named alike - a civil war's - by their countries' names.
-		(string a, string f) = CWikiCampName.Pair(r, camp1, camp2, first.Start);
+		// Where a camp is a faction with no adjective, the page's sentences are phrased around the camps' names (`nouns`).
+		(CWikiCamp a, CWikiCamp f) = CWikiCampName.Pair(r, camp1, camp2, first.Start);
+		bool nouns = CWikiCamp.Nouns(a, f);
 		var campOf = camp1.ToDictionary(tag => tag, _ => 1);
 		foreach (string tag in camp2)
 		{
@@ -252,15 +254,18 @@ public static class CWikiBattlePage
 					("WHEN", first.Night == 1 ? w.Text("WIKI_BY_NIGHT", "by night") : w.Text("WIKI_BY_DAY", "by day")), ("SEASON", Season(w, first.Season)),
 					("SKY", SkyPhrase(w, first.Weather)))),
 			land
-				? w.Runs("WIKI_FORCES", "The $A$ attack opened with $N$ troops$UNDER1$; $M$ $B$ troops held the ground$UNDER2$.",
-					("A", Plain(a)), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(1)), ("M", Plain(CWikiWords.Figure(strength2))),
-					("B", Plain(f)), ("UNDER2", Under(2)))
+				? CWikiCamp.Runs(w, nouns, "WIKI_FORCES", "The $A$ attack opened with $N$ troops$UNDER1$; $M$ $B$ troops held the ground$UNDER2$.",
+					"The attack by $A$ opened with $N$ troops$UNDER1$; $M$ troops of $B$ held the ground$UNDER2$.",
+					("A", Plain(a.Word(nouns))), ("N", Plain(CWikiWords.Figure(strength1))), ("UNDER1", Under(1)), ("M", Plain(CWikiWords.Figure(strength2))),
+					("B", Plain(f.Word(nouns))), ("UNDER2", Under(2)))
 					.Concat(most1 > strength1 || most2 > strength2
-						? Plain(w.Text("WIKI_FORCES_MOST", " At the start of a day of fighting, the $A$ troops numbered at most $N$, the $B$ $M$.",
-							("A", a), ("N", CWikiWords.Figure(Math.Max(most1, strength1))), ("B", f), ("M", CWikiWords.Figure(Math.Max(most2, strength2)))))
+						? Plain(CWikiCamp.Text(w, nouns, "WIKI_FORCES_MOST", " At the start of a day of fighting, the $A$ troops numbered at most $N$, the $B$ $M$.",
+							" At the start of a day of fighting, the troops of $A$ numbered at most $N$, those of $B$ $M$.",
+							("A", a.Word(nouns)), ("N", CWikiWords.Figure(Math.Max(most1, strength1))), ("B", f.Word(nouns)), ("M", CWikiWords.Figure(Math.Max(most2, strength2)))))
 						: new()).ToList()
-				: w.Runs("WIKI_FORCES_OTHER", "The $A$ forces opened the fight$UNDER1$; the $B$ forces met it$UNDER2$.",
-					("A", Plain(a)), ("UNDER1", Under(1)), ("B", Plain(f)), ("UNDER2", Under(2)))));
+				: CWikiCamp.Runs(w, nouns, "WIKI_FORCES_OTHER", "The $A$ forces opened the fight$UNDER1$; the $B$ forces met it$UNDER2$.",
+					"The forces of $A$ opened the fight$UNDER1$; those of $B$ met it$UNDER2$.",
+					("A", Plain(a.Word(nouns))), ("UNDER1", Under(1)), ("B", Plain(f.Word(nouns))), ("UNDER2", Under(2)))));
 		page.Sections.Add(background);
 		CWikiOpposingForces.Add(r, page, battle);
 
@@ -367,27 +372,27 @@ public static class CWikiBattlePage
 		{
 			var (e, att, won) = told[group[0]];
 			bool opening = group[0] == 0, many = group.Count > 1;
-			string attacker = att == 1 ? a : f, defender = att == 1 ? f : a;
+			string attacker = (att == 1 ? a : f).Word(nouns), defender = (att == 1 ? f : a).Word(nouns);
 			string verb, result;
 			switch (e.Kind)
 			{
 				case ECombatKind.Land:
-					verb = opening ? w.Text("WIKI_ENG_OPENED", "$ATT$ forces attacked the $DEF$ positions", ("ATT", attacker), ("DEF", defender))
-						: att == 1 ? (they ? w.Text("WIKI_ENG_AGAIN_THEY", "they attacked again") : w.Text("WIKI_ENG_RETURNED", "$ATT$ forces returned to the attack", ("ATT", attacker)))
-						: they ? w.Text("WIKI_ENG_COUNTER_THEY", "they counter-attacked again") : w.Text("WIKI_ENG_COUNTER", "$ATT$ forces counter-attacked", ("ATT", attacker));
+					verb = opening ? CWikiCamp.Text(w, nouns, "WIKI_ENG_OPENED", "$ATT$ forces attacked the $DEF$ positions", "the forces of $ATT$ attacked the positions of $DEF$", ("ATT", attacker), ("DEF", defender))
+						: att == 1 ? (they ? w.Text("WIKI_ENG_AGAIN_THEY", "they attacked again") : CWikiCamp.Text(w, nouns, "WIKI_ENG_RETURNED", "$ATT$ forces returned to the attack", "the forces of $ATT$ returned to the attack", ("ATT", attacker)))
+						: they ? w.Text("WIKI_ENG_COUNTER_THEY", "they counter-attacked again") : CWikiCamp.Text(w, nouns, "WIKI_ENG_COUNTER", "$ATT$ forces counter-attacked", "the forces of $ATT$ counter-attacked", ("ATT", attacker));
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
 						// Won, and no more: an engagement won need not take the ground - the province may stay the defender's.
 						? (opening ? w.Text("WIKI_ENG_CARRIED", "and had the better of it") : w.Text("WIKI_ENG_BROKE", "and prevailed"))
 						: (opening ? w.Text("WIKI_ENG_THROWN", "and were thrown back") : w.Text("WIKI_ENG_BEATEN", "but were beaten off"));
 					break;
 				case ECombatKind.Naval:
-					verb = opening || !they ? w.Text("WIKI_NAV_OPENED", "$ATT$ ships engaged the $DEF$ fleet", ("ATT", attacker), ("DEF", defender))
+					verb = opening || !they ? CWikiCamp.Text(w, nouns, "WIKI_NAV_OPENED", "$ATT$ ships engaged the $DEF$ fleet", "ships of $ATT$ engaged the fleet of $DEF$", ("ATT", attacker), ("DEF", defender))
 						: w.Text("WIKI_ENG_ENGAGED_THEY", "they engaged again");
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
 						? w.Text("WIKI_NAV_WON", "and had the better of it") : w.Text("WIKI_NAV_LOST", "but were driven off");
 					break;
 				case ECombatKind.Air:
-					verb = opening || !they ? w.Text("WIKI_AIR_OPENED", "$ATT$ aircraft engaged $DEF$ aircraft", ("ATT", attacker), ("DEF", defender))
+					verb = opening || !they ? CWikiCamp.Text(w, nouns, "WIKI_AIR_OPENED", "$ATT$ aircraft engaged $DEF$ aircraft", "aircraft of $ATT$ engaged those of $DEF$", ("ATT", attacker), ("DEF", defender))
 						: w.Text("WIKI_ENG_ENGAGED_THEY", "they engaged again");
 					result = won is null ? w.Text("WIKI_ENG_NO_RESULT", "without result") : won.Value
 						? w.Text("WIKI_AIR_WON", "and had the better of it") : w.Text("WIKI_AIR_LOST", "but were beaten off");
@@ -395,9 +400,9 @@ public static class CWikiBattlePage
 				default:
 					verb = !opening && they ? w.Text("WIKI_BOMB_THEY", "they struck again") : e.Kind switch
 					{
-						ECombatKind.GroundBombing => w.Text("WIKI_BOMB_GROUND", "$ATT$ aircraft bombed the installations", ("ATT", attacker)),
-						ECombatKind.NavalBombing => w.Text("WIKI_BOMB_SHIPS", "$ATT$ aircraft attacked $DEF$ shipping", ("ATT", attacker), ("DEF", defender)),
-						_ => w.Text("WIKI_BOMB_TROOPS", "$ATT$ aircraft attacked $DEF$ troops", ("ATT", attacker), ("DEF", defender)),
+						ECombatKind.GroundBombing => CWikiCamp.Text(w, nouns, "WIKI_BOMB_GROUND", "$ATT$ aircraft bombed the installations", "aircraft of $ATT$ bombed the installations", ("ATT", attacker)),
+						ECombatKind.NavalBombing => CWikiCamp.Text(w, nouns, "WIKI_BOMB_SHIPS", "$ATT$ aircraft attacked $DEF$ shipping", "aircraft of $ATT$ attacked the shipping of $DEF$", ("ATT", attacker), ("DEF", defender)),
+						_ => CWikiCamp.Text(w, nouns, "WIKI_BOMB_TROOPS", "$ATT$ aircraft attacked $DEF$ troops", "aircraft of $ATT$ attacked the troops of $DEF$", ("ATT", attacker), ("DEF", defender)),
 					};
 					result = "";
 					break;
@@ -486,20 +491,21 @@ public static class CWikiBattlePage
 		string Figure(long value) => value == 0 ? "–" : CWikiWords.Figure(value);
 		// As of a past day, an engagement still being fought: what it had cost by then is not whole, and is not given.
 		bool Open(int n) => r.Past && r.Eng(n).Ongoing;
+		string LossesOf(CWikiCamp camp) => CWikiCamp.Text(w, nouns, "WIKI_COL_LOSSES_OF", "$ADJ$ losses", "Losses of $ADJ$", ("ADJ", camp.Word(nouns)));
 		if (list.Count > 1)
 		{
 			var engagements = new CWikiSection(w.Text("WIKI_STAT_ENGAGEMENTS", "Engagements"));
 			var table = new CWikiTable();
 			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_ATTACKER", "Attacker"), false),
 				(w.Text("WIKI_COL_VICTOR", "Victor"), false), (w.Text("WIKI_COL_CONDITIONS", "Conditions"), false),
-				(w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", a)), true), (w.Text("WIKI_COL_LOSSES_OF", "$ADJ$ losses", ("ADJ", f)), true) });
+				(LossesOf(a), true), (LossesOf(f), true) });
 			foreach (int n in list)
 			{
 				var e = r.Eng(n);
 				table.Rows.Add((new List<List<CWikiRun>>
 				{
-					Plain(e.Ongoing ? w.OpenSpan(e.Start, cell: true) : w.ShortSpan(e.Start, e.End)), Plain(r.Camp(n, 1) == 1 ? a : f),
-					Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : r.Camp(n, e.Winner) == 1 ? a : f),
+					Plain(e.Ongoing ? w.OpenSpan(e.Start, cell: true) : w.ShortSpan(e.Start, e.End)), Plain((r.Camp(n, 1) == 1 ? a : f).Label(nouns)),
+					Plain(e.Winner == 0 ? (e.Ongoing ? w.Text("WIKI_ONGOING_CAP", "Ongoing") : w.Text("WIKI_INCONCLUSIVE", "Inconclusive")) : (r.Camp(n, e.Winner) == 1 ? a : f).Label(nouns)),
 					Plain(Conditions(w, e)), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 1))), Plain(Open(n) ? "–" : Figure(Measure(new[] { n }, 2))),
 				}, false));
 			}
@@ -513,7 +519,7 @@ public static class CWikiBattlePage
 		}
 		var order = new CWikiSection(w.Text("WIKI_STAT_ORDER", "Order of battle"));
 		bool openUnits = false;
-		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a, camp1), (2, f, camp2) })
+		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a.Label(nouns), camp1), (2, f.Label(nouns), camp2) })
 		{
 			var served = byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw).ToList();
 			if (served.Count == 0)
