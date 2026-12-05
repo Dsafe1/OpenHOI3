@@ -529,7 +529,8 @@ public sealed class CLedgerPages
 	/// Page 22: four pies of land, air and sea. What is used is asked of each unit, by the unit's kind; how many there
 	/// are and what they need of each brigade, by the brigade's. **In the pies of supplies, fuel and need the air's
 	/// figure stands under the navy's name and the navy's under the air's** - the original's, kept
-	/// (<c>statistics.md</c>, *What looks wrong and is built so*).
+	/// (<c>statistics.md</c>, *What looks wrong and is built so*). An enhanced game's fix <c>shown_figures</c> puts each
+	/// under its own name.
 	/// </summary>
 	private CLedgerPage PiesOfAll()
 	{
@@ -554,8 +555,8 @@ public sealed class CLedgerPages
 		string[] names = { _localise("LEDGER_LAND"), _localise("LEDGER_AIR"), _localise("LEDGER_NAVAL") };
 		CColor[] colours = { LandColour, AirColour, NavalColour };
 		string[] counted = { "LEDGER_BRIGADE_TITLE", "AIRWINGS", "LEDGER_SHIP_TITLE" };
-		// The second slice, named for the air, takes the navy's figure, and the third the air's.
-		int[] exchanged = { 0, 2, 1 };
+		// The second slice, named for the air, takes the navy's figure, and the third the air's - but with the fix, its own.
+		int[] exchanged = _state.Rules.Has(Sim.Rules.EFix.ShownFigures) ? new[] { 0, 1, 2 } : new[] { 0, 2, 1 };
 
 		float all = count[0] + count[1] + count[2];
 		var split = new List<CLedgerSlice>();

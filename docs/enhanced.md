@@ -459,6 +459,10 @@ Begun 2026-11-21; as of 2026-11-27.
   - ✅ `shown_figures`: added to it - the division designer's terrain summary counts the ground's own attrition in
     its line, as its attack and defence are; **and taken out of it** - the hundredfold on attrition it had since
     2026-11-25, attrition being a percentage as it stands (`mechanics/builders.md`, section 11). Display only.
+  - ✅ `shown_figures`: added to it, 2026-12-05, by the user's word ("Please add the fix now") - the Statistics' pies
+    of all units write the air units' supplies, fuel and need under Air and the fleets' under Naval, each in its own
+    colour, where the original has the two under each other's names in three of the page's four pies
+    (`mechanics/statistics.md`, section 4). Display only; both arms tested.
   - ✅ `fresh_screens`: added to it - the air map's green and red are made again each midnight and when one of the
     player's intercept or air superiority units changes its base, and a count of battles stops at 127, where 128 hid
     the icon (`mechanics/airmap.md`, oddities 1 and 2). Display only.
@@ -1150,7 +1154,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Interface
 
-- ❌ **The Statistics' pies of all units give the navy's supplies, fuel and need as the air's and the air's as the navy's.** Of the page's four pies the first, of numbers, is right; in the other three the slice named Air and drawn green is the fleets' figure and the one named Naval and drawn blue the air units' - the sums are gathered land, naval, air and written out land, air, naval. `statistics.md`, 4, *What looks wrong and is built so*. *Bug.* Risk: none.
+- ✅ **The Statistics' pies of all units give the navy's supplies, fuel and need as the air's and the air's as the navy's.** **Mended by the fix `shown_figures`, 2026-12-05.** Of the page's four pies the first, of numbers, is right; in the other three the slice named Air and drawn green is the fleets' figure and the one named Naval and drawn blue the air units' - the sums are gathered land, naval, air and written out land, air, naval. `statistics.md`, 4, *What looks wrong and is built so*. *Bug.* Risk: none.
 - ❌ **A convoy's arrow is not made again when its way is.** Finding a way again is not among the changes the map watches, so the arrow keeps to the old way until another convoy is made or taken away, or the mode is chosen again. `convoyarrows.md`, 4, item 1. *Oversight.* Risk: none.
 - ❌ **A convoy the day's look takes away keeps its arrow.** The day's look at each convoy and at the trade convoys removes without marking a change, so the arrow of a gone convoy stays until the next. `convoyarrows.md`, 4, item 2. *Oversight.* Risk: none.
 - ❌ **A convoy's arrow leaves out its first leg.** Its points are given with no lead beyond the ends, so the start harbour only shapes the curve and the band begins a province out. `convoyarrows.md`, 4, item 3. *Bug.* Risk: none.

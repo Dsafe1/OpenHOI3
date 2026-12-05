@@ -41,7 +41,8 @@ public enum EFix
 	/// <summary>
 	/// Figures the original shows wrongly are shown as they are: a fleet's positioning penalty, a share with nothing
 	/// needed, a fleet's hourly regain of organisation at sea, tribute sent to a master, a leader's share at the
-	/// table's last skill, and a terrain's own attrition in the designer's line (<c>docs/enhanced.md</c>,
+	/// table's last skill, a terrain's own attrition in the designer's line, and the air's and the navy's supplies, fuel
+	/// and need each under its own name in the Statistics' pies of all units (<c>docs/enhanced.md</c>,
 	/// <i>Interface</i>). Display only. It wrote attrition times a hundred until 2026-11-27, which was wrong.
 	/// </summary>
 	ShownFigures,

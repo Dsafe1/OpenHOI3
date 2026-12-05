@@ -272,6 +272,56 @@ public class LedgerTests
 			pies[2].Slices.Select(slice => slice.Label));
 	}
 
+	/// <summary>The forces, and a second wing at half strength whose reinforcement costs 100 IC a day; nothing else needs any.</summary>
+	private static (CGameState State, CCountry Germany) WorldWithAWingShort()
+	{
+		(CGameState state, CCountry germany) = WorldWithForces();
+		CSubUnitType bomber = BrigadeType("tactical_bomber", EUnitBranch.Air, 6, supplies: "0", fuel: "0");
+		bomber.Stats.Values.Set(CSubUnitStats.BuildCostIc, CFixedPoint.Parse("100"));
+		bomber.Stats.Values.Set(CSubUnitStats.BuildCostManpower, CFixedPoint.Parse("1"));
+		bomber.Stats.Values.Set(CSubUnitStats.RepairCostMultiplier, CFixedPoint.Parse("1"));
+		AddUnit(state, germany, EUnitKind.Air, bomber, brigades: 1, strength: "5");
+		return (state, germany);
+	}
+
+	[Fact]
+	public void AnEnhancedGamesFixPutsTheAirsAndTheNavysFiguresUnderTheirOwnNames()
+	{
+		(CGameState state, CCountry germany) = WorldWithAWingShort();
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		IReadOnlyList<CLedgerPie> pies = new CLedgerPages(state, germany, key => key).Build(22).Pies!;
+
+		// The wing's 7 supplies and 5 fuel under the air's name, the ships' 3 and 6 under the navy's.
+		Assert.Equal(new[] { "LEDGER_LAND - 8 LE_SUPPLIES", "LEDGER_AIR - 7 LE_SUPPLIES", "LEDGER_NAVAL - 3 LE_SUPPLIES" },
+			pies[1].Slices.Select(slice => slice.Label));
+		Assert.Equal(new[] { 44, 38, 16 }, pies[1].Slices.Select(slice => slice.Percent));
+		Assert.Equal(new[] { "LEDGER_LAND - 6 LE_FUEL", "LEDGER_AIR - 5 LE_FUEL", "LEDGER_NAVAL - 6 LE_FUEL" },
+			pies[2].Slices.Select(slice => slice.Label));
+		// What the short wing needs is the air's, drawn in the air's green.
+		Assert.Equal(new[] { "LEDGER_LAND - 0 IC_MOD_TECH", "LEDGER_AIR - 100 IC_MOD_TECH", "LEDGER_NAVAL - 0 IC_MOD_TECH" },
+			pies[3].Slices.Select(slice => slice.Label));
+		Assert.Equal(new[] { 0, 100, 0 }, pies[3].Slices.Select(slice => slice.Percent));
+		Assert.Equal(new CColor(0f, 1f, 0f), pies[3].Slices[1].Colour);
+		// The first pie was right and is as it was.
+		Assert.Equal("LEDGER_AIR - 2 AIRWINGS", pies[0].Slices[1].Label);
+	}
+
+	[Fact]
+	public void WithoutTheFixAnEnhancedGameAndAFaithfulOneWriteTheWingsNeedUnderTheNavysName()
+	{
+		string[] original = { "LEDGER_LAND - 0 IC_MOD_TECH", "LEDGER_AIR - 0 IC_MOD_TECH", "LEDGER_NAVAL - 100 IC_MOD_TECH" };
+
+		(CGameState faithful, CCountry germany) = WorldWithAWingShort();
+		Assert.Equal(original, new CLedgerPages(faithful, germany, key => key).Build(22).Pies![3].Slices.Select(slice => slice.Label));
+
+		(CGameState without, CCountry other) = WorldWithAWingShort();
+		without.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.ShownFigures }));
+		IReadOnlyList<CLedgerPie> pies = new CLedgerPages(without, other, key => key).Build(22).Pies!;
+		Assert.Equal(original, pies[3].Slices.Select(slice => slice.Label));
+		Assert.Equal(new[] { "LEDGER_LAND - 8 LE_SUPPLIES", "LEDGER_AIR - 3 LE_SUPPLIES", "LEDGER_NAVAL - 7 LE_SUPPLIES" },
+			pies[1].Slices.Select(slice => slice.Label));
+	}
+
 	[Fact]
 	public void APageByTypeHasASliceForEachTypeMetInTheDatabasesOrderInTheOriginalsColours()
 	{
