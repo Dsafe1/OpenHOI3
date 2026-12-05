@@ -108,6 +108,23 @@ public static class CWikiBattleGrade
 	}
 
 	/// <summary>
+	/// The same within a sentence, after its article: "decisive German victory", "Pyrrhic German victory", "German
+	/// victory" - what a lead, the main page, a paper and a namesake's line say a battle ended in, the grade the infobox
+	/// gives.
+	/// </summary>
+	public static string Phrase(CWikiRecord r, int battle, string adjective)
+	{
+		CWikiWords w = r.Words;
+		return Of(r, battle) switch
+		{
+			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID", "Pyrrhic $ADJ$ victory", ("ADJ", adjective)),
+			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID", "decisive $ADJ$ victory", ("ADJ", adjective)),
+			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID", "close $ADJ$ victory", ("ADJ", adjective)),
+			_ => w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", adjective)),
+		};
+	}
+
+	/// <summary>
 	/// The statistics' "Result": the grade and the figures it was read from, a sentence, and the rules behind a "[?]" - on a land
 	/// battle with a victor, over. <paramref name="a"/> and <paramref name="f"/> are the camps' adjectives.
 	/// </summary>

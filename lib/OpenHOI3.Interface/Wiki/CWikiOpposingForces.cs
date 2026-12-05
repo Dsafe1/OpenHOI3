@@ -129,8 +129,9 @@ public static class CWikiOpposingForces
 			}
 			cells.Add(lines.Count > 0 ? lines : Plain("–"));
 		}
-		string Camp(int camp) => w.Side(r.CampCountries(battle, camp).Select(r.Adjective));
-		string a = Camp(1), b = Camp(2);
+		List<string> one = r.CampCountries(battle, 1), other = r.CampCountries(battle, 2);
+		long hour = r.Eng(r.EngagementsOf(battle)[0]).Start;
+		string a = CWikiCampName.Of(r, one, hour, other), b = CWikiCampName.Of(r, other, hour, one);
 		if (a == b)
 		{
 			a = w.And(r.CampCountries(battle, 1).Select(r.Country).Distinct());

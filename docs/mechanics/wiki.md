@@ -474,8 +474,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   the runs and leaves room for a country's flag (`CWikiWindowGallery.LayCentred`); the saved page writes it
   `style="text-align:center"`; the SaveCheck tool writes the two lines as before. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - its result worded
-  as the battle's own infobox words it ("a Pyrrhic Slovak and German victory": the winning camp's adjectives each once,
-  and its grade), ending in a link to its article; did you know, a list of at most five - the largest pocket, the longest battle, the commander and the unit
+  as the battle's own infobox words it ("a Pyrrhic Axis victory": the winning camp as the battle names it, and its
+  grade), ending in a link to its article; did you know, a list of at most five - the largest pocket, the longest battle, the commander and the unit
   in most engagements, the division that marched furthest, the deadliest convoy raider - each only where its figure is
   above two and no other shares it, and none of the featured battle or its place again; every war, the latest first, a
   narrow table of its name and its years muted ("1939 – present", "since the start" for one fought as the record
@@ -715,8 +715,16 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   did), victory points, weather in sentence case, the
   temperature at the first attack and its range over the engagements - then belligerents, commanders, strength on land
   (below), losses, and its campaign's battles about it (two before, two after) with this one bold and a link to them all. Each
-  camp is named by its countries' adjectives, each once; where both camps' are the same - a civil war's, "Chinese" and
-  "Chinese" - by their countries' names. Background (the ground, the weather of the first attack or clash, the forces -
+  camp is named by one word (`CWikiCampName`): a country alone by its adjective ("German"); several, every one of them in
+  one faction as the battle began - by the record's faction changes, as a war's sides are named (`CWikiWarSide.FactionAt`;
+  for a country the record never saw change, the game's faction now) - by that faction, its `_ADJ` where the game's
+  localisation has one, else its name ("Axis"), unless a country of the other camp was in it too; else by the countries'
+  adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (5 December 2026:
+  until then any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').
+  Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. The lead says the
+  victory with the infobox's grade, lower-cased within the sentence where it is not Pyrrhic: "It ended in a decisive
+  Axis victory." (`CWikiBattleGrade.Phrase`), as do the main page's featured battle, a paper's brief and a namesake's
+  line on a disambiguation page. A paper names a side so at its issue's last hour. Background (the ground, the weather of the first attack or clash, the forces -
   each side's "under" its commander in the first engagement, none named where it had none, not the one who led most);
   the battle told in words - soldiers attack positions, ships engage fleets, aircraft engage aircraft or attack troops,
   shipping, installations - the side that attacked before "they", and a run of engagements in which the same side

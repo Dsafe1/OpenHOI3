@@ -90,8 +90,11 @@ public sealed class CWikiPaperWriter
 	/// <summary>A country's capital at a story's hour, for its dateline: none where it had none, or the record does not know it.</summary>
 	private string CapitalOf(string tag, long hour) => CWikiCapitals.At(_r, tag, hour) is > 0 and int capital ? _r.Province(capital) : "";
 
-	/// <summary>A side named by its countries' adjectives, each once: "German", "German and Slovak", "German and allied".</summary>
-	private string Adjectives(IEnumerable<string> tags) => _w.Side(tags.Select(_r.Adjective));
+	/// <summary>
+	/// A side named as a battle's page names a camp (<see cref="CWikiCampName"/>): "German", "German and Slovak", "Axis"
+	/// where every country of it was in that faction as the issue closed, "German and allied".
+	/// </summary>
+	private string Adjectives(IEnumerable<string> tags) => CWikiCampName.Of(_r, tags, _issue.To - 1);
 
 	/// <summary>The first country's adjective alone, as a headline has room for.</summary>
 	private string Lead(IEnumerable<string> tags) => tags.Select(_r.Adjective).FirstOrDefault(a => a.Length > 0) ?? "";
@@ -935,13 +938,15 @@ public sealed class CWikiPaperWriter
 						: _w.Runs("WIKI_PAPER_BRIEF_FALL", "$PLACE$ fell to $W$ forces.", ("PLACE", link), ("W", P(Adjectives(s.Winners))));
 				}
 				string adjective = Adjectives(_r.CampCountries(b, victor == 0 ? 1 : victor));
-				string[] won = { "$W$ forces won the $B$.", "The $B$ ended in $A$ $ADJ$ victory." };
+				// The victory graded as the battle's infobox grades it: "The Battle of Kiev ended in a decisive Axis victory."
+				string victory = CWikiBattleGrade.Phrase(_r, b, adjective);
+				string[] won = { "$W$ forces won the $B$.", "The $B$ ended in $A$ $RESULT$." };
 				string[] held = { "$W$ forces held their ground in the $B$.", "The $B$ ended with the $L$ attack thrown back." };
 				return victor switch
 				{
 					0 => _w.Runs("WIKI_PAPER_BRIEF_DRAWN", "The $B$ ended without a decision.", ("B", Battle(_r, b))),
 					2 => Say("BRIEF_HELD", held, Pick("BRIEF_HELD", held.Length, b), ("W", P(winners)), ("B", Battle(_r, b)), ("L", P(Adjectives(_r.CampCountries(b, 1))))),
-					_ => Capitalised(Say("BRIEF_WON", won, Pick("BRIEF_WON", won.Length, b), ("W", P(winners)), ("B", Battle(_r, b)), ("A", P(_w.A(adjective))), ("ADJ", P(adjective)))),
+					_ => Capitalised(Say("BRIEF_WON", won, Pick("BRIEF_WON", won.Length, b), ("W", P(winners)), ("B", Battle(_r, b)), ("A", P(_w.A(victory))), ("ADJ", P(adjective)), ("RESULT", P(victory)))),
 				};
 			}
 			case EWikiPaperStory.PocketFormed:
