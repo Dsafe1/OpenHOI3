@@ -2575,7 +2575,9 @@ number that is none, a day that is none, a missing `page=`, both or neither of `
 made, "This page has no table 4. Its tables: 1 War, 2 Losses, 3 1941." (charts and maps likewise), a column the table
 lacks with its columns, a step past a map's steps, a card on a page with no infobox, squares off a war's page. A page
 that is not there says so as the tab would. A command whose page is not shown within thirty seconds, or whose part is
-not drawn within ten, is given up and said. Words are `WIKI_CMD_...` keys; each command's and parameter's meaning is
+not drawn within ten, is given up and said - the first telling the player to pause the game, for at the top speed hours
+run back to back and a command waits for a moment none runs. A table with no rows, which the window does not draw, is
+no table here: not counted for `n`, nor numbered for a file's "table 3" (`CWikiTable.Drawn`). Words are `WIKI_CMD_...` keys; each command's and parameter's meaning is
 its `WIKI_CMD_<COMMAND>` and `WIKI_CMD_<COMMAND>_<PARAMETER>`. Not looked at in the client on 5 December 2026.
 
 **A table as CSV** (2026-12-05). A right click anywhere on a table - on a link in it too, which has no right click of its
@@ -2596,7 +2598,8 @@ the page, a caption two tables share given each one's place, "Battles (2)". A ga
 frame, a row's, a slider's or a switch's at the step shown - opens *Share* ▸ *as PNG*, which paints it off the screen as
 a card is (below), at twice the normal text size and in the window's look and page colour: a chart alone; a map with its
 caption and legend under it (a slider's caption, over it on the page, goes under it too), drawn anew at that size by the
-renderer, so it waits while hours run and is given up after ten seconds (`WIKI_PICTURE_MAP_WAITS`). An infobox's map has
+renderer, so it waits while hours run and is given up after ten seconds of real time (`WIKI_PICTURE_MAP_WAITS`; until
+5 December 2026 600 frames, whatever they took). An infobox's map has
 no such menu: a right click there offers the card. Saved into the same folder, named after the page as above, then the
 heading it stands under - the nearest subheading, a fold's label, else its section's; "chart" or "map" under none - and
 the step or the frame's place where there are several: `Germany 1940-05-10 country-GER - Territory 2.png`
@@ -2633,7 +2636,7 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
     is not drawn again under it). The renderer draws a picture only while no hours run and one a frame, so a card with a
     map is tried again each frame until its picture has been drawn and has stood two frames - the viewport it is drawn
     into renders on the frame after - and only then painted (`CWikiCardPainter.Paint` answering null meanwhile). Where it
-    is not drawn within three seconds - no map to draw it from, or hours run all the while - the card is painted without
+    is not drawn within three seconds of real time - no map to draw it from, or hours run all the while - the card is painted without
     it, as one without pictures is.
   - *It reads nothing of the game*: the page's model and the pictures the window draws, so it may be made while hours
     run, as a saved web page may.

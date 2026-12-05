@@ -36,7 +36,10 @@ public sealed partial class CWikiWindow
 	private bool _pictureMenuWanted;
 	private (SharedPicture Picture, string Stem, bool ByMod)? _pictureWanted;
 
-	/// <summary>The picture being waited for, the frame it was first tried on, and the frame its map was first seen drawn.</summary>
+	/// <summary>
+	/// The picture being waited for, the real time it was first tried at (<see cref="Time.GetTicksMsec"/>), and the frame its
+	/// map was first seen drawn.
+	/// </summary>
 	private SharedPicture? _pictureAsked;
 	private ulong _pictureSince;
 	private ulong? _pictureMapSince;
@@ -47,8 +50,11 @@ public sealed partial class CWikiWindow
 	/// <summary>The room round a picture, in the window's units.</summary>
 	private const float PicturePad = 8;
 
-	/// <summary>How long a map's picture waits for its map to be drawn - not while hours run - before it is given up: ten seconds.</summary>
-	private const ulong PictureMapWaitFrames = 600;
+	/// <summary>
+	/// How long a map's picture waits for its map to be drawn - not while hours run - before it is given up: ten seconds of
+	/// real time, whatever the frame rate (until 5 December 2026 600 frames, four seconds at 144 a second and twenty at 30).
+	/// </summary>
+	private const ulong PictureMapWaitMs = 10_000;
 
 	/// <summary>Whether the map just drawn - not an infobox's, nor one on a card being painted - was right-clicked: it is offered as a picture.</summary>
 	private bool MapClicked() => !_carding && ImGui.IsItemClicked(ImGuiMouseButton.Right);
@@ -187,7 +193,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The chart or the map asked for, painted once the window's frame is done, in a context of the painter's own, in the
 	/// window's look: the page's model alone, and a map's picture drawn by the renderer - which draws none while hours run, so
-	/// a map waits for them to stop, and is given up after <see cref="PictureMapWaitFrames"/>.
+	/// a map waits for them to stop, and is given up after <see cref="PictureMapWaitMs"/>.
 	/// </summary>
 	private void MakeSharedPicture()
 	{
@@ -200,7 +206,7 @@ public sealed partial class CWikiWindow
 		if (!ReferenceEquals(_pictureAsked, picture))
 		{
 			_pictureAsked = picture;
-			_pictureSince = now;
+			_pictureSince = Time.GetTicksMsec();
 			_pictureMapSince = null;
 			_pictureTexture = null;
 		}
@@ -248,7 +254,7 @@ public sealed partial class CWikiWindow
 			});
 		if (painting is null)
 		{
-			if (now - _pictureSince > PictureMapWaitFrames)
+			if (Time.GetTicksMsec() - _pictureSince > PictureMapWaitMs)
 			{
 				_pictureWanted = null;
 				_pictureAsked = null;

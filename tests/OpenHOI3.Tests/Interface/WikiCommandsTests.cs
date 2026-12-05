@@ -104,14 +104,24 @@ public class WikiCommandsTests
 		{
 			table.Columns.Add((header, false));
 		}
+		table.Rows.Add((headers.Select(h => new List<CWikiRun> { CWikiRun.Plain(h) }).ToList(), false));
+		if (sortable)
+		{
+			table.Keys.Add(headers.Select(h => (System.IComparable)h).ToArray());
+		}
 		return table;
 	}
 
-	/// <summary>A page of two sections: tables, a gallery, charts, a fold holding a table and a chart, maps of each kind.</summary>
+	/// <summary>
+	/// A page of two sections: tables, a gallery, a table with no rows (not drawn, so not counted), charts, a fold holding a
+	/// table and a chart, maps of each kind.
+	/// </summary>
 	private static (CWikiPage Page, CWikiTable[] Tables, CWikiChart[] Charts, object[] Maps, CWikiFold Fold) Page()
 	{
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, "GER"), "Germany");
 		CWikiTable battles = Table(true, "Battle", "Date"), losses = Table(false, "Year"), folded = Table(true, "Man"), gallery = Table(true, "Face");
+		CWikiTable silent = Table(true, "Nobody");
+		silent.Rows.Clear();
 		var drawn = new CWikiChart();
 		drawn.Points.Add((1, new long[] { 1 }));
 		drawn.Points.Add((2, new long[] { 2 }));
@@ -130,6 +140,7 @@ public class WikiCommandsTests
 		fold.Blocks.Add(new CWikiBlock { Chart = inFold });
 		var war = new CWikiSection("War");
 		war.Blocks.Add(new CWikiBlock { Table = battles });
+		war.Blocks.Add(new CWikiBlock { Table = silent });
 		war.Blocks.Add(new CWikiBlock { Table = gallery });
 		war.Blocks.Add(new CWikiBlock { Chart = empty });
 		war.Blocks.Add(new CWikiBlock { Subheading = "Losses", Table = losses, Chart = drawn });
