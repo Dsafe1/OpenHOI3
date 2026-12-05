@@ -29,16 +29,21 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private readonly Random _random = new();
 
-	/// <summary>Whether "Random article" was pressed while the game was held: its page is drawn once it is not.</summary>
+	/// <summary>Whether "Random article" was chosen while the game was held: its page is drawn once it is not.</summary>
 	private bool _randomOwed;
 
-	/// <summary>"Random article" in the bar: a random article opened, now or on the first frame the game is free.</summary>
-	private void DrawRandom()
+	/// <summary>"Random article" in the bar's menu, after "New article": chosen, a random article is opened (<see cref="OpenRandom"/>).</summary>
+	private void DrawRandomItem()
 	{
-		if (ImGui.Button(_wiki.Words.Text("WIKI_BAR_RANDOM", "Random article") + "##random"))
+		if (ImGui.Selectable(_wiki.Words.Text("WIKI_BAR_RANDOM", "Random article") + "##random"))
 		{
 			_randomOwed = true;
 		}
+	}
+
+	/// <summary>"Random article", chosen in the bar's menu: a random article opened, now or on the first frame the game is free.</summary>
+	private void OpenRandom()
+	{
 		if (_randomOwed && !_gameBusy())
 		{
 			_randomOwed = false;

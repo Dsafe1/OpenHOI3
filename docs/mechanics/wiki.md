@@ -1503,10 +1503,10 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   his battles of a kind `gainable_traits.txt` earns it in. Where exactly one such battle had an engagement begun by then
   and not yet ended, the trait's page and the leader's career say "in the Battle of X"; else only the date.
 
-**Random article** (the bar, `CWiki.RandomArticle`, `CWikiRandom`): a page drawn on the window's own generator
+**Random article** (the bar's menu, `CWiki.RandomArticle`, `CWikiRandom`): a page drawn on the window's own generator
 (`System.Random`, seeded by the runtime), never the game's, from the search's index: a war, campaign, battle, unit that
 held something, ship, encirclement, country, event or politician, a commander who fought a battle, a province a battle
-was fought at - never a list, category, index or search. Pressed while hours run, it opens once they are collected.
+was fought at - never a list, category, index or search. Chosen while hours run, it opens once they are collected.
 
 **A unit that never held anything** - no brigade, ship or air group made in it or moved into it
 (`CWikiRecord.HeldAny`) - is neither drawn nor found by the search (4 December 2026), as the lists of units, a day's and
@@ -1866,15 +1866,16 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back (`<`), forward (`>`), Refresh (a drawn clockwise arrow), Home (`⌂`, U+2302, the main page), Random article,
-the address box with a drawn lens at its left, Go (a drawn right arrow; Enter does the same) and, at its right, the menu
+bar - back (`<`), forward (`>`), Refresh (a drawn clockwise arrow), Home (`⌂`, U+2302, the main page), the
+address box with a drawn lens at its left, Go (a drawn right arrow; Enter does the same) and, at its right, the menu
 (`☰`, drawn as three bars) - over the tabs, the find bar and the page. Home, Go, Refresh and the menu say what they do
 on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "Menu").
 
 **The menu** (`CWikiWindow.DrawMenu`, 5 December 2026), opening under its button with their right edges matching:
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
-in a popup at the bar (section 8); *Font size* ▸ - Small, Normal, Large; *Show explanations*; and "Government and laws
+in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
+it in its main menu; *Font size* ▸ - Small, Normal, Large; *Show explanations*; and "Government and laws
 as: Gallery | Table". New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
 size and the two switches, and a Save menu.
