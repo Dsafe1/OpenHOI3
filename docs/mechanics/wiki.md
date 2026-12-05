@@ -671,8 +671,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
   battle still being fought with them - foremost commanders, strength at its start, losses (a battle still being
   fought, what it has cost so far). The lead: between whom ("on one side ... on the other" for a coalition), of which
-  war, how many battles, who opened it with which. Its **course**: where and when it opened, its bloodiest battle, each
-  side's battles won, its last battle's end or that it is still being fought; its major battles and encirclements as
+  war, how many battles, who opened it with which, and how it closed - the battle that ended last, its victor and grade
+  as its own page words them, and the day ("and the Battle of Vitteaux, a victory for the Axis, closed it on 7 March
+  1940"; nothing more for a campaign of one battle), or "and it is still being fought" (5 December 2026). Its
+  **course**: where and when it opened, its bloodiest battle, each side's battles won; its major battles and encirclements as
   the war's - a pocket formed in the month after its last battle is its, "soon after the campaign's last battle"; each
   country's losses a side at a time, as the war's; statistics - the men each side fielded about its battles month by
   month (*Men in the field*, section 2), each country while it was in the war (a chart), its five bloodiest battles on

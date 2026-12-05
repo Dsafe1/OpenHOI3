@@ -185,4 +185,38 @@ public class WikiWarTests
 		Assert.Contains("Germany won one of its battles and Poland none.", Body(campaign.Sections.Single(s => s.Heading == "Course")));
 		Assert.Contains(campaign.Infobox, row => row.Label == "Battles" && row.Value![0].Link == new CWikiAddress(EWikiKind.Battles, "campaign-1"));
 	}
+
+	[Fact]
+	public void A_campaigns_lead_says_how_it_closed_or_that_it_is_still_being_fought()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		// A second battle at Mlawa after the first's lull: a German attack beaten off, Germany losing four times Poland's men.
+		state.SetClock(state.TotalHours + 24);
+		CUnit german = state.Country(Ger)!.Units[0], polish = state.Country(Pol)!.Units[0];
+		var battle = new CCombat(1, ECombatKind.Land);
+		battle.Attacker.Add(german);
+		battle.Defender.Add(polish);
+		state.Combats.Add(battle);
+		CStrengthTrace.Lost(state, german.SubUnits[0], 2_000, ELossCause.Combat, battle);
+		CStrengthTrace.Lost(state, polish.SubUnits[0], 500, ELossCause.Combat, battle);
+		state.SetClock(state.TotalHours + 12);
+		battle.IsConcluded = true;
+		battle.AttackerLost = true;
+		state.Playthrough.BattleEnded(state, battle);
+		state.Combats.Remove(battle);
+
+		// In its lull it may go on.
+		string going = Says(wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!.Lead);
+		Assert.Contains("So far it has seen two battles; Germany opened it with the First Battle of Mlawa, and it is still being fought.", going);
+
+		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
+		CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
+		Assert.Equal("The Polish campaign was fought 1–18 September 1939, between Germany and Poland, part of the Fall Weiss. It comprised two battles; "
+			+ "Germany opened it with the First Battle of Mlawa, and the Second Battle of Mlawa, a decisive Polish victory, closed it on 18 September 1939.",
+			Says(campaign.Lead));
+		// The course does not say it again.
+		string course = Body(campaign.Sections.Single(s => s.Heading == "Course"));
+		Assert.DoesNotContain("last battle", course);
+		Assert.DoesNotContain("still being fought", course);
+	}
 }
