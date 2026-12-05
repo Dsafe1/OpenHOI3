@@ -17,8 +17,9 @@ namespace OpenHOI3;
 /// end, with the recording <c>--replay=</c> plays or <c>--record=</c> writes. Made on the loading screen's thread: nothing in
 /// it touches the engine (<c>docs/mechanics/loadingscreen.md</c>).
 /// </summary>
+/// <param name="WikiTabs">The Wiki window's tabs the save <c>--load=</c> names kept, where it kept any.</param>
 public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Localisation, CAiScripts AiScripts,
-	CReplayFile? ReplayFile)
+	CReplayFile? ReplayFile, Content.Saves.CSavedWikiTabs? WikiTabs = null)
 {
 	/// <summary>The country played where a developer switch starts a game and none says which.</summary>
 	public const string DefaultPlayer = "GER";
@@ -61,13 +62,15 @@ public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Loc
 			seed = CSession.NewGameSeed();
 		}
 		CGameState state;
+		Content.Saves.CSavedWikiTabs? wikiTabs = null;
 		// --load= a save of the original's: the game it holds, as far as the loader reads it (docs/mechanics/savegame.md),
 		// played by --country= or else by the country the save was played by.
 		if (CSession.Argument("--load=") is { } loadFrom)
 		{
 			CCountryTag? loadAs = CSession.PlayerArgument() is { } tag ? new CCountryTag(tag) : null;
-			(state, Content.Saves.CSaveReport _) = Content.Saves.CSaveLoader.Load(directories, map, localisation, countries,
+			(state, Content.Saves.CSaveReport report) = Content.Saves.CSaveLoader.Load(directories, map, localisation, countries,
 				loadFrom, loadAs, aiScripts);
+			wikiTabs = report.WikiTabs;
 			played = state.Played.ToList();
 			GD.Print($"--load: {loadFrom}, {string.Join(", ", played)} played.");
 		}
@@ -97,6 +100,6 @@ public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Loc
 			state.Replay = CReplay.Recording(replayFile.Write);
 			GD.Print($"Recording to {recordTo}, {(played.Count > 0 ? played[0].Value : "")} playing.");
 		}
-		return new CSwitchedGame(state, map, localisation, aiScripts, replayFile);
+		return new CSwitchedGame(state, map, localisation, aiScripts, replayFile, wikiTabs);
 	}
 }

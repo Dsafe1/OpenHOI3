@@ -87,9 +87,9 @@ public static class CSaveNotes
 		}
 	}
 
-	private static string Letters(string text) => Mark + CSaveStatistics.Letters(Encoding.UTF8.GetBytes(text));
+	internal static string Letters(string text) => Mark + CSaveStatistics.Letters(Encoding.UTF8.GetBytes(text));
 
-	private static string? Text(string word)
+	internal static string? Text(string word)
 	{
 		if (word.Length == 0 || word[0] != Mark)
 		{

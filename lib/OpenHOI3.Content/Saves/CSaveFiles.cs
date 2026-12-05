@@ -109,9 +109,10 @@ public static class CSaveFiles
 
 	/// <summary>
 	/// The game written to the file, truncating one there, in the original's text and bytes - Windows-1252, which the
-	/// readers hold as Latin-1. The folder is made where it is missing.
+	/// readers hold as Latin-1. The folder is made where it is missing. The Wiki window's tabs go with it where the client
+	/// gives them (<see cref="CSaveWikiTabs"/>).
 	/// </summary>
-	public static void Write(CGameState state, Func<string, string> localise, string path)
+	public static void Write(CGameState state, Func<string, string> localise, string path, CSavedWikiTabs? wikiTabs = null)
 	{
 		// Off Windows a file may be named with what Windows refuses - ':', '?' and the rest - and a save so named would not
 		// open on a Windows machine, nor travel in a replay's archive. Refused as Windows refuses it, with the error its
@@ -120,7 +121,7 @@ public static class CSaveFiles
 		{
 			throw new IOException($"'{Path.GetFileName(path)}' holds a character Windows does not take in a file name");
 		}
-		string text = CSaveWriter.Write(state, localise);
+		string text = CSaveWriter.Write(state, localise, wikiTabs);
 		if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
 		{
 			Directory.CreateDirectory(folder);

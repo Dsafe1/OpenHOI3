@@ -665,7 +665,8 @@ public partial class CSession : Node
 		{
 			_simulation.ForgetListeners();
 		}
-		Replaced?.Invoke(new FrontEnd.CPreparedGame(State, Map, _localisation, gui, _aiScripts, _mapCache, _quadTiles), carried);
+		// The Wiki's tabs go on in the session made again around the same game.
+		Replaced?.Invoke(new FrontEnd.CPreparedGame(State, Map, _localisation, gui, _aiScripts, _mapCache, _quadTiles, _wikiView?.KeptTabs()), carried);
 	}
 
 	/// <summary>
@@ -802,6 +803,12 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// The tabs the save loaded kept, or the session before had open: opened as they were, pages made as each is shown
+		// (wiki.md, section 5). A game played back, or followed from another machine, opens with the one tab as before.
+		if (_prepared.WikiTabs is { } tabs && State.Replay is not { IsReplaying: true } && Net is not { IsHost: false })
+		{
+			_wikiView.TakeUpTabs(tabs);
+		}
 		// The look of its window and pages, kept with this engine's other settings and written as it is chosen (wiki.md,
 		// section 5, Themes). A game whose folders are not an enhanced one's read none of the file: what it holds is kept,
 		// the one key changed.
@@ -1528,6 +1535,7 @@ public partial class CSession : Node
 		ApplyEnhancedSettings(EnhancedSettings);
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options);
+		_menu.WikiTabs = () => WikiTabsToSave;
 		layer.AddChild(_menu);
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
@@ -2373,7 +2381,7 @@ public partial class CSession : Node
 			{
 				// A recorded game marks the place: the save names it (docs/replay.md, section 10).
 				_simulation.MarkSaved();
-				Content.Saves.CAutosave.Write(State, _localisation.Localise, folder, files);
+				Content.Saves.CAutosave.Write(State, _localisation.Localise, folder, files, WikiTabsToSave);
 			}
 			catch (System.Exception failed) when (failed is System.IO.IOException or System.UnauthorizedAccessException)
 			{
@@ -3177,6 +3185,12 @@ public partial class CSession : Node
 		OpenWiki(page);
 		return true;
 	}
+
+	/// <summary>
+	/// The Wiki window's tabs as a save of this machine's keeps them (wiki.md, section 5), or none where there is no Wiki.
+	/// Not the game's: a game written for another machine (<see cref="NetGameBytes"/>) is written without them.
+	/// </summary>
+	private Content.Saves.CSavedWikiTabs? WikiTabsToSave => _wikiView?.KeptTabs();
 
 	/// <summary>
 	/// The Wiki shown at a page - every Alt and click's one way in (wiki.md, section 1); nothing in a game with no Wiki.
@@ -4454,7 +4468,7 @@ public partial class CSession : Node
 			_simulation.Pump();
 		}
 		_simulation.MarkSaved();
-		Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path);
+		Content.Saves.CSaveFiles.Write(State, _localisation.Localise, path, WikiTabsToSave);
 		GD.Print($"--save: {path}" + (State.ReplayLink is { } link ? $", at {link.Text} of its recording." : "."));
 	}
 

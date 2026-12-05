@@ -15,6 +15,12 @@ public sealed class CSaveReport
 	/// <summary>The country the save says was played.</summary>
 	public string Player { get; set; } = "";
 
+	/// <summary>
+	/// The Wiki window's tabs the save kept (<see cref="CSaveWikiTabs"/>), for the client to open them with; null where it
+	/// kept none. Never the game's: the state is made the same with them or without.
+	/// </summary>
+	public CSavedWikiTabs? WikiTabs { get; set; }
+
 	public void Unread(string block, string key)
 	{
 		_unread[(block, key)] = _unread.GetValueOrDefault((block, key)) + 1;
