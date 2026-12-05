@@ -2454,6 +2454,21 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A campaign's opening map writes one side's figure only** (2026-12-05, `wiki.md`, section 5a): on that save its
   "As it opened" (21 March 1942, counted on 1 April) writes 352,542; the USA's side's 431,125 is counted but its label
   was not placed. Not looked into.
+- **The theatres' plans are not in the record, and are the next to be** (2026-12-05): each theatre's land, air and
+  naval stance and its objectives - province and priority - written as they change, and the allied objectives asked and
+  dropped. They are game state posted by commands where they differ (`agents.md`, section 7.4), so a replay and a load
+  give the same rows. With them a campaign's page could say each side's aims ("the USA's Napoli theatre went over to
+  the attack, its objectives Bari, Taranto, Foggia") and whether they were taken, and a theatre's or a headquarters'
+  page could have a timeline.
+- **Text in the Wiki cannot be selected with the mouse** (researched 2026-12-05, nothing built): each word is an ImGui
+  item of its own and links open on the press, so a drag that starts on a link would open it; selection would be kept
+  as find in page keeps its places (`CWikiFind`'s holder, kind and character offset), within one block about two days'
+  work, across the whole page some five. The cheap copy commands - "Copy page as text" under *Share*, a table copied
+  tab-separated, an infobox as text - were weighed and not wanted.
+- **The Wiki window may move when dragged on plain text** (2026-12-05, not tried): by ImGui's rule a press on a
+  non-interactive item, which a word of running text is, starts moving the window, and the Wiki's has no `NoMove` and
+  `ConfigWindowsMoveFromTitleBarOnly` is not set. To be checked with `--click`; selection, if it comes, would have to
+  claim that press.
 - **The last-joined side is still in two of the record's lists** (2026-12-04): `WarMembers` and `CountryWars` carry
   the side each country joined last, which no page reads any more - every side is now read at the hour (`SideSpans`,
   `SideAt`, `SideIn`). The field could be dropped from both in a tidy. `CWikiSettlement.Changes` and
