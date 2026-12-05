@@ -411,6 +411,7 @@ public sealed partial class CWikiWindow
 		_noteTyping = false;
 		Frame();
 		MakeCard();
+		MakeSharedPicture();
 		_video?.Draw();
 		// The maps of the page shown kept, those of the other tabs' pages within a bound, any other page's let go.
 		_mapRenderer?.Keep(_shown ? Tab.Page : null, _tabs.Select(tab => tab.Page));
@@ -585,6 +586,7 @@ public sealed partial class CWikiWindow
 			Pop(previewLook);
 			DrawCardMenu();
 			DrawTableMenu();
+			DrawPictureMenu();
 			ImGui.PopFont();
 		}
 		else
