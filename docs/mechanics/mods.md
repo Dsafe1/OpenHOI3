@@ -269,8 +269,21 @@ hand. A file of its own and not a key of `common/openhoi_enhanced.txt`, so a mod
 BlackICE's would name Bolivia, take `Black_ICE` and answer Normal throughout (`docs/blackice.md`, *A game nobody
 plays*).
 
-**The global `OpenHOI3`** (*ours*, `CLuaFiles`) is in every Lua state, and the original has no such global, so a script
-that finds it knows which engine runs it. Its `Files[path]` is the names of a folder's files - its subfolders left out, in
+**The global `OpenHOI3`** (*ours*, `CLuaGlobal`) is in every Lua state, and the original has no such global, so a script
+that finds it knows which engine runs it. **It is put together in two steps, and nothing reaches it any other way**
+(`lib/OpenHOI3.Lua/Global`; restructured so on 2026-12-05): a member is there because a part names it
+(`ILuaGlobalPart`: its members, the engine's functions they are made of, the Lua that makes them) and the part was
+added (`CLuaGlobal.Add`).
+
+1. **Every state** - the game's own, each worker's of the hour's trading, a tool's - as it is made (`CAiScripts`): the
+   empty table, then `Files` (`CLuaFiles`) and `Enhanced` with `Fixes` (`CLuaRules`). That is all a script of the AI's
+   may count on.
+2. **The screens' state only**, once a mod's pages are loaded (`CLuaWindows`): what a page reads the game by, the
+   orders it gives and what it shows itself with, a part a subject. `modwindows.md`, section 6, lists every one.
+
+`LuaGlobalTests` holds both lists and sets them beside what the table holds and what the parts say they put there.
+
+Its `Files[path]` (`CLuaFiles`) is the names of a folder's files - its subfolders left out, in
 the order the file system lists them, as LuaFileSystem's `lfs.dir` gives them on Windows - or nil where there is no such
 folder; a relative path is taken against the working folder, and a folder is listed the first time it is asked for and
 kept. It stands in for the one thing BlackICE asks of `lfs`, a native module this engine cannot load (a 32-bit DLL built

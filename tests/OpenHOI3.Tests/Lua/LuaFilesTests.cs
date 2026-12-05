@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using OpenHOI3.Lua.Global;
 using OpenHOI3.Lua.Native;
 
 namespace OpenHOI3.Tests.Lua;
@@ -29,7 +30,7 @@ public sealed class LuaFilesTests : IDisposable
 	{
 		var lua = new CLuaState();
 		lua.OpenLibraries("base", "package", "table", "string", "math");
-		CLuaFiles.Install(lua, () => _root);
+		CLuaGlobal.Create(lua).Add(new CLuaFiles(() => _root));
 		return lua;
 	}
 
@@ -45,7 +46,8 @@ public sealed class LuaFilesTests : IDisposable
 		using CLuaState lua = Open();
 		Assert.Equal("table", Ask(lua, "type(OpenHOI3)"));
 		Assert.Equal("table", Ask(lua, "type(OpenHOI3.Files)"));
-		Assert.Null(Ask(lua, "__ohoi_listfiles"));
+		// The engine's own listing is the part's and no global.
+		Assert.Null(Ask(lua, CLuaGlobal.HandoverPrefix + "list"));
 	}
 
 	[Fact]

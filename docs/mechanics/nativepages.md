@@ -9,7 +9,7 @@ engine screen hardwired to the mod's variables: a general way for a script to fi
 `interface/openhoi`, the logic staying the mod's. It is the mod's own windows (`modwindows.md`) with the game's
 interface in the place of the drawing library, and the two share everything but how a page shows itself.
 
-`INativeWindowCanvas`, `CModPage` in `lib/OpenHOI3.Content/Windows`; `CLuaGui`, `CLuaWindows` in `lib/OpenHOI3.Lua`;
+`INativeWindowCanvas`, `CModPage` in `lib/OpenHOI3.Content/Windows`; `CLuaWindows` in `lib/OpenHOI3.Lua`, `CLuaGui` in its `Global`;
 `CNativePages`, `CNativeWindowCanvas` in `src/Screens`.
 
 ## 1. In a line

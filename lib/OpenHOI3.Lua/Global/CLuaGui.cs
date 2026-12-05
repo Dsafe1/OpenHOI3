@@ -1,27 +1,22 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Lua.Native;
 
-namespace OpenHOI3.Lua;
+namespace OpenHOI3.Lua.Global;
 
 /// <summary>
 /// <c>OpenHOI3.Gui</c>: what a mod's native page fills its window with (<c>docs/mechanics/nativepages.md</c>, section
 /// 4), handed on to the window being filled now (<see cref="Canvas"/>). Between two fillings every function does
 /// nothing and answers false or an empty text.
 /// </summary>
-public sealed class CLuaGui
+public sealed class CLuaGui : ILuaGlobalPart
 {
-	private const string GlobalPrefix = "__ohoi_gui_";
+	private readonly Dictionary<string, CLuaFunction> _functions;
 
-	/// <summary>The window being filled; null between two fillings.</summary>
-	public INativeWindowCanvas? Canvas { get; set; }
-
-	/// <summary>Puts <c>OpenHOI3.Gui</c> in the state; the global <c>OpenHOI3</c> is there already.</summary>
-	public void Install(CLuaState lua)
+	public CLuaGui()
 	{
-		var functions = new Dictionary<string, CLuaFunction>
+		_functions = new Dictionary<string, CLuaFunction>
 		{
 			["SetText"] = call => Do(call, canvas => canvas.SetText(call.String(1), call.String(2))),
 			["Text"] = call => call.Return(Canvas?.Text(call.String(1)) ?? ""),
@@ -38,16 +33,30 @@ public sealed class CLuaGui
 			["SetRows"] = call => Do(call, canvas => canvas.SetRows(call.String(1), call.String(2), call.Integer(3))),
 			["Close"] = call => Do(call, canvas => canvas.Close()),
 		};
-		var glue = new StringBuilder("OpenHOI3.Gui = {} ");
-		foreach ((string name, CLuaFunction function) in functions.OrderBy(pair => pair.Key, System.StringComparer.Ordinal))
+	}
+
+	/// <summary>The window being filled; null between two fillings.</summary>
+	public INativeWindowCanvas? Canvas { get; set; }
+
+	public IReadOnlyList<string> Members { get; } = new[] { "Gui" };
+
+	/// <summary>The functions, each under the name <c>OpenHOI3.Gui</c> has it by.</summary>
+	public IReadOnlyDictionary<string, CLuaFunction> Natives => _functions;
+
+	public string Glue
+	{
+		get
 		{
-			lua.SetGlobal(GlobalPrefix + name, function);
-			glue.Append("OpenHOI3.Gui.").Append(name).Append(" = ").Append(GlobalPrefix).Append(name).Append(' ')
-				.Append(GlobalPrefix).Append(name).Append(" = nil ");
+			// Every function under its own name.
+			var glue = new StringBuilder("OpenHOI3.Gui = { ");
+			foreach (string name in _functions.Keys)
+			{
+				glue.Append(name).Append(" = ").Append(name).Append(", ");
+			}
+			// The American spelling beside ours, as the files' own keys have both.
+			glue.Append("} OpenHOI3.Gui.SetColor = OpenHOI3.Gui.SetColour");
+			return glue.ToString();
 		}
-		// The American spelling beside ours, as the files' own keys have both.
-		glue.Append("OpenHOI3.Gui.SetColor = OpenHOI3.Gui.SetColour");
-		lua.Run(Encoding.Latin1.GetBytes(glue.ToString()), "=OpenHOI3");
 	}
 
 	private int Do(CLuaCall call, System.Action<INativeWindowCanvas> act)

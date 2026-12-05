@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using OpenHOI3.Content;
 using OpenHOI3.Lua.Api;
+using OpenHOI3.Lua.Global;
 using OpenHOI3.Lua.Native;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Ai;
@@ -38,6 +39,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	private readonly CDirectorySettings _directories;
 	private readonly Action<string> _report;
 	private readonly CLuaState _lua = new();
+	private readonly CLuaGlobal _global;
 	private readonly CGameApi _api;
 	private readonly CLuaRandom _random = new();
 	private CGameState? _state;
@@ -63,11 +65,15 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		_report = report ?? CDiagnostics.Warn;
 		_api = new CGameApi(() => _state ?? throw new CLuaError("no game is being asked"), _report) { Scripts = this };
 		_lua.OpenLibraries("base", "package", "table", "io", "os", "string", "math", "debug");
-		// The engine's mark and the folder structure, for a mod's script that would list a folder (mods.md, section 6).
-		CLuaFiles.Install(_lua, Directory.GetCurrentDirectory);
+		// The global OpenHOI3's first step (CLuaGlobal), which every state takes: the table itself, the engine's mark, and
+		// the two parts an AI script may count on. What a mod's pages are given comes later and only in the screens'
+		// state (CLuaWindows).
+		_global = CLuaGlobal.Create(_lua);
+		// The folder structure, for a mod's script that would list a folder (mods.md, section 6).
+		_global.Add(new CLuaFiles(Directory.GetCurrentDirectory));
 		// Whether the folders make an enhanced game, and with which fixes, for a mod's script made for both engines - what
 		// the scripts are told as they load, before there is a game; the game's own once one is handed in (Bind).
-		CLuaRules.Install(_lua, OpenHOI3.Content.Rules.CRulesReader.Read(directories, _ => { }));
+		_global.Add(new CLuaRules(OpenHOI3.Content.Rules.CRulesReader.Read(directories, _ => { })));
 		// Every state draws math.random on a generator of its own, seeded 1 as a new thread's is - the tech and
 		// production scripts' picks among them (ministers.md, Ours).
 		_random.Install(_lua);
@@ -90,6 +96,11 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	public CLuaState Lua => _lua;
 
 	/// <summary>
+	/// The state's global <c>OpenHOI3</c>: what it holds, and where a later step adds to it (<see cref="CLuaGlobal"/>).
+	/// </summary>
+	public CLuaGlobal Global => _global;
+
+	/// <summary>
 	/// Hands the scripts the game a call is about, and tells them its rules where they are not what they were last told:
 	/// a save loaded keeps the rules it was saved with, whatever the folders say, and a fix may be switched in a running
 	/// game, so <c>OpenHOI3.Enhanced</c> and <c>OpenHOI3.Fixes</c> are the game's from its first call on, never the
@@ -101,7 +112,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		_state = state;
 		if (!ReferenceEquals(state.Rules, _toldRules) || state.Rules.Changes != _toldChanges)
 		{
-			CLuaRules.Install(_lua, state.Rules);
+			CLuaRules.Tell(_lua, state.Rules);
 			_toldRules = state.Rules;
 			_toldChanges = state.Rules.Changes;
 		}

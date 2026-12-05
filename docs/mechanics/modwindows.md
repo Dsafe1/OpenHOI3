@@ -154,9 +154,14 @@ tab, or brings a new one, by its file alone (`CModPageGroup`).
 
 ## 6. What the engine gives a page
 
-Under the global `OpenHOI3`, beside `Files`, `Enhanced` and `Fixes` (`mods.md`, section 6), once the pages are loaded:
+Under the global `OpenHOI3`, beside `Files`, `Enhanced` and `Fixes` (`mods.md`, section 6), once the pages are loaded.
+**This list is the whole of it**, and `LuaGlobalTests` holds the same names: a member that comes or goes without that
+list fails there. In the code each group is a part of its own in `lib/OpenHOI3.Lua/Global`, added in order in
+`CLuaWindows`' constructor (`mods.md`, section 6, has how the global is put together).
 
 - `OpenHOI3.ImGui` - section 4;
+- `OpenHOI3.Gui` - what a native page fills its window with (`nativepages.md`, section 4);
+- `OpenHOI3.Window` - the window's own settings, section 6.4;
 - `OpenHOI3.Localise(key)` - the key's text, or the key where no table has it; it asks no game, so `Draw` may call it;
 - `OpenHOI3.CountryFlags(tag)` - the names of the flags that country holds, sorted by name without case; a flag set
   and cleared again is not among them; empty for a tag that is no country's, and where no game is asked;
@@ -206,7 +211,11 @@ Under the global `OpenHOI3`, beside `Files`, `Enhanced` and `Fixes` (`mods.md`, 
   or `crude_oil`. Answers whether it was understood;
 - `OpenHOI3.Profile` - the engine's own timing, section 6.5;
 - `OpenHOI3.Rules()` and `OpenHOI3.SetFix(name, on)` - an enhanced game's fixes, read and switched, section 6.6;
-- `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9.
+- `OpenHOI3.Logs` - the program's log, section 6.7;
+- `OpenHOI3.Wiki` - the Wiki opened at a page, section 6.8;
+- `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
+- `OpenHOI3.Statistics` - an enhanced game's statistics record (`statisticsrecord.md`, section 7);
+- `OpenHOI3.Playthrough` - an enhanced game's playthrough record (`playthrough.md`, section 6).
 
 ### 6.1 A page that changes the game
 

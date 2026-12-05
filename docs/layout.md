@@ -220,6 +220,8 @@ lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the 
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class
     Api/                the classes the original hands its scripts, on the simulation
+    Global/             the global OpenHOI3, which the original has not: the class that makes it, and a
+                        part for each group of what stands under it (docs/mechanics/mods.md, section 6)
 native/build.sh         the build of the two interpreters off Windows, openhoi3_lua.so and openhoi3_lua514.so (docs/linux.md)
 native/luajit/          LuaJIT's source, its licence and the build of openhoi3_lua.dll, the interpreter
                         the install's Lua runs on, which the Lua project runs

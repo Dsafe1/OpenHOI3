@@ -9,7 +9,7 @@ original's is read here; nothing in the game reads it.
 `lib/OpenHOI3.Sim/Playthrough/` (`CPlaythrough` the record, `CPlaythroughTable` a table, `CPlaythroughColumn` a column,
 `CPlaythroughTexts` its texts, `CPlaythroughBlock` a year's block, `ESettlement` how a war is left or land changes owner,
 `CPlaythroughSettling` the game saying so), `lib/OpenHOI3.Content/Saves/CSavePlaythrough.cs`,
-the page functions in `lib/OpenHOI3.Lua/CLuaWindows.cs`, `tools/OpenHOI3.SaveCheck/CPlaythroughCheck.cs`.
+the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenHOI3.SaveCheck/CPlaythroughCheck.cs`.
 
 ## 1. What it is, and what it is not
 
@@ -475,7 +475,7 @@ openhoi_playthrough=
 
 ## 6. What a page reads
 
-`OpenHOI3.Playthrough`, in the pages' Lua (`CLuaWindows`), read as the page collects - while the game runs no hours, as
+`OpenHOI3.Playthrough`, in the pages' Lua (`CLuaPlaythrough`), read as the page collects - while the game runs no hours, as
 every read of the game (`modwindows.md`):
 
 - `Recording()` - whether the game records.

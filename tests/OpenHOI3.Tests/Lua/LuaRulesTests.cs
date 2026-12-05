@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using OpenHOI3.Lua.Global;
 using OpenHOI3.Lua.Native;
 using OpenHOI3.Sim.Rules;
 
@@ -16,8 +17,9 @@ public sealed class LuaRulesTests
 	{
 		var lua = new CLuaState();
 		lua.OpenLibraries("base", "package", "table", "string", "math");
-		CLuaFiles.Install(lua, Path.GetTempPath);
-		CLuaRules.Install(lua, rules);
+		CLuaGlobal global = CLuaGlobal.Create(lua);
+		global.Add(new CLuaFiles(Path.GetTempPath));
+		global.Add(new CLuaRules(rules));
 		return lua;
 	}
 

@@ -13,7 +13,7 @@ multiplayer."
 
 `CStatistics`, `CStatisticSeries`, `CCountryStatistics`, `CStatisticsBlock` in `lib/OpenHOI3.Sim/Statistics`;
 `CSaveStatistics` in `lib/OpenHOI3.Content/Saves`; `CStatisticsExport` in `lib/OpenHOI3.Content/Statistics`;
-`OpenHOI3.Statistics` in `CLuaWindows`; the rule in `CGamePlaySettings` and `src/FrontEnd/CLobbyOptions`.
+`OpenHOI3.Statistics` in `CLuaStatistics`; the rule in `CGamePlaySettings` and `src/FrontEnd/CLobbyOptions`.
 
 ## 1. In a line
 
