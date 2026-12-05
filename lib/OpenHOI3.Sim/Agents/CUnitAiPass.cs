@@ -56,6 +56,9 @@ public static class CUnitAiPass
 		// What a pass asks for that is made on first use, and would be made by the first to ask, is made before them all.
 		_ = state.Positions;
 		Supply.CSupplyNetworks.Refresh(state);
+		// The count of controlled provinces, which the plans ask through the surrender progress: counted again by whoever
+		// asks first after a province changed hands, and two passes counting at once broke it.
+		_ = state.ControlledCount(default);
 		Action<CGameState, CCountry> pass = (s, c) => Run(s, c, hour);
 		foreach (Ai.CAiRun run in others)
 		{
