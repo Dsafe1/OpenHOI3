@@ -2535,7 +2535,14 @@ it the page shown and its pictures.
 **URL commands** (2026-12-05). Every saving a menu offers can be asked for by an address, `wiki://export/<command>?<parameters>`,
 typed into the address box (Enter or Go) or followed as a link on a page - so that a developer can ask a player to paste
 one line and send the file back. Exactly the menus' savings, nothing more, and each asks where with the save dialog
-above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. The registry, the reading and
+above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. **A command a mod's page
+hands over** (`OpenHOI3.Wiki.Open("wiki://export/...")`, 6.3) is run too - a mod may offer a saving - but only through
+the save dialog: where the system has none, or it cannot be shown, nothing is written and the bar says why
+(`WIKI_CMD_MOD_NO_DIALOG`), never straight into `openhoi_wiki/`; a video is begun only with the file the dialog gives
+(never the File box's, and its dialog is not opened where there is no save dialog), and the squares, which go to the
+clipboard with no dialog, are refused. The mark travels with the command to the saving it makes (`CWikiWindow.Show`'s
+`byMod`, the `ByMod` of the command, the card and the picture asked for; `CWikiExport.AskWhere`'s `dialogOnly`). A
+command typed, or a link clicked, in the Wiki keeps the fallback. The registry, the reading and
 what a command names on a page are in the interface library (`CWikiCommands`, `CWikiCommandParts`, tested in
 `WikiCommandsTests`); the window runs them (`CWikiWindowCommands`). The parameters are a query's, escaped or not; the page
 is written as the Wiki writes addresses, with or without `wiki://`, a past revision after `@` (`page=country/GER@1940-05-10`):
@@ -3431,6 +3438,8 @@ The ask is taken by the Wiki's window, once a frame, while the game runs no hour
 page - and only from a Lua state of the screens already made: a page that asked was drawn, and drawing it made the
 state, so a game whose Wiki and mod windows are never opened never makes it for the asking (`CSession` hands the window
 a second accessor that answers the state as it stands). An ask made while hours run waits in the state until they stop.
+An address that is a URL command (`wiki://export/...`, section 5) saves only where the system's save dialog asks the
+player where; with no dialog it saves nothing and says so.
 
 ### 6.4 Writing an article
 

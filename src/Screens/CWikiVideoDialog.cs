@@ -396,12 +396,18 @@ public sealed class CWikiVideoDialog
 	/// Save pressed, or a URL command's video asked for: where the system has a save dialog, the plan checked and the dialog
 	/// asked where the film goes - WebM, and MP4 where this machine makes one, the format chosen first - and the making begun
 	/// with the file chosen, its extension choosing the format; else begun with the File box's. What is wrong is said in the
-	/// dialog, and answered.
+	/// dialog, and answered. One a mod's command asked for (<paramref name="dialogOnly"/>) is begun only with the file the
+	/// save dialog gives, never with the box's: no dialog, no film.
 	/// </summary>
-	private string? Save(CWikiVideoPlan plan)
+	private string? Save(CWikiVideoPlan plan, bool dialogOnly = false)
 	{
 		if (!AsksWhere(plan))
 		{
+			if (dialogOnly)
+			{
+				_fault = CWikiExport.ModRefusedText(_w);
+				return _fault;
+			}
 			Start(plan);
 			return _fault.Length > 0 ? _fault : null;
 		}
@@ -441,20 +447,26 @@ public sealed class CWikiVideoDialog
 			}
 			_open = true;
 			Start(plan);
-		});
+		}, dialogOnly);
 		return null;
 	}
 
 	/// <summary>
 	/// A URL command's video (<see cref="CWikiCommands"/>): the dialog opened for the page as the menu opens it, its region,
 	/// days, speed and format set where the command gives them - the dialog's own where it does not - and saved as Save
-	/// saves (<see cref="Save"/>); what is wrong, or null. Called while no hours run.
+	/// saves (<see cref="Save"/>); what is wrong, or null. Called while no hours run. One a mod's page handed over
+	/// (<paramref name="byMod"/>) is made only where the system's save dialog asks the player where - a film pauses the game
+	/// and is never begun unasked - and the dialog is not opened at all where there is none.
 	/// </summary>
-	public string? Command(CWikiPage? page, CWikiCommand command)
+	public string? Command(CWikiPage? page, CWikiCommand command, bool byMod = false)
 	{
 		if (HoldsClock)
 		{
 			return _w.Text("WIKI_VIDEO_BUSY", "A video is being made.");
+		}
+		if (byMod && (Ask is null || !CWikiExport.HasDialog))
+		{
+			return CWikiExport.ModRefusedText(_w);
 		}
 		if (!Offered)
 		{
@@ -477,7 +489,7 @@ public sealed class CWikiVideoDialog
 			plan.Format = format == "mp4" ? EWikiVideoFormat.Mp4 : EWikiVideoFormat.Webm;
 		}
 		Rename();
-		return Save(plan);
+		return Save(plan, byMod);
 	}
 
 	/// <summary>

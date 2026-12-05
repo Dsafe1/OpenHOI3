@@ -436,7 +436,8 @@ public sealed partial class CWikiWindow
 			// run, Show going on to make the page; the ask waits in the state until then.
 			if (_madeModPages() is { } asked && asked.TakeWikiOpen() is { } wanted && CWikiAddress.Parse(wanted) is { } address)
 			{
-				Show(address);
+				// A command a mod hands over is the mod's, not the player's: it saves only where the save dialog asks.
+				Show(address, byMod: true);
 			}
 		}
 		if (!_shown)
