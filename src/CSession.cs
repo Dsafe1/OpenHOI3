@@ -802,14 +802,14 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
-		// The look of its bar, menu and tabs, kept with this engine's other settings and written as it is chosen (wiki.md,
+		// The look of its window and pages, kept with this engine's other settings and written as it is chosen (wiki.md,
 		// section 5, Themes). A game whose folders are not an enhanced one's read none of the file: what it holds is kept,
 		// the one key changed.
 		string ownSettings = Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories);
-		_wikiView.Material = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)).WikiTheme == "material";
-		_wikiView.MaterialChanged += material =>
+		_wikiView.Look = CWikiPalette.Named((_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)).WikiTheme);
+		_wikiView.LookChanged += look =>
 		{
-			var kept = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)) with { WikiTheme = material ? "material" : "classic" };
+			var kept = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)) with { WikiTheme = look };
 			if (_enhancedGame)
 			{
 				EnhancedSettings = kept;

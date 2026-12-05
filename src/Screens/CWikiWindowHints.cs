@@ -101,9 +101,9 @@ public sealed partial class CWikiWindow
 	private void DrawHintsSwitch()
 	{
 		CWikiWords w = _wiki.Words;
-		// A check mark in the Classic look, a switch in the Material.
+		// A check mark in the Classic look, a switch in a browser look.
 		bool hovered;
-		if (Material)
+		if (Browser)
 		{
 			if (SwitchItem(w.Text("WIKI_SHOW_HINTS", "Show explanations"), "hints", _hintsShown, out hovered))
 			{

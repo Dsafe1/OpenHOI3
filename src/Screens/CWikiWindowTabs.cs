@@ -94,7 +94,7 @@ public sealed partial class CWikiWindow
 			if (spinning)
 			{
 				title = "… " + title;
-				ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+				ImGui.PushStyleColor(ImGuiCol.Text, Browser ? Look.InkMuted : Muted);
 			}
 			// The library's own tooltip of a clipped tab is not shown: the window's below says the title already, and its address.
 			ImGuiTabItemFlags flags = ImGuiTabItemFlags.NoTooltip | (tab == _selectTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);

@@ -161,12 +161,21 @@ public sealed partial class CWikiWindow : Node
 	private int _perfFrames;
 	private double _perfMost, _perfSum;
 
-	private static readonly Vec4 Amber = new(0.886f, 0.635f, 0.149f, 1f);
-	private static readonly Vec4 LinkColour = new(0.60f, 0.76f, 1f, 1f);
-	private static readonly Vec4 Muted = new(0.62f, 0.64f, 0.52f, 1f);
+	// A page's colours, the look's (CWikiPalette): read from it as they are drawn, never written here.
+
+	/// <summary>A mark: a fold's triangle, the spinner, the law in force, the tab shown. Amber in the Classic look.</summary>
+	private Vec4 MarkInk => Look.Mark;
+	/// <summary>The headings drawn in a colour of their own: a box's, the infobox's, a fold's. Amber in the Classic look.</summary>
+	private Vec4 HeadingInk => Look.Heading;
+	/// <summary>A warning's words: a preview not saved. Amber in the Classic look.</summary>
+	private Vec4 WarningInk => Look.Warning;
+	private Vec4 LinkColour => Look.Link;
+	private Vec4 Muted => Look.Muted;
+	/// <summary>A box's ground: a front page's box, the infobox, the contents.</summary>
+	private Vec4 BoxGround => Look.BoxGround;
 
 	/// <summary>Markup of the player's notes that could not be read, shown as typed (<c>wiki.md</c>, section 8.1).</summary>
-	private static readonly Vec4 BrokenColour = new(1f, 0.42f, 0.38f, 1f);
+	private Vec4 BrokenColour => Look.Broken;
 	/// <summary>A place found, and the one gone to, as the draw list takes them: amber, faint and strong.</summary>
 	private const uint FoundInk = 0x5526A2E2u, CurrentInk = 0xB026A2E2u;
 	/// <summary>How far a fold inside another is drawn in, at the normal text size.</summary>
@@ -200,7 +209,7 @@ public sealed partial class CWikiWindow : Node
 	/// A tooltip of one text, for the item just drawn, wrapped at some 36 of the font's sizes; a muted line under it where
 	/// one is given (a hint's "Click to keep it open").
 	/// </summary>
-	private static void Tooltip(string text, string? foot = null)
+	private void Tooltip(string text, string? foot = null)
 	{
 		if (ImGui.BeginTooltip())
 		{
@@ -515,18 +524,25 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>A page's title, in its own font, marked where it was found, wrapped at the content region's right edge.</summary>
 	private void Title(CWikiPage page) => Title(page, ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X);
 
-	/// <summary>A box of a front page: its heading on an amber band, and every kind of block under it.</summary>
+	/// <summary>
+	/// A box of a front page: its heading on a band - amber in the Classic look, the look's header grey over a rule in the
+	/// others - and every kind of block under it.
+	/// </summary>
 	private void Box(CWikiSection section, float width)
 	{
-		ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, BoxGround);
 		if (ImGui.BeginChild("box" + section.Heading, new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
 			Vec2 at = ImGui.GetCursorScreenPos();
 			float band = ImGui.GetTextLineHeight() + 6;
-			ImGui.GetWindowDrawList().AddRectFilled(at - new Vec2(4, 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(new Vec4(Amber.X, Amber.Y, Amber.Z, 0.16f)));
+			ImGui.GetWindowDrawList().AddRectFilled(at - new Vec2(4, 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(Look.Band));
+			if (Look.BandRule)
+			{
+				ImGui.GetWindowDrawList().AddLine(at + new Vec2(-4, band - 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(Look.RuleInk(0.35f)));
+			}
 			ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 1);
-			BoldText(section.Heading, Amber, section, EWikiFindIn.Heading);
+			BoldText(section.Heading, HeadingInk, section, EWikiFindIn.Heading);
 			ImGui.Dummy(new Vec2(0, 4));
 			_linked.Clear();
 			DrawBlocks(section.Blocks, () => ImGui.GetContentRegionAvail().X - 4, box: true);
@@ -558,11 +574,19 @@ public sealed partial class CWikiWindow : Node
 		// The page's name is the part's own, so that each keeps its own scrolling; a page not yet gathered waits, undrawn.
 		// It draws in the mod window's font, as in its window.
 		ImGui.PushFont(ImGui.GetIO().Fonts.Fonts[0]);
+		// And in the mod window's colours on its background, whatever the Wiki's look: its Lua chose its colours for them.
+		(int, int) under = PushUnderPage();
+		if (Look.OwnPage)
+		{
+			ImGui.PushStyleColor(ImGuiCol.ChildBg, _pageBackdrop);
+			under.Item1++;
+		}
 		if (ImGui.BeginChild("modpage_" + modPage.Name, Vec2.Zero) && _modGathered == modPage.Name)
 		{
 			pages.Draw(modPage, new CCountryTag(_player), _canvas);
 		}
 		ImGui.EndChild();
+		Pop(under);
 		ImGui.PopFont();
 	}
 
@@ -642,8 +666,9 @@ public sealed partial class CWikiWindow : Node
 		}
 		float width = BodyWidth();
 
-		// A page of the player's notes says so in amber over its title, the Wiki's in grey (section 8).
-		Coloured(page.Address.Kind is EWikiKind.Note or EWikiKind.Talk ? Amber : Muted, page.Kind);
+		// A page of the player's notes says so in the mark's colour over its title - amber in the Classic look - the Wiki's
+		// in grey (section 8).
+		Coloured(page.Address.Kind is EWikiKind.Note or EWikiKind.Talk ? MarkInk : Muted, page.Kind);
 		if (page.Flag is { } titleFlag && Flag(titleFlag, 36 * Em, 25 * Em))
 		{
 			ImGui.SameLine();
@@ -773,7 +798,7 @@ public sealed partial class CWikiWindow : Node
 		string label = w.Text("WIKI_CONTENTS", "Contents");
 		float wide = Math.Min(BodyWidth(), Math.Max(260 * Em, page.Sections.Concat(page.Statistics).Concat(page.Trivia)
 			.Select(s => ImGui.CalcTextSize(s.Heading).X).DefaultIfEmpty(0).Max() + 70 * Em));
-		ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, BoxGround);
 		if (ImGui.BeginChild("ohp_contents", new Vec2(wide, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float line = ImGui.GetTextLineHeight();
@@ -790,7 +815,7 @@ public sealed partial class CWikiWindow : Node
 			{
 				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 			}
-			Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(Amber));
+			Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(MarkInk));
 			PushFont(EWikiFont.Bold);
 			ImGui.GetWindowDrawList().AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(ImGuiCol.Text), label);
 			ImGui.PopFont();
@@ -884,11 +909,14 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	/// <summary>A faint line across a width, not across the window: the infobox may stand beside it.</summary>
-	private static void Rule(float width, float alpha)
+	/// <summary>
+	/// A faint line across a width, not across the window: the infobox may stand beside it. White at the share given in
+	/// the Classic look, the borders' colour in the others (<see cref="CWikiPalette.RuleInk"/>).
+	/// </summary>
+	private void Rule(float width, float alpha)
 	{
 		Vec2 at = ImGui.GetCursorScreenPos();
-		ImGui.GetWindowDrawList().AddLine(at, at + new Vec2(width, 0), ImGui.GetColorU32(new Vec4(1f, 1f, 1f, alpha)));
+		ImGui.GetWindowDrawList().AddLine(at, at + new Vec2(width, 0), ImGui.GetColorU32(Look.RuleInk(alpha)));
 		ImGui.Dummy(new Vec2(0, 3));
 	}
 
@@ -954,7 +982,7 @@ public sealed partial class CWikiWindow : Node
 			{
 				ImGui.Dummy(new Vec2(0, 2));
 				MarkLine(block, EWikiFindIn.Subheading, block.Subheading, ImGui.GetCursorScreenPos());
-				Coloured(Amber, block.Subheading);
+				Coloured(HeadingInk, block.Subheading);
 				if (block.Hint is { } subHint)
 				{
 					ImGui.SameLine(0, 0);
@@ -1093,9 +1121,9 @@ public sealed partial class CWikiWindow : Node
 			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
-		Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(Amber));
+		Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(MarkInk));
 		MarkLine(fold, EWikiFindIn.Label, fold.Label, at + new Vec2(line + 4, 1));
-		draw.AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(Amber), fold.Label);
+		draw.AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(HeadingInk), fold.Label);
 		if (fold.Count.Length > 0)
 		{
 			draw.AddText(at + new Vec2(line + 14 + ImGui.CalcTextSize(fold.Label).X, 1), ImGui.GetColorU32(Muted), fold.Count);
@@ -1204,7 +1232,7 @@ public sealed partial class CWikiWindow : Node
 		Vec2 top = ImGui.GetCursorScreenPos();
 		DrawRuns(PlainText(holder, detail), to - 4 - (from + 8), holder: holder, @in: EWikiFindIn.Detail);
 		float bottom = ImGui.GetCursorScreenPos().Y - 2;
-		ImGui.GetWindowDrawList().AddLine(new Vec2(top.X - 6, top.Y), new Vec2(top.X - 6, bottom), ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.18f)), 2f);
+		ImGui.GetWindowDrawList().AddLine(new Vec2(top.X - 6, top.Y), new Vec2(top.X - 6, bottom), ImGui.GetColorU32(Look.RuleInk(0.18f)), 2f);
 		ImGui.Dummy(new Vec2(0, 3));
 	}
 
@@ -1285,13 +1313,13 @@ public sealed partial class CWikiWindow : Node
 
 	private void DrawInfobox(CWikiPage page, float width)
 	{
-		ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vec4(1f, 1f, 1f, 0.04f));
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, BoxGround);
 		if (ImGui.BeginChild("ohp_infobox", new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
 			// Its title wrapped inside the box, each line centred.
 			PushFont(EWikiFont.Minor);
-			WrappedLines(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, inner, centre: true, Amber);
+			WrappedLines(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, inner, centre: true, HeadingInk);
 			ImGui.PopFont();
 			if (page.InfoboxFlag is { } flag)
 			{
@@ -1336,7 +1364,7 @@ public sealed partial class CWikiWindow : Node
 					float bandWide = ImGui.CalcTextSize(row.Label).X;
 					ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - bandWide) / 2));
 					MarkLine(row, EWikiFindIn.InfoLabel, row.Label, ImGui.GetCursorScreenPos());
-					Coloured(Amber, row.Label);
+					Coloured(HeadingInk, row.Label);
 				}
 				else if (row.Left is not null && row.Right is not { Count: > 0 })
 				{
@@ -1385,11 +1413,16 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopStyleColor();
 	}
 
+	/// <summary>A country's flag at the cursor, so large; edged thinly where the look asks, so that a white one shows on a white page.</summary>
 	private bool Flag(string tag, float w, float h)
 	{
 		if (_texture($"gfx/flags/{tag}.tga") is { } flag)
 		{
 			Widgets.Image(flag, new Vec2(w, h));
+			if (Look.FlagEdge is { } edge)
+			{
+				ImGui.GetWindowDrawList().AddRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), ImGui.GetColorU32(edge));
+			}
 			return true;
 		}
 		return false;

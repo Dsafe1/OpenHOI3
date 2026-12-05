@@ -399,7 +399,7 @@ public sealed partial class CWikiWindow
 		float top = ImGui.GetCursorPosY();
 		if (total)
 		{
-			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.07f)));
+			ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(Look.Total));
 		}
 		else if (shade != 0)
 		{
@@ -415,7 +415,7 @@ public sealed partial class CWikiWindow
 				MarkLine(cells[i], EWikiFindIn.Runs, text, ImGui.GetCursorScreenPos());
 				if (total)
 				{
-					Coloured(Amber, text);
+					Coloured(HeadingInk, text);
 				}
 				else if (cells[i].All(r => r.Muted))
 				{

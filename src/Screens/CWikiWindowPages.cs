@@ -261,7 +261,7 @@ public sealed partial class CWikiWindow
 		Vec2 centre = corner + new Vec2(pad + radius, size.Y / 2);
 		float turn = (float)(Time.GetTicksMsec() % 1000 / 1000.0 * Math.PI * 2);
 		draw.PathArcTo(centre, radius, turn, turn + (float)(Math.PI * 1.5), 24);
-		draw.PathStroke(ImGui.GetColorU32(Amber), ImDrawFlags.None, 2.5f * Em);
+		draw.PathStroke(ImGui.GetColorU32(MarkInk), ImDrawFlags.None, 2.5f * Em);
 		draw.AddText(corner + new Vec2(pad * 2 + radius * 2, (size.Y - text.Y) / 2), ImGui.GetColorU32(ImGuiCol.Text), word);
 	}
 
@@ -532,6 +532,8 @@ public sealed partial class CWikiWindow
 			Pop(pageFrame);
 			if (pageBegun)
 			{
+				// The page in the look's own colours, in the Light and Dark looks; the style's in the Classic.
+				(int, int) pageLook = PushPage();
 				_pageScreenTop = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
 				// Where the page is to stand - its top for a new page, where it was left for one stepped back to - once it
 				// has been drawn once, for its height to be known; its top at once.
@@ -571,13 +573,16 @@ public sealed partial class CWikiWindow
 				tab.Scroll = ImGui.GetScrollY();
 				tab.DrawnFrames++;
 				ScrollToMatch();
+				Pop(pageLook);
 			}
 			ImGui.EndChild();
-			// Over the page, so drawn after it; the names found in the bar's look.
+			// Over the page, so drawn after it; the names found in the bar's look, a page's preview in the page's.
 			chrome = PushChrome();
 			DrawFound();
 			Pop(chrome);
+			(int, int) previewLook = PushPage();
 			DrawHoverPreview();
+			Pop(previewLook);
 			DrawCardMenu();
 			ImGui.PopFont();
 		}

@@ -122,7 +122,7 @@ public sealed partial class CWikiWindow
 		if (shown)
 		{
 			Vec2 size = ImGui.GetItemRectSize();
-			ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(Amber), 2f);
+			ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(MarkInk), 2f);
 			return false;
 		}
 		if (ImGui.IsItemHovered())
@@ -135,7 +135,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The two tabs over a page, as an encyclopedia's: "Article", the page, and "Talk", the player's notes on it - the one
 	/// shown underlined, the other a link; a small amber mark beside "Talk" where the page has notes, saying when they were
-	/// last written. In the Material look the underline and the mark in its accent colour (<see cref="Material"/>).
+	/// last written. In a browser look the underline and the mark in its accent colour (<see cref="Browser"/>).
 	/// </summary>
 	private void DrawTalkTabs(CWikiAddress article, CWikiAddress talk, bool onTalk, CPlayerNote? note)
 	{
@@ -145,9 +145,9 @@ public sealed partial class CWikiWindow
 		void TabWord(string word, bool shown, CWikiAddress target)
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
-			// In the Material look the one shown in the accent colour over a 3-pixel bar of it, rounded at its top, and
-			// the other in the muted colour.
-			Vec4 ink = Material ? (shown ? MdAccent : MdMuted) : (shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour);
+			// In a browser look the one shown in the accent colour over a 3-pixel bar of it, rounded at its top, and the
+			// other in the muted colour.
+			Vec4 ink = Browser ? (shown ? Look.Accent : Look.InkMuted) : (shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour);
 			Coloured(ink, word);
 			if (!shown)
 			{
@@ -155,14 +155,14 @@ public sealed partial class CWikiWindow
 				return;
 			}
 			Vec2 size = ImGui.GetItemRectSize();
-			if (Material)
+			if (Browser)
 			{
-				ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 4), ImGui.GetColorU32(MdAccent),
+				ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 4), ImGui.GetColorU32(Look.Accent),
 					1.5f, ImDrawFlags.RoundCornersTop);
 			}
 			else
 			{
-				ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(Amber), 2f);
+				ImGui.GetWindowDrawList().AddLine(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 1), ImGui.GetColorU32(MarkInk), 2f);
 			}
 		}
 		TabWord(w.Text("WIKI_TAB_ARTICLE", "Article"), !onTalk, article);
@@ -172,7 +172,7 @@ public sealed partial class CWikiWindow
 		{
 			Vec2 min = ImGui.GetItemRectMin(), max = ImGui.GetItemRectMax();
 			float radius = 3.5f * Em;
-			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Material ? MdAccent : Amber));
+			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Browser ? Look.Accent : MarkInk));
 			if (ImGui.IsItemHovered())
 			{
 				Tooltip(w.Text("WIKI_TALK_MARK", "You have notes on this page, last written on $DATE$.",
@@ -245,7 +245,7 @@ public sealed partial class CWikiWindow
 	{
 		CWikiWords w = _wiki.Words;
 		float width = ImGui.GetContentRegionAvail().X - 12;
-		Coloured(Amber, page.Kind);
+		Coloured(MarkInk, page.Kind);
 		PushFont(EWikiFont.Title);
 		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
 		ImGui.TextUnformatted(w.Text("WIKI_NOTE_EDITING", "Editing $TITLE$", ("TITLE", page.Title)));
@@ -276,7 +276,7 @@ public sealed partial class CWikiWindow
 			DrawNoteButtons(draft, previewButton: true);
 			return;
 		}
-		Coloured(Amber, w.Text("WIKI_NOTE_PREVIEW_SAYS", "This is a preview of your changes: they are not saved yet."));
+		Coloured(WarningInk, w.Text("WIKI_NOTE_PREVIEW_SAYS", "This is a preview of your changes: they are not saved yet."));
 		DrawNoteButtons(draft, previewButton: false);
 		ImGui.Dummy(new Vec2(0, 4 * Em));
 		Rule(width, 0.25f);
@@ -742,7 +742,7 @@ public sealed partial class CWikiWindow
 		}
 		if (BeginChromePopup("ohp_newnote", dialog: true))
 		{
-			// Material's field and buttons in the Material look.
+			// Material's field and buttons in a browser look.
 			(int, int) controls = PushDialogControls();
 			string? name = NameBox(w.Text("WIKI_NOTE_NEW_NAME", "Name of the new article"), w.Text("WIKI_NOTE_CREATE", "Create"), null);
 			Pop(controls);
@@ -780,7 +780,7 @@ public sealed partial class CWikiWindow
 		bool entered = ImGui.InputText("##notename", ref _noteName, CWikiNotes.LongestName + 8, ImGuiInputTextFlags.EnterReturnsTrue);
 		if (_noteNameProblem is { } problem)
 		{
-			Coloured(Amber, problem);
+			Coloured(WarningInk, problem);
 		}
 		bool take = ImGui.Button(button + "##notenametake") || entered;
 		ImGui.SameLine();
@@ -883,7 +883,7 @@ public sealed partial class CWikiWindow
 		Coloured(Muted, footer);
 		ImGui.EndGroup();
 		float bottom = ImGui.GetItemRectMax().Y + pad;
-		ImGui.GetWindowDrawList().AddRect(corner, new Vec2(corner.X + outer, bottom), ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.3f)));
+		ImGui.GetWindowDrawList().AddRect(corner, new Vec2(corner.X + outer, bottom), ImGui.GetColorU32(Look.EdgeInk(0.3f)));
 		ImGui.SetCursorScreenPos(new Vec2(corner.X, bottom + 4 * Em));
 		ImGui.Dummy(Vec2.Zero);
 		ImGui.SetCursorPosX(left);

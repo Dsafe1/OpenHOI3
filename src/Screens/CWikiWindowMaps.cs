@@ -75,7 +75,7 @@ public sealed partial class CWikiWindow
 		}
 		Vec2 origin = ImGui.GetCursorScreenPos();
 		float y = origin.Y;
-		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		uint edge = ImGui.GetColorU32(Look.EdgeInk(0.25f));
 		bool busy = _gameBusy();
 		for (int index = 0; index < strip.Frames.Count; index++)
 		{
@@ -118,7 +118,7 @@ public sealed partial class CWikiWindow
 			return;
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
-		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		uint edge = ImGui.GetColorU32(Look.EdgeInk(0.25f));
 		float line = ImGui.GetTextLineHeight();
 		float swatch = line * 0.75f, drop = (line - swatch) / 2;
 		uint muted = ImGui.GetColorU32(Muted);
@@ -211,7 +211,7 @@ public sealed partial class CWikiWindow
 		// Painted only in sight: a chart scrolled out of the window adds nothing to the frame's draw list.
 		if (ImGui.IsRectVisible(origin, origin + chartSize))
 		{
-			CWikiChartPainter.Paint(drawing, origin, scale, Muted);
+			CWikiChartPainter.Paint(drawing, origin, scale, Muted, Look.LightPage);
 		}
 		ImGui.Dummy(chartSize);
 		if (!ImGui.IsItemHovered())
@@ -274,7 +274,7 @@ public sealed partial class CWikiWindow
 		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it; and the infobox's is
 		// its own too, not keyed by its moment - a war's is the last of its fronts strip's, drawn at another size.
 		DrawMapFrame(scene, moment, mode, size, _gameBusy(), _carding ? ("card", scene) : ("infobox", scene));
-		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
+		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(Look.EdgeInk(0.25f)));
 		if (moment.Caption.Length > 0)
 		{
 			// Held by its scene where find found it: its moment may be a strip's too.
@@ -308,7 +308,7 @@ public sealed partial class CWikiWindow
 		{
 			// A card waits for its map's picture: painted again on a later frame, once the renderer has drawn it.
 			_cardMapMissing |= _carding;
-			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(new Vec4(0.12f, 0.13f, 0.16f, 1f)));
+			ImGui.GetWindowDrawList().AddRectFilled(at, at + size, ImGui.GetColorU32(Look.MapWait));
 			ImGui.Dummy(size);
 			return;
 		}
@@ -420,7 +420,7 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, busy, key: scene);
-		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
+		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(Look.EdgeInk(0.25f)));
 
 		// The buttons and the slider, one row the frame's width.
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
@@ -539,7 +539,7 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, _gameBusy(), key: scene);
-		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f)));
+		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(Look.EdgeInk(0.25f)));
 		// Its caption under it, centred, as a strip's, marked where find found it.
 		float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(moment.Caption).X);
 		ImGui.SetCursorScreenPos(at + new Vec2((frameWidth - captionWide) / 2, size.Y + 4));
@@ -576,7 +576,7 @@ public sealed partial class CWikiWindow
 		var size = new Vec2(frameWidth, MathF.Round(frameWidth / (float)CWikiMapPainter.Aspect));
 		Vec2 origin = ImGui.GetCursorScreenPos();
 		float bottom = origin.Y + size.Y;
-		uint edge = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.25f));
+		uint edge = ImGui.GetColorU32(Look.EdgeInk(0.25f));
 		bool busy = _gameBusy();
 		for (int index = 0; index < count; index++)
 		{

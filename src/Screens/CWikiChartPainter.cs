@@ -10,18 +10,26 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// A laid-out chart painted on the Wiki window's draw list (<c>wiki.md</c>, section 5b), in the window's colours on its
-/// dark page: each shape scaled from the chart's units to the screen, a band filled a four-sided piece at a time, words at
-/// the window's text a little smaller than its body. The window answers the mouse with <see cref="CWikiChartDrawing.At"/>.
+/// page: each shape scaled from the chart's units to the screen, a band filled a four-sided piece at a time, words at the
+/// window's text a little smaller than its body. On a light page (the Light look) the grid, the shades and a calendar's
+/// steps are drawn dark where they are light on a dark one; the sides' colours are the same on both. The window answers
+/// the mouse with <see cref="CWikiChartDrawing.At"/>.
 /// </summary>
 public static class CWikiChartPainter
 {
 	/// <summary>The sides' colours, as the window's charts drew them (ABGR).</summary>
 	private static readonly uint[] Sides = { 0xFF6673F2u, 0xFFF2B380u, 0xFF73D98Cu, 0xFF52C2F2u };
 
-	/// <summary>A calendar's steps on the dark page, from nothing to most: a faint square, then blues brightening.</summary>
+	/// <summary>A calendar's steps on a dark page, from nothing to most: a faint square, then blues brightening.</summary>
 	private static readonly Vec4[] Levels =
 	{
 		new(1f, 1f, 1f, 0.07f), new(0.20f, 0.30f, 0.50f, 1f), new(0.26f, 0.42f, 0.72f, 1f), new(0.39f, 0.58f, 0.90f, 1f), new(0.66f, 0.80f, 1f, 1f),
+	};
+
+	/// <summary>The same on a light page: a faint grey square, then blues deepening.</summary>
+	private static readonly Vec4[] LightLevels =
+	{
+		new(0f, 0f, 0f, 0.06f), new(0.78f, 0.85f, 0.96f, 1f), new(0.56f, 0.69f, 0.92f, 1f), new(0.33f, 0.50f, 0.84f, 1f), new(0.16f, 0.31f, 0.66f, 1f),
 	};
 
 	/// <summary>The charts' text against the body's: as the saved page's 12 pixels against its 16.</summary>
@@ -37,6 +45,7 @@ public static class CWikiChartPainter
 		public required float Scale { get; init; }
 		public required Vec4 Text { get; init; }
 		public required Vec4 Muted { get; init; }
+		public required bool Light { get; init; }
 		public required int Shapes { get; init; }
 
 		/// <summary>Every shape's points, one after another, in pixels from the chart's corner.</summary>
@@ -53,10 +62,11 @@ public static class CWikiChartPainter
 	private static Vec2[] _moved = new Vec2[16];
 
 	/// <summary>The shapes worked out at a scale and in the window's colours: the kept ones where nothing has changed.</summary>
-	private static Painted Prepared(CWikiChartDrawing d, float scale, Vec4 muted)
+	private static Painted Prepared(CWikiChartDrawing d, float scale, Vec4 muted, bool light)
 	{
 		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
-		if (Kept.TryGetValue(d, out Painted? kept) && kept.Scale == scale && kept.Text == text && kept.Muted == muted && kept.Shapes == d.Shapes.Count)
+		if (Kept.TryGetValue(d, out Painted? kept) && kept.Scale == scale && kept.Text == text && kept.Muted == muted && kept.Light == light
+			&& kept.Shapes == d.Shapes.Count)
 		{
 			return kept;
 		}
@@ -79,19 +89,20 @@ public static class CWikiChartPainter
 					points.Add(new Vec2((float)p[i] * scale, (float)p[i + 1] * scale));
 				}
 			}
-			pieces[k] = (from, points.Count - from, Colour(s, muted), Math.Max(1f, (float)s.Stroke * scale));
+			pieces[k] = (from, points.Count - from, Colour(s, muted, light), Math.Max(1f, (float)s.Stroke * scale));
 		}
-		kept = new Painted { Scale = scale, Text = text, Muted = muted, Shapes = d.Shapes.Count, Points = points.ToArray(), Pieces = pieces };
+		kept = new Painted { Scale = scale, Text = text, Muted = muted, Light = light, Shapes = d.Shapes.Count, Points = points.ToArray(), Pieces = pieces };
 		Kept.AddOrUpdate(d, kept);
 		return kept;
 	}
 
-	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted)
+	/// <summary>A drawing painted at a point, so scaled, its axes in a muted colour; <paramref name="light"/> on a light page.</summary>
+	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted, bool light = false)
 	{
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		ImFontPtr font = ImGui.GetFont();
 		float size = ImGui.GetFontSize() * TextScale;
-		Painted painted = Prepared(d, scale, muted);
+		Painted painted = Prepared(d, scale, muted, light);
 		Vec2[] q = painted.Points;
 		for (int k = 0; k < d.Shapes.Count; k++)
 		{
@@ -208,21 +219,22 @@ public static class CWikiChartPainter
 		}
 	}
 
-	/// <summary>A shape's colour on the window's dark page.</summary>
-	private static uint Colour(CWikiShape s, Vec4 muted)
+	/// <summary>A shape's colour on the window's page: the grid's and the shades' white on a dark one, black on a light one.</summary>
+	private static uint Colour(CWikiShape s, Vec4 muted, bool light)
 	{
 		float alpha = (float)Math.Clamp(s.Alpha, 0, 1);
 		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+		float ground = light ? 0f : 1f;
 		Vec4 colour = s.Ink switch
 		{
-			EWikiInk.Grid => new Vec4(1f, 1f, 1f, 0.12f * alpha),
+			EWikiInk.Grid => new Vec4(ground, ground, ground, 0.12f * alpha),
 			EWikiInk.Base => new Vec4(text.X, text.Y, text.Z, 0.75f * alpha),
 			EWikiInk.Axis => muted with { W = alpha },
 			EWikiInk.Ink => text with { W = alpha },
 			EWikiInk.Side => ImGui.ColorConvertU32ToFloat4(Sides[Math.Abs(s.Colour) % Sides.Length]) with { W = alpha },
 			EWikiInk.Rgb => new Vec4((s.Colour >> 16 & 0xFF) / 255f, (s.Colour >> 8 & 0xFF) / 255f, (s.Colour & 0xFF) / 255f, alpha),
-			EWikiInk.Shade => new Vec4(1f, 1f, 1f, Math.Min(1f, 0.07f * (float)s.Alpha)),
-			EWikiInk.Level => Levels[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
+			EWikiInk.Shade => new Vec4(ground, ground, ground, Math.Min(1f, 0.07f * (float)s.Alpha)),
+			EWikiInk.Level => (light ? LightLevels : Levels)[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
 			_ => text,
 		};
 		return ImGui.ColorConvertFloat4ToU32(colour);
