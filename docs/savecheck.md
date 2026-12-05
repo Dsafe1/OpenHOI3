@@ -509,6 +509,17 @@ decisions' orders kept by the decision (`modwindows.md`, section 6.5): 103 decis
 their time the part `CExecuteDecisionCommand`'s to the tenth of a millisecond - and one order of one decision three
 quarters of it.
 
+**A native page is filled, not drawn** (since 2026-12-05): one that names a window (`nativepages.md`) has a `Fill` and
+no `Draw`, and until then the command drew it all the same and told `attempt to call field 'Draw' (a nil value)` - of
+BlackICE's `country_info/lssliders`, `prodsliders` and `tradeai`, which the game itself never draws. Now its `Fill`
+runs into a window that keeps what was asked of its elements, a call a line (`SetText title | LS Sliders AI`), nothing
+in it pressed, ticked or typed and every element's text empty.
+
+On 2026-12-05, when the global `OpenHOI3` was made in parts (`mods.md`, section 6), every one of BlackICE's 37 pages
+as Germany two hours on, and `inspector/combatreports`, `stats/statistics` and `inspector/oobreport` as Italy 72 hours
+on, came out the same to the byte from the build before and the build after - but `engine/profiler`, whose times are
+never two runs' the same. Run it over every page after touching the folder `lib/OpenHOI3.Lua/Global`.
+
 ## `enhancedstart`
 
 `OpenHOI3.SaveCheck enhancedstart <install> [mod=NAME]` is a look at a new game under the fixes and defines taken after

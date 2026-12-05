@@ -14,7 +14,8 @@ using OpenHOI3.Sim.Countries;
 /// A look at the windows a mod defines with no screen (<c>docs/mechanics/modwindows.md</c>): which pages there are, by
 /// tab, and - given a page's name - what that page draws on a new game: gathered as it opens, the hours given run
 /// with the install's Lua at work, gathered again and drawn into a canvas that keeps what it was asked
-/// (<see cref="CPrintingCanvas"/>). Every Lua error is told.
+/// (<see cref="CPrintingCanvas"/>). A native page, which fills a window of the interface's and draws nothing, is filled
+/// into one the same way, and what it asked of the window's elements told. Every Lua error is told.
 ///
 ///   OpenHOI3.SaveCheck pages &lt;install folder&gt; [page] [hours] [tag] [sort=COLUMN] [mod=NAME]
 ///
@@ -88,6 +89,21 @@ internal static class CPagesLook
 		{
 			CLogLines.Instance.Add(ELogKind.Warning, warning);
 		}
+		Console.WriteLine();
+		if (page.IsNative)
+		{
+			// A native page has no Draw: it fills a window of the interface's (nativepages.md), which is not here, so
+			// what it asks of the window's elements is kept and told as it was asked.
+			(INativeWindowCanvas window, CPrintingCanvas filled) = CPrintingCanvas.CreateNative();
+			windows.Fill(page, tag, window);
+			Console.WriteLine($"{page.Name} as {tag} on {state.Date}, {hours} hours on, fills the window {page.Window} "
+				+ $"with {filled.Calls.Count} calls:");
+			foreach (string line in filled.CallLines())
+			{
+				Console.WriteLine(line);
+			}
+			return Tell(reports) + failed == 0 ? 0 : 1;
+		}
 		(IModWindowCanvas canvas, CPrintingCanvas kept) = CPrintingCanvas.Create();
 		if (sort != 0)
 		{
@@ -95,7 +111,6 @@ internal static class CPagesLook
 		}
 		windows.Draw(page, tag, canvas);
 
-		Console.WriteLine();
 		Console.WriteLine($"{page.Name} as {tag} on {state.Date}, {hours} hours on, {kept.Calls.Count} calls of the canvas:");
 		foreach (string line in kept.Lines())
 		{

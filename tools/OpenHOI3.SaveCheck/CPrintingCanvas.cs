@@ -30,6 +30,25 @@ public class CPrintingCanvas : DispatchProxy
 		return (canvas, (CPrintingCanvas)(object)canvas);
 	}
 
+	/// <summary>
+	/// The same for a native page, which fills a window of the interface's: nothing in it was pressed, ticked or typed,
+	/// and every element's text is empty.
+	/// </summary>
+	public static (INativeWindowCanvas Canvas, CPrintingCanvas Kept) CreateNative()
+	{
+		INativeWindowCanvas canvas = Create<INativeWindowCanvas, CPrintingCanvas>();
+		return (canvas, (CPrintingCanvas)(object)canvas);
+	}
+
+	/// <summary>Every call as it was made, a line each: its name and what it was given, a text's line breaks written out.</summary>
+	public IEnumerable<string> CallLines()
+	{
+		foreach ((string name, object?[] arguments) in Calls)
+		{
+			yield return "   " + name + " " + string.Join(" | ", arguments.Select(Shown)).Replace("\r", "").Replace("\n", "\\n");
+		}
+	}
+
 	protected override object? Invoke(MethodInfo? method, object?[]? arguments)
 	{
 		if (method is null)
@@ -78,6 +97,10 @@ public class CPrintingCanvas : DispatchProxy
 		if (answer == typeof((float, float)))
 		{
 			return (800f, 600f);
+		}
+		if (answer == typeof(string))
+		{
+			return "";
 		}
 		return answer == typeof(void) || !answer.IsValueType ? null : Activator.CreateInstance(answer);
 	}
