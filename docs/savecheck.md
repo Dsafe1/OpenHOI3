@@ -1162,7 +1162,7 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
@@ -1175,7 +1175,11 @@ an entry's text to open whole (an event's, with the option chosen and what it di
 a table's every row, not as many as its cap shows; `events` the record's events fired by whether each has a page
 (`wiki.md`, section 4, *Event*): how many events and firings are left out as hidden, and the most fired of each, with
 the title as written and as localised, the text, the options, the picture and the countries it fired for (with `all`,
-every one). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the Wiki menu's *Share*
+every one); `decisions` the record's decisions taken, each with its title, how often, who took it, and whether it has a
+page or why not - no title in words, or none the game declares by its name (`wiki.md`, section 4, *Decision*): on
+2026-12-05 the vanilla 1942 save, read from the install's root, 48 decisions each taken once, all with a page and who
+took them not known (the record is older than its `by`); read from `tfh` alone, without the base game's localisation,
+29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the Wiki menu's *Share*
 saves it, its maps painted in their scenes' modes with their overlays as an SVG over them (`wiki.md`, section 5a): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on

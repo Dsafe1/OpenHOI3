@@ -1291,8 +1291,50 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     end its page with a line of forty categories. A category's table: event, first fired, country (its flag, or a
     count), times fired; the first to fire first. A year's page lists its category under *See also*; search finds an
     event by its title (kind "Event", its first year beside it); a disambiguation page says "an event of Germany, 1938".
-  - **Next**: a decision (the record's `decision` table) could have the same page - its picture, its text, what it did
-    as written - linked from the events it fires; not built.
+
+- **Decision**, `wiki://decision/<name>` (`CWikiDecisionPage`, 5 December 2026), for every decision the record saw taken
+  that the game declares and whose `<name>_title` the localisation gives in words - the hidden events' twin: one with no
+  title, a mod's bookkeeping (most of BlackICE's 4,168), has no page and is never named by its key as if it were one; it
+  is counted where decisions are listed. Its takings are the record's `decision` rows with who took each
+  (`CWikiRecord.DecisionTakings`, made once for the record; `by` from 5 December 2026, `playthrough.md`, section 3).
+  Laid out as an article on an act or a treaty, after the event's page:
+  - **Infobox**: no picture of its own - a decision has none, a row's icon the file's one `info_icon` - so **the flag of
+    the country that took it**, the first where several did; its title; "Taken: 25 March 1938" - or "Taken: 74 times",
+    "First", "Last"; the country or countries, each a flag and a link, six and "+N more"; and, taken once, who took it
+    ("The AI", "A player"; nothing where not known).
+  - **Lead**: "**Anschluss of Austria** was a decision taken by Germany, run by the AI, on 25 March 1938." - "… by the
+    player of Germany …", and "… by Germany …" where who is not known. Taken again: "**X** is a decision that has been
+    taken 74 times since 1 January 1936, by 12 countries, first on … and last on …." (three countries or fewer by name),
+    the record's first day as the start; then "The AI took it each time.", "A player took it each time." or "A player
+    took it once, the AI twice." - only where the record kept who for every taking. A `major` one: "It is a major
+    decision, which the game announces to every country when it is taken." (`messages.md`, section 2).
+  - **The decision**: its `<name>_desc`, a paragraph a line - as the diplomacy screen's tooltip; a key nothing localises
+    shown as it is.
+  - **Consequences**: its effects as the event page words an option's - for the country that first took it, on that day,
+    as the script writes them (`CScriptWords.AsWritten`), fifteen lines then "Show all", "As worded for Germany on …, the
+    first time." under them where taken more than once; then "Events it fires: …", each a link where it has a page.
+  - **Times taken**, taken more than once: a sortable table, 15 shown - date, country, who took it where the record kept
+    it for any; "–" for not known.
+  - **Categories**: "Decisions of 1938" (`decisions-1938`), the year it was first taken in, and "Decisions of Germany"
+    (`decisions-GER`) for each country that took it where those are three at most; a category's table: decision, first
+    taken, country, times. Search finds it by its title (kind "Decision", its first year beside it); a disambiguation
+    page says "a decision of Germany, 1938" or "a decision first taken in 1938" - the base game's Anschluss is an event
+    and a decision of one title. "Random article" may lead to one.
+  - **Linked from**: the day's page ("Germany took the decision “Anschluss of Austria”."), its year's *See also*, the
+    country's history ("Decision: …"), the event's *Background* that it fires, and the mod's table of its decisions.
+  - **A country's "Decisions" section**, after its history (`CWikiDecisionPage.CountrySection`): the decisions with a
+    title it took, a sortable table - decision, first taken, times, who took it ("A player and the AI" where both did;
+    "–" where any taking's is not known) - those with none one line, "And N with no title, taken M times in all.", and a
+    link to the list.
+  - **The list**, `wiki://decisions` ("List of decisions taken"), in the lists' index under *Other indexes*: every
+    decision with a page, the first taken first - decision, country (a flag, or a count), first and last taken, times,
+    and "Major" where any is; the untitled one line.
+  - The base game's 1942 save (read from the install's root, so that the base game's `localisation/events.csv` - where
+    28 of Their Finest Hour's 62 decisions have their titles - is read): 48 decisions taken once each, every one with a
+    page; its record is from before 5 December 2026, so who took them is not said. Not built: the requirements in words
+    (an as-written condition mode), who may take it today, when it became possible (a `decision_open` table for played
+    countries), the events it set off (a `cause` column on `event`), main-page hooks for major decisions, and a mod
+    column on the list.
 
 ### 4.1 Lineage, war diaries and the places' history (2026-12-04)
 
