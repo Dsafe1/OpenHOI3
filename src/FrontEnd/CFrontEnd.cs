@@ -155,10 +155,17 @@ public partial class CFrontEnd : Node
 		if (_playChecksum is null && _playChecksumWork.IsCompletedSuccessfully)
 		{
 			_playChecksum = _playChecksumWork.Result.Label;
+			ShownPlayChecksum = _playChecksum;
 			_menu.ShowVersion(VersionLabel);
 
 		}
 	}
+
+	/// <summary>
+	/// The play checksum the main menu last showed, kept past the front end for the Wiki's page about itself
+	/// (wiki.md, section 4, About the Wiki); null where no menu showed one this run.
+	/// </summary>
+	public static string? ShownPlayChecksum { get; private set; }
 
 	/// <summary>
 	/// The play checksum worked out again, as a lobby is hosted or a host is joined, written in the menu's place of the
@@ -173,6 +180,7 @@ public partial class CFrontEnd : Node
 			return;
 		}
 		_playChecksum = digits[..4] + "-" + digits[4..8];
+		ShownPlayChecksum = _playChecksum;
 		_menu.ShowVersion(VersionLabel);
 	}
 

@@ -198,7 +198,7 @@ public sealed partial class CWikiWindow
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
 	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
 	/// - "Theme" - the window and its pages Classic, Light or Dark, kept with the player's settings (<see cref="Look"/>) -
-	/// and the explanations shown.
+	/// the explanations shown, and last "About the Wiki" (<see cref="DrawAboutItem"/>).
 	/// </summary>
 	private void DrawMenu()
 	{
@@ -249,6 +249,8 @@ public sealed partial class CWikiWindow
 		DrawThemeMenu();
 		MenuSeparator();
 		DrawHintsSwitch();
+		MenuSeparator();
+		DrawAboutItem();
 		Pop(items);
 		ImGui.EndPopup();
 	}

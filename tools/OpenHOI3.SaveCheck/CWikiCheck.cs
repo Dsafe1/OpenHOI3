@@ -35,6 +35,12 @@ internal static class CWikiCheck
 		CMap map = CMap.Load(directories, warnings.Add);
 		(CGameState state, _) = CSaveLoader.Load(directories, map, localisation, CCountries.Load(directories, localisation, warnings.Add), args[2], null, null, warnings.Add);
 		var wiki = new CWiki(localisation.Localise) { Map = map, LaidMods = directories.Mods };
+		// The page about the Wiki says what the tool knows: built from the sources, its Lua, and - only where that page is
+		// asked for, its files being read for it - the original's file checksum. No Godot and no play checksum.
+		wiki.EngineFacts = new CWikiEngineFacts(EngineVersion: "", Lua: OpenHOI3.Lua.Native.CLuaInterpreter.Description,
+			FileChecksum: args.Skip(3).Any(a => CWikiAddress.Parse(a)?.Kind == EWikiKind.Special)
+				? OpenHOI3.Content.Checksum.CFileChecksum.Compute(OpenHOI3.Content.Checksum.CChecksumSearchPath.For(directories)).Checksum
+				: null);
 		ShowLinks = args.Contains("links");
 		ShowDetails = args.Contains("details");
 		ShowAll = args.Contains("all");
@@ -412,6 +418,8 @@ internal static class CWikiCheck
 		r.FlagOnly ? "[" + r.Flag + (ShowLinks && r.Link is not null ? "|" + r.Link : "") + "]" :
 		r.Muted ? "(" + r.Text + ")" :
 		r.Broken is not null ? "[red: " + r.Text + " - " + r.Broken + "]" :
+		// A web address outside the Wiki, always with its address: what the window shows on hover.
+		r.Url is not null ? "<" + r.Text + "|" + r.Url + ">" :
 		(r.Flag is not null ? "[" + r.Flag + "] " : "") + (r.Link is not null ? "<" + r.Text + (ShowLinks ? "|" + r.Link : "") + ">" : r.Bold ? "**" + r.Text + "**" : r.Italic ? "_" + r.Text + "_" : r.Text)
 		+ (r.Detail is not null ? " {" + r.Detail.Replace("\n", " ")[..Math.Min(80, r.Detail.Length)] + "...}" : "");
 

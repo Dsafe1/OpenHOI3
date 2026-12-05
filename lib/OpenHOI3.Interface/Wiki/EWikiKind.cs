@@ -163,4 +163,7 @@ public enum EWikiKind
 	/// page as it read on the first that the second has not, and those the second has that the first had not.
 	/// </summary>
 	Compare,
+
+	/// <summary>The Wiki's page about itself, <c>wiki://special</c>: what it runs on, the mods laid over the game, its credits (<see cref="CWikiSpecialPage"/>).</summary>
+	Special,
 }

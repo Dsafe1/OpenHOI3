@@ -107,6 +107,10 @@ public sealed class CFrontEndContent
 	/// <summary>The install whose checksum was worked out, and the figure: once a run, as the original does it at startup.</summary>
 	private static (string Root, int Checksum)? _checksum;
 
+	/// <summary>The original's file checksum of the install as a front end worked it out, without working it out; null where none did.</summary>
+	internal static int? KeptChecksum(CDirectorySettings directories) =>
+		_checksum is { } kept && kept.Root == directories.GameRoot ? kept.Checksum : null;
+
 	/// <summary>The original's file checksum of the install, worked out at the first front end and kept for the rest.</summary>
 	internal static int WorkOutChecksum(CDirectorySettings directories)
 	{
