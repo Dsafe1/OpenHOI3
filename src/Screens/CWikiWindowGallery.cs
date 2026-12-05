@@ -46,8 +46,8 @@ public sealed partial class CWikiWindow
 		ImGui.Dummy(new Vec2(0, 2 * Em));
 		Vec2 origin = ImGui.GetCursorScreenPos() - ImGui.GetCursorPos();
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
-		uint ground = ImGui.GetColorU32(new Vec4(1f, 1f, 1f, 0.04f)), border = ImGui.GetColorU32(ImGuiCol.Border);
-		uint band = ImGui.GetColorU32(new Vec4(Amber.X, Amber.Y, Amber.Z, 0.16f));
+		uint ground = ImGui.GetColorU32(BoxGround), border = ImGui.GetColorU32(ImGuiCol.Border);
+		uint band = ImGui.GetColorU32(Look.Band);
 		int at = 0;
 		while (at < shown.Length)
 		{
@@ -73,6 +73,10 @@ public sealed partial class CWikiWindow
 				Vec2 min = origin + new Vec2(x, top), max = origin + new Vec2(x + box, bottom);
 				draw.AddRectFilled(min, max, ground);
 				draw.AddRectFilled(min, new Vec2(max.X, origin.Y + bandBottom), band);
+				if (Look.BandRule)
+				{
+					draw.AddLine(new Vec2(min.X, origin.Y + bandBottom), new Vec2(max.X, origin.Y + bandBottom), border);
+				}
 				// What find found in a cell the box does not draw - a term's day, a law's whole chain - marks the box.
 				if (found > 0)
 				{
@@ -102,7 +106,7 @@ public sealed partial class CWikiWindow
 		{
 			ImGui.SetCursorPos(new Vec2(x + pad, y));
 			PushFont(EWikiFont.Bold);
-			ImGui.PushStyleColor(ImGuiCol.Text, Amber);
+			ImGui.PushStyleColor(ImGuiCol.Text, HeadingInk);
 			CentredRuns(cells[gallery.Band], x + pad, inner);
 			ImGui.PopStyleColor();
 			ImGui.PopFont();
@@ -148,7 +152,7 @@ public sealed partial class CWikiWindow
 			float step = Math.Min(15 * Em, inner / content.Pips), d = Math.Min(10 * Em, step - 3 * Em);
 			float all = (content.Pips - 1) * step + d, px = x + (box - all) / 2;
 			ImDrawListPtr draw = ImGui.GetWindowDrawList();
-			uint filled = ImGui.GetColorU32(Amber), empty = ImGui.GetColorU32(Muted);
+			uint filled = ImGui.GetColorU32(MarkInk), empty = ImGui.GetColorU32(Muted);
 			for (int i = 0; i < content.Pips; i++)
 			{
 				Vec2 centre = origin + new Vec2(px + i * step + d / 2, y + d / 2 + 2 * Em);

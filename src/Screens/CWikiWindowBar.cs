@@ -60,9 +60,9 @@ public sealed partial class CWikiWindow
 		ImGui.SameLine();
 		ImGuiStylePtr style = ImGui.GetStyle();
 		float side = ImGui.GetFrameHeight();
-		// Material's box is a pill that holds Go at its right end: drawn first, the box over it without a frame of its own.
+		// A browser look's box is a pill that holds Go at its right end: drawn first, the box over it without a frame of its own.
 		float pill = 0;
-		if (Material)
+		if (Browser)
 		{
 			pill = Math.Max(160 + side, ImGui.GetContentRegionAvail().X - side - style.ItemSpacing.X);
 			DrawAddressPill(pill);
@@ -80,7 +80,7 @@ public sealed partial class CWikiWindow
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
 		ImGui.PopStyleVar();
-		if (Material)
+		if (Browser)
 		{
 			ImGui.PopStyleColor(3);
 		}
@@ -99,7 +99,7 @@ public sealed partial class CWikiWindow
 			_wiki.WarmSearch(_simulation.State);
 		}
 		_foundAt = new Vec2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2) - ImGui.GetWindowPos();
-		_foundWidth = Material ? pill : ImGui.GetItemRectSize().X;
+		_foundWidth = Browser ? pill : ImGui.GetItemRectSize().X;
 		if (ImGui.IsItemEdited())
 		{
 			AddressEdited();
@@ -119,8 +119,8 @@ public sealed partial class CWikiWindow
 				_found.Clear();
 			}
 		}
-		// Material's Go in the pill's end, against the box.
-		ImGui.SameLine(0, Material ? 0 : -1);
+		// A browser look's Go in the pill's end, against the box.
+		ImGui.SameLine(0, Browser ? 0 : -1);
 		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go")) || entered)
 		{
 			GoToAddress();
@@ -135,7 +135,7 @@ public sealed partial class CWikiWindow
 		}
 		if (_toast.Length > 0)
 		{
-			if (Material)
+			if (Browser)
 			{
 				DrawMaterialToast(_toast);
 			}
@@ -197,7 +197,7 @@ public sealed partial class CWikiWindow
 	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
 	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
-	/// - "Theme" - the window's own controls Classic or Material, kept with the player's settings (<see cref="Material"/>) -
+	/// - "Theme" - the window and its pages Classic, Light or Dark, kept with the player's settings (<see cref="Look"/>) -
 	/// and the explanations shown.
 	/// </summary>
 	private void DrawMenu()
@@ -216,7 +216,7 @@ public sealed partial class CWikiWindow
 		{
 			return;
 		}
-		// The items' height and side padding of the Material look, for the menu and its submenus.
+		// The items' height and side padding of a browser look, for the menu and its submenus.
 		(int, int) items = PushMenuItems();
 		if (BeginBarMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##share"))
 		{
@@ -272,11 +272,11 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// A square button of the bar's with an icon drawn on it, what it does on hover if anything; answers a press. Faded
 	/// where it cannot be pressed - the library fades the button and, through the style's alpha, the icon on it. In the
-	/// Material look a round one instead (<see cref="MaterialIconButton"/>), the menu's marked while open.
+	/// Light and Dark looks a round one instead (<see cref="MaterialIconButton"/>), the menu's marked while open.
 	/// </summary>
 	private bool IconButton(string id, EBarIcon icon, string? tip, bool enabled = true, bool open = false)
 	{
-		if (Material)
+		if (Browser)
 		{
 			return MaterialIconButton(id, icon, tip, enabled, open);
 		}
@@ -413,7 +413,7 @@ public sealed partial class CWikiWindow
 				}
 				held |= ImGui.IsItemActive();
 				ImGui.SetCursorPos(new Vec2(Math.Max(ImGui.CalcTextSize(name).X + 16, inner - ImGui.CalcTextSize(kind).X), y));
-				Coloured(Muted, kind);
+				Coloured(Browser ? Look.InkMuted : Muted, kind);
 			}
 			// Kept while a row is held, until its release opens it. The press takes the keys from the address box, so the
 			// list stands on this alone; and the library's plain hover answers no while an item - the row pressed - is held.

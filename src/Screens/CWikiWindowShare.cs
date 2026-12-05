@@ -135,7 +135,10 @@ public sealed partial class CWikiWindow
 	/// <summary>The mods laid over the install, each a page of the Wiki's (<c>wiki://mod/</c>): given when the window is made, after its setup.</summary>
 	public void SetLaidMods(IReadOnlyList<OpenHOI3.Content.Mods.CMod> mods) => _wiki.LaidMods = mods;
 
-	/// <summary>The menu a right click on the infobox opens, at the window's level so that it outlives the infobox's child.</summary>
+	/// <summary>
+	/// The menu a right click on the infobox opens, at the window's level so that it outlives the infobox's child; drawn
+	/// as the bar's menu is, in the window's look.
+	/// </summary>
 	private void DrawCardMenu()
 	{
 		if (_cardMenuWanted)
@@ -143,11 +146,15 @@ public sealed partial class CWikiWindow
 			_cardMenuWanted = false;
 			ImGui.OpenPopup("ohp_card_menu");
 		}
-		if (ImGui.BeginPopup("ohp_card_menu"))
+		(int, int) chrome = PushChrome();
+		if (BeginChromePopup("ohp_card_menu"))
 		{
+			(int, int) items = PushMenuItems();
 			DrawShareItems(Tab.Stale ? null : Tab.Page);
+			Pop(items);
 			ImGui.EndPopup();
 		}
+		Pop(chrome);
 	}
 
 	/// <summary>
@@ -177,6 +184,9 @@ public sealed partial class CWikiWindow
 			() =>
 			{
 				Func<string, Texture2D?> pictures = _texture;
+				// A card is painted in the Classic look's colours whatever the window's (wiki.md, section 5, Themes).
+				CWikiPalette look = Look;
+				Look = CWikiPalette.Classic;
 				_carding = true;
 				_cardEm = CWikiCardPainter.Scale;
 				_cardMapMissing = false;
@@ -199,6 +209,7 @@ public sealed partial class CWikiWindow
 				}
 				finally
 				{
+					Look = look;
 					_texture = pictures;
 					_cardEm = null;
 					_carding = false;
