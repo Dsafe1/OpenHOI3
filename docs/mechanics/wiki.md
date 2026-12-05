@@ -2508,8 +2508,11 @@ save mode; never Godot's `FileDialog` node), for every saving of the Wiki: the p
 CSV, a chart's or a map's PNG and a map video (`CWikiExport.AskWhere`). It is titled for what is saved ("Save the page",
 `WIKI_ASK_...`), offers the name below, opens in the folder chosen last in the program's run, else `openhoi_wiki/`
 (made first), and lists the file's type - `*.html`, `*.png`, `*.csv`; a video's WebM, and MP4 only where this machine
-makes one, the format chosen first (`CWikiFileType`). The path chosen keeps its own extension; one typed without gets the
-type picked in the list (`CWikiFileType.Chosen`, tested in `WikiCommandsTests`). **What is saved is made first** - the
+makes one, the format chosen first (`CWikiFileType`). The path chosen keeps its extension where it is one the dialog
+listed, case aside (`war.PNG`, a video's `.mp4` where WebM was picked); any other gets the type picked in the list put
+after it, so a name with a dot of its own - `3. Panzer-Division`, `Barbarossa v1.2`, or `war.mkv` for a picture - is not
+left without one, as a dialog that does not add the filter's extension would leave it (`CWikiFileType.Chosen`, tested
+in `WikiCommandsTests`; until 5 December 2026 any dot after the last separator counted). **What is saved is made first** - the
 page's HTML, the window's picture two frames on, a card or a chart painted - and written when the dialog answers, which
 is taken on the frame's thread at the next frame (`CWikiExport.TakeAnswers`; the system may answer on another): the
 bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said - a card is then
