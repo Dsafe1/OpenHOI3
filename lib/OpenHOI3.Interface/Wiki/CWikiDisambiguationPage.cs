@@ -90,8 +90,12 @@ public static class CWikiDisambiguationPage
 				string kindName = CWikiWarPage.KindName(w, e.Kind), year = CWikiRecord.DateOf(e.Start).Year.ToString(CultureInfo.InvariantCulture);
 				// The victory as the battle's infobox gives it, its grade lower-cased within the line: "decisive Axis victory".
 				int battle = r.BattleOf(id), victor = r.Victor(battle);
-				(string one, string other) = victor != 0 ? CWikiCampName.Pair(r, r.CampCountries(battle, 1), r.CampCountries(battle, 2), r.Eng(battle).Start) : ("", "");
-				string result = victor != 0 ? CWikiBattleGrade.Phrase(r, battle, victor == 1 ? one : other) : CWikiBattlesPage.VictorName(r, id).ToLowerInvariant();
+				string result = CWikiBattlesPage.VictorName(r, id).ToLowerInvariant();
+				if (victor != 0)
+				{
+					(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, r.CampCountries(battle, 1), r.CampCountries(battle, 2), r.Eng(battle).Start);
+					result = CWikiBattleGrade.Phrase(r, battle, victor == 1 ? one : other);
+				}
 				return e.Kind is OpenHOI3.Sim.Combat.ECombatKind.Land or OpenHOI3.Sim.Combat.ECombatKind.Naval or OpenHOI3.Sim.Combat.ECombatKind.Air
 					? w.Text("WIKI_DESCRIBE_BATTLE", "$A$ $KIND$ battle of $YEAR$, $RESULT$", ("A", w.A(kindName)), ("KIND", kindName), ("YEAR", year), ("RESULT", result))
 					: w.Text("WIKI_DESCRIBE_ATTACK", "$A$ $KIND$ of $YEAR$, $RESULT$", ("A", w.A(kindName)), ("KIND", kindName), ("YEAR", year), ("RESULT", result));

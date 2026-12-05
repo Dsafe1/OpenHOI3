@@ -131,7 +131,10 @@ public static class CWikiOpposingForces
 		}
 		List<string> one = r.CampCountries(battle, 1), other = r.CampCountries(battle, 2);
 		long hour = r.Eng(r.EngagementsOf(battle)[0]).Start;
-		string a = CWikiCampName.Of(r, one, hour, other), b = CWikiCampName.Of(r, other, hour, one);
+		// Each camp by its adjective, or by its name where the page is phrased around names ("Allies").
+		CWikiCamp one1 = CWikiCampName.Of(r, one, hour, other), other1 = CWikiCampName.Of(r, other, hour, one);
+		bool nouns = CWikiCamp.Nouns(one1, other1);
+		string a = one1.Label(nouns), b = other1.Label(nouns);
 		if (a == b)
 		{
 			a = w.And(r.CampCountries(battle, 1).Select(r.Country).Distinct());

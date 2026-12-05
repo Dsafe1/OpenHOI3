@@ -94,41 +94,64 @@ public static class CWikiBattleGrade
 		return EWikiGrade.None;
 	}
 
-	/// <summary>The result line of a battle won: "Decisive German victory", or "German victory" ungraded.</summary>
-	public static string Result(CWikiRecord r, int battle, string adjective)
+	/// <summary>
+	/// The result line of a battle won: "Decisive German victory", or "German victory" ungraded; for a camp named by a
+	/// faction with no adjective, "Decisive victory for the Allies".
+	/// </summary>
+	public static string Result(CWikiRecord r, int battle, CWikiCamp camp)
 	{
 		CWikiWords w = r.Words;
+		if (camp.NounOnly)
+		{
+			return Of(r, battle) switch
+			{
+				EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_NOUN", "Pyrrhic victory for $NOUN$", ("NOUN", camp.Noun)),
+				EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_NOUN", "Decisive victory for $NOUN$", ("NOUN", camp.Noun)),
+				EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_NOUN", "Close victory for $NOUN$", ("NOUN", camp.Noun)),
+				_ => w.Text("WIKI_VICTORY_NOUN", "Victory for $NOUN$", ("NOUN", camp.Noun)),
+			};
+		}
 		return Of(r, battle) switch
 		{
-			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC", "Pyrrhic $ADJ$ victory", ("ADJ", adjective)),
-			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE", "Decisive $ADJ$ victory", ("ADJ", adjective)),
-			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE", "Close $ADJ$ victory", ("ADJ", adjective)),
-			_ => w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", adjective)),
+			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE", "Decisive $ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE", "Close $ADJ$ victory", ("ADJ", camp.Adjective)),
+			_ => w.Text("WIKI_VICTORY", "$ADJ$ victory", ("ADJ", camp.Adjective)),
 		};
 	}
 
 	/// <summary>
 	/// The same within a sentence, after its article: "decisive German victory", "Pyrrhic German victory", "German
-	/// victory" - what a lead, the main page, a paper and a namesake's line say a battle ended in, the grade the infobox
-	/// gives.
+	/// victory", "decisive victory for the Allies" - what a lead, the main page, a paper and a namesake's line say a battle
+	/// ended in, the grade the infobox gives.
 	/// </summary>
-	public static string Phrase(CWikiRecord r, int battle, string adjective)
+	public static string Phrase(CWikiRecord r, int battle, CWikiCamp camp)
 	{
 		CWikiWords w = r.Words;
+		if (camp.NounOnly)
+		{
+			return Of(r, battle) switch
+			{
+				EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID_NOUN", "Pyrrhic victory for $NOUN$", ("NOUN", camp.Noun)),
+				EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID_NOUN", "decisive victory for $NOUN$", ("NOUN", camp.Noun)),
+				EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID_NOUN", "close victory for $NOUN$", ("NOUN", camp.Noun)),
+				_ => w.Text("WIKI_VICTORY_MID_NOUN", "victory for $NOUN$", ("NOUN", camp.Noun)),
+			};
+		}
 		return Of(r, battle) switch
 		{
-			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID", "Pyrrhic $ADJ$ victory", ("ADJ", adjective)),
-			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID", "decisive $ADJ$ victory", ("ADJ", adjective)),
-			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID", "close $ADJ$ victory", ("ADJ", adjective)),
-			_ => w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", adjective)),
+			EWikiGrade.Pyrrhic => w.Text("WIKI_VICTORY_PYRRHIC_MID", "Pyrrhic $ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Decisive => w.Text("WIKI_VICTORY_DECISIVE_MID", "decisive $ADJ$ victory", ("ADJ", camp.Adjective)),
+			EWikiGrade.Close => w.Text("WIKI_VICTORY_CLOSE_MID", "close $ADJ$ victory", ("ADJ", camp.Adjective)),
+			_ => w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", camp.Adjective)),
 		};
 	}
 
 	/// <summary>
 	/// The statistics' "Result": the grade and the figures it was read from, a sentence, and the rules behind a "[?]" - on a land
-	/// battle with a victor, over. <paramref name="a"/> and <paramref name="f"/> are the camps' adjectives.
+	/// battle with a victor, over. <paramref name="a"/> and <paramref name="f"/> are the camps.
 	/// </summary>
-	public static void Add(CWikiRecord r, CWikiPage page, int battle, string a, string f)
+	public static void Add(CWikiRecord r, CWikiPage page, int battle, CWikiCamp a, CWikiCamp f)
 	{
 		int victor = r.Victor(battle);
 		if (victor == 0 || !r.BattleOver(battle) || r.Eng(battle).Kind != ECombatKind.Land)
@@ -137,12 +160,16 @@ public static class CWikiBattleGrade
 		}
 		CWikiWords w = r.Words;
 		(long men1, long men2, int won1, int won2) = Figures(r, battle);
-		(string winner, string loser) = victor == 1 ? (a, f) : (f, a);
+		(CWikiCamp winner, CWikiCamp loser) = victor == 1 ? (a, f) : (f, a);
 		(long wMen, long lMen, int wWon, int lWon) = victor == 1 ? (men1, men2, won1, won2) : (men2, men1, won2, won1);
 		EWikiGrade grade = Of(r, battle);
-		string figures = w.Text("WIKI_GRADE_FIGURES", "The $W$ side lost $WM$ and the $L$ side $LM$; the $W$ side won $WE$ of the engagements decided and the $L$ side $LE$.",
-			("W", winner), ("L", loser), ("WM", w.Counted(wMen, "WIKI_N_MEN", "man", "men")), ("LM", w.Counted(lMen, "WIKI_N_MEN", "man", "men")),
-			("WE", w.CountNone(wWon)), ("LE", w.CountNone(lWon)));
+		string wm = w.Counted(wMen, "WIKI_N_MEN", "man", "men"), lm = w.Counted(lMen, "WIKI_N_MEN", "man", "men");
+		// A camp with no adjective by its name as an owner: "The Allies' side lost ...".
+		string figures = CWikiCamp.Nouns(a, f)
+			? CWikiWords.Capital(w.Text("WIKI_GRADE_FIGURES_NOUN", "$W$ side lost $WM$ and $L$ side $LM$; $W$ side won $WE$ of the engagements decided and $L$ side $LE$.",
+				("W", winner.Possessive(w)), ("L", loser.Possessive(w)), ("WM", wm), ("LM", lm), ("WE", w.CountNone(wWon)), ("LE", w.CountNone(lWon))))
+			: w.Text("WIKI_GRADE_FIGURES", "The $W$ side lost $WM$ and the $L$ side $LM$; the $W$ side won $WE$ of the engagements decided and the $L$ side $LE$.",
+				("W", winner.Adjective), ("L", loser.Adjective), ("WM", wm), ("LM", lm), ("WE", w.CountNone(wWon)), ("LE", w.CountNone(lWon)));
 		string says = grade switch
 		{
 			EWikiGrade.Pyrrhic => w.Text("WIKI_GRADE_PYRRHIC", "The victory is graded Pyrrhic: the victors lost more men than the vanquished."),

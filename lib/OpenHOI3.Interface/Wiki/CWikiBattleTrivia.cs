@@ -23,13 +23,15 @@ public static class CWikiBattleTrivia
 	/// <summary>The fewest defeats in a row against one country before a victory over it is told as the first since.</summary>
 	public const int FirstSinceAfter = 5;
 
-	public static void Add(CWikiRecord r, CWikiPage page, int battle, string a, string f)
+	public static void Add(CWikiRecord r, CWikiPage page, int battle, CWikiCamp a, CWikiCamp f)
 	{
 		if (!r.BattleOver(battle))
 		{
 			return;
 		}
-		AddBoxScore(r, page, battle, a, f);
+		// Each camp as a cell names it: its adjective, or its name where the page is phrased around names.
+		bool nouns = CWikiCamp.Nouns(a, f);
+		AddBoxScore(r, page, battle, a.Label(nouns), f.Label(nouns));
 		AddRecordBook(r, page, battle);
 	}
 

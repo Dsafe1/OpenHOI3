@@ -718,7 +718,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   camp is named by one word (`CWikiCampName`): a country alone by its adjective ("German"); several, every one of them in
   one faction as the battle began - by the record's faction changes, as a war's sides are named (`CWikiWarSide.FactionAt`;
   for a country the record never saw change, the game's faction now) - by that faction, its `_ADJ` where the game's
-  localisation has one, else its name ("Axis"), unless a country of the other camp was in it too; else by the countries'
+  localisation has one ("Axis"), else by its name with every sentence naming the camps phrased around names, each its
+  own `_NOUN` key - "Decisive victory for the Allies", "The attack by the Allies opened with", "troops of Ethiopia", a
+  heading "Allies" beside "Ethiopia", "The Allies' side lost" (`CWikiCamp`; "the" from `WIKI_THE_FACTION`) - unless a
+  country of the other camp was in it too; else by the countries'
   adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (5 December 2026:
   until then any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').
   Where both camps' are the same - a civil war's, "Chinese" and "Chinese" - by their countries' names. The lead says the
