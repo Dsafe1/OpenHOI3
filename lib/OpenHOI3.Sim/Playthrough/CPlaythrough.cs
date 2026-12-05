@@ -215,6 +215,8 @@ public sealed class CPlaythrough
 		_reopenedLeaderCountries.Clear();
 		_reopenedLosses.Clear();
 		_battleLosses.Clear();
+		_sideCountries.Clear();
+		_reopenedCountries.Clear();
 		_battleWars.Clear();
 		_shipBattle.Clear();
 		_units.Clear();
@@ -618,7 +620,76 @@ public sealed class CPlaythrough
 		foreach (CCombat combat in state.Combats)
 		{
 			Battle(state, combat);
+			// Each side's countries, and the owner of every unit on it - one whose owner changed in the battle stands on the
+			// side as that owner, as a load puts it there (CountriesOf).
+			foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+			{
+				List<int> countries = CountriesOf(side);
+				foreach (CUnit unit in side.Units)
+				{
+					int owner = Tag(unit.Owner);
+					if (!countries.Contains(owner))
+					{
+						countries.Add(owner);
+					}
+				}
+			}
 		}
+	}
+
+	/// <summary>
+	/// The countries each side of each battle being fought fought as, by the record: every country the game put on the side
+	/// (<see cref="CCombatSide.Countries"/>), in the order it did, and every owner a unit on it had at an hour's end - kept by
+	/// a save with the battles (2026-12-05). The game keeps a side's countries when their units leave, but the original's
+	/// save does not, and a load makes them again from the units still on it: so a country whose units had all left before
+	/// a save would be no side's at the battle's end after a load, and the record goes by its own list. Of the game's list
+	/// the record has taken the first <see cref="SideKept.Taken"/>: all of it in a game played through, and after a load
+	/// only what joins after it, the rest being the saved list's already.
+	/// </summary>
+	private readonly Dictionary<CCombatSide, SideKept> _sideCountries = new(ReferenceEqualityComparer.Instance);
+
+	private sealed class SideKept
+	{
+		public List<int> Countries { get; } = new();
+		public int Taken { get; set; }
+	}
+
+	/// <summary>A side's countries by the record (<see cref="_sideCountries"/>), with any the game has put on it since taken.</summary>
+	private List<int> CountriesOf(CCombatSide side)
+	{
+		if (!_sideCountries.TryGetValue(side, out SideKept? kept))
+		{
+			_sideCountries[side] = kept = new SideKept();
+		}
+		for (; kept.Taken < side.Countries.Count; kept.Taken++)
+		{
+			int country = Tag(side.Countries[kept.Taken]);
+			if (!kept.Countries.Contains(country))
+			{
+				kept.Countries.Add(country);
+			}
+		}
+		return kept.Countries;
+	}
+
+	/// <summary>A side's countries by the record as <see cref="CountriesOf"/> reads them, changing nothing: for a page.</summary>
+	private List<string> CountriesNow(CCombatSide side)
+	{
+		var countries = new List<string>();
+		int taken = 0;
+		if (_sideCountries.TryGetValue(side, out SideKept? kept))
+		{
+			countries.AddRange(kept.Countries.Select(Texts.Text));
+			taken = kept.Taken;
+		}
+		foreach (CCountryTag country in side.Countries.Skip(taken))
+		{
+			if (!countries.Contains(country.Value))
+			{
+				countries.Add(country.Value);
+			}
+		}
+		return countries;
 	}
 
 	/// <summary>Told by <see cref="CCombatSide.Remove"/> as a unit leaves a battle before its end, its damage still kept.</summary>
@@ -684,11 +755,13 @@ public sealed class CPlaythrough
 			{
 				Took(state, battle, side, unit);
 			}
-			foreach (CCountryTag country in side.Countries)
+			foreach (int country in CountriesOf(side))
 			{
-				_battleCountry.Add(hour, battle, Tag(country), side.IsAttacker ? 1 : 2);
+				_battleCountry.Add(hour, battle, country, side.IsAttacker ? 1 : 2);
 			}
 		}
+		_sideCountries.Remove(combat.Attacker);
+		_sideCountries.Remove(combat.Defender);
 		// A unit that lost strength in it and is on neither side now, nor was told leaving, is written with what it lost -
 		// by its id, as a save keeps them, so that a game loaded writes them in the order it would have unsaved.
 		// So is one that dealt or took damage in a battle of another kind than land, with it (2026-12-03).
@@ -1237,9 +1310,9 @@ public sealed class CPlaythrough
 			var countries = new List<(string, int)>();
 			foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
 			{
-				foreach (CCountryTag country in side.Countries)
+				foreach (string country in CountriesNow(side))
 				{
-					countries.Add((country.Value, side.IsAttacker ? 1 : 2));
+					countries.Add((country, side.IsAttacker ? 1 : 2));
 				}
 			}
 			int war = _battleWars.TryGetValue(combat, out int known) && known > 0 ? known : WarOf(state, combat);
@@ -1258,8 +1331,57 @@ public sealed class CPlaythrough
 
 	private readonly List<(int Battle, int War, IReadOnlyList<(int Unit, string Owner, int Side, long Lost)> Units)> _reopenedLosses = new();
 
+	/// <summary>
+	/// Each battle being fought's countries by side as the record keeps them (<see cref="_sideCountries"/>): the battle's
+	/// number, the side, 1 or 2, and the country, by battle, side and the order they came - kept by a save.
+	/// </summary>
+	public IReadOnlyList<(int Battle, int Side, string Country)> OpenBattleCountries()
+	{
+		var open = new List<(int, int, string)>();
+		foreach ((CCombat combat, int number) in _battles.OrderBy(pair => pair.Value))
+		{
+			foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+			{
+				if (_sideCountries.TryGetValue(side, out SideKept? kept))
+				{
+					open.AddRange(kept.Countries.Select(country => (number, side.IsAttacker ? 1 : 2, Texts.Text(country))));
+				}
+			}
+		}
+		return open;
+	}
+
+	/// <summary>A save's battles' countries (<see cref="OpenBattleCountries"/>), set back with its battles as the record starts.</summary>
+	public void ReopenBattleCountries(IEnumerable<(int Battle, int Side, string Country)> open)
+	{
+		_reopenedCountries.Clear();
+		_reopenedCountries.AddRange(open);
+	}
+
+	private readonly List<(int Battle, int Side, string Country)> _reopenedCountries = new();
+
 	private void SetBattlesBack()
 	{
+		// Each side's countries as the save kept them; of the game's list, made again from the units on the side, the record
+		// takes only what joins after this.
+		foreach ((int battle, int on, string country) in _reopenedCountries)
+		{
+			if (on is not (1 or 2) || _battles.FirstOrDefault(pair => pair.Value == battle).Key is not { } combat)
+			{
+				continue;
+			}
+			CCombatSide side = on == 1 ? combat.Attacker : combat.Defender;
+			if (!_sideCountries.TryGetValue(side, out SideKept? kept))
+			{
+				_sideCountries[side] = kept = new SideKept { Taken = side.Countries.Count };
+			}
+			int tag = Texts.Of(country);
+			if (!kept.Countries.Contains(tag))
+			{
+				kept.Countries.Add(tag);
+			}
+		}
+		_reopenedCountries.Clear();
 		foreach ((int battle, int war, var units) in _reopenedLosses)
 		{
 			if (_battles.FirstOrDefault(pair => pair.Value == battle).Key is not { } combat)
@@ -1723,11 +1845,12 @@ public sealed class CPlaythrough
 	/// The side a unit fought on in a battle, 1 the attackers', 2 the defenders': the side it is on, or - one that has left
 	/// it, its fire or its losses of the hour settled after - the side its owner fought as. Taken as the defenders' for any
 	/// unit not on the attackers' list until 2026-12-05, which gave one that left the attackers a second row on the other side.
+	/// The countries are the record's (<see cref="CountriesOf"/>), as a load leaves them the same.
 	/// </summary>
-	private static int SideOf(CCombat battle, CUnit unit) =>
+	private int SideOf(CCombat battle, CUnit unit) =>
 		battle.Attacker.Units.Contains(unit) ? 1
 		: battle.Defender.Units.Contains(unit) ? 2
-		: battle.Attacker.Countries.Contains(unit.Owner) && !battle.Defender.Countries.Contains(unit.Owner) ? 1 : 2;
+		: CountriesOf(battle.Attacker).Contains(Tag(unit.Owner)) && !CountriesOf(battle.Defender).Contains(Tag(unit.Owner)) ? 1 : 2;
 
 	/// <summary>A ship a unit's fire hit in a battle, told in <c>ship_hit</c> the first time it is in that battle.</summary>
 	private void HitShip(CGameState state, CCombat battle, CUnit attacker, CSubUnit ship)
