@@ -59,6 +59,12 @@ public sealed class CWikiPage
 
 	public List<CWikiRun> Lead { get; } = new();
 
+	/// <summary>
+	/// Whether the lead is drawn centred, a line at each of its line breaks, with its countries' flags and every link a link:
+	/// the main page's figures and its day. False for an article's lead, which flows as prose.
+	/// </summary>
+	public bool LeadCentred { get; init; }
+
 	public List<CWikiSection> Sections { get; } = new();
 
 	public List<CWikiSection> Statistics { get; } = new();

@@ -174,12 +174,12 @@ public class WikiTests
 		Assert.Equal("wiki://main", CWikiAddress.Main.ToString());
 		Assert.Equal(CWikiAddress.Main, CWikiAddress.Parse("wiki://main"));
 		string body = Body(page);
-		Assert.Contains("one war, one battle, no commanders who led in battle, two units and two countries", body);
-		Assert.Contains("You play Germany.", body);
+		Assert.Contains("one war · one battle · no commanders who led in battle · two units · two countries", body);
+		Assert.Contains("Player: Germany", body);
 		Assert.Contains("The Battle of Mlawa, fought 1 September 1939 between Germany and Poland, was the bloodiest battle of the playthrough: 1,300 men were lost", body);
-		// A game watched with nobody played: no "You play", no country of the player's in the box.
+		// A game watched with nobody played: no "Player", no country of the player's in the box.
 		CWikiPage watched = wiki.Page(state, CWikiAddress.Main, "")!;
-		Assert.DoesNotContain("You play", Body(watched));
+		Assert.DoesNotContain("Player:", Body(watched));
 		Assert.DoesNotContain(watched.Infobox, row => row.Label == "Your country");
 	}
 

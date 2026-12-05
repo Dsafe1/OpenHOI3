@@ -91,7 +91,14 @@ public class WikiFrontTests
 		(CGameState state, CWiki wiki) = Mlawa(annexed: true);
 		CWikiPage page = wiki.Page(state, CWikiAddress.Main, "GER")!;
 
-		Assert.Equal("The chronicle of this playthrough, as of 8 September 1939", Says(page.From));
+		Assert.Equal("The encyclopedia of your playthrough.", Says(page.From));
+		Assert.True(page.From.Single(r => r.Text == "your").Italic);
+		// The lead: two centred lines, the counts and then the day with the country played, its flag and link.
+		Assert.True(page.LeadCentred);
+		Assert.Equal("one war · one battle · no commanders who led in battle · two units · two countries\n8 September 1939 · Player: Germany", Says(page.Lead));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), page.Lead.Single(r => r.Flag == "GER").Link);
+		Assert.Equal("one war · one battle · no commanders who led in battle · two units · two countries\n8 September 1939",
+			Says(wiki.Page(state, CWikiAddress.Main, "")!.Lead));
 		// One engagement is counted once: "in one engagement", never "one engagement engagements".
 		CWikiSection featured = Section(page, "From today's featured battle");
 		Assert.EndsWith("1,300 men were lost in one engagement, and it ended in a German victory.", Says(featured.Blocks[0].Paragraph!));
