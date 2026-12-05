@@ -708,6 +708,7 @@ public sealed class CWiki
 				CWikiWords.Capital(string.Join(", ", CWikiTraitPage.Services(w, trait))), servicesHeading);
 		}
 		Add(CWikiTraitsPage.Address, CWikiTraitsPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		Add(CWikiCountriesPage.Address, CWikiCountriesPage.Title(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		// The record book and its years' pages, as lists.
 		Add(CWikiRecordsPage.Address(""), CWikiRecordsPage.IndexTitle(w), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
 		for (int year = CWikiYearPage.Years(r).First; year <= CWikiYearPage.Years(r).Last; year++)
