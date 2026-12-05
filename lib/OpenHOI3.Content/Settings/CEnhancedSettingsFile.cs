@@ -15,7 +15,9 @@ namespace OpenHOI3.Content.Settings;
 /// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
 /// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
 /// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
-/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md).
+/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And since
+/// 2026-12-05 the Wiki's: <c>wiki_theme</c>, its window's bar, menu and tabs as <c>classic</c> or <c>material</c>, written
+/// always and set by the menu in the Wiki's window (wiki.md, section 5, Themes).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -24,6 +26,7 @@ namespace OpenHOI3.Content.Settings;
 /// window_mode = borderless
 /// ui_scale = 0.75
 /// game_cursors = yes
+/// wiki_theme = material
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -40,6 +43,7 @@ public static class CEnhancedSettingsFile
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
+	private const string WikiThemeKey = "wiki_theme";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -91,6 +95,9 @@ public static class CEnhancedSettingsFile
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
 					break;
+				case WikiThemeKey when Array.IndexOf(CEnhancedSettings.WikiThemes, value) >= 0:
+					settings = settings with { WikiTheme = value };
+					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
@@ -125,6 +132,8 @@ public static class CEnhancedSettingsFile
 		}
 		// The original's cursors or the system's arrow, in every game.
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
+		// The look of the Wiki window's own controls.
+		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		return text.ToString();
 	}
 
