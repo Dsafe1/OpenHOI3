@@ -28,14 +28,20 @@ public sealed class WikiBattleMapTests : IDisposable
 {
 	private static readonly CCountryTag Ger = new("GER");
 	private static readonly CCountryTag Pol = new("POL");
+	private static readonly CCountryTag Slo = new("SLO");
 
 	private static string Localise(string key) => key switch
 	{
 		"GER" => "Germany",
 		"POL" => "Poland",
+		"SLO" => "Slovakia",
 		"GER_ADJ" => "German",
 		"POL_ADJ" => "Polish",
+		"SLO_ADJ" => "Slovak",
 		"BATTLE_OF" => "Battle of",
+		"axis" => "Axis",
+		"comintern" => "Comintern",
+		"comintern_ADJ" => "Comintern",
 		_ => key,
 	};
 
@@ -71,8 +77,21 @@ public sealed class WikiBattleMapTests : IDisposable
 	}
 
 	/// <summary>A German division in Soldau attacking Mlawa, held by two Polish ones; a third Polish one in Ciechanow, in no battle.</summary>
-	private static (CGameState State, CWiki Wiki) Mlawa(CMap map)
+	/// <remarks>
+	/// With <paramref name="slovakFaction"/>, a Slovak division in Soldau too, in that faction ("" none) and Germany in
+	/// <paramref name="germanFaction"/>: it joins the German one in a second engagement at Mlawa a day later, of the same battle.
+	/// </remarks>
+	private static (CGameState State, CWiki Wiki) Mlawa(CMap map, string? slovakFaction = null, string germanFaction = "")
 	{
+		var countries = new List<CCountry>
+		{
+			new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Color = new CColor(0.4f, 0.4f, 0.4f, 1f), Faction = germanFaction },
+			new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Color = new CColor(0.8f, 0.3f, 0.3f, 1f) },
+		};
+		if (slovakFaction is not null)
+		{
+			countries.Add(new CCountry { Tag = Slo, Name = "Slovakia", DefinitionFile = "", Color = new CColor(0.3f, 0.3f, 0.8f, 1f), Faction = slovakFaction });
+		}
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[]
 			{
@@ -80,11 +99,7 @@ public sealed class WikiBattleMapTests : IDisposable
 				new CProvince(2, "Soldau", isSea: false) { Owner = Ger, Controller = Ger },
 				new CProvince(3, "Ciechanow", isSea: false) { Owner = Pol, Controller = Pol },
 			},
-			new[]
-			{
-				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Color = new CColor(0.4f, 0.4f, 0.4f, 1f) },
-				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Color = new CColor(0.8f, 0.3f, 0.3f, 1f) },
-			});
+			countries.ToArray());
 		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);
@@ -104,6 +119,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		CUnit german = Division(Ger, 1, 2, "1. Infanterie-Division");
 		CUnit first = Division(Pol, 2, 1, "8 Dywizja Piechoty"), second = Division(Pol, 3, 1, "20 Dywizja Piechoty");
 		Division(Pol, 4, 3, "Armia Modlin");
+		CUnit? slovak = slovakFaction is null ? null : Division(Slo, 5, 2, "1. pesia divízia");
 		state.Playthrough.Start(state);
 		var battle = new CCombat(1, ECombatKind.Land);
 		battle.Attacker.Add(german);
@@ -114,7 +130,45 @@ public sealed class WikiBattleMapTests : IDisposable
 		CStrengthTrace.Lost(state, first.SubUnits[0], 9_000, ELossCause.Combat, battle);
 		battle.IsConcluded = true;
 		state.Playthrough.BattleEnded(state, battle);
+		if (slovak is not null)
+		{
+			state.SetClock(state.TotalHours + 24);
+			var again = new CCombat(1, ECombatKind.Land);
+			again.Attacker.Add(german);
+			again.Attacker.Add(slovak);
+			again.Defender.Add(first);
+			again.Defender.Add(second);
+			state.Combats.Add(again);
+			CStrengthTrace.Lost(state, slovak.SubUnits[0], 2_000, ELossCause.Combat, again);
+			CStrengthTrace.Lost(state, second.SubUnits[0], 3_000, ELossCause.Combat, again);
+			again.IsConcluded = true;
+			state.Playthrough.BattleEnded(state, again);
+		}
 		return (state, new CWiki(Localise) { Map = map });
+	}
+
+	[Theory]
+	// Germany and Slovakia in no faction: the battle's camp is "German and Slovak", but its first engagement was Germany's
+	// alone, and the caption's figures are that engagement's - so it says German.
+	[InlineData("", "", "As it began, 1 Sep 1939: 6,000 German men attacking, 12,000 Polish defending", "German and Slovak side", "Polish side")]
+	// Both of a faction with an _ADJ: the faction, as true of the Germans who began it as of the whole camp.
+	[InlineData("comintern", "comintern", "As it began, 1 Sep 1939: 6,000 Comintern men attacking, 12,000 Polish defending", "Comintern side", "Polish side")]
+	// Both of one with none: phrased around the names, the other camp's too.
+	[InlineData("axis", "axis", "As it began, 1 Sep 1939: 6,000 men of the Axis attacking, 12,000 men of Poland defending", "the Axis' side", "Poland's side")]
+	public void A_battle_maps_camps_are_named_as_its_page_names_them_and_its_figures_by_who_fought_its_first_engagement(
+		string slovakFaction, string germanFaction, string caption, string key1, string key2)
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction, germanFaction);
+		var r = new CWikiRecord(state, wiki.Words) { Map = map };
+		Assert.Single(r.EngagementsOf(1).Skip(1));
+		Assert.Equal(new[] { "GER", "SLO" }, r.CampCountries(1, CWikiBattleMap.Attacker));
+		Assert.Equal(new[] { "GER" }, r.EngagementCountries(r.EngagementsOf(1)[0], CWikiBattleMap.Attacker));
+
+		CWikiMapScene scene = CWikiBattleMap.Scene(r, 1)!;
+		Assert.Equal(caption, scene.Moments[0].Caption.Split(". The counters")[0]);
+		Assert.Equal(new[] { key1, key2 }, scene.Legend.Where(e => e.Shade.Role is EWikiMapRole.EncirclerSide or EWikiMapRole.TrappedSide && !e.Shade.Own)
+			.Select(e => e.Label));
 	}
 
 	[Fact]

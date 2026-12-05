@@ -404,19 +404,33 @@ public sealed class CWikiRecord
 		var list = new List<string>();
 		foreach (int engagement in EngagementsOf(battle))
 		{
-			if (_countries.GetValueOrDefault(engagement) is not { } sides)
-			{
-				continue;
-			}
-			foreach ((string country, int side) in sides)
-			{
-				if (Camp(engagement, side) == camp && !list.Contains(country))
-				{
-					list.Add(country);
-				}
-			}
+			AddCountries(list, engagement, camp);
 		}
 		return list;
+	}
+
+	/// <summary>The countries of one engagement that fought for a camp of its battle, in the record's order: a list of the caller's own.</summary>
+	public List<string> EngagementCountries(int engagement, int camp)
+	{
+		Build();
+		var list = new List<string>();
+		AddCountries(list, engagement, camp);
+		return list;
+	}
+
+	private void AddCountries(List<string> list, int engagement, int camp)
+	{
+		if (_countries.GetValueOrDefault(engagement) is not { } sides)
+		{
+			return;
+		}
+		foreach ((string country, int side) in sides)
+		{
+			if (Camp(engagement, side) == camp && !list.Contains(country))
+			{
+				list.Add(country);
+			}
+		}
 	}
 
 	public string BattleName(int engagementOrBattle)

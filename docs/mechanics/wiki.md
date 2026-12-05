@@ -3078,7 +3078,10 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   every unit of it that day. An **attack arrow** from each province an attacking stack stood in into the battle's, in the
   attacker's colour. The caption: "As it began, 17 Aug 1941: 26,975 Soviet men attacking, 17,496 German defending. The
   counters: every unit of its first engagement where it stood then, each stack's men as of 1 Aug 1941". A battle of
-  several engagements has its first's alone: the frames stepping through them are for later.
+  several engagements has its first's alone: the frames stepping through them are for later. The camps are named as the
+  page names them (`CWikiCampName`, its `_NOUN` keys where a faction has no adjective): the key the whole camp's ("the
+  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`), the caption the first engagement's countries by the same rule, or the whole
+  camp where that is one faction - as true of any of its countries ("16,995 men of the Axis attacking", Slovaks alone).
 
 **What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it
 is left out.
