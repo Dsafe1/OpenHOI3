@@ -27,8 +27,8 @@ public sealed partial class CWikiWindow
 {
 	// ---- The bar ------------------------------------------------------------------------------------------------------
 
-	/// <summary>The bar's two glyph buttons, home and go: words of no language, the typeface's own (U+2302, U+2192); what they do on hover.</summary>
-	private const string HomeGlyph = "⌂", GoGlyph = "→";
+	/// <summary>The home button's glyph, the typeface's own house (U+2302): a word of no language; what it does on hover.</summary>
+	private const string HomeGlyph = "⌂";
 
 	/// <summary>Whether the bar's menu is to be opened on the next frame as if its button were pressed: <c>--wikitry=menu</c>.</summary>
 	private bool _menuWanted;
@@ -71,7 +71,7 @@ public sealed partial class CWikiWindow
 		DrawRandom();
 		ImGui.SameLine();
 		ImGuiStylePtr style = ImGui.GetStyle();
-		float buttons = ImGui.CalcTextSize(GoGlyph).X + 2 * style.FramePadding.X + ImGui.GetFrameHeight() + 2 * style.ItemSpacing.X + 4;
+		float buttons = 2 * ImGui.GetFrameHeight() + 2 * style.ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
 		// The lens at the box's left, in the room a wider padding leaves before its text.
 		float lens = ImGui.GetFrameHeight();
@@ -115,12 +115,7 @@ public sealed partial class CWikiWindow
 			}
 		}
 		ImGui.SameLine();
-		bool go = ImGui.Button(GoGlyph + "##go");
-		if (ImGui.IsItemHovered())
-		{
-			Tooltip(w.Text("WIKI_BAR_GO", "Go"));
-		}
-		if (go || entered)
+		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go")) || entered)
 		{
 			GoToAddress();
 		}
@@ -201,6 +196,8 @@ public sealed partial class CWikiWindow
 			_menuWanted = false;
 			ImGui.OpenPopup("ohp_menu");
 		}
+		// Under the button, its right edge on the button's.
+		ImGui.SetNextWindowPos(new Vec2(ImGui.GetItemRectMax().X, ImGui.GetItemRectMax().Y + 2), ImGuiCond.Appearing, new Vec2(1, 0));
 		if (!ImGui.BeginPopup("ohp_menu"))
 		{
 			return;
@@ -239,10 +236,14 @@ public sealed partial class CWikiWindow
 		ImGui.EndPopup();
 	}
 
-	/// <summary>A drawn icon of the bar's: the typeface has no glyph for a refresh, a menu or a lens.</summary>
+	/// <summary>
+	/// A drawn icon of the bar's: the typeface has no glyph for a refresh, a menu or a lens, and its arrow (U+2192) is too
+	/// small to read on a button.
+	/// </summary>
 	private enum EBarIcon
 	{
 		Refresh,
+		Go,
 		Menu,
 		Lens,
 	}
@@ -277,23 +278,34 @@ public sealed partial class CWikiWindow
 				draw.PathStroke(colour, ImDrawFlags.None, stroke);
 				Vec2 tip = centre + new Vec2(MathF.Cos(end), MathF.Sin(end)) * radius;
 				Vec2 along = new(-MathF.Sin(end), MathF.Cos(end)), outward = new(MathF.Cos(end), MathF.Sin(end));
-				float head = side * 0.13f;
+				float head = side * 0.16f;
 				draw.AddTriangleFilled(tip + along * head * 1.1f, tip + outward * head - along * head * 0.2f, tip - outward * head - along * head * 0.2f, colour);
+				break;
+			}
+			case EBarIcon.Go:
+			{
+				// A shaft and a filled head, pointing right.
+				float half = side * 0.26f, head = side * 0.17f;
+				Vec2 tip = centre + new Vec2(half, 0);
+				draw.AddLine(centre - new Vec2(half, 0), tip - new Vec2(head * 0.8f, 0), colour, stroke);
+				draw.AddTriangleFilled(tip, tip - new Vec2(head * 1.2f, head), tip - new Vec2(head * 1.2f, -head), colour);
 				break;
 			}
 			case EBarIcon.Menu:
 			{
-				float half = side * 0.24f, gap = side * 0.17f;
+				// Three bars on whole pixels, so that each is sharp.
+				float half = MathF.Round(side * 0.24f), gap = MathF.Round(side * 0.18f), thick = MathF.Max(1, MathF.Round(stroke));
+				Vec2 middle = new(MathF.Round(centre.X), MathF.Round(centre.Y));
 				for (int i = -1; i <= 1; i++)
 				{
-					Vec2 at = centre + new Vec2(0, i * gap);
-					draw.AddLine(at - new Vec2(half, 0), at + new Vec2(half, 0), colour, stroke);
+					Vec2 at = middle + new Vec2(0, i * gap);
+					draw.AddRectFilled(new Vec2(at.X - half, at.Y), new Vec2(at.X + half, at.Y + thick), colour);
 				}
 				break;
 			}
 			case EBarIcon.Lens:
 			{
-				float radius = side * 0.17f;
+				float radius = side * 0.2f;
 				Vec2 glass = centre - new Vec2(radius * 0.3f, radius * 0.3f);
 				draw.AddCircle(glass, radius, colour, 20, stroke);
 				Vec2 diagonal = new(0.7071f, 0.7071f);
