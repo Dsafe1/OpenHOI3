@@ -182,8 +182,7 @@ public sealed partial class CWikiWindow
 	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
 	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
-	/// - the explanations shown, and government and laws as galleries or tables, kept with the player's settings
-	/// (<see cref="Galleries"/>).
+	/// - and the explanations shown.
 	/// </summary>
 	private void DrawMenu()
 	{
@@ -231,8 +230,6 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.Separator();
 		DrawHintsSwitch();
-		// And, for every page, government and laws as galleries or as tables (CWikiWindowGallery).
-		DrawGallerySwitch();
 		ImGui.EndPopup();
 	}
 

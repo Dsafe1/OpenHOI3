@@ -15,9 +15,7 @@ namespace OpenHOI3.Content.Settings;
 /// <c>windowed</c> or <c>borderless</c> - read as the program starts and written only once chosen (section 3). And
 /// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
 /// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
-/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And since
-/// 2026-12-04 the Wiki's: <c>wiki_galleries</c>, a country's government and laws as galleries or as tables, written always
-/// and set by the switch in the Wiki's window (wiki.md, section 5, Galleries).
+/// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -26,14 +24,12 @@ namespace OpenHOI3.Content.Settings;
 /// window_mode = borderless
 /// ui_scale = 0.75
 /// game_cursors = yes
-/// wiki_galleries = yes
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
 {
 	public const string FileName = "openhoi_settings.txt";
 
-	private const string WikiGalleriesKey = "wiki_galleries";
 	private const string PreMonthKey = "premonth_autosave_days";
 	private const string TimedKey = "timed_autosave_minutes";
 	private const string EdgeKey = "edge_scrolling";
@@ -95,9 +91,6 @@ public static class CEnhancedSettingsFile
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
 					break;
-				case WikiGalleriesKey when value is "yes" or "no":
-					settings = settings with { WikiGalleries = value == "yes" };
-					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
@@ -132,8 +125,6 @@ public static class CEnhancedSettingsFile
 		}
 		// The original's cursors or the system's arrow, in every game.
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
-		// The Wiki's galleries or tables.
-		text.Append(CultureInfo.InvariantCulture, $"{WikiGalleriesKey} = {(held.WikiGalleries ? "yes" : "no")}\n");
 		return text.ToString();
 	}
 

@@ -135,10 +135,6 @@ public sealed partial class CWikiWindow
 				// The bar's menu, where "Share" holds what the Save menu did.
 				_menuWanted = true;
 				break;
-			case "gallery" when rest is "on" or "off":
-				// The switch as its menu turns it, for a picture of each - and not written to the player's settings.
-				_galleries = rest == "on";
-				break;
 			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
 				_mapMode = mode;
 				_mapModeChosen = true;

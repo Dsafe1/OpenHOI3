@@ -59,9 +59,6 @@ public sealed class CWikiHtml
 		_gallery = new CWikiHtmlGallery(Picture, PictureClass, runs => Runs(runs, prose: false));
 	}
 
-	/// <summary>Whether a table with a gallery is written as its gallery, as the window shows it; else as its table.</summary>
-	public bool Galleries { get; init; } = true;
-
 	/// <summary>The flag of a country, by its tag, as the window finds it.</summary>
 	public static string FlagPath(string tag) => $"gfx/flags/{tag}.tga";
 
@@ -691,7 +688,7 @@ public sealed class CWikiHtml
 
 	/// <summary>
 	/// Every row, in the order the page made them, a total last; a figure's column at the right; none with no rows. A table
-	/// with a gallery is written as one where <see cref="Galleries"/> says so.
+	/// with a gallery is written as its gallery, as the window draws it.
 	/// </summary>
 	private void Table(CWikiTable table)
 	{
@@ -699,7 +696,7 @@ public sealed class CWikiHtml
 		{
 			return;
 		}
-		if (Galleries && table.Gallery is { } gallery)
+		if (table.Gallery is { } gallery)
 		{
 			_gallery.Write(_out, table, gallery);
 			return;
