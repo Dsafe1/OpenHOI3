@@ -133,9 +133,18 @@ it** (`CEffectScript.Written`: `key = value`, a block's own keys, `{ … }` for 
 the words would need the game as it stands: the blocks over provinces and countries (`any_owned`, `any_country`,
 `random_country` and the rest), a scope the game finds (`owner`, `controller`, `capital_scope`, `ally`, `overlord`) or
 FROM, a country named by FROM or by THIS where the scope's root is none, a revolt's size, `remove_fow` in a province,
-`local_intel_boost`; and a region's effects, written after its name (`Andalucía: add_core = SPA`) - the original words
-them in no province. A war's target, where its value names none, is the one its block names. Every text the game
+`local_intel_boost`; and a region's effects, written after its name (`Sudetenland: add_core = FROM`) - the original
+words them in no province. A war's target, where its value names none, is the one its block names. Every text the game
 shows has it false.
+
+**The Wiki's own words** (`CScriptWords.Prose`, `CEffectProse`, ours, 5 December 2026): told as written, the Wiki also
+gives its own phrases, and where it has one for a line the original's words would leave a reader guessing, it says it so
+- a loss by how much ("Germany loses 10 in neutrality."), a country's own figure with the country named ("Germany gains
+5 dissent."), "every country" for the threat on `ALL`, a building by levels, and a region's cores, cessions and
+control in words ("Andalucía becomes core territory of Nationalist Spain."); the lines and keys are in `wiki.md`,
+section 4, *Event*. **Every text the game shows has it null and keeps the original's words**: its tooltips still say
+"loses -10 in neutrality", "Gain 5 in dissent" and "ALL" (section 5, item 4; tested by
+`The_game_keeps_the_originals_words_a_loss_with_its_minus_and_the_threat_on_all`).
 
 ## 5. Kept as the original writes them
 

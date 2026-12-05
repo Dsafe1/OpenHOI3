@@ -1147,7 +1147,9 @@ country's - with the time each took to make, and a search's results: what the wi
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
 save's played country, else Germany.
 `links` writes each link with its address (`<Poland|wiki://country/POL>`), and the page a year's fold or a timeline's
-date names (`1940|wiki://year/1940`); a fold is written open or shut with all it holds, a timeline a line an entry, a
+date names (`1940|wiki://year/1940`); a web link, one that opens in the browser, always with its address, with
+`links` or without, as the window shows it on hover (`<forum|https://…>`; 2026-12-05, `wiki.md`, section 4, *About the
+Wiki*); a section with no heading - a country's trivia, one list - no `##` line; a fold is written open or shut with all it holds, a timeline a line an entry, a
 capped table or list with how many more it holds; a page's categories a last line, `[categories: …]`, then a page's
 card sentence, `[card: …]`, and a war's squares, `[squares]` (`wiki.md`, section 5, *Cards and squares*); `details` writes
 an entry's text to open whole (an event's, with the option chosen and what it did), not its first words; `all` writes
@@ -1379,6 +1381,12 @@ of 1 July 1950 ("23,051 battles · ... 15,152,387 men"). Every page the same bef
 `country/ITA`, `war/1` to `war/8`, `country/ITA@1940-01-01` and `war/5@1941-06-01` of the base game's 1942 save: a
 past day's page reads a record cut at that day, so the side joined last was already the side at the hour, and today's
 is the side now. The change makes the page ask for the side at the hour rather than lean on the cut.
+
+A battle's units read in their owner's camp (5 December, `wiki.md`, section 4, *Battle*; `playthrough.md`, section 3,
+`battle_unit`), on BlackICE's `final1952` save of 1952, set beside the build before: `battle/96377`'s Axis order of
+battle 20 rows, where it was 44 - the 24 at its foot Soviet attackers given a second row on the defenders' side by a
+record written before the fix, each with "–" lost; its headings and every row above them the same. The base game's
+1942 save: `battle/9` and `battle/46` the same as before.
 
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
