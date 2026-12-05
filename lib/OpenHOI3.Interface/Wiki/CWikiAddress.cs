@@ -31,6 +31,11 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	public static CWikiAddress? Parse(string text)
 	{
 		string t = text.Trim();
+		// A command (section 5, URL commands), read before a day is split off: its page's day is inside its query.
+		if (CWikiCommands.Rest(t) is { } command)
+		{
+			return new CWikiAddress(EWikiKind.Export, command);
+		}
 		// A page as it read on a day: wiki://country/GER@1938-03-09 (section 9).
 		if (CWikiAsOf.Split(t) is ({ } plain, int day))
 		{
