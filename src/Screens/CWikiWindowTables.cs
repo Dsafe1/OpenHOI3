@@ -297,22 +297,34 @@ public sealed partial class CWikiWindow
 			ImGui.OpenPopup("ohp_table_menu");
 		}
 		(int, int) chrome = PushChromeFor("ohp_table_menu");
-		if (BeginChromePopup("ohp_table_menu"))
+		try
 		{
-			CWikiWords w = _wiki.Words;
-			(int, int) items = PushMenuItems();
-			if (BeginBarMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##tableshare"))
+			if (BeginChromePopup("ohp_table_menu"))
 			{
-				if (ImGui.Selectable(w.Text("WIKI_TABLE_CSV", "as CSV") + "##tablecsv") && _tableMenuOf is { } of)
+				CWikiWords w = _wiki.Words;
+				(int, int) items = PushMenuItems();
+				try
 				{
-					SaveTableCsv(of.Page, of.Table, of.Order, of.Day);
+					if (BeginBarMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##tableshare"))
+					{
+						if (ImGui.Selectable(w.Text("WIKI_TABLE_CSV", "as CSV") + "##tablecsv") && _tableMenuOf is { } of)
+						{
+							SaveTableCsv(of.Page, of.Table, of.Order, of.Day);
+						}
+						ImGui.EndMenu();
+					}
 				}
-				ImGui.EndMenu();
+				finally
+				{
+					Pop(items);
+				}
+				ImGui.EndPopup();
 			}
-			Pop(items);
-			ImGui.EndPopup();
 		}
-		Pop(chrome);
+		finally
+		{
+			Pop(chrome);
+		}
 	}
 
 	/// <summary>

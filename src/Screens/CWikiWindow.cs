@@ -589,11 +589,19 @@ public sealed partial class CWikiWindow : Node
 		Vec2 at = ImGui.GetCursorScreenPos();
 		list.ChannelsSplit(2);
 		list.ChannelsSetCurrent(1);
-		draw();
-		float bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
-		list.ChannelsSetCurrent(0);
-		list.AddRectFilled(at - new Vec2(4, 2), new Vec2(at.X + inner + 4, bottom + 2), ImGui.GetColorU32(Look.Band));
-		list.ChannelsMerge();
+		try
+		{
+			draw();
+			float bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
+			list.ChannelsSetCurrent(0);
+			list.AddRectFilled(at - new Vec2(4, 2), new Vec2(at.X + inner + 4, bottom + 2), ImGui.GetColorU32(Look.Band));
+		}
+		finally
+		{
+			// Merged whatever the draw did: a list left split draws nothing more of the window right.
+			list.ChannelsSetCurrent(0);
+			list.ChannelsMerge();
+		}
 	}
 
 	/// <summary>A mod window's page as a page of the Wiki: its title, and its body drawn by its own Lua, as in its window.</summary>
@@ -624,13 +632,19 @@ public sealed partial class CWikiWindow : Node
 			ImGui.PushStyleColor(ImGuiCol.ChildBg, _pageBackdrop);
 			under.Item1++;
 		}
-		if (ImGui.BeginChild("modpage_" + modPage.Name, Vec2.Zero) && _modGathered == modPage.Name)
+		try
 		{
-			pages.Draw(modPage, new CCountryTag(_player), _canvas);
+			if (ImGui.BeginChild("modpage_" + modPage.Name, Vec2.Zero) && _modGathered == modPage.Name)
+			{
+				pages.Draw(modPage, new CCountryTag(_player), _canvas);
+			}
+			ImGui.EndChild();
 		}
-		ImGui.EndChild();
-		Pop(under);
-		ImGui.PopFont();
+		finally
+		{
+			Pop(under);
+			ImGui.PopFont();
+		}
 	}
 
 	/// <summary>

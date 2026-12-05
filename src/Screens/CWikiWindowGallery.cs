@@ -61,33 +61,47 @@ public sealed partial class CWikiWindow
 			var boxes = new (float X, float Band, int Found)[across];
 			draw.ChannelsSplit(2);
 			draw.ChannelsSetCurrent(1);
-			for (int i = 0; i < across; i++)
+			try
 			{
-				float x = first + i * (box + gap);
-				ImGui.PushID(shown[at + i]);
-				(float bandBottom, float boxBottom, int found) = DrawGalleryBox(table, gallery, shown[at + i], x, top, box, origin);
-				ImGui.PopID();
-				boxes[i] = (x, bandBottom, found);
-				bottom = Math.Max(bottom, boxBottom);
+				for (int i = 0; i < across; i++)
+				{
+					float x = first + i * (box + gap);
+					ImGui.PushID(shown[at + i]);
+					try
+					{
+						(float bandBottom, float boxBottom, int found) = DrawGalleryBox(table, gallery, shown[at + i], x, top, box, origin);
+						boxes[i] = (x, bandBottom, found);
+						bottom = Math.Max(bottom, boxBottom);
+					}
+					finally
+					{
+						ImGui.PopID();
+					}
+				}
+				draw.ChannelsSetCurrent(0);
+				foreach ((float x, float bandBottom, int found) in boxes)
+				{
+					Vec2 min = origin + new Vec2(x, top), max = origin + new Vec2(x + box, bottom);
+					draw.AddRectFilled(min, max, ground);
+					draw.AddRectFilled(min, new Vec2(max.X, origin.Y + bandBottom), band);
+					if (Look.BandRule)
+					{
+						draw.AddLine(new Vec2(min.X, origin.Y + bandBottom), new Vec2(max.X, origin.Y + bandBottom), border);
+					}
+					// What find found in a cell the box does not draw - a term's day, a law's whole chain - marks the box.
+					if (found > 0)
+					{
+						draw.AddRectFilled(min, max, found > 1 ? CurrentInk : FoundInk);
+					}
+					draw.AddRect(min, max, border);
+				}
 			}
-			draw.ChannelsSetCurrent(0);
-			foreach ((float x, float bandBottom, int found) in boxes)
+			finally
 			{
-				Vec2 min = origin + new Vec2(x, top), max = origin + new Vec2(x + box, bottom);
-				draw.AddRectFilled(min, max, ground);
-				draw.AddRectFilled(min, new Vec2(max.X, origin.Y + bandBottom), band);
-				if (Look.BandRule)
-				{
-					draw.AddLine(new Vec2(min.X, origin.Y + bandBottom), new Vec2(max.X, origin.Y + bandBottom), border);
-				}
-				// What find found in a cell the box does not draw - a term's day, a law's whole chain - marks the box.
-				if (found > 0)
-				{
-					draw.AddRectFilled(min, max, found > 1 ? CurrentInk : FoundInk);
-				}
-				draw.AddRect(min, max, border);
+				// Merged whatever a box's drawing did: a list left split draws nothing more of the window right.
+				draw.ChannelsSetCurrent(0);
+				draw.ChannelsMerge();
 			}
-			draw.ChannelsMerge();
 			ImGui.SetCursorPos(new Vec2(left, bottom + gap));
 			ImGui.Dummy(Vec2.Zero);
 			at += across;

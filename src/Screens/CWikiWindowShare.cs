@@ -162,14 +162,26 @@ public sealed partial class CWikiWindow
 			ImGui.OpenPopup("ohp_card_menu");
 		}
 		(int, int) chrome = PushChromeFor("ohp_card_menu");
-		if (BeginChromePopup("ohp_card_menu"))
+		try
 		{
-			(int, int) items = PushMenuItems();
-			DrawShareItems(Tab.Stale ? null : Tab.Page);
-			Pop(items);
-			ImGui.EndPopup();
+			if (BeginChromePopup("ohp_card_menu"))
+			{
+				(int, int) items = PushMenuItems();
+				try
+				{
+					DrawShareItems(Tab.Stale ? null : Tab.Page);
+				}
+				finally
+				{
+					Pop(items);
+				}
+				ImGui.EndPopup();
+			}
 		}
-		Pop(chrome);
+		finally
+		{
+			Pop(chrome);
+		}
 	}
 
 	/// <summary>

@@ -520,17 +520,26 @@ public sealed partial class CWikiWindow
 			}
 			TakeKeys();
 			// The bar, the tabs and the find bar in the window's look; popped before the page, which is drawn the same in both.
+			// Each look pushed is popped in a finally: a drawing that throws - a page's model the drawing does not expect -
+			// must not leave the page's colours on the style for every other window of the library (the mod windows), nor
+			// the stacks unbalanced at the frame's end.
 			(int, int) chrome = PushChrome();
-			DrawChromeBackdrop();
-			DrawBar();
-			DrawTabs();
-			if (_finding)
+			try
 			{
-				DrawFindBar();
+				DrawChromeBackdrop();
+				DrawBar();
+				DrawTabs();
+				if (_finding)
+				{
+					DrawFindBar();
+				}
+				ChromeEnds();
+				ImGui.Separator();
 			}
-			ChromeEnds();
-			ImGui.Separator();
-			Pop(chrome);
+			finally
+			{
+				Pop(chrome);
+			}
 			CWikiTab tab = Tab;
 			(int, int) pageFrame = PushPageFrame();
 			bool pageBegun = ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None);
@@ -539,56 +548,83 @@ public sealed partial class CWikiWindow
 			{
 				// The page in the look's own colours, in the Light and Dark looks; the style's in the Classic.
 				(int, int) pageLook = PushPage();
-				_pageScreenTop = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
-				// Where the page is to stand - its top for a new page, where it was left for one stepped back to - once it
-				// has been drawn once, for its height to be known; its top at once.
-				if (tab.ScrollWanted is { } down && !tab.Stale && (tab.DrawnFrames >= 1 || down <= 0))
+				try
 				{
-					ImGui.SetScrollY(Math.Max(0, Math.Min(down, ImGui.GetScrollMaxY())));
-					tab.ScrollWanted = null;
+					_pageScreenTop = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
+					// Where the page is to stand - its top for a new page, where it was left for one stepped back to - once it
+					// has been drawn once, for its height to be known; its top at once.
+					if (tab.ScrollWanted is { } down && !tab.Stale && (tab.DrawnFrames >= 1 || down <= 0))
+					{
+						ImGui.SetScrollY(Math.Max(0, Math.Min(down, ImGui.GetScrollMaxY())));
+						tab.ScrollWanted = null;
+					}
+					if (_finding && !ReferenceEquals(_matchedPage, tab.Page))
+					{
+						Refind(go: false);
+					}
+					_matchY = null;
+					_hoverNow = null;
+					long started = Stopwatch.GetTimestamp();
+					bool spinning = tab.Spinning;
+					if (spinning)
+					{
+						ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.35f);
+					}
+					try
+					{
+						if (tab.Page is not null)
+						{
+							_drawing = tab.Page;
+							DrawPage(tab.Page);
+						}
+						else if (!spinning)
+						{
+							Disabled(tab.Message.Length > 0 && !tab.Stale ? tab.Message : "…");
+						}
+					}
+					finally
+					{
+						_drawing = null;
+						if (spinning)
+						{
+							ImGui.PopStyleVar();
+						}
+					}
+					if (spinning)
+					{
+						DrawSpinner();
+					}
+					Measure(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+					tab.Scroll = ImGui.GetScrollY();
+					tab.DrawnFrames++;
+					ScrollToMatch();
 				}
-				if (_finding && !ReferenceEquals(_matchedPage, tab.Page))
+				finally
 				{
-					Refind(go: false);
+					Pop(pageLook);
 				}
-				_matchY = null;
-				_hoverNow = null;
-				long started = Stopwatch.GetTimestamp();
-				bool spinning = tab.Spinning;
-				if (spinning)
-				{
-					ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.35f);
-				}
-				if (tab.Page is not null)
-				{
-					_drawing = tab.Page;
-					DrawPage(tab.Page);
-					_drawing = null;
-				}
-				else if (!spinning)
-				{
-					Disabled(tab.Message.Length > 0 && !tab.Stale ? tab.Message : "…");
-				}
-				if (spinning)
-				{
-					ImGui.PopStyleVar();
-					DrawSpinner();
-				}
-				Measure(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-				tab.Scroll = ImGui.GetScrollY();
-				tab.DrawnFrames++;
-				ScrollToMatch();
-				Pop(pageLook);
 			}
 			ImGui.EndChild();
 			// Over the page, so drawn after it; the names found in the bar's look, a page's preview in the page's.
 			// The list's look pushed only while it is shown (DrawFound asks the same).
 			chrome = _found.Count > 0 && (_searching || _overFound) ? PushChrome() : (0, 0);
-			DrawFound();
-			Pop(chrome);
+			try
+			{
+				DrawFound();
+			}
+			finally
+			{
+				Pop(chrome);
+			}
 			(int, int) previewLook = PushPage();
-			DrawHoverPreview();
-			Pop(previewLook);
+			try
+			{
+				DrawHoverPreview();
+			}
+			finally
+			{
+				Pop(previewLook);
+			}
 			DrawCardMenu();
 			DrawTableMenu();
 			DrawPictureMenu();
