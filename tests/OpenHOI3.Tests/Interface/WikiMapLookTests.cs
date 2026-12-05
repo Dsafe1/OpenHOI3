@@ -17,8 +17,8 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The maps drawn as the war's video is (<c>docs/mechanics/wiki.md</c>, section 5a): a campaign's and a war's sides in their
-/// factions' colours, the factions' mode preferred, its legend and its kept shades; the units standing in a pocket's land at
-/// an hour, and its figure kept clear of its counters.
+/// factions' colours, the factions' mode preferred, its legend and its kept shades; and the units standing in a pocket's
+/// land at an hour.
 /// </summary>
 public class WikiMapLookTests
 {
@@ -150,26 +150,5 @@ public class WikiMapLookTests
 		Assert.Equal(new[] { (100, "GER", 2) }, CWikiMapMen.StandingIn(r, two, Day(16)));
 		Assert.Empty(CWikiMapMen.StandingIn(r, two, Day(20)));
 		Assert.Equal(new[] { (100, "GER", 3) }, CWikiMapMen.StandingIn(r, new HashSet<int> { 3, 4 }, Day(20)));
-	}
-
-	[Fact]
-	public void A_pockets_figure_stands_north_of_it_and_is_moved_clear_of_a_stack_of_counters()
-	{
-		var view = new CWikiMapView(0, 0, 165, 110);
-		(int, int, int, int) box = (70, 40, 90, 60);
-		CWikiMapLabel free = CWikiPocketMap.Label(view, box, "30,162", Array.Empty<(int, int)>());
-		int height = 110 / CWikiPocketMap.LabelShare;
-		Assert.Equal(height, free.Height);
-		Assert.Equal(80, free.At.X);
-		Assert.True(free.At.Y > 60, $"{free.At.Y}");
-		// A stack just north of the pocket, where the figure would stand: the figure moved off it.
-		var stacks = new[] { (80, free.At.Y) };
-		CWikiMapLabel moved = CWikiPocketMap.Label(view, box, "30,162", stacks);
-		(double w, double t) = CWikiVideoLabels.SizeOf("30,162", height);
-		double counter = 110 / 20.0;
-		Assert.True(Math.Abs(moved.At.X - 80) >= (w + 2.4 * counter) / 2 - 1 || Math.Abs(moved.At.Y - (free.At.Y - 0.3 * counter)) >= (t + 2.6 * counter) / 2 - 1,
-			$"{moved.At.X},{moved.At.Y}");
-		Assert.InRange(moved.At.X, 0, 165);
-		Assert.InRange(moved.At.Y, 0, 110);
 	}
 }

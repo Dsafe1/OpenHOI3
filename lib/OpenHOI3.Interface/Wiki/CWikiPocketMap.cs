@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Interface.Wiki.Maps;
-using OpenHOI3.Interface.Wiki.Video;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Revolts;
@@ -146,6 +145,7 @@ public static class CWikiPocketMap
 		var scene = new CWikiMapScene { View = view };
 		var shown = new HashSet<EWikiMapRole>();
 		(long Hour, HashSet<int> Land)? formed = null;
+		bool trappedDrawn = false;
 		foreach ((int stage, HashSet<int> land, long hour, int divisions) in stages)
 		{
 			// Each of the war's countries on the side it was on at the stage's hour: one that changed sides is of each in its turn.
@@ -167,7 +167,8 @@ public static class CWikiPocketMap
 				_ when holding => w.Text("WIKI_POCKET_MAP_NOW", "As it stands, $DATE$: $D$", ("DATE", date), ("D", held)),
 				_ => w.Text("WIKI_POCKET_MAP_LAST", "Its last land, $DATE$: $D$", ("DATE", date), ("D", held)),
 			};
-			(string more, List<CWikiMapLayer> over) = Overlays(r, map, view, pocket, stage, land, hour, divisions, trapped, encircler, sides, holding);
+			(string more, List<CWikiMapLayer> over, int drawn) = Overlays(r, map, view, pocket, stage, land, hour, divisions, trapped, encircler, sides, holding);
+			trappedDrawn |= drawn > 0;
 			CWikiMapMoment moment = Moment(caption + more, hour, inView, map.IsSea, province => HolderAt(r, province, hour),
 				(province, holder) => Role(land.Contains(province), holder, trapped, encircler, sides), holder => Side(holder, trapped, encircler, sides));
 			moment.Layers.AddRange(over);
@@ -190,7 +191,12 @@ public static class CWikiPocketMap
 		}
 		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLER", "$C$ and allies", ("C", r.Country(encircler)))));
 		scene.Sides.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), w.Text("WIKI_POCKET_MAP_KEY_TRAPPED", "$C$'s side", ("C", r.Country(trapped)))));
-		// The legend: each role a frame shows, the sea aside.
+		// The legend: each role a frame shows, the sea aside - and the trapped side wherever its divisions are drawn, which
+		// take its shade where their own colours are not shown, though no land of its may be in view.
+		if (trappedDrawn)
+		{
+			shown.Add(EWikiMapRole.TrappedSide);
+		}
 		if (shown.Contains(EWikiMapRole.Encircled))
 		{
 			scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Encircled), w.Text("WIKI_POCKET_MAP_KEY_ENCIRCLED", "Encircled")));
@@ -259,18 +265,16 @@ public static class CWikiPocketMap
 		return moment;
 	}
 
-	/// <summary>A pocket's figure of its men trapped: its capitals 1/<see cref="LabelShare"/> of the view's height.</summary>
-	public const int LabelShare = 13;
-
 	/// <summary>
-	/// What a stage of a pocket shows over its land, and the words its caption takes for it (<c>wiki.md</c>, section 5a): the trapped divisions as counters where
-	/// they stood at its hour - every division of the trapped side in its land then, drawn only where they are as many as the
-	/// record counted for the stage - and the enemy's divisions in the land beside it, each stack's men as of the last month's
-	/// turn where every unit of it was counted then; and over the pocket, large, its men: as it formed and at its last the
-	/// record's own count of that look (<c>pocket_started</c>, <c>pocket_ended</c>, or the pocket followed now), at its
-	/// largest the month's turn's sum of the divisions drawn. The caption says each figure's date.
+	/// What a stage of a pocket shows over its land, and the words its caption takes for it (<c>wiki.md</c>, section 5a): the
+	/// trapped divisions as counters where they stood at its hour - every division of the trapped side found in its land then,
+	/// as many as were found, the caption saying where the record counted another number - and the enemy's divisions in the
+	/// land beside it, each stack's men as of the last month's turn where every unit of it was counted then. Its men are
+	/// the caption's: as it formed and at its last the record's own count of that look (<c>pocket_started</c>,
+	/// <c>pocket_ended</c>, or the pocket followed now), at its largest the month's turn's sum of the trapped divisions,
+	/// where those found are the record's count. <c>Trapped</c>: how many trapped divisions are drawn.
 	/// </summary>
-	public static (string Caption, List<CWikiMapLayer> Layers) Overlays(CWikiRecord r, CMap map, CWikiMapView view, int pocket, int stage, HashSet<int> land,
+	public static (string Caption, List<CWikiMapLayer> Layers, int Trapped) Overlays(CWikiRecord r, CMap map, CWikiMapView view, int pocket, int stage, HashSet<int> land,
 		long hour, int divisions, string trapped, string encircler, IReadOnlyDictionary<string, int> sides, bool holding)
 	{
 		string caption = "";
@@ -313,14 +317,9 @@ public static class CWikiPocketMap
 				owners[unit] = owner;
 			}
 		}
-		// The trapped as the record counted them, or none drawn: a count that differs is no picture of the stage. It differs
-		// where a division was counted at the next step of a move it was making out of the enemy's land, which the record
-		// does not keep. The caption says so.
+		// The trapped as they were found in its land, never more: the record's count may differ - it counts a division at the
+		// next step of a move it was making out of the enemy's land, which no table keeps - and the caption says so.
 		int found = inside.Count;
-		if (inside.Count != divisions)
-		{
-			inside.Clear();
-		}
 
 		(long turn, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
 		// A stack in its owner's colour where one country owns it all, else in its side's role shade; and every stack in its
@@ -367,7 +366,8 @@ public static class CWikiPocketMap
 		Stacks(around, EWikiMapRole.EncirclerSide);
 		Stacks(inside, EWikiMapRole.TrappedSide);
 
-		// Its men: the record's own count where the look of the stage wrote one, else the month's sum of the divisions drawn.
+		// Its men, in the caption: the record's own count where the look of the stage wrote one, else the month's sum of the
+		// divisions found where they are those the record counted - else none.
 		long? trappedMen = null;
 		bool ofMonth = false;
 		if (stage == CPlaythroughPockets.StageFormed && StartedMen(r, pocket) is { } formedMen)
@@ -378,7 +378,7 @@ public static class CWikiPocketMap
 		{
 			trappedMen = lastMen;
 		}
-		else if (inside.Count > 0 && inside.All(u => month.ContainsKey(u.Unit)))
+		else if (found > 0 && found == divisions && inside.All(u => month.ContainsKey(u.Unit)))
 		{
 			trappedMen = inside.Sum(u => month[u.Unit]);
 			ofMonth = true;
@@ -388,25 +388,30 @@ public static class CWikiPocketMap
 			caption += ofMonth
 				? w.Text("WIKI_POCKET_MAP_MEN_ON", " ($M$ men on $DATE$)", ("M", CWikiWords.Figure(m)), ("DATE", w.ShortDate(turn)))
 				: w.Text("WIKI_POCKET_MAP_MEN", ", $M$ men", ("M", CWikiWords.Figure(m)));
-			var labels = new CWikiMapItems<CWikiMapLabel>();
-			labels.Items.Add(Label(map, view, land, CWikiWords.Figure(m), markers.Items.Select(k => (k.At.X, k.At.Y)).Distinct().ToList()));
-			layers.Add(labels);
 		}
 		if (markers.Items.Count > 0)
 		{
-			// Those beside it by their country only where every one of them is the encircler's own; else by its side.
+			// Those beside it by their country only where every one of them is the encircler's own; else by its side. The
+			// trapped as "the divisions in it" where they are as many as the record counted, else by how many were found.
 			bool ownAround = around.All(u => owners[u.Unit] == encircler);
 			string side = CWikiWarPage.NameText(r, encircler);
+			bool counted = found == divisions;
+			string them = counted ? "" : w.Text("WIKI_POCKET_MAP_TRAPPED_FOUND", "the $D$ found in its land at that hour (the record counted $N$)",
+				("D", w.Counted(found, "WIKI_N_TRAPPED_DIVISIONS", "trapped division", "trapped divisions")), ("N", CWikiWords.Figure(divisions)));
 			string who = (inside.Count > 0, around.Count > 0) switch
 			{
+				(true, true) when !counted => ownAround
+					? w.Text("WIKI_POCKET_MAP_COUNTERS_FOUND_BOTH", "$T$ and the $E$ divisions beside it", ("T", them), ("E", r.Adjective(encircler)))
+					: w.Text("WIKI_POCKET_MAP_COUNTERS_FOUND_BOTH_SIDE", "$T$ and the divisions of $C$'s side beside it", ("T", them), ("C", side)),
+				(true, false) when !counted => them,
 				(true, true) => ownAround ? w.Text("WIKI_POCKET_MAP_COUNTERS_BOTH", "the divisions in it and the $E$ ones beside it", ("E", r.Adjective(encircler)))
 					: w.Text("WIKI_POCKET_MAP_COUNTERS_BOTH_SIDE", "the divisions in it and those of $C$'s side beside it", ("C", side)),
 				(true, false) => w.Text("WIKI_POCKET_MAP_COUNTERS_IN", "the divisions in it"),
 				_ => ownAround ? w.Text("WIKI_POCKET_MAP_COUNTERS_AROUND", "the $E$ divisions beside it", ("E", r.Adjective(encircler)))
 					: w.Text("WIKI_POCKET_MAP_COUNTERS_AROUND_SIDE", "the divisions of $C$'s side beside it", ("C", side)),
 			};
-			// Two dates in one picture said apart: where the figure over the pocket is of the stage's hour and the stacks' men
-			// of the month's turn before it.
+			// Two dates in one picture said apart: where the caption's men are of the stage's hour and the stacks' men of the
+			// month's turn before it.
 			bool twoDates = stackMen && !ofMonth && trappedMen is > 0 && CWikiRecord.DateOf(turn) != CWikiRecord.DateOf(hour);
 			caption += twoDates
 				? w.Text("WIKI_POCKET_MAP_COUNTERS_MEN_TURN", ". Counters: $WHO$ on $HOUR$, each stack's men as of the month's turn before, $DATE$",
@@ -416,13 +421,13 @@ public static class CWikiPocketMap
 				: w.Text("WIKI_POCKET_MAP_COUNTERS", ". Counters: $WHO$ then", ("WHO", who));
 			layers.Add(markers);
 		}
-		// The trapped not drawn, and why: those found in its land at the hour were not the divisions the record counted.
-		if (inside.Count == 0 && divisions > 0)
+		// None of the trapped found in its land at the hour, though the record counted some: none drawn, and the caption says so.
+		if (found == 0 && divisions > 0)
 		{
 			caption += w.Text("WIKI_POCKET_MAP_TRAPPED_NOT_DRAWN", ". The trapped are not drawn: $M$ found in its land at that hour, not the $N$ the record counted",
-				("M", found == 0 ? w.Text("WIKI_NONE_WERE", "none were") : w.Counted(found, "WIKI_N_DIVISIONS_WERE", "division was", "divisions were")), ("N", CWikiWords.Figure(divisions)));
+				("M", w.Text("WIKI_NONE_WERE", "none were")), ("N", CWikiWords.Figure(divisions)));
 		}
-		return (caption, layers);
+		return (caption, layers, found);
 	}
 
 	/// <summary>
@@ -457,70 +462,6 @@ public static class CWikiPocketMap
 			return ended[row, CWikiRecord.C(ended, "divisions")] == divisions ? ended[row, CWikiRecord.C(ended, "men")] : null;
 		}
 		return holding && !r.Past && r.Record.Pockets.Open.FirstOrDefault(p => p.Number == pocket) is { } open && open.Units.Count == divisions ? open.Men : null;
-	}
-
-	/// <summary>
-	/// The pocket's figure, large: over the middle of its land's box, just north of it where there is room in the view, else
-	/// just south of it, else on it - then moved to the nearest place clear of the stacks of counters, so that it covers
-	/// none, if there is one near - and kept inside the view. <paramref name="stacks"/> are the points counters stand at.
-	/// </summary>
-	public static CWikiMapLabel Label(CMap map, CWikiMapView view, IEnumerable<int> land, string text, IReadOnlyList<(int X, int Y)>? stacks = null)
-	{
-		int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
-		foreach (int p in land.Where(p => p > 0 && p < map.Shapes.Count && !map.Shapes[p].IsEmpty))
-		{
-			CProvinceShape shape = map.Shapes[p];
-			(minX, minY, maxX, maxY) = (Math.Min(minX, shape.MinX), Math.Min(minY, shape.MinY), Math.Max(maxX, shape.MaxX), Math.Max(maxY, shape.MaxY));
-		}
-		return Label(view, minX == int.MaxValue ? null : (minX, minY, maxX, maxY), text, stacks ?? Array.Empty<(int, int)>());
-	}
-
-	/// <summary>The figure as <see cref="Label(CMap, CWikiMapView, IEnumerable{int}, string, IReadOnlyList{ValueTuple{int, int}}?)"/>, the land's box given (map pixels, y counting north).</summary>
-	public static CWikiMapLabel Label(CWikiMapView view, (int MinX, int MinY, int MaxX, int MaxY)? box, string text, IReadOnlyList<(int X, int Y)> stacks)
-	{
-		int height = Math.Max(6, view.Height / LabelShare);
-		(double w, double t) = CWikiVideoLabels.SizeOf(text, height);
-		double left = view.X + w / 2, right = Math.Max(left, view.X + view.Width - w / 2);
-		double top = view.Y + view.Height - t / 2, bottom = view.Y + t / 2;
-		if (box is not { } b)
-		{
-			return new CWikiMapLabel { At = CWikiMapPoint.At(view.X + view.Width / 2, view.Y + view.Height / 2), Text = text, Height = height };
-		}
-		double x = (b.MinX + b.MaxX + 1) / 2.0, y;
-		if (b.MaxY + 1 + t / 2 <= top)
-		{
-			y = b.MaxY + 1 + t / 2;
-		}
-		else if (b.MinY - t / 2 >= bottom)
-		{
-			y = b.MinY - t / 2;
-		}
-		else
-		{
-			y = (b.MinY + b.MaxY + 1) / 2.0;
-		}
-		x = Math.Clamp(x, left, right);
-		y = Math.Clamp(y, bottom, top);
-		// A stack of counters and the words under it, near enough: some two counters across and high about its point, a
-		// counter a twentieth of the view's height.
-		double counter = view.Height / 20.0;
-		bool Clear(double cx, double cy) => stacks.All(p => Math.Abs(p.X - cx) >= (w + 2.4 * counter) / 2 || Math.Abs(p.Y - 0.3 * counter - cy) >= (t + 2.6 * counter) / 2);
-		if (!Clear(x, y))
-		{
-			// The nearest place clear of them, a fifth of a capital's height a step, up to four capitals' height away.
-			double step = height * 0.2;
-			foreach ((int i, int j) in Enumerable.Range(-20, 41).SelectMany(i => Enumerable.Range(-20, 41).Select(j => (i, j)))
-				.OrderBy(s => s.i * s.i + s.j * s.j).ThenBy(s => -s.j).ThenBy(s => s.i))
-			{
-				double cx = x + i * step, cy = y + j * step;
-				if (cx >= left && cx <= right && cy >= bottom && cy <= top && Clear(cx, cy))
-				{
-					(x, y) = (cx, cy);
-					break;
-				}
-			}
-		}
-		return new CWikiMapLabel { At = CWikiMapPoint.At((int)Math.Round(x), (int)Math.Round(y)), Text = text, Height = height };
 	}
 
 	/// <summary>How many provinces a pocket's close view reaches past its land and the land beside it, on each side.</summary>
