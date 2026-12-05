@@ -446,7 +446,7 @@ internal static class CWikiCheck
 			}
 			foreach (CWikiSection section in sections)
 			{
-				text.AppendLine($"\n## {section.Heading}");
+				text.AppendLine(section.Heading.Length > 0 ? $"\n## {section.Heading}" : "");
 				Blocks(text, section.Blocks, "");
 				// A section's hint where the window prints it pinned: after its blocks.
 				if (section.Hint is { } hint)

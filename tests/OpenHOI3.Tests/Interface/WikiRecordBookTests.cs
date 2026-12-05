@@ -187,6 +187,32 @@ public class WikiRecordBookTests
 	}
 
 	[Fact]
+	public void A_countrys_trivia_is_one_list_under_the_chapters_heading_a_sentence_an_item_and_no_line_in_the_contents()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: false, germanLost: 1_000, polishLost: 500);
+		Fight(state, 10, 2, won: false, germanLost: 1_000, polishLost: 500);
+		Fight(state, 20, 3, won: true, germanLost: 500, polishLost: 1_000);
+		CWikiPage page = Page(state, EWikiKind.Country, "GER");
+		// No subheading: the record book's link, then a bullet a sentence, the rules behind the list's "[?]".
+		CWikiSection trivia = Assert.Single(page.Trivia);
+		Assert.Equal("", trivia.Heading);
+		Assert.Equal("Main article: Records of Germany", Says(trivia.Blocks[0].Paragraph!));
+		CWikiBlock list = trivia.Blocks[1];
+		Assert.Equal(new[] { "The enemy that beat Germany most often was Poland, in two of their three battles." }, list.List!.Items.Select(Says));
+		Assert.False(list.List.Inline);
+		Assert.StartsWith("Two countries met where they stood in opposing camps of one battle;", list.Hint);
+
+		// The web page: the chapter's heading and its line in the contents, no heading or line of the list's own.
+		string html = new CWikiHtml(new CWikiWords(Localise), _ => null).Write(page, "1 October 1939");
+		Assert.Contains("<h2 id=\"trivia\">Trivia</h2>", html);
+		Assert.DoesNotContain("<h3 id=\"v1\">", html);
+		Assert.DoesNotContain("href=\"#v1\"", html);
+		Assert.Contains("<span class=\"toc-number\">", html);
+		Assert.Contains("Trivia</a></li>", html);
+	}
+
+	[Fact]
 	public void Rivals_name_the_enemy_who_beat_one_most_and_lead_to_the_list_of_their_battles()
 	{
 		CGameState state = Game();
