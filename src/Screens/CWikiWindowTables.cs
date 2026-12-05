@@ -214,6 +214,14 @@ public sealed partial class CWikiWindow
 			}
 			ImGui.EndTable();
 			_tableWidths.GetValue(table, _ => new StrongBox<float>()).Value = ImGui.GetItemRectSize().X;
+			// A right click anywhere on it - a link in it too, which answers no right click of its own - offers the table's
+			// menu, with its rows in the order shown now.
+			if (!_carding && _drawing is { } page && ImGui.IsMouseClicked(ImGuiMouseButton.Right)
+				&& ImGui.IsMouseHoveringRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax())
+				&& ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
+			{
+				_tableMenuWanted = (page, table, order, MadeOn(Tab));
+			}
 		}
 		ImGui.PopID();
 		if (capped)
@@ -265,6 +273,53 @@ public sealed partial class CWikiWindow
 			draw.AddTriangleFilled(new Vec2(at.X, foot - head), new Vec2(at.X + wide, foot - head), new Vec2(centre, foot), ink);
 			draw.AddRectFilled(new Vec2(centre - shaft / 2, top), new Vec2(centre + shaft / 2, foot - head + 0.5f), ink);
 		}
+	}
+
+	/// <summary>A table right-clicked: its page, the table, its body rows in the order shown and the day the page is of; for <see cref="DrawTableMenu"/>.</summary>
+	private (CWikiPage Page, CWikiTable Table, int[] Order, CDate Day)? _tableMenuWanted, _tableMenuOf;
+
+	/// <summary>
+	/// The menu a right click on a table opens, at the window's level as the card's is: "Share", and under it the table
+	/// saved as comma-separated values. Kept to this file and named so; the charts' and the maps' share their own.
+	/// </summary>
+	private void DrawTableMenu()
+	{
+		if (_tableMenuWanted is { } wanted)
+		{
+			_tableMenuWanted = null;
+			_tableMenuOf = wanted;
+			ImGui.OpenPopup("ohp_table_menu");
+		}
+		(int, int) chrome = PushChrome();
+		if (BeginChromePopup("ohp_table_menu"))
+		{
+			CWikiWords w = _wiki.Words;
+			(int, int) items = PushMenuItems();
+			if (BeginBarMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##tableshare"))
+			{
+				if (ImGui.Selectable(w.Text("WIKI_TABLE_CSV", "as CSV") + "##tablecsv") && _tableMenuOf is { } of)
+				{
+					SaveTableCsv(of.Page, of.Table, of.Order, of.Day);
+				}
+				ImGui.EndMenu();
+			}
+			Pop(items);
+			ImGui.EndPopup();
+		}
+		Pop(chrome);
+	}
+
+	/// <summary>
+	/// A table saved as comma-separated values: its rows as shown, every one, beside the pages saved and named after the
+	/// page's file and the table's caption (<see cref="CWikiTableCsv.Captions"/>).
+	/// </summary>
+	private void SaveTableCsv(CWikiPage page, CWikiTable table, int[] order, CDate day)
+	{
+		CWikiWords w = _wiki.Words;
+		Dictionary<CWikiTable, string> captions = CWikiTableCsv.Captions(page,
+			n => w.Text("WIKI_TABLE_N", "table $N$", ("N", n.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+		string caption = captions.TryGetValue(table, out string? named) ? named : w.Text("WIKI_TABLE", "table");
+		Export.SaveTable(CWikiTableCsv.Write(table, order), CWikiTableCsv.FileStem(CWikiHtml.FileStem(page.Title, day, page.Address), caption));
 	}
 
 	/// <summary>A row of one line, its padding with it, as a cell's runs end it: a line and its spacing.</summary>

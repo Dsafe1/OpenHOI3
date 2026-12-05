@@ -105,6 +105,26 @@ public sealed class CWikiExport
 		}
 	}
 
+	/// <summary>
+	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), written at once in UTF-8 beside the pages
+	/// saved, its file named <paramref name="stem"/>; the bar says where, or why not.
+	/// </summary>
+	public void SaveTable(string csv, string stem)
+	{
+		try
+		{
+			string path = Path.Combine(FolderPath(), stem + ".csv");
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllText(path, csv, new System.Text.UTF8Encoding(false));
+			GD.Print($"Wiki table saved: {path}");
+			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			Failed(failed.Message);
+		}
+	}
+
 	/// <summary>A picture of the window, taken two frames on: the menu shut, the window drawn without it.</summary>
 	public void AskPicture(CWikiPage page, CDate date)
 	{

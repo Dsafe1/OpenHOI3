@@ -95,7 +95,7 @@ public sealed class CWikiHtml
 	/// A text with what a file name may not hold made '_', its spaces closed up, and no longer than <paramref name="most"/>
 	/// letters; a name of the game's as it is drawn, its š a š (<see cref="CWindows1252.ToDisplay"/>).
 	/// </summary>
-	private static string SafeName(string text, int most)
+	internal static string SafeName(string text, int most)
 	{
 		var name = new StringBuilder();
 		foreach (char c in CWindows1252.ToDisplay(text))
