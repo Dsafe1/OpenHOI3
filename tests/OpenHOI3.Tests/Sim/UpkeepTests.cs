@@ -456,6 +456,35 @@ public class UpkeepTests
 	// ---- reinforcement
 
 	[Fact]
+	public void WhatABrigadesReinforcementWouldCostIsThePassesOwnPriceForIt()
+	{
+		CCountry country = Country();
+		CGameState state = State(country);
+		CUnit unit = Unit(country);
+		// One far short, one a day's work from full, one full, and a unit told not to reinforce.
+		CSubUnit low = Brigade(Infantry(), unit, strength: "12");
+		CSubUnit near = Brigade(Infantry(), unit, strength: "29.9");
+		CSubUnit full = Brigade(Infantry(), unit, strength: "30");
+		CUnit held = Unit(country, id: 2);
+		held.MayReinforce = false;
+		CSubUnit kept = Brigade(Infantry(), held, strength: "12");
+		var crowding = new CBaseCrowding(state);
+
+		CFixedPoint Cost(CUnit of, CSubUnit brigade) => CReinforcement.DailyCost(state, country, of, brigade, crowding);
+		Assert.True(Cost(unit, low) > CFixedPoint.Zero);
+		Assert.True(Cost(unit, near) > CFixedPoint.Zero);
+		Assert.True(Cost(unit, near) < Cost(unit, low));
+		Assert.Equal(CFixedPoint.Zero, Cost(unit, full));
+		Assert.Equal(CFixedPoint.Zero, Cost(held, kept));
+
+		// The look ahead that spends nothing adds the same prices up, and asking changed nothing.
+		CFixedPoint asked = Cost(unit, low) + Cost(unit, near);
+		CReinforcement.Run(state, country, CFixedPoint.Zero, apply: false);
+		Assert.Equal(country.ReinforcementCost, asked);
+		Assert.Equal(CFixedPoint.Parse("12"), low.Strength);
+	}
+
+	[Fact]
 	public void ABrigadeShortByLessThanAThousandthOfItsStrengthIsLeftAlone()
 	{
 		CCountry country = Country();

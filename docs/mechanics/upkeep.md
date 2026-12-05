@@ -257,6 +257,11 @@ they are 0.004 short, under the line. In the four later saves a regular brigade 
 0.013-0.014, 0.015-0.018, 0.025-0.028 and 0.011-0.014 short, and a reserve is half of that
 every time.
 
+*Ours*, since 2026-12-05: **one brigade's price can be asked by itself** (`CReinforcement.DailyCost`) - the pass's own
+steps for it with men enough, nought for a unit told not to reinforce or a brigade that may not be, changing
+nothing. The Statistics screen's pies of what reinforcement needs ask it (`statistics.md`, section 4); a test holds
+its sum to the need the pass works out.
+
 ## 5. Upgrades
 
 The sixth share. `confirmed` throughout unless marked.

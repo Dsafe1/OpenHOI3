@@ -5,6 +5,7 @@ using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Tests.Interface;
 
@@ -185,12 +186,176 @@ public class LedgerTests
 	}
 
 	[Fact]
-	public void APieWithNothingInItHasNoSlices()
+	public void WithNoUnitsThePiesOfAllKeepTheirThreeSlicesAndTheNeedHasNone()
 	{
 		CGameState state = World();
 		CLedgerPage page = new CLedgerPages(state, state.Country(new CCountryTag("GER"))!, key => key).Build(22);
 		Assert.Equal(4, page.Pies!.Count);
+		// Land, air and sea always, a kind with nothing among them; nothing to draw, a total of nought giving no percent.
+		Assert.Equal(new[] { "LEDGER_LAND - 0 LEDGER_BRIGADE_TITLE", "LEDGER_AIR - 0 AIRWINGS", "LEDGER_NAVAL - 0 LEDGER_SHIP_TITLE" },
+			page.Pies[0].Slices.Select(slice => slice.Label));
+		Assert.Equal("LEDGER_LAND - 0 LE_SUPPLIES", page.Pies[1].Slices[0].Label);
+		Assert.Equal("LEDGER_NAVAL - 0 LE_FUEL", page.Pies[2].Slices[2].Label);
+		Assert.All(page.Pies.Take(3), pie => Assert.All(pie.Slices, slice => Assert.True(slice.Percent < 1)));
+		// What reinforcement needs has slices only above a tenth.
+		Assert.Empty(page.Pies[3].Slices);
+	}
+
+	[Fact]
+	public void WithNoBrigadeOfTheKindAPageByTypeHasNoSlices()
+	{
+		CGameState state = World();
+		CLedgerPage page = new CLedgerPages(state, state.Country(new CCountryTag("GER"))!, key => key).Build(23);
+		Assert.Equal(4, page.Pies!.Count);
 		Assert.All(page.Pies, pie => Assert.Empty(pie.Slices));
+	}
+
+	private static CSubUnitType BrigadeType(string key, EUnitBranch branch, int place, string supplies, string fuel)
+	{
+		var type = new CSubUnitType(key, branch) { DatabaseIndex = place };
+		type.Stats.Values.Set(CSubUnitType.MaxStrength, CFixedPoint.Parse("10"));
+		type.Stats.Values.Set("supply_consumption", CFixedPoint.Parse(supplies));
+		type.Stats.Values.Set("fuel_consumption", CFixedPoint.Parse(fuel));
+		return type;
+	}
+
+	private static void AddUnit(CGameState state, CCountry owner, EUnitKind kind, CSubUnitType type, int brigades, string strength = "10")
+	{
+		var unit = new CUnit(kind, owner.Tag) { Id = ++state.LastUnitId, Location = 1, Name = "unit " + state.LastUnitId };
+		for (int brigade = 0; brigade < brigades; brigade++)
+		{
+			unit.SubUnits.Add(new CSubUnit(type) { Unit = unit, Strength = CFixedPoint.Parse(strength) });
+		}
+		owner.Units.Add(unit);
+	}
+
+	/// <summary>Four infantry and two armour on land, a wing and three ships; the armour's four brigades at half strength.</summary>
+	private static (CGameState State, CCountry Germany) WorldWithForces()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(new CCountryTag("GER"))!;
+		AddUnit(state, germany, EUnitKind.Division, BrigadeType("infantry_brigade", EUnitBranch.Land, 0, supplies: "1", fuel: "0"), brigades: 4);
+		AddUnit(state, germany, EUnitKind.Division, BrigadeType("armor_brigade", EUnitBranch.Land, 3, supplies: "2", fuel: "3"), brigades: 2);
+		AddUnit(state, germany, EUnitKind.Air, BrigadeType("interceptor", EUnitBranch.Air, 5, supplies: "7", fuel: "5"), brigades: 1);
+		AddUnit(state, germany, EUnitKind.Navy, BrigadeType("destroyer", EUnitBranch.Naval, 9, supplies: "1", fuel: "2"), brigades: 3);
+		return (state, germany);
+	}
+
+	[Fact]
+	public void TheFirstPieOfAllCountsBrigadesByKindAndCutsEachShareToAWholePercent()
+	{
+		(CGameState state, CCountry germany) = WorldWithForces();
+		CLedgerPie split = new CLedgerPages(state, germany, key => key).Build(22).Pies![0];
+
+		Assert.Equal(new[] { "LEDGER_LAND - 6 LEDGER_BRIGADE_TITLE", "LEDGER_AIR - 1 AIRWINGS", "LEDGER_NAVAL - 3 LEDGER_SHIP_TITLE" },
+			split.Slices.Select(slice => slice.Label));
+		// Of ten: 60, 10 and 30.
+		Assert.Equal(new[] { 60, 10, 30 }, split.Slices.Select(slice => slice.Percent));
+		Assert.Equal(new CColor(1f, 0f, 0f), split.Slices[0].Colour);
+		Assert.Equal(new CColor(0f, 1f, 0f), split.Slices[1].Colour);
+		Assert.Equal(new CColor(0f, 0f, 1f), split.Slices[2].Colour);
+	}
+
+	[Fact]
+	public void InThePiesOfWhatIsUsedTheAirAndTheNavyStandUnderEachOthersNames()
+	{
+		(CGameState state, CCountry germany) = WorldWithForces();
+		IReadOnlyList<CLedgerPie> pies = new CLedgerPages(state, germany, key => key).Build(22).Pies!;
+
+		// Land uses 4 x 1 + 2 x 2 = 8, the wing 7, the three ships 3: the original writes the ships' under the air's name.
+		Assert.Equal(new[] { "LEDGER_LAND - 8 LE_SUPPLIES", "LEDGER_AIR - 3 LE_SUPPLIES", "LEDGER_NAVAL - 7 LE_SUPPLIES" },
+			pies[1].Slices.Select(slice => slice.Label));
+		// Of 18: 44.4, 16.6 and 38.8, each cut off, so six hundredths are left undrawn.
+		Assert.Equal(new[] { 44, 16, 38 }, pies[1].Slices.Select(slice => slice.Percent));
+		// Fuel: land 6, the wing 5, the ships 6.
+		Assert.Equal(new[] { "LEDGER_LAND - 6 LE_FUEL", "LEDGER_AIR - 6 LE_FUEL", "LEDGER_NAVAL - 5 LE_FUEL" },
+			pies[2].Slices.Select(slice => slice.Label));
+	}
+
+	[Fact]
+	public void APageByTypeHasASliceForEachTypeMetInTheDatabasesOrderInTheOriginalsColours()
+	{
+		(CGameState state, CCountry germany) = WorldWithForces();
+		IReadOnlyList<CLedgerPie> pies = new CLedgerPages(state, germany, key => key).Build(23).Pies!;
+
+		Assert.Equal(new[] { "infantry_brigade - 4 LEDGER_BRIGADE_TITLE", "armor_brigade - 2 LEDGER_BRIGADE_TITLE" },
+			pies[0].Slices.Select(slice => slice.Label));
+		// Of six: 66.6 and 33.3.
+		Assert.Equal(new[] { 66, 33 }, pies[0].Slices.Select(slice => slice.Percent));
+		// The first type met is white and the second red.
+		Assert.Equal(new CColor(1f, 1f, 1f), pies[0].Slices[0].Colour);
+		Assert.Equal(new CColor(1f, 0f, 0f), pies[0].Slices[1].Colour);
+		Assert.Equal(new[] { "infantry_brigade - 4 LE_SUPPLIES", "armor_brigade - 4 LE_SUPPLIES" }, pies[1].Slices.Select(slice => slice.Label));
+		Assert.Equal(new[] { 50, 50 }, pies[1].Slices.Select(slice => slice.Percent));
+	}
+
+	[Theory]
+	[InlineData(144f, 172f, 83)]
+	[InlineData(11f, 172f, 6)]
+	[InlineData(17f, 172f, 9)]
+	[InlineData(1f, 1f, 100)]
+	public void ASlicesPercentIsCutOffAndNotRounded(float figure, float total, int percent)
+	{
+		Assert.Equal(percent, CLedgerPages.Percent(figure, total));
+	}
+
+	[Fact]
+	public void ATotalOfNoughtGivesAPercentBelowOne()
+	{
+		Assert.True(CLedgerPages.Percent(0f, 0f) < 1);
+		Assert.True(CLedgerPages.Percent(3f, 0f) < 1);
+	}
+
+	[Fact]
+	public void APieIsAHundredWedgesFromThreeOClockAgainstTheClock()
+	{
+		IReadOnlyList<CLedgerPieFan> fans = CLedgerPieShape.Fans(new[] { 25, 0, 50 }, 70f, 70f);
+
+		// A slice of nothing has no fan and takes no wedge.
+		Assert.Equal(new[] { 0, 2 }, fans.Select(fan => fan.Slice));
+		// A quarter: from the rim at three o'clock, 25 wedges up to twelve - up the screen is the smaller y.
+		Assert.Equal(26, fans[0].Rim.Count);
+		Assert.Equal(new System.Numerics.Vector2(70f, 0f), fans[0].Rim[0]);
+		Assert.Equal(0f, fans[0].Rim[25].X, 3);
+		Assert.Equal(-70f, fans[0].Rim[25].Y, 3);
+		// The next begins where that ended and goes on round by nine o'clock to six.
+		Assert.Equal(fans[0].Rim[25], fans[1].Rim[0]);
+		Assert.Equal(-70f, fans[1].Rim[25].X, 3);
+		Assert.Equal(0f, fans[1].Rim[50].X, 3);
+		Assert.Equal(70f, fans[1].Rim[50].Y, 3);
+	}
+
+	[Fact]
+	public void APieStandsFromTheScreensMiddleLessItsOffsetAndHangsUnderThatPoint()
+	{
+		// The shipped file's figures: the window's corner 555 left and 344 above the screen's middle.
+		var middle = new System.Numerics.Vector2(555f, 344f);
+		var size = new System.Numerics.Vector2(70f, 70f);
+		System.Numerics.Vector2 point = CLedgerPiePlacement.Point(middle, new System.Numerics.Vector2(220f, 180f));
+
+		Assert.Equal(new System.Numerics.Vector2(335f, 164f), point);
+		Assert.Equal(new System.Numerics.Vector2(335f, 234f), CLedgerPiePlacement.Middle(point, size));
+		Assert.Equal(new System.Numerics.Vector2(293f, 140f), CLedgerPiePlacement.Heading(point, new System.Numerics.Vector2(-42f, -24f)));
+		// The second label: back by the pie's size, down by the first's height.
+		Assert.Equal(new System.Numerics.Vector2(425f, 200f),
+			CLedgerPiePlacement.Label(point, size, new System.Numerics.Vector2(160f, 20f), run: 16f));
+		// The block of colour: from 151 to 155, both ends at the second position's height.
+		(System.Numerics.Vector2 from, System.Numerics.Vector2 to) = CLedgerPiePlacement.Bar(point, size,
+			new System.Numerics.Vector2(151f, 99f), new System.Numerics.Vector2(155f, 25f), run: 0f);
+		Assert.Equal(new System.Numerics.Vector2(416f, 189f), from);
+		Assert.Equal(new System.Numerics.Vector2(420f, 189f), to);
+	}
+
+	[Fact]
+	public void APositionTheFilesLackHasTheOriginalsOwnFigure()
+	{
+		var point = new System.Numerics.Vector2(335f, 164f);
+		var size = new System.Numerics.Vector2(70f, 70f);
+		Assert.Equal(new System.Numerics.Vector2(265f, -6f), CLedgerPiePlacement.Heading(point, null));
+		Assert.Equal(new System.Numerics.Vector2(295f, 24f), CLedgerPiePlacement.Label(point, size, null, run: 0f));
+		(System.Numerics.Vector2 from, System.Numerics.Vector2 to) = CLedgerPiePlacement.Bar(point, size, null, null, run: 0f);
+		Assert.Equal(new System.Numerics.Vector2(275f, 32f), from);
+		Assert.Equal(new System.Numerics.Vector2(280f, 32f), to);
 	}
 
 	[Fact]

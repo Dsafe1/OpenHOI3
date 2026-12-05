@@ -1525,9 +1525,11 @@ public partial class CSession : Node
 		_menu.Setup(gui, _directories, _simulation, Player, options);
 		layer.AddChild(_menu);
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
-		// section 1). The console goes through its history on Up and Down.
+		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
+		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
-			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
+			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true
+			|| _statistics?.IsOpen == true;
 		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _wikiView?.IsTyping == true
 			|| _wikiView?.HoldsArrows == true
 			? (true, true)

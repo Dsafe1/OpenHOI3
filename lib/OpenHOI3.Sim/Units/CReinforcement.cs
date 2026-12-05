@@ -59,6 +59,49 @@ public static class CReinforcement
 	}
 
 	/// <summary>
+	/// What bringing one brigade back would take in IC today, with men enough for it: the price <see cref="Run"/> adds up
+	/// for it, step for step, and nought where the brigade or its unit is not to be reinforced. It changes nothing; the
+	/// Statistics screen's pies ask it (<c>docs/mechanics/statistics.md</c>, section 4).
+	/// </summary>
+	/// <param name="crowding">The bases' crowding, made once for all the brigades asked about.</param>
+	public static CFixedPoint DailyCost(CGameState state, CCountry country, CUnit unit, CSubUnit subUnit, CBaseCrowding crowding)
+	{
+		if (!unit.MayReinforce || !CanBeReinforced(state, country, unit, subUnit))
+		{
+			return CFixedPoint.Zero;
+		}
+		long most = CUnits.MaxStrength(state, country, subUnit).Raw;
+		long full = subUnit.Stats[CSubUnitType.MaxStrength].Raw;
+		long scale = full == 0 ? -1 : most * CFixedPoint.Scale / full;
+		long missing = most - subUnit.Strength.Raw;
+		if (missing * CFixedPoint.Scale / most <= 0)
+		{
+			return CFixedPoint.Zero;
+		}
+		long speed = Speed(country, unit, crowding.Of(unit));
+		long manpowerWhole = subUnit.Stats[CSubUnitStats.BuildCostManpower].Raw * scale / CFixedPoint.Scale;
+		long aDay = full * CFixedPoint.Scale / (DaysInAMonth * CFixedPoint.Scale) * ShareOfADay / CFixedPoint.Scale;
+		long gain = speed * aDay / CFixedPoint.Scale;
+		if (gain * manpowerWhole / CFixedPoint.Scale * CFixedPoint.Scale / most <= 0)
+		{
+			return CFixedPoint.Zero;
+		}
+		long ic = Math.Max(subUnit.Stats[CSubUnitStats.BuildCostIc].Raw, LeastCost);
+		if (subUnit.IsReserve)
+		{
+			ic = ic * Math.Max(CFixedPoint.Scale, -country.Modifier[CUnits.ReservesPenaltySize].Raw * ReservePremium / CFixedPoint.Scale)
+				/ CFixedPoint.Scale;
+		}
+		ic = ic * subUnit.Stats[CSubUnitStats.RepairCostMultiplier].Raw / CFixedPoint.Scale;
+		if (gain + subUnit.Strength.Raw >= most)
+		{
+			long exact = speed == 0 ? -1 : missing * CFixedPoint.Scale / speed;
+			ic = ic * (gain == 0 ? -1 : exact * CFixedPoint.Scale / gain) / CFixedPoint.Scale;
+		}
+		return new CFixedPoint(ic);
+	}
+
+	/// <summary>
 	/// How fast a unit's brigades are brought back, in thousandths of the usual. A unit
 	/// that went short of supplies is reinforced that much slower, and one that got none
 	/// not at all; so are the ships and wings of a crowded base.

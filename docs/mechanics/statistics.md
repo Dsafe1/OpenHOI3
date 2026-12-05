@@ -1,12 +1,14 @@
 # The Statistics screen
 
-*Spec for `ledger`, behind the top bar's Statistics button: `reversing/findings/FINDINGS-topscreens.md`, section B. Read out of the original, tried with `--click`, and it has not been reviewed in play. The file's elements are `interface/hoi3ledger.gui` and `tfh/interface/hoi3ledgericons.gui`.*
+*Spec for `ledger`, behind the top bar's Statistics button: `reversing/findings/FINDINGS-topscreens.md`, section B, and for the pies `reversing/findings/FINDINGS-ledgerpies.md`. Read out of the original, tried with `--click`, and it has not been reviewed in play. The file's elements are `interface/hoi3ledger.gui` and `tfh/interface/hoi3ledgericons.gui`.*
 
-`Interface/Ledger` (`CLedgerPages`, `CLedgerPage`, `CLedgerColumn`, `CLedgerRow`, `CLedgerCell`, `CLedgerPie`, `CLedgerSlice`), `src/Screens/CLedgerView`, `CLedgerPieChart`.
+`Interface/Ledger` (`CLedgerPages`, `CLedgerPage`, `CLedgerColumn`, `CLedgerRow`, `CLedgerCell`, `CLedgerPie`, `CLedgerSlice`, `CLedgerPieShape`, `CLedgerPieFan`, `CLedgerPiePlacement`), `src/Screens/CLedgerView`, `CLedgerPieChart`.
 
 ## 1. Opening and closing
 
 The top bar's button toggles it, and it and a country screen shut each other. **It pauses a game while it is up** and leaves it as it found it (*single player only* in the original; there is nothing else here). `close_button` and Escape shut it. It opens on the page it was last left on. The picture behind it is the country's own where the install has one.
+
+**The map under it stays where it is** (the user's word, 2026-12-05: "the map scrolls while it is up"): the screen is one of the main windows the map's arrows, wheel and edges are held for, as the menu and the country screens are (`map.md`, section 8). Until then it was left off that list, and nothing held the three while it was up. *Ours* for how; what the original does with the map's own scrolling under a window was not read. Not seen in a run: a run driven by a script has the edges off, and its key presses moved the map in neither build.
 
 ## 2. Pages
 
@@ -26,8 +28,10 @@ The top bar's button toggles it, and it and a country screen shut each other. **
 | 13, 14, 15 | the player's brigades, ships and wings, with the chain above each |
 | 16, 17, 18 | the same with each figure of its type |
 | 19, 20, 21 | the player's land, sea and air leaders in service; a click selects the leader's unit and shuts the screen |
-| 22 | four pies of the player's units by land, air and sea: numbers, supplies, fuel, reinforcement |
+| 22 | four pies of the player's units by land, air and sea: numbers, supplies, fuel, what reinforcement needs |
 | 23, 24, 25 | the same by type, for land, air and sea |
+
+The number the screen shows is one higher: its "23" is page 22.
 
 Page 8's `LEDGER_USED_INDUSTRY` ("Used by Industry") is **what a day of the country's IC would cost in resources** - its IC before the shortage cap and lend-lease times 1 metal, 2 energy and 0.5 rare materials, a need and not a use (`ic.md`, section 4) - and `LEDGER_USED_TROOPS` ("Usage") beside it is everything that left the stockpile, industry's metal, energy and rare materials among it. `confirmed` (`reversing/findings/FINDINGS-supplypass.md`, section 11; `FINDINGS-uinumbers2.md`, section 2). Built 2026-11-15 and looked at with `--click` through the top bar's button: Germany's first screen at 1936 has 201.0, 402.0 and 100.5 there, beside a usage of 121.2, 242.4 and 60.6.
 
@@ -47,9 +51,47 @@ The tooltips of the column icons and of the cells (`BUILD_*_IRO`, `BUILD_*_DRO`)
 
 ## 4. Pies
 
-Four at `pie_one_offset` to `pie_four_offset`, each with a `pie_heading` and a line of `pie_text` for each slice in its colour. A slice shows only with something in it; a pie whose total is under a tenth has none and shows `no_pie_data_window`. Land, air and sea are red, green and blue.
+Read whole on 2026-12-05 (`reversing/findings/FINDINGS-ledgerpies.md`); until then the place, the size, the angles, the labels and the colours by type were guesses, and wrong. Everything here is hardcoded [exe] but the positions, the two text types and the words, which are the files' [install].
 
-*Ours*: the slices' angles, the leader lines, the size of a pie and the base the four offsets are measured from were not read (the pie is 70 square, the base 500, 330); a type's colour on pages 23 to 25 is from a list of our own, and a label is its name and its figure.
+**Where a pie stands** (`CLedgerPiePlacement`). Four pies, each from one position, `pie_one_offset` to `pie_four_offset`, and one size for all, **`pie_LR` less `pie_UL`** - 70 by 70 in the shipped file. A pie's point is **the screen's middle less its offset**, each half a whole number: so the first, (220, 180), is up and left of the middle and the fourth, (-120, -60), down and right. **The circle hangs under that point by its size down**: its middle is (x, y + size.y) and its radii are the size - 70, so 140 across. From the same point:
+
+| what | where | without the position |
+| --- | --- | --- |
+| `pie_heading` | the point + `pie_header_offset` | the point + (-70, -170) |
+| a slice's `pie_text` | (x + `pie_text_offset`.x - size.x, y + `pie_text_offset`.y + run) | (x - size.x + 30, y + run - 140) |
+| its colour, from | (x + `pie_line_offset`.x - size.x, y + `pie_line_offset_two`.y + run) | (x - size.x + 10, y + run - 132) |
+| its colour, to | (x + `pie_line_offset_two`.x - size.x, y + `pie_line_offset_two`.y + run) | (x - size.x + 15, y + run - 132) |
+
+`run` is the heights of the labels before, each `pie_text`'s `maxHeight`, 16 (`likely`: the original adds a figure of the text box that the file's 16 and a screenshot's 16 both fit). The colour is **a line ten wide between the two points** - with the shipped positions a block 4 by 10 left of each label, its top the label's - and not a line from a slice to its label; nothing joins the two. A label is in its type's own colour, black. With no slices at all a pie is its heading and the window `no_pie_data_window` at the point.
+
+*Ours*: the screen's middle is asked of the window - the view's middle less where the window stands, in the window's own units - so that the pies keep their place under the interface's scale.
+
+**How a pie is drawn** (`CLedgerPieShape`, `CLedgerPieChart`). **A hundred wedges of a hundredth of the round each, begun at three o'clock and going against the clock.** A slice is a whole number of hundredths and takes that many wedges, after the slice before; one below 1 is not drawn. **A slice's percent is its figure over the pie's total times a hundred, cut off and not rounded**, so the slices rarely add to a hundred and **what is left is not drawn - a gap under the three o'clock line**. A total of nought gives no percent at all and nothing is drawn. (The politics screen's popularity chart is the same object in the original, drawn the same way.)
+
+**Page 22.** Every pie's slices are land, air and naval, in red (1, 0, 0), green (0, 1, 0) and blue (0, 0, 1), each labelled `name - figure word` with the name `LEDGER_LAND`, `LEDGER_AIR` or `LEDGER_NAVAL`:
+
+| pie | heading | figure | word |
+| --- | --- | --- | --- |
+| 1 | `LEDGER_UNIT_SPLIT` | the brigades, ships and wings of the kind, by each one's own kind | `LEDGER_BRIGADE_TITLE`, `AIRWINGS`, `LEDGER_SHIP_TITLE` |
+| 2 | `LEDGER_SUPPLY_CONSUMPTION` | what the units of the kind use of supplies, asked of each unit (`CUnitSupply.SupplyConsumption`) | `LE_SUPPLIES` |
+| 3 | `LEDGER_FUEL_CONSUMPTION` | of fuel (`FuelConsumption`), whether or not it burns any today | `LE_FUEL` |
+| 4 | `LEDGER_UNIT_REINFORCE_NEED` | what the brigades' reinforcement needs | `IC_MOD_TECH`, "IC" |
+
+A count is written as it is, the others with no decimals, rounded. **Pies 1 to 3 always have their three slices**, a kind with nothing among them ("Air - 0 Air Units"); **pie 4 has its three only where the three needs added are above 0.1**, and none otherwise. *Checked*: Germany's first screen at 1936 gives 144 brigades, 11 air units and 17 ships; 66, 6 and 19 supply units; 20, 9 and 34 fuel units; and no data for the fourth - figure for figure the user's screenshot of the original on that screen (2026-12-05).
+
+**Pages 23 to 25.** A slice for **each type the player has a brigade of, in the database's order**, in pies 1 to 3; in pie 4 only where all the need added is above 0.1, every type or none. The label is `the type's name - figure word`, the words page 22's. **What a type uses is each brigade's own figure, as its card shows it** (`CUnitSupply.SubUnitSupply`, `SubUnitFuel`), and not a share of its unit's - so a page's fuel goes with strength where page 22's does not, the original's. **The colours are the original's list of sixteen**, the k-th type met taking the k-th and the seventeenth the first again: white, red, yellow, cyan, orange (1, 0.6, 0), magenta, (1, 1, 0.5), (0, 1, 0.5), (0.5, 0.5, 1), (1, 0, 0.5), (0.2, 0.2, 1), (1, 0, 0.2), (1, 0.2, 0.2), (0.6, 0, 0.2), (0, 0.5, 0.5) and (1, 0, 0.2) again. With no brigade of the kind all four pies have no slices.
+
+*Ours*: **what a brigade's reinforcement needs** is here the reinforcement pass's own price for it in IC a day with men enough (`CReinforcement.DailyCost`: nought for a unit told not to reinforce and a brigade that may not be, `upkeep.md`, section 4). The original's is a routine only its ledger calls, of the same makings - the unit's switch, whether the brigade may be reinforced, its type's costs, its strength, its base's crowding - which was **not read through**; that the two give one figure is not established. Until 2026-12-05 it was the strength a brigade lacked of its type's full strength, which gave Germany's reserves a need of 1655 where the original shows none.
+
+Not built: whether a slice has a tooltip - the original's pie can say which slice the pointer is in, and who asks was not read.
+
+### What looks wrong and is built so
+
+- **In pies 2, 3 and 4 of page 22 the air's figure stands under the navy's name and the navy's under the air's.** The first pie is right. The original adds what is used by the unit's kind in the order land, naval, air and what is needed by the brigade's in the order land, air, the rest, and then writes the second sum of each under `LEDGER_AIR` in green and the third under `LEDGER_NAVAL` in blue. So Germany's "Air - 6 Supply Units" is its 17 ships' and "Naval - 19 Supply Units" its 11 wings'. `docs/enhanced.md`.
+- **A pie's slices do not fill the round**, each being cut to a whole percent: up to as many hundredths as it has slices, less one, are a gap.
+- **The first type on a page by type is white**, and the twelfth and the sixteenth are one colour.
+- **A legend longer than about eleven lines runs into the heading of the pie under it**: the pies are 240 apart and a label is 16 high. BlackICE has that many land types.
+- **A colour's two ends are both at `pie_line_offset_two`'s height**; `pie_line_offset`'s is read and not used.
 
 ## 5. What is saved
 

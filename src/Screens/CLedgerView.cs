@@ -32,9 +32,6 @@ public sealed partial class CLedgerView : Control
 	private const float ScrollbarLeft = 1033f;
 	private const float ScrollbarTop = 167f;
 
-	private const float PieSize = 70f;
-
-	private static readonly Vector2 PieOrigin = new(500f, 330f);
 	private static readonly string[] PieOffsets = { "pie_one_offset", "pie_two_offset", "pie_three_offset", "pie_four_offset" };
 
 	private readonly Dictionary<int, (int Column, bool Ascending)> _sorts = new();
@@ -401,45 +398,80 @@ public sealed partial class CLedgerView : Control
 		}
 	}
 
+	/// <summary>A position of the interface files by its name, or none where no file has it.</summary>
+	private System.Numerics.Vector2? Place(string name) =>
+		_context.Types.FindPosition(name) is { } type ? new System.Numerics.Vector2(type.Position.X, type.Position.Y) : null;
+
+	/// <summary>
+	/// The four pies, each measured from the screen's middle less its own offset, as the original places them - so they
+	/// keep to the window wherever a mod's file stands it (<c>statistics.md</c>, section 4).
+	/// </summary>
 	private void DrawPies(IReadOnlyList<CLedgerPie> pies)
 	{
+		// The screen's middle in the window's own terms.
+		Vector2 centre = (Size / 2f - _window!.Position) / _window.Scale;
+		var middle = new System.Numerics.Vector2(centre.X, centre.Y);
+		System.Numerics.Vector2 size = (Place("pie_LR") ?? new System.Numerics.Vector2(270f, 100f)) - (Place("pie_UL") ?? new System.Numerics.Vector2(200f, 30f));
 		for (int index = 0; index < pies.Count && index < PieOffsets.Length; index++)
 		{
-			Vector2 offset = _context.Types.FindPosition(PieOffsets[index]) is { } position ? new Vector2(position.Position.X, position.Position.Y) : Vector2.Zero;
-			DrawPie(pies[index], PieOrigin + offset);
+			DrawPie(pies[index], CLedgerPiePlacement.Point(middle, Place(PieOffsets[index]) ?? System.Numerics.Vector2.Zero), size);
 		}
 	}
 
-	private void DrawPie(CLedgerPie pie, Vector2 at)
+	private void DrawPie(CLedgerPie pie, System.Numerics.Vector2 point, System.Numerics.Vector2 size)
 	{
-		if (Text("pie_heading", pie.Heading, 300f) is { } heading)
+		if (PieText("pie_heading", pie.Heading) is { } heading)
 		{
 			_content!.AddChild(heading);
-			heading.Position = at + new Vector2(-42f, -24f);
+			heading.Position = CLedgerPiePlacement.Heading(point, Place("pie_header_offset")).ToGodot();
 		}
 		if (pie.Slices.Count == 0)
 		{
 			if (CGuiWindow.CreateEntry(_context, "no_pie_data_window") is { } none)
 			{
 				_content!.AddChild(none);
-				none.Position = at;
+				none.Position = point.ToGodot();
 			}
 			return;
 		}
-		var chart = new CLedgerPieChart { Position = at, Size = new Vector2(PieSize, PieSize), MouseFilter = MouseFilterEnum.Ignore };
+		var chart = new CLedgerPieChart { MouseFilter = MouseFilterEnum.Ignore };
+		chart.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_content!.AddChild(chart);
-		chart.Show(pie.Slices);
-		float y = at.Y;
+		chart.Show(pie.Slices, CLedgerPiePlacement.Middle(point, size).ToGodot(), size.ToGodot());
+		System.Numerics.Vector2? textOffset = Place("pie_text_offset");
+		System.Numerics.Vector2? lineOffset = Place("pie_line_offset");
+		System.Numerics.Vector2? lineOffsetTwo = Place("pie_line_offset_two");
+		// Each label a line of the file's own height under the one before.
+		float step = _context.Types.Find("pie_text") is CGuiTextBoxType { MaxHeight: > 0 } labelType ? labelType.MaxHeight : 0f;
+		float run = 0f;
 		foreach (CLedgerSlice slice in pie.Slices)
 		{
-			string label = slice.Label + " " + slice.Value.ToString("0.#", CultureInfo.InvariantCulture);
-			if (Text("pie_text", label, 240f) is { } text)
+			if (PieText("pie_text", slice.Label) is { } text)
 			{
 				_content!.AddChild(text);
-				text.Position = new Vector2(at.X + PieSize + 90f, y);
-				text.Colour = slice.Colour.ToGodot();
+				text.Position = CLedgerPiePlacement.Label(point, size, textOffset, run).ToGodot();
 			}
-			y += 14f;
+			(System.Numerics.Vector2 from, System.Numerics.Vector2 to) = CLedgerPiePlacement.Bar(point, size, lineOffset, lineOffsetTwo, run);
+			chart.AddBar(from.ToGodot(), to.ToGodot(), slice.Colour.ToGodot());
+			run += step;
 		}
+	}
+
+	/// <summary>A text of a pie in its file's type, as wide and as high as the type says.</summary>
+	private CGuiTextBox? PieText(string typeName, string text)
+	{
+		if (_context.Types.Find(typeName) is not CGuiTextBoxType type)
+		{
+			return null;
+		}
+		var box = new CGuiTextBox();
+		box.Initialise(type, _context);
+		if (type.MaxWidth > 0)
+		{
+			box.Size = new Vector2(type.MaxWidth, type.MaxHeight > 0 ? type.MaxHeight : RowHeight);
+			box.LaidOutWidth = type.MaxWidth;
+		}
+		box.Text = text;
+		return box;
 	}
 }

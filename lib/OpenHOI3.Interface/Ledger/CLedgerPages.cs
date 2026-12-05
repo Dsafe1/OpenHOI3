@@ -24,7 +24,9 @@ public sealed class CLedgerPages
 	public const int Military = 13;
 
 	private const int FirstPiePage = 22;
-	private const float LeastPie = 0.1f;
+
+	/// <summary>The pie of what reinforcement needs has slices only where all of it added is above this.</summary>
+	private const double LeastNeed = 0.1;
 
 	private static readonly CColor LandColour = new(1f, 0f, 0f);
 	private static readonly CColor AirColour = new(0f, 1f, 0f);
@@ -32,10 +34,15 @@ public sealed class CLedgerPages
 
 	private static readonly EGoods[] AllGoods = (EGoods[])Enum.GetValues(typeof(EGoods));
 
-	private static readonly string[] TypeColoursHex =
+	/// <summary>
+	/// The original's sixteen colours for the slices of a page by type, in its order: the first type met is white, and
+	/// the twelfth and the sixteenth are one colour (<c>statistics.md</c>, section 4).
+	/// </summary>
+	private static readonly CColor[] TypeColours =
 	{
-		"e6194b", "3cb44b", "ffe119", "4363d8", "f58231", "911eb4", "46f0f0", "f032e6", "bcf60c", "fabebe", "008080", "e6beff",
-		"9a6324", "fffac8", "800000", "aaffc3", "808000", "ffd8b1", "000075", "808080",
+		new(1f, 1f, 1f), new(1f, 0f, 0f), new(1f, 1f, 0f), new(0f, 1f, 1f), new(1f, 0.6f, 0f), new(1f, 0f, 1f), new(1f, 1f, 0.5f),
+		new(0f, 1f, 0.5f), new(0.5f, 0.5f, 1f), new(1f, 0f, 0.5f), new(0.2f, 0.2f, 1f), new(1f, 0f, 0.2f), new(1f, 0.2f, 0.2f),
+		new(0.6f, 0f, 0.2f), new(0f, 0.5f, 0.5f), new(1f, 0f, 0.2f),
 	};
 
 	private static readonly (string Icon, string Stat)[] BrigadeStats =
@@ -113,9 +120,9 @@ public sealed class CLedgerPages
 		20 => Commanders("LEDGER_SEA_COMMMANDER", ELeaderType.Sea),
 		21 => Commanders("LEDGER_AIR_COMMMANDER", ELeaderType.Air),
 		22 => PiesOfAll(),
-		23 => PiesOfBranch("LEDGER_PIE_LAND", EUnitBranch.Land),
-		24 => PiesOfBranch("LEDGER_PIE_AIR", EUnitBranch.Air),
-		_ => PiesOfBranch("LEDGER_PIE_NAVAL", EUnitBranch.Naval),
+		23 => PiesOfBranch("LEDGER_PIE_LAND", EUnitBranch.Land, "LEDGER_BRIGADE_TITLE"),
+		24 => PiesOfBranch("LEDGER_PIE_AIR", EUnitBranch.Air, "AIRWINGS"),
+		_ => PiesOfBranch("LEDGER_PIE_NAVAL", EUnitBranch.Naval, "LEDGER_SHIP_TITLE"),
 	};
 
 	private static bool IsLand(CUnit unit) => unit.Kind is not EUnitKind.Navy and not EUnitKind.Air;
@@ -480,68 +487,171 @@ public sealed class CLedgerPages
 		return new CLedgerPage(_localise(title), columns, rows);
 	}
 
-	/// <summary>Four figures for a set of brigades: how many, what they use of supplies and of fuel, and what it would take to fill them.</summary>
-	private (float Count, float Supply, float Fuel, float Need) Measure(IEnumerable<CSubUnit> brigades)
+	/// <summary>A figure kept in thousandths as the original's pages hold it: a float, the thousandths divided as a double and cut back.</summary>
+	private static float Thousandths(long raw) => (float)((float)raw / 1000.0);
+
+	/// <summary>One more added to a sum the way the original adds: as doubles, kept as a float.</summary>
+	private static float Add(float sum, float more) => (float)((double)more + sum);
+
+	/// <summary>
+	/// What a brigade's reinforcement needs, in IC a day. *Ours* in how: the reinforcement pass's own price for the
+	/// brigade; the original's figure is a routine of the ledger's own that was not read through, of the same makings
+	/// and written as IC (<c>statistics.md</c>, section 4).
+	/// </summary>
+	private float Need(CSubUnit brigade) => brigade.Unit is { } unit
+		? Thousandths(CReinforcement.DailyCost(_state, _player, unit, brigade, _crowding ??= new CBaseCrowding(_state)).Raw)
+		: 0f;
+
+	/// <summary>How crowded the bases are, counted once for a page that asks what reinforcement needs.</summary>
+	private CBaseCrowding? _crowding;
+
+	/// <summary>
+	/// A slice's whole percent: its figure over the pie's total, times a hundred, cut off toward nought. A total of
+	/// nought gives no number at all, which the original's conversion makes its least int: below one, nothing drawn.
+	/// </summary>
+	public static int Percent(float figure, float total)
 	{
-		float count = 0f;
-		float supply = 0f;
-		float fuel = 0f;
-		float need = 0f;
-		foreach (CSubUnit brigade in brigades)
-		{
-			count += 1f;
-			supply += brigade.Stats["supply_consumption"].Raw / 1000f;
-			fuel += brigade.Stats["fuel_consumption"].Raw / 1000f;
-			need += Math.Max(0, brigade.Stats[CSubUnitType.MaxStrength].Raw - brigade.Strength.Raw) / 1000f;
-		}
-		return (count, supply, fuel, need);
+		double share = (double)figure / total * 100.0;
+		return double.IsNaN(share) || share >= int.MaxValue || share <= int.MinValue ? int.MinValue : (int)share;
 	}
+
+	/// <summary>A figure as the pies write it: with no decimals, rounded.</summary>
+	private static string Whole(float figure) => Math.Round((double)figure, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+
+	/// <summary>A slice: its legend's line - the name, a dash, the figure and the word for what is counted - its percent and its colour.</summary>
+	private CLedgerSlice Slice(string name, string figure, string word, int percent, CColor colour) =>
+		new(name + " - " + figure + " " + _localise(word), percent, colour);
 
 	private IEnumerable<CSubUnit> PlayerBrigades(EUnitBranch branch) =>
 		PlayerUnits(_ => true).SelectMany(unit => unit.SubUnits).Where(brigade => brigade.Type.Branch == branch);
 
+	/// <summary>
+	/// Page 22: four pies of land, air and sea. What is used is asked of each unit, by the unit's kind; how many there
+	/// are and what they need of each brigade, by the brigade's. **In the pies of supplies, fuel and need the air's
+	/// figure stands under the navy's name and the navy's under the air's** - the original's, kept
+	/// (<c>statistics.md</c>, *What looks wrong and is built so*).
+	/// </summary>
 	private CLedgerPage PiesOfAll()
 	{
-		(EUnitBranch Branch, string Label, CColor Colour)[] branches =
+		// Land, air, naval - the order of the slices.
+		var count = new int[3];
+		var supply = new float[3];
+		var fuel = new float[3];
+		var need = new float[3];
+		foreach (CUnit unit in PlayerUnits(_ => true))
 		{
-			(EUnitBranch.Land, "LEDGER_BRIGADE_TITLE", LandColour), (EUnitBranch.Air, "AIRWINGS", AirColour), (EUnitBranch.Naval, "LEDGER_SHIP_TITLE", NavalColour),
-		};
-		string[] plainLabels = { "LEDGER_LAND", "LEDGER_AIR", "LEDGER_NAVAL" };
-		var measures = branches.Select(branch => Measure(PlayerBrigades(branch.Branch))).ToList();
+			int kind = unit.Kind switch { EUnitKind.Navy => 2, EUnitKind.Air => 1, _ => 0 };
+			supply[kind] = Add(supply[kind], Thousandths(CUnitSupply.SupplyConsumption(_state, _player, unit).Raw));
+			fuel[kind] = Add(fuel[kind], Thousandths(CUnitSupply.FuelConsumption(_state, _player, unit).Raw));
+			foreach (CSubUnit brigade in unit.SubUnits)
+			{
+				int branch = brigade.Type.Branch switch { EUnitBranch.Land => 0, EUnitBranch.Air => 1, _ => 2 };
+				count[branch]++;
+				need[branch] = Add(need[branch], Need(brigade));
+			}
+		}
+
+		string[] names = { _localise("LEDGER_LAND"), _localise("LEDGER_AIR"), _localise("LEDGER_NAVAL") };
+		CColor[] colours = { LandColour, AirColour, NavalColour };
+		string[] counted = { "LEDGER_BRIGADE_TITLE", "AIRWINGS", "LEDGER_SHIP_TITLE" };
+		// The second slice, named for the air, takes the navy's figure, and the third the air's.
+		int[] exchanged = { 0, 2, 1 };
+
+		float all = count[0] + count[1] + count[2];
+		var split = new List<CLedgerSlice>();
+		for (int slice = 0; slice < 3; slice++)
+		{
+			split.Add(Slice(names[slice], count[slice].ToString(CultureInfo.InvariantCulture), counted[slice], Percent(count[slice], all), colours[slice]));
+		}
+
+		List<CLedgerSlice> Of(float[] figures, string word)
+		{
+			float total = (float)((double)figures[0] + figures[1] + figures[2]);
+			var slices = new List<CLedgerSlice>();
+			for (int slice = 0; slice < 3; slice++)
+			{
+				float figure = figures[exchanged[slice]];
+				slices.Add(Slice(names[slice], Whole(figure), word, Percent(figure, total), colours[slice]));
+			}
+			return slices;
+		}
+
+		float needed = (float)((double)need[0] + need[1] + need[2]);
 		var pies = new List<CLedgerPie>
 		{
-			Pie("LEDGER_UNIT_SPLIT", branches.Select((branch, index) => new CLedgerSlice(_localise(branch.Label), measures[index].Count, branch.Colour))),
-			Pie("LEDGER_SUPPLY_CONSUMPTION", branches.Select((branch, index) => new CLedgerSlice(_localise(plainLabels[index]), measures[index].Supply, branch.Colour))),
-			Pie("LEDGER_FUEL_CONSUMPTION", branches.Select((branch, index) => new CLedgerSlice(_localise(plainLabels[index]), measures[index].Fuel, branch.Colour))),
-			Pie("LEDGER_UNIT_REINFORCE_NEED", branches.Select((branch, index) => new CLedgerSlice(_localise(plainLabels[index]), measures[index].Need, branch.Colour))),
+			new(_localise("LEDGER_UNIT_SPLIT"), split),
+			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES")),
+			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL")),
+			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>()),
 		};
 		return new CLedgerPage(_localise("LEDGER_PIE_ALL"), pies);
 	}
 
-	private CLedgerPage PiesOfBranch(string title, EUnitBranch branch)
+	/// <summary>
+	/// Pages 23 to 25: one kind's brigades by type. A slice for every type the player has a brigade of, in the
+	/// database's order, the k-th in the k-th of the sixteen colours and round again; what a type uses is each
+	/// brigade's own figure, as its card shows it, and not its unit's.
+	/// </summary>
+	/// <param name="counted">The word for what the first pie counts.</param>
+	private CLedgerPage PiesOfBranch(string title, EUnitBranch branch, string counted)
 	{
 		var byType = PlayerBrigades(branch).GroupBy(brigade => brigade.Type).OrderBy(group => group.Key.DatabaseIndex).ToList();
-		var measures = byType.Select(group => (Group: group, Measure: Measure(group))).ToList();
-		CLedgerPie Of(string heading, Func<(float Count, float Supply, float Fuel, float Need), float> value) =>
-			Pie(heading, measures.Select((each, index) => new CLedgerSlice(_localise(each.Group.Key.Key), value(each.Measure), TypeColour(index))));
+		var names = new List<string>();
+		var count = new List<int>();
+		var supply = new List<float>();
+		var fuel = new List<float>();
+		var need = new List<float>();
+		foreach (IGrouping<CSubUnitType, CSubUnit> type in byType)
+		{
+			float supplies = 0f, burnt = 0f, lacking = 0f;
+			int brigades = 0;
+			foreach (CSubUnit brigade in type)
+			{
+				supplies = Add(supplies, Thousandths(CUnitSupply.SubUnitSupply(_state, _player, brigade).Raw));
+				burnt = Add(burnt, Thousandths(CUnitSupply.SubUnitFuel(_state, _player, brigade).Raw));
+				lacking = Add(lacking, Need(brigade));
+				brigades++;
+			}
+			names.Add(_localise(type.Key.Key));
+			count.Add(brigades);
+			supply.Add(supplies);
+			fuel.Add(burnt);
+			need.Add(lacking);
+		}
+
+		List<CLedgerSlice> Of(IReadOnlyList<float> figures, string word)
+		{
+			float total = 0f;
+			foreach (float figure in figures)
+			{
+				total = Add(total, figure);
+			}
+			var slices = new List<CLedgerSlice>();
+			for (int type = 0; type < figures.Count; type++)
+			{
+				slices.Add(Slice(names[type], Whole(figures[type]), word, Percent(figures[type], total), TypeColours[type % TypeColours.Length]));
+			}
+			return slices;
+		}
+
+		float all = count.Sum();
+		var split = new List<CLedgerSlice>();
+		for (int type = 0; type < count.Count; type++)
+		{
+			split.Add(Slice(names[type], count[type].ToString(CultureInfo.InvariantCulture), counted, Percent(count[type], all),
+				TypeColours[type % TypeColours.Length]));
+		}
+		float needed = 0f;
+		foreach (float figure in need)
+		{
+			needed = Add(needed, figure);
+		}
 		return new CLedgerPage(_localise(title), new List<CLedgerPie>
 		{
-			Of("LEDGER_UNIT_SPLIT", measure => measure.Count), Of("LEDGER_SUPPLY_CONSUMPTION", measure => measure.Supply),
-			Of("LEDGER_FUEL_CONSUMPTION", measure => measure.Fuel), Of("LEDGER_UNIT_REINFORCE_NEED", measure => measure.Need),
+			new(_localise("LEDGER_UNIT_SPLIT"), split),
+			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES")),
+			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL")),
+			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>()),
 		});
-	}
-
-	private static CColor TypeColour(int index)
-	{
-		string hex = TypeColoursHex[index % TypeColoursHex.Length];
-		return new CColor(int.Parse(hex.AsSpan(0, 2), NumberStyles.HexNumber) / 255f, int.Parse(hex.AsSpan(2, 2), NumberStyles.HexNumber) / 255f,
-			int.Parse(hex.AsSpan(4, 2), NumberStyles.HexNumber) / 255f);
-	}
-
-	/// <summary>A pie with no slices where its total is below a tenth.</summary>
-	private CLedgerPie Pie(string heading, IEnumerable<CLedgerSlice> slices)
-	{
-		List<CLedgerSlice> list = slices.Where(slice => slice.Value > 0f).ToList();
-		return new CLedgerPie(_localise(heading), list.Sum(slice => slice.Value) > LeastPie ? list : new List<CLedgerSlice>());
 	}
 }

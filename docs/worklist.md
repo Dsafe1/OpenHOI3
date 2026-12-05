@@ -2301,6 +2301,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The Statistics' pies, what is left after 5 December 2026** (`statistics.md`, sections 1 and 4): **what a brigade's
+  reinforcement needs** is the reinforcement pass's own price, the original's a routine only its ledger calls that was
+  not read through (`reversing/findings/FINDINGS-ledgerpies.md`, section 6) - a game with brigades under strength set
+  beside the original's fourth pie would say whether the two agree; **whether a slice has a tooltip** was not read;
+  and **the map held still under the screen was not seen in a run** - a scripted run has the edges off and its key
+  presses moved the map with and without the change, so it wants a look by hand: the pointer at an edge, the arrows
+  and the wheel beside the window, with the screen up.
 - **The open hour's units come back in another order after a BlackICE load** (reload check, 4 December 2026): a rebel
   division renamed between hours (unit 18086) stands at another place in the open hour's list of units after the load
   than in the game played straight on. It is the open hour's unit part, kept in the save (`playthrough.md`), not the

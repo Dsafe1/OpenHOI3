@@ -7,49 +7,58 @@ using OpenHOI3.Interface.Ledger;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// One pie of the Statistics screen's pie pages: its slices drawn clockwise from the top, each with a line out to its label. How the original turns a slice's share
-/// into an angle was not read. See <c>docs/mechanics/statistics.md</c>, section 4.
+/// One pie of the Statistics screen's pie pages, as the original draws it: a hundred wedges from three o'clock against
+/// the clock, each slice as many as its whole percent, and beside each label a block of the slice's colour - a line ten
+/// wide. Every point is in the terms of what it is added to. See <c>docs/mechanics/statistics.md</c>, section 4.
 /// </summary>
 public sealed partial class CLedgerPieChart : Control
 {
-	private const int SegmentsPerTurn = 64;
-
+	private readonly List<(Rect2 Block, Color Colour)> _bars = new();
+	private readonly Vector2[] _wedge = new Vector2[3];
 	private IReadOnlyList<CLedgerSlice> _slices = Array.Empty<CLedgerSlice>();
-	private float _total;
+	private IReadOnlyList<CLedgerPieFan> _fans = Array.Empty<CLedgerPieFan>();
+	private Vector2 _middle;
 
-	public void Show(IReadOnlyList<CLedgerSlice> slices)
+	/// <param name="middle">The circle's middle.</param>
+	/// <param name="radii">Its radius across and down: the pie's size.</param>
+	public void Show(IReadOnlyList<CLedgerSlice> slices, Vector2 middle, Vector2 radii)
 	{
 		_slices = slices;
-		_total = 0f;
-		foreach (CLedgerSlice slice in slices)
+		_middle = middle;
+		var percents = new int[slices.Count];
+		for (int slice = 0; slice < slices.Count; slice++)
 		{
-			_total += slice.Value;
+			percents[slice] = slices[slice].Percent;
 		}
+		_fans = CLedgerPieShape.Fans(percents, radii.X, radii.Y);
+		QueueRedraw();
+	}
+
+	/// <summary>The line of a slice's colour beside its label, between two points at one height.</summary>
+	public void AddBar(Vector2 from, Vector2 to, Color colour)
+	{
+		float half = CLedgerPiePlacement.BarWidth / 2f;
+		_bars.Add((new Rect2(Mathf.Min(from.X, to.X), from.Y - half, Mathf.Abs(to.X - from.X), CLedgerPiePlacement.BarWidth), colour));
 		QueueRedraw();
 	}
 
 	public override void _Draw()
 	{
-		if (_total <= 0f)
+		foreach (CLedgerPieFan fan in _fans)
 		{
-			return;
-		}
-		Vector2 centre = Size / 2f;
-		float radius = Size.X / 2f;
-		float start = -Mathf.Pi / 2f;
-		foreach (CLedgerSlice slice in _slices)
-		{
-			float sweep = slice.Value / _total * Mathf.Tau;
-			int segments = Math.Max(1, (int)(SegmentsPerTurn * sweep / Mathf.Tau));
-			var points = new Vector2[segments + 2];
-			points[0] = centre;
-			for (int point = 0; point <= segments; point++)
+			Color colour = _slices[fan.Slice].Colour.ToGodot();
+			// A wedge at a time, as the original's fan is: a slice of the whole round is no polygon of one outline.
+			_wedge[0] = _middle;
+			for (int point = 0; point + 1 < fan.Rim.Count; point++)
 			{
-				float angle = start + sweep * point / segments;
-				points[point + 1] = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+				_wedge[1] = _middle + fan.Rim[point].ToGodot();
+				_wedge[2] = _middle + fan.Rim[point + 1].ToGodot();
+				DrawColoredPolygon(_wedge, colour);
 			}
-			DrawColoredPolygon(points, slice.Colour.ToGodot());
-			start += sweep;
+		}
+		foreach ((Rect2 block, Color colour) in _bars)
+		{
+			DrawRect(block, colour);
 		}
 	}
 }
