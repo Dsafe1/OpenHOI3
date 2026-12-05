@@ -132,9 +132,9 @@ public static class CWikiMobilisationPage
 				reachedIt = w.Text("WIKI_AT_LEAST", "at least $N$", ("N", reachedIt));
 			}
 			lead.AddRange(Plain(never > 0
-				? w.Text("WIKI_MOBILISATION_COUNT_NEVER_SINCE", "Since $START$ $N$ reached it: $B$ before going to war, $A$ at war, and $P$ without ever having been at war.",
+				? w.Text("WIKI_MOBILISATION_COUNT_NEVER_SINCE", "Since $START$, $N$ reached it: $B$ before going to war, $A$ at war, and $P$ without ever having been at war.",
 					("START", w.Date(r.Began)), ("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)), ("P", w.CountNone(never)))
-				: w.Text("WIKI_MOBILISATION_COUNT_SINCE", "Since $START$ $N$ reached it, $B$ before going to war and $A$ at war.",
+				: w.Text("WIKI_MOBILISATION_COUNT_SINCE", "Since $START$, $N$ reached it, $B$ before going to war and $A$ at war.",
 					("START", w.Date(r.Began)), ("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)))));
 		}
 		page.Lead.AddRange(lead);
