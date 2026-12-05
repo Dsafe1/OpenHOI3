@@ -35,20 +35,16 @@ public sealed partial class CWikiWindow
 		CWikiWords w = _wiki.Words;
 		CWikiTab tab = Tab;
 		Export.Frame();
-		// Disabled where there is nowhere to go: the library fades the button and, through the style's alpha, the icon on it.
-		ImGui.BeginDisabled(tab.Back.Count == 0);
-		if (IconButton("back", EBarIcon.Back, null))
+		// Disabled where there is nowhere to go.
+		if (IconButton("back", EBarIcon.Back, null, enabled: tab.Back.Count > 0))
 		{
 			Step(forward: false);
 		}
-		ImGui.EndDisabled();
 		ImGui.SameLine();
-		ImGui.BeginDisabled(tab.Forward.Count == 0);
-		if (IconButton("forward", EBarIcon.Forward, null))
+		if (IconButton("forward", EBarIcon.Forward, null, enabled: tab.Forward.Count > 0))
 		{
 			Step(forward: true);
 		}
-		ImGui.EndDisabled();
 		ImGui.SameLine();
 		if (IconButton("refresh", EBarIcon.Refresh, w.Text("WIKI_BAR_REFRESH", "Refresh")))
 		{
@@ -63,14 +59,31 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.SameLine();
 		ImGuiStylePtr style = ImGui.GetStyle();
-		float buttons = 2 * ImGui.GetFrameHeight() + 2 * style.ItemSpacing.X + 4;
-		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
+		float side = ImGui.GetFrameHeight();
+		// Material's box is a pill that holds Go at its right end: drawn first, the box over it without a frame of its own.
+		float pill = 0;
+		if (Material)
+		{
+			pill = Math.Max(160 + side, ImGui.GetContentRegionAvail().X - side - style.ItemSpacing.X);
+			DrawAddressPill(pill);
+			ImGui.SetNextItemWidth(pill - side);
+			PushColours((ImGuiCol.FrameBg, Clear), (ImGuiCol.FrameBgHovered, Clear), (ImGuiCol.FrameBgActive, Clear));
+		}
+		else
+		{
+			float buttons = 2 * side + 2 * style.ItemSpacing.X + 4;
+			ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
+		}
 		// The lens at the box's left, in the room a wider padding leaves before its text.
-		float lens = ImGui.GetFrameHeight();
+		float lens = side;
 		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(lens, style.FramePadding.Y));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
 		ImGui.PopStyleVar();
+		if (Material)
+		{
+			ImGui.PopStyleColor(3);
+		}
 		Vec2 box = ImGui.GetItemRectMin();
 		DrawBarIcon(EBarIcon.Lens, box + new Vec2(lens * 0.55f, ImGui.GetItemRectSize().Y / 2), lens, ImGui.GetColorU32(ImGuiCol.TextDisabled));
 		_searching = ImGui.IsItemActive();
@@ -86,7 +99,7 @@ public sealed partial class CWikiWindow
 			_wiki.WarmSearch(_simulation.State);
 		}
 		_foundAt = new Vec2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2) - ImGui.GetWindowPos();
-		_foundWidth = ImGui.GetItemRectSize().X;
+		_foundWidth = Material ? pill : ImGui.GetItemRectSize().X;
 		if (ImGui.IsItemEdited())
 		{
 			AddressEdited();
@@ -106,8 +119,9 @@ public sealed partial class CWikiWindow
 				_found.Clear();
 			}
 		}
-		ImGui.SameLine();
-		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go")) || entered)
+		// Material's Go in the pill's end, against the box.
+		ImGui.SameLine(0, Material ? 0 : -1);
+		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go"), filled: true) || entered)
 		{
 			GoToAddress();
 		}
@@ -121,7 +135,14 @@ public sealed partial class CWikiWindow
 		}
 		if (_toast.Length > 0)
 		{
-			Disabled(_toast);
+			if (Material)
+			{
+				DrawMaterialToast(_toast);
+			}
+			else
+			{
+				Disabled(_toast);
+			}
 		}
 	}
 
@@ -176,13 +197,14 @@ public sealed partial class CWikiWindow
 	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
 	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
-	/// - and the explanations shown.
+	/// - "Theme" - the window's own controls Classic or Material, kept with the player's settings (<see cref="Material"/>) -
+	/// and the explanations shown.
 	/// </summary>
 	private void DrawMenu()
 	{
 		CWikiWords w = _wiki.Words;
 		CWikiTab tab = Tab;
-		if (IconButton("menu", EBarIcon.Menu, w.Text("WIKI_BAR_MENU", "Menu")) || _menuWanted)
+		if (IconButton("menu", EBarIcon.Menu, w.Text("WIKI_BAR_MENU", "Menu"), open: ImGui.IsPopupOpen("ohp_menu")) || _menuWanted)
 		{
 			// Or opened by --wikitry=menu, for a picture of it.
 			_menuWanted = false;
@@ -190,11 +212,13 @@ public sealed partial class CWikiWindow
 		}
 		// Under the button, its right edge on the button's.
 		ImGui.SetNextWindowPos(new Vec2(ImGui.GetItemRectMax().X, ImGui.GetItemRectMax().Y + 2), ImGuiCond.Appearing, new Vec2(1, 0));
-		if (!ImGui.BeginPopup("ohp_menu"))
+		if (!BeginChromePopup("ohp_menu"))
 		{
 			return;
 		}
-		if (ImGui.BeginMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##share"))
+		// The items' height and side padding of the Material look, for the menu and its submenus.
+		(int, int) items = PushMenuItems();
+		if (BeginBarMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##share"))
 		{
 			if (ImGui.Selectable(w.Text("WIKI_BAR_COPY", "Copy link") + "##copy"))
 			{
@@ -207,7 +231,7 @@ public sealed partial class CWikiWindow
 		}
 		DrawNewArticleItem();
 		DrawRandomItem();
-		if (ImGui.BeginMenu(w.Text("WIKI_MENU_FONT_SIZE", "Font size") + "##textsize"))
+		if (BeginBarMenu(w.Text("WIKI_MENU_FONT_SIZE", "Font size") + "##textsize"))
 		{
 			string[] names =
 			{
@@ -222,8 +246,10 @@ public sealed partial class CWikiWindow
 			}
 			ImGui.EndMenu();
 		}
-		ImGui.Separator();
+		DrawThemeMenu();
+		MenuSeparator();
 		DrawHintsSwitch();
+		Pop(items);
 		ImGui.EndPopup();
 	}
 
@@ -243,10 +269,19 @@ public sealed partial class CWikiWindow
 		Lens,
 	}
 
-	/// <summary>A square button of the bar's with an icon drawn on it, what it does on hover if anything; answers a press.</summary>
-	private bool IconButton(string id, EBarIcon icon, string? tip)
+	/// <summary>
+	/// A square button of the bar's with an icon drawn on it, what it does on hover if anything; answers a press. Faded
+	/// where it cannot be pressed - the library fades the button and, through the style's alpha, the icon on it. In the
+	/// Material look a round one instead (<see cref="MaterialIconButton"/>), Go filled and the menu's marked while open.
+	/// </summary>
+	private bool IconButton(string id, EBarIcon icon, string? tip, bool enabled = true, bool filled = false, bool open = false)
 	{
+		if (Material)
+		{
+			return MaterialIconButton(id, icon, tip, enabled, filled, open);
+		}
 		float side = ImGui.GetFrameHeight();
+		ImGui.BeginDisabled(!enabled);
 		bool pressed = ImGui.Button("##" + id, new Vec2(side, side));
 		Vec2 min = ImGui.GetItemRectMin();
 		DrawBarIcon(icon, min + new Vec2(side / 2, side / 2), side, ImGui.GetColorU32(ImGuiCol.Text));
@@ -254,6 +289,7 @@ public sealed partial class CWikiWindow
 		{
 			Tooltip(tip);
 		}
+		ImGui.EndDisabled();
 		return pressed;
 	}
 

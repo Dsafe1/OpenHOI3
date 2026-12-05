@@ -443,7 +443,9 @@ history: `git show 257ed568:CLAUDE.md`.
   article*, *Random article*, *Font size* and *Show explanations* (`CWikiWindow.DrawMenu`, `DrawBarIcon`); "View page
   history" a link at the tabs' right; a past page's "Revision as of 9 March 1938" with its older, latest and newer revisions - those its
   history lists - in place of the month buttons and the day field; and the switch "Government and laws as: Gallery |
-  Table" dropped, government and laws always galleries and `wiki_galleries` no longer a setting - `wiki.md`, sections 5 and 9
+  Table" dropped, government and laws always galleries and `wiki_galleries` no longer a setting; and a *Theme* in the
+  menu, Classic or a Material look of the bar, menu, tabs and frame - the default - kept as `wiki_theme`
+  (`CWikiWindowTheme`) - `wiki.md`, sections 5 and 9
 
 ## The diary
 

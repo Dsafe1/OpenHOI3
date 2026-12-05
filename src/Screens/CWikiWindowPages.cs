@@ -421,6 +421,8 @@ public sealed partial class CWikiWindow
 	/// <summary>The window's frame: what it reads of the game while it may, its page set where one has come, and the window drawn.</summary>
 	private void Frame()
 	{
+		// A look chosen in the menu last frame, taken before anything is pushed for one.
+		TakeLook();
 		if (!_gameBusy())
 		{
 			// The day the pages kept are of, read while the game runs no hours: a page made on another is made again when shown.
@@ -464,7 +466,10 @@ public sealed partial class CWikiWindow
 		bool open = true;
 		ImGui.SetNextWindowPos(new Vec2(80, 110), ImGuiCond.FirstUseEver);
 		ImGui.SetNextWindowSize(new Vec2(1040, 760), ImGuiCond.FirstUseEver);
+		// The frame's and the title's look, pushed for the window's begin alone (CWikiWindowTheme).
+		(int, int) frameLook = PushFrameLook();
 		bool began = ImGui.Begin("Wiki###openhoiwiki", ref open);
+		Pop(frameLook);
 		// A press over the window is a click on it, whether or not its event came here: with the mod window shown, that
 		// window is asked first and hands the library every press over any of the library's windows, so the Wiki's _Input
 		// never saw a click on itself and the keys, once lost to a click on the map, never came back. Asked of the
@@ -509,15 +514,23 @@ public sealed partial class CWikiWindow
 				}
 			}
 			TakeKeys();
+			// The bar, the tabs and the find bar in the window's look; popped before the page, which is drawn the same in both.
+			(int, int) chrome = PushChrome();
+			DrawChromeBackdrop();
 			DrawBar();
 			DrawTabs();
 			if (_finding)
 			{
 				DrawFindBar();
 			}
+			ChromeEnds();
 			ImGui.Separator();
+			Pop(chrome);
 			CWikiTab tab = Tab;
-			if (ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None))
+			(int, int) pageFrame = PushPageFrame();
+			bool pageBegun = ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None);
+			Pop(pageFrame);
+			if (pageBegun)
 			{
 				_pageScreenTop = ImGui.GetWindowPos().Y - ImGui.GetScrollY();
 				// Where the page is to stand - its top for a new page, where it was left for one stepped back to - once it
@@ -560,8 +573,10 @@ public sealed partial class CWikiWindow
 				ScrollToMatch();
 			}
 			ImGui.EndChild();
-			// Over the page, so drawn after it.
+			// Over the page, so drawn after it; the names found in the bar's look.
+			chrome = PushChrome();
 			DrawFound();
+			Pop(chrome);
 			DrawHoverPreview();
 			DrawCardMenu();
 			ImGui.PopFont();

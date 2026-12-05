@@ -101,11 +101,24 @@ public sealed partial class CWikiWindow
 	private void DrawHintsSwitch()
 	{
 		CWikiWords w = _wiki.Words;
-		if (ImGui.MenuItem(w.Text("WIKI_SHOW_HINTS", "Show explanations") + "##hints", "", _hintsShown))
+		// A check mark in the Classic look, a switch in the Material.
+		bool hovered;
+		if (Material)
 		{
-			_hintsShown = !_hintsShown;
+			if (SwitchItem(w.Text("WIKI_SHOW_HINTS", "Show explanations"), "hints", _hintsShown, out hovered))
+			{
+				_hintsShown = !_hintsShown;
+			}
 		}
-		if (ImGui.IsItemHovered())
+		else
+		{
+			if (ImGui.MenuItem(w.Text("WIKI_SHOW_HINTS", "Show explanations") + "##hints", "", _hintsShown))
+			{
+				_hintsShown = !_hintsShown;
+			}
+			hovered = ImGui.IsItemHovered();
+		}
+		if (hovered)
 		{
 			Tooltip(w.Text("WIKI_SHOW_HINTS_TIP", "Print the text behind every [?] under what it explains, rather than on hover."));
 		}
