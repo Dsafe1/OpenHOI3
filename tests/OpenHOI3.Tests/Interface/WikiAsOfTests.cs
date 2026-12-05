@@ -147,7 +147,14 @@ public class WikiAsOfTests
 
 		CWikiPage after = wiki.Page(state, On(battle, 10, 20))!;
 		Assert.Equal(On(battle, 10, 20), after.Address);
-		Assert.StartsWith("As of 20 October 1939", Says(after.Hatnotes[0]));
+		Assert.StartsWith("Some figures, taken from the game as it stands", Says(after.Hatnotes[0]));
+		// Its header: the day, and no revision before it - the battle's only month is the current one, its revision today's.
+		Assert.Equal("Revision as of 20 October 1939", Says(after.Revision!.Title));
+		Assert.True(after.Revision.Title[0].Bold);
+		Assert.Equal("← Older revision | Latest revision (31 October 1939) | Newer revision (31 October 1939) →", Says(after.Revision.Steps));
+		Assert.Null(after.Revision.Steps[0].Link);
+		Assert.Equal(battle, after.Revision.Steps[2].Link);
+		Assert.Equal(battle, after.Revision.Steps[4].Link);
 		// Its links lead to the pages of the same day: the war's, the countries'.
 		Assert.All(after.Lead.Where(run => run.Link is { Kind: EWikiKind.War or EWikiKind.Country }), run => Assert.Equal(On(battle, 10, 20).AsOfDay, run.Link!.Value.AsOfDay));
 
@@ -190,5 +197,26 @@ public class WikiAsOfTests
 		Assert.NotEmpty(changed);
 		Assert.All(changed, run => Assert.StartsWith(run.Change < 0 ? "− " : "+ ", run.Text));
 		Assert.NotNull(wiki.Page(state, CWikiHistoryPage.Address(battle)));
+	}
+
+	[Fact]
+	public void A_past_page_steps_to_the_revisions_its_history_lists()
+	{
+		(CGameState state, CWiki wiki, _, _) = Game();
+		var poland = new CWikiAddress(EWikiKind.Country, "POL");
+		// Poland's history lists September, read at its last day, and October, the current month, as it stands.
+		Assert.Equal(new[] { new CDate(1939, 9, 30).DayNumber, new CDate(1939, 10, 31).DayNumber },
+			CWikiHistoryPage.Revisions(new CWikiRecord(state, wiki.Words), poland));
+
+		CWikiRevision october = wiki.Page(state, On(poland, 10, 20))!.Revision!;
+		Assert.Equal("← Older revision (30 September 1939) | Latest revision (31 October 1939) | Newer revision (31 October 1939) →", Says(october.Steps));
+		Assert.Equal(On(poland, 9, 30), october.Steps[0].Link);
+		Assert.Equal(poland, october.Steps[4].Link);
+
+		// Before the first revision there is none older, and the newer is September's.
+		CWikiRevision early = wiki.Page(state, On(poland, 9, 10))!.Revision!;
+		Assert.Null(early.Steps[0].Link);
+		Assert.Equal(On(poland, 9, 30), early.Steps[4].Link);
+		Assert.Equal("Newer revision (30 September 1939) →", early.Steps[4].Text);
 	}
 }

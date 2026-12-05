@@ -1133,7 +1133,11 @@ public sealed class CWiki
 		page.Squares = page.Address.Kind == EWikiKind.War && int.TryParse(page.Address.Id, out int war) ? CWikiWarSquares.Text(r, war, making.Player) : null;
 		page.Address = page.Address with { AsOfDay = address.AsOfDay };
 		CWikiAsOf.Date(page, address.AsOfDay);
-		page.Hatnotes.Insert(0, CWikiAsOf.Note(_words, page.Address.Present, hour));
+		page.Hatnotes.Insert(0, CWikiAsOf.Note(_words));
+		if (!_todayAsPast)
+		{
+			page.Revision = CWikiAsOf.Revision(_words, page.Address.Present, address.AsOfDay, Revisions(state, page.Address.Present), state.Date);
+		}
 		if (NotesInBody)
 		{
 			Fold(page);
@@ -1143,4 +1147,27 @@ public sealed class CWiki
 
 	/// <summary>While a comparison makes its later side, today's: made by a past page's rules (<see cref="ComparePage"/>).</summary>
 	private bool _todayAsPast;
+
+	/// <summary>
+	/// The days of a page's revisions as its history lists them (<see cref="CWikiHistoryPage.Revisions"/>), from the record
+	/// as it stands: kept by page until the record is read again, a past page's header asking for them as it is made.
+	/// </summary>
+	private List<int> Revisions(CGameState state, CWikiAddress page)
+	{
+		CWikiRecord full = Record(state);
+		if (!ReferenceEquals(_revisionsOf, full))
+		{
+			_revisionsOf = full;
+			_revisions.Clear();
+		}
+		if (!_revisions.TryGetValue(page, out List<int>? days))
+		{
+			days = CWikiHistoryPage.Revisions(full, page);
+			_revisions[page] = days;
+		}
+		return days;
+	}
+
+	private CWikiRecord? _revisionsOf;
+	private readonly Dictionary<CWikiAddress, List<int>> _revisions = new();
 }

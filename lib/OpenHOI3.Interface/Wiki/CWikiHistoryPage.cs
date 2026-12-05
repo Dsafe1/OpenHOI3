@@ -35,13 +35,7 @@ public static class CWikiHistoryPage
 			Kind = w.Text("WIKI_KIND_HISTORY", "Page history"),
 			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
 		};
-		var months = new SortedDictionary<int, int>();
-		foreach (long hour in Hours(r, subject))
-		{
-			CDate date = CWikiRecord.DateOf(hour);
-			int month = date.Year * 12 + date.Month - 1;
-			months[month] = months.GetValueOrDefault(month) + 1;
-		}
+		SortedDictionary<int, int> months = Months(r, subject);
 		var back = new List<CWikiRun> { new(name, subject) };
 		if (months.Count == 0)
 		{
@@ -83,6 +77,29 @@ public static class CWikiHistoryPage
 		section.Explain(w.Text("WIKI_HISTORY_NOTE", "Entries: the record's rows naming the page's subject that month, those written at every month's turn - the monthly counts and losses - left out. A month's page is as it read on its last day, the current month's as it stands."));
 		page.Sections.Add(section);
 		return page;
+	}
+
+	/// <summary>The months the record told something of a page's subject in, counted from year 0 (year × 12 + month - 1), and its rows in each.</summary>
+	private static SortedDictionary<int, int> Months(CWikiRecord r, CWikiAddress subject)
+	{
+		var months = new SortedDictionary<int, int>();
+		foreach (long hour in Hours(r, subject))
+		{
+			CDate date = CWikiRecord.DateOf(hour);
+			int month = date.Year * 12 + date.Month - 1;
+			months[month] = months.GetValueOrDefault(month) + 1;
+		}
+		return months;
+	}
+
+	/// <summary>
+	/// The days of a page's revisions, the earliest first, as its history lists them: the last day of each month the record
+	/// told something of its subject in, the current month's today. Read from the record as it stands.
+	/// </summary>
+	public static List<int> Revisions(CWikiRecord r, CWikiAddress subject)
+	{
+		int today = r.Today.DayNumber;
+		return Months(r, subject.Present).Keys.Select(month => Math.Min(EndOf(month), today)).Distinct().ToList();
 	}
 
 	/// <summary>

@@ -183,6 +183,15 @@ public sealed class CWikiHtml
 			Runs(page.From, prose: false);
 			_out.Append("</div>\n");
 		}
+		// A past page's header, centred: its day, and the steps to its other revisions.
+		if (page.Revision is { } revision)
+		{
+			_out.Append("<div class=\"revision\"><div>");
+			Runs(revision.Title, prose: false);
+			_out.Append("</div><div>");
+			Runs(revision.Steps, prose: false);
+			_out.Append("</div></div>\n");
+		}
 		// The lines under the title, where the page does not hold them in its line already (CWiki.NotesInBody).
 		bool notesInFrom = CWiki.NotesInBody;
 		if (!notesInFrom)
@@ -975,6 +984,7 @@ public sealed class CWikiHtml
 		.title-flag{height:.8em;margin-right:.35em;border:1px solid #c8ccd1;vertical-align:baseline}
 		.from{color:#54595d;font-size:13px;margin:6px 0 14px}
 		.hatnote{color:#54595d;font-style:italic;padding-left:1.6em;margin-bottom:.5em}
+		.revision{text-align:center;font-size:13px;margin:0 0 14px}
 		h2{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.5em;line-height:1.3;margin:1em 0 .25em;padding-bottom:2px;border-bottom:1px solid #a2a9b1;overflow:hidden}
 		h3{font-size:1.15em;font-weight:bold;margin:.9em 0 .2em}
 		h4{font-size:1em;font-weight:bold;margin:.7em 0 .1em}
