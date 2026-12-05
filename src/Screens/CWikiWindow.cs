@@ -1645,9 +1645,12 @@ public sealed partial class CWikiWindow : Node
 			}
 			// A link named again in running text is plain; the words of a link are kept to underline it whole on hover.
 			CWikiAddress? link = run.Link is { } named && (!prose || _linked.Add(named)) ? named : null;
+			// A web address outside the Wiki, an http or https one alone: drawn as a link, its address on hover, opened in the
+			// system's browser.
+			string? web = link is null && CWikiRun.IsWebAddress(run.Url) ? run.Url : null;
 			var wordRects = new List<(Vec2 Min, Vec2 Max)>();
 			bool hovered = false, clicked = false, middle = false;
-			EWikiFont? face = link is null && detailKey is null ? FaceOf(run) : null;
+			EWikiFont? face = link is null && web is null && detailKey is null ? FaceOf(run) : null;
 			bool bold = face is not null;
 			if (bold)
 			{
@@ -1673,7 +1676,7 @@ public sealed partial class CWikiWindow : Node
 					{
 						Mark(marks, word, at, ImGui.GetCursorScreenPos());
 					}
-					if (link is not null || detailKey is not null)
+					if (link is not null || web is not null || detailKey is not null)
 					{
 						Coloured(LinkColour, word);
 						wordRects.Add((ImGui.GetItemRectMin(), ImGui.GetItemRectMin() + ImGui.CalcTextSize(word.TrimEnd())));
@@ -1731,6 +1734,10 @@ public sealed partial class CWikiWindow : Node
 			{
 				_go = followed;
 			}
+			else if (clicked && web is not null)
+			{
+				OS.ShellOpen(web);
+			}
 			else if (clicked && detailKey is not null)
 			{
 				Flip(detailKey);
@@ -1765,6 +1772,10 @@ public sealed partial class CWikiWindow : Node
 				if (link is { } previewed)
 				{
 					_hoverNow = (previewed, run.Text);
+				}
+				else if (web is not null)
+				{
+					Tooltip(web);
 				}
 			}
 		}

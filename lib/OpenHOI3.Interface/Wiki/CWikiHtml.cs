@@ -877,6 +877,12 @@ public sealed class CWikiHtml
 				_out.Append("<span class=\"broken\" title=\"").Append(Escape(why)).Append("\">").Append(text).Append("</span>");
 				continue;
 			}
+			if (CWikiRun.IsWebAddress(run.Url))
+			{
+				// A web address outside the Wiki: a link the file's reader may follow, an http or https one alone.
+				_out.Append("<a href=\"").Append(Escape(run.Url!)).Append("\" title=\"").Append(Escape(run.Url!)).Append("\">").Append(text).Append("</a>");
+				continue;
+			}
 			if (run.Italic && link is null && run.Detail is null)
 			{
 				text = "<i>" + text + "</i>";
