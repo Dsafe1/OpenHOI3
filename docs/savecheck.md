@@ -319,6 +319,13 @@ attacking in BlackICE, Germany's back in the Helgoland Bight, and Japan's, which
   `sea_defence` are what to tune. `raid` on BlackICE, Germany against the United Kingdom, 30 days, seed 7, sank
   nothing with the fix or without - the raiding fleet is caught and beaten either way - so it says nothing of
   convoys; on Their Finest Hour with `enhanced` it sank 7 transports with the fix and 5 without, one seed each.
+- 2026-12-05, later: BlackICE's working copy names `sea_defence_counts` among the fixes it goes without and gives
+  `OPENHOI_SEA_CHANCE_TO_AVOID_HIT = 88` in its `defines.lua`. Seed 1 of the battle above on those files plays the
+  fix off; and with the two files varied for the run and put back - the fix on with the define at 88 and with no
+  define, one battle to the digit (50 hours, Germany left 1400.197, the United Kingdom 4964.142); the fix on with
+  the define at 70, the mod's `CHANCE_TO_AVOID_HIT_AT_NO_DEF`, the fix-off battle to the digit (41 hours, 1218.832
+  and 4491.513), as it must be with no roll more. **The figures are not the table's**: the mod's checkout was
+  brought forward between the two (resource and manpower changes), which moves the start.
 - The same day the trial ended in an unhandled exception two runs in three with the United Kingdom against France:
   two countries' unit AI passes, run side by side, each counting the controlled provinces anew. The count is now
   made before the passes (`CUnitAiPass.RunHourly`); six runs then ended alike.

@@ -261,7 +261,7 @@ Begun 2026-11-21; as of 2026-11-27.
   (`mechanics/mapmodes.md`, section 6). Display only.
 - ✅ **BlackICE's working copy holds the file since 2026-11-21**. Since 2026-11-27 it goes without three fixes that
   move the balance, until the mod's figures have been looked at: `air_defence_counts`, `southern_seasons` and
-  `amphibious_defence`.
+  `amphibious_defence`; since 2026-12-05 without `sea_defence_counts` too, for the same reason.
 - ✅ **The statistics record, 2026-11-24** (`mechanics/statisticsrecord.md`): every country's 72 figures kept each
   day in the game and its save, a packed block a country's year - about half a MiB a game year of BlackICE - with
   the collection a rule of the lobby, `OpenHOI3.Statistics` for a page and the record written out as files when
