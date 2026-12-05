@@ -192,9 +192,7 @@ public static class CWikiEventPage
 		List<int> provinces = firings.Select(f => f.Province).Where(p => p > 0 && p < r.State.Provinces.Count).Distinct().ToList();
 		var page = new CWikiPage(Address(id), title)
 		{
-			Kind = w.Text("WIKI_KIND_EVENT", "Event"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = title,
+			Kind = w.Text("WIKI_KIND_EVENT", "Event"),			InfoboxTitle = title,
 			Picture = CEventWindowLayout.PicturePath(e),
 			MapProvince = provinces.Count == 1 ? provinces[0] : 0,
 		};

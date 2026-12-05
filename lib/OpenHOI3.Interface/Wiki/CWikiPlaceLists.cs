@@ -43,10 +43,7 @@ public static class CWikiPlaceLists
 		var table = Table(r, key, out int count);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.List, key), title)
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
-				new List<CWikiRun> { new(w.Text("WIKI_LISTS_ALL", "All lists"), new CWikiAddress(EWikiKind.Lists, "")) }),
-		};
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		page.Lead.AddRange(Plain(Says(w, key) + " " + (count switch
 		{
 			0 => w.Text("WIKI_LIST_NONE", "There is nothing to rank yet."),

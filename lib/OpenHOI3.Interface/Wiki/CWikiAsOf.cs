@@ -110,9 +110,7 @@ public static class CWikiAsOf
 		var page = new CWikiPage(address, title)
 		{
 			Kind = w.Text("WIKI_KIND_NOT_YET", "Not yet written"),
-			NotYet = true,
-			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(hour)))),
-		};
+			NotYet = true,		};
 		page.Lead.AddRange(w.Runs("WIKI_ASOF_NOT_YET", "On $DATE$ the record held nothing of this subject yet, and the page did not exist. $NOW$.",
 			("DATE", CWikiLinks.Plain(w.Date(hour))), ("NOW", new List<CWikiRun> { new(w.Text("WIKI_ASOF_NOW_CAP", "See the page as it stands"), address.Present) })));
 		return page;

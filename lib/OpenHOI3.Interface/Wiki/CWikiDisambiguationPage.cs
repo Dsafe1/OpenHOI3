@@ -29,9 +29,7 @@ public static class CWikiDisambiguationPage
 		string title = pages[0].Name;
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Disambiguation, name), title)
 		{
-			Kind = w.Text("WIKI_KIND_DISAMBIGUATION", "Disambiguation"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_DISAMBIGUATION", "Disambiguation"),		};
 		page.Lead.AddRange(w.Runs("WIKI_MAY_REFER", "$NAME$ may refer to:", ("NAME", Bold(title))));
 		var kinds = pages.GroupBy(p => p.Heading).ToList();
 		var section = new CWikiSection(kinds.Count == 1 ? kinds[0].Key : w.Text("WIKI_DISAMBIGUATION_PAGES", "Pages"));

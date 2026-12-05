@@ -264,6 +264,17 @@ him. A sentence whose first words are a link - a commander, a unit, a country - 
 hours on 4 December 2026 the helper shared by every page capitalised a name too, and the stories' sweeps read "Von
 Förster beat Eliseev" under a row of "von Förster against Eliseev".
 
+**The line under the title** (`CWikiPage.From`), muted, says what a page is part of, where it is part of something: a
+campaign's and a pocket's "Part of the" its war, a ship's, a province's, a minister's, an office's and a cabinet's
+country ("A ship of Germany"), a list of battles' war or campaign, a mods' page's link back to them all, a newspaper
+issue's country, number and days, a list of stories' link back to all the stories, and the player's own pages' "kept in
+this save; not part of the Wiki's record". The main page's is its welcome (below). **Every other page has none**: until
+5 December 2026 each began "From the Wiki, the chronicle of this playthrough, as of 9 March 1938" (`WIKI_FROM`; the
+lists' `WIKI_LIST_FROM`, with " · " and a link to their index or their country or war after it; About the Wiki's
+`WIKI_SPECIAL_FROM`, without the day), a line that told a reader nothing the page did not. A past page has the line
+its page had on the day, under it the revision header (section 9, *The window*). A hatnote folded into a page with no
+line is its first line, no break before it, and a saved page with neither writes no element for it.
+
 **Hatnotes** (`CWikiPage.Hatnotes`) are muted lines under the title, each its own: what a reader may have meant instead
 ("For other battles at El Mansûra, see the First, Second, Fourth and Fifth Battles of El Mansûra."), the name a redirect
 was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours. Until the window draws them they are

@@ -63,9 +63,7 @@ public static class CWikiYearPage
 		bool In(long hour) => hour >= 0 && CWikiRecord.DateOf(hour).Year == year;
 		var page = new CWikiPage(CWikiAddress.OfYear(year), label)
 		{
-			Kind = w.Text("WIKI_KIND_YEAR", "Year"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_YEAR", "Year"),		};
 		// The years either side, as an encyclopedia's year has them under its title.
 		var near = new List<CWikiRun>();
 		if (year > first)

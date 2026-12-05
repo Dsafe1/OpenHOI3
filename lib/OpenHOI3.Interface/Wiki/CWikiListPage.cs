@@ -26,10 +26,7 @@ public static class CWikiListPage
 		var ranked = categories.Ranked(key);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.List, key), title)
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
-				new List<CWikiRun> { new(w.Text("WIKI_LISTS_ALL", "All lists"), new CWikiAddress(EWikiKind.Lists, "")) }),
-		};
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		page.Lead.AddRange(Plain(categories.ListSays(key) + " " + (ranked.Count switch
 		{
 			0 => w.Text("WIKI_LIST_NONE", "There is nothing to rank yet."),
@@ -55,9 +52,7 @@ public static class CWikiListPage
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"))
 		{
-			Kind = w.Text("WIKI_KIND_LISTS", "Index"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
 		page.Lead.AddRange(Plain(w.Text("WIKI_LISTS_LEAD", "The record's superlatives, each a list ranked by one figure; and the years of the playthrough, each a page of its own.")));
 		var list = new CWikiList();
 		foreach (string key in CWikiCategories.ListKeys)

@@ -143,8 +143,8 @@ public class WikiMachineryTests
 		Assert.Equal("(Redirected from Battle of Mlawa)", Says(page.Hatnotes[0]));
 		Assert.Equal("For other battles at Mlawa, see the Second Battle of Mlawa.", Says(page.Hatnotes[1]));
 		Assert.Equal(second, page.Hatnotes[1].Single(r => r.Link is not null).Link);
-		// Until the window draws them, the hatnotes are lines of the From.
-		Assert.Contains("\n(Redirected from Battle of Mlawa)", Says(page.From));
+		// Until the window draws them, the hatnotes are lines of the From: a battle's has no line before them, so no break leads.
+		Assert.Equal("(Redirected from Battle of Mlawa)\nFor other battles at Mlawa, see the Second Battle of Mlawa.", Says(page.From));
 		// A name it never had is no redirect's: the page, with no line.
 		Assert.DoesNotContain(wiki.Page(state, CWikiAddress.RedirectTo(first, "Battle of Danzig"))!.Hatnotes, h => Says(h).StartsWith("(Redirected", StringComparison.Ordinal));
 

@@ -59,9 +59,7 @@ public static class CWikiModPage
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(Address(mod), mod.Name)
 		{
-			Kind = w.Text("WIKI_KIND_MOD", "Modification"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = mod.Name,
+			Kind = w.Text("WIKI_KIND_MOD", "Modification"),			InfoboxTitle = mod.Name,
 		};
 		// The infobox: what its descriptor says, as written.
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MOD_FILE", "Descriptor"), Value = Plain(mod.VirtualPath) });

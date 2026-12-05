@@ -46,10 +46,7 @@ public static class CWikiShipwrecksPage
 		var sunk = Ships(r).Where(l => CWikiRecord.DateOf(l.Hour) is var d && d.Year == year && d.Month == month).ToList();
 		var page = new CWikiPage(Month(year, month), MonthTitle(w, year, month))
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
-				new List<CWikiRun> { new(IndexTitle(w), Index) }),
-		};
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		// The months either side that lost any ship, as a year's page names its neighbours.
 		var months = Months(r);
 		int at = months.FindIndex(m => (m.Year, m.Month).CompareTo((year, month)) >= 0);
@@ -177,10 +174,7 @@ public static class CWikiShipwrecksPage
 		var ships = Ships(r);
 		var page = new CWikiPage(Index, IndexTitle(w))
 		{
-			Kind = w.Text("WIKI_KIND_LISTS", "Index"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
-				new List<CWikiRun> { new(w.Text("WIKI_LISTS_ALL", "All lists"), new CWikiAddress(EWikiKind.Lists, "")) }),
-		};
+			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
 		page.Lead.AddRange(Plain(ships.Count == 0
 			? w.Text("WIKI_SHIPWRECKS_INDEX_NONE", "No warship has been sunk in the playthrough.")
 			: w.Text("WIKI_SHIPWRECKS_INDEX_LEAD", "$N$ were sunk or otherwise lost in the playthrough from $FIRST$ to $LAST$. Each month that lost any has a list of its own, the ships of each day together.",

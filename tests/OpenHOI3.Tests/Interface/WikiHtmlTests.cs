@@ -37,7 +37,7 @@ public class WikiHtmlTests
 			InfoboxTitle = "German Reich",
 			InfoboxFlag = "GER",
 			Picture = "gfx/leaders/hitler.dds",
-			From = new List<CWikiRun> { CWikiRun.Plain("From the Wiki, the chronicle of this playthrough"), CWikiRun.Plain("\n"), CWikiRun.Plain("(Redirected from Reich)") },
+			From = new List<CWikiRun> { CWikiRun.Plain("A country of Europe"), CWikiRun.Plain("\n"), CWikiRun.Plain("(Redirected from Reich)") },
 		};
 		page.Infobox.Add(new CWikiInfoRow { Label = "Belligerents", Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = new() { new CWikiRun("Germany", new CWikiAddress(EWikiKind.Country, "GER"), "GER") }, Right = new() { new CWikiRun("Poland", Flag: "POL") } });
@@ -109,6 +109,14 @@ public class WikiHtmlTests
 		}).Write(page, "1 October 1939");
 
 	[Fact]
+	public void A_page_with_no_line_under_its_title_writes_none()
+	{
+		string html = Write(new CWikiPage(new CWikiAddress(EWikiKind.Country, "GER"), "Germany") { Kind = "Country" });
+		Assert.Contains("<h1>Germany</h1>\n", html);
+		Assert.DoesNotContain("class=\"from\"", html);
+	}
+
+	[Fact]
 	public void A_page_is_one_web_page_with_its_title_line_infobox_contents_sections_statistics_and_categories_in_order()
 	{
 		string html = Write(Page(out _, out _));
@@ -117,7 +125,7 @@ public class WikiHtmlTests
 		string[] order =
 		{
 			"<title>Germany &lt;&amp; &quot;Reich&quot;&gt; - the Wiki</title>", "<div class=\"kind\">Country</div>",
-			"<h1><img class=\"title-flag\"", "<div class=\"from\">From the Wiki, the chronicle of this playthrough<br>(Redirected from Reich)</div>",
+			"<h1><img class=\"title-flag\"", "<div class=\"from\">A country of Europe<br>(Redirected from Reich)</div>",
 			"<table class=\"infobox\">", "<div class=\"p lead\">", "<nav class=\"toc\">", "<h2 id=\"s1\">History</h2>",
 			"<h2 id=\"s2\">Battles</h2>", "<h2 id=\"statistics\">Statistics</h2>", "<h3 id=\"t1\">Men in the field</h3>",
 			"<div class=\"categories\">Categories: <span class=\"link\" title=\"wiki://category/countries\">Countries</span></div>",
@@ -149,7 +157,7 @@ public class WikiHtmlTests
 
 		string article = Write(Page(out _, out _));
 		Assert.Contains("<h1><img class=\"title-flag\"", article);
-		Assert.Contains("<div class=\"from\">From the Wiki", article);
+		Assert.Contains("<div class=\"from\">A country of Europe", article);
 		Assert.Contains(".categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}", article);
 	}
 

@@ -32,9 +32,7 @@ public static class CWikiHistoryPage
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.History, id), w.Text("WIKI_HISTORY_TITLE", "$NAME$: Revision history", ("NAME", name)))
 		{
-			Kind = w.Text("WIKI_KIND_HISTORY", "Page history"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_HISTORY", "Page history"),		};
 		SortedDictionary<int, int> months = Months(r, subject);
 		var back = new List<CWikiRun> { new(name, subject) };
 		if (months.Count == 0)

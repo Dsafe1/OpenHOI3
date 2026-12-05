@@ -51,9 +51,7 @@ public static class CWikiLeadersPage
 		CPlaythroughTable leftTable = r.T("leader_left");
 		var page = new CWikiPage(Address(tag), Title(r, tag))
 		{
-			Kind = w.Text("WIKI_KIND_LEADERS", "List of commanders"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			Flag = tag,
+			Kind = w.Text("WIKI_KIND_LEADERS", "List of commanders"),			Flag = tag,
 		};
 		int commanding = leaders.Count(l => l.Unit is not null);
 		int free = leaders.Count(l => l.Unit is null && active.Contains(l));

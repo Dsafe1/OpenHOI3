@@ -30,9 +30,7 @@ public static class CWikiWallPage
 		var losses = fallen.OfWar(war);
 		var page = new CWikiPage(Address(war), Title(r, war))
 		{
-			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))), War(r, war)),
-		};
+			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),		};
 		if (losses.Count == 0)
 		{
 			page.Lead.AddRange(w.Runs("WIKI_WALL_NONE", "No division, air wing or ship has been lost in the $WAR$.", ("WAR", War(r, war))));

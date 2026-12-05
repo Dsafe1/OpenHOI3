@@ -57,9 +57,7 @@ public static class CWikiCountryPage
 		int? capital = CWikiCapitals.Of(r, country);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, tag), name)
 		{
-			Kind = w.Text("WIKI_KIND_COUNTRY", "Country"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			Flag = tag,
+			Kind = w.Text("WIKI_KIND_COUNTRY", "Country"),			Flag = tag,
 			InfoboxTitle = name,
 			InfoboxFlag = tag,
 			MapProvince = capital is > 0 ? capital.Value : country.Capital,
