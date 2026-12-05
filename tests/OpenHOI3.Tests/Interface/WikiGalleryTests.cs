@@ -303,13 +303,13 @@ public class WikiGalleryTests
 	}
 
 	[Fact]
-	public void A_settings_file_with_the_old_gallery_switch_still_loads_the_key_reported_and_not_written_back()
+	public void A_settings_file_with_the_old_gallery_switch_still_loads_the_key_dropped_quietly_and_not_written_back()
 	{
 		var warnings = new List<string>();
 		CEnhancedSettings read = CEnhancedSettingsFile.Parse("game_cursors = no\nwiki_galleries = no\nedge_scrolling = no\n", "test", warnings.Add);
 		Assert.False(read.GameCursors);
 		Assert.False(read.EdgeScrolling);
-		Assert.Contains("wiki_galleries", Assert.Single(warnings));
+		Assert.Empty(warnings);
 		Assert.DoesNotContain("wiki_galleries", CEnhancedSettingsFile.Write(read));
 	}
 

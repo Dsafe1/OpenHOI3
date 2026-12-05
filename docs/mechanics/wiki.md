@@ -2301,7 +2301,8 @@ box draws is marked in it; in a cell it does not - a term's day as the table giv
 box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A table with a gallery is
 always drawn and saved as its gallery. From 4 to 5 December 2026 a switch in the bar's menu - "Government and laws as:
 Gallery | Table", kept as `wiki_galleries` in `openhoi_settings.txt` - drew them as their tables instead; it was dropped,
-and a file that still holds the key loads, the key reported as not a setting and not written back.
+and a file that still holds the key loads, the key read quietly - the file is read at every Wiki window made, and a key
+the game once wrote is not reported each time - and not written back.
 
 **Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
 title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
