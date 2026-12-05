@@ -443,6 +443,13 @@ history: `git show 257ed568:CLAUDE.md`.
   menu - Classic, the window and pages as they were; Light and Dark, the default, a browser's window round a page in an
   encyclopedia's light or dark colours (`CWikiPalette`, `CWikiWindowTheme`) - kept as `wiki_theme` - `wiki.md`,
   sections 5 and 9
+- The Wiki's decisions, 2026-12-05: the record's `decision` rows tell who took each - the AI, a person, or not known
+  where a person's diplomacy is handed to the AI - read from the game as the order runs (`EDecisionTaker`); a page for
+  each decision taken with a title in words, the flag of the country that took it in its infobox, its text, what it did
+  as its script writes it, the events it fires and every taking (`CWikiDecisionPage`); the list `wiki://decisions`; a
+  *Decisions* section on each country's page; linked from the day's and year's pages, the country's history, the event
+  it fires and the mod's page - the base game's 1942 save, 48 decisions, each with a page - `wiki.md`, section 4;
+  `playthrough.md`, section 3
 
 ## The diary
 
