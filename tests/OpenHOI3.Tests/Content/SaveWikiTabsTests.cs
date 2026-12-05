@@ -9,7 +9,7 @@ using OpenHOI3.Sim.Rules;
 namespace OpenHOI3.Tests.Content;
 
 /// <summary>
-/// The Wiki window's open tabs in an enhanced save, as <c>docs/mechanics/savegame.md</c>, section 28, has them: written
+/// The Wiki window's open tabs in an enhanced save, as <c>docs/mechanics/savegame.md</c>, section 29, has them: written
 /// where the client gives them, read into the load's report through the loader's own dispatch of the top level, and
 /// never into the game.
 /// </summary>

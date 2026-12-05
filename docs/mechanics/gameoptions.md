@@ -338,7 +338,12 @@ original would draw, its contents never hidden.
   and dropped; `wiki.md`, section 5, *Galleries*.) And since 2026-12-05 **`wiki_theme`**, `classic`, `light`, `dark` (the default) or `army`, the look
 of the Wiki's window and its pages, in any game, set by its menu's *Theme* and written as it is chosen - `material`, the
 dark look's first name, is read as `dark` and not reported; Apply writes it back as the
-file had it (`wiki.md`, section 5, *Themes*). Back drops what was not applied. The front end's Settings window has the rows too.
+file had it (`wiki.md`, section 5, *Themes*). And since 2026-12-06 the rest of the Wiki window's own, on the same
+terms: **`wiki_font_size`**, `small`, `normal` (the default) or `large`, set by its menu's *Font size*;
+**`wiki_explanations`**, `yes` or `no` (the default), its menu's *Show explanations*, both written always; and
+**`wiki_window = { left top width height }`**, where the window was left and how large in the library's pixels, written
+once the player has moved or sized it and let go - not before, the window then opening at 1280 by 720, centred - and
+a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). Back drops what was not applied. The front end's Settings window has the rows too.
 - **Checked on 2026-11-21 with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same
