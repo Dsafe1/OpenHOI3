@@ -942,6 +942,146 @@ never the font's own letters. So:
   How the original uses `borderSize` and where it breaks a line are read since: the placing
   above, and the breaking a few items up.
 
+### Text of another character set
+
+*Ours throughout*, built 2026-12-05 (`docs/compatibility.md`, entry 47) for a Chinese translation of BlackICE 12. The
+original draws a byte a character and has no glyph for two, so such a translation plays only on a patched
+executable, which was not read.
+
+**The game holds bytes; the drawing reads characters.** Every text of the game - a table's, a unit's name, a save's,
+what a script is handed - is a character a byte in a Chinese game as in any other, as the original holds it
+(`localisation.md`, section 4), and nothing of the simulation, the save, the Lua or what goes between machines knows
+of Chinese. Where a text is drawn, two bytes that are a GBK pair are read as the one Chinese character. `CCharset`,
+`CGbkText`, `CGuiFonts.Shown`, `CGuiFont.Reads` and `Shown`, `CWideText`. A game that declares nothing is drawn as
+it was, to the pixel: nothing below is asked of it.
+
+**A mod says its text is Chinese in its own interface files, in the original's own key**: a `font = { }` entry of an
+`interface/*.gfx` file with **`charset = "GB2312"`**, where the base game's entries say `"ANSI"` - what a Chinese
+translation writes on its font entries. Any such entry in the files as they are layered makes the game Chinese
+(`CCharset.Of`, `CGuiFonts.Chinese`); with none it is Western. The player sets nothing. (Windows' own number for the
+set, 134, is taken too; whether the original reads the key at all is not established.)
+
+**How a text is read to be drawn** (`CGbkText.Decode`). It is walked from its start:
+
+- a byte below 0x80 is itself;
+- **the game's own escapes come first**: the colour's section sign (0xA7) and the counter's pound sign (0xA3) before a
+  byte below 0x80 are those signs - a translation writes `§Y` as the two bytes it always was, in the middle of
+  Chinese, 2,478 times in the one read - while the same byte inside a pair is the character's own (学 is D1 A7, 海 is
+  BA A3, the full-width comma A3 AC);
+- **a lead byte and a trail byte that GBK gives a character are that character**, and so are the four bytes GB18030
+  writes a Western letter in (`81 30 8B 32` is ö), which a translator's editor leaves here and there;
+- any other byte stays a character of Windows-1252;
+- a character above 0xFF already there - a text read once already - is passed over.
+
+**A text with no pair of two high bytes is left whole**: a Western name nobody translated - `Küstenflieger Gruppe
+106`, `Armée de Paris HQ` - whose accented letter and the letter after it are a pair of GBK's too. A text that is
+Chinese for certain is walked whole, so a rare character whose second byte is a letter (镕 is E9 46) is read. **A
+Western name with two accented letters side by side is drawn with a Chinese character in their place** - `Aviação
+Militar`, `päämaja`, one or two of a game's names - as anything that pairs those bytes must draw it; the name the game
+holds is untouched.
+
+**Where it is read: at the font, and before it wherever a text is taken apart.**
+
+1. **A font reads what it is handed** (`CGuiFont.Reads`, set on every font of a Chinese game as it is found):
+   `Width` and `Draw` read their text by the walk first, unless it holds a character above 0xFF, which only a text
+   already read does. So whatever reaches a font, whichever screen wrote it, is measured and drawn as the characters
+   it stands for, and no screen has to be taught that.
+2. **What takes a text apart before a font sees it reads it first, whole and once** (`CGuiFont.Shown`,
+   `CGuiFonts.Shown`), because the rules that do so go a character at a time: the colour escape's sign is the second
+   byte of 学 and the counter's of 海, a line broken by bytes could fall inside a character, and a text cut to fit
+   could be cut inside one. These are:
+   - a text box (`CGuiTextBox`): its layout, its counts of lines and pieces, its measure, and the line an edit box
+     draws;
+   - a button's or a row's caption (`CGuiCaption`);
+   - the tooltip box (`CTooltipBox`), and the measure it lends to texts that set columns by spaces;
+   - the message log (`CMessageLog`, which is handed how a text is shown), the chat's rows and the lobby's log, and
+     the technology details' rows, each of which breaks a text into rows before any box has it;
+   - on the map, a message's text (`CMapTexts`), a counter's name (`CUnitCounters`), a battle plan's signs and
+     arrows' labels, a plan marker's province, and the country and province names laid out letter by letter
+     (`CCountryMapNames`, `CProvinceNames`).
+
+   **A widget keeps the text it was given**: what is read back from it - a box's `Text`, an edit box's name - is the
+   bytes still.
+3. **Read twice, a text is the same**, which is what lets a font read whatever it is handed: a text with Chinese in
+   it is left by the font, and one with none comes out of the walk as it went in.
+
+**What a place not taught looks like**: its text still comes out Chinese, the font reading it; its lines break only
+at spaces and, where one must, by bytes; and a character ending in an escape's byte before a letter is taken for the
+escape. It is seen on the screen and is nowhere in the game.
+
+**What holding bytes asks of the text's own code**:
+
+- **A text's first letter is not raised or lowered where the text begins with two bytes of 0x80 or above**
+  (`CWideText.BeginsWithPair`): the two places that do it - a condition's line in a tooltip, a continent's name -
+  would make another character of 年, whose first byte is the letter Ä's.
+- The interface's text code cuts or joins texts in about 160 places, by position; nearly all on keys, figures and
+  texts of its own making. One that cut a Chinese text by a count of characters would cut by bytes and could leave
+  half a character, drawn as an accented letter. None was met on the screens looked at.
+- **An edit box edits bytes** (section 8): a Chinese name shows in its box as itself, a Western letter typed goes
+  in, and the caret, counted in bytes, may be drawn inside a character and Backspace take half of one. Chinese typed
+  is refused, as any character with no byte is.
+
+**How the characters are drawn**, once read:
+
+- **One typeface draws all Chinese**: Noto Sans SC (`fonts/readme.md`; 17 MB, shipped), standing
+  for every Chinese typeface a translation names - SimSun as `宋体`, NSimSun, KaiTi, LiSu, YouYuan, SimHei, FangSong,
+  YaHei. It has every character of GBK but one sign. **In a Chinese game every other typeface falls back on it** for
+  a character it lacks - at its bold weight behind a bold or a heavy one - so a font the translation left as it was,
+  a mod's own typeface and a large font's own glyphs draw Chinese too. In any other game no typeface falls back on
+  anything, as before.
+- **A Chinese font's descriptor sizes it by its Chinese**: one that says `charset="GB2312"` and numbers characters
+  above 255 - by their two bytes, not by the character: 7,500 of GB2312's or 24,000 of GBK's - is drawn in the
+  Chinese typeface at **the size that makes a character as wide as the descriptor's**, the commonest advance of
+  those above 255 (13 in a font of 14, 15 in 16, 21, 31, 35: one less than the font's size). The line's height and
+  the line the letters stand on are the descriptor's. **Its own glyphs are never drawn from** and its texture - up to
+  8 MB - is not opened, whatever the height of its capital H.
+- **Every character of such a font stands where the descriptor puts it** (`CGuiFont.WrittenAdvance`,
+  `CFontDescriptor.WrittenAdvance`): a text is measured and drawn a character at a time by the descriptor's own
+  advance - a character below 0x80 by its number, any other by its two bytes of GBK, which is how the file numbers
+  it - and by the typeface's own width only where the descriptor has none. **A translation's lines are broken by
+  hand to these widths**: the lobby's description of the 1936 start is four lines each ended by a written break, the
+  first 51 Chinese characters and 10 figures, 723 units of a box of 731 - and the font's figures are 6 wide where
+  the typeface's are 7, so drawn by the typeface's own widths the line's last character fell to a line of its own.
+  A letter or figure of the typeface wider than its place is narrowed to it, a narrower one stands in its middle;
+  Chinese characters that follow one another, each a whole em in font and typeface, are drawn in one go. The
+  typeface as a whole is not narrowed, which would narrow the Chinese with the Latin.
+- **A `font = { }` entry in a Chinese typeface** is sized by SimSun's cell and not the stand-in's, which is a third
+  taller: the size is the entry's `height` over 1.14, and its letters stand 0.86 of the size under the cell's top.
+- **A line may be broken between two characters where either is a wide one** - an ideograph, a kana, a full-width
+  form - in each of the three ways a text is broken (`CFontLineBreak`, `CTextBoxLineBreak`, `CTextLayoutLineBreak`): a
+  wide character ends a word as a space does, and a tooltip's line is cut between two of them where that keeps more
+  on the line than its last space. **Not before a mark that closes nor after one that opens**, so that no line begins
+  with a comma or a full stop; a colour escape is not left at a line's end. A translation's paragraphs run a hundred
+  and two hundred characters with no space, which the original's rules lay out as one line or a character to a line.
+  How a patched original breaks them was not read.
+- *Not built*: any other character set - Big5, Shift-JIS, a Cyrillic or Central European code page; typing Chinese;
+  a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the one sans; the
+  Wiki's own pages and a mod's ImGui windows, whose typefaces are their own; the loading screen's text.
+
+**Checked** (2026-12-05).
+
+- **The walk, on every text of the translation by itself**, set beside a decode worked out apart from it on another
+  language's GB18030:
+
+  | | |
+  | --- | --- |
+  | texts | 71,153, all the same as the reference; 60,622 hold Chinese; no replacement or private-use character |
+  | colour escapes | 2,478 in the texts as read; 2,475 followed by a letter or `!`, the other three the translation's own slips (`§-`, a `§\` at a text's end) |
+  | signs that can be no half of a character | every count of space, `!`, `"`, `#`, `$`, `%`, `&`, `'`, brackets, `*`, `+`, comma, `-`, `.`, `/`, `:`, `<`, `=`, `>`, `?` and line break the same in file and text - 1,565,300 counts |
+  | `$NAME$` | 1,981 Chinese texts hold one; none has an odd `$` |
+  | left Western | 340 texts with a high byte; none of them one GB18030 would make Chinese |
+  | the counter's `£` | none in the translation; the walk's rule for it is tested alone |
+
+  A dot between names (`安妮·弗兰克`, 1,230 of them), an accented letter in GBK's own bytes and a euro sign (the byte
+  0x80, which begins no pair) come out as themselves. `ChineseTextTests`, `WideTextLineBreakTests`.
+- **On the screen**, BlackICE 12.0.3 with the translation over it: the main menu; the lobby, its options, its
+  hand-broken description and the countries' names along the map; a game as Germany - the top bar and a tooltip of
+  it, the production and politics screens, an event with its two options, the message log's line; a save loaded and
+  a corps selected, its name and its army's in its panel, and a letter typed after the name. And the small test mod
+  over the base game: the lobby with `Küstenflieger Sturm` left as it is beside `通往战争之路`.
+- **In the game**: nothing to check that the base game's checks do not - the simulation's, the save's and the Lua's
+  code are what they were (`savegame.md`, section 28, has the runs).
+
 ## 7. Ours
 
 - **Read every start, not cached.** Reading and checking the 58 files and the 1,502
@@ -1185,6 +1325,13 @@ that is not in an edit box cannot be copied. Tested as far as `Paste`; the keys 
   box given a most (`CEditText.MaxLines`) is held so, the unit panel's name to one line.
 - **A character Windows-1252 has no byte for is not taken** and goes on; the original's window would be handed the
   code page's own stand-in. Text set by code puts the caret at its end, where the original's was not read.
+- **A box edits bytes, in a Chinese game too** (section 6, *Text of another character set*): a name such a game gave
+  a unit is held as its bytes and drawn in its box as the characters they stand for, a Western letter typed goes in
+  at the caret, and the caret and Backspace go a byte at a time - so the caret may be drawn inside a Chinese
+  character, and Backspace there leaves half of one, drawn as an accented letter. A Chinese character typed or
+  pasted is refused as any character with no byte is. Taking them, with the system's input method switched on for
+  the box, was built on 2026-12-05 and taken out the same day at the user's word, never having been tried with an
+  input method. *Checked*: an X typed at the end of `第 1 军` stands after it with the caret.
 - ~~**The text stands where section 7 measured it**, 15 across and 9 down in the unit panel's box~~ - until
   2026-11-14, when a screenshot of the original's save dialog with a name typed showed `game_name`'s line two
   pixels lower than that and its caret one higher, and the reading's placing (above) was taken with the one unit

@@ -56,7 +56,8 @@ public partial class CTooltipBox : Control
 				{
 					measured.Clear();
 				}
-				width = CTextIcons.Measure(text, font.Width);
+				// A cell's text is the game's, a character a byte: measured as it will be drawn.
+				width = CTextIcons.Measure(font.Shown(text), font.Width);
 				measured[text] = width;
 			}
 			return width;
@@ -114,6 +115,11 @@ public partial class CTooltipBox : Control
 		_text = text;
 		_lines.Clear();
 		_sized = false;
+		// Held as the game holds it; laid out as it is drawn (CGuiFont.Shown).
+		if (_font is not null)
+		{
+			text = _font.Shown(text);
+		}
 		// The original lays the text out at the box's most less three borders and sets what that gives into the box, whose
 		// font draws it as one text: no line is broken again there, and a colour runs on over a break.
 		float wrap = CTooltipText.WrapWidth(_type.MaxWidth, _type.BorderSize.X);
@@ -162,8 +168,8 @@ public partial class CTooltipBox : Control
 		_window = window;
 		_aboveText = above;
 		_belowText = below;
-		_above = above.Length == 0 ? null : CColouredText.Parse(above);
-		_below = below.Length == 0 ? null : CColouredText.Parse(below);
+		_above = above.Length == 0 ? null : CColouredText.Parse(_font is null ? above : _font.Shown(above));
+		_below = below.Length == 0 ? null : CColouredText.Parse(_font is null ? below : _font.Shown(below));
 		float widest = _widest;
 		int shown = window.Count;
 		foreach (List<CTextRun>? extra in new[] { _above, _below })

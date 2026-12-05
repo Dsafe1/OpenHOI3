@@ -812,6 +812,28 @@ being transported."
 | why | the user's choice; a headquarters shipped beside its divisions keeps them in its reach, and BlackICE's Weserübung file already writes its corps aboard |
 | to undo | let a headquarters marching into a sea enter it unboarded, and take none aboard by the load order, once the original's step is read - which strands it there as the original does, and in an enhanced game the fix `stranded_at_sea` then takes it out the next day |
 
+## 47. A mod that declares the character set GB2312 is drawn as Chinese
+
+**Decided** 2026-12-05 by the user, in both the normal and the enhanced game, on the project's issue 8 - a player's
+Chinese translation of BlackICE 12 shown as pairs of accented letters - and narrowed by him the same day to the
+drawing alone: "we are only saving the bytes exactly as is, then we apply the font to the bytes".
+
+| | |
+| --- | --- |
+| the original | draws a byte a character from a table of 256 glyphs, whatever a file's `charset` says; a Chinese translation shows as two Latin letters for each character, and is played on a patched executable, which was not read |
+| here | a game one of whose `font = { }` entries says `charset = "GB2312"` is **drawn** as Chinese: where a text is drawn, two bytes that are a GBK pair are the one Chinese character - the game's own escapes kept, a Western text left as it is - in a Chinese typeface behind every font, broken into lines between any two characters, and laid along the map as names (`mechanics/interface.md`, section 6, *Text of another character set*; `mapnames.md`, section 2). **The game itself is the original's**: its tables' texts, its units' names, its saves, what its scripts are handed and what goes between machines are the bytes they always were (`localisation.md`, section 4; `savegame.md`, section 28) |
+| a mod loses | a mod that writes `charset = "GB2312"` on a font entry and means its tables' high bytes as Windows-1252 letters: a text with two high bytes side by side - "créée" - is drawn as Chinese. None is known; the base game and BlackICE write `"ANSI"` |
+| why | the user's choice; without it a whole community's translations cannot be read here, and the mod's own files say what they are |
+| to undo | have `CCharset.Of` answer Western always: every text is then drawn a byte a character as before, and nothing asks for the Chinese typeface |
+
+## ~~48. A save that holds a character with no byte is written as UTF-8~~
+
+~~**Decided** 2026-12-05 by the user with entry 47: a save whose text held a character above 0xFF was written whole
+as UTF-8 behind UTF-8's three-byte mark and read back by the mark, which the original cannot read.~~ **Reversed the
+same day by the user, before it left its branch.** It followed from making a table's texts their characters as they
+were read; with the game holding bytes and only the drawing reading them (entry 47), a save is written and read as
+it always was and there is nothing to depart in (`mechanics/savegame.md`, section 28).
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

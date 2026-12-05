@@ -25,6 +25,16 @@ atlas - TFH's are black ink [mod: gfx/fonts/*.tga] - the font's `color` key unre
 from the `.fnt` - where the original's textured quad stands, its pen and the line it stands on found from the box's middle
 by the glyph's offsets.
 
+**A Chinese name** (*ours*, 2026-12-05; `interface.md`, section 6, *Text of another character set*): in a game whose
+text is Chinese a name is read as its characters before it is laid out, and a character the
+font has no glyph for is given **a square box a quarter taller than the font's capital H** - in a Chinese font, whose
+glyphs are numbered by their bytes, the width of its own characters - standing 0.88 of its side above the line and
+0.12 below, and is laid out by it as any letter is by its glyph's; it is drawn in the Chinese typeface, bold, as large
+as its square (`CFontDescriptor.WideStandIn`, `CCountryMapNames`). The province names take the same
+(`CProvinceNames`). **A font named with no descriptor** - a translation's `Arial30chi` in an install that lacks the
+file - has nothing to lay a name out by: the base game's `kart_font` stands in for it, so that the map keeps its
+names. *Tried*: with a test mod's 德国, 英国, 法国 and 意大利 the lobby's map has each along its country's line.
+
 ## 3. Where a name goes
 
 In map units, the province bitmap's pixels, y counted from the south [exe]:

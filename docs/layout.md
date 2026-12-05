@@ -131,6 +131,8 @@ lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, t
                         hands to the AI - the record, who does a country's work, its ministers
 lib/OpenHOI3.Content/   reading an install: finding and layering it, localisation, the loader
     BattlePlans/        a battle plan's file both ways, bp_settings.txt and the arrow and icon types
+    Charsets/           ours: the character set a mod's interface files declare, and how a Chinese game's text,
+                        held as bytes, is read to be drawn (docs/mechanics/interface.md, section 6)
     Checksum/           the original's file checksum over the install, which the version label's letters come from
     Clausewitz/         the script format
     Map/                the province bitmap, shapes, the edges between provinces with their

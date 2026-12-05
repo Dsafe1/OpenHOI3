@@ -198,7 +198,7 @@ public sealed class CTechDetails
 		CGuiTextBox? box = first.FindTextBox("text");
 		string text = CTechnologyEffectsText.For(_context.Localisation.Localise, state, country, technology,
 			CTechnologyTooltips.EntryLevel(country, technology));
-		List<string> rows = box is null ? new List<string> { "" } : CTechDetailsRows.Rows(text, box.MaxWidth, box.Measure);
+		List<string> rows = box is null ? new List<string> { "" } : CTechDetailsRows.Rows(_context.Fonts.Shown(text), box.MaxWidth, box.Measure);
 		for (int index = 0; index < rows.Count; index++)
 		{
 			CGuiWindow? line = index == 0 ? first : CGuiWindow.CreateEntry(_context, "detail_entry");

@@ -59,7 +59,8 @@ public partial class CMapTexts : Node2D
 		{
 			return;
 		}
-		string cut = CMapTextLayout.Cut(text);
+		// The text as it is drawn, before it is cut and its escapes looked for (CGuiFont.Shown).
+		string cut = CMapTextLayout.Cut(font.Font.Shown(text));
 		// Measured without its colour escapes, which the font swallows (interface.md, section 6).
 		float widest = CMapTextLayout.WidestLine(cut, run => CTextIcons.Measure(CColouredText.Strip(run), font.Font.Width));
 		// Its runs of one colour: an escape colours what follows by the font's tables, as the original's draw does.

@@ -497,7 +497,7 @@ public partial class CLobby : Control
 		}
 		Gfx.CGuiFont? font = boxType is null ? null : _context.Fonts.Find(boxType.Font);
 		IEnumerable<string> lines = font is null || boxType is null ? text.Split('\n')
-			: Interface.Text.CTextLayoutLineBreak.Break(text, boxType.MaxWidth - ChatRoomShort,
+			: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), boxType.MaxWidth - ChatRoomShort,
 				run => Interface.Text.CTextIcons.Measure(run, font.Width));
 		foreach (string line in lines)
 		{

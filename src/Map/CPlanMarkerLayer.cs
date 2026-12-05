@@ -63,7 +63,7 @@ public partial class CPlanMarkerLayer : Node2D
 			{
 				float scale = TextScale / FontSize;
 				DrawSetTransform(place + TextOffset, 0f, new Vector2(scale, scale));
-				DrawString(font, Vector2.Zero, _state.Province(province).Name, HorizontalAlignment.Left, -1, FontSize, own ? Colors.White : new Color(0.8f, 0.8f, 0.8f));
+				DrawString(font, Vector2.Zero, _fonts.Shown(_state.Province(province).Name), HorizontalAlignment.Left, -1, FontSize, own ? Colors.White : new Color(0.8f, 0.8f, 0.8f));
 				DrawSetTransform(Vector2.Zero);
 			}
 		}

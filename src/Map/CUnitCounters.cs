@@ -853,6 +853,8 @@ public partial class CUnitCounters : Node2D
 		{
 			return;
 		}
+		// The text as it is drawn, before its escapes are looked for (CGuiFont.Shown).
+		text = kind.Font.Shown(text);
 		float scale = lineHeight / kind.Font.LineHeight;
 		RenderingServer.CanvasItemAddSetTransform(item, new Transform2D(turned, new Vector2(scale * kind.Font.Narrowing, scale), 0f, start));
 		// Through the font, as the original's: a colour escape changes the colour of what follows and draws nothing, so

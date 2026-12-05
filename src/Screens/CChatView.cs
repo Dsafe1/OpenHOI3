@@ -280,7 +280,7 @@ public sealed partial class CChatView : Control
 		{
 			string text = CChatText.Row(Localise, line);
 			IEnumerable<string> pieces = font is null || boxType is null ? new[] { text }
-				: Interface.Text.CTextLayoutLineBreak.Break(text, boxType.MaxWidth,
+				: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), boxType.MaxWidth,
 					run => Interface.Text.CTextIcons.Measure(run, font.Width));
 			foreach (string piece in pieces)
 			{

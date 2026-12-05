@@ -2301,6 +2301,27 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **Chinese text, what is left after 5 December 2026** (`interface.md`, section 6, *Text of another character set*;
+  `localisation.md`, section 4; `savegame.md`, section 28; the project's issue 8). **The game holds bytes and the
+  drawing reads characters**, at the user's word that day, after two ways that carried characters into the game's
+  state: nothing of the simulation, the save, the Lua or the network knows of Chinese. Seen over BlackICE 12.0.3,
+  the mod the translation is of - menu, lobby, a game as Germany, production, politics, an event, a tooltip, the log,
+  a save loaded - which is also where a Chinese font's own advances came from (`interface.md`, section 6) and the
+  Replace button's word (`politics.md`, section 11). **BlackICE 12.0.3 itself gives 16 errors of the Lua** with or
+  without the translation: its `autoexec.lua` ends at `gui-utility.lua`, which asks for the mod's own `wx` library,
+  and the ministers' scripts miss what came after - not looked into, the mod being an old version of the one played
+  here. **Where to look if a text comes out wrong**: a screen that takes a text apart before a font has it and was
+  not taught to read it first (`interface.md`, section 6, has the list of those that were) breaks its lines by
+  bytes; and the interface's own text code cuts texts by position in about 160 places, none met cutting a Chinese
+  one. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
+  one; a patch of it kept by the session that did it and not in the repository); the Wiki's pages, a mod's ImGui
+  windows and the loading screen's text, whose typefaces are their own; any character set but GB2312; a typeface
+  apiece for the Chinese ones a translation names; a table saved as UTF-8, which shows as accented letters as in the
+  original. **Not seen**: a save of the reporter's patched original loaded here, which is the same bytes and
+  should show its names. **Not read**: how a patched original pairs its bytes
+  and where it breaks a line - the reporter can say whether a text reads otherwise there. The two fonts the
+  translation names for the map, `Arial30chi` and `Arial45chi`, are in no file of it; the base game's `kart_font`
+  stands in.
 - **The Statistics' pies, what is left after 5 December 2026** (`statistics.md`, sections 1 and 4): **what a brigade's
   reinforcement needs** is the reinforcement pass's own price, the original's a routine only its ledger calls that was
   not read through (`reversing/findings/FINDINGS-ledgerpies.md`, section 6) - a game with brigades under strength set

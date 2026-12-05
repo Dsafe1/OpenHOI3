@@ -30,6 +30,9 @@ public partial class CCountryMapNames : Node2D
 	/// <summary>The fonts the names are written in, by the faction's icon: none, then the three of TFH [exe the names].</summary>
 	private static readonly string[] FontNames = { "neutral_country", "comintern_country", "axis_country", "allies_country" };
 
+	/// <summary>The font file a name is written in where its own font has no descriptor: the base game's neutral names'.</summary>
+	private const string FallbackFont = "kart_font";
+
 	private const string Rebels = "REB";
 
 	private CMap _map = null!;
@@ -112,6 +115,14 @@ public partial class CCountryMapNames : Node2D
 		}
 		CGuiFont? font = _fonts.Find(FontNames[index]);
 		CFontDescriptor? descriptor = font is null ? null : _fonts.Descriptor(font.FontName);
+		// A font named with no descriptor - a translation's that the install lacks - has nothing to lay a name out by:
+		// the base game's own file of the neutral names stands in, so that the map keeps its names. Ours.
+		if (descriptor is null && _fonts.Find(FallbackFont) is { Font: not null } fallback
+			&& _fonts.Descriptor(fallback.FontName) is { } fallbackDescriptor)
+		{
+			font = fallback;
+			descriptor = fallbackDescriptor;
+		}
 		// The atlas's own ink: the font's colour key is not read on this path (FINDINGS-farmap.md, B.1).
 		Color ink = font is null ? Colors.Black : _fonts.Find(font.FontName)?.Color ?? Colors.Black;
 		(CGuiFont?, CFontDescriptor?, Color) made = (font, descriptor, ink);
@@ -130,7 +141,9 @@ public partial class CCountryMapNames : Node2D
 			}
 			if (!_names.TryGetValue(tag, out var laid) || laid.Signature != signature)
 			{
-				string shown = font.Effect ? CCountryMapNameLayout.Upper(text) : text;
+				// The name as it is drawn, before its letters are taken one by one (CGuiFonts.Shown).
+				string shown = _fonts.Shown(text);
+				shown = font.Effect ? CCountryMapNameLayout.Upper(shown) : shown;
 				laid = (signature, fontIndex, CCountryMapNameLayout.Lay(_world, piece, shown, descriptor));
 				_names[tag] = laid;
 			}
@@ -163,6 +176,13 @@ public partial class CCountryMapNames : Node2D
 			float z = letter.Z + letter.AlongZ * along + upZ * up;
 			var origin = new Vector2(x + 0.5f + copy, _map.Height - 0.5f - z);
 			float angle = Mathf.Atan2(-letter.AlongZ, letter.AlongX);
+			// A Chinese character has no glyph in the font: it is drawn in the Chinese typeface, as large as its square.
+			if (descriptor.IsStandIn(letter.Character) && _fonts.WideFont(bold: true) is { } wide)
+			{
+				DrawSetTransform(origin, angle, new Vector2(k, k));
+				DrawString(wide, Vector2.Zero, letter.Character.ToString(), HorizontalAlignment.Left, -1f, descriptor.WideSide, ink);
+				continue;
+			}
 			DrawSetTransform(origin, angle, new Vector2(k * font.Narrowing, k));
 			string shown = Interface.Text.CWindows1252.ToDisplay(letter.Character.ToString());
 			DrawString(font.Font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, ink);

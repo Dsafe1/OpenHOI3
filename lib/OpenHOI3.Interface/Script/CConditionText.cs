@@ -159,7 +159,8 @@ public static class CConditionText
 		{
 			line = line[Unmet.Length..];
 		}
-		if (line.Length > 0)
+		// Not a Chinese game's line, whose first byte is half of a character (CWideText.BeginsWithPair).
+		if (line.Length > 0 && !Text.CWideText.BeginsWithPair(line))
 		{
 			line = char.ToLowerInvariant(line[0]) + line[1..];
 		}

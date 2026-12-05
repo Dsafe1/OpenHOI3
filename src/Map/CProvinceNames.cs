@@ -130,7 +130,8 @@ public partial class CProvinceNames : Node2D
 				{
 					return;
 				}
-				string name = province < _state.Provinces.Count ? _state.Provinces[province].Name : "";
+				// The name as it is drawn, before its letters are taken one by one (CGuiFonts.Shown).
+				string name = _fonts.Shown(province < _state.Provinces.Count ? _state.Provinces[province].Name : "");
 				_held[province] = (_clock, CProvinceNameLayout.Lay(name, font.Descriptor, _map.ProvinceLabels[province]));
 			}
 		}
@@ -174,9 +175,18 @@ public partial class CProvinceNames : Node2D
 				// The atlas's own ink, as the country names take it: the font's colour key is not read (B.7.3).
 				_font = (font, descriptor, _fonts.Find(font.FontName)?.Color ?? Colors.Black);
 			}
+			// A font named with no descriptor - a translation's that the install lacks: the base game's own file of
+			// these names stands in, as for the country names. Ours.
+			else if (_fonts.Find(FallbackFont) is { Font: not null } fallback && _fonts.Descriptor(fallback.FontName) is { } standIn)
+			{
+				_font = (fallback, standIn, fallback.Color);
+			}
 		}
 		return _font;
 	}
+
+	/// <summary>The font file the names are written in where their own font has no descriptor: the base game's.</summary>
+	private const string FallbackFont = "kart_font";
 
 	public override void _Draw()
 	{
@@ -216,6 +226,13 @@ public partial class CProvinceNames : Node2D
 		float z = letter.Z + letter.AlongZ * along + upZ * up;
 		var origin = new Vector2(x + 0.5f + copy, _map.Height - 0.5f - z);
 		float angle = Mathf.Atan2(-letter.AlongZ, letter.AlongX);
+		// A Chinese character has no glyph in the font: it is drawn in the Chinese typeface, as large as its square.
+		if (descriptor.IsStandIn(letter.Character) && _fonts.WideFont(bold: false) is { } wide)
+		{
+			DrawSetTransform(origin, angle, new Vector2(k, k));
+			DrawString(wide, Vector2.Zero, letter.Character.ToString(), HorizontalAlignment.Left, -1f, descriptor.WideSide, ink);
+			return;
+		}
 		DrawSetTransform(origin, angle, new Vector2(k * font.Narrowing, k));
 		string shown = Interface.Text.CWindows1252.ToDisplay(letter.Character.ToString());
 		DrawString(font.Font!, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, ink);

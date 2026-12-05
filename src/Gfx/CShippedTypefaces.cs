@@ -23,6 +23,12 @@ public sealed class CShippedTypefaces
 		"LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf");
 
 	/// <summary>
+	/// What stands for every Chinese typeface, and what every other typeface falls back on for a Chinese character in a
+	/// game of that character set (<see cref="UseWideFallback"/>): Noto Sans SC, every weight in one file.
+	/// </summary>
+	private static readonly CShippedTypeface Chinese = new("NotoSansSC-Variable.ttf", VariableWeight: true, Wide: true);
+
+	/// <summary>
 	/// By the name a font descriptor gives. Liberation Sans was drawn to Arial's widths;
 	/// the others are near relatives - a humanist sans for Trebuchet, a condensed gothic
 	/// for Franklin Gothic's, a Garamond for Garamond, a heavy condensed for Impact, a Fraktur
@@ -46,10 +52,105 @@ public sealed class CShippedTypefaces
 			["Olde English"] = new("BreitkopfFraktur.ttf", Fetched: true),
 			// comintern_country's, the Comintern names on the map: Latin letters drawn as Cyrillic ones.
 			["KyrillaSansSerif"] = new("CodeRedOctober.ttf"),
+			// The typefaces a Chinese translation names, by Windows' names for them and their own: Song, Kai, Li, You
+			// Yuan, Hei, Fang Song and YaHei - one sans for them all.
+			["SimSun"] = Chinese, ["NSimSun"] = Chinese, ["宋体"] = Chinese, ["新宋体"] = Chinese,
+			["KaiTi"] = Chinese, ["KaiTi_GB2312"] = Chinese, ["楷体"] = Chinese, ["楷体_GB2312"] = Chinese,
+			["LiSu"] = Chinese, ["隶书"] = Chinese, ["YouYuan"] = Chinese, ["YoYuan"] = Chinese, ["幼圆"] = Chinese,
+			["SimHei"] = Chinese, ["黑体"] = Chinese, ["FangSong"] = Chinese, ["FangSong_GB2312"] = Chinese,
+			["仿宋"] = Chinese, ["仿宋_GB2312"] = Chinese, ["Microsoft YaHei"] = Chinese,
+			["微软雅黑"] = Chinese,
 		};
 
 	private readonly System.Collections.Generic.Dictionary<string, FontFile?> _files = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _unknown = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The typeface every other falls back on for a character it lacks, or none.</summary>
+	private FontFile? _fallback;
+
+	private bool _fallbackSet;
+
+	/// <summary>
+	/// Whether every typeface handed out falls back on the Chinese one for a character it has none of: a game whose text
+	/// is Chinese, where a font the translation left as it was still has Chinese to draw. Said before any is asked for.
+	/// A Western game has none, so that its text is what it always was.
+	/// </summary>
+	public void UseWideFallback(bool wide)
+	{
+		_fallbackSet = true;
+		_fallback = null;
+		if (!wide)
+		{
+			return;
+		}
+		if (!Exists(Chinese.Regular))
+		{
+			CDiagnostics.Warn($"The typeface '{Directory}{Chinese.Regular}' is missing, so this game's Chinese "
+				+ "text has no letters to be drawn in");
+			return;
+		}
+		_fallback = Load(Chinese.Regular);
+	}
+
+	/// <summary>Whether a Chinese game's fallback is there to draw with.</summary>
+	public bool HasWideFallback => _fallback is not null;
+
+	/// <summary>The fallback at its bold weight, made once: what a heavy typeface's Chinese is drawn in.</summary>
+	private Font? _boldFallback;
+
+	/// <summary>
+	/// The fallback for one of the files of <c>fonts/</c>: at its bold weight for a bold or a heavy file - its name says
+	/// so, or it is Anton - so that Chinese among bold letters is not thin beside them.
+	/// </summary>
+	private Font FallbackFor(string fileName)
+	{
+		bool heavy = fileName.Contains("Bold", StringComparison.OrdinalIgnoreCase)
+			|| fileName.StartsWith("Anton", StringComparison.OrdinalIgnoreCase);
+		if (!heavy)
+		{
+			return _fallback!;
+		}
+		return _boldFallback ??= Weighted(Chinese, _fallback, bold: true)!;
+	}
+
+	/// <summary>Gives a font made outside <c>fonts/</c> - a mod's own, a font's own glyphs - the same fallback.</summary>
+	public void GiveFallback(FontFile font)
+	{
+		if (_fallback is not null && !ReferenceEquals(font, _fallback))
+		{
+			font.Fallbacks = new Godot.Collections.Array<Font> { _fallback };
+		}
+	}
+
+	/// <summary>
+	/// Whether the typeface that stands for a name is a wide one that is there to draw with - a Chinese face's stand-in.
+	/// </summary>
+	public bool IsWide(string face)
+	{
+		return Stands.TryGetValue(face, out CShippedTypeface? typeface) && typeface.Wide && Exists(typeface.Regular);
+	}
+
+	/// <summary>The wide typeface itself, for a font whose descriptor says its characters are Chinese whatever it names; null where it is not downloaded.</summary>
+	public Font? Wide(bool bold, out string fileName)
+	{
+		fileName = Chinese.Regular;
+		return Exists(Chinese.Regular) ? Weighted(Chinese, Load(Chinese.Regular), bold) : null;
+	}
+
+	/// <summary>A typeface's file at the weight asked: where one file holds every weight, bold is a setting of it.</summary>
+	private static Font? Weighted(CShippedTypeface typeface, FontFile? file, bool bold)
+	{
+		if (file is null || !bold || !typeface.VariableWeight)
+		{
+			return file;
+		}
+		long weight = TextServerManager.GetPrimaryInterface().NameToTag("wght");
+		return new FontVariation
+		{
+			BaseFont = file,
+			VariationOpentype = new Dictionary { [weight] = BoldWeight },
+		};
+	}
 
 	/// <summary>
 	/// The typeface to draw a font in, by the name its descriptor gives the original's.
@@ -91,19 +192,7 @@ public sealed class CShippedTypefaces
 			}
 			return For("", bold, italic, out sameWidths, out fileName);
 		}
-		FontFile? file = Load(name);
-		if (file is null || !bold || !typeface.VariableWeight)
-		{
-			return file;
-		}
-
-		// One file, every weight: bold is a setting of it.
-		long weight = TextServerManager.GetPrimaryInterface().NameToTag("wght");
-		return new FontVariation
-		{
-			BaseFont = file,
-			VariationOpentype = new Dictionary { [weight] = BoldWeight },
-		};
+		return Weighted(typeface, Load(name), bold);
 	}
 
 	/// <summary>
@@ -145,6 +234,13 @@ public sealed class CShippedTypefaces
 			// A character the typeface lacks stays missing. Reaching for whatever the
 			// machine has would make text differ from one machine to the next.
 			file.AllowSystemFallback = false;
+			// The file is one resource for the whole run: a Chinese game gives it the Chinese typeface to fall back on,
+			// and any other takes that away again.
+			if (_fallbackSet && !string.Equals(name, Chinese.Regular, StringComparison.OrdinalIgnoreCase))
+			{
+				file.Fallbacks = _fallback is null ? new Godot.Collections.Array<Font>()
+					: new Godot.Collections.Array<Font> { FallbackFor(name) };
+			}
 		}
 		_files[name] = file;
 		return file;

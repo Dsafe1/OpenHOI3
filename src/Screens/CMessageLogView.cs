@@ -138,7 +138,8 @@ public sealed partial class CMessageLogView : Control
 				}
 			}
 		}
-		Log = new CMessageLog(context.Localisation.Localise, width, text => font?.Width(text) ?? text.Length);
+		Log = new CMessageLog(context.Localisation.Localise, width, text => font?.Width(text) ?? text.Length,
+			context.Fonts.Chinese ? context.Fonts.Shown : null);
 	}
 
 	public override void _Ready()

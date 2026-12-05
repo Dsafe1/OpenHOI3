@@ -47,9 +47,44 @@ public sealed class CGuiFonts
 
 	public int Count => _fonts.Count;
 
+	/// <summary>
+	/// A Chinese typeface's cell - what Windows takes a font's height as - in its own ems, and from the cell's top down to
+	/// where its characters stand: SimSun's, which a Chinese translation's <c>font = { }</c> entries are written for. The
+	/// stand-in's own are a third taller, and sized by them its characters would come out a fifth too small.
+	/// </summary>
+	private const float WideCellPerEm = 1.14f;
+	private const float WideAscentPerEm = 0.86f;
+
+	/// <summary>Whether the game's text is Chinese, as its interface files declare (<see cref="Content.Charsets.CCharset"/>).</summary>
+	public bool Chinese { get; private set; }
+
+	/// <summary>
+	/// A text as it is drawn (<c>docs/mechanics/interface.md</c>, section 6, <i>Text of another character set</i>). The
+	/// game holds every text a character a byte, as the original does - a table's, a unit's name, a save's - and in a
+	/// Chinese game the drawing reads two bytes that are a GBK pair as the one Chinese character
+	/// (<see cref="Content.Charsets.CGbkText.Decode"/>); in any other game a text is drawn as it is held.
+	///
+	/// **What takes a text to lay it out reads it so first, whole and once** - a text box, a caption, a tooltip, the map's
+	/// names - so that a colour escape is looked for among characters and a line broken between them, and never inside
+	/// one. What it reads back from the game it holds as the bytes still.
+	/// </summary>
+	public string Shown(string text) => Chinese ? Content.Charsets.CGbkText.Decode(text) : text;
+
+	/// <summary>
+	/// <see cref="Shown"/> for a font (<see cref="CGuiFont.Reads"/>), which is handed what a widget read already as often
+	/// as it is handed bytes: a text that holds a character above 0xFF has been read, and is left.
+	/// </summary>
+	private string ShownOnce(string text)
+	{
+		return text.AsSpan().IndexOfAnyExceptInRange('\0', 'ÿ') >= 0 ? text : Content.Charsets.CGbkText.Decode(text);
+	}
+
 	public static CGuiFonts Load(CDirectorySettings directories)
 	{
 		var registry = new CGuiFonts(directories);
+		// A game whose text is Chinese draws every font with the Chinese typeface behind it (interface.md, section 6).
+		registry.Chinese = Content.Charsets.CCharset.Of(directories) == Content.Charsets.ECharset.ChineseSimplified;
+		registry._shipped.UseWideFallback(registry.Chinese);
 		var read = new List<(string FileName, ClausewitzNode Root)>();
 		// Each line passed over is a line of the log at its place, said once (docs/mechanics/logs.md, section 4).
 		var paths = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -125,6 +160,7 @@ public sealed class CGuiFonts
 				// The shared table is the bitmap fonts'; whether the original's Direct3D font draws escapes from it was not
 				// read - ours.
 				trueType.SharedColours = _shared;
+				trueType.Reads = Chinese ? ShownOnce : null;
 				_fonts[name] = trueType;
 				return trueType;
 			}
@@ -132,6 +168,8 @@ public sealed class CGuiFonts
 			_fonts[name] = font;
 		}
 		font.SharedColours = _shared;
+		// In a Chinese game a font reads the bytes it is handed as that game's characters.
+		font.Reads = Chinese ? ShownOnce : null;
 		if (font.Font is null)
 		{
 			// Fonts that share a descriptor share its typeface and its size.
@@ -146,6 +184,7 @@ public sealed class CGuiFonts
 			font.Narrowing = made.Narrowing;
 			font.FixedAdvance = made.FixedAdvance;
 			font.GlyphWidth = made.GlyphWidth;
+			font.WrittenAdvance = made.WrittenAdvance;
 			font.Ascent = made.Ascent;
 			font.LineHeight = made.LineHeight;
 		}
@@ -285,6 +324,7 @@ public sealed class CGuiFonts
 	private string StandIn(string name, CFontSource source, CGuiFont? made)
 	{
 		string why = source.Descriptor is null ? "no descriptor"
+			: source.Descriptor.IsWide ? $"its characters Chinese, {source.Descriptor.WideAdvance} px wide"
 			: !source.HasTexture ? "no glyph texture"
 			: source.CapHeight == 0 ? "no capital H in its glyphs"
 			: $"capital H {source.CapHeight} px, under {CDistanceFieldAtlas.LeastCapHeight}";
@@ -311,7 +351,10 @@ public sealed class CGuiFonts
 		{
 			return null;
 		}
-		int size = Mathf.Max(1, Mathf.RoundToInt(ProbeSize * entry.Height / face.GetHeight(ProbeSize)));
+		// A Chinese typeface's stand-in is sized by the cell of the typeface it stands for, not by its own.
+		bool wide = _shipped.IsWide(entry.FontName);
+		int size = wide ? Mathf.Max(1, Mathf.RoundToInt(entry.Height / WideCellPerEm))
+			: Mathf.Max(1, Mathf.RoundToInt(ProbeSize * entry.Height / face.GetHeight(ProbeSize)));
 		return new CGuiFont
 		{
 			Name = entry.Name,
@@ -320,7 +363,7 @@ public sealed class CGuiFonts
 			Font = face,
 			Color = entry.Color.ToGodot(),
 			Size = size,
-			Ascent = face.GetAscent(size),
+			Ascent = wide ? size * WideAscentPerEm : face.GetAscent(size),
 			LineHeight = entry.Height,
 		};
 	}
@@ -332,10 +375,24 @@ public sealed class CGuiFonts
 		{
 			string path = _directories.Resolve($"gfx/fonts/{fontName}.fnt");
 			descriptor = File.Exists(path) ? CFontDescriptor.Load(path) : null;
+			// In a Chinese game a font with no Chinese of its own gives a Chinese character a square a quarter taller
+			// than its capital H - about what one is beside Latin capitals - for whoever lays text out glyph by glyph:
+			// the map's names. Ours.
+			if (Chinese && descriptor is { IsWide: false } && _shipped.HasWideFallback)
+			{
+				int capital = descriptor.Glyph('H')?.Height ?? 0;
+				descriptor.WideStandIn = Mathf.Max(1, Mathf.RoundToInt(capital > 0 ? capital * 1.25f : descriptor.LineHeight * 0.75f));
+			}
 			_descriptors[fontName] = descriptor;
 		}
 		return descriptor;
 	}
+
+	/// <summary>
+	/// The typeface a Chinese character is drawn in where text is laid out glyph by glyph - the map's names - or null in a
+	/// game that is not Chinese or has no such typeface.
+	/// </summary>
+	public Font? WideFont(bool bold) => Chinese && _shipped.HasWideFallback ? _shipped.Wide(bold, out _) : null;
 
 	private readonly Dictionary<string, CFontDescriptor?> _descriptors = new(StringComparer.OrdinalIgnoreCase);
 
@@ -355,11 +412,13 @@ public sealed class CGuiFonts
 			CDistanceFieldAtlas atlas = CDistanceFieldAtlas.Build(own, page);
 			source.Page = null;
 			int size = own.LineHeight;
+			FontFile ownGlyphs = CDistanceFieldFont.Make(own, atlas, size);
+			_shipped.GiveFallback(ownGlyphs);
 			var drawn = new CGuiFont
 			{
 				Name = fontName,
 				FontName = fontName,
-				Font = CDistanceFieldFont.Make(own, atlas, size),
+				Font = ownGlyphs,
 				Color = source.Ink,
 				Size = size,
 				Ascent = own.Base,
@@ -370,6 +429,7 @@ public sealed class CGuiFonts
 		}
 
 		bool sameWidths = false;
+		bool wide = false;
 		Font? face = source.Supplied;
 		if (face is null)
 		{
@@ -377,16 +437,40 @@ public sealed class CGuiFonts
 			{
 				CDiagnostics.Problem(namedIn, line, $"The font '{fontName}' has no descriptor in gfx/fonts and no typeface beside one");
 			}
-			face = _shipped.For(descriptor?.Face ?? "", descriptor is { Bold: true }, descriptor is { Italic: true },
-				out sameWidths, out string standIn);
-			_standIns[fontName] = (standIn, sameWidths);
+			// A descriptor whose characters are Chinese is drawn in the Chinese typeface whatever typeface it names.
+			if (descriptor is { IsWide: true } && _shipped.Wide(descriptor.Bold, out string wideFile) is { } wideFace)
+			{
+				face = wideFace;
+				wide = true;
+				_standIns[fontName] = (wideFile, false);
+			}
+			else
+			{
+				face = _shipped.For(descriptor?.Face ?? "", descriptor is { Bold: true }, descriptor is { Italic: true },
+					out sameWidths, out string standIn);
+				_standIns[fontName] = (standIn, sameWidths);
+			}
 		}
 
 		CGuiFont? made = null;
 		if (face is not null)
 		{
 			made = new CGuiFont { Name = fontName, FontName = fontName, Font = face, Color = source.Ink };
-			Measure(made, descriptor, sameWidths);
+			if (wide)
+			{
+				// As large as makes a Chinese character as wide as the original's: the typeface's are a whole em. Its
+				// figures and Latin letters are wider than the font's own, and each is put in the place the font gives it
+				// (CGuiFont.WrittenAdvance), narrowed where it does not fit - the whole typeface is not, which would
+				// narrow the Chinese with them. Ours.
+				made.Size = descriptor!.WideAdvance;
+				made.WrittenAdvance = descriptor.WrittenAdvance;
+				made.Ascent = descriptor.Base > 0 ? descriptor.Base : made.Size * WideAscentPerEm;
+				made.LineHeight = descriptor.LineHeight > 0 ? descriptor.LineHeight : face.GetHeight(made.Size);
+			}
+			else
+			{
+				Measure(made, descriptor, sameWidths);
+			}
 		}
 		_files[fontName] = made;
 		return made;
@@ -410,8 +494,14 @@ public sealed class CGuiFonts
 		string descriptorPath = _directories.Resolve($"gfx/fonts/{fontName}.fnt");
 		bool hasDescriptor = File.Exists(descriptorPath);
 		CFontDescriptor? descriptor = hasDescriptor ? CFontDescriptor.Load(descriptorPath) : null;
-		Image? texture = GlyphTexture(fontName);
+		// A Chinese font's glyphs are numbered by their two bytes and are thousands: they are never drawn from, and its
+		// texture - megabytes of it - is not opened.
+		Image? texture = descriptor is { IsWide: true } ? null : GlyphTexture(fontName);
 		Font? supplied = Supplied(fontName, out string suppliedPath);
+		if (supplied is FontFile suppliedFile)
+		{
+			_shipped.GiveFallback(suppliedFile);
+		}
 
 		CGlyphPage? page = texture is null ? null : Page(texture);
 		int capHeight = descriptor is not null && page is not null ? CDistanceFieldAtlas.CapHeight(descriptor, page) : 0;

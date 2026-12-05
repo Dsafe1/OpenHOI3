@@ -468,6 +468,8 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			return new List<string>(text.Split('\n'));
 		}
+		// The box holds its text as the game holds it; it is laid out as it is drawn (CGuiFont.Shown).
+		text = _font.Shown(text);
 		if (type.IsEdit)
 		{
 			return EditLines(text);
@@ -519,7 +521,7 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			return Lines(text).Count;
 		}
-		return CTextBoxLineBreak.Break(text, boxWidth, type.BorderSize.X, run => CTextIcons.Measure(run, font.Width), int.MaxValue).Count;
+		return CTextBoxLineBreak.Break(font.Shown(text), boxWidth, type.BorderSize.X, run => CTextIcons.Measure(run, font.Width), int.MaxValue).Count;
 	}
 
 	/// <summary>How tall one line of the box's text is; nought with no font.</summary>
@@ -546,7 +548,7 @@ public partial class CGuiTextBox : CGuiObject
 	public float MaxWidth => ((CGuiTextBoxType)GuiType).MaxWidth;
 
 	/// <summary>How wide a text is in the box's font, colour escapes and all as given; nought with no font.</summary>
-	public float Measure(string text) => _font is null ? 0f : CTextIcons.Measure(text, _font.Width);
+	public float Measure(string text) => _font is null ? 0f : CTextIcons.Measure(_font.Shown(text), _font.Width);
 
 	/// <summary>
 	/// A paragraph laid out by the original's text layout in the box's font at the box's <c>maxWidth</c>, however tall the
@@ -561,7 +563,7 @@ public partial class CGuiTextBox : CGuiObject
 			return new[] { paragraph };
 		}
 		CGuiFont font = _font;
-		return CTextLayoutLineBreak.Break(paragraph, type.MaxWidth, text => CTextIcons.Measure(text, font.Width));
+		return CTextLayoutLineBreak.Break(font.Shown(paragraph), type.MaxWidth, text => CTextIcons.Measure(text, font.Width));
 	}
 
 	public override void _Draw()
@@ -599,18 +601,20 @@ public partial class CGuiTextBox : CGuiObject
 			{
 				// The line is drawn by the font as a textBoxType's text is, its colour escapes obeyed and taking no room - a
 				// brigade's name of BlackICE's, `§RBenito Mussolini§W`, red on the brigade card (section 8).
+				// The box edits its text as the game holds it, a byte at a time; what it draws is that text as it is drawn,
+				// so a Chinese name shows as itself and the caret, counted in bytes, may stand inside a character.
 				string shown = Editor.ShownLine;
-				DrawLine(this, CColouredText.Parse(shown), left, top);
+				DrawLine(this, CColouredText.Parse(_font.Shown(shown)), left, top);
 				if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
 				{
 					// An enhanced game's own: a line at the end of what stands before the caret, the text's line tall.
-					float at = left + LineWidth(CColouredText.Parse(shown[..Editor.CaretColumn])) + 1f;
+					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
 					DrawRect(new Rect2(at, top + 1f, 1f, _font.LineHeight - 2f), BuiltInCaretColour);
 				}
 				else if (HasKeyboard && Editor.CaretShown && _context?.Sprites.Find("cursor") is { } sprite
 					&& _context.Textures.Load(sprite) is { } caret)
 				{
-					float across = type.BorderSize.X + LineWidth(CColouredText.Parse(shown[..Editor.CaretColumn])) + 3f;
+					float across = type.BorderSize.X + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 3f;
 					float down = CEditLinePlacement.CaretTop(type.BorderSize.Y, _font.LineHeight, Editor.CaretRow, hasPicture);
 					DrawTexture(caret, new Vector2(across, down));
 				}

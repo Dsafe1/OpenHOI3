@@ -80,7 +80,8 @@ public static class CFontLineBreak
 				continue;
 			}
 			word.Append(c);
-			if (c == ' ')
+			// A wide character ends a word as a space does: a Chinese text has no spaces to break at (CWideText). Ours.
+			if (c == ' ' || CWideText.BreaksAfter(text, at))
 			{
 				if (limit < Width(line, word) + border)
 				{

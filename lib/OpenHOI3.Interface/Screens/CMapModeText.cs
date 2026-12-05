@@ -192,7 +192,9 @@ public static class CMapModeText
 		if (province.Continent.Length > 0)
 		{
 			string name = localise(province.Continent);
-			text.Append('\n').Append(name.Length > 0 ? char.ToUpperInvariant(name[0]) + name[1..] : name);
+			// Not a Chinese game's name, whose first byte is half of a character (CWideText.BeginsWithPair).
+			text.Append('\n').Append(name.Length > 0 && !Text.CWideText.BeginsWithPair(name)
+				? char.ToUpperInvariant(name[0]) + name[1..] : name);
 		}
 		return text.ToString();
 	}

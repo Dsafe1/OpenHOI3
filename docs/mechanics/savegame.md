@@ -1181,3 +1181,33 @@ was saved, the page it is of and its text, each a `t` and its letters. The note'
 number is the last of these and one, 1 where there are none; a note of a save written before revisions is its own
 first revision, saved on the day it was last written. A build without revisions reports the `r` lines unread and loads
 the notes; a line that is no revision is reported and left out.
+
+## 28. A Chinese game's save
+
+**Nothing of a save knows of Chinese** (2026-12-05). A game whose text is Chinese holds its texts as their bytes, as
+any game does (`localisation.md`, section 4), so a unit named from a translated pattern - `DIVISION_NAME` as
+`第$NUM$$TYPE$师` - is written into a save as those bytes and read back as them: the original's format, byte for byte
+what the original holding the same game would write, with no mark and no conversion. Only the drawing reads two
+bytes as a character (`interface.md`, section 6, *Text of another character set*). The same goes for the game sent
+between machines, a recording's start and the playthrough record, which were never touched.
+
+This section twice said otherwise that day, while a table's texts were made characters as they were read: such a
+save was first written whole as UTF-8 behind a mark, then its names were put back into GBK's bytes as it was
+written and read out of them as it was loaded. Neither is built (`docs/compatibility.md`, entry 48, struck).
+
+*Checked* (2026-12-05, on the Chinese translation of BlackICE 12, 71,000 texts):
+
+- Over BlackICE 12.0.3, `replayload <install> 1936.1.6 1936.1.12 1936.1.18 "mod=BlackICE 12.0.3|BlackICE CN"`:
+  **17 of 17 days the same across 2 loads**, 2 of 2 saves written at a crossing the start the next recording keeps,
+  12 of 12 and 6 of 6 from the later recordings' starts. Over the base game, `replayload <install> 1936.1.10
+  1936.1.20 1936.2.1 "mod=BlackICE CN"`: 31 of 31, 2 of 2, 22 of 22 and 12 of 12.
+- `reload <install> 1936.2.1 3 "mod=BlackICE CN" between`, a division renamed before the save among its orders, and
+  the same without the mod: **the same 260 paths as loaded and 451 as entered in both**, row for row but the count of
+  one list of names that both have - nothing differs after a load in a Chinese game that does not in the base game.
+- A save's bytes: it begins `date="19`, as every save; 1,465 of BlackICE 12's 69,855 quoted texts are Chinese names
+  in GBK's bytes - `第 1 党卫军旅` is `B5 DA 20 31 20 B5 B3 CE C0 BE FC C2 C3` - and its Western names the bytes they
+  were (`8. Zerstörergeschwader` with `F6`).
+- Three days of BlackICE 12.0.3 with the translation set beside three without it: each midnight's hash the same in
+  every part but the units', whose names are the only difference.
+- In the client: a save of the tool's loaded as Germany, a corps selected by its name's bytes, its panel showing
+  `第 1 军` under `第 4 集团军`, and an X typed at the name's end standing after it with the caret.

@@ -23,10 +23,43 @@ public sealed class CFontDescriptor
 	private readonly Dictionary<int, int> _widths = new();
 	private readonly Dictionary<int, CFontGlyph> _glyphs = new();
 
-	/// <summary>A character's glyph - its box, offsets and advance - or nothing for one the font does not have.</summary>
+	/// <summary>
+	/// A character's glyph - its box, offsets and advance - or nothing for one the font does not have. A wide character
+	/// has a square of its own where the font is given one (<see cref="WideStandIn"/>).
+	/// </summary>
 	public CFontGlyph? Glyph(char character)
 	{
+		if (IsStandIn(character))
+		{
+			int side = WideSide;
+			// A Chinese character's body: from 0.88 of its square above the line its neighbours stand on to 0.12 below.
+			return new CFontGlyph(side, side, 0, Base - (int)MathF.Round(side * 0.88f), side);
+		}
 		return _glyphs.TryGetValue(character, out CFontGlyph glyph) ? glyph : null;
+	}
+
+	/// <summary>
+	/// The side of the square a wide character - Chinese - is given in a font that has no glyph for it, or nought, where
+	/// it has none and takes no room: set for the map's name fonts in a Chinese game, whose names are laid out glyph by
+	/// glyph from this descriptor and drawn in the Chinese typeface (<c>docs/mechanics/mapnames.md</c>). *Ours.*
+	/// </summary>
+	public int WideStandIn { get; set; }
+
+	/// <summary>The side of a wide character's square here: a Chinese font's own advance, else the stand-in's.</summary>
+	public int WideSide => IsWide ? WideAdvance : WideStandIn;
+
+	/// <summary>
+	/// Whether a character is drawn as a wide one's square and not from this font's glyphs: a wide character, in a
+	/// Chinese font - whose own glyphs are numbered by their bytes and not by the character - or in a font given a
+	/// stand-in that has no glyph for it.
+	/// </summary>
+	public bool IsStandIn(char character)
+	{
+		if (character < '⺀')
+		{
+			return false;
+		}
+		return IsWide || (WideStandIn > 0 && !_glyphs.ContainsKey(character));
 	}
 
 	/// <summary>Every glyph the descriptor gives, by the character's number in the file, in the file's order.</summary>
@@ -34,6 +67,48 @@ public sealed class CFontDescriptor
 
 	/// <summary>The typeface's name, as the tool that made the glyphs was given it: <c>Arial</c>.</summary>
 	public string Face { get; private set; } = "";
+
+	/// <summary>The character set its <c>info</c> line names: Western unless it says <c>GB2312</c>.</summary>
+	public Charsets.ECharset Charset { get; private set; }
+
+	/// <summary>
+	/// How far the pen moves for most of the characters it numbers above 255, or nought where it has none: a Chinese
+	/// font's characters, numbered by their two bytes, nearly all one width - what the typeface that stands for it is
+	/// sized by (<c>docs/mechanics/interface.md</c>, section 6).
+	/// </summary>
+	public int WideAdvance
+	{
+		get
+		{
+			if (_wideAdvance < 0)
+			{
+				var counts = new Dictionary<int, int>();
+				foreach ((int id, int advance) in _advances)
+				{
+					if (id > 255 && advance > 0)
+					{
+						counts[advance] = counts.GetValueOrDefault(advance) + 1;
+					}
+				}
+				int most = 0;
+				_wideAdvance = 0;
+				foreach ((int advance, int count) in counts)
+				{
+					if (count > most || (count == most && advance > _wideAdvance))
+					{
+						most = count;
+						_wideAdvance = advance;
+					}
+				}
+			}
+			return _wideAdvance;
+		}
+	}
+
+	private int _wideAdvance = -1;
+
+	/// <summary>Whether it is a Chinese font's: it says so, and has such characters.</summary>
+	public bool IsWide => Charset != Charsets.ECharset.Western && WideAdvance > 0;
 
 	public bool Bold { get; private set; }
 
@@ -70,6 +145,12 @@ public sealed class CFontDescriptor
 			if (line.StartsWith("info ", StringComparison.Ordinal))
 			{
 				descriptor.Face = Value(line, "face");
+				// A descriptor that says its characters are Chinese names its typeface in them: SimSun's own name.
+				descriptor.Charset = Charsets.CCharset.Named(Value(line, "charset"));
+				if (descriptor.Charset == Charsets.ECharset.ChineseSimplified)
+				{
+					descriptor.Face = Charsets.CGbkText.Decode(descriptor.Face);
+				}
 				descriptor.Bold = Number(line, "bold") != 0;
 				descriptor.Italic = Number(line, "italic") != 0;
 			}
@@ -118,8 +199,31 @@ public sealed class CFontDescriptor
 	/// <summary>How far the pen moves for a character, or nothing for one the font does not have.</summary>
 	public int Advance(char character)
 	{
-		return _advances.GetValueOrDefault(character);
+		return IsStandIn(character) ? WideSide : _advances.GetValueOrDefault(character);
 	}
+
+	/// <summary>
+	/// How far the original's pen moves for a character of a Chinese font, or nought for one the font does not have: a
+	/// character below 0x80 by its own number, any other by its two bytes of GBK, which is how such a font numbers its
+	/// glyphs. A translation's lines are broken by hand to these widths - its figures and Latin letters narrower than
+	/// any typeface standing for the font draws them (<c>docs/mechanics/interface.md</c>, section 6).
+	/// </summary>
+	public int WrittenAdvance(char character)
+	{
+		if (character < '\u0080')
+		{
+			return _advances.GetValueOrDefault(character);
+		}
+		if (!_written.TryGetValue(character, out int advance))
+		{
+			int code = Charsets.CGbkText.Code(character);
+			advance = code == 0 ? 0 : _advances.GetValueOrDefault(code);
+			_written[character] = advance;
+		}
+		return advance;
+	}
+
+	private readonly Dictionary<char, int> _written = new();
 
 	/// <summary>
 	/// How wide the original's glyph of a character is drawn, or nothing for one the font does not have: what a letter of

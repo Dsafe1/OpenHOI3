@@ -24,14 +24,21 @@ public sealed class CMessageLog
 	private readonly Func<string, string> _localise;
 	private readonly float _width;
 	private readonly Func<string, float> _measure;
+	private readonly Func<string, string>? _shown;
 
 	/// <param name="width">The room a row's text is laid out in: its button's width less 10.</param>
 	/// <param name="measure">How wide a text is drawn, without its colour escapes.</param>
-	public CMessageLog(Func<string, string> localise, float width, Func<string, float> measure)
+	/// <param name="shown">
+	/// A message's text as it is drawn, where that is not the text as the game holds it - a Chinese game's, read as its
+	/// characters before it is broken into rows (<c>docs/mechanics/interface.md</c>, section 6).
+	/// </param>
+	public CMessageLog(Func<string, string> localise, float width, Func<string, float> measure,
+		Func<string, string>? shown = null)
 	{
 		_localise = localise;
 		_width = width;
 		_measure = measure;
+		_shown = shown;
 	}
 
 	public IReadOnlyList<CMessage> Messages => _messages;
@@ -90,7 +97,8 @@ public sealed class CMessageLog
 	{
 		// Laid out by the original's text layout and split at its breaks, every piece a row as it is: a colour does not run
 		// on into the next row, each row's button drawing its own text.
-		foreach (string piece in CTextLayoutLineBreak.Break(CMessageText.Log(_localise, message), _width, _measure))
+		string text = CMessageText.Log(_localise, message);
+		foreach (string piece in CTextLayoutLineBreak.Break(_shown is null ? text : _shown(text), _width, _measure))
 		{
 			_rows.Add((message, piece));
 		}

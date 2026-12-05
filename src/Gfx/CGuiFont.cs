@@ -108,12 +108,82 @@ public sealed class CGuiFont
 	/// </summary>
 	public Func<char, int>? GlyphWidth { get; set; }
 
+	/// <summary>
+	/// How far the original's font moves the pen for a character, or nought where it has none: set for a Chinese font,
+	/// whose text is then measured and placed a character at a time by it - a Chinese character a whole one, a figure
+	/// or a Latin letter as narrow as the font's own - so that a line a translator broke by hand is as wide as it was
+	/// made to be (<c>docs/mechanics/interface.md</c>, section 6). A letter of the typeface wider than its place is
+	/// narrowed to it, a narrower one stands in its middle.
+	/// </summary>
+	public Func<char, int>? WrittenAdvance { get; set; }
+
+	/// <summary>The typeface's own width of each character it was asked for, where <see cref="WrittenAdvance"/> places them.</summary>
+	private readonly System.Collections.Generic.Dictionary<char, float> _own = new();
+
+	private float OwnWidth(char shown)
+	{
+		if (!_own.TryGetValue(shown, out float width))
+		{
+			width = Font!.GetStringSize(shown.ToString(), HorizontalAlignment.Left, -1f, Size).X;
+			_own[shown] = width;
+		}
+		return width;
+	}
+
+	/// <summary>A character's place across in a font placed by <see cref="WrittenAdvance"/>: the original's, else the typeface's own.</summary>
+	private float PlaceOf(char held, char shown)
+	{
+		int written = WrittenAdvance!(held);
+		return written > 0 ? written : OwnWidth(shown);
+	}
+
+	/// <summary>Whether a character is drawn with its neighbours in one go: a wide one whose place is the typeface's own em.</summary>
+	private bool InRun(char held)
+	{
+		if (!Interface.Text.CWideText.IsWide(held))
+		{
+			return false;
+		}
+		int written = WrittenAdvance!(held);
+		return (written == 0 || written == Size) && Mathf.Abs(OwnWidth(held) - Size) < 0.01f;
+	}
+
+	/// <summary>
+	/// How a text held a character a byte is read to be drawn, or none: set on every font of a Chinese game, where two
+	/// bytes that are a GBK pair are the one Chinese character (<c>CGuiFonts.ShownOnce</c>;
+	/// <c>docs/mechanics/interface.md</c>, section 6). The game holds its texts as bytes, as the original does; a font is
+	/// where they are read as characters, so that whatever reaches one - whichever screen wrote it - is measured and
+	/// drawn as the characters it stands for. A text a widget already made its characters is left as it is.
+	/// </summary>
+	public Func<string, string>? Reads { get; set; }
+
+	/// <summary>
+	/// A text as this font's game draws it, for what lays a text out before it reaches the font - a text box, a caption,
+	/// a tooltip: read whole and once, so that an escape is looked for among characters and a line broken between them
+	/// (<c>CGuiFonts.Shown</c>). The text itself in any game but a Chinese one.
+	/// </summary>
+	public string Shown(string text) => Reads is null ? text : Content.Charsets.CGbkText.Decode(text);
+
 	/// <summary>How wide a text comes out, in units of the reference canvas.</summary>
 	public float Width(string text)
 	{
+		if (Reads is { } reads)
+		{
+			text = reads(text);
+		}
 		if (FixedAdvance > 0)
 		{
 			return text.Length * FixedAdvance;
+		}
+		if (WrittenAdvance is not null && Font is not null)
+		{
+			string display = Interface.Text.CWindows1252.ToDisplay(text);
+			float width = 0f;
+			for (int index = 0; index < text.Length; index++)
+			{
+				width += PlaceOf(text[index], display[index]);
+			}
+			return width;
 		}
 		return Font is null ? 0f
 			: Font.GetStringSize(Interface.Text.CWindows1252.ToDisplay(text), HorizontalAlignment.Left, -1f, Size).X * Narrowing;
@@ -132,6 +202,10 @@ public sealed class CGuiFont
 		if (Font is null)
 		{
 			return;
+		}
+		if (Reads is { } reads)
+		{
+			text = reads(text);
 		}
 		if (!TrueType)
 		{
@@ -158,6 +232,43 @@ public sealed class CGuiFont
 				Font face = narrowing < 1f ? NarrowedLetters(narrowing) : Font;
 				item.DrawString(face, OnPixel(toScreen, new Vector2(x, baseline.Y)), letter, HorizontalAlignment.Left, -1f,
 					Size, colour);
+			}
+			return;
+		}
+		if (WrittenAdvance is not null)
+		{
+			// A Chinese font: each character where the original's font puts it. Chinese characters that follow one
+			// another, each a whole em in the font and in the typeface, are drawn in one go.
+			float x = baseline.X;
+			int index = 0;
+			while (index < text.Length)
+			{
+				if (InRun(text[index]))
+				{
+					int end = index + 1;
+					while (end < text.Length && InRun(text[end]))
+					{
+						end++;
+					}
+					item.DrawString(Font, OnPixel(toScreen, new Vector2(x, baseline.Y)), shown[index..end], HorizontalAlignment.Left,
+						-1f, Size, colour);
+					x += (end - index) * Size;
+					index = end;
+					continue;
+				}
+				float place = PlaceOf(text[index], shown[index]);
+				if (shown[index] != ' ')
+				{
+					float own = OwnWidth(shown[index]);
+					// Narrowed by steps of a fiftieth, so that a font's letters ask for few faces between them.
+					float narrowing = own > place && place > 0f ? Mathf.Max(Mathf.Floor(place / own * 50f) / 50f, 0.5f) : 1f;
+					Font face = narrowing < 1f ? NarrowedLetters(narrowing) : Font;
+					float across = x + Mathf.Round((place - own * narrowing) / 2f);
+					item.DrawString(face, OnPixel(toScreen, new Vector2(across, baseline.Y)), shown[index].ToString(),
+						HorizontalAlignment.Left, -1f, Size, colour);
+				}
+				x += place;
+				index++;
 			}
 			return;
 		}

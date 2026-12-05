@@ -931,6 +931,22 @@ user's Ireland game, thirteen dates from April 1936 to June 1937 in about twenty
 divisions in Indochina were found (`mechanics/moving.md`, section 7.7). Run it after touching `Sim/Replay`,
 `Content/Replays`, the save's writer or loader, or anything entering a loaded game does.
 
+**A Chinese game** (2026-12-05; `mechanics/savegame.md`, section 28): a Chinese translation of BlackICE 12 laid over
+the base game in a stand-in install of links, `replayload <stand-in> 1936.1.10 1936.1.20 1936.2.1 "mod=BlackICE CN"`:
+31 of 31 days the same across 2 loads, 2 of 2 crossings the start kept, 22 of 22 and 12 of 12 - each save a
+character a byte as ever, its Chinese names the bytes of GBK the tables gave them. And
+`reload <stand-in> 1936.2.1 3 "mod=BlackICE CN" between` beside the same without the mod: 260 paths as loaded and 451
+as entered in both, the same rows. **`reload` is the one that sees a text a load changes**: while a save's names
+were still put into bytes as it was written and read out of them as it was loaded, it gave 261 and 452, Brazil's
+`Aviação Militar` another text in the loaded game, where `replayload`, both of whose games load, said 31 of 31.
+**Over BlackICE 12.0.3**, the mod it translates:
+`replayload <stand-in> 1936.1.6 1936.1.12 1936.1.18 "mod=BlackICE 12.0.3|BlackICE CN" userdir=<folder>`, 17 of 17
+days across 2 loads, 2 of 2, 12 of 12 and 6 of 6; and `headless <stand-in> 1936.1.4 ... hash` with the
+translation and without, every part of each midnight's hash the same but the units'. BlackICE 12.0.3's own scripts
+give the same 16 errors of the Lua in both: its `gui-utility.lua` asks for the module `wx`, a library of the mod's
+own that is not there, `autoexec.lua` ends at it, and the five ministers' scripts then call a function it never
+loaded.
+
 `OpenHOI3.SaveCheck replayclear <save folder> [delete]` lists the recordings beside a folder of saves that no save
 leads to, which the client deletes at its main menu, with what each holds and what stays - and deletes them only
 with `delete` (`docs/replay.md`, section 10.1). On 2026-11-30, over the player's three BlackICE folders without

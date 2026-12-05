@@ -58,7 +58,16 @@ public static class CTextLayoutLineBreak
 			}
 			int reaching = FirstReaching(rest, room - spare, width);
 			int space = rest.IndexOf(' ');
-			if (space >= 0 && width(rest[..space]) + spare <= room)
+			bool atSpace = space >= 0 && width(rest[..space]) + spare <= room;
+			// A text of wide characters is cut between two of them where that keeps more on the line than the last space
+			// does: a Chinese text has no spaces to cut at (CWideText). Ours.
+			int wide = CWideText.LastBreakWithin(rest, reaching);
+			if (wide > 0 && (!atSpace || wide > LastSpaceBefore(rest, space, reaching)))
+			{
+				lines.Add((at, wide));
+				at += wide;
+			}
+			else if (atSpace)
 			{
 				int cut = LastSpaceBefore(rest, space, reaching);
 				lines.Add((at, cut));

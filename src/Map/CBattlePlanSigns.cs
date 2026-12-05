@@ -77,7 +77,7 @@ public partial class CBattlePlanSigns : Node2D
 
 	private void DrawSign(CPlanText sign, CGuiFont font, float shift)
 	{
-		string shown = CWindows1252.ToDisplay(sign.Text);
+		string shown = CWindows1252.ToDisplay(font.Shown(sign.Text));
 		float k = Pixel * sign.Size;
 		float width = font.Font!.GetStringSize(shown, HorizontalAlignment.Left, -1f, font.Size).X * k * font.Narrowing;
 		float x = sign.X + sign.OriginX + shift, y = _map.Height - (sign.Y + sign.OriginY);
@@ -106,7 +106,7 @@ public partial class CBattlePlanSigns : Node2D
 		{
 			return;
 		}
-		string shown = CWindows1252.ToDisplay(arrow.Label);
+		string shown = CWindows1252.ToDisplay(font.Shown(arrow.Label));
 		float k = Pixel * type.TextScale;
 		float travelled = 0f;
 		int at = 0;

@@ -106,7 +106,9 @@ public partial class CGuiCaption : Control
 	{
 		_text = text;
 		_lines.Clear();
-		foreach (string line in CColouredText.CarryColour(Lines(text), _font is null ? null : _font.ChangesColour))
+		// Held as the game holds it; laid out as it is drawn (CGuiFont.Shown).
+		string shown = _font is null ? text : _font.Shown(text);
+		foreach (string line in CColouredText.CarryColour(Lines(shown), _font is null ? null : _font.ChangesColour))
 		{
 			_lines.Add(CColouredText.Parse(line));
 		}

@@ -16,9 +16,14 @@ namespace OpenHOI3.Gfx;
 /// One file holds every weight, and bold is asked of it by number and not by file.
 /// </param>
 /// <param name="Fetched">
-/// The file is not in the repository, its licence forbidding that it be published there: whoever builds the game
-/// downloads it into <c>fonts/</c> as <c>fonts/readme.md</c> says, and where it is not there the text is drawn in Liberation
-/// Sans, with a warning rather than an error.
+/// The file is not in the repository: whoever builds the game downloads it into <c>fonts/</c> as <c>fonts/readme.md</c>
+/// says - its licence forbidding that it be published there - and where it is not there the text is drawn in
+/// Liberation Sans, with a warning rather than an error.
+/// </param>
+/// <param name="Wide">
+/// A typeface of wide characters, standing for a Chinese one: a font made from it is sized by how wide the original's
+/// Chinese characters are and not by its Latin letters (<c>docs/mechanics/interface.md</c>, section 6).
 /// </param>
 public sealed record CShippedTypeface(string Regular, string? Bold = null, string? Italic = null,
-	string? BoldItalic = null, bool SameWidths = false, bool VariableWeight = false, bool Fetched = false);
+	string? BoldItalic = null, bool SameWidths = false, bool VariableWeight = false, bool Fetched = false,
+	bool Wide = false);
