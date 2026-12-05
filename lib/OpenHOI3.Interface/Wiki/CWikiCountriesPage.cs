@@ -118,6 +118,7 @@ public static class CWikiCountriesPage
 			page.Sections.Add(section);
 		}
 		CWikiIndustryRiver.Add(r, page);
+		CWikiArmyRiver.Add(r, page);
 		return page;
 	}
 }
