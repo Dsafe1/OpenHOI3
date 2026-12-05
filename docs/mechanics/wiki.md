@@ -1034,9 +1034,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     a post - a minister holding two is in two, as the cabinet screen lists him twice - the post in a tan
     band, his portrait (`gfx/pictures/portraits/<picture>.tga`) at twice the files' 36 by 50, by its own shape, or the
     politics screen's own `empty_position` where he has no picture or the file is not there; his name, a link, as is the
-    portrait; his party's colour (`CIdeology.Colour`) and name; his personality in that post; and "Since 12 May 1941 ·
-    964 days", counted to the page's day, or "Since the start" with no figure for a term held as the record began, which
-    the record does not date. The oldest term first, those from the start first, ties in the files' post order
+    portrait; his party's colour (`CIdeology.Colour`) and name; his personality in that post; and "Since 12 May 1941",
+    the day alone (a count of days in office, "· 964 days", stood beside it until 5 December 2026), or "Since the
+    start" for a term held as the record began, which the record does not date. The oldest term first, those from the start first, ties in the files' post order
     (`CWikiGalleries`). A past day's post not recorded is the empty post, "Not recorded", since the start.
   - **Foreign relations** (`CWikiForeignRelations`, from 4 December 2026, from `pact` and `exile`): how many countries it
     had trade routes with, either way ("It had trade routes with 36 countries."), the factions it aligned towards by
@@ -1127,7 +1127,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     more. The lead's industry and army each end in a sparkline of the months'
     figures and today's (2026-12-04).
   - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
-    flag; where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
+    flag, captioned with the country as the page names it and the page's day, "Germany on 1 January 1942." (5 December
+    2026; the province count is the Territory section's); where it once held more, a section after its history, "Territory", a strip of its land at its largest and today.
 - **Commanders** (`wiki://leaders/GER`, "Commanders of Germany"; no infobox; linked from the country's infobox, "Commanders:
   993", and found by search): every leader the game holds for the country, those not yet or no longer in service too.
   The lead counts them - in command, in service with none, not in service. A sortable table a service (army, navy, air
@@ -1429,7 +1430,7 @@ A page's last chapter, after **Statistics** and before its categories (`CWikiPag
 the encyclopedia does not lean on - rivalries, streaks, box scores, a country's black and finest days. The Wiki is
 to look serious at first glance (proposed here, 2026-12-04), so none of it is ever in an infobox or a lead. Drawn as the
 statistics are - its heading "Trivia" with a rule, each section a small bold heading, numbered in the contents after
-the statistics' (`CWikiWindow.DrawContents`); written by the web page (`CWikiHtml`, anchors `trivia` and `v1`, `v2`...),
+the statistics' (`CWikiWindow.DrawContents`), a section with no heading - a country's list - none and no line; written by the web page (`CWikiHtml`, anchors `trivia` and `v1`, `v2`...),
 the text tool (`=== TRIVIA ===`) and searched by Ctrl+F (`CWikiFind`).
 
 **Adding to it** (`CWikiTrivia`, for any page and any group): a section is a subject, built as any section is and given
@@ -1513,9 +1514,12 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   milestones reached in it; and "the first German victory over Poland since the Battle of X on DATE, after N defeats",
   counted between the first countries of the two camps among the battles over and decided between them, said where the
   loser had won five or more in a row since - or "since the record began" where there was none before.
-- **A country's trivia** (`CWikiCountryTrivia`): its rivals; then *Records* - a line to its records page, and its
-  **black and finest days**, each a day of the calendar: most provinces lost to (taken from) a country it was at war
-  with in that hour (`province_controller`, `AtWarAt`), most divisions destroyed (removed with no retreat, shattered, cut
+- **A country's trivia** (`CWikiCountryTrivia`): **one bulleted list under the chapter's heading, with no subheading**
+  (5 December 2026; a section "Rivals" and one "Records" until then) - a line to its records page, then a sentence an
+  item: its nemesis and its closest comrade (`CWikiRivals.Sentences`), and its **black and finest days**, the rules of
+  both behind the list's "[?]". A trivia section with no heading has no heading drawn and no line in the contents,
+  in the window and the saved page alike. The days, each a day of the calendar: most provinces lost to (taken from) a
+  country it was at war with in that hour (`province_controller`, `AtWarAt`), most divisions destroyed (removed with no retreat, shattered, cut
   off, or lost with what carried them), most warships of its fleets lost (as the memorial counts them, each once: not
   taken away by an event, nor with a fleet merged, disbanded or removed by one), and most sunk by its forces (the sinking
   brigade's unit's owner in that hour; not a convoy's ships). A day must count two or more; a tie goes to the first and
@@ -1642,7 +1646,12 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   annexation"); the law it replaced, "Before: War Economy (to 3 Jan 1941)", with "changed 3 times" where the group
   changed more than once, and the whole chain on hover. The oldest first, ties in the files' order. No law or group has a
   picture in the files - `country_politics.gfx` holds only rows' grounds and a button - so the pips are drawn from the
-  game's data, not art of ours. The table keeps the whole chain in its cell.
+  game's data, not art of ours. The table keeps the whole chain in its cell. The section opens with how often it changed
+  them - every group's adoptions while it stood, together - between the record's first day and the page's: "Between 1
+  January 1936 and today, Germany has changed its laws four times." (5 December 2026; "... in this playthrough" until
+  then), "has not changed its laws" (or "the laws it was formed with") for none, in the past ("changed", "did not
+  change") for a country no longer in being and on a past day's page, which names its day for "today"; then "For how
+  its economy's mobilisation stood beside the world's, see Mobilisation race.", the link.
 - **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
   page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
   war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
@@ -1683,7 +1692,8 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   units and no division - and `REB`, which never holds land; Luxembourg (41 ministers), Tannu Tuva (12), Bhutan (19) and
   BlackICE's Nanjing (10, and no head of state) are kept. Such a country is in none of the ranks, counts or extremes of
   *Beside the world*, the neutral countries or the mobilisation race; each note names it and says why ("BlackICE is
-  not ranked: its files declare no minister, so it has no government."), and "among the 71 countries that held land
+  not ranked: its files declare no minister, so it has no government." - in *Beside the world* behind its "[?]", after
+  how it is counted, not a printed line, from 5 December 2026), and "among the 71 countries that held land
   then and had a government" says what was counted. It stays on the list of countries, and its own page gives its
   figures with "Not ranked" where the rank would be, the highest and lowest the others'. Before this rule the helper was
   ranked with the rest - 72nd of 72 in industry, first in unity - and on every other country's page as the lowest or
@@ -2884,8 +2894,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   hands took it from, or its controller today where none is told - and every change of hands after, in order; an hour's
   changes taken together): at its **largest**, the first hour it held the most - the record's first hour where it began
   so - and **today**, or for one holding none its **last land**, the hour before its last province passed. The infobox's
-  map is its land today or its last: "Its land on 1 January 1942: 1,140 provinces", "Its last land, 16 June 1941: one
-  province"; where it once held more, **one map switched between two moments** by buttons named "At its largest" and
+  map is its land today or its last: "Germany on 1 January 1942." (5 December 2026; "Its land on 1 January 1942: 1,140
+  provinces" until then, still the Territory section's "Today"), "Its last land, 16 June 1941: one province"; where it once held more, **one map switched between two moments** by buttons named "At its largest" and
   "Today" (`EWikiMapLayout.Switch`, 4 December 2026; a strip of two frames until then), "At its largest, 26 November 1941:
   1,156 provinces" and today's. A
   map is drawn about the **main body** of its land - the provinces joined by land to its capital where it holds it, else
