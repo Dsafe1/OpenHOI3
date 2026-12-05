@@ -110,8 +110,8 @@ public static class CWikiBattleTrivia
 		var subjects = book.LeadersIn(battle).Keys.OrderBy(id => id).Select(id => ('L', id.ToString(CultureInfo.InvariantCulture)))
 			.Concat(book.UnitsIn(battle).Keys.OrderBy(id => id).Select(id => ('U', id.ToString(CultureInfo.InvariantCulture)))).ToList();
 		List<CWikiRun> Whose((char Kind, string Id) s) => s.Kind == 'L'
-			? w.Runs("WIKI_POSSESSIVE_RUNS", "$NAME$'s", ("NAME", Leader(r, int.Parse(s.Id, CultureInfo.InvariantCulture))))
-			: Join(Plain(w.Text("WIKI_THE", "the") + " "), w.Runs("WIKI_POSSESSIVE_RUNS", "$NAME$'s", ("NAME", Unit(r, int.Parse(s.Id, CultureInfo.InvariantCulture)))));
+			? w.Possessive(Leader(r, int.Parse(s.Id, CultureInfo.InvariantCulture)))
+			: Join(Plain(w.Text("WIKI_THE", "the") + " "), w.Possessive(Unit(r, int.Parse(s.Id, CultureInfo.InvariantCulture))));
 		void Item(List<CWikiRun> runs) => list.Items.Add(Capitalised(runs));
 
 		// The runs it ended.

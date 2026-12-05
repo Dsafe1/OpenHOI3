@@ -33,7 +33,6 @@ public sealed record CWikiCamp(string Adjective, string Name, string Noun, bool 
 	public static List<CWikiRun> Runs(CWikiWords w, bool noun, string key, string english, string nounEnglish, params (string Name, IReadOnlyList<CWikiRun> Runs)[] values) =>
 		noun ? w.Runs(key + "_NOUN", nounEnglish, values) : w.Runs(key, english, values);
 
-	/// <summary>Its noun as an owner: "the Allies'", "Germany's" - a name ending in an s taking the apostrophe alone.</summary>
-	public string Possessive(CWikiWords w) => Noun.EndsWith('s')
-		? w.Text("WIKI_POSSESSIVE_S", "$N$'", ("N", Noun)) : w.Text("WIKI_POSSESSIVE", "$N$'s", ("N", Noun));
+	/// <summary>Its noun as an owner: "the Allies'", "Germany's" (<see cref="CWikiWords.Possessive(string)"/>).</summary>
+	public string Possessive(CWikiWords w) => w.Possessive(Noun);
 }

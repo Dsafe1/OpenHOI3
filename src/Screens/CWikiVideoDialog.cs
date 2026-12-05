@@ -169,7 +169,7 @@ public sealed class CWikiVideoDialog
 		if (!_outputTyped)
 		{
 			string folder = Path.GetFullPath(Path.Combine(UserFolder(), CWikiExport.Folder));
-			_plan.Output = CWikiVideoPlan.OutputIn(folder, CWikiVideoPlan.FileStem(_plan.Title, _plan.From, _plan.To), _plan.Format);
+			_plan.Output = CWikiVideoPlan.OutputIn(folder, CWikiVideoPlan.FileStem(_plan.Title, _plan.From, _plan.To, _w.Text("WIKI_VIDEO_FILE_STEM", "Video")), _plan.Format);
 		}
 	}
 
@@ -426,7 +426,7 @@ public sealed class CWikiVideoDialog
 			types.Add(CWikiFileType.Webm);
 		}
 		string stem = Path.GetFileNameWithoutExtension(plan.Output.Trim());
-		Ask!.AskWhere(_w.Text("WIKI_ASK_VIDEO", "Save the video"), stem.Length > 0 ? stem : "Video", types, path =>
+		Ask!.AskWhere(_w.Text("WIKI_ASK_VIDEO", "Save the video"), stem.Length > 0 ? stem : _w.Text("WIKI_VIDEO_FILE_STEM", "Video"), types, path =>
 		{
 			// One asked twice, its first answer already being made, is not made again.
 			if (HoldsClock)

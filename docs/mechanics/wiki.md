@@ -725,7 +725,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   for a country the record never saw change, the game's faction now) - by that faction, its `_ADJ` where the game's
   localisation has one ("Axis"), else by its name with every sentence naming the camps phrased around names, each its
   own `_NOUN` key - "Decisive victory for the Allies", "The attack by the Allies opened with", "troops of Ethiopia", a
-  heading "Allies" beside "Ethiopia", "The Allies' side lost" (`CWikiCamp`; "the" from `WIKI_THE_FACTION`) - unless a
+  heading "Allies" beside "Ethiopia", "The Allies' side lost" (`CWikiCamp`; "the" from `WIKI_THE_FACTION`; the owner's
+  form `CWikiWords.Possessive`, every part a key: `WIKI_POSSESSIVE` "$NAME$'s", and `WIKI_POSSESSIVE_S` "$NAME$'" for a
+  name ending in one of `WIKI_POSSESSIVE_S_ENDINGS`, "s" - until 5 December 2026 the ending was English's in code, and
+  the minister page's and a trivia line's possessive keys took another pattern each) - unless a
   country of the other camp was in it too; else by the countries'
   adjectives each once, "German and Slovak", or for three or more the first's "German and allied" (5 December 2026:
   until then any three were "German and allied", a camp of the Axis too, and "allied" read as the Allies').

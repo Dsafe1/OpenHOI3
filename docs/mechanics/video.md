@@ -360,7 +360,8 @@ tooltip read by the last item only.
   Under it **about how large it comes out** - "About 6.3 MB." for the WebM of 61 days - from the frames and each format's bytes a frame
   measured in section 7 (`CWikiVideoEncoders.Estimate`; for Windows' encoder its bit rate), in two figures;
 - **the file** - *Folder* for the pictures - below the player's folder in `openhoi_wiki/`, beside the Wiki's saved pages:
-  the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm`, " (2)" and on
+  the title and the days with the format's extension, `Polish campaign 1939-09-01 to 1939-09-29.webm` - a film with no
+  title `Video` (`WIKI_VIDEO_FILE_STEM`), as the save dialog's name where none is typed - " (2)" and on
   where one of the name is there already, so that nothing is written over. A format chosen puts its extension on the
   name, typed or not; a `.webm` or `.mp4` typed chooses its format. On *Save* a name of neither is refused - "A video's
   name ends in .webm or .mp4. For pictures in a folder, choose PNG under Format." - but a name of no extension where
