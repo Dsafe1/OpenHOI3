@@ -2088,6 +2088,10 @@ made once, the first time the look is drawn in, and kept for the window's life (
 them, and its style measures, without making anything, and the chrome's look round the infobox's, a table's and a
 picture's menu, and round the names found, is pushed only while that popup or list is shown (until 5 December 2026 a
 frame made a dozen lists of colours, some 3 KB to collect, and pushed the chrome five times whatever was open).
+Every look pushed is popped in a `finally` - the chrome, the page and its faded spinner, the names found, the preview,
+the three right-click menus, a mod's page's colours and font - and a box's band and a gallery's row merge their split
+draw list in one, so that a drawing that throws leaves neither the page's colours on the style for the library's other
+windows (the mod windows) nor its stacks unbalanced at the frame's end.
 
 The controls' shapes are one for all three: the buttons round icons with no box until hovered or pressed, Go among them; the
 address box a pill with the lens and its hint in the muted colour, Go at its right end, ringed in the accent while it

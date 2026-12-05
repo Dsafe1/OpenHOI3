@@ -143,14 +143,26 @@ public sealed partial class CWikiWindow
 			ImGui.OpenPopup("ohp_picture_menu");
 		}
 		(int, int) chrome = PushChromeFor("ohp_picture_menu");
-		if (BeginChromePopup("ohp_picture_menu"))
+		try
 		{
-			(int, int) items = PushMenuItems();
-			DrawPictureShare();
-			Pop(items);
-			ImGui.EndPopup();
+			if (BeginChromePopup("ohp_picture_menu"))
+			{
+				(int, int) items = PushMenuItems();
+				try
+				{
+					DrawPictureShare();
+				}
+				finally
+				{
+					Pop(items);
+				}
+				ImGui.EndPopup();
+			}
 		}
-		Pop(chrome);
+		finally
+		{
+			Pop(chrome);
+		}
 	}
 
 	/// <summary>"Share ▸ as PNG" for the chart or the map offered.</summary>
