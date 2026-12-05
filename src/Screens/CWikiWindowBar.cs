@@ -27,9 +27,6 @@ public sealed partial class CWikiWindow
 {
 	// ---- The bar ------------------------------------------------------------------------------------------------------
 
-	/// <summary>The home button's glyph, the typeface's own house (U+2302): a word of no language; what it does on hover.</summary>
-	private const string HomeGlyph = "⌂";
-
 	/// <summary>Whether the bar's menu is to be opened on the next frame as if its button were pressed: <c>--wikitry=menu</c>.</summary>
 	private bool _menuWanted;
 
@@ -38,15 +35,16 @@ public sealed partial class CWikiWindow
 		CWikiWords w = _wiki.Words;
 		CWikiTab tab = Tab;
 		Export.Frame();
+		// Disabled where there is nowhere to go: the library fades the button and, through the style's alpha, the icon on it.
 		ImGui.BeginDisabled(tab.Back.Count == 0);
-		if (ImGui.Button("<##back"))
+		if (IconButton("back", EBarIcon.Back, null))
 		{
 			Step(forward: false);
 		}
 		ImGui.EndDisabled();
 		ImGui.SameLine();
 		ImGui.BeginDisabled(tab.Forward.Count == 0);
-		if (ImGui.Button(">##forward"))
+		if (IconButton("forward", EBarIcon.Forward, null))
 		{
 			Step(forward: true);
 		}
@@ -59,13 +57,9 @@ public sealed partial class CWikiWindow
 			tab.Want();
 		}
 		ImGui.SameLine();
-		if (ImGui.Button(HomeGlyph + "##home"))
+		if (IconButton("home", EBarIcon.Home, w.Text("WIKI_BAR_HOME", "Home")))
 		{
 			Navigate(CWiki.Home, remember: true);
-		}
-		if (ImGui.IsItemHovered())
-		{
-			Tooltip(w.Text("WIKI_BAR_HOME", "Home"));
 		}
 		ImGui.SameLine();
 		ImGuiStylePtr style = ImGui.GetStyle();
@@ -235,37 +229,75 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// A drawn icon of the bar's: the typeface has no glyph for a refresh, a menu or a lens, and its arrow (U+2192) is too
-	/// small to read on a button.
+	/// small to read on a button; back, forward and home are drawn too, so that the six read as one set - the typeface's
+	/// "&lt;", "&gt;" and house (U+2302) came out thin beside the others.
 	/// </summary>
 	private enum EBarIcon
 	{
+		Back,
+		Forward,
 		Refresh,
+		Home,
 		Go,
 		Menu,
 		Lens,
 	}
 
-	/// <summary>A square button of the bar's with an icon drawn on it, what it does on hover; answers a press.</summary>
-	private bool IconButton(string id, EBarIcon icon, string tip)
+	/// <summary>A square button of the bar's with an icon drawn on it, what it does on hover if anything; answers a press.</summary>
+	private bool IconButton(string id, EBarIcon icon, string? tip)
 	{
 		float side = ImGui.GetFrameHeight();
 		bool pressed = ImGui.Button("##" + id, new Vec2(side, side));
 		Vec2 min = ImGui.GetItemRectMin();
 		DrawBarIcon(icon, min + new Vec2(side / 2, side / 2), side, ImGui.GetColorU32(ImGuiCol.Text));
-		if (ImGui.IsItemHovered())
+		if (tip is not null && ImGui.IsItemHovered())
 		{
 			Tooltip(tip);
 		}
 		return pressed;
 	}
 
-	/// <summary>An icon drawn about a centre, for a button <paramref name="side"/> high: an open circle with its arrow, three bars, or a lens.</summary>
+	/// <summary>
+	/// An icon drawn about a centre, for a button <paramref name="side"/> high: a chevron, an open circle with its arrow, a
+	/// house, an arrow, three bars, or a lens.
+	/// </summary>
 	private static void DrawBarIcon(EBarIcon icon, Vec2 centre, float side, uint colour)
 	{
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		float stroke = Math.Max(1.4f, side * 0.075f);
 		switch (icon)
 		{
+			case EBarIcon.Back:
+			case EBarIcon.Forward:
+			{
+				// A chevron, its point the way it goes.
+				float half = side * 0.2f, reach = side * 0.1f * (icon == EBarIcon.Back ? -1 : 1);
+				draw.PathLineTo(centre + new Vec2(-reach, -half));
+				draw.PathLineTo(centre + new Vec2(reach, 0));
+				draw.PathLineTo(centre + new Vec2(-reach, half));
+				draw.PathStroke(colour, ImDrawFlags.None, stroke);
+				break;
+			}
+			case EBarIcon.Home:
+			{
+				// A roof wider than its walls, the walls and the floor, and a filled door.
+				float eaves = side * 0.25f, wall = side * 0.16f;
+				float apex = centre.Y - side * 0.25f, eave = centre.Y - side * 0.02f, floor = centre.Y + side * 0.22f;
+				// Where the walls meet the roof's slope.
+				float meet = apex + (eave - apex) * wall / eaves;
+				draw.PathLineTo(new Vec2(centre.X - eaves, eave));
+				draw.PathLineTo(new Vec2(centre.X, apex));
+				draw.PathLineTo(new Vec2(centre.X + eaves, eave));
+				draw.PathStroke(colour, ImDrawFlags.None, stroke);
+				draw.PathLineTo(new Vec2(centre.X - wall, meet));
+				draw.PathLineTo(new Vec2(centre.X - wall, floor));
+				draw.PathLineTo(new Vec2(centre.X + wall, floor));
+				draw.PathLineTo(new Vec2(centre.X + wall, meet));
+				draw.PathStroke(colour, ImDrawFlags.None, stroke);
+				float door = side * 0.05f;
+				draw.AddRectFilled(new Vec2(centre.X - door, floor - side * 0.13f), new Vec2(centre.X + door, floor), colour);
+				break;
+			}
 			case EBarIcon.Refresh:
 			{
 				// Clockwise, from just past the top round to it, the arrow at the top pointing on along the circle.

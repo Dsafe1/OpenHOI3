@@ -1866,9 +1866,9 @@ unit's last known place - where it was lost, else where the record last saw it m
 being its last fleet's. A list, a war, a politician have none.
 
 Drawn with Dear ImGui, as the mod window is, in its look and typeface (`CImGuiTypeface`, `CModWindows.ArmyGreen`): a
-bar - back (`<`), forward (`>`), Refresh (a drawn clockwise arrow), Home (`⌂`, U+2302, the main page), the
-address box with a drawn lens at its left, Go (a drawn right arrow; Enter does the same) and, at its right, the menu
-(`☰`, drawn as three bars) - over the tabs, the find bar and the page. Home, Go, Refresh and the menu say what they do
+bar - back and forward (drawn chevrons, faded where there is nowhere to go), Refresh (a drawn clockwise arrow), Home (a
+drawn house, the main page), the address box with a drawn lens at its left, Go (a drawn right arrow; Enter does the
+same) and, at its right, the menu (`☰`, drawn as three bars) - over the tabs, the find bar and the page. Home, Go, Refresh and the menu say what they do
 on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "Menu").
 
 **The menu** (`CWikiWindow.DrawMenu`, 5 December 2026), opening under its button with their right edges matching:
@@ -1880,11 +1880,12 @@ and laws as: Gallery | Table" until it was dropped the same day: government and 
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
 size and the two switches, and a Save menu.
 
-**The bar's glyphs.** The Wiki's fonts are Liberation Sans. It has ⌂ (U+2302), which was added to the letters the
-Wiki's atlas holds (`CImGuiTypeface.WikiLetters`), and the Home button is that letter. Its → (U+2192) is there but too
-small to read on a button, so Go's arrow is drawn; it has no ↻ or ⟳ (U+21BB, U+27F3), no ☰ (U+2630) and no lens
-(U+1F50D, U+2315), so Refresh, Go, the menu and the lens are drawn on the draw list (`CWikiWindow.DrawBarIcon`), the
-menu's bars on whole pixels. The revision header's ← and → (section 9) are the font's own and read well in running
+**The bar's glyphs.** The Wiki's fonts are Liberation Sans. Its → (U+2192) is there but too small to read on a
+button; it has no ↻ or ⟳ (U+21BB, U+27F3), no ☰ (U+2630) and no lens (U+1F50D, U+2315); and its `<`, `>` and ⌂ (U+2302)
+came out thin beside the rest. So all six buttons' icons and the lens are drawn on the draw list
+(`CWikiWindow.DrawBarIcon`), one stroke weight, size and colour for all, each button square and the frame's height,
+the menu's bars on whole pixels (5 December 2026; until then back, forward and Home were the font's letters, ⌂ added to
+the Wiki's atlas for it). The revision header's ← and → (section 9) are the font's own and read well in running
 text.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
