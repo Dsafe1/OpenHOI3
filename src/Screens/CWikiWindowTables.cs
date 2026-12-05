@@ -296,7 +296,7 @@ public sealed partial class CWikiWindow
 			_tableMenuOf = wanted;
 			ImGui.OpenPopup("ohp_table_menu");
 		}
-		(int, int) chrome = PushChrome();
+		(int, int) chrome = PushChromeFor("ohp_table_menu");
 		if (BeginChromePopup("ohp_table_menu"))
 		{
 			CWikiWords w = _wiki.Words;

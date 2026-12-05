@@ -67,7 +67,9 @@ public sealed partial class CWikiWindow
 			pill = Math.Max(160 + side, ImGui.GetContentRegionAvail().X - side - style.ItemSpacing.X);
 			DrawAddressPill(pill);
 			ImGui.SetNextItemWidth(pill - side);
-			PushColours((ImGuiCol.FrameBg, Clear), (ImGuiCol.FrameBgHovered, Clear), (ImGuiCol.FrameBgActive, Clear));
+			ImGui.PushStyleColor(ImGuiCol.FrameBg, Clear);
+			ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, Clear);
+			ImGui.PushStyleColor(ImGuiCol.FrameBgActive, Clear);
 		}
 		else
 		{

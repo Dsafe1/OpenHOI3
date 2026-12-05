@@ -582,7 +582,8 @@ public sealed partial class CWikiWindow
 			}
 			ImGui.EndChild();
 			// Over the page, so drawn after it; the names found in the bar's look, a page's preview in the page's.
-			chrome = PushChrome();
+			// The list's look pushed only while it is shown (DrawFound asks the same).
+			chrome = _found.Count > 0 && (_searching || _overFound) ? PushChrome() : (0, 0);
 			DrawFound();
 			Pop(chrome);
 			(int, int) previewLook = PushPage();
