@@ -72,9 +72,7 @@ public static class CWikiLeaderPage
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Leader, id.ToString()), name)
 		{
-			Kind = w.Text("WIKI_KIND_PERSON", "Military person · $SERVICE$", ("SERVICE", service)),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = name,
+			Kind = w.Text("WIKI_KIND_PERSON", "Military person · $SERVICE$", ("SERVICE", service)),			InfoboxTitle = name,
 			// The portrait the unit panel shows, a file named for the leader's picture; the window draws nothing where none is.
 			Picture = leader.Picture.Length > 0 ? Screens.CUnitPanelText.Portrait(leader) : null,
 		};

@@ -23,9 +23,7 @@ public static class CWikiNeutralsPage
 		CWikiWords w = r.Words;
 		var page = new CWikiPage(CWikiTopics.Address("neutrals"), Title(w))
 		{
-			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_TOPIC", "Article"),		};
 		CPlaythroughTable months = r.T("country_month");
 		// Each country that held land in a month counted: its first and last month's rows.
 		var span = new Dictionary<string, (int First, int Last)>(StringComparer.Ordinal);

@@ -59,9 +59,7 @@ public static class CWikiDayPage
 		bool today = day == last;
 		var page = new CWikiPage(AddressOf(day), w.Date(date))
 		{
-			Kind = w.Text("WIKI_KIND_DAY", "Day"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_DAY", "Day"),		};
 		// Its neighbours and its year, as an encyclopedia's date page has them under its title.
 		var near = new List<CWikiRun>();
 		if (day > first)

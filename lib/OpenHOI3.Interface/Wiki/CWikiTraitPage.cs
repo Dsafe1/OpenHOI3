@@ -65,9 +65,7 @@ public static class CWikiTraitPage
 
 		var page = new CWikiPage(Address(trait.Key), name)
 		{
-			Kind = w.Text("WIKI_KIND_TRAIT", "Trait of commanders"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = name,
+			Kind = w.Text("WIKI_KIND_TRAIT", "Trait of commanders"),			InfoboxTitle = name,
 		};
 		page.Hatnotes.Add(w.Runs("WIKI_TRAIT_HATNOTE", "For every trait, see $LINK$.", ("LINK", new List<CWikiRun> { new(CWikiTraitsPage.Title(w), CWikiTraitsPage.Address) })));
 

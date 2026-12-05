@@ -106,9 +106,7 @@ public static class CWikiUnitPage
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Unit, id.ToString()), name)
 		{
-			Kind = w.Text("WIKI_KIND_UNIT", "Military unit · $KIND$", ("KIND", kindName)),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = name,
+			Kind = w.Text("WIKI_KIND_UNIT", "Military unit · $KIND$", ("KIND", kindName)),			InfoboxTitle = name,
 			// Its counter's symbol, as the map draws it now: the sprite of its first brigade's, ship's or wing's type.
 			Picture = r.CounterTypeNow(id) is { Length: > 0 } counter ? "GFX_counter_" + counter : null,
 			PictureSymbol = true,

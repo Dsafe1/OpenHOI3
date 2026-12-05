@@ -149,9 +149,7 @@ public static class CWikiSiegePage
 		var pocketLink = new List<CWikiRun> { new(CWikiPocketPage.Name(r, row), new CWikiAddress(EWikiKind.Pocket, pocket.ToString(CultureInfo.InvariantCulture))) };
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Siege, pocket.ToString(CultureInfo.InvariantCulture)), title)
 		{
-			Kind = w.Text("WIKI_KIND_SIEGE", "Siege"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = title,
+			Kind = w.Text("WIKI_KIND_SIEGE", "Siege"),			InfoboxTitle = title,
 			MapProvince = s.Province,
 		};
 		page.Hatnotes.Add(w.Runs("WIKI_HATNOTE_SIEGE_POCKET", "For the encirclement as a whole, see the $POCKET$.", ("POCKET", pocketLink)));

@@ -109,9 +109,7 @@ public static class CWikiWarPage
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war))
 		{
-			Kind = w.Text("WIKI_KIND_WAR", "War"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = r.WarName(war),
+			Kind = w.Text("WIKI_KIND_WAR", "War"),			InfoboxTitle = r.WarName(war),
 		};
 		string dates = known
 			? (over ? w.Span(begun, warEnd) : w.OpenSpan(begun))

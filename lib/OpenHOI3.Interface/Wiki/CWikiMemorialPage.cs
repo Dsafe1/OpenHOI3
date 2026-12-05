@@ -28,9 +28,7 @@ public static class CWikiMemorialPage
 		var losses = fallen.OfCountry(tag);
 		var page = new CWikiPage(Address(tag), Title(r, tag))
 		{
-			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))), Country(r, tag)),
-			Flag = tag,
+			Kind = w.Text("WIKI_KIND_MEMORIAL", "Memorial"),			Flag = tag,
 		};
 		var name = CWikiWarPage.Named(r, tag, capital: true);
 		if (losses.Count == 0)

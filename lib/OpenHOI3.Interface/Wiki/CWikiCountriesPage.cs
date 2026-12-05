@@ -51,9 +51,7 @@ public static class CWikiCountriesPage
 		// A list page: its lead says the counts, so no infobox repeats them and the tables have the page's width.
 		var page = new CWikiPage(Address, Title(w))
 		{
-			Kind = w.Text("WIKI_KIND_LIST", "List"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_LIST", "List"),		};
 		bool Exists(CCountry c) => CCountryLists.OwnedCount(r.State, c.Tag) > 0;
 		var standing = countries.Where(Exists).ToList();
 		var fallen = countries.Where(c => !Exists(c)).ToList();

@@ -308,9 +308,18 @@ public sealed class CWiki
 	{
 		foreach (List<CWikiRun> note in page.Hatnotes)
 		{
-			page.From.Add(CWikiRun.Plain("\n"));
-			page.From.AddRange(note);
+			FoldNote(page, note);
 		}
+	}
+
+	/// <summary>A hatnote written into a page's <c>From</c> as a line of its own: after a line break only where a line stands before it.</summary>
+	private static void FoldNote(CWikiPage page, List<CWikiRun> note)
+	{
+		if (page.From.Count > 0)
+		{
+			page.From.Add(CWikiRun.Plain("\n"));
+		}
+		page.From.AddRange(note);
 	}
 
 	private CWikiCategories? _categories;
@@ -897,9 +906,7 @@ public sealed class CWiki
 		string typed = text.Trim();
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Search, typed), w.Text("WIKI_SEARCH_TITLE", "Search results"))
 		{
-			Kind = w.Text("WIKI_KIND_SEARCH", "Search"),
-			From = CWikiLinks.Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-		};
+			Kind = w.Text("WIKI_KIND_SEARCH", "Search"),		};
 		// A name several pages have exactly: the page that tells them apart, under the title, not among the results.
 		if (found.FirstOrDefault(f => f.Address.Kind == EWikiKind.Disambiguation) is { Name: not null } several)
 		{
@@ -1097,8 +1104,7 @@ public sealed class CWiki
 				now.Hatnotes.Insert(0, CWikiAsOf.NotKept(_words, state.Date));
 				if (NotesInBody)
 				{
-					now.From.Add(CWikiRun.Plain("\n"));
-					now.From.AddRange(now.Hatnotes[0]);
+					FoldNote(now, now.Hatnotes[0]);
 				}
 			}
 			return;

@@ -44,9 +44,7 @@ public static class CWikiComparePage
 		long fromHour = (long)fromDay * CGameState.HoursPerDay, toHour = (long)toDay * CGameState.HoursPerDay;
 		var page = new CWikiPage(self, w.Text("WIKI_COMPARE_TITLE", "$NAME$: Difference between revisions", ("NAME", name)))
 		{
-			Kind = w.Text("WIKI_KIND_COMPARE", "Page comparison"),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(today)))),
-		};
+			Kind = w.Text("WIKI_KIND_COMPARE", "Page comparison"),		};
 		var a = CWikiPageText.Lines(before, w);
 		var b = CWikiPageText.Lines(after, w);
 		var ops = Grouped(CWikiDiff.Lines(a.Select(x => x.Part + "\u0001" + x.Line).ToList(), b.Select(x => x.Part + "\u0001" + x.Line).ToList()), a, b);

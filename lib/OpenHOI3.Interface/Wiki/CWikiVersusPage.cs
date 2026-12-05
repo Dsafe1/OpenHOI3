@@ -62,10 +62,7 @@ public static class CWikiVersusPage
 		string a = CWikiRivals.Name(r, kind, one), b = CWikiRivals.Name(r, kind, other);
 		var page = new CWikiPage(Address(kind, one, other), Title(r, kind, one, other))
 		{
-			Kind = w.Text("WIKI_KIND_VERSUS", "List of battles"),
-			From = Join(Plain(w.Text("WIKI_LIST_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$ · ", ("DATE", w.Date(r.Today)))),
-				new List<CWikiRun> { new(CWikiRecordsPage.IndexTitle(w), CWikiRecordsPage.Address("")) }),
-		};
+			Kind = w.Text("WIKI_KIND_VERSUS", "List of battles"),		};
 		var A = CWikiRivals.Named(r, kind, one);
 		var B = CWikiRivals.Named(r, kind, other);
 		if (met.Count == 0)

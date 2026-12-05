@@ -133,9 +133,7 @@ public static class CWikiBattlePage
 		string kind = CWikiWarPage.KindName(w, first.Kind);
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Battle, battle.ToString()), r.BattleName(battle))
 		{
-			Kind = w.Text("WIKI_KIND_BATTLE", "Battle · $KIND$", ("KIND", kind)),
-			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
-			InfoboxTitle = r.BattleName(battle),
+			Kind = w.Text("WIKI_KIND_BATTLE", "Battle · $KIND$", ("KIND", kind)),			InfoboxTitle = r.BattleName(battle),
 			MapProvince = first.Province,
 			InfoboxMap = CWikiBattleMap.Scene(r, battle),
 		};
