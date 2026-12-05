@@ -137,7 +137,7 @@ public class WikiRankingTests
 	{
 		(CGameState state, CWiki wiki) = World();
 		CWikiPage neutrals = Page(state, wiki, "wiki://topic/neutrals");
-		Assert.StartsWith("Of the two countries that have held land and had a government in this playthrough, none have never been at war.", Says(neutrals.Lead));
+		Assert.StartsWith("Of the two countries that have held land and had a government since 1 January 1936, none have never been at war.", Says(neutrals.Lead));
 		Assert.DoesNotContain(neutrals.Sections, s => s.Heading == "Never at war");
 		CWikiBlock into = neutrals.Sections.Single(s => s.Heading == "Into the war").Blocks.Single(b => b.Table is not null);
 		Assert.Equal(new[] { "Germany", "Poland" }, into.Table!.Rows.Select(row => Says(row.Cells[0])));

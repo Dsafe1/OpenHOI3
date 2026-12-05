@@ -96,7 +96,7 @@ public static class CWikiMobilisationPage
 		}
 		if (rows.Count == 0)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_MOBILISATION_NONE", "No country has moved its economy beyond $LAW$ in this playthrough.", ("LAW", w.Game(group.Laws[0].Name)))));
+			page.Lead.AddRange(Plain(w.Text("WIKI_MOBILISATION_NONE_SINCE", "No country has moved its economy beyond $LAW$ since $START$.", ("LAW", w.Game(group.Laws[0].Name)), ("START", w.Date(r.Began)))));
 			return page;
 		}
 		// Order: by the day each reached the law the race is told by - the start first, never last - then by the steps before.
@@ -119,23 +119,23 @@ public static class CWikiMobilisationPage
 		{
 			var (tag, reached, war) = first[0];
 			long day = reached[mark]!.Value;
-			lead.AddRange(w.Runs("WIKI_MOBILISATION_FIRST", "$C$ was the first to reach it in this playthrough, on $DATE$$WAR$. ", ("C", Capitalised(Prose(r, tag))), ("DATE", Plain(w.Date(day))),
+			lead.AddRange(w.Runs("WIKI_MOBILISATION_FIRST", "$C$ was the first to reach it, on $DATE$$WAR$. ", ("C", Capitalised(Prose(r, tag))), ("DATE", Plain(w.Date(day))),
 				("WAR", Plain(Against(w, day, war, prose: true)))));
 			// Before its first war, at war, or never at war at all - three counts, not the last counted as the first. Where the
 			// day is not known for some, the whole is "at least".
 			int never = first.Count(x => x.War is null);
 			int beforeWar = first.Count(x => x.War is long wday && wday > x.Reached[mark]!.Value), afterWar = first.Count - beforeWar - never;
 			int unknown = rows.Count(x => x.Reached[mark] == long.MinValue);
-			string reachedIt = w.Counted(first.Count, "WIKI_N_COUNTRIES", "country", "countries");
+			string reachedIt = w.Counted(first.Count, "WIKI_N_COUNTRIES_HAVE", "country has", "countries have");
 			if (unknown > 0)
 			{
 				reachedIt = w.Text("WIKI_AT_LEAST", "at least $N$", ("N", reachedIt));
 			}
 			lead.AddRange(Plain(never > 0
-				? w.Text("WIKI_MOBILISATION_COUNT_NEVER", "Since the start $N$ reached it: $B$ before going to war, $A$ at war, and $P$ without having been at war in this playthrough.",
-					("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)), ("P", w.CountNone(never)))
-				: w.Text("WIKI_MOBILISATION_COUNT", "Since the start $N$ reached it, $B$ before going to war and $A$ at war.",
-					("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)))));
+				? w.Text("WIKI_MOBILISATION_COUNT_NEVER_SINCE", "Since $START$ $N$ reached it: $B$ before going to war, $A$ at war, and $P$ without ever having been at war.",
+					("START", w.Date(r.Began)), ("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)), ("P", w.CountNone(never)))
+				: w.Text("WIKI_MOBILISATION_COUNT_SINCE", "Since $START$ $N$ reached it, $B$ before going to war and $A$ at war.",
+					("START", w.Date(r.Began)), ("N", reachedIt), ("B", w.CountNone(beforeWar)), ("A", w.CountNone(afterWar)))));
 		}
 		page.Lead.AddRange(lead);
 

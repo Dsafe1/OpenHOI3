@@ -56,8 +56,8 @@ public static class CWikiCountriesPage
 		var standing = countries.Where(Exists).ToList();
 		var fallen = countries.Where(c => !Exists(c)).ToList();
 		page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRIES_LEAD", "The following are lists of countries based on their status as of $DATE$.", ("DATE", w.Date(r.Today)))));
-		page.Lead.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_COUNTRIES",
-			"Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle.")));
+		page.Lead.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_COUNTRIES_SINCE",
+			"Criteria for inclusion: a country has to have held land or fought in a battle since $START$.", ("START", w.Date(r.Began)))));
 
 		static List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
 		static List<CWikiRun> Figure(long value) => value == 0 ? Dash() : Plain(CWikiWords.Figure(value));

@@ -54,7 +54,7 @@ public static class CWikiStoriesPage
 		if (r.Stories.Unusual.Count > 0)
 		{
 			var section = new CWikiSection(w.Text("WIKI_STORIES_UNUSUAL", "Unusual articles"));
-			section.Text(Join(w.Runs("WIKI_STORIES_UNUSUAL_LINE", "$N$ set apart from every other battle of the playthrough by what is told of them: ",
+			section.Text(Join(w.Runs("WIKI_STORIES_UNUSUAL_LINE_SINCE", "$N$ set apart from every other battle fought since $START$ by what is told of them: ", ("START", Plain(w.Date(r.Began))),
 				("N", Plain(CWikiWords.Capital(w.Counted(r.Stories.Unusual.Count, "WIKI_N_BATTLES", "battle", "battles"))))), UnusualLink(w)));
 			page.Sections.Add(section);
 		}
@@ -131,7 +131,7 @@ public static class CWikiStoriesPage
 		var unusual = r.Stories.Unusual;
 		int of = unusual.Count > 0 ? unusual[0].Of : 0;
 		page.Lead.AddRange(unusual.Count == 0
-			? Plain(w.Text("WIKI_STORIES_UNUSUAL_NONE", "No battle of the playthrough is yet set apart from all the others by what is told of it."))
+			? Plain(w.Text("WIKI_STORIES_UNUSUAL_NONE_SINCE", "No battle fought since $START$ is yet set apart from all the others by what is told of it.", ("START", w.Date(r.Began))))
 			: w.Runs("WIKI_STORIES_UNUSUAL_LEAD", "Of the $OF$ land battles fought to their end, these are the only ones of their kind: no other battle shares the facts given beside each. The battles set apart by the most ordinary facts come first.",
 				("OF", Plain(CWikiWords.Figure(of)))));
 		if (unusual.Count > 0)

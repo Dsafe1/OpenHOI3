@@ -33,18 +33,18 @@ public static class CWikiOfficePage
 		bool startKnown = terms.Count > 0 && CWikiOffices.FirstKnown(r, country, terms[0]);
 		int people = terms.Select(t => t.Minister).Distinct().Count();
 
-		// "The post of Armament Minister of Germany has had four holders in this playthrough, three of them since the record began.
+		// "The post of Armament Minister of Germany has had four holders since 1 January 1936.
 		// Franz Seldte has held it since 3 May 1940."
 		var lead = new List<CWikiRun>();
 		if (terms.Count == 0)
 		{
-			lead.AddRange(w.Runs("WIKI_OFFICE_EMPTY", "The post of $TITLE$ has had no holder in this playthrough.", ("TITLE", Bold(title))));
+			lead.AddRange(w.Runs("WIKI_OFFICE_EMPTY_SINCE", "The post of $TITLE$ has had no holder since $START$.", ("TITLE", Bold(title)), ("START", Plain(w.Date(r.Began)))));
 		}
 		else
 		{
 			lead.AddRange(people == 1
-				? w.Runs("WIKI_OFFICE_ONE", "The post of $TITLE$ has had one holder in this playthrough. ", ("TITLE", Bold(title)))
-				: w.Runs("WIKI_OFFICE_MANY", "The post of $TITLE$ has had $N$ in this playthrough$TERMS$. ", ("TITLE", Bold(title)),
+				? w.Runs("WIKI_OFFICE_ONE_SINCE", "The post of $TITLE$ has had one holder since $START$. ", ("TITLE", Bold(title)), ("START", Plain(w.Date(r.Began))))
+				: w.Runs("WIKI_OFFICE_MANY_SINCE", "The post of $TITLE$ has had $N$ since $START$$TERMS$. ", ("TITLE", Bold(title)), ("START", Plain(w.Date(r.Began))),
 					("N", Plain(w.Counted(people, "WIKI_N_HOLDERS", "holder", "holders"))),
 					("TERMS", Plain(terms.Count > people ? w.Text("WIKI_OFFICE_TERMS", ", over $N$", ("N", w.Counted(terms.Count, "WIKI_N_TERMS", "term", "terms"))) : ""))));
 			CWikiTerm last = terms[^1];

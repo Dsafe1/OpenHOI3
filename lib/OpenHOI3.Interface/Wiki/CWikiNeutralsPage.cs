@@ -62,9 +62,10 @@ public static class CWikiNeutralsPage
 
 		// The lead: how many have kept out of every war, and the last at peace.
 		var lead = new List<CWikiRun>();
-		lead.AddRange(Plain(w.Text(unranked.Count == 0 ? "WIKI_NEUTRALS_LEAD" : "WIKI_NEUTRALS_LEAD_GOVERNED", unranked.Count == 0
-				? "Of the $N$ that have held land in this playthrough, $P$ never been at war. "
-				: "Of the $N$ that have held land and had a government in this playthrough, $P$ never been at war. ",
+		lead.AddRange(Plain(w.Text(unranked.Count == 0 ? "WIKI_NEUTRALS_LEAD_SINCE" : "WIKI_NEUTRALS_LEAD_GOVERNED_SINCE", unranked.Count == 0
+				? "Of the $N$ that have held land since $START$, $P$ never been at war. "
+				: "Of the $N$ that have held land and had a government since $START$, $P$ never been at war. ",
+			("START", w.Date(r.Began)),
 			("N", w.Counted(span.Count, "WIKI_N_COUNTRIES", "country", "countries")),
 			("P", peace.Count == 1 ? w.Text("WIKI_NEUTRALS_ONE_HAS", "one has") : w.Text("WIKI_NEUTRALS_N_HAVE", "$N$ have", ("N", w.CountNone(peace.Count)))))));
 		if (standing.Count == 1)

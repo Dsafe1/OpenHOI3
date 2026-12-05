@@ -33,12 +33,12 @@ public static class CWikiMemorialPage
 		var name = CWikiWarPage.Named(r, tag, capital: true);
 		if (losses.Count == 0)
 		{
-			page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_NONE", "$COUNTRY$ has lost no division, air wing or ship in the playthrough.", ("COUNTRY", name)));
+			page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_NONE_SINCE", "$COUNTRY$ has lost no division, air wing or ship since $START$.", ("COUNTRY", name), ("START", Plain(w.Date(r.Began)))));
 			AddLeft(r, page, tag);
 			return page;
 		}
-		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_LEAD", "The roll of honour of $COUNTRY$ lists every division, air wing and ship it has lost in the playthrough, war by war, in the order they fell: $COUNTS$. ",
-			("COUNTRY", Plain(CWikiWarPage.NameText(r, tag))), ("COUNTS", Plain(fallen.Counts(losses)))));
+		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_LEAD_SINCE", "The roll of honour of $COUNTRY$ lists every division, air wing and ship it has lost since $START$, war by war, in the order they fell: $COUNTS$. ",
+			("COUNTRY", Plain(CWikiWarPage.NameText(r, tag))), ("START", Plain(w.Date(r.Began))), ("COUNTS", Plain(fallen.Counts(losses)))));
 		page.Lead.AddRange(w.Runs("WIKI_MEMORIAL_FIRST_LAST", losses.Count == 1 ? "It was lost on $FIRST$." : "The first was lost on $FIRST$, the latest on $LAST$.",
 			("FIRST", Plain(w.Date(losses[0].Hour))), ("LAST", Plain(w.Date(losses[^1].Hour)))));
 
@@ -87,8 +87,11 @@ public static class CWikiMemorialPage
 			table.Rows.Add((new List<List<CWikiRun>> { Leader(r, left[row, CWikiRecord.C(left, "leader")]), Plain(w.ShortDate(left.Hours[row])) }, false));
 		}
 		var section = new CWikiSection(w.Text("WIKI_MEMORIAL_LEFT", "Commanders who left service"));
-		section.Text(Plain(w.Text("WIKI_MEMORIAL_LEFT_SAYS", "$N$ of $COUNTRY$ left service in the playthrough, as the record tells it.",
-			("N", CWikiWords.Capital(w.Counted(rows.Count, "WIKI_N_COMMANDERS", "commander", "commanders"))), ("COUNTRY", CWikiWarPage.NameText(r, tag)))));
+		section.Text(Plain(rows.Count == 1
+			? w.Text("WIKI_MEMORIAL_LEFT_SAYS_ONE", "One commander of $COUNTRY$ has left service since $START$, as the record tells it.",
+				("COUNTRY", CWikiWarPage.NameText(r, tag)), ("START", w.Date(r.Began)))
+			: w.Text("WIKI_MEMORIAL_LEFT_SAYS_SINCE", "$N$ of $COUNTRY$ have left service since $START$, as the record tells it.",
+				("N", CWikiWords.Capital(w.Counted(rows.Count, "WIKI_N_COMMANDERS", "commander", "commanders"))), ("COUNTRY", CWikiWarPage.NameText(r, tag)), ("START", w.Date(r.Began)))));
 		section.Blocks.Add(new CWikiBlock { Table = table });
 		page.Sections.Add(section);
 	}

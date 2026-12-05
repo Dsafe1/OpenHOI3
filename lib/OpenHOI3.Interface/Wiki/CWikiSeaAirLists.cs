@@ -121,7 +121,7 @@ public static class CWikiSeaAirLists
 		var lost = AtSea(r);
 		if (lost.Count == 0)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_LOST_AT_SEA_NONE", "No division has been lost at sea in the playthrough.")));
+			page.Lead.AddRange(Plain(w.Text("WIKI_LOST_AT_SEA_NONE_SINCE", "No division has been lost at sea since $START$.", ("START", w.Date(r.Began)))));
 			return;
 		}
 		var countries = lost.GroupBy(l => l.Owner).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).ToList();

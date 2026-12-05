@@ -67,7 +67,7 @@ public static class CWikiVersusPage
 		var B = CWikiRivals.Named(r, kind, other);
 		if (met.Count == 0)
 		{
-			page.Lead.AddRange(Capitalised(w.Runs("WIKI_VERSUS_NONE", "$A$ and $B$ have not met in battle in this playthrough.", ("A", A), ("B", B))));
+			page.Lead.AddRange(Capitalised(w.Runs("WIKI_VERSUS_NONE_SINCE", "$A$ and $B$ have not met in battle since $START$.", ("A", A), ("B", B), ("START", Plain(w.Date(r.Began))))));
 			return page;
 		}
 		int won = met.Count(x => x.Result > 0), lost = met.Count(x => x.Result < 0), open = met.Count(x => !x.Over && x.Result == 0);

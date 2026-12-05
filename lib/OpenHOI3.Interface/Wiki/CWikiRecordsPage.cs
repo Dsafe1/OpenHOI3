@@ -239,7 +239,7 @@ public static class CWikiRecordsPage
 		page.Sections.Add(years);
 
 		// The whole playthrough's leaders, each career's whole as its page counts it.
-		var careers = new CWikiSection(w.Text("WIKI_RECORDS_CAREERS", "Over the playthrough"));
+		var careers = new CWikiSection(w.Text("WIKI_RECORDS_CAREERS_SINCE", "Since $START$", ("START", w.Date(r.Began))));
 		var leaders = book.Leaders().Select(id => (Id: id, Whole: book.Whole(book.LeaderBouts(id), leader: true, men: true))).ToList();
 		Board(r, careers, 'L', w.Text("WIKI_RECORDS_LEADERS_WON", "Commanders: most battles won"),
 			leaders.Select(l => (l.Id.ToString(CultureInfo.InvariantCulture), (long)l.Whole.Won, l.Whole.Battles)).ToList(), w.Text("WIKI_COL_WON", "Won"));
@@ -321,13 +321,13 @@ public static class CWikiRecordsPage
 		page.Hatnotes.Add(w.Runs("WIKI_RECORDS_COUNTRY_HATNOTE", "For the country, see $C$.", ("C", CWikiLinks.Country(r, tag))));
 		if (bouts.Count == 0)
 		{
-			page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_NONE", "has fought no battle in this playthrough.")))));
+			page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_NONE_SINCE", "has fought no battle since $START$.", ("START", w.Date(r.Began)))))));
 			return page;
 		}
 		CWikiCareerYear whole = Whole(bouts);
-		page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_LEAD",
-			"has fought $N$ in this playthrough, winning $W$ and losing $L$. Its records are those of the battles it stood in a camp of, a battle of coalitions counted for each country in it.",
-			("N", w.Counted(bouts.Count, "WIKI_N_BATTLES", "battle", "battles")), ("W", w.CountNone(whole.Won)), ("L", w.CountNone(whole.Lost)))))));
+		page.Lead.AddRange(Capitalised(Join(Prose(r, tag), Plain(" " + w.Text("WIKI_RECORDS_COUNTRY_LEAD_SINCE",
+			"has fought $N$ since $START$, winning $W$ and losing $L$. Its records are those of the battles it stood in a camp of, a battle of coalitions counted for each country in it.",
+			("N", w.Counted(bouts.Count, "WIKI_N_BATTLES", "battle", "battles")), ("START", w.Date(r.Began)), ("W", w.CountNone(whole.Won)), ("L", w.CountNone(whole.Lost)))))));
 
 		// Year by year, the year's most of any country in bold.
 		var table = new CWikiTable { Fit = true };

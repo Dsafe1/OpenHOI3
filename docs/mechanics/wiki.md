@@ -243,9 +243,20 @@ page as it is named now - under a lead that counts them ("Seven pages match “b
 
 ## 4. The pages
 
-Each: an infobox (right), its kind and title, a lead, sections that tell, and **Statistics**, a chapter at the end. A
+Each: an infobox (right), its title, a lead, sections that tell, and **Statistics**, a chapter at the end. A
 list page - the countries', the mods' index, a search's results, a category, a list article, a year - has no infobox,
 its lead saying the counts one would repeat, and its tables have the page's width (`CWikiPage.HasInfobox`).
+
+**No kind over the title** (2026-12-05). A page's kind ("Country", "Battle · land", "Special page", "Your notes") is
+not drawn over its title, in the window, the editor or a page saved as HTML: the tab row and the title say what the page
+is. `CWikiPage.Kind` is kept for the page's card, its preview on hover and SaveCheck's print.
+
+**"Since" the record's first day** (2026-12-05). Where a sentence counts over time - an office's holders, a commander's
+battles, a country's losses, the bloodiest battle, the longest siege - it says "since" the record's first day
+(`CWikiRecord.Began`, written as the Wiki writes dates): "The post of Head of State of the United States has had three
+holders since 1 January 1936." Each such sentence has a `_SINCE` key with a `$START$` placeholder; the old keys are no
+longer read. "This playthrough" stays where it names the game rather than a span of time ("a country of this
+playthrough", "The encyclopedia of your playthrough", "the second day of the playthrough").
 
 **A chronicle begun at a load** (2026-12-04). "The start" on every page is the record's first day (`CWikiRecord.Began`,
 `AtStart`), which for a new game is the game's. A record begun at a load - the rule to collect statistics turned on for
@@ -477,7 +488,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   stand under "Countries and lists", not a "Great powers" over nothing. The mods' pages are a box under them (section 6.2).
 - **Countries** ("List of countries", found by that title as a list; until 2026-12-05 "Countries of the
   playthrough"): the lead "The following are lists of countries based on their status as of 1 January 1942." and a
-  "[?]", "Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle."
+  "[?]", "Criteria for inclusion: a country has to have held land or fought in a battle since 1 January 1936."
   Every country that holds land now or that the record saw annexed or at war - each of which held land - and, from
   2026-12-05, any in a camp of a battle of any kind though it never held land (on the vanilla 1942 save, one: the
   Partisans, `REB`, in six battles), in two sortable tables, 25 rows shown before the rest: "Standing (73)", by
@@ -1147,7 +1158,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   whatever it says), the battles that earn it and the hours each wants ("Land battles (710 hours)", or "No"), the
   commanders who have it now (a link to its category) and how often it was earned in play. The lead: "Desert Fox is a
   trait of army commanders. A commander earns it in land battles. One commander has it now, and it has been earned once
-  in this playthrough." - "No battle earns it: commanders have it as their history gives it." for one
+  since 1 January 1936." - "No battle earns it: commanders have it as their history gives it." for one
   `common/gainable_traits.txt` does not name. **Effects**, a bullet each, in the words of the trait's tooltip in the
   window a leader is chosen in (`CLeaderWindowTooltips`, `leaders.md` section 13) without its colours - "Attack bonus in
   terrain Desert +10%" - the two kinds the game writes as a bare figure, paradrop mission and terrain defence,
@@ -1159,7 +1170,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   reads it (a yes, whatever follows, but under the enhanced fix) - and a note of how the hours count (`leaders.md`,
   section 11). **Commanders with it**, from the game now: a sortable table of the commander, his country, his service
   (only where they are of more than one), rank, skill and the day he earned it (only where one did in the record), the
-  most skilled first, then the highest ranked; 15 rows shown. **Earned in this playthrough**, a timeline under each
+  most skilled first, then the highest ranked; 15 rows shown. **Earned since 1 January 1936**, a timeline under each
   year from `leader_trait` - his country and his name - which holds every trait a commander gained after the record
   began: in play only a battle gives one (`CTraitGain`).
 - **Traits** (`wiki://traits`, "Traits of commanders"; no infobox; `CWikiTraitsPage`): every trait of
@@ -1862,7 +1873,7 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   | `giant-killers` | Capital ships sunk by smaller ships | the ship sunk of a type its unit file marks `capital = yes`, the ship `ship_sunk.by` names of a naval type it does not - the game's own class, a mod's by its files. Counted by the pair of types: "the only ship of its type the record has seen sunk by a ship of the type Submarine" |
   | `afloat` | Ships hit and never sunk | hit in twenty battles or more (`ship_hit`, a battle once), on no row of `ship_sunk`; open while it serves. A record from before 4 December 2026 has no hits, and no story |
   | `capitals` | Capitals that changed hands | a province that was a country's capital in the record (`capital_moved`, `CWikiCapitals.Ever`, and today's) - in a record that kept no capitals, today's or the first declared in play - its control passing four times or more; its changes in a timeline; "once the capital of" where it is its country's no longer as of the record read |
-  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege of the playthrough that has ended", and its title is "Longest siege ended in the playthrough" while one still going has lasted as long |
+  | `sieges` | The longest siege | of the sieges of section 4.1 (`CWikiSiegePage.Sieges`: a place of victory points held inside a pocket thirty days or more - the same sieges as "List of the longest sieges"; not the battles section 2 names "Siege of"), the longest ended, with the siege whose record it took and, where three or more held it, each holder, and a link to the list; a siege still going is a developing story. Its hook says "longer than any other siege that has ended since 1 January 1936", its title "Longest siege since 1 January 1936", and "Longest siege to have ended since 1 January 1936" while one still going has lasted as long |
   | `sweeps` | Commanders who beat one opponent every time | four meetings or more as the record book counts two commanders' meetings (`CWikiRivals.Opponents` - the Rivals of a commander's Trivia chapter and `wiki://versus/leader-…`, so the counts agree), one's camp winning all; told on no commander's page, its section linking the versus page |
   | `pockets` | Encirclements holding | an encirclement not ended, not one whose place is a siege still going (told as the siege): its divisions as it formed and its days, beside the longest of those ended; no page of its own - the pocket's page tells it |
 
@@ -2321,7 +2332,7 @@ it is a change to the library's own code; `up` and `down` were added to the clic
 - **Save page (HTML)** writes the page shown as one web page that holds everything it shows (`CWikiHtml`, in the
   interface library, tested in `WikiHtmlTests`), to be opened in any browser, sent, or printed from it to PDF. It looks
   as an encyclopedia's article does - on white, a serif title and section headings over a rule - and holds, in order:
-  the page's kind, its title with its flag, the line under it (with the hatnotes the page holds there), the infobox
+  its title with its flag, the line under it (with the hatnotes the page holds there), the infobox
   floating on the right (its flag, its picture - a counter's symbol cut from its frame as the window cuts it - its bands,
   labels and values, its two sides), the lead, the contents (open, each line leading to its heading; only where the
   window shows one), the sections, the statistics' chapter and its sections, the categories in a box at the foot, and a
@@ -3714,13 +3725,13 @@ on again (`PlaythroughRuleTests`).
   notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small
   amber mark beside "Talk", which tells on hover when they were last written. A search's results, a redirect, a
   disambiguation page and the pages of notes themselves have no talk. The talk page is titled "Talk:" and the page's
-  title, "Your notes" above it, and under it "Your own notes on *page*, kept in this save; not part of the Wiki's record.
+  title, and under it "Your own notes on *page*, kept in this save; not part of the Wiki's record.
   Last written on *day*." A page with no notes says "You have written nothing here yet."
 - **Articles.** The menu's **New article** asks for a name and opens the new article, empty, its box ready to type in.
   `wiki://note/` and the name, which may hold spaces (`%20` in an address typed is read as one) but no slash, nor end in
   @ and a date (`Diary@1940-05-10`, which an address reads as a past day), at most 80 letters, one name to an article
   case aside. An article's address typed in another case than its name, or a talk page's typed with a day, still keeps
-  its box open to type in. Its page is the name, "Your notes" above it, "Your own article, written
+  its box open to type in. Its page is the name, with "Your own article, written
   by you and kept in this save; not part of the Wiki's record." under it, then the text. **Rename** asks for the new
   name and moves the tab to it; **Delete** asks again, then goes to the main page. A link to an article's old name opens
   no page: nothing is left behind it.
@@ -3890,7 +3901,7 @@ nothing of the install's but what the Wiki's own pages draw.
 
 **What is shown, and how.** The page a note makes is a `CWikiPage` like any other - its infobox floats at the right, its
 sections have their headings and contents, its tables, lists, maps and charts are drawn by the same code - so a page of
-the player's looks like one of the Wiki's, its kind ("Your notes") over its title and the line under it saying it is the
+the player's looks like one of the Wiki's, the line under its title saying it is the
 player's own. An empty article says "This article is empty." A page made from notes as of a day is not kept: a note's
 address with a day is the note as it stands, under the hatnote of a kind not kept.
 
