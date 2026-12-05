@@ -7,10 +7,10 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A country's trivia (<c>docs/mechanics/wiki.md</c>, section 4, *The record book*): its rivals and allies in battle
-/// (<see cref="CWikiRivals"/>), and its records - a link to its page in the record book, and its black and finest days:
-/// the day it lost the most provinces, divisions and ships, and the day it took the most provinces and sank the most
-/// ships, each from the record's hourly rows.
+/// A country's trivia (<c>docs/mechanics/wiki.md</c>, section 4, *The record book*): one bulleted list with no subheading -
+/// its rivals and allies in battle (<see cref="CWikiRivals.Sentences"/>), and its black and finest days: the day it lost
+/// the most provinces, divisions and ships, and the day it took the most provinces and sank the most ships, each from the
+/// record's hourly rows - under a link to its page in the record book.
 /// </summary>
 public static class CWikiCountryTrivia
 {
@@ -20,10 +20,41 @@ public static class CWikiCountryTrivia
 	/// <summary>Why a division is counted as destroyed: no retreat, shattered, cut off, or lost with what carried it.</summary>
 	public static bool Destroyed(EUnitRemoval reason) => reason is EUnitRemoval.NoRetreat or EUnitRemoval.Shattered or EUnitRemoval.CutOff or EUnitRemoval.PassengerLost;
 
+	/// <summary>
+	/// The country's trivia: one list under the chapter's heading, with no subheading - a sentence an item: its nemesis, its
+	/// closest comrade, its black days and its finest - under a link to its page in the record book, the rules behind
+	/// them behind the list's "[?]". The link alone where it has no sentence to tell; nothing where it has neither.
+	/// </summary>
 	public static void Add(CWikiRecord r, CWikiPage page, string tag)
 	{
-		CWikiRivals.Add(r, page, 'C', tag);
-		AddDays(r, page, tag);
+		var list = new CWikiList();
+		List<List<CWikiRun>> rivals = CWikiRivals.Sentences(r, 'C', tag);
+		list.Items.AddRange(rivals);
+		int days = list.Items.Count;
+		AddDays(r, list, tag);
+		var section = new CWikiSection("");
+		if (r.Book.CountryBouts(tag).Count > 0)
+		{
+			section.Text(Join(new List<CWikiRun> { new(r.Words.Text("WIKI_MAIN_ARTICLE", "Main article: "), Muted: true) },
+				new List<CWikiRun> { new(CWikiRecordsPage.CountryTitle(r, tag), CWikiRecordsPage.Address(tag)) }));
+		}
+		if (list.Items.Count == 0)
+		{
+			CWikiTrivia.Add(page, section);
+			return;
+		}
+		var hints = new List<string>();
+		if (rivals.Count > 0)
+		{
+			hints.Add(CWikiRivals.Note(r.Words, 'C'));
+		}
+		if (list.Items.Count > days)
+		{
+			hints.Add(r.Words.Text("WIKI_NOTE_DAYS",
+				"A day of the game's calendar. Provinces: those whose control passed between it and a country it was at war with in that hour. Divisions: those destroyed - beaten with no retreat, shattered, cut off, or lost with what carried them. Ships: warships of its fleets, not a convoy's; sunk by its forces, where the unit that sank one was its in that hour. A day must count two or more; a tie goes to the first."));
+		}
+		section.Blocks.Add(new CWikiBlock { List = list, Hint = string.Join("\n\n", hints) });
+		CWikiTrivia.Add(page, section);
 	}
 
 	/// <summary>The country a unit belonged to at an hour: the last the record told it passing to by then, else the one it was made for.</summary>
@@ -68,7 +99,8 @@ public static class CWikiCountryTrivia
 		}
 	}
 
-	private static void AddDays(CWikiRecord r, CWikiPage page, string tag)
+	/// <summary>Its black and finest days, a sentence an item of <paramref name="list"/>.</summary>
+	private static void AddDays(CWikiRecord r, CWikiList list, string tag)
 	{
 		CWikiWords w = r.Words;
 		int code = r.Record.Texts.Find(tag);
@@ -137,56 +169,33 @@ public static class CWikiCountryTrivia
 
 		string Date(long day) => w.Date(day * OpenHOI3.Sim.CGameState.HoursPerDay);
 		List<CWikiRun> Tied(int tied) => tied > 1 ? Plain(w.Text("WIKI_DAY_TIED", ", the first of $N$ days with as many", ("N", w.Count(tied)))) : new();
-		var black = new List<CWikiRun>();
 		if (provincesLost.Most() is { Count: >= DayTold } pl)
 		{
-			black.AddRange(w.Runs("WIKI_BLACK_DAY_LAND", "Its blackest day on land was $DATE$$TIED$, when it lost $N$ to $WHO$. ",
+			list.Items.Add(w.Runs("WIKI_BLACK_DAY_LAND", "Its blackest day on land was $DATE$$TIED$, when it lost $N$ to $WHO$.",
 				("DATE", Plain(Date(pl.Day))), ("TIED", Tied(pl.Tied)), ("N", Plain(w.Counted(pl.Count, "WIKI_N_PROVINCES", "province", "provinces"))),
 				("WHO", List(w, pl.Others.Select(o => Prose(r, o))))));
 		}
 		if (divisionsLost.Most() is { Count: >= DayTold } dl)
 		{
-			black.AddRange(w.Runs("WIKI_BLACK_DAY_ARMY", "Its army's worst day was $DATE$$TIED$, when $N$ were destroyed. ",
+			list.Items.Add(w.Runs("WIKI_BLACK_DAY_ARMY", "Its army's worst day was $DATE$$TIED$, when $N$ were destroyed.",
 				("DATE", Plain(Date(dl.Day))), ("TIED", Tied(dl.Tied)), ("N", Plain(w.Counted(dl.Count, "WIKI_N_DIVISIONS", "division", "divisions")))));
 		}
 		if (shipsLost.Most() is { Count: >= DayTold } sl)
 		{
-			black.AddRange(w.Runs("WIKI_BLACK_DAY_SEA", "At sea, its worst day was $DATE$$TIED$, when it lost $N$. ",
+			list.Items.Add(w.Runs("WIKI_BLACK_DAY_SEA", "At sea, its worst day was $DATE$$TIED$, when it lost $N$.",
 				("DATE", Plain(Date(sl.Day))), ("TIED", Tied(sl.Tied)), ("N", Plain(w.Counted(sl.Count, "WIKI_N_SHIPS", "ship", "ships")))));
 		}
-		var finest = new List<CWikiRun>();
 		if (provincesTaken.Most() is { Count: >= DayTold } pt)
 		{
-			finest.AddRange(w.Runs("WIKI_FINEST_DAY_LAND", "Its finest day on land was $DATE$$TIED$, when it took $N$ from $WHO$. ",
+			list.Items.Add(w.Runs("WIKI_FINEST_DAY_LAND", "Its finest day on land was $DATE$$TIED$, when it took $N$ from $WHO$.",
 				("DATE", Plain(Date(pt.Day))), ("TIED", Tied(pt.Tied)), ("N", Plain(w.Counted(pt.Count, "WIKI_N_PROVINCES", "province", "provinces"))),
 				("WHO", List(w, pt.Others.Select(o => Prose(r, o))))));
 		}
 		if (shipsSunk.Most() is { Count: >= DayTold } ss)
 		{
-			finest.AddRange(w.Runs("WIKI_FINEST_DAY_SEA", "At sea, its finest day was $DATE$$TIED$, when its forces sank $N$ $ADJ$ ships. ",
+			list.Items.Add(w.Runs("WIKI_FINEST_DAY_SEA", "At sea, its finest day was $DATE$$TIED$, when its forces sank $N$ $ADJ$ ships.",
 				("DATE", Plain(Date(ss.Day))), ("TIED", Tied(ss.Tied)), ("N", Plain(w.Count(ss.Count))),
 				("ADJ", List(w, ss.Others.Select(o => Plain(r.Adjective(o)))))));
 		}
-
-		var section = new CWikiSection(w.Text("WIKI_TRIVIA_RECORDS", "Records"));
-		if (r.Book.CountryBouts(tag).Count > 0)
-		{
-			section.Text(Join(new List<CWikiRun> { new(w.Text("WIKI_MAIN_ARTICLE", "Main article: "), Muted: true) },
-				new List<CWikiRun> { new(CWikiRecordsPage.CountryTitle(r, tag), CWikiRecordsPage.Address(tag)) }));
-		}
-		if (black.Count > 0)
-		{
-			section.Text(black);
-		}
-		if (finest.Count > 0)
-		{
-			section.Text(finest);
-		}
-		if (black.Count + finest.Count > 0)
-		{
-			section.Explain(w.Text("WIKI_NOTE_DAYS",
-				"A day of the game's calendar. Provinces: those whose control passed between it and a country it was at war with in that hour. Divisions: those destroyed - beaten with no retreat, shattered, cut off, or lost with what carried them. Ships: warships of its fleets, not a convoy's; sunk by its forces, where the unit that sank one was its in that hour. A day must count two or more; a tie goes to the first."));
-		}
-		CWikiTrivia.Add(page, section);
 	}
 }

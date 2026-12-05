@@ -127,58 +127,15 @@ public static class CWikiRivals
 			return;
 		}
 		var section = new CWikiSection(w.Text("WIKI_TRIVIA_RIVALS", "Rivals"));
-		var subject = Named(r, kind, id);
 		var opponents = Opponents(book, kind, id);
 		var told = new List<CWikiRun>();
-
-		// The nemesis: the most defeats at one enemy's hands, ties named together.
-		int most = opponents.Count == 0 ? 0 : opponents.Max(o => o.Lost);
-		var nemeses = opponents.Where(o => o.Lost == most).ToList();
-		if (most >= Told && nemeses.Count <= TieNamed)
+		foreach (List<CWikiRun> sentence in Sentences(r, kind, id, opponents))
 		{
-			(string key, string english) = (kind, nemeses.Count == 1) switch
-			{
-				('L', true) => ("WIKI_NEMESIS_COMMANDER", "The enemy commander who beat $NAME$ most often was"),
-				('L', false) => ("WIKI_NEMESIS_COMMANDERS", "The enemy commanders who beat $NAME$ most often were"),
-				('U', true) => ("WIKI_NEMESIS_UNIT", "The enemy unit that beat $NAME$ most often was"),
-				('U', false) => ("WIKI_NEMESIS_UNITS", "The enemy units that beat $NAME$ most often were"),
-				(_, true) => ("WIKI_NEMESIS_COUNTRY", "The enemy that beat $NAME$ most often was"),
-				_ => ("WIKI_NEMESIS_COUNTRIES", "The enemies that beat $NAME$ most often were"),
-			};
-			told.AddRange(w.Runs(key, english, ("NAME", subject)));
-			told.Add(CWikiRun.Plain(" "));
-			if (nemeses.Count == 1)
-			{
-				CWikiRival o = nemeses[0];
-				// Every meeting lost reads as such, not "in two of their two meetings".
-				(string oneKey, string oneEnglish) = o.Lost != o.Met || o.Met < 2 ? ("WIKI_NEMESIS_ONE", "$WHO$, in $LOST$ of their $MET$.")
-					: o.Met == 2 ? ("WIKI_NEMESIS_ONE_BOTH", "$WHO$, in both of their $MET$.") : ("WIKI_NEMESIS_ONE_ALL", "$WHO$, in every one of their $MET$.");
-				told.AddRange(w.Runs(oneKey, oneEnglish, ("WHO", Named(r, kind, o.Id)),
-					("LOST", Plain(w.Count(o.Lost))), ("MET", Versus(r, kind, id, o.Id, w.Counted(o.Met, kind == 'C' ? "WIKI_N_BATTLES" : "WIKI_N_MEETINGS",
-						kind == 'C' ? "battle" : "meeting", kind == 'C' ? "battles" : "meetings")))));
-			}
-			else
-			{
-				told.AddRange(w.Runs("WIKI_NEMESIS_TIED", "$WHO$, $N$ each.", ("WHO", List(w, nemeses.Select(o => Named(r, kind, o.Id)))),
-					("N", Plain(w.Times(most)))));
-			}
-		}
-
-		// The comrades: the most battles in one camp with another, ties named together.
-		var comrades = Comrades(book, kind, id);
-		int together = comrades.Count == 0 ? 0 : comrades.Max(c => c.Met);
-		var closest = comrades.Where(c => c.Met == together).ToList();
-		if (together >= Told && closest.Count <= TieNamed)
-		{
-			var beside = Capitalised(w.Runs(closest.Count == 1 ? "WIKI_COMRADE_ONE" : "WIKI_COMRADES",
-				closest.Count == 1 ? "$NAME$ fought most often beside $WHO$, in $N$." : "$NAME$ fought most often beside $WHO$, in $N$ each.",
-				("NAME", subject), ("WHO", List(w, closest.Select(c => Named(r, kind, c.Id)))),
-				("N", Plain(w.Counted(together, "WIKI_N_BATTLES", "battle", "battles")))));
 			if (told.Count > 0)
 			{
 				told.Add(CWikiRun.Plain(" "));
 			}
-			told.AddRange(beside);
+			told.AddRange(sentence);
 		}
 		if (told.Count > 0)
 		{
@@ -215,14 +172,80 @@ public static class CWikiRivals
 		{
 			return;
 		}
-		section.Explain(kind switch
-		{
-			'L' => w.Text("WIKI_NOTE_RIVALS_LEADER", "Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there; won and lost are the battle's results for this commander's side. A battle of many commanders counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
-			'U' => w.Text("WIKI_NOTE_RIVALS_UNIT", "Two units met where both fought in one battle in opposing camps; won and lost are the battle's results for this unit's side. A battle of many units counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
-			_ => w.Text("WIKI_NOTE_RIVALS_COUNTRY", "Two countries met where they stood in opposing camps of one battle; a battle of coalitions counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
-		});
+		section.Explain(Note(w, kind));
 		CWikiTrivia.Add(page, section);
 	}
+
+	/// <summary>
+	/// The rivals' sentences, each whole: the enemy that beat the subject most often, and whom it fought beside most - none
+	/// where it has neither to tell.
+	/// </summary>
+	public static List<List<CWikiRun>> Sentences(CWikiRecord r, char kind, string id) =>
+		Bouts(r.Book, kind, id).Count == 0 ? new() : Sentences(r, kind, id, Opponents(r.Book, kind, id));
+
+	private static List<List<CWikiRun>> Sentences(CWikiRecord r, char kind, string id, List<CWikiRival> opponents)
+	{
+		CWikiWords w = r.Words;
+		CWikiRecordBook book = r.Book;
+		var sentences = new List<List<CWikiRun>>();
+		var subject = Named(r, kind, id);
+
+		// The nemesis: the most defeats at one enemy's hands, ties named together.
+		int most = opponents.Count == 0 ? 0 : opponents.Max(o => o.Lost);
+		var nemeses = opponents.Where(o => o.Lost == most).ToList();
+		if (most >= Told && nemeses.Count <= TieNamed)
+		{
+			(string key, string english) = (kind, nemeses.Count == 1) switch
+			{
+				('L', true) => ("WIKI_NEMESIS_COMMANDER", "The enemy commander who beat $NAME$ most often was"),
+				('L', false) => ("WIKI_NEMESIS_COMMANDERS", "The enemy commanders who beat $NAME$ most often were"),
+				('U', true) => ("WIKI_NEMESIS_UNIT", "The enemy unit that beat $NAME$ most often was"),
+				('U', false) => ("WIKI_NEMESIS_UNITS", "The enemy units that beat $NAME$ most often were"),
+				(_, true) => ("WIKI_NEMESIS_COUNTRY", "The enemy that beat $NAME$ most often was"),
+				_ => ("WIKI_NEMESIS_COUNTRIES", "The enemies that beat $NAME$ most often were"),
+			};
+			var nemesis = w.Runs(key, english, ("NAME", subject));
+			nemesis.Add(CWikiRun.Plain(" "));
+			if (nemeses.Count == 1)
+			{
+				CWikiRival o = nemeses[0];
+				// Every meeting lost reads as such, not "in two of their two meetings".
+				(string oneKey, string oneEnglish) = o.Lost != o.Met || o.Met < 2 ? ("WIKI_NEMESIS_ONE", "$WHO$, in $LOST$ of their $MET$.")
+					: o.Met == 2 ? ("WIKI_NEMESIS_ONE_BOTH", "$WHO$, in both of their $MET$.") : ("WIKI_NEMESIS_ONE_ALL", "$WHO$, in every one of their $MET$.");
+				nemesis.AddRange(w.Runs(oneKey, oneEnglish, ("WHO", Named(r, kind, o.Id)),
+					("LOST", Plain(w.Count(o.Lost))), ("MET", Versus(r, kind, id, o.Id, w.Counted(o.Met, kind == 'C' ? "WIKI_N_BATTLES" : "WIKI_N_MEETINGS",
+						kind == 'C' ? "battle" : "meeting", kind == 'C' ? "battles" : "meetings")))));
+			}
+			else
+			{
+				nemesis.AddRange(w.Runs("WIKI_NEMESIS_TIED", "$WHO$, $N$ each.", ("WHO", List(w, nemeses.Select(o => Named(r, kind, o.Id)))),
+					("N", Plain(w.Times(most)))));
+			}
+			sentences.Add(nemesis);
+		}
+
+		// The comrades: the most battles in one camp with another, ties named together.
+		var comrades = Comrades(book, kind, id);
+		int together = comrades.Count == 0 ? 0 : comrades.Max(c => c.Met);
+		var closest = comrades.Where(c => c.Met == together).ToList();
+		if (together >= Told && closest.Count <= TieNamed)
+		{
+			var beside = Capitalised(w.Runs(closest.Count == 1 ? "WIKI_COMRADE_ONE" : "WIKI_COMRADES",
+				closest.Count == 1 ? "$NAME$ fought most often beside $WHO$, in $N$." : "$NAME$ fought most often beside $WHO$, in $N$ each.",
+				("NAME", subject), ("WHO", List(w, closest.Select(c => Named(r, kind, c.Id)))),
+				("N", Plain(w.Counted(together, "WIKI_N_BATTLES", "battle", "battles")))));
+			sentences.Add(beside);
+		}
+		return sentences;
+	}
+
+	/// <summary>The rule behind the rivals' figures, for a commander, a unit or a country.</summary>
+	public static string Note(CWikiWords w, char kind) => kind switch
+	{
+		'L' => w.Text("WIKI_NOTE_RIVALS_LEADER", "Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there; won and lost are the battle's results for this commander's side. A battle of many commanders counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
+		'U' => w.Text("WIKI_NOTE_RIVALS_UNIT", "Two units met where both fought in one battle in opposing camps; won and lost are the battle's results for this unit's side. A battle of many units counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
+		_ => w.Text("WIKI_NOTE_RIVALS_COUNTRY", "Two countries met where they stood in opposing camps of one battle; a battle of coalitions counts for each pair, and fighting beside one another is counted the same way in one camp. Ties are named together."),
+	};
 
 	/// <summary>Words that lead to the list of two subjects' battles.</summary>
 	public static List<CWikiRun> Versus(CWikiRecord r, char kind, string one, string other, string text) =>

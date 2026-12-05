@@ -259,7 +259,11 @@ public sealed class CWikiHtml
 			foreach (CWikiSection section in page.Trivia)
 			{
 				trivium++;
-				_out.Append("<h3 id=\"v").Append(trivium).Append("\">").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h3>\n");
+				// A section of trivia with no heading - a country's list - stands under the chapter's own.
+				if (section.Heading.Length > 0)
+				{
+					_out.Append("<h3 id=\"v").Append(trivium).Append("\">").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h3>\n");
+				}
 				_linked.Clear();
 				Blocks(section.Blocks, box: false);
 			}
@@ -325,13 +329,19 @@ public sealed class CWikiHtml
 		{
 			string chapter = (page.Sections.Count + (page.Statistics.Count > 0 ? 2 : 1)).ToString(CultureInfo.InvariantCulture);
 			ContentsLine(chapter, "trivia", CWikiTrivia.Heading(_words));
-			_out.Append("\n<ul>\n");
-			for (int i = 0; i < page.Trivia.Count; i++)
+			// Its sections with a heading, numbered among themselves; none of them, no list under the chapter's line.
+			var headed = Enumerable.Range(0, page.Trivia.Count).Where(i => page.Trivia[i].Heading.Length > 0).ToList();
+			if (headed.Count > 0)
 			{
-				ContentsLine($"{chapter}.{i + 1}", "v" + (i + 1), page.Trivia[i].Heading);
-				_out.Append("</li>\n");
+				_out.Append("\n<ul>\n");
+				for (int n = 0; n < headed.Count; n++)
+				{
+					ContentsLine($"{chapter}.{n + 1}", "v" + (headed[n] + 1), page.Trivia[headed[n]].Heading);
+					_out.Append("</li>\n");
+				}
+				_out.Append("</ul>");
 			}
-			_out.Append("</ul></li>\n");
+			_out.Append("</li>\n");
 		}
 		_out.Append("</ul></nav>\n");
 	}

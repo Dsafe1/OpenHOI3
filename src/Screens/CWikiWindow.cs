@@ -905,9 +905,16 @@ public sealed partial class CWikiWindow : Node
 				{
 					int chapter = page.Sections.Count + (page.Statistics.Count > 0 ? 2 : 1);
 					Entry(chapter.ToString(), CWikiTrivia.Heading(w), 0);
+					// A section of trivia with no heading - a country's list - has no line, its place among the headings kept.
+					int numbered = 0;
 					for (int i = 0; i < page.Trivia.Count; i++)
 					{
-						Entry($"{chapter}.{i + 1}", page.Trivia[i].Heading, 16 * Em);
+						if (page.Trivia[i].Heading.Length == 0)
+						{
+							heading++;
+							continue;
+						}
+						Entry($"{chapter}.{++numbered}", page.Trivia[i].Heading, 16 * Em);
 					}
 				}
 			}
