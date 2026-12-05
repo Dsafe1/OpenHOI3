@@ -2516,7 +2516,10 @@ in `WikiCommandsTests`; until 5 December 2026 any dot after the last separator c
 page's HTML, the window's picture two frames on, a card or a chart painted - and written when the dialog answers, which
 is taken on the frame's thread at the next frame (`CWikiExport.TakeAnswers`; the system may answer on another): the
 bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said - a card is then
-not put on the clipboard either, its copy following its save. Where the system has no such dialog
+not put on the clipboard either, its copy following its save. **One dialog at a time**: a saving asked for while one is
+open - Share pressed twice, a command while a dialog stands - asks nothing and saves nothing, and the bar says to answer
+the open one (`WIKI_SAVE_DIALOG_OPEN`); a dialog shown and unanswered for ten minutes is taken as lost and holds nothing
+back, for a system dialog that fails after it was shown may never answer. Where the system has no such dialog
 (`DisplayServer.Feature.NativeDialogFile` missing), or it cannot be shown, the file goes straight to `openhoi_wiki/`
 under the name offered, as before the dialog; the bar says "Saved <path>" either way. The video's own dialog hides its
 File box where the save dialog asks, and its Save (then "Save…") checks the plan, then asks; a film is still never

@@ -32,12 +32,13 @@ public sealed class CWikiExport
 	/// <summary>
 	/// Where to save, asked of the system's own save dialog: titled <paramref name="title"/>, opening in the folder chosen
 	/// last, else <c>openhoi_wiki</c>, offering <paramref name="stem"/> with the first type's extension and listing
-	/// <paramref name="types"/>. Chosen, <paramref name="write"/> is given the path - its own extension kept, else the type's
-	/// picked in the list (<see cref="CWikiFileType.Chosen"/>) - on the frame's thread; cancelled, nothing is written and
-	/// nothing said. Where the system has no such dialog, or it cannot be shown, the file goes straight into
-	/// <c>openhoi_wiki</c> under the name offered, as before there was one - unless <paramref name="dialogOnly"/>, for a
-	/// saving a mod's page asked for (a URL command it handed the Wiki), which is never written without the player choosing
-	/// where: then nothing is written and the bar says why.
+	/// <paramref name="types"/>. Chosen, <paramref name="write"/> is given the path - its extension kept where it is a listed
+	/// one, else the type's picked in the list put after it (<see cref="CWikiFileType.Chosen"/>) - on the frame's thread;
+	/// cancelled, nothing is written and nothing said. One dialog at a time: asked again while one is open, nothing is asked
+	/// and the bar says to answer the open one (<see cref="_asking"/>). Where the system has no such dialog, or it cannot be
+	/// shown, the file goes straight into <c>openhoi_wiki</c> under the name offered, as before there was one - unless
+	/// <paramref name="dialogOnly"/>, for a saving a mod's page asked for (a URL command it handed the Wiki), which is never
+	/// written without the player choosing where: then nothing is written and the bar says why.
 	/// </summary>
 	public void AskWhere(string title, string stem, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write,
 		bool dialogOnly = false)
@@ -45,6 +46,13 @@ public sealed class CWikiExport
 		if (dialogOnly && !HasDialog)
 		{
 			ModRefused();
+			return;
+		}
+		ulong now = Time.GetTicksMsec();
+		if (HasDialog && _asking is { } since && now - since < AskingLostMs)
+		{
+			GD.Print("Wiki: not saved, a save dialog is open already");
+			_say(_words.Text("WIKI_SAVE_DIALOG_OPEN", "Not saved: a save dialog is open already - answer it first."));
 			return;
 		}
 		string folder;
@@ -80,7 +88,11 @@ public sealed class CWikiExport
 		Callable answered = Callable.From((bool chosen, string[] paths, int picked) =>
 			_answers.Enqueue(() => Answered(chosen, paths, picked, types, write)));
 		Error shown = DisplayServer.FileDialogShow(title, start, offered, false, DisplayServer.FileDialogMode.SaveFile, filters, answered);
-		if (shown != Error.Ok)
+		if (shown == Error.Ok)
+		{
+			_asking = now;
+		}
+		else
 		{
 			if (dialogOnly)
 			{
@@ -92,6 +104,20 @@ public sealed class CWikiExport
 			write(Path.Combine(folder, offered));
 		}
 	}
+
+	/// <summary>
+	/// When the save dialog open now was shown (<see cref="Time.GetTicksMsec"/>), null while none is: a second is not asked
+	/// for over it - two dialogs, each holding its own bytes, would leave the player to guess which saving each was. Taken
+	/// off when its answer is acted on.
+	/// </summary>
+	private ulong? _asking;
+
+	/// <summary>
+	/// How long a dialog shown and never answered holds the next back: ten minutes. A system's dialog that fails after it
+	/// was shown may never answer at all (a desktop portal with no file chooser behind it), and the Wiki's savings would
+	/// otherwise stay shut for the program's run.
+	/// </summary>
+	private const ulong AskingLostMs = 600_000;
 
 	/// <summary>Whether the system has a save dialog of its own to ask where a file goes.</summary>
 	public static bool HasDialog => DisplayServer.HasFeature(DisplayServer.Feature.NativeDialogFile);
@@ -117,6 +143,7 @@ public sealed class CWikiExport
 
 	private void Answered(bool chosen, string[] paths, int picked, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write)
 	{
+		_asking = null;
 		if (!chosen || paths.Length == 0 || paths[0].Length == 0)
 		{
 			GD.Print("Wiki: not saved, the save dialog was cancelled");
