@@ -2629,12 +2629,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   their tests and by `scripttext` on BlackICE; **nothing of them has been looked at on screen**, the columns of
   the battle tooltip and the leader window's skill column - whether `3 (5)` fits it - first. **Left of BiceLib's**:
   what the mod leaves off - the trait's command limit, the screen penalty, rank-specific traits.
-- **The fix `sea_terrain_combat` is built and not reviewed in play** (2026-12-05, `enhanced.md`, *What is built*;
-  `mechanics/navalcombat.md`, section 3). It is on in BlackICE, whose every ship file has the figures: **its balance
-  at sea moves and nobody has looked at it** - a destroyer attacking in an arctic sea at -40%, a torpedo boat at -50%.
-  Tried by its test and the savegame tool's `seabattle` on BlackICE's working copy; no battle was watched in the
-  client, where the ship's tooltip should now show a Terrain line. A defending ship's `defence` figure is on its
-  attack, there being nothing else for it to be on until ships are given a defence (`enhanced.md`, *Sea*).
+- **The fixes `sea_terrain_combat` and `sea_defence_counts` are built and not reviewed in play** (2026-12-05,
+  `enhanced.md`, *What is built*; `mechanics/navalcombat.md`, sections 3 and 5). Both are on in BlackICE, whose every
+  ship file has the sea's figures and whose `sea_defence` was never tuned to count - a destroyer's is 110 against a
+  battleship's 31: **its balance at sea moves and nobody has looked at it**, convoy raids with it
+  (`savecheck.md`, `seabattle` and `raid`, has what the trials gave). `OPENHOI_SEA_CHANCE_TO_AVOID_HIT` is the mod's
+  to set. Tried by their tests and the two trials on BlackICE's working copy; no battle was watched in the client,
+  where a ship's tooltip should now show a Terrain line.
 - **The enhanced worklist's fourth batch: four fixes built and not reviewed in play** (2026-11-27, `enhanced.md`,
   *What is built*), each its own commit: `amphibious_defence`, `southern_seasons`, `air_defence_counts` - with a
   define of ours, `OPENHOI_AIR_CHANCE_TO_AVOID_HIT` - and `map_text_by_time`. **BlackICE goes without the two that

@@ -299,18 +299,34 @@ country's fleet, the AI's, may sail for home before it is found**: "Nothing was 
 line saying where each fleet now is and how many submarines the first holds - as with France's strongest fleet
 attacking in BlackICE, Germany's back in the Helgoland Bight, and Japan's, which is twenty submarines.
 
-- 2026-12-05, the fix `sea_terrain_combat`: Germany against the United Kingdom on Their Finest Hour, seed 7, is line
-  for line what main's build gives. On BlackICE's working copy with `sea=arctic_sea` (the White Sea), the German
-  ships have `Terrain` -0.350 (light cruiser), -0.400 (destroyer) and -0.500 (torpedo boat) and the British
-  destroyers 0.200, the unit files' figures; with `without=sea_terrain_combat` none has it. The battle: both break
-  off after 45 hours with the fix, Germany gives way after 39 without.
+- 2026-12-05, the fixes `sea_terrain_combat` and `sea_defence_counts`: Germany against the United Kingdom on Their
+  Finest Hour, seed 7, is line for line what main's build gives. On BlackICE's working copy with `sea=arctic_sea`
+  (the White Sea), every ship has `Terrain` by its unit file, attack and defence, on either side - a light cruiser
+  -0.350/-0.150, a destroyer -0.400/0.200, a torpedo boat -0.500/0.250 - and with `without=sea_terrain_combat`
+  none has it. **What the two do to that battle**, Germany's 15 ships of 2201.7 strength against the United Kingdom's
+  49 destroyers of 6247.5, the mean of seeds 1 to 5:
+
+  | | hours | Germany loses | ships sunk | the United Kingdom loses | ships sunk |
+  | --- | --- | --- | --- | --- | --- |
+  | neither fix | 42.6 | 1823.7 (83%) | 9.4 | 2773.1 (44%) | 14.2 |
+  | `sea_terrain_combat` alone | 48.0 | 1330.7 (60%) | 4.0 | 2313.5 (37%) | 8.2 |
+  | `sea_defence_counts` alone | 42.2 | 974.2 (44%) | 2.6 | 1435.2 (23%) | 4.0 |
+  | both | 45.4 | 678.7 (31%) | 0.2 | 1052.7 (17%) | 1.2 |
+
+  So with both, a battle of small ships in an arctic sea costs each side under two fifths of what it did and sinks
+  next to nothing: BlackICE's destroyer has a `sea_defence` of 110, meets nearly every shot, and is then missed 88
+  times in a hundred where it was missed 70. The mod's `OPENHOI_SEA_CHANCE_TO_AVOID_HIT` and its ships'
+  `sea_defence` are what to tune. `raid` on BlackICE, Germany against the United Kingdom, 30 days, seed 7, sank
+  nothing with the fix or without - the raiding fleet is caught and beaten either way - so it says nothing of
+  convoys; on Their Finest Hour with `enhanced` it sank 7 transports with the fix and 5 without, one seed each.
 - The same day the trial ended in an unhandled exception two runs in three with the United Kingdom against France:
   two countries' unit AI passes, run side by side, each counting the controlled provinces anew. The count is now
   made before the passes (`CUnitAiPass.RunHourly`); six runs then ended alike.
 
 ## `raid`
 
-`OpenHOI3.SaveCheck raid <install> [raider] [victim] [days] [seed] [air | patrol]` is the trial of a
+`OpenHOI3.SaveCheck raid <install> [raider] [victim] [days] [seed] [air | patrol] [enhanced] [without=FIX ...]`
+(the two rules switches since 2026-12-05, as `headless` has them) is the trial of a
 fleet's missions: two countries are put at war, the first one's fleet with the most
 `convoy_attack` is sent to raid the water the most of the other's convoys go through, and
 each sinking is told - Germany against the United Kingdom for thirty days with no tags

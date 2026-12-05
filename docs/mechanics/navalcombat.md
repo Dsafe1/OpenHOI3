@@ -198,13 +198,16 @@ nothing. In the original's order:
   ship's unit file (`arctic_sea = { attack = -0.25 defence = -0.1 }`) or in a technology's
   block for a ship type - do nothing in a fight, whatever a mod writes. The block's `movement`
   does reach a fleet's speed (`movement.md`). **An enhanced game's fix `sea_terrain_combat`**
-  (2026-12-05) asks it as the land does (`landcombat.md`, section 4): for each ship, the
-  terrain's own figure and the ship's own for that terrain, its technologies in it - their
-  `attack` where the ship's side is the attacking one, their `defence` where it is the
-  defending - noted as the terrain's on attack and defence alike where it is not nothing,
-  after the lack of supplies and before the weather, which is where the land has it. As only a
-  ship's attack is read, **a defending ship's `defence` figure is on its attack**: there is
-  nothing else at sea for it to be on (*ours*, the original having no rule).
+  (2026-12-05) asks it: for each ship, the terrain's own figures and the ship's own for that
+  terrain, its technologies in them - the two `attack`s on the ship's attack and the two
+  `defence`s on its defence, **whichever side of the battle the ship is on** (the user's word:
+  "The modifiers should not depend on who is attacking and who is defending"; a land battle
+  takes one or the other by the side, `landcombat.md`, section 4) - noted as the terrain's
+  where either is not nothing, after the lack of supplies and before the weather, which is
+  where the land has it. *Ours*, the original having no rule. A ship's defence is read by
+  nothing in the original's fight, so **the `defence` half counts only with the fix
+  `sea_defence_counts`** (section 5), as does every other thing the table puts on a ship's
+  defence - the poor screens first.
 
 **The leaders** (`leaders.md`, section 10), in the original's places in that order:
 
@@ -297,6 +300,33 @@ generator**; a side has no stream of its own at sea.
 original's fight (`reversing/findings/FINDINGS-airdefence.md`); `hull` is what protects a ship,
 as a plain divisor, and every shot is avoided at the one flat chance. A crowded fleet is hit
 harder: its penalty widens both of the dice thrown against it.
+
+**An enhanced game's fix `sea_defence_counts`** (2026-12-05, the user's choice of four ways to
+make a sea terrain's `defence` protect a ship: "4 would be the best since it also activates
+the sea_defence stat"). A ship meets shots with its defence as a unit does on land and, under
+`air_defence_counts`, a wing in the air (`aircombat.md`, section 8):
+
+    defence = sea_defence x what the hour makes of the ship's defence
+              whole shots an hour, and the rest a chance in a hundred of one more
+    a shot the target can still meet:  roll(100) < OPENHOI_SEA_CHANCE_TO_AVOID_HIT, 99 at most  -> a miss
+    any other shot:                    the flat chance, as above
+
+- The shots a ship has met are counted over one side's hour of shooting, whoever fired them,
+  and begin again at the next: a ship shot at by many is met only by its first shots.
+- `OPENHOI_SEA_CHANCE_TO_AVOID_HIT` is a define of ours in the section `military`; where a mod
+  gives none it is the land's `BASE_CHANCE_TO_AVOID_HIT` (70 in Their Finest Hour against the
+  flat 48; 88 against 70 in BlackICE).
+- **It draws nothing more**: the chance of one more shot met is judged by the roll the
+  original makes for each shot and reads nowhere, and the avoiding is the one roll there was.
+  A shot avoided draws less than one that lands, its dice not thrown, so the rolls after it
+  fall otherwise than without the fix.
+- What the hour makes of a ship's defence is everything section 3 puts on it - the poor
+  screens, experience, mission efficiency, dissent, lack of supplies, the leader, the
+  difficulty, and under `sea_terrain_combat` the sea's `defence` - none of which the original
+  reads. A ship with no `sea_defence` is shot at as before.
+- A raid's battle with a convoy is fought by the same shots, so a convoy's transports and
+  escorts meet the raider's with theirs.
+- `surface_defence` stays read by nothing: it is a wing's figure.
 
 In the base game a hit takes `1 / hull` organisation and between 0.12 and 1.2 over the hull in
 strength - ten times that one time in ten - of a ship with a hundred strength and thirty-odd

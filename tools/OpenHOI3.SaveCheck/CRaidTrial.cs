@@ -19,7 +19,8 @@ using OpenHOI3.Sim.Units;
 /// <summary>
 /// Sends an install's own raiders at an install's own convoys and says how it went:
 ///
-///   OpenHOI3.SaveCheck raid &lt;install folder&gt; [raider tag] [victim tag] [days] [seed] [air]
+///   OpenHOI3.SaveCheck raid &lt;install folder&gt; [raider tag] [victim tag] [days] [seed] [air | patrol]
+///       [enhanced] [without=FIX ...]
 ///
 /// It is a trial and not a check: no savegame at hand has a convoy raid in it. The two
 /// countries are put at war if they are not; the raider's fleet with the most
@@ -31,7 +32,8 @@ using OpenHOI3.Sim.Units;
 /// the convoys as a raider does and shadows the foreign fleets it sights, each fleet it takes up told as it happens
 /// with its <c>PATROLTRACK</c>. Every message the raids raise is counted by its type, and the first of each
 /// written as the log would. With no tags it is Germany against the United Kingdom, for
-/// thirty days. See <c>docs/mechanics/navalmissions.md</c>, sections 8 and 13.
+/// thirty days. <c>enhanced</c> and <c>without=</c> change the rules it is played by (<c>CToolRules</c>). See
+/// <c>docs/mechanics/navalmissions.md</c>, sections 8 and 13.
 /// </summary>
 public static class CRaidTrial
 {
@@ -39,11 +41,14 @@ public static class CRaidTrial
 	{
 		bool fromTheAir = args.Any(arg => arg.Equals("air", StringComparison.OrdinalIgnoreCase));
 		bool patrol = args.Any(arg => arg.Equals("patrol", StringComparison.OrdinalIgnoreCase));
+		// enhanced and without=NAME: the raids made by other rules than the folders' (CToolRules).
+		string[] rules = args.Where(arg => arg == CToolRules.EnhancedSwitch
+			|| arg.StartsWith(CToolRules.WithoutSwitch, StringComparison.Ordinal)).ToArray();
 		args = args.Where(arg => !arg.Equals("air", StringComparison.OrdinalIgnoreCase)
-			&& !arg.Equals("patrol", StringComparison.OrdinalIgnoreCase)).ToArray();
+			&& !arg.Equals("patrol", StringComparison.OrdinalIgnoreCase) && !rules.Contains(arg)).ToArray();
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck raid <install folder> [raider tag] [victim tag] [days] [seed] [air | patrol]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck raid <install folder> [raider tag] [victim tag] [days] [seed] [air | patrol] [enhanced] [without=FIX ...]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -52,6 +57,7 @@ public static class CRaidTrial
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add);
+		CToolRules.Apply(state, rules);
 		CMessageTypes messageTypes = CMessageTypes.Load(directories);
 		var simulation = new CSimulation(state);
 

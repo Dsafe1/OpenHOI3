@@ -74,6 +74,7 @@ public static class CFixes
 		(EFix.SealiftLiftable, "sealift_liftable"),
 		(EFix.NoRebelIndependence, "no_rebel_independence"),
 		(EFix.SeaTerrainCombat, "sea_terrain_combat"),
+		(EFix.SeaDefenceCounts, "sea_defence_counts"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

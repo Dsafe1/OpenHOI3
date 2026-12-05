@@ -23,6 +23,16 @@ public static class CNavalFire
 	public const string OrganisationDamage = "NAVAL_COMBAT_ORG_DAMAGE_MODIFIER";
 	public const string AvoidChance = "CHANCE_TO_AVOID_HIT_AT_NO_DEF";
 
+	/// <summary>A ship's own figure of defence against ships, which the original loads, shows and never uses.</summary>
+	public const string SeaDefence = "sea_defence";
+
+	/// <summary>
+	/// An enhanced game's define, in the section <c>military</c>: the chance in a hundred that a shot a ship can still
+	/// meet with its defence is avoided, under the fix <c>sea_defence_counts</c>. Where a mod gives none it is the land
+	/// battle's <c>BASE_CHANCE_TO_AVOID_HIT</c>.
+	/// </summary>
+	public const string DefendedAvoidChance = "OPENHOI_SEA_CHANCE_TO_AVOID_HIT";
+
 	/// <summary>How many times a crowded enemy's penalty goes onto each of the two dice.</summary>
 	private const long OrganisationDiceForPenalty = 5000;
 	private const long StrengthDiceForPenalty = 3000;
@@ -53,6 +63,12 @@ public static class CNavalFire
 		Creep(state, side);
 		long theirPenalty = CNavalBattle.StackingPenalty(state, other);
 		long ourSpeed = AverageSpeed(side);
+		// An enhanced game's fix sea_defence_counts: a ship meets as many of the hour's shots as its defence is whole, as a
+		// unit does on land, each of those avoided at the better chance. The shots it has met are counted here and kept
+		// nowhere: this side fires once an hour.
+		System.Collections.Generic.Dictionary<CSubUnit, long>? met = state.Rules.Has(Rules.EFix.SeaDefenceCounts)
+			? new System.Collections.Generic.Dictionary<CSubUnit, long>()
+			: null;
 
 		foreach (CUnit fleet in side.Units)
 		{
@@ -68,7 +84,7 @@ public static class CNavalFire
 					target = CNavalTargets.Pick(state, combat, side, other, ship);
 					if (target is not null)
 					{
-						Fire(state, combat, side, fleet, ship, target, theirPenalty);
+						Fire(state, combat, side, fleet, ship, target, theirPenalty, met);
 					}
 				}
 				Move(state, fleet, ship, target is not null, ourSpeed, other);
@@ -113,11 +129,28 @@ public static class CNavalFire
 		return ships > 0 ? speed * CFixedPoint.Scale / ships : speed;
 	}
 
-	/// <summary>One ship's shots of the hour at the target it picked.</summary>
+	/// <summary>
+	/// Whether a ship can still meet a shot with its defence this hour, and the shot spent where it can: its
+	/// <c>sea_defence</c> by what the hour made of its defence (<see cref="CDefendedShots.Meets"/>).
+	/// </summary>
+	public static bool Meets(CSubUnit target, System.Collections.Generic.Dictionary<CSubUnit, long> met, int spare)
+	{
+		return CDefendedShots.Meets(target, target.Stats[SeaDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale, met, spare);
+	}
+
+	/// <summary>
+	/// One ship's shots of the hour at the target it picked. <paramref name="met"/> is what each ship of the other side
+	/// has met of this side's shots so far, under the fix <c>sea_defence_counts</c>, and null without it.
+	/// </summary>
 	private static void Fire(CGameState state, CCombat combat, CCombatSide side, CUnit fleet, CSubUnit ship,
-		CSubUnit target, long theirPenalty)
+		CSubUnit target, long theirPenalty, System.Collections.Generic.Dictionary<CSubUnit, long>? met)
 	{
 		CDefines defines = state.Defines;
+		string military = CManpower.MilitarySection;
+		long better = met is null
+			? 0
+			: Math.Min(defines[military, defines.Has(military, DefendedAvoidChance) ? DefendedAvoidChance : CLandFire.ChanceToAvoid].Raw,
+				MostAvoidChance);
 		long attack = ship.Stats[SeaAttack].Raw;
 		// A raider shoots at a convoy with what it has for convoys.
 		if (combat.IsConvoyBattle && side.IsAttacker)
@@ -146,9 +179,11 @@ public static class CNavalFire
 				OrganisationDiceForPenalty, theirPenalty);
 			int strengthDie = Die(state, defines[CManpower.MilitarySection, StrengthDice].Raw,
 				StrengthDiceForPenalty, theirPenalty);
-			state.Random.Next();                           // a draw the original makes and does not read
+			int spare = state.Random.Next();               // a draw the original makes and does not read - but the fix, for the defence's part
 
-			long avoid = Math.Min(defines[CManpower.MilitarySection, AvoidChance].Raw, MostAvoidChance);
+			long avoid = met is not null && Meets(target, met, spare)
+				? better
+				: Math.Min(defines[CManpower.MilitarySection, AvoidChance].Raw, MostAvoidChance);
 			if (state.Random.Next(100) < avoid / CFixedPoint.Scale)
 			{
 				continue;

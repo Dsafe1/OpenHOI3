@@ -141,19 +141,7 @@ public static class CAirFire
 	/// </summary>
 	public static bool Meets(CSubUnit target, Dictionary<CSubUnit, long> met, int spare)
 	{
-		long defence = target.Stats[AirDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale;
-		long slots = defence / CFixedPoint.Scale;
-		if ((spare & int.MaxValue) % 100 < defence % CFixedPoint.Scale * 100 / CFixedPoint.Scale)
-		{
-			slots++;
-		}
-		long used = met.TryGetValue(target, out long before) ? before : 0;
-		if (slots <= used)
-		{
-			return false;
-		}
-		met[target] = used + 1;
-		return true;
+		return CDefendedShots.Meets(target, target.Stats[AirDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale, met, spare);
 	}
 
 	/// <summary>A wing's strength less what this hour has rolled against it so far, as it will be settled.</summary>

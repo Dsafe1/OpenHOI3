@@ -485,7 +485,7 @@ public class NavalCombatTests
 		// The first of ours has a way with this sea, the second with another, the third's makes up for the sea's own.
 		SeaBlock(ours.SubUnits[0], "arctic_sea", "-0.25", "-0.1");
 		SeaBlock(ours.SubUnits[1], "north_sea", "-0.4", "-0.4");
-		SeaBlock(ours.SubUnits[2], "arctic_sea", "0.05", "0.6");
+		SeaBlock(ours.SubUnits[2], "arctic_sea", "0.05", "-0.02");
 		SeaBlock(theirs.SubUnits[0], "arctic_sea", "0.3", "0.076");
 		// What a technology gives the type for this sea is in the ship's figures, as many times over as the ship's level.
 		var gives = new CSubUnitStats();
@@ -511,6 +511,7 @@ public class NavalCombatTests
 		Hour();
 		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
 		long plainAttack = ours.SubUnits[0].CombatAttack.Raw;
+		long plainDefence = ours.SubUnits[0].CombatDefence.Raw;
 		long plainDefender = theirs.SubUnits[0].CombatAttack.Raw;
 
 		// An enhanced game that goes without the fix: the same.
@@ -518,18 +519,20 @@ public class NavalCombatTests
 		Hour();
 		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
 
-		// With it: the sea's attack and the ship's own on the attacking side, on its attack and its defence alike ...
+		// With it: the sea's attack and the ship's own on its attack, the two defences on its defence ...
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Hour();
-		Assert.Equal<(long, long)?>((-300, -300), Sea(ours.SubUnits[0]));
+		Assert.Equal<(long, long)?>((-300, -80), Sea(ours.SubUnits[0]));
 		Assert.Equal(plainAttack * 700 / 1000, ours.SubUnits[0].CombatAttack.Raw);
+		Assert.Equal(plainDefence * 920 / 1000, ours.SubUnits[0].CombatDefence.Raw);
 		// ... a block for another sea is nothing here, so the sea's own alone ...
-		Assert.Equal<(long, long)?>((-50, -50), Sea(ours.SubUnits[1]));
-		// ... and what comes to nothing is not noted.
+		Assert.Equal<(long, long)?>((-50, 20), Sea(ours.SubUnits[1]));
+		// ... and what comes to nothing both ways is not noted.
 		Assert.Null(Sea(ours.SubUnits[2]));
-		// The defending side takes the defences: the sea's 0.02, the ship's 0.076 and two levels of 0.012.
-		Assert.Equal<(long, long)?>((120, 120), Sea(theirs.SubUnits[0]));
-		Assert.Equal(plainDefender * 1120 / 1000, theirs.SubUnits[0].CombatAttack.Raw);
+		// The other side's ship the same way, whichever side it is on: its attack 0.3 with the sea's -0.05, and for its
+		// defence the sea's 0.02, the ship's 0.076 and two levels of 0.012.
+		Assert.Equal<(long, long)?>((250, 120), Sea(theirs.SubUnits[0]));
+		Assert.Equal(plainDefender * 1250 / 1000, theirs.SubUnits[0].CombatAttack.Raw);
 		// It stands where the land has it: before the weather and the night.
 		int at = theirs.SubUnits[0].CombatModifiers.FindIndex(m => m.Kind == ECombatModifier.Terrain);
 		Assert.DoesNotContain(theirs.SubUnits[0].CombatModifiers.Take(at),
@@ -539,6 +542,86 @@ public class NavalCombatTests
 		state.Province(Bight).Terrain = null;
 		Hour();
 		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
+	}
+
+	[Fact]
+	public void AnEnhancedGamesShipMeetsAsManyShotsAsItsDefenceIsWholeAndTheRestAChanceOfOneMore()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CSubUnit ship = Fleet(state, germany, Bight, Destroyer).SubUnits[0];
+		ship.Stats.Values.Set(CNavalFire.SeaDefence, CFixedPoint.Parse("2.5"));
+		ship.CombatDefence = CFixedPoint.One;
+
+		// Two and a half: two shots met, and a third where the shot's spare roll falls under fifty.
+		var met = new Dictionary<CSubUnit, long>();
+		Assert.True(CNavalFire.Meets(ship, met, spare: 99));
+		Assert.True(CNavalFire.Meets(ship, met, spare: 99));
+		Assert.False(CNavalFire.Meets(ship, met, spare: 99));
+		Assert.True(CNavalFire.Meets(ship, met, spare: 49));
+		Assert.False(CNavalFire.Meets(ship, met, spare: 49));
+
+		// What the hour made of its defence scales it - the sea's terrain among it: at a half, one shot and a quarter's
+		// chance of a second.
+		ship.CombatDefence = CFixedPoint.Parse("0.5");
+		met.Clear();
+		Assert.True(CNavalFire.Meets(ship, met, spare: 99));
+		Assert.False(CNavalFire.Meets(ship, met, spare: 25));
+		Assert.True(CNavalFire.Meets(ship, met, spare: 24));
+
+		// A ship with no defence meets nothing, and is shot at as before.
+		ship.Stats.Values.Set(CNavalFire.SeaDefence, CFixedPoint.Zero);
+		met.Clear();
+		Assert.False(CNavalFire.Meets(ship, met, spare: 0));
+	}
+
+	[Fact]
+	public void AnEnhancedGamesShotsAtADefendedShipAreAvoidedAtTheBetterChanceAndDrawNothingMore()
+	{
+		long Damage(OpenHOI3.Sim.Rules.CRules? rules, string seaDefence, out long draws)
+		{
+			CGameState state = State(out CCountry germany, out CCountry poland);
+			if (rules is not null)
+			{
+				state.Rules.CopyFrom(rules);
+			}
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.AvoidChance, CFixedPoint.Zero);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalChance, CFixedPoint.Zero);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.DefendedAvoidChance, CFixedPoint.FromInt(200));   // held at 99
+			CUnit ours = Fleet(state, germany, Bight, Battleship, Battleship, Battleship);
+			CUnit theirs = Fleet(state, poland, Bight, Destroyer);
+			theirs.SubUnits[0].Stats.Values.Set(CNavalFire.SeaDefence, CFixedPoint.Parse(seaDefence));
+			CCombat combat = Battle(state, ours, theirs);
+			combat.Hour = 5;
+			foreach (CSubUnit ship in ours.SubUnits.Concat(theirs.SubUnits))
+			{
+				ship.Distance = CFixedPoint.One;
+			}
+			state.SeedHour();
+			CNavalModifiers.Apply(state, combat, combat.Attacker);
+			CNavalModifiers.Apply(state, combat, combat.Defender);
+			long before = state.Random.Draws;
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			draws = state.Random.Draws - before;
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		var all = new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>());
+		var without = new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SeaDefenceCounts });
+
+		// The original's: every shot lands, the ship's defence of a thousand doing nothing - and an enhanced game that
+		// goes without the fix is the same game, draw for draw.
+		long faithful = Damage(null, "1000", out long faithfulDraws);
+		Assert.True(faithful > 0);
+		Assert.Equal(faithful, Damage(without, "1000", out long withoutDraws));
+		Assert.Equal(faithfulDraws, withoutDraws);
+		// The fix: every shot is one it can meet, avoided 99 times in a hundred - fewer land, and no shot draws more
+		// than it did (one that is avoided draws less, its dice not thrown).
+		long mended = Damage(all, "1000", out long mendedDraws);
+		Assert.True(mended < faithful);
+		Assert.True(mendedDraws <= faithfulDraws);
+		// A ship with no defence is shot at under the fix as it was without.
+		Assert.Equal(faithful, Damage(all, "0", out long noDefenceDraws));
+		Assert.Equal(faithfulDraws, noDefenceDraws);
 	}
 
 	[Fact]

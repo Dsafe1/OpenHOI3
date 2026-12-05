@@ -436,11 +436,19 @@ public enum EFix
 	NoRebelIndependence,
 
 	/// <summary>
-	/// The sea a battle is fought on counts for each ship, as the ground does for a division: the terrain's own
-	/// <c>attack</c> and the ship's for that terrain on a ship of the attacking side, their <c>defence</c> on one of the
-	/// defending. The original asks the terrain in a land battle alone, so a ship's
-	/// <c>arctic_sea = { attack = -0.25 }</c> and a naval technology's does nothing in a fight
+	/// The sea a battle is fought on counts for each ship: the terrain's own <c>attack</c> and the ship's for that
+	/// terrain on the ship's attack, their <c>defence</c> on its defence, whichever side it is on. The original asks the
+	/// terrain in a land battle alone, so a ship's <c>arctic_sea = { attack = -0.25 defence = -0.1 }</c> and a naval
+	/// technology's does nothing in a fight. A ship's defence is read by nothing without <see cref="SeaDefenceCounts"/>
 	/// (<c>docs/mechanics/navalcombat.md</c>, section 3).
 	/// </summary>
 	SeaTerrainCombat,
+
+	/// <summary>
+	/// A ship's defence counts in a battle at sea as a unit's does on land: the whole part of its <c>sea_defence</c>, by
+	/// what the hour makes of its defence, is how many shots it can meet that hour, each avoided at the better chance,
+	/// where the original loads the figure, works the hour's defence out and reads neither
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 5).
+	/// </summary>
+	SeaDefenceCounts,
 }
