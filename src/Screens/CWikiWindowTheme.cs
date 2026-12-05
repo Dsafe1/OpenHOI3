@@ -72,22 +72,107 @@ public sealed partial class CWikiWindow
 		}
 	}
 
-	private static int PushColours(params (ImGuiCol Col, Vec4 Colour)[] colours)
+	/// <summary>
+	/// A look's colours as each push gives them, in the order pushed, made once for the look the first time it is drawn in
+	/// and kept for the window's life - so that a frame pushes them without making anything (a frame used to make a dozen
+	/// lists of them, some 3 KB to collect every frame the window was shown).
+	/// </summary>
+	private sealed class LookColours
+	{
+		public required CWikiPalette Look { get; init; }
+
+		/// <summary>The window's frame and title (<see cref="PushFrameLook"/>).</summary>
+		public required (ImGuiCol Col, Vec4 Colour)[] Frame { get; init; }
+
+		/// <summary>The bar, the tabs, the find bar and their popups (<see cref="PushChrome"/>).</summary>
+		public required (ImGuiCol Col, Vec4 Colour)[] Chrome { get; init; }
+
+		/// <summary>The page's window's scrollbar, after its backdrop, which is pushed on its own (<see cref="PushPageFrame"/>).</summary>
+		public required (ImGuiCol Col, Vec4 Colour)[] PageFrame { get; init; }
+
+		/// <summary>The page's own colours (<see cref="PushPage"/>), for a look with a page of its own.</summary>
+		public required (ImGuiCol Col, Vec4 Colour)[] Page { get; init; }
+
+		/// <summary>The new article's field and buttons (<see cref="PushDialogControls"/>).</summary>
+		public required (ImGuiCol Col, Vec4 Colour)[] Dialog { get; init; }
+	}
+
+	/// <summary>The looks' colours made so far: four at most, one a look drawn in.</summary>
+	private readonly List<LookColours> _lookColours = new();
+
+	/// <summary>The look's colours, made the first time it is asked for.</summary>
+	private LookColours ColoursOf(CWikiPalette look)
+	{
+		foreach (LookColours made in _lookColours)
+		{
+			if (ReferenceEquals(made.Look, look))
+			{
+				return made;
+			}
+		}
+		LookColours colours = MakeColours(look);
+		_lookColours.Add(colours);
+		return colours;
+	}
+
+	private static LookColours MakeColours(CWikiPalette p)
+	{
+		Vec4 border = p.Border ?? p.Muted, field = p.PageField ?? p.BoxGround, control = p.Control ?? p.BoxGround;
+		Vec4 hover = p.ControlHover ?? control, pressed = p.ControlPressed ?? hover;
+		return new LookColours
+		{
+			Look = p,
+			Frame = new[]
+			{
+				(ImGuiCol.WindowBg, p.Window), (ImGuiCol.TitleBg, p.Window), (ImGuiCol.TitleBgActive, p.Window),
+				(ImGuiCol.TitleBgCollapsed, p.Window), (ImGuiCol.Border, p.Outline), (ImGuiCol.Text, p.Ink), (ImGuiCol.ButtonHovered, p.Hover),
+				(ImGuiCol.ButtonActive, p.Pressed), (ImGuiCol.ResizeGrip, p.InkDisabled with { W = 0.5f }),
+				(ImGuiCol.ResizeGripHovered, p.Accent with { W = 0.6f }), (ImGuiCol.ResizeGripActive, p.Accent),
+			},
+			Chrome = new[]
+			{
+				(ImGuiCol.Text, p.Ink), (ImGuiCol.TextDisabled, p.InkMuted), (ImGuiCol.PopupBg, p.Menu),
+				(ImGuiCol.Border, p.Outline), (ImGuiCol.Separator, p.Outline), (ImGuiCol.FrameBg, p.Box), (ImGuiCol.FrameBgHovered, p.Hover),
+				(ImGuiCol.FrameBgActive, p.Hover), (ImGuiCol.Button, p.Box), (ImGuiCol.ButtonHovered, p.Hover), (ImGuiCol.ButtonActive, p.Pressed),
+				(ImGuiCol.Header, p.Hover), (ImGuiCol.HeaderHovered, p.Hover), (ImGuiCol.HeaderActive, p.Pressed),
+				(ImGuiCol.Tab, p.Bar), (ImGuiCol.TabHovered, p.Hover), (ImGuiCol.TabSelected, p.Window), (ImGuiCol.TabDimmed, p.Bar),
+				(ImGuiCol.TabDimmedSelected, p.Window), (ImGuiCol.CheckMark, p.Accent), (ImGuiCol.TextSelectedBg, p.Accent with { W = 0.35f }),
+				(ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed), (ImGuiCol.ScrollbarGrabHovered, p.InkDisabled),
+				(ImGuiCol.ScrollbarGrabActive, p.InkMuted),
+			},
+			PageFrame = new[]
+			{
+				(ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed), (ImGuiCol.ScrollbarGrabHovered, p.InkDisabled),
+				(ImGuiCol.ScrollbarGrabActive, p.InkMuted),
+			},
+			Page = new[]
+			{
+				(ImGuiCol.Text, p.Text ?? p.Heading), (ImGuiCol.TextDisabled, p.Muted), (ImGuiCol.ChildBg, Clear), (ImGuiCol.PopupBg, p.Popup ?? p.BoxGround),
+				(ImGuiCol.Border, border), (ImGuiCol.BorderShadow, Clear), (ImGuiCol.Separator, border), (ImGuiCol.SeparatorHovered, p.Link),
+				(ImGuiCol.SeparatorActive, p.Link), (ImGuiCol.FrameBg, field), (ImGuiCol.FrameBgHovered, field), (ImGuiCol.FrameBgActive, field),
+				(ImGuiCol.Button, control), (ImGuiCol.ButtonHovered, hover), (ImGuiCol.ButtonActive, pressed), (ImGuiCol.Header, hover),
+				(ImGuiCol.HeaderHovered, hover), (ImGuiCol.HeaderActive, pressed), (ImGuiCol.CheckMark, p.Link), (ImGuiCol.SliderGrab, p.Link),
+				(ImGuiCol.SliderGrabActive, p.Link), (ImGuiCol.TableHeaderBg, p.TableHeader ?? p.Band), (ImGuiCol.TableBorderStrong, border),
+				(ImGuiCol.TableBorderLight, border), (ImGuiCol.TableRowBg, Clear), (ImGuiCol.TableRowBgAlt, p.Stripe ?? Clear),
+				(ImGuiCol.TextSelectedBg, p.Link with { W = 0.3f }), (ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed),
+				(ImGuiCol.ScrollbarGrabHovered, p.InkDisabled), (ImGuiCol.ScrollbarGrabActive, p.InkMuted),
+			},
+			Dialog = new[]
+			{
+				(ImGuiCol.FrameBg, p.Field), (ImGuiCol.FrameBgHovered, Layer(p.Field, p.Ink, 0.04f)),
+				(ImGuiCol.FrameBgActive, Layer(p.Field, p.Ink, 0.04f)), (ImGuiCol.Button, p.Hover), (ImGuiCol.ButtonHovered, p.Pressed),
+				(ImGuiCol.ButtonActive, p.InkDisabled),
+			},
+		};
+	}
+
+	private static int PushColours((ImGuiCol Col, Vec4 Colour)[] colours)
 	{
 		foreach ((ImGuiCol col, Vec4 colour) in colours)
 		{
 			ImGui.PushStyleColor(col, colour);
 		}
 		return colours.Length;
-	}
-
-	private static int PushVars(params (ImGuiStyleVar Var, float Value)[] vars)
-	{
-		foreach ((ImGuiStyleVar var, float value) in vars)
-		{
-			ImGui.PushStyleVar(var, value);
-		}
-		return vars.Length;
 	}
 
 	private static void Pop((int Colours, int Vars) pushed)
@@ -104,13 +189,9 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		CWikiPalette p = Look;
-		int colours = PushColours((ImGuiCol.WindowBg, p.Window), (ImGuiCol.TitleBg, p.Window), (ImGuiCol.TitleBgActive, p.Window),
-			(ImGuiCol.TitleBgCollapsed, p.Window), (ImGuiCol.Border, p.Outline), (ImGuiCol.Text, p.Ink), (ImGuiCol.ButtonHovered, p.Hover),
-			(ImGuiCol.ButtonActive, p.Pressed), (ImGuiCol.ResizeGrip, p.InkDisabled with { W = 0.5f }), (ImGuiCol.ResizeGripHovered, p.Accent with { W = 0.6f }),
-			(ImGuiCol.ResizeGripActive, p.Accent));
-		int vars = PushVars((ImGuiStyleVar.WindowRounding, 12f));
-		return (colours, vars);
+		int colours = PushColours(ColoursOf(Look).Frame);
+		ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 12f);
+		return (colours, 1);
 	}
 
 	/// <summary>
@@ -123,22 +204,24 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		CWikiPalette p = Look;
-		int colours = PushColours((ImGuiCol.Text, p.Ink), (ImGuiCol.TextDisabled, p.InkMuted), (ImGuiCol.PopupBg, p.Menu),
-			(ImGuiCol.Border, p.Outline), (ImGuiCol.Separator, p.Outline), (ImGuiCol.FrameBg, p.Box), (ImGuiCol.FrameBgHovered, p.Hover),
-			(ImGuiCol.FrameBgActive, p.Hover), (ImGuiCol.Button, p.Box), (ImGuiCol.ButtonHovered, p.Hover), (ImGuiCol.ButtonActive, p.Pressed),
-			(ImGuiCol.Header, p.Hover), (ImGuiCol.HeaderHovered, p.Hover), (ImGuiCol.HeaderActive, p.Pressed),
-			(ImGuiCol.Tab, p.Bar), (ImGuiCol.TabHovered, p.Hover), (ImGuiCol.TabSelected, p.Window), (ImGuiCol.TabDimmed, p.Bar),
-			(ImGuiCol.TabDimmedSelected, p.Window), (ImGuiCol.CheckMark, p.Accent), (ImGuiCol.TextSelectedBg, p.Accent with { W = 0.35f }),
-			(ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed), (ImGuiCol.ScrollbarGrabHovered, p.InkDisabled),
-			(ImGuiCol.ScrollbarGrabActive, p.InkMuted));
+		int colours = PushColours(ColoursOf(Look).Chrome);
 		ImGuiStylePtr style = ImGui.GetStyle();
 		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, style.FramePadding + new Vec2(2, 3));
 		ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, style.ItemSpacing + new Vec2(4, 0));
-		int vars = 2 + PushVars((ImGuiStyleVar.FrameRounding, 8f), (ImGuiStyleVar.PopupRounding, 8f), (ImGuiStyleVar.ChildRounding, 12f),
-			(ImGuiStyleVar.TabRounding, 8f), (ImGuiStyleVar.ScrollbarRounding, 12f));
-		return (colours, vars);
+		ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 8f);
+		ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 8f);
+		ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 12f);
+		ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 8f);
+		ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 12f);
+		return (colours, 7);
 	}
+
+	/// <summary>
+	/// The chrome's look round a popup of its own (<see cref="PushChrome"/>) - the infobox's, a table's or a picture's menu -
+	/// pushed only while it is open, opened this frame included (the library marks a popup open as it is asked to open): a
+	/// frame where none is shown pushes nothing for it. Asked in the popup's own place, as its begin is.
+	/// </summary>
+	private (int, int) PushChromeFor(string popup) => ImGui.IsPopupOpen(popup) ? PushChrome() : (0, 0);
 
 	/// <summary>
 	/// The page's own window: its backdrop the look's page colour - the window's as it was in the Classic look - and the
@@ -150,11 +233,11 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		CWikiPalette p = Look;
-		int colours = PushColours((ImGuiCol.ChildBg, p.Page ?? _pageBackdrop), (ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed),
-			(ImGuiCol.ScrollbarGrabHovered, p.InkDisabled), (ImGuiCol.ScrollbarGrabActive, p.InkMuted));
-		int vars = PushVars((ImGuiStyleVar.ScrollbarRounding, 12f), (ImGuiStyleVar.ScrollbarSize, 10f));
-		return (colours, vars);
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, Look.Page ?? _pageBackdrop);
+		int colours = 1 + PushColours(ColoursOf(Look).PageFrame);
+		ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 12f);
+		ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 10f);
+		return (colours, 2);
 	}
 
 	/// <summary>
@@ -169,21 +252,7 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		CWikiPalette p = Look;
-		Vec4 border = p.Border ?? p.Muted, field = p.PageField ?? p.BoxGround, control = p.Control ?? p.BoxGround;
-		Vec4 hover = p.ControlHover ?? control, pressed = p.ControlPressed ?? hover;
-		(ImGuiCol, Vec4)[] colours =
-		{
-			(ImGuiCol.Text, p.Text ?? p.Heading), (ImGuiCol.TextDisabled, p.Muted), (ImGuiCol.ChildBg, Clear), (ImGuiCol.PopupBg, p.Popup ?? p.BoxGround),
-			(ImGuiCol.Border, border), (ImGuiCol.BorderShadow, Clear), (ImGuiCol.Separator, border), (ImGuiCol.SeparatorHovered, p.Link),
-			(ImGuiCol.SeparatorActive, p.Link), (ImGuiCol.FrameBg, field), (ImGuiCol.FrameBgHovered, field), (ImGuiCol.FrameBgActive, field),
-			(ImGuiCol.Button, control), (ImGuiCol.ButtonHovered, hover), (ImGuiCol.ButtonActive, pressed), (ImGuiCol.Header, hover),
-			(ImGuiCol.HeaderHovered, hover), (ImGuiCol.HeaderActive, pressed), (ImGuiCol.CheckMark, p.Link), (ImGuiCol.SliderGrab, p.Link),
-			(ImGuiCol.SliderGrabActive, p.Link), (ImGuiCol.TableHeaderBg, p.TableHeader ?? p.Band), (ImGuiCol.TableBorderStrong, border),
-			(ImGuiCol.TableBorderLight, border), (ImGuiCol.TableRowBg, Clear), (ImGuiCol.TableRowBgAlt, p.Stripe ?? Clear),
-			(ImGuiCol.TextSelectedBg, p.Link with { W = 0.3f }), (ImGuiCol.ScrollbarBg, Clear), (ImGuiCol.ScrollbarGrab, p.Pressed),
-			(ImGuiCol.ScrollbarGrabHovered, p.InkDisabled), (ImGuiCol.ScrollbarGrabActive, p.InkMuted),
-		};
+		(ImGuiCol Col, Vec4 Colour)[] colours = ColoursOf(Look).Page;
 		_underPage.Clear();
 		ImGuiStylePtr style = ImGui.GetStyle();
 		foreach ((ImGuiCol col, _) in colours)
@@ -191,8 +260,8 @@ public sealed partial class CWikiWindow
 			_underPage.Add((col, style.Colors[(int)col]));
 		}
 		int pushed = PushColours(colours);
-		int vars = PushVars((ImGuiStyleVar.FrameBorderSize, 1f));
-		return (pushed, vars);
+		ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1f);
+		return (pushed, 1);
 	}
 
 	/// <summary>The style's colours as they were under the page's, pushed back - for a mod's page, drawn as in its own window.</summary>
@@ -202,9 +271,12 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		int colours = PushColours(_underPage.ToArray());
-		int vars = PushVars((ImGuiStyleVar.FrameBorderSize, 0f));
-		return (colours, vars);
+		foreach ((ImGuiCol col, Vec4 colour) in _underPage)
+		{
+			ImGui.PushStyleColor(col, colour);
+		}
+		ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0f);
+		return (_underPage.Count, 1);
 	}
 
 	/// <summary>The bar's and the tabs' backdrop, the strip's colour across the window under its title, as high as they were last drawn.</summary>
@@ -294,7 +366,9 @@ public sealed partial class CWikiWindow
 		}
 		float half = MenuItemGap() / 2;
 		ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vec2(12 * Em, 6 * Em + half));
-		return (0, 1 + PushVars((ImGuiStyleVar.PopupBorderSize, 0f), (ImGuiStyleVar.PopupRounding, 8f)));
+		ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, 0f);
+		ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 8f);
+		return (0, 3);
 	}
 
 	/// <summary>The room between a menu's items: an item, with half of it above and below, is 30 pixels high.</summary>
@@ -362,14 +436,16 @@ public sealed partial class CWikiWindow
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		Vec2 min = ImGui.GetWindowPos(), max = min + ImGui.GetWindowSize();
 		draw.PushClipRect(new Vec2(-10000, -10000), new Vec2(10000, 10000), false);
-		float[] alphas = { 0.30f, 0.16f, 0.07f };
-		for (int i = 0; i < alphas.Length; i++)
+		for (int i = 0; i < ShadowAlphas.Length; i++)
 		{
 			float spread = i + 1;
-			draw.AddRect(min - new Vec2(spread, spread - 1), max + new Vec2(spread, spread + 1), Ink(new Vec4(0, 0, 0, alphas[i] * Look.Shadow)), 8 + spread, ImDrawFlags.None, 1f);
+			draw.AddRect(min - new Vec2(spread, spread - 1), max + new Vec2(spread, spread + 1), Ink(new Vec4(0, 0, 0, ShadowAlphas[i] * Look.Shadow)), 8 + spread, ImDrawFlags.None, 1f);
 		}
 		draw.PopClipRect();
 	}
+
+	/// <summary>How dark each of a popup's shadow's rings is, the innermost first, before the look's own share.</summary>
+	private static readonly float[] ShadowAlphas = { 0.30f, 0.16f, 0.07f };
 
 	/// <summary>A divider between a browser look's menu items, 4 pixels from the items' highlights either side; the library's own in the Classic look.</summary>
 	private void MenuSeparator()
@@ -464,11 +540,8 @@ public sealed partial class CWikiWindow
 		{
 			return (0, 0);
 		}
-		CWikiPalette p = Look;
-		int colours = PushColours((ImGuiCol.FrameBg, p.Field), (ImGuiCol.FrameBgHovered, Layer(p.Field, p.Ink, 0.04f)),
-			(ImGuiCol.FrameBgActive, Layer(p.Field, p.Ink, 0.04f)), (ImGuiCol.Button, p.Hover), (ImGuiCol.ButtonHovered, p.Pressed),
-			(ImGuiCol.ButtonActive, p.InkDisabled));
-		int vars = PushVars((ImGuiStyleVar.FrameRounding, ImGui.GetFrameHeight() / 2));
-		return (colours, vars);
+		int colours = PushColours(ColoursOf(Look).Dialog);
+		ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, ImGui.GetFrameHeight() / 2);
+		return (colours, 1);
 	}
 }

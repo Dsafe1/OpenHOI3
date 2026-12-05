@@ -2083,6 +2083,12 @@ the only other look and its pages were Classic's: that name is read as `dark`, u
   colours (`CModWindows.ArmyGreen`) - its olive back, panel, frame and border, its khaki text and muted khaki, its
   amber - fixed in the palette, so that it does not change with the mod windows' own look as Classic does.
 
+A look's colours for each push - the frame, the chrome, the page's window, the page, the new article's controls - are
+made once, the first time the look is drawn in, and kept for the window's life (`CWikiWindow.ColoursOf`); a frame pushes
+them, and its style measures, without making anything, and the chrome's look round the infobox's, a table's and a
+picture's menu, and round the names found, is pushed only while that popup or list is shown (until 5 December 2026 a
+frame made a dozen lists of colours, some 3 KB to collect, and pushed the chrome five times whatever was open).
+
 The controls' shapes are one for all three: the buttons round icons with no box until hovered or pressed, Go among them; the
 address box a pill with the lens and its hint in the muted colour, Go at its right end, ringed in the accent while it
 is typed into; the menu's button keeps the hover circle while the menu is open; the menus and their submenus rounded 8

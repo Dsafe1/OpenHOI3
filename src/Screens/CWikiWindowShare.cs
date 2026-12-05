@@ -161,7 +161,7 @@ public sealed partial class CWikiWindow
 			_cardMenuWanted = false;
 			ImGui.OpenPopup("ohp_card_menu");
 		}
-		(int, int) chrome = PushChrome();
+		(int, int) chrome = PushChromeFor("ohp_card_menu");
 		if (BeginChromePopup("ohp_card_menu"))
 		{
 			(int, int) items = PushMenuItems();
