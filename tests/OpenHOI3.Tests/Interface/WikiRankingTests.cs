@@ -114,8 +114,8 @@ public class WikiRankingTests
 		// How it is counted behind a "[?]"; who is left out, printed.
 		Assert.Equal("On 1 February 1938, the record's last month counted, among the 2 countries that held land then and had a government; a figure several share, "
 			+ "they share the rank, and of equals the first by name is shown. Men under arms are divisions' strength, a point of a brigade's strength a hundred men; "
-			+ "national unity to a tenth of a point.", block.Hint);
-		Assert.Equal("Helper is not ranked: its files declare no minister, so it has no government.", block.Note);
+			+ "national unity to a tenth of a point.\n\nHelper is not ranked: its files declare no minister, so it has no government.", block.Hint);
+		Assert.Null(block.Note);
 	}
 
 	[Fact]
@@ -125,9 +125,11 @@ public class WikiRankingTests
 		CWikiBlock block = Page(state, wiki, "wiki://country/HLP").Statistics.Single(s => s.Heading == "Beside the world").Blocks[0];
 		var ic = block.Table!.Rows.Single(row => Says(row.Cells[0]) == "Industrial capacity").Cells;
 		Assert.Equal(new[] { "1", "Not ranked", "Germany (100)", "Poland (50)" }, ic.Skip(1).Select(Says));
-		Assert.Equal("Helper is not ranked: its files declare no minister, so it has no government.", block.Note);
+		// Why it is not ranked is behind the "[?]" with how the others are, not a line of the page.
+		Assert.Null(block.Note);
 		Assert.StartsWith("On 1 February 1938, the record's last month counted. The other 2 countries that held land then are ranked, and the highest and lowest are theirs;",
 			block.Hint);
+		Assert.EndsWith("\n\nHelper is not ranked: its files declare no minister, so it has no government.", block.Hint);
 	}
 
 	[Fact]
