@@ -4,13 +4,14 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki's colours in one of its three looks (<c>docs/mechanics/wiki.md</c>, section 5, <i>Themes</i>): what the
+/// The Wiki's colours in one of its four looks (<c>docs/mechanics/wiki.md</c>, section 5, <i>Themes</i>): what the
 /// window's own controls are drawn in - the bar, the tabs, the menu and its popups, the frame - and what its pages are.
 /// <b>Classic</b> is the window as it was first drawn: its controls in the library's style, as the mod windows have it,
 /// and its pages on that style's background in the Wiki's own amber, link blue and olive grey - nothing pushed for them,
 /// so a figure left null here is the style's. <b>Dark</b> and <b>Light</b> are a browser's window in its dark and light
-/// colours round an encyclopedia's page in its own. The window reads every colour of a page from here, never a literal,
-/// so that one look is one place.
+/// colours round an encyclopedia's page in its own; <b>Army</b> is the same window and page in the mod windows'
+/// army_green olives, khaki and amber. The window reads every colour of a page from here, never a literal, so that one
+/// look is one place.
 /// </summary>
 public sealed record CWikiPalette
 {
@@ -97,8 +98,8 @@ public sealed record CWikiPalette
 
 	/// <summary>
 	/// Whether the infobox's title and its bands are drawn on the <see cref="Band"/>, over the box's lighter body, and a
-	/// fold's label and a subheading are bold: Light and Dark, whose headings' ink is near the text's. Classic tells them
-	/// apart by its amber alone.
+	/// fold's label and a subheading are bold: Light and Dark, whose headings' ink is near the text's, and Army, drawn as
+	/// they are. Classic tells them apart by its amber alone.
 	/// </summary>
 	public bool HeaderBands { get; init; }
 
@@ -140,10 +141,10 @@ public sealed record CWikiPalette
 	/// <summary>Whether the page is light: a chart's grid, shades and calendar steps are drawn dark on it.</summary>
 	public bool LightPage { get; init; }
 
-	/// <summary>Whether the page's colours are pushed over the style's: Light and Dark.</summary>
+	/// <summary>Whether the page's colours are pushed over the style's: Light, Dark and Army.</summary>
 	public bool OwnPage => Page is not null;
 
-	// ---- The three looks ----------------------------------------------------------------------------------------------
+	// ---- The four looks -----------------------------------------------------------------------------------------------
 
 	private static Vec4 Hex(uint rgb, float alpha = 1f) =>
 		new(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha);
@@ -287,8 +288,61 @@ public sealed record CWikiPalette
 		LightPage = false,
 	};
 
-	/// <summary>The three, in the menu's order.</summary>
-	public static readonly CWikiPalette[] All = { Classic, Light, Dark };
+	/// <summary>
+	/// Army: the window and its pages in the mod windows' army_green colours (<see cref="CModWindows"/>), drawn as Light
+	/// and Dark are - the window's back #1e2216 under khaki #e2dec4, the strip between its panel and frame olives, hover
+	/// and press the frame #3a4228 and olive #58643a, edges the border olive #606842, one amber accent #e2a226 - round a
+	/// page on that back: amber headings, links a muted sky blue #9cc3e6 (8.8:1 on the page), boxes the frame olive under
+	/// bands a step stronger, and the main page's boxes in a cool olive and, the featured, a warm olive-brown.
+	/// </summary>
+	public static readonly CWikiPalette Army = new()
+	{
+		Name = "army",
+		Browser = true,
+		Window = Hex(0x262c1c),
+		Bar = Hex(0x303722),
+		Ink = Hex(0xe2dec4),
+		InkMuted = Hex(0x8c8e70),
+		InkDisabled = Hex(0x62644c),
+		// The back's darker olive on the strip, so that the pill shows.
+		Box = Hex(0x1e2216),
+		BoxHover = Hex(0x222618),
+		Field = Hex(0x1e2216),
+		Menu = Hex(0x262c1c),
+		Hover = Hex(0x3a4228),
+		Pressed = Hex(0x58643a),
+		Outline = Hex(0x606842),
+		Accent = Amber,
+		Shadow = 1f,
+		Page = Hex(0x1e2216),
+		Text = Hex(0xe2dec4),
+		// Lighter than the controls' muted khaki, to read in a box as well as on the page.
+		Muted = Hex(0xa4a688),
+		Link = Hex(0x9cc3e6),
+		Broken = Hex(0xf0876e),
+		Heading = Amber,
+		Band = Hex(0x4c5634),
+		BandRule = true,
+		FrontBox = new(Hex(0x2f3a2c), Hex(0x5a6a52), Hex(0x3f4d3a), Hex(0xe2dec4)),
+		FeaturedBox = new(Hex(0x3a3420), Hex(0x75663c), Hex(0x52482a), Hex(0xe2dec4)),
+		HeaderBands = true,
+		Mark = Amber,
+		Warning = Hex(0xf08a4b),
+		BoxGround = Hex(0x3a4228),
+		Border = Hex(0x606842),
+		TableHeader = Hex(0x3a4228),
+		Stripe = Hex(0x58643a, 0.3f),
+		Total = Hex(0x3a4228),
+		Popup = Hex(0x303722),
+		Control = Hex(0x3a4228),
+		ControlHover = Hex(0x4c5634),
+		ControlPressed = Hex(0x58643a),
+		PageField = Hex(0x1e2216),
+		MapWait = Hex(0x3a4228),
+	};
+
+	/// <summary>The four, in the menu's order.</summary>
+	public static readonly CWikiPalette[] All = { Classic, Light, Dark, Army };
 
 	/// <summary>The look of a name, as <c>wiki_theme</c> holds it; the dark one for any other.</summary>
 	public static CWikiPalette Named(string name) => Array.Find(All, look => look.Name == name) ?? Dark;
