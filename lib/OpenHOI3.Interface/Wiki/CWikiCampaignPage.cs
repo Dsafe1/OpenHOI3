@@ -10,8 +10,8 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A campaign's page (<c>docs/mechanics/wiki.md</c>, section 4): its dates, battles, sides, foremost commanders, strength
-/// as it began and losses; told - between whom, how many battles, who opened it; its course - where it opened, its
-/// bloodiest battle, each side's battles won, its last; its bloodiest battles, its encirclements and each country's
+/// as it began and losses; told - between whom, how many battles, who opened it and how it closed; its course - where
+/// it opened, its bloodiest battle, each side's battles won; its bloodiest battles, its encirclements and each country's
 /// losses; in its statistics, the men each side had in the field month by month.
 /// </summary>
 public static class CWikiCampaignPage
@@ -99,7 +99,7 @@ public static class CWikiCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, lost1)), Right = Plain(CWikiWarPage.MenText(w, lost2)) });
 
-		// The lead: between whom, of which war, how many battles, who opened it.
+		// The lead: between whom, of which war, how many battles, who opened it and how it closed.
 		int opening = c.Battles[0];
 		string opener = r.CampCountries(opening, 1).FirstOrDefault() ?? "";
 		List<CWikiRun> Names(List<string> side)
@@ -115,13 +115,44 @@ public static class CWikiCampaignPage
 		bool coalition = side1.Count > 1 || side2.Count > 1;
 		List<CWikiRun> between = w.Runs(coalition ? "WIKI_BETWEEN_SIDES" : "WIKI_BETWEEN", coalition ? "between $A$ on one side and $B$ on the other" : "between $A$ and $B$",
 			("A", Names(side1)), ("B", Names(side2)));
+		// How it closed, after who opened it: the battle that ended last, its victor and grade as its own page words them - or
+		// that it is still being fought. A campaign of one battle has said it already.
+		int last = c.Battles.OrderBy(r.BattleEnd).Last();
+		List<CWikiRun> closed = new();
+		if (going)
+		{
+			closed = Plain(w.Text("WIKI_CAMPAIGN_LEAD_STILL", ", and it is still being fought"));
+		}
+		else if (c.Battles.Count > 1)
+		{
+			int victor = r.Victor(last);
+			string result = "";
+			if (victor != 0)
+			{
+				(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, r.CampCountries(last, 1), r.CampCountries(last, 2), r.Eng(last).Start);
+				result = CWikiBattleGrade.Phrase(r, last, victor == 1 ? one : other);
+			}
+			(string, IReadOnlyList<CWikiRun>)[] values =
+			{
+				("LAST", Battle(r, last)), ("DATE", Plain(w.Date(r.BattleEnd(last)))), ("A", Plain(w.A(result))), ("RESULT", Plain(result)),
+			};
+			// The battle that opened it may be the last to end, too.
+			closed = (last == opening, result.Length > 0) switch
+			{
+				(true, true) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_SAME", ", which was also the last to end, on $DATE$, in $A$ $RESULT$", values),
+				(true, false) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_SAME_DRAWN", ", which was also the last to end, on $DATE$", values),
+				(false, true) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED", ", and the $LAST$, $A$ $RESULT$, closed it on $DATE$", values),
+				(false, false) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_DRAWN", ", and the $LAST$ closed it on $DATE$", values),
+			};
+		}
 		page.Lead.AddRange(w.Runs(going ? "WIKI_CAMPAIGN_LEAD_GOING" : "WIKI_CAMPAIGN_LEAD",
-			going ? "The $NAME$ has been fought since $DATE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$; $OPENER$ opened it with the $FIRST$."
-				: "The $NAME$ was fought $DATES$, $BETWEEN$, part of the $WAR$. It comprised $N$; $OPENER$ opened it with the $FIRST$.",
+			going ? "The $NAME$ has been fought since $DATE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$; $OPENER$ opened it with the $FIRST$$CLOSED$."
+				: "The $NAME$ was fought $DATES$, $BETWEEN$, part of the $WAR$. It comprised $N$; $OPENER$ opened it with the $FIRST$$CLOSED$.",
 			("NAME", Bold(c.Display)), ("DATES", Plain(w.Span(from, to))), ("DATE", Plain(w.Date(from))), ("BETWEEN", between), ("WAR", War(r, c.War)),
-			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening))));
+			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening)),
+			("CLOSED", closed)));
 
-		// Its course: where it opened, its bloodiest battle, each side's battles won, how it ended.
+		// Its course: where it opened, its bloodiest battle, each side's battles won - how it closed is the lead's.
 		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? r.SideAt(c.War, r.CampCountries(battle, v).FirstOrDefault() ?? "", r.Eng(battle).Start) : 0;
 		var course = new List<List<CWikiRun>>
 		{
@@ -140,10 +171,6 @@ public static class CWikiCampaignPage
 				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", CWikiWarPage.SideName(r, side2, lead2)),
 				("M", Plain(w.CountNone(won2)))));
 		}
-		int last = c.Battles.OrderBy(r.BattleEnd).Last();
-		course.Add(going ? Plain(w.Text("WIKI_CAMPAIGN_STILL", "It is still being fought."))
-			: c.Battles.Count > 1 ? w.Runs("WIKI_CAMPAIGN_LAST", "Its last battle, the $B$, ended on $DATE$.", ("B", Battle(r, last)), ("DATE", Plain(w.Date(r.BattleEnd(last)))))
-			: new());
 		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
 		told.Text(course.Where(x => x.Count > 0).Select((x, i) => i == 0 ? x : Join(Plain(" "), x)).SelectMany(x => x).ToList());
 		AddMaps(r, told, c);
