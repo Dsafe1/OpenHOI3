@@ -286,10 +286,27 @@ no tags given, who are at war on the start date. Run it after touching `lib/Open
 
 ## `seabattle`
 
-`OpenHOI3.SaveCheck seabattle <install> [attacker] [defender] [seed]` is the same at sea:
-the strongest fleet of each of two countries is put in one sea province, the first country
+`OpenHOI3.SaveCheck seabattle <install> [attacker] [defender] [seed] [sea=ID or TERRAIN] [enhanced] [without=FIX ...]`
+is the same at sea: the strongest fleet of each of two countries is put in one sea province, the first country
 played by a person, and the fight is told hour by hour - Germany against the United Kingdom
 with no tags given. Run it after touching the `CNaval` classes there.
+
+Since 2026-12-05 `sea=` names the sea - a province's number, or a terrain, the first sea province of it - where
+the default is the sea the first fleet's port opens onto; the sea's terrain and the game's rules are said, and after
+the first round what the hour made of each ship, its attack and every thing noted on it; `enhanced` and `without=`
+change the rules as in `headless`. **A fleet with a submarine starts no battle against screens enough, and the other
+country's fleet, the AI's, may sail for home before it is found**: "Nothing was sighted" is then the answer, with a
+line saying where each fleet now is and how many submarines the first holds - as with France's strongest fleet
+attacking in BlackICE, Germany's back in the Helgoland Bight, and Japan's, which is twenty submarines.
+
+- 2026-12-05, the fix `sea_terrain_combat`: Germany against the United Kingdom on Their Finest Hour, seed 7, is line
+  for line what main's build gives. On BlackICE's working copy with `sea=arctic_sea` (the White Sea), the German
+  ships have `Terrain` -0.350 (light cruiser), -0.400 (destroyer) and -0.500 (torpedo boat) and the British
+  destroyers 0.200, the unit files' figures; with `without=sea_terrain_combat` none has it. The battle: both break
+  off after 45 hours with the fix, Germany gives way after 39 without.
+- The same day the trial ended in an unhandled exception two runs in three with the United Kingdom against France:
+  two countries' unit AI passes, run side by side, each counting the controlled provinces anew. The count is now
+  made before the passes (`CUnitAiPass.RunHourly`); six runs then ended alike.
 
 ## `raid`
 

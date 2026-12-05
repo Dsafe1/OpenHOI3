@@ -15,32 +15,43 @@ using OpenHOI3.Sim.Units;
 /// <summary>
 /// Fights one battle at sea with an install's own fleets and says how it went:
 ///
-///   OpenHOI3.SaveCheck seabattle &lt;install folder&gt; [attacker tag] [defender tag] [seed]
+///   OpenHOI3.SaveCheck seabattle &lt;install folder&gt; [attacker tag] [defender tag] [seed] [sea=ID or TERRAIN]
+///       [enhanced] [without=FIX ...]
 ///
 /// It is a trial and not a check: no savegame has a battle at sea in it to set this
 /// against. The two countries are put at war if they are not, the strongest fleet of
 /// each is put in the sea province the first one's port opens onto, the first country is
 /// played by a person - an idle fleet of anybody else's starts no battle - and the hours
 /// are let go by until the battle is over. With no tags it is Germany against the United
-/// Kingdom. See <c>docs/mechanics/navalcombat.md</c>.
+/// Kingdom. <c>sea=</c> names the sea instead, by a province's number or by a terrain, the
+/// first sea province of it. The sea's terrain and the game's rules are said, and after the
+/// first round what the hour made of each ship. <c>enhanced</c> and <c>without=</c> change the
+/// rules it is fought by (<c>CToolRules</c>). See <c>docs/mechanics/navalcombat.md</c>.
 /// </summary>
 public static class CSeaBattleTrial
 {
 	private const int MostHours = 24 * 30;
+	private const string SeaSwitch = "sea=";
 
 	public static int Run(string[] args)
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck seabattle <install folder> [attacker tag] [defender tag] [seed]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck seabattle <install folder> [attacker tag] [defender tag] [seed] [sea=ID or TERRAIN] [enhanced] [without=FIX ...]");
 			return 2;
 		}
+		string? where = args.LastOrDefault(argument => argument.StartsWith(SeaSwitch, StringComparison.Ordinal))?[SeaSwitch.Length..];
+		// enhanced and without=NAME: the battle fought by other rules than the folders' (CToolRules).
+		string[] rules = args.Where(argument => argument == CToolRules.EnhancedSwitch
+			|| argument.StartsWith(CToolRules.WithoutSwitch, StringComparison.Ordinal)).ToArray();
+		args = args.Where(argument => !argument.StartsWith(SeaSwitch, StringComparison.Ordinal) && !rules.Contains(argument)).ToArray();
 		var warnings = new List<string>();
 		CDirectorySettings directories = CToolDirectories.At(args[1]);
 		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
 		CCountries countries = CCountries.Load(directories, localisation, warnings.Add);
 		CMap map = CMap.Load(directories, warnings.Add);
 		CGameState state = CGameStateLoader.LoadStart(directories, map, localisation, countries, warnings.Add);
+		CToolRules.Apply(state, rules);
 		var simulation = new CSimulation(state);
 
 		var attackerTag = new CCountryTag(args.Length > 2 ? args[2].ToUpperInvariant() : "GER");
@@ -68,16 +79,36 @@ public static class CSeaBattleTrial
 			return 1;
 		}
 		CProvince here = state.Province(ours.Location);
-		CProvince? sea = CMovementRules.SeaEnd(state, here);
-		if (sea is null)
+		CProvince? sea;
+		if (where is null)
 		{
-			Console.WriteLine($"{ours.Name} lies in {here.Name}, which no sea is reached from.");
-			return 1;
+			sea = CMovementRules.SeaEnd(state, here);
+			if (sea is null)
+			{
+				Console.WriteLine($"{ours.Name} lies in {here.Name}, which no sea is reached from.");
+				return 1;
+			}
+		}
+		else
+		{
+			sea = int.TryParse(where, out int id)
+				? state.Provinces.FirstOrDefault(province => province.Id == id && province.IsSea)
+				: state.Provinces.FirstOrDefault(province => province.IsSea
+					&& string.Equals(province.Terrain?.Name, where, StringComparison.OrdinalIgnoreCase));
+			if (sea is null)
+			{
+				Console.WriteLine($"{SeaSwitch}{where}: no sea province of that number or terrain. The seas' terrains: "
+					+ string.Join(", ", state.Provinces.Where(province => province.IsSea && province.Terrain is not null)
+						.Select(province => province.Terrain!.Name).Distinct().OrderBy(name => name, StringComparer.Ordinal)));
+				return 1;
+			}
 		}
 		// The trial's own doing: both fleets are simply put there.
 		Put(state, ours, sea.Id);
 		Put(state, theirs, sea.Id);
 		Console.WriteLine($"{state.Date} {state.Hour}:00  {Describe(ours)} and {Describe(theirs)} are put in {sea.Name} ({sea.Id}).");
+		Console.WriteLine($"    the sea's terrain: {sea.Terrain?.Name ?? "none"}; the rules: "
+			+ (state.Rules.Text.Length == 0 ? "the original's" : state.Rules.Text));
 
 		CCombat? combat = null;
 		int sightedAfter = 0;
@@ -102,6 +133,13 @@ public static class CSeaBattleTrial
 					+ (theirs.Disengage > 0 ? $", breaking away {theirs.Disengage}" : "")
 					+ $"; in reach {InReach(state, now.Attacker, now.Defender)} and {InReach(state, now.Defender, now.Attacker)}");
 			}
+			if (combat is not null && now is not null && now.Duration == 1)
+			{
+				foreach (string line in WhatTheHourMade("attacking", now.Attacker).Concat(WhatTheHourMade("defending", now.Defender)))
+				{
+					Console.WriteLine("    " + line);
+				}
+			}
 			if (combat is not null && now is null)
 			{
 				Console.WriteLine($"{state.Date} {state.Hour}:00  the battle is over after {combat.Duration} hours: "
@@ -120,6 +158,12 @@ public static class CSeaBattleTrial
 		Console.WriteLine(combat is null
 			? $"Nothing was sighted in {MostHours} hours."
 			: $"The battle was still being fought after {MostHours} hours (sighted after {sightedAfter}).");
+		if (combat is null)
+		{
+			// Why not, as far as the fleets say it: where each now is, and the submarines that start nothing against screens.
+			Console.WriteLine($"    {ours.Name}: in {state.Province(ours.Location).Name}, {CShipCensus.Of(ours).Submarines} submarines, "
+				+ $"order {ours.Order}; {theirs.Name}: in {state.Province(theirs.Location).Name}, {CShipCensus.Of(theirs).Screens} screens");
+		}
 		return 0;
 	}
 
@@ -171,6 +215,21 @@ public static class CSeaBattleTrial
 			}
 		}
 		return count;
+	}
+
+	/// <summary>
+	/// What the hour made of a side's ships: each one's attack and the things noted on it, attack and defence, ships
+	/// that came out alike on one line.
+	/// </summary>
+	private static IEnumerable<string> WhatTheHourMade(string role, CCombatSide side)
+	{
+		return side.Units.SelectMany(fleet => fleet.SubUnits)
+			.Select(ship => $"{ship.Type.Key}: attack x {ship.CombatAttack}"
+				+ (ship.CombatModifiers.Count == 0
+					? ""
+					: " (" + string.Join(", ", ship.CombatModifiers.Select(noted => $"{noted.Kind} {noted.Attack}/{noted.Defence}")) + ")"))
+			.GroupBy(line => line)
+			.Select(group => $"{role}: " + (group.Count() > 1 ? group.Count() + " x " : "") + group.Key);
 	}
 
 	private static string Describe(CUnit fleet)

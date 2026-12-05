@@ -464,6 +464,83 @@ public class NavalCombatTests
 		Assert.Contains(ours.SubUnits[2].CombatModifiers, m => m.Kind == ECombatModifier.Experience && m.Attack.Raw == 200 && m.Defence.Raw == 200);
 	}
 
+	private static void SeaBlock(CSubUnit ship, string terrain, string attack, string defence)
+	{
+		var block = new OpenHOI3.Sim.Modifiers.CModifier(terrain);
+		block.Set(CCombatModifiers.AttackOf, CFixedPoint.Parse(attack));
+		block.Set(CCombatModifiers.DefenceOf, CFixedPoint.Parse(defence));
+		ship.Stats.Adjusters[terrain] = block;
+	}
+
+	[Fact]
+	public void TheSeaOfABattleCountsForAShipOnlyUnderTheFixSeaTerrainCombat()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit ours = Fleet(state, germany, Bight, Destroyer, Destroyer, Destroyer);
+		CUnit theirs = Fleet(state, poland, Bight, Destroyer);
+		state.Province(Bight).Terrain = new CTerrain("arctic_sea", isWater: true, default)
+		{
+			Attack = CFixedPoint.Parse("-0.05"), Defence = CFixedPoint.Parse("0.02"),
+		};
+		// The first of ours has a way with this sea, the second with another, the third's makes up for the sea's own.
+		SeaBlock(ours.SubUnits[0], "arctic_sea", "-0.25", "-0.1");
+		SeaBlock(ours.SubUnits[1], "north_sea", "-0.4", "-0.4");
+		SeaBlock(ours.SubUnits[2], "arctic_sea", "0.05", "0.6");
+		SeaBlock(theirs.SubUnits[0], "arctic_sea", "0.3", "0.076");
+		// What a technology gives the type for this sea is in the ship's figures, as many times over as the ship's level.
+		var gives = new CSubUnitStats();
+		var givesHere = new OpenHOI3.Sim.Modifiers.CModifier("arctic_sea");
+		givesHere.Set(CCombatModifiers.DefenceOf, CFixedPoint.Parse("0.012"));
+		gives.Adjusters["arctic_sea"] = givesHere;
+		theirs.SubUnits[0].Stats.Add(gives, 2);
+		CCombat combat = Battle(state, ours, theirs);
+		combat.Hour = 5;
+
+		void Hour()
+		{
+			CNavalModifiers.Apply(state, combat, combat.Attacker);
+			CNavalModifiers.Apply(state, combat, combat.Defender);
+		}
+		(long Attack, long Defence)? Sea(CSubUnit ship)
+		{
+			int index = ship.CombatModifiers.FindIndex(m => m.Kind == ECombatModifier.Terrain);
+			return index < 0 ? null : (ship.CombatModifiers[index].Attack.Raw, ship.CombatModifiers[index].Defence.Raw);
+		}
+
+		// The original's: the sea is asked by nothing, whatever the files say.
+		Hour();
+		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
+		long plainAttack = ours.SubUnits[0].CombatAttack.Raw;
+		long plainDefender = theirs.SubUnits[0].CombatAttack.Raw;
+
+		// An enhanced game that goes without the fix: the same.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.SeaTerrainCombat }));
+		Hour();
+		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
+
+		// With it: the sea's attack and the ship's own on the attacking side, on its attack and its defence alike ...
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Hour();
+		Assert.Equal<(long, long)?>((-300, -300), Sea(ours.SubUnits[0]));
+		Assert.Equal(plainAttack * 700 / 1000, ours.SubUnits[0].CombatAttack.Raw);
+		// ... a block for another sea is nothing here, so the sea's own alone ...
+		Assert.Equal<(long, long)?>((-50, -50), Sea(ours.SubUnits[1]));
+		// ... and what comes to nothing is not noted.
+		Assert.Null(Sea(ours.SubUnits[2]));
+		// The defending side takes the defences: the sea's 0.02, the ship's 0.076 and two levels of 0.012.
+		Assert.Equal<(long, long)?>((120, 120), Sea(theirs.SubUnits[0]));
+		Assert.Equal(plainDefender * 1120 / 1000, theirs.SubUnits[0].CombatAttack.Raw);
+		// It stands where the land has it: before the weather and the night.
+		int at = theirs.SubUnits[0].CombatModifiers.FindIndex(m => m.Kind == ECombatModifier.Terrain);
+		Assert.DoesNotContain(theirs.SubUnits[0].CombatModifiers.Take(at),
+			m => m.Kind is ECombatModifier.Weather or ECombatModifier.Night or ECombatModifier.Leader);
+
+		// A sea with no terrain is nothing.
+		state.Province(Bight).Terrain = null;
+		Hour();
+		Assert.All(ours.SubUnits.Concat(theirs.SubUnits), ship => Assert.Null(Sea(ship)));
+	}
+
 	[Fact]
 	public void AShipWithNoTargetRunsInAndOneBreakingAwayDrawsOff()
 	{

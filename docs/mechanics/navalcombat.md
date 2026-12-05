@@ -192,6 +192,19 @@ nothing. In the original's order:
   `NAVAL_COMBAT_SUB_SURPRISE_ROUNDS` rounds - five times its attack on top, in the base game,
   at three chances in ten, for three hours.
 - ~~**There is no weather yet**, so its row comes to nothing.~~ Weather is made since 2026-10-15 (`weather.md`).
+- **The sea itself is asked by nothing, and it is built so.** `confirmed`
+  (`reversing/findings/FINDINGS-combatmods.md`, section 11): the terrain is asked for in a land
+  battle alone, so the `attack` and `defence` of a sea terrain - in `map/terrain.txt`, in a
+  ship's unit file (`arctic_sea = { attack = -0.25 defence = -0.1 }`) or in a technology's
+  block for a ship type - do nothing in a fight, whatever a mod writes. The block's `movement`
+  does reach a fleet's speed (`movement.md`). **An enhanced game's fix `sea_terrain_combat`**
+  (2026-12-05) asks it as the land does (`landcombat.md`, section 4): for each ship, the
+  terrain's own figure and the ship's own for that terrain, its technologies in it - their
+  `attack` where the ship's side is the attacking one, their `defence` where it is the
+  defending - noted as the terrain's on attack and defence alike where it is not nothing,
+  after the lack of supplies and before the weather, which is where the land has it. As only a
+  ship's attack is read, **a defending ship's `defence` figure is on its attack**: there is
+  nothing else at sea for it to be on (*ours*, the original having no rule).
 
 **The leaders** (`leaders.md`, section 10), in the original's places in that order:
 

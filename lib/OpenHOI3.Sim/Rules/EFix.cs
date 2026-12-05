@@ -434,4 +434,13 @@ public enum EFix
 	/// no sense for the period. A mod's <c>release_vassal = REB</c> still frees one (docs/mechanics/rebels.md, section 12).
 	/// </summary>
 	NoRebelIndependence,
+
+	/// <summary>
+	/// The sea a battle is fought on counts for each ship, as the ground does for a division: the terrain's own
+	/// <c>attack</c> and the ship's for that terrain on a ship of the attacking side, their <c>defence</c> on one of the
+	/// defending. The original asks the terrain in a land battle alone, so a ship's
+	/// <c>arctic_sea = { attack = -0.25 }</c> and a naval technology's does nothing in a fight
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 3).
+	/// </summary>
+	SeaTerrainCombat,
 }

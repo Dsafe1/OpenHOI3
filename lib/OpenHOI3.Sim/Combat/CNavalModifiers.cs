@@ -34,6 +34,8 @@ public static class CNavalModifiers
 		long weather = province.Weather.WindSpeed.Raw * defines[CWeatherEffects.WeatherSection, WindModifier].Raw / CFixedPoint.Scale
 			+ province.Weather.Precipitation.Raw * defines[CWeatherEffects.WeatherSection, RainModifier].Raw / CFixedPoint.Scale;
 
+		bool seaCounts = state.Rules.Has(Rules.EFix.SeaTerrainCombat);
+
 		// The surprise is asked for as the round before left it, and made again here.
 		bool surprised = side.HadSurprise;
 		side.HadSurprise = false;
@@ -143,6 +145,17 @@ public static class CNavalModifiers
 					Add(ship, ECombatModifier.LackOfSupplies, -impact, -impact);
 				}
 
+				// The original asks the terrain in a land battle alone. An enhanced game's fix sea_terrain_combat asks
+				// it here as the land does, where the land has it: after the lack of supplies and before the weather.
+				if (seaCounts)
+				{
+					long sea = SeaTerrain(province.Terrain, ship, side.IsAttacker);
+					if (sea != 0)
+					{
+						Add(ship, ECombatModifier.Terrain, sea, sea);
+					}
+				}
+
 				if (weather != 0)
 				{
 					Add(ship, ECombatModifier.Weather, -weather, 0);
@@ -171,6 +184,23 @@ public static class CNavalModifiers
 	private static long Adjuster(CSubUnit ship, string kind)
 	{
 		return ship.Stats.Adjusters.TryGetValue(CCombatModifiers.NightAdjuster, out var night) ? night[kind].Raw : 0;
+	}
+
+	/// <summary>
+	/// What the sea of a battle is to one ship, for the fix <c>sea_terrain_combat</c>: the terrain's own figure and the
+	/// ship's for that terrain - with its country's technologies in it - their <c>attack</c> on the attacking side and
+	/// their <c>defence</c> on the defending, as a land battle takes the ground for a division. Nothing in a province
+	/// with no terrain.
+	/// </summary>
+	public static long SeaTerrain(CTerrain? terrain, CSubUnit ship, bool isAttacker)
+	{
+		if (terrain is null)
+		{
+			return 0;
+		}
+		string kind = isAttacker ? CCombatModifiers.AttackOf : CCombatModifiers.DefenceOf;
+		return (isAttacker ? terrain.Attack : terrain.Defence).Raw
+			+ (ship.Stats.Adjusters.TryGetValue(terrain.Name, out var block) ? block[kind].Raw : 0);
 	}
 
 	/// <summary>Notes one thing on a ship and multiplies it into what the hour makes of it.</summary>

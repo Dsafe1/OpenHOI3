@@ -627,6 +627,20 @@ Begun 2026-11-21; as of 2026-11-27.
   retaken about 7 October and Xuan Loi about 7 November, Brigade d'Annam-Laos sent to the one and Saigon's two
   garrisons to the other, Forces d'Hanoi then walking down to Saigon in their place; without the fix both stay the
   rebels' and nothing moves. A name a mod may go without; both arms tested.
+- ✅ **`sea_terrain_combat`, 2026-12-05**, by the user's word, after the original was read for it the same day ("If we
+  also dont make use of the attack/defence modifier, please add an enhanced patch for that"). The original asks the
+  terrain in a land battle alone (`reversing/findings/FINDINGS-combatmods.md`, section 11), so a sea terrain's `attack`
+  and `defence` do nothing in a fight - BlackICE writes them in each of its 107 ship files and in its naval
+  technologies. Under the fix each ship of a battle at sea has the sea's own figure and its own for that sea, its
+  technologies in it, as a division has the ground's: `attack` on the attacking side, `defence` on the defending, on
+  the ship's attack and defence alike, before the weather (`CNavalModifiers.SeaTerrain`; `mechanics/navalcombat.md`,
+  section 3). Only a ship's attack is read at sea, so a defending ship's `defence` figure is on its attack until ships
+  are given a defence (*Sea*, "Ships have no defence"). Tried on BlackICE's working copy with the savegame tool's
+  `seabattle` in the White Sea, an `arctic_sea`: Germany's destroyers attack at -40%, its light cruisers at -35% and its
+  torpedo boats at -50%, the United Kingdom's destroyers defend at +20%, each the unit file's figure, and the battle
+  that Germany loses outright in 39 hours without the fix is broken off by both after 45 with it. Their Finest Hour
+  writes no such figure, so its battles are the same either way. **It moves BlackICE's balance at sea**; a name a mod
+  may go without, and BlackICE does not yet. Both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -900,6 +914,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **An air raider flies out twice for every try.** **Mended by the fix `air_raid_waits`, 2026-11-27.** It tries the convoys only every twelve hours but leaves its province the hour it arrives - for another of its list, or home where the list has no other - and flies out again at once, so with a base near its water every other sortie finds its hours not yet run and does nothing. `navalmissions.md`, 8.1. *Oversight.* Risk: small.
 - ❌ **A patrol tells of the same fleet over and over.** `PATROLTRACK` is news against the fleet held as the hour began, and a patrol lets go of its fleet every hour and must sight it again - so one hour's failed roll makes the next hour's sighting news again, and a patrol beside a fleet it can barely see fills the log with it. And the log line "`$OUR_FLEET$ found $OTHERS$ fleet`" puts the fleet's own name where a country's adjective reads ("found 46th Navy fleet") - the text's, and a mod may mend that alone. `navalmissions.md`, 3.1. *Oversight.* Risk: none.
 - ❌ **Ships have no defence.** `sea_defence` and `surface_defence` are read by nothing in the fight; only `hull` protects. `navalcombat.md`, 5. *Dead.* Risk: large.
+- ✅ **A sea terrain's `attack` and `defence` do nothing in a battle at sea.** **Given a meaning by the fix `sea_terrain_combat`, 2026-12-05.** The terrain is asked in a land battle alone, so the figures of a sea in `map/terrain.txt`, in a ship's unit file and in a technology's block for a ship type are loaded, shown and read by nothing in the fight; the block's `movement` does count. `navalcombat.md`, 3; `reversing/findings/FINDINGS-combatmods.md`, section 11. *Dead.* Risk: none in Their Finest Hour, which writes none; large for BlackICE, whose every ship has them.
 - ❌ **`reduction_modifier` does nothing.** Read once, as a fleet leaves a battle, and thrown away. `navalmissions.md`, 10. *Dead.* Risk: only if brought to life.
 - ❌ **The pride gains experience per reinforcement,** before the watering down. `upkeep.md`, 4. *Bug.* Risk: small.
 - ❌ **Pride-sunk dissent define unused.** The dialog's 2 is a literal, and `PRIDE_SUNK_DISSENT_IMPACT` is read by nothing. `brigadecard.md`, 6. *Dead.* Risk: none.
