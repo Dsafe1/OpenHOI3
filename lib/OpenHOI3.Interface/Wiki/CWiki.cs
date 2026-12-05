@@ -392,6 +392,8 @@ public sealed class CWiki
 			EWikiKind.Trait => CWikiTraitPage.Build(r, address.Id),
 			EWikiKind.Traits => CWikiTraitsPage.Build(r),
 			EWikiKind.Event => CWikiEventPage.Build(r, address.Id),
+			EWikiKind.Decision => CWikiDecisionPage.Build(r, address.Id),
+			EWikiKind.Decisions when address.Id.Length == 0 => CWikiDecisionPage.BuildList(r),
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id, TextSource(state, player, 0), _draft),
 			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => TalkTitle(state, r, subject, player), TextSource(state, player, 0), _draft),
 			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
@@ -734,6 +736,12 @@ public sealed class CWiki
 				Add(CWikiEventPage.Address(id), CWikiEventPage.Name(r, id), w.Text("WIKI_SEARCH_EVENT", "Event"), w.Text("WIKI_SEARCH_EVENTS", "Events"), 3,
 					CWikiRecord.DateOf(fired[0].Hour).Year.ToString(), w.Text("WIKI_COL_YEAR", "Year"));
 			}
+		}
+		// The decisions that have a page, by their titles, with the year each was first taken.
+		foreach ((string name, var takings) in CWikiDecisionPage.Paged(r))
+		{
+			Add(CWikiDecisionPage.Address(name), CWikiDecisionPage.Name(r, name), w.Text("WIKI_SEARCH_DECISION", "Decision"), w.Text("WIKI_SEARCH_DECISIONS", "Decisions"), 3,
+				CWikiRecord.DateOf(takings[0].Hour).Year.ToString(), w.Text("WIKI_COL_YEAR", "Year"));
 		}
 		// The offices, cabinets, topics and mods laid over the install.
 		foreach (var e in CWikiPoliticsSearch.Entries(r, LaidMods))

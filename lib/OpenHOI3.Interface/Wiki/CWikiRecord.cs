@@ -2519,6 +2519,44 @@ public sealed class CWikiRecord
 	/// <summary>Whether a name is words to show: localised, or written out in words in the file rather than a key such as <c>EVTNAME990000</c>.</summary>
 	public bool IsWorded(string name) => Worded(name);
 
+	// ---- Decisions, a page each -------------------------------------------------------------------------------------
+
+	private Dictionary<string, List<CWikiDecisionTaking>>? _takings;
+
+	private Dictionary<string, OpenHOI3.Sim.Script.CDecision>? _decisionsByName;
+
+	/// <summary>
+	/// Every decision the record saw taken (<c>decision</c>), by its name, each taking in the order they came, with who took
+	/// it where the record kept that; made once for the record.
+	/// </summary>
+	public IReadOnlyDictionary<string, List<CWikiDecisionTaking>> DecisionTakings()
+	{
+		if (_takings is not null)
+		{
+			return _takings;
+		}
+		var takings = new Dictionary<string, List<CWikiDecisionTaking>>(StringComparer.Ordinal);
+		CPlaythroughTable table = T("decision");
+		int country = C(table, "country"), decision = C(table, "decision"), by = table.ColumnOf("by");
+		for (int row = 0; row < table.Count; row++)
+		{
+			string name = Text(table[row, decision]);
+			if (!takings.TryGetValue(name, out var list))
+			{
+				takings[name] = list = new List<CWikiDecisionTaking>();
+			}
+			list.Add(new CWikiDecisionTaking(table.Hours[row], Text(table[row, country]), by >= 0 ? (EDecisionTaker)table[row, by] : EDecisionTaker.Unknown));
+		}
+		return _takings = takings;
+	}
+
+	/// <summary>The decision the game declares by a name, the first of the name; null for none.</summary>
+	public OpenHOI3.Sim.Script.CDecision? DecisionOf(string name)
+	{
+		_decisionsByName ??= State.Decisions.GroupBy(d => d.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+		return _decisionsByName.TryGetValue(name, out var d) ? d : null;
+	}
+
 	private CWikiFallen? _fallen;
 
 	/// <summary>Every division, air wing and ship the playthrough lost, as the memorial tells them: read on first use, kept with the record.</summary>

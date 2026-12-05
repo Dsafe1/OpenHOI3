@@ -173,4 +173,13 @@ public enum EWikiKind
 	/// page and is never kept in a tab's history.
 	/// </summary>
 	Export,
+
+	/// <summary>
+	/// A decision the record saw taken, by its name: <c>wiki://decision/anschluss</c> - its text, what it did, the events it
+	/// fires and every time it was taken. One with no title in words has none (<see cref="CWikiDecisionPage"/>).
+	/// </summary>
+	Decision,
+
+	/// <summary>Every decision with a title taken, a sortable table: <c>wiki://decisions</c>.</summary>
+	Decisions,
 }

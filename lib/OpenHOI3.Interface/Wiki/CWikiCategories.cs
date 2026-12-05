@@ -30,6 +30,7 @@ public sealed class CWikiCategories
 		Ships,
 		Pockets,
 		Events,
+		Decisions,
 	}
 
 	/// <summary>The most members a category's or a list's table holds: its weightiest, the rest counted in its lead.</summary>
@@ -61,6 +62,7 @@ public sealed class CWikiCategories
 			"ships" or "sunk" => EGroup.Ships,
 			"pockets" => EGroup.Pockets,
 			"events" => EGroup.Events,
+			"decisions" => EGroup.Decisions,
 			_ => null,
 		};
 	}
@@ -125,6 +127,8 @@ public sealed class CWikiCategories
 			("traits", _) when TraitOf(key) is { } trait => w.Text("WIKI_CAT_TRAITS", "Commanders with $TRAIT$", ("TRAIT", w.TraitName(trait.Key))),
 			("events", 2) when year => w.Text("WIKI_CAT_EVENTS_IN", "Events of $YEAR$", ("YEAR", last)),
 			("events", 2) when Record.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(last)) is not null => w.Text("WIKI_CAT_EVENTS_OF", "Events of $C$", ("C", Named(last))),
+			("decisions", 2) when year => w.Text("WIKI_CAT_DECISIONS_IN", "Decisions of $YEAR$", ("YEAR", last)),
+			("decisions", 2) when Record.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(last)) is not null => w.Text("WIKI_CAT_DECISIONS_OF", "Decisions of $C$", ("C", Named(last))),
 			_ => null,
 		};
 	}
@@ -175,6 +179,8 @@ public sealed class CWikiCategories
 			("sunk", _) => w.Runs("WIKI_CAT_SAYS_SUNK", "The ships sunk in $YEAR$.", ("YEAR", Year())),
 			("events", _) when IsYear(last, out _) => w.Runs("WIKI_CAT_SAYS_EVENTS_IN", "The events that first fired in $YEAR$, the first to fire first.", ("YEAR", Year())),
 			("events", _) => w.Runs("WIKI_CAT_SAYS_EVENTS_OF", "The events that fired for $C$ and for no more than two other countries, the first to fire first.", ("C", Country(last))),
+			("decisions", _) when IsYear(last, out _) => w.Runs("WIKI_CAT_SAYS_DECISIONS_IN", "The decisions first taken in $YEAR$, the first taken first.", ("YEAR", Year())),
+			("decisions", _) => w.Runs("WIKI_CAT_SAYS_DECISIONS_OF", "The decisions taken by $C$ and by no more than two other countries, the first taken first.", ("C", Country(last))),
 			("traits", _) => w.Runs("WIKI_CAT_SAYS_TRAITS", "Every commander the game holds who has the trait $TRAIT$, those who led most battles first.",
 				("TRAIT", CWikiLinks.Trait(r, TraitOf(key)!.Key))),
 			_ => w.Runs("WIKI_CAT_SAYS_POCKETS", "Every encirclement of the $WAR$.", ("WAR", CWikiLinks.War(r, war))),
@@ -227,6 +233,7 @@ public sealed class CWikiCategories
 			EWikiKind.Ship => EGroup.Ships,
 			EWikiKind.Pocket => EGroup.Pockets,
 			EWikiKind.Event => EGroup.Events,
+			EWikiKind.Decision => EGroup.Decisions,
 			_ => null,
 		};
 		return group is { } g && Built(g).Keys.TryGetValue(page, out var keys) ? keys : Array.Empty<string>();
@@ -251,7 +258,7 @@ public sealed class CWikiCategories
 		(int first, int last) = CWikiYearPage.Years(Record);
 		for (int year = first; year <= last; year++)
 		{
-			foreach (string head in new[] { "battles", "wars", "annexed", "left", "lost", "sunk", "events" })
+			foreach (string head in new[] { "battles", "wars", "annexed", "left", "lost", "sunk", "events", "decisions" })
 			{
 				yield return $"{head}-{year}";
 			}
@@ -263,7 +270,7 @@ public sealed class CWikiCategories
 		foreach (var country in Record.State.Countries)
 		{
 			string tag = country.Tag.Value;
-			foreach (string head in new[] { "victories", "wars", "divisions", "fleets", "air", "ships", "events" })
+			foreach (string head in new[] { "victories", "wars", "divisions", "fleets", "air", "ships", "events", "decisions" })
 			{
 				yield return $"{head}-{tag}";
 			}
@@ -311,6 +318,7 @@ public sealed class CWikiCategories
 			case EGroup.Units: Units(pairs); break;
 			case EGroup.Ships: Ships(pairs); break;
 			case EGroup.Events: Events(pairs); break;
+			case EGroup.Decisions: Decisions(pairs); break;
 			default: Pockets(pairs); break;
 		}
 		foreach ((CWikiAddress page, string key) in pairs)
@@ -576,6 +584,27 @@ public sealed class CWikiCategories
 		}
 	}
 
+	/// <summary>
+	/// The decisions with a page, in the year each was first taken in, and of the countries that took them where those are
+	/// three at most, as the events are.
+	/// </summary>
+	private void Decisions(List<(CWikiAddress, string)> pairs)
+	{
+		foreach ((string name, var takings) in CWikiDecisionPage.Paged(Record))
+		{
+			var page = CWikiDecisionPage.Address(name);
+			pairs.Add((page, CWikiDecisionPage.CategoryKey(YearOf(takings[0].Hour))));
+			List<string> countries = CWikiDecisionPage.Countries(takings);
+			if (countries.Count <= CWikiDecisionPage.CountryCategoriesAtMost)
+			{
+				foreach (string tag in countries)
+				{
+					pairs.Add((page, CWikiDecisionPage.CategoryKey(tag)));
+				}
+			}
+		}
+	}
+
 	private void Pockets(List<(CWikiAddress, string)> pairs)
 	{
 		CPlaythroughTable started = Record.T("pocket_started");
@@ -608,6 +637,7 @@ public sealed class CWikiCategories
 			EWikiKind.Pocket => PocketMen(id),
 			EWikiKind.Country => r.State.Country(new OpenHOI3.Sim.Countries.CCountryTag(member.Id))?.TotalIc ?? 0,
 			EWikiKind.Event => r.EventFirings().TryGetValue(id, out var fired) ? -fired[0].Hour : 0,
+			EWikiKind.Decision => r.DecisionTakings().TryGetValue(member.Id, out var taken) ? -taken[0].Hour : 0,
 			_ => -id,
 		};
 	}

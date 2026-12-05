@@ -77,6 +77,7 @@ public static class CWikiListPage
 		var indexes = new CWikiSection(w.Text("WIKI_LISTS_INDEXES", "Other indexes"));
 		var others = new CWikiList();
 		others.Items.Add(new List<CWikiRun> { new(CWikiTraitsPage.Title(w), new CWikiAddress(EWikiKind.Traits, "")) });
+		others.Items.Add(new List<CWikiRun> { new(w.Text("WIKI_DECISIONS_TITLE", "List of decisions taken"), CWikiDecisionPage.ListAddress) });
 		others.Items.AddRange(CWikiTopics.Links(w));
 		indexes.Blocks.Add(new CWikiBlock { List = others });
 		page.Sections.Add(indexes);

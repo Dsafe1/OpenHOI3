@@ -392,8 +392,8 @@ public static class CWikiEventPage
 		{
 			if (Fires(decision.Effects, id))
 			{
-				string named = w.Has(decision.Name + "_title") ? CWikiRecord.Clean(w.Game(decision.Name + "_title")) : decision.Name;
-				sources.Add(Plain(w.Text("WIKI_EVENT_THE_DECISION", "the decision") + " “" + named + "”"));
+				// A link where the decision has a page of its own.
+				sources.Add(Join(Plain(w.Text("WIKI_EVENT_THE_DECISION", "the decision") + " "), Quoted(CWikiDecisionPage.Link(r, decision.Name))));
 			}
 		}
 		return sources;
@@ -406,7 +406,7 @@ public static class CWikiEventPage
 		effects.Any(x => (x.Keyword is "country_event" or "province_event" && CConditions.WholeOf(x.Argument.Amount) == id) || Fires(x.Children, id));
 
 	/// <summary>The events effects fire, at any depth, in order, each once.</summary>
-	private static List<int> Fired(IEnumerable<CEffect> effects)
+	internal static List<int> Fired(IEnumerable<CEffect> effects)
 	{
 		var ids = new List<int>();
 		void Walk(IEnumerable<CEffect> list)
@@ -550,7 +550,7 @@ public static class CWikiEventPage
 	/// Effects as their script writes them, a bullet a line, for the country and province of a firing, worded as on the hour
 	/// given; null where they say nothing.
 	/// </summary>
-	private static CWikiList? Effects(CWikiRecord r, IReadOnlyList<CEffect> effects, CWikiEventFiring firing, long hour)
+	internal static CWikiList? Effects(CWikiRecord r, IReadOnlyList<CEffect> effects, CWikiEventFiring firing, long hour)
 	{
 		if (effects.Count == 0)
 		{
