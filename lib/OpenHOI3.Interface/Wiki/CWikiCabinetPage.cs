@@ -187,7 +187,7 @@ public static class CWikiCabinetPage
 		section.Text(Plain(CWikiCountryPage.Exists(r, tag)
 			? w.Text("WIKI_CABINETS_N_SINCE", "$NAME$ has had $N$ since $START$, one for each head of government's term; the posts of each are on its page.",
 				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))
-			: w.Text("WIKI_CABINETS_N_PAST_SINCE", "From $START$ $NAME$ had $N$, one for each head of government's term; the posts of each are on its page.",
+			: w.Text("WIKI_CABINETS_N_PAST_SINCE", "From $START$, $NAME$ had $N$, one for each head of government's term; the posts of each are on its page.",
 				("NAME", subject), ("N", w.Counted(cabinets.Count, "WIKI_N_CABINETS", "cabinet", "cabinets")), ("START", w.Date(r.Began)))));
 		var table = new CWikiTable { Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CABINET", "Cabinet"), false), (w.Text("WIKI_COL_FORMED", "Formed"), false),

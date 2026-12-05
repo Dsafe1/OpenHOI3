@@ -70,7 +70,7 @@ public static class CWikiProductionPage
 					kinds.Add(Plain(w.Counted(n, key, one, many)));
 				}
 			}
-			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_LEAD_SINCE", "Since $START$ the world's factories have delivered $WHAT$, the first on $DATE$. ",
+			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_LEAD_SINCE", "Since $START$, the world's factories have delivered $WHAT$, the first on $DATE$. ",
 				("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(delivered[0].Hour))), ("WHAT", List(w, kinds))));
 			// A sentence's first word: "The Soviet Union built the most".
 			page.Lead.AddRange(w.Runs("WIKI_PRODUCTION_MOST", "$C$ built the most, $N$ of them.", ("C", Capitalised(Prose(r, most))),

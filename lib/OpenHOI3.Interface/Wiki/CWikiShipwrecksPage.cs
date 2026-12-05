@@ -177,7 +177,7 @@ public static class CWikiShipwrecksPage
 			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
 		page.Lead.AddRange(Plain(ships.Count == 0
 			? w.Text("WIKI_SHIPWRECKS_INDEX_NONE_SINCE", "No warship has been sunk since $START$.", ("START", w.Date(r.Began)))
-			: w.Text("WIKI_SHIPWRECKS_INDEX_LEAD_SINCE", "Since $START$ $N$ have been sunk or otherwise lost, the first on $FIRST$ and the latest on $LAST$. Each month that lost any has a list of its own, the ships of each day together.",
+			: w.Text("WIKI_SHIPWRECKS_INDEX_LEAD_SINCE", "Since $START$, $N$ have been sunk or otherwise lost, the first on $FIRST$ and the latest on $LAST$. Each month that lost any has a list of its own, the ships of each day together.",
 				("START", w.Date(r.Began)), ("N", w.Counted(ships.Count, "WIKI_N_WARSHIPS", "warship", "warships")), ("FIRST", w.Date(ships[0].Hour)), ("LAST", w.Date(ships[^1].Hour)))));
 		foreach (var year in Months(r).GroupBy(m => m.Year))
 		{
