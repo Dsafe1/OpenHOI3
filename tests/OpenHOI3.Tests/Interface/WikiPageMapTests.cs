@@ -278,7 +278,8 @@ public class WikiPageMapTests
 		// Germany at its largest now: no strip, its land today in the infobox.
 		(CWikiMapScene? infobox, CWikiMapScene? largest) = CWikiCountryMap.Scenes(r, Places(), "GER");
 		Assert.Null(largest);
-		Assert.Equal("Its land on 20 February 1939: seven provinces", infobox!.Moments[0].Caption);
+		// The infobox's caption names the country, on the page's day; the Territory section's steps count its provinces.
+		Assert.Equal("Germany on 20 February 1939.", infobox!.Moments[0].Caption);
 		// Poland once held more: its largest beside today's, each counted.
 		(_, CWikiMapScene? poland) = CWikiCountryMap.Scenes(r, Places(), "POL");
 		Assert.Equal(new[] { "At its largest, 1 January 1939: three provinces", "Its land on 20 February 1939: one province" }, poland!.Moments.Select(m => m.Caption));

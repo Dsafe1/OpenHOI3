@@ -136,7 +136,10 @@ public static class CWikiCountryMap
 			return scene;
 		}
 
-		CWikiMapScene? infobox = Scene(Body(places, last, capital), (lastCaption, lastName, lastHour));
+		// The infobox's caption names the country as the page does, its land today on the page's day: "Germany on 1 January 1942."
+		string subject = r.TakesThe(tag) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(tag) : r.Country(tag);
+		string infoboxCaption = holding ? w.Text("WIKI_COUNTRY_MAP_INFOBOX", "$C$ on $DATE$.", ("C", subject), ("DATE", w.Date(lastHour))) : lastCaption;
+		CWikiMapScene? infobox = Scene(Body(places, last, capital), (infoboxCaption, lastName, lastHour));
 		// At its largest, beside its last, where it once held more than it does at the end.
 		CWikiMapScene? largest = null;
 		if (extent.Largest > last.Count)

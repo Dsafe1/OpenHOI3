@@ -32,7 +32,7 @@ public static class CWikiGalleries
 
 	/// <summary>
 	/// A minister's box in a post: his portrait (<c>gfx/pictures/portraits</c>), his name - the row's link - his party's
-	/// colour and name, his personality in that post, and since when he has held it.
+	/// colour and name, his personality in that post, and since when he has held it - the day, not how many days.
 	/// </summary>
 	public static CWikiGalleryBox Minister(CWikiRecord r, CMinister minister, long since)
 	{
@@ -46,7 +46,7 @@ public static class CWikiGalleries
 			box.Lines.Add(new CWikiGalleryLine { Runs = Plain(w.Game(minister.Ideology)), Swatch = colour });
 		}
 		box.Lines.Add(CWikiGalleryLine.Cell(2, muted: true));
-		box.Lines.Add(Since(r, since, -1));
+		box.Lines.Add(Since(r, since, -1, days: false));
 		return box;
 	}
 
@@ -104,24 +104,29 @@ public static class CWikiGalleries
 
 	/// <summary>
 	/// "Since 12 May 1941 · 964 days", the days to the page's day or to <paramref name="to"/>, an annexation; "Since the
-	/// start" with no figure for a term held as the record began, whose beginning it does not know.
+	/// start" with no figure for a term held as the record began, whose beginning it does not know. With
+	/// <paramref name="days"/> false the day alone, "Since 12 May 1941": a minister's box.
 	/// </summary>
-	public static CWikiGalleryLine Since(CWikiRecord r, long from, long to)
+	public static CWikiGalleryLine Since(CWikiRecord r, long from, long to, bool days = true)
 	{
 		CWikiWords w = r.Words;
 		if (CWikiOffices.FromStart(r, from))
 		{
 			return new CWikiGalleryLine { Runs = Plain(w.Text("WIKI_SINCE_THE_START", "Since the start")) };
 		}
+		if (!days)
+		{
+			return new CWikiGalleryLine { Runs = Plain(w.Text("WIKI_GALLERY_SINCE", "Since $DATE$", ("DATE", w.ShortDate(from)))) };
+		}
 		// "964 days" kept on one line, never "964" at a line's end and "days" under it.
-		string days = w.Counted(CWikiRecord.DaysBetween(from, to >= 0 ? to : r.Now), "WIKI_N_DAYS", "day", "days").Replace(' ', ' ');
+		string counted = w.Counted(CWikiRecord.DaysBetween(from, to >= 0 ? to : r.Now), "WIKI_N_DAYS", "day", "days").Replace(' ', ' ');
 		return new CWikiGalleryLine
 		{
 			Runs = new List<CWikiRun>
 			{
 				CWikiRun.Plain(w.Text("WIKI_GALLERY_SINCE", "Since $DATE$", ("DATE", w.ShortDate(from)))),
 				// And the dot kept with the days: a line that breaks breaks before it.
-				new((to >= 0 ? w.Text("WIKI_GALLERY_DAYS_ENDED", " · $N$, to its annexation", ("N", days)) : w.Text("WIKI_GALLERY_DAYS", " · $N$", ("N", days)))
+				new((to >= 0 ? w.Text("WIKI_GALLERY_DAYS_ENDED", " · $N$, to its annexation", ("N", counted)) : w.Text("WIKI_GALLERY_DAYS", " · $N$", ("N", counted)))
 					.Replace("· ", "· "), Muted: true),
 			},
 		};

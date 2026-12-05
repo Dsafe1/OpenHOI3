@@ -151,8 +151,8 @@ public class WikiGalleryTests
 		int todt = RowOf(government, "Armament Minister");
 		CWikiGalleryBox box = gallery.Boxes[todt];
 		Assert.Equal("gfx/pictures/portraits/M1005.tga", box.Picture);
-		long days = CWikiRecord.DaysBetween(Hour(1938, 3, 1), Hour(1940, 1, 1));
-		Assert.Equal(new[] { "Fritz Todt", "National Socialist", Says(government.Rows[todt].Cells[2]), $"Since 1 Mar 1938 ·\u00a0{CWikiWords.Figure(days)}\u00a0days" }, Lines(government, todt));
+		// Since when, the day alone: a minister's box does not count his days in office.
+		Assert.Equal(new[] { "Fritz Todt", "National Socialist", Says(government.Rows[todt].Cells[2]), "Since 1 Mar 1938" }, Lines(government, todt));
 		// The name is the row's own cell - its link and what find in page marks - and the party carries its colour.
 		Assert.Same(government.Rows[todt].Cells[1], box.Lines[0].RunsOf(government.Rows[todt].Cells));
 		Assert.Equal(new CColor(0.5f, 0.25f, 0.125f), box.Lines[1].Swatch);
@@ -202,14 +202,16 @@ public class WikiGalleryTests
 		// Von Papen heads the government from 1 January 1938, Todt arms it from 1 March.
 		Assert.Equal(new[] { "Head of State", "Foreign Minister", "Head of Government", "Armament Minister" }, Bands(government));
 		int papen = RowOf(government, "Head of Government");
-		long days = CWikiRecord.DaysBetween(Hour(1938, 1, 1), Hour(1938, 6, 1));
-		Assert.Equal($"Since 1 Jan 1938 ·\u00a0{CWikiWords.Figure(days)}\u00a0days", Lines(government, papen)[^1]);
+		Assert.Equal("Since 1 Jan 1938", Lines(government, papen)[^1]);
 		Assert.Equal("Franz von Papen", Lines(government, papen)[0]);
 		Assert.Equal("gfx/pictures/portraits/M1006.tga", government.Gallery!.Boxes[papen].Picture);
 
 		CWikiTable laws = Table(page, "Laws");
 		int economy = RowOf(laws, "Economic Laws");
 		Assert.Equal(2, laws.Gallery!.Boxes[economy].Filled);
+		// The lead's span ends on the page's day, told in the past.
+		Assert.Matches("^Between [0-9]+ [A-Za-z]+ 19[0-9]{2} and 1 June 1938, Germany changed its laws ",
+			Says(page.Sections.Single(s => s.Heading == "Laws").Blocks[0].Paragraph!));
 		Assert.Equal(new[] { "War Economy", $"Since 1 Jun 1937 ·\u00a0{CWikiWords.Figure(CWikiRecord.DaysBetween(Hour(1937, 6, 1), Hour(1938, 6, 1)))}\u00a0days",
 			"Before: Basic Mobilisation (to 1 Jun 1937)" }, Lines(laws, economy));
 		// The name is the row's cell, whatever a past page makes of its link.
@@ -235,7 +237,7 @@ public class WikiGalleryTests
 		CWikiTable government = Table(page, "Government");
 		int todt = RowOf(government, "Armament Minister");
 		List<CWikiRun> ideology = government.Gallery!.Boxes[todt].Lines[1].Runs!;
-		// The minister's party, "Since 1 Mar 1938 · N days": words of the box's own, not in the table's cells.
+		// The minister's party, "Since 1 Mar 1938": words of the box's own, not in the table's cells.
 		Assert.Contains(CWikiFind.Find(page, "National Socialist"), m => ReferenceEquals(m.Holder, ideology) && m.Row == todt);
 		Assert.NotEmpty(CWikiFind.Find(page, "Since 1 Mar 1938"));
 
