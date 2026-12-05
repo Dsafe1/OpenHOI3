@@ -14,7 +14,8 @@ namespace OpenHOI3.Tests.Interface;
 /// <summary>
 /// A battle's camps named by one rule on every page (<see cref="CWikiCampName.OfBattle"/>, <c>docs/mechanics/wiki.md</c>,
 /// section 4, *Battle*): at its first engagement's start, each against the other - the paper's stories and briefs as its
-/// own page, never at the issue's end, and never both camps by one faction.
+/// own page, never at the issue's end, and never both camps by one faction; and a name as an owner, every part of its
+/// rule a key of the localisation.
 /// </summary>
 public class WikiCampNameTests
 {
@@ -110,5 +111,23 @@ public class WikiCampNameTests
 		Assert.True(text.Contains("German and Hungarian", StringComparison.Ordinal), text);
 		Assert.False(text.Contains("Axis troops", StringComparison.Ordinal) || text.Contains("Axis forces", StringComparison.Ordinal)
 			|| text.Contains("Axis victory", StringComparison.Ordinal), text);
+	}
+
+	[Fact]
+	public void A_possessive_is_the_localisations_pattern_and_which_names_take_its_second_form_its_list()
+	{
+		var english = new CWikiWords(key => key);
+		Assert.Equal(("Germany's", "the Allies'"), (english.Possessive("Germany"), new CWikiCamp("Allied", "Allies", "the Allies", true).Possessive(english)));
+		Assert.Equal("the Netherlands'", Says(english.Possessive(new List<CWikiRun> { CWikiRun.Plain("the Netherlands") })));
+		// A translation words both forms and lists its own endings: none of English's.
+		var other = new CWikiWords(key => key switch
+		{
+			"WIKI_POSSESSIVE" => "de $NAME$",
+			"WIKI_POSSESSIVE_S" => "des $NAME$",
+			"WIKI_POSSESSIVE_S_ENDINGS" => "ies x",
+			_ => key,
+		});
+		Assert.Equal(("de Germany", "des the Allies", "de the Netherlands"),
+			(other.Possessive("Germany"), other.Possessive("the Allies"), other.Possessive("the Netherlands")));
 	}
 }

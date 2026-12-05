@@ -206,7 +206,7 @@ public static class CWikiCareer
 		CWikiWords w = r.Words;
 		var section = new CWikiSection(w.Text("WIKI_TRIVIA_STREAKS", "Streaks and milestones"));
 		// A commander is named where English would say "his" or "her": the record does not know which.
-		string whose = person ? w.Text("WIKI_POSSESSIVE", "$NAME$'s", ("NAME", name)) : w.Text("WIKI_ITS", "its");
+		string whose = person ? w.Possessive(name) : w.Text("WIKI_ITS", "its");
 		var streaks = CWikiRecordBook.Streaks(bouts);
 		var told = new List<CWikiRun>();
 		foreach (bool winning in new[] { true, false })

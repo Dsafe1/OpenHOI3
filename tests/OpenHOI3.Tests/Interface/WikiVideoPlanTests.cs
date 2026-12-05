@@ -176,8 +176,9 @@ public sealed class WikiVideoPlanTests : IDisposable
 	[Fact]
 	public void A_film_is_named_after_its_title_and_days_and_never_written_over_one_there()
 	{
-		Assert.Equal("Polish campaign 1939-09-01 to 1939-10-06", CWikiVideoPlan.FileStem("Polish campaign", "1939-09-01", "1939-10-06"));
-		Assert.Equal("Fall _Weiss_ 1939-09-03 to 1939-10-06", CWikiVideoPlan.FileStem("Fall \"Weiss\"", "1939-09-03", "1939-10-06"));
+		Assert.Equal("Polish campaign 1939-09-01 to 1939-10-06", CWikiVideoPlan.FileStem("Polish campaign", "1939-09-01", "1939-10-06", "Video"));
+		Assert.Equal("Fall _Weiss_ 1939-09-03 to 1939-10-06", CWikiVideoPlan.FileStem("Fall \"Weiss\"", "1939-09-03", "1939-10-06", "Video"));
+		Assert.Equal("Film 1939-09-03 to 1939-10-06", CWikiVideoPlan.FileStem("", "1939-09-03", "1939-10-06", "Film"));
 		Directory.CreateDirectory(_root);
 		string first = CWikiVideoPlan.OutputIn(_root, "Europe 1939-09-01 to 1945-05-08", EWikiVideoFormat.Mp4);
 		Assert.Equal(Path.Combine(_root, "Europe 1939-09-01 to 1945-05-08.mp4"), first);

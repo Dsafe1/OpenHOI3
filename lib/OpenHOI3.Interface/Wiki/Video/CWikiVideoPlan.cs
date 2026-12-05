@@ -266,11 +266,12 @@ public sealed class CWikiVideoPlan
 
 	/// <summary>
 	/// A file's name for a film: its title and its first and last day, <c>Polish campaign 1939-09-01 to 1939-10-06</c>, what a
-	/// file name may not hold made '_'.
+	/// file name may not hold made '_'; a film with no title by <paramref name="untitled"/>, a word of the localisation's
+	/// (<c>WIKI_VIDEO_FILE_STEM</c>, "Video").
 	/// </summary>
-	public static string FileStem(string title, string from, string to)
+	public static string FileStem(string title, string from, string to, string untitled)
 	{
-		string stem = CWikiHtml.FileStem(title.Length > 0 ? title : "Video", CDate.TryParse(from.Replace('-', '.'), out CDate first) ? first : CDate.FromDayNumber(0));
+		string stem = CWikiHtml.FileStem(title.Length > 0 ? title : untitled, CDate.TryParse(from.Replace('-', '.'), out CDate first) ? first : CDate.FromDayNumber(0));
 		return CDate.TryParse(to.Replace('-', '.'), out CDate last)
 			? string.Create(CultureInfo.InvariantCulture, $"{stem} to {last.Year:0000}-{last.Month:00}-{last.Day:00}")
 			: stem;

@@ -39,6 +39,22 @@ public sealed class CWikiWords
 		return text;
 	}
 
+	/// <summary>
+	/// A name as an owner: <c>WIKI_POSSESSIVE</c>, "$NAME$'s" - "Germany's" - or, for a name ending in one of the endings
+	/// <c>WIKI_POSSESSIVE_S_ENDINGS</c> lists a space apart ("s"), <c>WIKI_POSSESSIVE_S</c>, "$NAME$'" - "the Allies'",
+	/// "the Netherlands'". The rule is English's and every part of it a key: a translation words both forms and lists its
+	/// own endings, or gives the two forms alike.
+	/// </summary>
+	public string Possessive(string name) => EndsForPossessive(name)
+		? Text("WIKI_POSSESSIVE_S", "$NAME$'", ("NAME", name)) : Text("WIKI_POSSESSIVE", "$NAME$'s", ("NAME", name));
+
+	/// <summary>The same as runs, the name's own runs - a link - kept (<see cref="Possessive(string)"/>).</summary>
+	public List<CWikiRun> Possessive(IReadOnlyList<CWikiRun> name) => EndsForPossessive(string.Concat(name.Select(r => r.Text)))
+		? Runs("WIKI_POSSESSIVE_S", "$NAME$'", ("NAME", name)) : Runs("WIKI_POSSESSIVE", "$NAME$'s", ("NAME", name));
+
+	private bool EndsForPossessive(string name) => Text("WIKI_POSSESSIVE_S_ENDINGS", "s").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+		.Any(ending => name.TrimEnd().EndsWith(ending, StringComparison.OrdinalIgnoreCase));
+
 	/// <summary>A phrase as runs: its words, and at each <c>$NAME$</c> the runs given for it - a link, a flag and a name.</summary>
 	public List<CWikiRun> Runs(string key, string english, params (string Name, IReadOnlyList<CWikiRun> Runs)[] values)
 	{

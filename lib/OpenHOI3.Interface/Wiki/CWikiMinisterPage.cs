@@ -121,7 +121,7 @@ public static class CWikiMinisterPage
 		{
 			name.Add(CWikiRun.Plain(w.Text("WIKI_MINISTER_IDEOLOGY", " ($IDEOLOGY$)", ("IDEOLOGY", ideology))));
 		}
-		var whose = Join(Prose(r, tag), Plain(w.Text("WIKI_POSSESSIVE", "'s")));
+		var whose = w.Possessive(Prose(r, tag));
 		var now = offices.Where(o => o.To < 0).ToList();
 		string Since((string Post, long From, long To) o) => w.Text("WIKI_POST_SINCE_WHEN", "$POST$ $SINCE$", ("POST", w.Game(o.Post).ToLowerInvariant()),
 			("SINCE", FromStart(o.From)
