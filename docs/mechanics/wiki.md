@@ -2170,7 +2170,10 @@ heading's click, again the other way. What a page builds its sections of (`CWiki
   rows of one height, so its cells did not wrap. The 343 traits of BlackICE's 1942 save, every row open, draw in 0.1 ms
   a frame. A cell's text and
   a run's words are worked out once a page, not every frame. Rows are ruled across, not down; a figure column's heading stands at its right as its figures do,
-  and a sorted one has an arrow drawn, not a glyph;
+  and each heading of a sortable table has a mark drawn after it, not a glyph (the typeface has neither), sized to the
+  text and counted in the column's width: a short muted bar (━) where the table is not sorted by it, a solid arrow in
+  the heading's ink where it is, up ascending (🡅) and down descending (🡇) (2026-12-05; until then only the sorted
+  column had a mark, so nothing said a table sorted); a table that does not sort has none;
 - a **strip of maps** (`CWikiMapStrip`, an encirclement's): over it the map's four modes - *Roles*, *Political*,
   *Mixed*, *Factions* - the one shown marked; its frames laid out as the strip says (section 5a, *How the window draws
   them*: a slider, a switch or a row, else one under another), a frame of a column four fifths of the body's width and
