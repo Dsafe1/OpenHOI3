@@ -744,6 +744,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
   coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
   engagements where there were several.
+- **A unit's side in a battle is its owner's** (`CWikiRecord.UnitSide`, `UnitCamp`, 5 December 2026): where the
+  engagement's `battle_country` rows put the owner on one side alone, that side, else the `battle_unit` row's own.
+  Every reader of a unit's side goes through it - the order of battle, the opposing forces, the grade, the box score, the
+  record book, a unit's and a ship's page, lineage and honours, the war diary, the maps, the stories and the papers. A
+  record written before then may give a unit two rows in one battle, the second on the defenders' side whatever side it
+  fought on (`playthrough.md`, section 3, `battle_unit`), and the order of battle, keyed by camp and unit, listed such
+  an attacker again among the defenders with "–" lost: BlackICE's game of 1952, `wiki://battle/96377`, 24 Soviet units
+  at the foot of the Axis table, 44 rows where 20 are the Axis' own. Read by the owner, the table has its 20 and nothing
+  else moves - the headings and the rows above the same; the base game's 1942 battles 9 and 46 are the same as before.
 - **A land battle's Analysis** (`CWikiBattleAnalysis`, 2026-12-04), after the aftermath: why it went as it did, from the
   record's tallies (`playthrough.md`, `battle_fire`, `battle_factor`, `battle_tactic`, `battle_day`; an engagement still
   being fought from its open tally), each camp's summed over its engagements. *Factors*: a sentence a camp - the share of
@@ -1272,7 +1281,33 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     scales is the script's own; a modifier's "until" counts from the hour it was answered; and an effect whose words
     would need the game as it stands is written as the script writes it - the provinces or countries a block runs over
     (`any_owned = { … }`), a scope or a country found from the game or from FROM (`relation = { who = FROM value = 10 }`),
-    a region's effects (`Andalucía: add_core = SPA`), a revolt's size. Fired more than once, a grey line under each says
+    a revolt's size. **Where the original's words leave a reader guessing, the Wiki words the line itself**
+    (`CScriptWords.Prose`, `CEffectProse`, 5 December 2026; the game's tooltips keep the original's, `scripttext.md`,
+    section 4): a loss by how much - "Germany loses 10 in neutrality", where the original says "loses -10"; a country's
+    own figure with the country named - "Germany gains 5 dissent." for the original's "Gain 5 in dissent.", and so
+    manpower, national unity, money and the goods, war exhaustion, and the ruling party's organisation and popularity
+    ("The ruling party of Oman loses 5 popularity."); "every country" for the threat on `ALL`; a core given or taken in a
+    province ("Turkey gains cores on Iskenderun, Kirikhan, Antakya."); a building by levels ("Leningrad loses 3 levels of
+    Industrial Capacity."); and revolt risk, a province's manpower and leadership, a technology and an ideology's loss
+    by how much. **A region's effects** - `add_core`, `remove_core`, `secede_province` and `change_controller`, each
+    naming its country by tag, or by THIS where the root is a country - are said in words, a country named a second time
+    "it": "Andalucía becomes core territory of Nationalist Spain.", "Vievis passes to Soviet Union and becomes its core
+    territory." Any other effect in the region, or a country named by FROM, leaves the region's line as the script writes
+    it (`Sudetenland: add_core = FROM`). Left as the original's, imperative and with no subject but not in doubt:
+    "Declare War on X.", "Alliance with X.", "Cede X to Y.", "Gain casus-belli on X.", "Release X as a independent
+    state.", "Get Garrison in X."; and a scope's head stays before a line that now names the country too: "(France):
+    France loses 3 in neutrality." On the base game's 1942 save the lines still written as the script writes them, over
+    its 48 decision and 89 event pages, are the blocks over the game as it stands alone (`capital_scope = { … }`,
+    `any_country`, `random_owned`, `any_owned`, `any_controlled`). Keys, the Wiki's (`w.Text`): `WIKI_EFFECT_GAINS`
+    "$COUNTRY$ gains $VALUE$ $WHAT$.", `WIKI_EFFECT_LOSES` "$COUNTRY$ loses $VALUE$ $WHAT$.", the figures' names
+    `WIKI_EFFECT_DISSENT`, `_MANPOWER`, `_NATIONAL_UNITY`, `_WAR_EXHAUSTION`, `_MONEY`, `_CRUDE_OIL`, `_RARE_MATERIALS`,
+    `_SUPPLIES`, `_ENERGY`, `_METAL`, `_FUEL`, `_ORGANISATION`, `_POPULARITY`; `WIKI_EFFECT_PARTY_GAINS` and `_LOSES`
+    "The ruling party of $COUNTRY$ gains $VALUE$ $WHAT$."; `WIKI_EFFECT_EVERY_COUNTRY` "every country";
+    `WIKI_EFFECT_ADD_CORE`, `_ADD_CORES`, `_REMOVE_CORE`, `_REMOVE_CORES`; `WIKI_EFFECT_BUILDING_GAINS`, `_GAINS_ONE`,
+    `_LOSES`, `_LOSES_ONE`; `WIKI_EFFECT_REGION` "$REGION$ $WHAT$."; `WIKI_EFFECT_REGION_ADD_CORE`, `_REMOVE_CORE`,
+    `_SECEDE`, `_CONTROLLER`, each with an `_AGAIN` for "it"; `WIKI_EFFECT_AND` " and ", `WIKI_EFFECT_COMMA` ", ". The
+    rest - neutrality, threat, officers, a technology, revolt risk - are the localisation's own keys, their direction
+    chosen by the figure's sign and the figure given without it. Fired more than once, a grey line under each says
     whose firing and which day it is worded for ("As worded for Yunnan on 11 January 1936, the first time."). Fifteen
     lines, then "Show all". Then "Events it fires: …", each a link where it has a page. An option that says nothing
     "Its effects tell nothing of themselves." - several that all say nothing (BlackICE's "Choose your Focus", its seven
