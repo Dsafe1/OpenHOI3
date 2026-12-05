@@ -69,7 +69,10 @@ public static class CWikiCampaignPage
 		// provinces and beside them, as its maps count them - never every unit of the theatres it touched.
 		var fieldedAt = Maps.CWikiCampaignMap.Fielded(r, c);
 		SortedDictionary<long, long[]> fielded = fieldedAt?.Men ?? new();
-		long[]? atStart = fieldedAt?.Start is long startTurn && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
+		// Its strength at the start: at the month's turn nearest its opening, as its first map counts it - dated, as that turn
+		// may fall a few days before or after its first battle.
+		long startTurn = fieldedAt?.Start ?? -1;
+		long[]? atStart = startTurn >= 0 && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Campaign, id.ToString()), c.Display)
 		{
@@ -88,7 +91,8 @@ public static class CWikiCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(Leaders(side1)), Right = LeaderLines(Leaders(side2)) });
 		if (atStart is { } start)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH_AT_START", "Strength (at start)"), Band = true });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH_AT_START_ON", "Strength (at start, $DATE$)",
+				("DATE", w.ShortDate(startTurn))), Band = true });
 			page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, start[0])), Right = Plain(CWikiWarPage.MenText(w, start[1])) });
 		}
 		long lost1 = side1.Sum(t => fought[t]), lost2 = side2.Sum(t => fought[t]);

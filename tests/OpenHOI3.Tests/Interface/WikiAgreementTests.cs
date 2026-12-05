@@ -306,7 +306,7 @@ public class WikiAgreementTests
 		// joined in, as the war's men under arms count it; Italy's 3,000 in Roma, in the war again, are not beside it.
 		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
 			chart.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
-		CWikiInfoRow start = campaign.Infobox[campaign.Infobox.FindIndex(row => row.Label == "Strength (at start)") + 1];
+		CWikiInfoRow start = campaign.Infobox[campaign.Infobox.FindIndex(row => row.Label == "Strength (at start, 1 Sep 1939)") + 1];
 		Assert.Equal(("12,000 men", "8,000 men"), (Says(start.Left!), Says(start.Right!)));
 
 		// The war's own chart, wherever they stood, by the same rule - Italy's 3,000 in its theatre 9 too, but on 1
