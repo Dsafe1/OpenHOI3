@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -382,6 +383,20 @@ public sealed class CWikiRecord
 	/// </summary>
 	public int UnitSide(CPlaythroughTable units, int row)
 	{
+		Tuple<CPlaythroughTable, int[], int[]> kept = RowSides(units);
+		return row < kept.Item2.Length ? kept.Item2[row] : SideOf(units, row);
+	}
+
+	/// <summary>The camp a <c>battle_unit</c> row's unit fought for in its battle: its engagement's camp of <see cref="UnitSide"/>.</summary>
+	public int UnitCamp(CPlaythroughTable units, int row)
+	{
+		Tuple<CPlaythroughTable, int[], int[]> kept = RowSides(units);
+		return row < kept.Item3.Length ? kept.Item3[row] : Camp(units[row, Columns(units).Item3], SideOf(units, row));
+	}
+
+	/// <summary><see cref="UnitSide"/> worked out for one row.</summary>
+	private int SideOf(CPlaythroughTable units, int row)
+	{
 		Tuple<CPlaythroughTable, int, int, int> columns = Columns(units);
 		int side = units[row, columns.Item2];
 		Build();
@@ -389,24 +404,96 @@ public sealed class CWikiRecord
 		{
 			return side;
 		}
-		string owner = Text(units[row, columns.Item4]);
+		int found = OwnerSide(sides, Text(units[row, columns.Item4]));
+		return found != 0 ? found : side;
+	}
+
+	/// <summary>The one side an engagement's countries put an owner on, or 0 where they put it on none or on both.</summary>
+	private static int OwnerSide(List<(string Country, int Side)> sides, string owner)
+	{
 		int found = 0;
-		foreach ((string country, int on) in sides)
+		foreach ((string country, int on) in CollectionsMarshal.AsSpan(sides))
 		{
 			if (country == owner && on is 1 or 2)
 			{
 				if (found != 0 && found != on)
 				{
-					return side;
+					return 0;
 				}
 				found = on;
 			}
 		}
-		return found != 0 ? found : side;
+		return found;
 	}
 
-	/// <summary>The camp a <c>battle_unit</c> row's unit fought for in its battle: its engagement's camp of <see cref="UnitSide"/>.</summary>
-	public int UnitCamp(CPlaythroughTable units, int row) => Camp(units[row, Columns(units).Item3], UnitSide(units, row));
+	/// <summary>
+	/// The table <see cref="UnitSide"/> was last asked of, with each of its rows' side and camp: the commanders' battles, the
+	/// record book and a battle's pages ask them of every row, and worked out a row at a time they cost a large record's
+	/// warm-up about 150 ms. Worked out here in one pass the first time, where an engagement's rows follow one
+	/// another: its countries looked up once, each owner's side once, the owner known by the number of its text, which the
+	/// record keeps one to a text. Made whole, then kept, as the record's other caches are; a row added after is worked out
+	/// alone.
+	/// </summary>
+	private Tuple<CPlaythroughTable, int[], int[]>? _rowSides;
+
+	private Tuple<CPlaythroughTable, int[], int[]> RowSides(CPlaythroughTable units)
+	{
+		Tuple<CPlaythroughTable, int[], int[]>? kept = _rowSides;
+		if (kept is not null && ReferenceEquals(kept.Item1, units))
+		{
+			return kept;
+		}
+		Build();
+		int sideColumn = C(units, "side"), battleColumn = C(units, "battle"), ownerColumn = C(units, "owner");
+		int count = units.Count;
+		var rowSides = new int[count];
+		var rowCamps = new int[count];
+		// The engagement of the row before, its countries, the owners met in it with their sides, and the camp of a side.
+		int engagement = 0, campSide = 0, camp = 0;
+		bool any = false, campKnown = false;
+		List<(string Country, int Side)>? sides = null;
+		var owners = new List<(int Owner, int Found)>();
+		for (int row = 0; row < count; row++)
+		{
+			int rowEngagement = units[row, battleColumn];
+			if (!any || rowEngagement != engagement)
+			{
+				(engagement, any, campKnown) = (rowEngagement, true, false);
+				sides = _countries.GetValueOrDefault(engagement);
+				owners.Clear();
+			}
+			int side = units[row, sideColumn];
+			if (sides is not null)
+			{
+				int owner = units[row, ownerColumn], found = -1;
+				foreach ((int known, int on) in CollectionsMarshal.AsSpan(owners))
+				{
+					if (known == owner)
+					{
+						found = on;
+						break;
+					}
+				}
+				if (found < 0)
+				{
+					found = OwnerSide(sides, Text(owner));
+					owners.Add((owner, found));
+				}
+				if (found != 0)
+				{
+					side = found;
+				}
+			}
+			rowSides[row] = side;
+			if (!campKnown || side != campSide)
+			{
+				(campSide, camp, campKnown) = (side, Camp(engagement, side), true);
+			}
+			rowCamps[row] = camp;
+		}
+		_rowSides = kept = Tuple.Create(units, rowSides, rowCamps);
+		return kept;
+	}
 
 	/// <summary>The table <see cref="UnitSide"/> last read and its side, battle and owner columns: a page asks it of many rows.</summary>
 	private Tuple<CPlaythroughTable, int, int, int>? _sideColumns;
