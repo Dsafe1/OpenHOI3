@@ -62,6 +62,7 @@ public static class CWikiMainPage
 			From = w.Runs("WIKI_MAIN_FROM", "The encyclopedia of $YOUR$ playthrough.",
 				("YOUR", new List<CWikiRun> { new(w.Text("WIKI_MAIN_YOUR", "your")) { Italic = true } })),
 			LeadCentred = true,
+			TitleCentred = true,
 		};
 		// The lead: two centred lines, the record's counts and then today with the country played - none in a game watched.
 		int countries = CWikiCountriesPage.Of(r).Count;

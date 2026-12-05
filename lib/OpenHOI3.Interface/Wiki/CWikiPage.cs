@@ -65,6 +65,9 @@ public sealed class CWikiPage
 	/// </summary>
 	public bool LeadCentred { get; init; }
 
+	/// <summary>Whether the title and the line under it (<see cref="From"/>) are drawn centred: the main page's. False for an article's, at the left.</summary>
+	public bool TitleCentred { get; init; }
+
 	public List<CWikiSection> Sections { get; } = new();
 
 	public List<CWikiSection> Statistics { get; } = new();

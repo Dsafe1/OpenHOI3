@@ -168,7 +168,8 @@ public sealed class CWikiHtml
 		{
 			_out.Append("<div class=\"kind\">").Append(Escape(page.Kind)).Append("</div>\n");
 		}
-		_out.Append("<h1>");
+		string centred = page.TitleCentred ? " style=\"text-align:center\"" : "";
+		_out.Append("<h1").Append(centred).Append('>');
 		if (page.Flag is { } flag && Picture(FlagPath(flag)) is { } titleFlag)
 		{
 			_out.Append("<img class=\"title-flag\" alt=\"\" src=\"").Append(titleFlag.Uri).Append("\">");
@@ -176,7 +177,7 @@ public sealed class CWikiHtml
 		_out.Append(Escape(page.Title)).Append("</h1>\n");
 		if (page.From.Count > 0)
 		{
-			_out.Append("<div class=\"from\">");
+			_out.Append("<div class=\"from\"").Append(centred).Append('>');
 			Runs(page.From, prose: false);
 			_out.Append("</div>\n");
 		}
@@ -1064,7 +1065,7 @@ public sealed class CWikiHtml
 		.front{display:grid;grid-template-columns:58fr 42fr;gap:14px;align-items:start}
 		.box{border:1px solid #a2a9b1;padding:0 .9em .5em;margin-bottom:14px}
 		.box h2{font-family:inherit;font-weight:bold;font-size:1.05em;background:#f1e5c4;margin:0 -.9em .4em;padding:.25em .9em;border-bottom:1px solid #a2a9b1}
-		.categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%}
+		.categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}
 		.saved{clear:both;color:#72777d;font-size:80%;margin-top:.8em}
 		@media screen and (max-width:760px){.infobox{float:none;margin:0 auto 1em}.front{grid-template-columns:1fr}}
 		@media print{body{background:#fff}.page{border:0;max-width:none;padding:0}}

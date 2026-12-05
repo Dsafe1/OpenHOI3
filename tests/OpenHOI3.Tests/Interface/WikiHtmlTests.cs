@@ -136,6 +136,24 @@ public class WikiHtmlTests
 	}
 
 	[Fact]
+	public void A_centred_title_and_its_line_are_centred_an_articles_are_not_and_the_categories_stand_at_the_right()
+	{
+		var main = new CWikiPage(CWikiAddress.Main, "Welcome")
+		{
+			From = new List<CWikiRun> { CWikiRun.Plain("The encyclopedia.") },
+			TitleCentred = true,
+		};
+		string html = Write(main);
+		Assert.Contains("<h1 style=\"text-align:center\">Welcome</h1>", html);
+		Assert.Contains("<div class=\"from\" style=\"text-align:center\">The encyclopedia.</div>", html);
+
+		string article = Write(Page(out _, out _));
+		Assert.Contains("<h1><img class=\"title-flag\"", article);
+		Assert.Contains("<div class=\"from\">From the Wiki", article);
+		Assert.Contains(".categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}", article);
+	}
+
+	[Fact]
 	public void The_games_words_are_escaped_everywhere()
 	{
 		string html = Write(Page(out _, out _));

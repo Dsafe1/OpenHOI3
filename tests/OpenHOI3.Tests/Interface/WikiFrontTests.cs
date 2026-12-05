@@ -93,6 +93,8 @@ public class WikiFrontTests
 
 		Assert.Equal("The encyclopedia of your playthrough.", Says(page.From));
 		Assert.True(page.From.Single(r => r.Text == "your").Italic);
+		// The title and that line are centred, as the lead under them is.
+		Assert.True(page.TitleCentred);
 		// The lead: two centred lines, the counts and then the day with the country played, its flag and link.
 		Assert.True(page.LeadCentred);
 		Assert.Equal("one war · one battle · no commanders who led in battle · two units · two countries\n8 September 1939 · Player: Germany", Says(page.Lead));

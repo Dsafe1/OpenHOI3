@@ -476,10 +476,9 @@ public sealed partial class CWikiWindow : Node
 		float width = ImGui.GetContentRegionAvail().X - 12;
 		_floatBottom = 0;
 		_fullWidth = _narrowWidth = width;
-		Title(page);
-		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-		DrawRuns(page.From, width);
-		ImGui.PopStyleColor();
+		// Over the width the lead is centred in, so that a centred title stands over its lines.
+		Title(page, ImGui.GetCursorPosX() + width);
+		DrawFrom(page, width);
 		DrawRevision(page, width);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
@@ -735,9 +734,7 @@ public sealed partial class CWikiWindow : Node
 				Tooltip(_wiki.Words.Text("WIKI_SHOW_ON_MAP_TIP", "Centre the map here and step the window aside; the Wiki button on the top bar brings this page back."));
 			}
 		}
-		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
-		DrawRuns(page.From, width);
-		ImGui.PopStyleColor();
+		DrawFrom(page, width);
 		DrawRevision(page, width);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
@@ -781,14 +778,19 @@ public sealed partial class CWikiWindow : Node
 			ImGui.Dummy(new Vec2(0, 10));
 			DrawBlocks(page.Footer, BodyWidth);
 		}
-		// Its categories, a line at its foot under a faint rule, as an encyclopedia's (CWikiPage.Categories).
+		// Its categories, a line at its foot under a faint rule, as an encyclopedia's (CWikiPage.Categories), set against the
+		// page's right edge: the label and its links one block, each line it wraps into flush right.
 		if (page.Categories.Count > 0)
 		{
 			ImGui.Dummy(new Vec2(0, 10));
 			Rule(BodyWidth(), 0.25f);
-			var line = new List<CWikiRun> { new(_wiki.Words.Text("WIKI_CATEGORIES", "Categories: "), Muted: true) };
-			line.AddRange(page.Categories);
-			DrawRuns(line, BodyWidth());
+			List<CWikiRun> line = _categoryLines.GetValue(page.Categories, categories =>
+			{
+				var runs = new List<CWikiRun> { new(_wiki.Words.Text("WIKI_CATEGORIES", "Categories: "), Muted: true) };
+				runs.AddRange(categories);
+				return runs;
+			});
+			CentredRuns(line, ImGui.GetCursorPosX(), BodyWidth(), flushRight: true);
 		}
 		// A page shorter than its infobox still scrolls to the box's foot.
 		if (ImGui.GetCursorPosY() < _floatBottom)

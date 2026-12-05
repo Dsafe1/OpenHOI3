@@ -268,8 +268,8 @@ Förster beat Eliseev" under a row of "von Förster against Eliseev".
 was reached by ("(Redirected from Battle of Sotkamo)", first), a year's neighbours. Until the window draws them they are
 also lines of the `From` (`CWiki.NotesInBody`), which is how the window shows them. **Categories** (`CWikiPage.Categories`): every battle, war, campaign,
 commander, unit, ship, encirclement and country page is in some, a line of links at its foot - "Categories: Battles of
-the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics; it is
-in none of the page's sections. A year's fold (`CWikiFold.Link`) - and a navbox's row - ends with a link, "· main article" (it once said "· see 1940",
+the War of Soviet Aggression · Battles in 1939 · Soviet victories" - which the window draws after the statistics, the label and its links one block set flush against the
+page's right edge, each line it wraps into too (a saved page's box the same); it is in none of the page's sections. A year's fold (`CWikiFold.Link`) - and a navbox's row - ends with a link, "· main article" (it once said "· see 1940",
 the heading's words again), its heading still opening and shutting it; a timeline's date that names a year (`CWikiEntry.WhenLink`) is a link.
 
 **Notes and hints** (4 December 2026). The rule behind a figure - how it was counted - was a muted line under every
@@ -434,7 +434,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 
 - **Main page**, as an encyclopedia's front page, in two columns of boxes with no infobox. The line under its title is
   "The encyclopedia of *your* playthrough." (`WIKI_MAIN_FROM`, its "your" a run of its own in italic, `WIKI_MAIN_YOUR`),
-  which no longer gives the day. The welcome is two **centred** lines, not a sentence - on the vanilla 1942 save:
+  which no longer gives the day; it and the title, "Welcome to the Wiki", are centred (`CWikiPage.TitleCentred`, the
+  saved page's too), where an article's stand at the left. The welcome is two **centred** lines, not a sentence - on the vanilla 1942 save:
 
       seven wars · 4,091 battles · 913 commanders who led in battle · 5,856 units · 82 countries
       1 January 1942 · Player: [flag] Germany

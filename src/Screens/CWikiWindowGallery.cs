@@ -25,6 +25,9 @@ public sealed partial class CWikiWindow
 	/// <summary>Each run list's lines as a box centres them, kept by the width and the font's size they were laid out at.</summary>
 	private readonly ConditionalWeakTable<List<CWikiRun>, Tuple<float, float, List<CentredLine>>> _centred = new();
 
+	/// <summary>Each page's categories as the line at its foot draws them, its label first: one list a page, so that its layout is kept.</summary>
+	private readonly ConditionalWeakTable<List<CWikiRun>, List<CWikiRun>> _categoryLines = new();
+
 	/// <summary>A line of runs laid out to be centred: its pieces, as wide as its ink, and each word's place and first character.</summary>
 	private sealed record CentredLine(List<CWikiRun> Pieces, float Ink, float Wide, List<(string Text, float X, int From, EWikiFont? Face)> Words);
 
@@ -221,11 +224,11 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// Runs centred in a width, a line at a time, broken at their spaces; a line too long for it - one word wider than the
-	/// box - drawn from its left. What find found in them is marked as the runs' own; a swatch of a colour goes before the
-	/// first line. The cursor ends under the last line, at <paramref name="left"/>.
+	/// Runs centred in a width - or set flush against its right edge - a line at a time, broken at their spaces; a line too
+	/// long for it - one word wider than the box - drawn from its left. What find found in them is marked as the runs' own;
+	/// a swatch of a colour goes before the first line. The cursor ends under the last line, at <paramref name="left"/>.
 	/// </summary>
-	private void CentredRuns(List<CWikiRun> runs, float left, float width, CColor? swatch = null)
+	private void CentredRuns(List<CWikiRun> runs, float left, float width, CColor? swatch = null, bool flushRight = false)
 	{
 		float fontSize = ImGui.GetFontSize();
 		if (!_centred.TryGetValue(runs, out Tuple<float, float, List<CentredLine>>? kept) || Math.Abs(kept.Item1 - width) > 0.5f || kept.Item2 != fontSize)
@@ -239,7 +242,7 @@ public sealed partial class CWikiWindow
 		for (int l = 0; l < kept.Item3.Count; l++)
 		{
 			CentredLine laid = kept.Item3[l];
-			float start = left + Math.Max(0, (width - laid.Ink) / 2);
+			float start = left + Math.Max(0, (width - laid.Ink) * (flushRight ? 1f : 0.5f));
 			if (l == 0 && swatch is { } colour)
 			{
 				float side = 10 * Em, high = ImGui.GetTextLineHeight();
