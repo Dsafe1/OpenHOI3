@@ -142,6 +142,25 @@ public class PlaythroughLandDealtTests
 	}
 
 	[Fact]
+	public void A_division_whose_fire_is_settled_after_it_left_is_written_on_its_own_side()
+	{
+		CGameState state = Game();
+		(CCombat attack, _) = Battles(state);
+		// It fires, leaves the battle - its row written then - and its target is settled after, in the same hour.
+		CDamageTrace.ShotAtUnit(state, attack, U(state, 1), U(state, 3), 400, 0);
+		attack.Attacker.Remove(state, U(state, 1));
+		CDamageTrace.SettledUnit(state, attack, U(state, 3), 400, 0, 3000, 0, 2960, 0);
+		state.Playthrough.BattleEnded(state, attack);
+
+		CPlaythroughTable units = state.Playthrough.TableNamed("battle_unit")!;
+		var rows = Enumerable.Range(0, units.Count).Where(row => units[row, units.ColumnOf("unit")] == 1).ToList();
+		// Two rows, the second with what it dealt after it left: both the attackers'.
+		Assert.Equal(2, rows.Count);
+		Assert.All(rows, row => Assert.Equal(1, units[row, units.ColumnOf("side")]));
+		Assert.Equal(40 * CBattleDamage.Fine, units[rows[1], units.ColumnOf("strength_dealt")]);
+	}
+
+	[Fact]
 	public void A_land_battle_saved_half_fought_writes_its_whole_damage_after_a_load()
 	{
 		CGameState straight = Game();
