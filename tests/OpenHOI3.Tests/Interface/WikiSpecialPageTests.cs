@@ -12,7 +12,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The Wiki's page about itself (<c>docs/mechanics/wiki.md</c>, section 4, <i>About the Wiki</i>): <c>wiki://special</c>,
-/// the software it was told of and nothing it was not, the mods front first as their <c>.mod</c> files give them, and the
+/// the software it was told of and nothing it was not, the mods in their order as their <c>.mod</c> files give them, and the
 /// credits with the forum a web link; found by search.
 /// </summary>
 public sealed class WikiSpecialPageTests
@@ -45,7 +45,7 @@ public sealed class WikiSpecialPageTests
 	}
 
 	[Fact]
-	public void It_names_the_software_it_was_told_of_the_mods_front_first_and_thanks_the_BlackICE_team()
+	public void It_names_the_software_it_was_told_of_the_mods_in_order_and_who_built_it()
 	{
 		CGameState state = Game();
 		var wiki = new CWiki(key => key)
@@ -55,6 +55,9 @@ public sealed class WikiSpecialPageTests
 		};
 		CWikiPage page = wiki.Page(state, CWikiAddress.Parse("wiki://special")!.Value)!;
 		Assert.Equal("About the Wiki", page.Title);
+		// No line under the title and no lead: the sections say it all.
+		Assert.Empty(page.From);
+		Assert.Empty(page.Lead);
 		Assert.Equal(new[] { "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
 
 		CWikiTable version = page.Sections[0].Blocks.Single().Table!;
@@ -66,8 +69,9 @@ public sealed class WikiSpecialPageTests
 		Assert.StartsWith("HoI3 v4.02 (", Row(version, 4)[1]);
 		Assert.Equal(new[] { "Rules", "Enhanced, with every fix" }, Row(version, 5));
 
-		CWikiTable mods = page.Sections[1].Blocks.Single(b => b.Table is not null).Table!;
-		Assert.Equal(new[] { "#", "Name", "Descriptor", "Folder", "Made for engine" }, mods.Columns.Select(c => c.Header));
+		// The table alone: its first column, "Order", says which mod a file is looked for in first.
+		CWikiTable mods = page.Sections[1].Blocks.Single().Table!;
+		Assert.Equal(new[] { "Order", "Name", "Descriptor", "Folder", "Made for engine" }, mods.Columns.Select(c => c.Header));
 		Assert.Equal(new[] { "1", "BlackICE GitHub", "mod/BlackICE.mod", "mod/BlackICE", "openhoi3-0.9" }, Row(mods, 0));
 		Assert.Equal(new[] { "2", "Base Mod", "mod/BaseMod.mod", "mod/BaseMod", "" }, Row(mods, 1));
 		Assert.Equal(new CWikiAddress(EWikiKind.Mod, "BlackICE GitHub"), mods.Rows[0].Cells[1].Single().Link);
@@ -83,10 +87,9 @@ public sealed class WikiSpecialPageTests
 			.Where(run => run.Link is { Kind: EWikiKind.Export }).Select(run => run.Link!.Value).ToArray();
 		Assert.Equal(CWikiCommands.All.Select(c => c.Example), examples.Select(a => a.ToString()));
 
-		List<CWikiRun> thanks = page.Sections[3].Blocks.Single().Paragraph!;
-		Assert.Equal("The Wiki was built with and for BlackICE: thanks to the BlackICE team for their mod and their help. "
-			+ "Problems with the Wiki can be reported on the BlackICE forum.", Says(thanks));
-		CWikiRun forum = thanks.Single(r => r.Url is not null);
+		List<CWikiRun> credits = page.Sections[3].Blocks.Single().Paragraph!;
+		Assert.Equal("The Wiki was built by the BlackICE team. Problems with it can be reported on the BlackICE forum.", Says(credits));
+		CWikiRun forum = credits.Single(r => r.Url is not null);
 		Assert.Equal("the BlackICE forum", forum.Text);
 		Assert.Equal("https://forum.paradoxplaza.com/forum/forums/blackice.467/", forum.Url);
 
