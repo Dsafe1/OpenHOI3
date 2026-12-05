@@ -81,6 +81,88 @@ Add to it whenever a spec records something of the original's that looks like a 
   combined arms worth, an adjuster's attack, one figure against another, the first ship's type, a flag or a type
   every brigade or any has; an effect not named keeps the original's line, and with no file the table is the
   original's whole. `leaders.md`, 5. *Unfinished.* Risk: small - who the choosing gives which unit.
+- ❌ **Rivers of more than one kind.** Asked for on 2026-12-04: wide rivers that are almost impassable and narrow ones
+  that are easier to cross. Looked into that day and the next; nothing is built.
+
+  *The original has one kind.* A way between two provinces is a river where the walk between their unit points
+  meets any pixel of `rivers.bmp` under 254, or where a row of `adjacencies.csv` says `river` (`mechanics/movement.md`,
+  section 2). An attacker across one has `RIVER_CROSSING_PENALTY` + its own `river` attack figure + its leader's
+  `river_attack`, where that is below nothing (`mechanics/landcombat.md`, section 4), and a unit moving across one has
+  its speed times 1 + its own `river` movement figure (`movement.md`, section 5). **The bitmap already holds a width**:
+  its palette indices 2 to 11 are ten shades from light cyan to dark blue, the darker the wider, and the original
+  reads them to draw the river and for nothing else (`mechanics/mapdraw.md`, section 4;
+  `reversing/findings/FINDINGS-mapdraw.md`, C.6).
+
+  *Measured* on 2026-12-04, by running the libraries' own walk over every way between two land provinces - a
+  throwaway run, no command of `savecheck.md`:
+  - Their Finest Hour: 11,748 of 56,858 ways are rivers, each direction counted; BlackICE's map 11,856.
+  - 96.5% of them meet one shade only, so "the widest shade met" is a clean rule.
+  - By the widest shade met: 2 to 5, 4.6%; 6 to 8, 32.8%; 9, 27.3%; 10 and 11, 34.3%.
+  - **The shades as painted do not follow what a river was worth in the war**: on BlackICE's map the Volga at
+    Stalingrad, the Danube at Budapest and the Seine at Paris are all 11, the Vistula at Warszawa 9, the Rhine at
+    Mainz 7 and at Arnhem and Nijmegen 6 to 8.
+  - 452 of 6,100 river borders are a river one way only, and 739 more differ in the widest shade met each way.
+  - With BlackICE's figures - the define -0.8, an infantry brigade -0.1 - infantry crosses any river at a tenth of its
+    attack and defence already and armour at the floor of a hundredth: the room is in milder small rivers, in the
+    speed, and in what engineers are worth.
+
+  **Decided by the user, 2026-12-04 and 2026-12-05:**
+  1. **The enhanced mode only.** Nothing is made for the original, BiceLib included.
+  2. **A border's kind comes from both**: the shade the river is painted in - a mod repainting its great rivers -
+     and a row of `adjacencies.csv`, which is where a border is set by hand, not a list in a file of ours.
+  3. **A border has one kind, the same both ways**, which also makes the borders that are a river one way a river both.
+  4. **A row can make a border plain land, whatever the bitmap says.** The original cannot: a row whose `Type` it does
+     not know writes "plain", and the walk, which comes after the file, makes a plain way a river again where it meets
+     a river pixel (`reversing/findings/FINDINGS-movement.md`, sections 6 and 7). That order shows in the original's
+     own cache, the ways only the file adds having measured distances there; no row of the base game's lies on a river
+     pixel, so the overriding itself is read and was not seen.
+  5. **A better test of whether a border is a river is a fix of its own** - the next entry.
+
+  *Proposed with it, the names and figures not decided.* The kinds are declared in `map/openhoi_rivers.txt`, which the
+  original never opens:
+
+      stream      = { widths = { 2 3 4 5 6 }  crossing_penalty = -0.3 }
+      river       = { widths = { 7 8 9 } }
+      major_river = { widths = { 10 11 }      crossing_penalty = -1.1  movement = -0.4 }
+
+  `widths` the bitmap's indices that make the kind; `crossing_penalty` in place of the define for that kind, the rest
+  of the formula as it is; `movement` added to the unit's own river figure, with a floor so that no speed is nought; a
+  figure left out the original's rule. **And `adjacencies.csv`'s `Type` takes a kind's name or `land`**:
+
+      2432;2431;major_river;;Mainz-Wiesbaden
+      3164;3097;land;;Budapest-Salgotarjan
+
+  a kind's name a river of that kind whatever the bitmap says, `land` a plain border whatever it says, `river` a river
+  whose kind is the bitmap's - the kind that names no figure where the bitmap has none - and `sea`, `impassable` and
+  `canal` as today. With no row, the widest shade met over both walks picks the kind. **The original reads both new
+  rows as plain and lets its bitmap decide**, so a file made for both engines plays there as it does without them.
+  Further:
+  - A way stays a river in everything that asks what kind of way it is, and carries its river's kind beside that. The
+    kind is read where the attacker's penalty is made, in the AI's own reckoning of it, and in the two terms of the
+    speed. The AI's other weights for a river - holding, falling back, placing reserves - are left alike for every
+    kind at first.
+  - The kind's name makes the keys a mod may give: a sprite for the province view's row, a text for its tooltip and
+    one for the battle's line; with none given the original's stand. `has_combat_modifier = BM_RIVER_PENALTY` holds
+    for every kind.
+  - A shade two kinds list, an index outside 2 to 11 and a key not known are reported. With no file there is one kind
+    and a game plays as before. A faithful game reports the file and the new rows and plays as the original.
+  - The ways are made again from the map's files at every start, so nothing goes in a save; the new file is to be in
+    the play checksum (`mechanics/checksum.md`).
+
+  *Not decided*: whether "almost impassable" stays a penalty and a slow crossing or becomes a gate on what a unit is -
+  a far larger piece, the route finder and the AI's plans having to know it - and whether a unit's file gets figures
+  of its own for a kind, which would be keys of one value. `movement.md`, sections 2 and 5; `landcombat.md`, section 4.
+  *Unfinished.* Risk: none with no file; every river crossing and battle across one once a mod declares kinds.
+- ❌ **A river is where the river runs between the two provinces.** Asked for on 2026-12-05 as a fix of its own, apart
+  from the kinds above. The original calls a way a river where the walk from one unit point to the other meets a river
+  pixel, so the answer hangs on where the two points are and is made for each direction alone
+  (`movement.md`, section 2). On BlackICE's map Budapest's unit point stands on a pixel of the Danube: all six of its
+  ways out are river crossings, wherever the neighbour lies, and two of them are none on the way back; over the base
+  game's map 452 of 6,100 river borders are a river one way only (measured 2026-12-04, as above). One uniform penalty
+  hides that; a kind that is almost impassable would wall such a province in. The fix would ask whether the river's
+  pixels run along the border the two provinces share. How that is tested is not worked out, and until it is a `land`
+  row mends a border by hand. `movement.md`, section 2. *Oversight.* Risk: which borders are rivers, over the whole
+  map.
 - ❌ **A save could hold the AI's generator.** The original keeps two generators, the game's and the AI's, and a save holds where the game's stands (`seed`, `count`) and nothing of the AI's, which a load seeds afresh. Here a load restores the game's (`compatibility.md`, entry 15) and seeds the AI's from the save's `seed` at its first draw, so a save loaded twice plays the same, but the AI's rolls after a load are not those the saved game would have made. Writing its draws beside `count` would mend that; the decision of 2026-11-12 is to keep the save's keys the original's. `savegame.md`, 4; `landcombat.md`, 8. *Oversight.* Risk: none to a check; one key more in every save.
 - 🟡 **A replay of a whole game, for the player to enjoy** - **built 2026-11-25**, recording, watching and sharing (`replay.md`, sections 10 to 17), another way than this entry foresaw: the playback makes each load the player made, so nothing has to be added to the save; the list below is still what a load loses, and each entry mended makes a crossing's step smaller. *Still open*: moving to a date without playing everything before it, clearing recordings no save leads to, and a recording that outlives its engine. Wished for on 2026-11-12: a game recorded from its start to its end and played back to watch, through every save and load the player made on the way. The replay built today (`replay.md`) is **for development only**: it records from one starting point - a new game, or one save loaded - and plays back from that same point, so it never has to cross a load. A whole game's recording does, and that is the headache: **after a load the game must go on exactly as it would have without one**, or the recording's next command finds a different game. Today it does not: a save in the original's keys does not hold everything later play depends on, and entering a loaded game works some of it out again. The next section lists what. So this needs a save of the enhanced engine's own, holding all of it, and a load that does not enter the game afresh - or a recording that carries what a load loses. Every addition is to be checked against it (`CLAUDE.md`, *Always*; `OpenHOI3.SaveCheck reload`), and what it finds is listed there. *Unfinished.* Risk: none to the normal engine; the enhanced save's keys differ from the original's.
 
