@@ -82,6 +82,9 @@ public sealed class CWikiPage
 	/// </summary>
 	public List<List<CWikiRun>> Hatnotes { get; } = new();
 
+	/// <summary>A page as it read on a past day: its header, centred under its line, with the steps to its other revisions; null for any other page.</summary>
+	public CWikiRevision? Revision { get; set; }
+
 	/// <summary>
 	/// The categories the page is in, links to their pages (<c>wiki://category/...</c>) with " · " between them, to be drawn
 	/// at its foot - after its statistics - as one line, "Categories: A · B · C". Not in its sections: the window draws it.

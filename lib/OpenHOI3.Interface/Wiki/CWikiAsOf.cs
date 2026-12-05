@@ -65,10 +65,37 @@ public static class CWikiAsOf
 		or EWikiKind.Campaign or EWikiKind.Leader or EWikiKind.Unit or EWikiKind.Ship or EWikiKind.Pocket or EWikiKind.Province
 		or EWikiKind.Battles or EWikiKind.Year or EWikiKind.Day or EWikiKind.Siege or EWikiKind.Wall or EWikiKind.Story or EWikiKind.Redirect;
 
-	/// <summary>The hatnote of a past page: its day, a link to the page as it stands, and what is left out.</summary>
-	public static List<CWikiRun> Note(CWikiWords w, CWikiAddress present, long hour) =>
-		w.Runs("WIKI_ASOF_NOTE", "As of $DATE$ ($NOW$). Some figures, taken from the game as it stands, are not shown for past dates, nor what the battles still being fought that day had cost.",
-			("DATE", CWikiLinks.Plain(w.Date(hour))), ("NOW", new List<CWikiRun> { new(w.Text("WIKI_ASOF_NOW", "see the page as it stands"), present) }));
+	/// <summary>The hatnote of a past page: what is left out of it.</summary>
+	public static List<CWikiRun> Note(CWikiWords w) =>
+		CWikiLinks.Plain(w.Text("WIKI_ASOF_CAVEAT", "Some figures, taken from the game as it stands, are not shown for past dates, nor what the battles still being fought that day had cost."));
+
+	/// <summary>
+	/// The header of a page as it read on a past day: "Revision as of" the day, and under it "← Older revision (day) | Latest
+	/// revision (day) | Newer revision (day) →" - the older the page's last revision before the day, the newer its first
+	/// after it, the latest the page as it stands, each by <paramref name="revisions"/>, the days its history lists
+	/// (<see cref="CWikiHistoryPage.Revisions"/>). A revision on today or later is the page as it stands; the older step
+	/// with none before the day is plain, its day not named.
+	/// </summary>
+	public static CWikiRevision Revision(CWikiWords w, CWikiAddress present, int day, IReadOnlyList<int> revisions, CDate today)
+	{
+		int now = today.DayNumber;
+		CWikiAddress At(int wanted) => present with { AsOfDay = wanted >= now ? 0 : wanted };
+		string On(int wanted) => w.Date(CDate.FromDayNumber(Math.Min(wanted, now)));
+		var title = new List<CWikiRun> { new(w.Text("WIKI_REVISION_TITLE", "Revision as of $DATE$", ("DATE", w.Date(CDate.FromDayNumber(day)))), Bold: true) };
+		var steps = new List<CWikiRun>();
+		int older = revisions.Where(d => d < day).DefaultIfEmpty(0).Max();
+		steps.Add(older > 0
+			? new CWikiRun(w.Text("WIKI_REVISION_OLDER", "← Older revision ($DATE$)", ("DATE", On(older))), At(older))
+			: new CWikiRun(w.Text("WIKI_REVISION_OLDEST", "← Older revision"), Muted: true));
+		string bar = w.Text("WIKI_REVISION_BAR", " | ");
+		steps.Add(CWikiRun.Plain(bar));
+		steps.Add(new CWikiRun(w.Text("WIKI_REVISION_LATEST", "Latest revision ($DATE$)", ("DATE", On(now))), present));
+		steps.Add(CWikiRun.Plain(bar));
+		// Every past day has a newer: its next revision, else the page as it stands.
+		int newer = revisions.Where(d => d > day).DefaultIfEmpty(now).Min();
+		steps.Add(new CWikiRun(w.Text("WIKI_REVISION_NEWER", "Newer revision ($DATE$) →", ("DATE", On(newer))), At(newer)));
+		return new CWikiRevision(title, steps);
+	}
 
 	/// <summary>The hatnote of a kind not kept for past days, shown as it stands.</summary>
 	public static List<CWikiRun> NotKept(CWikiWords w, CDate today) =>
