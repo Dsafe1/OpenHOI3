@@ -26,8 +26,8 @@ namespace OpenHOI3.Content.Settings;
 /// system's arrow (cursors.md). Set by the game options' Video tab where a mod declares its box (gameoptions.md, section 3).
 /// </param>
 /// <param name="WikiTheme">
-/// The look of the Wiki window's bar, menu, tabs and frame, one of <see cref="WikiThemes"/>; the pages are drawn the same
-/// in both (wiki.md, section 5, Themes). Set by the menu in its window, and written as it is chosen.
+/// The look of the Wiki window and its pages, one of <see cref="WikiThemes"/> (wiki.md, section 5, Themes). Set by the
+/// menu in its window, and written as it is chosen.
 /// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
@@ -66,14 +66,21 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	/// </summary>
 	public static readonly string[] WindowThemes = { "dark", "light", "classic", "army_green" };
 
-	/// <summary>The look of the Wiki window's own controls: one of <see cref="WikiThemes"/>.</summary>
-	public const string DefaultWikiTheme = "material";
+	/// <summary>The look of the Wiki window and its pages: one of <see cref="WikiThemes"/>.</summary>
+	public const string DefaultWikiTheme = "dark";
 
 	/// <summary>
-	/// The Wiki's looks: <c>classic</c>, the bar and menu in the mod windows' look, as they were first drawn, and
-	/// <c>material</c>, a dark olive look after Material Design 3's, the one tried by default from 5 December 2026.
+	/// The Wiki's looks: <c>classic</c>, the window and its pages in the mod windows' look, as they were first drawn;
+	/// <c>light</c>, a light browser's window round an encyclopedia's light pages; and <c>dark</c>, the same in their dark
+	/// colours, the default.
 	/// </summary>
-	public static readonly string[] WikiThemes = { "classic", "material" };
+	public static readonly string[] WikiThemes = { "classic", "light", "dark" };
+
+	/// <summary>
+	/// The name the dark look was first written under, from 5 December 2026 until it had a light one beside it: read as
+	/// <c>dark</c>, unreported.
+	/// </summary>
+	public const string FormerDarkWikiTheme = "material";
 
 	public static readonly CEnhancedSettings Default = new();
 

@@ -16,8 +16,9 @@ namespace OpenHOI3.Content.Settings;
 /// since 2026-11-28 a second: <c>ui_scale</c>, how large the interface is drawn, on the same terms. And since
 /// 2026-11-30 a third: <c>game_cursors</c>, the original's own cursors or the system's arrow, read as the program starts
 /// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And since
-/// 2026-12-05 the Wiki's: <c>wiki_theme</c>, its window's bar, menu and tabs as <c>classic</c> or <c>material</c>, written
-/// always and set by the menu in the Wiki's window (wiki.md, section 5, Themes).
+/// 2026-12-05 the Wiki's: <c>wiki_theme</c>, its window and pages as <c>classic</c>, <c>light</c> or <c>dark</c> - the
+/// first name of the dark, <c>material</c>, read as it - written always and set by the menu in the Wiki's window
+/// (wiki.md, section 5, Themes).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -26,7 +27,7 @@ namespace OpenHOI3.Content.Settings;
 /// window_mode = borderless
 /// ui_scale = 0.75
 /// game_cursors = yes
-/// wiki_theme = material
+/// wiki_theme = dark
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -97,6 +98,9 @@ public static class CEnhancedSettingsFile
 					break;
 				case WikiThemeKey when Array.IndexOf(CEnhancedSettings.WikiThemes, value) >= 0:
 					settings = settings with { WikiTheme = value };
+					break;
+				case WikiThemeKey when value == CEnhancedSettings.FormerDarkWikiTheme:
+					settings = settings with { WikiTheme = "dark" };
 					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));

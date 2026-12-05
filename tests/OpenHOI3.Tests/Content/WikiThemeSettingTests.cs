@@ -4,22 +4,23 @@ using OpenHOI3.Content.Settings;
 namespace OpenHOI3.Tests.Content;
 
 /// <summary>
-/// The Wiki window's look, <c>wiki_theme</c> in <c>openhoi_settings.txt</c> (<c>docs/mechanics/wiki.md</c>, section 5,
-/// <i>Themes</i>): Material with no file, either look read and written back, and a look the file cannot hold reported
-/// and left at the default.
+/// The Wiki's look, <c>wiki_theme</c> in <c>openhoi_settings.txt</c> (<c>docs/mechanics/wiki.md</c>, section 5,
+/// <i>Themes</i>): Dark with no file, each of the three looks read and written back, the dark look's first name read as
+/// it unreported, and a look the file cannot hold reported and left at the default.
 /// </summary>
 public class WikiThemeSettingTests
 {
 	[Fact]
-	public void With_no_file_the_wiki_is_drawn_in_the_material_look()
+	public void With_no_file_the_wiki_is_drawn_in_the_dark_look()
 	{
-		Assert.Equal("material", CEnhancedSettings.Default.WikiTheme);
-		Assert.Contains("wiki_theme = material\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
+		Assert.Equal("dark", CEnhancedSettings.Default.WikiTheme);
+		Assert.Contains("wiki_theme = dark\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
 	}
 
 	[Theory]
 	[InlineData("classic")]
-	[InlineData("material")]
+	[InlineData("light")]
+	[InlineData("dark")]
 	public void Each_look_is_read_and_written_back_as_it_was(string look)
 	{
 		var warned = new List<string>();
@@ -35,6 +36,17 @@ public class WikiThemeSettingTests
 	}
 
 	[Fact]
+	public void The_dark_looks_first_name_is_read_as_dark_and_written_so()
+	{
+		var warned = new List<string>();
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse("wiki_theme = material\n", "test", warned.Add);
+		Assert.Empty(warned);
+		Assert.Equal("dark", read.WikiTheme);
+		Assert.Contains("wiki_theme = dark\n", CEnhancedSettingsFile.Write(read));
+		Assert.DoesNotContain("material", CEnhancedSettingsFile.Write(read));
+	}
+
+	[Fact]
 	public void A_look_the_wiki_does_not_have_is_reported_and_the_default_kept()
 	{
 		var warned = new List<string>();
@@ -42,6 +54,6 @@ public class WikiThemeSettingTests
 		Assert.Equal(CEnhancedSettings.DefaultWikiTheme, read.WikiTheme);
 		Assert.Single(warned);
 		// And one set in code to something else is held to the default before it is written.
-		Assert.Contains("wiki_theme = material\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default with { WikiTheme = "Classic" }));
+		Assert.Contains("wiki_theme = dark\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default with { WikiTheme = "Classic" }));
 	}
 }
