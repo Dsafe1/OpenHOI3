@@ -26,7 +26,7 @@ internal static class CWikiCheck
 	{
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck wiki <install folder> <save.hoi3> [address ...] [search=TEXT] [links] [details] [all] [events] [decisions] [player=TAG] [maps=FOLDER] [charts=FOLDER]");
 			return 2;
 		}
 		var warnings = new List<string>();
@@ -62,9 +62,9 @@ internal static class CWikiCheck
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
 			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
-			&& a != "links" && a != "details" && a != "all" && a != "events")
+			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
-		if (addresses.Count == 0 && !args.Contains("events"))
+		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions"))
 		{
 			addresses.Add(CWiki.Home);
 		}
@@ -101,6 +101,10 @@ internal static class CWikiCheck
 		if (args.Contains("events"))
 		{
 			Events(new CWikiRecord(state, wiki.Words));
+		}
+		if (args.Contains("decisions"))
+		{
+			Decisions(new CWikiRecord(state, wiki.Words));
 		}
 		if (args.FirstOrDefault(a => a.StartsWith("search=", StringComparison.Ordinal)) is { } search)
 		{
@@ -139,6 +143,23 @@ internal static class CWikiCheck
 			string around = said.Length == 0 ? "" : said[from..to];
 			string opens = string.Join(" > ", match.Opens.Select(part => part.GetType().Name[1..]));
 			Console.WriteLine($"    {match.In}{(match.Row >= 0 ? $" row {match.Row}" : "")}{(opens.Length > 0 ? $" in {opens}" : "")}: …{CWindows1252.ToDisplay(around)}…");
+		}
+	}
+
+	/// <summary>
+	/// With <c>decisions</c> given: the record's decisions taken, by whether each has a page of its own (<c>wiki.md</c>, section
+	/// 4, <i>Decision</i>) - its title, how often, who took it and why one has none: no title in words, or none the game
+	/// declares by its name.
+	/// </summary>
+	private static void Decisions(CWikiRecord r)
+	{
+		var takings = r.DecisionTakings();
+		Console.WriteLine($"==== decisions: {takings.Count} taken {takings.Values.Sum(t => t.Count)} times; with a page {takings.Keys.Count(n => CWikiDecisionPage.HasPage(r, n))}");
+		foreach ((string name, var list) in takings.OrderBy(p => CWikiDecisionPage.HasPage(r, p.Key) ? 0 : 1).ThenByDescending(p => p.Value.Count))
+		{
+			string why = CWikiDecisionPage.HasPage(r, name) ? "page" : r.DecisionOf(name) is null ? "not declared" : "no title";
+			string by = string.Join(" ", list.GroupBy(t => t.By).Select(g => $"{g.Key}:{g.Count()}"));
+			Console.WriteLine($"  {name,-48} x{list.Count,-5} {why,-12} '{r.Words.Game(name + "_title")}' by {by}; first {r.Words.ShortDate(list[0].Hour)} {list[0].Country}");
 		}
 	}
 
@@ -427,7 +448,7 @@ internal static class CWikiCheck
 	{
 		var text = new StringBuilder();
 		text.AppendLine($"{page.Kind}\n# {page.Title}\n{Runs(page.From)}");
-		text.AppendLine($"[infobox: {page.InfoboxTitle}{(page.Picture is null ? "" : " / picture " + page.Picture + (page.PictureSymbol ? " (symbol)" : ""))}]");
+		text.AppendLine($"[infobox: {page.InfoboxTitle}{(page.Picture is null ? "" : " / picture " + page.Picture + (page.PictureSymbol ? " (symbol)" : ""))}{(page.InfoboxFlag is null ? "" : " / flag " + page.InfoboxFlag)}]");
 		foreach (CWikiInfoRow row in page.Infobox)
 		{
 			text.AppendLine(row.Band ? $"  -- {row.Label} --" : row.Left is not null ? $"  {Runs(row.Left).Replace("\n", ", ")} | {Runs(row.Right!).Replace("\n", ", ")}"
