@@ -25,10 +25,15 @@ namespace OpenHOI3.Content.Settings;
 /// Whether the original's own cursors are shown, in any game, a faithful one too - as the original does - or the
 /// system's arrow (cursors.md). Set by the game options' Video tab where a mod declares its box (gameoptions.md, section 3).
 /// </param>
+/// <param name="WikiTheme">
+/// The look of the Wiki window's bar, menu, tabs and frame, one of <see cref="WikiThemes"/>; the pages are drawn the same
+/// in both (wiki.md, section 5, Themes). Set by the menu in its window, and written as it is chosen.
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
-	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true)
+	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
+	string WikiTheme = CEnhancedSettings.DefaultWikiTheme)
 {
 	/// <summary>The smallest the interface is drawn: half its size.</summary>
 	public const float LeastUiScale = 0.5f;
@@ -61,6 +66,15 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	/// </summary>
 	public static readonly string[] WindowThemes = { "dark", "light", "classic", "army_green" };
 
+	/// <summary>The look of the Wiki window's own controls: one of <see cref="WikiThemes"/>.</summary>
+	public const string DefaultWikiTheme = "material";
+
+	/// <summary>
+	/// The Wiki's looks: <c>classic</c>, the bar and menu in the mod windows' look, as they were first drawn, and
+	/// <c>material</c>, a dark olive look after Material Design 3's, the one tried by default from 5 December 2026.
+	/// </summary>
+	public static readonly string[] WikiThemes = { "classic", "material" };
+
 	public static readonly CEnhancedSettings Default = new();
 
 	/// <summary>These settings with each figure held to what it may be.</summary>
@@ -73,6 +87,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
+			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 		};
 	}
 }
