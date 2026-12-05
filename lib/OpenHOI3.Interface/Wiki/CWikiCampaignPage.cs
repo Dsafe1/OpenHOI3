@@ -23,7 +23,7 @@ public static class CWikiCampaignPage
 			return null;
 		}
 		CWikiWords w = r.Words;
-		CPlaythroughTable units = r.T("battle_unit"), months = r.T("unit_month"), created = r.T("unit_created");
+		CPlaythroughTable units = r.T("battle_unit");
 		// Each country's side as the campaign opened; a figure of an hour is credited to the side its country was on then.
 		Dictionary<string, int> sides = r.SideSpans(c.War).Keys.ToDictionary(t => t, t => r.SideAt(c.War, t, c.Engagements[0].Start));
 		string lead1 = c.First, lead2 = c.Second;
@@ -65,31 +65,11 @@ public static class CWikiCampaignPage
 		List<int> Leaders(List<string> side) => led.Where(p => side.Contains(CWikiAsOf.LeaderCountry(r, p.Key)))
 			.OrderByDescending(p => p.Value).Select(p => p.Key).Take(3).ToList();
 
-		// The men in the field, a side a line: the land units in the theatres of its battles, on the first of each month, of
-		// each country while it was in the war, as the war's men under arms count them.
-		var members = r.WarSpans(c.War);
-		var landUnit = new HashSet<int>();
-		for (int row = 0; row < created.Count; row++)
-		{
-			if ((EUnitKind)created[row, CWikiRecord.C(created, "kind")] is EUnitKind.Division or EUnitKind.Corps or EUnitKind.Army or EUnitKind.ArmyGroup or EUnitKind.Theatre)
-			{
-				landUnit.Add(created[row, CWikiRecord.C(created, "unit")]);
-			}
-		}
-		var theatres = new HashSet<int>(c.Engagements.SelectMany(e => new[] { e.AttackerTheatre, e.DefenderTheatre }).Where(t => t != 0));
-		var fielded = new SortedDictionary<long, long[]>();
-		for (int row = months.FirstAtOrAfter(from - 31 * 24); row < months.Count && months.Hours[row] <= to + 31 * 24; row++)
-		{
-			int unit = months[row, CWikiRecord.C(months, "unit")];
-			string owner = r.Text(months[row, CWikiRecord.C(months, "owner")]);
-			int side = sides.ContainsKey(owner) ? r.SideAt(c.War, owner, months.Hours[row]) : 0;
-			if (side == 0 || (members.TryGetValue(owner, out var m) && !CWikiRecord.InWarAt(m.Spans, months.Hours[row])) || !theatres.Contains(months[row, CWikiRecord.C(months, "theatre")]) || !landUnit.Contains(unit))
-			{
-				continue;
-			}
-			long[] at = fielded.TryGetValue(months.Hours[row], out var s) ? s : fielded[months.Hours[row]] = new long[2];
-			at[side - 1] += months[row, CWikiRecord.C(months, "strength")] / 10;
-		}
+		// The men in the field, a side a line: at each month's turn about the campaign, the land units in its battles'
+		// provinces and beside them, as its maps count them - never every unit of the theatres it touched.
+		var fieldedAt = Maps.CWikiCampaignMap.Fielded(r, c);
+		SortedDictionary<long, long[]> fielded = fieldedAt?.Men ?? new();
+		long[]? atStart = fieldedAt?.Start is long startTurn && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Campaign, id.ToString()), c.Display)
 		{
@@ -106,9 +86,8 @@ public static class CWikiCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
 		List<CWikiRun> LeaderLines(List<int> l) => l.Count == 0 ? Plain("–") : l.Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
 		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(Leaders(side1)), Right = LeaderLines(Leaders(side2)) });
-		if (fielded.Count > 0)
+		if (atStart is { } start)
 		{
-			long[] start = fielded.First().Value;
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH_AT_START", "Strength (at start)"), Band = true });
 			page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, start[0])), Right = Plain(CWikiWarPage.MenText(w, start[1])) });
 		}
@@ -171,7 +150,14 @@ public static class CWikiCampaignPage
 		{
 			page.Sections.Add(major);
 		}
-		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to);
+		// Its pockets are those of its area: one with a province in its battles' provinces or beside them, as it formed or
+		// at any stage the record wrote - its own province alone where it wrote none. Without a map, its battles' provinces alone.
+		HashSet<int> area = Maps.CWikiCampaignMap.Area(r, c) ?? c.Engagements.Select(e => e.Province).ToHashSet();
+		CPlaythroughTable pocketProvinces = r.T("pocket_province");
+		bool InArea(int pocket, int province) => area.Contains(province)
+			|| pocketProvinces.Where(CWikiRecord.C(pocketProvinces, "pocket"), pocket).Any(row => area.Contains(pocketProvinces[row, CWikiRecord.C(pocketProvinces, "province")]));
+		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to, where: InArea,
+			hint: w.Text("WIKI_NOTE_CAMPAIGN_POCKETS", "The pockets of the campaign's countries formed while it was fought or in the month after it, with a province in the provinces of its battles or beside them."));
 		if (lost1 + lost2 > 0)
 		{
 			var losses = new CWikiSection(w.Text("WIKI_SECTION_CASUALTIES", "Casualties"));
@@ -184,7 +170,7 @@ public static class CWikiCampaignPage
 		}
 
 		// Statistics: the men in the field.
-		if (fielded.Count > 1)
+		if (fielded.Count > 1 && fielded.Values.Any(v => v.Sum() > 0))
 		{
 			var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_MEN", "Men") };
 			chart.Lines.Add((CWikiWarPage.SideLabel(r, side1, lead1), 0));
@@ -194,7 +180,7 @@ public static class CWikiCampaignPage
 				chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));
 			}
 			var stat = new CWikiSection(w.Text("WIKI_STAT_FIELDED_ONLY", "Men in the field"));
-			stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_FIELDED", "On the first of each month, the land units of each side's countries while at war, in the campaign's theatres.") });
+			stat.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_FIELDED_AREA", "On the first of each month, the men of each side's land units in the provinces of the campaign's battles and beside them, each country counted on its side while it was in the war.") });
 			CWikiWarShape.ShadeCampaignBattles(r, stat, chart, c.Battles);
 			page.Statistics.Add(stat);
 		}
