@@ -46,11 +46,14 @@ public static class CWikiCommandParts
 		}
 	}
 
-	/// <summary>The page's tables in its order, each with its caption as its CSV file is named (<see cref="CWikiTableCsv.Captions"/>).</summary>
+	/// <summary>
+	/// The page's tables in its order, each with its caption as its CSV file is named (<see cref="CWikiTableCsv.Captions"/>):
+	/// those drawn, a gallery and a table with no rows being none (<see cref="CWikiTable.Drawn"/>).
+	/// </summary>
 	public static List<(CWikiTable Table, string Caption, List<CWikiFold> Folds)> Tables(CWikiPage page, CWikiWords w)
 	{
 		Dictionary<CWikiTable, string> captions = CWikiTableCsv.Captions(page, TableNumbered(w));
-		return Blocks(page).Where(b => b.Block.Table is { Gallery: null })
+		return Blocks(page).Where(b => b.Block.Table is { Gallery: null, Drawn: true })
 			.Select(b => (b.Block.Table!, captions.TryGetValue(b.Block.Table!, out string? caption) ? caption : w.Text("WIKI_TABLE", "table"), b.Folds))
 			.ToList();
 	}

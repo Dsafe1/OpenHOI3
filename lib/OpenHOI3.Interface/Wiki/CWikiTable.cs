@@ -33,4 +33,11 @@ public sealed class CWikiTable
 
 	/// <summary>Its rows as a gallery's boxes, drawn and saved in the table's place; null for a table drawn as one.</summary>
 	public CWikiGallery? Gallery { get; init; }
+
+	/// <summary>
+	/// Whether the window draws it: one with no rows says nothing and is not drawn, not even its headings, and one of no
+	/// columns is not either. One not drawn is not counted among a page's tables - a URL command's <c>n</c>, a file's
+	/// "table 3" (<see cref="CWikiCommandParts.Tables"/>, <see cref="CWikiTableCsv.Captions"/>).
+	/// </summary>
+	public bool Drawn => Rows.Count > 0 && Columns.Count > 0;
 }

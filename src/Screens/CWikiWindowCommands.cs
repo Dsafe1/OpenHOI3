@@ -103,7 +103,8 @@ public sealed partial class CWikiWindow
 			DropCommand();
 			Toast(looking
 				? w.Text("WIKI_CMD_NOT_DRAWN", "Not saved: what the command names was not drawn. Open the page, pause the game and try again.")
-				: w.Text("WIKI_CMD_NO_WAIT", "Not saved: the command's page was not shown in time."));
+				// At the top speed hours run back to back, and a command waits for a moment none runs: the usual cause.
+				: w.Text("WIKI_CMD_NO_WAIT", "Not saved: the command's page was not shown in time. Pause the game and try again."));
 			return;
 		}
 		if (looking || _gameBusy())

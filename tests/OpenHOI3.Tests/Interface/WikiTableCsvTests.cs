@@ -110,7 +110,17 @@ public class WikiTableCsvTests
 	public void Each_table_is_named_by_its_subheading_fold_or_section_and_a_shared_name_numbered()
 	{
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Country, "GER"), "Germany");
-		CWikiTable a = new(), b = new(), c = new(), d = new(), e = new();
+		static CWikiTable Drawn()
+		{
+			var table = new CWikiTable();
+			table.Columns.Add(("Name", false));
+			table.Rows.Add((new List<List<CWikiRun>> { Words(CWikiRun.Plain("x")) }, false));
+			return table;
+		}
+		CWikiTable a = Drawn(), b = Drawn(), c = Drawn(), d = Drawn(), e = Drawn();
+		// A table with no rows is not drawn, so neither named nor counted: the next is still "Battles (2)", the last "table 5".
+		var silent = new CWikiTable();
+		silent.Columns.Add(("Name", false));
 		var history = new CWikiSection("History");
 		history.Blocks.Add(new CWikiBlock { Table = a });
 		history.Blocks.Add(new CWikiBlock { Subheading = "Battles" });
@@ -118,6 +128,7 @@ public class WikiTableCsvTests
 		var fold = new CWikiFold { Label = "1939" };
 		fold.Blocks.Add(new CWikiBlock { Table = c });
 		history.Blocks.Add(new CWikiBlock { Fold = fold });
+		history.Blocks.Add(new CWikiBlock { Table = silent });
 		history.Blocks.Add(new CWikiBlock { Table = d });
 		page.Sections.Add(history);
 		page.Footer.Add(new CWikiBlock { Table = e });
@@ -127,6 +138,7 @@ public class WikiTableCsvTests
 		Assert.Equal("1939", captions[c]);
 		Assert.Equal("Battles (2)", captions[d]);
 		Assert.Equal("table 5", captions[e]);
+		Assert.False(captions.ContainsKey(silent));
 		Assert.Equal("Germany 1939-09-01 country-GER - A_B", CWikiTableCsv.FileStem("Germany 1939-09-01 country-GER", "A/B"));
 	}
 }

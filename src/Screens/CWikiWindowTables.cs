@@ -74,9 +74,9 @@ public sealed partial class CWikiWindow
 	private unsafe void DrawTable(CWikiTable table, float width)
 	{
 		// A table with no rows says nothing: not drawn, not even its headings. One of no columns is not drawn either: the
-		// library stops the program on a table of none, as on one of 512.
+		// library stops the program on a table of none, as on one of 512. Neither is counted among the page's tables.
 		int columns = Drawn(table);
-		if (table.Rows.Count == 0 || columns == 0)
+		if (!table.Drawn || columns == 0)
 		{
 			return;
 		}

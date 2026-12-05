@@ -88,7 +88,8 @@ public static class CWikiTableCsv
 	/// <summary>
 	/// What each table drawn as one on a page is called, in a file's name: the subheading over it, else the fold it is in,
 	/// else its section's heading; <paramref name="numbered"/> of its place among the page's tables (from 1) for one with
-	/// none of those. A name two tables share has each one's place among them after it, " (2)". A gallery is no table here.
+	/// none of those. A name two tables share has each one's place among them after it, " (2)". A gallery is no table here,
+	/// nor one the window does not draw, with no rows (<see cref="CWikiTable.Drawn"/>).
 	/// </summary>
 	public static Dictionary<CWikiTable, string> Captions(CWikiPage page, Func<int, string> numbered)
 	{
@@ -102,7 +103,7 @@ public static class CWikiTableCsv
 				{
 					heading = subheading;
 				}
-				if (block.Table is { Gallery: null } table)
+				if (block.Table is { Gallery: null, Drawn: true } table)
 				{
 					found.Add((table, heading ?? over ?? numbered(found.Count + 1)));
 				}

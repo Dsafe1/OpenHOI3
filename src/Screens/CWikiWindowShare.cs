@@ -189,7 +189,7 @@ public sealed partial class CWikiWindow
 			// A new card: its map, where its infobox has one, not yet seen drawn. A card with no pictures has none - the map is
 			// drawn from the install's.
 			_cardAsked = wanted;
-			_cardSince = now;
+			_cardSince = Time.GetTicksMsec();
 			_cardMapSince = null;
 			_cardMapLeft = bare;
 		}
@@ -234,7 +234,7 @@ public sealed partial class CWikiWindow
 		if (painting is null)
 		{
 			// Its map not drawn after three seconds - no map to draw it from, or hours running all the while: left out.
-			if (now - _cardSince > CardMapWaitFrames)
+			if (Time.GetTicksMsec() - _cardSince > CardMapWaitMs)
 			{
 				_cardMapLeft = true;
 			}
@@ -249,7 +249,7 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// The card being waited for, the frame it was first tried on, and its map: the frame its picture was first seen drawn,
+	/// The card being waited for, the real time it was first tried at, and its map: the frame its picture was first seen drawn,
 	/// whether a paint found it missing, and whether it is left out - a card with no pictures, or one waited for too long.
 	/// </summary>
 	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod)? _cardAsked;
@@ -257,8 +257,11 @@ public sealed partial class CWikiWindow
 	private ulong? _cardMapSince;
 	private bool _cardMapMissing, _cardMapLeft;
 
-	/// <summary>How long a card waits for its map's picture before it is painted without it: three seconds.</summary>
-	private const ulong CardMapWaitFrames = 180;
+	/// <summary>
+	/// How long a card waits for its map's picture before it is painted without it: three seconds of real time, whatever the
+	/// frame rate (until 5 December 2026 180 frames).
+	/// </summary>
+	private const ulong CardMapWaitMs = 3_000;
 
 	/// <summary>The card's face, in the card's context: the page's kind, its infobox, its lead's first sentence, a rule and the footer. Where it ends.</summary>
 	private float DrawCard(CWikiPage page, string footer)
