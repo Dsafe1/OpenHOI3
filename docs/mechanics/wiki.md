@@ -765,6 +765,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   an attacker again among the defenders with "–" lost: BlackICE's game of 1952, `wiki://battle/96377`, 24 Soviet units
   at the foot of the Axis table, 44 rows where 20 are the Axis' own. Read by the owner, the table has its 20 and nothing
   else moves - the headings and the rows above the same; the base game's 1942 battles 9 and 46 are the same as before.
+  The countries are the record's, which a save keeps since the same day (`playthrough.md`, section 3, `battle_country`).
+  **Each row's side and camp are worked out once for the whole `battle_unit` table** (`CWikiRecord.RowSides`, 5 December
+  2026): one pass, an engagement's countries looked up once where its rows follow one another, each owner's side once in
+  it, a side's camp once; a row added after is worked out alone. What is said is the same - every page of a crawl of 21
+  on the base game's 1942 save and 14 on BlackICE's of 1952 byte for byte, once the times and the main page's "Did you
+  know", drawn at random, are taken out - and the warm-up of BlackICE's 1952 save went from 3,516 to 3,364 ms, the
+  commanders' record book's step from 903 to 763 ms and the units' from 220 to 184 (the fast build, the median of three).
 - **A land battle's Analysis** (`CWikiBattleAnalysis`, 2026-12-04), after the aftermath: why it went as it did, from the
   record's tallies (`playthrough.md`, `battle_fire`, `battle_factor`, `battle_tactic`, `battle_day`; an engagement still
   being fought from its open tally), each camp's summed over its engagements. *Factors*: a sentence a camp - the share of
@@ -2273,7 +2280,10 @@ while hours run holds as it is: the reader is the game's one reader while it run
   is the same made warm or not (`WikiRecordWarmTests`). On BlackICE's save of 1 January 1945 (15.5 million rows), 16
   steps of 0 to 300 ms, some 1.3 s in all, the longest the commanders' record book; after them the main page is made in
   about 100 ms where it took 0.9 to 1.7 s, a unit's in 160 ms where 580, a battle's 190 where 900, the records 75 where
-  700, the stories 50 where 0.8 to 1.2 s, a country's 180 where 460.
+  700, the stories 50 where 0.8 to 1.2 s, a country's 180 where 460. On BlackICE's save of 1952 (32.4 million rows),
+  the fast build, 5 December 2026: some 3.4 s in all, the commanders' record book again the longest step, about 0.76 s
+  (section 4, *A unit's side in a battle is its owner's*); after it the main page in about 310 ms, a battle's 70 to
+  280, a campaign's 230, the list of countries 61 where it was 17 before its army chart (section 4).
 - `--screenshot=` waits eight frames after the tab's page is made, ten seconds at most, where before it waited eight.
 
 **Pages kept, and going back.** The last pages made are kept, eight a tab and eight more, each with the day it was made

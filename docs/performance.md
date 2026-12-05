@@ -238,6 +238,14 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   window was 1920 by 1080 and the editor's 1760 by 990; the original's camera stood over open sea, where a save
   loaded without a hand on the mouse leaves it, and this engine's over Germany. The original's frames were not
   counted.
+- **The Wiki's polish round of 2026-12-05 left the hour as it was**, measured before and after on the fast build,
+  three runs each, alternated: sixty days from the base game's 1942 save 425 ms a day against 426, from BlackICE's of
+  1948 2,915 against 2,914, every run of a save ending on the same state's hash in both builds - the record's new
+  columns and its battles' countries kept by side cost nothing that shows. Its loads the same, BlackICE's 1952 save in
+  16.3 s. What moved is the Wiki's own: its warm-up on that save 3,357 ms before the round and 3,593 after it, and
+  then, measured again on its own, 3,516 to 3,364 once a `battle_unit` row's side was worked out once for the whole
+  table; the list of countries 17 ms after the
+  warm-up against 61, for its new chart of the armies (`wiki.md`, sections 4 and 5).
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part
