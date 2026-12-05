@@ -258,6 +258,37 @@ public sealed class CWikiExport
 	}
 
 	/// <summary>
+	/// A chart or a map of a page painted on its own (<c>CWikiWindow.MakeSharedPicture</c>), saved as a PNG beside the pages
+	/// saved under <paramref name="stem"/> (<see cref="CWikiPictureName.Stem"/>); the bar says where, or why not.
+	/// </summary>
+	public void SavePicture(Image? picture, string stem)
+	{
+		if (picture is null || picture.IsEmpty())
+		{
+			Failed(_words.Text("WIKI_PICTURE_NOT_PAINTED", "the picture could not be painted"));
+			return;
+		}
+		try
+		{
+			picture.Convert(Image.Format.Rgb8);
+			string path = Path.Combine(FolderPath(), stem + ".png");
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			Error error = picture.SavePng(path);
+			if (error != Error.Ok)
+			{
+				Failed(error.ToString());
+				return;
+			}
+			GD.Print($"Wiki picture saved: {path}");
+			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
+		{
+			Failed(failed.Message);
+		}
+	}
+
+	/// <summary>
 	/// A PNG put on the system's clipboard, where the game can: Godot reads a picture from the clipboard but has no call to
 	/// put one there, so on Linux it is handed to <c>wl-copy</c> under Wayland or <c>xclip</c> under X11, where either is
 	/// installed; elsewhere, and without them, nothing - the card is saved alone. Whether it was taken.

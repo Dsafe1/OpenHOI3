@@ -2324,6 +2324,16 @@ as printed, "1,234"), quoted as RFC 4180 has it, UTF-8 and lines ended CR LF (`C
 Battles.csv`: the subheading over it, else its fold's label, else its section's heading, else "table 3" by its place on
 the page, a caption two tables share given each one's place, "Battles (2)". A gallery is no table here.
 
+**A chart or a map as a picture** (2026-12-05). A right click on a chart, or on a map in the page's body - a strip's
+frame, a row's, a slider's or a switch's at the step shown - opens *Share* ▸ *as PNG*, which paints it off the screen as
+a card is (below), at twice the normal text size and in the window's look and page colour: a chart alone; a map with its
+caption and legend under it (a slider's caption, over it on the page, goes under it too), drawn anew at that size by the
+renderer, so it waits while hours run and is given up after ten seconds (`WIKI_PICTURE_MAP_WAITS`). An infobox's map has
+no such menu: a right click there offers the card. Saved into the same folder, named after the page as above, then the
+heading it stands under - the nearest subheading, a fold's label, else its section's; "chart" or "map" under none - and
+the step or the frame's place where there are several: `Germany 1940-05-10 country-GER - Territory 2.png`
+(`CWikiPictureName`, `CWikiWindow.MakeSharedPicture`).
+
 **A video** (2026-12-04). *Share*'s last item, *Save map video…*, makes a film of the war into the same folder:
 its dialog filled for the page - a campaign's or a war's own area and days, else Europe over the whole playthrough -
 and a region over any days chosen there, the game paused while it is made (`video.md`, section 8).

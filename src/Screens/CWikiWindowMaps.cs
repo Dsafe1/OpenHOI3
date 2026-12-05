@@ -86,12 +86,20 @@ public sealed partial class CWikiWindow
 			if (strip.Scene is { } scene && frame.Moment is { } moment && _mapRenderer is not null)
 			{
 				DrawMapFrame(scene, moment, shownMode, size, busy);
+				if (MapClicked())
+				{
+					OfferMap(strip, scene, moment, null, shownMode, frame, frame.Caption, Legend(), frameWidth, Step(index));
+				}
 			}
 			else
 			{
 				ImageTexture picture = _mapPictures.GetValue(frame, f => ImageTexture.CreateFromImage(Image.CreateFromData(MapPictureWidth, MapPictureHeight,
 					false, Image.Format.Rgba8, CWikiMapPainter.Paint(_map, strip, f, MapPictureWidth, MapPictureHeight))));
 				Widgets.Image(picture, size);
+				if (MapClicked())
+				{
+					OfferMap(strip, null, null, (strip, frame), shownMode, frame, frame.Caption, Legend(), frameWidth, Step(index));
+				}
 			}
 			draw.AddRect(at, at + size, edge);
 			// Its caption under it, centred, marked where find found it.
@@ -102,9 +110,14 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.PopID();
 		ImGui.SetCursorScreenPos(new Vec2(origin.X + indent, y - 6 * Em));
-		DrawMapLegend(strip.Scene is { } shown
+		DrawMapLegend(Legend(), frameWidth);
+
+		List<((byte R, byte G, byte B) Colour, string Label)> Legend() => strip.Scene is { } shown
 			? shown.LegendIn(shownMode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList()
-			: strip.Legend.Select(entry => (CWikiMapPainter.Colour(entry.Role), entry.Label)).ToList(), frameWidth);
+			: strip.Legend.Select(entry => (CWikiMapPainter.Colour(entry.Role), entry.Label)).ToList();
+
+		// A frame among several is told apart in its picture's name by its place: one of one needs none.
+		string Step(int index) => strip.Frames.Count > 1 ? (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
 	}
 
 	/// <summary>
@@ -214,6 +227,7 @@ public sealed partial class CWikiWindow
 			CWikiChartPainter.Paint(drawing, origin, scale, Muted, Look.LightPage);
 		}
 		ImGui.Dummy(chartSize);
+		OfferChart(chart, drawing, width);
 		if (!ImGui.IsItemHovered())
 		{
 			return;
@@ -420,6 +434,12 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, busy, key: scene);
+		if (MapClicked())
+		{
+			OfferMap(scene, scene, moment, null, mode, moment, moment.Caption,
+				scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,
+				named ? moment.Name : (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(Look.EdgeInk(0.25f)));
 
 		// The buttons and the slider, one row the frame's width.
@@ -539,6 +559,12 @@ public sealed partial class CWikiWindow
 		ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 		Vec2 at = ImGui.GetCursorScreenPos();
 		DrawMapFrame(scene, moment, mode, size, _gameBusy(), key: scene);
+		if (MapClicked())
+		{
+			OfferMap(scene, scene, moment, null, mode, moment, moment.Caption,
+				scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,
+				moment.Name.Length > 0 ? moment.Name : (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
 		ImGui.GetWindowDrawList().AddRect(at, at + size, ImGui.GetColorU32(Look.EdgeInk(0.25f)));
 		// Its caption under it, centred, as a strip's, marked where find found it.
 		float captionWide = Math.Min(frameWidth, ImGui.CalcTextSize(moment.Caption).X);
@@ -584,6 +610,12 @@ public sealed partial class CWikiWindow
 			var at = new Vec2(origin.X + index * (frameWidth + gap), origin.Y);
 			ImGui.SetCursorScreenPos(at);
 			DrawMapFrame(scene, frame.Moment!, mode, size, busy);
+			if (MapClicked())
+			{
+				OfferMap(strip, scene, frame.Moment!, null, mode, frame, frame.Caption,
+					scene.LegendIn(mode).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), frameWidth,
+					count > 1 ? (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
+			}
 			ImGui.GetWindowDrawList().AddRect(at, at + size, edge);
 			ImGui.SetCursorScreenPos(at + new Vec2(0, size.Y + 4));
 			DrawRuns(PlainText(frame, frame.Caption), frameWidth, holder: frame, @in: EWikiFindIn.Caption);
