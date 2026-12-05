@@ -57,7 +57,7 @@ public static class CWikiBattleTrivia
 				{
 					continue;
 				}
-				(int Camp, string Owner, long Dealt, long Men) was = score.GetValueOrDefault(unit, (r.Camp(engagement, units[row, CWikiRecord.C(units, "side")]), r.Text(units[row, CWikiRecord.C(units, "owner")]), 0L, 0L));
+				(int Camp, string Owner, long Dealt, long Men) was = score.GetValueOrDefault(unit, (r.UnitCamp(units, row),r.Text(units[row, CWikiRecord.C(units, "owner")]), 0L, 0L));
 				score[unit] = (was.Camp, was.Owner, was.Dealt + units[row, CWikiRecord.C(units, "strength_dealt")],
 					was.Men + CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]));
 			}

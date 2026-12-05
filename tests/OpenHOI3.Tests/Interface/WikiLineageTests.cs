@@ -251,6 +251,29 @@ public class WikiLineageTests
 	}
 
 	[Fact]
+	public void A_unit_is_listed_in_its_owners_camp_whatever_side_a_late_row_gives_it()
+	{
+		// A record written before 2026-12-05 gave a unit whose fire was settled after it had left a battle a second row, with
+		// what it dealt then, on the defending side: the German division's at Poznan.
+		Game g = Poland();
+		g.Land(3, 3, g.Day(70), g.Day(71), 2, (20, "GER", 1, 5, 200), (30, "POL", 2, 4, 100), (20, "GER", 2, 1, 0));
+		CWikiPage page = g.Page(EWikiKind.Battle, "3");
+		var cells = page.Sections.Single(s => s.Heading == "Opposing forces").Blocks[0].Table!.Rows.Single().Cells;
+		Assert.EndsWith("3. Panzer-Division", Says(cells[0]));
+		Assert.Equal("1 Dywizja", Says(cells[1]));
+		var order = page.Statistics.Single(s => s.Heading == "Order of battle").Blocks;
+		Assert.Equal(new[] { "German", "Polish" }, order.Select(b => b.Subheading));
+		Assert.Equal(new[] { "3. Panzer-Division" }, order[0].Table!.Rows.Select(r => Says(r.Cells[0])));
+		Assert.Equal(new[] { "1 Dywizja" }, order[1].Table!.Rows.Select(r => Says(r.Cells[0])));
+		// Both its rows read as the attackers'.
+		var record = new CWikiRecord(g.State, new CWikiWords(Localise));
+		CPlaythroughTable units = record.T("battle_unit");
+		var rows = units.Where(CWikiRecord.C(units, "battle"), 3).Where(row => units[row, CWikiRecord.C(units, "unit")] == 20).ToList();
+		Assert.Equal(2, rows.Count);
+		Assert.All(rows, row => Assert.Equal((1, 1), (record.UnitSide(units, row), record.UnitCamp(units, row))));
+	}
+
+	[Fact]
 	public void A_province_has_its_rulers_the_units_seen_there_and_its_worst_day()
 	{
 		CWikiPage page = Poland().Page(EWikiKind.Province, "2");

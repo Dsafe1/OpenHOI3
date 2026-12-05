@@ -179,10 +179,10 @@ public static class CWikiBattleMap
 		var fought = new List<(int, int)>();
 		var seen = new HashSet<int>();
 		CPlaythroughTable units = r.T("battle_unit");
-		int unitColumn = CWikiRecord.C(units, "unit"), sideColumn = CWikiRecord.C(units, "side");
+		int unitColumn = CWikiRecord.C(units, "unit");
 		foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
 		{
-			int side = units[row, sideColumn], unit = units[row, unitColumn];
+			int side = r.UnitSide(units, row), unit = units[row, unitColumn];
 			if (side is Attacker or Defender && seen.Add(unit))
 			{
 				fought.Add((unit, r.Camp(engagement, side)));

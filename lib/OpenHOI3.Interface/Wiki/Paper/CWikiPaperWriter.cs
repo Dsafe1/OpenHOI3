@@ -174,7 +174,7 @@ public sealed class CWikiPaperWriter
 			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
 			{
 				int unit = units[row, CWikiRecord.C(units, "unit")];
-				if (r.Camp(engagement, units[row, CWikiRecord.C(units, "side")]) == camp && r.UnitKind(unit) is not (EUnitKind.Air or EUnitKind.Navy))
+				if (r.UnitCamp(units, row) == camp &&r.UnitKind(unit) is not (EUnitKind.Air or EUnitKind.Navy))
 				{
 					men += CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]);
 				}

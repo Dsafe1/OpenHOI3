@@ -74,7 +74,7 @@ public static class CWikiUnitMap
 			int engagement = rows[row, CWikiRecord.C(rows, "battle")];
 			if (r.IsEngagement(engagement))
 			{
-				battles.TryAdd(r.BattleOf(engagement), r.Camp(engagement, rows[row, CWikiRecord.C(rows, "side")]));
+				battles.TryAdd(r.BattleOf(engagement), r.UnitCamp(rows, row));
 			}
 		}
 		return battles.Select(p => (p.Key, p.Value)).OrderBy(b => r.Eng(b.Key).Start).ThenBy(b => b.Key).ToList();

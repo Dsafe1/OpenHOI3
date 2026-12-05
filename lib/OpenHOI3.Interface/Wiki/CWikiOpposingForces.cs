@@ -30,7 +30,7 @@ public static class CWikiOpposingForces
 		foreach (int engagement in r.EngagementsOf(battle))
 		{
 			var rows = units.Where(CWikiRecord.C(units, "battle"), engagement)
-				.Select(row => (Unit: units[row, CWikiRecord.C(units, "unit")], Side: units[row, CWikiRecord.C(units, "side")]))
+				.Select(row => (Unit: units[row, CWikiRecord.C(units, "unit")], Side: r.UnitSide(units, row)))
 				.Concat(r.OpenLosses(engagement).Select(o => (o.Unit, o.Side)));
 			foreach ((int unit, int side) in rows)
 			{

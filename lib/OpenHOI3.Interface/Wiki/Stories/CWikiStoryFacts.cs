@@ -50,7 +50,7 @@ public sealed class CWikiStoryFacts
 				{
 					all[u] = list = new();
 				}
-				list.Add((battle, _r.Camp(engagement, side)));
+				list.Add((battle, _r.UnitCamp(units, row)));
 			}
 			foreach (var list in all.Values)
 			{
