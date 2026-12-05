@@ -164,7 +164,7 @@ public class PlaythroughRuleTests
 		// Its pages call its first day the chronicle's, not the game's start.
 		var wiki = new CWiki(Localise);
 		CWikiPage main = wiki.Page(loaded, CWikiAddress.Main)!;
-		Assert.Contains(" This chronicle begins on 3 January 1936; what happened in the game before it is not recorded.", Says(main.Lead));
+		Assert.Contains("\nThis chronicle begins on 3 January 1936; what happened in the game before it is not recorded.", Says(main.Lead));
 		CWikiPage unit = wiki.Page(loaded, new CWikiAddress(EWikiKind.Unit, "1"))!;
 		string unitText = string.Concat(unit.Sections.SelectMany(s => s.Blocks).Select(b => Says(b.Paragraph ?? new List<CWikiRun>())));
 		Assert.Contains("in service when the chronicle began", unitText);
