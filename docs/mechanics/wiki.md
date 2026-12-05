@@ -1941,16 +1941,29 @@ Light's address pill is white, not the strip's `#f1f3f4`: on a strip of that gre
 | links, a "[?]", *Show all*, a fold's triangle, the spinner, the law in force, a page of notes' kind | `#88a3e8` | `#3366cc` |
 | unreadable markup of the notes (section 8.1), as a red link | `#fd7865` | `#d73333` |
 | a warning: a preview not saved, a name not taken | `#e5b25d` | `#886425` |
-| headings in colour (a box's, the infobox's title and bands, a fold's, a gallery box's name, a table's total) | `#eaecf0` | `#202122` |
-| infobox, boxes, contents, gallery boxes | `#27292d` | `#f8f9fa` |
-| a box's header strip (*In the news*...), a gallery box's band, a table's header | `#27292d`, over a `#54595d` rule | `#eaecf0`, over a `#a2a9b1` rule |
+| headings in colour (the infobox's title and bands, a fold's - bold -, a subheading - bold -, a gallery box's name, a table's total) | `#f8f9fa` | `#101418` |
+| infobox, contents, gallery boxes | `#1b1d21` | `#f8f9fa` |
+| the infobox's title and bands, a gallery box's band, a table's header | `#27292d`, the gallery's over a `#54595d` rule | `#eaecf0`, the gallery's over a `#a2a9b1` rule |
+| a front page's box of the blue kind (*In the news*, *On this day*, *Developing stories*, every box but the two below): body; edge and the rule under its band; header band; header words, bold | `#141a22`; `#3e4a5a`; `#1f2d40`; `#eaecf0` | `#f5faff`; `#a3b0bf`; `#cedff2`; `#202122` |
+| a front page's box of the green kind (*From today's featured battle*, *Did you know…*) | `#14201a`; `#3e5a4c`; `#1f3a2d`; `#eaecf0` | `#f5fffa`; `#a3bfb1`; `#cef2e0`; `#202122` |
 | borders, heading rules, map, legend and card edges | `#54595d` | `#a2a9b1` |
-| a table's alternate rows; its total row | white at 3.5 per cent; white at 7 | `#f8f9fa`; black at 5 per cent |
+| a table's alternate rows; its total row | white at 3.5 per cent; `#27292d` | `#f8f9fa`; `#eaecf0` |
 | tooltips and a page's preview | `#27292d` | `#ffffff` |
 | buttons on a page, hovered, pressed | `#27292d`, `#404244`, `#54595d` | `#eaecf0`, `#dadde3`, `#c8ccd1` |
 | fields, sliders, boxes to tick (edged a pixel in the borders' colour) | `#101418` | `#ffffff` |
 | a map's place while it is drawn | `#27292d` | `#eaecf0` |
 | a flag's edge | none | `#c8ccd1` |
+
+**Each role of Classic's kept apart** (5 December 2026). Classic tells a heading from the text by its amber, and a box's
+band from its body by amber at 16 per cent over white at 4; the first Light and Dark drew both in one colour - a front
+page's header strip the box's own `#27292d` in Dark, every box alike - and that hierarchy was lost. Now each look keeps
+it as an encyclopedia does: the main page's boxes in its own two families, the featured battle and *Did you know…*
+green and every other box blue (`CWikiSection.Featured`, set where the main page makes them; a box of any other front
+page, a newspaper's, is blue), each with a tinted body, an edge and band of its hue; the infobox's title and its bands on
+the band's stronger grey over the box's body, which in Dark is darkened to `#1b1d21` under it; the headings in colour in
+the encyclopedia's emphasised ink, a fold's label and a subheading bold, where that ink alone is near the text's; a
+total row on the header's grey. Unchanged, and still apart: muted words (the dates, a count) from the text, and the
+link's blue that a mark shares, as the encyclopedia's own progressive marks share it. Classic is drawn as it was.
 
 There are no visited links. A rule fainter than a heading's (Classic's white at under 35 per cent) is the borders' colour
 at that share of 35. A chart (section 5b) keeps its sides' colours in every look; its words and axes take the page's

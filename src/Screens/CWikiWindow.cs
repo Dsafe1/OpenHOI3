@@ -525,24 +525,37 @@ public sealed partial class CWikiWindow : Node
 	private void Title(CWikiPage page) => Title(page, ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X);
 
 	/// <summary>
-	/// A box of a front page: its heading on a band - amber in the Classic look, the look's header grey over a rule in the
-	/// others - and every kind of block under it.
+	/// A box of a front page: its heading on a band - amber in the Classic look; in the others an encyclopedia's main
+	/// page's, green for a featured box and blue for the rest, each band over a rule in its box's edge and on its tinted
+	/// body - and every kind of block under it.
 	/// </summary>
 	private void Box(CWikiSection section, float width)
 	{
-		ImGui.PushStyleColor(ImGuiCol.ChildBg, BoxGround);
-		if (ImGui.BeginChild("box" + section.Heading, new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY))
+		CWikiPalette.CBoxLook? tone = section.Featured ? Look.FeaturedBox : Look.FrontBox;
+		ImGui.PushStyleColor(ImGuiCol.ChildBg, tone?.Ground ?? BoxGround);
+		// The edge is drawn as the box begins: its colour is pushed for that alone, not for what is drawn inside.
+		if (tone is not null)
+		{
+			ImGui.PushStyleColor(ImGuiCol.Border, tone.Border);
+		}
+		bool shown = ImGui.BeginChild("box" + section.Heading, new Vec2(width, 0), ImGuiChildFlags.Borders | ImGuiChildFlags.AutoResizeY);
+		if (tone is not null)
+		{
+			ImGui.PopStyleColor();
+		}
+		if (shown)
 		{
 			float inner = ImGui.GetContentRegionAvail().X;
 			Vec2 at = ImGui.GetCursorScreenPos();
 			float band = ImGui.GetTextLineHeight() + 6;
-			ImGui.GetWindowDrawList().AddRectFilled(at - new Vec2(4, 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(Look.Band));
+			ImGui.GetWindowDrawList().AddRectFilled(at - new Vec2(4, 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(tone?.Band ?? Look.Band));
 			if (Look.BandRule)
 			{
-				ImGui.GetWindowDrawList().AddLine(at + new Vec2(-4, band - 2), at + new Vec2(inner + 4, band - 2), ImGui.GetColorU32(Look.RuleInk(0.35f)));
+				ImGui.GetWindowDrawList().AddLine(at + new Vec2(-4, band - 2), at + new Vec2(inner + 4, band - 2),
+					ImGui.GetColorU32(tone?.Border ?? Look.RuleInk(0.35f)));
 			}
 			ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 1);
-			BoldText(section.Heading, HeadingInk, section, EWikiFindIn.Heading);
+			BoldText(section.Heading, tone?.Ink ?? HeadingInk, section, EWikiFindIn.Heading);
 			ImGui.Dummy(new Vec2(0, 4));
 			_linked.Clear();
 			DrawBlocks(section.Blocks, () => ImGui.GetContentRegionAvail().X - 4, box: true);
@@ -550,6 +563,29 @@ public sealed partial class CWikiWindow : Node
 		ImGui.EndChild();
 		ImGui.PopStyleColor();
 		ImGui.Spacing();
+	}
+
+	/// <summary>
+	/// What a draw puts in a box's inside width, laid on the look's band where its headings need one
+	/// (<see cref="CWikiPalette.HeaderBands"/>): the infobox's title and its bands, as an encyclopedia's infobox has its
+	/// headers on a stronger grey than its body. Drawn as it is in the Classic look, whose amber tells them apart.
+	/// </summary>
+	private void OnBand(float inner, Action draw)
+	{
+		if (!Look.HeaderBands)
+		{
+			draw();
+			return;
+		}
+		ImDrawListPtr list = ImGui.GetWindowDrawList();
+		Vec2 at = ImGui.GetCursorScreenPos();
+		list.ChannelsSplit(2);
+		list.ChannelsSetCurrent(1);
+		draw();
+		float bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
+		list.ChannelsSetCurrent(0);
+		list.AddRectFilled(at - new Vec2(4, 2), new Vec2(at.X + inner + 4, bottom + 2), ImGui.GetColorU32(Look.Band));
+		list.ChannelsMerge();
 	}
 
 	/// <summary>A mod window's page as a page of the Wiki: its title, and its body drawn by its own Lua, as in its window.</summary>
@@ -981,8 +1017,17 @@ public sealed partial class CWikiWindow : Node
 			if (block.Subheading is not null)
 			{
 				ImGui.Dummy(new Vec2(0, 2));
+				// Bold where the look's heading ink is near the text's (CWikiPalette.HeaderBands).
+				if (Look.HeaderBands)
+				{
+					PushFont(EWikiFont.Bold);
+				}
 				MarkLine(block, EWikiFindIn.Subheading, block.Subheading, ImGui.GetCursorScreenPos());
 				Coloured(HeadingInk, block.Subheading);
+				if (Look.HeaderBands)
+				{
+					ImGui.PopFont();
+				}
 				if (block.Hint is { } subHint)
 				{
 					ImGui.SameLine(0, 0);
@@ -1110,7 +1155,18 @@ public sealed partial class CWikiWindow : Node
 		ImGui.Dummy(new Vec2(0, 2));
 		float line = ImGui.GetTextLineHeight();
 		Vec2 at = ImGui.GetCursorScreenPos();
-		float wide = line + 4 + ImGui.CalcTextSize(fold.Label).X + (fold.Count.Length > 0 ? 10 + ImGui.CalcTextSize(fold.Count).X : 0);
+		// The label bold where the look's heading ink is near the text's (CWikiPalette.HeaderBands).
+		bool bold = Look.HeaderBands;
+		if (bold)
+		{
+			PushFont(EWikiFont.Bold);
+		}
+		float labelWide = ImGui.CalcTextSize(fold.Label).X;
+		if (bold)
+		{
+			ImGui.PopFont();
+		}
+		float wide = line + 4 + labelWide + (fold.Count.Length > 0 ? 10 + ImGui.CalcTextSize(fold.Count).X : 0);
 		if (ImGui.InvisibleButton(what, new Vec2(Math.Max(wide, 1), line + 2)))
 		{
 			Flip(what);
@@ -1122,11 +1178,19 @@ public sealed partial class CWikiWindow : Node
 		}
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		Triangle(at + new Vec2(1, line * 0.2f + 1), line * 0.6f, open, ImGui.GetColorU32(MarkInk));
+		if (bold)
+		{
+			PushFont(EWikiFont.Bold);
+		}
 		MarkLine(fold, EWikiFindIn.Label, fold.Label, at + new Vec2(line + 4, 1));
 		draw.AddText(at + new Vec2(line + 4, 1), ImGui.GetColorU32(HeadingInk), fold.Label);
+		if (bold)
+		{
+			ImGui.PopFont();
+		}
 		if (fold.Count.Length > 0)
 		{
-			draw.AddText(at + new Vec2(line + 14 + ImGui.CalcTextSize(fold.Label).X, 1), ImGui.GetColorU32(Muted), fold.Count);
+			draw.AddText(at + new Vec2(line + 14 + labelWide, 1), ImGui.GetColorU32(Muted), fold.Count);
 		}
 		// A fold that has a page of its own - a year's, a navbox row's - links to it after its count; its heading still opens
 		// and shuts it. The link does not say the heading's words again: "Polish campaign · main article".
@@ -1319,7 +1383,7 @@ public sealed partial class CWikiWindow : Node
 			float inner = ImGui.GetContentRegionAvail().X;
 			// Its title wrapped inside the box, each line centred.
 			PushFont(EWikiFont.Minor);
-			WrappedLines(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, inner, centre: true, HeadingInk);
+			OnBand(inner, () => WrappedLines(page, EWikiFindIn.InfoboxTitle, page.InfoboxTitle, inner, centre: true, HeadingInk));
 			ImGui.PopFont();
 			if (page.InfoboxFlag is { } flag)
 			{
@@ -1361,10 +1425,13 @@ public sealed partial class CWikiWindow : Node
 				if (row.Band)
 				{
 					ImGui.Spacing();
-					float bandWide = ImGui.CalcTextSize(row.Label).X;
-					ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - bandWide) / 2));
-					MarkLine(row, EWikiFindIn.InfoLabel, row.Label, ImGui.GetCursorScreenPos());
-					Coloured(HeadingInk, row.Label);
+					OnBand(inner, () =>
+					{
+						float bandWide = ImGui.CalcTextSize(row.Label).X;
+						ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (inner - bandWide) / 2));
+						MarkLine(row, EWikiFindIn.InfoLabel, row.Label, ImGui.GetCursorScreenPos());
+						Coloured(HeadingInk, row.Label);
+					});
 				}
 				else if (row.Left is not null && row.Right is not { Count: > 0 })
 				{

@@ -94,7 +94,7 @@ public static class CWikiMainPage
 		}
 		if (featured != 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_MAIN_FEATURED", "From today's featured battle"));
+			var section = new CWikiSection(w.Text("WIKI_MAIN_FEATURED", "From today's featured battle")) { Featured = true };
 			var list = r.EngagementsOf(featured);
 			int victor = r.Victor(featured);
 			List<string> one = r.CampCountries(featured, 1), other = r.CampCountries(featured, 2);
@@ -189,7 +189,7 @@ public static class CWikiMainPage
 		know.Items.InsertRange(0, Stories.CWikiStoryBoxes.Hooks(r, StoryHooks));
 		if (know.Items.Count > 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_MAIN_DID_YOU_KNOW", "Did you know…"));
+			var section = new CWikiSection(w.Text("WIKI_MAIN_DID_YOU_KNOW", "Did you know…")) { Featured = true };
 			section.Blocks.Add(new CWikiBlock { List = know });
 			section.Text(Stories.CWikiStoryBoxes.More(w));
 			left.Add(section);

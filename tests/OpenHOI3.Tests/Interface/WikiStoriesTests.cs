@@ -292,6 +292,8 @@ public class WikiStoriesTests
 		CGameState state = Game();
 		CWikiPage main = Wiki().Page(state, CWikiAddress.Main)!;
 		var know = main.Sections.Single(s => s.Heading == "Did you know…").Blocks.First(b => b.List is not null).List!.Items.Select(Says).ToList();
+		// "Did you know…" is a box of the featured kind, as the featured battle is.
+		Assert.True(main.Sections.Single(s => s.Heading == "Did you know…").Featured);
 		// Drawn by no generator: the first patterns' latest stories, each a question.
 		Assert.Equal("… that the 7th Rifle Division, down to 800 men on 1 March 1941, was rebuilt and fought again?", know[0]);
 		Assert.StartsWith("… that the 7th Rifle Division, driven out of Kiev", know[1]);

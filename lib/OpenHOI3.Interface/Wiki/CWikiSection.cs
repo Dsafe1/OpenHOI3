@@ -15,6 +15,13 @@ public sealed class CWikiSection
 	public List<CWikiBlock> Blocks { get; } = new();
 
 	/// <summary>
+	/// A main page's box of the featured kind - the featured battle, "Did you know…" - which the Light and Dark looks draw
+	/// in an encyclopedia's green, as its main page draws its featured article and its new articles; every other box is
+	/// of the blue kind, its news's (<c>wiki.md</c>, section 5, <i>Themes</i>).
+	/// </summary>
+	public bool Featured { get; init; }
+
+	/// <summary>
 	/// The rule behind the whole section, behind a "[?]" beside its heading (<c>wiki.md</c>, section 4, <i>Notes and
 	/// hints</i>); null for none. Set through <see cref="Explain"/>, which joins a second to the first.
 	/// </summary>
