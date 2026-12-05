@@ -89,7 +89,8 @@ public static class CWikiCampaignMap
 		}
 		long Total(long turn) => men[turn].Men[0] + men[turn].Men[1];
 		long? Near(long hour) => CWikiMapMen.Nearest(turns, hour) is long t && Math.Abs(t - hour) <= TurnReach ? t : null;
-		long? startTurn = Near(from), endTurn = Near(to);
+		// As it opened, the men as the infobox's strength at the start counts them (<see cref="Fielded"/>): never a turn after it ended.
+		long? startTurn = CWikiMapMen.Opening(turns, from, to, TurnReach), endTurn = Near(to);
 		long? mostTurn = turns.Where(t => t >= from && t <= to).OrderByDescending(Total).ThenBy(t => t).Cast<long?>().FirstOrDefault();
 		if (mostTurn == startTurn || mostTurn == endTurn)
 		{
@@ -220,8 +221,9 @@ public static class CWikiCampaignMap
 	/// <summary>
 	/// Each side's men about a campaign at each month's turn from a month and a day before it opened to as long after its
 	/// end - or today, while it is fought: the land units the record counted in its area (<see cref="Area"/>), each holder on
-	/// the side it was on at the turn while in the war, as its maps count them; and the turn nearest its opening, within a
-	/// month and a day, whose figures are its strength at the start. Null where it has no area.
+	/// the side it was on at the turn while in the war, as its maps count them; and the turn whose figures are its strength
+	/// at the start (<see cref="CWikiMapMen.Opening"/>): the last at or before its opening, within a month and a day, else
+	/// the first after it that is not after its end. Null where it has no area.
 	/// </summary>
 	public static (SortedDictionary<long, long[]> Men, long? Start)? Fielded(CWikiRecord r, CWikiCampaign c)
 	{
@@ -247,8 +249,7 @@ public static class CWikiCampaignMap
 			}
 			men[turn] = at;
 		}
-		long? start = CWikiMapMen.Nearest(turns, from) is long t && Math.Abs(t - from) <= TurnReach ? t : null;
-		return (men, start);
+		return (men, CWikiMapMen.Opening(turns, from, to, TurnReach));
 	}
 
 	/// <summary>The front: the line between two land provinces in view whose holders stood on the two sides, stressed.</summary>

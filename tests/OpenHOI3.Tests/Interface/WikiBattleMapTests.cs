@@ -339,4 +339,25 @@ public sealed class WikiBattleMapTests : IDisposable
 		Assert.Equal(720, CWikiMapMen.Nearest(new long[] { 0, 720, 1464 }, 800));
 		Assert.Equal(0, CWikiMapMen.Nearest(new long[] { 0, 720 }, 360));
 	}
+
+	[Fact]
+	public void A_campaigns_strength_at_the_start_is_never_counted_after_it_opened_when_a_turn_before_is_near_nor_after_it_ended()
+	{
+		const long day = CGameState.HoursPerDay, reach = 32 * day;
+		// The turns of 1 September (day 0) and 1 October (day 30).
+		long[] turns = { 0, 30 * day };
+		// Fought from 18 to 29 September: 1 October is the nearer turn, but after its end; 1 September, 17 days before, is taken.
+		Assert.Equal(0, CWikiMapMen.Opening(turns, 17 * day, 28 * day, reach));
+		// A short campaign inside one month, 3 to 9 September: the month's turn before it.
+		Assert.Equal(0, CWikiMapMen.Opening(turns, 2 * day, 8 * day, reach));
+		// Fought from 18 to 29 September, its turn before out of reach: never 1 October, after its end - no figure.
+		Assert.Null(CWikiMapMen.Opening(new long[] { 30 * day }, 17 * day, 28 * day, reach));
+		// Opening just after a month's turn: that turn, hours before it.
+		Assert.Equal(30 * day, CWikiMapMen.Opening(turns, 30 * day + 5, 31 * day, reach));
+		// Its turn before out of reach, the first after it while it was still fought.
+		Assert.Equal(30 * day, CWikiMapMen.Opening(new long[] { 30 * day }, 20 * day, 40 * day, reach));
+		// A short campaign inside one month, with no turn before it in the record: none.
+		Assert.Null(CWikiMapMen.Opening(new long[] { 30 * day }, 3 * day, 9 * day, reach));
+		Assert.Null(CWikiMapMen.Opening(Array.Empty<long>(), 0, day, reach));
+	}
 }
