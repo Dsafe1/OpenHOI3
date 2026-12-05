@@ -122,7 +122,7 @@ public class WikiTraitTests
 		Assert.Equal("Army", Says(page.Infobox.Single(r => r.Label == "Services").Value!));
 		Assert.Equal("Land battles (710 hours)", Says(page.Infobox.Single(r => r.Label == "Earned in battle").Value!));
 		Assert.Equal(new CWikiAddress(EWikiKind.Category, "traits-desert_fox"), page.Infobox.Single(r => r.Label == "Commanders with it").Value!.Single().Link);
-		Assert.Equal("Desert Fox is a trait of army commanders. A commander earns it in land battles. One commander has it now, and it has been earned once in this playthrough.",
+		Assert.Equal("Desert Fox is a trait of army commanders. A commander earns it in land battles. One commander has it now, and it has been earned once since 1 January 1936.",
 			Says(page.Lead));
 
 		// The tooltip's words, without its colours; terrain defence, which the game leaves unlabelled, labelled.
@@ -139,7 +139,7 @@ public class WikiTraitTests
 		Assert.Equal("Rommel", Says(holders.Rows.Single().Cells[0]));
 		Assert.Equal("2 Jan 1936", Says(holders.Rows.Single().Cells[4]));
 
-		CWikiFold year = page.Sections.Single(s => s.Heading == "Earned in this playthrough").Blocks.Single().Fold!;
+		CWikiFold year = page.Sections.Single(s => s.Heading == "Earned since 1 January 1936").Blocks.Single().Fold!;
 		Assert.Equal("1936", year.Label);
 		CWikiEntry entry = year.Blocks.Single().Timeline!.Entries.Single();
 		Assert.Equal("2 January", entry.When);

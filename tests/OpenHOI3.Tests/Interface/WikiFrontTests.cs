@@ -173,7 +173,7 @@ public class WikiFrontTests
 		Assert.Equal("List of countries", page.Title);
 		// The lead: the page's day, and the rule for a country's being listed behind a "[?]".
 		Assert.Equal("The following are lists of countries based on their status as of 8 September 1939.", Says(page.Lead));
-		Assert.Equal("Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle.", page.Lead[^1].Hint);
+		Assert.Equal("Criteria for inclusion: a country has to have held land or fought in a battle since 1 September 1939.", page.Lead[^1].Hint);
 		// Found by its title, as a list.
 		Assert.Equal(new CWikiAddress(EWikiKind.Countries, ""), wiki.Search(state, "list of countries")[0].Address);
 		Assert.Equal(new[] { "Standing (1)", "Annexed or landless (1)" }, page.Sections.Select(s => s.Heading));

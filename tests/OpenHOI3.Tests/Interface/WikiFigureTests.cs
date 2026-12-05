@@ -212,7 +212,7 @@ public class WikiFigureTests
 		Assert.Contains(Texts(battle), t => t.EndsWith("The battle ended on 9 August 1939, after nine days."));
 
 		CWikiPage main = wiki.Page(state, CWikiAddress.Main)!;
-		Assert.Contains(Texts(main), t => t == "… that the Battle of Mlawa lasted nine days, the longest of the playthrough?");
+		Assert.Contains(Texts(main), t => t == "… that the Battle of Mlawa lasted nine days, the longest since 1 August 1939?");
 
 		CWikiTable land = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!.Sections
 			.Single(s => s.Heading.StartsWith("Land battles")).Blocks.Single().Table!;

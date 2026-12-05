@@ -147,14 +147,14 @@ public static class CWikiPlaceLosses
 		int here = based.Count(b => b.Now);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_AIRFIELD", "Airfield"));
 		// One wing "has been" and "still is"; a phrase for each count of one, as the verbs agree.
-		string n = CWikiWords.Capital(w.Counted(based.Count, "WIKI_N_AIR_WINGS", "air wing", "air wings"));
+		string n = CWikiWords.Capital(w.Counted(based.Count, "WIKI_N_AIR_WINGS", "air wing", "air wings")), since = w.Date(r.Began);
 		section.Text(Plain(based.Count == 1
 			? here > 0
-				? w.Text("WIKI_AIRFIELD_LEAD_ONE_NOW", "$N$ has been based here in the playthrough, and it still is.", ("N", n))
-				: w.Text("WIKI_AIRFIELD_LEAD_ONE", "$N$ has been based here in the playthrough.", ("N", n))
-			: here == 1 ? w.Text("WIKI_AIRFIELD_LEAD_NOW_ONE", "$N$ have been based here in the playthrough; one still is.", ("N", n))
-			: here > 0 ? w.Text("WIKI_AIRFIELD_LEAD_NOW", "$N$ have been based here in the playthrough; $M$ still are.", ("N", n), ("M", w.Count(here)))
-			: w.Text("WIKI_AIRFIELD_LEAD", "$N$ have been based here in the playthrough.", ("N", n))));
+				? w.Text("WIKI_AIRFIELD_LEAD_ONE_NOW_SINCE", "$N$ has been based here since $START$, and it still is.", ("N", n), ("START", since))
+				: w.Text("WIKI_AIRFIELD_LEAD_ONE_SINCE", "$N$ has been based here since $START$.", ("N", n), ("START", since))
+			: here == 1 ? w.Text("WIKI_AIRFIELD_LEAD_NOW_ONE_SINCE", "$N$ have been based here since $START$; one still is.", ("N", n), ("START", since))
+			: here > 0 ? w.Text("WIKI_AIRFIELD_LEAD_NOW_SINCE", "$N$ have been based here since $START$; $M$ still are.", ("N", n), ("M", w.Count(here)), ("START", since))
+			: w.Text("WIKI_AIRFIELD_LEAD_SINCE", "$N$ have been based here since $START$.", ("N", n), ("START", since))));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_AIRFIELD",
 			"Each air wing that stood here a day or more at a time, as a wing's page counts its bases - its flights through on missions left out - with when it first came, last left and its days here in all.") });
 		page.Sections.Add(section);

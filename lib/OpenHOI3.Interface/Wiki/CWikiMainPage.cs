@@ -109,10 +109,11 @@ public static class CWikiMainPage
 			{
 				result = char.ToLowerInvariant(result[0]) + result[1..];
 			}
-			section.Text(w.Runs(one.Count > 1 || other.Count > 1 ? "WIKI_MAIN_FEATURED_SIDES" : "WIKI_MAIN_FEATURED_TEXT",
+			section.Text(w.Runs(one.Count > 1 || other.Count > 1 ? "WIKI_MAIN_FEATURED_SIDES_SINCE" : "WIKI_MAIN_FEATURED_TEXT_SINCE",
 				one.Count > 1 || other.Count > 1
-					? "The $NAME$, fought $DATES$ between $A$ on one side and $B$ on the other, was the bloodiest battle of the playthrough: $MEN$ men were lost in $N$$VICTOR$."
-					: "The $NAME$, fought $DATES$ between $A$ and $B$, was the bloodiest battle of the playthrough: $MEN$ men were lost in $N$$VICTOR$.",
+					? "The $NAME$, fought $DATES$ between $A$ on one side and $B$ on the other, was the bloodiest battle since $START$: $MEN$ men were lost in $N$$VICTOR$."
+					: "The $NAME$, fought $DATES$ between $A$ and $B$, was the bloodiest battle since $START$: $MEN$ men were lost in $N$$VICTOR$.",
+				("START", Plain(w.Date(r.Began))),
 				("NAME", Battle(r, featured)), ("DATES", Plain(w.Span(r.Eng(list[0]).Start, list.Max(e => r.Eng(e).End)))),
 				("A", List(w, one.Take(3).Select(t => Prose(r, t)))), ("B", List(w, other.Take(3).Select(t => Prose(r, t)))),
 				("MEN", Plain(CWikiWords.Figure(r.LandMenLost(featured)))), ("N", Plain(w.Counted(list.Count, "WIKI_N_ENGAGEMENTS", "engagement", "engagements"))),
@@ -153,7 +154,7 @@ public static class CWikiMainPage
 			if (longest != featured)
 			{
 				Know(Days(longest), Second(finished.Select(Days)), Join(Plain(w.Text("WIKI_DYK_LONGEST", "… that the ")), Battle(r, longest),
-					Plain(w.Text("WIKI_DYK_LONGEST_2", " lasted $N$, the longest of the playthrough?", ("N", w.Counted(Days(longest), "WIKI_N_DAYS", "day", "days"))))));
+					Plain(w.Text("WIKI_DYK_LONGEST_SINCE", " lasted $N$, the longest since $START$?", ("N", w.Counted(Days(longest), "WIKI_N_DAYS", "day", "days")), ("START", w.Date(r.Began))))));
 			}
 		}
 		if (leaders.Count > 0)
@@ -174,7 +175,7 @@ public static class CWikiMainPage
 			static long Km(double km) => (long)Math.Round(km / 100) * 100;
 			var top = marched.OrderByDescending(p => p.Value).First();
 			Know(Km(top.Value), Second(marched.Values.Select(Km)), Join(Plain("… " + that + " "), Unit(r, top.Key),
-				Plain(w.Text("WIKI_DYK_MARCH", " moved some $KM$ km over the playthrough, further than any other division?", ("KM", CWikiWords.Figure(Km(top.Value)))))));
+				Plain(w.Text("WIKI_DYK_MARCH_SINCE", " has moved some $KM$ km since $START$, further than any other division?", ("KM", CWikiWords.Figure(Km(top.Value))), ("START", w.Date(r.Began))))));
 		}
 		CPlaythroughTable raids = r.T("convoy_raid");
 		if (raids.Count > 0)

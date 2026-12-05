@@ -251,8 +251,8 @@ public class WikiStoriesTests
 	{
 		CGameState state = Game(more: true);
 		CWikiStory siege = One(state, "sieges");
-		Assert.Equal("Longest siege of the playthrough", siege.Title);
-		Assert.Contains("The only siege of the playthrough to have ended is the ", Says(CWikiStoryPage.Paragraph(siege)));
+		Assert.Equal("Longest siege since 1 January 1941", siege.Title);
+		Assert.Contains("The only siege to have ended since 1 January 1941 is the ", Says(CWikiStoryPage.Paragraph(siege)));
 		Assert.Contains("which lasted 46 days", Says(CWikiStoryPage.Paragraph(siege)));
 		// The Minsk pocket, at a place of no victory points, is a pocket holding and no siege; the longest ended is the siege's.
 		CWikiStory pocket = Record(state).Stories.Found.Single(p => p.Key.Key == "pockets").Value.Single();

@@ -301,18 +301,18 @@ public static class CWikiLeaderPage
 		CWikiWords w = r.Words;
 		if (battles.Count == 0)
 		{
-			return w.Text("WIKI_LEADER_FOUGHT_NONE", "In this playthrough $NAME$ has fought no battle yet.", ("NAME", name));
+			return w.Text("WIKI_LEADER_FOUGHT_NONE_SINCE", "$NAME$ has fought no battle since $START$.", ("NAME", name), ("START", w.Date(r.Began)));
 		}
 		if (battles.Count == 1)
 		{
-			return w.Text("WIKI_LEADER_FOUGHT_ONE", "In this playthrough $NAME$ has fought one battle, $RESULT$.", ("NAME", name),
+			return w.Text("WIKI_LEADER_FOUGHT_ONE_SINCE", "Since $START$ $NAME$ has fought one battle, $RESULT$.", ("START", w.Date(r.Began)), ("NAME", name),
 				("RESULT", won == 1 ? w.Text("WIKI_AND_WON_IT", "and won it") : lost == 1 ? w.Text("WIKI_AND_LOST_IT", "and lost it")
 					: r.BattleOver(battles[0]) ? w.Text("WIKI_WHICH_WAS_UNDECIDED", "which was not decided") : w.Text("WIKI_WHICH_GOES_ON", "which is still being fought")));
 		}
 		string counted = w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles");
 		return won + lost == 0
-			? w.Text("WIKI_LEADER_FOUGHT_UNDECIDED", "In this playthrough $NAME$ has fought $N$, none of them decided.", ("NAME", name), ("N", counted))
-			: w.Text("WIKI_LEADER_FOUGHT", "In this playthrough $NAME$ has fought $N$, winning $W$ and losing $L$$REST$.", ("NAME", name), ("N", counted),
+			? w.Text("WIKI_LEADER_FOUGHT_UNDECIDED_SINCE", "Since $START$ $NAME$ has fought $N$, none of them decided.", ("START", w.Date(r.Began)), ("NAME", name), ("N", counted))
+			: w.Text("WIKI_LEADER_FOUGHT_SINCE", "Since $START$ $NAME$ has fought $N$, winning $W$ and losing $L$$REST$.", ("START", w.Date(r.Began)), ("NAME", name), ("N", counted),
 				("W", w.CountNone(won)), ("L", w.CountNone(lost)),
 				("REST", won + lost < battles.Count ? w.Text("WIKI_THE_REST_UNDECIDED", ", the rest undecided") : ""));
 	}

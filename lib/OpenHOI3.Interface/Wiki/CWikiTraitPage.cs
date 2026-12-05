@@ -125,7 +125,7 @@ public static class CWikiTraitPage
 			_ => w.Text("WIKI_TRAIT_HELD", "$N$ have it now", ("N", CWikiWords.Capital(w.Counted(holders, "WIKI_N_COMMANDERS", "commander", "commanders")))),
 		};
 		page.Lead.AddRange(Plain(earned > 0
-			? w.Text("WIKI_TRAIT_HELD_EARNED", "$HAVE$, and it has been earned $TIMES$ in this playthrough.", ("HAVE", have), ("TIMES", w.Times(earned)))
+			? w.Text("WIKI_TRAIT_HELD_EARNED_SINCE", "$HAVE$, and it has been earned $TIMES$ since $START$.", ("HAVE", have), ("TIMES", w.Times(earned)), ("START", w.Date(r.Began)))
 			: have + "."));
 	}
 
@@ -259,7 +259,7 @@ public static class CWikiTraitPage
 		}
 		CWikiWords w = r.Words;
 		CPlaythroughTable table = r.T("leader_trait");
-		var section = new CWikiSection(w.Text("WIKI_SECTION_TRAIT_EARNED", "Earned in this playthrough"));
+		var section = new CWikiSection(w.Text("WIKI_SECTION_TRAIT_EARNED_SINCE", "Earned since $START$", ("START", w.Date(r.Began))));
 		var years = earned.GroupBy(row => CWikiRecord.DateOf(table.Hours[row]).Year).ToList();
 		foreach (var year in years)
 		{

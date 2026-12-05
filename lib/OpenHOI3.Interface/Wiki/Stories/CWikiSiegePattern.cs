@@ -41,8 +41,8 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 			bool alone = over.Count(s => s.Days == longest) == 1;
 			// Reckoned among the sieges ended: where one still going has lasted as long already, the title says so.
 			bool passed = sieges.Any(s => s.End < 0 && s.Days >= longest);
-			var story = new CWikiStory(this, "longest", passed ? w.Text("WIKI_STORY_SIEGE_TITLE_ENDED", "Longest siege ended in the playthrough")
-				: w.Text("WIKI_STORY_SIEGE_TITLE", "Longest siege of the playthrough"))
+			var story = new CWikiStory(this, "longest", passed ? w.Text("WIKI_STORY_SIEGE_TITLE_ENDED_SINCE", "Longest siege to have ended since $START$", ("START", w.Date(r.Began)))
+				: w.Text("WIKI_STORY_SIEGE_TITLE_SINCE", "Longest siege since $START$", ("START", w.Date(r.Began))))
 			{
 				Hour = top.End,
 				Province = top.Province,
@@ -51,14 +51,14 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 			if (alone && over.Count > 1)
 			{
 				story.Hook.AddRange(w.Runs("WIKI_STORY_SIEGE_HOOK", "the $SIEGE$ lasted $DAYS$, $TOLD$", ("SIEGE", Link(top)), ("DAYS", Plain(days)),
-					("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SIEGE_TOLD", "longer than any other siege of the playthrough that has ended")))));
+					("TOLD", CWikiStoryFacts.Told(story, w.Text("WIKI_STORY_SIEGE_TOLD_SINCE", "longer than any other siege that has ended since $START$", ("START", w.Date(r.Began)))))));
 			}
 			string span = w.Span(top.Formed, top.End);
-			story.Telling.Add(w.Runs(over.Count == 1 ? "WIKI_STORY_SIEGE_1_ONLY" : alone ? "WIKI_STORY_SIEGE_1" : "WIKI_STORY_SIEGE_1_SHARED",
-				over.Count == 1 ? "The only siege of the playthrough to have ended is the $SIEGE$, which lasted $DAYS$ ($SPAN$)."
-					: alone ? "The longest of the $N$ sieges of the playthrough that have ended is the $SIEGE$, which lasted $DAYS$ ($SPAN$)."
-					: "The $SIEGE$ ($SPAN$) lasted $DAYS$, as long as any of the $N$ sieges of the playthrough that have ended.",
-				("SIEGE", Link(top)), ("DAYS", Plain(days)), ("SPAN", Plain(span)), ("N", Plain(w.Count(over.Count)))));
+			story.Telling.Add(w.Runs(over.Count == 1 ? "WIKI_STORY_SIEGE_1_ONLY_SINCE" : alone ? "WIKI_STORY_SIEGE_1_SINCE" : "WIKI_STORY_SIEGE_1_SHARED_SINCE",
+				over.Count == 1 ? "The only siege to have ended since $START$ is the $SIEGE$, which lasted $DAYS$ ($SPAN$)."
+					: alone ? "The longest of the $N$ sieges that have ended since $START$ is the $SIEGE$, which lasted $DAYS$ ($SPAN$)."
+					: "The $SIEGE$ ($SPAN$) lasted $DAYS$, as long as any of the $N$ sieges that have ended since $START$.",
+				("START", Plain(w.Date(r.Began))), ("SIEGE", Link(top)), ("DAYS", Plain(days)), ("SPAN", Plain(span)), ("N", Plain(w.Count(over.Count)))));
 			if (holders.Count > 1)
 			{
 				var before = holders[^2];

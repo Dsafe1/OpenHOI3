@@ -140,7 +140,7 @@ public static class CWikiMinisterPage
 		}
 		else
 		{
-			page.Lead.AddRange(w.Runs("WIKI_MINISTER_NO_POST", "$NAME$ is a politician of $C$, who has held no post in this playthrough.", ("NAME", name), ("C", Prose(r, tag))));
+			page.Lead.AddRange(w.Runs("WIKI_MINISTER_NO_POST_SINCE", "$NAME$ is a politician of $C$, who has held no post since $START$.", ("NAME", name), ("C", Prose(r, tag)), ("START", Plain(w.Date(r.Began)))));
 		}
 
 		// A table of offices only for more than one: one is the infobox's.

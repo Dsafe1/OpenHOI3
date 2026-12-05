@@ -140,7 +140,7 @@ public class WikiPoliticsTests
 		(CGameState state, CWiki wiki) = World();
 		CWikiPage page = Page(state, wiki, "wiki://office/GER-armament_minister");
 		Assert.Equal("Armament Minister of Germany", page.Title);
-		Assert.Contains("has had three holders", Says(page.Lead));
+		Assert.Contains("has had three holders since 1 January 1936", Says(page.Lead));
 		Assert.Contains("Fritz Todt has held it since 1 March 1938.", Says(page.Lead));
 		CWikiTable table = page.Sections.Single().Blocks[0].Table!;
 		Assert.Equal(new[] { "Hjalmar Schacht", "Hermann Göring", "Fritz Todt" }, table.Rows.Select(row => Says(row.Cells[1])));
@@ -207,7 +207,7 @@ public class WikiPoliticsTests
 		Assert.Equal(new[] { "Economic Laws", "War Economy", "1 Jun 1937" }, row.Take(3).Select(Says));
 		Assert.Equal("Basic Mobilisation (to 1 Jun 1937)", Says(row[3]));
 		var cabinets = page.Sections.Single(s => s.Heading == "Cabinets");
-		Assert.Contains("has had three cabinets", Says(cabinets.Blocks[0].Paragraph!));
+		Assert.Contains("has had three cabinets since 1 January 1936,", Says(cabinets.Blocks[0].Paragraph!));
 		// At its foot, the box of its offices and cabinets.
 		Assert.Contains(page.Footer, b => b.Fold?.Label == "Government of Germany");
 	}
@@ -217,7 +217,7 @@ public class WikiPoliticsTests
 	{
 		(CGameState state, CWiki wiki) = World();
 		CWikiPage page = Page(state, wiki, "wiki://topic/mobilisation");
-		Assert.Contains("Germany was the first to reach it in this playthrough, on 1 June 1937, 92 days before its first war.", Says(page.Lead));
+		Assert.Contains("Germany was the first to reach it, on 1 June 1937, 92 days before its first war.", Says(page.Lead));
 		var table = page.Sections.Single().Blocks[0].Table!;
 		var row = Assert.Single(table.Rows).Cells;
 		Assert.Equal(new[] { "Germany", "Start", "1 Jun 1937", "–", "1 Sep 1937", "92 days before" }, row.Select(Says));
@@ -240,7 +240,7 @@ public class WikiPoliticsTests
 	{
 		(CGameState state, CWiki wiki) = World();
 		CWikiPage page = Page(state, wiki, "wiki://topic/neutrals");
-		Assert.Equal("Of the three countries that have held land in this playthrough, one has never been at war. Switzerland is the last country still holding land that has never gone to war.",
+		Assert.Equal("Of the three countries that have held land since 1 January 1936, one has never been at war. Switzerland is the last country still holding land that has never gone to war.",
 			Says(page.Lead));
 		CWikiBlock never = page.Sections.Single(s => s.Heading == "Never at war").Blocks[0];
 		var peace = never.Table!;
