@@ -91,7 +91,7 @@ public static class CImGuiTypeface
 	private static bool _set;
 	private static int _wikiFirst = -1;
 
-	/// <summary>The Wiki's text size, an index of <see cref="WikiSizes"/>: kept for the program's run.</summary>
+	/// <summary>The Wiki's text size, an index of <see cref="WikiSizes"/>: kept with the player's settings (<c>wiki_font_size</c>).</summary>
 	public static int WikiSize { get; private set; } = 1;
 
 	/// <summary>Raised once the atlas holds the Wiki's fonts at a new size: what was measured in the old one is to be measured again.</summary>
@@ -116,6 +116,11 @@ public static class CImGuiTypeface
 			return;
 		}
 		WikiSize = size;
+		// Chosen before the fonts are first loaded - a player's setting as the Wiki is made - they are loaded at it then.
+		if (!_set)
+		{
+			return;
+		}
 		Callable.From(() =>
 		{
 			Load();

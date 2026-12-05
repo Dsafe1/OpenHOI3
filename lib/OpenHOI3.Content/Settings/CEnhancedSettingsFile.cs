@@ -18,7 +18,10 @@ namespace OpenHOI3.Content.Settings;
 /// and written always, and set by the game options' Video tab where a mod declares its box (cursors.md). And since
 /// 2026-12-05 the Wiki's: <c>wiki_theme</c>, its window and pages as <c>classic</c>, <c>light</c>, <c>dark</c> or
 /// <c>army</c> - the first name of the dark, <c>material</c>, read as it - written always and set by the menu in the
-/// Wiki's window (wiki.md, section 5, Themes).
+/// Wiki's window (wiki.md, section 5, Themes). And since 2026-12-06 the rest of the Wiki window's own: <c>wiki_font_size</c>,
+/// <c>small</c>, <c>normal</c> or <c>large</c>, and <c>wiki_explanations</c>, both written always and set by its menu; and
+/// <c>wiki_window</c>, where it stood and how large it was - left, top, width and height in the screen's pixels -
+/// written once the player has moved or sized it (wiki.md, section 5).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -28,6 +31,9 @@ namespace OpenHOI3.Content.Settings;
 /// ui_scale = 0.75
 /// game_cursors = yes
 /// wiki_theme = dark
+/// wiki_font_size = normal
+/// wiki_explanations = no
+/// wiki_window = { 320 180 1280 720 }
 /// </code>
 /// </summary>
 public static class CEnhancedSettingsFile
@@ -46,6 +52,9 @@ public static class CEnhancedSettingsFile
 	private const string GameCursorsKey = "game_cursors";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
+	private const string WikiFontSizeKey = "wiki_font_size";
+	private const string WikiExplanationsKey = "wiki_explanations";
+	private const string WikiWindowKey = "wiki_window";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -103,6 +112,15 @@ public static class CEnhancedSettingsFile
 				case WikiThemeKey when value == CEnhancedSettings.FormerDarkWikiTheme:
 					settings = settings with { WikiTheme = "dark" };
 					break;
+				case WikiFontSizeKey when Array.IndexOf(CEnhancedSettings.WikiFontSizes, value) >= 0:
+					settings = settings with { WikiFontSize = value };
+					break;
+				case WikiExplanationsKey when value is "yes" or "no":
+					settings = settings with { WikiExplanations = value == "yes" };
+					break;
+				case WikiWindowKey when Place(entry) is { } place:
+					settings = settings with { WikiWindow = place };
+					break;
 				// The Wiki's switch between galleries and tables, a setting from 4 to 5 December 2026: read quietly and
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
@@ -144,6 +162,13 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
+		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.
+		text.Append(CultureInfo.InvariantCulture, $"{WikiFontSizeKey} = {held.WikiFontSize}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{WikiExplanationsKey} = {(held.WikiExplanations ? "yes" : "no")}\n");
+		if (held.WikiWindow is { } window)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{WikiWindowKey} = {{ {window.X} {window.Y} {window.Width} {window.Height} }}\n");
+		}
 		return text.ToString();
 	}
 
@@ -174,6 +199,25 @@ public static class CEnhancedSettingsFile
 	private static float? Figure(string value)
 	{
 		return float.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float number) ? number : null;
+	}
+
+	/// <summary>A window's place: a block of four whole numbers, its left, top, width and height; the size at least the least kept.</summary>
+	private static CWindowPlace? Place(ClausewitzNode entry)
+	{
+		if (!entry.IsBlock || entry.Children.Count != 4)
+		{
+			return null;
+		}
+		var n = new int[4];
+		for (int i = 0; i < 4; i++)
+		{
+			if (entry.Children[i].Key is not null
+				|| !int.TryParse(entry.Children[i].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[i]))
+			{
+				return null;
+			}
+		}
+		return n[2] >= CEnhancedSettings.LeastWikiWidth && n[3] >= CEnhancedSettings.LeastWikiHeight ? new CWindowPlace(n[0], n[1], n[2], n[3]) : null;
 	}
 
 	private static EEventWindowPlace? Place(string value) => value switch

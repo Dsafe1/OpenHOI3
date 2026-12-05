@@ -198,7 +198,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
 	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
-	/// "Random article", "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
+	/// "Random article", "Font size" - small, normal or large for every page, kept with the player's settings (<see cref="CImGuiTypeface.WikiSize"/>)
 	/// - "Theme" - the window and its pages Classic, Light or Dark, kept with the player's settings (<see cref="Look"/>) -
 	/// the explanations shown, and last "About the Wiki" (<see cref="DrawAboutItem"/>).
 	/// </summary>
@@ -244,6 +244,7 @@ public sealed partial class CWikiWindow
 				if (ImGui.Selectable(names[i] + "##size" + i, CImGuiTypeface.WikiSize == i))
 				{
 					CImGuiTypeface.SetWikiSize(i);
+					SettingChosen();
 				}
 			}
 			ImGui.EndMenu();

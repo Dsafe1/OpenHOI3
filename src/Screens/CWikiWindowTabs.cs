@@ -81,7 +81,7 @@ public sealed partial class CWikiWindow
 	/// thread, as every save is written.
 	/// </summary>
 	public Content.Saves.CSavedWikiTabs KeptTabs() => new(
-		_tabs.Select(tab => new Content.Saves.CSavedWikiTab(tab.Current.ToString(), tab.Title, (int)MathF.Round(tab.ScrollWanted ?? tab.Scroll))).ToList(),
+		_tabs.Select(tab => new Content.Saves.CSavedWikiTab(tab.Current.ToString(), tab.Title, (int)MathF.Round(Math.Clamp(tab.ScrollWanted ?? tab.Scroll, 0f, 10_000_000f)))).ToList(),
 		_active);
 
 	/// <summary>

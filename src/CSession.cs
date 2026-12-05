@@ -809,20 +809,31 @@ public partial class CSession : Node
 		{
 			_wikiView.TakeUpTabs(tabs);
 		}
-		// The look of its window and pages, kept with this engine's other settings and written as it is chosen (wiki.md,
-		// section 5, Themes). A game whose folders are not an enhanced one's read none of the file: what it holds is kept,
-		// the one key changed.
+		// The look of its window and pages, its text's size, its explanations and where its window was left, kept with this
+		// engine's other settings and written as each is chosen (wiki.md, section 5). A game whose folders are not an
+		// enhanced one's read none of the file: what it holds is kept, the Wiki's keys changed.
 		string ownSettings = Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories);
-		_wikiView.Look = CWikiPalette.Named((_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)).WikiTheme);
-		_wikiView.LookChanged += look =>
+		Content.Settings.CEnhancedSettings Held() => _enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings);
+		void Keep(Content.Settings.CEnhancedSettings kept)
 		{
-			var kept = (_enhancedGame ? EnhancedSettings : Content.Settings.CEnhancedSettingsFile.Read(ownSettings)) with { WikiTheme = look };
 			if (_enhancedGame)
 			{
 				EnhancedSettings = kept;
 			}
 			Content.Settings.CEnhancedSettingsFile.WriteFile(kept, ownSettings);
-		};
+		}
+		Content.Settings.CEnhancedSettings wikiSettings = Held();
+		_wikiView.Look = CWikiPalette.Named(wikiSettings.WikiTheme);
+		_wikiView.FontSize = System.Array.IndexOf(Content.Settings.CEnhancedSettings.WikiFontSizes, wikiSettings.WikiFontSize);
+		_wikiView.ExplanationsShown = wikiSettings.WikiExplanations;
+		_wikiView.Place = wikiSettings.WikiWindow;
+		_wikiView.LookChanged += look => Keep(Held() with { WikiTheme = look });
+		_wikiView.SettingsChanged += () => Keep(Held() with
+		{
+			WikiFontSize = Content.Settings.CEnhancedSettings.WikiFontSizes[_wikiView.FontSize],
+			WikiExplanations = _wikiView.ExplanationsShown,
+			WikiWindow = _wikiView.Place,
+		});
 		// The map an encirclement's small maps are framed and painted from (wiki.md, section 5).
 		_wikiView.SetMap(Map);
 		// Its bar's "Save" writes below the player's folder, as F11's pictures are (wiki.md, section 5).
