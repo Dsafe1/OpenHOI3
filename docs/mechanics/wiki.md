@@ -2198,7 +2198,7 @@ Left in Classic's colours whatever the look: a **share card** (`CWikiCardPainter
 ground the mod windows' background; a **mod's page** (section 6.2) is drawn in the mod window's colours on its
 background, as in its own window, its Lua having chosen its colours for those; and the map pictures, the saved web page
 (`CWikiHtml`) and the map video are not themed. The diff's red and green (section 9) and what find marks (amber) are
-translucent and read on either page. The font size is still kept only for the program's run. Before a second pass the
+translucent and read on either page. The font size is kept beside the look since 6 December 2026 (below). Before a second pass the
 same day the dark controls were olive, with 48-pixel menu items and a filled Go.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
@@ -2219,10 +2219,23 @@ Sans, regular and **bold** (`LiberationSans-Bold.ttf`, shipped with its licence)
 infobox's title, a statistic's heading and a preview's title, 1.35 times for a section's heading and the statistics'
 chapter, and 1.7 times for the page's title. The menu's *Font size* chooses Small, Normal or Large - a body of 14, 16 or 19 pixels; only
 the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
-scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept **for the
-program's run, not in a file**: the mod window's settings are written by the session into `openhoi_settings.txt`, and
-the text size could be kept beside them the same way. The
-window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
+scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept as
+**`wiki_font_size`** in `openhoi_settings.txt` - `small`, `normal` (the default) or `large` - written as it is chosen and
+read as the Wiki's window is made, in any game (`gameoptions.md`, section 5; until 6 December 2026 it was kept for the
+program's run alone). The window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
+
+**The window's size and place** (6 December 2026). Where the player last left the window and how large, kept as
+**`wiki_window = { left top width height }`** in `openhoi_settings.txt`, in the library's pixels: written when the
+window has been moved or sized and the button is let go of (`CWikiWindow.KeepPlace`), or as the game ends with a drag
+still held - never a frame at a time - and given back as the window is first shown, held to the screen where it no
+longer fits (no larger than it, wholly on it). The library's own memory of windows, `imgui.ini`, is not kept for it
+(`NoSavedSettings`); until then that file placed it, first at 80, 110 and 1040 by 760. **With no place kept** it opens
+at **1280 by 720, 16:9, centred** (`CWikiWindowPlacing`); on a screen that leaves less than that with 40 pixels at each
+side, as wide as the screen allows at 16:9 (1223 by 687 on 1366 by 768). The main page stands in two columns where the
+page is at least **820 pixels wide at the normal text size** (`CWikiWindowPlacing.FrontTwoColumns`, times the size
+against 16), so where the window is at least **862** - that, the page's own 12, the window's padding of 8 at each side
+and the page's scrollbar of 14 at most - and 1016 at the large size; 1280 is over both, with room for a reader to
+narrow it.
 
 **Tabs** (`CWikiTab`). Ctrl and a click, or the middle button, on a link - a flag alone too - opens its page in a new
 tab after the one shown, left behind it as a browser does; with Shift as well, in front. A bar of them stands above the
@@ -2232,6 +2245,20 @@ letters, the whole and its address on hover - the window's own tooltip, the libr
 (`NoTooltip`), so the title is not said twice), closed by its cross, the middle button or Ctrl+W; closing the last hides
 the window, as the top bar's button does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
 pages, and how far down each page stood. Only the tab shown has its page made, beside the frame (below).
+
+**The tabs in the save** (6 December 2026). The tabs are the playthrough's, so an enhanced save keeps them: each tab's
+address as the address box says it - a past revision's `@` day with it (section 9) - the title its bar showed and how
+far down its page stood, in the bar's order, and which tab is in front (`openhoi_wiki_tabs`, `CSaveWikiTabs`;
+`savegame.md`, section 29). The Save Game of the menu, an autosave, the extra autosaves and `--save=` write them; a
+save made in a game with no Wiki, the tool's saves and the game written to go to another machine do not. Loaded - from
+the lobby, `--load=`, or the session made again around the same game by `tag` or `reloadinterface` - the Wiki opens
+with those tabs in that order, the front one shown, each titled as it was; no page is made for it until it is shown,
+the front one's when the window is, each other's when its tab is chosen, and each stands where it was left once drawn.
+An address this build does not read is left out; a save without the block opens with one tab at the main page, as
+before. Not game state: the tabs are handed by the session to the writer and taken from the load's report
+(`CSaveReport.WikiTabs`), never put in the game, so a save with them and the one without load into the same game, and
+a game played back from a recording, or followed from another machine, opens with the one tab and reads none.
+The back and forward of each tab, and what was opened, folded and sorted on its pages, are not kept.
 
 **Pages made beside the frame** (asked for on 2026-12-03: "a spinner while a page is being made, and the game not
 frozen while it is"). A page took 0.3 to 1 second and more to make from a BlackICE game of the 1940s - a world war's
@@ -2466,7 +2493,8 @@ to keep it open" ("Click to put it away" once pinned). A click pins it: the mark
 colour and its text printed, muted, where its note stood. Pins are kept by the tab by the page's address and the
 hint's holder's number among the parts (`CWikiFind.Parts`, the key `p<n>?`), as a fold's state is, so a page made
 again keeps them. Going to a find in a hint pins it. **"Show explanations"**, in the bar's menu after *Font size*, prints every
-hint, the old look, and is kept for the program's run as the text's size is. Every tooltip of the window now wraps at
+hint, the old look, and is kept as **`wiki_explanations`** (`yes` or `no`, the default) in `openhoi_settings.txt`
+beside the text's size, written as it is switched (until 6 December 2026 for the program's run alone). Every tooltip of the window now wraps at
 some 36 of the font's sizes (`Tooltip`), so a long hint is a paragraph and not a line across the screen. Checked
 2026-12-04 on the base game's 1942 save, the First Battle of Mega (`wiki://battle/46`): the Result's marker hovered
 with the library's pointer held on it (a local change to its backend, not kept - `--click=` does not reach the window)

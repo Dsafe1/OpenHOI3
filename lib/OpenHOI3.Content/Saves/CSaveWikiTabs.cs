@@ -7,7 +7,7 @@ namespace OpenHOI3.Content.Saves;
 
 /// <summary>
 /// The Wiki window's open tabs in an enhanced save (<c>docs/mechanics/wiki.md</c>, section 5; <c>savegame.md</c>,
-/// section 28): a block of ours at the top after the player's notes, <c>openhoi_wiki_tabs</c> - which tab is in front,
+/// section 29): a block of ours at the top after the player's notes, <c>openhoi_wiki_tabs</c> - which tab is in front,
 /// and a line a tab in the bar's order, its address, its title and how far down its page stood. The address and the
 /// title are each a bare word of letters, as the notes' texts are, so that a search typed in any alphabet goes through
 /// the save's Latin-1 untouched. None of it is the game's: the client hands the tabs to the writer and takes them from
