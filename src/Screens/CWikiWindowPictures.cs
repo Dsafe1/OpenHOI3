@@ -28,10 +28,13 @@ public sealed partial class CWikiWindow
 	/// </summary>
 	private sealed record SharedPicture(object Part, string Untitled, string Step, float Width, bool Map, Action<float> Draw);
 
-	/// <summary>The picture whose menu is open, the menu to open, and the picture asked for with the file's name it goes under.</summary>
+	/// <summary>
+	/// The picture whose menu is open, the menu to open, and the picture asked for with the file's name it goes under - and
+	/// whether a mod's command asked for it, saved then only where the save dialog asks.
+	/// </summary>
 	private SharedPicture? _pictureOffered;
 	private bool _pictureMenuWanted;
-	private (SharedPicture Picture, string Stem)? _pictureWanted;
+	private (SharedPicture Picture, string Stem, bool ByMod)? _pictureWanted;
 
 	/// <summary>The picture being waited for, the frame it was first tried on, and the frame its map was first seen drawn.</summary>
 	private SharedPicture? _pictureAsked;
@@ -158,7 +161,7 @@ public sealed partial class CWikiWindow
 		if (ImGui.Selectable(w.Text("WIKI_SHARE_AS_PNG", "as PNG") + "##picturepng") && ready)
 		{
 			SharedPicture offered = _pictureOffered!;
-			_pictureWanted = (offered, PictureStem(page!, offered));
+			_pictureWanted = (offered, PictureStem(page!, offered), false);
 		}
 		ImGui.EndDisabled();
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
@@ -192,7 +195,7 @@ public sealed partial class CWikiWindow
 		{
 			return;
 		}
-		(SharedPicture picture, string stem) = wanted;
+		(SharedPicture picture, string stem, bool byMod) = wanted;
 		ulong now = Engine.GetProcessFrames();
 		if (!ReferenceEquals(_pictureAsked, picture))
 		{
@@ -240,7 +243,7 @@ public sealed partial class CWikiWindow
 			},
 			image =>
 			{
-				Export.SavePicture(image, stem);
+				Export.SavePicture(image, stem, byMod);
 				_pictureTexture = null;
 			});
 		if (painting is null)

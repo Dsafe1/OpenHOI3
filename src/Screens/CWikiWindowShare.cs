@@ -79,8 +79,11 @@ public sealed partial class CWikiWindow
 	/// <summary>Whether cards are painted with no pictures - no flag, portrait or event picture: kept for the program's run, as the text's size is.</summary>
 	private static bool _cardsBare;
 
-	/// <summary>A card asked for in the frame, with the day its page was made on, painted once the frame is done; and the infobox's menu to open.</summary>
-	private (CWikiPage Page, CDate Day, bool Bare)? _cardWanted;
+	/// <summary>
+	/// A card asked for in the frame, with the day its page was made on, painted once the frame is done - and whether a mod's
+	/// command asked for it, saved then only where the save dialog asks; and the infobox's menu to open.
+	/// </summary>
+	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod)? _cardWanted;
 	private bool _cardMenuWanted;
 
 	private CWikiCardPainter? _cardPainter;
@@ -109,7 +112,7 @@ public sealed partial class CWikiWindow
 		ImGui.BeginDisabled(!card || _cardPainter?.Busy == true);
 		if (ImGui.Selectable(w.Text("WIKI_CARD_COPY", "Copy as card") + "##card") && card)
 		{
-			_cardWanted = (page!, MadeOn(Tab), _cardsBare);
+			_cardWanted = (page!, MadeOn(Tab), _cardsBare, false);
 		}
 		ImGui.EndDisabled();
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
@@ -179,7 +182,7 @@ public sealed partial class CWikiWindow
 		{
 			return;
 		}
-		(CWikiPage page, CDate day, bool bare) = wanted;
+		(CWikiPage page, CDate day, bool bare, bool byMod) = wanted;
 		ulong now = Engine.GetProcessFrames();
 		if (!_cardAsked.Equals(wanted))
 		{
@@ -227,7 +230,7 @@ public sealed partial class CWikiWindow
 					_carding = false;
 				}
 			},
-			picture => Export.SaveCard(picture, page, day, bare));
+			picture => Export.SaveCard(picture, page, day, bare, byMod));
 		if (painting is null)
 		{
 			// Its map not drawn after three seconds - no map to draw it from, or hours running all the while: left out.
@@ -249,7 +252,7 @@ public sealed partial class CWikiWindow
 	/// The card being waited for, the frame it was first tried on, and its map: the frame its picture was first seen drawn,
 	/// whether a paint found it missing, and whether it is left out - a card with no pictures, or one waited for too long.
 	/// </summary>
-	private (CWikiPage Page, CDate Day, bool Bare)? _cardAsked;
+	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod)? _cardAsked;
 	private ulong _cardSince;
 	private ulong? _cardMapSince;
 	private bool _cardMapMissing, _cardMapLeft;

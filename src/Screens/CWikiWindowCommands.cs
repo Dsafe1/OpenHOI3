@@ -18,8 +18,12 @@ namespace OpenHOI3.Screens;
 /// </summary>
 public sealed partial class CWikiWindow
 {
-	/// <summary>A command being run: what it is, the tab it was asked in, and when it was asked - or when what it names was looked for.</summary>
-	private (CWikiCommand Command, CWikiTab Tab, ulong Since, bool Looking)? _command;
+	/// <summary>
+	/// A command being run: what it is, the tab it was asked in, and when it was asked - or when what it names was looked for;
+	/// and whether a mod's page handed it over, which then saves only through the system's save dialog, never straight into
+	/// the Wiki's folder, and puts nothing on the clipboard.
+	/// </summary>
+	private (CWikiCommand Command, CWikiTab Tab, ulong Since, bool Looking, bool ByMod)? _command;
 
 	/// <summary>What a command waits to be drawn: a table, with the sort it asks for; a chart; a map's part and its step (-1 for the one shown).</summary>
 	private CWikiTable? _commandTable;
@@ -35,9 +39,11 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// A command's address followed - typed, or a link: read, its page opened where it is not the one shown, and run once
-	/// that page is drawn (<see cref="AdvanceCommand"/>); what is wrong with it said on the bar.
+	/// that page is drawn (<see cref="AdvanceCommand"/>); what is wrong with it said on the bar. One a mod's page handed over
+	/// (<paramref name="byMod"/>) is run only where the system has a save dialog to ask the player where: a mod may offer a
+	/// saving, but never write a file, or start a video, nobody chose.
 	/// </summary>
-	private void RunCommand(CWikiAddress address)
+	private void RunCommand(CWikiAddress address, bool byMod = false)
 	{
 		// A command is not a page: the box shows the page again.
 		_address = Tab.Current.ToString();
@@ -49,12 +55,18 @@ public sealed partial class CWikiWindow
 			GD.Print($"Wiki command not run: {fault}");
 			return;
 		}
-		GD.Print($"Wiki command: {address}");
+		if (byMod && !CWikiExport.HasDialog)
+		{
+			Toast(CWikiExport.ModRefusedText(_wiki.Words));
+			GD.Print($"Wiki command of a mod's not run, no save dialog: {address}");
+			return;
+		}
+		GD.Print(byMod ? $"Wiki command of a mod's: {address}" : $"Wiki command: {address}");
 		if (command.Page is { } page && !page.Equals(Tab.Current))
 		{
 			Navigate(page, remember: true);
 		}
-		_command = (command, Tab, Time.GetTicksMsec(), false);
+		_command = (command, Tab, Time.GetTicksMsec(), false, byMod);
 	}
 
 	private void DropCommand()
@@ -78,7 +90,7 @@ public sealed partial class CWikiWindow
 		{
 			return;
 		}
-		(CWikiCommand command, CWikiTab tab, ulong since, bool looking) = running;
+		(CWikiCommand command, CWikiTab tab, ulong since, bool looking, bool byMod) = running;
 		CWikiWords w = _wiki.Words;
 		if (!_tabs.Contains(tab) || command.Page is { } wanted && !tab.Current.Equals(wanted))
 		{
@@ -119,18 +131,18 @@ public sealed partial class CWikiWindow
 			case "page":
 				if (command.Value("as") == "png")
 				{
-					Export.AskPicture(page!, MadeOn(tab));
+					Export.AskPicture(page!, MadeOn(tab), byMod);
 				}
 				else
 				{
-					Export.SavePage(page!, MadeOn(tab));
+					Export.SavePage(page!, MadeOn(tab), byMod);
 				}
 				break;
 			case "card":
-				fault = Card(page!, command.Value("style") ?? CWikiCommands.Card);
+				fault = Card(page!, command.Value("style") ?? CWikiCommands.Card, byMod);
 				break;
 			case "video":
-				fault = Video.Command(page, command);
+				fault = Video.Command(page, command, byMod);
 				break;
 			case "table":
 				if (CWikiCommandParts.Table(page!, command, w, out fault) is { } table)
@@ -175,7 +187,7 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>A card, one without pictures or a war's squares, as the Share menu makes them; what is wrong, or null.</summary>
-	private string? Card(CWikiPage page, string style)
+	private string? Card(CWikiPage page, string style, bool byMod)
 	{
 		CWikiWords w = _wiki.Words;
 		if (style == CWikiCommands.Squares)
@@ -183,6 +195,11 @@ public sealed partial class CWikiWindow
 			if (page.Squares is not { } squares)
 			{
 				return w.Text("WIKI_CMD_NO_SQUARES", "Only a war's page has its squares.");
+			}
+			// The squares go to the clipboard with no dialog to answer: never for a mod.
+			if (byMod)
+			{
+				return CWikiExport.ModRefusedText(w);
 			}
 			DisplayServer.ClipboardSet(squares);
 			Toast(w.Text("WIKI_SQUARES_COPIED", "Copied the war in squares"));
@@ -196,7 +213,7 @@ public sealed partial class CWikiWindow
 		{
 			return w.Text("WIKI_CMD_CARD_BUSY", "A card is being made: try again in a moment.");
 		}
-		_cardWanted = (page, MadeOn(Tab), style == CWikiCommands.NoPictures);
+		_cardWanted = (page, MadeOn(Tab), style == CWikiCommands.NoPictures, byMod);
 		return null;
 	}
 
@@ -234,6 +251,7 @@ public sealed partial class CWikiWindow
 	private void TakeCommanded(SharedPicture picture)
 	{
 		_commandTaking = false;
+		bool byMod = _command?.ByMod == true;
 		DropCommand();
 		if (Tab.Stale || Tab.Page is not { } page)
 		{
@@ -244,7 +262,7 @@ public sealed partial class CWikiWindow
 			Toast(_wiki.Words.Text("WIKI_CMD_PICTURE_BUSY", "A picture is being made: try again in a moment."));
 			return;
 		}
-		_pictureWanted = (picture, PictureStem(page, picture));
+		_pictureWanted = (picture, PictureStem(page, picture), byMod);
 	}
 
 	/// <summary>
@@ -268,8 +286,9 @@ public sealed partial class CWikiWindow
 	/// <summary>The command's table saved, drawn with its rows in the order shown: as "as CSV" saves it.</summary>
 	private void TakeCommandedTable(CWikiPage page, CWikiTable table, int[] order)
 	{
+		bool byMod = _command?.ByMod == true;
 		DropCommand();
-		SaveTableCsv(page, table, order, MadeOn(Tab));
+		SaveTableCsv(page, table, order, MadeOn(Tab), byMod);
 	}
 
 	/// <summary>A command's link under the mouse: what it does, for it opens no page to preview.</summary>

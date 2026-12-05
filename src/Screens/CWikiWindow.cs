@@ -341,22 +341,25 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	/// <summary>The window shown at an address: a link from elsewhere, or a run a script drives.</summary>
-	public void Show(CWikiAddress address)
+	/// <summary>
+	/// The window shown at an address: a link from elsewhere, or a run a script drives; <paramref name="byMod"/> where a mod's
+	/// page asked for it, whose command saves only through the system's save dialog (<see cref="RunCommand"/>).
+	/// </summary>
+	public void Show(CWikiAddress address, bool byMod = false)
 	{
 		_shown = true;
-		Navigate(address, remember: true);
+		Navigate(address, remember: true, byMod);
 	}
 
 	/// <summary>How far down the page is to be shown once it is drawn - a developer's switch, for a picture.</summary>
 	public void ScrollTo(float down) => Tab.ScrollWanted = down;
 
-	private void Navigate(CWikiAddress address, bool remember)
+	private void Navigate(CWikiAddress address, bool remember, bool byMod = false)
 	{
 		// A command is run, not shown (CWikiWindowCommands).
 		if (address.Kind == EWikiKind.Export)
 		{
-			RunCommand(address);
+			RunCommand(address, byMod);
 			return;
 		}
 		CWikiTab tab = Tab;

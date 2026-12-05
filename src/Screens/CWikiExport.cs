@@ -35,10 +35,18 @@ public sealed class CWikiExport
 	/// <paramref name="types"/>. Chosen, <paramref name="write"/> is given the path - its own extension kept, else the type's
 	/// picked in the list (<see cref="CWikiFileType.Chosen"/>) - on the frame's thread; cancelled, nothing is written and
 	/// nothing said. Where the system has no such dialog, or it cannot be shown, the file goes straight into
-	/// <c>openhoi_wiki</c> under the name offered, as before there was one.
+	/// <c>openhoi_wiki</c> under the name offered, as before there was one - unless <paramref name="dialogOnly"/>, for a
+	/// saving a mod's page asked for (a URL command it handed the Wiki), which is never written without the player choosing
+	/// where: then nothing is written and the bar says why.
 	/// </summary>
-	public void AskWhere(string title, string stem, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write)
+	public void AskWhere(string title, string stem, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write,
+		bool dialogOnly = false)
 	{
+		if (dialogOnly && !HasDialog)
+		{
+			ModRefused();
+			return;
+		}
 		string folder;
 		try
 		{
@@ -50,7 +58,7 @@ public sealed class CWikiExport
 			return;
 		}
 		string offered = stem + types[0].Extension;
-		if (!DisplayServer.HasFeature(DisplayServer.Feature.NativeDialogFile))
+		if (!HasDialog)
 		{
 			write(Path.Combine(folder, offered));
 			return;
@@ -74,9 +82,28 @@ public sealed class CWikiExport
 		Error shown = DisplayServer.FileDialogShow(title, start, offered, false, DisplayServer.FileDialogMode.SaveFile, filters, answered);
 		if (shown != Error.Ok)
 		{
+			if (dialogOnly)
+			{
+				GD.PrintErr($"The system's save dialog could not be shown ({shown}): a mod's saving not made");
+				ModRefused();
+				return;
+			}
 			GD.PrintErr($"The system's save dialog could not be shown ({shown}): saved into {folder}");
 			write(Path.Combine(folder, offered));
 		}
+	}
+
+	/// <summary>Whether the system has a save dialog of its own to ask where a file goes.</summary>
+	public static bool HasDialog => DisplayServer.HasFeature(DisplayServer.Feature.NativeDialogFile);
+
+	/// <summary>The words for a saving a mod asked for that is not made, for no save dialog could ask the player where.</summary>
+	public static string ModRefusedText(CWikiWords w) => w.Text("WIKI_CMD_MOD_NO_DIALOG",
+		"Not saved: a mod asked for this, and what a mod asks for is saved only where the system's save dialog asks you where - and none could be shown.");
+
+	private void ModRefused()
+	{
+		GD.Print("Wiki: a mod's saving not made, no save dialog");
+		_say(ModRefusedText(_words));
 	}
 
 	/// <summary>The dialogs answered since the last frame, acted on: on the frame's thread, once a frame, the window shown or not.</summary>
@@ -124,14 +151,14 @@ public sealed class CWikiExport
 	}
 
 	/// <summary>Bytes made written where the dialog says, and the bar says where.</summary>
-	private void AskAndWrite(string title, string stem, CWikiFileType type, byte[] bytes, string what) =>
+	private void AskAndWrite(string title, string stem, CWikiFileType type, byte[] bytes, string what, bool dialogOnly) =>
 		AskWhere(title, stem, new[] { type }, path =>
 		{
 			if (Write(path, bytes, what))
 			{
 				_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
 			}
-		});
+		}, dialogOnly);
 
 	private readonly Node _owner;
 	private readonly CWikiWords _words;
@@ -144,6 +171,7 @@ public sealed class CWikiExport
 	private Vec2 _at, _size;
 	private int _pictureIn;
 	private string _pictureStem = "";
+	private bool _pictureDialogOnly;
 
 	public CWikiExport(Node owner, CWikiWords words, Func<string, Texture2D?> texture, Func<CMap?> map, Func<string> userFolder, Action<string> say)
 	{
@@ -198,8 +226,11 @@ public sealed class CWikiExport
 		}
 	}
 
-	/// <summary>The page as a web page, made at once and written where the save dialog says; the bar says where, or why not.</summary>
-	public void SavePage(CWikiPage page, CDate date)
+	/// <summary>
+	/// The page as a web page, made at once and written where the save dialog says - only there where
+	/// <paramref name="dialogOnly"/>, a mod's (<see cref="AskWhere"/>); the bar says where, or why not.
+	/// </summary>
+	public void SavePage(CWikiPage page, CDate date, bool dialogOnly = false)
 	{
 		string html;
 		try
@@ -213,20 +244,22 @@ public sealed class CWikiExport
 			return;
 		}
 		AskAndWrite(_words.Text("WIKI_ASK_PAGE", "Save the page"), CWikiHtml.FileStem(page.Title, date, page.Address), CWikiFileType.Html,
-			new System.Text.UTF8Encoding(false).GetBytes(html), "page");
+			new System.Text.UTF8Encoding(false).GetBytes(html), "page", dialogOnly);
 	}
 
 	/// <summary>
 	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), in UTF-8, written where the save dialog says,
 	/// offered under <paramref name="stem"/>; the bar says where, or why not.
 	/// </summary>
-	public void SaveTable(string csv, string stem) =>
-		AskAndWrite(_words.Text("WIKI_ASK_TABLE", "Save the table"), stem, CWikiFileType.Csv, new System.Text.UTF8Encoding(false).GetBytes(csv), "table");
+	public void SaveTable(string csv, string stem, bool dialogOnly = false) =>
+		AskAndWrite(_words.Text("WIKI_ASK_TABLE", "Save the table"), stem, CWikiFileType.Csv, new System.Text.UTF8Encoding(false).GetBytes(csv), "table",
+			dialogOnly);
 
 	/// <summary>A picture of the window, taken two frames on: the menu shut, the window drawn without it.</summary>
-	public void AskPicture(CWikiPage page, CDate date)
+	public void AskPicture(CWikiPage page, CDate date, bool dialogOnly = false)
 	{
 		_pictureStem = CWikiHtml.FileStem(page.Title, date, page.Address);
+		_pictureDialogOnly = dialogOnly;
 		_pictureIn = 2;
 	}
 
@@ -253,7 +286,8 @@ public sealed class CWikiExport
 			using Image picture = screen.GetRegion(rect);
 			picture.Convert(Image.Format.Rgb8);
 			// Taken now, as the window stands; written once the dialog answers.
-			AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), _pictureStem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture");
+			AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), _pictureStem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture",
+				_pictureDialogOnly);
 		}
 		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
 		{
@@ -316,7 +350,7 @@ public sealed class CWikiExport
 	/// other - and, once saved, put on the clipboard where the system lets the game (<see cref="CopyPicture"/>); the bar says
 	/// which, and where it was saved. Nothing at all where the dialog is cancelled.
 	/// </summary>
-	public void SaveCard(Image? picture, CWikiPage page, CDate date, bool bare)
+	public void SaveCard(Image? picture, CWikiPage page, CDate date, bool bare, bool dialogOnly = false)
 	{
 		if (picture is null || picture.IsEmpty())
 		{
@@ -341,14 +375,14 @@ public sealed class CWikiExport
 			_say(copied
 				? _words.Text("WIKI_CARD_COPIED", "Card copied to the clipboard, and saved as $PATH$", ("PATH", path))
 				: _words.Text("WIKI_CARD_SAVED", "Card saved as $PATH$ (the game cannot put a picture on this system's clipboard)", ("PATH", path)));
-		});
+		}, dialogOnly);
 	}
 
 	/// <summary>
 	/// A chart or a map of a page painted on its own (<c>CWikiWindow.MakeSharedPicture</c>), saved as a PNG where the save
 	/// dialog says, offered under <paramref name="stem"/> (<see cref="CWikiPictureName.Stem"/>); the bar says where, or why not.
 	/// </summary>
-	public void SavePicture(Image? picture, string stem)
+	public void SavePicture(Image? picture, string stem, bool dialogOnly = false)
 	{
 		if (picture is null || picture.IsEmpty())
 		{
@@ -356,7 +390,7 @@ public sealed class CWikiExport
 			return;
 		}
 		picture.Convert(Image.Format.Rgb8);
-		AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), stem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture");
+		AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), stem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture", dialogOnly);
 	}
 
 	/// <summary>

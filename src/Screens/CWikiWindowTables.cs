@@ -317,14 +317,16 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// A table saved as comma-separated values: its rows as shown, every one, beside the pages saved and named after the
-	/// page's file and the table's caption (<see cref="CWikiTableCsv.Captions"/>).
+	/// page's file and the table's caption (<see cref="CWikiTableCsv.Captions"/>); only where the save dialog asks for one a
+	/// mod asked for (<paramref name="dialogOnly"/>).
 	/// </summary>
-	private void SaveTableCsv(CWikiPage page, CWikiTable table, int[] order, CDate day)
+	private void SaveTableCsv(CWikiPage page, CWikiTable table, int[] order, CDate day, bool dialogOnly = false)
 	{
 		CWikiWords w = _wiki.Words;
 		Dictionary<CWikiTable, string> captions = CWikiTableCsv.Captions(page, CWikiCommandParts.TableNumbered(w));
 		string caption = captions.TryGetValue(table, out string? named) ? named : w.Text("WIKI_TABLE", "table");
-		Export.SaveTable(CWikiTableCsv.Write(table, order), CWikiTableCsv.FileStem(CWikiHtml.FileStem(page.Title, day, page.Address), caption));
+		Export.SaveTable(CWikiTableCsv.Write(table, order), CWikiTableCsv.FileStem(CWikiHtml.FileStem(page.Title, day, page.Address), caption),
+			dialogOnly);
 	}
 
 	/// <summary>A row of one line, its padding with it, as a cell's runs end it: a line and its spacing.</summary>
