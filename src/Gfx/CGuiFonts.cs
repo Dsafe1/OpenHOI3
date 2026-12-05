@@ -82,9 +82,6 @@ public sealed class CGuiFonts
 	public static CGuiFonts Load(CDirectorySettings directories)
 	{
 		var registry = new CGuiFonts(directories);
-		// A game whose text is Chinese draws every font with the Chinese typeface behind it (interface.md, section 6).
-		registry.Chinese = Content.Charsets.CCharset.Of(directories) == Content.Charsets.ECharset.ChineseSimplified;
-		registry._shipped.UseWideFallback(registry.Chinese);
 		var read = new List<(string FileName, ClausewitzNode Root)>();
 		// Each line passed over is a line of the log at its place, said once (docs/mechanics/logs.md, section 4).
 		var paths = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -134,6 +131,10 @@ public sealed class CGuiFonts
 			}
 			CTrueTypeFontReader.Read(root, registry._trueType);
 		}
+		// A game whose text is Chinese draws every font with the Chinese typeface behind it (interface.md, section 6):
+		// told by the files just read, before any font is made - a font is made when it is first found.
+		registry.Chinese = read.Exists(file => Content.Charsets.CCharset.Of(file.Root) == Content.Charsets.ECharset.ChineseSimplified);
+		registry._shipped.UseWideFallback(registry.Chinese);
 		registry._shared = CFontColourTable.Shared(read, (fileName, line) => PassedOver(paths[fileName], line));
 		return registry;
 	}

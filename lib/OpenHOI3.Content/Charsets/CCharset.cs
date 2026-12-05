@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using OpenHOI3.Content.Clausewitz;
 
 namespace OpenHOI3.Content.Charsets;
@@ -17,9 +16,6 @@ public static class CCharset
 	/// <summary>The key of a <c>font = { }</c> entry that names its character set.</summary>
 	public const string Key = "charset";
 
-	/// <summary>The install and mods, as their layers, already asked: the files are read once for each.</summary>
-	private static readonly Dictionary<string, ECharset> Known = new(StringComparer.Ordinal);
-
 	/// <summary>The character set a word of the files names: <c>GB2312</c>, and Windows' own number for it, 134.</summary>
 	public static ECharset Named(string word)
 	{
@@ -27,18 +23,13 @@ public static class CCharset
 			? ECharset.ChineseSimplified : ECharset.Western;
 	}
 
-	/// <summary>The character set of an install with its mods, by its <c>interface/*.gfx</c> files' font entries.</summary>
+	/// <summary>
+	/// The character set of an install with its mods, by its <c>interface/*.gfx</c> files' font entries, each file parsed
+	/// here. The client asks <see cref="Of(ClausewitzNode)"/> of the files it parses for its fonts instead, so that they
+	/// are parsed once.
+	/// </summary>
 	public static ECharset Of(CDirectorySettings directories)
 	{
-		string layers = string.Join("|", directories.Layers);
-		lock (Known)
-		{
-			if (Known.TryGetValue(layers, out ECharset known))
-			{
-				return known;
-			}
-		}
-		ECharset charset = ECharset.Western;
 		foreach (string file in directories.ListFiles("interface", "*.gfx"))
 		{
 			ClausewitzNode root;
@@ -50,17 +41,13 @@ public static class CCharset
 			{
 				continue;                             // reported where the file's sprites are read
 			}
-			charset = Of(root);
+			ECharset charset = Of(root);
 			if (charset != ECharset.Western)
 			{
-				break;
+				return charset;
 			}
 		}
-		lock (Known)
-		{
-			Known[layers] = charset;
-		}
-		return charset;
+		return ECharset.Western;
 	}
 
 	/// <summary>The character set one <c>.gfx</c> file's font entries name, Western where none names another.</summary>
