@@ -41,6 +41,7 @@ public sealed partial class CWikiWindow
 		UserFolder = () => UserFolder,
 		InstallFolder = () => InstallFolder,
 		Directories = () => VideoDirectories,
+		Ask = Export,
 	};
 
 	/// <summary>Whether a video is asked for or being made: the session starts no hour meanwhile, and the clock stays paused.</summary>

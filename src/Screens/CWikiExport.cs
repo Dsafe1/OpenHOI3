@@ -11,15 +11,127 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The savings under "Share" in the Wiki window's menu (<c>docs/mechanics/wiki.md</c>, section 5, "Saving a page"): the page shown saved as a
-/// web page that holds everything it shows (<see cref="CWikiHtml"/>), or a picture of the window as drawn, both into
-/// <c>openhoi_wiki</c> below the player's folder, named after the page's title, the game's day it was made on and its
-/// address. The web page reads the page's model and the pictures alone, never the game, so it may be saved while hours
-/// run; the picture is taken from the screen two frames after it is asked for, once the menu has gone.
+/// web page that holds everything it shows (<see cref="CWikiHtml"/>), or a picture of the window as drawn, each where the
+/// system's own save dialog says (<see cref="AskWhere"/>) - offered a name after the page's title, the game's day it was
+/// made on and its address, in <c>openhoi_wiki</c> below the player's folder the first time - and straight into that
+/// folder where the system has no such dialog. The web page reads the page's model and the pictures alone, never the
+/// game, so it may be saved while hours run; the picture is taken from the screen two frames after it is asked for, once
+/// the menu has gone. What is saved is made first and written once the dialog answers.
 /// </summary>
 public sealed class CWikiExport
 {
 	/// <summary>The folder below the player's folder the Wiki's files go to.</summary>
 	public const string Folder = "openhoi_wiki";
+
+	/// <summary>The folder last chosen in a save dialog, for the program's run: the next dialog opens in it.</summary>
+	private static string? _lastFolder;
+
+	/// <summary>The dialogs' answers, taken on the frame's thread (<see cref="TakeAnswers"/>) whichever thread the system gave them on.</summary>
+	private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _answers = new();
+
+	/// <summary>
+	/// Where to save, asked of the system's own save dialog: titled <paramref name="title"/>, opening in the folder chosen
+	/// last, else <c>openhoi_wiki</c>, offering <paramref name="stem"/> with the first type's extension and listing
+	/// <paramref name="types"/>. Chosen, <paramref name="write"/> is given the path - its own extension kept, else the type's
+	/// picked in the list (<see cref="CWikiFileType.Chosen"/>) - on the frame's thread; cancelled, nothing is written and
+	/// nothing said. Where the system has no such dialog, or it cannot be shown, the file goes straight into
+	/// <c>openhoi_wiki</c> under the name offered, as before there was one.
+	/// </summary>
+	public void AskWhere(string title, string stem, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write)
+	{
+		string folder;
+		try
+		{
+			folder = FolderPath();
+		}
+		catch (Exception failed) when (failed is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			Failed(failed.Message);
+			return;
+		}
+		string offered = stem + types[0].Extension;
+		if (!DisplayServer.HasFeature(DisplayServer.Feature.NativeDialogFile))
+		{
+			write(Path.Combine(folder, offered));
+			return;
+		}
+		string start = _lastFolder is { } last && Directory.Exists(last) ? last : folder;
+		try
+		{
+			Directory.CreateDirectory(start);
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			GD.PrintErr($"The Wiki's save folder could not be made: {failed.Message}");
+		}
+		string[] filters = new string[types.Count];
+		for (int i = 0; i < types.Count; i++)
+		{
+			filters[i] = types[i].Filter(_words);
+		}
+		Callable answered = Callable.From((bool chosen, string[] paths, int picked) =>
+			_answers.Enqueue(() => Answered(chosen, paths, picked, types, write)));
+		Error shown = DisplayServer.FileDialogShow(title, start, offered, false, DisplayServer.FileDialogMode.SaveFile, filters, answered);
+		if (shown != Error.Ok)
+		{
+			GD.PrintErr($"The system's save dialog could not be shown ({shown}): saved into {folder}");
+			write(Path.Combine(folder, offered));
+		}
+	}
+
+	/// <summary>The dialogs answered since the last frame, acted on: on the frame's thread, once a frame, the window shown or not.</summary>
+	public void TakeAnswers()
+	{
+		while (_answers.TryDequeue(out Action? answer))
+		{
+			answer();
+		}
+	}
+
+	private void Answered(bool chosen, string[] paths, int picked, System.Collections.Generic.IReadOnlyList<CWikiFileType> types, Action<string> write)
+	{
+		if (!chosen || paths.Length == 0 || paths[0].Length == 0)
+		{
+			GD.Print("Wiki: not saved, the save dialog was cancelled");
+			return;
+		}
+		string path = paths[0];
+		// A dialog that answers with a file's address, not its path.
+		if (path.StartsWith("file://", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(path, UriKind.Absolute, out Uri? uri))
+		{
+			path = uri.LocalPath;
+		}
+		path = CWikiFileType.Chosen(path, types, picked);
+		_lastFolder = Path.GetDirectoryName(path);
+		write(path);
+	}
+
+	/// <summary>Bytes made written to a path chosen, its folder made; whether they were - the bar says why not.</summary>
+	private bool Write(string path, byte[] bytes, string what)
+	{
+		try
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllBytes(path, bytes);
+			GD.Print($"Wiki {what} saved: {path}");
+			return true;
+		}
+		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		{
+			Failed(failed.Message);
+			return false;
+		}
+	}
+
+	/// <summary>Bytes made written where the dialog says, and the bar says where.</summary>
+	private void AskAndWrite(string title, string stem, CWikiFileType type, byte[] bytes, string what) =>
+		AskWhere(title, stem, new[] { type }, path =>
+		{
+			if (Write(path, bytes, what))
+			{
+				_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
+			}
+		});
 
 	private readonly Node _owner;
 	private readonly CWikiWords _words;
@@ -71,7 +183,7 @@ public sealed class CWikiExport
 		}
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled) && ImGui.BeginTooltip())
 		{
-			ImGui.TextUnformatted(_words.Text("WIKI_BAR_SAVE_TIP", "Save this page as a web page, or a picture of the window, into the player's folder"));
+			ImGui.TextUnformatted(_words.Text("WIKI_BAR_SAVE_TIP", "Save this page as a web page, or a picture of the window"));
 			ImGui.EndTooltip();
 		}
 		if (ImGui.Selectable(_words.Text("WIKI_SAVE_PNG", "Save picture (PNG)") + "##savepng") && page is not null)
@@ -86,44 +198,30 @@ public sealed class CWikiExport
 		}
 	}
 
-	/// <summary>The page as a web page, written at once; the bar says where, or why not.</summary>
+	/// <summary>The page as a web page, made at once and written where the save dialog says; the bar says where, or why not.</summary>
 	public void SavePage(CWikiPage page, CDate date)
 	{
+		string html;
 		try
 		{
 			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page) };
-			string html = writer.Write(page, _words.Date(date));
-			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address) + ".html");
-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			File.WriteAllText(path, html, new System.Text.UTF8Encoding(false));
-			GD.Print($"Wiki page saved: {path}");
-			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
+			html = writer.Write(page, _words.Date(date));
 		}
-		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		catch (Exception failed) when (failed is IOException or ArgumentException or NotSupportedException)
 		{
 			Failed(failed.Message);
+			return;
 		}
+		AskAndWrite(_words.Text("WIKI_ASK_PAGE", "Save the page"), CWikiHtml.FileStem(page.Title, date, page.Address), CWikiFileType.Html,
+			new System.Text.UTF8Encoding(false).GetBytes(html), "page");
 	}
 
 	/// <summary>
-	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), written at once in UTF-8 beside the pages
-	/// saved, its file named <paramref name="stem"/>; the bar says where, or why not.
+	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), in UTF-8, written where the save dialog says,
+	/// offered under <paramref name="stem"/>; the bar says where, or why not.
 	/// </summary>
-	public void SaveTable(string csv, string stem)
-	{
-		try
-		{
-			string path = Path.Combine(FolderPath(), stem + ".csv");
-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			File.WriteAllText(path, csv, new System.Text.UTF8Encoding(false));
-			GD.Print($"Wiki table saved: {path}");
-			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
-		}
-		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-		{
-			Failed(failed.Message);
-		}
-	}
+	public void SaveTable(string csv, string stem) =>
+		AskAndWrite(_words.Text("WIKI_ASK_TABLE", "Save the table"), stem, CWikiFileType.Csv, new System.Text.UTF8Encoding(false).GetBytes(csv), "table");
 
 	/// <summary>A picture of the window, taken two frames on: the menu shut, the window drawn without it.</summary>
 	public void AskPicture(CWikiPage page, CDate date)
@@ -154,16 +252,8 @@ public sealed class CWikiExport
 			}
 			using Image picture = screen.GetRegion(rect);
 			picture.Convert(Image.Format.Rgb8);
-			string path = Path.Combine(FolderPath(), _pictureStem + ".png");
-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			Error error = picture.SavePng(path);
-			if (error != Error.Ok)
-			{
-				Failed(error.ToString());
-				return;
-			}
-			GD.Print($"Wiki picture saved: {path}");
-			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
+			// Taken now, as the window stands; written once the dialog answers.
+			AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), _pictureStem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture");
 		}
 		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
 		{
@@ -221,10 +311,10 @@ public sealed class CWikiExport
 	public Action<CWikiPage?>? ShareItems { get; set; }
 
 	/// <summary>
-	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG beside the pages saved - named as the page is, with
-	/// " card" after, " card (no pictures)" for one <paramref name="bare"/>, so the two do not write over each other - and
-	/// put on the clipboard where the system lets the game (<see cref="CopyPicture"/>); the bar says which, and where it
-	/// was saved.
+	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG where the save dialog says - offered the page's
+	/// name with " card" after, " card (no pictures)" for one <paramref name="bare"/>, so the two do not write over each
+	/// other - and, once saved, put on the clipboard where the system lets the game (<see cref="CopyPicture"/>); the bar says
+	/// which, and where it was saved. Nothing at all where the dialog is cancelled.
 	/// </summary>
 	public void SaveCard(Image? picture, CWikiPage page, CDate date, bool bare)
 	{
@@ -233,33 +323,30 @@ public sealed class CWikiExport
 			Failed(_words.Text("WIKI_CARD_NOT_PAINTED", "the card could not be painted"));
 			return;
 		}
-		try
+		picture.Convert(Image.Format.Rgb8);
+		byte[] png = picture.SavePngToBuffer();
+		string stem = CWikiHtml.FileStem(page.Title, date, page.Address)
+			+ (bare ? _words.Text("WIKI_CARD_FILE_BARE", " card (no pictures)") : _words.Text("WIKI_CARD_FILE", " card"));
+		AskWhere(_words.Text("WIKI_ASK_CARD", "Save the card"), stem, new[] { CWikiFileType.Png }, path =>
 		{
-			picture.Convert(Image.Format.Rgb8);
-			string path = Path.Combine(FolderPath(), CWikiHtml.FileStem(page.Title, date, page.Address)
-				+ (bare ? _words.Text("WIKI_CARD_FILE_BARE", " card (no pictures)") : _words.Text("WIKI_CARD_FILE", " card")) + ".png");
-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			Error error = picture.SavePng(path);
-			if (error != Error.Ok)
+			if (!Write(path, png, "card"))
 			{
-				Failed(error.ToString());
 				return;
 			}
 			bool copied = CopyPicture(path);
-			GD.Print($"Wiki card saved: {path}{(copied ? ", and copied to the clipboard" : "")}");
+			if (copied)
+			{
+				GD.Print("Wiki card copied to the clipboard");
+			}
 			_say(copied
 				? _words.Text("WIKI_CARD_COPIED", "Card copied to the clipboard, and saved as $PATH$", ("PATH", path))
 				: _words.Text("WIKI_CARD_SAVED", "Card saved as $PATH$ (the game cannot put a picture on this system's clipboard)", ("PATH", path)));
-		}
-		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
-		{
-			Failed(failed.Message);
-		}
+		});
 	}
 
 	/// <summary>
-	/// A chart or a map of a page painted on its own (<c>CWikiWindow.MakeSharedPicture</c>), saved as a PNG beside the pages
-	/// saved under <paramref name="stem"/> (<see cref="CWikiPictureName.Stem"/>); the bar says where, or why not.
+	/// A chart or a map of a page painted on its own (<c>CWikiWindow.MakeSharedPicture</c>), saved as a PNG where the save
+	/// dialog says, offered under <paramref name="stem"/> (<see cref="CWikiPictureName.Stem"/>); the bar says where, or why not.
 	/// </summary>
 	public void SavePicture(Image? picture, string stem)
 	{
@@ -268,24 +355,8 @@ public sealed class CWikiExport
 			Failed(_words.Text("WIKI_PICTURE_NOT_PAINTED", "the picture could not be painted"));
 			return;
 		}
-		try
-		{
-			picture.Convert(Image.Format.Rgb8);
-			string path = Path.Combine(FolderPath(), stem + ".png");
-			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-			Error error = picture.SavePng(path);
-			if (error != Error.Ok)
-			{
-				Failed(error.ToString());
-				return;
-			}
-			GD.Print($"Wiki picture saved: {path}");
-			_say(_words.Text("WIKI_SAVED", "Saved $PATH$", ("PATH", path)));
-		}
-		catch (Exception failed) when (failed is IOException or UnauthorizedAccessException or ArgumentException)
-		{
-			Failed(failed.Message);
-		}
+		picture.Convert(Image.Format.Rgb8);
+		AskAndWrite(_words.Text("WIKI_ASK_PICTURE", "Save the picture"), stem, CWikiFileType.Png, picture.SavePngToBuffer(), "picture");
 	}
 
 	/// <summary>

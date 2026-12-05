@@ -44,6 +44,16 @@ public sealed class CWikiVideoDialog
 
 	public Func<string> InstallFolder { get; init; } = () => "";
 
+	/// <summary>
+	/// The Wiki's savings, whose save dialog asks where a video goes (<see cref="CWikiExport.AskWhere"/>); with none, or where
+	/// the system has no such dialog, the dialog's own File box says, as it did before there was one.
+	/// </summary>
+	public CWikiExport? Ask { get; init; }
+
+	/// <summary>Whether the system's save dialog asks where a video goes: a film, not the pictures, which go to a folder named in the box.</summary>
+	private bool AsksWhere(CWikiVideoPlan plan) =>
+		Ask is not null && plan.Format != EWikiVideoFormat.Frames && DisplayServer.HasFeature(DisplayServer.Feature.NativeDialogFile);
+
 	private bool _open;
 	/// <summary>The dialog asked for while hours ran, and for which page: opened once they are collected.</summary>
 	private bool _asked;
@@ -316,11 +326,11 @@ public sealed class CWikiVideoDialog
 				("SIZE", CWikiVideoEncoders.SizeText(_encoders.Estimate(plan.Format, frames, plan.DaysPerSecond)))));
 		}
 
-		// The file, or the pictures' folder.
+		// The file, or the pictures' folder: a film's asked for by the system's save dialog where there is one.
 		string output = plan.Output;
 		ImGui.SetNextItemWidth(field * 1.6f);
 		string fileLabel = pictures ? _w.Text("WIKI_VIDEO_FOLDER", "Folder") : _w.Text("WIKI_VIDEO_FILE", "File");
-		if (ImGui.InputText(fileLabel + "##file", ref output, 1024))
+		if (!AsksWhere(plan) && ImGui.InputText(fileLabel + "##file", ref output, 1024))
 		{
 			plan.Output = output;
 			_outputTyped = true;
@@ -348,9 +358,9 @@ public sealed class CWikiVideoDialog
 
 		ImGui.Separator();
 		ImGui.BeginDisabled(HoldsClock);
-		if (ImGui.Button(_w.Text("WIKI_VIDEO_EXPORT", "Save") + "##export"))
+		if (ImGui.Button((AsksWhere(plan) ? _w.Text("WIKI_VIDEO_EXPORT_ASK", "Save…") : _w.Text("WIKI_VIDEO_EXPORT", "Save")) + "##export"))
 		{
-			Start(plan);
+			Save(plan);
 		}
 		ImGui.EndDisabled();
 		ImGui.SameLine();
@@ -380,6 +390,94 @@ public sealed class CWikiVideoDialog
 		ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
 		ImGui.TextUnformatted(text);
 		ImGui.PopStyleColor();
+	}
+
+	/// <summary>
+	/// Save pressed, or a URL command's video asked for: where the system has a save dialog, the plan checked and the dialog
+	/// asked where the film goes - WebM, and MP4 where this machine makes one, the format chosen first - and the making begun
+	/// with the file chosen, its extension choosing the format; else begun with the File box's. What is wrong is said in the
+	/// dialog, and answered.
+	/// </summary>
+	private string? Save(CWikiVideoPlan plan)
+	{
+		if (!AsksWhere(plan))
+		{
+			Start(plan);
+			return _fault.Length > 0 ? _fault : null;
+		}
+		if (plan.Fault(_w) is { } fault)
+		{
+			_fault = fault;
+			return fault;
+		}
+		if (!_encoders.Can(plan.Format))
+		{
+			_fault = _w.Text("WIKI_VIDEO_NO_MP4", "No MP4 encoder here: choose WebM, or install ffmpeg.");
+			return _fault;
+		}
+		_fault = "";
+		var types = new System.Collections.Generic.List<CWikiFileType> { plan.Format == EWikiVideoFormat.Mp4 ? CWikiFileType.Mp4 : CWikiFileType.Webm };
+		if (_encoders.Mp4 && plan.Format != EWikiVideoFormat.Mp4)
+		{
+			types.Add(CWikiFileType.Mp4);
+		}
+		else if (plan.Format == EWikiVideoFormat.Mp4)
+		{
+			types.Add(CWikiFileType.Webm);
+		}
+		string stem = Path.GetFileNameWithoutExtension(plan.Output.Trim());
+		Ask!.AskWhere(_w.Text("WIKI_ASK_VIDEO", "Save the video"), stem.Length > 0 ? stem : "Video", types, path =>
+		{
+			// One asked twice, its first answer already being made, is not made again.
+			if (HoldsClock)
+			{
+				return;
+			}
+			plan.Output = path;
+			_outputTyped = true;
+			if (CWikiVideoPlan.FormatOf(path) is { } chosen and not EWikiVideoFormat.Frames)
+			{
+				plan.Format = chosen;
+			}
+			_open = true;
+			Start(plan);
+		});
+		return null;
+	}
+
+	/// <summary>
+	/// A URL command's video (<see cref="CWikiCommands"/>): the dialog opened for the page as the menu opens it, its region,
+	/// days, speed and format set where the command gives them - the dialog's own where it does not - and saved as Save
+	/// saves (<see cref="Save"/>); what is wrong, or null. Called while no hours run.
+	/// </summary>
+	public string? Command(CWikiPage? page, CWikiCommand command)
+	{
+		if (HoldsClock)
+		{
+			return _w.Text("WIKI_VIDEO_BUSY", "A video is being made.");
+		}
+		if (!Offered)
+		{
+			return _w.Text("WIKI_VIDEO_SHARED", "A video is not made in a game between several machines: it would stop the game for everyone.");
+		}
+		Open(page);
+		if (_plan is not { } plan || !_open)
+		{
+			return _w.Text("WIKI_CMD_VIDEO_NOT_OPENED", "The video's dialog could not be opened.");
+		}
+		if (command.Value("region") is { } region)
+		{
+			plan.Region = region;
+		}
+		plan.From = command.Value("from") ?? plan.From;
+		plan.To = command.Value("to") ?? plan.To;
+		plan.DaysPerSecond = command.Number("speed") ?? plan.DaysPerSecond;
+		if (command.Value("format") is { } format)
+		{
+			plan.Format = format == "mp4" ? EWikiVideoFormat.Mp4 : EWikiVideoFormat.Webm;
+		}
+		Rename();
+		return Save(plan);
 	}
 
 	/// <summary>
