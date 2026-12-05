@@ -218,9 +218,11 @@ public static class CWikiPocketPage
 	/// The pockets of a war, those formed between two hours and - with <paramref name="among"/> - between two of its
 	/// countries, the trapped and the encircler both: a section that tells the largest and lists every one, the largest
 	/// first, ten shown before "Show all". <paramref name="campaignEnd"/>: a campaign's last battle's end, after which a
-	/// pocket of it formed "soon after".
+	/// pocket of it formed "soon after". <paramref name="where"/>: those of a pocket and its province alone, a campaign's
+	/// of its area; <paramref name="hint"/>: the rule, behind the list's "[?]".
 	/// </summary>
-	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue)
+	public static void AddPockets(CWikiRecord r, CWikiPage page, int war, long from = 0, long to = long.MaxValue, HashSet<string>? among = null, long campaignEnd = long.MaxValue,
+		Func<int, int, bool>? where = null, string? hint = null)
 	{
 		CWikiWords w = r.Words;
 		CPlaythroughTable started = r.T("pocket_started");
@@ -228,7 +230,8 @@ public static class CWikiPocketPage
 		{
 			long formed = started[row, CWikiRecord.C(started, "formed")];
 			return formed >= from && formed <= to && (among is null || among.Contains(r.Text(started[row, CWikiRecord.C(started, "country")]))
-				&& among.Contains(r.Text(started[row, CWikiRecord.C(started, "encircler")])));
+				&& among.Contains(r.Text(started[row, CWikiRecord.C(started, "encircler")])))
+				&& (where is null || where(started[row, CWikiRecord.C(started, "pocket")], started[row, CWikiRecord.C(started, "province")]));
 		}).ToList();
 		if (rows.Count == 0)
 		{
@@ -266,7 +269,7 @@ public static class CWikiPocketPage
 				Plain(CWikiWords.Figure(started[row, CWikiRecord.C(started, "men")])), Plain(Fate(w, outcome)),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = hint });
 		page.Sections.Add(section);
 	}
 }

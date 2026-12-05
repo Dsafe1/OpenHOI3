@@ -36,8 +36,7 @@ public static class CWikiCampaignMap
 		{
 			return null;
 		}
-		var fields = c.Engagements.Where(e => e.Kind == ECombatKind.Land && e.Province > 0 && e.Province < map.Shapes.Count
-			&& !map.Shapes[e.Province].IsEmpty && !map.IsSea(e.Province)).Select(e => e.Province).ToHashSet();
+		HashSet<int> fields = Fields(map, c);
 		if (fields.Count == 0)
 		{
 			return null;
@@ -48,11 +47,7 @@ public static class CWikiCampaignMap
 		var shown = CWikiWarMap.Main(places, fields).ToHashSet();
 		bool partial = shown.Count < fields.Count;
 		// Where the men are counted: those battles' provinces and the land beside them, where their attackers stood.
-		var area = new HashSet<int>(shown);
-		foreach (int field in shown)
-		{
-			area.UnionWith(map.Neighbours[field].Where(n => n > 0 && n < map.Shapes.Count && !map.IsSea(n)));
-		}
+		HashSet<int> area = Beside(map, shown);
 		CWikiMapView view = CWikiMapPainter.View(map.Shapes, area, map.Width, map.Height, ViewMargin, CWikiMapPainter.MinWidth);
 		if (view.Width == 0)
 		{
@@ -198,6 +193,62 @@ public static class CWikiCampaignMap
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.TrappedSide), sideName2));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Other), w.Text("WIKI_POCKET_MAP_KEY_OTHER", "Others")));
 		return scene;
+	}
+
+	/// <summary>The provinces of a campaign's land battles that the map draws as land.</summary>
+	public static HashSet<int> Fields(CMap map, CWikiCampaign c) => c.Engagements.Where(e => e.Kind == ECombatKind.Land && e.Province > 0
+		&& e.Province < map.Shapes.Count && !map.Shapes[e.Province].IsEmpty && !map.IsSea(e.Province)).Select(e => e.Province).ToHashSet();
+
+	/// <summary>Some land provinces and the land beside them.</summary>
+	public static HashSet<int> Beside(CMap map, IEnumerable<int> provinces)
+	{
+		var area = new HashSet<int>(provinces);
+		foreach (int field in area.ToList())
+		{
+			area.UnionWith(map.Neighbours[field].Where(n => n > 0 && n < map.Shapes.Count && !map.IsSea(n)));
+		}
+		return area;
+	}
+
+	/// <summary>
+	/// A campaign's area, where its page counts men and finds its encirclements: the provinces of all its land battles and
+	/// the land beside them; null where the Wiki has no map or none of its battles was fought on land.
+	/// </summary>
+	public static HashSet<int>? Area(CWikiRecord r, CWikiCampaign c) =>
+		r.Map is { } map && Fields(map, c) is { Count: > 0 } fields ? Beside(map, fields) : null;
+
+	/// <summary>
+	/// Each side's men about a campaign at each month's turn from a month and a day before it opened to as long after its
+	/// end - or today, while it is fought: the land units the record counted in its area (<see cref="Area"/>), each holder on
+	/// the side it was on at the turn while in the war, as its maps count them; and the turn nearest its opening, within a
+	/// month and a day, whose figures are its strength at the start. Null where it has no area.
+	/// </summary>
+	public static (SortedDictionary<long, long[]> Men, long? Start)? Fielded(CWikiRecord r, CWikiCampaign c)
+	{
+		if (Area(r, c) is not { } area)
+		{
+			return null;
+		}
+		var spans = r.WarSpans(c.War);
+		bool going = !c.Battles.All(r.BattleOver);
+		long from = c.Engagements[0].Start, to = going ? r.Now : c.Engagements.Max(e => e.End);
+		List<long> turns = CWikiMapMen.Turns(r, from - TurnReach, to + TurnReach);
+		var men = new SortedDictionary<long, long[]>();
+		foreach (long turn in turns)
+		{
+			var at = new long[2];
+			foreach ((int unit, string owner, int province, long count) in CWikiMapMen.At(r, turn))
+			{
+				int side = owner.Length > 0 && spans.TryGetValue(owner, out var member) && CWikiRecord.InWarAt(member.Spans, turn) ? r.SideAt(c.War, owner, turn) : 0;
+				if (side is 1 or 2 && area.Contains(province) && r.UnitKind(unit) is not (EUnitKind.Air or EUnitKind.Navy))
+				{
+					at[side - 1] += count;
+				}
+			}
+			men[turn] = at;
+		}
+		long? start = CWikiMapMen.Nearest(turns, from) is long t && Math.Abs(t - from) <= TurnReach ? t : null;
+		return (men, start);
 	}
 
 	/// <summary>The front: the line between two land provinces in view whose holders stood on the two sides, stressed.</summary>

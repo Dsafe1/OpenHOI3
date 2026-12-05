@@ -215,17 +215,95 @@ public class WikiAgreementTests
 		Assert.Contains(Texts(warszawa), t => t.EndsWith("The battle ended on 23 September 1939, after 14 days."));
 	}
 
+	/// <summary>
+	/// The game's provinces on a map of three rows: Berlin (1), Warszawa (2), London (5) and Roma (8) along the top; Lodz (3)
+	/// under Berlin and Warszawa, Kutno (7) under London and Roma; Akron (4) and Budapest (6) along the foot. Warszawa
+	/// borders Berlin, London and Lodz, and nothing else.
+	/// </summary>
+	private static OpenHOI3.Content.Map.CMap Map(string root)
+	{
+		void Write(string relative, byte[] content)
+		{
+			string path = System.IO.Path.Combine(root, relative.Replace('/', System.IO.Path.DirectorySeparatorChar));
+			System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+			System.IO.File.WriteAllBytes(path, content);
+		}
+		Write("map/default.map", System.Text.Encoding.Latin1.GetBytes("max_provinces = 9\ndefinitions = \"definition.csv\"\nprovinces = \"provinces.bmp\"\n"));
+		Write("map/definition.csv", System.Text.Encoding.Latin1.GetBytes("province;red;green;blue;x;x\n"
+			+ string.Concat(Enumerable.Range(1, 8).Select(id => $"{id};{id * 10};0;0;P{id};x\n"))));
+		Write("map/adjacencies.csv", System.Text.Encoding.Latin1.GetBytes("From;To;Type;Through;Comment\n-1;-1;;-1;-1\n"));
+		(byte, byte, byte) P(int id) => ((byte)(id * 10), 0, 0);
+		var rows = new[] { new[] { 4, 4, 4, 4, 6, 6, 6, 6 }, new[] { 3, 3, 3, 3, 3, 7, 7, 7 }, new[] { 1, 1, 2, 2, 5, 5, 8, 8 } };
+		Write("map/provinces.bmp", OpenHOI3.Tests.Content.TestBitmap.Rgb24(8, rows.Select(row => row.Select(P).ToArray()).ToArray()));
+		return OpenHOI3.Content.Map.CMap.Load(OpenHOI3.Content.CDirectorySettings.At(root), _ => { });
+	}
+
 	[Fact]
 	public void A_campaigns_men_in_the_field_count_each_country_while_it_was_in_the_war()
 	{
-		(CGameState state, CWiki wiki) = Game();
+		string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3-wikiagree-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			(CGameState state, CWiki wiki) = Game();
+			wiki.Map = Map(root);
+			Assert.Equal(new[] { 1, 3, 5 }, wiki.Map.Neighbours[2].Where(n => n > 0).OrderBy(n => n).ToArray());
+			MenInTheField(state, wiki);
+		}
+		finally
+		{
+			if (System.IO.Directory.Exists(root))
+			{
+				System.IO.Directory.Delete(root, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void A_campaigns_encirclements_are_those_of_its_area()
+	{
+		string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3-wikiagree-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			(CGameState state, CWiki wiki) = Game();
+			CPlaythrough record = state.Playthrough;
+			int pol = record.Texts.Of("POL"), ger = record.Texts.Of("GER");
+			// Three more Polish pockets while the assaults on Warszawa were made: at Lodz, beside it; at Kutno, away from it;
+			// and one formed at Budapest that reached Berlin, beside it, later on.
+			record.TableNamed("pocket_started")!.Add(At(9, 15), new[] { 4, pol, ger, 1, 3, 1, 1, 2_000, 0, (int)At(9, 15) });
+			record.TableNamed("pocket_started")!.Add(At(9, 16), new[] { 5, pol, ger, 1, 7, 1, 1, 3_000, 0, (int)At(9, 16) });
+			record.TableNamed("pocket_started")!.Add(At(9, 17), new[] { 6, pol, ger, 1, 6, 1, 1, 1_000, 0, (int)At(9, 17) });
+			record.TableNamed("pocket_province")!.Add(At(9, 18), new[] { 6, 1, 1, (int)At(9, 18), 1 });
+			wiki.Map = Map(root);
+
+			CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "101"))!;
+			CWikiBlock list = campaign.Sections.Single(s => s.Heading == "Encirclements").Blocks.Single(b => b.Table is not null);
+			Assert.Equal(new[] { "4", "6" }, list.Table!.Rows.Select(row => row.Cells[0].Single().Link!.Value.Id).ToArray());
+			Assert.NotNull(list.Hint);
+
+			// Its war's page lists every one.
+			CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+			CWikiTable all = war.Sections.Single(s => s.Heading == "Encirclements").Blocks.Single(b => b.Table is not null).Table!;
+			Assert.Contains(all.Rows, row => row.Cells[0].Single().Link!.Value.Id == "5");
+		}
+		finally
+		{
+			if (System.IO.Directory.Exists(root))
+			{
+				System.IO.Directory.Delete(root, recursive: true);
+			}
+		}
+	}
+
+	private static void MenInTheField(CGameState state, CWiki wiki)
+	{
 		CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "101"))!;
 		CWikiChart chart = campaign.Statistics.Single(s => s.Heading == "Men in the field").Blocks.First().Chart!;
 		int Day(int month) => (int)(At(month, 1) / CGameState.HoursPerDay);
 
-		// 1 September: Germany's 10,000 and Hungary's 2,000; Poland's 8,000, not the United Kingdom's 5,000 - it joined on
-		// 5 October, more than a month after. 1 October: Hungary had left on 20 September; the United Kingdom is counted
-		// from the first of the month it joined in, as the war's men under arms count it.
+		// The land units in its battles' province, Warszawa, and beside it. 1 September: Germany's 10,000 and Hungary's 2,000
+		// in Berlin; Poland's 8,000, not the United Kingdom's 5,000 in London - it joined on 5 October, more than a month
+		// after. 1 October: Hungary had left on 20 September; the United Kingdom is counted from the first of the month it
+		// joined in, as the war's men under arms count it; Italy's 3,000 in Roma, in the war again, are not beside it.
 		Assert.Equal(new[] { (Day(9), new long[] { 12_000, 8_000 }), (Day(10), new long[] { 9_000, 11_000 }) },
 			chart.Points.Select(p => (p.Day, p.Values)).ToArray(), new PointComparer());
 		CWikiInfoRow start = campaign.Infobox[campaign.Infobox.FindIndex(row => row.Label == "Strength (at start)") + 1];
