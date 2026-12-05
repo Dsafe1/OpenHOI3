@@ -471,7 +471,7 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
-		DateBar(page);
+		DrawRevision(page, width);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
 		_linked.Clear();
@@ -677,7 +677,7 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
 		ImGui.PopStyleColor();
-		DateBar(page);
+		DrawRevision(page, width);
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
 		_linked.Clear();

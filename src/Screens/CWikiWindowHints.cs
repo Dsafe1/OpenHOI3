@@ -95,8 +95,8 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// "Show explanations", first in the "Aa" menu of the view's choices: every hint printed under what it explains, as
-	/// the notes once were; a separator under it, before the text's sizes.
+	/// "Show explanations", in the bar's menu after the text's size: every hint printed under what it explains, as the
+	/// notes once were.
 	/// </summary>
 	private void DrawHintsSwitch()
 	{
@@ -109,7 +109,6 @@ public sealed partial class CWikiWindow
 		{
 			Tooltip(w.Text("WIKI_SHOW_HINTS_TIP", "Print the text behind every [?] under what it explains, rather than on hover."));
 		}
-		ImGui.Separator();
 	}
 
 	/// <summary>A hint printed where it is pinned: muted, wrapped at a width, marked where find in page found it.</summary>

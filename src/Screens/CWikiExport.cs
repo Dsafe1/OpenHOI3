@@ -10,7 +10,7 @@ using Vec2 = System.Numerics.Vector2;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki window's "Save" menu (<c>docs/mechanics/wiki.md</c>, section 5, "Saving a page"): the page shown saved as a
+/// The savings under "Share" in the Wiki window's menu (<c>docs/mechanics/wiki.md</c>, section 5, "Saving a page"): the page shown saved as a
 /// web page that holds everything it shows (<see cref="CWikiHtml"/>), or a picture of the window as drawn, both into
 /// <c>openhoi_wiki</c> below the player's folder, named after the page's title, the game's day it was made on and its
 /// address. The web page reads the page's model and the pictures alone, never the game, so it may be saved while hours
@@ -44,10 +44,10 @@ public sealed class CWikiExport
 	}
 
 	/// <summary>
-	/// The menu's button and its items, in the window's bar, inside the window's own frame: what the window stands at is
-	/// noted here, and a picture asked for two frames ago is taken.
+	/// Once a frame, inside the window's own frame: a picture asked for two frames ago is taken, and what the window stands
+	/// at is noted.
 	/// </summary>
-	public void Draw(CWikiPage? page, CDate date)
+	public void Frame()
 	{
 		// The picture of the frame drawn last, whose menu was gone; then where the window stands now.
 		if (_pictureIn > 0 && --_pictureIn == 0)
@@ -56,35 +56,33 @@ public sealed class CWikiExport
 		}
 		_at = ImGui.GetWindowPos();
 		_size = ImGui.GetWindowSize();
-		if (ImGui.Button(_words.Text("WIKI_BAR_SAVE", "Save") + "##save") || MenuWanted)
+	}
+
+	/// <summary>
+	/// The savings of the bar's menu, under its "Share": the page as a web page and a picture of the window; then what the
+	/// page shares.
+	/// </summary>
+	public void DrawItems(CWikiPage? page, CDate date)
+	{
+		ImGui.BeginDisabled(page is null);
+		if (ImGui.Selectable(_words.Text("WIKI_SAVE_HTML", "Save page (HTML)") + "##savehtml") && page is not null)
 		{
-			// Or opened by --wikitry=savemenu, for a picture of it.
-			MenuWanted = false;
-			ImGui.OpenPopup("ohp_save");
+			SavePage(page, date);
 		}
-		if (ImGui.IsItemHovered() && ImGui.BeginTooltip())
+		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled) && ImGui.BeginTooltip())
 		{
 			ImGui.TextUnformatted(_words.Text("WIKI_BAR_SAVE_TIP", "Save this page as a web page, or a picture of the window, into the player's folder"));
 			ImGui.EndTooltip();
 		}
-		if (ImGui.BeginPopup("ohp_save"))
+		if (ImGui.Selectable(_words.Text("WIKI_SAVE_PNG", "Save picture (PNG)") + "##savepng") && page is not null)
 		{
-			ImGui.BeginDisabled(page is null);
-			if (ImGui.Selectable(_words.Text("WIKI_SAVE_HTML", "Save page (HTML)") + "##savehtml") && page is not null)
-			{
-				SavePage(page, date);
-			}
-			if (ImGui.Selectable(_words.Text("WIKI_SAVE_PNG", "Save picture (PNG)") + "##savepng") && page is not null)
-			{
-				AskPicture(page, date);
-			}
-			ImGui.EndDisabled();
-			if (ShareItems is { } share)
-			{
-				ImGui.Separator();
-				share(page);
-			}
-			ImGui.EndPopup();
+			AskPicture(page, date);
+		}
+		ImGui.EndDisabled();
+		if (ShareItems is { } share)
+		{
+			ImGui.Separator();
+			share(page);
 		}
 	}
 
@@ -204,9 +202,6 @@ public sealed class CWikiExport
 
 	/// <summary>What the menu offers after its two savings: a page's card and a war's squares, drawn by the window (<c>CWikiWindow.DrawShareItems</c>).</summary>
 	public Action<CWikiPage?>? ShareItems { get; set; }
-
-	/// <summary>The menu to be opened on the next frame as if its button were pressed: <c>--wikitry=savemenu</c>.</summary>
-	public bool MenuWanted { get; set; }
 
 	/// <summary>
 	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG beside the pages saved - named as the page is, with
