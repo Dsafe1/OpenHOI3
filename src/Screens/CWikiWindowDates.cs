@@ -19,8 +19,8 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki on any date in its window (<c>docs/mechanics/wiki.md</c>, section 9): the date bar over a page, and a title and
-/// its lines wrapped to the room the bar leaves.
+/// The Wiki on any date in its window (<c>docs/mechanics/wiki.md</c>, section 9): a past page's header and the link to a
+/// page's history, and a title and its lines wrapped to the room left.
 /// </summary>
 public sealed partial class CWikiWindow
 {
@@ -30,85 +30,49 @@ public sealed partial class CWikiWindow
 	private static readonly Vec4 DiffGone = new(0.78f, 0.22f, 0.22f, 0.40f), DiffNew = new(0.22f, 0.66f, 0.28f, 0.40f);
 
 	/// <summary>
-	/// The day typed into a page's date field, and the page and day it was typed for: a page as it stands is shown under a
-	/// new day as the game goes on, and its field then shows that day.
+	/// Under the line of a page as it read on a past day, its header centred in the width, as an encyclopedia's old
+	/// revision: "Revision as of" the day in bold, and under it the links to its older, latest and newer revisions
+	/// (<see cref="CWikiAsOf.Revision"/>).
 	/// </summary>
-	private string _asOfText = "";
-	private (CWikiAddress Address, int Day)? _asOfFor;
-
-	/// <summary>
-	/// Under the line of a page kept for past days, its date as a control: back and on a month, the day as a field to type
-	/// another into, "Today" for a past page, then "View history" and, for a past page, "Compare with today".
-	/// </summary>
-	private void DateBar(CWikiPage page)
+	private void DrawRevision(CWikiPage page, float width)
 	{
-		CWikiAddress address = page.Address;
-		if (!CWikiAsOf.Kept(address.Kind) || address.Kind == EWikiKind.Redirect || _today <= 0)
+		if (page.Revision is not { } revision)
 		{
 			return;
 		}
-		CWikiWords w = _wiki.Words;
-		int day = address.AsOfDay > 0 ? address.AsOfDay : _today;
-		if (!Equals(_asOfFor, (address, day)))
+		float left = ImGui.GetCursorPosX();
+		void Centred(List<CWikiRun> runs, EWikiFont font)
 		{
-			_asOfFor = (address, day);
-			_asOfText = CWikiAsOf.DayText(day);
+			PushFont(font);
+			float wide = ImGui.CalcTextSize(string.Concat(runs.Select(r => r.Text))).X;
+			ImGui.PopFont();
+			float offset = Math.Max(0, (width - wide) / 2);
+			ImGui.SetCursorPosX(left + offset);
+			DrawRuns(runs, width - offset);
 		}
-		CWikiAddress At(int wanted) => address.Present with { AsOfDay = wanted >= _today ? 0 : wanted };
-		CDate date = CDate.FromDayNumber(day);
-		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(4, 1));
-		if (ImGui.SmallButton("< " + w.Text("WIKI_ASOF_MONTH_BACK", "Month") + "##asofback"))
+		ImGui.Dummy(new Vec2(0, 2 * Em));
+		Centred(revision.Title, EWikiFont.Bold);
+		Centred(revision.Steps, EWikiFont.Body);
+		ImGui.SetCursorPosX(left);
+		ImGui.Dummy(new Vec2(0, 2 * Em));
+	}
+
+	/// <summary>
+	/// "View page history" at the right of the row over a page kept for past days - its tabs' row - a link to the months
+	/// the record told something of it in (<see cref="CWikiHistoryPage"/>); <paramref name="right"/> the row's right edge in
+	/// the window's coordinates.
+	/// </summary>
+	private void DrawHistoryLink(CWikiAddress page, float right)
+	{
+		if (!CWikiHistoryPage.Has(page) || _today <= 0)
 		{
-			Navigate(At(date.AddMonths(-1).DayNumber), remember: true);
+			return;
 		}
-		if (ImGui.IsItemHovered())
-		{
-			Tooltip(w.Text("WIKI_ASOF_BACK_TIP", "This page as it read a month earlier"));
-		}
-		ImGui.SameLine();
-		ImGui.SetNextItemWidth(ImGui.CalcTextSize("0000-00-00").X + 12);
-		if (ImGui.InputText("##asof", ref _asOfText, 32, ImGuiInputTextFlags.EnterReturnsTrue))
-		{
-			if (CDate.TryParse(_asOfText.Trim().Replace('-', '.'), out CDate typed))
-			{
-				Navigate(At(typed.DayNumber), remember: true);
-			}
-			else
-			{
-				Toast(w.Text("WIKI_ASOF_BAD_DATE", "\"$TEXT$\" is not a date: write 1938-03-09.", ("TEXT", _asOfText)));
-			}
-		}
-		if (ImGui.IsItemHovered())
-		{
-			Tooltip(w.Text("WIKI_ASOF_FIELD_TIP", "The day this page is read as of: type another and press Enter"));
-		}
-		ImGui.SameLine();
-		bool past = address.AsOfDay > 0;
-		ImGui.BeginDisabled(!past);
-		if (ImGui.SmallButton(w.Text("WIKI_ASOF_MONTH_ON", "Month") + " >##asofon"))
-		{
-			Navigate(At(date.AddMonths(1).DayNumber), remember: true);
-		}
-		ImGui.SameLine();
-		if (ImGui.SmallButton(w.Text("WIKI_ASOF_TODAY", "Today") + "##asoftoday"))
-		{
-			Navigate(address.Present, remember: true);
-		}
-		ImGui.EndDisabled();
-		ImGui.SameLine();
-		if (ImGui.SmallButton(w.Text("WIKI_ASOF_HISTORY", "View history") + "##asofhistory"))
-		{
-			Navigate(CWikiHistoryPage.Address(address), remember: true);
-		}
-		if (past)
-		{
-			ImGui.SameLine();
-			if (ImGui.SmallButton(w.Text("WIKI_ASOF_COMPARE", "Compare with today") + "##asofcompare"))
-			{
-				Navigate(CWikiComparePage.Address(day, _today, address), remember: true);
-			}
-		}
-		ImGui.PopStyleVar();
+		string word = _wiki.Words.Text("WIKI_VIEW_PAGE_HISTORY", "View page history");
+		float after = ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + ImGui.GetScrollX() + 14 * Em;
+		ImGui.SameLine(Math.Max(after, right - ImGui.CalcTextSize(word).X));
+		Coloured(LinkColour, word);
+		Clickable(CWikiHistoryPage.Address(page), word);
 	}
 
 	/// <summary>

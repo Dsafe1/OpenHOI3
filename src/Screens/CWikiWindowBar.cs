@@ -19,17 +19,25 @@ using Vec4 = System.Numerics.Vector4;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// The Wiki window's bar: back and forward, the player's country, the address box and what it finds, the text's size, and
-/// the toast a copied address raises.
+/// The Wiki window's bar: back and forward, refresh, home and a random article, the address box with its lens and what it
+/// finds, go, and the menu - share, a new article, the text's size and the pages' switches - and the toast a copied address
+/// raises.
 /// </summary>
 public sealed partial class CWikiWindow
 {
 	// ---- The bar ------------------------------------------------------------------------------------------------------
 
+	/// <summary>The bar's two glyph buttons, home and go: words of no language, the typeface's own (U+2302, U+2192); what they do on hover.</summary>
+	private const string HomeGlyph = "⌂", GoGlyph = "→";
+
+	/// <summary>Whether the bar's menu is to be opened on the next frame as if its button were pressed: <c>--wikitry=menu</c>.</summary>
+	private bool _menuWanted;
+
 	private void DrawBar()
 	{
 		CWikiWords w = _wiki.Words;
 		CWikiTab tab = Tab;
+		Export.Frame();
 		ImGui.BeginDisabled(tab.Back.Count == 0);
 		if (ImGui.Button("<##back"))
 		{
@@ -44,18 +52,35 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.EndDisabled();
 		ImGui.SameLine();
-		if (ImGui.Button(w.Text("WIKI_BAR_HOME", "Home") + "##home"))
+		if (IconButton("refresh", EBarIcon.Refresh, w.Text("WIKI_BAR_REFRESH", "Refresh")))
+		{
+			_built.RemoveAll(b => b.Address.Equals(tab.Current));
+			_failures.Remove(tab.Current);
+			tab.Want();
+		}
+		ImGui.SameLine();
+		if (ImGui.Button(HomeGlyph + "##home"))
 		{
 			Navigate(CWiki.Home, remember: true);
+		}
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(w.Text("WIKI_BAR_HOME", "Home"));
 		}
 		ImGui.SameLine();
 		DrawRandom();
 		ImGui.SameLine();
-		float buttons = ImGui.CalcTextSize(w.Text("WIKI_BAR_GO", "Go") + w.Text("WIKI_BAR_COPY", "Copy link") + w.Text("WIKI_BAR_REFRESH", "Refresh") + "Aa"
-			+ w.Text("WIKI_BAR_SAVE", "Save") + w.Text("WIKI_BAR_NEW_NOTE", "New article")).X + 12 * ImGui.GetStyle().FramePadding.X + 6 * ImGui.GetStyle().ItemSpacing.X + 4;
+		ImGuiStylePtr style = ImGui.GetStyle();
+		float buttons = ImGui.CalcTextSize(GoGlyph).X + 2 * style.FramePadding.X + ImGui.GetFrameHeight() + 2 * style.ItemSpacing.X + 4;
 		ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - buttons));
+		// The lens at the box's left, in the room a wider padding leaves before its text.
+		float lens = ImGui.GetFrameHeight();
+		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(lens, style.FramePadding.Y));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
+		ImGui.PopStyleVar();
+		Vec2 box = ImGui.GetItemRectMin();
+		DrawBarIcon(EBarIcon.Lens, box + new Vec2(lens * 0.55f, ImGui.GetItemRectSize().Y / 2), lens, ImGui.GetColorU32(ImGuiCol.TextDisabled));
 		_searching = ImGui.IsItemActive();
 		// The search's index made as the box is clicked into, not at the first letter typed: the one wait is at the click.
 		// A click on a frame the game is held - hours running, or a page being made - owes it to the first frame it is free.
@@ -90,29 +115,17 @@ public sealed partial class CWikiWindow
 			}
 		}
 		ImGui.SameLine();
-		if (ImGui.Button(w.Text("WIKI_BAR_GO", "Go") + "##go") || entered)
+		bool go = ImGui.Button(GoGlyph + "##go");
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(w.Text("WIKI_BAR_GO", "Go"));
+		}
+		if (go || entered)
 		{
 			GoToAddress();
 		}
 		ImGui.SameLine();
-		if (ImGui.Button(w.Text("WIKI_BAR_COPY", "Copy link") + "##copy"))
-		{
-			ImGui.SetClipboardText(tab.Current.ToString());
-			Toast(w.Text("WIKI_COPIED", "Copied $ADDRESS$", ("ADDRESS", tab.Current.ToString())));
-		}
-		ImGui.SameLine();
-		if (ImGui.Button(w.Text("WIKI_BAR_REFRESH", "Refresh") + "##refresh"))
-		{
-			_built.RemoveAll(b => b.Address.Equals(tab.Current));
-			_failures.Remove(tab.Current);
-			tab.Want();
-		}
-		ImGui.SameLine();
-		DrawSizeMenu();
-		// Save: the page as a web page, or a picture of the window (CWikiExport) - not the page before while one is made.
-		ImGui.SameLine();
-		Export.Draw(tab.Stale ? null : tab.Page, MadeOn(tab));
-		ImGui.SameLine();
+		DrawMenu();
 		DrawNewArticle();
 		if (_toast.Length > 0 && Time.GetTicksMsec() - _toastAt > 3000)
 		{
@@ -172,23 +185,40 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>
-	/// "Aa": the text's size, small, normal or large, for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>);
-	/// and galleries or tables, kept with the player's settings (<see cref="Galleries"/>).
+	/// The menu at the bar's right, "☰": "Share" - the page's address copied, the page saved as a web page or a picture,
+	/// its card, a war's squares, a map video (<see cref="CWikiExport"/>, <see cref="DrawShareItems"/>) - "New article",
+	/// "Font size" - small, normal or large for every page, kept for the program's run (<see cref="CImGuiTypeface.WikiSize"/>)
+	/// - the explanations shown, and government and laws as galleries or tables, kept with the player's settings
+	/// (<see cref="Galleries"/>).
 	/// </summary>
-	private void DrawSizeMenu()
+	private void DrawMenu()
 	{
 		CWikiWords w = _wiki.Words;
-		if (ImGui.Button("Aa##textsize"))
+		CWikiTab tab = Tab;
+		if (IconButton("menu", EBarIcon.Menu, w.Text("WIKI_BAR_MENU", "Menu")) || _menuWanted)
 		{
-			ImGui.OpenPopup("ohp_textsize");
+			// Or opened by --wikitry=menu, for a picture of it.
+			_menuWanted = false;
+			ImGui.OpenPopup("ohp_menu");
 		}
-		if (ImGui.IsItemHovered())
+		if (!ImGui.BeginPopup("ohp_menu"))
 		{
-			Tooltip(w.Text("WIKI_BAR_TEXT_SIZE_GALLERY", "The text's size, and government and laws as a gallery or a table"));
+			return;
 		}
-		if (ImGui.BeginPopup("ohp_textsize"))
+		if (ImGui.BeginMenu(w.Text("WIKI_MENU_SHARE", "Share") + "##share"))
 		{
-			DrawHintsSwitch();
+			if (ImGui.Selectable(w.Text("WIKI_BAR_COPY", "Copy link") + "##copy"))
+			{
+				ImGui.SetClipboardText(tab.Current.ToString());
+				Toast(w.Text("WIKI_COPIED", "Copied $ADDRESS$", ("ADDRESS", tab.Current.ToString())));
+			}
+			// The page as a web page, or a picture of the window - not the page before while one is made - and what it shares.
+			Export.DrawItems(tab.Stale ? null : tab.Page, MadeOn(tab));
+			ImGui.EndMenu();
+		}
+		DrawNewArticleItem();
+		if (ImGui.BeginMenu(w.Text("WIKI_MENU_FONT_SIZE", "Font size") + "##textsize"))
+		{
 			string[] names =
 			{
 				w.Text("WIKI_TEXT_SMALL", "Small"), w.Text("WIKI_TEXT_NORMAL", "Normal"), w.Text("WIKI_TEXT_LARGE", "Large"),
@@ -200,9 +230,76 @@ public sealed partial class CWikiWindow
 					CImGuiTypeface.SetWikiSize(i);
 				}
 			}
-			// And, for every page, government and laws as galleries or as tables (CWikiWindowGallery).
-			DrawGallerySwitch();
-			ImGui.EndPopup();
+			ImGui.EndMenu();
+		}
+		ImGui.Separator();
+		DrawHintsSwitch();
+		// And, for every page, government and laws as galleries or as tables (CWikiWindowGallery).
+		DrawGallerySwitch();
+		ImGui.EndPopup();
+	}
+
+	/// <summary>A drawn icon of the bar's: the typeface has no glyph for a refresh, a menu or a lens.</summary>
+	private enum EBarIcon
+	{
+		Refresh,
+		Menu,
+		Lens,
+	}
+
+	/// <summary>A square button of the bar's with an icon drawn on it, what it does on hover; answers a press.</summary>
+	private bool IconButton(string id, EBarIcon icon, string tip)
+	{
+		float side = ImGui.GetFrameHeight();
+		bool pressed = ImGui.Button("##" + id, new Vec2(side, side));
+		Vec2 min = ImGui.GetItemRectMin();
+		DrawBarIcon(icon, min + new Vec2(side / 2, side / 2), side, ImGui.GetColorU32(ImGuiCol.Text));
+		if (ImGui.IsItemHovered())
+		{
+			Tooltip(tip);
+		}
+		return pressed;
+	}
+
+	/// <summary>An icon drawn about a centre, for a button <paramref name="side"/> high: an open circle with its arrow, three bars, or a lens.</summary>
+	private static void DrawBarIcon(EBarIcon icon, Vec2 centre, float side, uint colour)
+	{
+		ImDrawListPtr draw = ImGui.GetWindowDrawList();
+		float stroke = Math.Max(1.4f, side * 0.075f);
+		switch (icon)
+		{
+			case EBarIcon.Refresh:
+			{
+				// Clockwise, from just past the top round to it, the arrow at the top pointing on along the circle.
+				float radius = side * 0.24f;
+				float start = -MathF.PI / 2 + 0.75f, end = MathF.PI * 1.5f - 0.15f;
+				draw.PathArcTo(centre, radius, start, end, 24);
+				draw.PathStroke(colour, ImDrawFlags.None, stroke);
+				Vec2 tip = centre + new Vec2(MathF.Cos(end), MathF.Sin(end)) * radius;
+				Vec2 along = new(-MathF.Sin(end), MathF.Cos(end)), outward = new(MathF.Cos(end), MathF.Sin(end));
+				float head = side * 0.13f;
+				draw.AddTriangleFilled(tip + along * head * 1.1f, tip + outward * head - along * head * 0.2f, tip - outward * head - along * head * 0.2f, colour);
+				break;
+			}
+			case EBarIcon.Menu:
+			{
+				float half = side * 0.24f, gap = side * 0.17f;
+				for (int i = -1; i <= 1; i++)
+				{
+					Vec2 at = centre + new Vec2(0, i * gap);
+					draw.AddLine(at - new Vec2(half, 0), at + new Vec2(half, 0), colour, stroke);
+				}
+				break;
+			}
+			case EBarIcon.Lens:
+			{
+				float radius = side * 0.17f;
+				Vec2 glass = centre - new Vec2(radius * 0.3f, radius * 0.3f);
+				draw.AddCircle(glass, radius, colour, 20, stroke);
+				Vec2 diagonal = new(0.7071f, 0.7071f);
+				draw.AddLine(glass + diagonal * radius, glass + diagonal * radius * 2.1f, colour, stroke * 1.3f);
+				break;
+			}
 		}
 	}
 

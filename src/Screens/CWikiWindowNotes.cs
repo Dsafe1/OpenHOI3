@@ -140,6 +140,8 @@ public sealed partial class CWikiWindow
 	private void DrawTalkTabs(CWikiAddress article, CWikiAddress talk, bool onTalk, CPlayerNote? note)
 	{
 		CWikiWords w = _wiki.Words;
+		// The page's right edge, as the article measures it: "View page history" stands there.
+		float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - 12;
 		void TabWord(string word, bool shown, CWikiAddress target)
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
@@ -167,6 +169,10 @@ public sealed partial class CWikiWindow
 				Tooltip(w.Text("WIKI_TALK_MARK", "You have notes on this page, last written on $DATE$.",
 					("DATE", w.Date(OpenHOI3.Sim.CDate.FromDayNumber(note.Day)))));
 			}
+		}
+		if (!onTalk)
+		{
+			DrawHistoryLink(article, right);
 		}
 		ImGui.Dummy(new Vec2(0, 2 * Em));
 	}
@@ -697,19 +703,33 @@ public sealed partial class CWikiWindow
 
 	// ---- New, Rename, Delete ------------------------------------------------------------------------------------------
 
-	/// <summary>The bar's "New article": a name asked for, and the article made empty and opened to be written.</summary>
-	private void DrawNewArticle()
+	/// <summary>Whether the menu's "New article" was chosen: its popup opened from the bar, outside the menu, which shuts as it is chosen.</summary>
+	private bool _newArticleWanted;
+
+	/// <summary>The menu's "New article", in the bar's menu: chosen, the name is asked for at the bar (<see cref="DrawNewArticle"/>).</summary>
+	private void DrawNewArticleItem()
 	{
 		CWikiWords w = _wiki.Words;
-		if (ImGui.Button(w.Text("WIKI_BAR_NEW_NOTE", "New article") + "##newnote"))
+		if (ImGui.Selectable(w.Text("WIKI_BAR_NEW_NOTE", "New article") + "##newnote"))
 		{
-			_noteName = "";
-			_noteNameProblem = null;
-			ImGui.OpenPopup("ohp_newnote");
+			_newArticleWanted = true;
 		}
 		if (ImGui.IsItemHovered())
 		{
 			Tooltip(w.Text("WIKI_BAR_NEW_NOTE_TIP", "Write an article of your own - a war plan, a campaign diary - kept in this save and found under Your notes"));
+		}
+	}
+
+	/// <summary>"New article", chosen in the bar's menu: a name asked for, and the article made empty and opened to be written.</summary>
+	private void DrawNewArticle()
+	{
+		CWikiWords w = _wiki.Words;
+		if (_newArticleWanted)
+		{
+			_newArticleWanted = false;
+			_noteName = "";
+			_noteNameProblem = null;
+			ImGui.OpenPopup("ohp_newnote");
 		}
 		if (ImGui.BeginPopup("ohp_newnote"))
 		{

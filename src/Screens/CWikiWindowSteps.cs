@@ -33,7 +33,8 @@ public sealed partial class CWikiWindow
 	/// hints' "[?]" (<see cref="TryHint"/>), <c>preview:ADDRESS</c> holds a
 	/// link's card open, <c>size:0</c> to <c>2</c>, <c>contents:N</c> clicks the contents' Nth line, <c>home</c>,
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
-	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the bar's "Save" does,
+	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the menu's "Share" does,
+	/// <c>menu</c> (or <c>savemenu</c>) opens the bar's menu,
 	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
 	/// <c>video</c> opens the video export's dialog for the page and <c>video:region=east,from=1941-06-22</c>,
 	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
@@ -130,8 +131,9 @@ public sealed partial class CWikiWindow
 			case "save" when rest == "png" && Tab.Page is { } pictured:
 				Export.AskPicture(pictured, MadeOn(Tab));
 				break;
-			case "savemenu":
-				Export.MenuWanted = true;
+			case "menu" or "savemenu":
+				// The bar's menu, where "Share" holds what the Save menu did.
+				_menuWanted = true;
 				break;
 			case "gallery" when rest is "on" or "off":
 				// The switch as its menu turns it, for a picture of each - and not written to the player's settings.

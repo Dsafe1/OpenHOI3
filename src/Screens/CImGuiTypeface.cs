@@ -44,14 +44,14 @@ public static class CImGuiTypeface
 	}
 
 	/// <summary>
-	/// The letters the Wiki's fonts hold: Latin with its extensions, Greek, Cyrillic, punctuation, currency, arrows and the
-	/// geometric shapes - what a page of names from the game's localisation needs, in an atlas a fraction the size of
-	/// the typeface's every glyph at five sizes. Pinned: the library keeps a pointer to it and reads it as it builds the
-	/// atlas, after the call that is handed it has returned.
+	/// The letters the Wiki's fonts hold: Latin with its extensions, Greek, Cyrillic, punctuation, currency, arrows, the
+	/// house of the bar's home button (U+2302) and the geometric shapes - what a page of names from the game's
+	/// localisation needs, in an atlas a fraction the size of the typeface's every glyph at five sizes. Pinned: the library
+	/// keeps a pointer to it and reads it as it builds the atlas, after the call that is handed it has returned.
 	/// </summary>
 	private static readonly ushort[] WikiLetters = Pinned(
 		0x0020, 0x02FF, 0x0370, 0x03FF, 0x0400, 0x052F, 0x1E00, 0x1EFF, 0x2000, 0x206F, 0x20A0, 0x20CF, 0x2100, 0x215F,
-		0x2190, 0x21FF, 0x2212, 0x2212, 0x25A0, 0x25FF, 0);
+		0x2190, 0x21FF, 0x2212, 0x2212, 0x2302, 0x2302, 0x25A0, 0x25FF, 0);
 
 	/// <summary>
 	/// The first font's letters: the library's own default, Latin-1, with the rest of Latin Extended-A and the characters
