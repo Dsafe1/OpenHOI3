@@ -1895,21 +1895,25 @@ and the page's scrollbar - are drawn in one of two looks, chosen in the menu's *
 `WIKI_THEME_CLASSIC` "Classic", `WIKI_THEME_MATERIAL` "Material") and kept as **`wiki_theme`** in `openhoi_settings.txt`
 (`classic` or `material`; `gameoptions.md`, section 5), written as it is chosen, in any game. **Material is the default**,
 the look being tried. *Classic* is the window as it was before: the mod windows' look (`CModWindows`), square buttons,
-the menu's check mark. *Material* is a dark look after Material Design 3's, from an olive seed, made with the library's
-own colours, measures and draw list - no font, icon or picture of its own (`CWikiWindowTheme`): the bar's surface
-`#1a1c15` under the title and across the bar and the tabs, the window `#12140e`, text `#e3e4d8`, muted `#c5c8b9`,
-disabled `#6f7266`, the address box and menus `#2a2d23`, hover `#2e3127` and `#33362c`, outlines `#45483c`, primary
-`#b9d27e` on `#263500`, its container `#3a4c12` on `#d5ee98`. The buttons are round icons with no box until hovered or
-pressed; the address box a pill with the lens inside and Go a filled primary circle at its right end; the menu's button
-in the primary container while the menu is open; the menus rounded 12 pixels with 8 above and below their items, each
-item 48 pixels high with 16 at its sides, a faint shadow under them, and *Show explanations* a switch of about 44 by 24 in
-place of the check mark; *Article* and *Talk* words over a 3-pixel primary bar under the one shown, the other muted, the
-notes' mark and *View page history* in the primary colour; the scrollbar narrower and round. The sizes grow with the
-text's size. **The pages are the same in both**: what the look pushes is popped before the page is begun, and the page
-keeps the window's background as it was in the mod windows' look, so an infobox, a section's box, a table, a link and
-every colour a page draws are untouched. The font size is still kept only for the program's run. A menu's item height
-comes from the library widening an item's highlight by half the spacing between items, so the spacing makes the 48
-pixels; the bar's backdrop is as tall as the bar and the tabs were the frame before.
+the menu's check mark. *Material* is Material Design 3's shapes in a dark browser's neutral greys with one blue
+accent, made with the library's own colours, measures and draw list - no font, icon or picture of its own
+(`CWikiWindowTheme`): the window and its title `#202124`; the bar and the tab strip `#35363a`, a tab
+on it the strip's colour, `#3c4043` under the pointer and the selected one `#202124`; text and icons `#e8eaed`, muted
+`#9aa0a6`, disabled `#5f6368`; hover `#3c4043`, pressed `#4a4d51`; menus `#292a2d` with `#3c4043` under the pointer and
+between their sections; and the accent `#8ab4f8` alone for the underline of *Article* or *Talk*, the notes' mark, *View
+page history*, the switch's track when on and the address box's ring while it is typed into. The buttons are round
+icons with no box until hovered or pressed, Go among them; the address box a `#202124` pill with the lens and its hint
+in the muted grey, Go at its right end; the menu's button keeps the hover circle while the menu is open; the menus and
+their submenus rounded 8 pixels with 6 above and below their items, each item 30 pixels high with 12 at its sides, the
+dividers 4 from the items, a faint shadow under them, the new article's popup 16 by 12 inside, and *Show explanations*
+a switch of about 32 by 18 in place of the check mark, its knob `#202124` on the accent when on; *Article* and *Talk*
+words over a 3-pixel accent bar under the one shown, the other muted; the scrollbar narrower and round. The sizes are
+at the normal text size and grow with it. **The pages are the same in both**: what the look pushes is popped before the
+page is begun, and the page keeps the window's background as it was in the mod windows' look, so an infobox, a
+section's box, a table, a link and every colour a page draws are untouched. The font size is still kept only for the
+program's run. A menu's item height comes from the library widening an item's highlight by half the spacing between
+items, so the spacing makes the 30 pixels; the bar's backdrop is as tall as the bar and the tabs were the frame before.
+Before a second pass the same day the look was olive, with 48-pixel menu items and a filled Go.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
 staged it through arrays rented from a pool that keeps none over 1 MB, so every frame made two new arrays on the

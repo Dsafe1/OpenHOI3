@@ -121,7 +121,7 @@ public sealed partial class CWikiWindow
 		}
 		// Material's Go in the pill's end, against the box.
 		ImGui.SameLine(0, Material ? 0 : -1);
-		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go"), filled: true) || entered)
+		if (IconButton("go", EBarIcon.Go, w.Text("WIKI_BAR_GO", "Go")) || entered)
 		{
 			GoToAddress();
 		}
@@ -272,13 +272,13 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// A square button of the bar's with an icon drawn on it, what it does on hover if anything; answers a press. Faded
 	/// where it cannot be pressed - the library fades the button and, through the style's alpha, the icon on it. In the
-	/// Material look a round one instead (<see cref="MaterialIconButton"/>), Go filled and the menu's marked while open.
+	/// Material look a round one instead (<see cref="MaterialIconButton"/>), the menu's marked while open.
 	/// </summary>
-	private bool IconButton(string id, EBarIcon icon, string? tip, bool enabled = true, bool filled = false, bool open = false)
+	private bool IconButton(string id, EBarIcon icon, string? tip, bool enabled = true, bool open = false)
 	{
 		if (Material)
 		{
-			return MaterialIconButton(id, icon, tip, enabled, filled, open);
+			return MaterialIconButton(id, icon, tip, enabled, open);
 		}
 		float side = ImGui.GetFrameHeight();
 		ImGui.BeginDisabled(!enabled);

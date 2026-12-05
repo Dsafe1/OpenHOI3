@@ -135,7 +135,7 @@ public sealed partial class CWikiWindow
 	/// <summary>
 	/// The two tabs over a page, as an encyclopedia's: "Article", the page, and "Talk", the player's notes on it - the one
 	/// shown underlined, the other a link; a small amber mark beside "Talk" where the page has notes, saying when they were
-	/// last written. In the Material look the underline and the mark in its primary colour (<see cref="Material"/>).
+	/// last written. In the Material look the underline and the mark in its accent colour (<see cref="Material"/>).
 	/// </summary>
 	private void DrawTalkTabs(CWikiAddress article, CWikiAddress talk, bool onTalk, CPlayerNote? note)
 	{
@@ -145,9 +145,9 @@ public sealed partial class CWikiWindow
 		void TabWord(string word, bool shown, CWikiAddress target)
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
-			// In the Material look the one shown in the primary colour over a 3-pixel bar of it, rounded at its top, and
+			// In the Material look the one shown in the accent colour over a 3-pixel bar of it, rounded at its top, and
 			// the other in the muted colour.
-			Vec4 ink = Material ? (shown ? MdPrimary : MdMuted) : (shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour);
+			Vec4 ink = Material ? (shown ? MdAccent : MdMuted) : (shown ? ImGui.GetStyle().Colors[(int)ImGuiCol.Text] : LinkColour);
 			Coloured(ink, word);
 			if (!shown)
 			{
@@ -157,7 +157,7 @@ public sealed partial class CWikiWindow
 			Vec2 size = ImGui.GetItemRectSize();
 			if (Material)
 			{
-				ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 4), ImGui.GetColorU32(MdPrimary),
+				ImGui.GetWindowDrawList().AddRectFilled(at + new Vec2(0, size.Y + 1), at + new Vec2(size.X, size.Y + 4), ImGui.GetColorU32(MdAccent),
 					1.5f, ImDrawFlags.RoundCornersTop);
 			}
 			else
@@ -172,7 +172,7 @@ public sealed partial class CWikiWindow
 		{
 			Vec2 min = ImGui.GetItemRectMin(), max = ImGui.GetItemRectMax();
 			float radius = 3.5f * Em;
-			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Material ? MdPrimary : Amber));
+			ImGui.GetWindowDrawList().AddCircleFilled(new Vec2(max.X + radius + 3 * Em, min.Y + radius + 1), radius, ImGui.GetColorU32(Material ? MdAccent : Amber));
 			if (ImGui.IsItemHovered())
 			{
 				Tooltip(w.Text("WIKI_TALK_MARK", "You have notes on this page, last written on $DATE$.",
