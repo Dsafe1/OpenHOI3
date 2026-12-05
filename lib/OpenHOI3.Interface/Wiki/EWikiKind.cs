@@ -166,4 +166,11 @@ public enum EWikiKind
 
 	/// <summary>The Wiki's page about itself, <c>wiki://special</c>: what it runs on, the mods laid over the game, its credits (<see cref="CWikiSpecialPage"/>).</summary>
 	Special,
+
+	/// <summary>
+	/// A command, not a page (section 5, <i>URL commands</i>): <c>wiki://export/table?page=country/GER&amp;n=3</c> saves what
+	/// the menus save, asking where; its id is everything after <c>export/</c>, read by <see cref="CWikiCommands"/>. It has no
+	/// page and is never kept in a tab's history.
+	/// </summary>
+	Export,
 }
