@@ -77,7 +77,7 @@ public sealed partial class CWikiWindow : Node
 	public Func<bool> KeysElsewhere { get; set; } = () => false;
 
 	private CWikiExport? _export;
-	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast) { TalkOf = TalkOfPage, ShareItems = DrawShareItems, Galleries = () => _galleries };
+	private CWikiExport Export => _export ??= new CWikiExport(this, _wiki.Words, _texture, () => _map, () => UserFolder, Toast) { TalkOf = TalkOfPage, ShareItems = DrawShareItems };
 
 	/// <summary>The game's day a tab's page was made on, as a date: what a saved page is dated and named by.</summary>
 	private static CDate MadeOn(CWikiTab tab) => CDate.FromDayNumber(Math.Max(0, tab.Day));
@@ -986,7 +986,7 @@ public sealed partial class CWikiWindow : Node
 			{
 				DrawList(list, width());
 			}
-			if (block.Table is { Gallery: { } gallery } && _galleries)
+			if (block.Table is { Gallery: { } gallery })
 			{
 				DrawGallery(block.Table, gallery, width);
 			}

@@ -17,8 +17,8 @@ namespace OpenHOI3.Tests.Interface;
 /// <summary>
 /// A country's government and laws as galleries (<c>docs/mechanics/wiki.md</c>, section 4, <i>Government</i> and
 /// <i>Laws</i>; section 5, <i>Galleries</i>): a box a row of the table, ordered by when each term began, the oldest first
-/// and ties in the files' order; what each box holds; the rows of a gallery; the saved page's gallery; and the switch kept
-/// with the player's settings.
+/// and ties in the files' order; what each box holds; the rows of a gallery; the saved page's gallery; and a settings file
+/// that still holds the switch the galleries once had.
 /// </summary>
 public class WikiGalleryTests
 {
@@ -235,13 +235,12 @@ public class WikiGalleryTests
 		CWikiTable government = Table(page, "Government");
 		int todt = RowOf(government, "Armament Minister");
 		List<CWikiRun> ideology = government.Gallery!.Boxes[todt].Lines[1].Runs!;
-		// The minister's party, "Since 1 Mar 1938 · N days": words of the box's own, found only where the window draws boxes.
-		Assert.DoesNotContain(CWikiFind.Find(page, "National Socialist"), m => ReferenceEquals(m.Holder, ideology));
-		Assert.Contains(CWikiFind.Find(page, "National Socialist", galleries: true), m => ReferenceEquals(m.Holder, ideology) && m.Row == todt);
-		Assert.NotEmpty(CWikiFind.Find(page, "Since 1 Mar 1938", galleries: true));
+		// The minister's party, "Since 1 Mar 1938 · N days": words of the box's own, not in the table's cells.
+		Assert.Contains(CWikiFind.Find(page, "National Socialist"), m => ReferenceEquals(m.Holder, ideology) && m.Row == todt);
+		Assert.NotEmpty(CWikiFind.Find(page, "Since 1 Mar 1938"));
 
 		// Box by box in the order shown - the head of government's of 1939 last - not the table's.
-		var since = CWikiFind.Find(page, "Since", galleries: true).Where(m => m.Row >= 0 && m.Opens.Count > 0 && ReferenceEquals(m.Opens[^1], government))
+		var since = CWikiFind.Find(page, "Since").Where(m => m.Row >= 0 && m.Opens.Count > 0 && ReferenceEquals(m.Opens[^1], government))
 			.Select(m => m.Row).Distinct();
 		Assert.Equal(government.Gallery.Shown(government), since);
 		Assert.NotEqual(Enumerable.Range(0, government.Rows.Count), since);
@@ -249,9 +248,8 @@ public class WikiGalleryTests
 		// A law's box: what it replaced, and how often the group changed.
 		CWikiTable laws = Table(page, "Laws");
 		int economy = RowOf(laws, "Economic Laws");
-		Assert.Contains(CWikiFind.Find(page, "Before: War Economy", galleries: true), m => m.Row == economy);
-		Assert.Contains(CWikiFind.Find(page, "changed twice", galleries: true), m => m.Row == economy);
-		Assert.DoesNotContain(CWikiFind.Find(page, "changed twice"), m => m.Row == economy);
+		Assert.Contains(CWikiFind.Find(page, "Before: War Economy"), m => m.Row == economy);
+		Assert.Contains(CWikiFind.Find(page, "changed twice"), m => m.Row == economy);
 	}
 
 	[Fact]
@@ -300,23 +298,17 @@ public class WikiGalleryTests
 		Assert.Contains("<span class=\"swatch\" style=\"background:#804020\"></span>National Socialist", html);
 		Assert.Contains("<span class=\"pip\"></span><span class=\"pip\"></span><span class=\"pip\"></span><span class=\"pip on\"></span>", html);
 		Assert.Contains("title=\"Before it, the latest first:\nWar Economy (to 1 Mar 1939)\nBasic Mobilisation (to 1 Jun 1937)\"", html);
-
-		// With the switch on tables, the tables, whole.
-		string tables = new CWikiHtml(new CWikiWords(Localise), _ => Png(36, 50)) { Galleries = false }.Write(page, "1 January 1940");
-		Assert.DoesNotContain("<ul class=\"gallery\">", tables);
-		Assert.Contains("<th>Holder</th>", tables);
-		Assert.Contains("War Economy<span class=\"muted\"> (to 1 Mar 1939)</span>; Basic Mobilisation", tables);
 	}
 
 	[Fact]
-	public void The_switch_is_kept_with_the_players_settings_galleries_with_no_file()
+	public void A_settings_file_with_the_old_gallery_switch_still_loads_the_key_reported_and_not_written_back()
 	{
-		Assert.True(CEnhancedSettings.Default.WikiGalleries);
-		CEnhancedSettings tables = CEnhancedSettingsFile.Parse("wiki_galleries = no\n", "test", _ => { });
-		Assert.False(tables.WikiGalleries);
-		Assert.Contains("wiki_galleries = no\n", CEnhancedSettingsFile.Write(tables));
-		Assert.Contains("wiki_galleries = yes\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
-		Assert.True(CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(CEnhancedSettings.Default), "test", _ => { }).WikiGalleries);
+		var warnings = new List<string>();
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse("game_cursors = no\nwiki_galleries = no\nedge_scrolling = no\n", "test", warnings.Add);
+		Assert.False(read.GameCursors);
+		Assert.False(read.EdgeScrolling);
+		Assert.Contains("wiki_galleries", Assert.Single(warnings));
+		Assert.DoesNotContain("wiki_galleries", CEnhancedSettingsFile.Write(read));
 	}
 
 	private static byte[] Png(int width, int height)

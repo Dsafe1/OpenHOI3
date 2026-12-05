@@ -1008,8 +1008,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   to be today's, since the statistics' *Beside the world* gives the month's count of the same day, which may differ (346
   on Germany's page of 1 January 1942; before 4 December 2026 the two stood unlabelled on one page). Then, in this order:
   - **Government**: each post's holder, personality and since when - "Start" for one in office as the record began.
-    Shown as a **gallery of offices** (section 5, *Galleries*; from 4 December 2026), the table behind the window's
-    switch: a box a post - a minister holding two is in two, as the cabinet screen lists him twice - the post in a tan
+    Shown as a **gallery of offices** (section 5, *Galleries*; from 4 December 2026), drawn from the table's rows: a box
+    a post - a minister holding two is in two, as the cabinet screen lists him twice - the post in a tan
     band, his portrait (`gfx/pictures/portraits/<picture>.tga`) at twice the files' 36 by 50, by its own shape, or the
     politics screen's own `empty_position` where he has no picture or the file is not there; his name, a link, as is the
     portrait; his party's colour (`CIdeology.Colour`) and name; his personality in that post; and "Since 12 May 1941 ·
@@ -1875,8 +1875,8 @@ on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
 (*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
-it in its main menu; *Font size* ▸ - Small, Normal, Large; *Show explanations*; and "Government and laws
-as: Gallery | Table". New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
+it in its main menu; *Font size* ▸ - Small, Normal, Large; and *Show explanations*. The menu also held "Government
+and laws as: Gallery | Table" until it was dropped the same day: government and laws are always galleries. New keys: `WIKI_MENU_SHARE` "Share", `WIKI_MENU_FONT_SIZE` "Font size"; `WIKI_BAR_SAVE` and
 `WIKI_BAR_TEXT_SIZE_GALLERY` are no longer used. Until then the bar had a Copy link button, an "Aa" menu for the text's
 size and the two switches, and a Save menu.
 
@@ -1907,8 +1907,7 @@ chapter, and 1.7 times for the page's title. The menu's *Font size* chooses Smal
 the chosen size is in the atlas, which is made again after the frame it is chosen in, with the letters of the European
 scripts only (Latin and its extensions, Greek, Cyrillic, punctuation, arrows, shapes). The choice is kept **for the
 program's run, not in a file**: the mod window's settings are written by the session into `openhoi_settings.txt`, and
-since 4 December 2026 the Wiki's switch between galleries and tables is too (*Galleries* below); the text size could be
-kept beside it the same way. The
+the text size could be kept beside them the same way. The
 window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
 
 **Tabs** (`CWikiTab`). Ctrl and a click, or the middle button, on a link - a flag alone too - opens its page in a new
@@ -1989,8 +1988,8 @@ and as its reader left it after; none on a page of fewer than two, a main page o
 boxes, an encyclopedia's gallery of small officeholders' infoboxes - a country's government and its laws (section 4). Called
 a gallery, never a card: "card" is the share card's. The rows stay the table's - a box draws its row's own cells, and
 lines of its own beside them - so what reads a table reads a gallery unchanged: a past page's dated links, the text a
-comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). Find in page, while the window draws
-galleries, reads each as it is drawn (`CWikiFind.Find`'s `galleries`, from 4 December 2026): box by box in the order
+comparison of two days reads, SaveCheck's dump (which marks the table `[gallery]`). Find in page reads each gallery as it
+is drawn (`CWikiFind.Find`, from 4 December 2026): box by box in the order
 shown, a box's band, its lines - a cell of its row or its own words, "National Socialist", "Since 12 May 1941 · 964
 days", "Before: …", "changed twice" - then the cells it does not draw; a row with no box after them all. Until then a
 box's own words were not found and the places found went in the table's order, so that Next jumped about. A box is 160 units of the
@@ -2002,11 +2001,10 @@ one (`CWikiGallery.Across`), **centred in that width** (`CWikiGallery.Left`), an
 boxes' contents are drawn first and their grounds after, behind them (the draw list's two channels), so a box is laid out
 once a frame; a line's breaks are kept by its runs, its width and the font's size. What find in page found in a cell a
 box draws is marked in it; in a cell it does not - a term's day as the table gives it, a law's earlier chain - the whole
-box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A window-wide switch in the
-bar's menu - "Government and laws as: Gallery | Table" - draws every gallery as its table instead; it is the player's,
-`wiki_galleries` in `openhoi_settings.txt` (`CEnhancedSettingsFile`), read as the Wiki is made and written as it is turned,
-only that key changed in a game that read none of the file; a page saved holds what the window shows. `--wikitry=`
-takes `gallery:on` and `gallery:off`, which turn it for a picture without writing it.
+box is marked, and scrolled to. The portrait leads to the minister's page as his name does. A table with a gallery is
+always drawn and saved as its gallery. From 4 to 5 December 2026 a switch in the bar's menu - "Government and laws as:
+Gallery | Table", kept as `wiki_galleries` in `openhoi_settings.txt` - drew them as their tables instead; it was dropped,
+and a file that still holds the key loads, the key reported as not a setting and not written back.
 
 **Previews of links.** A link held under the mouse half a second shows a card: its page's kind, its flag or picture, its
 title, the first two lines of its lead and up to four rows of its infobox that have a label and a value. The page is
@@ -2198,8 +2196,7 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   inline, 12em wide, each line of them centred - inline boxes flow beside the floating infobox line by line and take the
   page's width below it, as the window's rows do, where a flex or grid box would stand narrowed beside the float its
   whole height - each portrait given once in the style as a class, as a flag is, however many boxes show it; the party's
-  swatch a coloured square, the pips small circles, a line's longer text its hover text. With the switch on tables, the
-  tables (`CWikiHtml.Galleries`).
+  swatch a coloured square, the pips small circles, a line's longer text its hover text.
   The page's model is all it reads, so it may be saved while hours run. Germany's page of the 1940 save came to 93 KB,
   an encirclement's with its three maps to 84 KB.
 - **Save picture (PNG)** writes a picture of the window as drawn - the screen's own picture, cut to the window's place

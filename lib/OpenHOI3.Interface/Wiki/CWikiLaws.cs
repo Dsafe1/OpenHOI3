@@ -74,7 +74,7 @@ public static class CWikiLaws
 		{
 			return;
 		}
-		// And as a gallery, the window's switch choosing which: a box a group, the law longest in force first.
+		// Drawn as a gallery: a box a group, the law longest in force first.
 		CWikiGallery gallery = CWikiGalleries.Laws();
 		var since = new List<long>();
 		long ended = CWikiLifetime.Ended(r, country.Tag.Value);

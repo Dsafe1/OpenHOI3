@@ -48,7 +48,7 @@ internal static class CWikiCheck
 			string name = Path.GetFileNameWithoutExtension(file);
 			state.Notes.Write(CWikiNotes.Key(CWikiNotes.Article(name)), name, File.ReadAllText(file), true, state.Date.DayNumber);
 		}
-		// find=TEXT: find in page on each page, as the window finds it with its galleries shown (wiki.md, section 5).
+		// find=TEXT: find in page on each page, as the window finds it, a table with a gallery read as its boxes (wiki.md, section 5).
 		string? find = args.FirstOrDefault(a => a.StartsWith("find=", StringComparison.Ordinal))?["find=".Length..];
 		// player=TAG: the pages as that country's player reads them - the war squares' side among them - not the save's.
 		string player = args.FirstOrDefault(a => a.StartsWith("player=", StringComparison.Ordinal))?["player=".Length..]
@@ -110,13 +110,13 @@ internal static class CWikiCheck
 	}
 
 	/// <summary>
-	/// Find in page with <c>find=</c>: every place the text stands, in the order Next goes to them with the galleries shown -
+	/// Find in page with <c>find=</c>: every place the text stands, in the order Next goes to them -
 	/// which text of which part, a table's row, and the words around it.
 	/// </summary>
 	private static void Find(CWikiPage page, string text)
 	{
-		List<CWikiFindMatch> found = CWikiFind.Find(page, text, galleries: true);
-		Console.WriteLine($"  [find '{text}': {found.Count} places, galleries shown]");
+		List<CWikiFindMatch> found = CWikiFind.Find(page, text);
+		Console.WriteLine($"  [find '{text}': {found.Count} places]");
 		foreach (CWikiFindMatch match in found)
 		{
 			string said = match.Holder switch

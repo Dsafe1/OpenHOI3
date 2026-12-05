@@ -1224,8 +1224,8 @@ line for line but the 56 `[shown as: …]` lines (seven wars a slider, the count
 campaigns a slider, the pockets a row); saved with `html=`, every frame still in the page, as a gallery
 (`<div class="maps gallery">`) where there are two or more.
 A war's map frame writes the sides as they stood at its moment, `[map: …; sides then: The Axis · The Allies]`, the
-infobox's moment too (`wiki.md`, section 5a). `find=TEXT` runs find in page on each page given, as the window finds it
-with its galleries shown: `[find 'X': N places, galleries shown]`, then a line a place in the order Next goes to them -
+infobox's moment too (`wiki.md`, section 5a). `find=TEXT` runs find in page on each page given, as the window finds it,
+a table with a gallery read as its boxes: `[find 'X': N places]`, then a line a place in the order Next goes to them -
 which text of which part (`Runs`, `Caption`, `StepName`, …), a table's row, what it is inside, and the words around it.
 On 2026-12-04, the sides named as they stood: on the vanilla 1942 save, war 5's moments all "The Axis · The Allies" and
 its course "… joined the war on the Allies' side", no longer "Germany's side · United Kingdom's side" at its start;

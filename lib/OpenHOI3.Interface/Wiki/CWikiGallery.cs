@@ -10,7 +10,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// infobox the narrow width, below it the page's. A box is a small officeholder's infobox: its row's cell in a band, a
 /// picture or a row of pips, then lines, each a cell of its row or words of its own. The rows stay the table's, so what
 /// reads a table - find in page, the dated links of a past page, the page's text a comparison reads, SaveCheck's dump -
-/// reads a gallery unchanged; and the window's switch draws the table instead, which keeps what a box leaves out.
+/// reads a gallery unchanged.
 /// </summary>
 public sealed class CWikiGallery
 {

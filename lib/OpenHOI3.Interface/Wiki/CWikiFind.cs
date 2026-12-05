@@ -21,12 +21,11 @@ namespace OpenHOI3.Interface.Wiki;
 public static class CWikiFind
 {
 	/// <summary>
-	/// Every place <paramref name="text"/> stands on the page, in its order; none for a text of spaces. With
-	/// <paramref name="galleries"/>, a table with a gallery is read as the window draws its gallery: box by box in the order
-	/// shown, each box's band, its lines - a cell of the row or the box's own words, "Since 12 May 1941 · 964 days" - then
-	/// the cells it does not draw. A table's column headings are not read: in a gallery there is nothing to go to.
+	/// Every place <paramref name="text"/> stands on the page, in its order; none for a text of spaces. A table with a
+	/// gallery is read as the window draws its gallery: box by box in the order shown, each box's band, its lines - a cell
+	/// of the row or the box's own words, "Since 12 May 1941 · 964 days" - then the cells it does not draw. A table's column headings are not read: in a gallery there is nothing to go to.
 	/// </summary>
-	public static List<CWikiFindMatch> Find(CWikiPage page, string text, bool galleries = false)
+	public static List<CWikiFindMatch> Find(CWikiPage page, string text)
 	{
 		var found = new List<CWikiFindMatch>();
 		string needle = Fold(text.Trim(), out _);
@@ -123,7 +122,7 @@ public static class CWikiFind
 				if (block.Table is { } table)
 				{
 					opens.Add(table);
-					if (galleries && table.Gallery is { } gallery)
+					if (table.Gallery is { } gallery)
 					{
 						// As its gallery shows it: box by box in the order shown, each box's band, then its lines - a cell of
 						// its row or the box's own words - then the cells it does not draw; a row with no box after them all.

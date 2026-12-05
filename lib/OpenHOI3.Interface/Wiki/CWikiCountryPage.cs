@@ -288,7 +288,7 @@ public static class CWikiCountryPage
 		var unrecorded = CWikiAsOf.Unrecorded(r, country);
 		if (exists && (cabinetNow.Count > 0 || unrecorded.Count > 0))
 		{
-			// And as a gallery of the offices, the window's switch choosing which: a box a post, the oldest term first.
+			// Drawn as a gallery of the offices: a box a post, the oldest term first.
 			CWikiGallery offices = CWikiGalleries.Government();
 			var held = new List<long>();
 			var cabinet = new CWikiTable { Gallery = offices };

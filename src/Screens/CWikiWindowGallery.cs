@@ -15,23 +15,10 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// A table's gallery in the Wiki's window (<c>docs/mechanics/wiki.md</c>, section 5, <i>Galleries</i>): its boxes in rows,
 /// each row as many as fit in the width at its own top - beside the infobox the narrow width, below it the page's - and
-/// centred in it; and the switch, for the whole window, between a table's gallery and the table itself.
+/// centred in it.
 /// </summary>
 public sealed partial class CWikiWindow
 {
-	/// <summary>Whether a table with a gallery is drawn as its gallery - and a page saved so - or as its table.</summary>
-	private bool _galleries = true;
-
-	/// <summary>The switch between galleries and tables, as the session gives it from the player's settings.</summary>
-	public bool Galleries
-	{
-		get => _galleries;
-		set => _galleries = value;
-	}
-
-	/// <summary>Raised as the reader turns the switch, for the session to keep it with the player's settings.</summary>
-	public event Action<bool>? GalleriesChanged;
-
 	/// <summary>What a line's runs are drawn as the holder of, once the line has been marked where find found it: nothing found in it again.</summary>
 	private static readonly object NoMarks = new();
 
@@ -40,26 +27,6 @@ public sealed partial class CWikiWindow
 
 	/// <summary>A line of runs laid out to be centred: its pieces, as wide as its ink, and each word's place and first character.</summary>
 	private sealed record CentredLine(List<CWikiRun> Pieces, float Ink, float Wide, List<(string Text, float X, int From, EWikiFont? Face)> Words);
-
-	/// <summary>The switch's two choices, in the text size's menu.</summary>
-	private void DrawGallerySwitch()
-	{
-		CWikiWords w = _wiki.Words;
-		ImGui.Separator();
-		Disabled(w.Text("WIKI_GALLERY_SWITCH", "Government and laws as"));
-		if (ImGui.Selectable(w.Text("WIKI_GALLERY_GALLERY", "Gallery") + "##galleries", _galleries) && !_galleries)
-		{
-			_galleries = true;
-			GalleriesChanged?.Invoke(true);
-			RefindShown();
-		}
-		if (ImGui.Selectable(w.Text("WIKI_GALLERY_TABLE", "Table") + "##tables", !_galleries) && _galleries)
-		{
-			_galleries = false;
-			GalleriesChanged?.Invoke(false);
-			RefindShown();
-		}
-	}
 
 	/// <summary>
 	/// A gallery's boxes, a row at a time: as many as fit in the width at the row's top, centred in it, the row as high as
