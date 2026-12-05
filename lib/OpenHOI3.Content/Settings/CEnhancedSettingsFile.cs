@@ -45,6 +45,7 @@ public static class CEnhancedSettingsFile
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
 	private const string WikiThemeKey = "wiki_theme";
+	private const string FormerWikiGalleriesKey = "wiki_galleries";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -101,6 +102,11 @@ public static class CEnhancedSettingsFile
 					break;
 				case WikiThemeKey when value == CEnhancedSettings.FormerDarkWikiTheme:
 					settings = settings with { WikiTheme = "dark" };
+					break;
+				// The Wiki's switch between galleries and tables, a setting from 4 to 5 December 2026: read quietly and
+				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
+				// once wrote is no fault of the player's to be told of each time.
+				case FormerWikiGalleriesKey:
 					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
