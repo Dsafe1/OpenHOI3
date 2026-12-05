@@ -275,12 +275,12 @@ public sealed class CWikiExport
 	}
 
 	/// <summary>
-	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), in UTF-8, written where the save dialog says,
-	/// offered under <paramref name="stem"/>; the bar says where, or why not.
+	/// A page's table as comma-separated values (<see cref="CWikiTableCsv"/>), in UTF-8 after a byte-order mark
+	/// (<see cref="CWikiTableCsv.Bytes"/>), written where the save dialog says, offered under <paramref name="stem"/>; the
+	/// bar says where, or why not.
 	/// </summary>
 	public void SaveTable(string csv, string stem, bool dialogOnly = false) =>
-		AskAndWrite(_words.Text("WIKI_ASK_TABLE", "Save the table"), stem, CWikiFileType.Csv, new System.Text.UTF8Encoding(false).GetBytes(csv), "table",
-			dialogOnly);
+		AskAndWrite(_words.Text("WIKI_ASK_TABLE", "Save the table"), stem, CWikiFileType.Csv, CWikiTableCsv.Bytes(csv), "table", dialogOnly);
 
 	/// <summary>A picture of the window, taken two frames on: the menu shut, the window drawn without it.</summary>
 	public void AskPicture(CWikiPage page, CDate date, bool dialogOnly = false)

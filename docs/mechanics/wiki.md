@@ -2581,8 +2581,13 @@ its `WIKI_CMD_<COMMAND>` and `WIKI_CMD_<COMMAND>_<PARAMETER>`. Not looked at in 
 own - opens a menu of *Share* ▸ *as CSV* (`CWikiWindow.DrawTableMenu`), which writes the table as the window shows it
 into the same folder, the same way: its headings first, its rows in the reader's sort, every row the model holds - those
 behind "Show all" too - its totals last, each cell its words alone (a link's words, a flag-only country's name, a figure
-as printed, "1,234"), quoted as RFC 4180 has it, UTF-8 and lines ended CR LF (`CWikiTableCsv`, tested in
-`WikiTableCsvTests`). The file is the page's name and " - " and the table's caption, `Germany 1940-01-01 country-GER -
+as printed, "1,234"), quoted as RFC 4180 has it, UTF-8 after a byte-order mark and lines ended CR LF (`CWikiTableCsv`,
+tested in `WikiTableCsvTests`). The mark is there for Excel, which reads a file without one in the system's code page -
+the en dash of an empty cell coming out "â€“", Brašov "BraÅ¡ov"; LibreOffice takes it too (`CWikiTableCsv.Bytes`; none
+before 5 December 2026). Words that begin as a formula does - `=`, `+`, `-`, `@`, a tab or a carriage return - get an
+apostrophe before them, so that a unit's name typed as `=HYPERLINK(...)`, by this player or another machine's, opens as
+words; a figure as printed - a sign, digits grouped in threes by commas or not, a decimal part, a per cent sign: "-20",
+"-1,234", "+3.5", "-12%" - is left as it is, a number to the spreadsheet (`CWikiTableCsv.IsFigure`). The file is the page's name and " - " and the table's caption, `Germany 1940-01-01 country-GER -
 Battles.csv`: the subheading over it, else its fold's label, else its section's heading, else "table 3" by its place on
 the page, a caption two tables share given each one's place, "Battles (2)". A gallery is no table here.
 

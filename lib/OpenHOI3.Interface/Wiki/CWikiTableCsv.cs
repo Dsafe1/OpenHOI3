@@ -45,13 +45,44 @@ public static class CWikiTableCsv
 
 	/// <summary>
 	/// A field as RFC 4180 has it: quoted where it holds a comma, a quote, a line's end or a space at either end, its
-	/// quotes doubled; a name of the game's as it is drawn, its š a š.
+	/// quotes doubled; a name of the game's as it is drawn, its š a š. Words that begin as a spreadsheet's formula does -
+	/// <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, a tab or a carriage return - have an apostrophe put before them, so that a
+	/// unit's name a player typed (<c>=HYPERLINK(...)</c>), here or on another machine, opens as words and not as a formula;
+	/// a figure as printed - "-20", "-1,234", "+3.5", "-12%" - is a number, not words, and is left as it is
+	/// (<see cref="IsFigure"/>).
 	/// </summary>
 	public static string Escape(string text)
 	{
 		string shown = CWindows1252.ToDisplay(text);
+		if (shown.Length > 0 && shown[0] is '=' or '+' or '-' or '@' or '\t' or '\r' && !IsFigure(shown))
+		{
+			shown = "'" + shown;
+		}
 		bool quoted = shown.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0 || shown.Length > 0 && (shown[0] == ' ' || shown[^1] == ' ');
 		return quoted ? "\"" + shown.Replace("\"", "\"\"") + "\"" : shown;
+	}
+
+	/// <summary>
+	/// Whether a cell's words are a figure as the Wiki prints one, which a spreadsheet reads as a number: a sign or none,
+	/// digits grouped by commas in threes or not grouped, a decimal point and digits, a per cent sign.
+	/// </summary>
+	public static bool IsFigure(string text) => FigureShape.IsMatch(text);
+
+	private static readonly System.Text.RegularExpressions.Regex FigureShape =
+		new(@"^[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?%?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+	/// <summary>
+	/// The written file's bytes: UTF-8 after its byte-order mark, which a spreadsheet takes for UTF-8 - without one Excel
+	/// reads the file in the system's own code page, and the en dash of an empty cell, a name's š, come out as "â€“", "Å¡".
+	/// </summary>
+	public static byte[] Bytes(string csv)
+	{
+		var utf8 = new UTF8Encoding(true);
+		byte[] mark = utf8.GetPreamble(), body = utf8.GetBytes(csv);
+		byte[] bytes = new byte[mark.Length + body.Length];
+		mark.CopyTo(bytes, 0);
+		body.CopyTo(bytes, mark.Length);
+		return bytes;
 	}
 
 	/// <summary>
