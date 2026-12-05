@@ -35,8 +35,39 @@ public static class CWikiSpecialPage
 			"What this Wiki runs on: the engine and the game it reads, the modifications laid over the game, and the people it thanks.")));
 		AddVersion(r, page, facts);
 		AddMods(r, page, mods);
+		AddUrlCommands(r, page);
 		AddCredits(r, page);
 		return page;
+	}
+
+	/// <summary>
+	/// The URL commands (<see cref="CWikiCommands"/>), each under its name: what it saves, how it is written, its
+	/// parameters and what each means, and an example to click, which runs it.
+	/// </summary>
+	private static void AddUrlCommands(CWikiRecord r, CWikiPage page)
+	{
+		CWikiWords w = r.Words;
+		var section = new CWikiSection(w.Text("WIKI_SPECIAL_COMMANDS", "URL commands"));
+		section.Text(Plain(w.Text("WIKI_SPECIAL_COMMANDS_LEAD",
+			"Anything the Wiki's menus save can also be saved by its address: paste one into the address bar and choose where to save. A developer may ask you for one when looking into a problem.")));
+		foreach (CWikiCommandInfo command in CWikiCommands.All)
+		{
+			section.Blocks.Add(new CWikiBlock { Subheading = command.Name, Paragraph = Plain(w.Text(command.Key, command.Meaning)) });
+			string syntax = CWikiCommands.Prefix + command.Name + "?" + string.Join("&", command.Parameters.Select(p => p.Name + "=…"));
+			section.Text(Plain(w.Text("WIKI_SPECIAL_COMMAND_SYNTAX", "Written $SYNTAX$", ("SYNTAX", syntax))));
+			var table = new CWikiTable { Fit = true };
+			table.Columns.Add((w.Text("WIKI_SPECIAL_COL_PARAMETER", "Parameter"), false));
+			table.Columns.Add((w.Text("WIKI_SPECIAL_COL_MEANING", "What it is"), false));
+			foreach (CWikiCommandParameter parameter in command.Parameters)
+			{
+				string name = parameter.Required ? w.Text("WIKI_SPECIAL_PARAMETER_NEEDED", "$NAME$ (needed)", ("NAME", parameter.Name)) : parameter.Name;
+				table.Rows.Add((new List<List<CWikiRun>> { Plain(name), Plain(w.Text(parameter.Key, parameter.Meaning)) }, false));
+			}
+			section.Blocks.Add(new CWikiBlock { Table = table });
+			CWikiAddress example = CWikiAddress.Parse(command.Example)!.Value;
+			section.Text(w.Runs("WIKI_SPECIAL_COMMAND_EXAMPLE", "For example $EXAMPLE$", ("EXAMPLE", new List<CWikiRun> { new(command.Example, example) })));
+		}
+		page.Sections.Add(section);
 	}
 
 	/// <summary>The software, a row each, as the engine states it: what it was not told is left out.</summary>
