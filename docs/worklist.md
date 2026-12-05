@@ -2313,7 +2313,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   here. **Where to look if a text comes out wrong**: a screen that takes a text apart before a font has it and was
   not taught to read it first (`interface.md`, section 6, has the list of those that were) breaks its lines by
   bytes; and the interface's own text code cuts texts by position in about 160 places, none met cutting a Chinese
-  one. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
+  one - though the outliner's names, cut to 18 bytes and three dots (`COutlinerText`), can split a pair, which a
+  review of 5 December found by reading and no screen has shown. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
   one; a patch of it kept by the session that did it and not in the repository); the Wiki's pages, a mod's ImGui
   windows and the loading screen's text, whose typefaces are their own; any character set but GB2312; a typeface
   apiece for the Chinese ones a translation names; a table saved as UTF-8, which shows as accented letters as in the

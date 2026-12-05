@@ -16,8 +16,8 @@ public static class CWideText
 	/// <summary>Whether a character is a wide one: an ideograph, a kana, a full-width form or their punctuation.</summary>
 	public static bool IsWide(char c)
 	{
-		return c >= '⺀' && (c <= '鿿' || (c >= '豈' && c <= '﫿') || (c >= '︰' && c <= '﹏')
-			|| (c >= '＀' && c <= '￯'));
+		return c >= '\u2E80' && (c <= '\u9FFF' || (c >= '\uF900' && c <= '\uFAFF') || (c >= '\uFE30' && c <= '\uFE4F')
+			|| (c >= '\uFF00' && c <= '\uFFEF'));
 	}
 
 	/// <summary>

@@ -959,7 +959,8 @@ it was, to the pixel: nothing below is asked of it.
 `interface/*.gfx` file with **`charset = "GB2312"`**, where the base game's entries say `"ANSI"` - what a Chinese
 translation writes on its font entries. Any such entry in the files as they are layered makes the game Chinese
 (`CCharset.Of`, `CGuiFonts.Chinese`); with none it is Western. The player sets nothing. (Windows' own number for the
-set, 134, is taken too; whether the original reads the key at all is not established.)
+set, 134, is taken too; whether the original reads the key at all is not established.) The client asks it of the
+files it parses for its fonts, before any font is made, so they are parsed once.
 
 **How a text is read to be drawn** (`CGbkText.Decode`). It is walked from its start:
 
@@ -972,6 +973,13 @@ set, 134, is taken too; whether the original reads the key at all is not establi
   writes a Western letter in (`81 30 8B 32` is ö), which a translator's editor leaves here and there;
 - any other byte stays a character of Windows-1252;
 - a character above 0xFF already there - a text read once already - is passed over.
+
+**GBK's own section sign is no escape.** The pair A1 EC is `§`, and the original looks for its escapes among bytes,
+where that pair holds no 0xA7; read as `§` here, where escapes are looked for among characters, it would colour what
+follows it. So the walk reads it as a character of its own that nothing takes for an escape and the drawing shows as
+`§` (`CGbkText.DrawnSection`, shown by `CWindows1252.ToDisplay`), and a font numbers it by its two bytes; the pound
+sign GB18030 writes in four bytes is read likewise (`DrawnPound`), never a counter. Neither character can come from
+bytes otherwise: the private use they sit in is refused.
 
 **A text with no pair of two high bytes is left whole**: a Western name nobody translated - `Küstenflieger Gruppe
 106`, `Armée de Paris HQ` - whose accented letter and the letter after it are a pair of GBK's too. A text that is
@@ -1050,7 +1058,9 @@ escape. It is seen on the screen and is nowhere in the game.
 - **A line may be broken between two characters where either is a wide one** - an ideograph, a kana, a full-width
   form - in each of the three ways a text is broken (`CFontLineBreak`, `CTextBoxLineBreak`, `CTextLayoutLineBreak`): a
   wide character ends a word as a space does, and a tooltip's line is cut between two of them where that keeps more
-  on the line than its last space. **Not before a mark that closes nor after one that opens**, so that no line begins
+  on the line than its last space - held, as a cut at a space is, to the room with the spare letter: the character
+  that first reaches the limit is wider than the spare `O`, and kept it would stand out of the room by the
+  difference, four units at characters of 13. **Not before a mark that closes nor after one that opens**, so that no line begins
   with a comma or a full stop; a colour escape is not left at a line's end. A translation's paragraphs run a hundred
   and two hundred characters with no space, which the original's rules lay out as one line or a character to a line.
   How a patched original breaks them was not read.

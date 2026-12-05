@@ -20,11 +20,36 @@ namespace OpenHOI3.Content.Charsets;
 /// </list>
 /// **A text with no pair of two high bytes is left whole**: a Western name nobody translated - <c>Küstenflieger</c>,
 /// <c>Armée</c> - whose accented letter and the letter after it would otherwise read as a Chinese character.
+///
+/// **GBK's own section sign is not the escape's.** The pair A1 EC is a section sign, which the original's escapes,
+/// looked for among bytes, never see; read as <c>§</c> it would colour what follows here, where escapes are looked for
+/// among characters. So it is read as <see cref="DrawnSection"/>, which nothing takes for an escape and the drawing
+/// shows as the sign - and the pound sign GB18030 writes in four bytes as <see cref="DrawnPound"/>, for the counter's.
 /// </summary>
 public static class CGbkText
 {
 	private const char Section = '§';
 	private const char Pound = '£';
+
+	/// <summary>A section sign that GBK's bytes wrote and the game did not: drawn as <c>§</c>, never a colour escape.</summary>
+	public const char DrawnSection = '';
+
+	/// <summary>A pound sign that GB18030's bytes wrote and the game did not: drawn as <c>£</c>, never a counter.</summary>
+	public const char DrawnPound = '';
+
+	/// <summary>
+	/// The sign a character is drawn as: <see cref="DrawnSection"/> and <see cref="DrawnPound"/> the signs they stand
+	/// for, any other itself. Neither can be read from bytes otherwise, the private use they sit in being refused.
+	/// </summary>
+	public static char Unmarked(char character)
+	{
+		return character switch
+		{
+			DrawnSection => Section,
+			DrawnPound => Pound,
+			_ => character,
+		};
+	}
 
 	private static readonly Encoding Gb18030 = Make();
 
@@ -80,7 +105,7 @@ public static class CGbkText
 					}
 					if (TryDecode(bytes, characters, out int made))
 					{
-						decoded.Append(characters[..made]);
+						AppendDrawn(decoded, characters[..made]);
 						certain = true;
 						at += 3;
 						continue;
@@ -92,7 +117,7 @@ public static class CGbkText
 					bytes[1] = (byte)next;
 					if (TryDecode(bytes[..2], characters, out int made))
 					{
-						decoded.Append(characters[..made]);
+						AppendDrawn(decoded, characters[..made]);
 						certain |= next >= 0x80;
 						at++;
 						continue;
@@ -104,12 +129,25 @@ public static class CGbkText
 		return certain ? decoded.ToString() : text;
 	}
 
+	/// <summary>What some bytes were read as, an escape's sign among them as the sign that is never an escape.</summary>
+	private static void AppendDrawn(StringBuilder decoded, ReadOnlySpan<char> characters)
+	{
+		if (characters.Length == 1 && characters[0] is Section or Pound)
+		{
+			decoded.Append(characters[0] == Section ? DrawnSection : DrawnPound);
+			return;
+		}
+		decoded.Append(characters);
+	}
+
 	/// <summary>
 	/// A character's two bytes of GBK as one number, the first byte the higher - what a Chinese font's descriptor numbers
-	/// its glyph by - or nought for one GBK writes in one byte or not at all.
+	/// its glyph by - or nought for one GBK writes in one byte or not at all. A sign read from GBK's bytes
+	/// (<see cref="Unmarked"/>) is the sign's.
 	/// </summary>
 	public static int Code(char character)
 	{
+		character = Unmarked(character);
 		if (character < 0x80 || char.IsSurrogate(character))
 		{
 			return 0;
@@ -142,6 +180,6 @@ public static class CGbkText
 			made = 0;
 			return false;
 		}
-		return made > 0 && !(made == 1 && characters[0] >= '' && characters[0] <= '');
+		return made > 0 && !(made == 1 && characters[0] >= '\uE000' && characters[0] <= '\uF8FF');
 	}
 }

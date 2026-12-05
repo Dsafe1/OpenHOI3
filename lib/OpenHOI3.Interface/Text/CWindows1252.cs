@@ -38,12 +38,14 @@ public static class CWindows1252
 
 	/// <summary>
 	/// A text held as its bytes, as it is drawn: each of 0x80 to 0x9F the character Windows-1252 gives it - the curly
-	/// quotes and apostrophe, the dashes - where a typeface would find only a control. Everything else as it is.
+	/// quotes and apostrophe, the dashes - where a typeface would find only a control - and a Chinese game's section and
+	/// pound signs read from GBK's bytes, which are no escape, as those signs
+	/// (<see cref="Content.Charsets.CGbkText.DrawnSection"/>). Everything else as it is.
 	/// </summary>
 	public static string ToDisplay(string text)
 	{
 		int at = 0;
-		while (at < text.Length && (text[at] < '\u0080' || text[at] > '\u009F'))
+		while (at < text.Length && !Changes(text[at]))
 		{
 			at++;
 		}
@@ -58,8 +60,18 @@ public static class CWindows1252
 			{
 				shown[i] = unicode;
 			}
+			else
+			{
+				shown[i] = Content.Charsets.CGbkText.Unmarked(shown[i]);
+			}
 		}
 		return new string(shown);
+	}
+
+	/// <summary>Whether <see cref="ToDisplay"/> draws a character as another.</summary>
+	private static bool Changes(char c)
+	{
+		return c is >= '\u0080' and <= '\u009F' or Content.Charsets.CGbkText.DrawnSection or Content.Charsets.CGbkText.DrawnPound;
 	}
 
 	/// <summary>The byte's character, or none for a character Windows-1252 has no byte for.</summary>

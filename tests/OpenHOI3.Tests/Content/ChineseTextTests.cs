@@ -198,6 +198,91 @@ public sealed class ChineseTextTests : IDisposable
 	}
 
 	[Fact]
+	public void AChineseDescriptorFindsASignBelowTheIdeographsByItsTwoBytes()
+	{
+		// · is A1 A4, 41380; — is A1 AA, 41386. Neither is a square: each is the font's own glyph.
+		CFontDescriptor descriptor = CFontDescriptor.Parse(
+			"info face=\"SimSun\" size=14 bold=0 italic=0 charset=\"GB2312\"\ncommon lineHeight=16 base=14\n"
+			+ "char id=41380 x=0 y=0 width=4 height=3 xoffset=4 yoffset=6 xadvance=13 page=0\n"
+			+ "char id=50410 x=0 y=0 width=13 height=14 xoffset=0 yoffset=0 xadvance=13 page=0\n");
+
+		Assert.False(descriptor.IsStandIn('·'));
+		Assert.Equal(new CFontGlyph(4, 3, 4, 6, 13), descriptor.Glyph('·'));
+		Assert.Equal(13, descriptor.Advance('·'));
+		// The ideographs are the square they always were, and a sign the font lacks is one too.
+		Assert.True(descriptor.IsStandIn('年'));
+		Assert.True(descriptor.IsStandIn('—'));
+		Assert.Equal(13, descriptor.Advance('—'));
+		// A byte of a held text below 0x80 is its own number.
+		Assert.False(descriptor.IsStandIn('A'));
+	}
+
+	[Fact]
+	public void AWesternDescriptorGivenAStandInFindsADashOrAQuoteByItsByte()
+	{
+		// A Western map font in a Chinese game: its glyphs numbered by Windows-1252's bytes, 151 the em dash, 147 the
+		// opening curly quote.
+		CFontDescriptor descriptor = CFontDescriptor.Parse(
+			"info face=\"Arial\" size=14 bold=0 italic=0 charset=\"ANSI\"\ncommon lineHeight=16 base=13\n"
+			+ "char id=72 x=0 y=0 width=9 height=10 xoffset=0 yoffset=3 xadvance=10 page=0\n"
+			+ "char id=147 x=0 y=0 width=4 height=4 xoffset=0 yoffset=2 xadvance=5 page=0\n"
+			+ "char id=151 x=0 y=0 width=12 height=1 xoffset=0 yoffset=7 xadvance=12 page=0\n");
+		descriptor.WideStandIn = 13;
+
+		Assert.False(descriptor.IsStandIn('—'));
+		Assert.Equal(12, descriptor.Advance('—'));
+		Assert.Equal(5, descriptor.Advance('“'));
+		// The same byte as the text holds it is the same glyph.
+		Assert.Equal(12, descriptor.Advance('\u0097'));
+		// A Chinese character, and a Greek letter the font has no glyph for, are given the square.
+		Assert.True(descriptor.IsStandIn('中'));
+		Assert.True(descriptor.IsStandIn('α'));
+		Assert.Equal(13, descriptor.Advance('α'));
+		// A character of a held text's own range is never a square, glyph or none.
+		Assert.False(descriptor.IsStandIn('é'));
+		Assert.Null(descriptor.Glyph('é'));
+	}
+
+	[Fact]
+	public void AWesternDescriptorWithNoStandInIsAsItWasForEveryCharacter()
+	{
+		CFontDescriptor descriptor = CFontDescriptor.Parse(
+			"info face=\"Arial\" size=14 bold=0 italic=0 charset=\"ANSI\"\ncommon lineHeight=16 base=13\n"
+			+ "char id=151 x=0 y=0 width=12 height=1 xoffset=0 yoffset=7 xadvance=12 page=0\n");
+
+		Assert.False(descriptor.IsStandIn('中'));
+		Assert.Null(descriptor.Glyph('中'));
+		Assert.Equal(12, descriptor.Advance('\u0097'));
+	}
+
+	[Fact]
+	public void GbksOwnSectionSignIsDrawnAsTheSignAndIsNoEscape()
+	{
+		// § in GBK is A1 EC: read among Chinese it is the sign that is never an escape, the 1 after it a figure.
+		string decoded = CGbkText.Decode(Middle + "¡ì1" + Writing);
+		Assert.Equal("中" + CGbkText.DrawnSection + "1文", decoded);
+		Assert.Equal(decoded, CColouredText.Strip(decoded));
+		Assert.Equal("中§1文", CWindows1252.ToDisplay(decoded));
+		Assert.Equal(0xA1EC, CGbkText.Code(CGbkText.DrawnSection));
+		// The game's own escape, its sign a byte of its own before a letter, is the escape still.
+		Assert.Equal("§Y中", CGbkText.Decode("§Y" + Middle));
+	}
+
+	[Fact]
+	public void AHeldBytesWindows1252CharacterBothWays()
+	{
+		Assert.Equal('“', CHeldByte.Unicode('\u0093'));
+		Assert.Equal('—', CHeldByte.Unicode('\u0097'));
+		Assert.Equal('é', CHeldByte.Unicode('é'));
+		// 0x81 has no character in Windows-1252 and stays the byte.
+		Assert.Equal('\u0081', CHeldByte.Unicode('\u0081'));
+		Assert.Equal(0x93, CHeldByte.Byte('“'));
+		Assert.Equal(0xE9, CHeldByte.Byte('é'));
+		Assert.Equal(-1, CHeldByte.Byte('α'));
+		Assert.Equal(-1, CHeldByte.Byte('中'));
+	}
+
+	[Fact]
 	public void AWesternDescriptorIsAsItWas()
 	{
 		CFontDescriptor descriptor = CFontDescriptor.Parse(

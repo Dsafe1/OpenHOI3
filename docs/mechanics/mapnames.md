@@ -31,7 +31,12 @@ font has no glyph for is given **a square box a quarter taller than the font's c
 glyphs are numbered by their bytes, the width of its own characters - standing 0.88 of its side above the line and
 0.12 below, and is laid out by it as any letter is by its glyph's; it is drawn in the Chinese typeface, bold, as large
 as its square (`CFontDescriptor.WideStandIn`, `CCountryMapNames`). The province names take the same
-(`CProvinceNames`). **A font named with no descriptor** - a translation's `Arial30chi` in an install that lacks the
+(`CProvinceNames`). **A sign the font has is its own glyph, by the number the font gives it**
+(`CFontDescriptor.Glyph`): in a Western font a curly quote, a dash or an ellipsis read out of GBK is its
+Windows-1252 byte again - the glyph the same name had as bytes - and in a Chinese font `·`, `—` and every other sign
+below the ideographs is found by its two bytes, as the font numbers it. Only an ideograph, a kana or a full-width
+form in a Chinese font, and a character the font has no glyph for - a Greek letter, a circled figure - take the
+square. **A font named with no descriptor** - a translation's `Arial30chi` in an install that lacks the
 file - has nothing to lay a name out by: the base game's `kart_font` stands in for it, so that the map keeps its
 names. *Tried*: with a test mod's 德国, 英国, 法国 and 意大利 the lobby's map has each along its country's line.
 

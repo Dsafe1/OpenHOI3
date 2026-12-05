@@ -25,7 +25,8 @@ public sealed class CFontDescriptor
 
 	/// <summary>
 	/// A character's glyph - its box, offsets and advance - or nothing for one the font does not have. A wide character
-	/// has a square of its own where the font is given one (<see cref="WideStandIn"/>).
+	/// has a square of its own where the font is given one (<see cref="WideStandIn"/>). The glyph is looked for by the
+	/// number the font gives the character (<see cref="Number"/>).
 	/// </summary>
 	public CFontGlyph? Glyph(char character)
 	{
@@ -35,7 +36,34 @@ public sealed class CFontDescriptor
 			// A Chinese character's body: from 0.88 of its square above the line its neighbours stand on to 0.12 below.
 			return new CFontGlyph(side, side, 0, Base - (int)MathF.Round(side * 0.88f), side);
 		}
-		return _glyphs.TryGetValue(character, out CFontGlyph glyph) ? glyph : null;
+		return _glyphs.TryGetValue(Number(character), out CFontGlyph glyph) ? glyph : null;
+	}
+
+	/// <summary>
+	/// The number this font gives a character of a text as it is drawn. A byte below 0x80 is its own in any font. In a
+	/// Chinese font any other is its two bytes of GBK, a held byte of Windows-1252 first the character it stands for. In
+	/// any other font it is the byte Windows-1252 writes it in - a curly quote or a dash a Chinese game's text read as its
+	/// characters is its byte again - or its own number where it has none.
+	/// </summary>
+	private int Number(char character)
+	{
+		char drawn = Charsets.CGbkText.Unmarked(character);
+		if (drawn < '\u0080')
+		{
+			return drawn;
+		}
+		if (IsWide)
+		{
+			return GbkNumber(drawn);
+		}
+		int written = Charsets.CHeldByte.Byte(drawn);
+		return written >= 0 ? written : drawn;
+	}
+
+	/// <summary>A character's number in a Chinese font: its two bytes of GBK; nought for one GBK has no pair for.</summary>
+	private static int GbkNumber(char character)
+	{
+		return Charsets.CGbkText.Code(Charsets.CHeldByte.Unicode(character));
 	}
 
 	/// <summary>
@@ -49,17 +77,24 @@ public sealed class CFontDescriptor
 	public int WideSide => IsWide ? WideAdvance : WideStandIn;
 
 	/// <summary>
-	/// Whether a character is drawn as a wide one's square and not from this font's glyphs: a wide character, in a
-	/// Chinese font - whose own glyphs are numbered by their bytes and not by the character - or in a font given a
-	/// stand-in that has no glyph for it.
+	/// Whether a character is drawn as a wide one's square and not from this font's glyphs. Never a character of a held
+	/// text's own range, nor a sign the font has a glyph for - <c>·</c>, a dash, a curly quote, by its number
+	/// (<see cref="Number"/>). In a Chinese font every ideograph, kana and full-width form, whose own glyphs are numbered
+	/// by their bytes and not by the character, and any other character it has no glyph for; in a font given a stand-in,
+	/// any character it has no glyph for - a Greek or Cyrillic letter, a circled figure.
 	/// </summary>
 	public bool IsStandIn(char character)
 	{
-		if (character < '⺀')
+		char drawn = Charsets.CGbkText.Unmarked(character);
+		if (drawn <= 'ÿ' || !(IsWide || WideStandIn > 0))
 		{
 			return false;
 		}
-		return IsWide || (WideStandIn > 0 && !_glyphs.ContainsKey(character));
+		if (IsWide && drawn >= '⺀')
+		{
+			return true;
+		}
+		return !_glyphs.ContainsKey(Number(drawn));
 	}
 
 	/// <summary>Every glyph the descriptor gives, by the character's number in the file, in the file's order.</summary>
@@ -196,10 +231,10 @@ public sealed class CFontDescriptor
 		return _kerning.TryGetValue((first, second), out int amount) ? amount : 0;
 	}
 
-	/// <summary>How far the pen moves for a character, or nothing for one the font does not have.</summary>
+	/// <summary>How far the pen moves for a character, by its number (<see cref="Number"/>), or nothing for one the font does not have.</summary>
 	public int Advance(char character)
 	{
-		return IsStandIn(character) ? WideSide : _advances.GetValueOrDefault(character);
+		return IsStandIn(character) ? WideSide : _advances.GetValueOrDefault(Number(character));
 	}
 
 	/// <summary>
@@ -216,7 +251,7 @@ public sealed class CFontDescriptor
 		}
 		if (!_written.TryGetValue(character, out int advance))
 		{
-			int code = Charsets.CGbkText.Code(character);
+			int code = GbkNumber(character);
 			advance = code == 0 ? 0 : _advances.GetValueOrDefault(code);
 			_written[character] = advance;
 		}
