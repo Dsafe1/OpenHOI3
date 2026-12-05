@@ -72,7 +72,8 @@ keeping its sign, each C's remainder by 26 made positive and added to `A`. The o
 figure to the checksum first; that is nought in every run logged, and nothing here sets it.
 
 *Ours*: the name is `OpenHOI3` where the original's is `HoI3 v4.02` (`CVersionText`); where a mod is played the original's
-`    Mod: ` and its localised name follow, since 2026-11-16 (`mods.md`, section 3).
+`    Mod: ` and its localised name follow on the main menu's label, since 2026-11-16 (`mods.md`, section 3) - **not on the
+lobby's**, which the original gives the name and the letters alone (corrected 2026-12-05).
 
 ## 6. Checked
 

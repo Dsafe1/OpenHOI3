@@ -79,6 +79,17 @@ public static class CLobbyText
 
 	public const string HeadOfStatePost = "head_of_state";
 
+	/// <summary>
+	/// The country whose flag a players' box row's shield shows while its player has chosen none: the first declared, the
+	/// rebels in every install - the skull. The original gives the shield no country, and its draw takes no country as the
+	/// first of the flags (<c>docs/mechanics/frontend.md</c>, section 9; <c>reversing/findings/FINDINGS-multiplayerlobby.md</c>,
+	/// section 1). Null in a world of no countries.
+	/// </summary>
+	public static CCountry? UnchosenShield(CGameState state)
+	{
+		return state.Countries.Count > 0 ? state.Countries[0] : null;
+	}
+
 	/// <summary>Whether a country may be played: it owns a province. The rebels and a country of no land may not.</summary>
 	public static bool MayPlay(CGameState state, CCountry country)
 	{

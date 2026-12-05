@@ -234,6 +234,11 @@ public partial class CLobby : Control
 		{
 			progress.Text = "";
 		}
+		// The rebels' flag until a country is chosen, as the original draws a shield given none.
+		if (CLobbyText.UnchosenShield(World) is { } none)
+		{
+			_playerRow.TryFindButton("player_shield")?.SetCountry(none);
+		}
 		list.Add(_playerRow);
 	}
 
@@ -809,7 +814,8 @@ public partial class CLobby : Control
 			{
 				progress.Text = "";
 			}
-			if (tag is { } chosen && World.Country(chosen) is { } country)
+			// The country chosen, or the rebels' flag while there is none.
+			if ((tag is { } chosen ? World.Country(chosen) : CLobbyText.UnchosenShield(World)) is { } country)
 			{
 				row.TryFindButton("player_shield")?.SetCountry(country);
 			}

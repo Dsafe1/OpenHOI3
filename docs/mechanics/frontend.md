@@ -49,7 +49,11 @@ description each time it is chosen, then PLR_CONNECT "Player $NAME$ joined the g
 box is hidden in a game of one.
 
 **The players' box** `multiplayer`, shown in a game of one too: FE_NUM_PLAYERS "Number of Players: 1", `checksum` the
-version label, `OpenHOI3` and the original's four letters (`checksum.md`, section 5), and a row of `multiplayer_entry` for the player - `player_shield` the chosen country's, `name` the
+version label, `OpenHOI3` and the original's four letters (`checksum.md`, section 5) - **never the mod's name**, which
+only the main menu's label carries [exe] (corrected 2026-12-05: it was given the main menu's whole label, which under
+BlackICE ran past the box's 180 pixels, wrapped and lay over the count) - and a row of `multiplayer_entry` for the player -
+`player_shield` the chosen country's, **REB's flag, the skull, until one is chosen** [exe: the original gives the shield
+no country, which its draw takes as the first of the flags; `CLobbyText.UnchosenShield`, since 2026-12-05], `name` the
 player's name, which is `settings.txt`'s `lastplayer` (*inferred*: the original makes its human from the application's
 name, and a screenshot of the original and a reference file both say "Player").
 
@@ -271,7 +275,7 @@ too, with one row:
 | `num_players` | FE_NUM_PLAYERS with the number of rows |
 | a row | `multiplayer_entry`; **on the host, for every player but itself, `multiplayer_entry_server`**, which has `button_kick` and `button_ban` [exe] |
 | `name` | the player's name, then **name, a space and the country's name in brackets** once one is chosen |
-| `player_shield` | the country chosen. A click centres the map on its capital - **not built** |
+| `player_shield` | the country chosen; REB's flag before one is (section 3). A click centres the map on its capital - **not built** |
 | `save_progress` | empty; SAVE_PROG while a save is sent - **not written on the rows here**: the figure is said in the chat, at each quarter (`docs/multiplayer.md`, section 13) |
 | `button_kick`, `button_ban` | at once, with no question; tooltips TIP_KICK and TIP_BAN. Every machine's chat says PLAYER_KICKED or PLAYER_BANNED, and PLR_DISC. **A banned machine's address is kept out for as long as the host's program runs** (`docs/multiplayer.md`, section 13) |
 

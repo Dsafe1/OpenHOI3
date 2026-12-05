@@ -150,9 +150,10 @@ else is, so the main menu is the mod's too. A mod named that is not there is **s
 as the original plays it. VS Code's *Play OpenHOI3 (mod)* asks for the name, `BlackICE GitHub` by default, and brings up
 the main menu with it.
 
-The main menu's `version_label` and the lobby's `checksum` then carry the original's four spaces, `Mod: ` and the mod's
-localised name after the letters (`CVersionText`; `reversing/findings/FINDINGS-frontend.md`, A.1) - the frontmost mod's,
-which of several the original names not being read.
+The main menu's `version_label` then carries the original's four spaces, `Mod: ` and the mod's localised name after the
+letters (`CVersionText`; `reversing/findings/FINDINGS-frontend.md`, A.1) - the frontmost mod's, which of several the
+original names not being read. **The lobby's `checksum` does not**: the original gives it the name and the letters alone
+(read 2026-12-05; until then it carried the mod's name here too).
 
 *Not built*: `userdir.txt`, `-settings=`, `-logpostfix=`, `-exclude_dlc=` and `-dlcmod`.
 

@@ -47,6 +47,15 @@ public class LobbyTextTests
 	}
 
 	[Fact]
+	public void A_player_with_no_country_shows_the_first_country_declared_on_the_row_shield()
+	{
+		// The original gives the row's shield no country, drawn as the first of the flags: REB's in every install.
+		Assert.Equal("GER", CLobbyText.UnchosenShield(World())!.Tag.Value);
+		Assert.Null(CLobbyText.UnchosenShield(new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false) },
+			System.Array.Empty<CCountry>())));
+	}
+
+	[Fact]
 	public void At_war_with_anyone_says_At_War_and_names_nobody()
 	{
 		CGameState state = World();

@@ -4,8 +4,9 @@ namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
 /// The main menu's <c>version_label</c> and the lobby's <c>checksum</c>: the original writes its version name, then the
-/// file checksum's four letters in brackets, and where a mod is played four spaces, <c>Mod: </c> and its localised name
-/// (<c>docs/mechanics/checksum.md</c>, section 5; <c>docs/mechanics/mods.md</c>, section 3).
+/// file checksum's four letters in brackets, and on the main menu alone, where a mod is played, four spaces, <c>Mod: </c>
+/// and its localised name - the lobby's has no mod name (<c>docs/mechanics/checksum.md</c>, section 5;
+/// <c>docs/mechanics/mods.md</c>, section 3).
 /// </summary>
 public static class CVersionText
 {

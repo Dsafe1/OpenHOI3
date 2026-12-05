@@ -97,8 +97,8 @@ public partial class CFrontEnd : Node
 	private CFrontEndContent _content = null!;
 
 	/// <summary>
-	/// The main menu's version label and the lobby's checksum: ours, with the original's four letters, and the frontmost
-	/// mod's localised name where one is played (which of several the original names is not read).
+	/// The main menu's version label: ours, with the original's four letters, and the frontmost mod's localised name where
+	/// one is played (which of several the original names is not read).
 	/// </summary>
 	public string VersionLabel => Interface.Screens.CVersionText.Label(_content.Checksum,
 		_directories.Mods.Count > 0 ? _content.Localisation.Localise(_directories.Mods[0].Name) : null, _playChecksum);
@@ -109,9 +109,11 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	private string? _playChecksum;
 
-	/// <summary>The lobby's players box has room for the original's label and no more: ours without the play checksum.</summary>
-	public string LobbyVersionLabel => Interface.Screens.CVersionText.Label(_content.Checksum,
-		_directories.Mods.Count > 0 ? _content.Localisation.Localise(_directories.Mods[0].Name) : null);
+	/// <summary>
+	/// The lobby's checksum: the name and the four letters alone, as the original writes it there - never the mod's name,
+	/// which only the main menu's label carries, nor our play checksum (frontend.md, section 3).
+	/// </summary>
+	public string LobbyVersionLabel => Interface.Screens.CVersionText.Label(_content.Checksum);
 
 	private System.Threading.Tasks.Task<(string Label, string Hash, System.Collections.Generic.IReadOnlyList<string> Files)>? _playChecksumWork;
 
