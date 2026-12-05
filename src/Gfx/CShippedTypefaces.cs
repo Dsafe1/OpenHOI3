@@ -95,8 +95,13 @@ public sealed class CShippedTypefaces
 	/// <summary>Whether a Chinese game's fallback is there to draw with.</summary>
 	public bool HasWideFallback => _fallback is not null;
 
-	/// <summary>The fallback at its bold weight, made once: what a heavy typeface's Chinese is drawn in.</summary>
-	private Font? _boldFallback;
+	/// <summary>
+	/// The Chinese typeface at its bold weight, made once: what a heavy typeface's Chinese is drawn in, and a bold
+	/// Chinese font or the map's country names (<see cref="Wide"/>), which ask for it a letter at a time as they draw.
+	/// </summary>
+	private Font? _boldWide;
+
+	private Font? BoldWide(FontFile? file) => file is null ? null : _boldWide ??= Weighted(Chinese, file, bold: true);
 
 	/// <summary>
 	/// The fallback for one of the files of <c>fonts/</c>: at its bold weight for a bold or a heavy file - its name says
@@ -110,7 +115,7 @@ public sealed class CShippedTypefaces
 		{
 			return _fallback!;
 		}
-		return _boldFallback ??= Weighted(Chinese, _fallback, bold: true)!;
+		return BoldWide(_fallback)!;
 	}
 
 	/// <summary>Gives a font made outside <c>fonts/</c> - a mod's own, a font's own glyphs - the same fallback.</summary>
@@ -130,11 +135,19 @@ public sealed class CShippedTypefaces
 		return Stands.TryGetValue(face, out CShippedTypeface? typeface) && typeface.Wide && Exists(typeface.Regular);
 	}
 
-	/// <summary>The wide typeface itself, for a font whose descriptor says its characters are Chinese whatever it names; null where it is not downloaded.</summary>
+	/// <summary>
+	/// The wide typeface itself, for a font whose descriptor says its characters are Chinese whatever it names; null where
+	/// it is not there. Each weight is one font for the run, however often it is asked for.
+	/// </summary>
 	public Font? Wide(bool bold, out string fileName)
 	{
 		fileName = Chinese.Regular;
-		return Exists(Chinese.Regular) ? Weighted(Chinese, Load(Chinese.Regular), bold) : null;
+		if (!Exists(Chinese.Regular))
+		{
+			return null;
+		}
+		FontFile? file = Load(Chinese.Regular);
+		return bold ? BoldWide(file) : file;
 	}
 
 	/// <summary>A typeface's file at the weight asked: where one file holds every weight, bold is a setting of it.</summary>
