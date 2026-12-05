@@ -126,12 +126,16 @@ public static class CWikiLaws
 		gallery.OrderBy(since);
 		string subject = r.TakesThe(country.Tag.Value) ? CWikiWords.Capital(w.Text("WIKI_THE", "the")) + " " + r.Country(country.Tag.Value) : r.Country(country.Tag.Value);
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LAWS", "Laws"));
-		// From the record's first day to the page's: "Between 1 January 1936 and today, Germany has changed its laws four
-		// times." A country no longer in being, or a past day's page, is told in the past: "Between 1 January 1936 and 1 June
-		// 1940, France changed its laws twice." The count is of its adoptions while it stood, every group's together.
-		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value), formed = CWikiLifetime.Formed(r, country.Tag.Value) >= 0;
+		// Over the country's own life in the record, to the page's day: "Between 1 January 1936 and today, Germany has changed
+		// its laws four times." From its forming, for one formed in play: "Between 26 March 1939 and today, Slovakia has not
+		// changed the laws it was formed with." A country no longer in being, or a past day's page, is told in the past, to
+		// its annexation where it was annexed: "Between 1 January 1936 and 25 June 1940, France changed its laws twice." The
+		// count is of its adoptions while it stood, every group's together.
+		long formedAt = CWikiLifetime.Formed(r, country.Tag.Value);
+		bool exists = CWikiCountryPage.Exists(r, country.Tag.Value), formed = formedAt >= 0;
 		bool present = exists && !r.Past;
-		string began = w.Date(r.Began), until = r.Past ? w.Date(r.Now) : w.Text("WIKI_TODAY_LOWER", "today");
+		string began = w.Date(Math.Max(r.Began, formedAt)),
+			until = ended >= 0 ? w.Date(ended) : r.Past ? w.Date(r.Now) : w.Text("WIKI_TODAY_LOWER", "today");
 		(string Key, string English) lead = changed == 0
 			? formed
 				? present ? ("WIKI_LAWS_NONE_CHANGED_FORMED", "Between $FROM$ and $TO$, $NAME$ has not changed the laws it was formed with. ")
