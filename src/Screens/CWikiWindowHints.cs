@@ -18,7 +18,7 @@ public sealed partial class CWikiWindow
 {
 	// ---- Hints --------------------------------------------------------------------------------------------------------
 
-	/// <summary>"Show explanations": every hint printed, as the notes were; kept for the program's run, as the text's size is.</summary>
+	/// <summary>"Show explanations": every hint printed, as the notes were; kept with the player's settings, as the text's size is.</summary>
 	private static bool _hintsShown;
 
 	/// <summary>A hint's text as one muted run, made once a holder: apart from <see cref="_plainTexts"/>, as a block may have a note too.</summary>
@@ -108,6 +108,7 @@ public sealed partial class CWikiWindow
 			if (SwitchItem(w.Text("WIKI_SHOW_HINTS", "Show explanations"), "hints", _hintsShown, out hovered))
 			{
 				_hintsShown = !_hintsShown;
+				SettingChosen();
 			}
 		}
 		else
@@ -115,6 +116,7 @@ public sealed partial class CWikiWindow
 			if (ImGui.MenuItem(w.Text("WIKI_SHOW_HINTS", "Show explanations") + "##hints", "", _hintsShown))
 			{
 				_hintsShown = !_hintsShown;
+				SettingChosen();
 			}
 			hovered = ImGui.IsItemHovered();
 		}

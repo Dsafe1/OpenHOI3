@@ -311,7 +311,15 @@ public sealed partial class CWikiWindow : Node
 		}
 	}
 
-	public override void _ExitTree() => CImGuiTypeface.WikiSizeChanged -= Remeasure;
+	public override void _ExitTree()
+	{
+		CImGuiTypeface.WikiSizeChanged -= Remeasure;
+		// A move or a resize not yet let go of as the game ends is kept all the same.
+		if (_placeOwed)
+		{
+			KeepPlace();
+		}
+	}
 
 	/// <summary>What was measured in the fonts of another size, measured again.</summary>
 	private void Remeasure()
@@ -501,7 +509,7 @@ public sealed partial class CWikiWindow : Node
 			DrawRuns(page.Lead, width, prose: true);
 		}
 		ImGui.Dummy(new Vec2(0, 6));
-		bool two = width >= 820 * Em;
+		bool two = width >= CWikiWindowPlacing.FrontTwoColumns * Em;
 		if (!two)
 		{
 			foreach (CWikiSection section in page.Sections)

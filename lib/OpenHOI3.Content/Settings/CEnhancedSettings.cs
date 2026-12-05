@@ -29,11 +29,24 @@ namespace OpenHOI3.Content.Settings;
 /// The look of the Wiki window and its pages, one of <see cref="WikiThemes"/> (wiki.md, section 5, Themes). Set by the
 /// menu in its window, and written as it is chosen.
 /// </param>
+/// <param name="WikiFontSize">
+/// The size of the Wiki's text, one of <see cref="WikiFontSizes"/> (wiki.md, section 5): set by its menu's "Font size",
+/// and written as it is chosen.
+/// </param>
+/// <param name="WikiExplanations">
+/// Whether the Wiki prints every explanation under what it explains, rather than on hover: its menu's "Show
+/// explanations", written as it is switched.
+/// </param>
+/// <param name="WikiWindow">
+/// Where the Wiki's window stood and how large it was, as the player last left it; null until the player has moved or
+/// sized it, and the window then opens at its own size, centred (wiki.md, section 5).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
-	string WikiTheme = CEnhancedSettings.DefaultWikiTheme)
+	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
+	bool WikiExplanations = false, CWindowPlace? WikiWindow = null)
 {
 	/// <summary>The smallest the interface is drawn: half its size.</summary>
 	public const float LeastUiScale = 0.5f;
@@ -82,6 +95,14 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	/// </summary>
 	public const string FormerDarkWikiTheme = "material";
 
+	/// <summary>The Wiki's text sizes, smallest first: its menu's Small, Normal and Large.</summary>
+	public static readonly string[] WikiFontSizes = { "small", "normal", "large" };
+
+	public const string DefaultWikiFontSize = "normal";
+
+	/// <summary>The smallest the Wiki's window is kept at: a place smaller than this is no place the player left it.</summary>
+	public const int LeastWikiWidth = 200, LeastWikiHeight = 120;
+
 	public static readonly CEnhancedSettings Default = new();
 
 	/// <summary>These settings with each figure held to what it may be.</summary>
@@ -95,6 +116,8 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
+			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,
+			WikiWindow = WikiWindow is { Width: >= LeastWikiWidth, Height: >= LeastWikiHeight } ? WikiWindow : null,
 		};
 	}
 }

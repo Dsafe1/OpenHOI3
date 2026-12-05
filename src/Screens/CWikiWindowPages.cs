@@ -469,11 +469,21 @@ public sealed partial class CWikiWindow
 		Try();
 
 		bool open = true;
-		ImGui.SetNextWindowPos(new Vec2(80, 110), ImGuiCond.FirstUseEver);
-		ImGui.SetNextWindowSize(new Vec2(1040, 760), ImGuiCond.FirstUseEver);
+		// Where the player last left it, kept with the player's settings, or a 16:9 window centred (CWikiWindowPlacing); set once, the library's
+		// own memory of windows not kept for it (wiki.md, section 5).
+		if (!_placed)
+		{
+			_placed = true;
+			(Vec2 at, Vec2 size) = CWikiWindowPlacing.First(_place, ImGui.GetIO().DisplaySize);
+			ImGui.SetNextWindowPos(at, ImGuiCond.Always);
+			ImGui.SetNextWindowSize(size, ImGuiCond.Always);
+			_seenAt = at;
+			_seenSize = size;
+			_placing = true;
+		}
 		// The frame's and the title's look, pushed for the window's begin alone (CWikiWindowTheme).
 		(int, int) frameLook = PushFrameLook();
-		bool began = ImGui.Begin("Wiki###openhoiwiki", ref open);
+		bool began = ImGui.Begin("Wiki###openhoiwiki", ref open, ImGuiWindowFlags.NoSavedSettings);
 		Pop(frameLook);
 		// A press over the window is a click on it, whether or not its event came here: with the mod window shown, that
 		// window is asked first and hands the library every press over any of the library's windows, so the Wiki's _Input
@@ -494,8 +504,14 @@ public sealed partial class CWikiWindow
 			// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
 			// screen than the last put it partly off it.
 			Vec2 screen = ImGui.GetIO().DisplaySize, at = ImGui.GetWindowPos(), size = ImGui.GetWindowSize();
-			Vec2 fitted = new(Math.Min(size.X, screen.X), Math.Min(size.Y, screen.Y));
-			Vec2 placed = new(Math.Clamp(at.X, 0, Math.Max(0, screen.X - fitted.X)), Math.Clamp(at.Y, 0, Math.Max(0, screen.Y - fitted.Y)));
+			// Moved or sized by the player since the last frame: kept once the button is let go. Not the place just given,
+			// which the library may have held to a least size of its own.
+			if (!_placing && (at != _seenAt || size != _seenSize))
+			{
+				_placeOwed = true;
+			}
+			_placing = false;
+			(Vec2 placed, Vec2 fitted) = CWikiWindowPlacing.OnScreen(at, size, screen);
 			if (fitted != size)
 			{
 				ImGui.SetWindowSize(fitted);
@@ -503,6 +519,12 @@ public sealed partial class CWikiWindow
 			if (placed != at)
 			{
 				ImGui.SetWindowPos(placed);
+			}
+			_seenAt = placed;
+			_seenSize = fitted;
+			if (_placeOwed && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+			{
+				KeepPlace();
 			}
 			_id = 0;
 			_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
@@ -660,6 +682,61 @@ public sealed partial class CWikiWindow
 			ShowOnMap?.Invoke(province);
 		}
 	}
+
+	// ---- The window's place and its settings (wiki.md, section 5) -----------------------------------------------------
+
+	/// <summary>Where the player left the window and how large, kept with the player's settings; null until moved or sized.</summary>
+	private Content.Settings.CWindowPlace? _place;
+
+	/// <summary>Whether the window has been given its first place; where it stood and how large as last drawn; whether that is still to be kept.</summary>
+	private bool _placed, _placing, _placeOwed;
+	private Vec2 _seenAt, _seenSize;
+
+	/// <summary>
+	/// Where the window stands and how large it is, as the player last left it: given by the session before it is first
+	/// shown, and told by <see cref="SettingsChanged"/> once the player has moved or sized it and let the button go.
+	/// </summary>
+	public Content.Settings.CWindowPlace? Place
+	{
+		get => _place;
+		set
+		{
+			_place = value;
+			_placed = false;
+		}
+	}
+
+	/// <summary>The text's size, an index of <see cref="CImGuiTypeface.WikiSizes"/>: every Wiki's, kept with the player's settings.</summary>
+	public int FontSize
+	{
+		get => CImGuiTypeface.WikiSize;
+		set => CImGuiTypeface.SetWikiSize(value);
+	}
+
+	/// <summary>"Show explanations": kept with the player's settings.</summary>
+	public bool ExplanationsShown
+	{
+		get => _hintsShown;
+		set => _hintsShown = value;
+	}
+
+	/// <summary>
+	/// Raised as the text's size or "Show explanations" is chosen in the menu, and as the window is let go of after it was
+	/// moved or sized: for the session to write <see cref="FontSize"/>, <see cref="ExplanationsShown"/> and <see cref="Place"/> down.
+	/// </summary>
+	public event Action? SettingsChanged;
+
+	/// <summary>The place the window was moved or sized to, kept and told.</summary>
+	private void KeepPlace()
+	{
+		_placeOwed = false;
+		_place = new Content.Settings.CWindowPlace((int)MathF.Round(_seenAt.X), (int)MathF.Round(_seenAt.Y),
+			(int)MathF.Round(_seenSize.X), (int)MathF.Round(_seenSize.Y));
+		SettingsChanged?.Invoke();
+	}
+
+	/// <summary>A setting chosen in the menu, told.</summary>
+	private void SettingChosen() => SettingsChanged?.Invoke();
 
 	/// <summary>A font of the Wiki's pushed, or the one drawn in again where the typeface did not load, so that a pop always matches.</summary>
 	private static void PushFont(EWikiFont font) => ImGui.PushFont(CImGuiTypeface.Wiki(font) ?? ImGui.GetFont());
