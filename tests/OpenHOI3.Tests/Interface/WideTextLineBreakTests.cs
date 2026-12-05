@@ -69,6 +69,23 @@ public class WideTextLineBreakTests
 	}
 
 	[Fact]
+	public void ATooltipsLineOfWideCharactersKeepsToItsRoomWithTheSpareLetter()
+	{
+		// Characters of 13 and a spare letter of 9 in a room of 104: an eighth character reaches the limit of 95 and
+		// would make 104 and the spare 113, so seven to a line, 91 and the spare 100.
+		static float Measured(string text)
+		{
+			float width = 0f;
+			foreach (char c in text)
+			{
+				width += CWideText.IsWide(c) ? 13f : 9f;
+			}
+			return width;
+		}
+		Assert.Equal(new[] { Run(7), Run(7), Run(7), Run(4) }, CTextLayoutLineBreak.Break(Run(25), 104f, Measured));
+	}
+
+	[Fact]
 	public void ATextWithNoWideCharacterIsBrokenAsItAlwaysWas()
 	{
 		Assert.Equal(new[] { "aaaa bbbb ", "cc dd" }, CFontLineBreak.Break("aaaa bbbb cc dd", 100f, 0f, Ten));
