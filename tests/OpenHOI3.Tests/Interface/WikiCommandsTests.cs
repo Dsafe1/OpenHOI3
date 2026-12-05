@@ -215,10 +215,28 @@ public class WikiCommandsTests
 	{
 		var video = new List<CWikiFileType> { CWikiFileType.Webm, CWikiFileType.Mp4 };
 		Assert.Equal("/a/war.mp4", CWikiFileType.Chosen("/a/war.mp4", video, 0));
-		Assert.Equal("/a/war.mkv", CWikiFileType.Chosen("/a/war.mkv", video, 0));
 		Assert.Equal("/a/war.webm", CWikiFileType.Chosen("/a/war", video, 0));
 		Assert.Equal("/a/war.mp4", CWikiFileType.Chosen("/a/war", video, 1));
 		Assert.Equal("/a/war.webm", CWikiFileType.Chosen("/a/war.", video, 7));
 		Assert.Equal("*.png;PNG picture;image/png", CWikiFileType.Png.Filter(W));
+	}
+
+	[Fact]
+	public void Only_an_extension_the_dialog_listed_is_one_a_dot_of_the_name_is_not()
+	{
+		var png = new List<CWikiFileType> { CWikiFileType.Png };
+		var video = new List<CWikiFileType> { CWikiFileType.Webm, CWikiFileType.Mp4 };
+		// A unit's name, a version: the dot is the name's, and the type's extension goes after it.
+		Assert.Equal("/a/3. Panzer-Division.png", CWikiFileType.Chosen("/a/3. Panzer-Division", png, 0));
+		Assert.Equal("/a/Barbarossa v1.2.png", CWikiFileType.Chosen("/a/Barbarossa v1.2", png, 0));
+		Assert.Equal("/a/a.b.c.png", CWikiFileType.Chosen("/a/a.b.c", png, 0));
+		// The listed extension in another case is still the type's, kept as typed.
+		Assert.Equal("/a/war.PNG", CWikiFileType.Chosen("/a/war.PNG", png, 0));
+		// Another kind's extension is no extension of this saving.
+		Assert.Equal("/a/war.mkv.png", CWikiFileType.Chosen("/a/war.mkv", png, 0));
+		Assert.Equal("/a/war.mkv.webm", CWikiFileType.Chosen("/a/war.mkv", video, 0));
+		Assert.Equal("/a/war.png.mp4", CWikiFileType.Chosen("/a/war.png", video, 1));
+		// A folder with a dot does not count; only the file's own name does.
+		Assert.Equal("/a.b/war.csv", CWikiFileType.Chosen("/a.b/war", new List<CWikiFileType> { CWikiFileType.Csv }, 0));
 	}
 }
