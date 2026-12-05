@@ -154,7 +154,8 @@ tab, or brings a new one, by its file alone (`CModPageGroup`).
 
 ## 6. What the engine gives a page
 
-Under the global `OpenHOI3`, beside `Files`, `Enhanced` and `Fixes` (`mods.md`, section 6), once the pages are loaded.
+Under the global `OpenHOI3`, beside the `Files`, `Enhanced`, `Fixes` and `Log` every state has (`mods.md`, section 6),
+once the pages are loaded.
 **This list is the whole of it**, and `LuaGlobalTests` holds the same names: a member that comes or goes without that
 list fails there. In the code each group is a part of its own in `lib/OpenHOI3.Lua/Global`, added in order in
 `CLuaWindows`' constructor (`mods.md`, section 6, has how the global is put together).
@@ -384,13 +385,15 @@ the original or in BiceLib.
 - **`OpenHOI3.Logs.Read(after [, most])`** answers `{ first, last, lines }`: the number of the oldest line still kept,
   the number of the last line logged, and the lines after the number given, the oldest first - at most `most` of
   them where it is given - each `{ number, time, kind, text }`. `time` is `HH:MM:SS` on the clock of the machine;
-  `kind` is `info`, `warning`, `error` or `problem`; `text` is the line as it was logged, and may run over several
-  lines - an engine error with where it was raised.
+  `kind` is `info`, `warning`, `error`, `problem` or `script`; `text` is the line as it was logged, and may run over
+  several lines - an engine error with where it was raised.
 - **It asks no game**, so a page reads it as it draws: `Read(last)` every frame costs only what is new.
 
 **What the lines are**: everything `openhoi3.log` and `openhoi3_validation.log` are given, from the program's start
-(`logs.md`, section 5) - kept in memory by `CLogLines`, the last 100,000. Characters outside Latin-1 come into the
-Lua as `?`, as every text crosses into it.
+(`logs.md`, section 5) - kept in memory by `CLogLines`, the last 100,000 - and, since 2026-12-05, **the lines a script
+sends through `OpenHOI3.Log(text)`**, of the kind `script`, which are in neither file: a mod's own debug output, sent
+from any of its scripts and read here (`logs.md`, section 5). Characters outside Latin-1 come into the Lua as `?`, as
+every text crosses into it.
 
 Checked by `LuaPagesTests` - a page reading the lines, the oldest gone from a full ring, and the next frame given
 only what is new - and `LogLinesTests`. `OpenHOI3.SaveCheck pages <install> engine/logs 0 GER mod="BlackICE GitHub"`

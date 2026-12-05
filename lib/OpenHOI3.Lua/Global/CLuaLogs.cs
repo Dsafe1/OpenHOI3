@@ -22,7 +22,8 @@ public sealed class CLuaLogs : ILuaGlobalPart
 
 	// The lines after the last a page has, each a record between separators.
 	public string Glue =>
-		"local logkinds = { 'info', 'warning', 'error', 'problem' } " +
+		// The kinds by their words, in the order of ELogKind.
+		"local logkinds = { 'info', 'warning', 'error', 'problem', 'script' } " +
 		"OpenHOI3.Logs = { Read = function(after, most) " +
 		"local first, last, joined = logs(tonumber(after) or 0, tonumber(most) or 0) local lines = {} " +
 		"for record in string.gmatch(joined, '[^\\30]+') do " +

@@ -14,4 +14,10 @@ public enum ELogKind
 
 	/// <summary>A fault in the install's or the mods' own files, as the validation log lists it.</summary>
 	Problem,
+
+	/// <summary>
+	/// A line a script sent of its own accord, through <c>OpenHOI3.Log</c>: a mod's debug output. Kept in memory only -
+	/// neither log file is given it.
+	/// </summary>
+	Script,
 }

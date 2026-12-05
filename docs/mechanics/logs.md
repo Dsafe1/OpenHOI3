@@ -96,6 +96,32 @@ numbered from one at the program's start, stamped with the time and marked with 
 | `warning` | a line printed as a warning of the content library's (`CDiagnostics.Warn`, its word taken off), or one the engine raises as a warning, with where |
 | `error` | a line printed as an error, or one the engine raises as an error, with where |
 | `problem` | a fault in the files, as the validation log lists it - each once |
+| `script` | a line a script sent of its own accord, through `OpenHOI3.Log` - a mod's debug output. **In memory only** |
+
+**A script's own lines** (*ours*, asked for on 2026-12-05 - "add a log sink in the engine to which it also gets sent,
+and which gets displayed in the debug - logs page of the utility", of BlackICE's `Utils.LUA_DEBUGOUT`):
+**`OpenHOI3.Log(text)`** keeps one line of the kind `script` (`CLuaLogSink`, a part of the global every Lua state has -
+`mods.md`, section 6).
+
+- **It is in every state and every game**, a faithful one too: the game's own state, each of those the hour's trading
+  runs side by side, and the screens'. So a mod's one debug function serves all its scripts - the AI's, a country's,
+  a page's. `CLogLines` locks, so lines sent side by side are all kept, in whatever order they came.
+- **Anything but a text is written out** as Lua's `tostring` has it - a number, `nil`, `true`.
+- **It asks no game and changes none**: no part of a save, of the hash or of a replay. A machine that follows
+  another's game, or a replay, runs none of the AI's scripts and so has none of their lines.
+- **Neither log file is given it**: a script's output is as long as the script likes, and the mod that sends it keeps
+  its own file - BlackICE's `lua_output.txt` beside the executable, which `Utils.LUA_DEBUGOUT` goes on writing. The
+  lines do take places among the 100,000 kept.
+- **A mod made for both engines** asks `OpenHOI3 ~= nil and OpenHOI3.Log ~= nil` first: the global is nil on the
+  original, and `Log` on an engine of ours from before it.
+
+Checked by `LuaLogSinkTests` - a line kept under its kind, what is sent written out, a script logging as it loads, a
+page reading a script's lines by their kind and sending one as it draws. And on 2026-12-05 on BlackICE's working copy,
+laid over an install linked together in a scratch folder: `Utils.LUA_DEBUGOUT` called in the screens' state and in a
+second one, three lines kept as `script` beside a warning of the engine's, the mod's Logs page showing all four with
+"Script (3)" on its tick box, and the same three in `lua_output.txt`; with `OpenHOI3.Log` taken away, and then
+`OpenHOI3` itself, the function wrote its file and kept nothing. **Not seen in the client's window**, and no line of
+the AI's own was seen: in 48 hours of a new game as Germany the mod's scripts called the function not once.
 
 The last **100,000** are kept and the oldest go. A start of BlackICE gives 32,091 lines on 2026-11-30, 32,031 of them
 problems - so the first count of 20,000 lost the run's first lines before a game began, and was raised the same day. A

@@ -66,7 +66,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		_api = new CGameApi(() => _state ?? throw new CLuaError("no game is being asked"), _report) { Scripts = this };
 		_lua.OpenLibraries("base", "package", "table", "io", "os", "string", "math", "debug");
 		// The global OpenHOI3's first step (CLuaGlobal), which every state takes: the table itself, the engine's mark, and
-		// the two parts an AI script may count on. What a mod's pages are given comes later and only in the screens'
+		// the three parts an AI script may count on. What a mod's pages are given comes later and only in the screens'
 		// state (CLuaWindows).
 		_global = CLuaGlobal.Create(_lua);
 		// The folder structure, for a mod's script that would list a folder (mods.md, section 6).
@@ -74,6 +74,8 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		// Whether the folders make an enhanced game, and with which fixes, for a mod's script made for both engines - what
 		// the scripts are told as they load, before there is a game; the game's own once one is handed in (Bind).
 		_global.Add(new CLuaRules(OpenHOI3.Content.Rules.CRulesReader.Read(directories, _ => { })));
+		// Where a script sends a line of its own, a mod's debug output, to be read on a page (logs.md, section 5).
+		_global.Add(new CLuaLogSink(() => LogLines));
 		// Every state draws math.random on a generator of its own, seeded 1 as a new thread's is - the tech and
 		// production scripts' picks among them (ministers.md, Ours).
 		_random.Install(_lua);
@@ -99,6 +101,12 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// The state's global <c>OpenHOI3</c>: what it holds, and where a later step adds to it (<see cref="CLuaGlobal"/>).
 	/// </summary>
 	public CLuaGlobal Global => _global;
+
+	/// <summary>
+	/// Where the lines a script sends through <c>OpenHOI3.Log</c> are kept: the program's own unless a test gives
+	/// others.
+	/// </summary>
+	public OpenHOI3.Content.Logs.CLogLines LogLines { get; set; } = OpenHOI3.Content.Logs.CLogLines.Instance;
 
 	/// <summary>
 	/// Hands the scripts the game a call is about, and tells them its rules where they are not what they were last told:

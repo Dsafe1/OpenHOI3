@@ -11,8 +11,8 @@ namespace OpenHOI3.Lua.Global;
 ///
 /// <list type="number">
 /// <item><b>Every state</b> - the game's own, each of the hour's trading's workers, a tool's - as it is made
-/// (<see cref="CAiScripts"/>): <see cref="Create"/> makes the empty table, then <see cref="CLuaFiles"/> and
-/// <see cref="CLuaRules"/> are added. That is all an AI script may count on.</item>
+/// (<see cref="CAiScripts"/>): <see cref="Create"/> makes the empty table, then <see cref="CLuaFiles"/>,
+/// <see cref="CLuaRules"/> and <see cref="CLuaLogSink"/> are added. That is all an AI script may count on.</item>
 /// <item><b>The screens' state only</b>, once a mod's pages are loaded (<see cref="CLuaWindows"/>): what a page reads
 /// the game by, the orders it gives, and what it draws itself with, a part for each subject
 /// (<c>docs/mechanics/modwindows.md</c>, section 6).</item>

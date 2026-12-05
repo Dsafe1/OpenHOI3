@@ -19,7 +19,7 @@ namespace OpenHOI3.Tests.Lua;
 public sealed class LuaGlobalTests : IDisposable
 {
 	/// <summary>What every state holds: all an AI script may count on.</summary>
-	private static readonly string[] InEveryState = { "Enhanced", "Files", "Fixes" };
+	private static readonly string[] InEveryState = { "Enhanced", "Files", "Fixes", "Log" };
 
 	/// <summary>What the screens' state holds beside those, once a mod's pages are loaded.</summary>
 	private static readonly string[] ForThePages =
@@ -65,7 +65,7 @@ public sealed class LuaGlobalTests : IDisposable
 	{
 		using var scripts = new CAiScripts(CDirectorySettings.At(_root), _reports.Add);
 		Assert.Equal(Sorted(InEveryState), Ask(scripts.Lua, Keys));
-		Assert.Equal(new[] { "Files", "Enhanced", "Fixes" }, scripts.Global.Members);
+		Assert.Equal(new[] { "Files", "Enhanced", "Fixes", "Log" }, scripts.Global.Members);
 		Assert.Equal(0.0, Ask(scripts.Lua, Handovers));
 		Assert.Empty(_reports);
 	}

@@ -407,6 +407,13 @@ history: `git show 257ed568:CLAUDE.md`.
 - The unit panel's units under a headquarters sorted by level, 2026-12-04: army groups, armies, corps, divisions,
   fleets, air, each level in the order it is under the unit, as the original's insert does; they were in attach
   order, so a theatre's wings stood above its army groups - `unitpanel.md`, section 8
+- The global `OpenHOI3` made in parts, 2026-12-05: one class that owns it, a part for each group of its members, put
+  under it in two steps - what every Lua state has, and what the screens' state has for a mod's pages - with the one
+  list of its members held by a test - `mods.md`, section 6; `modwindows.md`, section 6
+- A script's own log lines, 2026-12-05: `OpenHOI3.Log(text)` in every Lua state keeps a line of the kind `script`
+  among the program's log lines, in memory only, which a mod's page reads through `OpenHOI3.Logs`; BlackICE's
+  `Utils.LUA_DEBUGOUT` sends its lines there beside writing its file, and its Logs page shows them - `logs.md`,
+  section 5
 
 ## The diary
 

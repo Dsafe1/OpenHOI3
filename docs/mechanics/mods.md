@@ -276,8 +276,8 @@ that finds it knows which engine runs it. **It is put together in two steps, and
 added (`CLuaGlobal.Add`).
 
 1. **Every state** - the game's own, each worker's of the hour's trading, a tool's - as it is made (`CAiScripts`): the
-   empty table, then `Files` (`CLuaFiles`) and `Enhanced` with `Fixes` (`CLuaRules`). That is all a script of the AI's
-   may count on.
+   empty table, then `Files` (`CLuaFiles`), `Enhanced` with `Fixes` (`CLuaRules`) and `Log` (`CLuaLogSink`). That is
+   all a script of the AI's may count on.
 2. **The screens' state only**, once a mod's pages are loaded (`CLuaWindows`): what a page reads the game by, the
    orders it gives and what it shows itself with, a part a subject. `modwindows.md`, section 6, lists every one.
 
@@ -293,6 +293,10 @@ where `OpenHOI3` is nil and lists a folder through `OpenHOI3.Files` where it is 
 Since 2026-11-21 the global also says the rules: `OpenHOI3.Enhanced`, true in an enhanced game, and
 `OpenHOI3.Fixes`, `true` under the name of each fix that is on - the folders' as the scripts load, the game's from its
 first call on, a loaded save's included (`docs/enhanced.md`, *What is built*).
+
+Since 2026-12-05 it takes a script's own lines: `OpenHOI3.Log(text)` keeps one among the program's log lines, under a
+kind of its own, for a page to show - what BlackICE's `Utils.LUA_DEBUGOUT` sends beside writing its file (`logs.md`,
+section 5).
 
 *Measured*, 2026-11-16, with the BlackICE repository's `file-io.lua` laid over an install linked together in a scratch
 folder: the survey's ours from about 27,040 to 13,594 - `autoexec.lua` loads whole, and the calls of the game into the
