@@ -207,7 +207,8 @@ countries (`wiki://versus/leader-230-501`, section 4, *The record book*); `wiki:
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
 their index, `wiki://lists`; the page about the Wiki, `wiki://special` (section 4, *About the Wiki*); a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
 `wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
-name under its title; and a search's results, `wiki://search/<text>` - the text as typed, spaces and all
+name under its title; a command, `wiki://export/<command>?...`, which is no page but saves one (section 5, *URL
+commands*); and a search's results, `wiki://search/<text>` - the text as typed, spaces and all
 (`wiki://search/battle of berlin`), and one escaped as a link escapes it (`%20`) read the same, as a disambiguation's or a
 redirect's name is. They are the record's own, the same in every copy of a playthrough, so a link copied by one player
 opens the same page for another in the same game.
@@ -1698,7 +1699,10 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   engine reads no version from an install - and the rules, enhanced and the fixes gone without. *Modifications*, every
   mod laid over the install front first, the order a file is looked for in them: its name a link to its page, its
   descriptor, and its folder, archive and `engine` line as written where any mod has one (a `.mod` file has no version
-  key). *Credits*, the Wiki's thanks to the BlackICE team and the BlackICE forum where its problems are reported, a web
+  key). *URL commands*, every command of the registry (`CWikiCommands.All`; section 5, *URL commands*) under its name:
+  what it saves, how it is written (`wiki://export/table?page=…&n=…&caption=…&sort=…&desc=…`), a table of its parameters
+  and what each means - "(needed)" after those it cannot go without - and its example as a link, which runs it; a
+  sentence over them says what they are for. *Credits*, the Wiki's thanks to the BlackICE team and the BlackICE forum where its problems are reported, a web
   link (`CWikiRun.Url`): the window draws it as a link with its address on hover and opens it in the system's browser
   (`OS.ShellOpen`), an `http` or `https` address alone (`CWikiRun.IsWebAddress`); the web page export writes it as an
   `<a href>`. Every word a `WIKI_SPECIAL_...` key, the forum's address too (`WIKI_SPECIAL_FORUM_URL`). A section is a
@@ -2321,7 +2325,24 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   - two frames after it is asked for, so that the menu has gone from it; a page taller than the window is cut where the
   window cuts it.
 
-Both go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
+**Where each saving goes is asked** (2026-12-05) with the system's own save dialog (`DisplayServer.FileDialogShow`, in
+save mode; never Godot's `FileDialog` node), for every saving of the Wiki: the page as HTML, the picture, a card, a table's
+CSV, a chart's or a map's PNG and a map video (`CWikiExport.AskWhere`). It is titled for what is saved ("Save the page",
+`WIKI_ASK_...`), offers the name below, opens in the folder chosen last in the program's run, else `openhoi_wiki/`
+(made first), and lists the file's type - `*.html`, `*.png`, `*.csv`; a video's WebM, and MP4 only where this machine
+makes one, the format chosen first (`CWikiFileType`). The path chosen keeps its own extension; one typed without gets the
+type picked in the list (`CWikiFileType.Chosen`, tested in `WikiCommandsTests`). **What is saved is made first** - the
+page's HTML, the window's picture two frames on, a card or a chart painted - and written when the dialog answers, which
+is taken on the frame's thread at the next frame (`CWikiExport.TakeAnswers`; the system may answer on another): the
+bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said - a card is then
+not put on the clipboard either, its copy following its save. Where the system has no such dialog
+(`DisplayServer.Feature.NativeDialogFile` missing), or it cannot be shown, the file goes straight to `openhoi_wiki/`
+under the name offered, as before the dialog; the bar says "Saved <path>" either way. The video's own dialog hides its
+File box where the save dialog asks, and its Save (then "Save…") checks the plan, then asks; a film is still never
+written over a file already there (" (2)"), whatever the save dialog confirmed, and PNG pictures, which go to a folder,
+are still named in the box. Not looked at in the client on 5 December 2026: built and tested headless only.
+
+Without the dialog, or where it offers them, files go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
 `Screenshots/` there (`screenshots.md`) - named after the page's title, the game's day the page was made on (the tab's,
 not today's, where its page has stood since an earlier day) and its address, `Germany 1940-01-01 country-GER.html`,
 what a file name may not hold (`<>:"/\|?*`) made `_`, the title a hundred letters at most; one page saved again the
@@ -2329,6 +2350,41 @@ same day is written over, and two of one title - the province Berlin and the com
 (`CWikiHtml.FileStem`; until 2 December 2026 the title and the date alone, the second written over the first). The bar's message says the whole path saved to, or why it was not (`WIKI_SAVED`, `WIKI_SAVE_FAILED`),
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds both savings and the window's place (`Frame`, `DrawItems`), the menu being the window's; the window gives
 it the page shown and its pictures.
+
+**URL commands** (2026-12-05). Every saving a menu offers can be asked for by an address, `wiki://export/<command>?<parameters>`,
+typed into the address box (Enter or Go) or followed as a link on a page - so that a developer can ask a player to paste
+one line and send the file back. Exactly the menus' savings, nothing more, and each asks where with the save dialog
+above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. The registry, the reading and
+what a command names on a page are in the interface library (`CWikiCommands`, `CWikiCommandParts`, tested in
+`WikiCommandsTests`); the window runs them (`CWikiWindowCommands`). The parameters are a query's, escaped or not; the page
+is written as the Wiki writes addresses, with or without `wiki://`, a past revision after `@` (`page=country/GER@1940-05-10`):
+
+| command | parameters | saves |
+| --- | --- | --- |
+| `page` | `page`, `as=html` (default) or `png` | the page as a web page; a picture of the window showing it |
+| `table` | `page`, `n` or `caption`, `sort`, `desc=0/1` | a table as CSV: the n-th table (from 1, in the page's order: sections, statistics, trivia, foot, a fold's inside where it stands; a gallery is none), or the one of that caption as its file is named ("Battles (2)"); sorted by column `sort` (from 1) as a click on its heading sorts it - `desc=1` down, `0` up, left out the way a first click goes - and that sort shown |
+| `chart` | `page`, `n` | the n-th chart that can be drawn, as "as PNG" |
+| `map` | `page`, `n`, `step` | the n-th map of the body (an infobox's is not one): a strip's frame `step` (the first where left out), a slider's or a switch's step `step` (the one shown where left out), as "as PNG" |
+| `card` | `page`, `style=card` (default), `nopictures` or `squares` | the card; one without pictures; a war's squares, copied to the clipboard as the menu copies them (nothing is saved) |
+| `video` | `page` (optional), `region=page/europe/east/mediterranean/asia/pacific/world`, `from`, `to` (`1939-09-01`), `speed` (1-60), `format=webm/mp4` | a map video, its dialog opened for the page as the menu opens it, what is given set in it, the rest its defaults, then saved as its Save saves |
+
+Examples: `wiki://export/page?page=country/GER&as=html`, `wiki://export/table?page=country/GER&n=3&sort=2&desc=1`,
+`wiki://export/map?page=war/5&n=1&step=3`, `wiki://export/video?region=europe&from=1939-09-01&to=1940-06-25&format=webm`.
+An address is a command when it begins `wiki://export/` (or `export/`): `CWikiAddress.Parse` gives it the kind `Export`,
+its id everything after, read before a day is split off. **A command is no page**: the address box shows the page
+again, no tab's history keeps it, a Ctrl-click runs it rather than opening a tab, and its link's preview says what it
+does. Its page is opened in the tab as a link to it would open it, where it is not the page shown; once that page is made
+and has been drawn twice, the window shown and no hours running, the command runs through the menus' own code. A
+table, chart or map is found by its place in the page's model, the folds it stands in opened as find opens them, a
+slider stepped to the step asked, and taken as it is drawn, as a right click would take it - its sort kept as a click
+keeps it; a map's picture then waits for a paused game as the menu's does. **What is wrong is said on the bar, with the
+right choices**: an unknown command lists the commands, an unknown parameter the command's, a bad choice the choices, a
+number that is none, a day that is none, a missing `page=`, both or neither of `n` and `caption`; and, once the page is
+made, "This page has no table 4. Its tables: 1 War, 2 Losses, 3 1941." (charts and maps likewise), a column the table
+lacks with its columns, a step past a map's steps, a card on a page with no infobox, squares off a war's page. A page
+that is not there says so as the tab would. A command whose page is not shown within thirty seconds, or whose part is
+not drawn within ten, is given up and said. Words are `WIKI_CMD_...` keys; each command's and parameter's meaning is
+its `WIKI_CMD_<COMMAND>` and `WIKI_CMD_<COMMAND>_<PARAMETER>`. Not looked at in the client on 5 December 2026.
 
 **A table as CSV** (2026-12-05). A right click anywhere on a table - on a link in it too, which has no right click of its
 own - opens a menu of *Share* ▸ *as CSV* (`CWikiWindow.DrawTableMenu`), which writes the table as the window shows it
@@ -2384,7 +2440,8 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
     it, as one without pictures is.
   - *It reads nothing of the game*: the page's model and the pictures the window draws, so it may be made while hours
     run, as a saved web page may.
-  - *Where it goes*: always saved as a PNG beside the pages saved, named as the page is with " card" after
+  - *Where it goes*: saved as a PNG where the save dialog says (above; beside the pages saved without one), offered
+    the page's name with " card" after
     (`Germany 1940-01-01 country-GER card.png`), " card (no pictures)" for one without pictures, so the two do not
     write over each other (a card made again the same day is written over); and put on the
     clipboard where the game can. **Godot 4.7 cannot put a picture on the clipboard on any system** - `DisplayServer`
