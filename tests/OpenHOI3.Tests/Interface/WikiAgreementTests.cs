@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
@@ -284,6 +285,62 @@ public class WikiAgreementTests
 			CWikiPage war = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
 			CWikiTable all = war.Sections.Single(s => s.Heading == "Encirclements").Blocks.Single(b => b.Table is not null).Table!;
 			Assert.Contains(all.Rows, row => row.Cells[0].Single().Link!.Value.Id == "5");
+		}
+		finally
+		{
+			if (System.IO.Directory.Exists(root))
+			{
+				System.IO.Directory.Delete(root, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void A_pockets_maps_draw_the_trapped_found_in_its_land_and_say_where_the_record_counted_otherwise()
+	{
+		string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3-wikiagree-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			(CGameState state, CWiki wiki) = Game();
+			CPlaythrough record = state.Playthrough;
+			int pol = record.Texts.Of("POL"), ger = record.Texts.Of("GER");
+			void Row(string table, long hour, params int[] figures) => record.TableNamed(table)!.Add(hour, figures);
+			// Two Polish divisions at Lodz, 9,000 and 6,000 men on 1 October; a pocket there on 3 October that the record
+			// counted three divisions in. Both march out to Warszawa on 10 October, and its last land, on 12 October, is
+			// counted one division that is not there.
+			foreach (int unit in new[] { 20, 21 })
+			{
+				Row("unit_created", At(8, 1), unit, pol, (int)EUnitKind.Division, 3, record.Texts.Of("infantry_brigade"), record.Texts.Of($"Division {unit}"), 0);
+			}
+			Row("unit_month", At(10, 1), 20, pol, 90_000, 3, 8);
+			Row("unit_month", At(10, 1), 21, pol, 60_000, 3, 8);
+			Row("pocket_started", At(10, 3), 7, pol, ger, 1, 3, 1, 3, 20_000, 0, (int)At(10, 3));
+			Row("pocket_province", At(10, 3), 7, CPlaythroughPockets.StageFormed, 3, (int)At(10, 3), 3);
+			Row("unit_moved", At(10, 10), 20, 2);
+			Row("unit_moved", At(10, 10), 21, 2);
+			Row("pocket_province", At(10, 12), 7, CPlaythroughPockets.StageLast, 3, (int)At(10, 12), 1);
+			Row("pocket_ended", At(10, 13), 7, (int)EPocketEnd.Destroyed, 1, 1, 12_000);
+			wiki.Map = Map(root);
+
+			CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Pocket, "7"))!;
+			CWikiMapScene scene = page.Sections.Single(s => s.Heading == "Map").Blocks.Single().MapStrip!.Scene!;
+			Assert.Equal(2, scene.Moments.Count);
+			List<CWikiMapMarker> Counters(int moment) => scene.Moments[moment].Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items).ToList();
+
+			// As it formed: the two found, a stack with its men, beside the German and Hungarian divisions in Berlin - and no
+			// figure over it.
+			Assert.Equal("As it formed, 3 Oct 1939: three divisions, 20,000 men. Counters: the two trapped divisions found in its land at that hour"
+				+ " (the record counted 3) and the divisions of Germany's side beside it on 3 Oct 1939, each stack's men as of the month's turn before, 1 Oct 1939",
+				scene.Moments[0].Caption);
+			Assert.Equal(new[] { ("10", ""), ("13", "11,000"), ("20", ""), ("21", "15,000") }, Counters(0).Select(m => (m.Link!.Value.Id, m.Label)).ToArray());
+			Assert.All(scene.Moments, m => Assert.Empty(m.Layers.OfType<CWikiMapItems<CWikiMapLabel>>()));
+
+			// Its last land: none of the trapped there, none drawn.
+			Assert.Equal("Its last land, 12 Oct 1939: one division, 12,000 men. Counters: the divisions of Germany's side beside it on 12 Oct 1939, each stack's men"
+				+ " as of the month's turn before, 1 Oct 1939. The trapped are not drawn: none were found in its land at that hour, not the 1 the record counted",
+				scene.Moments[1].Caption);
+			Assert.Equal(new[] { "10", "13" }, Counters(1).Select(m => m.Link!.Value.Id).ToArray());
+			Assert.Contains(scene.Legend, entry => entry.Label == "Poland's side");
 		}
 		finally
 		{

@@ -3007,11 +3007,15 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   `CWikiPocketMap.Overlays`), each stage:
   - **the trapped divisions**, as counters where each stood at the stage's hour (`CWikiMapMen.StandingIn`, below): every
     division in its land then whose owner held some of that land - the record's own rule for what it counts, a rising's
-    aside - in the trapped country's colour, a stack a province. **Drawn only where they are as many as the record
-    counted for the stage** (`pocket_province.divisions`): the record counts a division making its way out of the
-    enemy's land at the next province of its move, which no table keeps, and a count that differs is no picture of the
-    stage. On the vanilla 1942 save 25 of 30 stages agree. Where they are not drawn the caption says so: "The trapped
-    are not drawn: 135 divisions were found in its land at that hour, not the 137 the record counted.";
+    aside - in the trapped country's colour, a stack a province, drawn and labelled as the encircler's are. **Every one
+    found is drawn, and none that was not** (5 December 2026): the record's count for the stage
+    (`pocket_province.divisions`) may differ - it counts a division making its way out of the enemy's land at the next
+    province of its move, which no table keeps - and the caption then says both: "Counters: the 76 trapped divisions
+    found in its land at that hour (the record counted 94) and the divisions of Germany's side beside it…"
+    (`WIKI_POCKET_MAP_TRAPPED_FOUND`, BlackICE's 1952 game, pocket 30); none found, "The trapped are not drawn: none were
+    found in its land at that hour, not the 3 the record counted". Until 5 December 2026 a count that differed drew none
+    of them, and a large figure of the trapped men stood over the pocket; the men are now the caption's alone. The legend
+    keys the trapped side wherever its divisions are drawn;
   - **the enemy's divisions beside it**: those of the encircler's side standing then in the land provinces that touch its
     land and are in view - their places exact, as every unit's is;
   - **a stack's colour**: its owner's only where one country owns all of it, else its side's role shade; and every
@@ -3020,18 +3024,17 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
     Until 4 December 2026 every stack of the encircler's side took the encircler's colour;
   - **each stack's words** its men at the last month's turn by the stage's hour, where `unit_month` counted every unit
     of it that day, as a battle's;
-  - **its men, large, over it**: as it formed, the record's own count (`pocket_started.men`); at its last, the record's
+  - **its men, in the caption**: as it formed, the record's own count (`pocket_started.men`); at its last, the record's
     count at the look its last land is of (`pocket_ended.men`, only where that look's divisions are the stage's; for one
     still holding, the pocket as it is followed now); at its largest, which no table counts, the sum of the trapped
-    divisions drawn at the last month's turn, where every one was counted then - else none. The figure's capitals a
-    thirteenth of the view's height, white edged dark as a video's, just north of its land's box where the view has room
-    (else south, else on it), moved to the nearest place clear of the counters' stacks (`CWikiPocketMap.Label`);
+    divisions found at the last month's turn, where they are as many as the record counted and every one was counted
+    then - else none;
   - **the caption** says each: "As it formed, 28 Oct 1941: four divisions, 30,162 men. Counters: the divisions in it and
     the German ones beside it then, each stack's men as of 1 Oct 1941"; at its largest "six divisions (41,000 men on 1
     Nov 1941)". "The German ones" only where every counter beside it is the encircler's own, else "the divisions of
     Italy's side beside it" (`WIKI_POCKET_MAP_COUNTERS_BOTH_SIDE`, `..._AROUND_SIDE`): until 4 December 2026 it said "the
     Italian ones" of pocket 93's stack at Lecce in BlackICE's 1952 game, 9 German divisions and 2 Italian. Where the
-    figure over it is of the stage's hour and the stacks' men of the month's turn before, the caption gives both dates:
+    caption's men are of the stage's hour and the stacks' men of the month's turn before, the caption gives both dates:
     "Counters: the divisions in it and those of Italy's side beside it on 13 Dec 1946, each stack's men as of the
     month's turn before, 1 Dec 1946".
 - **The land, on every page below** (`CWikiMapLand`): each province in view - every province whose box reaches into the
@@ -3225,10 +3228,10 @@ Each figure the built maps state, what it claims and where it comes from - every
 | battle | a counter's province | where its unit stood in the battle's first hour | `unit_created` and `unit_moved` by that hour |
 | battle | which counters | every land unit of the first engagement standing in or beside its province then | `battle_unit` (and a fought engagement's kept losses) |
 | campaign | a side's label | the men of its countries' land units in its battles' provinces drawn and beside them, at the month's turn the caption names | `unit_month` of that day, a tenth, summed by the side each was on that day (`SideAt`) while in the war (`WarSpans`) |
-| encirclement | the figure over it, as it formed | its men as it formed | `pocket_started.men` |
-| encirclement | the figure over it, at its last | its men at the look its last land is of | `pocket_ended.men`, where its `divisions` are the stage's; for one still holding, the pocket followed now |
-| encirclement | the figure over it, at its largest | the men of the trapped divisions drawn, at the month's turn the caption names | `unit_month` of that day, a tenth, summed; none where a division has no row that day, or none is drawn |
-| encirclement | which counters, and where | the trapped divisions in its land at the stage's hour, and the encircler's side's in the land beside it | `unit_created`, `unit_moved`, `unit_owner`, `unit_removed` by that hour; the trapped drawn only as many as `pocket_province.divisions` |
+| encirclement | the caption's men, as it formed | its men as it formed | `pocket_started.men` |
+| encirclement | the caption's men, at its last | its men at the look its last land is of | `pocket_ended.men`, where its `divisions` are the stage's; for one still holding, the pocket followed now |
+| encirclement | the caption's men, at its largest | the men of the trapped divisions found, at the month's turn the caption names | `unit_month` of that day, a tenth, summed; none where a division has no row that day, or those found are not `pocket_province.divisions` |
+| encirclement | which counters, and where | the trapped divisions found in its land at the stage's hour, and the encircler's side's in the land beside it | `unit_created`, `unit_moved`, `unit_owner`, `unit_removed` by that hour; the caption gives `pocket_province.divisions` where it differs |
 | encirclement | a stack's words | the men of its units at the month's turn the caption names | as a battle's |
 | campaign | the shading and the front | who held each province at the moment's hour, and on which side | `province_controller` (`HolderAt`), `war_side` |
 | campaign | the caption's dates | its first engagement's start; the turn of its most men; its last engagement's end, or now | `battle_started`, `battle_ended`, `unit_month`'s hours |
