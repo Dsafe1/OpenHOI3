@@ -395,6 +395,7 @@ public sealed class CWiki
 			EWikiKind.Cabinet => CWikiCabinetPage.Build(r, address.Id),
 			EWikiKind.Topic => CWikiTopics.Build(r, address.Id),
 			EWikiKind.Mod => CWikiModPage.Build(r, address.Id, LaidMods),
+			EWikiKind.Special when address.Id.Length == 0 => CWikiSpecialPage.Build(r, EngineFacts, LaidMods),
 			EWikiKind.Paper => Paper.CWikiPaperPage.Build(r, address.Id),
 			EWikiKind.Day => CWikiDayPage.Build(r, address.Id),
 			EWikiKind.Story => Stories.CWikiStoryPage.Build(r, address.Id),
@@ -781,6 +782,11 @@ public sealed class CWiki
 		}
 		CWikiCategories categories = Categories(r);
 		Add(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"), w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
+		// The Wiki's page about itself, by its title and by the name an encyclopedia gives its own.
+		foreach (string name in new[] { CWikiSpecialPage.Title(w), w.Text("WIKI_SPECIAL_SEARCH_NAME", "Special:Version") })
+		{
+			Add(CWikiSpecialPage.Address, name, w.Text("WIKI_KIND_SPECIAL", "Special page"), w.Text("WIKI_SEARCH_SPECIAL", "Special pages"), 6);
+		}
 		foreach (string key in CWikiCategories.ListKeys)
 		{
 			Add(new CWikiAddress(EWikiKind.List, key), categories.ListTitle(key)!, w.Text("WIKI_SEARCH_LIST", "List"), w.Text("WIKI_SEARCH_LISTS", "Lists"), 6);
@@ -975,6 +981,9 @@ public sealed class CWiki
 
 	/// <summary>The mods laid over the install, in their order, each with a page of its own (<c>wiki://mod/</c>); none in the base game.</summary>
 	public IReadOnlyList<OpenHOI3.Content.Mods.CMod> LaidMods { get; set; } = Array.Empty<OpenHOI3.Content.Mods.CMod>();
+
+	/// <summary>What the page about the Wiki (<c>wiki://special</c>) says of the software it runs on: whatever made the Wiki tells it; nothing by default.</summary>
+	public CWikiEngineFacts EngineFacts { get; set; } = new();
 
 	/// <summary>
 	/// The window's own generator, which draws the main page's "Did you know" from the stories each time it is made (section

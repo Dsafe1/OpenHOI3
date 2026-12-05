@@ -826,6 +826,11 @@ public partial class CSession : Node
 		_wikiView.VideoDirectories = _directories;
 		// Each mod laid over the install has a page (wiki.md, section 4, A mod's page).
 		_wikiView.SetLaidMods(_directories.Mods);
+		// And its page about itself names the engine, its play checksum and the original's letters as the main menu showed
+		// them, Godot and the Lua interpreter (wiki.md, section 4, About the Wiki).
+		_wikiView.SetEngineFacts(new Interface.Wiki.CWikiEngineFacts(State.EngineVersion, FrontEnd.CFrontEnd.ShownPlayChecksum,
+			FrontEnd.CFrontEndContent.KeptChecksum(_directories), Godot.Engine.GetVersionInfo()["string"].AsString(),
+			Lua.Native.CLuaInterpreter.Description));
 		// The mods' pages and articles, the mod window's settings with them where it is made (wiki.md, section 6).
 		// A page's ask to open the Wiki is taken from the screens' Lua state only where one was made - a page drew and made
 		// it - never making one for the asking (wiki.md, section 6.3).

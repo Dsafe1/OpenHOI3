@@ -41,6 +41,15 @@ public sealed partial class CWikiWindow
 		}
 	}
 
+	/// <summary>"About the Wiki", the last item of the bar's menu: the Wiki's page about itself (<c>wiki://special</c>), opened as a link is.</summary>
+	private void DrawAboutItem()
+	{
+		if (ImGui.Selectable(CWikiSpecialPage.Title(_wiki.Words) + "##about"))
+		{
+			_go = CWikiSpecialPage.Address;
+		}
+	}
+
 	/// <summary>"Random article", chosen in the bar's menu: a random article opened, now or on the first frame the game is free.</summary>
 	private void OpenRandom()
 	{
@@ -134,6 +143,9 @@ public sealed partial class CWikiWindow
 
 	/// <summary>The mods laid over the install, each a page of the Wiki's (<c>wiki://mod/</c>): given when the window is made, after its setup.</summary>
 	public void SetLaidMods(IReadOnlyList<OpenHOI3.Content.Mods.CMod> mods) => _wiki.LaidMods = mods;
+
+	/// <summary>What the page about the Wiki (<c>wiki://special</c>) says of the software it runs on: given when the window is made.</summary>
+	public void SetEngineFacts(CWikiEngineFacts facts) => _wiki.EngineFacts = facts;
 
 	/// <summary>
 	/// The menu a right click on the infobox opens, at the window's level so that it outlives the infobox's child; drawn

@@ -205,7 +205,7 @@ and their index, `wiki://traits`; an event the record saw fire, by its id (`wiki
 records (`wiki://records/1941`) and a country's (`wiki://records/GER`); the battles between two commanders, units or
 countries (`wiki://versus/leader-230-501`, section 4, *The record book*); `wiki://countries`; a year (`wiki://year/1940`); a category by
 its key (`wiki://category/battles-1940`, section 4); a list article by its key (`wiki://list/bloodiest-battles`) and
-their index, `wiki://lists`; a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
+their index, `wiki://lists`; the page about the Wiki, `wiki://special` (section 4, *About the Wiki*); a disambiguation page, `wiki://disambiguation/<name>`; a redirect,
 `wiki://redirect/<kind>-<id>/<former name>` (`wiki://redirect/battle-3174/Battle of Sotkamo`) - the page it leads to, the
 name under its title; and a search's results, `wiki://search/<text>` - the text as typed, spaces and all
 (`wiki://search/battle of berlin`), and one escaped as a link escapes it (`%20`) read the same, as a disambiguation's or a
@@ -1689,6 +1689,21 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   2026-12-04), and the brigades, ships and air groups of its unit types (a type
   is the mod's where the folder holds `units/<type>.txt`) that came into service and that were built. The lists' index
   has a section of the mods; the search finds each.
+- **About the Wiki** (`CWikiSpecialPage`), `wiki://special` (2026-12-05), as an encyclopedia's Special:Version: the last
+  item of the bar's menu, and found by search as "About the Wiki" and "Special:Version". *Version*, a table of what
+  made the Wiki tells it (`CWiki.EngineFacts`, a `CWikiEngineFacts`), a row left out where it was not told: the engine's
+  version as its `engine.txt` names it ("Run from its sources" without one), the play checksum the main menu last
+  showed, Godot's version, the Lua interpreter (`CLuaInterpreter.Description`), the original's own label for the files
+  - its version name and the file checksum's four letters, `HoI3 v4.02 (GSKH)`, which is what its main menu shows: the
+  engine reads no version from an install - and the rules, enhanced and the fixes gone without. *Modifications*, every
+  mod laid over the install front first, the order a file is looked for in them: its name a link to its page, its
+  descriptor, and its folder, archive and `engine` line as written where any mod has one (a `.mod` file has no version
+  key). *Credits*, the Wiki's thanks to the BlackICE team and the BlackICE forum where its problems are reported, a web
+  link (`CWikiRun.Url`): the window draws it as a link with its address on hover and opens it in the system's browser
+  (`OS.ShellOpen`), an `http` or `https` address alone (`CWikiRun.IsWebAddress`); the web page export writes it as an
+  `<a href>`. Every word a `WIKI_SPECIAL_...` key, the forum's address too (`WIKI_SPECIAL_FORUM_URL`). A section is a
+  method of the page's, called in its place from `Build`. The savegame tool gives the page its Lua and, asked for
+  this page, the file checksum; no Godot, no play checksum.
 ### 4.2 A country's newspaper
 
 **Ours**, proposed here on 2026-12-04, to read as a person's writing, not a generated text.
