@@ -55,7 +55,7 @@ public sealed class WikiSpecialPageTests
 		};
 		CWikiPage page = wiki.Page(state, CWikiAddress.Parse("wiki://special")!.Value)!;
 		Assert.Equal("About the Wiki", page.Title);
-		Assert.Equal(new[] { "Version", "Modifications", "Credits" }, page.Sections.Select(s => s.Heading));
+		Assert.Equal(new[] { "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
 
 		CWikiTable version = page.Sections[0].Blocks.Single().Table!;
 		Assert.Equal(new[] { "OpenHOI3", "openhoi3-0.9.1" }, Row(version, 0));
@@ -72,7 +72,18 @@ public sealed class WikiSpecialPageTests
 		Assert.Equal(new[] { "2", "Base Mod", "mod/BaseMod.mod", "mod/BaseMod", "" }, Row(mods, 1));
 		Assert.Equal(new CWikiAddress(EWikiKind.Mod, "BlackICE GitHub"), mods.Rows[0].Cells[1].Single().Link);
 
-		List<CWikiRun> thanks = page.Sections[2].Blocks.Single().Paragraph!;
+		// Every URL command under its name, its parameters in a table, and its example a link that runs it.
+		CWikiSection commands = page.Sections[2];
+		Assert.Equal(CWikiCommands.All.Select(c => c.Name), commands.Blocks.Where(b => b.Subheading is not null).Select(b => b.Subheading));
+		Assert.Equal(CWikiCommands.All.Count, commands.Blocks.Count(b => b.Table is not null));
+		Assert.Equal(new[] { "page (needed)", "n", "caption", "sort", "desc" },
+			commands.Blocks.First(b => b.Table is not null && b.Table.Rows.Count == 5).Table!.Rows.Select(row => Says(row.Cells[0])));
+		Assert.Contains(commands.Blocks, b => b.Paragraph is { } p && Says(p) == "Written wiki://export/chart?page=…&n=…");
+		CWikiAddress[] examples = commands.Blocks.Where(b => b.Paragraph is not null).SelectMany(b => b.Paragraph!)
+			.Where(run => run.Link is { Kind: EWikiKind.Export }).Select(run => run.Link!.Value).ToArray();
+		Assert.Equal(CWikiCommands.All.Select(c => c.Example), examples.Select(a => a.ToString()));
+
+		List<CWikiRun> thanks = page.Sections[3].Blocks.Single().Paragraph!;
 		Assert.Equal("The Wiki was built with and for BlackICE: thanks to the BlackICE team for their mod and their help. "
 			+ "Problems with the Wiki can be reported on the BlackICE forum.", Says(thanks));
 		CWikiRun forum = thanks.Single(r => r.Url is not null);
