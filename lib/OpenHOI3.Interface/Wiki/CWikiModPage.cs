@@ -277,7 +277,8 @@ public static class CWikiModPage
 				continue;
 			}
 			string title = w.Game(key + "_title");
-			table.Rows.Add((new List<List<CWikiRun>> { Plain(title), Plain(CWikiWords.Figure(count)) }, false));
+			// A link where it has a page of its own.
+			table.Rows.Add((new List<List<CWikiRun>> { CWikiDecisionPage.Link(r, key), Plain(CWikiWords.Figure(count)) }, false));
 			table.Keys.Add(new IComparable[] { title, count });
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_MOD_DECISIONS", "Its decisions in this playthrough"));

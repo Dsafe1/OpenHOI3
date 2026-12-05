@@ -174,7 +174,7 @@ public class WikiCountryTests
 		Assert.DoesNotContain(page.Statistics, s => s.Heading == "Casualties by war");
 		// Sections in the encyclopedia's order, research among them; no foreign relations, the record keeping pacts from its start
 		// and Germany holding none - not "Not recorded".
-		Assert.Equal(new[] { "Government", "Wars", "History", "Research" }, page.Sections.Select(s => s.Heading));
+		Assert.Equal(new[] { "Government", "Wars", "History", "Decisions", "Research" }, page.Sections.Select(s => s.Heading));
 	}
 
 	[Fact]

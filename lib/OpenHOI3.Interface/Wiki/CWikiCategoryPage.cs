@@ -108,6 +108,8 @@ public static class CWikiCategoryPage
 			(EWikiKind.Ship, _) => new[] { (w.Text("WIKI_COL_SHIP", "Ship"), false), (country, false), (w.Text("WIKI_COL_TYPE", "Type"), false), (w.Text("WIKI_COL_FATE", "Fate"), false) },
 			(EWikiKind.Event, _) => new[] { (w.Text("WIKI_COL_EVENT", "Event"), false), (w.Text("WIKI_COL_FIRST_FIRED", "First fired"), false), (country, false),
 				(w.Text("WIKI_COL_FIRED", "Fired"), true) }.Take(slim ? 2 : 4),
+			(EWikiKind.Decision, _) => new[] { (w.Text("WIKI_COL_DECISION", "Decision"), false), (w.Text("WIKI_COL_FIRST_TAKEN", "First taken"), false), (country, false),
+				(w.Text("WIKI_COL_TIMES", "Times"), true) }.Take(slim ? 2 : 4),
 			_ => new[] { (w.Text("WIKI_COL_ENCIRCLEMENT", "Encirclement"), false), (w.Text("WIKI_COL_FORMED", "Formed"), false),
 				(w.Text("WIKI_COL_TRAPPED", "Trapped"), false), (w.Text("WIKI_COL_MEN", "Men"), true) }.Take(slim ? 3 : 4),
 		};
@@ -222,6 +224,22 @@ public static class CWikiCategoryPage
 					keys.Add(countries.Count == 1 ? r.Country(countries[0]) : countries.Count.ToString("D4", CultureInfo.InvariantCulture));
 					cells.Add(Count(firings.Count));
 					keys.Add(firings.Count);
+				}
+				return (cells, keys);
+			}
+			case EWikiKind.Decision when r.DecisionTakings().TryGetValue(member.Id, out var takings):
+			{
+				// One country by its flag; several counted.
+				List<string> countries = CWikiDecisionPage.Countries(takings);
+				var cells = new List<List<CWikiRun>> { CWikiDecisionPage.Link(r, member.Id), Plain(w.ShortDate(takings[0].Hour)) };
+				var keys = new List<IComparable> { CWikiDecisionPage.Name(r, member.Id), takings[0].Hour };
+				if (!slim)
+				{
+					cells.Add(countries.Count == 1 ? CWikiWarPage.FlagCell(r, countries[0]) : countries.Count == 0 ? Dash()
+						: Plain(w.Counted(countries.Count, "WIKI_N_COUNTRIES", "country", "countries")));
+					keys.Add(countries.Count == 1 ? r.Country(countries[0]) : countries.Count.ToString("D4", CultureInfo.InvariantCulture));
+					cells.Add(Count(takings.Count));
+					keys.Add(takings.Count);
 				}
 				return (cells, keys);
 			}

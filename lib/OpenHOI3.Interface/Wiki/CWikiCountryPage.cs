@@ -431,6 +431,10 @@ public static class CWikiCountryPage
 		{
 			page.Sections.Add(history);
 		}
+		if (CWikiDecisionPage.CountrySection(r, tag) is { } decisionsTaken)
+		{
+			page.Sections.Add(decisionsTaken);
+		}
 		// Its land on maps: today's in the infobox, at its largest after its history (wiki.md, section 5a).
 		Maps.CWikiCountryMap.AddTo(r, page, tag);
 		if (Research(r, tag, code, subject) is { } research)
@@ -618,7 +622,7 @@ public static class CWikiCountryPage
 		}
 		Once(fired, e => e.Hour, e => e.Id, Event, e => e.Choice is null ? new List<CWikiRun> { new(e.Title, CWikiEventPage.Address(e.Id)) }
 			: new List<CWikiRun> { new(e.Title, CWikiEventPage.Address(e.Id)), new(" — " + e.Choice, Muted: true) }, _ => null);
-		Once(taken, d => d.Hour, d => d.Key, Decision, d => Plain(w.Text("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", d.Title))), _ => null);
+		Once(taken, d => d.Hour, d => d.Key, Decision, d => w.Runs("WIKI_DECISION_TAKEN", "Decision: $D$", ("D", CWikiDecisionPage.Link(r, d.Key))), _ => null);
 
 		// The laws of a day, one entry: "Adopted Heavy Industry Emphasis (Industrial Policy Laws), Total Economic Mobilisation (Economic Laws)".
 		// Only its own: none the game made before its forming or after its annexation, nor what it was formed with.

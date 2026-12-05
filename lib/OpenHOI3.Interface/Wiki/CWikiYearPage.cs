@@ -283,7 +283,7 @@ public static class CWikiYearPage
 
 		// Its categories: the year's battles, wars, annexations, losses - those with a member.
 		var see = new CWikiList();
-		foreach (string key in new[] { "battles-", "wars-", "annexed-", "lost-", "sunk-", "left-", "events-" }.Select(k => k + label))
+		foreach (string key in new[] { "battles-", "wars-", "annexed-", "lost-", "sunk-", "left-", "events-", "decisions-" }.Select(k => k + label))
 		{
 			if (categories.Members(key).Count > 0)
 			{

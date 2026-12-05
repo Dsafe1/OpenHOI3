@@ -125,6 +125,14 @@ public static class CWikiDisambiguationPage
 					? w.Text("WIKI_DESCRIBE_EVENT_OF", "an event of $C$, $YEAR$", ("C", CWikiWarPage.NameText(r, countries[0])), ("YEAR", year))
 					: w.Text("WIKI_DESCRIBE_EVENT", "an event first fired in $YEAR$", ("YEAR", year));
 			}
+			case EWikiKind.Decision when r.DecisionTakings().TryGetValue(address.Id, out var takings):
+			{
+				List<string> countries = CWikiDecisionPage.Countries(takings);
+				string year = CWikiRecord.DateOf(takings[0].Hour).Year.ToString(CultureInfo.InvariantCulture);
+				return countries.Count == 1
+					? w.Text("WIKI_DESCRIBE_DECISION_OF", "a decision of $C$, $YEAR$", ("C", CWikiWarPage.NameText(r, countries[0])), ("YEAR", year))
+					: w.Text("WIKI_DESCRIBE_DECISION", "a decision first taken in $YEAR$", ("YEAR", year));
+			}
 			case EWikiKind.Minister:
 			{
 				string tag = address.Id.Split('-')[0];

@@ -193,6 +193,18 @@ public static class CWikiDayPage
 				: w.Runs("WIKI_DAY_EVENT_FOR", "The event $E$ fired for $C$.", ("E", named), ("C", List(w, who)))));
 		}
 
+		// Decisions taken, with pages of their own; the countries that took one that day one entry.
+		CPlaythroughTable decisions = r.T("decision");
+		foreach (var group in Rows(decisions).GroupBy(row => r.Text(decisions[row, CWikiRecord.C(decisions, "decision")]))
+			.Where(g => CWikiDecisionPage.HasPage(r, g.Key)))
+		{
+			var who = group.Select(row => r.Text(decisions[row, CWikiRecord.C(decisions, "country")])).Where(t => t.Length > 0).Distinct().Select(t => Prose(r, t)).ToList();
+			List<CWikiRun> named = Join(Plain("“"), CWikiDecisionPage.Link(r, group.Key), Plain("”"));
+			entries.Add((decisions.Hours[group.First()], who.Count == 0
+				? w.Runs("WIKI_DAY_DECISION", "The decision $D$ was taken.", ("D", named))
+				: Capitalised(w.Runs("WIKI_DAY_DECISION_BY", "$C$ took the decision $D$.", ("C", List(w, who)), ("D", named)))));
+		}
+
 		// Commanders who entered or left service; promotions are the year's page's.
 		CPlaythroughTable rank = r.T("leader_rank"), left = r.T("leader_left");
 		var entered = Rows(rank).Where(row => rank[row, CWikiRecord.C(rank, "from")] == 0 && !r.AtStart(rank.Hours[row])).ToList();
