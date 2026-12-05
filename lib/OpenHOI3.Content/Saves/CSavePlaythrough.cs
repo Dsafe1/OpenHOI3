@@ -66,6 +66,13 @@ public static class CSavePlaythrough
 	/// </summary>
 	private const string OpenShipsHitKey = "open_ships_hit";
 
+	/// <summary>
+	/// Each battle being fought's countries by side as the record keeps them (2026-12-05): battle, side, country. The
+	/// original's save keeps none, a load making them again from the units on each side; a save without this key has its
+	/// battles' countries so.
+	/// </summary>
+	private const string OpenBattleCountriesKey = "open_battle_countries";
+
 	/// <summary>Each commander whose country changed since the last day's turn, and the one he had then (2026-12-04).</summary>
 	private const string OpenLeaderCountriesKey = "open_leader_countries";
 
@@ -145,6 +152,12 @@ public static class CSavePlaythrough
 					{ Whole(u.Unit), Quote(u.Owner), Whole(u.Side), Whole(u.Lost) })));
 			}
 			writer.End();
+		}
+		// And each one's countries by side: battle, side, country.
+		var battleCountries = playthrough.OpenBattleCountries();
+		if (battleCountries.Count > 0)
+		{
+			writer.Words(OpenBattleCountriesKey, battleCountries.SelectMany(c => new[] { Whole(c.Battle), Whole(c.Side), Quote(c.Country) }));
 		}
 		// Each battle of another kind than land being fought: each unit's damage dealt and taken so far, and its bombs'.
 		var (dealt, bombing) = playthrough.OpenDealt();
@@ -427,6 +440,7 @@ public static class CSavePlaythrough
 		var leaderCountries = new List<(int, string)>();
 		var battleLosses = new List<(int, int, IReadOnlyList<(int, string, int, long)>)>();
 		var shipsHit = new List<(int, int, int)>();
+		var battleCountries = new List<(int, int, string)>();
 		bool landDealt = false;
 		var legacyLand = new List<int>();
 		var partial = new List<int>();
@@ -615,6 +629,21 @@ public static class CSavePlaythrough
 						}
 					}
 					break;
+				case OpenBattleCountriesKey when child.IsBlock:
+					List<string> cw = child.Children.Select(entry => entry.Value ?? "").ToList();
+					for (int i = 0; i + 2 < cw.Count; i += 3)
+					{
+						if (int.TryParse(cw[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int battle)
+							&& int.TryParse(cw[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int side) && side is 1 or 2)
+						{
+							battleCountries.Add((battle, side, cw[i + 2]));
+						}
+						else
+						{
+							report.Unread(Key, $"{OpenBattleCountriesKey}, a country");
+						}
+					}
+					break;
 				case OpenShipsHitKey when child.IsBlock:
 					List<long> s = Numbers(child);
 					for (int i = 0; i + 2 < s.Count; i += 3)
@@ -697,6 +726,7 @@ public static class CSavePlaythrough
 		playthrough.ReopenDay(leaders, facts);
 		playthrough.ReopenLeaderCountries(leaderCountries);
 		playthrough.ReopenBattleLosses(battleLosses);
+		playthrough.ReopenBattleCountries(battleCountries);
 		playthrough.ReopenDealt(dealt, bombed);
 		playthrough.ReopenShipsHit(shipsHit);
 		playthrough.ReopenedLandDealt = landDealt;

@@ -187,8 +187,11 @@ public class PlaythroughTests
 	private static readonly CCountryTag Ita = new("ITA");
 	private static readonly CCountryTag Eng = new("ENG");
 
-	/// <summary>Germany and Italy at war with England, a sea between them, and a naval battle on it: two German and Italian fleets against an English one.</summary>
-	private static (CGameState State, CCombat Battle, CUnit German, CUnit Italian, CUnit English) SeaBattle()
+	/// <summary>
+	/// Germany and Italy at war with England, a sea between them, and a naval battle on it: two German and Italian fleets
+	/// against an English one - the Italian fleet not in it where <paramref name="italianFighting"/> is not.
+	/// </summary>
+	private static (CGameState State, CCombat Battle, CUnit German, CUnit Italian, CUnit English) SeaBattle(bool italianFighting = true)
 	{
 		var state = new CGameState(new CDate(1940, 6, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mediterranean", isSea: true) },
@@ -217,7 +220,10 @@ public class PlaythroughTests
 		state.Playthrough.Start(state);
 		var battle = new CCombat(1, ECombatKind.Naval);
 		battle.Attacker.Add(german);
-		battle.Attacker.Add(italian);
+		if (italianFighting)
+		{
+			battle.Attacker.Add(italian);
+		}
 		battle.Defender.Add(english);
 		state.Combats.Add(battle);
 		return (state, battle, german, italian, english);
@@ -309,6 +315,41 @@ public class PlaythroughTests
 		Assert.Equal(1, units[row, units.ColumnOf("battle")]);
 		CPlaythroughTable ended = loaded.Playthrough.TableNamed("battle_ended")!;
 		Assert.Equal(2, ended[0, ended.ColumnOf("war")]);
+	}
+
+	/// <summary>Each <c>battle_country</c> row: the country and its side.</summary>
+	private static (string Country, int Side)[] BattleCountries(CGameState state)
+	{
+		CPlaythroughTable table = state.Playthrough.TableNamed("battle_country")!;
+		return Enumerable.Range(0, table.Count)
+			.Select(row => (state.Playthrough.Texts.Text(table[row, table.ColumnOf("country")]), table[row, table.ColumnOf("side")])).ToArray();
+	}
+
+	[Fact]
+	public void A_country_whose_units_all_left_a_battle_before_a_save_is_still_its_sides_at_its_end_after_a_load()
+	{
+		// Played through: the Italian fleet leaves, the game is saved, and the battle ends.
+		(CGameState straight, CCombat battle, _, CUnit italian, _) = SeaBattle();
+		Hour(straight);
+		battle.Attacker.Remove(straight, italian);
+		Hour(straight);
+		var writer = new CSaveTextWriter();
+		CSavePlaythrough.Write(writer, straight);
+		var openStraight = straight.Playthrough.OpenBattles(straight).Single().Countries;
+		straight.Playthrough.BattleEnded(straight, battle);
+
+		// The same game loaded: the original's save keeps no side's countries, so the battle has them again from the units
+		// still in it - Italy's are gone.
+		(CGameState loaded, CCombat same, _, _, _) = SeaBattle(italianFighting: false);
+		loaded.Playthrough.Clear();
+		CSavePlaythrough.Read(loaded, ClausewitzParser.Parse(writer.Text).Children.Single(node => node.Key == CSavePlaythrough.Key), new CSaveReport());
+		loaded.Playthrough.Start(loaded);
+		Assert.DoesNotContain(Ita, same.Attacker.Countries);
+		Assert.Equal(openStraight, loaded.Playthrough.OpenBattles(loaded).Single().Countries);
+		loaded.Playthrough.BattleEnded(loaded, same);
+
+		Assert.Equal(new[] { ("GER", 1), ("ITA", 1), ("ENG", 2) }, BattleCountries(straight));
+		Assert.Equal(BattleCountries(straight), BattleCountries(loaded));
 	}
 
 	[Fact]
