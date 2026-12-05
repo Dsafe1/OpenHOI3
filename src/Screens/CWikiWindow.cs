@@ -597,7 +597,6 @@ public sealed partial class CWikiWindow : Node
 	private void DrawModPage(CWikiPage page, CModPage modPage)
 	{
 		float width = ImGui.GetContentRegionAvail().X - 12;
-		Coloured(Muted, page.Kind);
 		Title(page);
 		ImGui.PushStyleColor(ImGuiCol.Text, Muted);
 		DrawRuns(page.From, width);
@@ -707,9 +706,7 @@ public sealed partial class CWikiWindow : Node
 		}
 		float width = BodyWidth();
 
-		// A page of the player's notes says so in the mark's colour over its title - amber in the Classic look - the Wiki's
-		// in grey (section 8).
-		Coloured(page.Address.Kind is EWikiKind.Note or EWikiKind.Talk ? MarkInk : Muted, page.Kind);
+		// No word of the page's kind over its title: the tab row and the title say what the page is.
 		if (page.Flag is { } titleFlag && Flag(titleFlag, 36 * Em, 25 * Em))
 		{
 			ImGui.SameLine();
