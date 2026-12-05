@@ -26,6 +26,7 @@ below. The licence texts are beside the files and must stay there.
 | `EBGaramond-Variable.ttf` | EB Garamond 1.003, every weight in one file | Garamond, Adobe Garamond Pro | `OFL-EBGaramond.txt` |
 | `Anton-Regular.ttf` | Anton 2.116 | Impact | `OFL-Anton.txt` |
 | `BreitkopfFraktur.ttf` - **downloaded, not in the repository**: below | Breitkopf Fraktur 2.10, by Dieter Steffmann (Typographer Mediengestaltung) | Olde English (`old_english`, `axis_country`: the Axis names on the map) | `FFC-BreitkopfFraktur.txt` |
+| `NotoSansSC-Variable.ttf` | Noto Sans SC, every weight in one file, by Adobe and Google; 17 MB, with every character of GBK but one sign (U+2252) | every Chinese typeface a translation names - SimSun (`宋体`), NSimSun, KaiTi, LiSu, YouYuan, SimHei, FangSong, Microsoft YaHei - and, in a game whose text is Chinese, what every other typeface falls back on for a Chinese character | `OFL-NotoSansSC.txt` |
 
 ## Breitkopf Fraktur: download it yourself
 
@@ -51,6 +52,12 @@ Where they came from, unmodified:
 - Fira Sans, Barlow Condensed, EB Garamond and Anton, on 2026-10-08: the `ofl/` folder of
   `github.com/google/fonts`. `EBGaramond-Variable.ttf` is that repository's
   `EBGaramond[wght].ttf` under a name without brackets; the file itself is unchanged.
+- Noto Sans SC, on 2026-12-05: `ofl/notosanssc/NotoSansSC[wght].ttf` of `github.com/google/fonts`,
+  under a name without its brackets as EB Garamond's is, the file itself unchanged (17,772,300
+  bytes); `OFL-NotoSansSC.txt` is that folder's `OFL.txt`. Only a game whose interface files declare
+  the character set GB2312 asks for it (`docs/mechanics/interface.md`, section 6). It was
+  downloaded by each builder for its size for a day, and is in the repository by the user's
+  word of that day.
 - Breitkopf Fraktur, on 2026-11-12: `www.1001fonts.com/download/breitkopf-fraktur.zip`, the
   font and the licence beside it as they are in the zip, the licence under a new name.
 - Code Red October, on 2026-11-12: `www.fontspace.com/code-red-october-font-f41581`, whose
