@@ -61,7 +61,7 @@ public static class CWikiBattlePage
 		{
 			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
 			{
-				Add(engagement, r.Camp(engagement, units[row, CWikiRecord.C(units, "side")]), units[row, CWikiRecord.C(units, "unit")],
+				Add(engagement, r.UnitCamp(units, row), units[row, CWikiRecord.C(units, "unit")],
 					r.Text(units[row, CWikiRecord.C(units, "owner")]), units[row, CWikiRecord.C(units, "strength_lost")]);
 			}
 			foreach ((int unit, string owner, int side, long lost) in r.OpenLosses(engagement))

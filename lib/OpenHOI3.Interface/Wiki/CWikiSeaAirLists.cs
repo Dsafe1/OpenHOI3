@@ -328,7 +328,7 @@ public static class CWikiSeaAirLists
 				continue;
 			}
 			ECombatKind kind = r.Eng(n).Kind;
-			int side = units[row, CWikiRecord.C(units, "side")];
+			int side = r.UnitSide(units, row);
 			if (kind == ECombatKind.Air || (side == 2 && kind is ECombatKind.LandBombing or ECombatKind.NavalBombing or ECombatKind.GroundBombing))
 			{
 				shot[unit] = shot.GetValueOrDefault(unit) + units[row, CWikiRecord.C(units, "strength_dealt")];

@@ -165,7 +165,7 @@ public static class CWikiShipPage
 					int row = units.Where(CWikiRecord.C(units, "battle"), n).FirstOrDefault(x => fleetIds.Contains(units[x, CWikiRecord.C(units, "unit")]), -1);
 					if (row >= 0)
 					{
-						camp = r.Camp(n, units[row, CWikiRecord.C(units, "side")]);
+						camp = r.UnitCamp(units, row);
 						break;
 					}
 				}

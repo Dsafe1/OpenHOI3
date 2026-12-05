@@ -435,7 +435,7 @@ public sealed class CWikiFallen
 			{
 				continue;
 			}
-			if (r.Camp(n, units[row, CWikiRecord.C(units, "side")]) != 2)
+			if (r.UnitCamp(units, row) != 2)
 			{
 				return false;
 			}

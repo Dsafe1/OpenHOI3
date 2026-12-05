@@ -52,7 +52,7 @@ public static class CWikiUnitPage
 				continue;
 			}
 			int battle = r.BattleOf(engagement);
-			(int Camp, long First, long Lost, HashSet<int> Engagements) was = byBattle.GetValueOrDefault(battle, (r.Camp(engagement, battles[row, CWikiRecord.C(battles, "side")]), r.Eng(engagement).Start, 0L, new HashSet<int>()));
+			(int Camp, long First, long Lost, HashSet<int> Engagements) was = byBattle.GetValueOrDefault(battle, (r.UnitCamp(battles, row),r.Eng(engagement).Start, 0L, new HashSet<int>()));
 			was.Engagements.Add(engagement);
 			byBattle[battle] = (was.Camp, Math.Min(was.First, r.Eng(engagement).Start), was.Lost + battles[row, CWikiRecord.C(battles, "strength_lost")], was.Engagements);
 		}
@@ -1215,7 +1215,7 @@ public static class CWikiUnitPage
 			return;
 		}
 		CPlaythroughTable units = r.T("battle_unit");
-		int battleColumn = CWikiRecord.C(units, "battle"), unitColumn = CWikiRecord.C(units, "unit"), sideColumn = CWikiRecord.C(units, "side");
+		int battleColumn = CWikiRecord.C(units, "battle"), unitColumn = CWikiRecord.C(units, "unit");
 		int lostColumn = CWikiRecord.C(units, "strength_lost"), dealtColumn = CWikiRecord.C(units, "strength_dealt");
 		var byBattle = new Dictionary<int, (int Camp, HashSet<int> Divisions, long Lost, long Dealt)>();
 		foreach (int row in r.CommandRows(id))
@@ -1228,7 +1228,7 @@ public static class CWikiUnitPage
 			int battle = r.BattleOf(engagement);
 			if (!byBattle.TryGetValue(battle, out var was))
 			{
-				was = (r.Camp(engagement, units[row, sideColumn]), new HashSet<int>(), 0, 0);
+				was = (r.UnitCamp(units, row), new HashSet<int>(), 0, 0);
 			}
 			was.Divisions.Add(units[row, unitColumn]);
 			byBattle[battle] = (was.Camp, was.Divisions, was.Lost + units[row, lostColumn], was.Dealt + units[row, dealtColumn]);
@@ -1507,7 +1507,7 @@ public static class CWikiUnitPage
 		{
 			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), engagement))
 			{
-				if (r.Camp(engagement, units[row, CWikiRecord.C(units, "side")]) == camp)
+				if (r.UnitCamp(units, row) == camp)
 				{
 					continue;
 				}
@@ -1595,12 +1595,12 @@ public static class CWikiUnitPage
 		foreach (int row in units.Where(CWikiRecord.C(units, "unit"), id))
 		{
 			int engagement = units[row, CWikiRecord.C(units, "battle")];
-			if (!r.IsEngagement(engagement) || FightOf(w, r.Eng(engagement).Kind, units[row, CWikiRecord.C(units, "side")]) is not { } fight)
+			if (!r.IsEngagement(engagement) || FightOf(w, r.Eng(engagement).Kind, r.UnitSide(units, row)) is not { } fight)
 			{
 				continue;
 			}
 			ECombatKind battleKind = r.Eng(engagement).Kind;
-			int side = units[row, CWikiRecord.C(units, "side")], battle = r.BattleOf(engagement);
+			int side = r.UnitSide(units, row), battle = r.BattleOf(engagement);
 			long dealt = units[row, CWikiRecord.C(units, "strength_dealt")], lost = units[row, CWikiRecord.C(units, "strength_lost")];
 			if (!fights.TryGetValue(fight, out var was))
 			{

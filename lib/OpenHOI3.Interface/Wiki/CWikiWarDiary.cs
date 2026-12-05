@@ -247,7 +247,7 @@ public static class CWikiWarDiary
 			foreach (int row in units.Where(CWikiRecord.C(units, "unit"), unit, from, to))
 			{
 				int engagement = units[row, CWikiRecord.C(units, "battle")];
-				int side = units[row, CWikiRecord.C(units, "side")];
+				int side = r.UnitSide(units, row);
 				if (!r.IsEngagement(engagement) || side is not (1 or 2))
 				{
 					continue;

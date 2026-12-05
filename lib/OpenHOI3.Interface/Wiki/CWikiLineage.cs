@@ -115,7 +115,7 @@ public static class CWikiLineage
 			int battle = r.BattleOf(engagement);
 			long dealt = units[row, CWikiRecord.C(units, "strength_dealt")];
 			dealt = r.Eng(engagement).Kind == ECombatKind.Land ? CWikiRecord.Dealt(dealt) : dealt;
-			int camp = r.Camp(engagement, units[row, CWikiRecord.C(units, "side")]);
+			int camp = r.UnitCamp(units, row);
 			(int Camp, long Dealt) was = fought.GetValueOrDefault(battle, (camp, 0L));
 			fought[battle] = (was.Camp, was.Dealt + dealt);
 		}

@@ -374,6 +374,53 @@ public sealed class CWikiRecord
 		return _camp.GetValueOrDefault((engagement, side), side);
 	}
 
+	/// <summary>
+	/// The side a <c>battle_unit</c> row's unit fought on: its owner's, where the engagement's countries put the owner on
+	/// one side alone, else the row's own. Every unit's owner is one of its side's countries; a record written before
+	/// 2026-12-05 gave a unit whose fire was settled after it had left the battle a second row on the defending side,
+	/// whichever side it fought on.
+	/// </summary>
+	public int UnitSide(CPlaythroughTable units, int row)
+	{
+		Tuple<CPlaythroughTable, int, int, int> columns = Columns(units);
+		int side = units[row, columns.Item2];
+		Build();
+		if (_countries.GetValueOrDefault(units[row, columns.Item3]) is not { } sides)
+		{
+			return side;
+		}
+		string owner = Text(units[row, columns.Item4]);
+		int found = 0;
+		foreach ((string country, int on) in sides)
+		{
+			if (country == owner && on is 1 or 2)
+			{
+				if (found != 0 && found != on)
+				{
+					return side;
+				}
+				found = on;
+			}
+		}
+		return found != 0 ? found : side;
+	}
+
+	/// <summary>The camp a <c>battle_unit</c> row's unit fought for in its battle: its engagement's camp of <see cref="UnitSide"/>.</summary>
+	public int UnitCamp(CPlaythroughTable units, int row) => Camp(units[row, Columns(units).Item3], UnitSide(units, row));
+
+	/// <summary>The table <see cref="UnitSide"/> last read and its side, battle and owner columns: a page asks it of many rows.</summary>
+	private Tuple<CPlaythroughTable, int, int, int>? _sideColumns;
+
+	private Tuple<CPlaythroughTable, int, int, int> Columns(CPlaythroughTable units)
+	{
+		Tuple<CPlaythroughTable, int, int, int>? kept = _sideColumns;
+		if (kept is null || !ReferenceEquals(kept.Item1, units))
+		{
+			_sideColumns = kept = Tuple.Create(units, C(units, "side"), C(units, "battle"), C(units, "owner"));
+		}
+		return kept;
+	}
+
 	/// <summary>Each battle's camps' countries, kept by <see cref="CampCountries"/>: a war's pages ask for them once an engagement.</summary>
 	private readonly Dictionary<long, string[]> _campCountries = new();
 
@@ -1347,7 +1394,7 @@ public sealed class CWikiRecord
 				}
 			}
 		}
-		int foughtBattle = C(fought, "battle"), foughtSide = C(fought, "side"), foughtUnit = C(fought, "unit");
+		int foughtBattle = C(fought, "battle"), foughtUnit = C(fought, "unit");
 		// Whether he fits a kind, asked again only where the kind changes from the row before: a commander's rows are many.
 		ECombatKind? fitKind = null;
 		bool fit = false;
@@ -1365,7 +1412,7 @@ public sealed class CWikiRecord
 			}
 			if (fit)
 			{
-				Count(engagement, Camp(engagement, fought[row, foughtSide]), fought[row, foughtUnit]);
+				Count(engagement, UnitCamp(fought, row), fought[row, foughtUnit]);
 			}
 		}
 		_leaderBattles[leader] = byBattle;
@@ -1390,7 +1437,7 @@ public sealed class CWikiRecord
 				}
 				foreach (int row in units.Where(C(units, "battle"), engagement))
 				{
-					if (Camp(engagement, units[row, C(units, "side")]) == b.Camp)
+					if (UnitCamp(units, row) == b.Camp)
 					{
 						dealt += units[row, C(units, "strength_dealt")];
 						lost += units[row, C(units, "strength_lost")];

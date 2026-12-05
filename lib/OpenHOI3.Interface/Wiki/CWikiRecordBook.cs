@@ -98,7 +98,7 @@ public sealed class CWikiRecordBook
 		}
 		// Each land engagement's camps' strength dealt and lost, summed once for every commander in it.
 		var sums = new Dictionary<(int Engagement, int Camp), (long Dealt, long Lost)>();
-		int battleColumn = CWikiRecord.C(fought, "battle"), sideColumn = CWikiRecord.C(fought, "side");
+		int battleColumn = CWikiRecord.C(fought, "battle");
 		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
 		for (int row = 0; row < fought.Count; row++)
 		{
@@ -107,7 +107,7 @@ public sealed class CWikiRecordBook
 			{
 				continue;
 			}
-			var key = (engagement, R.Camp(engagement, fought[row, sideColumn]));
+			var key = (engagement, R.UnitCamp(fought, row));
 			(long dealt, long lost) = sums.GetValueOrDefault(key);
 			sums[key] = (dealt + fought[row, dealtColumn], lost + fought[row, lostColumn]);
 		}
@@ -185,7 +185,7 @@ public sealed class CWikiRecordBook
 		CPlaythroughTable fought = R.T("battle_unit");
 		var units = new Dictionary<int, Dictionary<int, CWikiBout>>();
 		var unitsIn = new Dictionary<int, Dictionary<int, int>>();
-		int battleColumn = CWikiRecord.C(fought, "battle"), unitColumn = CWikiRecord.C(fought, "unit"), sideColumn = CWikiRecord.C(fought, "side");
+		int battleColumn = CWikiRecord.C(fought, "battle"), unitColumn = CWikiRecord.C(fought, "unit");
 		int dealtColumn = CWikiRecord.C(fought, "strength_dealt"), lostColumn = CWikiRecord.C(fought, "strength_lost");
 		for (int row = 0; row < fought.Count; row++)
 		{
@@ -202,7 +202,7 @@ public sealed class CWikiRecordBook
 			}
 			if (!mine.TryGetValue(battle, out CWikiBout? bout))
 			{
-				mine[battle] = bout = Bout(battle, R.Camp(engagement, fought[row, sideColumn]));
+				mine[battle] = bout = Bout(battle, R.UnitCamp(fought, row));
 				if (!unitsIn.TryGetValue(battle, out var camps))
 				{
 					unitsIn[battle] = camps = new Dictionary<int, int>();
