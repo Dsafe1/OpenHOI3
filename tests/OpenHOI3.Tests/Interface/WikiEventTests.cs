@@ -294,7 +294,7 @@ public class WikiEventTests
 			Says(Section(page, "The event").Blocks.Single().Paragraph!));
 		Assert.Equal("A player", page.Infobox.Single(row => row.Label == "Answered by").Value!.Single().Text);
 		Assert.Equal("Wien", Says(page.Infobox.Single(row => row.Label == "Location").Value!));
-		Assert.Equal("Gain 450.0 manpower.", Items(Section(page, "Consequences")).Single());
+		Assert.Equal("Germany gains 450.0 manpower.", Items(Section(page, "Consequences")).Single());
 
 		// A province an event renamed since: its name then not known, so not filled.
 		CWikiPage unrest = wiki.Page(state, CWikiEventPage.Address(1103))!;

@@ -58,6 +58,11 @@ public static class CEffectLines
 	public static string Line(CScriptWords words, CEffect effect, CEventScope scope, string group)
 	{
 		CScriptArgument value = effect.Argument;
+		// The Wiki's words, where they are asked for and it has its own for the line.
+		if (effect.Kind != EEffectKind.Keyword && words.Prose is not null && CEffectProse.Line(words, effect, scope, group) is { } prose)
+		{
+			return prose;
+		}
 		switch (effect.Kind)
 		{
 			case EEffectKind.Keyword:
@@ -141,6 +146,10 @@ public static class CEffectLines
 		if (words.AsWritten && Unnamed(effect, scope))
 		{
 			return CEffectScript.Written(effect) + "\n";
+		}
+		if (words.Prose is not null && CEffectProse.Line(words, effect, scope, group) is { } prose)
+		{
+			return prose;
 		}
 		bool told = words.AsWritten;
 		// Told as written, a war's target is the one its block names, where its value names none.
@@ -565,7 +574,7 @@ public static class CEffectLines
 		return value.IsThis ? CConditions.ThisByOwner(state, scope) : value.IsFrom ? scope.FromCountry : CEventScope.Known(value.Tag);
 	}
 
-	private static CCountryTag? FieldCountry(CGameState state, CEffect effect, string key, CEventScope scope)
+	internal static CCountryTag? FieldCountry(CGameState state, CEffect effect, string key, CEventScope scope)
 	{
 		return CEffects.Field(effect, key) is { } named ? AsItStands(state, named, scope) : null;
 	}
@@ -592,7 +601,7 @@ public static class CEffectLines
 		state.Country(holder) is { } a && state.Country(other) is { } b && COfferRules.HasAccess(a, b);
 
 	/// <summary>The province and the country of a core, as the effect takes them.</summary>
-	private static (int Province, CCountryTag? Country) Core(CScriptWords words, CEffect effect, CEventScope scope)
+	internal static (int Province, CCountryTag? Country) Core(CScriptWords words, CEffect effect, CEventScope scope)
 	{
 		CScriptArgument argument = effect.Argument;
 		int province = argument.Province != 0 ? argument.Province : argument.IsFrom ? scope.FromProvince : scope.Province;
