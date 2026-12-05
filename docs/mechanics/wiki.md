@@ -463,13 +463,22 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   holding most industry in a narrow table - country, alliance, IC - a line "Every country · Your country" and one
   "Lists of records · Years: 1936 · 1937 · …"; a past day before any month was counted has no table, and the two lines
   stand under "Countries and lists", not a "Great powers" over nothing. The mods' pages are a box under them (section 6.2).
-- **Countries**: every country that holds land now or that the record saw annexed or at war, in two sortable tables,
-  25 rows shown before the rest: "Standing (73)", by industry - capital, alliance, IC, wars, battles, and a puppet's
-  overlord; and "Annexed or landless (9)", by the day each fell - when it was annexed and by whom, wars, battles (as the
-  record book and a country's records count them, those still being fought too). A
-  figure of nothing is a muted dash. In its statistics, **Industry of the world** (`CWikiIndustryRiver`, 2026-12-04):
-  a river of nations, every country's IC on the first of each month as a streamgraph in its map colour, the forty
-  with the most at their peak streams of their own and the rest together in grey (section 5b).
+- **Countries** ("List of countries", found by that title as a list; until 2026-12-05 "Countries of the
+  playthrough"): the lead "The following are lists of countries based on their status as of 1 January 1942." and a
+  "[?]", "Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle."
+  Every country that holds land now or that the record saw annexed or at war - each of which held land - and, from
+  2026-12-05, any in a camp of a battle of any kind though it never held land (on the vanilla 1942 save, one: the
+  Partisans, `REB`, in six battles), in two sortable tables, 25 rows shown before the rest: "Standing (73)", by
+  industry - capital, alliance, IC, wars, battles, and a puppet's overlord; and "Annexed or landless (10)", by the day
+  each fell - when it was annexed and by whom, wars, battles (as the record book and a country's records count them,
+  those still being fought too), a country never annexed last. A figure of nothing is a muted dash. In its statistics,
+  **Industry of the world** (`CWikiIndustryRiver`, 2026-12-04): a river of nations, every country's IC on the first of
+  each month as a streamgraph in its map colour, the forty with the most at their peak streams of their own and the
+  rest together in grey (section 5b); and beside it **Army sizes of the world** (`CWikiArmyRiver`, 2026-12-05), drawn
+  the same way from each country's men under arms - its divisions' strength in `unit_month`, a point of a brigade's
+  strength a hundred men, the figure of its own page - its "[?]" saying so. On the vanilla 1942 save: 72 months, from
+  4,047,761 men in the world on 1 February 1936 (the Soviet Union 471,220, Germany 293,032) to 9,765,897 on 1 January
+  1942 (the Soviet Union 2,275,428, Germany 946,899), Germany's last figure its page's "Army".
 - **War**: dates ("since the start" for one already being fought as the record began, "– present" for one going on);
   a result only where the record shows it - how it ended (`war_ended.how`; `CWikiSettlement`): a peace named after the
   capital of the country that gained most provinces by it ("Peace of Moscow"), or "White peace" where nothing changed

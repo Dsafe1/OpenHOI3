@@ -211,6 +211,33 @@ public class WikiFrontTests
 	}
 
 	[Fact]
+	public void The_armies_of_the_world_are_a_river_of_each_countrys_men_under_arms_beside_its_industry()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		// Three months of the record's unit rows: a point of a brigade's strength a hundred men.
+		CPlaythroughTable months = state.Playthrough.TableNamed("unit_month")!;
+		int ger = state.Playthrough.Texts.Of("GER"), pol = state.Playthrough.Texts.Of("POL");
+		for (int month = 0; month < 3; month++)
+		{
+			long hour = month * CGameState.HoursPerDay;
+			months.Add(hour, 1, ger, 30_000 + month * 1_000, 2, 0, -1, 0, 0);
+			months.Add(hour, 2, pol, 20_000 - month * 10_000, 1, 0, -1, 0, 0);
+		}
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
+
+		CWikiSection army = page.Statistics.Single(s => s.Heading == "Army sizes of the world");
+		CWikiBlock block = army.Blocks.Single();
+		CWikiChart chart = block.Chart!;
+		Assert.Equal(EWikiChartStyle.Stream, chart.Style);
+		Assert.Equal("men", chart.Unit);
+		// The largest at its peak first; a country with no men that month is nothing in it.
+		Assert.Equal(new[] { "Germany", "Poland" }, chart.Lines.Select(l => l.Label));
+		Assert.Equal(new[] { 3_000L, 2_000L }, chart.Points[0].Values);
+		Assert.Equal(new[] { 3_200L, 0L }, chart.Points[2].Values);
+		Assert.StartsWith("On the first of each month, each country's men under arms", block.Hint);
+	}
+
+	[Fact]
 	public void A_name_typed_whole_comes_first_and_a_search_has_a_page_of_its_results()
 	{
 		(CGameState state, CWiki wiki) = Mlawa();
