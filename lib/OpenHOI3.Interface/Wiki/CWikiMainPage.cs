@@ -99,16 +99,10 @@ public static class CWikiMainPage
 			var list = r.EngagementsOf(featured);
 			int victor = r.Victor(featured);
 			List<string> one = r.CampCountries(featured, 1), other = r.CampCountries(featured, 2);
-			// The victory as the battle's own page words its result: the winning camp by its countries' adjectives, each once -
-			// by their names where both camps' are alike - and its grade, "Decisive" and "Close" lower-cased mid-sentence.
-			string Adj(List<string> camp, Func<string, string> word) => w.Side(camp.Select(word));
-			bool alike = Adj(one, r.Adjective) == Adj(other, r.Adjective);
-			string winner = victor == 0 ? "" : Adj(victor == 1 ? one : other, alike ? r.Country : r.Adjective);
-			string result = victor == 0 ? "" : CWikiBattleGrade.Result(r, featured, winner);
-			if (CWikiBattleGrade.Of(r, featured) is EWikiGrade.Decisive or EWikiGrade.Close && result.Length > 0)
-			{
-				result = char.ToLowerInvariant(result[0]) + result[1..];
-			}
+			// The victory as the battle's own page words its result: the winning camp as the page names it - its countries'
+			// adjectives each once, its faction's, or their names where both camps' are alike - and its grade.
+			(string a, string b) = CWikiCampName.Pair(r, one, other, r.Eng(list[0]).Start);
+			string result = victor == 0 ? "" : CWikiBattleGrade.Phrase(r, featured, victor == 1 ? a : b);
 			section.Text(w.Runs(one.Count > 1 || other.Count > 1 ? "WIKI_MAIN_FEATURED_SIDES_SINCE" : "WIKI_MAIN_FEATURED_TEXT_SINCE",
 				one.Count > 1 || other.Count > 1
 					? "The $NAME$, fought $DATES$ between $A$ on one side and $B$ on the other, was the bloodiest battle since $START$: $MEN$ men were lost in $N$$VICTOR$."

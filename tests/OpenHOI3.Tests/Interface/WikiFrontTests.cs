@@ -31,6 +31,7 @@ public class WikiFrontTests
 		"SLO" => "Slovakia",
 		"GER_ADJ" => "German",
 		"POL_ADJ" => "Polish",
+		"SLO_ADJ" => "Slovak",
 		"BATTLE_OF" => "Battle of",
 		"axis" => "Axis",
 		_ => key,
@@ -40,9 +41,10 @@ public class WikiFrontTests
 	/// A German division's attack on a Polish one at Mlawa, won: <paramref name="lost"/> strength lost by each side
 	/// (4,000 and 9,000 the 1,300 men of a battle worth featuring); with <paramref name="annexed"/>, Poland annexed after
 	/// and Mlawa German; with <paramref name="slovaks"/>, a division of Slovakia - a country holding no land and at no
-	/// war - beside the German one.
+	/// war - beside the German one, in <paramref name="slovakFaction"/>.
 	/// </summary>
-	private static (CGameState State, CWiki Wiki) Mlawa(int germanLost = 4_000, int polishLost = 9_000, bool annexed = false, bool slovaks = false)
+	private static (CGameState State, CWiki Wiki) Mlawa(int germanLost = 4_000, int polishLost = 9_000, bool annexed = false, bool slovaks = false,
+		string slovakFaction = "")
 	{
 		var countries = new List<CCountry>
 		{
@@ -51,7 +53,7 @@ public class WikiFrontTests
 		};
 		if (slovaks)
 		{
-			countries.Add(new CCountry { Tag = Slo, Name = "Slovakia", DefinitionFile = "" });
+			countries.Add(new CCountry { Tag = Slo, Name = "Slovakia", DefinitionFile = "", Faction = slovakFaction });
 		}
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
@@ -208,6 +210,57 @@ public class WikiFrontTests
 		// Never annexed, by nobody, at no war: muted dashes, never a figure; its one battle counted.
 		Assert.All(new[] { slovakia[1], slovakia[2], slovakia[3] }, cell => Assert.True(cell.Single().Muted && cell.Single().Text == "–"));
 		Assert.Equal("1", Says(slovakia[4]));
+	}
+
+	/// <summary>The battle's infobox result, its lead and the main page's featured battle, of a Mlawa won decisively: 200 men lost to 900.</summary>
+	private static (string Result, string Lead, string Background, string Featured) Told(bool slovaks, string slovakFaction = "")
+	{
+		(CGameState state, CWiki wiki) = Mlawa(germanLost: 2_000, slovaks: slovaks, slovakFaction: slovakFaction);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!;
+		CWikiPage main = wiki.Page(state, CWikiAddress.Main, "GER")!;
+		return (Says(page.Infobox.Single(x => x.Label == "Result").Value!), Says(page.Lead), Says(Section(page, "Background").Blocks[0].Paragraph!),
+			Says(Section(main, "From today's featured battle").Blocks[0].Paragraph!));
+	}
+
+	[Fact]
+	public void A_battle_won_by_one_country_is_its_victory_graded_alike_in_the_infobox_the_lead_and_the_main_page()
+	{
+		(string result, string lead, _, string featured) = Told(slovaks: false);
+		Assert.Equal("Decisive German victory", result);
+		Assert.EndsWith("It ended in a decisive German victory.", lead);
+		Assert.EndsWith("and it ended in a decisive German victory.", featured);
+	}
+
+	[Fact]
+	public void A_camp_all_of_one_faction_is_named_by_the_faction_never_as_allied()
+	{
+		// Germany and Slovakia both of the Axis: the Axis won, not "German and Slovak", and nothing is "allied".
+		(string result, string lead, string background, string featured) = Told(slovaks: true, slovakFaction: "axis");
+		Assert.Equal("Decisive Axis victory", result);
+		Assert.EndsWith("It ended in a decisive Axis victory.", lead);
+		Assert.Contains("The Axis attack opened with", background);
+		Assert.EndsWith("and it ended in a decisive Axis victory.", featured);
+	}
+
+	[Fact]
+	public void A_camp_not_all_of_one_faction_is_named_by_its_countries_and_three_or_more_by_the_first_and_allied()
+	{
+		// Slovakia in no faction: two countries named both.
+		(string result, string lead, string background, _) = Told(slovaks: true);
+		Assert.Equal("Decisive German and Slovak victory", result);
+		Assert.EndsWith("It ended in a decisive German and Slovak victory.", lead);
+		Assert.Contains("The German and Slovak attack opened with", background);
+
+		(CGameState state, _) = Mlawa(slovaks: true);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal("German and allied", CWikiCampName.Of(r, new[] { "GER", "SLO", "POL" }, 0));
+		Assert.Equal("German", CWikiCampName.Of(r, new[] { "GER", "GER" }, 0));
+
+		// All of the Axis but for a German on the other camp: the faction tells them apart no more, the countries do.
+		(state, _) = Mlawa(slovaks: true, slovakFaction: "axis");
+		r = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal("Axis", CWikiCampName.Of(r, new[] { "GER", "SLO" }, 0, new[] { "POL" }));
+		Assert.Equal("German and Slovak", CWikiCampName.Of(r, new[] { "GER", "SLO" }, 0, new[] { "GER" }));
 	}
 
 	[Fact]

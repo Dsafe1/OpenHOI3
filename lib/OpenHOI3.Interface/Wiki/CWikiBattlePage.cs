@@ -34,14 +34,9 @@ public static class CWikiBattlePage
 		int victor = r.Victor(battle);
 		bool land = first.Kind == ECombatKind.Land, naval = first.Kind == ECombatKind.Naval;
 		List<string> camp1 = r.CampCountries(battle, 1), camp2 = r.CampCountries(battle, 2);
-		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"); where both camps are named
-		// alike - a civil war's - by their countries' names, which tell them apart.
-		string Adj(List<string> camp, Func<string, string> word) => w.Side(camp.Select(word));
-		string a = Adj(camp1, r.Adjective), f = Adj(camp2, r.Adjective);
-		if (a == f)
-		{
-			(a, f) = (Adj(camp1, r.Country), Adj(camp2, r.Country));
-		}
+		// Each camp by its countries' adjectives, each once ("Chinese", not "Chinese and Chinese"), or by the faction all of
+		// them were in as it began ("Axis"); where both camps are named alike - a civil war's - by their countries' names.
+		(string a, string f) = CWikiCampName.Pair(r, camp1, camp2, first.Start);
 		var campOf = camp1.ToDictionary(tag => tag, _ => 1);
 		foreach (string tag in camp2)
 		{
@@ -219,8 +214,9 @@ public static class CWikiBattlePage
 			page.Infobox.Add(new CWikiInfoRow { Left = box, Right = new() });
 		}
 
-		string winner = victor == 1 ? a : f;
-		string outcome = victor != 0 ? w.Text("WIKI_IN_VICTORY", "in $A$ $ADJ$ victory", ("A", w.A(winner)), ("ADJ", winner))
+		// The victory graded as the infobox grades it: "in a decisive Axis victory".
+		string won = victor != 0 ? CWikiBattleGrade.Phrase(r, battle, victor == 1 ? a : f) : "";
+		string outcome = victor != 0 ? w.Text("WIKI_IN_RESULT", "in $A$ $RESULT$", ("A", w.A(won)), ("RESULT", won))
 			: over ? w.Text("WIKI_WITH_NEITHER", "with neither side prevailing") : w.Text("WIKI_STILL_UNDECIDED", "still undecided");
 		// One still being fought is told in the present perfect: it has no end yet.
 		bool sides = camp1.Count > 1 || camp2.Count > 1;
