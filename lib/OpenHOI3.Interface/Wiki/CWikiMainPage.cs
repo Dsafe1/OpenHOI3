@@ -59,18 +59,25 @@ public static class CWikiMainPage
 		var page = new CWikiPage(CWikiAddress.Main, w.Text("WIKI_MAIN_TITLE", "Welcome to the Wiki"))
 		{
 			Kind = w.Text("WIKI_KIND_MAIN", "Main page"),
-			From = Plain(w.Text("WIKI_MAIN_FROM", "The chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
+			From = w.Runs("WIKI_MAIN_FROM", "The encyclopedia of $YOUR$ playthrough.",
+				("YOUR", new List<CWikiRun> { new(w.Text("WIKI_MAIN_YOUR", "your")) { Italic = true } })),
+			LeadCentred = true,
 		};
+		// The lead: two centred lines, the record's counts and then today with the country played - none in a game watched.
 		int countries = CWikiCountriesPage.Of(r).Count;
-		page.Lead.AddRange(w.Runs("WIKI_MAIN_LEAD", "The encyclopedia of this playthrough, written as it is played: $W$, $B$, $L$, $U$ and $C$, from $START$ to $DATE$.$PLAYER$",
+		page.Lead.AddRange(w.Runs("WIKI_MAIN_LEAD", "$W$ · $B$ · $L$ · $U$ · $C$",
 			("W", Plain(w.Counted(CWikiAsOf.Wars(r), "WIKI_N_WARS", "war", "wars", none: true))), ("B", Plain(w.Counted(battles.Count, "WIKI_N_BATTLES", "battle", "battles", none: true))),
 			("L", Plain(w.Counted(leaders.Count, "WIKI_N_COMMANDERS_IN_BATTLE", "commander who led in battle", "commanders who led in battle", none: true))),
-			("U", Plain(w.Counted(created.Count, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true))),
-			("START", Plain(w.Date(r.Began))), ("DATE", Plain(w.Date(r.Today))), ("PLAYER", player.Length > 0 ? Join(Plain(w.Text("WIKI_MAIN_YOU_PLAY", " You play ")), Country(r, player), Plain(".")) : new())));
+			("U", Plain(w.Counted(created.Count, "WIKI_N_UNITS", "unit", "units", none: true))), ("C", Plain(w.Counted(countries, "WIKI_N_COUNTRIES", "country", "countries", none: true)))));
+		page.Lead.AddRange(Plain("\n" + w.Date(r.Today)));
+		if (player.Length > 0)
+		{
+			page.Lead.AddRange(w.Runs("WIKI_MAIN_PLAYER", " · Player: $COUNTRY$", ("COUNTRY", Country(r, player))));
+		}
 		// A record begun at a load - the rule to collect statistics turned on for a save without one - knows nothing before it.
 		if (r.BeganLate)
 		{
-			page.Lead.AddRange(Plain(w.Text("WIKI_MAIN_BEGINS_LATE", " This chronicle begins on $DATE$; what happened in the game before it is not recorded.",
+			page.Lead.AddRange(Plain("\n" + w.Text("WIKI_MAIN_BEGINS_LATE", "This chronicle begins on $DATE$; what happened in the game before it is not recorded.",
 				("DATE", w.Date(r.Began)))));
 		}
 

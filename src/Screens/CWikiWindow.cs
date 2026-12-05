@@ -475,7 +475,14 @@ public sealed partial class CWikiWindow : Node
 		Rule(width, 0.35f);
 		ImGui.Dummy(new Vec2(0, 4));
 		_linked.Clear();
-		DrawRuns(page.Lead, width, prose: true);
+		if (page.LeadCentred)
+		{
+			CentredRuns(page.Lead, ImGui.GetCursorPosX(), width);
+		}
+		else
+		{
+			DrawRuns(page.Lead, width, prose: true);
+		}
 		ImGui.Dummy(new Vec2(0, 6));
 		bool two = width >= 820 * Em;
 		if (!two)

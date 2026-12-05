@@ -202,8 +202,8 @@ public sealed class CWikiHtml
 		_linked.Clear();
 		if (page.Lead.Count > 0)
 		{
-			_out.Append("<div class=\"p lead\">");
-			Runs(page.Lead, prose: true);
+			_out.Append(page.LeadCentred ? "<div class=\"p lead\" style=\"text-align:center\">" : "<div class=\"p lead\">");
+			Runs(page.Lead, prose: !page.LeadCentred);
 			_out.Append("</div>\n");
 		}
 		if (page.ModPage is not null)

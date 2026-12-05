@@ -292,6 +292,10 @@ public sealed partial class CWikiWindow
 				}
 			}
 			float firstX = laid.Words.Count > 0 ? laid.Words[0].X : 0;
+			if (laid.Pieces.Count > 0 && laid.Pieces[0].Flag is not null && !laid.Pieces[0].FlagOnly)
+			{
+				firstX = Math.Max(0, firstX - 26 * Em);
+			}
 			ImGui.SetCursorPos(new Vec2(start + firstX, y));
 			DrawRuns(laid.Pieces, laid.Wide - firstX + 8 * Em, holder: NoMarks);
 			y += line;
@@ -327,8 +331,21 @@ public sealed partial class CWikiWindow
 			{
 				PushFont(f);
 			}
-			foreach (string word in Words(run).SelectMany(l => l))
+			// A country's flag goes before its name, as DrawRuns draws it; a line break in the runs starts a line.
+			if (run.Flag is not null && !run.FlagOnly)
 			{
+				x += 26 * Em;
+				ink = x;
+			}
+			string[][] runLines = Words(run);
+			foreach (string word in runLines.SelectMany((l, i) => i == 0 ? l : l.Prepend("\n")))
+			{
+				if (word == "\n")
+				{
+					Break();
+					offset++;
+					continue;
+				}
 				float wide = ImGui.CalcTextSize(word).X, wordInk = ImGui.CalcTextSize(word.TrimEnd()).X;
 				if (pieces.Count > 0 && x > 0 && x + wordInk > width + 0.5f)
 				{
