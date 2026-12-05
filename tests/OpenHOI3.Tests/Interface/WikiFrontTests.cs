@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
@@ -20,11 +22,13 @@ public class WikiFrontTests
 {
 	private static readonly CCountryTag Ger = new("GER");
 	private static readonly CCountryTag Pol = new("POL");
+	private static readonly CCountryTag Slo = new("SLO");
 
 	private static string Localise(string key) => key switch
 	{
 		"GER" => "Germany",
 		"POL" => "Poland",
+		"SLO" => "Slovakia",
 		"GER_ADJ" => "German",
 		"POL_ADJ" => "Polish",
 		"BATTLE_OF" => "Battle of",
@@ -35,18 +39,24 @@ public class WikiFrontTests
 	/// <summary>
 	/// A German division's attack on a Polish one at Mlawa, won: <paramref name="lost"/> strength lost by each side
 	/// (4,000 and 9,000 the 1,300 men of a battle worth featuring); with <paramref name="annexed"/>, Poland annexed after
-	/// and Mlawa German.
+	/// and Mlawa German; with <paramref name="slovaks"/>, a division of Slovakia - a country holding no land and at no
+	/// war - beside the German one.
 	/// </summary>
-	private static (CGameState State, CWiki Wiki) Mlawa(int germanLost = 4_000, int polishLost = 9_000, bool annexed = false)
+	private static (CGameState State, CWiki Wiki) Mlawa(int germanLost = 4_000, int polishLost = 9_000, bool annexed = false, bool slovaks = false)
 	{
+		var countries = new List<CCountry>
+		{
+			new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Faction = "axis" },
+			new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" },
+		};
+		if (slovaks)
+		{
+			countries.Add(new CCountry { Tag = Slo, Name = "Slovakia", DefinitionFile = "" });
+		}
 		var state = new CGameState(new CDate(1939, 9, 1),
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Mlawa", isSea: false) { Owner = Pol, Controller = Pol },
 				new CProvince(2, "Berlin", isSea: false) { Owner = Ger, Controller = Ger } },
-			new[]
-			{
-				new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Faction = "axis" },
-				new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "" },
-			});
+			countries.ToArray());
 		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>()));
 		var war = new CWar("Fall Weiss");
 		war.Attackers.Add(Ger);
@@ -61,9 +71,14 @@ public class WikiFrontTests
 			return unit;
 		}
 		CUnit german = Division(Ger, 1, "1. Infanterie-Division"), polish = Division(Pol, 2, "8 Dywizja Piechoty");
+		CUnit? slovak = slovaks ? Division(Slo, 3, "1. pesia divízia") : null;
 		state.Playthrough.Start(state);
 		var battle = new CCombat(1, ECombatKind.Land);
 		battle.Attacker.Add(german);
+		if (slovak is not null)
+		{
+			battle.Attacker.Add(slovak);
+		}
 		battle.Defender.Add(polish);
 		state.Combats.Add(battle);
 		CStrengthTrace.Lost(state, german.SubUnits[0], germanLost, ELossCause.Combat, battle);
@@ -155,6 +170,12 @@ public class WikiFrontTests
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
 
 		Assert.False(page.HasInfobox);
+		Assert.Equal("List of countries", page.Title);
+		// The lead: the page's day, and the rule for a country's being listed behind a "[?]".
+		Assert.Equal("The following are lists of countries based on their status as of 8 September 1939.", Says(page.Lead));
+		Assert.Equal("Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle.", page.Lead[^1].Hint);
+		// Found by its title, as a list.
+		Assert.Equal(new CWikiAddress(EWikiKind.Countries, ""), wiki.Search(state, "list of countries")[0].Address);
 		Assert.Equal(new[] { "Standing (1)", "Annexed or landless (1)" }, page.Sections.Select(s => s.Heading));
 		CWikiTable standing = page.Sections[0].Blocks.Single().Table!;
 		Assert.Equal(25, standing.Cap);
@@ -172,6 +193,21 @@ public class WikiFrontTests
 		Assert.Equal("Poland", Says(poland[0]));
 		Assert.Equal("1 Sep 1939", Says(poland[1]));
 		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), poland[2].Single().Link);
+	}
+
+	[Fact]
+	public void A_country_that_never_held_land_but_fought_in_a_battle_is_listed_among_the_landless()
+	{
+		// Slovakia holds no land and is at no war: only its division in the battle's German camp lists it.
+		(CGameState state, CWiki wiki) = Mlawa(slovaks: true);
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Countries, ""), "GER")!;
+
+		Assert.Equal(new[] { "Standing (2)", "Annexed or landless (1)" }, page.Sections.Select(s => s.Heading));
+		List<List<CWikiRun>> slovakia = page.Sections[1].Blocks.Single().Table!.Rows.Single().Cells;
+		Assert.Equal("Slovakia", Says(slovakia[0]));
+		// Never annexed, by nobody, at no war: muted dashes, never a figure; its one battle counted.
+		Assert.All(new[] { slovakia[1], slovakia[2], slovakia[3] }, cell => Assert.True(cell.Single().Muted && cell.Single().Text == "–"));
+		Assert.Equal("1", Says(slovakia[4]));
 	}
 
 	[Fact]

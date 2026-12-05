@@ -9,13 +9,20 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// Every country of the playthrough (<c>wiki://countries</c>, <c>docs/mechanics/wiki.md</c>, section 4), in tables their
-/// reader sorts by any heading: those that hold land now - capital, alliance, industry, the wars they fought, the
-/// battles they were in, an overlord - and those the record saw annexed or at war that hold none - when, by whom.
+/// The list of countries (<c>wiki://countries</c>, <c>docs/mechanics/wiki.md</c>, section 4), in tables their reader
+/// sorts by any heading: those that hold land now - capital, alliance, industry, the wars they fought, the battles they
+/// were in, an overlord - and those that hold none, annexed, at war or in a battle in the record - when, by whom.
 /// </summary>
 public static class CWikiCountriesPage
 {
-	/// <summary>The countries of the playthrough: holding land now, or annexed or at war in the record.</summary>
+	public static readonly CWikiAddress Address = new(EWikiKind.Countries, "");
+
+	public static string Title(CWikiWords w) => w.Text("WIKI_COUNTRIES_TITLE", "List of countries");
+
+	/// <summary>
+	/// The countries of the playthrough: holding land now, annexed or at war in the record - each of which held land in it -
+	/// or in a camp of any battle, land, sea or air, though it never held land (an exile's forces fighting on).
+	/// </summary>
 	public static List<CCountry> Of(CWikiRecord r)
 	{
 		CPlaythroughTable annexed = r.T("annexed"), sides = r.T("war_side");
@@ -32,6 +39,7 @@ public static class CWikiCountriesPage
 		{
 			seen.UnionWith(war.Attackers.Concat(war.Defenders).Select(t => t.Value));
 		}
+		seen.UnionWith(r.Book.Countries());
 		return r.State.Countries.Where(c => CCountryLists.OwnedCount(r.State, c.Tag) > 0 || seen.Contains(c.Tag.Value)).ToList();
 	}
 
@@ -41,7 +49,7 @@ public static class CWikiCountriesPage
 		CPlaythroughTable annexed = r.T("annexed");
 		var countries = Of(r);
 		// A list page: its lead says the counts, so no infobox repeats them and the tables have the page's width.
-		var page = new CWikiPage(new CWikiAddress(EWikiKind.Countries, ""), w.Text("WIKI_COUNTRIES_TITLE", "Countries of the playthrough"))
+		var page = new CWikiPage(Address, Title(w))
 		{
 			Kind = w.Text("WIKI_KIND_LIST", "List"),
 			From = Plain(w.Text("WIKI_FROM", "From the Wiki, the chronicle of this playthrough, as of $DATE$", ("DATE", w.Date(r.Today)))),
@@ -49,8 +57,9 @@ public static class CWikiCountriesPage
 		bool Exists(CCountry c) => CCountryLists.OwnedCount(r.State, c.Tag) > 0;
 		var standing = countries.Where(Exists).ToList();
 		var fallen = countries.Where(c => !Exists(c)).ToList();
-		page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRIES_LEAD", "Every country that held land in this playthrough or fought in it, $N$ in all, $S$ of them still standing. A heading sorts its table.",
-			("N", w.Count(countries.Count)), ("S", w.Count(standing.Count)))));
+		page.Lead.AddRange(Plain(w.Text("WIKI_COUNTRIES_LEAD", "The following are lists of countries based on their status as of $DATE$.", ("DATE", w.Date(r.Today)))));
+		page.Lead.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_COUNTRIES",
+			"Criteria for inclusion: a country has to have held land in this playthrough or was involved in any battle.")));
 
 		static List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
 		static List<CWikiRun> Figure(long value) => value == 0 ? Dash() : Plain(CWikiWords.Figure(value));
