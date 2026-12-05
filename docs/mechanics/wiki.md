@@ -2315,6 +2315,15 @@ same day is written over, and two of one title - the province Berlin and the com
 and the log `Wiki page saved: <path>`. `CWikiExport` (`src/Screens`) holds both savings and the window's place (`Frame`, `DrawItems`), the menu being the window's; the window gives
 it the page shown and its pictures.
 
+**A table as CSV** (2026-12-05). A right click anywhere on a table - on a link in it too, which has no right click of its
+own - opens a menu of *Share* ▸ *as CSV* (`CWikiWindow.DrawTableMenu`), which writes the table as the window shows it
+into the same folder, the same way: its headings first, its rows in the reader's sort, every row the model holds - those
+behind "Show all" too - its totals last, each cell its words alone (a link's words, a flag-only country's name, a figure
+as printed, "1,234"), quoted as RFC 4180 has it, UTF-8 and lines ended CR LF (`CWikiTableCsv`, tested in
+`WikiTableCsvTests`). The file is the page's name and " - " and the table's caption, `Germany 1940-01-01 country-GER -
+Battles.csv`: the subheading over it, else its fold's label, else its section's heading, else "table 3" by its place on
+the page, a caption two tables share given each one's place, "Battles (2)". A gallery is no table here.
+
 **A video** (2026-12-04). *Share*'s last item, *Save map video…*, makes a film of the war into the same folder:
 its dialog filled for the page - a campaign's or a war's own area and days, else Europe over the whole playthrough -
 and a region over any days chosen there, the game paused while it is made (`video.md`, section 8).

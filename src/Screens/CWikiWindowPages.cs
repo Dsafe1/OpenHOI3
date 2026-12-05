@@ -584,6 +584,7 @@ public sealed partial class CWikiWindow
 			DrawHoverPreview();
 			Pop(previewLook);
 			DrawCardMenu();
+			DrawTableMenu();
 			ImGui.PopFont();
 		}
 		else
