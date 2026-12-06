@@ -128,7 +128,11 @@ public static class CWikiPocketPage
 		// Its land as it formed, at its largest and last, on small maps of the place.
 		if (CWikiPocketMap.Strip(r, pocket, trapped, encircler, war, holding: end < 0) is { } strip)
 		{
-			var section = new CWikiSection(w.Text("WIKI_SECTION_POCKET_MAP", "Map"));
+			// What the counters are, and why a caption's divisions may be fewer than the infobox's.
+			var section = new CWikiSection(w.Text("WIKI_SECTION_POCKET_MAP", "Map"))
+			{
+				Hint = w.Text("WIKI_POCKET_MAP_HINT", "Each map draws the trapped divisions found in the pocket's land at its hour, and the divisions of the encircler's side in the land beside it; the figure under a stack is its men at the month's turn before. A caption counts the divisions drawn and their men, which may be fewer than the record counted: it counts a division at the next step of a move out of the enemy's land, which the map cannot place."),
+			};
 			section.Blocks.Add(new CWikiBlock { MapStrip = strip });
 			page.Sections.Add(section);
 		}

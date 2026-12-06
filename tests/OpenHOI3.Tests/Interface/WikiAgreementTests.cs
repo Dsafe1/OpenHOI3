@@ -296,7 +296,7 @@ public class WikiAgreementTests
 	}
 
 	[Fact]
-	public void A_pockets_maps_draw_the_trapped_found_in_its_land_and_say_where_the_record_counted_otherwise()
+	public void A_pockets_maps_draw_the_trapped_found_in_its_land_and_their_captions_count_those_drawn()
 	{
 		string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3-wikiagree-" + Guid.NewGuid().ToString("N"));
 		try
@@ -328,19 +328,23 @@ public class WikiAgreementTests
 			List<CWikiMapMarker> Counters(int moment) => scene.Moments[moment].Layers.OfType<CWikiMapItems<CWikiMapMarker>>().SelectMany(l => l.Items).ToList();
 
 			// As it formed: the two found, a stack with its men, beside the German and Hungarian divisions in Berlin - and no
-			// figure over it.
-			Assert.Equal("As it formed, 3 Oct 1939: three divisions, 20,000 men. Counters: the two trapped divisions found in its land at that hour"
-				+ " (the record counted 3) and the divisions of Germany's side beside it on 3 Oct 1939, each stack's men as of the month's turn before, 1 Oct 1939",
-				scene.Moments[0].Caption);
+			// figure over it. The caption counts those drawn, their men the figure under their stack, as of the month's turn.
+			Assert.Equal("As it formed, 3 Oct 1939: two divisions, 15,000 men as of 1 Oct 1939.", scene.Moments[0].Caption);
 			Assert.Equal(new[] { ("10", ""), ("13", "11,000"), ("20", ""), ("21", "15,000") }, Counters(0).Select(m => (m.Link!.Value.Id, m.Label)).ToArray());
 			Assert.All(scene.Moments, m => Assert.Empty(m.Layers.OfType<CWikiMapItems<CWikiMapLabel>>()));
 
-			// Its last land: none of the trapped there, none drawn.
-			Assert.Equal("Its last land, 12 Oct 1939: one division, 12,000 men. Counters: the divisions of Germany's side beside it on 12 Oct 1939, each stack's men"
-				+ " as of the month's turn before, 1 Oct 1939. The trapped are not drawn: none were found in its land at that hour, not the 1 the record counted",
-				scene.Moments[1].Caption);
+			// Its last stand: none of the trapped there, none drawn, and no figure given.
+			Assert.Equal("Its last stand, 12 Oct 1939: none of its divisions found in its land.", scene.Moments[1].Caption);
 			Assert.Equal(new[] { "10", "13" }, Counters(1).Select(m => m.Link!.Value.Id).ToArray());
 			Assert.Contains(scene.Legend, entry => entry.Label == "Poland's side");
+			// The rule behind the section's "[?]".
+			Assert.StartsWith("Each map draws the trapped divisions found", page.Sections.Single(s => s.Heading == "Map").Hint);
+
+			// As many found as the record counted: its own men at the stage's hour; at its largest, none of its own.
+			long hour = At(10, 3);
+			Assert.Equal("As it formed, 3 Oct 1939: three divisions, 20,000 men.", CWikiPocketMap.Caption(wiki.Words, CPlaythroughPockets.StageFormed, false, hour, 3, 20_000, hour));
+			Assert.Equal("At its largest, 3 Oct 1939: three divisions.", CWikiPocketMap.Caption(wiki.Words, CPlaythroughPockets.StageLargest, false, hour, 3, null, At(10, 1)));
+			Assert.Equal("As it stands, 3 Oct 1939: one division, 900 men.", CWikiPocketMap.Caption(wiki.Words, CPlaythroughPockets.StageLast, true, hour, 1, 900, hour + 5));
 		}
 		finally
 		{
