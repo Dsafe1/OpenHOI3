@@ -66,7 +66,7 @@ public sealed class WikiSpecialPageTests
 		Assert.All(howTo, item => Assert.True(item[0].Bold));
 		Assert.StartsWith("Alt+Click. Hold Alt and click something in the game to open its page here", Says(howTo[0]));
 		Assert.Contains("Ctrl+Click a link, or click it with the middle button, to open it in a new tab", Says(howTo[1]));
-		Assert.Contains("saved with the game", Says(howTo[1]));
+		Assert.Contains("Tabs are not saved with the game.", Says(howTo[1]));
 		Assert.Contains("resize", Says(howTo[2]));
 		Assert.Contains("New article", Says(howTo[3]));
 		Assert.Contains("Talk tab", Says(howTo[3]));

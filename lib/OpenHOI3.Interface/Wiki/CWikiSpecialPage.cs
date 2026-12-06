@@ -52,7 +52,7 @@ public static class CWikiSpecialPage
 		Item("WIKI_SPECIAL_HOWTO_ALT_LABEL", "Alt+Click.", "WIKI_SPECIAL_HOWTO_ALT",
 			"Hold Alt and click something in the game to open its page here: a unit, a province, a battle, a commander, a flag, a row of the outliner or a message. The click does nothing else in the game.");
 		Item("WIKI_SPECIAL_HOWTO_TABS_LABEL", "Tabs.", "WIKI_SPECIAL_HOWTO_TABS",
-			"Ctrl+Click a link, or click it with the middle button, to open it in a new tab; hold Shift as well to go to it at once. Ctrl+T opens a new tab and Ctrl+W closes one. Your tabs are saved with the game and open again when it is loaded.");
+			"Ctrl+Click a link, or click it with the middle button, to open it in a new tab; hold Shift as well to go to it at once. Ctrl+T opens a new tab and Ctrl+W closes one. Tabs are not saved with the game.");
 		Item("WIKI_SPECIAL_HOWTO_WINDOW_LABEL", "The window.", "WIKI_SPECIAL_HOWTO_WINDOW",
 			"Drag its edges or corners to resize it, and its title bar to move it; it opens again where you left it. Ctrl+F finds words on the page.");
 		Item("WIKI_SPECIAL_HOWTO_NOTES_LABEL", "Your notes.", "WIKI_SPECIAL_HOWTO_NOTES",

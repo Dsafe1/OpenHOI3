@@ -98,9 +98,9 @@ public static class CSaveNotes
 	/// <summary>The address a siege's page had, <c>wiki://siege/12</c>, and that of its pocket's, which tells the siege now.</summary>
 	private const string FormerSiege = "wiki://siege/", Pocket = "wiki://pocket/";
 
-	internal static string Letters(string text) => Mark + CSaveStatistics.Letters(Encoding.UTF8.GetBytes(text));
+	private static string Letters(string text) => Mark + CSaveStatistics.Letters(Encoding.UTF8.GetBytes(text));
 
-	internal static string? Text(string word)
+	private static string? Text(string word)
 	{
 		if (word.Length == 0 || word[0] != Mark)
 		{

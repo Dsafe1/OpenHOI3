@@ -75,49 +75,6 @@ public sealed partial class CWikiWindow
 		Load(Tab);
 	}
 
-	/// <summary>
-	/// The tabs as a save keeps them (<see cref="Content.Saves.CSaveWikiTabs"/>; wiki.md, section 5): each tab's address, a
-	/// past revision's day with it, its title and how far down its page stood, and which is in front. Read on the frame's
-	/// thread, as every save is written.
-	/// </summary>
-	public Content.Saves.CSavedWikiTabs KeptTabs() => new(
-		_tabs.Select(tab => new Content.Saves.CSavedWikiTab(tab.Current.ToString(), tab.Title, (int)MathF.Round(Math.Clamp(tab.ScrollWanted ?? tab.Scroll, 0f, 10_000_000f)))).ToList(),
-		_active);
-
-	/// <summary>
-	/// The tabs a save kept, in place of the one at the main page: each at its address, titled as it was and scrolled
-	/// to where it stood once drawn, the one in front shown. No page is made here - the front one's is when the window is
-	/// shown, the others' when each is chosen. An address this build does not read, or a command's, is left out; with
-	/// none left the window keeps its one tab. Before the window is first shown.
-	/// </summary>
-	public void TakeUpTabs(Content.Saves.CSavedWikiTabs kept)
-	{
-		var tabs = new List<CWikiTab>();
-		int front = 0;
-		for (int i = 0; i < kept.Tabs.Count; i++)
-		{
-			Content.Saves.CSavedWikiTab saved = kept.Tabs[i];
-			if (CWikiAddress.Parse(saved.Address) is not { } address || address.Kind == EWikiKind.Export)
-			{
-				continue;
-			}
-			if (i <= kept.Front)
-			{
-				front = tabs.Count;
-			}
-			tabs.Add(new CWikiTab(_nextTab++, address) { Named = saved.Title, ScrollWanted = Math.Max(0, saved.Scroll) });
-		}
-		if (tabs.Count == 0)
-		{
-			return;
-		}
-		_tabs.Clear();
-		_tabs.AddRange(tabs);
-		_active = Math.Min(front, _tabs.Count - 1);
-		_selectTab = Tab;
-		_address = Tab.Current.ToString();
-	}
-
 	/// <summary>A new tab at the main page, in front: the bar's "+", or Ctrl+T.</summary>
 	private void NewTab() => OpenTab(CWiki.Home, _wiki.Words.Text("WIKI_KIND_MAIN", "Main page"), front: true);
 

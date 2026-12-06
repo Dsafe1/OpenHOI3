@@ -583,9 +583,6 @@ public partial class CFrontEnd : Node
 	/// <summary>The save loaded into the lobby's world, where one is.</summary>
 	private string? _loadedSavePath;
 
-	/// <summary>The Wiki window's tabs the save loaded kept, which the game Play makes opens with (wiki.md, section 5).</summary>
-	private CSavedWikiTabs? _loadedWikiTabs;
-
 	/// <summary>What a recording made here is made with: the engine's version and the rules. Given by whoever owns the front end.</summary>
 	public Func<string>? MadeWith { get; set; }
 
@@ -790,10 +787,9 @@ public partial class CFrontEnd : Node
 		{
 			// On countries read afresh, as every world the front end makes is.
 			CCountries countries = CCountries.Load(_directories, _localisation);
-			(CGameState state, CSaveReport report) = CSaveLoader.Load(_directories, _map, _localisation, countries, path,
+			(CGameState state, CSaveReport _) = CSaveLoader.Load(_directories, _map, _localisation, countries, path,
 				aiScripts: _aiScripts);
 			World = state;
-			_loadedWikiTabs = report.WikiTabs;
 			_countries = countries;
 		}
 		catch (Exception failed) when (failed is IOException or InvalidDataException or FormatException)
@@ -938,7 +934,7 @@ public partial class CFrontEnd : Node
 			GD.Print($"New game as {chosen} set up in {clock.ElapsedMilliseconds} ms.");
 		}
 		_handedOver = true;
-		return new CPreparedGame(state, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles, SaveLoaded ? _loadedWikiTabs : null);
+		return new CPreparedGame(state, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles);
 	}
 
 	/// <summary>
