@@ -49,16 +49,30 @@ public static class CWikiProvincePage
 			Flag = owner.Length > 0 ? owner : null,
 			InfoboxTitle = name,
 			MapProvince = id,
+			// The picture at the top of the game's province window: the province's own where the files have one, else its
+			// terrain's - each found as the window finds it, a mod's first.
+			Picture = Screens.CProvinceViewText.PicturePath(province),
+			PictureOr = Screens.CProvinceViewText.TerrainSprite(province) is { Length: > 0 } sprite ? sprite : null,
 		};
-		// Where it is, on a map in the infobox (wiki.md, section 5a).
+		// Where it is, on a map in the infobox under its picture (wiki.md, section 5a).
 		Maps.CWikiProvinceMap.AddTo(r, page, id);
 		if (owner.Length > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_OWNER", "Owner"), Value = Country(r, owner) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COUNTRY", "Country"), Value = Country(r, owner) });
 		}
 		if (controller.Length > 0 && controller != owner)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_HELD_BY", "Occupied by"), Value = Country(r, controller) });
+		}
+		// Where it lies, by the map's own files: each level a row, none where the files give it none.
+		(string inState, string inRegion, string inContinent) = CWikiProvinceRegions.Of(r, id);
+		foreach ((string key, string label, string value) in new[] { ("WIKI_INFO_STATE", "State", inState), ("WIKI_INFO_REGION", "Region", inRegion),
+			("WIKI_INFO_CONTINENT", "Continent", inContinent) })
+		{
+			if (value.Length > 0)
+			{
+				page.Infobox.Add(new CWikiInfoRow { Label = w.Text(key, label), Value = Plain(value) });
+			}
 		}
 		if (province.Terrain is { } terrain && !province.IsSea)
 		{
@@ -214,9 +228,12 @@ public static class CWikiProvincePage
 				history.Add((f.Hour, 3, said, null));
 			}
 		}
+		// Its history under the record's years: the timeline, then its owners, the units seen there and its airfield, each a
+		// subsection of it.
+		var historySection = new CWikiSection(CWikiProvinceHistory.Heading(r));
 		if (history.Count > 0)
 		{
-			var section = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
+			var section = historySection;
 			var years = history.OrderBy(h => h.Hour).ThenBy(h => h.Order).GroupBy(h => CWikiRecord.DateOf(h.Hour).Year).ToList();
 			foreach (var year in years)
 			{
@@ -234,7 +251,15 @@ public static class CWikiProvincePage
 				fold.Blocks.Add(new CWikiBlock { Timeline = timeline });
 				section.Blocks.Add(new CWikiBlock { Fold = fold });
 			}
-			page.Sections.Add(section);
+		}
+		CWikiProvinceHistory.Add(r, page, id, historySection);
+		if (CWikiPlaceLosses.Airfield(r, id) is { } airfield)
+		{
+			CWikiProvinceHistory.Under(historySection, airfield);
+		}
+		if (historySection.Blocks.Count > 0)
+		{
+			page.Sections.Add(historySection);
 		}
 		// A mod's other buildings there, each its level.
 		if (others.Count > 0)
@@ -249,9 +274,7 @@ public static class CWikiProvincePage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Statistics.Add(section);
 		}
-		CWikiProvinceHistory.Add(r, page, id);
 		CWikiPlaceLosses.AddSeaLosses(r, page, id);
-		CWikiPlaceLosses.AddAirfield(r, page, id);
 		return page;
 	}
 }

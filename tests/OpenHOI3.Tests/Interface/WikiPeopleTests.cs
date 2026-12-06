@@ -136,7 +136,11 @@ public class WikiPeopleTests
 	{
 		(CGameState state, CWiki wiki) = Mlawa();
 		CWikiPage mlawa = wiki.Page(state, new CWikiAddress(EWikiKind.Province, "1"))!;
-		CWikiFold year = mlawa.Sections.Single(s => s.Heading == "History").Blocks.Single().Fold!;
+		// The timeline first under the record's years, its owners a subsection after it.
+		CWikiSection history = mlawa.Sections.Single(s => s.Heading == "History (1939)");
+		CWikiFold year = history.Blocks.Single(b => b.Fold is not null).Fold!;
+		Assert.Same(year, history.Blocks[0].Fold);
+		Assert.Equal("Owners", history.Blocks[1].Subheading);
 		Assert.Equal("1939", year.Label);
 		Assert.True(year.Open);
 		CWikiEntry entry = year.Blocks.Single().Timeline!.Entries.Single();
