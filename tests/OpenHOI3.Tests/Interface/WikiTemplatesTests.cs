@@ -197,9 +197,9 @@ public class WikiTemplatesTests
 	public void A_mode_is_one_name_an_empty_caption_none_and_a_bare_address_to_no_page_red()
 	{
 		(CGameState state, CWiki wiki, _, int second) = Game();
-		string mode = wiki.Words.Text("WIKI_TEXT_MAP_MODE", "There is no map mode of this name: roles, political, mixed or factions.");
-		// A list of modes is none, though the enum's parsing takes one; so is a number.
-		foreach (string asked in new[] { "roles,political", "1", "Roles, Political" })
+		string mode = wiki.Words.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed or factions.");
+		// A list of modes is none, though the enum's parsing takes one; so is a number, and a mode a reader is not offered.
+		foreach (string asked in new[] { "mixed,factions", "1", "Mixed, Factions", "political", "roles" })
 		{
 			Assert.Equal(mode, Assert.Single(Broken(Article(state, wiki, $"{{{{map|wiki://battle/{second}|{asked}}}}}"))).Broken);
 		}

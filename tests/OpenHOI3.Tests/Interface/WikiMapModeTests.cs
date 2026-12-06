@@ -44,7 +44,7 @@ public class WikiMapModeTests
 		return scene;
 	}
 
-	private static CWikiMapColouring Colouring(EWikiMapMode mode)
+	private static CWikiMapColouring Colouring(EWikiMapMode? mode)
 	{
 		CWikiMapScene scene = Scene();
 		return CWikiMapColouring.Of(scene, scene.Moments[0], mode);
@@ -72,7 +72,7 @@ public class WikiMapModeTests
 	[Fact]
 	public void Each_land_province_carries_its_holder_its_side_and_its_role()
 	{
-		CWikiMapColouring c = Colouring(EWikiMapMode.Roles);
+		CWikiMapColouring c = Colouring(EWikiMapMode.Mixed);
 		Assert.Equal(("SOV", 2, EWikiMapRole.Encircled), (c.Holder(1), c.Side(1), c.Shade(1).Role));
 		Assert.Equal(("SOV", 2, EWikiMapRole.TrappedSide), (c.Holder(2), c.Side(2), c.Shade(2).Role));
 		Assert.Equal(("GER", 1, EWikiMapRole.EncirclerSide), (c.Holder(3), c.Side(3), c.Shade(3).Role));
@@ -86,9 +86,9 @@ public class WikiMapModeTests
 	}
 
 	[Fact]
-	public void The_roles_mode_gives_each_province_its_roles_shade()
+	public void With_no_mode_each_province_is_its_roles_shade()
 	{
-		CWikiMapColouring c = Colouring(EWikiMapMode.Roles);
+		CWikiMapColouring c = Colouring(null);
 		Assert.Equal(CWikiMapPainter.Colour(EWikiMapRole.Encircled), c.Colour(1));
 		Assert.Equal(CWikiMapPainter.Colour(EWikiMapRole.TrappedSide), c.Colour(2));
 		Assert.Equal(CWikiMapPainter.Colour(EWikiMapRole.EncirclerSide), c.Colour(4));
@@ -128,7 +128,7 @@ public class WikiMapModeTests
 	[Fact]
 	public void The_lines_are_the_same_in_every_mode()
 	{
-		CWikiMapColouring roles = Colouring(EWikiMapMode.Roles), political = Colouring(EWikiMapMode.Political), mixed = Colouring(EWikiMapMode.Mixed);
+		CWikiMapColouring roles = Colouring(null), political = Colouring(EWikiMapMode.Political), mixed = Colouring(EWikiMapMode.Mixed);
 		int[] ids = { 1, 2, 3, 4, 5, 6, 9 };
 		foreach (int a in ids)
 		{
@@ -147,17 +147,17 @@ public class WikiMapModeTests
 	public void The_legend_in_a_mode_shows_the_shades_it_draws()
 	{
 		CWikiMapScene scene = Scene();
-		Assert.Equal(3, scene.LegendIn(EWikiMapMode.Roles).Count());
+		Assert.Equal(3, scene.LegendIn(null).Count());
 		Assert.Empty(scene.LegendIn(EWikiMapMode.Political));
 		Assert.Equal(new[] { "Encircled" }, scene.LegendIn(EWikiMapMode.Mixed).Select(e => e.Label));
 	}
 
 	[Fact]
-	public void The_painter_paints_a_mode_and_the_roles_mode_as_before()
+	public void The_painter_paints_a_mode_and_with_none_the_shades_as_before()
 	{
 		CWikiMapScene scene = Scene();
 		CWikiMapMoment moment = scene.Moments[0];
-		Assert.Equal(CWikiMapPainter.Paint(At, scene, moment, 12, 4), CWikiMapPainter.Paint(At, scene, moment, EWikiMapMode.Roles, 12, 4));
+		Assert.Equal(CWikiMapPainter.Paint(At, scene, moment, 12, 4), CWikiMapPainter.Paint(At, scene.View, CWikiMapColouring.Of(scene, moment, null), 12, 4));
 		byte[] political = CWikiMapPainter.Paint(At, scene, moment, EWikiMapMode.Political, 12, 4);
 		// The top row's first pixel is the pocket's, held by SOV, with no line to its right.
 		Assert.Equal(new byte[] { 200, 20, 20, 255 }, political[0..4]);

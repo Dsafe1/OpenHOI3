@@ -67,7 +67,7 @@ public sealed partial class CWikiWindow
 		float indent = (width - frameWidth) / 2;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
 		// A map a page of notes asks for in a mode is drawn in it, with no choice of modes over it (section 8.1).
-		EWikiMapMode shownMode = strip.Mode ?? ModeOf(strip.Scene);
+		EWikiMapMode shownMode = strip.Mode ?? _mapMode;
 		if (strip.Scene is not null && strip.Mode is null)
 		{
 			ImGui.SetCursorScreenPos(ImGui.GetCursorScreenPos() + new Vec2(indent, 0));
@@ -165,10 +165,7 @@ public sealed partial class CWikiWindow
 	{
 		(EWikiMapMode Mode, string Label, string Tip)[] modes =
 		{
-			(EWikiMapMode.Roles, _wiki.Words.Text("WIKI_MAP_MODE_ROLES", "Roles"),
-				_wiki.Words.Text("WIKI_MAP_MODE_ROLES_TIP", "The land of each side in grey, others' light, the page's own in red.")),
-			(EWikiMapMode.Political, _wiki.Words.Text("WIKI_MAP_MODE_POLITICAL", "Political"),
-				_wiki.Words.Text("WIKI_MAP_MODE_POLITICAL_TIP", "Each province in the colour of the country that held it.")),
+			// The two of CWikiMapColouring.Offered, the mixed first and the window's until one is chosen.
 			(EWikiMapMode.Mixed, _wiki.Words.Text("WIKI_MAP_MODE_MIXED", "Mixed"),
 				_wiki.Words.Text("WIKI_MAP_MODE_MIXED_TIP", "The political colours, paler, with the page's own in red over them.")),
 			(EWikiMapMode.Factions, _wiki.Words.Text("WIKI_MAP_MODE_FACTIONS", "Factions"),
@@ -185,7 +182,6 @@ public sealed partial class CWikiWindow
 			if (ImGui.Button($"{label}##mapmode{(int)mode}"))
 			{
 				_mapMode = mode;
-				_mapModeChosen = true;
 			}
 			if (on)
 			{
@@ -339,7 +335,7 @@ public sealed partial class CWikiWindow
 			return;
 		}
 		CWikiMapMoment moment = scene.Moments[0];
-		EWikiMapMode mode = scene.Mode ?? ModeOf(scene);
+		EWikiMapMode mode = scene.Mode ?? _mapMode;
 		var size = new Vec2(width, MathF.Round(width / (float)CWikiMapPainter.Aspect));
 		Vec2 at = ImGui.GetCursorScreenPos();
 		// A card's map is a picture of its own, at the card's size, not the window's redrawn under it; and the infobox's is
@@ -451,7 +447,7 @@ public sealed partial class CWikiWindow
 			return;
 		}
 		bool named = scene.Moments.All(each => each.Name.Length > 0);
-		EWikiMapMode mode = fixedMode ?? ModeOf(scene);
+		EWikiMapMode mode = fixedMode ?? _mapMode;
 		if (ImGui.GetCursorPosY() < _floatBottom)
 		{
 			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
@@ -577,7 +573,7 @@ public sealed partial class CWikiWindow
 			ImGui.SetCursorPosY(_floatBottom + 6 * Em);
 			width = _fullWidth;
 		}
-		EWikiMapMode mode = fixedMode ?? ModeOf(scene);
+		EWikiMapMode mode = fixedMode ?? _mapMode;
 		StrongBox<(int Index, bool Playing, double Due)> state = _sliders.GetValue(scene, _ => new((0, false, 0)));
 		int index = Math.Clamp(state.Value.Index, 0, count - 1);
 		float frameWidth = width * 0.8f, indent = (width - frameWidth) / 2;
@@ -653,7 +649,7 @@ public sealed partial class CWikiWindow
 			width = _fullWidth;
 		}
 		int count = strip.Frames.Count;
-		EWikiMapMode mode = strip.Mode ?? ModeOf(scene);
+		EWikiMapMode mode = strip.Mode ?? _mapMode;
 		ImGui.PushID(RuntimeHelpers.GetHashCode(strip));
 		if (strip.Mode is null)
 		{

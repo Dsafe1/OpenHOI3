@@ -98,7 +98,7 @@ public static class CWikiCampaignMap
 		}
 
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { to, from });
-		var scene = new CWikiMapScene { View = view, Prefers = EWikiMapMode.Factions, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
+		var scene = new CWikiMapScene { View = view, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		List<int> inView = CWikiMapMen.InView(map, view);
 		string sideName1 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1))), sideName2 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)));
 		void Add(string stage, long hour, long? turn)

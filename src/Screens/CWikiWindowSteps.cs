@@ -135,9 +135,8 @@ public sealed partial class CWikiWindow
 				// The bar's menu, where "Share" holds what the Save menu did.
 				_menuWanted = true;
 				break;
-			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode):
+			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode) && CWikiMapColouring.Offered.Contains(mode):
 				_mapMode = mode;
-				_mapModeChosen = true;
 				break;
 			case "note":
 				TryNote(rest);

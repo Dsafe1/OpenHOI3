@@ -46,7 +46,7 @@ public static class CWikiWarMap
 	/// <summary>A scene of its last moment alone, its view, sides, colours and legend the scene's.</summary>
 	public static CWikiMapScene Last(CWikiMapScene scene)
 	{
-		var last = new CWikiMapScene { View = scene.View, Mode = scene.Mode, Prefers = scene.Prefers, FactionTint = scene.FactionTint, NeutralFade = scene.NeutralFade };
+		var last = new CWikiMapScene { View = scene.View, Mode = scene.Mode, FactionTint = scene.FactionTint, NeutralFade = scene.NeutralFade };
 		last.Moments.Add(scene.Moments[^1]);
 		last.Sides.AddRange(scene.Sides);
 		last.Legend.AddRange(scene.Legend);
@@ -249,7 +249,7 @@ public static class CWikiWarMap
 				hours.Add(largest[side].Hour);
 			}
 		}
-		var scene = new CWikiMapScene { View = view, Prefers = EWikiMapMode.Factions, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
+		var scene = new CWikiMapScene { View = view, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		foreach (long hour in hours)
 		{
 			var parts = new List<string>();

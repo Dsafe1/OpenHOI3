@@ -90,14 +90,6 @@ public sealed partial class CWikiWindow
 		Error error = screen is null ? Error.Unavailable : screen.SavePng(path);
 		GD.Print(error == Error.Ok ? $"Wiki try: saved {path}" : $"Wiki try: could not save {path}: {error}");
 	}
-	/// <summary>Whether the reader has chosen a map mode - a button over a map, or <c>--wikitry=mapmode:</c> - which every map then takes.</summary>
-	private bool _mapModeChosen;
-
-	/// <summary>
-	/// The mode a map offering a choice is drawn in (<c>wiki.md</c>, section 5a): the reader's, once one is chosen; else the
-	/// scene's own preference - a campaign's and a war's the factions' - else the window's.
-	/// </summary>
-	private EWikiMapMode ModeOf(CWikiMapScene? scene) => _mapModeChosen ? _mapMode : scene?.Prefers ?? _mapMode;
 
 	/// <summary>The session's folders, which a video's credit names the engine's files and the mod by (<c>video.md</c>, section 6).</summary>
 	public OpenHOI3.Content.CDirectorySettings? VideoDirectories { get; set; }

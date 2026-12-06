@@ -125,11 +125,12 @@ public sealed class CWikiTemplates
 				EWikiMapMode? mode = null;
 				if (Arg(1).Length > 0)
 				{
-					// A mode by its one name, case aside: not a number, and not a list of names, which the enum's parsing takes.
-					if (Enum.GetValues<EWikiMapMode>().Where(each => string.Equals(each.ToString(), Arg(1), StringComparison.OrdinalIgnoreCase))
+					// A mode a reader is offered, by its one name, case aside: not a number, and not a list of names, which the enum's
+					// parsing takes.
+					if (CWikiMapColouring.Offered.Where(each => string.Equals(each.ToString(), Arg(1), StringComparison.OrdinalIgnoreCase))
 						.Select(each => (EWikiMapMode?)each).FirstOrDefault() is not { } chosen)
 					{
-						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODE", "There is no map mode of this name: roles, political, mixed or factions."));
+						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed or factions."));
 					}
 					mode = chosen;
 				}
@@ -254,7 +255,7 @@ public sealed class CWikiTemplates
 				}
 				if (block.MapSlider is { Moments.Count: > 0 } slider)
 				{
-					var last = new CWikiMapScene { View = slider.View, Mode = slider.Mode, Prefers = slider.Prefers };
+					var last = new CWikiMapScene { View = slider.View, Mode = slider.Mode };
 					last.Layers.AddRange(slider.Layers);
 					last.Moments.Add(slider.Moments[^1]);
 					last.Legend.AddRange(slider.Legend);

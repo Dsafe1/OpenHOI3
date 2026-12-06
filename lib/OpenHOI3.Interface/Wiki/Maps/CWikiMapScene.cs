@@ -38,7 +38,7 @@ public sealed class CWikiMapScene
 	/// The legend in a mode: the entries whose shades the mode shows (<see cref="CWikiMapColouring.InLegend"/>); the sides
 	/// named as the moment shown names them (<see cref="CWikiMapMoment.SideLabels"/>), where one is given.
 	/// </summary>
-	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode mode, CWikiMapMoment? moment = null) =>
+	public IEnumerable<(CWikiMapShade Shade, string Label)> LegendIn(EWikiMapMode? mode, CWikiMapMoment? moment = null) =>
 		mode == EWikiMapMode.Factions && Sides.Count > 0
 			? FactionsLegend(moment)
 			: Legend.Where(entry => CWikiMapColouring.InLegend(entry.Shade, mode))
@@ -64,13 +64,6 @@ public sealed class CWikiMapScene
 	public double FactionTint { get; init; } = CWikiMapColouring.FactionTint;
 
 	public double NeutralFade { get; init; } = CWikiMapColouring.NeutralFade;
-
-	/// <summary>
-	/// The mode a window that offers a choice of modes first draws the scene in, until the reader chooses one
-	/// (<c>wiki.md</c>, section 5a): a campaign's and a war's the factions', as a video of the war is drawn; null for the
-	/// window's own. <see cref="Mode"/>, where a scene names one, stands over it.
-	/// </summary>
-	public EWikiMapMode? Prefers { get; init; }
 
 	/// <summary>
 	/// The legend in the factions' mode: each side in its own shade, then the land of no side in the paper it is faded

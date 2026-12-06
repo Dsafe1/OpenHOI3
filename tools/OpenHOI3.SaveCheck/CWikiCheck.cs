@@ -87,7 +87,7 @@ internal static class CWikiCheck
 			{
 				// The page saved as the window's Save menu saves it, its maps painted in their scenes' modes; no pictures of the install's.
 				var writer = new CWikiHtml(wiki.Words, _ => null, (strip, frame) => CPngFile.Bytes(CWikiMapPainter.Paint(map, strip, frame,
-					strip.Scene?.Mode ?? EWikiMapMode.Roles, CWikiHtml.MapWidth, CWikiHtml.MapHeight), CWikiHtml.MapWidth, CWikiHtml.MapHeight));
+					strip.Mode ?? strip.Scene?.Mode ?? EWikiMapMode.Mixed, CWikiHtml.MapWidth, CWikiHtml.MapHeight), CWikiHtml.MapWidth, CWikiHtml.MapHeight));
 				System.IO.Directory.CreateDirectory(html);
 				string path = System.IO.Path.Combine(html, CWikiHtml.FileStem(page.Title, state.Date, address) + ".html");
 				System.IO.File.WriteAllText(path, writer.Write(page, wiki.Words.Date(state.Date)));
@@ -208,7 +208,10 @@ internal static class CWikiCheck
 	}
 
 	/// <summary>With <c>links</c> given, each link is written with its address, <c>&lt;words|wiki://...&gt;</c>.</summary>
-	/// <summary>A page's map frames painted as the export paints them, at its size, a PNG a frame in each mode: <c>pocket-12-1-political.png</c>.</summary>
+	/// <summary>The modes a map is painted in: the one it names, else each a reader is offered (<see cref="CWikiMapColouring.Offered"/>).</summary>
+	private static IReadOnlyList<EWikiMapMode> ModesOf(EWikiMapMode? named) => named is { } mode ? new[] { mode } : CWikiMapColouring.Offered;
+
+	/// <summary>A page's map frames painted as the export paints them, at its size, a PNG a frame in each mode offered: <c>pocket-12-1-mixed.png</c>.</summary>
 	private static void WriteMaps(CMap map, CWikiPage page, CWikiAddress address, string folder)
 	{
 		System.IO.Directory.CreateDirectory(folder);
@@ -219,7 +222,7 @@ internal static class CWikiCheck
 			strip++;
 			for (int frame = 0; frame < found.Frames.Count; frame++)
 			{
-				foreach (EWikiMapMode mode in Enum.GetValues<EWikiMapMode>())
+				foreach (EWikiMapMode mode in ModesOf(found.Mode ?? found.Scene?.Mode))
 				{
 					string path = System.IO.Path.Combine(folder, $"{stem}{(strip > 1 ? "-" + strip : "")}-{frame + 1}-{mode.ToString().ToLowerInvariant()}.png");
 					CPngFile.Write(path, CWikiMapPainter.Paint(map, found, found.Frames[frame], mode, CWikiHtml.MapWidth, CWikiHtml.MapHeight),
@@ -244,7 +247,7 @@ internal static class CWikiCheck
 		{
 			foreach (int index in moments)
 			{
-				foreach (EWikiMapMode mode in Enum.GetValues<EWikiMapMode>())
+				foreach (EWikiMapMode mode in ModesOf(scene.Mode))
 				{
 					var clock = Stopwatch.StartNew();
 					byte[] pixels = CWikiMapPainter.Paint(map.ProvinceAt, scene, scene.Moments[index], mode, CWikiHtml.MapWidth, CWikiHtml.MapHeight);
