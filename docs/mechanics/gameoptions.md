@@ -343,7 +343,12 @@ terms: **`wiki_font_size`**, `small`, `normal` (the default) or `large`, set by 
 **`wiki_explanations`**, `yes` or `no` (the default), its menu's *Show explanations*, both written always; and
 **`wiki_window = { left top width height }`**, where the window was left and how large in the library's pixels, written
 once the player has moved or sized it and let go - not before, the window then opening at 1280 by 720, centred - and
-a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). Back drops what was not applied. The front end's Settings window has the rows too.
+a place smaller than 200 by 120 reported and dropped (`wiki.md`, section 5, *The window's size and place*). **Apply
+lays the four rows over the file as it stands at Apply**, read again (since 2026-12-06; `CEnhancedOptions.Apply` takes
+the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or
+the map palette wrote while the options stood open - the Wiki's look, text size, explanations and place, a mod's
+window key and look - is not put back; the session's copy is set from what Apply writes. Until then an enhanced game's
+Apply wrote back the whole copy from the opening, the branch for a game not enhanced already reading the file. Back drops what was not applied. The front end's Settings window has the rows too.
 - **Checked on 2026-11-21 with `--click`**, BlackICE's working copy played from a linked stand-in install: the rows
   drawn from its `gameoptions.gui` and worded from its table, stepped, applied - `openhoi_settings.txt` written and `settings.txt` byte for byte what it
   was - and in a second run an event's window at the left where the mod's file puts it in the middle, at the same

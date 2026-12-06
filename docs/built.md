@@ -546,6 +546,14 @@ history: `git show 257ed568:CLAUDE.md`.
   most valuable cities that fell, and telling each campaign's end; a campaign's infobox map at its most men, and its
   lead saying how it ended in a sentence of its own; and a list of battles saying the grouping rule whole - `wiki.md`,
   sections 4 and 5a; `savecheck.md`
+- The second polish round's review answered, 2026-12-06: a campaign's strength row at its peak, "Strength (at most, 1
+  Feb 1945)", the map's middle moment the same turn and its infobox map captioned "The campaign map as of 1 Feb 1945."
+  - BlackICE's Italian campaign 2,150,716 | 4,612,402 men where "at start" gave 319,714 | 46; a battle's map reading
+  each unit's road once for the scene and halving it, BlackICE's battle of 1,000 engagements 6 ms where 189; the Wiki
+  window's place kept only from a drag let go of, never on a minimised or degenerate screen, and the window and its
+  page always ended though a drawing throws (`CWikiWindowKeeper`); and Game Options' Apply laying its rows over the
+  settings file as it stands, so that what the Wiki wrote while the options stood open is kept - `wiki.md`, sections
+  4, 5, 5a and 7; `gameoptions.md`, section 5; `savecheck.md`; `performance.md`, section 2
 
 ## The diary
 

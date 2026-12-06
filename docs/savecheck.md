@@ -1411,14 +1411,21 @@ country was annexed, 26 March 1950", the lists of shipwrecks 2,678 warships wher
 1941 48 where 50); `battle/64813`'s "one ship" with "Gneisenau (BB)" under it; `versus/country-GER-SOV`'s casualties
 48,093,367–96,692,015, Germany's *Enemies* row for the Soviet Union; `country/SPR`'s losses and replacements 15 points,
 January 1936 to March 1937 (192 before), `country/USA`'s 192 unchanged; war 5 "(12 years, 4 months)", war 11 "(9
-years, 6 months, 16 days)" and "Ended by the event The Allies accepted"; campaign 37248's infobox map "With the most
-men about its battles, 1 Feb 1945", 4,612,402 and 2,150,716. `wiki://oob/USA`, asked twice: 2,567 boxes in 6 levels;
+years, 6 months, 16 days)" and "Ended by the event The Allies accepted"; campaign 37248's infobox map first "With the
+most men about its battles, 1 Feb 1945", 4,612,402 and 2,150,716, and after the campaign's own fix "The campaign map
+as of 1 Feb 1945." beside "Strength (at most, 1 Feb 1945)" 2,150,716 | 4,612,402 men (it read "at start, 1 Mar 1942"
+319,714 | 46), its slider's steps "As it opened · 1 Feb 1945 · As it ended"; on the base game's 1942 save every one
+of 20 campaigns with a peak row inside its dates, 7325, still fought, "at most, 1 Nov 1941". `wiki://oob/USA`, asked twice: 2,567 boxes in 6 levels;
 as it opens 701 x 286 units, 153 shapes, 0.1 ms (8 ms the first time, the code's first run); all open 77,290 x 1,006,
 37,941 shapes, 2.7 ms (25 ms the first); the page 127 ms the second time; on the base game's 1942 save
 `wiki://oob/GER` 234 boxes, as it opens 3,627 x 504, all open 8,356 x 878. The search's index, which the "For other
 uses" hatnote's names are made with: about 0.4 s on BlackICE's 1952 save (its disambiguation page 469 ms cold, 19 ms
 once made), well under 0.1 s on the base game's 1942. `html=` and `maps=` on campaign 3351 and war 1 of the base
-game: two modes painted a map, the infobox's in its mixed.
+game: two modes painted a map, the infobox's in its mixed. With `maps=`, the scenes' timing (`TimeScenes`) takes a
+battle's scene too since that day: on BlackICE's 1952 save, the release build, a battle's map placing its units by
+each road read once and halved (`wiki.md`, section 5a), battle 111221's scene 6 ms where it took 189 and its page made
+warm 306 ms where 488, 111222 5 ms where 165 (page 200 where 344), 144924 4 where 84 (195 where 251), 108579 6 where
+54 (122 where 163); the six battles' infobox pictures byte for byte the same.
 
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
