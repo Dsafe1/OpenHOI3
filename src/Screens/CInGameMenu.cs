@@ -57,9 +57,6 @@ public sealed partial class CInGameMenu : Control
 	/// <summary>Resign agreed to: the game is to end, nothing saved, and the front end come back.</summary>
 	public event Action? Resigned;
 
-	/// <summary>The Wiki window's tabs, which Save Game writes with the game (wiki.md, section 5); none where there is no Wiki.</summary>
-	public Func<CSavedWikiTabs?> WikiTabs { get; set; } = () => null;
-
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="options">The game options window Game Options opens, its Back and Apply coming back through the menu's close.</param>
 	public void Setup(CGuiContext context, CDirectorySettings directories, CSimulation simulation, CCountry? player,
@@ -387,7 +384,7 @@ public sealed partial class CInGameMenu : Control
 		{
 			// A recorded game marks the place: the save names it (docs/replay.md, section 10).
 			_simulation.MarkSaved();
-			CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path, WikiTabs());
+			CSaveFiles.Write(_simulation.State, _context.Localisation.Localise, path);
 		}
 		catch (Exception failed) when (failed is System.IO.IOException or UnauthorizedAccessException or ArgumentException
 			or NotSupportedException)

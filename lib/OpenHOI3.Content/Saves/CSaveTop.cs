@@ -79,10 +79,6 @@ public static class CSaveTop
 			case CSaveNotes.Key when node.IsBlock:
 				CSaveNotes.Read(state, node, report);
 				return true;
-			// The Wiki window's tabs, the client's and not the game's: into the report, the state untouched.
-			case CSaveWikiTabs.Key when node.IsBlock:
-				report.WikiTabs = CSaveWikiTabs.Read(node, report);
-				return true;
 			case CSaveCombatReports.Key when node.IsBlock:
 				CSaveCombatReports.Read(state, node, report);
 				return true;
