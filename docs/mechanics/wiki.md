@@ -2339,7 +2339,7 @@ on hover (`WIKI_BAR_HOME`, `WIKI_BAR_GO`, `WIKI_BAR_REFRESH`, `WIKI_BAR_MENU`, "
 
 **The menu** (`CWikiWindow.DrawMenu`, 5 December 2026), opening under its button with their right edges matching:
 *Share* ▸ - *Copy link*, *Save page (HTML)*, *Save picture (PNG)* (below, *Saving a page*), then the share items
-(*Copy as card*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
+(*Copy as card*, *Save the card…*, *Cards without pictures*, *Copy the war in squares*, *Save map video…*); *New article*, its name asked
 in a popup at the bar (section 8); *Random article*, a button of the bar's until it moved here, as Wikipedia keeps
 it in its main menu; *Font size* ▸ - Small, Normal, Large; *Theme* ▸ - Classic, Light, Dark, Army (below, *Themes*); and *Show
 explanations*. The menu also held "Government
@@ -2873,8 +2873,8 @@ left without one, as a dialog that does not add the filter's extension would lea
 in `WikiCommandsTests`; until 5 December 2026 any dot after the last separator counted). **What is saved is made first** - the
 page's HTML, the window's picture two frames on, a card or a chart painted - and written when the dialog answers, which
 is taken on the frame's thread at the next frame (`CWikiExport.TakeAnswers`; the system may answer on another): the
-bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said - a card is then
-not put on the clipboard either, its copy following its save. **One dialog at a time**: a saving asked for while one is
+bytes are written and nothing of the game is read then. Cancelled, nothing is written and nothing said. *Copy as card*
+asks no dialog (below); only where the clipboard cannot take a picture does it fall back on one. **One dialog at a time**: a saving asked for while one is
 open - Share pressed twice, a command while a dialog stands - asks nothing and saves nothing, and the bar says to answer
 the open one (`WIKI_SAVE_DIALOG_OPEN`); a dialog shown and unanswered for ten minutes is taken as lost and holds nothing
 back, for a system dialog that fails after it was shown may never answer. Where the system has no such dialog
@@ -2997,15 +2997,19 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
     it, as one without pictures is.
   - *It reads nothing of the game*: the page's model and the pictures the window draws, so it may be made while hours
     run, as a saved web page may.
-  - *Where it goes*: saved as a PNG where the save dialog says (above; beside the pages saved without one), offered
-    the page's name with " card" after
+  - *Where it goes*: *Copy as card* puts it on the clipboard with no dialog (6 December 2026; until then it was saved
+    first, and with the save dialog of the 5th the copy asked where to save): the PNG written to a file of its own in the
+    system's temporary folder (`openhoi3-wiki-card.png`, written over each time) and handed to the clipboard's tool
+    (`CWikiExport.CopyCard`). Where the clipboard cannot take it, it is saved where the save dialog says instead.
+    *Save the card…* - and the `export/card` command - saves it as a PNG where the save dialog says (above; beside the
+    pages saved without one), offered the page's name with " card" after
     (`Germany 1940-01-01 country-GER card.png`), " card (no pictures)" for one without pictures, so the two do not
-    write over each other (a card made again the same day is written over); and put on the
-    clipboard where the game can. **Godot 4.7 cannot put a picture on the clipboard on any system** - `DisplayServer`
+    write over each other (a card made again the same day is written over). The clipboard: **Godot 4.7 cannot put a picture on the clipboard on any system** - `DisplayServer`
     reads one (`ClipboardGetImage`) but writes only text - so on Linux the PNG is handed to `wl-copy` under Wayland or
     `xclip` under X11, whichever is installed (`CWikiExport.CopyPicture`); on Windows and macOS, and on Linux without
-    them, it is saved alone. The bar says which: "Card copied to the clipboard, and saved as …", or "Card saved as …
-    (the game cannot put a picture on this system's clipboard)". Checked on Linux under X11 with `xclip`.
+    them, Copy falls back on saving. The bar says which: "Card copied to the clipboard" (`WIKI_CARD_COPIED`), or
+    "Card saved as … (the game cannot put a picture on this system's clipboard)" (`WIKI_CARD_SAVED_UNCOPIED`); a card
+    saved by *Save the card…* is "Card saved as …" (`WIKI_CARD_SAVED`). Checked on Linux under X11 with `xclip`.
     Either tool leaves a copy of itself behind to serve the clipboard until something else takes it, and that copy holds
     every descriptor it was born with. Neither .NET's `Process` nor Godot's `OS.CreateProcess` closes what the game was
     started holding, so the first card copied held a lock its runs were started under with `flock` for as long as the

@@ -372,20 +372,62 @@ public sealed class CWikiExport
 	public Action<CWikiPage?>? ShareItems { get; set; }
 
 	/// <summary>
-	/// A card painted (<see cref="CWikiCardPainter"/>), saved as a PNG where the save dialog says - offered the page's
-	/// name with " card" after, " card (no pictures)" for one <paramref name="bare"/>, so the two do not write over each
-	/// other - and, once saved, put on the clipboard where the system lets the game (<see cref="CopyPicture"/>); the bar says
-	/// which, and where it was saved. Nothing at all where the dialog is cancelled.
+	/// A card painted (<see cref="CWikiCardPainter"/>) put on the clipboard, by way of a file of its own in the system's
+	/// temporary folder (<see cref="CopyPicture"/>) - no dialog; where the system does not let the game, saved where the
+	/// save dialog says instead, the bar saying why.
+	/// </summary>
+	public void CopyCard(Image? picture, CWikiPage page, CDate date, bool bare)
+	{
+		if (CardPng(picture) is not { } png)
+		{
+			return;
+		}
+		string temporary = Path.Combine(Path.GetTempPath(), "openhoi3-wiki-card.png");
+		bool copied = false;
+		try
+		{
+			File.WriteAllBytes(temporary, png);
+			copied = CopyPicture(temporary);
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			GD.PrintErr($"Wiki card not written for the clipboard: {e.Message}");
+		}
+		if (copied)
+		{
+			GD.Print("Wiki card copied to the clipboard");
+			_say(_words.Text("WIKI_CARD_COPIED", "Card copied to the clipboard"));
+			return;
+		}
+		SaveCardPng(png, page, date, bare, dialogOnly: false, uncopied: true);
+	}
+
+	/// <summary>
+	/// A card painted, saved as a PNG where the save dialog says - offered the page's name with " card" after, " card (no
+	/// pictures)" for one <paramref name="bare"/>, so the two do not write over each other; the bar says where. Nothing at
+	/// all where the dialog is cancelled.
 	/// </summary>
 	public void SaveCard(Image? picture, CWikiPage page, CDate date, bool bare, bool dialogOnly = false)
+	{
+		if (CardPng(picture) is { } png)
+		{
+			SaveCardPng(png, page, date, bare, dialogOnly, uncopied: false);
+		}
+	}
+
+	private byte[]? CardPng(Image? picture)
 	{
 		if (picture is null || picture.IsEmpty())
 		{
 			Failed(_words.Text("WIKI_CARD_NOT_PAINTED", "the card could not be painted"));
-			return;
+			return null;
 		}
 		picture.Convert(Image.Format.Rgb8);
-		byte[] png = picture.SavePngToBuffer();
+		return picture.SavePngToBuffer();
+	}
+
+	private void SaveCardPng(byte[] png, CWikiPage page, CDate date, bool bare, bool dialogOnly, bool uncopied)
+	{
 		string stem = CWikiHtml.FileStem(page.Title, date, page.Address)
 			+ (bare ? _words.Text("WIKI_CARD_FILE_BARE", " card (no pictures)") : _words.Text("WIKI_CARD_FILE", " card"));
 		AskWhere(_words.Text("WIKI_ASK_CARD", "Save the card"), stem, new[] { CWikiFileType.Png }, path =>
@@ -394,14 +436,9 @@ public sealed class CWikiExport
 			{
 				return;
 			}
-			bool copied = CopyPicture(path);
-			if (copied)
-			{
-				GD.Print("Wiki card copied to the clipboard");
-			}
-			_say(copied
-				? _words.Text("WIKI_CARD_COPIED", "Card copied to the clipboard, and saved as $PATH$", ("PATH", path))
-				: _words.Text("WIKI_CARD_SAVED", "Card saved as $PATH$ (the game cannot put a picture on this system's clipboard)", ("PATH", path)));
+			_say(uncopied
+				? _words.Text("WIKI_CARD_SAVED_UNCOPIED", "Card saved as $PATH$ (the game cannot put a picture on this system's clipboard)", ("PATH", path))
+				: _words.Text("WIKI_CARD_SAVED", "Card saved as $PATH$", ("PATH", path)));
 		}, dialogOnly);
 	}
 

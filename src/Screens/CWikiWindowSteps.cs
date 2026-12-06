@@ -144,7 +144,7 @@ public sealed partial class CWikiWindow
 			case "card" when Tab.Page is { } carded && CWikiCard.Has(carded):
 				// A card as the menus make it; "card:bare" without pictures.
 				_cardsBare = rest == "bare";
-				_cardWanted = (carded, MadeOn(Tab), _cardsBare, false);
+				_cardWanted = (carded, MadeOn(Tab), _cardsBare, false, true);
 				break;
 			case "cardmenu":
 				_cardMenuWanted = true;
