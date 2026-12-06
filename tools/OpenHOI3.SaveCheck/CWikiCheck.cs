@@ -327,8 +327,11 @@ internal static class CWikiCheck
 	/// </summary>
 	private static string ChartLine(CWikiChart chart, string indent)
 	{
-		var line = new StringBuilder($"{indent}  [chart{(chart.Style == EWikiChartStyle.Lines ? "" : " " + chart.Style.ToString().ToLowerInvariant())}: {chart.Unit}; ");
-		line.Append(string.Join(", ", chart.Lines.Select(l => l.Label))).Append("; ").Append(chart.Points.Count).Append(" points");
+		var line = new StringBuilder($"{indent}  [chart{(chart.Style == EWikiChartStyle.Lines ? "" : " " + chart.Style.ToString().ToLowerInvariant())}: {chart.Unit}");
+		if (chart.Tree is null)
+		{
+			line.Append("; ").Append(string.Join(", ", chart.Lines.Select(l => l.Label))).Append("; ").Append(chart.Points.Count).Append(" points");
+		}
 		if (chart.Points.Count > 0)
 		{
 			line.Append($", first {string.Join("/", chart.Points[0].Values)}, last {string.Join("/", chart.Points[^1].Values)}");
@@ -348,6 +351,28 @@ internal static class CWikiCheck
 		if (chart.Marks.Count > 0)
 		{
 			line.Append("; marked ").Append(string.Join(" | ", chart.Marks.Select(m => $"{m.Symbol} {m.Label} {CDate.FromDayNumber(m.Day)}")));
+		}
+		if (chart.Tree is { } top)
+		{
+			// A tree: its boxes and levels, the top's children, and how long it takes to lay out as it opens and wholly open.
+			int boxes = 0, levels = 0;
+			void Walk(CWikiTreeNode node, int depth)
+			{
+				boxes++;
+				levels = Math.Max(levels, depth + 1);
+				node.Children.ForEach(c => Walk(c, depth + 1));
+			}
+			Walk(top, 0);
+			var words = new CWikiWords(key => key);
+			var watch = Stopwatch.StartNew();
+			HashSet<int> open = CWikiTreeLayout.OpenByDefault(top);
+			CWikiChartDrawing shown = CWikiTreeLayout.Lay(chart, words);
+			double shownMs = watch.Elapsed.TotalMilliseconds;
+			watch.Restart();
+			CWikiChartDrawing all = CWikiTreeLayout.Lay(chart, words, key => !open.Contains(key));
+			double allMs = watch.Elapsed.TotalMilliseconds;
+			line.Append(System.FormattableString.Invariant($"; {boxes} boxes in {levels} levels; as it opens {shown.Width:0} x {shown.Height:0}, {shown.Shapes.Count} shapes, {shownMs:0.0} ms; all open {all.Width:0} x {all.Height:0}, {all.Shapes.Count} shapes, {allMs:0.0} ms; ")
+				+ $"{top.Name} > {string.Join(", ", top.Children.Select(c => c.Name + (c.Note > 0 ? $" [{c.Note}]" : "")))}");
 		}
 		if (chart.Flows.Count > 0)
 		{
@@ -374,14 +399,23 @@ internal static class CWikiCheck
 				continue;
 			}
 			n++;
-			CWikiChartDrawing d = CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, wiki.Words);
-			string svg = CWikiChartSvg.Write(d, chart.Unit);
-			string head = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-				$"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{d.Width:0}\" height=\"{d.Height + 20:0}\" viewBox=\"-10 -10 {d.Width + 20:0} {d.Height + 20:0}\">{Style}<rect x=\"-10\" y=\"-10\" width=\"100%\" height=\"100%\" fill=\"#fff\"/>");
-			svg = head + svg[(svg.IndexOf('>') + 1)..];
-			string path = System.IO.Path.Combine(folder, $"{stem}-{n}.svg");
-			System.IO.File.WriteAllText(path, svg);
-			Console.WriteLine($"  [drawn {path}]");
+			void Write(CWikiChartDrawing d, string name)
+			{
+				string svg = CWikiChartSvg.Write(d, chart.Unit);
+				string head = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+					$"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{d.Width:0}\" height=\"{d.Height + 20:0}\" viewBox=\"-10 -10 {d.Width + 20:0} {d.Height + 20:0}\">{Style}<rect x=\"-10\" y=\"-10\" width=\"100%\" height=\"100%\" fill=\"#fff\"/>");
+				svg = head + svg[(svg.IndexOf('>') + 1)..];
+				string path = System.IO.Path.Combine(folder, name);
+				System.IO.File.WriteAllText(path, svg);
+				Console.WriteLine($"  [drawn {path}]");
+			}
+			Write(CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, wiki.Words), $"{stem}-{n}.svg");
+			// A tree also wholly open, every headquarters and every column of units: what a reader opening all would see.
+			if (chart.Tree is { } top)
+			{
+				HashSet<int> open = CWikiTreeLayout.OpenByDefault(top);
+				Write(CWikiTreeLayout.Lay(chart, wiki.Words, key => !open.Contains(key)), $"{stem}-{n}-open.svg");
+			}
 		}
 	}
 

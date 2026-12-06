@@ -32,6 +32,7 @@ public static class CWikiChartLayout
 			EWikiChartStyle.Stream => CWikiStreamLayout.Lay(chart, width, w),
 			EWikiChartStyle.Rose => CWikiRoseLayout.Lay(chart, width, w),
 			EWikiChartStyle.Flow => CWikiFlowLayout.Lay(chart, width, w),
+			EWikiChartStyle.Tree => CWikiTreeLayout.Lay(chart, w),
 			_ => LayLines(chart, width, w),
 		};
 		d.Shapes.AddRange(d.Over);
@@ -39,11 +40,12 @@ public static class CWikiChartLayout
 		return d;
 	}
 
-	/// <summary>Whether a chart has anything to draw: two points for a time chart, a point for a calendar or a rose, a band for a flow.</summary>
+	/// <summary>Whether a chart has anything to draw: two points for a time chart, a point for a calendar or a rose, a band for a flow, a top for a tree.</summary>
 	public static bool Drawable(CWikiChart chart) => chart.Style switch
 	{
 		EWikiChartStyle.Calendar or EWikiChartStyle.Rose => chart.Points.Count > 0,
 		EWikiChartStyle.Flow => chart.Flows.Any(f => f.Value > 0),
+		EWikiChartStyle.Tree => chart.Tree is not null,
 		_ => chart.Points.Count >= 2,
 	};
 

@@ -45,6 +45,9 @@ public sealed class CWikiShape
 
 	public CWikiAddress? Link { get; init; }
 
+	/// <summary>A tree's box or mark that opens or shuts what hangs under it, by its key (<see cref="CWikiTreeNode.Key"/>); null for none.</summary>
+	public int? Toggle { get; init; }
+
 	/// <summary>Whether a point lies in a filled or hit shape: inside its rectangle, or its polygon by the even-odd rule.</summary>
 	public bool Contains(double x, double y)
 	{

@@ -29,4 +29,13 @@ public enum EWikiInk
 
 	/// <summary>A step of a sequential scale, nought (nothing) to four (most), in <see cref="CWikiShape.Colour"/>: a calendar's square.</summary>
 	Level,
+
+	/// <summary>The page's headings' colour: an order of battle's boxes, lines and size marks.</summary>
+	Heading,
+
+	/// <summary>The page's links' colour: a name that opens its page.</summary>
+	Link,
+
+	/// <summary>A box's ground, as the infobox's.</summary>
+	Ground,
 }

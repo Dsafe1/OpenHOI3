@@ -29,4 +29,10 @@ public enum EWikiChartStyle
 
 	/// <summary>Columns of nodes, and bands between them as wide as their values: a Sankey diagram.</summary>
 	Flow,
+
+	/// <summary>
+	/// An order of battle as a tree of boxes, top down, after Niehorster's charts (<see cref="CWikiTreeLayout"/>): laid out
+	/// at its own width, wider than the page where it must be, its headquarters opened and shut.
+	/// </summary>
+	Tree,
 }

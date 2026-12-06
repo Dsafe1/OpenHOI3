@@ -71,7 +71,7 @@ public sealed partial class CWikiWindow
 		var picture = new SharedPicture(chart, _wiki.Words.Text("WIKI_PICTURE_CHART", "chart"), "", width / Em, false, wide =>
 		{
 			Vec2 at = ImGui.GetCursorScreenPos();
-			CWikiChartPainter.Paint(drawing, at, Em, Muted, Look.LightPage);
+			CWikiChartPainter.Paint(drawing, at, Em, Muted, Look.LightPage, ChartInks);
 			ImGui.Dummy(new Vec2(wide, (float)drawing.Height * Em));
 		});
 		if (commanded)

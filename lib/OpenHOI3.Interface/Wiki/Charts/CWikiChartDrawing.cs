@@ -17,18 +17,21 @@ public sealed class CWikiChartDrawing
 
 	public List<CWikiShape> Shapes { get; } = new();
 
+	/// <summary>Where across a reader's eye starts on a chart wider than the page, in its units: a tree's top; -1 for its left.</summary>
+	public double Focus { get; set; } = -1;
+
 	/// <summary>Shapes to go on top of all the rest as the chart is finished: the regions of its marked days.</summary>
 	public List<CWikiShape> Over { get; } = new();
 
 	/// <summary>
-	/// What answers the mouse at a point: the last shape there with a tip or a link - the one drawn on top - or null.
+	/// What answers the mouse at a point: the last shape there with a tip, a link or a toggle - the one drawn on top - or null.
 	/// </summary>
 	public CWikiShape? At(double x, double y)
 	{
 		for (int i = Shapes.Count - 1; i >= 0; i--)
 		{
 			CWikiShape s = Shapes[i];
-			if ((s.Tip is not null || s.Link is not null) && s.Contains(x, y))
+			if ((s.Tip is not null || s.Link is not null || s.Toggle is not null) && s.Contains(x, y))
 			{
 				return s;
 			}
