@@ -739,7 +739,7 @@ decision is the project's.
 | | |
 | --- | --- |
 | the original | its top bar holds what its `topbar` window declares |
-| here | a mod's `topbarbutton_openhoiwiki` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own: a serif W in the screen's top right corner, in the look of its own windows (`CTopBar.AddWikiButton`) |
+| here | a mod's `topbarbutton_openhoiwiki` in that window is bound as the bar's other buttons are; where none is declared, the engine adds its own in the screen's top right corner (10 from the right, 8 from the top): in the look and size of the game's alert icons - the small square buttons under the top bar (`alerts.md`) - a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped) in the colour of the alerts' pictures (`CTopBar.AddWikiButton`, `CTopBar.DressWikiButton`, `CWikiButtonFace`; until 2026-12-06 an olive square with an amber edge, in the look of the engine's own windows, which it still is where the strip cannot be read) |
 | a mod loses | nothing: declaring the button takes the place of the engine's |
 | why | the encyclopedia is to be found in any enhanced game, with or without a mod's interface files |
 | to undo | return from `AddWikiButton` where no button is declared; an Alt and a click still opens it (entry 44) - F9 did as well until 2026-12-03 (entry 42) |
