@@ -227,6 +227,8 @@ public sealed partial class CWikiWindow
 		if (strip && !ImGui.BeginChild("ohp_tree", new Vec2(width, chartSize.Y + ImGui.GetStyle().ScrollbarSize), ImGuiChildFlags.None, ImGuiWindowFlags.HorizontalScrollbar))
 		{
 			ImGui.EndChild();
+			// Its strip out of sight, a URL command's export still paints it, as it does any other chart wherever it stands.
+			OfferChart(chart, drawing, chartSize.X);
 			return;
 		}
 		// First seen in its tab, the strip is scrolled to its top box, as such a chart is read from its middle down.

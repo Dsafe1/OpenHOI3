@@ -2954,7 +2954,8 @@ does. Its page is opened in the tab as a link to it would open it, where it is n
 and has been drawn twice, the window shown and no hours running, the command runs through the menus' own code. A
 table, chart or map is found by its place in the page's model, the folds it stands in opened as find opens them, a
 slider stepped to the step asked, and taken as it is drawn, as a right click would take it - its sort kept as a click
-keeps it; a map's picture then waits for a paused game as the menu's does. **What is wrong is said on the bar, with the
+keeps it; a chart wherever it stands, in sight or not, a tree's whose scrolling strip is out of sight too (until 6
+December 2026 such a tree was never taken, and the command gave up after ten seconds); a map's picture then waits for a paused game as the menu's does. **What is wrong is said on the bar, with the
 right choices**: an unknown command lists the commands, an unknown parameter the command's, a bad choice the choices, a
 number that is none, a day that is none, a missing `page=`, both or neither of `n` and `caption`; and, once the page is
 made, "This page has no table 4. Its tables: 1 War, 2 Losses, 3 1941." (charts and maps likewise), a column the table
