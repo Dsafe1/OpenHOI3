@@ -63,7 +63,7 @@ public static class CWikiAsOf
 	/// </summary>
 	public static bool Kept(EWikiKind kind) => kind is EWikiKind.Main or EWikiKind.Country or EWikiKind.War or EWikiKind.Battle
 		or EWikiKind.Campaign or EWikiKind.Leader or EWikiKind.Unit or EWikiKind.Ship or EWikiKind.Pocket or EWikiKind.Province
-		or EWikiKind.Battles or EWikiKind.Year or EWikiKind.Day or EWikiKind.Siege or EWikiKind.Wall or EWikiKind.Story or EWikiKind.Redirect;
+		or EWikiKind.Battles or EWikiKind.Year or EWikiKind.Day or EWikiKind.Wall or EWikiKind.Story or EWikiKind.Redirect;
 
 	/// <summary>The hatnote of a past page: what is left out of it.</summary>
 	public static List<CWikiRun> Note(CWikiWords w) =>

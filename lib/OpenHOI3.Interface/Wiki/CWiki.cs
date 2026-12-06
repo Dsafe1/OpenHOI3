@@ -408,7 +408,6 @@ public sealed class CWiki
 			EWikiKind.Decisions when address.Id.Length == 0 => CWikiDecisionPage.BuildList(r),
 			EWikiKind.Note => CWikiNotes.ArticlePage(r, address.Id, TextSource(state, player, 0), _draft),
 			EWikiKind.Talk => CWikiNotes.TalkPage(r, address, subject => TalkTitle(state, r, subject, player), TextSource(state, player, 0), _draft),
-			EWikiKind.Siege when number => CWikiSiegePage.Build(r, id),
 			EWikiKind.Memorial => CWikiMemorialPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Wall when number => CWikiWallPage.Build(r, id),
 			EWikiKind.Shipwrecks => CWikiShipwrecksPage.Build(r, address.Id),

@@ -111,7 +111,7 @@ public static class CWikiStoryBoxes
 	public static void AddTo(CWikiRecord r, CWikiPage page, IEnumerable<CWikiStory>? among)
 	{
 		if (page.Address.Kind is not (EWikiKind.Unit or EWikiKind.Battle or EWikiKind.Province or EWikiKind.Ship or EWikiKind.Leader
-			or EWikiKind.Country or EWikiKind.War or EWikiKind.Pocket or EWikiKind.Campaign or EWikiKind.Siege))
+			or EWikiKind.Country or EWikiKind.War or EWikiKind.Pocket or EWikiKind.Campaign))
 		{
 			return;
 		}

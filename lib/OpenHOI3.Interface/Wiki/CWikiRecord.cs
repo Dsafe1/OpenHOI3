@@ -2948,8 +2948,8 @@ public sealed class CWikiRecord
 		return members;
 	}
 
-	/// <summary>The sieges as last worked out from this reading, and the hour they were (<see cref="CWikiSiegePage.Sieges"/>).</summary>
-	internal (long Hour, List<CWikiSiegePage.CSiege> Sieges)? SiegesFound { get; set; }
+	/// <summary>The sieges as last worked out from this reading, and the hour they were (<see cref="CWikiSieges.Sieges"/>).</summary>
+	internal (long Hour, List<CWikiSieges.CSiege> Sieges)? SiegesFound { get; set; }
 
 	private Dictionary<int, string>? _firstHolders;
 

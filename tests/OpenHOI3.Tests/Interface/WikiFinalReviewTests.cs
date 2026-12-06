@@ -179,19 +179,6 @@ public class WikiFinalReviewTests
 	}
 
 	[Fact]
-	public void A_sieges_history_is_its_pockets()
-	{
-		(CGameState state, _) = World();
-		CPlaythrough record = state.Playthrough;
-		record.TableNamed("pocket_started")!.Add(Hour(1939, 9, 20), 5, record.Texts.Of("POL"), record.Texts.Of("GER"), 0, 2, 3, 2, 20000, 0, (int)Hour(1939, 9, 13));
-		record.TableNamed("pocket_ended")!.Add(Hour(1939, 10, 1), 5, 2, 3, 2, 20000);
-		var r = new CWikiRecord(state, new CWikiWords(Localise));
-		var siege = CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Siege, "5")).ToList();
-		Assert.Equal(new[] { Hour(1939, 9, 20), Hour(1939, 10, 1) }, siege.Order());
-		Assert.Equal(CWikiHistoryPage.Hours(r, new CWikiAddress(EWikiKind.Pocket, "5")).Order(), siege.Order());
-	}
-
-	[Fact]
 	public void A_day_the_calendar_has_not_is_no_date()
 	{
 		Assert.Null(CWikiAsOf.Split("wiki://country/GER@1938-02-31"));

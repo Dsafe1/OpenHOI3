@@ -5,7 +5,7 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki.Stories;
 
 /// <summary>
-/// The longest siege: of the sieges the Wiki holds (<see cref="CWikiSiegePage.Sieges"/> - a place of victory points held
+/// The longest siege: of the sieges the Wiki holds (<see cref="CWikiSieges.Sieges"/> - a place of victory points held
 /// inside an encirclement for thirty days or more, the same as "List of the longest sieges"), the longest ended, with the
 /// siege whose record it took and every siege that held the record; and each siege still going, a developing story.
 /// </summary>
@@ -21,15 +21,15 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 	public override List<CWikiStory> Find(CWikiRecord r, CWikiStoryFacts facts)
 	{
 		CWikiWords w = r.Words;
-		var sieges = CWikiSiegePage.Sieges(r);
-		List<CWikiRun> Link(CWikiSiegePage.CSiege s) => new() { new CWikiRun(CWikiSiegePage.Title(r, s, sieges), CWikiSiegePage.Address(s)) };
+		var sieges = CWikiSieges.Sieges(r);
+		List<CWikiRun> Link(CWikiSieges.CSiege s) => new() { new CWikiRun(CWikiSieges.Title(r, s, sieges), CWikiSieges.Address(s)) };
 		var over = sieges.Where(s => s.End >= 0).OrderBy(s => s.End).ThenBy(s => s.Pocket).ToList();
 		var found = new List<CWikiStory>();
 		long longest = over.Count > 0 ? over.Max(s => s.Days) : 0;
 		if (over.Count > 0)
 		{
 			// The record holders, in the order they ended.
-			var holders = new List<CWikiSiegePage.CSiege>();
+			var holders = new List<CWikiSieges.CSiege>();
 			foreach (var s in over)
 			{
 				if (holders.Count == 0 || s.Days > holders[^1].Days)
@@ -80,7 +80,7 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 			var list = new CWikiSection(w.Text("WIKI_STORY_SEE_ALSO", "See also"));
 			list.Text(new List<CWikiRun> { new(w.Text("WIKI_LIST_SIEGES", "List of the longest sieges"), new CWikiAddress(EWikiKind.List, "longest-sieges")) });
 			story.Sections.Add(list);
-			story.Subjects.Add(CWikiSiegePage.Address(top));
+			story.Subjects.Add(CWikiSieges.Address(top));
 			story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_SIEGE", "Siege"), Value = Link(top) });
 			story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_DAYS", "Days"), Value = Plain(CWikiWords.Figure(longest)) });
 			story.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_STORY_INFO_SIEGES", "Sieges ended"), Value = Plain(CWikiWords.Figure(over.Count)) });
@@ -95,17 +95,18 @@ public sealed class CWikiSiegePattern : CWikiStoryPattern
 				line.AddRange(w.Runs(s.Days > longest ? "WIKI_STORY_SIEGE_PASSED" : "WIKI_STORY_SIEGE_RECORD",
 					s.Days > longest ? "; no siege that has ended lasted as long" : "; the longest lasted $DAYS$", ("DAYS", Plain(CWikiWords.Figure(longest)))));
 			}
-			found.Add(new CWikiStory(this, s.Pocket.ToString(), CWikiSiegePage.Title(r, s, sieges))
+			found.Add(new CWikiStory(this, s.Pocket.ToString(), CWikiSieges.Title(r, s, sieges))
 			{
 				Hour = s.Formed,
 				Open = true,
 				Weight = s.Days,
 				Developing = line,
-				Link = CWikiSiegePage.Address(s),
+				Link = CWikiSieges.Address(s),
 			});
 		}
 		return found;
 	}
 
-	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Siege };
+	/// <summary>A siege is told on its pocket's page (<see cref="CWikiSieges.Address"/>).</summary>
+	public override IReadOnlyCollection<EWikiKind>? SubjectKinds { get; } = new[] { EWikiKind.Pocket };
 }

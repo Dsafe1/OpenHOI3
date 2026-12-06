@@ -612,7 +612,7 @@ public static class CWikiWarDiary
 		{
 			lead += " " + w.Text("WIKI_PATROLS_LONGEST", "The longest patrol, the $NTH$, lasted $DAYS$, $SPAN$.",
 				("NTH", w.Ordinal(longest.i + 1).ToLowerInvariant()), ("DAYS", w.Counted(longest.Days, "WIKI_N_DAYS", "day", "days")),
-				("SPAN", longest.p.Back >= 0 ? CWikiSiegePage.FromTo(w, longest.p.Out, longest.p.Back)
+				("SPAN", longest.p.Back >= 0 ? CWikiSieges.FromTo(w, longest.p.Out, longest.p.Back)
 					: w.Text("WIKI_FROM_TO_TODAY", "from $FROM$ to today", ("FROM", w.Date(longest.p.Out)))));
 		}
 		section.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_SUB_PATROLS", "Patrols") });
