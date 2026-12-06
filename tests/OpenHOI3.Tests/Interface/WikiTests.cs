@@ -360,7 +360,9 @@ public class WikiTests
 		// The record writes an engagement's countries and war as it ends: until then the Wiki reads them from the game.
 		(CGameState state, CWiki wiki) = Mlawa(ended: false);
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Battle, "1"), "GER")!;
-		Assert.Contains("has been fought at Mlawa since 1 September 1939, between Germany and Poland, part of the Fall Weiss.", Says(page.Lead));
+		// The campaign it is part of, linked, before its war.
+		Assert.Contains("has been fought at Mlawa since 1 September 1939, between Germany and Poland, part of the Polish campaign of the Fall Weiss.", Says(page.Lead));
+		Assert.Contains(page.Lead, run => run.Text == "Polish campaign" && run.Link is { Kind: EWikiKind.Campaign });
 		Assert.Contains(page.Infobox, row => row.Label == "Result" && Says(row.Value!) == "Ongoing");
 		Assert.Equal(new[] { "German", "Polish" }, page.Statistics.Single(x => x.Heading == "Order of battle").Blocks.Select(b => b.Subheading));
 		// Its war counts it, with what it has cost so far.
