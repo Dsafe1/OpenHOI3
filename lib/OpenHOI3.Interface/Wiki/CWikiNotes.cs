@@ -41,9 +41,22 @@ public static class CWikiNotes
 	/// <summary>The talk of a page: <c>wiki://talk/battle/2206</c>.</summary>
 	public static CWikiAddress TalkOf(CWikiAddress page) => new(EWikiKind.Talk, page.ToString()[CWikiAddress.Scheme.Length..]);
 
-	/// <summary>The page a talk address is the talk of; null where it names none that may have talk.</summary>
-	public static CWikiAddress? Subject(CWikiAddress talk) =>
-		talk.Kind == EWikiKind.Talk && CWikiAddress.Parse(talk.Id) is { } page && HasTalk(page) ? page : null;
+	/// <summary>
+	/// The page a talk address is the talk of; null where it names none that may have talk. The talk of a page made no
+	/// more, <c>wiki://talk/siege/12</c>, is that of the page that tells its story now, where its notes are kept.
+	/// </summary>
+	public static CWikiAddress? Subject(CWikiAddress talk)
+	{
+		if (talk.Kind != EWikiKind.Talk || CWikiAddress.Parse(talk.Id) is not { } page)
+		{
+			return null;
+		}
+		if (page.Redirected() is { } moved && CWikiAddress.IsFormerPage(moved.From, moved.Target))
+		{
+			page = moved.Target;
+		}
+		return HasTalk(page) ? page : null;
+	}
 
 	/// <summary>
 	/// Whether a page has a talk page: every page of the Wiki's own, and not a search, a talk, a note, a redirect, a

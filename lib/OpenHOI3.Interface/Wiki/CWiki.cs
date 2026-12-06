@@ -225,9 +225,13 @@ public sealed class CWiki
 			if (address.Redirected() is { } redirect)
 			{
 				page = Build(state, r, redirect.Target, player);
-				if (page is not null && FormerNamesOf(r, page.Address).Contains(redirect.From))
+				string? from = page is null ? null
+					: FormerNamesOf(r, page.Address).Contains(redirect.From) ? redirect.From
+					: CWikiAddress.IsFormerPage(redirect.From, page.Address) ? FormerPageName(r, page.Address)
+					: null;
+				if (page is not null && from is not null)
 				{
-					page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, redirect.From));
+					page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, from));
 					otherUses = 1;
 				}
 				making.Built = redirect.Target;
@@ -366,6 +370,20 @@ public sealed class CWiki
 			EWikiKind.Battle when r.IsEngagement(id) && r.FormerName(id) is { } former => new List<string> { former },
 			_ => new List<string>(),
 		};
+	}
+
+	/// <summary>
+	/// The title the page of a kind made no more had, where its story is told by <paramref name="page"/> now: a siege's,
+	/// by its pocket's page; null where the record holds none.
+	/// </summary>
+	private static string? FormerPageName(CWikiRecord r, CWikiAddress page)
+	{
+		if (page.Kind != EWikiKind.Pocket || !int.TryParse(page.Id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int pocket))
+		{
+			return null;
+		}
+		List<CWikiSieges.CSiege> sieges = CWikiSieges.Sieges(r);
+		return sieges.FirstOrDefault(s => s.Pocket == pocket) is { } siege ? CWikiSieges.Title(r, siege, sieges) : null;
 	}
 
 	/// <summary>The page at an address as its kind builds it, without what every page has added after.</summary>
