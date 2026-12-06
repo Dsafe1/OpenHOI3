@@ -334,4 +334,16 @@ public class WikiRecordBookTests
 		Assert.Contains("It fought two battles in Poland (1939) and one in Germany (1939).", Text(history));
 		Assert.StartsWith("Where it fought:", history.Hint);
 	}
+
+	[Fact]
+	public void A_battle_leads_to_the_battles_between_its_countries_and_between_its_leading_commanders()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 500, polishLost: 1_000);
+		int battle = new CWikiRecord(state, new CWikiWords(Localise)).AllBattles().Single();
+		CWikiSection see = Page(state, EWikiKind.Battle, battle.ToString()).Sections.Single(s => s.Heading == "See also");
+		Assert.Equal(new[] { "Battles between Germany and Poland", "Battles between Rommel and Kutrzeba" }, see.Blocks.Single().List!.Items.Select(Says));
+		Assert.Equal(new CWikiAddress?[] { new CWikiAddress(EWikiKind.Versus, "country-GER-POL"), new CWikiAddress(EWikiKind.Versus, "leader-1-2") },
+			see.Blocks.Single().List!.Items.Select(item => item.Single().Link));
+	}
 }
