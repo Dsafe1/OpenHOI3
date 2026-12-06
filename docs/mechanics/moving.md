@@ -220,6 +220,33 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
    The pick is in the original's precision - the rating's fill a single per brigade, the score a single with double steps,
    compared strictly - so two divisions a thousandth of a share apart do not tie (section 35).
 
+   *What looks wrong and is built so.* **A block short of garrisons takes them only from its own ground**, so the divisions
+   a vanished front leaves behind water stay for good: a BlackICE save of June 1941, its Irish front gone, keeps 35 in
+   Northern Ireland against the 5 its garrisons want while Great Britain's block lacks 43 - and the drop never lets a
+   garrison-brigade division go, so a block holding too many of those keeps them all. **An enhanced game's fix
+   `garrisons_by_sea`** (`CGarrisonsBySea`):
+   - a division with a sealift target in another block than the one it stands in counts as a garrison of that block alone,
+     and may be marked for it alone;
+   - after every block's own drops and marks, each block still short - in the blocks' order - takes, by the same best
+     pick, a division of another block that is no garrison, is not already shipped elsewhere and may be shipped
+     (section 15's `MayShip`) to the area of the block's first target; with none left, an over-full block's surplus
+     garrison, a garrison brigade's too, the least by the drop's score first. Each is marked and given that area's
+     sealift target - the port near the objectives, or a landing province, the sealift's own - and kept by the agent
+     among its **shipped garrisons**, only where its country has transports;
+   - the shipped garrisons not committed - aboard, or waiting for a transport, whom the commitment leaves out - count for
+     the block they are bound for, so it does not take more for those on their way; one ashore in its target's block,
+     its target gone or no longer the agent's leaves the set. The sealift neither releases one as surplus nor lets one
+     go at sea, where at war it lets go every unit standing in no area (section 15); the garrison fill sends none
+     anywhere on its own ground. Coming ashore clears the mark, as any unit's, and the block marks it again.
+
+   The set is the agent's and empty after a load; a division then on its way counts by its saved target alone.
+   *Measured* on the friend's save, six weeks on with the fix and without (`savecheck.md`, `load`): without, Northern
+   Ireland's block keeps 35 against 5 throughout; with it, 41 divisions are given a target - the field divisions first,
+   then the city garrisons carried there with the line - and Northern Ireland ends with 5 against its 5, Great Britain's
+   block with 108 against 108 from 22 July, no division lost, Britain's theatres holding 413 committed where 377 are
+   without. Before the shipped garrisons were kept and counted, the same six weeks gave 96 divisions a target for a
+   shortfall of 43, each left out of the count once it waited for a transport, and Britain's theatres ended with 298.
+
 ### 7.3 The line
 
 1. **Small fronts**: front provinces whose area has at most 3 provinces and fewer than 5 enemy land units, which a

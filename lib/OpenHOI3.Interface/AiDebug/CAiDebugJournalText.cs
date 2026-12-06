@@ -196,6 +196,8 @@ public static class CAiDebugJournalText
 		EJournalGarrison.Unmarked => "a garrison no more: not on its country's land, or airborne with transports",
 		EJournalGarrison.Dropped => "dropped as a garrison: its block had more than targets, and it was the worst",
 		EJournalGarrison.Marked => "marked a garrison: its block had fewer than targets, and it was the best of the rest",
+		EJournalGarrison.MarkedBySea => "marked a garrison of another block, to be shipped there: that block had fewer than targets and "
+			+ "nobody of its own left (fix garrisons_by_sea)",
 		_ => kind.ToString(),
 	};
 

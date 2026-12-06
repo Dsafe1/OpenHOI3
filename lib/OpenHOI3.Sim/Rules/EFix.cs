@@ -461,4 +461,15 @@ public enum EFix
 	/// operations and the worth of a province (docs/mechanics/agents.md, sections 7.6 and 8.2).
 	/// </summary>
 	HostileThreat,
+
+	/// <summary>
+	/// A block of land short of garrisons takes them from another by sea: where none of its own ground is left to mark, the
+	/// best division another block has spare - one dropped as surplus there, or any not kept as a garrison - is marked and
+	/// given the block's sealift target, and the sealift ships it; on its way it counts as the block's garrison, and is
+	/// not released as surplus nor sent anywhere on its own ground. The original marks a block's garrisons only from
+	/// divisions standing in it or bound there by land, so those a vanished front leaves on an island stay for good -
+	/// Northern Ireland keeping 35 against the 5 its garrisons want while Great Britain lacks 43
+	/// (docs/mechanics/moving.md, section 7.2).
+	/// </summary>
+	GarrisonsBySea,
 }

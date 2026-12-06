@@ -2675,11 +2675,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   where a ship's tooltip should now show a Terrain line.
 - **The fix `hostile_threat` is built and not watched in play** (2026-12-06, `enhanced.md`, *What is built*;
   `mechanics/agents.md`, sections 7.6 and 8.2): measured by the second chance's rulings in a headless BlackICE game to
-  1940, both arms, not by where the armies stand on the map. **Next, agreed the same day: garrisons stranded behind
-  water** (`enhanced.md`, AI, the entry after it) - a region group short of garrisons takes them only from its own
-  ground, so the divisions a vanished front leaves on an island stay: the friend's June 1941 save keeps 35 in Northern
-  Ireland against the 5 its garrisons want while Great Britain lacks 43, with the fix as without it. A fix would let the
-  garrison fill take a surplus division from another group by sea, through the sealift as `sealift_line_need` does.
+  1940, both arms, not by where the armies stand on the map. ~~Next, agreed the same day: garrisons stranded behind
+  water~~ - built the same day as the fix `garrisons_by_sea` (branch `stranded-garrisons`; `mechanics/moving.md`,
+  section 7.2), measured on the friend's save with the savegame tool's `load` and not watched in the client either.
+  **Left of it**: the sealift's port for an area is the one near the objectives, so Belfast's divisions sail round
+  Scotland to Sunderland and the move takes five weeks; and a passenger at sea at war is let go by the sealift, the
+  original's rule (`moving.md`, section 15), which the fix lifts for its own shipments alone.
 - **The enhanced worklist's fourth batch: four fixes built and not reviewed in play** (2026-11-27, `enhanced.md`,
   *What is built*), each its own commit: `amphibious_defence`, `southern_seasons`, `air_defence_counts` - with a
   define of ours, `OPENHOI_AIR_CHANCE_TO_AVOID_HIT` - and `map_text_by_time`. **BlackICE goes without the two that

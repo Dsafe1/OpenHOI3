@@ -208,34 +208,48 @@ public static class CLandSplit
 	private static void Match(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network, List<int> targets,
 		List<long> targetScores, int garrisons, List<CUnit> ordered, CAiJournal? journal, int headquarters)
 	{
+		// An enhanced game's fix garrisons_by_sea: a garrison on its way by sea counts in the block it is shipped to alone, and
+		// a block still short once its own ground is spent takes from another by sea (docs/mechanics/moving.md, section 7.2).
+		bool bySea = state.Rules.Has(Rules.EFix.GarrisonsBySea);
 		var wanted = new Dictionary<CSupplyGroup, int>();
+		// Each block's first target's area, the best scored, where a garrison shipped to the block is sent (the fix).
+		var firstArea = new Dictionary<CSupplyGroup, CSupplyArea>();
 		foreach (int id in targets.GetRange(0, System.Math.Min(garrisons, targets.Count)))
 		{
-			if (network.AreaOf(id)?.RegionGroup is { } group)
+			if (network.AreaOf(id) is { RegionGroup: { } group } area)
 			{
 				wanted[group] = wanted.GetValueOrDefault(group) + 1;
+				firstArea.TryAdd(group, area);
 			}
 		}
 		if (targets.Count < garrisons && CAgents.TheatreOf(state, country, agent) is { } theatre
-			&& CTheatreProvinces.LargestArea(theatre)?.RegionGroup is { } largest)
+			&& CTheatreProvinces.LargestArea(theatre) is { RegionGroup: { } largest } largestArea)
 		{
 			wanted[largest] = wanted.GetValueOrDefault(largest) + garrisons - targets.Count;
+			firstArea.TryAdd(largest, largestArea);
 		}
 		// The blocks in the order their groups were made, standing in for the original's map ordered by the groups' addresses
 		// (FINDINGS-liveread.md, section 130).
 		var blocks = new List<CSupplyGroup>(wanted.Keys);
 		blocks.Sort((a, b) => a.Order.CompareTo(b.Order));
+		var shortBlocks = new List<(CSupplyGroup Group, List<CUnit> There)>();
+		// Every block's garrisons once its own drops and marks are done, for the fix to take a block's surplus from.
+		var everyBlock = new List<(CSupplyGroup Group, List<CUnit> There)>();
+		// The fix: garrisons it shipped that the commitment left out - aboard, or waiting for a transport - by their block, so
+		// that a block does not take more for those already on their way.
+		Dictionary<CSupplyGroup, int> coming = bySea
+			? CGarrisonsBySea.Coming(agent, network.AreaOf, new HashSet<CUnit>(agent.CommittedAtFirst))
+			: new Dictionary<CSupplyGroup, int>();
 		foreach (CSupplyGroup group in blocks)
 		{
 			int count = wanted[group];
+			int arriving = coming.GetValueOrDefault(group);
 			var there = new List<CUnit>();
 			// Over the garrisons as the vector has them: standing in the block, or else heading there by where it moves
 			// (FINDINGS-moving.md, section A.3; FINDINGS-liveread.md, section 130).
 			foreach (CUnit unit in ordered)
 			{
-				int heading = CAgentUnits.MovementDestination(unit);
-				if (ReferenceEquals(network.AreaOf(unit.Location)?.RegionGroup, group)
-					|| (heading > 0 && ReferenceEquals(network.AreaOf(heading)?.RegionGroup, group)))
+				if (CountsIn(network, unit, group, bySea))
 				{
 					there.Add(unit);
 				}
@@ -243,7 +257,7 @@ public static class CLandSplit
 			if (state.AiTrace is { } trace && trace.Country == country.Tag)
 			{
 				trace.Write($"  block of {targets.Find(id => ReferenceEquals(network.AreaOf(id)?.RegionGroup, group))}: wants {count}, " +
-					$"has {there.Count}");
+					$"has {there.Count}" + (arriving > 0 ? $", {arriving} more coming by sea" : ""));
 			}
 			while (there.Count > count && Worst(there, targets, targetScores) is { } dropped)
 			{
@@ -254,14 +268,139 @@ public static class CLandSplit
 				CStdVector.SwapRemove(ordered, dropped);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, dropped.Id, EJournalGarrison.Dropped));
 			}
-			while (there.Count < count && Best(state, country, agent, network, group) is { } marked)
+			while (there.Count + arriving < count
+				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)) is { } marked)
 			{
 				marked.IsGarrison = true;
 				there.Add(marked);
 				ordered.Add(marked);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, marked.Id, EJournalGarrison.Marked));
 			}
+			if (there.Count + arriving < count)
+			{
+				shortBlocks.Add((group, there));
+			}
+			everyBlock.Add((group, there));
 		}
+		if (bySea && shortBlocks.Count > 0 && CSealift.SumCapacity(country) >= 1)
+		{
+			BySea(state, country, agent, network, shortBlocks, everyBlock, wanted, coming, firstArea, targets, targetScores,
+				ordered, journal, headquarters);
+		}
+	}
+
+	/// <summary>
+	/// The fix <c>garrisons_by_sea</c>: each block still short, in the blocks' order, takes the best division standing in
+	/// another block that is no garrison, is not already shipped elsewhere and may be shipped to the block's first target's
+	/// area, marks it, and gives it that area's sealift target - a port near the objectives, or a landing province - for the
+	/// sealift to carry it there. After every block's own drops, so a block's surplus dropped later in the order is there to
+	/// be taken. With none of those left, it takes a block's surplus garrisons that the drop never lets go - those with a
+	/// garrison brigade, a block with more of them than it wants - the least by the drop's own score first. Coming ashore
+	/// clears its mark, as any unit's (CSealiftArrival.OnUnloaded), and the block then marks it again from its own ground.
+	/// </summary>
+	private static void BySea(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
+		List<(CSupplyGroup Group, List<CUnit> There)> shortBlocks, List<(CSupplyGroup Group, List<CUnit> There)> everyBlock,
+		Dictionary<CSupplyGroup, int> wanted, Dictionary<CSupplyGroup, int> coming, Dictionary<CSupplyGroup, CSupplyArea> firstArea,
+		List<int> targets, List<long> targetScores, List<CUnit> ordered, CAiJournal? journal, int headquarters)
+	{
+		foreach ((CSupplyGroup group, List<CUnit> there) in shortBlocks)
+		{
+			if (!firstArea.TryGetValue(group, out CSupplyArea? area))
+			{
+				continue;
+			}
+			int target = CSealift.TargetFor(state, country, agent, area);
+			if (target <= 0)
+			{
+				continue;
+			}
+			int arriving = coming.GetValueOrDefault(group);
+			while (there.Count + arriving < wanted[group]
+				&& Best(state, country, agent, unit => CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is null
+					&& !OfBlock(network, unit, group, bySea: true) && CSealift.MayShip(state, country, agent, network, unit, area)) is { } marked)
+			{
+				marked.IsGarrison = true;
+				there.Add(marked);
+				ordered.Add(marked);
+				CSealift.SetTarget(state, country, marked, target, "a garrison by sea");
+				agent.GarrisonsShipped.Add(marked.Id);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, marked.Id, EJournalGarrison.MarkedBySea));
+			}
+			while (there.Count + arriving < wanted[group]
+				&& Surplus(state, country, agent, network, everyBlock, wanted, area, targets, targetScores) is { } surplus)
+			{
+				surplus.From.Remove(surplus.Unit);
+				there.Add(surplus.Unit);
+				CSealift.SetTarget(state, country, surplus.Unit, target, "a garrison by sea, from a block with more");
+				agent.GarrisonsShipped.Add(surplus.Unit.Id);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, surplus.Unit.Id, EJournalGarrison.MarkedBySea));
+			}
+		}
+	}
+
+	/// <summary>
+	/// The fix <c>garrisons_by_sea</c>: of the garrisons of every block holding more than it wants, the one with the least
+	/// score by the drop's rule - the last garrison target's where it stands or is bound, 1 on none, more with militia or
+	/// police - that may be shipped to the area; a garrison brigade counting as it does for no drop. Nothing where none is.
+	/// </summary>
+	private static (CUnit Unit, List<CUnit> From)? Surplus(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
+		List<(CSupplyGroup Group, List<CUnit> There)> everyBlock, Dictionary<CSupplyGroup, int> wanted, CSupplyArea area,
+		List<int> targets, List<long> targetScores)
+	{
+		(CUnit Unit, List<CUnit> From)? least = null;
+		long leastScore = long.MaxValue;
+		foreach ((CSupplyGroup group, List<CUnit> there) in everyBlock)
+		{
+			if (there.Count <= wanted[group])
+			{
+				continue;
+			}
+			foreach (CUnit unit in there)
+			{
+				if (CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is not null
+					|| !CSealift.MayShip(state, country, agent, network, unit, area))
+				{
+					continue;
+				}
+				long score = DropScore(unit, targets, targetScores);
+				if (score < leastScore)
+				{
+					leastScore = score;
+					least = (unit, there);
+				}
+			}
+		}
+		return least;
+	}
+
+	/// <summary>
+	/// Whether a garrison counts in the block: standing in it, or else heading there by where it moves - counted in both - or,
+	/// with the fix <c>garrisons_by_sea</c>, in the block it is shipped to alone.
+	/// </summary>
+	private static bool CountsIn(CSupplyNetwork network, CUnit unit, CSupplyGroup group, bool bySea)
+	{
+		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is { } shippedTo)
+		{
+			return ReferenceEquals(shippedTo, group);
+		}
+		int heading = CAgentUnits.MovementDestination(unit);
+		return ReferenceEquals(network.AreaOf(unit.Location)?.RegionGroup, group)
+			|| (heading > 0 && ReferenceEquals(network.AreaOf(heading)?.RegionGroup, group));
+	}
+
+	/// <summary>
+	/// Whether a division may be marked for the block from its own ground: standing in it or bound there
+	/// (FINDINGS-liveread.md, section 21) - or, with the fix <c>garrisons_by_sea</c>, shipped there alone.
+	/// </summary>
+	private static bool OfBlock(CSupplyNetwork network, CUnit unit, CSupplyGroup group, bool bySea)
+	{
+		if (bySea && CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is { } shippedTo)
+		{
+			return ReferenceEquals(shippedTo, group);
+		}
+		int bound = CAgentUnits.Destination(unit);
+		return ReferenceEquals(network.AreaOf(unit.Location)?.RegionGroup, group)
+			|| (bound > 0 && ReferenceEquals(network.AreaOf(bound)?.RegionGroup, group));
 	}
 
 	/// <summary>
@@ -279,23 +418,7 @@ public static class CLandSplit
 			{
 				continue;
 			}
-			int place = CAgentUnits.DestinationOrPlace(unit);
-			long score = Whole;
-			for (int at = 0; at < targets.Count; at++)
-			{
-				if (targets[at] == place)
-				{
-					score = targetScores[at];
-				}
-			}
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.MilitiaBrigade))
-			{
-				score += 1000 * Whole;
-			}
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.PoliceBrigade))
-			{
-				score += 500 * Whole;
-			}
+			long score = DropScore(unit, targets, targetScores);
 			if (score < least)
 			{
 				least = score;
@@ -305,7 +428,34 @@ public static class CLandSplit
 		return worst;
 	}
 
-	private static CUnit? Best(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network, CSupplyGroup group)
+	/// <summary>
+	/// A garrison's score for the drop: that of the last garrison target where it stands or is bound, 1 where it is on none,
+	/// +1000 with militia and +500 with police (FINDINGS-liveread.md, section 70).
+	/// </summary>
+	private static long DropScore(CUnit unit, List<int> targets, List<long> targetScores)
+	{
+		int place = CAgentUnits.DestinationOrPlace(unit);
+		long score = Whole;
+		for (int at = 0; at < targets.Count; at++)
+		{
+			if (targets[at] == place)
+			{
+				score = targetScores[at];
+			}
+		}
+		if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.MilitiaBrigade))
+		{
+			score += 1000 * Whole;
+		}
+		if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.PoliceBrigade))
+		{
+			score += 500 * Whole;
+		}
+		return score;
+	}
+
+	/// <summary>The best of the committed divisions not yet garrisons that <paramref name="eligible"/> lets be marked.</summary>
+	private static CUnit? Best(CGameState state, CCountry country, CAgent agent, System.Func<CUnit, bool> eligible)
 	{
 		// The agent's own frontier, not the country's wars: an agent far from the fighting does take armour for a garrison.
 		bool atWar = agent.FrontierAtWar;
@@ -314,10 +464,7 @@ public static class CLandSplit
 		float bestScore = float.MinValue;
 		foreach (CUnit unit in agent.CommittedAtFirst)
 		{
-			// In the block by where it stands or where it is bound (FINDINGS-liveread.md, section 21).
-			if (unit.IsGarrison || (!ReferenceEquals(network.AreaOf(unit.Location)?.RegionGroup, group)
-				&& !(CAgentUnits.Destination(unit) > 0 && ReferenceEquals(network.AreaOf(CAgentUnits.Destination(unit))?.RegionGroup, group)))
-				|| FacesPreparedWar(state, country, unit))
+			if (unit.IsGarrison || !eligible(unit) || FacesPreparedWar(state, country, unit))
 			{
 				continue;
 			}

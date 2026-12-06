@@ -13,4 +13,9 @@ public enum EJournalGarrison
 	Dropped,
 	/// <summary>Marked: its block has fewer garrisons than targets, and it was the best of the rest.</summary>
 	Marked,
+	/// <summary>
+	/// Marked for another block, by sea: that block had fewer garrisons than targets and nobody of its own ground left -
+	/// an enhanced game's fix <c>garrisons_by_sea</c>.
+	/// </summary>
+	MarkedBySea,
 }

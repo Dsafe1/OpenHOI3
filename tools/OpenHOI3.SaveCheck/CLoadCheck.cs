@@ -219,12 +219,17 @@ public static class CLoadCheck
 		int[] follow = args.FirstOrDefault(arg => arg.StartsWith("follow=", StringComparison.Ordinal))?["follow=".Length..]
 			.Split(',').Select(int.Parse).ToArray() ?? [];
 		args = args.Where(arg => !arg.StartsWith("follow=", StringComparison.Ordinal)).ToArray();
+		// enhanced, without=FIX, noplaythrough, nostatistics: the rules switches every trial takes (CToolRules), set once the
+		// save is loaded - so a player's save can be followed with a fix and without it.
+		string[] rules = args.Where(arg => arg is CToolRules.EnhancedSwitch or CToolRules.NoPlaythroughSwitch or CToolRules.NoStatisticsSwitch
+			|| arg.StartsWith(CToolRules.WithoutSwitch, StringComparison.Ordinal)).ToArray();
+		args = args.Where(arg => !rules.Contains(arg)).ToArray();
 		args = args.Where(arg => !arg.StartsWith("examples=", StringComparison.Ordinal) && !arg.StartsWith("trace=", StringComparison.Ordinal)
 			&& !arg.StartsWith("generator=", StringComparison.Ordinal) && !arg.StartsWith("battles=", StringComparison.Ordinal)
 			&& !arg.StartsWith("watch=", StringComparison.Ordinal)).ToArray();
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck load <install folder> <savegame> [hours] [later savegame] [examples=TAG] [trace=TAG]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck load <install folder> <savegame> [hours] [later savegame] [examples=TAG] [trace=TAG] [enhanced] [without=FIX ...]");
 			return 2;
 		}
 		int hours = args.Length > 3 && int.TryParse(args[3], out int h) ? h : 24;
@@ -242,6 +247,7 @@ public static class CLoadCheck
 		{
 			state.AiTrace = (new CCountryTag(trace), Console.WriteLine);
 		}
+		CToolRules.Apply(state, rules);
 		Console.WriteLine($"loaded {System.IO.Path.GetFileName(args[2])} in {clock.ElapsedMilliseconds} ms: " +
 			$"{state.Date} {state.Hour}:00, {report.Player} played, seed {state.Seed}");
 		Console.WriteLine("not loaded yet:");
