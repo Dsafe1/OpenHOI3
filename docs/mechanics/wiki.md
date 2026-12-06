@@ -749,18 +749,20 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
   battle still being fought with them - foremost commanders, strength at its most (below), losses (a battle still being
-  fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): the campaign scene's moment at
-  the month's turn of its most men - the middle moment, or its opening's or its end's where that turn is theirs - else
-  its opening; one moment alone (`CWikiWarMap.Alone`, which `Last` now calls and which copies the scene's base layers
-  too), in the mixed mode, a copy of the moment captioned plainly, "The campaign map as of 1 Feb 1945."
-  (`CWikiCampaignMap.Infobox`, `WIKI_CAMPAIGN_INFOBOX_MAP` "The campaign map as of $DATE$."), the date the moment's own:
-  the strength row beside it dates and gives its figures, so the caption says nothing of men; the course's strip keeps
-  its own captions. BlackICE's 1952 save, the Italian campaign (Gioia Tauro, `wiki://campaign/37248`): "The campaign
-  map as of 1 Feb 1945.", 4,612,402 and 2,150,716 on it; the base game's Dutch campaign its end's moment, the busiest
-  turn being its end's. Where that is the opening's or the end's moment, the caption gives the moment's date (the base
-  game's campaign 1 "as of 7 Jan 1936") while its figures are of the nearby turn, whose date the strength row carries
-  ("at most, 1 Feb 1936"). A campaign whose busiest turn counted no men has no middle moment (until then it had one,
-  "With the most men", of nobody). The lead: between whom ("on one
+  fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): drawn at the very hour of the
+  month's turn its strength row counts and dates - its most men's, else its strength at the start's (below) - so that the
+  map, its caption and the row are of one day; its opening where neither counted men. That is the scene's middle moment
+  where it has one; where the turn is its opening's or its end's, whose moments are drawn at the campaign's own first or
+  last hour, a moment of its own at the turn, not among the course's (`CWikiCampaignMap.Scene`'s `infobox`). One moment
+  alone (`CWikiWarMap.Alone`, which `Last` now calls and which copies the scene's base layers too), in the mixed mode, a
+  copy of the moment captioned plainly, "The campaign map as of 1 Feb 1945." (`CWikiCampaignMap.Infobox`,
+  `WIKI_CAMPAIGN_INFOBOX_MAP` "The campaign map as of $DATE$."): the strength row beside it gives the figures, so the
+  caption says nothing of men; the course's strip keeps its own moments and captions. BlackICE's 1952 save, the Italian
+  campaign (Gioia Tauro, `wiki://campaign/37248`): "The campaign map as of 1 Feb 1945.", 4,612,402 and 2,150,716 on it.
+  Until 6 December 2026 the opening's or the end's moment itself was shown where the turn was theirs, so the caption gave
+  that moment's day over the turn's figures: the base game's 1942 campaign 1 "as of 7 Jan 1936" above "Strength (at
+  most, 1 Feb 1936)", now "as of 1 Feb 1936.", 119,980 | 59,759 on it as in the row. A campaign whose busiest turn
+  counted no men has no middle moment (until then it had one, "With the most men", of nobody). The lead: between whom ("on one
   side ... on the other" for a coalition), of which war, how many battles, who opened it with which; then **how it
   ended, in a sentence of its own** (6 December 2026): "It ended on 11 April 1940 with the Second Battle of Utrecht, a
   German victory." (`WIKI_CAMPAIGN_LEAD_ENDED`), "It ended on D with the B." with no victor (`_ENDED_DRAWN`), "It ended

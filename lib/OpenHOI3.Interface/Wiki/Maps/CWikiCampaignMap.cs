@@ -33,13 +33,12 @@ public static class CWikiCampaignMap
 	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c) => Scene(r, c, out _);
 
 	/// <summary>
-	/// A campaign's infobox map: one moment of its scene alone, in the mixed mode, captioned plainly by the date it shows -
-	/// "The campaign map as of 1 Feb 1945." - its men written over it as the moment writes them.
+	/// A campaign's infobox map: one moment over its scene's base alone, in the mixed mode, captioned plainly by the date it
+	/// shows - "The campaign map as of 1 Feb 1945." - its men written over it as the moment writes them.
 	/// </summary>
-	public static CWikiMapScene Infobox(CWikiWords w, CWikiMapScene scene, int moment)
+	public static CWikiMapScene Infobox(CWikiWords w, CWikiMapScene scene, CWikiMapMoment shown)
 	{
-		CWikiMapScene alone = CWikiWarMap.Alone(scene, moment, EWikiMapMode.Mixed);
-		CWikiMapMoment shown = alone.Moments[0];
+		CWikiMapScene alone = CWikiWarMap.Alone(scene, 0, EWikiMapMode.Mixed);
 		var plain = new CWikiMapMoment
 		{
 			Hour = shown.Hour,
@@ -53,13 +52,15 @@ public static class CWikiCampaignMap
 	}
 
 	/// <summary>
-	/// The scene of a campaign, as <see cref="Scene(CWikiRecord, CWikiCampaign)"/>, and the moment of it at the month's
-	/// turn of its most men about its battles - a moment of its own between them, captioned and named by its date, or its
-	/// opening or its end where that turn is theirs - for its infobox; its opening where no turn counted any.
+	/// The scene of a campaign, as <see cref="Scene(CWikiRecord, CWikiCampaign)"/>, and the moment for its infobox: drawn at
+	/// the very hour of the turn its strength row counts and dates - the turn of its most men about its battles, else its
+	/// strength at the start's - so that the map, its caption and the row are of one day. Where that turn is its opening's
+	/// or its end's, whose moments are drawn at the campaign's own first or last hour, the infobox's moment is one of its
+	/// own, not among the scene's; its opening where no turn counted any.
 	/// </summary>
-	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, out int busiest)
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, out CWikiMapMoment? infobox)
 	{
-		busiest = 0;
+		infobox = null;
 		if (r.Map is not { } map)
 		{
 			return null;
@@ -130,19 +131,21 @@ public static class CWikiCampaignMap
 		long? startTurn = CWikiMapMen.Opening(turns, from, to, TurnReach), endTurn = Near(to);
 		// The turn of its most men in its whole area, as its infobox's strength dates them: where the map shows a part of it,
 		// its men on the map that day.
-		long? mostTurn = Peak(wholeMen, from, to);
+		long? peakTurn = Peak(wholeMen, from, to), mostTurn = peakTurn;
 		// The turn of most men may be its opening's or its end's, whose moments show it: no moment of its own then.
-		bool mostAtEnd = mostTurn is not null && mostTurn != startTurn && mostTurn == endTurn;
 		if (mostTurn == startTurn || mostTurn == endTurn)
 		{
 			mostTurn = null;
 		}
+		// The turn the infobox's strength row counts and dates (as CWikiCampaignPage words it from Fielded): its peak, else its
+		// start's where that counted men in its whole area.
+		long? boxTurn = peakTurn ?? (startTurn is long s && wholeMen[s].Sum() > 0 ? s : null);
 
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { to, from });
 		var scene = new CWikiMapScene { View = view, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		List<int> inView = CWikiMapMen.InView(map, view);
 		string sideName1 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1))), sideName2 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)));
-		void Add(string stage, long hour, long? turn)
+		CWikiMapMoment Make(string stage, long hour, long? turn)
 		{
 			string date = w.ShortDate(hour);
 			string caption = stage switch
@@ -220,20 +223,17 @@ public static class CWikiCampaignMap
 				}
 				moment.Layers.Add(Labels(map, view, borders, armies));
 			}
-			scene.Moments.Add(moment);
+			return moment;
 		}
-		Add("start", from, startTurn);
+		scene.Moments.Add(Make("start", from, startTurn));
 		if (mostTurn is long most)
 		{
-			Add("most", most, most);
-			busiest = 1;
+			scene.Moments.Add(Make("most", most, most));
 		}
-		Add("end", to, endTurn);
-		if (mostAtEnd)
-		{
-			busiest = scene.Moments.Count - 1;
-		}
-		CWikiMapMen.AddCountries(r, scene);
+		scene.Moments.Add(Make("end", to, endTurn));
+		// The infobox's: the scene's moment drawn at that turn's hour, else one of its own there.
+		infobox = boxTurn is long box ? scene.Moments.FirstOrDefault(m => m.Hour == box) ?? Make("most", box, box) : scene.Moments[0];
+		CWikiMapMen.AddCountries(r, scene, infobox);
 		scene.Sides.Add((shade1, sideName1));
 		scene.Sides.Add((shade2, sideName2));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.EncirclerSide), sideName1));

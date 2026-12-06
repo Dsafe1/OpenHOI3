@@ -107,10 +107,14 @@ public static class CWikiMapMen
 		return inView;
 	}
 
-	/// <summary>Each holder the scene's borders name, its colour as the game's political map colours its land (<see cref="CWikiMapScene.Countries"/>).</summary>
-	public static void AddCountries(CWikiRecord r, CWikiMapScene scene)
+	/// <summary>
+	/// Each holder the scene's borders name - and those of a moment drawn over its base outside its list, if given - its
+	/// colour as the game's political map colours its land (<see cref="CWikiMapScene.Countries"/>).
+	/// </summary>
+	public static void AddCountries(CWikiRecord r, CWikiMapScene scene, CWikiMapMoment? also = null)
 	{
-		foreach (CWikiMapBorders borders in scene.Layers.Concat(scene.Moments.SelectMany(m => m.Layers)).OfType<CWikiMapBorders>())
+		var moments = also is null ? scene.Moments : scene.Moments.Append(also);
+		foreach (CWikiMapBorders borders in scene.Layers.Concat(moments.SelectMany(m => m.Layers)).OfType<CWikiMapBorders>())
 		{
 			foreach (string holder in borders.Holders.Values)
 			{

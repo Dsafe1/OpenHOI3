@@ -90,7 +90,7 @@ public class WikiCampaignLabelTests
 			scene.Moments.Add(moment);
 		}
 
-		CWikiMapScene infobox = CWikiCampaignMap.Infobox(w, scene, 1);
+		CWikiMapScene infobox = CWikiCampaignMap.Infobox(w, scene, scene.Moments[1]);
 
 		CWikiMapMoment shown = Assert.Single(infobox.Moments);
 		Assert.Equal("The campaign map as of " + w.ShortDate(2_000) + ".", shown.Caption);
