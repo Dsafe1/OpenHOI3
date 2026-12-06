@@ -1227,25 +1227,9 @@ written and read out of them as it was loaded. Neither is built (`docs/compatibi
 - In the client: a save of the tool's loaded as Germany, a corps selected by its name's bytes, its panel showing
   `第 1 军` under `第 4 集团军`, and an X typed at the name's end standing after it with the caret.
 
-## 29. An enhanced save's Wiki tabs
+## 29. ~~An enhanced save's Wiki tabs~~ - taken out
 
-**Ours** (`CSaveWikiTabs`; `wiki.md`, section 5, *The tabs in the save*; 6 December 2026). An enhanced game played with
-the Wiki's window writes, at the top after `openhoi_notes`, the window's open tabs:
-
-    openhoi_wiki_tabs=
-    {
-    front=1
-    t={ td2lraTovL21haW4 tTWFpbiBwYWdl 0 }
-    t={ td2lraTovL2NvdW50cnkvR0VSQDE5MzgtMDMtMDk tR2VybWFueQ 1240 }
-    }
-
-`front`, the tab in front, counted from 0; then a line a tab in the bar's order - its address as the address box says
-it, a past revision's `@` day with it (`wiki.md`, section 9), and the title its bar showed, each a `t` and its UTF-8 as a
-bare word of letters as the notes' texts are (section 27), and how far down its page stood in the window's pixels. A
-faithful game, a game with no Wiki and a save written by the tool write none. **Not game state, and not the state's**:
-the client hands the tabs to the writer (`CSaveWriter.Write`'s `wikiTabs`) and the loader puts what it reads in the
-load's report (`CSaveReport.WikiTabs`), the state untouched - a save with the block and the same save without it load
-into the same game, word for word when written again (`SaveWikiTabsTests`). The game written to go between machines
-is written without it, and a game played back from a recording reads none. A line that is no tab is reported
-(`CSaveReport.Unread`) and left out, and `front` held to the tabs read; a build without the block reports it unread
-and loads the rest; a save without it opens the Wiki with one tab at its main page.
+**Ours**, written and read for a day and taken out on the maintainer's word on 6 December 2026: an enhanced save kept
+the Wiki window's open tabs in a block of its own, `openhoi_wiki_tabs`. The tabs are now kept nowhere - they last while
+the game is open, as before (`wiki.md`, section 5, *Tabs*). No save with the block was released; one that holds it
+loads, the block reported unread at the top (`CSaveReport.Unread`) and the rest read as ever.

@@ -2118,8 +2118,8 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
   does: **Alt+Click.** - hold Alt and click something in the game to open its page, a unit, a province, a battle, a
   commander, a flag, a row of the outliner or a message, the click doing nothing else in the game (section 1,
   `CWikiClicks`, `CMapView.WikiClicked`); **Tabs.** - Ctrl+Click a link, or click it with the middle button, to open it
-  in a new tab, with Shift as well to go to it at once; Ctrl+T opens a tab and Ctrl+W closes one; the tabs are saved
-  with the game and open again when it is loaded (`_goNew`, `_Input`, `CSaveWikiTabs`); **The window.** - drag its
+  in a new tab, with Shift as well to go to it at once; Ctrl+T opens a tab and Ctrl+W closes one; "Tabs are not
+  saved with the game." (`_goNew`, `_Input`; section 5, *Tabs*); **The window.** - drag its
   edges or corners to resize it, its title bar to move it, and it opens again where it was left; Ctrl+F finds words on
   the page (`KeepPlace`, `openhoi_settings.txt`); **Your notes.** - New article, in the menu at the right of the
   address bar, starts a page of the player's own, and the Talk tab at the top of a page holds notes on it, both kept in
@@ -2563,19 +2563,11 @@ letters, the whole and its address on hover - the window's own tooltip, the libr
 the window, as the top bar's button does, and keeps it. A tab keeps its own back and forward, what is open, folded and sorted on its
 pages, and how far down each page stood. Only the tab shown has its page made, beside the frame (below).
 
-**The tabs in the save** (6 December 2026). The tabs are the playthrough's, so an enhanced save keeps them: each tab's
-address as the address box says it - a past revision's `@` day with it (section 9) - the title its bar showed and how
-far down its page stood, in the bar's order, and which tab is in front (`openhoi_wiki_tabs`, `CSaveWikiTabs`;
-`savegame.md`, section 29). The Save Game of the menu, an autosave, the extra autosaves and `--save=` write them; a
-save made in a game with no Wiki, the tool's saves and the game written to go to another machine do not. Loaded - from
-the lobby, `--load=`, or the session made again around the same game by `tag` or `reloadinterface` - the Wiki opens
-with those tabs in that order, the front one shown, each titled as it was; no page is made for it until it is shown,
-the front one's when the window is, each other's when its tab is chosen, and each stands where it was left once drawn.
-An address this build does not read is left out; a save without the block opens with one tab at the main page, as
-before. Not game state: the tabs are handed by the session to the writer and taken from the load's report
-(`CSaveReport.WikiTabs`), never put in the game, so a save with them and the one without load into the same game, and
-a game played back from a recording, or followed from another machine, opens with the one tab and reads none.
-The back and forward of each tab, and what was opened, folded and sorted on its pages, are not kept.
+**The tabs are not kept.** They last while the game is open: a game started, loaded, or made again around the same
+game by `tag` or `reloadinterface`, opens the Wiki with one tab at the main page. ~~**The tabs in the save** (6
+December 2026): an enhanced save kept each tab's address, title and scroll and the tab in front
+(`openhoi_wiki_tabs`)~~ - taken out the same day on the maintainer's word, the tabs to stay out of the save
+(`savegame.md`, section 29); the Wiki's own settings in `openhoi_settings.txt` (section 5) are kept as before.
 
 **Pages made beside the frame** (asked for on 2026-12-03: "a spinner while a page is being made, and the game not
 frozen while it is"). A page took 0.3 to 1 second and more to make from a BlackICE game of the 1940s - a world war's
