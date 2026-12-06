@@ -9,7 +9,7 @@ namespace OpenHOI3.Interface.Wiki;
 /// <summary>
 /// The list articles of places (<c>docs/mechanics/wiki.md</c>, section 4, <i>List articles</i>), at the lists' addresses
 /// beside the registry's own: the most fought-over places, by the battles fought at each; the capitals that never fell,
-/// today's capitals that never changed hands; and the longest sieges (<see cref="CWikiSiegePage"/>).
+/// today's capitals that never changed hands; and the longest sieges (<see cref="CWikiSieges"/>).
 /// </summary>
 public static class CWikiPlaceLists
 {
@@ -28,7 +28,7 @@ public static class CWikiPlaceLists
 		"most-fought-over" => w.Text("WIKI_LIST_SAYS_FOUGHT_OVER", "The provinces where most battles were fought on land, as the Wiki counts battles, with how often each changed hands."),
 		"capitals-never-fell" => w.Text("WIKI_LIST_SAYS_CAPITALS", "Today's capitals of the countries that hold land that have never changed hands since the record began, those where most battles were fought on land first, then by their victory points."),
 		_ => w.Text("WIKI_LIST_SAYS_SIEGES", "The places of victory points held inside an encirclement for $N$ days or more, the longest first: from the day the pocket formed to the day the place changed hands, or the pocket ended, or today.",
-			("N", CWikiSiegePage.SiegeDays.ToString(CultureInfo.InvariantCulture))),
+			("N", CWikiSieges.SiegeDays.ToString(CultureInfo.InvariantCulture))),
 	};
 
 	/// <summary>A list's page, or null for a key not one of these.</summary>
@@ -89,7 +89,7 @@ public static class CWikiPlaceLists
 				return capitals.Count > 0 && capitals[0].Battles > 0 ? (r.Province(capitals[0].Province), capitals[0].Battles) : null;
 			default:
 				var sieges = Longest(r);
-				return sieges.Count > 0 ? (CWikiSiegePage.Title(r, sieges[0], sieges), sieges[0].Days) : null;
+				return sieges.Count > 0 ? (CWikiSieges.Title(r, sieges[0], sieges), sieges[0].Days) : null;
 		}
 	}
 
@@ -123,8 +123,8 @@ public static class CWikiPlaceLists
 			.Take(CWikiCategories.Most).ToList();
 	}
 
-	private static List<CWikiSiegePage.CSiege> Longest(CWikiRecord r) =>
-		CWikiSiegePage.Sieges(r).OrderByDescending(s => s.Days).ThenBy(s => s.Formed).Take(CWikiCategories.Most).ToList();
+	private static List<CWikiSieges.CSiege> Longest(CWikiRecord r) =>
+		CWikiSieges.Sieges(r).OrderByDescending(s => s.Days).ThenBy(s => s.Formed).Take(CWikiCategories.Most).ToList();
 
 	private static CWikiTable Table(CWikiRecord r, string key, out int count)
 	{
@@ -170,15 +170,15 @@ public static class CWikiPlaceLists
 			{
 				var sieges = Longest(r);
 				count = sieges.Count;
-				var all = CWikiSiegePage.Sieges(r);
+				var all = CWikiSieges.Sieges(r);
 				table.Columns.AddRange(new[] { (w.Text("WIKI_COL_SIEGE", "Siege"), false), (w.Text("WIKI_COL_DATES", "Dates"), false), (w.Text("WIKI_COL_HELD_BY", "Held by"), false),
 					(w.Text("WIKI_COL_DAYS", "Days"), true) });
 				for (int i = 0; i < sieges.Count; i++)
 				{
 					var s = sieges[i];
 					string dates = s.End >= 0 ? w.ShortSpan(s.Formed, s.End) : w.OpenSpan(s.Formed, cell: true);
-					string title = CWikiSiegePage.Title(r, s, all);
-					table.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Figure(i + 1)), new List<CWikiRun> { new(title, CWikiSiegePage.Address(s)) }, Plain(dates),
+					string title = CWikiSieges.Title(r, s, all);
+					table.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Figure(i + 1)), new List<CWikiRun> { new(title, CWikiSieges.Address(s)) }, Plain(dates),
 						Flag(s.Holder), Plain(CWikiWords.Figure(s.Days)) }, false));
 					table.Keys.Add(new IComparable[] { i + 1, title, s.Formed, r.Country(s.Holder), s.Days });
 				}

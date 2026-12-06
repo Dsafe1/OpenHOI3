@@ -70,11 +70,11 @@ public static class CWikiProvinceHistory
 		{
 			Under(history, units);
 		}
-		var sieges = CWikiSiegePage.Sieges(r);
+		var sieges = CWikiSieges.Sieges(r);
 		foreach (var siege in sieges.Where(s => s.Province == id))
 		{
-			page.Hatnotes.Add(w.Runs("WIKI_HATNOTE_SIEGE", "For the siege of $DATES$, see $SIEGE$.", ("DATES", Plain(CWikiSiegePage.Years(siege))),
-				("SIEGE", new List<CWikiRun> { new(CWikiSiegePage.Title(r, siege, sieges), CWikiSiegePage.Address(siege)) })));
+			page.Hatnotes.Add(w.Runs("WIKI_HATNOTE_SIEGE_POCKET_OF", "For the siege of $DATES$, see the $POCKET$.", ("DATES", Plain(CWikiSieges.Years(siege))),
+				("POCKET", CWikiSieges.PocketLink(r, siege))));
 		}
 		EditWar(r, page, id, control);
 	}

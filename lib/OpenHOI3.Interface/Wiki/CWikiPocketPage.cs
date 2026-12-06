@@ -124,6 +124,12 @@ public static class CWikiPocketPage
 			: losses.Count > 1 && losses.Count == divisions ? w.Text("WIKI_POCKET_ALL_LOST", "All $N$ were lost in it.", ("N", w.Count(losses.Count)))
 			: w.Text("WIKI_POCKET_LOST", "$N$ lost in it.", ("N", CWikiWords.Capital(losses.Count == 1 ? w.Text("WIKI_ONE_DIVISION_WAS", "one division was")
 				: w.Text("WIKI_N_DIVISIONS_WERE", "$N$ divisions were", ("N", w.Count(losses.Count)))))))));
+		// The siege of the place it is named after, where it was one: how long, and how it fell.
+		if (CWikiSieges.Told(r, pocket) is { Count: > 0 } siege)
+		{
+			page.Lead.Add(CWikiRun.Plain(" "));
+			page.Lead.AddRange(siege);
+		}
 
 		// Its land as it formed, at its largest and last, on small maps of the place.
 		if (CWikiPocketMap.Strip(r, pocket, trapped, encircler, war, holding: end < 0) is { } strip)
@@ -162,7 +168,6 @@ public static class CWikiPocketPage
 			section.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(section);
 		}
-		CWikiSiegePage.Hatnote(r, page, pocket);
 		CWikiNavbox.AddWar(r, page, war);
 		return page;
 	}

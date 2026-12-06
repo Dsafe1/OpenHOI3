@@ -40,7 +40,7 @@ public sealed class CWikiPocketPattern : CWikiStoryPattern
 		}
 		var found = new List<CWikiStory>();
 		// A pocket whose place is under a siege still going is told as the siege (CWikiSiegePattern), once.
-		var besieged = CWikiSiegePage.Sieges(r).Where(s => s.End < 0).Select(s => s.Pocket).ToHashSet();
+		var besieged = CWikiSieges.Sieges(r).Where(s => s.End < 0).Select(s => s.Pocket).ToHashSet();
 		for (int row = 0; row < started.Count; row++)
 		{
 			int pocket = started[row, cPocket];

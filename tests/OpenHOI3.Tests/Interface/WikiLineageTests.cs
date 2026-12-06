@@ -325,18 +325,21 @@ public class WikiLineageTests
 	}
 
 	[Fact]
-	public void A_place_held_in_a_pocket_a_month_or_more_is_a_siege()
+	public void A_place_held_in_a_pocket_a_month_or_more_is_a_siege_told_on_its_pockets_page()
 	{
 		Game g = Poland();
-		CWikiPage siege = g.Page(EWikiKind.Siege, "1");
-		Assert.Equal("Siege of Warszawa", siege.Title);
-		Assert.Equal("The Siege of Warszawa was the encirclement of Warszawa, worth ten victory points, held by Germany and cut off by Poland from 27 October to 10 December 1939. "
-			+ "It lasted 45 days. It ended when the last of the encircled divisions was destroyed on 10 December 1939. Two units were lost there.", Says(siege.Lead));
-		// The province and the pocket point to it.
-		Assert.Contains(g.Page(EWikiKind.Province, "2").Hatnotes, h => Says(h) == "For the siege of 1939, see Siege of Warszawa.");
-		Assert.Contains(g.Page(EWikiKind.Pocket, "1").Hatnotes, h => Says(h) == "For the siege of Warszawa, see Siege of Warszawa.");
-		var longest = g.Page(EWikiKind.List, "longest-sieges");
-		Assert.Equal("Siege of Warszawa", Says(longest.Sections[0].Blocks[0].Table!.Rows.Single().Cells[1]));
+		// No page of its own: its pocket's lead tells it, last.
+		Assert.Null(CWikiAddress.Parse("wiki://siege/1"));
+		CWikiPage pocket = g.Page(EWikiKind.Pocket, "1");
+		Assert.EndsWith(" The siege of Warszawa, worth ten victory points, lasted 45 days, as long as the pocket.", Says(pocket.Lead));
+		Assert.DoesNotContain(pocket.Hatnotes, h => Says(h).Contains("siege", StringComparison.Ordinal));
+		// The province and the list of the longest point to the pocket.
+		var pocketAddress = new CWikiAddress(EWikiKind.Pocket, "1");
+		Assert.Contains(g.Page(EWikiKind.Province, "2").Hatnotes, h => Says(h) == "For the siege of 1939, see the Warszawa pocket."
+			&& h.Any(run => run.Link == pocketAddress));
+		var longest = g.Page(EWikiKind.List, "longest-sieges").Sections[0].Blocks[0].Table!.Rows.Single().Cells[1];
+		Assert.Equal("Siege of Warszawa", Says(longest));
+		Assert.Equal(pocketAddress, longest.Single().Link);
 	}
 
 	[Fact]
