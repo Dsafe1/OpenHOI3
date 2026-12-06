@@ -106,6 +106,7 @@ public sealed partial class CWikiWindow
 					? _wiki.Words.Text("WIKI_PREVIEW_WAITS", "The preview waits while the game runs.")
 					: _wiki.Words.Text("WIKI_LOADING", "Loading…"));
 			}
+			NewTabFoot();
 			ImGui.EndTooltip();
 			return;
 		}
@@ -149,7 +150,18 @@ public sealed partial class CWikiWindow
 			ImGui.TextUnformatted(Lines(CWikiFind.RunsText(row.Value!).Replace('\n', ' '), width - labels, 1).FirstOrDefault() ?? "");
 		}
 		ImGui.Dummy(new Vec2(width, 0));
+		NewTabFoot();
 		ImGui.EndTooltip();
+	}
+
+	/// <summary>
+	/// The card's last line, muted: how to open the link in a tab of its own - a Ctrl and a click or the middle button, as
+	/// every link that shows a card takes them (<c>wiki.md</c>, section 5, <i>Tabs</i>).
+	/// </summary>
+	private void NewTabFoot()
+	{
+		ImGui.Dummy(new Vec2(0, 2));
+		Coloured(Muted, _wiki.Words.Text("WIKI_PREVIEW_NEW_TAB", "Ctrl+Click or middle-click to open in a new tab."));
 	}
 
 	/// <summary>A text broken into lines of a width at its spaces, at most so many, the last ending "…" where more was left.</summary>
