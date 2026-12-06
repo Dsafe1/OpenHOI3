@@ -98,7 +98,7 @@ public class WikiMapLookTests
 	[Fact]
 	public void The_factions_legend_is_the_sides_then_the_pale_land_of_no_side_then_the_shades_the_mode_keeps()
 	{
-		var scene = new CWikiMapScene { Prefers = EWikiMapMode.Factions };
+		var scene = new CWikiMapScene();
 		scene.Sides.Add((CWikiMapShade.Colour(132, 132, 138), "Germany's side"));
 		scene.Sides.Add((CWikiMapShade.Colour(196, 32, 32), "Soviet Union's side"));
 		scene.Legend.Add((CWikiMapShade.Of(EWikiMapRole.Encircled), "Encircled"));

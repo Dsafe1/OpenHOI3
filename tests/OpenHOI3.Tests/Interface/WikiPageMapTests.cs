@@ -156,7 +156,7 @@ public class WikiPageMapTests
 		Assert.Equal(new CWikiAddress(EWikiKind.Battle, "1"), won[0].Link);
 		Assert.Contains("Battle won", overview.Legend.Select(l => l.Label));
 		// The land at the end: Germany's (its own side) dark, nobody against it now in Poland's last 6; Sweden's gone to Germany.
-		var colouring = CWikiMapColouring.Of(overview, moment, EWikiMapMode.Roles);
+		var colouring = CWikiMapColouring.Of(overview, moment, null);
 		Assert.Equal(EWikiMapRole.EncirclerSide, colouring.Shade(4).Role);
 		Assert.Equal(EWikiMapRole.TrappedSide, colouring.Shade(6).Role);
 		Assert.Equal(("GER", 1), (colouring.Holder(8), colouring.Side(8)));
@@ -180,12 +180,12 @@ public class WikiPageMapTests
 		Assert.Equal(3, Assert.Single(counters).At.Province);
 		Assert.DoesNotContain(Items<CWikiMapMarker>(service, third), m => m.At.Province == 4);
 		// Danzig is Poland's and its enemy's then; the war began on day 10.
-		Assert.Equal(EWikiMapRole.TrappedSide, CWikiMapColouring.Of(service, third, EWikiMapMode.Roles).Shade(4).Role);
-		Assert.Equal(EWikiMapRole.Other, CWikiMapColouring.Of(service, service.Moments[0], EWikiMapMode.Roles).Shade(4).Role);
+		Assert.Equal(EWikiMapRole.TrappedSide, CWikiMapColouring.Of(service, third, null).Shade(4).Role);
+		Assert.Equal(EWikiMapRole.Other, CWikiMapColouring.Of(service, service.Moments[0], null).Shade(4).Role);
 
 		// At Danzig: taken that hour, its battle won the day before; at Elbing, its battle still being fought then.
 		CWikiMapMoment fourth = service.Moments[3];
-		var atDanzig = CWikiMapColouring.Of(service, fourth, EWikiMapMode.Roles);
+		var atDanzig = CWikiMapColouring.Of(service, fourth, null);
 		Assert.Equal(("GER", EWikiMapRole.EncirclerSide), (atDanzig.Holder(4), atDanzig.Shade(4).Role));
 		Assert.Contains(Items<CWikiMapMarker>(service, fourth), m => m.At.Province == 4 && m.Shade == CWikiMapBattles.Shade(CWikiMapBattles.Won));
 		CWikiMapMoment fifth = service.Moments[4];
@@ -254,7 +254,7 @@ public class WikiPageMapTests
 		CWikiMapScene? scene = CWikiProvinceMap.Scene(r, Places(), 2);
 		CWikiMapMoment moment = Assert.Single(scene!.Moments);
 		Assert.Equal("Location of Bonn, and the land as held on 20 February 1939", moment.Caption);
-		var colouring = CWikiMapColouring.Of(scene, moment, EWikiMapMode.Roles);
+		var colouring = CWikiMapColouring.Of(scene, moment, null);
 		Assert.Equal(EWikiMapRole.Encircled, colouring.Shade(2).Role);
 		Assert.Equal(EWikiMapRole.EncirclerSide, colouring.Shade(1).Role);
 		Assert.Equal(EWikiMapRole.Other, colouring.Shade(6).Role);
@@ -262,7 +262,7 @@ public class WikiPageMapTests
 		// A sea zone is its own subject, over the sea's shade.
 		CWikiMapScene sea = CWikiProvinceMap.Scene(r, Places(), 9)!;
 		Assert.Equal("Location of Baltic Sea", sea.Moments[0].Caption);
-		Assert.Equal(EWikiMapRole.Encircled, CWikiMapColouring.Of(sea, sea.Moments[0], EWikiMapMode.Roles).Shade(9).Role);
+		Assert.Equal(EWikiMapRole.Encircled, CWikiMapColouring.Of(sea, sea.Moments[0], null).Shade(9).Role);
 	}
 
 	[Fact]
@@ -283,7 +283,7 @@ public class WikiPageMapTests
 		// Poland once held more: its largest beside today's, each counted.
 		(_, CWikiMapScene? poland) = CWikiCountryMap.Scenes(r, Places(), "POL");
 		Assert.Equal(new[] { "At its largest, 1 January 1939: three provinces", "Its land on 20 February 1939: one province" }, poland!.Moments.Select(m => m.Caption));
-		Assert.Equal(EWikiMapRole.Encircled, CWikiMapColouring.Of(poland, poland.Moments[0], EWikiMapMode.Roles).Shade(4).Role);
+		Assert.Equal(EWikiMapRole.Encircled, CWikiMapColouring.Of(poland, poland.Moments[0], null).Shade(4).Role);
 		// Sweden, holding nothing: its last land in the infobox.
 		(CWikiMapScene? sweden, _) = CWikiCountryMap.Scenes(r, Places(), "SWE");
 		Assert.Equal("Its last land, 10 February 1939: one province", sweden!.Moments[0].Caption);
@@ -392,7 +392,7 @@ public class WikiPageMapTests
 		// The key follows the moment shown; where none is, the last.
 		Assert.Contains("Poland's side", scene.LegendIn(EWikiMapMode.Factions, scene.Moments[0]).Select(entry => entry.Label));
 		Assert.Contains("The Allies", scene.LegendIn(EWikiMapMode.Factions, scene.Moments[^1]).Select(entry => entry.Label));
-		Assert.Contains("Poland's side", scene.LegendIn(EWikiMapMode.Roles, scene.Moments[0]).Select(entry => entry.Label));
+		Assert.Contains("Poland's side", scene.LegendIn(null, scene.Moments[0]).Select(entry => entry.Label));
 		Assert.Equal("The Allies", scene.Sides[1].Label);
 
 		// Of the Allies from before the war: the side at its largest is the most land they held.

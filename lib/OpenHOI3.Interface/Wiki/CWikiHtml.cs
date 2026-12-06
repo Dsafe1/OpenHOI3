@@ -433,7 +433,7 @@ public sealed class CWikiHtml
 			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\">");
 			MapPicture(strip, strip.Frames[0]);
 			_out.Append("<div class=\"infobox-caption\">").Append(Escape(strip.Frames[0].Caption)).Append("</div>");
-			var legend = map.LegendIn(map.Mode ?? EWikiMapMode.Roles, map.Moments[0]).ToList();
+			var legend = map.LegendIn(map.Mode ?? EWikiMapMode.Mixed, map.Moments[0]).ToList();
 			if (legend.Count > 0)
 			{
 				_out.Append("<div class=\"legend\">");
@@ -783,20 +783,26 @@ public sealed class CWikiHtml
 			3 => "<div class=\"maps gallery gallery-3\">\n",
 			_ => "<div class=\"maps gallery\">\n",
 		});
-		void Legend(CWikiMapMoment? moment)
+		// The legend of the mode the frames are painted in - a scene's, the mixed where it names none - as the window gives it.
+		EWikiMapMode mode = strip.Mode ?? strip.Scene?.Mode ?? EWikiMapMode.Mixed;
+		List<(CWikiMapShade Shade, string Label)> LegendOf(CWikiMapMoment? moment) => strip.Scene is { } scene
+			? scene.LegendIn(mode, moment).ToList()
+			: strip.Legend.Select(entry => (CWikiMapShade.Of(entry.Role), moment?.Label(entry.Role, entry.Label) ?? entry.Label)).ToList();
+		void Legend(List<(CWikiMapShade Shade, string Label)> legend)
 		{
 			_out.Append("<div class=\"legend\">");
-			foreach ((EWikiMapRole role, string label) in strip.Legend)
+			foreach ((CWikiMapShade shade, string label) in legend)
 			{
-				(byte r, byte g, byte b) = CWikiMapPainter.Colour(role);
+				(byte r, byte g, byte b) = CWikiMapPainter.Colour(shade);
 				_out.Append(string.Create(CultureInfo.InvariantCulture, $"<span class=\"swatch\" style=\"background:#{r:x2}{g:x2}{b:x2}\"></span>"))
-					.Append(Escape(moment?.Label(role, label) ?? label)).Append(' ');
+					.Append(Escape(label)).Append(' ');
 			}
 			_out.Append("</div>");
 		}
 		// A legend under each frame where its moments name the sides apart - a war's, as each side's leader changed.
-		bool each = strip.Legend.Count > 0
-			&& strip.Frames.Any(frame => frame.Moment is { } moment && strip.Legend.Any(entry => moment.Label(entry.Role, entry.Label) != entry.Label));
+		List<(CWikiMapShade Shade, string Label)> whole = LegendOf(null);
+		bool each = whole.Count > 0 && strip.Frames.Any(frame => frame.Moment is { } moment
+			&& !LegendOf(moment).Select(entry => entry.Label).SequenceEqual(whole.Select(entry => entry.Label)));
 		foreach (CWikiMapFrame frame in strip.Frames)
 		{
 			_out.Append("<figure>");
@@ -804,13 +810,13 @@ public sealed class CWikiHtml
 			_out.Append("<figcaption>").Append(Escape(frame.Caption));
 			if (each)
 			{
-				Legend(frame.Moment);
+				Legend(LegendOf(frame.Moment));
 			}
 			_out.Append("</figcaption></figure>\n");
 		}
-		if (strip.Legend.Count > 0 && !each)
+		if (whole.Count > 0 && !each)
 		{
-			Legend(null);
+			Legend(whole);
 			_out.Append('\n');
 		}
 		_out.Append("</div>\n");

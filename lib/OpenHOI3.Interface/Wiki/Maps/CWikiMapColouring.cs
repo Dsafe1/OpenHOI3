@@ -20,6 +20,12 @@ public sealed class CWikiMapColouring
 	/// </summary>
 	public const double SideFade = 0.4, OtherFade = 0.75;
 
+	/// <summary>
+	/// The modes a reader chooses between over a map, the window's first: the mixed and the factions'. The political is a
+	/// country's own map's alone (<see cref="EWikiMapMode.Political"/>).
+	/// </summary>
+	public static readonly IReadOnlyList<EWikiMapMode> Offered = new[] { EWikiMapMode.Mixed, EWikiMapMode.Factions };
+
 	private readonly Dictionary<int, CWikiMapShade> _shades = new();
 	private readonly Dictionary<int, string> _holders = new();
 	private readonly Dictionary<int, int> _sides = new();
@@ -27,9 +33,10 @@ public sealed class CWikiMapColouring
 	private readonly IReadOnlyDictionary<string, CWikiMapShade> _countries;
 	private bool _lines, _provinceLines;
 
-	public EWikiMapMode Mode { get; }
+	/// <summary>The mode the colouring is in; null for none - each province its shade's colour alone, as a frame of roles alone is painted.</summary>
+	public EWikiMapMode? Mode { get; }
 
-	private CWikiMapColouring(EWikiMapMode mode, IReadOnlyDictionary<string, CWikiMapShade>? countries)
+	private CWikiMapColouring(EWikiMapMode? mode, IReadOnlyDictionary<string, CWikiMapShade>? countries)
 	{
 		Mode = mode;
 		_countries = countries ?? new Dictionary<string, CWikiMapShade>();
@@ -38,9 +45,9 @@ public sealed class CWikiMapColouring
 	/// <summary>
 	/// Layers read in order, a later one's shade, holder and side of a province over an earlier one's: the fills' shades,
 	/// the borders' holders, sides and stressed pairs. Every other layer is passed over. <paramref name="countries"/> is
-	/// each holder's colour (<see cref="CWikiMapScene.Countries"/>).
+	/// each holder's colour (<see cref="CWikiMapScene.Countries"/>); a <paramref name="mode"/> of null colours by the shades alone.
 	/// </summary>
-	public static CWikiMapColouring Of(IEnumerable<CWikiMapLayer> layers, EWikiMapMode mode = EWikiMapMode.Roles,
+	public static CWikiMapColouring Of(IEnumerable<CWikiMapLayer> layers, EWikiMapMode? mode = null,
 		IReadOnlyDictionary<string, CWikiMapShade>? countries = null)
 	{
 		var colouring = new CWikiMapColouring(mode, countries);
@@ -76,7 +83,7 @@ public sealed class CWikiMapColouring
 	}
 
 	/// <summary>A moment of a scene in a mode: the scene's layers and the moment's, and the scene's countries' colours.</summary>
-	public static CWikiMapColouring Of(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode mode)
+	public static CWikiMapColouring Of(CWikiMapScene scene, CWikiMapMoment moment, EWikiMapMode? mode)
 	{
 		CWikiMapColouring colouring = Of(scene.LayersOf(moment), mode, scene.Countries);
 		colouring._sideShades = scene.Sides.ConvertAll(side => side.Shade);
@@ -96,7 +103,7 @@ public sealed class CWikiMapColouring
 	public int Side(int id) => _sides.TryGetValue(id, out int side) ? side : 0;
 
 	/// <summary>
-	/// A province's colour in the mode. <b>Roles</b>: its shade's (<c>CWikiMapPainter.Colour</c>). <b>Political</b>: the sea
+	/// A province's colour in the mode. <b>None</b>: its shade's (<c>CWikiMapPainter.Colour</c>). <b>Political</b>: the sea
 	/// its shade's; land its holder's colour, or <see cref="Unheld"/> grey where it has none. <b>Mixed</b>: a shade of the
 	/// page's own colour, the sea's, or a role that is no side's - the page's subject, a pocket - its shade's; land of a
 	/// side's role its holder's colour faded by <see cref="SideFade"/> toward the others' shade, land of others' role by
@@ -106,7 +113,7 @@ public sealed class CWikiMapColouring
 	public (byte R, byte G, byte B) Colour(int id)
 	{
 		CWikiMapShade shade = Shade(id);
-		if (Mode == EWikiMapMode.Roles || shade.IsSea || (Mode is EWikiMapMode.Mixed or EWikiMapMode.Factions && KeepsShade(shade)))
+		if (Mode is null || shade.IsSea || (Mode is EWikiMapMode.Mixed or EWikiMapMode.Factions && KeepsShade(shade)))
 		{
 			return CWikiMapPainter.Colour(shade);
 		}
@@ -138,12 +145,12 @@ public sealed class CWikiMapColouring
 
 	/// <summary>
 	/// Whether a legend's shade stands for what the mode shows: a colour of the page's own - a battle's mark, won or lost -
-	/// in every mode, as the marks are drawn so in every one; of the roles, every one in the roles' mode, none in the
+	/// in every mode, as the marks are drawn so in every one; of the roles, every one with no mode, none in the
 	/// political, the kept in the mixed.
 	/// </summary>
-	public static bool InLegend(CWikiMapShade shade, EWikiMapMode mode) => shade.Own || mode switch
+	public static bool InLegend(CWikiMapShade shade, EWikiMapMode? mode) => shade.Own || mode switch
 	{
-		EWikiMapMode.Roles => true,
+		null => true,
 		EWikiMapMode.Mixed => KeepsShade(shade),
 		_ => false,
 	};

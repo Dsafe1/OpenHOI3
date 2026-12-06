@@ -2,18 +2,17 @@ namespace OpenHOI3.Interface.Wiki.Maps;
 
 /// <summary>
 /// How a map scene's land is coloured (<c>docs/mechanics/wiki.md</c>, section 5a): chosen when it is drawn, never when its
-/// page is built - every scene carries what each mode needs. A new mode is a value at the end and a case in
+/// page is built - every scene carries what each mode needs. A reader chooses between the two of
+/// <see cref="CWikiMapColouring.Offered"/>, the mixed first; a new mode is a value at the end and a case in
 /// <see cref="CWikiMapColouring"/>.
 /// </summary>
 public enum EWikiMapMode
 {
-	/// <summary>Each province its role's shade: greys for the sides and the land around, the page's subject - a pocket - red.</summary>
-	Roles,
-
-	/// <summary>Each land province its holder's colour, as the game's political map colours a country's land.</summary>
-	Political,
-
-	/// <summary>The political colours, the land of neither side faded and the page's subject in its role's shade over them.</summary>
+	/// <summary>
+	/// The political colours, the sides' land faded a little and the land of neither side more, the page's subject - a
+	/// pocket, a battle's mark - in its own shade over them. What a map is drawn in until the reader chooses another, and
+	/// where nothing names one.
+	/// </summary>
 	Mixed,
 
 	/// <summary>
@@ -22,4 +21,10 @@ public enum EWikiMapMode
 	/// land of no side its holder's colour, pale; the page's subject in its own shade.
 	/// </summary>
 	Factions,
+
+	/// <summary>
+	/// Each land province its holder's colour, as the game's political map colours a country's land: a country's own map
+	/// alone, which names it (<see cref="CWikiCountryMap"/>), and never offered as a choice.
+	/// </summary>
+	Political,
 }

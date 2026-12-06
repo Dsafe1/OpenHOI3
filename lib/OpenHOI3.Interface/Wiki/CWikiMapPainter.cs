@@ -7,7 +7,7 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A small map of a <see cref="CWikiMapFrame"/> - a moment of a map scene's fills and borders - painted from the province
-/// raster (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a), in a mode (<see cref="CWikiMapColouring"/>) - in the roles'
+/// raster (<c>docs/mechanics/wiki.md</c>, sections 5 and 5a), in a mode (<see cref="CWikiMapColouring"/>), or by its shades alone - the roles'
 /// grey shades by role: the sea near black, others' land light, the trapped side's a little darker, the encircler's dark -
 /// and the pocket red; a thin darker line where one province meets another, a stronger one where their holders differ.
 /// The saved page's picture and the tools'; the window draws a scene with its GPU renderer. The raster is sampled nearest-neighbour into the
@@ -147,7 +147,7 @@ public static class CWikiMapPainter
 		Paint(provinceAt, scene.View, scene.LayersOf(moment), width, height);
 
 	/// <summary>
-	/// Layers of a scene painted in the roles' mode, <paramref name="width"/> by <paramref name="height"/> (the colouring's
+	/// Layers of a scene painted by their shades alone, in no mode, <paramref name="width"/> by <paramref name="height"/> (the colouring's
 	/// <see cref="Paint(Func{int, int, int}, CWikiMapView, CWikiMapColouring, int, int)"/>). Fills and borders alone: every
 	/// other layer is skipped, left to a renderer that draws over the picture.
 	/// </summary>
