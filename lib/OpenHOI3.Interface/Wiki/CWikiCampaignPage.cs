@@ -10,7 +10,7 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A campaign's page (<c>docs/mechanics/wiki.md</c>, section 4): its dates, battles, sides, foremost commanders, strength
-/// as it began and losses; told - between whom, how many battles, who opened it and how it closed; its course - where
+/// at its most and losses; told - between whom, how many battles, who opened it and how it closed; its course - where
 /// it opened, its bloodiest battle, each side's battles won; its bloodiest battles, its encirclements and each country's
 /// losses; in its statistics, the men each side had in the field month by month.
 /// </summary>
@@ -69,11 +69,12 @@ public static class CWikiCampaignPage
 		// provinces and beside them, as its maps count them - never every unit of the theatres it touched.
 		var fieldedAt = Maps.CWikiCampaignMap.Fielded(r, c);
 		SortedDictionary<long, long[]> fielded = fieldedAt?.Men ?? new();
-		// Its strength at the start: at the last month's turn at or before its opening, else the first after it while it was
-		// still fought, as its first map counts it - dated, as that turn may fall some days from its first battle - and no row
-		// where neither is.
-		long startTurn = fieldedAt?.Start ?? -1;
-		long[]? atStart = startTurn >= 0 && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
+		// Its strength at its most: at the month's turn of the most men of both sides together from its opening to its end,
+		// dated. A campaign fought between two turns has none: its strength at the start then, at the last month's turn at or
+		// before its opening, else the first after it while it was still fought, as its first map counts it - dated, as that turn
+		// may fall some days from its first battle - and no row where neither is.
+		long peakTurn = fieldedAt?.Peak ?? -1, startTurn = fieldedAt?.Start ?? -1;
+		long[]? atStart = peakTurn < 0 && startTurn >= 0 && fielded[startTurn].Sum() > 0 ? fielded[startTurn] : null;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Campaign, id.ToString()), c.Display)
 		{
@@ -82,11 +83,12 @@ public static class CWikiCampaignPage
 			InfoboxTitle = c.Display,
 			MapProvince = c.Engagements[0].Province,
 		};
-		// Its maps: under its course, and in its infobox the one of its most men - else as it opened - in the mixed mode.
+		// Its maps: under its course, and in its infobox the one of its most men - else as it opened - in the mixed mode, plainly
+		// captioned by its date.
 		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, out int busiest);
 		if (scene is not null)
 		{
-			page.InfoboxMap = CWikiWarMap.Alone(scene, busiest, EWikiMapMode.Mixed);
+			page.InfoboxMap = CWikiCampaignMap.Infobox(w, scene, busiest);
 		}
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
@@ -96,7 +98,13 @@ public static class CWikiCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
 		List<CWikiRun> LeaderLines(List<int> l) => l.Count == 0 ? Plain("–") : l.Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
 		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(Leaders(side1)), Right = LeaderLines(Leaders(side2)) });
-		if (atStart is { } start)
+		if (peakTurn >= 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH_AT_MOST_ON", "Strength (at most, $DATE$)",
+				("DATE", w.ShortDate(peakTurn))), Band = true });
+			page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, fielded[peakTurn][0])), Right = Plain(CWikiWarPage.MenText(w, fielded[peakTurn][1])) });
+		}
+		else if (atStart is { } start)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_STRENGTH_AT_START_ON", "Strength (at start, $DATE$)",
 				("DATE", w.ShortDate(startTurn))), Band = true });

@@ -9,7 +9,8 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// A campaign's figures of men on its maps (<c>docs/mechanics/wiki.md</c>, section 5a): each wholly on its own side's land,
-/// so that none straddles the front where it bends in under the figure between its middle and an end.
+/// so that none straddles the front where it bends in under the figure between its middle and an end; the turn of its most
+/// men, its infobox's strength; and its infobox map's plain caption.
 /// </summary>
 public class WikiCampaignLabelTests
 {
@@ -52,5 +53,51 @@ public class WikiCampaignLabelTests
 		}
 		// Moved no further than it needs: off the notch, near where it stood.
 		Assert.InRange(Math.Abs(labels[0].At.X - 310) + Math.Abs(labels[0].At.Y - 200), 1, 60);
+	}
+
+	[Fact]
+	public void A_campaigns_strength_is_its_most_men_from_its_opening_to_its_end()
+	{
+		const long Day = OpenHOI3.Sim.CGameState.HoursPerDay;
+		var men = new SortedDictionary<long, long[]>
+		{
+			[0] = new long[] { 900, 900 },
+			[30 * Day] = new long[] { 500, 300 },
+			[60 * Day] = new long[] { 300, 500 },
+			[90 * Day] = new long[] { 100, 100 },
+			[120 * Day] = new long[] { 2_000, 0 },
+		};
+		// Opened on day 10 and ended on day 100: the turn before it and the one after it are never its peak, however many
+		// they counted; of two as many, the earlier.
+		Assert.Equal(30 * Day, CWikiCampaignMap.Peak(men, 10 * Day, 100 * Day));
+		// Fought between two turns, it has none; nor where no turn within it counted any men.
+		Assert.Null(CWikiCampaignMap.Peak(men, 10 * Day, 20 * Day));
+		men[30 * Day] = new long[2];
+		men[60 * Day] = new long[2];
+		men[90 * Day] = new long[2];
+		Assert.Null(CWikiCampaignMap.Peak(men, 10 * Day, 100 * Day));
+	}
+
+	[Fact]
+	public void A_campaigns_infobox_map_is_captioned_by_its_date_alone()
+	{
+		var w = new CWikiWords(key => key);
+		var scene = new CWikiMapScene { View = new CWikiMapView(0, 0, 600, 400) };
+		foreach ((long hour, string caption) in new[] { (100L, "As it opened, 1 Mar 1942; men then"), (2_000L, "The campaign map as of 1 Feb 1945; men then") })
+		{
+			var moment = new CWikiMapMoment { Hour = hour, Caption = caption, Name = "step" };
+			moment.Layers.Add(new CWikiMapBorders());
+			scene.Moments.Add(moment);
+		}
+
+		CWikiMapScene infobox = CWikiCampaignMap.Infobox(w, scene, 1);
+
+		CWikiMapMoment shown = Assert.Single(infobox.Moments);
+		Assert.Equal("The campaign map as of " + w.ShortDate(2_000) + ".", shown.Caption);
+		Assert.Equal(2_000, shown.Hour);
+		Assert.Same(scene.Moments[1].Layers[0], Assert.Single(shown.Layers));
+		Assert.Equal(EWikiMapMode.Mixed, infobox.Mode);
+		// The page's own strip keeps its moments as they were.
+		Assert.Equal("The campaign map as of 1 Feb 1945; men then", scene.Moments[1].Caption);
 	}
 }
