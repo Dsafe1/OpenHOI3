@@ -80,10 +80,11 @@ public sealed class WikiBattleMapTests : IDisposable
 	/// <remarks>
 	/// With <paramref name="slovakFaction"/>, a Slovak division in Soldau too - or in <paramref name="slovakAt"/> - in that
 	/// faction ("" none) and Germany in <paramref name="germanFaction"/>: it joins the German one in a second engagement at
-	/// Mlawa a day later, of the same battle - or, <paramref name="germanAgain"/> false, attacks alone in it.
+	/// Mlawa a day later - or <paramref name="againDays"/> - of the same battle - or, <paramref name="germanAgain"/> false,
+	/// attacks alone in it. The battle opens on 1 September, or on the day of the month <paramref name="openDay"/>.
 	/// </remarks>
 	private static (CGameState State, CWiki Wiki) Mlawa(CMap map, string? slovakFaction = null, string germanFaction = "", int slovakAt = 2,
-		bool germanAgain = true)
+		bool germanAgain = true, int openDay = 1, int againDays = 1)
 	{
 		var countries = new List<CCountry>
 		{
@@ -123,6 +124,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		Division(Pol, 4, 3, "Armia Modlin");
 		CUnit? slovak = slovakFaction is null ? null : Division(Slo, 5, slovakAt, "1. pesia divízia");
 		state.Playthrough.Start(state);
+		state.SetClock(state.TotalHours + (openDay - 1) * 24L);
 		var battle = new CCombat(1, ECombatKind.Land);
 		battle.Attacker.Add(german);
 		battle.Defender.Add(first);
@@ -134,7 +136,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		state.Playthrough.BattleEnded(state, battle);
 		if (slovak is not null)
 		{
-			state.SetClock(state.TotalHours + 24);
+			state.SetClock(state.TotalHours + againDays * 24L);
 			var again = new CCombat(1, ECombatKind.Land);
 			if (germanAgain)
 			{
@@ -433,5 +435,35 @@ public sealed class WikiBattleMapTests : IDisposable
 		// A short campaign inside one month, with no turn before it in the record: none.
 		Assert.Null(CWikiMapMen.Opening(new long[] { 30 * day }, 3 * day, 9 * day, reach));
 		Assert.Null(CWikiMapMen.Opening(Array.Empty<long>(), 0, day, reach));
+	}
+
+	[Theory]
+	// Fought 28 September to 3 October: its most men at the turn of 1 October, its end's nearest - drawn on 1 October, not 3.
+	[InlineData(28, 5, "at most, 1 Oct 1939", "1 Oct 1939")]
+	// Fought 10 to 11 September, between two turns: its strength at the start, 1 September's - drawn then, not on the 10th.
+	[InlineData(10, 1, "at start, 1 Sep 1939", "1 Sep 1939")]
+	public void A_campaigns_infobox_map_is_drawn_on_the_day_its_strength_row_counts(int openDay, int againDays, string strength, string shown)
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction: "", openDay: openDay, againDays: againDays);
+		var months = state.Playthrough.TableNamed("unit_month")!;
+		int ger = state.Playthrough.Texts.Of("GER"), pol = state.Playthrough.Texts.Of("POL");
+		long september = new CDate(1939, 9, 1).DayNumber * 24L, october = new CDate(1939, 10, 1).DayNumber * 24L;
+		foreach ((long turn, int men) in new[] { (september, 10_000), (october, 30_000) })
+		{
+			months.Add(turn, 1, ger, men, 2, 0, -1, 0, 0);
+			months.Add(turn, 2, pol, men, 1, 0, -1, 0, 0);
+		}
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
+
+		Assert.Contains(page.Infobox, row => row.Label == "Strength (" + strength + ")");
+		CWikiMapMoment moment = Assert.Single(page.InfoboxMap!.Moments);
+		Assert.Equal("The campaign map as of " + shown + ".", moment.Caption);
+		// Drawn at the turn's own hour: who held what, and the men written over it, that day.
+		Assert.Equal(openDay == 28 ? october : september, moment.Hour);
+		// The course's strip keeps its own moments: as it opened, and as it ended.
+		Assert.Equal(new[] { new CDate(1939, 9, openDay).DayNumber * 24L, new CDate(1939, 9, openDay).DayNumber * 24L + (long)againDays * 24 },
+			page.Sections.Single(s => s.Heading == "Course").Blocks.Single(b => b.MapStrip is not null).MapStrip!.Scene!.Moments.Select(m => m.Hour));
 	}
 }

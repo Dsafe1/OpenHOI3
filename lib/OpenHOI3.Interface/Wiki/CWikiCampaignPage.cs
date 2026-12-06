@@ -83,12 +83,12 @@ public static class CWikiCampaignPage
 			InfoboxTitle = c.Display,
 			MapProvince = c.Engagements[0].Province,
 		};
-		// Its maps: under its course, and in its infobox the one of its most men - else as it opened - in the mixed mode, plainly
-		// captioned by its date.
-		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, out int busiest);
-		if (scene is not null)
+		// Its maps: under its course, and in its infobox one drawn on the day its strength row counts - else as it opened - in
+		// the mixed mode, plainly captioned by its date.
+		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, out CWikiMapMoment? boxed);
+		if (scene is not null && boxed is not null)
 		{
-			page.InfoboxMap = CWikiCampaignMap.Infobox(w, scene, busiest);
+			page.InfoboxMap = CWikiCampaignMap.Infobox(w, scene, boxed);
 		}
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
