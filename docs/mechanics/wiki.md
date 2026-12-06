@@ -3563,7 +3563,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   shared `CWikiMapShapes.Arrow` is left as it is. **The caption** (6 December 2026) is the day alone: "The map of the battle as of $DATE$." (`WIKI_BATTLE_MAP_CAPTION`)
   - the day of the engagement shown, its largest or its first; it no longer says which, nor the men, nor what the
   counters and arrows are (`WIKI_BATTLE_MAP_CAPTION_LARGEST`, `_SHOWN(_MEN)` and `_ARROWS_ALL(_ONLY)` are gone). The
-  stacks' figures are still the month's turn before it, unsaid in the caption (the worklist's *Loose ends*). The base
+  stacks' figures are the month's turn before it, said behind a "[?]" glued to the caption where any stack has one
+  (`CWikiMapMoment.CaptionHint`, `WIKI_BATTLE_MAP_MEN_HINT`: "... as last counted before the day shown, on $DATE$"). The base
   game's 1942 save: battle 1461, Bielsko Biala, "as of 6 Sep 1939"; BlackICE's 1952: battle 96377 "as of 9 Jun 1945",
   two arrows, one from an engagement not drawn. The camps are named as the
   page names them (`CWikiCampName`, its `_NOUN` keys where a faction has no adjective): the key the whole camp's ("the
