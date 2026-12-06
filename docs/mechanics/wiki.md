@@ -831,7 +831,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
 - **Battle**: at the top of the infobox, for a battle on land, **its map**, where an encyclopedia's battle has its picture
   (`CWikiPage.InfoboxMap`, `CWikiBattleMap`, section 5a): a close-up of its province, the counters of its engagement of
   the most land units where each stood as that engagement began (until 6 December 2026 always its first's), an arrow
-  from every attack of the battle, and that engagement's men in its caption. Then the infobox in an
+  from every attack of the battle, captioned by that engagement's day alone. Then the infobox in an
   encyclopedia's order - part of which campaign of which war, date, location, result,
   territorial changes, terrain by its name alone ("Hills"; until 2026-12-04 with its effect on attack and defence,
   "Hills (attack −15%, defence +20%)", out of place there: the analysis tells what the ground
@@ -3560,20 +3560,15 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   neighbours (`CMap.Neighbours`), their box a tenth more on each side, 3:2, at least 60 map pixels wide
   (`CWikiMapPainter.View` with a margin and a least width of its own). An arrow from the south ends under the label of
   the defenders' stack - the label hangs under the stack and the arrow's head stops 0.75 counter from its middle; the
-  shared `CWikiMapShapes.Arrow` is left as it is. **The caption**: "Map of the battle as it began, $DATE$: ..." where the
-  engagement shown is the first, else "Map of the battle at its largest, $DATE$: ..." (`WIKI_BATTLE_MAP_CAPTION_LARGEST`)
-  - "as it began" alone would be false with the largest day shown - with that engagement's own start strengths, each
-  side named by that engagement's countries; then ". The counters: every unit of that engagement where it stood as it
-  began[, each stack's men as of $DATE$]" (`WIKI_BATTLE_MAP_SHOWN(_MEN)`, where `WIKI_BATTLE_MAP_UNITS(_MEN)` was) and,
-  where an arrow has no counters drawn, "; the arrows: every attack of the battle, from where it came"
-  (`WIKI_BATTLE_MAP_ARROWS_ALL`; `_ONLY` with no counters at all). The base game's 1942 save: battle 1448 "as it began"
-  with two arrows; 1461, Bielsko Biala, "at its largest, 6 Sep 1939", 8,995 Axis men against 8,863; 1451, Djibouti, "at
-  its largest, 4 Sep", three arrows. BlackICE's 1952: battle 96377 "at its largest, 9 Jun 1945: 12,864 men of the
-  Soviet Union attacking, 80,348 men of the Axis defending", two arrows, one from an engagement not drawn. The camps are named as the
+  shared `CWikiMapShapes.Arrow` is left as it is. **The caption** (6 December 2026) is the day alone: "The map of the battle as of $DATE$." (`WIKI_BATTLE_MAP_CAPTION`)
+  - the day of the engagement shown, its largest or its first; it no longer says which, nor the men, nor what the
+  counters and arrows are (`WIKI_BATTLE_MAP_CAPTION_LARGEST`, `_SHOWN(_MEN)` and `_ARROWS_ALL(_ONLY)` are gone). The
+  stacks' figures are still the month's turn before it, unsaid in the caption (the worklist's *Loose ends*). The base
+  game's 1942 save: battle 1461, Bielsko Biala, "as of 6 Sep 1939"; BlackICE's 1952: battle 96377 "as of 9 Jun 1945",
+  two arrows, one from an engagement not drawn. The camps are named as the
   page names them (`CWikiCampName`, its `_NOUN` keys where a faction has no adjective): the key the whole camp's ("the
-  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`), the caption the shown engagement's countries by the same rule, each against
-  the whole of the other camp (until 5 December 2026 against the other's first engagement's countries alone), or the whole
-  camp where that is one faction - as true of any of its countries ("16,995 men of the Axis attacking", Slovaks alone).
+  Allies' side", `WIKI_BATTLE_MAP_KEY_SIDE`); until 6 December 2026 the caption also named the shown engagement's countries by the
+  same rule, each against the whole of the other camp.
 
 **What is exact.** The Wiki's rule holds on a map as in a sentence: a figure stated is exact for what it claims, or it
 is left out.
