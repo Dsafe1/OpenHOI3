@@ -110,7 +110,17 @@ newspapers, the stories, charts, cards and squares, the Wiki on any date (`built
 `OpenHOI3.SaveCheck wiki` and the tests, and in the client only through `--screen=wiki:` and `--wikitry=` steps.
 **To try by hand**, none of it clicked yet: a past page's revision header - its older, latest and newer revisions -
 and "View page history" at the tabs' right; the bar's menu and *Share*'s card items and the infobox's right-click menu; the map's mode
-buttons, *Factions* among them; a paper's issues before and after; the stories' links and "Did you know".
+buttons, *Factions* among them; a paper's issues before and after; the stories' links and "Did you know". **The
+second polish round of 6 December 2026** (`built.md`) likewise, none of it seen in the window: the engine's Wiki button
+in the alerts' look (its size, alignment and the W's place); a link card's new-tab line; About the Wiki's how-to; an
+order of battle's tree in each look (`wiki://oob/USA` on BlackICE's 1952 save - the strip scrolling across from the
+USA's box, plus and minus, boxes, commanders and places opening their pages, Ctrl and middle clicks, the numbered
+names, whether 17 letters a line overrun a box in a wide face, and Washington D.C. HQ and an army group opened, not
+slow); a commander's career list (`wiki://leader/6547`); a unit's brigade list and lands (`wiki://unit/240901`); the
+versus pages' casualties column and total row (`wiki://versus/country-GER-SOV`); a battle's *See also*; the lists of
+shipwrecks' infoboxes (`wiki://shipwrecks/1941-05`, `wiki://shipwrecks`) and `wiki://battle/64813`'s ship line; a
+province's picture and History (`wiki://province/1861`); `wiki://country/SPR`'s losses and replacements ending in
+March 1937.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
@@ -2426,7 +2436,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   file; his own page's infobox draws nothing. Giving it the same is a line in `CWikiMinisterPage.Build`, left for the
   pages' own round.
 - **Some of the Wiki's rules are still printed, not behind a "[?]"** (2026-12-04, `wiki.md`, section 4, *Notes and
-  hints*): the siege's *How a siege is counted* and the paper's *How the news is chosen*, whole sections of rule. Not done either: a hint on
+  hints*): the paper's *How the news is chosen*, a whole section of rule (the siege's *How a siege is counted* went
+  with its page on 2026-12-06). Not done either: a hint on
   one column's heading for the long legends ("Inflicted: …"), one shared hint or help page for "a point of a brigade's
   strength is a hundred men", said in some twenty hints, and a `hint` field for a mod's Lua article.
 - **The Wiki credits a unit's whole service to its last owner** (2026-12-04, `wiki.md`, *Not established*): a division
@@ -2443,9 +2454,56 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   `CWikiRecord.WarsTakingBattles` names the earlier wars that overlapped it, side against side; the record keeps only
   each battle's chosen war, not the others it could have gone to, so a count would have to be worked out again from
   the sides at each battle's hour.
-- **A pocket's trapped counters are always "the divisions in it"** (2026-12-04, `wiki.md`, section 5a): the caption's
-  test of owners is made only for the counters beside the pocket, and the trapped stacks are drawn in the trapped
-  country's colour though they may be of several owners.
+- **A pocket's trapped counters are drawn in the trapped country's colour** (2026-12-04, `wiki.md`, section 5a) though
+  they may be of several owners. (The caption's sentence about the counters went on 2026-12-06: it counts the divisions
+  drawn and their men.)
+- **A pocket's lead and its map's caption give men of different days** (2026-12-06, `wiki.md`, section 5a): the lead
+  the record's count as it formed (5,576 at Yangyuan), the caption the stacks' figures at the month's turn (5,701 as of
+  1 August 1937) - both true, and the map's hint says why; a reader may still stumble on the two.
+- **An arrow from the south ends under the defenders' label on a battle's map** (2026-12-06, `wiki.md`, section 5a):
+  the label hangs under the stack and the arrow's head stops 0.75 counter from its middle. `CWikiMapShapes.Arrow` is
+  shared with the other maps and was left as it is.
+- **The strip frames of roles alone are no longer built by any page** (2026-12-06, `wiki.md`, section 5a): every
+  strip is a scene's since the map modes went to two, but `CWikiMapFrame.Roles` and `Controllers`,
+  `CWikiMapPainter.Layers(frame)`, the window's fallback and the pocket tests still carry them. To be taken out in a
+  tidy.
+- **A ship sunk out of battle from a fleet that survives is told "left service"** (2026-12-06, `wiki.md`, section 4,
+  *Ship*): a nuclear strike on a port (`CNukeMission`, `CNavalLosses.SettleOutOfBattle`) sinks ships with no battle and
+  no sinker, and their fleet does not leave the game, so `CWikiRecord.ShipEnd` cannot tell them from a ship an event's
+  `remove_brigade` took; such ships are on no list of shipwrecks. A column for the cause on `ship_sunk` (0 in old saves),
+  or the hour's `losses` row of cause `Nuke`, would settle it - not added.
+- **Ships lost in a battle are named on its page alone** (2026-12-06): the war page's naval rivalry line ("fought N
+  times; A lost x ships") and a wing's or a fleet's battle table's enemy losses (`CWikiUnitPage.EnemyLosses`) count
+  them; a table cell is no place for names. A fleet's Ships table gives a ship gone with the fleet (annexed) a bare
+  date in "Left" where its reason could be said.
+- **A unit's battles are counted in their province's owner's land** (2026-12-06, `wiki.md`, section 4, *Unit*):
+  occupied land is its owner's. Regions (`map/region.txt`) were the other choice, left: a province may be in several.
+- **A commander's career list is not capped** (2026-12-06): BlackICE's 1952 commander 6547 has 42 items.
+- **The "For other uses" hatnote may be a few days late** (2026-12-06, `wiki.md`, section 4, *Hatnotes*): while the clock runs a
+  page asks the shared names as last made (the window's warming, a search, a disambiguation page), so a name shared in
+  the last days may lack it until then. It never gives a wrong one.
+- **The window's Contents box lists sections alone** (2026-12-06): a province's Owners, Units and Airfield, now
+  subheadings of its History, are not in it.
+- **The map's region levels are the Wiki's reading** (2026-12-06, `wiki.md`, section 4, *Province*): a mod whose
+  smallest region is wide - one region a province, `central_asia_region` - shows it as Region, never as State.
+- **Smaller things from the review of the second polish round** (2026-12-06, read in the code, none run):
+  - an order of battle's tree makes its flips' text each frame it is drawn (`CWikiWindowMaps.TreeFlips`: the address
+    made a string, a list, a sort, a join) before the layout's cache is asked; it could be kept with a count of the
+    tab's `Expanded` changes;
+  - what the tab keeps of a tree is a flip against the default (`CWikiTreeLayout`, `IsOpen = Open.Contains(key) ^
+    Flipped(key)`), and the default is worked out from the army as it is - a division raised or disbanded can move a
+    level across the 40 boxes' budget, and every box flipped on that level then means the opposite; keeping "open" and
+    "shut" by key would hold;
+  - `CWikiWarPage.ScriptOf` takes an event that fired or was answered in the hour where any option holds `end_war` or
+    `leave_faction`, chosen or not - with the real cause a third country's event and an unrelated event of the
+    leaver's with such an option in the same hour, the wrong one is named; the record keeps which option was taken, so
+    the chosen option's effects and the immediate ones alone could be asked;
+  - a drawing that throws in the Wiki window leaves the page's child and the window unended (`CWikiWindowPages`: the
+    looks are popped in a `finally`, `EndChild` and `End` are not) - the library recovers at the frame's end without
+    its asserts and stops with them;
+  - the engine's button decodes its strip with a LINQ sort per pixel (`CWikiButtonFace`), nothing for the install's
+    icons and tens of milliseconds for a strip four times the size, once a session; and `CTopBar`'s decoded `Image` is
+    never disposed.
 - **A campaign is grouped by its two leading enemies and sixty quiet days only** (2026-12-05, `wiki.md`, sections 2
   and 4): nothing about place splits one, so a long campaign reaching far-apart fronts counts its men and pockets about
   all of them. BlackICE's "Italian campaign (Gioia Tauro)" of 1942-1949 (`wiki://campaign/37248` on the 1952 save)

@@ -226,7 +226,8 @@ history: `git show 257ed568:CLAUDE.md`.
   form, each verb from one table of the record (`CWikiLineage`); a division's assignments, and its strength, losses and
   brigades by month; a war diary, a month a fold; a fleet's and a ship's log with numbered patrols; a battle's opposing
   forces as two trees at its first hour; a province's changes of hands, rulers, units seen and worst day
-  (`CWikiProvinceHistory`); a page for the siege of a place held in a pocket a month or more (`wiki://siege/<pocket>`);
+  (`CWikiProvinceHistory`); a page for the siege of a place held in a pocket a month or more (`wiki://siege/<pocket>`,
+  gone on 2026-12-06: its pocket's page tells it, below);
   and lists of the most fought-over places, the capitals that never fell and the longest sieges - nothing added to the
   record - `wiki.md`, section 4.1
 - The Wiki's memorial, 2026-12-04: every division, air wing and ship the playthrough lost, read from `unit_removed` and
@@ -504,6 +505,47 @@ history: `git show 257ed568:CLAUDE.md`.
   *Decisions* section on each country's page; linked from the day's and year's pages, the country's history, the event
   it fires and the mod's page - the base game's 1942 save, 48 decisions, each with a page - `wiki.md`, section 4;
   `playthrough.md`, section 3
+- The Wiki's way in, 2026-12-06: About the Wiki opening with *How to use the Wiki* - Alt+Click, tabs, the window, the
+  player's notes, each sentence checked against the code; a link's card ending "Ctrl+Click or middle-click to open in a
+  new tab.", and a map picture's links opening tabs as every other link does; the main page's "Did you know…" ending
+  "More stories · Unusual articles · Lists", the lists' lead "A collection of lists processed by the in-game data."; and
+  the engine's own Wiki button in the look and size of the game's alert icons - a frame of `GFX_alerticons` with its
+  picture taken away, made from the strip's frames that inform, and a serif W in the colour of their pictures
+  (`CWikiButtonFace`) - `wiki.md`, sections 1, 4 and 5; `compatibility.md`, entry 41
+- The Wiki's places, 2026-12-06: "For other uses, see Berlin (disambiguation)." on every page whose title others have,
+  from names made with the search's index and never made again for a page (`CWiki.Shared`); a province's State, Region
+  and Continent read from the map's overlapping regions (`CWikiProvinceRegions`) - BlackICE's two Berlins "a province of
+  the USA, in East Germany" and "..., in New Hampshire" on the disambiguation page, where both had read "a province of
+  the USA"; its picture, the province window's (`CWikiPage.PictureOr`); "Country" for "Owner"; and its history one
+  section with Owners, Units and Airfield under it, the capital's changes of hands under Owners - `wiki.md`, sections 4
+  and 4.1
+- The Wiki's battles and pockets, 2026-12-06: a battle's map showing its engagement of the most land units, an arrow
+  from every attack, zoomed to them - BlackICE's close-ups about 40 map pixels wide where they were 90; its lead naming
+  its campaign; a pocket's map captions counting the divisions drawn and their men as the stacks give them, so that
+  caption and picture agree; and the siege's page gone, its one sentence of its own the end of its pocket's lead and
+  every link to a siege opening the pocket - `wiki.md`, sections 4, 4.1 and 5a
+- The Wiki's ships, 2026-12-06: a ship gone with its fleet - annexed, exiled, disbanded - no longer called sunk, but
+  lost for its fleet's reason, or "left service" where the record cannot say (`CWikiRecord.ShipEnd`) - BlackICE's 1952
+  Bismarck "Lost when its country was annexed", the lists of shipwrecks 2,678 warships where 2,772; a ship's page only
+  for a ship, where `wiki://ship/1` had been a headquarters' brigade; the lists of shipwrecks with infoboxes and leads
+  naming ships; and a battle's losses naming the ships of a side that lost five or fewer - `wiki.md`, section 4
+- The Wiki's people, 2026-12-06: a commander's career a list, a step an item; a unit's brigades a list by name and
+  type, and in whose land it fought, by country and years, where it said from where to where
+  (`CWikiBattleLands`); the lists of two's battles with a casualties column and a total, and reached from a battle's,
+  a list's and a commander's or unit's *See also* and Rivals and from a country's *Enemies* sentence - `wiki.md`,
+  section 4
+- The Wiki's countries, 2026-12-06: a country's losses and replacements ending with its life, as its other charts do -
+  BlackICE's Spain 15 months, not 192; and its army's order of battle drawn as a tree of boxes after Niehorster's
+  charts (`CWikiTreeLayout`, a chart style `Tree`), opened level by level within 40 boxes, what a reader opens kept with
+  the tab, a strip that scrolls across where it is wider than the page, the list kept under it shut - BlackICE's 1952
+  USA 2,567 boxes, laid out in 0.1 ms as it opens and 2.7 ms all open; every chart's shapes outside the clip passed
+  over - `wiki.md`, sections 4 and 5b; `savecheck.md`
+- The Wiki's wars, 2026-12-06: two map modes offered, mixed and factions, every map opening in the mixed; a war's
+  length under its dates, "(9 years, 6 months, 16 days)"; a war left by an event's or a decision's effect naming it -
+  BlackICE's war 11 "Ended by the event The Allies accepted"; a war's course opening with its bloodiest battles and the
+  most valuable cities that fell, and telling each campaign's end; a campaign's infobox map at its most men, and its
+  lead saying how it ended in a sentence of its own; and a list of battles saying the grouping rule whole - `wiki.md`,
+  sections 4 and 5a; `savecheck.md`
 
 ## The diary
 
