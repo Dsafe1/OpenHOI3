@@ -552,8 +552,13 @@ history: `git show 257ed568:CLAUDE.md`.
   each unit's road once for the scene and halving it, BlackICE's battle of 1,000 engagements 6 ms where 189; the Wiki
   window's place kept only from a drag let go of, never on a minimised or degenerate screen, and the window and its
   page always ended though a drawing throws (`CWikiWindowKeeper`); and Game Options' Apply laying its rows over the
-  settings file as it stands, so that what the Wiki wrote while the options stood open is kept - `wiki.md`, sections
-  4, 5, 5a and 7; `gameoptions.md`, section 5; `savecheck.md`; `performance.md`, section 2
+  settings file as it stands, so that what the Wiki wrote while the options stood open is kept; the lists of two's
+  battles sortable again with their total row; an old `wiki://siege/N` read as a redirect to its pocket, its Talk note
+  moved to the pocket's as a save is read; a note's map in the old roles or political mode drawn in the mixed; a tree
+  keeping the boxes opened or shut as chosen, not as flips against a default that moves; a war's end put to an event
+  only by the option it ran; and the button's face sorted in buffers made once, its images let go - `wiki.md`,
+  sections 1, 3, 4, 5, 5a, 7 and 8; `savegame.md`, section 27; `gameoptions.md`, section 5; `savecheck.md`;
+  `performance.md`, section 2
 
 ## The diary
 

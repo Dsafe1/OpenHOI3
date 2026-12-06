@@ -116,11 +116,14 @@ in the alerts' look (its size, alignment and the W's place); a link card's new-t
 order of battle's tree in each look (`wiki://oob/USA` on BlackICE's 1952 save - the strip scrolling across from the
 USA's box, plus and minus, boxes, commanders and places opening their pages, Ctrl and middle clicks, the numbered
 names, whether 17 letters a line overrun a box in a wide face, and Washington D.C. HQ and an army group opened, not
-slow); a commander's career list (`wiki://leader/6547`); a unit's brigade list and lands (`wiki://unit/240901`); the
-versus pages' casualties column and total row (`wiki://versus/country-GER-SOV`); a battle's *See also*; the lists of
-shipwrecks' infoboxes (`wiki://shipwrecks/1941-05`, `wiki://shipwrecks`) and `wiki://battle/64813`'s ship line; a
-province's picture and History (`wiki://province/1861`); `wiki://country/SPR`'s losses and replacements ending in
-March 1937.
+slow, and what was opened or shut still so when the page is made again the next day); a commander's career list
+(`wiki://leader/6547`); a unit's brigade list and lands (`wiki://unit/240901`); the versus pages' casualties column and
+total row - sort marks on the headings, a click sorting, the total staying last (`wiki://versus/country-GER-SOV`); a
+battle's *See also*; the lists of shipwrecks' infoboxes (`wiki://shipwrecks/1941-05`, `wiki://shipwrecks`) and
+`wiki://battle/64813`'s ship line; a province's picture and History (`wiki://province/1861`);
+`wiki://country/SPR`'s losses and replacements ending in March 1937; a campaign's infobox caption and its slider's
+middle step, "1 Feb 1945" (`wiki://campaign/37248`); the window's place kept from a drag and not from a minimised
+game; a value set in the Wiki's menu while Game Options stands open, kept after its Apply.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game
@@ -2493,21 +2496,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   subheadings of its History, are not in it.
 - **The map's region levels are the Wiki's reading** (2026-12-06, `wiki.md`, section 4, *Province*): a mod whose
   smallest region is wide - one region a province, `central_asia_region` - shows it as Region, never as State.
-- **Smaller things from the review of the second polish round** (2026-12-06, read in the code, none run):
-  - an order of battle's tree makes its flips' text each frame it is drawn (`CWikiWindowMaps.TreeFlips`: the address
-    made a string, a list, a sort, a join) before the layout's cache is asked; it could be kept with a count of the
-    tab's `Expanded` changes;
-  - what the tab keeps of a tree is a flip against the default (`CWikiTreeLayout`, `IsOpen = Open.Contains(key) ^
-    Flipped(key)`), and the default is worked out from the army as it is - a division raised or disbanded can move a
-    level across the 40 boxes' budget, and every box flipped on that level then means the opposite; keeping "open" and
-    "shut" by key would hold;
-  - `CWikiWarPage.ScriptOf` takes an event that fired or was answered in the hour where any option holds `end_war` or
-    `leave_faction`, chosen or not - with the real cause a third country's event and an unrelated event of the
-    leaver's with such an option in the same hour, the wrong one is named; the record keeps which option was taken, so
-    the chosen option's effects and the immediate ones alone could be asked;
-  - the engine's button decodes its strip with a LINQ sort per pixel (`CWikiButtonFace`), nothing for the install's
-    icons and tens of milliseconds for a strip four times the size, once a session; and `CTopBar`'s decoded `Image` is
-    never disposed.
 - **A campaign is grouped by its two leading enemies and sixty quiet days only** (2026-12-05, `wiki.md`, sections 2
   and 4): nothing about place splits one, so a long campaign reaching far-apart fronts counts its men and pockets about
   all of them. BlackICE's "Italian campaign (Gioia Tauro)" of 1942-1949 (`wiki://campaign/37248` on the 1952 save)

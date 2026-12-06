@@ -1190,6 +1190,13 @@ number is the last of these and one, 1 where there are none; a note of a save wr
 first revision, saved on the day it was last written. A build without revisions reports the `r` lines unread and loads
 the notes; a line that is no revision is reported and left out.
 
+**A note kept under a page made no more is moved as it is read** (6 December 2026; `CSaveNotes.Read`,
+`CPlayerNotes.Move`; `wiki.md`, section 3, *A kind made no more*): a Talk note kept under `wiki://siege/N`, a page
+removed that day, goes to `wiki://pocket/N` with its day, place and revisions. Where the pocket already had notes, the
+siege's text follows the pocket's after a blank line as a new revision, and the siege's own earlier revisions go. An
+article of the player's is never moved. The moved note keeps its stored title ("Siege of X") until it is written
+again; the save written next holds it under the pocket (`SaveNotesTests`, the move and the merge).
+
 ## 28. A Chinese game's save
 
 **Nothing of a save knows of Chinese** (2026-12-05). A game whose text is Chinese holds its texts as their bytes, as
