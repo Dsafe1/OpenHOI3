@@ -283,6 +283,8 @@ public sealed class WikiBattleMapTests : IDisposable
 		// The German stack has no row that day, so no figure; the Polish stack's sum on its top counter alone.
 		Assert.Equal(new[] { "", "", "5,500" }, counters.Select(m => m.Label));
 		Assert.Equal("The map of the battle as of 1 Sep 1939.", moment.Caption);
+		// When they were counted is behind the caption's "[?]".
+		Assert.Contains("on 1 Sep 1939", moment.CaptionHint);
 	}
 
 	[Fact]

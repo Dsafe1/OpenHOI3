@@ -2483,10 +2483,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **An arrow from the south ends under the defenders' label on a battle's map** (2026-12-06, `wiki.md`, section 5a):
   the label hangs under the stack and the arrow's head stops 0.75 counter from its middle. `CWikiMapShapes.Arrow` is
   shared with the other maps and was left as it is.
-- **A battle map's stack figures are the month's turn before it, and its caption gives only the day** (2026-12-06,
-  `wiki.md`, section 5a): "The map of the battle as of 9 Jun 1945" over figures counted on 1 June. The caption once
-  said so; it was made plain on the player's word. A hint by the map, or figures only where the turn is that day, would
-  say it again.
 - **The strip frames of roles alone are no longer built by any page** (2026-12-06, `wiki.md`, section 5a): every
   strip is a scene's since the map modes went to two, but `CWikiMapFrame.Roles` and `Controllers`,
   `CWikiMapPainter.Layers(frame)`, the window's fallback and the pocket tests still carry them. To be taken out in a

@@ -385,7 +385,10 @@ public sealed partial class CWikiWindow
 		if (moment.Caption.Length > 0)
 		{
 			// Held by its scene where find found it: its moment may be a strip's too.
-			DrawRuns(PlainText(scene, moment.Caption), width, holder: scene, @in: EWikiFindIn.Caption);
+			List<CWikiRun> caption = moment.CaptionHint is { } hint
+				? _plainTexts.GetValue(scene, _ => new List<CWikiRun> { new(moment.Caption, Muted: true) { Hint = hint } })
+				: PlainText(scene, moment.Caption);
+			DrawRuns(caption, width, holder: scene, @in: EWikiFindIn.Caption);
 		}
 		DrawMapLegend(scene.LegendIn(mode, moment).Select(entry => (CWikiMapPainter.Colour(entry.Shade), entry.Label)).ToList(), width);
 		ImGui.Spacing();

@@ -149,7 +149,7 @@ public static class CWikiBattleMap
 
 		// The men under each stack, a hundred a strength point, as the record last counted them before the engagement - at
 		// the month's turn - where it counted every unit of the stack then.
-		(_, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
+		(long turn, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
 		// The camps as the battle's page names them (CWikiCampName.OfBattle), for the key. The caption's figures are the
 		// engagement's shown alone, so it names that engagement's countries by the same rule, each against the whole of the
 		// other camp - or the whole camp where that is one faction's, which is as true of any of its countries: "16,995 men of
@@ -163,12 +163,14 @@ public static class CWikiBattleMap
 		// Plainly by its day - the engagement of the most units, or the first where that is it; the stacks' figures and the
 		// arrows explain themselves on the picture.
 		string caption = w.Text("WIKI_BATTLE_MAP_CAPTION", "The map of the battle as of $DATE$.", ("DATE", w.ShortDate(hour)));
+		bool labelled = false;
 		var markers = new CWikiMapItems<CWikiMapMarker>();
 		var arrows = new CWikiMapItems<CWikiMapArrow>();
 		foreach ((int province, int camp, List<int> units) in shown.Stacks)
 		{
 			CWikiMapPoint point = CWikiMapPoint.Of(map, province);
 			long? men = units.All(month.ContainsKey) ? units.Sum(u => month[u]) : null;
+			labelled |= men is not null;
 			for (int i = 0; i < units.Count; i++)
 			{
 				markers.Items.Add(new CWikiMapMarker
@@ -192,6 +194,13 @@ public static class CWikiBattleMap
 		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed };
 		CWikiMapMoment moment = CWikiPocketMap.Moment(caption, hour, CWikiMapMen.InView(map, view), map.IsSea,
 			province => CWikiPocketMap.HolderAt(r, province, hour), Role, Side);
+		// The stacks' figures are the month's turn before it, which the plain caption leaves unsaid.
+		if (labelled)
+		{
+			moment.CaptionHint = w.Text("WIKI_BATTLE_MAP_MEN_HINT",
+				"The figure under a stack is its men as last counted before the day shown, on $DATE$: the record counts every unit at the turn of each month.",
+				("DATE", w.ShortDate(turn)));
+		}
 		moment.Layers.Add(arrows);
 		moment.Layers.Add(markers);
 		scene.Moments.Add(moment);

@@ -12,6 +12,9 @@ public sealed class CWikiMapMoment
 
 	public string Caption { get; init; } = "";
 
+	/// <summary>A "[?]" after the caption where the infobox draws it: what the caption leaves unsaid; null for none.</summary>
+	public string? CaptionHint { get; set; }
+
 	/// <summary>
 	/// Its short name, where a page steps through its moments by name - "At its start", "Germany's side at its largest",
 	/// "Today" - on a slider's bar or a switch's button (<see cref="EWikiMapLayout"/>); empty where it has none.
