@@ -271,6 +271,7 @@ internal static class CWikiCheck
 		{
 			EWikiKind.Unit when int.TryParse(address.Id, out int id) => () => CWikiUnitMap.Scenes(r, places, id),
 			EWikiKind.Province when int.TryParse(address.Id, out int id) => () => CWikiProvinceMap.Scene(r, places, id),
+			EWikiKind.Battle when int.TryParse(address.Id, out int id) => () => CWikiBattleMap.Scene(r, id),
 			EWikiKind.Country => () => CWikiCountryMap.Scenes(r, places, address.Id),
 			EWikiKind.War when int.TryParse(address.Id, out int war) && war >= 1 && war <= r.State.Wars.Count => () =>
 			{

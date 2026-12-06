@@ -309,6 +309,29 @@ public sealed class WikiBattleMapTests : IDisposable
 	}
 
 	[Fact]
+	public void A_road_read_once_for_a_scene_places_a_unit_as_walking_it_does()
+	{
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map);
+		var r = new CWikiRecord(state, wiki.Words) { Map = map };
+		long start = r.Eng(1).Start;
+		var moved = state.Playthrough.TableNamed("unit_moved")!;
+		moved.Add(start + 5, 1, 1);
+		moved.Add(start + 9, 1, 3);
+		moved.Add(start + 9, 1, 2);
+		// The road is read on the first ask and kept: the hours asked in any order, a step's own hour, two steps in one hour.
+		var roads = new Dictionary<int, (long[] Latest, int[] Provinces)>();
+		foreach (long hour in new[] { start + 9, start, start + 4, start + 5, start + 8, start - 1, start + 100, 0L })
+		{
+			Assert.Equal(CWikiBattleMap.PlaceAt(r, 1, hour), CWikiBattleMap.PlaceAt(roads, r, 1, hour));
+		}
+		Assert.Equal(2, CWikiBattleMap.PlaceAt(roads, r, 1, start + 9));
+		Assert.Equal(1, CWikiBattleMap.PlaceAt(roads, r, 1, start + 8));
+		Assert.Equal(0, CWikiBattleMap.PlaceAt(roads, r, 99, start));
+		Assert.Equal(new[] { 1, 99 }, roads.Keys.Order());
+	}
+
+	[Fact]
 	public void A_campaigns_front_is_stressed_where_the_two_sides_land_meets()
 	{
 		// 1 and 2 the first side's, 3 the second's, 4 nobody's: 2 meets 3, 1 meets 4.

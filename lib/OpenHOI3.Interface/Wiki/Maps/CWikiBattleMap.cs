@@ -64,6 +64,8 @@ public static class CWikiBattleMap
 		// attackers beside it - a counter-attack's camp the battle's second. One elsewhere joined it later, from a place the
 		// record does not tie to it. The engagement shown is the one of the most land units fought.
 		var engagements = new List<(int Number, int Fought, List<(int Province, int Camp, List<int> Units)> Stacks)>();
+		// The same divisions fight engagement after engagement of a battle: each unit's road is read once for the scene.
+		var roads = new Dictionary<int, (long[] Latest, int[] Provinces)>();
 		foreach (int engagement in list)
 		{
 			long start = r.Eng(engagement).Start;
@@ -76,7 +78,7 @@ public static class CWikiBattleMap
 					continue;
 				}
 				fought++;
-				int stood = PlaceAt(r, unit, start);
+				int stood = PlaceAt(roads, r, unit, start);
 				if (camp == attacking ? !beside.Contains(stood) : stood != place)
 				{
 					continue;
@@ -311,6 +313,42 @@ public static class CWikiBattleMap
 			at = province;
 		}
 		return at;
+	}
+
+	/// <summary>
+	/// <see cref="PlaceAt(CWikiRecord, int, long)"/> with each unit's road read once into <paramref name="roads"/>: every
+	/// step with the latest hour of the steps up to it, so that the step the walk stops before - the first whose hour is
+	/// past - is found by halving, the same answer however the record ordered the road.
+	/// </summary>
+	public static int PlaceAt(Dictionary<int, (long[] Latest, int[] Provinces)> roads, CWikiRecord r, int unit, long hour)
+	{
+		if (!roads.TryGetValue(unit, out var road))
+		{
+			List<(long Hour, int Province)> steps = r.Road(unit);
+			road = (new long[steps.Count], new int[steps.Count]);
+			long latest = long.MinValue;
+			for (int i = 0; i < steps.Count; i++)
+			{
+				latest = Math.Max(latest, steps[i].Hour);
+				road.Latest[i] = latest;
+				road.Provinces[i] = steps[i].Province;
+			}
+			roads[unit] = road;
+		}
+		int low = 0, high = road.Latest.Length;
+		while (low < high)
+		{
+			int middle = (low + high) >>> 1;
+			if (road.Latest[middle] > hour)
+			{
+				high = middle;
+			}
+			else
+			{
+				low = middle + 1;
+			}
+		}
+		return low == 0 ? 0 : road.Provinces[low - 1];
 	}
 
 	/// <summary>
