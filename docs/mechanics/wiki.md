@@ -2900,9 +2900,12 @@ the open one (`WIKI_SAVE_DIALOG_OPEN`); a dialog shown and unanswered for ten mi
 back, for a system dialog that fails after it was shown may never answer. Where the system has no such dialog
 (`DisplayServer.Feature.NativeDialogFile` missing), or it cannot be shown, the file goes straight to `openhoi_wiki/`
 under the name offered, as before the dialog; the bar says "Saved <path>" either way. The video's own dialog hides its
-File box where the save dialog asks, and its Save (then "Save…") checks the plan, then asks; a film is still never
-written over a file already there (" (2)"), whatever the save dialog confirmed, and PNG pictures, which go to a folder,
-are still named in the box. Not looked at in the client on 5 December 2026: built and tested headless only.
+File box where the save dialog asks, and its Save (then "Save…") checks the plan, then asks; the film is written to the
+path chosen, as every other saving is - a file there, which the save dialog asked about before it was chosen, is taken
+away as the making begins (`CWikiVideoPlan.Replacing`; until 6 December 2026 it was given " (2)" whatever the dialog
+confirmed). A film named in the File box, where no dialog asks, is still never written over (" (2)",
+`CWikiVideoPlan.Free`), and PNG pictures, which go to a folder, are still named in the box. Not looked at in the client
+on 5 December 2026: built and tested headless only.
 
 Without the dialog, or where it offers them, files go to **`openhoi_wiki/` below the player's folder** - the mod's own where it has one, as F11's pictures go to
 `Screenshots/` there (`screenshots.md`) - named after the page's title, the game's day the page was made on (the tab's,
@@ -2916,14 +2919,23 @@ it the page shown and its pictures.
 **URL commands** (2026-12-05). Every saving a menu offers can be asked for by an address, `wiki://export/<command>?<parameters>`,
 typed into the address box (Enter or Go) or followed as a link on a page - so that a developer can ask a player to paste
 one line and send the file back. Exactly the menus' savings, nothing more, and each asks where with the save dialog
-above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. **A command a mod's page
-hands over** (`OpenHOI3.Wiki.Open("wiki://export/...")`, 6.3) is run too - a mod may offer a saving - but only through
-the save dialog: where the system has none, or it cannot be shown, nothing is written and the bar says why
-(`WIKI_CMD_MOD_NO_DIALOG`), never straight into `openhoi_wiki/`; a video is begun only with the file the dialog gives
+above (or saves into `openhoi_wiki/` where there is none), so a link that runs one is safe. **A mod's command** is
+run too - a mod may offer a saving - but only through the save dialog. It is one its page's Lua hands over
+(`OpenHOI3.Wiki.Open("wiki://export/...")`, 6.3), or a link in a mod's text - an article's, a section it adds to the
+Wiki's pages (6.4, 6.5), a story's - clicked or Ctrl-clicked (`CWikiMarkup` marks each link it reads `CWikiRun.ByMod`;
+6 December 2026, until then such a link ran as the player's and, with no dialog, wrote into `openhoi_wiki/` or began a
+video). Where the system has no save dialog, or it cannot be shown, nothing is written, no video is begun and the game
+is not paused, and the bar says why (`WIKI_CMD_MOD_NO_DIALOG`); a video is begun only with the file the dialog gives
 (never the File box's, and its dialog is not opened where there is no save dialog), and the squares, which go to the
 clipboard with no dialog, are refused. The mark travels with the command to the saving it makes (`CWikiWindow.Show`'s
-`byMod`, the `ByMod` of the command, the card and the picture asked for; `CWikiExport.AskWhere`'s `dialogOnly`). A
-command typed, or a link clicked, in the Wiki keeps the fallback. The registry, the reading and
+`byMod`, the link's, the `ByMod` of the command, the card and the picture asked for; `CWikiExport.AskWhere`'s
+`dialogOnly`). A command typed into the address box, or a link of the Wiki's own pages, keeps the fallback. One rule
+decides, `CWikiCommands.Saving` (tested in `WikiCommandsTests`): *asks* with a dialog; *the folder* without one, the
+player's; *the clipboard* for the player's squares; *refused* for a mod's with no dialog, or its squares. **A command's
+link says on hover what a click would do here**, by that rule (`CWikiCommands.SavingText`): "it asks where to save, then
+saves" (`WIKI_CMD_PREVIEW`); with no dialog, that it saves at once into `openhoi_wiki/`, a video where its File box says
+(`WIKI_CMD_PREVIEW_FOLDER`); the squares, that it copies them (`WIKI_CMD_PREVIEW_CLIPBOARD`); a mod's that cannot ask,
+that it saves nothing (`WIKI_CMD_PREVIEW_REFUSED`); one that cannot be read, what is wrong with it. The registry, the reading and
 what a command names on a page are in the interface library (`CWikiCommands`, `CWikiCommandParts`, tested in
 `WikiCommandsTests`); the window runs them (`CWikiWindowCommands`). The parameters are a query's, escaped or not; the page
 is written as the Wiki writes addresses, with or without `wiki://`, a past revision after `@` (`page=country/GER@1940-05-10`):
@@ -3953,7 +3965,9 @@ and each section:
 **Links.** Any text - lead, infobox, paragraph, table cell - may link to a page as an encyclopedia's source does:
 `[[wiki://leader/272|von Arnim]]`; or `[[wiki://country/GER]]`, where the page's own name will do (a country's, a
 leader's, a unit's, a province's, a war's, a battle's). A link to an address the Wiki does not know is drawn as plain
-words. Line breaks and tabs in a text are kept.
+words. Line breaks and tabs in a text are kept. A link to a URL command (`[[wiki://export/page?page=country/GER|Save
+it]]`) is the mod's: it saves only where the system's save dialog asks the player where, and its hover says so
+(section 5, *URL commands*).
 
 ### 6.5 Adding to the Wiki's own pages
 

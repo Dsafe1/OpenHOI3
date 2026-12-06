@@ -373,7 +373,10 @@ tooltip read by the last item only.
   it, or the install's path reached through one (`CWikiVideoPlan.Inside`, `Real`). **A name typed is never written over
   either** (`CWikiVideoPlan.Free`, 2026-12-04): a film there, or a folder of frames with anything in it, is
   given " (2)" and on as the name offered is, before a film's extension - `war (2).mp4`, `frames (2)/` - and the window
-  says where it went; an empty folder is used as it is.
+  says where it went; an empty folder is used as it is. **A film chosen in the system's save dialog** (`wiki.md`, section
+  5) is written to the path chosen, as every other saving of the Wiki is: the dialog asked before a file there was
+  chosen, so that file is taken away as the making begins (`CWikiVideoPlan.Replacing`, 2026-12-06; until then it was
+  given " (2)" too).
 
 **Filled for the page.** A campaign: its area, from its first battle's start to its last's end, or to the game's day
 while one is still fought - its page's dates. A war: its area, from its declaration (`war_started`), or the record's
@@ -429,7 +432,8 @@ picture written.
   to its end, slowed as it is short, and to today while it is fought; any other page with Europe and the whole
   playthrough, its map found in a fold; the framing's margin, floor and shape; the checks on what was typed; a film's
   name and " (2)"; ffmpeg found on a path; the install refused. `WikiVideoPathTests.cs`: a film typed over one there
-  given " (2)" and " (3)"; a folder of frames used while empty and given " (2)/" once it holds one; ffmpeg's arguments
+  given " (2)" and " (3)"; one chosen in the save dialog over one there kept, the old file taken away, and a folder of
+  its name never taken away; a folder of frames used while empty and given " (2)/" once it holds one; ffmpeg's arguments
   with `-n` and no `-y`, a path of quotes, spaces and a `-y` of its own its last argument whole; the install refused
   through a link to it and when named through a link of its own; the switch's path (`Switched`) refused in the install
   and below it, kept while free, and given " (2)" over a film and " (2)/" over a folder holding a frame. The formats
