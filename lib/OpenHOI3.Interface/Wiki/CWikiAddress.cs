@@ -24,6 +24,16 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	private static readonly Dictionary<string, EWikiKind> Kinds =
 		Enum.GetNames<EWikiKind>().ToDictionary(name => name, Enum.Parse<EWikiKind>, StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>
+	/// The kinds of page made no more, by their names, and the kind whose page tells theirs now, under the same id: an
+	/// address a save's notes, links or tabs may hold is read as a redirect to that page, and never written. A siege,
+	/// <c>wiki://siege/12</c>, is told by its pocket's page.
+	/// </summary>
+	private static readonly Dictionary<string, EWikiKind> FormerKinds = new(StringComparer.OrdinalIgnoreCase)
+	{
+		["siege"] = EWikiKind.Pocket,
+	};
+
 	public override string ToString() => (Id.Length == 0 ? $"{Scheme}{Kind.ToString().ToLowerInvariant()}" : $"{Scheme}{Kind.ToString().ToLowerInvariant()}/{Id}")
 		+ (AsOfDay > 0 ? "@" + CWikiAsOf.DayText(AsOfDay) : "");
 
@@ -51,9 +61,16 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 		{
 			return new CWikiAddress(alone, "");
 		}
-		if (slash <= 0 || slash == t.Length - 1 || !Kinds.TryGetValue(t[..slash], out EWikiKind kind))
+		if (slash <= 0 || slash == t.Length - 1)
 		{
 			return null;
+		}
+		if (!Kinds.TryGetValue(t[..slash], out EWikiKind kind))
+		{
+			// wiki://siege/12: the pocket's page, reached by the page it was ("(Redirected from Siege of X)").
+			return FormerKinds.TryGetValue(t[..slash], out EWikiKind now) && t[(slash + 1)..].Trim('/') is { Length: > 0 } former
+				? RedirectTo(new CWikiAddress(now, former), t[..slash].ToLowerInvariant() + "/" + former)
+				: null;
 		}
 		string id = t[(slash + 1)..].Trim('/');
 		// A search's text is kept as typed, its spaces too, and the name a disambiguation or a redirect is of; one escaped as
@@ -70,6 +87,17 @@ public readonly record struct CWikiAddress(EWikiKind Kind, string Id)
 	/// </summary>
 	public static CWikiAddress RedirectTo(CWikiAddress target, string from) =>
 		new(EWikiKind.Redirect, $"{target.Kind.ToString().ToLowerInvariant()}-{target.Id}/{from}");
+
+	/// <summary>
+	/// Whether the name a redirect was reached by is the address of a page made no more - <c>siege/12</c> - whose story
+	/// <paramref name="target"/> tells now (<see cref="FormerKinds"/>).
+	/// </summary>
+	public static bool IsFormerPage(string from, CWikiAddress target)
+	{
+		int slash = from.IndexOf('/');
+		return slash > 0 && FormerKinds.TryGetValue(from[..slash], out EWikiKind now) && now == target.Kind
+			&& from[(slash + 1)..] == target.Id;
+	}
 
 	/// <summary>
 	/// What a redirect's address names: the page it leads to and the name it was reached by; null where it is not a

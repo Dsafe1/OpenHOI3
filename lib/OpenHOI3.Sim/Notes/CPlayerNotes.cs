@@ -157,6 +157,39 @@ public sealed class CPlayerNotes
 		}
 	}
 
+	/// <summary>
+	/// A note kept under another page, its day, count and revisions with it - the notes on a page made no more, kept by
+	/// the page that tells its story now. Where that page has a note already, the moved text follows its own after a blank
+	/// line, a revision of it, and the moved note's earlier revisions go. False where none is under the first.
+	/// </summary>
+	public bool Move(string page, string newPage)
+	{
+		lock (_lock)
+		{
+			if (string.Equals(page, newPage, StringComparison.OrdinalIgnoreCase) || !_notes.TryGetValue(page, out CPlayerNote? moved))
+			{
+				return false;
+			}
+			_notes.Remove(page);
+			_revisions.Remove(page, out List<CPlayerRevision>? revisions);
+			if (_notes.TryGetValue(newPage, out CPlayerNote? there))
+			{
+				RevisionsOf(there);
+				_notes[newPage] = there with { Text = there.Text + "\n\n" + moved.Text, Day = Math.Max(there.Day, moved.Day) };
+			}
+			else
+			{
+				_notes[newPage] = moved with { Page = newPage };
+				if (revisions is not null)
+				{
+					_revisions[newPage] = revisions;
+				}
+			}
+			_version++;
+			return true;
+		}
+	}
+
 	/// <summary>A note taken away; false where there was none.</summary>
 	public bool Remove(string page)
 	{

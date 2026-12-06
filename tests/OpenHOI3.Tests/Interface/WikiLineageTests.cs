@@ -329,7 +329,6 @@ public class WikiLineageTests
 	{
 		Game g = Poland();
 		// No page of its own: its pocket's lead tells it, last.
-		Assert.Null(CWikiAddress.Parse("wiki://siege/1"));
 		CWikiPage pocket = g.Page(EWikiKind.Pocket, "1");
 		Assert.EndsWith(" The siege of Warszawa, worth ten victory points, lasted 45 days, as long as the pocket.", Says(pocket.Lead));
 		Assert.DoesNotContain(pocket.Hatnotes, h => Says(h).Contains("siege", StringComparison.Ordinal));
@@ -340,6 +339,27 @@ public class WikiLineageTests
 		var longest = g.Page(EWikiKind.List, "longest-sieges").Sections[0].Blocks[0].Table!.Rows.Single().Cells[1];
 		Assert.Equal("Siege of Warszawa", Says(longest));
 		Assert.Equal(pocketAddress, longest.Single().Link);
+	}
+
+	[Fact]
+	public void The_address_a_sieges_page_had_leads_to_its_pocket_its_talk_too()
+	{
+		Game g = Poland();
+		var pocketAddress = new CWikiAddress(EWikiKind.Pocket, "1");
+		// Read as a redirect - a link or a tab a save kept from when a siege had a page - and never written.
+		CWikiAddress old = CWikiAddress.Parse("wiki://Siege/1/")!.Value;
+		Assert.Equal((pocketAddress, "siege/1"), old.Redirected());
+		Assert.Equal(old, CWikiAddress.Parse(old.ToString()));
+		Assert.Equal(old with { AsOfDay = new CDate(1939, 11, 1).DayNumber }, CWikiAddress.Parse("wiki://siege/1@1939-11-01"));
+		Assert.Null(CWikiAddress.Parse("wiki://siege/"));
+		CWikiPage page = new CWiki(Localise).Page(g.State, old)!;
+		Assert.Equal(pocketAddress, page.Address);
+		Assert.Equal("(Redirected from Siege of Warszawa)", Says(page.Hatnotes[0]));
+		// A pocket that was no siege: its page, with no hatnote of a name it never had.
+		Assert.DoesNotContain(new CWiki(Localise).Page(g.State, CWikiAddress.Parse("wiki://siege/99")!.Value)?.Hatnotes ?? new(),
+			h => Says(h).StartsWith("(Redirected", StringComparison.Ordinal));
+		// Its talk is the pocket's, where the notes kept under it are put as a save is read.
+		Assert.Equal(pocketAddress, CWikiNotes.Subject(CWikiAddress.Parse("wiki://talk/siege/1")!.Value));
 	}
 
 	[Fact]

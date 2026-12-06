@@ -85,7 +85,18 @@ public static class CSaveNotes
 			}
 			state.Notes.Load(new CPlayerNote(page, title, text, w[2] == "1", day, order));
 		}
+		// The notes on a page the Wiki makes no more, kept by the page that tells its story now: a siege's by its pocket's.
+		foreach (CPlayerNote note in state.Notes.All())
+		{
+			if (!note.Article && note.Page.StartsWith(FormerSiege, System.StringComparison.OrdinalIgnoreCase) && note.Page.Length > FormerSiege.Length)
+			{
+				state.Notes.Move(note.Page, Pocket + note.Page[FormerSiege.Length..]);
+			}
+		}
 	}
+
+	/// <summary>The address a siege's page had, <c>wiki://siege/12</c>, and that of its pocket's, which tells the siege now.</summary>
+	private const string FormerSiege = "wiki://siege/", Pocket = "wiki://pocket/";
 
 	internal static string Letters(string text) => Mark + CSaveStatistics.Letters(Encoding.UTF8.GetBytes(text));
 

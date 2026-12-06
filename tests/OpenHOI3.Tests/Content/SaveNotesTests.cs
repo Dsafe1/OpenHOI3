@@ -126,6 +126,35 @@ public class SaveNotesTests
 	}
 
 	[Fact]
+	public void The_notes_on_a_sieges_page_are_kept_by_its_pockets_as_a_save_is_read()
+	{
+		// As a build that made a page for a siege wrote them: notes on two sieges, the second's pocket with notes of its own.
+		CGameState old = State();
+		int day = old.Date.DayNumber;
+		old.Notes.Write("wiki://siege/12", "Siege of Sedan", "First", false, day - 4);
+		old.Notes.Write("wiki://siege/12", "Siege of Sedan", "Held out", false, day - 2);
+		old.Notes.Write("wiki://pocket/13", "Sedan pocket", "Cut off", false, day - 3);
+		old.Notes.Write("wiki://siege/13", "Siege of Sedan (1940)", "Fell", false, day - 1);
+		old.Notes.Write("wiki://note/siege/14", "siege/14", "An article", true, day);
+		CGameState loaded = State();
+		var report = new CSaveReport();
+		CSaveNotes.Read(loaded, ClausewitzParser.Parse(CSaveWriter.Write(old)).Get(CSaveNotes.Key)!, report);
+		Assert.Empty(report.UnreadKeys);
+
+		Assert.Null(loaded.Notes.Get("wiki://siege/12"));
+		CPlayerNote moved = loaded.Notes.Get("wiki://pocket/12")!;
+		Assert.Equal(("wiki://pocket/12", "Held out", day - 2), (moved.Page, moved.Text, moved.Day));
+		Assert.Equal(new[] { "First", "Held out" }, loaded.Notes.Revisions("wiki://pocket/12").Select(r => r.Text));
+		// Where the pocket had notes, the siege's follow them, a revision of their own.
+		Assert.Null(loaded.Notes.Get("wiki://siege/13"));
+		Assert.Equal("Cut off\n\nFell", loaded.Notes.Get("wiki://pocket/13")!.Text);
+		Assert.Equal(new[] { "Cut off", "Cut off\n\nFell" }, loaded.Notes.Revisions("wiki://pocket/13").Select(r => r.Text));
+		// An article is never moved, whatever its name.
+		Assert.Equal("An article", loaded.Notes.Get("wiki://note/siege/14")!.Text);
+		Assert.Equal(3, loaded.Notes.Count);
+	}
+
+	[Fact]
 	public void The_notes_are_no_part_of_the_state_hash()
 	{
 		CGameState state = State();
