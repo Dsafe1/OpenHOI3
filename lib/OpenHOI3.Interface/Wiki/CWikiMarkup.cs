@@ -30,7 +30,8 @@ public static class CWikiMarkup
 				{
 					words = Named(r, address) ?? words;
 				}
-				runs.Add(new CWikiRun(words, address));
+				// Marked as the mod's: a URL command it names saves only through the save dialog (CWikiCommands.Saving).
+				runs.Add(new CWikiRun(words, address) { ByMod = true });
 			}
 			else
 			{

@@ -118,6 +118,32 @@ public static class CWikiCommands
 		return t.StartsWith(Bare, StringComparison.OrdinalIgnoreCase) ? t[Bare.Length..] : null;
 	}
 
+	/// <summary>
+	/// How a command saves (section 5, <i>URL commands</i>): one the player typed, or followed as a link of the Wiki's own
+	/// pages, asks with the system's save dialog, or saves into <c>openhoi_wiki/</c> where there is none; one a mod gave -
+	/// handed over by its Lua, or a link in its text (<paramref name="byMod"/>) - only asks, and with no dialog is refused.
+	/// A war's squares go to the clipboard with no dialog at all: the player's, never a mod's.
+	/// </summary>
+	public static EWikiCommandSaving Saving(CWikiCommand command, bool byMod, bool hasDialog)
+	{
+		if (command.Name == "card" && command.Value("style") == Squares)
+		{
+			return byMod ? EWikiCommandSaving.Refused : EWikiCommandSaving.Clipboard;
+		}
+		return hasDialog ? EWikiCommandSaving.Asks : byMod ? EWikiCommandSaving.Refused : EWikiCommandSaving.Folder;
+	}
+
+	/// <summary>What a command's link says it does, on hover, as <see cref="Saving"/> decides it.</summary>
+	public static string SavingText(EWikiCommandSaving saving, CWikiWords w) => saving switch
+	{
+		EWikiCommandSaving.Asks => w.Text("WIKI_CMD_PREVIEW", "A command: it asks where to save, then saves."),
+		EWikiCommandSaving.Folder => w.Text("WIKI_CMD_PREVIEW_FOLDER",
+			"A command: this system has no save dialog to ask where, so it saves at once into openhoi_wiki/ - a video where its File box says."),
+		EWikiCommandSaving.Clipboard => w.Text("WIKI_CMD_PREVIEW_CLIPBOARD", "A command: it copies the war in squares to the clipboard."),
+		_ => w.Text("WIKI_CMD_PREVIEW_REFUSED",
+			"A mod's command: what a mod asks for is saved only where the system's save dialog asks you where, and here it cannot - it saves nothing."),
+	};
+
 	/// <summary>The command at an address of <see cref="EWikiKind.Export"/>, read as <see cref="Parse(string, CWikiWords, out string?)"/> reads it.</summary>
 	public static CWikiCommand? Parse(CWikiAddress address, CWikiWords w, out string? fault) =>
 		Parse(Prefix + address.Id, w, out fault);

@@ -29,6 +29,43 @@ public class WikiCommandsTests
 	}
 
 	[Fact]
+	public void A_mods_command_saves_only_through_the_save_dialog_and_the_players_falls_back_on_the_folder()
+	{
+		CWikiCommand page = Good("wiki://export/page?page=country/GER&as=html");
+		CWikiCommand video = Good("wiki://export/video?region=europe&format=webm");
+		CWikiCommand squares = Good("wiki://export/card?page=war/5&style=SQUARES");
+		// The player's own - typed, or a link of the Wiki's pages: the dialog where there is one, else the folder.
+		Assert.Equal(EWikiCommandSaving.Asks, CWikiCommands.Saving(page, byMod: false, hasDialog: true));
+		Assert.Equal(EWikiCommandSaving.Folder, CWikiCommands.Saving(page, byMod: false, hasDialog: false));
+		Assert.Equal(EWikiCommandSaving.Folder, CWikiCommands.Saving(video, byMod: false, hasDialog: false));
+		// A mod's - its Lua's, or a link in its text: the dialog, or nothing at all - no file, no video, no pause.
+		Assert.Equal(EWikiCommandSaving.Asks, CWikiCommands.Saving(page, byMod: true, hasDialog: true));
+		Assert.Equal(EWikiCommandSaving.Refused, CWikiCommands.Saving(page, byMod: true, hasDialog: false));
+		Assert.Equal(EWikiCommandSaving.Refused, CWikiCommands.Saving(video, byMod: true, hasDialog: false));
+		// The squares go to the clipboard unasked: the player's, never a mod's, dialog or none.
+		Assert.Equal(EWikiCommandSaving.Clipboard, CWikiCommands.Saving(squares, byMod: false, hasDialog: true));
+		Assert.Equal(EWikiCommandSaving.Clipboard, CWikiCommands.Saving(squares, byMod: false, hasDialog: false));
+		Assert.Equal(EWikiCommandSaving.Refused, CWikiCommands.Saving(squares, byMod: true, hasDialog: true));
+		// The link's preview says each as it is, a sentence of its own.
+		var texts = new[] { EWikiCommandSaving.Asks, EWikiCommandSaving.Folder, EWikiCommandSaving.Clipboard, EWikiCommandSaving.Refused }
+			.Select(s => CWikiCommands.SavingText(s, W)).ToList();
+		Assert.Equal(4, texts.Distinct().Count());
+		Assert.Contains("openhoi_wiki/", CWikiCommands.SavingText(EWikiCommandSaving.Folder, W));
+		Assert.Contains("saves nothing", CWikiCommands.SavingText(EWikiCommandSaving.Refused, W));
+	}
+
+	[Fact]
+	public void A_link_in_a_mods_text_is_marked_as_the_mods()
+	{
+		List<CWikiRun> runs = CWikiMarkup.Runs("Save [[wiki://export/page?page=country/GER|this page]] or read [[wiki://country/GER]].");
+		Assert.Equal(2, runs.Count(r => r.Link is not null));
+		Assert.All(runs.Where(r => r.Link is not null), r => Assert.True(r.ByMod));
+		Assert.Equal(EWikiKind.Export, runs.First(r => r.Link is not null).Link!.Value.Kind);
+		// The Wiki's own runs are not.
+		Assert.False(new CWikiRun("Germany", CWikiAddress.Parse("wiki://country/GER")).ByMod);
+	}
+
+	[Fact]
 	public void Every_commands_example_reads_and_every_parameter_has_a_meaning()
 	{
 		foreach (CWikiCommandInfo info in CWikiCommands.All)
