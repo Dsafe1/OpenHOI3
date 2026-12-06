@@ -315,9 +315,9 @@ public sealed partial class CWikiWindow : Node
 	{
 		CImGuiTypeface.WikiSizeChanged -= Remeasure;
 		// A move or a resize not yet let go of as the game ends is kept all the same.
-		if (_placeOwed)
+		if (_keeper.Take() is { } place)
 		{
-			KeepPlace();
+			KeepPlace(place);
 		}
 	}
 
