@@ -146,6 +146,7 @@ public partial class CLobby : Control
 		{
 			_savedGamesTab.Pressed += ShowSavesTab;
 		}
+		MakeSaveFolderButton();
 		if (_window.TryFindButton("back_button") is { } back)
 		{
 			back.Pressed += () => BackPressed?.Invoke();
@@ -385,6 +386,49 @@ public partial class CLobby : Control
 		{
 			_saves.Visible = _savesShown;
 		}
+		if (_saveFolder is not null)
+		{
+			_saveFolder.Visible = _savesShown;
+		}
+	}
+
+	private CGuiWindow? _saveFolder;
+
+	/// <summary>
+	/// The mod's window with the button that opens the player's folder of saves, shown with the Saved Games tab - ours
+	/// (<c>docs/mechanics/frontend.md</c>, section 3). With none declared there is none. The folder is made where it is
+	/// not there yet, as a first save would make it.
+	/// </summary>
+	private void MakeSaveFolderButton()
+	{
+		if (_context.Types.FindWindow(CLobbyText.SaveFolderWindowName) is null
+			|| CGuiWindow.Create(_context, CLobbyText.SaveFolderWindowName) is not { } window)
+		{
+			return;
+		}
+		_saveFolder = window;
+		window.Visible = false;
+		AddChild(window);
+		if (window.TryFindButton(CLobbyText.SaveFolderButtonName) is not { } button)
+		{
+			return;
+		}
+		button.SetText(CLobbyText.SaveFolderText(Localise));
+		button.Tooltip = () => new CTooltip { Text = CLobbyText.SaveFolderTooltip(Localise, _frontEnd.SaveFolder) };
+		button.Pressed += () =>
+		{
+			string folder = _frontEnd.SaveFolder;
+			try
+			{
+				Directory.CreateDirectory(folder);
+			}
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+			{
+				OpenHOI3.Content.CDiagnostics.Warn($"The folder of saves {folder} could not be made: {e.Message}");
+				return;
+			}
+			OS.ShellOpen(folder);
+		};
 	}
 
 	/// <summary>

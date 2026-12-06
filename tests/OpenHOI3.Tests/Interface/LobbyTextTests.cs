@@ -47,6 +47,22 @@ public class LobbyTextTests
 	}
 
 	[Fact]
+	public void The_save_folder_button_says_the_mods_text_and_names_the_folder_or_has_words_of_its_own()
+	{
+		static string Mods(string key) => key switch
+		{
+			"OPENHOI_OPEN_SAVE_FOLDER" => "Ordner öffnen",
+			"OPENHOI_OPEN_SAVE_FOLDER_TIP" => "Spielstände: $FOLDER$",
+			_ => key,
+		};
+		Assert.Equal("Ordner öffnen", CLobbyText.SaveFolderText(Mods));
+		Assert.Equal(@"Spielstände: C:\saves", CLobbyText.SaveFolderTooltip(Mods, @"C:\saves"));
+		// A mod with no texts: the words in their place, never the key.
+		Assert.Equal("Open folder", CLobbyText.SaveFolderText(Localise));
+		Assert.Equal(@"Opens the folder your saved games are kept in: C:\saves", CLobbyText.SaveFolderTooltip(Localise, @"C:\saves"));
+	}
+
+	[Fact]
 	public void A_player_with_no_country_shows_the_first_country_declared_on_the_row_shield()
 	{
 		// The original gives the row's shield no country, drawn as the first of the flags: REB's in every install.

@@ -82,6 +82,17 @@ each world gets a map view of its own, and the new one takes the old one's camer
 it did not, and a save loaded came up over the whole map, centred there on the capital at that zoom - reported in
 testing.
 
+**The button that opens the folder of saves** (*Ours*, 2026-12-06, at the user's request): the original has none. A mod
+declares the window `openhoi_lobby_save_folder` with the button `open_save_folder` (BlackICE's
+`interface/openhoi/lobbysavefolder.gui`, a built-in button beside `savedgame_tab`); with none declared there is no
+button. The window is shown while the Saved Games tab is and hidden with the start's tab. The button's text is the
+mod's OPENHOI_OPEN_SAVE_FOLDER, its tooltip OPENHOI_OPEN_SAVE_FOLDER_TIP with `$FOLDER$` the folder, each with words of
+ours where the mod's tables have none (`CLobbyText`). Pressed, it opens **the player's own folder** of the list - the
+mod's user folder's `save games`, an enhanced game's subfolder where the mod is enhanced (`CFrontEnd.SaveFolder`), not
+the install's - in the system's file browser, making it first where no save has yet. Checked with `--click` on
+BlackICE's working copy: shown on Saved Games with its tooltip, the press made the folder and opened it, hidden again
+on Historical Start.
+
 **Choosing a country** (B.4): a click on the map chooses **the owner of the province** - not its holder - where it has
 one [exe]; a save's country may be changed so, its own player then left to the AI. A shield of the start chooses too.
 

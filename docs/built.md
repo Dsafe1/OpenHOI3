@@ -420,6 +420,9 @@ history: `git show 257ed568:CLAUDE.md`.
   among the program's log lines, in memory only, which a mod's page reads through `OpenHOI3.Logs`; BlackICE's
   `Utils.LUA_DEBUGOUT` sends its lines there beside writing its file, and its Logs page shows them - `logs.md`,
   section 5
+- The lobby's button that opens the folder of saves, 2026-12-06: a mod's window `openhoi_lobby_save_folder`, a
+  built-in button beside the Saved Games tab and shown only with it, opening the player's own folder of saves in the
+  system's file browser - `frontend.md`, section 3
 
 ## The diary
 

@@ -37,6 +37,30 @@ public static class CLobbyText
 	public const string CustomGamesNotOffered =
 		"Custom games are not offered: OpenHOI3 plays the historical starts, the bookmarks of Historical Start.";
 
+	/// <summary>
+	/// The mod's window beside the Saved Games tab, with the button that opens the player's folder of saves - ours, the
+	/// original having none (<c>docs/mechanics/frontend.md</c>, section 3). Shown while that tab is; with none declared
+	/// there is no button.
+	/// </summary>
+	public const string SaveFolderWindowName = "openhoi_lobby_save_folder";
+
+	/// <summary>The button of <see cref="SaveFolderWindowName"/>.</summary>
+	public const string SaveFolderButtonName = "open_save_folder";
+
+	public const string SaveFolderKey = "OPENHOI_OPEN_SAVE_FOLDER";
+	public const string SaveFolderTipKey = "OPENHOI_OPEN_SAVE_FOLDER_TIP";
+	public const string SaveFolder = "Open folder";
+	public const string SaveFolderTip = "Opens the folder your saved games are kept in: $FOLDER$";
+
+	/// <summary>The button's text: the mod's, or the words in its place.</summary>
+	public static string SaveFolderText(Func<string, string> localise) => CReplayText.Text(localise, SaveFolderKey, SaveFolder);
+
+	/// <summary>The button's tooltip: the mod's text, or the words in its place, with the folder put in.</summary>
+	public static string SaveFolderTooltip(Func<string, string> localise, string folder)
+	{
+		return CReplayText.Text(localise, SaveFolderTipKey, SaveFolderTip).Replace("$FOLDER$", folder);
+	}
+
 	private static readonly string[] Months =
 	{
 		"January", "February", "March", "April", "May", "June",
