@@ -110,4 +110,21 @@ public class WikiTreeLayoutTests
 		// Each box opens its unit's page.
 		Assert.Contains(d.Shapes, s => s.Kind == EWikiShapeKind.Hit && s.Link == new CWikiAddress(EWikiKind.Unit, "3"));
 	}
+
+	[Fact]
+	public void A_headquarters_whose_own_words_set_its_width_is_laid_out_though_its_bounds_round_apart()
+	{
+		// Its place's thirteen letters reach wider than its one column of units, so its width is its own words'; worked
+		// back from that width, the right end of where its line down may stand comes out a hair left of the left end.
+		var top = new CWikiTreeNode { Key = 0, Name = "Country", Headquarters = true, Place = "Thirteen char" };
+		for (int i = 0; i < 4; i++)
+		{
+			top.Children.Add(new CWikiTreeNode { Key = i + 1, Name = $"Division {i}", Size = 2 });
+		}
+		CWikiChartDrawing d = CWikiTreeLayout.Lay(new CWikiChart { Style = EWikiChartStyle.Tree, Tree = top }, Words);
+		List<double[]> boxes = Boxes(d);
+		Assert.Equal(5, boxes.Count);
+		double[] topBox = boxes.Single(b => b[1] == boxes.Min(x => x[1]));
+		Assert.Equal(topBox[0] + topBox[2] / 2, d.Focus, 6);
+	}
 }

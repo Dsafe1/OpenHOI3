@@ -315,7 +315,10 @@ public static class CWikiTreeLayout
 				});
 				x += Width(l, item) + Gap;
 			}
-			at = Math.Clamp((anchors[0] + anchors[^1]) / 2, left + BoxWidth / 2, left + width - OwnRight(l, node));
+			// Not Math.Clamp: where its own words set its width the two ends are one in exact arithmetic, and rounding may
+			// leave the right a hair left of the left - which Math.Clamp throws at. The left end wins.
+			double least = left + BoxWidth / 2, most = left + width - OwnRight(l, node);
+			at = Math.Max(least, Math.Min((anchors[0] + anchors[^1]) / 2, most));
 		}
 		else
 		{
