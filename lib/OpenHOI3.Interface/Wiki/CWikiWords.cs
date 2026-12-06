@@ -156,6 +156,42 @@ public sealed class CWikiWords
 	/// </summary>
 	public string OpenSpan(long from, bool cell = false) => Text("WIKI_OPEN_SPAN", "$FROM$ – present", ("FROM", cell ? ShortDate(from) : Date(from)));
 
+	/// <summary>
+	/// How long from one day to another, as an infobox gives a war's length: "6 years, 1 day", "3 months, 12 days" - whole
+	/// years, then months, then days, on the game's calendar, each in figures and left out where nought; a month counted from
+	/// a day to the same day of the next - its last day where that month is shorter. Empty for none, or a span backwards.
+	/// </summary>
+	public string Lasting(long from, long to)
+	{
+		CDate a = CDate.FromDayNumber((int)(from / CGameState.HoursPerDay)), b = CDate.FromDayNumber((int)(to / CGameState.HoursPerDay));
+		if (b <= a)
+		{
+			return "";
+		}
+		// The whole months, then the days past the same day of the month after them - the month's last day where it is shorter.
+		static int Length(int year, int month) => new CDate(year, month, 1).AddMonths(1).DayNumber - new CDate(year, month, 1).DayNumber;
+		int whole = (b.Year - a.Year) * 12 + b.Month - a.Month - (b.Day < Math.Min(a.Day, Length(b.Year, b.Month)) ? 1 : 0);
+		var month = new CDate(a.Year, a.Month, 1).AddMonths(whole);
+		int length = Length(month.Year, month.Month);
+		int days = b.DayNumber - new CDate(month.Year, month.Month, Math.Min(a.Day, length)).DayNumber;
+		int years = whole / 12, months = whole % 12;
+		string Part(int n, string key, string one, string many) => n == 1 ? Text(key + "_ONE", "$N$ " + one, ("N", "1")) : Text(key, "$N$ " + many, ("N", Figure(n)));
+		var parts = new List<string>();
+		if (years > 0)
+		{
+			parts.Add(Part(years, "WIKI_N_YEARS", "year", "years"));
+		}
+		if (months > 0)
+		{
+			parts.Add(Part(months, "WIKI_N_MONTHS", "month", "months"));
+		}
+		if (days > 0)
+		{
+			parts.Add(Part(days, "WIKI_N_DAYS", "day", "days"));
+		}
+		return string.Join(Text("WIKI_LASTING_BETWEEN", ", "), parts);
+	}
+
 	/// <summary>A whole number with its thousands marked: "17,900".</summary>
 	public static string Figure(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 

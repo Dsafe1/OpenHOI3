@@ -114,6 +114,12 @@ public static class CWikiWarPage
 		string dates = known
 			? (over ? w.Span(begun, warEnd) : w.OpenSpan(begun))
 			: over ? w.Text("WIKI_FROM_START_TO", "From the start to $DATE$", ("DATE", w.Date(warEnd))) : w.Text("WIKI_SINCE_START_CAP", "Since the start");
+		// How long it lasted, or has so far, under its dates where its first day is known: "(6 years, 1 day)".
+		string lasting = known ? w.Lasting(begun, warEnd) : "";
+		if (lasting.Length > 0)
+		{
+			dates += "\n" + w.Text("WIKI_INFO_LASTING", "($N$)", ("N", lasting));
+		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(dates) });
 		AddResult(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1, annexedLead);
 		if (battles.Count > 0)

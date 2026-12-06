@@ -89,6 +89,21 @@ public class WikiTests
 		Assert.Equal("12th", words.Ordinal(12));
 	}
 
+	[Fact]
+	public void A_length_is_whole_years_months_and_days_in_figures_none_left_out_but_noughts()
+	{
+		var words = new CWikiWords(Localise);
+		long Hour(int y, int m, int d) => new CDate(y, m, d).DayNumber * 24L;
+		Assert.Equal("6 years, 1 day", words.Lasting(Hour(1939, 9, 1), Hour(1945, 9, 2) + 13));
+		Assert.Equal("1 year", words.Lasting(Hour(1940, 3, 1), Hour(1941, 3, 1)));
+		Assert.Equal("3 months, 12 days", words.Lasting(Hour(1940, 5, 10), Hour(1940, 8, 22)));
+		// A month from the 31st ends on the month's last day where it is shorter: 31 January to 28 February is a month.
+		Assert.Equal("1 month", words.Lasting(Hour(1940, 1, 31), Hour(1940, 2, 28)));
+		Assert.Equal("1 month, 1 day", words.Lasting(Hour(1940, 1, 31), Hour(1940, 3, 1)));
+		Assert.Equal("11 months, 29 days", words.Lasting(Hour(1939, 12, 2), Hour(1940, 12, 1)));
+		Assert.Equal("", words.Lasting(Hour(1940, 1, 1) + 2, Hour(1940, 1, 1) + 20));
+	}
+
 	/// <summary>A German division's attack on a Polish one at Mlawa, the record told it from the start, and the battle won.</summary>
 	private static (CGameState State, CWiki Wiki) Mlawa() => Mlawa(ended: true);
 
