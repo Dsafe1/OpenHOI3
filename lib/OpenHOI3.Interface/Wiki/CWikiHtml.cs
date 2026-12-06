@@ -822,10 +822,16 @@ public sealed class CWikiHtml
 	/// </summary>
 	private void Chart(CWikiChart chart)
 	{
-		if (CWikiChartLayout.Drawable(chart))
+		if (!CWikiChartLayout.Drawable(chart))
 		{
-			_out.Append(CWikiChartSvg.Write(CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, _words), chart.Unit));
+			return;
 		}
+		CWikiChartDrawing d = CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, _words);
+		string svg = CWikiChartSvg.Write(d, chart.Unit);
+		// A tree at its own width, which may be wider than the page: in a strip that scrolls across.
+		_out.Append(chart.Style == EWikiChartStyle.Tree
+			? "<div class=\"tree\">" + svg.Replace("<svg class=\"chart\"", string.Create(CultureInfo.InvariantCulture, $"<svg class=\"chart\" style=\"width:{d.Width:0}px;max-width:none\"")) + "</div>"
+			: svg);
 	}
 
 	/// <summary>A sparkline in the text: a small drawing a word's size, its last point a red dot, what it is as its title.</summary>
@@ -1067,6 +1073,7 @@ public sealed class CWikiHtml
 		.legend{text-align:center;color:#54595d;font-size:90%}
 		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid #a2a9b1;margin:0 .3em 0 .9em;vertical-align:-1px}
 		svg.chart{display:block;width:100%;max-width:760px;height:auto;margin:.4em 0 .2em;font-family:inherit;overflow:visible}
+		div.tree{overflow-x:auto;max-width:100%}
 		svg.spark{display:inline-block;vertical-align:-2px;margin:0 .15em}
 		svg.chart .label,svg.chart .unit{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 		svg.chart .name{font-size:11px}

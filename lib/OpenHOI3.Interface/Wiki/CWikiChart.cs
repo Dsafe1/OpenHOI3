@@ -75,4 +75,7 @@ public sealed class CWikiChart
 	public List<CWikiChartNode> Nodes { get; } = new();
 
 	public List<CWikiChartFlow> Flows { get; } = new();
+
+	/// <summary>A tree's top box, with everything under it (<see cref="EWikiChartStyle.Tree"/>).</summary>
+	public CWikiTreeNode? Tree { get; init; }
 }

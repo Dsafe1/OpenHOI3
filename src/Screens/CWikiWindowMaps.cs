@@ -204,7 +204,9 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// A chart at the page's width, laid out once a width (<see cref="CWikiChartLayout"/>) and painted
-	/// (<see cref="CWikiChartPainter"/>); the shape under the mouse tells its figures, and one with a page opens it.
+	/// (<see cref="CWikiChartPainter"/>); the shape under the mouse tells its figures, and one with a page opens it. A tree
+	/// (<see cref="CWikiTreeLayout"/>) is laid out at its own width, once for what is open, and drawn in a strip that
+	/// scrolls across where it is wider than the page; a click on its plus or minus opens or shuts what hangs there.
 	/// </summary>
 	private void DrawChart(CWikiChart chart, float width)
 	{
@@ -213,27 +215,42 @@ public sealed partial class CWikiWindow
 			return;
 		}
 		float scale = Em;
-		if (!_chartLayouts.TryGetValue(chart, out var laid) || laid.Item1 != width)
+		bool tree = chart.Style == EWikiChartStyle.Tree;
+		string flips = tree ? TreeFlips() : "";
+		if (!_chartLayouts.TryGetValue(chart, out var laid) || (tree ? laid.Item3 != flips : laid.Item1 != width))
 		{
-			laid = Tuple.Create(width, CWikiChartLayout.Lay(chart, width / scale, _wiki.Words));
+			HashSet<int>? flipped = tree ? TreeFlipped(flips) : null;
+			laid = Tuple.Create(width, tree ? CWikiTreeLayout.Lay(chart, _wiki.Words, key => flipped!.Contains(key)) : CWikiChartLayout.Lay(chart, width / scale, _wiki.Words), flips);
 			_chartLayouts.AddOrUpdate(chart, laid);
 		}
 		CWikiChartDrawing drawing = laid.Item2;
+		var chartSize = new Vec2(tree ? (float)drawing.Width * scale : width, (float)drawing.Height * scale);
+		// A tree wider than the page scrolls across in a strip of its own; the wheel still scrolls the page.
+		bool strip = tree && chartSize.X > width;
+		if (strip && !ImGui.BeginChild("ohp_tree", new Vec2(width, chartSize.Y + ImGui.GetStyle().ScrollbarSize), ImGuiChildFlags.None, ImGuiWindowFlags.HorizontalScrollbar))
+		{
+			ImGui.EndChild();
+			return;
+		}
+		// First seen in its tab, the strip is scrolled to its top box, as such a chart is read from its middle down.
+		if (strip && drawing.Focus >= 0 && _drawing is { } page && _treesCentred.Add(Tab.Id + " " + page.Address))
+		{
+			ImGui.SetScrollX(Math.Max(0, (float)drawing.Focus * scale - width / 2));
+		}
 		Vec2 origin = ImGui.GetCursorScreenPos();
-		var chartSize = new Vec2(width, (float)drawing.Height * scale);
 		// Painted only in sight: a chart scrolled out of the window adds nothing to the frame's draw list.
 		if (ImGui.IsRectVisible(origin, origin + chartSize))
 		{
-			CWikiChartPainter.Paint(drawing, origin, scale, Muted, Look.LightPage);
+			CWikiChartPainter.Paint(drawing, origin, scale, Muted, Look.LightPage, ChartInks);
 		}
 		ImGui.Dummy(chartSize);
-		OfferChart(chart, drawing, width);
-		if (!ImGui.IsItemHovered())
+		OfferChart(chart, drawing, tree ? chartSize.X : width);
+		CWikiShape? shape = ImGui.IsItemHovered() && drawing.At((ImGui.GetMousePos() - origin).X / scale, (ImGui.GetMousePos() - origin).Y / scale) is { } at ? at : null;
+		if (strip)
 		{
-			return;
+			ImGui.EndChild();
 		}
-		Vec2 mouse = ImGui.GetMousePos() - origin;
-		if (drawing.At(mouse.X / scale, mouse.Y / scale) is not { } shape)
+		if (shape is null)
 		{
 			return;
 		}
@@ -241,7 +258,15 @@ public sealed partial class CWikiWindow
 		{
 			Tooltip(tip);
 		}
-		if (shape.Link is { } link)
+		if (shape.Toggle is { } toggle)
+		{
+			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+			if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+			{
+				Flip(TreePart + toggle.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			}
+		}
+		else if (shape.Link is { } link)
 		{
 			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 			if (ImGui.IsMouseClicked(ImGuiMouseButton.Middle) || (ImGui.GetIO().KeyCtrl && ImGui.IsMouseClicked(ImGuiMouseButton.Left)))
@@ -255,8 +280,40 @@ public sealed partial class CWikiWindow
 		}
 	}
 
-	/// <summary>Each chart laid out at the width it was last drawn at.</summary>
-	private readonly ConditionalWeakTable<CWikiChart, Tuple<float, CWikiChartDrawing>> _chartLayouts = new();
+	/// <summary>The pages whose tree has been scrolled to its top box, by tab: once each, not again as it is opened or the page made again.</summary>
+	private readonly HashSet<string> _treesCentred = new();
+
+	/// <summary>The look's colours a chart may ask for: its headings', its links' and its boxes' ground.</summary>
+	private CWikiChartPainter.PageInks ChartInks => new(HeadingInk, Look.Link, Look.BoxGround);
+
+	/// <summary>What a tree's opened and shut boxes are kept under in the tab, as its folds are: a page holds one tree.</summary>
+	private const string TreePart = "tree/";
+
+	/// <summary>The tree's boxes flipped from how they open on the page drawn, as one text: laid out again when it changes.</summary>
+	private string TreeFlips()
+	{
+		if (_drawing is not { } page)
+		{
+			return "";
+		}
+		string prefix = page.Address + "#" + TreePart;
+		var keys = new List<string>();
+		foreach (string key in Tab.Expanded)
+		{
+			if (key.StartsWith(prefix, StringComparison.Ordinal))
+			{
+				keys.Add(key[prefix.Length..]);
+			}
+		}
+		keys.Sort(StringComparer.Ordinal);
+		return string.Join(",", keys);
+	}
+
+	private static HashSet<int> TreeFlipped(string flips) =>
+		flips.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(k => int.TryParse(k, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : int.MinValue).ToHashSet();
+
+	/// <summary>Each chart laid out at the width it was last drawn at - a tree for the boxes then flipped, whatever the width.</summary>
+	private readonly ConditionalWeakTable<CWikiChart, Tuple<float, CWikiChartDrawing, string>> _chartLayouts = new();
 
 	/// <summary>
 	/// The map's surface, where the install has one and the game's map view holds it, which the maps of scenes are drawn

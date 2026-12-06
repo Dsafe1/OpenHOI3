@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Leaders;
@@ -154,44 +155,81 @@ public class WikiOobTests
 	}
 
 	[Fact]
-	public void The_current_order_of_battle_is_a_fold_a_headquarters_in_the_browsers_order()
+	public void The_current_order_of_battle_is_a_tree_then_the_same_as_folds_in_the_browsers_order()
 	{
 		CWikiSection current = Oob().Sections[0];
 		Assert.Equal("Army", current.Blocks[0].Subheading);
-		CWikiFold okh = current.Blocks[1].Fold!;
-		Assert.Equal("OKH", okh.Label);
-		Assert.Equal("three divisions and one air wing", okh.Count);
-		Assert.True(okh.Open);
-		// Inside: the headquarters itself as a link, then its children in order - the army group a fold, the two after it one list.
-		Assert.Equal("OKH (theatre command), led by Brauchitsch, at Berlin", Says(okh.Blocks[0].Paragraph!));
-		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "1"), okh.Blocks[0].Paragraph![0].Link);
-		CWikiFold nord = okh.Blocks[1].Fold!;
+		CWikiChart chart = current.Blocks[1].Chart!;
+		Assert.Equal(EWikiChartStyle.Tree, chart.Style);
+		Assert.NotNull(current.Blocks[1].Hint);
+		// The country at the top, its headquarters and its division under nothing under it in the browser's order.
+		CWikiTreeNode top = chart.Tree!;
+		Assert.Equal(("Germany", 0, 0), (top.Name, top.Key, top.Size));
+		Assert.Equal(new CWikiAddress(EWikiKind.Country, "GER"), top.Link);
+		Assert.Equal(new[] { "OKH", "Grenzwacht" }, top.Children.Select(c => c.Name));
+		Assert.Equal(new[] { "one division" }, top.LeafWords);
+		Assert.Equal(new[] { "four divisions", "one air wing" }, top.UnderWords);
+		CWikiTreeNode okh = top.Children[0];
+		// A theatre's six crosses, as the game's counter marks it; its commander, where it stands, its page.
+		Assert.Equal((1, 6, true), (okh.Key, okh.Size, okh.Headquarters));
+		Assert.Equal("Brauchitsch", okh.Commander);
+		Assert.Equal(new CWikiAddress(EWikiKind.Leader, "101"), okh.CommanderLink);
+		Assert.NotEqual("", okh.Rank);
+		Assert.Equal(("Berlin", new CWikiAddress(EWikiKind.Province, "1")), (okh.Place, okh.PlaceLink));
+		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "1"), okh.Link);
+		Assert.Equal(new[] { "Heeresgruppe Nord", "Wachtruppe", "Lehrgeschwader" }, okh.Children.Select(c => c.Name));
+		// A division of one brigade and an air wing one cross, a division of more two; a division commands nothing.
+		Assert.Equal(new[] { 5, 1, 1 }, okh.Children.Select(c => c.Size));
+		CWikiTreeNode corps = okh.Children[0].Children.Single();
+		Assert.Equal(3, corps.Size);
+		CWikiTreeNode first = corps.Children[0];
+		Assert.Equal((2, false, "", "Kempski"), (first.Size, first.Headquarters, first.Place, first.Commander));
+		Assert.Equal("1. Infanterie-Division\nDivision: Infantry ×3, Artillery\nStrength 100%, organisation 100", first.Tip);
+		Assert.Equal(0, first.Note);
+
+		// Under it, shut, the same as folds: what each division holds and its strength, in the browser's order.
+		CWikiFold list = current.Blocks[2].Fold!;
+		Assert.Equal(("The army as a list", "four divisions and one air wing", false), (list.Label, list.Count, list.Open));
+		CWikiFold okhFold = list.Blocks[0].Fold!;
+		Assert.Equal(("OKH", "three divisions and one air wing"), (okhFold.Label, okhFold.Count));
+		Assert.Equal("OKH (theatre command), led by Brauchitsch, at Berlin", Says(okhFold.Blocks[0].Paragraph!));
+		Assert.Equal(new CWikiAddress(EWikiKind.Unit, "1"), okhFold.Blocks[0].Paragraph![0].Link);
+		CWikiFold nord = okhFold.Blocks[1].Fold!;
 		Assert.Equal(("Heeresgruppe Nord", "two divisions"), (nord.Label, nord.Count));
 		Assert.Equal(new[] { "Wachtruppe (Infantry) — strength 100%, organisation 100", "Lehrgeschwader (Interceptor ×2) — strength 100%, organisation 100" },
-			okh.Blocks[2].List!.Items.Select(Says));
-		// A small army: every fold open, down to the corps and its divisions.
-		CWikiFold corps = nord.Blocks[1].Fold!;
-		Assert.True(nord.Open && corps.Open);
-		var division = corps.Blocks[1].List!.Items[0];
+			okhFold.Blocks[2].List!.Items.Select(Says));
+		CWikiFold corpsFold = nord.Blocks[1].Fold!;
+		Assert.True(okhFold.Open && nord.Open && corpsFold.Open);
+		var division = corpsFold.Blocks[1].List!.Items[0];
 		Assert.Equal("1. Infanterie-Division (Infantry ×3, Artillery), led by Kempski — strength 100%, organisation 100", Says(division));
 		Assert.True(division[^1].Muted);
 		Assert.Equal(new CWikiAddress(EWikiKind.Leader, "104"), division.Single(run => run.Text == "Kempski").Link);
-		// The division under nothing after the theatre; the fleet under its own heading - the wing under the theatre needs
-		// no note saying so, the tree shows it.
-		Assert.Equal("Grenzwacht (Infantry) — strength 100%, organisation 100", Says(current.Blocks[2].List!.Items.Single()));
+		Assert.Equal("Grenzwacht (Infantry) — strength 100%, organisation 100", Says(list.Blocks[1].List!.Items.Single()));
+		// The fleet under nothing under its own heading.
 		Assert.Equal("Navy", current.Blocks[3].Subheading);
 		Assert.Equal("Kriegsmarine (Destroyers ×2) — strength 100%, organisation 100", Says(current.Blocks[4].List!.Items.Single()));
 		Assert.DoesNotContain(current.Blocks, b => b.Note is not null);
 	}
 
 	[Fact]
-	public void A_large_army_opens_only_its_topmost_headquarters_and_caps_its_lists()
+	public void A_large_army_stands_its_many_units_as_one_box_and_opens_only_its_topmost_folds()
 	{
 		CWikiSection current = Oob(many: true).Sections[0];
-		CWikiFold okh = current.Blocks[1].Fold!;
+		CWikiChart chart = current.Blocks[1].Chart!;
+		Assert.Equal(new[] { "61 divisions" }, chart.Tree!.LeafWords);
+		// The country's 61 divisions under nothing are one box that opens them; the theatre's few are shown as they are.
+		var words = new CWikiWords(Localise);
+		CWikiChartDrawing shut = CWikiTreeLayout.Lay(chart, words);
+		CWikiShape stack = shut.Shapes.Single(s => s.Toggle == CWikiTreeLayout.LeavesKey(0));
+		Assert.Equal("Show these units", stack.Tip);
+		Assert.DoesNotContain(shut.Shapes, s => s.Text == "Garrison 0");
+		CWikiChartDrawing opened = CWikiTreeLayout.Lay(chart, words, key => key == CWikiTreeLayout.LeavesKey(0));
+		Assert.Contains(opened.Shapes, s => s.Text == "Garrison 0");
+		Assert.True(opened.Width > shut.Width);
+		CWikiFold okh = current.Blocks[2].Fold!.Blocks[0].Fold!;
 		Assert.True(okh.Open);
 		Assert.False(okh.Blocks[1].Fold!.Open);
-		CWikiList free = current.Blocks[2].List!;
+		CWikiList free = current.Blocks[2].Fold!.Blocks[1].List!;
 		Assert.Equal(61, free.Items.Count);
 		Assert.Equal(CWikiOobPage.Cap, free.Cap);
 	}

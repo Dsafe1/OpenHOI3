@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Playthrough;
@@ -88,7 +89,12 @@ public static class CWikiOobPage
 		if (land.Count > 0)
 		{
 			current.Blocks.Add(new CWikiBlock { Subheading = w.Text("WIKI_OOB_ARMY", "Army") });
-			AddUnits(r, current.Blocks, land, 0, allOpen);
+			AddTree(r, tag, current.Blocks, land);
+			// The same as a list, shut: what each division holds and its strength, and words that find in page and a copy read.
+			var asList = new CWikiFold { Label = w.Text("WIKI_OOB_AS_LIST", "The army as a list"), Count = Kinds(w, 0, land.Sum(u => Count(u, EUnitKind.Division)),
+				land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air))) };
+			AddUnits(r, asList.Blocks, land, 0, allOpen);
+			current.Blocks.Add(new CWikiBlock { Fold = asList });
 		}
 		foreach ((EUnitKind kind, string heading) in new[] { (EUnitKind.Navy, w.Text("WIKI_OOB_NAVY", "Navy")), (EUnitKind.Air, w.Text("WIKI_OOB_AIR", "Air force")) })
 		{
@@ -190,6 +196,148 @@ public static class CWikiOobPage
 			parts.Add(w.Counted(wings, "WIKI_N_AIR_WINGS", "air wing", "air wings"));
 		}
 		return w.And(parts);
+	}
+
+	/// <summary>How many units of a kind a unit is and has under it.</summary>
+	private static int Count(CUnit unit, EUnitKind kind) => (unit.Kind == kind ? 1 : 0) + Below(unit).Count(u => u.Kind == kind);
+
+	/// <summary>
+	/// The army now as a tree (<see cref="CWikiTreeLayout"/>), after Niehorster's charts: the country at the top, every
+	/// headquarters and unit under nothing below it in the browser's order, and each with what it commands; then the
+	/// names too long for their boxes, numbered top down, whole.
+	/// </summary>
+	private static void AddTree(CWikiRecord r, string tag, List<CWikiBlock> into, List<CUnit> land)
+	{
+		CWikiWords w = r.Words;
+		string country = r.Country(tag);
+		var top = new CWikiTreeNode
+		{
+			Key = 0,
+			Name = country,
+			Headquarters = true,
+			Link = new CWikiAddress(EWikiKind.Country, tag),
+			Tip = country,
+			Under = Kinds(w, 0, land.Sum(u => Count(u, EUnitKind.Division)),
+				land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air))),
+		};
+		top.Children.AddRange(land.Select(u => TreeNode(r, u)));
+		LeafWords(w, top, land);
+		CountedWords(w, top.UnderWords, land.Sum(u => Count(u, EUnitKind.Division)), land.Sum(u => Count(u, EUnitKind.Navy)), land.Sum(u => Count(u, EUnitKind.Air)));
+		// The names cut short, numbered as they come top down.
+		var notes = new CWikiList { Cap = Cap };
+		void Number(CWikiTreeNode node)
+		{
+			if (node.Key != 0)
+			{
+				CWikiTreeLayout.Lines(node.Name, out bool whole);
+				if (!whole)
+				{
+					node.Note = notes.Items.Count + 1;
+					notes.Items.Add(new List<CWikiRun> { new(node.Name, node.Link) });
+					notes.Numbers.Add(true);
+				}
+			}
+			node.Children.ForEach(Number);
+		}
+		Number(top);
+		into.Add(new CWikiBlock
+		{
+			Chart = new CWikiChart { Style = Charts.EWikiChartStyle.Tree, Unit = w.Text("WIKI_OOB_ARMY", "Army"), Tree = top },
+			Hint = w.Text("WIKI_NOTE_OOB_TREE", "After Niehorster's charts of the armies of the war: each box a unit, its size marked over it as the game's counters mark it - X a lone brigade or an air wing, XX a division or a fleet, XXX a corps, XXXX an army, XXXXX an army group, XXXXXX a theatre - its commander under it, and where a headquarters stands beside its flag. A plus opens what a headquarters commands and a minus shuts it; many units under one stand as one box until it is opened. A click on a box opens its page; a name too long for its box is numbered and given whole under the chart."),
+		});
+		if (notes.Items.Count > 0)
+		{
+			into.Add(new CWikiBlock { List = notes });
+		}
+	}
+
+	/// <summary>A unit as a box of the tree, with every unit under it.</summary>
+	private static CWikiTreeNode TreeNode(CWikiRecord r, CUnit unit)
+	{
+		CWikiWords w = r.Words;
+		bool headquarters = IsHeadquarters(unit.Kind);
+		string name = Name(r, unit);
+		var tip = new List<string> { name };
+		int divisions = 0, fleets = 0, wings = 0;
+		if (headquarters)
+		{
+			foreach (CUnit beneath in Below(unit))
+			{
+				switch (beneath.Kind)
+				{
+					case EUnitKind.Division: divisions++; break;
+					case EUnitKind.Navy: fleets++; break;
+					case EUnitKind.Air: wings++; break;
+				}
+			}
+			string under = Kinds(w, 0, divisions, fleets, wings);
+			tip.Add(CWikiWords.Capital(CWikiUnitPage.KindName(w, unit.Kind)) + (under.Length > 0 ? w.Text("WIKI_OOB_TREE_COMMANDS", ", commanding $UNITS$", ("UNITS", under)) : ""));
+		}
+		else
+		{
+			var types = unit.SubUnits.GroupBy(s => s.Type.Key).Select(g => g.Count() == 1 ? w.Game(g.Key) : $"{w.Game(g.Key)} ×{g.Count()}").ToList();
+			tip.Add(CWikiWords.Capital(CWikiUnitPage.KindName(w, unit.Kind)) + (types.Count > 0 ? ": " + string.Join(", ", types.Take(ShownTypes)) + (types.Count > ShownTypes ? ", …" : "") : ""));
+			long full = CUnitTotals.FullStrength(unit).Raw;
+			if (full > 0)
+			{
+				long strength = CUnitTotals.Strength(unit).Raw * 100 / full;
+				long organisation = (CUnitTotals.AverageOrganisation(unit).Raw + CFixedPoint.Scale / 2) / CFixedPoint.Scale;
+				tip.Add(w.Text("WIKI_OOB_TREE_FIGURES", "Strength $S$%, organisation $O$", ("S", strength.ToString()), ("O", organisation.ToString())));
+			}
+		}
+		if (unit.Lender is { } lender)
+		{
+			tip.Add(w.Text("WIKI_OOB_TREE_LENT_BY", "Lent by $COUNTRY$", ("COUNTRY", r.Country(lender.Value))));
+		}
+		var node = new CWikiTreeNode
+		{
+			Key = unit.Id,
+			Name = name,
+			Size = OpenHOI3.Interface.Map.CCounterText.Size(unit) + 1,
+			Headquarters = headquarters,
+			Rank = headquarters && unit.Leader is { } chief ? Tooltips.CLeaderTooltip.RankName(w.Game, chief) : "",
+			Commander = unit.Leader is { } leader ? r.Leader(leader.Id) : "",
+			CommanderLink = unit.Leader is { } led ? new CWikiAddress(EWikiKind.Leader, led.Id.ToString()) : null,
+			Place = headquarters && unit.Location > 0 ? r.Province(unit.Location) : "",
+			PlaceLink = headquarters && unit.Location > 0 ? new CWikiAddress(EWikiKind.Province, unit.Location.ToString()) : null,
+			Link = new CWikiAddress(EWikiKind.Unit, unit.Id.ToString()),
+			Tip = string.Join("\n", tip),
+			Under = headquarters ? Kinds(w, 0, divisions, fleets, wings) : "",
+		};
+		if (headquarters)
+		{
+			foreach (CUnit child in unit.Children)
+			{
+				node.Children.Add(TreeNode(r, child));
+			}
+			LeafWords(w, node, unit.Children);
+			CountedWords(w, node.UnderWords, divisions, fleets, wings);
+		}
+		return node;
+	}
+
+	/// <summary>A headquarters' units that command nothing, a line a kind, for the box that stands for them while shut.</summary>
+	private static void LeafWords(CWikiWords w, CWikiTreeNode node, IEnumerable<CUnit> children)
+	{
+		var leaves = children.Where(c => !IsHeadquarters(c.Kind)).ToList();
+		CountedWords(w, node.LeafWords, leaves.Count(c => c.Kind == EUnitKind.Division), leaves.Count(c => c.Kind == EUnitKind.Navy), leaves.Count(c => c.Kind == EUnitKind.Air));
+	}
+
+	/// <summary>Divisions, fleets and air wings counted, a line a kind of any: "103 divisions", "one fleet".</summary>
+	private static void CountedWords(CWikiWords w, List<string> into, int divisions, int fleets, int wings)
+	{
+		if (divisions > 0)
+		{
+			into.Add(w.Counted(divisions, "WIKI_N_DIVISIONS", "division", "divisions"));
+		}
+		if (fleets > 0)
+		{
+			into.Add(w.Counted(fleets, "WIKI_N_FLEETS", "fleet", "fleets"));
+		}
+		if (wings > 0)
+		{
+			into.Add(w.Counted(wings, "WIKI_N_AIR_WINGS", "air wing", "air wings"));
+		}
 	}
 
 	/// <summary>

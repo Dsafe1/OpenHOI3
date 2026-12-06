@@ -48,7 +48,7 @@ public static class CWikiChartSvg
 					string anchor = s.Anchor switch { EWikiAnchor.Middle => " text-anchor=\"middle\"", EWikiAnchor.End => " text-anchor=\"end\"", _ => "" };
 					string @class = s.Ink switch { EWikiInk.Axis => "axis", EWikiInk.Ink => "unit", EWikiInk.Rgb => "name", _ => "label" };
 					svg.Append(string.Create(c, $"<text class=\"{@class}\" x=\"{s.Points[0]:0.#}\" y=\"{s.Points[1]:0.#}\"")).Append(anchor)
-						.Append(s.Ink is EWikiInk.Side or EWikiInk.Rgb ? " fill=\"" + Colour(s) + "\"" : "")
+						.Append(s.Ink is EWikiInk.Side or EWikiInk.Rgb or EWikiInk.Link ? " fill=\"" + Colour(s) + "\"" : "")
 						.Append(s.Bold ? " font-weight=\"bold\"" : "")
 						.Append('>').Append(CWikiHtml.Escape(s.Text ?? "")).Append(title).Append("</text>\n");
 					break;
@@ -69,6 +69,9 @@ public static class CWikiChartSvg
 		EWikiInk.Rgb => "#" + (s.Colour & 0xFFFFFF).ToString("x6", CultureInfo.InvariantCulture),
 		EWikiInk.Shade => "#a2a9b1",
 		EWikiInk.Level => Levels[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
+		EWikiInk.Heading => "#54595d",
+		EWikiInk.Link => "#3366cc",
+		EWikiInk.Ground => "#f8f9fa",
 		_ => "#202122",
 	};
 

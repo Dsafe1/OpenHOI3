@@ -32,6 +32,12 @@ public static class CWikiChartPainter
 		new(0f, 0f, 0f, 0.06f), new(0.78f, 0.85f, 0.96f, 1f), new(0.56f, 0.69f, 0.92f, 1f), new(0.33f, 0.50f, 0.84f, 1f), new(0.16f, 0.31f, 0.66f, 1f),
 	};
 
+	/// <summary>
+	/// The page's own colours a chart may be drawn in (<see cref="EWikiInk.Heading"/>, <see cref="EWikiInk.Link"/>,
+	/// <see cref="EWikiInk.Ground"/>): the look's headings, links and boxes' ground - an order of battle's tree.
+	/// </summary>
+	public readonly record struct PageInks(Vec4 Heading, Vec4 Link, Vec4 Ground);
+
 	/// <summary>The charts' text against the body's: as the saved page's 12 pixels against its 16.</summary>
 	public const float TextScale = 0.8f;
 
@@ -46,6 +52,7 @@ public static class CWikiChartPainter
 		public required Vec4 Text { get; init; }
 		public required Vec4 Muted { get; init; }
 		public required bool Light { get; init; }
+		public required PageInks? Page { get; init; }
 		public required int Shapes { get; init; }
 
 		/// <summary>Every shape's points, one after another, in pixels from the chart's corner.</summary>
@@ -53,6 +60,9 @@ public static class CWikiChartPainter
 
 		/// <summary>Each shape's first point and how many, its colour and its line's width, in the drawing's order.</summary>
 		public required (int From, int Count, uint Colour, float Thick)[] Pieces { get; init; }
+
+		/// <summary>Each shape's corners in pixels from the chart's corner, a text's by a generous guess: what is out of sight is passed over.</summary>
+		public required (Vec2 Min, Vec2 Max)[] Bounds { get; init; }
 	}
 
 	/// <summary>Each drawing's shapes worked out at the scale and in the colours it was last painted with.</summary>
@@ -62,16 +72,17 @@ public static class CWikiChartPainter
 	private static Vec2[] _moved = new Vec2[16];
 
 	/// <summary>The shapes worked out at a scale and in the window's colours: the kept ones where nothing has changed.</summary>
-	private static Painted Prepared(CWikiChartDrawing d, float scale, Vec4 muted, bool light)
+	private static Painted Prepared(CWikiChartDrawing d, float scale, Vec4 muted, bool light, PageInks? page)
 	{
 		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
 		if (Kept.TryGetValue(d, out Painted? kept) && kept.Scale == scale && kept.Text == text && kept.Muted == muted && kept.Light == light
-			&& kept.Shapes == d.Shapes.Count)
+			&& kept.Page == page && kept.Shapes == d.Shapes.Count)
 		{
 			return kept;
 		}
 		var points = new List<Vec2>();
 		var pieces = new (int, int, uint, float)[d.Shapes.Count];
+		var bounds = new (Vec2, Vec2)[d.Shapes.Count];
 		for (int k = 0; k < d.Shapes.Count; k++)
 		{
 			CWikiShape s = d.Shapes[k];
@@ -89,24 +100,48 @@ public static class CWikiChartPainter
 					points.Add(new Vec2((float)p[i] * scale, (float)p[i + 1] * scale));
 				}
 			}
-			pieces[k] = (from, points.Count - from, Colour(s, muted, light), Math.Max(1f, (float)s.Stroke * scale));
+			pieces[k] = (from, points.Count - from, Colour(s, muted, light, page), Math.Max(1f, (float)s.Stroke * scale));
+			var min = new Vec2(float.MaxValue);
+			var max = new Vec2(float.MinValue);
+			for (int i = from; i < points.Count; i++)
+			{
+				min = Vec2.Min(min, points[i]);
+				max = Vec2.Max(max, points[i]);
+			}
+			if (s.Kind == EWikiShapeKind.Text && points.Count > from)
+			{
+				float reach = (s.Text?.Length ?? 0) * 9f * scale;
+				min = new Vec2(min.X - reach, min.Y - 16 * scale);
+				max = new Vec2(max.X + reach, max.Y + 6 * scale);
+			}
+			bounds[k] = (min - new Vec2(2), max + new Vec2(2));
 		}
-		kept = new Painted { Scale = scale, Text = text, Muted = muted, Light = light, Shapes = d.Shapes.Count, Points = points.ToArray(), Pieces = pieces };
+		kept = new Painted { Scale = scale, Text = text, Muted = muted, Light = light, Page = page, Shapes = d.Shapes.Count, Points = points.ToArray(), Pieces = pieces, Bounds = bounds };
 		Kept.AddOrUpdate(d, kept);
 		return kept;
 	}
 
-	/// <summary>A drawing painted at a point, so scaled, its axes in a muted colour; <paramref name="light"/> on a light page.</summary>
-	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted, bool light = false)
+	/// <summary>
+	/// A drawing painted at a point, so scaled, its axes in a muted colour; <paramref name="light"/> on a light page; the
+	/// page's own colours where a chart asks for them (<paramref name="page"/>). A shape wholly outside the draw list's
+	/// clip is passed over: a tree wider than the page draws only what is in sight.
+	/// </summary>
+	public static void Paint(CWikiChartDrawing d, Vec2 origin, float scale, Vec4 muted, bool light = false, PageInks? page = null)
 	{
 		ImDrawListPtr draw = ImGui.GetWindowDrawList();
 		ImFontPtr font = ImGui.GetFont();
 		float size = ImGui.GetFontSize() * TextScale;
-		Painted painted = Prepared(d, scale, muted, light);
+		Painted painted = Prepared(d, scale, muted, light, page);
 		Vec2[] q = painted.Points;
+		Vec2 clipMin = draw.GetClipRectMin() - origin, clipMax = draw.GetClipRectMax() - origin;
 		for (int k = 0; k < d.Shapes.Count; k++)
 		{
 			CWikiShape s = d.Shapes[k];
+			(Vec2 low, Vec2 high) = painted.Bounds[k];
+			if (high.X < clipMin.X || low.X > clipMax.X || high.Y < clipMin.Y || low.Y > clipMax.Y)
+			{
+				continue;
+			}
 			(int from, int count, uint colour, float thick) = painted.Pieces[k];
 			switch (s.Kind)
 			{
@@ -220,7 +255,7 @@ public static class CWikiChartPainter
 	}
 
 	/// <summary>A shape's colour on the window's page: the grid's and the shades' white on a dark one, black on a light one.</summary>
-	private static uint Colour(CWikiShape s, Vec4 muted, bool light)
+	private static uint Colour(CWikiShape s, Vec4 muted, bool light, PageInks? page)
 	{
 		float alpha = (float)Math.Clamp(s.Alpha, 0, 1);
 		Vec4 text = ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
@@ -235,6 +270,9 @@ public static class CWikiChartPainter
 			EWikiInk.Rgb => new Vec4((s.Colour >> 16 & 0xFF) / 255f, (s.Colour >> 8 & 0xFF) / 255f, (s.Colour & 0xFF) / 255f, alpha),
 			EWikiInk.Shade => new Vec4(ground, ground, ground, Math.Min(1f, 0.07f * (float)s.Alpha)),
 			EWikiInk.Level => (light ? LightLevels : Levels)[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
+			EWikiInk.Heading => (page?.Heading ?? text) with { W = (page?.Heading ?? text).W * alpha },
+			EWikiInk.Link => (page?.Link ?? ImGui.ColorConvertU32ToFloat4(Sides[1])) with { W = alpha },
+			EWikiInk.Ground => page?.Ground ?? new Vec4(ground, ground, ground, 0.06f),
 			_ => text,
 		};
 		return ImGui.ColorConvertFloat4ToU32(colour);
