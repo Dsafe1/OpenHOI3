@@ -1182,7 +1182,7 @@ page or why not - no title in words, or none the game declares by its name (`wik
 2026-12-05 the vanilla 1942 save, read from the install's root, 48 decisions each taken once, all with a page and who
 took them not known (the record is older than its `by`); read from `tfh` alone, without the base game's localisation,
 29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`), and its second picture where it has one (`/ else GFX_terrainimg_urban`, 2026-12-06, a province's: `wiki.md`, section 4, *Province*). `maps=FOLDER` paints a page's maps as PNGs - since 2026-12-06 in the two modes offered, mixed and factions, or the one a map names, where it painted four - and `html=FOLDER` saves each page as the Wiki menu's *Share*
-saves it, its maps painted in their scenes' modes, else the mixed (by role until 2026-12-06), with their overlays as an SVG over them (`wiki.md`, section 5a): on
+saves it, its maps painted in their scenes' modes, else the mixed (by role until 2026-12-06), with their overlays as an SVG over them (`wiki.md`, section 5a) - in the light encyclopedia's colours, the tool having no window's look to hand it (`CWikiHtmlColours.Encyclopedia`; 2026-12-06, the vanilla 1942 save's Germany and main page, the style's colours as its first rule): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on
 1 July 1941. `note=FILE`, given again for more, writes an article of the player's before any page is made, named as the
