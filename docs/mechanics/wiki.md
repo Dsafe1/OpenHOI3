@@ -1551,7 +1551,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     own figure with the country named - "Germany gains 5 dissent." for the original's "Gain 5 in dissent.", and so
     manpower, national unity, money and the goods, war exhaustion, and the ruling party's organisation and popularity
     ("The ruling party of Oman loses 5 popularity."); "every country" for the threat on `ALL`; a core given or taken in a
-    province ("Turkey gains cores on Iskenderun, Kirikhan, Antakya."); a building by levels ("Leningrad loses 3 levels of
+    province ("Turkey gains cores on Iskenderun, Kirikhan, Antakya." - folded only while one country's, so that two
+    countries given cores in one province are a line each: `scripttext.md`, section 4); a building by levels ("Leningrad loses 3 levels of
     Industrial Capacity."); and revolt risk, a province's manpower and leadership, a technology and an ideology's loss
     by how much. **A region's effects** - `add_core`, `remove_core`, `secede_province` and `change_controller`, each
     naming its country by tag, or by THIS where the root is a country - are said in words, a country named a second time

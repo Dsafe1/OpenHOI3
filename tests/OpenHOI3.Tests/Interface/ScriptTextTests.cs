@@ -260,7 +260,7 @@ public class ScriptTextTests
 	};
 
 	/// <summary>Effects as the Wiki tells them: as written, and in its own words where it has them.</summary>
-	private static string Told(string text, bool prose)
+	private static string Told(string text, bool prose, int province = 0)
 	{
 		CGameState state = ScriptWorld.State();
 		var words = new CScriptWords(key => Original.GetValueOrDefault(key, key), state, null)
@@ -268,7 +268,7 @@ public class ScriptTextTests
 			AsWritten = true,
 			Prose = prose ? (key, english) => english : null,
 		};
-		return CEffectText.For(words, ScriptWorld.Effects(text), CEventScope.Start(ScriptWorld.Ger));
+		return CEffectText.For(words, ScriptWorld.Effects(text), CEventScope.Start(ScriptWorld.Ger, province));
 	}
 
 	private const string Munich = "dissent = 5 sudetenland = { add_core = THIS } threat = { who = all value = 8 } neutrality = -10 "
@@ -288,6 +288,20 @@ public class ScriptTextTests
 		Assert.Equal("GER gains 5 dissent.\nSudetenland becomes core territory of GER.\n§YGER§W gains §R8§W threat on §Yevery country§W.\n"
 			+ "§YGER§W loses §G10§W in neutrality§W.\nGER loses 1 national unity.\nGER loses 5 money.\nGER gains 2.0 manpower.\n"
 			+ "GER gains a core on PROV4.", Told(Munich, prose: true));
+	}
+
+	[Fact]
+	public void The_wiki_folds_cores_onto_one_line_only_while_they_are_one_countrys()
+	{
+		// In a province's scope - a province event's option - each country its own core: never Italy credited with Germany's.
+		Assert.Equal("GER gains a core on PROV4.\nITA gains a core on PROV4.", Told("add_core = GER add_core = ITA", prose: true, province: 4));
+		Assert.Equal("GER loses its core on PROV4.\nITA loses its core on PROV4.", Told("remove_core = GER remove_core = ITA", prose: true, province: 4));
+		Assert.Equal("GER gains cores on PROV4§W,§Y PROV4.\nITA gains a core on PROV4.",
+			Told("add_core = GER add_core = GER add_core = ITA", prose: true, province: 4));
+		// A run of one country's folds as before.
+		Assert.Equal("GER gains cores on PROV4§W,§Y PROV5.", Told("add_core = 4 add_core = 5", prose: true));
+		// The original's words name no country, and fold the run as it does.
+		Assert.Equal("Gain core on §Y§YPROV4§W,§Y PROV4§W§W.", Told("add_core = GER add_core = ITA", prose: false, province: 4));
 	}
 
 	[Fact]

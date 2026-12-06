@@ -100,7 +100,10 @@ line, where it has one longer than a character, with I before it**; then each ef
 before it too** - and the effect's block indents its own line again, so **a line at depth d stands
 6d spaces in**. Effects of one keyword that follow each other and **name a target** - `add_core`,
 `remove_core`, a unit type - are folded onto one line: each but the last gives its target's name and
-`§W,§Y `, and the last writes the line with all of them before its own.
+`§W,§Y `, and the last writes the line with all of them before its own. The Wiki's words for a core name
+its country ("Germany gains cores on ...", `CEffectProse`), so there a run of cores folds only while they are one
+country's: `add_core = GER add_core = ITA` in a province's scope is a line each, where until 6 December 2026 the
+fold credited Italy with both; the original's words name no country and fold the run whole.
 
 | block | what it writes |
 | --- | --- |
