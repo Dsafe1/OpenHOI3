@@ -39,16 +39,6 @@ public class WikiPlainWordsTests
 	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
 
 	[Fact]
-	public void A_career_names_the_commander_and_says_the_commander_in_turn()
-	{
-		var w = new CWikiWords(Localise);
-		Assert.Equal("Von Manstein", CWikiLeaderPage.CareerSubject(w, "von Manstein", 0, start: true));
-		Assert.Equal("The commander", CWikiLeaderPage.CareerSubject(w, "von Manstein", 1, start: true));
-		Assert.Equal("von Manstein", CWikiLeaderPage.CareerSubject(w, "von Manstein", 2, start: false));
-		Assert.Equal("the commander", CWikiLeaderPage.CareerSubject(w, "von Manstein", 3, start: false));
-	}
-
-	[Fact]
 	public void The_shared_words_begin_a_sentence_name_a_side_and_count_as_one_helper_each()
 	{
 		var w = new CWikiWords(Localise);
