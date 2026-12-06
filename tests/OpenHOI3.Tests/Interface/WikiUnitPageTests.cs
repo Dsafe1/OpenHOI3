@@ -429,8 +429,12 @@ public class WikiUnitPageTests
 	public void Made_up_of_is_what_a_unit_was_made_with_and_what_it_held_once_that_changed()
 	{
 		(CGameState state, CWiki wiki, _) = Game();
-		// The Grenzwacht, never changed: made up of its brigade.
-		Assert.Contains(Texts(Unit(state, wiki, 8)), t => t.Contains("made up of an Infantry brigade.", StringComparison.Ordinal));
+		// The Grenzwacht, never changed: made up of its brigade, named in the sentence by its own name and its type's.
+		Assert.Contains(Texts(Unit(state, wiki, 8)), t => t.Contains("made up of one brigade, Grenzwacht-Regiment (Infantry).", StringComparison.Ordinal));
+		// The 1. leichte Division's, one more moved in later: a list, each by its own name and its type's, in the order it came.
+		CWikiSection history = Unit(state, wiki, 3).Sections.Single(s => s.Heading == "History");
+		Assert.EndsWith("and over its service held three brigades:", Says(history.Blocks[0].Paragraph!));
+		Assert.Equal(new[] { "Panzer-Regiment 1 (Armor)", "Schützen-Regiment 1 (Infantry)" }, history.Blocks[1].List!.Items.Take(2).Select(Says));
 		// The wing, a group made in it on day 30: what it held over its service.
 		Assert.Contains(Texts(Unit(state, wiki, 6)), t => t.Contains("and over its service held", StringComparison.Ordinal));
 	}
