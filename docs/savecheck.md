@@ -1181,8 +1181,8 @@ every one); `decisions` the record's decisions taken, each with its title, how o
 page or why not - no title in words, or none the game declares by its name (`wiki.md`, section 4, *Decision*): on
 2026-12-05 the vanilla 1942 save, read from the install's root, 48 decisions each taken once, all with a page and who
 took them not known (the record is older than its `by`); read from `tfh` alone, without the base game's localisation,
-29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`). `maps=FOLDER` paints a page's maps as PNGs, and `html=FOLDER` saves each page as the Wiki menu's *Share*
-saves it, its maps painted in their scenes' modes with their overlays as an SVG over them (`wiki.md`, section 5a): on
+29 had no page - 20 with no title in words, 9 that the game did not declare. The infobox line names a page's flag (`/ flag GER`), and its second picture where it has one (`/ else GFX_terrainimg_urban`, 2026-12-06, a province's: `wiki.md`, section 4, *Province*). `maps=FOLDER` paints a page's maps as PNGs - since 2026-12-06 in the two modes offered, mixed and factions, or the one a map names, where it painted four - and `html=FOLDER` saves each page as the Wiki menu's *Share*
+saves it, its maps painted in their scenes' modes, else the mixed (by role until 2026-12-06), with their overlays as an SVG over them (`wiki.md`, section 5a): on
 2026-12-04 the vanilla 1940 save's First Battle of Pinerolo and Polish campaign, and BlackICE's 1942 save's Second Battle
 of Zarasai and Soviet campaign (Stepan) - its labels 2,192,179 and 5,434,157 men in and beside its battles' provinces on
 1 July 1941. `note=FILE`, given again for more, writes an article of the player's before any page is made, named as the
@@ -1195,7 +1195,9 @@ rest of the row red, the line words, each address and the modes red. A chart is 
 first's and last's figures, and what else it carries - a bar's days and each side's sum, a calendar's steps, the spans
 shaded and days marked; a sparkline in running text `[spark: 49 points, 201/316]`. `charts=FOLDER` writes each chart
 of a page as SVG standing alone, laid out as the saved page lays it out (`wiki.md`, section 5b): `war-12-1.svg`, the
-page's first chart - `rsvg-convert` makes a picture of one. On
+page's first chart - `rsvg-convert` makes a picture of one. An order of battle's tree (2026-12-06, `wiki.md`, section
+5b, *Tree*) is written `[chart tree: Army; N boxes in L levels; as it opens W x H, S shapes, T ms; all open W x H, S
+shapes, T ms; top > children]`, and with `charts=FOLDER` also as `<page>-<n>-open.svg`, the tree wholly open. On
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
@@ -1408,6 +1410,36 @@ A battle's units read in their owner's camp (5 December, `wiki.md`, section 4, *
 battle 20 rows, where it was 44 - the 24 at its foot Soviet attackers given a second row on the defenders' side by a
 record written before the fix, each with "–" lost; its headings and every row above them the same. The base game's
 1942 save: `battle/9` and `battle/46` the same as before.
+
+The second polish round (6 December, `wiki.md`, sections 4, 5a and 5b; section 7 there lists every page looked at). On
+the base game's 1942 save: `province/1861` in 256 ms with the search's index made for its hatnote - "For other uses,
+see Berlin (disambiguation).", State Berlin, Region East Germany, Continent Europe, the picture `provimg_1861.dds` else
+`GFX_terrainimg_urban`, "History (1936 – 1942)" with Units and Airfield; `disambiguation/Berlin` "Berlin, a province of
+Germany, in East Germany" and "Berlin, a province of the USA, in New Hampshire"; `leader/17`, the commander Berlin,
+with the hatnote; battle 1448's map "as it began" with two arrows, 1461 (Bielsko Biala) "at its largest, 6 Sep 1939",
+8,995 Axis men against 8,863, and 1451 (Djibouti) "at its largest, 4 Sep" with three; pockets 1 to 3 captioned ("one
+division, 5,701 men as of 1 Aug 1937", Villa Bens "none of its divisions found"); `siege/1` no page; 229 warships
+sunk in the lists of shipwrecks. On BlackICE's 1952 save (`player=USA`): the two Berlins "..., in East Germany" and
+"..., in New Hampshire", where both read "a province of the USA"; `province/1861` "History (1936 – 1952)" with the
+capital story "Berlin, the capital of Germany, has changed hands four times ..." above the owners' table and 877 units;
+battle 96377 "at its largest, 9 Jun 1945: 12,864 men of the Soviet Union attacking, 80,348 men of the Axis defending",
+two arrows, one from an engagement not drawn, and battle 177745 "at its largest, 8 Jan 1950", both leads naming their
+campaign; pocket 30 "As it formed, 3 Nov 1941: 76 divisions, 633,753 men as of 1 Nov 1941." (the record 94) and "Its
+last stand, 15 Jan 1942: none of its divisions found in its land.", pocket 93 135 and 79 divisions, pocket 34's lead
+ending "The siege of Novgorod, worth two victory points, lasted 101 days: it passed to Germany on 2 March 1942." with
+the longest-siege story, and `province/909`'s hatnote and the list linking it; `ship/81716` (Bismarck) "Lost when its
+country was annexed, 26 March 1950", the lists of shipwrecks 2,678 warships where 2,772 (March 1950 30 where 42, May
+1941 48 where 50); `battle/64813`'s "one ship" with "Gneisenau (BB)" under it; `versus/country-GER-SOV`'s casualties
+48,093,367–96,692,015, Germany's *Enemies* row for the Soviet Union; `country/SPR`'s losses and replacements 15 points,
+January 1936 to March 1937 (192 before), `country/USA`'s 192 unchanged; war 5 "(12 years, 4 months)", war 11 "(9
+years, 6 months, 16 days)" and "Ended by the event The Allies accepted"; campaign 37248's infobox map "With the most
+men about its battles, 1 Feb 1945", 4,612,402 and 2,150,716. `wiki://oob/USA`, asked twice: 2,567 boxes in 6 levels;
+as it opens 701 x 286 units, 153 shapes, 0.1 ms (8 ms the first time, the code's first run); all open 77,290 x 1,006,
+37,941 shapes, 2.7 ms (25 ms the first); the page 127 ms the second time; on the base game's 1942 save
+`wiki://oob/GER` 234 boxes, as it opens 3,627 x 504, all open 8,356 x 878. The search's index, which the "For other
+uses" hatnote's names are made with: about 0.4 s on BlackICE's 1952 save (its disambiguation page 469 ms cold, 19 ms
+once made), well under 0.1 s on the base game's 1942. `html=` and `maps=` on campaign 3351 and war 1 of the base
+game: two modes painted a map, the infobox's in its mixed.
 
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
