@@ -472,6 +472,23 @@ public sealed class CWikiVideoPlan
 	}
 
 	/// <summary>
+	/// A film's path the system's save dialog gave, kept as it is: that dialog asked the player before choosing a file there,
+	/// so the file is taken away now and the film written in its place, as every other saving of the Wiki writes the path
+	/// its dialog gave. A folder of that name is not taken away; it gets " (2)" and on, as a typed name does
+	/// (<see cref="Free"/>). Throws as <see cref="File.Delete"/> does where the file cannot be taken away.
+	/// </summary>
+	public static string Replacing(string path)
+	{
+		string trimmed = path.TrimEnd('/', '\\');
+		if (Directory.Exists(trimmed))
+		{
+			return Free(path);
+		}
+		File.Delete(trimmed);
+		return path;
+	}
+
+	/// <summary>
 	/// Whether anything was made at a path the video was written to: a file of some bytes, or a folder with something in
 	/// it. A making cancelled or failed before its first frame made nothing, and says so, naming no path.
 	/// </summary>

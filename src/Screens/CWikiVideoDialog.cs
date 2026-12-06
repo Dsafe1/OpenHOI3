@@ -446,7 +446,7 @@ public sealed class CWikiVideoDialog
 				plan.Format = chosen;
 			}
 			_open = true;
-			Start(plan);
+			Start(plan, chosen: true);
 		}, dialogOnly);
 		return null;
 	}
@@ -495,10 +495,11 @@ public sealed class CWikiVideoDialog
 	/// <summary>
 	/// Save: the plan checked, the file made whole - below the Wiki's folder where it was given bare; a video's extension,
 	/// or a folder where the pictures are chosen, and an MP4 only where something here makes one (<see cref="CWikiVideoPlan.Target"/>);
-	/// never in the install, its links followed, and never over a file or a folder of pictures already there - and the
-	/// clock paused; the making begins once no hours run.
+	/// never in the install, its links followed, and never over a file or a folder of pictures already there unless the
+	/// system's save dialog gave the path (<paramref name="chosen"/>), which asked the player first - and the clock paused;
+	/// the making begins once no hours run.
 	/// </summary>
-	private void Start(CWikiVideoPlan plan)
+	private void Start(CWikiVideoPlan plan, bool chosen = false)
 	{
 		if (plan.Fault(_w) is { } fault)
 		{
@@ -513,9 +514,11 @@ public sealed class CWikiVideoDialog
 		string folder = Path.GetFullPath(Path.Combine(UserFolder(), CWikiExport.Folder));
 		string output = plan.Output.Trim();
 		EWikiVideoFormat format;
+		string given;
 		try
 		{
 			output = Path.IsPathRooted(output) ? output : Path.Combine(folder, output);
+			given = output;
 			if (CWikiVideoPlan.Target(output, plan.Format, _encoders, _w, out string? refused) is not { } target)
 			{
 				_fault = refused ?? "";
@@ -533,10 +536,12 @@ public sealed class CWikiVideoDialog
 			_fault = bad.Message;
 			return;
 		}
-		// Typed or offered, never over what is there: " (2)" and on, as the name offered is chosen.
+		// The save dialog's own choice is written as it is, as every other saving writes it: the dialog asked before a file
+		// there was chosen. Typed into the File box, or offered where no dialog asks, never over what is there: " (2)" and
+		// on, as the name offered is chosen.
 		try
 		{
-			output = CWikiVideoPlan.Free(output);
+			output = chosen && output == given ? CWikiVideoPlan.Replacing(output) : CWikiVideoPlan.Free(output);
 		}
 		catch (Exception bad) when (bad is IOException or UnauthorizedAccessException)
 		{
