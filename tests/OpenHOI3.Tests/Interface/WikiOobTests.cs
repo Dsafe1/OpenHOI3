@@ -223,7 +223,7 @@ public class WikiOobTests
 		CWikiShape stack = shut.Shapes.Single(s => s.Toggle == CWikiTreeLayout.LeavesKey(0));
 		Assert.Equal("Show these units", stack.Tip);
 		Assert.DoesNotContain(shut.Shapes, s => s.Text == "Garrison 0");
-		CWikiChartDrawing opened = CWikiTreeLayout.Lay(chart, words, key => key == CWikiTreeLayout.LeavesKey(0));
+		CWikiChartDrawing opened = CWikiTreeLayout.Lay(chart, words, key => key == CWikiTreeLayout.LeavesKey(0) ? true : null);
 		Assert.Contains(opened.Shapes, s => s.Text == "Garrison 0");
 		Assert.True(opened.Width > shut.Width);
 		CWikiFold okh = current.Blocks[2].Fold!.Blocks[0].Fold!;

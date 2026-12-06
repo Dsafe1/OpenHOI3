@@ -183,24 +183,25 @@ public static class CWikiTreeLayout
 	private sealed class Laying
 	{
 		public required HashSet<int> Open { get; init; }
-		public required Func<int, bool> Flipped { get; init; }
+		public required Func<int, bool?> Chosen { get; init; }
 		public required CWikiWords Words { get; init; }
 		public required CWikiChartDrawing Drawing { get; init; }
 		public Dictionary<CWikiTreeNode, double> Widths { get; } = new(ReferenceEqualityComparer.Instance);
 		public double Bottom { get; set; }
 
-		public bool IsOpen(int key) => Open.Contains(key) ^ Flipped(key);
+		public bool IsOpen(int key) => Chosen(key) ?? Open.Contains(key);
 	}
 
 	/// <summary>
-	/// The tree laid out: open as by default, but for the keys <paramref name="flipped"/> answers true for, which a reader
-	/// has opened or shut since.
+	/// The tree laid out: open as by default, but for the keys <paramref name="chosen"/> answers for - true opened, false
+	/// shut - as a reader left them. What a reader chose is kept as it is, never as a change from the default, which is
+	/// worked out from the army as it stands and may move as the page is made again.
 	/// </summary>
-	public static CWikiChartDrawing Lay(CWikiChart chart, CWikiWords w, Func<int, bool>? flipped = null)
+	public static CWikiChartDrawing Lay(CWikiChart chart, CWikiWords w, Func<int, bool?>? chosen = null)
 	{
 		CWikiTreeNode top = chart.Tree!;
 		var d = new CWikiChartDrawing(0, 0);
-		var l = new Laying { Open = OpenByDefault(top), Flipped = flipped ?? (_ => false), Words = w, Drawing = d };
+		var l = new Laying { Open = OpenByDefault(top), Chosen = chosen ?? (_ => null), Words = w, Drawing = d };
 		double width = Measure(l, top);
 		double focus = Place(l, top, Margin, 0);
 		var laid = new CWikiChartDrawing(width + 2 * Margin, l.Bottom + Margin) { Focus = focus };
@@ -422,7 +423,7 @@ public static class CWikiTreeLayout
 			d.Text(at, boxTop + Pad + 10 + i * Line, Clip(lines[i], BoxWidth - 2 * Pad), EWikiInk.Ink, EWikiAnchor.Middle);
 		}
 		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Hit, Points = CWikiShape.Corners(x, boxTop, BoxWidth + 6, height + 6),
-			Tip = l.Words.Text("WIKI_OOB_TREE_OPEN_UNITS", "Show these units"), Toggle = LeavesKey(owner.Key) });
+			Tip = l.Words.Text("WIKI_OOB_TREE_OPEN_UNITS", "Show these units"), Toggle = LeavesKey(owner.Key), Opens = true });
 		l.Bottom = Math.Max(l.Bottom, boxTop + height + 8);
 		return at;
 	}
@@ -492,7 +493,7 @@ public static class CWikiTreeLayout
 			d.Line(EWikiInk.Heading, 1.2, middle, top + 2, middle, top + Toggle - 2);
 		}
 		// Answering the mouse a little round it: a small mark is hard to hit.
-		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Hit, Points = CWikiShape.Corners(left - 3, top - 3, Toggle + 6, Toggle + 6), Tip = tip, Toggle = key });
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Hit, Points = CWikiShape.Corners(left - 3, top - 3, Toggle + 6, Toggle + 6), Tip = tip, Toggle = key, Opens = !open });
 	}
 
 	private static void Outline(CWikiChartDrawing d, double left, double top, double width, double height) =>

@@ -369,11 +369,10 @@ internal static class CWikiCheck
 			Walk(top, 0);
 			var words = new CWikiWords(key => key);
 			var watch = Stopwatch.StartNew();
-			HashSet<int> open = CWikiTreeLayout.OpenByDefault(top);
 			CWikiChartDrawing shown = CWikiTreeLayout.Lay(chart, words);
 			double shownMs = watch.Elapsed.TotalMilliseconds;
 			watch.Restart();
-			CWikiChartDrawing all = CWikiTreeLayout.Lay(chart, words, key => !open.Contains(key));
+			CWikiChartDrawing all = CWikiTreeLayout.Lay(chart, words, _ => true);
 			double allMs = watch.Elapsed.TotalMilliseconds;
 			line.Append(System.FormattableString.Invariant($"; {boxes} boxes in {levels} levels; as it opens {shown.Width:0} x {shown.Height:0}, {shown.Shapes.Count} shapes, {shownMs:0.0} ms; all open {all.Width:0} x {all.Height:0}, {all.Shapes.Count} shapes, {allMs:0.0} ms; ")
 				+ $"{top.Name} > {string.Join(", ", top.Children.Select(c => c.Name + (c.Note > 0 ? $" [{c.Note}]" : "")))}");
@@ -415,10 +414,9 @@ internal static class CWikiCheck
 			}
 			Write(CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, wiki.Words), $"{stem}-{n}.svg");
 			// A tree also wholly open, every headquarters and every column of units: what a reader opening all would see.
-			if (chart.Tree is { } top)
+			if (chart.Tree is not null)
 			{
-				HashSet<int> open = CWikiTreeLayout.OpenByDefault(top);
-				Write(CWikiTreeLayout.Lay(chart, wiki.Words, key => !open.Contains(key)), $"{stem}-{n}-open.svg");
+				Write(CWikiTreeLayout.Lay(chart, wiki.Words, _ => true), $"{stem}-{n}-open.svg");
 			}
 		}
 	}

@@ -212,11 +212,12 @@ public sealed partial class CWikiWindow
 		}
 		float scale = Em;
 		bool tree = chart.Style == EWikiChartStyle.Tree;
-		string flips = tree ? TreeFlips() : "";
-		if (!_chartLayouts.TryGetValue(chart, out var laid) || (tree ? laid.Item3 != flips : laid.Item1 != width))
+		string chosen = tree ? TreeChosen() : "";
+		if (!_chartLayouts.TryGetValue(chart, out var laid) || (tree ? laid.Item3 != chosen : laid.Item1 != width))
 		{
-			HashSet<int>? flipped = tree ? TreeFlipped(flips) : null;
-			laid = Tuple.Create(width, tree ? CWikiTreeLayout.Lay(chart, _wiki.Words, key => flipped!.Contains(key)) : CWikiChartLayout.Lay(chart, width / scale, _wiki.Words), flips);
+			Dictionary<int, bool>? choices = tree ? TreeChoices(chosen) : null;
+			laid = Tuple.Create(width, tree ? CWikiTreeLayout.Lay(chart, _wiki.Words, key => choices!.TryGetValue(key, out bool open) ? open : null)
+				: CWikiChartLayout.Lay(chart, width / scale, _wiki.Words), chosen);
 			_chartLayouts.AddOrUpdate(chart, laid);
 		}
 		CWikiChartDrawing drawing = laid.Item2;
@@ -259,7 +260,7 @@ public sealed partial class CWikiWindow
 			ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 			if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
 			{
-				Flip(TreePart + toggle.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				ChooseTree(toggle, shape.Opens);
 			}
 		}
 		else if (shape.Link is { } link)
@@ -285,12 +286,39 @@ public sealed partial class CWikiWindow
 	/// <summary>What a tree's opened and shut boxes are kept under in the tab, as its folds are: a page holds one tree.</summary>
 	private const string TreePart = "tree/";
 
-	/// <summary>The tree's boxes flipped from how they open on the page drawn, as one text: laid out again when it changes.</summary>
-	private string TreeFlips()
+	/// <summary>
+	/// A tree's box opened or shut by a click: kept as the reader left it - "+" and its key opened, "-" shut - never as a
+	/// flip against the default, which the army as it stands decides and which may move as the page is made again.
+	/// </summary>
+	private void ChooseTree(int key, bool open)
+	{
+		if (_drawing is not { } page)
+		{
+			return;
+		}
+		string part = page.Address + "#" + TreePart, k = key.ToString(System.Globalization.CultureInfo.InvariantCulture);
+		Tab.Expanded.Remove(part + "+" + k);
+		Tab.Expanded.Remove(part + "-" + k);
+		Tab.Expanded.Add(part + (open ? "+" : "-") + k);
+		_treeChosen = default;
+	}
+
+	/// <summary>The tree's boxes a reader opened or shut on the page drawn, kept as one text with the tab and page it was read for.</summary>
+	private (CWikiTab? Tab, CWikiAddress Page, string Text) _treeChosen;
+
+	/// <summary>
+	/// The tree's boxes a reader opened or shut on the page drawn, as one text, worked out again only once a box is clicked
+	/// or another tab or page is drawn: laid out again when it changes, and nothing made in a frame that changes nothing.
+	/// </summary>
+	private string TreeChosen()
 	{
 		if (_drawing is not { } page)
 		{
 			return "";
+		}
+		if (ReferenceEquals(_treeChosen.Tab, Tab) && _treeChosen.Page == page.Address && _treeChosen.Text is { } kept)
+		{
+			return kept;
 		}
 		string prefix = page.Address + "#" + TreePart;
 		var keys = new List<string>();
@@ -302,13 +330,25 @@ public sealed partial class CWikiWindow
 			}
 		}
 		keys.Sort(StringComparer.Ordinal);
-		return string.Join(",", keys);
+		string text = string.Join(",", keys);
+		_treeChosen = (Tab, page.Address, text);
+		return text;
 	}
 
-	private static HashSet<int> TreeFlipped(string flips) =>
-		flips.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(k => int.TryParse(k, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : int.MinValue).ToHashSet();
+	private static Dictionary<int, bool> TreeChoices(string chosen)
+	{
+		var choices = new Dictionary<int, bool>();
+		foreach (string k in chosen.Split(',', StringSplitOptions.RemoveEmptyEntries))
+		{
+			if (k.Length > 1 && k[0] is '+' or '-' && int.TryParse(k[1..], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n))
+			{
+				choices[n] = k[0] == '+';
+			}
+		}
+		return choices;
+	}
 
-	/// <summary>Each chart laid out at the width it was last drawn at - a tree for the boxes then flipped, whatever the width.</summary>
+	/// <summary>Each chart laid out at the width it was last drawn at - a tree for the boxes then chosen, whatever the width.</summary>
 	private readonly ConditionalWeakTable<CWikiChart, Tuple<float, CWikiChartDrawing, string>> _chartLayouts = new();
 
 	/// <summary>
