@@ -208,7 +208,9 @@ public static class CWikiCategoryPage
 				string owner = made >= 0 ? r.Text(created[made, CWikiRecord.C(created, "owner")]) : lost >= 0 ? r.Text(sunk[lost, CWikiRecord.C(sunk, "owner")]) : "";
 				string type = r.Brigade(id).Type is { Length: > 0 } t ? w.Game(t) : "";
 				return (new() { Ship(r, id), CWikiWarPage.FlagCell(r, owner), Plain(type),
-						lost < 0 ? Dash() : Plain(w.Text("WIKI_CAT_SUNK_ON", "Sunk, $DATE$", ("DATE", w.ShortDate(sunk.Hours[lost])))) },
+						lost < 0 ? Dash()
+						: r.ShipEnd(lost) is var ending && ending == EUnitRemoval.Sunk ? Plain(w.Text("WIKI_CAT_SUNK_ON", "Sunk, $DATE$", ("DATE", w.ShortDate(sunk.Hours[lost]))))
+						: Plain(w.Text("WIKI_CAT_GONE_ON", "$WHY$, $DATE$", ("WHY", CWikiUnitPage.Why(w, ending)), ("DATE", w.ShortDate(sunk.Hours[lost])))) },
 					new() { r.ShipName(id), r.Country(owner), type, lost < 0 ? long.MaxValue : sunk.Hours[lost] });
 			}
 			case EWikiKind.Event when r.EventFirings().TryGetValue(id, out var firings):

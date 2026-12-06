@@ -550,8 +550,9 @@ public sealed class CWikiCategories
 		}
 		for (int row = 0; row < sunk.Count; row++)
 		{
-			// A convoy's ship, made for a raid, is no ship of a fleet's and has no page: the raid tells it.
-			if (!r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")]))
+			// A convoy's ship, made for a raid, is no ship of a fleet's and has no page: the raid tells it. One gone with its
+			// fleet as its country was annexed, or by an event, was not sunk.
+			if (!r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")]) && r.ShipEnd(row) == EUnitRemoval.Sunk)
 			{
 				pairs.Add((new CWikiAddress(EWikiKind.Ship, sunk[row, CWikiRecord.C(sunk, "brigade")].ToString(CultureInfo.InvariantCulture)), "sunk-" + YearOf(sunk.Hours[row])));
 			}

@@ -95,7 +95,8 @@ public static class CWikiObituary
 	/// <summary>A ship's: the others of its fleet sunk beside it, its fleet's commander, and the divisions lost aboard.</summary>
 	public static void AddShip(CWikiRecord r, CWikiPage page, int id)
 	{
-		if (r.Fallen.OfShip(id) is not { } loss || loss.Fleet == 0)
+		// A ship sunk: one gone with its fleet another way - its country annexed - went down with no one.
+		if (r.Fallen.OfShip(id) is not { IsSunk: true } loss || loss.Fleet == 0)
 		{
 			return;
 		}
@@ -110,7 +111,7 @@ public static class CWikiObituary
 			said.AddRange(sentence);
 		}
 		// Fleetmates sunk in the same engagement, or out of one in the same hour.
-		var mates = r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship && l.Id != id && l.Fleet == loss.Fleet
+		var mates = r.Fallen.All.Where(l => l.IsSunk && l.Id != id && l.Fleet == loss.Fleet
 			&& (loss.Engagement != 0 ? l.Engagement == loss.Engagement : l.Hour == loss.Hour)).ToList();
 		if (mates.Count > 0)
 		{

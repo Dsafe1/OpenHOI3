@@ -157,11 +157,11 @@ public static class CWikiCountryTrivia
 				shipsSunk.Add(sunk.Hours[row], owner);
 			}
 		}
-		// Its ships lost as the memorial counts them, each once: not those an event took away, nor those of a fleet merged,
-		// disbanded or removed by an event, which ship_sunk lists with the rest.
+		// Its ships sunk, each once: not those an event took away, nor those of a fleet merged, disbanded or removed by an
+		// event, nor those gone with a fleet as the country was annexed, which ship_sunk lists with the rest.
 		foreach (CWikiLoss loss in r.Fallen.All)
 		{
-			if (loss.Kind == EWikiLossKind.Ship && loss.Owner == tag)
+			if (loss.IsSunk && loss.Owner == tag)
 			{
 				shipsLost.Add(loss.Hour, "");
 			}

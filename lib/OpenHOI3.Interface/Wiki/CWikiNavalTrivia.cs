@@ -90,7 +90,7 @@ public static class CWikiNavalTrivia
 	{
 		CPlaythroughTable created = r.T("brigade_created");
 		var services = new List<(int Ship, long Days)>();
-		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship))
+		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.IsSunk))
 		{
 			int made = created.Where(CWikiRecord.C(created, "brigade"), loss.Id).FirstOrDefault(-1);
 			if (made >= 0 && !r.AtStart(created.Hours[made]))
