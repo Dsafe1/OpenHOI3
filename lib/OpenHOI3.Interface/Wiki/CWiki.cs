@@ -902,8 +902,12 @@ public sealed class CWiki
 	/// <summary>
 	/// "For other uses, see Berlin (disambiguation).": the hatnote of a page whose title other pages have too, at
 	/// <paramref name="at"/> among its hatnotes - after a redirect's line - and not where the page already sends the reader
-	/// to that disambiguation page, as a unit's or a ship's among its namesakes does. Asks the search's index, made again
-	/// only where the record has grown since (or as the window warms the record, <see cref="Warm"/>).
+	/// to that disambiguation page, as a unit's or a ship's among its namesakes does. Asks the names as the search's index
+	/// was last made for this game, never making it again for a page: a page the window makes again each day while the clock
+	/// runs would make it each day, most of a second on a long BlackICE game. It is made again as the window warms the record
+	/// with the clock stopped (<see cref="Warm"/>), as the search box is clicked into, and for a search or a disambiguation
+	/// page; only where none was made yet for this game is it made here. Names only come, so a set made days before misses
+	/// at most a hatnote for a name shared since, and never gives a wrong one.
 	/// </summary>
 	private void AddOtherUses(CGameState state, CWikiPage page, int at)
 	{
@@ -911,7 +915,10 @@ public sealed class CWiki
 		{
 			return;
 		}
-		SearchIndex(state);
+		if (_shared is null || _indexRecord is null || !ReferenceEquals(_indexRecord.State, state))
+		{
+			SearchIndex(state);
+		}
 		if (_shared is null || !_shared.TryGetValue(Collapsed(Fold(page.Title)), out var pages) || !pages.Contains(page.Address))
 		{
 			return;
