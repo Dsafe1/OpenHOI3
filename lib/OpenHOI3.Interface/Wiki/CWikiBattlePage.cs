@@ -243,7 +243,10 @@ public static class CWikiBattlePage
 			("AT", province.IsSea ? Join(Plain(w.Text("WIKI_IN_THE", "in the ")), Province(r, first.Province)) : Join(Plain(w.Text("WIKI_AT", "at ")), Province(r, first.Province))),
 			("DATES", Plain(over ? w.Span(first.Start, end) : w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(first.Start))))),
 			("A", List(w, camp1.Select(c => Prose(r, c)))), ("B", List(w, camp2.Select(c => Prose(r, c)))),
-			("WAR", first.War != 0 ? Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War)) : new()), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
+			// The campaign it was fought in, as the infobox names it: ", part of the Polish campaign of the War of ...".
+			("WAR", first.War == 0 ? new()
+				: campaign is not null ? Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), CWikiBattlesPage.CampaignLink(r, campaign), Plain(w.Text("WIKI_OF_THE", " of the ")), War(r, first.War))
+				: Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War))), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
 
 		// Background: the ground on land, the sky and the season everywhere, the forces.
 		// The opening's forces under the commander each side had in its first engagement, the battle's first: none named where
