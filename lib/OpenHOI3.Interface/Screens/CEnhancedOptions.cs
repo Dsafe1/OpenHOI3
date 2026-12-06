@@ -24,14 +24,10 @@ public sealed class CEnhancedOptions
 
 	public EEventWindowPlace EventWindow { get; private set; }
 
-	/// <summary>The settings the rows were made from: what no row shows of them is kept as it was.</summary>
-	private CEnhancedSettings _from = CEnhancedSettings.Default;
-
 	/// <summary>Every row made again from the settings.</summary>
 	public void Refresh(CEnhancedSettings settings)
 	{
 		CEnhancedSettings held = settings.Held();
-		_from = held;
 		PreMonthDays = held.PreMonthDays;
 		TimedMinutes = held.TimedMinutes;
 		EdgeScrolling = held.EdgeScrolling;
@@ -39,12 +35,14 @@ public sealed class CEnhancedOptions
 	}
 
 	/// <summary>
-	/// The rows as settings. What the rows do not show - the key and the look of a mod's windows, which a page of
-	/// theirs sets - is as it was when the rows were made.
+	/// The rows laid over the settings as they stand at Apply - the file read again, not as it was when the rows were
+	/// made. What the rows do not show is written as it is now: the key and the look of a mod's windows, which a page of
+	/// theirs sets, and the Wiki's look, text size, explanations and place, which its window writes as each is chosen -
+	/// both usable while the options stand open.
 	/// </summary>
-	public CEnhancedSettings Apply()
+	public CEnhancedSettings Apply(CEnhancedSettings now)
 	{
-		return _from with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow };
+		return now with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow };
 	}
 
 	/// <summary>A row stepped up or down by its arrows.</summary>
