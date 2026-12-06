@@ -209,7 +209,7 @@ public class WikiWarTests
 	}
 
 	[Fact]
-	public void A_campaigns_lead_says_how_it_closed_or_that_it_is_still_being_fought()
+	public void A_campaigns_lead_says_how_and_when_it_ended_or_that_it_is_still_being_fought()
 	{
 		(CGameState state, CWiki wiki) = Mlawa();
 		// A second battle at Mlawa after the first's lull: a German attack beaten off, Germany losing four times Poland's men.
@@ -234,7 +234,7 @@ public class WikiWarTests
 		state.SetClock(state.TotalHours + CWikiRecord.SameBattleHours);
 		CWikiPage campaign = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
 		Assert.Equal("The Polish campaign was fought 1–18 September 1939, between Germany and Poland, part of the Fall Weiss. It comprised two battles; "
-			+ "Germany opened it with the First Battle of Mlawa, and the Second Battle of Mlawa, a decisive Polish victory, closed it on 18 September 1939.",
+			+ "Germany opened it with the First Battle of Mlawa. It ended on 18 September 1939 with the Second Battle of Mlawa, a decisive Polish victory.",
 			Says(campaign.Lead));
 		// The course does not say it again.
 		string course = Body(campaign.Sections.Single(s => s.Heading == "Course"));

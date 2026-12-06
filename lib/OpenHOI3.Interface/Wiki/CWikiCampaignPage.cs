@@ -82,6 +82,12 @@ public static class CWikiCampaignPage
 			InfoboxTitle = c.Display,
 			MapProvince = c.Engagements[0].Province,
 		};
+		// Its maps: under its course, and in its infobox the one of its most men - else as it opened - in the mixed mode.
+		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, out int busiest);
+		if (scene is not null)
+		{
+			page.InfoboxMap = CWikiWarMap.Alone(scene, busiest, EWikiMapMode.Mixed);
+		}
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
@@ -116,15 +122,12 @@ public static class CWikiCampaignPage
 		bool coalition = side1.Count > 1 || side2.Count > 1;
 		List<CWikiRun> between = w.Runs(coalition ? "WIKI_BETWEEN_SIDES" : "WIKI_BETWEEN", coalition ? "between $A$ on one side and $B$ on the other" : "between $A$ and $B$",
 			("A", Names(side1)), ("B", Names(side2)));
-		// How it closed, after who opened it: the battle that ended last, its victor and grade as its own page words them - or
-		// that it is still being fought. A campaign of one battle has said it already.
+		// How it ended, a sentence after who opened it: the day its last battle to end ended, that battle and its victor and grade
+		// as its own page words them - or, in the sentence before, that it is still being fought. A campaign of one battle
+		// has said it already.
 		int last = c.Battles.OrderBy(r.BattleEnd).Last();
-		List<CWikiRun> closed = new();
-		if (going)
-		{
-			closed = Plain(w.Text("WIKI_CAMPAIGN_LEAD_STILL", ", and it is still being fought"));
-		}
-		else if (c.Battles.Count > 1)
+		List<CWikiRun> ended = new();
+		if (!going && c.Battles.Count > 1)
 		{
 			int victor = r.Victor(last);
 			string result = "";
@@ -138,20 +141,27 @@ public static class CWikiCampaignPage
 				("LAST", Battle(r, last)), ("DATE", Plain(w.Date(r.BattleEnd(last)))), ("A", Plain(w.A(result))), ("RESULT", Plain(result)),
 			};
 			// The battle that opened it may be the last to end, too.
-			closed = (last == opening, result.Length > 0) switch
+			ended = (last == opening, result.Length > 0) switch
 			{
-				(true, true) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_SAME", ", which was also the last to end, on $DATE$, in $A$ $RESULT$", values),
-				(true, false) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_SAME_DRAWN", ", which was also the last to end, on $DATE$", values),
-				(false, true) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED", ", and the $LAST$, $A$ $RESULT$, closed it on $DATE$", values),
-				(false, false) => w.Runs("WIKI_CAMPAIGN_LEAD_CLOSED_DRAWN", ", and the $LAST$ closed it on $DATE$", values),
+				(true, true) => w.Runs("WIKI_CAMPAIGN_LEAD_ENDED_SAME", "It ended on $DATE$, when that battle ended in $A$ $RESULT$.", values),
+				(true, false) => w.Runs("WIKI_CAMPAIGN_LEAD_ENDED_SAME_DRAWN", "It ended on $DATE$, when that battle ended.", values),
+				(false, true) => w.Runs("WIKI_CAMPAIGN_LEAD_ENDED", "It ended on $DATE$ with the $LAST$, $A$ $RESULT$.", values),
+				(false, false) => w.Runs("WIKI_CAMPAIGN_LEAD_ENDED_DRAWN", "It ended on $DATE$ with the $LAST$.", values),
 			};
 		}
-		page.Lead.AddRange(w.Runs(going ? "WIKI_CAMPAIGN_LEAD_GOING" : "WIKI_CAMPAIGN_LEAD",
-			going ? "The $NAME$ has been fought since $DATE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$; $OPENER$ opened it with the $FIRST$$CLOSED$."
-				: "The $NAME$ was fought $DATES$, $BETWEEN$, part of the $WAR$. It comprised $N$; $OPENER$ opened it with the $FIRST$$CLOSED$.",
-			("NAME", Bold(c.Display)), ("DATES", Plain(w.Span(from, to))), ("DATE", Plain(w.Date(from))), ("BETWEEN", between), ("WAR", War(r, c.War)),
-			("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening)),
-			("CLOSED", closed)));
+		page.Lead.AddRange(going
+			? w.Runs("WIKI_CAMPAIGN_LEAD_GOING", "The $NAME$ has been fought since $DATE$, $BETWEEN$, part of the $WAR$. So far it has seen $N$; $OPENER$ opened it with the $FIRST$$CLOSED$.",
+				("NAME", Bold(c.Display)), ("DATE", Plain(w.Date(from))), ("BETWEEN", between), ("WAR", War(r, c.War)),
+				("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening)),
+				("CLOSED", Plain(w.Text("WIKI_CAMPAIGN_LEAD_STILL", ", and it is still being fought"))))
+			: w.Runs("WIKI_CAMPAIGN_LEAD_OVER", "The $NAME$ was fought $DATES$, $BETWEEN$, part of the $WAR$. It comprised $N$; $OPENER$ opened it with the $FIRST$.",
+				("NAME", Bold(c.Display)), ("DATES", Plain(w.Span(from, to))), ("BETWEEN", between), ("WAR", War(r, c.War)),
+				("N", Plain(w.Counted(c.Battles.Count, "WIKI_N_BATTLES", "battle", "battles"))), ("OPENER", CWikiWarPage.Named(r, opener)), ("FIRST", Battle(r, opening))));
+		if (ended.Count > 0)
+		{
+			page.Lead.Add(CWikiRun.Plain(" "));
+			page.Lead.AddRange(ended);
+		}
 
 		// Its course: where it opened, its bloodiest battle, each side's battles won - how it closed is the lead's.
 		int SideWon(int battle) => r.Victor(battle) is int v and not 0 ? r.SideAt(c.War, r.CampCountries(battle, v).FirstOrDefault() ?? "", r.Eng(battle).Start) : 0;
@@ -174,7 +184,10 @@ public static class CWikiCampaignPage
 		}
 		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
 		told.Text(course.Where(x => x.Count > 0).Select((x, i) => i == 0 ? x : Join(Plain(" "), x)).SelectMany(x => x).ToList());
-		AddMaps(r, told, c);
+		if (scene is not null)
+		{
+			told.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene, EWikiMapLayout.Slider) });
+		}
 		page.Sections.Add(told);
 
 		// Its bloodiest battles and its pockets, as the war's page has them; each country's losses.
@@ -219,18 +232,5 @@ public static class CWikiCampaignPage
 		CWikiNavbox.AddCampaign(r, page, c);
 		CWikiNavbox.AddWar(r, page, c.War);
 		return page;
-	}
-
-	/// <summary>
-	/// The campaign's maps under its course (<c>wiki.md</c>, section 5a): its land at its start, at its most men and at its
-	/// end, each side's men written over its land (<see cref="CWikiCampaignMap"/>), one picture stepped through by a slider
-	/// that plays; nothing where it has none.
-	/// </summary>
-	private static void AddMaps(CWikiRecord r, CWikiSection course, CWikiCampaign c)
-	{
-		if (CWikiCampaignMap.Scene(r, c) is { } scene)
-		{
-			course.Blocks.Add(new CWikiBlock { MapStrip = CWikiMapStrip.Of(scene, EWikiMapLayout.Slider) });
-		}
 	}
 }

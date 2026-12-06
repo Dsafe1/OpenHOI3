@@ -44,17 +44,24 @@ public static class CWikiWarMap
 	}
 
 	/// <summary>A scene of its last moment alone, its view, sides, colours and legend the scene's.</summary>
-	public static CWikiMapScene Last(CWikiMapScene scene)
+	public static CWikiMapScene Last(CWikiMapScene scene) => Alone(scene, scene.Moments.Count - 1, scene.Mode);
+
+	/// <summary>
+	/// A scene of one of its moments alone, drawn in a mode - null for the window's choice - its view, layers, sides, colours
+	/// and legend the scene's: a map for an infobox.
+	/// </summary>
+	public static CWikiMapScene Alone(CWikiMapScene scene, int moment, EWikiMapMode? mode)
 	{
-		var last = new CWikiMapScene { View = scene.View, Mode = scene.Mode, FactionTint = scene.FactionTint, NeutralFade = scene.NeutralFade };
-		last.Moments.Add(scene.Moments[^1]);
-		last.Sides.AddRange(scene.Sides);
-		last.Legend.AddRange(scene.Legend);
+		var alone = new CWikiMapScene { View = scene.View, Mode = mode, FactionTint = scene.FactionTint, NeutralFade = scene.NeutralFade };
+		alone.Layers.AddRange(scene.Layers);
+		alone.Moments.Add(scene.Moments[moment]);
+		alone.Sides.AddRange(scene.Sides);
+		alone.Legend.AddRange(scene.Legend);
 		foreach ((string tag, CWikiMapShade colour) in scene.Countries)
 		{
-			last.Countries[tag] = colour;
+			alone.Countries[tag] = colour;
 		}
-		return last;
+		return alone;
 	}
 
 	/// <summary>How large a stretch of a war's ground the view keeps beside its largest: a quarter of it or more.</summary>
