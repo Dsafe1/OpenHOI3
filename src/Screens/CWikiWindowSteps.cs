@@ -35,7 +35,7 @@ public sealed partial class CWikiWindow
 	/// <c>end</c>, <c>scroll:Y</c>, <c>open:N</c> flips the Nth part that opens, <c>perf</c> writes how long the page took
 	/// to draw over the next 60 frames, <c>save:html</c> and <c>save:png</c> save the page as the menu's "Share" does,
 	/// <c>menu</c> (or <c>savemenu</c>) opens the bar's menu,
-	/// <c>mapmode:political</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
+	/// <c>mapmode:factions</c> shows the maps in that mode, <c>note:edit</c> and the rest the player's notes (<c>TryNote</c>),
 	/// <c>video</c> opens the video export's dialog for the page and <c>video:region=east,from=1941-06-22</c>,
 	/// <c>video:export</c> and the rest set its boxes and press its buttons (<see cref="CWikiVideoDialog.Try"/>), and
 	/// <c>shot:PATH</c> saves a picture of the screen as it stands, <c>wait:10</c> holds the next step ten seconds of real
@@ -135,7 +135,7 @@ public sealed partial class CWikiWindow
 				// The bar's menu, where "Share" holds what the Save menu did.
 				_menuWanted = true;
 				break;
-			case "mapmode" when Enum.TryParse(rest, ignoreCase: true, out EWikiMapMode mode) && CWikiMapColouring.Offered.Contains(mode):
+			case "mapmode" when CWikiMapColouring.Named(rest) is { } mode:
 				_mapMode = mode;
 				break;
 			case "note":

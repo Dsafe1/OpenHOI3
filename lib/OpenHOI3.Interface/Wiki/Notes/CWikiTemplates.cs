@@ -125,10 +125,8 @@ public sealed class CWikiTemplates
 				EWikiMapMode? mode = null;
 				if (Arg(1).Length > 0)
 				{
-					// A mode a reader is offered, by its one name, case aside: not a number, and not a list of names, which the enum's
-					// parsing takes.
-					if (CWikiMapColouring.Offered.Where(each => string.Equals(each.ToString(), Arg(1), StringComparison.OrdinalIgnoreCase))
-						.Select(each => (EWikiMapMode?)each).FirstOrDefault() is not { } chosen)
+					// A mode a reader is offered, by its name; one a note written before may name, as the mixed.
+					if (CWikiMapColouring.Named(Arg(1)) is not { } chosen)
 					{
 						return Raw(typed, w.Text("WIKI_TEXT_MAP_MODES", "There is no map mode of this name: mixed or factions."));
 					}
