@@ -217,14 +217,13 @@ public sealed partial class CWikiWindow
 			_cardMapLeft = bare;
 		}
 		string footer = CWikiCard.Footer(_wiki.Words, page.Address, day);
-		Vec4 ground = ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg];
+		// In the window's look, as a chart's or a map's picture is (wiki.md, section 5, Themes): its page's ground - the
+		// style's window background in Classic - and its page's colours pushed in the card's context.
+		Vec4 ground = Look.Page ?? ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg];
 		bool? painting = CardPainter.Paint(CardWidth * CWikiCardPainter.Scale, 4000 * CWikiCardPainter.Scale, new Color(ground.X, ground.Y, ground.Z),
 			() =>
 			{
 				Func<string, Texture2D?> pictures = _texture;
-				// A card is painted in the Classic look's colours whatever the window's (wiki.md, section 5, Themes).
-				CWikiPalette look = Look;
-				Look = CWikiPalette.Classic;
 				_carding = true;
 				_cardEm = CWikiCardPainter.Scale;
 				_cardMapMissing = false;
@@ -232,6 +231,7 @@ public sealed partial class CWikiWindow
 				{
 					_texture = _ => null;
 				}
+				(int, int) look = PushPage();
 				try
 				{
 					float end = DrawCard(page, footer);
@@ -247,7 +247,7 @@ public sealed partial class CWikiWindow
 				}
 				finally
 				{
-					Look = look;
+					Pop(look);
 					_texture = pictures;
 					_cardEm = null;
 					_carding = false;
@@ -295,6 +295,58 @@ public sealed partial class CWikiWindow
 	/// frame rate (until 5 December 2026 180 frames).
 	/// </summary>
 	private const ulong CardMapWaitMs = 3_000;
+
+	/// <summary>
+	/// The colours a page is saved in as a web page (<see cref="CWikiHtmlColours"/>): the window's look's, those its page is
+	/// drawn in - in Classic the style's window background, words and table header, as the window has them - its charts'
+	/// grid, shades and calendar steps as the window paints them on a light or a dark page, and round the page the bar's
+	/// strip (Classic: the page's own).
+	/// </summary>
+	private CWikiHtmlColours SavedColours()
+	{
+		CWikiPalette p = Look;
+		ImGuiStylePtr style = ImGui.GetStyle();
+		Vec4 page = (p.Page ?? style.Colors[(int)ImGuiCol.WindowBg]) with { W = 1f };
+		Vec4 text = p.Text ?? style.Colors[(int)ImGuiCol.Text];
+		bool light = p.LightPage;
+		float ink = light ? 0f : 1f;
+		static string Css(Vec4 colour) => CWikiHtmlColours.Css(colour);
+		(string, string, string, string) Box(CWikiPalette.CBoxLook? box) => box is { } b
+			? (Css(b.Ground), Css(b.Border), Css(b.Band), Css(b.Ink))
+			: (Css(p.BoxGround), Css(p.RuleInk(0.35f)), Css(p.Band), Css(p.Heading));
+		return new CWikiHtmlColours
+		{
+			Name = p.Name,
+			Light = light,
+			Surround = Css(p.Browser ? p.Bar : page),
+			Page = Css(page),
+			Text = Css(text),
+			Muted = Css(p.Muted),
+			Quiet = Css(p.Muted),
+			Link = Css(p.Link),
+			Broken = Css(p.Broken),
+			Mark = Css(p.Mark),
+			Heading = Css(p.Heading),
+			Border = Css(p.RuleInk(0.35f)),
+			Faint = Css(p.RuleInk(0.15f)),
+			FlagEdge = p.FlagEdge is { } edge ? Css(edge) : "transparent",
+			BoxGround = Css(p.BoxGround),
+			Band = Css(p.Band),
+			TitleBand = p.HeaderBands ? Css(p.Band) : "transparent",
+			TableHeader = Css(p.TableHeader ?? style.Colors[(int)ImGuiCol.TableHeaderBg]),
+			Total = Css(p.Total),
+			Stripe = p.Stripe is { } stripe ? Css(stripe) : "transparent",
+			Front = Box(p.FrontBox),
+			Featured = Box(p.FeaturedBox),
+			Talk = Css(p.BoxGround),
+			Grid = Css(new Vec4(ink, ink, ink, 0.12f)),
+			Base = Css(text with { W = 0.75f }),
+			Shade = Css(new Vec4(ink, ink, ink, 1f)),
+			ShadeStrength = 0.07,
+			Sides = CWikiHtmlColours.WindowSides,
+			Levels = light ? CWikiHtmlColours.WindowLevelsOnLight : CWikiHtmlColours.WindowLevelsOnDark,
+		};
+	}
 
 	/// <summary>The card's face, in the card's context: the page's kind, its infobox, its lead's first sentence, a rule and the footer. Where it ends.</summary>
 	private float DrawCard(CWikiPage page, string footer)
