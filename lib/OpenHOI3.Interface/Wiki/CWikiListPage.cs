@@ -53,7 +53,7 @@ public static class CWikiListPage
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Lists, ""), w.Text("WIKI_LISTS_TITLE", "Lists"))
 		{
 			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
-		page.Lead.AddRange(Plain(w.Text("WIKI_LISTS_LEAD", "The record's superlatives, each a list ranked by one figure; and the years of the playthrough, each a page of its own.")));
+		page.Lead.AddRange(Plain(w.Text("WIKI_LISTS_LEAD", "A collection of lists processed by the in-game data.")));
 		var list = new CWikiList();
 		foreach (string key in CWikiCategories.ListKeys)
 		{

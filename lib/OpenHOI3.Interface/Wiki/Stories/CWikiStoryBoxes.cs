@@ -81,9 +81,10 @@ public static class CWikiStoryBoxes
 		return section;
 	}
 
-	/// <summary>The line at the foot of "Did you know": the stories' index and the unusual articles.</summary>
+	/// <summary>The line at the foot of "Did you know": the stories' index, the unusual articles and the lists.</summary>
 	public static List<CWikiRun> More(CWikiWords w) => Join(new List<CWikiRun> { new(w.Text("WIKI_MAIN_MORE_STORIES", "More stories"), new CWikiAddress(EWikiKind.Stories, "")) },
-		Plain(" · "), CWikiStoriesPage.UnusualLink(w));
+		Plain(" · "), CWikiStoriesPage.UnusualLink(w),
+		Plain(" · "), new List<CWikiRun> { new(w.Text("WIKI_LISTS_TITLE", "Lists"), new CWikiAddress(EWikiKind.Lists, "")) });
 
 	/// <summary>
 	/// The stories a page is about, a section each after its own, its heading the story's title: a line to the story's page
