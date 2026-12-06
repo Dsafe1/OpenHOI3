@@ -635,6 +635,15 @@ public static class CWikiWarPage
 		{
 			entries.Add((c.Engagements[0].Start, 2, w.Runs("WIKI_COURSE_CAMPAIGN", "The $C$ opened with the $B$",
 				("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, c.Battles[0])))));
+			// And its end, as its page tells it: the day its last battle to end ended, that battle named - none for one still
+			// fought, or of one battle, which opened and closed it.
+			if (c.Battles.Count > 1 && c.Battles.All(r.BattleOver))
+			{
+				int last = c.Battles.OrderBy(r.BattleEnd).Last();
+				entries.Add((r.BattleEnd(last), 2, last == c.Battles[0]
+					? w.Runs("WIKI_COURSE_CAMPAIGN_ENDED_SAME", "The $C$ ended as the $B$ that opened it ended", ("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, last)))
+					: w.Runs("WIKI_COURSE_CAMPAIGN_ENDED", "The $C$ ended with the $B$", ("C", CWikiBattlesPage.CampaignLink(r, c)), ("B", Battle(r, last)))));
+			}
 		}
 		foreach (int row in pockets.Where(CWikiRecord.C(pockets, "war"), war).Where(row => pockets[row, CWikiRecord.C(pockets, "men")] > CoursePocketMen))
 		{
@@ -645,22 +654,91 @@ public static class CWikiWarPage
 		}
 		if (ended >= 0)
 		{
+			List<CWikiRun>? script = CWikiSettlement.Ending(r, war) is { How: OpenHOI3.Sim.Playthrough.ESettlement.Script } ending
+				? ScriptOf(r, ending.Hour, ending.Country, ending.By) : null;
 			entries.Add((ended, 9, annexedLead.Length > 0
 				? w.Runs("WIKI_COURSE_ENDED_ANNEXED", "The war ended with $C$ annexed", ("C", Named(r, annexedLead, flag: true)))
+				: script is not null ? w.Runs("WIKI_COURSE_ENDED_BY", "The war ended, brought to an end by $E$", ("E", script))
 				: Plain(w.Text("WIKI_COURSE_ENDED", "The war ended"))));
 		}
-		if (entries.Count < 2)
+		// Above the timeline, which a long war's joinings fill, its largest moments in a few lines: its bloodiest battles and
+		// the most valuable cities that fell in it.
+		List<CWikiRun> told = Highlights(r, war, begun >= 0 ? begun : r.Began, ended >= 0 ? ended : r.Now);
+		if (entries.Count < 2 && told.Count == 0)
 		{
 			return;
 		}
-		var timeline = new CWikiTimeline { Cap = 10 };
-		foreach (var entry in entries.OrderBy(e => e.Hour).ThenBy(e => e.Order))
-		{
-			timeline.Entries.Add(new CWikiEntry(w.ShortDate(entry.Hour), entry.Runs));
-		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_COURSE", "Course of the war"));
-		section.Blocks.Add(new CWikiBlock { Timeline = timeline });
+		if (told.Count > 0)
+		{
+			section.Text(told);
+		}
+		if (entries.Count >= 2)
+		{
+			var timeline = new CWikiTimeline { Cap = 10 };
+			foreach (var entry in entries.OrderBy(e => e.Hour).ThenBy(e => e.Order))
+			{
+				timeline.Entries.Add(new CWikiEntry(w.ShortDate(entry.Hour), entry.Runs));
+			}
+			section.Blocks.Add(new CWikiBlock { Timeline = timeline });
+		}
 		page.Sections.Add(section);
+	}
+
+	/// <summary>How many of a war's bloodiest battles, and of its most valuable cities that fell, its course names.</summary>
+	public const int CourseBattles = 3, CourseCities = 4;
+
+	/// <summary>
+	/// A war's largest moments, for the head of its course: its <see cref="CourseBattles"/> bloodiest battles on land by the
+	/// men they cost, each with its dates; and the <see cref="CourseCities"/> provinces of most victory points whose control
+	/// passed from one of its sides to the other while it was fought - each country's side by the hour, while it was in the
+	/// war - told in the order they fell, each at its first fall, with the country it fell to and the day. Empty where it
+	/// has neither.
+	/// </summary>
+	private static List<CWikiRun> Highlights(CWikiRecord r, int war, long from, long to)
+	{
+		CWikiWords w = r.Words;
+		var sentences = new List<List<CWikiRun>>();
+		List<int> bloodiest = r.EngagementsOfWar(war).Select(r.BattleOf).Distinct().Where(b => r.LandMenLost(b) > 0)
+			.OrderByDescending(r.LandMenLost).ThenBy(b => b).Take(CourseBattles).ToList();
+		if (bloodiest.Count > 0)
+		{
+			// Each with its dates: "2–17 September 1939", "since 3 May 1951" for one still fought.
+			var named = bloodiest.Select(b => Join(Battle(r, b), Plain(" ("), Plain(r.BattleOver(b)
+				? w.Span(r.Eng(b).Start, r.BattleEnd(b)) : w.Text("WIKI_SINCE_DATE", "since $DATE$", ("DATE", w.Date(r.Eng(b).Start)))), Plain(")"))).ToList();
+			sentences.Add(bloodiest.Count == 1
+				? w.Runs("WIKI_COURSE_BLOODIEST_ONE", "Its bloodiest battle was the $B$.", ("B", named[0]))
+				: w.Runs("WIKI_COURSE_BLOODIEST", "Its bloodiest battles were the $B$.", ("B", List(w, named.Select((x, i) => i == 0 ? x : Join(Plain(w.Text("WIKI_THE", "the") + " "), x))))));
+		}
+		// Each province's first fall from one side to the other, and to whom.
+		CPlaythroughTable control = r.T("province_controller");
+		var fell = new Dictionary<int, (long Hour, string To)>();
+		for (int row = control.FirstAtOrAfter(from); row < control.Count && control.Hours[row] <= to; row++)
+		{
+			int province = control[row, CWikiRecord.C(control, "province")];
+			if (fell.ContainsKey(province) || province <= 0 || province >= r.State.Provinces.Count || r.State.Province(province).Points <= 0)
+			{
+				continue;
+			}
+			long hour = control.Hours[row];
+			string giver = r.Text(control[row, CWikiRecord.C(control, "from")]), taker = r.Text(control[row, CWikiRecord.C(control, "to")]);
+			int a = r.SideIn(war, giver, hour), b = r.SideIn(war, taker, hour);
+			if (a != 0 && b != 0 && a != b)
+			{
+				fell[province] = (hour, taker);
+			}
+		}
+		var cities = fell.OrderByDescending(pair => r.State.Province(pair.Key).Points).ThenBy(pair => pair.Value.Hour).ThenBy(pair => pair.Key)
+			.Take(CourseCities).OrderBy(pair => pair.Value.Hour).ThenBy(pair => pair.Key).ToList();
+		if (cities.Count > 0)
+		{
+			var named = cities.Select(pair => w.Runs("WIKI_COURSE_CITY_FELL", "$P$ (to $C$, $DATE$)", ("P", Province(r, pair.Key)),
+				("C", Named(r, pair.Value.To)), ("DATE", Plain(w.Date(pair.Value.Hour))))).ToList();
+			sentences.Add(cities.Count == 1
+				? w.Runs("WIKI_COURSE_CITIES_ONE", "The most valuable city to fall in it, by victory points, was $LIST$.", ("LIST", named[0]))
+				: w.Runs("WIKI_COURSE_CITIES", "The most valuable cities to fall in it, by victory points, were $LIST$.", ("LIST", List(w, named))));
+		}
+		return sentences.Select((x, i) => i == 0 ? x : Join(Plain(" "), x)).SelectMany(x => x).ToList();
 	}
 
 	/// <summary>The fewest months, land battles and provinces passed between the sides that how a war turned is told for.</summary>

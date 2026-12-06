@@ -5,6 +5,7 @@ using OpenHOI3.Interface.Wiki;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Playthrough;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
@@ -136,6 +137,24 @@ public class WikiWarTests
 	}
 
 	[Fact]
+	public void A_wars_course_names_the_most_valuable_city_to_fall_at_its_first_fall_and_not_a_place_of_no_points()
+	{
+		(CGameState state, CWiki wiki) = Mlawa();
+		state.Province(1).Points = 5;
+		CPlaythrough record = state.Playthrough;
+		CPlaythroughTable control = record.TableNamed("province_controller")!;
+		long start = new CDate(1939, 9, 1).DayNumber * 24L;
+		// Mlawa falls to Germany on the 3rd, is taken back on the 4th and falls again on the 6th; Berlin, of no points, falls too.
+		control.Add(start + 50, 1, record.Texts.Of("POL"), record.Texts.Of("GER"));
+		control.Add(start + 74, 1, record.Texts.Of("GER"), record.Texts.Of("POL"));
+		control.Add(start + 122, 1, record.Texts.Of("POL"), record.Texts.Of("GER"));
+		control.Add(start + 123, 2, record.Texts.Of("GER"), record.Texts.Of("POL"));
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		string told = Says(page.Sections.Single(s => s.Heading == "Course of the war").Blocks[0].Paragraph!);
+		Assert.EndsWith("The most valuable city to fall in it, by victory points, was Mlawa (to Germany, 3 September 1939).", told);
+	}
+
+	[Fact]
 	public void A_wars_page_tells_its_course_as_a_timeline_and_its_losses_a_side_at_a_time()
 	{
 		(CGameState state, CWiki wiki) = Mlawa();
@@ -145,7 +164,10 @@ public class WikiWarTests
 		Assert.Contains("In all, two countries were on Germany's side; Poland stood alone.", Says(page.Lead));
 		Assert.Contains("So far it has seen one battle on land.", Says(page.Lead));
 
-		CWikiTimeline course = page.Sections.Single(s => s.Heading == "Course of the war").Blocks.Single().Timeline!;
+		// Its largest moments over the timeline: its bloodiest battle, with its dates.
+		List<CWikiBlock> blocks = page.Sections.Single(s => s.Heading == "Course of the war").Blocks;
+		Assert.Equal("Its bloodiest battle was the Battle of Mlawa (1–9 September 1939).", Says(blocks[0].Paragraph!));
+		CWikiTimeline course = blocks.Single(b => b.Timeline is not null).Timeline!;
 		Assert.Equal("1 Sep 1939", course.Entries[0].When);
 		Assert.Equal("Germany went to war with Poland", Says(course.Entries[0].Runs));
 		Assert.Equal("GER", course.Entries[0].Runs[0].Flag);
