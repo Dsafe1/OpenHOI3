@@ -134,6 +134,20 @@ public class WikiPlacesTests
 	}
 
 	[Fact]
+	public void A_page_asks_the_names_as_last_made_and_never_makes_them_again_itself()
+	{
+		(CGameState state, CWiki wiki) = Berlins();
+		static bool OtherUses(CWikiPage page) => page.Hatnotes.Any(h => Says(h).StartsWith("For other uses", StringComparison.Ordinal));
+		Assert.False(OtherUses(wiki.Page(state, new CWikiAddress(EWikiKind.Province, "3"))!));
+		// A war named as Potsdam begins: the page, made again as the clock runs, does not make the names again for it.
+		state.Wars.Add(new OpenHOI3.Sim.Wars.CWar("Potsdam"));
+		Assert.False(OtherUses(wiki.Page(state, new CWikiAddress(EWikiKind.Province, "3"))!));
+		// A search makes them again, and the page then says so.
+		wiki.Search(state, "potsdam");
+		Assert.True(OtherUses(wiki.Page(state, new CWikiAddress(EWikiKind.Province, "3"))!));
+	}
+
+	[Fact]
 	public void Two_provinces_of_one_name_and_one_owner_are_told_apart_by_their_region()
 	{
 		(CGameState state, CWiki wiki) = Berlins();
