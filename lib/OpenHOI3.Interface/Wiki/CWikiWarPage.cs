@@ -1089,8 +1089,18 @@ public static class CWikiWarPage
 			case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
 				return Join(Defeat(), w.Runs("WIKI_WAR_RESULT_PUPPET", "; $C$ made a puppet of $BY$", ("C", Named(r, ending.Country, flag: true)), ("BY", Named(r, ending.By))));
 			case OpenHOI3.Sim.Playthrough.ESettlement.Script:
-				// An event answering a surrender that day: "Chinese surrender; ended by an event".
-				return CWikiSettlement.Surrenders(r, war).Any(s => s.Country == ending.Country && s.Hour > ending.Hour - OpenHOI3.Sim.CGameState.HoursPerDay)
+				// An event answering a surrender that day: "Chinese surrender; ended by an event"; the event, or the decision,
+				// named where the record tells which it was (ScriptOf).
+				List<CWikiRun>? script = ScriptOf(r, ending.Hour, ending.Country, ending.By);
+				bool surrendered = CWikiSettlement.Surrenders(r, war).Any(s => s.Country == ending.Country && s.Hour > ending.Hour - OpenHOI3.Sim.CGameState.HoursPerDay);
+				if (script is not null)
+				{
+					return surrendered
+						? (sameAdjective ? w.Runs("WIKI_WAR_RESULT_SURRENDER_OF_BY", "Surrender of $C$; ended by $E$", ("C", Plain(r.Country(ending.Country))), ("E", script))
+							: w.Runs("WIKI_WAR_RESULT_SURRENDER_BY", "$ADJ$ surrender; ended by $E$", ("ADJ", Plain(r.Adjective(ending.Country))), ("E", script)))
+						: w.Runs("WIKI_WAR_RESULT_BY", "Ended by $E$", ("E", script));
+				}
+				return surrendered
 					? Plain(sameAdjective ? w.Text("WIKI_WAR_RESULT_SURRENDER_OF_EVENT", "Surrender of $C$; ended by an event", ("C", r.Country(ending.Country)))
 						: w.Text("WIKI_WAR_RESULT_SURRENDER_EVENT", "$ADJ$ surrender; ended by an event", ("ADJ", r.Adjective(ending.Country))))
 					: Plain(w.Text("WIKI_WAR_RESULT_EVENT", "Ended by an event"));
@@ -1223,7 +1233,9 @@ public static class CWikiWarPage
 					entries.Add((hour, w.Runs("WIKI_AFTERMATH_PUPPET", "$C$ was made a puppet of $BY$", ("C", who), ("BY", Named(r, step.Key.By, flag: true)))));
 					break;
 				case OpenHOI3.Sim.Playthrough.ESettlement.Script:
-					entries.Add((hour, w.Runs("WIKI_AFTERMATH_BY_EVENT", "$C$ left the war by an event", ("C", who))));
+					entries.Add((hour, ScriptOf(r, hour, step.First().Country, step.Key.By) is { } script
+						? w.Runs("WIKI_AFTERMATH_BY", "$C$ left the war by $E$", ("C", who), ("E", script))
+						: w.Runs("WIKI_AFTERMATH_BY_EVENT", "$C$ left the war by an event", ("C", who))));
 					break;
 			}
 		}
@@ -1276,6 +1288,44 @@ public static class CWikiWarPage
 	}
 
 	/// <summary>
+	/// The event or decision a country's leaving of a war by a script's effect was the work of, as "the event X" or "the
+	/// decision Y", linked where it has a page. Of the events fired or answered in that very hour, and the decisions taken
+	/// then, those whose effects - its options' and its immediate ones, at any depth - can leave a war: <c>end_war</c>,
+	/// which names the other party, or <c>leave_faction</c>, which names none. First those of the leaving country or its
+	/// other party; where the leaving named no other party - a faction left - and none of theirs did it, any country's
+	/// that leaves a faction (an event of Germany's making every country leave the Axis). Null where the record names
+	/// none, or more than one: the event that ended it is not guessed at.
+	/// </summary>
+	internal static List<CWikiRun>? ScriptOf(CWikiRecord r, long hour, string country, string by)
+	{
+		bool Ours(string tag) => tag.Length > 0 && (tag == country || tag == by);
+		(List<int> Events, List<string> Decisions) Found(Func<string, bool> who, Func<IEnumerable<OpenHOI3.Sim.Script.CEffect>, bool> leaves) => (
+			r.EventFirings()
+				.Where(pair => pair.Value.Any(f => who(f.Country) && (f.Hour == hour || f.Answered == hour))
+					&& r.EventOf(pair.Key) is { } e && leaves(e.Immediate.Effects.Concat(e.Options.SelectMany(o => o.Effects))))
+				.Select(pair => pair.Key).ToList(),
+			r.DecisionTakings()
+				.Where(pair => pair.Value.Any(t => who(t.Country) && t.Hour == hour) && r.DecisionOf(pair.Key) is { } d && leaves(d.Effects))
+				.Select(pair => pair.Key).ToList());
+		var (events, decisions) = Found(Ours, effects => Has(effects, "end_war") || Has(effects, "leave_faction"));
+		if (events.Count + decisions.Count == 0 && by.Length == 0)
+		{
+			(events, decisions) = Found(_ => true, effects => Has(effects, "leave_faction"));
+		}
+		if (events.Count + decisions.Count != 1)
+		{
+			return null;
+		}
+		return events.Count == 1
+			? r.Words.Runs("WIKI_THE_EVENT", "the event $E$", ("E", CWikiEventPage.Link(r, events[0])))
+			: r.Words.Runs("WIKI_THE_DECISION", "the decision $D$", ("D", CWikiDecisionPage.Link(r, decisions[0])));
+	}
+
+	/// <summary>Whether effects, at any depth, hold an effect of a keyword.</summary>
+	private static bool Has(IEnumerable<OpenHOI3.Sim.Script.CEffect> effects, string keyword) =>
+		effects.Any(e => e.Keyword == keyword || Has(e.Children, keyword));
+
+	/// <summary>
 	/// How the war ended, a sentence: "The war ended on 6 October 1939, when Poland was annexed by Germany." Null where the
 	/// record does not say how.
 	/// </summary>
@@ -1304,7 +1354,9 @@ public static class CWikiWarPage
 			case OpenHOI3.Sim.Playthrough.ESettlement.Puppet:
 				return w.Runs("WIKI_WAR_ENDED_PUPPET", "The war ended on $DATE$, when $C$ was made a puppet of $BY$.", date, country, by);
 			case OpenHOI3.Sim.Playthrough.ESettlement.Script:
-				return w.Runs("WIKI_WAR_ENDED_EVENT", "The war ended on $DATE$, brought to an end by an event.", date);
+				return ScriptOf(r, ending.Hour, ending.Country, ending.By) is { } script
+					? w.Runs("WIKI_WAR_ENDED_BY", "The war ended on $DATE$, brought to an end by $E$.", date, ("E", script))
+					: w.Runs("WIKI_WAR_ENDED_EVENT", "The war ended on $DATE$, brought to an end by an event.", date);
 			default:
 				return null;
 		}

@@ -125,6 +125,31 @@ public class WikiPactsTests
 	}
 
 	[Fact]
+	public void A_country_that_left_by_an_events_end_war_is_told_by_that_event_and_an_event_that_ends_none_is_not_it()
+	{
+		CGameState state = Played();
+		// Germany's event: its option ends the war with Poland, which leaves it. Another fired for Poland that hour ends nothing.
+		var armistice = new OpenHOI3.Sim.Script.CEvent(false, "events/test.txt", 1) { Id = 77, Title = "Armistice at Compiegne" };
+		var option = new OpenHOI3.Sim.Script.CEventOption { Name = "Accept" };
+		option.Effects.AddRange(ScriptWorld.Effects("end_war = POL"));
+		armistice.Options.Add(option);
+		var harvest = new OpenHOI3.Sim.Script.CEvent(false, "events/test.txt", 9) { Id = 78, Title = "Harvest" };
+		state.Events = state.Events.Concat(new[] { armistice, harvest }).ToList();
+		CPlaythrough record = state.Playthrough;
+		record.TableNamed("event")!.Add(state.TotalHours, record.Texts.Of("GER"), 77, 0);
+		record.TableNamed("event_answer")!.Add(state.TotalHours, record.Texts.Of("GER"), 77, 0);
+		record.TableNamed("event")!.Add(state.TotalHours, record.Texts.Of("POL"), 78, 0);
+		OpenHOI3.Sim.Script.CEffects.Run(state, option.Effects, OpenHOI3.Sim.Script.CEventScope.Start(Ger, 0));
+		Hour(state);
+
+		CWikiPage page = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		CWikiSection aftermath = page.Sections.Single(s => s.Heading == "Aftermath");
+		var entries = aftermath.Blocks.Single(b => b.Timeline is not null).Timeline!.Entries.Select(e => Says(e.Runs)).ToList();
+		// Its puppet, Lithuania - not localised here, its tag shown - leaves with it.
+		Assert.Contains("Poland and LIT left the war by the event Armistice at Compiegne", entries);
+	}
+
+	[Fact]
 	public void A_peace_is_told_by_who_offered_it()
 	{
 		CGameState state = Played();
