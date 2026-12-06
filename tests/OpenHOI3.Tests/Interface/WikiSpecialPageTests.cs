@@ -12,7 +12,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The Wiki's page about itself (<c>docs/mechanics/wiki.md</c>, section 4, <i>About the Wiki</i>): <c>wiki://special</c>,
-/// the software it was told of and nothing it was not, the mods in their order as their <c>.mod</c> files give them, and the
+/// how to use it first, the software it was told of and nothing it was not, the mods in their order as their <c>.mod</c> files give them, and the
 /// credits with the forum a web link; found by search.
 /// </summary>
 public sealed class WikiSpecialPageTests
@@ -58,9 +58,20 @@ public sealed class WikiSpecialPageTests
 		// No line under the title and no lead: the sections say it all.
 		Assert.Empty(page.From);
 		Assert.Empty(page.Lead);
-		Assert.Equal(new[] { "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
+		Assert.Equal(new[] { "How to use the Wiki", "Version", "Modifications", "URL commands", "Credits" }, page.Sections.Select(s => s.Heading));
 
-		CWikiTable version = page.Sections[0].Blocks.Single().Table!;
+		// First how to use it: a list, each item its name in bold and what it says.
+		List<List<CWikiRun>> howTo = page.Sections[0].Blocks.Single().List!.Items;
+		Assert.Equal(new[] { "Alt+Click.", "Tabs.", "The window.", "Your notes." }, howTo.Select(item => item[0].Text));
+		Assert.All(howTo, item => Assert.True(item[0].Bold));
+		Assert.StartsWith("Alt+Click. Hold Alt and click something in the game to open its page here", Says(howTo[0]));
+		Assert.Contains("Ctrl+Click a link, or click it with the middle button, to open it in a new tab", Says(howTo[1]));
+		Assert.Contains("saved with the game", Says(howTo[1]));
+		Assert.Contains("resize", Says(howTo[2]));
+		Assert.Contains("New article", Says(howTo[3]));
+		Assert.Contains("Talk tab", Says(howTo[3]));
+
+		CWikiTable version = page.Sections[1].Blocks.Single().Table!;
 		Assert.Equal(new[] { "OpenHOI3", "openhoi3-0.9.1" }, Row(version, 0));
 		Assert.Equal(new[] { "Play checksum", "FBB3-AB63" }, Row(version, 1));
 		Assert.Equal(new[] { "Godot Engine", "4.7.1.stable.mono.official" }, Row(version, 2));
@@ -70,14 +81,14 @@ public sealed class WikiSpecialPageTests
 		Assert.Equal(new[] { "Rules", "Enhanced, with every fix" }, Row(version, 5));
 
 		// The table alone: its first column, "Order", says which mod a file is looked for in first.
-		CWikiTable mods = page.Sections[1].Blocks.Single().Table!;
+		CWikiTable mods = page.Sections[2].Blocks.Single().Table!;
 		Assert.Equal(new[] { "Order", "Name", "Descriptor", "Folder", "Made for engine" }, mods.Columns.Select(c => c.Header));
 		Assert.Equal(new[] { "1", "BlackICE GitHub", "mod/BlackICE.mod", "mod/BlackICE", "openhoi3-0.9" }, Row(mods, 0));
 		Assert.Equal(new[] { "2", "Base Mod", "mod/BaseMod.mod", "mod/BaseMod", "" }, Row(mods, 1));
 		Assert.Equal(new CWikiAddress(EWikiKind.Mod, "BlackICE GitHub"), mods.Rows[0].Cells[1].Single().Link);
 
 		// Every URL command under its name, its parameters in a table, and its example a link that runs it.
-		CWikiSection commands = page.Sections[2];
+		CWikiSection commands = page.Sections[3];
 		Assert.Equal(CWikiCommands.All.Select(c => c.Name), commands.Blocks.Where(b => b.Subheading is not null).Select(b => b.Subheading));
 		Assert.Equal(CWikiCommands.All.Count, commands.Blocks.Count(b => b.Table is not null));
 		Assert.Equal(new[] { "page (needed)", "n", "caption", "sort", "desc" },
@@ -87,7 +98,7 @@ public sealed class WikiSpecialPageTests
 			.Where(run => run.Link is { Kind: EWikiKind.Export }).Select(run => run.Link!.Value).ToArray();
 		Assert.Equal(CWikiCommands.All.Select(c => c.Example), examples.Select(a => a.ToString()));
 
-		List<CWikiRun> credits = page.Sections[3].Blocks.Single().Paragraph!;
+		List<CWikiRun> credits = page.Sections[4].Blocks.Single().Paragraph!;
 		Assert.Equal("The Wiki was built by the BlackICE team. Problems with it can be reported on the BlackICE forum.", Says(credits));
 		CWikiRun forum = credits.Single(r => r.Url is not null);
 		Assert.Equal("the BlackICE forum", forum.Text);
@@ -102,12 +113,12 @@ public sealed class WikiSpecialPageTests
 	{
 		CGameState state = Game();
 		CWikiPage page = new CWiki(key => key).Page(state, CWikiSpecialPage.Address)!;
-		CWikiTable version = page.Sections[0].Blocks.Single().Table!;
+		CWikiTable version = page.Sections[1].Blocks.Single().Table!;
 		Assert.Equal(new[] { "Rules" }, version.Rows.Select(r => Says(r.Cells[0])));
-		Assert.Equal("None: the game is played as installed.", Says(page.Sections[1].Blocks.Single().Paragraph!));
+		Assert.Equal("None: the game is played as installed.", Says(page.Sections[2].Blocks.Single().Paragraph!));
 		// An engine run from its sources names no version, and says so.
 		CWikiPage sources = new CWiki(key => key) { EngineFacts = new CWikiEngineFacts(EngineVersion: "") }.Page(state, CWikiSpecialPage.Address)!;
-		Assert.Equal(new[] { "OpenHOI3", "Run from its sources" }, Row(sources.Sections[0].Blocks.Single().Table!, 0));
+		Assert.Equal(new[] { "OpenHOI3", "Run from its sources" }, Row(sources.Sections[1].Blocks.Single().Table!, 0));
 	}
 
 	[Fact]
