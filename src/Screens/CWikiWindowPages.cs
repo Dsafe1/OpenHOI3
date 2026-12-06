@@ -477,9 +477,7 @@ public sealed partial class CWikiWindow
 			(Vec2 at, Vec2 size) = CWikiWindowPlacing.First(_place, ImGui.GetIO().DisplaySize);
 			ImGui.SetNextWindowPos(at, ImGuiCond.Always);
 			ImGui.SetNextWindowSize(size, ImGuiCond.Always);
-			_seenAt = at;
-			_seenSize = size;
-			_placing = true;
+			_keeper.Placed();
 		}
 		// The frame's and the title's look, pushed for the window's begin alone (CWikiWindowTheme).
 		(int, int) frameLook = PushFrameLook();
@@ -498,74 +496,122 @@ public sealed partial class CWikiWindow
 		{
 			_clickedOutside = false;
 		}
-		if (began)
+		// The window ended, and its font popped, whatever a drawing throws: a Begin the library is left inside at the
+		// frame's end stops a build with its asserts, and every other window of the library is drawn inside it meanwhile.
+		try
 		{
-			PushFont(EWikiFont.Body);
-			// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
-			// screen than the last put it partly off it.
-			Vec2 screen = ImGui.GetIO().DisplaySize, at = ImGui.GetWindowPos(), size = ImGui.GetWindowSize();
-			// Moved or sized by the player since the last frame: kept once the button is let go. Not the place just given,
-			// which the library may have held to a least size of its own.
-			if (!_placing && (at != _seenAt || size != _seenSize))
+			if (began)
 			{
-				_placeOwed = true;
-			}
-			_placing = false;
-			(Vec2 placed, Vec2 fitted) = CWikiWindowPlacing.OnScreen(at, size, screen);
-			if (fitted != size)
-			{
-				ImGui.SetWindowSize(fitted);
-			}
-			if (placed != at)
-			{
-				ImGui.SetWindowPos(placed);
-			}
-			_seenAt = placed;
-			_seenSize = fitted;
-			if (_placeOwed && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
-			{
-				KeepPlace();
-			}
-			_id = 0;
-			_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
-			// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
-			if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
-			{
-				if (ImGui.IsKeyPressed(ImGuiKey.LeftArrow, false))
+				PushFont(EWikiFont.Body);
+				try
 				{
-					Step(forward: false);
+					DrawInside();
 				}
-				else if (ImGui.IsKeyPressed(ImGuiKey.RightArrow, false))
+				finally
 				{
-					Step(forward: true);
+					ImGui.PopFont();
 				}
 			}
-			TakeKeys();
-			// The bar, the tabs and the find bar in the window's look; popped before the page, which is drawn the same in both.
-			// Each look pushed is popped in a finally: a drawing that throws - a page's model the drawing does not expect -
-			// must not leave the page's colours on the style for every other window of the library (the mod windows), nor
-			// the stacks unbalanced at the frame's end.
-			(int, int) chrome = PushChrome();
-			try
+			else
 			{
-				DrawChromeBackdrop();
-				DrawBar();
-				DrawTabs();
-				if (_finding)
-				{
-					DrawFindBar();
-				}
-				ChromeEnds();
-				ImGui.Separator();
+				// Collapsed to its title bar, it has no keys either, focused or not: nothing of it takes them.
+				_hasKeys = false;
 			}
-			finally
+		}
+		finally
+		{
+			ImGui.End();
+		}
+		if (!open)
+		{
+			_shown = false;
+			_hasKeys = false;
+		}
+		ServeModPage(_shown ? Tab.Page?.ModPage : null);
+		if (_go is { } go)
+		{
+			_go = null;
+			Navigate(go, remember: true);
+		}
+		if (_goNew is { } goNew)
+		{
+			_goNew = null;
+			OpenTab(goNew.Address, goNew.Text, goNew.Front);
+		}
+		if (_mapWanted > 0)
+		{
+			int province = _mapWanted;
+			_mapWanted = 0;
+			_shown = false;
+			ShowOnMap?.Invoke(province);
+		}
+	}
+
+	/// <summary>What the window holds, drawn inside its Begin with the text's font pushed: its place kept, the keys, the bar, the page.</summary>
+	private void DrawInside()
+	{
+		// Kept on the screen: the library remembers where the window stood and how large it was, which on a smaller
+		// screen than the last put it partly off it. Moved or sized by the player - a change of what the library gave,
+		// with the button held - kept once the button is let go and only where it differs from the place kept; on a
+		// screen too small for the least window, or the game's window minimised, neither (CWikiWindowKeeper).
+		bool minimised = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
+		(Vec2? setAt, Vec2? setSize, Content.Settings.CWindowPlace? keep) = _keeper.Drawn(ImGui.GetWindowPos(),
+			ImGui.GetWindowSize(), ImGui.GetIO().DisplaySize, minimised, ImGui.IsMouseDown(ImGuiMouseButton.Left));
+		if (setSize is { } fitted)
+		{
+			ImGui.SetWindowSize(fitted);
+		}
+		if (setAt is { } placed)
+		{
+			ImGui.SetWindowPos(placed);
+		}
+		if (keep is not null)
+		{
+			KeepPlace(keep);
+		}
+		_id = 0;
+		_hasKeys = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+		// Alt and an arrow, back and forward, while the window has the keys and nothing is typed.
+		if (_hasKeys && !ImGui.GetIO().WantTextInput && ImGui.GetIO().KeyAlt)
+		{
+			if (ImGui.IsKeyPressed(ImGuiKey.LeftArrow, false))
 			{
-				Pop(chrome);
+				Step(forward: false);
 			}
-			CWikiTab tab = Tab;
-			(int, int) pageFrame = PushPageFrame();
-			bool pageBegun = ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None);
-			Pop(pageFrame);
+			else if (ImGui.IsKeyPressed(ImGuiKey.RightArrow, false))
+			{
+				Step(forward: true);
+			}
+		}
+		TakeKeys();
+		// The bar, the tabs and the find bar in the window's look; popped before the page, which is drawn the same in both.
+		// Each look pushed is popped in a finally: a drawing that throws - a page's model the drawing does not expect -
+		// must not leave the page's colours on the style for every other window of the library (the mod windows), nor
+		// the stacks unbalanced at the frame's end.
+		(int, int) chrome = PushChrome();
+		try
+		{
+			DrawChromeBackdrop();
+			DrawBar();
+			DrawTabs();
+			if (_finding)
+			{
+				DrawFindBar();
+			}
+			ChromeEnds();
+			ImGui.Separator();
+		}
+		finally
+		{
+			Pop(chrome);
+		}
+		CWikiTab tab = Tab;
+		(int, int) pageFrame = PushPageFrame();
+		bool pageBegun = ImGui.BeginChild("ohp_page" + tab.Id, Vec2.Zero, ImGuiChildFlags.None);
+		Pop(pageFrame);
+		// The child ended whatever the page's drawing throws, as the window is.
+		try
+		{
 			if (pageBegun)
 			{
 				// The page in the look's own colours, in the Light and Dark looks; the style's in the Classic.
@@ -626,61 +672,34 @@ public sealed partial class CWikiWindow
 					Pop(pageLook);
 				}
 			}
+		}
+		finally
+		{
 			ImGui.EndChild();
-			// Over the page, so drawn after it; the names found in the bar's look, a page's preview in the page's.
-			// The list's look pushed only while it is shown (DrawFound asks the same).
-			chrome = _found.Count > 0 && (_searching || _overFound) ? PushChrome() : (0, 0);
-			try
-			{
-				DrawFound();
-			}
-			finally
-			{
-				Pop(chrome);
-			}
-			(int, int) previewLook = PushPage();
-			try
-			{
-				DrawHoverPreview();
-			}
-			finally
-			{
-				Pop(previewLook);
-			}
-			DrawCardMenu();
-			DrawTableMenu();
-			DrawPictureMenu();
-			ImGui.PopFont();
 		}
-		else
+		// Over the page, so drawn after it; the names found in the bar's look, a page's preview in the page's.
+		// The list's look pushed only while it is shown (DrawFound asks the same).
+		chrome = _found.Count > 0 && (_searching || _overFound) ? PushChrome() : (0, 0);
+		try
 		{
-			// Collapsed to its title bar, it has no keys either, focused or not: nothing of it takes them.
-			_hasKeys = false;
+			DrawFound();
 		}
-		ImGui.End();
-		if (!open)
+		finally
 		{
-			_shown = false;
-			_hasKeys = false;
+			Pop(chrome);
 		}
-		ServeModPage(_shown ? Tab.Page?.ModPage : null);
-		if (_go is { } go)
+		(int, int) previewLook = PushPage();
+		try
 		{
-			_go = null;
-			Navigate(go, remember: true);
+			DrawHoverPreview();
 		}
-		if (_goNew is { } goNew)
+		finally
 		{
-			_goNew = null;
-			OpenTab(goNew.Address, goNew.Text, goNew.Front);
+			Pop(previewLook);
 		}
-		if (_mapWanted > 0)
-		{
-			int province = _mapWanted;
-			_mapWanted = 0;
-			_shown = false;
-			ShowOnMap?.Invoke(province);
-		}
+		DrawCardMenu();
+		DrawTableMenu();
+		DrawPictureMenu();
 	}
 
 	// ---- The window's place and its settings (wiki.md, section 5) -----------------------------------------------------
@@ -688,9 +707,11 @@ public sealed partial class CWikiWindow
 	/// <summary>Where the player left the window and how large, kept with the player's settings; null until moved or sized.</summary>
 	private Content.Settings.CWindowPlace? _place;
 
-	/// <summary>Whether the window has been given its first place; where it stood and how large as last drawn; whether that is still to be kept.</summary>
-	private bool _placed, _placing, _placeOwed;
-	private Vec2 _seenAt, _seenSize;
+	/// <summary>Whether the window has been given its first place.</summary>
+	private bool _placed;
+
+	/// <summary>What of the library's place for the window was the player's, and when it is kept.</summary>
+	private readonly CWikiWindowKeeper _keeper = new();
 
 	/// <summary>
 	/// Where the window stands and how large it is, as the player last left it: given by the session before it is first
@@ -702,6 +723,7 @@ public sealed partial class CWikiWindow
 		set
 		{
 			_place = value;
+			_keeper.Kept = value;
 			_placed = false;
 		}
 	}
@@ -727,11 +749,9 @@ public sealed partial class CWikiWindow
 	public event Action? SettingsChanged;
 
 	/// <summary>The place the window was moved or sized to, kept and told.</summary>
-	private void KeepPlace()
+	private void KeepPlace(Content.Settings.CWindowPlace place)
 	{
-		_placeOwed = false;
-		_place = new Content.Settings.CWindowPlace((int)MathF.Round(_seenAt.X), (int)MathF.Round(_seenAt.Y),
-			(int)MathF.Round(_seenSize.X), (int)MathF.Round(_seenSize.Y));
+		_place = place;
 		SettingsChanged?.Invoke();
 	}
 
