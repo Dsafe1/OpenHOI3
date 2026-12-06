@@ -80,8 +80,12 @@ public static class CWikiDisambiguationPage
 			{
 				var province = r.State.Province(id);
 				string owner = province.Owner?.Value ?? "";
+				// Where it lies, which tells apart two of one name and one owner: "a province of the USA, in East Germany".
+				string where = province.IsSea ? "" : CWikiProvinceRegions.Where(r, id);
 				return province.IsSea ? w.Text("WIKI_DESCRIBE_SEA", "a sea zone")
+					: owner.Length > 0 && where.Length > 0 ? w.Text("WIKI_DESCRIBE_PROVINCE_OF_IN", "a province of $C$, in $WHERE$", ("C", CWikiWarPage.NameText(r, owner)), ("WHERE", where))
 					: owner.Length > 0 ? w.Text("WIKI_DESCRIBE_PROVINCE_OF", "a province of $C$", ("C", CWikiWarPage.NameText(r, owner)))
+					: where.Length > 0 ? w.Text("WIKI_DESCRIBE_PROVINCE_IN", "a province in $WHERE$", ("WHERE", where))
 					: w.Text("WIKI_DESCRIBE_PROVINCE", "a province");
 			}
 			case EWikiKind.Battle when r.IsEngagement(id):

@@ -92,6 +92,21 @@ public static class CWikiStoryBoxes
 	/// </summary>
 	public static void AddTo(CWikiRecord r, CWikiPage page) => AddTo(r, page, null);
 
+	/// <summary>A province's history section and the place of its owners' subheading in it; null where it has none.</summary>
+	private static (CWikiSection Section, int At)? OwnersOf(CWikiPage page, CWikiWords w)
+	{
+		string owners = CWikiProvinceHistory.OwnersHeading(w);
+		foreach (CWikiSection section in page.Sections)
+		{
+			int at = section.Blocks.FindIndex(b => b.Subheading == owners);
+			if (at >= 0)
+			{
+				return (section, at);
+			}
+		}
+		return null;
+	}
+
 	/// <summary>The stories a page is about, of <paramref name="among"/> alone where given: a mod's, gathered as the page is finished.</summary>
 	public static void AddTo(CWikiRecord r, CWikiPage page, IEnumerable<CWikiStory>? among)
 	{
@@ -104,6 +119,18 @@ public static class CWikiStoryBoxes
 		var about = among is null ? r.Stories.About(page.Address) : among.Where(s => s.Pattern.OnSubjectPages && s.Subjects.Contains(page.Address));
 		foreach (CWikiStory story in about.OrderBy(s => s.Hour))
 		{
+			// A province's changes of hands are told under its owners, over their table, not under a heading of their own.
+			if (story.Pattern is CWikiCapitalPattern && page.Address.Kind == EWikiKind.Province && OwnersOf(page, w) is ({ } history, int at))
+			{
+				var told = new List<CWikiBlock>();
+				if (story.HasPage)
+				{
+					told.Add(new CWikiBlock { Paragraph = new List<CWikiRun> { new(w.Text("WIKI_STORY_MAIN_ARTICLE", "Main article: "), Muted: true), new(story.Title, story.Address) } });
+				}
+				told.Add(new CWikiBlock { Paragraph = CWikiStoryPage.Paragraph(story), Hint = story.Pattern.Definition(w) });
+				history.Blocks.InsertRange(at + 1, told);
+				continue;
+			}
 			var section = new CWikiSection(story.Title);
 			if (story.HasPage)
 			{

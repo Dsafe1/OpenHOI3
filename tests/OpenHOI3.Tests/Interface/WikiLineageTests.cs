@@ -294,19 +294,29 @@ public class WikiLineageTests
 	}
 
 	[Fact]
-	public void A_province_has_its_rulers_the_units_seen_there_and_its_worst_day()
+	public void A_province_has_its_owners_the_units_seen_there_and_its_worst_day()
 	{
 		CWikiPage page = Poland().Page(EWikiKind.Province, "2");
 		Assert.Equal("Five times", Says(page.Infobox.Single(i => i.Label == "Changed hands").Value!));
-		var rulers = page.Sections.Single(s => s.Heading == "Rulers").Blocks[0].Table!.Rows.Select(r => r.Cells.Select(Says).ToList()).ToList();
+		Assert.Equal("Poland", Says(page.Infobox.Single(i => i.Label == "Country").Value!));
+		// Its owners and the units seen there are subsections of its history, under the record's years.
+		CWikiSection history = page.Sections.Single(s => s.Heading == "History (1939)");
+		Assert.DoesNotContain(page.Sections, s => s.Heading is "Rulers" or "Owners" or "Units" || s.Heading.StartsWith("Changes of hands", StringComparison.Ordinal));
+		Assert.Equal(new[] { "Owners", "Units" }, history.Blocks.Select(b => b.Subheading).OfType<string>());
+		List<CWikiBlock> Under(string heading) => history.Blocks.SkipWhile(b => b.Subheading != heading).Skip(1).TakeWhile(b => b.Subheading is null).ToList();
+		// The capital's changes of hands told under its owners, over their table, its rule beside it.
+		var owners = Under("Owners");
+		Assert.StartsWith("Warszawa, the capital of Poland, has changed hands five times", Says(owners.First(b => b.Paragraph is not null && b.Hint is not null).Paragraph!));
+		Assert.True(owners.FindIndex(b => b.Hint is not null && b.Paragraph is not null) < owners.FindIndex(b => b.Table is not null));
+		var rulers = owners.Single(b => b.Table is not null).Table!.Rows.Select(r => r.Cells.Select(Says).ToList()).ToList();
 		Assert.Equal(new[] { "Poland", "At the start", "11 Oct 1939", "40", "–", "–" }, rulers[0]);
 		// Taken in the battle that ended in the hour it changed hands; the changes after, in none.
 		Assert.Equal(new[] { "Germany", "11 Oct 1939", "14 Oct 1939", "2", "Poland", "Fall of Warszawa" }, rulers[1]);
 		Assert.Equal("–", rulers[2][5]);
 		Assert.Equal(new[] { "Germany", "23 Oct 1939", "present" }, rulers[5].Take(3));
-		var units = page.Sections.Single(s => s.Heading == "Units");
-		Assert.Equal("The record saw three units at Warszawa. Its worst day was 10 December 1939, when two divisions were lost there. ", Says(units.Blocks[0].Paragraph!));
-		Assert.Equal(new[] { "1 Dywizja", "3. Panzer-Division", "Wachtruppe" }, units.Blocks[1].Table!.Rows.Select(r => Says(r.Cells[0])));
+		var units = Under("Units");
+		Assert.Equal("The record saw three units at Warszawa. Its worst day was 10 December 1939, when two divisions were lost there. ", Says(units[0].Paragraph!));
+		Assert.Equal(new[] { "1 Dywizja", "3. Panzer-Division", "Wachtruppe" }, units[1].Table!.Rows.Select(r => Says(r.Cells[0])));
 		// The edit war, in its trivia alone.
 		var trivia = page.Trivia.Single(s => s.Heading == "Notes");
 		Assert.Equal("Between 11 October 1939 and 23 October 1939 Warszawa changed hands five times - by Wikipedia's lights, an edit war.",

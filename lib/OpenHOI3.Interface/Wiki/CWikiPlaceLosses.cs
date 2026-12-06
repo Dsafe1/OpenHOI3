@@ -69,13 +69,14 @@ public static class CWikiPlaceLosses
 
 	/// <summary>
 	/// A land province's "Airfield": every air wing that stood there a day or more at a time, as a wing's page counts its
-	/// bases - its flights on missions left out - with when it first came, last left and its days there.
+	/// bases - its flights on missions left out - with when it first came, last left and its days there; null where none
+	/// did, or for a sea zone. A subsection of the province's history.
 	/// </summary>
-	public static void AddAirfield(CWikiRecord r, CWikiPage page, int province)
+	public static CWikiSection? Airfield(CWikiRecord r, int province)
 	{
 		if (province <= 0 || province >= r.State.Provinces.Count || r.State.Province(province).IsSea)
 		{
-			return;
+			return null;
 		}
 		CWikiWords w = r.Words;
 		CPlaythroughTable created = r.T("unit_created"), removed = r.T("unit_removed");
@@ -131,7 +132,7 @@ public static class CWikiPlaceLosses
 		}
 		if (based.Count == 0)
 		{
-			return;
+			return null;
 		}
 		var table = new CWikiTable { Sortable = true, Cap = 15 };
 		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_WING", "Air wing"), false), (w.Text("WIKI_COL_COUNTRY", "Country"), false), (w.Text("WIKI_COL_FIRST", "First"), false),
@@ -157,6 +158,6 @@ public static class CWikiPlaceLosses
 			: w.Text("WIKI_AIRFIELD_LEAD_SINCE", "$N$ have been based here since $START$.", ("N", n), ("START", since))));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_AIRFIELD",
 			"Each air wing that stood here a day or more at a time, as a wing's page counts its bases - its flights through on missions left out - with when it first came, last left and its days here in all.") });
-		page.Sections.Add(section);
+		return section;
 	}
 }

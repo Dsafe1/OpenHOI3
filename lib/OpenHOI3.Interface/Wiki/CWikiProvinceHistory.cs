@@ -11,9 +11,9 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// A province's biography (<c>docs/mechanics/wiki.md</c>, section 4, <i>Province</i>): how often it changed hands, in the
-/// infobox; its rulers as a table - each holder from when to when, how many days, whom it was taken from and the battle it
-/// was taken in, where one there ended in the hour it changed hands; the units the record saw there, and its worst day;
-/// the sieges of it, as a hatnote; and, in its trivia, the edit war.
+/// infobox; its owners as a table - each holder from when to when, how many days, whom it was taken from and the battle
+/// it was taken in, where one there ended in the hour it changed hands - and the units the record saw there, with its
+/// worst day, each a subsection of its history; the sieges of it, as a hatnote; and, in its trivia, the edit war.
 /// </summary>
 public static class CWikiProvinceHistory
 {
@@ -25,7 +25,34 @@ public static class CWikiProvinceHistory
 
 	public const int EditWarDays = 30;
 
-	public static void Add(CWikiRecord r, CWikiPage page, int id)
+	/// <summary>
+	/// The heading of a province's history, the record's years: "History (1936 – 1952)", or "History (1936)" for a record of
+	/// one year.
+	/// </summary>
+	public static string Heading(CWikiRecord r)
+	{
+		CWikiWords w = r.Words;
+		(int first, int last) = CWikiYearPage.Years(r);
+		return first == last
+			? w.Text("WIKI_SECTION_HISTORY_YEAR", "History ($YEAR$)", ("YEAR", first.ToString(CultureInfo.InvariantCulture)))
+			: w.Text("WIKI_SECTION_HISTORY_YEARS", "History ($FROM$ – $TO$)", ("FROM", first.ToString(CultureInfo.InvariantCulture)), ("TO", last.ToString(CultureInfo.InvariantCulture)));
+	}
+
+	/// <summary>The heading of a province's owners, a subsection of its history.</summary>
+	public static string OwnersHeading(CWikiWords w) => w.Text("WIKI_SECTION_OWNERS", "Owners");
+
+	/// <summary>A section made a subsection of another, after what it holds: its heading a subheading, its rule beside it.</summary>
+	public static void Under(CWikiSection history, CWikiSection sub)
+	{
+		history.Blocks.Add(new CWikiBlock { Subheading = sub.Heading, Hint = sub.Hint });
+		history.Blocks.AddRange(sub.Blocks);
+	}
+
+	/// <summary>
+	/// What a province's history holds besides its timeline (<paramref name="history"/>): its owners and the units seen
+	/// there, a subsection each; how often it changed hands, in the infobox; the sieges of it, as hatnotes; the edit war.
+	/// </summary>
+	public static void Add(CWikiRecord r, CWikiPage page, int id, CWikiSection history)
 	{
 		if (id <= 0 || id >= r.State.Provinces.Count)
 		{
@@ -37,19 +64,12 @@ public static class CWikiProvinceHistory
 		if (!province.IsSea && control.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CHANGED_HANDS", "Changed hands"), Value = Plain(CWikiWords.Capital(w.Times(control.Count))) });
-		}
-		// Before its history, where it has one; else at the end.
-		int at = page.Sections.FindIndex(s => s.Heading == w.Text("WIKI_SECTION_HISTORY", "History"));
-		var added = new List<CWikiSection>();
-		if (!province.IsSea && control.Count > 0)
-		{
-			added.Add(Rulers(r, id, control));
+			Under(history, Rulers(r, id, control));
 		}
 		if (Units(r, id) is { } units)
 		{
-			added.Add(units);
+			Under(history, units);
 		}
-		page.Sections.InsertRange(at >= 0 ? at : page.Sections.Count, added);
 		var sieges = CWikiSiegePage.Sieges(r);
 		foreach (var siege in sieges.Where(s => s.Province == id))
 		{
@@ -60,7 +80,7 @@ public static class CWikiProvinceHistory
 	}
 
 	/// <summary>
-	/// Its rulers: the holder as the record began, then each it passed to - from, to, whole days, whom from, and the battle
+	/// Its owners: the holder as the record began, then each it passed to - from, to, whole days, whom from, and the battle
 	/// it was taken in, written only where an engagement there ended in the hour it changed hands.
 	/// </summary>
 	private static CWikiSection Rulers(CWikiRecord r, int id, List<(long Hour, string From, string To)> control)
@@ -123,7 +143,7 @@ public static class CWikiProvinceHistory
 				table.Keys[i] = table.Keys[i][..5];
 			}
 		}
-		var section = new CWikiSection(w.Text("WIKI_SECTION_RULERS", "Rulers"));
+		var section = new CWikiSection(OwnersHeading(w));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = takenIn
 			? w.Text("WIKI_NOTE_RULERS", "Who held it - its occupier, where another owned it - from each change of hands. Days: whole days, to today for the holder now. Taken in: the battle of an engagement there that ended in the hour it changed hands; none is named otherwise.")
 			: w.Text("WIKI_NOTE_RULERS_PLAIN", "Who held it - its occupier, where another owned it - from each change of hands. Days: whole days, to today for the holder now.") });
