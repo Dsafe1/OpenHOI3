@@ -319,13 +319,21 @@ public sealed partial class CWikiWindow
 			{
 				PushFont(f);
 			}
-			// A country's flag goes before its name, as DrawRuns draws it; a line break in the runs starts a line.
-			if (run.Flag is not null && !run.FlagOnly)
+			// A country's flag goes before its name, as DrawRuns draws it, and the two keep together: where they do not fit after
+			// what the line holds, both start the next. A name broken further, wider than the line, has its flag once, on its
+			// first line - DrawRuns draws one before every piece that carries it. A line break in the runs starts a line.
+			string[][] runLines = Words(run);
+			bool flagged = run.Flag is not null && !run.FlagOnly, placed = false;
+			if (flagged)
 			{
+				float name = runLines.Length > 0 ? ImGui.CalcTextSize(string.Concat(runLines[0]).TrimEnd()).X : 0;
+				if (pieces.Count > 0 && x > 0 && x + 26 * Em + name > width + 0.5f)
+				{
+					Break();
+				}
 				x += 26 * Em;
 				ink = x;
 			}
-			string[][] runLines = Words(run);
 			foreach (string word in runLines.SelectMany((l, i) => i == 0 ? l : l.Prepend("\n")))
 			{
 				if (word == "\n")
@@ -345,8 +353,9 @@ public sealed partial class CWikiWindow
 				}
 				else
 				{
-					pieces.Add(run with { Text = word });
+					pieces.Add(flagged && placed ? run with { Text = word, Flag = null } : run with { Text = word });
 					source = run;
+					placed = true;
 				}
 				words.Add((word, x, offset, face));
 				ink = x + wordInk;

@@ -513,7 +513,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   own; `WIKI_MAIN_YOU_PLAY` and the "from ... to ..." of the record's days are gone (5 December 2026). The lead is
   drawn centred where the page says so (`CWikiPage.LeadCentred`): a line at each line break, flags before countries and
   every link a link, not prose. The window draws it with the gallery's `CentredRuns`, which breaks a line at a `\n` in
-  the runs and leaves room for a country's flag (`CWikiWindowGallery.LayCentred`); the saved page writes it
+  the runs and leaves room for a country's flag (`CWikiWindowGallery.LayCentred`). A line too narrow for it breaks
+  before the flag, never between the flag and the name, and a name wider than the line keeps its flag on its first line
+  alone (6 December 2026: until then a line broken there drew the flag again on the next and wrapped the name over the
+  line under it, on a narrow main page); the saved page writes it
   `style="text-align:center"`; the SaveCheck tool writes the two lines as before. On the left: from today's featured battle - the bloodiest finished on
   land, if it was fought over two engagements or more or cost a thousand men or more, else no box - its result worded
   as the battle's own infobox words it ("a Pyrrhic Axis victory": the winning camp as the battle names it, and its
