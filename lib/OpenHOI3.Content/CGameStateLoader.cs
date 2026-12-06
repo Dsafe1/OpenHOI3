@@ -841,8 +841,15 @@ public static class CGameStateLoader
 			{
 				bool changedBefore = province.ControllerChanged;
 				province.ControllerChanged = false;
+				// A core the pass adds goes on the end of its country's list as the pass reaches the province - the first pass's
+				// in the provinces' order, which is place nought (CProvince.CorePlaces).
+				long corePlace = (long)pass * provinces.Length + id;
+				if (pass == 0)
+				{
+					corePlace = 0;
+				}
 				Apply(province, passes[pass], countries, terrainByName, buildingByKey, nationalism, captures, navalBase, Report,
-					resourceLines is null ? null : line => resourceLines[id] = (path, line));
+					resourceLines is null ? null : line => resourceLines[id] = (path, line), corePlace);
 				if (province.ControllerChanged)
 				{
 					lastPass[id] = pass + 1;
@@ -873,12 +880,13 @@ public static class CGameStateLoader
 
 	/// <summary>
 	/// Applies one province's folded history, handing each fault to <paramref name="report"/> with its line, and each
-	/// <c>strategic_resource</c> line's number to <paramref name="resourceLine"/>.
+	/// <c>strategic_resource</c> line's number to <paramref name="resourceLine"/>; a core it adds takes
+	/// <paramref name="corePlace"/> in its country's list.
 	/// </summary>
 	private static void Apply(CProvince province, List<ClausewitzNode> entries, CCountries countries,
 		Dictionary<string, CTerrain> terrainByName, Dictionary<string, CBuilding> buildingByKey, CFixedPoint nationalism,
 		List<(CCountryTag Taker, CCountryTag From)>? captures, CBuilding? navalBase, Action<int, string> report,
-		Action<int>? resourceLine)
+		Action<int>? resourceLine, long corePlace)
 	{
 		void Bad(ClausewitzNode entry) => report(entry.Line, $"'{entry.Key} = {entry.Value}' is not a number and was ignored");
 		foreach (ClausewitzNode entry in entries)
@@ -1063,14 +1071,11 @@ public static class CGameStateLoader
 			}
 			else if (isAddCore)
 			{
-				if (!province.Cores.Contains(tag))
-				{
-					province.Cores.Add(tag);
-				}
+				province.AddCore(tag, corePlace);
 			}
 			else
 			{
-				province.Cores.Remove(tag);
+				province.RemoveCore(tag);
 			}
 		}
 	}

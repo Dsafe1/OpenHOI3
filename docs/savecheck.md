@@ -749,6 +749,15 @@ between countries that antagonise each other; the Lua without an error and nothi
 on BlackICE saves of 31 January 1938 and 14 June 1941, two hours, the same log telling each German province near by one
 reading of the threat and not the other: 36 and 43, beside Lithuania, Czechoslovakia, Switzerland, Sweden and Finland.
 
+**`CConstruction:IsBuilding()` and `CCountry:GetCoreProvinces()`** (2026-12-06, `mechanics/lua.md`, section 4.8):
+BlackICE's `GER.lua` calls both inside its own `pcall`s and writes the failure to `lua_output.txt`, so the run's own count
+of Lua errors is 0 with or without them - **read that file, not the count**. It is written to the working folder, which
+the tool makes the install's root, so a run on a stand-in install of junctions keeps it apart from any other run's. Three
+days from 1 January 1936 and two from 1 September 1939 (`from=1939.9.1`), `"mod=BlackICE GitHub"`: on main's build the
+shortfall builder failed at `IsBuilding` twice in the first and the trade weights at `GetCoreProvinces` 28 times in the
+second; with the two built, neither failed, and in 1936 the builder queued six levels of rare materials, oil wells and
+refineries. The Lua's errors 0 and nothing below nought in all four.
+
 `OpenHOI3.SaveCheck headless <install> [until year or date] [savegame ...] [inspect=TAG]` is stage 2's run: a new game
 with the install's Lua and nobody playing, run hour by hour to the year given (1948 by default) with nothing given by
 hand. Twice a year it writes the great powers' figures and the world's, each day it looks for goods or manpower below

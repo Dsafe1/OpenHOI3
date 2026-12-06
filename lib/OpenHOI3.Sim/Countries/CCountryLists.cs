@@ -386,4 +386,22 @@ public static class CCountryLists
 	{
 		provinces.Sort((a, b) => a.ControlOrder != b.ControlOrder ? a.ControlOrder.CompareTo(b.ControlOrder) : a.Id.CompareTo(b.Id));
 	}
+
+	/// <summary>
+	/// The provinces that are a country's cores, in the order of the original's list of them: as the cores were added
+	/// (<see cref="CProvince.CorePlaces"/>), the province's number between equals. Worked out when asked.
+	/// </summary>
+	public static List<CProvince> Cores(CGameState state, CCountryTag country)
+	{
+		var cores = new List<(long Place, CProvince Province)>();
+		foreach (CProvince province in state.Provinces)
+		{
+			if (province.Cores.Contains(country))
+			{
+				cores.Add((province.CorePlaces.GetValueOrDefault(country), province));
+			}
+		}
+		cores.Sort((a, b) => a.Place != b.Place ? a.Place.CompareTo(b.Place) : a.Province.Id.CompareTo(b.Province.Id));
+		return cores.ConvertAll(core => core.Province);
+	}
 }

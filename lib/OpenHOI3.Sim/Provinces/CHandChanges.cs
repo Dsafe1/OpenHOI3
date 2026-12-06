@@ -34,4 +34,15 @@ public sealed class CHandChanges
 	{
 		UndergroundCount++;
 	}
+
+	/// <summary>
+	/// How many cores the game has given a province in play - the place the next goes to on the end of its country's list of
+	/// core provinces (<see cref="CProvince.CorePlaces"/>). It moves no <see cref="Count"/>.
+	/// </summary>
+	public int CoreCount { get; private set; }
+
+	internal void AddCore()
+	{
+		CoreCount++;
+	}
 }

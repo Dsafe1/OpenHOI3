@@ -395,12 +395,15 @@ public static class CSaveLoader
 			: Sim.Revolts.CUndergrounds.BuildUp;
 		// The hour a raid last fought a convoy in its water, written where it is a date (navalmissions.md, section 9).
 		province.LastConvoyAttackHour = CSaveOrders.Hour(node.Get("last_convoy_attack")?.Value) ?? CProvince.NoConvoyAttack;
+		// Each core at the one place, nought: the original's country lists are made again as its provinces load, in the save's
+		// order of them, which is their numbers' (CProvince.CorePlaces). A core written twice is one, as it adds them.
 		province.Cores.Clear();
+		province.CorePlaces.Clear();
 		foreach (ClausewitzNode core in node.All("core"))
 		{
 			if (Tag(core.Value) is { } tag)
 			{
-				province.Cores.Add(tag);
+				province.AddCore(tag, 0);
 			}
 		}
 		province.Manpower = CSaveValues.Fixed(node, "manpower");

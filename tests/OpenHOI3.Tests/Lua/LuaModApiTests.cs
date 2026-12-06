@@ -6,6 +6,7 @@ using OpenHOI3.Lua;
 using OpenHOI3.Lua.Native;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
+using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Politics;
@@ -264,6 +265,49 @@ public sealed class LuaModApiTests : IDisposable
 		Assert.Equal("1,2", scripts.Ask(state, $"(function() local t = {{}} for id in {Germany}:GetOwnedProvinces() do t[#t + 1] = id end return table.concat(t, ',') end)()"));
 		Assert.Equal(false, scripts.Ask(state, $"{Germany}:IsSubject()"));
 		Assert.Equal(true, scripts.Ask(state, "CCountryDataBase.GetTag('ITA'):GetCountry():IsSubject()"));
+	}
+
+	[Fact]
+	public void Cores_are_listed_as_they_were_added_and_one_added_in_play_goes_on_the_end()
+	{
+		CGameState state = World();
+		const string cores = $"(function() local t = {{}} for id in {Germany}:GetCoreProvinces() do t[#t + 1] = id end return table.concat(t, ',') end)()";
+		// Kiel's core came in the history's first pass, Berlin's in a later one (lua.md, section 4.8).
+		state.Province(1).AddCore(Ger, 2 * 4 + 1);
+		state.Province(2).AddCore(Ger, 2);
+		using CAiScripts scripts = Load();
+
+		Assert.Equal("2,1", scripts.Ask(state, cores));
+		// One added in play goes on the end, whoever owns the province; one taken away and given back goes on the end again.
+		state.Province(3).AddCore(Ger);
+		Assert.Equal("2,1,3", scripts.Ask(state, cores));
+		state.Province(2).RemoveCore(Ger);
+		state.Province(2).AddCore(Ger);
+		Assert.Equal("1,3,2", scripts.Ask(state, cores));
+		// Read from a save, every core is at the one place and the provinces' numbers decide.
+		foreach (int id in new[] { 1, 2, 3 })
+		{
+			state.Province(id).RemoveCore(Ger);
+			state.Province(id).AddCore(Ger, 0);
+		}
+		Assert.Equal("1,2,3", scripts.Ask(state, cores));
+		Assert.Equal("", scripts.Ask(state, cores.Replace("'GER'", "'ITA'")));
+	}
+
+	[Fact]
+	public void A_line_of_the_queue_is_a_building_a_convoy_or_military_and_only_one()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		germany.Constructions.Add(new CConstruction(Ger) { Building = Industry, Location = 1 });
+		germany.Constructions.Add(new CConstruction(Ger) { IsConvoy = true });
+		germany.Constructions.Add(new CConstruction(Ger) { IsConvoy = true, IsEscorts = true });
+		germany.Constructions.Add(new CConstruction(Ger));
+		using CAiScripts scripts = Load();
+
+		Assert.Equal("true,false,false;false,true,false;false,true,false;false,false,true", scripts.Ask(state,
+			$"(function() local t = {{}} for c in {Germany}:GetConstructions() do t[#t + 1] = tostring(c:IsBuilding()) .. ',' .. " +
+			"tostring(c:IsConvoy()) .. ',' .. tostring(c:IsMilitary()) end return table.concat(t, ';') end)()"));
 	}
 
 	[Fact]

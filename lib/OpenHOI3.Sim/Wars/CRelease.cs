@@ -50,10 +50,7 @@ public static class CRelease
 				}
 			}
 			CProvinceHands.ChangeOwner(state, province, released, consequences: true, peaceful: true);
-			if (!province.Cores.Contains(released))
-			{
-				province.Cores.Add(released);
-			}
+			province.AddCore(released);
 			// Its original capital declared again, not logged as a change of the country's own.
 			if (country.OriginalCapitalOrDeclared == province.Id && country.Capital != province.Id)
 			{

@@ -863,6 +863,20 @@ public class MapLoadingTests : IDisposable
 	}
 
 	[Fact]
+	public void ACoreTheHistoryAddsInALaterPassGoesOnTheEndOfTheCountrysList()
+	{
+		// The original's replay goes over every province once a pass and puts each core it adds on the end of the country's
+		// list (lua.md, section 4.8): Gamma's core comes in the first pass, Alpha's in the second, though Alpha's number is
+		// the lower.
+		WriteStartFiles();
+		Write("history/provinces/west/1 - Alpha.txt", "owner = GER\ncontroller = GER\n1935.6.1 = { add_core = GER }");
+		Write("history/provinces/west/3 - Gamma.txt", "owner = GER\ncontroller = GER\nadd_core = GER");
+		CGameState state = LoadStart();
+
+		Assert.Equal(new[] { 3, 1 }, CCountryLists.Cores(state, new CCountryTag("GER")).Select(province => province.Id));
+	}
+
+	[Fact]
 	public void OnlyACountryOwningAProvinceHasItsOrderOfBattleRead()
 	{
 		// France keeps the file its history names but owns nothing, as Austria does at a later start: no unit is made, and

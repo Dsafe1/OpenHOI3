@@ -102,8 +102,59 @@ public sealed class CProvince
 		_handChanges = changes;
 	}
 
-	/// <summary>The countries that claim it as rightfully theirs, in the order the claims were made.</summary>
+	/// <summary>
+	/// The countries that claim it as rightfully theirs, in the order the claims were made. Changed through
+	/// <see cref="AddCore"/> and <see cref="RemoveCore"/>, which keep <see cref="CorePlaces"/> with it.
+	/// </summary>
 	public List<CCountryTag> Cores { get; } = new();
+
+	/// <summary>
+	/// The place of each of its cores in its country's list of core provinces, the least first: the original's country keeps
+	/// that list and puts a province on its end as the core is added, so a script's <c>GetCoreProvinces</c> walks the cores
+	/// in the order they came (<c>docs/mechanics/lua.md</c>, section 4.8). A core the history's first pass adds, or a save
+	/// gives, is at nought and has no entry - equal places fall back on the province's number, which is the order the
+	/// original's first pass reaches the provinces in and the order its list is made again in as a save loads; one a later
+	/// pass of the history adds, its pass and the province's number within it; one added in play, the next place after
+	/// every other. So the entries are only the cores out of their provinces' order.
+	/// </summary>
+	public Dictionary<CCountryTag, long> CorePlaces { get; } = new();
+
+	/// <summary>Where the places the game's own cores take begin, past every place the history gives.</summary>
+	public const long InGameCorePlace = InGameControlOrder;
+
+	/// <summary>
+	/// Its core for the country where it has none, on the end of its claims and at <paramref name="place"/> in the country's
+	/// list - or, given none, the next place in play where the game counts its changes, else nought. Whether one was added.
+	/// </summary>
+	public bool AddCore(CCountryTag tag, long? place = null)
+	{
+		if (Cores.Contains(tag))
+		{
+			return false;
+		}
+		Cores.Add(tag);
+		if (place is null && _handChanges is { } changes)
+		{
+			changes.AddCore();
+			place = InGameCorePlace + changes.CoreCount;
+		}
+		if (place is { } given && given != 0)
+		{
+			CorePlaces[tag] = given;
+		}
+		else
+		{
+			CorePlaces.Remove(tag);
+		}
+		return true;
+	}
+
+	/// <summary>Its core for the country taken away, and its place with it. Whether it had one.</summary>
+	public bool RemoveCore(CCountryTag tag)
+	{
+		CorePlaces.Remove(tag);
+		return Cores.Remove(tag);
+	}
 
 	/// <summary>The changes made to it in play, in order, each at its hour (<see cref="CProvinceHistory"/>).</summary>
 	public List<CProvinceChange> History { get; } = new();

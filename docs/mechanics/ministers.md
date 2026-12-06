@@ -274,6 +274,10 @@ constructions C.7, its provinces and buildings D.1. The ones a reimplementation 
 - `GetTechnology(name)`, `GetBuilding(name)`, `GetSubUnit(name)`: exact, case and all; an unknown name is nil.
 - `CConstruction:GetCost()`: one unit of the line's IC a day, **not** times its Size; `GetUsedIC()` the sum of it over the
   whole queue; `GetICPart(category)` the share times **all** the IC, whatever it was paid.
+- `CConstruction:IsBuilding()`, `IsConvoy()` and `IsMilitary()`: one of the three true for every line, by its kind - a
+  building's, a convoy's (transports and escorts alike) and a unit's - each a virtual the original's three line classes
+  answer with a plain true or false (since 2026-12-06, for BlackICE's `GER.lua`; `reversing/findings/FINDINGS-luaapi.md`,
+  section 12).
 - `HasExtraManpowerLeft()`: the spare manpower, made each day - manpower, plus half a year's, less a quarter of build
   manpower for every brigade on the map on top of what it lacks, less each reserve line's men once (C.5) - above nought.
   **And as a saved game is entered**, which no save holds (`savegame.md`, section 2): until 2026-11-16 a loaded game's

@@ -8,8 +8,9 @@ namespace OpenHOI3.Lua.Api;
 
 /// <summary>
 /// The methods of <c>CCountry</c> that BlackICE's scripts reach and the base game's do not: its variables, its units, its
-/// shares, its free spies, its allies and its provinces, whether it is a subject, and its cabinet. See
-/// <c>docs/mechanics/lua.md</c>, sections 4.4 to 4.6, and <c>reversing/findings/FINDINGS-luaapi.md</c>, section 11.
+/// shares, its free spies, its allies, its provinces and its cores, whether it is a subject, and its cabinet. See
+/// <c>docs/mechanics/lua.md</c>, sections 4.4 to 4.6 and 4.8, and <c>reversing/findings/FINDINGS-luaapi.md</c>, sections 11
+/// and 12.
 /// </summary>
 public static class CCountryHoldingsMethods
 {
@@ -41,6 +42,10 @@ public static class CCountryHoldingsMethods
 				}
 				return call.ReturnIterator(owned);
 			})
+			// The numbers of its core provinces, in the order of the original's list: as the cores were added (lua.md,
+			// section 4.8).
+			.Method("GetCoreProvinces", call => call.ReturnIterator(
+				CCountryLists.Cores(api.State, Of(call).Tag).ConvertAll(province => (object?)province.Id)))
 			// The same byte as IsPuppet: it has an overlord.
 			.Method("IsSubject", call => call.Return(Of(call).Overlord is not null))
 			// Who holds each post, by the post's number: the null post's null minister first, then each post's holder or the

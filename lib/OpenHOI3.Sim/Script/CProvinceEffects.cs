@@ -93,12 +93,11 @@ public static class CProvinceEffects
 		}
 		CProvince target = state.Province(province);
 		// Each core gained or lost goes into the province's history (savegame.md, section 4).
-		if (add && !target.Cores.Contains(core))
+		if (add && target.AddCore(core))
 		{
-			target.Cores.Add(core);
 			Provinces.CProvinceHistory.Record(state, target, Provinces.CProvinceHistory.AddCore, core);
 		}
-		else if (!add && target.Cores.Remove(core))
+		else if (!add && target.RemoveCore(core))
 		{
 			Provinces.CProvinceHistory.Record(state, target, Provinces.CProvinceHistory.RemoveCore, core);
 		}

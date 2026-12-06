@@ -6,7 +6,8 @@ using OpenHOI3.Sim.Units;
 namespace OpenHOI3.Lua.Api;
 
 /// <summary>
-/// A line of the build queue as the production script reads it: <c>CConstruction</c> - whether it is military, what one
+/// A line of the build queue as the production script reads it: <c>CConstruction</c> - whether it is military, a building
+/// or a convoy, what one
 /// of it costs a day and how many are left of its run - and the same line as <c>CMilitaryConstruction</c>, classed by its
 /// first brigade alone, with its brigades as <c>CBrigadeConstructionDefinition</c>. See
 /// <c>docs/mechanics/ministers.md</c>, section 7, and <c>reversing/findings/FINDINGS-ministers.md</c> C.4.
@@ -21,6 +22,10 @@ public static class CConstructionClass
 	{
 		return new CLuaClass(Name)
 			.Method("IsMilitary", call => call.Return(Of(call, Name).IsUnit))
+			// The original's line of each kind answers one of the three true: a building's, a convoy's - transports or
+			// escorts - and a military one (reversing/findings/FINDINGS-luaapi.md, section 12).
+			.Method("IsBuilding", call => call.Return(Of(call, Name).IsBuilding))
+			.Method("IsConvoy", call => call.Return(Of(call, Name).IsConvoy))
 			.Method("GetMilitary", call =>
 			{
 				CConstruction line = Of(call, Name);

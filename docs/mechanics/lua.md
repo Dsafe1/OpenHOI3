@@ -144,6 +144,7 @@ Built so far, on the simulation. A `CFixedPoint` is section 5; an iterator is se
 | | `GetNumberOfFreeSpies()` | the spies bought and not placed, **whole, cut toward nought** - 2.999 is 2 |
 | | `GetNumOfAllies()` | how many allies it has, as `num_of_allies` counts them (`triggers.md`) |
 | | `GetOwnedProvinces()` | an iterator over the **numbers** of the provinces it owns, in the provinces' order |
+| | `GetCoreProvinces()` | an iterator over the numbers of its core provinces, **in the order the cores were added** (4.8) |
 | | `IsSubject()` | **the same function as `IsPuppet()`**, registered under both names: it has an overlord |
 | | `GetMinisters()` | an iterator over its cabinet by the post's number: the null post's null minister first, then each post's holder, the null minister where nobody holds it |
 | `CCountryTag` | `GetCountry()`, `IsValid()` | the country; not the null tag |
@@ -295,6 +296,22 @@ place in the original's list of modifier kinds: `CModifier._MODIFIER_MINIMUM_REV
 place and no constant**, and 79, `partisan_efficiency`, whose constant is spelled `_MODIFIER_PARTISAN_EFFICENCY_`
 (`CModifierTypes`). The original reads by any number unchecked; a number past 82 names no kind here and answers nought,
 reported.
+
+### 4.8 A country's cores
+
+`country:GetCoreProvinces()` walks the original's list of the country's core provinces, which **holds them in the order the
+cores were added** - a core goes on the end and the list is never sorted (`reversing/findings/FINDINGS-luaapi.md`, section
+12). Built 2026-12-06 for BlackICE's `country/GER.lua`. Each province keeps the place of each of its cores in its country's
+list (`CProvince.CorePlaces`), and the method sorts the country's cores by it, the province's number between equals:
+
+- **a new game's history** gives a core its place by the pass of the history's three that added it last - the replay goes
+  over every province in their numbers' order once a pass - and the province's number within it, so at a 1936 start the
+  list is in province order, as read in the running game, and a core a dated entry adds comes after;
+- **a core added in play** - `add_core`, a release - goes after every other; one taken away goes, and given back goes on
+  the end again;
+- **a save** holds no such order: the original makes the list again as it loads, adding each province's `core` keys in the
+  save's order of provinces, which is their numbers'. So a loaded game's list is in province order here as there, though
+  the same game played on would not have it so - the original's own, in `docs/enhanced.md` (*A whole game's replay*).
 
 ## 5. `CFixedPoint`
 
