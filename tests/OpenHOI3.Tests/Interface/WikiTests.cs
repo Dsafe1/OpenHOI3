@@ -212,7 +212,7 @@ public class WikiTests
 		Assert.Contains("One battle was fought there, and it never changed hands.", Body(province));
 
 		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!;
-		CWikiTable table = list.Sections.Single().Blocks.Single().Table!;
+		CWikiTable table = list.Sections.Single(s => s.Heading.Length > 0).Blocks.Single().Table!;
 		Assert.True(table.Sortable);
 		Assert.Equal(table.Rows.Count, table.Keys.Count);
 		Assert.Equal(table.Columns.Count, table.Keys[0].Length);
