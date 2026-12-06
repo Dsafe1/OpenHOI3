@@ -73,8 +73,20 @@ public static class CWikiShipwrecksPage
 		string monthName = w.Month(month) + " " + year.ToString(CultureInfo.InvariantCulture);
 		page.Lead.AddRange(Plain(sunk.Count == 0
 			? w.Text("WIKI_SHIPWRECKS_NONE", "No warship was sunk in the playthrough in $MONTH$.", ("MONTH", monthName))
-			: w.Text("WIKI_SHIPWRECKS_LEAD", "The list of shipwrecks in $MONTH$ includes the $N$ sunk or otherwise lost in the playthrough during $MONTH$, a section for each day.",
+			: w.Text("WIKI_SHIPWRECKS_LEAD_SUNK", "The list of shipwrecks in $MONTH$ includes the $N$ sunk in the playthrough during $MONTH$, a section for each day.",
 				("MONTH", monthName), ("N", sunk.Count == 1 ? w.Text("WIKI_ONE_WARSHIP", "one warship") : w.Counted(sunk.Count, "WIKI_N_WARSHIPS", "warship", "warships")))));
+		// The capital ships among them named, as a list of shipwrecks opens with its greatest losses - a few, else counted.
+		var capital = sunk.Where(l => r.CapitalShip(l.Type) == true).ToList();
+		if (capital.Count > 0 && sunk.Count > 1)
+		{
+			page.Lead.AddRange(Plain(" "));
+			page.Lead.AddRange(capital.Count == 1
+				? w.Runs("WIKI_SHIPWRECKS_CAPITAL_ONE", "Among them was one capital ship, $SHIP$.", ("SHIP", Ship(r, capital[0].Id)))
+				: capital.Count <= NamedAtMost
+				? w.Runs("WIKI_SHIPWRECKS_CAPITAL", "Among them were $N$: $SHIPS$.", ("N", Plain(w.Counted(capital.Count, "WIKI_N_CAPITAL_SHIPS", "capital ship", "capital ships"))),
+					("SHIPS", List(w, capital.Select(l => Ship(r, l.Id)))))
+				: Plain(w.Text("WIKI_SHIPWRECKS_CAPITAL_N", "Among them were $N$.", ("N", w.Counted(capital.Count, "WIKI_N_CAPITAL_SHIPS", "capital ship", "capital ships")))));
+		}
 		// The convoys' ships, counted as the game counts them: what each raid of the month sank of escorts and transports.
 		CPlaythroughTable raids = r.T("convoy_raid");
 		long escorts = 0, transports = 0;
@@ -107,6 +119,29 @@ public static class CWikiShipwrecksPage
 					: "Raids on convoys sank $N$ in the month - $KINDS$, in $R$; the game counts such ships and does not name them, so they are not listed.",
 				("N", w.Counted(escorts + transports, "WIKI_N_CONVOY_SHIPS", "convoy ship", "convoy ships")), ("KINDS", w.And(kinds)),
 				("R", w.Counted(struck, "WIKI_N_RAIDS", "raid", "raids")))));
+		}
+
+		// The month at a glance: its warships sunk, the convoys', the first and the last warship named, each country's count.
+		if (sunk.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WARSHIPS_SUNK", "Warships sunk"), Value = Plain(CWikiWords.Figure(sunk.Count)) });
+		}
+		if (escorts + transports > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_SHIPS_SUNK", "Convoy ships sunk"), Value = Plain(CWikiWords.Figure(escorts + transports)) });
+		}
+		if (sunk.Count > 0)
+		{
+			page.Infobox.Add(Named(r, w.Text("WIKI_INFO_FIRST_SUNK", "First sunk"), sunk[0]));
+			if (sunk.Count > 1)
+			{
+				page.Infobox.Add(Named(r, w.Text("WIKI_INFO_LAST_SUNK", "Last sunk"), sunk[^1]));
+			}
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BY_COUNTRY", "By country"), Band = true });
+			foreach (var country in sunk.GroupBy(l => l.Owner).OrderByDescending(g => g.Count()).ThenBy(g => r.Country(g.Key)))
+			{
+				page.Infobox.Add(new CWikiInfoRow { Label = r.Country(country.Key), Value = Plain(CWikiWords.Figure(country.Count())) });
+			}
 		}
 
 		foreach (var day in sunk.GroupBy(l => l.Hour / OpenHOI3.Sim.CGameState.HoursPerDay))
@@ -161,8 +196,18 @@ public static class CWikiShipwrecksPage
 		return line;
 	}
 
-	/// <summary>Every ship sunk, in the order they went.</summary>
-	public static List<CWikiLoss> Ships(CWikiRecord r) => r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship).ToList();
+	/// <summary>The most ships a sentence names before it counts them instead.</summary>
+	public const int NamedAtMost = 5;
+
+	/// <summary>An infobox's row naming a sunk ship and its day: "First sunk: Courageous, 17 September 1939".</summary>
+	private static CWikiInfoRow Named(CWikiRecord r, string label, CWikiLoss loss) =>
+		new() { Label = label, Value = Join(Ship(r, loss.Id), Plain("\n" + r.Words.Date(loss.Hour))) };
+
+	/// <summary>
+	/// Every warship sunk, in the order they went - not one gone with its fleet as its country was annexed, its government
+	/// went into exile or it had no port left, which the memorial counts lost and no list of shipwrecks does.
+	/// </summary>
+	public static List<CWikiLoss> Ships(CWikiRecord r) => r.Fallen.All.Where(l => l.IsSunk).ToList();
 
 	/// <summary>The months a ship was sunk in, in order.</summary>
 	public static List<(int Year, int Month)> Months(CWikiRecord r) =>
@@ -175,10 +220,44 @@ public static class CWikiShipwrecksPage
 		var page = new CWikiPage(Index, IndexTitle(w))
 		{
 			Kind = w.Text("WIKI_KIND_LISTS", "Index"),		};
-		page.Lead.AddRange(Plain(ships.Count == 0
-			? w.Text("WIKI_SHIPWRECKS_INDEX_NONE_SINCE", "No warship has been sunk since $START$.", ("START", w.Date(r.Began)))
-			: w.Text("WIKI_SHIPWRECKS_INDEX_LEAD_SINCE", "Since $START$, $N$ have been sunk or otherwise lost, the first on $FIRST$ and the latest on $LAST$. Each month that lost any has a list of its own, the ships of each day together.",
-				("START", w.Date(r.Began)), ("N", w.Counted(ships.Count, "WIKI_N_WARSHIPS", "warship", "warships")), ("FIRST", w.Date(ships[0].Hour)), ("LAST", w.Date(ships[^1].Hour)))));
+		page.Lead.AddRange(ships.Count == 0
+			? Plain(w.Text("WIKI_SHIPWRECKS_INDEX_NONE_SINCE", "No warship has been sunk since $START$.", ("START", w.Date(r.Began))))
+			: ships.Count == 1
+			? w.Runs("WIKI_SHIPWRECKS_INDEX_LEAD_ONE", "Since $START$, one warship has been sunk, $FIRST$ on $DAY$. Its month has a list of its own.",
+				("START", Plain(w.Date(r.Began))), ("FIRST", Ship(r, ships[0].Id)), ("DAY", Plain(w.Date(ships[0].Hour))))
+			: w.Runs("WIKI_SHIPWRECKS_INDEX_LEAD_NAMED", "Since $START$, $N$ have been sunk, the first, $FIRST$, on $FIRST_DAY$ and the latest, $LAST$, on $LAST_DAY$. Each month that lost any has a list of its own, the ships of each day together.",
+				("START", Plain(w.Date(r.Began))), ("N", Plain(w.Counted(ships.Count, "WIKI_N_WARSHIPS", "warship", "warships"))),
+				("FIRST", Ship(r, ships[0].Id)), ("FIRST_DAY", Plain(w.Date(ships[0].Hour))), ("LAST", Ship(r, ships[^1].Id)), ("LAST_DAY", Plain(w.Date(ships[^1].Hour)))));
+		// The whole at a glance: the warships sunk, the convoys' ships, the first and the latest named, the worst month.
+		if (ships.Count > 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WARSHIPS_SUNK", "Warships sunk"), Value = Plain(CWikiWords.Figure(ships.Count)) });
+			CPlaythroughTable raids = r.T("convoy_raid");
+			long convoy = 0;
+			for (int row = 0; row < raids.Count; row++)
+			{
+				convoy += raids[row, CWikiRecord.C(raids, "escorts_before")] - raids[row, CWikiRecord.C(raids, "escorts_after")]
+					+ raids[row, CWikiRecord.C(raids, "transports_before")] - raids[row, CWikiRecord.C(raids, "transports_after")];
+			}
+			if (convoy > 0)
+			{
+				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CONVOY_SHIPS_SUNK", "Convoy ships sunk"), Value = Plain(CWikiWords.Figure(convoy)) });
+			}
+			page.Infobox.Add(Named(r, w.Text("WIKI_INFO_FIRST_SUNK", "First sunk"), ships[0]));
+			if (ships.Count > 1)
+			{
+				page.Infobox.Add(Named(r, w.Text("WIKI_INFO_LATEST_SUNK", "Latest sunk"), ships[^1]));
+			}
+			// The month that lost the most, where one month alone did.
+			var byMonth = ships.GroupBy(l => (CWikiRecord.DateOf(l.Hour).Year, CWikiRecord.DateOf(l.Hour).Month)).OrderByDescending(g => g.Count()).Take(2).ToList();
+			if (byMonth.Count == 1 || byMonth[0].Count() > byMonth[1].Count())
+			{
+				(int y, int m) = byMonth[0].Key;
+				page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_WORST_MONTH", "Worst month"),
+					Value = Join(new List<CWikiRun> { new(w.Month(m) + " " + y.ToString(CultureInfo.InvariantCulture), Month(y, m)) },
+						Plain(" (" + CWikiWords.Figure(byMonth[0].Count()) + ")")) });
+			}
+		}
 		foreach (var year in Months(r).GroupBy(m => m.Year))
 		{
 			var section = new CWikiSection(year.Key.ToString(CultureInfo.InvariantCulture));

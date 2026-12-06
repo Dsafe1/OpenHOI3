@@ -73,33 +73,44 @@ public static class CWikiBattlePage
 		// Losses in their own terms, by what lost them: men for an army's units, air strength for wings, ships for fleets.
 		bool IsAir(int unit) => r.UnitKind(unit) == EUnitKind.Air;
 		bool IsFleet(int unit) => r.UnitKind(unit) == EUnitKind.Navy;
-		string Losses(IEnumerable<int> engagements, int camp)
+		List<CWikiRun> Losses(IEnumerable<int> engagements, int camp)
 		{
 			var set = new HashSet<int>(engagements);
 			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
 			long men = rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => CWikiRecord.Men(x.Raw));
 			long air = rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000;
-			int ships = set.Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n).Count(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp));
+			// The camp's ships sunk, in the order they went: a few named, as an encyclopedia's infobox lists its losses.
+			var lostShips = set.OrderBy(n => n).SelectMany(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n))
+				.Where(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp).OrderBy(row => row).ToList();
+			int ships = lostShips.Count;
 			bool armyFought = land || rows.Any(x => !IsAir(x.Unit) && !IsFleet(x.Unit));
 			bool airFought = rows.Any(x => IsAir(x.Unit)) || first.Kind == ECombatKind.Air;
 			bool fleetFought = naval || rows.Any(x => IsFleet(x.Unit));
-			var parts = new List<string>();
+			var parts = new List<List<CWikiRun>>();
 			if (armyFought)
 			{
-				parts.Add(CWikiWarPage.MenText(w, men));
+				parts.Add(Plain(CWikiWarPage.MenText(w, men)));
 			}
 			if (fleetFought)
 			{
 				// A fleet that lost no ship may still have been hurt: its damage, in strength.
 				long damage = rows.Where(x => IsFleet(x.Unit)).Sum(x => x.Raw) / 1000;
 				string lost = w.Counted(ships, "WIKI_N_SHIPS", "ship", "ships", none: true);
-				parts.Add(ships == 0 && damage > 0 ? w.Text("WIKI_SHIPS_DAMAGED", "$SHIPS$ ($N$ strength in damage)", ("SHIPS", lost), ("N", CWikiWords.Figure(damage))) : lost);
+				parts.Add(Plain(ships == 0 && damage > 0 ? w.Text("WIKI_SHIPS_DAMAGED", "$SHIPS$ ($N$ strength in damage)", ("SHIPS", lost), ("N", CWikiWords.Figure(damage))) : lost));
 			}
 			if (airFought)
 			{
-				parts.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(air))));
+				parts.Add(Plain(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(air)))));
 			}
-			return parts.Count == 0 ? w.Text("WIKI_NOTHING", "nothing") : w.And(parts);
+			var said = parts.Count == 0 ? Plain(w.Text("WIKI_NOTHING", "nothing")) : List(w, parts);
+			// The ships themselves on a line below, a few: a convoy's, which has no page, by its name alone.
+			if (fleetFought && ships > 0 && ships <= CWikiShipwrecksPage.NamedAtMost)
+			{
+				said.AddRange(Plain("\n"));
+				said.AddRange(List(w, lostShips.Select(row => sunk[row, CWikiRecord.C(sunk, "brigade")])
+					.Select(ship => r.IsConvoyShip(ship) ? Plain(r.ShipName(ship)) : Ship(r, ship))));
+			}
+			return said;
 		}
 		// A camp's losses as one figure, in the battle's own terms: men on land and under ground attack, ships sunk at sea and
 		// in attacks on shipping, air strength in the air.
@@ -198,7 +209,7 @@ public static class CWikiBattlePage
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
-			: new CWikiInfoRow { Left = Plain(Losses(list, 1)), Right = Plain(Losses(list, 2)) });
+			: new CWikiInfoRow { Left = Losses(list, 1), Right = Losses(list, 2) });
 		// The campaign's battles about this one, as an encyclopedia's campaign box: this one bold, the list behind a link.
 		if (campaign is not null)
 		{

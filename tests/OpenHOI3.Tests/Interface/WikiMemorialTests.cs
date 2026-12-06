@@ -229,11 +229,61 @@ public class WikiMemorialTests
 	{
 		CWikiPage page = Page(Game(), EWikiKind.Shipwrecks, "1939-09");
 		Assert.Equal("List of shipwrecks in September 1939", page.Title);
-		Assert.StartsWith("The list of shipwrecks in September 1939 includes the two warships sunk or otherwise lost", Says(page.Lead));
+		Assert.StartsWith("The list of shipwrecks in September 1939 includes the two warships sunk in the playthrough", Says(page.Lead));
+		// The month at a glance names its first and last.
+		Assert.StartsWith("ORP Burza\n", Says(page.Infobox.Single(row => row.Label == "First sunk").Value!));
+		Assert.StartsWith("ORP Wicher\n", Says(page.Infobox.Single(row => row.Label == "Last sunk").Value!));
+		Assert.Equal("2", Says(page.Infobox.Single(row => row.Label == "Poland").Value!));
 		CWikiTable day = page.Sections.Single().Blocks[0].Table!;
 		// The division aboard told once, on the last of the fleet's ships.
 		Assert.Equal("The ship of the Unit 21 (Transport Ship) was sunk in the Battle of the Baltic Sea by Z 1.", Column(day, 2)[0]);
 		Assert.Equal("The ship of the Unit 21 (Transport Ship) was sunk in the Battle of the Baltic Sea by Z 1. The Unit 13, aboard, was lost with it.", Column(day, 2)[1]);
+	}
+
+	[Fact]
+	public void A_battles_losses_name_the_few_ships_sunk_in_it()
+	{
+		CGameState state = Game();
+		CWikiPage page = Page(state, EWikiKind.Battle, "3");
+		int band = page.Infobox.FindIndex(row => row.Label == "Casualties and losses");
+		Assert.Equal("two ships\nORP Burza and ORP Wicher", Says(page.Infobox[band + 1].Right!));
+		Assert.Equal(new[] { "210", "211" }, page.Infobox[band + 1].Right!.Where(run => run.Link is not null).Select(run => run.Link!.Value.Id));
+	}
+
+	[Fact]
+	public void A_ship_gone_with_its_fleet_as_its_country_was_annexed_is_not_called_sunk()
+	{
+		CGameState state = Game();
+		// The second Polish fleet leaves the game with its country, its ship on the list of those gone, as the game lists it.
+		Hour(state, () =>
+		{
+			CUnit fleet = U(state, 22);
+			Gone(state, fleet, EUnitRemoval.Annexed);
+			foreach (CSubUnit ship in fleet.SubUnits)
+			{
+				CSunkShips.Add(state, Pol, ship);
+			}
+		});
+		Hour(state);
+		CWikiPage ship = Page(state, EWikiKind.Ship, "220");
+		Assert.Contains("It left service on ", Says(ship.Lead));
+		Assert.EndsWith(", lost when its country was annexed.", Says(ship.Lead).TrimEnd());
+		Assert.DoesNotContain("sunk", Says(ship.Lead));
+		Assert.StartsWith("Lost when its country was annexed\n", Says(ship.Infobox.Single(row => row.Label == "Fate").Value!));
+		// No shipwreck: the month's list and the index count the two sunk in battle alone.
+		Assert.StartsWith("The list of shipwrecks in September 1939 includes the two warships sunk", Says(Page(state, EWikiKind.Shipwrecks, "1939-09").Lead));
+		Assert.Equal("2", Says(Page(state, EWikiKind.Shipwrecks, "").Infobox.Single(row => row.Label == "Warships sunk").Value!));
+		// A sunk ship is still sunk.
+		Assert.Contains("It was sunk on ", Says(Page(state, EWikiKind.Ship, "210").Lead));
+	}
+
+	[Fact]
+	public void A_land_brigade_has_no_ships_page()
+	{
+		CGameState state = Game();
+		// Brigade 100 is the German division's: numbered as the ships are, it is no ship.
+		Assert.Null(new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Ship, "100")));
+		Assert.NotNull(new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.Ship, "200")));
 	}
 
 	[Fact]
