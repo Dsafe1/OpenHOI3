@@ -1418,7 +1418,9 @@ see Berlin (disambiguation).", State Berlin, Region East Germany, Continent Euro
 Germany, in East Germany" and "Berlin, a province of the USA, in New Hampshire"; `leader/17`, the commander Berlin,
 with the hatnote; battle 1448's map "as it began" with two arrows, 1461 (Bielsko Biala) "at its largest, 6 Sep 1939",
 8,995 Axis men against 8,863, and 1451 (Djibouti) "at its largest, 4 Sep" with three; pockets 1 to 3 captioned ("one
-division, 5,701 men as of 1 Aug 1937", Villa Bens "none of its divisions found"); `siege/1` no page; 229 warships
+division, 5,701 men as of 1 Aug 1937", Villa Bens "none of its divisions found"); `siege/1` no page once the siege's
+page went, and after the old address was made a redirect "Yangyuan pocket" (no "Redirected from" line, no siege
+there) and `talk/siege/1` "Talk:Yangyuan pocket"; `versus/country-GER-SOV` with its total row, sortable; 229 warships
 sunk in the lists of shipwrecks. On BlackICE's 1952 save (`player=USA`): the two Berlins "..., in East Germany" and
 "..., in New Hampshire", where both read "a province of the USA"; `province/1861` "History (1936 – 1952)" with the
 capital story "Berlin, the capital of Germany, has changed hands four times ..." above the owners' table and 877 units;

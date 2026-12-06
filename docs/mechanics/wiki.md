@@ -51,7 +51,9 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   the frame through the sprite's effect (`buttonstate.fx`: a tenth added under the mouse, a tenth taken held down), the
   W lightened and darkened by the same tenth. Where the strip cannot be read the button is the old olive square, 44 by
   44, with an amber edge. BlackICE's `alerts.gfx` names the base game's strip. Until then the engine's button was that
-  square at all times. The
+  square at all times. The face is made once a session, each pixel's frames ordered by an insertion sort in buffers
+  made once (by lightness, the earlier frame first among equals), and `CTopBar` lets go of the decoded strip and the
+  face's image. The
   button's tooltip, the engine's own or a mod's declared one alike, tells of the Alt and a click below
   (`WIKI_TOPBAR_TOOLTIP`): "The Wiki: the chronicle of this playthrough. Alt+click a unit, a province, a battle, a
   commander, a flag or a message to open its page." The window is hidden as well by its title bar's cross and by closing
@@ -233,6 +235,13 @@ by `Enum.TryParse`, which takes a number, a signed one and names apart by commas
 Panzer-Division" opened the list of countries, and `OpenHOI3.Wiki.Open("12")` and a mod's `[[12]]` the same (found in
 review, 2026-12-02). `12`, `5`, `+5`, `main,pages` and `12/3` name no page and are searched for; `main`, `MAIN`,
 `wiki://countries` and `unit/7` name theirs (`WikiTests`). A redirect's kind is read the same way.
+
+**A kind made no more is still read** (6 December 2026): `CWikiAddress.FormerKinds` names each and the kind it went
+to - `siege` to the pocket - and its address parses as a redirect to that page, never written: `wiki://siege/12` is
+`wiki://redirect/pocket-12/siege/12` (`CWikiAddress.IsFormerPage` tells such a redirect), and the page reached says
+"(Redirected from Siege of X)" with the title the old page had where it can still be worked out, nothing otherwise;
+`wiki://talk/siege/12` is the pocket's talk (`CWikiNotes.Subject` follows the redirect). So a tab kept in a save, a
+link in the player's article or a note written with a released build still reaches its page.
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
@@ -552,9 +561,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   script's effect names the event or the decision** (6 December 2026, `CWikiWarPage.ScriptOf`) where the record tells
   which it was: "Ended by the event X", "Chinese surrender; ended by the event X", "the decision Y" for a decision's
   `end_war` (of which "an event" had been untrue) - in the result, the aftermath ("brought to an end by the event X"),
-  the timeline ("Italy left the war by the event X") and the course's end. The candidates are the events fired or
-  answered (`event`, `event_answer`) and the decisions taken in the very hour of the leaving whose effects - an
-  event's immediate and its options', at any depth - hold `end_war` or `leave_faction`: first those of the leaving
+  the timeline ("Italy left the war by the event X") and the course's end. The candidates are the events and the
+  decisions whose effects that ran in the very hour of the leaving hold `end_war` or `leave_faction`, at any depth: a
+  decision taken then; an event's immediate effects in the hour it fired (`event`) and the option chosen in the hour it
+  was answered (`event_answer`); and, where the record holds no answer to an event fired that hour, the event only if
+  every one of its options holds them - an option not chosen never names an event (a fix of the same day: at first any
+  option of an event fired or answered in the hour counted, so a third country's event that ended the war and an
+  unrelated event of the leaver's with such an option would have named the wrong one): first those of the leaving
   country or its other party; where the leaving names no other party (a faction left: `leave_faction` settles with
   none) and none of theirs did, any country's that holds `leave_faction`. Exactly one is named; else none, and the old
   words stand ("Ended by an event"). Keys `WIKI_WAR_RESULT_BY`, `WIKI_WAR_RESULT_SURRENDER_BY`,
@@ -1446,8 +1459,14 @@ not the hints: a rule does not change between two days. A card draws no marker. 
       written beside the plus, a line a kind. **What opens by default** (`CWikiTreeLayout.OpenByDefault`): the top, then
       each whole level of headquarters while the boxes shown stay within 40 (many units under one counting as their one
       box), then the stacked boxes top down while they still fit. The window keeps what a reader opened or shut in the
-      tab's `Expanded` set (`<address>#tree/<key>`, a unit's id, `-id-1` for its stacked units), as folds are kept,
-      and lays the tree out again only when that changes. A name too long for two lines is cut with "…" and numbered
+      tab's `Expanded` set, as folds are kept - `<address>#tree/+<key>` opened, `<address>#tree/-<key>` shut, a key a
+      unit's id or `-id-1` for its stacked units - **as chosen, not as a flip against the default**
+      (`CWikiTreeLayout.Lay(chart, width, chosen)`, a box's state the reader's where there is one, else the default's;
+      `CWikiShape.Opens` tells whether a toggle opens): the default is worked out from the army as it is, and a
+      division raised or disbanded can move a level across the budget, and a flip kept, as the tree's first form
+      kept it that day, would then turn every box flipped on that level the other way. The window works the chosen set out again
+      only on a click or when another tab or page is drawn - not each frame, as it first did - and lays the tree out
+      again only when that changes. A name too long for two lines is cut with "…" and numbered
       `[n]` beside its box, and the numbered list of the names whole, linked, follows the chart (15, then "Show all"),
       numbered top down through the whole tree, open or not. The tree is laid out at its own width; wider than the
       page, it is drawn in a strip that scrolls across (the wheel still scrolls the page; Shift and the wheel, or the
@@ -1706,9 +1725,12 @@ nothing was added to it. Each a section of its own, called with one line from it
   D, in the BATTLE." where a battle there ended in that hour; `_HELD` "..., as long as the pocket."; `_NOW` "... has
   lasted N so far."). The page had held nothing the pocket's did not, bar how long the place held out and how it fell:
   the units lost there, its battles and its days were the pocket's already. The base game to 1940 holds one siege (La
-  Coruña, 69 days); BlackICE to 1945 three (Petrozadovsk 36, Gaza 33, Madrid 30). An old `wiki://siege/<n>` - a tab
-  kept in an enhanced save, a link or a Talk page in the player's notes - no longer opens (a tab is skipped, as any
-  unknown address is).
+  Coruña, 69 days); BlackICE to 1945 three (Petrozadovsk 36, Gaza 33, Madrid 30). **An old `wiki://siege/<n>`** - a
+  tab kept in an enhanced save, a link in the player's article - is still read: it parses as a redirect to the pocket,
+  `wiki://redirect/pocket-N/siege/N`, and is never written (section 3, *A kind made no more*); the pocket's page then
+  says "(Redirected from Siege of X)" where the record holds a siege for that pocket, nothing otherwise.
+  `wiki://talk/siege/N` is the pocket's talk page, and a Talk note kept under the siege's address is moved to the
+  pocket's as a save is read (section 8).
 - **Lists** (`CWikiPlaceLists`, at `wiki://list/<key>` beside the registry's, and on its index): the most fought-over
   places (`most-fought-over`: provinces by land battles, with how often each changed hands - the bombing raids that put
   Leer and Köln first in BlackICE's count of every battle left out), capitals that never fell (`capitals-never-fell`:
@@ -1862,7 +1884,9 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   its own over the battle, a country's its army's men on land and under air attack (`CWikiBout.MenLost`, as its
   *Enemies* table). Shown only where both are men: two army commanders, two army units, any two countries. A battle
   still fought has "–" and is left out of the total. The column sorts by the two's sum; the totals are of the exact
-  figures, rounded once; the hint says all of this. `wiki://versus/country-GER-SOV` on BlackICE's 1952 save totals
+  figures, rounded once; the hint says all of this. The total row carries keys of its own (the first row's, as a
+  unit's page's total does) and is drawn last however the table is sorted: without them the table had a row more than
+  keys and, for its first hours, did not sort at all, in the window or through the `table` command's `sort=`. `wiki://versus/country-GER-SOV` on BlackICE's 1952 save totals
   48,093,367–96,692,015, Germany's *Enemies* row for the Soviet Union (the Soviet camp being the Soviet Union alone).
 - **The record book's pages** (`CWikiRecordsPage`): `wiki://records`, the index - the years, the playthrough's
   leaderboards (commanders by battles won; army units by battles won and by enemy men lost; the longest runs of
@@ -2793,7 +2817,8 @@ developer's switch of its own, `--wikitry=`, steps apart by ';' played one each 
 address box and presses Enter, `tabtip` holds the shown tab's hover card open, `size:0` to `2`, `contents:N` scrolls to
 the Nth heading, `home`, `end`, `scroll:Y`, `open:N` flips the Nth part that opens, `perf` writes how long the page
 took to draw over the next 60 frames, `save:html` and `save:png` save the page as the menu's *Share* does (below), `savemenu` (or `menu`) opens the bar's menu,
-`mapmode:factions` shows the maps in that mode (a mode not offered does nothing), `mapstep:2` and `mapstep:play` step the page's first map slider or
+`mapmode:factions` shows the maps in that mode (`roles` and `political`, offered until 6 December 2026, are read as
+the mixed; another name does nothing), `mapstep:2` and `mapstep:play` step the page's first map slider or
 switch (section 5a), `wait:10` holds the next step ten seconds of real time, `hint:N` shows the Nth "[?]" drawn as if
 hovered, `hint:pin:N` clicks it, `hint:all` flips "Show explanations". With
 `--screen=wiki:ADDRESS` and `--screenshot=`, a picture of each. What the
@@ -3113,8 +3138,10 @@ does not.
 **The modes** (`CWikiMapColouring`, the one place both renderers take a province's colour and a line from).
 **Two are offered, mixed and factions** (`CWikiMapColouring.Offered`, 6 December 2026), the mixed first and the
 window's until the reader chooses: the roles' and the political modes left the switch, the notes' `{{map|...|mode}}`
-template (section 8.1), `--wikitry=mapmode:` (an unoffered name does nothing) and the SaveCheck tool's `maps=`; their
-buttons' keys `WIKI_MAP_MODE_ROLES(_TIP)` and `WIKI_MAP_MODE_POLITICAL(_TIP)` are gone.
+template (section 8.1), `--wikitry=mapmode:` and the SaveCheck tool's `maps=`; their buttons' keys
+`WIKI_MAP_MODE_ROLES(_TIP)` and `WIKI_MAP_MODE_POLITICAL(_TIP)` are gone. The template and `mapmode:` read the two old
+names as the mixed (`CWikiMapColouring.Named`), so a note written before still draws; `maps=` takes the offered names
+alone.
 `EWikiMapMode` is `Mixed, Factions, Political`; the political is a country's own map's alone, which names it and has no
 switch. The roles' value is gone: a colouring with no mode (`CWikiMapColouring.Of(..., mode: null)`) colours by the
 shades alone - what a frame of roles alone and the painter's overloads with no mode paint, and what the tools count
@@ -4297,7 +4324,8 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   them: About the Wiki's how-to first, the lists' new lead and the main page's foot line; a province's hatnote, State,
   Region, Continent, picture and History, and the disambiguation page's two Berlins; battles 1448, 1451, 1461, 96377 and
   177745 (the engagement shown, the arrows, the caption, the lead's campaign), pockets 1-3, 30, 34 and 93 (the
-  captions, the siege's sentence, the longest-siege story), `wiki://siege/1` no page; ship 81716 and the lists of
+  captions, the siege's sentence, the longest-siege story), `wiki://siege/1` leading to the Yangyuan pocket and
+  `wiki://talk/siege/1` to its talk; ship 81716 and the lists of
   shipwrecks, battle 64813's losses; commander 6547's career, unit 240901's brigades and lands, the versus pages
   `country-GER-SOV`, `leader-6547-13416`, `unit-240901-63330` and battle 152399's *See also*; `wiki://oob/USA` and
   `GER` as trees, `wiki://country/SPR`'s losses and replacements; wars 1, 5 and 11, campaigns 1, 3351 and 37248, the
@@ -4313,7 +4341,10 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   war (`WikiTests`), a war ended by an event's `end_war` (`WikiPactsTests`), a war's most valuable cities
   (`WikiWarTests`), the brigade list, the battle lands, the versus casualties and the *See also*s; after them
   `WikiBattleMapTests.A_road_read_once_for_a_scene_places_a_unit_as_walking_it_does`, `WikiCampaignLabelTests`' `Peak`
-  and `Infobox`, and `WikiWindowKeeperTests`. **A battle's map, read once a road** (section 5a; BlackICE's 1952 save,
+  and `Infobox`, `WikiWindowKeeperTests`, and with the review's fixes (647 under `--filter "Wiki|SaveNotes"`) the versus
+  total's keys (`WikiVersusLinksTests`), the siege's redirect and talk (`WikiLineageTests`), a siege's note moved and
+  merged (`SaveNotesTests`), the old map modes' names (`WikiTemplatesTests`), a tree's chosen state (`WikiTreeLayoutTests`,
+  `WikiOobTests`) and a war's end by the chosen option (`WikiPactsTests`). **A battle's map, read once a road** (section 5a; BlackICE's 1952 save,
   the release build, the largest land battles by units fought over all engagements): battle 111221 (1,000 engagements,
   36,698 unit-engagements) its scene 189 ms before and 6 ms after, its page made warm 488 ms and 306; 111222 (527,
   31,687) 165 and 5, its page 344 and 200; 144924 (945, 14,278) 84 and 4, 251 and 195; 108579 (134, 18,677) 54 and 6,
@@ -4337,7 +4368,9 @@ Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's
 
 **In a game whose rule to collect statistics is off** there is no Wiki to write them in (section 1), but they are never
 dropped: `CSaveNotes` writes them in any enhanced game that has them, so a save keeps them untouched until the rule is
-on again (`PlaythroughRuleTests`).
+on again (`PlaythroughRuleTests`). A Talk note kept under a page made no more - a siege's, gone on 6 December 2026 - is
+moved to the page its address now leads to as the save is read, merged after that page's own notes where it has any
+(`savegame.md`, section 27; section 3, *A kind made no more*).
 
 - **Talk.** Over every page of the Wiki's two tabs, as an encyclopedia's: "Article", the page, and "Talk", the player's
   notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small
@@ -4484,8 +4517,10 @@ old revision (below), as of the day the revision was saved.
   offered, section 5a; until 6 December 2026 `roles` and `political` too), and a caption, `|caption=The fronts at the turn of the year`: the page's map - its infobox's, else the
   first strip or slider of its body (a slider's last moment) - framed and captioned as the page frames it, the
   caption given under it. With no mode the reader's choice of the window's. A mode is one of the names offered, case
-  aside: a number or a list of them is none, and another name is "There is no map mode of this name: mixed or
-  factions." (`WIKI_TEXT_MAP_MODES`, where `WIKI_TEXT_MAP_MODE` named four). An empty `|caption=`, as the bar's menu writes it, is none.
+  aside: a number or a list of them is none. The two a reader was offered before, `roles` and `political`, are read
+  as the mixed (`CWikiMapColouring.Named`), so a note written with them still draws its map; another name is "There
+  is no map mode of this name: mixed or factions." (`WIKI_TEXT_MAP_MODES`, where `WIKI_TEXT_MAP_MODE` named four),
+  naming only the two. An empty `|caption=`, as the bar's menu writes it, is none.
 - **Chart** - `{{chart|wiki://country/GER}}` the page's first chart, `{{chart|wiki://country/GER|2}}` its second (its
   sections in order, then its statistics and trivia, the folds' charts where they stand), `{{chart|wiki://country/GER|Losses by cause}}`
   the first under that heading; `|caption=` stands under it in the stead of the page's own note, which an empty one
