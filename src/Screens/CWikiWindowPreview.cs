@@ -115,7 +115,7 @@ public sealed partial class CWikiWindow
 		{
 			Widgets.Image(flag, new Vec2(69, 48) * Em);
 		}
-		else if (page.Picture is { } picture && _texture(picture) is { } texture)
+		else if (((page.Picture is { } picture ? _texture(picture) : null) ?? (page.PictureOr is { } other ? _texture(other) : null)) is { } texture)
 		{
 			Vector2 size = texture.GetSize();
 			Vec2 uv0 = page.PictureSymbol ? new Vec2(CCounterIcons.Left, CCounterIcons.Top) : Vec2.Zero;

@@ -448,7 +448,7 @@ internal static class CWikiCheck
 	{
 		var text = new StringBuilder();
 		text.AppendLine($"{page.Kind}\n# {page.Title}\n{Runs(page.From)}");
-		text.AppendLine($"[infobox: {page.InfoboxTitle}{(page.Picture is null ? "" : " / picture " + page.Picture + (page.PictureSymbol ? " (symbol)" : ""))}{(page.InfoboxFlag is null ? "" : " / flag " + page.InfoboxFlag)}]");
+		text.AppendLine($"[infobox: {page.InfoboxTitle}{(page.Picture is null ? "" : " / picture " + page.Picture + (page.PictureSymbol ? " (symbol)" : ""))}{(page.PictureOr is null ? "" : " / else " + page.PictureOr)}{(page.InfoboxFlag is null ? "" : " / flag " + page.InfoboxFlag)}]");
 		foreach (CWikiInfoRow row in page.Infobox)
 		{
 			text.AppendLine(row.Band ? $"  -- {row.Label} --" : row.Left is not null ? $"  {Runs(row.Left).Replace("\n", ", ")} | {Runs(row.Right!).Replace("\n", ", ")}"

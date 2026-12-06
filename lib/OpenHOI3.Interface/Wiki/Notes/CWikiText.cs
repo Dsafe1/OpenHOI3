@@ -56,6 +56,7 @@ public sealed class CWikiText
 			InfoboxTitle = box?.InfoboxTitle ?? "",
 			InfoboxFlag = box?.InfoboxFlag,
 			Picture = box?.Picture,
+			PictureOr = box?.PictureOr,
 			PictureSymbol = box?.PictureSymbol ?? false,
 			MapProvince = box?.MapProvince ?? 0,
 		};
