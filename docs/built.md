@@ -424,6 +424,10 @@ history: `git show 257ed568:CLAUDE.md`.
 - The lobby's button that opens the folder of saves, 2026-12-06: a mod's window `openhoi_lobby_save_folder`, a
   built-in button beside the Saved Games tab and shown only with it, opening the player's own folder of saves in the
   system's file browser - `frontend.md`, section 3
+- An export's libraries built optimised, 2026-12-06: the simulation, the readers, the interface's text and the Lua's
+  classes were debug code in every export until then, Godot's `ExportRelease` being no configuration the plain .NET
+  SDK optimises for - an export's base game 98 to 108 days a minute at the top speed before, 172 after, the
+  original's 118 - `docs/performance.md`, section 2
 
 ## The diary
 

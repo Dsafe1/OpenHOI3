@@ -214,6 +214,30 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   processor's time is spread - the routes found 16%, the sealift 15%, an area's scores 9%, the sea targets 10%, the
   hold list 7%, the land attack 7% - and no function holds more than 6% of it itself. So there is no cheap gain
   left in them as there was in the rebuilds; each would be a change to that part's own working.
+- **Every export ran its libraries as debug code until 2026-12-06** - found on re-running the comparison with the
+  original of 2026-11-19, after a tester's word that the game "feels slower even at the start date". Godot exports in
+  a configuration of its own name, `ExportRelease`. `Godot.NET.Sdk` optimises the client's project for it; the plain
+  .NET SDK, which knows `Release` alone, built `OpenHOI3.Sim`, `Content`, `Interface` and `Lua` beside it with no
+  optimisation - in every export, the released 0.1.2 among them, read from each assembly's own `DebuggableAttribute`.
+  `Directory.Build.targets` optimises them for that configuration now. Measured that day on the user's machine - 32
+  logical processors - from the save of 1 January 1936 as Germany, the base game, 200 seconds at the top speed, one
+  program at a time, this engine's by `--perf=200`:
+
+  | | days a minute | |
+  | --- | --- | --- |
+  | the original | 118 and 118 | 9,446 and 9,491 hours; by the minute 104 to 129; about two and a half processors busy, its window behind others |
+  | an export as they were | 98 and 108 | 7,797 and 8,678 hours; 130 and 131 frames a second |
+  | an export with its libraries optimised | 172 and 172 | 13,776 and 13,752 hours; 135 and 133 frames a second |
+  | the editor's Godot, `-p:OpenHOI3Fast=true` | 144 and 163 | 10,336 and 11,751 hours in three minutes; the first run beside two other programs' work |
+
+  And BlackICE's working copy, a new game as Germany from one seed, 200 seconds: **an export as they were 41 days a
+  minute, optimised 63**. The original was not run under BlackICE that day. So an export was the slower of the two engines in the base game, by a tenth to a sixth, and is the faster
+  by about a half; **and the "100 days a minute against the original's 106" of 2026-11-19 was an export's, where the
+  138 of the same day was the fast build's** - the gap between those two was this, and was not looked at.
+  *Not the same in the runs*: an export carries .NET 8 and the editor's Godot runs the machine's .NET 9; an export's
+  window was 1920 by 1080 and the editor's 1760 by 990; the original's camera stood over open sea, where a save
+  loaded without a hand on the mouse leaves it, and this engine's over Germany. The original's frames were not
+  counted.
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part

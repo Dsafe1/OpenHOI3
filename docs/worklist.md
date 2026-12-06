@@ -2301,6 +2301,18 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A game reported slower than the original on another machine, 6 December 2026** - a tester's, with BlackICE, "even
+  at the start date", where on the user's own machine this engine is slightly the faster of the two. **A cause
+  found the same day, and not yet confirmed on that tester's machine: every export had its libraries built without
+  optimisation**, the simulation at about two thirds of its speed - in the base game 98 and 108 days a minute at the
+  top speed against the original's 118, and 172 once optimised; under BlackICE 41 against 63
+  (`docs/performance.md`, section 2; the fix is a rule in `Directory.Build.targets`). **Next: a new export to the
+  tester, and the tester's word.** If it is still slow there, nothing in `openhoi3.log` says what that machine is
+  or how fast the game ran on it: the mod's Engine Profiler page (`modwindows.md`, section 6.5) and `--perf=` are
+  what there is to ask for. What would matter of the machine: the graphics adapter and what draws (an integrated
+  one, or a fall back from `forward_plus`), and the processors' count - the unit AI, the trading and the weather
+  run side by side, as the original's unit AI does. **Not measured: the original under BlackICE**, which is the
+  pair the tester set side by side.
 - **Chinese text, what is left after 5 December 2026** (`interface.md`, section 6, *Text of another character set*;
   `localisation.md`, section 4; `savegame.md`, section 28; the project's issue 8). **The game holds bytes and the
   drawing reads characters**, at the user's word that day, after two ways that carried characters into the game's
