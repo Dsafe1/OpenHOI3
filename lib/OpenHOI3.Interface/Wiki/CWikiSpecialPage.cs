@@ -9,7 +9,7 @@ namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
 /// The Wiki's page about itself, <c>wiki://special</c>, as an encyclopedia's Special:Version (<c>docs/mechanics/wiki.md</c>,
-/// section 4, <i>About the Wiki</i>): the software it runs on as the engine knows it (<see cref="CWikiEngineFacts"/>), the
+/// section 4, <i>About the Wiki</i>): how to use it, the software it runs on as the engine knows it (<see cref="CWikiEngineFacts"/>), the
 /// mods laid over the install as their <c>.mod</c> files give them, the URL commands, and its credits. Every word a key a mod may give.
 /// A section is a method of its own, called in its place from <see cref="Build"/>: one more is one more call there.
 /// </summary>
@@ -30,11 +30,35 @@ public static class CWikiSpecialPage
 		{
 			Kind = w.Text("WIKI_KIND_SPECIAL", "Special page"),
 		};
+		AddHowTo(r, page);
 		AddVersion(r, page, facts);
 		AddMods(r, page, mods);
 		AddUrlCommands(r, page);
 		AddCredits(r, page);
 		return page;
+	}
+
+	/// <summary>
+	/// How to use the Wiki, first: an item each for the Alt and a click into it from the game, its tabs, its window and the
+	/// player's own notes - each its name in bold and a sentence or two, as the window and the game take them.
+	/// </summary>
+	private static void AddHowTo(CWikiRecord r, CWikiPage page)
+	{
+		CWikiWords w = r.Words;
+		var section = new CWikiSection(w.Text("WIKI_SPECIAL_HOWTO", "How to use the Wiki"));
+		var list = new CWikiList();
+		void Item(string labelKey, string label, string key, string english) =>
+			list.Items.Add(new List<CWikiRun> { new(w.Text(labelKey, label), Bold: true), new(" " + w.Text(key, english)) });
+		Item("WIKI_SPECIAL_HOWTO_ALT_LABEL", "Alt+Click.", "WIKI_SPECIAL_HOWTO_ALT",
+			"Hold Alt and click something in the game to open its page here: a unit, a province, a battle, a commander, a flag, a row of the outliner or a message. The click does nothing else in the game.");
+		Item("WIKI_SPECIAL_HOWTO_TABS_LABEL", "Tabs.", "WIKI_SPECIAL_HOWTO_TABS",
+			"Ctrl+Click a link, or click it with the middle button, to open it in a new tab; hold Shift as well to go to it at once. Ctrl+T opens a new tab and Ctrl+W closes one. Your tabs are saved with the game and open again when it is loaded.");
+		Item("WIKI_SPECIAL_HOWTO_WINDOW_LABEL", "The window.", "WIKI_SPECIAL_HOWTO_WINDOW",
+			"Drag its edges or corners to resize it, and its title bar to move it; it opens again where you left it. Ctrl+F finds words on the page.");
+		Item("WIKI_SPECIAL_HOWTO_NOTES_LABEL", "Your notes.", "WIKI_SPECIAL_HOWTO_NOTES",
+			"New article, in the menu at the right of the address bar, starts a page of your own. The Talk tab at the top of a page holds your notes on it. Both are kept in the save.");
+		section.Blocks.Add(new CWikiBlock { List = list });
+		page.Sections.Add(section);
 	}
 
 	/// <summary>
