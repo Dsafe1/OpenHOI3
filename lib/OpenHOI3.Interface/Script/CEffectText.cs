@@ -46,7 +46,7 @@ public static class CEffectText
 		{
 			CEffect child = children[i];
 			string label = CEffectLines.Label(words, child, scope);
-			if (i + 1 < children.Count && SameKeyword(child, children[i + 1]) && label.Length > 0)
+			if (i + 1 < children.Count && SameKeyword(child, children[i + 1]) && label.Length > 0 && SameCountry(words, child, children[i + 1], scope))
 			{
 				gathered += label + "§W,§Y ";
 				continue;
@@ -273,6 +273,15 @@ public static class CEffectText
 	{
 		return one.Kind == other.Kind && (one.Kind == EEffectKind.UnitType || one.Keyword == other.Keyword);
 	}
+
+	/// <summary>
+	/// Whether two cores folded onto one line are one country's, where the Wiki's words name it ("Germany gains cores on
+	/// ...") - so that <c>add_core = GER add_core = ITA</c> in a province gives each its own line. The original's words name
+	/// no country and fold any run of one keyword.
+	/// </summary>
+	private static bool SameCountry(CScriptWords words, CEffect one, CEffect other, CEventScope scope) =>
+		words.Prose is null || one.Kind != EEffectKind.Keyword || one.Keyword is not ("add_core" or "remove_core")
+		|| CEffectLines.Core(words, one, scope).Country == CEffectLines.Core(words, other, scope).Country;
 
 	private static string Indents(int depth)
 	{
