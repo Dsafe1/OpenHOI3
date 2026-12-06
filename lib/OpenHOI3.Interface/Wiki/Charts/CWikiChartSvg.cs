@@ -5,20 +5,22 @@ using System.Text;
 namespace OpenHOI3.Interface.Wiki.Charts;
 
 /// <summary>
-/// A laid-out chart written as SVG for the saved page (<c>wiki.md</c>, section 5b), in the page's colours on white: each
-/// shape as an element, its tip as the element's title, which a browser shows on hover. A link is not followed: the saved
-/// page is one page, and its other links are words too.
+/// A laid-out chart written as SVG for the saved page (<c>wiki.md</c>, section 5b), in the page's colours
+/// (<see cref="CWikiHtmlColours"/>) - the light encyclopedia's on white where none are given: each shape as an element,
+/// its tip as the element's title, which a browser shows on hover. A link is not followed: the saved page is one page,
+/// and its other links are words too.
 /// </summary>
 public static class CWikiChartSvg
 {
 	/// <summary>The sides' colours on white: the window's red, blue, green and amber, darker.</summary>
-	public static readonly string[] Sides = { "#d33a2c", "#3366cc", "#2f9e44", "#d99b0b" };
+	public static readonly string[] Sides = CWikiHtmlColours.SidesOnLight;
 
 	/// <summary>A calendar's steps on white, from nothing to most: grey, then blues.</summary>
-	public static readonly string[] Levels = { "#eaecf0", "#c5d3ee", "#8aa6dc", "#4a6fbf", "#203f8a" };
+	public static readonly string[] Levels = CWikiHtmlColours.LevelsOnLight;
 
-	public static string Write(CWikiChartDrawing d, string label)
+	public static string Write(CWikiChartDrawing d, string label, CWikiHtmlColours? colours = null)
 	{
+		CWikiHtmlColours k = colours ?? CWikiHtmlColours.Encyclopedia;
 		var c = CultureInfo.InvariantCulture;
 		var svg = new StringBuilder();
 		svg.Append(string.Create(c, $"<svg class=\"chart\" viewBox=\"0 0 {d.Width:0.#} {d.Height:0.#}\" role=\"img\" aria-label=\"{CWikiHtml.Escape(label)}\">\n"));
@@ -28,27 +30,28 @@ public static class CWikiChartSvg
 			switch (s.Kind)
 			{
 				case EWikiShapeKind.Line:
-					svg.Append("<polyline fill=\"none\" stroke-linejoin=\"round\" stroke=\"").Append(Colour(s)).Append('"')
+					svg.Append("<polyline fill=\"none\" stroke-linejoin=\"round\" stroke=\"").Append(Colour(s, k)).Append('"')
 						.Append(string.Create(c, $" stroke-width=\"{s.Stroke:0.##}\""))
-						.Append(Opacity(s, "stroke-opacity"))
+						.Append(Opacity(s, k, "stroke-opacity"))
 						.Append(s.Dashed ? " stroke-dasharray=\"3 3\"" : "")
 						.Append(" points=\"").Append(Points(s.Points)).Append("\">").Append(title).Append("</polyline>\n");
 					break;
 				case EWikiShapeKind.Polygon:
 				case EWikiShapeKind.Hit:
-					svg.Append("<polygon fill=\"").Append(s.Kind == EWikiShapeKind.Hit ? "transparent" : Colour(s)).Append('"')
-						.Append(s.Kind == EWikiShapeKind.Hit ? "" : Opacity(s, "fill-opacity"))
+					svg.Append("<polygon fill=\"").Append(s.Kind == EWikiShapeKind.Hit ? "transparent" : Colour(s, k)).Append('"')
+						.Append(s.Kind == EWikiShapeKind.Hit ? "" : Opacity(s, k, "fill-opacity"))
 						.Append(" points=\"").Append(Points(s.Points)).Append("\">").Append(title).Append("</polygon>\n");
 					break;
 				case EWikiShapeKind.Rect:
 					svg.Append(string.Create(c, $"<rect x=\"{s.Points[0]:0.##}\" y=\"{s.Points[1]:0.##}\" width=\"{s.Points[2]:0.##}\" height=\"{s.Points[3]:0.##}\" fill=\""))
-						.Append(Colour(s)).Append('"').Append(Opacity(s, "fill-opacity")).Append('>').Append(title).Append("</rect>\n");
+						.Append(Colour(s, k)).Append('"').Append(Opacity(s, k, "fill-opacity")).Append('>').Append(title).Append("</rect>\n");
 					break;
 				case EWikiShapeKind.Text:
 					string anchor = s.Anchor switch { EWikiAnchor.Middle => " text-anchor=\"middle\"", EWikiAnchor.End => " text-anchor=\"end\"", _ => "" };
 					string @class = s.Ink switch { EWikiInk.Axis => "axis", EWikiInk.Ink => "unit", EWikiInk.Rgb => "name", _ => "label" };
 					svg.Append(string.Create(c, $"<text class=\"{@class}\" x=\"{s.Points[0]:0.#}\" y=\"{s.Points[1]:0.#}\"")).Append(anchor)
-						.Append(s.Ink is EWikiInk.Side or EWikiInk.Rgb or EWikiInk.Link ? " fill=\"" + Colour(s) + "\"" : "")
+						// The axis's words and the unit coloured by the style; every other its ink's, so that it reads on a dark page.
+						.Append(s.Ink is EWikiInk.Axis or EWikiInk.Ink ? "" : " fill=\"" + Colour(s, k) + "\"")
 						.Append(s.Bold ? " font-weight=\"bold\"" : "")
 						.Append('>').Append(CWikiHtml.Escape(s.Text ?? "")).Append(title).Append("</text>\n");
 					break;
@@ -58,28 +61,28 @@ public static class CWikiChartSvg
 		return svg.ToString();
 	}
 
-	/// <summary>A shape's colour on the saved page's white.</summary>
-	public static string Colour(CWikiShape s) => s.Ink switch
+	/// <summary>A shape's colour on the saved page, in its colours.</summary>
+	public static string Colour(CWikiShape s, CWikiHtmlColours k) => s.Ink switch
 	{
-		EWikiInk.Grid => "#e2e4e8",
-		EWikiInk.Base => "#54595d",
-		EWikiInk.Axis => "#72777d",
-		EWikiInk.Ink => "#202122",
-		EWikiInk.Side => Sides[Math.Abs(s.Colour) % Sides.Length],
+		EWikiInk.Grid => k.Grid,
+		EWikiInk.Base => k.Base,
+		EWikiInk.Axis => k.Quiet,
+		EWikiInk.Ink => k.Text,
+		EWikiInk.Side => k.Sides[Math.Abs(s.Colour) % k.Sides.Length],
 		EWikiInk.Rgb => "#" + (s.Colour & 0xFFFFFF).ToString("x6", CultureInfo.InvariantCulture),
-		EWikiInk.Shade => "#a2a9b1",
-		EWikiInk.Level => Levels[Math.Clamp(s.Colour, 0, Levels.Length - 1)],
-		EWikiInk.Heading => "#54595d",
-		EWikiInk.Link => "#3366cc",
-		EWikiInk.Ground => "#f8f9fa",
-		_ => "#202122",
+		EWikiInk.Shade => k.Shade,
+		EWikiInk.Level => k.Levels[Math.Clamp(s.Colour, 0, k.Levels.Length - 1)],
+		EWikiInk.Heading => k.Heading,
+		EWikiInk.Link => k.Link,
+		EWikiInk.Ground => k.BoxGround,
+		_ => k.Text,
 	};
 
 	/// <summary>How opaque a shape is drawn: a shade a light wash, its strength times its alpha; another its alpha.</summary>
-	public static double Opacity(CWikiShape s) => s.Ink == EWikiInk.Shade ? Math.Min(1, 0.14 * s.Alpha) : s.Alpha;
+	public static double Opacity(CWikiShape s, CWikiHtmlColours k) => s.Ink == EWikiInk.Shade ? Math.Min(1, k.ShadeStrength * s.Alpha) : s.Alpha;
 
-	private static string Opacity(CWikiShape s, string attribute) =>
-		Opacity(s) is var a && a < 1 ? string.Create(CultureInfo.InvariantCulture, $" {attribute}=\"{a:0.##}\"") : "";
+	private static string Opacity(CWikiShape s, CWikiHtmlColours k, string attribute) =>
+		Opacity(s, k) is var a && a < 1 ? string.Create(CultureInfo.InvariantCulture, $" {attribute}=\"{a:0.##}\"") : "";
 
 	private static string Points(double[] points)
 	{
