@@ -559,6 +559,11 @@ history: `git show 257ed568:CLAUDE.md`.
   only by the option it ran; and the button's face sorted in buffers made once, its images let go - `wiki.md`,
   sections 1, 3, 4, 5, 5a, 7 and 8; `savegame.md`, section 27; `gameoptions.md`, section 5; `savecheck.md`;
   `performance.md`, section 2
+- ~~The Wiki's open tabs in an enhanced save, 2026-12-06: each tab's address, title and scroll and the one in front in a
+  block `openhoi_wiki_tabs`, opened again on the save's load~~ - taken out the same day on the maintainer's word, the
+  tabs kept nowhere and lost when the game closes, as before; the About page's *How to use the Wiki* saying "Tabs are not
+  saved with the game." The window's own settings in `openhoi_settings.txt` - its look, text size, explanations and
+  place - stay - `wiki.md`, section 5; `savegame.md`, section 29
 
 ## The diary
 
