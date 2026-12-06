@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Interface.Wiki;
+using OpenHOI3.Interface.Wiki.Charts;
 using OpenHOI3.Sim;
 
 namespace OpenHOI3.Tests.Interface;
@@ -160,7 +161,7 @@ public class WikiHtmlTests
 		string article = Write(Page(out _, out _));
 		Assert.Contains("<h1><img class=\"title-flag\"", article);
 		Assert.Contains("<div class=\"from\">A country of Europe", article);
-		Assert.Contains(".categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}", article);
+		Assert.Contains(".categories{clear:both;border:1px solid var(--border);background:var(--box);padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}", article);
 	}
 
 	[Fact]
@@ -306,6 +307,92 @@ public class WikiHtmlTests
 		Assert.Equal("Berlin 1940-01-01 leader-272", CWikiHtml.FileStem("Berlin", day, new CWikiAddress(EWikiKind.Leader, "272")));
 		Assert.Equal("Main Page 1940-01-01 main", CWikiHtml.FileStem("Main Page", day, CWikiAddress.Main));
 		Assert.Equal("Search 1940-01-01 search-a_b_c_d", CWikiHtml.FileStem("Search", day, new CWikiAddress(EWikiKind.Search, "a/b c d")));
+	}
+
+	/// <summary>A dark look's colours, as the window would hand them: every figure apart, so that each is found where it belongs.</summary>
+	private static readonly CWikiHtmlColours Dark = CWikiHtmlColours.Encyclopedia with
+	{
+		Name = "dark",
+		Light = false,
+		Surround = "#35363a",
+		Page = "#101418",
+		Text = "#eaecf0",
+		Muted = "#a2a9b1",
+		Quiet = "#a2a9b0",
+		Link = "#88a3e8",
+		Heading = "#f8f9fa",
+		Border = "#54595d",
+		BoxGround = "#1b1d21",
+		Band = "#27292d",
+		TitleBand = "#27292e",
+		Front = ("#141a22", "#3e4a5a", "#1f2d40", "#eaecf1"),
+		Featured = ("#14201a", "#3e5a4c", "#1f3a2d", "#eaecf2"),
+		Grid = "rgba(255,255,255,0.12)",
+		Sides = CWikiHtmlColours.WindowSides,
+		Levels = CWikiHtmlColours.WindowLevelsOnDark,
+	};
+
+	[Fact]
+	public void A_page_is_saved_in_the_colours_it_is_given_as_the_styles_first_rule_and_the_style_reads_them()
+	{
+		var page = Page(out _, out _);
+		string light = Write(page);
+		Assert.Contains("<style>\n:root{color-scheme:light;--surround:#f6f6f6;--page:#ffffff;--text:#202122;", light);
+		Assert.Contains("--band:#e6dcc0;", light);
+
+		string dark = new CWikiHtml(Words, _ => Png(82, 52)) { Colours = Dark }.Write(page, "1 October 1939");
+		Assert.Contains("<style>\n:root{color-scheme:dark;--surround:#35363a;--page:#101418;--text:#eaecf0;--muted:#a2a9b1;--quiet:#a2a9b0;--link:#88a3e8;", dark);
+		Assert.Contains("--heading:#f8f9fa;--border:#54595d;", dark);
+		Assert.Contains("--box:#1b1d21;--band:#27292d;--title-band:#27292e;", dark);
+		Assert.Contains("--front:#141a22;--front-edge:#3e4a5a;--front-band:#1f2d40;--front-ink:#eaecf1;--featured:#14201a;--featured-edge:#3e5a4c;--featured-band:#1f3a2d;--featured-ink:#eaecf2;", dark);
+		Assert.Contains("--grid:rgba(255,255,255,0.12);", dark);
+		// The rest of the style names no colour of its own: every one is the look's.
+		int style = dark.IndexOf("}\n", dark.IndexOf(":root{", StringComparison.Ordinal), StringComparison.Ordinal);
+		string rest = dark[style..dark.IndexOf("</style>", StringComparison.Ordinal)];
+		Assert.DoesNotMatch("#[0-9a-fA-F]{3,6}[;}) ]", rest);
+		Assert.Contains("body{margin:0;background:var(--surround);color:var(--text);", dark);
+		Assert.Contains(".infobox .infobox-title{font-size:125%;font-weight:bold;text-align:center;padding:.2em;color:var(--heading);background:var(--title-band)}", dark);
+	}
+
+	[Fact]
+	public void A_front_pages_featured_box_is_marked_for_its_colours()
+	{
+		var main = new CWikiPage(CWikiAddress.Main, "Welcome") { SplitAt = 1 };
+		main.Sections.Add(new CWikiSection("In the news"));
+		main.Sections.Add(new CWikiSection("Did you know") { Featured = true });
+		string html = new CWikiHtml(Words, _ => null) { Colours = Dark }.Write(main, "1 October 1939");
+		Assert.Contains("<div class=\"box\"><h2>In the news</h2>", html);
+		Assert.Contains("<div class=\"box featured\"><h2>Did you know</h2>", html);
+		Assert.Contains(".box.featured h2{background:var(--featured-band);color:var(--featured-ink);", html);
+	}
+
+	[Fact]
+	public void A_charts_drawing_takes_the_colours_of_the_page_it_is_saved_in()
+	{
+		var d = new CWikiChartDrawing(100, 50);
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Line, Points = new double[] { 0, 0, 10, 10 }, Ink = EWikiInk.Side, Colour = 0, Stroke = 2 });
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Rect, Points = CWikiShape.Box(0, 0, 10, 10), Ink = EWikiInk.Level, Colour = 0 });
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Line, Points = new double[] { 0, 5, 10, 5 }, Ink = EWikiInk.Grid, Stroke = 1 });
+		d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Text, Points = new double[] { 1, 1 }, Ink = EWikiInk.Heading, Text = "Corps" });
+
+		string onWhite = CWikiChartSvg.Write(d, "Test");
+		Assert.Contains("stroke=\"#d33a2c\"", onWhite);
+		Assert.Contains("fill=\"#eaecf0\"", onWhite);
+		Assert.Contains("stroke=\"#e2e4e8\"", onWhite);
+
+		string onDark = CWikiChartSvg.Write(d, "Test", Dark);
+		Assert.Contains("stroke=\"#f27366\"", onDark);
+		Assert.Contains("fill=\"rgba(255,255,255,0.07)\"", onDark);
+		Assert.Contains("stroke=\"rgba(255,255,255,0.12)\"", onDark);
+		// A heading's words in the look's heading ink, which reads on the dark page.
+		Assert.Contains("fill=\"#f8f9fa\">Corps", onDark);
+	}
+
+	[Fact]
+	public void A_colour_is_written_as_css_opaque_or_translucent()
+	{
+		Assert.Equal("#e2a226", CWikiHtmlColours.Css(new System.Numerics.Vector4(0xe2 / 255f, 0xa2 / 255f, 0x26 / 255f, 1f)));
+		Assert.Equal("rgba(255,255,255,0.04)", CWikiHtmlColours.Css(new System.Numerics.Vector4(1f, 1f, 1f, 0.04f)));
 	}
 
 	[Fact]

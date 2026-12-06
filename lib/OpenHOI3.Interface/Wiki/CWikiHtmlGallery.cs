@@ -118,17 +118,17 @@ internal sealed class CWikiHtmlGallery
 
 	/// <summary>
 	/// An encyclopedia's gallery: boxes of one width standing inline, centred in each line - beside a floating infobox in
-	/// the width it leaves - the post or group in the infobox's tan band, a portrait at twice its size.
+	/// the width it leaves - the post or group in the infobox's band, a portrait at twice its size.
 	/// </summary>
 	public const string Style = """
 		ul.gallery{list-style:none;margin:.5em 0 1em;padding:0;text-align:center}
-		li.gallerybox{display:inline-block;vertical-align:top;width:12em;margin:0 .3em .6em;border:1px solid #a2a9b1;background:#f8f9fa;font-size:88%;line-height:1.45;text-align:center;box-sizing:border-box;break-inside:avoid;padding-bottom:.3em}
-		.gallery-band{background:#e6dcc0;font-weight:bold;padding:.2em .3em}
+		li.gallerybox{display:inline-block;vertical-align:top;width:12em;margin:0 .3em .6em;border:1px solid var(--border);background:var(--box);font-size:88%;line-height:1.45;text-align:center;box-sizing:border-box;break-inside:avoid;padding-bottom:.3em}
+		.gallery-band{background:var(--band);color:var(--heading);font-weight:bold;padding:.2em .3em}
 		.gallery-picture{padding:.4em 0 .2em}
-		.portrait{display:inline-block;background-size:100% 100%;border:1px solid #c8ccd1;vertical-align:top}
+		.portrait{display:inline-block;background-size:100% 100%;border:1px solid var(--flag-edge);vertical-align:top}
 		.gallery-pips{padding:.6em 0 .3em}
-		.pip{display:inline-block;width:9px;height:9px;border:1px solid #72777d;border-radius:50%;margin:0 2px}
-		.pip.on{background:#202122;border-color:#202122}
+		.pip{display:inline-block;width:9px;height:9px;border:1px solid var(--quiet);border-radius:50%;margin:0 2px}
+		.pip.on{background:var(--text);border-color:var(--text)}
 		.gallery-line{padding:0 .4em}
 		.gallery .swatch{margin:0 .3em 0 0}
 

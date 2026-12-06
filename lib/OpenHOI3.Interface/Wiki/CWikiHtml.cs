@@ -59,6 +59,9 @@ public sealed class CWikiHtml
 		_gallery = new CWikiHtmlGallery(Picture, PictureClass, runs => Runs(runs, prose: false));
 	}
 
+	/// <summary>The colours the page is written in: the window's look's, or the light encyclopedia's with none given.</summary>
+	public CWikiHtmlColours Colours { get; init; } = CWikiHtmlColours.Encyclopedia;
+
 	/// <summary>The flag of a country, by its tag, as the window finds it.</summary>
 	public static string FlagPath(string tag) => $"gfx/flags/{tag}.tga";
 
@@ -153,7 +156,7 @@ public sealed class CWikiHtml
 		html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
 			.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 			.Append("<title>").Append(Escape(page.Title)).Append(" - ").Append(Escape(_words.Text("WIKI_SAVED_SITE", "the Wiki"))).Append("</title>\n")
-			.Append("<style>\n").Append(Style).Append(CWikiHtmlGallery.Style);
+			.Append("<style>\n").Append(Colours.Root()).Append(Style).Append(CWikiHtmlGallery.Style);
 		foreach ((string @class, string uri) in _flagStyles)
 		{
 			html.Append('.').Append(@class).Append("{background-image:url(").Append(uri).Append(")}\n");
@@ -282,7 +285,7 @@ public sealed class CWikiHtml
 			_out.Append("<div class=\"column\">\n");
 			foreach (CWikiSection section in column)
 			{
-				_out.Append("<div class=\"box\"><h2>").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h2>\n");
+				_out.Append(section.Featured ? "<div class=\"box featured\"><h2>" : "<div class=\"box\"><h2>").Append(Escape(section.Heading)).Append(HintMark(section.Hint)).Append("</h2>\n");
 				Blocks(section.Blocks, box: true);
 				_out.Append("</div>\n");
 			}
@@ -833,7 +836,7 @@ public sealed class CWikiHtml
 			return;
 		}
 		CWikiChartDrawing d = CWikiChartLayout.Lay(chart, CWikiChartLayout.PageWidth, _words);
-		string svg = CWikiChartSvg.Write(d, chart.Unit);
+		string svg = CWikiChartSvg.Write(d, chart.Unit, Colours);
 		// A tree at its own width, which may be wider than the page: in a strip that scrolls across.
 		_out.Append(chart.Style == EWikiChartStyle.Tree
 			? "<div class=\"tree\">" + svg.Replace("<svg class=\"chart\"", string.Create(CultureInfo.InvariantCulture, $"<svg class=\"chart\" style=\"width:{d.Width:0}px;max-width:none\"")) + "</div>"
@@ -855,8 +858,8 @@ public sealed class CWikiHtml
 			points.Append(string.Create(c, $"{p[i]:0.#},{p[i + 1]:0.#} "));
 		}
 		_out.Append(string.Create(c, $"<svg class=\"spark\" viewBox=\"-2 -1 {CWikiSpark.Width + 4} {CWikiSpark.Height + 2}\" width=\"{CWikiSpark.Width + 4}\" height=\"{CWikiSpark.Height + 2}\" role=\"img\"><title>"))
-			.Append(Escape(spark.Tip)).Append("</title><polyline fill=\"none\" stroke=\"#54595d\" stroke-width=\"1.2\" points=\"").Append(points.ToString().TrimEnd())
-			.Append(string.Create(c, $"\"/><circle r=\"2\" fill=\"{CWikiChartSvg.Sides[0]}\" cx=\"{p[^2]:0.#}\" cy=\"{p[^1]:0.#}\"/></svg>"));
+			.Append(Escape(spark.Tip)).Append("</title><polyline fill=\"none\" stroke=\"").Append(Colours.Base).Append("\" stroke-width=\"1.2\" points=\"").Append(points.ToString().TrimEnd())
+			.Append(string.Create(c, $"\"/><circle r=\"2\" fill=\"{Colours.Sides[0]}\" cx=\"{p[^2]:0.#}\" cy=\"{p[^1]:0.#}\"/></svg>"));
 	}
 
 	/// <summary>
@@ -996,105 +999,113 @@ public sealed class CWikiHtml
 		return (At(png, 16), At(png, 20));
 	}
 
-	/// <summary>An encyclopedia's article's look: a white page, serif headings over a rule, a grey infobox and tables.</summary>
+	/// <summary>
+	/// An encyclopedia's article's look: a page in a box, serif headings over a rule, a boxed infobox and tables - every
+	/// colour a custom property of <see cref="CWikiHtmlColours.Root"/>, written before it.
+	/// </summary>
 	private const string Style = """
-		:root{color-scheme:light}
 		*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-		body{margin:0;background:#f6f6f6;color:#202122;font-family:"Liberation Sans",Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:15px;line-height:1.6}
-		.page{max-width:1120px;margin:0 auto;background:#fff;padding:18px 32px 28px;border:1px solid #eaecf0;border-top:0;overflow:hidden}
-		.kind{color:#54595d;font-size:13px}
-		h1{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.9em;line-height:1.3;margin:0;padding-bottom:2px;border-bottom:1px solid #a2a9b1}
-		.title-flag{height:.8em;margin-right:.35em;border:1px solid #c8ccd1;vertical-align:baseline}
-		.from{color:#54595d;font-size:13px;margin:6px 0 14px}
-		.hatnote{color:#54595d;font-style:italic;padding-left:1.6em;margin-bottom:.5em}
+		body{margin:0;background:var(--surround);color:var(--text);font-family:"Liberation Sans",Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:15px;line-height:1.6}
+		.page{max-width:1120px;margin:0 auto;background:var(--page);padding:18px 32px 28px;border:1px solid var(--faint);border-top:0;overflow:hidden}
+		.kind{color:var(--muted);font-size:13px}
+		h1{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.9em;line-height:1.3;margin:0;padding-bottom:2px;border-bottom:1px solid var(--border)}
+		.title-flag{height:.8em;margin-right:.35em;border:1px solid var(--flag-edge);vertical-align:baseline}
+		.from{color:var(--muted);font-size:13px;margin:6px 0 14px}
+		.hatnote{color:var(--muted);font-style:italic;padding-left:1.6em;margin-bottom:.5em}
 		.revision{text-align:center;font-size:13px;margin:0 0 14px}
-		h2{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.5em;line-height:1.3;margin:1em 0 .25em;padding-bottom:2px;border-bottom:1px solid #a2a9b1;overflow:hidden}
+		h2{font-family:"Linux Libertine","Georgia","Times New Roman",serif;font-weight:normal;font-size:1.5em;line-height:1.3;margin:1em 0 .25em;padding-bottom:2px;border-bottom:1px solid var(--border);overflow:hidden}
 		h3{font-size:1.15em;font-weight:bold;margin:.9em 0 .2em}
-		h4{font-size:1em;font-weight:bold;margin:.7em 0 .1em}
+		h4{font-size:1em;font-weight:bold;margin:.7em 0 .1em;color:var(--heading)}
 		.p{margin:.4em 0 .6em}
-		.link{color:#3366cc}
-		.muted{color:#72777d}
-		.broken{color:#d73333}
-		hr{border:0;border-top:1px solid #a2a9b1;margin:.8em 0}
-		.card{display:inline-block;width:24em;border:1px solid #a2a9b1;background:#fff;padding:.6em .8em;margin:.4em 0;overflow:hidden}
+		.link{color:var(--link)}
+		.muted{color:var(--quiet)}
+		.broken{color:var(--broken)}
+		hr{border:0;border-top:1px solid var(--border);margin:.8em 0}
+		.card{display:inline-block;width:24em;border:1px solid var(--border);background:var(--page);padding:.6em .8em;margin:.4em 0;overflow:hidden}
 		.card .infobox{float:none;width:auto;margin:.3em 0}
-		.card-footer{color:#72777d;font-size:85%;border-top:1px solid #eaecf0;margin-top:.4em;padding-top:.2em}
+		.card-footer{color:var(--quiet);font-size:85%;border-top:1px solid var(--faint);margin-top:.4em;padding-top:.2em}
 		li.bare{list-style:none}
-		.note{color:#54595d;font-size:90%;margin:.1em 0 .8em}
+		.note{color:var(--muted);font-size:90%;margin:.1em 0 .8em}
 		sup.hint{font-size:75%;font-family:"Liberation Sans",Arial,sans-serif;font-weight:normal;line-height:1;margin-left:.15em}
-		sup.hint a{color:#3366cc;text-decoration:none}
+		sup.hint a{color:var(--link);text-decoration:none}
 		.hint-at{text-align:right;line-height:1;margin-bottom:-.2em}
-		ol.hints{font-size:90%;color:#202122}
-		ol.hints a{color:#3366cc;text-decoration:none;margin-right:.3em}
-		.flag{display:inline-block;width:22px;height:15px;margin-right:4px;vertical-align:-2px;background-size:100% 100%;border:1px solid #c8ccd1;box-sizing:border-box}
-		.infobox{float:right;clear:right;width:22em;margin:.3em 0 1em 1.4em;border:1px solid #a2a9b1;background:#f8f9fa;font-size:88%;line-height:1.5;border-spacing:3px;padding:.2em}
+		ol.hints{font-size:90%;color:var(--text)}
+		ol.hints a{color:var(--link);text-decoration:none;margin-right:.3em}
+		.flag{display:inline-block;width:22px;height:15px;margin-right:4px;vertical-align:-2px;background-size:100% 100%;border:1px solid var(--flag-edge);box-sizing:border-box}
+		.infobox{float:right;clear:right;width:22em;margin:.3em 0 1em 1.4em;border:1px solid var(--border);background:var(--box);font-size:88%;line-height:1.5;border-spacing:3px;padding:.2em}
 		.infobox th,.infobox td{vertical-align:top;padding:.15em .3em;text-align:left}
-		.infobox .infobox-title{font-size:125%;font-weight:bold;text-align:center;padding:.2em}
-		.infobox .infobox-band{background:#e6dcc0;text-align:center}
-		.infobox .infobox-label{width:38%;padding-right:.6em}
+		.infobox .infobox-title{font-size:125%;font-weight:bold;text-align:center;padding:.2em;color:var(--heading);background:var(--title-band)}
+		.infobox .infobox-band{background:var(--band);color:var(--heading);text-align:center}
+		.infobox .infobox-label{width:38%;padding-right:.6em;color:var(--heading)}
 		.infobox .infobox-half{width:50%}
 		.infobox .infobox-image{text-align:center;padding:.4em}
-		.infobox-flag{width:138px;border:1px solid #c8ccd1}
+		.infobox-flag{width:138px;border:1px solid var(--flag-edge)}
 		.infobox-picture{max-width:100%;height:150px}
+		.infobox .infobox-image>img:not([class]),.infobox .infobox-image>.mapbox{width:0;min-width:100%}
 		.symbol{display:inline-block;background-repeat:no-repeat}
-		.toc{display:table;border:1px solid #a2a9b1;background:#f8f9fa;padding:7px 18px 7px 12px;font-size:95%;margin:.8em 0 .6em}
+		.toc{display:table;border:1px solid var(--border);background:var(--box);padding:7px 18px 7px 12px;font-size:95%;margin:.8em 0 .6em}
 		.toc-title{font-weight:bold;text-align:center;margin-bottom:.2em}
 		.toc ul{list-style:none;margin:0;padding:0}
 		.toc ul ul{margin-left:2em}
-		.toc a{color:#3366cc;text-decoration:none}
-		.toc-number{color:#202122;padding-right:.6em}
-		table.wikitable{background:#f8f9fa;border:1px solid #a2a9b1;border-collapse:collapse;margin:.5em 0 1em;font-size:93%}
+		.toc a{color:var(--link);text-decoration:none}
+		.toc-number{color:var(--text);padding-right:.6em}
+		table.wikitable{background:var(--box);border:1px solid var(--border);border-collapse:collapse;margin:.5em 0 1em;font-size:93%}
 		table.wikitable.wide{width:auto;min-width:50%}
-		.wikitable th,.wikitable td{border:1px solid #a2a9b1;padding:.2em .5em;vertical-align:top}
-		.wikitable th{background:#eaecf0;text-align:center}
+		.wikitable th,.wikitable td{border:1px solid var(--border);padding:.2em .5em;vertical-align:top}
+		.wikitable th{background:var(--th);text-align:center}
+		.wikitable tr:nth-child(even) td{background:var(--stripe)}
 		.wikitable .figure{text-align:right;white-space:nowrap}
 		.wikitable td.fit{white-space:nowrap}
-		.wikitable tr.total td{font-weight:bold;background:#eaecf0}
+		.wikitable tr.total td{font-weight:bold;background:var(--total);color:var(--heading)}
 		table.timeline{border-collapse:collapse;margin:.3em 0 .7em}
 		.timeline td{vertical-align:top;padding:0 .9em .1em 0}
-		.timeline td.when{color:#54595d;white-space:nowrap;min-width:7.5em}
+		.timeline td.when{color:var(--muted);white-space:nowrap;min-width:7.5em}
 		details.fold{margin:.4em 0}
-		details.fold>summary{font-weight:bold;cursor:pointer}
+		details.fold>summary{font-weight:bold;cursor:pointer;color:var(--heading)}
+		details.fold>summary::marker{color:var(--mark)}
 		details.fold>summary .count{font-weight:normal}
 		.fold-body{margin-left:1.1em}
 		details.event>summary{cursor:pointer}
 		details.run{display:inline}
 		details.run>summary{display:inline;cursor:pointer}
-		details.run>summary::before{content:"\25B8\00A0";color:#3366cc}
+		details.run>summary::before{content:"\25B8\00A0";color:var(--mark)}
 		details.run[open]>summary::before{content:"\25BE\00A0"}
-		.detail{display:block;color:#54595d;border-left:2px solid #c8ccd1;padding-left:.6em;margin:.2em 0 .4em .2em}
+		.detail{display:block;color:var(--muted);border-left:2px solid var(--flag-edge);padding-left:.6em;margin:.2em 0 .4em .2em}
 		.maps{clear:both;margin:1em 0}
 		.maps figure{width:80%;margin:0 auto 1em;text-align:center}
-		.maps img{width:100%;border:1px solid #a2a9b1;display:block}
-		.maps figcaption{color:#54595d;font-size:90%;margin-top:.2em}
+		.maps img{width:100%;border:1px solid var(--border);display:block}
+		.maps figcaption{color:var(--muted);font-size:90%;margin-top:.2em}
 		.maps.gallery{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center}
-		.maps.gallery figure{flex:0 0 calc(50% - .5em);margin:0;padding:4px;box-sizing:border-box;background:#f8f9fa;border:1px solid #eaecf0}
+		.maps.gallery figure{flex:0 0 calc(50% - .5em);margin:0;padding:4px;box-sizing:border-box;background:var(--box);border:1px solid var(--faint)}
 		.maps.gallery-3 figure{flex-basis:calc(33.3% - .5em)}
 		.maps.gallery figcaption{text-align:left;font-size:85%}
 		.maps.gallery .legend{flex-basis:100%}
 		.mapbox{position:relative}
-		.mapbox img{width:100%;display:block;border:1px solid #a2a9b1;box-sizing:border-box}
+		.mapbox img{width:100%;display:block;border:1px solid var(--border);box-sizing:border-box}
 		.mapbox svg{position:absolute;left:0;top:0;width:100%;height:100%}
-		.infobox-caption{color:#54595d;font-size:90%;text-align:left;margin-top:.2em}
-		.legend{text-align:center;color:#54595d;font-size:90%}
-		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid #a2a9b1;margin:0 .3em 0 .9em;vertical-align:-1px}
+		.infobox-caption{color:var(--muted);font-size:90%;text-align:left;margin-top:.2em}
+		.legend{text-align:center;color:var(--muted);font-size:90%}
+		.swatch{display:inline-block;width:.8em;height:.8em;border:1px solid var(--border);margin:0 .3em 0 .9em;vertical-align:-1px}
 		svg.chart{display:block;width:100%;max-width:760px;height:auto;margin:.4em 0 .2em;font-family:inherit;overflow:visible}
 		div.tree{overflow-x:auto;max-width:100%}
 		svg.spark{display:inline-block;vertical-align:-2px;margin:0 .15em}
-		svg.chart .label,svg.chart .unit{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+		svg.chart .label,svg.chart .unit{paint-order:stroke;stroke:var(--page);stroke-width:3px;stroke-linejoin:round}
 		svg.chart .name{font-size:11px}
-		svg.chart .grid{stroke:#e2e4e8;stroke-width:1}
-		svg.chart .base{stroke:#54595d;stroke-width:1}
+		svg.chart .grid{stroke:var(--grid);stroke-width:1}
+		svg.chart .base{stroke:var(--base);stroke-width:1}
 		svg.chart text{font-size:12px}
-		svg.chart .axis{fill:#72777d}
-		svg.chart .unit{fill:#202122}
+		svg.chart .axis{fill:var(--quiet)}
+		svg.chart .unit{fill:var(--text)}
 		.front{display:grid;grid-template-columns:58fr 42fr;gap:14px;align-items:start}
-		.box{border:1px solid #a2a9b1;padding:0 .9em .5em;margin-bottom:14px}
-		.box h2{font-family:inherit;font-weight:bold;font-size:1.05em;background:#f1e5c4;margin:0 -.9em .4em;padding:.25em .9em;border-bottom:1px solid #a2a9b1}
-		.categories{clear:both;border:1px solid #a2a9b1;background:#f8f9fa;padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}
-		.saved{clear:both;color:#72777d;font-size:80%;margin-top:.8em}
+		.box{border:1px solid var(--front-edge);background:var(--front);padding:0 .9em .5em;margin-bottom:14px}
+		.box h2{font-family:inherit;font-weight:bold;font-size:1.05em;background:var(--front-band);color:var(--front-ink);margin:0 -.9em .4em;padding:.25em .9em;border-bottom:1px solid var(--front-edge)}
+		.box.featured{border-color:var(--featured-edge);background:var(--featured)}
+		.box.featured h2{background:var(--featured-band);color:var(--featured-ink);border-bottom-color:var(--featured-edge)}
+		.categories{clear:both;border:1px solid var(--border);background:var(--box);padding:5px 8px;margin-top:1.6em;font-size:90%;text-align:right}
+		.talk{margin-top:1.6em;padding:.4em 1em .6em;border:1px solid var(--border);background:var(--talk)}
+		.saved{clear:both;color:var(--quiet);font-size:80%;margin-top:.8em}
 		@media screen and (max-width:760px){.infobox{float:none;margin:0 auto 1em}.front{grid-template-columns:1fr}}
-		@media print{body{background:#fff}.page{border:0;max-width:none;padding:0}}
+		@media print{body{background:var(--page)}.page{border:0;max-width:none;padding:0}}
 
 		""";
 
@@ -1110,7 +1121,7 @@ public sealed class CWikiHtml
 		{
 			return;
 		}
-		_out.Append("<div class=\"talk\" style=\"margin-top:1.6em;padding:.4em 1em .6em;border:1px solid #a2a9b1;background:#fef6e7\">\n")
+		_out.Append("<div class=\"talk\">\n")
 			.Append("<h2 id=\"talk\">").Append(Escape(talk.Heading)).Append("</h2>\n");
 		_linked.Clear();
 		Blocks(talk.Blocks, box: false);
