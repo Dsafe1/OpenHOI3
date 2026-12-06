@@ -407,7 +407,8 @@ public sealed class CWikiHtml
 		{
 			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\"><img class=\"infobox-flag\" alt=\"\" src=\"").Append(flagPicture.Uri).Append("\"></td></tr>\n");
 		}
-		if (page.Picture is { } path && Picture(path) is { } picture)
+		// Its own picture, else the one shown where it has none (a province's terrain).
+		if (((page.Picture is { } path ? Picture(path) : null) ?? (page.PictureOr is { } other ? Picture(other) : null)) is { } picture)
 		{
 			_out.Append("<tr><td colspan=\"2\" class=\"infobox-image\">");
 			if (page.PictureSymbol && picture.Width > 0 && picture.Height > 0)

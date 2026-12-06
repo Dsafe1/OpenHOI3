@@ -40,6 +40,12 @@ public sealed class CWikiPage
 	/// </summary>
 	public string? Picture { get; init; }
 
+	/// <summary>
+	/// The picture shown where <see cref="Picture"/> finds none, taken the same way: a province's terrain where it has no
+	/// picture of its own, as the game's province window chooses. Null for none.
+	/// </summary>
+	public string? PictureOr { get; init; }
+
 	/// <summary>Whether only the middle of <see cref="Picture"/> is shown: a counter's symbol without its frame.</summary>
 	public bool PictureSymbol { get; init; }
 

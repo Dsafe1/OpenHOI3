@@ -1427,7 +1427,8 @@ public sealed partial class CWikiWindow : Node
 				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (inner - 138 * Em) / 2);
 				Flag(flag, 138 * Em, 96 * Em);
 			}
-			if (page.Picture is { } picture && _texture(picture) is { } texture)
+			// Its own picture, else the one shown where it has none (a province's terrain).
+			if (((page.Picture is { } picture ? _texture(picture) : null) ?? (page.PictureOr is { } other ? _texture(other) : null)) is { } texture)
 			{
 				// A counter's symbol without its frame, as a text draws one (CCounterIcons); a portrait whole, 150 high.
 				Vector2 size = texture.GetSize();
