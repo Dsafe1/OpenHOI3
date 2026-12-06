@@ -158,6 +158,8 @@ public static class CWikiVersusPage
 			total.Add(Plain(""));
 			total.Add(Plain(CWikiWords.Figure(Men(kind, totalOne)) + "–" + CWikiWords.Figure(Men(kind, totalOther))));
 			table.Rows.Add((total, true));
+			// A total row is drawn last however the table is sorted: its keys only need to be of its columns' kinds.
+			table.Keys.Add(table.Keys[0]);
 		}
 		// Each named as the title names it, "the" before a country that takes it.
 		string Whose(string id, string name) => w.Possessive(kind == 'C' && r.TakesThe(id) ? w.Text("WIKI_THE", "the") + " " + name : name);

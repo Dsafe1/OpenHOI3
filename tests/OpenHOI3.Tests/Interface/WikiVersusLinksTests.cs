@@ -147,6 +147,27 @@ public class WikiVersusLinksTests
 	}
 
 	[Fact]
+	public void The_list_of_the_twos_battles_with_its_casualties_total_stays_sortable()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true);
+		Fight(state, 10, 2, won: false);
+		CWikiTable table = Page(state, EWikiKind.Versus, "country-GER-POL").Sections.Single(s => s.Heading == "Battles")
+			.Blocks.Single(b => b.Table is not null).Table!;
+		Assert.True(table.Sortable);
+		Assert.Contains(table.Columns, c => c.Header == "Casualties");
+		Assert.Equal(3, table.Rows.Count);
+		Assert.True(table.Rows[^1].Total);
+		Assert.Equal("Total", Says(table.Rows[^1].Cells[0]));
+		// One key for every row, the total's too, of the same kinds as the others': the window and sort= sort it.
+		Assert.Equal(table.Rows.Count, table.Keys.Count);
+		for (int c = 0; c < table.Keys[0].Length; c++)
+		{
+			Assert.Equal(table.Keys[0][c].GetType(), table.Keys[^1][c].GetType());
+		}
+	}
+
+	[Fact]
 	public void A_war_sees_also_the_lists_of_battles_of_its_belligerents_with_no_figure()
 	{
 		CGameState state = Game();
