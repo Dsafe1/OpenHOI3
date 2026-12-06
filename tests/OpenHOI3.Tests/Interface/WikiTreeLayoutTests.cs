@@ -76,20 +76,21 @@ public class WikiTreeLayoutTests
 		CWikiTreeNode corps = large.Tree!.Children[0].Children[0].Children[0];
 		Assert.DoesNotContain(corps.Key, open);
 		// Opened by a click on its plus, a corps shows its four divisions; the theatre's minus shuts all under it.
-		Assert.Equal(32, Boxes(CWikiTreeLayout.Lay(large, Words, key => key == corps.Key)).Count);
+		Assert.Equal(32, Boxes(CWikiTreeLayout.Lay(large, Words, key => key == corps.Key ? true : null)).Count);
 		CWikiTreeNode theatre = large.Tree!.Children[0];
-		Assert.Equal(28 - 2 - 6, Boxes(CWikiTreeLayout.Lay(large, Words, key => key == theatre.Key)).Count);
+		Assert.Equal(28 - 2 - 6, Boxes(CWikiTreeLayout.Lay(large, Words, key => key == theatre.Key ? false : null)).Count);
 		CWikiChartDrawing d = CWikiTreeLayout.Lay(large, Words);
-		Assert.Contains(d.Shapes, s => s.Toggle == corps.Key && s.Tip!.StartsWith("Show what it commands"));
-		Assert.Contains(d.Shapes, s => s.Toggle == theatre.Key && s.Tip == "Hide what it commands");
+		Assert.Contains(d.Shapes, s => s.Toggle == corps.Key && s.Opens && s.Tip!.StartsWith("Show what it commands"));
+		Assert.Contains(d.Shapes, s => s.Toggle == theatre.Key && !s.Opens && s.Tip == "Hide what it commands");
+		// What a reader chose stays as chosen: a box opened that the default opens too is open still, never shut by a flip.
+		Assert.Equal(28, Boxes(CWikiTreeLayout.Lay(large, Words, key => key == theatre.Key ? true : null)).Count);
 	}
 
 	[Fact]
 	public void No_two_boxes_overlap_however_much_is_open_and_the_top_is_over_its_children()
 	{
 		CWikiChart chart = Army(4);
-		HashSet<int> open = CWikiTreeLayout.OpenByDefault(chart.Tree!);
-		CWikiChartDrawing d = CWikiTreeLayout.Lay(chart, Words, key => !open.Contains(key));
+		CWikiChartDrawing d = CWikiTreeLayout.Lay(chart, Words, _ => true);
 		List<double[]> boxes = Boxes(d);
 		Assert.Equal(1 + 4 * (1 + 2 * (1 + 3 * (1 + 4))), boxes.Count);
 		for (int i = 0; i < boxes.Count; i++)

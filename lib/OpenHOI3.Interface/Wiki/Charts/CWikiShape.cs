@@ -48,6 +48,9 @@ public sealed class CWikiShape
 	/// <summary>A tree's box or mark that opens or shuts what hangs under it, by its key (<see cref="CWikiTreeNode.Key"/>); null for none.</summary>
 	public int? Toggle { get; init; }
 
+	/// <summary>Whether a click on a <see cref="Toggle"/> opens what hangs there, being shut, rather than shutting it.</summary>
+	public bool Opens { get; init; }
+
 	/// <summary>Whether a point lies in a filled or hit shape: inside its rectangle, or its polygon by the even-odd rule.</summary>
 	public bool Contains(double x, double y)
 	{
