@@ -56,20 +56,21 @@ public sealed partial class CWikiWindow
 		}
 		if (Time.GetTicksMsec() - _hoverSince >= PreviewAfterMs && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
 		{
-			DrawPreview(now.Address, now.Text);
+			DrawPreview(now.Address, now.Text, now.ByMod);
 		}
 	}
 
 	/// <summary>
 	/// A page's card: its kind, its flag or picture, its title, the first two lines of its lead and a few rows of its
 	/// infobox. The page is the one kept, else made now - once, while the game runs no hours; meanwhile the link's
-	/// words and the kind of page it goes to.
+	/// words and the kind of page it goes to. A command's link says what it does, as a mod's where a mod's text gave it
+	/// (<paramref name="byMod"/>).
 	/// </summary>
-	private void DrawPreview(CWikiAddress address, string text)
+	private void DrawPreview(CWikiAddress address, string text, bool byMod = false)
 	{
 		if (address.Kind == EWikiKind.Export)
 		{
-			CommandPreview(address);
+			CommandPreview(address, byMod);
 			return;
 		}
 		bool known = KeptForPreview(address, out CWikiPage? page) || Failure(address) is not null;

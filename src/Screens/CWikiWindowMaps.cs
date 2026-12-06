@@ -432,7 +432,7 @@ public sealed partial class CWikiWindow
 			{
 				// Its page's card, as a link's in the text.
 				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-				_hoverNow = (link, link.ToString());
+				_hoverNow = (link, link.ToString(), false);
 				// A Ctrl and a click or the middle button opens it in a tab, as the card says of every link.
 				if (ImGui.IsMouseClicked(ImGuiMouseButton.Middle) || (ImGui.GetIO().KeyCtrl && ImGui.IsMouseClicked(ImGuiMouseButton.Left)))
 				{

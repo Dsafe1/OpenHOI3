@@ -25,13 +25,16 @@ public sealed partial class CWikiWindow
 {
 	// ---- The tabs -----------------------------------------------------------------------------------------------------
 
-	/// <summary>A tab opened after the one shown, at a link; shown at once with <paramref name="front"/>, else left behind it as a browser does.</summary>
-	private void OpenTab(CWikiAddress address, string text, bool front)
+	/// <summary>
+	/// A tab opened after the one shown, at a link; shown at once with <paramref name="front"/>, else left behind it as a
+	/// browser does. A command is run instead, as a mod's where a mod's text gave the link (<paramref name="byMod"/>).
+	/// </summary>
+	private void OpenTab(CWikiAddress address, string text, bool front, bool byMod = false)
 	{
 		// A command has no page to open a tab for: it is run.
 		if (address.Kind == EWikiKind.Export)
 		{
-			RunCommand(address);
+			RunCommand(address, byMod);
 			return;
 		}
 		var tab = new CWikiTab(_nextTab++, address) { Named = text, ScrollWanted = 0 };

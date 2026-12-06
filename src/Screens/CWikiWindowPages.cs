@@ -530,13 +530,17 @@ public sealed partial class CWikiWindow
 		ServeModPage(_shown ? Tab.Page?.ModPage : null);
 		if (_go is { } go)
 		{
+			bool byMod = _goByMod;
 			_go = null;
-			Navigate(go, remember: true);
+			_goByMod = false;
+			Navigate(go, remember: true, byMod);
 		}
 		if (_goNew is { } goNew)
 		{
+			bool byMod = _goNewByMod;
 			_goNew = null;
-			OpenTab(goNew.Address, goNew.Text, goNew.Front);
+			_goNewByMod = false;
+			OpenTab(goNew.Address, goNew.Text, goNew.Front, byMod);
 		}
 		if (_mapWanted > 0)
 		{

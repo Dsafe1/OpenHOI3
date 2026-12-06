@@ -25,6 +25,13 @@ public sealed record CWikiRun(string Text, CWikiAddress? Link = null, string? Fl
 	/// </summary>
 	public int Change { get; init; }
 
+	/// <summary>
+	/// A link a mod's text gave (<see cref="CWikiMarkup"/>): an article's, a section it adds to the Wiki's own pages, a
+	/// story's. A URL command it names is the mod's, saved only where the system's save dialog asks the player where
+	/// (<see cref="CWikiCommands.Saving"/>).
+	/// </summary>
+	public bool ByMod { get; init; }
+
 	/// <summary>Words in italic: a page of the player's notes, <c>''like this''</c> (<c>wiki.md</c>, section 8.1).</summary>
 	public bool Italic { get; init; }
 

@@ -39,9 +39,10 @@ public sealed partial class CWikiWindow
 
 	/// <summary>
 	/// A command's address followed - typed, or a link: read, its page opened where it is not the one shown, and run once
-	/// that page is drawn (<see cref="AdvanceCommand"/>); what is wrong with it said on the bar. One a mod's page handed over
-	/// (<paramref name="byMod"/>) is run only where the system has a save dialog to ask the player where: a mod may offer a
-	/// saving, but never write a file, or start a video, nobody chose.
+	/// that page is drawn (<see cref="AdvanceCommand"/>); what is wrong with it said on the bar. One a mod gave - handed over
+	/// by its Lua, or a link in its text (<paramref name="byMod"/>) - is run only where the system has a save dialog to ask
+	/// the player where (<see cref="CWikiCommands.Saving"/>): a mod may offer a saving, but never write a file, copy to the
+	/// clipboard or start a video nobody chose.
 	/// </summary>
 	private void RunCommand(CWikiAddress address, bool byMod = false)
 	{
@@ -55,10 +56,10 @@ public sealed partial class CWikiWindow
 			GD.Print($"Wiki command not run: {fault}");
 			return;
 		}
-		if (byMod && !CWikiExport.HasDialog)
+		if (CWikiCommands.Saving(command, byMod, CWikiExport.HasDialog) == EWikiCommandSaving.Refused)
 		{
 			Toast(CWikiExport.ModRefusedText(_wiki.Words));
-			GD.Print($"Wiki command of a mod's not run, no save dialog: {address}");
+			GD.Print($"Wiki command of a mod's not run, nothing to ask the player where: {address}");
 			return;
 		}
 		GD.Print(byMod ? $"Wiki command of a mod's: {address}" : $"Wiki command: {address}");
@@ -292,12 +293,19 @@ public sealed partial class CWikiWindow
 		SaveTableCsv(page, table, order, MadeOn(Tab), byMod);
 	}
 
-	/// <summary>A command's link under the mouse: what it does, for it opens no page to preview.</summary>
-	private void CommandPreview(CWikiAddress address)
+	/// <summary>
+	/// A command's link under the mouse: what it does, for it opens no page to preview - as a click would run it here, a
+	/// mod's (<paramref name="byMod"/>) or the player's, with the save dialog or without (<see cref="CWikiCommands.Saving"/>);
+	/// one that cannot be read, what is wrong with it, as a click would say.
+	/// </summary>
+	private void CommandPreview(CWikiAddress address, bool byMod)
 	{
+		CWikiWords w = _wiki.Words;
 		ImGui.BeginTooltip();
 		ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 340 * Em);
-		ImGui.TextUnformatted(_wiki.Words.Text("WIKI_CMD_PREVIEW", "A command: it asks where to save, then saves."));
+		ImGui.TextUnformatted(CWikiCommands.Parse(address, w, out string? fault) is { } command
+			? CWikiCommands.SavingText(CWikiCommands.Saving(command, byMod, CWikiExport.HasDialog), w)
+			: fault ?? "");
 		Coloured(Muted, address.ToString());
 		ImGui.PopTextWrapPos();
 		ImGui.EndTooltip();

@@ -41,6 +41,9 @@ public sealed partial class CWikiWindow : Node
 	private string _address = "";
 	private List<(CWikiAddress Address, string Name, string Kind)> _found = new();
 	private CWikiAddress? _go;
+
+	/// <summary>Whether the link followed (<see cref="_go"/>) or opened in a tab (<see cref="_goNew"/>) is one a mod's text gave (<see cref="CWikiRun.ByMod"/>).</summary>
+	private bool _goByMod, _goNewByMod;
 	private int _id;
 	private int _mapWanted;
 
@@ -143,8 +146,11 @@ public sealed partial class CWikiWindow : Node
 	/// <summary>The page's top, on the screen, as the frame began: what a place drawn is measured down the page from.</summary>
 	private float _pageScreenTop;
 
-	/// <summary>The link under the mouse this frame and the last, and since when it has been: its preview shows after half a second.</summary>
-	private (CWikiAddress Address, string Text)? _hoverNow, _hoverLast;
+	/// <summary>
+	/// The link under the mouse this frame and the last - whether a mod's text gave it, which a command's preview says - and
+	/// since when it has been: its preview shows after half a second.
+	/// </summary>
+	private (CWikiAddress Address, string Text, bool ByMod)? _hoverNow, _hoverLast;
 	private ulong _hoverSince;
 	private const ulong PreviewAfterMs = 500;
 
@@ -1765,10 +1771,12 @@ public sealed partial class CWikiWindow : Node
 			if (link is { } target && (middle || (clicked && ctrl)))
 			{
 				_goNew = (target, run.Text, ImGui.GetIO().KeyShift);
+				_goNewByMod = run.ByMod;
 			}
 			else if (clicked && link is { } followed)
 			{
 				_go = followed;
+				_goByMod = run.ByMod;
 			}
 			else if (clicked && web is not null)
 			{
@@ -1807,7 +1815,7 @@ public sealed partial class CWikiWindow : Node
 				ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 				if (link is { } previewed)
 				{
-					_hoverNow = (previewed, run.Text);
+					_hoverNow = (previewed, run.Text, run.ByMod);
 				}
 				else if (web is not null)
 				{

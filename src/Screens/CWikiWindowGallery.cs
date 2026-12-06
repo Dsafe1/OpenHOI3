@@ -150,7 +150,7 @@ public sealed partial class CWikiWindow
 				if (ImGui.IsItemHovered())
 				{
 					ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-					_hoverNow = (link, named.Text);
+					_hoverNow = (link, named.Text, false);
 				}
 				if (ImGui.IsItemClicked(ImGuiMouseButton.Middle) || (ImGui.GetIO().KeyCtrl && ImGui.IsItemClicked(ImGuiMouseButton.Left)))
 				{
