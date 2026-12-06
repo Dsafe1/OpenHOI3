@@ -30,6 +30,25 @@ public sealed class WikiVideoPathTests : IDisposable
 	}
 
 	[Fact]
+	public void A_film_chosen_in_the_save_dialog_over_one_there_is_written_in_its_place()
+	{
+		// The system's dialog asked before the player chose a file there: its path is kept, the old file taken away.
+		string film = Path.Combine(_root, "war.webm");
+		Assert.Equal(film, CWikiVideoPlan.Replacing(film));
+		File.WriteAllBytes(film, new byte[] { 1 });
+		Assert.Equal(film, CWikiVideoPlan.Replacing(film));
+		Assert.False(File.Exists(film));
+		Assert.False(File.Exists(Path.Combine(_root, "war (2).webm")));
+		// A folder of that name is never taken away: the next free name, as a typed one gets.
+		string folder = Path.Combine(_root, "odd.webm");
+		Directory.CreateDirectory(folder);
+		File.WriteAllBytes(Path.Combine(folder, "kept.txt"), new byte[] { 1 });
+		Assert.Equal(CWikiVideoPlan.Free(folder), CWikiVideoPlan.Replacing(folder));
+		Assert.NotEqual(folder, CWikiVideoPlan.Replacing(folder));
+		Assert.True(File.Exists(Path.Combine(folder, "kept.txt")));
+	}
+
+	[Fact]
 	public void A_folder_of_frames_is_used_only_while_empty()
 	{
 		string frames = Path.Combine(_root, "frames") + Path.DirectorySeparatorChar;
