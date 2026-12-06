@@ -246,6 +246,13 @@ As measured, with `OpenHOI3.SaveCheck profile` and the headless run, both in Rel
   then, measured again on its own, 3,516 to 3,364 once a `battle_unit` row's side was worked out once for the whole
   table; the list of countries 17 ms after the
   warm-up against 61, for its new chart of the armies (`wiki.md`, sections 4 and 5).
+- **The Wiki's second polish round, 2026-12-06, was not timed against the hour**: its changes read the record and add
+  nothing to what it writes. Its own costs, on BlackICE's 1952 save (`wiki.md`, sections 4, 5a, 5b and 7): a battle's map, once it showed
+  the engagement of most units and every attack's arrow, read every unit's road again for each engagement - battle
+  111221's scene 189 ms - and reads each once for the scene and finds a place by halving since, 6 ms, its page made
+  warm 488 ms to 306; the "For other uses" hatnote's names, made with the search's index (about 0.4 s) and never made
+  again for a page; the order of battle's tree, 2,567 boxes, laid out in 0.1 ms as it opens and 2.7 ms all open, the
+  chart painter passing over the shapes outside its clip.
 - **Drawing is already C++** - it is Godot's renderer. The client's C# builds and sets nodes.
 
 ## 3. What C++ would buy, part by part

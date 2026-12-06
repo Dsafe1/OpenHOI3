@@ -735,15 +735,19 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
-  battle still being fought with them - foremost commanders, strength at its start, losses (a battle still being
+  battle still being fought with them - foremost commanders, strength at its most (below), losses (a battle still being
   fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): the campaign scene's moment at
-  the month's turn of its most men about its battles - the moment "With the most men", or its opening's or its end's
-  where that turn is theirs - else its opening; one moment alone (`CWikiWarMap.Alone`, which `Last` now calls and which
-  copies the scene's base layers too), in the mixed mode, its caption the moment's own. BlackICE's 1952 save, the
-  Italian campaign (Gioia Tauro, `wiki://campaign/37248`): "With the most men about its battles, 1 Feb 1945; men in its
-  battles' provinces and beside them then", 4,612,402 and 2,150,716; the base game's Dutch campaign its end's moment,
-  "As it ended, 11 Apr 1940; men ... on 1 Apr 1940", the busiest turn being its end's. A campaign whose busiest turn
-  counted no men has no moment "With the most men" (until then it had one, of nobody). The lead: between whom ("on one
+  the month's turn of its most men - the middle moment, or its opening's or its end's where that turn is theirs - else
+  its opening; one moment alone (`CWikiWarMap.Alone`, which `Last` now calls and which copies the scene's base layers
+  too), in the mixed mode, a copy of the moment captioned plainly, "The campaign map as of 1 Feb 1945."
+  (`CWikiCampaignMap.Infobox`, `WIKI_CAMPAIGN_INFOBOX_MAP` "The campaign map as of $DATE$."), the date the moment's own:
+  the strength row beside it dates and gives its figures, so the caption says nothing of men; the course's strip keeps
+  its own captions. BlackICE's 1952 save, the Italian campaign (Gioia Tauro, `wiki://campaign/37248`): "The campaign
+  map as of 1 Feb 1945.", 4,612,402 and 2,150,716 on it; the base game's Dutch campaign its end's moment, the busiest
+  turn being its end's. Where that is the opening's or the end's moment, the caption gives the moment's date (the base
+  game's campaign 1 "as of 7 Jan 1936") while its figures are of the nearby turn, whose date the strength row carries
+  ("at most, 1 Feb 1936"). A campaign whose busiest turn counted no men has no middle moment (until then it had one,
+  "With the most men", of nobody). The lead: between whom ("on one
   side ... on the other" for a coalition), of which war, how many battles, who opened it with which; then **how it
   ended, in a sentence of its own** (6 December 2026): "It ended on 11 April 1940 with the Second Battle of Utrecht, a
   German victory." (`WIKI_CAMPAIGN_LEAD_ENDED`), "It ended on D with the B." with no victor (`_ENDED_DRAWN`), "It ended
@@ -759,7 +763,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   country's losses a side at a time, as the war's; statistics - the men each side fielded about its battles month by
   month (*Men in the field*, section 2), each country while it was in the war (a chart), its five bloodiest battles on
   land of ninety days or fewer shaded on it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section
-  5a): the land about its battles as it opened, at the month's turn of its most men about them and as it ended (or
+  5a): the land about its battles as it opened, at the month's turn of its most men (the strength row's) and as it ended (or
   stands), each side's men written large over its land.
   - **Its men are counted as its maps count them** (5 December 2026): *Strength (at start)* and *Men in the field* take
     at each month's turn the land units in the provinces of all its land battles and beside them, each holder on the
@@ -768,7 +772,19 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the last month's turn at or before its opening, if within a
     month and a day of it; else the first turn after its opening, if that is not after its end (or today, while it is
     fought) - never the nearer turn after it, which for a campaign opened late in a month counted the men after it had
-    ended, until 5 December 2026 (`CWikiMapMen.Opening`). Its first map ("As it opened") counts the same turn; its last
+    ended, until 5 December 2026 (`CWikiMapMen.Opening`). **Since 6 December 2026 the row is the campaign's peak**,
+    "Strength (at most, 1 Feb 1945)" (`WIKI_INFO_STRENGTH_AT_MOST_ON`, "Strength (at most, $DATE$)"): both sides' men at
+    the month's turn of the most men of both together from its opening to its end (today, while it is fought), the
+    earlier of two as many (`CWikiCampaignMap.Peak`, which `Fielded` returns), counted in its whole area as above; a
+    turn before it opened or after it ended is never the peak. A campaign fought between two months' turns, with no
+    turn in its span that counted men, keeps the row at its start as above, and none where that turn has none.
+    BlackICE's 1952 Italian campaign: "Strength (at most, 1 Feb 1945)" 2,150,716 | 4,612,402 men, where "at start, 1 Mar
+    1942" gave 319,714 | 46; on the base game's 1942 save every one of 20 campaigns has a peak row within its dates,
+    7325, still fought, "at most, 1 Nov 1941". **The map's moment of most men is the same turn**, chosen by the men of
+    the whole area, not of the part the map shows (`Scene` counts both); where the map shows part of its ground the
+    moment's figures are still those on it ("... on this map and beside them then"). Until then a campaign drawn about
+    part of its ground could show its map on one date and its strength on another (the base game's 1942 campaign 1474:
+    the map 1 March 1940, now 1 January 1940 as the row). Its first map ("As it opened") counts the start's turn; its last
     ("As it ended") the turn nearest its end. There is no row where that turn counts no men, where there is
     no such turn, or where the Wiki has no map; the chart is drawn only with two turns or more and some men. Its hint
     (`WIKI_NOTE_FIELDED_AREA`): "On the first of each month, the men of each side's land units in the provinces of the
@@ -2475,10 +2491,25 @@ read as the Wiki's window is made, in any game (`gameoptions.md`, section 5; unt
 program's run alone). The window's own measures - the infobox's 300, a flag, a chart's height - grow with the size.
 
 **The window's size and place** (6 December 2026). Where the player last left the window and how large, kept as
-**`wiki_window = { left top width height }`** in `openhoi_settings.txt`, in the library's pixels: written when the
-window has been moved or sized and the button is let go of (`CWikiWindow.KeepPlace`), or as the game ends with a drag
-still held - never a frame at a time - and given back as the window is first shown, held to the screen where it no
-longer fits (no larger than it, wholly on it). The library's own memory of windows, `imgui.ini`, is not kept for it
+**`wiki_window = { left top width height }`** in `openhoi_settings.txt`, in the library's pixels, given back as the
+window is first shown, held to the screen where it no longer fits (no larger than it, wholly on it). **When it is
+kept** (`CWikiWindowKeeper`, asked by the window each frame; tested in `WikiWindowKeeperTests`; 6 December 2026): a
+move or a resize is the player's where the window's place or size, as the drawing library gave it, differs from the
+frame before **while the left button is held** - a drag of the title bar or a border; not in the frame after the code
+itself gave the window a place - its first, from the settings or the default, or one held to the screen - which the
+library may have held to a least size of its own, nor what the library does with no button held (its own clamp of a
+window to a display that shrank). It is kept at the button's release, once, and only where the place, rounded to whole
+pixels, differs from the one kept: the settings file is written then and at no other frame; a change not let go of as
+the game ends is kept then. A screen narrower than 200 or lower than 120 (`LeastWikiWidth`, `LeastWikiHeight`) - the
+display may read nought while the game's window is minimised - or the game's window minimised (Godot's window mode)
+is neither fitted to nor kept from, and the first frame back on a usable screen is not the player's either. Until then
+a move was told from the size differing from the size last asked for, which on a screen smaller than the library's
+least window would have kept a degenerate place, and written the file, each frame (`CWikiWindow.KeepPlace`); whether
+the library's display size goes to nought when minimised was not established, so both it and Godot's minimised mode
+are asked. The window's Begin and End, the font pushed after it and the page's BeginChild and EndChild are in `finally`
+blocks too, as the looks' pushes already were, so a page whose drawing throws leaves no window or child open at the
+frame's end. Game Options' Apply no longer writes these keys back as they stood when it opened (`gameoptions.md`,
+section 5). The library's own memory of windows, `imgui.ini`, is not kept for it
 (`NoSavedSettings`); until then that file placed it, first at 80, 110 and 1040 by 760. **With no place kept** it opens
 at **1280 by 720, 16:9, centred** (`CWikiWindowPlacing`); on a screen that leaves less than that with 40 pixels at each
 side, as wide as the screen allows at 16:9 (1223 by 687 on 1366 by 768). The main page stands in two columns where the
@@ -3063,7 +3094,9 @@ renderer that opens it on a click.
   campaign's course **a slider**, a country's territory **a switch** between its two moments, an encirclement's stages
   **a row** of small ones; a strip of no layout named a column, as before. A moment stepped through by name carries a
   short one (`CWikiMapMoment.Name`: "At its start", "Most land held by the Axis" (a side no faction names, "Finland's side at its largest"), "As it stands"; "At its largest",
-  "Today" or "Its last land"; "As it opened", "With the most men", "As it ended" or "As it stands"). **A saved page
+  "Today" or "Its last land"; "As it opened", the middle moment's date ("1 Feb 1945", `WIKI_CAMPAIGN_MAP_STEP_ON`
+  "$DATE$", since 6 December 2026, where `WIKI_CAMPAIGN_MAP_STEP_MOST` "With the most men" was), "As it ended" or "As it
+  stands"). **A saved page
   shows every frame whatever the layout**, as an encyclopedia's gallery - two a row, three for three - so that nothing
   of the window's slider is lost on export; a frame alone stays a large picture.
 
@@ -3444,8 +3477,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   stood. The view is about the area, an eighth more on each side, 3:2, at least 165 map pixels wide - the campaign's own
   ground, not a margin of half again about it (until then a front-long campaign was drawn as all of Europe). Up to
   three moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the
-  month's turn between its start and its end at which both sides' men in its area were most, where that is neither the
-  start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
+  month's turn between its start and its end at which both sides' men in its whole area were most - the strength row's
+  turn, section 4, since 6 December 2026 - where that is neither the start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
   being fought. Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a
   holder counts for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the
   other 2, anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring
@@ -3470,7 +3503,10 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   BlackICE's "9,657,497" over the Soviet front of 1944. **Never over the other's figure**; nothing kept clear at the
   top, a page's map having no title band. The caption: "As it opened, 23 Jun 1941; men in its battles' provinces and beside
   them on 1 Jun 1941" - "then" where the turn is the moment's day; where some of its fields are not drawn, "men in the
-  provinces of its battles on this map and beside them", the count being of those alone. The legend: the two sides,
+  provinces of its battles on this map and beside them", the count being of those alone. The middle moment's, since 6
+  December 2026, "The campaign map as of 1 Feb 1945; men in its battles' provinces and beside them then"
+  (`WIKI_CAMPAIGN_MAP_AS_OF`, where `WIKI_CAMPAIGN_MAP_MOST` "With the most men about its battles, $DATE$" was); the
+  infobox's one moment is captioned "The campaign map as of $DATE$." alone (section 4, *Campaign*). The legend: the two sides,
   "Germany's side", and others'. No counters: a front of hundreds of divisions is told by its sums.
 - **Battle** (built 4 December 2026, `CWikiBattleMap`; in the infobox, `CWikiPage.InfoboxMap`, in the mixed mode), on land
   alone. One moment, **the engagement shown** (6 December 2026): the one in which most land units fought (`Fought`, air
@@ -3478,7 +3514,10 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   borders as a campaign's, the sides its two camps (the war's sides of each camp's first country, the camps' countries
   with them). The **counters**: every land unit of that engagement (`battle_unit`, or for one still being fought the
   losses kept for it), in the province it stood in as it began (`CWikiBattleMap.PlaceAt`: its road, `unit_moved`, by
-  the hour - a defender that marched in as it began is in it) - a defender drawn only in the battle's province, an
+  the hour - a defender that marched in as it began is in it; for a scene each unit's road is read once
+  (`CWikiRecord.Road`) into arrays, each step with the latest hour of the steps up to it, and the place found by halving
+  - the same answer as the walk however the road is ordered, nothing kept past the call; 6 December 2026, when placing
+  every engagement's units had made a road for each unit of each engagement) - a defender drawn only in the battle's province, an
   attacker only beside it, a unit elsewhere then not drawn; the attackers are that engagement's side 1, which may be the
   battle's second camp (a counter-attack), and the counters keep their camp's colour; a stack a province and camp, in
   the record's order; each counter its unit's type (`CounterTypeNow`) and size, in its camp's first country's colour; a
@@ -4272,10 +4311,21 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   default's budget, opening and shutting, no two boxes overlapping wholly open, the focus on the top box),
   `WikiReplacementsTests.A_country_gone_mid_record_has_its_months_end_with_its_life_not_the_records`, the length of a
   war (`WikiTests`), a war ended by an event's `end_war` (`WikiPactsTests`), a war's most valuable cities
-  (`WikiWarTests`), the brigade list, the battle lands, the versus casualties and the *See also*s. **Not looked at in
+  (`WikiWarTests`), the brigade list, the battle lands, the versus casualties and the *See also*s; after them
+  `WikiBattleMapTests.A_road_read_once_for_a_scene_places_a_unit_as_walking_it_does`, `WikiCampaignLabelTests`' `Peak`
+  and `Infobox`, and `WikiWindowKeeperTests`. **A battle's map, read once a road** (section 5a; BlackICE's 1952 save,
+  the release build, the largest land battles by units fought over all engagements): battle 111221 (1,000 engagements,
+  36,698 unit-engagements) its scene 189 ms before and 6 ms after, its page made warm 488 ms and 306; 111222 (527,
+  31,687) 165 and 5, its page 344 and 200; 144924 (945, 14,278) 84 and 4, 251 and 195; 108579 (134, 18,677) 54 and 6,
+  163 and 122; 96377 4 and 2; 177745 nought and 1. The infobox's pictures of those six byte for byte the same and their
+  pages' text the same; the old walk and the halving set beside each other for every unit of every engagement of one
+  land battle in 20 and of the 60 with most engagements, at five hours each, 1,297,150 lookups, none different. A link's
+  card builds the same scene and gains the same. The largest battle's page is still some 300 ms made warm, the rest of
+  it - its lists, opposing forces and trivia over 1,000 engagements - where the time is now; not profiled. **Not looked at in
   the window**: the engine's button (look, size, the W's place), the card's new line, the tree in each look (its strip,
   plus and minus, the numbered names, whether 17 letters a line overrun a box in a wide face), the career list, the
-  versus column's width, and the shipwrecks' infoboxes.
+  versus column's width, the shipwrecks' infoboxes, a campaign's infobox caption and its slider's middle step, and the
+  window's place kept from a drag alone.
 
 ## 8. The player's own notes
 

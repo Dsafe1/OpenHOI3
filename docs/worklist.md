@@ -2470,6 +2470,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A pocket's lead and its map's caption give men of different days** (2026-12-06, `wiki.md`, section 5a): the lead
   the record's count as it formed (5,576 at Yangyuan), the caption the stacks' figures at the month's turn (5,701 as of
   1 August 1937) - both true, and the map's hint says why; a reader may still stumble on the two.
+- **A campaign's infobox map may be dated a few days from its figures** (2026-12-06, `wiki.md`, section 4,
+  *Campaign*): where the busiest turn is the opening's or the end's, the map is that moment and its caption gives the
+  moment's date ("as of 7 Jan 1936", the base game's campaign 1), while its men are of the nearby turn, whose date the
+  strength row beside it carries ("at most, 1 Feb 1936").
+- **The largest battles' pages are still some 300 ms to make** (2026-12-06, `wiki.md`, section 7): BlackICE's 1952
+  battle 111221, of 1,000 engagements, with its map now 6 ms - the rest, its lists, opposing forces and trivia, not
+  profiled.
 - **An arrow from the south ends under the defenders' label on a battle's map** (2026-12-06, `wiki.md`, section 5a):
   the label hangs under the stack and the arrow's head stops 0.75 counter from its middle. `CWikiMapShapes.Arrow` is
   shared with the other maps and was left as it is.
@@ -2508,9 +2515,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
     `leave_faction`, chosen or not - with the real cause a third country's event and an unrelated event of the
     leaver's with such an option in the same hour, the wrong one is named; the record keeps which option was taken, so
     the chosen option's effects and the immediate ones alone could be asked;
-  - a drawing that throws in the Wiki window leaves the page's child and the window unended (`CWikiWindowPages`: the
-    looks are popped in a `finally`, `EndChild` and `End` are not) - the library recovers at the frame's end without
-    its asserts and stops with them;
   - the engine's button decodes its strip with a LINQ sort per pixel (`CWikiButtonFace`), nothing for the install's
     icons and tens of milliseconds for a strip four times the size, once a session; and `CTopBar`'s decoded `Image` is
     never disposed.
