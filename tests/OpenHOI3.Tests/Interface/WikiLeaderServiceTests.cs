@@ -95,7 +95,8 @@ public class WikiLeaderServiceTests
 		Assert.Equal("Since 3 January 1936", InService(page));
 		Assert.StartsWith("Rommel is a commander of the German army, in service since 3 January 1936. ", Says(page.Lead));
 		// The original's pass puts him in at rank 1, whatever his history names.
-		Assert.StartsWith("Rommel entered service on 3 January 1936, as Major General. ", Says(page.Sections.Single(s => s.Heading == "Career").Blocks[0].Paragraph!));
+		// The career a list, a step an item, the first his entering service.
+		Assert.Equal("Entered service on 3 January 1936, as Major General", Says(page.Sections.Single(s => s.Heading == "Career").Blocks[0].List!.Items[0]));
 	}
 
 	[Fact]

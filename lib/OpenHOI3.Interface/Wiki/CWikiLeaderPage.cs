@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Leaders;
@@ -134,37 +135,22 @@ public static class CWikiLeaderPage
 		// Where he fought, on a map in the infobox (wiki.md, section 5a).
 		Maps.CWikiLeaderMap.AddTo(r, page, id, commands, leftAt);
 
-		// The career: the commands held, a table where there were more than one; then promotions, skill, traits and leaving.
+		// The career: the commands held, a table where there were more than one; then a list of its steps in the order they
+		// came - entering service, a single command, each promotion, change of skill and trait earned, and leaving.
 		var career = new CWikiSection(w.Text("WIKI_SECTION_CAREER", "Career"));
-		var told = new List<CWikiRun>();
-		// Who each sentence is about. With no pronoun - the record does not know a leader's sex - the name and "the
-		// commander" take turns, and the first command joins the sentence he entered service in, so that no name starts
-		// every sentence.
-		int mentions = 0;
-		string Who(bool start, bool named = false)
+		var steps = new List<(long Hour, List<CWikiRun> Runs)>();
+		if (entered >= 0)
 		{
-			// A sentence that must name him - "At the start the commander commanded" would not do - names him, and the next takes the other turn.
-			mentions = named ? 0 : mentions;
-			return CareerSubject(w, name, mentions++, start);
-		}
-		bool joined = entered >= 0 && commands.Count == 1 && !r.AtStart(commands[0].From);
-		if (entered >= 0 && !joined)
-		{
-			told.AddRange(Plain(w.Text("WIKI_ENTERED_SERVICE", "$NAME$ entered service on $DATE$, as $RANK$. ", ("NAME", Who(true)), ("DATE", w.Date(entered)),
-				("RANK", RankName(enteredRank)))));
+			steps.Add((entered, Plain(w.Text("WIKI_CAREER_ENTERED", "Entered service on $DATE$, as $RANK$", ("DATE", w.Date(entered)), ("RANK", RankName(enteredRank))))));
 		}
 		if (commands.Count == 1)
 		{
 			(int unit, long from, long to) = commands[0];
 			string until = to >= 0 ? w.Text("WIKI_UNTIL_DATE", ", until $DATE$", ("DATE", w.Date(to))) : "";
-			told.AddRange(joined
-				? w.Runs("WIKI_ENTERED_AND_TOOK_COMMAND", "$NAME$ entered service on $ENTERED$, as $RANK$, and on $DATE$ took command of the $UNIT$$UNTIL$. ",
-					("NAME", Plain(Who(true))), ("ENTERED", Plain(w.Date(entered))), ("RANK", Plain(RankName(enteredRank))), ("DATE", Plain(w.Date(from))),
-					("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
-				: r.AtStart(from)
-				? w.Runs("WIKI_COMMANDED_AT_START", "At the start $NAME$ commanded the $UNIT$$UNTIL$. ", ("NAME", Plain(Who(false, named: true))), ("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
-				: w.Runs("WIKI_TOOK_COMMAND", "On $DATE$ $NAME$ took command of the $UNIT$$UNTIL$. ", ("DATE", Plain(w.Date(from))), ("NAME", Plain(Who(false, named: true))),
-					("UNIT", Unit(r, unit)), ("UNTIL", Plain(until))));
+			steps.Add((from, r.AtStart(from)
+				? w.Runs("WIKI_CAREER_COMMANDED_AT_START", "Commanded the $UNIT$ at the start$UNTIL$", ("UNIT", Unit(r, unit)), ("UNTIL", Plain(until)))
+				: w.Runs("WIKI_CAREER_TOOK_COMMAND", "Took command of the $UNIT$ on $DATE$$UNTIL$", ("UNIT", Unit(r, unit)), ("DATE", Plain(w.Date(from))),
+					("UNTIL", Plain(until)))));
 		}
 		else if (commands.Count > 1)
 		{
@@ -182,47 +168,36 @@ public static class CWikiLeaderPage
 		}
 		string RankName(int number) => number <= 0 ? w.Game("INACTIVE")
 			: w.Game((leader.Type switch { ELeaderType.Sea => "SEA_RANK", ELeaderType.Air => "AIR_RANK", _ => "LAND_RANK" }) + number);
-		var ranks = rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0).ToList();
-		foreach (bool up in new[] { true, false })
+		foreach (int row in rank.Where(CWikiRecord.C(rank, "leader"), id).Where(row => rank[row, CWikiRecord.C(rank, "from")] != 0))
 		{
-			var steps = ranks.Where(row => rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")] == up)
-				.Select(row => Plain(w.Text("WIKI_RANK_STEP", "to $RANK$ on $DATE$", ("RANK", RankName(rank[row, CWikiRecord.C(rank, "to")])), ("DATE", w.Date(rank.Hours[row])))))
-				.ToList();
-			if (steps.Count > 0)
-			{
-				told.AddRange(w.Runs(up ? "WIKI_PROMOTED" : "WIKI_DEMOTED", up ? "$NAME$ was promoted $STEPS$. " : "$NAME$ was reduced $STEPS$. ",
-					("NAME", Plain(Who(true))), ("STEPS", List(w, steps))));
-			}
+			bool up = rank[row, CWikiRecord.C(rank, "to")] > rank[row, CWikiRecord.C(rank, "from")];
+			steps.Add((rank.Hours[row], Plain(w.Text(up ? "WIKI_CAREER_PROMOTED" : "WIKI_CAREER_REDUCED", up ? "Promoted to $RANK$ on $DATE$" : "Reduced to $RANK$ on $DATE$",
+				("RANK", RankName(rank[row, CWikiRecord.C(rank, "to")])), ("DATE", w.Date(rank.Hours[row]))))));
 		}
-		if (skillRows.Count > 0)
+		foreach (int row in skillRows)
 		{
-			int last = skill[skillRows[^1], CWikiRecord.C(skill, "to")];
-			string verb = last > firstSkill ? w.Text("WIKI_SKILL_ROSE_VERB", "rose") : last < firstSkill ? w.Text("WIKI_SKILL_FELL_VERB", "fell")
-				: w.Text("WIKI_SKILL_CHANGED_VERB", "changed");
-			string Step(int row, bool first) => first
-				? w.Text("WIKI_SKILL_STEP_FIRST", "to $N$ on $DATE$", ("N", skill[row, CWikiRecord.C(skill, "to")].ToString()), ("DATE", w.Date(skill.Hours[row])))
-				: w.Text("WIKI_SKILL_STEP", "$N$ on $DATE$", ("N", skill[row, CWikiRecord.C(skill, "to")].ToString()), ("DATE", w.Date(skill.Hours[row])));
-			told.AddRange(Plain(skillRows.Count == 1
-				? w.Text("WIKI_SKILL_ONCE", "$NAME$'s skill $VERB$ from $FROM$ to $TO$ on $DATE$. ", ("NAME", Who(true)), ("VERB", verb), ("FROM", firstSkill.ToString()),
-					("TO", last.ToString()), ("DATE", w.Date(skill.Hours[skillRows[0]])))
-				: w.Text("WIKI_SKILL_STEPS", "$NAME$'s skill $VERB$ from $FROM$ to $TO$: $STEPS$. ", ("NAME", Who(true)), ("VERB", verb), ("FROM", firstSkill.ToString()),
-					("TO", last.ToString()), ("STEPS", Says(List(w, skillRows.Select((row, i) => Plain(Step(row, i == 0)))))))));
+			int from = skill[row, CWikiRecord.C(skill, "from")], to = skill[row, CWikiRecord.C(skill, "to")];
+			steps.Add((skill.Hours[row], Plain(w.Text(to >= from ? "WIKI_CAREER_SKILL_ROSE" : "WIKI_CAREER_SKILL_FELL",
+				to >= from ? "Skill rose from $FROM$ to $TO$ on $DATE$" : "Skill fell from $FROM$ to $TO$ on $DATE$",
+				("FROM", from.ToString(CultureInfo.InvariantCulture)), ("TO", to.ToString(CultureInfo.InvariantCulture)), ("DATE", w.Date(skill.Hours[row]))))));
 		}
-		var earned = traits.Where(CWikiRecord.C(traits, "leader"), id);
-		if (earned.Count > 0)
+		foreach (int row in traits.Where(CWikiRecord.C(traits, "leader"), id))
 		{
-			told.AddRange(w.Runs("WIKI_EARNED_TRAITS", "$NAME$ earned $TRAITS$. ", ("NAME", Plain(Who(true))),
-				// Each trait a link to its page, as in the infobox.
-				("TRAITS", List(w, earned.Select(row => w.Runs("WIKI_TRAIT_ON", "$TRAIT$ ($DATE$)", ("TRAIT", Trait(r, r.Text(traits[row, CWikiRecord.C(traits, "trait")]))),
-					("DATE", CWikiTraitBattle.When(r, id, r.Text(traits[row, CWikiRecord.C(traits, "trait")]), traits.Hours[row]))))))));
+			// Each trait a link to its page, as in the infobox, with the battle it was earned in where the record ties it to one.
+			string key = r.Text(traits[row, CWikiRecord.C(traits, "trait")]);
+			steps.Add((traits.Hours[row], w.Runs("WIKI_CAREER_EARNED", "Earned $TRAIT$ on $DATE$$IN$", ("TRAIT", Trait(r, key)), ("DATE", Plain(w.Date(traits.Hours[row]))),
+				("IN", CWikiTraitBattle.In(r, id, key, traits.Hours[row])))));
 		}
 		if (left >= 0)
 		{
-			told.AddRange(Plain(w.Text("WIKI_LEFT_SERVICE_ON", "$NAME$ left service on $DATE$. ", ("NAME", Who(true)), ("DATE", w.Date(leftAt)))));
+			steps.Add((leftAt, Plain(w.Text("WIKI_CAREER_LEFT", "Left service on $DATE$", ("DATE", w.Date(leftAt))))));
 		}
-		if (told.Count > 0)
+		if (steps.Count > 0)
 		{
-			career.Text(told);
+			// In the order they came; steps of one hour in the order above.
+			var list = new CWikiList();
+			list.Items.AddRange(steps.OrderBy(s => s.Hour).Select(s => s.Runs));
+			career.Blocks.Add(new CWikiBlock { List = list });
 		}
 		if (career.Blocks.Count > 0)
 		{
@@ -447,15 +422,4 @@ public static class CWikiLeaderPage
 
 	/// <summary>His traits as of a past day: those he has now, but for one the record tells him earning after it.</summary>
 	private static List<OpenHOI3.Sim.Leaders.CTrait> TraitsThen(CWikiRecord r, CLeader leader) => CWikiAsOf.Traits(r, leader);
-
-	/// <summary>
-	/// The subject of the career's <paramref name="mention"/>th sentence about him, counted from 0: his name and "the
-	/// commander" in turn - no pronoun, for the record does not know a leader's sex - capital at a sentence's
-	/// <paramref name="start"/>; <paramref name="name"/> as running text writes it ("von Manstein").
-	/// </summary>
-	public static string CareerSubject(CWikiWords w, string name, int mention, bool start)
-	{
-		string who = mention % 2 == 0 ? name : w.Text("WIKI_THE_COMMANDER", "the commander");
-		return start ? CWikiWords.Capital(who) : who;
-	}
 }
