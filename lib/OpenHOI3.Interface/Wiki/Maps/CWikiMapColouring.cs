@@ -26,6 +26,28 @@ public sealed class CWikiMapColouring
 	/// </summary>
 	public static readonly IReadOnlyList<EWikiMapMode> Offered = new[] { EWikiMapMode.Mixed, EWikiMapMode.Factions };
 
+	/// <summary>
+	/// The names of modes a reader was offered before and is no more, which a player's notes may still hold - the roles'
+	/// and the political - read as the mixed, which shows what each did.
+	/// </summary>
+	private static readonly string[] FormerNames = { "roles", "political" };
+
+	/// <summary>
+	/// A mode a reader may name, by its one name, case aside - not a number, and not a list of names, which the enum's
+	/// parsing takes - a former one's name as the mixed (<see cref="FormerNames"/>); null where it names none.
+	/// </summary>
+	public static EWikiMapMode? Named(string name)
+	{
+		foreach (EWikiMapMode each in Offered)
+		{
+			if (string.Equals(each.ToString(), name, StringComparison.OrdinalIgnoreCase))
+			{
+				return each;
+			}
+		}
+		return Array.Exists(FormerNames, former => string.Equals(former, name, StringComparison.OrdinalIgnoreCase)) ? EWikiMapMode.Mixed : null;
+	}
+
 	private readonly Dictionary<int, CWikiMapShade> _shades = new();
 	private readonly Dictionary<int, string> _holders = new();
 	private readonly Dictionary<int, int> _sides = new();
