@@ -688,10 +688,12 @@ public sealed partial class CGameOptionsWindow : Control
 			Inform("SM_ALERT", "SM_WP");
 			return;
 		}
-		// An enhanced game's own, in their own file beside it: in force at once, and a failure told the same way.
+		// An enhanced game's own, in their own file beside it: in force at once, and a failure told the same way. The rows
+		// over the file as it stands now, not as it was at the opening: the Wiki's window and a mod's write theirs into it
+		// while the options stand open, and the session's copy is set from what is written here.
 		if (_enhancedRows && EnhancedPath is { } enhancedPath)
 		{
-			CEnhancedSettings enhanced = _enhanced.Apply();
+			CEnhancedSettings enhanced = _enhanced.Apply(CEnhancedSettingsFile.Read(enhancedPath));
 			if (keepMode)
 			{
 				enhanced = enhanced with { WindowMode = mode };

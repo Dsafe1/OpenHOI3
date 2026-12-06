@@ -104,9 +104,31 @@ public class EnhancedOptionsTests
 		// The game options' rows show neither, and applying them changes neither.
 		var rows = new CEnhancedOptions();
 		rows.Refresh(settings);
-		CEnhancedSettings applied = rows.Apply();
+		CEnhancedSettings applied = rows.Apply(settings);
 		Assert.Equal("Page Up", applied.WindowKey);
 		Assert.Equal("light", applied.WindowTheme);
+	}
+
+	[Fact]
+	public void ApplyLaysTheRowsOverTheFileAsItStandsNotAsItWasAtTheOpening()
+	{
+		// The options opened over a file of the defaults; a row stepped.
+		var rows = new CEnhancedOptions();
+		rows.Refresh(CEnhancedSettings.Default);
+		rows.Step("edge", 1);
+
+		// Meanwhile the Wiki's window and a mod's page wrote theirs into the file.
+		var place = new CWindowPlace(40, 60, 900, 500);
+		CEnhancedSettings now = CEnhancedSettings.Default with
+		{
+			WikiTheme = "light", WikiFontSize = "large", WikiExplanations = true, WikiWindow = place,
+			WindowKey = "Page Up", MapPalette = "custom",
+		};
+
+		CEnhancedSettings applied = rows.Apply(now);
+		Assert.Equal(now with { EdgeScrolling = false }, applied);
+		Assert.Equal(place, applied.WikiWindow);
+		Assert.Equal("large", applied.WikiFontSize);
 	}
 
 	[Fact]
@@ -160,7 +182,7 @@ public class EnhancedOptionsTests
 		options.Step("event", -1);
 		Assert.Equal(EEventWindowPlace.Centre, options.EventWindow);
 
-		Assert.Equal(new CEnhancedSettings(1, 0, true, EEventWindowPlace.Centre), options.Apply());
+		Assert.Equal(new CEnhancedSettings(1, 0, true, EEventWindowPlace.Centre), options.Apply(CEnhancedSettings.Default));
 	}
 
 	[Fact]
