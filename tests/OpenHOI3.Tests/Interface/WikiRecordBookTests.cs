@@ -311,4 +311,20 @@ public class WikiRecordBookTests
 		rivals = Page(state, EWikiKind.Leader, "1").Trivia.Single(s => s.Heading == "Rivals");
 		Assert.Equal("The enemy commander who beat Rommel most often was Kutrzeba, in every one of their three meetings.", Says(rivals.Blocks[0].Paragraph!));
 	}
+
+	[Fact]
+	public void A_units_history_says_in_whose_land_it_fought_each_battle_by_the_owner_as_it_began()
+	{
+		CGameState state = Game();
+		Fight(state, 1, 1, won: true, germanLost: 500, polishLost: 1_000);
+		Fight(state, 10, 2, won: true, germanLost: 500, polishLost: 1_000);
+		// Taken after its battle: that battle was still fought in Polish land.
+		CProvinceHands.ChangeOwner(state, state.Province(2), Ger);
+		// Taken before its battle: that one in German land.
+		CProvinceHands.ChangeOwner(state, state.Province(3), Ger);
+		Fight(state, 20, 3, won: true, germanLost: 500, polishLost: 1_000);
+		CWikiSection history = Page(state, EWikiKind.Unit, "1").Sections.Single(s => s.Heading == "History");
+		Assert.Contains("It fought two battles in Poland (1939) and one in Germany (1939).", Text(history));
+		Assert.StartsWith("Where it fought:", history.Hint);
+	}
 }

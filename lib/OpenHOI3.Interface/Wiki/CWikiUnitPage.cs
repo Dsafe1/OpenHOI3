@@ -230,13 +230,9 @@ public static class CWikiUnitPage
 			: Ended(r, id, reason, lostAt, goneAt, mergedInto));
 
 		// Its history: where it began, what it was made of, who led it.
-		// What served in it: made in it, or moved into it after. A wing's are groups, a land unit's brigades.
-		var types = served.Select(b => r.Brigade(b).Type).Where(t => t.Length > 0).Select(t => w.Game(t))
-			.GroupBy(t => t).Select(g => air
-				? (g.Count() == 1 ? w.Text("WIKI_A_GROUP", "$A$ $TYPE$ group", ("A", w.A(g.Key)), ("TYPE", g.Key))
-					: w.Text("WIKI_N_GROUPS", "$N$ $TYPE$ groups", ("N", w.Count(g.Count())), ("TYPE", g.Key)))
-				: (g.Count() == 1 ? w.Text("WIKI_A_BRIGADE", "$A$ $TYPE$ brigade", ("A", w.A(g.Key)), ("TYPE", g.Key))
-					: w.Text("WIKI_N_BRIGADES", "$N$ $TYPE$ brigades", ("N", w.Count(g.Count())), ("TYPE", g.Key)))).ToList();
+		// What served in it: made in it, or moved into it after, each by its own name and its type's, in the order it came.
+		// A wing's are groups, a land unit's brigades.
+		var parts = served.Select(b => BrigadeNamed(r, b)).Where(x => x.Name.Length > 0 || x.Type.Length > 0).ToList();
 		var history = new CWikiSection(w.Text("WIKI_SECTION_HISTORY", "History"));
 		string place = r.Province(created[c, CWikiRecord.C(created, "province")]);
 		string began = atStart
@@ -244,19 +240,38 @@ public static class CWikiUnitPage
 				? w.Text("WIKI_UNIT_AT_START_LATE", "The $NAME$ was in service when the chronicle began, at $PLACE$", ("NAME", name), ("PLACE", place))
 				: w.Text("WIKI_UNIT_AT_START", "The $NAME$ was in service when the game began, at $PLACE$", ("NAME", name), ("PLACE", place))
 			: w.Text("WIKI_UNIT_RAISED", "The $NAME$ was raised on $DATE$ at $PLACE$", ("NAME", name), ("DATE", w.Date(madeAt)), ("PLACE", place));
-		string list = w.And(types);
 		// Made up of what it was made with; where brigades came later - made in it after its first day, or moved in - what it
 		// held over its service.
 		bool changed = served.Count > brigades.Where(CWikiRecord.C(brigades, "unit"), id, 0, madeAt + OpenHOI3.Sim.CGameState.HoursPerDay).Count;
-		// A fleet's ships are a table after: here, only how many.
-		string madeOf = types.Count == 0 ? ""
+		// A fleet's ships are a table after: here, only how many. One brigade is named in the sentence; more are a list.
+		string counted = w.Counted(parts.Count, air ? "WIKI_N_GROUPS_ONLY" : "WIKI_N_BRIGADES_ONLY", air ? "group" : "brigade", air ? "groups" : "brigades");
+		string madeOf = parts.Count == 0 ? ""
 			: fleet ? w.Text(changed ? "WIKI_FLEET_HELD" : "WIKI_FLEET_MADE", changed ? ", and over its service held $N$" : ", with $N$",
 				("N", w.Counted(served.Count, "WIKI_N_SHIPS", "ship", "ships")))
-			: changed ? w.Text("WIKI_HELD_OVER_SERVICE", ", and over its service held $LIST$", ("LIST", list))
-			: w.Text("WIKI_MADE_UP_OF", ", made up of $LIST$", ("LIST", list));
+			// One with no name of its own: "made up of an Infantry brigade"; with one, "made up of one brigade, 1st Brigade (Infantry)".
+			: parts.Count == 1 && parts[0].Name.Length == 0
+				? air ? w.Text("WIKI_MADE_UP_OF_A_GROUP", ", made up of $A$ $TYPE$ group", ("A", w.A(parts[0].Type)), ("TYPE", parts[0].Type))
+				: w.Text("WIKI_MADE_UP_OF_A_BRIGADE", ", made up of $A$ $TYPE$ brigade", ("A", w.A(parts[0].Type)), ("TYPE", parts[0].Type))
+			: parts.Count == 1 ? w.Text("WIKI_MADE_UP_OF_ONE", ", made up of $N$, $ITEM$", ("N", counted), ("ITEM", BrigadeItem(w, parts[0])))
+			: changed ? w.Text("WIKI_HELD_OVER_SERVICE_LIST", ", and over its service held $N$:", ("N", counted))
+			: w.Text("WIKI_MADE_UP_OF_LIST", ", made up of $N$:", ("N", counted));
 		// Two commanders are told, with their dates; more are a table. Its former names after.
-		history.Text(Join(Plain(began + madeOf + ". "),
-			commanders.Count is > 0 and <= 2 ? LedBy(r, id, madeAt, goneAt) : new(), Plain(Names(r, id, madeAt))));
+		var led = Join(commanders.Count is > 0 and <= 2 ? LedBy(r, id, madeAt, goneAt) : new(), Plain(Names(r, id, madeAt)));
+		if (!fleet && parts.Count > 1)
+		{
+			history.Text(Plain(began + madeOf));
+			var list = new CWikiList { Cap = BrigadesListed };
+			list.Items.AddRange(parts.Select(p => Plain(BrigadeItem(w, p))));
+			history.Blocks.Add(new CWikiBlock { List = list });
+			if (string.Concat(led.Select(x => x.Text)).Trim().Length > 0)
+			{
+				history.Text(led);
+			}
+		}
+		else
+		{
+			history.Text(Join(Plain(began + madeOf + ". "), led));
+		}
 		// Hands it passed through: given or captured, one paragraph.
 		var passed = new List<CWikiRun>();
 		foreach (int row in owners.Where(CWikiRecord.C(owners, "unit"), id))
@@ -268,20 +283,28 @@ public static class CWikiUnitPage
 		{
 			history.Text(passed);
 		}
-		// Its road: how far; where it first and last fought. Not through how many provinces, nor how often it moved: the
-		// record sees where a unit is once an hour, and a unit may cross more than one province in an hour (2026-12-04).
+		// Its road: how far; then, for an army's unit, in whose land it fought (CWikiBattleLands) - not from its first battle's
+		// province to its last's, which said nothing of where it went between. Not through how many provinces, nor how often
+		// it moved: the record sees where a unit is once an hour, and a unit may cross more than one province in an hour
+		// (2026-12-04).
 		var road = r.Road(id);
+		var lands = !air && !fleet ? CWikiBattleLands.Sentence(r, byBattle.Keys) : new List<CWikiRun>();
 		if (road.Count > 1 && !air)
 		{
 			double km = r.RoadKm(road);
-			var foughtAt = byBattle.OrderBy(p => p.Value.First).Select(p => r.Eng(p.Key).Province).ToList();
 			history.Text(Join(Plain(w.Text(fleet ? "WIKI_FLEET_ROAD_KM" : "WIKI_UNIT_ROAD_KM",
 					fleet ? "Over its service it sailed some $KM$ km. " : "Over its service it moved some $KM$ km. ",
 					("KM", CWikiWords.Figure((long)Math.Round(km / 10) * 10)))),
-				foughtAt.Count > 1 && foughtAt[0] != foughtAt[^1]
-					? w.Runs("WIKI_UNIT_FOUGHT_FROM_TO", "It fought from $FROM$ to $TO$. ", ("FROM", Province(r, foughtAt[0])), ("TO", Province(r, foughtAt[^1])))
-					: new(),
+				lands,
 				fleet ? Ports(r, road, goneAt) : new()));
+		}
+		else if (lands.Count > 0)
+		{
+			history.Text(lands);
+		}
+		if (lands.Count > 0)
+		{
+			history.Explain(w.Text("WIKI_NOTE_BATTLE_LANDS", "Where it fought: each battle in the country that owned its province as the battle began, the years from the first there to the last."));
 		}
 		// The provinces it took, as a paragraph: how many, the first and the last.
 		if (taken.Count > 0)
@@ -1024,6 +1047,25 @@ public static class CWikiUnitPage
 			("FIRST", Province(r, taken[0].Province)), ("DATE", Plain(w.Date(taken[0].Hour))),
 			("LAST", Province(r, taken[^1].Province)), ("LATEST", Plain(w.Date(taken[^1].Hour))));
 	}
+
+	/// <summary>How many of a unit's brigades its history's list shows before "Show all".</summary>
+	public const int BrigadesListed = 12;
+
+	/// <summary>
+	/// A brigade's, group's or ship's own name as the record told it made - its colour codes taken out - and its type's name
+	/// as the game localises it, a key it does not localise shown as it is; either empty where the record has none.
+	/// </summary>
+	public static (string Name, string Type) BrigadeNamed(CWikiRecord r, int brigade)
+	{
+		(string name, string type) = r.Brigade(brigade);
+		return (name.Contains('§') ? CWikiRecord.Clean(name) : name, type.Length > 0 ? r.Words.Game(type) : "");
+	}
+
+	/// <summary>An item of a unit's history's list of brigades: "1st Brigade (Infantry)", or its type's name alone where it has no name, or the two are one.</summary>
+	public static string BrigadeItem(CWikiWords w, (string Name, string Type) brigade) =>
+		brigade.Name.Length == 0 ? brigade.Type
+		: brigade.Type.Length == 0 || brigade.Type == brigade.Name ? brigade.Name
+		: w.Text("WIKI_BRIGADE_ITEM", "$NAME$ ($TYPE$)", ("NAME", brigade.Name), ("TYPE", brigade.Type));
 
 	/// <summary>
 	/// A division's brigades or a wing's groups where they changed after it was made, each stay a row: its name, type, when
