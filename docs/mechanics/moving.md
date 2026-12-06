@@ -836,7 +836,20 @@ not aboard, not fighting or retreating, in a province another country holds - no
 its fronts into, and not bound for its own land, an enemy's or such an area, is sent home: the nearest of its own
 provinces it can reach, a quarter as far in its capital's area; else the nearest of a neighbouring area of its side that
 borders no land held against it, 10000 nearer where it holds the province; else, a division, its area's nearest port;
-else the capital. With nowhere, it is disbanded. **Ours**: which of its own provinces it can reach is one walk of the
+else the capital. With nowhere, it is disbanded. **A trespasser holding a sealift target** - one standing where its
+country may not go (`war.md`, section 16) - is sent only where the place found is held by a friend of its country's, as
+the holder sees it with leave to pass counting, the country's own ground too, and its target is taken away as it is
+sent - by no command in the original, here by the sealift's own (`CSealift.SetTarget`), which writes it at once; held by
+anyone else, or with no place, it is left where it stands with its target, and not disbanded (built 2026-12-06, read
+on the listing; `reversing/findings/FINDINGS-moving.md`, F.8). **Every other unit is sent whatever else the AI has it
+doing**: the recall asks nothing about a sealift target or an invasion, and its order replaces the way the sealift's
+march to the embark port (section 15) or an invasion's gathering (section 16) gave - which gives its own again at its
+next pass, and where the two ways leave by different provinces what was walked is lost each time. Kept
+(`docs/enhanced.md`, *AI*). **An enhanced game's fix `recall_spares_shipped`** (2026-12-06, `CStrandedRecall.IsMovedBySea`):
+the recall passes over a unit that is no trespasser and that the AI is moving by sea - one holding a sealift target,
+where the country's units can carry at least one whole unit of troops, which is when the sealift runs and so keeps or
+releases every target each day (section 15); and one in the land force of an invasion not yet over. A trespasser is
+recalled as the original's. **Ours**: which of its own provinces it can reach is one walk of the
 steps a plain route may take (`CRouteFinder.Reachable`), the first in distance order that it reaches and may stand in
 taken - the same province as a route search for each in turn, which for a unit with no way home searched all it could
 reach once for every province of its own: 12.9 of the 1944 bookmark's first ten days' 31 seconds, 0.06 now, the state's
@@ -1404,6 +1417,9 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
   alone, so the AI's daylight missions keep the same hours from Lisbon to Vladivostok.
 - **A group of multi-role wings alone joins no pool** (17.4) and flies nothing - mended in an enhanced game by the fix
   `multi_role_intercepts`.
+- **The recall sends home a unit the sealift is marching to its port, or an invasion to its own** (13), each replacing
+  the other's way a day or an hour apart, so that a unit more than a day's march from the next province either way
+  never leaves - mended in an enhanced game by the fix `recall_spares_shipped`.
 - **The transport list is made only when the agent has airborne divisions and read only when it has none** (17.1, 17.3),
   so a transport plane is never rebased.
 - **A group rebased in a pass is no partner for a merge in it** (17.3; `agents.md`, 5.3).

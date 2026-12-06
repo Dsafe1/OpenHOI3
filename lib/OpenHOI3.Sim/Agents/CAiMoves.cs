@@ -53,7 +53,7 @@ public static class CAiMoves
 		{
 			if (CAgentUnits.Destination(unit) > 0)
 			{
-				StandDown(state, country, unit, state.AiTrace is null ? "sent where it stands" : "sent where it stands by " + new System.Diagnostics.StackFrame(1).GetMethod()?.Name,
+				StandDown(state, country, unit, state.AiTrace is null ? "sent where it stands" : "sent where it stands by " + System.IO.Path.GetFileNameWithoutExtension(file) + "." + caller,
 					file, caller);
 				return true;
 			}
@@ -74,7 +74,7 @@ public static class CAiMoves
 		}
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
-			trace.Write($"    move {unit.Name}#{unit.Id} {unit.Location} -> {province} (way to {(unit.IsMoving ? unit.Path[^1] : 0)}, ai {unit.AiBound}, order {unit.Order}){(unit.IsFighting ? " (fighting)" : "")}{(System.Linq.Enumerable.Any(unit.Combats, combat => combat.Defender.Units.Contains(unit)) ? " (defending)" : "")} by {new System.Diagnostics.StackFrame(1).GetMethod()?.Name}");
+			trace.Write($"    move {unit.Name}#{unit.Id} {unit.Location} -> {province} (way to {(unit.IsMoving ? unit.Path[^1] : 0)}, ai {unit.AiBound}, order {unit.Order}){(unit.IsFighting ? " (fighting)" : "")}{(System.Linq.Enumerable.Any(unit.Combats, combat => combat.Defender.Units.Contains(unit)) ? " (defending)" : "")} by {System.IO.Path.GetFileNameWithoutExtension(file)}.{caller}");
 		}
 		bool redeploy = safe && ShouldRedeploy(state, country, unit, province);
 		if (redeploy)

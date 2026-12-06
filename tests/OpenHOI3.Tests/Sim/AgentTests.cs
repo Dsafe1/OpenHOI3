@@ -771,6 +771,121 @@ public class AgentTests
 		Assert.Equal(430, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
 	}
 
+	/// <summary>A German fleet of one transport, carrying 120.</summary>
+	private static CUnit Transports(CGameState state)
+	{
+		var ship = new CSubUnitType("transport_ship", EUnitBranch.Naval);
+		ship.Stats.Values.Set("transport_capability", CFixedPoint.FromInt(120));
+		var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = ++_nextId, Location = 1, Base = 1, Name = "transports" };
+		var hull = new CSubUnit(ship) { Id = ++_nextId, Unit = fleet };
+		CUnits.RebuildStats(hull);
+		fleet.SubUnits.Add(hull);
+		state.Country(Ger)!.Units.Add(fleet);
+		state.ForgetPositions();
+		return fleet;
+	}
+
+	/// <summary>How many orders to go somewhere the pass posted; the outbox emptied and the unit unbound, as a new pass finds it.</summary>
+	private static int Sent(CGameState state, CUnit unit)
+	{
+		int sent = state.Outbox.Count(command => command is CMoveUnitCommand or CSetUnitOrderCommand);
+		state.Outbox.Clear();
+		unit.AiBound = -1;
+		return sent;
+	}
+
+	[Fact]
+	public void The_recall_walks_a_stranded_unit_home_and_the_fix_leaves_one_the_ai_moves_by_sea()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		CCountry holland = state.Country(Hol)!;
+		// Holland lets Germany pass, and is no ground Germany may widen its fronts into: a division there is stranded.
+		CGameState.Status(germany, holland).HasMilitaryAccess = true;
+		CUnit division = Unit(state, EUnitKind.Division, 31, "infantry_brigade");
+		division.SealiftTarget = 12;
+		Assert.False(CTrespassing.Is(state, germany, division));
+
+		// The original's: sent home, a sealift target or none.
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(1, Sent(state, division));
+		Assert.Equal(12, division.SealiftTarget);
+
+		// The fix, with no transport in the country: the sealift does not run, so the target says nothing - sent home.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(1, Sent(state, division));
+
+		// With one: a unit holding a sealift target is the sealift's, and is passed over.
+		Transports(state);
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(0, Sent(state, division));
+
+		// With no target it is recalled again - unless an invasion still under way has it in its land force.
+		division.SealiftTarget = 0;
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(1, Sent(state, division));
+		var invasion = new CInvasion(Ger, 25);
+		invasion.LandForce.Add(division);
+		germany.UnitAi.Invasions.Add(invasion);
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(0, Sent(state, division));
+		invasion.IsFinished = true;
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(1, Sent(state, division));
+
+		// The game without the fix keeps the original's.
+		division.SealiftTarget = 12;
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.RecallSparesShipped, false);
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(1, Sent(state, division));
+	}
+
+	[Fact]
+	public void A_trespasser_with_a_sealift_target_is_recalled_only_to_a_friends_ground_and_loses_the_target()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		CCountry holland = state.Country(Hol)!;
+		// No leave to be in Holland: a trespasser. The place found is Germany's own province beside it.
+		CUnit division = Unit(state, EUnitKind.Division, 31, "infantry_brigade");
+		division.SealiftTarget = 12;
+		Assert.True(CTrespassing.Is(state, germany, division));
+
+		Assert.True(CStrandedRecall.IsAFriends(state, germany, 1));
+		Assert.False(CStrandedRecall.IsAFriends(state, germany, 21));
+		Assert.False(CStrandedRecall.IsAFriends(state, germany, 0));
+
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(0, division.SealiftTarget);
+		Assert.Single(state.Outbox.OfType<CSetAiParamCommand>());
+		Assert.Equal(1, Sent(state, division));
+
+		// With every province of Germany's held by Poland, no friend, the place found is the capital and not a friend's:
+		// the trespasser is left where it stands with its target. The fix changes nothing for a trespasser.
+		for (int id = 1; id <= 12; id++)
+		{
+			state.Province(id).Controller = Pol;
+		}
+		OpenHOI3.Sim.Supply.CSupplyNetworks.Refresh(state);
+		division.SealiftTarget = 12;
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(12, division.SealiftTarget);
+		Assert.Empty(state.Outbox);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Transports(state);
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(12, division.SealiftTarget);
+		Assert.Empty(state.Outbox);
+
+		// The holder a friend - of one faction - it is sent and its target taken away.
+		state.Country(Pol)!.Faction = "axis";
+		Assert.True(CStrandedRecall.IsAFriends(state, germany, 6));
+		CStrandedRecall.Run(state, germany);
+		Assert.Equal(0, division.SealiftTarget);
+		Assert.Single(state.Outbox.OfType<CSetAiParamCommand>());
+	}
+
 	[Fact]
 	public void A_land_brigade_is_worth_its_attacks_a_tenth_of_its_defences_and_two_less_its_softness()
 	{

@@ -2301,6 +2301,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The fix `recall_spares_shipped` is built and not watched in play** (2026-12-06, branch `marchswitch`;
+  `enhanced.md`, *What is built*; `mechanics/moving.md`, section 13), for the American divisions the user saw standing
+  at Stoke for months in a BlackICE game watched as Ireland: measured on that save with the savegame tool's `load`, both
+  arms, and by the hashes, not seen in the client. ~~Found beside it, ours and not built: the recall's rule for a
+  trespasser holding a sealift target~~ - built with it, for every game. **Left of it**: the sealift's embark port for
+  troops inland is the first port in the area's own order - Sunderland, for divisions at Stoke bound for Alaska - which
+  is the original's and costs them seventeen days' march; a theatre whose share of the transports rounds to none
+  (the Eastern Defense Command's three divisions at Liverpool) waits on the theatre that has them; and a unit at sea
+  at war is let go of its target, the original's rule (`moving.md`, section 15).
+
 - **A game reported slower than the original on another machine, 6 December 2026** - a tester's, with BlackICE, "even
   at the start date", where on the user's own machine this engine is slightly the faster of the two. **A cause
   found the same day, and not yet confirmed on that tester's machine: every export had its libraries built without

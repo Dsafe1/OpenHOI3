@@ -77,6 +77,7 @@ public static class CFixes
 		(EFix.SeaDefenceCounts, "sea_defence_counts"),
 		(EFix.HostileThreat, "hostile_threat"),
 		(EFix.GarrisonsBySea, "garrisons_by_sea"),
+		(EFix.RecallSparesShipped, "recall_spares_shipped"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

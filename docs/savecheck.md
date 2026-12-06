@@ -179,8 +179,20 @@ since 2026-12-06 - `enhanced`, `without=FIX`, `noplaythrough`, `nostatistics` - 
 player's save can be followed with a fix and without it: on the friend's BlackICE save of 14 June 1941, `load <install>
 <save> 1008 trace=ENG "mod=BlackICE GitHub"` and again with `without=garrisons_by_sea`, three minutes each - the trace's
 `block of` lines Northern Ireland's 35 against 5 for six weeks without the fix, and with it 5 against 5 and Great
-Britain's block whole by 22 July (`mechanics/moving.md`, section 7.2). A run started in a PowerShell job writes its
-output as UTF-16. Run it
+Britain's block whole by 22 July (`mechanics/moving.md`, section 7.2). `marches=NAME,NAME` writes those units by name
+after each hour - where each stands, its way, what it has walked of the next leg and the leg's length, what an hour
+adds, the hours left to the next province, its order and its sealift target - and, given no `trace=`, the AI's orders
+to them alone, each with the file and function that gave it, the game then running without the install's Lua. **The
+fix `recall_spares_shipped`** was found and measured so (2026-12-06, `docs/enhanced.md`, *What is built*), on the
+user's BlackICE save of 11 November 1941: `load <install> <save> 720 trace=USA "marches=30th US Marine Division,45th US
+Marine Division,34th US Marine Division" "mod=BlackICE GitHub"`, and again with `without=recall_spares_shipped`, four
+minutes each. Without the fix the division at Stoke is sent to Liverpool by `CStrandedRecall.Run` at 22:00 and to
+Sunderland by `CSealift.Board` at 12:00 each day, 2,968 of 12,000 and 2,070 of 22,000 walked when the other order
+comes, its way changed 60 times in the thirty days; with it the trace's `recall passes over` lines name 22 units and
+the division is at Sunderland on 28 November and at sea on the 30th. Without `trace=`, the same two runs have
+`CInvasionTick.March` send the divisions waiting at Liverpool to Newcastle from 1 December - halted each evening by the
+recall without the fix, at Skipton on the 6th with it. A
+run started in a PowerShell job writes its output as UTF-16. Run it
 after touching `Content/Saves`,
 `CGameStateLoader.BuildWorld` or the Clausewitz reader.
 

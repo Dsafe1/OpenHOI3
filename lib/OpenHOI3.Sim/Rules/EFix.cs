@@ -472,4 +472,14 @@ public enum EFix
 	/// (docs/mechanics/moving.md, section 7.2).
 	/// </summary>
 	GarrisonsBySea,
+
+	/// <summary>
+	/// The daily recall of land units left in a friend's land leaves alone one the AI is moving by sea: a unit holding a
+	/// sealift target, where the country has transports at all, and a unit of an invasion's land force. The original
+	/// recalls them like any other, so the recall and the sealift - or an invasion's gathering - send one unit two ways turn
+	/// about, each order throwing away what the other's march had walked: fourteen American marine divisions stood at Stoke
+	/// from September to November 1941, sent to Liverpool each evening and to Sunderland each noon, the first legs 57 and
+	/// 107 hours. A trespasser is recalled as before (docs/mechanics/moving.md, section 13).
+	/// </summary>
+	RecallSparesShipped,
 }

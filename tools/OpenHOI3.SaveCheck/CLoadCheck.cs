@@ -184,6 +184,10 @@ public static class CLoadCheck
 		string? generator = args.FirstOrDefault(arg => arg.StartsWith("generator=", StringComparison.Ordinal))?["generator=".Length..];
 		string? battles = args.FirstOrDefault(arg => arg.StartsWith("battles=", StringComparison.Ordinal))?["battles=".Length..];
 		string? watch = args.FirstOrDefault(arg => arg.StartsWith("watch=", StringComparison.Ordinal))?["watch=".Length..];
+		// marches=NAME,NAME: those units by name after each hour - where each stands, its way, what it has walked of the
+		// next leg, the leg's length, what an hour adds and the hours left to the next province.
+		string? marches = args.FirstOrDefault(arg => arg.StartsWith("marches=", StringComparison.Ordinal))?["marches=".Length..];
+		args = args.Where(arg => !arg.StartsWith("marches=", StringComparison.Ordinal)).ToArray();
 		string? routes = args.FirstOrDefault(arg => arg.StartsWith("route=", StringComparison.Ordinal))?["route=".Length..];
 		args = args.Where(arg => !arg.StartsWith("route=", StringComparison.Ordinal)).ToArray();
 		string? garrisons = args.FirstOrDefault(arg => arg.StartsWith("garrison=", StringComparison.Ordinal))?["garrison=".Length..];
@@ -246,6 +250,22 @@ public static class CLoadCheck
 		if (trace is not null)
 		{
 			state.AiTrace = (new CCountryTag(trace), Console.WriteLine);
+		}
+		else if (marches is not null)
+		{
+			// marches= with no trace: the AI's orders to those units alone, each with the step that gave it - and no Lua.
+			string[] names = marches.Split(',');
+			if (state.Countries.FirstOrDefault(c => c.AllUnits().Any(u => names.Contains(u.Name))) is { } owner)
+			{
+				state.AiTrace = (owner.Tag, line =>
+				{
+					if ((line.StartsWith("    move ", StringComparison.Ordinal) || line.StartsWith("    halt ", StringComparison.Ordinal)
+						|| line.StartsWith("    recall ", StringComparison.Ordinal)) && names.Any(name => line.Contains(name, StringComparison.Ordinal)))
+					{
+						Console.WriteLine(line);
+					}
+				});
+			}
 		}
 		CToolRules.Apply(state, rules);
 		Console.WriteLine($"loaded {System.IO.Path.GetFileName(args[2])} in {clock.ElapsedMilliseconds} ms: " +
@@ -437,7 +457,29 @@ public static class CLoadCheck
 					return $"{g.Key} {noted} of {all}";
 				})));
 		}
-		simulation.RunHours(hours);
+		if (marches is not null)
+		{
+			var followed = new HashSet<string>(marches.Split(','), StringComparer.Ordinal);
+			for (int hour = 0; hour < hours; hour++)
+			{
+				simulation.RunHours(1);
+				foreach (CCountry country in state.Countries)
+				{
+					foreach (CUnit unit in country.AllUnits().Where(u => followed.Contains(u.Name)))
+					{
+						Console.WriteLine($"march {state.Date} {state.Hour}:00 {unit.Name} at {unit.Location} way [{string.Join(" ", unit.Path)}] " +
+							$"walked {unit.MovementProgress.Raw} of {OpenHOI3.Sim.Movement.CMovement.Distance(state, unit).Raw} " +
+							$"speed {OpenHOI3.Sim.Movement.CMovementSpeed.Speed(state, country, unit).Raw} " +
+							$"top {OpenHOI3.Sim.Movement.CMovementSpeed.SlowestBrigade(unit).Raw} modifier {OpenHOI3.Sim.Movement.CMovementSpeed.Modifier(state, country, unit)} " +
+							$"hours to next {OpenHOI3.Sim.Movement.CMovement.HoursToNext(state, country, unit)} order {unit.Order} target {unit.SealiftTarget}");
+					}
+				}
+			}
+		}
+		else
+		{
+			simulation.RunHours(hours);
+		}
 		// The orders the last hour's AI posted wait for the next drain; the save was written after they ran.
 		simulation.Pump();
 		if (agentsFile is not null)

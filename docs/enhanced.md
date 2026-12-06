@@ -694,6 +694,33 @@ Begun 2026-11-21; as of 2026-11-27.
   A BlackICE game from 1936 to July 1937, headless, with the fix and without: the Lua without an error and nothing below
   nought in either, Britain's army 138 divisions on 1 July in both. A name a mod may go without; BlackICE does not.
   Both arms tested.
+- ✅ **`recall_spares_shipped`, 2026-12-06**, on the user's word the same day ("build the enhanced fix with the
+  trespasser clause"), for a stack seen in a BlackICE game watched as Ireland: fourteen American marine divisions at
+  Stoke, from 1 September 1941 at the least to 11 November, changing their way twice a day. The daily recall of land
+  units left in a friend's land asks nothing about what else the AI has a unit doing, so it and the sealift's march
+  to the embark port - or an invasion's gathering - give one unit two ways turn about, each order throwing away what
+  the other's march had walked: Liverpool by the recall at 22:00, Sunderland by the sealift at 12:00, the first legs
+  57 and 107 hours. Under the fix the recall passes over a unit that is no trespasser and that the AI is moving by
+  sea: one holding a sealift target, where the country's units can carry a whole unit of troops - which is when the
+  sealift runs, and so keeps or releases every target each day - and one in the land force of an invasion not yet
+  over (`CStrandedRecall.IsMovedBySea`; `mechanics/moving.md`, section 13). Measured on that save with the savegame
+  tool's `load`, thirty days, with the fix and with `without=recall_spares_shipped`: without, the fourteen change
+  their way 60 times and stand at Stoke on 11 December, the recall's 420 orders to the United States' units all
+  theirs; with it they are at Sunderland on 28 November, aboard on the 30th and at sea, 22 units passed over and none
+  sent anywhere by the recall. Run without the install's Lua, the same save has an invasion gather the marine
+  divisions waiting at Liverpool at Newcastle from 1 December, the recall halting them each evening where they stand;
+  with the fix they are at Skipton on the 6th. Played on to 2 January 1942, headless, with the fix and without: the Lua
+  without an error and nothing below nought in either; on 1 January Stoke holds the fourteen without the fix and no
+  American with it, thirteen of them at sea off Lower California and one in the Windward Passage, on their way round
+  to Alaska, and the four at Liverpool wait in both. The hashes: the base game's first ten days, normal and enhanced,
+  every midnight the build before's; the save's ten days with `without=` the build before's in every part but the
+  rules', and with the fix the same run by run in turn and side by side, and a recording of six days and its replay.
+  **Built with it, for every game**: the recall's rule for a trespasser holding a sealift target, read and until then
+  not built - sent only where the place found is a friend's, its target taken away, and otherwise left where it
+  stands (`moving.md`, section 13). **Not mended by it**: the sealift's embark port for troops inland is the first
+  in the area's own order, so Stoke's divisions bound for Alaska march seventeen days to Sunderland; and a theatre
+  whose share of the transports rounds to none waits on the one that has them. A name a mod may go without; BlackICE
+  does not. Both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -849,7 +876,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 **The AI**
 - ❌ **Its generator**: the entry above.
-- ❌ **Every agent and what it holds** - its committed, held-back, garrison and reserve divisions, its positions, the subordinates promised, its plan's ports and priority, the transports and divisions the played country's invasions were short (nought after a load until its next even hour's planning; `moving.md`, 16), and the invasions themselves - and each country's unit pass: made afresh on entering, which runs two passes and gives their orders again, so divisions move in the first hour where the saved game's would not (`savegame.md`, 2 and 5). The fix `sealift_line_need` reads the positions' wants as the line does, and adds nothing to it: a division's sealift target is in the save. The fix `garrisons_by_sea` adds the agent's shipped garrisons, empty after a load: a division then on its way, still committed, counts by its saved target alone, and one aboard or waiting for a transport counts for no block, and is let go at sea as any unit is, until the split ships it again.
+- ❌ **Every agent and what it holds** - its committed, held-back, garrison and reserve divisions, its positions, the subordinates promised, its plan's ports and priority, the transports and divisions the played country's invasions were short (nought after a load until its next even hour's planning; `moving.md`, 16), and the invasions themselves - and each country's unit pass: made afresh on entering, which runs two passes and gives their orders again, so divisions move in the first hour where the saved game's would not (`savegame.md`, 2 and 5). The fix `sealift_line_need` reads the positions' wants as the line does, and adds nothing to it: a division's sealift target is in the save. The fix `garrisons_by_sea` adds the agent's shipped garrisons, empty after a load: a division then on its way, still committed, counts by its saved target alone, and one aboard or waiting for a transport counts for no block, and is let go at sea as any unit is, until the split ships it again. The fix `recall_spares_shipped` reads a division's sealift target, which is in the save, and the invasions, which are not: after a load a unit that was gathering for one is recalled again like any other, until the planner takes it for an invasion anew.
   So a unit left at the top of the order of battle by an order run between two hours - a theatre dropped with its headquarters as a war begins, an army disbanded - is attached by entering's passes before the first hour after a load, where the game played on attaches it by its first hour's pass, carried out in the second: on 2026-12-02 `reload ... between` had Poland's 3rd Army Group, its Lwów theatre dropped by the war, under the Warszawa headquarters an hour sooner after the load, and France's four corps of an army disbanded the same (`savecheck.md`, `reload`).
 - ❌ **A unit's mark as an orphan**: what a removed theatre-level unit commanded is marked for the country's next new headquarters to take, and no key of a unit's the original writes holds the mark, so a loaded game has none - its next new headquarters takes nothing, where the game played on would take every unit marked since, even one the AI's pass has attached elsewhere meanwhile (`theatres.md`, section 10; whether the original's attaching clears the mark was not read). *Inferred* the original's too, from the keys of its unit writer.
 - ❌ **The AI strategy**: the save's lists are kept only until entering makes every country's again (`savegame.md`, 16).
@@ -1152,6 +1179,17 @@ What the enhanced engine's own save would have to hold, and what its load would 
   way between them is nought, so a squadron in a closed sea scores as though it lay in the port and is taken first, to
   sit where it cannot sail. `mechanics/agents.md`, section 10.4. *Oversight.* Risk: small; a fix would pass over a fleet
   with no way, as ours did before 2026-11-28.
+- ✅ **The recall and the sealift send one unit to two ports, turn about, and it reaches neither.** **Mended by the fix
+  `recall_spares_shipped`, 2026-12-06** (*What is built*, above). A division standing in a friend's land the AI may not
+  widen its fronts into is stranded to the daily recall, which, with no way home by land, sends it to its area's
+  nearest port; the same division, holding a sealift target in its plan's embark area, is marched once a day to the
+  embark port - for troops inland the first port in the area's own order, every port being as far by sea from a
+  province with no coast - and one in an invasion's land force is sent to its port every hour. The recall asks about a
+  sealift target only of a trespasser, so each order replaces the other's way, and where the two ways leave by
+  different provinces what was walked is lost each time: a unit more than a day's march short of both next provinces
+  never leaves. The plan's pair stands while anyone listed for its debark is in embark's area, so the theatre's troops
+  bound elsewhere wait as long. `mechanics/moving.md`, sections 13, 15 and 18. *Oversight*: both rules read on the
+  listing, the standstill seen here and not on the original's running game. Risk: where the AI's troops abroad go.
 - ❌ **A withdrawing plan shares its line by weights on another scale.** At the Withdraw stance the line is shared over the
   hold positions, each 100 or 50, but divided by the sum of the area's scores, which the hold positions do not make - so
   the shares add to some other figure than the line, and the carry or the cut makes up the difference. A plan the AI
