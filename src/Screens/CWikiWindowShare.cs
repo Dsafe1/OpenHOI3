@@ -80,10 +80,11 @@ public sealed partial class CWikiWindow
 	private static bool _cardsBare;
 
 	/// <summary>
-	/// A card asked for in the frame, with the day its page was made on, painted once the frame is done - and whether a mod's
-	/// command asked for it, saved then only where the save dialog asks; and the infobox's menu to open.
+	/// A card asked for in the frame, with the day its page was made on, painted once the frame is done - whether a mod's
+	/// command asked for it, saved then only where the save dialog asks, and whether it is copied (the menu's Copy) rather
+	/// than saved; and the infobox's menu to open.
 	/// </summary>
-	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod)? _cardWanted;
+	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod, bool Copy)? _cardWanted;
 	private bool _cardMenuWanted;
 
 	private CWikiCardPainter? _cardPainter;
@@ -112,15 +113,25 @@ public sealed partial class CWikiWindow
 		ImGui.BeginDisabled(!card || _cardPainter?.Busy == true);
 		if (ImGui.Selectable(w.Text("WIKI_CARD_COPY", "Copy as card") + "##card") && card)
 		{
-			_cardWanted = (page!, MadeOn(Tab), _cardsBare, false);
+			_cardWanted = (page!, MadeOn(Tab), _cardsBare, false, true);
 		}
-		ImGui.EndDisabled();
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 		{
 			Tooltip(card
-				? w.Text("WIKI_CARD_COPY_TIP", "A picture of the infobox, the lead's first sentence and the page's address and day, saved where you choose and put on the clipboard where the system lets the game")
+				? w.Text("WIKI_CARD_COPY_TIP", "A picture of the infobox, the lead's first sentence and the page's address and day, put on the clipboard - or saved where you choose, where the system does not let the game")
 				: w.Text("WIKI_CARD_NONE", "This page has no infobox to make a card of"));
 		}
+		if (ImGui.Selectable(w.Text("WIKI_CARD_SAVE", "Save the card...") + "##cardsave") && card)
+		{
+			_cardWanted = (page!, MadeOn(Tab), _cardsBare, false, false);
+		}
+		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+		{
+			Tooltip(card
+				? w.Text("WIKI_CARD_SAVE_TIP", "The same card, saved as a picture where you choose")
+				: w.Text("WIKI_CARD_NONE", "This page has no infobox to make a card of"));
+		}
+		ImGui.EndDisabled();
 		if (ImGui.MenuItem(w.Text("WIKI_CARD_BARE", "Cards without pictures") + "##cardbare", "", _cardsBare))
 		{
 			_cardsBare = !_cardsBare;
@@ -194,7 +205,7 @@ public sealed partial class CWikiWindow
 		{
 			return;
 		}
-		(CWikiPage page, CDate day, bool bare, bool byMod) = wanted;
+		(CWikiPage page, CDate day, bool bare, bool byMod, bool copy) = wanted;
 		ulong now = Engine.GetProcessFrames();
 		if (!_cardAsked.Equals(wanted))
 		{
@@ -242,7 +253,17 @@ public sealed partial class CWikiWindow
 					_carding = false;
 				}
 			},
-			picture => Export.SaveCard(picture, page, day, bare, byMod));
+			picture =>
+			{
+				if (copy)
+				{
+					Export.CopyCard(picture, page, day, bare);
+				}
+				else
+				{
+					Export.SaveCard(picture, page, day, bare, byMod);
+				}
+			});
 		if (painting is null)
 		{
 			// Its map not drawn after three seconds - no map to draw it from, or hours running all the while: left out.
@@ -264,7 +285,7 @@ public sealed partial class CWikiWindow
 	/// The card being waited for, the real time it was first tried at, and its map: the frame its picture was first seen drawn,
 	/// whether a paint found it missing, and whether it is left out - a card with no pictures, or one waited for too long.
 	/// </summary>
-	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod)? _cardAsked;
+	private (CWikiPage Page, CDate Day, bool Bare, bool ByMod, bool Copy)? _cardAsked;
 	private ulong _cardSince;
 	private ulong? _cardMapSince;
 	private bool _cardMapMissing, _cardMapLeft;

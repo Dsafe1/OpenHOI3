@@ -214,7 +214,7 @@ public sealed partial class CWikiWindow
 		{
 			return w.Text("WIKI_CMD_CARD_BUSY", "A card is being made: try again in a moment.");
 		}
-		_cardWanted = (page, MadeOn(Tab), style == CWikiCommands.NoPictures, byMod);
+		_cardWanted = (page, MadeOn(Tab), style == CWikiCommands.NoPictures, byMod, false);
 		return null;
 	}
 
