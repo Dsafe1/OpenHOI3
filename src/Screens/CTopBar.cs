@@ -140,25 +140,39 @@ public partial class CTopBar : Control
 	/// </summary>
 	private Vector2? DressWikiButton(Button button)
 	{
-		if (_context.Sprites.Find(AlertSprite) is not { } sprite
-			|| _context.Textures.LoadImage(sprite.TextureFile, sprite.File, sprite.TextureFileLine) is not { } strip)
+		if (_context.Sprites.Find(AlertSprite) is not { } sprite)
 		{
 			return null;
 		}
-		if (strip.IsCompressed())
+		CWikiButtonFace? face;
+		// The strip is read once for its face and let go: nothing keeps it.
+		using (Image? strip = _context.Textures.LoadImage(sprite.TextureFile, sprite.File, sprite.TextureFileLine))
 		{
-			strip.Decompress();
+			if (strip is null)
+			{
+				return null;
+			}
+			if (strip.IsCompressed())
+			{
+				strip.Decompress();
+			}
+			strip.Convert(Image.Format.Rgba8);
+			face = CWikiButtonFace.From(strip.GetData(), strip.GetWidth(), strip.GetHeight(), sprite.FrameCount);
 		}
-		strip.Convert(Image.Format.Rgba8);
-		if (CWikiButtonFace.From(strip.GetData(), strip.GetWidth(), strip.GetHeight(), sprite.FrameCount) is not { } face)
+		if (face is null)
 		{
 			return null;
+		}
+		ImageTexture faceTexture;
+		using (Image faceImage = Image.CreateFromData(face.Width, face.Height, false, Image.Format.Rgba8, face.Pixels))
+		{
+			faceTexture = ImageTexture.CreateFromImage(faceImage);
 		}
 		ShaderMaterial material = _context.ButtonShader.Material(sprite);
 		var frame = new TextureRect
 		{
 			Name = "Sprite",
-			Texture = ImageTexture.CreateFromImage(Image.CreateFromData(face.Width, face.Height, false, Image.Format.Rgba8, face.Pixels)),
+			Texture = faceTexture,
 			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			StretchMode = TextureRect.StretchModeEnum.Scale,
 			MouseFilter = MouseFilterEnum.Ignore,

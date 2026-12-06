@@ -70,17 +70,28 @@ public sealed class CWikiButtonFace
 		}
 		int rank = telling.Count >= 4 ? 1 : 0;
 		var face = new byte[frameWidth * height * 4];
+		// A pixel's frames, their lightness and their order, made once and filled again for each pixel.
 		var at = new int[telling.Count];
+		var lights = new float[telling.Count];
+		var order = new int[telling.Count];
 		for (int y = 0; y < height; y++)
 		{
 			for (int x = 0; x < frameWidth; x++)
 			{
+				// Ordered by lightness, the earlier frame first among equals: put in as each comes, past those lighter alone.
 				for (int i = 0; i < telling.Count; i++)
 				{
 					at[i] = Offset(telling[i], x, y);
+					lights[i] = Light(at[i]);
+					int j = i;
+					while (j > 0 && lights[order[j - 1]] > lights[i])
+					{
+						order[j] = order[j - 1];
+						j--;
+					}
+					order[j] = i;
 				}
-				// Ordered by lightness, the earlier frame first among equals.
-				int chosen = at.Select((offset, i) => (offset, i)).OrderBy(p => Light(p.offset)).ThenBy(p => p.i).ElementAt(rank).offset;
+				int chosen = at[order[rank]];
 				Array.Copy(strip, chosen, face, (y * frameWidth + x) * 4, 4);
 			}
 		}
