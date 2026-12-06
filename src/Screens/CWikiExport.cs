@@ -262,7 +262,7 @@ public sealed class CWikiExport
 		string html;
 		try
 		{
-			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page) };
+			var writer = new CWikiHtml(_words, Png, MapFrame) { Talk = TalkOf?.Invoke(page), Colours = Colours?.Invoke() ?? CWikiHtmlColours.Encyclopedia };
 			html = writer.Write(page, _words.Date(date));
 		}
 		catch (Exception failed) when (failed is IOException or ArgumentException or NotSupportedException)
@@ -367,6 +367,9 @@ public sealed class CWikiExport
 
 	/// <summary>The player's notes on a page, which a page saved writes after the Wiki's own (<c>docs/mechanics/wiki.md</c>, section 8); null for none.</summary>
 	public Func<CWikiPage, CWikiSection?>? TalkOf { get; set; }
+
+	/// <summary>The colours a page is saved in: the window's look's (<c>CWikiWindow.SavedColours</c>), the light encyclopedia's with none.</summary>
+	public Func<CWikiHtmlColours>? Colours { get; set; }
 
 	/// <summary>What the menu offers after its two savings: a page's card and a war's squares, drawn by the window (<c>CWikiWindow.DrawShareItems</c>).</summary>
 	public Action<CWikiPage?>? ShareItems { get; set; }
