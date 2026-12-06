@@ -451,4 +451,14 @@ public enum EFix
 	/// (<c>docs/mechanics/navalcombat.md</c>, section 5).
 	/// </summary>
 	SeaDefenceCounts,
+
+	/// <summary>
+	/// A neighbour threatens the country, for the AI's land, by the country's own fear of it - its <c>threat</c> of the
+	/// neighbour, with its antagonism where the original adds that - and only where the neighbour antagonises it back and is
+	/// no friend of it. The original reads the neighbour's fear of the country instead: so a cold theatre's second chance
+	/// takes a whole front against any small neighbour that fears it - Britain's Home Command lining the Irish border with
+	/// fifty divisions - and a province beside such a neighbour counts its forts as near. Read in both places, the area of
+	/// operations and the worth of a province (docs/mechanics/agents.md, sections 7.6 and 8.2).
+	/// </summary>
+	HostileThreat,
 }

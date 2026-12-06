@@ -115,11 +115,8 @@ public static class CProvinceHoldValue
 			{
 				continue;
 			}
-			int threat = state.Country(holder)?.Strategy.Threat.WeightOf(country.Tag) ?? 0;
-			if (atPeace && country.UnitAi.RunsUnits && !hold)
-			{
-				threat += country.Strategy.Antagonize.WeightOf(holder);
-			}
+			// The fix hostile_threat reads the country's own fear of a neighbour that antagonises it (CHostileThreat).
+			int threat = CHostileThreat.Of(state, country, holder, withAntagonism: atPeace && country.UnitAi.RunsUnits && !hold);
 			if (threat >= NearThreat || CFrontWorthy.Is(state, country, holder))
 			{
 				return true;

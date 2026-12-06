@@ -740,6 +740,38 @@ public class AgentTests
 	}
 
 	[Fact]
+	public void A_neighbours_threat_is_its_fear_of_the_country_and_with_the_fix_the_countrys_fear_of_a_hostile_neighbour()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		CCountry holland = state.Country(Hol)!;
+		// Holland fears Germany at the top of the scale; Germany fears Holland a little and antagonises it.
+		holland.Strategy.Threat.Add(Ger, 400, 0);
+		germany.Strategy.Threat.Add(Hol, 150, 0);
+		germany.Strategy.Antagonize.Add(Hol, 30, 0);
+
+		// The original reads Holland's fear of Germany, Germany's antagonism added where asked.
+		Assert.Equal(400, CHostileThreat.Of(state, germany, Hol, withAntagonism: false));
+		Assert.Equal(430, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
+
+		// The fix: Germany's own fear, and nothing while Holland does not antagonise Germany back.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Assert.Equal(0, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
+		holland.Strategy.Antagonize.Add(Ger, 20, 0);
+		Assert.Equal(150, CHostileThreat.Of(state, germany, Hol, withAntagonism: false));
+		Assert.Equal(180, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
+
+		// Never a friend's: Holland in Germany's faction.
+		holland.Faction = "axis";
+		Assert.Equal(0, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
+
+		// The game without the fix keeps the original's.
+		holland.Faction = "";
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.HostileThreat, false);
+		Assert.Equal(430, CHostileThreat.Of(state, germany, Hol, withAntagonism: true));
+	}
+
+	[Fact]
 	public void A_land_brigade_is_worth_its_attacks_a_tenth_of_its_defences_and_two_less_its_softness()
 	{
 		CGameState state = World();

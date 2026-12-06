@@ -651,6 +651,25 @@ Begun 2026-11-21; as of 2026-11-27.
   loses 83% of its strength and 9.4 ships and the United Kingdom 44% and 14.2; with both, 31% and 0.2 against 17% and
   1.2 - a destroyer's `sea_defence` of 110 meets nearly every shot, which is then missed 88 times in a hundred. A name
   a mod may go without, and BlackICE does not yet. Both arms tested.
+- ✅ **`hostile_threat`, 2026-12-06**, on the user's word ("I want to have the fix") after a friend's BlackICE game of
+  June 1941 showed Britain's Home Command with fifty divisions on the Irish border, the AI debugger's want 10 at each
+  of five positions. A theatre with no other front takes, as its second chance, every front whose threat is above 100,
+  and a province's forts count where a neighbour threatens; the original reads the **neighbour's** strategy for both -
+  its fear of the country - so a small neighbour that fears a great power hands it a whole front, with no test that
+  anything there is hostile. Under the fix the threat is the country's **own** of the neighbour, its antagonism added
+  where the original adds it, and nought unless the neighbour **antagonises the country back** and is **no friend** of
+  it (`CHostileThreat`; `mechanics/agents.md`, sections 7.6 and 8.2). The hostility is asked because our own threat
+  alone, tried first in the same game, only turned the case round: Canada lined the whole United States border at war,
+  Burma Yunnan's and Siam's, Norway Sweden's. Measured in a BlackICE game to 1 January 1940 with the fix and with
+  `without=hostile_threat`: **18 theatres** took a front by the second chance where **44** did, every one between
+  countries that antagonise each other - South America, the Balkans, Central America, Japan against the Soviet Union -
+  and none of Britain's, France's, the United States', the Netherlands', Sweden's or Canada's; the Lua without an
+  error in either, nothing below nought. Germany's area comes by its fronts either way; the fix reaches it only through
+  the forts of provinces beside a neighbour that fears it (Lithuania beside East Prussia, Switzerland, Czechoslovakia
+  before a war is prepared on it). **Not mended by it**: divisions already standing behind water - the friend's save,
+  loaded, keeps 35 in Northern Ireland, whose garrisons want 5, while Great Britain's lack 43, since a region group
+  takes garrisons only from its own ground (the AI faults below). A name a mod may go without; BlackICE does not.
+  Both arms tested.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
@@ -1173,6 +1192,8 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ✅ **Which garrison the AI drops and which it picks hangs on where the heap put its region groups.** The split keeps its blocks of land in a map ordered by the groups' addresses, so two runs of one save can garrison differently: on 17 July 1941 one run sends the German 3. Infanterie-Division from Kirkenes to Oslo and another leaves it. Ours takes the blocks in the order the groups were made. `moving.md`, 7.2 and 19; `reversing/findings/FINDINGS-liveread.md`, section 130. *Bug.* Risk: none for the normal engine, which is already deterministic; an enhanced engine could keep ours on purpose.
 - ✅ **A land unit aboard an aeroplane walks off while still aboard.** **Mended by the fix `plane_passenger_march`, 2026-11-27.** Nothing in the march asks the plane, so the AI's paradrop planner marches a passenger to its staging base, the plane keeps it on its list and the unit keeps pointing at the plane: the July 1941 save's 1. Fallschirmjäger Division stands in Berlin aboard a transport based at Oslo, and walks there through Sweden. `moving.md`, 9.1; `reversing/findings/FINDINGS-liveread.md`, section 127. *Bug.* Risk: AI paradrops; a fix would unload a passenger given a way, or fly it.
 - ✅ **The theatre alignment test counts x twice and never y.** **Mended by the fix `theatre_alignment_distance`, 2026-11-27.** `theatres.md`, 11. *Bug.* Risk: AI theatres.
+- ✅ **A cold theatre guards the border of any small neighbour that fears it.** **Mended by the fix `hostile_threat`, 2026-12-06.** The area of operations' second chance, and whether a province's forts are near, read the neighbour's threat of the country - its fear - where the country's own was meant, and take a whole front with no test that anything there is hostile: Britain's Home Command lines the Irish border with fifty divisions because Ireland fears Britain at 400. `agents.md`, 7.6 and 8.2; `reversing/findings/FINDINGS-agents.md`, E.2 step 7 and E.8. *Bug.* Risk: AI theatres - where every cold theatre stands its army.
+- ❌ **Garrisons left over behind the water never leave.** A region group with more garrisons than it wants clears the flag of the surplus, but a short group only ever takes divisions standing in it, and with no line position nothing else moves them: in a BlackICE save of June 1941, once Home Command's Irish front is gone, Northern Ireland keeps 35 divisions against the 5 it wants while Great Britain lacks 43. Any front that goes away strands its line the same way - a peace, a fix like `hostile_threat`, a save made before one. `moving.md`, 7.2; `reversing/findings/FINDINGS-moving.md`, A.3. *Oversight.* Risk: AI garrisons and the sealift; a fix would let a short group's fill take a surplus division from another group by sea.
 - ❌ **A rival's distance is halved, not scaled.** `aistrategy.md`, 11. *Oversight.* Risk: breaks the exact match with the start save.
 - ❌ **A country's own land held by an enemy is never on its `conquer_prov`.** The list's making asks for a province "owned by the country, or touching its land", and the adder every rule goes through refuses a province the country owns, so the first half is dead and an occupied country - an exile above all - never aims at its own resources: Norway's Vemork, Poland's 2096, China's 5420 at a later start. `aistrategy.md`, 5. *Dead.* Risk: breaks the exact match with the start saves.
 - ❌ **Prepared wars are dropped and prepared again.** `aistrategy.md`, 11. *Oversight.* Risk: AI war timing.

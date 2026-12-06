@@ -338,15 +338,13 @@ public static class CAgentArea
 		return !CCountryLists.FightingTogether(state, country.Tag, holder) || CCountryLists.IsEnemy(state, country, holder);
 	}
 
-	/// <summary>The enemy's threat towards the country in its strategy, and the country's antagonism of it.</summary>
+	/// <summary>
+	/// The enemy's threat towards the country in its strategy, and the country's antagonism of it where the AI runs its
+	/// units - or, with the fix <c>hostile_threat</c>, the country's own fear of an enemy that antagonises it.
+	/// </summary>
 	private static int Value(CGameState state, CCountry country, Countries.CCountryTag enemy)
 	{
-		int value = state.Country(enemy)?.Strategy.Threat.WeightOf(country.Tag) ?? 0;
-		if (country.UnitAi.RunsUnits)
-		{
-			value += country.Strategy.Antagonize.WeightOf(enemy);
-		}
-		return value;
+		return CHostileThreat.Of(state, country, enemy, withAntagonism: country.UnitAi.RunsUnits);
 	}
 
 	/// <summary>

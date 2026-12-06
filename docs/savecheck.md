@@ -736,6 +736,13 @@ same output as main's, every brigade's strength 3620 of 3620 and 172 of 172. On 
 England's 22 of 25, the Netherlands' 16 of 16; Spain's 0 of 8, its slider nought while BlackICE's script puts consumer
 goods first against its dissent.
 
+**The fix `hostile_threat`** (2026-12-06, `mechanics/agents.md`, section 8.2): `headless <install> 1940.1.1 "mod=BlackICE
+GitHub"`, and again with `without=hostile_threat`, each about 31 minutes, with a scratch log of every area made (not
+kept in the tree): the second chance gave a front to 44 theatres without the fix and 18 with it, each of the 18
+between countries that antagonise each other; the Lua without an error and nothing below nought in either. And `load`
+on BlackICE saves of 31 January 1938 and 14 June 1941, two hours, the same log telling each German province near by one
+reading of the threat and not the other: 36 and 43, beside Lithuania, Czechoslovakia, Switzerland, Sweden and Finland.
+
 `OpenHOI3.SaveCheck headless <install> [until year or date] [savegame ...] [inspect=TAG]` is stage 2's run: a new game
 with the install's Lua and nobody playing, run hour by hour to the year given (1948 by default) with nothing given by
 hand. Twice a year it writes the great powers' figures and the world's, each day it looks for goods or manpower below

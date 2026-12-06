@@ -445,7 +445,9 @@ aircraft wanted (section 9).
 - **Nought** below 200 infrastructure.
 - **Near**: a land neighbour by an edge not impassable whose controller is no friend of C's (with access) and either has a
   threat towards C of 100 or more - with C's antagonism of it added where C is at peace, the AI runs its units and hold is
-  clear - or is front-worthy to C. **Full**: always, but for the United States at war while Britain owns land and is not in
+  clear - or is front-worthy to C. The threat is the **neighbour's** fear of C, as in the second chance (8.2, step 6);
+  an enhanced game's fix `hostile_threat` reads C's own fear of a neighbour that antagonises it, the same way there.
+  **Full**: always, but for the United States at war while Britain owns land and is not in
   exile, its owned core victory points less those it holds under 2.
 - 3 x the fort level where near; full: 5 x (the coastal fort level + 1) where there is one; the air base's built level and
   the naval base's - for Germany and Italy on a curve, x = 10 x level + 30, above 100 (x - 100) / 5 + 90 - doubled outside
@@ -496,7 +498,24 @@ Nothing unless the agent has a theatre's headquarters.
    any priority province in or beside, and 100 otherwise.
 6. **Second chance**, where the area is empty after the prune: each of the theatre's own fronts whose enemy's threat towards the country
    plus the country's antagonism of it is above 100 gives **every** province with infrastructure at least 200 in a real
-   area.
+   area. The threat is the **enemy's** strategy's - how much the enemy fears the country - so a small neighbour that fears
+   a great power hands it a whole front: Britain's Home Command, with no other land front, lines the Irish border, fifty
+   divisions on four provinces in a BlackICE game of June 1941, Ireland fearing Britain at 400. In a 1936 to 1940 BlackICE
+   game 44 theatres took a front this way: Britain's against Ireland, Mexico, Venezuela, Liberia and Siam, the United
+   States' against Canada and Mexico, France's Indochina against Siam and China, the Netherlands' against Australia.
+   *What looks wrong and is built so.* **An enhanced game's fix `hostile_threat`** (`CHostileThreat`) reads the country's
+   **own** threat of the enemy, its antagonism added as before, and only where the enemy **antagonises the country**
+   back and is **no friend** of it (`CCountryLists.IsFriend`, with access): a neighbour both feared and hostile. Read
+   our own threat alone, the same game had the small countries line their borders with the great - Canada the whole
+   border with the United States at war in December 1939, Burma Yunnan's and Siam's, Norway Sweden's - so the fix asks
+   for the hostility too. *Measured* in the same BlackICE game to 1940 with the fix and without (2026-12-06): **18
+   theatres** take a front this way where 44 did, every one a pair that antagonise each other - South America's
+   neighbours, the Balkans' (Greece, Bulgaria, Romania, Albania), Central America's, and Japan's Daihon'ei against the
+   Soviet Union; none of Britain's, France's, the United States', the Netherlands', Sweden's or Canada's.
+   Germany's never did either way. Through the "near" of 7.6 the fix does reach Germany: the provinces beside a
+   neighbour that fears it - Lithuania beside East Prussia, Czechoslovakia in January 1938, Switzerland, and in 1941
+   Sweden and Finland beside Norway, 36 and 43 provinces in the two saves - are no longer near, so their forts no longer
+   count towards what they are worth.
 7. The area is set - empty too, which clears it - and the plan's min padded to the types. **The frontier is at war**
    where a province of the area has a neighbour, by an edge not impassable, on land, whose controller is another and
    **the country's enemy: at war with it, the rebels, or in a war nobody declared that covers the neighbour**
