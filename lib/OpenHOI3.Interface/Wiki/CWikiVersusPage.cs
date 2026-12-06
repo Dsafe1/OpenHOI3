@@ -104,6 +104,23 @@ public static class CWikiVersusPage
 			table.Columns.Add((w.Text("WIKI_COL_KIND", "Kind"), false));
 		}
 		table.Columns.Add((w.Text("WIKI_COL_VICTOR", "Victor"), false));
+		// The men each lost, where both are men: two commanders of armies, two army units, or two countries.
+		bool men = kind switch
+		{
+			'L' => new[] { one, other }.All(x => r.State.Leaders[int.Parse(x, CultureInfo.InvariantCulture)].Type == OpenHOI3.Sim.Leaders.ELeaderType.Land),
+			'U' => new[] { one, other }.All(x => book.GroupOf(int.Parse(x, CultureInfo.InvariantCulture)) == CWikiRecordBook.LandUnits),
+			_ => true,
+		};
+		var theirs = new Dictionary<int, CWikiBout>();
+		foreach (CWikiBout y in CWikiRivals.Bouts(book, kind, other))
+		{
+			theirs.TryAdd(y.Battle, y);
+		}
+		if (men)
+		{
+			table.Columns.Add((w.Text("WIKI_COL_CASUALTIES", "Casualties"), true));
+		}
+		long totalOne = 0, totalOther = 0;
 		foreach (CWikiBout x in met.OrderByDescending(x => x.Start).ThenByDescending(x => x.Battle))
 		{
 			string victor = x.Result > 0 ? a : x.Result < 0 ? b : x.Over ? w.Text("WIKI_INCONCLUSIVE", "Inconclusive") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
@@ -117,19 +134,59 @@ public static class CWikiVersusPage
 			}
 			cells.Add(x.Result == 0 ? new() { new CWikiRun(victor, Muted: true) } : x.Result > 0 ? CWikiRivals.Link(r, kind, one) : CWikiRivals.Link(r, kind, other));
 			keys.Add(victor);
+			if (men)
+			{
+				// A battle still being fought has no figure: what it cost is known once it ends.
+				CWikiBout? y = theirs.GetValueOrDefault(x.Battle);
+				long mine = x.Over ? Lost(kind, x) : 0, yours = x.Over && y is not null ? Lost(kind, y) : 0;
+				totalOne += x.Over ? Raw(kind, x) : 0;
+				totalOther += x.Over && y is not null ? Raw(kind, y) : 0;
+				cells.Add(x.Over ? Plain(CWikiWords.Figure(mine) + "–" + CWikiWords.Figure(yours)) : new() { new CWikiRun("–", Muted: true) });
+				keys.Add(x.Over ? mine + yours : -1);
+			}
 			table.Rows.Add((cells, false));
 			table.Keys.Add(keys.ToArray());
 		}
+		if (men)
+		{
+			// The totals of the exact figures, rounded once.
+			var total = new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain("") };
+			if (kinds)
+			{
+				total.Add(Plain(""));
+			}
+			total.Add(Plain(""));
+			total.Add(Plain(CWikiWords.Figure(Men(kind, totalOne)) + "–" + CWikiWords.Figure(Men(kind, totalOther))));
+			table.Rows.Add((total, true));
+		}
+		// Each named as the title names it, "the" before a country that takes it.
+		string Whose(string id, string name) => w.Possessive(kind == 'C' && r.TakesThe(id) ? w.Text("WIKI_THE", "the") + " " + name : name);
+		string casualties = !men ? ""
+			: " " + w.Text(kind switch { 'L' => "WIKI_NOTE_VERSUS_CASUALTIES_LEADER", 'U' => "WIKI_NOTE_VERSUS_CASUALTIES_UNIT", _ => "WIKI_NOTE_VERSUS_CASUALTIES_COUNTRY" }, kind switch
+			{
+				'L' => "Casualties: the men $A$ side lost, then those $B$ side lost, in the land engagements of the battle each was in; a point of a brigade's strength is a hundred men. None is given for a battle still being fought; the total is of the exact figures, rounded once.",
+				'U' => "Casualties: the men the $NAME_A$ lost, then those the $NAME_B$ lost, over the whole battle; a point of a brigade's strength is a hundred men. None is given for a battle still being fought; the total is of the exact figures, rounded once.",
+				_ => "Casualties: the men $A$ army lost, then those $B$ army lost, on land and under air attack; a point of a brigade's strength is a hundred men. None is given for a battle still being fought.",
+			}, ("A", Whose(one, a)), ("B", Whose(other, b)), ("NAME_A", a), ("NAME_B", b));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = kind switch
 		{
 			'L' => w.Text("WIKI_NOTE_VERSUS_LEADER", "The battles the two fought in opposing camps, each having led a side in it or a unit under each having fought there; the victor is the commander whose side won it."),
 			'U' => w.Text("WIKI_NOTE_VERSUS_UNIT", "The battles both units fought in, in opposing camps; the victor is the unit whose side won it."),
 			_ => w.Text("WIKI_NOTE_VERSUS_COUNTRY", "The battles in which the two stood in opposing camps, a battle of coalitions counted for each pair; the victor is the country whose camp won it."),
-		} });
+		} + casualties });
 		page.Sections.Add(section);
+		CWikiVersusLinks.AddToVersus(r, page, kind, one, other, first);
 		return page;
 	}
+
+	/// <summary>A bout's loss as the record book keeps it: a country's in men, a commander's or a unit's in thousandths of strength.</summary>
+	private static long Raw(char kind, CWikiBout bout) => kind == 'C' ? bout.MenLost : bout.LostRaw;
+
+	/// <summary>A loss kept as <see cref="Raw"/> keeps it, in men.</summary>
+	private static long Men(char kind, long raw) => kind == 'C' ? raw : CWikiRecord.Men(raw);
+
+	private static long Lost(char kind, CWikiBout bout) => Men(kind, Raw(kind, bout));
 
 	/// <summary>The title of the list of two's battles: "Battles between Rommel and Montgomery", a country with "the" where it takes one.</summary>
 	public static string Title(CWikiRecord r, char kind, string one, string other)

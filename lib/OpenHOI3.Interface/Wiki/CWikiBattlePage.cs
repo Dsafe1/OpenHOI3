@@ -587,6 +587,7 @@ public static class CWikiBattlePage
 		CWikiBattleGrade.Add(r, page, battle, a, f);
 		CWikiBattleTrivia.Add(r, page, battle, a, f);
 		CWikiBattleTrivia.AddCommanders(r, page, battle, leaders1, leaders2);
+		CWikiVersusLinks.AddToBattle(r, page, battle, leaders1, leaders2);
 		CWikiNavbox.AddBattle(r, page, battle);
 		return page;
 	}

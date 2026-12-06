@@ -224,6 +224,17 @@ public static class CWikiRivals
 			sentences.Add(nemesis);
 		}
 
+		// A commander's or a unit's most met enemy, one alone, where the nemesis is not it: the way to the two's battles.
+		var mostMet = opponents.Where(o => o.Met == opponents[0].Met).ToList();
+		if (kind is 'L' or 'U' && mostMet.Count == 1 && mostMet[0].Met >= Told
+			&& !(most >= Told && nemeses.Count == 1 && nemeses[0].Id == mostMet[0].Id))
+		{
+			sentences.Add(w.Runs(kind == 'L' ? "WIKI_MET_MOST_COMMANDER" : "WIKI_MET_MOST_UNIT",
+				kind == 'L' ? "Of the enemy's commanders, $NAME$ met $WHO$ most often, in $N$." : "Of the enemy's units, $NAME$ met $WHO$ most often, in $N$.",
+				("NAME", subject), ("WHO", Named(r, kind, mostMet[0].Id)),
+				("N", Versus(r, kind, id, mostMet[0].Id, w.Counted(mostMet[0].Met, "WIKI_N_BATTLES", "battle", "battles")))));
+		}
+
 		// The comrades: the most battles in one camp with another, ties named together.
 		var comrades = Comrades(book, kind, id);
 		int together = comrades.Count == 0 ? 0 : comrades.Max(c => c.Met);

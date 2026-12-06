@@ -717,7 +717,7 @@ public static class CWikiCountryPage
 				? w.Text("WIKI_ENEMIES_HAS_FOUGHT", "$NAME$ has fought $N$", ("NAME", subject), ("N", count))
 				: w.Text("WIKI_ENEMIES_FOUGHT", "$NAME$ fought $N$", ("NAME", subject), ("N", count))),
 			most.Battles > 0 && enemies.Count > 1
-				? w.Runs("WIKI_ENEMIES_MOST", "; the most battles against $C$, $N$", ("C", Prose(r, most.Country)), ("N", Plain(CWikiWords.Figure(most.Battles))))
+				? w.Runs("WIKI_ENEMIES_MOST", "; the most battles against $C$, $N$", ("C", Prose(r, most.Country)), ("N", CWikiRivals.Versus(r, 'C', tag, most.Country, CWikiWords.Figure(most.Battles))))
 				: new List<CWikiRun>(),
 			Plain(".")));
 		var columns = new (string Header, Func<CWikiEnemy, long> Value)[]

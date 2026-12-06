@@ -230,7 +230,14 @@ public class WikiRecordBookTests
 		CWikiPage versus = Page(state, EWikiKind.Versus, "leader-1-2");
 		Assert.Equal("Battles between Rommel and Kutrzeba", versus.Title);
 		Assert.Equal("Rommel and Kutrzeba met in three battles, 2 September – 2 October 1939. Of these, Rommel won one and Kutrzeba two.", Says(versus.Lead));
-		Assert.Equal(3, versus.Sections.Single().Blocks.Single().Table!.Rows.Count);
+		// The men each side lost, the first named's first, the latest battle first; the total last.
+		CWikiTable met = versus.Sections.Single(s => s.Heading == "Battles").Blocks.Single().Table!;
+		Assert.Equal("Casualties", met.Columns[^1].Header);
+		Assert.Equal(new[] { "50–100", "100–50", "100–50", "250–200" }, met.Rows.Select(row => Says(row.Cells[^1])));
+		Assert.True(met.Rows[^1].Total);
+		// And the way on to their countries' battles.
+		Assert.Equal(new CWikiAddress(EWikiKind.Versus, "country-GER-POL"),
+			versus.Sections.Single(s => s.Heading == "See also").Blocks.Single().List!.Items.Single().Single().Link);
 		Assert.Null(CWikiVersusPage.Parse("leader-1"));
 		Assert.Null(CWikiVersusPage.Parse("unit-a-2"));
 		// The same subject twice, however written; and each side as the record writes it.
