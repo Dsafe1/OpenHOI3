@@ -244,8 +244,8 @@ public static class CWikiBattleMap
 		}
 		double centreX = (minX + maxX + 1) / 2.0, centreY = (minY + maxY + 1) / 2.0;
 		int w = Math.Max(1, (int)Math.Round(width)), h = Math.Max(1, (int)Math.Round(height));
-		int x = Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, mapWidth - w);
-		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, mapHeight - h);
+		int x = Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, Math.Max(0, mapWidth - w));
+		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, Math.Max(0, mapHeight - h));
 		return new CWikiMapView(x, y, w, h);
 	}
 
