@@ -74,9 +74,18 @@ public static class CWikiBattlesPage
 		page.Lead.AddRange(battles.Count == 0 && elsewhere.Count > 0 ? Join(elsewhere, Plain(" "))
 			: battles.Count == 0
 			? w.Runs("WIKI_BATTLES_LEAD_NONE", "No battle of the $NAME$ has been fought yet.", ("NAME", name))
-			: w.Runs(going ? "WIKI_BATTLES_LEAD_GOING" : "WIKI_BATTLES_LEAD_EVERY", going ? "Every battle of the $NAME$, $N$ in all, since $FROM$. " : "Every battle of the $NAME$, $N$ in all, from $FROM$ to $TO$. ",
+			: w.Runs(going ? "WIKI_BATTLES_LEAD_GOING" : "WIKI_BATTLES_LEAD_EVERY", going ? "Every battle of the $NAME$, $N$ in all, since $FROM$." : "Every battle of the $NAME$, $N$ in all, from $FROM$ to $TO$.",
 				("NAME", name), ("N", Plain(w.Count(battles.Count))), ("FROM", Plain(w.Date(first))), ("TO", Plain(w.Date(last)))));
-		page.Lead.AddRange(Plain(w.Text("WIKI_BATTLES_COUNTED", "Engagements at one place no more than a week apart - a month at a city - count as one battle.")));
+		// How engagements are told apart as battles, a paragraph of its own under the lead: CWikiRecord's rule - one place and
+		// one kind, the next begun no more than SameBattleHours after the last there ended, SameCityBattleHours at a city
+		// (IsCity) on land within a battle's first LongBattleHours, and a land battle ended where its ground changed hands.
+		if (battles.Count > 0)
+		{
+			var grouped = new CWikiSection("");
+			grouped.Text(Plain(w.Text("WIKI_BATTLES_GROUPED",
+				"Engagements are grouped together in one battle when they take place in one place and no more than one week apart (one month for cities, in a battle's first 90 days); a battle on land ends where its ground changes hands.")));
+			page.Sections.Add(grouped);
+		}
 
 		// The ships each engagement sank, for the naval battles' column.
 		CPlaythroughTable sunk = r.T("ship_sunk"), units = r.T("battle_unit");

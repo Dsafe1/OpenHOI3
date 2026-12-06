@@ -194,8 +194,12 @@ public class WikiWarTests
 		(CGameState state, CWiki wiki) = Mlawa();
 		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "war-1"))!;
 		Assert.Equal("1 (all on land)", Says(list.Infobox.Single(row => row.Label == "Battles").Value!));
-		Assert.Equal("Land battles (1)", list.Sections.Single().Heading);
-		CWikiTable table = list.Sections.Single().Blocks.Single().Table!;
+		// How engagements make a battle, a paragraph of its own over the tables, with no heading.
+		Assert.Equal("", list.Sections[0].Heading);
+		Assert.Equal("Engagements are grouped together in one battle when they take place in one place and no more than one week apart "
+			+ "(one month for cities, in a battle's first 90 days); a battle on land ends where its ground changes hands.", Says(list.Sections[0].Blocks.Single().Paragraph!));
+		Assert.Equal("Land battles (1)", list.Sections[1].Heading);
+		CWikiTable table = list.Sections[1].Blocks.Single().Table!;
 		Assert.Equal(new[] { "Battle", "Began", "Days", "Attacker", "Defender", "Victor", "Men lost" }, table.Columns.Select(c => c.Header));
 		Assert.True(table.Rows[0].Cells[3][0].FlagOnly);
 		Assert.Equal("1,500", Says(table.Rows[0].Cells[6]));
