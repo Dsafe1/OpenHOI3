@@ -309,6 +309,12 @@ public class WikiPageMapTests
 		Assert.Equal(new[] { (5, 6), (6, 7) }, now.Stressed.OrderBy(pair => pair));
 		// The infobox's: its last moment alone.
 		Assert.Same(scene.Moments[^1], Assert.Single(CWikiWarMap.Last(scene).Moments));
+		// A campaign's: one moment of the scene's, in the mode asked, with the scene's sides and colours.
+		CWikiMapScene one = CWikiWarMap.Alone(scene, 1, EWikiMapMode.Mixed);
+		Assert.Same(scene.Moments[1], Assert.Single(one.Moments));
+		Assert.Equal(EWikiMapMode.Mixed, one.Mode);
+		Assert.Equal(scene.Sides, one.Sides);
+		Assert.Equal(scene.Countries.Count, one.Countries.Count);
 		// A war the record does not see begin is first shown as its first countries joined.
 		CWikiMapScene? unseen = CWikiWarMap.Scene(r, Places(), 1, "GER", "POL", r.Began, -1);
 		Assert.StartsWith("As its first countries joined, 11 January 1939", unseen!.Moments[0].Caption);

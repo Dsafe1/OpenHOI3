@@ -30,8 +30,16 @@ public static class CWikiCampaignMap
 	private const long TurnReach = 32 * Sim.CGameState.HoursPerDay;
 
 	/// <summary>The scene of a campaign, or null where the Wiki has no map or none of its battles was fought on land.</summary>
-	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c)
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c) => Scene(r, c, out _);
+
+	/// <summary>
+	/// The scene of a campaign, as <see cref="Scene(CWikiRecord, CWikiCampaign)"/>, and the moment of it at the month's
+	/// turn of its most men about its battles - the moment named so, or its opening or its end where that turn is theirs -
+	/// for its infobox; its opening where no turn counted any.
+	/// </summary>
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, out int busiest)
 	{
+		busiest = 0;
 		if (r.Map is not { } map)
 		{
 			return null;
@@ -92,7 +100,9 @@ public static class CWikiCampaignMap
 		// As it opened, the men as the infobox's strength at the start counts them (<see cref="Fielded"/>): never a turn after it ended.
 		long? startTurn = CWikiMapMen.Opening(turns, from, to, TurnReach), endTurn = Near(to);
 		long? mostTurn = turns.Where(t => t >= from && t <= to).OrderByDescending(Total).ThenBy(t => t).Cast<long?>().FirstOrDefault();
-		if (mostTurn == startTurn || mostTurn == endTurn)
+		// The turn of most men may be its opening's or its end's, whose moments show it: no moment of its own then.
+		bool mostAtEnd = mostTurn is not null && mostTurn != startTurn && mostTurn == endTurn && Total(mostTurn.Value) > 0;
+		if (mostTurn == startTurn || mostTurn == endTurn || mostTurn is long none && Total(none) == 0)
 		{
 			mostTurn = null;
 		}
@@ -185,8 +195,13 @@ public static class CWikiCampaignMap
 		if (mostTurn is long most)
 		{
 			Add("most", most, most);
+			busiest = 1;
 		}
 		Add("end", to, endTurn);
+		if (mostAtEnd)
+		{
+			busiest = scene.Moments.Count - 1;
+		}
 		CWikiMapMen.AddCountries(r, scene);
 		scene.Sides.Add((shade1, sideName1));
 		scene.Sides.Add((shade2, sideName2));
