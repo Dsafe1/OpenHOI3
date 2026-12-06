@@ -112,8 +112,8 @@ public class WikiRecordWarmTests
 		}
 		Assert.False(warm.WarmWanted(state));
 		// The battles; the record book's commanders, units and countries; the roads; a step for each of the stories'
-		// patterns; then the categories and the fallen.
-		Assert.Equal(5 + CWikiStories.Patterns.Count + 1, steps);
+		// patterns; then the categories and the fallen; then the search's index.
+		Assert.Equal(5 + CWikiStories.Patterns.Count + 2, steps);
 
 		foreach (string text in new[] { "wiki://main", "wiki://battle/101", "wiki://war/1", "wiki://country/GER", "wiki://lists" })
 		{
@@ -131,7 +131,8 @@ public class WikiRecordWarmTests
 	}
 
 	/// <summary>A page's words, its title and every run of its sections and infobox, links with them.</summary>
-	private static string Said(CWikiPage page) => page.Title + "\n" + string.Join("\n", page.Infobox.Select(row =>
+	private static string Said(CWikiPage page) => page.Title + "\n" + string.Join("\n", page.Hatnotes.Select(note => string.Concat(note.Select(Run))))
+		+ "\n" + string.Join("\n", page.Infobox.Select(row =>
 			string.Concat((row.Value ?? new()).Concat(row.Left ?? new()).Concat(row.Right ?? new()).Select(Run))))
 		+ "\n" + string.Join("\n", page.Sections.SelectMany(s => s.Blocks).Where(b => b.Paragraph is not null).Select(b => string.Concat(b.Paragraph!.Select(Run))))
 		+ "\n" + string.Concat(page.Categories.Select(Run));

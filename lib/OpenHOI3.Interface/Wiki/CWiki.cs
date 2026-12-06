@@ -67,7 +67,7 @@ public sealed class CWiki
 	/// One step of making, before any page asks, what every page made after the record grew would make first
 	/// (<c>docs/mechanics/wiki.md</c>, section 5): the record read afresh and its battles worked out; the record book's
 	/// commanders, units and countries; the divisions' roads; the stories, a pattern a step; then the categories and the
-	/// fallen. Run as a page is made - on any
+	/// fallen; then the search's index, which every page asks for its title's namesakes. Run as a page is made - on any
 	/// thread, the game held for it and nothing else asking this Wiki meanwhile - a step at a time, so that a page asked
 	/// for waits for one step at most. What the pages say is the same made warm or not.
 	/// </summary>
@@ -106,8 +106,13 @@ public sealed class CWiki
 				}
 				else
 				{
-					_warmDone = WarmLast(r);
+					WarmLast(r);
 				}
+				return;
+			case 6:
+				// The search's index, which a page asks for the names other pages have too (AddOtherUses).
+				SearchIndex(state);
+				_warmDone = true;
 				return;
 			default:
 				_warmDone = true;
@@ -215,6 +220,7 @@ public sealed class CWiki
 			making.Record = r;
 			r.Rotation = Rotation;
 			CWikiPage? page = Build(state, r, address, player);
+			int otherUses = 0;
 			// A redirect is the page it leads to, the name it was reached by under its title - where that is a name it had.
 			if (address.Redirected() is { } redirect)
 			{
@@ -222,11 +228,17 @@ public sealed class CWiki
 				if (page is not null && FormerNamesOf(r, page.Address).Contains(redirect.From))
 				{
 					page.Hatnotes.Insert(0, CWikiHatnotes.Redirected(_words, redirect.From));
+					otherUses = 1;
 				}
 				making.Built = redirect.Target;
 			}
 			if (page is not null)
 			{
+				// Not in a preview, which shows no hatnote, and would make the search's index again under the mouse.
+				if (!making.Preview)
+				{
+					AddOtherUses(state, page, otherUses);
+				}
 				// An infobox row with nothing to say - a country the record could not name - is left out, never drawn empty.
 				page.Infobox.RemoveAll(row => !row.Band && row.Left is null && (row.Value is null || row.Value.All(run =>
 					string.IsNullOrWhiteSpace(run.Text) && string.IsNullOrEmpty(run.Flag))));
@@ -852,7 +864,62 @@ public sealed class CWiki
 		_indexRecord = r;
 		_indexLive = live;
 		_indexGrown = grown;
+		_shared = Shared(index);
 		return index;
+	}
+
+	/// <summary>
+	/// The names in the search's index that two pages or more have exactly - folded, spaces as one - each with its pages, a
+	/// former name as the page it leads to: what has a disambiguation page (<see cref="Namesakes"/>). Made with the index;
+	/// the mods' pages and the categories, asked only as a search is, are not among them.
+	/// </summary>
+	private static Dictionary<string, HashSet<CWikiAddress>> Shared(List<(CWikiAddress Address, string Name, string Folded, string Kind, string Detail, string Heading, string DetailHeading, int Weight, bool Capped)> index)
+	{
+		var pages = new Dictionary<string, HashSet<CWikiAddress>>();
+		foreach (var e in index)
+		{
+			if (e.Weight is ModPagesHere or CategoryHere || e.Folded.Length == 0)
+			{
+				continue;
+			}
+			string name = Collapsed(e.Folded);
+			CWikiAddress page = e.Address.Redirected() is { } redirect ? redirect.Target : e.Address;
+			(pages.TryGetValue(name, out var those) ? those : pages[name] = new HashSet<CWikiAddress>()).Add(page);
+		}
+		foreach (string single in pages.Where(p => p.Value.Count < 2).Select(p => p.Key).ToList())
+		{
+			pages.Remove(single);
+		}
+		return pages;
+	}
+
+	/// <summary>A folded name with its spaces as one and none at either end, as a search compares a name typed whole.</summary>
+	private static string Collapsed(string folded) => string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+	/// <summary>The names two pages or more have, made with the search's index (<see cref="Shared"/>).</summary>
+	private Dictionary<string, HashSet<CWikiAddress>>? _shared;
+
+	/// <summary>
+	/// "For other uses, see Berlin (disambiguation).": the hatnote of a page whose title other pages have too, at
+	/// <paramref name="at"/> among its hatnotes - after a redirect's line - and not where the page already sends the reader
+	/// to that disambiguation page, as a unit's or a ship's among its namesakes does. Asks the search's index, made again
+	/// only where the record has grown since (or as the window warms the record, <see cref="Warm"/>).
+	/// </summary>
+	private void AddOtherUses(CGameState state, CWikiPage page, int at)
+	{
+		if (page.Title.Length == 0 || page.Hatnotes.Any(note => note.Any(run => run.Link is { Kind: EWikiKind.Disambiguation })))
+		{
+			return;
+		}
+		SearchIndex(state);
+		if (_shared is null || !_shared.TryGetValue(Collapsed(Fold(page.Title)), out var pages) || !pages.Contains(page.Address))
+		{
+			return;
+		}
+		page.Hatnotes.Insert(at, _words.Runs("WIKI_HATNOTE_OTHER_USES", "For other uses, see $LINK$.", ("LINK", new List<CWikiRun>
+		{
+			new(_words.Text("WIKI_DISAMBIGUATION_LINK", "$NAME$ (disambiguation)", ("NAME", page.Title)), new CWikiAddress(EWikiKind.Disambiguation, page.Title)),
+		})));
 	}
 
 	/// <summary>Makes the search's index for the game as it stands, where it is not made yet: as the search box is clicked into.</summary>
