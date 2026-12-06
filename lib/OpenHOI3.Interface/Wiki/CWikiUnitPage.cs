@@ -497,7 +497,7 @@ public static class CWikiUnitPage
 
 	/// <summary>
 	/// Each stay of a ship in a fleet: the ship, from when, until when (-1 still), the fleet it moved to, or whether it was
-	/// sunk - from the record's ships made in it, moved in and out, and sunk.
+	/// sunk - from the record's ships made in it, moved in and out, and gone (<see cref="CWikiRecord.ShipEnd"/>).
 	/// </summary>
 	public static List<(int Ship, long From, long To, int MovedTo, bool Sunk)> Stays(CWikiRecord r, int fleet, IEnumerable<int> ships)
 	{
@@ -525,8 +525,9 @@ public static class CWikiUnitPage
 			}
 			if (joined >= 0)
 			{
+				// Gone from the game while in it: sunk, or gone with it or by an event - which ends its stay and is no sinking.
 				int lost = sunk.Where(CWikiRecord.C(sunk, "brigade"), ship).FirstOrDefault(-1);
-				stays.Add(lost >= 0 && sunk.Hours[lost] >= joined ? (ship, joined, sunk.Hours[lost], 0, true) : (ship, joined, -1, 0, false));
+				stays.Add(lost >= 0 && sunk.Hours[lost] >= joined ? (ship, joined, sunk.Hours[lost], 0, r.ShipEnd(lost) == EUnitRemoval.Sunk) : (ship, joined, -1, 0, false));
 			}
 		}
 		return stays;

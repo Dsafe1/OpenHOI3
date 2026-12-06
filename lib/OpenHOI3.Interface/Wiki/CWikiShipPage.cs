@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Playthrough;
+using OpenHOI3.Sim.Units;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
 namespace OpenHOI3.Interface.Wiki;
@@ -19,7 +20,8 @@ public static class CWikiShipPage
 		int made = created.Where(CWikiRecord.C(created, "brigade"), id).FirstOrDefault(-1);
 		int lost = sunk.Where(CWikiRecord.C(sunk, "brigade"), id).FirstOrDefault(-1);
 		// A ship the record never told made is a convoy's, made for a raid and gone with it: no ship of a fleet's, no page.
-		if (made < 0)
+		// Nor has a land brigade or an air group one, numbered as ships are.
+		if (made < 0 || !r.IsShip(id))
 		{
 			return null;
 		}
@@ -60,6 +62,10 @@ public static class CWikiShipPage
 		// Warships it sank: a convoy's ships sunk on a raid are its fleet's raids, told on the fleet's page.
 		var kills = sunk.Where(CWikiRecord.C(sunk, "by"), id).Where(row => !r.IsConvoyShip(sunk[row, CWikiRecord.C(sunk, "brigade")])).ToList();
 		int sunkIn = lost >= 0 ? sunk[lost, CWikiRecord.C(sunk, "battle")] : 0;
+		// Sunk, or gone from the game another way - with its fleet as its country was annexed, disbanded, by an event - which
+		// is never called a sinking.
+		EUnitRemoval ending = lost >= 0 ? r.ShipEnd(lost) : EUnitRemoval.Unknown;
+		bool wasSunk = lost >= 0 && ending == EUnitRemoval.Sunk;
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Ship, id.ToString()), name)
 		{
@@ -84,10 +90,15 @@ public static class CWikiShipPage
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_SANK", "Ships sunk"), Value = Plain(kills.Count.ToString()) });
 		}
-		if (lost >= 0)
+		if (wasSunk)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"), Value = Join(Plain(w.Text("WIKI_SUNK_DATE", "Sunk $DATE$", ("DATE", w.Date(sunk.Hours[lost])))),
 				sunkIn != 0 && r.IsEngagement(sunkIn) ? Join(Plain("\n"), Battle(r, sunkIn)) : new()) });
+		}
+		else if (lost >= 0)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_FATE", "Fate"),
+				Value = Plain(CWikiUnitPage.Why(w, ending) + "\n" + w.Date(sunk.Hours[lost])) });
 		}
 
 		// Told as an encyclopedia tells a ship: present while it sails, its country as running text, its type as the game
@@ -116,7 +127,11 @@ public static class CWikiShipPage
 		{
 			page.Lead.AddRange(Plain(w.Text("WIKI_SHIP_DID", "It $WHAT$. ", ("WHAT", w.And(new[] { took, sank }.Where(x => x.Length > 0))))));
 		}
-		if (lost >= 0)
+		if (lost >= 0 && !wasSunk)
+		{
+			page.Lead.AddRange(Plain(Gone(w, ending, sunk.Hours[lost])));
+		}
+		else if (lost >= 0)
 		{
 			int by = sunk[lost, CWikiRecord.C(sunk, "by")];
 			page.Lead.AddRange(w.Runs("WIKI_SHIP_SUNK", "It was sunk on $DATE$$BATTLE$$BY$.",
@@ -204,6 +219,21 @@ public static class CWikiShipPage
 		CWikiObituary.AddShip(r, page, id);
 		CWikiNamesakes.AddHatnote(r, page);
 		return page;
+	}
+
+	/// <summary>
+	/// A ship's end that was no sinking, as a sentence: "It left service on 26 March 1950, lost when its country was
+	/// annexed." - the date alone where the record does not say why (<see cref="CWikiRecord.ShipEnd"/>).
+	/// </summary>
+	public static string Gone(CWikiWords w, EUnitRemoval ending, long hour)
+	{
+		if (ending == EUnitRemoval.Unknown)
+		{
+			return w.Text("WIKI_SHIP_GONE_PLAIN", "It left service on $DATE$.", ("DATE", w.Date(hour)));
+		}
+		string why = CWikiUnitPage.Why(w, ending);
+		return w.Text("WIKI_SHIP_GONE", "It left service on $DATE$, $WHY$.", ("DATE", w.Date(hour)),
+			("WHY", why.Length > 0 ? char.ToLowerInvariant(why[0]) + why[1..] : why));
 	}
 
 	/// <summary>

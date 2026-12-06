@@ -177,7 +177,7 @@ public static class CWikiSeaAirLists
 	{
 		var rows = new Dictionary<int, (long Warships, long Convoy, int Raids, int Battles)>();
 		bool Sea(int p) => p > 0 && p < r.State.Provinces.Count && r.State.Province(p).IsSea;
-		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.Kind == EWikiLossKind.Ship && Sea(l.Province)))
+		foreach (CWikiLoss loss in r.Fallen.All.Where(l => l.IsSunk && Sea(l.Province)))
 		{
 			var was = rows.GetValueOrDefault(loss.Province);
 			rows[loss.Province] = (was.Warships + 1, was.Convoy, was.Raids, was.Battles);

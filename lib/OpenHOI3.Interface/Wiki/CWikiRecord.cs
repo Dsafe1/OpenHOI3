@@ -2318,6 +2318,58 @@ public sealed class CWikiRecord
 	}
 
 	/// <summary>
+	/// Why a ship on the game's list of those gone (<c>ship_sunk</c>, a row of it) left the game, from what the record holds:
+	/// <see cref="EUnitRemoval.Sunk"/> where it was sunk - a battle it lost strength in that hour, or a ship or group told
+	/// sinking it, or its fleet gone the same hour with its last ship sunk; else the reason its fleet left the game that hour
+	/// with it still aboard (<c>CCombatRetreat.RemoveFromGame</c> lists every ship still in a fleet it removes) - annexed,
+	/// disbanded, its government in exile, no port left; else <see cref="EUnitRemoval.Unknown"/>, never "sunk": a ship taken
+	/// out of a fleet that stays, by an event's <c>remove_brigade</c>, is on the list too.
+	/// </summary>
+	public EUnitRemoval ShipEnd(int row)
+	{
+		CPlaythroughTable sunk = T("ship_sunk");
+		if (sunk[row, C(sunk, "battle")] != 0 || sunk[row, C(sunk, "by")] != 0)
+		{
+			return EUnitRemoval.Sunk;
+		}
+		long hour = sunk.Hours[row];
+		int fleet = UnitOfBrigadeAt(sunk[row, C(sunk, "brigade")], hour);
+		if (fleet == 0)
+		{
+			return EUnitRemoval.Unknown;
+		}
+		CPlaythroughTable removed = T("unit_removed");
+		int gone = removed.Where(C(removed, "unit"), fleet, hour, hour + 1).LastOrDefault(-1);
+		return gone < 0 ? EUnitRemoval.Unknown : (EUnitRemoval)removed[gone, C(removed, "reason")];
+	}
+
+	/// <summary>A ship's row on the list of those gone (<c>ship_sunk</c>), or -1 for one still in service.</summary>
+	public int ShipGoneRow(int ship)
+	{
+		CPlaythroughTable sunk = T("ship_sunk");
+		return sunk.Where(C(sunk, "brigade"), ship).FirstOrDefault(-1);
+	}
+
+	/// <summary>Whether a ship was sunk - not merely gone from the game with its fleet or by an event (<see cref="ShipEnd"/>).</summary>
+	public bool WasSunk(int ship) => ShipGoneRow(ship) is int row and >= 0 && ShipEnd(row) == EUnitRemoval.Sunk;
+
+	/// <summary>
+	/// Whether a brigade the record told made is a ship: made in a fleet, or of a naval type the game knows. A land
+	/// brigade's or an air group's id is no ship's, though the game numbers them all alike.
+	/// </summary>
+	public bool IsShip(int brigade)
+	{
+		CPlaythroughTable created = T("brigade_created");
+		int made = created.Where(C(created, "brigade"), brigade).FirstOrDefault(-1);
+		if (made < 0)
+		{
+			return false;
+		}
+		return UnitKind(created[made, C(created, "unit")]) == EUnitKind.Navy
+			|| State.SubUnitTypes.TryGetValue(Text(created[made, C(created, "type")]), out CSubUnitType? type) && type.Branch == EUnitBranch.Naval;
+	}
+
+	/// <summary>
 	/// A cause of loss in words for a unit of a kind: as <see cref="CausePhrase"/>, but for an air wing what the game counts
 	/// as lost to air attack is what it lost on the air attacks it flew - nothing bombs a wing.
 	/// </summary>

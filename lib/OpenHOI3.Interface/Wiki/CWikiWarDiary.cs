@@ -88,6 +88,7 @@ public static class CWikiWarDiary
 				long hour = sunk.Hours[row];
 				lines.Add(new CLine(hour, 4, Line(hour, Place(hour), w.Runs("WIKI_DIARY_SANK", "sank the $SHIP$.", ("SHIP", Ship(r, sunk[row, CWikiRecord.C(sunk, "brigade")]))))));
 			}
+			// Its own ships sunk while in it: one gone with it, or by an event, is not.
 			foreach (var stay in stays.Where(s => s.Sunk))
 			{
 				lines.Add(new CLine(stay.To, 4, Line(stay.To, Place(stay.To), w.Runs("WIKI_DIARY_SHIP_LOST", "the $SHIP$ was sunk.", ("SHIP", Ship(r, stay.Ship))))));
@@ -194,15 +195,20 @@ public static class CWikiWarDiary
 			}
 		}
 		Battles(r, lines, windows, Place, Line, end);
+		// Its end: sunk, or gone from the game another way - with its fleet, by an event - never called a sinking.
+		EUnitRemoval ending = lost >= 0 ? r.ShipEnd(lost) : EUnitRemoval.Unknown;
 		if (lost >= 0)
 		{
 			int battle = sunk[lost, CWikiRecord.C(sunk, "battle")];
-			lines.Add(new CLine(end, 9, Line(end, Place(end), battle != 0 && r.IsEngagement(battle)
+			string why = CWikiUnitPage.Why(w, ending);
+			lines.Add(new CLine(end, 9, Line(end, Place(end), ending != EUnitRemoval.Sunk
+				? Plain(ending == EUnitRemoval.Unknown || why.Length == 0 ? w.Text("WIKI_DIARY_SHIP_GONE", "left service.") : char.ToLowerInvariant(why[0]) + why[1..] + ".")
+				: battle != 0 && r.IsEngagement(battle)
 				? w.Runs("WIKI_DIARY_SUNK_IN", "sunk in the $BATTLE$.", ("BATTLE", Battle(r, r.BattleOf(battle))))
 				: Plain(w.Text("WIKI_DIARY_SUNK", "sunk.")))));
 		}
 		var section = new CWikiSection(w.Text("WIKI_SECTION_LOG", "Log"));
-		AddPatrols(r, section, road, 0, end, lost >= 0 ? EUnitRemoval.Sunk : EUnitRemoval.Unknown, windows);
+		AddPatrols(r, section, road, 0, end, ending, windows);
 		Fold(r, section, lines, road, windows[0].From, end, fleet: true, air: false, Line, new());
 		section.Explain(w.Text("WIKI_NOTE_SHIP_LOG",
 			"Each line a row of the record, at the hour it was told and where its fleet then stood; a day's moves are one line, and days with nothing told one."));
