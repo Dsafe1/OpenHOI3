@@ -21,7 +21,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// The maps of battles and campaigns (<c>docs/mechanics/wiki.md</c>, section 5a): a battle's close-up in its infobox - its
-/// units as counters where each stood as it began, arrows from where the attack came, the sides' men in the caption - and
+/// units as counters where each stood as it began, arrows from where the attack came, the day in the caption - and
 /// a campaign's figures over each side's land and its front.
 /// </summary>
 public sealed class WikiBattleMapTests : IDisposable
@@ -155,13 +155,13 @@ public sealed class WikiBattleMapTests : IDisposable
 	[Theory]
 	// Germany and Slovakia in no faction: the battle's camp is "German and Slovak", and so was the engagement shown, its
 	// second - the one of the most units - so it says both.
-	[InlineData("", "", "Map of the battle at its largest, 2 Sep 1939: 12,000 German and Slovak men attacking, 12,000 Polish defending", "German and Slovak side", "Polish side")]
+	[InlineData("", "", "German and Slovak side", "Polish side")]
 	// Both of a faction with an _ADJ: the faction.
-	[InlineData("comintern", "comintern", "Map of the battle at its largest, 2 Sep 1939: 12,000 Comintern men attacking, 12,000 Polish defending", "Comintern side", "Polish side")]
+	[InlineData("comintern", "comintern", "Comintern side", "Polish side")]
 	// Both of one with none: phrased around the names, the other camp's too.
-	[InlineData("axis", "axis", "Map of the battle at its largest, 2 Sep 1939: 12,000 men of the Axis attacking, 12,000 men of Poland defending", "the Axis' side", "Poland's side")]
+	[InlineData("axis", "axis", "the Axis' side", "Poland's side")]
 	public void A_battle_maps_camps_are_named_as_its_page_names_them_and_its_figures_by_who_fought_the_engagement_shown(
-		string slovakFaction, string germanFaction, string caption, string key1, string key2)
+		string slovakFaction, string germanFaction, string key1, string key2)
 	{
 		CMap map = Map();
 		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction, germanFaction);
@@ -171,7 +171,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		Assert.Equal(new[] { "GER" }, r.EngagementCountries(r.EngagementsOf(1)[0], CWikiBattleMap.Attacker));
 
 		CWikiMapScene scene = CWikiBattleMap.Scene(r, 1)!;
-		Assert.Equal(caption, scene.Moments[0].Caption.Split(". The counters")[0]);
+		Assert.Equal("The map of the battle as of 2 Sep 1939.", scene.Moments[0].Caption);
 		Assert.Equal(new[] { key1, key2 }, scene.Legend.Where(e => e.Shade.Role is EWikiMapRole.EncirclerSide or EWikiMapRole.TrappedSide && !e.Shade.Own)
 			.Select(e => e.Label));
 	}
@@ -187,12 +187,8 @@ public sealed class WikiBattleMapTests : IDisposable
 		Assert.True(page.HasInfobox);
 		Assert.Equal(EWikiMapMode.Mixed, scene.Mode);
 		CWikiMapMoment moment = Assert.Single(scene.Moments);
-		// The figures of the battle's start, as the infobox has them: its one engagement is its largest.
-		Assert.StartsWith("Map of the battle as it began, 1 Sep 1939: ", moment.Caption);
-		Assert.Contains("German men attacking", moment.Caption);
-		Assert.Contains("Polish defending", moment.Caption);
-		Assert.Contains("The counters: every unit of that engagement where it stood as it began", moment.Caption);
-		Assert.DoesNotContain("the arrows", moment.Caption);
+		// Its one engagement is its largest: captioned plainly by its day.
+		Assert.Equal("The map of the battle as of 1 Sep 1939.", moment.Caption);
 
 		// The defenders stacked in the battle's province, in their order, the attacker beside it; the division in no battle
 		// is not drawn. Each a division of two brigades: XX. No month's turn yet, so no stack has figures.
@@ -231,18 +227,17 @@ public sealed class WikiBattleMapTests : IDisposable
 
 		// As many in each: the first shown, its counters alone - the Germans in Soldau, the Poles in Mlawa.
 		Assert.Equal(r.Eng(r.EngagementsOf(1)[0]).Start, moment.Hour);
-		Assert.StartsWith("Map of the battle as it began, 1 Sep 1939: ", moment.Caption);
+		Assert.Equal("The map of the battle as of 1 Sep 1939.", moment.Caption);
 		Assert.Equal(new[] { 2, 1, 1 }, moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(m => m.At.Province));
-		// Both attacks' arrows, the Slovak one from Ciechanow though its counter is not drawn, and the caption says so.
+		// Both attacks' arrows, the Slovak one from Ciechanow though its counter is not drawn.
 		Assert.Equal(new[] { (2, 1), (3, 1) }, moment.Layers.OfType<CWikiMapItems<CWikiMapArrow>>().Single().Items.Select(a => (a.From.Province, a.To.Province)));
-		Assert.EndsWith("; the arrows: every attack of the battle, from where it came", moment.Caption);
 
 		// The Slovaks joined by the Germans on the 2nd: four units, the largest, shown at its own hour with its own figures.
 		(state, wiki) = Mlawa(map, slovakFaction: "", slovakAt: 3);
 		r = new CWikiRecord(state, wiki.Words) { Map = map };
 		moment = CWikiBattleMap.Scene(r, 1)!.Moments[0];
 		Assert.Equal(r.Eng(r.EngagementsOf(1)[1]).Start, moment.Hour);
-		Assert.StartsWith("Map of the battle at its largest, 2 Sep 1939: ", moment.Caption);
+		Assert.Equal("The map of the battle as of 2 Sep 1939.", moment.Caption);
 		Assert.Equal(new[] { 2, 3, 1, 1 }, moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(m => m.At.Province));
 	}
 
@@ -269,7 +264,7 @@ public sealed class WikiBattleMapTests : IDisposable
 	}
 
 	[Fact]
-	public void A_stacks_men_are_its_units_at_the_months_turn_written_on_its_last_counter_and_its_date_in_the_caption()
+	public void A_stacks_men_are_its_units_at_the_months_turn_written_on_its_last_counter()
 	{
 		CMap map = Map();
 		(CGameState state, CWiki wiki) = Mlawa(map);
@@ -287,7 +282,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		List<CWikiMapMarker> counters = moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items;
 		// The German stack has no row that day, so no figure; the Polish stack's sum on its top counter alone.
 		Assert.Equal(new[] { "", "", "5,500" }, counters.Select(m => m.Label));
-		Assert.EndsWith("each stack's men as of 1 Sep 1939", moment.Caption);
+		Assert.Equal("The map of the battle as of 1 Sep 1939.", moment.Caption);
 	}
 
 	[Fact]

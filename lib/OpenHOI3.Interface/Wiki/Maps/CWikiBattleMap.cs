@@ -149,7 +149,7 @@ public static class CWikiBattleMap
 
 		// The men under each stack, a hundred a strength point, as the record last counted them before the engagement - at
 		// the month's turn - where it counted every unit of the stack then.
-		(long turn, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
+		(_, Dictionary<int, long> month) = CWikiMapMen.Month(r, hour);
 		// The camps as the battle's page names them (CWikiCampName.OfBattle), for the key. The caption's figures are the
 		// engagement's shown alone, so it names that engagement's countries by the same rule, each against the whole of the
 		// other camp - or the whole camp where that is one faction's, which is as true of any of its countries: "16,995 men of
@@ -160,26 +160,15 @@ public static class CWikiBattleMap
 			began.Count == 0 || CWikiCampName.Faction(r, camp, hour, other).Length > 0 ? camp : began;
 		(CWikiCamp men1, CWikiCamp men2) = CWikiCampName.Pair(r, Named(camp1, camp2, began1), Named(camp2, camp1, began2), hour, camp1, camp2);
 		bool nouns = CWikiCamp.Nouns(key1, key2, men1, men2);
-		(CWikiCamp attackers, CWikiCamp defenders) = r.Camp(shown.Number, Attacker) == Attacker ? (men1, men2) : (men2, men1);
-		// Named for what it shows: the battle's first engagement as it began, else the engagement of the most units.
-		bool opening = shown.Number == list[0];
-		string caption = opening
-			? CWikiCamp.Text(w, nouns, "WIKI_BATTLE_MAP_CAPTION", "Map of the battle as it began, $DATE$: $A$ $ADJ_A$ men attacking, $D$ $ADJ_D$ defending",
-				"Map of the battle as it began, $DATE$: $A$ men of $N_A$ attacking, $D$ men of $N_D$ defending",
-				("DATE", w.ShortDate(hour)), ("A", CWikiWords.Figure(at.AttackerStrength / 10)), ("ADJ_A", attackers.Adjective), ("N_A", attackers.Noun),
-				("D", CWikiWords.Figure(at.DefenderStrength / 10)), ("ADJ_D", defenders.Adjective), ("N_D", defenders.Noun))
-			: CWikiCamp.Text(w, nouns, "WIKI_BATTLE_MAP_CAPTION_LARGEST", "Map of the battle at its largest, $DATE$: $A$ $ADJ_A$ men attacking, $D$ $ADJ_D$ defending",
-				"Map of the battle at its largest, $DATE$: $A$ men of $N_A$ attacking, $D$ men of $N_D$ defending",
-				("DATE", w.ShortDate(hour)), ("A", CWikiWords.Figure(at.AttackerStrength / 10)), ("ADJ_A", attackers.Adjective), ("N_A", attackers.Noun),
-				("D", CWikiWords.Figure(at.DefenderStrength / 10)), ("ADJ_D", defenders.Adjective), ("N_D", defenders.Noun));
+		// Plainly by its day - the engagement of the most units, or the first where that is it; the stacks' figures and the
+		// arrows explain themselves on the picture.
+		string caption = w.Text("WIKI_BATTLE_MAP_CAPTION", "The map of the battle as of $DATE$.", ("DATE", w.ShortDate(hour)));
 		var markers = new CWikiMapItems<CWikiMapMarker>();
 		var arrows = new CWikiMapItems<CWikiMapArrow>();
-		bool labelled = false;
 		foreach ((int province, int camp, List<int> units) in shown.Stacks)
 		{
 			CWikiMapPoint point = CWikiMapPoint.Of(map, province);
 			long? men = units.All(month.ContainsKey) ? units.Sum(u => month[u]) : null;
-			labelled |= men is not null;
 			for (int i = 0; i < units.Count; i++)
 			{
 				markers.Items.Add(new CWikiMapMarker
@@ -198,20 +187,6 @@ public static class CWikiBattleMap
 			{
 				From = CWikiMapPoint.Of(map, province), To = CWikiMapPoint.Of(map, place), Style = EWikiMapArrowStyle.Attack, Shade = camp == Attacker ? shade1 : shade2,
 			});
-		}
-		if (shown.Stacks.Count > 0)
-		{
-			caption += labelled
-				? w.Text("WIKI_BATTLE_MAP_SHOWN_MEN", ". The counters: every unit of that engagement where it stood as it began, each stack's men as of $DATE$",
-					("DATE", w.ShortDate(turn)))
-				: w.Text("WIKI_BATTLE_MAP_SHOWN", ". The counters: every unit of that engagement where it stood as it began");
-		}
-		// Arrows of the battle's other attacks, whose counters are not drawn, said apart.
-		if (attacks.Any(a => !shown.Stacks.Any(s => s.Province == a.Province && s.Camp == a.Camp)))
-		{
-			caption += shown.Stacks.Count > 0
-				? w.Text("WIKI_BATTLE_MAP_ARROWS_ALL", "; the arrows: every attack of the battle, from where it came")
-				: w.Text("WIKI_BATTLE_MAP_ARROWS_ALL_ONLY", ". The arrows: every attack of the battle, from where it came");
 		}
 
 		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed };
