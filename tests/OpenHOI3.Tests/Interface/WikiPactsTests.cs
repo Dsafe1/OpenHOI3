@@ -149,6 +149,41 @@ public class WikiPactsTests
 		Assert.Contains("Poland and LIT left the war by the event Armistice at Compiegne", entries);
 	}
 
+	[Theory]
+	// The option chosen ends nothing, another would have: not it.
+	[InlineData(0, false, false)]
+	[InlineData(1, false, true)]
+	// No answer recorded: it is named only where every option ends the war.
+	[InlineData(-1, false, false)]
+	[InlineData(-1, true, true)]
+	public void An_event_is_named_for_a_wars_end_by_the_option_it_ran_or_where_unknown_by_every_option(int chosen, bool bothEnd, bool named)
+	{
+		CGameState state = Played();
+		var armistice = new OpenHOI3.Sim.Script.CEvent(false, "events/test.txt", 1) { Id = 77, Title = "Armistice at Compiegne" };
+		var no = new OpenHOI3.Sim.Script.CEventOption { Name = "Refuse" };
+		if (bothEnd)
+		{
+			no.Effects.AddRange(ScriptWorld.Effects("end_war = POL"));
+		}
+		var yes = new OpenHOI3.Sim.Script.CEventOption { Name = "Accept" };
+		yes.Effects.AddRange(ScriptWorld.Effects("end_war = POL"));
+		armistice.Options.Add(no);
+		armistice.Options.Add(yes);
+		state.Events = state.Events.Concat(new[] { armistice }).ToList();
+		CPlaythrough record = state.Playthrough;
+		record.TableNamed("event")!.Add(state.TotalHours, record.Texts.Of("GER"), 77, 0);
+		if (chosen >= 0)
+		{
+			record.TableNamed("event_answer")!.Add(state.TotalHours, record.Texts.Of("GER"), 77, chosen);
+		}
+		OpenHOI3.Sim.Script.CEffects.Run(state, yes.Effects, OpenHOI3.Sim.Script.CEventScope.Start(Ger, 0));
+		Hour(state);
+
+		CWikiPage page = new CWiki(Localise).Page(state, new CWikiAddress(EWikiKind.War, "1"))!;
+		var entries = page.Sections.Single(s => s.Heading == "Aftermath").Blocks.Single(b => b.Timeline is not null).Timeline!.Entries.Select(e => Says(e.Runs)).ToList();
+		Assert.Equal(named, entries.Any(e => e.Contains("by the event Armistice at Compiegne", StringComparison.Ordinal)));
+	}
+
 	[Fact]
 	public void A_peace_is_told_by_who_offered_it()
 	{

@@ -1368,19 +1368,33 @@ public static class CWikiWarPage
 	/// <summary>
 	/// The event or decision a country's leaving of a war by a script's effect was the work of, as "the event X" or "the
 	/// decision Y", linked where it has a page. Of the events fired or answered in that very hour, and the decisions taken
-	/// then, those whose effects - its options' and its immediate ones, at any depth - can leave a war: <c>end_war</c>,
-	/// which names the other party, or <c>leave_faction</c>, which names none. First those of the leaving country or its
-	/// other party; where the leaving named no other party - a faction left - and none of theirs did it, any country's
-	/// that leaves a faction (an event of Germany's making every country leave the Axis). Null where the record names
-	/// none, or more than one: the event that ended it is not guessed at.
+	/// then, those whose effects that ran then, at any depth, can leave a war: <c>end_war</c>, which names the other party,
+	/// or <c>leave_faction</c>, which names none. An event's are its immediate ones in the hour it fired and the option
+	/// chosen in the hour it was answered; where the record holds no answer to one fired that hour, every option must
+	/// hold it, for which was chosen is not known. First those of the leaving country or its other party; where the
+	/// leaving named no other party - a faction left - and none of theirs did it, any country's that leaves a faction (an
+	/// event of Germany's making every country leave the Axis). Null where the record names none, or more than one: the
+	/// event that ended it is not guessed at.
 	/// </summary>
 	internal static List<CWikiRun>? ScriptOf(CWikiRecord r, long hour, string country, string by)
 	{
 		bool Ours(string tag) => tag.Length > 0 && (tag == country || tag == by);
+		bool Ran(OpenHOI3.Sim.Script.CEvent e, CWikiEventFiring f, Func<IEnumerable<OpenHOI3.Sim.Script.CEffect>, bool> leaves)
+		{
+			if (f.Hour == hour && leaves(e.Immediate.Effects))
+			{
+				return true;
+			}
+			bool known = f.Option >= 0 && f.Option < e.Options.Count;
+			if (f.Answered == hour && known)
+			{
+				return leaves(e.Options[f.Option].Effects);
+			}
+			return f.Hour == hour && f.Answered < 0 && e.Options.Count > 0 && e.Options.All(o => leaves(o.Effects));
+		}
 		(List<int> Events, List<string> Decisions) Found(Func<string, bool> who, Func<IEnumerable<OpenHOI3.Sim.Script.CEffect>, bool> leaves) => (
 			r.EventFirings()
-				.Where(pair => pair.Value.Any(f => who(f.Country) && (f.Hour == hour || f.Answered == hour))
-					&& r.EventOf(pair.Key) is { } e && leaves(e.Immediate.Effects.Concat(e.Options.SelectMany(o => o.Effects))))
+				.Where(pair => r.EventOf(pair.Key) is { } e && pair.Value.Any(f => who(f.Country) && (f.Hour == hour || f.Answered == hour) && Ran(e, f, leaves)))
 				.Select(pair => pair.Key).ToList(),
 			r.DecisionTakings()
 				.Where(pair => pair.Value.Any(t => who(t.Country) && t.Hour == hour) && r.DecisionOf(pair.Key) is { } d && leaves(d.Effects))
