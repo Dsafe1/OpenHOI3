@@ -1,4 +1,5 @@
 using Godot;
+using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
@@ -88,8 +89,8 @@ public partial class CTopBar : Control
 	/// <summary>
 	/// the Wiki's button: a mod's own where its interface declares <c>topbarbutton_openhoiwiki</c> in the top bar's
 	/// window, bound as the bar's other buttons are; else, by this fork's choice (<c>docs/compatibility.md</c>, entry 41),
-	/// one the engine adds itself, a serif W in the screen's top right corner in the look of the engine's own windows.
-	/// Called once the bar is made.
+	/// one the engine adds itself, a serif W in the screen's top right corner in the look of the game's alert icons, the
+	/// small square buttons under its top bar, and their size. Called once the bar is made.
 	/// </summary>
 	public void AddWikiButton(string label, string tooltip)
 	{
@@ -105,8 +106,95 @@ public partial class CTopBar : Control
 			declared.Tooltip = () => new CTooltip { Text = tooltip };
 			return;
 		}
-		// The engine's own: a square in the screen's top right corner, its letter the encyclopedia's serif W, in the look of
-		// the engine's windows - olive, an amber edge.
+		// The engine's own, in the screen's top right corner: its letter the encyclopedia's serif W.
+		var button = new Button
+		{
+			Name = "openhoiwiki_button",
+			Text = label,
+			TooltipText = tooltip,
+			FocusMode = FocusModeEnum.None,
+			MouseFilter = MouseFilterEnum.Stop,
+		};
+		if (GD.Load<FontFile>("res://fonts/EBGaramond-Variable.ttf") is { } serif)
+		{
+			button.AddThemeFontOverride("font", serif);
+		}
+		Vector2 size = DressWikiButton(button) ?? DressWikiButtonPlainly(button);
+		button.SetAnchorsPreset(LayoutPreset.TopRight);
+		button.OffsetLeft = -10 - size.X;
+		button.OffsetRight = -10;
+		button.OffsetTop = 8;
+		button.OffsetBottom = 8 + size.Y;
+		button.Pressed += () => WikiPressed?.Invoke();
+		AddChild(button);
+	}
+
+	/// <summary>The sprite of the alert icons, the game's small square buttons under its top bar (<c>alerts.md</c>).</summary>
+	private const string AlertSprite = "GFX_alerticons";
+
+	/// <summary>
+	/// The engine's Wiki button in the look of the game's alert icons: a frame of their strip with nothing on it
+	/// (<see cref="CWikiButtonFace"/>), the size of one of them, drawn up, under the mouse and held down as the game's
+	/// buttons are (<c>buttonstate.fx</c>), the W in the colour of their pictures and lightened and darkened with it by the
+	/// same tenth. Its size, or null where the strip cannot be read.
+	/// </summary>
+	private Vector2? DressWikiButton(Button button)
+	{
+		if (_context.Sprites.Find(AlertSprite) is not { } sprite
+			|| _context.Textures.LoadImage(sprite.TextureFile, sprite.File, sprite.TextureFileLine) is not { } strip)
+		{
+			return null;
+		}
+		if (strip.IsCompressed())
+		{
+			strip.Decompress();
+		}
+		strip.Convert(Image.Format.Rgba8);
+		if (CWikiButtonFace.From(strip.GetData(), strip.GetWidth(), strip.GetHeight(), sprite.FrameCount) is not { } face)
+		{
+			return null;
+		}
+		ShaderMaterial material = _context.ButtonShader.Material(sprite);
+		var frame = new TextureRect
+		{
+			Name = "Sprite",
+			Texture = ImageTexture.CreateFromImage(Image.CreateFromData(face.Width, face.Height, false, Image.Format.Rgba8, face.Pixels)),
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
+			MouseFilter = MouseFilterEnum.Ignore,
+			ShowBehindParent = true,
+			Material = material,
+		};
+		frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		button.AddChild(frame);
+		var empty = new StyleBoxEmpty();
+		foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" })
+		{
+			button.AddThemeStyleboxOverride(state, empty);
+		}
+		Color mark = face.Mark.ToGodot();
+		Color lighter = new(Mathf.Min(mark.R + 0.1f, 1f), Mathf.Min(mark.G + 0.1f, 1f), Mathf.Min(mark.B + 0.1f, 1f));
+		Color darker = new(Mathf.Max(mark.R - 0.1f, 0f), Mathf.Max(mark.G - 0.1f, 0f), Mathf.Max(mark.B - 0.1f, 0f));
+		button.AddThemeColorOverride("font_color", mark);
+		button.AddThemeColorOverride("font_hover_color", lighter);
+		button.AddThemeColorOverride("font_pressed_color", darker);
+		button.AddThemeColorOverride("font_hover_pressed_color", darker);
+		button.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(face.Height * 0.62f));
+		bool hovered = false, held = false;
+		void Look() => _context.ButtonShader.Set(material, held && hovered ? EButtonLook.Down : hovered ? EButtonLook.Over : EButtonLook.Up);
+		button.MouseEntered += () => { hovered = true; Look(); };
+		button.MouseExited += () => { hovered = false; Look(); };
+		button.ButtonDown += () => { held = true; Look(); };
+		button.ButtonUp += () => { held = false; Look(); };
+		return new Vector2(face.Width, face.Height);
+	}
+
+	/// <summary>
+	/// The engine's Wiki button where the alert icons' strip cannot be read: a square in the look of the engine's own
+	/// windows - olive, an amber edge.
+	/// </summary>
+	private static Vector2 DressWikiButtonPlainly(Button button)
+	{
 		var look = new StyleBoxFlat { BgColor = new Color(0.16f, 0.18f, 0.11f, 0.94f), BorderColor = new Color(0.89f, 0.64f, 0.15f, 0.95f) };
 		look.SetBorderWidthAll(2);
 		look.SetCornerRadiusAll(8);
@@ -116,31 +204,13 @@ public partial class CTopBar : Control
 		hover.BgColor = new Color(0.30f, 0.34f, 0.20f, 0.96f);
 		var pressed = (StyleBoxFlat)look.Duplicate();
 		pressed.BgColor = new Color(0.66f, 0.46f, 0.10f, 0.96f);
-		var button = new Button
-		{
-			Name = "openhoiwiki_button",
-			Text = label,
-			TooltipText = tooltip,
-			FocusMode = FocusModeEnum.None,
-			MouseFilter = MouseFilterEnum.Stop,
-		};
-		button.SetAnchorsPreset(LayoutPreset.TopRight);
-		button.OffsetLeft = -54;
-		button.OffsetRight = -10;
-		button.OffsetTop = 8;
-		button.OffsetBottom = 52;
 		button.AddThemeStyleboxOverride("normal", look);
 		button.AddThemeStyleboxOverride("hover", hover);
 		button.AddThemeStyleboxOverride("pressed", pressed);
 		button.AddThemeColorOverride("font_color", new Color(0.93f, 0.90f, 0.78f));
 		button.AddThemeColorOverride("font_hover_color", new Color(1f, 0.86f, 0.45f));
-		if (GD.Load<FontFile>("res://fonts/EBGaramond-Variable.ttf") is { } serif)
-		{
-			button.AddThemeFontOverride("font", serif);
-		}
 		button.AddThemeFontSizeOverride("font_size", 30);
-		button.Pressed += () => WikiPressed?.Invoke();
-		AddChild(button);
+		return new Vector2(44, 44);
 	}
 	public event System.Action? StrategicWarfarePressed;
 
