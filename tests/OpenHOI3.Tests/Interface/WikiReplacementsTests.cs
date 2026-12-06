@@ -203,6 +203,43 @@ public class WikiReplacementsTests
 	}
 
 	[Fact]
+	public void A_country_gone_mid_record_has_its_months_end_with_its_life_not_the_records()
+	{
+		// Germany's rows stop after March as it holds no more land; Italy's go on to June, so the record's months do.
+		CGameState state = State();
+		Division(state, 3, 30);
+		int ger = Of(state, "GER"), ita = Of(state, "ITA");
+		for (int month = 0; month < 6; month++)
+		{
+			if (month < 3)
+			{
+				Row(state, "losses", TurnOf(month), 3, ger, (int)ELossCause.Combat, 10_000);
+				Row(state, "country_reinforced", TurnOf(month), ger, (int)EUnitKind.Division, 5_000, 0, 0);
+			}
+			Row(state, "country_reinforced", TurnOf(month), ita, (int)EUnitKind.Division, 0, 0, 0);
+		}
+		state.SetClock(TurnOf(5) + 100);
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		Assert.Equal(new[] { 1940 * 12, 1940 * 12 + 1, 1940 * 12 + 2 }, CWikiCrossover.Months(r, "GER").Select(m => m.Month));
+
+		// Annexed in February, an older record's noughts written after it are not its months.
+		CGameState annexed = State();
+		Division(annexed, 3, 30);
+		ger = Of(annexed, "GER");
+		ita = Of(annexed, "ITA");
+		annexed.Province(1).Owner = new CCountryTag("ITA");
+		for (int month = 0; month < 6; month++)
+		{
+			Row(annexed, "losses", TurnOf(month), 3, ger, (int)ELossCause.Combat, month < 2 ? 10_000 : 0);
+			Row(annexed, "country_reinforced", TurnOf(month), ger, (int)EUnitKind.Division, month < 2 ? 5_000 : 0, 0, 0);
+		}
+		Row(annexed, "annexed", Day(40), ger, ita);
+		annexed.SetClock(TurnOf(5) + 100);
+		r = new CWikiRecord(annexed, new CWikiWords(Localise));
+		Assert.Equal(new[] { 1940 * 12, 1940 * 12 + 1 }, CWikiCrossover.Months(r, "GER").Select(m => m.Month));
+	}
+
+	[Fact]
 	public void The_country_page_carries_the_chart_in_its_statistics()
 	{
 		CGameState state = Months();

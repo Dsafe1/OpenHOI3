@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim;
@@ -12,7 +13,7 @@ namespace OpenHOI3.Interface.Wiki.Charts;
 /// strength of the divisions and brigades its production delivered (<c>country_reinforced</c>, its divisions' rows) - a
 /// point of strength a hundred men, each month's figure rounded down once. Its <b>crossover</b> is the first month of the
 /// last run of months, three or more and reaching the last month recorded, in each of which it lost more than it put back,
-/// after a month in which it did not: marked, and the run shaded. Only months the record kept replacements in are drawn.
+/// after a month in which it did not: marked, and the run shaded. Its months end with its life, as its other charts do. Only months the record kept replacements in are drawn.
 /// </summary>
 public static class CWikiCrossover
 {
@@ -49,7 +50,7 @@ public static class CWikiCrossover
 	}
 
 	/// <summary>
-	/// A country's months, from the first recorded month it lost or put back anything to the last month recorded: what
+	/// A country's months, from the first recorded month it lost or put back anything to the last of its life: what
 	/// its divisions lost, and what was put back into its divisions. Empty where the record kept no replacements.
 	/// </summary>
 	public static List<CMonth> Months(CWikiRecord r, string tag)
@@ -82,9 +83,22 @@ public static class CWikiCrossover
 			var was = back.GetValueOrDefault(month);
 			back[month] = (was.Strength + reinforced[row, CWikiRecord.C(reinforced, "strength")], was.Delivered + reinforced[row, CWikiRecord.C(reinforced, "delivered")]);
 		}
+		// Its months end with its life, as its other charts do: the last month the record wrote anything of its divisions - a
+		// country holding land has a row every month, a nought among them, so one standing runs to the last month recorded
+		// and one gone stops where it went - and never past its annexation.
+		int last = back.Keys.Concat(lost.Keys).DefaultIfEmpty(int.MinValue).Max();
+		long ended = CWikiLifetime.Ended(r, tag);
+		if (ended >= 0)
+		{
+			last = Math.Min(last, CWikiRecord.MonthOf(ended));
+		}
 		bool begun = false;
 		foreach (int month in recorded)
 		{
+			if (month > last)
+			{
+				break;
+			}
 			long l = CWikiRecord.Men(lost.GetValueOrDefault(month));
 			var b = back.GetValueOrDefault(month);
 			var figures = new CMonth(month, l, CWikiRecord.Men(b.Strength), CWikiRecord.Men(b.Delivered));
