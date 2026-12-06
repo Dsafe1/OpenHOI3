@@ -463,6 +463,12 @@ Begun 2026-11-21; as of 2026-11-27.
     of all units write the air units' supplies, fuel and need under Air and the fleets' under Naval, each in its own
     colour, where the original has the two under each other's names in three of the page's four pies
     (`mechanics/statistics.md`, section 4). Display only; both arms tested.
+  - ✅ `shown_figures`: added to it, 2026-12-06, on the user's report - a consumer goods need below nought, the
+    `dissent` modifier taking it under the demand, counts as nought in the share's spare IC, where the original takes
+    it off as it stands and shows the share's whole need as wasted on top of what it was given: the top bar's wasted
+    figure, its tooltip, the wasted IC alert and the intelligence screen's estimate. The slider still shows the need
+    below nought, "that way you can judge your policies better" (`mechanics/alerts.md`, section 5). Display only;
+    both arms tested.
   - ✅ `fresh_screens`: added to it - the air map's green and red are made again each midnight and when one of the
     player's intercept or air superiority units changes its base, and a count of battles stops at 127, where 128 hid
     the icon (`mechanics/airmap.md`, oddities 1 and 2). Display only.
@@ -1318,6 +1324,7 @@ All of these are risk-free but for what the entry says.
 - ❌ **Effects of nothing are red,** and more encirclement bonus is red. `leaders.md`, oddity 27. *Display.*
 - ❌ **The elections line says `YEARS` though it counts months.** `politics.md`, 11. *Display.*
 - ✅ **Sliders with nothing needed show a hundred times the IC.** **Mended by the fix `shown_figures`, 2026-11-25.** `sliders.md`. *Display.*
+- ✅ **A consumer goods need below nought is wasted IC.** **Mended by the fix `shown_figures`, 2026-12-06.** The spare IC takes the need off what the share was given as it stands, so a `dissent` modifier below the demand makes IC spare with no consumer goods at all - the top bar red, the alert up. `alerts.md`, 5. *Display.*
 - ❌ **Revolt tooltip mismatches, and its alert is never shown.** `revolt.md`, 7. *Unfinished.*
 - ❌ **Offers past the tenth are invisible,** and still decline themselves after a week. `agreements.md`, oddity 11. *Oversight.*
 - ✅ **The trade list goes stale** when one route ends as another starts. **Mended by the fix `fresh_screens`, 2026-11-25.** `trade.md`, 15. *Oversight.*

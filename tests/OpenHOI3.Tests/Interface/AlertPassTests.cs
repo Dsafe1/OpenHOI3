@@ -163,6 +163,32 @@ public class AlertPassTests
 		Assert.Contains(EAlert.WastedIc, Up(state, england));
 	}
 
+	[Theory]
+	[InlineData(false, 0, "20.999")]
+	[InlineData(false, 1, "33.499")]
+	[InlineData(true, 0, "0")]
+	[InlineData(true, 1, "12.5")]
+	public void A_consumer_goods_need_below_nought_is_taken_off_as_it_stands_but_with_shown_figures(bool enhanced, int eighths, string spare)
+	{
+		(CGameState state, CCountry england, _) = World();
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
+		england.TotalIc = 100;
+		// A demand of a tenth and a dissent modifier of -0.3: a need of -20 IC, which the slider shows as it is.
+		england.Modifier.Set("peace_consumer_goods_demand", CFixedPoint.Parse("0.1"));
+		england.Modifier.Set("dissent", CFixedPoint.Parse("-0.3"));
+		england.ProductionShares[(int)EProductionCategory.ConsumerGoods] = new CFixed15(CFixed15.Scale * eighths / 8);
+		Assert.Equal(CFixedPoint.FromInt(-20), CProduction.Needed(state, england, EProductionCategory.ConsumerGoods));
+		// The original takes the need and its twentieth off what the share was given, so 21 IC more than it holds is spare -
+		// 20.999, the half added before the division moving a need below nought towards nought.
+		CFixedPoint expected = CFixedPoint.Parse(spare);
+		Assert.Equal(expected, CProduction.SpareIn(state, england, EProductionCategory.ConsumerGoods));
+		Assert.Equal(expected.ToInt(), CProduction.AvailableIc(state, england));
+		Assert.Equal(expected.ToInt() > 0, Up(state, england).Contains(EAlert.WastedIc));
+	}
+
 	[Fact]
 	public void Supplies_are_never_spare()
 	{

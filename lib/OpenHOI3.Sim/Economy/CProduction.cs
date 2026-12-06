@@ -445,7 +445,9 @@ public static class CProduction
 	/// twentieth over what they need, count only with no dissent; production, over what its whole queue asks a day as
 	/// the queue stands (<see cref="Construction.CBuildQueue.UsedIc"/>) - so a line ordered takes its cost off the spare
 	/// at once, where this took off what the last day's share had spent until 2026-11-29; reinforcement and upgrades,
-	/// over a day's cost of their work; and supplies and lend-lease never have any [exe].
+	/// over a day's cost of their work; and supplies and lend-lease never have any [exe]. A consumer goods need below
+	/// nought is taken off as it stands, but in an enhanced game with the fix <c>shown_figures</c>, which counts it as
+	/// nought.
 	/// </summary>
 	public static CFixedPoint SpareIn(CGameState state, CCountry country, EProductionCategory category)
 	{
@@ -458,7 +460,16 @@ public static class CProduction
 				{
 					return CFixedPoint.Zero;
 				}
-				wanted = (Needed(state, country, category).Raw * ConsumerGoodsMargin + 50) / 100;
+				long need = Needed(state, country, category).Raw;
+				// The need is the demand and the dissent modifier, which a law or a minister can take below nought; the
+				// original takes it off as it stands, so a share of nothing shows spare and the whole share more than it was
+				// given. An enhanced game's fix shown_figures counts such a need as nought - here alone: the slider still
+				// shows it below nought, and the AI's balancing holds each need at nought itself.
+				if (need < 0 && state.Rules.Has(Rules.EFix.ShownFigures))
+				{
+					need = 0;
+				}
+				wanted = (need * ConsumerGoodsMargin + 50) / 100;
 				break;
 			case EProductionCategory.Production:
 				wanted = Construction.CBuildQueue.UsedIc(country).Raw;

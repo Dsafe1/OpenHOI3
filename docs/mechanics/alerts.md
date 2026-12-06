@@ -45,7 +45,7 @@ For each pact listed, under `alert_nap_expiry_delayed`, ` - ` and: before it may
 
 What a share was given, in thousandths, less what it needs, never below nought [exe]:
 
-- consumer goods: only with no dissent, a twentieth over their need, the need being rounded to a thousandth;
+- consumer goods: only with no dissent, a twentieth over their need, the need being rounded to a thousandth. **The need may be below nought** - the demand, held between 0.01 and 0.99, and the `dissent` modifier, which a law or a minister can take further down - and the original takes it off as it stands, the half added before the division moving it towards nought: so a share of nothing shows spare IC, and any share more than it was given - a demand of 0.1 and a modifier of -0.3 on 100 IC make 20.999 IC spare with no consumer goods at all. Built so. **An enhanced game with the fix `shown_figures` counts such a need as nought** here alone (2026-12-06, the user's word), so the share's spare is what it was given. The slider still shows the need below nought, and the AI's balancing holds each share's need at nought of its own (`docs/enhanced.md`);
 - production: what its whole queue asks a day - every line's cost added up as the queue stands, military, building and convoy alike, paid or not (the original's "used IC", which is not what was spent). A line ordered or cancelled is in it at once. Until 2026-11-29 this took off what the last day's share had spent;
 - reinforcement and upgrades: a day's cost of their work;
 - supplies and lend-lease: never.
