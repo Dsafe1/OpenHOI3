@@ -2484,11 +2484,23 @@ at that share of 35. A chart (section 5b) keeps its sides' colours in every look
 text and muted colours, and on Light's white page its grid and shades are black where they are white on a dark one and a
 calendar's steps deepen from a pale blue rather than brighten from a dark one.
 
-Left in Classic's colours whatever the look: a **share card** (`CWikiCardPainter`) is painted in the Classic look, its
-ground the mod windows' background; a **mod's page** (section 6.2) is drawn in the mod window's colours on its
-background, as in its own window, its Lua having chosen its colours for those; and the map pictures, the saved web page
-(`CWikiHtml`) and the map video are not themed. The diff's red and green (section 9) and what find marks (amber) are
-translucent and read on either page. The font size is kept beside the look since 6 December 2026 (below). Before a second pass the
+**What is shared follows the look** (6 December 2026; until then a card was painted in Classic's colours whatever the
+window's, and a saved web page was always the light encyclopedia's). A command saves through its menu item's own
+saving, so each `wiki://export/...` below is the item beside it:
+
+| what is shared | its colours |
+| --- | --- |
+| *Copy as card*, *Save the card…*, `export/card` (`style=card` or `nopictures`) | the look's: painted on its page's ground - in Classic the style's window background - with its page's colours pushed in the card's context (`CWikiWindow.PushPage`, popped in a `finally`), as a chart's or a map's picture already was |
+| a chart's or a map's *as PNG*, `export/chart`, `export/map` | the look's (since 5 December 2026): the page's ground and colours, a map's edge, caption and legend in them |
+| *Save picture (PNG)*, `export/page?as=png` | the look's: it is the screen's own picture of the window |
+| *Save page (HTML)*, `export/page` | the look's, in its style (below, *Saving a page*) |
+| *Copy the war in squares*, `export/card?style=squares`; a table's CSV, `export/table` | words alone: no colours |
+| *Save map video…*, `export/video` | not themed: its titles, legend and credit are white over a dark band on the map itself, as a broadcast's are, with no page round them to match |
+
+The map pictures themselves - a map's provinces, sea and terrain, painted by `CWikiMapPainter` or the renderer - are the
+map's colours in every look, as the window shows them: what a map says is in them. A **mod's page** (section 6.2) is
+drawn in the mod window's colours on its background, as in its own window, its Lua having chosen its colours for
+those. The diff's red and green (section 9) and what find marks (amber) are translucent and read on either page. The font size is kept beside the look since 6 December 2026 (below). Before a second pass the
 same day the dark controls were olive, with 48-pixel menu items and a filled Go.
 
 **What the open window costs a frame.** A long page's draw list runs to several megabytes. The library's renderer
@@ -2832,7 +2844,8 @@ it is a change to the library's own code; `up` and `down` were added to the clic
 
 - **Save page (HTML)** writes the page shown as one web page that holds everything it shows (`CWikiHtml`, in the
   interface library, tested in `WikiHtmlTests`), to be opened in any browser, sent, or printed from it to PDF. It looks
-  as an encyclopedia's article does - on white, a serif title and section headings over a rule - and holds, in order:
+  as an encyclopedia's article does - a serif title and section headings over a rule, in the window's look's colours
+  (*Its colours*, below) - and holds, in order:
   its title with its flag, the line under it (with the hatnotes the page holds there), the infobox
   floating on the right (its flag, its picture - a counter's symbol cut from its frame as the window cuts it - its bands,
   labels and values, its two sides), the lead, the contents (open, each line leading to its heading; only where the
@@ -2847,8 +2860,7 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   (`wiki://battle/2206`) as its hover text, but leads nowhere: the other pages are not in the file. Pictures are
   embedded as PNGs - each flag once, in the page's style, the infobox's picture, and each frame of a strip of maps
   painted 960 by 640 by the painter (`CWikiMapPainter`, section 5a; not the window's drawing), its overlays an SVG
-  over it - and charts are drawn as SVG at 760 wide, as the window draws them, a
-  side's lines in darker shades of its red, blue, green and amber for a white page. A mod's page drawn by its script is
+  over it - and charts are drawn as SVG at 760 wide, as the window draws them, in the look's colours. A mod's page drawn by its script is
   its title, line and lead, and a note that a saved page cannot run the script. Every text of the game's is escaped.
   A gallery (above) is written as an encyclopedia's: a `<ul class="gallery">` of `<li class="gallerybox">` standing
   inline, 12em wide, each line of them centred - inline boxes flow beside the floating infobox line by line and take the
@@ -2857,6 +2869,22 @@ it is a change to the library's own code; `up` and `down` were added to the clic
   swatch a coloured square, the pips small circles, a line's longer text its hover text.
   The page's model is all it reads, so it may be saved while hours run. Germany's page of the 1940 save came to 93 KB,
   an encirclement's with its three maps to 84 KB.
+
+  *Its colours* (6 December 2026). The style's first rule, `:root{...}`, gives the page's colours as custom properties
+  (`--page`, `--text`, `--link`, `--heading`, `--border`, `--box`, `--band`, `--th`, a front page's box's and its
+  featured kind's, a chart's `--grid` and `--base`, and so on) with the browser's `color-scheme`, and the rest of the
+  style, the gallery's too, names no colour but those (`CWikiHtmlColours.Root`). The window hands the look it is drawn
+  in (`CWikiWindow.SavedColours`): the page's ground, words, muted words, links, headings in colour - the infobox's
+  title, bands and labels, a fold's, a subheading, a gallery box's name, a table's total - borders (Classic's white at 35
+  per cent, the share of a heading's rule), boxes and bands, the infobox's title on its band where the look draws it so,
+  a table's header, stripes and total, a front page's boxes (a featured one marked `box featured`), flag edges (none in
+  Dark and Army), and round the page the bar's strip (Classic: the page's own). Classic's page, words and table header
+  are the style's, as the window has them. A chart's SVG takes the same: the look's words, muted axis, headings, links
+  and boxes, and the window's sides, grid, shades and calendar steps for a light or a dark page - the sides' red, blue,
+  green and amber the window's own on every page. With no look given (the savegame tool's `html=`) a page is written in
+  the light encyclopedia's colours it had before looks (`CWikiHtmlColours.Encyclopedia`): on white round a light grey,
+  boxes `#f8f9fa` under a tan band, its charts' sides darker for white. An infobox's map is as wide as the infobox, not
+  the picture's 960 pixels (until 6 December 2026 it spread the infobox across the page).
 - **Save picture (PNG)** writes a picture of the window as drawn - the screen's own picture, cut to the window's place
   - two frames after it is asked for, so that the menu has gone from it; a page taller than the window is cut where the
   window cuts it.
@@ -2973,7 +3001,8 @@ two savings *Share* offers three more, and a right click on the infobox opens a 
 - **Copy as card** - a picture of the page's infobox as the window draws it (its title, flag, portrait, event picture or
   counter, its rows and bands), its kind muted above it, the lead's first sentence under it and a footer, the page's
   address and the game's day the page was made on (`wiki://war/5 · 1 January 1940`, `CWikiCard.Footer`), on the
-  window's own ground. Only a page with an infobox has one (`CWikiCard.Has`); the item is greyed on another, and while the
+  page's ground in the window's look and in its page's colours (section 5, *Themes*; until 6 December 2026 in
+  Classic's whatever the look). Only a page with an infobox has one (`CWikiCard.Has`); the item is greyed on another, and while the
   page is being made. **A card says only what its page says**: it is the page's own infobox and sentence, drawn from the
   page's model, nothing worked out for it. The sentence (`CWikiCard.LeadSentence`) is the lead's runs to the first stop,
   question or exclamation mark followed by a space and a capital, or by the lead's end - cut only in a plain run, so a
