@@ -78,10 +78,12 @@ public sealed class WikiBattleMapTests : IDisposable
 
 	/// <summary>A German division in Soldau attacking Mlawa, held by two Polish ones; a third Polish one in Ciechanow, in no battle.</summary>
 	/// <remarks>
-	/// With <paramref name="slovakFaction"/>, a Slovak division in Soldau too, in that faction ("" none) and Germany in
-	/// <paramref name="germanFaction"/>: it joins the German one in a second engagement at Mlawa a day later, of the same battle.
+	/// With <paramref name="slovakFaction"/>, a Slovak division in Soldau too - or in <paramref name="slovakAt"/> - in that
+	/// faction ("" none) and Germany in <paramref name="germanFaction"/>: it joins the German one in a second engagement at
+	/// Mlawa a day later, of the same battle - or, <paramref name="germanAgain"/> false, attacks alone in it.
 	/// </remarks>
-	private static (CGameState State, CWiki Wiki) Mlawa(CMap map, string? slovakFaction = null, string germanFaction = "")
+	private static (CGameState State, CWiki Wiki) Mlawa(CMap map, string? slovakFaction = null, string germanFaction = "", int slovakAt = 2,
+		bool germanAgain = true)
 	{
 		var countries = new List<CCountry>
 		{
@@ -119,7 +121,7 @@ public sealed class WikiBattleMapTests : IDisposable
 		CUnit german = Division(Ger, 1, 2, "1. Infanterie-Division");
 		CUnit first = Division(Pol, 2, 1, "8 Dywizja Piechoty"), second = Division(Pol, 3, 1, "20 Dywizja Piechoty");
 		Division(Pol, 4, 3, "Armia Modlin");
-		CUnit? slovak = slovakFaction is null ? null : Division(Slo, 5, 2, "1. pesia divízia");
+		CUnit? slovak = slovakFaction is null ? null : Division(Slo, 5, slovakAt, "1. pesia divízia");
 		state.Playthrough.Start(state);
 		var battle = new CCombat(1, ECombatKind.Land);
 		battle.Attacker.Add(german);
@@ -134,7 +136,10 @@ public sealed class WikiBattleMapTests : IDisposable
 		{
 			state.SetClock(state.TotalHours + 24);
 			var again = new CCombat(1, ECombatKind.Land);
-			again.Attacker.Add(german);
+			if (germanAgain)
+			{
+				again.Attacker.Add(german);
+			}
 			again.Attacker.Add(slovak);
 			again.Defender.Add(first);
 			again.Defender.Add(second);
@@ -148,14 +153,14 @@ public sealed class WikiBattleMapTests : IDisposable
 	}
 
 	[Theory]
-	// Germany and Slovakia in no faction: the battle's camp is "German and Slovak", but its first engagement was Germany's
-	// alone, and the caption's figures are that engagement's - so it says German.
-	[InlineData("", "", "As it began, 1 Sep 1939: 6,000 German men attacking, 12,000 Polish defending", "German and Slovak side", "Polish side")]
-	// Both of a faction with an _ADJ: the faction, as true of the Germans who began it as of the whole camp.
-	[InlineData("comintern", "comintern", "As it began, 1 Sep 1939: 6,000 Comintern men attacking, 12,000 Polish defending", "Comintern side", "Polish side")]
+	// Germany and Slovakia in no faction: the battle's camp is "German and Slovak", and so was the engagement shown, its
+	// second - the one of the most units - so it says both.
+	[InlineData("", "", "Map of the battle at its largest, 2 Sep 1939: 12,000 German and Slovak men attacking, 12,000 Polish defending", "German and Slovak side", "Polish side")]
+	// Both of a faction with an _ADJ: the faction.
+	[InlineData("comintern", "comintern", "Map of the battle at its largest, 2 Sep 1939: 12,000 Comintern men attacking, 12,000 Polish defending", "Comintern side", "Polish side")]
 	// Both of one with none: phrased around the names, the other camp's too.
-	[InlineData("axis", "axis", "As it began, 1 Sep 1939: 6,000 men of the Axis attacking, 12,000 men of Poland defending", "the Axis' side", "Poland's side")]
-	public void A_battle_maps_camps_are_named_as_its_page_names_them_and_its_figures_by_who_fought_its_first_engagement(
+	[InlineData("axis", "axis", "Map of the battle at its largest, 2 Sep 1939: 12,000 men of the Axis attacking, 12,000 men of Poland defending", "the Axis' side", "Poland's side")]
+	public void A_battle_maps_camps_are_named_as_its_page_names_them_and_its_figures_by_who_fought_the_engagement_shown(
 		string slovakFaction, string germanFaction, string caption, string key1, string key2)
 	{
 		CMap map = Map();
@@ -182,11 +187,12 @@ public sealed class WikiBattleMapTests : IDisposable
 		Assert.True(page.HasInfobox);
 		Assert.Equal(EWikiMapMode.Mixed, scene.Mode);
 		CWikiMapMoment moment = Assert.Single(scene.Moments);
-		// The figures of the battle's start, as the infobox has them.
-		Assert.StartsWith("As it began, 1 Sep 1939: ", moment.Caption);
+		// The figures of the battle's start, as the infobox has them: its one engagement is its largest.
+		Assert.StartsWith("Map of the battle as it began, 1 Sep 1939: ", moment.Caption);
 		Assert.Contains("German men attacking", moment.Caption);
 		Assert.Contains("Polish defending", moment.Caption);
-		Assert.Contains("The counters: every unit of its first engagement where it stood then", moment.Caption);
+		Assert.Contains("The counters: every unit of that engagement where it stood as it began", moment.Caption);
+		Assert.DoesNotContain("the arrows", moment.Caption);
 
 		// The defenders stacked in the battle's province, in their order, the attacker beside it; the division in no battle
 		// is not drawn. Each a division of two brigades: XX. No month's turn yet, so no stack has figures.
@@ -212,6 +218,54 @@ public sealed class WikiBattleMapTests : IDisposable
 		Assert.Equal(EWikiMapRole.TrappedSide, fills[3].Role);
 		Assert.Equal("GER", moment.Layers.OfType<CWikiMapBorders>().Single().Holders[2]);
 		Assert.True(scene.Countries.ContainsKey("POL"));
+	}
+
+	[Fact]
+	public void A_battle_map_shows_the_engagement_of_the_most_units_and_an_arrow_from_every_attack_of_the_battle()
+	{
+		// The Germans attack from Soldau on the 1st, three units in all; the Slovaks alone from Ciechanow on the 2nd, three too.
+		CMap map = Map();
+		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction: "", slovakAt: 3, germanAgain: false);
+		var r = new CWikiRecord(state, wiki.Words) { Map = map };
+		CWikiMapMoment moment = Assert.Single(CWikiBattleMap.Scene(r, 1)!.Moments);
+
+		// As many in each: the first shown, its counters alone - the Germans in Soldau, the Poles in Mlawa.
+		Assert.Equal(r.Eng(r.EngagementsOf(1)[0]).Start, moment.Hour);
+		Assert.StartsWith("Map of the battle as it began, 1 Sep 1939: ", moment.Caption);
+		Assert.Equal(new[] { 2, 1, 1 }, moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(m => m.At.Province));
+		// Both attacks' arrows, the Slovak one from Ciechanow though its counter is not drawn, and the caption says so.
+		Assert.Equal(new[] { (2, 1), (3, 1) }, moment.Layers.OfType<CWikiMapItems<CWikiMapArrow>>().Single().Items.Select(a => (a.From.Province, a.To.Province)));
+		Assert.EndsWith("; the arrows: every attack of the battle, from where it came", moment.Caption);
+
+		// The Slovaks joined by the Germans on the 2nd: four units, the largest, shown at its own hour with its own figures.
+		(state, wiki) = Mlawa(map, slovakFaction: "", slovakAt: 3);
+		r = new CWikiRecord(state, wiki.Words) { Map = map };
+		moment = CWikiBattleMap.Scene(r, 1)!.Moments[0];
+		Assert.Equal(r.Eng(r.EngagementsOf(1)[1]).Start, moment.Hour);
+		Assert.StartsWith("Map of the battle at its largest, 2 Sep 1939: ", moment.Caption);
+		Assert.Equal(new[] { 2, 3, 1, 1 }, moment.Layers.OfType<CWikiMapItems<CWikiMapMarker>>().Single().Items.Select(m => m.At.Province));
+	}
+
+	[Fact]
+	public void A_battle_maps_close_up_leaves_its_nearest_arrow_four_counters_long_and_every_stack_room()
+	{
+		// Attacks from ten pixels west and thirty north-east of the battle.
+		var target = CWikiMapPoint.At(500, 300);
+		var sources = new[] { CWikiMapPoint.At(490, 300), CWikiMapPoint.At(520, 322) };
+		CWikiMapView view = CWikiBattleMap.Close(target, sources, 2000, 1000);
+
+		// The nearest arrow asks for a view 10 / (4 x 24/340) = 35 pixels wide; the stacks' room, more - the two attacks 23
+		// pixels apart north to south, with a counter and a half above and below.
+		double counter = CWikiBattleMap.CounterShare * view.Width;
+		Assert.True(view.Width >= 35);
+		Assert.Equal(Math.Round(view.Width / CWikiMapPainter.Aspect), view.Height);
+		foreach (CWikiMapPoint p in sources.Append(target))
+		{
+			Assert.InRange(p.X, view.X + CWikiBattleMap.EdgeCounters * counter - 1, view.X + view.Width - CWikiBattleMap.EdgeCounters * counter + 1);
+			Assert.InRange(p.Y, view.Y + CWikiBattleMap.EdgeCounters * counter - 1, view.Y + view.Height - CWikiBattleMap.EdgeCounters * counter + 1);
+		}
+		// One attack alone: as near as its arrow asks.
+		Assert.Equal(35, CWikiBattleMap.Close(target, sources.Take(1).ToList(), 2000, 1000).Width);
 	}
 
 	[Fact]
