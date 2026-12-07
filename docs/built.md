@@ -637,6 +637,11 @@ history: `git show 257ed568:CLAUDE.md`.
   there is room (`CWikiChart.Labelled`), every month's figure and running total on hover (`CWikiWarLossChart`). Every
   war with a chart on BlackICE's 1952 save and the base game's 1942 summed to its infobox's men; war 5's page as fast
   as before - `wiki.md`, sections 4 and 5b; `savecheck.md`
+- A war's casualties to date, 2026-12-07: right after the casualties by month, a chart of its own on the same lines and
+  months, each point the side's exact strength lost so far made men once, so that the last is the page's total to the
+  man; each line's last point labelled with its figure, a highest held to the end labelled once, at the last
+  (`CWikiWarLossChart.ToDate`, `CWikiChart.Labelled`). Every war of BlackICE's 1952 save with a chart ended on its
+  infobox's two figures, war 5 28,341,818 | 15,562,255 - `wiki.md`, sections 4 and 5b; `savecheck.md`
 
 ## The diary
 

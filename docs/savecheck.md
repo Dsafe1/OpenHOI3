@@ -1259,7 +1259,10 @@ month (2026-12-07, `wiki.md`, section 4), whose sums are the infobox's men: on t
 save with such a chart (1-5, 7-10, 12; war 6 fought in one month and 11 with no battle have none) and every one of the
 base game's 1942 save (1-7) gave its infobox's two figures to the man, war 5 of the first 28,341,818 | 15,562,255 in
 148 months and of the second 160,505 | 184,406 in 28; war 5's page 3,001 ms on a fresh record and 1,019 again, where
-2,931 and 1,007 before the chart; a sparkline in running text `[spark: 49 points, 201/316]`. `charts=FOLDER` writes each chart
+2,931 and 1,007 before the chart. The same day, a war's casualties to date (`[chart: Men lost to date; … last
+28341818/15562255; …]`, its sums, of running totals, meaning nothing), whose last point is the infobox's men: every war
+of BlackICE's 1952 save with a chart (the same ten) ended on its infobox's two figures, war 5's page 2,941 ms on a
+fresh record; written with `charts=`, war 5's (`war-5-6.svg`) and the Winter War's (`war-7-6.svg`) looked at. A sparkline in running text `[spark: 49 points, 201/316]`. `charts=FOLDER` writes each chart
 of a page as SVG standing alone, laid out as the saved page lays it out (`wiki.md`, section 5b): `war-12-1.svg`, the
 page's first chart - `rsvg-convert` makes a picture of one. An order of battle's tree (2026-12-06, `wiki.md`, section
 5b, *Tree*) is written `[chart tree: Army; N boxes in L levels; as it opens W x H, S shapes, T ms; all open W x H, S
