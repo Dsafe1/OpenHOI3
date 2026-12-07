@@ -1118,6 +1118,18 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     a headquarters' "losing … and costing the enemy …", and the order of merit with them - are the exact figures
     added and rounded once. So a total may be a little more than the rows shown add to: three battles of 1.5 points a
     fleet show 1, 1 and 1 and a total of 4. Until then every total added the rounded rows.
+    **Men everywhere the same** (2026-12-07): every figure of men lost is the record's strength in thousandths summed
+    exact - over its `battle_unit` rows, engagements, battles, countries or wars - and made men once. `CWikiLosses`
+    keeps `LandStrength` and gives `Men` from it; `CWikiRecord.StrengthLostIn` and `LandStrengthLost` are what
+    `MenLostIn` and `LandMenLost` round; `CWikiEnemy` and a country's bouts (`CWikiBout.LostRaw`, `EnemyRaw`) keep
+    strength; `CWikiWarPage.SideTable` takes exact figures and a rule to show each, so a side's total and both
+    sides' are rounded once. A country's casualties by war, the war's casualties table and infobox, the enemies table,
+    the record book's country years and records, a versus page's total, a battle's camps, grade, order of battle and box
+    score, a campaign's casualties, a list of battles' infobox, a day's, a year's and a paper's men, the list of
+    countries by men lost, a note's figures and a wing's enemy losses all follow it. Until then each row was rounded
+    down to whole men before the rows were added: BlackICE's 1952 game had the USA's men in the War of German
+    Aggression 7,113,984, where the exact figure is 7,119,376, and its men lost against Germany 7,077,306, now
+    7,083,208.
   - **Missions** - an air unit's or a fleet's orders (`unit_mission`): "It was sent on 41 missions, most often air
     superiority (18), ground attack (12) and interception (5)." - a move, a change of base or a join told in the table
     but no mission - and a sortable table of every order, the latest first: mission, where, from, to ("present") and
@@ -1918,8 +1930,9 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   lost more men than the vanquished; **decisive**, the vanquished lost three times the victors' men or more, more than
   none, and won no engagement; **close**, the vanquished lost some men, and no more than a tenth more than the victors -
   a battle in which neither side lost a man is not graded (before 4 December 2026 it was "close"). Men are the
-  page's own (a camp's army units, a row at a time). The figures and the rules are printed in the statistics' *Result*.
-  At sea the losses are a few ships and in the air strength, too coarse to grade.
+  page's own (a camp's army units, summed exact and rounded once; a row at a time until 7 December 2026). The figures
+  and the rules are printed in the statistics' *Result*. At sea the losses are a few ships and in the air strength, too
+  coarse to grade.
 - **A battle's trivia** (`CWikiBattleTrivia`, a battle over): its **box score** on land - each unit's men inflicted
   (`Dealt` rounded once) and lost, the most first, and "man of the match", the unit that inflicted most (ties up to three
   named together); and **In the record book** - the runs of five or more it ended, of its commanders and units; the
@@ -2233,7 +2246,7 @@ Nothing new is recorded: an issue is made from the record each time it is opened
 - **From the fronts**: the week's battles on land by war. A paper at war: for each of its wars, the battles its side won
   (a dash for none) and the men the other side lost in all of them; at war with nobody: each war's battles, those won by
   the declaring side and by the other ("21–5"), and the men both lost. Men as the battle's page counts them, a camp's
-  army units a row at a time, a point of strength a hundred men.
+  army units, a war's row summed exact and rounded once, a point of strength a hundred men.
 - **In brief**: up to eight lines - the battles one side won, or held, together in one ("German forces won at Grojec,
   Miechow, … and three other places.", each place a link to its battle), one country's raiders' week against several
   countries' convoys in one ("Italian raiders sank five convoy ships: two French, two Polish and one British."), else a

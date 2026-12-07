@@ -175,8 +175,11 @@ public sealed class CWikiPaperWriter
 
 	// ---- Battles ------------------------------------------------------------------------------------------------------
 
-	/// <summary>Men a camp lost in a battle on land - its army's units, a row at a time - as the battle's page counts them.</summary>
-	public static long CampMen(CWikiRecord r, int battle, int camp)
+	/// <summary>Men a camp lost in a battle on land - its army's units, rounded once - as the battle's page counts them.</summary>
+	public static long CampMen(CWikiRecord r, int battle, int camp) => CWikiRecord.Men(CampStrength(r, battle, camp));
+
+	/// <summary>The strength in thousandths <see cref="CampMen"/> rounds, for a sum over battles to round once.</summary>
+	public static long CampStrength(CWikiRecord r, int battle, int camp)
 	{
 		CPlaythroughTable units = r.T("battle_unit");
 		long men = 0;
@@ -187,7 +190,7 @@ public sealed class CWikiPaperWriter
 				int unit = units[row, CWikiRecord.C(units, "unit")];
 				if (r.UnitCamp(units, row) == camp &&r.UnitKind(unit) is not (EUnitKind.Air or EUnitKind.Navy))
 				{
-					men += CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]);
+					men += units[row, CWikiRecord.C(units, "strength_lost")];
 				}
 			}
 		}

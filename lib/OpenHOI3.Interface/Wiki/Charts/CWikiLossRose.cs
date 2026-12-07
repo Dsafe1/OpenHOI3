@@ -51,7 +51,7 @@ public static class CWikiLossRose
 			return;
 		}
 		// The causes in the order of their totals, the largest nearest the middle.
-		var order = shown.SelectMany(p => p.Value).GroupBy(p => p.Key).Select(g => (Cause: g.Key, Men: g.Sum(p => CWikiRecord.Men(p.Value))))
+		var order = shown.SelectMany(p => p.Value).GroupBy(p => p.Key).Select(g => (Cause: g.Key, Men: CWikiRecord.Men(g.Sum(p => p.Value))))
 			.Where(x => x.Men > 0).OrderByDescending(x => x.Men).ThenBy(x => x.Cause).Select(x => x.Cause).ToList();
 		var chart = new CWikiChart { Style = EWikiChartStyle.Rose, Unit = w.Text("WIKI_CHART_MEN_WORD", "men") };
 		for (int i = 0; i < order.Count; i++)

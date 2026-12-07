@@ -223,7 +223,7 @@ public static class CWikiDayPage
 		// The battles begun and ended: those whose first engagement began that day, and those whose last ended on it.
 		var begun = r.AllBattles().Where(b => In(r.Eng(b).Start)).ToList();
 		var over = r.AllBattles().Where(b => r.BattleOver(b) && In(r.BattleEnd(b))).ToList();
-		long menLost = begun.Sum(r.LandMenLost);
+		long menLost = CWikiRecord.Men(begun.Sum(r.LandStrengthLost));
 
 		// The provinces that changed hands, by who took them from whom.
 		CPlaythroughTable control = r.T("province_controller");

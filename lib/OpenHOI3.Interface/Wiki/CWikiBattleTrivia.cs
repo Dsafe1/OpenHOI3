@@ -59,10 +59,11 @@ public static class CWikiBattleTrivia
 				}
 				(int Camp, string Owner, long Dealt, long Men) was = score.GetValueOrDefault(unit, (r.UnitCamp(units, row),r.Text(units[row, CWikiRecord.C(units, "owner")]), 0L, 0L));
 				score[unit] = (was.Camp, was.Owner, was.Dealt + units[row, CWikiRecord.C(units, "strength_dealt")],
-					was.Men + CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]));
+					was.Men + units[row, CWikiRecord.C(units, "strength_lost")]);
 			}
 		}
-		var lines = score.Select(p => (Unit: p.Key, p.Value.Camp, p.Value.Owner, Inflicted: CWikiRecord.Men(CWikiRecord.Dealt(p.Value.Dealt)), p.Value.Men))
+		// Both figures kept in thousandths of strength over the battle and made men once.
+		var lines = score.Select(p => (Unit: p.Key, p.Value.Camp, p.Value.Owner, Inflicted: CWikiRecord.Men(CWikiRecord.Dealt(p.Value.Dealt)), Men: CWikiRecord.Men(p.Value.Men)))
 			.OrderByDescending(x => x.Inflicted).ThenBy(x => x.Men).ThenBy(x => x.Unit).ToList();
 		if (lines.Count < 2 || lines[0].Inflicted == 0)
 		{
@@ -93,7 +94,7 @@ public static class CWikiBattleTrivia
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table });
 		section.Explain(w.Text("WIKI_NOTE_BOX_SCORE",
-			"Inflicted: the men the enemy lost to the unit's fire, as the record shares out each hour's losses by the shots that caused them, rounded once - so a unit's may differ by a man or so from the enemy's losses rounded a row at a time; men lost: its own, as the order of battle counts them. A point of a brigade's strength is a hundred men. Man of the match: the unit that inflicted the most, ties named together."));
+			"Inflicted: the men the enemy lost to the unit's fire, as the record shares out each hour's losses by the shots that caused them, rounded once - so the units' figures added up may differ by a man or so from the enemy's losses; men lost: its own, as the order of battle counts them. A point of a brigade's strength is a hundred men. Man of the match: the unit that inflicted the most, ties named together."));
 		CWikiTrivia.Add(page, section);
 	}
 

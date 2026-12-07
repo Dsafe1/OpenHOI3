@@ -50,7 +50,7 @@ public static class CWikiBattlesPage
 		};
 		var kinds = battles.GroupBy(b => r.Eng(b).Kind).OrderBy(g => g.Key == ECombatKind.Land ? 0 : g.Key == ECombatKind.Naval ? 1 : 2).ThenByDescending(g => g.Count()).ToList();
 		int engagements = battles.Sum(b => r.EngagementsOf(b).Count);
-		long men = battles.Sum(r.LandMenLost);
+		long men = CWikiRecord.Men(battles.Sum(r.LandStrengthLost));
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = Plain(kinds.Count == 1
 			? w.Text("WIKI_N_ALL_KIND", "$N$ (all $KIND$)", ("N", CWikiWords.Figure(battles.Count)), ("KIND", KindPlace(w, kinds[0].Key)))
 			: CWikiWords.Figure(battles.Count)) });
@@ -109,7 +109,7 @@ public static class CWikiBattlesPage
 			var lost = list.SelectMany(n => units.Where(CWikiRecord.C(units, "battle"), n).Select(row => (Unit: units[row, CWikiRecord.C(units, "unit")], Lost: (long)units[row, CWikiRecord.C(units, "strength_lost")]))
 				.Concat(r.OpenLosses(n).Select(o => (o.Unit, o.Lost))));
 			return kind == ECombatKind.LandBombing
-				? lost.Where(x => r.UnitKind(x.Unit) is not (EUnitKind.Air or EUnitKind.Navy)).Sum(x => CWikiRecord.Men(x.Lost))
+				? CWikiRecord.Men(lost.Where(x => r.UnitKind(x.Unit) is not (EUnitKind.Air or EUnitKind.Navy)).Sum(x => x.Lost))
 				: lost.Where(x => r.UnitKind(x.Unit) == EUnitKind.Air).Sum(x => x.Lost) / 1000;
 		}
 		foreach (var kind in kinds)

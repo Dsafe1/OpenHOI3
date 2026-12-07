@@ -25,15 +25,21 @@ public sealed class CWikiBout
 	/// <summary>1 its camp won the battle, -1 it lost, 0 neither - undecided, or not yet.</summary>
 	public int Result { get; init; }
 
-	/// <summary>Strength lost, in thousandths - a commander's camp's on land, a unit's own; nought for a country's.</summary>
+	/// <summary>
+	/// Strength lost, in thousandths - a commander's camp's on land, a unit's own, a country's army's on land and under air
+	/// attack.
+	/// </summary>
 	public long LostRaw { get; set; }
+
+	/// <summary>A country's: the strength the other camp's armies lost in the battle, in thousandths.</summary>
+	public long EnemyRaw { get; set; }
 
 	/// <summary>Strength dealt as <c>battle_unit.strength_dealt</c> keeps it, on land alone, before <see cref="CWikiRecord.Dealt"/>.</summary>
 	public long DealtRaw { get; set; }
 
-	/// <summary>A country's: the men its army lost in the battle.</summary>
+	/// <summary>A country's: the men its army lost in the battle, <see cref="LostRaw"/> rounded once.</summary>
 	public long MenLost { get; set; }
 
-	/// <summary>A country's: the men the other camp's countries lost in it.</summary>
+	/// <summary>A country's: the men the other camp's countries lost in it, <see cref="EnemyRaw"/> rounded once.</summary>
 	public long EnemyMen { get; set; }
 }

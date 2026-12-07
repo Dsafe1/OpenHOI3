@@ -263,8 +263,9 @@ public sealed class CWikiRecordBook
 		{
 			List<string> one = R.CampCountries(battle, 1), two = R.CampCountries(battle, 2);
 			IReadOnlyList<int> engagements = R.EngagementsOf(battle);
-			long Men(string tag) => engagements.Sum(n => R.MenLostIn(n, tag));
-			long men1 = one.Sum(Men), men2 = two.Sum(Men);
+			// Strength summed exact over the battle's engagements and a camp's countries, rounded to men once.
+			long Strength(string tag) => engagements.Sum(n => R.StrengthLostIn(n, tag));
+			long strength1 = one.Sum(Strength), strength2 = two.Sum(Strength);
 			foreach ((List<string> camp, List<string> other, int number) in new[] { (one, two, 1), (two, one, 2) })
 			{
 				foreach (string tag in camp)
@@ -274,8 +275,10 @@ public sealed class CWikiRecordBook
 						continue;
 					}
 					CWikiBout bout = Bout(battle, number);
-					bout.MenLost = Men(tag);
-					bout.EnemyMen = number == 1 ? men2 : men1;
+					bout.LostRaw = Strength(tag);
+					bout.EnemyRaw = number == 1 ? strength2 : strength1;
+					bout.MenLost = CWikiRecord.Men(bout.LostRaw);
+					bout.EnemyMen = CWikiRecord.Men(bout.EnemyRaw);
 					if (!countries.TryGetValue(tag, out var list))
 					{
 						countries[tag] = list = new List<CWikiBout>();
@@ -327,7 +330,8 @@ public sealed class CWikiRecordBook
 	}
 
 	/// <summary>A country's years: its battles, won and lost, the men it lost in them and the men the other camp lost.</summary>
-	public List<CWikiCareerYear> CountryYears(string tag) => Years(CountryBouts(tag), bouts => (bouts.Sum(b => b.MenLost), bouts.Sum(b => b.EnemyMen)));
+	public List<CWikiCareerYear> CountryYears(string tag) => Years(CountryBouts(tag),
+		bouts => (CWikiRecord.Men(bouts.Sum(b => b.LostRaw)), CWikiRecord.Men(bouts.Sum(b => b.EnemyRaw))));
 
 	private List<CWikiCareerYear> Years(IReadOnlyList<CWikiBout> bouts, Func<List<CWikiBout>, (long Lost, long Enemy)> men) =>
 		bouts.GroupBy(b => YearOf(b.Battle)).OrderBy(g => g.Key).Select(g =>

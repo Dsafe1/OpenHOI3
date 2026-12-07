@@ -856,7 +856,7 @@ public sealed class CWikiCategories
 					if (r.UnitKind(u) is not (EUnitKind.Air or EUnitKind.Navy))
 					{
 						string owner = r.Text(units[row, CWikiRecord.C(units, "owner")]);
-						men[owner] = men.GetValueOrDefault(owner) + CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]);
+						men[owner] = men.GetValueOrDefault(owner) + units[row, CWikiRecord.C(units, "strength_lost")];
 					}
 				}
 				foreach (int battle in r.AllBattles().Where(b => !r.BattleOver(b)))
@@ -865,11 +865,12 @@ public sealed class CWikiCategories
 					{
 						foreach (var open in r.OpenLosses(n).Where(o => r.UnitKind(o.Unit) is not (EUnitKind.Air or EUnitKind.Navy)))
 						{
-							men[open.Owner] = men.GetValueOrDefault(open.Owner) + CWikiRecord.Men(open.Lost);
+							men[open.Owner] = men.GetValueOrDefault(open.Owner) + open.Lost;
 						}
 					}
 				}
-				all.AddRange(men.Where(p => p.Key.Length > 0).Select(p => (new CWikiAddress(EWikiKind.Country, p.Key), p.Value)));
+				// Strength in thousandths summed exact, made men once.
+				all.AddRange(men.Where(p => p.Key.Length > 0).Select(p => (new CWikiAddress(EWikiKind.Country, p.Key), CWikiRecord.Men(p.Value))));
 				break;
 			}
 			default:

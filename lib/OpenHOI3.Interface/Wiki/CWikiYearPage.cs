@@ -156,7 +156,7 @@ public static class CWikiYearPage
 		// The year's battles: those begun in it. Its bloodiest on land are told at their first day.
 		var battles = r.AllBattles().Where(b => In(r.Eng(b).Start)).ToList();
 		var land = battles.Where(b => r.Eng(b).Kind == ECombatKind.Land).ToList();
-		long menLost = land.Sum(r.LandMenLost);
+		long menLost = CWikiRecord.Men(land.Sum(r.LandStrengthLost));
 		var bloodiest = land.Where(b => r.LandMenLost(b) > 0).OrderByDescending(r.LandMenLost).ThenBy(b => b).Take(Bloodiest).ToList();
 		foreach (int b in bloodiest)
 		{

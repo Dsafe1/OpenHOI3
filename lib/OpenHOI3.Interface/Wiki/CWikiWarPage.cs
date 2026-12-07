@@ -320,8 +320,9 @@ public static class CWikiWarPage
 			var table = SideTable(r, new[] { (side1, lead1), (side2, lead2) },
 				new[] { w.Text("WIKI_COL_MEN", "Men"), w.Text("WIKI_COL_SHIPS_SUNK", "Ships sunk"),
 					w.Text("WIKI_COL_CONVOY", "Convoy ships"), w.Text("WIKI_COL_AIR_LOST", "Air strength lost") },
-				(t, side) => new[] { Of(t, side).Men, Of(t, side).Ships, Of(t, side).Convoy, Of(t, side).Air / 1000 },
-				new[] { sides.Label(1), sides.Label(2) }, sides.Member);
+				(t, side) => new[] { Of(t, side).LandStrength, Of(t, side).Ships, Of(t, side).Convoy, Of(t, side).Air },
+				new[] { sides.Label(1), sides.Label(2) }, sides.Member,
+				shown: (column, exact) => column switch { 0 => CWikiRecord.Men(exact), 3 => exact / 1000, _ => exact });
 			casualties.Blocks.Add(new CWikiBlock { Table = table, Hint = side1.Intersect(side2).Any()
 				? w.Text("WIKI_NOTE_MEN_SIDES", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule. A country that changed sides is on each with what it lost while on it, a battle's by the hour it began.")
 				: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
@@ -520,35 +521,41 @@ public static class CWikiWarPage
 	/// <summary>
 	/// Losses by country, a side at a time: the side's total in bold - "Germany and allies" - and its countries after it,
 	/// its leading country and each that lost something; a side of one country is one row; both sides' total last. A
-	/// column nobody lost anything in is left out, a nought shown as a dash.
+	/// column nobody lost anything in is left out, a nought shown as a dash. Where <paramref name="shown"/> is given the
+	/// values are exact - strength in thousandths - and it makes each figure shown of one, a column at a time: a side's and
+	/// both sides' totals are of the exact figures, rounded once.
 	/// </summary>
-	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, long[]> values) =>
-		SideTable(r, sides, headers, (tag, _) => values(tag));
+	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, long[]> values,
+		Func<int, long, long>? shown = null) =>
+		SideTable(r, sides, headers, (tag, _) => values(tag), shown: shown);
 
 	/// <summary>
-	/// <see cref="SideTable(CWikiRecord, IReadOnlyList{ValueTuple{List{string}, string}}, IReadOnlyList{string}, Func{string, long[]})"/>
+	/// <see cref="SideTable(CWikiRecord, IReadOnlyList{ValueTuple{List{string}, string}}, IReadOnlyList{string}, Func{string, long[]}, Func{int, long, long})"/>
 	/// with each country's figures on each side, the sides numbered from 1 in the order given - a country that changed sides
 	/// a row on each - and, where given, each side's total named by <paramref name="labels"/> and each country by
 	/// <paramref name="member"/>.
 	/// </summary>
 	public static CWikiTable SideTable(CWikiRecord r, IReadOnlyList<(List<string> Countries, string Lead)> sides, IReadOnlyList<string> headers, Func<string, int, long[]> values,
-		IReadOnlyList<string>? labels = null, Func<string, int, List<CWikiRun>>? member = null)
+		IReadOnlyList<string>? labels = null, Func<string, int, List<CWikiRun>>? member = null, Func<int, long, long>? shown = null)
 	{
 		CWikiWords w = r.Words;
 		var known = new Dictionary<(string, int), long[]>();
-		long[] Of(string tag, int side) => known.TryGetValue((tag, side), out var v) ? v : known[(tag, side)] = values(tag, side);
+		long[] Exact(string tag, int side) => known.TryGetValue((tag, side), out var v) ? v : known[(tag, side)] = values(tag, side);
+		// A row's figures as shown; a total's are of the exact figures, made shown once.
+		long[] Shown(long[] exact) => shown is null ? exact : exact.Select((x, i) => shown(i, x)).ToArray();
+		long[] Of(string tag, int side) => Shown(Exact(tag, side));
 		long[] Sum(IEnumerable<(string Tag, int Side)> rows)
 		{
 			var sum = new long[headers.Count];
 			foreach ((string tag, int side) in rows)
 			{
-				long[] v = Of(tag, side);
+				long[] v = Exact(tag, side);
 				for (int i = 0; i < sum.Length; i++)
 				{
 					sum[i] += v[i];
 				}
 			}
-			return sum;
+			return Shown(sum);
 		}
 		List<CWikiRun> Name(string tag, int side) => member?.Invoke(tag, side) ?? Country(r, tag);
 		var all = sides.SelectMany((s, i) => s.Countries.Select(t => (Tag: t, Side: i + 1))).ToList();
@@ -572,11 +579,11 @@ public static class CWikiWarPage
 			{
 				table.Rows.Add((Cells(labels is not null ? Plain(labels[index]) : Join(Country(r, lead), Plain(" " + w.Text("WIKI_AND_ALLIES", "and allies"))),
 					Sum(countries.Select(t => (t, side))), bold: true), false));
-				var shown = countries.Where(t => t == lead || Of(t, side).Any(x => x != 0)).OrderByDescending(t => Of(t, side)[columns[0]]).ThenBy(t => t != lead).ToList();
+				var listed = countries.Where(t => t == lead || Of(t, side).Any(x => x != 0)).OrderByDescending(t => Of(t, side)[columns[0]]).ThenBy(t => t != lead).ToList();
 				// Allies that lost nothing leave the leading country's row the side's again: it is not repeated.
-				if (shown.Count > 1)
+				if (listed.Count > 1)
 				{
-					foreach (string tag in shown)
+					foreach (string tag in listed)
 					{
 						table.Rows.Add((Cells(Name(tag, side), Of(tag, side)), false));
 					}
@@ -973,7 +980,7 @@ public static class CWikiWarPage
 			table.Rows.Add((new List<List<CWikiRun>>
 			{
 				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
-				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(c.Battles.Sum(r.LandMenLost))),
+				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(CWikiRecord.Men(c.Battles.Sum(r.LandStrengthLost)))),
 			}, false));
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",

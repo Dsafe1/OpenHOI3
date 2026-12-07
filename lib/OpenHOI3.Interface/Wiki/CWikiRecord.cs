@@ -197,26 +197,32 @@ public sealed class CWikiRecord
 	/// <summary>A date from an hour of the game.</summary>
 	public static CDate DateOf(long hour) => CDate.FromDayNumber((int)(hour / CGameState.HoursPerDay));
 
-	private readonly Dictionary<int, long> _landMen = new();
+	private readonly Dictionary<int, long> _landStrength = new();
 
-	/// <summary>The men a battle cost both sides on land: its units' strength lost, a point a hundred men.</summary>
 	/// <summary>
 	/// Whether a battle's losses are not known as of the past day read: an engagement of it was still being fought, and the
 	/// record writes what an engagement cost as it ends (<c>wiki.md</c>, section 9). Never as the record stands.
 	/// </summary>
 	public bool LossesOpen(int battle) => Past && EngagementsOf(battle).Any(n => Eng(n).Ongoing);
 
-	public long LandMenLost(int battle)
+	/// <summary>The men a battle cost both sides on land: its units' strength lost, a point a hundred men, rounded once.</summary>
+	public long LandMenLost(int battle) => Men(LandStrengthLost(battle));
+
+	/// <summary>
+	/// The strength a battle cost both sides' units on land, in thousandths: what <see cref="LandMenLost"/> rounds, for a sum
+	/// over battles to round once.
+	/// </summary>
+	public long LandStrengthLost(int battle)
 	{
-		if (!_landMen.TryGetValue(battle, out long men))
+		if (!_landStrength.TryGetValue(battle, out long strength))
 		{
 			CPlaythroughTable units = T("battle_unit");
-			men = Eng(battle).Kind != ECombatKind.Land ? 0
-				: EngagementsOf(battle).Sum(n => units.Where(C(units, "battle"), n).Sum(row => Men(units[row, C(units, "strength_lost")]))
-					+ OpenLosses(n).Sum(u => Men(u.Lost)));
-			_landMen[battle] = men;
+			strength = Eng(battle).Kind != ECombatKind.Land ? 0
+				: EngagementsOf(battle).Sum(n => units.Where(C(units, "battle"), n).Sum(row => (long)units[row, C(units, "strength_lost")])
+					+ OpenLosses(n).Sum(u => u.Lost));
+			_landStrength[battle] = strength;
 		}
-		return men;
+		return strength;
 	}
 
 	/// <summary>
@@ -1152,7 +1158,7 @@ public sealed class CWikiRecord
 					default:
 						if (onLand)
 						{
-							l.Men += Men(lost);
+							l.LandStrength += lost;
 						}
 						break;
 				}
@@ -1601,15 +1607,19 @@ public sealed class CWikiRecord
 			.ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
 	}
 
-	private Dictionary<int, Dictionary<string, long>>? _menByEngagement;
+	private Dictionary<int, Dictionary<string, long>>? _strengthByEngagement;
 
 	/// <summary>
 	/// The men each country lost in an engagement on land and under air attack - its army's units' strength lost, a point a
-	/// hundred men, as <see cref="WarLosses"/> counts them on land - with what one still being fought has cost so far.
+	/// hundred men, as <see cref="WarLosses"/> counts them on land - with what one still being fought has cost so far. A sum
+	/// over engagements adds <see cref="StrengthLostIn"/> and rounds once.
 	/// </summary>
-	public long MenLostIn(int engagement, string country)
+	public long MenLostIn(int engagement, string country) => Men(StrengthLostIn(engagement, country));
+
+	/// <summary>The strength in thousandths <see cref="MenLostIn"/> rounds: its army's units' in the engagement, summed exact.</summary>
+	public long StrengthLostIn(int engagement, string country)
 	{
-		if (_menByEngagement is null)
+		if (_strengthByEngagement is null)
 		{
 			var menBy = new Dictionary<int, Dictionary<string, long>>();
 			CPlaythroughTable units = T("battle_unit");
@@ -1623,7 +1633,7 @@ public sealed class CWikiRecord
 				{
 					menBy[number] = byOwner = new();
 				}
-				byOwner[owner] = byOwner.GetValueOrDefault(owner) + Men(lost);
+				byOwner[owner] = byOwner.GetValueOrDefault(owner) + lost;
 			}
 			int battleColumn = C(units, "battle"), ownerColumn = C(units, "owner"), unitColumn = C(units, "unit"), lostColumn = C(units, "strength_lost");
 			for (int row = 0; row < units.Count; row++)
@@ -1637,9 +1647,9 @@ public sealed class CWikiRecord
 					Add(open.Battle, u.Owner, u.Unit, u.Lost);
 				}
 			}
-			_menByEngagement = menBy;
+			_strengthByEngagement = menBy;
 		}
-		return _menByEngagement.TryGetValue(engagement, out var men) ? men.GetValueOrDefault(country) : 0;
+		return _strengthByEngagement.TryGetValue(engagement, out var lost) ? lost.GetValueOrDefault(country) : 0;
 	}
 
 	/// <summary>
@@ -1673,7 +1683,7 @@ public sealed class CWikiRecord
 				continue;
 			}
 			int victor = Victor(battle);
-			long mine = EngagementsOf(battle).Sum(n => MenLostIn(n, tag));
+			long mine = EngagementsOf(battle).Sum(n => StrengthLostIn(n, tag));
 			// One in both camps is no enemy of the battle, as CWikiRivals.In leaves it out.
 			foreach (string other in (camp == 1 ? two : one).Where(o => !(one.Contains(o) && two.Contains(o))))
 			{
@@ -1681,8 +1691,8 @@ public sealed class CWikiRecord
 				e.Battles++;
 				e.Won += victor != 0 && victor == camp ? 1 : 0;
 				e.Lost += victor != 0 && victor != camp ? 1 : 0;
-				e.MenLost += mine;
-				e.EnemyMenLost += EngagementsOf(battle).Sum(n => MenLostIn(n, other));
+				e.StrengthLost += mine;
+				e.EnemyStrengthLost += EngagementsOf(battle).Sum(n => StrengthLostIn(n, other));
 			}
 		}
 		int code = Record.Texts.Find(tag);

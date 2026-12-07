@@ -14,11 +14,17 @@ public sealed class CWikiEnemy
 	public int Won { get; set; }
 	public int Lost { get; set; }
 
-	/// <summary>Men the first country lost in those battles.</summary>
-	public long MenLost { get; set; }
+	/// <summary>Strength the first country's army lost in those battles, in thousandths, summed exact.</summary>
+	public long StrengthLost { get; set; }
 
-	/// <summary>Men the enemy lost in them.</summary>
-	public long EnemyMenLost { get; set; }
+	/// <summary>Strength the enemy's army lost in them, in thousandths, summed exact.</summary>
+	public long EnemyStrengthLost { get; set; }
+
+	/// <summary>Men the first country lost in those battles: <see cref="StrengthLost"/> rounded once.</summary>
+	public long MenLost => CWikiRecord.Men(StrengthLost);
+
+	/// <summary>Men the enemy lost in them: <see cref="EnemyStrengthLost"/> rounded once.</summary>
+	public long EnemyMenLost => CWikiRecord.Men(EnemyStrengthLost);
 
 	/// <summary>Provinces whose control passed from the enemy to the first country.</summary>
 	public int ProvincesTaken { get; set; }

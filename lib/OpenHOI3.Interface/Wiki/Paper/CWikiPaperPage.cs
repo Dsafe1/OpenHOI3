@@ -261,12 +261,12 @@ public static class CWikiPaperPage
 					}
 					ours = true;
 					won += r.Victor(s.Id) == friendCamp ? 1 : 0;
-					enemyMen += CWikiPaperWriter.CampMen(r, s.Id, 3 - friendCamp);
+					enemyMen += CWikiPaperWriter.CampStrength(r, s.Id, 3 - friendCamp);
 				}
 				if (ours)
 				{
 					table.Rows.Add((new List<List<CWikiRun>> { War(r, war.Key), won > 0 ? Plain(CWikiWords.Figure(won)) : new List<CWikiRun> { new("–", Muted: true) },
-						Plain(CWikiWords.Figure(enemyMen)) }, false));
+						Plain(CWikiWords.Figure(CWikiRecord.Men(enemyMen))) }, false));
 				}
 			}
 			section.Blocks.Add(new CWikiBlock { Table = table });
@@ -289,7 +289,7 @@ public static class CWikiPaperPage
 				}
 			}
 			table.Rows.Add((new List<List<CWikiRun>> { War(r, war.Key), Plain(CWikiWords.Figure(war.Count())), Plain($"{won1}–{won2}"),
-				Plain(CWikiWords.Figure(war.Sum(s => s.Size))) }, false));
+				Plain(CWikiWords.Figure(CWikiRecord.Men(war.Sum(s => r.LandStrengthLost(s.Id))))) }, false));
 		}
 		section.Blocks.Add(new CWikiBlock { Table = table });
 		section.Explain(w.Text("WIKI_PAPER_FRONTS_NOTE",

@@ -45,8 +45,8 @@ public static class CWikiBattlePage
 			campOf.TryAdd(tag, 2);
 		}
 
-		// Each camp's units over the engagements - what each lost, men counted a row at a time as everywhere, and the record's
-		// own count for an engagement still being fought.
+		// Each camp's units over the engagements - what each lost, its strength summed exact and made men once as everywhere,
+		// and the record's own count for an engagement still being fought.
 		var byUnit = new Dictionary<(int Camp, int Unit), (string Owner, long Raw, long Men, HashSet<int> In)>();
 		var lossRows = new List<(int Engagement, int Camp, int Unit, long Raw)>();
 		void Add(int engagement, int camp, int unit, string owner, long lost)
@@ -54,7 +54,7 @@ public static class CWikiBattlePage
 			var key = (camp, unit);
 			(string Owner, long Raw, long Men, HashSet<int> In) was = byUnit.GetValueOrDefault(key, (owner, 0L, 0L, new HashSet<int>()));
 			was.In.Add(engagement);
-			byUnit[key] = (was.Owner, was.Raw + lost, was.Men + CWikiRecord.Men(lost), was.In);
+			byUnit[key] = (was.Owner, was.Raw + lost, CWikiRecord.Men(was.Raw + lost), was.In);
 			lossRows.Add((engagement, camp, unit, lost));
 		}
 		foreach (int engagement in list)
@@ -77,7 +77,7 @@ public static class CWikiBattlePage
 		{
 			var set = new HashSet<int>(engagements);
 			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
-			long men = rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => CWikiRecord.Men(x.Raw));
+			long men = CWikiRecord.Men(rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => x.Raw));
 			long air = rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000;
 			// The camp's ships sunk, in the order they went: a few named, as an encyclopedia's infobox lists its losses.
 			var lostShips = set.OrderBy(n => n).SelectMany(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n))
@@ -120,7 +120,7 @@ public static class CWikiBattlePage
 			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
 			return first.Kind switch
 			{
-				ECombatKind.Land or ECombatKind.LandBombing => rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => CWikiRecord.Men(x.Raw)),
+				ECombatKind.Land or ECombatKind.LandBombing => CWikiRecord.Men(rows.Where(x => !IsAir(x.Unit) && !IsFleet(x.Unit)).Sum(x => x.Raw)),
 				ECombatKind.Naval or ECombatKind.NavalBombing => set.Sum(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n)
 					.Count(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp)),
 				_ => rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000,

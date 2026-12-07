@@ -36,7 +36,8 @@ public static class CWikiCampaignPage
 		bool going = !c.Battles.All(r.BattleOver);
 
 		// Who fought in it, their losses on land - an engagement still being fought, what it has cost so far - and who led
-		// most. Its battles' camps name every country in it, those that have lost nothing yet too.
+		// most. Its battles' camps name every country in it, those that have lost nothing yet too. The losses are strength in
+		// thousandths, summed exact and made men once.
 		var fought = new Dictionary<string, long>();
 		var led = new Dictionary<int, int>();
 		foreach (var e in c.Engagements)
@@ -44,11 +45,11 @@ public static class CWikiCampaignPage
 			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), e.Number))
 			{
 				string owner = r.Text(units[row, CWikiRecord.C(units, "owner")]);
-				fought[owner] = fought.GetValueOrDefault(owner) + CWikiRecord.Men(units[row, CWikiRecord.C(units, "strength_lost")]);
+				fought[owner] = fought.GetValueOrDefault(owner) + units[row, CWikiRecord.C(units, "strength_lost")];
 			}
 			foreach (var open in r.OpenLosses(e.Number))
 			{
-				fought[open.Owner] = fought.GetValueOrDefault(open.Owner) + CWikiRecord.Men(open.Lost);
+				fought[open.Owner] = fought.GetValueOrDefault(open.Owner) + open.Lost;
 			}
 			foreach (int leader in new[] { e.AttackerLeader, e.DefenderLeader }.Where(l => l != 0))
 			{
@@ -110,7 +111,7 @@ public static class CWikiCampaignPage
 				("DATE", w.ShortDate(startTurn))), Band = true });
 			page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, start[0])), Right = Plain(CWikiWarPage.MenText(w, start[1])) });
 		}
-		long lost1 = side1.Sum(t => fought[t]), lost2 = side2.Sum(t => fought[t]);
+		long lost1 = CWikiRecord.Men(side1.Sum(t => fought[t])), lost2 = CWikiRecord.Men(side2.Sum(t => fought[t]));
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, lost1)), Right = Plain(CWikiWarPage.MenText(w, lost2)) });
 
@@ -216,7 +217,8 @@ public static class CWikiCampaignPage
 			var losses = new CWikiSection(w.Text("WIKI_SECTION_CASUALTIES", "Casualties"));
 			losses.Blocks.Add(new CWikiBlock
 			{
-				Table = CWikiWarPage.SideTable(r, new[] { (side1, lead1), (side2, lead2) }, new[] { w.Text("WIKI_COL_MEN_LOST", "Men lost") }, t => new[] { fought[t] }),
+				Table = CWikiWarPage.SideTable(r, new[] { (side1, lead1), (side2, lead2) }, new[] { w.Text("WIKI_COL_MEN_LOST", "Men lost") }, t => new[] { fought[t] },
+					shown: (_, exact) => CWikiRecord.Men(exact)),
 				Hint = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule."),
 			});
 			page.Sections.Add(losses);

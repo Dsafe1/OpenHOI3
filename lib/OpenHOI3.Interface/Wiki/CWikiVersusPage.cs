@@ -168,7 +168,7 @@ public static class CWikiVersusPage
 			{
 				'L' => "Casualties: the men $A$ side lost, then those $B$ side lost, in the land engagements of the battle each was in; a point of a brigade's strength is a hundred men. None is given for a battle still being fought; the total is of the exact figures, rounded once.",
 				'U' => "Casualties: the men the $NAME_A$ lost, then those the $NAME_B$ lost, over the whole battle; a point of a brigade's strength is a hundred men. None is given for a battle still being fought; the total is of the exact figures, rounded once.",
-				_ => "Casualties: the men $A$ army lost, then those $B$ army lost, on land and under air attack; a point of a brigade's strength is a hundred men. None is given for a battle still being fought.",
+				_ => "Casualties: the men $A$ army lost, then those $B$ army lost, on land and under air attack; a point of a brigade's strength is a hundred men. None is given for a battle still being fought; the total is of the exact figures, rounded once.",
 			}, ("A", Whose(one, a)), ("B", Whose(other, b)), ("NAME_A", a), ("NAME_B", b));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_BATTLES", "Battles"));
 		section.Blocks.Add(new CWikiBlock { Table = table, Hint = kind switch
@@ -182,11 +182,11 @@ public static class CWikiVersusPage
 		return page;
 	}
 
-	/// <summary>A bout's loss as the record book keeps it: a country's in men, a commander's or a unit's in thousandths of strength.</summary>
-	private static long Raw(char kind, CWikiBout bout) => kind == 'C' ? bout.MenLost : bout.LostRaw;
+	/// <summary>A bout's loss as the record book keeps it, in thousandths of strength: a country's, a commander's or a unit's.</summary>
+	private static long Raw(char kind, CWikiBout bout) => bout.LostRaw;
 
-	/// <summary>A loss kept as <see cref="Raw"/> keeps it, in men.</summary>
-	private static long Men(char kind, long raw) => kind == 'C' ? raw : CWikiRecord.Men(raw);
+	/// <summary>A loss kept as <see cref="Raw"/> keeps it, in men: a sum of bouts' rounded once.</summary>
+	private static long Men(char kind, long raw) => CWikiRecord.Men(raw);
 
 	private static long Lost(char kind, CWikiBout bout) => Men(kind, Raw(kind, bout));
 

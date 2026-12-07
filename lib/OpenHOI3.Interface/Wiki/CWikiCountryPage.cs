@@ -510,7 +510,7 @@ public static class CWikiCountryPage
 			{
 				causes.Rows.Add((new List<List<CWikiRun>> { Plain(CWikiWords.Capital(r.CausePhrase(pair.Key))), Plain(CWikiWords.Figure(CWikiRecord.Men(pair.Value))) }, false));
 			}
-			causes.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(byCause.Values.Sum(CWikiRecord.Men))) }, true));
+			causes.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(CWikiRecord.Men(byCause.Values.Sum()))) }, true));
 			var stat = new CWikiSection(w.Text("WIKI_STAT_LOSSES_BY_CAUSE", "Losses by cause"));
 			stat.Blocks.Add(new CWikiBlock { Table = causes, Hint = w.Text("WIKI_NOTE_COUNTRY_CAUSES", "Its divisions' men, war and peace alike.") });
 			CWikiLossRose.Add(r, stat, tag);

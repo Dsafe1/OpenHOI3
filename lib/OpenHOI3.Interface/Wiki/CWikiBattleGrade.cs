@@ -21,7 +21,10 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public static class CWikiBattleGrade
 {
-	/// <summary>Each camp's men lost in a battle, as its page counts them - a row at a time, its army's units alone - and the engagements each won.</summary>
+	/// <summary>
+	/// Each camp's men lost in a battle, as its page counts them - its army's units alone, their strength summed exact and
+	/// rounded once - and the engagements each won.
+	/// </summary>
 	public static (long Men1, long Men2, int Won1, int Won2) Figures(CWikiRecord r, int battle)
 	{
 		CPlaythroughTable units = r.T("battle_unit");
@@ -35,11 +38,11 @@ public static class CWikiBattleGrade
 			}
 			if (r.Camp(engagement, side) == 1)
 			{
-				men1 += CWikiRecord.Men(lost);
+				men1 += lost;
 			}
 			else
 			{
-				men2 += CWikiRecord.Men(lost);
+				men2 += lost;
 			}
 		}
 		foreach (int engagement in r.EngagementsOf(battle))
@@ -65,7 +68,7 @@ public static class CWikiBattleGrade
 				}
 			}
 		}
-		return (men1, men2, won1, won2);
+		return (CWikiRecord.Men(men1), CWikiRecord.Men(men2), won1, won2);
 	}
 
 	/// <summary>A battle's grade: none for one not on land, not over, or with no victor.</summary>

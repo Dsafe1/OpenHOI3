@@ -414,10 +414,10 @@ public static class CWikiRecordsPage
 		return page;
 	}
 
-	/// <summary>A country's battles whole: their count, won and lost, and the men either camp lost.</summary>
+	/// <summary>A country's battles whole: their count, won and lost, and the men either camp lost, summed exact and rounded once.</summary>
 	private static CWikiCareerYear Whole(IReadOnlyList<CWikiBout> bouts) => new()
 	{
 		Year = 0, Battles = bouts.Count, Won = bouts.Count(b => b.Result > 0), Lost = bouts.Count(b => b.Result < 0),
-		MenLost = bouts.Sum(b => b.MenLost), EnemyMen = bouts.Sum(b => b.EnemyMen),
+		MenLost = CWikiRecord.Men(bouts.Sum(b => b.LostRaw)), EnemyMen = CWikiRecord.Men(bouts.Sum(b => b.EnemyRaw)),
 	};
 }

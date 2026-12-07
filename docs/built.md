@@ -598,6 +598,11 @@ history: `git show 257ed568:CLAUDE.md`.
   a paper's enemies only those owning land at the hour, as the country's lead counts them - looked for after the
   maintainer saw Spain shown at war, its civil war long over; reproduced on the two reference saves with their record
   stripped - `playthrough.md`, section 2; `wiki.md`, section 4
+- The Wiki's men rounded once, 2026-12-07: every figure of men lost the record's strength summed exact and made men
+  once, where each `battle_unit` row was rounded down first - a country's casualties by war, a war's casualties, the
+  enemies table, the record book's country figures, a versus page's total, a battle's camps, grade, order of battle and
+  box score, a campaign's, the day's, year's and paper's figures, the list of countries by men lost; BlackICE's 1952
+  USA 7,119,376 men in the War of German Aggression, where 7,113,984 - `wiki.md`, section 4; `savecheck.md`
 
 ## The diary
 

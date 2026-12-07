@@ -1563,12 +1563,14 @@ public static class CWikiUnitPage
 					case EUnitKind.Navy:
 						break;
 					default:
-						men += CWikiRecord.Men(lost);
+						men += lost;
 						break;
 				}
 			}
 			ships += sunk.Where(CWikiRecord.C(sunk, "battle"), engagement).Count(row => enemies.Contains(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])));
 		}
+		// The army's strength summed exact, made men once.
+		men = CWikiRecord.Men(men);
 		long tenths = air / 100;
 		var parts = new List<string>();
 		if (men > 0)

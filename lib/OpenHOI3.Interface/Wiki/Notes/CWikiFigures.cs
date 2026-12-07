@@ -72,7 +72,7 @@ public static class CWikiFigures
 		{
 			return (null, w.Text("WIKI_TEXT_FIGURE_NO_YEAR", "The record holds nothing of this year."));
 		}
-		long men = r.LossesByCause(new[] { tag }, from, to, r.IsDivision).Values.Sum(CWikiRecord.Men);
+		long men = CWikiRecord.Men(r.LossesByCause(new[] { tag }, from, to, r.IsDivision).Values.Sum());
 		var runs = Says(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men))));
 		var asides = new List<string>();
 		if (from < r.Began)
@@ -119,7 +119,7 @@ public static class CWikiFigures
 		{
 			return (new List<CWikiRun> { CWikiRun.Plain("–") }, null);
 		}
-		long men = tag.Length == 0 ? r.LandMenLost(battle) : r.EngagementsOf(battle).Sum(n => r.MenLostIn(n, tag));
+		long men = tag.Length == 0 ? r.LandMenLost(battle) : CWikiRecord.Men(r.EngagementsOf(battle).Sum(n => r.StrengthLostIn(n, tag)));
 		return (Says(w.Text("WIKI_N_MEN", "$N$ men", ("N", CWikiWords.Figure(men)))), null);
 	}
 

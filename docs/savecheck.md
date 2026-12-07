@@ -1510,6 +1510,12 @@ each road read once and halved (`wiki.md`, section 5a), battle 111221's scene 6 
 warm 306 ms where 488, 111222 5 ms where 165 (page 200 where 344), 144924 4 where 84 (195 where 251), 108579 6 where
 54 (122 where 163); the six battles' infobox pictures byte for byte the same.
 
+Men rounded once (7 December 2026, `wiki.md`, section 4): BlackICE's 1952 save, `player=USA`, `wiki://country/USA` -
+the War of German Aggression's men 7,119,376 where 7,113,984, the figure a probe summing the same rows exact gave; the
+enemies table's Germany 7,083,208 and 15,984,418 where 7,077,306 and 15,979,534; the losses by cause's total
+32,700,761 where 32,700,757. On the base game's 1942 save Germany's casualties by war 37,293 and 45,387, a total of
+82,681.
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to

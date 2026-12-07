@@ -6,7 +6,15 @@ namespace OpenHOI3.Interface.Wiki;
 /// </summary>
 public sealed class CWikiLosses
 {
-	public long Men { get; set; }
+	/// <summary>
+	/// Its army's units' strength lost on land, in thousandths: what the men are worked out from, the losses of every row
+	/// summed exact and rounded once (<see cref="Men"/>), never a row at a time.
+	/// </summary>
+	public long LandStrength { get; set; }
+
+	/// <summary>The men its army lost, a hundred to a strength point: <see cref="LandStrength"/> rounded once.</summary>
+	public long Men => CWikiRecord.Men(LandStrength);
+
 	public long Air { get; set; }
 	public int Ships { get; set; }
 	public int Convoy { get; set; }
@@ -16,7 +24,7 @@ public sealed class CWikiLosses
 		var total = new CWikiLosses();
 		foreach (CWikiLosses l in all)
 		{
-			total.Men += l.Men;
+			total.LandStrength += l.LandStrength;
 			total.Air += l.Air;
 			total.Ships += l.Ships;
 			total.Convoy += l.Convoy;
