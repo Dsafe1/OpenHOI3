@@ -62,9 +62,13 @@ internal static class CWikiCheck
 		var addresses = args.Skip(3).Where(a => !a.StartsWith("search=", StringComparison.Ordinal) && !a.StartsWith("maps=", StringComparison.Ordinal)
 			&& !a.StartsWith("find=", StringComparison.Ordinal) && !a.StartsWith("player=", StringComparison.Ordinal)
 			&& !a.StartsWith("html=", StringComparison.Ordinal) && !a.StartsWith("charts=", StringComparison.Ordinal) && !a.StartsWith("note=", StringComparison.Ordinal)
-			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions")
+			&& a != "links" && a != "details" && a != "all" && a != "events" && a != "decisions" && a != "campaigns")
 			.Select(CWikiAddress.Parse).Where(a => a is not null).Select(a => a!.Value).ToList();
-		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions"))
+		if (args.Contains("campaigns"))
+		{
+			Campaigns(state, wiki.Words, map);
+		}
+		if (addresses.Count == 0 && !args.Contains("events") && !args.Contains("decisions") && !args.Contains("campaigns"))
 		{
 			addresses.Add(CWiki.Home);
 		}
@@ -167,6 +171,38 @@ internal static class CWikiCheck
 	/// With <c>events</c> given: the record's events fired, by whether each has a page of its own (<c>wiki.md</c>, section
 	/// 4, <i>Event</i>) - how many events and firings are left out, and the most fired of each.
 	/// </summary>
+	/// <summary>
+	/// With <c>campaigns</c>: every war's campaigns (<c>wiki.md</c>, section 2), each its id, dates, battles and name, and
+	/// the time the grouping of every war took - three times, each on a record read afresh with its battles worked out
+	/// first, so that the time is the grouping's alone.
+	/// </summary>
+	private static void Campaigns(CGameState state, CWikiWords words, CMap map)
+	{
+		CWikiRecord r = null!;
+		for (int round = 0; round < 3; round++)
+		{
+			r = new CWikiRecord(state, words) { Map = map };
+			r.AllBattles();
+			r.EngagementsOfWar(1);
+			var clock = Stopwatch.StartNew();
+			for (int war = 1; war <= state.Wars.Count; war++)
+			{
+				r.Campaigns(war, out _);
+			}
+			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars grouped in {clock.ElapsedMilliseconds} ms (round {round + 1})");
+		}
+		for (int war = 1; war <= state.Wars.Count; war++)
+		{
+			var campaigns = r.Campaigns(war, out int smaller);
+			int land = r.EngagementsOfWar(war).Where(n => r.Eng(n).Kind == OpenHOI3.Sim.Combat.ECombatKind.Land).Select(r.BattleOf).Distinct().Count();
+			Console.WriteLine($"== war {war} {CWindows1252.ToDisplay(r.WarName(war))}: {campaigns.Count} campaigns, {campaigns.Sum(c => c.Battles.Count)} of {land} land battles, {smaller} smaller");
+			foreach (CWikiCampaign c in campaigns)
+			{
+				Console.WriteLine($"  {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}");
+			}
+		}
+	}
+
 	private static void Events(CWikiRecord r)
 	{
 		if (r.Record.TableNamed("event") is not { } table)
