@@ -134,11 +134,15 @@ public class WikiMachineryTests
 		(CGameState state, CWiki wiki) = Mlawa();
 		var battles = wiki.Search(state, "battle of mlawa");
 		CWikiAddress first = battles.Single(f => f.Name == "First Battle of Mlawa").Address, second = battles.Single(f => f.Name == "Second Battle of Mlawa").Address;
-		// The first was the Battle of Mlawa until the second was fought: that name leads to it, first of all.
-		Assert.Equal(CWikiAddress.RedirectTo(first, "Battle of Mlawa"), battles[0].Address);
-		Assert.Equal("Former name, First Battle of Mlawa", battles[0].Kind);
+		// The bare name the two share leads first to the page that tells them apart, both on it in the order they began.
+		Assert.Equal(new CWikiAddress(EWikiKind.Disambiguation, "Battle of Mlawa"), battles[0].Address);
+		CWikiPage both = wiki.Page(state, battles[0].Address)!;
+		Assert.Equal(new CWikiAddress?[] { first, second }, both.Sections[0].Blocks.Select(b => b.List).OfType<CWikiList>().Single().Items.Select(item => item[0].Link));
+		// The first was the Battle of Mlawa until the second was fought: that name leads to it, next.
+		Assert.Equal(CWikiAddress.RedirectTo(first, "Battle of Mlawa"), battles[1].Address);
+		Assert.Equal("Former name, First Battle of Mlawa", battles[1].Kind);
 
-		CWikiPage page = wiki.Page(state, battles[0].Address)!;
+		CWikiPage page = wiki.Page(state, battles[1].Address)!;
 		Assert.Equal("First Battle of Mlawa", page.Title);
 		Assert.Equal("(Redirected from Battle of Mlawa)", Says(page.Hatnotes[0]));
 		Assert.Equal("For other battles at Mlawa, see the Second Battle of Mlawa.", Says(page.Hatnotes[1]));
