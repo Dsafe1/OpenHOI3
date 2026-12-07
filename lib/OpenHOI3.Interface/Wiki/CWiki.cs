@@ -419,7 +419,8 @@ public sealed class CWiki
 			EWikiKind.Unit when number => CWikiUnitPage.Build(r, id),
 			EWikiKind.Country => CWikiCountryPage.Build(r, address.Id.ToUpperInvariant()),
 			EWikiKind.Main => CWikiMainPage.Build(r, player),
-			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id),
+			// A campaign's id of before campaigns were grouped by place whose battle no listed campaign holds now: its war's page.
+			EWikiKind.Campaign when number => CWikiCampaignPage.Build(r, id) ?? (CWikiFormerCampaigns.WarOf(r, id) is > 0 and int war ? CWikiWarPage.Build(r, war) : null),
 			EWikiKind.Battles => CWikiBattlesPage.Build(r, address.Id),
 			EWikiKind.Province when number => CWikiProvincePage.Build(r, id),
 			EWikiKind.Ship when number => CWikiShipPage.Build(r, id),

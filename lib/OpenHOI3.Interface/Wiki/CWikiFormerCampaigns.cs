@@ -5,20 +5,27 @@ using OpenHOI3.Sim.Notes;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// The notes on a campaign's page from before campaigns were grouped by place (<c>docs/mechanics/wiki.md</c>, section
-/// 8): a campaign's id was then the number of its first battle as the old grouping had it, and many such battles are now
-/// in a campaign that opened before them. Its address opens the page of the campaign that holds that battle now
-/// (<see cref="CWikiRecord.CampaignAt"/>), and a note kept under it - the page's or its list of battles' - is moved to
-/// that campaign's, after any note of its own, as a siege's notes went to its pocket. A battle in no listed campaign
-/// keeps its notes where they are, its campaign perhaps listed as it grows; one that is still a campaign's id is left.
+/// A campaign's id from before campaigns were grouped by place (<c>docs/mechanics/wiki.md</c>, sections 3 and 8): the
+/// number of its first battle as the old grouping had it, a battle many of which are now in a campaign that opened before
+/// them, and some in none listed. Its address opens the page of the campaign that holds that battle now
+/// (<see cref="CWikiRecord.CampaignAt"/>), else its war's (<see cref="WarOf"/>); and a note kept under it - the page's or
+/// its list of battles' - is moved to that page's, after any note of its own, as a siege's notes went to its pocket. An id
+/// that is a campaign's now is left as it is.
 /// </summary>
 public static class CWikiFormerCampaigns
 {
 	private const string Page = "wiki://campaign/", List = "wiki://battles/campaign-";
 
 	/// <summary>
-	/// The notes kept under a campaign's former id moved to the campaign that holds its battle now, from the record as it
-	/// stands - never as of a past day, whose campaigns are still growing. How many were moved.
+	/// The war whose page a campaign's address opens where it names no campaign, nor a battle any listed campaign holds: the
+	/// war of the battle of that number, begun as the record is read; 0 for none.
+	/// </summary>
+	public static int WarOf(CWikiRecord r, int id) => r.IsEngagement(id) && r.CampaignAt(id) is null && r.Eng(id).War is var war
+		&& war >= 1 && war <= r.State.Wars.Count && CWikiAsOf.WarBegun(r, war) ? war : 0;
+
+	/// <summary>
+	/// The notes kept under a campaign's former id moved to the campaign that holds its battle now, else to its war's page,
+	/// from the record as it stands - never as of a past day, whose campaigns are still growing. How many were moved.
 	/// </summary>
 	public static int MoveNotes(CWikiRecord r)
 	{
@@ -34,14 +41,17 @@ public static class CWikiFormerCampaigns
 			{
 				continue;
 			}
-			string prefix = note.Page.StartsWith(Page, StringComparison.OrdinalIgnoreCase) ? Page
-				: note.Page.StartsWith(List, StringComparison.OrdinalIgnoreCase) ? List : "";
+			bool list = note.Page.StartsWith(List, StringComparison.OrdinalIgnoreCase);
+			string prefix = list ? List : note.Page.StartsWith(Page, StringComparison.OrdinalIgnoreCase) ? Page : "";
 			if (prefix.Length == 0 || !int.TryParse(note.Page[prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int id)
-				|| r.Campaign(id) is not null || r.CampaignAt(id) is not { } now)
+				|| r.Campaign(id) is not null)
 			{
 				continue;
 			}
-			if (notes.Move(note.Page, prefix + now.Id.ToString(CultureInfo.InvariantCulture)))
+			string? to = r.CampaignAt(id) is { } now ? prefix + now.Id.ToString(CultureInfo.InvariantCulture)
+				: WarOf(r, id) is > 0 and int war ? (list ? "wiki://battles/war-" : "wiki://war/") + war.ToString(CultureInfo.InvariantCulture)
+				: null;
+			if (to is not null && notes.Move(note.Page, to))
 			{
 				moved++;
 			}

@@ -40,6 +40,11 @@ public static class CWikiBattlesPage
 			from = Join(Plain(w.Text("WIKI_LIST_PART_OF", "A list of the battles of the ")), CampaignLink(r, c));
 			name = CampaignLink(r, c);
 		}
+		else if (id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(id[9..], out int former) && CWikiFormerCampaigns.WarOf(r, former) is > 0 and int itsWar)
+		{
+			// One whose battle no listed campaign holds now: its war's list.
+			return Build(r, $"war-{itsWar}");
+		}
 		else
 		{
 			return null;

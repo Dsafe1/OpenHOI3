@@ -18,8 +18,8 @@ namespace OpenHOI3.Tests.Interface;
 /// section 2, <i>A war's campaigns</i>): two fronts of one land far apart two campaigns, an invasion opened on several
 /// fronts one; a year from its opening and its land's surrender each close one; "Invasion of X", years and the region
 /// telling two apart, a land on another continent by its region or its continent; a civil war's two lands one; a
-/// campaign's id of before opening the campaign that holds its battle now, and its notes moved there; and the grouping
-/// the same on the record cut at any hour.
+/// campaign's id of before opening the campaign that holds its battle now, else its war, and its notes moved there; and
+/// the grouping the same on the record cut at any hour.
 /// </summary>
 public class WikiCampaignGroupingTests
 {
@@ -146,7 +146,8 @@ public class WikiCampaignGroupingTests
 
 	/// <summary>
 	/// Poland's west fought over on days 1 to 4 (battles 1, 3, 6, 9), its east, 1,600 km away, on the same days (2, 4, 7,
-	/// 10), and two battles between (5, 8) on days 2 and 3, 720 km from the east and 840 from the west.
+	/// 10), and two battles between (5, 8) on days 2 and 3, 720 km from the east and 840 from the west; and a raid on Berlin
+	/// on day 5 (11), a sideshow of its own.
 	/// </summary>
 	private static (CGameState State, CWiki Wiki) TwoFronts()
 	{
@@ -160,6 +161,7 @@ public class WikiCampaignGroupingTests
 				world.Battle(1, 16 + day, day, "GER", "POL");
 			}
 		}
+		world.Battle(1, 1, 5, "POL", "GER");
 		return (world.Read(30), new CWiki(Localise));
 	}
 
@@ -169,7 +171,7 @@ public class WikiCampaignGroupingTests
 		(CGameState state, _) = TwoFronts();
 		var r = new CWikiRecord(state, new CWikiWords(Localise));
 		List<CWikiCampaign> campaigns = r.Campaigns(1, out int smaller);
-		Assert.Equal(0, smaller);
+		Assert.Equal(1, smaller);
 		Assert.Equal(new[] { 1, 2 }, campaigns.Select(c => c.Id).ToArray());
 		// The west, and the two between: near neither front, but within 1,200 km of both, opened the same hour - the lower id.
 		Assert.Equal(new[] { 1, 3, 5, 6, 8, 9 }, campaigns[0].Battles);
@@ -290,18 +292,23 @@ public class WikiCampaignGroupingTests
 		state.Notes.Write("wiki://campaign/3", "", "A note of before.", false, 2);
 		state.Notes.Write("wiki://battles/campaign-5", "", "A list's note.", false, 3);
 		state.Notes.Write("wiki://campaign/2", "", "Still a campaign's.", false, 4);
+		state.Notes.Write("wiki://campaign/11", "", "A sideshow's.", false, 5);
 
 		// Battle 3 is the west's campaign's now: its address opens that campaign's page, and its list its list.
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "3"))!;
 		Assert.Equal(new CWikiAddress(EWikiKind.Campaign, "1"), page.Address);
 		CWikiPage list = wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "campaign-5"))!;
 		Assert.Equal(new CWikiAddress(EWikiKind.Battles, "campaign-1"), list.Address);
+		// Battle 11 is no listed campaign's: its war's page, and its war's list.
+		Assert.Equal(new CWikiAddress(EWikiKind.War, "1"), wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "11"))!.Address);
+		Assert.Equal(new CWikiAddress(EWikiKind.Battles, "war-1"), wiki.Page(state, new CWikiAddress(EWikiKind.Battles, "campaign-11"))!.Address);
 
 		// The notes went with them once, after the page's own.
 		Assert.Equal("Its own note.\n\nA note of before.", state.Notes.Get("wiki://campaign/1")!.Text);
 		Assert.Null(state.Notes.Get("wiki://campaign/3"));
 		Assert.Equal("A list's note.", state.Notes.Get("wiki://battles/campaign-1")!.Text);
 		Assert.Equal("Still a campaign's.", state.Notes.Get("wiki://campaign/2")!.Text);
+		Assert.Equal("A sideshow's.", state.Notes.Get("wiki://war/1")!.Text);
 		Assert.Equal(0, CWikiFormerCampaigns.MoveNotes(new CWikiRecord(state, wiki.Words)));
 	}
 
