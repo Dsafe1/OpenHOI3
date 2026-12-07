@@ -27,14 +27,14 @@ public class WikiSpeedTests
 
 	/// <summary>
 	/// Germany at war with Poland and Sweden: five land battles against Poland at 1 to 5 a day apart, one against Sweden at
-	/// 6; a division (100) and a fleet (101) moving about. Read on day 50.
+	/// 6, Sweden's land; a division (100) and a fleet (101) moving about. Read on day 50.
 	/// </summary>
 	private static CGameState State()
 	{
 		var provinces = new List<CProvince> { new(0, "", isSea: false) };
 		for (int id = 1; id <= 8; id++)
 		{
-			provinces.Add(new CProvince(id, "P" + id, isSea: false) { Owner = Ger, Controller = Ger });
+			provinces.Add(new CProvince(id, "P" + id, isSea: false) { Owner = id == 6 ? Swe : Ger, Controller = id == 6 ? Swe : Ger });
 		}
 		var state = new CGameState(new CDate(1939, 1, 1), provinces, new[]
 		{
@@ -98,7 +98,7 @@ public class WikiSpeedTests
 	{
 		var r = new CWikiRecord(State(), new CWikiWords(key => key));
 		var first = r.Campaigns(1, out int smaller);
-		// Five battles against Poland are a campaign; the one against Sweden, a sixth of the war's, is a sideshow.
+		// Five battles on one land are a campaign; the one on Sweden's, a sixth of the war's, is a sideshow.
 		Assert.Single(first);
 		Assert.Equal(new[] { 1, 2, 3, 4, 5 }, first[0].Battles);
 		Assert.Equal(1, smaller);

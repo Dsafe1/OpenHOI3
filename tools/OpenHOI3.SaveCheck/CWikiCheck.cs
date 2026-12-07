@@ -189,7 +189,18 @@ internal static class CWikiCheck
 			{
 				r.Campaigns(war, out _);
 			}
-			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars grouped in {clock.ElapsedMilliseconds} ms (round {round + 1})");
+			long all = clock.ElapsedMilliseconds;
+			// The grouping alone, on a record of its own, without the names and the sides.
+			var alone = new CWikiRecord(state, words) { Map = map };
+			alone.AllBattles();
+			var lands = Enumerable.Range(1, state.Wars.Count).Select(war => alone.EngagementsOfWar(war).Select(alone.Eng)
+				.Where(e => e.Kind == OpenHOI3.Sim.Combat.ECombatKind.Land).ToList()).ToList();
+			clock.Restart();
+			for (int war = 1; war <= state.Wars.Count; war++)
+			{
+				CWikiCampaignGrouping.Of(alone, war, lands[war - 1]);
+			}
+			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars made in {all} ms, grouped alone in {clock.ElapsedMilliseconds} ms (round {round + 1})");
 		}
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
@@ -198,7 +209,8 @@ internal static class CWikiCheck
 			Console.WriteLine($"== war {war} {CWindows1252.ToDisplay(r.WarName(war))}: {campaigns.Count} campaigns, {campaigns.Sum(c => c.Battles.Count)} of {land} land battles, {smaller} smaller");
 			foreach (CWikiCampaign c in campaigns)
 			{
-				Console.WriteLine($"  {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}");
+				Console.WriteLine($"  {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
+					+ $"  [{c.Land}/{c.Continent}, {c.First} v {c.Second}]");
 			}
 		}
 	}

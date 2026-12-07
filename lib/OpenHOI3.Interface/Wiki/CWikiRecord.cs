@@ -980,10 +980,14 @@ public sealed class CWikiRecord
 
 	private readonly Dictionary<int, List<CWikiCampaign>> _campaigns = new();
 
+	/// <summary>Each war's listed campaigns by each of their battles, and by their ids, for <see cref="CampaignOf"/> and <see cref="Campaign"/>.</summary>
+	private readonly Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById)> _campaignIndex = new();
+
 	/// <summary>
-	/// A war's campaigns of ten battles or more, in the order they began: its land battles by the two leading enemies of
-	/// each - the first country of each camp - split where sixty days pass without a battle between them, named after the
-	/// country that defended most of them. <paramref name="smaller"/> is how many sideshows of fewer were left out.
+	/// A war's campaigns of ten battles or a quarter of its land battles, in the order they opened: its land battles grouped
+	/// by place and time (<see cref="CWikiCampaignGrouping"/>), named after the land fought on (<see cref="CWikiCampaignName"/>),
+	/// each side led by its country in most of the campaign's battles. <paramref name="smaller"/> is how many sideshows of
+	/// fewer were left out.
 	/// </summary>
 	public List<CWikiCampaign> Campaigns(int war, out int smaller)
 	{
@@ -993,68 +997,76 @@ public sealed class CWikiRecord
 			smaller = _smallerCampaigns[war];
 			return known;
 		}
-		var land = EngagementsOfWar(war).Select(Eng).Where(e => e.Kind == ECombatKind.Land).OrderBy(e => e.Start).ToList();
-		// A battle's pair worked out once, not for each of its engagements.
-		var pairs = new Dictionary<int, (string, string)>();
-		(string, string) Pair(CEngagement e)
-		{
-			int battle = BattleOf(e.Number);
-			if (pairs.TryGetValue(battle, out var pair))
-			{
-				return pair;
-			}
-			string x = CampCountries(battle, 1).FirstOrDefault() ?? "", y = CampCountries(battle, 2).FirstOrDefault() ?? "";
-			return pairs[battle] = string.CompareOrdinal(x, y) < 0 ? (x, y) : (y, x);
-		}
-		var groups = new List<(string, string, List<CEngagement>)>();
-		foreach (var group in land.GroupBy(Pair))
-		{
-			var current = new List<CEngagement>();
-			long lastEnd = long.MinValue;
-			foreach (var e in group.OrderBy(e => e.Start))
-			{
-				if (current.Count > 0 && e.Start - lastEnd > 60 * 24)
-				{
-					groups.Add((group.Key.Item1, group.Key.Item2, current));
-					current = new();
-					lastEnd = long.MinValue;
-				}
-				current.Add(e);
-				lastEnd = Math.Max(lastEnd, e.End);
-			}
-			groups.Add((group.Key.Item1, group.Key.Item2, current));
-		}
-		int Battles(List<CEngagement> c) => c.Select(e => BattleOf(e.Number)).Distinct().Count();
+		var land = EngagementsOfWar(war).Select(Eng).Where(e => e.Kind == ECombatKind.Land).ToList();
+		List<CWikiCampaignGrouping.CGroup> groups = CWikiCampaignGrouping.Of(this, war, land);
 		// A campaign: ten battles, or a quarter of the war's land battles - so a big war's sideshows are counted and not
 		// listed, and a small war's fighting is a campaign too.
-		int all = land.Select(e => BattleOf(e.Number)).Distinct().Count();
-		bool Counts(List<CEngagement> c) => Battles(c) >= 10 || Battles(c) * 4 >= all;
-		smaller = groups.Count(g => !Counts(g.Item3));
-		var kept = groups.Where(g => Counts(g.Item3)).OrderBy(g => g.Item3[0].Start).ToList();
-		// Named after whose land it was fought on - the country with most cores among its battles' provinces, an engagement
-		// a vote - else the country that defended most of them.
-		string Whose(List<CEngagement> c)
-		{
-			var cores = c.SelectMany(e => e.Province > 0 && e.Province < State.Provinces.Count ? State.Province(e.Province).Cores.Select(t => t.Value) : Enumerable.Empty<string>())
-				.GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).FirstOrDefault()?.Key;
-			return cores ?? c.Select(e => CampCountries(BattleOf(e.Number), 2).FirstOrDefault() ?? "").GroupBy(t => t).OrderByDescending(g => g.Count()).First().Key;
-		}
-		var names = kept.Select(g => Words.Text("WIKI_CAMPAIGN", "$ADJ$ campaign", ("ADJ", Adjective(Whose(g.Item3))))).ToList();
+		int all = groups.Sum(g => g.Battles.Count);
+		var kept = groups.Where(g => g.Battles.Count >= 10 || g.Battles.Count * 4 >= all).ToList();
+		smaller = groups.Count - kept.Count;
+		var names = CWikiCampaignName.Of(this, war, kept);
 		var list = new List<CWikiCampaign>();
+		var byBattle = new Dictionary<int, CWikiCampaign>();
+		var byId = new Dictionary<int, CWikiCampaign>();
 		for (int i = 0; i < kept.Count; i++)
 		{
-			var c = kept[i].Item3;
-			string display = names.Count(n => n == names[i]) > 1
-				? $"{names[i]} ({Province(c.GroupBy(e => e.Province).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key)})" : names[i];
-			list.Add(new CWikiCampaign
+			CWikiCampaignGrouping.CGroup g = kept[i];
+			(string first, string second) = SideLeaders(war, g.Battles);
+			var c = new CWikiCampaign
 			{
-				Id = BattleOf(c[0].Number), War = war, First = kept[i].Item1, Second = kept[i].Item2, Engagements = c, Name = names[i], Display = display,
-				Battles = c.Select(e => BattleOf(e.Number)).Distinct().ToList(),
-			});
+				Id = g.Id, War = war, First = first, Second = second, Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
+				Battles = g.Battles, Land = g.Land, Continent = g.Continent, Invaded = names[i].Invaded, Surrendered = names[i].Surrendered,
+			};
+			list.Add(c);
+			byId[c.Id] = c;
+			foreach (int battle in c.Battles)
+			{
+				byBattle[battle] = c;
+			}
 		}
 		_campaigns[war] = list;
+		_campaignIndex[war] = (byBattle, byId);
 		_smallerCampaigns[war] = smaller;
 		return list;
+	}
+
+	/// <summary>
+	/// Each side's leader in some battles of a war: of the countries of their camps, each on the war's side it was on as the
+	/// battle began, the one in most of them, the first by tag of two as many; the first battle's camps' first where a side
+	/// has none.
+	/// </summary>
+	private (string First, string Second) SideLeaders(int war, List<int> battles)
+	{
+		var counts = new Dictionary<(string Tag, int Side), int>();
+		// A country on one side all the war is on it at any hour, asked once.
+		var spans = SideSpans(war);
+		var always = new Dictionary<string, int>();
+		int Side(string tag, long hour)
+		{
+			if (!always.TryGetValue(tag, out int side))
+			{
+				always[tag] = side = !spans.TryGetValue(tag, out var list) || list.Count == 0 ? 0 : list.All(s => s.Side == list[0].Side) ? list[0].Side : -1;
+			}
+			return side >= 0 ? side : SideAt(war, tag, hour);
+		}
+		foreach (int battle in battles)
+		{
+			long began = Eng(battle).Start;
+			for (int camp = 1; camp <= 2; camp++)
+			{
+				// A camp's countries are each named once.
+				foreach (string tag in CampCountries(battle, camp))
+				{
+					if (Side(tag, began) is > 0 and int side)
+					{
+						counts[(tag, side)] = counts.GetValueOrDefault((tag, side)) + 1;
+					}
+				}
+			}
+		}
+		string Leader(int side, int camp) => counts.Where(p => p.Key.Side == side).OrderByDescending(p => p.Value).ThenBy(p => p.Key.Tag, StringComparer.Ordinal)
+			.Select(p => p.Key.Tag).FirstOrDefault() ?? CampCountries(battles[0], camp).FirstOrDefault() ?? "";
+		return (Leader(1, 1), Leader(2, 2));
 	}
 
 	/// <summary>
@@ -1425,7 +1437,12 @@ public sealed class CWikiRecord
 	public CWikiCampaign? CampaignOf(int battle)
 	{
 		int war = Eng(battle).War;
-		return war == 0 ? null : Campaigns(war, out _).FirstOrDefault(c => c.Battles.Contains(battle));
+		if (war == 0)
+		{
+			return null;
+		}
+		Campaigns(war, out _);
+		return _campaignIndex[war].ByBattle.GetValueOrDefault(battle);
 	}
 
 	/// <summary>A campaign by its id, in whichever war it was: null where none has it.</summary>
@@ -1436,8 +1453,20 @@ public sealed class CWikiRecord
 			return null;
 		}
 		int war = Eng(id).War;
-		return war == 0 ? null : Campaigns(war, out _).FirstOrDefault(c => c.Id == id);
+		if (war == 0)
+		{
+			return null;
+		}
+		Campaigns(war, out _);
+		return _campaignIndex[war].ById.GetValueOrDefault(id);
 	}
+
+	/// <summary>
+	/// The campaign an address's id names: the campaign of that id, else the one that holds the battle of that number - what
+	/// a campaign's id from before campaigns were grouped by place names now, its first battle having gone to another
+	/// (<c>docs/mechanics/wiki.md</c>, section 3) - null where neither is.
+	/// </summary>
+	public CWikiCampaign? CampaignAt(int id) => Campaign(id) ?? (IsEngagement(id) ? CampaignOf(BattleOf(id)) : null);
 
 	/// <summary>The war a number names: its name as the game says it.</summary>
 	public string WarName(int war) => war >= 1 && war <= State.Wars.Count ? Screens.CWarText.Name(Words.Game, State.Wars[war - 1]) : $"#{war}";
