@@ -35,6 +35,9 @@ public sealed class CLauncherWindow : Window
 	private readonly Button _play = new() { Content = "Play", MinWidth = 120, HorizontalContentAlignment = HorizontalAlignment.Center };
 	private readonly List<CheckBox> _boxes = new();
 
+	/// <summary>The player's choice to play on the launcher's own engine whatever the mods name (<see cref="CEngineChoice"/>), remembered.</summary>
+	private readonly CheckBox _ownOverMods = new() { Content = "Play on the launcher's own engine, even where a mod names another" };
+
 	private string? _gameRoot;
 	private List<CModEntry> _entries = new();
 	private List<CMod> _mods = new();
@@ -60,6 +63,8 @@ public sealed class CLauncherWindow : Window
 		Content = Layout();
 		// What the command line names comes before what is remembered: a mod's shortcut comes up on its install and mod.
 		CLauncherSettings remembered = given.Over(CLauncherSettingsFile.Read(_settingsFile));
+		_ownOverMods.IsChecked = remembered.OwnEngine && _own is not null;
+		_ownOverMods.IsEnabled = _own is not null;
 		string? found = CInstallSearch.Find(CInstallSearch.Candidates(remembered.Install, AppContext.BaseDirectory,
 			CInstallSearch.SteamLibraries(CSteamFolder.Find())));
 		UseInstall(found, remembered.Mods);
@@ -70,6 +75,11 @@ public sealed class CLauncherWindow : Window
 		var choose = new Button { Content = "Choose...", VerticalAlignment = VerticalAlignment.Center };
 		choose.Click += async (_, _) => await ChooseInstall();
 		_play.Click += (_, _) => Play();
+		_ownOverMods.Click += (_, _) =>
+		{
+			Refresh();
+			Remember();
+		};
 
 		var installRow = new DockPanel { LastChildFill = true };
 		DockPanel.SetDock(choose, Dock.Right);
@@ -95,10 +105,11 @@ public sealed class CLauncherWindow : Window
 			},
 		};
 
-		var bottom = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 12, 0, 0) };
+		var playRow = new DockPanel { LastChildFill = true };
 		DockPanel.SetDock(_play, Dock.Right);
-		bottom.Children.Add(_play);
-		bottom.Children.Add(new Border { Padding = new Thickness(0, 0, 12, 0), Child = _status });
+		playRow.Children.Add(_play);
+		playRow.Children.Add(new Border { Padding = new Thickness(0, 0, 12, 0), Child = _status });
+		var bottom = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), Children = { _ownOverMods, playRow } };
 
 		var page = new DockPanel { LastChildFill = true, Margin = new Thickness(20) };
 		DockPanel.SetDock(top, Dock.Top);
@@ -206,13 +217,19 @@ public sealed class CLauncherWindow : Window
 		}
 		string what = chosen.Count == 0 ? "Their Finest Hour" : string.Join(", ", chosen.Select(mod => mod.Name));
 		string whose = engine == _own ? "the launcher's own engine" : "the engine the mod ships";
-		_status.Text = $"{what}, on {whose}, {engine.Version}";
+		// Where the player's choice passes over an engine a mod names, the line says which.
+		List<string> passedOver = OwnOverMods ? chosen.Where(mod => mod.Engine is not null && mod.Engine != engine.Version)
+			.Select(mod => $"{mod.Name}'s {mod.Engine}").ToList() : new();
+		string over = passedOver.Count == 0 ? "" : $" in place of {string.Join(", ", passedOver)}";
+		_status.Text = $"{what}, on {whose}{over}, {engine.Version}";
 		_status.Foreground = Quiet;
 	}
 
+	private bool OwnOverMods => _ownOverMods.IsChecked == true && _own is not null;
+
 	private CEngineChoiceResult Choice()
 	{
-		return CEngineChoice.Choose(CModPicks.Chosen(_mods, _picks), _own);
+		return CEngineChoice.Choose(CModPicks.Chosen(_mods, _picks), _own, OwnOverMods);
 	}
 
 	private async System.Threading.Tasks.Task ChooseInstall()
@@ -268,7 +285,7 @@ public sealed class CLauncherWindow : Window
 		try
 		{
 			CLauncherSettingsFile.Write(_settingsFile, new CLauncherSettings(_gameRoot,
-				CModPicks.Chosen(_mods, _picks).Select(mod => mod.VirtualPath).ToList()));
+				CModPicks.Chosen(_mods, _picks).Select(mod => mod.VirtualPath).ToList(), _ownOverMods.IsChecked == true));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

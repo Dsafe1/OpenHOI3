@@ -31,6 +31,22 @@ public sealed class LauncherSettingsTests : IDisposable
 		CLauncherSettings read = CLauncherSettingsFile.Read(Path.Combine(_fixture.Root, "none.txt"));
 		Assert.Null(read.Install);
 		Assert.Empty(read.Mods);
+		Assert.False(read.OwnEngine);
+	}
+
+	[Fact]
+	public void PlayingOnTheLaunchersOwnEngineIsRememberedAndNoCommandLineChangesIt()
+	{
+		string file = Path.Combine(_fixture.Root, "appdata", "OpenHOI3", "launcher.txt");
+		CLauncherSettingsFile.Write(file, new CLauncherSettings(@"C:\Game", new[] { "mod/BlackICE 16.0rc5.mod" }, OwnEngine: true));
+		CLauncherSettings read = CLauncherSettingsFile.Read(file);
+		Assert.True(read.OwnEngine);
+		Assert.Contains("own_engine = yes", File.ReadAllText(file));
+		Assert.True(CLauncherArguments.Read(new[] { "--mod=mod/Other.mod" }).Over(read).OwnEngine);
+
+		CLauncherSettingsFile.Write(file, read with { OwnEngine = false });
+		Assert.DoesNotContain("own_engine", File.ReadAllText(file));
+		Assert.False(CLauncherSettingsFile.Read(file).OwnEngine);
 	}
 
 	[Fact]

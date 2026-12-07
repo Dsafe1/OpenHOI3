@@ -106,9 +106,16 @@ Then the engine (`CEngineChoice`):
   dependency names, since the dependency is ticked with it - which is how a submod of BlackICE runs on BlackICE's.
 - Mods that name two different engines cannot be played together, and the launcher says so and greys Play.
 - An engine whose `contract` is not the launcher's is not started, and the launcher says so.
+- **The player may play on the launcher's own engine whatever the mods name** (added 2026-12-07 at the user's request):
+  a box under the mods, *Play on the launcher's own engine, even where a mod names another*, remembered (section 6).
+  Ticked, every mod's `engine` is passed over - two different ones among them too - and the launcher's own is started,
+  which is how a newer engine is tried on a mod that ships an older one: a submod of BlackICE 16.0rc5 otherwise runs on
+  the engine rc5 ships however new the launcher's. The box is greyed where the launcher has no engine of its own.
 
 The line beside Play says what will be played on which engine - "BlackICE GitHub, on the launcher's own engine,
-normal-2026.11.18-9d2ff5f" - or why nothing can be.
+normal-2026.11.18-9d2ff5f" - or why nothing can be; with the box ticked, which engine it is played in place of -
+"BlackICE 16.0rc5, Wiki Chinese Probe, on the launcher's own engine in place of BlackICE 16.0rc5's
+openhoi3-2026.12.04-97db234d+, openhoi3-2026.12.07-...".
 
 ## 5. What passes between the launcher and an engine
 
@@ -141,7 +148,9 @@ Steam's folder, it is looked for where Steam puts itself (`CInstallSearch.SteamF
 **It remembers the install and the mods ticked** in `%APPDATA%\OpenHOI3\launcher.txt` - `~/.config/OpenHOI3/launcher.txt` on
 Linux - (`CLauncherSettingsFile`) - in the
 player's application data, as the launcher's own folder may not be writable - when an install is chosen and when Play is
-pressed. A remembered mod whose descriptor is gone is dropped, and the dependencies of the rest ticked again.
+pressed. A remembered mod whose descriptor is gone is dropped, and the dependencies of the rest ticked again. **And
+whether the choice is played on the launcher's own engine** (section 4), `own_engine = yes`, written as the box is
+clicked and left out while it is not ticked; a shortcut does not name it.
 
 **A shortcut may name what it comes up on** (`CLauncherArguments`, since 2026-11-21, for the shortcut BlackICE's
 installer makes; `blackice.md`): `--install=<folder>` the install, in place of the one remembered, and

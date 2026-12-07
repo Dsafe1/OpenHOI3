@@ -568,6 +568,9 @@ history: `git show 257ed568:CLAUDE.md`.
   tabs kept nowhere and lost when the game closes, as before; the About page's *How to use the Wiki* saying "Tabs are not
   saved with the game." The window's own settings in `openhoi_settings.txt` - its look, text size, explanations and
   place - stay - `wiki.md`, section 5; `savegame.md`, section 29
+- The launcher's box to play on its own engine whatever the mods name, 2026-12-07: remembered in `launcher.txt`, two
+  mods naming different engines playable together on it, the line beside Play saying which engine it stands in for -
+  `launcher.md`, sections 4 and 6
 
 ## The diary
 

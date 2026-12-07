@@ -37,6 +37,7 @@ public static class CLauncherSettingsFile
 		}
 		string? install = null;
 		var mods = new List<string>();
+		bool ownEngine = false;
 		foreach (ClausewitzNode entry in root.Children)
 		{
 			if (entry.Key == "install" && entry.Value is { Length: > 0 } value)
@@ -47,8 +48,12 @@ public static class CLauncherSettingsFile
 			{
 				mods.AddRange(entry.Children.Where(child => child.Key is null && child.Value is { Length: > 0 }).Select(child => child.Value!));
 			}
+			else if (entry.Key == OwnEngineKey)
+			{
+				ownEngine = string.Equals(entry.Value, "yes", StringComparison.OrdinalIgnoreCase);
+			}
 		}
-		return new CLauncherSettings(install, mods);
+		return new CLauncherSettings(install, mods, ownEngine);
 	}
 
 	/// <summary>Writes what is to be remembered, making the folder where needed.</summary>
@@ -72,8 +77,15 @@ public static class CLauncherSettingsFile
 			text.Append($"\t\"{Quoted(mod)}\"\n");
 		}
 		text.Append("}\n");
+		if (settings.OwnEngine)
+		{
+			text.Append($"{OwnEngineKey} = yes\n");
+		}
 		return text.ToString();
 	}
+
+	/// <summary>The key of <see cref="CLauncherSettings.OwnEngine"/>: written only when it is yes.</summary>
+	public const string OwnEngineKey = "own_engine";
 
 	private static string Quoted(string value) => value.Replace("\\", "\\\\");
 }

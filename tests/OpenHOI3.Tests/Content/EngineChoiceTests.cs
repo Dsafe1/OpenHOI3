@@ -103,6 +103,38 @@ public sealed class EngineChoiceTests : IDisposable
 	}
 
 	[Fact]
+	public void ThePlayerMayPlayOnTheLaunchersOwnEngineOverOneAModShips()
+	{
+		_fixture.Descriptor("Enhanced", "engine = \"enhanced-1.0\"");
+		_fixture.ModEngine("Enhanced", "enhanced-1.0");
+		_fixture.Descriptor("Submod", "dependencies = { \"Enhanced\" }");
+		CEngine own = _fixture.Own();
+		Assert.Equal("enhanced-1.0", CEngineChoice.Choose(_fixture.Chosen("Submod"), own).Engine!.Version);
+		Assert.Same(own, CEngineChoice.Choose(_fixture.Chosen("Submod"), own, ownOverMods: true).Engine);
+	}
+
+	[Fact]
+	public void OnTheLaunchersOwnEngineModsMadeForTwoEnginesMayBePlayedTogether()
+	{
+		_fixture.Descriptor("One", "engine = \"enhanced-1.0\"");
+		_fixture.Descriptor("Two", "engine = \"enhanced-2.0\"");
+		CEngine own = _fixture.Own();
+		CEngineChoiceResult choice = CEngineChoice.Choose(_fixture.Chosen("One", "Two"), own, ownOverMods: true);
+		Assert.Same(own, choice.Engine);
+		Assert.Null(choice.Problem);
+	}
+
+	[Fact]
+	public void TheLaunchersOwnEngineAskedForWhereItHasNoneIsSaid()
+	{
+		_fixture.Descriptor("Enhanced", "engine = \"enhanced-1.0\"");
+		_fixture.ModEngine("Enhanced", "enhanced-1.0");
+		CEngineChoiceResult choice = CEngineChoice.Choose(_fixture.Chosen("Enhanced"), own: null, ownOverMods: true);
+		Assert.Null(choice.Engine);
+		Assert.Contains("no engine of its own", choice.Problem);
+	}
+
+	[Fact]
 	public void AnEngineOfAnotherContractIsRefused()
 	{
 		_fixture.Descriptor("Enhanced", "engine = \"enhanced-1.0\"");

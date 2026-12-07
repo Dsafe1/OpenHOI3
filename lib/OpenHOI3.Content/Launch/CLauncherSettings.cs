@@ -3,10 +3,14 @@ using System.Collections.Generic;
 
 namespace OpenHOI3.Content.Launch;
 
-/// <summary>What the launcher remembers between runs (<c>docs/launcher.md</c>, section 6): the install and the mods ticked.</summary>
+/// <summary>
+/// What the launcher remembers between runs (<c>docs/launcher.md</c>, section 6): the install, the mods ticked, and
+/// whether the player plays on the launcher's own engine whatever the mods name.
+/// </summary>
 /// <param name="Install">The install last played, or null where none was chosen.</param>
 /// <param name="Mods">The mods ticked, by virtual path.</param>
-public sealed record CLauncherSettings(string? Install, IReadOnlyList<string> Mods)
+/// <param name="OwnEngine">Whether the choice is played on the launcher's own engine over any a mod names (<see cref="CEngineChoice"/>).</param>
+public sealed record CLauncherSettings(string? Install, IReadOnlyList<string> Mods, bool OwnEngine = false)
 {
 	/// <summary>Nothing remembered: a first run.</summary>
 	public static CLauncherSettings Empty { get; } = new(null, Array.Empty<string>());

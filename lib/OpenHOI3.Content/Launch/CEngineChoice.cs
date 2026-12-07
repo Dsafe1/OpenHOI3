@@ -9,17 +9,19 @@ namespace OpenHOI3.Content.Launch;
 /// <summary>
 /// Which engine plays a choice of mods (<c>docs/launcher.md</c>, section 4): the launcher's own where no mod names one,
 /// the one every naming mod names where they agree - found in the folder of a mod that names it, or the launcher's own if
-/// its version is that - and none where two are named.
+/// its version is that - and none where two are named. And the launcher's own whatever the mods name, where the player
+/// asks for it: to try a newer engine on a mod that ships an older one.
 /// </summary>
 public static class CEngineChoice
 {
 	/// <summary>The engine for the mods chosen, or the reason there is none.</summary>
 	/// <param name="mods">The mods chosen, dependencies among them.</param>
 	/// <param name="own">The launcher's own engine, or null where it has none.</param>
-	public static CEngineChoiceResult Choose(IReadOnlyList<CMod> mods, CEngine? own)
+	/// <param name="ownOverMods">The player's choice to play on the launcher's own engine whatever the mods name - two different ones among them too.</param>
+	public static CEngineChoiceResult Choose(IReadOnlyList<CMod> mods, CEngine? own, bool ownOverMods = false)
 	{
-		List<IGrouping<string, CMod>> named = mods.Where(mod => mod.Engine is not null)
-			.GroupBy(mod => mod.Engine!, StringComparer.Ordinal).ToList();
+		List<IGrouping<string, CMod>> named = ownOverMods ? new()
+			: mods.Where(mod => mod.Engine is not null).GroupBy(mod => mod.Engine!, StringComparer.Ordinal).ToList();
 		if (named.Count > 1)
 		{
 			string who = string.Join("; ", named.Select(group =>
