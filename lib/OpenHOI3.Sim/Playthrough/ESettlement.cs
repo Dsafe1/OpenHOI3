@@ -31,4 +31,11 @@ public enum ESettlement
 
 	/// <summary>An effect of a script's: <c>end_war</c>, <c>leave_faction</c>, a province's <c>secede_province</c>.</summary>
 	Script,
+
+	/// <summary>
+	/// A war's end alone: one found already over as the record began, or went on from a save that had not told its end -
+	/// a side empty and no end of the record's (<c>war_ended</c>). Written at that hour, which is when the record found it
+	/// over and not when it ended: the day it ended is not known, and nothing tells it as news (2026-12-07).
+	/// </summary>
+	BeforeRecord,
 }

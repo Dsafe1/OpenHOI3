@@ -858,7 +858,9 @@ public static class CSaveLoader
 			}
 		}
 		// Entering takes every country owning no province and not in exile off its wars and out of its faction, a loaded game
-		// as a new one (war.md, section 4; reversing/findings/FINDINGS-savegame.md, A.5).
+		// as a new one (war.md, section 4; reversing/findings/FINDINGS-savegame.md, A.5). The playthrough record, which starts
+		// after it, keeps the sides as the save had them first, to tell those leavings at the load (playthrough.md, section 2).
+		state.Playthrough.KeepSidesAtEntry(state);
 		Sim.Wars.CWarSides.RemoveLandless(state);
 		state.IsRunning = true;
 	}

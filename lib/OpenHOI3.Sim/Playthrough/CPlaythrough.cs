@@ -208,6 +208,7 @@ public sealed class CPlaythrough
 		_reopened.Clear();
 		_leaders.Clear();
 		_wars.Clear();
+		_sidesAtEntry = null;
 		_countryFacts.Clear();
 		_reopenedLeaders.Clear();
 		_reopenedFacts.Clear();
@@ -294,12 +295,18 @@ public sealed class CPlaythrough
 		}
 		LookAtUnits(state, first: true, tellStart: empty);
 		LookAtLeaders(state, first: true);
-		LookAtWars(state, first: true);
+		// A record going on from a save sets its wars beside them as the save had them, before entering took the landless
+		// off (KeepSidesAtEntry): those countries' leaving is told at the load, as it would have been had the record begun.
+		List<(List<CCountryTag> Attackers, List<CCountryTag> Defenders)>? atEntry = empty ? null : _sidesAtEntry;
+		_sidesAtEntry = null;
+		LookAtWars(state, first: true, atEntry);
 		LookAtCountries(state, first: true);
 		TellStart(state, empty);
 		_sunkSeen = state.SunkShips.Count;
 		Pacts.Begin(state, _reopenedHour);
 		SetHourBack(state);
+		TellLeftAtEntry(state, atEntry);
+		TellWarsFoundOver(state);
 		// The battles a loaded save had open keep their numbers; one not found is told as starting now.
 		foreach (CCombat combat in state.Combats)
 		{
@@ -852,8 +859,12 @@ public sealed class CPlaythrough
 		}
 	}
 
-	/// <summary>A war's number is its place in <see cref="CGameState.Wars"/>, which a war never leaves and the save keeps in order.</summary>
-	private void LookAtWars(CGameState state, bool first)
+	/// <summary>
+	/// A war's number is its place in <see cref="CGameState.Wars"/>, which a war never leaves and the save keeps in order. The
+	/// first look takes each war's sides as the baseline, telling nothing - as <paramref name="atEntry"/> has them where given,
+	/// the sides as the save had them before entering the game took the landless off (<see cref="TellLeftAtEntry"/>).
+	/// </summary>
+	private void LookAtWars(CGameState state, bool first, List<(List<CCountryTag> Attackers, List<CCountryTag> Defenders)>? atEntry = null)
 	{
 		long hour = state.TotalHours;
 		for (int i = 0; i < state.Wars.Count; i++)
@@ -868,10 +879,11 @@ public sealed class CPlaythrough
 				}
 			}
 			var (attackers, defenders, ended) = _wars[i];
-			Sides(hour, i + 1, war.Attackers, attackers, attacking: true, first);
-			Sides(hour, i + 1, war.Defenders, defenders, attacking: false, first);
+			var (seenAttackers, seenDefenders) = first && atEntry is not null && i < atEntry.Count ? atEntry[i] : (war.Attackers, war.Defenders);
+			Sides(hour, i + 1, seenAttackers, attackers, attacking: true, first);
+			Sides(hour, i + 1, seenDefenders, defenders, attacking: false, first);
 			// Told here where no country's leaving was told as it left (LeftWar): how, not known.
-			if (!ended && (war.Attackers.Count == 0 || war.Defenders.Count == 0))
+			if (!ended && (seenAttackers.Count == 0 || seenDefenders.Count == 0))
 			{
 				if (!first)
 				{
@@ -901,6 +913,81 @@ public sealed class CPlaythrough
 			if (!first)
 			{
 				_warSide.Add(hour, war, Texts.Of(tag), attacking ? 1 : 0, 0, (int)ESettlement.Unknown, 0);
+			}
+		}
+	}
+
+	/// <summary>Each war's sides as a loaded save had them, kept as the game is entered (<see cref="KeepSidesAtEntry"/>), and the hour.</summary>
+	private List<(List<CCountryTag> Attackers, List<CCountryTag> Defenders)>? _sidesAtEntry;
+	private long _sidesAtEntryHour;
+
+	/// <summary>
+	/// Told by <c>CSaveLoader</c> as a loaded game is entered, just before <see cref="CWarSides.RemoveLandless"/>: each war's
+	/// sides as the save had them. The record, not yet going on, is told of nobody's leaving there; where it goes on from
+	/// the save's rows, it sets its wars beside these as it starts, at the same hour, and tells the leaving then
+	/// (<see cref="TellLeftAtEntry"/>). Nothing is saved: a second load finds the sides as the first left them.
+	/// </summary>
+	public void KeepSidesAtEntry(CGameState state)
+	{
+		_sidesAtEntry = _begun ? null : state.Wars.Select(war => (war.Attackers.ToList(), war.Defenders.ToList())).ToList();
+		_sidesAtEntryHour = state.TotalHours;
+	}
+
+	/// <summary>
+	/// The countries entering a loaded game took off its wars - each owning no land, not in exile - told as left at the load,
+	/// as <see cref="LeftWar"/> would have told them had the record been going on: in the order the entry takes them, a
+	/// country's every war before the next country's, how and by whom not known, and a war's end where its leaving emptied
+	/// a side. Only those the record had on a side; nothing where it starts empty or no sides were kept at this hour.
+	/// </summary>
+	private void TellLeftAtEntry(CGameState state, List<(List<CCountryTag> Attackers, List<CCountryTag> Defenders)>? atEntry)
+	{
+		if (atEntry is null || _sidesAtEntryHour != state.TotalHours)
+		{
+			return;
+		}
+		long hour = state.TotalHours;
+		int count = Math.Min(Math.Min(atEntry.Count, _wars.Count), state.Wars.Count);
+		// Each war's sides as the entry leaves them country by country, so that the leaving that emptied a side ends the war.
+		var left = atEntry.Take(count).Select(sides => (Attackers: sides.Attackers.Count, Defenders: sides.Defenders.Count)).ToList();
+		foreach (CCountry country in state.Countries)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				CWar war = state.Wars[i];
+				bool attacking = atEntry[i].Attackers.Contains(country.Tag) && !war.Attackers.Contains(country.Tag);
+				if (!attacking && !(atEntry[i].Defenders.Contains(country.Tag) && !war.Defenders.Contains(country.Tag)))
+				{
+					continue;
+				}
+				left[i] = attacking ? (left[i].Attackers - 1, left[i].Defenders) : (left[i].Attackers, left[i].Defenders - 1);
+				var (attackers, defenders, ended) = _wars[i];
+				if (!(attacking ? attackers : defenders).Remove(country.Tag.Value))
+				{
+					continue;
+				}
+				_warSide.Add(hour, i + 1, Tag(country.Tag), attacking ? 1 : 0, 0, (int)ESettlement.Unknown, 0);
+				if (!ended && (left[i].Attackers == 0 || left[i].Defenders == 0))
+				{
+					_warEnded.Add(hour, i + 1, (int)ESettlement.Unknown, Tag(country.Tag), 0);
+					_wars[i] = (attackers, defenders, true);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Each war the record holds as over - a side empty as it began or went on from a save - with no end of its own told: its
+	/// end written now, as found over before the record (<see cref="ESettlement.BeforeRecord"/>), so that every page asking
+	/// whether a war is over is answered, and none tells a day it ended. Once a war: a second load finds its end told.
+	/// </summary>
+	private void TellWarsFoundOver(CGameState state)
+	{
+		int column = _warEnded.ColumnOf("war");
+		for (int i = 0; i < _wars.Count && i < state.Wars.Count; i++)
+		{
+			if (_wars[i].Ended && _warEnded.Where(column, i + 1).Count == 0)
+			{
+				_warEnded.Add(state.TotalHours, i + 1, (int)ESettlement.BeforeRecord, 0, 0);
 			}
 		}
 	}
