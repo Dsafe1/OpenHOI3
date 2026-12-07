@@ -682,6 +682,18 @@ history: `git show 257ed568:CLAUDE.md`.
   under "At sea". The listing of every campaign on land on both saves is the same line for line; BlackICE's 1952 save
   222 battles at sea in 16 campaigns on land - the Invasion of Greece 26 - and 69 campaigns at sea - `wiki.md`,
   sections 2, 4 and 5a; `savecheck.md`
+- Battles' titles as an encyclopedia's, 2026-12-07 (`CWikiBattleTitles`, `EWikiBattleForm`): three forms more, each a
+  fact of the record - "Landing at X" (a fleet put troops of either camp ashore on enemy ground in the first three
+  days), "Capture of X" (the attackers took a town), "Action off X" (a fight at sea of one engagement within a day, no
+  capital ship sunk, eight ships or fewer) - after Liberation, Fall, Siege and Defence; no evocative name, no "Action
+  at". A form judged as the battle stood once over, capitals as they were, so a past day's page gives its title then.
+  Battles of one name at a place told apart as MOS:MIL tells them: by year, numbered only within one, by month in a
+  year of more than nine; a Fall, a Liberation, a Capture, a Landing or an Action by year, month or day, never numbered.
+  Every earlier title a former name that redirects and search reach; a bare name the battles share ("Battle of
+  Makale") a disambiguation page; categories of landings, captures and naval actions. Air battles over a sea take
+  "the", and a numbered title starts with a capital. On BlackICE's 1952 save 47,230 of 53,966 titles changed, no
+  ordinal past the Ninth where 16,844 were the tenth or later; 179 Captures, 24 Landings, 422 Actions - `wiki.md`,
+  sections 2, 3 and 4; `savecheck.md`
 
 ## The diary
 

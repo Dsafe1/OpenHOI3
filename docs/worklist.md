@@ -2596,6 +2596,16 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   non-interactive item, which a word of running text is, starts moving the window, and the Wiki's has no `NoMove` and
   `ConfigWindowsMoveFromTitleBarOnly` is not set. To be checked with `--click`; selection, if it comes, would have to
   claim that press.
+- **An evacuation has no page of the Wiki's** (decided 2026-12-07, for later): Wikipedia keeps *Dunkirk evacuation*
+  apart from *Battle of Dunkirk*, and the record holds the facts - three divisions or more boarding fleets at one
+  province within a week (`unit_carried`), the place passing from its holder within 30 days of the last boarding
+  (`province_controller`). The research's probe found 13 such on BlackICE's 1952 save (Cherbourg, 21 divisions, 1-5
+  November 1944; Odessa; Siracusa) and none on the base game's 1942 save, but did not check that the taker was an enemy,
+  and Kirkenes gave three clusters to merge. A new kind of page - an address, a page, a search kind - once that rule is
+  checked on both saves; no battle is retitled for it (`wiki.md`, section 2, *Its name*).
+- **A Liberation's title still turns on today's cores** (2026-12-07, `wiki.md`, section 2): a battle's form is judged
+  as it stood once over, capitals as the record kept them, but the record keeps no cores of the past, so an `add_core`
+  years later can make a Liberation of a Capture or the other way. A `province_core` table would settle it.
 - **A decision's title with a variable shows it raw on the Wiki** (seen 2026-12-07): BlackICE's Manchuria is "annexed by
   the Republic of China through the decision Fall of $COUNTRYNAME$" - `CWikiDecisionPage.Name` gives the localised title
   as it stands, its `$COUNTRYNAME$` unfilled, everywhere the decision is named. What the original fills it with (the

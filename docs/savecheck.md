@@ -1222,7 +1222,7 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
@@ -1407,6 +1407,38 @@ fought over (`wiki.md`, section 4, *Campaign*, *Its result*).
     (1939–1940); `wiki://war/5`, its land tables as before and "At sea", 14. The maps, painted with `maps=`, show the
     zones fought in and the marks; the BlackICE Mediterranean's view runs from Gibraltar to the Black Sea and the Red
     Sea, its zones fought in reaching both.
+
+`titles` (2026-12-07, `wiki.md`, section 2, *Its name*) writes the time a record read afresh takes to work its battles
+out, titles and all, three times; each kind's battles by form; how many titles are numbered, the tenth or later, with
+a year or date, and with a former name; and with `all` every battle - number, form, title, former names, a tab apart.
+Run on 2026-12-07, Debug builds, beside the same listing of the titles before (a probe on the previous build's
+libraries), joined by battle number:
+- **BlackICE's 1952 save** (`"mod=BlackICE GitHub" player=USA`): 53,966 battles in 582-1,109 ms, where without forms
+  and former names 345-475 ms (3.5 s before the forms were judged from facts gathered once a battle). Forms: Liberation
+  113, Fall 45, Siege 170, Defence 1,286, **Landing 24, Capture 179, Action 422** (of 1,597 at sea). 47,230 titles
+  changed; numbered 38,545, **none the tenth or later** (16,844 before, the highest the 126th), the highest the Ninth;
+  46,785 with a year or date; 25,187 with a former name. Captures: Battle of Zaragoza → Capture of Zaragoza; First
+  Battle of Wuhan → Capture of Wuhan; Battle of Sevastopol → Capture of Sevastopol; Fifth Battle of Voronezh → Capture
+  of Voronezh (1942); Fourth Battle of Dunkerque → Capture of Dunkerque (July 1944). Landings: Battle of Tánger →
+  Landing at Tánger; Battle of Da Nang → Landing at Da Nang; 13th Battle of Cerignola → Landing at Cerignola; Eighth
+  Battle of Lauria → Landing at Lauria (November 1945). Actions: First Battle of the Western Alboran Sea → Action off
+  the Western Alboran Sea (1936); 13th Battle of the Gulf of Tunis → Action off the Gulf of Tunis (1943); 12th Battle
+  of The Bosphorus → Action off The Bosphorus (August 1946). The year rule: 41st Battle of Jincheng → Ninth Battle of
+  Jincheng (1941); 44th Bombing of Parchim → First Bombing of Parchim (February 1949); Third Fall of Amsterdam → Fall of
+  Amsterdam (8 October 1944). No title begins in lower case; 793 air battles over a sea now say "the".
+- **The base game's 1942 save**: 4,091 battles in 49-128 ms, where 16-77. Liberation 8, Fall 14, Siege 5, **Landing 4,
+  Capture 38, Action 75** (of 369 at sea); 1,745 titles changed, none the tenth or later (233 before); First Fall of
+  Amsterdam → Fall of Amsterdam (March 1940), Second → (April 1940); Battle of Shanghai → Capture of Shanghai; Battle of
+  Salimau → Landing at Salimau; Battle of the Beibu Wan → Action off the Beibu Wan; Tenth Bombing of Valladolid → Third
+  Bombing of Valladolid (December 1938).
+- **Pages read**: the Capture of Shanghai (`wiki://battle/663`), the Landing at Salimau (`3606`), the Action off the
+  Beibu Wan (`293`, in its campaign at sea's box and list as such), the Battle of Makale (1936) and (1939) (`2`,
+  `1745`) and `wiki://disambiguation/Battle of Makale`, "Battle of Makale may refer to:" and its 15 battles in the
+  order they began; `wiki://search/battle of shanghai`, its former name leading to the Capture; BlackICE's Capture of
+  Sevastopol (`28523`), Landing at Da Nang (`32217`), Action off the Western Alboran Sea (1936) (`400`) and
+  `search=battle of sevastopol`, a disambiguation of the Capture, the Siege and the Liberation, each by its former name.
+  As of a past day: `wiki://battle/663@1937-11-15` "Battle of Shanghai ... has been fought ... since 14 November",
+  `293@1937-09-10` "Battle of the Beibu Wan" in its lull, `2@1936-06-01` "Battle of Makale", none at Makale yet.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name
