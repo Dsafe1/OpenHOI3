@@ -563,16 +563,25 @@ public static class CWikiBattlePage
 		}
 		var order = new CWikiSection(w.Text("WIKI_STAT_ORDER", "Order of battle"));
 		bool openUnits = false;
+		// A battle at sea's order of battle is its ships, as an encyclopedia lists a naval battle's: each with its damage and fate.
+		List<CWikiBattleShip> ships = naval ? CWikiBattleShips.Of(r, list) : new();
 		foreach ((int camp, string adj, List<string> countries) in new[] { (1, a.Label(nouns), camp1), (2, f.Label(nouns), camp2) })
 		{
 			var served = byUnit.Where(p => p.Key.Camp == camp).OrderByDescending(p => p.Value.Raw).ToList();
+			// A side of one country names it in its heading: the column only for a coalition. What a unit lost is counted in
+			// men for an army's, in strength for a wing or a fleet; a side of both says which in each cell.
+			bool coalition = countries.Count > 1;
+			var campShips = ships.Where(s => s.Camp == camp).ToList();
+			if (campShips.Count > 0)
+			{
+				order.Blocks.Add(new CWikiBlock { Subheading = adj, Table = CWikiNavalOrderOfBattle.Table(r, campShips,
+					served.Select(p => p.Key.Unit).ToList(), coalition, list.Count > 1) });
+				continue;
+			}
 			if (served.Count == 0)
 			{
 				continue;
 			}
-			// A side of one country names it in its heading: the column only for a coalition. What a unit lost is counted in
-			// men for an army's, in strength for a wing or a fleet; a side of both says which in each cell.
-			bool coalition = countries.Count > 1;
 			bool army = served.Any(p => !IsAir(p.Key.Unit) && !IsFleet(p.Key.Unit)), other = served.Any(p => IsAir(p.Key.Unit) || IsFleet(p.Key.Unit));
 			var oob = new CWikiTable();
 			oob.Columns.Add((w.Text("WIKI_COL_UNIT", "Unit"), false));
@@ -610,6 +619,17 @@ public static class CWikiBattlePage
 		}
 		if (order.Blocks.Count > 0)
 		{
+			if (ships.Count > 0)
+			{
+				string lots = w.Text("WIKI_NOTE_SHIPS_LOT", "A ship retreated where its fleet left the battle before the end or its side lost it; it held the field where its side won with it still there.");
+				order.Blocks.Add(new CWikiBlock { Note = ships.Any(s => s.Recorded)
+					? w.Text("WIKI_NOTE_SHIPS_LOST", "Strength and organisation lost: what the battle's fire took off each ship, of what it had as it was first engaged.") + " " + lots
+					: lots });
+				if (CWikiNavalOrderOfBattle.NotRecordedNote(r, ships) is { } unrecorded)
+				{
+					order.Blocks.Add(new CWikiBlock { Note = unrecorded });
+				}
+			}
 			if (openUnits)
 			{
 				order.Blocks.Add(new CWikiBlock { Note = w.Text("WIKI_NOTE_ORDER_OPEN", "As of this day, a unit in the engagement still being fought has no figure: what that engagement cost is known only once it ends.") });

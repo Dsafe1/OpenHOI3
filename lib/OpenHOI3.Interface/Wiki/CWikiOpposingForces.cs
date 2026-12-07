@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Playthrough;
 using static OpenHOI3.Interface.Wiki.CWikiLinks;
 
@@ -58,7 +59,11 @@ public static class CWikiOpposingForces
 			}
 			return p;
 		}
-		if (!camps.Values.SelectMany(c => c).Any(u => ParentOf(u) != 0))
+		// A battle at sea's ships, under the fleet each fought in (CWikiBattleShips): a fleet's own line below it.
+		var ships = (r.Eng(battle).Kind == ECombatKind.Naval ? CWikiBattleShips.Of(r, r.EngagementsOf(battle)) : new List<CWikiBattleShip>())
+			.GroupBy(s => (s.Camp, s.Fleet)).ToDictionary(g => g.Key,
+				g => g.OrderBy(s => r.CapitalShip(r.Brigade(s.Ship).Type) == true ? 0 : 1).ThenBy(s => s.Ship).ToList());
+		if (!camps.Values.SelectMany(c => c).Any(u => ParentOf(u) != 0) && ships.Count == 0)
 		{
 			return;
 		}
@@ -108,6 +113,24 @@ public static class CWikiOpposingForces
 					lines.AddRange(fought.Contains(unit) ? Unit(r, unit)
 						: new List<CWikiRun> { new(r.UnitName(unit), new CWikiAddress(EWikiKind.Unit, unit.ToString(CultureInfo.InvariantCulture)), Muted: true) });
 					shown++;
+					// A fleet's ships on a line of their own below it, each with its type as the game names it.
+					if (fought.Contains(unit) && ships.TryGetValue((camp, unit), out var its))
+					{
+						lines.Add(CWikiRun.Plain("\n" + string.Concat(Enumerable.Repeat(Indent, depth + 1))));
+						for (int i = 0; i < its.Count; i++)
+						{
+							if (i > 0)
+							{
+								lines.Add(CWikiRun.Plain(", "));
+							}
+							lines.AddRange(CWikiNavalOrderOfBattle.Name(r, its[i].Ship));
+							string type = r.Brigade(its[i].Ship).Type;
+							if (type.Length > 0)
+							{
+								lines.Add(new CWikiRun(" (" + w.Game(type) + ")", Muted: true));
+							}
+						}
+					}
 				}
 				else if (fought.Contains(unit))
 				{
@@ -143,8 +166,11 @@ public static class CWikiOpposingForces
 		table.Columns.Add((b, false));
 		table.Rows.Add((cells, false));
 		var section = new CWikiSection(w.Text("WIKI_SECTION_OPPOSING_FORCES", "Opposing forces"));
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_OPPOSING_FORCES",
-			"The units that fought, under the headquarters each stood under at the battle's first hour, and those above them as they stood then.") });
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = ships.Count > 0
+			? w.Text("WIKI_NOTE_OPPOSING_FORCES_SHIPS",
+				"The units that fought, under the headquarters each stood under at the battle's first hour, and those above them as they stood then; below each fleet, its ships that fought.")
+			: w.Text("WIKI_NOTE_OPPOSING_FORCES",
+				"The units that fought, under the headquarters each stood under at the battle's first hour, and those above them as they stood then.") });
 		page.Sections.Add(section);
 	}
 }
