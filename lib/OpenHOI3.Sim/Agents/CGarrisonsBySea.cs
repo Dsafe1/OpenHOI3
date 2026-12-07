@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Supply;
+using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Sim.Agents;
@@ -8,56 +10,88 @@ namespace OpenHOI3.Sim.Agents;
 /// <summary>
 /// An enhanced game's fix <c>garrisons_by_sea</c>: a block of land short of garrisons takes them from another by sea, and a
 /// division on its way counts as the garrison of the block it is shipped to (<c>docs/mechanics/moving.md</c>, section 7.2).
-/// The block it is shipped to is told by its sealift target, which the save keeps.
+/// The block it is shipped to is told by its sealift target, which the save keeps, and that it is the split's by its
+/// garrison mark, kept for it from the day it is sent to the day it is counted ashore - nothing else is remembered of
+/// which were shipped, so a division out of its agent's hands for a day loses nothing.
 /// </summary>
 public static class CGarrisonsBySea
 {
 	/// <summary>
-	/// The block of land - region group - a division is shipped to: its sealift target's, where that is another block than
-	/// the one it stands in; none where it has no target, the target is on its own ground, or it stands at sea.
+	/// The block of land - region group - a division is shipped to: its sealift target's, where it does not stand in that
+	/// block - on other ground, or at sea aboard; none where it has no target or the target is on its own ground.
 	/// </summary>
 	public static CSupplyGroup? SeaGroup(Func<int, CSupplyArea?> areaOf, CUnit unit)
 	{
-		if (unit.SealiftTarget <= 0 || areaOf(unit.SealiftTarget)?.RegionGroup is not { } target
-			|| areaOf(unit.Location)?.RegionGroup is not { } here)
+		if (unit.SealiftTarget <= 0 || areaOf(unit.SealiftTarget)?.RegionGroup is not { } target)
 		{
 			return null;
 		}
-		return ReferenceEquals(here, target) ? null : target;
+		return ReferenceEquals(areaOf(unit.Location)?.RegionGroup, target) ? null : target;
 	}
 
 	/// <summary>
-	/// One the split shipped as a garrison, still on its way: not released as surplus nor let go at sea by the sealift, nor
-	/// sent anywhere on its own ground by the garrison fill.
+	/// One the split ships as a garrison, still on its way - a marked garrison bound by sea for a block it does not stand
+	/// in: not released as surplus nor let go at sea by the sealift, nor sent anywhere on its own ground by the garrison
+	/// fill, and its mark not taken for standing where the country holds no land.
 	/// </summary>
-	public static bool IsShipped(CGameState state, CAgent agent, CUnit unit)
+	public static bool IsShipped(CGameState state, Func<int, CSupplyArea?> areaOf, CUnit unit)
 	{
-		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && agent.GarrisonsShipped.Contains(unit.Id) && unit.SealiftTarget > 0;
+		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && SeaGroup(areaOf, unit) is not null;
 	}
 
 	/// <summary>
-	/// The agent's shipped garrisons pruned - those no longer its land units, removed, without a target, or ashore in their
-	/// target's block let go - and those left that the split does not count among its committed, by the block they are
-	/// bound for: aboard, or waiting for a transport.
+	/// Whether a unit going aboard or coming ashore keeps its garrison mark, where the original clears every unit's at both:
+	/// a marked garrison still holding the target it is shipped with. One let go of its target on the way is as any unit.
 	/// </summary>
-	public static Dictionary<CSupplyGroup, int> Coming(CAgent agent, Func<int, CSupplyArea?> areaOf, HashSet<CUnit> committed)
+	public static bool KeepsItsMark(CGameState state, CUnit unit)
 	{
-		var land = new Dictionary<int, CUnit>();
+		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && unit.SealiftTarget > 0;
+	}
+
+	/// <summary>
+	/// A division the sealift fills no area with: one the split has marked a garrison, which is its block's. The split counts
+	/// garrisons by its targets and the sealift divisions by each area's need, so one shipped to a block the split found
+	/// short was otherwise taken back, the hour it landed, for an area the sealift found short. One stranded outside the
+	/// theatre is brought in all the same.
+	/// </summary>
+	public static bool IsKeptFromTheSealift(CGameState state, CUnit unit)
+	{
+		return state.Rules.Has(Rules.EFix.GarrisonsBySea) && unit.IsGarrison && !unit.IsStranded;
+	}
+
+	/// <summary>
+	/// Whether a theatre's garrisons beyond its garrison targets - which the split counts for the block of the theatre's
+	/// largest area - are brought to that block by sea: only home, where the theatre holds the province the country is
+	/// governed from and the block is that province's. Anywhere else they are left where they stand, as the original
+	/// leaves them: the largest block of a theatre overseas is not where its spare divisions belong - the Pacific
+	/// theatre's is Alaska, and Hawaii's spare divisions sailed there in December 1941 - while Britain's home theatre
+	/// brings Northern Ireland's home. A block short by its own targets takes by sea all the same.
+	/// </summary>
+	public static bool BringsTheRestBySea(CCountry country, CTheatre theatre, Func<int, CSupplyArea?> areaOf, CSupplyGroup largest)
+	{
+		int capital = country.ActingCapital;
+		return capital > 0 && theatre.AllProvinces.Contains(capital) && ReferenceEquals(areaOf(capital)?.RegionGroup, largest);
+	}
+
+	/// <summary>
+	/// The agent's divisions on their way by sea that the split does not count among its committed - aboard, or waiting
+	/// for a transport - by the block each is bound for, in the order of the agent's land units. By their targets alone.
+	/// </summary>
+	public static Dictionary<CSupplyGroup, List<CUnit>> Coming(CAgent agent, Func<int, CSupplyArea?> areaOf, HashSet<CUnit> committed)
+	{
+		var coming = new Dictionary<CSupplyGroup, List<CUnit>>();
 		foreach (CUnit unit in agent.Land)
 		{
-			land[unit.Id] = unit;
-		}
-		agent.GarrisonsShipped.RemoveWhere(id => !land.TryGetValue(id, out CUnit? unit) || unit.IsRemoved || unit.SealiftTarget <= 0
-			|| areaOf(unit.SealiftTarget)?.RegionGroup is not { } target
-			|| ReferenceEquals(areaOf(unit.Location)?.RegionGroup, target));
-		var coming = new Dictionary<CSupplyGroup, int>();
-		foreach (int id in agent.GarrisonsShipped)
-		{
-			CUnit unit = land[id];
-			if (!committed.Contains(unit) && areaOf(unit.SealiftTarget)?.RegionGroup is { } target)
+			if (unit.Kind != EUnitKind.Division || unit.IsRemoved || committed.Contains(unit)
+				|| SeaGroup(areaOf, unit) is not { } target)
 			{
-				coming[target] = coming.GetValueOrDefault(target) + 1;
+				continue;
 			}
+			if (!coming.TryGetValue(target, out List<CUnit>? list))
+			{
+				coming[target] = list = new List<CUnit>();
+			}
+			list.Add(unit);
 		}
 		return coming;
 	}

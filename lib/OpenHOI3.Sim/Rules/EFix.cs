@@ -466,7 +466,11 @@ public enum EFix
 	/// A block of land short of garrisons takes them from another by sea: where none of its own ground is left to mark, the
 	/// best division another block has spare - one dropped as surplus there, or any not kept as a garrison - is marked and
 	/// given the block's sealift target, and the sealift ships it; on its way it counts as the block's garrison, and is
-	/// not released as surplus nor sent anywhere on its own ground. The original marks a block's garrisons only from
+	/// not released as surplus nor sent anywhere on its own ground; it keeps its garrison mark aboard and ashore, and
+	/// the sealift fills no area with a marked garrison. A block short by its own garrison targets takes so; the
+	/// garrisons a theatre has beyond its targets, which the split counts for the block of its largest area, are
+	/// brought there by sea only where that is home - the theatre holds the capital and the block is the capital's -
+	/// and are left where they stand anywhere else. The original marks a block's garrisons only from
 	/// divisions standing in it or bound there by land, so those a vanished front leaves on an island stay for good -
 	/// Northern Ireland keeping 35 against the 5 its garrisons want while Great Britain lacks 43
 	/// (docs/mechanics/moving.md, section 7.2).

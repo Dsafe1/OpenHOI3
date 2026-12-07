@@ -241,7 +241,7 @@ public static class CSealift
 						|| (lineShipped is not null && lineShipped.Contains(unit.Id))
 						// An enhanced game's fix garrisons_by_sea: a garrison shipped to a block short of them is the split's,
 						// whatever the area's own need says (docs/mechanics/moving.md, section 7.2).
-						|| CGarrisonsBySea.IsShipped(state, agent, unit))
+						|| CGarrisonsBySea.IsShipped(state, network.AreaOf, unit))
 					{
 						continue;
 					}
@@ -285,8 +285,7 @@ public static class CSealift
 				// An enhanced game's fix garrisons_by_sea: a garrison the split shipped is not let go at sea, where a unit standing in
 				// no area may never be shipped at war - the voyage it is on is the one the split sent it on
 				// (docs/mechanics/moving.md, section 7.2).
-				bool keptAtSea = network.AreaOf(unit.Location) is null && CGarrisonsBySea.IsShipped(state, agent, unit)
-					&& network.AreaOf(unit.SealiftTarget) is not null;
+				bool keptAtSea = network.AreaOf(unit.Location) is null && CGarrisonsBySea.IsShipped(state, network.AreaOf, unit);
 				if (!keptAtSea && (network.AreaOf(unit.SealiftTarget) is not { } target || !MayShip(state, country, agent, network, unit, target)))
 				{
 					if (network.AreaOf(unit.SealiftTarget) is { } was && have.ContainsKey(was))
@@ -439,8 +438,11 @@ public static class CSealift
 		List<CJournalKey>? scores = journal is null ? null : new List<CJournalKey>();
 		foreach (CUnit unit in agent.Land)
 		{
+			// An enhanced game's fix garrisons_by_sea: a division the split has marked a garrison is its block's, and the
+			// sealift fills no area with it (docs/mechanics/moving.md, sections 7.2 and 15).
 			if (unit.Kind != EUnitKind.Division || unit.SubUnits.Count == 0 || unit.SealiftTarget > 0
 				|| ReferenceEquals(unit, agent.Unit) || network.AreaOf(CAgentUnits.DestinationOrPlace(unit)) is not { } own
+				|| CGarrisonsBySea.IsKeptFromTheSealift(state, unit)
 				|| !MayShip(state, country, agent, network, unit, target))
 			{
 				continue;

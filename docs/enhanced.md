@@ -690,10 +690,10 @@ Begun 2026-11-21; as of 2026-11-27.
   never lets a garrison-brigade division go, so what a vanished front leaves on an island stays for good. Under the fix
   a block still short once its own ground is spent takes, by the original's own best pick, a spare division of another
   block - with none left, an over-full block's surplus garrison, a garrison brigade's too, by the drop's score - that
-  the sealift may ship, marks it and gives it the block's sealift target; the agent keeps those it shipped, which count
+  the sealift may ship, marks it and gives it the block's sealift target; those on their way count
   for the block they are bound for until they are ashore - aboard and waiting for a transport too, when the commitment
-  leaves them out - and which the sealift neither releases as surplus nor lets go at sea, as at war it lets go every
-  unit standing in no area (`CGarrisonsBySea`; `mechanics/moving.md`, section 7.2). Measured on the friend's save with
+  leaves them out - and a marked garrison bound by sea the sealift neither releases as surplus nor lets go at sea, as
+  at war it lets go every unit standing in no area (`CGarrisonsBySea`; `mechanics/moving.md`, section 7.2). Measured on the friend's save with
   the savegame tool's `load` and `without=garrisons_by_sea`, six weeks: without, Northern Ireland's block keeps 35
   against 5 throughout; with it, 41 divisions shipped, Northern Ireland 5 against its 5 and Great Britain's block 108
   against 108 from 22 July, no division lost, Britain's theatres holding 413 committed where 377 are without. The first
@@ -702,7 +702,45 @@ Begun 2026-11-21; as of 2026-11-27.
   transports carry, and its port for Great Britain, near the objectives, is Sunderland - round Scotland from Belfast.
   A BlackICE game from 1936 to July 1937, headless, with the fix and without: the Lua without an error and nothing below
   nought in either, Britain's army 138 divisions on 1 July in both. A name a mod may go without; BlackICE does not.
-  Both arms tested.
+  Both arms tested. **Corrected 2026-12-07**, a tester's BlackICE game having shown a division with nine crossings of
+  the Pacific in sixteen months. As first built the fix and the original's sealift undid each other: the split counts
+  a block's garrison targets, the sealift each area's need in divisions, and the sealift looks at its areas the hour a
+  unit lands - so a garrison shipped to a block wanting two, its area needing one, was given a target back to the
+  largest area the hour it came ashore, and the split shipped the next. And the agent's set of those it had shipped
+  lost a division for good whenever it was out of the agent's land units at one count - the invasion planner takes
+  marine divisions for a day or three and lets them go - after which the sealift's daily pass released it as surplus
+  and the split gave the target back three hours later; a load emptied it. **Now nothing is remembered**: a shipped
+  garrison is a marked garrison bound by sea for another block, the mark kept for it where the original clears it -
+  going aboard, coming ashore, standing where the country holds no land - and never dropped while it is aboard; the
+  sealift fills no area with a marked garrison; a division at sea counts for its target's block and is given no
+  other target; and the first split after a load marks those on their way again. Measured with the savegame tool's
+  `load` and `voyages=` on three BlackICE saves (`savecheck.md`): the United States' 500 days from 1 April 1936 -
+  without the fix 2 divisions come ashore once each, as first built 15 come ashore 41 times, the 1st Marine Division
+  8 times, as corrected 11 once each; the user's game of 11 November 1941, a hundred days - 39 marked by sea and 54
+  targets released as surplus as first built, 20 and 42 as corrected, 47 released without the fix; and the friend's
+  save, six weeks - Northern Ireland 5 against its 5 and Great Britain's block whole on 12 July, where the first
+  build's is whole on the 22nd. The hashes: a faithful game's ten days and an enhanced game's without the fix, every
+  midnight main's; with the fix the same two runs over, side by side and in turn, and a recording and its replay.
+  **Found beside it and mended for every game, the same day**: each crossing of BlackICE's North Pacific cost a
+  division most of its men - the mod's `north_pacific` terrain has attrition 500, and troops aboard here took the
+  sea's figure, which the original spares them (`mechanics/upkeep.md`, section 3a); with that mended the 1936 game
+  gives 2 ashore once each without the fix, 14 ashore 53 times on main's build and 11 once each as corrected, landing
+  whole. **And narrowed on the user's word the same day** ("B, build it", of three ways put to him): a block's
+  surplus went to the theatre's largest block whatever it was put there for - the split gives that block every
+  garrison beyond the targets, which with no front is every division beyond the hold provinces - so in his game of
+  November 1941 Hawaii's spare divisions sailed for Alaska, the Pacific theatre's largest block, twelve days after
+  Pearl Harbor. Now that shortfall is brought by sea only at home, where the theatre holds the province the country
+  is governed from and the block is that province's; any other block takes by sea up to its own targets and the rest
+  stay where they stand (`CGarrisonsBySea.BringsTheRestBySea`). Measured on the same three saves with the attrition
+  mended: the friend's save as before, Northern Ireland 5 against 5 and Great Britain's block whole on 12 July; the
+  1936 game as before, 11 ashore once each; his game of November 1941 - the 25th Infantry Division at Honolulu and
+  the 166th, which the save holds bound for Alaska from the earlier build, let go in the hour of the load, Hawaii
+  3 against its 3 to the end, and the 14 divisions that still land in Alaska the marine divisions the original's
+  own sealift brings from Britain, the same 14 without the fix. The hashes as before, and a faithful game's and an
+  enhanced game's without the fix the same with the narrowing and before it. **Not mended**: a division the
+  invasion planner holds is counted for no block meanwhile, so its block marks another by sea and drops it when
+  the first comes back - in that 1941 run the 10th Marine Division marked for Honolulu's neighbour five times in
+  January and let go each next noon, never aboard (`worklist.md`, *Loose ends*).
 - ✅ **`recall_spares_shipped`, 2026-12-06**, on the user's word the same day ("build the enhanced fix with the
   trespasser clause"), for a stack seen in a BlackICE game watched as Ireland: fourteen American marine divisions at
   Stoke, from 1 September 1941 at the least to 11 November, changing their way twice a day. The daily recall of land
@@ -885,7 +923,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 **The AI**
 - ❌ **Its generator**: the entry above.
-- ❌ **Every agent and what it holds** - its committed, held-back, garrison and reserve divisions, its positions, the subordinates promised, its plan's ports and priority, the transports and divisions the played country's invasions were short (nought after a load until its next even hour's planning; `moving.md`, 16), and the invasions themselves - and each country's unit pass: made afresh on entering, which runs two passes and gives their orders again, so divisions move in the first hour where the saved game's would not (`savegame.md`, 2 and 5). The fix `sealift_line_need` reads the positions' wants as the line does, and adds nothing to it: a division's sealift target is in the save. The fix `garrisons_by_sea` adds the agent's shipped garrisons, empty after a load: a division then on its way, still committed, counts by its saved target alone, and one aboard or waiting for a transport counts for no block, and is let go at sea as any unit is, until the split ships it again. The fix `recall_spares_shipped` reads a division's sealift target, which is in the save, and the invasions, which are not: after a load a unit that was gathering for one is recalled again like any other, until the planner takes it for an invasion anew.
+- ❌ **Every agent and what it holds** - its committed, held-back, garrison and reserve divisions, its positions, the subordinates promised, its plan's ports and priority, the transports and divisions the played country's invasions were short (nought after a load until its next even hour's planning; `moving.md`, 16), and the invasions themselves - and each country's unit pass: made afresh on entering, which runs two passes and gives their orders again, so divisions move in the first hour where the saved game's would not (`savegame.md`, 2 and 5). The fix `sealift_line_need` reads the positions' wants as the line does, and adds nothing to it: a division's sealift target is in the save. The fix `garrisons_by_sea` reads a division's sealift target, which is in the save, and its garrison mark, which is not - the original's own, lost by every load (since 2026-12-07; until then it kept a set of the shipped, empty after a load): the first split after a load, which comes before the sealift's first pass, marks those on their way again, block by block while there is room, so one aboard or waiting counts for its block and is kept as before the load; one bound for a block with no room left is the sealift's to release, and a garrison come ashore since the last count, its mark gone with the load, may be taken by the sealift's first pass where the game played on would keep it. The fix `recall_spares_shipped` reads a division's sealift target, which is in the save, and the invasions, which are not: after a load a unit that was gathering for one is recalled again like any other, until the planner takes it for an invasion anew.
   So a unit left at the top of the order of battle by an order run between two hours - a theatre dropped with its headquarters as a war begins, an army disbanded - is attached by entering's passes before the first hour after a load, where the game played on attaches it by its first hour's pass, carried out in the second: on 2026-12-02 `reload ... between` had Poland's 3rd Army Group, its Lwów theatre dropped by the war, under the Warszawa headquarters an hour sooner after the load, and France's four corps of an army disbanded the same (`savecheck.md`, `reload`).
 - ❌ **A unit's mark as an orphan**: what a removed theatre-level unit commanded is marked for the country's next new headquarters to take, and no key of a unit's the original writes holds the mark, so a loaded game has none - its next new headquarters takes nothing, where the game played on would take every unit marked since, even one the AI's pass has attached elsewhere meanwhile (`theatres.md`, section 10; whether the original's attaching clears the mark was not read). *Inferred* the original's too, from the keys of its unit writer.
 - ❌ **The AI strategy**: the save's lists are kept only until entering makes every country's again (`savegame.md`, 16).
@@ -992,6 +1030,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 - ✅ **An area's harbours keep their order after a bombing.** The original sorts an area's ports by the naval base's working level only when the area's provinces change or a province gets its first naval base level, so a port bombed since - or repaired - keeps its old place, and which harbour a convoy starts from or a tie goes to follows a stale order. The normal engine sorts by the working level whenever the areas are made (ours, `supply.md`, 9). `bombing.md`, 7. *Oversight.* Risk: small.
 - ✅ **A technology's `radar_efficiency` does nothing.** **Made to lengthen a radar's reach by the fix `radar_efficiency`, 2026-11-26.** It is loaded, summed for the country and shown in the technology's tooltip, and nothing in the simulation reads it: the radar takes the station's level and `radio_strength`, not this (`reversing/findings/FINDINGS-fleetbasehour.md`, section 4, a static search with a positive control). Their Finest Hour gives it once, BlackICE five times. Making it scale a radar's reach would make the effect mean what it says. `intelligence.md`, 4. *Dead.* Risk: small - what countries with it see.
+- ❌ **A puppet's troops aboard a fleet suffer the sea's attrition, and nobody else's do.** The attrition routine asks a province's owner whether the brigade's country is a friend; a sea's owner is the null country, a friend of every country with no overlord - both numbers nought - and of no puppet. So a passenger of a free country takes nothing at sea, and a puppet's takes the sea's whole figure: its terrain's attrition, and 0.990 for the infrastructure a sea has none of. Slight in Their Finest Hour, whose seas have no attrition of their own; in BlackICE's North Pacific (`north_pacific`, `attrition = 500`) a sixth of each brigade's full strength a day. Read, not watched (`inferred`). `upkeep.md`, 3a; `reversing/findings/FINDINGS-manpower.md`, Attrition, *At sea*. *Bug.* Risk: small; a puppet's sea crossings.
 - ❌ **An interceptor goes out once,** then lies in port under its order. On the "may be bugs" list. `navalmissions.md`, 5 and 12. *Bug.* Risk: moderate.
 - ❌ **A sortie from away from base stalls,** given a path that does not begin where the fleet is. `navalmissions.md`, 6 and 12. *Bug.* Risk: small.
 - ❌ **A sortie of several waypoints stops at its first:** the next becomes its goal and nothing plots the way there. Only a save gives one more than one. `navalmissions.md`, 6 and 12. *Unfinished.* Risk: none - nothing in play makes one.

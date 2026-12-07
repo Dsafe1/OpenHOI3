@@ -37,7 +37,12 @@ public static class CSealiftSailing
 			return;
 		}
 		unit.IsHeldBack = false;
-		unit.IsGarrison = false;
+		// An enhanced game's fix garrisons_by_sea: a garrison holding the target it is shipped with keeps its mark aboard, as
+		// it does coming ashore - the mark is what tells the sealift it is the split's (docs/mechanics/moving.md, section 7.2).
+		if (!CGarrisonsBySea.KeepsItsMark(state, unit))
+		{
+			unit.IsGarrison = false;
+		}
 	}
 
 	/// <summary>

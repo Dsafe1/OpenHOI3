@@ -52,8 +52,11 @@ public static class CLandSplit
 				ordered.Add(unit);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, unit.Id, EJournalGarrison.Brigaded));
 			}
-			else if (unit.IsGarrison && (state.Province(unit.Location).Controller != country.Tag
-				|| (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports)))
+			// An enhanced game's fix garrisons_by_sea: a garrison on its way by sea keeps its mark where it waits in a friend's
+			// port or sails, which is no land of the country's - the mark tells the sealift it is the split's.
+			else if (unit.IsGarrison && !CGarrisonsBySea.IsShipped(state, network.AreaOf, unit)
+				&& (state.Province(unit.Location).Controller != country.Tag
+					|| (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports)))
 			{
 				unit.IsGarrison = false;
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, unit.Id, EJournalGarrison.Unmarked));
@@ -222,12 +225,24 @@ public static class CLandSplit
 				firstArea.TryAdd(group, area);
 			}
 		}
+		// The fix: the garrisons beyond the targets, which the largest area's block wants, are not brought to it by sea
+		// unless it is the country's home (CGarrisonsBySea.BringsTheRestBySea) - the block they are held back from, and
+		// how many.
+		CSupplyGroup? heldBackFrom = null;
+		int heldBack = 0;
 		if (targets.Count < garrisons && CAgents.TheatreOf(state, country, agent) is { } theatre
 			&& CTheatreProvinces.LargestArea(theatre) is { RegionGroup: { } largest } largestArea)
 		{
 			wanted[largest] = wanted.GetValueOrDefault(largest) + garrisons - targets.Count;
 			firstArea.TryAdd(largest, largestArea);
+			if (bySea && !CGarrisonsBySea.BringsTheRestBySea(country, theatre, network.AreaOf, largest))
+			{
+				heldBackFrom = largest;
+				heldBack = garrisons - targets.Count;
+			}
 		}
+		// What each block wants by sea: its count, less the rest where that is held back.
+		var wantedBySea = new Dictionary<CSupplyGroup, int>();
 		// The blocks in the order their groups were made, standing in for the original's map ordered by the groups' addresses
 		// (FINDINGS-liveread.md, section 130).
 		var blocks = new List<CSupplyGroup>(wanted.Keys);
@@ -235,15 +250,19 @@ public static class CLandSplit
 		var shortBlocks = new List<(CSupplyGroup Group, List<CUnit> There)>();
 		// Every block's garrisons once its own drops and marks are done, for the fix to take a block's surplus from.
 		var everyBlock = new List<(CSupplyGroup Group, List<CUnit> There)>();
-		// The fix: garrisons it shipped that the commitment left out - aboard, or waiting for a transport - by their block, so
-		// that a block does not take more for those already on their way.
-		Dictionary<CSupplyGroup, int> coming = bySea
+		// The fix: the divisions on their way by sea that the commitment left out - aboard, or waiting for a transport - by
+		// the block each is bound for, so that a block does not take more for those already coming. Told by their targets
+		// alone, which a save keeps: nothing is remembered of which were shipped.
+		Dictionary<CSupplyGroup, List<CUnit>> coming = bySea
 			? CGarrisonsBySea.Coming(agent, network.AreaOf, new HashSet<CUnit>(agent.CommittedAtFirst))
-			: new Dictionary<CSupplyGroup, int>();
+			: new Dictionary<CSupplyGroup, List<CUnit>>();
 		foreach (CSupplyGroup group in blocks)
 		{
 			int count = wanted[group];
-			int arriving = coming.GetValueOrDefault(group);
+			int countBySea = ReferenceEquals(group, heldBackFrom) ? count - heldBack : count;
+			wantedBySea[group] = countBySea;
+			List<CUnit>? onTheirWay = coming.GetValueOrDefault(group);
+			int arriving = onTheirWay?.Count ?? 0;
 			var there = new List<CUnit>();
 			// Over the garrisons as the vector has them: standing in the block, or else heading there by where it moves
 			// (FINDINGS-moving.md, section A.3; FINDINGS-liveread.md, section 130).
@@ -257,9 +276,10 @@ public static class CLandSplit
 			if (state.AiTrace is { } trace && trace.Country == country.Tag)
 			{
 				trace.Write($"  block of {targets.Find(id => ReferenceEquals(network.AreaOf(id)?.RegionGroup, group))}: wants {count}, " +
-					$"has {there.Count}" + (arriving > 0 ? $", {arriving} more coming by sea" : ""));
+					$"has {there.Count}" + (arriving > 0 ? $", {arriving} more coming by sea" : "")
+					+ (countBySea < count ? $", {count - countBySea} of them the rest, not brought by sea" : ""));
 			}
-			while (there.Count > count && Worst(there, targets, targetScores) is { } dropped)
+			while (there.Count > count && Worst(there, targets, targetScores, bySea) is { } dropped)
 			{
 				// Out of both by the original's swap with the last, which leaves the rest out of order: the next drop's first of
 				// equals and the order the garrisons are sent in hang on it (FINDINGS-liveread.md, section 71).
@@ -268,15 +288,47 @@ public static class CLandSplit
 				CStdVector.SwapRemove(ordered, dropped);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, dropped.Id, EJournalGarrison.Dropped));
 			}
+			// The fix: in a block whose rest is not brought by sea, one that is the block's only by being shipped to it is
+			// marked after those of its own ground and within what the block wants by sea - so a division a save of an
+			// earlier build holds bound for a block that only its rest could want is left unmarked, for the sealift to
+			// release. Any other block marks the two kinds together, the best first.
+			bool restHeldBack = countBySea < count;
 			while (there.Count + arriving < count
-				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)) is { } marked)
+				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)
+					&& (!restHeldBack || CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is null)) is { } marked)
 			{
 				marked.IsGarrison = true;
 				there.Add(marked);
 				ordered.Add(marked);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, marked.Id, EJournalGarrison.Marked));
 			}
-			if (there.Count + arriving < count)
+			while (restHeldBack && there.Count + arriving < countBySea
+				&& Best(state, country, agent, unit => OfBlock(network, unit, group, bySea)
+					&& CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is not null) is { } shipped)
+			{
+				shipped.IsGarrison = true;
+				there.Add(shipped);
+				ordered.Add(shipped);
+				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, shipped.Id, EJournalGarrison.Marked));
+			}
+			// The fix: those coming are the block's garrisons while it has room for them beside its own, and are marked so - the
+			// mark is what keeps the sealift from releasing one or letting it go at sea (CGarrisonsBySea.IsShipped), and a load
+			// loses every mark. One already marked keeps its mark, room or none: a block's count moves by one as a garrison
+			// boards and leaves the commitment, and taking the mark off for that would call a sailing back and send it again.
+			// The room is of what the block wants by sea: one bound for a block that only its rest could want, as a save of
+			// an earlier build holds them, is not marked, and the sealift releases it as surplus.
+			if (onTheirWay is not null)
+			{
+				int room = countBySea - there.Count;
+				foreach (CUnit unit in onTheirWay)
+				{
+					if (room-- > 0)
+					{
+						unit.IsGarrison = true;
+					}
+				}
+			}
+			if (there.Count + arriving < countBySea)
 			{
 				shortBlocks.Add((group, there));
 			}
@@ -284,8 +336,8 @@ public static class CLandSplit
 		}
 		if (bySea && shortBlocks.Count > 0 && CSealift.SumCapacity(country) >= 1)
 		{
-			BySea(state, country, agent, network, shortBlocks, everyBlock, wanted, coming, firstArea, targets, targetScores,
-				ordered, journal, headquarters);
+			BySea(state, country, agent, network, shortBlocks, everyBlock, wanted, wantedBySea, coming, firstArea, targets,
+				targetScores, ordered, journal, headquarters);
 		}
 	}
 
@@ -295,13 +347,15 @@ public static class CLandSplit
 	/// area, marks it, and gives it that area's sealift target - a port near the objectives, or a landing province - for the
 	/// sealift to carry it there. After every block's own drops, so a block's surplus dropped later in the order is there to
 	/// be taken. With none of those left, it takes a block's surplus garrisons that the drop never lets go - those with a
-	/// garrison brigade, a block with more of them than it wants - the least by the drop's own score first. Coming ashore
-	/// clears its mark, as any unit's (CSealiftArrival.OnUnloaded), and the block then marks it again from its own ground.
+	/// garrison brigade, a block with more of them than it wants - the least by the drop's own score first. It keeps its
+	/// mark as it comes ashore (CSealiftArrival.OnUnloaded), and the sealift fills no area with a marked garrison, so it is
+	/// not shipped back the hour it lands.
 	/// </summary>
 	private static void BySea(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
 		List<(CSupplyGroup Group, List<CUnit> There)> shortBlocks, List<(CSupplyGroup Group, List<CUnit> There)> everyBlock,
-		Dictionary<CSupplyGroup, int> wanted, Dictionary<CSupplyGroup, int> coming, Dictionary<CSupplyGroup, CSupplyArea> firstArea,
-		List<int> targets, List<long> targetScores, List<CUnit> ordered, CAiJournal? journal, int headquarters)
+		Dictionary<CSupplyGroup, int> wanted, Dictionary<CSupplyGroup, int> wantedBySea, Dictionary<CSupplyGroup, List<CUnit>> coming,
+		Dictionary<CSupplyGroup, CSupplyArea> firstArea, List<int> targets, List<long> targetScores, List<CUnit> ordered,
+		CAiJournal? journal, int headquarters)
 	{
 		foreach ((CSupplyGroup group, List<CUnit> there) in shortBlocks)
 		{
@@ -314,8 +368,8 @@ public static class CLandSplit
 			{
 				continue;
 			}
-			int arriving = coming.GetValueOrDefault(group);
-			while (there.Count + arriving < wanted[group]
+			int arriving = coming.GetValueOrDefault(group)?.Count ?? 0;
+			while (there.Count + arriving < wantedBySea[group]
 				&& Best(state, country, agent, unit => CGarrisonsBySea.SeaGroup(network.AreaOf, unit) is null
 					&& !OfBlock(network, unit, group, bySea: true) && CSealift.MayShip(state, country, agent, network, unit, area)) is { } marked)
 			{
@@ -323,16 +377,14 @@ public static class CLandSplit
 				there.Add(marked);
 				ordered.Add(marked);
 				CSealift.SetTarget(state, country, marked, target, "a garrison by sea");
-				agent.GarrisonsShipped.Add(marked.Id);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, marked.Id, EJournalGarrison.MarkedBySea));
 			}
-			while (there.Count + arriving < wanted[group]
+			while (there.Count + arriving < wantedBySea[group]
 				&& Surplus(state, country, agent, network, everyBlock, wanted, area, targets, targetScores) is { } surplus)
 			{
 				surplus.From.Remove(surplus.Unit);
 				there.Add(surplus.Unit);
 				CSealift.SetTarget(state, country, surplus.Unit, target, "a garrison by sea, from a block with more");
-				agent.GarrisonsShipped.Add(surplus.Unit.Id);
 				journal?.Write(new CJournalGarrison(state.TotalHours, headquarters, surplus.Unit.Id, EJournalGarrison.MarkedBySea));
 			}
 		}
@@ -406,15 +458,17 @@ public static class CLandSplit
 	/// <summary>
 	/// The garrison to drop: the least by the score of the last garrison target where it stands or is bound, 1 where it is
 	/// on none, +1000 with militia and +500 with police, a garrison brigade never; the first of equals, from 10,000,000
-	/// (FINDINGS-liveread.md, section 70).
+	/// (FINDINGS-liveread.md, section 70). With the fix <c>garrisons_by_sea</c>, never one aboard a transport either: a
+	/// ship is not called back, and it lands as its block's garrison.
 	/// </summary>
-	private static CUnit? Worst(List<CUnit> there, List<int> targets, List<long> targetScores)
+	private static CUnit? Worst(List<CUnit> there, List<int> targets, List<long> targetScores, bool bySea)
 	{
 		CUnit? worst = null;
 		long least = 10_000_000 * Whole;
 		foreach (CUnit unit in there)
 		{
-			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.GarrisonBrigade))
+			if (unit.SubUnits.Exists(brigade => brigade.Type.Named == ENamedType.GarrisonBrigade)
+				|| (bySea && unit.Transport is not null))
 			{
 				continue;
 			}

@@ -99,7 +99,14 @@ public static class CSealiftArrival
 					fleet.AiBound = fleet.Base;
 				}
 				unit.IsHeldBack = false;
-				unit.IsGarrison = false;
+				// An enhanced game's fix garrisons_by_sea: a garrison still holding the target it was shipped with keeps its
+				// mark ashore, where the original clears every unit's - the sealift looks at its areas the very next hour, a
+				// day before the split may count the garrison where it landed, and fills no area with a marked one
+				// (docs/mechanics/moving.md, section 7.2).
+				if (!CGarrisonsBySea.KeepsItsMark(state, unit))
+				{
+					unit.IsGarrison = false;
+				}
 				if (state.Country(agent.Country) is { } country)
 				{
 					CLandedUnits.HangUnder(state, country, unit, ashore);

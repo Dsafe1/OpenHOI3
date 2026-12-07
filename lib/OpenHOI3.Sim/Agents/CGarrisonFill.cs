@@ -91,7 +91,7 @@ public static class CGarrisonFill
 					int bound = CAgentUnits.DestinationOrPlace(unit);
 					// An enhanced game's fix garrisons_by_sea: one on its way by sea to another block is that block's, and the sealift's.
 					if (Combat.CCombats.IsHoldingGround(unit) || unit.IsRetreating || unit.Location <= 0
-						|| CGarrisonsBySea.IsShipped(state, agent, unit)
+						|| CGarrisonsBySea.IsShipped(state, network.AreaOf, unit)
 						|| !CUnitMayLeave.Allows(state, country, unit, null, strict: true, notDefending: false))
 					{
 						continue;

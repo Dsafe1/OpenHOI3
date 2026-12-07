@@ -2314,6 +2314,44 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The fix `garrisons_by_sea` is corrected and not watched in play** (2026-12-07, branch `garrison-loop`;
+  `enhanced.md`, *What is built*; `mechanics/moving.md`, section 7.2), after a tester's BlackICE game showed a division
+  crossing the Pacific nine times: measured with the savegame tool's `load` and `voyages=` on three BlackICE saves, both
+  arms, and by the hashes, not seen in the client. **Left of it, each found in those runs**:
+  - ~~nearly every garrison it ships across BlackICE's North Pacific lands at a fifth of its strength or less, and
+    this is every game's, the fix or none~~ - **mended the same day, for every game** (`upkeep.md`, section 3a): the
+    mod's `north_pacific` terrain has attrition 500 and troops aboard here took the sea's figure, a sixth of their men
+    a day. The user's word that the original does no such thing sent the routine to be read again: a sea has no owner,
+    the original asks its null country whether the brigade's country is a friend, and it is one of every country with
+    no overlord - so a passenger takes nothing, and a puppet's the whole. The base game's own saves measure it, France's
+    Division de Tonkin aboard across the midnight of 7 January 1936: ours 29.973 against the save's 29.982 before, the
+    save's since;
+  - **at peace a theatre with no front wants a division on every hold province it controls**, so the fix sends the
+    United States' Pacific theatre's divisions to Alaska, Hawaii, Midway, Wake and the Aleutians one each and leaves
+    the West Coast three - the split's own count, which the original cannot act on across water. Put to the user on
+    2026-12-07 as "arguable" beside the rule below, and left as it is by his choice of that rule alone;
+  - **a division the invasion planner holds is nobody's meanwhile** - a day to three, marine divisions mostly - so its
+    block counts short and may mark another by sea, dropped again when the first comes back: marks given and taken, no
+    sailing seen for it. **The plainest of what is left**: in the last run of the user's game of November 1941 the
+    planner takes divisions 102 times in a hundred days, and the 10th Marine Division is marked for the block of 5933
+    on 9, 11, 14, 22 and 27 January, let go at noon the next day each time and never aboard - 31 marks by sea for 23
+    boardings. A mend would count a marked garrison the planner holds for the block it stands in;
+  - **the split's garrison count is of the committed alone**, and a garrison leaves the commitment as it waits for a
+    transport or boards, so the last target falls off the list for as long as it is on its way and its block's want
+    moves by one;
+  - **one division is given a target by one theatre's sealift and let go by another's as outside its theatre, day
+    after day** - in the friend's save's six weeks 361 times without the fix, 316 with it as first built and 472 as
+    corrected: the original's two rules on a unit standing in one theatre and commanded from another, a garrison of
+    Portsmouth's or Kuwait's among them, not looked into;
+  - **a garrison standing in a block that has lost every target keeps its mark**, as the original's, and under the fix
+    the sealift's fill does not take it; ~~and the surplus of a block goes to the theatre's largest block, whatever
+    it was put there for - in the user's game of November 1941 five of Honolulu's seven divisions sail for Alaska on
+    19 December, as the first build sent Midway's~~ - **mended on the user's word the same day** ("B, build it"): the
+    garrisons beyond a theatre's targets are brought to its largest block by sea only at home, where the theatre
+    holds the capital and the block is the capital's (`moving.md`, section 7.2). A save of an earlier build still
+    holds the targets that build gave: the first split after its load no longer marks those, and the sealift
+    releases them as surplus - unless they are aboard already, when they land where they were bound.
+
 - **The fix `recall_spares_shipped` is built and not watched in play** (2026-12-06, branch `marchswitch`;
   `enhanced.md`, *What is built*; `mechanics/moving.md`, section 13), for the American divisions the user saw standing
   at Stoke for months in a BlackICE game watched as Ireland: measured on that save with the savegame tool's `load`, both

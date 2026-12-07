@@ -188,6 +188,12 @@ public static class CLoadCheck
 		// next leg, the leg's length, what an hour adds and the hours left to the next province.
 		string? marches = args.FirstOrDefault(arg => arg.StartsWith("marches=", StringComparison.Ordinal))?["marches=".Length..];
 		args = args.Where(arg => !arg.StartsWith("marches=", StringComparison.Ordinal)).ToArray();
+		// only=TEXT|TEXT: with trace=, the trace's lines holding one of those texts alone, each with its date and hour.
+		string[]? only = args.FirstOrDefault(arg => arg.StartsWith("only=", StringComparison.Ordinal))?["only=".Length..].Split('|');
+		args = args.Where(arg => !arg.StartsWith("only=", StringComparison.Ordinal)).ToArray();
+		// voyages=TAG: that country's divisions as each is given a sealift target, goes aboard and comes ashore (CVoyageLog).
+		string? voyages = args.FirstOrDefault(arg => arg.StartsWith("voyages=", StringComparison.Ordinal))?["voyages=".Length..];
+		args = args.Where(arg => !arg.StartsWith("voyages=", StringComparison.Ordinal)).ToArray();
 		string? routes = args.FirstOrDefault(arg => arg.StartsWith("route=", StringComparison.Ordinal))?["route=".Length..];
 		args = args.Where(arg => !arg.StartsWith("route=", StringComparison.Ordinal)).ToArray();
 		string? garrisons = args.FirstOrDefault(arg => arg.StartsWith("garrison=", StringComparison.Ordinal))?["garrison=".Length..];
@@ -233,7 +239,7 @@ public static class CLoadCheck
 			&& !arg.StartsWith("watch=", StringComparison.Ordinal)).ToArray();
 		if (args.Length < 3)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck load <install folder> <savegame> [hours] [later savegame] [examples=TAG] [trace=TAG] [enhanced] [without=FIX ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck load <install folder> <savegame> [hours] [later savegame] [examples=TAG] [trace=TAG] [only=TEXT|TEXT] [voyages=TAG] [enhanced] [without=FIX ...]");
 			return 2;
 		}
 		int hours = args.Length > 3 && int.TryParse(args[3], out int h) ? h : 24;
@@ -247,7 +253,17 @@ public static class CLoadCheck
 		using OpenHOI3.Lua.CAiScripts? scripts = trace is null ? null : new OpenHOI3.Lua.CAiScripts(directories, warnings.Add);
 		(CGameState state, CSaveReport report) = CSaveLoader.Load(directories, map, localisation, countries, args[2],
 			aiScripts: scripts, warn: warnings.Add);
-		if (trace is not null)
+		if (trace is not null && only is not null)
+		{
+			state.AiTrace = (new CCountryTag(trace), line =>
+			{
+				if (only.Any(text => line.Contains(text, StringComparison.Ordinal)))
+				{
+					Console.WriteLine($"{state.Date} {state.Hour}:00 {line}");
+				}
+			});
+		}
+		else if (trace is not null)
 		{
 			state.AiTrace = (new CCountryTag(trace), Console.WriteLine);
 		}
@@ -475,6 +491,10 @@ public static class CLoadCheck
 					}
 				}
 			}
+		}
+		else if (voyages is not null)
+		{
+			CVoyageLog.Run(simulation, state, voyages, hours);
 		}
 		else
 		{

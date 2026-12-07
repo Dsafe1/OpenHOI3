@@ -191,7 +191,54 @@ Sunderland by `CSealift.Board` at 12:00 each day, 2,968 of 12,000 and 2,070 of 2
 comes, its way changed 60 times in the thirty days; with it the trace's `recall passes over` lines name 22 units and
 the division is at Sunderland on 28 November and at sea on the 30th. Without `trace=`, the same two runs have
 `CInvasionTick.March` send the divisions waiting at Liverpool to Newcastle from 1 December - halted each evening by the
-recall without the fix, at Skipton on the 6th with it. A
+recall without the fix, at Skipton on the 6th with it. **`voyages=TAG`**
+(2026-12-07, `CVoyageLog`) runs the hours one at a time and writes each of that country's divisions, dated, as it is
+given a sealift target or loses it, goes aboard and comes ashore - where it stands, the block of land, its strength
+share, its garrison mark - each midnight aboard the sea it is in with that sea's attrition, and as one holding a
+target changes hands, to an invasion or to no headquarters; at the end how many came ashore, how often, and those
+that came ashore more than once with each landing. **`only=TEXT|TEXT`**,
+with `trace=`, writes the trace's lines holding one of those texts alone, each with its date and hour - a tenth of the
+trace's time. **The fix `garrisons_by_sea` was found shipping garrisons out and back so, and corrected** (the same
+day, `mechanics/moving.md`, section 7.2), a tester's game having shown a division with nine crossings of the Pacific:
+`load <install> <save> 12000 trace=USA "only=: target|block of|sealift fill|commitment " voyages=USA "mod=BlackICE
+GitHub"` on a BlackICE game of nobody's at 1 April 1936 (`pr7_setup_1936_04`), ten minutes, and again with
+`without=garrisons_by_sea`, and on main's build before the correction. Five hundred days: without the fix 2 divisions
+come ashore, once each; on main's build 15 come ashore 41 times, 10 of them more than once, the 1st Marine Division 8
+times, at a mean strength of 134 thousandths as they land, 11 landings with no men at all; corrected, 11 come ashore,
+once each. The sea's attrition written each midnight aboard was 484.420 in a `north_pacific` province against 2.900 off
+the coast (the mod's `map/terrain.txt`), a division 998, 835, 673, 512, 350 and 189 on six midnights to Alaska - with
+the fix or without, the sealift's own Philippine Division landing at nought. **That was this engine's fault and is
+mended** (the same day, `mechanics/upkeep.md`, section 3a: at sea the original asks its null country, a friend of
+every country with no overlord, and takes nothing): the three runs over with it, ten minutes each - without the fix 2
+divisions ashore once each; main's build of that evening with the attrition mended, 14 ashore 53 times, 11 of them
+more than once, the 1st Marine Division 11 times; corrected, 11 ashore once each - the figure aboard 0 at every
+midnight and the mean strength as they land 924 thousandths where it was 105, the least the Philippine Division's 183,
+which the save, written by the earlier build, already holds at 185. And the base game's `Germany1936_01_07_22.hoi3`
+run four hours to `_01_08_02`: a brigade's strength the save's in 3,974 of 4,072 where 3,971 before, the three being
+France's Division de Tonkin, aboard at sea across the midnight - 29.973 before against the save's 29.982. The base
+game's ten days hash otherwise than main's from the first midnight, in the units alone, as they must. On the user's
+BlackICE game of 11 November 1941, 2400 hours (before the attrition was mended): without the fix
+56 targets given, 47 released as surplus, 20 divisions ashore; on main's build 72 given, 39 of them a garrison's by
+sea, with 54 released as surplus, 17 of those in the hour of the load; corrected, 40 given, 20 by sea, 42 released,
+one in the hour of the load - and the divisions the invasion planner takes for a day, 06:00 to 07:00 the next or
+the third day, keep their targets where main's build released them. And on the friend's save of 14 June 1941,
+`voyages=ENG`, 1008 hours: without the fix Northern Ireland's block keeps 35 against 5 and Great Britain's has 66 of
+110; on main's build 5 against 5 and Great Britain's whole on 22 July, 104 against 104; corrected, 5 against 5 and
+Great Britain's whole on 12 July, 93 against 93, and 115 against 115 from the 19th. The hashes: the base game's ten
+days, normal and enhanced `without=garrisons_by_sea`, every midnight main's; enhanced with the fix, the same two runs
+over, side by side and `inturn`, and a recording and its replay. **And narrowed the same evening** (`moving.md`,
+section 7.2: a theatre's garrisons beyond its targets are brought to its largest block by sea only at home), the
+three games again on that build, the attrition mended: the 1936 game 11 ashore once each, as before; the friend's
+save Northern Ireland 5 against 5 and Great Britain's block whole on 12 July, 94 against 94, as before; the user's
+game of November 1941 - the trace's `block of 8078: wants 336, has 334, 282 of them the rest, not brought by sea`,
+61 targets given and 58 taken away, the 25th Infantry Division's and the 166th's targets in Alaska `surplus` in
+the hour of the load where the build before it sailed five from Hawaii on 21 December, `block of 5825` 3 against
+3 to the end, 16 divisions ashore 17 times, 14 of them in Alaska - the marine divisions the original's sealift
+brings from Britain, the same 14 with `without=garrisons_by_sea`. Left in it: 31 marks by sea for 23 boardings, the
+10th Marine Division marked on five days of January and let go each next noon as the invasion planner takes a
+garrison of the block for a day (`worklist.md`, *Loose ends*). The hashes, the base game's ten days: faithful and
+enhanced `without=garrisons_by_sea` the same with the narrowing and before it; enhanced, two runs, side by side
+and `inturn`, a recording and its replay. A
 run started in a PowerShell job writes its output as UTF-16. Run it
 after touching `Content/Saves`,
 `CGameStateLoader.BuildWorld` or the Clausewitz reader.

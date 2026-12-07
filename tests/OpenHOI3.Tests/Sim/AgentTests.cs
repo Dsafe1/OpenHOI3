@@ -1003,6 +1003,45 @@ public class AgentTests
 		Assert.NotNull(Posted(state));
 	}
 
+	[Fact]
+	public void A_garrison_holding_the_target_it_was_shipped_with_keeps_its_mark_ashore_only_under_garrisons_by_sea()
+	{
+		CGameState state = World();
+		(CUnit first, _) = TwoTheatres(state);
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade", 2, parent: first);
+		CUnit fleet = Unit(state, EUnitKind.Navy, 11, "destroyer", parent: first);
+		void Land(bool garrison, int target)
+		{
+			division.IsGarrison = garrison;
+			division.IsHeldBack = true;
+			division.SealiftTarget = target;
+			CSealiftArrival.OnUnloaded(state, fleet, division, 11);
+			state.Outbox.Clear();
+		}
+
+		// The original's: every unit's marks are cleared as it gets off.
+		Land(garrison: true, target: 11);
+		Assert.False(division.IsGarrison);
+		Assert.False(division.IsHeldBack);
+
+		// The fix: the garrison the split shipped keeps its mark, so the sealift does not take it back the hour it lands.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Land(garrison: true, target: 11);
+		Assert.True(division.IsGarrison);
+		Assert.False(division.IsHeldBack);
+		// One let go of its target on the way - released, or put off at a port it was not bound for - is as any unit.
+		Land(garrison: true, target: 0);
+		Assert.False(division.IsGarrison);
+		// And nothing is marked that was not.
+		Land(garrison: false, target: 11);
+		Assert.False(division.IsGarrison);
+
+		// Without the fix, the original's again.
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.GarrisonsBySea, false);
+		Land(garrison: true, target: 11);
+		Assert.False(division.IsGarrison);
+	}
+
 	// ---- a prepared war holding invasions back (moving.md, section 16)
 
 	[Fact]

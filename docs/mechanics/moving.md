@@ -231,16 +231,60 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
      pick, a division of another block that is no garrison, is not already shipped elsewhere and may be shipped
      (section 15's `MayShip`) to the area of the block's first target; with none left, an over-full block's surplus
      garrison, a garrison brigade's too, the least by the drop's score first. Each is marked and given that area's
-     sealift target - the port near the objectives, or a landing province, the sealift's own - and kept by the agent
-     among its **shipped garrisons**, only where its country has transports;
-   - the shipped garrisons not committed - aboard, or waiting for a transport, whom the commitment leaves out - count for
-     the block they are bound for, so it does not take more for those on their way; one ashore in its target's block,
-     its target gone or no longer the agent's leaves the set. The sealift neither releases one as surplus nor lets one
-     go at sea, where at war it lets go every unit standing in no area (section 15); the garrison fill sends none
-     anywhere on its own ground. Coming ashore clears the mark, as any unit's, and the block marks it again.
+     sealift target - the port near the objectives, or a landing province, the sealift's own - only where its country
+     has transports;
+   - **short by sea means short of its own targets, except at home** (the user's word, 2026-12-07, of three ways put
+     to him: "B, build it"). The shortfall the split gives the theatre's largest area's block - every garrison beyond
+     the targets, which with no front is every division the theatre has beyond its hold provinces - is brought to
+     that block by sea only where **the theatre holds the province the country is governed from and the block is
+     that province's** (`CGarrisonsBySea.BringsTheRestBySea`); in any other theatre the block takes by sea up to its
+     targets' count and the rest stay where they stand, unmarked, as the original leaves them. Britain's home theatre
+     so brings Northern Ireland's thirty to Great Britain; the United States' Pacific theatre, whose largest area is
+     Alaska's, no longer empties Hawaii for it. A block's own marks from its own ground still count the shortfall,
+     the original's; and in a block whose rest is held back so, a division that is the block's only by being bound
+     there by sea is marked after those of its own ground and within the targets' count, so one a save of an earlier
+     build holds bound for it is left unmarked and the sealift lets it go. *Measured* (`savecheck.md`, `load`): the
+     user's game of 11 November 1941, a hundred days - the Pacific theatre's main block "wants 336, 282 of them the
+     rest, not brought by sea", the 25th Infantry Division at Honolulu and the 166th let go of their targets in
+     Alaska in the hour of the load, Hawaii's block 3 against 3 to the end; the friend's save and the 1936 game as
+     before it;
+   - the agent's divisions on their way by sea that the commitment leaves out - aboard, or waiting for a transport -
+     count for the block they are bound for, by their targets alone, so it does not take more for those coming, and
+     are marked its garrisons while it has room for them beside its own; one marked keeps its mark, room or none;
+   - **a shipped garrison** is a marked garrison holding a sealift target in a block it does not stand in - on other
+     ground or at sea, where it counts for that block still and is given no other target. The sealift neither
+     releases one as surplus nor lets one go at sea, where at war it lets go every unit standing in no area
+     (section 15); the garrison fill sends none anywhere on its own ground;
+   - **it keeps its mark all the way**, where the original clears a unit's as it goes aboard, as it comes ashore and
+     at any count that finds it standing where the country holds no land - a friend's port, the sea - and the drop
+     takes none that is aboard; **and the sealift fills no area with a marked garrison** - one stranded outside the
+     theatre excepted, which it brings in. The two rules count differently, the split a block's garrison targets and
+     the sealift each area's need in divisions, and the sealift looks at its areas the hour a unit lands, a day
+     before the split's next count at peace: without this a garrison shipped to a block wanting two, its area needing
+     one, was sent back for the largest area's need the hour it landed, and the split shipped the next.
 
-   The set is the agent's and empty after a load; a division then on its way counts by its saved target alone.
-   *Measured* on the friend's save, six weeks on with the fix and without (`savecheck.md`, `load`): without, Northern
+   **Nothing is kept of which were shipped**: the target, which a save keeps, and the mark tell it. Until 2026-12-07 the
+   agent kept a set of them, empty after a load and - what did the harm - losing a division for good whenever it was
+   out of the agent's land units at one count, as one the invasion planner takes for a day or three is: the sealift's
+   next daily pass released it as surplus and the split gave the target back three hours later. A load still loses
+   every mark, as the original's own: the first split after it, which comes before the sealift's first pass, marks
+   those on their way again, block by block, while there is room.
+   *Measured* on a BlackICE game of the United States', nobody playing, 500 days from 1 April 1936 (`savecheck.md`,
+   `load`'s `voyages=`): without the fix two divisions come ashore, once each; with it as first built fifteen come
+   ashore 41 times, ten of them more than once - the 1st Marine Division eight times between the West Coast and
+   Honolulu; **as corrected eleven come ashore, once each, and stay**, twelve marked by sea in all. Each crossing of
+   BlackICE's North Pacific cost a division most of its men in those runs (`north_pacific`, attrition 500, in the mod's
+   `map/terrain.txt`), which is what made the loop so dear: a fault of this engine's, mended the same day - troops
+   aboard take no attrition at sea (`upkeep.md`, section 3a). Run again with it mended: without the fix two ashore once
+   each, main's build fourteen ashore 53 times - the 1st Marine Division eleven - and as corrected eleven once each,
+   landing whole. On the
+   user's BlackICE game of 11 November 1941, a hundred days: as first built 39 are marked by sea and 54 targets
+   released as surplus, 17 of them in the hour of the load; as corrected 20 and 42, one in the hour of the load,
+   where the game without the fix releases 47 of its own.
+   *Measured* again on the friend's save, six weeks, as corrected: Northern Ireland 5 against its 5 throughout, Great
+   Britain's block whole from 12 July - 93 against 93, and 115 against 115 from the 19th, where the first build's is
+   whole on the 22nd - and Britain's theatres holding 357 committed at the end where the first build's hold 353.
+   *Measured* on the friend's save, as first built, six weeks on with the fix and without (`savecheck.md`, `load`): without, Northern
    Ireland's block keeps 35 against 5 throughout; with it, 41 divisions are given a target - the field divisions first,
    then the city garrisons carried there with the line - and Northern Ireland ends with 5 against its 5, Great Britain's
    block with 108 against 108 from 22 July, no division lost, Britain's theatres holding 413 committed where 377 are
@@ -1038,6 +1082,9 @@ replay records and plays it back as a step (`docs/replay.md`, section 3).
    missing until 2026-11-12, `reversing/findings/FINDINGS-liveread.md`, section 59: in a new game's second hour Italy's
    targets were seven divisions for Somaliland, where the original's are 23 Marzo for Rodos and an Eritrean division for
    the Dodecanese, and Sardinia and Dalmatia's two divisions swapped.) It is given the target and marched where it can walk, else listed for the sea.
+   **An enhanced game's fix `garrisons_by_sea`: a division the split has marked a garrison is no candidate**, unless
+   stranded - it is its block's, and a unit keeps that mark going aboard and coming ashore while it holds the target
+   it was shipped with, where the original clears it at both (section 7.2).
 5. **Headquarters** whose land children stand mostly in another area are given that area's port, and not moved. **One standing in no area - aboard at sea - has no area of its own**, so any area its children stand in will do:
    Canada's 4th Corps, at sea in July 1941 with its target released by the keep-or-release (3), is given its port again in the
    same pass, and its divisions stay under it, as in the original (`reversing/findings/FINDINGS-liveread.md`, section 92).

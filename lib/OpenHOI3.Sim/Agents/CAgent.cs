@@ -159,14 +159,6 @@ public sealed class CAgent
 	/// </summary>
 	public HashSet<int> LineShipped { get; } = new();
 
-	/// <summary>
-	/// An enhanced game's fix <c>garrisons_by_sea</c>: the divisions the split gave a sealift target to garrison another block,
-	/// until they are ashore there or the target goes. Counted as that block's while on their way - aboard too, when they are
-	/// no longer committed - and neither released as surplus nor let go at sea by the sealift. Empty after a load: a division
-	/// then on its way counts by its saved target alone (docs/mechanics/moving.md, section 7.2).
-	/// </summary>
-	public HashSet<int> GarrisonsShipped { get; } = new();
-
 	/// <summary>Friendly land two steps out from its area.</summary>
 	public List<int> SecondRing { get; } = new();
 
