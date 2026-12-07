@@ -137,29 +137,7 @@ public static class CWikiCampaignGrouping
 		}
 
 		// The land of a province: its owner as the war began, and its continent - a civil war's leaders' shared land one.
-		CPlaythroughTable owners = r.Full("province_owner");
-		long began = WarBegan(r, war, engagements.Min(e => e.Start));
-		(string attacker, string defender) = Leaders(r, war);
-		List<string> shared = SharedCores(state, attacker, defender);
-		var lands = new Dictionary<int, string>();
-		string LandOf(int province)
-		{
-			if (lands.TryGetValue(province, out string? known))
-			{
-				return known;
-			}
-			if (province <= 0 || province >= state.Provinces.Count)
-			{
-				return lands[province] = "/";
-			}
-			CProvince p = state.Province(province);
-			string owner = CWikiBattleLands.OwnerAsBegan(r, owners, province, began);
-			if (shared.Count > 0 && (owner == attacker || owner == defender) && shared.Any(core => HasCore(p, core)))
-			{
-				owner = string.CompareOrdinal(attacker, defender) < 0 ? attacker + "+" + defender : defender + "+" + attacker;
-			}
-			return lands[province] = owner + "/" + p.Continent;
-		}
+		Func<int, string> LandOf = Lands(r, war, WarBegan(r, war, engagements.Min(e => e.Start)));
 
 		// Each battle where it was fought - its province's centre kept on it, a land a number - and when.
 		var landNumbers = new Dictionary<string, int>();
@@ -337,20 +315,29 @@ public static class CWikiCampaignGrouping
 		var groups = new List<(string Continent, List<CWikiCampaign> Campaigns)>();
 		foreach (CWikiCampaign c in campaigns)
 		{
-			int at = groups.FindIndex(g => g.Continent == c.Continent);
+			string key = c.AtSea ? AtSea : c.Continent;
+			int at = groups.FindIndex(g => g.Continent == key);
 			if (at < 0)
 			{
-				groups.Add((c.Continent, new List<CWikiCampaign>()));
+				groups.Add((key, new List<CWikiCampaign>()));
 				at = groups.Count - 1;
 			}
 			groups[at].Campaigns.Add(c);
 		}
-		return groups;
+		// The campaigns at sea last, as an encyclopedia's box puts its "other campaigns" after its theatres.
+		return groups.OrderBy(g => g.Continent == AtSea ? 1 : 0).ToList();
 	}
 
-	/// <summary>A continent's name over a war's campaigns on it: "Europe"; those on land of no continent's "Elsewhere".</summary>
-	public static string ContinentHeading(CWikiRecord r, string continent) =>
-		CWikiProvinceRegions.ContinentName(r, continent) is { Length: > 0 } name ? name : r.Words.Text("WIKI_CAMPAIGNS_ELSEWHERE", "Elsewhere");
+	/// <summary>The key <see cref="ByContinent"/> groups the campaigns at sea under, which no continent of <c>map/continent.txt</c> can be.</summary>
+	public const string AtSea = "\u0001sea";
+
+	/// <summary>
+	/// A continent's name over a war's campaigns on it: "Europe"; those on land of no continent's "Elsewhere"; the campaigns
+	/// at sea "At sea".
+	/// </summary>
+	public static string ContinentHeading(CWikiRecord r, string continent) => continent == AtSea
+		? r.Words.Text("WIKI_CAMPAIGNS_AT_SEA", "At sea")
+		: CWikiProvinceRegions.ContinentName(r, continent) is { Length: > 0 } name ? name : r.Words.Text("WIKI_CAMPAIGNS_ELSEWHERE", "Elsewhere");
 
 	/// <summary>
 	/// The square of the distance between two battles' provinces as <see cref="CMapDistance.Squared"/> measures it - four
@@ -366,8 +353,40 @@ public static class CWikiCampaignGrouping
 		return (across * across + up * up) * 16;
 	}
 
+	/// <summary>
+	/// Each province's land in a war, as a campaign is keyed by it: "owner/continent", the owner as the war began - a civil
+	/// war's two leaders joined by "+" where the province holds one of the cores they share (<see cref="SharedCores"/>) - and
+	/// "/" for a province the game does not hold. Each worked out once, when first asked.
+	/// </summary>
+	public static Func<int, string> Lands(CWikiRecord r, int war, long began)
+	{
+		CGameState state = r.State;
+		CPlaythroughTable owners = r.Full("province_owner");
+		(string attacker, string defender) = Leaders(r, war);
+		List<string> shared = SharedCores(state, attacker, defender);
+		var lands = new Dictionary<int, string>();
+		return province =>
+		{
+			if (lands.TryGetValue(province, out string? known))
+			{
+				return known;
+			}
+			if (province <= 0 || province >= state.Provinces.Count)
+			{
+				return lands[province] = "/";
+			}
+			CProvince p = state.Province(province);
+			string owner = CWikiBattleLands.OwnerAsBegan(r, owners, province, began);
+			if (shared.Count > 0 && (owner == attacker || owner == defender) && shared.Any(core => HasCore(p, core)))
+			{
+				owner = string.CompareOrdinal(attacker, defender) < 0 ? attacker + "+" + defender : defender + "+" + attacker;
+			}
+			return lands[province] = owner + "/" + p.Continent;
+		};
+	}
+
 	/// <summary>The hour a war began: its first country's joining as the record told it, else its first battle's.</summary>
-	private static long WarBegan(CWikiRecord r, int war, long firstBattle)
+	public static long WarBegan(CWikiRecord r, int war, long firstBattle)
 	{
 		CPlaythroughTable sides = r.T("war_side");
 		long began = long.MaxValue;

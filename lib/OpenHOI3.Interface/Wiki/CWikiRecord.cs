@@ -984,27 +984,63 @@ public sealed class CWikiRecord
 	private readonly Dictionary<int, (Dictionary<int, CWikiCampaign> ByBattle, Dictionary<int, CWikiCampaign> ById)> _campaignIndex = new();
 
 	/// <summary>
-	/// A war's campaigns of ten battles or a quarter of its land battles, in the order they opened: its land battles grouped
-	/// by place and time (<see cref="CWikiCampaignGrouping"/>), named after the land fought on (<see cref="CWikiCampaignName"/>),
-	/// each side led by its country in most of the campaign's battles, worked out when first asked. <paramref name="smaller"/>
-	/// is how many sideshows of fewer were left out.
+	/// A war's campaigns on land of ten battles or a quarter of its land battles, in the order they opened: its land battles
+	/// grouped by place and time (<see cref="CWikiCampaignGrouping"/>), named after the land fought on
+	/// (<see cref="CWikiCampaignName"/>), each side led by its country in most of the campaign's battles, worked out when
+	/// first asked; each with the battles at sea that joined it (<see cref="CWikiCampaign.SeaBattles"/>). Its campaigns at
+	/// sea are <see cref="CampaignsAtSea"/>. <paramref name="smaller"/> is how many sideshows of fewer were left out.
 	/// </summary>
 	public List<CWikiCampaign> Campaigns(int war, out int smaller)
 	{
-		// Made once a war for a reading of the record: a commander's page asks for each of his battles.
-		if (_campaigns.TryGetValue(war, out var known))
+		MakeCampaigns(war);
+		smaller = _smallerCampaigns[war];
+		return _campaigns[war];
+	}
+
+	/// <summary>
+	/// A war's campaigns at sea (<see cref="CWikiSeaCampaignGrouping"/>), in the order they opened: its battles at sea that
+	/// joined no campaign on land, chained by place and time, those of ten battles or of a quarter of them and three at
+	/// least listed, named after their sea, coast or zone (<see cref="CWikiSeaCampaignName"/>), each with the convoy raids
+	/// counted in it. <paramref name="smaller"/> is how many groups of fewer were left out.
+	/// </summary>
+	public List<CWikiCampaign> CampaignsAtSea(int war, out int smaller)
+	{
+		MakeCampaigns(war);
+		smaller = _smallerCampaignsAtSea[war];
+		return _campaignsAtSea[war];
+	}
+
+	/// <summary>A war's listed campaigns on land, then at sea.</summary>
+	public IEnumerable<CWikiCampaign> AllCampaigns(int war) => Campaigns(war, out _).Concat(CampaignsAtSea(war, out _));
+
+	private readonly Dictionary<int, List<CWikiCampaign>> _campaignsAtSea = new();
+	private readonly Dictionary<int, int> _smallerCampaignsAtSea = new();
+
+	private int[]? _landPieces;
+
+	/// <summary>The size of the piece of land each province is on, by its id (<see cref="CWikiSeaCampaignGrouping.LandPieces"/>): worked out once a record.</summary>
+	public int[] LandPieces => _landPieces ??= CWikiSeaCampaignGrouping.LandPieces(State);
+
+	/// <summary>A war's campaigns on land and at sea, made once a war for a reading of the record: a commander's page asks for each of his battles.</summary>
+	private void MakeCampaigns(int war)
+	{
+		if (_campaigns.ContainsKey(war))
 		{
-			smaller = _smallerCampaigns[war];
-			return known;
+			return;
 		}
-		var land = EngagementsOfWar(war).Select(Eng).Where(e => e.Kind == ECombatKind.Land).ToList();
+		var engagements = EngagementsOfWar(war).Select(Eng).ToList();
+		var land = engagements.Where(e => e.Kind == ECombatKind.Land).ToList();
 		List<CWikiCampaignGrouping.CGroup> groups = CWikiCampaignGrouping.Of(this, war, land);
 		// A campaign: ten battles, or a quarter of the war's land battles - so a big war's sideshows are counted and not
 		// listed, and a small war's fighting is a campaign too.
 		int all = groups.Sum(g => g.Battles.Count);
 		var kept = groups.Where(g => g.Battles.Count >= 10 || g.Battles.Count * 4 >= all).ToList();
-		smaller = groups.Count - kept.Count;
+		int smaller = groups.Count - kept.Count;
 		var names = CWikiCampaignName.Of(this, war, kept);
+		// Its battles at sea: those that joined a campaign on land - one of ten battles by then, so listed - and the rest in
+		// campaigns at sea.
+		CWikiSeaCampaignGrouping.CGrouped atSea = CWikiSeaCampaignGrouping.Of(this, war, groups,
+			engagements.Where(e => CWikiSeaCampaignGrouping.IsAtSea(e.Kind)).ToList());
 		var list = new List<CWikiCampaign>();
 		var byBattle = new Dictionary<int, CWikiCampaign>();
 		var byId = new Dictionary<int, CWikiCampaign>();
@@ -1015,8 +1051,28 @@ public sealed class CWikiRecord
 			{
 				Id = g.Id, War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = names[i].Name, Display = names[i].Display,
 				Battles = g.Battles, Land = g.Land, Continent = g.Continent, Invaded = names[i].Invaded, Surrendered = names[i].Surrendered,
+				SeaBattles = atSea.Joined.TryGetValue(g.Id, out var joined) ? joined : new List<int>(),
 			};
 			list.Add(c);
+			byId[c.Id] = c;
+			foreach (int battle in c.AllBattles)
+			{
+				byBattle[battle] = c;
+			}
+		}
+		var keptAtSea = atSea.AtSea.Where(g => CWikiSeaCampaignGrouping.Listed(g.Battles.Count, atSea.Unjoined)).ToList();
+		CWikiSeaCampaignGrouping.CountRaids(this, war, keptAtSea);
+		var seaNames = CWikiSeaCampaignName.Of(this, war, keptAtSea);
+		var listAtSea = new List<CWikiCampaign>();
+		for (int i = 0; i < keptAtSea.Count; i++)
+		{
+			CWikiSeaCampaignGrouping.CSeaGroup g = keptAtSea[i];
+			var c = new CWikiCampaign
+			{
+				Id = g.Id, War = war, Leaders = () => SideLeaders(war, g.Battles), Engagements = g.Engagements, Name = seaNames[i].Name, Display = seaNames[i].Display,
+				Battles = g.Battles, AtSea = true, Raids = g.Raids, Sea = seaNames[i].Sea,
+			};
+			listAtSea.Add(c);
 			byId[c.Id] = c;
 			foreach (int battle in c.Battles)
 			{
@@ -1024,9 +1080,10 @@ public sealed class CWikiRecord
 			}
 		}
 		_campaigns[war] = list;
+		_campaignsAtSea[war] = listAtSea;
 		_campaignIndex[war] = (byBattle, byId);
 		_smallerCampaigns[war] = smaller;
-		return list;
+		_smallerCampaignsAtSea[war] = atSea.AtSea.Count - keptAtSea.Count;
 	}
 
 	/// <summary>

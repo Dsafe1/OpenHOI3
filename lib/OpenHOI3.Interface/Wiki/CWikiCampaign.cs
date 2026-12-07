@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenHOI3.Interface.Wiki;
 
@@ -43,6 +44,32 @@ public sealed class CWikiCampaign
 	/// <summary>The hour <see cref="Invaded"/> surrendered; -1 for none.</summary>
 	public long Surrendered { get; init; } = -1;
 
-	/// <summary>The battles of it, each by its number, in the order they began.</summary>
+	/// <summary>
+	/// The battles of it, each by its number, in the order they began: a campaign on land's on land alone, a campaign at
+	/// sea's at sea.
+	/// </summary>
 	public List<int> Battles { get; init; } = new();
+
+	/// <summary>
+	/// Whether it is a campaign at sea (<see cref="CWikiSeaCampaignGrouping"/>): its battles naval battles and air attacks on
+	/// shipping, its <see cref="Engagements"/> theirs, and no land, continent or invasion of its own.
+	/// </summary>
+	public bool AtSea { get; init; }
+
+	/// <summary>
+	/// A campaign on land's battles at sea - naval battles and air attacks on shipping fought beside its land as it was
+	/// amphibious (<see cref="CWikiSeaCampaignGrouping"/>) - each by its number, in the order they began; none for a campaign
+	/// at sea, whose battles are its <see cref="Battles"/>. They are not in its <see cref="Battles"/> nor its
+	/// <see cref="Engagements"/>, which every figure of its on land is made from.
+	/// </summary>
+	public List<int> SeaBattles { get; init; } = new();
+
+	/// <summary>A campaign at sea's convoy raids, each a row of <c>convoy_raid</c>, in the order of the rows: counted in it, never grouping it.</summary>
+	public List<int> Raids { get; init; } = new();
+
+	/// <summary>The sea region a campaign at sea is named after, as the region map mode names it ("Mediterranean Sea"); "" for none.</summary>
+	public string Sea { get; init; } = "";
+
+	/// <summary>Its battles of every kind: those on land, then those at sea.</summary>
+	public IEnumerable<int> AllBattles => SeaBattles.Count == 0 ? Battles : Battles.Concat(SeaBattles);
 }
