@@ -161,27 +161,86 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   rows were of a unit with a leader - now Fehn G., Krause and Reischle; the USA's Baer, Joseph Augustus, then Barker and Hickey,
   each of whose divisions fought all 945 too. Over the whole save, 19,234 camps of 53,966 battles that read "–" now name
   a commander and 4,029 name another first; on the base game's 1942 save, 1,693 and 134 of 4,091.
-- **Its name** is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle over X", "Bombing of X" (`BOMBING_OF`),
-  "Air attack on X", "Air attack on shipping in X" - a sea zone with "the" ("Battle of the Northern Tyrrhenian Sea"),
-  but not one whose name begins "The " or "Cape " ("Battle of The Narrows", "Battle of Cape Finisterre") - and for a
-  land battle, where the record says more:
+- **Its name** (`CWikiBattleTitles`, 7 December 2026) is its kind and place - "Battle of X" (`BATTLE_OF`), "Air battle
+  over X", "Bombing of X" (`BOMBING_OF`), "Air attack on X", "Air attack on shipping in X" - a sea zone with "the"
+  ("Battle of the Northern Tyrrhenian Sea", "Air battle over the Gulf of Venice"), but not one whose name begins "The "
+  or "Cape " ("Battle of The Narrows", "Battle of Cape Finisterre") - and where the record says more, its **form**
+  (`EWikiBattleForm`), the first of these that holds, each a fact of the record, as Wikipedia titles a battle by a
+  descriptive word for what happened (WP:NDESC; MOS:MIL, *Events*: "a descriptive geographic term such as "battle of
+  X" or "siege of Y""), never by an evocative one:
   - **Liberation of X**: the province passed during the battle or two days after to a country with a core there, from
     one without, and has victory points;
-  - **Fall of X**: the attackers won and took it, and it is a capital - today's, the first declared in play, or, where
-    the record kept capitals (`capital_moved`, from 4 December 2026), one as the battle began (`CWikiCapitals.WasCapital`)
-    - or holds 10 victory points or more;
+  - **Fall of X**: the attackers took it, and it is a capital - the first declared in play, or, where the record kept
+    capitals (`capital_moved`, from 4 December 2026), some country's as the battle began or as it ended
+    (`CWikiCapitals.WasCapital`); where the record did not keep them then, one as it ended as far as the record knows, or
+    one of the game's now - or holds 10 victory points or more;
   - **Siege of X**: a city assaulted over 14 days or more in three engagements or more, the first camp attacking in
     three of four - its days as its dates give them, as every page counts a battle's ("1–14 March" is 14). Until
     2026-12-02 they were whole days of hours, rounded down, so a battle a page said lasted 14 or 15 days could miss the
     mark: the vanilla game to 1940's Battle of Addis Ababa, 29 March – 12 April 1936, is now its Siege, and the
     vanilla game to 1942 gains the Siege of Sélestat too; BlackICE's game to 1945 has 37 sieges, not 36;
-  - **Defence of X**: five engagements or more, the defenders winning four in five of those decided.
+  - **Defence of X**: five engagements or more, the defenders winning four in five of those decided;
+  - **Landing at X** (`WIKI_LANDING_AT`): a fleet put a land unit of a country that fought in the battle ashore on
+    enemy ground at its province (`unit_carried`, `landing` 1, the carrier a fleet) from a day before its start to the
+    end of its third day. Of **either camp**: a force landed on ground its enemy holds but has left empty is attacked
+    there, and the game makes it the defender - all four of the base game's 1942 save's landings are so (Salimau,
+    Rethymno, Irakleio, Aparri). A record from before `unit_carried` (3 December 2026) has no landings;
+  - **Capture of X** (`WIKI_CAPTURE_OF`): the attackers took it, and it is a town - victory points, or urban ground;
+  - **Action off X** (`WIKI_ACTION_OFF`, the sea with "the"): a fight at sea of one engagement within a day (its dates
+    one day), no capital ship (`capital = yes` in its unit file) sunk in it, and at most **eight ships** in the fleets on
+    its `battle_unit` rows as it began, both sides together (`CWikiBattleTitles.ActionShipsMost`) - those ships of the
+    fleets' brigades in them at its start (`UnitOfBrigadeAt`), not sunk before. Wikipedia's actions are of a few ships
+    (*Action off Lofoten*, four; *Action off Bastia*), its battles of squadrons and fleets (*Battle of the Barents Sea*,
+    16; *Battle of Cape Spartivento*, some 30), and a capital ship sunk makes a battle of four (*Battle of the Denmark
+    Strait*). Of the one-engagement fights within a day, the base game's 1942 save has 245, 75 of eight ships or fewer
+    with no capital ship sunk - most of its fleets carry three capital ships or more, cruisers counted, so a capital ship
+    present would bar nearly all; BlackICE's 1952 save 888 and 422.
 
   The thresholds are judgements on the game's pace - its engagements last days, not weeks; history's never fired.
-  Battles of one name at one place are numbered through the game: "First Battle of Pinerolo", "Second Battle of
-  Pinerolo". **A name may change after the fact**, as an encyclopedia renames: a battle is "Battle of X" until a second
-  one at X makes it the First, and a Fall or Liberation is judged by today's capitals and cores. Its address does not
-  change. Rivers have no names anywhere in the install, so there is no "Battle of the X river".
+  **No evocative name** - "Rout at", "Disaster of", "Miracle of", "Black ..." - is a title or an "also known as":
+  Wikipedia keeps those as redirects to a descriptive title where sources use them, and the Wiki has no sources
+  (research of 7 December 2026: such rules fired thousands of times, or took one side's view). No "Action at X" for a
+  land skirmish either: it would retitle 11-29% of land battles, 40% of them with no man lost.
+
+  **A battle's form is judged as it stood** (`CWikiBattleTitles.Form`): while it is fought, as the record stands, an
+  engagement still fought ending at the hour and its winner not known; once over (`BattleOverAt`), as it stood that
+  hour, for good. An Action is known only then, as an engagement could still join it in its lull. So a page of a past
+  day (section 9) gives the title as it stood that day - the record cut there makes it so - and a Fall no longer turns on
+  today's capitals (until 7 December 2026 it did, today's capital and today's cores, so a title could change years
+  later). Cores are still the game's now: the record keeps none of the past, so a Liberation can change with a core.
+
+  **Battles of one name at one place are told apart as MOS:MIL tells them**: "Multiple battles at the same place in the
+  same year should be called "First", "Second", and so forth" (*First Battle of Zurich*, *Second Battle of Zurich*);
+  else "the year may be added in parentheses"; "alternatively, the month ... (as in invasion of Tulagi (May 1942))".
+  Among the battles of a place whose forms give the same name, in the order they began:
+  - one alone: its name, "Battle of Pinerolo";
+  - a Battle, a Siege or a Defence (or an air battle, a bombing, an air attack): its year where it is the only one of
+    its year, "Battle of Makale (1939)"; several in a year numbered within it, "First Battle of Makale (1940)" - the year
+    left out where every one of the name is of one year, "First Battle of Dolo"; a year of more than nine
+    (`CWikiBattleTitles.MostNumbered`) told by month and numbered within that, "Third Bombing of Valladolid (December
+    1938)"; a month of more than nine by day;
+  - a Fall, a Liberation, a Landing, a Capture or an Action, which no encyclopedia numbers: its year where it is the
+    only one of its year, else its month, else its day - "Fall of Amsterdam (March 1940)", "Fall of Amsterdam (8 October
+    1944)" - and only several on one day numbered. Until 7 December 2026 these were numbered too: the base game's 1942
+    save's "First Fall of Amsterdam".
+
+  Every part is a key: `WIKI_TITLE_YEAR` "$NAME$ ($YEAR$)", `WIKI_TITLE_MONTH` "$NAME$ ($MONTH$ $YEAR$)",
+  `WIKI_TITLE_DATE` "$NAME$ ($DATE$)", `WIKI_NUMBERED_BATTLE` "$ORDINAL$ $NAME$", and the title's first letter raised
+  once the whole is made, so "Second air battle over X" and a translation's "Air battle over X, the Second" alike - until
+  7 December 2026 a numbered air battle read "126th air battle over Gulf of Venice", lower case, and without "the".
+  Until then battles were numbered through the game: BlackICE's 1952 save had 16,844 titles of the tenth or later, the
+  highest the 126th; now none past the Ninth.
+
+  **A name may change after the fact**, as an encyclopedia renames: a battle is "Battle of X" until a second one at X
+  gives it its year, the First of its year once another of its year comes, and a "Battle of X" while fought may end a
+  Capture. **Every title a battle had is a former name of it** (`CWikiRecord.BattleFormerNames`): its titles worked out
+  at each hour one of its place's battles began or changed form, but one another battle of the place has now - a
+  redirect reaches it with "(Redirected from Battle of Kharkov)", and search finds it (section 3). Its address does not
+  change, nor the notes kept under it. Worked out once a reading of the record, each battle's forms judged at the hours
+  the record could change them - an engagement's start and end, its ground changing hands, a landing, its fourteenth
+  day, the hour it became over: BlackICE's 1952 save's 53,966 battles in 0.58-1.1 s, where without forms and former names
+  0.35-0.48 s (Debug builds, `wiki ... titles`). Rivers have no names anywhere in the install, so there is no "Battle of
+  the X river".
 - **A war's campaigns** (since 7 December 2026, `CWikiCampaignGrouping`, `CWikiCampaignName`): as an encyclopedia's
   campaign is, "a series of battles forming a distinct part of a larger conflict, within one delimited area", usually
   months and at most about a year. A war's land battles are taken in the order they began - by their first engagement's
@@ -367,16 +426,20 @@ The address box takes an address, or words to search for: a page whose name hold
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
 ("Order of battle of Germany"), battles, commanders, the commanders' traits by the game's names and their index,
 politicians (those the record saw take a post, and those in office), the events that have a page by their titles, provinces, units - not one that never held a brigade, ship or air group (`CWikiRecord.HeldAny`), below - ships, encirclements, the years, the list articles, the categories that
-hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's before a later one at its
-place made it the First of its name ("Battle of Sotkamo", now the "First Battle of Sotkamo") - each leading to the page
-through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
+hold a page, and **former names** - a unit's before it was renamed (`unit_renamed`), a battle's every earlier title
+(section 2: "Battle of Sotkamo", now the "First Battle of Sotkamo"; "Battle of Shanghai", now the "Capture of
+Shanghai") - each leading to the page through a redirect; each result with its kind beside it. Best first: a name that is the text typed, spaces aside, before
 all others ("berlin" finds the province before Chamberlin); then by kind - a war, a campaign, a mod's page, a year or a
 list or the traits' index, a country or an order of battle, a battle or a trait, a commander, a politician, an encirclement or an event, a province or a category, a unit, a ship or a
 former name; a name that begins with the first word before one that only holds it; the shorter first.
 
 **A name several pages have exactly** - three provinces named Berlin, a division's name in two countries - leads first
 to a disambiguation page, the first of the results, named as they are: the window's Enter, which opens a page named the
-text exactly, opens it. A former name that is the only page of its name leads to its redirect the same way.
+text exactly, opens it. A former name that is the only page of its name leads to its redirect the same way. **So does a
+battles' bare name** (7 December 2026): the name of the battles of a place told apart by year, month or number
+(section 2), "Battle of Makale", leads to a disambiguation page titled by it that lists them in the order they began -
+"Battle of Makale (1936)", "Battle of Makale (1939)", "First Battle of Makale (1940)" ... - as Wikipedia makes the bare
+name of battles told apart by year a disambiguation page (`CWiki`'s bare names, made with the search's index).
 
 **The results page**, `wiki://search/<text>`, lists up to 200 of them, a section of each kind ("Battles (6)") in that
 order, each a narrow table of the names and what tells them apart - a battle's or an encirclement's year (a link to the
@@ -498,7 +561,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   page's line and a category's members always agree. Eighteen kinds, each only where the record answers it:
   - battles: of a war (`battles-war-5`, "Battles of the …" - its first engagement's war), begun in a year
     (`battles-1940`, a year of the record's alone: `battles-9999` no page), by the kind of fight their name tells (`sieges`, `falls` "Falls of cities", `defences`,
-    `liberations` - section 2), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
+    `liberations`, and from 7 December 2026 `landings`, `captures` "Captures of towns", `actions` "Naval actions" - by the
+    title's form, section 2, `CWikiCategories.FormKey`; until then by comparing the name), won by a side a country fought on (`victories-ITA`, "Italian victories" - every country
     of the winning camp);
   - campaigns of a war (`campaigns-war-5`); wars begun in a year (`wars-1939`, a war under way as the record began in
     none) and wars a country led a side of (`wars-GER`, "Wars led by Germany" - the first country of each side, as the
