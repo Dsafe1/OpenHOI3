@@ -135,6 +135,19 @@ public static class CWikiBattlePage
 			}
 			return said;
 		}
+		// What a camp's losses tell, for the band over them: whether they give its men, and whether it lost ships, ship
+		// strength or air strength - or gives them alone, with no men.
+		(bool Men, bool Materiel) Tells(IEnumerable<int> engagements, int camp)
+		{
+			var set = new HashSet<int>(engagements);
+			var rows = lossRows.Where(x => x.Camp == camp && set.Contains(x.Engagement)).ToList();
+			bool army = land || rows.Any(x => !IsAir(x.Unit) && !IsFleet(x.Unit));
+			bool sunkAny = set.Any(n => sunk.Where(CWikiRecord.C(sunk, "battle"), n).Any(row => campOf.GetValueOrDefault(r.Text(sunk[row, CWikiRecord.C(sunk, "owner")])) == camp));
+			bool other = naval || rows.Any(x => IsFleet(x.Unit)) || rows.Any(x => IsAir(x.Unit)) || first.Kind == ECombatKind.Air;
+			// As the box shows them: air strength and a fleet's damage in whole points.
+			bool hurt = rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000 > 0 || rows.Where(x => IsFleet(x.Unit)).Sum(x => x.Raw) / 1000 > 0;
+			return (army, sunkAny || hurt || (!army && other));
+		}
 		// A camp's losses as one figure, in the battle's own terms: men on land and under ground attack, ships sunk at sea and
 		// in attacks on shipping, air strength in the air.
 		long Measure(IEnumerable<int> engagements, int camp)
@@ -219,7 +232,9 @@ public static class CWikiBattlePage
 			// Men as the first engagement began; below, where it was larger, the most at the start of any day of fighting.
 			page.Infobox.Add(new CWikiInfoRow { Left = Strength(w, strength1, most1), Right = Strength(w, strength2, most2) });
 		}
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
+		// Headed by what it tells: a land battle's men alone "Casualties", a naval battle's ships alone "Losses".
+		(bool Men, bool Materiel) tells1 = Tells(list, 1), tells2 = Tells(list, 2);
+		page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, tells1.Men || tells2.Men, tells1.Materiel || tells2.Materiel), Band = true });
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
 			: new CWikiInfoRow { Left = Losses(list, 1), Right = Losses(list, 2) });
 		// The campaign's battles about this one, as an encyclopedia's campaign box: this one bold, the list behind a link.

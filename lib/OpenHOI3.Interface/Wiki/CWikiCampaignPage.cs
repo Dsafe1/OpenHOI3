@@ -58,13 +58,20 @@ public static class CWikiCampaignPage
 				fought[open.Owner] = fought.GetValueOrDefault(open.Owner) + open.Lost;
 			}
 		}
-		foreach (string tag in c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Where(t => t.Length > 0))
+		// And the divisions it lost at sea, gone down with the fleets carrying them in its battles - at sea, or a landing's
+		// assault from the sea on its land.
+		var drowned = CWikiCampaignResult.LostAtSea(r, c.AllBattles).GroupBy(l => l.Owner).ToDictionary(g => g.Key, g => (long)g.Count());
+		foreach (string tag in c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Concat(drowned.Keys)
+			.Where(t => t.Length > 0))
 		{
 			fought.TryAdd(tag, 0);
 		}
 		List<string> Side(int side, string lead) => fought.Keys.Where(t => sides.GetValueOrDefault(t) == side)
 			.OrderBy(t => t != lead).ThenByDescending(t => fought[t]).ThenBy(t => t).ToList();
 		List<string> side1 = Side(1, lead1), side2 = Side(2, lead2);
+		// Its result, and its sides named as the result names its winner.
+		CWikiCampaignResult.COutcome judged = CWikiCampaignResult.Judge(r, c);
+		var named = new CWikiCampaignSides(r, side1, lead1, side2, lead2, judged.Hour);
 		// Its commanders as a battle's infobox ranks them, over all its engagements (CWikiBattleCommanders), each side's three
 		// of its countries.
 		List<int> ranked = CWikiBattleCommanders.Ranked(r, c.Engagements.Select(e => e.Number), 0);
@@ -91,7 +98,7 @@ public static class CWikiCampaignPage
 		};
 		// Its maps: under its course, and in its infobox one drawn at the month's turn of its most men of both sides together -
 		// else at its start's, else as it opened - in the mixed mode, plainly captioned by its date.
-		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, out CWikiMapMoment? boxed);
+		CWikiMapScene? scene = CWikiCampaignMap.Scene(r, c, named, out CWikiMapMoment? boxed);
 		if (scene is not null && boxed is not null)
 		{
 			page.InfoboxMap = CWikiCampaignMap.Infobox(w, scene, boxed);
@@ -100,7 +107,7 @@ public static class CWikiCampaignPage
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Location(r, c) });
 		// Its result, as a battle's after where it was fought: none where the record cannot tell.
-		if (CWikiCampaignResult.Text(r, c, CWikiCampaignResult.Judge(r, c), side1, lead1, side2, lead2) is { } outcome)
+		if (CWikiCampaignResult.Text(r, c, judged, named) is { } outcome)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = outcome });
 		}
@@ -124,12 +131,26 @@ public static class CWikiCampaignPage
 			page.Infobox.Add(new CWikiInfoRow { Left = Strength(0), Right = Strength(1) });
 		}
 		long lost1 = CWikiRecord.Men(side1.Sum(t => fought[t])), lost2 = CWikiRecord.Men(side2.Sum(t => fought[t]));
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
-		// And the warships each side lost in its battles at sea, where any were sunk, as an encyclopedia's Guadalcanal counts
-		// its ships beside its men.
+		// And the divisions each side lost at sea and the warships it lost in its battles at sea, where any were, as an
+		// encyclopedia's Guadalcanal counts its ships beside its men; headed by what it tells - men alone, "Casualties".
 		(int ships1, int ships2) = CWikiCampaignResult.ShipsLost(r, c.War, c.SeaBattles);
-		string ShipsLine(int ships) => ships1 + ships2 > 0 ? "\n" + w.Counted(ships, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) : "";
-		page.Infobox.Add(new CWikiInfoRow { Left = Plain(CWikiWarPage.MenText(w, lost1) + ShipsLine(ships1)), Right = Plain(CWikiWarPage.MenText(w, lost2) + ShipsLine(ships2)) });
+		long drowned1 = side1.Sum(t => drowned.GetValueOrDefault(t)), drowned2 = side2.Sum(t => drowned.GetValueOrDefault(t));
+		List<CWikiRun> LossLines(long men, long divisions, int ships)
+		{
+			var runs = Plain(CWikiWarPage.MenText(w, men));
+			if (drowned1 + drowned2 > 0)
+			{
+				runs.Add(CWikiRun.Plain("\n"));
+				runs.Add(CWikiSeaCampaignPage.DivisionsLine(r, divisions));
+			}
+			if (ships1 + ships2 > 0)
+			{
+				runs.Add(CWikiRun.Plain("\n" + w.Counted(ships, "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true)));
+			}
+			return runs;
+		}
+		page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, men: true, materiel: ships1 + ships2 > 0), Band = true });
+		page.Infobox.Add(new CWikiInfoRow { Left = LossLines(lost1, drowned1, ships1), Right = LossLines(lost2, drowned2, ships2) });
 
 		// The lead: between whom, of which war, how many battles, who opened it and how it closed.
 		int opening = c.Battles[0];
@@ -210,8 +231,8 @@ public static class CWikiCampaignPage
 		int won1 = c.Battles.Count(b => SideWon(b) == 1), won2 = c.Battles.Count(b => SideWon(b) == 2);
 		if (won1 + won2 > 0)
 		{
-			course.Add(w.Runs("WIKI_CAMPAIGN_WON", "$A$ won $N$ and $B$ $M$.", ("A", CWikiWarPage.SideName(r, side1, lead1, capital: true)),
-				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", CWikiWarPage.SideName(r, side2, lead2)),
+			course.Add(w.Runs("WIKI_CAMPAIGN_WON", "$A$ won $N$ and $B$ $M$.", ("A", named.Name(1, capital: true)),
+				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", named.Name(2)),
 				("M", Plain(w.CountNone(won2)))));
 		}
 		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
@@ -245,14 +266,18 @@ public static class CWikiCampaignPage
 		CWikiPocketPage.AddPockets(r, page, c.War, from, to + CWikiPocketPage.AfterHours, new HashSet<string>(side1.Concat(side2)), campaignEnd: to,
 			where: (pocket, province) => CWikiPocketPage.InArea(r, area, pocket, province),
 			hint: w.Text("WIKI_NOTE_CAMPAIGN_POCKETS", "The pockets of the campaign's countries formed while it was fought or in the month after it, with a province in the provinces of its battles or beside them."));
-		if (lost1 + lost2 > 0)
+		if (lost1 + lost2 + drowned1 + drowned2 > 0)
 		{
 			var losses = new CWikiSection(w.Text("WIKI_SECTION_CASUALTIES", "Casualties"));
 			losses.Blocks.Add(new CWikiBlock
 			{
-				Table = CWikiWarPage.SideTable(r, new[] { (side1, lead1), (side2, lead2) }, new[] { w.Text("WIKI_COL_MEN_LOST", "Men lost") }, t => new[] { fought[t] },
-					shown: (_, exact) => CWikiRecord.Men(exact)),
-				Hint = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule."),
+				Table = CWikiWarPage.SideTable(r, new[] { (side1, lead1), (side2, lead2) },
+					new[] { w.Text("WIKI_COL_MEN_LOST", "Men lost"), w.Text("WIKI_COL_DIVISIONS_LOST_AT_SEA", "Divisions lost at sea") },
+					(t, _) => new[] { fought[t], drowned.GetValueOrDefault(t) }, new[] { named.Label(1), named.Label(2) },
+					shown: (column, exact) => column == 0 ? CWikiRecord.Men(exact) : exact),
+				Hint = drowned1 + drowned2 > 0
+					? w.Text("WIKI_NOTE_MEN_AT_SEA", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule. Divisions lost at sea: those gone down with the ships carrying them in its battles; the game keeps no men aboard a ship, so their men are not counted.")
+					: w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule."),
 			});
 			page.Sections.Add(losses);
 		}
@@ -261,8 +286,8 @@ public static class CWikiCampaignPage
 		if (fielded.Count > 1 && fielded.Values.Any(v => v.Sum() > 0))
 		{
 			var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_MEN", "Men") };
-			chart.Lines.Add((CWikiWarPage.SideLabel(r, side1, lead1), 0));
-			chart.Lines.Add((CWikiWarPage.SideLabel(r, side2, lead2), 1));
+			chart.Lines.Add((named.Label(1), 0));
+			chart.Lines.Add((named.Label(2), 1));
 			foreach ((long hour, long[] values) in fielded)
 			{
 				chart.Points.Add(((int)(hour / OpenHOI3.Sim.CGameState.HoursPerDay), values));

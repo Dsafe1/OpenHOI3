@@ -29,9 +29,6 @@ public static class CWikiCampaignMap
 	/// <summary>A month's turn further than this from a moment counts no men for it: a month and a day.</summary>
 	private const long TurnReach = 32 * Sim.CGameState.HoursPerDay;
 
-	/// <summary>The scene of a campaign, or null where the Wiki has no map or none of its battles was fought on land.</summary>
-	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c) => Scene(r, c, out _);
-
 	/// <summary>
 	/// A campaign's infobox map: one moment over its scene's base alone, in the mixed mode, captioned plainly by the date it
 	/// shows - "The campaign map as of 1 Feb 1945." - its men written over it as the moment writes them.
@@ -52,13 +49,14 @@ public static class CWikiCampaignMap
 	}
 
 	/// <summary>
-	/// The scene of a campaign, as <see cref="Scene(CWikiRecord, CWikiCampaign)"/>, and the moment for its infobox: drawn at
+	/// The scene of a campaign - null where the Wiki has no map or none of its battles was fought on land - its sides named
+	/// and led as its page names them, and the moment for its infobox: drawn at
 	/// the very hour of the turn of its most men of both sides together about its battles, else its strength at the
 	/// start's turn, so that the map and its caption are of one day. Where that turn is its opening's
 	/// or its end's, whose moments are drawn at the campaign's own first or last hour, the infobox's moment is one of its
 	/// own, not among the scene's; its opening where no turn counted any.
 	/// </summary>
-	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, out CWikiMapMoment? infobox)
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, CWikiCampaignSides sides, out CWikiMapMoment? infobox)
 	{
 		infobox = null;
 		if (r.Map is not { } map)
@@ -83,13 +81,7 @@ public static class CWikiCampaignMap
 			return null;
 		}
 		CWikiWords w = r.Words;
-		// The campaign's first named the war's attackers' side, by their sides as it opened, as its page names them.
-		long opened = c.Engagements[0].Start;
-		string lead1 = c.First, lead2 = c.Second;
-		if (r.SideAt(c.War, lead1, opened) == 2 || r.SideAt(c.War, lead2, opened) == 1)
-		{
-			(lead1, lead2) = (lead2, lead1);
-		}
+		string lead1 = sides.Lead1, lead2 = sides.Lead2;
 		// Each holder on the side it was on at the hour, while in the war - from a month before it joined, as a month's row counts it.
 		var spans = r.WarSpans(c.War);
 		int SideAt(string holder, long hour) => holder.Length > 0 && spans.TryGetValue(holder, out var member) && CWikiRecord.InWarAt(member.Spans, hour)
@@ -144,7 +136,7 @@ public static class CWikiCampaignMap
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { to, from });
 		var scene = new CWikiMapScene { View = view, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
 		List<int> inView = CWikiMapMen.InView(map, view);
-		string sideName1 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1))), sideName2 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)));
+		string sideName1 = sides.Label(1), sideName2 = sides.Label(2);
 		CWikiMapMoment Make(string stage, long hour, long? turn)
 		{
 			string date = w.ShortDate(hour);

@@ -31,19 +31,22 @@ public static class CWikiSeaCampaignPage
 		bool going = !c.Battles.All(r.BattleOver);
 
 		// Each country's losses: warships sunk in its battles, convoy ships lost to the raids counted in it, air strength
-		// lost in its battles - strength in thousandths, summed exact.
+		// lost in its battles - strength in thousandths, summed exact - and divisions lost at sea with the fleets carrying them.
 		var lost = Losses(r, c);
 		// Its belligerents are the countries of its battles' camps; a country that only lost convoy ships to its raids is
 		// among the losses, not among those who fought it.
 		var fought = c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Where(t => t.Length > 0).ToHashSet();
 		foreach (string tag in fought)
 		{
-			lost.TryAdd(tag, new long[3]);
+			lost.TryAdd(tag, new long[Columns]);
 		}
 		List<string> Side(int side, string lead, bool all) => lost.Keys.Where(t => sides.GetValueOrDefault(t) == side && (all || fought.Contains(t)))
 			.OrderBy(t => t != lead).ThenByDescending(t => lost[t][0]).ThenBy(t => t, System.StringComparer.Ordinal).ToList();
 		List<string> side1 = Side(1, lead1, false), side2 = Side(2, lead2, false);
 		List<string> lost1 = Side(1, lead1, true), lost2 = Side(2, lead2, true);
+		// Its result, and its sides named as the result names its winner.
+		CWikiCampaignResult.COutcome outcome = CWikiCampaignResult.Judge(r, c);
+		var named = new CWikiCampaignSides(r, side1, lead1, side2, lead2, outcome.Hour);
 		List<int> ranked = CWikiBattleCommanders.Ranked(r, c.Engagements.Select(e => e.Number), 0);
 		List<int> Leaders(List<string> side) => ranked.Where(l => side.Contains(CWikiAsOf.LeaderCountry(r, l))).Take(3).ToList();
 
@@ -53,13 +56,12 @@ public static class CWikiSeaCampaignPage
 			From = Join(Plain(w.Text("WIKI_PART_OF", "Part of the ")), War(r, c.War)),
 			InfoboxTitle = c.Display,
 			MapProvince = c.Engagements[0].Province,
-			InfoboxMap = CWikiSeaCampaignMap.Scene(r, c),
+			InfoboxMap = CWikiSeaCampaignMap.Scene(r, c, named),
 		};
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Location(r, c) });
-		CWikiCampaignResult.COutcome outcome = CWikiCampaignResult.Judge(r, c);
-		if (CWikiCampaignResult.Text(r, c, outcome, side1, lead1, side2, lead2) is { } result)
+		if (CWikiCampaignResult.Text(r, c, outcome, named) is { } result)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = result });
 		}
@@ -74,9 +76,9 @@ public static class CWikiSeaCampaignPage
 		List<CWikiRun> LeaderLines(List<int> l) => l.Count == 0 ? Plain("–") : l.Select((x, i) => i == 0 ? Leader(r, x) : Join(Plain("\n"), Leader(r, x))).SelectMany(x => x).ToList();
 		page.Infobox.Add(new CWikiInfoRow { Left = LeaderLines(Leaders(side1)), Right = LeaderLines(Leaders(side2)) });
 		// No strength row: a long campaign at sea has none to give, as an encyclopedia's leaves it empty.
-		long[] Total(List<string> side) => new[] { side.Sum(t => lost[t][0]), side.Sum(t => lost[t][1]), side.Sum(t => lost[t][2]) };
+		long[] Total(List<string> side) => Enumerable.Range(0, Columns).Select(i => side.Sum(t => lost[t][i])).ToArray();
 		long[] total1 = Total(lost1), total2 = Total(lost2);
-		bool convoys = total1[1] + total2[1] > 0, air = total1[2] + total2[2] > 0;
+		bool convoys = total1[1] + total2[1] > 0, air = total1[2] + total2[2] > 0, drowned = total1[3] + total2[3] > 0;
 		List<CWikiRun> LossLines(long[] t)
 		{
 			var lines = new List<string> { w.Counted(t[0], "WIKI_N_WARSHIPS_SUNK", "warship sunk", "warships sunk", none: true) };
@@ -88,9 +90,16 @@ public static class CWikiSeaCampaignPage
 			{
 				lines.Add(w.Text("WIKI_N_AIR_STRENGTH", "$N$ air strength", ("N", CWikiWords.Figure(t[2] / 1000))));
 			}
-			return Plain(string.Join("\n", lines));
+			List<CWikiRun> runs = Plain(string.Join("\n", lines));
+			if (drowned)
+			{
+				runs.Add(CWikiRun.Plain("\n"));
+				runs.Add(DivisionsLine(r, t[3]));
+			}
+			return runs;
 		}
-		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
+		// Headed by what it tells: its warships sunk always, men only as divisions lost at sea - "Losses" without them.
+		page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, men: drowned, materiel: true), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = LossLines(total1), Right = LossLines(total2) });
 
 		// The lead: between whom, where, of which war, its battles and raids, and how it ended.
@@ -119,7 +128,7 @@ public static class CWikiSeaCampaignPage
 		if (!going)
 		{
 			page.Lead.Add(CWikiRun.Plain(" "));
-			page.Lead.AddRange(Ended(r, c, outcome, side1, lead1, side2, lead2));
+			page.Lead.AddRange(Ended(r, outcome, named));
 		}
 
 		// Its course: where it opened, its costliest battle, each side's battles won.
@@ -140,8 +149,8 @@ public static class CWikiSeaCampaignPage
 		int won1 = c.Battles.Count(b => SideWon(b) == 1), won2 = c.Battles.Count(b => SideWon(b) == 2);
 		if (won1 + won2 > 0)
 		{
-			course.Add(w.Runs("WIKI_CAMPAIGN_WON", "$A$ won $N$ and $B$ $M$.", ("A", CWikiWarPage.SideName(r, side1, lead1, capital: true)),
-				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", CWikiWarPage.SideName(r, side2, lead2)),
+			course.Add(w.Runs("WIKI_CAMPAIGN_WON", "$A$ won $N$ and $B$ $M$.", ("A", named.Name(1, capital: true)),
+				("N", Plain(w.Text("WIKI_N_OF_ITS_BATTLES", "$N$ of its battles", ("N", w.CountNone(won1))))), ("B", named.Name(2)),
 				("M", Plain(w.CountNone(won2)))));
 		}
 		var told = new CWikiSection(w.Text("WIKI_SECTION_COURSE_CAMPAIGN", "Course"));
@@ -160,9 +169,12 @@ public static class CWikiSeaCampaignPage
 			losses.Blocks.Add(new CWikiBlock
 			{
 				Table = CWikiWarPage.SideTable(r, new[] { (lost1, lead1), (lost2, lead2) },
-					new[] { w.Text("WIKI_COL_WARSHIPS_SUNK", "Warships sunk"), w.Text("WIKI_COL_CONVOY_SHIPS_LOST", "Convoy ships lost"), w.Text("WIKI_COL_AIR_STRENGTH_LOST", "Air strength lost") },
-					t => lost[t], shown: (column, exact) => column == 2 ? exact / 1000 : exact),
-				Hint = w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it."),
+					new[] { w.Text("WIKI_COL_WARSHIPS_SUNK", "Warships sunk"), w.Text("WIKI_COL_CONVOY_SHIPS_LOST", "Convoy ships lost"), w.Text("WIKI_COL_AIR_STRENGTH_LOST", "Air strength lost"),
+						w.Text("WIKI_COL_DIVISIONS_LOST_AT_SEA", "Divisions lost at sea") },
+					(t, _) => lost[t], new[] { named.Label(1), named.Label(2) }, shown: (column, exact) => column == 2 ? exact / 1000 : exact),
+				Hint = drowned
+					? w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES_DIVISIONS", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it; divisions gone down with the ships carrying them in its battles. The game keeps no men aboard a ship, so their men are not counted.")
+					: w.Text("WIKI_NOTE_SEA_CAMPAIGN_LOSSES", "Warships sunk and air strength lost in its battles; convoy ships - escorts and transports - lost to the convoy raids counted in it, each raid in the campaign of the nearest of its battles fought in the two months before it."),
 			});
 			page.Sections.Add(losses);
 		}
@@ -171,20 +183,33 @@ public static class CWikiSeaCampaignPage
 		return page;
 	}
 
+	/// <summary>The divisions a side lost at sea, as an infobox's line: "two divisions lost at sea", a link to their list where any were.</summary>
+	public static CWikiRun DivisionsLine(CWikiRecord r, long divisions)
+	{
+		string text = r.Words.Counted(divisions, "WIKI_N_DIVISIONS_LOST_AT_SEA", "division lost at sea", "divisions lost at sea", none: true);
+		return divisions > 0 ? new CWikiRun(text, new CWikiAddress(EWikiKind.List, "divisions-lost-at-sea")) : CWikiRun.Plain(text);
+	}
+
+	/// <summary>Its losses' columns, each country's: warships sunk, convoy ships lost, air strength lost in thousandths, divisions lost at sea.</summary>
+	private const int Columns = 4;
+
 	/// <summary>
-	/// The lead's last sentence: how a campaign at sea ended, by the warships sunk - "It ended in a German victory, Germany's
-	/// side having sunk 12 warships for 4 of its own." - or inconclusively.
+	/// The lead's last sentence: how a campaign at sea ended, by the warships sunk - "It ended in a German victory, the Axis'
+	/// side having sunk 12 warships for 4 of its own." - or inconclusively; its sides named as the page names them.
 	/// </summary>
-	private static List<CWikiRun> Ended(CWikiRecord r, CWikiCampaign c, CWikiCampaignResult.COutcome o, List<string> side1, string lead1, List<string> side2, string lead2)
+	private static List<CWikiRun> Ended(CWikiRecord r, CWikiCampaignResult.COutcome o, CWikiCampaignSides sides)
 	{
 		CWikiWords w = r.Words;
 		if (o.Kind == EWikiCampaignResult.Sunk)
 		{
-			(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, side1, side2, o.Hour);
-			string victory = CWikiCampaignResult.Victory(w, o.Winner == 1 ? one : other);
+			(CWikiCamp one, CWikiCamp other) = CWikiCampName.Pair(r, sides.Side1, sides.Side2, o.Hour);
+			// In mid-sentence, as a battle's lead words its victory: "a victory for the Axis", never "a Victory for the Axis".
+			CWikiCamp winner = o.Winner == 1 ? one : other;
+			string victory = winner.NounOnly ? w.Text("WIKI_VICTORY_MID_NOUN", "victory for $NOUN$", ("NOUN", winner.Noun))
+				: w.Text("WIKI_VICTORY_MID", "$ADJ$ victory", ("ADJ", winner.Adjective));
 			bool first = o.Winner == 1;
 			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_WON", "It ended in $A$ $VICTORY$, $SIDE$ having sunk $X$ for $Y$ of its own.",
-				("A", Plain(w.A(victory))), ("VICTORY", Plain(victory)), ("SIDE", CWikiWarPage.SideName(r, first ? side1 : side2, first ? lead1 : lead2)),
+				("A", Plain(w.A(victory))), ("VICTORY", Plain(victory)), ("SIDE", sides.Name(first ? 1 : 2)),
 				("X", Plain(w.Counted(first ? o.Gained1 : o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships"))), ("Y", Plain(w.CountNone(first ? o.Gained2 : o.Gained1))));
 		}
 		if (o.Fought == 0)
@@ -192,18 +217,23 @@ public static class CWikiSeaCampaignPage
 			return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_NONE", "It ended inconclusively, with no warship sunk.");
 		}
 		return w.Runs("WIKI_SEA_CAMPAIGN_ENDED_DRAWN", "It ended inconclusively, $A$ having lost $X$ and $B$ $Y$.",
-			("A", CWikiWarPage.SideName(r, side1, lead1)), ("X", Plain(w.Counted(o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships", none: true))),
-			("B", CWikiWarPage.SideName(r, side2, lead2)), ("Y", Plain(w.CountNone(o.Gained1))));
+			("A", sides.Name(1)), ("X", Plain(w.Counted(o.Gained2, "WIKI_N_WARSHIPS", "warship", "warships", none: true))),
+			("B", sides.Name(2)), ("Y", Plain(w.CountNone(o.Gained1))));
 	}
 
 	/// <summary>
 	/// Each country's losses in a campaign at sea, by its tag: warships sunk in its battles, convoy ships lost to its raids,
-	/// air strength lost in its battles in thousandths.
+	/// air strength lost in its battles in thousandths, and divisions lost at sea in its battles
+	/// (<see cref="CWikiCampaignResult.LostAtSea"/>).
 	/// </summary>
 	private static Dictionary<string, long[]> Losses(CWikiRecord r, CWikiCampaign c)
 	{
 		var lost = new Dictionary<string, long[]>();
-		long[] Of(string tag) => lost.TryGetValue(tag, out var l) ? l : lost[tag] = new long[3];
+		long[] Of(string tag) => lost.TryGetValue(tag, out var l) ? l : lost[tag] = new long[Columns];
+		foreach (CWikiLoss division in CWikiCampaignResult.LostAtSea(r, c.Battles))
+		{
+			Of(division.Owner)[3]++;
+		}
 		CPlaythroughTable sunk = r.T("ship_sunk"), units = r.T("battle_unit"), raids = r.T("convoy_raid");
 		foreach (CWikiRecord.CEngagement e in c.Engagements)
 		{

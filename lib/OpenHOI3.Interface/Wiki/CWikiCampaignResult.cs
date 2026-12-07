@@ -143,6 +143,33 @@ public static class CWikiCampaignResult
 	}
 
 	/// <summary>
+	/// The divisions lost at sea in some battles: each a division gone down with the fleet carrying it
+	/// (<see cref="CWikiSeaAirLists.AtSea"/>) whose engagement - its own, else the one its carrier lost its last ship in - is
+	/// one of theirs. Exact: a division the record ties to no engagement is counted in no campaign, never placed by its zone
+	/// and hour.
+	/// </summary>
+	public static List<CWikiLoss> LostAtSea(CWikiRecord r, IEnumerable<int> battles)
+	{
+		var engagements = new HashSet<int>(battles.SelectMany(r.EngagementsOf));
+		return engagements.Count == 0 ? new() : CWikiSeaAirLists.AtSea(r).Where(l => l.Engagement != 0 && engagements.Contains(l.Engagement)).ToList();
+	}
+
+	/// <summary>Divisions lost at sea (<see cref="LostAtSea"/>) by the side of a war their country was on as their engagement began.</summary>
+	public static (int Side1, int Side2) DivisionsLost(CWikiRecord r, int war, IEnumerable<CWikiLoss> lost)
+	{
+		int lost1 = 0, lost2 = 0;
+		foreach (CWikiLoss loss in lost)
+		{
+			switch (r.SideAt(war, loss.Owner, r.Eng(loss.Engagement).Start))
+			{
+				case 1: lost1++; break;
+				case 2: lost2++; break;
+			}
+		}
+		return (lost1, lost2);
+	}
+
+	/// <summary>
 	/// The convoy ships - escorts and transports - each side of a war lost to some convoy raids, rows of <c>convoy_raid</c>,
 	/// each credited to the side the convoy's country was on at the raid's hour.
 	/// </summary>
@@ -164,11 +191,12 @@ public static class CWikiCampaignResult
 	}
 
 	/// <summary>
-	/// The infobox's Result, its sides the war's sides 1 and 2 as the page lists them, each with its leader in the campaign;
+	/// The infobox's Result, its sides the war's sides 1 and 2 as the page lists and names them (<see cref="CWikiCampaignSides"/>);
 	/// null where the record cannot tell. A result judged by the ground has its figures behind a "[?]".
 	/// </summary>
-	public static List<CWikiRun>? Text(CWikiRecord r, CWikiCampaign c, COutcome o, List<string> side1, string lead1, List<string> side2, string lead2)
+	public static List<CWikiRun>? Text(CWikiRecord r, CWikiCampaign c, COutcome o, CWikiCampaignSides sides)
 	{
+		List<string> side1 = sides.Side1, side2 = sides.Side2;
 		CWikiWords w = r.Words;
 		switch (o.Kind)
 		{
@@ -192,17 +220,13 @@ public static class CWikiCampaignResult
 		}
 		if (c.AtSea)
 		{
-			string SideAtSea(List<string> side, string lead) => side.Count <= 1
-				? CWikiWarPage.NameText(r, lead) : w.Text("WIKI_COUNTRYS_SIDE", "$C$'s side", ("C", CWikiWarPage.NameText(r, lead)));
 			runs.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CAMPAIGN_RESULT_SEA",
 				"Judged by the warships sunk in its battles: of the $N$ sunk, $A$ sank $X$ and $B$ $Y$. A side wins where it sank more than the other by a quarter of them, and by two at least; else the campaign is inconclusive. Convoy ships lost to raids are not counted.",
-				("N", w.CountNone(o.Fought)), ("A", SideAtSea(side1, lead1)), ("X", w.CountNone(o.Gained1)), ("B", SideAtSea(side2, lead2)), ("Y", w.CountNone(o.Gained2)))));
+				("N", w.CountNone(o.Fought)), ("A", sides.Text(1)), ("X", w.CountNone(o.Gained1)), ("B", sides.Text(2)), ("Y", w.CountNone(o.Gained2)))));
 			return runs;
 		}
 		if (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive)
 		{
-			string Side(List<string> side, string lead) => side.Count <= 1
-				? CWikiWarPage.NameText(r, lead) : w.Text("WIKI_COUNTRYS_SIDE", "$C$'s side", ("C", CWikiWarPage.NameText(r, lead)));
 			// Read two days after its last battle ended, else - earlier - at the war's last hour, else now.
 			string until = o.Hour >= c.Engagements.Max(e => e.End) + AfterHours
 				? w.Text("WIKI_CAMPAIGN_RESULT_UNTIL", "two days after its last battle ended")
@@ -211,7 +235,7 @@ public static class CWikiCampaignResult
 					: w.Text("WIKI_CAMPAIGN_RESULT_UNTIL_NOW", "now");
 			runs.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CAMPAIGN_RESULT",
 				"Judged by the ground: of the $N$ provinces its battles were fought in, $A$ took $X$ and $B$ $Y$ between its opening and $UNTIL$. A side wins where it took more than the other by a quarter of them, and by two at least; else the campaign is inconclusive.",
-				("N", w.Count(o.Fought)), ("A", Side(side1, lead1)), ("X", w.CountNone(o.Gained1)), ("B", Side(side2, lead2)), ("Y", w.CountNone(o.Gained2)),
+				("N", w.Count(o.Fought)), ("A", sides.Text(1)), ("X", w.CountNone(o.Gained1)), ("B", sides.Text(2)), ("Y", w.CountNone(o.Gained2)),
 				("UNTIL", until))));
 		}
 		return runs;

@@ -220,7 +220,8 @@ public static class CWikiWarPage
 		}
 		if (total1.Men + total1.Ships + total1.Convoy + total2.Men + total2.Ships + total2.Convoy > 0)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), Band = true });
+			// Headed by what it tells: men alone "Casualties", ships alone "Losses".
+			page.Infobox.Add(new CWikiInfoRow { Label = CWikiLossesHeading.Text(w, total1.Men + total2.Men > 0, total1.Ships + total1.Convoy + total2.Ships + total2.Convoy > 0), Band = true });
 			page.Infobox.Add(new CWikiInfoRow { Left = Lost(total1), Right = Lost(total2) });
 		}
 
@@ -453,15 +454,6 @@ public static class CWikiWarPage
 
 	/// <summary>A country's name as a phrase's text gives it, with "the" where it takes one: for a note or a chart's label.</summary>
 	public static string NameText(CWikiRecord r, string tag) => r.TakesThe(tag) ? r.Words.Text("WIKI_THE", "the") + " " + r.Country(tag) : r.Country(tag);
-
-	/// <summary>A side in running text: "Germany's side", or the country alone where it fought alone - "Finland".</summary>
-	public static List<CWikiRun> SideName(CWikiRecord r, IReadOnlyCollection<string> side, string lead, bool capital = false) => side.Count <= 1
-		? Named(r, lead, capital)
-		: r.Words.Runs("WIKI_COUNTRYS_SIDE", "$C$'s side", ("C", Named(r, lead, capital)));
-
-	/// <summary>A side as a chart's legend names it: "Germany and allies", or the country alone.</summary>
-	public static string SideLabel(CWikiRecord r, IReadOnlyCollection<string> side, string lead) => side.Count <= 1
-		? r.Country(lead) : r.Words.Text("WIKI_SIDE_AND_ALLIES", "$C$ and allies", ("C", r.Country(lead)));
 
 	/// <summary>A country in a narrow column: its flag, its name on hover, a link.</summary>
 	public static List<CWikiRun> FlagCell(CWikiRecord r, string tag) => string.IsNullOrEmpty(tag)
@@ -1040,7 +1032,7 @@ public static class CWikiWarPage
 				Plain($"{CWikiWords.Figure(convoy1)}–{CWikiWords.Figure(convoy2)}"),
 			}, false));
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_AT_SEA", "Won: the battles won by $A$, then by $B$. Warships sunk in its battles and convoy ships lost to the raids counted in it: $A$'s, then $B$'s.",
+		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_AT_SEA", "Won: the battles won by $A$, then by $B$. Warships sunk in its battles and convoy ships lost to the raids counted in it: those lost by $A$, then by $B$.",
 			("A", sides.Text(1)), ("B", sides.Text(2))) });
 	}
 

@@ -21,8 +21,11 @@ public static class CWikiSeaCampaignMap
 	/// <summary>How its battles went: won by the first side, by the second, neither, or still fought.</summary>
 	public const int WonBy1 = 1, WonBy2 = 2, Undecided = 3, Ongoing = 0;
 
-	/// <summary>The scene of a campaign at sea, or null where the Wiki has no map or none of its zones is drawn.</summary>
-	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c)
+	/// <summary>
+	/// The scene of a campaign at sea, its sides named and led as its page names them; null where the Wiki has no map or none
+	/// of its zones is drawn.
+	/// </summary>
+	public static CWikiMapScene? Scene(CWikiRecord r, CWikiCampaign c, CWikiCampaignSides sides)
 	{
 		if (r.Map is not { } map)
 		{
@@ -40,13 +43,8 @@ public static class CWikiSeaCampaignMap
 			return null;
 		}
 		CWikiWords w = r.Words;
-		// The campaign's first named the war's attackers' side, by their sides as it opened, as its page names them.
 		long opened = c.Engagements[0].Start;
-		string lead1 = c.First, lead2 = c.Second;
-		if (r.SideAt(c.War, lead1, opened) == 2 || r.SideAt(c.War, lead2, opened) == 1)
-		{
-			(lead1, lead2) = (lead2, lead1);
-		}
+		string lead1 = sides.Lead1, lead2 = sides.Lead2;
 		bool going = !c.Battles.All(r.BattleOver);
 		long hour = going ? r.Now : c.Engagements.Max(e => e.End);
 		var spans = r.WarSpans(c.War);
@@ -55,11 +53,8 @@ public static class CWikiSeaCampaignMap
 
 		(CWikiMapShade shade1, CWikiMapShade shade2) = CWikiMapFactions.Of(r, lead1, lead2, new[] { hour, opened });
 		var scene = new CWikiMapScene { View = view, Mode = EWikiMapMode.Mixed, FactionTint = CWikiMapFactions.Tint, NeutralFade = CWikiMapFactions.Fade };
-		string date = w.ShortDate(hour);
-		CWikiMapMoment moment = CWikiMapLand.Moment(r, places, places.InView(view), going
-				? w.Text("WIKI_SEA_CAMPAIGN_MAP_NOW", "The sea zones fought in and its battles, over the land as held on $DATE$", ("DATE", date))
-				: w.Text("WIKI_SEA_CAMPAIGN_MAP", "The sea zones fought in and its battles, over the land as held as it ended, $DATE$", ("DATE", date)),
-			hour, SideAt);
+		CWikiMapMoment moment = CWikiMapLand.Moment(r, places, places.InView(view),
+			w.Text("WIKI_SEA_CAMPAIGN_MAP", "Map of the naval encounters, as of $DATE$", ("DATE", w.ShortDate(hour))), hour, SideAt);
 		CWikiMapFills fills = moment.Layers.OfType<CWikiMapFills>().First();
 		foreach (int zone in zones)
 		{
@@ -100,7 +95,7 @@ public static class CWikiSeaCampaignMap
 		moment.Layers.Add(marks);
 		scene.Moments.Add(moment);
 
-		string sideName1 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead1))), sideName2 = w.Text("WIKI_MAP_KEY_SIDE", "$C$'s side", ("C", r.Country(lead2)));
+		string sideName1 = sides.Label(1), sideName2 = sides.Label(2);
 		scene.Sides.Add((shade1, sideName1));
 		scene.Sides.Add((shade2, sideName2));
 		CWikiMapLand.ColourHolders(scene, r);
@@ -112,8 +107,8 @@ public static class CWikiSeaCampaignMap
 		{
 			scene.Legend.Add((Shade(outcome, shade1, shade2), outcome switch
 			{
-				WonBy1 => w.Text("WIKI_MAP_KEY_WON_BY", "Battle won by $C$'s side", ("C", r.Country(lead1))),
-				WonBy2 => w.Text("WIKI_MAP_KEY_WON_BY", "Battle won by $C$'s side", ("C", r.Country(lead2))),
+				WonBy1 => w.Text("WIKI_MAP_KEY_WON_BY", "Battle won by $SIDE$", ("SIDE", sides.Noun(1))),
+				WonBy2 => w.Text("WIKI_MAP_KEY_WON_BY", "Battle won by $SIDE$", ("SIDE", sides.Noun(2))),
 				_ => CWikiMapBattles.Words(w, outcome == Undecided ? CWikiMapBattles.Undecided : CWikiMapBattles.Ongoing),
 			}));
 		}
