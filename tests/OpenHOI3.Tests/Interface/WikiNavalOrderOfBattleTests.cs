@@ -200,6 +200,33 @@ public class WikiNavalOrderOfBattleTests
 	}
 
 	[Fact]
+	public void A_battle_still_being_fought_gives_its_ships_so_far_beside_those_whose_fleet_has_left()
+	{
+		CGameState state = Game();
+		var battle = new CCombat(2, ECombatKind.Naval);
+		battle.Attacker.Add(U(state, 1));
+		battle.Defender.Add(U(state, 3));
+		battle.Defender.Add(U(state, 5));
+		state.Combats.Add(battle);
+		CSubUnit hit = U(state, 3).SubUnits[1];
+		hit.PendingStrengthDamage = 5500;
+		CNavalLosses.Settle(state, battle.Attacker);
+		CNavalLosses.Settle(state, battle.Defender);
+		Hour(state);
+		battle.Defender.Remove(state, U(state, 5));
+		Hour(state);
+		CWikiPage page = Page(state);
+
+		Assert.Equal(new[]
+		{
+			"Ship 30 | light_cruiser | Fleet 3 | – | – | Undamaged; still engaged",
+			"Ship 31 | light_cruiser | Fleet 3 | 5.5 of 100 | – | Damaged; still engaged",
+			"Ship 32 | light_cruiser | Fleet 3 | – | – | Undamaged; still engaged",
+			"Ship 50 | destroyer | Fleet 5 | – | – | Undamaged; retreated",
+		}, Order(page, "Chinese"));
+	}
+
+	[Fact]
 	public void A_battle_the_record_kept_no_ships_of_lists_them_from_its_fleets_with_no_figures_and_says_since_when()
 	{
 		CGameState state = Game();

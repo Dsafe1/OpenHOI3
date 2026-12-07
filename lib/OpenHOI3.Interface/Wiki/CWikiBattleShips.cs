@@ -29,6 +29,11 @@ public static class CWikiBattleShips
 		foreach (int n in engagements)
 		{
 			CWikiRecord.CEngagement e = r.Eng(n);
+			// As of a past day, one still being fought has no ships: what it cost is known only once it ends, as its fleets' losses.
+			if (r.Past && e.Ongoing)
+			{
+				continue;
+			}
 			// Afloat, as its fleet stood at the end: there on the side that won the field, or gone - beaten, or before the end.
 			EWikiShipLot Afloat(int camp, bool there) => !there ? EWikiShipLot.Retreated : e.Winner == 0 ? EWikiShipLot.None
 				: r.Camp(n, e.Winner) == camp ? EWikiShipLot.HeldField : EWikiShipLot.Retreated;
@@ -58,7 +63,8 @@ public static class CWikiBattleShips
 						}, false));
 				}
 			}
-			else if (open.TryGetValue(n, out var fighting))
+			// Still being fought: its ships so far, beside those whose fleets have left it.
+			if (open.TryGetValue(n, out var fighting))
 			{
 				foreach ((_, int ship, CPlaythroughShipDamage.CShip s, string owner) in fighting)
 				{
@@ -66,7 +72,7 @@ public static class CWikiBattleShips
 						s.Organisation, s.StrengthTaken, s.OrganisationTaken, EWikiShipLot.Fighting, false));
 				}
 			}
-			else if (!e.Ongoing)
+			else if (told.Count == 0 && !e.Ongoing)
 			{
 				parts.AddRange(Unrecorded(r, n, Afloat));
 			}
