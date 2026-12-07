@@ -571,7 +571,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   that day - by name where both are "Spanish", a civil war's ("Victory of Nationalist Spain; Republican
   Spain annexed", "Capitulation of ..."); for an older record, which kept no
   how, a side's leading country annexed while it was fought ("Finnish defeat; Finland annexed") - **a war left by a
-  script's effect names the event or the decision** (6 December 2026, `CWikiWarPage.ScriptOf`) where the record tells
+  script's effect names the event or the decision** (6 December 2026, `CWikiWarPage.ScriptOf`; the finder itself
+  `CWikiScriptCause` since 7 December, shared with a country's coming and going, *Country* below) where the record tells
   which it was: "Ended by the event X", "Chinese surrender; ended by the event X", "the decision Y" for a decision's
   `end_war` (of which "an event" had been untrue) - in the result, the aftermath ("brought to an end by the event X"),
   the timeline ("Italy left the war by the event X") and the course's end. The candidates are the events and the
@@ -1322,7 +1323,52 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   playthrough, governed from Y; it holds no land now." Until 2026-12-02 the rebels and one with units were "No longer
   exists" too, in the past: BlackICE's Partisans of 1942 beside "Order of battle: 211 divisions"; and one never formed
   "was a country of this playthrough, governed from Reykjavik". In the four reference games only the rebels hold no land
-  and have units. The lead names it with "The" where English puts one ("The **United
+  and have units.
+  - **How it came and went** (`CWikiCountryLand`, 7 December 2026). A country is while it owns a province, so its
+    *steps* are the changes of owner (`province_owner`, every one since the record began) that gave it land where it
+    held none, and that took the last of it, each with how (`how`, `ESettlement`) and the other country - read in one
+    pass over the table for every country, from what each owned as the record began (each province's first change's
+    "from", else its owner now, as `CWikiRecord.Formed` reads it). Nothing new is recorded: the table has kept how since
+    2 December 2026, and which event or decision did it is found as a war's end finds it (`CWikiScriptCause`, below).
+    **The lead** tells each step after its first sentence: one that held no land as the record began, "It held no land
+    as the game began, and came into being on 3 March 1946, when it was released from France by the event Syria Gains
+    Independence." ("as the record began" for a record begun at a load); a later loss by how - "It was annexed by
+    Germany on 26 March 1939 through the event X.", "It ceded the last of its land to X in a peace on ...", "... at its
+    capitulation on ...", "The last of its land was released as X on ...", else "The last of its land passed to X on
+    ... by the event Y."; a gain after a loss "It was restored on DATE, when it was released from X by the event Y."
+    (a gain by `secede_province` "when X ceded land to it", by a peace "when it gained land from X in a peace", else
+    "when it gained land from X"). The annexation the lead already tells of a country gone is not told again; and
+    that annexation names its script where the record tells it: "... until 25 March 1938, when it was annexed by
+    Germany through the event Anschluss of Austria - Annexation." A loss earlier the same day, by another script - the
+    base game's Baltic ultimatum, Estonia's own event handing its land over at 17:00 and the Soviet answer inheriting
+    it at 19:00 - follows: "The last of its land passed to the Soviet Union earlier that day by the event Ultimatum From
+    the Soviet Union."; one through the same script as the annexation (BlackICE's Luxembourg, its land and the country
+    an hour apart by one event) is not told twice. **The infobox**: "Formed" for one that held no land as the record
+    began ("Released from France, 3 March 1946"), "Restored" for one standing that lost all its land and came into it
+    again (the last time), before the fate; and the fate of one gone but not annexed is its last loss ("Lost the last of
+    its land to Germany, 2 October 1939"), where it was "No longer exists". **The history** has each step a standing
+    entry, in bold, before the day's annexations: "Released from France by the event Syria Gains Independence", "Given
+    land by Italy by the event Begin the creation of Croatia", "Lost the last of its land to the Soviet Union by the
+    event Ultimatum From the Soviet Union"; an annexation's loss is its "Annexed by X" entry, which names the script too
+    ("Annexed by Germany through the event X"). Until 7 December 2026 none of this was told: BlackICE's Syria, which
+    holds no land until France's event releases it on 3 March 1946, read as a country that had always been, its two
+    events of 1 January 1936 - BlackICE fires its first-day choices for every country the game knows - the only hint
+    of a life before.
+  - **Which script did it** (`CWikiScriptCause`, shared with a war's end, *War* above): the events and decisions whose
+    effects that ran in the very hour of the step hold the effect that makes such a change - a release `release` or
+    `release_vassal`, land handed over `secede_province`, an annexation `inherit` or `surrender_inherit`, a puppet made
+    `create_vassal`; a peace's and a capitulation's none - of either country's, by the same rules of an event's
+    immediate effects, its option chosen, and every option where the answer is unknown. **The effect must name the
+    country the step is about where it names one by its tag** - a release and a province handed over the one given
+    land, an annexation the one annexed; one naming it by `THIS` or `FROM` is taken - so that of the Soviet Union's three
+    answers to the Baltic ultimatum in one hour, each `inherit`ing one of the three, Estonia's is Estonia's. Exactly one
+    is named, else none. Both reference games name a script for every country formed in play: BlackICE's 1952 save
+    Burma, Iceland (decisions), Croatia, Lebanon, Slovakia, Spain, Syria, Vichy France (events); the base game's 1942
+    save Mengkukuo (a decision), Slovakia, Nationalist Spain, Vichy France. Of the annexations the leads tell, BlackICE's
+    names a script for ten of seventeen (none for Abyssinia, Estonia, Germany, Latvia, Lithuania, Vichy France and
+    Yugoslavia, whose annexations no event or decision of the hour held), the base game's six of nine. Keys `WIKI_LAND_*`, `WIKI_INFO_FORMED`, `WIKI_INFO_RESTORED`.
+
+  The lead names it with "The" where English puts one ("The **United
   Kingdom**"), its heads of state and government, the enemies of the wars it is fighting (three by name, then how many
   others: "It is at war with Hungary, Japan, Romania and two other countries.") - in each war it is in at the page's
   hour, those on the other side from the side it is on then (`CWikiRecord.SideIn`; as of a past day, the war's sides at
@@ -4180,6 +4226,13 @@ the record through `OpenHOI3.Playthrough` as any article does (6.7) - and answer
   event of three days one entry with its muted count, a link to its page, a decision under its event's stem, an
   unlocalised event left out, an option nothing localises by its key; research by folder, a range of levels, a one-level technology unnumbered, firsts in bold, a hidden technology
   counted nowhere.
+- `WikiCountryLandTests` (7 December 2026): a country holding no land released by an event - its lead "It held no land
+  as the game began, and came into being on ..., when it was released from Germany by the event X.", the event a link,
+  "Formed" in its infobox and its history's entry; annexed through an event and released again, "Restored"; its last
+  province handed over by its own event, its fate that loss; its land handed over and the country annexed the next
+  hour by another event, both named, "earlier that day", the loss before the annexation in its history; another
+  release of the hour naming another country by its tag not taken; two that could have done it naming neither; a
+  country holding land throughout telling nothing.
 - `WikiEventTests` (4 December 2026): an event's page - picture, infobox, lead, background from the files, its text a
   paragraph a line, its options the chosen in bold, its consequences as written (a war declared though at war today,
   `any_owned` and a FROM relation as the script writes them, a modifier's day from the answer's); an option firing

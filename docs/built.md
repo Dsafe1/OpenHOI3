@@ -566,6 +566,14 @@ history: `git show 257ed568:CLAUDE.md`.
   only by the option it ran; and the button's face sorted in buffers made once, its images let go - `wiki.md`,
   sections 1, 3, 4, 5, 5a, 7 and 8; `savegame.md`, section 27; `gameoptions.md`, section 5; `savecheck.md`;
   `performance.md`, section 2
+- The Wiki's countries that came and went, 2026-12-07: a country's page telling, from the record's changes of owner,
+  how it came into being in play and any time it lost all its land and came back - by how, from or to whom, and the
+  event or decision that did it where the record tells which (`CWikiCountryLand`; the finder `CWikiScriptCause`,
+  shared with a war's end) - in its lead, its history and its infobox ("Formed", "Restored", a fate not by annexation),
+  and an annexation naming its script: BlackICE's 1952 Syria "held no land as the game began, and came into being on 3
+  March 1946, when it was released from France by the event Syria Gains Independence", where it had read as a country
+  always there; the base game's Estonia "annexed by the Soviet Union through the event Ultimatum - Estonia Accepts
+  Annexation", its land gone earlier that day by its own. Nothing added to the record - `wiki.md`, section 4
 - ~~The Wiki's open tabs in an enhanced save, 2026-12-06: each tab's address, title and scroll and the one in front in a
   block `openhoi_wiki_tabs`, opened again on the save's load~~ - taken out the same day on the maintainer's word, the
   tabs kept nowhere and lost when the game closes, as before; the About page's *How to use the Wiki* saying "Tabs are not

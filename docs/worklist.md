@@ -2587,6 +2587,14 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   non-interactive item, which a word of running text is, starts moving the window, and the Wiki's has no `NoMove` and
   `ConfigWindowsMoveFromTitleBarOnly` is not set. To be checked with `--click`; selection, if it comes, would have to
   claim that press.
+- **A decision's title with a variable shows it raw on the Wiki** (seen 2026-12-07): BlackICE's Manchuria is "annexed by
+  the Republic of China through the decision Fall of $COUNTRYNAME$" - `CWikiDecisionPage.Name` gives the localised title
+  as it stands, its `$COUNTRYNAME$` unfilled, everywhere the decision is named. What the original fills it with (the
+  taker's name, the target's?) is to be read before it is filled.
+- **A country restored after losing all its land is told by tests alone** (2026-12-07, `wiki.md`, section 4,
+  *Country*): neither reference save has one - no country of either lost all its land and came back - so "It was
+  restored on ..." and the infobox's "Restored" have been seen only in `WikiCountryLandTests`. A game where one is
+  annexed and released again would show them on a real record.
 - **The last-joined side is still in two of the record's lists** (2026-12-04): `WarMembers` and `CountryWars` carry
   the side each country joined last, which no page reads any more - every side is now read at the hour (`SideSpans`,
   `SideAt`, `SideIn`). The field could be dropped from both in a tidy. `CWikiSettlement.Changes` and

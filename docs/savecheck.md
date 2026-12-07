@@ -1524,6 +1524,21 @@ strength - the men the probe's sum of the USA's land losses in every war, the ai
 and to bombing, 240,898 and 72,780, as the probe gave them - and the lead "losing 7,119,658 men in its battles on land,
 406 warships in battle and 3,327 ships from its convoys".
 
+A country's coming and going (7 December, `wiki.md`, section 4, *Country*), every tag of each game's `countries.txt`
+asked at once. On BlackICE's 1952 save (`player=USA`), the eight countries formed in play each with the script that
+formed them: `country/SYR` "It held no land as the game began, and came into being on 3 March 1946, when it was
+released from France by the event Syria Gains Independence." and "Formed: Released from France, 3 March 1946" (BlackICE's
+`FRA_new_events.txt`, event 32501: `release = SYR` and a `secede_province` for each province, the release giving them
+all), Lebanon on 9 November 1943 by "The Independence Of Lebanon", Burma on 1 April 1937 and Iceland on 19 February 1950
+by decisions, Slovakia, Croatia, the Spanish State and Vichy France by events ("when Italy ceded land to it by the event
+Begin the creation of Croatia"); ten of the seventeen annexations told with their scripts ("Luxemburg ... annexed by
+Germany through the event Annexation of Luxembourg", its land handed over an hour before by the same event and not told
+twice); no country lost all its land and came back, and none was gone but by an annexation. On the base game's 1942
+save, Mengkukuo by a decision and Slovakia, Nationalist Spain and Vichy France by events; Estonia, Latvia and Lithuania
+"annexed by the Soviet Union through the event Ultimatum - Estonia Accepts Annexation" (each its own of the three
+answered in one hour), "The last of its land passed to the Soviet Union earlier that day by the event Ultimatum From
+the Soviet Union."; six of nine annexations with their scripts.
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to
