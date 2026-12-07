@@ -202,6 +202,8 @@ internal static class CWikiCheck
 			}
 			Console.WriteLine($"==== campaigns of {state.Wars.Count} wars made in {all} ms, grouped alone in {clock.ElapsedMilliseconds} ms (round {round + 1})");
 		}
+		// Each campaign's result as its infobox gives it, from its page made on a record with no map, so as to draw none.
+		var unmapped = new CWikiRecord(state, words);
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
 			var campaigns = r.Campaigns(war, out int smaller);
@@ -211,6 +213,11 @@ internal static class CWikiCheck
 			{
 				Console.WriteLine($"  {c.Id,7} {CWindows1252.ToDisplay(r.CampaignDates(c, cell: true)),-40} {c.Battles.Count,5}  {CWindows1252.ToDisplay(c.Display)}"
 					+ $"  [{c.Land}/{c.Continent}, {c.First} v {c.Second}]");
+				// Its result, and for one judged by the ground each side's take of the provinces fought over.
+				CWikiInfoRow? result = CWikiCampaignPage.Build(unmapped, c.Id)?.Infobox.FirstOrDefault(row => row.Label == words.Text("WIKI_INFO_RESULT", "Result"));
+				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
+				Console.WriteLine($"          result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
+					+ (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive ? $": {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
 			}
 		}
 	}
