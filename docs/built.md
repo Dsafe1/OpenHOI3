@@ -655,6 +655,11 @@ history: `git show 257ed568:CLAUDE.md`.
   the same on the record cut at any hour, and the war's campaigns as quick as before: BlackICE's 1952 save 132
   campaigns where there were 120, the Italian campaign of 1942-1949 now Italy's one a year beside France's, Belgium's
   and the Netherlands', the Soviet front one a year - `wiki.md`, sections 2, 3, 4 and 8; `savecheck.md`
+- A campaign's strength row as a battle's, 2026-12-07: "Strength", each side's men at the start and, where larger, its
+  own most with its own date (`CWikiBattlePage.Strength`), where one date for both had read 0 men for a side gone by
+  then - BlackICE's Invasion of Italy "528,224 men at the start, 582,835 men at most (1 Jan 1950) | 1,778,810 men at
+  the start, 2,665,263 men at most (1 Jul 1950)"; its map still drawn at both sides' most - `wiki.md`, section 4;
+  `savecheck.md`
 
 ## The diary
 

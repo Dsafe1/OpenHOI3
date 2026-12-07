@@ -896,16 +896,18 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
   the game named each a side's leader in, of any service: BlackICE's 1952 Italian campaign (Gioia Tauro),
   `wiki://campaign/37248`, read Snejdarek, von Sponeck H. and Meindl against Baer, Bragdon and Stayer, and reads Scheller
-  W., von Sponeck H. and Fehn G. against Prentiss, Stayer and Baer), strength at its most (below), losses (a battle still being
+  W., von Sponeck H. and Fehn G. against Prentiss, Stayer and Baer), strength at its start and each side's at its most
+  (below), losses (a battle still being
   fought, what it has cost so far). **Its map** at the infobox's top (6 December 2026): drawn at the very hour of the
-  month's turn its strength row counts and dates - its most men's, else its strength at the start's (below) - so that the
-  map, its caption and the row are of one day; its opening where neither counted men. That is the scene's middle moment
+  month's turn of its most men of both sides together, else its strength at the start's turn (below), so that the
+  map and its caption are of one day; its opening where neither counted men. Until 7 December 2026 the strength row was
+  that turn's too; since then each side's most has its own date, which may be another (below). That is the scene's middle moment
   where it has one; where the turn is its opening's or its end's, whose moments are drawn at the campaign's own first or
   last hour, a moment of its own at the turn, not among the course's (`CWikiCampaignMap.Scene`'s `infobox`). One moment
   alone (`CWikiWarMap.Alone`, which `Last` now calls and which copies the scene's base layers too), in the mixed mode, a
   copy of the moment captioned plainly, "The campaign map as of 1 Feb 1945." (`CWikiCampaignMap.Infobox`,
   `WIKI_CAMPAIGN_INFOBOX_MAP` "The campaign map as of $DATE$."): the strength row beside it gives the figures, so the
-  caption says nothing of men; the course's strip keeps its own moments and captions. BlackICE's 1952 save, the Italian
+  caption says nothing of men (the men written over the map are that day's); the course's strip keeps its own moments and captions. BlackICE's 1952 save, the Italian
   campaign (Gioia Tauro, `wiki://campaign/37248`): "The campaign map as of 1 Feb 1945.", 4,612,402 and 2,150,716 on it.
   Until 6 December 2026 the opening's or the end's moment itself was shown where the turn was theirs, so the caption gave
   that moment's day over the turn's figures: the base game's 1942 campaign 1 "as of 7 Jan 1936" above "Strength (at
@@ -929,24 +931,37 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   country's losses a side at a time, as the war's; statistics - the men each side fielded about its battles month by
   month (*Men in the field*, section 2), each country while it was in the war (a chart), its five bloodiest battles on
   land of ninety days or fewer shaded on it (section 5b). Under its course, **its maps** (`CWikiCampaignMap`, section
-  5a): the land about its battles as it opened, at the month's turn of its most men (the strength row's) and as it ended (or
-  stands), each side's men written large over its land.
+  5a): the land about its battles as it opened, at the month's turn of its most men of both sides together (the
+  infobox map's) and as it ended (or stands), each side's men written large over its land.
+  - **Its strength row is a battle's** (7 December 2026): headed "Strength" (`WIKI_INFO_STRENGTH`), a side a cell,
+    "528,224 men at the start" (`WIKI_N_MEN_AT_START`) and below it, where larger, the side's **own** most with its own
+    date, "582,835 men at most (1 Jan 1950)" (`WIKI_N_MEN_AT_MOST_ON`, "$N$ men at most ($DATE$)") - the battle's
+    cell, `CWikiBattlePage.Strength`, given the hour of the most; no "[?]", as the battle's has none. The start is the
+    turn below (`Fielded`'s `Start`); each side's most the month's turn of that side's most men from its opening to its
+    end (today, while it is fought), the earlier of two as many, a turn of none never (`CWikiCampaignMap.Peak` with a
+    side, `Fielded`'s `Most`) - never the other side's turn, nor both together's. A side with nobody about it at the start
+    reads "0 men at the start", as a battle's does. No row where there is no start turn, where neither side counted men
+    at it or after it, or where the Wiki has no map. Until then the row was one date for both sides,
+    "Strength (at most, 1 Jul 1950)", the turn of both together's most - on BlackICE's 1952 Invasion of Italy
+    (`wiki://campaign/176686`) the day after Italy's surrender, "0 men | 2,665,263 men"; now "528,224 men at the start,
+    582,835 men at most (1 Jan 1950) | 1,778,810 men at the start, 2,665,263 men at most (1 Jul 1950)", its map still "as
+    of 1 Jul 1950". `WIKI_INFO_STRENGTH_AT_MOST_ON` and `WIKI_INFO_STRENGTH_AT_START_ON` are gone.
   - **Its men are counted as its maps count them** (5 December 2026): *Strength (at start)* and *Men in the field* take
     at each month's turn the land units in the provinces of all its land battles and beside them, each holder on the
     side it was on at the turn while it was in the war (`CWikiRecord.WarSpans`, `InWarAt`), from a month and a day
-    before its opening to as long after its end. The strength row names the turn it was counted at, "Strength (at
+    before its opening to as long after its end. Until 6 December 2026 the strength row named the turn it was counted at, "Strength (at
     start, 1 Apr 1942)" (`WIKI_INFO_STRENGTH_AT_START_ON`): the last month's turn at or before its opening, if within a
     month and a day of it; else the first turn after its opening, if that is not after its end (or today, while it is
     fought) - never the nearer turn after it, which for a campaign opened late in a month counted the men after it had
-    ended, until 5 December 2026 (`CWikiMapMen.Opening`). **Since 6 December 2026 the row is the campaign's peak**,
+    ended, until 5 December 2026 (`CWikiMapMen.Opening`). **From 6 to 7 December 2026 the row was the campaign's peak**,
     "Strength (at most, 1 Feb 1945)" (`WIKI_INFO_STRENGTH_AT_MOST_ON`, "Strength (at most, $DATE$)"): both sides' men at
     the month's turn of the most men of both together from its opening to its end (today, while it is fought), the
     earlier of two as many (`CWikiCampaignMap.Peak`, which `Fielded` returns), counted in its whole area as above; a
     turn before it opened or after it ended is never the peak. A campaign fought between two months' turns, with no
-    turn in its span that counted men, keeps the row at its start as above, and none where that turn has none.
+    turn in its span that counted men, kept the row at its start as above, and none where that turn had none.
     BlackICE's 1952 Italian campaign: "Strength (at most, 1 Feb 1945)" 2,150,716 | 4,612,402 men, where "at start, 1 Mar
     1942" gave 319,714 | 46; on the base game's 1942 save every one of 20 campaigns has a peak row within its dates,
-    7325, still fought, "at most, 1 Nov 1941". **The map's moment of most men is the same turn**, chosen by the men of
+    7325, still fought, "at most, 1 Nov 1941". **The map's moment of most men is that turn of both together**, chosen by the men of
     the whole area, not of the part the map shows (`Scene` counts both); where the map shows part of its ground the
     moment's figures are still those on it ("... on this map and beside them then"). Until then a campaign drawn about
     part of its ground could show its map on one date and its strength on another (the base game's 1942 campaign 1474:
@@ -968,7 +983,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     campaign the Egyptian (El Uqsur, Bawiti) and Somali (Zeila) pockets are gone from its list.
   - Since campaigns are grouped by place (7 December 2026, section 2), the area is one front's: BlackICE's 1952 Italian
     campaign of 1942–1943 (`wiki://campaign/37137`, which `37248` opens) peaks at 1,198,724 | 2,368,953 men on 1 August
-    1943 and lists two pockets, both at Ovada; the "Italian campaign (Gioia Tauro)" of 1942-1949 it was part of read
+    1943, its map's day (its strength row since 7 December 2026: "223,795 men at the start, 1,311,696 men at most (1 Oct
+    1942) | 0 men at the start, 2,369,442 men at most (1 Oct 1943)") and lists two pockets, both at Ovada; the "Italian campaign (Gioia Tauro)" of 1942-1949 it was part of read
     2,150,716 | 4,612,402 on 1 February 1945 about Italy, Brittany and the Netherlands together. `CWikiPocketPage.Area`
     and `InArea` are the rule, which an encirclement's page asks too (*Encirclement*).
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
@@ -3788,8 +3804,8 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   stood. The view is about the area, an eighth more on each side, 3:2, at least 165 map pixels wide - the campaign's own
   ground, not a margin of half again about it (until then a front-long campaign was drawn as all of Europe). Up to
   three moments: **as it opened** (its first engagement's first hour), **with the most men about its battles** (the
-  month's turn between its start and its end at which both sides' men in its whole area were most - the strength row's
-  turn, section 4, since 6 December 2026 - where that is neither the start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
+  month's turn between its start and its end at which both sides' men in its whole area were most - the infobox map's
+  turn, section 4, and from 6 to 7 December 2026 the strength row's too - where that is neither the start's turn nor the end's), and **as it ended** - its last engagement's end - or **as it stands**, now, for one still
   being fought. Fills, each land province by its holder's side in the campaign's war at the moment's hour (`HolderAt`; a
   holder counts for its side while it was in the war, `WarSpans`): the war's side of the campaign's first country 1, the
   other 2, anyone else others; the borders, each holder and side; the **front** stressed - every pair of neighbouring

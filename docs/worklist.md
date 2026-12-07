@@ -2531,10 +2531,6 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 - **A pocket's lead and its map's caption give men of different days** (2026-12-06, `wiki.md`, section 5a): the lead
   the record's count as it formed (5,576 at Yangyuan), the caption the stacks' figures at the month's turn (5,701 as of
   1 August 1937) - both true, and the map's hint says why; a reader may still stumble on the two.
-- **A campaign's infobox map may be dated a few days from its figures** (2026-12-06, `wiki.md`, section 4,
-  *Campaign*): where the busiest turn is the opening's or the end's, the map is that moment and its caption gives the
-  moment's date ("as of 7 Jan 1936", the base game's campaign 1), while its men are of the nearby turn, whose date the
-  strength row beside it carries ("at most, 1 Feb 1936").
 - **The largest battles' pages are still some 300 ms to make** (2026-12-06, `wiki.md`, section 7): BlackICE's 1952
   battle 111221, of 1,000 engagements, with its map now 6 ms - the rest, its lists, opposing forces and trivia, not
   profiled.

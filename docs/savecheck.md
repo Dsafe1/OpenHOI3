@@ -1316,6 +1316,15 @@ ms more.
   Region, United Kingdom". `wiki://war/5` on both saves: the campaigns' tables under "Europe", "Africa" and "Asia" (and
   "Oceania" on BlackICE), its box a row a continent. Of the old ids no campaign's now, the base game's 16 open 7
   campaigns and 9 times their war; BlackICE's 86, 77 and 9.
+- **The strength row as a battle's** (2026-12-07, `wiki.md`, section 4, *Campaign*): each side's men at the start and
+  its own most, dated. BlackICE's 1952 save: `176686`, Invasion of Italy (1949–1950), "528,224 men at the start, 582,835
+  men at most (1 Jan 1950) | 1,778,810 men at the start, 2,665,263 men at most (1 Jul 1950)" where "Strength (at most,
+  1 Jul 1950)" read "0 men | 2,665,263 men", the map still "as of 1 Jul 1950"; `37248` (37137) "223,795 ..., 1,311,696
+  at most (1 Oct 1942) | 0 men at the start, 2,369,442 at most (1 Oct 1943)", the map 1 Aug 1943; `41714`, Soviet
+  campaign (1942–1943), "5,225,054 ..., 8,574,935 at most (1 Apr 1943) | 4,779,577 ..., 7,265,721 at most (1 Jul 1943)",
+  the map 1 Apr 1943. The base game's 1942 save, `1448`, Invasion of Poland: "481,120 men at the start, 567,017 men at
+  most (1 Oct 1939) | 304,817 men at the start" (Poland never more in its span than at its start), the map 1 Oct
+  1939.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name
