@@ -9,7 +9,7 @@ using static OpenHOI3.Interface.Wiki.CWikiLinks;
 namespace OpenHOI3.Interface.Wiki;
 
 /// <summary>
-/// A campaign's page (<c>docs/mechanics/wiki.md</c>, section 4): its dates, battles, sides, foremost commanders, strength
+/// A campaign's page (<c>docs/mechanics/wiki.md</c>, section 4): its dates, result (<see cref="CWikiCampaignResult"/>), battles, sides, foremost commanders, strength
 /// at its start and each side's at its most, and losses; told - between whom, how many battles, who opened it and how it closed; its course - where
 /// it opened, its bloodiest battle, each side's battles won; its bloodiest battles, its encirclements and each country's
 /// losses; in its statistics, the men each side had in the field month by month.
@@ -95,6 +95,11 @@ public static class CWikiCampaignPage
 		var list = new CWikiAddress(EWikiKind.Battles, $"campaign-{id}");
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(r.CampaignDates(c)) });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_LOCATION", "Location"), Value = Location(r, c) });
+		// Its result, as a battle's after where it was fought: none where the record cannot tell.
+		if (CWikiCampaignResult.Text(r, c, CWikiCampaignResult.Judge(r, c), side1, lead1, side2, lead2) is { } outcome)
+		{
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_RESULT", "Result"), Value = outcome });
+		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"), Value = new() { new CWikiRun(CWikiWords.Figure(c.Battles.Count), list) } });
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BELLIGERENTS", "Belligerents"), Band = true });
 		page.Infobox.Add(new CWikiInfoRow { Left = Lines(r, side1), Right = Lines(r, side2) });
