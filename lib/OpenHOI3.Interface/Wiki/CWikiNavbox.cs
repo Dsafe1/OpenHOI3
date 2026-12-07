@@ -88,8 +88,14 @@ public static class CWikiNavbox
 		// The theatres fought in: each side's theatre commands whose theatres its battles were fought in, most battles first.
 		rows.Add((w.Text("WIKI_NAV_THEATRES", "Theatres"), Theatres(r, engagements, members)));
 
-		var campaigns = r.Campaigns(war, out _);
-		rows.Add((w.Text("WIKI_NAV_CAMPAIGNS", "Campaigns"), Capped(w, campaigns.Select(c => CWikiBattlesPage.CampaignLink(r, c)).ToList(), RowCap, null)));
+		// Its campaigns, a row a continent where it was fought on more than one.
+		var continents = CWikiCampaignGrouping.ByContinent(r.Campaigns(war, out _));
+		foreach ((string continent, List<CWikiCampaign> campaigns) in continents)
+		{
+			rows.Add((continents.Count > 1
+				? w.Text("WIKI_NAV_CAMPAIGNS_IN", "Campaigns, $CONTINENT$", ("CONTINENT", CWikiCampaignGrouping.ContinentHeading(r, continent)))
+				: w.Text("WIKI_NAV_CAMPAIGNS", "Campaigns"), Capped(w, campaigns.Select(c => CWikiBattlesPage.CampaignLink(r, c)).ToList(), RowCap, null)));
+		}
 
 		// The battles, a row a year where there are more than a row's worth: the bloodiest on land of each, in the order they began.
 		var byYear = battles.GroupBy(b => CWikiRecord.DateOf(r.Eng(b).Start).Year).OrderBy(g => g.Key).ToList();

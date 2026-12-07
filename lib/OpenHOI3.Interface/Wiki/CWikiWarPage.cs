@@ -958,7 +958,8 @@ public static class CWikiWarPage
 
 	/// <summary>
 	/// The war's campaigns (<see cref="CWikiRecord.Campaigns"/>), a table of links to their pages: each one's dates, who
-	/// opened it, its battles, how many each side won, and the men lost in them.
+	/// opened it, its battles, how many each side won, and the men lost in them - a table a continent, each under its name,
+	/// where they were fought on more than one, as an encyclopedia's campaign box groups a war's theatres.
 	/// </summary>
 	private static void AddCampaigns(CWikiRecord r, CWikiPage page, int war, CWikiBelligerents sides, Func<int, int> wonBy)
 	{
@@ -974,21 +975,29 @@ public static class CWikiWarPage
 		section.Text(Plain(w.Text("WIKI_CAMPAIGNS_LEAD", "The fighting on land fell into $N$", ("N", w.Counted(campaigns.Count, "WIKI_N_CAMPAIGNS", "campaign", "campaigns")))
 			+ (smaller == 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END_ONE", ", besides a smaller one.")
 				: smaller > 1 ? w.Text("WIKI_CAMPAIGNS_SMALLER_END", ", besides $N$ smaller ones.", ("N", w.Count(smaller))) : ".")));
-		var table = new CWikiTable { Cap = 10 };
-		table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
-			(w.Text("WIKI_COL_OPENED_BY", "Opened by"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
-			(w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
-		foreach (var c in campaigns)
+		var continents = CWikiCampaignGrouping.ByContinent(campaigns);
+		foreach ((string continent, List<CWikiCampaign> fought) in continents)
 		{
-			int won1 = c.Battles.Count(b => wonBy(b) == 1), won2 = c.Battles.Count(b => wonBy(b) == 2);
-			table.Rows.Add((new List<List<CWikiRun>>
+			if (continents.Count > 1)
 			{
-				CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
-				Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(CWikiRecord.Men(c.Battles.Sum(r.LandStrengthLost)))),
-			}, false));
+				section.Blocks.Add(new CWikiBlock { Subheading = CWikiCampaignGrouping.ContinentHeading(r, continent) });
+			}
+			var table = new CWikiTable { Cap = 10 };
+			table.Columns.AddRange(new[] { (w.Text("WIKI_COL_CAMPAIGN", "Campaign"), false), (w.Text("WIKI_COL_DATES", "Dates"), false),
+				(w.Text("WIKI_COL_OPENED_BY", "Opened by"), false), (w.Text("WIKI_COL_BATTLES", "Battles"), true), (w.Text("WIKI_COL_WON", "Won"), true),
+				(w.Text("WIKI_COL_MEN_LOST", "Men lost"), true) });
+			foreach (var c in fought)
+			{
+				int won1 = c.Battles.Count(b => wonBy(b) == 1), won2 = c.Battles.Count(b => wonBy(b) == 2);
+				table.Rows.Add((new List<List<CWikiRun>>
+				{
+					CWikiBattlesPage.CampaignLink(r, c), Plain(r.CampaignDates(c, cell: true)), FlagCell(r, r.CampCountries(c.Battles[0], 1).FirstOrDefault() ?? ""),
+					Plain(CWikiWords.Figure(c.Battles.Count)), Plain($"{won1}–{won2}"), Plain(c.Battles.Any(r.LossesOpen) ? "–" : CWikiWords.Figure(CWikiRecord.Men(c.Battles.Sum(r.LandStrengthLost)))),
+				}, false));
+			}
+			section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",
+				("A", sides.Text(1)), ("B", sides.Text(2))) });
 		}
-		section.Blocks.Add(new CWikiBlock { Table = table, Hint = w.Text("WIKI_NOTE_CAMPAIGNS_WON_BY", "Won: the battles won by $A$, then by $B$.",
-			("A", sides.Text(1)), ("B", sides.Text(2))) });
 		page.Sections.Add(section);
 	}
 
