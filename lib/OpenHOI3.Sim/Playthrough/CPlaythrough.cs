@@ -717,7 +717,7 @@ public sealed class CPlaythrough
 		int battle = Battle(state, side.Combat);
 		Took(state, battle, side, unit);
 		// A fleet leaving a battle at sea takes its ships' rows with it (battle_ship).
-		Ships.Left(state.TotalHours, battle, side.Combat, unit.Id);
+		Ships.Left(state.TotalHours, battle, side.Combat, unit);
 	}
 
 	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)

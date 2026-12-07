@@ -77,23 +77,26 @@ public sealed class CPlaythroughShipDamage
 		};
 	}
 
-	/// <summary>A fleet gone from a battle before its end (<see cref="CCombatSide.Remove"/>): its ships' rows, by ship.</summary>
-	public void Left(long hour, int battle, CCombat combat, int fleet)
+	/// <summary>
+	/// A fleet gone from a battle before its end (<see cref="CCombatSide.Remove"/>): its ships' rows, by ship - each gone
+	/// with it, or gone from it before (<see cref="EShipFate.Gone"/>).
+	/// </summary>
+	public void Left(long hour, int battle, CCombat combat, CUnit fleet)
 	{
 		if (!_battles.TryGetValue(combat, out Dictionary<int, CShip>? ships))
 		{
 			return;
 		}
-		foreach (int ship in ships.Where(pair => pair.Value.Unit == fleet).Select(pair => pair.Key).OrderBy(id => id).ToList())
+		foreach (int ship in ships.Where(pair => pair.Value.Unit == fleet.Id).Select(pair => pair.Key).OrderBy(id => id).ToList())
 		{
-			Write(hour, battle, ship, ships[ship], EShipFate.Left);
+			Write(hour, battle, ship, ships[ship], Holds(fleet, ship) ? EShipFate.Left : EShipFate.Gone);
 			ships.Remove(ship);
 		}
 	}
 
 	/// <summary>
 	/// As a battle ends, with the number the record gave it: every ship still kept, by ship - there at the end where its
-	/// fleet is on a side, else gone before it unseen.
+	/// fleet is on a side and holds it, gone from it where its fleet is on a side without it, else gone before the end unseen.
 	/// </summary>
 	public void Ended(long hour, int battle, CCombat combat)
 	{
@@ -104,10 +107,12 @@ public sealed class CPlaythroughShipDamage
 		}
 		foreach ((int ship, CShip s) in ships.OrderBy(pair => pair.Key))
 		{
-			bool there = combat.Attacker.Units.Any(unit => unit.Id == s.Unit) || combat.Defender.Units.Any(unit => unit.Id == s.Unit);
-			Write(hour, battle, ship, s, there ? EShipFate.Stayed : EShipFate.Left);
+			CUnit? fleet = combat.Attacker.Units.FirstOrDefault(unit => unit.Id == s.Unit) ?? combat.Defender.Units.FirstOrDefault(unit => unit.Id == s.Unit);
+			Write(hour, battle, ship, s, fleet is null ? EShipFate.Left : Holds(fleet, ship) ? EShipFate.Stayed : EShipFate.Gone);
 		}
 	}
+
+	private static bool Holds(CUnit fleet, int ship) => fleet.SubUnits.Any(s => s.Id == ship);
 
 	private void Write(long hour, int battle, int ship, CShip s, EShipFate afloat)
 	{

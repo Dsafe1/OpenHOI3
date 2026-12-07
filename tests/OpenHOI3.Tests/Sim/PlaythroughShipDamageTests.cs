@@ -159,6 +159,34 @@ public class PlaythroughShipDamageTests
 	}
 
 	[Fact]
+	public void A_ship_gone_from_its_fleet_afloat_in_the_battle_is_told_gone_not_there_or_with_its_fleet()
+	{
+		CGameState state = Game();
+		CCombat battle = SeaBattle(state);
+		Round(state, battle, (31, 3000, 0), (32, 2000, 0));
+		Hour(state);
+		// Between rounds, 31 is sunk by aircraft over the same sea and 32 moved out; neither is settled in the battle again.
+		CUnit chinese = U(state, 3);
+		foreach (CSubUnit ship in chinese.SubUnits.Where(s => s.Id is 31 or 32).ToList())
+		{
+			chinese.SubUnits.Remove(ship);
+		}
+		Round(state, battle);
+		battle.Defender.Remove(state, chinese);
+		state.Playthrough.BattleEnded(state, battle);
+
+		Assert.Equal(new[]
+		{
+			"30 3 CHI 2 Left: 100000-100000, 30000-30000, 0/0",
+			"31 3 CHI 2 Gone: 100000-97000, 30000-30000, 3000/0",
+			"32 3 CHI 2 Gone: 100000-98000, 30000-30000, 2000/0",
+			"10 1 JAP 1 Stayed: 100000-100000, 30000-30000, 0/0",
+			"11 1 JAP 1 Stayed: 100000-100000, 30000-30000, 0/0",
+			"50 5 CHI 2 Stayed: 100000-100000, 30000-30000, 0/0",
+		}, Ships(state));
+	}
+
+	[Fact]
 	public void No_ship_is_told_of_a_land_battle_or_a_raid_on_a_convoy()
 	{
 		CGameState state = Game();
