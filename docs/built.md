@@ -630,6 +630,13 @@ history: `git show 257ed568:CLAUDE.md`.
   campaign's commanders and a paper's; a commander's page counting a battle still being fought in which the game names
   him - BlackICE's 1952 Fifth Defence of Gioia Tauro "–" for the Axis, now Fehn G., Krause and Reischle; 19,234 camps
   of that save and 1,693 of the base game's 1942 named where none was - `wiki.md`, sections 2 and 4; `savecheck.md`
+- A war's casualties by month, 2026-12-07: in its statistics, a line a side, a point a month of the men it lost in the
+  war's land battles, counted as the infobox and the casualties table count them (`CWikiRecord.WarLossesByMonth`, of
+  which `WarLossesBySide` is now the sum), each month the running total made men less the month before's so that the
+  months add up to the totals to the man; each line's worst month and its last labelled with the exact figure where
+  there is room (`CWikiChart.Labelled`), every month's figure and running total on hover (`CWikiWarLossChart`). Every
+  war with a chart on BlackICE's 1952 save and the base game's 1942 summed to its infobox's men; war 5's page as fast
+  as before - `wiki.md`, sections 4 and 5b; `savecheck.md`
 
 ## The diary
 

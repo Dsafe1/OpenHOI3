@@ -703,7 +703,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   of two countries' battles was reachable only by typing its address): the lists of battles between the
   five pairs of countries of opposing sides that met most often in its battles, as a country's list counts them - the
   first side's country first, "Battles between Germany and the United Kingdom" - with no figure, each list holding the
-  two's battles in every war; statistics - the men under arms of each side, convoy ships lost a month.
+  two's battles in every war; statistics - the men under arms of each side, **casualties by month** (below), convoy
+  ships lost a month.
   Its **shape** (`CWikiWarShape`, 2026-12-04; section 5b), where it has *How the war turned*: after that section's
   paragraph, its high-water mark by the hour ("Counted hour by hour, Poland's side reached its high-water mark on 7 September 1939, when it
   held 808 of the provinces that have passed between the sides; it has not held as many since"), the day the lead in
@@ -793,6 +794,29 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     attrition is on its own page, in its losses by cause, where it is exact.
   - **Its fronts on maps** (`CWikiWarMap`, section 5a, 4 December 2026): in the infobox as it stands or ended; a section,
     "The fronts", after how it turned, a strip at its start, at each side's largest - its count of provinces - and now.
+  - **Casualties by month** (`CWikiWarLossChart`, 7 December 2026): in the statistics after the men under arms, a line
+    a side in the sides' colours, named as every chart's legend names them ("Axis", "Germany and allies"), a point a
+    month - the men the side lost in the war's land battles, counted as the infobox and the casualties table count them:
+    each of the side's countries while on it, a loss in the month of the hour that gives its side (an engagement's the
+    month it began; `CWikiRecord.WarLossesByMonth`, of which `WarLossesBySide` is now the sum, so the two cannot part).
+    **Its months add up to the page's totals to the man.** A month's figure is the side's running total of exact
+    strength made men (rounded down) less the month before's - each month's strength rounded alone would come out short
+    of the total, a man a month at most. From the war's first month (the record's, where it was being fought as the
+    record began) to its last or today's; a month at either end it was fought less than a week of and lost nothing in
+    is left out, its nought reading as a lull where the war had barely begun or ended, or the record is read days into
+    the month. Each line's worst month and its last are marked with a dot and the figure, exact, the higher point's
+    placed first and a figure with no room - over a dot or off the plot - left out (`CWikiChart.Labelled`, section 5b);
+    every month answers on hover with each side's figure and its running total (BlackICE's 1952 war 5: "October 1939 / Axis:
+    921,346 (1,540,493 in all by the month's end) / Allies: 102,918 (385,749 in all by the month's end)"). Its [?] says what is counted. No chart for a war with no battle, one whose men
+    lost come to nothing, one fought in a single month, or one over before the record began (whose page stops before
+    its figures). Men only: warships sunk and convoy ships lost a month are few and are elsewhere on the page (the
+    convoy chart), and the framework has no switch between measures or a running view - the hover gives the running
+    total. Built once a page from what the casualties already read; BlackICE's 1952 War of German Aggression
+    (`wiki://war/5`) built in 3,001 ms on a fresh record and 1,019 ms again, where 2,931 and 1,007 before it. Checked on
+    the two saves (`savecheck.md`): every war of BlackICE's 1952 game with a chart, and every one of the base game's
+    1942, its sums the infobox's - war 5 28,341,818 | 15,562,255 men, 148 months from September 1939 to December 1951,
+    the worst 921,346 (October 1939) and 837,573 (September 1942); the Winter War (`wiki://war/7`) 183,144 | 297,304 in
+    five months, December 1939 to April 1940, November and May left out; the base game's war 5 160,505 | 184,406 in 28.
 - **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
   battle still being fought with them - foremost commanders (each side's three of its countries, ranked as a battle's
   are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
@@ -3891,7 +3915,12 @@ measures text: words are placed by an anchor, and room for them judged by an est
   first day to its last - with a darker rail along the foot that answers with the battle and opens its page. **Marks**
   are days: a dashed line down the plot and a symbol above it (`EWikiMarkSymbol`: a triangle a pocket, a ring a
   surrender, a square a war, a diamond a crossover), its short label where it runs into no other label or symbol; a mark's region lies over
-  the columns (`CWikiChartDrawing.Over`).
+  the columns (`CWikiChartDrawing.Over`). A **labelled** chart (`Labelled`, 7 December 2026; a war's casualties by
+  month) carries its own figures: on each line its highest point and its last, a nought left out, a dot in the line's
+  colour and the exact figure over it - under it where it would rise into the unit and the legend or meet a figure
+  placed before, the higher points placed first, so that of two close together the higher has its figure over it and
+  the lower under it; one with room neither way is left to the hover. Each figure is kept inside the plot's width. As
+  shapes, it is the same in the window, a picture saved from it, `wiki://export/chart` and the saved page.
 - **Bars** - cricket's Manhattan and worm, for two sides: on the upper panel a bar a span of `BinDays` days, the first
   side's figure up from the middle and the second's down, the scale the larger side's; on the lower, the first side's
   running total less the second's, shaded toward whichever is ahead, cut where it crosses nought, the side the total
