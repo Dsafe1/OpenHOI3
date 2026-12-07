@@ -1222,7 +1222,7 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [titles] [grades] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
@@ -1470,6 +1470,29 @@ libraries), joined by battle number:
   `search=battle of sevastopol`, a disambiguation of the Capture, the Siege and the Liberation, each by its former name.
   As of a past day: `wiki://battle/663@1937-11-15` "Battle of Shanghai ... has been fought ... since 14 November",
   `293@1937-09-10` "Battle of the Beibu Wan" in its lull, `2@1936-06-01` "Battle of Makale", none at Makale yet.
+
+`grades` (2026-12-07, `wiki.md`, section 4, *A battle's grade*) writes how many land victories over have each grade,
+then the first 30 Pyrrhic ones - number, grade, title, the men each side lost, the engagements each won, and the most
+men the victors had as their infobox gives them ("?" where the record cannot say) - and with `all` every land victory
+so. Run on 2026-12-07, Debug builds, before and after a Pyrrhic victory had to cost the victors a third or more of the
+most they had, the two listings joined by battle number:
+- **BlackICE's 1952 save** (`"mod=BlackICE GitHub" player=USA`): 20,773 land victories. Before: Pyrrhic 4,474,
+  decisive 10,188, close 322, ungraded 5,789; after: **Pyrrhic 894**, decisive 10,188, close 606, ungraded 9,085 -
+  of the 4,474, 3,296 ungraded and 284 close, nothing else moved. Two victories' most is not known, both with no man
+  lost. The victors' losses over their most run from 33.3% to ten times it, the middle 52%. Still Pyrrhic: First
+  Battle of Holm Zirkovskij (June 1942) (`wiki://battle/41016`), 8,805 men lost to 3,545, of 17,168; Third Battle of
+  Tarnopol (1944) (`86061`), 13,619 to 13,612 of 25,584, Pyrrhic before close; Third Battle of Niz (1942) (`41042`),
+  42,568 to 5,076 of 84,661; First Battle of Mykolaiv (1945) (`107760`), 21,964 to 3,737 of 40,644; Second Battle of
+  Sofiysk (1942) (`48259`), 3,410 to 1,079 of 6,527; Battle of Novaya Ladoga (1941) (`31791`), 43,661 to 4,063 of
+  120,727; Battle of Tamala (1942) (`34431`), 16,245 to 13,862 of 47,276; Third Battle of Pervomaysk (1946)
+  (`124781`), 5,899 to 2,064 of 17,692, the nearest the line; Battle of Cattenom (1939) (`6838`), 9 October 1939 to 31
+  July 1940, 767,106 to 1,523 of 232,831. This save's Zaragoza of July 1936 is the Capture of Zaragoza (`156`), 17-25
+  July, 46,400 men against 498, one man lost to 250: decisive, before and after.
+- **The base game's 1942 save**: 1,417 land victories. Before: Pyrrhic 303, decisive 253, close 65, ungraded 796;
+  after: **no Pyrrhic victory**, close 100, ungraded 1,064 - 268 ungraded and 35 close. The most any victor that lost
+  more lost of its most was 15%, the First Battle of Kolki (1941) (`7589`), 1,225 to 725 of 7,998. The Capture of Jinan
+  (`69`), 175 to 170, reads "Close Japanese victory"; the Battle of Dibre (`9`), 146 to 88 of 6,000, "Italian victory",
+  "it meets none of the rules for a grade".
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name

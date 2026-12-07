@@ -2381,12 +2381,23 @@ A bout's result is its battle's victor (`CWikiRecord.Victor`) for its camp. **A 
   too, to 25 rows. A year's page links to its records under its title; the search finds the book and the years.
 - **A battle's grade** (`CWikiBattleGrade`, `EWikiGrade`), in its infobox's result line as an encyclopedia's -
   "Decisive German victory" - on land alone, over, with a victor; the first rule that holds: **Pyrrhic**, the victors
-  lost more men than the vanquished; **decisive**, the vanquished lost three times the victors' men or more, more than
-  none, and won no engagement; **close**, the vanquished lost some men, and no more than a tenth more than the victors -
-  a battle in which neither side lost a man is not graded (before 4 December 2026 it was "close"). Men are the
-  page's own (a camp's army units, summed exact and rounded once; a row at a time until 7 December 2026). The figures
-  and the rules are printed in the statistics' *Result*. At sea the losses are a few ships and in the air strength, too
-  coarse to grade.
+  lost more men than the vanquished, **and a third or more of the most men they had** - the larger of their men as the
+  first engagement began and their most at the start of a day of fighting, the two figures of the infobox's strength
+  row (`CWikiBattleGrade.MostMen`, `CWikiBattleStrength`); **decisive**, the vanquished lost three times the victors'
+  men or more, more than none, and won no engagement; **close**, the vanquished lost some men, and neither side more
+  than a tenth more than the other - a battle in which neither side lost a man is not graded (before 4 December 2026
+  it was "close"). A victory whose victors lost more men than the vanquished is **not graded where the record cannot
+  give the most they had** - a save from before the days were kept, an engagement with no rows of them - since whether
+  the cost was ruinous is not known; its *Result* says so. Until 7 December 2026 every victory whose victors lost more
+  was Pyrrhic, however small the loss beside their force: a Battle of Zaragoza of 46,400 men against 498 (23,421 at
+  most), 547 lost to 439, read "Pyrrhic Spanish State victory" - an encyclopedia's Pyrrhic victory is one that costs
+  the victor so dearly that it is tantamount to defeat. It is now ungraded; one whose victors lost no more than a
+  tenth more is close, as close was until then the vanquished's losing no more than a tenth more. Men are the page's
+  own (a camp's army units, summed exact and rounded once; a row at a time until 7 December 2026). The figures and
+  the rules are printed in the statistics' *Result*, a Pyrrhic victory's with the most the victors had ("and a third
+  or more of the 17,168 men they had at most"). Every page that words a victory - the infobox, the lead, the main
+  page's featured battle, a campaign's last battle, a paper's brief, a namesake's line - asks `CWikiBattleGrade.Of`;
+  the maps and the categories name no grade. At sea the losses are a few ships and in the air strength, too coarse to grade.
 - **A battle's trivia** (`CWikiBattleTrivia`, a battle over): its **box score** on land - each unit's men inflicted
   (`Dealt` rounded once) and lost, the most first, and "man of the match", the unit that inflicted most (ties up to three
   named together); and **In the record book** - the runs of five or more it ended, of its commanders and units; the
