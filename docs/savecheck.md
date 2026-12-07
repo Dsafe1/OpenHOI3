@@ -1355,6 +1355,58 @@ fought over (`wiki.md`, section 4, *Campaign*, *Its result*).
     named by its country: "Spanish State victory" - as the battles are. Two at
     least: the Chinese campaign (1936, Ningxia) and the Khabarovskiy Kray campaign (1941–1942), one province of three
     and four, inconclusive.
+- **Campaigns at sea** (2026-12-07, `wiki.md`, section 2, *Campaigns at sea*; section 4, *Campaign at sea*). Under a
+  campaign on land that battles at sea joined, `joined at sea: 26 (5 air attacks on shipping), warships sunk 2-7: Sea of
+  Crete 7, Gulf of Bomba 5, ...`; after a war's campaigns on land, `== war 5 at sea: ...` - its battles at sea, how many
+  joined campaigns on land, how many in its listed campaigns at sea and in smaller groups, the raids counted of all -
+  and each campaign at sea, `sea <id> <dates> <battles> <name> [leaders; air attacks on shipping; warships 109-74,
+  convoy ships 324-1481 from 3791 raids]` (each side's losses, the first side's first) and its result, `[Sunk: sank 9-16
+  of 25]`. The timing line gives the grouping on land alone and the battles at sea alone after it. Debug builds, one
+  after the other: BlackICE's 1952 save made in 194-261 ms where 88-124 before, the grouping on land alone 72-147 ms
+  and at sea 30-79 ms more - the rest the raids counted (about 40 ms, war 5's 33,610) and the names (about 25 ms, war
+  5's coasts); the base game's 1942 save 27-66 ms where 3-24, at sea 3 ms. **No campaign on land changed**: the listing
+  of both saves, the lines added left out, is the one written before, line for line.
+  - **BlackICE's 1952 save**: 5,834 battles at sea counted by their wars' engagements; 222 joined 16 campaigns on land -
+    the Invasion of Greece 26 (Sea of Crete 7, Gulf of Bomba 5, Central Aegean 4, ...), the Italian campaign (1941,
+    Siracusa) 41, (1942–1943) 29, (1943–1944) 18, (1944–1945) 28, (1945–1946) 18, the Egyptian campaign (1940–1941) 26,
+    Egypt and the Middle East (1941–1942) 9, the Spanish campaign 5, French Indochine (1940) 5, the Japanese campaign
+    (1941–1942, South Korea) 4, the Dutch campaign (1949–1950) 4, and smaller. The Egyptian campaign is amphibious by a
+    landing at El Iskandarîya on 13 October 1940, on its own land - British as the war began - so its 26 stay where the
+    prototype's landing anywhere on the continent had them; the own-land rule drops the prototype's German campaign
+    (1939–1940), Invasion of France, of the Netherlands and of Belgium (5 between them) and war 12's Soviet campaign
+    (1944–1945) (13 in the Baltic and at the Danube's mouth), its landings on other countries' land. 69 campaigns at sea
+    (the prototype's 66), war 5's 51 holding 4,852, 200 left in 83 smaller groups; 26,830 of its 33,610 raids counted.
+    Names: the Mediterranean a year, two at once told apart by their zones - "(1941–1942, Gulf of Tunis)" and
+    "(1941–1942, Coast of Cape Matapan)"; the North Sea "Naval campaign off Denmark and the Netherlands" (1939–1940, 330),
+    "Naval campaign in the Devils Hole" (1941–1942, 432), "... off the Netherlands and the United Kingdom (1942–1943)";
+    the South China Sea of 1939–1940 "Naval campaign in the Kagoshima Bay" (329), no coast as the war began holding
+    three in five where the prototype's today's owners gave "off Japan and United Kingdom"; "Naval campaign off British
+    Asia and Dutch East Indies"; "Eastern Atlantic campaign (1943)"; wars 7 and 9 "Baltic Sea campaign" (11 and 7, the
+    prototype's single battle no longer alone with air attacks on shipping in), war 12 the Baltic, Black Sea and
+    Mediterranean a year. Results: 47 won by the warships sunk, 22 inconclusive - the 1940–1941 Mediterranean 109 and 74
+    lost of 183, the North Sea 1939–1940 40 and 43.
+  - **The base game's 1942 save**: no battle at sea joins a campaign on land, as in the prototype - its AI landed 27
+    times in six years and its island fights are smaller than ten battles. 18 campaigns at sea holding 948 battles, the
+    prototype's figures with air attacks on shipping exactly: war 2 "Naval campaign off Japan and Nationalist China" (16);
+    war 4 off Nationalist Spain (6) and a Mediterranean Sea campaign of three; war 5's 14, from the Mediterranean Sea
+    campaign (1939–1940) (206, one where the prototype without air attacks had two concurrent namesakes) and (1940–1941),
+    off France and the United Kingdom, off Dutch East Indies (1939–1940), (1940–1941), (1941), "off British Asia" a year
+    (the prototype's "off United Kingdom", the coasts of Malaya and Burma), off Italian Somaliland, the Eastern Atlantic
+    campaign; war 7's Baltic Sea campaign (12). 12 won, 5 inconclusive, one ongoing; 2,488 of war 5's 3,267 raids
+    counted.
+  - **Pages read**, BlackICE: `wiki://campaign/17282`, Invasion of Greece - "Battles at sea: 26", its losses "457,328
+    men, two warships sunk | 185,816 men, seven warships sunk", a "Naval battles" table, its box's "Land" and "Naval"
+    rows (24 of 54 and 24 of 26 shown); `wiki://campaign/13396`, Mediterranean Sea campaign (1940–1941): "Location:
+    Mediterranean Sea", "Inconclusive", 424 battles, 3,791 raids, Italy, Bulgaria and Romania against the United
+    Kingdom, Greece and the rest, admirals Ricci, Bonzano, Burduloiu against Ludlow-Hewitt, Courtney, Ruck-Keene, its
+    map the Mediterranean's zones and 102 marks; `wiki://campaign/55811`, Eastern Atlantic campaign (1943), ten battles,
+    one warship sunk; `wiki://battle/19147`, Eighth Battle of the Sea of Crete, "Part of the Invasion of Greece of the
+    War of German Aggression", its box among the campaign's battles at sea; `wiki://war/5`, "At sea" after "Oceania",
+    51 campaigns at sea in a table, the box's "Campaigns at sea". The base game: `wiki://campaign/1479`, Mediterranean
+    Sea campaign (1939–1940), "Victory for the Allies" (16 and 9 lost); `2394`, Naval campaign off British Asia
+    (1939–1940); `wiki://war/5`, its land tables as before and "At sea", 14. The maps, painted with `maps=`, show the
+    zones fought in and the marks; the BlackICE Mediterranean's view runs from Gibraltar to the Black Sea and the Red
+    Sea, its zones fought in reaching both.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name

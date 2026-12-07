@@ -231,6 +231,56 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   of each camp - split only where sixty days passed without a battle between them, so nothing about place split one:
   BlackICE's 1952 "Italian campaign (Gioia Tauro)" (`wiki://campaign/37248`) ran from 1942 to 1949 over 1,781 km, Brittany
   and the Netherlands with Italy; the Soviet front was one campaign of 7,708 battles over nine years.
+- **Campaigns at sea** (since 7 December 2026, `CWikiSeaCampaignGrouping`, `CWikiSeaCampaignName`): a war's **battles at
+  sea** - naval battles and air attacks on shipping (kinds 1 and 5), fought in a sea zone - are placed after its land
+  battles are grouped, which they only read, so **no campaign on land changes**: not its id, its battles on land, its
+  listing (still by its land battles) nor any figure of it (`WikiSeaCampaignTests`; SaveCheck's `wiki campaigns` listing
+  of both saves the same, line for line, before and after). Taken in the order they began, each first **joins a campaign
+  on land** - listed or not - that, as it began:
+  - had a battle in a province its sea zone touches (`CProvince.Neighbours`) fought in the last 60 days;
+  - was still open, as on land: opened no more than 365 days before, its land's country not surrendered since;
+  - had begun **ten battles on land** by then - so it is a listed campaign, and a sideshow swallows no sea fight;
+  - was **amphibious** by then: its first battle on an island - a piece of land, provinces touching on land, of fewer
+    than 40 provinces (`CWikiSeaCampaignGrouping.LandPieces`, once a record) - or a **landing** (`unit_carried`, landing
+    1) come ashore on **its own land** (the province's land key as the grouping on land keys it, owner as the war began
+    and continent) from 30 days before it opened to a year after, within 600 km of a battle of it begun by the later of
+    the landing and its opening, from that hour.
+
+  Of several, the one whose battle is nearest (whole kilometres), then the lower id. Such a battle is the campaign's
+  (`CWikiCampaign.SeaBattles`), kept apart from its battles on land, and in no campaign at sea. This is the
+  encyclopedia's Guadalcanal and Crete - the sea fights of an island's or a landing's campaign, in its waters and its
+  dates - and not its Baltic or Black Sea, the Eastern Front's sea campaigns of their own: beside a front with no landing
+  on its land, nothing joins. **The rest chain into campaigns at sea** as battles on land do, with no land key: each
+  joins the campaign at sea of the nearest battle at sea **within 800 km** (sea zones are larger than provinces), fought
+  in the last 60 days, of a campaign opened no more than **a year** before; else it opens one, whose id is its number -
+  a naval battle's, which no campaign on land has. **Listed**: ten battles, or a quarter of the war's battles at sea that
+  joined none on land and **three at least** - a small war's one battle is no campaign. **Convoy raids** (`convoy_raid`)
+  are **counted, never grouped**: each in the listed campaign at sea of the nearest battle within 800 km begun by its
+  hour and fought in the 60 days before it, the lower id of two as near, and in none where there is none; a raid opens no
+  campaign and keeps none open (raids follow trade routes, not fronts: BlackICE's Soviet raiders struck Finnish convoys
+  off Libya). The raids left over are told in the war's "War on the convoys" as before. As on land, every test is of what
+  was so as the battle began: the record cut at any hour gives each battle at sea begun by then the place the whole
+  record gives it (`WikiSeaCampaignTests`). A battle whose engagements are of two wars is placed in each war's grouping
+  by its engagements of that war, as on land, and is its first engagement's war's.
+
+  **Named** after the fact, the first that holds: after the **sea region** of `map/region.txt` holding three in five of
+  its battles - its name localised (not the map mode's "<province> Region"), of sea zones alone, three at least, none two
+  more than **5,000 km** apart, which leaves out an ocean's trade region and BlackICE's region of every coastal zone - the
+  smallest, then the first in the file: "Mediterranean Sea campaign" (`WIKI_CAMPAIGN_SEA`, its `Sea` the region's name);
+  else after the **coast**, by the country whose land it was **as the war began** - each battle a vote for each country
+  whose land borders its zone, or lies within 300 km of a zone with no coast - one with three in five, or two with three
+  in five together and a fifth each, in the order of their names: "Naval campaign off Norway", "Naval campaign off France
+  and the United Kingdom" (`WIKI_CAMPAIGN_SEA_OFF`, `WIKI_CAMPAIGN_SEA_TWO_COASTS`); land on another continent than its
+  country's capital, as a campaign on land is, by the smallest region of five provinces or more holding three in five of
+  those coasts, else "British Asia" (`WIKI_CAMPAIGN_SEA_COAST_IN` "$ADJ$ $CONTINENT$"); else after the **zone** fought
+  over most, "Naval campaign in the Devils Hole" (`WIKI_CAMPAIGN_SEA_IN`, the zone with "the" as a battle's name has
+  it). Never "Battle of the X", the encyclopedia's word for a whole war at sea. **Two of one name** are told apart by
+  their years, then by the zone fought over most - two concurrent "Mediterranean Sea campaign (1941–1942, Gulf of Tunis)"
+  and "(1941–1942, Coast of Cape Matapan)" - then by the day each opened. A mod names its seas by adding regions to its
+  own `region.txt`, which the original reads too. **Its sides** are led as a campaign on land's. A campaign at sea has
+  no land, continent or invasion: its `Engagements` are its battles' at sea, and every reader of men, ground, areas and
+  encirclements reads campaigns on land alone (`CWikiRecord.Campaigns`; those at sea are `CampaignsAtSea`, both
+  `AllCampaigns`; the stories' "a division in every campaign" counts those on land).
 - **Men in the field**: a campaign's, each side's land units - every unit not air or navy (`r.UnitKind`) - standing in
   the provinces of all its land battles and the land beside them at each month's turn (`CWikiCampaignMap.Area`,
   `Fielded`), as its maps count, from a month and a day before its opening to as long after its end (today while it is
@@ -721,7 +771,15 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   side), men lost in its battles - a table a continent of their land, each under its name, where they were fought on
   more than one, in the order each continent's first opened, as an encyclopedia's campaign box groups a war's theatres
   (since 7 December 2026; no page of a theatre): the base game's 1942 save's war 5 "Europe" 8, "Africa" 6, "Asia" 4;
-  BlackICE's 1952 save's "Europe" 39, "Asia" 14, "Africa" 10 and "Oceania" 1; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
+  BlackICE's 1952 save's "Europe" 39, "Asia" 14, "Africa" 10 and "Oceania" 1; since the same day, **its campaigns at
+  sea** last under "At sea" (`WIKI_CAMPAIGNS_AT_SEA`, as an encyclopedia's World War II box puts its "Other campaigns"
+  after the theatres), a sentence of how many "The fighting at sea fell into 51 campaigns, besides 83 smaller ones."
+  (`WIKI_CAMPAIGNS_AT_SEA_LEAD`) and a table - dates, who opened it, battles, battles won by each side, warships sunk
+  and convoy ships lost, each side's (`WIKI_NOTE_CAMPAIGNS_AT_SEA`); the land's own tables and their headings as they
+  were, a heading of a continent only where the land was fought on more than one; its box's row "Campaigns at sea"
+  (`WIKI_NAV_CAMPAIGNS_AT_SEA`) after the continents'; its course's "The X campaign opened/ended" lines take those at
+  sea too, as do the year's and the day's "campaigns opened", the categories `campaigns-war-N` and the search. Before
+  then a war's battles at sea were in no campaign, and a campaign at sea would have fallen under "Elsewhere"; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
   name - and a link to them all; every encirclement, the largest first, ten shown; its casualties - who lost most in
   land battles, what went down at sea - and a table of each country's losses a side at a time: the side's total in bold
   ("Axis", "Germany and allies"), then its leading country and each that lost something, a side of one country one row,
@@ -1032,6 +1090,44 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     1942) | 0 men at the start, 2,369,442 men at most (1 Oct 1943)") and lists two pockets, both at Ovada; the "Italian campaign (Gioia Tauro)" of 1942-1949 it was part of read
     2,150,716 | 4,612,402 on 1 February 1945 about Italy, Brittany and the Netherlands together. `CWikiPocketPage.Area`
     and `InArea` are the rule, which an encirclement's page asks too (*Encirclement*).
+  - **Its battles at sea** (7 December 2026; section 2, *Campaigns at sea*), where it has any: a row of their own under
+    its battles, "Battles at sea" (`WIKI_INFO_BATTLES_AT_SEA`), its battles on land counted alone above it; its losses
+    gain each side's warships sunk in them, "457,328 men, two warships sunk" (`WIKI_N_WARSHIPS_SUNK`), only where any
+    were; a section "Naval battles" (`WIKI_SECTION_NAVAL_BATTLES`) after its major battles, every one with its dates,
+    victor and warships sunk, ten shown before "Show all", behind a "[?]" the rule that joined them; its box at the foot
+    split into rows "Land" and "Naval" (`WIKI_NAV_LAND`, `WIKI_NAV_NAVAL`), as the encyclopedia's Guadalcanal box is,
+    each capped on its own - the naval row by warships sunk, as the land row by men - so that the land's cap does not
+    drop them all; its list of battles and its history hold both, and "all N battles" counts both. Every other figure -
+    dates, strength, men, result, map, pockets - stays its battles' on land.
+- **Campaign at sea** (7 December 2026, `CWikiSeaCampaignPage`; section 2): its **map** in the infobox
+  (`CWikiSeaCampaignMap`, section 5a); date; **location**, the sea region it is named after, else the zones holding a
+  fifth of its battles or more, three at most, each a link; **result**; its battles (a link to their list) and the
+  convoy raids counted in it (`WIKI_INFO_CONVOY_RAIDS`); belligerents - the countries of its battles' camps, each by its
+  side as it opened, led as a campaign on land's (a country that only lost convoy ships to its raids is in its losses,
+  not among those who fought it); foremost commanders, ranked over its engagements as a battle's are - its admirals,
+  and its airmen for air attacks on shipping (`CWikiRecord.LeaderFits`); **no strength row**, as an encyclopedia's
+  campaign at sea leaves it empty; losses a side a cell, "109 warships sunk", "324 convoy ships lost" where any convoy
+  was, "1,129 air strength" where any was (`WIKI_N_WARSHIPS_SUNK`, `WIKI_N_CONVOY_SHIPS_LOST`), each side's countries'
+  together, a country's warships by the side it was on as each engagement began. The lead
+  (`WIKI_SEA_CAMPAIGN_LEAD_OVER`, `_GOING`): "The Mediterranean Sea campaign (1940–1941) was fought at sea 12 June 1940 –
+  19 June 1941, in the Mediterranean Sea, between Italy, Bulgaria and Romania on one side and the United Kingdom, Greece,
+  ... on the other, part of the War of German Aggression. It comprised 424 battles at sea, and 3,791 convoy raids are
+  counted in it." and how it ended - "It ended in an Italian victory, Italy having sunk three warships for none of its
+  own." (`WIKI_SEA_CAMPAIGN_ENDED_WON`), "It ended inconclusively, Italy's side having lost 109 warships and the United
+  Kingdom's side 74." (`_ENDED_DRAWN`), "... with no warship sunk." (`_ENDED_NONE`). Its course: where and when it opened
+  and with which battle, its costliest battle by warships sunk, each side's battles won; its **battles**, every one in a
+  table with dates, victor and warships sunk, 25 shown before "Show all"; each country's losses a side at a time -
+  warships sunk, convoy ships lost, air strength lost - every country that lost any; its box and its war's.
+  - **Its result** (`CWikiCampaignResult.Judge`, `EWikiCampaignResult.Sunk`): "Ongoing" while a battle of it is fought;
+    else by the **warships sunk** in its battles (`ship_sunk`, each by the side its owner was on as its engagement
+    began; `CWikiCampaignResult.ShipsLost`): the side that sank more than the other **by a quarter of all sunk, and by
+    two at least** - the land's clear margin - won, "Italian victory", "Victory for the Allies", named as a campaign on
+    land's winner is; else "Inconclusive". Behind a "[?]" the figures and the rule (`WIKI_NOTE_CAMPAIGN_RESULT_SEA`).
+    **Convoy ships are told and decide nothing**: raids sink far more of them than battles sink warships - BlackICE's
+    1940-1941 Mediterranean 324 and 1,481 against 109 and 74 - and counting them would make nearly every campaign at
+    sea the raiders' victory, where the encyclopedia's Atlantic is the Allies' for all its 3,500 merchant ships lost.
+    No ground is read and no surrender closes one. Its men, strength, pockets and charts of men are a campaign on land's
+    alone; a campaign at sea has none.
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
   battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
@@ -1058,7 +1154,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   (below), losses - under a side's figures, where it lost five ships or fewer there, a line naming them, each a link
   (`CWikiShipwrecksPage.NamedAtMost`; a convoy's ship, which has no page, by its name alone: `wiki://battle/64813`'s
   "one ship" and under it "Gneisenau (BB)", 6 December 2026) - and its campaign's battles about it (two before, two
-  after) with this one bold and a link to them all. Each
+  after) with this one bold and a link to them all - a battle at sea of a campaign on land among that campaign's battles
+  at sea, as its box lists them apart (7 December 2026); a battle at sea's "Part of" and box name its campaign, on land
+  or at sea, where it has one (section 2, *Campaigns at sea*), its war's alone where it has none. Each
   camp is named by one word (`CWikiCampName`): a country alone by its adjective ("German"); several, every one of them in
   one faction as the battle began - by the record's faction changes, as a war's sides are named (`CWikiWarSide.FactionAt`;
   for a country the record never saw change, the game's faction now) - by that faction, its `_ADJ` where the game's
@@ -3840,6 +3938,17 @@ province ids, was still pixelated and unlike the game's map, and its interactivi
   draws a war (4 December 2026); since 6 December 2026 it opens in the mixed like every map, where until then it opened
   in the factions' (`Prefers`, kept by `Last`). No figures of men on it: a war's men by front
   would be the video's armies, worked out day by day from its start - a visualisation's figure, and too slow for a page.
+- **Campaign at sea** (7 December 2026, `CWikiSeaCampaignMap`), in its infobox, one moment in the mixed mode: the
+  view about the sea zones its battles were fought in, the short way round the map where they lie across its seam
+  (`CWikiMapPlaces.View`, `CWikiMapSeam`); the land in it as held as it ended - today while it is fought - each holder by
+  its side in the war (`CWikiMapLand.Moment`), its sides in their factions' colours as a campaign on land's; the zones
+  fought in shaded a lighter, bluer sea than the rest (82, 110, 140), the line between them and the sea about them
+  drawn; and a mark at each zone for each way its battles there went - won by the first side in its faction's colour, by
+  the second in its, by neither pale (226, 226, 214), still fought yellow - their count under it where more than one,
+  a battle's page its link where one, the zone's where more. Captioned "The sea zones fought in and its battles, over the
+  land as held as it ended, 19 Jun 1941" (`WIKI_SEA_CAMPAIGN_MAP`, `_NOW`); its legend the two sides, others, "Sea zones
+  fought in" and each kind of mark shown ("Battle won by Italy's side", `WIKI_MAP_KEY_WON_BY`). No men and no stacks: a
+  campaign at sea has no front to count them at. A campaign on land's map draws its land alone, as before.
 - **Campaign** (built 4 December 2026, `CWikiCampaignMap`; a strip under its course, since the same day **one map stepped
   through by the slider with *Play***; **redrawn the same day to look like
   the war's video**, the first showing its figures over a poor picture - a whole Europe in the mixed

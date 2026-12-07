@@ -667,6 +667,21 @@ history: `git show 257ed568:CLAUDE.md`.
   the figures behind a "[?]"; no row for a campaign opened within 60 days of a record begun at a load. The war's "Won"
   column stays each side's battles won. Every campaign of both saves listed with its result - `wiki.md`, section 4;
   `savecheck.md`
+- Campaigns at sea, 2026-12-07 (`CWikiSeaCampaignGrouping`, `CWikiSeaCampaignName`, `CWikiSeaCampaignPage`,
+  `CWikiSeaCampaignMap`): a war's naval battles and air attacks on shipping, after its land battles are grouped and
+  without changing them, join a campaign on land whose battle in a province their zone touches was fought in the last
+  60 days, still open, of ten battles on land by then and amphibious - its first battle on an island of fewer than 40
+  provinces, or a landing on its own land within 600 km of its battles; the rest chain into campaigns at sea within
+  800 km and 60 days, a year at most, listed at ten battles or a quarter of the war's and three; convoy raids counted in
+  the nearest, never grouping one. Named after a sea region of 5,000 km at most, else the coast by its owners as the war
+  began ("off France and the United Kingdom", "off British Asia"), else the zone, two alike by years then zone; judged by
+  the warships sunk, a quarter's margin and two, convoy ships told and deciding nothing. A battle at sea's "Part of" names
+  its campaign; a campaign on land counts its battles at sea apart, lists them, adds the warships sunk to its losses and
+  splits its box into "Land" and "Naval"; a campaign at sea's page has its sea, result, battles, raids, admirals and
+  losses with no strength row, and a map of the zones fought in with its battles marked; a war's page and box list them
+  under "At sea". The listing of every campaign on land on both saves is the same line for line; BlackICE's 1952 save
+  222 battles at sea in 16 campaigns on land - the Invasion of Greece 26 - and 69 campaigns at sea - `wiki.md`,
+  sections 2, 4 and 5a; `savecheck.md`
 
 ## The diary
 

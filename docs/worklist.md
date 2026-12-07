@@ -2567,6 +2567,12 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   base game's Spanish campaigns, one after its war on the 1942 save, would be two while it is fought - each side's
   capital its own core alone in the history files; not checked on a save of 1938. Two fronts that meet stay two
   campaigns until one closes.
+- **A sea with no region of its own gets a name that wanders** (2026-12-07, `wiki.md`, section 2, *Campaigns at sea*):
+  neither game's `region.txt` has a North Sea, a South China Sea or a Malacca Strait, so a campaign there is named by
+  its coasts or its zone fought over most, and the same sea reads "off Denmark and the Netherlands", "in the Devils
+  Hole" and "off the Netherlands and the United Kingdom" in successive years; BlackICE's South China Sea of 1939–1940 is
+  "in the Kagoshima Bay", the zone of most. A mod names a sea by adding a region of it. Air battles over land (kinds 2-4)
+  join no campaign: not built. A campaign on land's map draws its land alone, not its battles at sea.
 - **A campaign's result by the ground is a sharp line** (2026-12-07, `wiki.md`, section 4, *Campaign*, *Its result*):
   a side wins with a net take of a quarter of the provinces its battles were fought in, so on BlackICE's 1952 save 26%
   is a victory and 24.5% inconclusive, nothing graded between; the provinces counted are its battles', not all the land
