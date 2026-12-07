@@ -2350,8 +2350,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   bytes; and the interface's own text code cuts texts by position in about 160 places, none met cutting a Chinese
   one - though the outliner's names, cut to 18 bytes and three dots (`COutlinerText`), can split a pair, which a
   review of 5 December found by reading and no screen has shown. **Not built**: typing Chinese (built with the system's input method and taken out again, never tried with
-  one; a patch of it kept by the session that did it and not in the repository); the Wiki's pages, a mod's ImGui
-  windows and the loading screen's text, whose typefaces are their own; any character set but GB2312; a typeface
+  one; a patch of it kept by the session that did it and not in the repository); the loading screen's text, whose
+  typeface is its own (the Wiki, a mod's ImGui windows and the AI debugger since 7 December, on issue 10 - what a
+  player types into a mod page's input box there not looked at; the reporter's own article over BlackICE 16.0 RC5 is
+  written in UTF-8, which a mod's own Lua now is unless it says `lua_encoding = "game"`, so it is drawn as written);
+  any character set but GB2312; a typeface
   apiece for the Chinese ones a translation names; a table saved as UTF-8, which shows as accented letters as in the
   original. **Not seen**: a save of the reporter's patched original loaded here, which is the same bytes and
   should show its names. **Not read**: how a patched original pairs its bytes

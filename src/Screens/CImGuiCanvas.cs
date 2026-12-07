@@ -11,13 +11,20 @@ namespace OpenHOI3.Screens;
 /// </summary>
 public sealed class CImGuiCanvas : IModWindowCanvas
 {
-	public void Text(string text) => ImGui.TextUnformatted(text);
+	public void Text(string text) => ImGui.TextUnformatted(S(text));
 
 	/// <summary>
 	/// A text as the library's format: these four take a format in the C manner, in which a percent sign begins a
 	/// place to fill, and a page's text is no format - a percentage lost its sign and what stood behind it.
 	/// </summary>
-	private static string Plain(string text) => text.Replace("%", "%%");
+	private static string Plain(string text) => S(text).Replace("%", "%%");
+
+	/// <summary>
+	/// A page's text as it is drawn: in a Chinese game read as its characters, as the interface reads the game's text
+	/// (<see cref="CImGuiText"/>; <c>docs/mechanics/modwindows.md</c>, section 1). What a page reads back - an input's
+	/// value - is left as the page holds it.
+	/// </summary>
+	private static string S(string text) => CImGuiText.Shown(text);
 
 	public void TextDisabled(string text) => ImGui.TextDisabled(Plain(text));
 
@@ -28,7 +35,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void Separator() => ImGui.Separator();
 
-	public void SeparatorText(string label) => ImGui.SeparatorText(label);
+	public void SeparatorText(string label) => ImGui.SeparatorText(S(label));
 
 	public void SameLine() => ImGui.SameLine();
 
@@ -38,32 +45,32 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void SetNextItemWidth(float width) => ImGui.SetNextItemWidth(width);
 
-	public bool Button(string label) => ImGui.Button(label);
+	public bool Button(string label) => ImGui.Button(S(label));
 
-	public bool SmallButton(string label) => ImGui.SmallButton(label);
+	public bool SmallButton(string label) => ImGui.SmallButton(S(label));
 
-	public bool Selectable(string label, bool selected) => ImGui.Selectable(label, selected);
+	public bool Selectable(string label, bool selected) => ImGui.Selectable(S(label), selected);
 
-	public bool Checkbox(string label, ref bool value) => ImGui.Checkbox(label, ref value);
+	public bool Checkbox(string label, ref bool value) => ImGui.Checkbox(S(label), ref value);
 
-	public bool InputText(string label, ref string value, int maxLength) => ImGui.InputText(label, ref value, (uint)maxLength);
+	public bool InputText(string label, ref string value, int maxLength) => ImGui.InputText(S(label), ref value, (uint)maxLength);
 
-	public bool InputInt(string label, ref int value) => ImGui.InputInt(label, ref value);
+	public bool InputInt(string label, ref int value) => ImGui.InputInt(S(label), ref value);
 
 	public bool InputFloat(string label, ref double value, int decimals) =>
-		ImGui.InputDouble(label, ref value, 0.0, 0.0, "%." + System.Math.Clamp(decimals, 0, 6) + "f");
+		ImGui.InputDouble(S(label), ref value, 0.0, 0.0, "%." + System.Math.Clamp(decimals, 0, 6) + "f");
 
-	public bool SliderInt(string label, ref int value, int min, int max) => ImGui.SliderInt(label, ref value, min, max);
+	public bool SliderInt(string label, ref int value, int min, int max) => ImGui.SliderInt(S(label), ref value, min, max);
 
-	public bool SliderFloat(string label, ref float value, float min, float max) => ImGui.SliderFloat(label, ref value, min, max);
+	public bool SliderFloat(string label, ref float value, float min, float max) => ImGui.SliderFloat(S(label), ref value, min, max);
 
 	public bool Combo(string label, ref int index, IReadOnlyList<string> items)
 	{
-		string[] choices = items.ToArray();
-		return ImGui.Combo(label, ref index, choices, choices.Length);
+		string[] choices = items.Select(S).ToArray();
+		return ImGui.Combo(S(label), ref index, choices, choices.Length);
 	}
 
-	public bool CollapsingHeader(string label) => ImGui.CollapsingHeader(label);
+	public bool CollapsingHeader(string label) => ImGui.CollapsingHeader(S(label));
 
 	public bool IsItemHovered() => ImGui.IsItemHovered();
 
@@ -74,7 +81,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	public void PlotLines(string label, IReadOnlyList<float> values, float width, float height, string overlay)
 	{
 		float[] points = values.Count > 0 ? values.ToArray() : new[] { 0f };
-		ImGui.PlotLines(label, ref points[0], points.Length, 0, overlay, float.MaxValue, float.MaxValue,
+		ImGui.PlotLines(S(label), ref points[0], points.Length, 0, S(overlay), float.MaxValue, float.MaxValue,
 			new System.Numerics.Vector2(width > 0f ? width : -1f, height));
 	}
 
@@ -87,6 +94,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	/// </summary>
 	public int? PlotMany(string id, IReadOnlyList<CPlotSeries> series, float height, CPlotAxes axes)
 	{
+		axes = axes with { Up = S(axes.Up), Across = S(axes.Across), From = S(axes.From), To = S(axes.To) };
 		int first = int.MaxValue;
 		int last = int.MinValue;
 		float least = float.MaxValue;
@@ -200,7 +208,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 	public void SetWindowSetting(string name, string value) => SetSetting?.Invoke(name, value);
 
 	public void ProgressBar(float fraction, float width, string text) =>
-		ImGui.ProgressBar(fraction, new System.Numerics.Vector2(width > 0f ? width : -1f, 0f), text);
+		ImGui.ProgressBar(fraction, new System.Numerics.Vector2(width > 0f ? width : -1f, 0f), S(text));
 
 	public void SetTooltip(string text) => ImGui.SetTooltip(Plain(text));
 
@@ -250,7 +258,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 		{
 			flags |= ImGuiTableColumnFlags.NoSort;
 		}
-		ImGui.TableSetupColumn(label, flags, width > 0f ? width : 0f);
+		ImGui.TableSetupColumn(S(label), flags, width > 0f ? width : 0f);
 	}
 
 	public (int Column, bool Descending) TableSort()
@@ -310,7 +318,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void EndTabBar() => ImGui.EndTabBar();
 
-	public bool BeginTabItem(string label) => ImGui.BeginTabItem(label);
+	public bool BeginTabItem(string label) => ImGui.BeginTabItem(S(label));
 
 	public void EndTabItem() => ImGui.EndTabItem();
 
@@ -328,7 +336,7 @@ public sealed class CImGuiCanvas : IModWindowCanvas
 
 	public void EndChild() => ImGui.EndChild();
 
-	public bool TreeNode(string label) => ImGui.TreeNode(label);
+	public bool TreeNode(string label) => ImGui.TreeNode(S(label));
 
 	public void TreePop() => ImGui.TreePop();
 

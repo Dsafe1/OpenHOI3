@@ -212,8 +212,17 @@ Begun 2026-11-21; as of 2026-11-27.
   stands in a subfolder of its own (`blackice.md`). It may be empty. What it may say:
 
       without = { minister_tech_decay }
+      lua_encoding = "game"
 
-  the fixes the mod does not want, by name. Any other key, and a name that is no fix, is reported.
+  `without`, the fixes the mod does not want, by name. **Each layer may have the file**, and `without` is taken from
+  the frontmost one that says it (2026-12-07, the user's choice): a submod's file without the key - one that says only
+  its encoding - leaves its parent's fixes as they were, where it had replaced the parent's file whole and turned on
+  every fix BlackICE goes without; one with the key sets the fixes for both, as before. No file but the frontmost
+  was read until then, and no mod had one without the key in front of one with it, so no game's rules changed.
+  `lua_encoding`, each mod's for its own files alone: its Lua under `script/openhoi/` is UTF-8, made the game's
+  character set as it is read, unless it says `"game"`, when its files are run as their bytes (`CModLuaSource`;
+  `mechanics/interface.md`, section 6); `"utf-8"` says the rule. Any other key, and a name that is no fix or an
+  encoding that is neither, is reported.
 - ✅ **The rules are `CRules`, on `CGameState.Rules`**: whether the game is enhanced and which fixes it goes without. A
   rule that differs asks `state.Rules.Has(EFix.X)` where it differs. A fix is one value of `EFix` and one name in
   `CFixes` - lower case with underscores, and kept once given out, a mod's file and every enhanced save holding it.

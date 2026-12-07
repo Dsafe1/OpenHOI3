@@ -18,9 +18,14 @@ public sealed class CWiki
 	private readonly CWikiWords _words;
 	private CWikiRecord? _record;
 
-	public CWiki(Func<string, string> localise)
+	/// <summary>
+	/// The Wiki of a localisation; with <paramref name="read"/>, every text it hands out read as it is drawn - in a Chinese
+	/// game, a text held a character a byte read as its characters (<c>docs/mechanics/interface.md</c>, section 6, <i>Text
+	/// of another character set</i>): its words, the names a search finds and every page finished (<see cref="Finish"/>).
+	/// </summary>
+	public CWiki(Func<string, string> localise, Func<string, string>? read = null)
 	{
-		_words = new CWikiWords(localise);
+		_words = new CWikiWords(localise, read);
 	}
 
 	public CWikiWords Words => _words;
@@ -279,6 +284,19 @@ public sealed class CWiki
 	/// have run between the two, and the mods' part then reads the game after them.
 	/// </summary>
 	public CWikiPage? Finish(CWikiMaking making)
+	{
+		CWikiPage? page = FinishMods(making);
+		// What the window is handed, read as it is drawn: in a Chinese game a name held as its bytes read as its characters,
+		// once, before anything lays the page out or looks through its text.
+		if (page is not null && _words.Reads)
+		{
+			CWikiReading.Read(page, _words.Read);
+		}
+		return page;
+	}
+
+	/// <summary><see cref="Finish"/>'s part of the mods' articles.</summary>
+	private CWikiPage? FinishMods(CWikiMaking making)
 	{
 		CWikiPage? page = making.Page;
 		if (page is null || making.Record is not { } r)
@@ -554,7 +572,13 @@ public sealed class CWiki
 	/// A name that is the text typed comes first, and one that begins with the first word before one that only holds it.
 	/// </summary>
 	public List<(CWikiAddress Address, string Name, string Kind)> Search(CGameState state, string text, int most = 20) =>
-		Find(state, text).Take(most).Select(f => (f.Address, f.Name, f.Detail.Length > 0 ? f.Kind + ", " + f.Detail : f.Kind)).ToList();
+		Find(state, text).Take(most).Select(f => (f.Address, _words.Read(f.Name), _words.Read(f.Detail.Length > 0 ? f.Kind + ", " + f.Detail : f.Kind))).ToList();
+
+	/// <summary>
+	/// A text folded for search (<see cref="Fold"/>), read first as it is drawn: in a Chinese game a name held as its bytes
+	/// is found by its characters typed, and what is typed - characters already - is left as it is.
+	/// </summary>
+	private string Folded(string text) => Fold(_words.Read(text));
 
 	/// <summary>
 	/// A text folded for search: lower case, without accents, and Ł, Ø, ß and the like as their plain letters. A name of
@@ -582,7 +606,7 @@ public sealed class CWiki
 	/// </summary>
 	private List<(CWikiAddress Address, string Name, string Kind, string Detail, string Heading, string DetailHeading, int Weight, int Score)> Find(CGameState state, string text)
 	{
-		string[] words = Fold(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		string[] words = Folded(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 		var found = new List<(CWikiAddress Address, string Name, string Kind, string Detail, string Heading, string DetailHeading, int Weight, int Score)>();
 		if (words.Length == 0 || text.Trim().Length < 2)
 		{
@@ -612,7 +636,7 @@ public sealed class CWiki
 				{
 					foreach ((string title, CWikiAddress address) in group.Items)
 					{
-						Consider(address, title, Fold(title), w.Text("WIKI_SEARCH_MOD_PAGE", "Mod page"), w.Text("WIKI_MOD_PAGES", "Mods' pages"), 6, "", "");
+						Consider(address, title, Folded(title), w.Text("WIKI_SEARCH_MOD_PAGE", "Mod page"), w.Text("WIKI_MOD_PAGES", "Mods' pages"), 6, "", "");
 					}
 				}
 			}
@@ -683,7 +707,7 @@ public sealed class CWiki
 		CWikiWords w = _words;
 		string countryHeading = w.Text("WIKI_COL_COUNTRY", "Country");
 		void Add(CWikiAddress address, string name, string kind, string heading, int weight, string detail = "", string detailHeading = "", bool capped = false) =>
-			index.Add((address, name, Fold(name), kind, detail, heading, detailHeading, weight, capped));
+			index.Add((address, name, Folded(name), kind, detail, heading, detailHeading, weight, capped));
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
 			Add(new CWikiAddress(EWikiKind.War, war.ToString()), r.WarName(war), w.Text("WIKI_SEARCH_WAR", "War"), w.Text("WIKI_SEARCH_WARS", "Wars"), 7);
@@ -936,7 +960,7 @@ public sealed class CWiki
 		{
 			SearchIndex(state);
 		}
-		if (_shared is null || !_shared.TryGetValue(Collapsed(Fold(page.Title)), out var pages) || !pages.Contains(page.Address))
+		if (_shared is null || !_shared.TryGetValue(Collapsed(Folded(page.Title)), out var pages) || !pages.Contains(page.Address))
 		{
 			return;
 		}

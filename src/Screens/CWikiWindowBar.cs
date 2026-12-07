@@ -81,6 +81,7 @@ public sealed partial class CWikiWindow
 		ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vec2(lens, style.FramePadding.Y));
 		bool entered = ImGui.InputTextWithHint("##address", w.Text("WIKI_BAR_HINT", "An address, or a name to search for"), ref _address, 256,
 			ImGuiInputTextFlags.EnterReturnsTrue);
+		CImGuiText.Typed(_address);
 		ImGui.PopStyleVar();
 		if (Browser)
 		{

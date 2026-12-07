@@ -506,6 +506,7 @@ public sealed partial class CWikiWindow
 		string text = draft.Text;
 		ImGui.InputTextMultiline("##notebox" + draft.Key, ref text, NoteLongest, new Vec2(width, NoteBoxHeight()),
 			ImGuiInputTextFlags.CallbackAlways, _noteCallback);
+		CImGuiText.Typed(text);
 		_noteTyping = ImGui.IsItemActive();
 		if (!_noteTyping)
 		{
@@ -777,6 +778,7 @@ public sealed partial class CWikiWindow
 		}
 		ImGui.SetNextItemWidth(320 * Em);
 		bool entered = ImGui.InputText("##notename", ref _noteName, CWikiNotes.LongestName + 8, ImGuiInputTextFlags.EnterReturnsTrue);
+		CImGuiText.Typed(_noteName);
 		if (_noteNameProblem is { } problem)
 		{
 			Coloured(WarningInk, problem);

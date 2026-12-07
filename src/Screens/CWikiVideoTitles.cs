@@ -37,8 +37,9 @@ public sealed partial class CWikiVideoTitles : Node2D
 
 	public void Show(CWikiVideoFrame frame, IEnumerable<(CWikiMapShade Shade, string Label)> legend, Vector2 size)
 	{
-		// Names held as their bytes drawn as the game draws them: "Ustaška", not a missing glyph.
-		static string Shown(string text) => Interface.Text.CWindows1252.ToDisplay(text);
+		// Names held as their bytes drawn as the game draws them: "Ustaška", not a missing glyph - and in a Chinese game a
+		// GBK pair as its character, which the typeface's Chinese fallback draws (interface.md, section 6).
+		static string Shown(string text) => CImGuiText.Chinese ? Content.Charsets.CGbkText.Decode(text) : Interface.Text.CWindows1252.ToDisplay(text);
 		_frame = frame with { Date = Shown(frame.Date), Caption = Shown(frame.Caption), CaptionDate = Shown(frame.CaptionDate) };
 		_legend = new List<(CWikiMapShade, string)>();
 		foreach ((CWikiMapShade shade, string label) in legend)

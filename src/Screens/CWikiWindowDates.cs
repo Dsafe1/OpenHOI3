@@ -151,6 +151,11 @@ public sealed partial class CWikiWindow
 			while (wordEnd < text.Length && text[wordEnd] != ' ')
 			{
 				wordEnd++;
+				// Chinese, written without spaces, is a word a character (CWideText).
+				if (OpenHOI3.Interface.Text.CWideText.BreaksAfter(text, wordEnd - 1))
+				{
+					break;
+				}
 			}
 			if (wordStart == wordEnd)
 			{

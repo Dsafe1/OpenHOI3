@@ -4020,6 +4020,13 @@ it reads.
 - **It is built each time its page is made** - opened, or refreshed - and not otherwise. An addition is built with every
   page of its kind, so keep it quick: a country's page is made in tens of milliseconds, and each addition adds its own
   time.
+- **Its text is in the game's character set**, as the mod's tables are: a text an article writes in its Lua is held a
+  character a byte, and in a Chinese game - one whose interface files declare `charset = "GB2312"` - it is read as
+  GBK, as every text of the page is once the page is finished (`CWikiReading`; `interface.md`, section 6, *Text of
+  another character set*). **An article's Lua is saved as UTF-8**, as an editor saves it: each file under
+  `script/openhoi/` is made the game's character set as it is read. A mod that writes its Lua in the game's set
+  instead - GBK, as its tables - says `lua_encoding = "game"` in its own `common/openhoi_enhanced.txt`; a submod's file
+  that says only that leaves its parent's fixes as they were. (2026-12-07, after GitHub issue #10.)
 
 ### 6.8 Trying it without touching the install
 

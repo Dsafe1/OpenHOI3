@@ -92,6 +92,19 @@ public static partial class ImGuiGD
         _backend.RebuildFontAtlas();
     }
 
+    /// <summary>
+    /// OpenHOI3's: called as the atlas is made again, once its fonts are added and before it is built, with the scale
+    /// their sizes were multiplied by - where glyphs drawn elsewhere are asked for
+    /// (<c>ImFontAtlasPtr.AddCustomRectFontGlyph</c>). The .NET backend's alone.
+    /// </summary>
+    public static Action<ImGuiNET.ImFontAtlasPtr, float>? FontsAdded { get; set; }
+
+    /// <summary>
+    /// OpenHOI3's: called with the built atlas's pixels, RGBA, its width and height, before they are made its texture -
+    /// where a glyph asked for in <see cref="FontsAdded"/> is drawn into its rectangle. The .NET backend's alone.
+    /// </summary>
+    public static Action<ImGuiNET.ImFontAtlasPtr, byte[], int, int>? AtlasBuilt { get; set; }
+
     public static void Connect(Callable callable)
     {
         _backend.Connect(callable);

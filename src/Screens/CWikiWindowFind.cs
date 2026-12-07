@@ -43,6 +43,7 @@ public sealed partial class CWikiWindow
 		ImGui.SetNextItemWidth(260 * Em);
 		bool entered = ImGui.InputTextWithHint("##find", w.Text("WIKI_FIND_HINT", "Find in page"), ref _findText, 128,
 			ImGuiInputTextFlags.EnterReturnsTrue | (_findSelectAll ? ImGuiInputTextFlags.AutoSelectAll : ImGuiInputTextFlags.None));
+		CImGuiText.Typed(_findText);
 		if (ImGui.IsItemActive())
 		{
 			_findSelectAll = false;

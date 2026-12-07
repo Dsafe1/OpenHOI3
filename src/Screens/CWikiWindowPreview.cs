@@ -165,24 +165,29 @@ public sealed partial class CWikiWindow
 		Coloured(Muted, _wiki.Words.Text("WIKI_PREVIEW_NEW_TAB", "Ctrl+Click or middle-click to open in a new tab."));
 	}
 
-	/// <summary>A text broken into lines of a width at its spaces, at most so many, the last ending "…" where more was left.</summary>
+	/// <summary>
+	/// A text broken into lines of a width at its spaces - and Chinese between its characters
+	/// (<see cref="OpenHOI3.Interface.Text.CWideText.Pieces"/>) - at most so many, the last ending "…" where more was left.
+	/// </summary>
 	private static List<string> Lines(string text, float width, int most)
 	{
 		var lines = new List<string>();
-		string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		// Each word with the one space after it, as the words were joined by one.
+		string[] words = OpenHOI3.Interface.Text.CWideText.Pieces(string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
 		string line = "";
 		int i = 0;
 		for (; i < words.Length && lines.Count < most; i++)
 		{
-			string longer = line.Length == 0 ? words[i] : line + " " + words[i];
-			if (line.Length > 0 && ImGui.CalcTextSize(longer).X > width)
+			string longer = line + words[i];
+			if (line.Length > 0 && ImGui.CalcTextSize(longer.TrimEnd()).X > width)
 			{
-				lines.Add(line);
+				lines.Add(line.TrimEnd());
 				line = lines.Count < most ? words[i] : "";
 				continue;
 			}
 			line = longer;
 		}
+		line = line.TrimEnd();
 		if (line.Length > 0 && lines.Count < most)
 		{
 			lines.Add(line);

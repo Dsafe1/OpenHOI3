@@ -568,6 +568,20 @@ history: `git show 257ed568:CLAUDE.md`.
   tabs kept nowhere and lost when the game closes, as before; the About page's *How to use the Wiki* saying "Tabs are not
   saved with the game." The window's own settings in `openhoi_settings.txt` - its look, text size, explanations and
   place - stay - `wiki.md`, section 5; `savegame.md`, section 29
+- A Chinese translation in the Dear ImGui windows, 2026-12-07, on the project's issue 10 - the Wiki, a mod's pages, the
+  AI debugger and a map video's titles: a text read as GBK once, before it is laid out - the Wiki handed the reading
+  for its words, its search's names and every page it finishes, each text of the page's model found by reflection and
+  what a text names left as held; the search folding a name read, so Chinese typed finds it; Chinese lines broken
+  between characters in the Wiki's runs, preview and dates. The characters drawn into the windows' atlas by the
+  engine's own text server at 400 and 700, through two hooks added to the plugin, only those the windows were handed,
+  the atlas made again after the frame a new one turns up. A mod's own Lua is UTF-8, as below. With it, every
+  Chinese character not bold drawn at 400, where the typeface's own weight, its thinnest, had been drawn since issue 8.
+  Checked with a test mod and against `main` in a Western game, the same to the pixel inside the window. And a mod's
+  own Lua under `script/openhoi/` read as UTF-8 and made the game's character set as it is read, unless its own
+  `common/openhoi_enhanced.txt` says `lua_encoding = "game"` - each mod's files by its own file, with `without` taken
+  from the frontmost file that says it so that a submod's file of its encoding alone leaves BlackICE's fixes standing;
+  the reporter's own UTF-8 article drawn in Chinese over BlackICE 16.0 RC5 - `interface.md`, section 6, *Text of another
+  character set*; `enhanced.md`, *The shape*; `wiki.md`, section 6.7; `modwindows.md`, section 1
 - The launcher's box to play on its own engine whatever the mods name, 2026-12-07: remembered in `launcher.txt`, two
   mods naming different engines playable together on it, the line beside Play saying which engine it stands in for -
   `launcher.md`, sections 4 and 6

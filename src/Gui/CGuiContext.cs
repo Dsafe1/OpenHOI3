@@ -86,6 +86,8 @@ public sealed class CGuiContext
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		// Which fonts are drawn from their own glyphs and which by a stand-in, into the run's log once (interface.md, section 6).
 		context.Fonts.Report();
+		// The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger - read the game's text as its interface does.
+		Screens.CImGuiText.UseChinese(context.Fonts.Chinese);
 		return context;
 	}
 }

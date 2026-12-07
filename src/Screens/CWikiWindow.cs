@@ -284,7 +284,8 @@ public sealed partial class CWikiWindow : Node
 		_gameBusy = gameBusy;
 		_simulation = simulation;
 		_player = player;
-		_wiki = new CWiki(localise);
+		// In a Chinese game every text the Wiki hands out is read as it is drawn (CImGuiText; interface.md, section 6).
+		_wiki = new CWiki(localise, CImGuiText.Reading);
 		_videoLocalise = localise;
 		_texture = texture;
 		_canvas.Texture = texture;
@@ -1566,9 +1567,11 @@ public sealed partial class CWikiWindow : Node
 		ImGui.PopFont();
 	}
 
-	/// <summary>A run's words, by its lines: each word with the space after it, split once a page.</summary>
-	private string[][] Words(CWikiRun run) => _words.GetValue(run, r => r.Text.Split('\n')
-		.Select(line => System.Text.RegularExpressions.Regex.Split(line, "(?<= )").Where(t => t.Length > 0).ToArray()).ToArray());
+	/// <summary>
+	/// A run's words, by its lines: each word with the space after it, split once a page - and Chinese, written without
+	/// spaces, between the characters a line may be broken between (<see cref="CWideText.Pieces"/>).
+	/// </summary>
+	private string[][] Words(CWikiRun run) => _words.GetValue(run, r => r.Text.Split('\n').Select(CWideText.Pieces).ToArray());
 
 	/// <summary>
 	/// Runs as flowing text, wrapped at a width: word by word, a link's words each a link, a flag before a country's name,

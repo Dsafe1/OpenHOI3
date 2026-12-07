@@ -72,12 +72,16 @@ public sealed class CLuaWindows : IModPages
 	private readonly CLuaImGui _widgets = new();
 	private readonly CLuaGui _gui = new();
 
+	/// <summary>A page's file as Lua runs it: made the game's character set where its mod writes UTF-8 (<c>CModLuaSource</c>).</summary>
+	private readonly Content.Charsets.CModLuaSource _source;
+
 	/// <param name="scripts">The Lua state the screens have for themselves, the install's scripts loaded.</param>
 	/// <param name="localise">The localisation, which a page asks through <c>OpenHOI3.Localise</c>.</param>
 	public CLuaWindows(CAiScripts scripts, CDirectorySettings directories, Func<string, string> localise, Action<string>? report = null)
 	{
 		_scripts = scripts;
 		_report = report ?? CDiagnostics.Warn;
+		_source = new Content.Charsets.CModLuaSource(directories, _report);
 		_calls = new CLuaPageCalls(localise);
 		// The rules the folders give a new game, which a fix that acts as the files are read went by.
 		_fixes = new CLuaFixSwitches(_game, Content.Rules.CRulesReader.Read(directories, _ => { }));
@@ -195,7 +199,7 @@ public sealed class CLuaWindows : IModPages
 		byte[] body;
 		try
 		{
-			body = File.ReadAllBytes(file);
+			body = _source.Read(file);
 		}
 		catch (IOException e)
 		{

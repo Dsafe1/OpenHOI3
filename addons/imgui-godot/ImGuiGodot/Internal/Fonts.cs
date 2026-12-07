@@ -169,6 +169,8 @@ internal sealed class Fonts
         {
             AddFontToAtlas(fontParams, scale);
         }
+        // OpenHOI3's: glyphs drawn elsewhere asked for before the build, and drawn into the pixels after it.
+        ImGuiGD.FontsAdded?.Invoke(io.Fonts, scale);
 
         io.Fonts.GetTexDataAsRGBA32(
             out byte* pixelData,
@@ -178,6 +180,7 @@ internal sealed class Fonts
 
         byte[] pixels = new byte[width * height * bytesPerPixel];
         Marshal.Copy((IntPtr)pixelData, pixels, 0, pixels.Length);
+        ImGuiGD.AtlasBuilt?.Invoke(io.Fonts, pixels, width, height);
 
         var img = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
 

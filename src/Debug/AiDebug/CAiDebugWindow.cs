@@ -258,7 +258,7 @@ public sealed partial class CAiDebugWindow : Node
 
 	private string UnitName(int id)
 	{
-		return _snapshot is { } snapshot && snapshot.Units.TryGetValue(id, out CAiDebugUnit? unit) ? unit.Name : "#" + id.ToString(CultureInfo.InvariantCulture);
+		return _snapshot is { } snapshot && snapshot.Units.TryGetValue(id, out CAiDebugUnit? unit) ? Shown(unit.Name) : "#" + id.ToString(CultureInfo.InvariantCulture);
 	}
 
 	/// <summary>
@@ -304,7 +304,7 @@ public sealed partial class CAiDebugWindow : Node
 		CGameState state = _state();
 		if (_provinceNames.Length != state.Provinces.Count)
 		{
-			_provinceNames = state.Provinces.Select(province => province.Name).ToArray();
+			_provinceNames = state.Provinces.Select(province => Shown(province.Name)).ToArray();
 			_isSea = state.Provinces.Select(province => province.IsSea).ToArray();
 		}
 		// The journal on the game for the country chosen - set, like everything the AI reads, only between the hours - and
@@ -391,7 +391,7 @@ public sealed partial class CAiDebugWindow : Node
 
 	private void DrawCountryChoice()
 	{
-		string preview = _snapshot is { } shown ? shown.Name + " (" + shown.Country.Value + ")" : "-";
+		string preview = _snapshot is { } shown ? Shown(shown.Name) + " (" + shown.Country.Value + ")" : "-";
 		ImGui.SetNextItemWidth(260);
 		if (ImGui.BeginCombo("Country", preview, ImGuiComboFlags.HeightLarge))
 		{
@@ -537,7 +537,7 @@ public sealed partial class CAiDebugWindow : Node
 			ImGui.TextUnformatted("Units in " + ProvinceText(_pickedProvince) + ":");
 			foreach (CAiDebugUnit there in snapshot.Units.Values.Where(unit => unit.Location == _pickedProvince).OrderBy(unit => unit.Kind))
 			{
-				if (ImGui.Selectable(there.Name + " (" + there.Kind + ")##picked" + there.Id.ToString(CultureInfo.InvariantCulture), there.Id == _unit))
+				if (ImGui.Selectable(Shown(there.Name) + " (" + there.Kind + ")##picked" + there.Id.ToString(CultureInfo.InvariantCulture), there.Id == _unit))
 				{
 					ChooseUnit(snapshot, there.Id);
 				}
@@ -553,7 +553,7 @@ public sealed partial class CAiDebugWindow : Node
 			ImGui.TextUnformatted("No unit chosen: pick one on the map, or choose one in the Theatre tab's lists.");
 			return;
 		}
-		ImGui.TextUnformatted(unit.Name + " (" + unit.Kind + ", #" + unit.Id.ToString(CultureInfo.InvariantCulture) + ")");
+		ImGui.TextUnformatted(Shown(unit.Name) + " (" + unit.Kind + ", #" + unit.Id.ToString(CultureInfo.InvariantCulture) + ")");
 		ImGui.SameLine();
 		if (ImGui.Button("Show##unit"))
 		{
@@ -565,7 +565,7 @@ public sealed partial class CAiDebugWindow : Node
 			Pair("Agent", unit.Theatre >= 0 && unit.Theatre < snapshot.Theatres.Count
 				? CAiDebugText.TheatreName(snapshot.Theatres[unit.Theatre]) : "none");
 			Pair("Role", CAiDebugText.Role(unit.Role));
-			Pair("Parent", unit.ParentId != 0 && snapshot.Units.TryGetValue(unit.ParentId, out CAiDebugUnit? parent) ? parent.Name : "-");
+			Pair("Parent", unit.ParentId != 0 && snapshot.Units.TryGetValue(unit.ParentId, out CAiDebugUnit? parent) ? Shown(parent.Name) : "-");
 			Pair("AI bound for", ProvinceText(unit.AiBound));
 			Pair("Walking to", ProvinceText(unit.Destination));
 			Pair("Order", unit.Order.ToString());
@@ -631,7 +631,7 @@ public sealed partial class CAiDebugWindow : Node
 		}
 		foreach (int id in units)
 		{
-			string name = snapshot.Units.TryGetValue(id, out CAiDebugUnit? unit) ? unit.Name + " at " + ProvinceText(unit.Location) : "#" + id;
+			string name = snapshot.Units.TryGetValue(id, out CAiDebugUnit? unit) ? Shown(unit.Name) + " at " + ProvinceText(unit.Location) : "#" + id;
 			if (ImGui.Selectable(name + "##" + title + id.ToString(CultureInfo.InvariantCulture), id == _unit))
 			{
 				ChooseUnit(snapshot, id);
@@ -666,6 +666,9 @@ public sealed partial class CAiDebugWindow : Node
 	}
 
 	private static string YesNo(bool value) => value ? "yes" : "no";
+
+	/// <summary>A name of the game's as the window draws it: in a Chinese game read as its characters (<see cref="Screens.CImGuiText"/>).</summary>
+	private static string Shown(string name) => Screens.CImGuiText.Shown(name);
 
 	/// <summary>
 	/// A tooltip over the item drawn last, while the pointer rests on it: the text as it is, the library's own tooltip call

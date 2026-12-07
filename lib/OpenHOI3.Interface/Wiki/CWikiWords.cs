@@ -16,11 +16,24 @@ namespace OpenHOI3.Interface.Wiki;
 public sealed class CWikiWords
 {
 	private readonly Func<string, string> _localise;
+	private readonly Func<string, string>? _read;
 
-	public CWikiWords(Func<string, string> localise)
+	/// <summary>
+	/// The words of a localisation; with <paramref name="read"/>, each read as it is drawn - in a Chinese game, a text held
+	/// a character a byte read as its characters (<c>docs/mechanics/interface.md</c>, section 6, <i>Text of another
+	/// character set</i>), which a window drawing them needs and nothing else does. Without it a word is as it is held.
+	/// </summary>
+	public CWikiWords(Func<string, string> localise, Func<string, string>? read = null)
 	{
-		_localise = localise;
+		_read = read;
+		_localise = read is null ? localise : key => read(localise(key));
 	}
+
+	/// <summary>A text of the game's - a name, a mod's words - as it is drawn: itself where no reading was given.</summary>
+	public string Read(string text) => _read is null ? text : _read(text);
+
+	/// <summary>Whether the words are read as a Chinese game's are drawn (<see cref="Read"/>).</summary>
+	public bool Reads => _read is not null;
 
 	/// <summary>A key of the game's own localisation, as it gives it (the key itself where it has none).</summary>
 	public string Game(string key) => _localise(key);

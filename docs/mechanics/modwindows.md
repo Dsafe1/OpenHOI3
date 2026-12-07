@@ -27,6 +27,13 @@ Both folders are read in an enhanced game alone, and the original opens neither:
 takes one folder and drops directories, and it does not list `script` at all
 (`reversing/findings/FINDINGS-guifolders.md`).
 
+**A page's text is in the game's character set**, its tables' and its Lua's alike: held a character a byte, and in
+a Chinese game read as GBK where it is drawn (`CImGuiCanvas`; `interface.md`, section 6, *Text of another character
+set*). A page's Lua is saved as UTF-8, and each file is made the game's character set as it is read - GBK in a
+Chinese game, Windows-1252 in any other - unless its mod's own `common/openhoi_enhanced.txt` says
+`lua_encoding = "game"`, when it is written in that set already and run as its bytes. What a page reads back from a
+widget - an input's value - is left as the page holds it.
+
 **The engine lists `script/openhoi/windows/*.lua` over every layer** (`CLuaWindows`), each name once, from its
 frontmost layer, as every listing of a folder goes. So a submod adds a page by adding its file, and replaces one by
 shipping a file of the same name.

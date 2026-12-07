@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using ImGuiGodot;
 using ImGuiNET;
@@ -17,7 +18,8 @@ namespace OpenHOI3.Screens;
 /// the library this client has (1.91) draws a font only at the sizes it was loaded at, so each size is a font of its
 /// own, sharp, where a font scaled is blurred - the body, regular and bold, and larger ones for the headings and the
 /// title. Only the Wiki's chosen size is loaded, its letters those of the European scripts; another size chosen loads
-/// the atlas again, after the frame.
+/// the atlas again, after the frame. In a game whose text is Chinese every font holds as well the Chinese characters the
+/// windows were handed, drawn in by <see cref="CImGuiWideGlyphs"/>, and a new one turning up loads the atlas again.
 /// </summary>
 public static class CImGuiTypeface
 {
@@ -136,14 +138,51 @@ public static class CImGuiTypeface
 		return _wikiFirst >= 0 && index < atlas.Fonts.Size ? atlas.Fonts[index] : null;
 	}
 
+	/// <summary>Each font of the atlas, in order, at the size it was added at and whether it is bold: what its Chinese is drawn at.</summary>
+	private static readonly List<(int Size, bool Bold)> Fonts = new();
+
+	/// <summary>The Chinese glyphs asked of the atlas being built, drawn once it is (<see cref="CImGuiWideGlyphs"/>).</summary>
+	private static List<CImGuiWideGlyphs.CAsked> _asked = new();
+
+	private static bool Bold(int face) => face is 1 or 3;
+
 	private static void Load()
 	{
 		if (GD.Load<FontFile>(TypefacePath) is not { } typeface)
 		{
 			return;
 		}
+		// The library makes the atlas again of itself too - its scale changed - and asks for the Chinese each time. A fault
+		// in either step is said and costs the Chinese alone: thrown through the library's rebuild it would leave the atlas
+		// half made and every window of it undrawable.
+		ImGuiGD.FontsAdded = (atlas, scale) =>
+		{
+			try
+			{
+				_asked = CImGuiWideGlyphs.Ask(atlas, Fonts, scale);
+			}
+			catch (Exception fault)
+			{
+				_asked = new();
+				GD.PushError($"The Chinese characters of the ImGui windows could not be asked for: {fault}");
+			}
+		};
+		ImGuiGD.AtlasBuilt = (atlas, pixels, width, _) =>
+		{
+			try
+			{
+				CImGuiWideGlyphs.Draw(atlas, _asked, pixels, width);
+			}
+			catch (Exception fault)
+			{
+				GD.PushError($"The Chinese characters of the ImGui windows could not be drawn: {fault}");
+			}
+		};
+		CImGuiWideGlyphs.Rebuild = Reload;
 		ImGuiGD.ResetFonts();
+		Fonts.Clear();
 		ImGuiGD.AddFont(typeface, TypefaceSize, false, FirstLetters);
+		Fonts.Add((TypefaceSize, false));
 		_wikiFirst = -1;
 		if (WikiFiles() is { } faces)
 		{
@@ -151,11 +190,27 @@ public static class CImGuiTypeface
 			int body = WikiSizes[WikiSize];
 			foreach ((float scale, int face) in WikiFaces)
 			{
-				ImGuiGD.AddFont(faces[face], (int)MathF.Round(body * scale), false, WikiLetters);
+				int size = (int)MathF.Round(body * scale);
+				ImGuiGD.AddFont(faces[face], size, false, WikiLetters);
+				Fonts.Add((size, Bold(face)));
 			}
 		}
 		ImGuiGD.RebuildFontAtlas();
 		Remap(ImGui.GetIO().Fonts);
+	}
+
+	/// <summary>
+	/// The atlas made again with the Chinese characters noted since it was last made (<see cref="CImGuiWideGlyphs.Note"/>),
+	/// after the frame they turned up in; what was measured in the old one is measured again, as after a new text size.
+	/// </summary>
+	private static void Reload()
+	{
+		if (!_set)
+		{
+			return;
+		}
+		Load();
+		WikiSizeChanged?.Invoke();
 	}
 
 	/// <summary>
@@ -184,16 +239,24 @@ public static class CImGuiTypeface
 			}
 			ImGuiNative.ImFontConfig_destroy(config);
 		}
-		Add(typeface, (int)MathF.Round(TypefaceSize * scale), FirstLetters);
+		var fonts = new List<(int Size, bool Bold)>();
+		int first = (int)MathF.Round(TypefaceSize * scale);
+		Add(typeface, first, FirstLetters);
+		fonts.Add((first, false));
 		int body = (int)MathF.Round(WikiSizes[1] * scale);
 		foreach ((float faceScale, int face) in WikiFaces)
 		{
-			Add(faces[face], (int)MathF.Round(body * faceScale), WikiLetters);
+			int size = (int)MathF.Round(body * faceScale);
+			Add(faces[face], size, WikiLetters);
+			fonts.Add((size, Bold(face)));
 		}
+		// A card's Chinese, as the window's: the characters noted, drawn at the card's sizes.
+		List<CImGuiWideGlyphs.CAsked> asked = CImGuiWideGlyphs.Ask(atlas, fonts, 1f);
 		atlas.GetTexDataAsRGBA32(out byte* pixels, out int width, out int height, out int bytesPerPixel);
 		Remap(atlas);
 		byte[] copied = new byte[width * height * bytesPerPixel];
 		System.Runtime.InteropServices.Marshal.Copy((IntPtr)pixels, copied, 0, copied.Length);
+		CImGuiWideGlyphs.Draw(atlas, asked, copied, width);
 		ImageTexture texture = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, copied));
 		atlas.SetTexID((IntPtr)texture.GetRid().Id);
 		atlas.ClearTexData();

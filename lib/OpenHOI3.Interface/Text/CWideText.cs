@@ -79,4 +79,28 @@ public static class CWideText
 		}
 		return 0;
 	}
+
+	/// <summary>
+	/// A line of text as the pieces a window lays out one after another and wraps between: a piece ends after each space,
+	/// which it keeps, and wherever <see cref="BreaksAfter"/> lets a line be broken between two characters. A text with no
+	/// wide character is cut at its spaces alone, as it always was. Empty pieces are none.
+	/// </summary>
+	public static string[] Pieces(string line)
+	{
+		var pieces = new System.Collections.Generic.List<string>();
+		int start = 0;
+		for (int at = 0; at < line.Length; at++)
+		{
+			if (line[at] == ' ' || BreaksAfter(line, at))
+			{
+				pieces.Add(line[start..(at + 1)]);
+				start = at + 1;
+			}
+		}
+		if (start < line.Length)
+		{
+			pieces.Add(line[start..]);
+		}
+		return pieces.ToArray();
+	}
 }

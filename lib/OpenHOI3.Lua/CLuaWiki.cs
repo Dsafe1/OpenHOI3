@@ -75,6 +75,9 @@ end";
 	private readonly Action<CGameState?>? _bind;
 	private readonly List<CModWikiEntry> _entries = new();
 
+	/// <summary>An article's file as Lua runs it: made the game's character set where its mod writes UTF-8 (<c>CModLuaSource</c>).</summary>
+	private readonly Content.Charsets.CModLuaSource _source;
+
 	/// <param name="bind">
 	/// What binds the game for the engine's helpers - <c>OpenHOI3.CountryFlags</c>, <c>OpenHOI3.Playthrough</c> - while an
 	/// article is built: the mod window's (<see cref="CLuaWindows.Bind"/>), whose helpers share this Lua state.
@@ -84,6 +87,7 @@ end";
 		_scripts = scripts;
 		_bind = bind;
 		_report = report ?? CDiagnostics.Warn;
+		_source = new Content.Charsets.CModLuaSource(directories, _report);
 		if (!scripts.RunChunk(Encoding.Latin1.GetBytes(Glue), "=OpenHOI3.Wiki"))
 		{
 			return;
@@ -110,7 +114,7 @@ end";
 		byte[] body;
 		try
 		{
-			body = File.ReadAllBytes(file);
+			body = _source.Read(file);
 		}
 		catch (IOException e)
 		{

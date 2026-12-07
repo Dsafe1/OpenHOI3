@@ -1037,6 +1037,10 @@ escape. It is seen on the screen and is nowhere in the game.
   a character it lacks - at its bold weight behind a bold or a heavy one - so a font the translation left as it was,
   a mod's own typeface and a large font's own glyphs draw Chinese too. In any other game no typeface falls back on
   anything, as before.
+- **It is drawn at its ordinary weight, 400, and its bold at 700, each asked by number** (`CShippedTypeface.RegularByNumber`):
+  the file holds every weight, and its own is its thinnest, 100 - which every Chinese character that was not bold was
+  drawn in until 2026-12-07, at two fifths of the ink of 400 (a character of 32 pixels measured 96 against 236, and
+  359 at 700).
 - **A Chinese font's descriptor sizes it by its Chinese**: one that says `charset="GB2312"` and numbers characters
   above 255 - by their two bytes, not by the character: 7,500 of GB2312's or 24,000 of GBK's - is drawn in the
   Chinese typeface at **the size that makes a character as wide as the descriptor's**, the commonest advance of
@@ -1064,9 +1068,71 @@ escape. It is seen on the screen and is nowhere in the game.
   with a comma or a full stop; a colour escape is not left at a line's end. A translation's paragraphs run a hundred
   and two hundred characters with no space, which the original's rules lay out as one line or a character to a line.
   How a patched original breaks them was not read.
-- *Not built*: any other character set - Big5, Shift-JIS, a Cyrillic or Central European code page; typing Chinese;
-  a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the one sans; the
-  Wiki's own pages and a mod's ImGui windows, whose typefaces are their own; the loading screen's text.
+- *Not built*: any other character set - Big5, Shift-JIS, a Cyrillic or Central European code page; typing Chinese
+  into the interface; a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the
+  one sans; the loading screen's text.
+
+**The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger** (built 2026-12-07, after GitHub issue #10: a
+Chinese translation's labels and articles came out in the Wiki as `Ê×Ò³` for 首页). The library draws their text in
+an atlas of its own, so no font of the interface's ever reads it; each is taught where its text comes in.
+
+- **A text is read once, before anything lays it out** (`CImGuiText.Shown`; whether the game is Chinese is said as the
+  interface is read, `CGuiContext.Load`), so that a window's own wrapping, its find in page and its cutting to fit
+  count among characters, as a text box does.
+  - **The Wiki is handed the reading** (`CWiki`'s `read`): its words (`CWikiWords`), the names its search lists, and
+    **every page as it is finished** (`CWiki.Finish`, `CWikiReading`) - each text the page's model keeps, followed down
+    every field of the Wiki's own types by reflection, so that a field added later is read with no list to keep up.
+    What a text names is left as held, since it is looked up by it: an address, a flag's tag, a picture's key, a web
+    address, a table's sort keys, anything in a dictionary. A page read is searched, compared and saved as a web page
+    or a CSV as characters. **The search folds a name read**, so a name held as bytes is found by its characters typed.
+    A line of Chinese breaks between characters by `CWideText`'s rule (`CWideText.Pieces`) in a page's runs, its
+    preview and its dates.
+  - **A mod's page** (`CImGuiCanvas`): every text and label it hands the library. What it reads back - an input's
+    value - is left as the page holds it.
+  - **The AI debugger**: the names of provinces, units and the country.
+  - **A map video's titles**, which the engine's own text draws: read by the walk in place of Windows-1252
+    (`CWikiVideoTitles`), the Latin typeface's Chinese fallback drawing them.
+- **The characters are drawn into the windows' atlas** (`CImGuiWideGlyphs`). The library's rasteriser reads only a
+  typeface file's own weight - Noto Sans SC's thinnest - so each character is drawn by the engine's own text server, at
+  400 or, for a bold font, 700, and set into the atlas as a glyph of that font's own, in a rectangle the library leaves
+  for it (`ImGuiGD.FontsAdded` and `ImGuiGD.AtlasBuilt`, two hooks added to the plugin in `addons/imgui-godot`). A
+  character is an em of the Latin font beside it - Liberation Sans, its own face measured and not its fallback's - and
+  stands on its baseline. **Only the characters the windows have been handed** are drawn: each noted as it is read or
+  typed, a new one making the atlas again after the frame, which draws it as a question mark for that one frame. The
+  whole typeface at the Wiki's eight sizes would be a texture no card holds; past 6,000 characters any more is a
+  question mark, said once in the log.
+- **What a mod's Lua writes is a text of the game's**: held a character a byte, as a table's text is, and read as GBK
+  in a Chinese game. **A mod's own Lua under `script/openhoi/` - its window pages, its Wiki articles - is written in
+  UTF-8** (decided 2026-12-07 by the user, after the reporter of issue 10 saved an article as UTF-8 as every editor
+  does; first as a key a mod had to give, the same day made the rule: the folder is this engine's alone and holds no
+  files of the original's in another set). Each of its files is made the game's character set as it is read, before
+  Lua compiles it (`CModLuaSource`): GBK in a Chinese game, Windows-1252 in any other. A literal is then the bytes a
+  table's text would be, so joined with a name of the game's, or set beside one, it is one text. **A mod whose own
+  `common/openhoi_enhanced.txt` says `lua_encoding = "game"`** writes its Lua in the game's character set, and its files
+  are run as their bytes; a file of nothing but ASCII is run as it is either way, and never asks what the game's set is.
+  A UTF-8 byte-order mark is dropped; the colour escape's `§` and the counter's `£` are the single bytes the game's
+  escapes are, as a translation writes them in its tables - GBK's own section sign is never taken for an escape; a
+  character the set has no bytes for - an emoji, Chinese in a Western game - is a question mark, said with its file and
+  line; and a file that is not UTF-8 - written in the game's set by a mod that did not say so - is run as its bytes,
+  and said. **Each mod's for its own files**: a mod's saying `game` makes nothing of its submod's, and BlackICE's
+  `without` stays standing under a submod's file that names none (`enhanced.md`, *The shape*). The game's own Lua - the
+  AI's scripts, which the original runs too - is never touched (`wiki.md`, section 6.7; `modwindows.md`, section 1).
+- *Not built*: what a player types into a mod page's input box in a Chinese game is handed to the page as the library
+  has it, which was not looked at.
+
+**Checked** (2026-12-07), against a test mod made for it - a font entry declaring `GB2312`, a GBK table overriding
+`WIKI_BAR_HOME`, `GER` and `FE_EXIT`, and an article whose Lua writes GBK: the article's title, its lead, a heading, two
+paragraphs of 148 characters with no space, a table and an infobox drawn in Chinese, each paragraph broken between
+characters and no line begun with a comma; Germany's page with 德意志国 for its name in its title, its tab, its lead,
+its infobox and its map's caption; `wiki://search/测试` finding the article; the menu's Exit and the top bar's name in
+Chinese at 400 and 700. **The control**: in a Western game the Wiki's main page, its countries and Germany's page,
+taken from this build and from `main`'s, are the same to the pixel inside the window but for 22 single pixels of the
+infobox's small map, which differs from one run to the next. **The reporter's own test mod** over BlackICE 16.0 RC5,
+from an export: its GBK table's title drawn in Chinese; its article's Lua, written in UTF-8, drawn as other characters
+while the game's set was what a mod's Lua was taken to be, and in Chinese - its lead, heading and paragraph - once read
+as UTF-8, BlackICE's own file under it. Its first run found a fault since mended: a character with no ink has no texture in the
+text server, and asking for one threw through the library's rebuild and left the Wiki undrawable - such a glyph now
+keeps its room and advance and nothing is drawn into it, and a fault in either hook costs the Chinese alone.
 
 **Checked** (2026-12-05).
 
