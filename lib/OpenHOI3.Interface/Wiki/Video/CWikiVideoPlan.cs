@@ -102,8 +102,9 @@ public sealed class CWikiVideoPlan
 		{
 			EWikiKind.Campaign when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
 				&& r.Campaign(id) is { Engagements.Count: > 0 } c => (c.Engagements[0].Start, c.Battles.All(r.BattleOver) ? c.Engagements.Max(e => e.End) : now),
+			// A war the record found over has no day it ended to film to: its page is filmed as any other.
 			EWikiKind.War when int.TryParse(page.Address.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out int war) && war >= 1
-				&& war <= r.State.Wars.Count => WarSpan(r, war),
+				&& war <= r.State.Wars.Count && r.WarEndUnseen(war) < 0 => WarSpan(r, war),
 			_ => null,
 		};
 		if (span is { } s && plan.PageView is not null)

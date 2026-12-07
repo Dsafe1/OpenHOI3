@@ -120,7 +120,12 @@ public static class CWikiWarSquares
 		var losses = r.WarLossesBySide(war);
 		long men = CWikiLosses.Sum(ours.Select(t => losses.TryGetValue((t, seen), out var l) ? l : new CWikiLosses())).Men;
 		string side = sides.Text(seen);
-		string dates = known
+		// One the record found over, as its infobox dates it: no day it ended.
+		bool unseen = over && !CWikiRecord.EndSeen(endedWar, endRow);
+		string dates = unseen ? (!known && to <= r.Began ? w.Text("WIKI_ENDED_BEFORE_RECORD", "Ended before the record began")
+				: known ? w.Text("WIKI_SPAN_END_UNRECORDED", "$FROM$ – date not recorded", ("FROM", w.Date(from)))
+				: w.Text("WIKI_FROM_START_TO_UNRECORDED", "From the start to a date not recorded"))
+			: known
 			? (over ? w.Span(from, to) : w.OpenSpan(from))
 			: over ? w.Text("WIKI_FROM_START_TO", "From the start to $DATE$", ("DATE", w.Date(to))) : w.Text("WIKI_SINCE_START_CAP", "Since the start");
 

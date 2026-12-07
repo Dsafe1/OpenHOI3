@@ -50,6 +50,9 @@ public static class CWikiWarPage
 		bool known = startRow >= 0, over = endRow >= 0;
 		long begun = known ? started.Hours[startRow] : 0;
 		long warEnd = over ? endedWar.Hours[endRow] : r.Now;
+		// A war the record found already over has no day it ended: its end's hour is when the record found it so. One over
+		// before the record began is a page of its sides and no more - the record holds nothing of it.
+		bool unseen = over && !CWikiRecord.EndSeen(endedWar, endRow), beforeRecord = unseen && !known && warEnd <= r.Began;
 
 		// The war's engagements; each country's losses on each side; who led most, on which side, and in which camp of each battle.
 		List<int> engagements = r.EngagementsOfWar(war);
@@ -92,7 +95,7 @@ public static class CWikiWarPage
 
 		// The war's result where the record tells one: a side's leading country annexed while it was fought.
 		string annexedLead = "";
-		if (over)
+		if (over && !unseen)
 		{
 			CPlaythroughTable annexed = r.T("annexed");
 			long from = known ? begun : r.Began;
@@ -111,17 +114,23 @@ public static class CWikiWarPage
 		{
 			Kind = w.Text("WIKI_KIND_WAR", "War"),			InfoboxTitle = r.WarName(war),
 		};
-		string dates = known
+		string dates = beforeRecord ? w.Text("WIKI_ENDED_BEFORE_RECORD", "Ended before the record began")
+			: unseen ? (known ? w.Text("WIKI_SPAN_END_UNRECORDED", "$FROM$ – date not recorded", ("FROM", w.Date(begun)))
+				: w.Text("WIKI_FROM_START_TO_UNRECORDED", "From the start to a date not recorded"))
+			: known
 			? (over ? w.Span(begun, warEnd) : w.OpenSpan(begun))
 			: over ? w.Text("WIKI_FROM_START_TO", "From the start to $DATE$", ("DATE", w.Date(warEnd))) : w.Text("WIKI_SINCE_START_CAP", "Since the start");
 		// How long it lasted, or has so far, under its dates where its first day is known: "(6 years, 1 day)".
-		string lasting = known ? w.Lasting(begun, warEnd) : "";
+		string lasting = known && !unseen ? w.Lasting(begun, warEnd) : "";
 		if (lasting.Length > 0)
 		{
 			dates += "\n" + w.Text("WIKI_INFO_LASTING", "($N$)", ("N", lasting));
 		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_DATE", "Date"), Value = Plain(dates) });
-		AddResult(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1, annexedLead);
+		if (!beforeRecord)
+		{
+			AddResult(r, page, war, members, lead1, lead2, known ? begun : r.Began, over ? warEnd : -1, annexedLead);
+		}
 		if (battles.Count > 0)
 		{
 			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_BATTLES", "Battles"),
@@ -137,6 +146,23 @@ public static class CWikiWarPage
 				: Join(runs, Plain("\n" + w.Text("WIKI_N_MORE", "+$N$ more", ("N", CWikiWords.Figure(side.Count - InfoboxCountries)))));
 		}
 		page.Infobox.Add(new CWikiInfoRow { Left = Capped(side1, 1), Right = Capped(side2, 2) });
+		// A war over before the record began: its sides as the game keeps them, and a sentence saying so - no leaders, no
+		// course and no figures, of which the record holds none.
+		if (beforeRecord)
+		{
+			string[] leads = new[] { lead1, lead2 }.Where(tag => tag.Length > 0).ToArray();
+			var onDate = ("DATE", Plain(w.Date(r.Began)));
+			page.Lead.AddRange(leads.Length == 2
+				? w.Runs("WIKI_WAR_LEAD_OVER_BEFORE", "The $WAR$, between $A$ and $B$, had ended before this playthrough's record began on $DATE$.",
+					("WAR", Bold(r.WarName(war))), ("A", Named(r, leads[0])), ("B", Named(r, leads[1])), onDate)
+				: leads.Length == 1
+				? w.Runs("WIKI_WAR_LEAD_OVER_BEFORE_ONE", "The $WAR$, in which $A$ fought, had ended before this playthrough's record began on $DATE$.",
+					("WAR", Bold(r.WarName(war))), ("A", Named(r, leads[0])), onDate)
+				: w.Runs("WIKI_WAR_LEAD_OVER_BEFORE_NONE", "The $WAR$ had ended before this playthrough's record began on $DATE$.",
+					("WAR", Bold(r.WarName(war))), onDate));
+			CWikiNavbox.AddWar(r, page, war);
+			return page;
+		}
 		page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_COMMANDERS", "Commanders and leaders"), Band = true });
 		List<CWikiRun> LeaderLines(List<int> leaders) => leaders.Take(InfoboxCommanders).Select((l, i) => i == 0 ? Leader(r, l) : Join(Plain("\n"), Leader(r, l))).SelectMany(x => x).ToList();
 		// Its leading countries' heads of state first, as an encyclopedia lists a war's leaders - the one in office as the war
@@ -234,7 +260,10 @@ public static class CWikiWarPage
 		// A war whose battles went to an earlier one fought by the same countries (playthrough.md, section 2) says so, where
 		// "after no battles" would say what is not so.
 		List<CWikiRun> elsewhere = CountedElsewhere(r, war, battles.Count == 0);
-		page.Lead.AddRange(Plain(over ? (battles.Count == 0 && elsewhere.Count > 0 ? w.Text("WIKI_WAR_LEAD_ENDED_ON", "It ended on $END$.", ("END", w.Date(warEnd)))
+		// One the record found over at a load has no day it ended to tell.
+		page.Lead.AddRange(Plain(unseen ? (battles.Count == 0 && elsewhere.Count > 0 ? w.Text("WIKI_WAR_LEAD_ENDED_UNRECORDED", "It ended on a date the record does not hold.")
+				: w.Text("WIKI_WAR_LEAD_ENDED_UNRECORDED_AFTER", "It ended on a date the record does not hold, after $N$.", ("N", across)))
+			: over ? (battles.Count == 0 && elsewhere.Count > 0 ? w.Text("WIKI_WAR_LEAD_ENDED_ON", "It ended on $END$.", ("END", w.Date(warEnd)))
 				: w.Text("WIKI_WAR_LEAD_ENDED", "It ended on $END$, after $N$.", ("END", w.Date(warEnd)), ("N", across)))
 			: battles.Count == 0 ? (elsewhere.Count > 0 ? "" : w.Text("WIKI_WAR_LEAD_NONE_YET", "No battle of it has been fought yet."))
 			: w.Text("WIKI_WAR_LEAD_GOING", "So far it has seen $N$.", ("N", across))));

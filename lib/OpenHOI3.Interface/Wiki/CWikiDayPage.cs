@@ -133,7 +133,8 @@ public static class CWikiDayPage
 		// Pacts made and ended, war goals enforced, governments gone into exile or home - within an hour before the war's
 		// end, which the goal that annexed or exiled a country brought about.
 		entries.AddRange(CWikiPacts.Happenings(r, from, to, year: false));
-		foreach (int row in Rows(ended))
+		// A war the record found over ended on no day of its own (CWikiRecord.EndSeen).
+		foreach (int row in Rows(ended).Where(row => CWikiRecord.EndSeen(ended, row)))
 		{
 			warsEnded++;
 			entries.Add((ended.Hours[row], Strong(w.Runs("WIKI_YEAR_WAR_ENDED", "The $WAR$ ended.", ("WAR", War(r, ended[row, CWikiRecord.C(ended, "war")]))))));

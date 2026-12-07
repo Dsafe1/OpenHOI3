@@ -202,7 +202,11 @@ public static class CWikiMainPage
 			}
 			int begun = wars.Where(CWikiRecord.C(wars, "war"), war).FirstOrDefault(-1), over = warsEnded.Where(CWikiRecord.C(warsEnded, "war"), war).FirstOrDefault(-1);
 			string from = begun >= 0 ? CWikiRecord.DateOf(wars.Hours[begun]).Year.ToString() : "", to = over >= 0 ? CWikiRecord.DateOf(warsEnded.Hours[over]).Year.ToString() : "";
-			string years = (begun >= 0, over >= 0) switch
+			// One the record found over has no year it ended.
+			bool unseen = over >= 0 && !CWikiRecord.EndSeen(warsEnded, over);
+			string years = unseen ? (begun >= 0 ? w.Text("WIKI_SPAN_END_UNRECORDED_SHORT", "$FROM$ – not recorded", ("FROM", from))
+					: warsEnded.Hours[over] <= r.Began ? w.Text("WIKI_BEFORE_RECORD", "before the record began") : w.Text("WIKI_UNTIL_UNRECORDED", "until a date not recorded"))
+				: (begun >= 0, over >= 0) switch
 			{
 				(true, false) => w.Text("WIKI_OPEN_SPAN", "$FROM$ – present", ("FROM", from)),
 				(true, true) => from == to ? from : $"{from} – {to}",

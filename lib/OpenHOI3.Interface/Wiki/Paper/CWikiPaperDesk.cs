@@ -177,7 +177,7 @@ public static class CWikiPaperDesk
 			// One that ended as its war did, or went on as part of another, or some other way, is no story of its own.
 			int war = started[s, C(started, "war")];
 			int over = war == 0 ? -1 : wars.Where(C(wars, "war"), war).FirstOrDefault(-1);
-			bool withTheWar = over >= 0 && Math.Abs(wars.Hours[over] - ended.Hours[e]) <= CGameState.HoursPerDay;
+			bool withTheWar = over >= 0 && CWikiRecord.EndSeen(wars, over) && Math.Abs(wars.Hours[over] - ended.Hours[e]) <= CGameState.HoursPerDay;
 			if (withTheWar || outcome is not (EPocketEnd.Destroyed or EPocketEnd.Overrun or EPocketEnd.Relieved or EPocketEnd.BrokeOut))
 			{
 				continue;
@@ -359,6 +359,11 @@ public static class CWikiPaperDesk
 		{
 			var how = (ESettlement)ended[row, C(ended, "how")];
 			string country = r.Text(ended[row, C(ended, "country")]), by = r.Text(ended[row, C(ended, "by")]);
+			// A war the record found over is no news of the day it found it so.
+			if (how == ESettlement.BeforeRecord)
+			{
+				continue;
+			}
 			if (how is ESettlement.Capitulation or ESettlement.Annexation or ESettlement.Puppet
 				&& (surrenderTags.Contains(country) || annexedTags.Contains(country) || puppetTags.Contains(country)))
 			{

@@ -2093,13 +2093,38 @@ public sealed class CWikiRecord
 		return false;
 	}
 
-	/// <summary>The hour a war ended, as the record told it; -1 for one not ended.</summary>
+	/// <summary>
+	/// The hour a war ended, as the record told it; -1 for one not ended. For one found over as the record began or went on
+	/// (<see cref="WarEndUnseen"/>), the hour it was found so: no later than its end, never a day to print.
+	/// </summary>
 	public long WarEndHour(int war)
 	{
 		CPlaythroughTable ended = T("war_ended");
 		int row = ended.Where(C(ended, "war"), war).FirstOrDefault(-1);
 		return row < 0 ? -1 : ended.Hours[row];
 	}
+
+	/// <summary>
+	/// Whether a row of <c>war_ended</c> is an end the record saw (<c>playthrough.md</c>, section 2): not one written as it
+	/// found the war already over, whose hour is when it found it and not when it ended - no news of any day.
+	/// </summary>
+	public static bool EndSeen(CPlaythroughTable ended, int row) =>
+		ended[row, C(ended, "how")] != (int)OpenHOI3.Sim.Playthrough.ESettlement.BeforeRecord;
+
+	/// <summary>
+	/// For a war the record found already over (<see cref="OpenHOI3.Sim.Playthrough.ESettlement.BeforeRecord"/>), the hour it
+	/// found it so - the record's first where it was over before the record began, else a load's; -1 for a war it saw end,
+	/// or going on.
+	/// </summary>
+	public long WarEndUnseen(int war)
+	{
+		CPlaythroughTable ended = T("war_ended");
+		int row = ended.Where(C(ended, "war"), war).FirstOrDefault(-1);
+		return row < 0 || EndSeen(ended, row) ? -1 : ended.Hours[row];
+	}
+
+	/// <summary>Whether a war was over before the record began: found so at the record's first hour, so that it holds nothing of it.</summary>
+	public bool WarOverBeforeRecord(int war) => WarEndUnseen(war) is >= 0 and var found && found <= Began;
 
 	/// <summary>
 	/// The earlier wars that took battles between this war's countries (<c>playthrough.md</c>, section 2): a battle's war
@@ -2765,8 +2790,7 @@ public sealed class CWikiRecord
 	private Maps.CWikiMapExtent? _extent;
 
 	/// <summary>How many land provinces each country held over the record (<see cref="Maps.CWikiMapExtent"/>): made on first use, kept with the record.</summary>
-	public Maps.CWikiMapExtent Extent => _extent ??= Maps.CWikiMapExtent.Of(this);
-	private CWikiRecordBook? _book;
+	public Maps.CWikiMapExtent Extent => _extent ??= Maps.CWikiMapExtent.Of(this);	private CWikiRecordBook? _book;
 	private long _bookNow;
 
 	/// <summary>

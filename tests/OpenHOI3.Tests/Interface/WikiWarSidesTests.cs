@@ -77,8 +77,9 @@ public class WikiWarSidesTests
 		one.Defenders.AddRange(new[] { Pol, Eng, Fra, Ita });
 		var two = new CWar("War of Italian Aggression");
 		state.Wars.Add(one);
-		state.Wars.Add(two);
 		state.Playthrough.Start(state);
+		// War 2 is begun in play, after the record began: one there at its start with both sides empty would be over before it.
+		state.Wars.Add(two);
 
 		CPlaythrough record = state.Playthrough;
 		int Of(string text) => record.Texts.Of(text);

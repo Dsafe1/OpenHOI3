@@ -65,7 +65,7 @@ public static class CWikiSieges
 			int war = started[row, CWikiRecord.C(started, "war")];
 			// A pocket that ended as its war did, within a day: neither relieved nor broken, as its own page tells it.
 			int over = war == 0 || e < 0 ? -1 : wars.Where(CWikiRecord.C(wars, "war"), war).FirstOrDefault(-1);
-			if (over >= 0 && Math.Abs(wars.Hours[over] - pocketEnd) <= CGameState.HoursPerDay)
+			if (over >= 0 && CWikiRecord.EndSeen(wars, over) && Math.Abs(wars.Hours[over] - pocketEnd) <= CGameState.HoursPerDay)
 			{
 				outcome = CWikiPocketPage.WithTheWar;
 			}

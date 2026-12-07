@@ -184,6 +184,8 @@ public static class CWikiWarMap
 		long end = CWikiMapLand.WarEnd(r, war);
 		// Its last hour fought: the hour before it ended, every country having left it as it ends; or today.
 		long last = ended >= 0 ? Math.Max(begun, ended - 1) : r.Now;
+		// A war the record found over at a load, its end unseen: its last map is as the record found it, not as it ended.
+		bool unseen = ended >= 0 && r.WarEndUnseen(war) >= 0;
 		int Side(string tag, long hour) => SideAt(r, war, end, tag, hour);
 		// A war the record does not see begin, whose countries it saw join later, is first shown as the first of them joined.
 		bool joined = false;
@@ -271,9 +273,11 @@ public static class CWikiWarMap
 			else if (hour == last)
 			{
 				// The land as it stood in its last hour fought, dated as the page dates its end.
-				parts.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(Math.Max(ended, hour))))
+				parts.Add(unseen ? w.Text("WIKI_WAR_MAP_FOUND_OVER", "As the record found it over, $DATE$", ("DATE", w.Date(Math.Max(ended, hour))))
+					: ended >= 0 ? w.Text("WIKI_WAR_MAP_END", "As it ended, $DATE$", ("DATE", w.Date(Math.Max(ended, hour))))
 					: w.Text("WIKI_WAR_MAP_NOW", "As it stands, $DATE$", ("DATE", w.Date(hour))));
-				names.Add(ended >= 0 ? w.Text("WIKI_WAR_MAP_STEP_END", "As it ended") : w.Text("WIKI_WAR_MAP_STEP_NOW", "As it stands"));
+				names.Add(unseen ? w.Text("WIKI_WAR_MAP_STEP_FOUND_OVER", "As found over")
+					: ended >= 0 ? w.Text("WIKI_WAR_MAP_STEP_END", "As it ended") : w.Text("WIKI_WAR_MAP_STEP_NOW", "As it stands"));
 			}
 			for (int side = 1; side <= 2; side++)
 			{

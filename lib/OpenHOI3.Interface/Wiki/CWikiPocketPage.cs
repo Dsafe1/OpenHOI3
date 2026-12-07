@@ -36,7 +36,7 @@ public static class CWikiPocketPage
 		{
 			int war = started[row, CWikiRecord.C(started, "war")];
 			int over = war == 0 ? -1 : wars.Where(CWikiRecord.C(wars, "war"), war).FirstOrDefault(-1);
-			if (over >= 0 && Math.Abs(wars.Hours[over] - ended.Hours[e]) <= OpenHOI3.Sim.CGameState.HoursPerDay)
+			if (over >= 0 && CWikiRecord.EndSeen(wars, over) && Math.Abs(wars.Hours[over] - ended.Hours[e]) <= OpenHOI3.Sim.CGameState.HoursPerDay)
 			{
 				outcome = WithTheWar;
 			}

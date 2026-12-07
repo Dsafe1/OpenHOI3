@@ -110,7 +110,8 @@ public static class CWikiYearPage
 		}
 		for (int row = 0; row < endedWars.Count; row++)
 		{
-			if (In(endedWars.Hours[row]))
+			// A war the record found over ended on no day of its own (CWikiRecord.EndSeen).
+			if (In(endedWars.Hours[row]) && CWikiRecord.EndSeen(endedWars, row))
 			{
 				warsEnded++;
 				entries.Add((endedWars.Hours[row], Standing, Strong(w.Runs("WIKI_YEAR_WAR_ENDED", "The $WAR$ ended.", ("WAR", War(r, endedWars[row, CWikiRecord.C(endedWars, "war")]))))));

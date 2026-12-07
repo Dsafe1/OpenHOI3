@@ -380,12 +380,17 @@ public static class CWikiCountryPage
 						: warEnd >= 0 ? w.Text("WIKI_OUTCOME_ENDED", "War ended") : w.Text("WIKI_ONGOING_CAP", "Ongoing");
 					long to = annexedIn ? annexed.Hours[annexedRow] : leftIt ? left : warEnd >= 0 ? warEnds.Hours[warEnd] : left;
 					fighting |= to < 0;
+					// At war until the war's end, where the record found it over (CWikiRecord.WarEndUnseen): no day to give.
+					string span = annexedIn || leftIt || warEnd < 0 || CWikiRecord.EndSeen(warEnds, warEnd)
+						? (to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to))
+						: joined < 0 && to <= r.Began ? w.Text("WIKI_BEFORE_RECORD_CAP", "Before the record began")
+						: w.Text("WIKI_SPAN_END_UNRECORDED_SHORT", "$FROM$ – not recorded", ("FROM", w.ShortDate(from)));
 					table.Rows.Add((new List<List<CWikiRun>>
 					{
 						War(r, war), leader == tag || leader.Length == 0 ? Plain(side == 1 ? w.Text("WIKI_ATTACKER", "Attacker") : w.Text("WIKI_DEFENDER", "Defender"))
 							: with.Faction.Length > 0 ? Plain(w.Text("WIKI_WITH_FACTION", "With $F$", ("F", CWikiWarSide.Name(r, with))))
 							: Join(Plain(w.Text("WIKI_WITH_SIDE", "With ")), Country(r, leader)),
-						Plain(to < 0 ? w.OpenSpan(from, cell: true) : w.ShortSpan(from, to)), Plain(outcome),
+						Plain(span), Plain(outcome),
 					}, false));
 				}
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
