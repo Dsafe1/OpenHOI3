@@ -53,7 +53,7 @@ public sealed class CWikiCategories
 		string head = key.Split('-')[0];
 		return head switch
 		{
-			"battles" or "sieges" or "falls" or "defences" or "liberations" or "victories" => EGroup.Battles,
+			"battles" or "sieges" or "falls" or "defences" or "liberations" or "landings" or "captures" or "actions" or "victories" => EGroup.Battles,
 			"campaigns" => EGroup.Campaigns,
 			"wars" => EGroup.Wars,
 			"belligerents" or "annexed" => EGroup.Countries,
@@ -108,6 +108,9 @@ public sealed class CWikiCategories
 			("falls", 1) => w.Text("WIKI_CAT_FALLS", "Falls of cities"),
 			("defences", 1) => w.Text("WIKI_CAT_DEFENCES", "Defences"),
 			("liberations", 1) => w.Text("WIKI_CAT_LIBERATIONS", "Liberations"),
+			("landings", 1) => w.Text("WIKI_CAT_LANDINGS", "Landings"),
+			("captures", 1) => w.Text("WIKI_CAT_CAPTURES", "Captures of towns"),
+			("actions", 1) => w.Text("WIKI_CAT_ACTIONS", "Naval actions"),
 			("victories", 2) => w.Text("WIKI_CAT_VICTORIES", "$ADJ$ victories", ("ADJ", Record.Adjective(last))),
 			("campaigns", 3) when war > 0 => w.Text("WIKI_CAT_CAMPAIGNS_OF", "Campaigns of the $NAME$", ("NAME", Record.WarName(war))),
 			("wars", 2) when year => w.Text("WIKI_CAT_WARS_BEGUN", "Wars begun in $YEAR$", ("YEAR", last)),
@@ -162,6 +165,12 @@ public sealed class CWikiCategories
 				"Battles in which a place was held through five assaults or more, its defenders winning four in five of those decided.")),
 			("liberations", _) => CWikiLinks.Plain(w.Text("WIKI_CAT_SAYS_LIBERATIONS",
 				"Battles in which a place of victory points passed to a country with a core there from one without.")),
+			("landings", _) => CWikiLinks.Plain(w.Text("WIKI_CAT_SAYS_LANDINGS",
+				"Battles in which a fleet put troops ashore on enemy ground in their first three days.")),
+			("captures", _) => CWikiLinks.Plain(w.Text("WIKI_CAT_SAYS_CAPTURES",
+				"Battles in which the attackers took a town: a place of victory points, or a city.")),
+			("actions", _) => CWikiLinks.Plain(w.Text("WIKI_CAT_SAYS_ACTIONS",
+				"Small fights at sea: one engagement within a day, no capital ship sunk, eight ships or fewer on both sides as it began.")),
 			("victories", _) => w.Runs("WIKI_CAT_SAYS_VICTORIES", "Battles won by a side $C$ fought on.", ("C", Country(last))),
 			("campaigns", _) => w.Runs("WIKI_CAT_SAYS_CAMPAIGNS", "The campaigns of the $WAR$.", ("WAR", CWikiLinks.War(r, war))),
 			("wars", _) when IsYear(last, out _) => w.Runs("WIKI_CAT_SAYS_WARS_BEGUN", "The wars that broke out in $YEAR$.", ("YEAR", Year())),
@@ -263,7 +272,7 @@ public sealed class CWikiCategories
 				yield return $"{head}-{year}";
 			}
 		}
-		foreach (string key in new[] { "sieges", "falls", "defences", "liberations" })
+		foreach (string key in new[] { "sieges", "falls", "defences", "liberations", "landings", "captures", "actions" })
 		{
 			yield return key;
 		}
@@ -349,10 +358,22 @@ public sealed class CWikiCategories
 
 	private static string YearOf(long hour) => CWikiRecord.DateOf(hour).Year.ToString(CultureInfo.InvariantCulture);
 
+	/// <summary>The category of the battles whose titles tell a form, "sieges"; null for a battle named by its kind and place.</summary>
+	public static string? FormKey(EWikiBattleForm form) => form switch
+	{
+		EWikiBattleForm.Siege => "sieges",
+		EWikiBattleForm.Fall => "falls",
+		EWikiBattleForm.Defence => "defences",
+		EWikiBattleForm.Liberation => "liberations",
+		EWikiBattleForm.Landing => "landings",
+		EWikiBattleForm.Capture => "captures",
+		EWikiBattleForm.Action => "actions",
+		_ => null,
+	};
+
 	private void Battles(List<(CWikiAddress, string)> pairs)
 	{
 		CWikiRecord r = Record;
-		CWikiWords w = r.Words;
 		foreach (int battle in r.AllBattles())
 		{
 			var first = r.Eng(battle);
@@ -362,23 +383,10 @@ public sealed class CWikiCategories
 				pairs.Add((page, $"battles-war-{first.War}"));
 			}
 			pairs.Add((page, "battles-" + YearOf(first.Start)));
-			if (first.Kind == ECombatKind.Land)
+			// The kind of fight its title tells: a Siege, a Fall, a Defence, a Liberation, a Landing, a Capture, an Action.
+			if (FormKey(r.BattleForm(battle)) is { } form)
 			{
-				// The kind of fight its name tells, as the record named it: a Siege, a Fall, a Defence, a Liberation.
-				string plain = r.Numbered(battle).Plain, place = r.Province(first.Province);
-				foreach ((string key, string name) in new[]
-				{
-					("sieges", w.Text("WIKI_SIEGE_OF", "Siege of $PLACE$", ("PLACE", place))),
-					("falls", w.Text("WIKI_FALL_OF", "Fall of $PLACE$", ("PLACE", place))),
-					("defences", w.Text("WIKI_DEFENCE_OF", "Defence of $PLACE$", ("PLACE", place))),
-					("liberations", w.Text("WIKI_LIBERATION_OF", "Liberation of $PLACE$", ("PLACE", place))),
-				})
-				{
-					if (string.Equals(plain, name, StringComparison.OrdinalIgnoreCase))
-					{
-						pairs.Add((page, key));
-					}
-				}
+				pairs.Add((page, form));
 			}
 			int victor = r.Victor(battle);
 			if (victor != 0)
