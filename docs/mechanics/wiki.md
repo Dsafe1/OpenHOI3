@@ -182,12 +182,55 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   Pinerolo". **A name may change after the fact**, as an encyclopedia renames: a battle is "Battle of X" until a second
   one at X makes it the First, and a Fall or Liberation is judged by today's capitals and cores. Its address does not
   change. Rivers have no names anywhere in the install, so there is no "Battle of the X river".
-- **A war's campaigns**: its land battles by the two leading enemies of each (the first country of each camp), split
-  where sixty days pass without a battle between them, named after whose land it was fought on - the country with most
-  cores among its battles' provinces, an engagement a vote, else the country that defended most - ("Polish campaign"),
-  told apart by the province fought over most where two share a name. A campaign has ten battles or a quarter of
-  its war's land battles: a big war's sideshows are counted and not listed, and a small war's fighting is a campaign
-  too. One still being fought is dated from its start, "1 January 1936 –", and told in the present. A campaign's id is its first battle's.
+- **A war's campaigns** (since 7 December 2026, `CWikiCampaignGrouping`, `CWikiCampaignName`): as an encyclopedia's
+  campaign is, "a series of battles forming a distinct part of a larger conflict, within one delimited area", usually
+  months and at most about a year. A war's land battles are taken in the order they began - by their first engagement's
+  start, then their number - and each joins the campaign of the **nearest** battle that is:
+  - of the same **land**: the country that owned its province as the war began (`province_owner`'s first change at or
+    after the war's first `war_side` row, its "from"; the owner now where none) and the province's continent
+    (`map/continent.txt`) - "FRA/europe" and "FRA/africa" are two lands;
+  - **within 600 km** by the game's own measure (`CMapDistance`: four kilometres a pixel between the provinces' centres,
+    the short way round the map, rounded down);
+  - **fought in the last 60 days**: the furthest end of its engagements begun by then, no later than then;
+  - of a campaign **still open**: opened no more than 365 days before, and its land's country not surrendered in the war
+    (`surrender`) since it opened.
+
+  Of two as near (whole kilometres), the lower campaign id. A battle near none joins a campaign of its land **opened in
+  the last 14 days** within 1,200 km of one of its battles - the first opened, then the lower id - so that an invasion
+  opened on several fronts at once is one campaign (Poland 1939, Yugoslavia 1941). Else it opens a campaign of its own,
+  whose **id is its number**. The battles are kept in squares of the map 151 pixels a side by land, so that each is set
+  only against those of its square and the eight about it, and a root is taken only of a nearer one. **A civil war** -
+  both leaders' capitals holding the same of the two leaders' cores (`CWikiCampaignGrouping.SharedCores`; the leaders
+  are the first country told joining each side) - has one land of the land either leader owned that holds one of those
+  cores, "SPA+SPR"; an invader's claim on its victim's capital, the victim's own core there and none of its on the
+  invader's, makes none (BlackICE's Baltic wars of 1940). The cores are the game's as they stand, the record keeping
+  none of the past: the base game's Spain is one land on its 1942 save, its Republic's cores gone and Madrid and Burgos
+  both the Nationalists' cores alone; while its war is fought, each capital its own side's core alone in the history
+  files, it would be two (not checked on a save of 1938), so ids of then may become battles of one campaign after.
+  On BlackICE's 1952 save both Spanish capitals, Madrid and Valencia, hold both sides' cores. Every other test is of what was so as the battle began, so **a campaign
+  only grows and closes**: the record cut at any hour gives every battle begun by then the campaign the whole record
+  gives it (`WikiCampaignGroupingTests`), and a campaign's id never changes meaning. Nothing merges two campaigns after
+  the fact: two fronts that meet stay two until one closes.
+
+  **Listed**: a campaign of ten battles or a quarter of its war's land battles; a big war's sideshows are counted and
+  not listed, and a small war's fighting is a campaign too. One still being fought is dated from its start, "1 January
+  1936 –", and told in the present. **Named** after the fact, as a battle is: "Invasion of X" where X's own land on its
+  own continent was fought on and X surrendered in the war from the campaign's opening to 30 days after its last battle
+  ended ("Invasion of Poland", "Invasion of the Netherlands"; never for a civil war's land); else after whose land it was
+  - the country with most cores among its battles' provinces, a battle a vote, the first by tag of two as many - "Polish
+  campaign", where that country's capital is on the land's continent; on another continent, after the smallest region
+  of `map/region.txt` (of five provinces or more, the first in the file of two as small, none named as the continent)
+  holding three in five of its battles, named as the region map mode names it, "Federated Malaya campaign", else "British
+  campaign in Asia" (`WIKI_CAMPAIGN_INVASION`, `WIKI_CAMPAIGN`, `WIKI_CAMPAIGN_REGION`, `WIKI_CAMPAIGN_IN`). **Two of
+  one name** are told apart by their years, "French campaign (1944–1945)"; two still alike by the region of the province
+  fought over most (else its state, else its name), "Japanese campaign (1938–1939, Rehe)"; then that province too,
+  "Soviet campaign (1943–1944, Western Russia, Yelnya)" (`WIKI_CAMPAIGN_APART` "$NAME$ ($WHAT$)"). A name may change as later campaigns arrive or a surrender comes, as a
+  battle's does. **Its sides** are the war's: each side led by its country in most of the campaign's battles, each
+  country on the side it was on as the battle began, the first by tag of two as many (worked out when its page or map
+  first asks). Until 7 December 2026 a campaign was the land battles of one pair of leading enemies - the first country
+  of each camp - split only where sixty days passed without a battle between them, so nothing about place split one:
+  BlackICE's 1952 "Italian campaign (Gioia Tauro)" (`wiki://campaign/37248`) ran from 1942 to 1949 over 1,781 km, Brittany
+  and the Netherlands with Italy; the Soviet front was one campaign of 7,708 battles over nine years.
 - **Men in the field**: a campaign's, each side's land units - every unit not air or navy (`r.UnitKind`) - standing in
   the provinces of all its land battles and the land beside them at each month's turn (`CWikiCampaignMap.Area`,
   `Fielded`), as its maps count, from a month and a day before its opening to as long after its end (today while it is
@@ -258,6 +301,17 @@ to - `siege` to the pocket - and its address parses as a redirect to that page, 
 "(Redirected from Siege of X)" with the title the old page had where it can still be worked out, nothing otherwise;
 `wiki://talk/siege/12` is the pocket's talk (`CWikiNotes.Subject` follows the redirect). So a tab kept in a save, a
 link in the player's article or a note written with a released build still reaches its page.
+
+**A campaign's id of before 7 December 2026** - its first battle's as campaigns were grouped then (section 2) - is still
+read: where it is no campaign's id now, `wiki://campaign/<n>` opens the page of the campaign that holds battle *n* now,
+and `wiki://battles/campaign-<n>` its list, as an engagement's number opens its battle's page
+(`CWikiRecord.CampaignAt`); where no listed campaign holds that battle - an old campaign's first battle is often a lone
+one now, a sideshow of its own - its war's page and list (`CWikiFormerCampaigns.WarOf`). The page's own address is the
+campaign's or the war's, and no "Redirected from" line is shown, the old title not being known. On BlackICE's 1952 save
+`wiki://campaign/37248`, the "Italian campaign (Gioia Tauro)" that was, opens the "Italian campaign (1942–1943)"
+(37137), which holds the First Battle of Caserta. Of the old ids, 13 of 29 on the base game's 1942 save are still
+campaigns' ids, 7 open a campaign and 9 their war; on that BlackICE save 34 of 120, 77 and 9. The notes kept under such
+an id move once (section 8).
 
 The address box takes an address, or words to search for: a page whose name holds every word typed, case and accents
 aside ("lodz" finds Łódź), among wars, campaigns, countries, the orders of battle of the countries that have units
@@ -664,7 +718,10 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   and the land battles each side won by the month each ended - a month only just begun as it ends
   left out. Its campaigns in a table -
   dates, who opened it (a flag), battles, battles won by each side (a battle's victor's camp, by its first country's
-  side), men lost in its battles; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
+  side), men lost in its battles - a table a continent of their land, each under its name, where they were fought on
+  more than one, in the order each continent's first opened, as an encyclopedia's campaign box groups a war's theatres
+  (since 7 December 2026; no page of a theatre): the base game's 1942 save's war 5 "Europe" 8, "Africa" 6, "Asia" 4;
+  BlackICE's 1952 save's "Europe" 39, "Asia" 14, "Africa" 10 and "Oceania" 1; its major battles - the bloodiest ten on land that cost a man, the victor by flag and
   name - and a link to them all; every encirclement, the largest first, ten shown; its casualties - who lost most in
   land battles, what went down at sea - and a table of each country's losses a side at a time: the side's total in bold
   ("Axis", "Germany and allies"), then its leading country and each that lost something, a side of one country one row,
@@ -829,8 +886,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     ("Axis: 1,540,493 by the month's end (921,346 in the month)"). Checked on BlackICE's 1952 save (`savecheck.md`):
     every war with a chart (1-5, 7-10, 12) ended on its infobox's two figures - war 5 28,341,818 | 15,562,255, the
     Winter War 183,144 | 297,304; war 5's page 2,941 ms on a fresh record.
-- **Campaign**: dates, battles (a link to their list), belligerents - every country of its battles' camps, those of a
-  battle still being fought with them - foremost commanders (each side's three of its countries, ranked as a battle's
+- **Campaign**: dates, **location** (since 7 December 2026, `CWikiCampaignPage.Location`, an encyclopedia's required
+  field: the regions of its battles' provinces, as a province's infobox names its region, holding a fifth of its battles
+  or more, most first and three at most - else the one of most - then the country whose land it was as the war began,
+  "Southern France, France", "Western Russia and Central Western Russia, Soviet Union", a civil war's two; a region named
+  as that country left out; with neither, its continent), battles (a link to their list), belligerents - every country of its battles' camps by the war's side each was on
+  as it opened, those of a battle still being fought with them, each side led by its leader in the campaign (section 2) -
+  foremost commanders (each side's three of its countries, ranked as a battle's
   are over all the campaign's engagements, `CWikiBattleCommanders`, since 7 December 2026; until then by the engagements
   the game named each a side's leader in, of any service: BlackICE's 1952 Italian campaign (Gioia Tauro),
   `wiki://campaign/37248`, read Snejdarek, von Sponeck H. and Meindl against Baer, Bragdon and Stayer, and reads Scheller
@@ -855,6 +917,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   on D, when that battle ended in a X victory." where the opening battle was the last to end (`_ENDED_SAME`), "It ended
   on D, when that battle ended." (`_ENDED_SAME_DRAWN`) - the battle that ended last, its victor and grade as its own
   page words them; nothing more for a campaign of one battle; ", and it is still being fought" for one still fought.
+  An invasion's lead ends on its country's surrender (7 December 2026, `WIKI_CAMPAIGN_LEAD_SURRENDERED` "$COUNTRY$
+  surrendered on $DATE$."): the base game's 1942 save's "... It ended on 4 October 1939 with the First Battle of
+  Maloryta, a German victory. Poland surrendered on 4 October 1939."
   The finished lead's key is `WIKI_CAMPAIGN_LEAD_OVER` (no `$CLOSED$`); `WIKI_CAMPAIGN_LEAD`,
   `WIKI_CAMPAIGN_LEAD_CLOSED(_DRAWN)` and `WIKI_CAMPAIGN_LEAD_CLOSED_SAME(_DRAWN)` are gone. From 5 December 2026 until
   then the close was a clause of the lead's sentence, "and the Battle of Vitteaux, a victory for the Axis, closed it on
@@ -901,8 +966,11 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     after it, with a province in the provinces of its battles or beside them."). `CWikiPocketPage.AddPockets` takes an
     optional `where` and `hint`; a war's page lists every pocket, as before. On the BlackICE 1952 save's Italian
     campaign the Egyptian (El Uqsur, Bawiti) and Somali (Zeila) pockets are gone from its list.
-  - How battles are grouped into campaigns is unchanged (*Loose ends* in the worklist: a campaign reaching far-apart
-    fronts).
+  - Since campaigns are grouped by place (7 December 2026, section 2), the area is one front's: BlackICE's 1952 Italian
+    campaign of 1942–1943 (`wiki://campaign/37137`, which `37248` opens) peaks at 1,198,724 | 2,368,953 men on 1 August
+    1943 and lists two pockets, both at Ovada; the "Italian campaign (Gioia Tauro)" of 1942-1949 it was part of read
+    2,150,716 | 4,612,402 on 1 February 1945 about Italy, Brittany and the Netherlands together. `CWikiPocketPage.Area`
+    and `InArea` are the rule, which an encirclement's page asks too (*Encirclement*).
 - **List of battles**: every battle of a war or a campaign, how many in all and between which days; the infobox its
   battles - "26 (all on land)" for one kind, else a line a kind - engagements and men lost on land. A sortable table a
   kind ("Land battles (1,017)", 25 rows shown): battle, began, days, attacker, defender and victor as flags, and what it
@@ -1313,7 +1381,9 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     game has 30 province pictures (Berlin's among them), BlackICE 1,052.
   - **A location map** in the infobox, under the picture (`CWikiProvinceMap`, section 5a, 4 December 2026).
 - **Encirclement**: the campaign it was part of - of its war, both its countries in the campaign's battles, formed
-  while it was fought or in the month after - who was trapped and by whom (no row, and a lead naming nobody, "were cut
+  while it was fought or in the month after, and since 7 December 2026 in its area, as the campaign's page finds its
+  pockets (`CWikiPocketPage.CampaignOf`, `InArea`), so that of two campaigns of a war fought at once it is the one where
+  it formed - who was trapped and by whom (no row, and a lead naming nobody, "were cut
   off from their homeland.", where the record could name no enemy beside it), when, how large, how many provinces, whether
   a port still supplied it, how it ended - relieved, broke out, destroyed, overrun, joined another pocket, dissolved, or with the war -
   and after how many days, counted as its dates are given, as a battle's are (`CWikiRecord.Days`): "3–11 February" is
@@ -2206,7 +2276,9 @@ the table's "[?]" (section 4, *Notes and hints*), what a reader must see printed
 - **Navigation boxes** (`CWikiNavbox`), folded, at the foot of a war's, a campaign's, a battle's and an encirclement's
   page. **The war's**: its two sides' countries; its theatres - each theatre command (`theatre_month`'s headquarters) of a
   war's country in a theatre its engagements were fought in, in the month each began, flagged, most engagements first;
-  its campaigns; its battles, a row a year where they are more than twelve, each row the year's twelve bloodiest on land
+  its campaigns, a row a continent of their land where they were fought on more than one ("Campaigns, Asia",
+  `WIKI_NAV_CAMPAIGNS_IN`, since 7 December 2026; "Elsewhere", `WIKI_CAMPAIGNS_ELSEWHERE`, for land of no continent's);
+  its battles, a row a year where they are more than twelve, each row the year's twelve bloodiest on land
   in the order they began and "and N more" linking to the war's list of battles; its encirclements, the twelve largest by
   men in the order they formed; each side's twelve commanders who led most of its battles. **The campaign's**, on a
   campaign's and a battle's page above the war's: its battles in order, the 24 bloodiest where there are more.
@@ -4614,7 +4686,11 @@ Wiki's: every page of it says so, and nothing of it reaches a page of the Wiki's
 dropped: `CSaveNotes` writes them in any enhanced game that has them, so a save keeps them untouched until the rule is
 on again (`PlaythroughRuleTests`). A Talk note kept under a page made no more - a siege's, gone on 6 December 2026 - is
 moved to the page its address now leads to as the save is read, merged after that page's own notes where it has any
-(`savegame.md`, section 27; section 3, *A kind made no more*).
+(`savegame.md`, section 27; section 3, *A kind made no more*). A Talk note kept under a campaign's id of before 7
+December 2026 that is no campaign's now - on its page or its list of battles - is moved the same way to the campaign that
+holds that battle now, else to its war's page or list (section 3), but by the Wiki, as it reads the record as it stands
+afresh (`CWikiFormerCampaigns.MoveNotes`, from `CWiki.Record`), the save's reader knowing nothing of campaigns; never as
+of a past day. A note under a campaign's id now is left.
 
 - **Talk.** Over every page of the Wiki's two tabs, as an encyclopedia's: "Article", the page, and "Talk", the player's
   notes on it, at `wiki://talk/` and the page's address (`wiki://talk/battle/2206`). A page that has notes has a small

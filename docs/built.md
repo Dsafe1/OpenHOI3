@@ -642,6 +642,19 @@ history: `git show 257ed568:CLAUDE.md`.
   man; each line's last point labelled with its figure, a highest held to the end labelled once, at the last
   (`CWikiWarLossChart.ToDate`, `CWikiChart.Labelled`). Every war of BlackICE's 1952 save with a chart ended on its
   infobox's two figures, war 5 28,341,818 | 15,562,255 - `wiki.md`, sections 4 and 5b; `savecheck.md`
+- Campaigns by place, 2026-12-07: a war's land battles in the order they began, each joining the campaign of the nearest
+  battle on the same land - its province's owner as the war began and its continent - within 600 km and fought in the
+  last 60 days, a campaign closed a year after it opened or once its land's country surrendered, a battle near none
+  joining one of its land opened in the last 14 days within 1,200 km (`CWikiCampaignGrouping`, the battles kept in
+  squares of the map); a civil war's lands one where both capitals hold the same of its leaders' cores; named "Invasion
+  of X", "X campaign", "Federated Malaya campaign" or "British campaign in Asia", two of one name told apart by years,
+  then the region and the province (`CWikiCampaignName`); each side the war's, led by its country in most of the
+  campaign's battles. A campaign's page gives its location and an invasion's surrender; a war's page and box list its
+  campaigns a continent at a time; an encirclement's campaign is the one of its area; a campaign's old id opens the
+  campaign holding its battle now, else its war, and its notes move there once (`CWikiFormerCampaigns`). The grouping is
+  the same on the record cut at any hour, and the war's campaigns as quick as before: BlackICE's 1952 save 132
+  campaigns where there were 120, the Italian campaign of 1942-1949 now Italy's one a year beside France's, Belgium's
+  and the Netherlands', the Soviet front one a year - `wiki.md`, sections 2, 3, 4 and 8; `savecheck.md`
 
 ## The diary
 

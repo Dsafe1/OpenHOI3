@@ -2564,11 +2564,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   subheadings of its History, are not in it.
 - **The map's region levels are the Wiki's reading** (2026-12-06, `wiki.md`, section 4, *Province*): a mod whose
   smallest region is wide - one region a province, `central_asia_region` - shows it as Region, never as State.
-- **A campaign is grouped by its two leading enemies and sixty quiet days only** (2026-12-05, `wiki.md`, sections 2
-  and 4): nothing about place splits one, so a long campaign reaching far-apart fronts counts its men and pockets about
-  all of them. BlackICE's "Italian campaign (Gioia Tauro)" of 1942-1949 (`wiki://campaign/37248` on the 1952 save)
-  also holds the Brittany battles of 1944-45 - the Fourth Battle of Brest among its five bloodiest - and lists pockets
-  in France and the Netherlands. Splitting campaigns by place was set aside for now.
+- **Campaigns are cut by place and a year, not by events** (2026-12-07, `wiki.md`, section 2): a long front is cut a
+  year from each campaign's opening, so BlackICE's Soviet campaigns open about every 23 June, where an encyclopedia
+  ends Barbarossa at the counter-offensive; a stalemate at one spot gives small pieces of overlapping years ("Italian
+  campaign (1947–1949)" beside "(1948–1949)"). A civil war's two lands are joined by the cores as they stand, so the
+  base game's Spanish campaigns, one after its war on the 1942 save, would be two while it is fought - each side's
+  capital its own core alone in the history files; not checked on a save of 1938. Two fronts that meet stay two
+  campaigns until one closes.
 - **A campaign's opening map writes one side's figure only** (2026-12-05, `wiki.md`, section 5a): on that save its
   "As it opened" (21 March 1942, counted on 1 April) writes 352,542; the USA's side's 431,125 is counted but its label
   was not placed. Not looked into.

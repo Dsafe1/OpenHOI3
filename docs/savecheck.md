@@ -1222,7 +1222,7 @@ paints those days flat in the factions' mode, 960 by 540. Run on the BlackICE ma
 2026): 1 August 1939 to 31 December 1941, 883 days walked in 2.9 s, the load 15 s; its captions from "Germany declares
 war on Poland" to "107 Soviet divisions are encircled near Netyshin".
 
-`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
+`OpenHOI3.SaveCheck wiki <install> <save.hoi3> [address ...] [search=TEXT] [find=TEXT] [links] [details] [all] [events] [decisions] [campaigns] [mod=NAME] [note=FILE] [player=TAG]` writes the Wiki's pages
 (`mechanics/wiki.md`) from an enhanced save as plain text - each address given (`wiki://battle/2206`), or the player's
 country's - with the time each took to make, and a search's results: what the window shows, without the window.
 `player=TAG` reads the pages as that country's player reads them, the war squares' side among them; without it, the
@@ -1270,6 +1270,52 @@ shapes, T ms; top > children]`, and with `charts=FOLDER` also as `<page>-<n>-ope
 2026-12-02, a 1936 game's save of 1 January 1942: a war's page in 74 ms, a battle's 49, a country's 14, a commander's 7;
 a year's page 145 ms, the lists' index 109 (the first look at the categories of battles included), a category's 4, a
 disambiguation page 195, a search for "berlin" 53.
+
+`campaigns` (2026-12-07, `wiki.md`, section 2) writes every war's campaigns - id, dates, battles, name, then the land
+`[TAG/continent, attacker leader v defender leader]` - after the time the campaigns of every war took to make, three
+times on a record read afresh with its battles worked out first, and the time of the grouping alone
+(`CWikiCampaignGrouping.Of`). On 2026-12-07, Release builds run one after the other: BlackICE's 1952 save
+(`"mod=BlackICE GitHub" player=USA`) 99, 40 and 75-87 ms for its twelve wars, the grouping alone 26-65 ms, where the
+pair-and-lull grouping it replaced took 92-109 ms; the base game's 1942 save 26, 3 and 2 ms where 12, 3 and 3. The
+side leaders, worked out only when a campaign's page or map asks, are not in it; for every campaign they had cost 33-72
+ms more.
+- **The base game's 1942 save**: 24 campaigns where there were 29, 1,228 of its wars' 1,424 land battles listed where
+  1,312: Invasion of Ethiopia, of Nationalist China, of Shanxi; one Spanish campaign of 103 battles (land "SPA+SPR",
+  the civil war's two lands one); war 5 by continent - Europe: Invasion of Poland (105), of France (110), Dutch campaign,
+  Invasion of Belgium, Norwegian campaign (1940–1941) and (1941), Greek campaign, Invasion of Yugoslavia (70); Africa:
+  Ethiopian campaign (1939–1940) and (1941), Libya, Egyptian, Anaghit Region and Sudan campaigns; Asia: British campaign
+  in Asia (Burma), Egypt and the Middle East campaign (1940) and (1941), Invasion of Iraq; the Finnish campaign; one
+  Soviet campaign of 163. Beside the prototype the rule was taken from: the same 24 ids and the same battles in all but
+  the Spanish campaign, which it had as two, 26 and 73 battles.
+- **BlackICE's 1952 save**: 132 campaigns where there were 120, 19,520 of its wars' 19,966 land battles listed where
+  19,096. War 5's 64 by continent - Europe 39, Asia 14, Africa 10, Oceania 1 - from Invasion of Poland (109), Invasion
+  of France (115), of Norway, of Belgium, of the Netherlands to the Italian campaign a year (1942–1943, 104;
+  1943–1944; 1944–1945; ...), French campaign (1944–1945) (82), French campaign (1944) (37, Southern France), Belgian
+  campaign, Dutch campaign (1944), and in 1949-50 Invasion of Italy, of Germany, of Bulgaria, of Romania, of Slovakia, of
+  Hungary; in Asia the Federated Malaya, French Indochine, Philippino, Siamese and Burmese campaigns. War 12's 41: the
+  Soviet campaign a year from 22 June 1941 (1,808 battles, then 1,549, 1,131 and 137 told apart by place, 1,450, 1,024,
+  966, 950, 1,526, 1,156), the Khabarovskiy Kray campaign a year, Japanese, Romanian and Finnish campaigns, Invasion of
+  Manchuria. Beside the prototype's 132: 130 ids the same, 120 with the same battles. Spain is one campaign (156, 245
+  battles) where two (156 and 166, 54 and 189) - the civil war's rule; the Invasion of Germany of 1950 (179925) is 14
+  battles where 102, closed by Germany's surrender of 26 March 1950, the 88 after it the German campaign (1950)
+  (180905) - the prototype closed a campaign only at its land's country's first surrender in the war, here the rule's
+  first after the campaign opened; 182989, a Japanese campaign of ten battles in 1950, where 180120 of 14; and eight
+  one to three battles larger, the war's own engagements giving war 12 12,920 land battles where the prototype's dump
+  gave each battle one war, 12,913.
+- **Pages read**: `wiki://campaign/37248` opens the Italian campaign (1942–1943) (37137, 104 battles, 18 March 1942 - 8
+  October 1943, "Location: South Europe, Italy", 1,198,724 | 2,368,953 men at most on 1 August 1943, two pockets, both
+  at Ovada); `wiki://battle/37248`, the First Battle of Caserta, "part of the Italian campaign (1942–1943) of the War of
+  German Aggression". `78047`, French campaign (1944): 10 June - 7 September 1944, "Southern France, France", Germany,
+  Romania, Slovakia and Italy against the USA and France. `41714`, Soviet campaign (1942–1943): 1,549 battles, "Western
+  Russia and Central Western Russia, Soviet Union", 8,574,935 | 6,507,389 men at most on 1 April 1943. `156`, Spanish
+  campaign: 245 battles, "Castilla la Nueva, Spanish State and Spanish Republic". `8781`, Federated Malaya campaign:
+  Japan against the United Kingdom, "Singapore region, United Kingdom". `179925`, Invasion of Germany (1950, West
+  Germany, Heide), "... Germany surrendered on 26 March 1950." On the base game's save `1448`, Invasion of Poland:
+  "Western Poland, Poland", "... a German victory. Poland surrendered on 4 October 1939."; `856`, Spanish campaign,
+  "Andalucía, Nationalist Spain and Republican Spain"; `3743`, British campaign in Asia, "Moulmein Region and Pegu
+  Region, United Kingdom". `wiki://war/5` on both saves: the campaigns' tables under "Europe", "Africa" and "Asia" (and
+  "Oceania" on BlackICE), its box a row a continent. Of the old ids no campaign's now, the base game's 16 open 7
+  campaigns and 9 times their war; BlackICE's 86, 77 and 9.
 
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name
