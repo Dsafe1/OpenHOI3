@@ -51,6 +51,8 @@ public sealed class CWiki
 		if (_record is null || !ReferenceEquals(_record.State, state) || (fresh && _record.Rows != state.Playthrough.Rows))
 		{
 			_record = new CWikiRecord(state, _words) { Map = Map };
+			// The notes on a campaign's id of before campaigns were grouped by place go to the campaign holding its battle now.
+			CWikiFormerCampaigns.MoveNotes(_record);
 		}
 		return _record;
 	}
