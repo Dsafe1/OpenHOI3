@@ -20,14 +20,20 @@ public static class CWikiBattlePage
 {
 	/// <summary>
 	/// A side's cell of an infobox's strength row: "7,012 men at the start", and below it, where it was larger, "29,214 men
-	/// at most" - a battle's - or, given the hour of that most, "29,214 men at most (1 Jul 1950)", a campaign's.
+	/// at most" - a battle's - or, given the hour of that most, "29,214 men at most (1 Jul 1950)", a campaign's. A side of
+	/// nobody at the start - a campaign's invader still at sea - has no start line, only its most.
 	/// </summary>
 	public static List<CWikiRun> Strength(CWikiWords w, long start, long greatest, long? on = null)
 	{
-		List<CWikiRun> runs = Plain(w.Text("WIKI_N_MEN_AT_START", "$N$ men at the start", ("N", CWikiWords.Figure(start))));
+		List<CWikiRun> runs = start > 0
+			? Plain(w.Text("WIKI_N_MEN_AT_START", "$N$ men at the start", ("N", CWikiWords.Figure(start))))
+			: new List<CWikiRun>();
 		if (greatest > start)
 		{
-			runs.AddRange(Plain("\n"));
+			if (runs.Count > 0)
+			{
+				runs.AddRange(Plain("\n"));
+			}
 			runs.AddRange(Plain(on is long hour
 				? w.Text("WIKI_N_MEN_AT_MOST_ON", "$N$ men at most ($DATE$)", ("N", CWikiWords.Figure(greatest)), ("DATE", w.ShortDate(hour)))
 				: w.Text("WIKI_N_MEN_AT_MOST", "$N$ men at most", ("N", CWikiWords.Figure(greatest)))));

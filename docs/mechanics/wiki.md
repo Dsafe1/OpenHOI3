@@ -940,7 +940,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     turn below (`Fielded`'s `Start`); each side's most the month's turn of that side's most men from its opening to its
     end (today, while it is fought), the earlier of two as many, a turn of none never (`CWikiCampaignMap.Peak` with a
     side, `Fielded`'s `Most`) - never the other side's turn, nor both together's. A side with nobody about it at the start
-    reads "0 men at the start", as a battle's does. No row where there is no start turn, where neither side counted men
+    - an invader still at sea - has no start line, only its most, on a campaign and a battle alike. No row where there is no start turn, where neither side counted men
     at it or after it, or where the Wiki has no map. Until then the row was one date for both sides,
     "Strength (at most, 1 Jul 1950)", the turn of both together's most - on BlackICE's 1952 Invasion of Italy
     (`wiki://campaign/176686`) the day after Italy's surrender, "0 men | 2,665,263 men"; now "528,224 men at the start,

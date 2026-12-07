@@ -487,9 +487,10 @@ public sealed class WikiBattleMapTests : IDisposable
 
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
 
-		// Headed as a battle's, no date in it; a side with nobody at the start says so, as a battle's does.
+		// Headed as a battle's, no date in it.
 		Assert.True(page.Infobox.Single(row => row.Label == "Strength").Band);
-		Assert.Equal(("0 men at the start\n3,000 men at most (1 Oct 1939)", "1,000 men at the start\n2,500 men at most (1 Nov 1939)"), StrengthRow(page));
+		// A side of nobody at the start has no start line, only its most.
+		Assert.Equal(("3,000 men at most (1 Oct 1939)","1,000 men at the start\n2,500 men at most (1 Nov 1939)"), StrengthRow(page));
 		// The map is drawn at the turn of most men of both sides together.
 		Assert.Equal("The campaign map as of 1 Nov 1939.", Assert.Single(page.InfoboxMap!.Moments).Caption);
 	}
