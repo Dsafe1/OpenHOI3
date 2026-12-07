@@ -439,10 +439,10 @@ public sealed class WikiBattleMapTests : IDisposable
 
 	[Theory]
 	// Fought 28 September to 3 October: its most men at the turn of 1 October, its end's nearest - drawn on 1 October, not 3.
-	[InlineData(28, 5, "at most, 1 Oct 1939", "1 Oct 1939")]
-	// Fought 10 to 11 September, between two turns: its strength at the start, 1 September's - drawn then, not on the 10th.
-	[InlineData(10, 1, "at start, 1 Sep 1939", "1 Sep 1939")]
-	public void A_campaigns_infobox_map_is_drawn_on_the_day_its_strength_row_counts(int openDay, int againDays, string strength, string shown)
+	[InlineData(28, 5, "1,000 men at the start\n3,000 men at most (1 Oct 1939)", "1 Oct 1939")]
+	// Fought 10 to 11 September, between two turns: its strength at the start alone, 1 September's - drawn then, not on the 10th.
+	[InlineData(10, 1, "1,000 men at the start", "1 Sep 1939")]
+	public void A_campaigns_infobox_map_is_drawn_at_its_turn_of_most_men(int openDay, int againDays, string strength, string shown)
 	{
 		CMap map = Map();
 		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction: "", openDay: openDay, againDays: againDays);
@@ -457,7 +457,7 @@ public sealed class WikiBattleMapTests : IDisposable
 
 		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
 
-		Assert.Contains(page.Infobox, row => row.Label == "Strength (" + strength + ")");
+		Assert.Equal((strength, strength), StrengthRow(page));
 		CWikiMapMoment moment = Assert.Single(page.InfoboxMap!.Moments);
 		Assert.Equal("The campaign map as of " + shown + ".", moment.Caption);
 		// Drawn at the turn's own hour: who held what, and the men written over it, that day.
@@ -465,5 +465,38 @@ public sealed class WikiBattleMapTests : IDisposable
 		// The course's strip keeps its own moments: as it opened, and as it ended.
 		Assert.Equal(new[] { new CDate(1939, 9, openDay).DayNumber * 24L, new CDate(1939, 9, openDay).DayNumber * 24L + (long)againDays * 24 },
 			page.Sections.Single(s => s.Heading == "Course").Blocks.Single(b => b.MapStrip is not null).MapStrip!.Scene!.Moments.Select(m => m.Hour));
+	}
+
+	[Fact]
+	public void A_campaigns_strength_row_gives_each_side_its_own_most_and_its_own_date()
+	{
+		CMap map = Map();
+		// Fought 28 September to 2 November: the turns of 1 September (its start's), 1 October and 1 November.
+		(CGameState state, CWiki wiki) = Mlawa(map, slovakFaction: "", openDay: 28, againDays: 35);
+		var months = state.Playthrough.TableNamed("unit_month")!;
+		int ger = state.Playthrough.Texts.Of("GER"), pol = state.Playthrough.Texts.Of("POL");
+		long Turn(int month) => new CDate(1939, month, 1).DayNumber * 24L;
+		// Germany has nobody about it on 1 September and is most on 1 October; Poland is most on 1 November, when both
+		// together are most.
+		months.Add(Turn(9), 2, pol, 10_000, 1, 0, -1, 0, 0);
+		foreach ((int month, int german, int polish) in new[] { (10, 30_000, 5_000), (11, 20_000, 25_000) })
+		{
+			months.Add(Turn(month), 1, ger, german, 2, 0, -1, 0, 0);
+			months.Add(Turn(month), 2, pol, polish, 1, 0, -1, 0, 0);
+		}
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Campaign, "1"))!;
+
+		// Headed as a battle's, no date in it; a side with nobody at the start says so, as a battle's does.
+		Assert.True(page.Infobox.Single(row => row.Label == "Strength").Band);
+		Assert.Equal(("0 men at the start\n3,000 men at most (1 Oct 1939)", "1,000 men at the start\n2,500 men at most (1 Nov 1939)"), StrengthRow(page));
+		// The map is drawn at the turn of most men of both sides together.
+		Assert.Equal("The campaign map as of 1 Nov 1939.", Assert.Single(page.InfoboxMap!.Moments).Caption);
+	}
+
+	private static (string Left, string Right) StrengthRow(CWikiPage page)
+	{
+		CWikiInfoRow row = page.Infobox[page.Infobox.FindIndex(r => r.Label == "Strength") + 1];
+		return (string.Concat(row.Left!.Select(run => run.Text)), string.Concat(row.Right!.Select(run => run.Text)));
 	}
 }
