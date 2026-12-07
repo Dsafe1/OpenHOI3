@@ -24,6 +24,10 @@ namespace OpenHOI3.Gfx;
 /// A typeface of wide characters, standing for a Chinese one: a font made from it is sized by how wide the original's
 /// Chinese characters are and not by its Latin letters (<c>docs/mechanics/interface.md</c>, section 6).
 /// </param>
+/// <param name="RegularByNumber">
+/// Its one file's own weight is not its ordinary one, so upright text is asked of it by number too, 400, as bold is at
+/// 700: Noto Sans SC's file is its thinnest weight, 100, which is what was drawn until 2026-12-07.
+/// </param>
 public sealed record CShippedTypeface(string Regular, string? Bold = null, string? Italic = null,
 	string? BoldItalic = null, bool SameWidths = false, bool VariableWeight = false, bool Fetched = false,
-	bool Wide = false);
+	bool Wide = false, bool RegularByNumber = false);

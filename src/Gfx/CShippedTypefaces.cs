@@ -18,6 +18,9 @@ public sealed class CShippedTypefaces
 
 	private const int BoldWeight = 700;
 
+	/// <summary>The ordinary weight, asked by number of a typeface whose file is another (<see cref="CShippedTypeface.RegularByNumber"/>).</summary>
+	private const int RegularWeight = 400;
+
 	/// <summary>What stands for a typeface that has no stand-in of its own.</summary>
 	private static readonly CShippedTypeface Default = new("LiberationSans-Regular.ttf",
 		"LiberationSans-Bold.ttf", "LiberationSans-Italic.ttf", "LiberationSans-BoldItalic.ttf");
@@ -26,7 +29,7 @@ public sealed class CShippedTypefaces
 	/// What stands for every Chinese typeface, and what every other typeface falls back on for a Chinese character in a
 	/// game of that character set (<see cref="UseWideFallback"/>): Noto Sans SC, every weight in one file.
 	/// </summary>
-	private static readonly CShippedTypeface Chinese = new("NotoSansSC-Variable.ttf", VariableWeight: true, Wide: true);
+	private static readonly CShippedTypeface Chinese = new("NotoSansSC-Variable.ttf", VariableWeight: true, Wide: true, RegularByNumber: true);
 
 	/// <summary>
 	/// By the name a font descriptor gives. Liberation Sans was drawn to Arial's widths;
@@ -79,6 +82,7 @@ public sealed class CShippedTypefaces
 	{
 		_fallbackSet = true;
 		_fallback = null;
+		_regularWide = null;
 		if (!wide)
 		{
 			return;
@@ -104,6 +108,14 @@ public sealed class CShippedTypefaces
 	private Font? BoldWide(FontFile? file) => file is null ? null : _boldWide ??= Weighted(Chinese, file, bold: true);
 
 	/// <summary>
+	/// The Chinese typeface at its ordinary weight, made once: what every other typeface falls back on, and a Chinese font
+	/// that is not bold. Its file's own weight is its thinnest (<see cref="CShippedTypeface.RegularByNumber"/>).
+	/// </summary>
+	private Font? _regularWide;
+
+	private Font? RegularWide(FontFile? file) => file is null ? null : _regularWide ??= Weighted(Chinese, file, bold: false);
+
+	/// <summary>
 	/// The fallback for one of the files of <c>fonts/</c>: at its bold weight for a bold or a heavy file - its name says
 	/// so, or it is Anton - so that Chinese among bold letters is not thin beside them.
 	/// </summary>
@@ -113,7 +125,7 @@ public sealed class CShippedTypefaces
 			|| fileName.StartsWith("Anton", StringComparison.OrdinalIgnoreCase);
 		if (!heavy)
 		{
-			return _fallback!;
+			return RegularWide(_fallback)!;
 		}
 		return BoldWide(_fallback)!;
 	}
@@ -123,7 +135,7 @@ public sealed class CShippedTypefaces
 	{
 		if (_fallback is not null && !ReferenceEquals(font, _fallback))
 		{
-			font.Fallbacks = new Godot.Collections.Array<Font> { _fallback };
+			font.Fallbacks = new Godot.Collections.Array<Font> { RegularWide(_fallback)! };
 		}
 	}
 
@@ -147,13 +159,16 @@ public sealed class CShippedTypefaces
 			return null;
 		}
 		FontFile? file = Load(Chinese.Regular);
-		return bold ? BoldWide(file) : file;
+		return bold ? BoldWide(file) : RegularWide(file);
 	}
 
-	/// <summary>A typeface's file at the weight asked: where one file holds every weight, bold is a setting of it.</summary>
+	/// <summary>
+	/// A typeface's file at the weight asked: where one file holds every weight, bold is a setting of it - and so is the
+	/// ordinary weight where the file's own is another (<see cref="CShippedTypeface.RegularByNumber"/>).
+	/// </summary>
 	private static Font? Weighted(CShippedTypeface typeface, FontFile? file, bool bold)
 	{
-		if (file is null || !bold || !typeface.VariableWeight)
+		if (file is null || !typeface.VariableWeight || (!bold && !typeface.RegularByNumber))
 		{
 			return file;
 		}
@@ -161,7 +176,7 @@ public sealed class CShippedTypefaces
 		return new FontVariation
 		{
 			BaseFont = file,
-			VariationOpentype = new Dictionary { [weight] = BoldWeight },
+			VariationOpentype = new Dictionary { [weight] = bold ? BoldWeight : RegularWeight },
 		};
 	}
 
@@ -204,6 +219,11 @@ public sealed class CShippedTypefaces
 					+ "Liberation Sans; fonts/readme.md says where to get it");
 			}
 			return For("", bold, italic, out sameWidths, out fileName);
+		}
+		// The Chinese typeface's two weights are each one font for the run, as its fallback and its stand-ins share them.
+		if (ReferenceEquals(typeface, Chinese))
+		{
+			return bold ? BoldWide(Load(name)) : RegularWide(Load(name));
 		}
 		return Weighted(typeface, Load(name), bold);
 	}
