@@ -27,7 +27,8 @@ public sealed class CWikiPaperSlant
 
 	/// <summary>
 	/// The paper's side at an hour - its country, and those on its side of each war it was in then - and its enemies, those
-	/// on the other side of those wars; a country in a war counted while it was in it, a war while it had not ended.
+	/// on the other side of those wars that owned land then; a country in a war counted while it was in it, a war while it
+	/// had not ended.
 	/// </summary>
 	public (HashSet<string> Friends, HashSet<string> Enemies) At(long hour)
 	{
@@ -54,9 +55,19 @@ public sealed class CWikiPaperSlant
 			int side = _r.SideAt(war, Tag, hour);
 			foreach ((string tag, var member) in members)
 			{
-				if (tag != Tag && In(member.Spans, hour))
+				if (tag == Tag || !In(member.Spans, hour))
 				{
-					(_r.SideAt(war, tag, hour) == side ? friends : enemies).Add(tag);
+					continue;
+				}
+				if (_r.SideAt(war, tag, hour) == side)
+				{
+					friends.Add(tag);
+				}
+				// An enemy owning no land then is none, as the country's lead counts its enemies: a country the game keeps on a
+				// side with nothing left, or a government in exile, makes no paper's country at war.
+				else if (_r.OwnedExtent.At(tag, hour) > 0)
+				{
+					enemies.Add(tag);
 				}
 			}
 		}

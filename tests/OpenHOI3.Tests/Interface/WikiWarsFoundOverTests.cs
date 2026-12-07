@@ -162,4 +162,13 @@ public class WikiWarsFoundOverTests
 		CWikiTable wars = Page(state, "wiki://country/SWE").Sections.Single(s => s.Heading == "Wars").Blocks.Single(b => b.Table is not null).Table!;
 		Assert.Equal("1 Sep 1939 – not recorded | War ended", string.Join(" | ", wars.Rows.Single().Cells.Skip(2).Select(Says)));
 	}
+
+	[Fact]
+	public void A_paper_whose_one_enemy_owns_no_land_is_at_war_with_no_one()
+	{
+		CGameState state = Game();
+		Assert.DoesNotContain("It is at war with", Says(Page(state, "wiki://country/GER").Lead));
+		// The week to 10 September: the war with Sweden found over on the 6th, Poland, owning nothing, no enemy.
+		Assert.Contains("at war with no one", Text(Page(state, "wiki://paper/GER/1939-09-10")));
+	}
 }

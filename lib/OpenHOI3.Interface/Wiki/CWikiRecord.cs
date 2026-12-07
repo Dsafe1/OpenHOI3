@@ -2790,7 +2790,13 @@ public sealed class CWikiRecord
 	private Maps.CWikiMapExtent? _extent;
 
 	/// <summary>How many land provinces each country held over the record (<see cref="Maps.CWikiMapExtent"/>): made on first use, kept with the record.</summary>
-	public Maps.CWikiMapExtent Extent => _extent ??= Maps.CWikiMapExtent.Of(this);	private CWikiRecordBook? _book;
+	public Maps.CWikiMapExtent Extent => _extent ??= Maps.CWikiMapExtent.Of(this);
+
+	private Maps.CWikiMapExtent? _owned;
+
+	/// <summary>How many land provinces each country owned over the record (<see cref="Maps.CWikiMapExtent.OwnedOf"/>): made on first use, kept with the record.</summary>
+	public Maps.CWikiMapExtent OwnedExtent => _owned ??= Maps.CWikiMapExtent.OwnedOf(this);
+	private CWikiRecordBook? _book;
 	private long _bookNow;
 
 	/// <summary>

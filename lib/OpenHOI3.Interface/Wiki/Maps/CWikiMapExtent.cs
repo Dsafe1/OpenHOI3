@@ -32,12 +32,57 @@ public sealed class CWikiMapExtent
 			land[id] = true;
 			var changes = r.ControlOf(id);
 			holders[id] = changes.Count > 0 ? changes[0].From : r.FirstHolder(id);
-			if (holders[id].Length > 0)
+		}
+		return Counted(r, extent, holders, land, r.T("province_controller"));
+	}
+
+	/// <summary>
+	/// The same of the land each country owned (<c>province_owner</c>, told for every change of owner): each land province's
+	/// owner as the record began - whom its first change of owner in the whole record took it from, or its owner today where
+	/// it tells none - and every change after. What a paper's enemies owning land are found from.
+	/// </summary>
+	public static CWikiMapExtent OwnedOf(CWikiRecord r)
+	{
+		var extent = new CWikiMapExtent();
+		int count = r.State.Provinces.Count;
+		var owners = new string[count];
+		var land = new bool[count];
+		var changed = new bool[count];
+		CPlaythroughTable t = r.Full("province_owner");
+		int province = CWikiRecord.C(t, "province"), from = CWikiRecord.C(t, "from");
+		for (int row = t.Count - 1; row >= 0; row--)
+		{
+			if (t[row, province] is int id and > 0 && id < count)
 			{
-				extent.Start[holders[id]] = extent.Start.GetValueOrDefault(holders[id]) + 1;
+				owners[id] = r.Text(t[row, from]);
+				changed[id] = true;
 			}
 		}
-		CPlaythroughTable t = r.T("province_controller");
+		for (int id = 1; id < count; id++)
+		{
+			if (!r.State.Province(id).IsSea)
+			{
+				land[id] = true;
+				if (!changed[id])
+				{
+					owners[id] = r.State.Province(id).Owner?.Value ?? "";
+				}
+			}
+		}
+		return Counted(r, extent, owners, land, t);
+	}
+
+	/// <summary>Each country's count as the record began, from each land province's first holder, and after each change a table tells.</summary>
+	private static CWikiMapExtent Counted(CWikiRecord r, CWikiMapExtent extent, string[] holders, bool[] land, CPlaythroughTable t)
+	{
+		int count = holders.Length;
+		for (int id = 1; id < count; id++)
+		{
+			if (land[id] && holders[id] is { Length: > 0 } first)
+			{
+				extent.Start[first] = extent.Start.GetValueOrDefault(first) + 1;
+			}
+		}
 		int province = CWikiRecord.C(t, "province"), to = CWikiRecord.C(t, "to");
 		for (int row = 0; row < t.Count; row++)
 		{
