@@ -15,7 +15,7 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// A country's losses (<c>docs/mechanics/wiki.md</c>, section 4, <i>Casualties by war</i>): men summed exact and rounded
-/// once, never a row at a time.
+/// once, never a row at a time; and a war whose battles all went to an earlier war a dash, not noughts.
 /// </summary>
 public class WikiCasualtiesTests
 {
@@ -137,5 +137,16 @@ public class WikiCasualtiesTests
 		Assert.Equal((2_001L, 100L), (germany.MenLost, germany.EnemyMenLost));
 		CWikiCareerYear year = new CWikiRecordBook(r).CountryYears("ENG").Single();
 		Assert.Equal(2_001 + 200 + 100 + 50, year.MenLost);
+	}
+
+	[Fact]
+	public void A_war_whose_battles_went_to_an_earlier_war_has_a_dash_and_says_where_they_were_counted()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		CWikiTable table = Casualties(wiki.Page(state, new CWikiAddress(EWikiKind.Country, "ENG"))!);
+		var row = table.Rows.Single(x => Says(x.Cells[0]) == "War of Italian Aggression").Cells;
+		Assert.All(row.Skip(1), cell => Assert.Equal("–", Says(cell)));
+		Assert.Equal("Its battles were counted in the War of German Aggression, which its countries were fighting against each other at the same time: a battle goes to the first war its two sides are opposed in.",
+			row[0].Single(x => x.Hint is not null).Hint);
 	}
 }

@@ -739,6 +739,13 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     ..." - on that save, war 5 says this of the War of Japanese Aggression. Until then the page said "It ended on 19 February
     1950, after no battles", its squares "no battles", and its list "No battle of the War of Italian Aggression has been
     fought yet" - each untrue of nine and a half years' fighting.
+  - **A country's casualties by war** (`CWikiCountryPage`, 7 December 2026): a row a war of its own (`CountryWars`) -
+    men lost in its land engagements, warships sunk, convoy ships lost, air strength - and a total, all of it what
+    `WarLosses` gives, the total of the exact figures rounded once; the lead's "losing … men in its battles on land"
+    is the total. **A war with no battle of its own**, all its battles gone to an earlier war, and nothing lost in its
+    raids, has a dash in each figure, not noughts, and the war page's note behind a [?] after its name
+    (`CountedElsewhere`, the same key): the USA's War of Italian Aggression in BlackICE's 1952 game, which read "0 | 0 |
+    0 | 0" as if the USA had lost nothing in nine years against Italy.
   - **A side named for the whole war** (`CWikiBelligerents.Whole`, 4 December 2026): by its faction where that faction
     named it (`CWikiWarSide.At`, as the war's map, course, day pages and papers name a side at an hour) at more than
     half of the hours looked at - the war's first hour and the first hour of each month after it, up to its last hour
@@ -1411,7 +1418,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     **losses and replacements**, a line chart of the men its divisions lost each month against the men put back into
     them, its **crossover** marked where it has one (`CWikiCrossover`, 2026-12-04, section 5b) - and where it lost men
     in a record that kept no replacements, a line saying they are not recorded; casualties by war, only for two wars or
-    more. The lead's industry and army each end in a sparkline of the months'
+    more (section 4, *A country's casualties by war*). The lead's industry and army each end in a sparkline of the months'
     figures and today's (2026-12-04).
   - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the
     flag, captioned with the country as the page names it and the page's day, "Germany on 1 January 1942." (5 December

@@ -337,6 +337,11 @@ public static class CWikiCountryPage
 				(w.Text("WIKI_COL_CONVOY", "Convoy ships"), true), (w.Text("WIKI_COL_AIR", "Air strength"), true) });
 			var all = new List<CWikiLosses>();
 			bool fighting = false;
+			static List<List<CWikiRun>> Figures(List<CWikiRun> first, CWikiLosses lost) => new()
+			{
+				first, Plain(CWikiWords.Figure(lost.Men)), Plain(CWikiWords.Figure(lost.Ships)), Plain(CWikiWords.Figure(lost.Convoy)), Plain(CWikiWords.Figure(lost.Air / 1000)),
+			};
+			static bool Nothing(CWikiLosses lost) => lost.LandStrength == 0 && lost.Air == 0 && lost.Ships == 0 && lost.Convoy == 0;
 			foreach ((int war, int lastSide, long firstJoined, long lastLeft) in wars)
 			{
 				// A row a side it was on: one that changed sides in the war (CWikiRecord.SideSpans) a row for each, in turn.
@@ -395,8 +400,20 @@ public static class CWikiCountryPage
 				}
 				CWikiLosses lost = r.WarLosses(war).TryGetValue(tag, out var l) ? l : new CWikiLosses();
 				all.Add(lost);
-				losses.Rows.Add((new List<List<CWikiRun>> { War(r, war), Plain(CWikiWords.Figure(lost.Men)), Plain(CWikiWords.Figure(lost.Ships)),
-					Plain(CWikiWords.Figure(lost.Convoy)), Plain(CWikiWords.Figure(lost.Air / 1000)) }, false));
+				// A war whose battles all went to an earlier war (CWikiWarPage.CountedElsewhere) has no figure of its own: a dash,
+				// and the war page's note on where they were counted - not a row of noughts that reads as nothing lost.
+				List<CWikiRun> elsewhere = r.EngagementsOfWar(war).Count == 0 && Nothing(lost) ? CWikiWarPage.CountedElsewhere(r, war, none: true) : new List<CWikiRun>();
+				if (elsewhere.Count > 0)
+				{
+					List<CWikiRun> label = War(r, war);
+					label.Add(CWikiRun.HintMark(string.Concat(elsewhere.Select(run => run.Text))));
+					List<CWikiRun> Dash() => new() { new CWikiRun("–", Muted: true) };
+					losses.Rows.Add((new List<List<CWikiRun>> { label, Dash(), Dash(), Dash(), Dash() }, false));
+				}
+				else
+				{
+					losses.Rows.Add((Figures(War(r, war), lost), false));
+				}
 			}
 			CWikiLosses total = CWikiLosses.Sum(all);
 			// "Germany has fought in one war, losing 60,534 men in its battles on land and seven warships in battle." - a
@@ -425,8 +442,7 @@ public static class CWikiCountryPage
 			AddEnemies(r, page, tag, subject, fighting);
 			if (wars.Count > 1)
 			{
-				losses.Rows.Add((new List<List<CWikiRun>> { Plain(w.Text("WIKI_TOTAL", "Total")), Plain(CWikiWords.Figure(total.Men)), Plain(CWikiWords.Figure(total.Ships)),
-					Plain(CWikiWords.Figure(total.Convoy)), Plain(CWikiWords.Figure(total.Air / 1000)) }, true));
+				losses.Rows.Add((Figures(Plain(w.Text("WIKI_TOTAL", "Total")), total), true));
 				casualties = new CWikiSection(w.Text("WIKI_STAT_CASUALTIES_BY_WAR", "Casualties by war"));
 				casualties.Blocks.Add(new CWikiBlock { Table = losses, Hint = w.Text("WIKI_NOTE_MEN", "Men lost in land battles: a point of a brigade's strength is a hundred men, the game's own rule.") });
 			}
