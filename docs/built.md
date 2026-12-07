@@ -702,6 +702,19 @@ history: `git show 257ed568:CLAUDE.md`.
   both; a campaign counts the divisions lost at sea in its battles, exactly by their engagements, no men given for them;
   a campaign at sea's map is captioned "Map of the naval encounters, as of 1 Jun 1942" - `wiki.md`, sections 4 and 5a;
   `savecheck.md`
+- A battle at sea's ships, 2026-12-07 (`CPlaythroughShipDamage`, `battle_ship`; `CWikiBattleShips`,
+  `CWikiNavalOrderOfBattle`): the record keeps each ship of a battle at sea - its fleet, owner and side, its strength and
+  organisation as first settled and after its last settling, what the battle took off it, and its fate (sunk, gone
+  with its fleet before the end, there at the end, or gone from its fleet afloat) - read as each round settles every
+  ship, written as its fleet leaves or the battle ends, kept over a save while the battle is fought (`ships_kept`,
+  `open_battle_ships`; a battle a save from before had open keeps none, `partial_ships`). The battle's page lists each
+  fleet's ships below it in the opposing forces, and its order of battle is a ship a row, as an encyclopedia's naval
+  battle: type, fleet, strength and organisation lost, and "Sunk by Nashi", "Damaged; retreated", "Undamaged; held the
+  field". A battle recorded before lists its ships from its fleets as they fought, sunk and hit as the record says, and
+  "Not recorded" for the figures. 13.4 bytes a row in the save: 454 rows, 6,084 bytes, in three months of the base
+  game's 1942; BlackICE's game to 1952, 25,725 ships in its battles at sea, would hold some 350 kB of its 245 MB save -
+  `playthrough.md`, sections 2, 3,
+  5 and 8; `savegame.md`, section 26; `wiki.md`, section 4; `savecheck.md`, `wiki ... ships` and `reload ... midsea`
 
 ## The diary
 

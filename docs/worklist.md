@@ -127,7 +127,11 @@ game; a value set in the Wiki's menu while Game Options stands open, kept after 
 over, 2026-12-07** (`built.md`): checked by the tests alone - to be read in the Wiki on a save with no record's block
 (every ended war "Ended before the record began", Spain's at war with no one) and on a recorded save loaded after a
 country was left landless on its wars (its leaving and the war's end dated at the load), and its war page, country page
-and paper looked at.
+and paper looked at. **A battle at sea's ships, 2026-12-07** (`built.md`): read in the savegame tool's text alone - the
+opposing forces' ship lines under each fleet (a type greyed after each name), the order of battle's wider table of
+six to eight columns and its two notes are to be looked at in the window, on `wiki://battle/8478` of BlackICE's 1952
+save and on one of a hundred ships or more (`88133`). Neither the infobox nor a ship's page reads `battle_ship` yet:
+"two damaged" beside the ships sunk, and a ship's battles with its damage in each, would come from it.
 
 **The playthrough record - a prototype, 2026-12-01** (`mechanics/playthrough.md`): an enhanced game keeps what
 happened in it - units, brigades, battles, convoy raids, leaders, wars, countries - in tables with indexes, in the game

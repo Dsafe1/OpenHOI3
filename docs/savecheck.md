@@ -1494,6 +1494,33 @@ most they had, the two listings joined by battle number:
   (`69`), 175 to 170, reads "Close Japanese victory"; the Battle of Dibre (`9`), 146 to 88 of 6,000, "Italian victory",
   "it meets none of the rules for a grade".
 
+`ships` (2026-12-07, `wiki.md`, section 4, *A battle at sea's ships*; `playthrough.md`, `battle_ship`) writes the
+record's `battle_ship` rows and the days they span; how long the ships of every battle at sea take to work out; then,
+of the battles whose ships the record kept and of those made out of their fleets, how many battles, ships, sunk and
+damaged, and each battle's - ships, sunk, damaged, held the field, retreated, and for a recorded one the strength its
+fire took against its ships' start less their end - the largest first, twenty of each, every one with `all`. Run on
+2026-12-07, Debug builds:
+- **BlackICE's 1952 save** (`"mod=BlackICE GitHub" player=USA`), recorded before the table: no row; 1,597 battles at
+  sea in 258 ms, every one made out of its fleets - 25,725 ships, 683 sunk, 6,032 seen hit - none with no ship. The
+  largest the Battle of the West Central Mediterranean Sea (1944), `wiki://battle/88133`, 186 ships. Pages read:
+  `8478`, the Action off The Bälts - HMS York (Heavy Cruiser) and HMS Delhi (Light Cruiser) of the Mediterranean Fleet
+  II against U-8, U-12 and U-6 (Coastal Submarine) of two flotillas, each below its fleet in the opposing forces; York
+  "Damaged; held the field", Delhi "Held the field", the U-boats "Retreated", every figure "Not recorded" and the note
+  saying so; `1281`, the Action off the Hangzhou Bay (September 1937), Ping Hai "Sunk by Nashi" as the infobox's one
+  ship lost, the three Japanese destroyers damaged; `5579`, the First Battle of the Fisher Bank (1939), 128 ships, ten
+  sunk on the infobox and in the table.
+- **The base game's 1942 save played on three months** (`headless <install> 1942.4.1 load=final/vanilla/saves/1942.hoi3
+  enhanced saves=... quarterly=naval`, two minutes): `battle_ship` 454 rows, 6 January to 1 April 1942, 6 kB of the
+  23.3 MB save, its record written again word for word (`playthrough`); 401 battles at sea in 66 ms, 30 recorded - 403
+  ships, 12 sunk, 105 damaged - and 371 made of their fleets, those before the load and those open at it. The run made
+  twice gave the same twenty largest, figure for figure. The strength the fire took equals the ships' start less end in 17 of the 30; in the other 13
+  aircraft over the same sea took strength off between rounds (the First Battle of the Coast of Cape Matapan (1942),
+  `8854`, none taken and 163 lost, with an air attack on shipping there that day). Pages read: `9237`, the Battle of the
+  Eastern Tyrrhenian Sea (1942), two engagements, RM Trieste "100 of 100 | 41.7 of 41.7 | 2 | Sunk by 64th Destroyer
+  Flotilla", RN Vittorio Veneto "43.3 of 99.9 ... Damaged; retreated", the 27th Destroyer Flotilla "8.6 of 100 ...
+  Damaged; held the field"; `8854`, its twenty ships "Undamaged", the British "retreated", the Italians "held the
+  field".
+
 The Wiki's data round (4 December, `wiki.md`, sections 4 and 5), on the BlackICE master game's save of 1 January 1944
 (`final1952`): `wiki://unit/131350` titled "I. Ustaška divizija", the page, its saved HTML and the saved file's name
 with "š" and no control of 0x80 to 0x9F, and `search=ustaska` finding it; the Fourth Battle of Zinkiv

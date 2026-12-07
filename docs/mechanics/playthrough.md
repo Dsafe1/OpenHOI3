@@ -263,6 +263,23 @@ the page functions in `lib/OpenHOI3.Lua/Global/CLuaPlaythrough.cs`, `tools/OpenH
   end. **A land battle a save from before had open has none**: its tally would start part way, so it is left out,
   as is every land battle open in a save without the record. A save made while such a battle is still
   fought lists it (`partial_analysis`), so that it stays without one over any number of saves and loads.
+- **Each ship in a battle at sea** (`CPlaythroughShipDamage`, told by `CDamageTrace.Settled`; 2026-12-07): each round
+  settles every ship of each side, hit or not (`CNavalLosses.Settle`, `navalcombat.md`, section 5), and the record reads
+  what the settling took off it - so the first settling of a ship in a battle gives its strength and organisation before
+  it, and each one after its strength and organisation now, the battle's fleet, owner and side, and adds what was taken.
+  Read and never changed, as the rest of this section. Written as `battle_ship` rows, a ship a row by its id, as its fleet
+  leaves the battle (`CCombatSide.Remove`: beaten, sailed off, or its last ship sunk) and for every ship still kept as the
+  battle ends (`CCombats.Finish`, while its units stand on its sides), with its **fate**: sunk where its strength at its
+  last settling was under what keeps a ship afloat (`CNavalLosses.LeastStrengthAfloat` - the rule `RemoveSunk` sinks it
+  by, so exact); else gone from its fleet (`Gone`) where the fleet no longer holds it - sunk by aircraft over the same
+  sea between rounds, or moved to a fleet outside the battle; else gone with its fleet before the end (`Left`), or there
+  at the end (`Stayed`). A side that loses falls back as the battle is concluded, before it ends (`CNavalBattle.RetreatAll`),
+  so its fleets' ships are `Left` in the hour it ended; a battle broken off ends with both sides' still there. What the
+  settling took is this battle's fire alone: aircraft attacking the same fleet in a bombing of their own take strength off
+  a ship between rounds too, so a ship's start less its end may be more than it took - on the base game's 1942 run of
+  section 8, in 13 of 30 battles. A convoy raid's fight is no battle (above) and has none. **A battle at sea a save from
+  before had open has none**, as a land battle has no analysis: its ships would start part way. A save made while it is
+  still fought lists it (`partial_ships`), so that it stays without over any number of saves and loads.
 - **From where it starts**: the game as made (`CGameStateLoader.LoadStart`), as loaded (`CSaveLoader`), or as made
   enhanced by a tool (`CToolRules`), is set aside without telling anything; the record tells what happens after.
 - **A country's month** (`country_month`) only while it holds land: an annexed country's figures stood still or grew
@@ -346,6 +363,7 @@ stockpile's goods are whole units.
 | `war_goal` | `*war *$actor *$country $type unasked peace annexed exiled puppet provinces $region *$third` | a war goal enforced at a capitulation (section 2): unasked 1 where the capitulation made it up; peace 1 where its actor made peace by it; annexed, exiled, puppet 1 where it did so to the country; provinces the changes of owner of the country's provinces while it was enforced (`province_owner`, that hour). From 2026-12-04 |
 | `peace` | `*war *$actor *$recipient provinces` | a peace accepted: who offered it, who accepted it, and the provinces that changed owner by it (`province_owner`, that hour, how Peace). From 2026-12-04 |
 | `exile` | `*$country entered` | a government gone into exile (1) or come home (0). From 2026-12-04 |
+| `battle_ship` | `*battle *ship *unit *$owner side fate strength_start strength_end organisation_start organisation_end strength_taken organisation_taken` | a ship in a battle at sea (section 2, *each ship in a battle at sea*): its fleet as last settled, its owner and side (1 attacker, 2 defender) as first settled; fate `EShipFate` - 0 there at the end, 1 gone with its fleet before the end, 2 sunk, 3 gone from its fleet afloat; its strength and organisation before its first settling and after its last, in thousandths; what the battle's settling took off it, summed. Written as its fleet leaves the battle, by ship, and at the battle's end for the rest, by ship. A ship whose fleet leaves and comes back has two rows. From 2026-12-07 - a battle at sea before, or open in a save from before, has none |
 
 ## 4. In memory
 
@@ -392,6 +410,9 @@ openhoi_playthrough=
 	open_battle_analysis={ b={ battle=<battle> fire={ <12 figures a side, battle_fire's, in millionths of a shot and ten-thousandths of a hit> }
 		factors={ <side> "<key>" <unit-hours> <figure> <attack> <defence> ... } tactics={ <side> "<tactic>" <at> <round> <first> <countered> <skill> ... }
 		days={ <side> <at> <round> <front> <reserves> <strength> <organisation> <brigades> ... } } ... }
+	ships_kept=yes
+	partial_ships={ <battle> ... }   (where there are any)
+	open_battle_ships={ <battle> <ship> <fleet> "<owner>" <side> <strength at start> <organisation at start> <strength> <organisation> <strength taken> <organisation taken> ... }   (where there are any)
 	pacts_kept=<hour>   (from when pacts and wars' ends are kept; none in a save from before, read from its first pact told standing)
 	reinforced=yes   (partial: the month being tallied began before the tally did; none in a save from before 2026-12-04)
 	open_reinforced={ "<country>" <kind> <strength> <manpower> <delivered> ... }   (where there are any)
@@ -454,7 +475,10 @@ openhoi_playthrough=
   2026-12-04, marked `land_dealt=yes` - a save from before has none: such a battle saved writes what was dealt after the
   load alone, but a land battle the game's own count, as before; section 7), and the ships each unit's fire has hit in
   each, told already in `ship_hit` (`OpenShipsHit`; `open_ships_hit`, from 2026-12-04), so that a ship hit before the
-  save and again after is told no second time, the month's losses not yet written, the month's replacements not yet
+  save and again after is told no second time, each ship of each battle at sea being fought with its figures so far
+  (`OpenShips`; `open_battle_ships`, from 2026-12-07, by battle and ship, marked `ships_kept=yes` - a save without the
+  mark had its open battles at sea begun before, and they write no ship, section 2; `partial_ships` lists such a battle
+  while it is fought), so that a battle saved half fought writes each ship whole at its end after a load, the month's losses not yet written, the month's replacements not yet
   written (`OpenReinforced`; `open_reinforced`, from 2026-12-04) with whether the month is tallied whole
   (`reinforced=yes`, or `partial` - section 2; a save without it reads as partial), so that a month saved half way
   writes the whole of it at its turn after a load, and **the
@@ -550,7 +574,8 @@ every read of the game (`modwindows.md`):
 - **The home front day by day**: a month's figures alone; the statistics record, where a lobby turns it on, has the
   neutrality, the IC's shares and the parties a day (`statisticsrecord.md`).
 - **Losses ship by ship**: `losses` is summed by unit, so a fleet's month is one row a cause; a ship's page has its
-  sinking (`ship_sunk`) but not its damage before.
+  sinking (`ship_sunk`) but not its damage before. In a battle at sea each ship's damage is kept from 2026-12-07
+  (`battle_ship`); outside one - a bombing's, attrition - it is its fleet's alone.
 - **Who an attrition or rotation loss was "against"**: losses are by cause, not by enemy; a war's battle losses are
   its battles' (`battle_ended.war`). Attrition is kept by country, unit and month, not by war, so a war's page has
   none: a country in two wars at once would count the same men in both (`wiki.md`, section 4).
@@ -771,6 +796,16 @@ every read of the game (`modwindows.md`):
   the record at the load and its pages saying so, saved and loaded again. The base game to 1938 with `hash`, the rule on
   and with `nostatistics`, 730 of 730 midnights the same; its 1942 save played a quarter, 23.4 MB with the rule on and
   17.2 MB with it off and no block (`savecheck.md`, *`nostatistics`*).
+- **Each ship in a battle at sea** (`battle_ship`, 2026-12-07; section 2). `tests/OpenHOI3.Tests/Sim/PlaythroughShipDamageTests.cs`:
+  a battle of three rounds settled as the game settles them - a cruiser sunk over two, others hit or only rattled, a
+  destroyer's fleet falling back before the end - each ship's row with its start, end, what it took and its fate; two
+  ships gone from their fleet afloat between rounds told gone; none for a convoy raid's fight; a battle saved half
+  fought told as without the load, row for row, the save written again the same; a battle a save from before had open
+  none, over a second save and load (`partial_ships`), and one begun after the load its ships again. The base game's
+  1942 save played on to 15 February with `hash`, the record on and with `noplaythrough`: 45 of 45 midnights the same.
+  Played on to 1 April (`savecheck.md`, `wiki ... ships`): 454 rows in 6,084 bytes - 13.4 a row - of a 23.3 MB save,
+  written again word for word; 30 battles at sea, 403 ships, 12 sunk. At that rate BlackICE's game to 1952, whose 1,597
+  battles at sea held 25,725 ships, would keep some 350 kB of a 245 MB save.
 
 ## Not established
 

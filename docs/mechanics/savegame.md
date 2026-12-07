@@ -1165,6 +1165,15 @@ would be missing from the battle's `battle_country` rows at its end. Read back, 
 country that joins the side after the load is added to it; a save without the key reads the countries as the load
 makes them (`playthrough.md`, sections 3 and 5).
 
+Since 2026-12-07 the block keeps each ship of each battle at sea being fought (`CSaveShipDamage`; `playthrough.md`,
+`battle_ship`): `ships_kept=yes`, then `open_battle_ships={ 49 301 12 "ENG" 2 100000 30000 76600 18000 23400 12000 }`
+where there are any - battle, ship, its fleet, owner, side, its strength and organisation as first settled, now, and
+what the battle took, eleven words a ship - and `partial_ships={ 48 }`, the battles at sea that keep none. A save
+without `ships_kept` - every one from before - had its open battles at sea begun before the ships were kept: they write
+no ship at their end, and a save made after lists them in `partial_ships`, so that a second load keeps them so. An
+older engine reading such a save reports the `battle_ship` table and the three keys as it reports any it does not know
+(`CSaveReport.Unread`) and loads the rest of the record.
+
 ## 27. An enhanced save's notes of the player's
 
 **Ours** (`CSaveNotes`; `wiki.md`, section 8). An enhanced game whose player has written notes in the Wiki writes, at

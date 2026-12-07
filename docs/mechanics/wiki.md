@@ -1298,9 +1298,36 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   for a battle of more than one engagement each engagement's attacker, victor, conditions (night, rain or snow, frozen
   ground or mud) and losses as figures in the battle's terms, and each side's order of battle (its country only for a
   coalition) with what each unit lost - men for an army's, strength for a wing or a fleet, a dash for nothing - and its
-  engagements where there were several. **See also** (`CWikiVersusLinks`, 6 December 2026), at the end of the main
+  engagements where there were several; a battle at sea's is its ships (below). **See also** (`CWikiVersusLinks`, 6 December 2026), at the end of the main
   text: the lists of battles between each country of one camp and each of the other (one in both camps left out), in
   the belligerents' order, at most four; then between its leading commanders (*Lists of two's battles*, below).
+- **A battle at sea's ships** (`CWikiBattleShips`, `CWikiNavalOrderOfBattle`, 7 December 2026), as an encyclopedia's
+  naval battle - the Denmark Strait, Cape Matapan, the Java Sea - lists each ship by type and name with its fate. Its
+  order of battle is a table a camp, a ship a row: the ship (a link to its page; a convoy's, which has none, by name),
+  its type as the game names it (`w.Game`, an untranslated key raw), its fleet, its country for a coalition, **strength
+  lost** and **organisation lost** - what the battle's fire took off it, "23.4 of 100" of what it had as it was first
+  engaged, whole points where whole, a tenth else, "<0.1" for less, a dash for nothing - its engagements where there
+  were several, and its **fate**: "Sunk by Nashi" (the ship `ship_sunk` names, else "Sunk"), else "Damaged" where the
+  battle took strength off it or "Undamaged", and how it came out - "retreated" where its fleet left before the end or
+  its side lost (a beaten side falls back as the battle is concluded), "held the field" where its side won with it still
+  there, "still engaged" in an engagement being fought, "left its fleet" where it was gone from its fleet afloat and
+  not sunk by then; nothing for a battle broken off. Over several engagements its figures are summed, its start the
+  first, its fate sunk where any sank it, else the last's. Ships by fleet in the table's order of fleets (most lost
+  first), capital ships first, then by number. From the record's `battle_ship` rows (`playthrough.md`, section 3); an
+  engagement being fought from the record's open ships beside the rows of fleets that have left it - none as of a past
+  day, its fleets' figures given as theirs are, "–"; **one the record kept no ships of** - before 2026-12-07, or
+  open in a save from before - made of its fleets: the ships each held as its `battle_unit` row was written (as it left or
+  the battle ended - `CWikiRecord.UnitOfBrigadeAt`, made by then and not yet gone) and those of it sunk in it
+  (`ship_sunk.battle`); sunk and by whom as the record says, "Damaged" only where `ship_hit` saw an enemy's fire take
+  strength off it - absent, nothing is said, as a hit by a province's guns or before `ship_hit` was kept is no row of
+  it - "retreated" or "held the field" from its fleet's row's hour and the winner, and "Not recorded", greyed, in both
+  figures' cells; a note under the table says so, and from when the record keeps each ship. A note says what the
+  figures are and what retreated and held the field mean. Nothing guessed: a ship's damage outside the battle -
+  aircraft over the same sea between rounds - is not its fire's and not in its figures. On BlackICE's game of 1952
+  (`final1952`), every one of its 1,597 battles at sea made of its fleets - 25,725 ships, 683 sunk, 6,032 seen hit -
+  `wiki://battle/8478`, the Action off The Bälts, HMS York and HMS Delhi against U-8, U-12 and U-6, York "Damaged; held
+  the field", the U-boats "Retreated"; on the base game's 1942 save played on three months (`savecheck.md`, `wiki ...
+  ships`), 30 recorded and 371 made of their fleets.
 - **A unit's side in a battle is its owner's** (`CWikiRecord.UnitSide`, `UnitCamp`, 5 December 2026): where the
   engagement's `battle_country` rows put the owner on one side alone, that side, else the `battle_unit` row's own.
   Every reader of a unit's side goes through it - the order of battle, the opposing forces, the grade, the box score, the
@@ -2179,7 +2206,11 @@ nothing was added to it. Each a section of its own, called with one line from it
 - **Opposing forces** (`CWikiOpposingForces`), a battle's, after its background: each camp's units that fought, under
   the headquarters each stood under at the battle's first hour and theirs above as they stood then, two columns of one
   row, a line a unit indented by its depth (no-break spaces, so the indent is kept drawn and saved); 40 lines a camp,
-  then "and N more units". None where no unit had a headquarters: the order of battle says it all.
+  then "and N more units". None where no unit had a headquarters: the order of battle says it all. A battle at sea's
+  (7 December 2026) names below each fleet, one level deeper on a line of its own, the ships that fought in it - each a
+  link to its page, its type after it greyed as the game names it, "Hood (Battlecruiser), Renown (Battlecruiser)",
+  capital ships first - from the same list as its order of battle (*A battle at sea's ships*, section 4); the line is the
+  fleet's and is not counted among the 40. A battle at sea whose fleets had no headquarters has the section too.
 - **A province** (`CWikiProvinceHistory`): "Changed hands" in the infobox (`province_controller` rows, every change,
   peaceful or not); **Owners** ("Rulers" until 6 December 2026, when it became a subsection of the page's History,
   *Province* above) - each holder from the record's start and from each change, to the
