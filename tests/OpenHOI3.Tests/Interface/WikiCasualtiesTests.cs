@@ -15,7 +15,8 @@ namespace OpenHOI3.Tests.Interface;
 
 /// <summary>
 /// A country's losses (<c>docs/mechanics/wiki.md</c>, section 4, <i>Casualties by war</i>): men summed exact and rounded
-/// once, never a row at a time; and a war whose battles all went to an earlier war a dash, not noughts.
+/// once, never a row at a time; a war whose battles all went to an earlier war a dash, not noughts; and what it lost in
+/// battles of wars it was never in, and of none, rows of their own, so that the total is all it lost.
 /// </summary>
 public class WikiCasualtiesTests
 {
@@ -148,5 +149,31 @@ public class WikiCasualtiesTests
 		Assert.All(row.Skip(1), cell => Assert.Equal("–", Says(cell)));
 		Assert.Equal("Its battles were counted in the War of German Aggression, which its countries were fighting against each other at the same time: a battle goes to the first war its two sides are opposed in.",
 			row[0].Single(x => x.Hint is not null).Hint);
+	}
+
+	[Fact]
+	public void Losses_in_wars_it_was_never_in_and_in_none_are_rows_of_their_own_and_in_the_total()
+	{
+		(CGameState state, CWiki wiki) = Game();
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		var others = r.LossesInOtherWars("ENG");
+		Assert.Equal(new[] { 0, 3 }, others.Keys);
+		Assert.Equal((50L, 100L), (others[0].Men, others[3].Men));
+
+		CWikiPage page = wiki.Page(state, new CWikiAddress(EWikiKind.Country, "ENG"))!;
+		var rows = Casualties(page).Rows.Select(x => (Says(x.Cells[0]), Says(x.Cells[1]), x.Total)).ToList();
+		Assert.Equal(new[]
+		{
+			("War of German Aggression", "2,201", false),
+			("War of Italian Aggression", "–", false),
+			("Beside others in the War of Japanese Aggression", "100", false),
+			("Outside any war", "50", false),
+			("Total", "2,351", true),
+		}, rows);
+		// The war the battle went to is a link to its page.
+		var beside = Casualties(page).Rows[2].Cells[0];
+		Assert.Contains(beside, x => x.Link == new CWikiAddress(EWikiKind.War, "3"));
+		// The lead says what the total says.
+		Assert.Contains("losing 2,351 men in its battles on land", Says(page.Sections.Single(s => s.Heading == "Wars").Blocks[0].Paragraph!));
 	}
 }

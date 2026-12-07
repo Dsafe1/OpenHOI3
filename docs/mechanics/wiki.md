@@ -742,10 +742,19 @@ not the hints: a rule does not change between two days. A card draws no marker. 
   - **A country's casualties by war** (`CWikiCountryPage`, 7 December 2026): a row a war of its own (`CountryWars`) -
     men lost in its land engagements, warships sunk, convoy ships lost, air strength - and a total, all of it what
     `WarLosses` gives, the total of the exact figures rounded once; the lead's "losing … men in its battles on land"
-    is the total. **A war with no battle of its own**, all its battles gone to an earlier war, and nothing lost in its
-    raids, has a dash in each figure, not noughts, and the war page's note behind a [?] after its name
-    (`CountedElsewhere`, the same key): the USA's War of Italian Aggression in BlackICE's 1952 game, which read "0 | 0 |
-    0 | 0" as if the USA had lost nothing in nine years against Italy.
+    is the total. Two more rules make the total all the country lost:
+    - **A war with no battle of its own**, all its battles gone to an earlier war, and nothing lost in its raids, has a
+      dash in each figure, not noughts, and the war page's note behind a [?] after its name (`CountedElsewhere`, the
+      same key): the USA's War of Italian Aggression in BlackICE's 1952 game, which read "0 | 0 | 0 | 0" as if the USA
+      had lost nothing in nine years against Italy.
+    - **Battles of wars it was never in** (`CWikiRecord.LossesInOtherWars`): a battle goes to the first war its two
+      leading countries are opposed in, so a country's units fighting under an ally's lead may be counted in the ally's
+      war. Those losses are one row, "Beside others in the War of Japanese Aggression and the 2nd War of German
+      Aggression", each war a link, with a [?] saying why; those of battles of no war (against rebels) another,
+      "Outside any war". Neither is put in a war of its own. On that save the USA lost 236 men, 2 warships and 58 air
+      strength beside China and the Soviet Union against Japan, and 45 men outside any war; its total is 7,119,658
+      men, 406 warships, 3,327 convoy ships and 313,678 air strength. Until then those losses were on no row, and a
+      table needed two wars of its own to be shown.
   - **A side named for the whole war** (`CWikiBelligerents.Whole`, 4 December 2026): by its faction where that faction
     named it (`CWikiWarSide.At`, as the war's map, course, day pages and papers name a side at an hour) at more than
     half of the hours looked at - the war's first hour and the first hour of each month after it, up to its last hour
@@ -1417,7 +1426,7 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     wedge a month, for a country that lost men in two months or more (`CWikiLossRose`, 2026-12-04, section 5b);
     **losses and replacements**, a line chart of the men its divisions lost each month against the men put back into
     them, its **crossover** marked where it has one (`CWikiCrossover`, 2026-12-04, section 5b) - and where it lost men
-    in a record that kept no replacements, a line saying they are not recorded; casualties by war, only for two wars or
+    in a record that kept no replacements, a line saying they are not recorded; casualties by war, only for two rows or
     more (section 4, *A country's casualties by war*). The lead's industry and army each end in a sparkline of the months'
     figures and today's (2026-12-04).
   - **Its land on maps** (`CWikiCountryMap`, section 5a, 4 December 2026): today's, or its last, in the infobox under the

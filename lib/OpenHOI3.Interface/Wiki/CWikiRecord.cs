@@ -1181,6 +1181,31 @@ public sealed class CWikiRecord
 	}
 
 	/// <summary>
+	/// What a country lost in engagements and raids that went to wars it was never in (<see cref="CountryWars"/>), by war -
+	/// 0 for those of no war, as against rebels - each as <see cref="WarLosses"/> counts it, and only those with a loss.
+	/// A battle goes to the first war its two leading countries are opposed in (<c>playthrough.md</c>, section 2), so a
+	/// country fighting beside another may lose men in the other's war: with these its wars' losses are all it lost.
+	/// </summary>
+	public SortedDictionary<int, CWikiLosses> LossesInOtherWars(string tag)
+	{
+		Build();
+		var its = CountryWars(tag).Select(x => x.War).ToHashSet();
+		CPlaythroughTable raids = T("convoy_raid");
+		var wars = _engagements!.Values.Select(e => e.War)
+			.Concat(Enumerable.Range(0, raids.Count).Select(row => raids[row, C(raids, "war")]))
+			.Where(war => !its.Contains(war)).ToHashSet();
+		var found = new SortedDictionary<int, CWikiLosses>();
+		foreach (int war in wars)
+		{
+			if (WarLosses(war).TryGetValue(tag, out var lost) && lost.LandStrength + lost.Air + lost.Ships + lost.Convoy != 0)
+			{
+				found[war] = lost;
+			}
+		}
+		return found;
+	}
+
+	/// <summary>
 	/// The wars a country fought, in the order they began: each its war, its side (1 the attackers', 2 the defenders'),
 	/// when it joined and when it left - -1 where the record does not say, as for one at war as the record began, or
 	/// still at war.

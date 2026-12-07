@@ -415,6 +415,28 @@ public static class CWikiCountryPage
 					losses.Rows.Add((Figures(War(r, war), lost), false));
 				}
 			}
+			// What it lost in battles that went to wars it was never in - beside a country that was, a battle going to the first
+			// war its two leading countries are opposed in - and in those of no war: rows of their own, so that the total is all
+			// it lost, and none of it put in a war of its own (CWikiRecord.LossesInOtherWars).
+			var others = r.LossesInOtherWars(tag);
+			var beside = others.Where(p => p.Key != 0).ToList();
+			if (beside.Count > 0)
+			{
+				CWikiLosses lost = CWikiLosses.Sum(beside.Select(p => p.Value));
+				all.Add(lost);
+				List<CWikiRun> label = w.Runs("WIKI_CASUALTIES_BESIDE_OTHERS", "Beside others in $WARS$",
+					("WARS", List(w, beside.Select(p => Join(Plain(w.Text("WIKI_THE", "the") + " "), War(r, p.Key))))));
+				label.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CASUALTIES_BESIDE_OTHERS",
+					"Its losses in battles that went to wars it was not a party to: a battle goes to the first war its two leading countries are opposed in, so its units fighting under another country's lead may be counted in that country's war.")));
+				losses.Rows.Add((Figures(label, lost), false));
+			}
+			if (others.TryGetValue(0, out CWikiLosses? noWar))
+			{
+				all.Add(noWar);
+				List<CWikiRun> label = Plain(w.Text("WIKI_CASUALTIES_NO_WAR", "Outside any war"));
+				label.Add(CWikiRun.HintMark(w.Text("WIKI_NOTE_CASUALTIES_NO_WAR", "Its losses in battles that went to no war, as those against rebels do.")));
+				losses.Rows.Add((Figures(label, noWar), false));
+			}
 			CWikiLosses total = CWikiLosses.Sum(all);
 			// "Germany has fought in one war, losing 60,534 men in its battles on land and seven warships in battle." - a
 			// loss of none left out, the present perfect while a war of its goes on.
@@ -440,7 +462,7 @@ public static class CWikiCountryPage
 			warSection.Blocks.Add(new CWikiBlock { Table = table });
 			page.Sections.Add(warSection);
 			AddEnemies(r, page, tag, subject, fighting);
-			if (wars.Count > 1)
+			if (losses.Rows.Count > 1)
 			{
 				losses.Rows.Add((Figures(Plain(w.Text("WIKI_TOTAL", "Total")), total), true));
 				casualties = new CWikiSection(w.Text("WIKI_STAT_CASUALTIES_BY_WAR", "Casualties by war"));

@@ -1516,6 +1516,14 @@ enemies table's Germany 7,083,208 and 15,984,418 where 7,077,306 and 15,979,534;
 32,700,761 where 32,700,757. On the base game's 1942 save Germany's casualties by war 37,293 and 45,387, a total of
 82,681.
 
+A country's casualties by war whole (7 December 2026, `wiki.md`, section 4), the same save's `wiki://country/USA`:
+"War of Italian Aggression[?] | – | – | – | –", the [?] the war page's "Its battles were counted in the War of German
+Aggression, …"; "Beside others in the War of Japanese Aggression and the 2nd War of German Aggression | 236 | 2 | 0 |
+58"; "Outside any war | 45 | 0 | 0 | 0"; the total 7,119,658 men, 406 warships, 3,327 convoy ships and 313,678 air
+strength - the men the probe's sum of the USA's land losses in every war, the air strength its wings' losses to combat
+and to bombing, 240,898 and 72,780, as the probe gave them - and the lead "losing 7,119,658 men in its battles on land,
+406 warships in battle and 3,327 ships from its convoys".
+
 When a commander enters service (2 December): BlackICE 15.1's headless game of 1936, its 1938 save - Germany's 2,014
 commanders, 1,180 not in service, every one of them with a day his history puts him in it ("From 1 Jan 1939" for
 Rommel), and Wever, who left in 1936, "Until 4 June 1936"; its 1941 save - 661 not in service, 655 with a day still to

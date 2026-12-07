@@ -603,9 +603,11 @@ history: `git show 257ed568:CLAUDE.md`.
   enemies table, the record book's country figures, a versus page's total, a battle's camps, grade, order of battle and
   box score, a campaign's, the day's, year's and paper's figures, the list of countries by men lost; BlackICE's 1952
   USA 7,119,376 men in the War of German Aggression, where 7,113,984 - `wiki.md`, section 4; `savecheck.md`
-- A country's casualties by war, 2026-12-07: a war whose battles all went to an earlier war a dash in each figure and
-  the war page's note behind a [?], where a row of noughts read as nothing lost - BlackICE's 1952 USA's War of Italian
-  Aggression - `wiki.md`, section 4
+- A country's casualties by war whole, 2026-12-07: a war whose battles all went to an earlier war a dash in each figure
+  and the war page's note behind a [?], where a row of noughts read as nothing lost - BlackICE's 1952 USA's War of
+  Italian Aggression; and its losses in battles of wars it was never in, "Beside others in …", and of none, "Outside
+  any war", rows of their own, so that the total and the lead are all it lost - the USA 7,119,658 men, 406 warships and
+  313,678 air strength (`CWikiRecord.LossesInOtherWars`) - `wiki.md`, section 4; `savecheck.md`
 
 ## The diary
 
