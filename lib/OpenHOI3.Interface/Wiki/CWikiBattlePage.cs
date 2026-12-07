@@ -223,17 +223,19 @@ public static class CWikiBattlePage
 		page.Infobox.Add(r.LossesOpen(battle) ? new CWikiInfoRow { Left = Plain("–"), Right = Plain("–") }
 			: new CWikiInfoRow { Left = Losses(list, 1), Right = Losses(list, 2) });
 		// The campaign's battles about this one, as an encyclopedia's campaign box: this one bold, the list behind a link.
-		if (campaign is not null)
+		// A battle at sea of a campaign on land among its battles at sea, as the campaign's box lists them apart.
+		List<int>? its = campaign is null ? null : campaign.Battles.Contains(battle) ? campaign.Battles : campaign.SeaBattles;
+		if (campaign is not null && its is not null)
 		{
-			int at = campaign.Battles.IndexOf(battle);
-			int from = Math.Max(0, at - 2), to = Math.Min(campaign.Battles.Count, at + 3);
+			int at = its.IndexOf(battle);
+			int from = Math.Max(0, at - 2), to = Math.Min(its.Count, at + 3);
 			var box = new List<CWikiRun>();
 			for (int i = from; i < to; i++)
 			{
-				box.AddRange(i == at ? Bold(r.BattleName(campaign.Battles[i])) : Battle(r, campaign.Battles[i]));
+				box.AddRange(i == at ? Bold(r.BattleName(its[i])) : Battle(r, its[i]));
 				box.Add(CWikiRun.Plain("\n"));
 			}
-			box.Add(new CWikiRun(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", campaign.Battles.Count.ToString())),
+			box.Add(new CWikiRun(w.Text("WIKI_ALL_BATTLES", "all $N$ battles", ("N", (campaign.Battles.Count + campaign.SeaBattles.Count).ToString())),
 				new CWikiAddress(EWikiKind.Battles, $"campaign-{campaign.Id}")));
 			page.Infobox.Add(new CWikiInfoRow { Label = campaign.Display, Band = true });
 			page.Infobox.Add(new CWikiInfoRow { Left = box, Right = new() });
@@ -497,9 +499,9 @@ public static class CWikiBattlePage
 		}
 		// The campaign's next battle: the first begun after this one ended, else - the campaign having gone on while this one
 		// was fought - the next begun at all.
-		if (campaign is not null && campaign.Battles.IndexOf(battle) is int index && index >= 0 && index + 1 < campaign.Battles.Count)
+		if (campaign is not null && its is not null && its.IndexOf(battle) is int index && index >= 0 && index + 1 < its.Count)
 		{
-			var later = campaign.Battles.Skip(index + 1).ToList();
+			var later = its.Skip(index + 1).ToList();
 			int then = later.FirstOrDefault(b => r.Eng(b).Start > end);
 			after.AddRange(then != 0
 				? w.Runs("WIKI_AFTER_NEXT_CAMPAIGN", "The $CAMPAIGN$ went on with the $B$ on $DATE$.",

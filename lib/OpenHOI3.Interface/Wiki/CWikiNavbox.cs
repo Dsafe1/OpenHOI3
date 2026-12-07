@@ -88,12 +88,13 @@ public static class CWikiNavbox
 		// The theatres fought in: each side's theatre commands whose theatres its battles were fought in, most battles first.
 		rows.Add((w.Text("WIKI_NAV_THEATRES", "Theatres"), Theatres(r, engagements, members)));
 
-		// Its campaigns, a row a continent where it was fought on more than one.
-		var continents = CWikiCampaignGrouping.ByContinent(r.Campaigns(war, out _));
+		// Its campaigns, a row a continent where it was fought on more than one, and those at sea last, a row of their own.
+		var continents = CWikiCampaignGrouping.ByContinent(r.AllCampaigns(war));
+		int onLand = continents.Count(g => g.Continent != CWikiCampaignGrouping.AtSea);
 		foreach ((string continent, List<CWikiCampaign> campaigns) in continents)
 		{
-			rows.Add((continents.Count > 1
-				? w.Text("WIKI_NAV_CAMPAIGNS_IN", "Campaigns, $CONTINENT$", ("CONTINENT", CWikiCampaignGrouping.ContinentHeading(r, continent)))
+			rows.Add((continent == CWikiCampaignGrouping.AtSea ? w.Text("WIKI_NAV_CAMPAIGNS_AT_SEA", "Campaigns at sea")
+				: onLand > 1 ? w.Text("WIKI_NAV_CAMPAIGNS_IN", "Campaigns, $CONTINENT$", ("CONTINENT", CWikiCampaignGrouping.ContinentHeading(r, continent)))
 				: w.Text("WIKI_NAV_CAMPAIGNS", "Campaigns"), Capped(w, campaigns.Select(c => CWikiBattlesPage.CampaignLink(r, c)).ToList(), RowCap, null)));
 		}
 
@@ -203,26 +204,41 @@ public static class CWikiNavbox
 			.Select(p => Join(CWikiWarPage.FlagCell(r, r.Text(whose[p.Key])), Plain(" "), Unit(r, p.Key))).ToList(), RowCap, null);
 	}
 
-	/// <summary>A campaign's box: its battles in the order they began, capped, the rest on its list of battles.</summary>
+	/// <summary>
+	/// A campaign's box: its battles in the order they began, capped, the rest on its list of battles - a campaign on land's
+	/// that has battles at sea in two rows, on land and at sea, as an encyclopedia's Guadalcanal box splits its "Land" and
+	/// "Naval", each capped on its own.
+	/// </summary>
 	public static void AddCampaign(CWikiRecord r, CWikiPage page, CWikiCampaign c)
 	{
 		CWikiWords w = r.Words;
-		var battles = c.Battles.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
 		var all = new CWikiAddress(EWikiKind.Battles, $"campaign-{c.Id.ToString(CultureInfo.InvariantCulture)}");
-		// Where there are many, the bloodiest on land, still in the order they began.
-		var shown = battles.Count <= CampaignCap ? battles
-			: battles.OrderByDescending(r.LandMenLost).ThenByDescending(r.BattleDays).ThenBy(b => b).Take(CampaignCap).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
-		var items = Dotted(shown.Select(b => Battle(r, b)));
-		if (battles.Count > CampaignCap)
+		// Where there are many, the bloodiest on land - at sea those that sank most warships - still in the order they began.
+		List<CWikiRun> Items(IEnumerable<int> of, bool atSea)
 		{
-			items.Add(CWikiRun.Plain(" · "));
-			items.Add(new CWikiRun(w.Text("WIKI_NAV_MORE", "and $N$ more", ("N", CWikiWords.Figure(battles.Count - CampaignCap))), all));
+			var battles = of.OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
+			var shown = battles.Count <= CampaignCap ? battles
+				: (atSea ? battles.OrderByDescending(b => CWikiSeaCampaignPage.ShipsSunk(r, b)) : battles.OrderByDescending(r.LandMenLost))
+					.ThenByDescending(r.BattleDays).ThenBy(b => b).Take(CampaignCap).OrderBy(b => r.Eng(b).Start).ThenBy(b => b).ToList();
+			var items = Dotted(shown.Select(b => Battle(r, b)));
+			if (battles.Count > CampaignCap)
+			{
+				items.Add(CWikiRun.Plain(" · "));
+				items.Add(new CWikiRun(w.Text("WIKI_NAV_MORE", "and $N$ more", ("N", CWikiWords.Figure(battles.Count - CampaignCap))), all));
+			}
+			return items;
 		}
-		var rows = new List<(string, List<CWikiRun>)>
+		var rows = new List<(string, List<CWikiRun>)>();
+		if (c.SeaBattles.Count > 0)
 		{
-			(w.Text("WIKI_NAV_BATTLES", "Battles"), items),
-			(w.Text("WIKI_NAV_WAR", "War"), War(r, c.War)),
-		};
+			rows.Add((w.Text("WIKI_NAV_LAND", "Land"), Items(c.Battles, false)));
+			rows.Add((w.Text("WIKI_NAV_NAVAL", "Naval"), Items(c.SeaBattles, true)));
+		}
+		else
+		{
+			rows.Add((w.Text("WIKI_NAV_BATTLES", "Battles"), Items(c.Battles, c.AtSea)));
+		}
+		rows.Add((w.Text("WIKI_NAV_WAR", "War"), War(r, c.War)));
 		page.Footer.Add(Box(c.Display, new CWikiAddress(EWikiKind.Campaign, c.Id.ToString(CultureInfo.InvariantCulture)), rows));
 	}
 

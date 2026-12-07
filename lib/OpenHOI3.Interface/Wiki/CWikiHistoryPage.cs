@@ -153,7 +153,7 @@ public static class CWikiHistoryPage
 				columns = new[] { "battle" };
 				break;
 			case EWikiKind.Campaign when r.CampaignAt(id) is { } campaign:
-				values.UnionWith(campaign.Battles.SelectMany(r.EngagementsOf));
+				values.UnionWith(campaign.AllBattles.SelectMany(r.EngagementsOf));
 				columns = new[] { "battle" };
 				break;
 			case EWikiKind.Province:
@@ -175,7 +175,7 @@ public static class CWikiHistoryPage
 				break;
 			case EWikiKind.Battles when subject.Id.StartsWith("campaign-", StringComparison.Ordinal) && int.TryParse(subject.Id[9..], out int c)
 				&& r.CampaignAt(c) is { } listed:
-				values.UnionWith(listed.Battles.SelectMany(r.EngagementsOf));
+				values.UnionWith(listed.AllBattles.SelectMany(r.EngagementsOf));
 				columns = new[] { "battle" };
 				break;
 			// A story: the rows of the pages it is about.
