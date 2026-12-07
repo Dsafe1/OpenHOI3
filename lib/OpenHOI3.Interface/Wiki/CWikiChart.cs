@@ -50,6 +50,12 @@ public sealed class CWikiChart
 	/// </summary>
 	public List<string?> Tips { get; } = new();
 
+	/// <summary>
+	/// A line chart whose lines carry their own figures: each line's highest point and its last marked with a dot and the
+	/// figure, exact, where it has room - a war's casualties by month.
+	/// </summary>
+	public bool Labelled { get; init; }
+
 	/// <summary>The days each bar of a bar chart spans, from its point's day.</summary>
 	public int BinDays { get; init; } = 1;
 

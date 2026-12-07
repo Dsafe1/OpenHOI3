@@ -257,6 +257,11 @@ public static class CWikiChartLayout
 			d.Text(at + 22, legendY, chart.Lines[line].Label, EWikiInk.Axis);
 			at += legend[line] + 12;
 		}
+		// The lines' own figures may rise into the header's gap under its words, not into a marked day's symbols.
+		if (chart.Labelled)
+		{
+			PointLabels(d, chart, X, Y, marked ? top - 2 : legendY + 5, bottom, plotRight);
+		}
 		// A column a point, from halfway to the one before to halfway to the next, answering with the point's figures.
 		for (int i = 0; i < chart.Points.Count; i++)
 		{
@@ -265,6 +270,50 @@ public static class CWikiChartLayout
 			d.Hit(CWikiShape.Corners(a, top, b - a, bottom - top - 6), DefaultTip(chart, i, w));
 		}
 		return d;
+	}
+
+	/// <summary>
+	/// A <see cref="CWikiChart.Labelled"/> chart's figures: on each line, its highest point and its last, a nought left
+	/// unlabelled, a dot in the line's colour and the exact figure over it - under it where it would rise above
+	/// <paramref name="ceiling"/> or meet one placed before - kept inside the plot's width; one that has room neither way is
+	/// left to the point's hover. The higher points are placed first, so that of two close together the higher has its
+	/// figure over it and the lower under it, never the lower's figure over the higher's dot.
+	/// </summary>
+	private static void PointLabels(CWikiChartDrawing d, CWikiChart chart, Func<int, double> x, Func<double, double> y, double ceiling, double bottom, double plotRight)
+	{
+		var placed = new List<(double Left, double Top, double Right, double Bottom)>();
+		bool Free((double Left, double Top, double Right, double Bottom) box) => box.Top >= ceiling && box.Bottom <= bottom
+			&& placed.All(p => box.Right + 4 < p.Left || box.Left - 4 > p.Right || box.Bottom < p.Top || box.Top > p.Bottom);
+		var labelled = new List<(int Line, int Point, long Value)>();
+		for (int line = 0; line < chart.Lines.Count; line++)
+		{
+			long Value(int i) => line < chart.Points[i].Values.Length ? chart.Points[i].Values[line] : 0;
+			int peak = 0;
+			for (int i = 1; i < chart.Points.Count; i++)
+			{
+				if (Value(i) > Value(peak))
+				{
+					peak = i;
+				}
+			}
+			labelled.AddRange(new[] { peak, chart.Points.Count - 1 }.Distinct().Where(i => Value(i) > 0).Select(i => (line, i, Value(i))));
+		}
+		foreach ((int line, int i, long value) in labelled.OrderByDescending(l => l.Value).ThenBy(l => l.Line))
+		{
+			double px = x(chart.Points[i].Day), py = y(value);
+			string text = CWikiWords.Figure(value);
+			double wide = Wide(text), left = Math.Clamp(px - wide / 2, Left, plotRight - wide);
+			// Its baseline over the dot, else under it: the box from a line's height above the baseline to a little under.
+			var above = (left, py - 7 - TextHeight + 3, left + wide, py - 4);
+			var below = (left, py + 5, left + wide, py + 8 + TextHeight - 3);
+			(double Left, double Top, double Right, double Bottom)? box = Free(above) ? above : Free(below) ? below : null;
+			d.Shapes.Add(new CWikiShape { Kind = EWikiShapeKind.Polygon, Points = Ring(px, py, 3.2, 10), Ink = Ink(chart, line), Colour = Colour(chart, line) });
+			if (box is { } b)
+			{
+				placed.Add(b);
+				d.Text(left, b.Bottom - 1, text, Ink(chart, line), EWikiAnchor.Start, Colour(chart, line));
+			}
+		}
 	}
 
 	/// <summary>A line's ink: a colour of its own where it has one, else its side's.</summary>
