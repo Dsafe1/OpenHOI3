@@ -202,7 +202,7 @@ public static class CWikiBattleTrivia
 			("A", Leader(r, leaders1[0])), ("B", Leader(r, leaders2[0])),
 			("N", CWikiRivals.Versus(r, 'L', one, other, w.Counted(met.Count, "WIKI_N_BATTLES", "battle", "battles")))));
 		section.Explain(w.Text("WIKI_NOTE_BATTLE_COMMANDERS_MET",
-			"A side's leading commander is the one who led it in the most engagements, named first in the infobox. Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there."));
+			"A side's leading commander is the one whose units fought the most times in its engagements, named first in the infobox. Two commanders met where they fought in opposing camps of one battle, each having led a side in it or a unit under each having fought there."));
 		CWikiTrivia.Add(page, section);
 	}
 }

@@ -18,8 +18,8 @@ public static class CWikiVersusLinks
 	/// <summary>
 	/// A battle's "See also": the battles between each country of one camp and each of the other - one that stood in both
 	/// left out - in the order its belligerents are named, up to <see cref="PairsSeen"/>; and between each camp's leading
-	/// commander (<paramref name="leaders1"/>, <paramref name="leaders2"/>, the most engagements first, as its infobox names
-	/// them). Each list holds this battle too.
+	/// commander (<paramref name="leaders1"/>, <paramref name="leaders2"/>, the most involved first, as its infobox names
+	/// them: <see cref="CWikiBattleCommanders"/>). Each list holds this battle too.
 	/// </summary>
 	public static void AddToBattle(CWikiRecord r, CWikiPage page, int battle, List<int> leaders1, List<int> leaders2)
 	{

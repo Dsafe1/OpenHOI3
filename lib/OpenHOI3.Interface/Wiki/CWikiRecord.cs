@@ -1473,6 +1473,9 @@ public sealed class CWikiRecord
 
 	private readonly Dictionary<int, Dictionary<int, (int Camp, HashSet<int> Engagements, List<int> Units)>> _leaderBattles = new();
 
+	/// <summary>The engagements still being fought with a leader named for a side, for <see cref="LeaderBattles"/>.</summary>
+	private List<CEngagement>? _ongoing;
+
 	/// <summary>
 	/// The battles a commander fought: by battle, the camp he fought for, the engagements he was in - a side led, or a
 	/// unit of his fighting - and the units of his that fought. The game names a side's highest-ranked leader alone, so a
@@ -1531,6 +1534,19 @@ public sealed class CWikiRecord
 			if (fit)
 			{
 				Count(engagement, UnitCamp(fought, row), fought[row, foughtUnit]);
+			}
+		}
+		// An engagement still being fought has no rows for the units still in it: the leader the game names for a side now,
+		// as a battle's infobox counts him (CWikiBattleCommanders), so that every commander it names has the battle here.
+		_ongoing ??= _engagements!.Values.Where(e => e.Ongoing && (e.AttackerLeader != 0 || e.DefenderLeader != 0)).OrderBy(e => e.Number).ToList();
+		foreach (CEngagement e in _ongoing)
+		{
+			foreach ((int named, int side) in new[] { (e.AttackerLeader, 1), (e.DefenderLeader, 2) })
+			{
+				if (named == leader && LeaderFits(leader, e.Kind))
+				{
+					Count(e.Number, Camp(e.Number, side), 0);
+				}
 			}
 		}
 		_leaderBattles[leader] = byBattle;

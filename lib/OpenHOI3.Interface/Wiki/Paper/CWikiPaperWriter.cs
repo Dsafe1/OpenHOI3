@@ -197,10 +197,8 @@ public sealed class CWikiPaperWriter
 		return men;
 	}
 
-	/// <summary>The commander a camp was led by most often in a battle, of the army; 0 for none.</summary>
-	private int Commander(int battle, int camp) => _r.EngagementsOf(battle).Select(_r.Eng)
-		.Select(e => _r.Camp(e.Number, 1) == camp ? e.AttackerLeader : e.DefenderLeader)
-		.Where(l => l != 0 && _r.LeaderFits(l, ECombatKind.Land)).GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+	/// <summary>A camp's commander in a battle on land, as its infobox names him first (<see cref="CWikiBattleCommanders"/>); 0 for none.</summary>
+	private int Commander(int battle, int camp) => _r.Eng(battle).Kind == ECombatKind.Land ? CWikiBattleCommanders.Of(_r, battle, camp).FirstOrDefault() : 0;
 
 	/// <summary>The engagements of a battle a camp won.</summary>
 	private int Won(int battle, int camp) => _r.EngagementsOf(battle).Count(n => _r.Eng(n).Winner != 0 && _r.Camp(n, _r.Eng(n).Winner) == camp);

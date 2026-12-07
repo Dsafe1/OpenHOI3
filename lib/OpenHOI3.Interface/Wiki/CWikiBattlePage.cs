@@ -126,9 +126,8 @@ public static class CWikiBattlePage
 				_ => rows.Where(x => IsAir(x.Unit)).Sum(x => x.Raw) / 1000,
 			};
 		}
-		List<int> Leaders(int camp) => list.Select(r.Eng).Select(e => r.Camp(e.Number, 1) == camp ? e.AttackerLeader : e.DefenderLeader)
-			.Where(l => l != 0 && r.LeaderFits(l, first.Kind)).GroupBy(l => l).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
-		List<int> leaders1 = Leaders(1), leaders2 = Leaders(2);
+		// Each camp's commanders, the most involved over all its engagements first (CWikiBattleCommanders).
+		List<int> leaders1 = CWikiBattleCommanders.Ranked(r, list, 1), leaders2 = CWikiBattleCommanders.Ranked(r, list, 2);
 		long strength1 = first.AttackerStrength / 10, strength2 = first.DefenderStrength / 10;
 		// The most each camp had at the start of a day of fighting, where every engagement's days are known.
 		long[]? most = land ? CWikiBattleStrength.Most(r, list) : null;
@@ -249,12 +248,13 @@ public static class CWikiBattlePage
 				: Join(Plain(w.Text("WIKI_COMMA_PART_OF", ", part of the ")), War(r, first.War))), ("OUTCOME", Plain(over ? outcome : w.Text("WIKI_STILL_UNDECIDED", "still undecided")))));
 
 		// Background: the ground on land, the sky and the season everywhere, the forces.
-		// The opening's forces under the commander each side had in its first engagement, the battle's first: none named where
-		// it had none - not the one who led most of its engagements, who may have come later.
+		// The opening's forces under the commander each side had in its first engagement, the battle's first, by the infobox's
+		// rule over that engagement alone: none named where none of its units there had a leader - not the one most involved
+		// over the battle, who may have come later.
 		List<CWikiRun> Under(int camp)
 		{
-			int leader = r.Camp(first.Number, 1) == camp ? first.AttackerLeader : first.DefenderLeader;
-			return leader == 0 || !r.LeaderFits(leader, first.Kind) ? new() : Join(Plain(w.Text("WIKI_UNDER", " under ")), Leader(r, leader));
+			int leader = CWikiBattleCommanders.Ranked(r, new[] { first.Number }, camp).FirstOrDefault();
+			return leader == 0 ? new() : Join(Plain(w.Text("WIKI_UNDER", " under ")), Leader(r, leader));
 		}
 		string where = r.TerrainPhrase(first.Province);
 		var background = new CWikiSection(w.Text("WIKI_SECTION_BACKGROUND", "Background"));
