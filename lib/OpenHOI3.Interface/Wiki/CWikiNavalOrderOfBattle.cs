@@ -61,9 +61,9 @@ public static class CWikiNavalOrderOfBattle
 	/// <summary>A ship by its name, a link to its page where it has one - a convoy's has none.</summary>
 	public static List<CWikiRun> Name(CWikiRecord r, int ship) => r.IsShip(ship) ? Ship(r, ship) : Plain(r.ShipName(ship));
 
-	/// <summary>What was taken of what it had: "23.4 of 100"; a dash for nothing, and "not recorded" where the record has no figure.</summary>
+	/// <summary>What was taken of what it had: "23.4 of 100"; a dash for nothing, and "Not recorded" where the record has no figure.</summary>
 	private static List<CWikiRun> Lost(CWikiWords w, bool recorded, long taken, long start) =>
-		!recorded ? new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED_CELL", "not recorded"), Muted: true) }
+		!recorded ? new List<CWikiRun> { new(w.Text("WIKI_NOT_RECORDED_CELL", "Not recorded"), Muted: true) }
 		: taken <= 0 ? Plain("–")
 		: Plain(w.Text("WIKI_N_OF_M", "$N$ of $M$", ("N", Points(taken)), ("M", Points(start))));
 
@@ -89,7 +89,7 @@ public static class CWikiNavalOrderOfBattle
 		{
 			return s.SunkBy > 0
 				? w.Runs("WIKI_SHIP_SUNK_BY", "Sunk by $SHIP$", ("SHIP", Name(r, s.SunkBy)))
-				: Plain(w.Text("WIKI_SHIP_SUNK", "Sunk"));
+				: Plain(w.Text("WIKI_SHIP_FATE_SUNK", "Sunk"));
 		}
 		string? state = s.Recorded
 			? s.StrengthTaken > 0 ? w.Text("WIKI_SHIP_DAMAGED", "Damaged") : w.Text("WIKI_SHIP_UNDAMAGED", "Undamaged")

@@ -211,15 +211,15 @@ public class WikiNavalOrderOfBattleTests
 
 		Assert.Equal(new[]
 		{
-			"Ship 10 | Heavy Cruiser | Fleet 1 | not recorded | not recorded | Damaged; held the field",
-			"Ship 11 | Heavy Cruiser | Fleet 1 | not recorded | not recorded | Held the field",
+			"Ship 10 | Heavy Cruiser | Fleet 1 | Not recorded | Not recorded | Damaged; held the field",
+			"Ship 11 | Heavy Cruiser | Fleet 1 | Not recorded | Not recorded | Held the field",
 		}, Order(page, "Japanese"));
 		Assert.Equal(new[]
 		{
-			"Ship 30 | light_cruiser | Fleet 3 | not recorded | not recorded | Sunk by Ship 10",
-			"Ship 31 | light_cruiser | Fleet 3 | not recorded | not recorded | Damaged; retreated",
-			"Ship 32 | light_cruiser | Fleet 3 | not recorded | not recorded | Retreated",
-			"Ship 50 | destroyer | Fleet 5 | not recorded | not recorded | Retreated",
+			"Ship 30 | light_cruiser | Fleet 3 | Not recorded | Not recorded | Sunk by Ship 10",
+			"Ship 31 | light_cruiser | Fleet 3 | Not recorded | Not recorded | Damaged; retreated",
+			"Ship 32 | light_cruiser | Fleet 3 | Not recorded | Not recorded | Retreated",
+			"Ship 50 | destroyer | Fleet 5 | Not recorded | Not recorded | Retreated",
 		}, Order(page, "Chinese"));
 		Assert.Contains(Notes(page), note => note.StartsWith("Each ship's damage was not recorded in this battle", StringComparison.Ordinal)
 			&& note.EndsWith("The record keeps each ship's damage from " + new CWikiWords(Localise).Date(state.Playthrough.TableNamed("battle_ship")!.Hours[0]) + ".", StringComparison.Ordinal));
