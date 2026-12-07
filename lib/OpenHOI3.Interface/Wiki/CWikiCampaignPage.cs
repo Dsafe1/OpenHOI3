@@ -35,11 +35,10 @@ public static class CWikiCampaignPage
 		long from = c.Engagements[0].Start, to = c.Engagements.Max(e => e.End);
 		bool going = !c.Battles.All(r.BattleOver);
 
-		// Who fought in it, their losses on land - an engagement still being fought, what it has cost so far - and who led
-		// most. Its battles' camps name every country in it, those that have lost nothing yet too. The losses are strength in
-		// thousandths, summed exact and made men once.
+		// Who fought in it and their losses on land - an engagement still being fought, what it has cost so far. Its battles'
+		// camps name every country in it, those that have lost nothing yet too. The losses are strength in thousandths, summed
+		// exact and made men once.
 		var fought = new Dictionary<string, long>();
-		var led = new Dictionary<int, int>();
 		foreach (var e in c.Engagements)
 		{
 			foreach (int row in units.Where(CWikiRecord.C(units, "battle"), e.Number))
@@ -51,10 +50,6 @@ public static class CWikiCampaignPage
 			{
 				fought[open.Owner] = fought.GetValueOrDefault(open.Owner) + open.Lost;
 			}
-			foreach (int leader in new[] { e.AttackerLeader, e.DefenderLeader }.Where(l => l != 0))
-			{
-				led[leader] = led.GetValueOrDefault(leader) + 1;
-			}
 		}
 		foreach (string tag in c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))).Concat(new[] { lead1, lead2 }).Where(t => t.Length > 0))
 		{
@@ -63,8 +58,10 @@ public static class CWikiCampaignPage
 		List<string> Side(int side, string lead) => fought.Keys.Where(t => sides.GetValueOrDefault(t) == side)
 			.OrderBy(t => t != lead).ThenByDescending(t => fought[t]).ThenBy(t => t).ToList();
 		List<string> side1 = Side(1, lead1), side2 = Side(2, lead2);
-		List<int> Leaders(List<string> side) => led.Where(p => side.Contains(CWikiAsOf.LeaderCountry(r, p.Key)))
-			.OrderByDescending(p => p.Value).Select(p => p.Key).Take(3).ToList();
+		// Its commanders as a battle's infobox ranks them, over all its engagements (CWikiBattleCommanders), each side's three
+		// of its countries.
+		List<int> ranked = CWikiBattleCommanders.Ranked(r, c.Engagements.Select(e => e.Number), 0);
+		List<int> Leaders(List<string> side) => ranked.Where(l => side.Contains(CWikiAsOf.LeaderCountry(r, l))).Take(3).ToList();
 
 		// The men in the field, a side a line: at each month's turn about the campaign, the land units in its battles'
 		// provinces and beside them, as its maps count them - never every unit of the theatres it touched.
