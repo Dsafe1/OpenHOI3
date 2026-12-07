@@ -1412,46 +1412,14 @@ public static class CWikiWarPage
 	/// event of Germany's making every country leave the Axis). Null where the record names none, or more than one: the
 	/// event that ended it is not guessed at.
 	/// </summary>
-	internal static List<CWikiRun>? ScriptOf(CWikiRecord r, long hour, string country, string by)
-	{
-		bool Ours(string tag) => tag.Length > 0 && (tag == country || tag == by);
-		bool Ran(OpenHOI3.Sim.Script.CEvent e, CWikiEventFiring f, Func<IEnumerable<OpenHOI3.Sim.Script.CEffect>, bool> leaves)
-		{
-			if (f.Hour == hour && leaves(e.Immediate.Effects))
-			{
-				return true;
-			}
-			bool known = f.Option >= 0 && f.Option < e.Options.Count;
-			if (f.Answered == hour && known)
-			{
-				return leaves(e.Options[f.Option].Effects);
-			}
-			return f.Hour == hour && f.Answered < 0 && e.Options.Count > 0 && e.Options.All(o => leaves(o.Effects));
-		}
-		(List<int> Events, List<string> Decisions) Found(Func<string, bool> who, Func<IEnumerable<OpenHOI3.Sim.Script.CEffect>, bool> leaves) => (
-			r.EventFirings()
-				.Where(pair => r.EventOf(pair.Key) is { } e && pair.Value.Any(f => who(f.Country) && (f.Hour == hour || f.Answered == hour) && Ran(e, f, leaves)))
-				.Select(pair => pair.Key).ToList(),
-			r.DecisionTakings()
-				.Where(pair => pair.Value.Any(t => who(t.Country) && t.Hour == hour) && r.DecisionOf(pair.Key) is { } d && leaves(d.Effects))
-				.Select(pair => pair.Key).ToList());
-		var (events, decisions) = Found(Ours, effects => Has(effects, "end_war") || Has(effects, "leave_faction"));
-		if (events.Count + decisions.Count == 0 && by.Length == 0)
-		{
-			(events, decisions) = Found(_ => true, effects => Has(effects, "leave_faction"));
-		}
-		if (events.Count + decisions.Count != 1)
-		{
-			return null;
-		}
-		return events.Count == 1
-			? r.Words.Runs("WIKI_THE_EVENT", "the event $E$", ("E", CWikiEventPage.Link(r, events[0])))
-			: r.Words.Runs("WIKI_THE_DECISION", "the decision $D$", ("D", CWikiDecisionPage.Link(r, decisions[0])));
-	}
+	internal static List<CWikiRun>? ScriptOf(CWikiRecord r, long hour, string country, string by) =>
+		CWikiScriptCause.Of(r, hour, country, by, LeavingWar, by.Length == 0 ? LeavingFaction : null);
 
-	/// <summary>Whether effects, at any depth, hold an effect of a keyword.</summary>
-	private static bool Has(IEnumerable<OpenHOI3.Sim.Script.CEffect> effects, string keyword) =>
-		effects.Any(e => e.Keyword == keyword || Has(e.Children, keyword));
+	/// <summary>The effects that leave a war: <c>end_war</c>, which names the other party, and <c>leave_faction</c>.</summary>
+	private static readonly string[] LeavingWar = { "end_war", "leave_faction" };
+
+	/// <summary>The effect that leaves a war naming no other party, looked for in any country's scripts.</summary>
+	private static readonly string[] LeavingFaction = { "leave_faction" };
 
 	/// <summary>
 	/// How the war ended, a sentence: "The war ended on 6 October 1939, when Poland was annexed by Germany." Null where the
