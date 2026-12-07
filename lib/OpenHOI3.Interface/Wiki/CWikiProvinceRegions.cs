@@ -40,12 +40,7 @@ public static class CWikiProvinceRegions
 		}
 		string Name(CRegion? g) => g is null ? "" : CMapModeText.RegionName(r.Words.Game, state, g);
 		string stateName = above is null ? "" : Name(smallest), regionName = above is null ? Name(smallest) : Name(above);
-		string continent = "";
-		if (province.Continent.Length > 0)
-		{
-			string name = r.Words.Game(province.Continent);
-			continent = name.Length > 0 && !Text.CWideText.BeginsWithPair(name) ? char.ToUpperInvariant(name[0]) + name[1..] : name;
-		}
+		string continent = ContinentName(r, province.Continent);
 		// A region named as its continent - a mod's "Europe" - is left out, and the state under it is the region, as a state
 		// with nothing above it is.
 		if (regionName.Length > 0 && string.Equals(regionName, continent, System.StringComparison.OrdinalIgnoreCase))
@@ -61,6 +56,20 @@ public static class CWikiProvinceRegions
 			stateName = "";
 		}
 		return (stateName, regionName, continent);
+	}
+
+	/// <summary>
+	/// A continent of <c>map/continent.txt</c> by its key, named as the region map mode's tooltip names it - its first letter
+	/// upper-cased, not a Chinese game's name, whose first byte is half of a character; "" for none.
+	/// </summary>
+	public static string ContinentName(CWikiRecord r, string continent)
+	{
+		if (continent.Length == 0)
+		{
+			return "";
+		}
+		string name = r.Words.Game(continent);
+		return name.Length > 0 && !Text.CWideText.BeginsWithPair(name) ? char.ToUpperInvariant(name[0]) + name[1..] : name;
 	}
 
 	/// <summary>
