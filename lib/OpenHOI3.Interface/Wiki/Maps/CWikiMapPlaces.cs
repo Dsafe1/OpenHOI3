@@ -127,8 +127,8 @@ public sealed class CWikiMapPlaces
 	}
 
 	/// <summary>
-	/// A view grown about its middle by a factor, no larger than the map, moved inside it - or, one running across the seam,
-	/// left across it, its corner brought inside the map.
+	/// A view grown about its middle by a factor, no larger than the map: as <see cref="View"/> leaves one, about its middle
+	/// across the seam where it is narrower than the map, its corner brought inside the map; the whole width from the edge.
 	/// </summary>
 	public CWikiMapView Grown(CWikiMapView view, double factor)
 	{
@@ -139,7 +139,7 @@ public sealed class CWikiMapPlaces
 		}
 		double centreX = view.X + view.Width / 2.0, centreY = view.Y + view.Height / 2.0;
 		int x = (int)Math.Round(centreX - width / 2.0);
-		x = CWikiMapSeam.Crosses(view, Width) ? (x % Width + Width) % Width : Math.Clamp(x, 0, Width - width);
+		x = width < Width ? (x % Width + Width) % Width : 0;
 		return new CWikiMapView(x, Math.Clamp((int)Math.Round(centreY - height / 2.0), 0, Height - height), width, height);
 	}
 

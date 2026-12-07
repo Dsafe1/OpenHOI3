@@ -42,12 +42,13 @@ public static class CWikiMapPainter
 		View(shapes, provinces, mapWidth, mapHeight, margin, minWidth, acrossSeam: false);
 
 	/// <summary>
-	/// A view as <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int, double, int)"/>, taken the short
-	/// way round where <paramref name="acrossSeam"/> asks it: where the provinces lie in less of the map's width across its
-	/// seam than between its edges (<see cref="CWikiMapSeam.Cut"/>) - a road from Manila to San Francisco - the box is of
-	/// them across it, and the view runs past the map's eastern edge into its western, its corner inside the map; a scene
-	/// in it gives its places at the copy nearest the view (<see cref="CWikiMapPlaces.Point(int, CWikiMapView)"/>). A view
-	/// that does not cross the seam is moved inside the map as before.
+	/// A view as <see cref="View(IReadOnlyList{CProvinceShape}, IEnumerable{int}, int, int, double, int)"/>, on the map as
+	/// the cylinder it is where <paramref name="acrossSeam"/> asks it: where the provinces lie in less of the map's width
+	/// across its seam than between its edges (<see cref="CWikiMapSeam.Cut"/>) - a road from Manila to San Francisco - the
+	/// box is of them across it; and the view, narrower than the map, is left about the box's middle rather than moved
+	/// inside the map's edges, so that it may run past the eastern edge into the western - land by the seam, Wake or
+	/// Hawaii, in the middle of its view as any other is. Its corner is brought inside the map. A scene in it gives its
+	/// places at the copy nearest the view (<see cref="CWikiMapPlaces.Point(int, CWikiMapView)"/>).
 	/// </summary>
 	public static CWikiMapView View(IReadOnlyList<CProvinceShape> shapes, IEnumerable<int> provinces, int mapWidth, int mapHeight, double margin, int minWidth, bool acrossSeam)
 	{
@@ -99,7 +100,7 @@ public static class CWikiMapPainter
 		}
 		int w = Math.Max(1, (int)Math.Round(width)), h = Math.Max(1, (int)Math.Round(height));
 		// Across the seam the map runs on: the corner is brought inside it, the view left running past its edge.
-		int x = cut > 0
+		int x = acrossSeam && w < mapWidth
 			? ((int)Math.Round(centreX - w / 2.0) % mapWidth + mapWidth) % mapWidth
 			: Math.Clamp((int)Math.Round(centreX - w / 2.0), 0, mapWidth - w);
 		int y = Math.Clamp((int)Math.Round(centreY - h / 2.0), 0, mapHeight - h);
