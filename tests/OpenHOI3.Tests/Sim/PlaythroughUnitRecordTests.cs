@@ -217,6 +217,9 @@ public class PlaythroughUnitRecordTests
 			again = SeaBattle(state);
 			state.AdvanceOneHour();
 			state.AdvanceOneHour();
+			// The ship as the save left it: what its row in the battle (battle_ship) ends on.
+			CSubUnit ship = U(state, 3).SubUnits[0], was = U(straight, 3).SubUnits[0];
+			(ship.Strength, ship.Organisation) = (was.Strength, was.Organisation);
 		});
 		Assert.Equal(save, Save(loaded));
 		foreach ((CGameState state, CCombat fought) in new[] { (straight, battle), (loaded, again!) })

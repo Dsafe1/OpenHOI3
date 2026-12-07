@@ -178,6 +178,7 @@ public static class CSavePlaythrough
 			writer.Numbers(OpenShipsHitKey, shipsHit.SelectMany(s => new[] { (long)s.Battle, s.Unit, s.Ship }));
 		}
 		CSaveBattleAnalysis.Write(writer, playthrough);
+		CSaveShipDamage.Write(writer, playthrough);
 		// The hour pacts are kept from, once they are.
 		if (playthrough.Pacts.KeptFrom >= 0)
 		{
@@ -451,6 +452,9 @@ public static class CSavePlaythrough
 		var bombed = new List<(int, int, string, int, string, long)>();
 		bool analysisKept = false;
 		var analysis = new List<(int, CPlaythroughBattleAnalysis.CTally)>();
+		bool shipsKept = false;
+		var ships = new List<(int, int, CPlaythroughShipDamage.CShip, string)>();
+		var partialShips = new List<int>();
 		bool reinforcedWhole = false;
 		var reinforced = new List<(string, int, long, long, long)>();
 		long? pactsKept = null;
@@ -505,6 +509,15 @@ public static class CSavePlaythrough
 					break;
 				case CSaveBattleAnalysis.PartialKey when child.IsBlock:
 					partial.AddRange(Numbers(child).Select(n => (int)n));
+					break;
+				case CSaveShipDamage.KeptKey when !child.IsBlock:
+					shipsKept = child.Value == "yes";
+					break;
+				case CSaveShipDamage.OpenKey when child.IsBlock:
+					ships.AddRange(CSaveShipDamage.Read(child, report));
+					break;
+				case CSaveShipDamage.PartialKey when child.IsBlock:
+					partialShips.AddRange(Numbers(child).Select(n => (int)n));
 					break;
 				case NextBattleKey when !child.IsBlock:
 					int.TryParse(child.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextBattle);
@@ -734,6 +747,8 @@ public static class CSavePlaythrough
 		playthrough.Pockets.Reopen(nextPocket, pockets, home);
 		playthrough.Analysis.Reopen(analysis, analysisKept);
 		playthrough.Analysis.ReopenPartial(partial);
+		playthrough.Ships.Reopen(ships, shipsKept);
+		playthrough.Ships.ReopenPartial(partialShips);
 		playthrough.ReopenReinforced(reinforced, partial: !reinforcedWhole);
 		// A save from before the hour was kept: read from its rows, its record's first hour where it kept pacts but told none standing.
 		long began = playthrough.Tables.Where(t => t.Count > 0).Select(t => (long)t.Hours[0]).DefaultIfEmpty(-1).Min();

@@ -24,7 +24,7 @@ internal static class CReloadCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle] [midland]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck reload <install folder> [date] [hours after] [player=TAG] [standin=TAG | standin=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...] [save=FILE] [groups=N] [examples=N] [enhanced] [between] [midbattle] [midland] [midsea]");
 			return 2;
 		}
 		string install = args[1];
@@ -99,6 +99,20 @@ internal static class CReloadCheck
 			Console.WriteLine(Fought()
 				? $"on to {a.Date} {a.Hour}:00, {a.Playthrough.OpenAnalysis().Count} land battles with a tally being fought"
 				: $"NO BATTLE: on to {a.Date} {a.Hour}:00 and no land battle with both sides firing - the open tallies are not checked");
+		}
+		// midsea: on, the same way for up to thirty days, until a battle at sea is being fought whose ships the record keeps
+		// (battle_ship, playthrough.md, section 5), one of them hit: something for the save to keep.
+		if (rest.Contains("midsea"))
+		{
+			bool Fought() => a.Playthrough.OpenShips().Any(s => s.Figures.StrengthTaken > 0);
+			for (int more = 0; more < 720 && !Fought(); more++)
+			{
+				runA.RunHours(1);
+				runA.Pump();
+			}
+			Console.WriteLine(Fought()
+				? $"on to {a.Date} {a.Hour}:00, {a.Playthrough.OpenShips().Select(s => s.Battle).Distinct().Count()} battles at sea with their ships kept being fought"
+				: $"NO BATTLE: on to {a.Date} {a.Hour}:00 and no battle at sea with a ship hit - the open ships are not checked");
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();
@@ -403,6 +417,10 @@ internal static class CReloadCheck
 		return dealt.Select(d => $"battle {d.Battle} unit {d.Unit} ({d.Owner}, side {d.Side}): dealt {d.StrengthDealt}/{d.OrganisationDealt}, taken {d.StrengthTaken}/{d.OrganisationTaken}")
 			.Concat(bombing.Select(b => $"battle {b.Battle} unit {b.Unit} ({b.Owner}) bombed {(OpenHOI3.Sim.Playthrough.EBombingDamage)b.Kind} {b.Target}: {b.Damage}"))
 			.Concat(state.Playthrough.OpenShipsHit().Select(s => $"battle {s.Battle} unit {s.Unit} hit ship {s.Ship}"))
+			.Concat(state.Playthrough.OpenShips().Select(s => $"battle {s.Battle} ship {s.Ship} in {s.Figures.Unit} ({s.Owner}, side {s.Figures.Side}): " +
+				$"strength {s.Figures.StrengthStart} to {s.Figures.Strength}, organisation {s.Figures.OrganisationStart} to {s.Figures.Organisation}, " +
+				$"taken {s.Figures.StrengthTaken}/{s.Figures.OrganisationTaken}"))
+			.Concat(state.Playthrough.OpenPartialShips().Select(n => $"battle {n} keeps no ships"))
 			.Concat(OpenAnalysisEntries(state))
 			.ToList();
 	}

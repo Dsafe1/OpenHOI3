@@ -104,7 +104,11 @@ public sealed class CPlaythrough
 		_leaderCountry = Table("leader_country", "*leader *$from *$to");
 		_technologyStart = Table("technology_start", "*$country $technology level");
 		Pacts = new CPlaythroughPacts(Table, Texts.Of, _provinceOwner, _annexed);
+		Ships = new CPlaythroughShipDamage(Table, Texts);
 	}
+
+	/// <summary>Each ship in a battle at sea, its damage and its fate (<see cref="CPlaythroughShipDamage"/>; 2026-12-07).</summary>
+	public CPlaythroughShipDamage Ships { get; }
 
 	/// <summary>The pacts, looked at each hour, and what a war's end gave, told by the game (<see cref="CPlaythroughPacts"/>).</summary>
 	public CPlaythroughPacts Pacts { get; }
@@ -232,6 +236,7 @@ public sealed class CPlaythrough
 		// land battle's damage of the record's own, until its block says otherwise (land_dealt).
 		ReopenedLandDealt = false;
 		Analysis.Clear();
+		Ships.Clear();
 		_monthReinforced.Clear();
 		// As the land damage: a save with no record's block kept no month's replacements, until its block says otherwise.
 		ReinforcedPartial = true;
@@ -320,6 +325,7 @@ public sealed class CPlaythrough
 		_reopened.Clear();
 		SetBattlesBack();
 		Analysis.SetBack(_battles);
+		Ships.SetBack(_battles);
 		// A save from before the record kept land battles' damage: those it had open write the game's count, as then.
 		if (!ReopenedLandDealt)
 		{
@@ -708,7 +714,10 @@ public sealed class CPlaythrough
 		{
 			return;
 		}
-		Took(state, Battle(state, side.Combat), side, unit);
+		int battle = Battle(state, side.Combat);
+		Took(state, battle, side, unit);
+		// A fleet leaving a battle at sea takes its ships' rows with it (battle_ship).
+		Ships.Left(state.TotalHours, battle, side.Combat, unit.Id);
 	}
 
 	private void Took(CGameState state, int battle, CCombatSide side, CUnit unit)
@@ -796,6 +805,7 @@ public sealed class CPlaythrough
 			CCombatLeaders.HighestRanked(combat.Attacker)?.Id ?? 0, CCombatLeaders.HighestRanked(combat.Defender)?.Id ?? 0,
 			winner, Whole(combat.Attacker.Losses.Raw), Whole(combat.Defender.Losses.Raw), war, end.Picture, end.Temperature, end.Night);
 		Analysis.Ended(state, combat, battle);
+		Ships.Ended(hour, battle, combat);
 	}
 
 	/// <summary>
@@ -1832,6 +1842,11 @@ public sealed class CPlaythrough
 			return;
 		}
 		_shots.Remove(target.Id, out var shots);
+		// Every ship of a battle at sea is settled each round, hit or not: its figures in the battle (battle_ship, 2026-12-07).
+		if (battle.Kind == ECombatKind.Naval && target.Unit is { Kind: EUnitKind.Navy } fleet)
+		{
+			Ships.Settled(battle, target, fleet, SideOf(battle, fleet), Tag(fleet.Owner), strength, organisation);
+		}
 		if ((strength <= 0 && organisation <= 0) || target.Unit is not { } unit)
 		{
 			return;
@@ -2193,6 +2208,15 @@ public sealed class CPlaythrough
 
 	/// <summary>The land battles being fought that have no tally, a save from before having had them open, by the record's numbers.</summary>
 	public IReadOnlyList<int> OpenPartialAnalysis() => Analysis.PartialBattles(EngagementOf);
+
+	/// <summary>
+	/// The ships of the battles at sea being fought and their figures so far, by the record's numbers and by ship: what a
+	/// save keeps of them, and what a page shows of an engagement not yet ended - asked while no hours run.
+	/// </summary>
+	public IReadOnlyList<(int Battle, int Ship, CPlaythroughShipDamage.CShip Figures, string Owner)> OpenShips() => Ships.Open(EngagementOf);
+
+	/// <summary>The battles at sea being fought that keep no ships, a save from before having had them open, by the record's numbers.</summary>
+	public IReadOnlyList<int> OpenPartialShips() => Ships.PartialBattles(EngagementOf);
 
 	/// <summary>The tally of the engagement of a number being fought, or null: for a page, asked while no hours run.</summary>
 	public CPlaythroughBattleAnalysis.CTally? OpenAnalysisOf(int battle) =>

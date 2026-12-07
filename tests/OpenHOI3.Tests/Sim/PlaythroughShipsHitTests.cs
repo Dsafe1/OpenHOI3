@@ -153,6 +153,11 @@ public class PlaythroughShipsHitTests
 
 		CGameState loaded = Game(recorded: false);
 		CCombat again = fight(loaded);
+		// The ships as the save left them: what each ship's row in a battle at sea ends on (battle_ship).
+		foreach (CSubUnit ship in loaded.Countries.SelectMany(c => c.Units).SelectMany(u => u.SubUnits))
+		{
+			ship.Strength = straight.Countries.SelectMany(c => c.Units).SelectMany(u => u.SubUnits).Single(s => s.Id == ship.Id).Strength;
+		}
 		loaded.AdvanceOneHour();
 		loaded.AdvanceOneHour();
 		loaded.Playthrough.Clear();
