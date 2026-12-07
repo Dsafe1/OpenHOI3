@@ -219,6 +219,18 @@ internal static class CWikiCheck
 		}
 		// Each campaign's result as its infobox gives it, from its page made on a record with no map, so as to draw none.
 		var unmapped = new CWikiRecord(state, words);
+		// Its losses' band, and the divisions it lost at sea, where any were; every division lost at sea counted once.
+		string[] bands = { words.Text("WIKI_INFO_CASUALTIES", "Casualties and losses"), words.Text("WIKI_INFO_CASUALTIES_ONLY", "Casualties"), words.Text("WIKI_INFO_LOSSES", "Losses") };
+		var drownedCounted = new HashSet<int>();
+		void Losses(CWikiCampaign c, string indent)
+		{
+			CWikiPage? page = CWikiCampaignPage.Build(unmapped, c.Id);
+			string band = page?.Infobox.FirstOrDefault(row => row.Band && bands.Contains(row.Label))?.Label ?? "(none)";
+			var drowned = CWikiCampaignResult.LostAtSea(r, c.AllBattles);
+			drowned.ForEach(l => drownedCounted.Add(l.Id));
+			(int lost1, int lost2) = CWikiCampaignResult.DivisionsLost(r, c.War, drowned);
+			Console.WriteLine($"{indent}losses: {band}" + (drowned.Count > 0 ? $"; divisions lost at sea {lost1}-{lost2}" : ""));
+		}
 		for (int war = 1; war <= state.Wars.Count; war++)
 		{
 			var campaigns = r.Campaigns(war, out int smaller);
@@ -233,6 +245,7 @@ internal static class CWikiCheck
 				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
 				Console.WriteLine($"          result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
 					+ (o.Kind is EWikiCampaignResult.Gained or EWikiCampaignResult.Inconclusive ? $": {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
+				Losses(c, "          ");
 				// The battles at sea that joined it, by the zones fought in, most first.
 				if (c.SeaBattles.Count > 0)
 				{
@@ -264,8 +277,13 @@ internal static class CWikiCheck
 				CWikiCampaignResult.COutcome o = CWikiCampaignResult.Judge(r, c);
 				Console.WriteLine($"  sea     result: {(result?.Value is { } v ? CWindows1252.ToDisplay(string.Concat(v.Select(x => x.Text))) : "(none)")}  [{o.Kind}"
 					+ (o.Kind is EWikiCampaignResult.Sunk or EWikiCampaignResult.Inconclusive ? $": sank {o.Gained1}-{o.Gained2} of {o.Fought}]" : "]"));
+				Losses(c, "  sea     ");
 			}
 		}
+		// The divisions lost at sea that no listed campaign counts: those the record ties to no engagement, and those of a
+		// battle in no campaign.
+		var atSeaAll = CWikiSeaAirLists.AtSea(r);
+		Console.WriteLine($"== divisions lost at sea: {atSeaAll.Count}, {drownedCounted.Count} in campaigns, {atSeaAll.Count(l => l.Engagement == 0)} tied to no engagement");
 	}
 
 	private static void Events(CWikiRecord r)
