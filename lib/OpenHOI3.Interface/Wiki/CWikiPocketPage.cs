@@ -81,7 +81,7 @@ public static class CWikiPocketPage
 		// The divisions lost in it, the trapped side's: the record's rule, which an older save's rows are read by
 		// (CWikiRecord.T) - an encircler's division lost there was not in the pocket.
 		var losses = lost.Where(CWikiRecord.C(lost, "pocket"), pocket);
-		CWikiCampaign? campaign = CampaignOf(r, war, formed, trapped, encircler);
+		CWikiCampaign? campaign = CampaignOf(r, war, pocket, province, formed, trapped, encircler);
 
 		var page = new CWikiPage(new CWikiAddress(EWikiKind.Pocket, pocket.ToString()), name)
 		{
@@ -173,10 +173,11 @@ public static class CWikiPocketPage
 	}
 
 	/// <summary>
-	/// The campaign a pocket was part of: of its war, between its two countries - both fought in it - and formed while it
-	/// was fought or in the month after (as a campaign's page lists its pockets); the one it formed during first.
+	/// The campaign a pocket was part of, as a campaign's page lists its pockets: of its war, between its two countries -
+	/// both fought in it - formed while it was fought or in the month after, and in its area (<see cref="InArea"/>); the one
+	/// it formed during first. Two campaigns of a war fought at once are told apart by where.
 	/// </summary>
-	public static CWikiCampaign? CampaignOf(CWikiRecord r, int war, long formed, string trapped, string encircler)
+	public static CWikiCampaign? CampaignOf(CWikiRecord r, int war, int pocket, int province, long formed, string trapped, string encircler)
 	{
 		if (war == 0)
 		{
@@ -191,7 +192,7 @@ public static class CWikiPocketPage
 				continue;
 			}
 			var countries = new HashSet<string>(c.Battles.SelectMany(b => r.CampCountries(b, 1).Concat(r.CampCountries(b, 2))));
-			if (!countries.Contains(trapped) || !countries.Contains(encircler))
+			if (!countries.Contains(trapped) || !countries.Contains(encircler) || !InArea(r, Area(r, c), pocket, province))
 			{
 				continue;
 			}
@@ -202,6 +203,26 @@ public static class CWikiPocketPage
 			after ??= c;
 		}
 		return after;
+	}
+
+	/// <summary>
+	/// A campaign's area, where its pockets are found: the provinces of its battles and the land beside them
+	/// (<see cref="Maps.CWikiCampaignMap.Area"/>); without a map, its battles' provinces alone.
+	/// </summary>
+	public static HashSet<int> Area(CWikiRecord r, CWikiCampaign c) => Maps.CWikiCampaignMap.Area(r, c) ?? c.Engagements.Select(e => e.Province).ToHashSet();
+
+	/// <summary>
+	/// Whether a pocket was in an area: a province of it there as it formed or at any stage the record wrote - its own
+	/// province alone where it wrote none.
+	/// </summary>
+	public static bool InArea(CWikiRecord r, HashSet<int> area, int pocket, int province)
+	{
+		if (area.Contains(province))
+		{
+			return true;
+		}
+		CPlaythroughTable provinces = r.T("pocket_province");
+		return provinces.Where(CWikiRecord.C(provinces, "pocket"), pocket).Any(row => area.Contains(provinces[row, CWikiRecord.C(provinces, "province")]));
 	}
 
 	/// <summary>A pocket formed this long after a campaign's last battle ended is still its: the encirclement it fought for.</summary>
