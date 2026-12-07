@@ -895,12 +895,16 @@ public sealed partial class CWikiWindow : Node
 			if (open)
 			{
 				int heading = 0;
+				// The headings stand in one column after the widest number, so "10.10" does not run into its heading.
+				int last = page.Sections.Count + 2;
+				float column = Math.Max(34 * Em, 6 * Em + new[] { $"{last}", $"{last}.{page.Statistics.Count}", $"{last}.{page.Trivia.Count}" }
+					.Max(n => ImGui.CalcTextSize(n).X));
 				void Entry(string number, string text, float indent)
 				{
 					int index = heading++;
 					ImGui.SetCursorPosX(ImGui.GetCursorPosX() + indent);
 					Coloured(Muted, number);
-					ImGui.SameLine(ImGui.GetCursorPosX() + indent + 34 * Em);
+					ImGui.SameLine(ImGui.GetCursorPosX() + indent + column);
 					Coloured(LinkColour, text);
 					if (ImGui.IsItemHovered())
 					{
