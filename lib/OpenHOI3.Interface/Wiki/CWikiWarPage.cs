@@ -395,11 +395,11 @@ public static class CWikiWarPage
 		}
 		AddSeeAlso(r, page, war, battles, members);
 
-		// Statistics: the men under arms, the men lost a month, then the convoy ships lost.
+		// Statistics: the men under arms, the men lost a month and to date, then the convoy ships lost.
 		AddFielded(r, page, war, r.WarSpans(war), sides, begun, warEnd);
-		if (battles.Count > 0 && CWikiWarLossChart.Section(r, war, sides, known ? begun : r.Began, warEnd) is { } byMonth)
+		if (battles.Count > 0)
 		{
-			page.Statistics.Add(byMonth);
+			page.Statistics.AddRange(CWikiWarLossChart.Sections(r, war, sides, known ? begun : r.Began, warEnd));
 		}
 		if (convoyChart is not null)
 		{

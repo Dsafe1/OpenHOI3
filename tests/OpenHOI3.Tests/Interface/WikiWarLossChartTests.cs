@@ -120,7 +120,94 @@ public class WikiWarLossChartTests
 	private static CWikiChart? Chart(CWikiPage page) =>
 		page.Statistics.SingleOrDefault(s => s.Heading == "Casualties by month")?.Blocks.Single(b => b.Chart is not null).Chart;
 
+	private static CWikiChart? ToDate(CWikiPage page) =>
+		page.Statistics.SingleOrDefault(s => s.Heading == "Casualties to date")?.Blocks.Single(b => b.Chart is not null).Chart;
+
 	private static string Says(IEnumerable<CWikiRun> runs) => string.Concat(runs.Select(r => r.Text));
+
+	/// <summary>The infobox's casualties of each side, "2,124 men".</summary>
+	private static (string Left, string Right) Casualties(CWikiPage page)
+	{
+		CWikiInfoRow row = page.Infobox[page.Infobox.FindIndex(row => row.Label == "Casualties and losses") + 1];
+		return (Says(row.Left!), Says(row.Right!));
+	}
+
+	[Fact]
+	public void Each_side_s_casualties_to_date_end_on_its_total_on_the_page()
+	{
+		CGameState state = Game(80);
+		CWikiPage page = Page(state, 1);
+		CWikiChart byMonth = Chart(page)!, toDate = ToDate(page)!;
+
+		// Right after the chart by month, with its lines and its months.
+		int at = page.Statistics.FindIndex(s => s.Heading == "Casualties by month");
+		Assert.Equal("Casualties to date", page.Statistics[at + 1].Heading);
+		Assert.Equal("Men lost to date", toDate.Unit);
+		Assert.Equal(byMonth.Lines, toDate.Lines);
+		Assert.Equal(byMonth.Points.Select(p => p.Day), toDate.Points.Select(p => p.Day));
+		// Each point the running total made men once: Germany 10,005, 20,012 and 21,246 thousandths so far, Poland's side
+		// 3,003, 7,012 and 9,012 - each month's men added up as they go.
+		Assert.Equal(new long[] { 1_000, 2_001, 2_124 }, toDate.Points.Select(p => p.Values[0]));
+		Assert.Equal(new long[] { 300, 701, 901 }, toDate.Points.Select(p => p.Values[1]));
+		for (int side = 0; side < 2; side++)
+		{
+			long sum = 0;
+			for (int i = 0; i < toDate.Points.Count; i++)
+			{
+				sum += byMonth.Points[i].Values[side];
+				Assert.Equal(sum, toDate.Points[i].Values[side]);
+			}
+		}
+
+		// The last point the page's total, as the infobox gives it and the casualties table counts it.
+		Assert.Equal(("2,124 men", "901 men"), Casualties(page));
+		var r = new CWikiRecord(state, new CWikiWords(Localise));
+		var bySide = r.WarLossesBySide(1);
+		Assert.Equal(CWikiLosses.Sum(new[] { bySide[("GER", 1)] }).Men, toDate.Points[^1].Values[0]);
+		Assert.Equal(CWikiLosses.Sum(new[] { bySide[("POL", 2)], bySide[("ENG", 2)] }).Men, toDate.Points[^1].Values[1]);
+
+		Assert.Equal("October 1939\nGermany: 2,001 by the month's end (1,001 in the month)\nPoland and allies: 701 by the month's end (401 in the month)", toDate.Tips[1]);
+		Assert.True(toDate.Labelled);
+		Assert.NotNull(page.Statistics[at + 1].Blocks.Single(b => b.Chart is not null).Hint);
+	}
+
+	[Fact]
+	public void Casualties_to_date_have_the_months_of_the_chart_by_month_and_none_where_it_has_none()
+	{
+		// Going on, read on 20 December: December's point the November total, nothing lost in it yet.
+		CWikiPage page = Page(Game(110), 1);
+		Assert.Equal(Chart(page)!.Points.Select(p => p.Day), ToDate(page)!.Points.Select(p => p.Day));
+		Assert.Equal(new long[] { 2_124, 901 }, ToDate(page)!.Points[^1].Values);
+		// Read on 3 December: November the last month of both.
+		page = Page(Game(93), 1);
+		Assert.Equal(new CDate(1939, 11, 1), CDate.FromDayNumber(ToDate(page)!.Points[^1].Day));
+		Assert.Equal(Chart(page)!.Points.Select(p => p.Day), ToDate(page)!.Points.Select(p => p.Day));
+
+		// No battle, over before the record began, fought in one month: neither chart.
+		Assert.Null(ToDate(Page(Game(80), 3)));
+		Assert.Null(ToDate(Page(Game(80), 2)));
+		Assert.Null(ToDate(Page(Game(19), 1)));
+		var r = new CWikiRecord(Game(80), new CWikiWords(Localise));
+		Assert.Null(CWikiWarLossChart.ToDate(r, 3, CWikiBelligerents.Of(r, 3), Day(0), r.Now));
+		Assert.Empty(CWikiWarLossChart.Sections(r, 3, CWikiBelligerents.Of(r, 3), Day(0), r.Now));
+	}
+
+	[Fact]
+	public void Casualties_to_date_label_each_line_s_last_point_once()
+	{
+		// Read on 20 December: each line's highest reached in November and held to December - labelled once, at the end.
+		CWikiPage page = Page(Game(110), 1);
+		CWikiChartDrawing d = CWikiChartLayout.Lay(ToDate(page)!, CWikiChartLayout.PageWidth, new CWikiWords(Localise));
+		var figures = d.Shapes.Where(s => s.Kind == EWikiShapeKind.Text && s.Ink == EWikiInk.Side).Select(s => (s.Text ?? "", s.Colour)).ToList();
+		Assert.Equal(new[] { ("2,124", 0), ("901", 1) }, figures);
+		Assert.Equal(("2,124 men", "901 men"), Casualties(page));
+		var dots = d.Shapes.Where(s => s.Kind == EWikiShapeKind.Polygon && s.Ink == EWikiInk.Side).ToList();
+		Assert.Equal(2, dots.Count);
+		// Both at the last point's day, the right of the plot.
+		double Centre(CWikiShape s) => Enumerable.Range(0, s.Points.Length / 2).Average(k => s.Points[2 * k]);
+		Assert.Equal(Centre(dots[0]), Centre(dots[1]), 6);
+		Assert.True(Centre(dots[0]) > CWikiChartLayout.PageWidth / 2.0);
+	}
 
 	[Fact]
 	public void Each_side_s_months_add_up_to_its_total_on_the_page()

@@ -14,6 +14,8 @@ namespace OpenHOI3.Interface.Wiki.Charts;
 /// A month's men are the side's running total rounded down less the month before's, so that its months add up to the total
 /// the infobox and the casualties table give, to the man - the strength of each month rounded alone would not. Its worst
 /// month and its last are labelled with their figures; every month's on hover, with the running total.
+/// Beside it, the same months to date (<see cref="ToDate"/>): each point the running total itself, made men once, so that
+/// the last is the page's total.
 /// </summary>
 public static class CWikiWarLossChart
 {
@@ -21,7 +23,17 @@ public static class CWikiWarLossChart
 	/// The chart, or null where there is nothing to draw: no man lost on either side, or fewer than two months.
 	/// <paramref name="from"/> and <paramref name="to"/> are the war's first and last hours, the last today's for one going on.
 	/// </summary>
-	public static CWikiChart? Chart(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to)
+	public static CWikiChart? Chart(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to) => Build(r, war, sides, from, to, toDate: false);
+
+	/// <summary>
+	/// The casualties to date: the same lines and months as <see cref="Chart"/>, and null where it is, each point the men the
+	/// side had lost from the war's start to the month's end - its exact strength summed and made men once, never the
+	/// months' men added, so the last point is the side's total under Casualties to the man. Each line's last point is
+	/// labelled with its figure, its highest being the same.
+	/// </summary>
+	public static CWikiChart? ToDate(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to) => Build(r, war, sides, from, to, toDate: true);
+
+	private static CWikiChart? Build(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to, bool toDate)
 	{
 		CWikiWords w = r.Words;
 		var members = new[] { sides.Side1.ToHashSet(), sides.Side2.ToHashSet() };
@@ -70,7 +82,11 @@ public static class CWikiWarLossChart
 		{
 			return null;
 		}
-		var chart = new CWikiChart { Unit = w.Text("WIKI_CHART_MEN_LOST", "Men lost"), Labelled = true };
+		var chart = new CWikiChart
+		{
+			Unit = toDate ? w.Text("WIKI_CHART_MEN_LOST_TO_DATE", "Men lost to date") : w.Text("WIKI_CHART_MEN_LOST", "Men lost"),
+			Labelled = true,
+		};
 		chart.Lines.Add((sides.Label(1), 0));
 		chart.Lines.Add((sides.Label(2), 1));
 		var exact = new long[2];
@@ -86,25 +102,38 @@ public static class CWikiWarLossChart
 				men[side] = running - shown[side];
 				shown[side] = running;
 			}
-			chart.Points.Add((month, men));
-			string Told(int side) => w.Text("WIKI_TIP_WAR_LOSSES", "$SIDE$: $N$ ($ALL$ in all by the month's end)",
-				("SIDE", chart.Lines[side].Label), ("N", CWikiWords.Figure(men[side])), ("ALL", CWikiWords.Figure(shown[side])));
+			// To date, the running total itself: the exact strength so far made men, as the page's total is.
+			chart.Points.Add((month, toDate ? (long[])shown.Clone() : men));
+			string Told(int side) => toDate
+				? w.Text("WIKI_TIP_WAR_LOSSES_TO_DATE", "$SIDE$: $ALL$ by the month's end ($N$ in the month)",
+					("SIDE", chart.Lines[side].Label), ("ALL", CWikiWords.Figure(shown[side])), ("N", CWikiWords.Figure(men[side])))
+				: w.Text("WIKI_TIP_WAR_LOSSES", "$SIDE$: $N$ ($ALL$ in all by the month's end)",
+					("SIDE", chart.Lines[side].Label), ("N", CWikiWords.Figure(men[side])), ("ALL", CWikiWords.Figure(shown[side])));
 			chart.Tips.Add(CWikiWords.MonthYear(w, (long)month * CGameState.HoursPerDay) + "\n" + Told(0) + "\n" + Told(1));
 		}
 		return chart;
 	}
 
-	/// <summary>The chart in a section of the statistics of its own, with the rule of its figures behind a [?]; null where it has none.</summary>
-	public static CWikiSection? Section(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to)
+	/// <summary>
+	/// The two charts in sections of the statistics of their own, by month and to date, each with the rule of its figures
+	/// behind a [?]; none where the war has no chart.
+	/// </summary>
+	public static List<CWikiSection> Sections(CWikiRecord r, int war, CWikiBelligerents sides, long from, long to)
 	{
-		if (Chart(r, war, sides, from, to) is not { } chart)
+		var sections = new List<CWikiSection>();
+		if (Chart(r, war, sides, from, to) is not { } chart || ToDate(r, war, sides, from, to) is not { } toDate)
 		{
-			return null;
+			return sections;
 		}
 		CWikiWords w = r.Words;
-		var section = new CWikiSection(w.Text("WIKI_STAT_WAR_LOSSES", "Casualties by month"));
-		section.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_WAR_LOSSES",
+		var byMonth = new CWikiSection(w.Text("WIKI_STAT_WAR_LOSSES", "Casualties by month"));
+		byMonth.Blocks.Add(new CWikiBlock { Chart = chart, Hint = w.Text("WIKI_NOTE_WAR_LOSSES",
 			"The men each side lost in the war's land battles, by the month each engagement began: a point of a brigade's strength is a hundred men, the game's own rule. A country is counted on the side it was on as the engagement began. Each side's months add up to its total under Casualties; the figures by the lines are each side's worst month and its last, where there is room.") });
-		return section;
+		sections.Add(byMonth);
+		var soFar = new CWikiSection(w.Text("WIKI_STAT_WAR_LOSSES_TO_DATE", "Casualties to date"));
+		soFar.Blocks.Add(new CWikiBlock { Chart = toDate, Hint = w.Text("WIKI_NOTE_WAR_LOSSES_TO_DATE",
+			"The men each side had lost in the war's land battles from its start to the end of each month, counted as the casualties by month are. Each side's last point, the figure by its line, is its total under Casualties.") });
+		sections.Add(soFar);
+		return sections;
 	}
 }
